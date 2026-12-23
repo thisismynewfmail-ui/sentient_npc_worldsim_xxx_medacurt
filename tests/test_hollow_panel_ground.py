@@ -9,6 +9,8 @@ goes through the real door (devices.Devices.on_message).
   items      Done(items=...) hands its items over from a verb of any class, or says the pack is full and does nothing
   speech     a phrase or a tap reaches her mind AND the kind's do_<verb>, under the one throttle
   fuse       a fuse that drops back because somebody sat down says so in the device's log
+  passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
+  horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
   fields     no field of a table is silently ignored: what nobody reads is refused by name or does something
 
     python tests/test_hollow_panel_ground.py [section ...]        (some seconds; no world)
@@ -346,7 +348,65 @@ def sec_fields():
           and W.act("b").get("code") == "nothing", "Done(changed=False): nothing changed, nothing used up, no wait (%s, %s)" % (brief(r), brief(r2)))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields]
+# ====================================================================== 8. a kind's vals() once a pass
+def sec_passes():
+    print("-- passes: a kind's vals() runs once a place in a pass over the panel", flush=True)
+    n = {}
+
+    def vals(self, H, hive, dev, slot, nn, sm):
+        n[slot] = n.get(slot, 0) + 1
+        return {"x": dev["st"].get("x")}
+    kind("tk_pass", P.Controls(
+        verbs=[Verb("a" + c, "sabotage", label="A" + c, do="do_a", when=lambda c: None if not c.v["x"] else "No.") for c in "bcdefgh"],
+        slotmap={"layout": "row3", "fields": [("x", "X", "", "fn:x")]},
+        tabs={"machine": [W_.spark("s1", "S", src="fn:x", every=1.0), W_.spark("s2", "S", src="fn:x", every=1.0),
+                          W_.meter("r1", "R", src="fn:x"), W_.meter("r2", "R", src="fn:x")]}),
+        slots=3, vals=vals, do_a=lambda self, H, hive, dev, *a: dev["st"].update(x=1))
+    W = World("tk_pass")
+    D, most = W.H.devices, {}
+    for tab in FZ.tabs_of(W, W.dev):
+        n.clear()
+        P.values(W.H, W.hive, W.dev, 0, tab, D)
+        most["values " + tab] = max(n.values(), default=0)
+        n.clear()
+        P.spec(W.H, W.hive, W.dev, W.conn, 0, tab, D)
+        most["opening " + tab] = max(n.values(), default=0)
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    n.clear()
+    W.H.s.tick_n += 40
+    P.tick_live(D, force=True)
+    most["a live pass"] = max(n.values(), default=0)
+    n.clear()
+    W.H.s.tick_n += 40
+    P.sample_traces(D, W.H.s.tick_n * 0.05 + 100.0)
+    most["the sparklines"] = max(n.values(), default=0)
+    live = most.pop("a live pass")                  # (the sparklines' samples, then the panel's values: two readings)
+    check(1 <= live <= 2, "once a place for the sparklines and once for the panel in a live tick (%s)" % live)
+    check(max(most.values()) == 1 and min(most["values tamper"], most["the sparklines"]) == 1, "once a place in every pass (%s)" % most)
+    r = W.act("ab")
+    check(r.get("code") == "ok" and W.offered("ac") is None, "  ... and what an act changed is read anew after it (%s)" % (brief(r),))
+
+
+# ====================================================================== 15. how far ahead an exposure looks
+def sec_horizon():
+    print("-- horizon: an exposure up to her projected exit (audit F4), or a game hour of it: the measured hour agrees", flush=True)
+    rate = 0.3 / GH
+
+    def tick(self, H, hive, dev, slot, n, ah, dt, now):
+        med = n.d.setdefault("med", {})
+        med["strain"] = float(med.get("strain", 0.0) or 0.0) + rate * dt
+    for key, far in (("tk_far", lambda s: s), ("tk_hour", lambda s: min(GH, s))):
+        kind(key, P.Controls(exposure=("strain",), procedure=("dev.occ",)), tick=tick,
+             exposure=lambda self, H, hive, dev, slot, n, sm, far=far: {"strain": rate * far(P.horizon_s(H, hive, dev, slot, self, n, sm))})
+        exp, off = FZ.u_exp(key, 5)
+        check(exp and not off, "%s: what the hour did is what it said (%s, off %s)" % (key, exp, off))
+    W = World("tk_far")
+    ah = W.H.s.npcs.active[W.dev["occ"][0]].d["ahold"]
+    ah["end_t"] = W.H.now() + 4 * GH
+    check(abs(P.exposure(W.H, W.hive, W.dev, 0)["strain"] - 1.2) < 1e-6, "  ... and the monitor sees all of her session, not an hour of it")
+
+
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields, sec_passes, sec_horizon]
 
 
 def main():

@@ -952,6 +952,7 @@ class Ctx:
         self._fn = None
         self._x = None
         self.v = VView(self)
+        self._all = None
         self.arg = None
         self.row = None
         self.by = by
@@ -988,7 +989,20 @@ class Ctx:
 
     def at(self, slot):
         """The same context for another place."""
-        return Ctx(self.H, self.hive, self.dev, self.k, self.C, slot, self.D, self.by, self.conn)
+        if self._all is None:
+            return Ctx(self.H, self.hive, self.dev, self.k, self.C, slot, self.D, self.by, self.conn)
+        c = self._all.get(slot)
+        if c is None:
+            c = self._all[slot] = Ctx(self.H, self.hive, self.dev, self.k, self.C, slot, self.D, self.by, self.conn)
+            c._all = self._all
+        return c
+
+    def shared(self):
+        """One context a place for a whole reading of the device (a pass of its values and offers): the kind's vals()
+        run once a place, whatever its predicates read.  Never where something acts between two reads: an act has its
+        own contexts, made after it."""
+        self._all = {self.slot: self}
+        return self
 
 
 class VView:
@@ -2509,7 +2523,7 @@ def values(H, hive, dev, focus=0, tab="held", D=None, ws=None):
     k, C = kind_of(dev, H, hive)
     S = struct(C, dev.get("slots", 0), dev.get("var"))
     focus, tab = view_of(C, S, dev, focus, tab)
-    c = Ctx(H, hive, dev, k, C, focus, D)
+    c = Ctx(H, hive, dev, k, C, focus, D).shared()
     return _values(c, S, tab, ws)
 
 
@@ -3199,7 +3213,7 @@ def offer(H, hive, dev, vals, focus, tab, rows=None, D=None, cell=None, S=None, 
         S = struct(C, dev.get("slots", 0), dev.get("var"))
     focus, tab = view_of(C, S, dev, focus, tab)
     if c is None:
-        c = Ctx(H, hive, dev, k, C, focus, D)
+        c = Ctx(H, hive, dev, k, C, focus, D).shared()
     entries = {}
     dials = {}
     for w in S.view[tab]:
@@ -3284,7 +3298,7 @@ def _build(D, conn, hive, dev, cell, focus=0, tab="held", rows=None):
             errors.report("a Hollow device panel: the lock clues", who=dev.get("id"))
     if _fin((dev.get("ov") or {}).get("fuse")):
         _rt(D).fuses.add(dev.get("id"))
-    c = Ctx(H, hive, dev, k, C, focus, D)
+    c = Ctx(H, hive, dev, k, C, focus, D).shared()
     vals = _values(c, S, tab)
     off = offer(H, hive, dev, vals, focus, tab, rows, D, cell, S, c)
     kind = C.kind
@@ -4496,7 +4510,7 @@ def _live(D, conn, cell, force=False, focus=None, tab=None):
     if S.sig != off.sig:
         return send_open(D, conn, cell, first=False, focus=f, tab=t)
     f, t = view_of(C, S, dev, f, t)
-    c = Ctx(D.H, hive, dev, k, C, f, D)
+    c = Ctx(D.H, hive, dev, k, C, f, D).shared()
     vals = _values(c, S, t)
     new_off = offer(D.H, hive, dev, vals, f, t, off.rows, D, cell, S, c)
     D.offers[id(conn)] = new_off
@@ -4557,6 +4571,7 @@ def sample_traces(D, real):
         if not sparks:
             continue
         k = _dv().KINDS.get(dev.get("kind"))
+        whole = Ctx(D.H, hive, dev, k, C, None, D).shared()
         for e in sparks:
             places = [None] if e.scope != "slot" else [i for i, o in enumerate(dev.get("occ") or ()) if o]
             for pl in places:
@@ -4564,9 +4579,8 @@ def sample_traces(D, real):
                 if real - rt.t_trace.get(key, -1e9) < float(e.wd.get("every", 1.0)) - 1e-9:
                     continue
                 rt.t_trace[key] = real
-                c = Ctx(D.H, hive, dev, k, C, pl, D)
                 try:
-                    v = q(e.src(c), e.dec)
+                    v = q(e.src(whole.at(pl)), e.dec)
                 except Exception:
                     v = None
                 ring = tr.setdefault(did, {}).setdefault((e.w, pl), {"d": collections.deque(maxlen=int(e.wd.get(
