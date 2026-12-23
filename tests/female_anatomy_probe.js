@@ -35,9 +35,9 @@ const adultM = { sex: 'm', fem: 0, masc: 1, adultF: 0, child: 1, grow: 1, form: 
 const childF = { sex: 'f', fem: 0, masc: 0, adultF: 0, child: 0, grow: 0, form: 'slim', slimTex: true,
                  chestW: 4, hipsW: 4, hipsD: 4, armW: 3, total: 32, legLen: 12 };
 
-const F = paint({ sex: 'f', skin: '#e6c4a0', seed: 7, outfit: {} }, adultF);
-const M = paint({ sex: 'm', skin: '#e6c4a0', seed: 7, outfit: {} }, adultM);
-const FC = paint({ sex: 'f', skin: '#e6c4a0', seed: 7, outfit: {} }, childF);
+const F = paint({ sex: 'f', age: 30, skin: '#e6c4a0', seed: 7, outfit: {} }, adultF);
+const M = paint({ sex: 'm', age: 30, skin: '#e6c4a0', seed: 7, outfit: {} }, adultM);
+const FC = paint({ sex: 'f', age: 0, skin: '#e6c4a0', seed: 7, outfit: {} }, childF);      // (every age to 18: test_client_state.py)
 
 // the anatomy sites in face-local texel coords (faceIter's fx/fy), mapped to atlas pixels through boxFaces
 const site = (face, fx, fy) => { const r = BF[face]; return [(r[0] * U + fx), (r[1] * U + fy)]; };

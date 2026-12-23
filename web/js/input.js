@@ -148,12 +148,12 @@ export class Input extends Emitter {
 
   lock() {
     if (this.locked || this.uiMode) return;
+    // (a refusal - no fresh click any more, on a slow page - comes as 'pointerlockerror'; the promise's own is not left unhandled)
+    const plain = () => { try { const q = this.canvas.requestPointerLock(); if (q && q.catch) q.catch(() => { /* told by the event */ }); } catch (e) { /* ignore */ } };
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => { try { this.canvas.requestPointerLock(); } catch (e) { /* ignore */ } });
-    } catch (e) {
-      try { this.canvas.requestPointerLock(); } catch (e2) { /* ignore */ }
-    }
+      if (p && p.catch) p.catch(plain);
+    } catch (e) { plain(); }
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 

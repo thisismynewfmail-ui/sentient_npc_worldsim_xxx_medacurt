@@ -3,10 +3,11 @@ tables of cantor and alien_mind; the v2 hive's from economy_minds.md R1-R8 and i
 
 ROW = dict(
     key="cocoon", name="Lithic Cocoon", label="Lithic Cocoon", noun="the cocoon",
-    describe="A shell of amber resin rooted by tendrils; it leaches minerals from her bones and grows geodes on its skin.",
+    describe="An upright back-shell of ribbed amber resin, rooted by tendrils. Its cold bands hold her still before it; it leaches"
+             " the minerals from her bones and grows them as geodes on its flanks and crown.",
     alien=None, gen=(1, 2), tier="old", module="dev_cocoon", hooks=("crack", "ripe"),
     deck=(3,), hall=("deep_rock",),
-    block={"id": 473, "label": "Lithic Cocoon Root", "shape": "carpet", "rgb": (150, 100, 40), "light": 4},
+    block={"id": 474, "label": "Lithic Cocoon Root", "shape": "carpet", "rgb": (150, 100, 40), "light": 4},
     slots=1, holds=True, capacity=True, pose="cocoon", crowned=False, recovery=None,
     care=False, passage=False, free_label="Cut her out", free_s=8.0, med_drift=True,
     draw=0.005, idle=0.0, needs_power=False, shed=3,                  # (the resin holds without power)
@@ -20,8 +21,11 @@ ROW = dict(
     med={"bone": {"in": -0.03, "cap": 0.6}},                          # (LEACH a game hour, down to BONE_FLOOR)
     stops=[],
     body={"fed": True, "warmth": 1.2, "exertion": 0.08, "temp_band": (35.9, 37.7),
-          "touches": (("back", "pressure", 0.5), ("l_upper_arm", "pressure", 0.4), ("r_upper_arm", "pressure", 0.4),
-                      ("l_thigh", "pressure", 0.4), ("r_thigh", "pressure", 0.4), ("neck", "pressure", 0.35),
+          # where its four resin bands hold her, and nowhere else (devices.js KIND.cocoon: the shell stands clear behind her
+          # and nothing is at her neck): the clamps round her upper arms, their grip - they take her weight when her knees
+          # go - and their cold; the band round her shins; the cold of the band low on her hips, at her belt
+          "touches": (("l_upper_arm", "pressure", 0.5), ("r_upper_arm", "pressure", 0.5), ("l_upper_arm", "cold", 0.3),
+                      ("r_upper_arm", "cold", 0.3), ("l_shin", "pressure", 0.4), ("r_shin", "pressure", 0.4),
                       ("abdomen", "cold", 0.3)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     # alien_mind._wright: a Wright cracks a fully grown shell (dev_cocoon.ripe: grow >= 0.95); unseen, the shell's own

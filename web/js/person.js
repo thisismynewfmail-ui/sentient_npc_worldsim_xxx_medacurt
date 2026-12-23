@@ -41,7 +41,7 @@ import { makeItemMesh } from './itemmesh.js';
 import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
-import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
+import { holdPose, holdGroup, holdOf, holdSpeed, holdLying, poseOf } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
 import { BodyReact, skinAt, limbAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
@@ -1200,6 +1200,7 @@ export class HumanModel {
   // and, held by the Hollow: hold {k, m, sg, sa, ey, sp...} (hollow/poses.js); their gear: crown, mark, lead; cloak
   update(dt, s, ctx = {}) {
     this.t += dt;
+    poseOf(this);                                    // (whose hold is asked about below: a pose's pace may go by her own measures)
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
     // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a

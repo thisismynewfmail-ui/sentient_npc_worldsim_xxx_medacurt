@@ -657,6 +657,15 @@ try {
         tick(1 / 60); F.update(1 / 60, g.camera);
         for (const f of mine) if (f.mat) { maxRing = Math.max(maxRing, Math.abs(f.mat.opacity - (prev.get(f) || 0))); prev.set(f, f.mat.opacity); }
       } }
+    // the haze breathes out as it begins, never as it ends (on: 0)
+    const all = () => Object.values(heard).reduce((a, b) => a + b, 0), hears = (m) => { const n0 = all(); F.onFx(Object.assign({ pos: [0, G + 2, 0] }, m)); return all() - n0; };
+    const haze = [1, 0, false].map((v) => hears({ kind: 'hollow_haze', on: v }));
+    // a carillon rings as loud as its player set it (cfg.peal, 0.7 as made), another's or none beside it changes nothing
+    const louds = []; { const f = g.audio.hollowPeal; g.audio.hollowPeal = (l) => { louds.push(+l.toFixed(4)); };
+      const ring = (cfg, x = 0) => { devs.set('car', { id: 'car', pos: [x, G, 0], kind: 'carillon', st: {}, cfg }); F.onFx({ kind: 'hollow_peal', pos: [0.5, G + 3, 0.5], seq: [0] }); devs.delete('car'); };
+      ring(undefined); ring({ peal: 0.7 }); ring({ peal: 0.35 }); ring({ peal: 1 }); ring({ peal: 0 }); ring({ peal: 'x' }); ring({ peal: 0 }, 40);
+      g.audio.hollowPeal = f; }
+    const gulp = [hears({ kind: 'hollow_gulp' }), heard.hollowIris || 0];     // (a belt's intake: the dry clicks of its blades)
     // on a deck the camera cannot see (the hub's deck culling): heard 9 dB a boundary quieter, not drawn
     let hidden = null;
     { hub.hides = (x, y, z) => y < G - 5; hub.deckSteps = () => 2;
@@ -680,7 +689,7 @@ try {
     F.dispose();
     for (let i = 0; i < 40; i++) tick(0.05);
     res[on ? 'sound' : 'quiet'] = { errors: fails.slice(before), running, left, maxD, sparksLive, osc: on ? g.audio.ctx.made.osc : 0, nodes: on ? g.audio.ctx.made.nodes : 0,
-      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden };
+      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze, gulp, louds };
   }
   out.fx = res;
   // every new sound alone, with a card and without one
@@ -888,6 +897,13 @@ def main():
         for mode in ("quiet", "sound"):
             F = res["fx"][mode]
             check(F["maxRing"] <= 0.25, "the factory's rings change by at most 0.25 a frame (%.3f, %s)" % (F["maxRing"], mode))
+        hz = res["fx"]["sound"]["haze"]
+        check(hz == [1, 0, 0], "the Censer's breath is heard as its haze begins, not as it ends (%s)" % hz)
+        lo = res["fx"]["sound"]["louds"]
+        check(len(lo) == 7 and lo[0] > 0 and lo[1] == lo[5] == lo[6] == lo[0] and abs(lo[2] - lo[0] * 0.5) < 2e-3 and abs(lo[3] - lo[0] / 0.7) < 2e-3 and lo[4] == 0,
+              "a carillon rings as loud as its player set it: none, 0.7, 0.35, 1, 0, junk, one 40 m off (%s)" % lo)
+        gp = res["fx"]["sound"]["gulp"]
+        check(gp[0] == 1 and gp[1] >= 1, "a belt's intake taking a thing is heard: its blades' clicks (%s)" % gp)
         hd = res["fx"]["sound"]["hidden"]
         check(hd and hd["drawn"] == 0 and hd["heard"] > 0, "an effect on a deck the camera cannot see is heard and not drawn (%s)" % hd)
         S = res["sounds"]
