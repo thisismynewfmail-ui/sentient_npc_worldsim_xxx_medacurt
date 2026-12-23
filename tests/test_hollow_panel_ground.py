@@ -1,0 +1,376 @@
+"""The control panels' shared ground: what every device builder's table relies on in sentient/hollow/panel.py, each check
+written against a fault that was there (package kitp).  Throwaway kinds on the controls fuzz's stand-in hive; every act
+goes through the real door (devices.Devices.on_message).
+
+  undone     an act the monitor undoes, or that answers "not now", gives the player's pack back whole, in its places,
+             takes back the log lines it wrote and leaves a lock it had opened as it was
+  refusal    an effect the economy refuses is no act: nothing taken, no plate used up, no alarm, no record, no "It is
+             done." - and the player told why; in a v1 hive (no ledger) a verb that is only a ledger effect is not offered
+  items      Done(items=...) hands its items over from a verb of any class, or says the pack is full and does nothing
+  speech     a phrase or a tap reaches her mind AND the kind's do_<verb>, under the one throttle
+  fuse       a fuse that drops back because somebody sat down says so in the device's log
+  fields     no field of a table is silently ignored: what nobody reads is refused by name or does something
+
+    python tests/test_hollow_panel_ground.py [section ...]        (some seconds; no world)
+
+Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into the repository.
+"""
+import copy
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+_ARGV, sys.argv = sys.argv, sys.argv[:1]                    # (the fuzz suite reads sys.argv when it is imported)
+
+import hollowstand as HS                                    # noqa: E402
+import test_hollow_controls_fuzz as FZ                      # noqa: E402
+from sentient.core import errors                            # noqa: E402
+from sentient.hollow import devices as DV                   # noqa: E402
+from sentient.hollow import panel as P                      # noqa: E402
+from sentient.hollow import panel_math as PM                # noqa: E402
+from sentient.hollow import panel_text as T                 # noqa: E402
+from sentient.items import items as I                       # noqa: E402
+from sentient.items.inventory import Inventory              # noqa: E402
+
+sys.argv = _ARGV
+W_, Verb, Dial, Seq, Step, Lock, Cos, ArgSpec, Alarm = (P.Wd, P.Verb, P.Dial, P.Seq, P.Step, P.Lock, P.Cos, P.ArgSpec,
+                                                        P.Alarm)
+GH = PM.GAME_HOUR
+FAILS = []
+T0 = time.time()
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what, flush=True)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+# ====================================================================== throwaway kinds and their hive
+def kind(key, controls, slots=1, **kw):
+    """A kind for this process: its attributes and methods by keyword, its table compiled; returns its class."""
+    cls = type("K_" + key, (DV.Kind,), dict(kind=key, slots=slots, holds=slots > 0, label="Test " + key,
+                                            describe="A test kind.", controls=controls, **kw))
+    HS.standin_kind(key, cls=cls, slots=slots, st={"on": 1, "x": 0})
+    return cls
+
+
+class World:
+    """The fuzz's walker for a kind, with a pack; v1=True: the same in a hive with no ledger."""
+
+    def __init__(self, key, pack=(), fill=True, v1=False, seed=3):
+        if v1:
+            H = HS.stand_h()
+            FZ.stand_fix(H)
+            H.s.player.inv = Inventory(24)
+            H.s.player.gamemode, H.s.player.id = "survival", "p"
+            self.H, self.hive = H, HS.v1_hive(H)
+            self.dev = HS.device(H, self.hive, key, i=901)
+            a = self.dev["a"]
+            H.s.player.pos = [a[0] + 0.5, a[1] + 1.0, a[2] + 1.5]
+        else:
+            W = self.W = FZ.Walker(key, seed)
+            self.H, self.hive, self.dev = W.H, W.hive, W.dev
+            if not fill:
+                for slot, nid in enumerate(list(self.dev["occ"])):
+                    if nid:
+                        self.H.devices.free_slot_by(self.hive, self.dev, slot, "hive", None)
+        for key_, n in pack:
+            self.H.s.player.inv.add(I.make(key_, n))
+        self.conn = FZ.Conn("c")
+
+    @property
+    def inv(self):
+        return self.H.s.player.inv
+
+    @property
+    def logs(self):
+        return [e["text"] for e in self.H.devices.logs.get(self.dev["id"]) or ()]
+
+    def offered(self, v, place=None, focus=None):
+        """(tab, its ArgOffer) where the verb is offered now, or None."""
+        for t in FZ.tabs_of(self, self.dev):
+            ent = FZ.view(self, self.conn, self.dev, place if place is not None else (focus or 0), t)
+            if (v, place) in ent:
+                return t, ent[(v, place)]
+        return None
+
+    def act(self, v, place=None, arg=None, focus=None):
+        o = self.offered(v, place, focus)
+        if o is None:
+            return {"code": "not offered"}
+        return FZ.act(self, self.conn, self.dev, v, place, o[1], arg, 1) or {}
+
+
+class rogue:
+    """Acts that the monitor is meant to undo: its count is put back after."""
+
+    def __enter__(self):
+        self.m = dict(P.MONOTONE)
+
+    def __exit__(self, *a):
+        P.MONOTONE.clear()
+        P.MONOTONE.update(self.m)
+        return False
+
+
+def brief(r):
+    return r.get("code"), r.get("text")
+
+
+def refused(controls, slots=1, key="tk_bad", **kw):
+    """The TableError's words a table is refused with ("" when it compiles)."""
+    cls = type("K_bad", (DV.Kind,), dict(kind=key, slots=slots, holds=slots > 0, controls=controls, **kw))
+    try:
+        P.compile_controls(cls, write_spec=False)
+    except P.TableError as e:
+        return str(e)
+    return ""
+
+
+# ====================================================================== 1. what an undone act gives back
+def sec_undone():
+    print("-- undone: the pack, the log and the lock after an act that did not happen", flush=True)
+
+    def spend(self, H, dev, end):
+        """Takes bread and hands a coin over, says so in the log, then answers (or starts the machine on her)."""
+        H.s.player.inv.remove("bread", 2)
+        H.s.player.inv.add(I.make("salt", 1))
+        H.devices.log(dev, "fed", name="Nobody")
+        return end
+
+    kind("tk_undone", P.Controls(
+        verbs=[Verb("worse", "care", label="Worse"), Verb("later", "care", label="Later"), Verb("none", "care", label="None"),
+               Verb("raises", "care", label="Raises"), Verb("fine", "care", label="Fine"),
+               Verb("turn", "sabotage", label="Turn the tumblers")],
+        locks=[Lock("tumblers", "match", verb="turn")], logs={"fed": "It was fed"},
+        exposure=("strain",), procedure=("st.x",)),
+        exposure=lambda self, H, hive, dev, slot, n, sm: {"strain": float(dev["st"].get("x") or 0)},
+        do_worse=lambda self, H, hive, dev, *a: spend(self, H, dev, dev["st"].update(x=1)),
+        do_later=lambda self, H, hive, dev, *a: spend(self, H, dev, "The hopper is shut."),
+        do_none=lambda self, H, hive, dev, *a: spend(self, H, dev, False),
+        do_raises=lambda self, H, hive, dev, *a: {}[spend(self, H, dev, "oops")],
+        do_fine=lambda self, H, hive, dev, *a: spend(self, H, dev, None),
+        do_turn=lambda self, H, hive, dev, *a: None if dev["st"].get("ready") else "The bolt is still under load.")
+    for v, code in (("worse", "refused"), ("later", "precondition"), ("none", "nothing"), ("raises", "refused")):
+        with rogue():
+            W = World("tk_undone", pack=(("lumen_cell", 1), ("bread", 5)))
+            FZ.view(W, W.conn, W.dev, 0, "held")
+            slots0, logs0, pushed0 = copy.deepcopy(W.inv.slots), list(W.logs), W.H.s.pushed_inv
+            slot_list = W.inv.slots
+            r = W.act(v)
+            check(r.get("code") == code and W.inv.slots == slots0 and W.inv.slots is slot_list,
+                  "an act answered %r gives the pack back whole, each thing in its own place (%s; %s)"
+                  % (code, brief(r), [s for s in W.inv.slots if s]))
+            check(W.H.s.pushed_inv > pushed0, "  ... and the browser is shown the pack as it is")
+            check(W.logs == logs0, "  ... and its log line is gone with it (%s)" % W.logs)
+            r = W.act("fine")
+            entry = (W.H.devices.logs.get(W.dev["id"]) or [{}])[-1]
+            seen = [e for c, m in W.H.s.sent if c is W.conn and m.get("t") == "hdev_live"
+                    for e in ((m["vals"].get("log") or {}).get("add") or ())]
+            check(r.get("code") == "ok" and W.inv.count("bread") == 3 and W.inv.count("salt") == 1 and W.logs[-1:] == ["It was fed"],
+                  "  ... the next act that happens spends and logs as it should (%s)" % (brief(r),))
+            FZ.view(W, W.conn, W.dev, 0, "hive")
+            check(entry.get("n", 0) >= 1 and not [e for e in seen if e["n"] >= entry["n"] and e != entry],
+                  "  ... its log line has a number no browser has seen (%s)" % entry.get("n"))
+    W = World("tk_undone")
+    lk = P.compiled("tk_undone").locks["tumblers"]
+
+    def right():
+        return P.lock_answer(W.hive, W.dev, lk)
+    r = W.act("turn", arg=right())
+    check(r.get("code") == "precondition" and "bolt" in (r.get("text") or ""), "the right answer, and the kind says not now (%s)" % (brief(r),))
+    check(W.offered("turn") is not None and "A lock was opened" not in W.logs,
+          "  ... the lock is shut still, its verb offered again and no log says it opened (%s)" % W.logs)
+    W.dev["st"]["ready"] = 1
+    r = W.act("turn", arg=right())
+    check(r.get("code") == "ok" and W.offered("turn") is None and W.logs.count("A lock was opened") == 1,
+          "  ... the bolt free, it opens: once, and says so (%s, %s)" % (brief(r), W.logs))
+    errors.reset()
+
+
+# ====================================================================== 2. an effect the economy refuses
+def sec_refusal():
+    print("-- refusal: what the economy refuses is not done", flush=True)
+    from sentient.hollow import economy as ECO
+    kind("tk_refuse", P.Controls(verbs=[
+        Verb("numb", "sabotage", label="Numb it", effect="nerve_zero:@deck:1", needs="metal_or_plate", cd=40.0, alarm=Alarm(now=0.1)),
+        Verb("choke", "sabotage", label="Choke it", effect="line_zero:sap:1", needs="metal_or_plate", alarm=Alarm(now=0.1)),
+        Verb("halt", "sabotage", label="Halt it", effect="stop"),
+        Verb("smash", "sabotage", label="Smash it", effect="break", needs="safe_circuit", alarm=Alarm(now=0.1))]),
+        safe_circuit=lambda self, H, hive, dev: True,
+        do_choke=lambda self, H, hive, dev, *a: dev["st"].update(x=1))
+    plates = (("chitin_plate", 2),)
+    W = World("tk_refuse", pack=plates, v1=True)
+    r = W.act("numb")
+    val = P.values(W.H, W.hive, W.dev, 0, "tamper", W.H.devices)["a.numb"]
+    check(r.get("code") == "not offered" and val["why"] == T.WHY["no_ledger"],
+          "a hive with no ledger: a verb that is only a ledger effect is not offered, with the reason (%s, %s)" % (brief(r), val))
+    r = W.act("choke")
+    check(r.get("code") == "ok" and W.dev["st"]["x"] == 1, "  ... one whose kind does its own part is done as before (%s)" % (brief(r),))
+    r = W.act("halt")
+    check(r.get("code") == "ok" and W.dev["proc"].get("stopped"), "  ... and a stop is a stop in any hive (%s)" % (brief(r),))
+    W = World("tk_refuse", pack=plates)
+    r = W.act("numb")
+    check(r.get("code") == "ok" and W.inv.count("chitin_plate") == 1 and "numb" in (W.dev.get("sab") or {}),
+          "a hive with a ledger: done, a plate used up, the record left (%s)" % (brief(r),))
+    real = ECO.sabotage
+    for name, stub, code in (("says no", lambda H, hive, dev, key, *a, **k: {"ok": False, "why": "no such thing", "eff": key}, "nothing"),
+                             ("raises", lambda *a, **k: {}["oops"], "refused")):
+        W = World("tk_refuse", pack=plates)
+        a0, before = W.hive["alarm"], FZ.records(W)
+        off = W.offered("choke")
+        before = FZ.records(W)
+        ECO.sabotage = stub
+        try:
+            r = FZ.act(W, W.conn, W.dev, "choke", None, off[1], None, 1)
+        finally:
+            ECO.sabotage = real
+        check(r.get("code") == code and W.inv.count("chitin_plate") == 2 and W.hive["alarm"] == a0 and not W.dev.get("sab")
+              and FZ.records(W) == before, "an economy that %s: nothing done, nothing taken, no alarm, no record (%s)" % (name, brief(r)))
+    errors.reset()
+    W = World("tk_refuse")
+    r = W.act("smash")
+    check(r.get("code") == "precondition" and r.get("text") == T.WHY["occupied"] and not W.dev.get("broken"),
+          "a break the economy refuses because somebody is in it says so (%s)" % (brief(r),))
+
+
+# ====================================================================== 3. items from a verb of any class
+def sec_items():
+    print("-- items: Done(items=...) of every class", flush=True)
+    give = lambda self, H, hive, dev, *a: (dev["st"].update(x=dev["st"].get("x", 0) + 1), P.Done("Bread.", items=[{"k": "bread", "n": 1}]))[1]
+    kind("tk_items", P.Controls(verbs=[Verb("ask", "care", label="Ask for bread"), Verb("cut", "sabotage", label="Cut one loose"),
+                                       Verb("open", "release", on="slot", label="Open", fx="free", do="do_ask"),
+                                       Verb("take", "loot", label="Take one", do="do_ask")]),
+         do_ask=give, do_cut=give)
+    for v, place in (("ask", None), ("cut", None), ("take", None), ("open", 0)):
+        W = World("tk_items")
+        r = W.act(v, place)
+        check(r.get("code") == "ok" and W.inv.count("bread") == 1, "%s hands the bread over (%s; %d in the pack)"
+              % (v, brief(r), W.inv.count("bread")))
+        W = World("tk_items", pack=[("lumen_cell", 1)])
+        for i, s in enumerate(W.inv.slots):
+            W.inv.slots[i] = s or I.make("hive_sigil", 1)
+        x0, occ0 = W.dev["st"].get("x"), list(W.dev["occ"])
+        r = W.act(v, place)
+        check(r.get("code") == "full" and W.dev["st"].get("x") == x0 and W.dev["occ"] == occ0 and not W.inv.count("bread"),
+              "  ... a full pack: nothing happens and it says why (%s)" % (brief(r),))
+    got = P._make_items([{"k": "salt", "n": 0}, {"k": "salt", "n": None}, {"k": "salt"}, {"k": "salt", "n": 3}])
+    check([i["n"] for i in got] == [1, 1, 3], "none of an item is none of it, not one (%s)" % got)
+
+
+# ====================================================================== 4. a phrase or a tap reaches the kind too
+def sec_speech():
+    print("-- speech: a phrase or a tap reaches her mind and the kind's do_<verb>", flush=True)
+    got = []
+
+    def heard(self, H, hive, dev, slot, arg, by, conn):
+        ah = H.s.npcs.active[dev["occ"][slot]].d["ahold"]
+        got.append((slot, arg, ah.get("tap_ev") or ah.get("phrase_ev")))
+        return P.Done("The knot answers.") if arg == "hope" else "It does not listen." if arg == "wait" else None
+    def verbs():
+        return [Verb("tap", "care", on="slot", label="Tap", fx="tap", arg=ArgSpec.keys("hope", "wait", "together")),
+                Verb("speak", "care", on="slot", label="Speak", fx="phrase", arg=ArgSpec.keys("help", "hold"))]
+    kind("tk_tap", P.Controls(verbs=verbs()), slots=2, do_tap=heard, do_speak=heard)
+    kind("tk_mute", P.Controls(verbs=verbs()))
+    W = World("tk_tap")
+    ah = W.H.s.npcs.active[W.dev["occ"][0]].d["ahold"]
+    r = W.act("tap", 0, "hope")
+    check(got == [(0, "hope", "hope")] and ah.get("tap_ev") == "hope" and brief(r) == ("ok", "The knot answers."),
+          "a tap: her mind's event set first, then the kind called once, its words the answer (%s, %s)" % (got, brief(r)))
+    r = W.act("tap", 0, "together")
+    check(r.get("code") == "cooldown" and len(got) == 1, "  ... one throttle for both: too soon reaches neither (%s)" % (brief(r),))
+    r = W.act("speak", 0, "help")
+    check(got[1:] == [(0, "help", "hope")] and ah.get("phrase_ev") == "help" and brief(r) == ("ok", T.DONE[("*", "phrase")]),
+          "  ... a phrase the same, the framework's words when the kind has none (%s)" % (brief(r),))
+    W = World("tk_tap")
+    ah = W.H.s.npcs.active[W.dev["occ"][0]].d["ahold"]
+    r = W.act("tap", 0, "wait")
+    check(brief(r) == ("precondition", "It does not listen.") and "tap_ev" not in ah, "  ... a kind that says not now: she does not feel it either (%s)" % (brief(r),))
+    n = len(got)
+    check(W.offered("tap", 1) is None, "  ... a woman out of the world is not reached")
+    W = World("tk_mute")
+    r = W.act("tap", 0, "hope")
+    check(brief(r) == ("ok", T.DONE[("*", "tap")]) and len(got) == n, "a kind with no do_tap: as it was (%s)" % (brief(r),))
+
+
+# ====================================================================== 6. the fuse that drops back
+def sec_fuse():
+    print("-- fuse: what the log says when somebody sits down before it goes", flush=True)
+    kind("tk_fuse", P.Controls(overload=True))
+    W = World("tk_fuse", fill=False)
+    W.act("ov_open"), W.act("ov_push")
+    w = HS.woman(W.H, "late", seed=5)
+    FZ.hold_with_clock(W.H, W.hive, W.dev, w, 0)
+    W.H.s.clock.t += P.FUSE_S + 1.0
+    P.tick_live(W.H.devices, force=True)
+    check(not W.dev.get("broken") and W.logs[-2:] == [T.LOG[("*", "fuse")], T.TEXT["fuse_dropped"]],
+          "the governor drops back, and the log says why (%s)" % W.logs)
+    W = World("tk_fuse", fill=False)
+    W.act("ov_open"), W.act("ov_push")
+    W.H.s.clock.t += P.FUSE_S + 1.0
+    P.tick_live(W.H.devices, force=True)
+    check(W.dev.get("broken") and W.logs[-1:] == [T.LOG[("*", "broken")]], "nobody there: it breaks (%s)" % W.logs)
+
+
+# ====================================================================== 14. no field of a table is silently ignored
+def sec_fields():
+    print("-- fields: what a table says is used or refused", flush=True)
+    ok = dict(verbs=[Verb("a", "care", label="A", do=lambda *x: None)])
+    check("variant" in refused(P.Controls(variant="tall", **ok)), "Controls(variant=) is refused by name (%s)"
+          % refused(P.Controls(variant="tall", **ok)))
+    t = refused(P.Controls(verbs=[Verb("a", "loot", label="A", take="salt", do=lambda *x: None)]))
+    check("take" in t and "gives" in t, "Verb(take=) is refused, and the words name what to write instead (%s)" % t)
+    for cls, instead in (("info", "readout"), ("cosmetic", "cos=")):
+        t = refused(P.Controls(verbs=[Verb("a", cls, label="A", do=lambda *x: None)]))
+        check(instead in t, "a verb of class %s is refused, with what to write instead (%s)" % (cls, t))
+    for tab in ("hearing", "board"):
+        t = refused(P.Controls(tabs={tab: [W_.note("n", "N", src="'x'")]}, **ok))
+        check("section" in t, "a tab %r is refused, with what to write instead (%s)" % (tab, t))
+    check("effect" in refused(P.Controls(dials=[Dial("d", "D", effect=3)], **ok)), "Dial(effect=) is words")
+    kind("tk_dial", P.Controls(dials=[Dial("pace", "Slow it", lim=0.5, effect="the draw slows; the session ends no later"),
+                                      Dial("warm", "Warm it", hive=34.0, lim=36.0, dir=1)],
+                               verbs=[Verb("a", "care", label="A"), Verb("b", "care", label="B", needs="metal_or_plate", cd=50.0)]),
+         do_a=lambda self, *x: P.Done("It was so already.", changed=False), do_b=lambda self, *x: P.Done(changed=False))
+    W = World("tk_dial", pack=(("chitin_plate", 1),))
+    r, r2 = W.act("dial", arg=["pace", 0.8]), W.act("dial", arg=["warm", 35.0])
+    check(r.get("text") == "The draw slows; the session ends no later." and r2.get("text") == T.DONE[("*", "dial")],
+          "Dial(effect=) is what the player reads when it turns; without it the framework's line (%s, %s)" % (brief(r), brief(r2)))
+    r, r2 = W.act("a"), W.act("b")
+    check(brief(r) == ("nothing", "It was so already.") and r2.get("code") == "nothing" and W.inv.count("chitin_plate") == 1
+          and W.act("b").get("code") == "nothing", "Done(changed=False): nothing changed, nothing used up, no wait (%s, %s)" % (brief(r), brief(r2)))
+
+
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_fuse, sec_fields]
+
+
+def main():
+    want = [a for a in sys.argv[1:] if not a.startswith("-")]
+    errors.reset()
+    for fn in SECTIONS:
+        if want and fn.__name__[4:] not in want:
+            continue
+        m0 = dict(P.MONOTONE)
+        try:
+            fn()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
+        check(P.MONOTONE == m0, "%s: the monitor undid nothing it was not meant to (%s)" % (fn.__name__[4:], {
+            k: v for k, v in P.MONOTONE.items() if m0.get(k) != v}))
+    counts = errors.counts() if hasattr(errors, "counts") else {}
+    check(not counts, "no error reported (%s)" % (counts,))
+    print("%s in %.1f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - T0))
+    for f in FAILS[:20]:
+        print("  FAILED: " + f)
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

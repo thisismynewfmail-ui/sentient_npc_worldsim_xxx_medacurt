@@ -410,7 +410,8 @@ class Dial:
     """A one-way dial (CONTROLS 3.2, 3.4): framework-applied care.  dir -1 turns only down (toward lim, its floor), +1
     only up (toward lim, its cap); the player can never turn it back (a Wright's retune can).  on "slot": one value a
     place.  apply "scale_session": the kind's scale_session hook rescales what is left of her session's yield, her end
-    time unchanged."""
+    time unchanged.  effect: what turning it does, in words - the line the player reads when it has turned (a kind's
+    klines DONE[(kind, "dial")] wins)."""
 
     def __init__(self, p, label, unit="", hive=1.0, lim=0.0, step=0.05, dir=-1, on="device", apply="plain", dec=None,
                  effect="", when=None, tip=None):
@@ -536,7 +537,10 @@ class Cos:
 
 
 class Done:
-    """What a kind's do_<verb> may answer: done (code "ok", its own text if given), with items it hands over."""
+    """What a kind's do_<verb> may answer: done (code "ok", its own text if given), with items it hands over ([{"k": item,
+    "n": count}] or whole item records; a verb of any class: they go into the pack once the monitor has passed the act,
+    and a pack without room refuses the whole act).  changed=False: nothing changed - its text is the answer, and nothing
+    is used up, logged or waited for."""
 
     def __init__(self, text=None, code="ok", items=None, changed=True):
         self.text, self.code, self.items, self.changed = text, code, items, changed
@@ -588,7 +592,7 @@ class Controls:
     a multi-step release); overload: the generic break; find: True or {"modes", "acts"}; hive_verbs: the hive's own
     levers (declared "hive", never offered); toll: {load input: source} for panel_math.load(kind, x) (dials, now,
     end_t, held_for and power are found by name); vit: the vitals rows; looks: defaults over LOOKS_COMMON's; state: the
-    source of the h.state lamp's key; slotmap: {"layout", "fields": [(k, label, fmt, src)], "names"}; states: lamp
+    source of the h.state lamp's key; variant: refused (a device's variants are tabs=f(var)); slotmap: {"layout", "fields": [(k, label, fmt, src)], "names"}; states: lamp
     words of the kind's own states."""
 
     def __init__(self, head=None, tabs=None, dials=(), verbs=(), seqs=(), locks=(), cos=(), presets=None, logs=None,
@@ -1245,6 +1249,9 @@ def _compile(cls, t, kind, holds, legacy=False):
     C = Compiled(kind, cls, t, legacy=legacy)
     C.holds = holds
     slots = int(getattr(cls, "slots", 1) or 0)
+    if t.variant is not None:
+        _fail(kind, "variant", "nothing reads it: give tabs= a function of the variant (tabs=lambda var: {...}), and the "
+              "device its dev['var']")
     # --- the hive's own levers
     hive_verbs = set()
     for v in t.hive_verbs:
@@ -1264,8 +1271,15 @@ def _compile(cls, t, kind, holds, legacy=False):
             _fail(kind, where, "the framework's own verb: declare dials, override=, overload= instead")
         if vb.cls not in VERB_CLASSES:
             _fail(kind, where, "class %r is none of %s" % (vb.cls, ", ".join(VERB_CLASSES)))
-        if vb.cls in ("info", "cosmetic"):
-            _fail(kind, where, "info and cosmetics are values, not verbs (CONTROLS 0): no %s verb" % vb.cls)
+        if vb.cls == "info":
+            _fail(kind, where, "looking is no act (CONTROLS 0): no info verb - show the value in a widget (Wd.readout, "
+                  "meter, list, note, ...)")
+        if vb.cls == "cosmetic":
+            _fail(kind, where, "looks are no act (CONTROLS 0): no cosmetic verb - declare the setting in cos=[Cos(...)], "
+                  "its ready-made sets in presets=, the common ones' defaults in looks=")
+        if vb.take is not None:
+            _fail(kind, where + ".take", "nothing reads it: name what a loot verb hands over with gives=(item, n), with "
+                  "effect='take:<item>:<n>', 'take:tray' or 'take:hoard', or with Done(items=[...]) from its do_")
         try:
             named = harm_name(vb.v, vb.cls)
         except Exception:
@@ -1401,6 +1415,8 @@ def _compile(cls, t, kind, holds, legacy=False):
             _fail(kind, where + ".when", "a function")
         if d.tip is not None:
             _str(kind, where + ".tip", d.tip, TIP_MAX)
+        if d.effect:
+            _str(kind, where + ".effect", d.effect, TIP_MAX - 1)
         if isinstance(d.unit, str) and d.unit.strip().lower() == "hz" and d.dir > 0 and lim > PULSE_MAX:
             _fail(kind, where, "no rate over %s Hz (the light rule)" % PULSE_MAX)
         C.dials[d.p] = d
@@ -2036,7 +2052,8 @@ def _build_struct(C, slots, var):
     tabs_t = (t.tabs(var) if callable(t.tabs) else t.tabs) if t is not None else {}
     for tid in tabs_t:
         if tid not in T.TABS or tid in ("looks",):
-            _fail(C.kind, "tabs", "%r is no tab of the kind's own (held, machine, hive, tamper, find)" % (tid,))
+            _fail(C.kind, "tabs", "%r is no tab of the kind's own (held, machine, hive, tamper, find): put what belongs "
+                  "together into a Wd.section of one of them" % (tid,))
         if tid == "held" and not holds:
             _fail(C.kind, "tabs", "a kind that holds nobody has no Held tab")
     tabs = collections.OrderedDict((tid, []) for tid in T.TAB_ORDER)
@@ -2539,6 +2556,17 @@ def kind_of(dev, H=None, hive=None):
 
 
 # ====================================================================== offerable now? (CONTROLS 3.3, 3.5, 3.8)
+LEDGER_FX = ("line_zero", "nerve_zero", "stock_spoil", "stale", "lockout", "false_sum", "freeze", "shift_cut")
+
+
+def _no_ledger(hive, key):
+    """Is `key` an effect on the hive's ledger, in a hive that keeps none (a v1 hive)?"""
+    if not isinstance(key, str) or key.split(":")[0] not in LEDGER_FX:
+        return False
+    f = getattr(_eco(), "is_v2", None)
+    return callable(f) and not f(hive)
+
+
 def _safe_circuit(c):
     f = getattr(c.k, "safe_circuit", None)
     if callable(f):
@@ -2642,6 +2670,8 @@ def why_not(c, vb, place=None):
         lk = c.C.locks.get(vb.opens)
         if lk is not None and lock_state(c, lk)["st"] == "open":
             return T.WHY["lock_open"]
+    if vb.do is None and vb.fx in (None, "none") and vb.opens is None and _no_ledger(c.hive, vb.effect):
+        return T.WHY["no_ledger"]                      # (its ledger effect is all it is: nothing would happen)
     for r, n in _res_of(vb).items():
         if r in CARE_RESERVE and not reserve_ok(c.hive, r, n):
             return T.WHY["reserve"]
@@ -2925,6 +2955,7 @@ class _RT:
         self.fuses = set()          # dev ids with an overload fuse burning
         self.t_live = -1e9
         self.t_trace = {}           # (dev id, w, place) -> real time of the last sample
+        self.log_n = {}             # dev id -> the highest log number taken back with an undone act (never used again)
 
 
 def _rt(D):
@@ -3652,7 +3683,9 @@ def _make_items(items):
         I = None
     for it in items or ():
         if isinstance(it, dict) and isinstance(it.get("k"), str):
-            n = int(it.get("n", 1) or 1)
+            n = int(it.get("n", 1) if it.get("n", 1) is not None else 1)
+            if n < 1:
+                continue                               # (none of them is none)
             if set(it) <= {"k", "n"} and I is not None:
                 out.append(I.make(it["k"], n))
             else:
@@ -3715,6 +3748,26 @@ def apply_effect(H, hive, dev, key, by):
     errors.note(("panel-effect", key.split(":")[0]), "[hollow] panel: no economy to apply %s (the device keeps its state)"
                 % key.split(":")[0])
     return {"ok": True, "eff": key}
+
+
+def _eco_word(c, vb, r):
+    """What the economy's answer to a verb's effect means for the act: (None, None) - it stands -, or (code, why): the
+    act is refused and put back whole.  In a hive with no ledger an effect on the ledger has nothing to work on: the act
+    stands on what the kind's own do has done (without one it was not offered: why_not)."""
+    if not isinstance(r, dict) or r.get("ok") is not False:
+        return None, None
+    if vb.do is not None and _no_ledger(c.hive, vb.effect):
+        return None, None
+    why = r.get("why")
+    if why == "occupied":
+        return "precondition", T.WHY["occupied"]
+    if _no_ledger(c.hive, vb.effect):
+        return "precondition", T.WHY["no_ledger"]
+    if why is None:                                    # (it raised: apply_effect has reported it)
+        return "refused", None
+    errors.note(("panel-effect-no", c.C.kind, vb.v), "[hollow] panel: the economy refused %r of %s's %r: %s" % (
+        vb.effect, c.C.kind, vb.v, why))
+    return "nothing", None
 
 
 def _give(D, conn, c, insts):
@@ -3793,6 +3846,7 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         if left > 0:
             return _result(D, conn, cell, rid, a, place, "cooldown", need=left)
     # 9. a lock's answer
+    rt0 = _runtime0(D, dev)
     forced = []
     lock_text = None
     lk = C.lock_by_verb.get(a)
@@ -3807,9 +3861,10 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
     # 10. the effect, watched by the monitor (CONTROLS 3.10)
     try:
         m0 = _measure(c)
-        snap = _snapshot(c, vb)
+        snap = dict(_snapshot(c, vb), rt=rt0)
     except Exception:                                  # (nothing done yet: what cannot be measured is not acted on)
         errors.report("a Hollow device panel: measuring before %s" % a, who=dev.get("id"))
+        _runtime_back(D, dev, rt0)
         return _result(D, conn, cell, rid, a, place, "refused")
     try:
         code, text, extra = _effect(D, conn, c, vb, a, place, arg)
@@ -3835,12 +3890,11 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         # (a release that happened stands - she is out and nobody is put back in: answered as done, its alarm raised,
         # the panel updated, as any release; the count above is the kind's bug, which the tests fail on)
     if code != "ok":
-        if code in ("nothing", "full", "bad", "precondition"):
-            _restore(c, snap)
+        _restore(c, snap)                              # (whatever the word for it: what was not done leaves nothing)
         if code == "bad":
             _count_refused(D, k, a, "bad arg")
         return _result(D, conn, cell, rid, a, place, code, text)
-    # after: the loot handed over, cooldown, the items used, the alarm, the sabotage record, the tile, the answer, live
+    # after: the items handed over, cooldown, the items used, the alarm, the sabotage record, the tile, the answer, live
     if isinstance(extra, dict) and extra.get("items"):
         _give(D, conn, c, extra["items"])
     now = c.now
@@ -3905,13 +3959,14 @@ def _effect(D, conn, c, vb, a, place, arg):
         _rt(D).fuses.add(dev.get("id"))
         log(D, dev, "fuse")
         return "ok", None, None
+    items = None
+    text = None
     if vb.fx in ("phrase", "tap"):
+        # her mind's next tick reads the event (captive_mind); the kind's own do, when it has one, answers it at once
         if c.n is None:
             return "precondition", T.WHY["far"], None
         c.n.d.setdefault("ahold", {})["phrase_ev" if vb.fx == "phrase" else "tap_ev"] = arg
-        return "ok", T.DONE[("*", vb.fx)], None
-    items = None
-    text = None
+        text = T.done(C.kind, a) if (C.kind, a) in T.DONE else T.DONE[("*", vb.fx)]
     if vb.do is not None:
         f = vb.do if callable(vb.do) else getattr(c.k, vb.do, None)
         if f is None:
@@ -3924,27 +3979,40 @@ def _effect(D, conn, c, vb, a, place, arg):
         if isinstance(r, Done):
             if r.code != "ok":
                 return (r.code if r.code in T.RESULT else "nothing"), r.text, None
-            text, items = r.text, r.items
+            if not r.changed:
+                return "nothing", r.text, None
+            text, items = r.text or text, r.items
+    given = None
+    if items is not None and vb.cls != "loot":         # (a loot verb's go through _loot: the room checked there)
+        given = _make_items(items)
+        inv = getattr(c.player, "inv", None)
+        if given and (inv is None or not _can_add(inv, given)):
+            return "full", None, None                  # (before she is let out: a full pack refuses the whole act)
+    out = 0
     if vb.fx == "free":
         if not D.free_slot_by(hive, dev, place, by, conn):
             return "nothing", None, None
+        out = 1
     elif vb.fx == "free_all":
         # (a mass release: every occupant freed, the alarm 0.35 + 0.10 (n - 1) - the first woman's the single release's,
         #  every later one's MASS_ALARM - one on_alarm("freed") a woman, through the one door: CONTROLS 3.7, 3.9)
-        n = 0
         for i, o in enumerate(list(dev.get("occ") or ())):
-            if o and D.free_slot_by(hive, dev, i, by, conn, level=None if n == 0 else MASS_ALARM):
-                n += 1
-        if not n:
+            if o and D.free_slot_by(hive, dev, i, by, conn, level=None if out == 0 else MASS_ALARM):
+                out += 1
+        if not out:
             return "nothing", None, None
-    extra = None
+    extra = {"items": given} if given else None        # (handed over by _run once the monitor has passed the act)
     if vb.cls == "loot":
         code, why, got = _loot(D, conn, c, vb, place, arg, items)
         if code != "ok":
             return code, why, None
         extra = {"items": got}                         # (handed over by _run once the monitor has passed the act)
     elif vb.effect is not None:
-        apply_effect(H, hive, dev, vb.effect, by)
+        r = apply_effect(H, hive, dev, vb.effect, by)
+        if not out:                                    # (she is out: that stands, whatever the economy says)
+            code, why = _eco_word(c, vb, r)
+            if code is not None:
+                return code, why, None
     if vb.draws:
         _draw(hive, vb.draws)
     if vb.opens is not None:
@@ -3992,7 +4060,8 @@ def _do_dial(D, c, arg):
         c.k.scale_session(c.H, c.hive, c.dev, place, p, cur, new)
     _p_low(c.dev, c.C)
     log(D, c.dev, "dial" if d.dir < 0 else "dial_up", v=new)
-    return "ok", None, None
+    own = d.effect.strip() if d.effect and (c.C.kind, "dial") not in T.DONE else ""
+    return "ok", (own[:1].upper() + own[1:] + ("" if own[-1:] in ".!?" else ".")) if own else None, None
 
 
 def _do_override(D, conn, c, place):
@@ -4235,7 +4304,8 @@ def _snapshot(c, vb=None):
     """What an act the monitor undoes puts back: the device record, every occupant's hold and med, the hive's economy
     record (stocks, lines, study), its battery and its alarm; for a sabotage or a loot verb (the classes whose effects
     reach the hive's knowledge and hoard: a census row dimmed, a ledger entry clouded, a hoard item taken) also its
-    census, ledger and hoard (HIVE_KNOWN).  The pack is never touched before the verdict (_give)."""
+    census, ledger and hoard (HIVE_KNOWN); and the player's pack, which a kind's do_<verb> may have reached into (what
+    the framework itself hands over goes in after the verdict: _give)."""
     occs = {}
     for nid in [o for o in (c.dev.get("occ") or ()) if o]:
         n = c.H.s.npcs.active.get(nid)
@@ -4246,16 +4316,55 @@ def _snapshot(c, vb=None):
             occs[nid] = ("sm", copy.deepcopy(sm.get("taken")), copy.deepcopy(sm.get("med")))
     hive = c.hive
     snap = {"dev": copy.deepcopy(c.dev), "occs": occs, "eco": copy.deepcopy(hive.get("eco")),
-            "lumen": hive.get("lumen"), "has_eco": "eco" in hive, "alarm": hive.get("alarm", _MISSING)}
+            "pack": _pack0(c.player), "lumen": hive.get("lumen"), "has_eco": "eco" in hive, "alarm": hive.get("alarm", _MISSING)}
     if vb is None or vb.cls in ("sabotage", "loot") or vb.on == "row":
         snap["known"] = {key: _copy2(hive[key]) if key in hive else _MISSING for key in HIVE_KNOWN}
     return snap
 
 
+def _pack0(p):
+    slots = getattr(getattr(p, "inv", None), "slots", None)
+    return copy.deepcopy(slots) if isinstance(slots, list) else None
+
+
+def _runtime0(D, dev):
+    """What an act writes about the device outside its record, before the act: its telemetry ring and its locks' runtime
+    (a lock the right answer has opened)."""
+    did = dev.get("id")
+    ring = D.logs.get(did)
+    return {"log": list(ring) if ring is not None else [],
+            "locks": {key: dict(r) for key, r in D.lockrt.items() if key[0] == did and isinstance(r, dict)}}
+
+
+def _runtime_back(D, dev, rt0):
+    """The act did not happen: its log lines are gone (their numbers are not used again: a browser may have seen them)
+    and a lock it opened is as it was."""
+    did = dev.get("id")
+    ring = D.logs.get(did)
+    if ring and list(ring) != rt0["log"]:
+        _rt(D).log_n[did] = max(_rt(D).log_n.get(did, -1), ring[-1]["n"])
+        ring.clear()
+        ring.extend(rt0["log"])
+    for key in [k for k in D.lockrt if k[0] == did]:
+        if key in rt0["locks"]:
+            D.lockrt[key].clear()
+            D.lockrt[key].update(rt0["locks"][key])
+        else:
+            D.lockrt.pop(key)
+
+
 def _restore(c, snap):
     dev = c.dev
+    v = dev.get("v")
     dev.clear()
     dev.update(snap["dev"])
+    if snap.get("rt") is not None:
+        _runtime_back(c.D, dev, snap["rt"])
+    inv = getattr(c.player, "inv", None)
+    if snap.get("pack") is not None and inv is not None and inv.slots != snap["pack"]:
+        inv.slots[:] = snap["pack"]                    # (each thing back in its own place)
+        inv.version = getattr(inv, "version", 0) + 1
+        _push_inv(c.D, c.conn)
     for nid, (where, ah, med) in snap["occs"].items():
         if where == "n":
             n = c.H.s.npcs.active.get(nid)
@@ -4299,6 +4408,12 @@ def _restore(c, snap):
             c.hive[key][:] = val
         else:
             c.hive[key] = val
+    if v != dev.get("v") and c.D is not None:          # (the act had shown its state already: shown again as it is)
+        dev["v"] = v
+        try:
+            c.D.touch(dev, now=True)
+        except Exception:
+            errors.report("a Hollow device panel: showing an undone act", who=dev.get("id"))
 
 
 # ====================================================================== live values (CONTROLS 2.6)
@@ -4471,7 +4586,7 @@ def log(D, dev, key, tone=0, **params):
     ring = D.logs.get(dev.get("id"))
     if ring is None:
         ring = D.logs[dev.get("id")] = collections.deque(maxlen=LOG_MAX)
-    n = (ring[-1]["n"] + 1) if ring else 0
+    n = max(ring[-1]["n"] if ring else -1, _rt(D).log_n.get(dev.get("id"), -1)) + 1
     try:
         now = float(D.H.now())
     except Exception:
@@ -4501,7 +4616,7 @@ def tick_fuses(D):
         if any(dev.get("occ") or ()):
             ov.pop("fuse", None)
             rt.fuses.discard(did)
-            log(D, dev, "fuse")
+            log(D, dev, "fuse_dropped")
             D.touch(dev, now=True)
             on_push(D, dev)
             continue
@@ -4510,7 +4625,12 @@ def tick_fuses(D):
         by = ov.get("by")
         ov.pop("fuse", None)
         rt.fuses.discard(did)
-        apply_effect(H, hive, dev, "break", by)
+        r = apply_effect(H, hive, dev, "break", by)
+        if isinstance(r, dict) and r.get("ok") is False:       # (refused: it did not break, and nothing says it did)
+            log(D, dev, "fuse_dropped")
+            D.touch(dev, now=True)
+            on_push(D, dev)
+            continue
         pos = _dev_pos(dev)
         if not AL.hidden(H, by):
             try:
