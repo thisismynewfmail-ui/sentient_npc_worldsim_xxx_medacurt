@@ -12,16 +12,13 @@
 ## For the coordinator
 - tests/test_hollow_factory_client.py, live `drover` (every kind whose pose lives in its own file): "pose is in HOLD_KINDS" - the harness imports poses.js, not poses_all.js, so no registered pose is known. Fix: import
   poses_all.js in the harness (line ~182).
-- same suite, N-5b "drover moved 6.970 m": `server_geometry` makes its dev without `hub` (and `path`), so `ax` is the centroid of the places; Devices.geometry gives the hub's own cell for a kind that has one. The drover's hub
-  is 7 m up. Fix: give the stand-in dev the layout's `hub` for the kinds that have one, or skip them.
-- tests/test_hollow_kind.py (fp/wp31r d01ac2e): (a) U4 `phrase`: the player's words travel in ah["phrase_ev"], which captive_mind._tick reads after SpyMind has listened (also reported by d5-consoler); proven in tests/kinds/drover.py;
-  (b) U6 "st.clue (new)": the state is taken before the first panel message, which writes the clue of every kind with a timing or align lock; call panel.ensure_clues before the snapshot; (c) G4 `put` / `put_record` of a woman who
-  may not be taken returns None: red for `cocoon` too; (d) `--world` is not there yet: tests/kinds/drover.py has its `world(ctx, w)` ready.
+- demo/look/check_fit.py (devkit) holds her at the static seat while a carried machine turns past her: for every kind with `slotFrame` its hits are false (a leg through a head). Place her by `K.slotFrame` each moment, or run with
+  `a: 0, w: 0` (what I did).
+- tests/test_hollow_kind.py: `--world` is not there yet; tests/kinds/drover.py has its `world(ctx, w)` ready. G4 is skipped until `hollow.takeable` lands, U-C until chores.py (WP-23).
+- LESSON 103's check ("its lights are down"): the drover's `uInner 0.35`, `uI 0.28`, `uI 0.85` that stay on at pw 0 are the daylight in the shaft, its motes and the webs it shines through: the sun, not the hive.
 - tests/test_hollow_minds2.py: "no factory kind is live yet" is false as soon as one is; M4 should name the live ones as known.
 - tests/test_hollow_cantor2.py A12 (3.2-5.4 ms against 3.0) is red on factory-next itself on this loaded machine; nothing of the drover's.
 - tests/test_hollow_controls_fuzz.py --kinds drover: F-8 (its stand-in dials are not in the run) and S4 (`ECO._fail` is gone): the known two (LESSONS 43). Every other section is green.
-- panel gate, "browser": `[(<align lock's verb>, 0, 'not offered')]` for every kind with an on-slot align lock, the handbook's demo too: the browser draws the lock usable at an EMPTY place while the server refuses it.
-- integration's entry rule `body.energy >= 0.4` is a body.* clause: always False out of the world, so a far hive's Cantor never chooses the Ring for anyone (first builder's finding).
 - The per-kind gate cannot prove a `free` that needs lock and pin first (it skips verbs already seen): proven by I-PREFIX and tests/kinds/drover.py.
 
 

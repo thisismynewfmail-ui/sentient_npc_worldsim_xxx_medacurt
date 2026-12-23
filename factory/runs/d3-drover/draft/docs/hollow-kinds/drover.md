@@ -53,12 +53,12 @@ slowing the lever, locking the hub or resting somebody never keeps anyone longer
 * **Care:** ease her down, rest her at the bar, set her cuff's pad true (a lock of two rings: the better it sits, the later she
   stumbles), cool her feet, open the shaft's shutters (a third more light), speak, tap on the kerb.
 * **Pace lever:** 0.3 to 0.9 m/s; down only for a player.
-* **Sabotage:** jam the hub (only while nobody is in it), turn on the lap wheel (the hive's ledger is wrong for a while), the overload cover.
+* **Sabotage:** jam the hub (only while nobody is in it), turn on the lap wheel (only with somebody on the round: two hundred laps more for each, and the hive must take their measure again), the overload cover.
 * **Loot:** a lumen cell out of the kerb.
 * **Looks:** `arms` (the light in the arms), `haze` (the dust in the shaft).
 
 **The clues** stand on the ring of bone over the console. The thread of light in it breathes with the shutters' catch: press when it is dimmest. The two
-white beads show where the two rings of a cuff's pad seat true. A Wright who starts the round again closes the shutters and
+white beads show where the two rings of the pad seat true for the arm that is passing the desk: every arm has its own. A Wright who starts the round again closes the shutters and
 keys both locks afresh.
 
 ## Her mind

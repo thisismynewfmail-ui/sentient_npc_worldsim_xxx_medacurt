@@ -171,25 +171,27 @@ function cords(D, dev, v) {
 }
 
 function clues(D, dev, v) {
-  const c = dev.st.clue, t0 = c && typeof c.shutter === 'number' ? c.shutter : NaN, a = c && Array.isArray(c.cuff) && c.cuff.length > 1 ? c.cuff : null;
-  if (t0 === t0 && dev.dist < 14) {            // (read from the desk; further off nothing is worked out)
+  const c = dev.st.clue, t0 = c && typeof c.shutter === 'number' ? c.shutter : NaN, near = dev.dist < 14;      // (read from the desk; further off nothing is worked out)
+  // a pad has its own pattern at every arm: the ring shows the arm that is passing the desk now
+  const i = ((Math.round((Math.PI - v.s[A]) * 6 / TAU) % 6) + 6) % 6, a = near && c && Array.isArray(c.cuff) && Array.isArray(c.cuff[i]) ? c.cuff[i] : null, was = v.beadAt;
+  if (t0 === t0 && near) {
     const E = D.game && D.game.entities, now = E && typeof E.serverNow === 'function' ? E.serverNow(performance.now() / 1000) : D.time;
-    v.catchDv.uI += glowStep(0.75 * timingGlow(now, t0) - v.catchDv.uI);
+    v.catchDv.uI += glowStep(0.75 * timingGlow(now, t0) * v.s[LIT] - v.catchDv.uI);
   } else if (v.catchDv.uI > 0) v.catchDv.uI += glowStep(-v.catchDv.uI);
-  if (a !== v.clue && (v.beadDv.uI <= 0 || !a)) {               // (a new clue is set in the dark)
-    v.clue = a;
-    for (let i = 0; a && i < 2; i++) {
-      const w = a[i] * TAU, r = i ? 0.105 : 0.17;
-      v.M.makeTranslation(EYE[0] + r * Math.sin(w), EYE[1] + r * Math.cos(w), EYE[2] + 0.045); v.beads.setMatrixAt(i, v.M);
+  const same = !!a && a[0] === was[0] && a[1] === was[1];
+  if (a && !same && v.beadDv.uI <= 0) {                         // (new marks are set in the dark)
+    for (let k = 0; k < 2; k++) {
+      const w = a[k] * TAU, r = k ? 0.105 : 0.17;
+      was[k] = a[k]; v.M.makeTranslation(EYE[0] + r * Math.sin(w), EYE[1] + r * Math.cos(w), EYE[2] + 0.045); v.beads.setMatrixAt(k, v.M);
     }
     v.beads.instanceMatrix.needsUpdate = true;
   }
-  if (v.beadDv.uI > 0 || v.clue) v.beadDv.uI += glowStep((a && a === v.clue ? 0.7 : 0) - v.beadDv.uI);
+  if (same || v.beadDv.uI > 0) v.beadDv.uI += glowStep((same ? 0.7 * v.s[LIT] : 0) - v.beadDv.uI);
 }
 
 // the numbers that change every frame, in one typed array (a field of an object would be a new box each time): the boom's angle
 // and speed, what is left to correct, the walkers' step, how amber, the webs' breath, the last push's angle and speed
-const A = 0, W = 1, ERR = 2, STP = 3, AMB = 4, BRE = 5, SA = 6, SW = 7, DT = 8, RUN = 9;
+const A = 0, W = 1, ERR = 2, STP = 3, AMB = 4, BRE = 5, SA = 6, SW = 7, DT = 8, RUN = 9, LIT = 10;
 
 const KIND = {
   tier: 'hero',
@@ -200,14 +202,14 @@ const KIND = {
   seats: [0, 1, 2, 3, 4, 5].map((i) => { const f = i * TAU / 6; return [R * Math.sin(f), 0.03, -R * Math.cos(f), wrap(-f - Math.PI / 2)]; }),
   pose: 'drover', carried: true,
   standin: { on: 'walk', off: 'watch', mix: [['talk', 0.2], ['watch', 0.1]] },
-  demo: { st: { a: 0.35, w: 0.22, sup: 4, sat: 0, jam: 0, slip: 0, rest: [null, null, null, null, null, null], clue: { shutter: 1.24, cuff: [0.75, 0.2] } },
-    st2: { a: 5.236, w: 0.17, sup: 2, sat: 4, jam: 0, slip: 1, rest: [null, null, 0.62, null, null, null], clue: { shutter: 1.24, cuff: [0.75, 0.2] } }, occ: 6 },
+  demo: { st: { a: 0.35, w: 0.22, sup: 4, sat: 0, jam: 0, slip: 0, rest: [null, null, null, null, null, null], clue: { shutter: 1.24, cuff: [[0.75, 0.2], [0.3, 0.6], [0.55, 0.8], [0.2, 0.45], [0.75, 0.2], [0.4, 0.7]] } },
+    st2: { a: 5.236, w: 0.17, sup: 2, sat: 4, jam: 0, slip: 1, rest: [null, null, 0.62, null, null, null], clue: { shutter: 1.24, cuff: [[0.75, 0.2], [0.3, 0.6], [0.55, 0.8], [0.2, 0.45], [0.75, 0.2], [0.4, 0.7]] } }, occ: 6 },
   reads: ['a', 'w', 'sup', 'sat', 'jam', 'slip', 'rest'],
   budget: { draws: 13, drawsFar: 4, tris: 30000 },
   view: [4.7, 16.5, 0.1, 0.5, 2.5], detail: [0.2, 1.5, -3.8, 3.6, 0.9, 0.12], cam: [13, 3.4, -0.1],
   beacons: [[0, HUB, 0, 1.2, 'glow'], [0, 8.6, 0, 2.5, DAY, (d) => (d.sm.day || 0) * 0.9]],
   pick: [[-0.75, 6.3, -0.75, 0.75, 8.2, 0.75], [-1.0, 0, 6.0, 0.0, 1.3, 7.0]],
-  service: { unjam: ['lever', [0.62, 1.25, 5.9]], restart: ['lever', [0.62, 1.25, 5.9]], _: ['guide', [0.5, 1.1, 5.3]] },
+  service: { unjam: ['lever', [0.62, 1.25, 5.9]], restart: ['lever', [0.62, 1.25, 5.9]], _: ['tend', [0.62, 1.1, 5.9]] },
   sound: { r: 22, fn: 'drover' },
 
   parts(q) {
@@ -285,7 +287,7 @@ const KIND = {
     // the clues of the desk's two locks
     v.catchDv = { uColor: v.legDv.uGlowC, uI: 0 }; v.beadDv = { uColor: setHex(new THREE.Color(), DAY), uI: 0 };
     D._mesh(S.g.drovCatch, S.m.glow, v.catchDv, near).renderOrder = 10;
-    v.beads = D._inst(S.g.drovBead, S.m.glow, v.beadDv, 2, near); v.beads.renderOrder = 10; v.clue = null;
+    v.beads = D._inst(S.g.drovBead, S.m.glow, v.beadDv, 2, near); v.beads.renderOrder = 10; v.beadAt = [NaN, NaN];
     // the webs between the spines
     v.web = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.24, 0.2, 0.15), uAlpha: 0.5, uVeinC: rawCol(0.45, 0.16, 0.1), uVein: 0.75, uInnerC: rawCol(1, 0.93, 0.78), uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0.001, uK: 1.5 });
     D._mesh(S.g.drovWeb, S.m.mv('membF', 'BREATHE'), v.web, near).renderOrder = 9;
@@ -299,7 +301,7 @@ const KIND = {
     v.cuff = D._inst(S.g.drovCuff, S.m.sinew, dev.u, 6, v.att); v.cuff.renderOrder = 0;
     for (const k of ['sit', 'bar', 'jerk', 'jv']) v[k] = new Float64Array(6);
     dev.sm.day = 0.001;
-    v.s = new Float64Array(10); v.s[SA] = NaN; v.slip = -1;
+    v.s = new Float64Array(11); v.s[SA] = NaN; v.slip = -1;
     v.M = new THREE.Matrix4(); v.p = new THREE.Vector3(); v.t = new THREE.Vector3(); v.q = new THREE.Quaternion(); v.one = new THREE.Vector3(1, 1, 1); v.none = new THREE.Vector3(1e-4, 1e-4, 1e-4);
     v.gC = [setHex(new THREE.Color(), GREEN), setHex(new THREE.Color(), AMBER)]; v.hex = ''; v.quarter = 0; v.heard = 0;
     const st = dev.st; v.s[A] = Number.isFinite(st.a) ? st.a + 0 : 0.001; v.s[W] = Number.isFinite(st.w) ? st.w + 0 : 0.001;
@@ -311,7 +313,8 @@ const KIND = {
     // 1. the boom: a new push is taken up over a second; between pushes the angle runs on
     const a = Number.isFinite(st.a) ? st.a : 0, w = Number.isFinite(st.w) ? st.w : 0;
     if (a !== s[SA] || w !== s[SW]) { s[SA] = a; s[SW] = w; s[ERR] = wrap(a - s[A]); }
-    s[W] += (w - s[W]) * (1 - Math.exp(-dt * 3));
+    const live = st.on !== false ? c01(dev.pw * 5) : 0;                    // (without power the hub runs down before the hive says so)
+    s[W] += ((live > 0 ? w : 0) - s[W]) * (1 - Math.exp(-dt * 3));
     const fix = s[ERR] * Math.min(1, dt * 3);
     s[ERR] -= fix; s[A] = (s[A] + s[W] * dt + fix + TAU) % TAU;           // (no rare branches here: each first visit would throw the compiled frame away)
     s[STP] = (s[STP] + s[W] * R * STEP * TAU * dt) % TAU;
@@ -325,9 +328,12 @@ const KIND = {
     s[AMB] += (jam - s[AMB]) * (1 - Math.exp(-dt * 1.5));
     const G = v.legDv.uGlowC, g0 = v.gC[0], g1 = v.gC[1], am = s[AMB];
     G.r = g0.r + (g1.r - g0.r) * am; G.g = g0.g + (g1.g - g0.g) * am; G.b = g0.b + (g1.b - g0.b) * am;
-    v.legDv.uGlowI += glowStep((0.12 + 0.38 * run + 0.6 * jam) * dev.glowK - v.legDv.uGlowI);
-    v.pinDv.uI += glowStep((0.14 + 0.28 * run + 0.3 * jam) * dev.glowK - v.pinDv.uI);
-    v.boneDv.uGlowI += glowStep((0.05 + 0.1 * run) * dev.glowK - v.boneDv.uGlowI);
+    // (locked, stopped or without power the light sinks to an ember)
+    const lit = (0.25 + 0.75 * (jam > 0 ? c01(dev.pw * 5) : live)) * dev.glowK;       // (a jam burns amber as long as there is power)
+    s[LIT] = lit;
+    v.legDv.uGlowI += glowStep((0.12 + 0.38 * run + 0.6 * jam) * lit - v.legDv.uGlowI);
+    v.pinDv.uI += glowStep((0.14 + 0.28 * run + 0.3 * jam) * lit - v.pinDv.uI);
+    v.boneDv.uGlowI += glowStep((0.05 + 0.1 * run) * lit - v.boneDv.uGlowI);
     pulseStep(dev, 0.2, f);
     s[BRE] += ((0.012 + 0.035 * run) * (1 - jam) - s[BRE]) * (1 - Math.exp(-dt));
     v.web.uPh = dev.ph; v.web.uAmp = s[BRE];
@@ -361,7 +367,7 @@ const KIND = {
   lamp(D, dev, o) {
     const day = dev.sm.day || 0;
     o.x = dev.ox; o.y = dev.oy + 5.6; o.z = dev.oz;
-    o.want = 0.2 * dev.glowK + 0.5 * day; o.col = day > 0.12 ? dev.vis.lightDv.uColor : dev.vis.legDv.uGlowC;
+    o.want = 0.2 * dev.vis.s[LIT] + 0.5 * day; o.col = day > 0.12 ? dev.vis.lightDv.uColor : dev.vis.legDv.uGlowC;
   },
 
   hx(D, dev, v, s, out, f) {

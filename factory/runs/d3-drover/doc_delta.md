@@ -12,5 +12,5 @@ Designs (docs/factory-design/design/), where the code differs:
 * integration 2.2, `drover`: one more `st` key, `rest` (six angles or null, step 0): where a sitting woman stays while the boom goes on. Without it the browser would slide her along.
 * client_arch 6.7 and the budget table: r 4.0 / hub at y 7 (LAYOUT 4.7), 13 draws near, 4 far, 30,000 triangles near (the hero limit is 14 / 4 / 30k), 1,792 far.
 * economy_minds R6: modes `walk, sit, whisper, look, slump` (`talk` and `sag` are the framework's own mode names).
-* controls 4.1.7: the slot map shows tone and energy a place; the looks are `arms` and `haze`; the console's ring of bone shows both locks' clues.
+* controls 4.1.7: the slot map shows tone and energy a place; the looks are `arms` and `haze`; the console's ring of bone shows both locks' clues (the pad's for the arm passing the desk). `miscount` needs somebody on the round and adds 200 laps to each count.
 * The row's `verbs` and `effects` name the generated ones too (`dial`, `override`, `ov_open`, `ov_push`, `retune`, `cell`).
