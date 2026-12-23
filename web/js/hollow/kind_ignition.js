@@ -7,8 +7,9 @@
 // field: the pile, while she is there and her chain is up; a chain in its cup - a bit of st.gnd; light running down the
 // chains - st.gnd just lowered, st.bleed; the bolt - 'hollow_arc': up the inside of the spire, never near anybody.
 //
-// Two plans of the same body (tile.g.var): 'inner', the pedestals 2.83 m out on the diagonals, and 'outer', 4 m out on the
-// axes. The belt always runs up between two of them. tile.g.sp: how high the spire goes (metres over the floor).
+// Two plans (tile.g.var): 'inner', the pedestals 2.83 m out on the diagonals, and 'outer', a large hive's second gallery round
+// THE SAME spire: four pedestals 4 m out on the axes, a belt and four horns of its own, and nothing that already stands
+// there (the column, the spire, the great globe and the bolt are the inner one's). A belt runs up between two pedestals. tile.g.sp: how high the spire goes (metres over the floor).
 import * as THREE from 'three';
 import { c01, rawCol, setHex, sweep, latheX, pathArc, boneKnot, tendonWrap, ribBand, longBone, conduit, seeded } from './biomech.js';
 import { TAU } from './anchors.js';
@@ -20,8 +21,9 @@ const GG = [0, 4.38, 0], GG_R = 0.5;                 // the great globe
 const SP0 = 13;                                      // the spire's height when the tile does not say
 const HUE = '#b8d8ff', DISCS = 8, SEG = 8, BSEG = 14;
 const CUP = [0.74, 0.62, -0.3];                      // the ground cup, in a pedestal's frame (at her right hand, out of her way)
-const POLE = { inner: [Math.PI / 4, 2 * Math.SQRT2, 0], outer: [0, 4, Math.PI / 4] };        // [the first pedestal's bearing, radius, the belt's bearing]
-const plan = (variant) => { const m = /^(inner|outer)(\d*)$/.exec(variant || ''); return { p: POLE[m ? m[1] : 'inner'], sp: m && m[2] ? +m[2] : SP0 }; };
+// [the first pedestal's bearing, radius, the belt's bearing, how much higher its horns spring, their bearing's offset]
+const POLE = { inner: [Math.PI / 4, 2 * Math.SQRT2, 0, 0, 0], outer: [0, 4, 3 * Math.PI / 8, 0.36, 0.16] };
+const plan = (variant) => { const m = /^(inner|outer)(\d*)$/.exec(variant || ''); return { p: POLE[m ? m[1] : 'inner'], own: !m || m[1] === 'inner', sp: m && m[2] ? +m[2] : SP0 }; };
 const smooth = (t) => t * t * (3 - 2 * t);
 const table = (rows) => (x) => { let i = 0; while (i < rows.length - 2 && x > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1]; return a[1] + (b[1] - a[1]) * smooth(c01((x - a[0]) / (b[0] - a[0]))); };
 
@@ -37,7 +39,7 @@ function strand(i, y0, y1, out = 0) {
 // none like the next); [bearing, how long, how thick]
 const HORN = [[0.58, 3.32], [1.02, 3.26], [1.48, 3.6], [1.74, 4.26], [1.66, 5.0], [1.34, 5.62]];
 const LONG = [1, 0.93, 1.05, 0.88];
-const hornPath = (a, k) => HORN.map(([r, y], i) => { const b = a + 0.05 * i, rr = 0.58 + (r - 0.58) * k; return [Math.sin(b) * rr, 3.32 + (y - 3.32) * k, -Math.cos(b) * rr]; });
+const hornPath = (a, k, up = 0) => HORN.map(([r, y], i) => { const b = a + 0.05 * i, rr = 0.58 + (r - 0.58) * k; return [Math.sin(b) * rr, 3.32 + up + (y - 3.32) * k, -Math.cos(b) * rr]; });
 const spurPath = (a, k) => [[0.6, 3.36], [0.92, 3.42], [1.16 * k, 3.72], [1.2 * k, 4.1 * k]].map(([r, y]) => [Math.sin(a) * r, y, -Math.cos(a) * r]);
 
 // ---- the belt: round two drums (their axles along x), a taut loop or one hanging off the lower drum, two-faced
@@ -85,7 +87,7 @@ const KIND = {
   reads: ['ch', 'bs', 'gnd', 'slip', 'bleed'],
   budget: { draws: 11, drawsFar: 4, tris: 30000 },
   view: [2.7, 9.2, 0.1, 0.42, 2.5], detail: [1.6, 1.75, -1.6, 1.75, -1.5, 0.14], cam: [9, 3, -0.1],
-  beacons: [[GG[0], GG[1], GG[2], 1.5, '#b8e8ff', (d) => (0.2 + 0.8 * c01(d.st.ch)) * d.glowK], [0, 7.2, 0, 0.7, '#b8e8ff', (d) => c01(d.st.ch * 1.6 - 0.3) * d.glowK]],
+  beacons: [[GG[0], GG[1], GG[2], 1.5, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : (0.2 + 0.8 * c01(d.st.ch)) * d.glowK)], [0, 7.2, 0, 0.7, '#b8e8ff', (d) => (d.g && d.g.var === 'outer' ? 0 : c01(d.st.ch * 1.6 - 0.3) * d.glowK)]],
   pick: [[-1.2, 0, -1.7, 1.2, 5.6, 1.2], [-4.6, 0, -4.6, 4.6, 1.9, 4.6]],
   service: { unjam: ['crank', [0.42, 0.62, -1.44]], restart: ['crank', [0.42, 0.62, -1.44]], spark: ['lever', [0, 1.3, -0.86]], launch: ['tap', [0, 1.3, -0.86]],
     service: ['low', [0.5, 0.5, -1.44]], _: ['probe', [0.42, 1.2, -1.3], 'wand'] },
@@ -98,36 +100,36 @@ const KIND = {
   },
 
   parts(q, variant) {
-    const far = q < 0.7, { p: [a0, R, beltA], sp } = plan(variant);
+    const far = q < 0.7, { p: [a0, R, beltA, up, off], sp, own } = plan(variant);
     const bone = [], chitin = [], resin = far ? chitin : [], glow = [], glass = [];
     // ---- the column: a dark waisted trunk, ribbed, that opens into the cup of the great globe
-    chitin.push(latheX([[0.98, 0], [0.9, 0.1], [0.72, 0.32], [0.6, 0.62], [0.63, 0.7], [0.53, 0.8], [0.48, 1.2], [0.51, 1.28], [0.45, 1.36], [0.43, 1.8], [0.46, 1.88], [0.42, 1.96], [0.43, 2.4], [0.47, 2.48],
+    if (own) chitin.push(latheX([[0.98, 0], [0.9, 0.1], [0.72, 0.32], [0.6, 0.62], [0.63, 0.7], [0.53, 0.8], [0.48, 1.2], [0.51, 1.28], [0.45, 1.36], [0.43, 1.8], [0.46, 1.88], [0.42, 1.96], [0.43, 2.4], [0.47, 2.48],
       [0.44, 2.56], [0.5, 2.95], [0.62, 3.22], [0.66, 3.4], [0.6, 3.55], [0.4, 3.66], [0.36, 3.8], [0.44, 3.95], [0.4, 3.99], [0.3, 3.92], [0, 3.86]], { seg: 24, q }));
     // ---- the three strands; the third was broken once: it ends short, bound to its neighbour
     const top = [sp, sp - 0.35, Math.min(sp - 1.5, 8.3)], thick = [0.15, 0.125, 0.105];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (own ? 3 : 0); i++) {
       const path = strand(i, -0.04, top[i]);
       bone.push(sweep(path, (t) => thick[i] * (1.25 - 0.85 * Math.pow(t, 0.7)) * (t < 0.03 ? 1.5 - t * 16 : 1), { segs: far ? 3.2 : 6, maxSegs: 90, radial: far ? 5 : 8, knot: far ? 0 : 0.52 - 0.06 * i, profile: (a) => [Math.cos(a), 0.74 * Math.sin(a)], cap: true, q: 1, aK: i }));
       if (!far) for (const [y, n] of [[1.45, 2.2], [5.75, 3]]) { const t = (y - path[0][1]) / (top[i] + 0.04); chitin.push(tendonWrap(path, t - 0.02, t + 0.02, thick[i] * 0.86, { q: 0.7, turns: n, a0: i })); }
     }
-    bone.push(boneKnot(strand(2, top[2] - 0.1, top[2])[6], 0.12, { q: far ? 0.45 : 0.8, seed: 7 }));
+    if (own) bone.push(boneKnot(strand(2, top[2] - 0.1, top[2])[6], 0.12, { q: far ? 0.45 : 0.8, seed: 7 }));
     // ---- the mast of insulators within them (amber: they light from the bottom up as the pile grows)
-    chitin.push(sweep([[0, 4.8, 0], [0.02, 7, 0.01], [0, sp - 0.2, 0]], (t) => 0.05 - 0.02 * t, { radial: 5, nseg: 4, q }));
-    for (let i = 0; i < DISCS; i++) {
+    if (own) chitin.push(sweep([[0, 4.8, 0], [0.02, 7, 0.01], [0, sp - 0.2, 0]], (t) => 0.05 - 0.02 * t, { radial: 5, nseg: 4, q }));
+    for (let i = 0; i < (own ? DISCS : 0); i++) {
       const y = discY(i, sp), r = 0.27 - 0.016 * i;
       if (!far || i < 5) resin.push(latheX([[0.04, -0.1], [r * 0.5, -0.07], [r, -0.05], [r * 0.96, 0], [r * 0.6, 0.03], [r * 0.45, 0.08], [0.04, 0.12]], { seg: 14, q }).translate(0, y, 0));
     }
     // ---- the crown of horns: black, their last third bone
     for (let k = 0; k < 4; k++) {
-      const h = hornPath(a0 + k * Math.PI / 2 + [0.04, -0.07, 0.03, 0.09][k], LONG[k]);
+      const h = hornPath(a0 + k * Math.PI / 2 + off + [0.04, -0.07, 0.03, 0.09][k], LONG[k], up);
       chitin.push(sweep(h, (t) => 0.135 * Math.pow(1 - t, 0.75) + 0.018, { segs: far ? 3 : 7, radial: far ? 5 : 8, knot: far ? 0 : 0.34, profile: (a) => [Math.cos(a), 0.78 * Math.sin(a)], cap: true, q: 1 }));
       const tip = tail(h, 0.6);
       bone.push(sweep(tip, (t) => 0.078 * Math.pow(1 - t, 0.8) + 0.008, { segs: far ? 3 : 8, radial: far ? 4 : 7, cap: true, q: 1 }));
       if (!far) bone.push(boneKnot(h[0], 0.15, { q: 0.6, seed: 11 + k }));
-      if (!far && k !== 2) { const a = beltA + Math.PI / 2 * (k === 3 ? 3 : k + 1); chitin.push(sweep(spurPath(a, [1, 0.8, 0, 0.93][k]), (t) => 0.075 * Math.pow(1 - t, 0.8) + 0.008, { segs: 7, radial: 6, cap: true, q: 1 })); }
+      if (own && !far && k !== 2) { const a = beltA + Math.PI / 2 * (k === 3 ? 3 : k + 1); chitin.push(sweep(spurPath(a, [1, 0.8, 0, 0.93][k]), (t) => 0.075 * Math.pow(1 - t, 0.8) + 0.008, { segs: 7, radial: 6, cap: true, q: 1 })); }
     }
     // ---- the light in the column: three slits that wind with the strands, a ring under the great globe
-    if (!far) {
+    if (own && !far) {
       for (let i = 0; i < 3; i++) {
         const pts = [], y0 = [0.9, 1.4, 1.0][i], y1 = [2.7, 2.9, 2.2][i], rad = table([[0.8, 0.545], [1.2, 0.5], [1.8, 0.455], [2.4, 0.455], [2.95, 0.515]]);
         for (let k = 0; k <= 8; k++) { const y = y0 + (y1 - y0) * k / 8, a = i * TAU / 3 + 1.05 + WIND(y); pts.push([Math.sin(a) * rad(y), y, -Math.cos(a) * rad(y)]); }
@@ -181,7 +183,7 @@ const KIND = {
       const put = (list, out) => { for (const g of list) out.push(g.rotateY(Math.PI - f).translate(Math.sin(f) * R, 0, -Math.cos(f) * R)); };
       put(B, bone); put(C, chitin); put(E, resin); put(G, glow); put(L, glass);
     }
-    glass.push(new THREE.SphereGeometry(GG_R, far ? 12 : 28, far ? 8 : 20).translate(...GG));
+    if (own) glass.push(new THREE.SphereGeometry(GG_R, far ? 12 : 28, far ? 8 : 20).translate(...GG));
     const base = far ? { bone, chitin } : { bone, chitin, resin, glow };
     return { base, glass: { glassF: glass } };
   },
@@ -189,7 +191,7 @@ const KIND = {
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp), P = plan(KIND.variant(dev));
     shapes(S.g);
-    v.a0 = P.p[0]; v.R = P.p[1]; v.sp = P.sp;
+    v.a0 = P.p[0]; v.R = P.p[1]; v.sp = P.sp; v.hub = P.own; v.up = P.p[3]; v.off = P.p[4];
     v.hue = ''; v.col = rawCol(0.72, 0.85, 1);
     // the glass (the great globe's and the four)
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.1, 0.16, 0.2), uAlpha: 0.2 };
@@ -203,8 +205,8 @@ const KIND = {
     v.core = D._inst(S.g.quad, S.m.glowSoft, v.coreDv, 5 + DISCS, v.grp, true); v.core.renderOrder = 10;
     v.ck = new Float32Array(5 + DISCS); v.cs = new Float32Array(5 + DISCS); v.cp = new Float32Array((5 + DISCS) * 3);
     for (let k = 0; k < 4; k++) { const f = v.a0 + k * Math.PI / 2, r = v.R + GLOBE.z; v.cp[k * 3] = Math.sin(f) * r; v.cp[k * 3 + 1] = PED_H + GLOBE.y; v.cp[k * 3 + 2] = -Math.cos(f) * r; v.cs[k] = 0.62; }
-    v.cp[13] = GG[1]; v.cs[4] = 3;
-    for (let i = 0; i < DISCS; i++) { v.cp[(5 + i) * 3 + 1] = discY(i, v.sp) + 0.02; v.cs[5 + i] = 1.7 - 0.07 * i; }
+    v.cp[13] = GG[1]; v.cs[4] = P.own ? 3 : 0;
+    for (let i = 0; i < DISCS; i++) { v.cp[(5 + i) * 3 + 1] = discY(i, v.sp) + 0.02; v.cs[5 + i] = P.own ? 1.7 - 0.07 * i : 0; }
     v.im = v.core.instanceMatrix.array; v.ic = v.core.instanceColor.array;
     for (let i = 0; i < 5 + DISCS; i++) { v.im[i * 16 + 12] = v.cp[i * 3]; v.im[i * 16 + 13] = v.cp[i * 3 + 1]; v.im[i * 16 + 14] = v.cp[i * 3 + 2]; v.im[i * 16 + 15] = 1; }
     // the living light, in the world: filaments inside the five globes and the hair that lifts (tend); the crown's corona,
@@ -362,7 +364,7 @@ function lay(D, dev, v) {
   }
   for (let k = 0; k < 4; k++) {
     const f = v.a0 + k * Math.PI / 2, sn = Math.sin(f), cs = Math.cos(f), R = v.R;
-    const h = tail(hornPath(f + [0.04, -0.07, 0.03, 0.09][k], LONG[k]), 0.42);
+    const h = tail(hornPath(f + v.off + [0.04, -0.07, 0.03, 0.09][k], LONG[k], v.up), 0.42);
     for (let i = 0; i <= BSEG; i++) {
       const u = i / BSEG * 6, j = Math.min(5, Math.floor(u)), t = u - j;
       p.set(h[j][0] + (h[j + 1][0] - h[j][0]) * t, h[j][1] + (h[j + 1][1] - h[j][1]) * t, h[j][2] + (h[j + 1][2] - h[j][2]) * t);
@@ -370,7 +372,7 @@ function lay(D, dev, v) {
     }
     // a pedestal's frame to the device's: x to her right, -z to the spire
     const at = (x, y, z, out) => D._toWorld(dev, out.set(sn * (R + z) - cs * x, y, -cs * (R + z) - sn * x));
-    at(0.05, 3.5, 1.46 - R, v.ca[k]); at(0.42, 3.05, 1.72 - R, v.cb[k]); at(CUP[0], CUP[1] + 0.02, CUP[2], v.cc[k]);
+    D._toWorld(dev, v.ca[k].set(h[0][0], h[0][1] - 0.05, h[0][2])); at(0.42, 3.05, 1.72 - R, v.cb[k]); at(CUP[0], CUP[1] + 0.02, CUP[2], v.cc[k]);
   }
 }
 
@@ -400,6 +402,7 @@ function filaments(D, dev, v, f, sparks) {
   }
   // the great globe's five, always feeling for the horns
   for (let j = 0; j < 5; j++, n++) {
+    if (!v.hub) { none(T, n, v.to); continue; }
     const a = j * TAU / 5 + t * 0.21 + 0.5 * sn_(t * 0.37 + j * 2), y = GG_R * (0.75 * sn_(t * 0.31 + j * 1.9)), r = Math.sqrt(Math.max(0.01, GG_R * GG_R * 0.95 - y * y));
     const gx = sn_(a) * r, gz = cs_(a) * r;
     for (let i = 0; i <= SEG; i++) {
@@ -433,7 +436,7 @@ function crown(D, dev, v, f, sparks) {
   const B = v.bolt, P = v.pts, W = v.W, t = v.s[S_T], ch = v.s[S_CH], ak = v.s[S_AK], R = v.rt, seed = v.s[S_SEED] | 0;
   const rise = c01(v.s[S_ARC] * 2.6), y0 = GG[1] + 0.35, top = y0 + (v.sp - 0.3 - y0) * rise;
   for (let j = 0; j < 3; j++) {
-    if (ak < 0.01) { none(B, j, v.bo); continue; }
+    if (ak < 0.01 || !v.hub) { none(B, j, v.bo); continue; }
     // (one bolt and two that leave it and die: its bends are drawn from the table once a strike, and drift)
     const from = j ? 0.25 + 0.3 * j : 0, len = j ? 0.22 : 1;
     for (let i = 0; i <= BSEG; i++) {
@@ -443,7 +446,7 @@ function crown(D, dev, v, f, sparks) {
     }
     W[0] = (j ? 0.05 : 0.17) * ak; strip(B, j, P, W); v.bo[j] = 1;
   }
-  const cw = ch * ch * (1 - 0.85 * ak) * Math.min(1, sparks);
+  const horn = dev.cfg.horn, cw = ch * ch * (1 - 0.85 * ak) * Math.min(1, sparks) * (horn >= 0 ? Math.min(2, horn * 2) : 1);     // (the panel's 'Horn glow': 0.5 as it is made)
   for (let j = 0; j < 8; j++) {
     const n = 3 + j, h = v.hp[j >> 1];
     if (cw < 0.03) { none(B, n, v.bo); continue; }
