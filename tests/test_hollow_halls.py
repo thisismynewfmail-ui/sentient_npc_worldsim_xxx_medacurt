@@ -5,10 +5,12 @@ the voxels as chunk payloads, the plan message and the registry (tools/hollow_ha
 keep.json, the places nothing may stand in - every cell the server's walkers reach from the gate with the height of its surface (3 m
 over it stay free, but for the 0.3 m along a wall), every device's blocks and the floor plan its placement books, the consoles with
 their stands, the doors.  What only the client knows - the kinds' drawn bodies, the pipes' and the capsules' ways as they are drawn,
-the tanks, the buds, the doorway plaques - tests/hollow_halls_judge.mjs takes from the client's own code.  The judge then builds the
-halls' part of any checkout over them on the real hub and holds it against:
+the tanks, the buds, the doorway plaques - tests/hollow_halls_judge.mjs takes from the client's own code, and the racks' rails from the
+plan message's `ways` (none there: the ring's two rails on decks 2 and 3).  The judge then builds the halls' part of any checkout over
+them on the real hub and holds it against:
 
-  (a) no vertex, and no point of a large face, in a kept place; no face before a doorway's plate as one walks up to it;
+  (a) no vertex, and no point of a large face, in a kept place, the room of the racks under their rails overhead included; no face
+      before a doorway's plate as one walks up to it;
   (b) the budgets: 40 draws and 200 k triangles in the busiest view, 120 k vertices a deck (on the low level a third of each), 32
       programs with the devices' own, build slices of 3 ms a frame, 0.2 ms of script a frame;
   (c) plans broken every way a message can be, chunks that are not there, a hive dug out: nothing thrown, nothing said, no junk drawn;
@@ -152,6 +154,9 @@ def judge_halls(p, low=False):
             n, I["verts"], I["faces"], "" if not I["total"] else " - %d do: %s: %s" % (I["total"], json.dumps(I["hits"]), s)))
         if I["told"]:
             print("     (%s, told, no fault: bay = where a planned device will stand, its kind not stamped yet; pipe = inside a pipe: %s)" % (n, json.dumps(I["told"])))
+    rails = p.get("rails")
+    if rails and not low:
+        check(not rails["off"], "%s: %d m of rails, each as long as the plan says (%s)%s" % (n, rails["metres"], rails["from"], " - not " + "; ".join(rails["off"][:4]) if rails["off"] else ""))
     b, L = p["busiest"], p["busiest"]["limit"]
     check(p["build"]["meshes"] > 0, "%s: %d meshes are built" % (n, p["build"]["meshes"]))
     check(b["draws"]["draws"] <= L["draws"], "%s: (b) at most %d draws in view (%d, from %s)" % (n, L["draws"], b["draws"]["draws"], b["draws"]["hall"]))

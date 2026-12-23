@@ -8,7 +8,8 @@
 // The part is whatever the hub hooks as hub.halls, else the class Halls of web/js/hollow/halls.js: constructor(game, hub, opts), group,
 // update(dt, camera), buildNow() (everything in reach of game.camera at once), dispose(). A mesh of see-through air (a shaft of light,
 // mist, dust) says so with userData.air = true, or in its name (haze, corona, mist, dust, beam, glowSoft): it may cross what
-// is only kept free for walking and reaching (head, reach, door) and drift round a pipe, never stand in a thing.
+// is only kept free for walking and reaching (head, reach, door) and for what goes by (run, way), and drift round a pipe, never stand in
+// a thing.
 //
 // Why a point is refused (world metres; the shell's own solid cells never refuse, nothing shows in there):
 //   part    a cell of a device's own blocks             body    the kind's drawn body (devices.js kindMeta: its pick boxes)
@@ -18,6 +19,9 @@
 //   plaque  a doorway's name plate                      head    3 m over the floor of a walked cell - but for the 0.3 m along a solid
 //                                                               wall, where no body and no eye can be
 //   sight   (a face) before a doorway's plate, seen from 1.5, 3, 5 and 8 m down the passage it names the room to
+//   way     what hangs from an overhead rail as it goes by (transport.md 3.1): a rack 0.50 m to each side of the rail's line, from
+//           2.15 m under it to 0.45 m over it, but where the rail runs in the rock; a hatch's frame, 1 m out of the wall. The rails are
+//           the plan message's `ways`; a plan without any is held to the two rails of the ring on decks 2 and 3, all the way round
 //   bay     (told, never a fault) the place of a planned device whose kind this build does not stamp yet
 //   pipe    (told, never a fault) inside another run as conduits.js draws it: a rib may hold a pipe, a sheet through one looks wrong
 import fs from 'node:fs';
@@ -34,11 +38,14 @@ const flag = (k) => process.argv.includes('--' + k);
 const H = 128, VOL = 16 * 16 * H;
 const SKIN = 0.3, HEAD = 3, LIFT = 0.03;             // (a thing under LIFT lies on the floor: a seam, a drain's rim)
 const EYE = 1.62;
-const WHY = ['', 'part', 'body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque', 'head', 'bay', 'sight', 'pipe'];
+const WHY = ['', 'part', 'body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque', 'head', 'bay', 'sight', 'pipe', 'way'];
 const W = Object.fromEntries(WHY.map((k, i) => [k, i])), TOLD = (w) => w === W.bay || w === W.pipe;
 // two devices hang in the column's well and book all of it, the rails' own cells too: they are held to a round body (client_arch
 // 6.12: a cage 4.8 m wide, hoses from its foot to six thrones; 6.20: 6 m wide), so that a dress may frame them
 const ROUND = { lung: 3.4, inmost: 3.4 };
+// what goes by on a way, by its method (transport.md 3.1): metres beside its line, under it, over it. The other methods' own room is not
+// laid down there: told, not judged
+const SWEPT = { rack: [0.5, 2.15, 0.45], rope: [0.4, 1.6, 0.45], belt: [0.45, 0.5, 0.5] };
 const AIRY = /(^|[:_ -])(haze|corona|mist|dust|beam|air|glowSoft)([:_ -]|$)/;
 const fin = Number.isFinite;
 // (the collector on call, and no code made ready on other threads: what a frame leaves on the heap can be told)
@@ -128,6 +135,43 @@ export function makePart(M, game, opts = {}) {
   return { hub, part, hooked: false };
 }
 
+// ------------------------------------------------------------------------------------------------- the rails overhead
+// a way's line (transport.md 3.2): its polygon with every corner rounded by an arc of its own radius (the fourth number of a point); two
+// arcs that want more of the side between them than it has share it in proportion. It comes as points [x, y, z, metres from its start]
+// whose chords leave the arcs by at most 5 mm. A loop starts on the side from its first point to the second and comes back there
+export function rail(pts, loop) {
+  const n = pts.length, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], len = (v) => Math.hypot(v[0], v[1], v[2]), go = (p, v, t) => [p[0] + v[0] * t, p[1] + v[1] * t, p[2] + v[2] * t];
+  const side = pts.map((p, i) => sub(pts[(i + 1) % n], p)), long = side.map(len), dir = side.map((v, i) => v.map((c) => c / (long[i] || 1))), prev = (i) => (i + n - 1) % n;
+  const cos = pts.map((p, i) => { const a = dir[prev(i)], b = dir[i]; return Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])); }), turn = cos.map(Math.acos);
+  const round = (i) => pts[i][3] > 0 && turn[i] > 1e-4 && turn[i] < Math.PI - 1e-4 && (loop || (i > 0 && i < n - 1));
+  const want = pts.map((p, i) => (round(i) ? p[3] * Math.tan(turn[i] / 2) : 0)), part = long.map((l, i) => { const w = want[i] + want[(i + 1) % n]; return w > l ? l / w : 1; });
+  const cut = want.map((w, i) => w * Math.min(part[prev(i)], part[i])), out = [], end = () => out[out.length - 1];
+  const straight = (p) => { const d = out.length ? len(sub(p, end())) : 0; if (!out.length || d > 1e-6) out.push([...p, (out.length ? end()[3] : 0) + d]); };
+  if (loop) straight(go(pts[0], dir[0], cut[0]));
+  for (let j = 0; j < n; j++) {
+    const i = loop ? (j + 1) % n : j, t = cut[i], d = dir[prev(i)], e = dir[i], a = go(pts[i], d, -t);
+    straight(a);
+    if (t < 1e-9) continue;
+    // from a, going along d, round to the side e: w is the way from the line to the arc's middle
+    const r = t / Math.tan(turn[i] / 2), w = go([0, 0, 0], sub(e, go([0, 0, 0], d, cos[i])), 1 / Math.sin(turn[i])), K = Math.max(2, Math.ceil(turn[i] / Math.sqrt(0.04 / r))), s0 = end()[3];
+    for (let k = 1; k <= K; k++) { const f = turn[i] * k / K; out.push([...go(go(a, d, r * Math.sin(f)), w, r * (1 - Math.cos(f))), s0 + r * f]); }
+  }
+  return out;
+}
+// the pieces of a stretch s0..s1 of a way that are not in the rock
+const bare = (rock, s0, s1) => (rock || []).reduce((L, [a, b]) => L.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]]).filter(([p, q]) => q - p > 1e-6), [[s0, s1]]);
+// the two rails of the ring on decks 2 and 3 (transport.md 4: out and back round (30, 30), 5.5 m over the feet), in the plan's own frame
+const RINGS = [2, 3].flatMap((deck) => [['out', 28.55], ['back', 27.45]].map(([k, r]) => {
+  const y = { 2: -25, 3: -36 }[deck] + 5.5, S = [[-r, -r], [r, -r], [r, r], [-r, r]];
+  return { id: `d${deck}.ring.${k}`, m: 'rack', deck, loop: true, pts: (k === 'out' ? S : S.reverse()).map(([x, z]) => [30 + x, y, 30 + z, r]) };
+}));
+// the rails of a plan, their points in the world: {from, list}
+function railsOf(plan, world) {
+  const list = (Array.isArray(plan.ways) ? plan.ways : []).filter((w) => w && Array.isArray(w.pts) && w.pts.length > 1 && w.pts.every((p) => Array.isArray(p) && p.length > 2 && p.slice(0, 3).every(fin)));
+  if (list.length) return { from: 'the plan message', list };
+  return { from: 'the ring of decks 2 and 3 alone', list: RINGS.map((w) => ({ ...w, pts: w.pts.map((p) => [...world(p), p[3]]) })) };
+}
+
 // ------------------------------------------------------------------------------------------------- the places nothing may stand in
 export class Keep {
   constructor(M, D) {
@@ -205,6 +249,24 @@ export class Keep {
       const [x, y, z] = j.at, u = j.dir[0] ? [0.09, 0.76] : [0.76, 0.09];                            // (the plate, its hangers and its line)
       this.box(W.plaque, this.name('plaque ' + j.key + ' by ' + j.by), [x - u[0], y - 0.24, z - u[1], x + u[0], y + 0.24, z + u[1]]);
     }
+    // the rails overhead: what hangs from them wherever they are not in the rock, the frames of the hatches they go into it by (a metre out
+    // of the wall) and the wheels a ring turns back on
+    const rails = railsOf(D.meta.plan, (p) => this.world(p));
+    this.rails = { from: rails.from, judged: {}, not: {}, metres: 0, off: [] }; this.lines = [];
+    for (const r of rails.list) {
+      const m = r.m || 'rack', room = SWEPT[m], n = this.name('way ' + r.id);
+      if (!room) { this.rails.not[m] = (this.rails.not[m] || 0) + 1; continue; }
+      const L = rail(r.pts, !!r.loop), all = L[L.length - 1][3], [side, under, over] = room;
+      this.rails.judged[m] = (this.rails.judged[m] || 0) + 1; this.rails.metres += all; this.lines.push({ id: r.id, m, L });
+      if (fin(r.len) && Math.abs(r.len - all) > 0.01) this.rails.off.push(`${r.id} is ${all.toFixed(2)} m as drawn here, ${r.len} m by its own word`);
+      for (let i = 1; i < L.length; i++) {
+        const a = L[i - 1], b = L[i], at = (s) => [0, 1, 2].map((j) => a[j] + (b[j] - a[j]) * (s - a[3]) / (b[3] - a[3]));
+        for (const [p, q] of bare(r.rock, a[3], b[3])) this.hung(W.way, n, at(p), at(q), room);
+      }
+      for (const { p: [x, y, z], n: [u, v] } of r.hatch || []) this.box(W.way, this.name('a hatch of way ' + r.id), [x + Math.min(u, 0) - Math.abs(v), y - 2.6, z + Math.min(v, 0) - Math.abs(u), x + Math.max(u, 0) + Math.abs(v), y + 0.85, z + Math.max(v, 0) + Math.abs(u)]);
+      for (const [x, y, z, w] of r.wheels || []) this.shape([x - w * 2, y - under, z - w * 2], [x + w * 2, y + over, z + w * 2], { w: W.way, n: this.name('a wheel of way ' + r.id), c: [x, z], r2: (w * 2) ** 2, y0: y - under, y1: y + over });
+    }
+    this.rails.metres = Math.round(this.rails.metres);
     // the looks at the plates: from an eye on the passage's floor, where the voxels leave the way free
     this.L = new Map(); this.looks = [];
     const over = new Map(); for (let i = 0; i < K.walk.length; i += 4) { const k = K.walk[i] + ',' + K.walk[i + 2], q = over.get(k); if (q) q.push(K.walk[i + 3]); else over.set(k, [K.walk[i + 3]]); }
@@ -243,6 +305,15 @@ export class Keep {
   }
   box(w, n, b) { if (b.every(fin)) this.shape([b[0], b[1], b[2]], [b[3], b[4], b[5]], { w, n, b }); }
   rod(w, n, a, b, r) { this.shape(a.map((v, i) => Math.min(v, b[i]) - r), a.map((v, i) => Math.max(v, b[i]) + r), { w, n, a, d: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], r2: r * r }); }
+  // what hangs from a stretch of rail (a to b) as it goes by: up to r beside it, from `under` below it to `over` above it. In pieces of 2 m,
+  // so that a long slant stretch books no more cells than it passes
+  hung(w, n, a, b, [r, under, over]) {
+    const k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2)), at = (t) => a.map((v, i) => v + (b[i] - v) * t);
+    for (let i = 0; i < k; i++) {
+      const p = at(i / k), q = at((i + 1) / k), lo = p.map((v, j) => Math.min(v, q[j])), hi = p.map((v, j) => Math.max(v, q[j]));
+      this.shape([lo[0] - r, lo[1] - under, lo[2] - r], [hi[0] + r, hi[1] + over, hi[2] + r], { w, n, h: p, d: q.map((v, j) => v - p[j]), r2: r * r, under, over });
+    }
+  }
   // why a point may hold nothing: 0 it may; the reason's number (this.at then names whose place it is)
   why(x, y, z, airy = false) {
     const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), i = this.idx(X, Y, Z);
@@ -253,13 +324,14 @@ export class Keep {
     let told = 0, whose = -1;
     if (f & 8) for (const s of this.S.get(i)) {
       if (s.c) { if (y <= s.y0 || y >= s.y1 || (x - s.c[0]) ** 2 + (z - s.c[1]) ** 2 >= s.r2) continue; }
+      else if (s.h) { if (!hangs(s, x, y, z)) continue; }
       else if (s.b) { const b = s.b; if (!(x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5])) continue; }
       else {
         const px = x - s.a[0], py = y - s.a[1], pz = z - s.a[2], d = s.d, t = Math.max(0, Math.min(1, (px * d[0] + py * d[1] + pz * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9)));
         if ((px - d[0] * t) ** 2 + (py - d[1] * t) ** 2 + (pz - d[2] * t) ** 2 >= s.r2) continue;
       }
       if (TOLD(s.w)) { if (!told || s.w === W.bay) { told = s.w; whose = s.n; } continue; }
-      if (airy && (s.w === W.reach || s.w === W.door || s.w === W.run)) continue;
+      if (airy && (s.w === W.reach || s.w === W.door || s.w === W.run || s.w === W.way)) continue;
       this.at = s.n; return s.w;
     }
     if (!airy && (f & 4) && y > this.lo[i] + LIFT && y < this.hi[i] - 0.005) {
@@ -269,13 +341,31 @@ export class Keep {
     if (told) this.at = whose;
     return told;
   }
-  // a world point in the plan's own coordinates (docs/factory-design/design/layout.md)
+  // a point of the plan's own frame in the world, and back (docs/factory-design/design/layout.md)
+  world(p) {
+    const F = this.D.keep.frame;
+    return [F.o[0] + (F.ex[0] + F.ez[0] < 0 ? 1 : 0) + F.ex[0] * p[0] + F.ez[0] * p[2], F.o[1] + p[1], F.o[2] + (F.ex[2] + F.ez[2] < 0 ? 1 : 0) + F.ex[2] * p[0] + F.ez[2] * p[2]];
+  }
   local(p) {
     const F = this.D.keep.frame, dx = p[0] - F.o[0] - (F.ex[0] + F.ez[0] < 0 ? 1 : 0), dz = p[2] - F.o[2] - (F.ex[2] + F.ez[2] < 0 ? 1 : 0);
     return [F.ex[0] * dx + F.ex[2] * dz, p[1] - F.o[1], F.ez[0] * dx + F.ez[2] * dz];
   }
 }
 
+// whether a point lies in what hangs from a stretch of rail (from s.h along s.d): the places of the stretch within reach beside it, and
+// the room under and over the lowest and the highest of them
+function hangs(s, x, y, z) {
+  const [dx, dy, dz] = s.d, px = x - s.h[0], pz = z - s.h[2], E = dx * dx + dz * dz;
+  let t0 = 0, t1 = 1;
+  if (E < 1e-9) { if (px * px + pz * pz >= s.r2) return false; } else {
+    const m = (px * dx + pz * dz) / E, k = (s.r2 - (px * px + pz * pz - m * m * E)) / E;
+    if (k <= 0) return false;
+    t0 = Math.max(0, m - Math.sqrt(k)); t1 = Math.min(1, m + Math.sqrt(k));
+    if (t0 >= t1) return false;
+  }
+  const a = s.h[1] + dy * t0, b = s.h[1] + dy * t1;
+  return y > Math.min(a, b) - s.under && y < Math.max(a, b) + s.over;
+}
 // a segment (from a, along d) through a triangle, from either side
 function meets(L, A, a, b, c) {
   const e1 = [A[b] - A[a], A[b + 1] - A[a + 1], A[b + 2] - A[a + 2]], e2 = [A[c] - A[a], A[c + 1] - A[a + 1], A[c + 2] - A[a + 2]], d = L.d;
@@ -518,7 +608,7 @@ async function judge(M, D, o) {
   const out = { plan: `${D.meta.size} ${D.meta.doctrine} ${D.meta.seed} rot ${D.meta.hive.rot}`, warns: [] };
   await hearing(out.warns, async () => {
     const t0 = performance.now(), K = new Keep(M, D);
-    out.keep = { ...K.count, ms: Math.round(performance.now() - t0) };
+    out.keep = { ...K.count, ms: Math.round(performance.now() - t0) }; out.rails = K.rails;
     const S = begin(M, D, o), P = S.hub.decks.list[0], mood = S.hub.mood && typeof S.hub.mood.update === 'function' ? S.hub.mood : null;
     if (!S.part) {
       // no halls in this checkout: the frame of the hall's light and air, when it has them
@@ -586,9 +676,15 @@ function junkPlans(p) {
     q.tanks = [null, { id: 'k', box: [1] }];
     q.buds = [null, { a: ['x'] }];
   });
+  mk('ways of junk', (q) => {
+    q.ways = [null, 7, {}, { id: 'a', pts: 'along' }, { id: 'b', pts: [[1, 2]] }, { id: 'c', loop: true, pts: [[NaN, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 1]] },
+      { id: 'd', m: 'rack', pts: [[1, 2, 3, 1e9], [1, 2, 3, -5], [1e9, 2, 3]], rock: 'all' }];
+  });
   mk('a column a mile off', (q) => { const w = q.wells.find((v) => v.id === 'column'); w.box = w.box.map((v) => v + 1600); });
   mk('a surface that is no number', (q) => { q.surf = 'high'; });
   mk('rot of junk', (q) => { q.rot = 'left'; });
+  mk('a hall of a new name and kind', (q) => { const h = q.halls.find((v) => v.id === 'night_ward') || q.halls[q.halls.length - 1]; Object.assign(h, { id: 'yard', name: 'The Marshalling Yard', kind: 'works' }); });
+  mk('a hall of a new name in the rock, two decks tall', (q) => { const e = q.ext; q.halls.push({ id: 'yard', name: 'The Marshalling Yard', kind: 'hall', deck: 3, box: [e[2] - 24, q.surf - 36, e[3] - 18, e[2], q.surf - 18, e[3]] }); });
   mk('five hundred halls of one name', (q) => { q.halls = Array.from({ length: 500 }, () => q.halls[0]); });
   return L;
 }
@@ -788,7 +884,7 @@ function selfTest(M, D) {
     }
     return null;
   };
-  for (const k of ['body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque']) { const p = inShape(W[k]); if (p) probe(k, [k], [bit(p)]); else lost(k, [k]); }
+  for (const k of ['body', 'device', 'reach', 'door', 'run', 'tank', 'bud', 'plaque', 'way']) { const p = inShape(W[k]); if (p) probe(k, [k], [bit(p)]); else lost(k, [k]); }
   const part = D.keep.devices.find((q) => q.live && q.cells.length).cells[0];
   probe('part', ['part'], [bit(part.map((v) => v + 0.5))]);
   for (const [k, name] of [['bay', 'free: a bay whose kind is not stamped yet, but told'], ['pipe', 'free: inside another pipe, but told']]) {
@@ -818,6 +914,23 @@ function selfTest(M, D) {
   if (near) probe('run: 0.95 m from a capsule line', ['run'], [bit(near)]);
   if (clear) probe('free: 1.5 m from a capsule line', [], [bit(clear)]);
 
+  // a rail: a little inside what hangs from it (beside, under, over), and a little outside
+  const IN = { beside: [0.45, -1], under: [0, -2.05], over: [0, 0.4] }, OUT = { beside: [0.57, -1], under: [0, -2.25], over: [0, 0.55] }, seen = {};
+  for (const w of K.lines) for (let i = 1; w.m === 'rack' && i < w.L.length; i++) {
+    const a = w.L[i - 1], b = w.L[i], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.05) continue;
+    const at = ([u, y]) => [(a[0] + b[0]) / 2 - dz / l * u, (a[1] + b[1]) / 2 + y, (a[2] + b[2]) / 2 + dx / l * u];
+    for (const k in IN) if (!seen[k]) { const p = at(IN[k]), q = at(OUT[k]); if (only(p, W.way) && only(q, 0) && open(...q.map(Math.floor))) seen[k] = [p, q]; }
+  }
+  for (const k in IN) if (seen[k]) { probe(`way: just inside, ${k}`, ['way'], [bit(seen[k][0])]); probe(`free: just outside a rack's room, ${k}`, [], [bit(seen[k][1])]); } else if (k !== 'over') lost(`way: just inside, ${k}`, ['way']);
+  const ring = rail([[-28, 0, -28, 28], [28, 0, -28, 28], [28, 0, 28, 28], [-28, 0, 28, 28]], true), from = ring.map((q) => Math.hypot(q[0], q[2])), last = ring[ring.length - 1];
+  out['a ring is round and comes back to where it starts'] = { want: [175.93, 28, 28, true], got: [+last[3].toFixed(2), +Math.min(...from).toFixed(3), +Math.max(...from).toFixed(3), Math.hypot(last[0] - ring[0][0], last[2] - ring[0][2]) < 1e-6], n: 1 };
+  const two = rail([[0, 0, 0, 0], [10, 0, 0, 6], [10, 0, 4, 2], [20, 0, 4, 0]], false), has = (x, z) => two.some((q) => Math.hypot(q[0] - x, q[2] - z) < 1e-6);
+  out['two arcs share a side too short for both'] = { want: [22.28, true, true, true], got: [+two[two.length - 1][3].toFixed(2), has(7, 0), has(10, 3), has(11, 4)], n: 1 };
+  out['a way in the rock is let be'] = { want: [[0, 2], [5, 6], [9, 10]], got: bare([[2, 5], [6, 9]], 0, 10), n: 1 };
+  // (a slant one, up to the right: under its line at the near end, not under it at the far one)
+  const slant = { h: [0, 10, 0], d: [2, 1, 0], r2: 0.5 ** 2, under: 2.15, over: 0.45 };
+  out['a slant way'] = { want: [true, false, true, false], got: [hangs(slant, 0.2, 8, 0), hangs(slant, 1.8, 8, 0), hangs(slant, 1.8, 11.2, 0.3), hangs(slant, 1, 10, 0.6)], n: 1 };
+
   // ---- however the place is carried
   const group = new THREE.Group(), child = bit([0, 0, 0]), at = (p) => new THREE.Matrix4().makeTranslation(p[0], p[1], p[2]);
   group.position.set(...head); group.rotation.y = Math.PI / 2; group.matrixAutoUpdate = false; group.updateMatrix(); group.add(child);
@@ -834,6 +947,7 @@ function selfTest(M, D) {
   // ---- see-through air: let through the headroom and before a console, by its flag or its name; never inside a device
   const air = bit(head), reach = inShape(W.reach); air.userData.air = true;
   probe('free: air in the headroom', [], [air]);
+  if (seen.beside) probe('free: a beam of light the racks go through', [], [bit(seen.beside[0], 0.01, 'throat_d2:beam')]);
   if (reach) probe('free: air before a console', [], [bit(reach, 0.01, 'recovery:mist')]);
   const haze = intrusions(K, [bit(inShape(W.device) || inShape(W.body), 0.01, 'sanguine:haze')], {});
   out['air in a device'] = { want: ['refused'], got: haze.total > 0 ? ['refused'] : [], n: haze.total };
@@ -913,6 +1027,9 @@ function report(out) {
   if (!out.halls) console.log('(no web/js/hollow/halls.js in this checkout)');
   for (const p of out.plans) {
     console.log(`== ${p.plan}: kept places ${J(p.keep)}`);
+    const r = p.rails, by = (o) => Object.entries(o).map(([m, n]) => `${n} ${m}`).join(', ');
+    say(`rails: ${by(r.judged)}, ${r.metres} m (${r.from})${Object.keys(r.not).length ? '; not judged, their room is not laid down: ' + by(r.not) : ''}`);
+    for (const t of r.off) { bad++; say('RAIL ' + t); }
     if (p.none) say('no part to judge');
     if (p.build) {
       say(`${p.build.meshes} meshes built in ${p.build.ms} ms; vertices a deck ${J(p.build.perDeck)} (at most ${p.busiest.limit.verts})`);
