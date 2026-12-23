@@ -1,8 +1,10 @@
 """Endless Stair (WP-D1.4): torque by who climbs and how, a spent woman's stall, the jam with six women aboard (the trap rule,
 audit F6), the crown on every way out, the rail, the restart that waits for a kindness."""
 import math
+import os
 
 from sentient.hollow import economy as ECO
+from sentient.hollow.dev_stepmill import NIP, RISE_MS, STEP_M
 from sentient.hollow.devices import DIRS
 from sentient.items import items as I
 
@@ -258,8 +260,7 @@ def checks(ctx):
     sa, sb = (x.D.occupants(x.dev)[0][1] for x in (a, b))
     ga, gb = (x.H.s.npcs.active[i].d["med"]["strain"] for x, i in ((a, sa), (b, sb)))
     ctx.near("a true rail spares 15 % of the strain", gb / ga, 0.85, rel=0.02)
-    # ---- the crown comes off on every way to freedom; a dead or broken drum lets her stand, still the hive's (devices.power_fail,
-    # as at the loom and the wheel: only a hand, a rescue, the floor or the session's bound takes a crown), and never drives her
+    # ---- the crown comes off on every way out, a dead or broken drum included (Devices._crown_off), and nothing drove her
     for way in ctx.WAYS:
         if way == "transfer":
             continue
@@ -269,9 +270,7 @@ def checks(ctx):
         had = bool(her.n.d.get("crown"))
         out = bed.let_out(her, way)
         d = her.n.d if her.n is not None else (her.rec or {})
-        kept = way in ("dark", "broken")
-        ctx.check(had and out and bool(d.get("crown")) == kept and k.look(bed.dev, 0)["steps"] == 0.0,
-                  "let out by %s: she is off the stair, %s" % (way, "her crown still the hive's" if kept else "no crown on her"))
+        ctx.check(had and out and not d.get("crown") and k.look(bed.dev, 0)["steps"] == 0.0, "let out by %s: she is off the stair, no crown on her" % way)
     # ---- set down without the layout's cells it holds them where the layout would (hive2/deck3.py `mill`, to scale)
     off = 0.0
     for f, turn in ((3, lambda x, z: (x, z)), (0, lambda x, z: (-z, x)), (1, lambda x, z: (-x, -z)), (2, lambda x, z: (z, -x))):
@@ -314,4 +313,48 @@ def checks(ctx):
             ctx.check(most > 0.0 and heard and "jam" in sab, "the hive notices a seen player's (%s)" % text)
         else:
             ctx.check(most == 0.0 and not heard and not sab, "and nothing of a hidden player's, then or later (%s)" % text)
+    # ---- its body in the browser: the wheels mesh for ever, every segment at its own pace, the works show what was done to them
+    r = ctx.node(CLIENT, {"three": "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "web", "lib", "three.module.min.js"))})
+    if r is not None:
+        ctx.check(r["moved"] > 1 and max(r["mesh"]) < 0.02, "ring, idler and shaft: a tooth always over a gap, after 0 to 1000 m of climb (off by %s of a tooth)" % r["mesh"])
+        ctx.check(r["wrap"] < 1e-6, "nothing jumps where the count of teeth begins again (%.7f rad)" % r["wrap"])
+        ctx.check(abs(r["paces"][1] / r["paces"][0] - 4 / 9) < 0.02 and r["paces"][2] < 1e-6 and r["sp"][1] < 0.5 * r["sp"][0], "her segment and her gait at her own pace, a stopped one at none (%s, %s m/s)" % (r["paces"], r["sp"]))
+        ctx.check(r["wedge"] == [0, 1] and r["wedgeAt"] < 0.75 and r["stood"] < 1e-4, "the wedge is there when it is jammed, at the nip, and the drum stands (%s, %.2f m, %.5f)" % (r["wedge"], r["wedgeAt"], r["stood"]))
+        ctx.check(r["lid"][0] < 0.01 and r["lid"][1] > 1.5 and r["out"][0] < 0.001 and r["out"][1] > 0.14, "the cover stands up and the shaft's wheel is drawn out of mesh (%s rad, %s m)" % (r["lid"], r["out"]))
+        ctx.check(r["lamp"][0] > 0.5 and r["lamp"][1] < 0.05, "the gear lamp goes dark when its cell is taken (%s)" % r["lamp"])
+        ctx.check(r["dark"] < 1e-4, "without power it stands (%.5f)" % r["dark"])
+        ctx.check(math.hypot(r["nip"][0] - NIP[0], r["nip"][1] - NIP[1], r["nip"][2] + NIP[2]) < 0.02, "the server's sparks fly where the wheels meet (%s)" % r["nip"])
+        ctx.check(abs(r["pitch"] - STEP_M) < 0.001 and abs(r["pace"] - RISE_MS) < 1e-9, "the panel counts the steps that are drawn (%.4f m apart, %.2f m/s)" % (r["pitch"], r["pace"]))
     return ctx.results
+
+
+# the kind's own build() and frame() on plain meshes: no renderer, no page
+CLIENT = """
+const THREE = await import(DATA.three), mod = await import('./js/hollow/kind_stepmill.js'), K = mod.default, W = mod.WHEELS, { DRUM } = await import('./js/hollow/pose_stepmill.js'), TAU = Math.PI * 2;
+const mat = new Proxy({}, { get: (t, k) => (k === 'mv' ? () => mat : mat) });
+const mesh = (g, m, dv, to) => { const o = new THREE.Mesh(g); o.userData.dv = dv; to.add(o); return o; };
+const D = { S: { g: {}, m: mat }, _m: new THREE.Matrix4(), _col: new THREE.Color(), _raise() {}, _model() {}, _nearGroup: (v, to) => { const g = new THREE.Group(); to.add(g); return g; }, _mesh: mesh, _farGeo() {},
+  _inst(g, m, dv, n, to, col) { const o = new THREE.InstancedMesh(g, undefined, n); if (col) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); to.add(o); return o; } };
+const make = (st, pw = 1) => { const dev = { st: Object.assign({}, K.demo.st, st), occ: [1, 2, 3, 4, 5, 6], cfg: {}, u: { uLL: {}, uGlowC: {} }, seed: 7, pw, glowK: 1, oy: 0 }, v = { grp: new THREE.Group(), gdv: { uI: 0 } }; K.build(D, dev, v); return [dev, v]; };
+let t = 0;
+const run = (dev, v, s) => { for (let k = 0; k < s * 20; k++) { t += 0.05; K.frame(D, dev, v, { t, dt: 0.05, full: true, occ: [] }); } };
+const turn = (M) => Math.atan2(M.elements[6], M.elements[5]), part = (x) => Math.abs(x - Math.round(x));
+// the place in a tooth of each wheel where two of them touch (0: a tooth, half: a gap): together they make a half
+const off = (v) => { const r = turn(v.bones[0]), i = turn(v.bones[1]), s = turn(v.bones[2]);
+  return Math.max(part((W.cA - W.ARC0 + r) * W.RT / TAU + (W.cA + Math.PI - W.A_IDL + i) * W.IT / TAU - 0.5), part((W.cB - W.A_IDL + i) * W.IT / TAU + (W.cB + Math.PI - W.A_SH + s) * W.ST / TAU - 0.5)); };
+const out = {}, [dev, v] = make({});
+run(dev, v, 6); const g0 = v.g[0]; run(dev, v, 20); out.moved = v.g[0] - g0;
+out.mesh = [0, 1, 16, 64, 333, 1000].map((m) => { v.g[0] = m / (TAU * DRUM.r) * W.RT % W.ROUND; run(dev, v, 0.15); return +off(v).toFixed(4); });
+v.g[0] = 0; v.s[0] = 0; const still = { ...dev, st: { ...dev.st, w: 0 } }; run(still, v, 0.05); const a = [turn(v.bones[0]) , turn(v.bones[1]), turn(v.bones[2])]; v.g[0] = W.ROUND - 1e-9; v.s[0] = 0; run(still, v, 0.05);
+out.wrap = Math.max(...a.map((x, i) => i === 0 ? part((x - turn(v.bones[0])) * W.RT / TAU) : Math.abs(Math.sin(x - turn(v.bones[i])))));
+{ const [d, u] = make({ c: 999049, stall: 4, w: 0.8 }); run(d, u, 25); out.paces = [u.w[0], u.w[1], u.w[2]].map((x) => +x.toFixed(4)); out.sp = [0, 1].map((s) => { const o = {}; K.hx(D, d, u, s, o); return +o.sp.toFixed(3); }); }
+{ const [d, u] = make({}); run(d, u, 4); const has = () => (Math.abs(u.bones[3].elements[0]) > 0.5 ? 1 : 0), w0 = has(), lid = [turn(u.bonesC[0])], sx = [Math.abs(u.bones[2].elements[12] - u.bones[1].elements[12])], lamp = [u.lampU.uI];
+  d.st = { ...d.st, jam: 1, w: 0 }; K.onFx(D, d, u, { kind: 'hollow_jam' }); run(d, u, 8); out.wedge = [w0, has()]; out.stood = u.s[0];
+  const e = u.bones[3].elements; out.nip = [1 + (W.AZ + Math.cos(W.cA) * W.RING), W.AY + Math.sin(W.cA) * W.RING, -1 - W.x]; out.wedgeAt = Math.hypot(e[13] - out.nip[1], e[14] - (out.nip[0] - 1));
+  // (and it is drawn there: every vertex of the claw hangs on the wedge's own bone)
+  const k = u.works.geometry.attributes.aK.array; if (!k.includes(3) || !k.includes(4)) out.wedge = [w0, -1];
+  d.st = { ...d.st, jam: 0, box: 7 }; run(d, u, 8); lid.push(turn(u.bonesC[0])); sx.push(Math.abs(u.bones[2].elements[12] - u.bones[1].elements[12])); lamp.push(u.lampU.uI); Object.assign(out, { lid, out: sx, lamp }); }
+{ const [d, u] = make({}, 0); run(d, u, 10); out.dark = u.s[0]; }
+out.pitch = TAU * DRUM.r / DRUM.pads; out.pace = mod.PACE;
+console.log(JSON.stringify(out));
+"""

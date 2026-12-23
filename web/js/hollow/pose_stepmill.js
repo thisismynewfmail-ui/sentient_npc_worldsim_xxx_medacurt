@@ -8,7 +8,7 @@ import { TAU, c01, stand, flinch, kickEnv, registerPose } from './poses.js';
 
 // The loops on the rail in HER frame, metres (x to her right, y over her soles, z to her back): kind_stepmill.js draws the
 // rail and its loops from these numbers, so hand and loop never part.
-export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
+export const RAIL = Object.freeze({ x: 0.32, y: 1.06, z: -0.4 });
 // The drum she climbs, over the row's floor (y) and from her place (z), metres. under: the angle at the axle from level to the step that
 // lies at the floor's height; r: the radius of its lips; pads: its steps; foot: how far behind her hips her ankle stands (she leans up the
 // stair, her hips before her feet, so that the shoe she lifts stays inside a long hem); ball: how far before it the lip lies (she climbs on the
@@ -66,6 +66,13 @@ function leg() {
   const y = FOOT[4] - FOOT[0], z = FOOT[1], d = Math.sqrt(y * y + z * z) / (2 * FOOT[5]), b = Math.acos(d > 0.999 ? 0.999 : d < 0.35 ? 0.35 : d);
   FOOT[2] = Math.atan2(-z, y) + b; FOOT[3] = -2 * b;
 }
+// the same leg with the foot on its ball: her shin leans over the step, so its front edge would stand IN the lip; the foot comes up by that much
+function ball() {
+  leg();
+  const up = 0.5 * DEEP[0] * Math.abs(Math.sin(FOOT[2] + FOOT[3])) - 0.027;
+  if (up > 0) { FOOT[0] += up; leg(); }
+}
+const DEEP = new Float64Array(1);        // (how deep a leg of hers is, front to back, m)
 // how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
 // allows her legs 0.9 rad between them)
 function tall() { const k = 0.975 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
@@ -82,7 +89,7 @@ function lift() {
   FOOT[0] = y + 0.05 * l; FOOT[1] += 0.06 * l;
 }
 
-const GRIP = 0.055;          // m: her hand lies on the near side of the rail and round it, not in the middle of it
+const GRIP = 0.066;           // m: her hand lies on the near side of the rail and round it, not in the middle of it
 
 registerPose('stepmill', {
   seat: 'floor', seatH: 0, origin: 'floor',
@@ -99,31 +106,35 @@ registerPose('stepmill', {
     // (standing still she has both feet on the step nearest the floor's height)
     if (q < 0.5) FOOT[6] = -q; else FOOT[6] = 1 - q;
     onStep(); FOOT[7] = FOOT[0]; FOOT[8] = FOOT[1];
-    FOOT[5] = B.legLen * 0.5 * C.S; tall();
+    FOOT[5] = B.legLen * 0.5 * C.S; DEEP[0] = B.legD * C.S; tall();
     FOOT[4] = FOOT[4] * (1 - 0.02 * sa * still) + still * FOOT[7];
     FOOT[6] = 1 - q; onStep();
     FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
-    leg();
+    ball();
     if (left) { p.hipLX = FOOT[2]; p.knL = FOOT[3]; } else { p.hipRX = FOOT[2]; p.knR = FOOT[3]; }
     lift();
     FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
-    leg();
+    ball();
     if (left) { p.hipRX = FOOT[2]; p.knR = FOOT[3]; } else { p.hipLX = FOOT[2]; p.knL = FOOT[3]; }
     p.hipLZ = -0.015; p.hipRZ = 0.015;
     p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
     o.hipsY = FOOT[4] / C.S; o.follow = false;
+    // (a stall is a metre wide: a broad woman, half a metre from her middle to her sleeve, keeps her elbows in and her chest straight)
+    let wide = (B.chestW / 2 + B.armW) * C.S - 0.41;
+    if (wide < 0) wide = 0; else if (wide > 0.12) wide = 0.12;
     // 2. the body: leaning into the climb; fighting it she hangs back from the rail and drags; spent she lies on it
-    o.lean = -0.05 * a * (1 - sg) + 0.12 * sg - 0.05 * sa;
-    p.pelvisY = 0.05 * a * Math.sin(u * Math.PI); p.chestY = -0.06 * a * Math.sin(u * Math.PI) + 0.12 * sg * Math.sin(C.t * 1.9 + C.ph);
+    o.lean = -0.05 * a * (1 - sg) + (0.12 - 0.7 * wide) * sg - 0.05 * sa;
+    const sway = 1 - 8 * wide;
+    p.pelvisY = 0.05 * a * sway * Math.sin(u * Math.PI); p.chestY = -0.06 * a * sway * Math.sin(u * Math.PI) + 0.12 * sway * sg * Math.sin(C.t * 1.9 + C.ph);
     p.spineX -= 0.1 * sa; p.chestX = (p.chestX || 0) - 0.04 * sa;
     p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.3 * sa;
     // 3. the hands in their loops; fighting, one pulls against its loop and then the other
-    HAND[3] = 0.08;
+    HAND[3] = 0.08 - 1.75 * wide;
     let f = sg * Math.sin(C.t * 2.3 + C.ph); if (f < 0) f = 0;
-    HAND[0] = -RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
+    HAND[0] = -RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.3 * wide + 0.05 * f;
     reach(p, o, C, -1);
     f = sg * Math.sin(C.t * 2.1 + C.ph + 2.4); if (f < 0) f = 0;
-    HAND[0] = RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
+    HAND[0] = RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.3 * wide + 0.05 * f;
     reach(p, o, C, 1);
     // 4. what happens round her; the crown's pulse (jolt) goes through the shoulders and the head
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));

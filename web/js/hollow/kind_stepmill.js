@@ -25,7 +25,8 @@ const N = 6, FEET = 0.0625;
 const { ay: AY, az: AZ, r: R, pads: PADS, under: TH0 } = DRUM, CORE = R - 0.13, PITCH = TAU / PADS;
 const FLOOR = Math.asin(-AY / R);                                                       // (the angle at which the lips pass the floor)
 const ARC0 = TH0 - PITCH, ARC1 = Math.PI - FLOOR + 0.06;                                // (TH0: the step underfoot; what shows over the floor)
-const PACE = 0.2, W_HIVE = 0.9;                        // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
+export const PACE = 0.2;
+const W_HIVE = 0.9;                        // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
 // the wheels at the axle's end: the drum's own ring of RT teeth, the idler, the shaft's. TOOTH: a tooth's room for a radian of wheel - one
 // number for all three, and all three are turned by one count of teeth, so they mesh for ever. The idler stands where it touches both.
 const GX = -0.82, SH = [2.468, -2.115], ST = 8, IT = 17, RT = Math.round((R + 0.07) / 0.0412), RING = R + 0.07, TOOTH = RING / RT, IR = IT * TOOTH, SR = ST * TOOTH;
@@ -75,7 +76,7 @@ const tooth = (r, w) => cyl(0.03, 0.058, 0.13, 5, [0, 0, r - 0.01], [Math.PI / 2
 const cA = Math.atan2(IDL[0] - AY, IDL[1] - AZ), cB = Math.atan2(SH[0] - IDL[0], SH[1] - IDL[1]);
 const A_IDL = cA + Math.PI + ((cA - ARC0) * RT / TAU + 0.5) * TAU / IT, A_SH = cB + Math.PI + ((cB - A_IDL) * IT / TAU + 0.5) * TAU / ST;
 const NIP = [AY + Math.sin(cA) * RING, AZ + Math.cos(cA) * RING];
-export const WHEELS = Object.freeze({ RT, IT, ST, ROUND, TOOTH, RING, IR, SR, IDL, SH, AY, AZ, ARC0, A_IDL, A_SH, cA, cB });       // (for the checks)
+export const WHEELS = Object.freeze({ RT, IT, ST, ROUND, TOOTH, RING, IR, SR, IDL, SH, AY, AZ, ARC0, A_IDL, A_SH, cA, cB, x: GX });       // (for the checks)
 
 // the matrix of a piece that turns by T[0] about an axle along x through (T[1], T[2], T[3]) (written out, and no number passed: nothing allocated)
 const T = new Float64Array(4);
@@ -120,7 +121,7 @@ function shapes(g) {
   sh.push(boneKnot([L - 0.02, 0, 0], 0.105, { q: 0.55, seed: 61 }));                  // (its far end: a joint for the shaft in the column)
   for (const x of [1.4, 2.9, 4.6]) sh.push(torus(0.07, 0.026, [x - GX, 0, 0], [0, Math.PI / 2, 0], 5, 10));
   // the inlay of the rail: threads of light toward its two ends, never across her, a stall each
-  g.stepInlay = merge([0, 1, 2, 3, 4, 5].map((i) => merge([-1, 1].map((sd) => sweep([[i + sd * 0.27, 0.03, 0.03], [i + sd * 0.37, 0.005, 0.014], [i + sd * 0.45, -0.022, -0.012]], 0.007, { radial: 3, nseg: 3 }))).translate(0, FEET + RAIL.y + 0.012, RAIL.z - 0.062)));
+  g.stepInlay = merge([0, 1, 2, 3, 4, 5].map((i) => merge([-1, 1].map((sd) => sweep([[i + sd * 0.375, 0.004, 0.012], [i + sd * 0.42, -0.012, 0.0], [i + sd * 0.465, -0.028, -0.016]], 0.007, { radial: 3, nseg: 3 }))).translate(0, FEET + RAIL.y + 0.012, RAIL.z - 0.062)));
   // the moving pieces of the works, two draws (SKIN). Bone: 0 the ring, 1 the idler, 2 the shaft with its wheel, 3 the wedge (a broken claw driven in
   // between ring and idler from the works side), 4 the keels of the cover. Chitin: 0 the cover's scutes, 1 the thread of grease
   const wedge = [ribBand([[0, -0.12, 0], [0, 0.12, 0.02], [0, 0.32, 0.04], [0, 0.46, 0.0]], 0.075, { q: 0.75, radial: 8, segs: 12, tip: 0.3, head: 0.95, up: [1, 0, 0] }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])];
@@ -225,7 +226,7 @@ const KIND = {
     for (let i = 0; i < N && !far; i++) {
       bone.push(sweep([[i - 0.5, ry - 0.05, rz - 0.11], [i - 0.26, ry + 0.005, rz - 0.035], [i, ry + 0.02, rz - 0.04], [i + 0.26, ry + 0.005, rz - 0.035], [i + 0.5, ry - 0.05, rz - 0.11]],
         (t) => 0.02 + 0.02 * Math.pow(Math.abs(2 * t - 1), 5) + 0.007 * Math.cos((t - 0.5) * 4 * TAU), { radial: 6, nseg: 14 }));
-      for (const s of [-1, 1]) sinew.push(torus(0.05, 0.013, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
+      for (const s of [-1, 1]) sinew.push(torus(0.046, 0.012, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
       // what the crown's cable comes out of: a stalk off the spine over her, ending in a bud
       sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 6, nseg: 9 }));
       bone.push(boneKnot([i, 2.52, -0.55], 0.055, { q: 0.5, seed: 70 + i }));
