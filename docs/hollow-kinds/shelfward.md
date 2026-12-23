@@ -44,8 +44,9 @@ all read that number.
   a tier's stillness starts with one woman and spreads niche by niche, and nobody scripts it.
 * **The grilles.** A lift takes 0.002 of the sap main. Under 0.25 sap the grille that rose hangs open (`st.g`) and is owed
   a Wright's `crank`; when the sap is back it comes down by itself.
-* **The spouts.** Gel and water run from the hive's stock (`st.sp`); dry, a Drone carries water (four game hours of it) and
-  a Keeper brings the hungriest a bowl.
+* **The spouts.** Gel and water run from the hive's stock (`st.sp`). The tendon does not work in the dark: then a Keeper
+  brings the hungriest a bowl of the hive's gel, again and again. With the water line low a Drone carries water, four
+  game hours of it.
 * **The disquiet** (`st.dq`). The mean of what the ten sound like, smoothed over two clock minutes: knocking 0.9, despair 0.5,
   pacing 0.3, rest 0.05; a song takes 0.12 off, a comforting voice 0.08. The Lull Censer reads it.
 * **The miasma** (`proc.mia`). Crowding times want of washing; the Lavage reads it. She is disgusted by it, never ill.

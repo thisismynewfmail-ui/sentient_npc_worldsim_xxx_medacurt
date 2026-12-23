@@ -9,7 +9,8 @@ a woman here but the grille: she lies down, walks her two paces, stands at the b
 * The grilles.  A lift takes LIFT_SAP of the sap main.  Under SAP_LIFT the grille that had to rise hangs open (st.g) and
   is owed a Wright's `crank`.  A grille the player jams open (st.jam) keeps its niche empty until the service: the
   niche is reserved to nobody (dev["res"]) meanwhile.
-* The spouts.  Gel and water from the hive's stock (st.sp: 1 gel, 2 water); dry, a Keeper brings a bowl, a Drone water.
+* The spouts.  Gel and water from the hive's stock (st.sp: 1 gel, 2 water); the tendon does not work in the dark: then a
+  Keeper brings bowls.  With the water line low a Drone carries water.
 * The disquiet (st.dq): what the tier sounds like - knocking and despair raise it, song and comfort lower it.  The Lull
   Censer reads it.  The miasma (proc.mia): crowding x (1 - hygiene).  The Lavage reads it.
 * The knotted thread (proc.thread {"at", "k", "t"}): begun by two neighbours whispering, passed from hand to hand by
@@ -330,14 +331,18 @@ class Shelfward(Kind):
     def _spouts(self, H, hive, dev, st, pr, now):
         v2 = ECO.is_v2(hive)
         carried = pr["carried"] = now < f_(pr.get("sp_until"), -1e12)
-        gel = not v2 or ECO.stock_of(hive, "gel") >= 0.2
+        gel = not v2 or not pr.get("dark") and ECO.stock_of(hive, "gel") >= 0.2        # (the tendon does not work in the dark)
         water = not v2 or carried or ECO.level(hive, "water") >= 0.02
         was = int(f_(st.get("sp")))
         st["sp"] = (1 if gel else 0) | (2 if water else 0)
         if was and st["sp"] < was:
             H.devices.log(dev, "dry", 1)
+        pr["hungry"] = not gel and self._hungry(H, dev)
+
+    @staticmethod
+    def _hungry(H, dev):
         act = H.s.npcs.active
-        pr["hungry"] = not gel and any(act.get(nid) is not None and act[nid].body.hunger >= 0.4 for _, nid in occupied(dev))
+        return any(act.get(nid) is not None and act[nid].body.hunger >= 0.4 for _, nid in occupied(dev))
 
     def _bar(self, H, hive, dev, pr, now):
         """An opened key bar creeps back on the springs in BAR_S: the tumblers turn, and the lintels show new glyphs."""
@@ -382,7 +387,7 @@ class Shelfward(Kind):
         if not hive_hand(H, hive, by):
             return False
         pr = self._pr(dev)
-        up = pr.get("up") or {}
+        up, due = pr.get("up") or {}, f_(pr.get("owe")) > 0
         owed = [k for k, t in up.items() if t is None]
         for k in owed:
             del up[k]
@@ -390,7 +395,7 @@ class Shelfward(Kind):
         if owed:
             pr["lift_t"], pr["lift_s"] = round(H.now(), 3), None
             H.devices.touch(dev)
-        return bool(owed)
+        return due
 
     def water(self, H, hive, dev, by=None, **kw):
         """A Drone fills the tier's canister: the spouts run on it for four game hours."""
@@ -400,16 +405,16 @@ class Shelfward(Kind):
         return True
 
     def bowl(self, H, hive, dev, by=None, **kw):
-        """A Keeper's bowl set in the hungriest woman's basin."""
+        """A Keeper's bowl, from the hive's own gel, set in the hungriest woman's basin."""
         if not hive_hand(H, hive, by):
             return False
         act = H.s.npcs.active
         who = sorted((act[nid] for _, nid in occupied(dev) if act.get(nid) is not None), key=lambda n: -n.body.hunger)
-        if not who or who[0].body.hunger <= 0.1:
+        if not who:
             return False
         from .dev_vine import gel_food
         who[0].body.consume(food=gel_food())
-        self._pr(dev)["bowl_t"] = round(H.now(), 3)
+        self._pr(dev).update(bowl_t=round(H.now(), 3), hungry=self._hungry(H, dev))
         return True
 
     def _fill(self, H, dev, now, level):
