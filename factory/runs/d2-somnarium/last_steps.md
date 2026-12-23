@@ -1,57 +1,7 @@
-# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T12:51Z)
+# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T13:04Z)
 
 ## agent a4e04cb936f07a3e6
 
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r7: / total 4764 / drwxr-xr-x  2 root root    4096 Dec 23 12:12 . / drwxr-xr-x 24 root root    4096 Dec 23 12:16 .. / -rw-r--r--  1 root root  479878 Dec 23 12:12 fx.png / -rw-r--r--  1 root root    2344 D
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"
-python3 -B - <<'E'
-p="web/js/hollow/kind_somnarium.js"; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-r("import { glowStep, pulseStep }","import { pulseStep }")
-r("STEP = 0.05;      // (what one light may change a frame, and what its mesh's strength may: the two multiplied stay under 0.2)\n","STEP = 0.05;      // (CLIMB, PACE: what climbs from her by her stage, how many times a second; ST
-- GOT   d2-somnarium test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/124322_17852_test_hollow_devices.log / d2-somnarium test_hollow_kind rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/r
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-bash $F/out/d2-somnarium/fit/go.sh r2b "0 1 2 3" 2>&1 | cut -c1-300 | head -70
-git add web/js/hollow/kind_somnarium.js && bash $P/ci.sh "Somnarium: a light and its mesh's strength together stay under the light rule; the pad clears calves and hems (WP-D2.2)" "The strength of the threads and each thread's own light were eased apart, up to 0.2 a frame each, so that their product
-jumped by 0.36 when the hive's power failed (test_hollow_devices.py). Both now move 0.05
-- GOT   ok   near: 6 draws (7), 7950 triangles (8000), its base the batch's; in demo.st2, its busiest state, 6 and 7950 / ok   far: 2 draws (2; 2 of its own in a batch), 2794 triangles = 35 % of the near ones (40 %) /      static parts near [triangles, vertices]: {'base.b
-- SAID  Skirt cloth is still showing through on one bed (about 1 cm2). I'll raise the band slightly, commit the merge, and see whether the merged allocator still sends rested women in.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-bash $P/ci.sh "Merge factory-next (d219a82a) into fp/d2-somnarium before the final gate" "The merged seams, rows and suites are what the branch is judged on."
-grep -n "0\.65" web/js/hollow/kind_somnarium.js | cut -c1-160
-sed -i 's/m.skirts.length ? 0.65 : 0.36/m.skirts.length ? 0.68 : 0.36/; s/Float64Array(BEDS).fill(0.65); v.chime/Float64Array(BEDS).fill(0.68); v.chime/; s/v.arch\[i\] = 0.65;/v.arch[i] = 0.68;/' web/js/hollow/kind_somnarium.js; git diff --stat
-b
-- GOT   signed / db4dcad8 Merge factory-next (d219a82a) into fp/d2-somnarium before the final gate / 186:  out[i] = m && m.skirts && m.skirts.length ? 0.65 : 0.36; out[i + BEDS] = k; / 266:    v.fit = new Float64Array(BEDS * 2); v.arch = new Float64Array(BEDS).fill(0.65); v
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"
-git checkout -- web/js/hollow/kind_somnarium.js; git status --short | head
-T=$P/../alloctree; rm -rf $T; mkdir -p $T; git archive HEAD | tar -x -C $T; (cd $T && patch -p1 < $F/runs/d2-somnarium/shared_fix_alloc.patch)
-for a in "rv2_t5.py 1" "rv2_t5.py 0" rv2_t4.py; do set -- $a; TREE=$T $H light 600 $F/runs/d2-somnarium/verify/$1 $2; L=$(ls -t $F/runs/d2-somnarium/logs/*${1%.py}.log|head -1); grep -E "^(entries|True|False)" $L; 
-- DID   Bash:  | bash /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc2.sh > /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc3.txt 2>&1; echo done
-- GOT   patching file sentient/hollow/alloc.py / Hunk #1 succeeded at 2032 (offset 1 line). / Hunk #2 succeeded at 2062 (offset 1 line). / d2-somnarium rv2_t5 rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/124511_19704_rv2_t5.log / 
-- GOT   Command running in background with ID: bsck1131d. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tasks/bsck1131d.output. If it exits while you are still working you will be notified,
-- SAID  While that runs, I'll prove the guards by mutating them in a scratch tree.
-- DID   Bash:  | cd /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/alloctree; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; L=$F/runs/d2-somnarium/logs
-W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium
-cp $W/sentient/hollow/alloc.py sentient/hollow/alloc.py
-mut(){ f=$1; python3 -B - "$f" "$2" "$3" <<'E'
-import sys; p,a,b=sys.argv[1:]; s=open(p).read(); assert s.count(a)>=1,(a,s.count(a)); open(p,"w").write(s.replace(a,b))
-E
-echo "== $2 -> $3"; $H light 600 $4 >/dev/null; grep -h "^FAIL" $(ls -t $L/*$5.log|head -1) | cut -c1-230; cp $W/$f $f; }
-K="tests/test_hollow_kind.py --kind somnarium"
-
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"
-$H browser 900 node tools/hollow_devices_gallery.mjs --kinds somnarium --sheets all --size 900x675 --port 8843 --out $F/out/d2-somnarium/r8; grep -E "FAIL|gate|hue" $(ls -t $F/runs/d2-somnarium/logs/*node.log|head -1) | cut -c1-300 | head -20; ls $F/out/d2-somnarium/r8; grep -il "hollow_floor2\|hollow_castes2" -r tests | head; ls tests/test_hollow_{castes2,floor2,balance}.py
-sed 's/log=.*//' /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc3.txt
-- GOT   == now - r["nm"] >= NIGHT_S -> True / FAIL OWN  a day of fear at 1x: one bad dream a night and no more (6, at [102.6, 106.5, 110.6, 114.7, 118.6, 122.6]) / FAIL somnarium (seed 1315065142): 188 ok, 1 failed, 6 skipped, 10.0 s (OWN 5.87, U4 0.95, U2 0.85) / == set(se
-- GOT   d2-somnarium node rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/124717_21331_node.log / gates failed: /   somnarium: glow hue 165 within 25 degrees of its declared palette #a8c8ff (off by 53) / fx.png / index.html / panel_so
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs; grep -h "FAIL" $(ls -t $L/*hollow_panel_kind.log|head -1) | cut -c1-400
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/somnarium.png
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/panel_somnarium.png
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8/rows_somnarium.png
@@ -82,3 +32,55 @@ for X in theirs ours; do T=$(git merge-tree --write-tree -X $X fp/d2-somnarium f
 sed 's/log=.*//' $P/h/acc3.txt | tail -n +9
 - GOT   SHIFT None / d2-somnarium test_hollow_floor2 rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/125037_23200_test_hollow_floor2.log / ok   F-Z somnarium: back: held 39, beats 142, held 18720 (3.2 s) /  / all 8 checks pass (seed 
 - DID   Bash:  | f=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc3.txt; timeout 590 bash -c "until grep -q hollow_shaders $f; do sleep 3; done"; sed 's/log=.*//' $f | tail -n +8
+- GOT   d2-somnarium test_hollow_registry rc=0 6s fails=0  / d2-somnarium test_hollow_safety rc=0 212s fails=0  / d2-somnarium test_hollow_nopreg rc=0 10s fails=0  / d2-somnarium test_hollow_kept rc=0 33s fails=0  / d2-somnarium test_hollow_panel_math rc=0 4s fails=0  / d2-somn
+- SAID  Three suites are red. I'll look at each, rerun the timing ones alone, and run the people suite on factory-next for comparison.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d2-somnarium/logs; H="$F/plan/bin/hrun d2-somnarium"; P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; export PYTHONDONTWRITEBYTECODE=1
+for t in people cantor2; do grep -hE "FAIL" $(ls -t $L/*hollow_$t.log|head -1)|cut -c1-420; done
+cd /home/user/sentient_npc_worldsim_xxx_medacurt; rm -rf $P/fn; mkdir $P/fn; git archive factory-next | tar -x -C $P/fn
+cd .claude/worktrees/fp-d2-somnarium; for i in 1 2 3; do $H timed 600 tests/test_hollow_panel_kind.py --kind somnarium; grep -hE "values: a pass" $(ls -t $L/*panel_kind.log|head -1)|head -1|cut -c1-220; done
+cd $P/fn; $H timed 600 tests/test_hollow_cantor2.py; grep -h FA
+- GOT   FAIL nothing of somnarium inside her body or through her skirt, at every seat (4; 135040 points of it within her reach) / FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 3.445 ms <= 3.0 ms of a quiet machine (the
+- SAID  Two of these are mine, the people suite's clip and the held tab's cost. I'll look at both.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d2-somnarium/logs; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium
+for l in $(ls -t $L/*hollow_people.log|sed -n 2,4p); do echo == $l; grep -n -B12 -A12 "FAIL nothing of somn" $l | cut -c1-500; done; grep -n "inside her body or through her skirt" -B75 tests/test_hollow_people.py | head -150
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; sed -n 575,725p sentient/hollow/dev_somnarium.py; grep -n "0.3 ms of CPU" -B40 tests/test_hollow_panel_kind.py | head -70
+- GOT   == /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/125230_25365_test_hollow_people.log / 184-ok   G9: yoke stays inside the neutral envelope (41472 targets, 1 sets of extras, 1.50, 1.67 and 1.92 m) / 185-ok   yoke: the crowd's figure within 
+- GOT   def lamp(self, H, hive, dev): /         return "resting" if any(dev.get("occ") or ()) and ECO.running(dev) else None /  /     def snap(self, H, dev, slot, n, ah): /         r = self.look(dev, slot) /         return {"slp": bed_stage(r, H.now())} /  /     def vals(self, H, h
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; sed -n 2043,2340p tests/test_hollow_people.py | cut -c1-260; grep -n "_model(e" -A6 web/js/hollow/devices.js | head -20; grep -n "skirts" web/js/person.js | head -20
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -n "def _place" -A14 sentient/hollow/panel.py; grep -n "def rate\b" -A25 sentient/hollow/economy.py; sed -n '/^def world(/,/^def /p' tests/test_hollow_panel_kind.py | head -50; sed -n 300,330p tests/test_hollow_panel_kind.py | grep -n main; cat > /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/prof.py <<'E'
+import sys,os,re
+R="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium"
+if not os.path.isdir(R): sys.exit(1)
+src=open(R+"/tests/test_hollow_panel_kind.py").read()
+a="    ms, calls, vals0 = {}, [0], type(k).vals\n"
+assert a in src
+src=src.replace(a,"""    imp
+- GOT   # No solid part of a machine inside her body or through her skirt, over every kind and every seat of it: the real device / # (devices.js) round real women (person.js, two or three heights, long hair and a broad build, a long skirt, a dress), calm / # and strugglin
+- GOT   670:def _place(dev, slot): / 671-    """The place's own process state: dev["proc"]["s"][slot] (a list a place, or a dict keyed by the slot).""" / 672-    s = (dev.get("proc") or {}).get("s") / 673-    if slot is None or s is None: / 674-        return {} / 675-    if is
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -n "\.vals(\|\.vals\b\|def _vals\|def ctx\|def _ctx" sentient/hollow/panel.py | head -30; sed -n 400,430p web/js/person.js; grep -n "  _model(" -A8 web/js/hollow/*.js | head -20; grep -n "full" web/js/hollow/devices.js | grep -n "f.full\|full =" | head; grep -n "seatOf(" -A12 web/js/hollow/devices.js | head -30
+- GOT   944:    NPC; out of it: the index mirror), her hold record and med, the clocks; fnv() the kind's own values (Kind.vals), /     this.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); /     this.geo.setIndex(idx); /     this.mesh = new THREE.Mesh(this.geo, mat
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"
+python3 -B - <<'E'
+p="web/js/hollow/kind_somnarium.js"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("z > -1.1 ? 0.575 : 0.545","z > -1.1 ? 0.575 : 0.515",2)
+r("v.who = new Array(BEDS).fill(null); v.see = 0;","v.who = new Array(BEDS).fill(null);                                    // (the figure each band was measured on: another woman, or she in other clothes)")
+r("    v.see = (v.see + 1) % (BEDS * 8);                               
+- GOT   if k0 == "occ": /             return lambda c: c.nid /         return lambda c: _walk(c.dev, keys) /     _fail(kind, where, "unknown value source %r" % s) /  /  / # ====================================================================== the value context / class Ctx: /     """
+- SAID  The clip is gone in the full sweep. Next is the panel cost: `vals` runs for four places a pass and walks every roster for each, so I'll make it lean.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"
+python3 -B - <<'E'
+p="sentient/hollow/dev_somnarium.py"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r('''def group_of(hive, nid):
+    """Her roster group, 0..2 (A, B, C), or None."""
+    for groups in (shift_of(hive).get("roster") or {}).values():
+        for i, g in enumerate(groups if isinstance(groups, (list, tuple)) else ()):
+            if isinstance(g, (list, tuple)) and nid in g:
+                return i
+    return None
+''','

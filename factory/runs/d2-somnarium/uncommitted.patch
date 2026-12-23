@@ -1,0 +1,90 @@
+diff --git a/sentient/hollow/dev_somnarium.py b/sentient/hollow/dev_somnarium.py
+index 42a65f4c..c35d732e 100644
+--- a/sentient/hollow/dev_somnarium.py
++++ b/sentient/hollow/dev_somnarium.py
+@@ -136,13 +136,18 @@ def shift_of(hive):
+     return sh if isinstance(sh, dict) else {}
+ 
+ 
+-def group_of(hive, nid):
+-    """Her roster group, 0..2 (A, B, C), or None."""
+-    for groups in (shift_of(hive).get("roster") or {}).values():
++def line_of(hive, nid):
++    """(the kind she works at, her roster group 0..2: A, B, C); (None, None) for a woman on no roster."""
++    for kind, groups in (shift_of(hive).get("roster") or {}).items():
+         for i, g in enumerate(groups if isinstance(groups, (list, tuple)) else ()):
+             if isinstance(g, (list, tuple)) and nid in g:
+-                return i
+-    return None
++                return kind, i
++    return None, None
++
++
++def group_of(hive, nid):
++    """Her roster group, 0..2 (A, B, C), or None."""
++    return line_of(hive, nid)[1]
+ 
+ 
+ def phase(now):
+@@ -588,13 +593,11 @@ class Somnarium(Kind):
+         sh, sn = shift_of(hive), A.shift_n(now)
+         cut = bool(sh.get("cut"))
+         to_bell = max(0.0, A.shift_start(sn + 1) - now)
+-        grp = group_of(hive, nid) if nid else None
+-        kinds = {o: k for k, gs in (sh.get("roster") or {}).items() for g in (gs if isinstance(gs, (list, tuple)) else ())
+-                 for o in (g if isinstance(g, (list, tuple)) else ())}
+-        beds = []
++        line, grp = line_of(hive, nid) if nid else (None, None)
++        beds = []                                                # (this runs once a place, four times a pass: nothing twice)
+         for i in range(ROW["slots"]):
+             o = occ[i] if i < len(occ) else None
+-            q = self.look(dev, i)
++            q = r if i == slot else self.look(dev, i) if o else None
+             beds.append(DEPTH[bed_stage(q, now)] if o and q["id"] == o else 0.0)
+         prog = 0.0 if r["wk"] is None else clamp((now - r["wk"]) / WAKE_S)
+         light, deep, rem = parts_of(cyc)
+@@ -612,7 +615,7 @@ class Somnarium(Kind):
+             "cycle_c": {"pts": [], "now": 0.0} if not nid else {"pts": [[round(x0, 2), 1], [round(x0 + 1.5 * light, 2), 1], [round(x0 + 1.5 * light, 2), 2],
+                                 [round(x0 + 1.5 * (light + deep), 2), 2], [round(x0 + 1.5 * (light + deep), 2), 3],
+                                 [round(x0 + 1.5, 2), 3]], "now": round(r["sl"] / GH, 2)},
+-            "group": "none" if grp is None else "ABC"[grp], "job": self.job_word(kinds.get(nid)),
++            "group": "none" if grp is None else "ABC"[grp], "job": self.job_word(line),
+             "called": "when she is rested" if nid and grp is None else "the clock is cut" if cut else "nobody" if grp is None else
+                       "before the bell, in %s" % T.held_words(to_bell) if abed(grp, sn) else "at once",
+             "shift": "stopped" if cut else "%s, %s to the bell" % ("ABC"[sn % 3], T.held_words(to_bell)),
+diff --git a/web/js/hollow/kind_somnarium.js b/web/js/hollow/kind_somnarium.js
+index e11d03f2..3e4a84df 100644
+--- a/web/js/hollow/kind_somnarium.js
++++ b/web/js/hollow/kind_somnarium.js
+@@ -103,7 +103,7 @@ function bed(i, q, bone, chitin, sinew) {
+   RIB_Z.forEach((z0, k) => {
+     if (far && k % 2) return;
+     const z = z0 + 0.05 * (rnd() - 0.5), w = inBed(z, 1), h = inBed(z, 2), rise = () => 0.64 + h * (0.8 + 0.5 * rnd()), a = rise(), b = rise(), d = 0.09 * (rnd() - 0.3);
+-    add(k % 3 === i % 3 ? bone : chitin, [[-w + 0.07, a, z - d], [-w - 0.03, (a + 0.6) / 2 + 0.04, z - d * 0.5], [-w * 0.9, z > -1.1 ? 0.575 : 0.545, z], [-w * 0.45, 0.505, z], [0, 0.45, z], [w * 0.45, 0.505, z], [w * 0.9, z > -1.1 ? 0.575 : 0.545, z], [w + 0.03, (b + 0.6) / 2 + 0.04, z - d * 0.4], [w - 0.07, b, z - d]], (t) => 0.006 + 0.026 * Math.sin(Math.PI * t) ** 0.8, { nseg: far ? 6 : 8 });
++    add(k % 3 === i % 3 ? bone : chitin, [[-w + 0.07, a, z - d], [-w - 0.03, (a + 0.6) / 2 + 0.04, z - d * 0.5], [-w * 0.9, z > -1.1 ? 0.575 : 0.515, z], [-w * 0.45, 0.505, z], [0, 0.45, z], [w * 0.45, 0.505, z], [w * 0.9, z > -1.1 ? 0.575 : 0.515, z], [w + 0.03, (b + 0.6) / 2 + 0.04, z - d * 0.4], [w - 0.07, b, z - d]], (t) => 0.006 + 0.026 * Math.sin(Math.PI * t) ** 0.8, { nseg: far ? 6 : 8 });
+   });
+   // the pad: a hide laced over the ribs, sagging in folds between them, its edge turned up
+   const zs = far ? [-0.36, -0.9, -1.4, -1.8] : [-0.36, -0.46, -0.57, -0.69, -0.81, -0.94, -1.06, -1.2, -1.34, -1.47, -1.62, -1.8], us = far ? [-1, -0.7, 0.7, 1] : [-1, -0.78, -0.4, 0.4, 0.78, 1];
+@@ -270,7 +270,7 @@ const KIND = {
+     v.hot = new Float64Array(BEDS); v.ill = new Float64Array(BEDS); v.fold = new Float64Array(BEDS); v.T = new Float64Array(1);
+     v.way = new Float64Array(BEDS + 1); for (let i = 0; i < BEDS; i++) { v.cyc[i] = (i * 0.37 + (dev.seed % 7) * 0.11) % 1; v.way[i] = over(bedX(i)); } v.way[BEDS] = 1.04;
+     v.run = new Float64Array(LAMPS); v.seen = new Float64Array(BEDS * N); v.glim = new Float64Array(LAMPS + BEDS).fill(0.05);      // (run: what the spine is to show; seen, glim: what threads, lamps and beds do show, at most STEP a frame nearer)
+-    v.who = new Array(BEDS).fill(null); v.see = 0;
++    v.who = new Array(BEDS).fill(null);                                    // (the figure each band was measured on: another woman, or she in other clothes)
+     for (let i = 0; i < BEDS; i++) fitTo(D, null, v.fit, i);
+   },
+ 
+@@ -321,10 +321,11 @@ const KIND = {
+     v.lamps.instanceColor.needsUpdate = true;
+     if (!f.full) return;
+     // the bands: down over a sleeper, as high as she needs; raised when she is woken, laid back when the bed is empty
+-    v.see = (v.see + 1) % (BEDS * 8);                                       // (one bed measured every eighth frame: she may dress otherwise)
+     for (let i = 0; i < BEDS; i++) {
+       const e = dev.slots[i], in_ = lies(dev, i);
+-      if (e !== v.who[i] || v.see === i * 8) { if (e !== v.who[i] && e) v.arch[i] = 0.65; v.who[i] = e; fitTo(D, e, v.fit, i); }
++      const m = e && e.model || null;
++      if (m !== v.who[i]) { if (m) v.arch[i] = 0.65; v.who[i] = m; }
++      fitTo(D, e, v.fit, i);
+       const open = !in_ || (wake >> i & 1) ? 1 : 0;
+       v.up[i] += (open - v.up[i]) * (1 - Math.exp(-dt * 1.6));
+       v.arch[i] += (v.fit[i] - v.arch[i]) * (1 - Math.exp(-dt * (v.fit[i] > v.arch[i] ? 30 : 0.9)));
