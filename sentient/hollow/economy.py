@@ -850,7 +850,8 @@ def _caps(hive):
     built devices bank (stores) - the device table's banking devices only, kept with their broken flags and built again
     when one changed (a cap never goes stale)."""
     tab = _tab(hive)
-    fp = tuple(bool(dev.get("broken")) for dev, sp in tab.stores)
+    stacks, bottled = tab.kinds.get("stacks", ()), tab.kinds.get("decanter", ())      # (the Works: a factor, ways.cap_mult)
+    fp = tuple(bool(dev.get("broken")) for dev, sp in tab.stores) + tuple(bool(d.get("broken")) for d in (*stacks, *bottled))
     if tab.capd is not None and tab.capfp == fp:
         return tab.capd
     out = dict(BASE_CAP)
@@ -860,6 +861,11 @@ def _caps(hive):
             continue
         for res, n in sp["stores"].items():
             out[res] = out.get(res, 0.0) + _fin(n)
+    if stacks or bottled:
+        from . import ways as WAYS
+        sb = [[d for d in ds if not d.get("broken")] for ds in (stacks, bottled)]
+        for res in out:
+            out[res] *= WAYS.cap_mult(res, *sb)
     tab.capfp, tab.capd = fp, out
     return out
 

@@ -1479,6 +1479,8 @@ class HollowManager:
                 self.logi.step(dt)
             except Exception:
                 errors.report("the Hollow: logistics")
+        from . import ways as WAYS
+        WAYS.tick(self, dt)                         # (the living ways near the player, and what their browsers are told)
         try:
             from . import holds as HOLDS
             HOLDS.step(self, dt)
@@ -1953,6 +1955,8 @@ class HollowManager:
             self.s.send(conn, m)
         else:
             self.s.app.broadcast(m)
+        from . import ways as WAYS
+        WAYS.hello(self, hive)                      # (where its ways are now: the next tick tells them all)
         lv = self._levels_of(hive)
         if lv is not None:
             if conn is not None:

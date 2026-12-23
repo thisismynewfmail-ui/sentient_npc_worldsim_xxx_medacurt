@@ -1258,6 +1258,10 @@ def needs_of(H, hive, now, levels=None):
     waiting = any(m.get("state") == "wait" for m in hive.get("missions") or () if isinstance(m, dict))
     if waiting:
         out["serum"] = max(_fnum(out.get("serum"), 0.0), 0.6)     # (a unit waits for its dose: the press is wanted)
+    from . import ways as WAYS
+    w = WAYS.need(hive)
+    if w > 0:
+        out["ways"] = w                                           # (a way stands and goods wait on it: a Wright is wanted)
     return {k: round(_fnum(x, 0.0), 4) for k, x in out.items()}
 
 

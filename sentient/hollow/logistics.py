@@ -801,7 +801,8 @@ def pipeline(hive):
             if r in RIDES:
                 add(r, _fin(v))
     lg = _st(hive)
-    bundles = list(lg["line"]) + list(lg["gullet"]) + [c["goods"] for c in lg["fly"]]
+    from . import ways as WAYS
+    bundles = list(lg["line"]) + list(lg["gullet"]) + [c["goods"] for c in lg["fly"]] + WAYS.bundles(hive)
     for b in bundles:
         for r, v in b["n"].items():
             add(r, v)
@@ -1356,7 +1357,9 @@ class Logistics:
         # 2. belt items out of sight: the belts deliver them unseen (their items would wait there forever)
         if not self._watched(hive, 40.0):
             self._sweep_up(hive, runs)
-        # 3. the trays
+        # 3. the ways brought to now (what rode home on them put down: ways.py), then the trays
+        from . import ways as WAYS
+        WAYS.advance(H, hive, now)
         for dev in (hive.get("devices") or {}).values():
             whole = _whole(dev.get("tray"))
             did = str(dev.get("id"))
@@ -1364,15 +1367,21 @@ class Logistics:
                 lg["tt"].pop(did, None)
                 continue
             since = lg["tt"].setdefault(did, round(now, 3))
-            if not runs and (watched or now - since < TRAY_H_KIND.get(dev.get("kind"), TRAY_H) * GAME_HOUR):
-                continue                            # (the belts stand: the tray waits for a Drone)
+            if not WAYS.serves(hive, dev) and (watched or now - since < TRAY_H_KIND.get(dev.get("kind"), TRAY_H) * GAME_HOUR):
+                continue                            # (nothing runs past it: the tray waits for a Drone)
+            cell = self._belt_cell(hive, dev.get("a") or (0, 0, 0)) if runs and watched else None
+            if watched and cell is None:            # (no belt beside it: hung on the rail as the player looks on)
+                got = WAYS.load_tray(H, hive, dev, now, hand=now - since >= WAYS.HAND_WAIT * GAME_HOUR)
+                if got == "ride":
+                    lg["tt"][did] = round(now, 3)
+                if got is not None:
+                    continue
             goods = collect(hive, dev)
             if goods is None:
                 continue
             out["trays"] += 1
             d = ECO.deck_index(dev)
             if runs and watched:
-                cell = self._belt_cell(hive, dev.get("a") or (0, 0, 0))
                 if cell is not None:
                     for res, k in sorted(goods["n"].items()):
                         key = ITEM_OF.get(res, (None, 1.0))[0]
@@ -1408,11 +1417,16 @@ class Logistics:
                 continue
             if lg["gwait"][d] is None:
                 lg["gwait"][d] = round(now, 3)       # (goods seen waiting here from this beat on)
-            if ECO.level(hive, "pneuma") >= PNEUMA_RUN:
+            post = ECO.level(hive, "pneuma") >= PNEUMA_RUN
+            bulk = WAYS.lift(H, hive, d + 1, b, now, max(now - dtc, min(now, lg["gwait"][d])), watched, out, post)
+            if post:
                 lg["haul"][d] = 0.0
                 if lung is None:
                     lung = made_here(hive, "pneuma")
                 self._post(hive, lg, d, b, now, now - dtc, lung, out)
+            if bulk is not None:                    # (the Marrow Hoist takes the bulk; what it has not yet, waits for it)
+                _merge(b, bulk)
+            if post or bulk is not None:
                 continue
             if watched:
                 continue                            # (the Drones' haul is a chore the player can see: the castes')

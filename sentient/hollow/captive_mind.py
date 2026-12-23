@@ -1918,7 +1918,7 @@ def _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now):
         errors.report("the Hollow: a captive hearing the factory", who=getattr(n, "id", None))
         return False
     if not got:
-        return False
+        return _ways(H, n, hive, rt, cm, c, now)
     name, row, extra = got
     win, mode, secs, feels, dh, lkey, mem = row
     m = n.mind
@@ -1952,6 +1952,23 @@ def _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now):
         _queue(cm, lkey, now, now + 5.0, _fmt(H, n, cm, ah))
         return False
     return _say(H, n, _line(H, lkey, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+
+
+def _ways(H, n, hive, rt, cm, c, now):
+    """The racks over her, when nothing else asks for her ear (ways.notice): what she feels as they stop or start, now and
+    then a word or a thought of what is really there.  True when she spoke."""
+    from . import ways as WAYS
+    got = WAYS.notice(H, n, hive, cm, now, rt.get("cm"), c["hush"], bool(c["fog"])) if hive is not None else None
+    if not got:
+        return False
+    feels, dh, line, thought = got
+    for f in feels:
+        n.mind.feel(f[0], f[1] * (1.0 - c["quell"] * 0.5), None, f[2], n.d.get("hollow_where"), now)
+    if dh:
+        cm["hope"] = clamp(_hopev(cm) + dh)
+    if thought:
+        n.mind.think(now, thought)
+    return bool(line) and _can_say(cm, now, EVENT_GAP) and _say(H, n, line, now=now, cm=cm)
 
 
 def _knows(H, n, hive, k, smin=0.3):
@@ -2872,6 +2889,11 @@ def _persona(n, ctx):
         rt = getattr(n, "ahold_rt", None) or {}
         if rt.get("cm") and rt.get("cm") not in ("talk", "limp"):
             out.append("Right now you are %s." % _words_as(mode_words(n, rt.get("mode")), "your"))
+        if H is not None and H.hives.get(ah.get("hive")) is not None:
+            from . import ways as WAYS
+            racks = WAYS.tell(H, H.hives[ah["hive"]], n)
+            if racks:
+                out.append(racks.strip())
     elif tt:
         holder = _p_name(ctx, tt.get("by")) or "one of them"
         if tt.get("sling"):
