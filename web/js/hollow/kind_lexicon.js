@@ -9,7 +9,7 @@
 // ear's bearing and its light - does it ask (st.on, power), does she speak; its greying - st.salt.
 import * as THREE from 'three';
 import { TAU, GLYPH_NUM0 } from './anchors.js';
-import { c01, rawCol, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, conduit, spineColumn, horn, plateX, box,
+import { c01, rawCol, setHex, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, conduit, spineColumn, horn, plateX, box,
   collarAt, seatGeo, torus } from './biomech.js';
 import { glyphWord } from './panel_math.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
@@ -89,6 +89,8 @@ function shapes(g) {
 
 // ---- the thing on the tray: the game's own picture of it (itemmesh.js), its material kept for the last 16 kinds of thing
 const THINGS = new Map();
+const HORN = '#ffe2ac', HEX = /^#[0-9a-f]{6}$/i;                                     // the horn's glow as its look declares it
+const look = (x, d) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : d);
 function thingOf(k) {
   let t = THINGS.get(k);
   if (t) { THINGS.delete(k); THINGS.set(k, t); return t; }
@@ -130,7 +132,7 @@ const KIND = {
   standin: { on: 'speak', off: 'watch', night: 'doze', mix: [['silence', 0.2], ['talk', 0.2]] },
   demo: { st: { on: 1, it: 'iron_knife', rt: -1, q: 6, salt: 0 }, st2: { on: 1, it: 'bread', rt: 3, q: 2, salt: 0 }, occ: 1 },
   reads: ['on', 'it', 'rt', 'q', 'salt'],
-  budget: { draws: 9, drawsFar: 3, tris: 13900 },
+  budget: { draws: 9, drawsFar: 3, tris: 14000 },
   view: [1.62, 5.7, 0.06, 0.62, 2.4], detail: [0, 1.15, -0.95, 1.7, 0.75, 0.3], cam: [4.6, 1.9, -0.12],
   beacons: [[TRAY[0], TRAY[1] + 0.35, TRAY[2], 0.7, 'glow'], [-0.63, 1.7, -0.52, 0.4, 'glow']],
   pick: [[-0.95, 0, -1.6, 0.75, 1.3, 0.95], [-0.95, 1.3, -1.3, 0.5, 3.4, 0.8]],
@@ -238,8 +240,8 @@ const KIND = {
     v.parcels = D._inst(S.g.lexParcel, S.m.sinew, dev.u, Q_MAX + 1, near);             // (the last: on the tray, a thing without a picture)
     PARCEL.forEach((p, i) => v.parcels.setMatrixAt(i, M1.compose(A.set(p[0], p[1], p[2]), Q.setFromAxisAngle(Y, p[3]), SC.setScalar(p[4]))));
     v.parcels.count = 0; v.parcels.instanceMatrix.needsUpdate = true;
-    v.earDv = { uColor: rawCol(1, 0.78, 0.42), uI: 0 };
-    v.earC = rawCol(1, 0.78, 0.42); v.ash = rawCol(0.62, 0.66, 0.7);
+    v.earDv = { uColor: setHex(new THREE.Color(), HORN), uI: 0 };
+    v.earC = setHex(new THREE.Color(), HORN); v.horn = HORN; v.ash = rawCol(0.62, 0.66, 0.7);
     v.ear = D._mesh(S.g.lexEar, S.m.glow, v.earDv, near); v.ear.matrixAutoUpdate = false; v.ear.renderOrder = 10;
     // the five plaques: the lock's own five glyphs on the brow of each throat
     v.plaqueDv = { uColor: v.earDv.uColor, uI: 1.2, uCells: 1, uTw: 0 };
@@ -263,7 +265,7 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on !== false ? dev.pwK : 0, rt = Number.isInteger(st.rt) && st.rt >= 0 && st.rt < GUL.length ? st.rt : -1;
+    const st = dev.st, cf = dev.cfg, s = v.s, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK, glow = (0.25 + 0.75 * live) * dev.glowK, rt = Number.isInteger(st.rt) && st.rt >= 0 && st.rt < GUL.length ? st.rt : -1;
     pulseStep(dev, 0.12, f);
     s.phase += dt; if (s.phase > 1000) s.phase -= 1000;
     // ---- who sits here, and does she speak
@@ -275,9 +277,10 @@ const KIND = {
     s.limp += ((run > 0.15 ? 0 : 1) - s.limp) * k2;
     s.grey += ((st.salt ? 1 : 0) - s.grey) * k2;
     // ---- the light in the ear: it brightens as she speaks, and goes to ash when its record is salted
+    if (cf.horn !== v.horn) { v.horn = cf.horn; setHex(v.earC, HEX.test(cf.horn) ? cf.horn : HORN); }
     const uc = v.earDv.uColor, ec = v.earC, as = v.ash, gc = dev.u.uGlowC;
     uc.r = ((ec.r * 0.7 + gc.r * 0.3) * (1 - s.grey)) + as.r * s.grey; uc.g = ((ec.g * 0.7 + gc.g * 0.3) * (1 - s.grey)) + as.g * s.grey; uc.b = ((ec.b * 0.7 + gc.b * 0.3) * (1 - s.grey)) + as.b * s.grey;
-    v.earDv.uI += glowStep((0.22 + 0.62 * s.talk) * dev.glowK * (0.4 + 0.6 * s.ask) - v.earDv.uI);
+    v.earDv.uI += glowStep((0.22 + 0.62 * s.talk) * glow * (0.4 + 0.6 * s.ask) - v.earDv.uI);
     if (!f.full) return;
     // ---- the tray's timetable: brought down (1.5 s), named, tipped (0.8 s), gone down its throat (0.6 s)
     const it = typeof st.it === 'string' ? st.it : '';
@@ -287,8 +290,8 @@ const KIND = {
     }
     if (s.bring < 1.01) s.bring = Math.min(1.01, s.bring + dt * run / 1.5);
     if (rt >= 0 && v.rt < 0 && it === v.has && v.has && s.bring >= 1) { v.rt = rt; v.clat++; }
-    s.tip += ((v.rt >= 0 && s.slide < 1 ? 1 : 0) - s.tip) * (1 - Math.exp(-dt * 4.5));
-    if (v.rt >= 0 && s.slide < 1) { if (s.tip > 0.8) s.slide = Math.min(1, s.slide + dt / 0.6); }
+    s.tip += ((v.rt >= 0 && s.slide < 1 ? 1 : 0) - s.tip) * (1 - Math.exp(-dt * 4.5 * live));
+    if (v.rt >= 0 && s.slide < 1) { if (s.tip > 0.8) s.slide = Math.min(1, s.slide + dt * live / 0.6); }
     // ---- a load come down: the hopper shudders
     const q = Math.max(0, Math.min(Q_MAX, st.q | 0));
     if (q > v.waited + 2) { v.thump++; s.hold = 1; }
@@ -322,10 +325,11 @@ const KIND = {
     // the tendrils: down with the thing, back up to hang and stir; out to a Drone's load; slack without power
     const carry = f.tend && f.tend.model && f.tend.model.chore ? 1 : 0;
     s.reach += (carry - s.reach) * k2;
+    const sway = look(cf.sway, 0.4) * 2.5 * run;
     const grip = v.has && s.bring < 1 ? 1 : 0;
     for (let i = 0; i < NT; i++) {
       const r0 = ROOTS[i], h0 = HANG[i], tp = v.tips[i], w = s.phase * (0.5 + i * 0.13) + i * 2.1;
-      let wx = h0.x + 0.05 * Math.sin(w) * run, wy = h0.y + 0.05 * Math.sin(w * 0.7) * run - s.limp * 0.24, wz = h0.z + 0.04 * Math.cos(w * 0.8) * run;
+      let wx = h0.x + 0.05 * Math.sin(w) * sway, wy = h0.y + 0.05 * Math.sin(w * 0.7) * sway - s.limp * 0.24, wz = h0.z + 0.04 * Math.cos(w * 0.8) * sway;
       if (grip) { wx = P.x + OFF[i].x; wy = P.y + OFF[i].y; wz = P.z + OFF[i].z; }
       wx += (HANDS.x + OFF[i].x - wx) * s.reach; wy += (HANDS.y + 0.12 - wy) * s.reach; wz += (HANDS.z + OFF[i].z - wz) * s.reach;
       const kt = 1 - Math.exp(-dt * (grip ? 9 : 2.6 - i * 0.3));
@@ -354,7 +358,7 @@ const KIND = {
       M2.makeBasis(B, A, C); Q.setFromRotationMatrix(M2);
       aim[0] = 1.75 * v.lid[i]; turnX(Q2); Q.multiply(Q2);
       bones[B_LID + i].compose(H0.p, Q, ONE);
-      v.lit[i] += glowStep((v.rt === i ? 1 : 0.2) * Math.min(1, dev.glowK) - v.lit[i]);
+      v.lit[i] += glowStep((cf.glyphs === false ? 0 : v.rt === i ? 1 : 0.2) * Math.min(1, glow) - v.lit[i]);
       col.array[i * 3 + 1] = v.lit[i];
     }
     col.needsUpdate = true;
@@ -388,7 +392,7 @@ export function sound(D, dev, au, k, f) {
     dev.snd = { gain, nodes: [o, o2, lp, gain] };
     if (v) { v.said = v.clat; v.fell = v.thump; }
   }
-  dev.snd.gain.gain.setTargetAtTime(v ? (0.012 + 0.05 * v.s.talk) * k * (v.s.ask > 0.1 ? 1 : 0) : 0, c.currentTime, 0.2);
+  dev.snd.gain.gain.setTargetAtTime(v ? (0.012 + 0.05 * v.s.talk) * k * 2 * look(dev.cfg.volume, 0.5) * (v.s.ask > 0.1 ? 1 : 0) : 0, c.currentTime, 0.2);
   if (!v) return;
   const fx = au.vol.effects;
   if (fx > 0.01 && v.said !== v.clat) au._burst(1300, 0.09, 0.09 * k / fx, 4);
