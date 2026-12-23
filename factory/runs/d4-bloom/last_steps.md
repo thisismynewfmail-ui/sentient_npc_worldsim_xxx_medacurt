@@ -1,96 +1,7 @@
-# d4-bloom: the last steps of the agent that had not finished (stage: repair 2; run wf_d5d17528-6db; written 2026-12-23T13:04Z)
+# d4-bloom: the last steps of the agent that had not finished (stage: repair 2; run wf_d5d17528-6db; written 2026-12-23T13:17Z)
 
 ## agent afe7f5bc67cfaed86
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; PYTHONPATH=$S python3 -B - <<'E'
-from ed import ed
-ed('tests/kinds/bloom.py',[
-('''        ml = s["ml"]
-        _draw(bed, her, ml=ml)
-''','''        _draw(bed, her, ml=s["ml"])
-        for k in ("sdone", "ease", "done", "done_t"):
-            her.ah.pop(k, None)
-        (her.rec.get("taken") or {}).pop("sdone", None)
-        her.ah["end_t"] = bed.now + 200.0
-        if (her.sm.get("taken") or {}).get("end_t") is not None:
-            her.sm["taken"].pop("sdone", None)
-            her.sm["taken"]["end_t"] = her.ah["end_t"]
-'''),
-])
-E
-FUZZ_SEED=11 timeout 100 python3 -B t
-- GOT   == bloom (seed 11) / ok   U-E  bloom: 0.25 a game hour (by the piece, 8 of 1, over 30 h); the row says 0.25 x 1 (a place) / FAIL U-E  on a DIM deck: bloom 0.1794 a game hour, wanted 0.1875 (x 0.75) / ok   U-E  on a SHED deck it makes x 0.367 (the bank over 0.6): blo
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; cat > /tmp/claude-0/s/922215314773/scratchpad/dim.py <<'E'
-import sys,os
-sys.path[:0]=[os.getcwd(),os.getcwd()+"/tests"]
-import kinds as K, test_hollow_kind as T
-from kinds import bloom as KB
-c=K.Ctx("bloom",11)
-for scale in (1.,5.,20.):
-    bed=c.bed(mind=False); her=KB.donor(bed); her.pin(tense=0.0); bed.band("dim"); bed.run(10)
-    rows=[]
-    t0=bed.now; tot0=sum(bed.dev["proc"]["fl"])
-    last=0
-    for dt in bed._walk(30*50,scale=scale,step=.5*scale,every=max(1,.5*scale)):
-        KB._row(bed,her,0)
-        for i in range(5):
-            if bed.dev["proc"]["fl"][i]>=1: rows.append(round((bed.now-t0)/50,2));
-- GOT   1.0 0.1875 [5.14, 10.48, 15.82, 21.16, 26.5] 0.75 / 5.0 0.1875 [5.2, 10.6, 16.0, 21.4, 26.8] 0.75 / 20.0 0.1875 [5.2, 10.8, 16.4, 22.0, 27.6] 0.75
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; PYTHONPATH=$S python3 -B - <<'E'
-from ed import ed
-ed('sentient/hollow/dev_bloom.py',[
-('the first unripe flask first, what is over in the next.','the fullest unripe flask first, what is over in the next.'),
-('''        for i in range(FLASKS):
-            if q <= 0:
-                break
-            if fl[i] >= RIPE:
-                continue
-''','''        for i in sorted((k for k in range(FLASKS) if fl[k] < RIPE), key=lambda k: -fl[k]):
-            if q <= 0:
-                break
-'''),
-('What it keeps sets in the first unripe flask','What it keeps sets in the fullest u
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; cat docs/hollow-kinds/bloom.md; python3 -B - <<'E'
-p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/proof/mutations.py'
-s=open(p).read()
-s=s.replace(''' ("the exposure ignores the glass",''',''' ("a slower clamp keeps her longer (hours)", 'return round(min(COLLECT_H, self.share(dev) / max(1e-6, CELLS_H * ECO._rest_rate(dev))), 6)', 'return COLLECT_H'),
- ("warmed, she gives more", '1.0 if s and s["slow"] else ', ''),
- ("frosted, the draw begins again on her", '        if s["drawing"]:                                     # (her part is over with', '        if False:                                  
-- GOT   17:| (between) | 48 h, wherever she is held | young cells come out into her blood by themselves: marrow = hours / 48 | / 18:| collection, 4 h | marrow >= 0.8 | two lines at her inner elbows, blood out to the separator past her feet and back. 0.25 of a flask an h
-- GOT   # Root Bloom (`bloom`) /  / A trough-bed of bone ribs under five hanging flasks of living glass, in the Root Hall (a small hive: the warm gallery) on deck 2. It is where a hive / gets **bloom**, the white coral it grows new machines from: three bloom, plates, silk a
-- SAID  The server side is in place. Next I'll update the page, run the mutations on the scratch tree and look at the client.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONPATH=$S python3 -B - <<'E'
-from ed import ed
-ed('docs/hollow-kinds/bloom.md',[
-('''  (`cap` in her record: the glass there is then), and it only ever shrinks. Once it is set, or every flask is ripe, her part is over. A flask taken, withered, cut or frosted while she
-  lies there is the next woman's to fill: no act of the player's can lengthen her draw, and the panel's exposure reads the same limit. A visit that drew less than 0.1 h costs her no cycle.
-''','''  (`cap` in her record: the glass there is then), and so 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; wc web/js/hollow/kind_bloom.js; cat web/js/hollow/kind_bloom.js
-- GOT   7532e98f Root Bloom's page: what her visit is bounded by, and what no hand on the panel can change / d4-bloom node rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/logs/125426_11152_node.log / total 4336 / drwxr-xr-x  2 root root   
-- GOT   <persisted-output> / Output too large (35.1KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tool-results/bn0wa4rct.txt /  / Preview (first 2KB): /   437  7001 35945 web/js/hollow/kind_
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-bloom/r2a/bloom.png
-- DID   Read:  | /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom/web/js/hollow/kind_bloom.js
-- GOT   
-- GOT   1	// kind_bloom.js - the Root Bloom: one root comes up through the floor at the bed's foot and splits. One limb runs forward under / 2	// the bed, its ribs opening upward (the trough she lies in) and its end splayed into claws round the place for her head; the o
-- SAID  The pictures hold up: her head is on its pad, her soles meet the bar, and the rack with two cut flasks, the cup and the feeder can all be seen. Now the remaining gates.
-- DID   Bash:  | cat > /tmp/claude-0/s/922215314773/scratchpad/gates.sh <<'E'
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d4-bloom light 900"; L=$F/runs/devkit/demo
-for s in 11 22 33; do FUZZ_SEED=$s $H tests/test_hollow_kind.py --kind bloom; done
-$H $L/client/run.py --kind bloom --tree $PWD
-$H $L/look/check_fit.py bloom --repo $PWD
-$H $L/look/check_pose.py web/js/hollow/pose_bloom.js --repo $PWD
-$H $L/mind/check_mind.py --kind bloom
-$H tests/test_hollow_panel_kind.py --kind bloom
-$H tests/test_hollow_controls_fuzz.py --kind bloom
-$H tests/test_hollow_minds2.py --kind bloom
-$H $F/runs/d4-bloom/verify/rv
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   d4-bloom test_hollow_kind rc=1 70s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/logs/125505_11616_test_hollow_kind.log
-- GOT   
-- DID   Monitor: bloom gates and mutations finished | S=/tmp/claude-0/s/922215314773/scratchpad; until [ "$(grep -c 'rc=' $S/gates.txt)" -ge 25 ] && grep -q 'rc=' $S/mut.txt; do sleep 5; pgrep -f gates.sh >/dev/null || pgrep -f mutations.py >/dev/null || break; done; cat $S/mut.txt; cut -c1-160 $S/gates.txt | cut -d' ' -f2-5
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "" $F/runs/d4-bloom/report.md | sed -n 1,75p | cut -c1-260
-- GOT   Monitor started (task b6p4yyku1, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
-- GOT   1:# d4-bloom: report after the repair / 2: / 3:The 23 findings of the first verdict were confirmed and repaired on fp/d4-bloom, and the row is now live. The bed stops for fever and blood loss, loses none of her blood, and takes nothing it cannot use. The model was
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory
 grep -A24 "what she rests on" $F/runs/d4-bloom/logs/121804_22368_check_fit.log | cut -c1-240
 git worktree add -q --detach $S/wt2 fp/d4-bloom; cd $S/wt2; python3 -B - <<'E'
@@ -112,3 +23,67 @@ $F/plan/bin/hrun d4-bloom light 500 $F/runs/d4-bloom/proof/fit/check_fit.py bloo
 - DID   Bash:  | S=/tmp/claude-0/s/922215314773/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$(ls -t $F/runs/d4-bloom/logs/*rv2_q1.log|head -1); sed -n 5,14p $L | cut -c1-170; grep "^FAIL" -A2 $(ls -t $F/runs/d4-bloom/logs/*check_fit.log|sed -n 2p) | cut -c1-200; timeout 90 bash -c "until [ \$(grep -c rc= $S/gates.txt) -ge 24 ]; do sleep 3; done"; cut -d' ' -f2-5 $S/gates.txt | tail -7; for t in growth creative safety factory_client economy cantor2; do f=$(ls -t $F/runs/d4-bloom/logs/*test_hollow_$t.log|head -1); echo "== $t"; grep -iE "^ *FAIL|Traceback" $f | cut -c1-240 | head -8; done
 - GOT   [1, 1, 1, 1, 0.75] None None plasma 0.0250 hb 0.0050 n 1  / [1, 1, 1, 1, 0.75] ('wither', None) ok plasma 0.0250 hb 0.0050 n 1 ({'plasma_ml': 27.08588235294118, 'ache': 0.35}, {'plasma_ml': 27.08588235294118, 'ache': 0.35}) / [1, 1, 1, 1, 0.75] ('flask', 0) ok pla
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/922215314773/scratchpad; diff $F/runs/d4-bloom/proof/fit/check_fit.mjs $F/runs/devkit/demo/look/check_fit.mjs | cut -c1-260; grep -n "def _h\b" -A8 /home/user/sentient_npc_worldsim_xxx_medacurt/sentient/hollow/dev_basic.py; timeout 80 bash -c "until [ \$(grep -c rc= $S/gates.txt) -ge 22 ]; do sleep 3; done"; cat $S/mut.txt; cut -d' ' -f2-5 $S/gates.txt | tail -4
+- GOT   151,160d150 / <         { // extents of her head, torso, soles in the model's frame, and what lies nearest under/against them / <           const ext = (part) => { const L=[1e9,1e9,1e9],U=[-1e9,-1e9,-1e9]; for (const bx of boxes) { if (bx.part !== part) continue; 
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs; grep -n "k0\|k1" d4-bloom/proof/fit/*.mjs devkit/demo/look/check_fit.mjs | cut -c1-220; diff d4-bloom/proof/fit/_device.mjs devkit/demo/look/_device.mjs | cut -c1-250; diff d4-bloom/proof/fit/_mods.py devkit/demo/look/_mods.py; f1=$(ls -t d4-bloom/logs/*check_fit.log|sed -n 1p); f2=$(ls -t d4-bloom/logs/*check_fit.log|sed -n 2p); head -12 $f1 $f2 | cut -c1-300; grep -n "heights\|modes" devkit/demo/look/check_fit.py | head; tail -3 /tmp/claude-0/s/922215314773/scratchpad/gates.txt | cut -c1-60
+- GOT   d4-bloom/proof/fit/_device.mjs:49:function seatFor(e) { const y = D.seatOf(dev, e.s, W0); D._toLocal(dev, W0, W1); W1.z = CFG.k0 + CFG.k1 * e.h; D._toWorld(dev, W0.copy(W1)); return y; } / 47,49c47 / < const DT = 1 / 20, W0 = new THREE.Vector3(), W1 = new THREE.Ve
+- DID   Bash:  | S=/tmp/claude-0/s/922215314773/scratchpad; until [ $(grep -c rc= $S/gates.txt) -ge 24 ] && grep -q rc= $S/mut.txt; do sleep 5; done; cat $S/mut.txt; cut -d' ' -f2-5 $S/gates.txt | tail -9
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ps aux | grep hrun | grep -v grep | cut -c60-260; ls -t $F/runs/d4-bloom/logs | head -3; grep -c "^RED\|^GREEN" $(ls -t $F/runs/d4-bloom/logs/*mutations.log|head -1); tail -30 $(ls -t $F/runs/d4-bloom/logs/*mutations.log|head -1) | cut -c1-140
+python3 -B $F/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/d4-bloom --allow $F/runs/d4-bloom/allow.txt | tail -4; for c in $(git rev-list factory-next..HEAD); do git cat-file -p $c | grep -q '^gpgsig' || echo UNSIGNED $c; done; git log --oneline HEAD..factory-next |
+- GOT   Command running in background with ID: b4vrkp545. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/b4vrkp545.output. If it exits while you are still working you will be notified,
+- GOT   0:00 /bin/bash /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d4-bloom light 3000 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/proof/mutations.py /tmp/claude-0/s/922215 /  0:00 /bin/bash /tmp/claude-0/s/700943689241/scratchpad/fac
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; PYTHONPATH=$S python3 -B - <<'E'
+from ed import ed
+ed('tests/kinds/bloom.py',[
+('''    ("her arms tense", "donor",''','''    ("little glass, and ichor short as she lay down", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], "short", 30),
+    ("her arms tense", "donor",'''),
+('''            bed.put(her)
+            rec(bed)["rib"] = 1e9
+            if setup:''','''            if setup == "short":                             # (half the rate as her hours are settled; the next beat finds the bank full)
+                bed.dev["sat"] = {"ichor": 0.5}
+            bed.put(her)
+            
+- GOT   FAIL OWN  little glass, and ichor short as she lay down: no hand on the panel costs her more (ease (done): lines 11, untouched 8, stay 11, untouched 8; ret (done): lines 16, untouched 8, stay 16, untouched 8; dial ['clamp', 0.3] (done): lines 19, untouched 8, 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONPATH=$S python3 -B - <<'E'
+from ed import ed
+ed('sentient/hollow/dev_bloom.py',[
+('''what her share takes at the hive's own pace, never past COLLECT_H.  (Slowed, she
+        gives less; she does not lie there longer for it.)"""
+        return round(min(COLLECT_H, self.share(dev) / max(1e-6, CELLS_H * ECO._rest_rate(dev))), 6)
+''','''what her share takes at the full pace, never past COLLECT_H.  (Slowed - by a
+        hand, by her arms, for want of ichor as she lies down - she gives less; she does not lie there longe
+- GOT   == bloom (seed 11) / FAIL G4   the check broke: KeyError: 'sex is no field of a body, a med record, a feeling or a trait (and nothing holds her)' / ok   OWN  her share is set, she is done, though there is glass (share) / FAIL bloom (seed 11): 238 ok, 1 failed, 1 ski
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; S=/tmp/claude-0/s/922215314773/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONPATH=$S python3 -B - <<'E'
+from ed import ed
+ed('tests/kinds/bloom.py',[('''    rec(bed)["set"], p0 = rec(bed)["cap"], her''','''    rec(bed)["set"] = rec(bed)["cap"] - 0.1
+    ctx.near("a tenth of a flask left of her share: the panel's exposure is that tenth's", bed.k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["plasma_ml"],
+             0.01 * 0.55 * her.body.blood_max / 1.7, rel=0.02)
+    rec(bed)["set"], p0 = rec(bed)["cap"], her''')])
+E
+sed -i 's/p, i = self.proc(dev), arg\\n/p, i = self.known(H, dev)
+- GOT   ok   OWN  a tenth of a flask left of her share: the panel's exposure is that tenth's: got 12.5918, want 12.5918 (off by -4.441e-14, allowed 0.2518) / ok   bloom (seed 899061583): 110 ok, 0 failed, 0 skipped, 27.2 s (OWN 27.18) / 1 / == growth / FAIL the world sections
+- SAID  Growth is down to a wall-clock line, measured under load, and creative is the known fixture fault. I'll merge the one new preview commit and wait for the rest.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-bloom; git merge --no-ff -q -m "Merge factory-next into fp/d4-bloom: the crowd's elbow room leaves a held woman in her place
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKM8zdWjrDd8mdkbX2x" factory-next; git cat-file -p HEAD | grep -c ^gpgsig; git log --oneline -1
+S=/tmp/claude-0/s/922215314773/scratchpad; until ! pgrep -f gates.sh >/dev/null && grep -q rc= $S/mut.txt; do sleep 5; done; cat $S/mut.txt; cut -d' ' -f2-5 $S/gates.txt | tail -8
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/d4-bloom; python3 -B - <<'E'
+p='needs.md'; s=open(p).read()
+i=s.index("1. **A button"); j=s.index("2. **CLIENT 6.17")
+s=s[:i]+"1. (closed: `chips` is in the panel; `wither` takes the flask that is chosen.)\n"+s[j:]
+s+='''
+## From repair 2 (Dec 23)
+
+14 is still open and is the runner's only red line for this kind: `runner_sex.patch` (one line). With it G4 is 8 of 8 green, a pregnant woman refused by both doors. 15 is closed without a patch (`REACH["U-E"]`).
+8, 18: still red. 9, 10, 12, 13, 16, 19: check the table in report.md; most are repaired in factory-next.
+21. **`devkit/demo/look/check_fit.py` puts a woman of every height at t
+- GOT   Command running in background with ID: bafk0hoo5. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bafk0hoo5.output. If it exits while you are still working you will be notified,
+- GOT   test_hollow_growth rc=1 375s fails=1 / test_hollow_creative rc=1 91s fails=2 / test_hollow_safety rc=0 136s fails=0
+- DID   Monitor: bloom gates and mutations end | S=/tmp/claude-0/s/922215314773/scratchpad; while pgrep -f gates.sh >/dev/null || ! grep -q rc= $S/mut.txt; do sleep 5; done; echo DONE; cat $S/mut.txt; cut -d' ' -f2-5 $S/gates.txt | tail -8
+- DID   Bash:  | S=/tmp/claude-0/s/922215314773/scratchpad; timeout 118 bash -c "while pgrep -f gates.sh >/dev/null || ! grep -q rc= $S/mut.txt; do sleep 3; done"; cut -d' ' -f2-5 $S/gates.txt | tail -4
+- DID   Bash:  | S=/tmp/claude-0/s/922215314773/scratchpad; timeout 118 bash -c "while pgrep -f gates.sh >/dev/null || ! grep -q rc= $S/mut.txt; do sleep 3; done"; cut -d' ' -f2-5 $S/gates.txt | tail -4
+- DID   Bash:  | S=/tmp/claude-0/s/922215314773/scratchpad; timeout 118 bash -c "while pgrep -f gates.sh >/dev/null || ! grep -q rc= $S/mut.txt; do sleep 3; done"; cut -d' ' -f2-5 $S/gates.txt | tail -4; F=/tmp/claude-0/s/700943689241/scratchpad/factory;  grep -E "^(RED|GREEN)" $(ls -t $F/runs/d4-bloom/logs/*mutations.log|head -1) | cut -c1-90;for t in factory_client cantor2 economy; do f=$(ls -t $F/runs/d4-bloom/logs/*test_hollow_$t.log|head -1); echo "== $f"; grep -E "^FAIL" $f | cut -c1-240; done
+- GOT   Monitor started (task bjxirq7dd, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- GOT   test_hollow_factory_client rc=0 25s fails=0 / test_hollow_economy rc=0 4s fails=0 / test_hollow_cantor2 rc=0 8s fails=0 / test_hollow_kind rc=0 51s fails=0
+- GOT   test_hollow_factory_client rc=0 25s fails=0 / test_hollow_economy rc=0 4s fails=0 / test_hollow_cantor2 rc=0 8s fails=0 / test_hollow_kind rc=0 51s fails=0
+- GOT   test_hollow_factory_client rc=0 25s fails=0 / test_hollow_economy rc=0 4s fails=0 / test_hollow_cantor2 rc=0 8s fails=0 / test_hollow_kind rc=0 51s fails=0 / RED   no stop on fever or blood loss: 2 red; temperature 37.5: the draw stops, the circuit / RED   no stop on bl

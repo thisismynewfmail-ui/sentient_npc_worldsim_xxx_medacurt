@@ -11,11 +11,12 @@ M = [
  ("draws without ichor", 'return "ichor" if p.get("dry") else ""', 'return ""'),
  ("draws with every flask ripe, and starts again when one is taken", '        why = self.full(hive, dev, s) if s["drawing"] else None', '        why = None', '            why = self.full(hive, dev, s)\n        if why', '            why = None\n        if why', ' or h >= glass - 1e-9:', ':'),
  ("room made later is hers to fill", ', f_(s["cap"]) - f_(s["set"]))', ', 1e9)'),
- ("a slower clamp keeps her longer (hours)", 'return round(min(COLLECT_H, self.share(dev) / max(1e-6, CELLS_H * ECO._rest_rate(dev))), 6)', 'return COLLECT_H'),
+ ("a slower clamp keeps her longer (hours)", 'return round(min(COLLECT_H, self.share(dev) / (CELLS_H * max(1.0, f_(dev.get("mx"), 1.0)))), 6)', 'return COLLECT_H'),
+ ("her hours settled at the pace of the moment", 'max(1.0, f_(dev.get("mx"), 1.0))', 'max(1e-6, ECO._rest_rate(dev))'),
  ("warmed, she gives more", '1.0 if s and s["slow"] else ', ''),
  ("frosted, the draw begins again on her", '        if s["drawing"]:                                     # (her part is over with', '        if False:                                     # (her part is over with'),
  ("the exposure ignores the glass", '                h = min(h, self.room(hive, dev, s) / max(1e-9, CELLS_H * self.sets(hive, dev)))', '                pass'),
- ("wither takes the fullest whatever is chosen", 'p, i = self.proc(dev), arg\n', 'p = self.proc(dev); i = max(range(FLASKS), key=lambda k: p["fl"][k])\n'),
+ ("wither takes the fullest whatever is chosen", 'p, i = self.known(H, dev), arg\n', 'p = self.proc(dev); i = max(range(FLASKS), key=lambda k: p["fl"][k])\n'),
  ("the tile's tray never moves", 'dev["st"]["tray"] = int(max(0.0,', 'dev["st"]["tray"] = 0 * int(max(0.0,'),
  ("a visit for nothing costs a cycle", '(1e-6 if why == "chill" else SCARCE_H) and not bar', '0.0 and not bar'),
  ("the meter reckons again", 'round(clamp(s["set"]), 3) if held', 'round(clamp(CELLS_H * s["h"] * self.drive(hive, dev)), 3) if held'),
@@ -27,6 +28,7 @@ M = [
  ("the lines never say they run home", '2 if home else 1', '1'),
  ("the thorn is never up", 'else 1 if s["mode"] == "tonic" and not s["ret"] else 0', 'else 0'),
 ]
+if len(sys.argv) > 2: M = [m for m in M if any(w in m[0] for w in sys.argv[2:])]
 bad = 0
 try:
     for name, *reps in M:
