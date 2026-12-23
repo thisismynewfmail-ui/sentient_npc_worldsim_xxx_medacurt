@@ -1,12 +1,7 @@
-# wp22: the last steps of the agent that had not finished (stage: repair 2; run wf_55b5ed08-4b4; written 2026-12-23T13:14Z)
+# wp22: the last steps of the agent that had not finished (stage: repair 2; run wf_55b5ed08-4b4; written 2026-12-23T13:19Z)
 
 ## agent a6403ecbb68208f01
 
-- GOT   c["st"] = "hold" /         else: /             c["st"] = "sess" /             end = _session_end(kd, since, ah, tk) /             if end is not None: /                 c["end_t"] = end /             if kd is not None and kd.skind == "transit" and now - since >= CAPSULE_WA
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22; sed -n 1108,1134p sentient/hollow/cantor.py; grep -n "def _session_end" -A16 sentient/hollow/cantor.py; cat >> /tmp/claude-0/s/416384018383/scratchpad/t2.py <<'E'
-E
-sed 's/        if i>9: print.*/        cs=C._cs(hive)\n        if i in (8,9,10): print(i,cs["ask"],[ {k:c.get(k) for k in ("nid","st","ask","end_t","since","dev","moved_t")} for c in C.snapshot(H,hive,H.now(),cs)["cands"] if c["nid"]=="s0"])/' /tmp/claude-0/s/416384018383/scratchpad/t2.py > /tmp/claude-0/s/416384018383/scratchpad/t3.py; python3 -B /tmp/claude-0/s/416384018383/scratchpad/t3.py
-- GOT   put = mv_t if mv_k is not None and mv_k in plan.kinds and plan.kinds[mv_k].draw else None /     for t in (seen, put): /         if t is not None and (rec_t is None or t > rec_t): /             rec_t = t /             cs["draw"][nid] = round(t, 1) /     if rec_t is not N
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22; sed -n 3303,3375p sentient/hollow/devices.py; sed 's/^with HS.lives/import traceback\na0=C.ask\ndef ask(H,h,dev,nid,why="failing"):\n    print("ASK",H.now(),dev["id"],nid,why); traceback.print_stack(limit=6); return a0(H,h,dev,nid,why)\nC.ask=ask\nwith HS.lives/' /tmp/claude-0/s/416384018383/scratchpad/t3.py > /tmp/claude-0/s/416384018383/scratchpad/t4.py; python3 -B /tmp/claude-0/s/416384018383/scratchpad/t4.py 2>&1 | head -30
 - GOT   hold, or the index's taken: done_t), and only while no order or pending move of the hive's already moves her /         (its own decision stands), and only where the hive's Cantor hears it as a request (_done_heard).  True when the /         Cantor took it (an orde
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22; python3 - <<'E'
@@ -178,3 +173,17 @@ sub('''        def land(secs):
 - GOT   ok   finding 8: out of the world the handover goes in turn - the outgoing heart's move once ([('handover', 5369.0), ('handover', 5369.0), ('handover', 5369.0)]), the next heart by her own legs (['h1:sx_heart:55']), one after the other the Heart (['hN', 'hM']);
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22; git log --oneline HEAD..factory-next | head -22; git diff HEAD...factory-next --stat | tail -25; git merge-tree --write-tree --name-only HEAD factory-next | tail -4
 H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for t in controls_fuzz nopreg safety framework2 saves growth minds2 devices; do $H wp22 light 400 tests/test_hollow_$t.py 2>&1 | tail -1 | cut -c1-90; done
+- GOT   a4d081d5 Two suites: a kind judged alone gets the scene's full warm-up; the creative suite says where the player stands / 2ea5191e tests/test_hollow_factory_client.py --kind: the Python side's name for the kinds asked for is KEYS / 5ba378d4 docs/hollow.md: a make'
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tasks/b0vr9pn9k.output; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; S=/tmp/claude-0/s/416384018383/scratchpad; cat > $S/p_full.py <<'E'
+import sys
+R=sys.argv[1]; sys.path[:0]=[R,R+"/tests"]
+import hollowstand as HS
+from sentient.hollow import beat2, devices, kindspec as K; devices.load_kinds()
+with HS.lives():
+  for nw in (22,26):
+    H=HS.stand_h(); hive=HS.v2_hive(H); ids=HS.fill(H,hive,nw); past={}; best={}
+    for i in range(int(144*50/20)):
+        H.s.clock.t+=20; beat2.run(H,hive,20.0,H.now())
+        for n in ids:
+            sm=H.s.npcs.index[n]; tk=sm.get("ta
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
