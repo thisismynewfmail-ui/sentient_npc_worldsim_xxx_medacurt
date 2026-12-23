@@ -214,6 +214,9 @@ class Drover(DV.Kind):
             v = pr.get(key)
             if v is not None and not (type(v) in (int, float) and lo <= v <= hi):
                 pr.pop(key)
+        self._whole = pr.get("s")
+
+    _whole = None                   # (the records last made whole: a panel opened on a save before its first beat heals them itself)
 
     def meet(self, H, dev):
         """Whoever was put in while nobody looked: `on_enter` never ran for her, so the first beat that finds her gives her a record."""
@@ -676,6 +679,8 @@ class Drover(DV.Kind):
         return round(1.5 + (9.0 * v / own_pace(p["e"], p["leg"]) + 3.0 * p["trip"]) * (0.5 if p["bar"] else 1.0), 1)
 
     def vals(self, H, hive, dev, slot, n, sm):
+        if (dev.get("proc") or {}).get("s") is not self._whole:
+            self.heal(dev, H.now())
         return Vals(self, H, hive, dev, slot, n, sm)
 
     def slowest(self, H, dev):
