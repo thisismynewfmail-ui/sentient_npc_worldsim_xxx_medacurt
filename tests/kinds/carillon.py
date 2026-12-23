@@ -1,7 +1,10 @@
 """Calling Carillon (WP-D3.4): what is the Carillon's alone (plan.md 4, `carillon`; docs/hollow-kinds/carillon.md).
 
-A hushed woman who knows the pattern gets up for it and an unhushed one does not; wedged, scrambled or muffled it calls
-nobody and the Keepers lead by hand; the peal carries its strokes; what the hush teaches is learned there and fades."""
+A hushed woman who knows the pattern gets up for it and an unhushed one does not; nobody is counted who cannot get up;
+wedged, scrambled or muffled it calls nobody and the Keepers lead by hand; the peal carries its strokes; what the hush
+teaches is learned there and fades, faster once she is free; the panel promises nobody who will not come."""
+import time
+
 from sentient.hollow import alien_actions as AA
 from sentient.hollow import dev_carillon as DC
 from sentient.hollow import economy as ECO
@@ -27,6 +30,13 @@ def _order(bed, her, to, call="call"):
     return o
 
 
+def _shelved(bed):
+    """A woman held within hearing: on the Carillon's own deck (a cradle stands in for a shelf)."""
+    her = bed.put("calm", dev=bed.device("cradle"))
+    her.n.pos[:] = [float(x) for x in bed.dev["stand"]]
+    return her
+
+
 def _calm(her, hush, calls):
     her.med.update(hush=hush, calls=dict(calls))
     her.set(fear=0.0)
@@ -35,6 +45,9 @@ def _calm(her, hush, calls):
 def checks(ctx):
     drum(ctx)
     walks(ctx)
+    reach(ctx)
+    promises(ctx)
+    free(ctx)
     silences(ctx)
     teaching(ctx)
     hands(ctx)
@@ -75,7 +88,7 @@ def _scramble(rows):
 def walks(ctx):
     bed = ctx.bed(others=("cradle", "loom"))
     loom, keeper = bed.other("loom"), bed.unit("keeper")
-    deep, awake, untaught = bed.woman("calm"), bed.woman("calm"), bed.woman("calm")
+    deep, awake, untaught = _shelved(bed), _shelved(bed), _shelved(bed)
     _calm(deep, 0.9, {"work": 0.8})
     _calm(awake, 0.2, {"work": 0.8})
     _calm(untaught, 0.9, {"work": 0.1})
@@ -108,6 +121,117 @@ def walks(ctx):
     if act is not None and hasattr(AA, "call_answer"):
         ctx.check(AA.call_answer(deep.n, "work") > DC.ANSWER and AA.call_answer(awake.n, "work") == 0.0,
                   "castes v2 reads the same two women the same way")
+
+
+def reach(ctx):
+    bed = ctx.bed(others=("loom",))
+    loom, keeper = bed.other("loom"), bed.unit("keeper")
+    bed.line("sap", 0.9)
+    bed.free("sap")
+    who = {}
+    for name in ("in her niche", "claimed", "asleep", "below", "loose", "out", "failing"):
+        w = who[name] = bed.woman("calm") if name == "loose" else _shelved(bed)
+        w.n.pos[:] = [float(x) for x in bed.dev["stand"]]
+        _calm(w, 0.9, {"work": 0.9})
+        o = _order(bed, w, loom)
+        if name == "claimed":
+            o.update(by=bed.woman("calm").nid, bt=bed.now)   # (somebody of this world: who, nobody asks)
+        elif name == "asleep":
+            w.n.body.unconscious = True
+        elif name == "below":
+            w.n.pos[1] -= 11.0
+        elif name == "failing":
+            o["why"] = "failing:blood"
+    bed.leave(who["out"])
+    up = [o["id"] for o in DC.those_up(bed.H, bed.hive, bed.dev, DC.orders_for(bed.H, bed.hive, "work"), "work", bed.now)]
+    ctx.check(up == [who["in her niche"].nid], "of seven who know it only the one held here, awake and unclaimed can get up (%d)" % len(up))
+    says = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)["nx_n"]
+    odd = [(h, k, x, y) for h in (0.2, 0.34, 0.35, 0.5, 0.75, 1.0) for k in (0.0, 0.29, 0.3, 0.45, 0.6, 0.8, 1.0) for x in (0.0, 0.4) for y in (0.0, 0.5)
+           if (DC.answer(h, k, x, y) > DC.ANSWER) != (k > DC.enough(h, x, y))]
+    ctx.check(not odd, "the panel's count of who would walk goes by the same rule as her feet (%s)" % odd[:3])
+    before = bed.line("sap")
+    ctx.check(bed.k.play(bed.H, bed.hive, bed.dev, "work", keeper) and bed.dev["proc"]["last"]["n"] == 1 and says == "1",
+              "the peal counts her alone, and the panel had promised just her (%s)" % says)
+    ctx.near("and the sap line pays for her grille alone", before - bed.line("sap"), DC.SAP, tol=1e-6)
+
+
+def promises(ctx):
+    """What the panel says would happen is what happens."""
+    bed = ctx.bed(others=("loom",))
+    vals = lambda: bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)     # noqa: E731
+    women = [_shelved(bed) for _ in range(3)]
+    for w in women:
+        _calm(w, 0.9, {p: 0.9 for p in DC.CALLING})
+    v = vals()
+    ctx.check(v["nx_n"] == "none: a round" and v["train"]["e"]["walk"] == 0 and v["mv_work"] == "3",
+              "before a round it promises nobody (three would walk if it called)")
+    at = DC.next_round(bed.hive, bed.now)[0]
+    bed.far(at - bed.now + 26.0)
+    v = vals()
+    ctx.check(v["la_how"] == "clear" and v["la_n"] == "0" and v["n_called"] == "0", "the round rang and moved nobody")
+    for w in women:
+        _calm(w, 0.9, {p: 0.9 for p in DC.CALLING})
+        _order(bed, w, bed.other("loom"))
+    bed.line("sap", 0.9)
+    ctx.check(vals()["nx_n"] == "3" and vals()["train"]["e"]["walk"] > 0 and vals()["cond"][0]["go"] == "walks", "an order for three: three would get up")
+    _by_pins(bed)
+    for o in bed.hive["orders"]:
+        o["call"] = "call"                               # (the Cantor's next decision, before the drum has turned again)
+    v = vals()
+    ctx.check(v["nx_n"] == "none: noise" and v["train"]["e"]["walk"] == 0 and v["striker"] == "noise" and "noise" in v["word"] and
+              all(c["go"] == "stays" for c in v["cond"]) and all(v["mv_" + p] == "0" for p in DC.CALLING),
+              "the drum scrambled: it promises nobody anywhere on the panel")
+    bed = ctx.bed()
+    v = vals()
+    ctx.check(all(len(c) <= 2 for c in v["chimes"]) and v["order"].split() == [str(t + 1) for t in DC.seq_of(bed.hive, DC.next_round(bed.hive, bed.now)[1])],
+              "the chimes go by their numbers, and the strokes stand in their order (%s)" % v["order"])
+    bed.act("muffle", arg=4)
+    ctx.check(vals()["chimes"][4] == "-", "a bound chime is a dash")
+    # its cost with a full hive
+    bed = ctx.bed(mind=False)
+    for i in range(120):
+        w = bed.woman("calm")
+        w.med.update(hush=(i % 10) / 10.0, calls={p: ((i * 7 + j) % 10) / 10.0 for j, p in enumerate(DC.CALLING)})
+    asked, was = [0], DC.enough
+
+    def count(*a):
+        asked[0] += 1
+        return was(*a)
+    DC.enough = count
+    try:
+        t = time.process_time()
+        for k in range(100):                             # (twenty seconds of an open panel: five readings each)
+            bed.H.s.clock.t += 0.2
+            vals()
+        took = (time.process_time() - t) / 100
+    finally:
+        DC.enough = was
+    deep = sum(1 for i in range(120) if (i % 10) / 10.0 >= DC.HUSH_MIN)
+    ctx.check(asked[0] <= 21 * deep and took < 0.001,
+              "an open panel asks a full hive once a second, not five times (%d times in 20 s; %.2f ms a reading)" % (asked[0] // deep, took * 1000))
+
+
+def free(ctx):
+    """Out of the hive the bells wear off: a third a day from the hour she got away, whoever is looking."""
+    bed = ctx.bed(mind=False)
+    her, far = bed.woman("rested"), bed.woman("rested")
+    for w in (her, far):
+        w.med["calls"] = {"work": 0.9, "sleep": 0.3}
+        bed.hive["captives"].remove(w.nid)
+        w.n.d.pop("taken", None)
+        w.n.d["was_taken"] = {"hive": bed.hive["id"], "back": bed.now, "why": "freed"}
+    bed.far(ctx.DAY, steps=48)
+    ctx.near("a day free takes 0.35 of what the bells taught her", her.med["calls"].get("work", 0.0), 0.55, tol=0.01)
+    ctx.check("sleep" not in her.med["calls"], "what she knew least is gone already")
+    bed.far(2 * ctx.DAY, steps=7)
+    ctx.check(not her.med["calls"] and DC.answer_of(bed.H, bed.hive, her.nid, "work") == 0.0, "three days free: nothing of it is left in her")
+    d = {"med": {"calls": {"work": 0.9}}, "was_taken": {"back": 0.0}, "taken": {"t": 1.0 * ctx.DAY}}
+    DC.settle(d, 5.0 * ctx.DAY)
+    DC.settle(d, 9.0 * ctx.DAY)
+    ctx.near("taken again after a day it is a day she has forgotten, once", d["med"]["calls"]["work"], 0.55, tol=1e-6)
+    junk = [None, {}, {"was_taken": 3, "med": {"calls": {"work": 1.0}}}, {"was_taken": {"back": "x"}, "med": {"calls": {"work": 1.0}}},
+            {"was_taken": {"back": 1.0}, "med": {"calls": 4}}, {"was_taken": {"back": 1.0}, "med": None}]
+    ctx.check(all(DC.settle(j, 1e6) is None for j in junk), "a damaged record is left as it is")
 
 
 def silences(ctx):
@@ -169,10 +293,7 @@ def _by_pins(bed):
 
 def _by_sinew(bed):
     seq = DC.seq_of(bed.hive, "work")
-    for t in dict.fromkeys(seq):
-        assert bed.act("muffle", arg=t).ok
-        if DC.garbled(bed.hive, bed.dev, "work", bed.now):
-            break
+    assert bed.act("muffle", arg=seq[0]).ok                 # (one is enough)
 
 
 def teaching(ctx):
@@ -205,6 +326,25 @@ def teaching(ctx):
 
 
 def hands(ctx):
+    bed = ctx.bed()
+    wrong = []
+    for t in range(DC.TUBES):
+        bed.dev["st"]["muf"] = 0
+        assert bed.act("muffle", arg=t).ok
+        wrong += [(t, p) for p in DC.PATTERNS if DC.garbled(bed.hive, bed.dev, p, bed.now) != (t in DC.seq_of(bed.hive, p))]
+    ctx.check(not wrong, "any one chime muffled makes noise of every pattern that strikes it, and of no other (%s)" % wrong[:4])
+    bed.dev["st"]["muf"] = 0
+    bed.act("spindle")
+    told = [bed.dev["st"]["still"]]
+    bed.far(DC.SPIN_S + 1.0)
+    told.append(bed.dev["st"]["still"])
+    bed.hive["alarm"] = 0.45
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    told.append(bed.dev["st"]["still"])
+    bed.hive["alarm"] = 0.1
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    told.append(bed.dev["st"]["still"])
+    ctx.check(told == [DC.CAUGHT, DC.FREE, DC.HUSHED, DC.FREE], "the browser is told of a caught spindle and of the alarm's stillness (%s)" % told)
     bed = ctx.bed()
     _by_wedge(bed)
     ctx.check(not ECO.running(bed.dev) and "restart" in bed.open_chores(), "the wedge stops it and opens the Wright's work")

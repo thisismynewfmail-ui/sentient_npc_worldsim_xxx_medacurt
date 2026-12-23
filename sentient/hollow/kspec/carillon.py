@@ -13,7 +13,7 @@ ROW = dict(
     # walk by dev_carillon; the row's rate is the same figure, a grille a game hour, for the settle's plan)
     draw=0.0, idle=0.005, needs_power=True, shed=2,
     makes={}, eats={"sap": 0.002}, stores={}, heat=0.0, mult=(), tray={},
-    st={"wedge": 0, "muf": 0, "scr": 0, "call": 0, "clue": 0},
+    st={"wedge": 0, "muf": 0, "scr": 0, "call": 0, "still": 0, "clue": 0},
     chores=[
         # the wedge drawn out of the striker's throat (a stop undone: ECO.resume)
         {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.broken", "is", False]],

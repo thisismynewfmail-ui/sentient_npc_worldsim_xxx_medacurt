@@ -29,11 +29,14 @@ pins in six bands, a hive's own for ever (`rows_of`); a pinned band strikes in i
 station 5.5. The last three ring only in a hive that has such a place to call to.
 
 **Learning.** A round hangs in the ears for four game hours. Whoever is in a Hush Cradle then learns that pattern at 0.04 a
-game hour (0.02 beside a Consoler): `med.calls[pattern]`, 0..1. Anywhere else every pattern fades by 0.15 a game day: hum
-the bells away long enough and they are only bells again.
+game hour (0.02 beside a Consoler): `med.calls[pattern]`, 0..1. Anywhere else in the hive every pattern fades by 0.15 a game
+day. Once she is free it goes faster, 0.35 a game day from the hour she got away (`settle`): after three days the bells are only
+bells, even for somebody who knew them by heart. It is reckoned from the clock, so it makes no difference how long nobody saw her.
 
 **Calling.** The Cantor gives an order the mark `call`; a Keeper walks to the stand and asks for the pattern of the place the order
-names (`play`). It rings; each woman it was meant for who answers gets up and goes there herself:
+names (`play`). It rings; each woman it was meant for who answers gets up and goes there herself, the six most urgent at most.
+Only somebody who can get up is asked: held on this deck, awake, with no Keeper on his way to her and no failing body
+(`in_reach`). The others stay on the Keepers' list, and neither the count nor the sap line knows of them.
 
     answer = 1.2 x strength x (hush - 0.2) - 0.4 x resistance - 0.3 x fear, over 0.3 she goes
 
@@ -44,8 +47,10 @@ the line the Keepers lead by hand.
 loses its `call` and a Keeper leads her by hand. Nobody goes hungry for it. As the alarm passes 0.4 it rings one round
 of stillness, which calls nobody anywhere, and then keeps still.
 
-**Noise.** A scrambled drum, or a pattern with a third of its strokes on muffled tubes, still rings; nobody knows it, learns it
-or comes to it.
+**A round moves nobody.** The drum's own day is for the ears in the cradles; feet follow only an order.
+
+**Noise.** A scrambled drum, or a pattern with a single stroke on a muffled tube, still rings; nobody knows it, learns it or comes
+to it. One bound chime spoils every pattern that strikes it.
 
 ## The player's hands
 
@@ -53,12 +58,13 @@ or comes to it.
 |---|---|---|
 | lock the spindle | a hold at the drum | the drum stops for 60 s, then pulls itself free |
 | wedge the striker | a hold while the spindle is locked | no calls, no rounds, no teaching, until a Wright draws the wedge |
-| muffle a chime | a hold, any of the sixteen | that tube is dead; a pattern that needs it may turn to noise; a Wright cuts it free |
+| muffle a chime | a press, any of the sixteen | that tube is dead and every pattern that strikes it is noise, until a Wright cuts it free |
 | scramble the drum | the pin lock (three rows of six) | 24 game hours of noise, then the pins are set again |
-| looks | glow, peal, three presets | nothing but its look and what you hear |
+| looks | glow, the tubes' ring-on, three presets | nothing but its look, and how long you hear the tubes hum after a peal |
 
-No control rings it. The panel shows the next call and how many would answer, the score, the strokes of the next pattern,
-what the hive's captives know, and the walks it has made.
+No control rings it. The panel shows the next call and how many would get up for it (nobody for a round, for noise or for a silent
+drum), the score, the strokes of the next pattern by the chimes' numbers, which chimes still ring, what the hive's captives know,
+how many each pattern would move, and the walks it has made.
 
 ## What it never does
 
@@ -85,6 +91,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `muf` | 0 | tubes muffled (16 bits) | those tubes are bound in dark sinew, their glyphs out |
 | `scr` | 0 | the drum scrambled | a third of the pins stand out of their rows |
 | `call` | 0 | calls (a counter) | read with the `hollow_peal` effect, which carries the strokes |
+| `still` | 0 | 0 free, 1 its spindle caught, 2 the alarm's stillness | 1: a catch of bone stands in the drum's teeth and the drum rocks against it; 2: the drum stands, the arm folds, the tubes hang still |
 | `clue` | 0 | the pins' places | the three rows a hand may shift, pinned on the drum as they stand |
 
 In a peal the arm goes from tube to tube in the order of the strokes, the drum turns a sixteenth for each, a light runs up

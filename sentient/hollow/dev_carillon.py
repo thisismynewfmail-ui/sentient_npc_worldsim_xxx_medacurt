@@ -7,30 +7,36 @@ What it does, and what that does:
                       arches, the ring, the troughs and the station only in a hive that has such a place to call to
     teaching          whoever lies in a Hush Cradle (or sits by a Consoler) while a pattern hangs in the air learns it:
                       med.calls[pattern] +0.04 a game hour (+0.02), for EAR_H game hours after each time it rings
-    forgetting        every pattern anybody carries fades by 0.15 a game day anywhere else
+    forgetting        every pattern anybody carries fades by 0.15 a game day anywhere else in the hive, and by 0.35 a day
+                      from the hour she is free (settle): three days out, the bells are only bells
     calling           the Cantor's orders with a `call`: a Keeper at the stand asks for the pattern (play), it rings, and
                       the hushed who know it well enough get up and go (castes v2: HollowCall, HollowCalled).  Each grille
                       opened for one of them costs the sap line 0.002
     silence           wedged, spindle locked, no power, broken, or the alarm at 0.4: it does not sound, the orders lose
                       their `call`, and Keepers lead by hand (feeding goes on as ever: F-12)
-    noise             a scrambled drum, or a pattern with a third of its strokes on muffled tubes: it rings, nobody knows
+    noise             a scrambled drum, or a pattern with so much as one stroke on a muffled tube: it rings, nobody knows
                       it, nobody learns it, nobody comes
 
-Nobody answers under hush 0.35 or a strength of 0.3 (answer); and no control of the player's rings it.
+Nobody answers under hush 0.35 or a strength of 0.3 (answer); and no control of the player's rings it.  Who gets up is
+who can: held on this deck, awake, no Keeper on his way to her (in_reach); nobody else is counted or paid for.  A round
+of the drum's day teaches and moves nobody: only an order does.
 
 dev["proc"]: t (the clock time worked up to), rings [[pattern, t], ...] (readable, for teaching), last {"pat", "hall", "t",
 "n", "ok"}, still (the alarm's one round has rung), spin_t (the spindle's catch holds until then), rows (the player's
 pins), n_called, n_noise.
 """
 import math
+import weakref
 
 from ..core import errors
 from . import alloc as A
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel_text as T
+from . import route as ROUTE
 from .devices import Kind, hive_hand, register, stepped      # (first: it loads every kind, whoever imports this module)
 from .dev_basic import from_spec
+from . import dev_cradle as DCR
 from .dev_cradle import clamp, f_, fx
 from .panel import Alarm, ArgSpec, Controls, Cos, Lock, Seq, Step, Verb, ensure_clues
 from .panel import Wd as W
@@ -45,13 +51,13 @@ ANSWER = 0.3                # she gets up over this
 ALARM_STILL = 0.4           # the hive at this alarm: one round of stillness, then no bells
 TEACH = {"cradle": 0.04, "consoler": 0.02}      # strength a game hour, while a pattern hangs in the air
 EAR_H = 4.0                 # game hours a pattern hangs in the ears of someone lying in the hush
-FORGET = 0.15               # strength a game day, anywhere else
+FORGET = 0.15               # strength a game day, anywhere else in the hive
+FORGET_FREE = 0.35          # ... and once she is free (integration 3.9: gone within three days of her release)
 SAP = 0.002                 # a grille lifted for a woman who walks alone
 STEP = 25.0                 # clock s: teaching and forgetting go in steps of this (half a game hour)
 STEPS = 128                 # ... at most this many a call (a longer absence in longer steps)
 SPIN_S = 60.0               # the drum pulls its spindle out of the catch after this long
-MUTE = 1.0 / 3.0            # this share of a pattern's strokes muffled: nobody can tell what it was
-CALLS_A_ROUND = 6           # alloc.CALL_MAX
+CLAIM_S = 90.0              # a Keeper's claim on an order holds this long (castes v2: may_call)
 NOISE_FRESH = 60.0          # clock s: an old round is not heard late
 TELL = (("work", "Work"), ("sleep", "Sleep"), ("arches", "The arches"), ("ring", "The ring"), ("troughs", "The troughs"),
         ("station", "The station"), ("stillness", "Stillness"))
@@ -68,6 +74,9 @@ PAT_OF = {k: p for p, ks in PLACES.items() for k in ks}
 ROUNDS = ((0.0, "work"), (0.5, "sleep"), (2.0, "arches"), (3.0, "ring"), (4.0, "troughs"), (5.5, "station"))
 WHERE = {"work": "the looms and the oars", "sleep": "the cradles and the shelves", "arches": "the arches",
          "ring": "the hub", "troughs": "the vines", "station": "the throatway", "stillness": "where they stand"}
+SHORT = {"work": "looms, oars", "sleep": "cradles", "arches": "arches", "ring": "hub", "troughs": "vines", "station": "throatway",
+         "stillness": "nowhere"}
+FREE, CAUGHT, HUSHED = 0, 1, 2      # st.still: the drum turns; its spindle is caught; the alarm's stillness
 
 
 # ====================================================================== the patterns
@@ -152,12 +161,20 @@ def answer(hush, known, resist=0.0, fear=0.0):
     return clamp(1.2 * known * (hush - 0.2) - 0.4 * max(0.0, resist) - 0.3 * max(0.0, fear))
 
 
+def enough(hush, resist=0.0, fear=0.0):
+    """The strength over which a pattern moves her (answer > ANSWER, solved for what she knows); 2: none would."""
+    if hush < HUSH_MIN:
+        return 2.0
+    return max(CALL_MIN - 1e-9, (ANSWER + 0.4 * max(0.0, resist) + 0.3 * max(0.0, fear)) / (1.2 * (hush - 0.2)))
+
+
 def answer_of(H, hive, nid, pat):
     """The same for one of the hive's women, in the world (castes v2's own reading when it is there: one truth) or out."""
     n = H.s.npcs.active.get(nid)
     if n is None:
         med = (H.s.npcs.index.get(nid) or {}).get("med")
         return answer(f_((med or {}).get("hush")), strength(med, pat))
+    settle(n.d, H.now())
     try:
         from . import alien_actions as AA
         fn = getattr(AA, "call_answer", None)
@@ -169,6 +186,101 @@ def answer_of(H, hive, nid, pat):
     em = getattr(n.mind, "emotions", None) or {}
     hold = n.d.get("ahold") or {}
     return answer(f_(med.get("hush")), strength(med, pat), f_(hold.get("resist")), f_(em.get("fear")))
+
+
+def in_reach(H, hive, dev, o, now):
+    """May this order's woman get up for the bells: in the world, held on this deck, awake, not walking already, no Keeper
+    on his way to her, and no failing body (she is carried)?  The same rule as castes v2's may_call."""
+    n = H.s.npcs.active.get(o.get("id"))
+    if n is None or not getattr(n, "alive", True) or not n.d.get("ahold") or getattr(n, "hv_called", False) \
+            or getattr(n.body, "unconscious", False) or str(o.get("why")).startswith("failing"):
+        return False
+    by = o.get("by")
+    if by and by in H.s.npcs.active and now - f_(o.get("bt")) < CLAIM_S:
+        return False
+    deck = dev.get("deck")
+    if not isinstance(deck, int) or isinstance(deck, bool):
+        deck = ROUTE.deck_of(hive, dev["a"])
+    return ROUTE.deck_of(hive, n.pos) == deck
+
+
+def those_up(H, hive, dev, due, pat, now):
+    """The orders whose women get up for this pattern now: the most urgent CALL_MAX of those in reach, if they answer."""
+    can = sorted((o for o, _ in due if in_reach(H, hive, dev, o, now)), key=lambda o: (-f_(o.get("prio")), str(o.get("id"))))
+    return [o for o in can[:A.CALL_MAX] if answer_of(H, hive, o["id"], pat) > ANSWER]
+
+
+def _framework_forgets():
+    """Has the framework's own drift taken the learned calls over (WP-28: dev_cradle.OUT, fade)?  Then they fade there."""
+    return "calls" in DCR.OUT, hasattr(DCR, "fade")
+
+
+def settle(d, now):
+    """What a woman who got away (d: her record or n.d) has forgotten since: every pattern FORGET_FREE a game day from the
+    hour of her release (was_taken.back) to now, or to the hour she was taken again.  Reckoned from the clock, so it is
+    the same however seldom anybody looks; was_taken.calls_t is the hour it is settled to.
+    # until wp28: dev_cradle.fade does this for every field of her med, from the framework"""
+    wt = d.get("was_taken") if isinstance(d, dict) else None
+    med = d.get("med") if isinstance(d, dict) else None
+    calls = med.get("calls") if isinstance(med, dict) else None
+    if not isinstance(wt, dict) or not isinstance(calls, dict) or not calls or _framework_forgets()[1]:
+        return
+    back = f_(wt.get("back"), None)
+    if back is None:
+        return
+    tk = d.get("taken")
+    end = min(now, max(back, f_(tk.get("t"), back))) if isinstance(tk, dict) else now
+    since = max(back, f_(wt.get("calls_t"), back))
+    if end > since:
+        _fade(calls, FORGET_FREE * (end - since) / DAY)
+        wt["calls_t"] = round(end, 2)
+
+
+def _fade(calls, by):
+    for p in list(calls):
+        v = f_(calls[p]) - by
+        if v > 1e-4:
+            calls[p] = round(v, 5)
+        else:
+            del calls[p]
+
+
+_HEARD = weakref.WeakKeyDictionary()          # {the manager: {device id: (clock time, captives, what heard() found)}}
+
+
+def heard(H, hive, dev, now):
+    """What the hive's captives make of the bells: ([(hush, id, calls)] the deepest first, {pattern: best known},
+    {pattern: how many it would move}).  Everybody is asked once a clock second at most: an open panel reads five times."""
+    book = _HEARD.setdefault(H, {})
+    got, who = book.get(dev.get("id")), hive.get("captives") or ()
+    if got and 0.0 <= now - got[0] < 1.0 and got[1] == len(who):
+        return got[2]
+    hear, know, moved = [], dict.fromkeys(CALLING, 0.0), dict.fromkeys(CALLING, 0)
+    idx, act = H.s.npcs.index, H.s.npcs.active
+    for nid in who:
+        o = act.get(nid)
+        med = (o.d.get("med") if o is not None else (idx.get(nid) or {}).get("med")) or {}
+        hush, calls = f_(med.get("hush")), med.get("calls")
+        if not isinstance(calls, dict) or not calls:
+            if hush >= 0.05:
+                hear.append((hush, nid, {}))
+            continue
+        hear.append((hush, nid, calls))
+        need = 2.0
+        if hush >= HUSH_MIN:
+            need = enough(hush) if o is None else enough(hush, f_((o.d.get("ahold") or {}).get("resist")),
+                                                         f_((getattr(o.mind, "emotions", None) or {}).get("fear")))
+        for p, v in calls.items():
+            if type(v) is not float:
+                v = f_(v)
+            if p in know:
+                if v > know[p]:
+                    know[p] = v
+                if v > need:
+                    moved[p] += 1
+    hear.sort(key=lambda x: (-x[0], x[1]))
+    book[dev.get("id")] = (now, len(who), (hear, know, moved))
+    return hear, know, moved
 
 
 # ====================================================================== can it sound, and does it make sense
@@ -196,12 +308,20 @@ def silent(hive, dev, now):
 
 
 def garbled(hive, dev, pat, now):
-    """Would nobody know the pattern: the drum scrambled, or a third of its strokes on muffled tubes?"""
+    """Would nobody know the pattern: the drum scrambled, or any stroke of it on a muffled tube?"""
     if ECO.locked_out(hive, dev, now):
         return True
     muf = int(f_((dev.get("st") or {}).get("muf")))
-    seq = seq_of(hive, pat)
-    return bool(seq) and sum(1 for t in seq if muf >> t & 1) >= MUTE * len(seq) - 1e-9
+    return bool(muf) and any(muf >> t & 1 for t in seq_of(hive, pat))
+
+
+def still_of(hive, dev, now):
+    """What holds the drum (st.still; the wedge, the dark and a break have their own keys)."""
+    if dev.get("broken"):
+        return FREE
+    if now < f_((dev.get("proc") or {}).get("spin_t"), -1e18):
+        return CAUGHT
+    return HUSHED if f_(hive.get("alarm")) >= ALARM_STILL else FREE
 
 
 def rounds(hive):
@@ -268,7 +388,7 @@ class Carillon(Kind):
     kind = "carillon"
 
     def st0(self, dev):
-        return {"wedge": 0, "muf": 0, "scr": 0, "call": 0, "clue": 0}
+        return {"wedge": 0, "muf": 0, "scr": 0, "call": 0, "still": 0, "clue": 0}
 
     def pins(self, H, hive, dev, lid):
         """The drum lock's three rows: the hive's three busiest patterns."""
@@ -323,14 +443,14 @@ class Carillon(Kind):
             if ECO.is_v2(hive) and f_(line.get("sap")) < A.CALL_SAP:
                 self._by_hand(due)                      # (the grilles have nothing to lift with)
                 return False
-            up = [o["id"] for o, _ in due if answer_of(H, hive, o["id"], pattern) > ANSWER][:CALLS_A_ROUND]
-            ok = self._ring(H, hive, dev, pattern, now, now, len(up))
+            up = 0 if garbled(hive, dev, pattern, now) else len(those_up(H, hive, dev, due, pattern, now))
+            ok = self._ring(H, hive, dev, pattern, now, now, up)
             if ok and up:
                 pr = proc_of(dev)
-                pr["n_called"] = int(f_(pr.get("n_called"))) + len(up)
-                ECO.draw_line(hive, "sap", SAP * len(up))
+                pr["n_called"] = int(f_(pr.get("n_called"))) + up
+                ECO.draw_line(hive, "sap", SAP * up)
             if ok:
-                H.devices.log(dev, "call", pattern=NAME[pattern], n=len(up))
+                H.devices.log(dev, "call", pattern=NAME[pattern], n=up)
             else:
                 self._by_hand(due)
             H.devices.touch(dev, now=True)
@@ -368,9 +488,13 @@ class Carillon(Kind):
                 self._ring(H, hive, dev, "stillness", now, now)
         elif not alarm:
             pr.pop("still", None)
+        st["still"] = still_of(hive, dev, now)
         # 3. the drum's day, the teaching and the forgetting, in even steps from where it stopped
         n = int((now - was + 1e-6) // STEP)
         if n > 0:
+            for o in list(H.s.npcs.active.values()):      # (who got away forgets too, wherever she is in the world)
+                if o.d.get("was_taken"):
+                    settle(o.d, now)
             size = STEP if n <= STEPS else STEP * math.ceil(n / STEPS)
             due = rounds_between(hive, was, was + n * STEP)
             why, t, end = silent(hive, dev, now), was, was + n * STEP
@@ -414,20 +538,12 @@ class Carillon(Kind):
                     calls = med["calls"] = {}
                 for p, hrs in share.items():
                     calls[p] = round(min(1.0, f_(calls.get(p)) + r * hrs), 5)
-        fade = FORGET * (t1 - t0) / DAY
+        if _framework_forgets()[0]:
+            return
         for nid in hive.get("captives") or ():
-            if nid in in_hush:
-                continue
-            med = _med(H, nid)
-            calls = (med or {}).get("calls")
-            if not calls or not isinstance(calls, dict):
-                continue
-            for p in list(calls):
-                v = f_(calls[p]) - fade
-                if v > 1e-4:
-                    calls[p] = round(v, 5)
-                else:
-                    del calls[p]
+            calls = None if nid in in_hush else (_med(H, nid) or {}).get("calls")
+            if calls and isinstance(calls, dict):
+                _fade(calls, FORGET * (t1 - t0) / DAY)
 
     # ------------------------------------------------------------------ the hive's hands
     def restart(self, H, hive, dev, by=None):
@@ -437,6 +553,7 @@ class Carillon(Kind):
         ECO.resume(dev, by, hive=hive)
         dev["st"]["wedge"] = 0
         proc_of(dev).pop("spin_t", None)
+        dev["st"]["still"] = still_of(hive, dev, H.now())
         H.devices.touch(dev, now=True)
         return True
 
@@ -451,10 +568,12 @@ class Carillon(Kind):
     # ------------------------------------------------------------------ the player's
     def do_spindle(self, H, hive, dev, slot, arg, by, conn):
         proc_of(dev)["spin_t"] = round(H.now() + SPIN_S, 2)
+        dev["st"]["still"] = CAUGHT
 
     def do_wedge(self, H, hive, dev, slot, arg, by, conn):
         dev["st"]["wedge"] = 1
         proc_of(dev).pop("spin_t", None)
+        dev["st"]["still"] = still_of(hive, dev, H.now())
         self._by_hand(orders_for(H, hive))
         H.devices.log(dev, "wedged", 1)
 
@@ -481,74 +600,62 @@ class Carillon(Kind):
         shown = dict(rows)
         if scr and isinstance(pr.get("rows"), list):
             shown.update(zip(PATTERNS, pr["rows"]))
-        due = orders_for(H, hive)
+        due, ahead = orders_for(H, hive), rounds_between(hive, now, now + A.SHIFT_H * GH)
         nxt = None
         if due:
             pat = due[0][1]
             same = [o for o, p in due if p == pat]
             to = ((hive.get("devices") or {}).get(same[0].get("to")) or {}).get("kind")
             place = (KS.SPECS.get(to) or {}).get("label") or WHERE[pat]
-            nxt = (pat, place, "when a Keeper asks for it", [o["id"] for o in same])
+            nxt = (pat, place, "when a Keeper asks for it", [(o, pat) for o in same])
         else:
-            r = next_round(hive, now)
+            r = ahead[0] if ahead else None
             if r:
                 nxt = (r[1], WHERE[r[1]], "in " + T.held_words(r[0] - now), None)
-        # everybody who knows a pattern or lies in the hush, the deepest first
-        hear, know, moved = [], {p: 0.0 for p in CALLING}, {p: 0 for p in CALLING}
-        idx, act = H.s.npcs.index, H.s.npcs.active
-        for nid in hive.get("captives") or ():
-            o = act.get(nid)
-            med = (o.d.get("med") if o is not None else (idx.get(nid) or {}).get("med")) or {}
-            hush, calls = f_(med.get("hush")), med.get("calls")
-            calls = calls if isinstance(calls, dict) else {}
-            if hush < 0.05 and not calls:
-                continue
-            for p in CALLING:
-                v = f_(calls.get(p))
-                know[p] = max(know[p], v)
-                if answer(hush, v) > ANSWER:
-                    moved[p] += 1
-            hear.append((hush, nid, calls))
-        hear.sort(key=lambda x: (-x[0], x[1]))
+        noise = bool(nxt) and garbled(hive, dev, nxt[0], now)
+        hear, know, moved = heard(H, hive, dev, now)
+        moved = dict(moved)
+        for p in CALLING:                               # (nobody walks to noise, or to a drum that cannot ring)
+            if moved[p] and (why or garbled(hive, dev, p, now)):
+                moved[p] = 0
         cond = []
         for hush, nid, calls in hear[:12]:
-            best = max(CALLING, key=lambda p: f_(calls.get(p)))
-            known = [p for p in CALLING if f_(calls.get(p)) >= CALL_MIN]
-            pat = nxt[0] if nxt and nxt[0] in CALLING else best
-            go = answer_of(H, hive, nid, pat) > ANSWER
+            known = sorted((p for p in CALLING if f_(calls.get(p)) >= CALL_MIN), key=lambda p: -f_(calls.get(p)))
+            pat = nxt[0] if nxt and nxt[0] in CALLING else known[0] if known else "work"
+            go = not why and not garbled(hive, dev, pat, now) and answer_of(H, hive, nid, pat) > ANSWER
             cond.append({"who": str(H.name_of(nid) or "someone")[:28], "hush": "%.2f" % hush,
-                         "knows": ", ".join(NAME[p] for p in known) or ("a little of " + NAME[best].lower() if calls else "nothing yet"),
-                         "go": "would walk" if go else "would not"})
+                         "knows": (NAME[known[0]] + (" +%d" % (len(known) - 1) if len(known) > 1 else "")) if known
+                         else "a little" if calls else "nothing",
+                         "go": "walks" if go else "stays"})
         seq = seq_of(hive, nxt[0], shown) if nxt else []
-        order = [0.0] * TUBES
-        for k, t in enumerate(seq):
-            order[t] = max(order[t], 1.0 - 0.6 * k / max(1, len(seq)))
         last = pr.get("last") if isinstance(pr.get("last"), dict) else {}
         since = now - f_(last.get("t"), now) if last else None
         sap = f_(((hive.get("eco") or {}).get("line") or {}).get("sap"))
         kin = kin_of(hive)
         air = sorted({p for p, t in pr.get("rings") or () if now - f_(t) < EAR_H * GH}, key=PATTERNS.index)
         day = []
-        for t, p in rounds_between(hive, now, now + A.SHIFT_H * GH):
-            day.append({"in": T.held_words(t - now), "pat": NAME[p], "for": WHERE[p],
+        for t, p in ahead:
+            day.append({"in": T.held_words(t - now), "pat": NAME[p], "for": SHORT[p],
                         "how": "as noise" if garbled(hive, dev, p, now) else "clear"})
-        who = nxt[3] if nxt else None
-        n_go = 0 if not nxt else (sum(1 for x in who if answer_of(H, hive, x, nxt[0]) > ANSWER) if who is not None
-                                  else moved.get(nxt[0], 0))
+        # who gets up: only an order moves anybody; a round is for the ears in the cradles
+        n_go = len(those_up(H, hive, dev, nxt[3], nxt[0], now)) if nxt and nxt[3] and not why and not noise else 0
+        would = "none: silent" if why else "none: noise" if noise else str(n_go) if nxt and nxt[3] else "none: a round" if nxt else "none"
         words = {None: "The striker hangs ready. Whoever learned a pattern in the hush will hear it as her own thought.",
+                 "noise": "It swings, but what it rings next is noise. Nobody knows it, nobody learns it, nobody comes.",
                  "wedged": "The striker is held. Nobody is called: Keepers go and fetch them.",
                  "locked": "The spindle is caught. The drum strains against it and will pull free.",
-                 "alarm": "The hive listens. Not a tube moves until it is calm.",
-                 "dark": "The deck is too dim for the drum to turn.", "broken": "It is broken, and says nothing."}[why]
+                 "alarm": "The hive listens. The drum stands and the arm is folded until it is calm.",
+                 "dark": "The deck is too dim for the drum to turn.", "broken": "It is broken, and says nothing."}[why or ("noise" if noise else None)]
         return {
-            "wedge": bool(st.get("wedge")), "locked": why == "locked", "free": free, "scr": scr, "why": why, "striker": why or "ready",
+            "wedge": bool(st.get("wedge")), "locked": why == "locked", "free": free, "scr": scr, "why": why, "striker": why or ("noise" if noise else "ready"),
             "nx_pat": NAME[nxt[0]] if nxt else "none", "nx_where": nxt[1] if nxt else "nowhere",
-            "nx_when": "not while it is silent" if why else nxt[2] if nxt else "never", "nx_n": str(0 if why else n_go),
+            "nx_when": "not while it is silent" if why else nxt[2] if nxt else "never", "nx_n": would,
             "cond": cond, "day": day, "word": words, "sap": round(sap, 3),
-            "chimes": [0.0 if muf >> i & 1 else 1.0 if order[i] > 0 else 0.35 for i in range(TUBES)],
-            "seq": {"angle": round((int(f_(st.get("call"))) % TUBES) / TUBES * 2 * math.pi, 3), "cells": [round(v, 2) for v in order]},
+            "chimes": ["-" if muf >> i & 1 else str(i + 1) for i in range(TUBES)],
+            "seq": {"cells": [1.0 if i in seq else 0.0 for i in range(TUBES)]},
+            "order": " ".join(str(t + 1) for t in seq) or "none",
             "rows": [list(map(bool, shown[p])) for p in PATTERNS], **{"know_" + p: round(know[p], 2) for p in CALLING},
-            "moved": {"cells": [round(min(1.0, moved[p] / 6.0), 2) for p in CALLING]},
+            **{"mv_" + p: str(moved[p]) for p in CALLING},
             "la_pat": NAME.get(last.get("pat"), "none yet"), "la_ago": T.held_words(since) if since is not None else "never",
             "la_how": "none yet" if not last else "clear" if last.get("ok") else "as noise", "la_n": str(int(f_(last.get("n")))),
             "n_called": str(int(f_(pr.get("n_called")))), "n_noise": str(int(f_(pr.get("n_noise")))),
@@ -562,9 +669,9 @@ class Carillon(Kind):
 
     controls = Controls(
         head=[W.readout("next", "Next call", rows=[("pat", "Pattern", "fn:nx_pat"), ("where", "To", "fn:nx_where"),
-                                                   ("when", "When", "fn:nx_when"), ("n", "Would answer", "fn:nx_n")],
+                                                   ("when", "When", "fn:nx_when"), ("n", "Would get up", "fn:nx_n")],
                         tip="What the drum stands at: an order the Cantor has given to the bells, or the next round of the day."),
-              W.lamp("striker", "The striker", {"ready": ("Swinging", 0), "wedged": ("Held", 2), "locked": ("Spindle caught", 1),
+              W.lamp("striker", "The striker", {"ready": ("Ready", 0), "noise": ("Rings as noise", 1), "wedged": ("Held", 2), "locked": ("Spindle caught", 1),
                                                 "alarm": ("Still: alarm", 1), "dark": ("No light", 1), "broken": ("Broken", 2)},
                      src="fn:striker")],
         tabs={
@@ -573,9 +680,8 @@ class Carillon(Kind):
                     W.pins("pins", "Pins", rows=len(PATTERNS), cols=GROUPS, labels=[NAME[p] for p in PATTERNS], src="fn:rows",
                            tip="Each band of pins trips the striker over its own stretch of the ring. Every hive has its own score."),
                     W.ring("seq", "Strokes of the next pattern", n=TUBES, src="fn:seq",
-                           tip="Brightest first. Muffle a third of these and nobody will know the pattern."),
-                    W.strip("chimes", "The sixteen chimes", n=TUBES, labels=[str(i + 1) for i in range(TUBES)], src="fn:chimes",
-                            tip="Lit: struck by the next pattern. Dark: muffled.")]),
+                           tip="Lit: struck by the next pattern. Muffle any one of them and nobody will know it."),
+                    W.readout("order", "In order", rows=[("o", "Chimes", "fn:order")], tip="The strokes, first to last, by the chimes' numbers.")]),
                 W.note("word", "The striker", src="fn:word"),
                 W.flow("train", "From pin to footstep", src="fn:train",
                        nodes=[{"id": "drum", "label": "Drum", "x": 0.0, "y": 0.5, "kind": "bone"},
@@ -595,13 +701,13 @@ class Carillon(Kind):
                                                      ("how", "Sounded", "fn:la_how"), ("n", "Answered", "fn:la_n")]),
                 ],
             "hive": [
-                W.list("cond", "In hearing", cols=[("who", "Name"), ("hush", "Hush"), ("knows", "Knows"), ("go", "For the next call")],
+                W.list("cond", "In hearing", cols=[("who", "Name"), ("hush", "Hush"), ("knows", "Knows"), ("go", "If called")],
                        src="fn:cond", max=12,
-                       tip="Those who have lain in the hush, the deepest first. A Keeper leads whoever would not walk."),
+                       tip="Those who have lain in the hush, the deepest first, and what each would do if the next pattern called her. A Keeper leads whoever stays."),
                 W.section("learn", "What the hush has taught", [
                     W.bars("know", "Best known, by pattern", items=[(p, NAME[p], "fn:know_" + p) for p in CALLING],
                            tip="Taught in the Hush Cradles while the pattern hangs in the air. It fades in a few days."),
-                    W.series("moved", "Who would walk, by pattern", n=len(CALLING), labels=[NAME[p] for p in CALLING], src="fn:moved"),
+                    W.readout("moved", "Would walk if it called", rows=[(p, NAME[p], "fn:mv_" + p) for p in CALLING]),
                     W.readout("air", "In the cradles", rows=[("n", "Lying in the hush", "fn:n_hush"), ("air", "Learning now", "fn:air")])]),
                 W.readout("count", "Its count", rows=[("wait", "Orders waiting for the bells", "fn:n_wait"),
                                                       ("called", "Walked without a Keeper", "fn:n_called"),
@@ -612,6 +718,8 @@ class Carillon(Kind):
             "tamper": [
                 W.seq("wedgeseq"),
                 W.section("mute", "Muffle a chime", [
+                    W.strip("chimes", "Still ringing", n=TUBES, labels=["Chime %d" % (i + 1) for i in range(TUBES)], src="fn:chimes",
+                            tip="A dash: that chime is bound.")] + [
                     W.button("muffle", label="Chime %d" % (i + 1), w="mute%d" % (i + 1), arg=i) for i in range(TUBES)]),
                 W.lock("drum")]},
         verbs=[
@@ -624,7 +732,7 @@ class Carillon(Kind):
                  tip="Nobody is called until a Wright draws it out."),
             Verb("muffle", "sabotage", label="Muffle a chime", arg=ArgSpec.pick(lambda c: c.v["free"]), effect="-", tab="tamper",
                  alarm=Alarm(found=0.03, why="noise"), when=lambda c: None if c.v["free"] else "Every chime is muffled.",
-                 tip="Dark sinew round a tube. A pattern that loses a third of its strokes rings as noise."),
+                 tip="Dark sinew round a tube. Every pattern that strikes it rings as noise until a Wright cuts it free."),
             Verb("pins", "sabotage", label="Set the pins", effect="lockout:24", tab="tamper",
                  when=lambda c: "The drum is scrambled already." if c.v["scr"] else None)],
         seqs=[Seq("wedgeseq", "sabotage", on="device", label="Wedge the striker", steps=[
@@ -634,7 +742,7 @@ class Carillon(Kind):
                     bad_text="The drum clunks back.")],
         overload=True, hive_verbs=("restart", "tune", "retune", "rekey"),
         cos=[Cos("glow", "color", "Tube glow", "#a8ffd0"),
-             Cos("peal", "range", "Peal volume (what you hear)", 0.7, lo=0.0, hi=1.0, step=0.05)],
+             Cos("peal", "range", "Ring-on of the tubes (what you hear)", 0.7, lo=0.0, hi=1.0, step=0.05)],
         presets={"Hive": {"glow": "#a8ffd0", "peal": 0.7}, "Bone": {"glow": "#f0e6d0", "peal": 0.5},
                  "Hush": {"glow": "#8fa8c8", "peal": 0.3}},
         logs={"call": "Called '{pattern}': {n} answered", "noise": "A pattern rang as noise", "wedged": "The striker stopped"},
