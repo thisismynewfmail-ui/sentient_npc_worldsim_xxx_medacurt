@@ -24,6 +24,7 @@ import { BreederMachines } from './breeder.js';
 import { breederMenu } from './breedermenu.js';
 import { matureAck } from './mature.js';
 import { Hollow } from './hollow/index.js';
+import { Androids } from './android/index.js';
 import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
 import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
@@ -79,6 +80,7 @@ export class Game extends Emitter {
     this.displays = new DisplayFields(this);      // NPC Display Stands: their fields, cuffs, glow and effects (display.js)
     this.breeders = new BreederMachines(this);    // the Breeder machine: its canister, frame and accent light (breeder.js)
     this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
+    this.androids = new Androids(this);           // androids: machines with heads in them, parts, their windows (android/index.js)
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
@@ -135,6 +137,7 @@ export class Game extends Emitter {
       () => { if (this.displays) this.displays.dispose(); this.displays = null; },
       () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
+      () => { if (this.androids) this.androids.dispose(); this.androids = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -447,6 +450,7 @@ export class Game extends Emitter {
   _fx(m) {
     if (m.kind === 'capsule_in' || m.kind === 'capsule_out') { if (m.pos) this._capsuleFx(m.pos, m.kind === 'capsule_in'); return; }
     if (typeof m.kind === 'string' && m.kind.startsWith('hollow_')) { if (this.hollow) this.hollow.onFx(m); return; }
+    if (m.kind === 'andr') { if (this.androids) this.androids.onFx(m); return; }
     if (typeof m.kind === 'string' && m.kind.startsWith('display_')) {
       // a Display Stand's field coming up, collapsing, breaking, pried at (display.js) - with the capsule's own burst
       // where someone comes out of one or is set down (not when they are caught out of it, nor for a death)
@@ -707,6 +711,7 @@ export class Game extends Emitter {
     this._chains(dt);
     if (this.displays) this.displays.update(dt);     // (after the people are posed: the cuffs follow their joints)
     if (this.breeders) this.breeders.update(dt);     // (the frame's accent and the canister's lid follow the machine)
+    if (this.androids) this.androids.update(dt, view);
     if (this.hollow) this.hollow.update(dt, view);   // (after the people: tethers, tubes and sleeves follow their joints)
     this._waypointMarker();
     if (this.beacon) this.beacon.update(dt);

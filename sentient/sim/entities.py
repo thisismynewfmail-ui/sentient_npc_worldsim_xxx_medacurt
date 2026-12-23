@@ -129,6 +129,8 @@ class ItemEntity:
         if isinstance(self.item.get("w"), dict):
             from ..items import weapongen as WG
             d["wid"] = WG.remember(self.item)          # a dropped weapon: the browser draws its own model (and asks its spec)
+        if self.item.get("look"):
+            d["look"] = self.item["look"]              # a part of an android: drawn as it is (sentient/androids/parts.py look)
         if not self.rest:
             # in flight or sliding: its velocity (blocks/s; gravity GRAV pulls vy down) so the browser can carry it
             # smoothly between snapshots instead of drawing straight chords and holding it in the air
@@ -143,6 +145,10 @@ class EntityManager:
 
     def drop(self, item, pos, vel=None, owner=None, delay=0.6, thrown_by=None):
         e = ItemEntity(item, pos, vel, owner, delay, thrown_by)
+        if item.get("k") == "android_head" and getattr(self.s, "androids", None) is not None:
+            # no thing on the ground: whoever is in it is in the world again, wherever they landed (androids/manager.py)
+            if self.s.androids.dropped(item, pos, e.vel, owner, thrown_by) is not None:
+                return e
         self.items[e.id] = e
         return e
 

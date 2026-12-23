@@ -54,6 +54,7 @@ from . import beasts as BEASTS               # an animal struck: what has it, wh
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
+from ..androids import hooks as ANDROIDS      # the androids (sentient/androids/): made people, their heads, their parts
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
@@ -484,12 +485,12 @@ class NPCManager:
                        list((d.get("family") or {}).get("children", [])) + list((d.get("family") or {}).get("siblings", [])),
                 "sched": d.get("sched"), "role": d.get("role"), "party": d.get("party", False), "fav": d.get("favorite", False),
                 "fert": d.get("phen", {}).get("health", {}).get("fertility", 0.5), "travel": None, "pos": d.get("pos"),
-                "culture": d.get("culture"), "wants_player": 0.0}
+                "culture": d.get("culture"), "wants_player": 0.0, **(ANDROIDS.summary({}, d) if d.get("android") else {})}
 
     def _register(self, d):
         sm = self._summary(d)
         self.index[d["id"]] = sm
-        if sm["town"]:
+        if sm["town"] and not ANDROIDS.kept(sm):          # (a town's androids are no household of it: androids/manager.py keeps them)
             self.by_town.setdefault(sm["town"], []).append(d["id"])
 
     def _path(self, nid):
@@ -608,6 +609,8 @@ class NPCManager:
         """Keep track of who is somewhere away from their own town: the activation pass only looks through the towns
         near the player, so these are looked for by where they actually are."""
         sm = self.index.get(nid) or {}
+        if ANDROIDS.kept(sm):
+            return
         t = self.s.town_by_id.get(sm.get("town"))
         if pos and (t is None or math.hypot(pos[0] - t["x"], pos[2] - t["z"]) > t["r"] * 1.3):
             self.loose.add(nid)
@@ -662,7 +665,7 @@ class NPCManager:
         self.resume_ids = set()
         self.loose = set()
         for nid, sm in self.index.items():
-            if sm.get("town"):
+            if sm.get("town") and not ANDROIDS.kept(sm):
                 self.by_town.setdefault(sm["town"], []).append(nid)
             if sm.get("state") == "active":
                 # in the world when it was saved: they come back first, exactly where they were, and the background
@@ -670,6 +673,9 @@ class NPCManager:
                 sm["state"] = "background"
                 if sm.get("alive") and sm.get("pos_valid") and sm.get("pos"):
                     sm["resume"] = True
+            if ANDROIDS.kept(sm):
+                sm.pop("resume", None)
+                continue                            # (brought back by the androids' own manager, wherever they are)
             if sm.get("resume"):
                 self.resume_ids.add(nid)
             if sm.get("alive") and sm.get("pos_valid") and sm.get("pos"):
@@ -763,6 +769,10 @@ class NPCManager:
                 continue                            # explorers v2: out on an expedition (sim/explorers.py brings them in)
             if HOLLOW.kept(sm):
                 continue                            # the Hollow brings its own into the world (hollow/manager.py)
+            if ANDROIDS.kept(sm):
+                self.resume_ids.discard(nid)
+                self.loose.discard(nid)
+                continue                            # (and the androids' manager its own: androids/manager.py)
             if not sm.get("alive"):
                 cp = (sm.get("corpse") or {}).get("pos")
                 if not cp:
@@ -793,8 +803,9 @@ class NPCManager:
                     cand.append((1.0, nid))
         cand.sort()
         seen = set()
+        made = sum(1 for n in self.active.values() if n.d.get("android"))     # (the androids have a cap of their own)
         for d, nid in cand:
-            if len(self.active) >= MAX_ACTIVE:
+            if len(self.active) - made >= MAX_ACTIVE:
                 break
             if nid in seen:
                 continue
@@ -823,7 +834,7 @@ class NPCManager:
         d["age"] = sm.get("age", d.get("age"))
         d["wallet"] = sm.get("wallet", d.get("wallet", 0))
         d["loc"] = sm.get("loc")
-        npc = NPC(d)
+        npc = ANDROIDS.make(d)
         npc.refresh_phenotype()
         for k in ("hunger", "thirst", "energy"):
             if k in sm.get("needs", {}):
@@ -888,6 +899,8 @@ class NPCManager:
         if getattr(self.s, "hollow", None) is not None and (n.d.get("ahold") or n.d.get("taken") or n.d.get("tether")
                                                             or n.d.get("crown") or HOLLOW.is_hollow(n)):
             self.s.hollow.on_capture(n)                 # out of a Hollow device or hold (or one of them) into the capsule
+        if n.d.get("android") and getattr(self.s, "androids", None) is not None:
+            self.s.androids.unmount(n)                  # a head out of the machine it is in
         now = self.now()
         br = self.brains.pop(nid, None)
         if br:
@@ -1194,6 +1207,8 @@ class NPCManager:
                 self._death(n, n.body.cause_of_death or "unknown")
             self._corpse(n, dt, now)
             return
+        if n.d.get("android") and ANDROIDS.update(self, n, dt, gh, now):
+            return                                  # a head, a body that cannot move, one in a machine or carried (androids/manager.py)
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             return self.s.displays.update_held(n, dt, gh, now)     # held in a Display Stand's field (sim/display.py)
         if n.d.get("breeder") and getattr(self.s, "breeders", None) is not None:
@@ -1240,7 +1255,7 @@ class NPCManager:
                 STRUCK.cough(self, n)
         n.mind.decay(dt)
         # ageing (toggle: with ageing off people still grow up to 25, then stop)
-        if self.s.aging or n.age < 25.0:
+        if (self.s.aging or n.age < 25.0) and not n.d.get("android"):
             n.age += dt * self.s.clock.scale / YEAR
             if n.age >= 25.0 and not self.s.aging:
                 n.age = 25.0
@@ -1466,7 +1481,7 @@ class NPCManager:
     # ================================================================== perception
     def _perceive(self, n, now):
         w = self.s.world
-        eye = (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62), n.pos[2])
+        eye = (n.pos[0], n.pos[1] + ANDROIDS.eye_of(n, n.crouch), n.pos[2])
         daylight = self.s.clock.daylight()
         light = P.light_at(w, n.pos, daylight, self.light_cache)
         wide, keen, _ = SIT.perceive_mod(n)           # held captive, on edge: a wider eye and sharper ears
@@ -1477,7 +1492,9 @@ class NPCManager:
         if hide_p:
             HOLLOW.forget_player(self, n)               # (and lets go of whatever it still held about them: hollow/hooks.py)
         # the player
-        targets = ([] if hide_p else [(p.id, p.pos, "player")]) + [(o.id, o.pos, "npc") for o in self.active.values() if o is not n]
+        # (a head on a shelf, in a lamp, on the ground is no figure in the street: it is noticed from close by, not from across it)
+        targets = ([] if hide_p else [(p.id, p.pos, "player")]) + \
+            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and math.dist(o.pos, n.pos) > 13.0)]
         for c in self.s.creatures.near(n.pos, 64):
             targets.append((c.id, c.pos, "creature"))
         old_aware = n.d.get("aware") or {}
@@ -1837,6 +1854,8 @@ class NPCManager:
               "aimed": bool(hw is not None and (o.combat == n.id or covering))}
         if o.d.get("species") or o.d.get("ahold") or o.d.get("tether") or o.d.get("crown") or o.d.get("taken"):
             HOLLOW.percept(self, n, o, pc)          # one of the Hollow, or someone they hold (hollow/hooks.py)
+        if o.d.get("android"):
+            ANDROIDS.percept(self, n, o, pc)        # an android: which, and in what shape (androids/hooks.py)
         return pc
 
     def _feel(self, n, ev, now):
@@ -3057,6 +3076,8 @@ class NPCManager:
         return (int(self.now() / 400.0) + hash64(n.id)) % 2 == 0
 
     def job_target(self, n):
+        if n.d.get("android"):
+            return None                       # (an android's post is its own: androids/acts.py)
         j = n.d.get("job") or {}
         prof = n.profession
         if not j and not prof:
@@ -3691,6 +3712,8 @@ class NPCManager:
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "The field won't let the collar through."})
         if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown"):
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "The Hollow's hold is on her - free her from it first."})
+        if n.d.get("android") and not n.d.get("collar") and (n.thing or n.form() != "whole"):
+            return self.s.send(conn, {"t": "notify", "kind": "info", "text": "There isn't enough of them left to put a collar on."})
         if HOLLOW.is_hollow(n) and not n.d.get("collar"):
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "It twists out of your grip: the collar won't close on that neck."})
         if math.dist(n.pos, p.pos) > 3.6:
@@ -4440,6 +4463,8 @@ class NPCManager:
                 if o is None or not o.alive or o.sleeping or (self.brains.get(oid) and self.brains[oid].current and
                                                                   self.brains[oid].current.group in ("work", "safety", "combat", "sleep")):
                     continue
+                if o.d.get("android") and o.thing:
+                    continue                      # (a head on a shelf: whether anybody has a word for it is androids/people.py's)
                 if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id) or CH.sour(n, o, self.now()):
                     continue                      # they're in no state to chat (or it was all shouting between those two a moment ago)
                 r = n.mind.rel.get(oid)
@@ -5122,6 +5147,9 @@ class NPCManager:
             self.say(speaker, self.rng.choice(["Could I buy some %s from you?", "Have you any %s to spare? I'll pay.",
                                                "I'm parched - any %s?" if want == "drink" else "I'm starving - any %s?"]) % ("food" if want == "food" else "drink"))
             react = SOCIETY.do_trade(self, speaker, listener, now)
+        elif speaker.d.get("android"):
+            topic = "being an android"
+            react = ANDROIDS.small_talk(self, speaker, listener)
         else:
             topic = SOC.choose_topic(self.rng, speaker, listener, self)
             news = SOCIETY.third_party_news(self, speaker, listener) if topic == "gossip" else None
@@ -5282,6 +5310,10 @@ class NPCManager:
         """What was agreed in conversation is really done: following, waiting, leaving, gifts, hugs, dances..."""
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             return self.s.displays.chat_act(n, act)       # held in a Display Stand's field: they can only try
+        if n.d.get("android"):
+            did = ANDROIDS.chat_act(self, n, act, conn)   # (a head goes nowhere by itself; one that leaves with somebody leaves its post)
+            if did is not None:
+                return did
         p = self.s.player
         br = self.brains.get(n.id)
         done = act
@@ -5756,6 +5788,8 @@ class NPCManager:
                 res["pc"] = spec.get("pc")
             STRUCK.land(self, target_id, a["id"], res, now, (dx / dl, dz / dl))
             GP.hurt(self, a["id"], target_id, (spec or {}).get("a"), now)
+            if tn is not None and tn.d.get("android"):
+                ANDROIDS.after_hit(self, target_id, res, a["id"], now)      # limbs that let go, a head sent flying (androids/hooks.py)
             # a chain-arc: the current leaps to whoever stands closest
             if res.get("arc") and tn is not None:
                 near = [o for o in self.active.values() if o is not tn and o.id != a["id"] and o.alive and math.dist(o.pos, tpos) < 2.2]
@@ -5769,6 +5803,8 @@ class NPCManager:
                     lr = ob.last_react or {}
                     STRUCK.land(self, o.id, a["id"], {"dt": "shock", "sev": lr.get("sev", 0.5), "part": part2, "react": lr.get("r", "convulse"),
                                                       "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev2}, now, via=True)
+                    if o.d.get("android"):
+                        ANDROIDS.after_hit(self, o.id, {"events": ev2, "dt": "shock", "part": part2, "dmg": 1.0}, a["id"], now)
                     if "death" in ev2:
                         self._death(o, "killed by %s" % a["name"], killer=a["id"])
             if "death" in ev:
@@ -5883,6 +5919,8 @@ class NPCManager:
         for n in self.active.values():
             if living and (not n.alive or getattr(n, "state", None) == "capsule"):
                 continue
+            if n.d.get("android") and n.thing:
+                continue                            # (a head is no reason not to build there: it is pushed aside)
             if abs(n.pos[0] - (x + 0.5)) < 0.8 and abs(n.pos[2] - (z + 0.5)) < 0.8 and n.pos[1] - 0.1 < y + 1 and n.pos[1] + 1.8 > y:
                 return True
         return False
@@ -5914,7 +5952,7 @@ class NPCManager:
     def trader_pool(self):
         out = []
         for nid, sm in self.index.items():
-            if not sm["alive"] or sm.get("wallet", 0) < 300 or sm.get("age", 0) < 20 or sm.get("ax"):
+            if not sm["alive"] or sm.get("wallet", 0) < 300 or sm.get("age", 0) < 20 or sm.get("ax") or ANDROIDS.kept(sm):
                 continue
             tg = sm.get("tags", {})
             if sm.get("prof") in ("banker", "stockbroker", "executive"):
@@ -5939,6 +5977,8 @@ class NPCManager:
     def _death(self, n, cause, killer=None):
         if n.state == "dead":
             return
+        if n.d.get("android") and ANDROIDS.death(self, n, cause, killer):
+            return                                     # (its head is broken: dark, not gone - androids/hooks.py)
         if n.d.get("species") or n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("taken"):
             HOLLOW.on_death(self, n)                   # out of a Hollow device or hold; an alien's hive told
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
@@ -6066,7 +6106,7 @@ class NPCManager:
             if pos:
                 self.s.world.request(int(pos[0]) >> 4, int(pos[2]) >> 4)
             return None
-        n = NPC(d)
+        n = ANDROIDS.make(d)
         n.pos = list(pos)
         n.yaw = d["corpse"].get("yaw", n.yaw)
         n.state = "dead"
@@ -6307,7 +6347,8 @@ class NPCManager:
                 if kind == "ent":
                     tp = self.known_pos(n, val, 6.0)
                     if tp:
-                        look = [round(tp[0], 2), round(tp[1] + 1.55, 2), round(tp[2], 2)]
+                        lo = self.active.get(val)
+                        look = [round(tp[0], 2), round(tp[1] + (lo.eye_h if lo is not None and lo.d.get("android") else 1.55), 2), round(tp[2], 2)]
                 elif kind == "pos":
                     look = [round(val[0], 2), round(val[1], 2), round(val[2], 2)]
                 elif kind == "yaw":
@@ -6367,6 +6408,13 @@ class NPCManager:
                     HOLLOW.snapshot(self, n, out[-1])      # the Hollow: true forms, holds, tethers, crowns, the hive's mark
                 except Exception:
                     errors.report("the Hollow: a snapshot", who=n.id)
+            try:
+                if n.d.get("android"):
+                    ANDROIDS.snapshot(self, n, out[-1])        # its shape, charge, machine, how it lies (androids/hooks.py)
+                if n.held in ("android_head", "android_part"):
+                    ANDROIDS.held_look(self, n, out[-1])
+            except Exception:
+                errors.report("the androids: a snapshot", who=n.id)
             if self.debug_all and d < 48:
                 out[-1]["dbg"] = self._debug_view(n, br)
         self._snap_last = seen
@@ -6588,7 +6636,7 @@ class NPCManager:
             d = self.load_record(nid)
             if d is None:
                 return {"error": "unknown npc"}
-            n = NPC(d)
+            n = ANDROIDS.make(d)
         br = self.brains.get(nid)
         return {"id": n.id, "name": n.name, "age": round(n.age, 2), "sex": n.sex, "profession": n.profession, "town": self.town_name(n),
                 "state": n.state, "tags": n.tags, "values": n.values, "stats": n.stats, "skills": n.skills,
@@ -6657,6 +6705,9 @@ class NPCManager:
                 return True
             if not n.alive:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is dead." % n.name})
+                return True
+            if n.d.get("android") and getattr(self.s, "androids", None) is not None and GP.menu(self, n) is None:
+                self.s.androids.menu.show(conn, n)          # its own window: itself, its parts, what it carries (androids/menu.py)
                 return True
             if HOLLOW.player_hidden(self.s, n):
                 # creative mode (F4): one of the Hollow does not perceive the player - no greeting, no stopping, nothing

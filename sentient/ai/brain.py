@@ -35,6 +35,7 @@ from . import law as LAW                  # ... and what a guard does about some
 from . import chase as CH                 # ... and somebody who comes for them, or runs after them
 from . import traces as TRC               # ... and blood on the ground, with nobody by it
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
+from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
           "travel", "worship"]
@@ -118,7 +119,8 @@ class Brain:
         workday = ctx.day() % 6 != 5  # one rest day in six
         working = workday and ws <= h < we and n.profession and n.age >= 16
         meal = any(abs(h - m) < 0.75 for m in (wake + 0.5, 12.5, 18.5))
-        return {"night": night, "working": working, "meal": meal, "evening": we <= h < bed, "h": h}
+        out = {"night": night, "working": working, "meal": meal, "evening": we <= h < bed, "h": h}
+        return ANDROIDS.schedule(n, out) if n.d.get("android") else out
 
     def candidates(self, ctx):
         n = self.npc
@@ -138,6 +140,8 @@ class Brain:
         # --- the Hollow: held in one of its machines, on its tether, under its crown - or one of them ---------------
         if HOLLOW.brain(self, ctx, n, out, add, sch):
             return out
+        if n.d.get("android") and ANDROIDS.brain(self, ctx, n, out, add, sch):
+            return out                                         # (in its pod, on its dock with an empty cell: androids/acts.py)
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
         threat = ctx.threat_of(n)
@@ -509,6 +513,11 @@ class Brain:
         JOURNEY.candidates(self, ctx, n, out, add, sch, exposed)
         # --- the Hollow near: terror of them, the curfew, the missing searched for, a captive in their pens ---------
         HOLLOW.human(self, ctx, n, out, add, sch)
+        # --- androids: what one does that people don't; what people do about the ones they see -----------------------
+        if n.d.get("android"):
+            ANDROIDS.own(self, ctx, n, out, add, sch)
+        else:
+            ANDROIDS.human(self, ctx, n, out, add, sch)
         # --- on a chain: nothing else happens while someone holds it ---------------------------------------------
         holder = ctx.leash_holder(n) if hasattr(ctx, "leash_holder") else None
         if holder and not n.body.unconscious:

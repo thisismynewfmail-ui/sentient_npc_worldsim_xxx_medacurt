@@ -59,6 +59,12 @@ _br = ITEMS["b:breeder"]
 _br.update({"stack": 1, "value": 40.0, "weight": 14.0})
 _br["tags"] = _br["tags"] + [t for t in ("restraint", "machine") if t not in _br["tags"]]
 
+# the androids' machines (sentient/androids/machines.py): heavy, few to a stack
+for _b in B.ANDROID_BLOCKS:
+    _bk = "b:" + B.BLOCKS[_b]["name"]
+    if B.BLOCKS[_b]["furniture"] == "amount":
+        ITEMS[_bk].update({"stack": 4, "value": float(B.BLOCKS[_b]["value"]), "weight": 8.0})
+
 # ---------------------------------------------------------------------------
 # raw materials
 item("stick", "Stick", "material", value=0.2, sprite=spr("stick", "#7a5a32", "#5a4020"), tags=["wood", "fuel", "throwable"])
@@ -463,6 +469,27 @@ food("hollow_gel", "Nutrient Gel", 5, 7, value=0.5, sprite=spr("bowl", "#7aa676"
 # the Reapers' neural lash: a blow that drops a person senseless for a while (sentient/hollow/combat hook in NPCManager.attack)
 weapon("hollow_lash", "Neural Lash", 3, "blunt", "melee", 55, spr("rope", "#1c2a22", "#5dff8a"), reach=3.0, speed=0.9,
        tags=["hollow", "alien", "stun"], wextra={"stun": 1.0})
+
+
+# ---------------------------------------------------------------------------
+# androids (sentient/androids): a head somebody lives in and the parts of a body as things to carry (each instance has its part in
+# "ap" and its look in "look": androids/parts.py item()), what is left of one after the press, and what keeps one going
+item("android_head", "Android Head", "android", stack=1, value=300.0, weight=4.0, sprite=spr("android_head", "#efe6d6", "#8fb8ff"),
+     tags=["android", "machine", "person"])
+item("android_part", "Android Part", "android", stack=1, value=60.0, weight=5.0, sprite=spr("android_part", "#c8ccd0", "#5a626a"),
+     tags=["android", "machine", "mechanical"])
+item("servo_core", "Servo Core", "material", stack=32, value=14.0, weight=0.5, sprite=spr("gear", "#7fb4d8", "#38506a"),
+     tags=["mechanical", "android", "electrical"])
+item("persona_lattice", "Persona Lattice (dark)", "valuable", stack=16, value=90.0, weight=0.2, sprite=spr("gem", "#9fc4ff", "#e8ecf8"),
+     tags=["android", "relic", "sketchy"])
+item("power_cell", "Android Power Cell", "goods", stack=16, value=16.0, weight=0.8, sprite=spr("can", "#4a86b8", "#e8d060"),
+     tags=["android", "electrical", "energy"])
+item("coolant", "Coolant Canister", "goods", stack=16, value=9.0, weight=0.9, sprite=spr("bottle", "#6fd0c8", "#406a70"),
+     tags=["android", "mechanical"])
+item("shell_polish", "Shell Polish", "goods", stack=16, value=6.0, weight=0.3, sprite=spr("jar", "#e8e0d0", "#b07a50"),
+     tags=["android", "hygiene", "gift"])
+item("governor_shunt", "Governor Shunt", "valuable", stack=4, value=140.0, weight=0.1, sprite=spr("key", "#d06a5a", "#3a3e46"),
+     tags=["android", "sketchy", "contraband"])
 
 
 def get(key):

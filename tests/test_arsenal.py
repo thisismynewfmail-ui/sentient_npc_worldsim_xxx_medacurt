@@ -405,6 +405,8 @@ def world(seed):
                 mgr.noises.clear()
                 for k in ("fear", "anxiety"):
                     gd.mind.emotions[k] = 0.0
+                for r_ in gd.mind.rel.values():
+                    r_["fear"] = 0.0                      # (nor afraid of whoever did the shooting above)
                 gun = WG.generate(seed=777, faction="meridian", archetype="pistol", rarity=1)
                 p.inv.slots[3] = gun
                 p.hotbar = 3

@@ -727,6 +727,8 @@ class DisplayStands:
             return self._notify(conn, "Nobody in that capsule any more.")
         if (sm.get("age") or 0.0) < CHILD_AGE:
             return self._notify(conn, "The field won't take a child.")
+        if sm.get("andr"):
+            return self._notify(conn, "The field is tuned to living bodies: it slides off this one.")
         rec = mgr.load_record(entry["id"]) or {}
         try:
             ph = human_phenotype(Genome.from_json(rec.get("genome")), float(rec.get("age", sm.get("age", 30.0)) or 30.0),
@@ -807,6 +809,8 @@ class DisplayStands:
             return None, "not free"
         if n.age < CHILD_AGE:
             return None, "a child"
+        if n.d.get("android"):
+            return None, "an android"
         if not by or by == n.id:
             return None, "no captor"
         tile = self.tile(cell)

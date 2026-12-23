@@ -100,6 +100,12 @@ STORE_GOODS = {
     "museum": ["museum_ticket", "book", "map_scroll", "glyph_tablet"],
     "explorers_lodge": ["map_scroll", "compass", "spyglass", "field_journal", "expedition_pack", "b:bedroll", "rope", "torch",
                         "water_flask", "ration", "bandage", "b:campfire", "@blades", "@sidearm", "@finds"],
+    # the androids (sentient/androids): what keeps one going, and the machines a head can be put into (the units themselves, their parts
+    # and the mending of them: androids/works.py, its own window at the desk and the cradle)
+    "android_factory": ["power_cell", "power_cell", "coolant", "shell_polish", "servo_core", "b:charge_dock", "b:android_rack", "b:cortex_terminal",
+                        "b:head_plinth", "b:head_jukebox", "wire", "gear"],
+    "android_recycler": ["scrap_metal", "scrap_metal", "servo_core", "gear", "wire", "power_cell", "b:limb_bin", "b:body_stand", "b:head_harness",
+                         "b:head_lamp", "b:iron_post", "b:head_sign", "b:head_scarecrow", "persona_lattice"],
 }
 # what else is on the shelves where people know how to make it: a modern town's armoury sells guns too (a gunsmith of its own
 # is a thing of the big cities), a village store keeps cartridges for the farms' shotguns - {store: (technology, goods)}
@@ -116,7 +122,7 @@ SECTOR = {"bakery": "food", "butchery": "food", "greengrocer": "food", "fish_mar
           "bank": "finance", "bank_hq": "finance", "exchange": "finance", "market_hall": "trade", "general_store": "trade",
           "factory": "industry", "print_shop": "media", "builders_guild": "construction", "masonry": "construction",
           "coffee_shop": "food", "noodle_bar": "food", "convenience_store": "trade", "arcade": "leisure", "museum": "media",
-          "explorers_lodge": "trade"}
+          "explorers_lodge": "trade", "android_factory": "industry", "android_recycler": "industry"}
 TIER_MARKUP = [0.8, 0.92, 1.0, 1.25, 1.55]
 
 

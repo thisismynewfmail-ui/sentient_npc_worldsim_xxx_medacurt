@@ -113,7 +113,7 @@ def update_company(mgr, n, dt_clock):
 def separate(mgr, dt):
     """Push standing people apart so bodies never overlap (sitting and lying people are obstacles, not moved)."""
     from . import nav
-    people = [n for n in mgr.active.values() if n.alive and n.state != "dead"]
+    people = [n for n in mgr.active.values() if n.alive and n.state != "dead" and not (n.d.get("android") and n.thing)]   # (a head is stepped over)
     grid = {}
     for n in people:
         grid.setdefault((int(n.pos[0] // 2), int(n.pos[2] // 2)), []).append(n)
@@ -361,10 +361,11 @@ def known_place(mgr, n, kind, min_w=0.22):
 
 # ------------------------------------------------------------------ crimes and reports
 THREAT, ROBBERY, DRAWN = "an armed threat", "robbery", "a weapon out in the street"
-FINES = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0, THREAT: 45.0, ROBBERY: 90.0, DRAWN: 15.0}
+FINES = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0, THREAT: 45.0, ROBBERY: 90.0, DRAWN: 15.0, "vandalism": 40.0,
+         "cruelty": 12.0}
 # what somebody saw them do
 DEEDS = {"theft": "steal something", "assault": "attack %s", "murder": "kill %s", "kidnapping": "drag %s off", THREAT: "hold a weapon on %s", ROBBERY: "rob %s",
-         DRAWN: "wave a weapon about"}
+         DRAWN: "wave a weapon about", "vandalism": "take %s to pieces", "cruelty": "pull parts off %s"}
 ONCE = (THREAT, ROBBERY, DRAWN)          # (seen by a whole street at once: it is one crime however many tell of it)
 
 

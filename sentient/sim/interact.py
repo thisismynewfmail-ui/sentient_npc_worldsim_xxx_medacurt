@@ -315,6 +315,9 @@ class Interact:
             return self.s.breeders.open_menu(conn, x, y, z)        # the Breeder's control panel (sim/breeder.py)
         if "hollow_device" in B.BLOCKS[bid]["tags"] and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.open_panel(conn, (x, y, z))   # a Hollow device's panel (sentient/hollow/devices.py)
+        if "android" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None \
+                and self.s.androids.works.use_block(conn, x, y, z, bid):
+            return                                      # a machine with a head in it, a sales desk, a press... (sentient/androids/)
         if B.IS_STATION[bid]:
             return self.open_station(conn, x, y, z, bid)
         if B.CONTAINER[bid]:
@@ -692,6 +695,8 @@ class Interact:
             n = ref[3] if len(ref) > 3 else None
             if n is None or not item:
                 continue
+            if n.d.get("android") and self.s.androids.menu.noticed(n, ref, item, way, now):
+                continue                                # (its own window: what it makes of a hand in its compartment)
             nm = _iname(item).lower()
             if not nm:
                 continue
@@ -773,6 +778,8 @@ class Interact:
 
     def inv_op(self, conn, msg):
         op = msg.get("op")
+        if getattr(self.s, "androids", None) is not None and self.s.androids.menu.inv_op(conn, msg):
+            return                                      # a part on or off somebody made of them (androids/menu.py)
         if op == "xfer":
             self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
         elif op == "quick":
@@ -1486,6 +1493,9 @@ class Interact:
             return self._attack_arsenal(conn, msg, held, now)
         d = I.get(held["k"]) if held else None
         wpn = (d or {}).get("weapon") or {}
+        if not wpn and msg.get("id") and getattr(self.s, "androids", None) is not None and self.s.androids.boot(msg["id"], now):
+            p.next_attack = now + 0.55                  # (nothing in hand to hit with, and it is a head on the ground: the boot)
+            return
         ranged = wpn.get("skill") in ("firearm", "bow") or "firearm" in (d or {}).get("tags", [])
         if ranged:
             ammo = wpn.get("ammo")

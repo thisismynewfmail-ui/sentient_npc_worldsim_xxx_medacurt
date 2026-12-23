@@ -855,6 +855,70 @@ for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
                                  tags=["hollow", "alien", "device", "hollow_device", _k], value=25, **_kw))
     DEVICE_KIND[HOLLOW_DEVICE[_k]] = _k
 
+# --------------------------------------------------------------------------
+# Androids (sentient/androids, docs/androids.md): the machines a head can be fastened into, the dock, the pods and stands of
+# the factory and the recycling center, and their three stations.  Appended: ids above never move.  Only existing shapes, so
+# the server and the browser collide alike; furniture "amount" is what the chunk mesher leaves out - the machine itself, and
+# whoever is in it, is drawn from its tile by web/js/android/fixtures.js.
+ANDROID_BLOCKS = []
+
+
+def _ad(bid_):
+    ANDROID_BLOCKS.append(bid_)
+    return bid_
+
+
+ANDROID_DEVICE_DEFS = [
+    # kind,              label,                 shape,       solid, colour,          light
+    ("android_rack",     "Head Rack",           "chest",     True,  (96, 104, 112),  2),
+    ("cortex_terminal",  "Cortex Terminal",     "chest",     True,  (70, 92, 104),   7),
+    ("cortex_server",    "Cortex Server",       "chest",     True,  (44, 48, 56),    6),
+    ("head_lamp",        "Lamp Post Head",      "pole",      True,  (58, 60, 64),    13),
+    ("head_harness",     "Head Harness",        "painting",  False, (96, 62, 40),    0),
+    ("head_plinth",      "Exhibition Plinth",   "stool",     True,  (222, 216, 204), 4),
+    ("head_sign",        "Talking Sign",        "stool",     True,  (212, 92, 60),   9),
+    ("head_turnstile",   "Gatekeeper Post",     "pole",      True,  (80, 86, 94),    5),
+    ("head_vendor",      "Vending Head",        "chest",     True,  (176, 44, 52),   9),
+    ("head_jukebox",     "Songbox",             "chest",     True,  (150, 82, 44),   10),
+    ("head_scarecrow",   "Scarecrow Post",      "pole",      True,  (146, 118, 70),  0),
+    ("head_intercom",    "Door Intercom",       "painting",  False, (120, 124, 128), 4),
+]
+ANDROID_DEVICE = {}
+for _k, _label, _shape, _sol, _col, _light in ANDROID_DEVICE_DEFS:
+    ANDROID_DEVICE[_k] = _ad(_add(_k, _label, shape=_shape, solid=_sol, **{"pass": "cutout"}, tex="metal_plate", hardness=3.0,
+                                  tool="pickaxe", mat="metal", light=_light, color=_col, furniture="amount",
+                                  tags=["device", "android", "metal", "machine"], value=30))
+# where they recharge; the pod one is sold out of; the bins and rails of a recycler (containers that show what is in them)
+CHARGE_DOCK = _ad(_add("charge_dock", "Charging Dock", shape="carpet", **{"pass": "cutout"}, tex="metal_plate", hardness=3.0,
+                       tool="pickaxe", mat="metal", light=7, color=(70, 150, 190), furniture="amount",
+                       tags=["device", "android", "metal", "machine"], value=26))
+ANDROID_POD = _ad(_add("android_pod", "Display Pod", shape="carpet", **{"pass": "cutout"}, tex="metal_plate", hardness=3.0,
+                       tool="pickaxe", mat="metal", light=11, color=(210, 224, 232), furniture="amount",
+                       tags=["device", "android", "metal", "machine"], value=30))
+LIMB_BIN = _ad(_add("limb_bin", "Limb Bin", shape="chest", **{"pass": "cutout"}, tex="metal_plate", hardness=3.0, tool="pickaxe",
+                    mat="metal", container=18, color=(112, 84, 60), furniture="amount",
+                    tags=["storage", "android", "metal", "industrial"], value=14))
+BODY_STAND = _ad(_add("body_stand", "Body Rail", shape="pole", **{"pass": "cutout"}, tex="metal_plate", hardness=3.0, tool="pickaxe",
+                      mat="metal", container=1, color=(120, 122, 126), furniture="amount",
+                      tags=["storage", "android", "metal", "industrial"], value=14))
+LIMB_HEAP = _ad(_add("limb_heap", "Heap of Parts", shape="slab", **{"pass": "cutout"}, tex="metal_plate", hardness=1.5, tool="shovel",
+                     mat="metal", container=12, color=(104, 92, 82), furniture="amount",
+                     tags=["storage", "android", "metal", "industrial"], value=6))
+IRON_POST = _ad(_add("iron_post", "Iron Post", shape="pole", **{"pass": "opaque"}, tex="lamp_post", hardness=2.5, tool="pickaxe",
+                     mat="metal", color=(58, 60, 64), tags=["metal", "build", "modern"], value=2))
+STATION_DEFS_V3 = [
+    ("assembly_cradle", "Assembly Cradle", "roboticist", "Android Factory", (96, 128, 146), "gear"),
+    ("android_desk", "Android Sales Desk", "android_dealer", "Android Factory", (74, 96, 132), "relic"),
+    ("recycler_press", "Reclamation Press", "recycler", "Android Recycling Center", (124, 78, 48), "gear"),
+]
+for _k, _label, _prof, _store, _col, _motif in STATION_DEFS_V3:
+    STATIONS[_k] = _ad(_add(_k, _label, shape="station", **{"pass": "opaque"},
+                            tex={"top": "st_top:" + _k, "bottom": "metal_plate", "side": "st_side:" + _k, "front": "st_front:" + _k},
+                            hardness=3, tool="pickaxe", mat="metal", color=_col, station={"profession": _prof, "store": _store, "motif": _motif},
+                            container=27, tags=["station", "work", "android"]))
+    PROFESSION_TO_STATION.setdefault(_prof, _k)
+STATION_DEFS = STATION_DEFS + STATION_DEFS_V3
+
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
 

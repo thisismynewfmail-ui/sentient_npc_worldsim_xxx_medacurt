@@ -29,6 +29,11 @@
 // (an item, or one of the hive's tools: setTool), the legs together; the caste's hunch is added after. Its chore's state
 // (this.chore: the style, the cycle) is what a device's frame times its reaction to. A hushed woman walking a Carillon
 // call (s.called) walks dazed: shorter steps, arms close, the head bowed, the eyes half-lidded.
+//
+// An android (app.android: docs/androids.md) is one of these too, with another body: `new HumanModel(app)` makes the
+// AndroidModel of android/model.js (it registers itself here: this file knows nothing of it), which keeps this skeleton
+// and everything update() does with it, and says through `this.andr` what a machine does otherwise (android/moves.js: its
+// own work and gaits, how its servos move).
 import * as THREE from 'three';
 import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
 import { FaceRig, AlienFace } from './face.js';
@@ -536,6 +541,7 @@ const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', 
 // ----------------------------------------------------------------------------- the person
 export class HumanModel {
   constructor(app, opts = {}) {
+    if (app && app.android && new.target === HumanModel && HumanModel.Android) return new HumanModel.Android(app, opts);   // (made, not born: android/model.js)
     this.group = new THREE.Group();
     this.opts = opts;
     this.t = Math.random() * 10;
@@ -1209,7 +1215,8 @@ export class HumanModel {
     // the walk (gait.js): the feet planted under them whichever way they go - ahead, back or to the side (s.mv, metres a
     // second in their own frame) - at its own pace; held in a device, the step in place as before
     const G = this.gait, mv = s.mv;
-    const walks = !hold && !s.disp && !s.sit && anim !== 'down' && anim !== 'sleep' && anim !== 'jump' && !s.fall;
+    const andr = this.andr || null;                  // (an android's own ways: android/moves.js)
+    const walks = !hold && !s.disp && !s.sit && anim !== 'down' && anim !== 'sleep' && anim !== 'jump' && !s.fall && !(andr && andr.gait);
     if (!walks) this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
     if (Number.isFinite(s.yaw)) {
       const dy = this._yaw === undefined ? 0 : angleDiff(this._yaw, s.yaw) / Math.max(dt, 1e-3);
@@ -1242,7 +1249,7 @@ export class HumanModel {
     p.shLY = 0; p.shRY = 0;
     p.hipLX = 0; p.hipRX = 0; p.knL = 0; p.knR = 0; p.anL = 0; p.anR = 0; p.hipLZ = 0; p.hipRZ = 0;
     p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0;
-    const still = !hold && !moving && !called && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
+    const still = !hold && !moving && !called && !s.sit && !s.sleep && !s.dead && !s.uncon && !(andr && andr.flat) && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
     // ---- standing at rest: weight shifts (more hip for women), breathing, idle variety and small fidgets
     if (still) {
       const w8 = Math.sin(this.t * 0.35 + B.legLen * 3);
@@ -1423,6 +1430,7 @@ export class HumanModel {
       case 'crouch': case 'sneak': p.hipLX += 0.9; p.hipRX += 0.9; p.knL -= 1.5; p.knR -= 1.5; p.anL += 0.6; p.anR += 0.6; lean += 0.35; break;
       default: break;
     }
+    if (andr) { const o = andr.work(p, anim, s, dt, moving, w); if (o) { lean += o.lean; hipsY += o.dy; if (o.lie) lieDown = o.lie; if (o.spin) spin = o.spin; } }
     this._choreOn = choreOn;                        // (the feelings below leave a chore's hands at the work)
     // ---- held in one of the Hollow's devices: the device decides (out cold in a frame, she hangs in it - never lies down
     // but in a berth)
@@ -1451,7 +1459,8 @@ export class HumanModel {
     // ---- the body shows the feeling: posture, tension and tremble layered over whatever they are doing
     const busyAnim = ['cheer', 'giddy', 'cry', 'despair', 'rage', 'sulk', 'dance', 'sleep', 'down', 'dead', 'faint', 'unconscious', 'fight_stance'].includes(anim);
     // (someone held in a device keeps the posture her device was fitted to)
-    if (!lieDown && !busyAnim) {
+    if (andr) { if (!choreOn && !hold && !s.disp) tip(); lean += andr.stance(p, s, moving, busyAnim); if (!choreOn && !hold && !s.disp) tip(); }
+    if (!lieDown && !busyAnim && !(andr && andr.flat)) {
       const own = !hold && !s.disp;
       if (own) tip();
       this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
@@ -1505,7 +1514,7 @@ export class HumanModel {
       hipsY = -lowest + (hipsY - B.legLen);           // keep extra offsets (dance bounce, stance) on top
     } else this.dropS = 0;
     // ---- smoothing towards the targets (a fright is quicker than that; and nobody springs up off their knees)
-    const k = 1 - Math.exp(-dt * 12 * W.quick), kl = W.low > 0 && !W.down && !moving ? 1 - Math.exp(-dt * 4.5) : k;
+    const k = 1 - Math.exp(-dt * (andr ? andr.servo : 12) * W.quick), kl = W.low > 0 && !W.down && !moving ? 1 - Math.exp(-dt * 4.5) : k;
     const c = this.cur;
     // (the legs' own targets are smoothed apart: c holds them as drawn, the walk's steps in them)
     const legC = this.legC || (this.legC = {});
