@@ -21,7 +21,7 @@ import { h, panel, clear } from '../util.js';
 import { icon } from '../icons.js';
 import { itemIcon as spriteIcon } from '../sprites.js';
 import * as PM from './panel_math.js';
-import { makeWidget, ensureStyle as ensureStyleV2, glyphLine, pict, toneCol, unwrap, fin, fmt, logOnce, CLASSES } from './widgets.js';
+import { makeWidget, ensureStyle as ensureStyleV2, glyphLine, pict, toneCol, unwrap, fin, fmt, logOnce, setServerRt, CLASSES } from './widgets.js';
 const SEND_MS = 160;          // at most one settings message this often while a control is dragged
 const CLOSE_R = 9;            // the panel closes when you are farther than this from the device
 const ARM_MS = 3000;          // a free action waits this long for its second click
@@ -31,7 +31,7 @@ const STYLE_ID = 'hdev-panel-style';
 const DESC = {
   berth: 'A stasis pod in the hive\'s rack. Whoever lies in it is held in a cold sleep: nothing about her changes while the pod runs. If the hive\'s power fails, the pod fails and she wakes inside it.',
   frame: 'Clamps a woman upright and draws her blood up into the Lumen Gland, which keeps the plasma and grows a gem from it; the rest flows back. Long sessions leave her pale, cold and faint.',
-  cocoon: 'Seals her in amber resin to the face. The resin leaches minerals from her bones and grows crystal geodes on its shell over days.',
+  cocoon: 'Stands her before an upright back-shell of ribbed amber resin and holds her still in cold bands of it - at her hips, her shins and her upper arms, her face and her front free. The resin leaches the minerals from her bones and grows them into crystal geodes on its flanks and crown over days.',
   loom: 'A crowned worker sits here with her forearms in graft sleeves that move her hands, assembling the hive\'s parts.',
   memory: 'Fine contact filaments resting on her hair read out what she knows - her town, its roads, the faces of her kin - for the hive\'s use.',
   cradle: 'A chrysalis that sedates and mends. The newly taken are calmed in it; the hurt and the drained recover.',
@@ -49,16 +49,17 @@ const MODE_WORDS = {
   struggle: 'Struggling against the restraints', panic: 'Panicking', plead: 'Pleading to be let go', call: 'Calling out for help',
   defiant: 'Defiant', endure: 'Enduring it, jaw set', watch: 'Watching, wide-eyed', talk: 'Talking', sag: 'Sagging, worn out',
   despair: 'In despair', doze: 'Dozing', limp: 'Hanging limp', engaged: 'Held fast', dream: 'Dreaming in stasis', faint: 'Fainting',
-  count: 'Counting under her breath to stay calm', claustro: 'Fighting the closeness of the shell', listen: 'Listening',
+  count: 'Counting under her breath to stay calm', claustro: 'Panicking, held too tight', listen: 'Listening',
   shield: 'Holding a memory back', drift: 'Drifting, murmuring', relive: 'Reliving something', haze: 'Fighting the haze',
   calm: 'Flat and calm, drugged', hum: 'Humming as she is made to', break: 'Breaking the chord', speak: 'Speaking as she is made to',
   silence: 'Holding her silence', work: 'Working, her hands not her own', resist: 'Resisting the crown', walk: 'Walking the wheel',
   slump: 'Slumped, driven on', terror: 'Terrified',
 };
 // ... and as a kind of its own has it (the server's words, captive_mind.WORDS): the echo seated under its bell, the Maw's
-// search, the Memory Loom's filaments. Keyed by the mode her snapshot carries (hold.m), which is not always the mind's own:
-// captive_mind.SPEC shows a mode by its first field, so the echo's rage arrives as 'struggle' (the people suite checks every
-// mode of these kinds against the server's tables)
+// search, the Memory Loom's filaments, the Lithic Cocoon's bands. Keyed by the mode her snapshot carries (hold.m), which is
+// not always the mind's own: captive_mind.SPEC shows a mode by its first field, so the echo's rage arrives as 'struggle', a
+// cocoon captive's calling as 'call' and her numbness as 'drift' (the people suite, and the panel client suite for the
+// cocoon, check every mode of these kinds against the server's tables)
 const KIND_WORDS = {
   'echo.speak': 'Made to speak', 'echo.silence': 'Holding her voice back', 'echo.struggle': 'Raging at the bell',
   'echo.despair': 'Weeping under the bell',
@@ -66,6 +67,10 @@ const KIND_WORDS = {
   'memory.shield': 'Shielding her home from the filaments', 'memory.panic': 'Panicking under the filaments',
   'memory.plead': 'Begging it to stop', 'memory.relive': 'Reliving what it reads', 'memory.drift': 'Drifting, emptied',
   'memory.despair': 'Weeping under the halo',
+  'cocoon.claustro': 'Panicking in the bands', 'cocoon.endure': 'Holding still in the bands',
+  'cocoon.call': 'Calling to anyone who can hear', 'cocoon.plead': 'Begging to be cut loose',
+  'cocoon.listen': 'Listening to the crystals grow behind her', 'cocoon.drift': 'Gone numb and far away',
+  'cocoon.despair': 'Weeping in the bands',
 };
 // the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
 // deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
@@ -672,6 +677,7 @@ class DevicePanel {
     if (!fin(rt)) return;
     const off = rt - this._now();
     this.rtOff = this.rtOff === null ? off : this.rtOff + (off - this.rtOff) * 0.2;
+    setServerRt(this.rtOff);
   }
 
   // ------------------------------------------------------------------------------------------- what widgets may do
@@ -1084,7 +1090,7 @@ class DevicePanel {
     if (!kind) return null;
     const x = Object.assign({}, tv && tv.x && typeof tv.x === 'object' ? tv.x : {});
     x[p] = v;
-    try { return PM.proj(kind, x); } catch (e) { return null; }
+    try { const pr = PM.proj(kind, x); return pr && Object.assign({}, pr, { toll: PM.pace(kind, x) }); } catch (e) { return null; }
   }
   _preview(p, v) {
     const pr = v === null || v === undefined ? null : this._proj(p, v);

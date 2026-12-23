@@ -48,6 +48,7 @@ except through a kind's own bg hook.
     pending(hive, nid), cancel(H, hive, nid)   her pending move / dropped with its reservation
     io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
     io_step(H, hive, now)   the queue's work this beat, within what the beat's budget has left
+    forget(hid=None)        what is kept in memory of a hive (or of every one) let go: its queue, its budget, its order
     io_moves(H, hive)       the allocator's bg budget a decision (5.10): what the beats can land, at most IO_MOVES
     legs(H, hive, frm, to)  LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate (BLOCK_S a
                             block walked, DECK_S a deck crossed at the hive's column)
@@ -719,8 +720,10 @@ def unreserve(dev, slot=None, nid=None):
     return n
 
 
-def free_slot(dev, nid=None):
-    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+def free_slot(dev, nid=None, hive=None, sm=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first), and hers to have (the kind's
+    slot_ok, devices.slot_ok: hive and sm - her index entry - are what it is asked with)."""
+    from .devices import slot_ok
     occ = dev.get("occ") or ()
     res = dev.get("res") if isinstance(dev.get("res"), list) else ()
     mine = None
@@ -732,7 +735,7 @@ def free_slot(dev, nid=None):
         if r is not None and r == nid:
             mine = i
             break
-        if r is None and first is None:
+        if r is None and first is None and slot_ok(hive, dev, i, sm):
             first = i
     return mine if mine is not None else first
 
@@ -856,6 +859,19 @@ def queued(hive, key=None):
     if e is None or e["hive"] is not hive:
         return False if key is not None else 0
     return key in e["k"] if key is not None else len(e["q"])
+
+
+def forget(hid=None):
+    """What this module keeps in memory of the hive `hid` - or, None, of the whole world - let go: the cursor's order, the
+    I/O queue, the beat's budget and the last beat's count.  Each holds the hive's record, so a world unloaded or a hive
+    gone stays in memory until this is called.  Operations still queued are dropped with the queue (their hive is not
+    there to work on; a caller tries again).  Nothing of the record itself changes, and a hive forgotten while it lives
+    begins these afresh at its next beat.  Any number of times."""
+    for kept in (_ORD, _IOQ, _BUD, LAST):
+        if hid is None:
+            kept.clear()
+        else:
+            kept.pop(hid, None)
 
 
 def io_step(H, hive, now=None):
@@ -1185,7 +1201,7 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot = free_slot(dev, nid)
+    slot = free_slot(dev, nid, hive, sm)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1278,7 +1294,7 @@ def _landing(H, hive, m, sm, dev):
     if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
         if isinstance(slot, int) and _usable(hive, dev, slot, nid):
             return dev, slot
-        s2 = free_slot(dev, nid)
+        s2 = free_slot(dev, nid, hive, sm)
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
@@ -1286,7 +1302,7 @@ def _landing(H, hive, m, sm, dev):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
-            s3 = free_slot(d2, nid)
+            s3 = free_slot(d2, nid, hive, sm)
             if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
                 return d2, s3
     return None

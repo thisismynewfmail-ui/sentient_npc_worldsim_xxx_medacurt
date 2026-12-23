@@ -21,9 +21,6 @@ export const PANES = ['town', 'face', 'road', 'map', 'home', 'kin', 'river', 'bl
 // ------------------------------------------------------------------------------------------------- each kind's anchors
 // frame: the Lumen Gland over her head - its centre and radii (the feed tubes leave from under it)
 export const GLAND_C = [0, 2.55, 0.10], GLAND_R = [0.27, 0.31, 0.27];
-// cocoon: the resin shell's profile [radius, height], lathed round her (the crystals bud on it)
-export const COCOON = [[0.0, 0.0], [0.36, 0.02], [0.44, 0.25], [0.47, 0.6], [0.47, 1.05], [0.46, 1.35], [0.4, 1.58], [0.35, 1.8], [0.29, 1.97],
-  [0.17, 2.09], [0.0, 2.14]];
 // loom: the roots of the three tendril-arms under the arch over the desk
 export const LOOM_BASES = [[-0.24, 1.93, -0.88], [0, 2.02, -0.86], [0.24, 1.93, -0.88]];
 // memory: the centre of the halo ring over her head
