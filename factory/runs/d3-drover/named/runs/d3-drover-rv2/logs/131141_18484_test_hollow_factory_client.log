@@ -1,0 +1,37 @@
+# hrun d3-drover-rv2 light 900 :: python3 -B tests/test_hollow_factory_client.py --kind drover
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  queued 2026-12-23T13:11:41+00:00
+# start 2026-12-23T13:11:42+00:00 on light3
+ok   a kind for every hdev_ block of the registry: the 14 of today, the 33 new (stubs until their waves), the synthetic (1; missing [])
+ok   every kind has tier, lod, demo, view, detail, cam and budget (all)
+ok   every holding kind has as many seats as the server's slots (all)
+ok   every holding kind's pose is in HOLD_KINDS and is the server's hold.k (all)
+ok   every kind's budget fits its class (CLIENT 0.4: hero 14/4/30k, standard 9/4/14k, row 7/4/8k, fixture 10/4/14k) (all)
+ok   every published st key has a reader and every key read is published ([]; [])
+ok   no live kind is still a stub ([])
+ok   every SOUNDING entry is a kind ([])
+ok   the client half of the word scans over the renderer's own files (strings; 'caul' and 'womb' anywhere) ([])
+ok   every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier ([])
+ok   every kind is built near and drawn in its far tier between its radii ([])
+ok   every kind near (occupied, with her attachments) within its budget - a batched kind's own draws, its body the batch's ([])
+ok   every kind far within its far draws (<= 4, <= 2 of its own when batched) ([])
+ok   the far model's triangles at most 40 % of the near ones ([])
+ok   static vertices within the class (20k, hero 32k), the far part within 6k ([])
+ok   frame() at most 0.05 ms a device (the middle of 600 frames of the warm scene; the same frames' fixed piece of work, 0.05 ms on a quiet machine, took 0.0735) ([])
+ok   in the beacon tier a kind draws only its beacons ([])
+     near / far (draws, triangles; batched: + the batch's): drover 13/4 29980/1792
+     frame() ms a device (warm): drover 0.0328
+ok   the steady scene: 1 of 1 devices built, 0 batches
+ok   no THREE object and no typed array made in 600 frames with power, states and Looks flipping ({'three': 0, 'typed': 0, 'by': {}, 'builtAll': 1, 'total': 1, 'batches': 0})
+ok   the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state (none over; the most: drover 0)
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/tests/test_hollow_factory_client.py", line 1633, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/tests/test_hollow_factory_client.py", line 1327, in main
+    judge(res)
+    ~~~~~^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/tests/test_hollow_factory_client.py", line 1439, in judge
+    check(per <= HEAP_KIND or ONLY, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
+                              ^^^^
+NameError: name 'ONLY' is not defined
+# rc=1  56s (after 1s in the queue)

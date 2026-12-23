@@ -1,0 +1,31 @@
+# hrun d3-drover-rv2 heavy 1500 :: python3 -B tests/test_hollow_kind.py --kind drover --world
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  queued 2026-12-23T13:09:37+00:00
+# start 2026-12-23T13:09:37+00:00 on heavyY
+the real session (seed 1681946779), a small factory hive with drover in it
+ok   W    a new world, of seed 1681946779, no language model, the player in it in survival (154 s)
+skip W    its ledger: this tree's founding gives a factory hive none yet (WP-30), the runner did (economy.init_eco)
+ok   W    a small factory hive near Corvis, asked for with the overseer's own message: 82 machines of 17 kinds, 13 people in it (18 s)
+
+== drover (seed 1681946779) in the real session
+ok   W    h1:drover:1 stands in the hive (deck 1, paddock, 6 places): its block at [1033, 68, 597]
+ok   W    its record holds everything st0 names
+ok   W    there is room to stand in front of it ([1032, 68, 597])
+ok   W    the founding left it empty; the Cantor puts a woman of this world into it
+ok   W    she is where the machine holds her (0.00 m from her place's own point)
+ok   W    the browsers are told how she is held: resist (105 bytes, pose 'drover', the machine's is 'drover')
+ok   W    its panel opens from where a player stands (13796 bytes, 5 tabs)
+ok   W    it stays open 30 real seconds, 5 views of it looked at: 53 live changes, 13796 bytes at most
+ok   W    no view of it is over 16384 bytes
+ok   W    a chore of its: restart, done by a wright of the hive, over (hive.devices.h1:drover:1.locks.cuff (new) 1; hive.devices.h1:drover:1.locks.shutter (new) 1)
+ok   W    the player leaves and she leaves the world with him; he comes back and she is in place 0 still, held as before
+ok   W    she is freed on the panel (lock done, pin done, free done): out, alive, no worse than before the act that freed her, and the hive counts it
+ok   W    she stands on free ground (1026.7, 69.1, 598.8)
+ok   W    world(ctx, w): the ring's state is whole in the real hive
+ok   W    no error in the game's loop meanwhile
+ok   W    the monitor of the panel's hands put nothing of hers back
+ok   W    the framework's guard put back nothing of its doing
+ok   drover (seed 1681946779): 17 ok, 0 failed, 0 skipped, 8.1 s (W 8.06)
+skip W    the hive's beat was v1's (WP-30 has not wired beat2 into this tree): its lines, chores and growth stood still; seen here is what the framework, the panel and the kind do in a real world
+ok   W    the session: 200 s, 25 s of CPU
+1 kind in the real session: nothing failed
+# rc=0  214s (after 0s in the queue)

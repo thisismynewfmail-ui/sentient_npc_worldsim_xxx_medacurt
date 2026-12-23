@@ -1,0 +1,79 @@
+# hrun d3-drover-rv2 timed 300 :: python3 -B tests/test_hollow_panel_kind.py --kind drover
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  queued 2026-12-23T13:09:50+00:00
+# start 2026-12-23T13:09:50+00:00 on heavy01
+== drover (sentient.hollow.dev_drover), seed 1799544326
+ok   drover has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_drover)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 23eec5ac, 50 widgets: {'bars': 1, 'bones': 1, 'button': 8, 'curve': 1, 'dial': 1, 'face': 1, 'flow': 1, 'gauge': 2, 'lamp': 4, 'list': 2, 'lock': 2, 'log': 1, 'map': 1, 'meter': 5, 'note': 2, 'phrases': 2, 'readout': 3, 'ring': 1, 'section': 2, 'seq': 2, 'series': 2, 'slotmap': 1, 'spark': 1, 'strip': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['bar', 'dial', 'ease', 'louvre', 'pad', 'salve', 'speak', 'tap'], 'hive': ['restart', 'retune', 'unjam'], 'loot': ['cell'], 'release': ['all', 'free', 'lock', 'override', 'pin'], 'sabotage': ['jam', 'miscount', 'ov_open', 'ov_push']}
+     effects: {'jam': 'jam', 'miscount': 'stale:ledger', 'cell': 'take:lumen_cell:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   care     bar       at 0 in held    -> ok 'A padded bar swings down before her. She puts her weight on it.'
+ok   care     dial.pace at None in machine -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.3']
+ok   care     ease      at 0 in held    -> ok 'Her arm lets go and lifts away. She sits down on the kerb, in the light.'; log ['Nera was eased down']
+ok   care     louvre    at None in machine -> ok 'Far up the shaft the shutters fold back, and the light on the track grows.'; record lv 0.0 fx None; log ['A lock was opened', "The shaft's shutters stand open"]
+ok   care     pad       at 0 in held    -> ok 'The pad sits true under her cuff.'; record lv 0.0 fx None
+ok   care     salve     at 0 in held    -> ok 'Your hand under her elbow, she shakes out one foot, then the other. The stiffness goes out of them.'
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   loot     cell      at None in machine -> ok 'The lumen cell comes away from the kerb with a dry snap.'
+ok   release  all       at None in held    -> ok 'It gives.'
+ok   release  free      at 2 in held    -> ok 'She is free of it.'
+ok   release  lock      at 0 in held    -> ok 'The ratchet falls. The six arms rock once and stand.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   release  pin       at 1 in held    -> ok 'The pin comes out in your hand. The arms swing loose.'
+ok   sabotage jam       at None in tamper  -> ok 'Something breaks its teeth inside the hub. The arms stop where they are.'; alarm +0.10; record lv 0.05 fx jam
+ok   sabotage miscount  at None in tamper  -> ok "The lap wheel clicks round. By the hive's own count, they have all walked to the sea."; record lv 0.05 fx stale:ledger
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 11}))
+ok   a creative (unseen) player: 2 of 2 sabotages answered Counter({'ok': 2}), no alarm, no record
+     [verbs 1.7 s]
+-- words
+ok   I-WORDS: 807 strings of the panel pass the content scans []
+     [words 0.4 s]
+-- size
+ok   spec size: 14336 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.432, 7), 'machine': (0.334, 2), 'hive': (0.072, 1), 'tamper': (0.1, 2), 'looks': (0.058, 1)}
+ok   live: the message after 5 s, held tab: 1321 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 737 bytes <= 1536
+     [size 0.6 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 2.5 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 60 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.3 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1799544326: {'work': 177, 'out_offered': 1949, 'quiet': 54, 'verb': 421, 'ok': 314, 'refused': 107, 'fill': 101, 'lever': 42, 'junk': 105}
+     [walks 14.8 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: drover out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: drover out after 1 of its steps (['lock']): no worse ([])
+ok   I-PREFIX: drover out after 2 of its steps (['lock', 'pin']): no worse ([])
+ok   I-PREFIX: drover out after 3 of its steps (['lock', 'pin', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: drover's release sequence driven step by step frees her (driven)
+     [prefix 0.7 s]
+-- uexp
+     projected for the next game hour: {'energy': 0.0224}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.1 s]
+-- care
+FAIL I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care0', 'worst:tone', 0.8486, 0.8)]), ('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0', ['ok'], [('care1', 'end:tone', 0.8486, 0.8), ('care2', 'end:tone', 0.8486, 0.8)])]
+     [care 7.6 s]
+-- browser
+ok   the browser draws every widget of every tab (130; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (23 acts of 14 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 1.0 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== drover: 2 FAILED in 30.2 s
+FAILED ['drover']: 1 kinds in 30.2 s (drover)
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.432, 7), 'machine': (0.334, 2), 'hive': (0.072, 1), 'tamper': (0.1, 2), 'looks': (0.058, 1)}
+  FAILED: I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care0', 'worst:tone', 0.8486, 0.8)]), ('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0', ['ok'], 
+# rc=1  33s (after 0s in the queue)

@@ -1,0 +1,47 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-drover",
+   "title": "WP-D3.6 `drover` - Drover's Ring",
+   "device": "drover",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d3-drover",
+ "run": "wf_76558a85-ae4",
+ "started": "2026-12-23T12:42:54.625Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "aa2c84d146a48cbca",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a8e9e27f45a56bdb4",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-drover",
+ "head": "5d1160068596a68011f5be3eae72cf5c707b1b19",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:17Z"
+}

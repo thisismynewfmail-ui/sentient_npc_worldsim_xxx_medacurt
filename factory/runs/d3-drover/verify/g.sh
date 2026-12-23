@@ -1,0 +1,1 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-drover-client; for w in $@; do /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d3-drover-v browser 600 node tools/vg_$w.mjs --kinds drover --sheets device --size 560x480 --port 18571 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-v/$w 2>&1 | tail -1; done

@@ -1,0 +1,177 @@
+# hrun d3-drover-rv2 light 900 :: python3 -B tests/test_hollow_kind.py --kind drover
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  queued 2026-12-23T13:08:17+00:00
+# start 2026-12-23T13:08:41+00:00 on light4
+
+== drover (seed 1799544326)
+ok   U1   its own class is registered: dev_drover.Drover (the row's module: dev_drover)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['a', 'jam', 'louvre', 'rest', 'sat', 'slip', 'sup', 'w']
+ok   U2   body.energy moved -0.0300 a gh (the mean of 6 women); the row says -0.0300 (off by -0.0000, allowed 0.0050)
+ok   U2   med.tone ran into its cap 1 within the hour
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (46 gh in it, let out 30 times, put back 30 times)
+ok   U3   every cap holds at its peak (body.energy 0.308, med.tone 0.278)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'daylight' reached her 1 times (first in REACH['daylight']): awake, feel:contentment, memory, mode
+ok   U4   'phrase' reached her 1 times (first in a woman in it: speak): awake, feel:trust, mode
+ok   U4   'stall' reached her 6 times (first in pleads + calls out + despairs + whispers): awake, feel:contentment, memory
+ok   U4   'stumble' reached her 1 times (first in REACH['stumble']): awake, feel:fear, mode
+ok   U4   every word it sends is in the table
+ok   U5   fx hollow_jam is sent (empty: jam)
+ok   U5   the browser knows each of them
+ok   U6   bar (care) is offered in 1 states (a woman out of the world) and does what it says: hive.devices.h1:drover:1.proc.s[0].bar false -> true; hive.devices.h1:drover:1.st.sup 0 -> 1; women.w0.sm.taken.end_t 5200 -> 5005
+ok   U6   dial (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:drover:1.p.pace (new) 0.3
+ok   U6   ease (care) is offered in 1 states (a woman out of the world) and does what it says: hive.devices.h1:drover:1.proc.s[0].rest null -> "care"; hive.devices.h1:drover:1.proc.vmax (new) 0.9; hive.devices.h1:drover:1.st.rest[0] null -> 0.8
+ok   U6   louvre (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:drover:1.proc.louvre (new) true
+ok   U6   pad (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:drover:1.proc.s[0].fit 0 -> 1
+ok   U6   salve (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:drover:1.proc.s[0].loose 0 -> 1
+ok   U6   speak (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"; she hears ('phrase', 'breathe')
+ok   U6   tap (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   cell (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:drover:1.tray (new) {}; hive.eco.stats.looted.lumen (new) 1.0; hive.eco.stats.used.lumen 0 -> 1
+ok   U6   all (release) is offered in 1 states (REACH) and does what it says: hive.devices.h1:drover:1.occ[0] "w0" -> null; hive.devices.h1:drover:1.proc.s[0].e 0.95 -> 0.4; hive.devices.h1:drover:1.proc.s[0].nid "w0" -> null
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   lock (release) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:drover:1.proc.locked (new) true; hive.devices.h1:drover:1.st.on (new) false; hive.devices.h1:drover:1.st.w 0.00760713 -> 0
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:drover:1.occ[0] "w0" -> null; hive.devices.h1:drover:1.proc.s[0].e 0.9436 -> 0.4; hive.devices.h1:drover:1.proc.s[0].lap 0.0358099 -> 0
+ok   U6   pin (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   jam (sabotage) is offered in 2 states (empty) and does what it says: hive.devices.h1:drover:1.jam (new) true; hive.devices.h1:drover:1.proc.stopped (new) true; hive.devices.h1:drover:1.st.jam false -> true
+ok   U6   miscount (sabotage) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:drover:1.proc.s[0].lap 0.0358099 -> 200.036; hive.ledger.w0.t 5000 -> 0
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:drover:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 0 keys in the world and out of it
+ok   U7   vals of nobody: the same 0 keys for an empty focus
+ok   U8   one 195 s step is 195 one-second steps (rested): 133 numbers, 2 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 54 numbers, 6 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 195 s step is 195 one-second steps (worst): 139 numbers, 6 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 66 numbers, 6 of them moved
+ok   U9   3.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 5 sessions the kind itself reads 5 and writes 5 (6 out; with the framework's 5 and 5)
+ok   U-S  at its stop, body.energy < 0.2, it takes her no further (body.energy, med.tone)
+ok   U-S  at its stop, body.energy < 0.2, none of the 10 things a hand can do there sets it on her again (cell, dial pace, lock, louvre, miscount, override, pad, salve, speak, tap)
+ok   U-S  while the floor eases her, it takes her no further (body.energy)
+ok   U-S  while the floor eases her, none of the 10 things a hand can do there sets it on her again (cell, dial pace, lock, louvre, miscount, override, pad, salve, speak, tap)
+ok   U-S  once a player's hand has stopped it, it takes her no further (body.energy)
+ok   U-S  once a player's hand has stopped it, none of the 12 things a hand can do there sets it on her again (bar, cell, dial pace, ease, lock, louvre, miscount, override, pad, salve, speak, tap)
+ok   U-W  sit 1.0 against 0.0: change of dev.proc.s[0].lap 0 against 1.79, x 0.000; reads says x (1 - 1.0 sit), x 0
+ok   U-W  out of the world sit is mind.bg's 0.15: change of dev.proc.s[0].lap 1.79, and 1.79 in it at that will
+ok   U-C  chores in a factory hive: regrow, repair, restart, service, unjam
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:drover:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:drover:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:drover:1.fault true -> false; hive.devices.h1:drover:1.fault_t (gone) 5000.0; hive.devices.h1:drover:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:drover:1.locks.cuff (new) 1; hive.devices.h1:drover:1.locks.shutter (new) 1; hive.devices.h1:drover:1.proc.stopped (gone) true
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:drover:1.p_low true -> false
+ok   U-C  service: closed when it is done
+ok   U-C  unjam: not to be done at a machine just made
+ok   U-C  unjam: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  unjam: done by a wright: hive.devices.h1:drover:1.jam (gone) true; hive.devices.h1:drover:1.locks.cuff (new) 1; hive.devices.h1:drover:1.locks.shutter (new) 1
+ok   U-C  unjam: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 5 modes is reached by her own scores: walk (fights + panics + bears it + drifts), sit (fights + panics + bears it + drifts), whisper (pleads + calls out + despairs + whispers), look (fights + panics + bears it + drifts), slump (fights + panics + bears it + drifts)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   MIND the words suite finds nothing in its 6 files (0 words let through by the allow-list)
+ok   MIND its row is what the mind's tables hold: 5 modes, 4 events, their lines, hooks and will flags
+ok   MIND what is said first in it, and at the sight of it, is there; mind.lines names every key of its words
+ok   MIND 50 lines, 34 thoughts, its modes' words, the pains and the persona pass the lines and the minds suites
+ok   MIND what is said of her there is said of this machine
+ok   MIND her will (sit) has names, background numbers and readings of its own
+ok   G1   1 places it touches her, none of them intimate: ['r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  a game hour on the track gives tone: got 0.08, want 0.08 (off by -4.857e-16, allowed 0.0048)
+ok   OWN  a game hour at the padded bar gives more: got 0.1, want 0.1 (off by +8.327e-17, allowed 0.006)
+ok   OWN  the boom's speed is the lever's: got 0.9, want 0.9 (off by -2.998e-15, allowed 0.009)
+ok   OWN  her laps are the metres she walked: got 45, want 45 (off by -1.421e-14, allowed 2.7)
+ok   OWN  at 0.7 the bar gives no more than the walk: got 0.78, want 0.78 (off by -1.11e-16, allowed 0.0156)
+ok   OWN  the round goes at its slowest walker's own pace: got 0.695483, want 0.695173 (off by +0.00031, allowed 0.0139)
+ok   OWN  with the slowest freed the others go no faster for it (0.70, was 0.70)
+ok   OWN  spoken to, she looks up (look, held as watch)
+ok   OWN  every walker is on the hall's own track, 4 m from the ring's middle (28 cells of it)
+ok   OWN  stumble 1: the clutch slips at over 15 kg (17.0)
+ok   OWN  and the boom stands and starts again (0.09, then 0.69 m/s)
+ok   OWN  stumble 2: the clutch slips at over 15 kg (17.0)
+ok   OWN  and the boom stands and starts again (0.09, then 0.68 m/s)
+ok   OWN  after the second stumble the bar comes down for her alone
+ok   OWN  one sits: she stays where she sat, gains nothing, and the others walk on
+ok   OWN  three sit and the round stops: no tone for anybody
+ok   OWN  when they will, they get up as their own arms come by, and the round goes on
+ok   OWN  no torque in the line shaft: the round stands
+ok   OWN  a game hour of open sky gives hope; of night, none (0.0000): got 0.015, want 0.015 (off by -1.651e-15, allowed 0.0003)
+ok   OWN  dial (ok): no end later than it was ([5200.0, 5200.0] -> [5187.5, 5187.5])
+ok   OWN  the slowed round lets her go when the hive's pace would have: got 5187.5, want 5187.5 (off by +0, allowed 103.8)
+ok   OWN  ease (ok): no end later than it was ([5200.0, 5200.0] -> [5187.5, 5187.5])
+ok   OWN  lock (ok): no end later than it was ([5200.0, 5200.0] -> [5187.5, 5187.5])
+ok   OWN  bar (ok): no end later than it was ([5200.0, 5200.0] -> [5187.5, 5200.0])
+ok   OWN  one leaves 0.0 s into a halt, the boom at 0.90 m/s: the others walk on at the lever's pace: got 0.891837, want 0.9 (off by -0.008163, allowed 0.018)
+ok   OWN  one leaves 1.5 s into a halt, the boom at 0.33 m/s: the others walk on at the lever's pace: got 0.895765, want 0.9 (off by -0.004235, allowed 0.018)
+ok   OWN  one leaves 2.9 s into a halt, the boom at 0.13 m/s: the others walk on at the lever's pace: got 0.897813, want 0.9 (off by -0.002187, allowed 0.018)
+ok   OWN  a shift ends in the world: an empty ring holds nobody back (None)
+ok   OWN  and the next, put in while nobody looked, is walked ([0.349, 0.349, 0.349, 0.349, 0.349, 0.349])
+ok   OWN  out cold she sits on the kerb, gains nothing, and the others walk on (She has fainted. She sits on the kerb; her arm has let go and lifted.)
+ok   OWN  awake again she gets up as her own arm comes by
+ok   OWN  a broken shin is never walked on, and the panel shows which ({'knit': 0.6, 'frac': True}; Her leg is broken: nobody walks her on it. She sits on the kerb; her arm has let go and lifted.)
+ok   OWN  hurt legs set the pace of the round: got 0.675585, want 0.678428 (off by -0.002843, allowed 0.02035)
+ok   OWN  and it is a slower one (0.68 m/s, legs 0.64)
+ok   OWN  three hours from energy 0.6: her tone far away is what it is near: got 0.166465, want 0.166205 (off by +0.0002599, allowed 0.009972)
+ok   OWN  and so is the strength she has left: got 0.363566, want 0.363721 (off by -0.0001551, allowed 0.015)
+ok   OWN  three hours from energy 0.7: her tone far away is what it is near: got 0.166465, want 0.166139 (off by +0.0003258, allowed 0.009968)
+ok   OWN  and so is the strength she has left: got 0.463566, want 0.463746 (off by -0.0001798, allowed 0.015)
+ok   OWN  three hours from energy 0.8: her tone far away is what it is near: got 0.166465, want 0.166139 (off by +0.0003258, allowed 0.009968)
+ok   OWN  and so is the strength she has left: got 0.563566, want 0.563746 (off by -0.0001798, allowed 0.015)
+ok   OWN  women who sit down one after another: one step of four hours is two hundred ([-0.0, -0.0, -0.0, -0.0, -0.0049])
+ok   OWN  a tired woman nobody has seen is not walked over her own pace (0.67 m/s, hers 0.69)
+ok   OWN  a garbled record heals at the first beat: nothing raised, the round goes on ([])
+ok   OWN  ease, pressed before the ring has seen her, still holds after its beat (care, then care)
+ok   OWN  bar, pressed before the ring has seen her, still holds after its beat (True, then True)
+ok   OWN  salve, pressed before the ring has seen her, still holds after its beat (1.0, then 0.99)
+ok   OWN  a third who sits down thirty times in two minutes is one strike ([1, 1, 1, 0] noted, told [2, 2, 2, 0] times)
+ok   OWN  she is let off at her session's end when her tone would take longer (3 h 50 min; 3 h 50 min)
+ok   OWN  a cord that pulls 9.2 kg is not called slack (She walks; the cord leads her.)
+ok   OWN  nor one that hangs taut (4.1 kg: She walks; the cord leads her.)
+ok   OWN  the open shutters are published, so that they are seen
+ok   OWN  her feet eased, a stumble starts afresh and gathers at half the speed; nothing of the hive's is spent
+ok   OWN  the cuff waits for the pin, the pin for the ratchet
+ok   OWN  ratchet, pin, cuff: she is out ([True, True, True])
+ok   OWN  the player cannot start the round
+ok   OWN  started again: ratchet up, pin in, both locks keyed afresh ({'shutter': 1, 'cuff': 1})
+ok   OWN  walking is not counted among the distressing procedures (audit D8)
+ok   drover (seed 1799544326): 169 ok, 0 failed, 1 skipped, 7.4 s (OWN 2.38, U-S 1.42, U4 0.91)
+# rc=0  16s (after 24s in the queue)

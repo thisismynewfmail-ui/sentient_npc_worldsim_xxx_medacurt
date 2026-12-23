@@ -1,0 +1,61 @@
+# hrun d3-drover-rv2 light 900 :: python3 -B tests/test_hollow_lines.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover  queued 2026-12-23T13:12:52+00:00
+# start 2026-12-23T13:12:52+00:00 on light3
+ok   captive lines: all 150 keys are there
+ok   captive lines: at least 4 per key (a split key: 4 per category)
+ok   captive lines: every entry is a (plain, strong) pair of non-empty strings
+ok   captive lines: no line repeats within its key
+     (captive: 166 keys, 964 pairs)
+ok   alien lines: all 41 keys are there
+ok   alien lines: at least 4 per key (a split key: 4 per category)
+ok   alien lines: every entry is a (plain, strong) pair of non-empty strings
+ok   alien lines: no line repeats within its key
+     (alien: 41 keys, 247 pairs)
+ok   the device keys built from the KindSpec dump ask for every key of the v1 table (93 keys from 11 kinds)
+ok   captive thoughts: every device and mode, taken, hive, hope and despair, the ambient and social keys, the player's phrases and taps heard - 3 or more each
+ok   the alien thoughts cover every caste of the hive (hollow.CASTES)
+ok   alien thoughts: 6 or more for every caste, and a Mask's cover
+ok   captive thoughts: lists of non-empty strings
+ok   captive thoughts: none repeats within its key
+ok   alien thoughts: lists of non-empty strings
+ok   alien thoughts: none repeats within its key
+ok   no line or thought holds a word of the sexual vocabulary (57 words)
+ok   no captive is called a girl, a lass or a maiden: they are grown women
+ok   no modern slang
+ok   plain speech: no *actions*
+ok   every line fits a speech bubble (110 characters at most)
+ok   no line or thought speaks of childbirth in any of its phrasings
+ok   the childbirth patterns catch every phrasing (8) and spare innocent words (8)
+ok   no form of 'strip' in anything said or thought - the Hollow take items, never clothing
+ok   the Sorting Maw (a search, a band): its lines and thoughts (6 keys) say nothing the boundaries took away
+ok   the Echo Cistern (seated, a plate at the jaw): its lines and thoughts (10 keys) say nothing the boundaries took away
+ok   the Memory Loom (filaments on her hair): its lines and thoughts (20 keys) say nothing the boundaries took away
+ok   the Lithic Cocoon (in the open before its back-shell, held by bands): its lines and thoughts (18 keys) say nothing the boundaries took away
+ok   no captive speaks of a brand, a scar or the hive's mark on her: the Maw bands her wrist
+ok   the Lithic Cocoon: she says what does hold her - its bands on her arms, her belt and her shins, the creak, the spine behind her head, its roots, the stones
+ok   the Maw's band: what she says of it is the band at her wrist (15 lines and thoughts)
+ok   the lines use only the known names {name}, {rel}, {full}, {first}, {town}, {captor}, {kin}, {device}, {job}
+ok   every line and thought formats with every name and with none, leaving no brace
+ok   the tables use every placeholder (captor, device, first, full, job, kin, name, rel, town)
+ok   pick(): every key and category, Strong language on and off, every name and none, a person or nobody - a clean line every time (16416 calls)
+ok   think(): every key, every name and none - a clean thought
+ok   an unknown key (or not a key at all) says "..."; a record or an unknown temper in place of a person still gets a line
+ok   a malformed line (a positional field, an unclosed brace, an attribute or index) never raises
+ok   frame.struggle: Strong language off or the notice not accepted - only the plain lines; on - the strong ones 162 of 200 times
+ok   tether_panic: Strong language off or the notice not accepted - only the plain lines; on - the strong ones 162 of 200 times
+ok   w_alien_terror: Strong language off or the notice not accepted - only the plain lines; on - the strong ones 144 of 200 times
+ok   alien_near: an afraid, angry, calm, curious or shy speaker speaks from her own category
+ok   alien_leaves: an afraid, angry, calm, curious or shy speaker speaks from her own category
+ok   greet: an afraid, angry, calm, curious or shy speaker speaks from her own category
+ok   cat= overrides her temper (greet: despair, as the Display Stand's mind asks)
+ok   rumour: cat is how much the town knows (unknown, rumour, known)
+ok   the speaker's own names and trade come from the person ({full}, {first}, {job})
+ok   a missing or empty name reads as a plain word (a captive: Mother, friend, my town)
+ok   {captor}: the alien's designation, or "that thing" (capitalised at the start of a line)
+ok   a searcher with no name to call calls out "love", never "her" (11 lines)
+ok   the missing are spoken of as "her" when no name is given
+ok   a Mask's lure names the kin it was given
+ok   the same seed picks the same lines and thoughts
+
+0 failure(s)  (2.3 s)
+# rc=0  4s (after 0s in the queue)

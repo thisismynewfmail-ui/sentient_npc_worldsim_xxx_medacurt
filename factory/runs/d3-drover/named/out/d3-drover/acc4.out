@@ -1,0 +1,25 @@
+d3-drover test_hollow_registry rc=0 5s fails=0 
+d3-drover test_hollow_panel rc=0 0s fails=0 
+d3-drover test_hollow_lines rc=0 1s fails=0 
+d3-drover test_hollow_words rc=0 16s fails=0 
+d3-drover test_hollow_devices rc=0 4s fails=0 
+d3-drover test_hollow_captive_mind rc=0 4s fails=0 
+d3-drover test_hollow_minds2 rc=1 14s fails=1 
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('drover',))
+d3-drover test_hollow_cantor2 rc=1 7s fails=3 
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 4.268 ms <= 3.0 ms (the median of 7 rounds' medians: 5.215, 4.268, 5.005, 4.088, 3.577, 4.030, 5.228; wall 4.716 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 3.638 ms <= 3.0 ms (the median of 7 rounds' medians: 4.278, 4.534, 4.942, 3.638, 3.441, 3.567, 3.399; wall 3.723 ms)
+FAIL the pure sections run in under 3 s (4.57 s)
+d3-drover test_hollow_controls_fuzz rc=1 14s fails=2 
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d3-drover test_hollow_factory_client rc=1 13s fails=1 
+FAIL every holding kind's pose is in HOLD_KINDS and is the server's hold.k (['drover: drover'])
+d3-drover test_hollow_people rc=0 40s fails=0 
+d3-drover test_hollow_standins rc=0 4s fails=0 
+d3-drover test_hollow_shaders rc=0 10s fails=0 
+d3-drover test_hollow_kind rc=0 3s fails=0 
+d3-drover test_hollow_kind rc=0 4s fails=0 
+d3-drover test_hollow_kind rc=0 4s fails=0 
+ls: cannot access 'tests/test_hollow_castes2.py': No such file or directory
+ls: cannot access 'tests/test_hollow_floor2.py': No such file or directory
