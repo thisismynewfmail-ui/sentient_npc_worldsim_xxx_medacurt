@@ -9,6 +9,7 @@
     ml), the care verbs last, no act moves her end later, the Wright's hand undoes it all;
   * the hive: wounded aliens never raise its ichor target.
 """
+from sentient.hollow import cantor as CANTOR
 from sentient.hollow import devices as DV
 from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
@@ -21,15 +22,22 @@ def ends(bed, her):
 
 
 REACH = {
-    "dry": lambda bed, her, t: her.set(thirst=0.58),
+    # (a lone bed has no Yoke, and the ledger leaves its share of the water as it stands: the share is set here; dry_mouth() below
+    #  empties the cisterns of a hive that has one)
+    "dry": lambda bed, her, t: (bed.dev.update(sat={"water": 0.2}), her.set(thirst=0.45)),
     "still": lambda bed, her, t: bed.act("valve", her.slot) if t == 5 else None,
     "warm": lambda bed, her, t: bed.act("retlast", her.slot) if t == 40 else None,
-    "plead": lambda bed, her, t: her.set(thirst=0.58, fear=0.5),
+    "plead": lambda bed, her, t: (bed.dev.update(sat={"water": 0.2}), her.set(thirst=0.45, fear=0.5)),
     "struggle": lambda bed, her, t: her.set(anger=1.0, energy=1.0),
     "despair": lambda bed, her, t: her.set(sadness=1.0, grief=1.0, fear=0.1),
     "hollow_flask": lambda bed, her, t: (bed.dev["proc"].update(crown=300.0), bed.do("collect")) if t == 1 else None,
     "verb:drip": lambda bed, her, t: her.set(thirst=0.4),
+    "verb:vials": lambda bed, her, t: (bed.stock("ichor", 500.0), bed.dev["proc"].update(crown=200.0)),
 }
+# the runner writes her thirst and her pressure from outside, just before the body's own second: the bed's feeding holds the one at
+# 0.45 and the body reckons the other anew, so neither ever reaches the machine.  marks() below proves the three stops at it.
+GOES_ON = {k: "a thirst or a pressure written from outside is gone before the machine's second; marks() proves the stops"
+           for k in ("ichor", "lumen")}
 
 
 def numbers(ctx):
@@ -96,6 +104,13 @@ def marks(ctx):
     bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, bed.now)
     s = bed.dev["proc"]["s"][0]
     ctx.check(s["ichor_ml"] == ml and s["why"] == "pressure", "a systolic pressure of 90 stops the draw")
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(20)
+    her.ah["ichor_ml"] = 300.0
+    n0 = bed.made("ichor")
+    bed.run(10)
+    ctx.check(bed.made("ichor") - n0 < 0.01 and bed.dev["proc"]["s"][0]["why"] == "full", "her hold says 300 ml: nothing more is drawn")
 
 
 def drip(ctx):
@@ -109,6 +124,57 @@ def drip(ctx):
     ctx.check(full["thirst"] == 0.0, "with full cisterns an hour of the draw costs her no water")
     ctx.near("half-dry cisterns slow the draw by half", half["q"], full["q"] / 2.0, rel=0.001)
     ctx.near("... and leave her half of its thirst", half["thirst"], 0.04 * 0.5 * 0.5, rel=0.001)
+
+
+def dry_mouth(ctx):
+    """Low cisterns are felt, said and shown; with full ones a woman as thirsty as the bed lets her be is not in want."""
+    seen = {}
+    for name, sat in (("full", 1.0), ("half", 0.5), ("dry", 0.0)):
+        bed = ctx.bed()
+        her = bed.put("rested")
+        her.set(thirst=0.45)
+        for _ in range(60):
+            bed.dev["sat"] = {"water": sat}
+            bed.run(1.0, hive=None)
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+        seen[name] = ("dry" in her.events, "mouth is dry" in bed.k.body_text(her.n, bed.now), v["face"]["mouth"], her.body.thirst, v)
+    ctx.check(not seen["full"][0] and not seen["full"][1], "with full cisterns no mouth is dry (%.2f)" % seen["full"][2])
+    ctx.check(seen["half"][0] and seen["half"][1] and seen["dry"][0] and seen["dry"][1],
+              "with half-dry and dry cisterns she says so, and is told so (%.2f, %.2f)" % (seen["half"][2], seen["dry"][2]))
+    ctx.check(max(x[3] for x in seen.values()) <= DV.FED_MAX + 0.01, "... and her thirst never passes what a feeding bed allows")
+    ctx.check("dry" in seen["dry"][4]["keeps"] and seen["dry"][4]["drip"] == "0 of 100 drops",
+              "the panel names the cisterns, not the power (%s)" % seen["dry"][4]["keeps"])
+    bed = ctx.bed(others=("yoke",))
+    her = bed.put("rested")
+    her.set(thirst=0.45)
+    bed.free("water", "line:water")
+    bed.run(100)
+    ctx.check(bed.dev["sat"].get("water") == 1.0 and "dry" not in her.events, "a hive with water in its cisterns: her drip runs full")
+    bed.eco["water_u"] = 0.0
+    bed.run(200)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check("dry" in her.events and v["drip"] == "0 of 100 drops",
+              "the vats run out and nobody works the beam: her drip fails with them (%s), and she knows it" % v["drip"])
+
+
+def fast(ctx):
+    """At sixty times the clock her own mood still shows: every word of the bed has a floor in real seconds too."""
+    for scale, real in ((1.0, 90), (60.0, 45)):
+        bed = ctx.bed()
+        her = bed.put("rested")
+        bed.stock("ichor", 100.0)
+        modes = []
+        for _ in range(real):
+            if not her.held or her.n is None:
+                break
+            her.set(anger=1.0, energy=1.0, fear=0.1)
+            bed.run(scale, scale=scale)
+            modes.append(her.mode)
+        n = {w: sum(1 for e in her.events if e == w) for w in ("wave", "flask", "dry")}
+        ctx.check(all(c <= 1 + len(modes) / 30.0 for c in n.values()) and n["wave"] >= 1,
+                  "at x%d no word of the bed comes oftener than every 30 real seconds (%s in %d s)" % (scale, n, len(modes)))
+        ctx.check(modes.count("struggle") >= 0.3 * len(modes),
+                  "... and an angry woman fights it (%d of %d s)" % (modes.count("struggle"), len(modes)))
 
 
 def bladder(ctx):
@@ -188,10 +254,11 @@ def hand(ctx):
     bed.stock("ichor", 500.0)
     bed.free("ichor", "stock:ichor")
     bed.dev["proc"]["crown"] = 140.0
-    n0 = bed.stock("ichor")
+    n0, sp0 = bed.stock("ichor"), dict(bed.eco["stats"].get("spoiled") or {}).get("ichor", 0.0)
     ctx.check(bed.act("backflush").ok, "with the line out the pump can be back-flushed")
     ctx.near("... what stood in the crown is gone from the bank", n0 - ECO.stock_of(bed.hive, "ichor"), 140.0, tol=0.01)
     ctx.check(bed.dev["st"]["back"] == 1 and bed.dev["st"]["fl"] == 0.0 and not bed.dev.get("tray", {}).get("ichor"), "... and the crown is burst and empty")
+    ctx.near("... and booked as spoiled", bed.eco["stats"]["spoiled"].get("ichor", 0.0) - sp0, 140.0, tol=0.01)
     n1 = ECO.stock_of(bed.hive, "ichor")
     ctx.check(bed.act("puncture").ok, "the tank can be holed")
     ctx.near("a holed tank loses 150 ml", n1 - ECO.stock_of(bed.hive, "ichor"), 150.0, tol=0.01)
@@ -213,6 +280,13 @@ def loot(ctx):
     ctx.near("two vials are 100 ml of the bank", n0 - ECO.stock_of(bed.hive, "ichor"), 100.0, tol=0.01)
     ctx.near("... and two flasks off the crown", bed.dev["proc"]["crown"], 70.0, tol=0.01)
     ctx.check(bool(bed.fx("hollow_flask")), "... with the clink of glass")
+    one = ctx.bed(mind=False)
+    one.free("ichor", "stock:ichor")
+    one.dev["proc"]["crown"] = 70.0
+    n1 = ECO.stock_of(one.hive, "ichor")
+    ctx.check(one.act("vials").ok, "one full flask can be taken")
+    ctx.near("... it is one vial, 50 ml", n1 - ECO.stock_of(one.hive, "ichor"), 50.0, tol=0.01)
+    ctx.near("... and one flask off the crown", one.dev["proc"]["crown"], 10.0, tol=0.01)
     ctx.check(bed.do("collect") and bed.dev["proc"]["crown"] < 60.0, "a Drone carries the last full one away")
     bed.dev["proc"]["crown"] = 200.0
     bed.hive["eco"]["stock"]["ichor"] = 80.0
@@ -234,25 +308,30 @@ def resume(ctx):
 
 
 def wounds(ctx):
-    """F1(6): fighting the Hollow never draws more from the women."""
-    bed = ctx.bed(mind=False)
+    """F1(6): fighting the Hollow never draws more from the women.  Three of the hive's own mend for a game day, blighted (they drink
+    twice), in a hive with ichor to spare and in one that is short."""
+    for name, ml in (("to spare", 400.0), ("short", 60.0)):
+        bed = ctx.bed(mind=False)
+        bed.free("ichor", "stock:ichor")
+        hive, idx = bed.hive, bed.H.s.npcs.index
+        hive["eco"]["stock"]["ichor"] = ml
+        ids = [bed.unit(c) for c in ("drone", "wright", "keeper")]
 
-    def want():
-        rows = ECO.needs(bed.H, bed.hive)
-        r = rows.get("ichor") if isinstance(rows, dict) else [x for x in rows if "ichor" in (x if isinstance(x, (list, tuple)) else x.values())]
-        return repr(r), ECO._targets(bed.hive, {})["ichor"]
-    before = want()
-    for u in (bed.hive.get("units") or {}).values() if isinstance(bed.hive.get("units"), dict) else bed.hive.get("units") or ():
-        if isinstance(u, dict):
-            u["hp"] = 0.1
-            u["wounded"] = True
-    bed.hive["wounded"] = 12
-    ctx.check(want() == before, "twelve wounded units leave the hive's ichor target where it was (%s)" % (before[1],))
-    ctx.check("bellows" in KS.draw_kinds() if hasattr(KS, "draw_kinds") else True, "the Bellows counts in the daily draw budget")
+        def want():
+            return CANTOR.needs_of(bed.H, hive, bed.now).get("ichor"), ECO._targets(hive, ECO.occupancy(bed.H, hive))["ichor"]
+        before = want()
+        for u in ids:
+            idx[u]["blight"] = {"until": bed.now + 9 * 1200.0}
+        rates = [CANTOR.mend(bed.H, hive, idx[u], 1200.0, bed.now) for u in ids]
+        drunk = ml - ECO.stock_of(hive, "ichor")
+        ctx.check(len(set(ids)) == 3 and all(u in hive["units"] for u in ids) and min(rates) > 0 and (drunk > 50.0) == (ml > 100.0),
+                  "ichor %s: three of its own mend for a day on %.0f ml" % (name, drunk))
+        ctx.check(want() == before and before[1] > 0, "... and what the hive wants of the women's ichor stays where it was (need %s, target %.0f ml)" % before)
+    ctx.check("bellows" in KS.draw_kinds(), "the Bellows counts in the daily draw budget")
 
 
 def checks(ctx):
-    for part in (numbers, out_of_her, one_rule, marks, drip, bladder, will, failing, hand, loot, resume, wounds):
+    for part in (numbers, out_of_her, one_rule, marks, drip, dry_mouth, fast, bladder, will, failing, hand, loot, resume, wounds):
         part(ctx)
     ctx.check(DV.KINDS["bellows"].stasis is False and not any(t[0] in ("chest", "abdomen", "pelvis") for t in DV.KINDS["bellows"].touches),
               "the sleeves touch her arms and lower legs, nothing else")

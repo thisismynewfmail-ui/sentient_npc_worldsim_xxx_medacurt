@@ -20,7 +20,7 @@ ROW = dict(
     # of the five fills a fifth), punct the tank holed, back the flasks burst: both until a Wright's hand
     st={"wv": 0.1, "pr": 0.1, "fl": 0.05, "punct": 0, "back": 0},
     session={"kind": "session", "min_h": 0.5, "cap_vol": {"ichor": 300.0}},          # (dev_bellows.Bellows.session_s)
-    exit=[({"any": [[["ah.ichor_ml", ">=", 299.5]], [["med.plasma", ">=", 0.45]], [["body.thirst", ">=", 0.7]],
+    exit=[({"any": [[["ah.ichor_ml", ">=", 299.5]], [["med.plasma", ">=", 0.45]], [["body.thirst", ">=", 0.75]],
                     [["body.sys_bp", "<", 95]]]}, ("orchard", "cradle", "berth"), "drained")],
     entry=[["med.plasma", "<", 0.1], ["med.hb", "<", 0.15], ["med.draw_h", ">=", 24.0]],
     fit={"apt": (("ledger.plasma", 1.0),), "hist": ("drained", "faint")},
@@ -48,7 +48,7 @@ ROW = dict(
            "valve": "release", "withdraw": "release", "free": "release", "sigil": "release", "override": "release",
            "puncture": "sabotage", "backflush": "sabotage", "cam": "sabotage", "rings": "sabotage", "ov_open": "sabotage",
            "ov_push": "sabotage", "vials": "loot", "rekey": "hive", "restart": "hive", "retune": "hive"},
-    effects={"sigil": "lockout:3", "puncture": "stock_spoil:ichor:150", "backflush": "stock_spoil:ichor:tray",
+    effects={"sigil": "lockout:3", "puncture": "stock_spoil:ichor:150", "backflush": "stock_spoil:ichor:session",
              "cam": "jam", "rings": "lockout:3", "vials": "take:ichor_vial:2", "override": "stop", "ov_open": "(step)",
              "ov_push": "break"},
     harsh={"on": "up", "wv": "up", "pr": "up"},

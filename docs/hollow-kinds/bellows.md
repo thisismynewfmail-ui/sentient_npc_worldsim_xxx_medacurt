@@ -45,6 +45,9 @@ a game hour's (50 clock seconds).
   pressure under 95. Her session is then over and the hive moves her on (an orchard, a cradle, a berth).
 * **The drip.** The full draw makes her thirsty by 0.04 a game hour and the drip gives it all back while the cisterns are
   full. A half-dry cistern slows the draw by half and leaves her half of that thirst.
+  The bed feeds her, so her thirst itself never passes 0.45; what low cisterns do to her is in her mouth: how thirsty she
+  is, felt a third while the drip runs full and wholly when no drop comes. Over a half of that she says so, asks for water,
+  her face shows it, and the panel names the cisterns. With the cisterns at their reserve the pump stands, too.
 * **The bladder.** While the pump runs, up to 100 ml of her own blood stands in the bladder under the bed (less with the
   pressure dial), counted in her blood loss. It is hers. When the pump stops for any reason it runs back within 20 clock
   seconds, and on every way out of the bed whatever is left is given back at once.
@@ -63,10 +66,10 @@ a game hour's (50 clock seconds).
 | Free her | release | open the bleed valve, let the bladder empty, withdraw the line, open the four latches |
 | Spring the latches | release | the override: all of that at once, loudly |
 | Puncture the ichor tank | sabotage | 150 ml of the bank lost, once, until a Wright patches it |
-| Back-flush the pump | sabotage | only with no line in anyone: the crown bursts and what stood in it is lost from the bank |
+| Back-flush the pump | sabotage | only with no line in anyone: the crown bursts and what stood in it is lost from the bank (booked as spoiled) |
 | Catch the sleeve cam | sabotage | a timing lock: the pump jams until a Wright frees it |
 | Turn the foot plate's rings, or show it a sigil | sabotage, release (the sigil) | the bed takes nobody for three game hours |
-| Take ichor vials | loot | up to two full flasks, 50 ml a vial, out of the bank |
+| Take ichor vials | loot | up to two full flasks, one vial of 50 ml for each, out of the bank |
 
 A bed stopped by the valve stays still until a Wright closes it (`restart`, 3 game hours at the latest) or a Keeper puts
 someone in. A burst crown is mended by the restart, a holed tank by a Wright's service (or unseen, after 6 game hours).

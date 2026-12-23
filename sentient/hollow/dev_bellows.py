@@ -12,7 +12,9 @@ panel's own promise (exposure) agree.  Rates are a game hour's (GH = 50 clock se
   +1 a LUMEN_ML ml.  It ends for good, whichever comes first, at: CAP_ML in the session, plasma 0.45, thirst 0.7, a
   systolic pressure under 95 (in the world).  Then her session is over and the hive is asked to move her on.
 * The drip: the draw makes her thirsty (THIRST_GH at full pace); the drip gives back as much as the cisterns can
-  (sat.water).  Dry cisterns slow the draw too.
+  (sat.water).  Dry cisterns slow the draw too.  The bed feeds her (the row's fed: the framework holds her thirst at
+  FED_MAX), so what low cisterns do to her is told by her mouth, not by a rising thirst: mouth() - how thirsty she is, and
+  how much of the drip is missing - is the one number her words, her pleading, her face and the panel read.
 * The bladder: up to BLADDER_ML of her blood is out of her while the pump runs, less with the pressure dial.  It is
   counted in her blood loss (under 0.03 of it) and is hers: whenever the pump stops - the valve, a jam, no power, the
   end of a session - it runs back into her (DRAIN_S for a full one), and on every way out whatever is left is given
@@ -66,6 +68,10 @@ FRESH = {"who": None, "ichor_ml": 0.0, "bladder_ml": 0.0, "valve": False, "out":
 LIMBS = (("l_arm", "Left arm"), ("r_arm", "Right arm"), ("l_leg", "Left lower leg"), ("r_leg", "Right lower leg"))
 WHY_WORDS = {"full": "the session's three hundred is drawn", "thirst": "she is too dry", "plasma": "her plasma is low",
              "pressure": "her blood pressure is low"}
+# an event word: at most once in so many clock seconds AND so many real ones (at 60x a clock minute is one second: a word
+# without a real floor would hold her in its mode for ever, and nothing of her own mood would show)
+EVENT = {"wave": (45.0, 30.0), "flask": (0.0, 30.0), "dry": (120.0, 40.0), "still": (0.0, 10.0), "warm": (0.0, 10.0)}
+DRY = 0.5                          # a mouth this dry is felt, said and pleaded about
 ST = {"wv": 0.1, "pr": 0.1, "fl": 0.05, "punct": 0, "back": 0}
 
 
@@ -120,16 +126,42 @@ class Bellows(Kind):
         """How far she fights the sleeves, 0..1: her will in the world, the row's constant out of it."""
         return clamp(f_(ah.get("tense"))) if isinstance(ah, dict) else 0.1
 
+    def short(self, dev):
+        """How much of the drip is missing, 0..1: what the cisterns could not give of the water it asked for."""
+        return 1.0 - clamp(f_((dev.get("sat") or {}).get("water"), 1.0))
+
+    def mouth(self, dev, thirst):
+        """How dry her mouth is, 0..1: her thirst as far as the bed lets it rise, felt a third while the drip runs full and
+        wholly when no drop comes."""
+        return clamp(clamp(f_(thirst) / DV.FED_MAX) * (0.35 + 0.65 * self.short(dev)))
+
+    def parch(self, dev, n):
+        """mouth() of her now, kept with this hold's own notes for what is asked without the machine (body_text)."""
+        dry = round(self.mouth(dev, n.body.thirst), 3)
+        rt = getattr(n, "ahold_rt", None)
+        if isinstance(rt, dict):
+            rt["parch"] = dry
+        return dry
+
+    def word(self, H, n, ah, key, now):
+        """May this event word reach her now?  Its floors (EVENT) in clock seconds and in real ones."""
+        clock, real = EVENT[key]
+        rt = getattr(n, "ahold_rt", None)
+        rt, t = rt if isinstance(rt, dict) else {}, H.s.tick_n * 0.05
+        if 0.0 <= t - f_(rt.get("ev_" + key), -1e9) < real or not every(ah, key, now, clock):
+            return False
+        rt["ev_" + key] = t                              # (this hold's own notes, never saved)
+        return True
+
     def ahead(self, hive, dev, s, plasma, thirst, tense, secs, wave=None):
         """What the next secs clock seconds do, in closed form: {"q" ichor ml, "on_s" seconds the draw runs, "rate" ml a
         clock second, "plasma", "thirst" (what is added), "bladder" (its ml at the end), "end" (why it is over, or None)}."""
         secs = max(0.0, secs)
         wave = f_(P.dial(dev, "wave"), 1.0) if wave is None else wave
-        sat = clamp(f_((dev.get("sat") or {}).get("water"), 1.0))
         rate, end = 0.0, s.get("why")
         if not (s.get("valve") or s.get("out") or end):
             rate = ML_GH / GH * self.pace(hive, dev) * wave * (1.0 - TENSE * clamp(tense))
-        dry = THIRST_GH / ML_GH * (1.0 - sat)              # her thirst for each ml the drip does not make good
+        dry = THIRST_GH / ML_GH * self.short(dev)          # her thirst for each ml the drip does not make good
         q = on_s = 0.0
         if rate > 0.0:
             room, end = CAP_ML - f_(s.get("ichor_ml")), "full"
@@ -208,6 +240,7 @@ class Bellows(Kind):
         if fresher(H, n, med):
             settle(H, n, now, now - f_(ah.get("last", now), now))
         s = self.place(dev, slot, n.id)
+        s["ichor_ml"] = max(f_(s["ichor_ml"]), f_(ah.get("ichor_ml")))     # (one count, kept in two places)
         ran = bool(s.get("ran"))
         held = f_(s.get("bladder_ml"))
         if not s.get("why") and s.get("ran") and b.sys_bp < SYS_STOP:
@@ -229,10 +262,11 @@ class Bellows(Kind):
             evs.append("still")
         if held > 1.0 >= s["bladder_ml"]:
             evs.append("warm")
-        if s["ran"] and every(ah, "wave", now, 45.0):
-            evs.append("wave")
-        if b.thirst > 0.5 and every(ah, "dry", now, 120.0):
+        evs = [w for w in evs if self.word(H, n, ah, w, now)]
+        if self.parch(dev, n) > DRY and self.word(H, n, ah, "dry", now):
             evs.append("dry")
+        elif s["ran"] and self.word(H, n, ah, "wave", now):
+            evs.append("wave")
         return evs
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -251,7 +285,8 @@ class Bellows(Kind):
         self.show(hive, dev)
         s.pop("eased", None)
         tell(H, dev, ST)
-        return (["still"] if was else []) + (["warm"] if held > 1.0 >= s["bladder_ml"] else [])
+        evs = (["still"] if was else []) + (["warm"] if held > 1.0 >= s["bladder_ml"] else [])
+        return [w for w in evs if self.word(H, n, ah, w, now)]
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         settle(H, n, now, dtc, regen=True)
@@ -484,12 +519,12 @@ class Bellows(Kind):
         """Her modes: the sleeves' slow waves lull (drift), a dry mouth pleads, a calm eye follows the drops up into the
         flasks (watch), a frightened or angry one pulls against the hoops (struggle)."""
         wv = f_((c.get("st") or {}).get("wv"))
-        th = f_(cm.get("bel_th"), 0.15)
+        dry = f_(cm.get("bel_dry"))
         lull = min(0.35, c["held_d"] / 1200.0) * wv
         return {
             "struggle": d["resist"] + (0.0 if wv > 0.0 else -0.15),
             "drift": d["numb"] + lull + 0.3 * c["tired"] + (0.15 if c.get("night") else 0.0) - 0.3 * c["F"],
-            "plead": max(d["plead"], -0.4 + 1.6 * th),
+            "plead": max(d["plead"], -0.4 + 1.3 * dry),
             "watch": d["watch"] + 0.15 + (0.15 if wv <= 0.0 else 0.0),
             "endure": d["endure"],
             "despair": d["despair"],
@@ -499,8 +534,8 @@ class Bellows(Kind):
         """What it does to her, second by second."""
         w = n.d.get("hollow_where")
         b, m = n.body, n.mind
-        cm["bel_th"] = round(b.thirst, 3)
         dev = H.devices.get(ah.get("dev"))[1] or {}
+        dry = cm["bel_dry"] = self.parch(dev, n)
         st, s = dev.get("st") or {}, self.look(dev, int(ah.get("slot", 0) or 0))
         wv, pr = f_(st.get("wv")), f_(st.get("pr"))
         if wv > 0.0:
@@ -508,8 +543,8 @@ class Bellows(Kind):
                        "the sleeves climb my arms, over and over", w, now)
             if c["held_d"] > 120.0:                      # (a slow wave a body cannot help but breathe with)
                 m.approach("anxiety", max(0.0, 0.25 - 0.1 * wv), 0.01, None, "my breath keeps falling in with it", w, now)
-        if b.thirst > 0.45:
-            m.approach("discomfort", 0.2 + 0.5 * (b.thirst - 0.45), 0.04, None, "my mouth is dry", w, now)
+        if dry > DRY:
+            m.approach("discomfort", 0.2 + 0.4 * (dry - DRY), 0.04, None, "my mouth is dry", w, now)
         if f_(self.med(n, None).get("plasma")) > 0.2:
             m.approach("fear", 0.2, 0.02, None, "there is less of me than there was", w, now)
 
@@ -521,7 +556,8 @@ class Bellows(Kind):
                        " fingers.")
         else:
             out.append("The draw is slow and does not hurt much; what frightens you is how gentle it is.")
-        if n.body.thirst > 0.5:
+        rt = getattr(n, "ahold_rt", None)
+        if isinstance(rt, dict) and f_(rt.get("parch")) > DRY:
             out.append("Your mouth is dry: the drip is not keeping up.")
         return " ".join(out)
 
@@ -571,6 +607,8 @@ class Bellows(Kind):
             keeps = "The valve is open. Her blood is running back." if bl > 1.0 else "The valve is open and the bladder empty."
         elif eased:
             keeps = "Her body is failing. The sleeves have gone slack until she is steadier, and her blood runs back."
+        elif not on and ECO.running(dev) and sat <= 0.02:
+            keeps = "The cisterns are dry. The pump stands, and no drop comes to her lips."
         elif not on:
             keeps = "The pump stands still." if not ECO.running(dev) else "The deck gives it no power."
         elif tense > 0.3:
@@ -596,12 +634,12 @@ class Bellows(Kind):
             "keeps": keeps,
             "rate": "%.0f ml an hour" % rate if on else "nothing",
             "left": T.held_words(room / rate * GH) if on else "-",
-            "drip": "%d of 100 drops" % round(100 * sat) if on else "closed",
+            "drip": "%d of 100 drops" % round(100 * sat) if on or (nid and sat < 1.0 and ECO.running(dev)) else "closed",
             "pace": "%.1f a minute" % (hz * 60.0) if on else "still",
             "loop": "short: the bladder stays empty" if s["short"] else "long: %d ml of her blood out" % round(bl),
             "tense": round(tense, 2),
             "wave": {"hz": round(hz, 3), "amp": round(0.9 * press, 2) if on else 0.0, "ph0": 0.0},
-            "face": {"brow": round(clamp(0.2 + 0.8 * tense), 2), "eyes": 0.3 if tense < 0.3 else 0.9, "mouth": round(clamp(thirst), 2)},
+            "face": {"brow": round(clamp(0.2 + 0.8 * tense), 2), "eyes": 0.3 if tense < 0.3 else 0.9, "mouth": round(self.mouth(dev, thirst), 2)},
             "crown": [round(clamp(crown / FLASK_ML - i), 2) for i in range(FLASKS)],
             "full": int(crown / FLASK_ML + 1e-9), "crown_ml": crown,
             "sleeve": {"cells": [round(clamp(0.5 + 0.5 * math.sin(math.tau * (hz * now - i / 6.0))) * press, 2) if on else 0.0
@@ -676,12 +714,11 @@ class Bellows(Kind):
         dev.setdefault("st", {})["punct"] = 1           # (its effect spoils the bank)
 
     def do_backflush(self, H, hive, dev, slot, arg, by, conn):
-        """The crown's ichor is the bank's: it stands in the tray for the moment its effect spoils it there."""
+        """The crown's ichor is the bank's: named as this session's yield, which its effect takes out of the bank and books
+        as spoiled."""
         pr = dev.setdefault("proc", {})
         ml = min(f_(pr.get("crown")), ECO.stock_of(hive, "ichor")) if ECO.is_v2(hive) else 0.0
-        if ml > 0.0:
-            hive["eco"]["stock"]["ichor"] = round(ECO.stock_of(hive, "ichor") - ml, 6)
-            dev.setdefault("tray", {})["ichor"] = ml
+        pr.setdefault("yield", {})["ichor"] = ml
         pr["crown"] = 0.0
         self.halt(dev)
         dev["st"]["back"] = 1
@@ -701,9 +738,16 @@ class Bellows(Kind):
     do_sigil = do_rings
 
     def do_vials(self, H, hive, dev, slot, arg, by, conn):
-        if not self.take_flasks(H, dev, VIALS):
+        """As many vials as flasks lifted, their ichor out of the bank."""
+        full = min(VIALS, int(f_((dev.get("proc") or {}).get("crown")) / FLASK_ML + 1e-9))
+        if full <= 0:
             return "No flask is full."
+        got = ECO.take_loot(H, hive, dev, "take:ichor_vial:%d" % VIALS, by, n=full)
+        if not got.get("ok"):
+            return T.WHY["nothing_left"]
+        self.take_flasks(H, dev, got["n"])
         self.level(dev)
+        return P.Done(items=got["items"])
 
     # ================================================================================================= the table
     controls = P.Controls(
@@ -776,7 +820,7 @@ class Bellows(Kind):
             Verb("puncture", "sabotage", label="Puncture the ichor tank", hold=1.0, noise=("hiss", 0.3), effect="stock_spoil:ichor:150",
                  alarm=Alarm(found=0.05, noise=("hiss", 0.3)),
                  when=lambda c: "It is holed already." if c.v["tank"] == "holed" else None if c.v["stock"] > 0 else "The tank is dry."),
-            Verb("backflush", "sabotage", label="Back-flush the pump", hold=1.0, needs="safe_circuit", effect="stock_spoil:ichor:tray",
+            Verb("backflush", "sabotage", label="Back-flush the pump", hold=1.0, needs="safe_circuit", effect="stock_spoil:ichor:session",
                  alarm=Alarm(now=0.05, found=0.05, noise=("shatter", 0.7)),
                  when=lambda c: "The crown is burst already." if c.v["glass"] == "burst" else None if c.v["safe"] else "Only with the line withdrawn."),
             Verb("cam", "sabotage", label="Catch the sleeve cam", effect="jam", alarm=Alarm(now=0.05, found=0.05, noise=("clank", 0.5)),

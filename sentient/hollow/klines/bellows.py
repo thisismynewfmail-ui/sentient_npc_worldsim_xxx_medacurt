@@ -101,7 +101,7 @@ THOUGHTS = {
     "bellows.despair": ["It would be easier if it were cruel.", "Who has my shawl now?", "Three hundred of something. Then three hundred more."],
     "bellows.watch": ["Every drop goes past the same knuckle of bone.", "A Drone took two flasks. It limped.", "Somebody built this. Somebody measured an arm."],
     "bellows.wave": ["Wrist. Elbow. There.", "It's slower than it was. Or I am.", "In when it holds, out when it lets go."],
-    "bellows.flask": ["Five to a crown. I've filled that many.", "It weighs what a hen's egg weighs. I think.", "That was my morning."],
+    "bellows.flask": ["Five to a crown. I've filled that many.", "It weighs what a full thimble weighs. I think.", "That was my morning."],
     "bellows.still": ["Don't let them see I've noticed.", "Someone touched the valve. Someone with hands.", "So it can be stopped."],
     "bellows.warm": ["Like coming in to a fire.", "Colour in my nails again.", "It kept it warm for me. How odd."],
     "bellows.dry": ["Suck a pebble. There are no pebbles.", "Snow. Think of snow.", "I counted sixty between drops. It was forty before."],
