@@ -97,7 +97,7 @@ THOUGHTS = {
     "ganglion.scream": ["It hurt them. I felt it hurt them.", "One more like that, from anyone, and the crowns will slip.", "I didn't know I had that in me."],
     "ganglion.drift": ["Lift, bring... no, that's theirs.", "Somebody's dreaming down there and it's nicer than mine.", "Warm hands. Just warm hands."],
     "ganglion.fear": ["Say my name. Say my name. What is my name.", "They're using my voice to think with.", "Find the door. The yellow one. Where's the door?"],
-    "ganglion.despair": ["I was good with messages. That's the joke.", "Every one of them had a mother and a direction.", "Nobody will ever write this down."],
+    "ganglion.despair": ["I was good with messages. That's the joke.", "Every one of them had a name and a direction.", "Nobody will ever write this down."],
     "ganglion.glimpse": ["Eleven steps. Remember eleven.", "It sees heat. It saw where I was sitting.", "There's a way round behind that wall."],
     "ganglion.order": ["If I'd sneezed, would she have been spared?", "They were quick with that one.", "Short word. Long walk."],
     "ganglion.eased": ["Is this what my head sounds like?", "They'll come and fix it. Not yet. Not yet.", "I can feel my feet."],

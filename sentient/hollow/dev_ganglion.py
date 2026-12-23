@@ -682,7 +682,7 @@ class Ganglion(Kind):
             Verb("tap", "care", on="slot", label="Tap a pattern on her palm plate", fx="tap", cd=60.0, arg=ArgSpec.keys("hope", "together", "wait"),
                  when=lambda c: None if c.n is not None else "She is beyond your sight."),
             Verb("filaments", "release", on="slot", label="Lift the filaments", do="do_filaments",
-                 when=lambda c: "They are lifted." if not c.v["fil"] else None if c.v["sh"] else "Shunt the junction first."),
+                 when=lambda c: "They are lifted." if not c.v["fil"] else None if c.v["sh"] or c.v["broken"] else "Shunt the junction first."),
             Verb("free", "release", on="slot", label="Free her palms", fx="free", when=lambda c: "Lift the filaments first." if c.v["fil"] else None),
             Verb("cap", "sabotage", label="Unscrew the cap", hold=2.0, needs="metal", do="do_cap", effect="(step)",
                  when=lambda c: None if c.v["capped"] else "The cap is off."),
@@ -691,8 +691,8 @@ class Ganglion(Kind):
                  when=lambda c: "The nerve is silent already." if c.v["silent"] else None if c.v["gnd"] == 1 and c.v["dark"] >= 1.0
                  else "Wait for the plates to go dark.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
-                  Step("shunt", done=lambda v: bool(v["sh"])),
-                  Step("filaments", done=lambda v: not v["fil"], ready=lambda v: bool(v["sh"]), why="Shunt the junction first."),
+                  Step("shunt", done=lambda v: bool(v["sh"] or v["broken"])),          # (a broken knot carries nothing: nothing to shunt)
+                  Step("filaments", done=lambda v: not v["fil"], ready=lambda v: bool(v["sh"] or v["broken"]), why="Shunt the junction first."),
                   Step("free", done=lambda v: v["occ"] is None, ready=lambda v: not v["fil"], why="Lift the filaments first.")]),
               Seq("ground", "sabotage", on="device", label="Ground the knot", steps=[
                   Step("cap", done=lambda v: not v["capped"]),
