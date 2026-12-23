@@ -685,7 +685,7 @@ class Ganglion(Kind):
         tabs={
             "held": [
                 W.lamp("feeling", "The knot", {"calm": ("Green: calm", 0), "fear": ("White: fear", 1), "anger": ("Red-violet: anger", 2),
-                                               "hope": ("Amber: hope", 0), "none": ("Unlit", 0)}, src="fn:feeling",
+                                               "hope": ("Amber: hope", 0), "none": ("Nobody's", 0)}, src="fn:feeling",
                        tip="It takes on what she feels. The hive reads it as weather.", scope="slot"),
                 W.meter("fid", "Fidelity", src="fn:fid", lo=0, hi=1, tip="What gets through her as it was sent.", scope="slot"),
                 W.meter("strain", "Nerve strain", src="fn:ns", lo=0, hi=1, marks=[(NS_STOP, "rotation", 2)],

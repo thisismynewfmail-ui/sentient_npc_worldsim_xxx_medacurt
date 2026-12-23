@@ -59,6 +59,13 @@ const JOINT = skin(2.0, -0.6, 1.12);
 // the way round the knot: out of each root under it, over its flank and its brow, into the stalk
 const ROUND = [1, -1].map((s) => [[s * 0.36, 1.2, 0.34], ...[[2.42, 0.1], [2.0, -0.6], [1.45, -0.98], [0.9, -1.12], [0.45, -1.2]].map(([p, a]) => skin(p, s > 0 ? a : Math.PI - a, 1.06)), [s * 0.05, 2.9, 0.06]]);
 
+// the trunks by which the orders leave: out of the knot's crown and flanks, slung through the air, into the roof and the wall
+const TRUNK = [
+  [skin(1.62, -0.86, 0.93), skin(1.6, -0.84, 1.12), [0.74, 2.26, -0.62], [0.86, 2.5, -0.6], [0.8, 2.82, -0.42], [0.74, 2.99, -0.36]],
+  [skin(1.5, -2.42, 0.93), skin(1.5, -2.42, 1.13), [-0.84, 2.36, -0.52], [-0.94, 2.62, -0.48], [-0.82, 2.86, -0.34], [-0.8, 2.99, -0.3]],
+  [skin(1.3, -0.3, 0.93), skin(1.3, -0.28, 1.12), [1.13, 2.4, 0.02], [1.12, 2.26, 0.22], [1.04, 2.26, 0.4], [1.02, 2.27, 0.5]],
+  [skin(1.75, -2.9, 0.93), skin(1.75, -2.88, 1.12), [-1.12, 2.16, 0.0], [-1.14, 2.0, 0.2], [-1.05, 1.98, 0.4], [-1.03, 1.98, 0.5]]];
+
 // a hose of the body's own: soft segments between rings, widening where it grows into what it meets
 const ringed = (path, r, radial, nseg) => sweep(path, (t) => r * (1 + 0.16 * Math.cos(t * nseg * Math.PI) + 0.7 * Math.pow(1 - t, 12) + 0.5 * Math.pow(t, 14)), { radial, nseg, q: 1 });
 // (one ribbon of filaments()'s two: half the triangles, so twice the points along it)
@@ -79,6 +86,8 @@ function tangle(q) {
     for (const p of pts) if (p[1] < 2.12 && Math.abs(p[0]) < 0.46) p[1] = 2.12 + 0.03 * r();            // (nothing of it hangs through the hollow over her head)
     list.push(metres(single(filaments([pts], { w: 0.009 + 0.011 * r(), q: q < 0.7 ? 0.5 : 0.85 })), span(pts)));
   }
+  // (and out by the trunks: a line of light along the open side of each, its beads going the way the orders go)
+  for (const p of TRUNK) list.push(metres(sweep(p.map((v, i) => [v[0], v[1] - (i ? 0.03 : 0), v[2] - (i ? 0.024 : 0)]), 0.015, { radial: 3, nseg: q < 0.7 ? 6 : 10 }), span(p)));
   for (let i = 0; i < m; i++) {                                     // (the core: rings of light about the middle, each on its own axis)
     const R = 0.1 + 0.022 * i, ax = new THREE.Euler(r() * TAU, r() * TAU, 0), pts = pathArc([0, 0, 0], R, 0, TAU * 0.92, 14).map((p) => { const v = new THREE.Vector3(...p).applyEuler(ax); return [v.x + KC[0], v.y + KC[1] + 0.05, v.z + KC[2] - 0.12]; });
     list.push(metres(single(filaments([pts], { w: 0.016, q: q < 0.7 ? 0.8 : 1.3 })), span(pts)));
@@ -259,7 +268,7 @@ const KIND = {
     // ---- the spine up the wall, rooted in the floor
     if (far) bone.push(sweep(SPINE, (t) => 0.085 - 0.02 * t, { radial: 5, nseg: 8, q: 1 }));
     else {
-      const col = spineColumn(SPINE, { q: 0.3, pitch: 0.46, scale: (t) => 1.2 - 0.2 * t, vert: { r: 0.085, h: 0.22, proc: 0.04, trans: 0.1 }, back: [0, 0, 1], discs: 0 });
+      const col = spineColumn(SPINE, { q: 0.3, pitch: 0.6, scale: (t) => 1.2 - 0.2 * t, vert: { r: 0.085, h: 0.22, proc: 0.04, trans: 0.1 }, back: [0, 0, 1], discs: 0 });
       bone.push(col.bone); chitin.push(sweep(SPINE, 0.05, { radial: 4, nseg: 7, q: 1 }));
     }
     bone.push(rootFlare([0, 0, 0.42], [0, 1, 0], 0.085, { q: far ? 0.3 : 0.6, seed: 9, spread: 2, h: 0.2, roots: 3 }));
@@ -269,17 +278,17 @@ const KIND = {
       for (const s of [1, -1]) {
         const side = (a) => (s > 0 ? a : Math.PI - a), k = s > 0 ? 1 : 0.96;
         const p = [[s * 0.05, y, z], [s * 0.3, y - 0.01 + 0.03 * i, 0.4], skin(pb, side(0.32), 1.1 * k), skin((pb + pt) / 2, side(-0.25), 1.07), skin(pt, side(-az * 0.75), 1.04), skin(pt + 0.1, side(-az), 0.97)];
-        bone.push(ribBand(p, w, { q: far ? q : 0.8, segs: 11, tip: 0.08, radial: 6, keelSide: s, up: [0, 1, 0] }));
+        bone.push(ribBand(p, w, { q: far ? q : 0.8, segs: 13, maxSegs: 9, tip: 0.08, radial: 6, keelSide: s, up: [0, 1, 0] }));
       }
       if (far || i !== 1) bone.push(boneKnot([0, y, z - 0.01], 0.09, { q: 0.45, seed: 30 + i, sx: 1.3 }));
     });
     // ---- the roots, up out of the floor and into the knot; the stalk by which it hangs from the roof
     ROOT.forEach((p, i) => {
-      const c = conduit(p, (t) => (i ? 0.062 : 0.082) + 0.04 * t * t - 0.012 * Math.sin(t * 9), { q: far ? 0.3 : 0.42, ribs: 6, collarEvery: far ? 0 : 0.62, flare: [0.6, 0.75], seed: 3 + i * 4, spines: 0 });
+      const c = conduit(p, (t) => (i ? 0.062 : 0.082) + 0.04 * t * t - 0.012 * Math.sin(t * 9), { q: far ? 0.3 : 0.38, ribs: 5, collarEvery: far ? 0 : 0.62, flare: [0.6, 0.75], seed: 3 + i * 4, spines: 0 });
       chitin.push(c.sheath); bone.push(c.collars);
       chitin.push(rootFlare(p[0], [0, 1, 0], 0.085, { q: far ? 0.3 : 0.6, seed: 4 + i, spread: 2.1, h: 0.16, roots: 4 }));
     });
-    chitin.push(sweep(STALK, (t) => 0.15 - 0.05 * Math.sin(t * Math.PI), { radial: far ? 5 : 9, nseg: 4, q: 1 }), rootFlare([0, 2.995, 0.1], [0, -1, 0], 0.13, { q: far ? 0.3 : 0.75, seed: 5, spread: 2.2, h: 0.14, roots: 3 }));
+    chitin.push(sweep(STALK, (t) => 0.15 - 0.05 * Math.sin(t * Math.PI), { radial: far ? 5 : 9, nseg: 4, q: 1 }), rootFlare([0, 2.995, 0.1], [0, -1, 0], 0.13, { q: far ? 0.3 : 0.45, seed: 5, spread: 2.2, h: 0.14, roots: 3 }));
     // ---- the scutes: black plates out of the stalk, closed over the knot like a hand, each ending in a thorn that stands off it;
     // the light shows between them. A brow of bone along the edge that leans over her
     SCUTES.forEach(([az, p0, p1, w], i) => {
@@ -288,8 +297,13 @@ const KIND = {
     });
     const brow = []; for (let i = 0; i <= 8; i++) { const f = i / 8, a = -3.05 + 2.96 * f; brow.push(skin(1.86 + 0.16 * Math.sin(f * 9) * (0.4 + f), a, 1.05)); }
     bone.push(ribBand(brow, 0.05, { q: far ? 0.4 : 0.85, maxSegs: 18, tip: 0.25, head: 1.0, keel: 0.4, twist: 0, up: [0, 1, 0] }));
+    // ---- the trunks: a sheath slit open along its underside, a cuff where it enters the rock
+    TRUNK.forEach((p, i) => {
+      cart.push(ringed(p, 0.036, far ? 3 : 4, far ? 6 : 12));
+      chitin.push(rootFlare(p[5], i < 2 ? [0, -1, 0] : [0, 0, -1], 0.05, { q: 0.3, seed: 50 + i, spread: 1.7, h: 0.08, roots: 3 }));
+    });
     // ---- the way round the knot (dark until the junction is shunted), its joint in a claw of bone
-    for (const p of ROUND) cart.push(ringed(p, 0.03, far ? 3 : 5, far ? 9 : 22));
+    for (const p of ROUND) cart.push(ringed(p, 0.03, far ? 3 : 5, far ? 9 : 18));
     bone.push(boneKnot(JOINT, 0.06, { q: 0.5, seed: 44 }));
     // ---- the seat: the tail of the same spine comes up out of the floor under it; four ribs spread from it into a pan, a hide of
     // cartilage lies on them, and three more ribs carry her soles
@@ -297,7 +311,7 @@ const KIND = {
     pan.frame.dispose(); cart.push(pan.pad.scale(1, 1, 0.76).translate(0, SEAT_Y - 0.48, SEAT_Z + 0.022));
     if (far) bone.push(sweep(TAIL, 0.07, { radial: 5, nseg: 5, q: 1 }));
     else {
-      bone.push(spineColumn(TAIL, { q: 0.35, pitch: 0.17, scale: (t) => 1.25 - 0.45 * t, vert: { r: 0.075, h: 0.12, proc: 0.03, trans: 0.05 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
+      bone.push(spineColumn(TAIL, { q: 0.3, pitch: 0.21, scale: (t) => 1.25 - 0.45 * t, vert: { r: 0.075, h: 0.12, proc: 0.03, trans: 0.05 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
       chitin.push(sweep(TAIL, (t) => 0.062 - 0.012 * t, { radial: 6, nseg: 7, q: 1 }));
     }
     chitin.push(rootFlare([0, 0, 0.3], [0, 1, 0], 0.13, { q: far ? 0.3 : 0.55, h: 0.2, spread: 2.6, roots: 6, seed: 21 }));
