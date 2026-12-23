@@ -1,15 +1,22 @@
-"""The KindSpec registry (sentient/hollow/kindspec.py and kspec/*: the per-kind contract), with no world:
+"""The KindSpec registry (sentient/hollow/kindspec.py and kspec/*: the per-kind contract) over its 47 kinds - v1's 14
+and the factory's 33, each of those a stub (live False: no hive builds one) until its package sets it live - with no
+world.  Nothing here knows which of the 33 are live today: every check holds whatever their rows say.
 
-  * R-3: every row validates at import - strictly, as every row here is live (every field a kind needs, and every field
-    a holding kind needs); the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a verb
-    class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is not
-    one a slot, a stub missing what a stub must give, a v2 override where it may not be;
-  * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), and
-    the 14 kinds' anchor blocks where their rows say (ids 471-484 in kspec.KINDS order, label, shape, colour, light);
+  * R-3: every row validates at import - a live one strictly (every field a kind needs, and every field a holding kind
+    needs), a stub leniently; the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a
+    verb class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is
+    not one a slot, a stub missing what a stub must give, a v2 override where it may not be;
+  * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), the
+    factory's 34 after them (485-517 the kinds' anchors, 518 the console socket), and every kind's anchor block where its
+    row says (label, shape, colour, light);
+  * the factory's 33 in every shared registry (WP-31): each kind's row, class, word module, test module, client entry,
+    pose and page are there and say the same, and so do the generator's table (hive2/table.py: shape, places, tier, at
+    least one in every hive) and the allocator's model (tests/data/registry47_model.json); a stub's modules are empty,
+    a live kind's are not (its verbs come from its controls, its will flags are read, its lines are written);
   * the DSL: defaults, the world-only body, junk, the lazy roll, the waiver; audit 3.4: compile_rule(rule)(ctx) equals
     test(rule, ctx) - and draws the same random numbers - on 2,000 seeded rules and contexts;
   * R-1: the anchor blocks are the rows' (set(blocks.HOLLOW_DEVICE) == set(SPECS), each block's label, shape, colour
-    and light the row's);
+    and light the row's); the kinds a hive builds are the live ones alone;
   * R-2 (today's values, exact since WP-13): set(devices.KINDS) == set(SPECS), and every registered kind - dev_basic's
     bones (which copy their row: dev_basic.from_spec, no literal left in them) and the dev_*.py classes over them -
     equals its row (label, noun, describe, slots, pose, free_label/free_s, holds, capacity, draw, passage, verbs, harsh,
@@ -19,7 +26,8 @@
     in both generators - the words they must name and must not, every touch a light pressure on the parts decided (the
     echo's head 0.1, the Maw's hands 0.2, the memory loom's head and forearms 0.1);
   * R-10: devices.CROWNED == kindspec.CROWNED; the kinds whose places are the hive's stock (Devices.capacity, v1
-    hive_gen.CAPTIVE_KINDS, v2 hive2/table.KEEPING) are the rows that hold and count (holds and capacity);
+    hive_gen.CAPTIVE_KINDS) are the rows that hold and count (holds and capacity); the factory layout's places
+    (hive2/table.KEEPING) are every kind that holds, the ones she only passes through too;
   * R-11's tables, world-free: the registry's exits, gates and lists against tests/fixtures/cantor_v1.py's verbatim
     v1 decisions (_stock's chain, _staff, _rested, the gallery's, first_station, _prefill's favourites, the crown's
     order, update_held's flags) on thousands of seeded women and hives - the same choices, the same random draws;
@@ -31,13 +39,20 @@
     vitals, the 32 documented modes) and the content words of every row's text;
   * R-12: tools/dump_kindspec.py --out <scratch> writes valid JSON equal to kindspec.dump(), which round-trips; a path
     inside the repository is refused;
+  * the 13 things the factory's machines give a hand that reaches into them (integration.md 3.6): each an item with a
+    drawn sprite, what it is good for in life.body's own effects, and Hush Resin good for nothing on a person;
   * kindspec imported in a clean interpreter loads nothing of the game but its own rows.
+
+The suite's own time is CPU time: a machine busy with other suites never fails it.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_registry.py [seed]
 """
+import ast
 import contextlib
 import copy
+import importlib
 import importlib.util
+import inspect
 import io
 import json
 import math
@@ -59,6 +74,18 @@ FAILS = []
 V1_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
             "rest", "nexus")
 HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo")
+# the factory's 33 in the selection's order (plan.md Appendix B): their anchor blocks are 485-517 in this order, and 518 is
+# the socket of a further place or console.  Never reordered: every saved factory keeps these numbers
+FACTORY = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
+           "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost", "lattice",
+           "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye", "mirrorhands",
+           "throatway", "vigil", "ganglion")
+ALL_KINDS = V1_KINDS + FACTORY
+CROWN = ("loom", "dynamo", "stepmill", "galley")    # forced labour: only a crowned woman works these
+# what the machines give a hand that reaches into them (integration.md 3.6), and what each may do for a person
+ITEMS_3_6 = {"haem_flask": (), "clot_silk": ("stop_bleeding", "heal_part"), "ichor_vial": ("heal_part", "pain"),
+             "serum_vial": ("cure_poison",), "bloom_flask": (), "hush_resin": (), "hive_band": (), "mimic_reel": (),
+             "design_slate": (), "hand_spool": (), "drip_flask": ("food",), "home_gel": ("food",), "voice_reed": ()}
 # what decisions.md, the errata and the audit allow the rows whose text WP-08 decided (A1 / D-2 the echo, A2 / D5 / D-5 the maw, D4 / D-6 the
 # memory loom), in both generators: every touch a light pressure on one of these parts, at most this much; the describe
 # names what was decided and none of the words of what was removed
@@ -112,6 +139,34 @@ def refused(fields, what, needle=None):
     return check(False, "refused: %s - it was accepted" % what)
 
 
+# the time bounds, as shares of processor()'s fixed work: on an idle machine 1.5 s for R-11's fixture hives and 3 s for all of
+# it with the game's imports (economy_minds.md 4.6)
+R11_SHARE, SUITE_SHARE = 90, 175
+
+
+def processor(fn):
+    """(processor seconds of fn(), the same as a share of a fixed piece of work done here just before and after): a machine
+    busy with other suites runs everything in up to twice the processor time, the fixed work too, so a bound on the share
+    fails for slower code and never for a busy machine."""
+    def fixed():
+        t = time.process_time()
+        rows = [{"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}} for i in range(6000)]
+        n = 0
+        for r in range(4):
+            for i, d in enumerate(rows):
+                d["v"] = d.get("v", 0.0) * 0.5 + (d["st"]["a"] * 7 + r) % 11
+                n += d["v"] > 5.0
+            rows.sort(key=lambda d: d["v"])
+            n += len(json.dumps(rows[:1500])) + len(copy.deepcopy(rows[:300]))
+        return time.process_time() - t
+    a = [fixed(), fixed()]
+    t0 = time.process_time()
+    fn()
+    dt = time.process_time() - t0
+    a += [fixed(), fixed()]
+    return dt, dt / max(1e-6, sum(a) / 4)
+
+
 def fixture():
     spec = importlib.util.spec_from_file_location("cantor_v1", os.path.join(ROOT, "tests", "fixtures", "cantor_v1.py"))
     m = importlib.util.module_from_spec(spec)
@@ -135,6 +190,29 @@ def stub(**over):
     return r
 
 
+@contextlib.contextmanager
+def lives(on=()):
+    """The registry with v1's 14 kinds and the factory kinds `on` live - whatever the rows say today - so what a check
+    says of a hive's kinds holds before and after a kind's package sets its row live."""
+    was = {k: K.SPECS[k]["live"] for k in FACTORY}
+    try:
+        for k in FACTORY:
+            K.SPECS[k]["live"] = k in on
+        yield
+    finally:
+        for k, v in was.items():
+            K.SPECS[k]["live"] = v
+
+
+def v1_alone(fn):
+    """The section runs over v1's 14 live kinds: exact answers, whichever factory kinds are live."""
+    def run(*a, **kw):
+        with lives():
+            return fn(*a, **kw)
+    run.__name__ = fn.__name__
+    return run
+
+
 # ====================================================================== shared numbers
 @guarded
 def shared_numbers():
@@ -150,15 +228,15 @@ def shared_numbers():
     m = re.search(r"`hold\.m` \(mode\) drives the head, eyes and struggle:(.*?)Unknown modes", text, re.S)
     doc = tuple(w.strip(" .\n") for w in m.group(1).replace("\n", " ").split(",")) if m else ()
     check(K.DOC_MODES == doc, "the 32 documented hold.m modes are docs/hollow.md's (%d)" % len(doc))
-    check(len(K.FACTORY_KEYS) == 33 and len(set(K.FACTORY_KEYS)) == 33 and not set(K.FACTORY_KEYS) & set(V1_KINDS),
-          "the 33 factory keys are distinct and new")
+    check(set(K.FACTORY_KEYS) == set(FACTORY) and len(K.FACTORY_KEYS) == len(set(FACTORY)) == 33 and
+          not set(FACTORY) & set(V1_KINDS), "the 33 factory keys are distinct and new")
 
 
 # ====================================================================== R-3: every row validates
 @guarded
 def rows_validate():
-    check(K.BLOCK_ORDER == V1_KINDS, "kspec.KINDS: the 14 v1 kinds in block order")
-    check(set(K.SPECS) == set(V1_KINDS), "SPECS holds the 14 rows")
+    check(K.BLOCK_ORDER == ALL_KINDS, "kspec.KINDS: the 14 v1 kinds, then the factory's 33 in the selection's order")
+    check(set(K.SPECS) == set(ALL_KINDS), "SPECS holds the 47 rows")
     for k in V1_KINDS:
         raw = raw_row(k)
         row = K._K(**raw)
@@ -174,7 +252,21 @@ def rows_validate():
                   "%s: a fixture: no slots, capacity, body or mind" % k)
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
-    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-484 in KINDS order")
+    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
+    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
+    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
+    compiled = ("verbs", "effects")
+    for k in FACTORY:
+        raw = raw_row(k)
+        row, got = K._K(**raw), K.SPECS[k]
+        need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
+        miss = [f for f in need + ("live", "alien") if f not in raw]
+        bad = [f for f in row if f not in compiled and row[f] != got[f]] + ["no %s" % f for f in miss]
+        bad += ["verb %s: %s, its controls say %s" % (v, c, got["verbs"].get(v)) for v, c in row["verbs"].items()
+                if got["verbs"].get(v) != c]
+        bad += ["a %s row" % ("live" if got["live"] else "stub")] if got["live"] is not (raw.get("live") is True) else []
+        check(not bad, "%s: its row validates (%s) and is what SPECS holds (%s)"
+              % (k, "live, strictly" if row["live"] else "a stub, leniently", "; ".join(bad[:4]) or "every field"))
 
 
 # ====================================================================== the id pin (audit 3.2)
@@ -188,7 +280,17 @@ def block_pin():
     check(len(B.BLOCKS) >= 485, "the registry keeps at least the 485 (%d)" % len(B.BLOCKS))
     moved = [n for n, i in ids.items() if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
     check(not moved, "every one of the 485 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
-    for k in V1_KINDS:
+    new = ["hdev_" + k for k in FACTORY] + ["hollow_socket"]
+    moved = [n for i, n in enumerate(new, 485) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
+    check(not moved and len(B.BLOCKS) >= 519 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
+          "the factory's 34 after them: 485-517 the 33 anchors in the selection's order, 518 the console socket (%s; %d "
+          "blocks in all)" % (", ".join(moved[:5]) or "every one", len(B.BLOCKS)))
+    so = B.BY_NAME.get("hollow_socket") or {}
+    check(so.get("furniture") == "hdev" and so.get("shape") == "stool" and so.get("id") == B.HOLLOW_SOCKET
+          and B.HOLLOW_SOCKET not in B.HOLLOW_DEVICE.values() and B.HOLLOW_SOCKET not in B.DEVICE_KIND
+          and so.get("hardness") == B.BY_NAME["hdev_frame"]["hardness"],
+          "the console socket is part of a device (hdev), no device kind of its own, as hard to break as an anchor")
+    for k in ALL_KINDS:
         b, r = B.BY_NAME.get("hdev_" + k), K.SPECS[k]["block"]
         check(b is not None and B.HOLLOW_DEVICE[k] == r["id"] == b["id"] and b["label"] == r["label"] and
               b["shape"] == r["shape"] and tuple(b["color"]) == tuple(r["rgb"]) and b["light"] == r["light"],
@@ -475,6 +577,15 @@ def compiled_equals_test(seed):
 
 
 # ====================================================================== today's values
+def _reads_flag(kind, flag, fn):
+    """R-5: the function a kind's row names as a will flag's reader ("Class.method" or a function of its module) reads it:
+    ah.get("<flag>" or kindspec.will(ah, "<flag>"."""
+    o = sys.modules["sentient.hollow." + K.SPECS[kind]["module"]]
+    for part in fn.split("."):
+        o = getattr(o, part, None)
+    return callable(o) and bool(re.search(r"""(ah\.get\(|will\(\s*\w+,\s*)["']%s["']""" % re.escape(flag), inspect.getsource(o)))
+
+
 @guarded
 def todays_values():
     from sentient.hollow import devices as D
@@ -583,13 +694,9 @@ def todays_values():
     will = {(k, fl) for k in HOLDING for fl in S[k]["mind"]["will"].values()}
     check(will == {("loom", "resist"), ("memory", "shield"), ("organ", "break"), ("echo", "silence"), ("dynamo", "resist")},
           "the will flags are captive_mind._will's five")
-    import inspect
     for k, rd in K.WILL_READS.items():
-        mod = sys.modules["sentient.hollow." + S[k]["module"]]
         for fl, fn in rd.items():
-            cls, meth = fn.split(".")
-            srcs = inspect.getsource(getattr(getattr(mod, cls), meth))
-            check('ah.get("%s"' % fl in srcs, "%s: %s reads the will flag %s (WILL_READS)" % (k, fn, fl))
+            check(_reads_flag(k, fl, fn), "%s: %s reads the will flag %s (R-5: WILL_READS)" % (k, fn, fl))
 
 
 # ====================================================================== R-11's tables (world-free)
@@ -626,6 +733,7 @@ def _reg_stock(kind, med, fail, ease, read_idx, read_rec, doctrine, rng):
 
 
 @guarded
+@v1_alone
 def v1_tables(seed):
     fx = fixture()
     from sentient.hollow import devices as D
@@ -708,8 +816,9 @@ def v1_tables(seed):
     check(not bad and K.crown_order({}.get("power", 1.0)) == fx.work_order({}.get("power", 1.0)) == ("loom", "dynamo"),
           "holds._work_devs' order == crown_order(power) on %d powers - the wheel first under 0.6, a falsy power (None, "
           "0, '') as low as v1's `or 0.0`, a hive without one not low (%s)" % (len(pw), bad or "every one"))
-    check(K.CROWNED == fx.CROWNED == D.CROWNED and K.CROWNED + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
-          "CROWNED == devices.CROWNED; the crown walks her to CROWNED + the feeders (cantor._order)")
+    v1c = tuple(k for k in K.CROWNED if k in V1_KINDS)
+    check(K.CROWNED == D.CROWNED and v1c == fx.CROWNED and v1c + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
+          "CROWNED == devices.CROWNED; in a v1 hive the crown walks her to %s + the feeders (cantor._order)" % (v1c,))
     check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),
           "recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)")
     def sw(f):
@@ -733,6 +842,7 @@ def _walkers(occ, st):
 
 
 @guarded
+@v1_alone
 def other_sites(seed):
     """The rest of economy_minds.md 4.5's sites (and the few it does not list) against their frozen v1 forms."""
     fx = fixture()
@@ -836,7 +946,6 @@ def other_sites(seed):
 
 # ====================================================================== R-1, R-2, R-10: the registered kinds are the rows'
 @guarded
-@guarded
 def gallery_rested():
     """gallery._rested itself (the gallery's call of the registry's "show" mark, not only the accessor) against its v1
     form at 76526d4, on a woman with a healthy, awake body: a grid just short of, at and past each show mark (plasma 0.2,
@@ -875,6 +984,7 @@ def gallery_rested():
     check(ok_body and not failing and not fainted, "gallery._rested: a rested woman is shown; failing or fainted, never")
 
 
+@guarded
 def r1_r2_r10():
     from sentient.world import blocks as B
     from sentient.hollow import devices as D
@@ -894,7 +1004,6 @@ def r1_r2_r10():
     check(set(D.KINDS) == set(S), "R-2: devices.KINDS names exactly the rows (%s)"
           % (sorted(set(D.KINDS) ^ set(S)) or "the %d" % len(S)))
     # the bones are a cache of the rows: no literal left in dev_basic's classes, and from_spec follows a row
-    import ast
     tree = ast.parse(open(os.path.join(ROOT, "sentient", "hollow", "dev_basic.py"), encoding="utf-8").read())
     lit = []
     for node in tree.body:
@@ -928,16 +1037,19 @@ def r1_r2_r10():
     except KeyError:
         check(True, "R-2: from_spec of a kind without a row raises KeyError (never silently the defaults)")
     sp = [k for k in S if D.KINDS[k].sp is not S[k]]
-    check(not sp and D.Kind().sp is None, "R-2: Kind.sp is the kind's row (None for the base) (%s)" % (sp or "all 14"))
+    check(not sp and D.Kind().sp is None, "R-2: Kind.sp is the kind's row (None for the base) (%s)" % (sp or "all %d" % len(S)))
     # R-10: the crowned kinds, the stock kinds
-    check(D.CROWNED == K.CROWNED == ("loom", "dynamo"), "R-10: devices.CROWNED == kindspec.CROWNED %s" % (K.CROWNED,))
+    check(D.CROWNED == K.CROWNED == CROWN, "R-10: devices.CROWNED == kindspec.CROWNED %s" % (K.CROWNED,))
     keep = {k for k in S if S[k]["holds"] and S[k]["capacity"]}
-    check(keep == set(HG.CAPTIVE_KINDS) & set(S), "R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the rows that hold and "
-          "count %s" % sorted(keep))
-    bad = [k for k in S if (k in T.KEEPING) != (k in keep)] + \
-        [k for k in T.KEEPING if k not in S and k not in K.FACTORY_KEYS and k not in ("stand", "pen")]
-    check(not bad, "R-10: v2 hive2/table.KEEPING is the rows that hold and count, plus factory keys and the stands and "
-          "pens (%s)" % (bad or "agrees"))
+    check(keep & set(V1_KINDS) == set(HG.CAPTIVE_KINDS) & set(S), "R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the v1 rows "
+          "that hold and count %s" % sorted(keep & set(V1_KINDS)))
+    # the kinds a woman only passes through, and the care kinds she comes back from, hold her and are not stock (integration 2.1)
+    through = {"maw", "throatway", "carousel", "lavage", "drover", "consoler", "orchard", "somnarium", "arbour"}
+    check({k for k in S if S[k]["holds"] and not S[k]["capacity"]} == through,
+          "integration 2.1: the kinds that hold and do not count are the passing and the care kinds %s" % sorted(through))
+    want = {k for k in S if S[k]["holds"]} - {"maw"} | {"stand", "pen"}
+    check(set(T.KEEPING) == want and len(T.KEEPING) == len(want), "the factory layout's places (hive2/table.KEEPING, a plan's "
+          "`capacity`) are every kind that holds but the Maw, with the stands and the pens (%s)" % (sorted(set(T.KEEPING) ^ want) or "agrees"))
     hive = {"devices": {}}
     for i, k in enumerate(S):
         hive["devices"]["d%d" % i] = {"kind": k, "slots": max(1, S[k]["slots"])}
@@ -1101,7 +1213,6 @@ def r11_world(seed):
     from sentient.hollow import cantor as C
     from sentient.hollow.manager import HollowManager as HM
     fx = fixture()
-    t0 = time.time()
     H, hives = _r11_world(seed)
     Hb = HS.clone(H)
     hives_b = [Hb.hives[hv["id"]] for hv in hives]
@@ -1197,18 +1308,19 @@ def r11_world(seed):
           "(%s)" % (bad or "identical"))
     check(not unbanded, "R-11: every pre-filled captive wears the Maw's band (med.band), never v1's mark (%s)"
           % (unbanded[:3] or "all banded"))
-    check(time.time() - t0 < 1.5, "R-11's fixture hives run in under 1.5 s (%.2f s)" % (time.time() - t0))
 
 
 # ====================================================================== the accessors
 @guarded
+@v1_alone
 def accessors():
     try:
         K.spec("pen")
         check(False, "spec() of an unknown kind raises KeyError")
     except KeyError:
         check(True, "spec() of an unknown kind raises KeyError (never silently empty)")
-    check(K.live("frame") and not K.live("pen") and not K.live("orrery"), "live(): a kind's flag; anything else False")
+    check(K.live("frame") and not K.live("pen") and not K.live("orrery"), "live(): a kind's flag (a stub's False); anything "
+          "else False")
     check(K.live_kinds() == V1_KINDS, "live_kinds(): the 14")
     check(K.exit_rules("frame", 1)[0][1] == ("cradle", "berth") and K.exit_rules("frame", 2)[0][1] == ("orchard", "cradle", "berth"),
           "exit_rules: the frame's drained exit, to the Orchard first in a v2 hive")
@@ -1250,7 +1362,7 @@ def accessors():
             check(False, "%s() needs the hive's generator" % what)
         except TypeError:
             check(True, "%s() needs the hive's generator (no default, as field())" % what)
-    check(K.draw_kinds() == ("frame",), "draw_kinds(): the frame (audit D6's budget)")
+    check(tuple(k for k in K.draw_kinds() if k in V1_KINDS) == ("frame",), "draw_kinds(): of v1's, the frame (audit D6's budget)")
     check(K.will(None, "shield", 0.25) == 0.25 and K.will({"shield": 0.6}, "shield", 0.25) == 0.6 and
           K.will({"shield": 7}, "shield") == 1.0 and K.will({}, "shield", 0.25) == 0.0 and K.will({"shield": "x"}, "shield") == 0.0,
           "will(): her flag in the world (0..1), the background constant out of it")
@@ -1272,7 +1384,8 @@ def accessors():
     check(K.fallback_for({"plasma": 0.5}, {"fb": ["orchard"]}, "harvest", gen=1) == ("cradle", "frame", "cocoon", "berth"),
           "fallback_for(gen 1): v1's order - condition-blind as today, the order's fb unread")
     g = K.flow_graph(None, gen=2)
-    check(g["makes"]["gems"] == ["frame"] and g["eats"]["crowns"] == ["loom", "dynamo"] and "_how" not in g["makes"],
+    old = {s: {r: [k for k in ks if k in V1_KINDS] for r, ks in g[s].items()} for s in g}
+    check(old["makes"]["gems"] == ["frame"] and old["eats"]["crowns"] == ["loom", "dynamo"] and "_how" not in g["makes"],
           "flow_graph: the makes and eats graph")
     check(all(K.SPECS[k]["distressing"] for k in HOLDING) and not any(K.SPECS[k]["distressing"] for k in V1_KINDS
                                                                        if k not in HOLDING),
@@ -1291,13 +1404,16 @@ def strings():
         sexual = set(m.SEXUAL) | set(m.NOT_GIRLS)
     except Exception:
         pass
-    forb = ("sex", "naked", "nude", "breast", "genital", "erotic", "arous", "lust", "seduc", "undress", "strip her", "grope",
-            "molest", "rape", "breed", "pregnan", "womb", "ovar", "fertil", "egg", "larva", "lactat", "caul", "implant")
+    # (each the start of a word, as test_hollow_lines.py scans: "arous" is not in "carousel", nor "rape" in "scraper")
+    heads = ("sex", "naked", "nude", "breast", "genital", "erotic", "arous", "lust", "seduc", "undress", "strip her", "grope", "molest",
+             "rape", "breed", "pregnan", "womb(?!at)", "ovar", "fertil", "egg", "larva", "lactat", "caul(?!dron|k)", "implant")
+    forb = re.compile(r"\b(?:%s)" % "|".join(heads))
     texts = []
     for k, r in K.SPECS.items():
         rows = [r] + ([dict(r, **r["v2"])] if r["v2"] else [])
         for x in rows:
-            texts += [x["name"], x["label"], x["noun"], x["describe"], x.get("free_label") or ""]
+            texts += [x["name"], x["label"], x["noun"], x["describe"], x.get("free_label") or "", x["block"]["label"]]
+            texts += list(x["alien"] or ())
             texts += [w for e in x["exit"] for w in (e[2],)]
             if x["mind"]:
                 texts += list(x["mind"]["reads"].values()) + list(x["mind"]["words"].values())
@@ -1305,16 +1421,146 @@ def strings():
     for t in texts:
         low = t.lower()
         words = set(re.findall(r"[a-z]+", low))
-        if words & sexual or any(f in low for f in forb):
+        if words & sexual or forb.search(low):
             bad.append(t)
     check(not bad and len(texts) > 40, "the rows' words pass the content scans (%d strings; %s)" % (len(texts), bad[:3] or "none"))
+    caught = [w for w in (re.sub(r"\(.*\)", "", h) for h in heads) if forb.search("the %s," % w) and forb.search("%sing" % w)]
+    let = ("grading carousel", "a cluster of drapes", "the scraper", "caulked seams", "the cauldron", "a wombat", "leggings", "novary")
+    check(len(caught) == len(heads) and not [t for t in let if forb.search(t)],
+          "... words by their beginnings: every one of the %d is caught by itself and with an ending, and %s are no hits"
+          % (len(heads), ", ".join(let[:4])))
+
+
+# ====================================================================== the factory's 33 in the shared registries (WP-31)
+def _text(*path):
+    with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
+        return f.read()
+
+
+@guarded
+def factory_shared():
+    """Each of the 33, stub or live: its row, its class in its own module, its words, its test module, its client entry
+    and pose, its page - all there, saying the same as the generator's table and the allocator's model."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_basic as DB
+    from sentient.hollow import klines as KL
+    from sentient.hollow.hive2 import table as T
+    model = json.loads(_text("tests", "data", "registry47_model.json"))["kinds"]
+    tiers = {k: t for t, ks in (("A", T.TIER_A), ("B", T.TIER_B), ("C", T.TIER_C)) for k in ks}
+    # (which aggregator lists a kind: plan.md Appendix B's table, in the selection's order)
+    group = {k: "fold" if i < 12 else "works" if i < 22 else "engine" if i < 30 else "every" for i, k in enumerate(FACTORY)}
+    listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$", _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
+              for g in ("fold", "works", "engine", "every")}
+    poses = re.findall(r"^import './pose_(\w+)\.js';$", _text("web", "js", "hollow", "poses_all.js"), re.M)
+    check(set(KL.KINDS) == set(FACTORY) and len(KL.KINDS) == 33, "klines.KINDS lists the 33 word modules, once each")
+    check({g: len(v) for g, v in listed.items()} == {"fold": 12, "works": 10, "engine": 8, "every": 3} and
+          all(a == b for v in listed.values() for a, b in v), "the four client aggregators import their kinds: %s"
+          % ", ".join("%s %d" % (g, len(v)) for g, v in listed.items()))
+    check(poses == [k for k in FACTORY if K.SPECS[k]["holds"]], "poses_all.js imports the pose of every kind that holds "
+          "anyone, in the registry's order (%d)" % len(poses))
+    n_live = 0
+    for k in FACTORY:
+        r, kind, m = K.SPECS[k], D.KINDS.get(k), model[k]
+        n_live += r["live"]
+        bad = []
+
+        def want(ok, what):
+            if not ok:
+                bad.append(what)
+        # who and what it is
+        want(r["gen"] == (2,) and r["module"] == "dev_" + k, "gen %s, module %s" % (r["gen"], r["module"]))
+        want(r["noun"].startswith("the ") and r["name"] == r["label"] and r["block"]["label"].startswith(r["name"]), "its names differ")
+        want(r["alien"] and len(r["alien"]) == 2 and all(r["alien"]), "no alien designation and its meaning")
+        want(60 <= len(r["describe"]) <= 420 and r["describe"].endswith("."), "a describe of %d characters" % len(r["describe"]))
+        want(bool(r["st"]) and bool(r["hall"]) and bool(r["deck"]), "no st, hall or deck")
+        # the generator's table and the allocator's model
+        want(T.KIND_SHAPE.get(k) == r["block"]["shape"], "the layout draws a %s" % T.KIND_SHAPE.get(k))
+        want(T.slots(k) == r["slots"] and r["holds"] == (r["slots"] > 0), "%d places, the layout %d" % (r["slots"], T.slots(k)))
+        want(tiers.get(k) == r["tier"], "tier %s, the layout's %s" % (r["tier"], tiers.get(k)))
+        few = [(z, d) for z in T.SIZES for d in T.DOCTRINES if T.count(k, z, d) < 1]
+        want(not few, "no hive %s has one" % (few[:1],))
+        off = [f for f in ("slots", "holds", "capacity", "crowned", "care", "distressing", "tier") if m[f] != r[f]]
+        want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
+        # its class: its own module's, the row's values
+        want(type(kind).__module__ == "sentient.hollow.dev_" + k, "registered from %s" % type(kind).__module__)
+        off = [a for a in DB.ROW_ATTRS if getattr(kind, a) != r[a]]
+        off += [a for a in DB.BODY_ATTRS if r["body"] and getattr(kind, a) != r["body"][a]]
+        want(not off, "its class differs from its row: %s" % ", ".join(off))
+        # its words, its tests
+        w = importlib.import_module("sentient.hollow.klines." + k)
+        words = {a: getattr(w, a, "missing") for a in ("LINES", "THOUGHTS", "PERSONA", "WORDS", "PAINS", "DONE", "LOG")}
+        want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
+        fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body if isinstance(f, ast.FunctionDef)}
+        want(fns.get("checks") == 1, "tests/kinds/%s.py has no checks(ctx)" % k)
+        # its client entry and pose, its page
+        want((k, k) in listed[group[k]], "kinds_%s.js does not list it" % group[k])
+        want("export default" in _text("web", "js", "hollow", "kind_%s.js" % k), "kind_%s.js exports no entry" % k)
+        pose = os.path.join("web", "js", "hollow", "pose_%s.js" % k)
+        if r["holds"]:
+            names = {r["pose"]} if isinstance(r["pose"], str) else set(r["pose"])
+            js = _text(pose)
+            want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names), "pose_%s.js does not register %s" % (k, sorted(names)))
+        else:
+            want(not os.path.exists(os.path.join(ROOT, pose)), "a fixture with a pose module")
+        page = _text("docs", "hollow-kinds", k + ".md")
+        want(page.startswith("# %s (`%s`)\n" % (r["name"], k)), "its page's title is not '%s (`%s`)'" % (r["name"], k))
+        # a stub is empty and says so; a live kind is written
+        if not r["live"]:
+            want(not any(words.values()), "a stub with words: %s" % ", ".join(a for a, x in words.items() if x))
+            want("\nStatus: planned" in page, "its page does not say that it is planned")
+            want(r["mind"] is None and not r["verbs"], "a stub with a mind or verbs")
+        else:
+            want("\nStatus: planned" not in page, "its page still says that it is planned")
+            want(getattr(kind, "controls", None) is not None and r["verbs"], "no controls table, no verbs")
+            if r["holds"]:
+                keys = ["%s.%s" % (r["mind"]["line_kind"] or k, x) for x in r["mind"]["lines"]]
+                gone = [x for x in keys if len(words["LINES"].get(x, ())) < 4 or len(words["THOUGHTS"].get(x, ())) < 3]
+                want(not gone, "line keys without 4 lines and 3 thoughts: %s" % gone[:4])
+                want(words["PERSONA"] and words["PAINS"] and words["WORDS"], "no persona, pains or mode words")
+                unread = [f for f in r["mind"]["will"].values() if f not in r["mind"]["readers"]]
+                want(not unread, "will flags nothing reads: %s" % unread)
+        check(not bad, "%s (%s): row, class, words, tests, client, pose and page agree (%s)"
+              % (k, "live" if r["live"] else "a stub", "; ".join(bad) or "tier %s, %s" % (r["tier"], "%d places" % r["slots"]
+                                                                                           if r["holds"] else "a fixture")))
+    check(K.live_kinds() == tuple(k for k in ALL_KINDS if K.SPECS[k]["live"]) and K.live_kinds()[:14] == V1_KINDS,
+          "the live kinds: v1's 14 and %d of the factory's 33" % n_live)
+
+
+# ====================================================================== what the machines give a hand (integration 3.6)
+@guarded
+def factory_items():
+    from sentient.items import items as IT
+    from sentient.hollow import economy as EC
+    drawn = set(re.findall(r"^D\.(\w+)\s*=", _text("web", "js", "sprites.js"), re.M))
+    check(len(drawn) > 20, "the browser's item drawings read (%d)" % len(drawn))
+    for key, does in ITEMS_3_6.items():
+        it = IT.ITEMS.get(key)
+        bad = []
+        if it is None:
+            check(False, "%s is an item" % key)
+            continue
+        sp = it.get("sprite") or {}
+        if sp.get("t") not in drawn:
+            bad.append("no drawing %r in sprites.js" % (sp.get("t"),))
+        if not {"hollow", "alien"} <= set(it.get("tags") or ()):
+            bad.append("tags %s" % (it.get("tags"),))
+        got = tuple(e[0] for e in ((it.get("potion") or {}).get("effects") or ())) + (("food",) if it.get("food") else ())
+        if got != does:
+            bad.append("it does %s to a person, not %s" % (got or "nothing", does or "nothing"))
+        if it.get("weapon") or it.get("armor") or it.get("tool"):
+            bad.append("a weapon, armour or tool")
+        check(not bad, "%s: %s, drawn, %s (%s)" % (key, it.get("name"), " and ".join(does) or "of no use on a person",
+                                                   "; ".join(bad) or it.get("cat")))
+    off = sorted(set(ITEMS_3_6) - set(EC.LOOT)) + sorted(k for k in EC.LOOT if k not in IT.ITEMS and k not in ("gems", "geodes"))
+    check(not off, "the ledger's loot table (economy.LOOT) takes each of the 13 from the hive, and gives nothing that is no "
+          "item (%s)" % (off or "%d kinds of loot" % len(EC.LOOT)))
 
 
 # ====================================================================== R-12: the dump
 @guarded
 def dump_roundtrip():
     d = K.dump()
-    check(json.loads(json.dumps(d)) == d and set(d) == set(V1_KINDS), "dump(): JSON that round-trips, every kind")
+    check(json.loads(json.dumps(d)) == d and set(d) == set(ALL_KINDS), "dump(): JSON that round-trips, every kind")
     check(d["frame"]["exit"][0] == [[["med.plasma", ">=", 0.55]], ["cradle", "berth"], "drained"]
           and d["loom"]["v2"]["session"] == {"kind": "shift"} and d["frame"]["block"]["rgb"] == [34, 40, 36],
           "dump(): tuples as lists, the v2 overrides kept")
@@ -1364,7 +1610,7 @@ def clean_import():
     p = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     mods = json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 else ["<failed: %s>" % p.stderr[-200:]]
     allowed = {"sentient", "sentient.hollow", "sentient.hollow.kindspec", "sentient.hollow.kspec"} | \
-              {"sentient.hollow.kspec." + k for k in V1_KINDS}
+              {"sentient.hollow.kspec." + k for k in ALL_KINDS}
     extra = [m for m in mods if m not in allowed]
     check(not extra and "sentient.hollow.kindspec" in mods,
           "kindspec in a clean interpreter loads nothing of the game but its rows (%d modules%s)"
@@ -1375,25 +1621,32 @@ def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip("-").isdigit() else 20261214
     print("seed %d" % seed)
     t0 = time.time()
-    shared_numbers()
-    rows_validate()
-    block_pin()
-    validator_refusals()
-    dsl_semantics()
-    compiled_equals_test(seed)
-    todays_values()
-    v1_tables(seed)
-    other_sites(seed)
-    gallery_rested()
-    r1_r2_r10()
-    r11_world(seed)
-    accessors()
-    strings()
-    dump_roundtrip()
-    clean_import()
-    dt = time.time() - t0
-    check(dt < 3.0, "the suite runs in under 3 s (%.2f s)" % dt)
-    print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))
+
+    def suite():
+        shared_numbers()
+        rows_validate()
+        block_pin()
+        validator_refusals()
+        dsl_semantics()
+        compiled_equals_test(seed)
+        todays_values()
+        v1_tables(seed)
+        other_sites(seed)
+        gallery_rested()
+        r1_r2_r10()
+        dt, share = processor(lambda: r11_world(seed))
+        check(share < R11_SHARE, "R-11's fixture hives take under %d times the fixed work (%.1f: %.2f s of the processor)"
+              % (R11_SHARE, share, dt))
+        accessors()
+        strings()
+        factory_shared()
+        factory_items()
+        dump_roundtrip()
+        clean_import()
+    dt, share = processor(suite)
+    check(share < SUITE_SHARE, "the suite takes under %d times the fixed work (%.1f: %.2f s of the processor, the game's "
+          "imports with it)" % (SUITE_SHARE, share, dt))
+    print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
 
