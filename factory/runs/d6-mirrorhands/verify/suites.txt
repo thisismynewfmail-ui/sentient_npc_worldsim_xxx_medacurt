@@ -8,3 +8,10 @@ test_hollow_lines.py rc=0
 test_hollow_words.py rc=0
 test_hollow_captive_mind.py --no-world rc=0
 test_hollow_cantor2.py --kind mirrorhands rc=1
+test_hollow_economy.py rc=1
+test_hollow_growth.py rc=1
+test_hollow_logistics.py rc=1
+test_hollow_safety.py rc=1
+test_hollow_saves.py rc=0
+test_hollow_creative.py rc=1
+DONE
