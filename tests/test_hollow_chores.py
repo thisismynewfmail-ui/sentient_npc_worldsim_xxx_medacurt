@@ -359,6 +359,23 @@ G('fallback', () => {
   Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
   hub.kindDef = (k) => defs[k] || null;
   const e = { pos: [10.5, 60, 11.6], obj: { rotation: { y: 0 } } };
+  // the frame a row's point is in: the model's own - where the layout puts it, dev.ox/oy/oz: a row of places drawn about
+  // its middle, 7 m off its anchor -, or with 'a' the anchor cell's; the table the device's own layout gives (layoutOf)
+  // before its kind's; a device record without a frame (older) the anchor's. In the world, from the unit's own frame back
+  const at8 = { key: '30,60,10', kind: 'zz_row', pos: [30, 60, 10], f: 1, ox: 30.5, oy: 60, oz: 17.5, mid: new THREE.Vector3(30.5, 61, 17.5), service: null };
+  defs.zz_row = { service: { pull: ['lever', [1, 1.2, -0.5]], dust: ['scrape', [1, 1.2, -0.5], null, 'a'] } };
+  at8.K = defs.zz_row; devs.set(at8.key, at8);
+  const world = (j, yaw = 0) => {
+    const u = { pos: [31.5, 60, 16], obj: { rotation: { y: yaw } } }, r = hub.serviceTarget({ k: 'zz_row', j, at: at8.pos }, u, {});
+    if (!r) return null;
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    return [u.pos[0] + r.side * c - r.fwd * s, u.pos[1] + r.up, u.pos[2] - r.side * s - r.fwd * c].map((x) => +x.toFixed(3)).concat([r.style, r.row]);
+  };
+  R.frame = { model: world('pull'), turned: world('pull', 2.2), anchor: world('dust') };
+  at8.service = { pull: ['tap', [0, 5, 0]] };
+  R.frame.layout = world('pull');
+  at8.service = null; delete at8.ox;
+  R.frame.old = world('pull');
   const st = (j, k = 'zz_kind') => { const o = {}; const r = hub.serviceTarget({ k, j, at: dev.pos }, e, o); return r ? { style: r.style, prop: r.prop, fwd: +r.fwd.toFixed(3), up: +r.up.toFixed(3), side: +r.side.toFixed(3) } : null; };
   R.row = st('pull'); R.unknown = st('zzz'); R.proto = st('__proto__');
   dev.kind = 'zz_bare'; R.noDefault = st('zzz', 'zz_bare');
@@ -1004,6 +1021,11 @@ def main():
     # ---- F. fallbacks
     if not bad("fallback"):
         Fb = res["fallback"]
+        Fr = Fb["frame"]
+        check(Fr == {"model": [31, 61.2, 18.5, "lever", True], "turned": [31, 61.2, 18.5, "lever", True], "anchor": [31, 61.2, 11.5, "scrape", True],
+                     "layout": [30.5, 65, 17.5, "tap", True], "old": [31, 61.2, 11.5, "lever", True]},
+              "a service point is on the machine, wherever the layout puts it: the model's own frame (7 m off its anchor, facing 1), with 'a' the anchor "
+              "cell's; the table the device's layout gives before its kind's (%s)" % Fr)
         check(Fb["row"] and Fb["row"]["style"] == "lever" and Fb["unknown"] and Fb["unknown"]["style"] == "tap" and Fb["unknown"]["prop"] == "design_slate"
               and Fb["proto"] and Fb["proto"]["style"] == "tap", "the hub's serviceTarget: a job's row, an unknown job (or __proto__) the kind's service._ (%s %s)"
               % (Fb["row"], Fb["unknown"]))
