@@ -41,8 +41,8 @@ from .panel import Wd as W
 GH = KS.GAME_HOUR                # 50 clock seconds
 ROW = KS.SPECS["lattice"]
 N = 6
-RING_R = 3.1                     # the thrones' ring about the vault's centre (every seat inside its own cell)
-SEAT_H = 0.62                    # the seat's surface over the floor (the model's throne; poses' "throne")
+RING_R = 2.72                    # the thrones' ring about the vault's centre (the socket blocks of its cells lie under the seats)
+SEAT_H = 0.66                    # the seat's surface over the floor (over the socket blocks, which are 0.625)
 
 SUM_MH = 4.0                     # mind-hours a sum takes: the whole ring's forty minutes, one woman's whole session
 ENERGY_H = -ROW["med"]["body.energy"]["in"]          # what an hour of counting takes of her strength
@@ -947,7 +947,7 @@ class Lattice(Kind):
              Cos("whisp", "range", "The whispering (what you hear)", 0.6, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"sphere": "#ffe0a0", "script": "#e8c98a"}, "Ice": {"sphere": "#c0e8ff", "script": "#c0e8ff"},
                  "Deep": {"sphere": "#8fd0c0", "script": "#8fd0c0", "nets": 0.3, "beads": 0.4}, "Frost": {"nets": 1.0, "script": "#c0e8ff"}},
-        looks={"lk_hue": "#c0e8ff", "lk_hum": 0.5},
+        looks={"lk_hue": "#ffe0a0", "lk_hum": 0.5},
         logs={"sum": "A sum: {words}", "collusion": "The cross-check failed", "spent": "{name} is out of the ring", "relay": "Filaments let down again: {n}",
               "read": "The Cantor heard the sums", "restart": "The hood is off", "pause": "The ring rests"},
         toll={"head": "s.hp", "energy": strength}, exposure=("head", "energy"), procedure=("st.mind",))

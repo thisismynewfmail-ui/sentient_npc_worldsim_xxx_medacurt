@@ -86,9 +86,17 @@ def checks(ctx):
     cx, cy, cz = L.centre(dev)
     at = [k.body_at(dev, i) for i in range(6)]
     cell = max(math.hypot(p[0] - c[0] - 0.5, p[2] - c[2] - 0.5) for (p, _), c in zip(at, dev["sc"]))
-    ctx.check(cell < 0.75, "every throne stands on its own cell of the layout (the furthest %.2f m from its middle)" % cell)
-    ctx.check(all(abs(math.hypot(p[0] - cx, p[2] - cz) - 3.1) < 1e-6 and abs(p[1] - cy - 0.62) < 1e-9 for p, _ in at),
-              "six seats on a circle of 3.1 m, 0.62 m over the floor")
+    ctx.check(cell < 0.95, "every throne stands by its own cell of the layout (the furthest %.2f m from its middle)" % cell)
+    ctx.check(all(abs(math.hypot(p[0] - cx, p[2] - cz) - 2.72) < 1e-6 and abs(p[1] - cy - 0.66) < 1e-9 for p, _ in at),
+              "six seats on a circle of 2.72 m, 0.66 m over the floor (over the 0.625 m socket blocks)")
+    # (a socket block is 10/16 m square: none reaches forward of her calves at z -0.19 in her seat's frame, unless beside her)
+    ok = True
+    for (p, yaw), c in zip(at, dev["sc"]):
+        dx, dz = c[0] + 0.5 - p[0], c[2] + 0.5 - p[2]
+        ok &= dx * math.sin(yaw) + dz * math.cos(yaw) - 0.3125 > -0.15
+    ctx.check(ok, "no block of the layout stands where her legs hang")
+    js = ctx.js("kind")
+    ctx.check("R = %g, SEAT = %g" % (L.RING_R, L.SEAT_H) in js, "the model's ring is the server's")
     ctx.check(all(_ang(yaw - math.atan2(p[0] - cx, p[2] - cz)) < 1e-6 for p, yaw in at), "all six face the sphere")
 
     # ---- what a mind-hour teaches, and what it costs
