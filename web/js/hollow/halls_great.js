@@ -105,6 +105,19 @@ function runs(B, at, L, balls) {
   return o;
 }
 
+// a cable from point to point (null: nothing carries it there), sagging between them; a stretch that would stand in the way is left out, so that every end lies in what
+// carries it. fn(points, the first one's number) draws one piece of at most `most` stretches
+function* strung(B, P, sag, r, most, fn) {
+  let run = [], i0 = 0;
+  const go = () => { if (run.length > 1) fn(run, i0); run = []; };
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[i + 1], m = a && b && [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2];
+    if (!m || ![0, 0.25, 0.5, 0.75, 1].every((t) => { const q = t < 0.5 ? on([a, m], t * 2) : on([m, b], t * 2 - 1); return B.mask.ball(q[0], q[1], q[2], r); })) { go(); continue; }
+    if (!run.length) { run.push(a); i0 = i; } run.push(m, b); if (run.length > most * 2) { go(); if (due(B)) yield; }
+  }
+  go(); if (due(B)) yield;
+}
+
 // ------------------------------------------------------------------------------------------------- the Vital Column
 // The rail round the well as it really stands: an octagon through the rail cells' middles, its sides before the doors a from
 // the axis and 2b long. null: no rail (a plan of another shape: nothing is dressed)
@@ -390,9 +403,20 @@ function* longThroat(B, h) {
     roof.forEach((v, k) => { for (const g of [-1, 1]) { const r = (b[0] + b[1]) / 2 + g * k * 0.5, y = c.top(floor(X + cos(a) * r), floor(Z + sin(a) * r), h.box[4], f + 2); if (y === y) v.push(y - f); } });
   }
   if (mid.length < 8) return;
-  // (the middle line: half-way between the two rails, wherever the plan lays them; without any, half-way between the walls)
-  const rr = []; for (const w of h.ways || []) if (w.m === 'rack') for (const [p] of w.at) { const r = hypot(p[0] - X, p[2] - Z); if (abs(r - nth(mid, 0.5)) < 1.5) rr.push(r); }
-  const R = rr.length > 40 ? (max(...rr) + min(...rr)) / 2 : nth(mid, 0.5), top = roof.map((v) => (v.length ? nth(v, 0.4) : 5));
+  // (the middle line: half-way between the two rails, wherever the plan lays them - the metres of rail at each radius decide, so that the lanes to the hatches and
+  // the turns pull nothing; without any, half-way between the walls. The wheels a loop turns back on: where a rail of one side goes on as the other's)
+  const Rm = nth(mid, 0.5), side = [[], []], turn = [];
+  for (const w of h.ways || []) if (w.m === 'rack') for (const [p, q] of w.at) {
+    const r = hypot(p[0] - X, p[2] - Z), e = hypot(q[0] - X, q[2] - Z), l = hypot(q[0] - p[0], q[2] - p[2]); if (abs(r - e) < 0.12 * l && abs(r - Rm) < 1.5) side[r > Rm ? 1 : 0].push([r, l]);
+  }
+  const heavy = (v) => { let s = 0; v.sort((a, b) => a[0] - b[0]); for (const q of v) s += q[1]; if (s < 20) return NaN; let t = 0; for (const q of v) if ((t += q[1]) >= s / 2) return q[0]; return NaN; };
+  const r0 = heavy(side[0]), r1 = heavy(side[1]), railed = r0 === r0 && r1 === r1, R = railed ? (r0 + r1) / 2 : Rm, top = roof.map((v) => (v.length ? nth(v, 0.4) : 5));
+  if (railed) for (const w of h.ways) if (w.m === 'rack') for (let i = 1; i < w.at.length; i++) {
+    const [p, q] = w.at[i], a = hypot(p[0] - X, p[2] - Z) - R, b = hypot(q[0] - X, q[2] - Z) - R; if ((a > 0) === (b > 0)) continue;
+    let s = 0, j = i, k = i; while (j > 0 && s < 2) { const u = w.at[--j]; s += hypot(u[1][0] - u[0][0], u[1][2] - u[0][2]); } s = 0; while (k < w.at.length - 1 && s < 2) { const u = w.at[++k]; s += hypot(u[1][0] - u[0][0], u[1][2] - u[0][2]); }
+    const m = w.at[j][0], n = w.at[k][1], t = (r1 - r0) / 2; if (abs(abs(hypot(m[0] - X, m[2] - Z) - R) - t) > 0.12 || abs(abs(hypot(n[0] - X, n[2] - Z) - R) - t) > 0.12) continue;
+    const o = [(m[0] + n[0]) / 2 - p[0], (m[2] + n[2]) / 2 - p[2]], l = hypot(o[0], o[1]); if (l > 0.5) turn.push([p[0] + o[0] / l * t, p[2] + o[1] / l * t]);
+  }
   const nr = max(16, 8 * round(TAU * R / (low ? 5.8 : 3.15) / 8)), flip = [[-1, 0, 0], UP, [0, 0, -1]], [slot, wide1, under1, high] = RACKS, crown = max(...top), Tt = [0, 0, 1];
   B.glow = acc; B.amb = 0.025;
   for (let i = 0; i < nr; i++) { const a = (i + 0.5) / nr * TAU, r = R + (i % 2 ? 0.8 : -0.8); if (i % 4 < 3 || !low) B.lamp([X + cos(a) * r, f + 3.1, Z + sin(a) * r], 2.2, i % 4 ? 0.5 : 1.0); }
@@ -419,15 +443,16 @@ function* longThroat(B, h) {
     const a = i / nr * TAU; at.comb.push(spoke([X, Z], a, f).multiply(mat([R, 0, 0])));
     for (const g of [0, 1]) {
       const v = face(a, g); at.saddle.push(spoke([X, Z], a, f).multiply(mat([R, 0, 0], half(g)))); if (!v) continue;
-      const d = abs(v.r - R) - wide1, w = v.n.map((q) => -q); if (d > 0.12) at.haunch.push(spoke([X, Z], v.a, f).multiply(mat([v.r, 0, 0], half(g), [d, 1, 1])));
+      const d = abs(v.r - R) - wide1, w = v.n.map((q) => -q); if (d > 0.12) { const m = spoke([X, Z], v.a, f).multiply(mat([v.r, 0, 0], half(g), [d, 1, 1])); m.g = g; m.b = v.a; m.r = v.r; at.haunch.push(m); }
       at.leg.push(mat([v.x, f, v.z], [w, UP, cross(w, UP)])); if (i % 2 === 0) slit(B, [v.x + v.n[0] * 0.27, f + 0.35, v.z + v.n[2] * 0.27], 0.7, v.n, acc, i % 4 ? 0.5 : 0.95);
     }
     if (i % 4 === 3) yield;
   }
   // a leg flat against the wall; the haunch: a web standing out from the wall with a flange along its edge, a metre deep and drawn in to the depth there is; the saddle's half; the comb
   const WEB = [[-0.25, 0.12, 0.25], [0.62, 0.07, 0.5], [0.82, 0.24, 0.8], [1, 0.08, 1], [1, -0.08, 1], [0.82, -0.24, 0.8], [0.62, -0.07, 0.5], [-0.25, -0.12, 0.25]], op = { sec: RIB, open: true, col: acc };
-  yield* B.module('leg', at.leg, function* (b) { hose(b, 'cart', [[-0.125, 0, 0], [-0.125, 3.1, 0]], (t) => [0.12, 0.18 * (1 + 0.5 * smooth(0.14, 0, t))], 5, [0, 0, -1], op); yield; });
-  yield* B.module('haunch', at.haunch, function* (b) {
+  yield* B.module('leg', at.leg, function* (b) { hose(b, 'cart', [[-0.125, 0, 0], [-0.125, 3.1, 0]], (t) => [0.12, 0.18 * (1 + 0.5 * smooth(0.14, 0, t))], 5, [0, 0, -1], op);
+    drum(b, 'bone', [-0.13, 3, 0], UP, [0, 0, -1], [0.14, 0.24], 0.2, { col: acc, low: true }); yield; });
+  const held = yield* B.module('haunch', at.haunch, function* (b) {
     const Y = low ? [[3.02, 0.3, 0.5], [3.9, 0.92, 1], [crown - 0.9, 0.95, 0.5]] : [[3.02, 0.3, 0.5], [3.35, 0.56, 0.8], [3.95, 0.92, 1], [4.7, 1, 0.9], [crown - 0.9, 0.93, 0.4]];
     b.skin('cart', Y.length, 8, (i, j) => [-WEB[j][0] * (WEB[j][0] < 0 ? 1 : Y[i][1]), Y[i][0], WEB[j][1] * (0.75 + 0.5 * Y[i][1]), WEB[j][2] * Y[i][2]], { flip: true, col: acc }); yield;
   });
@@ -438,12 +463,21 @@ function* longThroat(B, h) {
   for (const q of stand) { const M = under(B, q); M.loft('glow', rail([[0, foot - 0.13, 0], [0, foot + 0.02, 0]], Tt), S4, 0.036, { col: acc, gi: 1 }); sheet(M, 'glowSoft', [0, foot - 0.06, 0], [1, 0, 0], UP, 0.4, 0.4, acc, 0.6); }
   yield;
   // from foot to foot a cable with the thread of light under it; a cable along either wall, through the haunches
-  const m = nr / 8;
-  for (let q = 0; q < 8; q++) {
-    const line = (r, y, sag) => { const o = []; for (let i = 0; i <= m * 2; i++) { const a = (q * m + i / 2) / nr * TAU; o.push([X + cos(a) * r, f + y - (i % 2 ? sag : 0), Z + sin(a) * r]); } return o; };
-    B.loft('chitin', rail(line(R, foot - 0.09, 0.07), UP), S4, 0.042, { col: acc, ao: 0.8 }); if (due(B)) yield;
-    const F = rail(line(R, foot - 0.14, 0.07), UP), s0 = (q * m) / nr * TAU * R; B.loft('vein:' + (h.deck | 0), F, S4, 0.026, { t: (i) => s0 + F.s[i] }); if (due(B)) yield;
-    for (const g of [-1, 1]) { B.loft('chitin', rail(line(R + g * 1.55, 3.42, 0.1), UP), S4, 0.075, { col: acc, ao: 0.6 }); if (due(B)) yield; }
+  const own = (l) => new Set(l.map((q) => q.from || q)), up = own(stand), hung = own(held), M4 = at.comb.map((q) => (up.has(q) ? [q.elements[12], f, q.elements[14]] : null)); M4.push(M4[0]);
+  const high_ = (y) => M4.map((q) => q && [q[0], f + y, q[2]]), step = TAU / nr * R;
+  yield* strung(B, high_(foot - 0.09), 0.07, 0.05, 4, (P) => B.loft('chitin', rail(P, UP), S4, 0.042, { col: acc, ao: 0.8 }));
+  yield* strung(B, high_(foot - 0.14), 0.07, 0.03, 6, (P, i) => { const F = rail(P, UP); B.loft('vein:' + (h.deck | 0), F, S4, 0.026, { t: (k) => i * step + F.s[k] }); });
+  for (const g of [0, 1]) {
+    const P = at.haunch.filter((q) => q.g === g).map((q) => { const r = R + (g ? 1 : -1) * max(wide1 + 0.1, abs(q.r - R) - 0.34); return hung.has(q) ? [X + cos(q.b) * r, f + 3.44, Z + sin(q.b) * r] : null; }); if (P.length < 2) continue; P.push(P[0]);
+    yield* strung(B, P, 0.1, 0.09, 4, (Q) => B.loft('chitin', rail(Q, UP), S4, 0.075, { col: acc, ao: 0.6 }));
+  }
+  // over the wheels the rails turn back on: the bearing, held off the vault by six arms, a ring of light round it
+  for (const [x, z] of turn) {
+    const y1 = c.top(floor(x), floor(z), h.box[4], f + 2), y0 = f + high + 0.05; if (y1 !== y1 || y1 - y0 < 0.5) continue; const U = under(B, mat([x, y0, z])), H = y1 - y0;
+    if (!B.mask.ball(x, y0 + 0.4, z, 0.3)) continue;
+    drum(U, 'cart', [0, 0.17, 0], UP, [1, 0, 0], 0.3, 0.34, { col: acc }); drum(U, 'chitin', [0, 0.45, 0], UP, [1, 0, 0], 0.24, 0.24, { col: acc, low: true }); U.loft('cart', rail([[0, 0.5, 0], [0, H, 0]], [1, 0, 0]), S6, 0.16, { col: acc, ao: 0.6 }); yield;
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, u = [cos(a), 0, sin(a)], w = [-u[2], 0, u[0]], at1 = (r, y) => [u[0] * r, y, u[2] * r]; rib(U, 'cart', [at1(0.22, 0.2), at1(0.62, 0.34), at1(1.0, H * 0.72), at1(1.22, H + 0.05)], 0.1, 0.07, w, { col: acc, e0: 0.9, e1: 0.9 }); if (due(B)) yield; }
+    U.loft('glow', rail([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [cos(i / 8 * TAU) * 0.325, 0.17, sin(i / 8 * TAU) * 0.325]), UP), S4, 0.014, { col: acc, gi: 1 }); bead(U, [0, 0.1, 0], [0, -1, 0], 0.8, acc, 0.5); yield;
   }
 }
 
