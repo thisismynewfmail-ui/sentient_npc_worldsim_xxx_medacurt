@@ -62,6 +62,8 @@ URGENT = 1.2                # a chore of this weight is worth leaving one's own 
 FAR_PEN = 0.3               # the distance penalty's ceiling on the unit's own deck (d / 200), three times over across decks
 FAR_DECK = 3.0
 SERVICE_H = 48.0            # game hours between two services of a machine (kindspec's rule for it reads dev["svc_t"])
+FLOOR_LATE = 5.0            # clock s with no Keeper free for a failing woman: then one who leads somebody lets go of her cord
+FLOOR_TRY = 12.0            # a Keeper named for her who has not taken it up by then: another
 HOLD_R = 90.0               # clock s a promise of the far deck's Keeper holds without being renewed
 GROWTH_JOBS = ("repair", "regrow", "grow", "wall", "apply")     # growth.step does these itself out of sight
 HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort")
@@ -95,6 +97,26 @@ WHY = {
     "turn": ("The wheel stands. Turn it by hand.",),
     "bowl": ("Gel. Hunger thins the yield.",),
     "meet": ("A capsule. Someone in it.",),
+    "bleed": ("The pressure climbs. Bleed it.",),
+    "keep": ("She keeps the rhythm. Gel for her.", "The rhythm must not tire."),
+    "tonic": ("Two of them have paled. The red tonic.",),
+    "cut": ("The gills are ripe. Cut them.",),
+    "read": ("The ring has an answer. Take it down.", "The count is done. Read it."),
+    "wake": ("The bell. This one gets up today.",),
+    "tune": ("A chime runs flat. File it.",),
+    "clear": ("Its bowl is full. Empty it.",),
+    "attune": ("Its voice has drifted. Tune it by ear.",),
+    "rejoin": ("A knot has come loose. Join it.",),
+    "relay": ("The channels are crossed. Lay them again.",),
+    "uncover": ("The glass is covered. It must see.",),
+    "refill": ("Its bulb is dry. Fill it.",),
+    "carry": ("Full. To the stores.",),
+    "resin": ("The spinners want resin.",),
+    "water": ("The line is low. Water.",),
+    "crank": ("No current. By hand, then.",),
+    "tools": ("The tools are wanted. Carry them.",),
+    "free_capsule": ("A capsule has stuck. Work it free.",),
+    "install": ("New hands for the wall.",),
 }
 
 
@@ -311,8 +333,26 @@ def _rt(H):
     D = H.devices
     rt = getattr(D, "chores_rt", None)
     if not isinstance(rt, dict):
-        rt = D.chores_rt = {"v": {}, "todo": set(), "ids": {}, "no": {}, "cur": {}}
+        rt = D.chores_rt = {"v": {}, "todo": set(), "ids": {}, "no": {}, "cur": {}, "mind": {}}
     return rt
+
+
+def table(H, hive, name):
+    """One of the hive's running tables its minds share (never saved): "floor" (which Keeper goes for whose failing body),
+    "frantic", "uneasy", "screamed" (since when it has been seen), "told" (whom something was done for, and when)."""
+    return _rt(H).setdefault("mind", {}).setdefault(hive.get("id"), {}).setdefault(name, {})
+
+
+def since(tab, nid, now, gap=20.0):
+    """How long a thing has been seen going on, in one stretch: a gap of `gap` clock seconds unseen and it starts anew."""
+    e = tab.get(nid)
+    if e is None or now - e[1] > gap or now < e[0]:
+        if len(tab) > 64:
+            for k in [k for k, v in tab.items() if now - v[1] > gap]:
+                del tab[k]
+        e = tab[nid] = [now, now]
+    e[1] = now
+    return now - e[0]
 
 
 def ids(H, hive):
@@ -474,6 +514,7 @@ def forget(H, hive):
     rt = _rt(H)
     tab = rt["ids"].pop(hid, None)
     rt["cur"].pop(hid, None)
+    rt.get("mind", {}).pop(hid, None)
     gone = set((tab or {}).get("all") or ())
     for dids in index(H).values():
         dids -= gone
@@ -580,21 +621,34 @@ def needs_of(spec, dev=None):
 
 def source(H, hive, dev, job, frm, to):
     """Where the hands that do a chore fetch what it takes, on the way there: {"cell", "at", "k", "item"} - a gullet of the
-    goods post (the stores send down what the work below wants while the tube has breath), else the Vault Hall's.  None: it
-    takes nothing a hand carries (the lines and the fluids come by vein), or there is nowhere to fetch it.  (Only fetched
-    there: the materials are spent when the work is done, all of them or none - do().)"""
+    goods post (the stores send down what the work below wants while the tube has breath), else the Vault Hall's; gel, a
+    bowl of it from the nearest vine.  None: it takes nothing a hand carries (the lines and the other fluids come by
+    vein), or there is nowhere to fetch it.  (Only fetched there: the materials are spent when the work is done, all of
+    them or none - do().)"""
     if not ECO.is_v2(hive):
         return None
     c, spec = _chore_for(hive, dev, job)
     nd = needs_of(spec, dev) if spec is not None else {}
     res = next((r for r in nd if _fin(nd[r]) > 0 and (r in LG.RIDES or r == "core")), None)
-    if res is None:
-        return None
     walk = "walk" in (hive["eco"].get("fb") or {})
     best = None
 
     def way(p, q):
         return math.hypot(p[0] - q[0], p[2] - q[2]) + 30.0 * abs(deck_at(hive, p) - deck_at(hive, q))
+    if res is None and _fin(nd.get("gel")) > 0:
+        from ..items import items as I
+        for k in KS.kinds_with_hook("bowl", 2):
+            for v in of_kind(H, hive, k):
+                if usable(v) and v.get("stand") and v is not dev:
+                    w = way(frm, v["stand"]) + way(v["stand"], to)
+                    if best is None or w < best[0]:
+                        best = (w, v)
+        if best is None:
+            return None
+        return {"cell": [int(v) for v in best[1]["stand"]], "at": [int(v) for v in best[1]["a"]], "k": best[1]["kind"],
+                "item": "hollow_gel" if I.get("hollow_gel") else None}
+    if res is None:
+        return None
     for g in (hive.get("a") or {}).get("gullets") or ():
         if not isinstance(g, dict) or not g.get("s") or (walk and int(_fin(g.get("deck"), 1)) > 1):
             continue
@@ -1096,11 +1150,12 @@ def chore_cell(H, hive, dev, job):
     return dev["stand"]
 
 
-def offer(H, ctx, n, caste, now=None, top=2, jobs=None):
+def offer(H, ctx, n, caste, now=None, top=2, jobs=None, ask=None):
     """The best open chores for this unit (6.2), best first: [{"score", "job", "dev", "k", "at", "cell", "key", "ttl", "dur",
     "anim", "why", "occ", "kw"}].  Weight x (0.6 + 0.6 tend) (kindspec.chore_score; a sabotaged machine's service at its
     boost), less the way there - three times over off its own decks, which it leaves only for what cannot wait.  Never one
-    another of them is at, one it has just failed at, or one the hive has not the materials for.  jobs: only these."""
+    another of them is at, one it has just failed at, or one the hive has not the materials for.  jobs: only these; ask:
+    (device, job, kw) - only that one, asked for by what it has seen, whatever the machine's own rule says (ASKED)."""
     from . import alien_actions as AA
     from . import route as RT
     hive = AA.hive_of(H, n)
@@ -1137,10 +1192,17 @@ def offer(H, ctx, n, caste, now=None, top=2, jobs=None):
                     "k": k, "at": list(at), "cell": list(cell), "key": key, "ttl": _fin(spec.get("ttl"), 60.0),
                     "dur": _fin(spec.get("dur"), 4.0), "anim": spec.get("anim") or "work", "why": why(job),
                     "occ": next((x for x in (dev or {}).get("occ") or () if x), None), "kw": dict(kw)})
+    if ask is not None:
+        dev, job, kw = ask
+        c = chore_of(dev.get("kind"), job, 2)
+        if c is not None and job in ASKED and caste in c.castes and dev.get("stand"):
+            add(job, c.spec, dev, chore_cell(H, hive, dev, job), dev["a"], dev.get("kind"), kw)
+        return out
     for dev, spec in chores_open(H, hive, caste, now=now):
         job = spec["job"]
-        if (jobs is not None and job not in jobs) or job == "wall" or not dev.get("stand"):
-            continue                                    # (a wall is mended where it broke: hive_jobs)
+        if (jobs is not None and job not in jobs) or job in ("wall", "meet", "goods") or not dev.get("stand"):
+            continue                                    # (a wall is mended where it broke, a crate carried up: hive_jobs;
+                                                        #  a capsule is met by whoever is promised for it: HollowHandoff)
         kw = {}
         if job == "skin":
             mask = _worn_mask(H, ctx, hive)
@@ -1471,6 +1533,75 @@ def release_keeper(hive, nid):
     o = _order_for(hive, nid)
     if o is not None:
         o.pop("far", None)
+
+
+# ====================================================================== the vital floor's asks (audit D1(b))
+def floor_watch(H, hive, now):
+    """Whose failing body waits for a Keeper, and which Keeper goes: {keeper: her} - once a beat.  The nearest of them,
+    whatever his deck, who leads nobody; after a few seconds with nobody free, one who leads someone on a lesser errand:
+    he lets go of that cord (alien_actions.HollowLead).  His mind is told at once (its interrupt), and what he was at he
+    drops: this comes before every other Keeper's work."""
+    from . import alien_actions as AA
+    tab = table(H, hive, "floor")
+    asks = [o for o in hive.get("orders") or () if AA.urgent(o)]
+    if not asks:
+        tab.clear()
+        return tab
+    act = H.s.npcs.active
+    want = {}
+    for o in asks:
+        her = act.get(o.get("id"))
+        if her is None or not her.alive:
+            continue                                    # (out of the world: the background's, at once)
+        if o.get("via") and now - _fin(o.get("ride"), -1e18) < AA.RIDE_S:
+            continue                                    # (in the tube, and somebody waits for her at the other end)
+        by = act.get(o.get("by"))
+        if by is not None and by.alive and not by.body.unconscious and now - _fin(o.get("bt"), -1e18) < HOLD_R:
+            continue
+        o.setdefault("t0", o.get("t"))
+        want[her.id] = (o, her)
+    no = _rt(H)["no"]
+    for u in list(tab):
+        nid, t = tab[u]
+        if nid not in want or act.get(u) is None or not act[u].alive:
+            del tab[u]
+        elif now - t > FLOOR_TRY:                       # (named, and he has not come to it: another)
+            no[(u, nid)] = now + 60.0
+            del tab[u]
+    given = {nid for nid, _ in tab.values()}
+    if not want or all(nid in given for nid in want):
+        return tab
+    hers = {o.get("by") for o in asks}
+    free = []
+    for u in H.units_of(hive, KEEPER):
+        n = act.get(u)
+        if n is None or u in tab or u in hers or not n.alive or n.body.unconscious or n.body.health() < 0.3:
+            continue
+        lead = (AA.hv(n).get("lead") or {}).get("id")
+        if lead and AA.urgent(_order_for(hive, lead)):
+            continue
+        free.append((1 if lead else 0, n))
+    for nid, (o, her) in sorted(want.items(), key=lambda e: (_fin(e[1][0].get("t0"), now), e[0])):
+        if nid in given:
+            continue
+        late = now - _fin(o.get("t0"), now) >= FLOOR_LATE
+        best = min(((k, AA.way(hive, n.pos, her.pos), n.id, n) for k, n in free
+                    if (k == 0 or late) and no.get((n.id, nid), -1.0) <= now), key=lambda e: e[:3], default=None)
+        if best is None:
+            continue
+        n = best[3]
+        tab[n.id] = (nid, now)
+        free = [f for f in free if f[1] is not n]
+        br = H.s.npcs.brains.get(n.id)
+        if br is not None:
+            br.interrupt = "floor"
+    return tab
+
+
+def floor_of(H, hive, uid):
+    """Whom this Keeper is to go for, her body failing (floor_watch) - or None."""
+    e = table(H, hive, "floor").get(uid)
+    return e[0] if e else None
 
 
 def launch_ok(H, hive, nid, now=None):

@@ -43,6 +43,7 @@ SEE_TOWN = 300.0            # a Seeker in the world makes out a town this far pa
                             # the background's reckoning of the same look, is the shorter 190)
 MASK_DAY = 0.12             # a Mask's face wears this much per game day in town
 TAKE_S = 1.6                # a chore's materials taken out of a gullet
+SEAT_S = 240.0              # a Mask's longest sitting at its glass (it looks about it then, and sits down again)
 CALL_S = 4.0                # a Keeper's hands at the Carillon before it sounds
 CALL_HUSH, CALL_KNOWS, CALL_GOES = 0.35, 0.3, 0.3     # who a call can draw, what she must know of it, what gets her up
 CALL_GRILLE = 0.002         # sap: a grille lifted for a called woman
@@ -446,6 +447,8 @@ def stun(ctx, alien, her, lash=True):
     b = her.body
     if not her.alive or is_hollow(her) or not takeable(her):
         return False, 1.0                       # (only ever an adult woman it may take: hollow.takeable, checked here too)
+    if tended(her):
+        return False, 1.0                       # (the vital floor let her out, her body failing: she is fetched, never struck)
     if b.unconscious:
         return True, 1.0
     cool = 1.0
@@ -669,7 +672,7 @@ def skin_start():
 
 def vat_for(H, hive, nid=None):
     """The hive's skin vat growing nid's face (nid given), or an idle one (None given); None if there is none such."""
-    for dev in H.devices.devices_of(hive, "skinvat"):
+    for dev in CH().of_kind(H, hive, "skinvat") if factory(hive) else H.devices.devices_of(hive, "skinvat"):
         if dev.get("broken"):
             continue
         if (nid and dev.get("mask") == nid) or (not nid and not dev.get("mask")):
@@ -1289,6 +1292,86 @@ class HollowPost(HollowAction):
             self.stay = self.dur
 
 
+@A.register
+class HollowStill(HollowAction):
+    """The rhythm stopped (the Inmost Heart cut out of its hive: cantor.heart_stop): every one of the hive stands where it
+    was, whatever it was at, for as long as that takes - a cord in its hand stays in its hand."""
+    name = "hollow_still"
+    label = "standing quite still"
+    mask_label = "standing quite still"
+    group = "safety"
+    interruptible = False
+
+    def begin(self, npc, ctx):
+        self.until = float(self.kw.get("until") or 0.0)
+        return self.until > ctx.now()
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        self.stand(npc)
+        npc.anim = "idle"
+        return "run" if ctx.now() < self.until and self.t < 10.0 else "done"
+
+
+@A.register
+class HollowSeat(HollowAction):
+    """A Mask at its glass (the Mimic Glass, dev["mask_seat"]: the seat behind it): it sits facing the woman held on the
+    other side and learns her - how she turns her head, what her mouth does before she speaks - for as long as she is
+    there.  It only looks."""
+    name = "hollow_seat"
+    label = "studying a face"
+    mask_label = "sitting quietly"
+    group = "work"
+
+    def begin(self, npc, ctx):
+        h2, self.dev = self.H.devices.get(self.kw.get("dev"))
+        if self.dev is None or h2 is not self.hive or seat_of(self.dev) is None:
+            return False
+        self.spot = seat_of(self.dev)
+        self.key = "seat:" + self.dev["id"]
+        if claimed(self.H, self.key, npc.id, ctx.now(), ttl=60.0):
+            return False
+        claim(self.H, self.key, npc.id, ctx.now())
+        self.claim_t = ctx.now()
+        return self.route(npc, ctx, self.spot, near=0.5, max_nodes=4000)
+
+    def stop(self, npc, ctx):
+        if getattr(self, "key", None) and getattr(self, "H", None) is not None:
+            unclaim(self.H, self.key, npc.id)
+        super().stop(npc, ctx)
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        if ctx.now() - self.claim_t > 15.0:
+            self.claim_t = ctx.now()
+            claim(self.H, self.key, npc.id, ctx.now())
+        if self.phase == "go":
+            r = self.walk(npc, ctx, dt)
+            if r == "stuck" or self.over(120.0):
+                return "fail"
+            if r != "arrived":
+                return "run"
+            self.phase = "sit"
+            self.t = 0.0
+        self.stand(npc)
+        self.face(npc, centre(self.dev["a"]))
+        npc.anim = "sit"
+        her = next((x for x in self.dev.get("occ") or () if x), None)
+        if her is None or self.dev.get("broken"):
+            return "done"                           # (the chair before it stands empty: nothing to learn)
+        npc.look = ("ent", her)
+        return "run" if self.t < SEAT_S else "done"
+
+
+def seat_of(dev):
+    """The Mask's seat behind a Mimic Glass (a world cell on its record), or None."""
+    c = dev.get("mask_seat") if isinstance(dev, dict) else None
+    try:
+        return [int(c[0]), int(c[1]), int(c[2])] if isinstance(c, (list, tuple)) and len(c) == 3 else None
+    except (TypeError, ValueError):
+        return None
+
+
 # ---------------------------------------------------------------------- the Sentinels' rounds
 @A.register
 class HollowPatrol(HollowAction):
@@ -1351,14 +1434,10 @@ def screech(H, ctx, n, hive, by=None, at=None):
         pass
     fx(ctx, "hollow_screech", id=n.id, pos=rpos(pos))
     speak(ctx, n, "choir_screech")
-    hive["alarm"] = round(clamp(float(hive.get("alarm", 0.0)) + 0.3), 4)
     hive["screech_t"] = round(ctx.now(), 1)
     rt_of(n)["screech_t"] = ctx.now()
-    try:
-        from . import alien_mind as AM
-        AM.on_alarm(H, hive, "screech", None, by, pos=list(at) if at else pos)
-    except Exception:
-        errors.report("the Hollow: the screech", who=n.id)
+    from . import alarm as AL
+    AL.raise_alarm(H, hive, "screech", 0.3, by, pos=list(at) if at else pos)     # (the one alarm door)
 
 
 @A.register
@@ -1459,7 +1538,7 @@ class HollowSubdue(HollowAction):
 
     @staticmethod
     def _ok(her, me):
-        if not her.alive or is_hollow(her) or not takeable(her):
+        if not her.alive or is_hollow(her) or not takeable(her) or tended(her):
             return False
         if her.d.get("ahold") or her.d.get("display") or her.d.get("beam"):
             return False
@@ -1642,7 +1721,7 @@ class HollowLead(HollowAction):
             other = holder_of(her)
             if other and other != npc.id:
                 untether(H, her, "transfer")      # (from the Reaper that brought her, at the gate: hand to hand, quietly)
-            elif not her.body.unconscious and her.anim in ("run",) and her.d.get("taken"):
+            elif not her.body.unconscious and her.anim in ("run",) and her.d.get("taken") and not tended(her):
                 stun(ctx, npc, her, lash=False)   # loose and running: a sting, nothing more
         tether(H, her, npc.id, sling=None)
         hv(npc)["lead"] = {"id": her.id, "to": self.to, "t": round(ctx.now(), 1)}
@@ -1834,6 +1913,20 @@ class HollowLead(HollowAction):
     def _heed(self, npc, ctx, her):
         return None
 
+    def _called_away(self, npc, her):
+        """Somebody's body is failing and he is the one who must go (chores.floor_watch; audit D1(b)): he lets go of the
+        cord he holds - she stands loose in the halls, her order anyone's again - unless hers is such an ask too."""
+        who = CH().floor_of(self.H, self.hive, npc.id)
+        if who is None or who == self.tid or urgent(order_of(self.hive, self.tid)):
+            return False
+        o = order_of(self.hive, self.tid)
+        if o is not None and o.get("by") == npc.id:
+            o.pop("by", None)
+        if holder_of(her) == npc.id:
+            untether(self.H, her, "holder_gone")
+        self._end(npc)
+        return True
+
     def step(self, npc, ctx, dt):
         self.t += dt
         self._keep_claim(npc, ctx)
@@ -1850,6 +1943,8 @@ class HollowLead(HollowAction):
             u = ship_of(self.H, self.to[5:]) if self.to.startswith("ship:") else None
             return "done" if u is not None and self.tid in (u.get("cargo") or ()) else "fail"   # (aboard the ship)
         if self.v2:
+            if self._called_away(npc, her):
+                return "done"
             r = self._heed(npc, ctx, her)
             if r is not None:
                 return r
@@ -2244,6 +2339,26 @@ def callers(H, hive):
             if C.usable(d) and d.get("stand")]
 
 
+def may_call(H, ctx, hive, dev):
+    """The orders this Carillon may call for now: [(order, her)] - she is held within hearing (its deck), awake, and no
+    Keeper is on his way to her already.  Never the vital floor's: a failing body is carried."""
+    C, now = CH(), ctx.now()
+    deck = C.deck_of(hive, dev)
+    out = []
+    for o in hive.get("orders") or ():
+        if not isinstance(o, dict) or not o.get("call") or urgent(o):
+            continue
+        by = o.get("by")
+        if by and by in ctx.active and now - float(o.get("bt", 0) or 0.0) < 90.0:
+            continue
+        her = ctx.active.get(o.get("id"))
+        if her is None or not her.alive or not her.d.get("ahold") or C.called_of(her) or her.body.unconscious \
+                or C.deck_at(hive, her.pos) != deck:
+            continue
+        out.append((o, her))
+    return out
+
+
 def _call_think(H, her, key, now):
     """A thought under the bells: a kind's own words for it when they are written (klines), else these."""
     try:
@@ -2289,19 +2404,9 @@ class HollowCall(HollowAction):
 
     def _called(self, ctx):
         """The orders it can call for now: {pattern: [(order, her)]}."""
-        H, hive, C = self.H, self.hive, CH()
         out = {}
-        for o in hive.get("orders") or ():
-            if not isinstance(o, dict) or not o.get("call") or urgent(o):
-                continue
-            by = o.get("by")
-            if by and by in ctx.active and ctx.now() - float(o.get("bt", 0) or 0.0) < 90.0:
-                continue                            # (a Keeper is on the way to her already)
-            her = ctx.active.get(o.get("id"))
-            if her is None or not her.alive or not her.d.get("ahold") or C.called_of(her) or her.body.unconscious \
-                    or C.deck_at(hive, her.pos) != C.deck_of(hive, self.dev):
-                continue
-            out.setdefault(call_for(hive, self.dev, o, her), []).append((o, her))
+        for o, her in may_call(self.H, ctx, self.hive, self.dev):
+            out.setdefault(call_for(self.hive, self.dev, o, her), []).append((o, her))
         return out
 
     def step(self, npc, ctx, dt):
@@ -2371,14 +2476,25 @@ class HollowCall(HollowAction):
         H.devices.release(her, "transfer", by=npc.id)
         if her.d.get("ahold"):
             return False
+        set_stage(H, her, "taken")                  # (on her way through its halls, as on a cord: nobody hunts her)
         o["walk"] = round(now, 1)
         CH().called(her, True)
         br = ctx.brains.get(her.id)
         if br is None or not br.switch(HollowCalled(order=her.id, to=to["id"], dev=self.dev["id"], by=npc.id), ctx):
             CH().called(her, False)
+            set_stage(H, her, "loose")
             o.pop("walk", None)
             return False
         return True
+
+
+def set_stage(H, her, stage):
+    """Where the hive has her, on her record and the index (holds._set_stage)."""
+    try:
+        from . import holds as HOLDS
+        HOLDS._set_stage(H, her, stage)
+    except Exception:
+        errors.report("the Hollow: where a captive is", who=her.id)
 
 
 def hums(H, hive, her, pattern, now):
@@ -2439,6 +2555,8 @@ class HollowCalled(ROUTE.LegWalk, A.Action):
         if o is not None:
             o.pop("walk", None)
             o["call"] = None                        # (whatever ended it, short of the machine: a Keeper leads her)
+        if npc.id in ctx.active and getattr(self, "H", None) is not None and not (npc.d.get("ahold") or npc.d.get("tether")):
+            set_stage(self.H, npc, "loose")         # (nobody's hand on her - out of the world she would walk on)
         super().stop(npc, ctx)
 
     def step(self, npc, ctx, dt):
@@ -2497,13 +2615,14 @@ class HollowHandoff(HollowOrder):
         self.tid = self.kw.get("target")
         her = ctx.active.get(self.tid)
         o = order_of(hive, self.tid)
-        if her is None or not her.alive or o is None or not o.get("via") or (o.get("far") or {}).get("by") not in (None, npc.id):
+        if her is None or not her.alive or o is None or not o.get("via") or \
+                CH().reserved_keeper(H, hive, self.tid, ctx.now()) not in (None, npc.id):
             return False
         h2, self.st = H.devices.get(o["via"])
         if self.st is None or not self.st.get("stand"):
             return False
         self.phase = "meet"
-        self.wait = 0.0
+        self.wait = self.work = 0.0
         self.interruptible = True                   # (nobody on his cord yet)
         self.trail = [list(npc.pos)]
         self.asked = self.to = o.get("to")
@@ -2541,22 +2660,26 @@ class HollowHandoff(HollowOrder):
             return super().step(npc, ctx, dt)
         self.t += dt
         self._keep_claim(npc, ctx)
-        her, o = ctx.active.get(self.tid), order_of(self.hive, self.tid)
+        H, hive, C = self.H, self.hive, CH()
+        her, o = ctx.active.get(self.tid), order_of(hive, self.tid)
         if her is None or not her.alive or o is None:
             return "done"
         ah = her.d.get("ahold") or {}
-        here = ah.get("dev") == self.st["id"] or (not ah and way(self.hive, her.pos, centre(self.st["stand"])) < 6.0)
-        if not ah and not here:                     # (out of the tube by some other way: whoever is nearest her goes)
-            for k in ("via", "ride", "legs", "far"):
-                o.pop(k, None)
-            return "done"
+        if ah and ah.get("dev") != self.st["id"] and not self._elsewhere(npc, ctx, o, ah):
+            return self._off(o)
+        if not ah and way(hive, her.pos, centre(self.st["stand"])) > 6.0:
+            return self._off(o)                     # (out of the tube by some other way: whoever is nearest her goes)
         r = self.walk(npc, ctx, dt)
-        if r == "stuck" or self.over(120.0):
+        if r == "stuck" or self.over(150.0):
             return "fail"
         if r != "arrived":
             return "run"
-        if here:
-            CH().tend(npc, None, None, None)
+        at = hatch(self.st) if ah.get("dev") == self.st["id"] else None if ah else "open"
+        if ah and ah.get("dev") != self.st["id"]:
+            at = "away"
+        self.wait += dt
+        if at in (None, "open") or (at == "shut" and self.wait > MEET_S):
+            C.tend(npc, None, None, None)
             npc.anim = "idle"
             for k in ("via", "ride", "legs", "far"):
                 o.pop(k, None)
@@ -2568,14 +2691,46 @@ class HollowHandoff(HollowOrder):
             return "run"
         self.stand(npc)
         self.face(npc, centre(self.st["a"]))
-        npc.anim = "work"                           # (listening for it: his hand at the hatch)
-        CH().tend(npc, self.st["kind"], "take", self.st["a"])
-        self.wait += dt
-        if self.wait > MEET_S and ctx.now() - float(o.get("ride") or 0.0) > MEET_S:
-            for k in ("via", "ride", "legs", "far"):
-                o.pop(k, None)
-            return "done"
+        npc.anim = "work"                           # (his hand at the hatch: listening for it - or letting the air in)
+        C.tend(npc, self.st["kind"], "meet", self.st["a"])
+        if at == "shut":
+            self.work += dt
+            if self.work >= TAKE_S:
+                self.work = 0.0                     # (docked, still closed: he lets the air of the hall in; it opens by itself)
+                C.do(H, hive, self.st, "meet", npc.id)
+        elif self.wait > MEET_S and ctx.now() - float(o.get("ride") or 0.0) > MEET_S:
+            return self._off(o)
         return "run"
+
+    def _off(self, o):
+        """It does not come here: the promise given back, her order is anyone's again."""
+        for k in ("via", "ride", "legs", "far"):
+            o.pop(k, None)
+        return "done"
+
+    def _elsewhere(self, npc, ctx, o, ah):
+        """She is in another station than the one he waits at: the one she went in by (it has not gone yet), or the one her
+        capsule rolled to when the breath went out of the tube - on his deck he goes there.  False: nothing for him."""
+        if any(lg.get("from") == ah.get("dev") for lg in o.get("legs") or () if isinstance(lg, dict)):
+            return True
+        h2, dev = self.H.devices.get(ah.get("dev"))
+        C = CH()
+        if dev is None or dev["kind"] not in C.transit_kinds() or not dev.get("stand") or \
+                C.deck_of(self.hive, dev) != C.deck_of(self.hive, self.st):
+            return False
+        self.st = dev
+        o["via"] = dev["id"]
+        self.wait = 0.0
+        return self.route(npc, ctx, dev["stand"], near=1.2, max_nodes=4000)
+
+
+def hatch(dev):
+    """A station's hatch by what it shows (its row's st.dock: 0, 1, 2): "away" - the car is still in the tube -, "shut",
+    "open"; None: this kind shows none, there is nothing to wait for."""
+    v = (dev.get("st") or {}).get("dock")
+    if v is None or isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return "away" if v < 1 else "shut" if v < 2 else "open"
 
 
 def lit(hive, pen):
@@ -2635,6 +2790,12 @@ def station_for(H, hive, her, order=None):
 def order_of(hive, nid):
     """The order standing for this captive, or None."""
     return next((o for o in (hive or {}).get("orders") or () if isinstance(o, dict) and o.get("id") == nid), None)
+
+
+def tended(her):
+    """The vital floor let her out and stays on her (WP-28's record): no hold - and never again anything harsher than a
+    hand on the cord: not stung, not lashed, not crowned, not hunted.  The order for the recovery hall fetches her."""
+    return bool(her.d.get("tended"))
 
 
 def urgent(o):
@@ -4079,12 +4240,20 @@ class HollowLure(HollowAction):
         self.spot = c
         return self.far_go(npc, ctx, c, near=2.0)
 
+    def _not_tonight(self, npc, ctx, her):
+        """Never out of everyone's sight with her - a friend who would not leave her side, no way out past the edge: it says
+        a word, she turns back, and it is an evening before it asks again."""
+        br = ctx.brains.get(her.id)
+        if br is not None and following(ctx, her, npc):
+            br.finish(ctx, interrupted=True)
+        speak(ctx, npc, "mask_refused")
+        hv(npc)["lure_next"] = round(next_evening(ctx), 1)
+        return "done"
+
     def _lead(self, npc, ctx, dt, her):
         br = ctx.brains.get(her.id)
         if self.t > 360.0:
-            if br is not None and following(ctx, her, npc):
-                br.finish(ctx, interrupted=True)
-            return "fail"                           # never out of sight long enough: not tonight
+            return self._not_tonight(npc, ctx, her)
         if not following(ctx, her, npc):
             # she changed her mind on the way (it coaxes her on, a time or two)
             if self.asked < 3 and hd(her.pos, npc.pos) < 6.0:
@@ -4099,13 +4268,13 @@ class HollowLure(HollowAction):
         if d > 6.0:
             self.stand(npc)                         # she lags: it waits, patient
             self.lag += dt
-            return "fail" if self.lag > 40.0 else "run"
+            return self._not_tonight(npc, ctx, her) if self.lag > 40.0 else "run"
         self.lag = 0.0
         r = self.far_step(npc, ctx, dt, speed=npc.walk_speed() * 0.9)
         if r == "stuck":
             self.tries = getattr(self, "tries", 0) + 1
             if self.tries > 6:
-                return "fail"
+                return self._not_tonight(npc, ctx, her)
             self._spot(npc, ctx)                    # (no way there: another spot out past the edge)
             return "run"
         if r == "arrived" or (self.t > 30.0 and town_at(ctx, npc.pos) is None and self._hidden(npc, ctx, her)):
@@ -4115,7 +4284,7 @@ class HollowLure(HollowAction):
             if seen_by:
                 self.tries = getattr(self, "tries", 0) + 1
                 if self.tries > 6:
-                    return "fail"                   # never out of everyone's sight: not tonight
+                    return self._not_tonight(npc, ctx, her)     # (never out of everyone's sight)
                 self._spot(npc, ctx, away=seen_by[0].pos)   # someone could still see: farther, away from them
                 return "run"
             self.phase = "turn"
