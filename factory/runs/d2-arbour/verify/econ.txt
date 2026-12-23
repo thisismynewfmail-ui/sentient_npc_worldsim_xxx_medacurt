@@ -1,0 +1,1 @@
+d2-arbour-v test_hollow_economy rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour-v/logs/105827_22161_test_hollow_economy.log

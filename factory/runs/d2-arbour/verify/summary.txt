@@ -1,0 +1,13 @@
+reg rc 1
+lines rc 0
+words rc 0
+minds2 rc 1
+capmind rc 1
+safety rc 1
+fuzz rc 1
+econ rc 1
+cantor2 rc 1
+panel rc 1
+creative rc 0
+chores rc 1
+done

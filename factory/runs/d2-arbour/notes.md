@@ -44,3 +44,7 @@
 - monitor: exposure comps must not rise; held_s; flags in `procedure` must not go false->true; body marks not worse.
 - free needs a release seq ending in `free` on slot if it has a `when`.
 - labels <= 40, tips <= 140, ids <= 24; no info/cosmetic verbs; `gives` sets effect take:<item>:<n>.
+
+## Closed
+- [x] seven files committed, signed; merged factory-next d6a9bea
+- [ ] live=True: waits for needs.md items 1-3
