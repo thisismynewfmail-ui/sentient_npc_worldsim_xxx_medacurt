@@ -3,7 +3,7 @@ WP-D1.2; audit F5: nothing here sets, slows or paces her breath - the lung follo
 
 ROW = dict(
     key="lung", name="Choir Lung", label="Choir Lung", noun="the choir lung",
-    describe="Two huge sacs of grey membrane in a cage of black ribs, breathing in the middle of the hive. Six pacers recline "
+    describe="Two huge lungs of veined membrane, lit from inside, breathing in a cage of black ribs in the middle of the hive. Six pacers recline "
              "round its foot, and the hive's belts and pumps keep time with their breath.",
     alien=("Azuul-Ohm", "the lung of the choir"), gen=(2,), tier="A", module="dev_lung", hooks=(),
     deck=(1,), hall=("landing_d1",),
@@ -50,7 +50,7 @@ ROW = dict(
         "will": {"strike": "strike"},
         "reads": {"strike": "synchrony 1 - 0.6 strike, over the ring; the rhythm never under 0.3"},
         "readers": {"strike": "Lung.tick"},
-        "bg": {"strike": 0.05},
+        "bg": {"strike": 0.02},
         "context": ("tone",),
         "words": {"watch": "listening to the lung choke", "calm": "breathing the hall's own air"},
         "pains": "lung", "persona": "lung",

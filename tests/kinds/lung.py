@@ -1,5 +1,6 @@
 """The Choir Lung's own checks (WP-D1.2): what six breaths make, a strike, the mask's stops, stilling it, and audit F5: nothing
 here sets, slows or paces her breath."""
+import copy
 import json
 import math
 import os
@@ -7,21 +8,24 @@ import re
 
 from sentient.hollow import economy as ECO
 from sentient.hollow import hive_gen2 as G2
+from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
 from sentient.hollow import panel_text as PT
+from sentient.hollow import social as SOC
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 QUIET = dict(fear=0.0, anger=0.0, nausea=0.0)
 
 
 def _two(bed, her, t):
-    """Two of the ring refuse at once: her neighbour is put in and both hold against the lung."""
+    """Two of the ring refuse at once: her neighbour is put in, both are calm under their masks, and both hold against the lung."""
     if t < 1.0:
-        mate = bed.put("rested", **QUIET)
-        her.set(**QUIET)
-        her.pin(strike=1.0)
-        mate.pin(strike=1.0)
+        bed.mate = bed.put("rested", **QUIET)
+    for h in (her, bed.mate):
+        if h.held:
+            h.set(**QUIET)
+            h.pin(strike=1.0 if t >= 3.0 else 0.0)
 
 
 REACH = {
@@ -90,7 +94,6 @@ def _strike(ctx):
     notes = bed.hive.get("notes") or {}
     ctx.check((notes.get(six[1].nid) or {}).get("strike") == 1 and not (notes.get(six[2].nid) or {}).get("strike"),
               "the log names the one who began it, not the one who joined")
-    from sentient.hollow import social as SOC
     ctx.check(SOC.tie(bed.H, six[1].nid, six[2].nid) >= SOC.TIE_SHARED - 0.01, "the two who stood together are bound by it")
     for h in six:
         h.unpin()
@@ -173,6 +176,118 @@ def _f5(ctx):
     ctx.check(len(done) == 5 and all(b <= a + 0.05 for a, b in zip(before, after)), "F5: no offered verb raises her breathing (%s)" % ", ".join(done))
 
 
+def _session(ctx, seed, out=False, angry=0, tied=0.0):
+    """A whole session (390 clock s) of six women with minds of their own: (stutters, mean rhythm, share of the time she refuses)."""
+    bed = type(ctx)(ctx.kind, ctx.seed + seed).bed(mind=True)       # (women of their own, dice of their own)
+    six = [bed.put("rested", out=out, days=2.0) for _ in range(6)]
+    for h in six:
+        h.med.setdefault("grade", {})["nerve"] = 0.6
+        if not out:
+            h.ah["by"] = "alien1"                          # (someone put her here: her anger rests where captivity puts it)
+    if tied:
+        for i, a in enumerate(six):
+            for b in six[i + 1:]:
+                SOC.bond(bed.H, a.nid, b.nid, tied, bed.now)
+    rh, no, told = [], 0, 0
+    for _ in range(130):
+        for h in six[:angry]:
+            h.set(anger=0.7, fear=0.1)
+        bed.run(3)
+        rh.append(bed.eco["line"]["rhythm"])
+        for h in six:
+            if h.held and not out:
+                told, no = told + 1, no + (h.mode == "strike")
+    return bed.dev["st"]["stut"], sum(rh) / len(rh), no / max(1, told)
+
+
+def _minds(ctx):
+    """A strike has a cause: a ring nobody has wronged only breathes, near the player as away from her; anger and ties break it."""
+    far = _session(ctx, 0, out=True)[1]
+    calm = [_session(ctx, i) for i in range(5)]
+    mean = lambda rows, k: sum(r[k] for r in rows) / len(rows)
+    told = ", ".join("%d and %.2f" % c[:2] for c in calm)
+    ctx.check(sum(c[0] for c in calm) <= 2 and mean(calm, 1) >= 0.52 and min(c[1] for c in calm) >= 0.42,
+              "an untouched ring keeps the hive's time over a session: stutters and mean rhythm of five rings %s" % told)
+    ctx.near("near and far are one life: the mean rhythm of five rings near the player against one far", mean(calm, 1), far, tol=0.08)
+    bg = KS.spec("lung")["mind"]["bg"]["strike"]
+    ctx.near("... and so is the share of the time they refuse, near against far", mean(calm, 2), bg, tol=0.02)
+    one = [_session(ctx, i, angry=1, tied=0.7) for i in range(3)]
+    six = [_session(ctx, i, angry=6, tied=0.7) for i in range(2)]
+    ctx.check(sum(c[0] for c in one) >= 1 and all(c[0] >= 2 for c in six),
+              "one angry woman among friends can break it, and six do (%s and %s stutters)" % ([c[0] for c in one], [c[0] for c in six]))
+    ctx.check(mean(calm, 1) > mean(six, 1) + 0.1 and mean(one, 1) > mean(six, 1),
+              "the more of them, the less the hive has of it (mean rhythm %.2f, one angry %.2f, six %.2f)" % (mean(calm, 1), mean(one, 1), mean(six, 1)))
+    # a refusal spends her: she does not stand up again at once
+    k = ctx.k
+    c = {"Ag": 0.8, "stub": 0.6, "F": 0.1, "X": 0.0, "calm": 0.2, "disciplined": 0.2, "tone": 0.8, "courage": 0.5}
+    fresh, spent = (k.scores(c, {"resist": 0.9}, {"lung_on": True, "lung_spent": x}, 0.0)["strike"] for x in (0.0, 1.0))
+    none = k.scores(dict(c, Ag=0.2), {"resist": 0.9}, {"lung_on": True}, 0.0)["strike"]
+    ctx.check(none <= -1.0 and fresh > 1.0 > 0.0 > spent, "no cause, no strike (%.2f); wronged she would (%.2f); just spent she cannot (%.2f)" % (none, fresh, spent))
+
+
+def _heal(ctx):
+    """Junk in a save heals at the next beat: no mask's record can raise twice."""
+    bed, six = _ring(ctx, 3)
+    good = {"on": True, "why": None, "t": 0.0, "w": 0.0}
+    bad = []
+    for junk in (None, "x", float("nan"), {}, True, 7, [None] * 6, [{}] * 6, [{"on": 1}] * 6, ["a"] * 6, [dict(good, w="x")] * 6, [dict(good, t=None)] * 6, [good]):
+        for v in ([0, 0, 0], None, "x", [1], {}):
+            bed.dev["proc"]["s"], bed.dev["proc"]["v"] = copy.deepcopy(junk), copy.deepcopy(v)
+            try:
+                bed.k.vals(bed.H, bed.hive, bed.dev, 0, six[0].n, six[0].sm)
+                bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+                for h in six:
+                    bed.k.tick(bed.H, bed.hive, bed.dev, h.slot, h.n, h.ah, 1.0, bed.now)
+                s = bed.dev["proc"]["s"]
+                ok = len(s) == 6 and all(isinstance(x["on"], bool) and x["w"] == x["w"] for x in s) and len(bed.dev["proc"]["v"]) == 3
+            except Exception as e:
+                ok = repr(e)
+            if ok is not True:
+                bad.append((junk, v, ok))
+    ctx.check(not bad, "a spoilt record of the masks or the valves is whole again after one beat (65 cases)%s" % (": %r" % (bad[0],) if bad else ""))
+
+
+def _truth(ctx):
+    """What the panel says of the vine beds is what the vines get; what the player's hand costs the hive is hers in the books."""
+    def gel(still):
+        bed = ctx.bed(mind=False, others=("vine",))
+        six = [bed.put("rested", **QUIET) for _ in range(6)] if still is not None else []
+        bed.run(5)
+        if still:
+            for v in ("decouple", "valve1", "valve2", "valve3"):
+                bed.act(v)
+        a, x = bed.made("gel"), None
+        for _ in range(4):
+            _still(six)
+            bed.run(50)
+            x = bed.k.vals(bed.H, bed.hive, bed.dev, 0, six[0].n if six else None, None)["vines"]
+        return bed.made("gel") - a, float(x[1:])
+    alone, x0 = gel(None)
+    for still, name in ((False, "breathing"), (True, "stilled")):
+        got, says = gel(still)
+        ctx.near("the panel's word on the vine beds (%s) against the gel they made" % name, says / x0, got / alone, rel=0.02)
+    bed, six = _ring(ctx)
+    _still(six)
+    bed.act("decouple")
+    ctx.check(all(ECO.tagged(bed.hive, w, bed.now + 100) for w in ("line:rhythm", "line:pneuma", "deck:1")),
+              "from the first step of it, what the lung no longer gives carries the player's tag (F1(1))")
+    for v in ("valve1", "valve2", "valve3"):
+        bed.act(v)
+    bed.run(20)
+    mine = lambda: [x["eff"] for x in bed.eco["hold"] if x.get("dev") == bed.dev["id"] or x.get("src") == bed.dev["id"]]
+    ctx.check(mine() and bed.do("restart") and not mine(), "a Wright comes, and nothing the player shut stays shut (%s)" % mine())
+    a = bed.eco["line"]["pneuma"]
+    for _ in range(5):
+        _still(six)
+        bed.run(50)
+    w = bed.k.vals(bed.H, bed.hive, bed.dev, 0, six[0].n, None)
+    ctx.check(bed.eco["line"]["pneuma"] > a + 0.5 and bed.eco["line"]["rhythm"] > 0.6 and not w["waits"] and "holds" not in w["word"],
+              "started again it gives again: pneuma %.2f, rhythm %.2f after five game hours, as its panel says" % (bed.eco["line"]["pneuma"], bed.eco["line"]["rhythm"]))
+    bed.k.ease(bed.H, bed.hive, bed.dev, six[0].slot, six[0].n, six[0].ah, 1.0, bed.now)
+    w = bed.k.vals(bed.H, bed.hive, bed.dev, six[0].slot, six[0].n, None)["maskw"]
+    ctx.check("rest" in w and "sick" not in w, "spared by the floor, the panel does not call it sickness (%s)" % w)
+
+
 def _seats(ctx):
     """The browser draws her where the server holds her: every hall size's thrones (hive_gen2) against the model's PLAN."""
     js = open(os.path.join(ROOT, "web", "js", "hollow", "kind_lung.js"), encoding="utf-8").read()
@@ -212,6 +327,9 @@ def checks(ctx):
     _strike(ctx)
     _mask(ctx)
     _panel(ctx)
+    _truth(ctx)
+    _heal(ctx)
+    _minds(ctx)
     _f5(ctx)
     return ctx.results
 

@@ -51,7 +51,9 @@ CALM_FEAR = 0.2                                    # a pacer's fear out of the w
 BPM0, BPM_FEAR, BPM_WORK = 11.0, 10.0, 6.0         # her own breaths a minute: at rest, afraid, spent
 PER_LO, PER_HI, PER_TAU = 6.0, 14.0, 20.0          # the lung's period, s, and how fast it follows them
 RH_TAU, RH_FLOOR = 60.0, 0.3
-STRIKE_K, STRIKE_BG = 0.6, 0.05                    # what a full strike takes of the synchrony; her share out of the world
+STRIKE_K, STRIKE_BG = 0.6, 0.02                    # what a full strike takes of the synchrony; her share out of the world
+STUB_REST = 0.45                                   # the anger any stubborn woman held here settles at (captive_mind's own): no cause yet
+SPEND_S, REST_TAU = 12.0, 300.0                    # a refusal takes this long to spend her, and she is this long getting it back
 STRIKE_S, STUTTER_S = 30.0, 60.0                   # two within this are a stutter; it lasts this
 NEAR_S = 60.0                                      # a neighbour's strike still draws her for this long
 WEAR_JOLT = (0.004, 0.02)                          # what a stutter's jolt wears a machine that runs on rhythm
@@ -64,11 +66,23 @@ STEPS = {k: v for k, v in KS.spec("lung")["st"].items() if k != "ph"}     # (the
 
 
 WHY_OFF = {"fear": "It lifted by itself: she was too frightened.", "sick": "It lifted by itself: she felt sick.",
-           "air": "The relief valve lifted it: she needed the hall's air.", "hand": "Lifted by hand. A Wright will lay it on again."}
+           "air": "The relief valve lifted it: she needed the hall's air.", "spared": "It lifted by itself: her body needs rest.", "hand": "Lifted by hand. A Wright will lay it on again."}
 
 
-def _place():
-    return {"on": False, "why": None, "t": 0.0, "w": 0.0}
+def _place(rec=None):
+    """A place's record; made anew from whatever a save held there (what is no record, or is short of a key, heals)."""
+    p = {"on": False, "why": None, "t": 0.0, "w": 0.0}
+    if isinstance(rec, dict):
+        p.update(on=rec.get("on") is True, why=rec["why"] if rec.get("why") in WHY_OFF else None, t=f_(rec.get("t")), w=clamp(f_(rec.get("w"))))
+        if rec.get("say"):
+            p["say"] = 1
+    return p
+
+
+def _sound(rec):
+    """Is this a place's record as the module writes it?"""
+    return (isinstance(rec, dict) and isinstance(rec.get("on"), bool) and "why" in rec and isinstance(rec.get("t"), (int, float))
+            and isinstance(rec.get("w"), (int, float)))
 
 
 def breaths(fear, work=0.0):
@@ -80,7 +94,8 @@ def slots_of(dev):
     """Every place's record, for reading."""
     s = (dev.get("proc") or {}).get("s")
     n = len(dev.get("occ") or ()) or 6
-    return [s[i] if isinstance(s, list) and i < len(s) and isinstance(s[i], dict) else _place() for i in range(n)]
+    s = s if isinstance(s, list) else ()
+    return [s[i] if i < len(s) and _sound(s[i]) else _place(s[i] if i < len(s) else None) for i in range(n)]
 
 
 def valves_of(dev):
@@ -116,10 +131,16 @@ class Lung(Kind):
     def pr(self, dev):
         """The private process, for writing."""
         p = dev.setdefault("proc", {})
-        s = p.setdefault("s", [])
+        s = p.get("s")
+        if not isinstance(s, list):
+            s = p["s"] = []
+        for i, rec in enumerate(s):
+            if not _sound(rec):
+                s[i] = _place(rec)
         while len(s) < max(1, len(dev.get("occ") or ())):
             s.append(_place())
-        p.setdefault("v", [0] * VALVES)
+        if not (isinstance(p.get("v"), list) and len(p["v"]) == VALVES):
+            p["v"] = valves_of(dev)
         return p
 
     def body_at(self, dev, slot, n=None):
@@ -198,7 +219,7 @@ class Lung(Kind):
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her body is failing: the mask comes off, nothing else is ever done to her here."""
-        return ["mask"] if self.lift(dev, slot, "sick", now) else []
+        return ["mask"] if self.lift(dev, slot, "spared", now) else []
 
     # ------------------------------------------------------------------------------------- the strike, the stutter
     def broke(self, H, hive, dev, nid, now):
@@ -370,11 +391,13 @@ class Lung(Kind):
 
     def restart(self, H, hive, dev, by=None, push=True):
         """A Wright opens the hose valves, lays the masks on again where they may lie, and the lung draws breath.  The hive's
-        own hand only.  (A line a sabotage emptied stays empty for its hours: the pipes fill from nothing.)"""
+        own hand only.  What the stilling held down is let go with it (ECONOMY 2.11): the pipes fill again from nothing, the rhythm
+        climbs from its floor."""
         try:
             if not hive_hand(H, hive, by) or dev.get("broken") or not self.waits(dev):
                 return False
             ECO.resume(dev, by, hive=hive)
+            ECO.mend(hive, dev, now=H.now())
             pr = self.pr(dev)
             pr["v"] = [0] * VALVES
             dev["st"]["still"] = 0
@@ -407,8 +430,11 @@ class Lung(Kind):
         best = 0.0
         for nid, t in (dev.get("proc") or {}).get("brk") or ():
             if nid != n.id and 0.0 <= now - f_(t) <= NEAR_S:
-                best = max(best, 0.35 + 0.65 * SOC.tie(H, n.id, nid))       # (a stranger's stand counts too)
+                best = max(best, 0.35 + 0.65 * SOC.tie(H, n.id, nid))       # (a stranger's stand counts too, but see _cause)
         cm["lung_tie"] = round(best, 3)
+        # breathing against the great lung is hard work: it spends her, and what is spent comes back over game hours
+        spent = clamp(f_(cm.get("lung_spent")))
+        cm["lung_spent"] = round(min(1.0, spent + dt / SPEND_S) if f_(ah.get("strike")) > 0.5 else spent * math.exp(-max(0.0, dt) / REST_TAU), 4)
         cm["lung_choke"] = now < f_((dev.get("proc") or {}).get("stut_t"), -1e9) + 15.0
         w = (H.hives.get(ah.get("hive")) or {}).get("name")
         if cm["lung_on"]:
@@ -419,10 +445,21 @@ class Lung(Kind):
         elif stilled(dev):
             cm["hope"] = clamp((cm.get("hope") or 0.0) + 0.001 * dt)
 
+    @staticmethod
+    def _cause(c, cm):
+        """(her grievance, what pulls at her): why she would refuse at all.  A grievance is anger over what any stubborn woman
+        held here lives with; the pull is a friend of the ring who has just refused, a stranger only to one who is angry herself."""
+        wrong = clamp((c["Ag"] - STUB_REST * c["stub"]) / 0.5)
+        pull = f_(cm.get("lung_tie"))
+        return wrong, pull if pull >= 0.55 or wrong > 0.1 else 0.0
+
     def scores(self, c, d, cm, now):
         on = cm.get("lung_on", True)
+        wrong, pull = self._cause(c, cm)
+        # (no cause, no strike: an untouched ring only breathes)
+        strike = 0.45 * max(0.0, d["resist"]) + 0.8 * wrong + 0.5 * pull + 0.2 * c["stub"] - 1.5 * f_(cm.get("lung_spent"))
         return {"breathe": 0.3 + 0.3 * c["calm"] + 0.15 * c["disciplined"] + 0.25 * c["tone"] - 0.6 * c["F"] - 0.2 * c["Ag"],
-                "strike": 0.7 * d["resist"] + 0.4 * cm.get("lung_tie", 0.0) + 0.3 * c["stub"] - 0.1 if on else -1.0,
+                "strike": strike if on and (wrong > 0.1 or pull > 0.0) else -1.0,
                 # (a breath that catches: fright and worry, and the great lung choking over her)
                 "stutter": 0.8 * c["F"] + 0.5 * c["X"] - 0.3 * c["courage"] + (0.4 if cm.get("lung_choke") else 0.0) if on else -1.0}
 
@@ -442,34 +479,30 @@ class Lung(Kind):
         work = 1.0 - f_(getattr(n.body, "energy", 1.0), 1.0)
         return {"bpm": round(breaths(fear, work), 1), "mk": 1 if s["on"] and not asleep(dev) else 0, "ag": 1 if f_(s["w"]) > 0.5 else 0}
 
-    def vals(self, H, hive, dev, slot, n, sm):
+    _ring = (None, None, None)                             # (the machine's own half of the values as last worked out: dev, what it stood on, values)
+
+    def ring_vals(self, H, hive, dev):
+        """What the panel reads of the whole machine: the same for every place, so worked out once for as long as nothing it
+        is made of has changed (a pass reads the values of all six)."""
         st, pr = dev.get("st") or {}, dev.get("proc") or {}
-        sl, val = slots_of(dev), valves_of(dev)
-        occ = dev.get("occ") or ()
-        here = slot is not None and slot < len(occ) and bool(occ[slot])
-        s = sl[slot] if here else _place()
-        sleep = asleep(dev)
-        on = here and s["on"] and not sleep
-        bpm = 0.0
-        if here:
-            fear = fear_of(n) if n is not None else CALM_FEAR
-            work = 1.0 - f_(getattr(n.body, "energy", 1.0), 1.0) if n is not None else 0.0
-            bpm = breaths(fear, work)
-        ag = f_(s["w"]) > 0.5
-        taken = [bool(i < len(occ) and occ[i]) for i in range(max(6, len(sl)))]
-        ring = [1 if not sleep and taken[i] and i < len(sl) and sl[i]["on"] else 0 for i in range(6)]
+        eco = hive["eco"] if ECO.is_v2(hive) else None
+        L = eco["line"] if eco else {}
+        s, now = pr.get("s"), H.now()
+        key = (now, tuple(dev.get("occ") or ()), tuple([p["on"] if type(p) is dict and "on" in p else None for p in s]) if type(s) is list else None, repr(pr.get("v")),
+               asleep(dev), stilled(dev), self.waits(dev), st.get("ease"), st.get("per"), st.get("ph"),
+               pr.get("sync"), pr.get("rh"), L.get("rhythm"), L.get("pneuma"), (eco or {}).get("pacers"), len((eco or {}).get("hold") or ()), len(pr.get("log") or ()))
+        if self._ring[0] is dev and self._ring[1] == key:
+            return self._ring[2]
+        sl, val, occ, sleep = slots_of(dev), valves_of(dev), dev.get("occ") or (), asleep(dev)
+        ring = [1 if not sleep and i < len(occ) and occ[i] and i < len(sl) and sl[i]["on"] else 0 for i in range(6)]
         n_on = sum(ring)
         per = f_(st.get("per"), 10.0) * (EASED if st.get("ease") else 1.0)
-        L = (hive["eco"]["line"] if ECO.is_v2(hive) else None) or {}
         rh, pn = clamp(f_(L.get("rhythm"), 0.6)), clamp(f_(L.get("pneuma"), 0.6))
         opened = 1.0 - sum(val) / float(VALVES)
         made = 0.0 if sleep else 0.042 * n_on * opened
-        return {
-            "bpm": round(bpm, 1), "masked": bool(on), "against": bool(ag and on),
-            "stead": 0.0 if not on else round(clamp(1.0 - f_(s["w"])), 2),
-            "wave": {"hz": round(bpm / 60.0, 3), "amp": 0.75 if here else 0.0, "ph0": 0.0},
-            "maskw": "Nobody lies here." if not here else "On her face. It follows her." if on
-                     else WHY_OFF.get(s["why"], "Off. The lung is asleep." if sleep else "Off."),
+        beds = min(1.0, 0.12 * f_((eco or {}).get("pacers")))              # (the ledger's own reckoning of what the ring does for the vines)
+        shut = {x.get("line") for x in ECO._live_holds(eco, now)} & {"pneuma", "rhythm"} if eco else ()
+        out = {
             "lung": {"hz": 0.0 if sleep else round(1.0 / per, 3), "amp": 0.0 if sleep else 0.9, "ph0": round(f_(st.get("ph")), 2)},
             "lbpm": 0.0 if sleep else round(60.0 / per, 1), "sync": 0.0 if not n_on else clamp(f_(pr.get("sync"), 1.0)),
             "ring": {"cells": ring, "angle": 0.0},
@@ -477,15 +510,38 @@ class Lung(Kind):
             "dec": not any(p["on"] for p in sl), "v1": bool(val[0]), "v2": bool(val[1]), "v3": bool(val[2]),
             "pipes": {"cells": [0.0 if v or sleep else round(pn, 2) for v in val]},
             "still": stilled(dev), "sleep": sleep,
-            "vines": "x%.2f" % (1.0 + min(1.0, 0.12 * n_on)), "gives": "%.3f a game hour" % made,
+            "vines": "x%.2f" % (1.0 + beds), "gives": "%.3f a game hour" % made,
             "out": "x%.2f" % PM.throughput(rh), "waits": self.waits(dev),
             "word": "The lung lies still." if sleep else "Nobody breathes for it: it idles." if not n_on
-                    else "It draws one breath for two of theirs, %.1f s long." % per,
+                    else "It draws one breath for two of theirs, %.1f s long%s" % (per, "; something down the line holds what it gives." if shut else "."),
             "way": {"e": {"breath": round(n_on / 6.0, 2), "wind": round(opened * n_on / 6.0, 2) if not sleep else 0.0,
-                          "beat": 0.0 if sleep else round(rh, 2), "beds": round(n_on / 6.0, 2) if not sleep else 0.0},
+                          "beat": 0.0 if sleep else round(rh, 2), "beds": round(beds, 2)},
                     "n": {"lung": 2 if sleep else 1 if n_on < 4 else 0}},
-            "stutters": [{"who": x[0], "n": str(x[1]), "t": T.ago_words(max(0.0, H.now() - f_(x[2])))} for x in reversed(pr.get("log") or [])],
-            "unmasked": not on, "rhythm0": clamp(f_(pr.get("rh"), RH_FLOOR))}
+            "stutters": [{"who": x[0], "n": str(x[1]), "t": T.ago_words(max(0.0, now - f_(x[2])))} for x in reversed(pr.get("log") or [])],
+            "rhythm0": clamp(f_(pr.get("rh"), RH_FLOOR))}
+        self._ring = (dev, key, out)
+        return out
+
+    def vals(self, H, hive, dev, slot, n, sm):
+        ring = self.ring_vals(H, hive, dev)
+        occ = dev.get("occ") or ()
+        here = slot is not None and slot < len(occ) and bool(occ[slot])
+        s = _place()
+        bpm = 0.0
+        if here:
+            rec = (dev.get("proc") or {}).get("s")
+            rec = rec[slot] if isinstance(rec, list) and slot < len(rec) else None
+            s = rec if _sound(rec) else _place(rec)
+            fear = fear_of(n) if n is not None else CALM_FEAR
+            bpm = breaths(fear, 1.0 - f_(getattr(n.body, "energy", 1.0), 1.0) if n is not None else 0.0)
+        on = bool(here and s["on"] and not ring["sleep"])
+        out = dict(ring)
+        out.update(
+            bpm=round(bpm, 1), masked=on, against=on and f_(s["w"]) > 0.5, stead=0.0 if not on else round(clamp(1.0 - f_(s["w"])), 2),
+            wave={"hz": round(bpm / 60.0, 3), "amp": 0.75 if here else 0.0, "ph0": 0.0}, unmasked=not on,
+            maskw="Nobody lies here." if not here else "On her face. It follows her." if on
+                  else WHY_OFF.get(s["why"], "Off. The lung is asleep." if ring["sleep"] else "Off."))
+        return out
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """It takes nothing of her: only the hours (the panel adds held_s itself)."""
@@ -500,6 +556,7 @@ class Lung(Kind):
     def do_unmask(self, H, hive, dev, slot, arg, by, conn):
         if self.lift(dev, slot, "hand", H.now()):
             self.pr(dev)["s"][slot]["say"] = 1             # (she feels it at her next breath: tick)
+        self._tag(H, hive, dev, by, "unmask")
         self.publish(dev, hive)
 
     def do_decouple(self, H, hive, dev, slot, arg, by, conn):
@@ -509,7 +566,14 @@ class Lung(Kind):
                 if s["on"]:
                     s["say"] = 1
                 s.update(on=False, why="hand", t=round(H.now(), 1), w=0.0)
+        self._tag(H, hive, dev, by, "decouple")
         self.publish(dev, hive)
+
+    @staticmethod
+    def _tag(H, hive, dev, by, eff):
+        """What the player's hand costs the hive is written down as the player's (audit F1(1)), until a Wright has been."""
+        for what in ("line:rhythm", "line:pneuma", "deck:%d" % int(dev.get("deck") or 1)):
+            ECO.tag(hive, what, UNSEEN_H, by, dev_id=dev.get("id"), eff=eff, now=H.now())
 
     def _shut(self, hive, dev, i):
         self.pr(dev)["v"][i] = 1
@@ -517,9 +581,11 @@ class Lung(Kind):
 
     def do_valve1(self, H, hive, dev, slot, arg, by, conn):
         self._shut(hive, dev, 0)
+        self._tag(H, hive, dev, by, "decouple")
 
     def do_valve2(self, H, hive, dev, slot, arg, by, conn):
         self._shut(hive, dev, 1)
+        self._tag(H, hive, dev, by, "decouple")
 
     def do_valve3(self, H, hive, dev, slot, arg, by, conn):
         """The third valve: nothing left to breathe through.  The verb's own effect empties the pneuma; the rhythm goes with
