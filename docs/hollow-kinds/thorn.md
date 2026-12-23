@@ -1,8 +1,8 @@
 # Fever Thorn (`thorn`)
 
-Status: planned, wave D4 (WP-D4.3). Its row (`sentient/hollow/kspec/thorn.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: built, wave D4 (WP-D4.3). Row `sentient/hollow/kspec/thorn.py`, procedure and panel `sentient/hollow/dev_thorn.py`,
+words `sentient/hollow/klines/thorn.py`, model `web/js/hollow/kind_thorn.js`, pose `web/js/hollow/pose_thorn.js`, its own
+checks `tests/kinds/thorn.py`.
 
 The Hollow call it Iraeth-Nai, "the kindling tree".
 
@@ -11,33 +11,114 @@ The Hollow call it Iraeth-Nai, "the kindling tree".
 A tree of black chitin in a warm hall. A prick through the sleeve, a mild fever, and in five days her blood has learned
 a town's sicknesses; the trunk presses out a serum that keeps the Hollow well above ground.
 
-The Hollow are sterile and have no immunity; every Seeker, Reaper, Pilot and Mask that walks the surface brings its
-sicknesses home, and the Masks' grown faces rot. The hive borrows human immunity. A trunk of black chitin twisted like a
-spine lowers bone branches like a slow claw and taps amber-tipped glass thorns into her upper arms through the sleeve -
-killed germs ground from the town-dust its units carry home; membrane leaves fan as a mild fever climbs, and the
-root-veins pulse ember-orange with her warmth, heating the gallery. Over days her body raises antibodies; on her peak
-day (the Cantor's schedule) she is brought back and the root-press in the trunk's glass bole draws her plasma through
-coral fronds that turn from grey to gold as they load, and returns the rest. Eluted, it is serum: black vials a unit
-takes before going out. Missions bring home town-dust, dust becomes doses, doses titre, titre serum, serum sends
-missions out - a loop of days only the Cantor's planning keeps full.
+The Hollow have no immunity of their own; every one of them that walks the surface brings its sicknesses home. The hive
+borrows a human's. A trunk twisted like a spine lowers two bone boughs and taps a glass thorn into each upper arm, through
+the sleeve: killed germs ground from the town dust the units carry home. Membrane leaves beat dry air over her as a mild
+fever climbs, and the seams of the roots glow with her warmth. Days later, on the day her blood is at its best, she is
+brought back, and the root-press draws it through a glass window full of white coral that turns gold, and returns the rest.
+Dust becomes doses, doses titre, titre serum, and serum sends missions out: a loop of days that only the Cantor's planning
+keeps full.
 
 ## Where and how
 
-* **Place:** deck 2 (the Sanguine Works): the Warm Gallery: a grove of trees in a warm, dim hall whose floor is veined
-  ember-orange, the Root Hall at its far end.
-* **Places and pose:** 1, reclined (in a chair grown from the trunk under the canopy; a line in the inner elbow on press
-  days).
-* **Tended by:** the Cantor (schedules doses, boosters and the press on the peak day), Seekers, Reapers, Pilots and
-  Masks (bring town-dust, take doses), Wrights (refill the thorns, elute), Drones (vials).
+* **Place:** deck 2 (the Sanguine Works), the Warm Gallery.
+* **Places and pose:** 1, `thorn`: reclined in a chair grown from the trunk, forearms on the rests, feet on a rail.
+* **Tended by:** the Cantor (who comes, and when), Seekers, Reapers, Pilots and Masks (bring the dust, take the doses),
+  Wrights (refill the thorns, tap the bole, put it right), Drones (the vials).
+
+## How it works
+
+One woman, one visit. Which visit it is follows from her own record (`med.dose`) the moment she sits.
+
+| visit | when | game hours | what happens |
+|---|---|---|---|
+| a dose | fewer than three in the course, three days since the last | 6 | 45 seconds in, the boughs come down; the fever begins 0.2 h later |
+| the press | within half a day of her peak | 3 | 2.5 h of drawing and returning |
+| nothing | neither is due | 1 | she only sits |
+
+Whatever the visit, a root first puts a line in the crook of her left arm and keeps a sip (4 ml) in the glass: the tree knows
+its women by the taste. With the line withdrawn before the boughs come, no thorn comes.
+
+* **The fever.** It climbs 0.55 C a game hour for three hours. At 38.0 the leaves beat (0.2 C an hour, times the deck's power),
+  at 38.3 a gall opens and its sap takes one degree over two hours; by itself the fever falls 0.3 C an hour. It never passes
+  38.5, power or no power, and it is over inside the visit. Let out in the middle she is at 37.4 or less.
+* **A thorn can miss.** The boughs wait for a still arm: a full flinch halves their pace, and one time in two the drop breaks
+  on the chair. That charge is gone.
+* **A reaction.** Two doses in a hundred disagree with her. The tree lets go within 0.3 h and never tries her again
+  (`med.dose.bar`).
+* **Titre.** It peaks five days after a first dose (0.5) and three days after a booster (0.9). `med.dose.peak` holds that
+  moment and the Cantor calls her back by it. The tree keeps the titre of every woman it ever pricked, on whatever shelf she lies.
+* **The press** makes 3 x titre doses. It takes 0.04 of her plasma an hour, stops at 0.33, and leaves her 0.35 of her titre until the
+  next booster. The 60 ml that stand in the glass are counted as gone from her while they stand there, and are hers again on
+  every way out. A press stamps the day's draw (`med.draw_t`).
+* **The dust.** A Wright's refill grinds one town dust into four charges. With none left the boughs hang still, and after 1.5
+  hours she is not kept waiting.
+* **Near or far** the same function moves the visit: a step of six hours ends where 300 steps of a second do.
+
+## Her
+
+Modes: `endure`, `fever`, `plead`, `watch`, `struggle`, `despair`. Events: `branch`, `dose`, `miss`, `fever`, `ease`, `press`, `return`,
+`reaction`. Above half a degree of fever she talks more than she knows, half in the hall and half somewhere else. Her
+flinch (`ahold.flinch`, from `struggle`) is what the thorn waits for. Lines: `thorn.<mode or event>`, `sight.thorn`.
+
+## Chores
+
+| job | who | when | needs |
+|---|---|---|---|
+| `refill` | Wright | no charge is left | a town dust |
+| `elute` | Wright | serum stands on the fronds and nothing is being pressed | - |
+| `collect` | Drone, Wright | a vial is in the rack | - |
+| `unjam` | Wright | a bough is latched, pinned or bound | - |
+| `restart` | Wright | it was stopped | - |
+
+A unit's hands go to the boughs, the bole and the rack, never to her.
+
+## The panel
+
+Head: her fever. **Held**: the fever's next six hours, what pulls at it, her hands and face, her titre by the day, the course, the
+press, the way out. **Machine**: the circuit, the fronds, the vial wheel, the boughs, the thorns, the galls, the tree. **Hive**: serum,
+heat, dust, whose blood has learned. **Tamper**: the binding.
+
+| verb | class | what it does |
+|---|---|---|
+| Fan the canopy | care | half a degree less |
+| Give a gall of ease | care | one degree less over two hours; the galls fill again in four |
+| Skip her dose | care | no thorn comes; the course waits three days |
+| Speak to her, Tap the chair | care | |
+| Press flow (dial, 0.4 to 1) | care | less of her taken in the same hours, and less made; a Wright's service puts it back |
+| Return the plasma, Withdraw the line, Unbind her | release | in that order |
+| Spring the chair | release | at once, and loud |
+| Latch the branch, Drive the bone pin, Turn the lock glyph | sabotage | in that order: the boughs hang high and nothing works until a Wright undoes it |
+| Drain the thorns | sabotage | the charges and two town dust are gone |
+| Flood the column | sabotage | what is on the fronds and the rest of this press are lost |
+| the overload | sabotage | breaks it |
+| Take serum vials | loot | up to three, from the rack |
+
+**The lock's clue** is the glyph on the trunk over her head: its three rings show the pattern.
+**Looks:** root ember hue, leaf glow; presets Hive and Coal.
+
+## The model
+
+| what is seen | reads |
+|---|---|
+| the ember seams of the roots | `st.tmp`, her temperature |
+| the leaves beat | `st.fan` |
+| the boughs come down, tap, and go up again | `st.dose` |
+| the boughs hang pinned high | `st.bind` |
+| the coral turns from white to gold | `st.fr` |
+| the column in the glass moves | `st.press` |
+| vials on the wheel | `st.vi` |
+| three galls on the trunk, ridged and full or shrunken | `st.gall` |
+| the line from the root to her elbow | `st.line` |
+| the rings of the glyph | `st.clue` |
 
 ## What it never does
 
-A needle through the sleeve only; the fever mild and bounded (ceiling 38.5 C: above 38.0 the leaves fan cool air over
-her - air, never water - and the gall's sap acts at 38.3); the induced fever runs only while she is in the Thorn's
-session and ends on every way out (she cools to the hall's band within a game hour); no sweat and no damp tint is ever
-drawn on her; one dose per 3 game days, at most three a course; any reaction stops it at once and bars her (no weals, no
-mark); the press is draw-and-return (at most 1.5 plasma volumes a session) and never runs on the day of a frame or
-Orrery draw.
+A prick through the sleeve only, in the upper arms, and one line in the inner elbow. The fever is mild and bounded, runs only in
+the tree's own session and ends on every way out. Dry air only: no mist, no water. One dose in three game days, three a course. A
+reaction ends it for good and leaves nothing on her skin. The press gives back all but the plasma, goes round at most one and a
+half times, and never runs within a day of another draw. Nothing crosses her body, and nothing touches her but the chair, the
+two thorns and the line.
 
 ## The row
 
@@ -49,13 +130,11 @@ Orrery draw.
 | places | 1, pose `thorn` |
 | release | "Unbind her" |
 | power | 0.01 a place at work, let go third when a deck runs short |
-| makes a game hour | serum 1, heat 0.05 |
-| uses a game hour | towndust 0.25 |
+| makes a game hour | heat 0.05 while a dose's visit lasts |
+| makes by the event | serum: 3 x titre a press |
+| uses by the event | town dust: one for four doses |
 | holds | adds room for serum 6; a tray of serum 12 |
 | wanted most by | the harvest doctrine |
-
-How the rates are read: the press: 3 doses times her titre in 3 hours; the fever's heat; town-dust a dose. Air alone
-fans her.
 
 The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
 
@@ -65,12 +144,11 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `fan` | 0.25 | the leaves fanning, 0..1 |
 | `dose` | 0 | doses (a counter) |
 | `press` | 0 | the root-press at work |
+| `line` | 0 | the line is in her arm |
 | `fr` | 0.05 | the fronds loading, 0..1 |
 | `vi` | 0 | vials in the rack, 0..6 |
 | `bind` | 0 | the thorns bound |
-| `gall` | 0.25 | the gall of ease, 0..1 |
-| `clue` | 0 | the branch pins |
+| `gall` | 0.25 | the galls of ease, 0..1 |
+| `clue` | 0 | the glyph's rings, written by the panel engine |
 
-Its files: `sentient/hollow/kspec/thorn.py`, `sentient/hollow/dev_thorn.py`, `sentient/hollow/klines/thorn.py`,
-`web/js/hollow/kind_thorn.js`, `web/js/hollow/pose_thorn.js`, `tests/kinds/thorn.py`. The design: plan.md WP-D4.3,
-controls.md 4.2.3, client_arch.md 6.15, integration.md 2.1-2.3 (docs/factory-design/design/).
+The design: plan.md WP-D4.3, controls.md 4.2.3, client_arch.md 6.15, integration.md 2.1-2.3 (docs/factory-design/design/).

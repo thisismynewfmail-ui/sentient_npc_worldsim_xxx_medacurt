@@ -466,11 +466,13 @@ class Thorn(Kind):
 
     # ------------------------------------------------------------------------------------------------ the tree itself
     def eco_units(self, hive, dev, res, occ_list):
-        """Units at work for the ledger: the press's serum (x her titre), the warmth of a burning visit; no dust an hour (the
-        refill draws it by the measure)."""
+        """Units at work for the ledger: the warmth of a burning visit (none while a stop holds: the roots let go of her); the
+        press's serum and the dust come by the event (the row says 0)."""
         v = self.look(dev)
         if res == "heat":
-            return 1.0 if v["nid"] and v["mode"] == "dose" and ECO.running(dev) else 0.0
+            med = next((o.get("med") for o in occ_list or () if o.get("nid") == v["nid"]), None) or {}
+            held = f_(med.get("plasma")) >= PLASMA_STOP or bool((med.get("dose") or {}).get("bar"))
+            return 1.0 if v["nid"] and v["mode"] == "dose" and ECO.running(dev) and not held else 0.0
         if res == "serum":
             return v["ti"] * f_(P.dial(dev, "flow"), 1.0) if (dev.get("st") or {}).get("press") else 0.0
         if res == "towndust":
@@ -489,6 +491,8 @@ class Thorn(Kind):
             pr["kt"] = round(now, 1)
             self.keep(H, hive, dev, now)
         self.paint(dev, H.now())
+        if not isinstance(dev["st"].get("clue"), dict):
+            P.ensure_clues(H, hive, dev)                                # (the glyph's three rings show before any panel is open)
         self.alone(H, hive, dev, dtc, now)
         return shown(dev, ROW["st"])
 
@@ -546,7 +550,10 @@ class Thorn(Kind):
                 if ECO.stock_of(hive, "towndust") < 1.0:
                     continue
                 ECO.draw(hive, "towndust", 1.0)
-            if getattr(self, j)(H, hive, dev, "hive"):
+            done = getattr(self, j)(H, hive, dev, "hive")
+            if isinstance(done, dict):
+                LG.gullet_put(hive, int(f_(dev.get("deck"), 2)), done)
+            if done:
                 ut.pop(j, None)
 
     # ------------------------------------------------------------------------------------------------ the hive's hands
@@ -576,14 +583,14 @@ class Thorn(Kind):
         return True
 
     def collect(self, H, hive, dev, by=None):
+        """The rack emptied into the caller's hands (whoever carries it puts it down: a goods bundle, or False)."""
         if not hive_hand(H, hive, by):
             return False
         goods = LG.collect(hive, dev)
         if goods:
-            LG.gullet_put(hive, int(f_(dev.get("deck"), 2)), goods)
             self.paint(dev, H.now())
             self._glint(H, dev)
-        return bool(goods)
+        return goods or False
 
     def _glint(self, H, dev):
         a = dev["a"]
@@ -623,7 +630,7 @@ class Thorn(Kind):
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         cm["tp"] = ah.get("tp")
-        w = n.d.get("hollow_where")
+        w = None
         if c["fever"] > 0.4:
             n.mind.approach("discomfort", 0.25 + 0.3 * c["fever"], 0.04, None, "I'm burning up, and the leaves keep breathing on me", w, now)
         if ah.get("tp") == "come":

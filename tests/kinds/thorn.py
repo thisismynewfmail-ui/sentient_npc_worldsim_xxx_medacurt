@@ -31,6 +31,31 @@ def _reach_press(bed, her, t):
         _primed(bed, her)
 
 
+def _reach_back(bed, her, t):
+    """The press's last minute: the stroke drawn, the bole full of what is hers, the roots about to give it back."""
+    if t < 1:
+        _primed(bed, her)
+        v = bed.k.visit(bed.dev, her.nid, her.med, bed.now)
+        v.update(ln=1, q=TH.LINE_H, pml=20.0, rt=0)
+    elif t >= 6:
+        v = bed.dev["proc"]["s"][0]
+        if v["mode"] == "press" and not v["rt"]:
+            v.update(q=TH.LINE_H + TH.STROKE_H)
+
+
+def _reach_line(bed, her, t):
+    if t < 1:
+        _primed(bed, her)
+        bed.k.visit(bed.dev, her.nid, her.med, bed.now).update(ln=1, q=TH.LINE_H, pml=20.0)
+
+
+def _reach_dry(bed, her, t):
+    """The line still in her arm, and all but the last drops of the glass hers again."""
+    if t < 1:
+        _primed(bed, her)
+    bed.k.visit(bed.dev, her.nid, her.med, bed.now).update(ln=1, q=TH.LINE_H, pml=0.5, rt=0)
+
+
 def _reach_reaction(bed, her, t):
     _lucky(bed, her, react=True)
 
@@ -45,8 +70,8 @@ def _reach_flood(bed, her, t):
         _primed(bed, her)
 
 
-REACH = {"press": _reach_press, "return": _reach_press, "reaction": _reach_reaction, "miss": _reach_miss,
-         "verb:ret": _reach_press, "verb:withdraw": _reach_press, "verb:flood": _reach_flood,
+REACH = {"press": _reach_press, "return": _reach_back, "reaction": _reach_reaction, "miss": _reach_miss,
+         "verb:ret": _reach_line, "verb:withdraw": _reach_dry, "verb:flood": _reach_flood,
          "verb:vials": lambda bed, her, t: bed.tray("serum", 3.0) if t < 1 else None,
          "verb:gall": lambda bed, her, t: None,
          "hollow_flask": lambda bed, her, t: bed.do("elute") if t > 1 and bed.dev["proc"].get("load", 0) >= 0.05 else

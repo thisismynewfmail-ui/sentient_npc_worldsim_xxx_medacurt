@@ -12,10 +12,10 @@ ROW = dict(
     slots=1, holds=True, capacity=True, pose="thorn", crowned=False, recovery=None, care=False, passage=False,
     free_label="Unbind her", free_s=2.5, med_drift=False,
 
-    # ---- the economy: 3 x titre doses of serum a three-hour press; the warmth of a fever in the roots; a pinch of town
-    # dust a dose (a refill of one makes four charges: the refill chore draws it, never the settle)
+    # ---- the economy, by the event (0 an hour): 3 x titre doses of serum a three-hour press (Thorn.step, the elute chore), one
+    # town dust for four charges (the refill chore draws it, never the settle).  By the hour: a fever's warmth in the roots
     draw=0.01, idle=0.0, needs_power=True, shed=3,
-    makes={"serum": 1.0, "heat": 0.05, "_how": "press_rate"}, eats={"towndust": 0.25}, stores={"serum": 6.0}, heat=0.0,
+    makes={"serum": 0.0, "heat": 0.05, "_how": "press_rate"}, eats={"towndust": 0.0}, stores={"serum": 6.0}, heat=0.0,
     mult=("rhythm", "anatomy"), tray={"serum": 12},
     st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0, "line": 0},
 
