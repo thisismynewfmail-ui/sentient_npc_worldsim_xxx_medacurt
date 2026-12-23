@@ -1,115 +1,99 @@
-# wp21b: the last steps of the agent that had not finished (stage: build; run wf_dc79239e-248; written 2026-12-23T13:01Z)
+# wp21b: the last steps of the agent that had not finished (stage: build; run wf_dc79239e-248; written 2026-12-23T13:14Z)
 
 ## agent ad3a8a415513f8397
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; git merge-base --is-ancestor fp/wp28 factory-next && echo wp28-in; git log -1 --format='%h %ci %s' fp/wp28; git merge --no-ff --no-commit factory-next 2>&1 | tail -8; git status --short | grep -v '^M \|^A ' | head; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/ | tail -30; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/ui
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b; for f in r8.txt b1.txt kind_live.txt; do echo "== $f"; wc $O/$f; grep -v "^ok\|^skip" $O/$f | cut -c1-600| tail -40; done; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun | head -60; ps aux | grep -c "test_hollow"
-- GOT   Exit code 2 / 9fca724f 2026-12-23 12:09:25 +0000 Merge factory-next (f5147f2: the kits' second round, slot_ok, session_done last, no long body steps) into fp/wp28 / Auto-merging sentient/hollow/panel.py / Auto-merging sentient/hollow/panel_text.py / Auto-merging tests
-- GOT   == r8.txt / wc: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/r8.txt: No such file or directory / grep: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/r8.txt: No such file or directory / == b1.txt / wc: /tmp/claude-0/s/700943689241/scratchpad/fa
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b; git diff | head -260; date; nproc; uptime; free -g|head -2
-- GOT   diff --cc tests/test_hollow_safety.py / index 4ecdacfb,983df320..00000000 / --- a/tests/test_hollow_safety.py / +++ b/tests/test_hollow_safety.py / @@@ -767,105 -602,147 +767,200 @@@ def sec_verbs() /       from sentient.hollow import devices as D /       from sentient.ho
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; git diff 2d3f9241 factory-next -- tests/test_hollow_safety.py; echo ======; sed -n 560,770p <(git show HEAD:tests/test_hollow_safety.py)
-- GOT   diff --git a/tests/test_hollow_safety.py b/tests/test_hollow_safety.py / index 85d2f7dc..983df320 100644 / --- a/tests/test_hollow_safety.py / +++ b/tests/test_hollow_safety.py / @@ -600,24 +600,30 @@ def _tabs_of(panel): /  @guarded /  def sec_verbs(): /      from sentient
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -c "
+import json
+d=json.load(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/geo/cocoon.json')); print(d['pick'],d['seats'],d['at'])"
+cp tests/test_hollow_chores.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/dbg_chores.py
+grep -n "ROOT = " tests/test_hollow_chores.py; sed -i "s#^ROOT = .*#ROOT = '$PWD'#; s#        let stood = 0;#        if (kind==='cocoon'\&\&job==='put'||kind==='memory'\&\&job==='put'||kind==='frame'\&\&job==='put') W.unnamed.push([kind, JSON.stringify(['hips','chest','neck','head'].map(k=>[J[k].x-.5,J[k].y-40,J[k].z-.5].map(v=>+v.toFixed(2))))]);\n        let
+- GOT   [[-0.7, 0, -0.4, 0.7, 2.62, 0.92]] [[0, 0.0625, 0, 0]] [0, 1.05, 0.12] / 44:ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) / FAIL ... and a unit that works it from wherever it can stand before it brings no hand nor tool tip within 0.3 m of her 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; D=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/dbg_chores.py; sed -i "s#if (q.best < 0.3) W.near.push(at);#if (q.best < 0.3) W.near.push([kind,job,a8,+(ux-.5).toFixed(2),+(uz-.5).toFixed(2),+(pt.x-.5).toFixed(2),+(pt.z-.5).toFixed(2),+q.best.toFixed(3)]);#" $D; PYTHONDONTWRITEBYTECODE=1 python3 -B $D | grep -o "\['cocoon', '[a-z_]*', .*\]" | cut -c1-700
+- GOT   ['cocoon', 'put', 6, 0.1, -0.5, -0.5, -0.5, 0.196], ['cocoon', 'take', 6, 0.1, -0.5, -0.5, -0.5, 0.196], ['cocoon', 'round', 6, 0.1, -0.5, -0.5, -0.5, 0.249], ['cocoon', 'crack', 6, 0.1, -0.5, -0.5, -0.5, 0.152], ['cocoon', 'restart', 6, 0.1, -0.5, -0.5, -0.5,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -n "const V = " tests/test_hollow_chores.py; grep -n "V(0\.\|V([a-z0-9]" tests/test_hollow_chores.py | cut -c1-160; git log --format='%h %an %s' -3 -- tests/test_hollow_chores.py; for b in $(git branch --format='%(refname:short)' | grep '^fp/'); do git diff --quiet factory-next...$b -- tests/test_hollow_chores.py 2>/dev/null || echo "$b touches"; done
+- GOT   104:const V = () => new THREE.Vector3(); / 762:        const pt = V(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]), dp = body(pt), W = R.rows; / 06dd860c Claude Chores suite: a point a service row names is judged as a named point / 9dfea543 Claude Service points,
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
+def rep(p,a,b,n=1):
+    s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
+t="tests/test_hollow_chores.py"
+rep(t,"const V = () => new THREE.Vector3();","const V = () => new THREE.Vector3();\n// how far under its anchor the floor of its hall lies, for the kinds hung over it (hive_gen's stands): a unit works them from there\nconst FLOOR = { cradle: -5, vine: -5, dynamo: -3 };")
+rep(t,"const pt = V(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]), dp","const fy = 40 + (FLOOR[kind] || 0), pt = new THREE.Vector3(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]),
+- GOT   3 /  tests/test_hollow_chores.py  | 24 +++++++++++++----------- /  tests/test_hollow_devices.py | 35 ++++++++++++++++++++++++++++++++++- /  web/js/hollow/devices.js     |  2 ++ /  3 files changed, 49 insertions(+), 12 deletions(-) / FAIL each row worked in front of it, 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 2001,2066p web/js/hollow/devices.js | cut -c1-220; sed -n 2936,2962p web/js/hollow/devices.js | cut -c1-200
+- GOT   D._memb(v, v.podDv); /     v.pods = D._inst(S.g.pod, S.m.membF, v.podDv, 6, v.sway, true); /     D._farGeo(v, v.pods, S.g.podFar); /     v.pods.renderOrder = 9; /     v.podAt = []; /     const r = seeded(dev.seed); /     for (let k = 0; k < 6; k++) { /       const a = k / 6
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; G=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/geo; python3 -B - <<E
+import sys; src=open("$G/snap.py").read()
+i=src.index("out={}"); 
+import numpy as np
+sys.argv=["x","$G"]
+W2='W={"vine":{"rim":[0,-8.74,-.5]},"loom":{"edge":[.5,.85,-.85],"edgeL":[-.5,.85,-.85]},"memory":{"lens":[0.12,1.95,-.28]}}\n'
+exec(src[:i]+W2+src[i:].replace('json.dump','(lambda *a:0)').replace('open(G+"/points.json","w")','0'))
+E
+python3 -B - <<'E'
 import re
-p="tests/test_hollow_safety.py"; s=open(p).read()
-s,n=re.subn(r"<<<<<<< HEAD\n(.*?)=======\n.*?>>>>>>> factory-next\n",r"\1",s,flags=re.S); print(n)
-s=s.replace("""    from sentient.hollow import kindspec as KS
-    from sentient.hollow import panel as P
-    from sentient.hollow import kindspec as KS
-""","""    from sentient.hollow import kindspec as KS
-    from sentient.hollow import panel as P
-""")
-a='''        if dev["st"] != st0 or dev["occ"] != occ0 or now != was:'''
+def rep(p,a,b,n=1):
+    s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
+p="web/js/hollow/service_v1.js"
+rep(p,"[0.14, 2.3, 0.19]",
+- GOT   vine rim [0, -8.74, -0.5] -> [0.0, -8.74, -0.51] 0.01 / loom edge [0.5, 0.85, -0.85] -> [0.5, 0.86, -0.85] 0.015 / loom edgeL [-0.5, 0.85, -0.85] -> [-0.5, 0.86, -0.85] 0.015 / memory lens [0.12, 1.95, -0.28] -> [0.12, 1.95, -0.28] 0.0 / 21:    inspect: ['low', rim, '
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
+def rep(p,a,b,n=1):
+    s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
+p="web/js/hollow/service_v1.js"
+rep(p,"[0.1, 1.95, -0.28]","[0.42, 1.4, 0.2]",2)
+rep(p,"  // the chair's arms, and the lens the halo reads into","  // the chair's arms, and the feelers that carry what the halo reads (the halo itself is over a unit's reach)")
+rep(p,"...all([0.5, 1.9, 0.38], [-0.5, 1.89, 0.38], [-0.68, 1.6, 0.36])","...all([0.5, 1.9, 0.38], [-0.68, 1.6, 0.36], [-0.68, 1.6, 0.36])")
+rep(p,"restart: ['tap', [0.5, 0.86, -0.85]],","restart: ['tap', [0.5, 0.86, -0.85]], crow
+- GOT   ok   with no service row no hand nor tool tip ever comes within 0.3 m of a held woman's body (hips to chest to neck to head): worst 0.461 m as the hub gives it (['berth', 0, 'inspect', 'watch', 0.9, 3]), 0.448 m before the near face (['berth', 0, 'inspect', 'w
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -i "s/inspect: \['probe', \[-0.5, 1.89, 0.38\], 'wand'\]/inspect: ['probe', [-0.68, 1.6, 0.36], 'wand']/" web/js/hollow/service_v1.js; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_chores.py | tail -1; git add web/js/hollow/service_v1.js web/js/hollow/devices.js tests/test_hollow_chores.py tests/test_hollow_devices.py
+cat >> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/allow.txt <<'E'
+# where a unit's hand goes at the 14 (decisions.md Dec 19, coordinator_notes item 6): the tables, the two hooks in devices.js that
+# give them to the kinds, and the suite whose check of named points had never
+- GOT   all passed (5.2 s) / 92f71a78 Where a unit's hand goes at the fourteen old machines: a service row for every job, each on the machine, none near her / 3200:def _dark_pass(H, hive, t, decks, fed, failed, t0=None, went=None, flows=None, cold=None): / 3201-    """The w
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b; cat $R/coordinator_notes.md; cat $R/from_v1txt.md | cut -c1-1500; grep -n "OUT = \|IN_CRADLE\|IN_CLEAN\|CLEAN\b" sentient/hollow/dev_cradle.py; sed -n 1,60p sentient/hollow/kspec/cocoon.py | cut -c1-260; grep -n "gem" sentient/hollow/dev_frame.py | head -40; git log --oneline HEAD..factory-next | head; ls $R
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for s in test_hollow_creative test_hollow_panel_client test_hollow_economy test_hollow_seams; do $H wp21b light 1500 tests/$s.py & done; wait; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs; for s in creative panel_client economy seams; do f=$(ls -t $L/*_test_hollow_$s.log | head -1); echo "== $s"; grep "^FAIL\|Traceback\|Error" $f | cut -c1-700; tail -2 $f | cut -c1-300; done
+- GOT   # Coordinator notes: WP-21 Panel v2 integration, second half: the 14 v1 kinds on v2 tables (FRAME, I-D) /  / ## Your base is the integration preview (read this first) / `factory-next` = the trunk `factory` + the current heads of the packages still in their last chec
+- GOT   wp21b test_hollow_economy rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/130948_9979_test_hollow_economy.log / wp21b test_hollow_panel_client rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/log
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b; cat $R/last_steps.md $R/resume_note.md | cut -c1-600; tail -60 $R/notes.md | cut -c1-500; grep -n "I-ALARM" -B45 tests/test_hollow_creative.py | grep -n "free\|alarm\|0.08" | head -40; grep -rn "0\.08" sentient/hollow/devices.py sentient/hollow/panel.py sentient/hollow/manager.py | head; sed -n 300,320p sentient/hollow/dev_frame.py; sed -n 180,196p sentient/hollow/dev_frame.py; git log --oneline HEAD..fp/wp28 -- sentient/hollow/dev_cradle.py | head -3; cat $R/from_wp28.md | cut -c1-900
+- GOT   # wp21b: the last steps of the agent that had not finished (stage: build; run wf_dc79239e-248; written 2026-12-23T13:01Z) /  / ## agent ad3a8a415513f8397 /  / - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; git merge-base 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -rnE "0\.08\b" sentient/hollow/*.py | grep -i "alarm\|found\|raise" | head; grep -rn "raise_alarm(" sentient/ | cut -c1-200; grep -n "def raise_alarm" -A30 sentient/hollow/manager.py; sed -n 640,762p tests/test_hollow_creative.py; git log -3 --format='%h %ci %s' -- tests/test_hollow_creative.py; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/*/logs/*hollow_creative* | head
+- GOT   sentient/ai/society.py:251:            mgr.raise_alarm(n, pc, now)                   # "Rad hounds! Get inside!" (heard by everyone about) / sentient/sim/wildlife.py:479:            self._raise_alarm(h, tid, tpos, rt, kind) / sentient/sim/wildlife.py:499:    def _
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -rnE "\[.alarm.\] *=|on_alarm\(" sentient/hollow/*.py | cut -c1-190; grep -n "\b0\.08\b\|= *\.08" sentient/hollow/{alarm,manager,alien_mind,alien_actions,economy,captive_mind,holds,ledger,panel}.py | cut -c1-160; tail -4 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/130934_9798_test_hollow_creative.log /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125738_3269_test_hollow_creative.log | cut -c1-300
+- GOT   sentient/hollow/alarm.py:11:        and alien_mind.on_alarm(H, hive, why, nid, by, pos) when the level rose; False (nothing at all) for a hidden / sentient/hollow/alarm.py:111:        hive["alarm"] = round(min(LEVEL_MAX, max(0.0, cur) + lv), 4) / sentient/hollow/a
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -n "STRAY_LV\|MISS_LV" sentient/hollow/dev_tally.py | head; sed -n 535,632p sentient/hollow/dev_tally.py; sed -n 95,130p sentient/hollow/alarm.py; for f in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/130934_9798_test_hollow_creative.log /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125738_3269_test_hollow_creative.log; do grep ^FAIL $f; tail -n 2 $f; done; git diff factory-next --stat -- sentient/hollow/dev_tally.py sentient/hollow/alarm.py
+- GOT   57:MISS_LV = 0.05             # the alarm of a vial gone dark - a true one and a false one sound the same / 58:STRAY_LV = 0.1             # ... of a band found with no wrist in it / 587:            AL.raise_alarm(H, hive, "missing", STRAY_LV, None) / 624:        AL.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; D=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/dbg_cre.py; grep -n "dirname" tests/test_hollow_creative.py | head -4; python3 -B - <<E
+s=open("tests/test_hollow_creative.py").read()
+s=s.replace("os.path.dirname(os.path.dirname(os.path.abspath(__file__)))","'$PWD'")
+a="                    r_ = panel_free(d_, slot_, C_)\n"
 assert s.count(a)==1
-s=s.replace(a,'''        # (the clue of a lock is written as its panel is opened: what is offered
-- GOT   3 /  sentient/hollow/devices.py    | 94 +++++++++++++++++++++++++++++-------------- /  sentient/hollow/manager.py    |  7 ++-- /  sentient/hollow/panel.py      | 44 ++++++++++++++++---- /  sentient/hollow/panel_text.py | 27 ++++++++++++- /  4 files changed, 131 insertio
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/x 2>/dev/null <<E
-E
-rm /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/x
-H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b
-(PYTHONDONTWRITEBYTECODE=1 python3 -B -c "import sentient.hollow.devices")
-$H wp21b light 900 tests/test_hollow_safety.py --unit > $O/m_safety.txt 2>&1 &
-$H wp21b light 900 tests/test_hollow_panel.py --unit > $O/m_panel.txt 2>&1 &
-$H wp21b light 900 tests/test_hollow_registry.py > $O/m_reg.txt 2>&1 &
-wait
-for f in m_safety m_panel m_reg; do echo "
-- GOT   [1]   Exit 1                  $H wp21b light 900 tests/test_hollow_safety.py --unit > $O/m_safety.txt 2>&1 / [2]-  Exit 1                  $H wp21b light 900 tests/test_hollow_panel.py --unit > $O/m_panel.txt 2>&1 / [3]+  Done                    $H wp21b light 900
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs; grep -B3 -A12 "^FAIL\|Trace" *_safety.log *_panel.log | cut -c1-900 | head -60; tail -5 *_registry.log
-- GOT   125557_2684_test_hollow_safety.log-ok   ache, sense and body_part refuse them: no pain, no sensation, no part ([]) / 125557_2684_test_hollow_safety.log-ok   ... and work on the rest, a saved body's dict too (head 0.55) / 125557_2684_test_hollow_safety.log-ok   bod
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -n "the default session_s reads" -B14 tests/test_hollow_panel.py; grep -n "def session_s" -A14 sentient/hollow/dev_echo.py sentient/hollow/dev_berth.py sentient/hollow/devices.py; sed -n 495,515p sentient/hollow/dev_cradle.py; sed -n 460,480p sentient/hollow/dev_memory.py; grep -n "no Hollow code touches a body part" -B50 tests/test_hollow_safety.py
-- GOT   3766-            check(abs(sm["med"]["rx_bg"] - 30.0) < 1e-6 and (m.id, "done") in asked and dev["occ"][1] == m.id, / 3767-                  "out of the world her bg runs only up to her session's end (30 of 40 s), the hive asked (%s, %s)" / 3768-                  
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -i 's/                p = n.body.parts\[pn\]$/                p = body_part(n.body, pn)/' sentient/hollow/dev_cradle.py
-sed -i 's/clamp(f_(((n.body.parts or {}).get("head") or {}).get("pain")))/clamp(f_((body_part(n.body, "head") or {}).get("pain")))/' sentient/hollow/dev_memory.py
-grep -n "^from .devices\|body_part" sentient/hollow/dev_cradle.py sentient/hollow/dev_memory.py | head -20; grep -n "def body_part\b" -A14 sentient/hollow/devices.py
-git diff 2d3f9241 HEAD -- sentient/hollow/kspec/ ; grep -n "session_s" sentient/hollow/dev_*.py; grep -n "def row_session_s" -A22 sentient/hollow/devices.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; PYTHONDONTWRITEBYTECODE=1 python3 -B - <<'E'
-import sys; sys.path.insert(0,"."); sys.path.insert(0,"tests")
-import test_hollow_panel as T
-from sentient.hollow import devices as DV
-r2=T.Rig(kinds=(),fill=False)
-for k in ("echo","berth"):
-    d=T.a_device(r2.H,r2.hive,k,i=1,slots=1)
-    print(k, DV.session_s(r2.H,r2.hive,d,0), DV.row_session_s(k,r2.hive), type(DV.KINDS[k]).session_s)
-E
-- GOT   sentient/hollow/dev_cradle.py:373:from .devices import register, body_parts, gen_of      # noqa: E402 / sentient/hollow/dev_cradle.py:503:            hurt = [(p["hp"] / p["max"], pn) for pn, p in body_parts(n.body) if p["hp"] < p["max"] - 0.5] / sentient/hollow/de
-- GOT   echo 75.0 75.0 <function Kind.session_s at 0x7fc624911a80> / berth None None <function Kind.session_s at 0x7fc624911a80>
+s=s.replace(a,'''                    import traceback, types
+                    class HD(dict):
+                        def __setitem__(self,k,v):
+                            if k=="alarm" and float(v)>float(self.get("alarm",0) or 0): print("RAISE",mode,v,"".join(t
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 1435,1452p sentient/hollow/manager.py; sed -n 2570,2590p sentient/hollow/manager.py; sed -n 310,325p sentient/hollow/dev_organ.py; sed -n 500,506p sentient/hollow/hooks.py
+- GOT   60:ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) / 40:HTYPE <class 'dict'> ['h1', 'h2'] / 41:RAISE survival 0.05   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b/sentient/hollow/devices.py", line 2912, in update
+- GOT   med = d.setdefault("med", {}) /             med.pop("band", None) /             d.pop("tether", None) /             d.pop("crown", None) /             d.pop("beam", None) /             if n is None: /                 mgr._write(d) /         if hive is not None: /             
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b; cat $R/allow.txt; python3 -B - <<'E'
+def rep(p,a,b,n=1):
+    s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
+t="tests/test_hollow_creative.py"
+rep(t,"""        AM.on_alarm = on_alarm_spy
+        mgr.hear_noise = hear_spy
+        used, pair""","""        AM.on_alarm = on_alarm_spy
+        mgr.hear_noise = hear_spy
+        # (a woman on the hive's organ who fights the chord makes the hive uneasy herself (dev_organ._break, 0.05), whoever
+        #  is by: not the player's doing, so held off while the player's two ac
+- GOT   # WP-21b (the second agent of WP-21: the 14 v1 kinds on v2 tables) - plan.md section WP-21's file list; run owncheck with / # --base factory-next (coordinator_notes.md).  devices.py and kindspec.py are WP-28's in parallel: not listed here unless a / # hunk is unav
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 542,640p tests/test_hollow_body_devices.py; sed -n 60,200p tests/test_hollow_body_devices.py | grep -n "^def\|^class\|    def" ; sed -n 3120,3185p sentient/hollow/devices.py; grep -n "pw\[\|\"dark\"\|failed" sentient/hollow/devices.py | head -20; sed -n 655,720p tests/test_hollow_econz.py
+- GOT   def t_cocoon(): /     from sentient.items import items as I /     from sentient.hollow import dev_cocoon as CO /     print("-- the Lithic Cocoon") /     random.seed(12) /     H = FakeH() /     H.s.player.pos = [2.0, 60.0, 2.0] /     H.s.clock.scale = 20.0 /     hive = a_hive(
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -n "^def held" -A28 tests/test_hollow_body_devices.py; grep -n "FED_MAX *=\|def body_mark\|def body_worse" -A3 sentient/hollow/devices.py; sed -n 640,665p tests/test_hollow_body_devices.py
+- GOT   224:def held(H, hive, dev, n, ah, secs, slot=0, each=None): / 225-    """`secs` real seconds of the framework's held update: the body ten times a second (devices.Devices._body, the hive's / 226-    air, fed), the kind's tick once a second, the index mirror copied,
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
-def rep(p,a,b):
-    s=open(p).read(); assert s.count(a)==1,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
-t="tests/test_hollow_panel.py"
-rep(t,"# Kind's default session_s reads the row: a v1 Echo Cistern's session is its row's game hour","# Kind's default session_s reads the row: the hive waits a game hour and a half for an Echo Cistern's voice")
-rep(t,'DV.row_session_s("echo", r2.hive) == 1.0 * GH','DV.row_session_s("echo", r2.hive) == 1.5 * GH')
-rep(t,"an Echo Cistern's game hour, a berth's hold none","an Echo Cistern's hour and a half, a berth's hold none")
-rep("sentient/hollow/dev_cradle.
-- GOT   # ---------------------------------------------------------------------------------------------------------- the cradle / # (imported only here: devices.py loads every kind as it is imported, and the other body kinds import the helpers / #  above from this module 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; grep -n "'s way out: stepped off" -B45 tests/test_hollow_work_devices.py | tail -70; grep -n "^def table_nexus" -A85 tests/test_hollow_work_devices.py; grep -n "says she stays crowned" -B30 tests/test_hollow_work_devices.py; git diff HEAD -- sentient/hollow/panel.py sentient/hollow/devices.py sentient/hollow/economy.py
-- GOT   <persisted-output> / Output too large (51.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tool-results/bzcedd7ip.txt /  / Preview (first 2KB): / 807-          and t.why("brake") is N
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 831,850p tests/test_hollow_work_devices.py; grep -n "nexus's panel" -B14 tests/test_hollow_work_devices.py | sed -n 1,70p; grep -n "says she stays crowned" -B22 tests/test_hollow_work_devices.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; git diff HEAD -- sentient/hollow/panel.py sentient/hollow/devices.py; git diff HEAD --stat -- sentient tests
-- GOT   "dynamo: braked, none of the three walks, nothing strains them, no power is made") /     check(K.restart(H, hive, dev, "p") is False and K.retune(H, hive, dev, "hive") and not Y.held(dev) /           and t.P.dial(dev, "pace") == 1.0, "dynamo: only the hive's hand 
-- GOT   diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py / index 541b4339..1dd8b6bb 100644 / --- a/sentient/hollow/devices.py / +++ b/sentient/hollow/devices.py / @@ -150,13 +150,15 @@ def register(cls): /      kind = getattr(cls, "kind", "?") /      for t in 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 850,866p tests/test_hollow_work_devices.py; sed -n 1,140p tests/test_hollow_work_devices.py | grep -n "class Table" -A90; git diff HEAD -- tests/hollowstand.py | head -150; grep -n "FAMILIES" -A22 sentient/hollow/dev_fixtures.py | head -60; sed -n 600,720p sentient/hollow/dev_fixtures.py
-- GOT   HOLDS.crown_on = on /     check(t.press("free") == "ok" and dev["occ"][0] is None and not n.d.get("ahold") and not D.body_worse(m0, n.body) /           and Y.held(dev), "dynamo's way out: stepped off the wheel, no worse - and it waits, still, for the hive's hand (
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
-def rep(p,a,b):
-    s=open(p).read(); assert s.count(a)==1,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
-t="tests/test_hollow_work_devices.py"
-rep(t,'''    check(v["wants"].endswith("desperately") and len(v["lacks"]) == 6 and v["b_calm"]''','''    # (what it lacks depends on the machines a hive is built with now: the panel says the ledger's own word on it)
-    top = sorted((e for e in need.items() if e[1] >= 0.02), key=lambda e: (-e[1], e[0]))
-    check(top and v["wants"] == "%s, %s" % (F._res_words(top[0][0]), K._how(top[0][1])) and [K._how(x) for x in (0.9, 0.7, 0.4, 0.1)] ==
-          ["d
-- GOT   [<function table_dynamo at 0x7f39db011da0>] / WORSE ['hunger', 'thirst', 'energy'] / FAIL dynamo's way out: stepped off the wheel, no worse - and it waits, still, for the hive's hand (She steps over the rim, on to ground that does not move.) / [<function table_dynam
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
-def rep(p,a,b):
-    s=open(p).read(); assert s.count(a)==1,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
-t="tests/test_hollow_work_devices.py"
-rep(t,'''        HOLDS.crown_on = on
-    check(t.press("free") == "ok"''','''        HOLDS.crown_on = on
-    m0 = D.body_mark(n.body)                        # (as she stands on the still wheel: the time that passed is her own)
-    check(t.press("free") == "ok"''')
-E
-grep -n "hdev_open\|legacy\." tests/test_hollow_*.py tests/test_hollow.py | cut -c1-190 | grep -v "panel.py\|safety\|panel_" | head -40
-grep -n "strain\|made" sentient/hollow/dev_loom.py |
-- GOT   tests/test_hollow_body_devices.py:1101:        H.devices.on_message(conn, {"t": "hdev_open", "pos": list(a), "tab": "tamper"}) / tests/test_hollow_capsule_place.py:207:        s._handle(conn, {"t": "hdev_open", "pos": list(dev["a"]), "focus": slot, "tab": "held"
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; sed -n 178,260p sentient/hollow/dev_loom.py; sed -n 2078,2116p tests/test_hollow_work_devices.py
-- GOT   "Drawn free of the sleeves she is still crowned, until the crown is prised off.") /  /     # -- the panel (CONTROLS 4.4.5) ----------------------------------------------------------------------------------- /     controls = P.Controls( /         head=[W.gauge("parts",
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; python3 -B - <<'E'
-def rep(p,a,b):
-    s=open(p).read(); assert s.count(a)==1,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
-t="tests/test_hollow_work_devices.py"
-rep(t,'''            s._handle(conn, {"t": "hdev_open", "pos": loom["a"], "focus": slot_l, "tab": "held"})
-            panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
-            vit = sorted(r.get("k") for r in ((panel[-1].get("vals") or {}).get("legacy.vit") or ()) if isinstance(r, dict)) \\
-                if panel else []
-            check("strain" in vit and "made" in vit and "crowned" in panel[-1].get("describe", ""),
-          
-- GOT   wp21b test_hollow_work_devices rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/130045_4659_test_hollow_work_devices.log / ok   loom: its panel shows her strain, her crown's grip and the parts made, and says she stays crowned 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b; git add tests/test_hollow_safety.py tests/test_hollow_work_devices.py tests/test_hollow_panel.py sentient/hollow/dev_cradle.py sentient/hollow/dev_memory.py; git status --short | grep -v "^[MA] " | head
-cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp21b/msg.txt <<'E'
-Merge factory-next into fp/wp21b (the first two factory machines live, the floor sees heat and cold, a crown moved out of comes off)
-
-test_hollow_safety's verb guard: this branch's walk over the fourteen tables
-kept, with the new exceptions of the other side (a lock's clue is written as
-its panel opens; REFUSED cleared before two are counte
-- GOT   a9959e45 Merge factory-next into fp/wp21b (the first two factory machines live, the floor sees heat and cold, a crown moved out of comes off) / """The controls fuzz (plan WP-21; CONTROLS 7.2 and 3.11; integration F-1, F-2, F-4, F-8; audit F1(5), F3, F4, F6, D3, / 
+def rep(p,a,b,n=1):
+    s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,"w").write(s.replace(a,b))
+rep("tests/test_hollow_body_devices.py","""    check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
+""","""    check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
+    # ... so on a dark deck past the care reserve, where the care and comfort kinds let their women go to warmth
+    # (economy.let_out_cold; test_hollow_e

@@ -54,3 +54,8 @@ sentient/hollow/dev_basic.py
 tests/test_hollow_panel_kind.py
 # fp/wp21a merged into this branch (the release's condition guard; its two suites are listed above)
 sentient/hollow/devices.py
+# where a unit's hand goes at the 14 (decisions.md Dec 19, coordinator_notes item 6): the tables, the two hooks in devices.js that
+# give them to the kinds, and the suite whose check of named points had never looked at one (its V() took no arguments)
+web/js/hollow/service_v1.js
+web/js/hollow/devices.js
+tests/test_hollow_chores.py
