@@ -22,7 +22,7 @@
   "vine": 5
  },
  "capacity": 97,
- "cell": "eco_large_labor_3_steady days 30 rule wave legs estimate code cc28480af7ac",
+ "cell": "eco_large_labor_3_steady days 30 rule wave legs estimate code 80c927d6659f",
  "changed": "",
  "checks": [
   {
@@ -817,6 +817,7 @@
   "key": "H12.mend",
   "why": "berth:15 faulted, unmended since 259.0 gh for want of 1 clotsilk (0 held, made by nobody); 4 machines wait so"
  },
+ "hand": {},
  "kinds": 47,
  "legs": "estimate",
  "live": [
@@ -1212,11 +1213,11 @@
  "rule": "wave",
  "scenario": "steady",
  "secs": {
-  "beat_max_ms": 149.96,
-  "beat_ms": 8.38,
-  "found": 0.493,
-  "plan": 0.307,
-  "run": 6.495
+  "beat_max_ms": 142.4,
+  "beat_ms": 7.64,
+  "found": 0.702,
+  "plan": 0.26,
+  "run": 5.929
  },
  "seed": 3,
  "share": 0.3967,

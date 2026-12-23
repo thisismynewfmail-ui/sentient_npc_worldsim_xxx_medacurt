@@ -1,5 +1,5 @@
 hollow_economy  large labor  seed 3  steady  30 days at 50 s, far, legs: estimate
-  rule: wave, 16 of 47 kinds live; founded in 0.8 s, run in 6.5 s, 8.4 ms a beat (the longest 150)
+  rule: wave, 16 of 47 kinds live; founded in 1.0 s, run in 5.9 s, 7.6 ms a beat (the longest 142)
   women 38 -> 39 of 97 places, crew 46, 134 devices; taken 1, gone 0
   a mark is 30 gh: a bank's or a line's worst, the others' mean; stocks: now/cap +made -used ~spilled a gh
   bank 1   █████████▆▅▁▂▁▁▁▁▁▁▁▁▁▁▁ min .05 avg .49 now .05  bank 2   █████████▇▆▄▃▁▁▁▁▁▁▁▁▁▁▁ min .05 avg .52 now .05
