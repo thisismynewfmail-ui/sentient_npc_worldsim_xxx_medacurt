@@ -11,8 +11,8 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
   ["sedation", 0.95, ...] effect knocks her out (consciousness about 0.24).  The tick returns "wake" once when that
   window ends.  When she leaves the cradle the vapour lingers: ["sedation", 0.5, 60-120 s] (groggy, about 0.6).
 * Conditioning.  med.hush rises by 0.04 an hour, up to 1.0.  From nothing to the Cantor's 0.35 takes about 9 hours.
-  A call the bells rang on her cradle's deck (the ambient record's "bell": a Calling Carillon's pattern) goes on in the
-  haze for a shift: med.calls[pattern] rises by 0.04 an hour meanwhile (_hear).
+  What the bells teach her there (med.calls) is the Calling Carillon's to write (dev_carillon._minds: 0.04 an hour for a
+  pattern while it hangs in the air); the haze only keeps it: in the vapour no call she has learned fades.
 * Recovery, at three times the outside rate (twice, for the factory's slower fields):
   - med.plasma falls 0.75 a game day; med.strain and med.hoarse fall 0.6 a game day.
   - med.hb (anaemia) falls 0.12 a game day and med.plt (platelets) 0.5; her muscle tone 0.1 (she lies still).
@@ -539,12 +539,10 @@ BODY_MEND = 0.03           # (... the body's own rate: catch_up mends at both fo
 FEED = 0.1                 # hunger and thirst ease toward FED_TO an hour
 FED_TO = 0.25
 VAPOUR_MIN = 0.1           # hive power the vapour needs
-CALL_UP = 0.04             # a learned call an hour, for the pattern last rung on her cradle's deck ...
-CALL_H = 8.0               # ... while it goes on in the haze: a shift (the Carillon rings the next one then)
 # a game day in the vapour: the five fields of v1 (what the row declares: kspec/cradle.py's rates, checked equal) ...
 IN_CRADLE = {"plasma": -0.75, "strain": -0.6, "hoarse": -0.6, "hush": HUSH_UP * 24.0, "bone": OUT["bone"] + BONE_UP * 24.0}
 IN_CRADLE_BODY = {k: v for k, v in IN_CRADLE.items() if k != "bone"}
-# ... and the factory's (economy_minds.md 8.3); the learned calls do not fade here (_hear raises them)
+# ... and the factory's (economy_minds.md 8.3); the learned calls do not fade here (the Carillon teaches them)
 IN_CRADLE_V2 = {"hb": -0.12, "plt": -0.5, "tone": -0.1, "titre": OUT["titre"], "inj": 1.5 * OUT["inj"]}
 _VAPOUR = dict(IN_CRADLE, **IN_CRADLE_V2)
 _VAPOUR_BODY = dict(IN_CRADLE_BODY, **IN_CRADLE_V2)
@@ -606,7 +604,6 @@ class Cradle(dev_basic.Cradle):
                 b.thirst = max(FED_TO, b.thirst - FEED * h)
             b.bone = min(1.0, b.bone_density() + BONE_UP * h)
             drift(med, h, _VAPOUR_BODY)
-            self._hear(hive, dev, med, dtc, now)
         else:
             ah.pop("deep_on", None)
             drift(med, h, OUT_BODY)
@@ -616,22 +613,6 @@ class Cradle(dev_basic.Cradle):
         st["pulse"] = (0.95 if ah.get("deep_on") else 0.55) if on else 0.15
         tell(H, dev, {"on": 0, "pulse": 0.1})
         return evs
-
-    def _hear(self, hive, dev, med, dtc, now):
-        """The bells in the haze: the pattern a Calling Carillon last rang on this deck (the ambient record's "bell") goes
-        on in her sleep for CALL_H after it - her knowing it (med.calls[pattern]) rises CALL_UP an hour of that; the
-        others she keeps.  A hive without a Carillon rings nothing."""
-        amb = ((hive or {}).get("eco") or {}).get("amb")
-        rec = amb[KS.deck_index(dev)] if isinstance(amb, list) and len(amb) == 3 else None
-        bell = rec.get("bell") if isinstance(rec, dict) else None
-        t = f_(bell.get("t"), None) if isinstance(bell, dict) else None
-        pat = bell.get("pat") if t is not None else None
-        if not isinstance(pat, str) or not pat:
-            return
-        dt = min(f_(now), t + CALL_H * GAME_HOUR) - max(f_(now) - max(0.0, f_(dtc)), t)
-        if dt > 0:
-            c = med.get("calls") if isinstance(med.get("calls"), dict) else {}
-            med["calls"] = dict(c, **{pat: round(min(1.0, f_(c.get(pat)) + CALL_UP * dt / GAME_HOUR), FINE)})
 
     def _mend(self, b, k):
         if k <= 0:
@@ -659,11 +640,7 @@ class Cradle(dev_basic.Cradle):
         med = sm_med(sm)
         since(dev, slot, nid, now)
         h = max(0.0, f_(dtc)) / GAME_HOUR
-        if self.vapour(hive, dev):
-            drift(med, h, _VAPOUR)
-            self._hear(hive, dev, med, dtc, now)
-        else:
-            drift(med, h, OUT)
+        drift(med, h, _VAPOUR if self.vapour(hive, dev) else OUT)
         stamp(med, now)
 
     # -- the cradle itself -------------------------------------------------------------------------------------------

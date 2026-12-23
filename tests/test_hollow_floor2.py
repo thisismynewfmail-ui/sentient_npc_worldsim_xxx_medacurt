@@ -1699,9 +1699,10 @@ def med_gap(a, b, fields=FIELDS + ("bone",)):
     return max(out)
 
 
-def stay(kind, hours, beat, start, world=False, scale=40.0, bell=None, rng=None):
+def stay(kind, hours, beat, start, world=False, scale=40.0, bells=False, rng=None):
     """Her med after so many game hours in one place of the kind, from `start`: in the world (scale), or out of it by beats of
-    `beat` clock seconds.  kind None: a niche."""
+    `beat` clock seconds.  kind None: a niche.  bells: a Calling Carillon at work over the same deck; the hours each of its
+    patterns hung in the air are then in "heard"."""
     from sentient.hollow import beat2
     H, hive = scene(scale=scale)
     n = newcomer(H, "b1", rng or random.Random(5), at=[0.5, 38.0, 0.5])
@@ -1709,8 +1710,17 @@ def stay(kind, hours, beat, start, world=False, scale=40.0, bell=None, rng=None)
     n.d["med"].update(copy.deepcopy(start))
     n.body.bone = start.get("bone", 1.0)
     H.s.npcs.index[n.id]["med"] = copy.deepcopy(n.d["med"])
-    if bell:
-        hive["eco"]["amb"][1]["bell"] = dict(bell, t=H.now())
+    if bells:
+        at(H, hive, "carillon", 8, 0, 2)
+    t0 = H.now()
+
+    def heard(med):
+        if bells:
+            from sentient.hollow import dev_carillon as DC
+            med = dict(med, heard={})
+            for t, p in DC.rounds_between(hive, t0, H.now()):
+                med["heard"][p] = med["heard"].get(p, 0.0) + (min(t + DC.EAR_H * GH, H.now()) - t) / GH
+        return med
     if dev:
         if world:
             hold(H, hive, dev, n)
@@ -1729,7 +1739,9 @@ def stay(kind, hours, beat, start, world=False, scale=40.0, bell=None, rng=None)
             if i % 20 == 19:
                 beat2.drift_and_escapes(H, hive, scale, H.now())
                 hive["power"] = 1.0
-        return n.d["med"]
+                if bells:
+                    H.devices.work(hive, scale, H.now())
+        return heard(n.d["med"])
     left = hours * GH
     while left > 1e-9:
         dt = min(beat, left)
@@ -1741,7 +1753,7 @@ def stay(kind, hours, beat, start, world=False, scale=40.0, bell=None, rng=None)
         beat2.drift_and_escapes(H, hive, dt, H.now())
         if D.tended(H, n.id) or H.s.npcs.index[n.id]["taken"].get("stage") not in ("held", "loose"):
             raise AssertionError("she left the %s" % kind)
-    return H.s.npcs.index[n.id]["med"]
+    return heard(H.s.npcs.index[n.id]["med"])
 
 
 def sec_fields():
@@ -1766,23 +1778,26 @@ def sec_fields():
             worst = max(worst, med_gap(a, b) + (h,))
         check(worst[0] < 1.5e-3, "%s: one step of up to a hundred hours = hundreds of short ones (worst %.2g, %s)" % (name, worst[0], worst[1]), only="F-B")
     # in the world as out of it, at any beat
-    bell = {"pat": "in", "by": "cr", "on": 1}
-    for kind, hours, bl in (("cradle", 12.0, bell), ("cradle", 20.0, None), (None, 16.0, None), ("berth", 20.0, None)):     # (whole seconds at 200x)
-        want = stay(kind, hours, 20.0, FULL, bell=bl)
-        what = {"cradle": "in the cradle" + (", a bell rung" if bl else ""), None: "in a niche", "berth": "in the rack"}[kind]
-        gaps = [med_gap(want, stay(kind, hours, b, FULL, bell=bl)) for b in (120.0, 1200.0)]
-        near = [med_gap(want, stay(kind, hours, 0, FULL, world=True, scale=s, bell=bl)) for s in (40.0, 200.0)]
+    for kind, hours, bl in (("cradle", 12.0, KS.live("carillon")), ("cradle", 20.0, False), (None, 16.0, False), ("berth", 20.0, False)):     # (whole seconds at 200x)
+        want = stay(kind, hours, 20.0, FULL, bells=bl)
+        what = {"cradle": "in the cradle" + (", the bells ringing" if bl else ""), None: "in a niche", "berth": "in the rack"}[kind]
+        gaps = [med_gap(want, stay(kind, hours, b, FULL, bells=bl)) for b in (120.0, 1200.0)]
+        near = [med_gap(want, stay(kind, hours, 0, FULL, world=True, scale=s, bells=bl)) for s in (40.0, 200.0)]
         check(max(gaps)[0] < 0.004 and max(near)[0] < 0.006, "%s %g hours: the same at a beat of 20, 120 and 1200 s (%.2g), and in the world at "
               "40x and 200x (%.2g, %s)" % (what, hours, max(gaps)[0], max(near)[0], max(near)[1]), only="F-B")
         if kind == "berth":
             g = med_gap(FULL, want, ("plasma", "hb", "plt", "tone", "titre", "bone"))
             check(g[0] < 1e-6, "... and her clock stands still there: nothing drifts, nothing mends (%.2g %s)" % g, only="F-B")
-        elif kind == "cradle" and bl is None:
+        elif kind == "cradle" and not bl:
             rose = [f for f in ("plasma", "hb", "plt", "strain", "hoarse") if want[f] >= FULL[f]]
             check(not rose, "... every deficit less than it was", only="F-B")
         elif kind == "cradle":
             up = want["calls"]
-            check(up["in"] == 1.0 and abs(up["still"] - 0.4) < 1e-6, "... the bell's pattern learned, the others kept (%s)" % up, only="F-B")
+            off = {p: (round(D._f(up.get(p)), 3), round(min(1.0, 0.04 * h), 3)) for p, h in want["heard"].items()
+                   if abs(D._f(up.get(p)) - min(1.0, 0.04 * h)) > 0.02}
+            check(want["heard"] and not off, "... each bell learned once, 0.04 for an hour of it in the air (%s)" % (
+                off or {p: round(v, 2) for p, v in up.items()}), only="F-B")
+            check(up.get("in") == 1.0 and abs(up["still"] - 0.4) < 1e-6, "... and what she knew before is kept in the haze", only="F-B")
     # free: gone in days, whatever it was
     days = {f: abs(v / DCR.OUT[f]) for f, v in FULL.items() if f in TABLE_83 and f not in ("tone", "calls")}
     for f in ("plasma", "hb", "plt", "strain", "hoarse", "hush"):
