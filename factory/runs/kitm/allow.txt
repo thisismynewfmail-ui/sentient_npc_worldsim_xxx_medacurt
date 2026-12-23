@@ -22,3 +22,7 @@ tests/test_hollow_panel_math.py
 tests/test_hollow_panel.py
 tests/test_hollow_panel_kind.py
 tests/test_hollow_decks.py
+tests/test_hollow_plan_msg.py
+tests/test_hollow_panel_client.py
+tests/test_hollow_devices.py
+tests/hivetwin.py

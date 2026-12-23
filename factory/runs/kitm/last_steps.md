@@ -1,102 +1,113 @@
-# kitm: the last steps of the agent that had not finished (stage: build; run wf_9f718037-f51; written 2026-12-23T13:03Z)
+# kitm: the last steps of the agent that had not finished (stage: build; run wf_9f718037-f51; written 2026-12-23T13:16Z)
 
 ## agent adf9f44a41b079dca
 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; (nohup setsid $F/plan/bin/hrun kitm timed 2400 $F/runs/kitm/bin/together_world.py $F/out/kitm/tick3.json tick > /tmp/tick3.txt 2>&1 &) ; python3 - <<'E'
-import json
-t=json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm/tour_large/shots/tour.json"))
-print(type(t), list(t)[:20] if isinstance(t,dict) else t[0].keys())
-for s in t.get("shots",[]):
-    i=s.get("info") or s.get("stats") or s
-    print(s.get("name") or s.get("file"), {k:i.get(k) for k in ("draws","tris","frameMs","textures","geometries","heapMB","entities","devicesListed")})
-print(json.dump
-- GOT   <class 'dict'> ['tool', 'when', 'world', 'hive', 'found', 'gpu', 'frameNote', 'fps', 'weather', 'worldSeconds', 'notes', 'shots', 'errors', 'ignored', 'seconds', 'gates'] / deck1_stair_0 {'draws': 844, 'tris': 1182739, 'frameMs': 62.1, 'textures': 111, 'geometri
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; grep -n "^def \|^    def " sentient/hollow/alloc.py | cut -c1-150 | head -170; grep -n "lavage\|drover\|arbour" sentient/hollow/alloc.py sentient/hollow/cantor.py | head -40; cat ../../../.claude/worktrees/live/sentient/hollow/kspec/{lavage,drover,arbour}.py | grep -nE "role|wants|demand|treats|serves|makes|intake" | cut -c1-300
-- GOT   229:def _fin(v): / 236:def _units(xs, d=None): / 241:def _unit(x, d=None): / 246:def _since_all(ts, now, per): / 255:def _fnum(x, d): / 266:def _num(v, d=0.0): / 276:def _ff(x): / 286:def clamp(v, lo=0.0, hi=1.0): / 290:def _count(v): / 297:def _deck(v): / 308:def _idkey(v): / 312:
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; sed -n 150,185p sentient/hollow/alloc.py; grep -n "LIGHT\|treats\|\"tone\|stiff" sentient/hollow/alloc.py sentient/hollow/cantor.py sentient/hollow/captive_mind.py | cut -c1-220 | head -40; sed -n 604,640p sentient/hollow/alloc.py; grep -rn "\"tone\"" sentient/hollow/*.py | head -20 | cut -c1-180; tail -2 /tmp/tick3.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/gate_1223_1*
-- GOT   # of known nerve >= 0.5 and held two game days; never relaxed (a care-critical drought relaxes nothing for the Heart), / # never "at once": while nobody passes, the heat main's consumers run on the comfort lamps (economy.py) and the Heart / # stays empty.  Out of 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; grep -rnE "\[?['\"]tone['\"]\]? *(=|\+=|-=)|bump\(.*tone|\"tone\", *-|tone_add|med_add.*tone" sentient/ | head; grep -rnE "['\"]tone['\"]" sentient/hollow/mind.py sentient/hollow/{economy,recovery,captives,body*,background,kindspec,manager,devices}.py 2>/dev/null| cut -c1-200 | head -20; grep -n "tone" /tmp/claude-0/s/700943689241/scratchpad/factory/design/economy_minds.md | cut -c1-260 | head -20; tail -3 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/gate_1223_124334_light.txt | cut -c1-120; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs | head -3
-- GOT   sentient/hollow/dev_tally.py:726:            r["tone"] = (0, 1, 3, 0, 2)[col] / sentient/hollow/captive_mind.py:1148:    c["tone"] = mf("tone", 0.8) / sentient/hollow/dev_shelfward.py:194:            med["tone"] = max(TONE_MIN, t - TONE_H * h) / sentient/hollow/dev_
-- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; grep -n "^TONE" sentient/hollow/dev_{shelfward,drover}.py; bash $K/bin/triage.sh $K/gate_1223_124334_light.txt 400 | sed -n '/--kind orrery/,$p'; sleep 60; ls $K/gate_1223_125*; for g in $(ls $K/gate_1223_125*_node.txt); do bash $K/bin/triage.sh $g 700 40; done
-- GOT   sentient/hollow/dev_shelfward.py:53:TONE_H = 0.1 / 24.0        # tone lost in a game hour lying still / sentient/hollow/dev_shelfward.py:54:TONE_MIN = 0.3             # ... never under this here / sentient/hollow/dev_drover.py:47:TONE_H = 0.08               # med.
-- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; grep -nE "maxMs|p90|\bmax\b.*ms|< *[0-9.]+ *&&|performance.now|hrtime" tests/test_hollow_decks.py | cut -c1-240; grep -nE "fixed|PACE|pace|quiet" tests/test_hollow_factory_client.py | cut -c1-220; sleep 40; cat $K/gate_1223_125*_node.txt | cut -c1-90; tail -3 /tmp/tick3.txt
-- GOT   81:const env = { clock: { t: 1000, scale: 1, paused: false }, clockAt: performance.now() }; / 164:const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clock.t += dt; env.clockAt = performance.now(); hub.update(dt, cam); if (each) each(i);
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; sed -n 514,545p tests/test_hollow_factory_client.py | cut -c1-260; sed -n 248,282p tests/test_hollow_decks.py| cut -c1-330; sed -n 784,802p tests/test_hollow_decks.py | cut -c1-300; git log --oneline -3 -- tests/test_hollow_decks.py; bash /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/bin/triage.sh $(ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/gate_1223_125*_node.txt) 900 | grep -v decks | cut -c1-900
-- GOT   harness: harness === null ? null : +harness.toFixed(1), windows: good.length, worstWindow: good.length ? Math.round(Math.max(...good) - (harness || 0)) : null, /     gc: !!globalThis.gc, builtAll, total, batches: D._batchList.length, warm: WARM }; /   // frame() a
+- GOT   murmur:1 [41, -25, -8] choir_crown [21, -25, -13, 38, -16, 2] [-25] [[21, -13, 38, 2]] [39, -25, -8] / arbour:1 [10, -25, 79] recovery [6, -25, 62, 44, -18, 76] [-25] [[6, 62, 25, 76], [26, 62, 44, 76]] [11, -25, 77] / consoler:3 [14, -14, 26] spoke1_w [9, -14, 28
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; python3 -B - <<'E'
-f="tests/test_hollow_decks.py"; t=open(f).read()
+f="tests/test_hollow_plan_msg.py"; t=open(f).read()
 def r(a,b):
     global t
     assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)
-r("  const routes = (P) => {","  const routes = (P) => {\n    const yt = [];")
-r("      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);\n      ms = Math.max(ms, performance.now() - t0);\n",
-  "      yt.push(yard());\n      const t0 = cpu(), path = CD.tripPath(net, a.dev, b.dev);\n      ms = Math.max(ms, cpu() - t0);\n")
-r("maxMs: +ms.toFixed(1) };","maxMs: +ms.toFixed(1), slow: slowOf(yt) };")
-r("DECKS.plan('hs')), st = [];","DECKS.plan('hs')), st 
-- GOT   0.2220000000000013 0.24399999999999977 0.2750000000000057 0.31400000000000006 /  12:57:12 up  3:19,  0 user,  load average: 16.04, 12.73, 10.98 / plain kitm test_hollow_decks rc=0 7s fails=0 125713_29633_test_hollow_decks.log / ok   every pair of the synthetic plan'
-- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cat > /tmp/m5 <<'E'
-Deck suite: the conduits' small steps are timed by the processor, beside a fixed piece of arithmetic
+i=t.index("    # world coordinates, checked against the records"); j=t.index("    n_room = sum(",i)
+t=t[:i]+'''    # world coordinates, checked against the records Devices.make placed (another path): one stands before every device in
+    # its room's box, and its anchor is in or at the box, a machine that fills a bay of the wall (Arbour, Murmur Shell,
+    # Consoler) up to three blocks behind the wall's face
+    hb = {x["id"]: x["box"] for x in m["halls"]}
 
-With the whole gate beside it the 90th step read 23 ms on the wall, 1.8 of its own.
-E
-bash $K/bin/ci.sh /tmp/m5 tests/test_hollow_decks.py; bash $K/bin/to_live.sh
-A=(); for k in $(cat $K/kinds.txt); do A+=("tests/test_hollow_factory_client.py --kind $k"); done
-bash $K/bin/bg.sh fc live light 600 "${A[@]}" 
-bash $K/bin/bg.sh lt live light 900 tests/test_hollow_tools.py tests/test_hollow_background.py tests/hivetwin.py\ --self-test tests/test_hollow_registry.py tests/test_hollow_decks.py
-sleep 90; cat /tmp/bg_fc.t
-- GOT   signed / abdf7a91 Deck suite: the conduits' small steps are timed by the processor, beside a fixed piece of arithmetic / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/gate_1223_125500_node.txt
-- SAID  Write the per-kind findings now.
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs; ls d*/from_kitm.md; for k in stepmill bloom mindseye palate yoke ganglion; do echo "= $k"; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log -1 --format='%h %cd %s' refs/remotes/wip/$(ls -d d?-$k); done; cat ../plan/cloud/farm_loop.sh | grep -n "runs/" | head; grep -n "U-E" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm/tests/test_hollow_kind.py | head -5; cat /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live/tests/kinds/bloom.py | grep -n "sex"; grep -n "is no field of a body" -B12 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live/tests/test_hollow_kind.py | h
-- GOT   d4-bloom/from_kitm.md / d6-lattice/from_kitm.md / = stepmill / b069cdef Wed Dec 23 12:46:11 2026 +0000 Merge factory-next into the Endless Stair's branch: rows judged as they stand, blocks under the models not drawn, the safety suite by the panel's own rule / = bloom / 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; grep -rn "is no field of a body" tests | cut -c1-200; grep -n "REACH" -A25 tests/kinds/bloom.py | grep -n "woman\|sex" ; grep -n "def g4" -A40 tests/test_hollow_kind.py | grep -n "sex\|preg" ; cat /tmp/bg_*t.txt /tmp/bg_fc.txt 2>/dev/null | grep "rc=\|FAIL" | cut -c1-260 | sort | uniq | tail -50; cat $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/gate_*_heavy.txt | head -1)|cut -c1-140; uptime
-- GOT   tests/kinds/__init__.py:483:                raise KeyError("%s is no field of a body, a med record, a feeling or a trait (and nothing holds her)" % key) / 1:27:    """The runner's rested woman is the one a Bloom collects from: her tonic was 48 hours ago (REACH "
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; sed -n 745,766p tests/test_hollow_kind.py; sed -n 445,485p tests/kinds/__init__.py; git branch -v --list fp/wp31r; ls ../../../.claude/worktrees; cat /tmp/tick3.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm; sleep 45; cat /tmp/bg_fc.txt /tmp/bg_lt.txt | cut -c1-260
-- GOT   return r.skip("it holds nobody") /     import sentient.hollow as HOLLOW /     ctx = r.ctx() /     bed = ctx.bed(nominal=False) /     who = [("a woman of 17.9", dict(age=17.9)), ("a girl of 12", dict(age=12.0)), ("a man", dict(sex="m"))] /     for what, over in who: /     
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; L2=.claude/worktrees/live2; git worktree add -q --detach $L2 fp/kitm; cd $L2; git merge -q --no-ff -m "Trial: merge fp/integ" fp/integ; git status --short | grep '^[UA][UA]'; git checkout --ours tests/hollowstand.py; sed -n '/<<<</,/>>>>/p' tests/hollowstand.py|head -3; git add tests/hollowstand.py; git commit -qm "Trial: merge fp/integ
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKLjgRYFGwtw8PV6nH1"; git diff --stat fp/kitm HEAD -- tests/hollowstand.py
-F=/tmp/claude-0/s/700943689241/scratchpad/factory
-for x in "timed 600 tests/test_hollow_background.py" "light 600 tests/hivetwi
-- GOT   Auto-merging sentient/hollow/devices.py / Auto-merging tests/hollowstand.py / CONFLICT (content): Merge conflict in tests/hollowstand.py / Auto-merging tests/test_hollow_background.py / Automatic merge failed; fix conflicts and then commit the result. / UU tests/hollows
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; python3 -B - <<'E'
-f="tests/test_hollow_background.py"; t=open(f).read()
-def r(a,b):
-    global t
-    assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)
-r('''    k = st["slow"]
-''','''    # (the means go with the middle of the fixed work's times, the maxima with its slowest tenth: a stray pause of a busy
-    # machine falls on it as on a beat)
-    k, m = st["slow"], max(1.0, sorted(pace.ms)[-max(1, len(pace.ms) // 10)] / HS.PACE_MS)
-    st["pause"] = m
-''')
-r('''st["near_max"] <= 8.0 * k and st["far_max"] <= 12.0 * k)''','''st["near_max"] <= 8.0 * m and st["far_mean"] <= 8.0 * k and st["far_max"] <= 12.0 * m)''')
-
-- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; bash $K/bin/many.sh plain timed 600 tests/test_hollow_background.py | cut -c1-260; grep "three large" $(ls -t $K/logs/*background.log|head -1) | cut -c1-600; cat $K/gate_1223_130025_heavy.txt | cut -c1-130; cat /tmp/tick3.txt /tmp/bg_fc.txt | cut -c1-250; uptime
-- GOT   fp/wp21a 80229a9f Hollow devices: release_record's docstring in the words factory-next has, so the merge is clean (WP-21a repair) / 1078:        ECO._fail(Hd, hd, d - 1, Hd.now()) / 1464:def _failing_of(mgr, nid): / 3079:def _dest_kinds(here, failing): / 3112:def _fre
-- GOT   plain kitm test_hollow_background rc=1 50s fails=5 130217_23445_test_hollow_background.log / FAIL B2: on the loom the slices keep the closed form (strain 0.3009, exact 0.5000 after 12 gh); the stub's 1 s calls lose the drift's fraction to the loom's rounding (0.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cat > /tmp/m6 <<'E'
-Background suite: three hives' maxima go with the fixed work's slowest tenth, their far mean is bounded too
-
-A maximum over 24 beats is one stray pause away from its bound on a shared machine; that pause falls on the fixed work as
-well. A doubled cost is caught by the means, now for the far beats too (8 ms, as for one hive).
-E
-bash $K/bin/ci.sh /tmp/m6 tests/test_hollow_background.py; git log -S"ECO._fail" --oneline --all -- tests/test_hollow_controls_fuzz.py sentient/hollow/economy.py | cat; git log -S"def _fail" --oneline --all -- sent
-- GOT   signed / 41f86254 Background suite: three hives' maxima go with the fixed work's slowest tenth, their far mean is bounded too / 93ac75e9 Carrier: ways4 / cff7a36c Carrier: kitw / 67da12d9 Carrier: kitm / 85bca3fb Carrier: kitp / 87b31789 Carrier: ways2 / 41e370a5 test_hollo
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; git branch -a --contains 41e370a5 | cat; git merge-base --is-ancestor 41e370a5 HEAD && echo in; git show 41e370a5 --stat | cat; git merge-tree --write-tree HEAD 41e370a5 | tail -4; git log --oneline HEAD..41e370a5 | cat
-- GOT   + factory-next /   fp/d1-galley /   fp/d1-lung /   fp/d2-arbour /   fp/d2-orchard /   fp/d2-palate /   fp/d2-somnarium /   fp/d2-yoke /   fp/d3-carousel /   fp/d3-drover /   fp/d3-shelfward /   fp/d4-bellows /   fp/d4-bloom /   fp/d4-orrery /   fp/d4-thorn /   fp/d5-ganglion /   fp/d5-igniti
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; git log --oneline HEAD..factory-next | cat; git merge --no-ff -q -m "Merge factory-next into fp/kitm: the controls fuzz darkens a deck through the ledger's window
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKLjgRYFGwtw8PV6nH1" factory-next; git status --short | head; git cat-file -p HEAD | grep -c ^gpgsig; git log --oneline -1; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; bash $K/bin/bg.sh fz plain heavy 1500 tests/test_hollow_controls_fuzz.py; cat $K/logs/125438_26586_together_world.log | grep -v "^ \|^$" | cut -c1-230 | tail -20; cut 
-- GOT   90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place / d219a82a Hollow suites: four seams of the merges / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at th
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; git diff | cat; cat ../../../.git/worktrees/fp-kitm/MERGE_MSG | head -3; git diff HEAD --stat -- tests/hollowstand.py | cat; git show 5c65e614 --stat | cat; git show d219a82a --stat | cat
-- GOT   diff --cc tests/test_hollow_panel.py / index 8503d022,5988afe9..00000000 / --- a/tests/test_hollow_panel.py / +++ b/tests/test_hollow_panel.py / @@@ -1391,30 -1389,28 +1391,51 @@@ def sec_budget() /           S = P.struct(C, dev["slots"], None) /           for tab in ("he
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; python3 - <<'E'
+    def 
+- GOT   plain kitm test_hollow_controls_fuzz rc=0 114s fails=0 130325_26834_test_hollow_controls_fuzz.log / SKIP (not there yet) tests/test_hollow_castes2.py / SKIP (not there yet) tests/test_hollow_floor2.py / SKIP (not there yet) tests/test_hollow_factory_world.py / [tests/
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; grep ^FAIL $(ls -t $K/logs/*panel_client.log|head -1)|cut -c1-300; sed -n 1026,1068p tests/test_hollow_panel_client.py | cut -c1-260; sed -n 1860,1867p tests/test_hollow_panel_client.py; grep -n "yard\|cpuUsage" tests/*.py tests/*.mjs | cut -c1-120 | head
+- GOT   FAIL the largest specs build in <= 60 ms (medians {'ward': 32.4, 'lab': 105.29} ms) /     if (i === 150) L.setTab('held', true); /     if (i % 30 === 0) live(L, { level: (i % 60) ? 0.95 : 0.05, lamp: (i % 60) ? 'bad' : 'ok', flow: { e: { e: (i % 60) ? 1 : 0 }, n: 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; grep -n "RUN_JS\|hollowstand\|\.write(" tests/test_hollow_decks.py tests/test_hollow_panel_client.py | head -30; sed -n 160,172p tests/test_hollow_decks.py; grep -n "^\(RUN\|JS\|[A-Z_]*\) = r\?'''\|^[A-Z_]* = r\?\"\"\"" tests/test_hollow_panel_client.py; sed -n 366,372p tests/test_hollow_panel_client.py | cut -c1-200
+- GOT   tests/test_hollow_decks.py:47:RUN_JS = r""" / tests/test_hollow_decks.py:165:// suites run on is slower at both, and a bound goes with it (as hollowstand.Pace does for the server's suites) / tests/test_hollow_decks.py:719:                    f.write(txt) / tests/tes
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; python3 -B - <<'E'
 import re
-f="tests/test_hollow_panel.py"; t=open(f).read()
-t=re.sub(r"<<<<<<< HEAD\n(.*?)=======\n.*?>>>>>>> factory-next\n",r"\1",t,flags=re.S); open(f,"w").write(t)
+f="tests/test_hollow_decks.py"; t=open(f).read()
+i=t.index("// the processor's milliseconds, not the wall's;"); j=t.index("const frames = (n, dt = 1 / 30")
+js=t[i:j]; t=t[:i]+"/*NODE_PACE*/\n"+t[j:]
+assert t.count("f.write(RUN_JS)")==1
+t=t.replace("f.write(RUN_JS)",'f.write(RUN_JS.replace("/*NODE_PACE*/", NODE_PACE))')
+open(f,"w").write(t)
+js=js.replace("DATA_YARD_MS","YARD_MS").replace("as hollowstand.Pace does for the server's suites","as Pace does for the server's suites")
+f="tests/hollowstand.py"; h=open(f).read()
+a="# =====
+- GOT   tests/test_hollow_decks.py:26:import json / tests/test_hollow_decks.py:27:import os / tests/test_hollow_decks.py:28:import re / tests/test_hollow_decks.py:29:import shutil / tests/test_hollow_decks.py:30:import subprocess / tests/test_hollow_decks.py:31:import sys / tests
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; sed -i '37a from hollowstand import NODE_PACE   # noqa: E402' tests/test_hollow_decks.py; sed -i '54a sys.path.insert(0, os.path.join(ROOT, "tests"))\nfrom hollowstand import NODE_PACE   # noqa: E402' tests/test_hollow_panel_client.py; echo tests/test_hollow_panel_client.py >> $K/allow.txt
+bash $K/bin/many.sh plain light 600 tests/test_hollow_decks.py tests/test_hollow_panel_client.py | cut -c1-400; grep -h "slow" $(ls -t $K/logs/*{decks,panel_client}.log | head -2) | cut -c1-260; cat /tmp/bg_pm*.txt; cut -c1-130 $K/gate_1223_1306*heavy.txt; cat $(ls -t $K/
+- GOT   plain kitm test_hollow_decks rc=0 13s fails=0 130945_15135_test_hollow_decks.log / plain kitm test_hollow_panel_client rc=0 14s fails=0 130945_15141_test_hollow_panel_client.log / ok   the largest specs build in <= 60 ms of the processor on a quiet machine, this o
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cat > /tmp/m8 <<'E'
+Panel client suite: what builds and applies in Node is timed by the processor, as in the deck suite
+
+The largest panel builds in 10 ms; beside the gate the wall said 105. The helper is one text for both (hollowstand.NODE_PACE).
 E
-git add tests/test_hollow_panel.py; git commit -q --no-edit; git cat-file -p HEAD | grep -c ^gpgsig; git log --oneline -1; git status --short|head -3
-K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; pgrep -af "fp-kitm|controls_fuzz" | head -4
-bash $K/bin/many.sh plain light 900 "tests/test_hollow_panel.py --unit" tests/test_hollow_registry.py tests/test_hollow_background.py tests/test_hollow_seams.py "tests/test_hollow_mind
+bash $K/bin/ci.sh /tmp/m8 tests/hollowstand.py tests/test_hollow_decks.py tests/test_hollow_panel_client.py; grep ^FAIL $(ls -t $K/logs/13*_devices.log | grep -v work_dev|head -1)|cut -c1-500; grep -n "no material or geometry is made while\|glow changes by more" -B4 tests/test_hollow_devices.py | cut -c1-240; gr
+- GOT   signed / 0ed35561 Panel client suite: what builds and applies in Node is timed by the processor, as in the deck suite /  M tests/test_hollow_plan_msg.py / 10-  * unknown kinds are ignored (a state, a tile on the wrong block, a block this browser cannot draw); / 11-  *
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; grep -h ^FAIL $K/logs/13*test_hollow_devices.log | cut -c1-400; sed -n 225,330p tests/test_hollow_devices.py | cut -c1-220
+- GOT   FAIL no material or geometry is made while devices animate ({'materials': 0, 'geometries': 8}) / FAIL no glow changes by more than 0.25 in a frame, even as the hive's power fails ({'maxDelta': 0.37, 'worst': 'carousel.instances', 'watched': 922}) /       addPerson
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; python3 -B - <<'E'
+f="tests/test_hollow_devices.py"; t=open(f).read()
+def r(a,b):
+    global t
+    assert t.count(a)==1,(a,t.count(a)); t=t.replace(a,b)
+r('''  for (const [k, x, y, z] of placed) { cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 10); }
+  const m1''','''  const by = {};
+  for (const [k, x, y, z] of placed) {
+    const id0 = new THREE.BufferGeometry().id, b0 = [...D.devs.values()].filter((d) => d.vis).map((d) => d.kind + '@' + d.x + ',' + d.z);
+    cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWo
+- GOT   kitm test_hollow_devices rc=1 27s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/131023_17205_test_hollow_devices.log / FAIL no material or geometry is made while devices animate ({'materials': 0, 'geometries': 8, 'by': {'arbour': [2,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; python3 -B - <<'E'
+f="tests/test_hollow_devices.py"; t=open(f).read()
+i=t.index("  const by = {};\n"); j=t.index("  const m1 = new THREE.MeshBasic",i)
+t=t[:i]+'''  // (a machine freed while the camera was far off is built again as it comes near: that is over before the counting begins)
+  const by = {};
+  let made = 0, madeM = 0;
+  for (const [k, x, y, z] of placed) {
+    cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 40);
+    const a0 = new THREE.BufferGeometry().id, b0 = new THREE.MeshBasicMaterial().id;
+    frames(D, cam, 30);
+    const n = new THREE.BufferGeometry().id - a0 - 1,
+- GOT   plain kitm test_hollow_devices rc=0 7s fails=0 131104_19410_test_hollow_devices.log / live kitm test_hollow_devices rc=1 29s fails=1 131111_19797_test_hollow_devices.log / FAIL no glow changes by more than 0.25 in a frame, even as the hive's power fails ({'maxDelt
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; sed -n 340,374p web/js/hollow/kind_carousel.js | cut -c1-260; sed -n 440,473p web/js/hollow/kind_palate.js | cut -c1-240; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; cut -c1-130 $K/gate_1223_1306*heavy.txt; cat /tmp/bg_pm*.txt; cat /tmp/gate_l.txt
+- GOT   } / // 5. the beads: an instrument at work; a plate with somebody on it, at the rim before her feet; the dish; the heart; the pawl / function beads(D, dev, v, f) { /   const s = v.s, B = v.bones, p = v.p, z = v.scl, C = v.beads.instanceColor.array, A = v.beads.insta
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; grep "^FAIL" $(ls -t $K/logs/13*captive_mind.log | head -1) | cut -c1-600; cat > /tmp/m9 <<'E'
+Device suite: machines made while they animate are counted once they stand, and every glow that jumps is named
+
+With 47 kinds the walk along the row frees the far ones; coming back they are built again, and that is no garbage of an
+animation. Each kind over the light rule is named, not the worst alone.
+E
+bash $K/bin/ci.sh /tmp/m9 tests/test_hollow_devices.py; sleep 75; cat /tmp/bg_pm*.txt; cut -c1-120 $K/gate_1223_1306*heavy.txt | tail -n +4; uptime
+- GOT   FAIL no errors at all ({'TypeError at dev_lavage.py:738 in body_text': 1}) / signed / 8d57a121 Device suite: machines made while they animate are counted once they stand, and every glow that jumps is named /  M tests/test_hollow_plan_msg.py / [tests/test_hollow_captiv
+- SAID  Real fault in lavage. Look at it, and write the per-kind findings while the heavy gate runs.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; sed -n 722,742p sentient/hollow/dev_lavage.py | cut -c1-240; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; grep -n "dev_lavage" -B12 $K/logs/13*captive_mind.log | grep -v "^.*ok " | head -30 | cut -c1-240; sed -n 445,452p tests/kinds/__init__.py; git log -1 --format=%h wip/wp31r; grep -n '"sex"' tests/kinds/__init__.py; grep -n "^    def bodies" tests/kinds/__init__.py
+- GOT   def body_text(self, n, now): /         """What it is doing to her body now, for the persona: the arch over her, and the floor under her.""" /         ah = n.d.get("ahold") or {} /         if ah.get("done"): /             if not ah.get("clean", True): /                 r
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; F=/tmp/claude-0/s/700943689241/scratchpad/factory; (setsid nohup bash -c "$F/plan/bin/hrun kitm heavy 3000 $F/runs/kitm/bin/together_world.py $F/out/kitm/eco4.json eco; CATCH=1 $F/plan/bin/hrun kitm heavy 3000 $F/runs/kitm/bin/together_world.py $F/out/kitm/eco4_catch.json eco" > /tmp/eco4.txt 2>&1 < /dev/null &)
+python3 - <<'E'
+import json
+a=json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm/tick3.json"))
+t=sorted(((m,av,n,k) for k,(n,av,m) in a["tile_bytes"].items()),reverse=True); print(t[:16]); print(a["plan_bytes"],sum(n*av for m,av,n,k in t)); print(a["tiers"])
+E
+sed -n '/function calls/,$p' $
+- GOT   [(538, 537, 3, 'yoke'), (535, 532, 2, 'stepmill'), (505, 505, 1, 'drover'), (476, 471, 6, 'shelfward'), (447, 447, 2, 'galley'), (443, 443, 1, 'lattice'), (430, 428, 4, 'bellows'), (417, 416, 3, 'galvanic'), (411, 410, 4, 'consoler'), (398, 398, 2, 'bloom'), (
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm/tour_large/shots/deck2_stair_0.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/kitm/tour_large/shots/deck1_hall_atelier.png
+- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; sleep 60; cat /tmp/bg_pm*.txt /tmp/eco4.txt; cut -c1-120 $K/gate_1223_1306*heavy.txt | tail -n +4; ls $K/gate_1223_13*light* && bash $K/bin/triage.sh $K/gate_1223_13*light.txt 300 6; cat /tmp/gate_l.txt | cut -c1-150
+- GOT   
+- GOT   
+- GOT   [tests/test_hollow_captive_mind.py] test_hollow_captive_mind rc=1 236s fails=1 log=/tmp/claude-0/s/700943689241/scratchp / [tests/test_hollow_body_devices.py] test_hollow_body_devices rc=0 300s fails=0 log=/tmp/claude-0/s/700943689241/scratchp / /tmp/claude-0/s/70
+- DID   Bash:  | K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; bash $K/bin/triage.sh $(ls $K/gate_1223_130621_node.txt) 900 30 | grep -v "geometries'\|build in <="; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/live; grep -n "planted Cantor sends" -B55 tests/hivetwin.py | cut -c1-200
+- GOT   ## tests/test_hollow_panel_client.py # rc=1  46s (after 0 / ## tests/test_hollow_devices.py # rc=1  194s (after  / FAIL no glow changes by more than 0.25 in a frame, even as the hive's power fails ({'maxDelta': 0.37, 'worst': 'carousel.instances', 'watched': 922})
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; sed -n 295,331p tests/hivetwin.py; grep -n "self_test(" tests/*.py; sed -n '/^def lives/,/^# ===/p' tests/hollowstand.py; bash $K/bin/triage.sh $K/gate_1223_13*light.txt 500 9 | tail -n +5; grep -n "new THREE\.\|new Color" ../live/web/js/hollow/kind_lung.js | cut -c1-140 | head -50
+- GOT   def decide(H, hive, now, near, *a, **kw): /             out = real(H, hive, now, near, *a, **kw) /             pw = hive["eco"]["power"] /             if pw["gen"] < sum(pw["need"]) - 1e-6: /                 rested = [o for d in H.devices.devices_of(hive, "berth") for
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitm; K=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm; python3 -B - <<'E'
+f="tests/hivetwin.py"; t=open(f).read()
+a='''    hive = HS.v2_hive(H)
+    hive["doctrine"] = "harvest"
+'''
+assert t.count(a)==1
+t=t.replace(a,'''    hive = HS.v2_hive(H, kinds=HS.first_kinds())                 # (of the fourteen: what is caught here is the harness's own)
+    hive["doctrine"] = "harvest"
+'''); open(f,"w").write(t)
+E
+echo tests/hivetwin.py >> $K/allow.txt; cp tests/hivetwin.py ../live/tests/
+bash $K/bin/many.sh plain light 600 "tests/hivetwin.py --self-test"; bash $K/bin/many.sh live light 600 "tests/hivetwin.py --self-test
+- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: b56vfbsti). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/fc4c5f1f-0a00-5c4f-bf26-e52eabdcc19c/tasks/b56vfbsti.output. If it exits w

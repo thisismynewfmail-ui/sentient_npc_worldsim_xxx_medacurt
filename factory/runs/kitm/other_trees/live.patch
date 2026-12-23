@@ -1,453 +1,104 @@
-# worktree live on 489907135ffd6aa1c3286e0a4d0424c2196e902f
-diff --git a/tests/hollowstand.py b/tests/hollowstand.py
-index 5ce7c1aa..3da95b0b 100644
---- a/tests/hollowstand.py
-+++ b/tests/hollowstand.py
-@@ -131,13 +131,20 @@ class Pace:
- 
- class SuiteClock:
-     """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
--    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
-+    spent them (its children's too - Node, a second interpreter - where asked)."""
- 
-     def __init__(self):
--        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
-+        self.pace, self.t0, self.c0, self.k0 = Pace(8), time.time(), time.process_time(), self.kids()
- 
--    def judge(self, check, limit, what="the suite", extra=0.0):
-+    @staticmethod
-+    def kids():
-+        t = os.times()                                 # (the children that have ended and were waited for)
-+        return t.children_user + t.children_system
+# worktree live on 028da04e7dacd60f8d364394ebef2aaee762db44
+diff --git a/tests/hivetwin.py b/tests/hivetwin.py
+index c997a83d..d574bec9 100644
+--- a/tests/hivetwin.py
++++ b/tests/hivetwin.py
+@@ -317,7 +317,7 @@ def _world(seed):
+     generator keeping its banks full, the drawer with two women in the world, 22 women out of it."""
+     from sentient.hollow import economy as ECO
+     H = HS.stand_h()
+-    hive = HS.v2_hive(H)
++    hive = HS.v2_hive(H, kinds=HS.first_kinds())                 # (of the fourteen: what is caught here is the harness's own)
+     hive["doctrine"] = "harvest"
+     hive["lumen"] = 30                                           # (above the care reserve: the battery is the hive's)
+     gs = HS.device(H, hive, "twin_genset", deck=3, i=901)
+diff --git a/tests/test_hollow_devices.py b/tests/test_hollow_devices.py
+index 9ee8574c..c56cdb0e 100644
+--- a/tests/test_hollow_devices.py
++++ b/tests/test_hollow_devices.py
+@@ -261,12 +261,21 @@ try {
+   out.built = built;
+   out.errors1 = [...D._errs.keys()];
+   // nothing new is made while they animate (materials and geometries carry a running id)
+-  const m0 = new THREE.MeshBasicMaterial().id, g0 = new THREE.BufferGeometry().id;
+-  for (const [k, x, y, z] of placed) { cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 10); }
+-  const m1 = new THREE.MeshBasicMaterial().id, g1 = new THREE.BufferGeometry().id;
+-  out.alloc = { materials: m1 - m0 - 1, geometries: g1 - g0 - 1 };
++  // (a machine freed while the camera was far off is built again as it comes near: that is over before the counting begins)
++  const by = {};
++  let made = 0, madeM = 0;
++  for (const [k, x, y, z] of placed) {
++    cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 40);
++    const a0 = new THREE.BufferGeometry().id, b0 = new THREE.MeshBasicMaterial().id;
++    frames(D, cam, 30);
++    const n = new THREE.BufferGeometry().id - a0 - 1, m = new THREE.MeshBasicMaterial().id - b0 - 1;
++    if (n || m) by[k] = [n, m];
++    made += n; madeM += m;
++  }
++  out.alloc = { materials: madeM, geometries: made, by };
+   // the light rule: every glow strength, frame to frame, while the hive's power fails and returns and states jump
+   let maxD = 0, worst = '';
++  const over = {};
+   const watch = [];
+   for (const d of D.devs.values()) {
+     if (!d.vis) continue;
+@@ -278,9 +287,9 @@ try {
+   }
+   const prev = watch.map(([, ref, key, , dv]) => (key ? ref[key] : Float32Array.from(ref, (v) => v * (dv && typeof dv.uI === 'number' ? dv.uI : 1))));
+   const sample = () => watch.forEach(([name, ref, key, , dv], i) => {
+-    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
++    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
+     const I = dv && typeof dv.uI === 'number' ? dv.uI : 1;                 // (an instance's light: its colour times its mesh's strength)
+-    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
++    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
+   });
+   const gx = placed.reduce((a, p) => a + p[1], 0) / placed.length, gz = placed.reduce((a, p) => a + p[3], 0) / placed.length;
+   cam.position.set(gx, 44, gz + 8); cam.lookAt(gx, 40, gz); cam.updateMatrixWorld();
+@@ -321,7 +330,7 @@ try {
+     frames(D, cam, 90, 1 / 60, () => { if (dead.vis) for (const o of [dead.vis.grp, dead.vis.att]) o.traverse((q) => { const dv = q.userData.dv; if (dv) for (const k of ['uI', 'uInner', 'uGlowI']) if (dv[k] > most) most = dv[k]; }); });
+     R.dead = { built: !!dead.vis, most: +most.toFixed(3) };
+   }
+-  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length };
++  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length, over };
+   // and disposed: nothing left in the scene from the devices, every device forgotten
+   const before = g.scene.children.length;
+   D.dispose();
+diff --git a/tests/test_hollow_plan_msg.py b/tests/test_hollow_plan_msg.py
+index d2ddf3b1..a4c0afb3 100644
+--- a/tests/test_hollow_plan_msg.py
++++ b/tests/test_hollow_plan_msg.py
+@@ -184,14 +184,18 @@ def sec_plan_msg(X):
+     rules = [rx for _, rx in WS.RULE_LISTS] + [WS.STRIP, WS.CAUL_WOMB, WS.WET]
+     bad = [nm for nm in list(names.values()) + list(ROOM_TITLES.values()) if any(rx.search(nm) for rx in rules)]
+     check(not bad, "every hall's name passes the words suite's rules (%d names; %s)" % (len(names) + len(ROOM_TITLES), bad[:3]))
+-    # world coordinates, checked against the records Devices.make placed (another path): every device's anchor in or at the
+-    # box of its room
++    # world coordinates, checked against the records Devices.make placed (another path): one stands before every device in
++    # its room's box, and its anchor is in or at the box, a machine that fills a bay of the wall (Arbour, Murmur Shell,
++    # Consoler) up to three blocks behind the wall's face
+     hb = {x["id"]: x["box"] for x in m["halls"]}
 +
-+    def judge(self, check, limit, what="the suite", extra=0.0, children=False):
-         dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
-+        if children:
-+            dc += self.kids() - self.k0
-         self.pace.tick(8)
-         return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
-                      "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
-diff --git a/tests/test_hollow_background.py b/tests/test_hollow_background.py
-index 5c6a1555..09f6a658 100644
---- a/tests/test_hollow_background.py
-+++ b/tests/test_hollow_background.py
-@@ -1658,9 +1658,10 @@ class QuietHeap:
-         gc.unfreeze()
- 
- 
--def timed(H, hive, beats, dt, player, parts=None):
-+def timed(H, hive, beats, dt, player, parts=None, pace=None):
-     """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat's CPU time, the cursor's
--    mean, and the wall clock's (mean, max).  parts: a dict that gets the ledger's (the settle's) mean ms too."""
-+    mean, and the wall clock's (mean, max).  parts: a dict that gets the ledger's (the settle's) mean ms too; pace: an
-+    HS.Pace, which does its fixed work between the beats."""
-     H.s.player.pos = list(player)
-     cur, led = [], []
-     saved, saved_s = BG.cursor, ECO.settle
-@@ -1688,6 +1689,8 @@ def timed(H, hive, beats, dt, player, parts=None):
-             beat2.run(H, hive, dt, H.now())
-             ms.append(CPU() - t0)
-             wall.append(time.perf_counter() - w0)
-+            if pace is not None and i % 4 == 0:
-+                pace.tick()
-     finally:
-         BG.cursor, ECO.settle = saved, saved_s
-     if parts is not None:
-@@ -1697,11 +1700,12 @@ def timed(H, hive, beats, dt, player, parts=None):
- 
- 
- def best_of(H, hive, beats, dt, player, n=3):
--    """The run of the fewest mean ms among n (the machine is shared), and its ledger's mean."""
-+    """The run of the fewest mean ms among n (the machine is shared), its ledger's mean, and how many times slower than
-+    the quiet machine the bounds were set on this one was during that run (HS.Pace)."""
-     got = []
-     for _ in range(n):
--        parts = {}
--        got.append((timed(H, hive, beats, dt, player, parts), parts.get("settle", 0.0)))
-+        parts, pace = {}, HS.Pace()
-+        got.append((timed(H, hive, beats, dt, player, parts, pace), parts.get("settle", 0.0), pace.slow()))
-     return min(got, key=lambda g: g[0][0])
- 
- 
-@@ -1725,38 +1729,39 @@ def _b6(H, hive, ids, built):
-     H.s.player.pos = list(inside)
-     near_t = BG.tier(H, hive)
-     timed(H, hive, 30, 1.0, inside)                 # (warm: the first beats decide, and fill the caches)
--    near, near_s = best_of(H, hive, 120, 1.0, inside)
-+    near, near_s, near_k = best_of(H, hive, 120, 1.0, inside)
-     H.s.player.pos = list(far)
-     far_t = BG.tier(H, hive)
--    fr, fr_s = best_of(H, hive, 30, 20.0, far)
-+    fr, fr_s, fr_k = best_of(H, hive, 30, 20.0, far)
-     remote = (x1 + 3000.0, 61.0, (z0 + z1) / 2.0)
-     H.s.player.pos = list(remote)
-     rm_t = BG.tier(H, hive)
--    rm, rm_s = best_of(H, hive, 12, BG.EVERY["remote"], remote)
-+    rm, rm_s, rm_k = best_of(H, hive, 12, BG.EVERY["remote"], remote)
-     lit = set(hive["eco"]["power"]["band"]) == {"full"}
-     check(n >= 240 and held >= 100 and (near_t, far_t, rm_t) == ("near", "far", "remote") and lit,
-           "B6: the large stand-in hive: %d devices, %d women held, its decks lit throughout (%s), the player inside it "
-           "(%s), 400 blocks off (%s) and 3,000 (%s); built in %.2f s" % (n, held, hive["eco"]["power"]["band"], near_t,
-                                                                          far_t, rm_t, built))
--    check(near[0] <= 3.0 and near[1] <= 8.0 and near[2] <= 1.0,
-+    check(near[0] <= 3.0 * near_k and near[1] <= 8.0 * near_k and near[2] <= 1.0 * near_k,
-           "B6: its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery "
--          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it"
--          % (near + (near_s,)))
-+          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it; this machine "
-+          "%.2f times as slow as the quiet one the bounds were set on, and they with it"
-+          % (near + (near_s, near_k)))
-     per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
--    check(fr[1] <= 12.0 and fr[0] <= 8.0,
-+    check(fr[1] <= 12.0 * fr_k and fr[0] <= 8.0 * fr_k,
-           "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 12: ECONOMY "
-           "9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared "
-           "machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, "
--          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)"
--          % (fr + (fr_s,)))
--    check(rm[0] <= 16.0 and rm[1] <= 24.0 and per_rm < per_far,
-+          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside); this machine "
-+          "%.2f times as slow" % (fr + (fr_s, fr_k)))
-+    check(rm[0] <= 16.0 * rm_k and rm[1] <= 24.0 * rm_k and per_rm / rm_k < per_far / fr_k,
-           "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
-           "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "
--          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point)"
--          % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far)))
-+          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point); "
-+          "this machine %.2f times as slow" % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far, rm_k)))
- 
- 
--B6_RETRY_S = [0.0]           # wall seconds B6's three-hives check spent on its second and third rounds
-+B6_RETRY_S = [0.0]           # the processor's seconds B6's three-hives check spent on its second and third rounds
- 
- 
- @guarded
-@@ -1772,10 +1777,10 @@ def sec_b6_three():
-         # one tree: 7.3, 10.8, 13.1 ms): each round of 240 clock s is judged on its own, the hives living on from one
-         # round to the next, and the check passes on the first round within every bound - at most three, all reported.
-         for r in range(3):
--            w0 = time.time()
-+            w0 = time.process_time()
-             st = _b6_three(H, a, b, c, last)
-             if r:
--                B6_RETRY_S[0] += time.time() - w0
-+                B6_RETRY_S[0] += time.process_time() - w0
-             rounds.append(st)
-             if st["ok"]:
-                 break
-@@ -1783,8 +1788,8 @@ def sec_b6_three():
-     check(best["ok"],
-           "B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first "
-           "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean, "
--          "%.2f ms max (<= 12); the busiest second %.2f ms - round %d of %d (every round: %s)"
--          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"],
-+          "%.2f ms max (<= 12); the busiest second %.2f ms; this machine %.2f times as slow - round %d of %d (every round: %s)"
-+          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"], best["slow"],
-              rounds.index(best) + 1, len(rounds),
-              "; ".join("near %.2f/%.2f far %.2f/%.2f" % (st["near_mean"], st["near_max"], st["far_mean"], st["far_max"])
-                        for st in rounds)))
-@@ -1797,8 +1802,10 @@ def _b6_three(H, a, b, c, last):
-     H.s.player.pos = [(x0 + x1) / 2.0, a["y"] - 13.0, (z0 + z1) / 2.0]
-     tiers = [BG.tier(H, hv) for hv in (a, b, c)]
-     beats = {"h1": [], "h2": [], "h3": []}
--    ticks = []
-+    ticks, pace = [], HS.Pace()
-     for i in range(240):
-+        if i % 12 == 0:
-+            pace.tick()
-         H.s.clock.t += 1.0
-         H.s.tick_n += 20
-         now = H.now()
-@@ -1818,15 +1825,16 @@ def _b6_three(H, a, b, c, last):
-     na, fb, fc = beats["h1"], beats["h2"], beats["h3"]
-     far = fb + fc
-     st = {"tiers": tiers, "near_mean": sum(na) / max(1, len(na)), "near_max": max(na or [0.0]),
--          "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0])}
-+          "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0]), "slow": pace.slow()}
-+    k = st["slow"]
-     st["ok"] = (tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
--                and st["near_mean"] <= 3.0 and st["near_max"] <= 8.0 and st["far_max"] <= 12.0)
-+                and st["near_mean"] <= 3.0 * k and st["near_max"] <= 8.0 * k and st["far_max"] <= 12.0 * k)
-     return st
- 
- 
- # ====================================================================== main
- def main():
--    t0 = time.time()
-+    clock = HS.SuiteClock()
-     from sentient.core import errors
-     nerr = len(errors._seen)
-     register()
-@@ -1839,9 +1847,7 @@ def main():
-     finally:
-         forget()
-     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
--    dt = time.time() - t0
--    extra = B6_RETRY_S[0]                       # (B6's extra rounds on a busy machine are the machine's, not the suite's)
--    check(dt - extra < 20.0, "the suite ran in %.2f s (< 20 s%s)" % (dt, ", %.1f s of it B6's extra rounds" % extra if extra else ""))
-+    clock.judge(check, 20.0, extra=B6_RETRY_S[0])     # (B6's extra rounds on a busy machine are the machine's, not the suite's)
-     if XFAILS:
-         print("\n%d expected failure(s) - another package's fix, not this suite's (report.md routes them):"
-               % sum(1 for x in XFAILS if x[0] == "XFAIL"))
-diff --git a/tests/test_hollow_decks.py b/tests/test_hollow_decks.py
-index cd78ac84..e5d66b36 100644
---- a/tests/test_hollow_decks.py
-+++ b/tests/test_hollow_decks.py
-@@ -161,6 +161,13 @@ const D = hub.devices, DECKS = hub.decks, C = hub.conduits;
- for (const c of w.chunks.values()) D.onChunk(c);
- const cam = game.camera;
- const at = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(x + 1, y, z + 1); cam.updateMatrixWorld(); };
-+// the processor's milliseconds, not the wall's; and a fixed piece of arithmetic beside what is measured: a machine other
-+// suites run on is slower at both, and a bound goes with it (as hollowstand.Pace does for the server's suites)
-+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
-+const YA = new Float64Array(64).map((_, i) => 0.1 + i / 64);
-+const yard = () => { const t0 = cpu(); for (let r = 0; r < 12000; r++) YA[r & 63] = 0.5 + Math.sin(YA[(r * 7) & 63] + r) * 0.4; return cpu() - t0; };
-+const slowOf = (yt) => { yt.sort((a, b) => a - b); return Math.max(1, +(yt[yt.length >> 1] / DATA_YARD_MS).toFixed(2)); };
-+const DATA_YARD_MS = 0.25;                       // the middle of yard()'s times on a quiet machine
- const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clock.t += dt; env.clockAt = performance.now(); hub.update(dt, cam); if (each) each(i); } };
- const devOf = (k) => { const v = DEVS[k]; return D.devAt(v[1], v[2], v[3]); };
- const seeAll = () => Object.fromEntries(Object.keys(DEVS).map((k) => { const d = devOf(k); return [k, d ? d.see : null]; }));
-@@ -247,6 +254,7 @@ out.stairs = G(() => {
-   // the trachea's ways: every pair of stations joined, on the synthetic plan (two branches ending on one point of the
-   // Spine) and on the real one (the Intake's and the Works' branches likewise)
-   const routes = (P) => {
-+    const yt = [];
-     const runs = P.runs.filter((x) => x.type === 'trachea').map((x) => ({ id: x.id, type: x.type, r: x.r, D: CD.densePath(x.pts) }));
-     const net = { runs, P };
-     let ok = 0, all = 0, ms = 0;
-@@ -254,11 +262,12 @@ out.stairs = G(() => {
-     for (const a of P.stations) for (const b of P.stations) {
-       if (a === b) continue;
-       all++;
--      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);
--      ms = Math.max(ms, performance.now() - t0);
-+      yt.push(yard());
-+      const t0 = cpu(), path = CD.tripPath(net, a.dev, b.dev);
-+      ms = Math.max(ms, cpu() - t0);
-       if (path && path.len > 0) ok++; else miss.push(a.dev + '>' + b.dev);
-     }
--    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1) };
-+    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1), slow: slowOf(yt) };
-   };
-   r.routesSyn = routes(DK.cleanPlan(planMsg({ hive: 'hsr' })));
-   r.routesReal = routes(DK.cleanPlan(REAL));
-@@ -273,10 +282,10 @@ out.conduits = G(() => {
-   r.built = !!(net && net.built); r.buildErr = net && net.err ? String(net.err) : null;
-   // the build in small steps (CLIENT 3.8's budget: the frame gives it 3 ms and a step always runs): the same plan's
-   // network made again a step at a time, each step timed
--  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [];
--    while (n2.step) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; st.push(performance.now() - t0); }
-+  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [], yt = [];
-+    while (n2.step) { const t0 = cpu(); if (n2.step.next().done) n2.step = null; st.push(cpu() - t0); yt.push(yard()); }
-     n2.dispose(); st.sort((a, b) => a - b);
--    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1) }; }
-+    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1), slow: slowOf(yt) }; }
-   r.draws = net.deckG.map((g) => g.children.filter((o) => o.isMesh && !o.isInstancedMesh && ['cart', 'flesh', 'chitin', 'core'].includes(o.name)).length);
-   r.names = net.deckG.map((g) => g.children.map((o) => o.name || (o.isInstancedMesh ? 'inst' : '?')).join(','));
-   r.runs = net.runs.map((x) => x.id + ':' + x.pieces.map((p) => p.deck).join('/'));
-@@ -785,7 +794,7 @@ def judge(res):
-               "at the spire shaft's top the Spark Gallery (its spire up the shaft) is drawn, the Drover's Ring is not (%s)" % sp)
-         rs, rr = s["routesSyn"], s["routesReal"]
-         check(rs["ok"] == rs["all"] == 12, "every pair of the synthetic plan's stations is joined, two branches ending on one point of the Spine (%s)" % rs)
--        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60,
-+        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60 * rr["slow"],
-               "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (%s)" % rr)
-     # 2. conduits
-     k = res["conduits"]
-@@ -795,7 +804,7 @@ def judge(res):
-               "every deck's sheaths and veins in at most 4 draws (cartilage, flesh, chitin, the vein; %s - %s)" % (k["draws"], k["names"]))
-         check(k["shafts"] >= 2, "the line shaft turns in straight stretches (%d meshes)" % k["shafts"])
-         stp = k.get("steps") or {}
--        check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 and stp.get("p90", 99) <= 6,
-+        check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 * stp.get("slow", 1) and stp.get("p90", 99) <= 6 * stp.get("slow", 1),
-               "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (%s ms)" % stp)
-         check(k["vis2"] == [False, False, True, False] and k["visLanding"][1:] == [True, True, True],
-               "the conduits of a deck shown with the deck (deck 2 alone; the three from a landing, down the column: %s %s)" % (k["vis2"], k["visLanding"]))
-diff --git a/tests/test_hollow_econz.py b/tests/test_hollow_econz.py
-index 5076bd63..4638c836 100644
---- a/tests/test_hollow_econz.py
-+++ b/tests/test_hollow_econz.py
-@@ -1105,7 +1105,7 @@ def sec_logi():
- 
- # ====================================================================== main
- def main():
--    t0 = time.time()
-+    clock = HS.SuiteClock()
-     from sentient.core import errors
-     nerr = len(errors._seen)
-     register()
-@@ -1116,8 +1116,7 @@ def main():
-     finally:
-         forget()
-     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
--    dt = time.time() - t0
--    check(dt < 20.0, "the suite ran in %.2f s (< 20 s)" % dt)
-+    clock.judge(check, 20.0)
-     if FAILS:
-         print("\n%d FAILED" % len(FAILS))
-         for f in FAILS:
-diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
-index c74a8977..03356faa 100644
---- a/tests/test_hollow_factory_client.py
-+++ b/tests/test_hollow_factory_client.py
-@@ -1436,7 +1436,7 @@ def judge(res):
-                   sorted(K, key=lambda k: -(K[k] or 0))[:6])))
-             per = Hp["heapBase"] / max(1, h["total"])
-             # (one kind on its own - --kind - has no scene the renderer's share could be spread over: printed below, judged in the whole)
--            check(per <= HEAP_KIND or ONLY, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
-+            check(per <= HEAP_KIND or KEYS, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
-                   % (per, Hp["heapBase"], h["total"]))
-             print("     the whole scene: %s B a frame over %d windows, worst %s; %s measured, the harness's own %s; %d devices"
-                   % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
-diff --git a/tests/test_hollow_panel.py b/tests/test_hollow_panel.py
-index a988f791..8503d022 100644
---- a/tests/test_hollow_panel.py
-+++ b/tests/test_hollow_panel.py
-@@ -1381,7 +1381,9 @@ def sec_budget():
-                 worst = (n, "%s/%s" % (kd, tab))
-     check(worst[0] <= P.SPEC_MAX, "spec size: the largest, every place occupied, %d bytes (%s) <= 16 KB" % worst)
-     # a values pass for an open panel: <= 0.3 ms (CONTROLS 2.6), every place occupied
--    times = {}
-+    # (the processor's time, beside a fixed piece of work of the same moment: a busy machine is not a slow panel)
-+    from hollowstand import Pace
-+    times, pace = {}, Pace(4)
-     for kd in ("tk_orrery", "tk_lab", "tk_ward", "tk_walk"):
-         dev = r.dev[kd]
-         r.near(dev)
-@@ -1389,26 +1391,30 @@ def sec_budget():
-         S = P.struct(C, dev["slots"], None)
-         for tab in ("held", "machine"):
-             P.values(r.H, r.hive, dev, 0, tab, r.D)
--            t0 = time.perf_counter()
-+            t0 = time.process_time()
-             for _ in range(200):
-                 P.values(r.H, r.hive, dev, 0, tab, r.D)
--            times["%s/%s" % (kd, tab)] = (time.perf_counter() - t0) / 200 * 1000.0
-+            times["%s/%s" % (kd, tab)] = (time.process_time() - t0) / 200 * 1000.0
-+            pace.tick(2)
-     w = max(times.items(), key=lambda kv: kv[1])
--    check(w[1] <= 0.3, "values: a pass <= 0.3 ms - the slowest %s at %.3f ms (%s)" % (
--        w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
-+    check(w[1] <= pace.bound(0.3), "values: a pass <= 0.3 ms of CPU on a quiet machine, this one %.2f times as slow - the slowest %s at %.3f ms (%s)" % (
-+        pace.slow(), w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
-     # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
-     dev = r.dev["tk_orrery"]
-     r.near(dev)
-     open_panel(r.H, conn, dev, focus=0, tab="held")
--    ts = []
-+    ts, pace = [], Pace(4)
-     for i in range(40):
-         dev["p"] = {}
--        t0 = time.perf_counter()
-+        if i % 4 == 0:
-+            pace.tick()
-+        t0 = time.process_time()
-         P.on_message(r.D, conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "dial", "arg": ["gov", 0.95], "rid": i})
--        ts.append((time.perf_counter() - t0) * 1000.0)
-+        ts.append((time.process_time() - t0) * 1000.0)
-     ts.sort()
--    check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= 1.1,
--          "act: a dial act end to end, monitor and live update included, median %.3f ms <= 1.1 ms" % ts[len(ts) // 2])
-+    check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= pace.bound(1.1),
-+          "act: a dial act end to end, monitor and live update included, median %.3f ms of CPU <= 1.1 ms on a quiet machine, this one "
-+          "%.2f times as slow" % (ts[len(ts) // 2], pace.slow()))
-     # a live message after an act: <= 1.5 KB
-     dev = r.dev["tk_ward"]
-     r.near(dev)
-diff --git a/tests/test_hollow_panel_kind.py b/tests/test_hollow_panel_kind.py
-index 98923134..564183e5 100644
---- a/tests/test_hollow_panel_kind.py
-+++ b/tests/test_hollow_panel_kind.py
-@@ -356,11 +356,12 @@ def sec_size(k, C, S):
-             json.dump(m, open(os.path.join(A.dump, "%s_%s.json" % (KIND, tab)), "w"))
-     check(worst[0] <= P.SPEC_MAX, "spec size: %d bytes at most (%s tab, every place occupied) <= %d" % (worst + (P.SPEC_MAX,)))
-     print("     widgets whose value is None now (a dash): %s" % {t: x for t, x in dash.items() if x})
--    ms, calls, vals0 = {}, [0], type(k).vals
-+    ms, calls, vals0, pace = {}, [0], type(k).vals, HS.Pace(4)
-     for tab in S.tabs:
-         P.values(H, hive, dev, 0, tab, H.devices)
-         best = 9e9
--        for _ in range(5):                                   # (CPU time, the best of five averages: the machine is shared)
-+        for _ in range(5):                                   # (CPU time, the best of five averages, beside a fixed piece of work: the machine is shared)
-+            pace.tick()
-             t0 = time.process_time()
-             for _ in range(40):
-                 P.values(H, hive, dev, 0, tab, H.devices)
-@@ -375,7 +376,8 @@ def sec_size(k, C, S):
-             else:
-                 del type(k).vals
-         ms[tab] = (round(best, 3), calls[0])
--    check(max(x[0] for x in ms.values()) <= 0.3, "values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} %s" % ms)
-+    check(max(x[0] for x in ms.values()) <= pace.bound(0.3), "values: a pass <= 0.3 ms of CPU on a quiet machine, this one %.2f times as "
-+          "slow; {tab: (ms, how often vals() ran)} %s" % (pace.slow(), ms))
-     FZ.view(W, conn, dev, 0, "machine" if "machine" in S.tabs else S.tabs[0])
-     for tab in ("held", "machine"):
-         if tab not in S.tabs:
-diff --git a/tests/test_hollow_panel_math.py b/tests/test_hollow_panel_math.py
-index 9405a9ec..48e00556 100644
---- a/tests/test_hollow_panel_math.py
-+++ b/tests/test_hollow_panel_math.py
-@@ -44,14 +44,14 @@ import shutil
- import subprocess
- import sys
- import tempfile
--import time
- import unicodedata
- 
- ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
- sys.path.insert(0, ROOT)
- sys.path.insert(0, os.path.join(ROOT, "tests"))
- FAILS = []
--T0 = time.time()
-+from hollowstand import SuiteClock   # noqa: E402
-+CLOCK = SuiteClock()
- 
- from sentient.hollow import panel_math as P   # noqa: E402
- 
-@@ -1225,8 +1225,7 @@ def main():
-     cases = build_cases(stand)
-     properties(cases)
-     node_part(cases)
--    dt = time.time() - T0
--    check(dt < 5.0, "the suite ran in %.1f s (< 5 s)" % dt)
-+    CLOCK.judge(check, 5.0, children=True)
-     print("%d FAILED" % len(FAILS) if FAILS else "all passed", flush=True)
-     return 1 if FAILS else 0
- 
-diff --git a/tests/test_hollow_tools.py b/tests/test_hollow_tools.py
-index d4be110c..16dcacfc 100644
---- a/tests/test_hollow_tools.py
-+++ b/tests/test_hollow_tools.py
-@@ -21,10 +21,12 @@ import shutil
- import subprocess
- import sys
- import tempfile
--import time
- 
- ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
- FAILS = []
-+sys.path.insert(0, os.path.join(ROOT, "tests"))
-+from hollowstand import SuiteClock   # noqa: E402
-+
- TOOLS = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots", "hollow_tour")
- GALLERIES = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots")
- 
-@@ -86,7 +88,7 @@ def refused(tool, args, tmp, why, **kw):
- 
- 
- def main():
--    t0 = time.time()
-+    clock = SuiteClock()
-     if shutil.which("node") is None:
-         print("skipped: no node on this machine")
-         return 0
-@@ -162,8 +164,7 @@ def main():
-         shutil.rmtree(scratch, ignore_errors=True)
-     after = set(os.listdir(ROOT))
-     check(after == before, "nothing new at the repository's root after the runs (%s)" % sorted(after - before))
--    dt = time.time() - t0
--    check(dt < 10.0, "the suite ran in %.1f s (< 10 s)" % dt)
-+    clock.judge(check, 10.0, children=True)
-     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
-     return 1 if FAILS else 0
- 
++    def outside(b, p):
++        """blocks p lies outside the box: across, and up or down"""
++        return max(b[0] - p[0], p[0] - b[3], b[2] - p[2], p[2] - b[5]), max(b[1] - p[1], p[1] - b[4])
+     off = [d["id"] for d in h["devices"].values() if d.get("room") in hb and not
+-           (hb[d["room"]][0] - 1 <= d["a"][0] <= hb[d["room"]][3] + 1 and hb[d["room"]][1] - 1 <= d["a"][1] <= hb[d["room"]][4] + 1
+-            and hb[d["room"]][2] - 1 <= d["a"][2] <= hb[d["room"]][5] + 1)]
++           (max(outside(hb[d["room"]], d["stand"])) <= 1 and outside(hb[d["room"]], d["a"])[0] <= 3 and outside(hb[d["room"]], d["a"])[1] <= 1)]
+     n_room = sum(1 for d in h["devices"].values() if d.get("room") in hb)
+-    check(n_room > 20 and not off, "world coordinates: every device's anchor lies in its hall's box (%d devices; off: %s)" % (n_room, off[:3]))
++    check(n_room > 20 and not off, "world coordinates: every device stands in its hall's box or in a bay of its wall, its stand in the hall (%d devices; off: %s)" % (n_room, off[:3]))
+     st_ = {x["id"]: x for x in plan["stairs"]}
+     check(m["portals"] and all(pp["id"] in st_ and pp["a"] == st_[pp["id"]]["from"] and pp["b"] == st_[pp["id"]]["to"] and
+                                inside_ext(pp["box"], 2) for pp in m["portals"]) and
+@@ -327,7 +331,9 @@ def sec_grow(X):
+     r2 = H.grow_device(h, "grow:nonesuch:1")
+     r3 = H.grow_device(h, v1_slots[0]["id"], kind="vigil")
+     r4 = H.grow_device(h, shells[0]["id"], kind="frame") if shells else None
+-    r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
++    from hollowstand import lives
++    with lives():                                        # (the first kinds alone are live here: the Vigil is a shell again)
++        r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
+     check(r1 is None and r2 is None and r3 is None and r4 is None and r5 is None and list(h.get("grown") or ()) == g0,
+           "grow_device refuses a v1 hive, no such slot, a kind the slot does not take, a kind with no device (the Vigil's "
+           "shell) - and changes nothing")

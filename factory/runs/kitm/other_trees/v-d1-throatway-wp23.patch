@@ -1553,18 +1553,6 @@ index 90b9faca..e93b92d1 100644
 +
 +
 +REACH = {"swallow": _go, "dock": _go, "coast": _coast, "hollow_capsule": _go, "verb:reroute": _go, "verb:goods": _crates}
-diff --git a/tests/test_hollow_floor2.py b/tests/test_hollow_floor2.py
-index 09c8702d..146f7851 100644
---- a/tests/test_hollow_floor2.py
-+++ b/tests/test_hollow_floor2.py
-@@ -650,6 +650,7 @@ def _came_out(H, hive, kind, w, at, recov, found, where, stats, now):
-         o = [o for o in hive["orders"] if o.get("id") == n.id]
-         free = H.devices.recovery_places(hive, td["v"], n.id, n.pos, body=n.body)
-         if free and not (o and o[0]["prio"] == 3 and str(o[0]["why"]).startswith("failing") and o[0]["to"] in recov):
-+            print("DBG", w.prof, w.tag, td, "why", w.why, "orders", hive["orders"], "blood", round(n.body.blood), "nausea", n.body.nausea)
-             found.add((w.prof, "order"), "F-Z %s %s: set down failing (%s), %d places free, and no Keeper sent (%s)" % (
-                 w.tag, where, td["v"], len(free), o))
- 
 diff --git a/web/js/hollow/kind_throatway.js b/web/js/hollow/kind_throatway.js
 index 1f0e4a97..4764f1b3 100644
 --- a/web/js/hollow/kind_throatway.js

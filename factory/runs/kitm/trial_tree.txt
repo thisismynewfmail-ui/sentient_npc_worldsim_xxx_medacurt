@@ -1,0 +1,35 @@
+4b9e81e7 Trial: merge fp/kitm at 0446ae00
+f629bf09 Trial: merge wip/d6-mirrorhands at 0641d7ac
+c74ad070 Trial: merge wip/d6-mindseye at 85ed8927
+8849e430 Trial: merge wip/d6-mimic at 9f3b04a4
+8b8412b8 Trial: merge wip/d6-lexicon at 05f6607c
+c3b11a6b Trial: merge wip/d6-lattice at cfbadd33
+f27278db Trial: merge wip/d5-murmur at efb6c91f
+1169c32f Trial: merge wip/d5-ignition at 27f59214
+12571f89 Trial: merge wip/d5-ganglion at 5e6758a2
+d1d342d9 Trial: merge wip/d5-consoler at 942b1187
+acc09e66 Trial: merge wip/d5-censer at b78790c6
+da39bf73 Trial: merge wip/d4-thorn at 85200295
+289615db Trial: merge wip/d4-spinneret at 0775b44b
+8d44cdb2 Trial: merge wip/d4-orrery at 5c577557
+6bc9ee94 Trial: merge wip/d4-bloom at aa278180
+efcab374 Trial: merge wip/d4-bellows at 2857b095
+4c8a8ff4 Trial: merge wip/d3-shelfward at 0e824b26
+2cbfbf84 Trial: merge wip/d3-lavage at e4951a83
+424536ff Trial: merge wip/d3-drover at 13514f40
+a5276f7c Trial: merge wip/d3-carousel at cec93185
+376ce360 Trial: merge wip/d2-yoke at ddc66c88
+875c9ace Trial: merge wip/d2-vigil at 625d1895
+ca513042 Trial: merge wip/d2-somnarium at db4dcad8
+be6e5dbd Trial: merge wip/d2-palate at f923d2fa
+862cf1fe Trial: merge wip/d2-orchard at f6381bee
+e7175be4 Trial: merge wip/d2-arbour at 23e5c87a
+40cac469 Trial: merge wip/d1-throatway at f350f157
+a86bffd6 Trial: merge wip/d1-stepmill at b069cdef
+775dce87 Trial: merge wip/d1-lung at 14d2c68a
+8962636e Trial: merge wip/d1-inmost at 79f190ca
+7fb6d806 Trial: merge wip/d1-galvanic at 842bd993
+1bf7dcc4 Trial: merge wip/d1-galley at 8905fa16
+0446ae00 Suites' clock: a maximum goes with the fixed work's slowest tenth (Pace.worst), i
+5004bd2a Merge factory-next into fp/kitm: the controls fuzz darkens a deck through the led
+41f86254 Background suite: three hives' maxima go with the fixed work's slowest tenth, the

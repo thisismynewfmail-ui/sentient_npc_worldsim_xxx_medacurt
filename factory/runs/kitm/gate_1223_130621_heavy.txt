@@ -1,0 +1,6 @@
+SKIP (not there yet) tests/test_hollow_castes2.py
+SKIP (not there yet) tests/test_hollow_floor2.py
+SKIP (not there yet) tests/test_hollow_factory_world.py
+[tests/test_hollow_captive_mind.py] test_hollow_captive_mind rc=1 236s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3520_test_hollow_captive_mind.log
+[tests/test_hollow_body_devices.py] test_hollow_body_devices rc=0 300s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3497_test_hollow_body_devices.log
+[tests/test_map_creative.py] test_map_creative rc=0 135s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3672_test_map_creative.log

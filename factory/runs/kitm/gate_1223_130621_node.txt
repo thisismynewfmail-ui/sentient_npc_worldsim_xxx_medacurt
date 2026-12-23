@@ -1,0 +1,12 @@
+[tests/test_hollow_decks.py] test_hollow_decks rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3568_test_hollow_decks.log
+[tests/test_hollow_panel_client.py] test_hollow_panel_client rc=1 46s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3555_test_hollow_panel_client.log
+[tests/test_hollow_standins.py] test_hollow_standins rc=0 48s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3548_test_hollow_standins.log
+[tests/test_hollow_ufo_client.py] test_hollow_ufo_client rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3545_test_hollow_ufo_client.log
+[tests/test_client_state.py] test_client_state rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3615_test_client_state.log
+[tests/test_hud.py --no-browser] test_hud rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3557_test_hud.log
+[tests/test_hollow_biomech.py] test_hollow_biomech rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3571_test_hollow_biomech.log
+[tests/test_motion_client.py] test_motion_client rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3613_test_motion_client.log
+[tests/test_hollow_devices.py] test_hollow_devices rc=1 194s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3542_test_hollow_devices.log
+[tests/test_hollow_chores.py] test_hollow_chores rc=1 171s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3553_test_hollow_chores.log
+[tests/test_hollow_factory_client.py] test_hollow_factory_client rc=1 213s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3547_test_hollow_factory_client.log
+[tests/test_hollow_people.py --no-browser] test_hollow_people rc=1 369s fails=18 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/130621_3538_test_hollow_people.log
