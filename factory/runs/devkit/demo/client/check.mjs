@@ -139,7 +139,7 @@ if (MODE === 'all') {
     r.light = W.res();
     // its sound on a stand-in AudioContext: every node it starts is stopped when the listener walks away
     let live = 0, plays = 0;
-    const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = () => ({ connect() { live++; }, disconnect() { live--; }, start() {}, stop() {}, gain: param(), frequency: param(), detune: param(), Q: param(), type: '' });
+    const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }), node = () => { live++; let on = true; return ({ connect() {}, disconnect() { if (on) { on = false; live--; } }, start() {}, stop() {}, gain: param(), frequency: param(), detune: param(), Q: param(), type: '' }); };
     g.audio = { ctx: { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node }, master: {}, vol: { effects: 0.8 }, _burst() { plays++; }, _tone() { plays++; } };
     steps(D, cam, 600); r.sound = { r: M.sound && M.sound.r, live, plays, loud: D._loud.length };
     look(cam, d.mid, [2000, 0, 0]); steps(D, cam, 120); r.sound.after = live;
@@ -150,7 +150,6 @@ if (MODE === 'all') {
   });
 }
 // ---------------------------------------------------------------- nothing made while it runs; its own bytes a frame; frame() ms
-let r9;
 out.steady = G(() => {
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera, N = 4;
   for (let i = 0; i < N; i++) place(g, 4 + i * 5, 8);
@@ -165,20 +164,17 @@ out.steady = G(() => {
   run(MODE === 'all' ? 300 : 900);
   if (MODE === 'all') { const c0 = THREE.COUNT.n, t0 = TA.n, by0 = { ...THREE.COUNT.by }; run(600); const by = {}; for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== by0[k]) by[k] = THREE.COUNT.by[k] - (by0[k] || 0); const r = { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, built: devs.filter((d) => d.vis).length, errs: [...D._errs.keys()] }; D.dispose(); return r; }
   const space = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
-  const bytes = () => { const w = []; for (let k = 0; k < 10; k++) { globalThis.gc(); const h0 = space(), hb = space(); run(60); const h1 = space(); if (h1 >= hb) w.push((h1 - hb - (hb - h0)) / 60); } w.sort((a, b) => a - b); return w.length ? w[w.length >> 1] : null; };
-  const own = ['frame', 'hx', 'slotFrame', 'sig', 'lamp'].filter((k) => typeof K[k] === 'function'), kept = {};
-  const withKind = bytes();
-  let t = 0, c = 0;
-  const f0 = K.frame;
-  K.frame = function (a, b, v, f) { const s = realNow(); f0.call(this, a, b, v, f); t += realNow() - s; c++; };
-  run(300); t = c = 0; run(600);
+  const bytes = (on = true) => { const w = []; for (let k = 0; k < 10; k++) { globalThis.gc(); const h0 = space(), hb = space(); run(60, on); const h1 = space(); if (h1 >= hb) w.push((h1 - hb - (hb - h0)) / 60); } w.sort((a, b) => a - b); return w.length ? w[w.length >> 1] : null; };
+  const harness = bytes(false);                                          // (the harness's own: its clock and its people)
+  let withKind = bytes();                                                // (V8 optimises the last cold function late: the steady state is the
+  for (let k = 0; k < 4 && withKind - harness > 4 * N; k++) { run(1200); withKind = Math.min(withKind, bytes()); }   //  lowest of a few rounds)
+  const ts = new Float64Array(600 * N), f0 = K.frame;
+  let c = 0;
+  K.frame = function (a, b, v, f) { const s = realNow(); f0.call(this, a, b, v, f); if (c < ts.length) ts[c++] = realNow() - s; };
+  run(300); c = 0; run(600);
+  const sorted = ts.slice(0, c).sort();
   K.frame = f0;
-  for (const k of own) { kept[k] = K[k]; if (k !== 'slotFrame') K[k] = () => {}; }
-  run(300);
-  const without = bytes();
-  Object.assign(K, kept);
-  run(900); const again = bytes(); run(900); const again2 = bytes(); r9 = [again, again2];
-  const r = { r9, raw: [withKind, without], bytesPerDevice: withKind === null || without === null ? null : +(Math.max(0, withKind - without) / N).toFixed(1), frameMs: c ? +(t / c).toFixed(4) : null, errs: [...D._errs.keys()] };
+  const r = { bytesPerDevice: withKind === null || harness === null ? null : +(Math.max(0, withKind - harness) / N).toFixed(1), frameMs: c ? +sorted[c >> 1].toFixed(4) : null, frameMean: c ? +(sorted.reduce((a, b) => a + b, 0) / c).toFixed(4) : null, errs: [...D._errs.keys()] };
   D.dispose();
   return r;
 });

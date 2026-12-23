@@ -4,6 +4,8 @@ WP-31's stubs (your seven files, the block, the items, the sigil, the aggregator
 `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/STUBS_READY`; a little after it the coordinator merges that commit into `factory-next` (check:
 `git -C /home/user/sentient_npc_worldsim_xxx_medacurt cat-file -e factory-next:sentient/hollow/dev_<key>.py`).
 
+(On a helper machine of the build farm the file STUBS_READY may be missing: only the `cat-file` check counts; the machine's loop fast-forwards `factory-next` every four minutes.)
+
 Until then:
 1. Read: your plan section and wave, 2.0, decisions.md, the integration rows, your CONTROLS / CLIENT / ECONOMY / LAYOUT / selection sections, the handbook sections in `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/` as they
    appear, the v1 kinds nearest to yours (code and pictures).

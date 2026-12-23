@@ -5,7 +5,8 @@ ROW    what a builder writes in sentient/hollow/kspec/<key>.py (plain data, noth
 Demo   what a builder writes in sentient/hollow/dev_<key>.py
 
 In the game the first lines are relative imports (`from . import economy as ECO`), and the class carries the two
-decorators `@register` and `@from_spec` (dev_basic).  Here run_demo.py registers it with hollowstand.standin_kind.
+decorators `@register` and `@from_spec` (dev_basic): they need the row in the registry, so here run_demo.py applies them
+after it has put the row there (install()).
 Every number in ROW is a game hour's (50 clock seconds) and, for a kind that holds, a working woman's.
 """
 from sentient.core import errors
@@ -13,7 +14,6 @@ from sentient.hollow import background as BG
 from sentient.hollow import cantor as CANTOR
 from sentient.hollow import economy as ECO
 from sentient.hollow import logistics as LG
-from sentient.hollow.dev_basic import from_spec
 from sentient.hollow.dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
 from sentient.hollow.devices import Kind, hive_hand
 
@@ -62,21 +62,24 @@ STRAIN = ROW["med"]["strain"]
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 
 
-def works(hive, dev):
-    """Does the bench turn now?  The same question for tick, bg and work: on, lit, fed (ECO.rate is satisfaction x
-    power x multiplier: 0 when a line under its threshold, an empty stock or a dark deck stops it)."""
-    return ECO.running(dev) and ECO.rate(hive, dev) > 0.0
+def effort(hive, dev):
+    """The share of this turn the bench really turned, 0..1: 0 stopped, jammed, broken or dark; else its satisfaction x
+    its power factor (ECO.rate is that x the multiplier dev["mx"]).  A share, never `if rate > 0`: over a 120 s beat in
+    which the salt ran out after 30 s the share is 0.25 - the hours she worked in a near hive's 1 s beats too."""
+    if not ECO.running(dev):
+        return 0.0
+    return min(1.0, ECO.rate(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0)))
 
 
 def on_her(med, h):
-    """THE rule on her body over h game hours, in closed form: tick and bg both call it, so a watched and an unwatched
-    woman live the same life.  Never rounded (a 1 s step adds 0.0004: rounding to 1e-4 loses a part of every step)."""
+    """THE rule on her body over h working game hours, in closed form: tick and bg both call it, so a watched and an
+    unwatched woman live the same life.  Never rounded (a 1 s step adds 0.0004: rounding to 1e-4 loses part of it)."""
     v = f_(med.get("strain"))
     if v < STRAIN["cap"]:
         med["strain"] = min(STRAIN["cap"], v + STRAIN["in"] * h)
 
 
-@from_spec
+# in the game: @register and @from_spec stand here
 class Demo(Kind):
     kind = "demo"
 
@@ -85,13 +88,11 @@ class Demo(Kind):
 
     # ---- her body: the same rule in the world and out of it ----------------------------------------------------------
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
-        if works(hive, dev):
-            on_her(med_of(n), dtc / GH)                 # (nothing is produced here: work() does that for everybody)
+        on_her(med_of(n), effort(hive, dev) * dtc / GH)     # (nothing is produced here: work() does it for everybody)
         return []
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
-        if works(hive, dev):
-            on_her(sm_med(sm), dtc / GH)                # (the index mirror only: no record read or written)
+        on_her(sm_med(sm), effort(hive, dev) * dtc / GH)    # (the index mirror only: no record read or written)
     # catch_up: the base copies sm["med"] onto her record.  ease: the base does nothing - an eased woman only sits.
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
@@ -114,7 +115,7 @@ class Demo(Kind):
                 self.restart(H, hive, dev, "hive", push=False)
         # 3. what the tile shows
         st["tray"] = int(f_((dev.get("tray") or {}).get("silk")))
-        st["run"] = round(ECO.rate(hive, dev), 2) if any(dev.get("occ") or ()) and works(hive, dev) else 0.0
+        st["run"] = round(effort(hive, dev), 2) if any(dev.get("occ") or ()) else 0.0
         return shown(dev, ROW["st"])
 
     # ---- the hive's hand ----------------------------------------------------------------------------------------------

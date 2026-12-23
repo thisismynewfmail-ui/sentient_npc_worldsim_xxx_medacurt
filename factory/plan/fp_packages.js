@@ -21,6 +21,7 @@ const REPO = '/home/user/sentient_npc_worldsim_xxx_medacurt'
 const PLAN = F + '/design/plan.md'
 const PKGS = (args && args.packages) || []
 const BASE0 = (args && args.base) || 'factory'
+const SESSION = 'Claude-Session: ' + ((args && args.session) || 'https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx')   // a helper session of the build farm passes its own
 
 const wt = (p) => p.worktree || (REPO + '/.claude/worktrees/fp-' + p.id)
 const br = (p) => p.branch || ('fp/' + p.id)
@@ -47,7 +48,7 @@ ${p.resume ? `\n## RESUME (binding)\nAn earlier agent of this package was stoppe
 - Tools always get output paths outside the repository (${F}/out/${p.id}/...).
 - Git: stage explicit paths only (never git add -A / . / commit -a); the 148 tracked .pyc files are never committed (restore any that show modified: git checkout -- <path>). Commit messages say what and why and end with exactly:
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
+${SESSION}
 - COMMIT EARLY AND OFTEN: commit each coherent step as soon as it works (signed), so an interruption never loses work.
 - Every commit must be SIGNED (commit.gpgsign is on): after each commit check git cat-file -p HEAD | grep -q '^gpgsig'; if it is missing, re-sign with git commit --amend --no-edit (wait and retry if the signing service is briefly down). Never leave an unsigned commit.
 - Ownership: edit only the files your section lists (plus new files under its paths). Write ${at(p, 'allow.txt')} (fnmatch patterns of your file list) first; before you finish run python3 -B ${F}/plan/bin/owncheck.py --repo ${REPO} --base ${bs(p)} --head ${br(p)} --allow ${at(p, 'allow.txt')} and fix any violation. A file you need that another package owns: stop and report it.

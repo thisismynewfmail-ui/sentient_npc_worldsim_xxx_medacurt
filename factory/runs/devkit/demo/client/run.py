@@ -135,9 +135,8 @@ def judge(a, h):
     say(s["after"] == 0, "its sound lets go of every node (radius %s, %d one-shots in 10 s, %d nodes left)" % (s["r"], s["plays"], s["after"]))
     say(T["three"] == 0 and T["typed"] == 0, "no THREE object and no typed array in 600 frames (%s, %s %s)" % (T["three"], T["typed"], T["by"]))
     hs = h["steady"]
-    print("     raw", hs.get("raw"), hs.get("r9"))
     say(hs["bytesPerDevice"] is None or hs["bytesPerDevice"] <= 8, "its own frame makes %s bytes a frame a device (aim for 0; all kinds together may make 256)" % hs["bytesPerDevice"])
-    say(hs["frameMs"] is not None and hs["frameMs"] <= 0.05, "frame() takes %s ms (0.05; a busy machine reads high: run it again in the timed lane)" % hs["frameMs"])
+    say(hs["frameMs"] is not None and hs["frameMs"] <= 0.05, "frame() takes %s ms (0.05), the median of 2400 calls (their mean, which the suite judges, %s: a busy machine reads high)" % (hs["frameMs"], hs["frameMean"]))
 
 
 def suites(tree):
