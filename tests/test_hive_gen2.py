@@ -658,12 +658,12 @@ def check_queue(plan, tag):
     check("hive:h9" in (c0.structures or ()), "the chunk the player stands in not stamped at once", tag)
     steps = 0
     while st.queue and steps < 1000:
-        t0 = time.perf_counter()
+        t0 = CPU()
         done = st.step_queue()
+        took = CPU() - t0
         steps += 1
         check(done, "a queue step that stamps nothing", tag)
-        check(time.perf_counter() - t0 < ST.QUEUE_BUDGET + 0.02, "a queue step far over its budget", "%s %.1f ms"
-              % (tag, (time.perf_counter() - t0) * 1000))
+        check(took < ST.QUEUE_BUDGET + 0.02, "a queue step far over its budget", "%s %.1f ms" % (tag, took * 1000))
     check(not st.queue and all("hive:h9" in (sess.world.chunks[k].structures or ()) for k in writes),
           "the queue left chunks unstamped", tag)
     for key, e in list(writes.items())[:8]:
