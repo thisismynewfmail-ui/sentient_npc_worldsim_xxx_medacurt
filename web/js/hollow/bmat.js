@@ -23,6 +23,7 @@ import { TAU, HIVE_GLOW } from './anchors.js';
 import { rawCol, hexCol, seeded, toward, c01 } from './biomech.js';
 import { GLYPHS, glyphStrokes } from './panel_math.js';
 import { bioLayers, GLYPH_TEX, BIO_LAYERS } from '../textures.js';
+import { MOOD_GLSL, moodUniforms } from './mood.js';
 
 // ------------------------------------------------------------------------------------------------- shaders
 export const GL_COMMON = /* glsl */`
@@ -40,6 +41,13 @@ float cNoise(vec2 p) {
   return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 float fogAmt(float d) { return max((1.0 - exp(-d * uHaze)) * 0.88, smoothstep(uFogNear, uFogFar, d)); }
+${MOOD_GLSL}
+// the air between the eye and this surface laid over its colour: in a hive the hall's own (mood.js), read by its light
+vec3 airOver(vec3 c) {
+  float d = length(vWorld - cameraPosition);
+  vec3 o = mix(c, uFogColor, fogAmt(d));
+  return mOn > 0.0 ? mix(o, mix(moodHaze(c, vWorld, d), moodAir(), smoothstep(uFogNear, uFogFar, d)), mOn) : o;
+}
 // the light on a surface, as the terrain's blocks are lit: the sky's (with the sun) and the lamps' - which in a hive are its
 // green lumen nodes, failing with its power (ll: sky 0..1, block light 0..1, power 0..1); wrap lets the sun's light reach
 // round soft tissue's edges (0: as the blocks are lit, exactly)
@@ -50,8 +58,14 @@ vec3 worldLightW(vec3 N, vec3 ll, float wrap) {
   vec3 hive = vec3(0.62, 0.95, 0.72) * (0.45 + 0.55 * ll.z);
   vec3 light = outdoor * skyF * uDaylight + hive * blkF * (1.0 - 0.45 * skyF * uDaylight);
   light += vec3(uMinLight) * (0.35 + 0.65 * ll.x);
-  float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
-  return light * mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
+  float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0), form = mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
+  moodAt(vWorld + N * 0.4);
+  if (mOn > 0.0) {
+    vec3 m = moodLight(vWorld, N, ll.y, wrap) + moodUp(vWorld, N);
+    m /= 1.0 + 0.4 * max(vec3(0.0), m - 0.9);              // (pale bone right over a lamp keeps its drawing)
+    light = mix(light, outdoor * min(2.4, moodSky(ll.x)) * uDaylight + m + vec3(max(0.0, uMinLight - 0.035)) * (0.35 + 0.65 * ll.x), mOn);
+  }
+  return light * form;
 }
 vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
 // the hall's grade (uTone 0..1, shared; 0.4 unless the hub writes it - the factory's look): toward a cold, dark, nearly
@@ -60,12 +74,14 @@ vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
 uniform float uTone;
 vec3 tone(vec3 c) {
   if (uTone <= 0.0) return c;
+  vec3 hue = mix(vec3(1.0), max(mHue, vec3(0.22)), mOn);      // (the grade takes the matter, never the colour of the hall's light on it)
+  c /= hue;
   float l = dot(c, vec3(0.3, 0.56, 0.14));
   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
   float warm = clamp((c.r - max(c.g, c.b)) * 5.0, 0.0, 1.0);
   vec3 g = mix(vec3(l), c, 0.1 + 0.28 * smoothstep(0.08, 0.5, sat) + 0.4 * warm) * vec3(0.86, 0.97, 1.04);
   g *= 0.62 + 0.38 * smoothstep(0.0, 0.35, l);
-  return mix(c, g, clamp(uTone, 0.0, 1.0));
+  return mix(c, g, clamp(uTone, 0.0, 1.0)) * hue;
 }`;
 // the six Vigils nearest the camera (the hub writes uLamps: xyz and strength, uLampC: colour): their light on a surface,
 // stronger on the faces turned to them, and their glints (gloss) added into `glint`
@@ -130,7 +146,7 @@ uniform float uSheen;
 vec3 envAt(vec3 R, float lod) {
   if (uSheen <= 0.0) return vec3(0.0);
   vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
-  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
+  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0)) * mix(vec3(1.0), mHue * 1.25, mOn);
 }
 // the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
 vec3 envSky(vec3 R, float lod, float sky) {
@@ -394,7 +410,7 @@ void main() {
 #endif
   col = uPat > 0.5 && uPat < 1.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory)
   col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, 1.0);
 }`;
 // light that adds itself (additive): flat (uSoft 0), a soft disc on a quad (1), a corona of soft streaks (2), a slow swell
@@ -472,7 +488,7 @@ void main() {
   col = mix(col, uMistC * (0.55 + 0.45 * light), clamp(mist, 0.0, 1.0));
   float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.9 + edge * 0.3 + etch * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
   col = tone(col);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, a);
 }`;
 // a membrane: translucent, veined (big veins in object space, fine capillaries from bio_memb when uVein > 0), lit from
@@ -510,7 +526,7 @@ void main() {
   col += glint * 0.8 + env;
   float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)) + dot(env, vec3(0.3, 0.5, 0.2)) * 0.8, 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
   col = tone(col) + inner * (1.0 - vein * 0.85) * (1.0 - vein * back * 0.6);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, a);
 }`;
 // the Lumen Gland's fluid: blood swirling, gold plasma separating upward (faster while it draws), glowing of itself
@@ -568,7 +584,7 @@ void main() {
   col += envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * (0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 5.0)) * (1.0 - lip);
   float a = clamp(0.78 + fres * 0.2 + vein * 0.2 + lip * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.75 : 1.0);
   col = tone(col);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, a);
 }`;
 // crystals and gems: flat facets, lit, glowing a little of themselves
@@ -587,7 +603,7 @@ void main() {
   float spec = pow(max(0.0, dot(N, normalize(L + V))), 24.0);
   vec3 col = c * (0.15 + 0.85 * light) * facet + c * 0.45 * uI + spec * (0.2 + light) * 0.8;
   col = mix(col, tone(col), 0.5);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, 1.0);
 }`;
 // a belt's tread: chitin slats carried the way the belt goes (uScroll), a dim chevron of light on every other slat
@@ -609,7 +625,7 @@ void main() {
   float ch = fract(vUv.y - uScroll);
   float chev = (1.0 - smoothstep(0.012, 0.03, abs(ch - 0.62 + cx * 0.9))) * (1.0 - smoothstep(0.17, 0.19, cx));
   vec3 col = tone(base * light + spec * (light * 0.8 + 0.02)) + uGlowC * chev * uGlowI;
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, 1.0);
 }`;
 // a drawing of light: memory panes (a cell of the picture atlas), the dais's glyph rings
@@ -697,7 +713,7 @@ void main() {
   vec3 env = envSky(reflect(-V, N), 0.6, pow(uLL.x, 1.7) * uDaylight) * (0.04 + 0.96 * pow(1.0 - nv, 5.0));
   col += env;
   col = mix(col, tone(col), 0.5) + c * uI * 0.55;                       // (its own glow kept out of the grade)
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col);
   fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.5, 0.0, 0.97));
 }`;
 // VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow (uI), soft beads riding along it (aT
@@ -868,7 +884,7 @@ void main() {
   col *= 0.85 + 0.15 * (vObj.y + 0.5);
   vec3 glint = vec3(0.0);
   vec3 light = worldLight(N, vec3(vP.z, vP.w, 1.0)) + lampLight(vWorld, N, V, 0.0, glint);
-  col = mix(col * light, uFogColor, fogAmt(length(vWorld - cameraPosition)));
+  col = airOver(col * light);
   fragColor = vec4(col, 1.0);
 }`;
 
@@ -935,7 +951,7 @@ export function makeUniforms() {
   return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
     uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
     uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 },
-    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 } };
+    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 }, ...moodUniforms() };
 }
 // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
 // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it

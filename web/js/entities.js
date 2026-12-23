@@ -726,7 +726,13 @@ export class Entities {
     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
     const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
-    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
+    // in a hive's hall: its own lamps' colour and dim light (hollow/mood.js)
+    const mood = this.game.hollow && this.game.hollow.mood, hall = mood && mood.on > 0 && mood.lit(st.pos[0], st.pos[1] + 1.0, st.pos[2], L[1] / 15, this._hall || (this._hall = [0, 0, 0, 0])) ? this._hall : null;
+    if (hall) {
+      const s = Math.max(hall[3], bright ? 0.5 : 0.18), day = Math.min(1, Math.pow(L[0] / 15, 6) * 1.4) * (0.12 + daylight * 0.98);
+      e.model.setLight && e.model.setLight(clamp(Math.max(day * 1.12, s), 0.06, 1.15), clamp(s / (s + day * 1.3)), hall);
+    }
+    else e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
     if (e.model.setRot) e.model.setRot(e.last && e.last.dead ? (e.last.rot || 0) : 0);
     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
     if (e.model.setCollar) e.model.setCollar(!!(e.last && e.last.collar));

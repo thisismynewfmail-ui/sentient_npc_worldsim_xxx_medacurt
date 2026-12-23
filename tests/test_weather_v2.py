@@ -1144,10 +1144,11 @@ def node_check():
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
                           ("particles.mjs", "particles.js"), ("util.mjs", "util.js"), ("world.mjs", "world.js"), ("net.mjs", "net.js"),
-                          ("cloudfield.mjs", "cloudfield.js")):
+                          ("cloudfield.mjs", "cloudfield.js"), ("hollow/mood.mjs", "hollow/mood.js")):
             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = re.sub(r"from '(\.\.?/(?:[a-z_]+/)?)([a-z_]+)\.js'", r"from '\1\2.mjs'", f.read())
             txt = txt.replace("from 'three'", "from 'file://%s'" % three)
+            os.makedirs(os.path.dirname(os.path.join(tmp, name)), exist_ok=True)
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
                 f.write(txt)
         with open(os.path.join(tmp, "particles_run.mjs"), "w", encoding="utf-8") as f:

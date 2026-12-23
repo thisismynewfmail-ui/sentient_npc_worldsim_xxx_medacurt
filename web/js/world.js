@@ -2,6 +2,7 @@
 // the chunk shader (day/night, seasons, biome colours, snow cover, wetness, cloud shadows, haze and fog) and voxel
 // raycasting.
 import * as THREE from 'three';
+import { MOOD_GLSL, moodUniforms } from './hollow/mood.js';
 import { fetchChunk } from './net.js';
 import { T, collisionBoxes, visualBoxes } from './shapes.js';
 import { hexToRgb } from './util.js';
@@ -230,6 +231,7 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
   float s = mix(smoothstep(0.0, 1.0, c), c, smoothstep(1.0, 2.0, fp));
   return vec2(mix(s, 0.1, smoothstep(4.0, 10.0, fp)), c);
 }
+${MOOD_GLSL}
 // The hive's grown matter (faces the mesher marks: flag 0, the tint's red under 128; its four bytes are the four corners'
 // codes): flesh as one taut hide over the blocks it lies in, clamped to the chitin with cartilage; a wall's foot stained and
 // its head dark with soot; a slow change of tone and wear over metres. All of it on the texels' own grid.
@@ -395,7 +397,20 @@ void main() {
   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
   float dirShade = mix(fixedShade, 1.0, direct * 0.85);
   float aoF = 0.38 + 0.62 * ao;
-  col *= light * dirShade * aoF;
+  // in a hive the hall's own lamps and dim light (hollow/mood.js) take the place of the world's torchlight: deeper corners,
+  // and the hall mirrored faintly where chitin is polished and seen along its surface
+  moodAt(vWorld + N * 0.5);
+  vec3 lit = light * dirShade * aoF;
+  if (mOn > 0.0) {
+    vec3 m = outdoor * moodSky(sky) * uDaylight + moodLight(vWorld, N, blk, 0.0) + vec3(max(0.0, uMinLight - 0.035)) * (0.35 + 0.65 * sky);
+    m *= mix(mix(fixedShade, 1.0, 0.25), 1.0, direct * 0.85) * (0.16 + 0.84 * ao * (0.55 + 0.45 * ao));
+    if (mFx == 2.0) m += mLamp.rgb * 5.0 * step(0.9935, h2(floor(vWorld.xz * 16.0 + vWorld.y * 7.0) + floor(vWorld.yy * 16.0))) * (0.5 + 0.5 * sin(vWorld.x * 3.0 + vWorld.z * 2.0 + dot(cameraPosition, vec3(1.7, 1.3, 1.9))));
+    float gz = 1.0 - max(0.0, dot(N, normalize(cameraPosition - vWorld)));
+    gz *= gz; gz *= gz;
+    lit = mix(lit, m, mOn);
+    col = mix(col * lit, moodSoft(col * lit), mOn);
+    col += mOn * gz * smoothstep(0.03, 0.2, dot(tex.rgb, vec3(0.3, 0.59, 0.11))) * (mFill.rgb * 0.8 + mLamp.rgb * blk * blk * (N.y > 0.5 ? 0.5 : 0.16)) * (0.3 + 0.7 * ao);
+  } else col *= lit;
   // a sign's glowing letters light themselves; gilt glints where the sun falls on it
   col += signEmit + signGold * (0.05 + 0.5 * sunF * uDaylight);
   // snow: lies where the regional depth (times how snowy this biome is, and deeper up high) passes the column's
@@ -433,7 +448,15 @@ void main() {
     col *= 1.0 - 0.3 * wet;
     if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
   }
-  if (flag == 6.0) col = max(col, tex.rgb * 0.92);
+  if (flag == 6.0) {
+    vec3 own = tex.rgb * 0.92;
+    if (mOn > 0.0) {                                     // a hall's lamps burn in its own colour, white at the core, and fail with its power
+      float l = dot(tex.rgb, vec3(0.3, 0.59, 0.11)), top = max(mLamp.r, max(mLamp.g, mLamp.b));
+      own = mix(own, mix(mLamp.rgb / max(top, 1e-3), vec3(1.0), smoothstep(0.55, 1.0, l) * 0.75) * l * 1.2 * min(1.0, 0.15 + top * mGain), mOn);
+      col = mix(col, l * 0.7 * lit, mOn);
+    }
+    col = max(col, own);
+  }
   // the lumen lamps and conduits breathe with the Lung: a slow swell of their light along every ceiling (+/-5 %)
   if (hiveL == 2 || hiveL == 3) col *= 1.0 + hiveOn * (0.1 * uHiveLive.x - 0.05);
   float alpha = tex.a;
@@ -453,7 +476,9 @@ void main() {
   float haze = (1.0 - exp(-vDist * uHaze)) * 0.88;
   float fog = max(haze, smoothstep(uFogNear, uFogFar, vDist));
   vec3 fogC = uFogColor + uFogSun * pow(max(0.0, dot(vdir, uHazeDir)), 5.0);
+  vec3 dry = col;
   col = mix(col, fogC, fog);
+  if (mOn > 0.0) col = mix(col, mix(moodHaze(dry, vWorld, vDist), moodAir(), smoothstep(uFogNear, uFogFar, vDist)), mOn);
   fragColor = vec4(col, alpha);
 }`;
 
@@ -480,6 +505,7 @@ export function makeChunkMaterials(atlasTex) {
     uHiveLive: { value: new THREE.Vector4(0, 0, 1, 0) }, uHivePw: { value: new THREE.Vector3(1, 1, 1) },
     uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
     uGrown: { value: new THREE.Vector3(-1, -1, 0) },
+    ...moodUniforms(),
     ...cloudUniforms(),
   };
   const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({

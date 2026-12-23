@@ -30,6 +30,7 @@
 // (this.chore: the style, the cycle) is what a device's frame times its reaction to. A hushed woman walking a Carillon
 // call (s.called) walks dazed: shorter steps, arms close, the head bowed, the eyes half-lidded.
 import * as THREE from 'three';
+import { moodUniforms } from './hollow/mood.js';
 import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
 import { FaceRig, AlienFace } from './face.js';
 import { makeItemMesh } from './itemmesh.js';
@@ -55,22 +56,26 @@ export const PERSON_LIGHT = {
   uAmbColor: { value: new THREE.Color(0.78, 0.84, 0.95) },
   uDirect: { value: 0.75 },
 };
+const TORCH = [1.08, 0.86, 0.6];         // the lamps' and fires' colour on a person, anywhere but in a hive's halls
 export function shadedMaterial(params) {
   const m = new THREE.MeshBasicMaterial(Object.assign({ alphaTest: 0.5 }, params));
-  const uLight = { value: 1 }, uTorch = { value: 0 }, uRot = { value: 0 };
+  const uLight = { value: 1 }, uTorch = { value: 0 }, uRot = { value: 0 }, uTorchC = { value: new THREE.Vector4(...TORCH, 0) };
   m.userData.uLight = uLight;
+  m.userData.uTorchC = uTorchC;
   m.userData.uTorch = uTorch;
   m.userData.uRot = uRot;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLight = uLight;
     sh.uniforms.uTorch = uTorch;
     sh.uniforms.uRot = uRot;
+    sh.uniforms.uTorchC = uTorchC;
+    sh.uniforms.uMoodA = moodUniforms().uMoodA;
     Object.assign(sh.uniforms, PERSON_LIGHT);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWN = normalize( mat3( modelMatrix ) * normal );\nvWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;\nuniform float uLight;\nuniform float uTorch;\nuniform float uRot;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform vec3 uAmbColor;\nuniform float uDirect;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWN;\nvarying vec3 vWP;\nuniform float uLight;\nuniform float uTorch;\nuniform float uRot;\nuniform vec4 uTorchC;\nuniform vec4 uMoodA;\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nuniform vec3 uAmbColor;\nuniform float uDirect;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       {
         // a body after death: the colour drains to a dull grey over the days (skin and clothes alike)
@@ -91,13 +96,16 @@ export function shadedMaterial(params) {
         float form = 0.9 + 0.1 * max( dot( n, normalize( v + vec3( 0.0, 0.6, 0.0 ) ) ), 0.0 );
         vec3 lit = ( sky * ( 1.0 - 0.45 * uDirect ) + sun * 0.85 ) * form;
         // lit by lamps and fires: warm light from all round instead of sky and sun
-        lit = mix( lit, vec3( 1.08, 0.86, 0.6 ) * ( 0.8 + 0.2 * hemi ) * form, uTorch );
+        lit = mix( lit, uTorchC.rgb * ( 0.8 + 0.2 * hemi ) * form, uTorch );
         float rim = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 ) * 0.22 * ( 0.4 + 0.6 * uDirect );
         diffuseColor.rgb = diffuseColor.rgb * min( lit, vec3( 1.25 ) ) * uLight + rim * uSunColor * uLight * 0.6;
+        if ( uTorchC.a > 0.0 ) diffuseColor.rgb -= rim * uSunColor * uLight * 0.6 * ( 1.0 - uTorchC.rgb * 0.7 ) * uTorchC.a;
         diffuseColor.rgb = diffuseColor.rgb / ( 1.0 + 0.22 * max( diffuseColor.rgb - 0.62, 0.0 ) );
+        // in a hive: the hall's own air between her and the eye (hollow/mood.js)
+        if ( uTorchC.a > 0.0 ) diffuseColor.rgb = mix( diffuseColor.rgb, uMoodA.rgb, ( 1.0 - exp( - uMoodA.w * 0.05 * distance( vWP, cameraPosition ) ) ) * uTorchC.a );
       }`);
   };
-  m.customProgramCacheKey = () => 'person-shaded-v3';
+  m.customProgramCacheKey = () => 'person-shaded-v4';
   return m;
 }
 
@@ -137,7 +145,7 @@ export function glowShadedMaterial(params, glowTex, look) {
         diffuseColor.a *= mix( 1.0, 0.05 + 0.75 * fr * wave, uCloak );
       }`);
   };
-  m.customProgramCacheKey = () => 'person-shaded-v3-glow';
+  m.customProgramCacheKey = () => 'person-shaded-v4-glow';
   return m;
 }
 export function setPersonOptions(o) { Object.assign(PERSON_OPTS, o || {}); }
@@ -857,16 +865,23 @@ export class HumanModel {
     this.heldMesh = m;
   }
 
-  setLight(f, torch = 0) {
-    if (Math.abs(f - this.lightF) < 0.02 && Math.abs(torch - (this.torchF || 0)) < 0.04) return;
+  // f the light's strength, torch the share of it from lamps and fires; hall: a hive's hall round her ([r, g, b, strength],
+  // Mood.lit), whose lamps then have its colour - null anywhere else
+  setLight(f, torch = 0, hall = null) {
+    const c = this.torchC, on = hall ? 1 : 0;
+    const same = !on ? !c || c[3] === 0 : !!c && c[3] > 0 && Math.abs(c[0] - hall[0]) + Math.abs(c[1] - hall[1]) + Math.abs(c[2] - hall[2]) < 0.03;
+    if (same && Math.abs(f - this.lightF) < 0.02 && Math.abs(torch - (this.torchF || 0)) < 0.04) return;
     this.lightF = f;
     this.torchF = torch;
+    if (on || c) { const t = c || (this.torchC = [0, 0, 0, 0]); if (on) { t[0] = hall[0]; t[1] = hall[1]; t[2] = hall[2]; } t[3] = on; }
     this._applyLight();
   }
   _applyLight() {
     for (const m of this.gearMats ? this.materials.concat(this.gearMats) : this.materials) {
       m.userData.uLight.value = this.lightF;
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
+      const c = this.torchC;                                      // (skin and cloth keep a little white under any lamp)
+      if (c && m.userData.uTorchC) { if (c[3]) m.userData.uTorchC.value.set(c[0] * 0.76 + 0.24, c[1] * 0.76 + 0.24, c[2] * 0.76 + 0.24, 1); else m.userData.uTorchC.value.set(TORCH[0], TORCH[1], TORCH[2], 0); }
     }
   }
 
