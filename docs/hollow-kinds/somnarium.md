@@ -17,9 +17,10 @@ the Cantor's staffing. The shift change is the factory's visible heartbeat: Keep
 
 * **Place:** deck 3 (the Engine Deck): the Night Ward beside the engine halls.
 * **Beds:** four in a row, two metres apart along the device's left, heads over the anchor's row of cells. She lies on her back in
-  her clothes, arms at her sides, her head in the bed's deep end. A band arches over her shins, higher over a skirt, and a claw
-  bends over each sleeve; they rise and lean back when she is woken.
-* **Tended by:** a Keeper (`wake`: before the bell those whose night it ends are called up and led off) and a Wright (`restart`: the
+  her clothes, arms at her sides, her head in an open ring of bone, on straps of hide. A band arches over her shins, higher over a
+  skirt, and a claw bends over each sleeve; they rise and lean back when she is woken.
+* **Tended by:** a Keeper (`wake`: before the bell those whose night it ends are called up and led off, and at any hour the rested
+  who are on no roster) and a Wright (`restart`: the
   canopy lit again, the clock hung straight). Both work at the rail or the clock, never on her. With nobody near to see, the
   chores are done a quarter of an hour and three hours later.
 
@@ -38,9 +39,13 @@ Sleep is a function of the clock seconds she has slept (`stage_at`), so a night 
 * Woken, she takes 20 clock seconds to come up. The bands lift only for a woman who is awake.
 
 What an hour gives back at full strength: energy +0.3 net of living, strain -0.06, stress -0.04. A dark or stopped canopy gives half: it is
-still a bed. Dimming takes stress off up to half as fast again, warmth takes strain off up to a quarter faster. A woman who is rested (strain
-under 0.2 and energy over 0.85; out of the world, where nobody reads her energy, strain under 0.1) is moved to the shelves or a
-berth, never to another bed of the ward.
+still a bed. Dimming takes stress off up to half as fast again, warmth takes strain off up to a quarter faster.
+
+A woman on no roster who is rested needs the bed no longer (strain under 0.2 and energy over 0.85; out of the world, where nobody
+reads her energy, strain under 0.2 and so much sleep that she would be fresh had she come with none). A Keeper calls her up and
+leads her to the shelves or a berth as soon as one is free, and no more women than there are places; until then nobody wakes
+her for nothing. The Cantor's plan has an exit of its own for her (strain under 0.1 out of the world). Whom it sends in, and
+where that exit leads, is its business: when the holding places are full it may still choose another row of beds.
 
 ## The shift clock
 
@@ -65,13 +70,29 @@ There is nothing to loot. The hive's own verbs are `restart` and `retune`.
 
 ## What one sees
 
-One long backbone, dark, with a pale crest. It lies along the floor under the row, rears up between the last two beds and bends
-back over them all; both its ends are claws. The four beds grow out of its floor length: troughs of hide on a dark shell and
-uneven ribs, edged with bone, each on its own keel. Its ribs reach forward over the row, and under it hangs a fringe of glass
-threads, never within half a metre of a face. The threads over a bed show that sleeper: faint awake, brightest in deep sleep,
-rising and falling one bed after another; seen from afar the row is as bright as its sleepers sleep. The clock is a broken ring
-of claws; its hand is `sh`, and hangs dead when `cut` is 1. The slits under the edges are `warm`; `dim` and failing power darken
-the threads. Without power, or stopped, nothing moves.
+One great spine, dark, with a pale crest. It comes up out of the floor at one end of the row, arches over it, highest in the
+middle (three and a half metres), and dives into the floor at the other end, holding on there with claws. Long ribs curve from it
+to both sides. A root of it runs along the floor under the row; from that root three legs of bone rise into each bed and split
+into its ribs. A bed is an open cradle: seven pairs of thin ribs, bone and chitin, no two of a height, curving up along both sides
+and never over her; a spine of its own beneath; a pad of hide that sags in folds from rib to rib; an open ring for her head.
+
+Over each head a crown of glass threads gathers down from the spine and ends a quarter of a metre above the brow, never nearer.
+It has four lights, plain from the hall's door:
+
+| over the bed | light |
+|---|---|
+| asleep | a steady blue, brightest in deep sleep; through it thread after thread lights up from her side to the spine, strong and quick in a dream, faint and slow otherwise |
+| awake, uneasy | low, dull, trembling out of step |
+| being woken | steady and warm in colour, the crown drawn half-way up out of her way |
+| empty | drawn up high and dark; the blanket lies folded on the pad, the lamps under the bed's edge are low: it waits |
+
+What climbs from a sleeper does not stop there. It runs along the spine, light by light, past the empty beds to the next sleeper,
+whose own crown brightens as it arrives. From the last of the row it runs down into the floor: that is where the ward's work
+goes, a night's dreams into the hive.
+
+Between the first two beds hangs the clock, a broken ring of claws; its hand is `sh`, and hangs dead when `cut` is 1. The slits
+under the beds' edges are `warm`; `dim` and failing power darken the threads. Without power, or stopped, nothing moves and nothing
+runs. Seen from afar the row is as bright as its sleepers sleep. When she lies down the blanket is pushed over the foot end.
 
 How she lies tells her state: asleep she is still, dreaming one forearm has crept onto her middle, awake she looks about, afraid
 both forearms are drawn up and her head lifted, sad she lies turned away, whispering she looks to the neighbour who is awake,
