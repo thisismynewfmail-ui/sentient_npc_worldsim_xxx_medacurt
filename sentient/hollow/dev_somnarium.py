@@ -20,8 +20,11 @@ Ward, and over them the hive's shift clock.  The labour shifts sleep here; the c
   lies here and leads her to the shelves, so that the next shift finds its beds; whoever is still here when the bell rings is
   woken by it.  Cut (sabotage shift_cut), it hangs where it stopped, every one in the hive with it (st.cut): no bell, no
   rosters, and the sleepers sleep on, until a Wright restarts the very clock that was cut.
+* Nobody on no roster keeps a bed she needs no longer: once she is rested (slept_out) and a holding place is free the same
+  Keeper calls her up and leads her there, whatever the Cantor is busy with.
 
-dev["proc"]: s [a record a bed], n (the shift the bell last rang for), due (a bit a bed: whom the Keeper is to call up),
+dev["proc"]: s [a record a bed], n (the shift the bell last rang for), due (a bit a bed: whom the Keeper is to call up or,
+rested, to lead out),
 due_t, cut (0 / 1: this is the clock that was cut), halt_t.
 """
 import math
@@ -32,7 +35,7 @@ from . import alloc as A
 from . import economy as ECO
 from . import panel as P
 from . import panel_text as T
-from .devices import Kind, hive_hand, register
+from .devices import Kind, failing, hive_hand, register
 from .dev_basic import from_spec
 from .dev_cradle import drift, f_, has_caste, med_of, settle, fresher, shown, sm_med, stamp, tell, unseen, near_player
 from .kspec.somnarium import ROW
@@ -56,6 +59,7 @@ LIVING = 0.045             # ... and what living costs her meanwhile (Body.tick,
 STRAIN_H, STRESS_H = -0.06, -0.04
 AWAKE_K = 0.6              # lying awake: this much of the energy
 WARM_K, DARK_K = 0.25, 0.5        # a warmer bed mends strain, a darker canopy stress, at most this much faster
+RESTED = (0.2, 0.85)       # strain under, energy over: she needs the bed no longer (the row's own exit)
 FEAR_DREAM = 0.5           # above this fear a dream turns on her
 OTHER = {"plasma": -0.25, "hoarse": -0.2, "hb": -0.06, "plt": -0.25, "tone": -0.02}      # a game day, as outside
 BED_H = 0.62               # m: the bed's surface over the floor (poses.SEATS.bed)
@@ -364,6 +368,30 @@ class Somnarium(Kind):
                 out.append(i)
         return out
 
+    def slept_out(self, H, hive, dev, slot, nid):
+        """Has she rested?  In the world as the row's exit has it.  Out of it nobody reads her energy: then she has when
+        she has slept so long that she would be fresh had she come with none."""
+        n = H.s.npcs.active.get(nid)
+        med = med_of(n) if n is not None else (H.s.npcs.index.get(nid) or {}).get("med") or {}
+        if f_(med.get("strain")) >= RESTED[0]:
+            return False
+        if n is not None:
+            return n.body.energy > RESTED[1]
+        return self.look(dev, slot)["sl"] / GH * ENERGY_NET * (0.5 + 0.5 * effort(hive, dev)) > RESTED[1]
+
+    def idle(self, H, hive, dev, now):
+        """The beds of rested women on no roster, no more of them than there are holding places free: each is led out as
+        soon as there is somewhere to lead her, and until then nobody wakes her for nothing."""
+        out, room = [], None
+        for i, nid in enumerate(dev.get("occ") or ()):
+            if not nid or group_of(hive, nid) is not None or self.look(dev, i)["wk"] is not None \
+                    or not self.slept_out(H, hive, dev, i, nid) or failing(H, nid) or self.leaving(hive, nid):
+                continue
+            room = sum(self.homes(hive, dev).values()) if room is None else room
+            if len(out) < room:
+                out.append(i)
+        return out
+
     def ring(self, H, hive, dev, now):
         """The bell of a shift just begun, once: it wakes the roster's women whose beds these no longer are."""
         pr, n = dev.setdefault("proc", {}), A.shift_n(now)
@@ -395,7 +423,7 @@ class Somnarium(Kind):
         st["cut"] = 1 if cut else 0
         self.ring(H, hive, dev, now)
         self.show(dev, now)
-        pr["due"] = sum(1 << i for i in self.due(hive, dev, now))
+        pr["due"] = sum(1 << i for i in set(self.due(hive, dev, now) + self.idle(H, hive, dev, now)))
         self.unwatched(H, hive, dev, pr, "due_t", pr["due"] > 0, "wake", "keeper", self.call_up, dtc, now)
         halted = not dev.get("broken") and (pr["cut"] > 0 or not ECO.running(dev))
         self.unwatched(H, hive, dev, pr, "halt_t", halted, "restart", "wright", self.restart, dtc, now)
@@ -417,7 +445,8 @@ class Somnarium(Kind):
 
     # ---------------------------------------------------------------------------------------------- the hive's hand
     def call_up(self, H, hive, dev, by=None, push=True):
-        """The Keeper's `wake`: those written down in proc.due woken gently before the bell, and led off."""
+        """The Keeper's `wake`: those written down in proc.due (before the bell its sleepers, at any hour the rested on no
+        roster) woken gently, and led off."""
         if not hive_hand(H, hive, by):
             return False
         now, pr = H.now(), dev.setdefault("proc", {})
@@ -433,6 +462,20 @@ class Somnarium(Kind):
             H.devices.touch(dev, now=True)
         return bool(called)
 
+    def leaving(self, hive, nid):
+        """Has somebody been told to move her already?"""
+        from . import background as BG
+        return BG.pending(hive, nid) is not None or \
+            any(isinstance(o, dict) and o.get("id") == nid for o in hive.get("orders") or ())
+
+    def homes(self, hive, dev):
+        """The holding places a woman of this row may be led to, the best first: {device id: places free}."""
+        from . import background as BG
+        out = [(d, sum(1 for i, o in enumerate(d.get("occ") or ()) if not o and BG.reserved(d, i) is None))
+               for d in (hive.get("devices") or {}).values() if d.get("kind") in AWAY and not d.get("broken")]
+        out.sort(key=lambda e: (AWAY.index(e[0]["kind"]), abs(f_(e[0].get("deck"), 1) - f_(dev.get("deck"), 1)), str(e[0]["id"])))
+        return {d["id"]: n for d, n in out if n > 0}
+
     def lead_off(self, H, hive, dev, nids, now):
         """The women called up go to a holding place: an order for a Keeper, or out of the world the background's move
         (economy_minds.md 6.3 `wake`).  Not those whose own shift it is, or is about to be: the roster sends them to work.
@@ -442,17 +485,14 @@ class Somnarium(Kind):
         given = {}
         for nid in nids:
             grp = group_of(hive, nid)
-            if grp is None or grp == works or BG.pending(hive, nid) is not None or \
-                    any(isinstance(o, dict) and o.get("id") == nid for o in hive.get("orders") or ()):
+            if grp == works or self.leaving(hive, nid):
                 continue
-            homes = [d for d in (hive.get("devices") or {}).values() if d.get("kind") in AWAY and not d.get("broken")
-                     and sum(1 for i, o in enumerate(d.get("occ") or ()) if not o and BG.reserved(d, i) is None) > given.get(d["id"], 0)]
-            homes.sort(key=lambda d: (AWAY.index(d["kind"]), abs(f_(d.get("deck"), 1) - f_(dev.get("deck"), 1)), str(d["id"])))
+            homes = [d for d, n in self.homes(hive, dev).items() if n > given.get(d, 0)]
             for d in homes[:4]:
-                got = BG.move(H, hive, nid, d["id"], why="the bell", prio=2, fb=AWAY, now=now)
+                got = BG.move(H, hive, nid, d, why="the bell" if grp is not None else "rested", prio=2, fb=AWAY, now=now)
                 if isinstance(got, dict):
                     if nid in H.s.npcs.active:                   # (an order reserves nothing: count it here)
-                        given[d["id"]] = given.get(d["id"], 0) + 1
+                        given[d] = given.get(d, 0) + 1
                     break
 
     def restart(self, H, hive, dev, by=None, push=True):
@@ -573,7 +613,7 @@ class Somnarium(Kind):
                                 [round(x0 + 1.5 * (light + deep), 2), 2], [round(x0 + 1.5 * (light + deep), 2), 3],
                                 [round(x0 + 1.5, 2), 3]], "now": round(r["sl"] / GH, 2)},
             "group": "none" if grp is None else "ABC"[grp], "job": self.job_word(kinds.get(nid)),
-            "called": "the clock is cut" if cut else "not on a roster" if grp is None else
+            "called": "when she is rested" if nid and grp is None else "the clock is cut" if cut else "nobody" if grp is None else
                       "before the bell, in %s" % T.held_words(to_bell) if abed(grp, sn) else "at once",
             "shift": "stopped" if cut else "%s, %s to the bell" % ("ABC"[sn % 3], T.held_words(to_bell)),
             "clock": {"angle": round(f_(st.get("sh")) * 2.0 * math.pi, 3),

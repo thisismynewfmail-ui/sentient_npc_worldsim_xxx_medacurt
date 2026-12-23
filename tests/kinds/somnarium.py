@@ -374,6 +374,57 @@ def _shift_change(ctx):
               and bed.k.look(bed.dev, her.slot)["wk"] is None, "the bell is not for her, and the log does not say that anybody woke")
 
 
+def _led_out(ctx):
+    """Nobody on no roster is kept: rested, she is led to a holding place - when there is one, and not before; a tired one
+    sleeps on.  Then five days of a hive of the kinds alive today under the real Cantor, whoever it sends into the beds."""
+    import random as R
+    import hollowstand as HS
+    from sentient.hollow import dev_somnarium as S
+    for room in (True, False):
+        bed = ctx.bed(others=("berth",) if room else ())
+        her, *tired = [bed.put("rested", slot=i, energy=e, strain=st) for i, (e, st) in enumerate(((0.95, 0.05), (0.3, 0.05), (0.95, 0.5)))]
+        bed.eco["shift"].update(cut=False, roster={})
+        for h in (her, *tired):
+            _calm(bed, h, 0)
+            _asleep(bed, h, 40.0)
+        bed.run(2)
+        ctx.check(bed.dev["proc"]["due"] == (1 if room else 0), "a rested woman on no roster is %s, the tired and the aching beside her left asleep (%s)"
+                  % ("to be led out" if room else "not woken for nothing while every other place is taken", bed.dev["proc"]["due"]))
+        if room:
+            ok = bed.do("wake")
+            od = [(o["id"], o["why"]) for o in bed.hive.get("orders") or ()]
+            ctx.check(ok and od == [(her.nid, "rested")], "a Keeper wakes her and is to lead her off, her alone (%s)" % od)
+            bed.run(3)
+            ctx.check(bed.dev["proc"]["due"] == 0, "and is told so once")
+    dice, keep = R.getstate(), S.has_caste
+    S.has_caste = lambda H, hive, caste: True                    # (Keepers stand in this hive)
+    try:
+        R.seed(1)
+        H = HS.stand_h()
+        hive = HS.v2_hive(H, HS.load_plan())
+        HS.fill(H, hive, 40, seed=1)
+        rows = [d for d in hive["devices"].values() if d["kind"] == "somnarium"]
+        since, stays, full = {}, [], {}
+        for _ in range(600):
+            HS.run(H, hive, 10.0, dt=10.0)
+            now = H.now()
+            room = any(S.Somnarium().homes(hive, d) for d in rows)
+            here = {x for d in rows for x in d["occ"] if x}
+            for x in here:
+                since.setdefault(x, now)
+                if not room:
+                    full[x] = full.get(x, 0.0) + 10.0            # (nowhere to lead her: not the ward's to answer for)
+            for x in [x for x in since if x not in here]:
+                stays.append((round((now - since.pop(x) - full.pop(x, 0.0)) / GH, 1), S.group_of(hive, x)))
+        stays += [(round((now - t - full.get(x, 0.0)) / GH, 1), S.group_of(hive, x)) for x, t in since.items()]
+    finally:
+        S.has_caste = keep
+        R.setstate(dice)
+    idle = [t for t, g in stays if g is None]
+    ctx.check(len(idle) > 5 and max(idle) <= 8.5, "five days under the real Cantor: of %d women on no roster none lay there past a night (%s h at most)"
+              % (len(idle), max(idle or [0])))
+
+
 def _nights(ctx):
     """However fast the clock runs, her nights do not wear her down, and her dreams do not crowd out what she remembers."""
     from sentient.hollow import dev_somnarium as S
@@ -389,6 +440,18 @@ def _nights(ctx):
         ctx.check(fear == sorted(fear, reverse=True) and fear[-1] < S.FEAR_DREAM and worst <= 1 + real / S.RT["nightmare"],
                   "%d days at %dx: a frightened woman grows calmer every day (fear %s), %d nightmares at most" % (days, scale, ["%.2f" % f for f in fear], worst))
         ctx.check(all(sum(e == "dreaming" for e in h.events) <= 1 + real / S.RT["dreaming"] for h in two), "and she does not speak of a dream more often than a listener could hear")
+    # at the clock's own pace, where the listener's floor would let a hundred through: one bad dream a night, however frightened
+    bed = ctx.bed()
+    her = bed.put("rested")
+    at = []
+    for _ in range(300):                                         # (a day; her fear held up)
+        her.set(fear=0.9, anxiety=0.0)
+        was = len([e for e in her.events if e == "nightmare"])
+        bed.run(4)
+        if len([e for e in her.events if e == "nightmare"]) > was:
+            at.append(bed.now)
+    ctx.check(1 <= len(at) <= 3 and all(b - a >= S.NIGHT_S - 5 for a, b in zip(at, at[1:])),
+              "a day of fear at 1x: one bad dream a night and no more (%d, at %s)" % (len(at), [round(t / GH, 1) for t in at]))
     bed = ctx.bed()
     her = bed.put("rested")
     for i in range(200):
@@ -509,6 +572,7 @@ def checks(ctx):
     ctx.check(bed.dev["st"]["cut"] == 0, "and the tile says so")
 
     _shift_change(ctx)
+    _led_out(ctx)
     _nights(ctx)
     _rosters(ctx)
     _browser(ctx)
