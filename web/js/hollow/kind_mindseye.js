@@ -369,6 +369,7 @@ const KIND = {
   beacons: [[0, 1.4, -1.45, 1.6, 'glow', (d) => c01(d.sm.on) * d.pwK * d.glowK * (0.35 + 0.65 * c01(d.st.des))]],
   pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.55, 0, -0.6, 0.55, 1.6, 1.35], [0.7, 0, -0.85, 1.2, 1.4, -0.15]],
   service: { apply: ['tap', [0, 1.5, -1.25], 'design_slate'], tools: ['lift', [0.95, 1.0, -0.5]], collect: ['lift', [0.55, 0.62, -1.2], 'design_slate'], restart: ['probe', [0.62, 1.1, -1.7], 'wand'] },
+  out: [0.56, 0.44, -1.17], in: [SHELF[0], SHELF[1] + 0.05, SHELF[2]],                // (for the loading arm: the finished slate's tray, the shelf the tools are laid on)
   sound: { r: 12, fn: 'mindseye' },
 
   parts(q) {
