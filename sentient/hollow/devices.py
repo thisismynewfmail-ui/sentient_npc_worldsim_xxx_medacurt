@@ -1181,6 +1181,8 @@ def lethal_step(b, step, exertion=0.0):
 # part or an organ, poison her, make her drunk) or kill: whatever it did past that is put back at once, counted in GUARDED
 # and said once per kind and hook (errors.note: the kind's bug).
 FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
+COND_WORSE = {"hunger": 1, "thirst": 1, "nausea": 1, "energy": -1, "stamina": -1}    # her condition, neither may leave
+#                               worse: +1 a need (higher is worse), -1 a strength (lower is worse)
 
 
 def _fx_levels(b):
@@ -1197,7 +1199,7 @@ def _fx_levels(b):
 def body_mark(b):
     """What hold_marks compares a body to: the floor's vitals as the body keeps them, its wounds - and, for a release
     and a player's verb (hold_marks hard=False: audit D4's extended I-RX), each part's pain, the harmful timed effects'
-    levels and her consciousness."""
+    levels, her condition (COND_WORSE) and her consciousness."""
     try:
         parts = getattr(b, "parts", None) or {}
         return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
@@ -1207,6 +1209,7 @@ def body_mark(b):
                           for k, p in parts.items() if isinstance(p, dict)},
                 "pain": {k: _f(p.get("pain")) for k, p in parts.items() if isinstance(p, dict)},
                 "pain_all": _f(getattr(b, "pain", 0.0)), "fx": _fx_levels(b),
+                "cond": {k: _f(getattr(b, k)) for k in COND_WORSE if hasattr(b, k)},
                 "alive": bool(b.alive), "cause": b.cause_of_death, "conscious": _f(b.consciousness, 1.0),
                 "unconscious": bool(b.unconscious)}
     except Exception:
@@ -1217,8 +1220,9 @@ def body_worse(m, b):
     """What is worse in body b than in its mark m (body_mark, taken before) on a release's and a player's verb's scale
     (audit D4's extended I-RX: no body field worse after a release than before it): a floor vital's need, a wound (a
     part's hit points, bleeding, a bone, a burn, an infection; an organ), poison or drink, a part's pain, a harmful
-    timed effect's level (FX_WORSE), consciousness, death.  [] when nothing is; the one definition the framework holds
-    a release to (hold_marks hard=False) and the suites judge by."""
+    timed effect's level (FX_WORSE), her condition (COND_WORSE: hunger, thirst, nausea up; energy, stamina down),
+    consciousness, death.  [] when nothing is; the one definition the framework holds a release to (hold_marks
+    hard=False) and the suites judge by."""
     if m is None or b is None:
         return []
     try:
@@ -1255,6 +1259,9 @@ def body_worse(m, b):
     for k, was in (m.get("fx") or {}).items():
         if now["fx"].get(k, 0.0) > was + eps:
             out.append(k)
+    for k, was in (m.get("cond") or {}).items():
+        if (now["cond"].get(k, was) - was) * COND_WORSE[k] > eps:
+            out.append(k)
     if now["conscious"] < m["conscious"] - eps or (now["unconscious"] and not m["unconscious"]):
         out.append("consciousness")
     if m["alive"] and not now["alive"]:
@@ -1265,10 +1272,11 @@ def body_worse(m, b):
 def hold_marks(b, m, hard=True):
     """Hold a body to its mark m (body_mark, taken before a kind's code ran): put back whatever that code did past what it
     may.  hard=True (a kind's hook): each vital's need (FLOOR's scales) no higher than its hard mark, or than it was if it
-    was past it already; hard=False (a player's verb): no need higher than it was.  Either way never a wound - no bleeding
-    opened or worsened, no part's hit points lost, no bone broken, no burn, no infection, no organ harmed, no poison, no
-    drink - and a body the code killed is alive again (what killed it put back with the rest).  Returns what was put
-    back ([]: nothing)."""
+    was past it already; hard=False (a release, a player's verb): no need higher than it was, and none of the rest of
+    her worse either - no part's pain, no harmful timed effect (FX_WORSE), her condition (COND_WORSE), her consciousness.
+    Either way never a wound - no bleeding opened or worsened, no part's hit points lost, no bone broken, no burn, no
+    infection, no organ harmed, no poison, no drink - and a body the code killed is alive again (what killed it put back
+    with the rest).  Returns what was put back ([]: nothing)."""
     if m is None or b is None:
         return []
     eps = 1e-9
@@ -1334,8 +1342,12 @@ def hold_marks(b, m, hard=True):
                     out.append("bleeding")
         if not hard:
             # a release and a player's verb (audit D4's extended I-RX): no part's pain raised, no harmful timed effect
-            # stronger than it ran (a new one taken off), her consciousness not lowered - a kind's own hooks keep the
-            # pain and the faints their procedures cause (the floor watches those)
+            # stronger than it ran (a new one taken off), her condition no worse, her consciousness not lowered - a
+            # kind's own hooks keep the pain, the tiredness and the faints their procedures cause (the floor watches those)
+            for k, was in (m.get("cond") or {}).items():
+                if hasattr(b, k) and (_f(getattr(b, k)) - was) * COND_WORSE[k] > eps:
+                    setattr(b, k, was)
+                    out.append(k)
             for k, was in (m.get("pain") or {}).items():
                 p = parts.get(k)
                 if isinstance(p, dict) and _f(p.get("pain")) > was + eps:
@@ -3373,23 +3385,24 @@ class Devices:
         out = []
         try:
             mgr = self.s.npcs
-            moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+            index, t1, moving = mgr.index, _num(t1, -math.inf), None
             for dev in list(((hive or {}).get("devices") or {}).values()):
-                k = KINDS.get(dev.get("kind")) if isinstance(dev, dict) else None
-                if k is None or getattr(k, "recovery", False):
-                    continue
-                for nid in dev.get("occ") or ():
-                    if not isinstance(nid, str) or nid in mgr.active or nid in moving:
+                for nid in (dev.get("occ") if isinstance(dev, dict) else None) or ():
+                    # (asked at every beat of the hive, seldom anyone due: whose session is that long over comes first)
+                    tk = (index.get(nid) or {}).get("taken") if nid.__class__ is str else None
+                    end = tk.get("end_t") if tk.__class__ is dict else None
+                    if end is None or tk.get("dev") != dev.get("id") or nid in mgr.active:
                         continue
-                    tk = (mgr.index.get(nid) or {}).get("taken")
-                    if not isinstance(tk, dict) or tk.get("dev") != dev.get("id"):
+                    end = _num(end, None)
+                    if end is None or end + HELD_BOUND > t1:
                         continue
-                    end = _num(tk.get("end_t"), None) if tk.get("end_t") is not None else None
-                    if end is None:
+                    k = KINDS.get(dev.get("kind"))
+                    if k is None or getattr(k, "recovery", False):
                         continue
-                    t = end + HELD_BOUND
-                    if t <= _num(t1, -math.inf):
-                        out.append((t, nid, dev.get("id")))
+                    if moving is None:
+                        moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+                    if nid not in moving:
+                        out.append((end + HELD_BOUND, nid, dev.get("id")))
         except Exception:
             errors.report("a Hollow device: the session clock's bounds due", who=(hive or {}).get("id"))
         out.sort(key=lambda x: (x[0], x[1]))
