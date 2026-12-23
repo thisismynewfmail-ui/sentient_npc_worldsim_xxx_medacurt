@@ -36,8 +36,8 @@ ward - with the values of every tab):
   * the glyph script: anchors.js's GLYPHS is panel_math.js's, stroke for stroke, for all 224 tokens;
   * the Lithic Cocoon since its redraw (audit A3: an open back-shell behind her, four bands): what the panel says the
     device does and - followed live from her snapshot, for every mode her mind has there - what she is doing, in the
-    server's words (captive_mind.WORDS); its interface icon (four bands, nothing round) and its plate's sigil (from the
-    notch before the shell the way out crosses no line of light) draw no pod.
+    server's words (captive_mind.WORDS); its interface icon (two bands across, two claws, nothing round) and its
+    plate's sigil (from the notch before the shell the way out crosses no line of light) draw no pod.
 
     python tests/test_hollow_panel_client.py
 """
@@ -1972,9 +1972,11 @@ def main():
         check(not any(pod.search(got[0]) for got in co["words"].values()) and co["words"]["claustro"][1] == "Panicking, held too tight",
               "... none of which shuts her in anything, nor does the plain word for the mode (%r)" % co["words"]["claustro"][1])
         svg = co["icon"]
-        bands = re.findall(r'<path d="([^"]+)" fill="none" stroke="#ffc766"', svg)
-        check("url(#am)" in svg and not re.search(r"<(?:ellipse|circle)\b", svg) and len(bands) == 1 and bands[0].count("M") == 4,
-              "its icon: the amber back-shell with its four bands - no pod, no opening for a face (%d bands)" % sum(b.count("M") for b in bands))
+        bands = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="none" stroke="#ffc766"', svg)]
+        claws = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="#ffc766"', svg)]
+        check("url(#am)" in svg and not re.search(r"<(?:ellipse|circle)\b", svg) and bands == [2] and claws == [2],
+              "its icon: the amber back-shell with its four bands, two across and a claw for each upper arm - no pod, no opening for a face (%s across, "
+              "%s claws)" % (bands, claws))
         sg = co["sigil"]
         check(sg["left"] and sg["right"] and sg["spine"] and 90 < sg["lit"] < 320,
               "its plate's sigil: the spine stands free in the notch, and from either side of it the way out crosses no line of light (%s)" % sg)

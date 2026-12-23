@@ -4286,13 +4286,13 @@ const HDEV_SIGIL = {
     }
     sh.ring(15.5, 6.2, 3.1, 1, 0.65); sh.disc(15.5, 6.6, 1.2, 1);
   },
-  cocoon(sh) { // the back-shell, open: its two towers, the spine and its crown of spurs free in the notch between them, a band across the hips and one
-    // at the shins, roots gripping the ring, a crystal on each tower
-    sh.poly([[8.6, 21], [7.4, 17], [6.4, 14], [7, 11], [8.4, 11], [9.4, 14], [10.8, 19], [21.2, 19], [22.6, 14], [23.6, 11], [25, 11], [25.6, 14], [24.6, 17], [23.4, 21]], 1);
-    sh.rect(15, 3, 16, 17, 1); for (const y of [10, 13]) sh.rect(14, y, 17, y, 1);
-    for (const m of [0, 1]) for (const [x0, y0, x1, y1] of [[14, 7, 11, 4], [14, 9, 10, 7], [9, 23, 6, 26], [12, 23, 10, 28]]) sh.line(m ? 31 - x0 : x0, y0, m ? 31 - x1 : x1, y1, 1);
-    sh.rect(5, 16, 26, 16, 1); sh.rect(7, 22, 24, 22, 1);
-    for (const x of [7.5, 24.5]) sh.poly([[x, 6], [x + 1.6, 8], [x, 10], [x - 1.6, 8]], 1);
+  cocoon(sh) { // the back-shell, open: a tower at each side ending in a horn, the spine and its crown of spurs free in the notch between them, a
+    // claw from each tower, a band across the hips and one at the shins, roots gripping the ring
+    sh.poly([[8.6, 21], [7.4, 17], [6.4, 14], [6.4, 12.6], [8, 12], [9.4, 15], [10.8, 19], [21.2, 19], [22.6, 15], [24, 12], [25.6, 12.6], [25.6, 14], [24.6, 17], [23.4, 21]], 1);
+    sh.rect(15, 4, 16, 17, 1); for (const y of [10, 13]) sh.rect(14, y, 17, y, 1);
+    for (const m of [0, 1]) for (const [x0, y0, x1, y1] of [[14, 7, 11, 4], [14, 9, 10, 7], [8, 12, 7, 9], [7, 12, 6, 9], [6, 9, 5, 7], [9, 14, 11, 14],
+      [9, 23, 6, 26], [12, 23, 10, 28]]) sh.line(m ? 31 - x0 : x0, y0, m ? 31 - x1 : x1, y1, 1);
+    sh.rect(5, 17, 26, 17, 1); sh.rect(7, 22, 24, 22, 1);
   },
   loom(sh) { // a weave: threads crossing
     for (const v of [11, 16, 21]) { sh.rect(v - 0.5, 9, v, 23, 1); sh.rect(9, v - 0.5, 23, v, 1); }
