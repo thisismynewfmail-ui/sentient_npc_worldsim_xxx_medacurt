@@ -35,7 +35,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
-from . import target_ok, is_hollow
+from . import target_ok, takeable, takeable_id, is_hollow
 from . import kindspec as KS
 from .devices import KINDS, failing
 
@@ -646,7 +646,7 @@ def _pick_victim(H, t, lone=True, rnd=None):
             continue
         if sm.get("state") == "capsule" or sm.get("pinned") or sm.get("display"):
             continue
-        if not target_ok(sm.get("sex"), sm.get("age")):
+        if not takeable(sm):
             continue
         loc = (sm.get("loc") or {}).get("kind")
         w = 1.0
@@ -655,15 +655,18 @@ def _pick_victim(H, t, lone=True, rnd=None):
         else:
             w *= 1.0 + float((sm.get("tags") or {}).get("kind", 0.0)) + float((sm.get("tags") or {}).get("adventurous", 0.0))
         pool.append((w, nid))
-    if not pool:
-        return None
-    tot = sum(w for w, _ in pool)
-    r = (rnd or random.random)() * tot
-    for w, nid in pool:
-        r -= w
-        if r <= 0:
-            return nid
-    return pool[-1][1]
+    while pool:
+        r = (rnd or random.random)() * sum(w for w, _ in pool)
+        got = pool[-1]
+        for e in pool:
+            r -= e[0]
+            if r <= 0:
+                got = e
+                break
+        if takeable_id(mgr, got[1]):
+            return got[1]
+        pool.remove(got)                        # (her record says no where the entry did not yet: another, or nobody)
+    return None
 
 
 # ====================================================================== the Cantor v2 (a factory hive with its ledger)
@@ -959,10 +962,8 @@ def _place_of(hive):
 
 
 def _dev_usable(hive, dev):
-    st = dev.get("st") or {}
-    if dev.get("broken") or dev.get("on", True) is False or dev.get("jam") or st.get("jam"):
-        return False
-    return not ("on" in st and not st.get("on"))
+    from . import economy as ECO
+    return ECO.usable(dev)
 
 
 def _deck_failed(hive, dev):
@@ -975,8 +976,10 @@ def _deck_failed(hive, dev):
 
 def _devices_snap(H, hive):
     """alloc's device list: id, kind, deck, hall, slots and the free places (empty and reserved for nobody - the
-    background's reservations count; none on a dark deck, D3), and whether it works."""
+    background's reservations count; none on a dark deck, D3), and whether the hive may put someone there (`on`:
+    economy.usable - a loom nobody works yet is a place like any)."""
     from . import background as BG
+    from . import economy as ECO
     out = []
     for dev in (hive.get("devices") or {}).values():
         occ = dev.get("occ") or ()
@@ -985,11 +988,9 @@ def _devices_snap(H, hive):
             for i, o in enumerate(occ):
                 if not o and BG.reserved(dev, i) is None:
                     free += 1
-        st = dev.get("st") or {}
         out.append({"id": dev["id"], "kind": dev.get("kind"), "deck": dev.get("deck", 1),
                     "hall": dev.get("hall") or dev.get("room"), "slots": len(occ), "free": free,
-                    "on": dev.get("on", True) is not False and not ("on" in st and not st.get("on")),
-                    "jam": bool(dev.get("jam") or st.get("jam")), "fault": bool(dev.get("fault")),
+                    "on": ECO.usable(dev), "jam": ECO.jammed(dev), "fault": bool(dev.get("fault")),
                     "broken": bool(dev.get("broken"))})
     return out
 
@@ -1102,6 +1103,9 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
          if world else None, "ah": ah, "ledger": (hive.get("ledger") or {}).get(nid),
          "notes": (hive.get("notes") or {}).get(nid), "skills": (n.d.get("skills") if world else sm.get("skills")),
          "town": tk.get("town") or sm.get("town"), "world": world,
+         # (what the hive has had from her - read, heard out: the index's mirror, and her own record while she is in the
+         # world; the rows' idx.* and taken.* rules, as _next_stop gives them)
+         "idx": tk, "taken": (n.d.get("taken") if world else None) or None,
          "held_h": max(0.0, (now - taken_t) / GAME_HOUR), "moved_t": mv_t,      # (the Cantor's own moves only)
          "ties": ((sm.get("soc") or {}).get("ties") if isinstance(sm.get("soc"), dict) else None),
          "kin": [k for k in (sm.get("kin_held") or ()) if isinstance(k, str)]}

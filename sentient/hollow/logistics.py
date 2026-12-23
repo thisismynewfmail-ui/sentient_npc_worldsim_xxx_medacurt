@@ -41,11 +41,21 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   the rest into the hoard).  A stock with a reserve shows only what lies above it and nothing while a care debt
   stands: lumen above the care reserve (audit D3: the loot gate economy.take_loot keeps too), salt and haem above
   theirs.  A vault broken open spills what it showed: that is taken too.
-* No chest ever offers more than the hive holds for it: when a stock it shows falls (or goes into a care debt) or the
-  hoard changes, the mirror runs at once, and a chest offering more than is there now is written over - the one the
-  player holds open too (its window sent again).  A take is debited only from what a non-care hand may take: the
-  reserves are care's (audit D3), so goods taken in the one tick a draw can race a take are counted
-  (eco["stats"]["looted_short"]) and never come out of a reserve.
+* No chest offers more than a non-care hand may take: the mirror marks what each stock chest offers, and when what may
+  be taken falls under it (the stock fell, a care debt on it stands, its reserve rose - more women in care) or the
+  hoard changes, the mirror runs at once and a chest offering more than is there now is written over - the one the
+  player holds open too (its window sent again).  The reserves are worked out every tick only while the player holds
+  one of the hive's vaults open (the only chest a hand can take from before the next pass; the one just opened at its
+  first tick), the levels and debts every tick near the Vault Hall.  A take is debited at once only from what a
+  non-care hand may take - the reserves are care's (audit D3).  What a take outran (a draw landing between a chest's
+  write and the take's booking: the hive's beat after the tick's logistics step, a panel verb in the same batch of
+  messages, a chest opened and shut within one batch) is owed - eco["logi"]["owed"], counted in
+  eco["stats"]["looted_short"] - and paid out of the stock's free goods as they come (eco["stats"]["looted_paid"])
+  before any chest offers that stock again: nothing is made from nothing, nothing comes out of a reserve.
+  Logistics.after_beat(hive), called right after a hive's beat (WP-30), writes a stale chest over before the next
+  tick's takes, so the beat's draws never race one - nor its takes of hoard things, which have an identity and cannot
+  be owed (a hoard thing another hand takes in the tick a chest still offers it is gone twice: the tick order closes
+  that, the beat's after_beat; a panel verb in the same batch of messages needs a take booked at take time).
 * The hoard's router: hoard_route(hive, n_max) sorts the oldest unsorted items - food to S["food"], tools to
   S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to their stocks; valuables
   (gems taken from people among them: a stone with an owner or a "from") stay, sorted, as the Masks' lure bait
@@ -58,6 +68,7 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
     collect(hive, dev) -> goods or None          gullet_put(hive, deck, goods)       haul(hive, deck) -> crate or None
     arrive(hive, goods, why)                     pipeline(hive) -> {res: n}          chest_rows(hive, n) -> [[items]]
     Logistics.beat(hive, now) / .mirror(hive) / .reconcile(hive)   (step() runs them; the tests call them directly)
+    Logistics.after_beat(hive)                   (right after a hive's beat: what is owed paid, a stale chest written)
 
 Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I).
 """
@@ -223,9 +234,11 @@ def _clean(lg, hive):
         m = lg.get(key) if isinstance(lg.get(key), dict) else {}
         lg[key] = {k: int(min(UNITS_MAX, _fin(v))) for k, v in m.items() if _fin(v) >= 1.0 and _gem({"k": k})}
     sh = lg.get("shown") if isinstance(lg.get("shown"), list) else []
-    lg["shown"] = [{str(k): int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0}
+    lg["shown"] = [{k: int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0 and _sig_item(k) is not None}
                    if isinstance(x, dict) else {} for x in sh]
     lg["seq"] = max(0, int(_fin(lg.get("seq"))))
+    ow = lg.get("owed") if isinstance(lg.get("owed"), dict) else {}
+    lg["owed"] = {k: round(min(UNITS_MAX, _fin(v)), 6) for k, v in ow.items() if k in K.STOCKS and _fin(v) > 1e-9}
     return lg
 
 
@@ -237,7 +250,8 @@ def _st(hive):
     sorted how many of the hoard's oldest stacks the router has looked at (the rest are unsorted)
     gems_q / geodes_q  {gem key: n}: the stones' mix          shown [chests]: {sig: n} last written to each vault
     seq    the capsules' ids      post [3] when each deck's last goods capsule left   gwait [3] since when goods wait
-                                                                                      at each deck's gullet"""
+                                                                                      at each deck's gullet
+    owed   {stock: units}: goods taken from a chest that outran a draw, paid out of the stock's free goods (_debit)"""
     eco = hive["eco"]
     lg = eco.get("logi")
     if not (isinstance(lg, dict) and _CLEAN.get(id(lg)) is lg):
@@ -307,8 +321,28 @@ def _sig(it):
     return json.dumps({k: v for k, v in it.items() if k != "n"}, sort_keys=True, separators=(",", ":"))
 
 
+def _sig_item(s):
+    """The item a sig names (everything but its count), or None for a string that is not one _sig writes (a junk
+    save: no JSON, JSON that is no item - a list, a string, null, a dict without a key -, an item written otherwise)."""
+    if not isinstance(s, str):
+        return None
+    try:
+        it = json.loads(s)
+    except ValueError:
+        return None
+    if not isinstance(it, dict) or not isinstance(it.get("k"), str) or "n" in it:
+        return None
+    try:
+        return it if _sig(it) == s else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _unsig(s, n):
-    it = json.loads(s)
+    """The item a sig names with its count, or None for a sig that names no item (a junk save)."""
+    it = _sig_item(s)
+    if it is None:
+        return None
     it["n"] = int(n)
     return it
 
@@ -374,7 +408,7 @@ def _mix(hive, res):
     lg = _st(hive)
     key = "gems_q" if res == "gems" else "geodes_q"
     m = lg[key]
-    have = int(math.floor(min(UNITS_MAX, ECO.stock_of(hive, res)) + 1e-9))
+    have = int(math.floor(min(UNITS_MAX, max(0.0, ECO.stock_of(hive, res) - _fin(lg["owed"].get(res)))) + 1e-9))
     tot = sum(m.values())
     if tot > have:
         _level(m, tot - have)                       # (the commonest goes first)
@@ -437,24 +471,51 @@ def _bank(hive, res, amount):
 
 
 def _debit(hive, res, amount):
-    """Out of a stock for goods really taken out of a chest: only what a non-care hand may take - what lies above the
-    reserve, nothing while a care debt stands.  The reserves are care's alone (audit D3: only care draws on the lumen
-    care reserve; CONTROLS 3.8 salt, haem, gel, water), so a take never reaches under one.  A chest never goes on
-    offering more than that (the mirror takes a stale offer back at once, the open chest too), so what could not be
-    debited is a take that raced a draw within a tick: counted in eco["stats"]["looted_short"].  Returns what was
-    debited."""
-    got = ECO.draw(hive, res, amount)
-    if amount - got > 1e-9:
-        _stat(hive, "looted_short", res, amount - got)
+    """Out of a stock for goods really taken out of a chest: at once only what a non-care hand may take (_free: above
+    the reserve, not owed already, nothing while a care debt stands) - the reserves are care's alone (audit D3: only
+    care draws on the lumen care reserve; CONTROLS 3.8 salt, haem, gel, water), so a take never reaches under one.
+    What the take outran - a draw landing between the chest's last write and the take's booking (the hive's beat
+    after the tick's logistics step, a panel verb in the same batch of messages, a take from a chest never held open
+    at a tick) - is owed: eco["logi"]["owed"], counted in eco["stats"]["looted_short"], and paid out of the stock's
+    free goods as they come (_settle), before any chest offers that stock again.  No goods are made from nothing, none
+    taken from a reserve.  Returns what was debited at once."""
+    amount = max(0.0, _fin(amount))
+    got = ECO.draw(hive, res, min(amount, _free(hive, res))) if amount > 0 else 0.0
+    short = amount - got
+    if short > 1e-9:
+        _stat(hive, "looted_short", res, short)
+        ow = _st(hive)["owed"]
+        ow[res] = round(min(UNITS_MAX, _fin(ow.get(res)) + short), 6)
     return got
 
 
-def _free(hive, res):
+def _settle(hive):
+    """What is owed (goods a take outran: _debit) paid out of each stock's free goods as they come - a non-care draw:
+    above the reserve, nothing while a care debt stands (audit D3) - counted in eco["stats"]["looted_paid"].  Run by
+    every beat and by the mirror before it writes.  Returns what was paid."""
+    ow = _st(hive)["owed"]
+    paid = 0.0
+    for res in sorted(ow):
+        n = _fin(ow[res])
+        got = ECO.draw(hive, res, n) if n > 1e-9 else 0.0
+        if got > 1e-12:
+            _stat(hive, "looted_paid", res, got)
+            paid += got
+        if n - got > 1e-9:
+            ow[res] = round(n - got, 6)
+        else:
+            ow.pop(res, None)
+    return paid
+
+
+def _free(hive, res, reserve=None):
     """What a non-care hand may take of a stock: above its reserve (lumen: the care reserve, audit D3; water, gel,
-    salt, haem theirs) and nothing while a care debt on it stands."""
+    salt, haem theirs) and not owed already (_debit), nothing while a care debt on it stands.  reserve: the reserve as
+    last worked out (the cheap form: no pass over the devices)."""
     if _fin((hive["eco"].get("debt") or {}).get(res), 0.0) > 0:
         return 0.0
-    return max(0.0, ECO.stock_of(hive, res) - ECO.reserve_of(hive, res))
+    rv = ECO.reserve_of(hive, res) if reserve is None else reserve
+    return max(0.0, ECO.stock_of(hive, res) - rv - _fin(_st(hive)["owed"].get(res)))
 
 
 def _stat(hive, key, res, amount):
@@ -793,7 +854,7 @@ def stock_items(hive, key):
         if not v2:
             return 0
         unit = ITEM_OF.get(key, (None, 1.0))[1]
-        n = int(math.floor(ECO.stock_of(hive, key) / unit + 1e-9))
+        n = int(math.floor(max(0.0, ECO.stock_of(hive, key) - _fin(_st(hive)["owed"].get(key))) / unit + 1e-9))
         if key in ("food", "tools", "medicine"):
             srt = _st(hive)["sorted"]
             n += sum(int(_fin(s.get("n"), 1)) for i, s in q if i >= srt and klass(s) == key)
@@ -804,7 +865,8 @@ def stock_items(hive, key):
         if pr is not None and pr[0] in ("gems", "geodes"):
             n += _mix(hive, pr[0]).get(key, 0)
         elif pr is not None:
-            n += int(math.floor(ECO.stock_of(hive, pr[0]) / pr[1] + 1e-9))
+            n += int(math.floor(max(0.0, ECO.stock_of(hive, pr[0]) - _fin(_st(hive)["owed"].get(pr[0]))) / pr[1]
+                                + 1e-9))
     return n
 
 
@@ -920,11 +982,22 @@ def chest_rows(hive, n):
 
 
 def _mir_of(t):
+    """What the mirror last wrote into a vault chest (tile["mir"]: [[sig, n]] as _mir_list writes it) as {sig: n}: {}
+    for a chest it never wrote (no record: old contents, the hive's once read); None for a record that is not one the
+    mirror writes (a junk save - its sigs are read where a difference needs them: mirror)."""
     m = t.get("mir") if isinstance(t, dict) else None
+    if m is None:
+        return {}
+    if not isinstance(m, (list, tuple)):
+        return None
     out = {}
-    for e in m or ():
-        if isinstance(e, (list, tuple)) and len(e) == 2 and isinstance(e[0], str) and int(_fin(e[1])) > 0:
-            out[e[0]] = out.get(e[0], 0) + int(_fin(e[1]))
+    for e in m:
+        if not (isinstance(e, (list, tuple)) and len(e) == 2 and isinstance(e[0], str)):
+            return None
+        n = _fin(e[1])
+        if not 1.0 <= n <= UNITS_MAX:
+            return None
+        out[e[0]] = out.get(e[0], 0) + int(n)
     return out
 
 
@@ -1169,9 +1242,10 @@ class Logistics:
                 try:
                     self._beat_due(hive)
                     # (the mirror at once when the open chest was changed - a take booked before the hive can draw
-                    # on goods the player holds -, or a chest may offer what is gone: the hoard changed, a stock fell)
+                    # on goods the player holds -, or a chest may offer more than is there for a non-care hand: the
+                    # hoard changed, a stock fell, went into a care debt or under a reserve that rose)
                     if self._near_hall(hive) and (self._open_changed(hive) or _st(hive).get("dirty")
-                                                  or self._dropped(hive)):
+                                                  or self._dropped(hive, full=self._held(hive) is not None)):
                         self._mir_near[hive.get("id")] = True
                         self.mirror(hive)
                 except Exception:
@@ -1225,6 +1299,25 @@ class Logistics:
                         self.flush(hive)
                 except Exception:
                     errors.report("the Hollow: the vault queue", who=hive.get("id"))
+
+    def after_beat(self, hive):
+        """Right after a hive's beat (its economy's draws; WP-30 calls this right after the v2 beat): what is owed
+        paid and - near the Vault Hall - every chest offering more than a non-care hand may take now written over at
+        once, the one held open too.  Logistics' own step runs before the beat in a tick and a take comes with the
+        next tick's messages, before both; without this a draw of the beat lands between a chest's write and the
+        next take, which then outruns it (owed: _debit).  Returns True when the mirror ran."""
+        if not is_v2(hive) or hive.get("dead"):
+            return False
+        try:
+            if _st(hive)["owed"]:
+                _settle(hive)
+            if self._near_hall(hive) and (_st(hive).get("dirty") or self._dropped(hive, full=True)):
+                self._mir_near[hive.get("id")] = True
+                self.mirror(hive)
+                return True
+        except Exception:
+            errors.report("the Hollow: logistics after a beat", who=hive.get("id"))
+        return False
 
     # ------------------------------------------------------------------ the beat (a v2 hive's goods on their way)
     def _beat_due(self, hive):
@@ -1347,6 +1440,9 @@ class Logistics:
                     lg["sort"] -= k
         else:
             lg["sort"] = 0.0
+        # 7. what takes outran (_debit) paid out of the stocks' free goods as they come
+        if lg["owed"]:
+            _settle(hive)
         return out
 
     def _count(self, hive, caste):
@@ -1527,7 +1623,18 @@ class Logistics:
                 t = {"type": "chest", "inv": [None] * CHEST_SLOTS, "owner": None, "plot": "hive:%s" % hive.get("id")}
             cur = _sigs(t["inv"])
             mir = _mir_of(t)
+            if mir is not None and cur != mir and any(_sig_item(s) is None for s, k in mir.items() if k != cur.get(s)):
+                mir = None                          # (a sig that names no item: a junk record)
             lg["shown"][i] = dict(cur)
+            if mir is None:
+                # a record that is not one the mirror writes (a junk save) is taken as what the chest holds: nothing
+                # is booked (read as never written, the goods it mirrors would be banked a second time), the record
+                # is put right and the chest is mirrored as one held just as last written
+                nt = dict(t)
+                nt["mir"] = _mir_list(cur)
+                w.update_tile(x, y, z, nt, notify=False)
+                seen.append((i, (x, y, z), nt, cur, True))
+                continue
             if cur != mir:
                 missing += self._book(hive, i, (x, y, z), cur, mir)
                 nt = dict(t)
@@ -1538,6 +1645,8 @@ class Logistics:
             seen.append((i, (x, y, z), t, cur, True))
         if not write:
             return missing
+        if lg["owed"]:
+            _settle(hive)                           # (what takes outran paid before a stock is offered again)
         # 2. what each chest should show now: written where it held just what was last written (not the one held
         #    open), and - wherever it is - where it offers more of something than its share (a stale offer)
         rows = chest_rows(hive, len(vaults))
@@ -1561,43 +1670,50 @@ class Logistics:
         return missing
 
     def _show_open(self):
-        """The chest the player holds open was written (it offered what the hive no longer holds): the player's
-        window is sent what it holds now - the game's own container message (interact), as after every item moved."""
+        """The chest the player holds open was written over (it offered more than a non-care hand may take): the
+        player's window is sent what it holds now - the game's own container message (interact), as after every item
+        moved - to the connection that holds it: the one p.open names (p.open["conn"], the connection's id - interact
+        recording the opener there is a hand-off), else every connection that joined the game, never a socket that
+        did not (a menu tab: no window of its own to refresh)."""
         ia = getattr(self.s, "interact", None)
         send = getattr(ia, "_send_container", None)
         if send is None:
             return
+        op = getattr(self.s.player, "open", None)
+        want = op.get("conn") if isinstance(op, dict) else None
         for c in list(getattr(self.s.app, "clients", None) or ()):
+            if not isinstance(c, dict) or c.get("player") is None:
+                continue                            # (never joined: the menu)
+            if want is not None and c.get("id") != want:
+                continue                            # (another tab: it did not open this chest)
             try:
                 send(c)
             except Exception:
                 errors.report("the Hollow: an open vault's window")
 
     def _mark(self, hive):
-        """The stocks the stock chests show, with their level and whether a care debt stands on them, as the mirror
-        leaves them: a fall (or a new debt) means a chest may offer what is gone (_dropped)."""
+        """What the stock chests offer of each stock (in the stock's units) as the mirror leaves them, with the stock's
+        reserve as it stood then: _dropped holds what a non-care hand may take now against it."""
         lg = _st(hive)
-        keys = set()
+        offer = {}
         for i in range(min(len(lg["shown"]), len(VAULT_LAYOUT))):
-            for s in lg["shown"][i]:
-                try:
-                    pr = product(json.loads(s))
-                except ValueError:
-                    continue
+            for s, n in lg["shown"][i].items():
+                pr = product(_sig_item(s))
                 if pr is not None and pr[0] in VAULT_LAYOUT[i]:
-                    keys.add(pr[0])
-        debt = hive["eco"].get("debt") or {}
-        self._marks[hive.get("id")] = {r: (ECO.stock_of(hive, r), _fin(debt.get(r)) > 0) for r in keys}
+                    offer[pr[0]] = offer.get(pr[0], 0.0) + n * pr[1]
+        self._marks[hive.get("id")] = {r: (n, ECO.reserve_of(hive, r)) for r, n in offer.items()}
+
+    def _held(self, hive):
+        """The cell of the hive's vault the player holds open, or None."""
+        op = self._open_chest()
+        return op if op is not None and op in self._geom(hive)[5] else None
 
     def _open_changed(self, hive):
         """Does the hive's vault the player holds open (or held open at the last tick) hold anything but what was last
         written there - a take or a gift not booked yet?  (Only that chest: the player changes no other between two
         passes; one chest read a tick while it is open.)"""
         hid = hive.get("id")
-        vset = self._geom(hive)[5]
-        op = self._open_chest()
-        if op not in vset:
-            op = None
+        op = self._held(hive)
         cells = [op] if op is not None else []
         last = self._opened.get(hid)
         if last is not None and last != op:
@@ -1610,15 +1726,18 @@ class Logistics:
                 return True
         return False
 
-    def _dropped(self, hive):
-        """Has a stock a chest shows fallen (or gone into a care debt) since the mirror's last pass?  (Cheap: a level
-        or two per stock shown, every tick near the Vault Hall.)  No pass yet: yes."""
+    def _dropped(self, hive, full=True):
+        """Does a stock chest offer more of a stock than a non-care hand may take of it now (_free: the stock fell, a
+        care debt on it stands, its reserve rose)?  full: with the reserves worked out now (lumen's care reserve,
+        salt's, haem's: a pass over the devices) - every tick while the player holds one of the hive's vaults open,
+        the only chest a hand can take from before the next pass (and the one just opened, at its first tick);
+        else with the reserves as they stood at the last pass (a level and a debt a stock: every tick near the Vault
+        Hall).  No pass yet: yes."""
         mk = self._marks.get(hive.get("id"))
         if mk is None:
             return True
-        debt = hive["eco"].get("debt") or {}
-        for r, (n0, d0) in mk.items():
-            if ECO.stock_of(hive, r) < n0 - 1e-9 or (not d0 and _fin(debt.get(r)) > 0):
+        for r, (n0, rv) in mk.items():
+            if _free(hive, r, None if full else rv) < n0 - 1e-9:
                 return True
         return False
 
@@ -1639,14 +1758,16 @@ class Logistics:
             if n <= 0:
                 continue
             it = _unsig(s, n)
+            if it is None:
+                continue                            # (a sig that names no item: a junk save's - nothing to book)
             pr = product(it)
             res = pr[0] if pr is not None and pr[0] in keys else None
             if res is not None:
                 unit = pr[1]
                 before = ECO.stock_of(hive, res)
-                got = _debit(hive, res, n * unit)
+                _debit(hive, res, n * unit)
                 if res in ("gems", "geodes"):
-                    _mix_take(hive, res, it["k"], int(round(got / unit)))
+                    _mix_take(hive, res, it["k"], n)    # (the stones taken are gone: what is owed comes out later)
                 _stat(hive, "looted", res, n * unit)
                 _tag_loot(hive, res, by, before, now)
             else:
@@ -1657,7 +1778,8 @@ class Logistics:
                 _stat(hive, "looted", "hoard", n)
                 _tag_loot(hive, "hoard", by, None, now)
             taken += n
-        put_in = [_unsig(s, k - mir.get(s, 0)) for s, k in sorted(cur.items()) if k > mir.get(s, 0)]
+        put_in = [it for it in (_unsig(s, k - mir.get(s, 0)) for s, k in sorted(cur.items()) if k > mir.get(s, 0))
+                  if it is not None]
         if put_in:
             _receive(hive, put_in, "vault", gut=True)
         if taken:

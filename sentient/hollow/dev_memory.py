@@ -410,6 +410,53 @@ class Memory(_Memory):
             sm["taken"]["read"] = True
         H.log("%s's memories were read out." % (rec.get("name") or nid), hive.get("id"))
 
+    # -- her session's end on the clock (integration F-1, audit F4) ---------------------------------------------------
+    def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+        """Her session's end on the clock before the reading is done (a slow reading: her will holding back, the hive's
+        power low): what was read so far is all the hive takes, and the reading counts as done for scheduling (audit F4)
+        - her record marked read (the index's, and hers), so the Cantor moves her on ("read") and never sends her back
+        for the rest.  Out of the world the thresholds the reading passed are taken from her record now, as at a
+        session's end (what the same reading took in the world); nothing past them.  The names it took go missing a
+        while when she leaves the chair (on_free, as for a woman taken out early): one set of gaps, never a second
+        session's.  Nothing touches her body."""
+        try:
+            sl = int(slot)
+        except (TypeError, ValueError):
+            sl = -1
+        ss = dev.get("sess") if isinstance(dev.get("sess"), list) else None
+        s = ss[sl] if ss is not None and 0 <= sl < len(ss) else None
+        if isinstance(s, dict) and s.get("nid") == nid:
+            if s.get("done"):
+                return None                              # (read to its end: _finish_live / _finish_record marked her)
+            s["done"] = True                             # (no further threshold: the tile goes dark, nothing more read)
+        else:
+            s = None
+        sm = sm if isinstance(sm, dict) else H.s.npcs.index.get(nid)
+        if n is not None:
+            if s is not None:
+                self._passed(H, hive, _view_n(n), s, now)
+            tk = n.d.get("taken")
+            if isinstance(tk, dict):
+                tk["read"] = True
+        elif isinstance(sm, dict):
+            mgr = H.s.npcs
+            rec = mgr.load_record(nid)                   # (her record once, as at a reading's end: _finish_record)
+            tk = rec.get("taken") if isinstance(rec, dict) else None
+            if isinstance(tk, dict) and not tk.get("read"):
+                if s is not None:
+                    self._passed(H, hive, _view_rec(rec, sm), s, now)
+                tk["read"] = True
+                mgr._write(rec)
+        if isinstance(sm, dict) and isinstance(sm.get("taken"), dict):
+            sm["taken"]["read"] = True
+        return None
+
+    def _passed(self, H, hive, view, s, now):
+        """The thresholds her reading has passed and the hive has not yet taken (in order: STAGES)."""
+        while s["k"] < len(STAGES) and float(s["p"]) >= STAGES[s["k"]][1]:
+            self._stage(H, hive, STAGES[s["k"]][0], view, s, now)
+            s["k"] += 1
+
     # -- the device ---------------------------------------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):
         """The tile's state from the sessions: on while one reads, the light cloud showing what it is reading now."""

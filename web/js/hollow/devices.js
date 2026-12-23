@@ -1,10 +1,10 @@
 // The Hollow's devices in the browser (docs/hollow.md "Device tiles"; CLIENT 3, the renderer manager v2): every hive
 // device near the camera, drawn from its anchor block's `hdev` tile - the living parts the block mesh cannot show: glass
-// lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, resin cocoons budding crystals, the
+// lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, the cocoons' resin bands and geodes, the
 // loom's tendrils, the memory cloud and the halo fitted to her head, the open Hush Cradle, the organ's pipes, the great
 // wheel, the Maw's jaw, the bell, the vine, the skin vat, the niche and the dais - plus the treads of the hive's conveyor
-// belts and the swallowing gullets. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
-// masks, the cocoon's opening and the throat sac follow their joints (the hub calls update after the people are posed).
+// belts and the intakes they end in. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
+// masks, the cocoon's bands and the throat sac follow their joints (the hub calls update after the people are posed).
 //
 // The manager (CLIENT 3.2-3.12): a record per device (dist, tier, deck, the looks, the slots), and one frame in a fixed
 // order - distances and tiers, the build queue, then each built device. Four tiers by the kind's own radii with 2 m of
@@ -34,11 +34,13 @@
 // kind module shares.
 import * as THREE from 'three';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
-  xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips } from './biomech.js';
+  xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips,
+  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing, pathArc } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
-  GLAND_C, GLAND_R, COCOON, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+  GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
+import { Figure, parseLook, lookString } from './standins.js';
 import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowStep } from './kinds_common.js';
 import * as FOLD from './kinds_fold.js';
 import * as WORKS from './kinds_works.js';
@@ -56,6 +58,9 @@ const LOD_MIN = 0.6;           // ... down to this much of them
 const FREE_T = 3;              // seconds beyond `free` before a device's visuals go
 const HIDDEN_T = 20;           // seconds hidden by deck culling before they go too
 const BATCH_MIN = 2;           // rows of one batch before a batched kind leaves its own meshes for it
+const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0)
+const DARK_DV = 0.06;          // ... reached by this much a frame (instances have colours above 2, and may be moving themselves)
+const DARK_KEYS = ['uI', 'uInner', 'uGlowI'];  // ... and what a mesh's values call them
 const IMP_MAX = 1024;          // impostor beacons in their one draw (CLIENT 3.6)
 const IMP_DT = 0.25;           // ... listed every quarter second
 const IMP_FADE = 18;           // metres inside `any` over which a far device's beacons come up (no popping at the edge)
@@ -77,6 +82,15 @@ const NOOP = () => {};
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 const G0 = Object.freeze({});
+// two layouts (a tile's g: plain JSON) alike, value for value
+function sameG(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (!sameG(a[i], b[i])) return false; return true; }
+  for (const k in a) if (!sameG(a[k], b[k])) return false;
+  for (const k in b) if (!(k in a)) return false;
+  return true;
+}
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
@@ -203,7 +217,8 @@ const SOUNDING = {
 // the way it faces), as a KIND v2 entry (CLIENT 3.1): today's fields
 //   at      the device's middle (distance, the light it stands in); low: its lowest part (the F6 cutaway)
 //   parts(q) its static geometry by part and material (q 1 near, 0.45 far), built once and shared by every device of the kind
-//   build   its living parts; frame: animating them (f: {dt, t, full, occ: [entities holding here], cam, tier, tend})
+//   build   its living parts; frame: animating them (f: {dt, t, rt, full, occ: [entities holding here], cam, tier, tend}; rt:
+//           the server's seconds - its panels' and locks' - by which a timing lock's clue turns: panel_math timingGlow(f.rt, t0))
 // and the v2 fields: tier and lod (radii), far (a far part: parts(0.45)), batch (its static `base` drawn by its deck's
 // batch), beacons [[x, y, z, size, colour, src]], seats [[x, y, z, yaw]] and pose (the hold.k of each slot), standin
 // (its stand-ins' modes), pick boxes, sound, demo / view / detail / cam (the shown states and the cameras of the gallery
@@ -427,58 +442,581 @@ KIND.frame = {
   onFx(D, dev, v, m) { if (m.kind === 'hollow_gem') dev.sm.kick = 1; },
 };
 
-// --- cocoon: a man-high shell of amber resin round her, an opening for the face, crystals budding
+// --- cocoon: the Lithic Cocoon (no pod round her: the coordinator's content-gate decision on WP-18's note 12, audit A3/A4).
+// An upright back-shell of ribbed amber resin and chitin behind her, a deep U open at its front and rooted to the floor by
+// its tendrils: low behind her legs (a long skirt's flare stands clear in front of it), rising at its sides into two
+// shoulder towers beyond her arms, its lips turned forward outside her. Its spine climbs out of the low middle and arches
+// back behind her head - clear of it however she tips it back or turns it, and of her hair however it swings - its ribs
+// reaching out to the towers, and it ends in a crown of chitin spurs above and behind her head. She stands in the open in
+// front of it, her front and her face free and clothed, held by flat resin bands that grow out of the segmented chitin
+// tracks on its lips: one low round her hips, one round her shins, and a clamp round each upper arm from the towers -
+// each fitted to her (her live model's own geometry, a stand-in's boxes), never through her, never across her chest.
+// Nothing of its static body comes near her, her clothes or her hair, at any height, build, mode or feeling her snapshot
+// carries (the people suite measures it against person.js's figures and the crowd's). Empty, the bands lie retracted in the
+// tracks. The geodes bud from the flanks, the towers and the crown and grow with st.grow and st.cr; the mineral the resin
+// draws from her bones creeps over the shell and up the spine in pale veins as they grow; a crack dims its light for a
+// moment.
+const CO_NOTCH = 0.72;          // the shell's top at its middle: under the lowest a braid or a tail swings behind her
+const CO_TOP = 1.88;            // the towers' tops (above the tallest woman's shoulders, beside her head)
+const CO_TH = 0.11;             // the shell's thickness
+const CO_ZE = 0.2;              // the depth of its lips, where its inner face has turned forward outside her
+const CO_TZ = CO_ZE + 0.024;    // the depth of the tracks running up the lips (the bands grow out of them)
+const coSS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// the outline's half-width: at its foot outside the widest hem, with room for the lips to turn forward round it; narrowing
+// to the hips; widening above into the towers beyond the broadest arms
+const coHalfW = (y) => 0.585 - 0.085 * coSS(0.05, 0.72, y) + 0.13 * coSS(0.72, 1.12, y) - 0.02 * coSS(1.5, 1.86, y);
+// where she can be (every woman 1.50-1.92 m, slim to the broadest, a long skirt's or a dress's flare, her arms and
+// shoulders, with the body language her snapshot carries - measured on person.js's figures): how far to each side the
+// inner face stands flat behind her before it turns forward to the lips, and how far back it stands (behind a hem's
+// flare below; above, behind her shoulders and arms and the tails or braids that swing back from the sides of a bowed head)
+const coClearW = (y) => 0.565 - 0.2 * y + (0.02 + 0.2 * y) * coSS(0.75, 1.1, y);
+const coBack = (y) => { const a = 0.455 - 0.196 * y, d = a - 0.39; return 0.5 * (a + 0.39 + Math.sqrt(d * d + 0.0009)); };
+// the inner face (toward her) and the outer face
+const coZin = (x, y) => { const b = coBack(y); return b - (b - CO_ZE) * coSS(coClearW(y), coHalfW(y), Math.abs(x)); };
+const coZout = (x, y) => { const u = x / coHalfW(y); return coZin(x, y) + CO_TH + 0.04 * (1 - Math.min(1, u * u)); };
+// the notch between the towers: the shell's top at |x|. Its walls lean out as they rise - clear of a head turning or tipped
+// back and of a tail or a braid swinging behind her, at every height; the towers' tops rounded, lower at their outer edges
+const CO_WALL = [[0, CO_NOTCH], [0.2, CO_NOTCH], [0.225, 0.8], [0.245, 0.9], [0.27, 1.0], [0.29, 1.12], [0.31, 1.25], [0.33, 1.34],
+  [0.355, 1.42], [0.38, 1.52], [0.405, 1.6], [0.43, 1.68], [0.45, 1.76], [0.47, 1.83], [0.5, 1.87], [0.53, CO_TOP], [0.57, CO_TOP],
+  [0.61, 1.84], [0.66, 1.74]];
+const coTop = (x) => {
+  const a = Math.abs(x), W = CO_WALL;
+  for (let i = 1; i < W.length; i++) if (a <= W[i][0]) { const p = W[i - 1], q = W[i]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); }
+  return W[W.length - 1][1];
+};
+// where a tower's inner wall stands at height y (the notch's half-width there)
+const coWallX = (y) => { let a = 0.2, b = 0.53; for (let i = 0; i < 26; i++) { const m = 0.5 * (a + b); if (coTop(m) < y) a = m; else b = m; } return b; };
+// the spine's path: up the low middle's back, out of it at the notch and arching back behind her head (a 1.92 m woman's
+// head tipped back in fear reaches 0.61 m behind her; a bowed head swings a braid or a tail 0.54 m back), to the crest
+const CO_SPINE = [[0, 0.24, 0.6], [0, 0.55, 0.555], [0, 0.8, 0.575], [0, 1.0, 0.645], [0, 1.15, 0.685], [0, 1.4, 0.72], [0, 1.65, 0.755],
+  [0, 1.86, 0.77], [0, 2.0, 0.745]];
+const CO_CROWN = [0, 2.04, 0.725];
+// the spine path's depth at height y (its centre line, piecewise straight between its points)
+const coSpineZ = (y) => {
+  const P = CO_SPINE;
+  if (y <= P[0][1]) return P[0][2];
+  for (let i = 1; i < P.length; i++) if (y <= P[i][1]) { const a = P[i - 1], b = P[i]; return a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1]); }
+  return P[P.length - 1][2];
+};
+// the spine's ribs out to the towers' backs (behind her head and hair: bowed backward, never nearer her than the spine)
+const CO_COSTAE = [[1.22, 0.36, 1.16], [1.55, 0.44, 1.49], [1.86, 0.52, 1.8]];
+// the crest: seven chitin spurs fanned from the spine's end above and behind her head [dx, dy, dz] of each tip
+const CO_SPURS = [[-0.52, 0.2, 0.06], [-0.4, 0.38, 0.03], [-0.2, 0.5, 0.0], [0, 0.56, -0.02], [0.2, 0.5, 0.0], [0.4, 0.38, 0.03], [0.52, 0.2, 0.06]];
+// the towers' horns: on from the tracks' tops, up, out and back (far outside her head)
+const coHorn = (s) => [[s * 0.636, 1.72, CO_TZ], [s * 0.645, 1.86, 0.26], [s * 0.67, 1.98, 0.34], [s * 0.7, 2.03, 0.46], [s * 0.71, 1.97, 0.55]];
+// the geodes' nine sites [x, y, z, out x, out y, out z]: the low flanks and the towers' flanks (on the outer face, budding
+// outward and back), the towers' tops and the crest (seeded order: a cocoon's clusters bud where its own seed says)
+const coSite = (x, y, ox, oy, oz) => [x, y, coZout(x, y) + 0.005, ox, oy, oz];
+const CO_SITES = [coSite(-0.49, 0.4, -0.75, 0.2, 0.6), coSite(0.49, 0.48, 0.75, 0.2, 0.6), coSite(-0.6, 1.08, -1, 0.25, 0.4),
+  coSite(0.6, 1.16, 1, 0.25, 0.4), [-0.55, CO_TOP + 0.01, 0.45, -0.45, 0.9, 0.15], [0.55, CO_TOP + 0.01, 0.45, 0.45, 0.9, 0.15],
+  [0, 2.11, 0.765, 0, 1, 0.15], [-0.13, 2.09, 0.75, -0.6, 0.75, 0], [0.14, 2.1, 0.76, 0.6, 0.75, 0.05]];
+// the pale veins of drawn mineral (bone, revealed with the growth: aT 0 at their roots .. 1 at the geodes): over the
+// inner face up the low flanks and the towers, and over the low middle and up the spine's front to the crest
+// (a point [x, y] on the inner face, or [x, y, 's'] on the spine's front)
+const coVein = (pts) => pts.map((p) => [p[0], p[1], p[2] === 's' ? coSpineZ(p[1]) - 0.062 : coZin(p[0], p[1]) + 0.004]);
+const CO_VEINS = [
+  coVein([[-0.45, 0.14], [-0.47, 0.4], [-0.5, 0.68], [-0.555, 0.98], [-0.57, 1.33], [-0.56, 1.72]]),
+  coVein([[0.43, 0.18], [0.46, 0.45], [0.5, 0.74], [0.56, 1.04], [0.57, 1.4], [0.56, 1.76]]),
+  coVein([[-0.14, 0.3], [-0.1, 0.55], [-0.045, 0.7], [-0.02, 0.8, 's'], [-0.03, 1.2, 's'], [-0.05, 1.65, 's'], [-0.09, 1.98, 's']]),
+  coVein([[0.13, 0.36], [0.09, 0.6], [0.04, 0.705], [0.02, 0.82, 's'], [0.03, 1.4, 's'], [0.05, 1.8, 's'], [0.1, 2.0, 's']]),
+];
+// the sheet's columns across (fractions of its half-width): close where the notch's walls rise into the towers and where
+// the lips turn forward
+const CO_U = [-1, -0.96, -0.91, -0.86, -0.8, -0.74, -0.68, -0.62, -0.56, -0.5, -0.45, -0.415, -0.39, -0.2, 0,
+  0.2, 0.39, 0.415, 0.45, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.86, 0.91, 0.96, 1];
+const CO_UF = [-1, -0.94, -0.86, -0.76, -0.66, -0.56, -0.47, -0.415, -0.39, -0.2, 0, 0.2, 0.39, 0.415, 0.47, 0.56, 0.66, 0.76, 0.86, 0.94, 1];
+// the top of the sheet's column u: the height where it meets the outline (y = coTop(u * coHalfW(y)))
+function coColTop(u) {
+  let a = 0, b = 2.2;
+  for (let i = 0; i < 40; i++) { const m = 0.5 * (a + b); if (coTop(u * coHalfW(m)) > m) a = m; else b = m; }
+  return 0.5 * (a + b);
+}
+// a thick curved sheet of the shell: its inner face (toward her), its outer face, its sides and its notched top; uv in
+// metres (the resin's ribs run across it, one every 0.11 m of height)
+function cocoonShellGeo(q = 1) {
+  const U = q < 1 ? CO_UF : CO_U, nu = U.length - 1, nv = Math.max(6, Math.round(16 * q)), pos = [], uv = [], idx = [];
+  const tops = U.map(coColTop);
+  const at = (i, v, outer) => {
+    const y = v * tops[i], x = U[i] * coHalfW(y);
+    return [x, y, outer ? coZout(x, y) : coZin(x, y)];
+  };
+  const sheet = (outer) => {
+    const o = pos.length / 3;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i, j / nv, outer); pos.push(p[0], p[1], p[2]); uv.push(p[0], p[1]); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = o + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+      if (outer) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+    }
+  };
+  sheet(false); sheet(true);
+  // the rims: the two sides (u -1, u 1) and the top (v 1), inner edge to outer edge
+  const rim = (n, P, flip) => {
+    const o = pos.length / 3;
+    for (let k = 0; k <= n; k++) { const a = P(k, false), b = P(k, true); pos.push(a[0], a[1], a[2], b[0], b[1], b[2]); uv.push(k / n * 2, 0, k / n * 2, CO_TH); }
+    for (let k = 0; k < n; k++) { const a = o + k * 2, b = a + 1, c = a + 2, d = a + 3; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+  };
+  rim(nv, (k, outer) => at(0, k / nv, outer), false);
+  rim(nv, (k, outer) => at(nu, k / nv, outer), true);
+  rim(nu, (k, outer) => at(k, 1, outer), false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// a point on the shell's outer face, lifted off it by `lift`
+const coOn = (x, y, lift) => [x, y, coZout(x, y) + lift];
+
+// ---- the bands: one owned geometry of four flat resin ribbons (the hip band, the shin band, the left and the right arm
+// clamps), each swept along its path in the device's frame and rewritten in place when the fit or the reach changes
+const CO_NB = 4;
+const CO_RINGS = [28, 26, 16, 16];
+// the band's section [out, up] (units of its half-thickness and half-height): a flat strap, a bead along each edge
+const CO_PROF = [[1, 0], [0.9, 0.86], [0.25, 1], [-0.65, 0.92], [-1, 0.45], [-1, -0.45], [-0.65, -0.92], [0.25, -1], [0.9, -0.86]];
+const CO_NP = CO_PROF.length;
+const CO_PN = CO_PROF.map((p, j) => {                                  // the section's outward normals
+  const a = CO_PROF[(j + CO_NP - 1) % CO_NP], b = CO_PROF[(j + 1) % CO_NP], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+  return [ty / l, -tx / l];
+});
+const CO_PER = (() => { let l = 0; for (let j = 0; j < CO_NP; j++) { const a = CO_PROF[j], b = CO_PROF[(j + 1) % CO_NP]; l += Math.hypot(b[0] - a[0], b[1] - a[1]); } return l; })();
+// each band's path runs from where it grows (its root) toward its tip; K: which way its outward side turns from its
+// tangent (the hip band and the left clamp go round her clockwise seen from above, the shin band and the right clamp
+// the other way)
+const CO_K = [-1, 1, -1, 1];
+const CO_DENSE = 64;            // points of a band's whole path
+const CO_TB = 0.011;            // a band's half-thickness
+const CO_GAP = 0.009;           // how far a band keeps off her
+const CO_STUB = 0.035;          // what shows of a band retracted into its track
+const CO_BEND = 0.12;           // metres of ring spacing a radian of a band's turn is worth
+const CO_REACH = [2.2, 1.6];    // seconds for the bands to reach round her / to draw back
+// where each band holds her, in skin pixels from her joints: the hips (low on the pelvis, under the elbows of the
+// broadest arms), the shins (mid-shin) and the upper arms (below the deltoid, under the lowest a bowed head reaches)
+const CO_SLAB = [[1.4, 2.7], [-3.8, -2.6], [-3.3, -2.2], [-3.3, -2.2]];
+// scratch for the fit (made once: a fit runs when her figure changes, never in steady state)
+const CO_Q = new THREE.Vector3(), CO_M4 = new THREE.Matrix4();
+const CO_CA = new Float64Array(36), CO_CB = new Float64Array(36);     // a clipped polygon (12 points)
+let CO_VB = new Float32Array(3 * 4096);                               // a mesh's vertices in the device's frame
+const CO_BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+const CO_FACES = [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [0, 4, 5], [0, 5, 1], [3, 2, 6], [3, 6, 7], [0, 3, 7], [0, 7, 4], [1, 5, 6], [1, 6, 2]];
+const CO_HOLD = { k: 'cocoon', m: 'endure', sg: 0, sa: 0, ey: 1, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
+
+// the bands' geometry for a device (its own: freed with it)
+function coBandGeo() {
+  let nv = 0, ni = 0;
+  for (let b = 0; b < CO_NB; b++) { nv += CO_RINGS[b] * (CO_NP + 1); ni += (CO_RINGS[b] - 1) * CO_NP * 6; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint16Array(ni);
+  let o = 0, ii = 0;
+  for (let b = 0; b < CO_NB; b++) {
+    const R = CO_RINGS[b], ring = CO_NP + 1, flip = CO_K[b] > 0;
+    for (let i = 0; i + 1 < R; i++) for (let j = 0; j < CO_NP; j++) {
+      const a = o + i * ring + j, bb = a + 1, c = a + ring, d = c + 1;
+      if (flip) { idx[ii++] = a; idx[ii++] = c; idx[ii++] = bb; idx[ii++] = bb; idx[ii++] = c; idx[ii++] = d; }
+      else { idx[ii++] = a; idx[ii++] = bb; idx[ii++] = c; idx[ii++] = bb; idx[ii++] = d; idx[ii++] = c; }
+    }
+    o += R * ring;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
+  return g;
+}
+// Sutherland-Hodgman: the points of polygon A (n of them) on the kept side of a plane (axis 0 x, 1 y, 2 z; sg 1 keeps
+// >= v, -1 keeps <= v) into B; their count
+function coClip(A, n, B, axis, sg, v) {
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, ai = i * 3, aj = j * 3, da = sg * (A[ai + axis] - v), db = sg * (A[aj + axis] - v);
+    if (da >= 0 && m < 12) { B[m * 3] = A[ai]; B[m * 3 + 1] = A[ai + 1]; B[m * 3 + 2] = A[ai + 2]; m++; }
+    if ((da >= 0) !== (db >= 0) && m < 12) {
+      const t = da / (da - db);
+      B[m * 3] = A[ai] + (A[aj] - A[ai]) * t; B[m * 3 + 1] = A[ai + 1] + (A[aj + 1] - A[ai + 1]) * t; B[m * 3 + 2] = A[ai + 2] + (A[aj + 2] - A[ai + 2]) * t;
+      m++;
+    }
+  }
+  return m;
+}
+// one triangle (three points of P from offsets i0, i1, i2) into each band's slab (the bands in `mask`, a bit a band):
+// the extents of what lies in it
+function coTri(Bd, P, i0, i1, i2, mask) {
+  const y0 = Math.min(P[i0 + 1], P[i1 + 1], P[i2 + 1]), y1 = Math.max(P[i0 + 1], P[i1 + 1], P[i2 + 1]);
+  for (let b = 0; b < CO_NB; b++) {
+    const s0 = Bd.sy0[b], s1 = Bd.sy1[b];
+    if (!(mask & (1 << b)) || y1 < s0 || y0 > s1) continue;
+    const A = CO_CA, C = CO_CB;
+    A[0] = P[i0]; A[1] = P[i0 + 1]; A[2] = P[i0 + 2]; A[3] = P[i1]; A[4] = P[i1 + 1]; A[5] = P[i1 + 2]; A[6] = P[i2]; A[7] = P[i2 + 1]; A[8] = P[i2 + 2];
+    let n = coClip(A, 3, C, 1, 1, s0);
+    if (n < 1) continue;
+    n = coClip(C, n, A, 1, -1, s1);
+    if (n < 1) continue;
+    let Q = A;
+    if (b >= 2) { n = coClip(A, n, C, 0, b === 2 ? -1 : 1, b === 2 ? -Bd.xin : Bd.xin); Q = C; if (n < 1) continue; }
+    const o = b * 4, E = Bd.ext;
+    for (let k = 0; k < n; k++) {
+      const x = Q[k * 3], z = Q[k * 3 + 2];
+      if (x < E[o]) E[o] = x; if (x > E[o + 1]) E[o + 1] = x; if (z < E[o + 2]) E[o + 2] = z; if (z > E[o + 3]) E[o + 3] = z;
+    }
+    Bd.cnt[b]++;
+  }
+}
+// her live model's every mesh, triangle by triangle, in the device's frame (a fit's scan: module state, no closure made)
+let CO_SD = null, CO_SDEV = null, CO_SBD = null;
+function coScanMesh(o) {
+  if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+  const pa = o.geometry.attributes.position, n = pa.count, ix = o.geometry.index;
+  if (CO_VB.length < n * 3) CO_VB = new Float32Array(n * 3 + 3072);
+  const P = CO_VB, D = CO_SD, dev = CO_SDEV;
+  for (let i = 0; i < n; i++) {
+    CO_Q.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+    D._toLocal(dev, CO_Q, CO_Q);
+    P[i * 3] = CO_Q.x; P[i * 3 + 1] = CO_Q.y; P[i * 3 + 2] = CO_Q.z;
+  }
+  const nt = ix ? ix.count / 3 : n / 3;
+  for (let t = 0; t < nt; t++) {
+    const a = ix ? ix.getX(t * 3) : t * 3, b = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, c = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
+    coTri(CO_SBD, P, a * 3, b * 3, c * 3, 15);
+  }
+}
+// a stand-in's boxes (standins.js's Figure, posed in the cocoon at the seat) into the slabs in `only` (a bit a band)
+function coScanFigure(Bd, F, only) {
+  const T = F.boxes, P = CO_VB;
+  for (let k = 0; k < T.length / 7; k++) {
+    const j = T[k * 7], M = F.J[j];
+    if (!M || j === 5) continue;                                       // (the head and its hair: never in a band's way)
+    for (let c = 0; c < 8; c++) {
+      const s = CO_BOX[c];
+      CO_Q.set(T[k * 7 + 1] + s[0] * T[k * 7 + 4] / 2, T[k * 7 + 2] + s[1] * T[k * 7 + 5] / 2, T[k * 7 + 3] + s[2] * T[k * 7 + 6] / 2).applyMatrix4(M);
+      P[c * 3] = CO_Q.x; P[c * 3 + 1] = CO_Q.y; P[c * 3 + 2] = CO_Q.z;
+    }
+    for (let f = 0; f < 12; f++) { const q = CO_FACES[f]; coTri(Bd, P, q[0] * 3, q[1] * 3, q[2] * 3, only); }
+  }
+}
+// standins.js's Figure posed in the cocoon at the seat (the tile's g.sc when it has one), for the look `str` (a tile look,
+// or null: the default woman)
+function coPose(Bd, dev, str) {
+  const F = Bd.fig, sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc[0] : null, st = KIND.cocoon.seats[0];
+  F.reset(parseLook(str, dev.key + '#0'), 0);
+  if (Array.isArray(sc) && sc.length >= 4 && Number.isFinite(sc[1])) F.world.makeTranslation(0, sc[1], 0);
+  else F.world.makeTranslation(st[0], st[1], st[2]);
+  F.pose(CO_HOLD, 0);
+  return F;
+}
+// a quadratic Bezier (or a line: the control at its middle) from (ax, az) by (cx, cz) to (bx, bz) into the dense path
+// from point k0 to k1 (inclusive)
+function coBez(Bd, b, k0, k1, ax, az, cx, cz, bx, bz) {
+  const D = Bd.dense, y = Bd.y[b];
+  for (let k = k0; k <= k1; k++) {
+    const t = k1 > k0 ? (k - k0) / (k1 - k0) : 1, u = 1 - t, o = (b * CO_DENSE + k) * 3;
+    D[o] = u * u * ax + 2 * u * t * cx + t * t * bx; D[o + 1] = y; D[o + 2] = u * u * az + 2 * u * t * cz + t * t * bz;
+  }
+}
+// a quarter circle about (cx, cz), radius r, from angle a0 to a1 (radians from +x toward +z)
+function coArc(Bd, b, k0, k1, cx, cz, r, a0, a1) {
+  const D = Bd.dense, y = Bd.y[b];
+  for (let k = k0; k <= k1; k++) {
+    const t = k1 > k0 ? (k - k0) / (k1 - k0) : 1, a = a0 + (a1 - a0) * t, o = (b * CO_DENSE + k) * 3;
+    D[o] = cx + r * Math.cos(a); D[o + 1] = y; D[o + 2] = cz + r * Math.sin(a);
+  }
+}
+// a band's path from its fitted extents: a wrap round her (the hip and shin bands) from one track to the other, or a clamp
+// from its tower round the outside and the front of her upper arm to a tip short of her chest - each kept GAP + its half-
+// thickness off her section's box, its corners rounded by exactly that (so nothing of her is ever inside it)
+function coPath(Bd, b) {
+  const E = Bd.ext, o4 = b * 4, off = CO_GAP + CO_TB, x0 = E[o4], x1 = E[o4 + 1], z0 = E[o4 + 2], z1 = E[o4 + 3];
+  const F = z0 - off, r = off;
+  if (b < 2) {
+    // from the left track (the hip band) or the right one (the shin band): out along the flank, forward down her side,
+    // across her front, back up the other side into the other track
+    const tw = coHalfW(Bd.y[b]) + 0.014, L = x0 - off, R = x1 + off, xa = Math.min(-tw, L), xb = Math.max(tw, R);
+    const za = CO_TZ, zs = za - Math.min(0.09, 0.45 * (za - F - r));
+    const n = CO_DENSE;   // 0..9 bezier, 10..17 side, 18..23 corner, 24..39 front, 40..45 corner, 46..53 side, 54..63 bezier
+    if (b === 0) {
+      coBez(Bd, b, 0, 9, xa, za, L, za, L, zs); coBez(Bd, b, 10, 17, L, zs - (zs - F - r) / 8, L, (zs + F + r) / 2, L, F + r);
+      coArc(Bd, b, 18, 23, L + r, F + r, r, Math.PI, Math.PI * 1.5); coBez(Bd, b, 24, 39, L + r + (R - L - 2 * r) / 16, F, (L + R) / 2, F, R - r, F);
+      coArc(Bd, b, 40, 45, R - r, F + r, r, Math.PI * 1.5, Math.PI * 2); coBez(Bd, b, 46, 53, R, F + r + (zs - F - r) / 8, R, (zs + F + r) / 2, R, zs);
+      coBez(Bd, b, 54, n - 1, R, zs + 0.001, R, za, xb, za);
+    } else {
+      coBez(Bd, b, 0, 9, xb, za, R, za, R, zs); coBez(Bd, b, 10, 17, R, zs - (zs - F - r) / 8, R, (zs + F + r) / 2, R, F + r);
+      coArc(Bd, b, 18, 23, R - r, F + r, r, 0, -Math.PI / 2); coBez(Bd, b, 24, 39, R - r - (R - L - 2 * r) / 16, F, (L + R) / 2, F, L + r, F);
+      coArc(Bd, b, 40, 45, L + r, F + r, r, -Math.PI / 2, -Math.PI); coBez(Bd, b, 46, 53, L, F + r + (zs - F - r) / 8, L, (zs + F + r) / 2, L, zs);
+      coBez(Bd, b, 54, n - 1, L, zs + 0.001, L, za, xa, za);
+    }
+  } else {
+    // from its tower: forward round the outside of her upper arm, across its front, inward to a tip clear of her chest
+    const s = b === 2 ? -1 : 1, O = s > 0 ? x1 + off : x0 - off, I = s * Bd.xin;
+    const xr = s * Math.max(coHalfW(Bd.y[b]) + 0.002, s * O), zr = CO_TZ, zs = zr - Math.min(0.08, 0.45 * (zr - F - r));
+    const n = CO_DENSE;   // 0..15 bezier, 16..27 side, 28..35 corner, 36..63 front to the tip
+    coBez(Bd, b, 0, 15, xr, zr, O, zr, O, zs);
+    coBez(Bd, b, 16, 27, O, zs - (zs - F - r) / 12, O, (zs + F + r) / 2, O, F + r);
+    if (s > 0) coArc(Bd, b, 28, 35, O - r, F + r, r, 0, -Math.PI / 2); else coArc(Bd, b, 28, 35, O + r, F + r, r, Math.PI, Math.PI * 1.5);
+    const xf = O - s * r, step = (xf - I) / 28;
+    coBez(Bd, b, 36, n - 1, xf - step, F, (xf - step + I) / 2, F, I, F);
+  }
+  // its length along the way, and a length weighted by how much it turns (the rings are spaced evenly in that: close in
+  // its bends, so the ribbon follows a corner rounded only GAP + its half-thickness off her and never cuts it)
+  const D = Bd.dense, C = Bd.cum, Wc = Bd.wcum, o = b * CO_DENSE;
+  let L = 0, Wt = 0;
+  C[o] = 0; Wc[o] = 0;
+  for (let k = 1; k < CO_DENSE; k++) {
+    const a = (o + k - 1) * 3, c = a + 3, ds = Math.hypot(D[c] - D[a], D[c + 2] - D[a + 2]);
+    let turn = 0;
+    if (k >= 2) {
+      const z = a - 3, ux = D[a] - D[z], uz = D[a + 2] - D[z + 2], vx = D[c] - D[a], vz = D[c + 2] - D[a + 2];
+      if ((ux * ux + uz * uz) > 1e-12 && ds > 1e-6) turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
+    }
+    L += ds; Wt += ds + CO_BEND * turn;
+    C[o + k] = L; Wc[o + k] = Wt;
+  }
+  Bd.len[b] = L;
+}
+// the fit: who the bands hold - her live model (its own triangles, every piece she wears), or a stand-in's boxes (the
+// tile's look: standins.js's Figure in the cocoon pose), or (empty, never fitted) the default woman - her joints for the
+// bands' heights, her section in each band's slab, the four paths
+function coFit(D, dev, v, m, lk) {
+  const Bd = v.bands;
+  let s, hipsY, kneeY, shY, chestW;
+  if (m) {
+    const j = m.j;
+    s = m.s; chestW = m.B.chestW;
+    hipsY = D._toLocal(dev, j.hips.getWorldPosition(CO_Q), CO_Q).y;
+    kneeY = j.kneeL ? D._toLocal(dev, j.kneeL.getWorldPosition(CO_Q), CO_Q).y : hipsY - m.B.thighLen * s;
+    shY = j.shoulderL ? D._toLocal(dev, j.shoulderL.getWorldPosition(CO_Q), CO_Q).y : hipsY + (m.B.hipsH + m.B.waistH + m.B.chestH - 1.5) * s;
+    Bd.hx = j.hips.matrixWorld.elements[12]; Bd.hy = j.hips.matrixWorld.elements[13]; Bd.hz = j.hips.matrixWorld.elements[14];
+  } else {
+    const F = coPose(Bd, dev, typeof lk === 'string' ? lk : null);
+    s = F.M.s; chestW = F.M.B.chestW;
+    hipsY = F.J[1].elements[13]; kneeY = F.J[12].elements[13]; shY = (F.J[6].elements[13] + F.J[7].elements[13]) / 2;
+  }
+  for (let b = 0; b < CO_NB; b++) {
+    const hy = b === 0 ? hipsY : b === 1 ? kneeY : shY;
+    Bd.sy0[b] = hy + CO_SLAB[b][0] * s; Bd.sy1[b] = hy + CO_SLAB[b][1] * s;
+    Bd.y[b] = (Bd.sy0[b] + Bd.sy1[b]) / 2; Bd.hb[b] = (Bd.sy1[b] - Bd.sy0[b]) / 2;
+    Bd.ext[b * 4] = Infinity; Bd.ext[b * 4 + 1] = -Infinity; Bd.ext[b * 4 + 2] = Infinity; Bd.ext[b * 4 + 3] = -Infinity;
+    Bd.cnt[b] = 0;
+  }
+  Bd.xin = (chestW / 2 + 0.6) * s;                                       // her chest's side and its clothes, and a little more
+  if (m && m.group) {
+    CO_SD = D; CO_SDEV = dev; CO_SBD = Bd;
+    m.group.traverse(coScanMesh);
+    CO_SD = CO_SDEV = CO_SBD = null;
+  }
+  let missing = 0;
+  for (let b = 0; b < CO_NB; b++) if (!Bd.cnt[b]) missing |= 1 << b;
+  if (missing) {
+    // (no triangles of hers in a slab - a stand-in, or a model with no meshes: the Figure's boxes, of her height when the
+    // model has one)
+    const F = m ? coPose(Bd, dev, lookString({ skin: 0, hair: 0, hl: 0, top: 0, sl: 2, bot: 0, bk: 0, shoe: 0, b: 0, seed: 0,
+      h: Math.round(cl(fin(m.dims && m.dims.H, 1.65), 1.4, 2.0) * 100) })) : Bd.fig;
+    coScanFigure(Bd, F, missing);
+  }
+  for (let b = 0; b < CO_NB; b++) {
+    const o = b * 4;
+    if (!(Bd.ext[o] < Bd.ext[o + 1])) { Bd.ext[o] = b === 3 ? Bd.xin : -0.2; Bd.ext[o + 1] = b === 2 ? -Bd.xin : 0.2; Bd.ext[o + 2] = -0.12; Bd.ext[o + 3] = 0.12; }
+    coPath(Bd, b);
+  }
+  Bd.fitted = true;
+  Bd.wrote = -1;
+}
+// the four ribbons written along their paths as far as they reach (ext 0: retracted, a stub at the track; 1: round her)
+function coWrite(Bd, ext) {
+  const P = Bd.pos, N = Bd.nor, U = Bd.uvA, Dn = Bd.dense, C = Bd.cum;
+  let v = 0;
+  for (let b = 0; b < CO_NB; b++) {
+    const R = CO_RINGS[b], L = Bd.len[b], hb = Bd.hb[b], k = CO_K[b], base = b * CO_DENSE, Wc = Bd.wcum;
+    const reach = CO_STUB + (L - CO_STUB) * ext, dock = b < 2 ? coSS(0.93, 1, ext) : 0;
+    // the weighted length at its reach; each ring at its share of that, back to a length along the path
+    let kr = 0;
+    while (kr < CO_DENSE - 2 && C[base + kr + 1] < reach) kr++;
+    const cr0 = C[base + kr], cr1 = C[base + kr + 1];
+    const wReach = Wc[base + kr] + (Wc[base + kr + 1] - Wc[base + kr]) * (cr1 > cr0 ? cl((reach - cr0) / (cr1 - cr0), 0, 1) : 0);
+    let seg = 0, sw = 0;
+    for (let i = 0; i < R; i++) {
+      const wt = wReach * i / (R - 1);
+      while (sw < CO_DENSE - 2 && Wc[base + sw + 1] < wt) sw++;
+      const w0 = Wc[base + sw], w1 = Wc[base + sw + 1];
+      const sv = Math.min(reach, C[base + sw] + (C[base + sw + 1] - C[base + sw]) * (w1 > w0 ? cl((wt - w0) / (w1 - w0), 0, 1) : 0));
+      while (seg < CO_DENSE - 2 && C[base + seg + 1] < sv) seg++;
+      const c0 = C[base + seg], c1 = C[base + seg + 1], t = c1 > c0 ? cl((sv - c0) / (c1 - c0), 0, 1) : 0;
+      const a = (base + seg) * 3, bq = a + 3;
+      const px = Dn[a] + (Dn[bq] - Dn[a]) * t, py = Dn[a + 1], pz = Dn[a + 2] + (Dn[bq + 2] - Dn[a + 2]) * t;
+      let tx = Dn[bq] - Dn[a], tz = Dn[bq + 2] - Dn[a + 2];
+      const tl = Math.sqrt(tx * tx + tz * tz) || 1;
+      tx /= tl; tz /= tl;
+      const nx = -tz * k, nz = tx * k;                                  // its outward side, level
+      // flared where it grows out of the track (and, reaching all the way, where it docks in the other one); tapering to
+      // its tip while it grows round her (a clamp always ends in a tip)
+      const fromRoot = sv, toTip = reach - sv;
+      // (its inner face, toward her, keeps to the path less its half-thickness - only the tip's taper moves it; the flares
+      // and a ridge every 7.5 cm swell its outer face alone: a segmented strap)
+      const taper = (1 - dock) * (0.3 + 0.7 * coSS(0, 0.05, toTip)) + dock;
+      const flare = 1 + 0.45 * (1 - coSS(0, 0.06, fromRoot)) + dock * 0.45 * (1 - coSS(0, 0.06, toTip));
+      const rid = Math.cos(TAU * sv / 0.075), ridge = rid > 0 ? rid * rid * rid * rid * rid * rid : 0;
+      const tb = CO_TB * taper, to = tb * flare * (1 + 0.32 * ridge), hh = hb * (0.75 + 0.25 * taper);
+      for (let j = 0; j <= CO_NP; j++) {
+        const p = CO_PROF[j % CO_NP], q = CO_PN[j % CO_NP], o3 = v * 3, o2 = v * 2, t = p[0] > 0 ? to : tb;
+        P[o3] = px + nx * p[0] * t; P[o3 + 1] = py + p[1] * hh; P[o3 + 2] = pz + nz * p[0] * t;
+        const ny = q[1] * tb / Math.max(1e-4, hh), nl = Math.sqrt(q[0] * q[0] + ny * ny) || 1;
+        N[o3] = nx * q[0] / nl; N[o3 + 1] = ny / nl; N[o3 + 2] = nz * q[0] / nl;
+        U[o2] = j / CO_NP * CO_PER * (CO_TB + hb); U[o2 + 1] = sv;
+        v++;
+      }
+    }
+  }
+  const g = Bd.geo;
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.uv.needsUpdate = true;
+  Bd.wrote = ext;
+}
+// is the cocoon holding someone (a live woman, or the tile's stand-in)?
+const coHeld = (dev, e) => !!e || (dev.occ.length > 0 && dev.occ[0] !== null && dev.occ[0] !== undefined && dev.occ[0] !== false);
+// the bands' frame: whom they hold (a fit when that changes, again as her pose settles, and when she has moved), how far
+// they reach (growing round her as she is put in, drawing back into the tracks when she is gone), rewritten as they move
+function coBands(D, dev, v, f, e) {
+  const Bd = v.bands, held = coHeld(dev, e);
+  const m = held ? D._model(e) : null;
+  if (m) {
+    const mw = m.j.hips.matrixWorld.elements;
+    Bd.settle += f.dt;
+    const moved = Math.abs(mw[12] - Bd.hx) + Math.abs(mw[13] - Bd.hy) + Math.abs(mw[14] - Bd.hz) > 0.03;
+    if (Bd.src !== m || Bd.srcB !== m.B) { Bd.src = m; Bd.srcB = m.B; Bd.srcLk = null; Bd.settle = 0; Bd.n = 0; coFit(D, dev, v, m, null); }
+    else if ((Bd.n === 0 && Bd.settle > 0.5) || (Bd.n === 1 && Bd.settle > 1.2) || moved) { Bd.n++; coFit(D, dev, v, m, null); }
+  } else if (held) {
+    const lk = dev.lk.length && typeof dev.lk[0] === 'string' ? dev.lk[0] : '';
+    if (Bd.src !== null || Bd.srcLk !== lk || Bd.srcF !== dev.f || !Bd.fitted) { Bd.src = null; Bd.srcB = null; Bd.srcLk = lk; Bd.srcF = dev.f; coFit(D, dev, v, null, lk || null); }
+  } else if (!Bd.fitted) coFit(D, dev, v, null, null);
+  // how far they reach: eased both ways (seconds CO_REACH), the first frame of a device built round her already there
+  const want = held ? 1 : 0;
+  if (Bd.first) { Bd.first = false; Bd.ph = want; }
+  else if (Bd.ph !== want) Bd.ph = want > Bd.ph ? Math.min(1, Bd.ph + f.dt / CO_REACH[0]) : Math.max(0, Bd.ph - f.dt / CO_REACH[1]);
+  const ext = coSS(0, 1, Bd.ph);
+  if (Bd.wrote !== ext) coWrite(Bd, ext);
+  return m;
+}
 KIND.cocoon = {
-  at: [0, 1.0, 0],
-  tier: 'standard', batch: true, far: true,
+  at: [0, 1.05, 0.12],
+  tier: 'standard', batch: true, far: true, ownGlow: true,
   seats: [[0, 0.0625, 0, 0]], pose: 'cocoon', standin: { on: 'endure', off: 'endure', night: 'doze', mix: [['claustro', 0.2], ['despair', 0.1]] },
   demo: { st: { grow: 0.7, cr: 7 }, occ: 1 }, reads: ['grow', 'cr'],
-  view: [1.1, 3.6, 0.1, 0.55, 2.4], detail: [0, 1.55, 0, 1.6, 0.25, 0.05], cam: [4.2, 1.6, -0.1],
-  beacons: [[0, 1.05, 0, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK]],
-  pick: [[-0.5, 0, -0.46, 0.5, 2.42, 0.46]],
-  budget: { draws: 5, drawsFar: 2, tris: 4000 },
+  view: [1.15, 3.9, 0.1, 0.55, 2.4], detail: [0, 1.0, 0.02, 2.0, 0.35, 0.1], cam: [4.4, 1.6, -0.1],
+  beacons: [[0, 1.0, 0.42, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK], [0, 2.2, 0.76, 0.6, BEACON.resin, (d) => 0.5 * d.sm.grow * d.glowK]],
+  pick: [[-0.7, 0, -0.4, 0.7, 2.62, 0.92]],
+  budget: { draws: 4, drawsFar: 2, tris: 13500 },
   parts(q) {
-    const chitin = [], flesh = q < 1 ? chitin : [];
-    chitin.push(torus(0.4, 0.06, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 24));
-    for (let k = 0; k < 7; k++) {
-      const a = k / 7 * TAU + 0.3, c = Math.cos(a), s = Math.sin(a);
-      (k % 2 ? flesh : chitin).push(tube([[c * 0.36, 0.16, s * 0.3], [c * 0.55, 0.07, s * 0.46], [c * 0.72, 0.02, s * 0.62], [c * 0.86, 0.0, s * 0.78]],
-        0.05, 0.012, { radial: 6 }));
+    const far = q < 1, hero = q >= 0.7;
+    const resin = [], chitin = [], bone = [], cart = far ? bone : [], sinew = far ? chitin : [], glow = [];
+    // the back-shell: one thick sheet of ribbed resin behind her, a U open at its front, its foot on the floor
+    resin.push(cocoonShellGeo(q));
+    // ribs of chitin round its back, clasping its lips (the shell's bones, holding the resin): three round the low middle,
+    // three round each tower
+    const rib = (y, x0, x1, endL, endR) => {
+      const pts = [];
+      if (endL) pts.push([x0 + 0.03, y + 0.01, coZin(x0 + 0.03, y) - 0.006], [x0 - 0.016, y + 0.006, CO_ZE + 0.03]);
+      for (let k = 0; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8; pts.push(coOn(x, y - 0.012 * Math.sin(k / 8 * Math.PI), 0.012)); }
+      if (endR) pts.push([x1 + 0.016, y + 0.006, CO_ZE + 0.03], [x1 - 0.03, y + 0.01, coZin(x1 - 0.03, y) - 0.006]);
+      chitin.push(sweep(pts, (t) => 0.034 * (0.78 + 0.22 * Math.sin(Math.PI * t)), { profile: FLAT(0.32), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 10 : 5, cap: true, q }));
+    };
+    for (const y of [0.2, 0.42, 0.62]) rib(y, -coHalfW(y), coHalfW(y), true, true);
+    for (const y of far ? [1.1, 1.55] : [1.05, 1.35, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y), x0 = coWallX(y) + 0.012; rib(y, s < 0 ? -w : x0, s < 0 ? -x0 : w, s < 0, s > 0); }
+    // the tracks: a knuckled chitin conduit up each lip (the bands' roots in it), running on into the tower's horn; a seam
+    // of the hive's light in the groove beside it, on the inner face
+    for (const s of [-1, 1]) {
+      const pts = [];
+      for (let k = 0; k <= 10; k++) { const y = 0.05 + 1.67 * k / 10; pts.push([s * (coHalfW(y) + 0.014), y, CO_TZ]); }
+      chitin.push(tube(pts, 0.029, 0.025, { radial: 7, knot: 0.11, cap: true }));
+      chitin.push(sweep(coHorn(s), (t) => 0.028 * (1 - 0.82 * Math.pow(t, 0.9)), { radial: hero ? 8 : 5, segs: hero ? 12 : 5, cap: true, q, knot: hero ? 0.09 : 0 }));
+      if (!far) glow.push(tube(pts.map((p) => { const x = p[0] - s * 0.026; return [x, p[1], coZin(x, p[1]) - 0.003]; }), 0.0045, 0.0045, { radial: 3, cap: true }));
+      // the tower's crest: a knot of bone where the track turns into the horn
+      bone.push(boneKnot([s * 0.625, 1.75, 0.25], 0.05, { seed: s > 0 ? 7 : 9, lobes: 5, q: q * 0.6 }));
+      // the foot: the low middle's root flaring into the floor behind her
+      chitin.push(rootFlare([s * 0.3, 0, 0.53], [0, 1, 0], 0.07, { h: 0.22, spread: 2.4, roots: 0, seg: 12, nv: 6, q }));
+      // spines down the tower's outer edge, raking back (the shell's own dorsal row)
+      for (let k = 0; k < (far ? 2 : 4); k++) {
+        const y = 0.95 + 0.21 * k * (far ? 2 : 1), w = coHalfW(y), z = CO_ZE + 0.07, len = 0.09 + 0.03 * Math.sin(k * 1.7);
+        chitin.push(sweep([[s * (w + 0.02), y, z], [s * (w + 0.06), y + 0.02, z + len * 0.6], [s * (w + 0.08), y + 0.035, z + len]], (t) => 0.016 * (1 - 0.85 * t),
+          { radial: hero ? 5 : 3, segs: hero ? 4 : 2, cap: true, q }));
+      }
     }
-    for (let k = 0; k < 3; k++) {                                          // tendrils binding the crown of the shell
-      const a = k / 3 * TAU;
-      flesh.push(tube([[Math.cos(a) * 0.2, 1.98, Math.sin(a) * 0.17], [Math.cos(a) * 0.12, 2.18, Math.sin(a) * 0.1], [Math.cos(a + 0.6) * 0.15, 2.4, Math.sin(a + 0.6) * 0.15]],
-        0.035, 0.01, { radial: 5 }));
+    // the spine: a dark ringed core of chitin threaded through vertebrae of bone (their processes raking back, away from
+    // her; the vertebrae, not the core, are what the eye reads), a ligament of sinew down their backs; where it leaves the
+    // low middle at the notch a flat plate of bone welds it to the notch's floor (seen through the open notch it reads as a
+    // joint, not a bulb), clamped where it rises free and again higher (the clamps' lugs to its sides)
+    chitin.push(ribTube(CO_SPINE, (t) => 0.048 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q, cap: true }));
+    bone.push(vertebralArch(CO_SPINE, { pitch: 0.28, vert: { r: 0.086 }, scale: (t) => 1.1 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
+    sinew.push(sweep(CO_SPINE.map((p) => [p[0], p[1], p[2] + 0.11]), 0.012, { radial: 4, segs: hero ? 10 : 4, cap: true, q }));
+    bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.53], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
+    if (!far) bone.push(boneClamp(CO_SPINE, 0.32, 0.06, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    bone.push(boneClamp(CO_SPINE, 0.62, 0.05, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    if (hero) sinew.push(tendonWrap(CO_SPINE, 0.06, 0.16, 0.06, { turns: 2, q }));
+    // its ribs: flat bands of bone leaving the spine's sides, drooping and bowing back behind her head and hair as a
+    // ribcage's do, curving forward at last into the towers' backs and grown into them
+    for (const [ys, xt, yt] of CO_COSTAE) for (const s of [-1, 1]) {
+      const zs = coSpineZ(ys), zt = coZout(s * xt, yt);
+      const pts = [[s * 0.05, ys, zs], [s * 0.16, ys - 0.025, zs + 0.035], [s * 0.55 * xt, ys - 0.07, zs + 0.02], [s * (xt - 0.05), yt - 0.02, zt + 0.05],
+        [s * (xt + 0.02), yt - 0.03, zt - 0.02]];
+      bone.push(sweep(pts, (t) => 0.022 * (1 - 0.45 * t), { profile: FLAT(0.42), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 12 : 4, cap: true, q }));
     }
-    return { base: { chitin, flesh } };
+    // the crest: the spine's end splayed into seven chitin spurs fanned above and behind her head, a web of cartilage
+    // between their roots, a plate of bone where they meet (flat: no knob)
+    bone.push(boneKnot(CO_CROWN, 0.06, { seed: 21, lobes: 6, sx: 1.7, sy: 0.6, sz: 0.7, q: q * 0.7 }));
+    const c = CO_CROWN, spur = [];
+    CO_SPURS.forEach(([dx, dy, dz], k) => {
+      const p = [[c[0] + dx * 0.12, c[1] + dy * 0.12, c[2]], [c[0] + dx * 0.5, c[1] + dy * 0.55, c[2] + 0.04 + dz * 0.5], [c[0] + dx, c[1] + dy, c[2] + 0.06 + dz]];
+      spur.push(p);
+      chitin.push(sweep(p, (t) => (k === 3 ? 0.04 : 0.036) * (1 - 0.9 * Math.pow(t, 0.8)), { radial: hero ? 6 : 4, segs: hero ? 9 : 4, cap: true, q, aK: k }));
+    });
+    if (!far) for (let k = 0; k + 1 < spur.length; k++) {
+      const a = spur[k], b = spur[k + 1], cut = (p) => [p[0][0], p[0][1], p[0][2]], mid = (p) => [p[0][0] + (p[1][0] - p[0][0]) * 0.9, p[0][1] + (p[1][1] - p[0][1]) * 0.9, p[0][2] + (p[1][2] - p[0][2]) * 0.9];
+      cart.push(webbing([cut(a), mid(a)], [cut(b), mid(b)], { nu: 5, nv: 3, sag: 0.025, sagDir: [0, -0.3, 1] }));
+    }
+    // the floor: tendrils from the low middle's foot gripping the deck round it, behind and beside her (never under her feet
+    // or a hem)
+    for (let k = 0; k < (far ? 3 : 6); k++) {
+      const a = Math.PI * (0.08 + 0.84 * k / ((far ? 3 : 6) - 1)), r0 = 0.3, ca = -Math.cos(a), sa = Math.sin(a);
+      const pts = [[ca * r0 * 0.9, 0.05, 0.47 + sa * 0.06], [ca * (r0 + 0.2), 0.03, 0.49 + sa * 0.18], [ca * (r0 + 0.42), 0.012, 0.47 + sa * 0.34], [ca * (r0 + 0.55), 0.004, 0.45 + sa * 0.44]];
+      (k % 2 ? sinew : chitin).push(sweep(pts, (t) => 0.034 * (1 - 0.8 * t), { radial: hero ? 6 : 4, segs: hero ? 8 : 4, cap: true, q, up: [0, 1, 0] }));
+    }
+    return { base: { resin, chitin, bone, cart, sinew, glow } };
   },
   build(D, dev, v) {
     const S = D.S;
     const near = D._nearGroup(v, v.grp);
-    v.resDv = { uLL: dev.u.uLL, uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.155, 0.12), uGrow: 0, uSeed: dev.seed % 23,
-      uI: 1, uVeinC: rawCol(0.78, 1.0, 0.86) };
-    for (const [mat, ro] of [[S.m.resinB, 8], [S.m.resinF, 9]]) {
-      const m = D._mesh(S.g.cocoon, mat, v.resDv, ro === 8 ? near : v.grp);
-      m.renderOrder = ro;
-    }
-    // nine cluster sites on the shell, each of four crystals (seeded: the same cocoon in every browser)
+    v.gdv.uI = 0;
+    // the bands (one draw for the four; near only: beyond the full detail a crowd figure stands in for her); their geometry
+    // is this device's own
+    const geo = coBandGeo();
+    if (D._own) D._own.push(geo);
+    const bands = D._mesh(geo, S.m.resin, dev.u, near);
+    bands.frustumCulled = false;
+    v.bands = { geo, mesh: bands, pos: geo.attributes.position.array, nor: geo.attributes.normal.array, uvA: geo.attributes.uv.array,
+      dense: new Float32Array(CO_NB * CO_DENSE * 3), cum: new Float32Array(CO_NB * CO_DENSE), wcum: new Float32Array(CO_NB * CO_DENSE), len: new Float32Array(CO_NB),
+      ext: new Float64Array(CO_NB * 4), cnt: new Int32Array(CO_NB), sy0: new Float64Array(CO_NB), sy1: new Float64Array(CO_NB),
+      y: new Float64Array(CO_NB), hb: new Float64Array(CO_NB), xin: 0.22,
+      fig: new Figure(), src: null, srcB: null, srcLk: null, srcF: -1, settle: 0, n: 0, hx: 0, hy: 0, hz: 0, fitted: false, first: true, ph: 0, wrote: -1 };
+    // the veins of drawn mineral, revealed up the shell as the geodes grow (their geometry shared by every cocoon)
+    if (!S.g.cocoonVeins) S.g.cocoonVeins = mergeX(CO_VEINS.map((p, k) => sweep(p, (t) => 0.011 * (1 - 0.55 * t), { radial: 5, segs: 14, cap: true, aK: k })));
+    v.veinDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.2, uGrow: 0 };
+    D._mesh(S.g.cocoonVeins, S.m.mv('bone', 'GROW'), v.veinDv, near);
+    // nine cluster sites on the flanks, the towers and the crown, each of four crystals (seeded: the same cocoon in every
+    // browser), in an order of the cocoon's own
     const r = seeded(dev.seed);
     v.crystals = D._inst(S.g.crystal, S.m.cryst, { uLL: dev.u.uLL, uColor: rawCol(1, 1, 1), uI: 0.8 }, 36, near, true);
     v.sites = [];
-    const n = new THREE.Vector3(), p = new THREE.Vector3();
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    const n = new THREE.Vector3();
     for (let k = 0; k < 9; k++) {
-      const y = 0.35 + r() * 1.25, az = r() * TAU;
-      let rad = 0.44;
-      for (let i = 1; i < COCOON.length; i++) if (COCOON[i][1] >= y) { const a = COCOON[i - 1], b = COCOON[i]; rad = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); break; }
-      p.set(Math.cos(az) * rad, y, Math.sin(az) * rad * 0.88);
-      n.set(Math.cos(az), 0.25, Math.sin(az)).normalize();
+      const S9 = CO_SITES[order[k]];
+      const p = new THREE.Vector3(S9[0] + (r() - 0.5) * 0.03, S9[1] + (r() - 0.5) * 0.06, S9[2] + (r() - 0.5) * 0.03);
+      n.set(S9[3], S9[4], S9[5]).normalize();
       const col = setHex(new THREE.Color(), GEODE[Math.floor(r() * GEODE.length)]);
       const xs = [];
       for (let c = 0; c < 4; c++) {
         const d = new THREE.Vector3(n.x + (r() - 0.5) * 0.9, n.y + (r() - 0.3) * 0.8, n.z + (r() - 0.5) * 0.9).normalize();
         xs.push({ q: new THREE.Quaternion().setFromUnitVectors(UP, d), s: 0.55 + r() * 0.6, w: 0.7 + r() * 0.5 });
       }
-      v.sites.push({ p: p.clone(), xs, col });
+      v.sites.push({ p, xs, col });
     }
     v.crystals.count = 0;
     v.crN = -1; v.crG = -1;
@@ -487,8 +1025,11 @@ KIND.cocoon = {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     sm.grow += (cl(fin(st.grow, 0), 0, 1) - sm.grow) * (1 - Math.exp(-f.dt * 1.5));
     sm.kick = Math.max(0, sm.kick - f.dt * 0.7);                            // (the shell cracked: its light dips, then comes back)
-    v.resDv.uGrow = sm.grow;
-    v.resDv.uI += glowStep(((0.55 + 0.45 * (e ? 1 : 0)) * dev.glowK * (1 - 0.5 * sm.kick)) - v.resDv.uI);
+    // the light in its tracks: brighter while it holds someone, a slow swell (0.3 Hz), dimming with the hive's power
+    pulseStep(dev, 0.3, f);
+    const held = coHeld(dev, e);
+    v.gdv.uI += glowStep(((0.3 + 0.45 * (held ? 1 : 0)) * dev.glowK * (1 - 0.5 * sm.kick) * (0.86 + 0.14 * Math.sin(dev.ph))) - v.gdv.uI);
+    v.veinDv.uGrow = sm.grow < 0.01 ? 0 : 0.04 + 0.96 * sm.grow;
     const ncr = cl(Math.round(fin(st.cr, 0)), 0, 9), gq = Math.round(sm.grow * 100);
     if (ncr !== v.crN || gq !== v.crG) {                                   // the crystals: as many clusters as st.cr, as big as the growth
       v.crN = ncr; v.crG = gq;
@@ -507,22 +1048,26 @@ KIND.cocoon = {
       v.crystals.instanceMatrix.needsUpdate = true;
       if (v.crystals.instanceColor) v.crystals.instanceColor.needsUpdate = true;
     }
-    // her face shows through an opening in the resin (an empty cocoon stands split open)
-    const m = D._model(e);
-    if (m) {
-      m.j.head.localToWorld(D._v[0].set(0, 3.3, -4.3));
-      const uf = v.resDv.uFace, uh = v.resDv.uHole, hs = m.s / 0.053;
-      uf.x = D._v[0].x; uf.y = D._v[0].y; uf.z = D._v[0].z; uf.w = 1;
-      uh.x = 0.2 * hs; uh.y = 0.24 * hs; uh.z = 0.2 * hs;
-      D._raise(m, 0.2 * dev.pwK);
-    } else {
-      const c = D._toWorld(dev, D._v[0].set(0, 1.05, -0.42)), uf = v.resDv.uFace;
-      uf.x = c.x; uf.y = c.y; uf.z = c.z; uf.w = 1;
-      v.resDv.uHole.set(0.3, 0.8, 0.3);
-    }
+    // the bands round her (or drawn back into the tracks); the light the shell throws on her
+    const m = coBands(D, dev, v, f, e);
+    if (m) D._raise(m, 0.2 * dev.pwK);
   },
   onFx(D, dev, v, m) { if (m.kind === 'hollow_crack') dev.sm.kick = 1; },
 };
+// the bands of a cocoon device as drawn (for the tests): each band's height, half-height, length, slab and fitted extents
+// [x0, x1, z0, z1] in the device's frame and its path's points; how far they reach; and the ribbons as written (pos: the
+// device-frame vertices, band after band, `rings` rings of np + 1 points each - the last a copy of the first)
+export function cocoonBands(dev) {
+  const Bd = dev && dev.vis && dev.vis.bands;
+  if (!Bd) return null;
+  const out = [];
+  for (let b = 0; b < CO_NB; b++) {
+    const pts = [];
+    for (let k = 0; k < CO_DENSE; k++) { const o = (b * CO_DENSE + k) * 3; pts.push([Bd.dense[o], Bd.dense[o + 1], Bd.dense[o + 2]]); }
+    out.push({ y: Bd.y[b], hb: Bd.hb[b], len: Bd.len[b], ext: Array.from(Bd.ext.slice(b * 4, b * 4 + 4)), slab: [Bd.sy0[b], Bd.sy1[b]], pts });
+  }
+  return { bands: out, reach: Bd.wrote, xin: Bd.xin, fitted: Bd.fitted, rings: CO_RINGS.slice(), np: CO_NP, pos: Bd.pos };
+}
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
 const CUFFS = ['elbowL', 'elbowR', 'kneeL', 'kneeR'];                   // wrists and ankles: the joints above them
@@ -1665,6 +2210,7 @@ for (const k in KIND) {
   if (!Array.isArray(K.beacons)) K.beacons = [];
   if (!Array.isArray(K.reads)) K.reads = [];
   if (!Array.isArray(K.pick)) K.pick = [];
+  if (typeof K.layoutOf !== 'function') K.layoutOf = null;
   if (!K.demo || typeof K.demo !== 'object') K.demo = { st: {}, occ: K.seats.length };
   if (!Array.isArray(K.view)) K.view = VIEW_BY[K.tier];
   if (!Array.isArray(K.detail)) K.detail = DETAIL_BY[K.tier];
@@ -1697,9 +2243,28 @@ export function kindMeta(kind) {
     carried: !!K.carried, span: K.span || null, batch: !!K.batch, far: !!K.far, beacons: K.beacons.length, reads: K.reads.slice(), pick: K.pick.map((b) => b.slice()),
     sound: K.sound ? Object.assign({}, K.sound) : (has(SOUNDING, kind) ? { r: SOUND_R } : null), standin: K.standin ? JSON.parse(JSON.stringify(K.standin)) : null,
     stub: !!K.stub, v1: V1_KINDS.includes(kind), onFx: typeof K.onFx === 'function', origin: K.origin.slice(0, 3),
-    atOf: typeof K.atOf === 'function', variant: typeof K.variant === 'function', hx: typeof K.hx === 'function', sig: typeof K.sig === 'function',
+    atOf: typeof K.atOf === 'function', layoutOf: !!K.layoutOf, variant: typeof K.variant === 'function', hx: typeof K.hx === 'function', sig: typeof K.sig === 'function',
     soundFn: K._snd ? (K.sound && typeof K.sound.fn === 'string' && has(SOUNDING, K.sound.fn) ? K.sound.fn : kind) : null,
   };
+}
+
+// where an effect happened: its `pos`, then its further anchors - `also: [[x, y, z], ...]`, one effect at several devices
+// (an inner and an outer gallery round one spire: the bolt and its crack play once, at pos; every device named hears it
+// and everybody held there flinches) -, each cell once and at most FX_PLACES of them; [] for a message without a place
+const FX_PLACES = 8;
+export function fxPlaces(m) {
+  const out = [], seen = [];
+  if (!m || !Array.isArray(m.pos)) return out;
+  const add = (p) => {
+    if (out.length >= FX_PLACES || !Array.isArray(p) || p.length < 3) return;
+    const q = [Number(p[0]), Number(p[1]), Number(p[2])];
+    if (!q.every(Number.isFinite)) return;
+    const key = keyOf(q);
+    if (!seen.includes(key)) { seen.push(key); out.push(q); }
+  };
+  add(m.pos);
+  if (out.length && Array.isArray(m.also)) for (let i = 0; i < m.also.length && i < 32; i++) add(m.also[i]);
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------------- cross-device batches
@@ -1887,7 +2452,8 @@ class KindBatch {
 // The far lights of the factory (CLIENT 3.6): one Points draw for every beacon of every device in the beacon tier (and,
 // coming up over the last metres of the far model's range, of those about to reach it - so a device never pops: its light
 // is already there when its body goes). Re-listed every quarter second; each beacon's strength is the device's own,
-// moved at most 0.2 an update (a watched glow, kept on the device: dev.bk).
+// moved at most 0.2 an update (a watched glow, kept on the device: dev.bk). The beacons are the device's (dev.beacons: its
+// kind's, or what the kind's layoutOf gives for its layout).
 class Impostors {
   constructor(D) {
     this.D = D;
@@ -1916,7 +2482,7 @@ class Impostors {
     const D = this.D, list = D._list, P = D._v[11];
     let n = 0;
     for (let li = 0; li < list.length; li++) {
-      const dev = list[li], K = dev.K, B = K.beacons, bk = dev.bk;
+      const dev = list[li], B = dev.beacons, bk = dev.bk;
       if (!B.length) continue;
       // how far into the beacon range: 0 inside the fade band, 1 from `any` on (and nothing beyond the beacon tier)
       const L = dev.lodR, imp = L.imp, any = L.any;
@@ -1927,11 +2493,11 @@ class Impostors {
       for (let b = 0; b < B.length; b++) {
         const bb = B[b];
         let want = 0;
-        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, 1.6); }
+        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, dev.gBroken || dev.gDorm ? DARK : 1.6); }
         bk[b] = (bk[b] + cl(want - bk[b], -0.2, 0.2));
         if (!(bk[b] > 0.004) || n >= IMP_MAX) continue;
         D._toWorld(dev, P.set(bb[0], bb[1], bb[2]));
-        const c = K._bcol[b] || dev.u.uGlowC, o = n * 3;
+        const c = dev.bcol[b] || dev.u.uGlowC, o = n * 3;
         this.pos[o] = P.x; this.pos[o + 1] = P.y; this.pos[o + 2] = P.z;
         this.colA[o] = c.r * bk[b]; this.colA[o + 1] = c.g * bk[b]; this.colA[o + 2] = c.b * bk[b];
         this.size[n] = bb[3];
@@ -1946,9 +2512,79 @@ class Impostors {
   dispose() { this.D.group.remove(this.points); this.points.geometry.dispose(); }
 }
 // beacon colours as the shaders take them (a kind's hex strings once, 'glow' the device's own: null here)
-for (const k in KIND) {
-  const K = KIND[k];
-  K._bcol = K.beacons.map((b) => (typeof b[4] === 'string' && /^#[0-9a-f]{6}$/i.test(b[4]) ? hexCol(b[4]) : null));
+const beaconCols = (B) => B.map((b) => (typeof b[4] === 'string' && /^#[0-9a-f]{6}$/i.test(b[4]) ? hexCol(b[4]) : null));
+for (const k in KIND) KIND[k]._bcol = beaconCols(KIND[k].beacons);
+// what a kind's layoutOf may give for a device, each in the form of the kind's own field (the first n of each row numbers)
+const rowsOk = (A, n) => Array.isArray(A) && A.every((b) => Array.isArray(b) && b.length >= n && b.slice(0, n).every(Number.isFinite));
+
+// ------------------------------------------------------------------------------------------------- the belts' intake
+// What a belt ends in (block hollow_gullet), a machine let into the floor: a collar of old bone - a rim on four braces, a
+// second, inner rim, eighteen spokes leaning from one to the other over the works, each ending in a tooth over the opening
+// - and under it nine blades of black chitin, each turning on a pin in the collar: shut they lie over each other and meet
+// in the middle, open they lie back under the spokes and leave a shaft 0.49 m across (the block's own painting). Dry, hard
+// and still: it moves only when something comes in (_updateGullet). Metres, from the middle of the block's top; two draws
+const INTAKE = Object.freeze({ n: 9, pin: 0.34, r: 0.245, w: 0.2, span: 1.25, back: 0.14, turn: 0.78 });
+// one blade lying open, from its root past the pin (at angle 0) round to its point: a sector of a ring, a little hollow, a
+// keel along it, its inner edge the higher - so each blade's edge rides over the next one's back as they turn
+function intakeBlade(far = false) {
+  const { r: R, w, span, back } = INTAKE, nu = far ? 3 : 10, pos = [], nor = [], uv = [], idx = [];
+  // across it: a skirt, a bevel, the keel, a bevel, a skirt (the share of its width, the height there)
+  const sec = far ? [[0, 0], [0.46, 0.012], [1, -0.002]] : [[0, -0.006], [0, 0.002], [0.14, 0.0065], [0.46, 0.012], [0.86, 0.0055], [1, 0.001], [1, -0.006]];
+  const ang = (t) => -back + t * (span + back);
+  const at = (t, [u, h]) => {
+    const r = R + 0.01 * t * t + w * Math.sqrt(Math.max(0, 1 - t)) * (0.4 + 0.6 * Math.sin(Math.min(1, t / 0.24) * Math.PI / 2)) * u;
+    return [Math.cos(ang(t)) * r, 0.01 + 0.016 * (1 - u) + h * (1 - 0.5 * t) + 0.006 * t * t, Math.sin(ang(t)) * r];
+  };
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross = (d, e) => [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+  const V = (i) => pos.slice(i * 3, i * 3 + 3);
+  for (let j = 0; j < sec.length - 1; j++) {
+    const base = pos.length / 3, side = far ? 0 : j === 0 ? -1 : j === sec.length - 2 ? 1 : 0;
+    for (let i = 0; i <= nu; i++) {
+      const t = i / nu, tt = cl(t, 0.03, 0.96), a = ang(t), n = cross(sub(at(tt + 0.02, sec[j]), at(tt - 0.02, sec[j])), sub(at(tt, sec[j + 1]), at(tt, sec[j])));
+      const out = side ? [side * Math.cos(a), 0, side * Math.sin(a)] : [0, 1, 0], l = Math.hypot(...n) || 1, k = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? -1 / l : 1 / l;
+      for (const e of [sec[j], sec[j + 1]]) { pos.push(...at(t, e)); nor.push(n[0] * k, n[1] * k, n[2] * k); uv.push(t * 0.45, e[0] * w); }
+    }
+    for (let i = 0; i < nu; i++) for (const T of [[0, 1, 2], [1, 3, 2]]) {
+      const [a, b, c] = T.map((v) => base + i * 2 + v), n = cross(sub(V(b), V(a)), sub(V(c), V(a)));
+      if (n[0] * nor[a * 3] + n[1] * nor[a * 3 + 1] + n[2] * nor[a * 3 + 2] < 0) idx.push(a, c, b); else idx.push(a, b, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+function intakeCollar(far = false) {
+  const { n, pin } = INTAKE, parts = [], P = (r, y, a) => [Math.cos(a) * r, y, Math.sin(a) * r];
+  const rim = (r, y, t, k, seg) => sweep(pathArc([0, y, 0], r, 0, TAU, 32), t, { closed: true, radial: far ? 3 : 6, nseg: far ? 18 : seg, profile: far ? undefined : FLAT(k) });
+  parts.push(rim(0.452, 0.01, 0.03, 0.72, 36), rim(0.264, 0.046, 0.012, 0.8, 32));
+  // two spokes between every two pins (the pins stand clear between them), thick at the rim, a claw at the inner end
+  for (let i = 0; i < 2 * n; i++) {
+    const a = (i + 0.5) / (2 * n) * TAU;
+    parts.push(sweep([P(0.455, 0.013, a + 0.03), P(0.415, 0.043, a), P(0.335, 0.056, a - 0.07), P(0.264, 0.052, a - 0.13), P(0.21, 0.04, a - 0.17)],
+      (t) => (t < 0.72 ? 0.0165 - 0.0065 * Math.sin(Math.min(1, t / 0.62) * Math.PI) : 0.0165 * (1 - (t - 0.72) / 0.28) + 0.0012),
+      { ts: far ? [0, 0.4, 1] : [0, 0.18, 0.4, 0.6, 0.72, 0.86, 1], radial: far ? 3 : 5, cap: !far, profile: far ? undefined : FLAT(0.75), up: [0, 1, 0] }));
+  }
+  if (!far) for (let i = 0; i < n; i++) parts.push(cyl0(0.0095, 0.0135, 0.022, 7, P(pin, 0.036, i / n * TAU)));
+  // the braces that carry it, out to the block's corners, a knot of bone at the end of each
+  for (let i = 0; i < 4; i++) {
+    const a = (i + 0.5) / 4 * TAU;
+    parts.push(sweep([P(0.44, 0.01, a), P(0.54, 0.02, a + 0.02), P(0.645, 0.009, a)], (t) => 0.024 - 0.01 * t, { ts: far ? [0, 1] : [0, 0.3, 0.65, 1], radial: far ? 3 : 6, profile: far ? undefined : FLAT(0.7), up: [0, 1, 0] }));
+    if (!far) parts.push(boneKnot(P(0.634, 0.004, a), 0.028, { seed: 11 + i, q: 0.6 }));
+  }
+  return mergeX(parts);
+}
+// the nine blades o of the way open (0 shut, 1 lying back under the spokes), each turned about its pin: nothing grows,
+// shrinks or bends
+function intakeSet(mesh, o, M) {
+  const { n, pin, turn } = INTAKE;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, A = a + turn * (1 - o), c = Math.cos(A), s = Math.sin(A);
+    mesh.setMatrixAt(i, M.set(c, 0, -s, pin * (Math.cos(a) - c), 0, 1, 0, 0, s, 0, c, pin * (Math.sin(a) - s), 0, 0, 0, 1));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
 }
 
 // ------------------------------------------------------------------------------------------------- the manager
@@ -1979,13 +2615,19 @@ export class DeviceVisuals {
     this.devs = new Map();             // 'x,y,z' -> a device as this browser knows it (and its visuals once built)
     this._list = [];                   // the same devices in an array (the frame walks it: no iterator a frame)
     this.beltChunks = new Map();       // 'cx,cz' -> the belts of a chunk and their tread
-    this.gullets = new Map();          // 'x,y,z' -> a gullet
+    this.gullets = new Map();          // 'x,y,z' -> an intake at a belt's end
+    this._items = []; this._nItems = 0;     // the things lying or riding about, as entities.js draws them (listed only where there are intakes)
     this.time = 0;
     this.frameN = 0;
     this._valT = 0;
     this._valI = 0;                    // the next device _validate looks at
     this._sndT = 0;
     this._errs = new Map();
+    this._stood = new Map();           // kind -> whether a model of it stands (true) or failed to be built (false)
+    this._sockStand = false;           // something stands on the sockets that is no device (a tank)
+    this._bared = new Set();           // the block ids the world was told not to draw
+    this._bareT = -1;                  // seconds till the world is told what changed (< 0: nothing did)
+    this.sockChunks = new Set();       // the chunks ('cx,cz') that hold sockets
     this.disposed = false;
     this._occ = new Map();             // anchor key -> the people held there (this frame: a list stamped with the frame)
     this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
@@ -2004,7 +2646,7 @@ export class DeviceVisuals {
     this._h = { d: new THREE.Vector3(), m: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() };
     this._hk = { d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Vector3() };
     this._col = new THREE.Color();
-    this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
+    this._f = { dt0: 0, dt: 0, t: 0, rt: 0.5, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
     this._halo = { c: null, r: 0, up: null };
     this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
@@ -2030,6 +2672,7 @@ export class DeviceVisuals {
     this._gulletValEach = (gu) => {
       const w = this.game.world, p = this.game.player, id = w.get(gu.pos[0], gu.pos[1], gu.pos[2]);
       if (id === -1 ? (p && p.pos && Math.hypot(gu.pos[0] - p.pos[0], gu.pos[2] - p.pos[2]) > 200) : id !== this.gulletId) this._removeGullet(gu.key);
+      else if (gu.vis) { const L = this._lightAt(gu.pos[0], gu.pos[1] + 1, gu.pos[2], gu.vis.light); gu.vis.dv.uLL.set(L[0], L[1], this.powerNear(gu.pos[0], gu.pos[1], gu.pos[2])); }
     };
     this._cutY = Infinity;
     this._onBlock = this._onBlock.bind(this);
@@ -2039,19 +2682,47 @@ export class DeviceVisuals {
     this._compile();
   }
 
-  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet
+  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet, the sockets
   _ids() {
     const reg = (this.game.reg && this.game.reg.blocks) || [];
     this.kindOf = new Map();
     this.cls = new Uint8Array(Math.max(1, reg.length));
-    this.beltId = this.gulletId = -1;
+    this.beltId = this.gulletId = this.socketId = -1;
     reg.forEach((b, i) => {
       if (!b || typeof b.name !== 'string') return;
       if (b.name.startsWith('hdev_') && has(KIND, b.name.slice(5))) { this.kindOf.set(i, b.name.slice(5)); this.cls[i] = 1; }
       else if (b.name === 'hollow_belt') { this.beltId = i; this.cls[i] = 2; }
       else if (b.name === 'hollow_gullet') { this.gulletId = i; this.cls[i] = 3; }
+      else if (b.name === 'hollow_socket') { this.socketId = i; this.cls[i] = 4; }
     });
   }
+
+  // ---- the factory's own blocks under the models (the registry's `bare`: a factory kind's anchor, the sockets of its further
+  // places, consoles and steps, and of a tank's bay). The model is the whole machine there, so the chunk mesher leaves them out
+  // (world.js setBare) - once a model of the kind stands: until its first is built the blocks are drawn, and again when a build
+  // fails; a placeholder never hides its block. A machine is never invisible. (The blocks stay what they are: in the way, to be
+  // picked, outlined and broken.) What changes is told to the world a moment later, all at once
+  _stands(kind, ok) {
+    const K = KIND[kind];
+    if (!K || K.stub || this._stood.get(kind) === ok) return;
+    this._stood.set(kind, ok);
+    if (this._bareT < 0) this._bareT = 0.25;
+  }
+  socketsStand() { if (!this._sockStand) { this._sockStand = true; if (this._bareT < 0) this._bareT = 0.25; } }
+  _bareBlocks(none = false) {
+    this._bareT = -1;
+    const w = this.game.world, reg = (this.game.reg && this.game.reg.blocks) || [], ids = new Set(), keys = new Set();
+    if (!w || typeof w.setBare !== 'function') return;
+    let sock = this._sockStand;
+    if (!none) this.kindOf.forEach((kind, id) => { if (reg[id] && reg[id].bare && this._stood.get(kind)) { ids.add(id); sock = true; } });
+    if (!none && sock && this.socketId > 0 && reg[this.socketId].bare) ids.add(this.socketId);
+    if (ids.size === this._bared.size) { let same = true; for (const id of ids) if (!this._bared.has(id)) same = false; if (same) return; }
+    for (const dev of this._list) { const id = this._anchorId(dev.kind); if (ids.has(id) !== this._bared.has(id)) keys.add(dev.ck); }
+    if (ids.has(this.socketId) !== this._bared.has(this.socketId)) for (const k of this.sockChunks) keys.add(k);
+    this._bared = ids;
+    w.setBare(ids, keys);
+  }
+  _anchorId(kind) { for (const [id, k] of this.kindOf) if (k === kind) return id; return -1; }
 
   // ---------------------------------------------------------------------------------------------- shared assets
   _makeShared() {
@@ -2093,7 +2764,6 @@ export class DeviceVisuals {
     S.g.halo = merge([torus0(1, 0.08, [0, 0, 0], [Math.PI / 2, 0, 0], 6, 40),
       ...Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return sph0(0.073, [Math.cos(a), -0.035, Math.sin(a)], [1, 1.4, 1], 6, 5); })]);
     S.g.haloFar = torus0(1, 0.08, [0, 0, 0], [Math.PI / 2, 0, 0], 4, 20);
-    S.g.cocoon = xf(lathe0(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
     S.g.canopy = canopyGeo(1);
     S.g.bell = lathe0(BELL, 28);
     S.g.pod = lathe0(POD, 12);
@@ -2109,8 +2779,8 @@ export class DeviceVisuals {
     S.g.glyphBand = cyl0(1.05, 1.05, 0.3, 48, [0, 0, 0], [0, 0, 0], true);
     S.g.glyphDisc = new THREE.RingGeometry(0.42, 0.82, 48, 1).rotateX(-Math.PI / 2);
     S.g.tread = new THREE.PlaneGeometry(0.96, 1).rotateX(-Math.PI / 2);
-    S.g.lips = torus0(0.33, 0.085, [0, 0, 0], [Math.PI / 2, 0, 0], 8, 24);
-    S.g.throatDisc = new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2);
+    S.g.intake = intakeCollar(); S.g.intakeFar = intakeCollar(true);
+    S.g.intakeBlade = intakeBlade(); S.g.intakeBladeFar = intakeBlade(true);
     S.g.ember = new THREE.PlaneGeometry(0.5, 0.5);
     S.g.rod = cyl0(0.018, 0.018, 0.09, 6, [0, 0, 0]);
     // the panes' and glyphs' cells in texture space: a pane is 1/8 of the atlas; the band wraps three glyph strips round
@@ -2183,13 +2853,14 @@ export class DeviceVisuals {
       far: 0, hid: 0, miss: 0, gone: 0, seed, ph: (seed % 1000) / 1000 * TAU, glowK: 0, pwK: 1, light: [0.5, 0.5],
       dist: 1e9, tierN: 3, deck: 0, well: null, see: true, lodR: Object.assign({}, K._lod), bat: null, brow: -1, bkey: '', bc: null,
       slots: new Array(SLOTS_MAX).fill(null), fig: new Array(SLOTS_MAX).fill(-1), hx: null, bk: new Float32Array(Math.max(1, K.beacons.length)),
+      pick: K.pick, beacons: K.beacons, bcol: K._bcol, service: null,
       look: { lightK: 1, pulseK: 1, hazeK: 1, membK: 0.5, sparksK: 1, humK: 1, hall: 0.5, hue: null, vein: null, veinC: new THREE.Color() }, lookDirty: true,
       sm: { gem: 0, flow: 0, grow: 0, hum: 0, brk: 0, spin: 0, pods: 0.5, on: 0, mist: 0, kick: 0, pulse: 0, gr: 1, sig: 0 },
       u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
       lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
-      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
+      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
       kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
       acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
@@ -2249,9 +2920,32 @@ export class DeviceVisuals {
       if (Number.isFinite(P.x) && Number.isFinite(P.y) && Number.isFinite(P.z) && Math.abs(P.x - dev.pos[0]) < 256 && Math.abs(P.y - dev.pos[1]) < 256
         && Math.abs(P.z - dev.pos[2]) < 256) dev.mid.copy(P);
     }
+    if (dev.K.layoutOf) this._fit(dev);
     this._lightKeys(dev);
     if (dev.vis) { dev.vis.grp.rotation.y = dev.yaw; dev.vis.grp.position.set(dev.ox, dev.oy, dev.oz); }
     if (dev.bat) dev.bat.setMatrix(dev);
+  }
+  // what of its kind follows the hive's layout: KIND.layoutOf(dev, at) -> any of { pick, beacons, service } for this device
+  // (its tile.g and dev.f: a bowl at g.h, a boom at its hub's height, the far end of a row, a second ring), each in the form
+  // of the kind's own field and in the model's frame, as that is - at([x, y, z]) takes a place as tile.g gives it (metres from
+  // the anchor cell's floor centre, the world's axes) into that frame. Read when the device is placed, never every frame;
+  // what it leaves out (or gives in another form) is the kind's own
+  _fit(dev) {
+    const K = dev.K;
+    const at = (q) => {
+      const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[2] - dev.oz;
+      return [x * dev.cos - z * dev.sin, dev.pos[1] + q[1] - dev.oy, x * dev.sin + z * dev.cos];
+    };
+    let L = null;
+    try { L = K.layoutOf(dev, at); } catch (err) { this._fail('layoutOf ' + dev.kind, err); }
+    if (!L || typeof L !== 'object') L = G0;
+    dev.pick = rowsOk(L.pick, 6) ? L.pick : K.pick;
+    dev.service = L.service && typeof L.service === 'object' && !Array.isArray(L.service) ? L.service : null;
+    const B = rowsOk(L.beacons, 4) ? L.beacons : K.beacons;
+    if (B === dev.beacons) return;
+    dev.beacons = B;
+    dev.bcol = B === K.beacons ? K._bcol : beaconCols(B);
+    if (dev.bk.length !== Math.max(1, B.length)) { const bk = new Float32Array(Math.max(1, B.length)); for (let i = 0; i < B.length && i < dev.bk.length; i++) bk[i] = dev.bk[i]; dev.bk = bk; }
   }
   // the six cells its light is sampled at (round its middle) and the keys of their chunks, kept on the device: the light
   // is read from the chunks' own arrays (world.lightAt makes a key string and an array every call)
@@ -2275,7 +2969,10 @@ export class DeviceVisuals {
     dev.st = t.st && typeof t.st === 'object' ? t.st : {};
     dev.cfg = t.cfg && typeof t.cfg === 'object' ? t.cfg : {};
     dev.lk = Array.isArray(t.lk) ? t.lk.slice(0, SLOTS_MAX) : NONE;
-    dev.g = t.g && typeof t.g === 'object' && !Array.isArray(t.g) ? t.g : G0;
+    // where the hive built it never changes: a push brings an equal copy (the device keeps its own, and is not placed again),
+    // and a tile that carries none (a payload saved before tiles had one) takes nothing from the same device
+    const g = t.g && typeof t.g === 'object' && !Array.isArray(t.g) ? t.g : typeof t.dev === 'string' && t.dev === dev.id ? wasG : G0;
+    if (!sameG(g, wasG)) dev.g = g;
     // the panel's preview stays over the server's states for a moment (an echo of an older setting never flashes back)
     if (dev.patch) { if (this.time - dev.patchT < 0.8) dev.cfg = Object.assign({}, dev.cfg, dev.patch); else dev.patch = null; }
     dev.id = typeof t.dev === 'string' ? t.dev : null;
@@ -2287,6 +2984,16 @@ export class DeviceVisuals {
       if (dev.vis) this._freeVis(dev);
       this._bkey(dev);
     }
+  }
+
+  // light sent out through its deck's conduits from a place of the machine (q: a point of its own frame): what it sends into
+  // its deck, seen (conduits.js wave: speed in m/s, k its strength). A kind calls it once, when that comes to the wall; false
+  // where there is no network to carry it
+  wave(dev, q, speed, k) {
+    const C = this.hub && this.hub.conduits;
+    if (!C || typeof C.wave !== 'function' || !Array.isArray(q)) return false;
+    const w = this._toWorld(dev, new THREE.Vector3(+q[0], +q[1], +q[2]));
+    return C.wave(null, w.x, w.y, w.z, speed, k);
   }
 
   // the browser's copy of the tile, as a payload would carry it
@@ -2332,7 +3039,8 @@ export class DeviceVisuals {
           dev.miss = dev.gone = 0;
           if (!dev.fSet) this._place(dev);
         } else if (cl === 2) belts.push([x, y, z, c.meta[i] & 3]);
-        else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, ph: Math.random() * TAU }); }
+        else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
+        else if (cl === 4) this.sockChunks.add(c.cx + ',' + c.cz);
       }
       this._setBelts(c.cx, c.cz, belts);
     } catch (err) { this._fail('chunk', err); }
@@ -2344,7 +3052,8 @@ export class DeviceVisuals {
     try {
       const cl = this.cls[id] || 0, co = this.cls[old] || 0, key = x + ',' + y + ',' + z;
       if (cl === 2 || co === 2) this._beltsDirty(x >> 4, z >> 4);
-      if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, ph: Math.random() * TAU }); }
+      if (cl === 4) this.sockChunks.add((x >> 4) + ',' + (z >> 4));
+      if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
       else if (this.gullets.has(key)) this._removeGullet(key);
       if (cl === 1) {
         const kind = this.kindOf.get(id), t = this.game.world.getTile(x, y, z);
@@ -2484,22 +3193,28 @@ export class DeviceVisuals {
 
   // ---------------------------------------------------------------------------------------------- effects
   // an effect at a place (game.js hands every hollow_* fx to the hub, the hub to each part): the device it happened at
-  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept)
+  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept) -
+  // and so does the one at each further anchor it names (fxPlaces), each device once
   onFx(m) {
-    if (this.disposed || !m || typeof m.kind !== 'string' || !Array.isArray(m.pos) || m.pos.length < 3) return;
-    const x = Number(m.pos[0]), y = Number(m.pos[1]), z = Number(m.pos[2]);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (this.disposed || !m || typeof m.kind !== 'string') return;
+    const at = fxPlaces(m);
+    if (!at.length) return;
     if (m.kind === 'hollow_heart') this.sig.shock = 1;                    // (the hub signal: the Heart's shock, CLIENT 3.3)
-    let best = null, bd = 16;
-    const L = this._list;
-    for (let i = 0; i < L.length; i++) {
-      const d = L[i];
-      if (typeof d.K.onFx !== 'function') continue;
-      const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
-      if (dd < bd) { bd = dd; best = d; }
+    else if (m.kind === 'hollow_gulp') this._gulletGulp(at[0]);           // (an intake has taken what a belt brought)
+    const told = [];
+    for (const [x, y, z] of at) {
+      let best = null, bd = 16;
+      const L = this._list;
+      for (let i = 0; i < L.length; i++) {
+        const d = L[i];
+        if (typeof d.K.onFx !== 'function') continue;
+        const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
+        if (dd < bd) { bd = dd; best = d; }
+      }
+      if (!best || told.includes(best)) continue;
+      told.push(best);
+      try { best.K.onFx(this, best, best.vis, m); } catch (err) { this._fail('fx ' + best.kind, err); }
     }
-    if (!best) return;
-    try { best.K.onFx(this, best, best.vis, m); } catch (err) { this._fail('fx ' + best.kind, err); }
   }
 
   // ---------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
@@ -2510,7 +3225,7 @@ export class DeviceVisuals {
     const o = ray.origin, d = ray.direction, L = this._list;
     let best = null, bt = max;
     for (let i = 0; i < L.length; i++) {
-      const dev = L[i], B = dev.K.pick;
+      const dev = L[i], B = dev.pick;
       if (!B.length || !dev.vis || !dev.vis.grp.visible) continue;
       if ((dev.mid.x - o.x) ** 2 + (dev.mid.y - o.y) ** 2 + (dev.mid.z - o.z) ** 2 > PICK_R * PICK_R * 4) continue;
       // the ray in the device's frame
@@ -2542,7 +3257,7 @@ export class DeviceVisuals {
     const cam = camera || (g.admin && g.admin.camOn ? g.admin.camera : g.camera);
     if (!cam) return;
     const f = this._f;
-    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
+    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.rt = this._serverT(); f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
     this._frameRate(f);
     this._shared(cam);
     try { this._signals(f); } catch (err) { this._fail('signals', err); }
@@ -2557,6 +3272,7 @@ export class DeviceVisuals {
     for (let i = 0; i < L.length; i++) { try { this._scan(L[i], f, cam); } catch (err) { this._fail('device ' + L[i].kind, err); } }
     // 2. builds within the budget, nearest first (and one kind merged ahead of need on a fast frame)
     try { this._builds(f); } catch (err) { this._fail('build', err); }
+    if (this._bareT >= 0 && (this._bareT -= f.dt0) < 0) { try { this._bareBlocks(); } catch (err) { this._fail('bare blocks', err); } }
     // 3. each built device
     for (let i = 0; i < L.length; i++) {
       const dev = L[i];
@@ -2573,6 +3289,13 @@ export class DeviceVisuals {
     try { this._lamps(f, cam); } catch (err) { this._fail('lamps', err); }
     try { this._sounds(f, cam); } catch (err) { this._fail('sound', err); }
     try { const w = g.ui && g.ui.find && g.ui.find(PANEL_KIND); if (w && w.obj && w.obj.tick) w.obj.tick(dt); } catch (err) { this._fail('panel', err); }
+  }
+
+  // the server's own seconds (its ticks: the clock of its panels, its locks and the snapshots) at this moment, as the
+  // snapshots' arrivals tell (entities.js serverNow); this browser's before the first
+  _serverT() {
+    const E = this.game.entities, t = E && typeof E.serverNow === 'function' ? E.serverNow(performance.now() / 1000) : this.time;
+    return Number.isFinite(t) ? t : this.time;
   }
 
   // the fallback LOD step (audit 3.4): while frames take over 22 ms (smoothed) the hero kinds' near and far radii shrink,
@@ -2629,11 +3352,14 @@ export class DeviceVisuals {
   // lists kept per anchor and stamped with the frame (nothing made once each anchor has its list); and the Hollow at work
   _indexOcc() {
     const ents = this.game.entities;
+    this._nItems = 0;
     if (!ents || !ents.map) return;
     ents.map.forEach(this._occEach);
+    for (let i = this._nItems; i < this._items.length && this._items[i]; i++) this._items[i] = null;     // (none kept past its time)
   }
   _occEach(e) {
     const s = e.last;
+    if (s && s.type === 'item' && this.gullets.size) { this._items[this._nItems++] = e; return; }
     const h = s && s.hold;
     if (h && Array.isArray(h.at) && h.at.length >= 3) this._index(this._occ, e, h.at, fin(h.s, 0));
     const td = s && s.tend;
@@ -2801,7 +3527,8 @@ export class DeviceVisuals {
       if (!this._blockOk(dev)) continue;
       const cold = !this._kgeo[dev.kv];
       if (cold && n > 0) continue;                                         // (next frame: a merge counts double)
-      this._buildVis(dev);
+      try { this._buildVis(dev); } catch (err) { this._stands(dev.kind, false); throw err; }
+      this._stands(dev.kind, true);
       made++;
       n += cold ? 2 : 1;
       if (cold) this._coldBuilt = true;
@@ -2829,14 +3556,51 @@ export class DeviceVisuals {
     let falter = 1;
     if (fail > 0) { flick(this, 0.6, dev.seed); falter = 1 - fail * (1 - FLK[0]); }
     dev.pwK = (0.25 + 0.75 * pw) * falter;
-    const dark = dev.gBroken || dev.gDorm ? 0.1 : 1;
+    const dark = dev.gBroken || dev.gDorm ? DARK : 1;
     let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
     dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const u = dev.u;
-    d = 0.4 * dev.glowK - u.uGlowI;
+    d = (dev.gOff ? 0.1 : 0.4) * dev.glowK - u.uGlowI;
     u.uGlowI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const ll = u.uLL;
     ll.x = dev.light[0]; ll.y = dev.light[1]; ll.z = pw;
+  }
+
+  // broken or dormant, a machine is dark (CLIENT 6.0) - and it gets no frame, so what its kind lit would burn on as it was
+  // left: every light its meshes carry (DARK_KEYS) is put out here, down to a tenth, well inside the light rule; one that was
+  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that something else moves - its kind's frame, or a render hook of its own -
+  // is left to that (hence the few frames of watching first: far kinds move theirs every third). now: at once (built when it
+  // was dead already). The list is made when it breaks, nothing after
+  _dark(dev, v, dark, now = false) {
+    let L = v.dark;
+    if (!L) {
+      const of = [], key = [], seen = new Set([dev.u]);
+      if (!dev.kog && v.gdv) seen.add(v.gdv);                               // (these two follow dev.glowK: _power, _updateDev)
+      const add = (dv) => {
+        if (!dv || seen.has(dv)) return;
+        seen.add(dv);
+        for (const k of DARK_KEYS) if (typeof dv[k] === 'number') { of.push(dv); key.push(k); }
+      };
+      const see = (o) => add(o.userData.dv);
+      add(v.gdv); v.grp.traverse(see); v.att.traverse(see);
+      L = v.dark = { of, key, on: dark, from: Float64Array.from(of, (dv, i) => dv[key[i]]), was: Float64Array.from(of, (dv, i) => dv[key[i]]), idle: new Uint8Array(of.length) };
+    }
+    if (L.on !== dark) { L.on = dark; L.idle.fill(0); }
+    if (dark) dev.acc = 0;                                                  // (mended, it goes on from where it stood)
+    if (now && dev.u.uGlowI > DARK) dev.u.uGlowI = DARK;
+    const of = L.of, key = L.key, was = L.was, from = L.from, idle = L.idle;
+    let left = dark;
+    for (let i = 0; i < of.length; i++) {
+      const dv = of[i], k = key[i], x = dv[k];
+      if (now) { if (x > DARK) dv[k] = DARK; }
+      else if (x !== was[i]) { idle[i] = 0; if (!dark) from[i] = 0; }
+      else if (idle[i] < 4) idle[i]++;
+      else if (dark) { if (x > DARK) dv[k] = x - Math.min(DARK_DV, x - DARK); }
+      else if (x < from[i]) dv[k] = x + Math.min(DARK_DV, from[i] - x);
+      was[i] = dv[k];
+      if (was[i] < from[i]) left = true;
+    }
+    if (!left) v.dark = null;
   }
 
   // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
@@ -2864,7 +3628,8 @@ export class DeviceVisuals {
     }
     dev.va.visible = full;
     this._power(dev);
-    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff ? 0.2 : 0.8) * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
     const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
@@ -2907,11 +3672,14 @@ export class DeviceVisuals {
     for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
   }
 
-  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent)
+  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent);
+  // stopped (a factory kind's st.on: its seams sink to a quarter, as its kind's own lights do; a v1 kind's `on` is that
+  // someone works at it)
   _stGen(dev) {
     const st = dev.st || NONE, g = st.gr;
     dev.stS = dev.st;
     dev.gBroken = !!st.broken; dev.gDorm = !!st.dorm; dev.gFault = !!st.fault;
+    dev.gOff = (st.on === false || st.on === 0) && !V1_KINDS.includes(dev.kind);
     dev.gGr = typeof g === 'number' ? (g > 1 ? 1 : g > 0 ? g : 0) : -1;
   }
 
@@ -2972,7 +3740,7 @@ export class DeviceVisuals {
     const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
-    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null, dark: null };
     dev.vg = g; dev.va = att; dev.vgd = v.gdv;
     if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
     dev.acc = 0; dev.shown = -1;
@@ -2988,6 +3756,8 @@ export class DeviceVisuals {
       v.ember.renderOrder = 11;
       dev.vem = v.ember; dev.vemd = v.emberDv; dev.vgd = v.gdv;
     } finally { this._own = null; }
+    if (dev.st !== dev.stS) this._stGen(dev);
+    if (dev.gBroken || dev.gDorm) this._dark(dev, v, true, true);           // (come upon dead: never seen lit)
     dev.lookDirty = true;
   }
 
@@ -3323,6 +4093,10 @@ export class DeviceVisuals {
     bc.vis = null;
   }
 
+  // an intake: shut and still but for what comes in. A thing riding toward it opens it as it draws near (gu.item); the
+  // server takes the thing at the rim (hollow_gulp: _gulletGulp), and from there its own mesh goes on: into the middle, down
+  // through the open blades, gone below the floor; then it shuts. Each blade turns on its pin, a third of a second to open,
+  // half of one to shut; nothing here glows, breathes or changes its size
   _updateGullet(gu, f, cam) {
     const [x, y, z] = gu.pos;
     const dist = Math.hypot(x + 0.5 - cam.position.x, y + 1 - cam.position.y, z + 0.5 - cam.position.z);
@@ -3332,24 +4106,80 @@ export class DeviceVisuals {
       if (dist > 64 || !this.game.world || this.game.world.get(x, y, z) !== this.gulletId) return;
       const g = new THREE.Group();
       g.position.set(x + 0.5, y + 1, z + 0.5);
-      const pw = this.powerNear(x, y, z);
-      const L = this._lightAt(x, y + 1, z, [0, 0]);
-      const dv = { uLL: new THREE.Vector3(L[0], L[1], pw), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 };
-      const lips = this._mesh(this.S.g.lips, this.S.m.flesh, dv, g);
-      const throat = this._mesh(this.S.g.throatDisc, this.S.m.throat, dv, g);
-      throat.position.y = 0.006;
+      const light = this._lightAt(x, y + 1, z, [0, 0]);
+      const dv = { uLL: new THREE.Vector3(light[0], light[1], this.powerNear(x, y, z)), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 };
+      const far = dist > 24, collar = this._mesh(far ? this.S.g.intakeFar : this.S.g.intake, this.S.m.bone, dv, g);
+      const blades = new THREE.InstancedMesh(far ? this.S.g.intakeBladeFar : this.S.g.intakeBlade, this.S.m.chitin, INTAKE.n);
+      blades.userData.dv = dv; blades.onBeforeRender = APPLY; blades.frustumCulled = false;
+      g.add(blades);
       this.group.add(g);
-      gu.vis = { grp: g, lips, dv };
+      gu.open = 0;
+      intakeSet(blades, 0, this._m);
+      gu.vis = { grp: g, collar, blades, dv, light, far };
     }
-    const adm = this.game.admin;
-    gu.vis.grp.visible = dist <= 72 && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
-    // a slow swallow: the lips close a little and open again every four seconds or so
-    gu.ph = (gu.ph + f.dt * TAU / 4.2) % TAU;
-    const sq = Math.max(0, Math.sin(gu.ph)) ** 2;
-    gu.vis.lips.scale.set(1 - 0.08 * sq, 1 + 0.3 * sq, 1 - 0.08 * sq);
+    const v = gu.vis, adm = this.game.admin;
+    v.grp.visible = dist <= 72 && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
+    if (v.far ? dist < 22 : dist > 26) { v.far = !v.far; v.collar.geometry = v.far ? this.S.g.intakeFar : this.S.g.intake; v.blades.geometry = v.far ? this.S.g.intakeBladeFar : this.S.g.intakeBlade; }
+    if (dist < 40) {
+      // the nearest thing on its way here (one that lies still beside it opens nothing: only what moves carries its speed)
+      let it = null, bd = 1.35;
+      for (let i = 0; i < this._nItems; i++) {
+        const e = this._items[i], p = e.pos, u = e.last.v;
+        if (!Array.isArray(p) || !Array.isArray(u) || Math.abs(p[1] - y - 1) > 1.3) continue;
+        const dx = x + 0.5 - p[0], dz = z + 0.5 - p[2], d = Math.hypot(dx, dz);
+        if (d < bd && u[0] * dx + u[2] * dz > 0.05) { bd = d; it = e; }
+      }
+      if (it) { gu.item = it; gu.hold = 0.5; }
+    }
+    if (gu.fall) this._gulletFall(gu, f.dt);
+    if (gu.fall) gu.hold = 0.25;
+    gu.hold = Math.max(0, gu.hold - f.dt);
+    if (gu.hold <= 0) gu.item = null;
+    const o = cl(gu.open + (gu.hold > 0 ? f.dt / 0.33 : -f.dt / 0.5), 0, 1);
+    if (o !== gu.open) { gu.open = o; intakeSet(v.blades, o * o * (3 - 2 * o), this._m); }
+  }
+  // hollow_gulp: the server has taken what rode onto the intake here (or within a cell of it) - the thing's own mesh is
+  // borrowed (its shapes are shared, not copied) to be drawn on from where it is once the entity is gone
+  _gulletGulp(p) {
+    let gu = null, bd = 1.6;
+    this.gullets.forEach((q) => { const d = Math.hypot(q.pos[0] + 0.5 - p[0], q.pos[2] + 0.5 - p[2]); if (q.vis && d < bd && Math.abs(q.pos[1] + 1 - p[1]) < 1.6) { bd = d; gu = q; } });
+    if (!gu) return;
+    gu.hold = Math.max(gu.hold, 0.5);
+    const e = gu.item, m = e && e.obj && e.model && e.model.group;
+    if (!m || gu.fall) return;
+    const o = new THREE.Group();
+    o.add(m.clone());
+    o.visible = false;
+    o.position.copy(e.obj.position); o.quaternion.copy(e.obj.quaternion);
+    this.group.add(o);
+    gu.fall = { o, e, t: 0, vy: 0, on: false };
+  }
+  _gulletFall(gu, dt) {
+    const F = gu.fall, E = this.game.entities, p = F.o.position, cx = gu.pos[0] + 0.5, cy = gu.pos[1] + 1, cz = gu.pos[2] + 0.5;
+    F.t += dt;
+    if (!F.on) {
+      // the entity still stands (the snapshot without it is a tenth of a second behind the effect): follow it, unseen
+      if (E && E.map && E.map.get(F.e.id) === F.e && F.t < 0.6) { p.copy(F.e.obj.position); F.o.quaternion.copy(F.e.obj.quaternion); return; }
+      if (F.t >= 0.6) { this._gulletDrop(gu); return; }
+      F.on = true; F.o.visible = true;
+    }
+    // over the rim at the belt's pace, then down
+    const dx = cx - p.x, dz = cz - p.z, d = Math.hypot(dx, dz), go = Math.min(d, 1.5 * dt);
+    if (d > 1e-4) { p.x += dx / d * go; p.z += dz / d * go; }
+    if (d < 0.14) F.vy -= 9.8 * dt;
+    p.y += F.vy * dt;
+    F.o.rotation.y += 1.5 * dt;
+    if (p.y < cy - 0.45 || F.t > 2.5) this._gulletDrop(gu);
+  }
+  _gulletDrop(gu) {
+    const F = gu.fall;
+    gu.fall = null;
+    if (!F) return;
+    this.group.remove(F.o);
+    F.o.traverse((q) => { if (q.geometry) q.geometry.dispose(); });      // (the item's own shapes, drawn a moment past it: let go of again)
   }
   _removeGullet(key) { const gu = this.gullets.get(key); if (!gu) return; this.gullets.delete(key); this._freeGullet(gu); }
-  _freeGullet(gu) { if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis = null; }
+  _freeGullet(gu) { this._gulletDrop(gu); if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis.blades.dispose(); gu.vis = null; gu.open = 0; }
 
   // ---------------------------------------------------------------------------------------------- lamps (CLIENT 2.5)
   // the six nearest lamps (kinds with `lamp(D, dev, out)`: the Vigils) within 40 m light every device surface (uLamps):
@@ -3378,6 +4208,7 @@ export class DeviceVisuals {
       if (d && d.vis) {
         o.want = 0; o.col = null;
         try { d.K.lamp(this, d, o); } catch (err) { this._fail('lamp ' + d.kind, err); o.want = 0; }
+        if ((d.gBroken || d.gDorm) && o.want > DARK) o.want = DARK;
         this._lampStep(i, d.key, o);
       } else stepLamp(U, i, null, 0, 0, 0, 0, null);
     }
@@ -3454,7 +4285,7 @@ export class DeviceVisuals {
       const d = loud[i];
       if (!d || !d.vis || this.devs.get(d.key) !== d) continue;
       const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
-      const k = cl(1 - d.dist / r, 0, 1) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;
+      const k = d.gBroken || d.gDorm ? 0 : cl(1 - d.dist / r, 0, 1) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;     // (what stands still is silent)
       d.K._snd(this, d, au, k, f);
     }
   }
@@ -3485,6 +4316,7 @@ export class DeviceVisuals {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    try { this._bareBlocks(true); } catch (e) { /* the world gone with it */ }
     try { if (this._offChunk) this._offChunk(); } catch (e) { /* gone */ }
     const w = this.game.world;
     if (w && w.listeners) { const i = w.listeners.indexOf(this._onBlock); if (i >= 0) w.listeners.splice(i, 1); }

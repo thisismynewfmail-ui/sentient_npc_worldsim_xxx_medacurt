@@ -48,6 +48,7 @@ import importlib
 import json
 import math
 import re
+import sys
 
 GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
 GAME_DAY = 24.0 * GAME_HOUR
@@ -84,6 +85,10 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
+# the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but those it marks as never
+# to be touched - this module reads nothing of the game, so test_hollow_kept.py holds the two together
+TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
+             "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
 
 # resources (integration 3.6): the lines, the stocks, the knowledge - every makes / eats / stores / tray key is one
@@ -145,7 +150,9 @@ def _paths():
     for k in TAKEN_KEYS:
         p["taken." + k] = None
         p["idx." + k] = None
-    p.update({"held_h": 0.0, "now": 0.0, "roll": 1.0})
+    p.update({"held_h": 0.0, "now": 0.0, "roll": 1.0,
+              "world": 0,                       # (1: she is in the world, her body there to be read; 0: out of it, or nobody)
+              "dev.st.on": True, "dev.st.fault": False, "dev.st.broken": False})      # (a tile that does not say: it runs)
     return p
 
 
@@ -162,6 +169,7 @@ PREFIXES = {                        # open namespaces -> the default of any key 
     "notes.": 0.0,                  # the hive's notes on her (hive["notes"][nid])
     "ledger.": None,                # her ledger entry (hive["ledger"][nid]; ledger.g.<grade>)
 }
+DIAL = None                         # (devices sets it: panel.dial(dev, name, slot) - what a dev.p.<dial> path reads)
 _WORLD_ONLY = ("body", "mind")
 OPS = ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is")
 _ORDERED = ("<", "<=", ">", ">=")
@@ -262,6 +270,8 @@ def _make_getter(path):
     root = parts[0]
     if root in ("held_h", "now"):
         return lambda ctx, r=root, d=dflt: ctx.get(r, d)
+    if root == "world":
+        return lambda ctx: 1 if ctx.get("body") is not None else 0
     if root == "roll":
         def roll(ctx):
             rng = ctx.get("rng")
@@ -313,7 +323,14 @@ def _make_getter(path):
         return lambda ctx, k=".".join(parts[1:]), d=dflt: _get(ctx.get("ah"), k, d)
     if root == "dev":
         k = parts[1]
-        if k in ("st", "proc", "p", "tray") and len(parts) == 3:
+        if k == "p" and len(parts) == 3:            # (a dial: as it is set, the hive's setting where nobody moved it)
+            def turned(ctx, b=parts[2]):
+                dv = ctx.get("dev")
+                if DIAL is None or not isinstance(dv, dict):
+                    return _get(_get(dv, "p"), b)
+                return DIAL(dv, b, _get(ctx.get("ah"), "slot"))
+            return turned
+        if k in ("st", "proc", "tray") and len(parts) == 3:
             def sub(ctx, a=k, b=parts[2], d=dflt):
                 inner = _get(ctx.get("dev"), a)
                 return _get(inner, b, d) if isinstance(inner, dict) else d
@@ -550,6 +567,59 @@ def _fail(where, msg):
     raise _Bad("kindspec %s: %s" % (where, msg))
 
 
+def _of_bare(rule):
+    """(does the rule hold of a machine that has only just been made, does it hold there by a key nobody has written yet)
+    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change."""
+    if isinstance(rule, dict):
+        got = [_of_bare(r) for r in rule["any"]]
+        return any(h for h, _ in got), any(h and b for h, b in got)
+    bare = False
+    for c in rule or ():
+        if isinstance(c, dict):
+            h, b = _of_bare(c)
+        elif c[0].startswith("dev."):
+            x = 0 if c[0] == "dev.free" else _getter(c[0])({"dev": {}})        # (an empty record: every key missing)
+            h = c[0] == "dev.free" or _cmp(c[1], x, c[2], path_default(c[0]))
+            b = h and x is None and c[0].startswith("dev.proc.")
+        else:
+            continue
+        if not h:
+            return False, False
+        bare = bare or b
+    return True, bare
+
+
+def dials_read(row):
+    """The dials a row's rules read: the names of every dev.p.<dial> path in it (devices.register holds them against the
+    kind's table)."""
+    out = set()
+
+    def walk(v):
+        if isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif _is_clause(v) and v[0].startswith("dev.p."):
+            out.add(v[0][len("dev.p."):])
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+    walk([row[k] for k in ("exit", "entry", "stops", "chores", "v2")])
+    return out
+
+
+def check_open(rule, where):
+    """Refuse the rule that a bare machine satisfies by a key its kind has not written yet: `is False`, `!=` and `not in`
+    are TRUE of a missing key (nothing is not the word it is compared with), so such a chore stood open on every new
+    machine, such an exit let everyone go at once.  (A dial is never missing: DIAL; one no table has is devices.register's
+    to refuse.)  Beside a clause that is false of a new, empty machine (dev.occ > 0,
+    a tray with something in it) the same words are sound, and pass."""
+    if rule is not None and _of_bare(rule)[1]:
+        _fail(where, "true of a machine just made: 'is False', '!=' and 'not in' hold for a dev.proc key that is not "
+              "there yet.  Write the key the other way round (['dev.proc.stopped', 'is', True]), or set beside it a "
+              "clause a new machine fails: %r" % (rule,))
+    return rule
+
+
 def check_rule(rule, where, st_keys=None):
     """Validate a DSL rule (paths, ops, values, shape); returns it unchanged.  st_keys: the row's own tile keys, which
     a dev.st.* path must name (with the generic ones)."""
@@ -731,6 +801,9 @@ def _pose(where, v):
     return _tup(where, v, _name, empty=False)
 
 
+# how far a kind's temp_band may reach: half a degree inside the vital floor's soft marks (devices.FLOOR: under 35.0, over
+# 39.5), so that no step of a held body from its edge - worn out, sedated, soaked - passes a hard mark (34.0, 40.5)
+TEMP_LIMITS = (35.5, 39.0)
 _BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
 BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
              "conscious_floor": 0.0}
@@ -739,6 +812,9 @@ BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 3
 def _touch(where, t):
     if not isinstance(t, (list, tuple)) or len(t) != 3:
         _fail(where, "a touch is (part, kind, intensity), not %r" % (t,))
+    if t[0] not in TOUCHABLE:
+        _fail(where, "no device touches %r: a touch is on one of %s (the hard rule: no other part, and none "
+              "the body does not know)" % (t[0], ", ".join(TOUCHABLE)))
     return (_name(where, t[0]), _name(where, t[1]), _num(where, t[2], 0.0, 1.0))
 
 
@@ -755,7 +831,7 @@ def _body(where, v, strict):
     out["fed"] = _bool(where + ".fed", out["fed"])
     out["warmth"] = _num(where + ".warmth", out["warmth"], 0.0, 3.0)
     out["exertion"] = _num(where + ".exertion", out["exertion"], 0.0, 1.0)
-    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, 34.0, 39.5))
+    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, *TEMP_LIMITS))
     if len(band) != 2 or band[0] >= band[1]:
         _fail(where + ".temp_band", "(low, high) with low < high, not %r" % (out["temp_band"],))
     out["temp_band"] = band
@@ -806,12 +882,12 @@ def _exit(where, v, st_keys):
             _fail(w, "an exit is (rule, to, why), not %r" % (e,))
         if not isinstance(e[2], str) or not _WHY.match(e[2]):
             _fail(w + ".why", "a short reason in words (the order's why), not %r" % (e[2],))
-        return (check_rule(e[0], w + ".rule", st_keys), _to(w + ".to", e[1]), e[2])
+        return (check_open(check_rule(e[0], w + ".rule", st_keys), w + ".rule"), _to(w + ".to", e[1]), e[2])
     return list(_tup(where, v, one))
 
 
 def _rules(where, v, st_keys):
-    return list(_tup(where, v, lambda w, r: check_rule(r, w, st_keys)))
+    return list(_tup(where, v, lambda w, r: check_open(check_rule(r, w, st_keys), w)))
 
 
 def _recovery(where, v):
@@ -842,6 +918,12 @@ def _medrow(where, v):
     return _dict(where, v, key, val)
 
 
+# what an aptitude term may name (the Cantor's allocator reads them: alloc.py's own list is held to this one by
+# test_hollow_kept.py), each also as low.<name>
+APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.")
+APT_NAMES = ("calm", "rested", "stale.ledger")
+
+
 def _fit(where, v):
     f = _dict(where, v, _str, lambda w, x: x, keys=("apt", "hist"))
     out = {}
@@ -849,6 +931,10 @@ def _fit(where, v):
         def term(w, t):
             if not isinstance(t, (list, tuple)) or len(t) != 2 or not isinstance(t[0], str) or not _PATH.match(t[0]):
                 _fail(w, "an aptitude term is (name, weight), not %r" % (t,))
+            n = t[0][4:] if t[0].startswith("low.") else t[0]
+            if n not in APT_NAMES and not any(n.startswith(p) and len(n) > len(p) for p in APT_PREFIX):
+                _fail(w, "the Cantor knows no aptitude %r: one of %s, or a name under %s (low.<any of them>: the less of it "
+                      "the better)" % (t[0], ", ".join(APT_NAMES), ", ".join(APT_PREFIX)))
             return (t[0], _num(w, t[1]))
         out["apt"] = _tup(where + ".apt", f["apt"], term)
     if "hist" in f:
@@ -870,7 +956,7 @@ def _chore(where, v, st_keys):
     out.update(c)
     out["job"] = _name(where + ".job", out["job"])
     out["caste"] = _tup(where + ".caste", out["caste"], _one_of(CASTES), empty=False)
-    out["when"] = check_rule(out["when"], where + ".when", st_keys)
+    out["when"] = check_open(check_rule(out["when"], where + ".when", st_keys), where + ".when")
     out["w"] = _num(where + ".w", out["w"], 0.0)
     if out["dur"] is not None:
         out["dur"] = _num(where + ".dur", out["dur"], 0.0)
@@ -909,6 +995,36 @@ _MIND_KEYS = ("modes", "hm", "spec", "class", "scores", "events", "will", "reads
               "pains", "persona", "body_text", "lines", "branch", "line_kind")
 
 
+# the names a mind's row may use (captive_mind.SPEC, its _gaze, NPCManager.shout and life/mind.EMOTIONS read them: anything else
+# would be accepted and do nothing - tests/test_hollow_registry.py keeps these and theirs the same)
+MIND_SIGNS = {"struggle": "struggle", "panic": "panic", "plead": "plead", "call": "call", "muffled": "call", "endure": "endure",
+              "watch": "watch", "count": "count", "watch_gems": "watch", "dizzy": "sag", "faint": "faint", "cold": "endure",
+              "despair": "despair", "dream": "dream", "wake": "panic", "claustro": "claustro", "listen": "listen", "numb": "drift",
+              "work": "work", "resist": "resist", "weep": "despair", "whisper": "talk", "slump": "slump", "shield": "shield",
+              "relive": "relive", "drift": "drift", "haze": "haze", "calm": "calm", "wake_panic": "panic", "doze": "doze", "hum": "hum",
+              "break": "break", "breathless": "sag", "walk": "walk", "stumble": "resist", "collapse": "faint", "terror": "terror",
+              "speak": "speak", "silence": "silence", "rage": "struggle"}      # a shared mode -> the hold.m its signs show
+MIND_OWN = {"talk": "the player speaking to her", "limp": "her unconscious"}   # the framework's own modes, never a kind's
+MIND_GAZES = ("alien", "human", "dart", "down", "up", "fellow", "player")
+MIND_SHOUTS = ("call", "help")
+MIND_FEELINGS = ("joy", "sadness", "anger", "fear", "disgust", "surprise", "shame", "embarrassment", "affection", "trust",
+                 "boredom", "curiosity", "pride", "guilt", "jealousy", "loneliness", "contentment", "discomfort", "anxiety",
+                 "grief", "gratitude", "hope")     # life/mind.EMOTIONS, written out (this module loads nothing of the game),
+#                                                    less "attraction": no machine of the hive has a row for that
+MIND_FILL = ("noun", "town", "kin")                # what a memory's text may ask for: %(noun)s, %(town)s, %(kin)s
+
+
+def _no_percent(where, text, fills=()):
+    """A text that is filled with %: every % is one of the fills or a doubled one (a bare one would cost her the second)."""
+    rest = text.replace("%%", "")
+    for f in fills:
+        rest = rest.replace(f, "")
+    if "%" in rest:
+        _fail(where, "a bare %% in %r: write it out ('a twentieth') or double it; only %s may stand there"
+              % (text, " ".join(fills) or "%%"))
+    return text
+
+
 def _spec_row(where, r):
     if not isinstance(r, (list, tuple)) or len(r) != 6:
         _fail(where, "a SPEC row is (sg, sa, ey, (gap low, high) or None, gaze or None, shout or None), not %r" % (r,))
@@ -916,8 +1032,8 @@ def _spec_row(where, r):
     gap = None if r[3] is None else _tup(where + ".gap", r[3], lambda w, x: _num(w, x, 0.0))
     if gap is not None and len(gap) != 2:
         _fail(where, "a line gap is (low, high)")
-    gaze = None if r[4] is None else _name(where + ".gaze", r[4])
-    shout = None if r[5] is None else _name(where + ".shout", r[5])
+    gaze = None if r[4] is None else _one_of(MIND_GAZES)(where + ".gaze", r[4])
+    shout = None if r[5] is None else _one_of(MIND_SHOUTS)(where + ".shout", r[5])
     return (sg, sa, ey, gap, gaze, shout)
 
 
@@ -927,17 +1043,20 @@ def _event(where, e):
     mode = None if e[0] is None else _name(where + ".mode", e[0])
     secs = _num(where + ".secs", e[1], 0.0)
     line = None if e[2] is None else _str(where + ".line", e[2])
+    if line is not None and (line.count("%s") > 1 or "%" in line.replace("%s", "")):
+        _fail(where + ".line", "a line key holds one %%s at most (her kind), not %r" % (line,))
 
     def feel(w, f):
         if not isinstance(f, (list, tuple)) or len(f) not in (2, 3):
             _fail(w, "a feeling is (emotion, amount[, why]), not %r" % (f,))
-        return tuple([_name(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
+        return tuple([_one_of(MIND_FEELINGS)(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
     feels = _tup(where + ".feel", e[3], feel)
     mem = None
     if e[4] is not None:
         if not isinstance(e[4], (list, tuple)) or len(e[4]) != 3:
             _fail(where + ".memory", "a memory is (text, valence, importance)")
-        mem = (_str(where, e[4][0]), _num(where, e[4][1], -1.0, 1.0), _num(where, e[4][2], 0.0, 1.0))
+        text = _no_percent(where + ".memory", _str(where, e[4][0]), tuple("%%(%s)s" % f for f in MIND_FILL))
+        mem = (text, _num(where, e[4][1], -1.0, 1.0), _num(where, e[4][2], 0.0, 1.0))
     return (mode, secs, line, feels, mem)
 
 
@@ -978,6 +1097,17 @@ def _mind(where, v):
         for k in out[t]:
             if k not in modes and k not in ev_modes:
                 _fail(where + "." + t, "%r is not one of the kind's modes" % (k,))
+    for mode in out["modes"] + tuple(sorted(ev_modes - modes)):
+        what = where + (".modes" if mode in modes else ".events")
+        if mode in MIND_OWN:
+            _fail(what, "the mode name %r is the framework's own (%s): %s" % (
+                mode, MIND_OWN[mode], "call it 'whisper', or 'answer' with hm 'talk'" if mode == "talk" else "a kind never sets it"))
+        h = out["hm"].get(mode) or MIND_SIGNS.get(mode) or (mode if mode in DOC_MODES else None)
+        if mode not in out["spec"] and h not in MIND_SIGNS.values():
+            _fail(what, "the mode %r has no signs%s: give it a row in spec%s" % (
+                mode, "" if h is None else " (no shared mode shows hold.m %r)" % h, " and an hm" if h is None else ""))
+        if h is None:
+            _fail(what, "the mode %r is shown as nothing: name its hold.m in hm" % (mode,))
     if out["branch"] not in (None, "v1"):
         _fail(where + ".branch", "None or 'v1'")
     return out
@@ -1174,9 +1304,23 @@ def _cross(where, row, strict):
 
 
 # ====================================================================== the registry
-SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
+SPECS = {}                          # kind -> its row (its file's; a table never writes into it)
 BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
 _INDEX = {}
+
+
+def _row(key, raw):
+    """A kind's row; a wrong one is refused aloud, and only it: what stands in for it is a stub of its required fields
+    (the block, the name, the form), not live - no hive builds one, and the other kinds and the Cantor go on.  Without
+    even those the blocks' ids would shift: that is raised."""
+    try:
+        return _K(**raw)
+    except Exception as e:
+        from ..core import errors                       # (only here: this module needs nothing of the game)
+        errors.report("a Hollow device kind's row is refused: %s" % key)
+        errors.note(("hollow-row", key), "[hollow] %s IS LEFT OUT: its row (sentient/hollow/kspec/%s.py) is wrong - %s"
+                    % (key, key, e))
+        return _K(**dict({f: v for f, v in raw.items() if f in FIELDS and FIELDS[f][0] is _REQ}, live=False))
 
 
 def _load():
@@ -1184,7 +1328,7 @@ def _load():
     rows = {}
     for key in order:
         mod = importlib.import_module("%s.kspec.%s" % (__package__, key))
-        row = _K(**getattr(mod, "ROW"))
+        row = _row(key, getattr(mod, "ROW"))
         if row["key"] != key:
             _fail(key, "kspec/%s.py holds the row of %r" % (key, row["key"]))
         rows[key] = row
@@ -1329,7 +1473,7 @@ def recovery_for(need=None, gen=1):
     Cradle then the Transport Rack, for every vital."""
     out = []
     for k in BLOCK_ORDER:
-        if not SPECS[k]["live"]:
+        if not SPECS[k]["live"] or gen not in SPECS[k]["gen"]:
             continue
         r = field(k, "recovery", gen)
         if r and (need is None or need in r["treats"]):
@@ -1556,6 +1700,16 @@ REPAIR_PLUS = {"gems": ("dynamo", "galvanic", "ignition", "vigil", "orrery"),
                "silk": ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")}
 
 
+def acts_of(kind):
+    """(verbs, effects) of a kind: its compiled table's where its class has one (panel.compile_controls: the framework's own
+    among them), else its row's."""
+    dv = sys.modules.get(__package__ + ".devices")
+    k = getattr(dv, "KINDS", {}).get(kind)
+    if getattr(k, "controls", None) is not None:
+        return dict(k.verbs), dict(k.effects)
+    return field(kind, "verbs", 2) or {}, field(kind, "effects", 2) or {}
+
+
 def chores_for(kind, gen=1):
     """The kind's ChoreSpecs in a hive of generator `gen`: its own (gen 2: with its v2 overrides) and, in a gen-2 hive,
     the generic repair and regrow - and service for a kind with a sabotage verb or dials (G-8)."""
@@ -1563,7 +1717,7 @@ def chores_for(kind, gen=1):
     if gen != 2:
         return own
     jobs = {c["job"] for c in own}
-    verbs = field(kind, "verbs", 2)
+    verbs = acts_of(kind)[0]
     for c in GENERIC_CHORES:
         if c["job"] in jobs:
             continue

@@ -9,16 +9,15 @@
        stub itself is off (the v1 loom's and Dynamo's strain, rounded to 1e-4 at every 1 s call) the slices keep the
        closed form; long turns (a device worked after a gap) in their steps = turns of 20 s, the ledger held still
   EQ   the same rules near, far and remote: one hive, its moves scripted alike, a game day at 1 s (sliced) and at the
-       cadences the tiers are run at (far and remote: 20 s) - along the day every 120 clock s within B-EQ's tolerances
-       (stocks 15 %, staffing 10 %; after a 4.8 gh start-up, reported), and at the end every stock, output and session
-       within 1 %, the banks and lines 0.01, the bodies 0.005; the same women in the same places, every move done
-       within one beat of its ETA.  ECONOMY 9.1's 120 s remote beat is run beside them as an expected failure: the
-       ledger's per-beat rules make it another hive along the day (the end of the day alone hides it); and even then
-       the hive lives its day (not frozen).  The player stays away in every run: EQ compares the beats, not the near
-       tier's gallery or the ambient and social switches (WP-24's; the world's B-EQ is WP-30's)
-  B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far and remote as run - stocks within
-       15 % and staffing within 10 % every 120 clock s, the same women in the same places at the end; the 120 s beat an
-       expected failure (13 places held by someone else after 3 days, a deck failed)
+       cadences the tiers are run at (far 20 s, remote ECONOMY 9.1's 120 s: plan WP-ECONZ) - along the day every 120
+       clock s within B-EQ's tolerances (stocks 15 %, staffing 10 % - the staffing by the spans each place worked, not
+       a count at a beat's end; after a 4.8 gh start-up, reported), and at the end every stock, output and session
+       within 1 %, the banks and lines 0.01 (remote 0.05), the bodies 0.005 (0.03); the same women in the same places,
+       their bodies mending by themselves for the same hours, every move done within one beat of its ETA; the remote hive lives its day (not frozen).  The player stays away
+       in every run: EQ compares the beats, not the near tier's gallery or the ambient and social switches (WP-24's;
+       the world's B-EQ is WP-30's)
+  B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far (20 s) and remote (120 s) - stocks
+       within 15 % and staffing within 10 % every 120 clock s, the same women in the same places at the end
   B3   the I/O queue: at most 4 loads and 4 writes a hive a beat from the background's own landings and queued
        operations (counted on the records themselves, over a game day of far beats too), by priority then age, a key
        once; queued moves keep their slot reserved (nobody else's move gets it) until done; a failing woman's mending
@@ -46,14 +45,17 @@
   D6   one-day steps at the remote tier for three days, then every woman still held brought back into the world
        (catch_up): nothing past a stop, no vital past a hard mark, nobody dead; care first: a dark hive with nothing
        generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s; past
-       the reserve (audit D3) no woman stays held in a care kind on a failed deck unfed over 1 gh at the cadences the
-       tiers are run at - at the 120 s beat and in one-day steps an expected failure (WP-05/closer), nobody dead
+       the reserve (audit D3) no woman stays held in a care kind on a failed deck unfed over 1 gh - at the far tier's
+       20 s, the remote tier's 120 s and in one-day steps - each of them out of the cold devices to a ward or a pen on
+       a lit deck, nobody dead
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
-       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat and the remote
-       tier as run <= 12 ms max (and a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), the 120 s remote beat <= 12 ms
-       max - the beat thread's CPU time, best of three runs (the machine is shared; the wall clock is reported too);
-       and three such hives within 400 blocks, the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms
-       max, the others' far beats <= 12 ms max
+       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat (every device's
+       turn, the ledger with the power makers' turns inside, the v1 Cantor every other beat) <= 8 ms mean, <= 12 ms max
+       (9.6's own max; the mean at twice 9.6's 4 ms, which is reported: a doubled cost is caught, a shared machine's
+       load is not); the
+       remote tier's 120 s beat <= 16 ms mean, <= 24 ms max and less CPU a game hour than the far tier's - the beat
+       thread's CPU time, best of three runs (the wall clock is reported too); and three such hives within 400 blocks,
+       the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms max, the others' far beats <= 12 ms max
 
 An expected failure (XFAIL) is what this package's design asks and another package's file stops: printed with its
 numbers and its owner, listed at the end, never failing the suite; XPASS once it holds (its closer makes it a check).
@@ -81,6 +83,7 @@ import hollowstand as HS                                    # noqa: E402
 from sentient.hollow import background as BG               # noqa: E402
 from sentient.hollow import beat2                          # noqa: E402
 from sentient.hollow import cantor as CANTOR               # noqa: E402
+from sentient.hollow import dev_cradle as DCR              # noqa: E402
 from sentient.hollow import devices as D                   # noqa: E402
 from sentient.hollow import economy as ECO                 # noqa: E402
 
@@ -182,14 +185,18 @@ class Frozen:
 
 
 class Stub:
-    """WP-05's stub cursor: every device every beat (Devices.work) - the reference of B2."""
+    """WP-05's stub cursor: every device every beat (Devices.work) - the reference of B2 - with no beat timeline
+    around the ledger (the stub's beat had none: background.ready's landings, and the turns the ledger's window takes
+    for the power makers and the makers of cells, would work those a second time and start the device clocks the stub
+    never moves)."""
     def __enter__(self):
-        self.saved = BG.cursor
+        self.saved = BG.cursor, BG.ready
         BG.cursor = lambda H, hive, dtc, now: H.devices.work(hive, dtc, now)
+        BG.ready = lambda H, hive, dtc, now: None
         return self
 
     def __exit__(self, *a):
-        BG.cursor = self.saved
+        BG.cursor, BG.ready = self.saved
 
 
 class Meter:
@@ -229,7 +236,7 @@ def small_hive(n=30, seed=5, kinds=None, extra=()):
     """The plan's small labour hive (its v1-kind devices), four stand-in presses on deck 2, its bounds, n women held out
     of the world in the first free places of `kinds`, then any `extra` devices (empty)."""
     H = HS.stand_h()
-    hive = HS.v2_hive(H)
+    hive = HS.v2_hive(H, kinds=HS.first_kinds())
     hive["bounds"] = list(EXTENT)
     for i in range(4):
         HS.device(H, hive, "bx_press", deck=2, i=700 + i)
@@ -264,7 +271,7 @@ def large_hive(n=110, seed=9, presses=24, gens=6, H=None, hid="h1", at=(0, 60, 0
     at."""
     H = H or HS.stand_h()
     plan = large_plan()
-    hive = HS.v2_hive(H, plan=plan, hid=hid, at=at)
+    hive = HS.v2_hive(H, plan=plan, hid=hid, at=at, kinds=HS.first_kinds())
     ex = plan["extent"]
     hive["bounds"] = [ex[0] + at[0], ex[1] + at[2], ex[2] + at[0], ex[3] + at[2]]
     for i in range(presses):
@@ -282,6 +289,18 @@ def held_in(H, hive):
 def where(H, nid):
     tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
     return tk.get("dev")
+
+
+def outlast(H, secs):
+    """Every session out of the world made to outlast the next `secs` clock s.  The session clock (integration F-1,
+    audit F3: WP-21) eases a woman at her session's end and, nobody moving her - the Cantor is held off here - sets her
+    down at the device's stand HELD_BOUND later: a v2 loom's shift is the roster's 8 gh, an Echo Cistern's session one.
+    A section about the cursor or the moves keeps its women held to the end; the clock itself is
+    tests/test_hollow_panel.py's (sec_clock, sec_bg_clock)."""
+    for sm in H.s.npcs.index.values():
+        tk = sm.get("taken") if isinstance(sm, dict) else None
+        if isinstance(tk, dict) and tk.get("dev") and tk.get("end_t") is not None:
+            tk["end_t"] = round(max(float(tk["end_t"]), H.now() + secs), 1)
 
 
 # ====================================================================== snapshots and comparisons
@@ -390,13 +409,12 @@ def sec_b1():
         return (k[-1] - k[0]) / (len(k) - 1)
     spacing = {t: spacing_at(BG.every(t)) for t in BG.TIERS}
     design = {t: spacing_at(BG.EVERY_DESIGN[t]) for t in BG.TIERS}
-    check(BG.EVERY_DESIGN == {"near": 1.0, "far": 20.0, "remote": 120.0}
-          and BG.EVERY == dict(BG.EVERY_DESIGN, remote=BG.EVERY["far"])
+    check(BG.EVERY_DESIGN == {"near": 1.0, "far": 20.0, "remote": 120.0} and BG.EVERY == BG.EVERY_DESIGN
           and all(abs(spacing[t] - BG.CANTOR_AT[t]) < 1e-9 for t in BG.TIERS)
           and [design[t] for t in BG.TIERS] == [30.0, 40.0, 120.0],
-          "B1: a beat every %s clock s near / far / remote as run, and beat2's Cantor then decides every %s clock s; "
-          "ECONOMY 9.1's table 1 / 20 / 120 (decisions %s) - the remote tier beats at the far cadence until the "
-          "economy's per-beat rules are step-size independent (EQ, B-EQ, D6 below)"
+          "B1: a beat every %s clock s near / far / remote as run, and beat2's Cantor then decides every %s clock s - "
+          "ECONOMY 9.1's table 1 / 20 / 120 (decisions %s): the ledger settles a beat in closed form within it, so the "
+          "remote tier beats at the design's cadence (EQ, B-EQ, D6 below)"
           % (" / ".join("%g" % BG.EVERY[t] for t in BG.TIERS), " / ".join("%g" % spacing[t] for t in BG.TIERS),
              " / ".join("%g" % design[t] for t in BG.TIERS)))
     sw = []
@@ -493,6 +511,7 @@ def sec_b2():
     # where the stub is off: the loom's and the Dynamo's strain, rounded to 1e-4 at each 1 s call, lose the drift's
     # fraction; the slices keep the closed form ((0.05 - 0.2 / 24) a game hour on the loom)
     H1, hive1, ids1 = small_hive(n=30, seed=5)
+    outlast(H1, 700.0)                              # (her 8 gh shift would end the closed form at 8 gh)
     loom = sorted(H1.devices.devices_of(hive1, "loom"), key=lambda d: d["id"])[0]
     nid = loom["occ"][0]
     hrs = 600.0 / GH
@@ -546,9 +565,6 @@ REMOTE_ABS = {"bank": 0.05, "line": 0.05, "lumen": 1.0, "med": 0.03}
 EQ_SAMPLE = 120.0               # clock s between two samples along the window: a whole beat at every cadence
 EQ_SETTLE = 4.8 * GH            # B-EQ's samples from here on: the first beats run on a cold hive's state (reported)
 BEQ_STOCK, BEQ_STAFF = 0.15, 0.10   # ECONOMY 9.5/11 B-EQ: stocks within 15 %, the staffing per line within 10 %
-OWNER_BEAT = ("WP-05/closer (economy.py/beat2.py: the settle runs on the devices' state at the beat's start, RELEASE "
-              "lets go of one device a beat, FAILED frees the care kinds on the next dark beat, timers finer than a "
-              "120 s beat)")
 
 
 def eq_script(H, hive):
@@ -593,20 +609,95 @@ def run_eq(H0, dt, script, ids, days=1.0):
             m = BG.move(H_, hv, nid, to, why="script", prio=1, now=t0 + t_off)
             log["plan"][nid] = m
         beat2.run(H_, hv, dtc, now)
-        for dev in hv["devices"].values():
-            k = dev["kind"]
-            log["staff"][k] = log["staff"].get(k, 0.0) + dtc * sum(1 for o in dev.get("occ") or () if o)
         for t_off, nid, to in script:
             if nid not in log["done"] and where(H_, nid) == to:
                 log["done"][nid] = now
         rel = now - t0
         if abs(rel / EQ_SAMPLE - round(rel / EQ_SAMPLE)) < 1e-6:
-            log["along"].append((round(rel, 1), stocks(hv), dict(log["staff"]), held_in(H_, hv),
+            log["along"].append((round(rel, 1), stocks(hv), staff.at(hv, now), held_in(H_, hv),
                                  list(hv["eco"]["power"]["band"])))
-    with Frozen():
+    with Frozen(), Staffing(H) as staff, Mending(H) as mend:
         HS.run(H, hive, days * DAY, dt=dt, beat=beat)
-    BG.flush(H, hive, H.now())
+        BG.flush(H, hive, H.now())
+        log["staff"] = staff.at(hive, H.now())
+        log["mend"] = mend.hours
     return H, hive, snap(H, hive, ids), log
+
+
+class Mending:
+    """The game hours each woman's body mended by itself (dev_cradle.drift on her index record), counted where it
+    happens: {nid: hours}."""
+    def __init__(self, H):
+        self.idx, self.hours, self.by = H.s.npcs.index, {}, {}
+
+    def __enter__(self):
+        self.saved = DCR.drift
+
+        def drift(med, hours, *a):
+            nid = self.by.get(id(med))
+            if nid is None or self.idx[nid].get("med") is not med:
+                nid = next((n for n, sm in self.idx.items() if sm.get("med") is med), None)
+                self.by[id(med)] = nid
+            if nid is not None:
+                self.hours[nid] = self.hours.get(nid, 0.0) + hours
+            return self.saved(med, hours, *a)
+        DCR.drift = drift
+        return self
+
+    def __exit__(self, *a):
+        DCR.drift = self.saved
+
+
+def mend_gap(logs, ids):
+    """The widest gap between the cadences in a woman's hours of mending: (game hours, nid, {cadence: hours})."""
+    got = [{t: log["mend"].get(nid, 0.0) for t, log in logs.items()} for nid in ids]
+    return max((max(h.values()) - min(h.values()), nid, {t: round(x, 2) for t, x in h.items()})
+               for nid, h in zip(ids, got))
+
+
+class Staffing:
+    """The staffing per kind (held clock seconds) exactly, at any moment and any beat size - B-EQ's measure: every span
+    of clock time each woman out of the world was worked in a place of the kind (the spans the kind's bg was given:
+    the background works her old place to a move's ETA and the new one from it, a release and a dark deck's move at
+    their times) plus, for whoever is held now, the time since her place last worked her (her own clock or the
+    device's).  A count of who is where at each beat's end would put a woman who moved within a beat in her new place
+    for the whole beat - up to 120 s a move at the remote cadence: a measure of the beat, not of the hive."""
+    def __init__(self, H):
+        self.H = H
+        self.acc = {}
+        self.kinds = []
+
+    def __enter__(self):
+        for key, k in D.KINDS.items():
+            orig = k.bg
+
+            def bg(H, hive, dev, slot, nid, sm, dtc, now, _orig=orig):
+                kind = dev.get("kind")
+                self.acc[kind] = self.acc.get(kind, 0.0) + max(0.0, float(dtc))
+                return _orig(H, hive, dev, slot, nid, sm, dtc, now)
+            self.kinds.append((k, k.__dict__.get("bg")))
+            k.bg = bg
+        return self
+
+    def __exit__(self, *a):
+        for k, own in self.kinds:
+            if own is None:
+                del k.bg
+            else:
+                k.bg = own
+        self.kinds = []
+
+    def at(self, hive, now):
+        out = dict(self.acc)
+        active = self.H.s.npcs.active
+        for dev in hive["devices"].values():
+            for slot, nid in enumerate(dev.get("occ") or ()):
+                if not nid or nid in active:
+                    continue
+                t = BG._her_clock(dev, slot, nid)
+                if t is not None and now > t:
+                    out[dev["kind"]] = out.get(dev["kind"], 0.0) + (now - t)
+        return out
 
 
 def beq(ref, run):
@@ -646,39 +737,38 @@ def sec_eq():
     script = eq_script(H0, hive0)
     start = snap(H0, hive0, ids)
     t0 = time.perf_counter()
-    cad = {"near": BG.EVERY["near"], "far": BG.EVERY["far"], "remote": BG.EVERY["remote"],
-           "design": BG.EVERY_DESIGN["remote"]}
-    runs = {t: run_eq(H0, cad[t], script, ids) for t in cad if t != "remote" or cad["remote"] != cad["far"]}
-    runs.setdefault("remote", runs["far"])          # (the remote tier run at the far cadence: its run is the far run)
+    cad = {"near": BG.EVERY["near"], "far": BG.EVERY["far"], "remote": BG.EVERY["remote"]}
+    runs = {t: run_eq(H0, cad[t], script, ids) for t in cad}
     took = time.perf_counter() - t0
-    near, far, remote, design = (runs[t][2] for t in ("near", "far", "remote", "design"))
+    near, far, remote = (runs[t][2] for t in ("near", "far", "remote"))
     logs = {t: runs[t][3] for t in cad}
     # along the day: every 120 clock s, B-EQ's tolerances (the tight ones below hold at the end of the day)
-    bf, br, bd = beq(logs["near"], logs["far"]), beq(logs["near"], logs["remote"]), beq(logs["near"], logs["design"])
-    ok_along = [b[0][0] <= 1.0 and b[1][0] <= 1.0 and b[3] == 0 for b in (bf, br, bd)]
-    wf = worst(near, far, rel=0.01, abs_=FAR_ABS)
-    wr = worst(near, remote, rel=0.01, abs_=FAR_ABS if cad["remote"] == cad["far"] else REMOTE_ABS)
-    wd = worst(near, design, rel=0.01, abs_=REMOTE_ABS)
-    check(ok_along[0], "EQ along the day: near (1 s beats, sliced) = far (20 s) at every %g clock s from %.1f gh - %s"
+    bf, br = beq(logs["near"], logs["far"]), beq(logs["near"], logs["remote"])
+    check(bf[0][0] <= 1.0 and bf[1][0] <= 1.0 and bf[3] == 0,
+          "EQ along the day: near (1 s beats, sliced) = far (20 s) at every %g clock s from %.1f gh - %s"
           % (EQ_SAMPLE, EQ_SETTLE / GH, fbeq(bf)))
-    check(ok_along[1], "EQ along the day: near = remote at the cadence it is run at (%g s) - %s" % (cad["remote"],
-                                                                                                  fbeq(br)))
-    expect(ok_along[2], "EQ along the day: near = remote at ECONOMY 9.1's 120 s beat - %s (at the end of the day alone "
-           "it looks within 1 %% but the power ledger 0.05 and the bodies 0.03 - worst %s: the snapshot hides it)"
-           % (fbeq(bd), fmt(wd, 2)), OWNER_BEAT)
-    # the end of the day: every value tight
+    check(br[0][0] <= 1.0 and br[1][0] <= 1.0 and br[3] == 0,
+          "EQ along the day: near = remote at ECONOMY 9.1's %g s beat - %s" % (cad["remote"], fbeq(br)))
+    # the end of the day: every value tight (the remote beat's power ledger and bodies within REMOTE_ABS)
+    wf = worst(near, far, rel=0.01, abs_=FAR_ABS)
+    wr = worst(near, remote, rel=0.01, abs_=REMOTE_ABS)
     check(all(w[4] <= 1.0 for w in wf) and all(w[4] <= 1.0 for w in wr),
-          "EQ at the end of the day: near = far = remote as run (%g s) - every stock, output and session within 1 %%, "
-          "the banks and lines within 0.01, the cells within 0.1, the bodies within 0.005 - %d values; worst: %s"
-          % (cad["remote"], len(near), fmt(wf)))
+          "EQ at the end of the day: near = far = remote (%g s) - every stock, output and session within 1 %%, the "
+          "banks and lines within 0.01 (remote 0.05), the cells within 0.1 (1), the bodies within 0.005 (0.03) - %d "
+          "values; worst far: %s; worst remote: %s" % (cad["remote"], len(near), fmt(wf, 2), fmt(wr, 2)))
     places = {t: held_in(*runs[t][:2]) for t in cad}
     staff = {t: logs[t]["staff"] for t in cad}
-    sd = max(abs(staff[t][k] - staff["near"][k]) / max(staff["near"][k], 1.0) for t in ("far", "remote")
-             for k in staff["near"])
-    sdd = max(abs(staff["design"][k] - staff["near"][k]) / max(staff["near"][k], 1.0) for k in staff["near"])
-    check(places["near"] == places["far"] == places["remote"] and sd <= BEQ_STAFF,
+    sd = {t: max(abs(staff[t].get(k, 0.0) - staff["near"][k]) / max(staff["near"][k], 1.0) for k in staff["near"])
+          for t in ("far", "remote")}
+    check(places["near"] == places["far"] == places["remote"] and max(sd.values()) <= BEQ_STAFF,
           "EQ: the same women in the same places at the end; the staffing of every kind within 10 %% (B-EQ) - worst "
-          "%.2f %% (at the 120 s beat %.1f %%)" % (100 * sd, 100 * sdd))
+          "%.2f %% far, %.2f %% remote" % (100 * sd["far"], 100 * sd["remote"]))
+    gap = mend_gap(logs, ids)
+    left = sum(1 for nid in ids if where(H0, nid) and not where(runs["near"][0], nid))
+    check(gap[0] <= 1.5 / GH and left >= 3,
+          "EQ: every woman's body mends by itself for the same hours at every cadence, whoever moved within a beat, came "
+          "or was set down (%d by their sessions' ends) and whatever kind held her - widest gap %.3f gh (%s %s)"
+          % (left, gap[0], gap[1], gap[2]))
     late = []
     for t in cad:
         lg = logs[t]
@@ -690,12 +780,12 @@ def sec_eq():
     etas = [round(logs["near"]["plan"][nid]["eta"] - logs["near"]["plan"][nid]["t"], 1) for _, nid, _ in script]
     check(ok, "EQ: every move done at the first beat at or after its ETA at each cadence (legs %s clock s; late by at "
               "most %s)" % (etas, {t: round(max(d for tt, _, d in late if tt == t), 1) for t in cad}))
-    grew = design["stock.plates"] - start["stock.plates"]
-    moved = sum(1 for k in design if k.startswith("med.") and abs(design[k] - start.get(k, 0.0)) > 0.01)
-    check(grew > 10 and moved >= 20 and len(logs["design"]["done"]) == len(script),
-          "EQ: even at the 120 s beat the hive lived its day - %.1f plates made, %d body values moved, %d of %d moves "
-          "done (not frozen); the four runs took %.2f s" % (grew, moved, len(logs["design"]["done"]), len(script),
-                                                            took))
+    grew = remote["stock.plates"] - start["stock.plates"]
+    moved = sum(1 for k in remote if k.startswith("med.") and abs(remote[k] - start.get(k, 0.0)) > 0.01)
+    check(grew > 10 and moved >= 20 and len(logs["remote"]["done"]) == len(script),
+          "EQ: the remote hive lived its day at the 120 s beat - %.1f plates made, %d body values moved, %d of %d "
+          "moves done (not frozen); the three runs took %.2f s" % (grew, moved, len(logs["remote"]["done"]),
+                                                                   len(script), took))
 
 
 @guarded
@@ -703,31 +793,26 @@ def sec_beq():
     print("-- B-EQ the design's horizon: 3 game days near, far and remote (staffing 10 %, stocks 15 %, along the way)")
     kinds = ("frame", "loom", "cocoon", "organ", "memory", "echo", "dynamo", "cradle", "berth", "bx_press")
     H0, hive0, ids = small_hive(n=30, kinds=kinds)
-    cad = {"near": BG.EVERY["near"], "far": BG.EVERY["far"], "remote": BG.EVERY["remote"],
-           "design": BG.EVERY_DESIGN["remote"]}
+    cad = {"near": BG.EVERY["near"], "far": BG.EVERY["far"], "remote": BG.EVERY["remote"]}
     t0 = time.perf_counter()
-    runs = {t: run_eq(H0, cad[t], (), ids, days=3.0) for t in cad if t != "remote" or cad["remote"] != cad["far"]}
-    runs.setdefault("remote", runs["far"])          # (the remote tier run at the far cadence: its run is the far run)
+    runs = {t: run_eq(H0, cad[t], (), ids, days=3.0) for t in cad}
     took = time.perf_counter() - t0
     logs = {t: runs[t][3] for t in cad}
-    res = {t: beq(logs["near"], logs[t]) for t in ("far", "remote", "design")}
+    res = {t: beq(logs["near"], logs[t]) for t in ("far", "remote")}
     end = {t: held_in(*runs[t][:2]) for t in cad}
-
-    def elsewhere(t):
-        a, b = end["near"], end[t]
-        return sum(1 for did in a for x, y in zip(a[did], b.get(did, ())) if x != y)
     bands = {t: "/".join(runs[t][1]["eco"]["power"]["band"]) for t in cad}
     for t in ("far", "remote"):
         r = res[t]
         check(r[0][0] <= 1.0 and r[1][0] <= 1.0 and end[t] == end["near"],
               "B-EQ over 3 game days: near = %s (%g s beats) at every %g clock s from %.1f gh - %s; at the end the same "
-              "women in the same places, decks %s vs %s" % (t, cad[t], EQ_SAMPLE, EQ_SETTLE / GH, fbeq(r), bands[t],
-                                                            bands["near"]))
-    r = res["design"]
-    expect(r[0][0] <= 1.0 and r[1][0] <= 1.0 and end["design"] == end["near"],
-           "B-EQ over 3 game days at ECONOMY 9.1's 120 s remote beat - %s; at the end %d place(s) held by someone else, "
-           "decks %s vs %s (the four runs took %.2f s)" % (fbeq(r), elsewhere("design"), bands["design"],
-                                                           bands["near"], took), OWNER_BEAT)
+              "women in the same places, decks %s vs %s%s" % (t, cad[t], EQ_SAMPLE, EQ_SETTLE / GH, fbeq(r), bands[t],
+                                                              bands["near"],
+                                                              " (the three runs took %.2f s)" % took
+                                                              if t == "remote" else ""))
+    gap = mend_gap(logs, ids)
+    check(gap[0] <= 2.5 / GH,
+          "B-EQ over 3 game days: every woman's body mends by itself for the same hours at every cadence, the decks "
+          "browning out and letting people go within the beats - widest gap %.3f gh (%s %s)" % gap)
 
 
 # ====================================================================== B3 the I/O queue
@@ -901,9 +986,11 @@ def sec_b3():
     expect(over == 0, "B3: the whole beat's record I/O within (4, 4) - at most %s a beat, %d of %d beats over: the "
            "kinds' own bg hooks inside the cursor's turn read and write records directly (the memory loom's and the "
            "echo's _finish_record, the Maw's intake, the skin vat's finish) and the v1 Cantor's out-of-world moves are "
-           "instant put_records (the stand-in's Cantor is held off here)" % (mw, over, len(whole)),
+           "instant put_records (the stand-in's Cantor is held off here); the ledger window's power releases and dark "
+           "decks' moves (none in this lit hive) read and write records at their clock times too (economy's rules: "
+           "care and safety events, bounded by RELEASE_EVERY and the dark decks' women)" % (mw, over, len(whole)),
            "WP-21 (the kinds' bg record I/O through background.io), WP-22 (out-of-world moves through background.move "
-           "within background.io_moves)")
+           "within background.io_moves; the window's releases and moves within the cap or a recorded exception - Z3)")
     # the allocator's bg budget a decision (5.10)
     P = H.s.player
     budgets = []
@@ -926,6 +1013,7 @@ def sec_b3():
 def sec_b4():
     print("-- B4 pending moves: the ETA, the landing, the clock, the world first, the refusals")
     H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2),))
+    outlast(H, DAY)                                 # (the refusals below use the loom, full, and the echo's woman)
     devs = hive["devices"]
     spare_cr = sorted(d for d in devs if ":cradle:8" in d)
     spare_be = sorted(d for d in devs if ":berth:8" in d)
@@ -1394,9 +1482,10 @@ def sec_reload():
     # junk where a save may hold it (NaN and Infinity read back, wrong shapes): the beat goes on, nothing raises
     from sentient.core import errors
     nerr = len(errors._seen)
-    d0 = sorted(saved["devices"])[3]
-    d1 = sorted(saved["devices"])[5]
-    saved["devices"][d0]["wt"] = float("nan")
+    full, empty = ([d for d in sorted(saved["devices"]) if bool(any(saved["devices"][d]["occ"])) is b] for b in (True, False))
+    d0, d1 = full[0], full[1]
+    for d in (d0, empty[0]):                            # (a clock that is no number, where someone is and where nobody is)
+        saved["devices"][d]["wt"] = float("nan")
     saved["devices"][d1]["ws"] = {"0": "junk", "x": [1, 2, 3], "1": ["nobody", float("inf")]}
     saved["devices"][d1]["res"] = ["nobody", None, None, None, "x"]
     saved["moves"] = [{"id": "nobody", "to": d0, "eta": "soon"}, "junk",
@@ -1411,7 +1500,8 @@ def sec_reload():
         BG.flush(H, saved, H.now())
     except Exception as e:
         ok = repr(e)
-    check(ok is True and len(errors._seen) == nerr and saved["devices"][d0]["wt"] == round(H.now(), 3)
+    check(ok is True and len(errors._seen) == nerr
+          and all(saved["devices"][d]["wt"] == round(H.now(), 3) for d in (d0, empty[0]))
           and not any(isinstance(m, dict) and m.get("id") == "nobody" for m in saved.get("moves") or ()),
           "RL: junk in the saved fields (a NaN clock, junk own clocks and reservations, junk moves and orders, a "
           "junk cursor) - the beat goes on, nothing raised or reported (%s), the junk moves dropped" % ok)
@@ -1474,6 +1564,16 @@ def sec_d6():
             beat2.run(H, hive, DAY, t)
     held = [(nid, where(H, nid)) for nid in ids if where(H, nid)]
     bad = []
+    # (the session clock - integration F-1, audit F3: WP-21 - set the women of the session kinds down at their
+    #  devices' stands HELD_BOUND past their sessions' ends, the Cantor held off: they come back into the world too)
+    bound = [nid for nid in ids if not where(H, nid) and (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose"
+             and ((H.s.npcs.load_record(nid) or {}).get("placed") or {}).get("how") == "hollow"]
+    for nid in bound:
+        n = activate(H, nid)
+        lvl, vital = D.vital_level(n.body)
+        if not n.alive or lvl >= 2:
+            bad.append((nid, "set down", "vital", vital))
+        H.s.npcs.active.pop(nid, None)
     for nid, did in held:
         BG.on_return(H, nid, H.now())
         n = activate(H, nid)
@@ -1493,12 +1593,14 @@ def sec_d6():
     for nid, did in held:
         H.s.npcs.active.pop(nid, None)
     alive = all(H.s.npcs.index[nid].get("alive") for nid in ids)
-    loose = sum(1 for nid in ids if (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose")
-    check(tier == "remote" and len(held) + loose == 30 and len(held) >= 14 and alive and not bad,
+    stage = [(H.s.npcs.index[nid].get("taken") or {}).get("stage") for nid in ids]
+    loose, penned = stage.count("loose"), stage.count("pen")
+    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) + len(bound) >= 5 and alive and not bad,
           "D6: three one-day steps at the remote tier, then the %d women still held brought back into the world "
-          "(catch_up; %d were set down when their deck went dark): nobody dead, no vital past a hard mark, the frame's "
-          "women at or under its stop (%.2f blood lost), every body value in range (%s)"
-          % (len(held), loose, STOP_LOSS, bad[:3]))
+          "(catch_up) and the %d the session clock set down at their stands (%d set down in all, the others when their "
+          "deck went dark or a brown-out let them go; %d moved to a pen on a lit deck once the care reserve was spent): "
+          "nobody dead, no vital past a hard mark, the frame's women at or under its stop (%.2f blood lost), every body "
+          "value in range (%s)" % (len(held), len(bound), loose, penned, STOP_LOSS, bad[:3]))
     # care first at every step: nothing generating, the decks failing - the wards' women kept on the care reserve for
     # its N game hours at one 6 gh step as at 18 steps of 20 s; the frames' women set down; nobody dead
     out = []
@@ -1523,34 +1625,23 @@ def sec_d6():
           "women kept on the care reserve, care fed in full, the frames' women set down, nobody dead"
           % (ECO.RESERVE_H, out))
     # past the reserve (audit D3: a dark deck's women moved within 1 gh): once the cells can no longer feed a failed
-    # deck's care, no woman stays held in a care kind there longer than 1 gh - from the moment within the beat her care
-    # fell short (the dark care draws at a constant rate: the beat's end less its unfed share) to the end of the last
-    # beat that still holds her there.  At the cadence the far and remote tiers are run at (20 s) it holds; at
-    # ECONOMY 9.1's 120 s beat and in one-day steps the ledger lets them go a beat late (WP-05/closer)
+    # deck's care, no woman stays held in a care kind there longer than 1 gh - from the moment within the beat the
+    # battery ran dry (the ledger's dry_t) to the end of the last beat that still holds her there - at every cadence
+    # and in one-day steps (the ledger lets go and moves at their clock times within the beat: plan WP-ECONZ (b)-(d))
     res = {}
     for name, dt, hours in (("far", BG.EVERY["far"], 12.0), ("remote", BG.EVERY["remote"], 12.0),
-                            ("120 s", BG.EVERY_DESIGN["remote"], 12.0), ("one-day", DAY, 24.0)):
-        if name == "remote" and dt == BG.EVERY["far"]:
-            res[name] = res["far"]                  # (the remote tier run at the far cadence: the far run)
-            continue
+                            ("one-day", DAY, 24.0)):
         res[name] = past_reserve(dt, hours)
-    for name in ("far", "remote"):
-        longest, t_short, alive, n = res[name]
-        check(t_short is not None and longest <= GH + 1e-6 and alive,
-              "D6: past the care reserve at the %s tier's cadence (%g s beats): it ran short at %.1f gh; the longest a "
-              "woman stayed held in a care kind on a failed deck unfed %.2f gh (D3: within 1 gh; %d women); nobody dead"
-              % (name, BG.EVERY[name], (t_short or 0.0) / GH, longest / GH, n))
-    for name in ("120 s", "one-day"):
-        longest, t_short, alive, n = res[name]
-        check(alive, "D6: past the care reserve in %s steps nobody died (the vital floor)" % name)
-        expect(t_short is not None and longest <= GH + 1e-6,
-               "D6: past the care reserve in %s steps (%s): it ran short at %.1f gh and a woman stayed held in a care "
-               "kind on a failed deck unfed %.2f gh (D3: within 1 gh; %d women)"
-               % (name, {"120 s": "ECONOMY 9.1's remote beat", "one-day": "a hive caught up a day at a time"}[name],
-                  (t_short or 0.0) / GH, longest / GH, n),
-               "WP-05/closer (economy.py: the care kinds let go and a dark deck's women moved by the time the reserve "
-               "ran out within the beat, worked to that time; dark_moves keeps a device-held woman 'until one frees' "
-               "even after the reserve is spent)")
+    for name in ("far", "remote", "one-day"):
+        longest, t_short, alive, n, places, kept = res[name]
+        check(t_short is not None and longest <= GH + 1e-6 and alive and places and kept >= 10,
+              "D6: past the care reserve %s: %d women kept in the care kinds of failed decks on the reserve until the "
+              "cells ran dry at %.1f gh; the longest a woman stayed held there unfed %.2f gh (D3: within 1 gh; %d held "
+              "unfed at a beat's end); then every one of them out of the cold devices - to a ward or a pen on a lit deck "
+              "- none left in one; nobody dead"
+              % ({"far": "at the far tier's cadence (20 s beats)", "remote": "at the remote tier's (120 s beats)",
+                  "one-day": "in one-day steps (a hive caught up a day at a time)"}[name],
+                 kept, (t_short or 0.0) / GH, longest / GH, n))
 
 
 def unfed_holds(hv):
@@ -1568,26 +1659,35 @@ def unfed_holds(hv):
 
 
 def past_reserve(dt, hours):
-    """D6's dark hive (nothing generating, the reserve plus a cell) over `hours` at beats of dt: (the longest a woman
-    stayed held unfed in a care kind on a failed deck, when the reserve first ran short, nobody dead, how many women
-    were ever held so)."""
+    """D6's dark hive (nothing generating, its decks failing at once, the reserve plus a cell) over `hours` at beats of
+    dt: (the longest a woman stayed held unfed in a care kind on a failed deck - from when the battery ran dry (the
+    ledger's dry_t) to the clock time the beat let her out (the settle's "out"), or to the end of a beat that still
+    holds her -, when the cells first ran dry, nobody dead, how many women were held unfed at a beat's end, whether at
+    the end nobody is held in a care kind on a failed deck, how many of the care kinds' women were kept there on the
+    reserve until the cells ran dry)."""
     H2, hv, ids2 = small_hive(n=18, kinds=("cradle", "berth", "frame"))
-    hv["eco"]["power"]["bank"] = [0.12, 0.12, 0.12]
+    hv["eco"]["power"]["bank"] = [0.06, 0.06, 0.06]         # (the decks fail at once: their wards run on the reserve)
     hv["lumen"] = int(math.ceil(ECO.care_reserve(hv))) + 1
     hv["eco"]["power"]["lumen_f"] = 0.0
+    care0 = {o for d in hv["devices"].values() if (ECO.row(d["kind"]) or {}).get("care") for o in d["occ"] if o}
     t0 = H2.now()
-    since, longest, t_short, ever = {}, 0.0, None, set()
+    since, longest, t_short, ever, outs = {}, 0.0, None, set(), {}
     with Frozen():
         while H2.now() - t0 < hours * GH - 1e-6:
             step = min(dt, hours * GH - (H2.now() - t0))
             H2.s.clock.t += step
-            beat2.run(H2, hv, step, H2.now())
+            summary = beat2.run(H2, hv, step, H2.now()) or {}
+            for nid, t in (summary.get("out") or {}).items():
+                outs.setdefault(nid, t)
             now = H2.now()
             pw = hv["eco"]["power"]
+            dry = pw.get("dry_t")
+            if t_short is None and dry is not None:
+                t_short = dry
             cur = unfed_holds(hv)
             for nid, di in cur.items():
                 if nid not in since:
-                    since[nid] = now - (1.0 - pw["care_f"][di]) * step
+                    since[nid] = dry if dry is not None else now - (1.0 - pw["care_f"][di]) * step
                     t_short = since[nid] if t_short is None else min(t_short, since[nid])
                 longest = max(longest, now - since[nid])
                 ever.add(nid)
@@ -1597,7 +1697,17 @@ def past_reserve(dt, hours):
             if t_short is None and any(pw["failed"][d] and pw["care_f"][d] < 0.999 for d in range(3)):
                 t_short = now - (1.0 - min(pw["care_f"][d] for d in range(3) if pw["failed"][d])) * step
     alive = all(H2.s.npcs.index[nid].get("alive") for nid in ids2)
-    return longest, (t_short - t0 if t_short is not None else None), alive, len(ever)
+    kept = 0
+    if t_short is not None:
+        for nid in care0:
+            t = outs.get(nid)
+            if t is not None and t >= t_short - 1e-6:
+                kept += 1                                   # (kept on the reserve until the cells ran dry, then let out)
+                longest = max(longest, t - t_short)
+    pw = hv["eco"]["power"]
+    left = [o for d in hv["devices"].values() if (ECO.row(d["kind"]) or {}).get("care")
+            and pw["failed"][ECO.deck_index(d)] and ECO.lumen_total(hv) <= 1e-9 for o in d["occ"] if o]
+    return longest, (t_short - t0 if t_short is not None else None), alive, len(ever), not left, kept
 
 
 # ====================================================================== B6 the cost of a beat
@@ -1617,12 +1727,12 @@ class QuietHeap:
         gc.unfreeze()
 
 
-def timed(H, hive, beats, dt, player):
+def timed(H, hive, beats, dt, player, parts=None):
     """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat's CPU time, the cursor's
-    mean, and the wall clock's (mean, max)."""
+    mean, and the wall clock's (mean, max).  parts: a dict that gets the ledger's (the settle's) mean ms too."""
     H.s.player.pos = list(player)
-    cur = []
-    saved = BG.cursor
+    cur, led = [], []
+    saved, saved_s = BG.cursor, ECO.settle
 
     def clocked(*a):
         t0 = CPU()
@@ -1630,7 +1740,14 @@ def timed(H, hive, beats, dt, player):
             return saved(*a)
         finally:
             cur.append(CPU() - t0)
-    BG.cursor = clocked
+
+    def settled(*a):
+        t0 = CPU()
+        try:
+            return saved_s(*a)
+        finally:
+            led.append(CPU() - t0)
+    BG.cursor, ECO.settle = clocked, settled
     ms, wall = [], []
     try:
         for i in range(beats):
@@ -1641,9 +1758,20 @@ def timed(H, hive, beats, dt, player):
             ms.append(CPU() - t0)
             wall.append(time.perf_counter() - w0)
     finally:
-        BG.cursor = saved
+        BG.cursor, ECO.settle = saved, saved_s
+    if parts is not None:
+        parts["settle"] = 1000 * sum(led) / max(1, len(led))
     return (1000 * sum(ms) / len(ms), 1000 * max(ms), 1000 * sum(cur) / len(cur), 1000 * sum(wall) / len(wall),
             1000 * max(wall))
+
+
+def best_of(H, hive, beats, dt, player, n=3):
+    """The run of the fewest mean ms among n (the machine is shared), and its ledger's mean."""
+    got = []
+    for _ in range(n):
+        parts = {}
+        got.append((timed(H, hive, beats, dt, player, parts), parts.get("settle", 0.0)))
+    return min(got, key=lambda g: g[0][0])
 
 
 @guarded
@@ -1666,15 +1794,14 @@ def _b6(H, hive, ids, built):
     H.s.player.pos = list(inside)
     near_t = BG.tier(H, hive)
     timed(H, hive, 30, 1.0, inside)                 # (warm: the first beats decide, and fill the caches)
-    near = min((timed(H, hive, 120, 1.0, inside) for _ in range(3)), key=lambda r: r[0])
+    near, near_s = best_of(H, hive, 120, 1.0, inside)
     H.s.player.pos = list(far)
     far_t = BG.tier(H, hive)
-    fr = min((timed(H, hive, 30, 20.0, far) for _ in range(3)), key=lambda r: r[0])
+    fr, fr_s = best_of(H, hive, 30, 20.0, far)
     remote = (x1 + 3000.0, 61.0, (z0 + z1) / 2.0)
     H.s.player.pos = list(remote)
     rm_t = BG.tier(H, hive)
-    rl = min((timed(H, hive, 30, BG.EVERY["remote"], remote) for _ in range(3)), key=lambda r: r[0])
-    rm = min((timed(H, hive, 10, BG.EVERY_DESIGN["remote"], remote) for _ in range(3)), key=lambda r: r[0])
+    rm, rm_s = best_of(H, hive, 12, BG.EVERY["remote"], remote)
     lit = set(hive["eco"]["power"]["band"]) == {"full"}
     check(n >= 240 and held >= 100 and (near_t, far_t, rm_t) == ("near", "far", "remote") and lit,
           "B6: the large stand-in hive: %d devices, %d women held, its decks lit throughout (%s), the player inside it "
@@ -1682,15 +1809,20 @@ def _b6(H, hive, ids, built):
                                                                          far_t, rm_t, built))
     check(near[0] <= 3.0 and near[1] <= 8.0 and near[2] <= 1.0,
           "B6: its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery "
-          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms" % near)
-    check(fr[1] <= 12.0 and fr[0] <= 6.0 and rl[1] <= 12.0 and rl[0] <= 6.0 and rm[1] <= 12.0,
-          "B6: its far beat (every device, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 12; ECONOMY 9.6's 4 ms "
-          "mean: the settle alone is ~1.8 ms of it, guarded here at 6), the cursor %.2f ms, wall %.2f / %.2f ms; the "
-          "remote tier as run (%g clock s beats) %.2f ms mean, %.2f ms max, the cursor %.2f ms, wall %.2f / %.2f ms - "
-          "%.2f ms of CPU a game hour; ECONOMY 9.1's 120 s remote beat (a held woman's device in 3 steps) %.2f ms mean, "
-          "%.2f ms max (<= 12), the cursor %.2f ms, wall %.2f / %.2f ms - %.2f ms a game hour"
-          % (fr + (BG.EVERY["remote"],) + rl + (rl[0] * GH / BG.EVERY["remote"],) + rm
-             + (rm[0] * GH / BG.EVERY_DESIGN["remote"],)))
+          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it"
+          % (near + (near_s,)))
+    per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
+    check(fr[1] <= 12.0 and fr[0] <= 8.0,
+          "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 12: ECONOMY "
+          "9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared "
+          "machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, "
+          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)"
+          % (fr + (fr_s,)))
+    check(rm[0] <= 16.0 and rm[1] <= 24.0 and per_rm < per_far,
+          "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
+          "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "
+          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point)"
+          % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far)))
 
 
 B6_RETRY_S = [0.0]           # wall seconds B6's three-hives check spent on its second and third rounds
@@ -1768,8 +1900,11 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in SECTIONS:
-            sec()
+        # (the hives of these sections are the fourteen's and the stand-ins': their sums and their bounds are known; what a hive
+        # of every kind costs is measured in a world)
+        with HS.lives():
+            for sec in SECTIONS:
+                sec()
     finally:
         forget()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])

@@ -694,6 +694,19 @@ export class Entities {
     e.obj.rotation.y = st.yaw;
     const dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z);
     e.dist = dist;
+    // on a deck of a Hollow hive the camera does not see (hollow/decks.js through the hub: CLIENT 3.7), or a captive riding
+    // a capsule in transit (her car is drawn; she is in it): neither drawn nor animated - her model keeps its state and is
+    // animated again once seen; no tag, no bubble. The overseer's cutaway (admin.js) keeps its own say over who shows.
+    if (s0type(st) !== 'ufo' && hub && ((hub.hides && hub.hides(st.pos[0], st.pos[1], st.pos[2])) || (hold && hub.riding && hub.riding(e.id)))) {
+      e._deckHid = true;
+      if (e.obj.visible) e.obj.visible = false;
+      return null;
+    }
+    if (e._deckHid) {
+      e._deckHid = false;
+      const adm = this.game.admin;
+      if (!(adm && adm.camOn)) e.obj.visible = true;
+    }
     // far from the camera a held captive is drawn by the crowd (its radius per kind, 4 m of hysteresis) - only a hold the
     // crowd draws (in a device the hub knows: hub.crowdDraws); slung or in a beam (no device) her model draws her always
     if (hold) {
@@ -920,6 +933,9 @@ export class Entities {
     return best;
   }
 }
+
+// an entity state's type ('npc', 'creature', 'item', 'ufo', ...), '' when it has none
+const s0type = (st) => (st && st.s && typeof st.s.type === 'string' ? st.s.type : '');
 
 // a captive held in one of the Hollow's devices (snapshot hold, docs/hollow.md), or null (people only: hollow/poses.js
 // holdOf takes any snapshot)
