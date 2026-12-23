@@ -165,12 +165,28 @@ PREFIXES = {                        # open namespaces -> the default of any key 
     "dev.p.": None,                 # the dials (dev["p"])
     "dev.tray.": 0,                 # the trays (dev["tray"][res]; res checked)
     "hive.line.": 0.0,              # hive["eco"]["line"][line] (per-deck lines at the device's deck; line checked)
-    "hive.stock.": 0.0,             # hive["eco"]["stock"][res] (lumen: hive["lumen"]; res checked)
+    "hive.stock.": 0.0,             # hive["eco"]["stock"][res] (HIVE_STOCK: hive[res]; hoard: hoard_left; res checked)
     "notes.": 0.0,                  # the hive's notes on her (hive["notes"][nid])
     "ledger.": None,                # her ledger entry (hive["ledger"][nid]; ledger.g.<grade>)
 }
 DIAL = None                         # (devices sets it: panel.dial(dev, name, slot) - what a dev.p.<dial> path reads)
 _WORLD_ONLY = ("body", "mind")
+HIVE_STOCK = ("lumen", "faces", "money", "reach")       # the stocks that are the hive record's own fields, not eco's
+
+
+def hoard_left(hive):
+    """How many things of the hoard (hive["vault_q"]) nobody has sorted yet: what a hand may fetch from it.  The ones the
+    router has kept - valuables, the Masks' bait - are not among them (logistics: eco["logi"]["sorted"])."""
+    q = _get(hive, "vault_q")
+    if not isinstance(q, list):
+        return 0
+    at = _get(_get(_get(hive, "eco"), "logi"), "sorted")
+    n = 0
+    for s in q[at if isinstance(at, int) and at > 0 else 0:]:
+        if isinstance(s, dict) and isinstance(s.get("k"), str):
+            k = s.get("n", 1)
+            n += int(k) if isinstance(k, (int, float)) and 0 < k < 1e9 else 0
+    return n
 OPS = ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is")
 _ORDERED = ("<", "<=", ">", ">=")
 _NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
@@ -360,8 +376,10 @@ def _make_getter(path):
         if k in ("line", "stock") and len(parts) == 3:
             def eco(ctx, a=k, b=parts[2], d=dflt):
                 hv = ctx.get("hive")
-                if a == "stock" and b == "lumen":
-                    return _get(hv, "lumen", d)
+                if a == "stock" and b in HIVE_STOCK:
+                    return _get(hv, b, d)
+                if a == "stock" and b == "hoard":
+                    return hoard_left(hv)
                 e = _get(hv, "eco")
                 v = _get(_get(e, a), b, d) if isinstance(e, dict) else d
                 if isinstance(v, (list, tuple)):              # (a per-deck line: the device's deck)

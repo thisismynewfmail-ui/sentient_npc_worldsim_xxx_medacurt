@@ -932,6 +932,8 @@ def stock_of(hive, res):
         return max(0.0, _fin(hive.get(res), 0.0))
     if res == "water":
         return _fin(eco.get("water_u"), 0.0)
+    if res == "hoard":
+        return float(K.hoard_left(hive))                # (things by identity: logistics.take and lift hand them out)
     return _fin((eco.get("stock") or {}).get(res), 0.0)
 
 
@@ -970,7 +972,7 @@ def _stat(eco, key, res, amount):
 
 def _take(hive, res, amount):
     """Remove from the bank (never below 0); returns what was there to take."""
-    if amount <= 0:
+    if amount <= 0 or res == "hoard":                   # (a thing has an owner: logistics.take, never a number of them)
         return 0.0
     eco = hive["eco"]
     if res == "lumen":

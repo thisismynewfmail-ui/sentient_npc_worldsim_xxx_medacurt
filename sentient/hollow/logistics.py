@@ -65,6 +65,7 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
 
     put(hive, res, n, dev=None) -> put           stock_items(hive, key) -> int      take(hive, key, n, why, out=None)
     hoard_add(hive, items, why, owner=None, frm=None)     hoard_route(hive, n_max) -> [routed]     belt_speed(hive)
+    unsorted(hive, n=None) -> [(i, stack)]    lift(hive, n, out, only=None) -> int    route_items(hive, items, by)    keep(hive, n)
     collect(hive, dev) -> goods or None          gullet_put(hive, deck, goods)       haul(hive, deck) -> crate or None
     arrive(hive, goods, why)                     pipeline(hive) -> {res: n}          chest_rows(hive, n) -> [[items]]
     Logistics.beat(hive, now) / .mirror(hive) / .reconcile(hive)   (step() runs them; the tests call them directly)
@@ -616,6 +617,88 @@ def _hoard_pop(hive, pred, n, out=None):
     return got
 
 
+def unsorted(hive, n=None):
+    """The hoard's things nobody has sorted yet, oldest first, at most n stacks: [(index in hive["vault_q"], the stack)].
+    A look: nothing leaves, and the stacks are the hoard's own."""
+    q = hive.get("vault_q")
+    if not is_v2(hive) or not isinstance(q, list):
+        return []
+    out = []
+    for i in range(_st(hive)["sorted"], len(q)):
+        if n is not None and len(out) >= n:
+            break
+        if isinstance(q[i], dict) and isinstance(q[i].get("k"), str):
+            out.append((i, q[i]))
+    return out
+
+
+def lift(hive, n, out=None, only=None):
+    """Up to n of the hoard's oldest unsorted things taken in hand, by identity, into `out` (a list): a load for a Lexicon
+    Well's tray, a chore's fetch.  only(stack): a choice among them.  What was lifted is the caller's to put away:
+    route_items() where the hoard's router would, or hoard_add() back to the end of the queue.  Returns how many."""
+    if not is_v2(hive):
+        return 0
+    srt = _st(hive)["sorted"]
+    return _hoard_pop(hive, lambda s, i: i >= srt and isinstance(s.get("k"), str) and (only is None or bool(only(s))),
+                      int(_fin(n)), out)
+
+
+def keep(hive, n=1):
+    """The oldest n unsorted stacks stay in the hoard as they are: sorted, a valuable now the Masks' bait.  How many."""
+    got = min(max(0, int(_fin(n))), len(unsorted(hive)))
+    if got:
+        lg = _st(hive)
+        lg["sorted"] = unsorted(hive, got)[-1][0] + 1
+        lg["dirty"] = True
+    return got
+
+
+def route_items(hive, items, by="lexicon"):
+    """These very things (lifted before) put where the hoard's router would put them: food, tools, medicine, coins and the
+    hive's own products to their stocks, each remembered by identity; a valuable and anything odd back into the hoard,
+    sorted.  Returns the records of what was routed out, as hoard_route does."""
+    if not is_v2(hive):
+        return []
+    lg = _st(hive)
+    q = hive.setdefault("vault_q", [])
+    out = []
+    for it in items or ():
+        if not isinstance(it, dict) or not isinstance(it.get("k"), str) or int(_fin(it.get("n"), 1)) <= 0:
+            continue
+        it = dict(it, n=int(_fin(it.get("n"), 1)))
+        c = klass(it)
+        if c in (None, "bait"):
+            q.insert(lg["sorted"], it)
+            lg["sorted"] += 1
+            lg["dirty"] = True
+            continue
+        out.append(_routed(hive, it, c, by))
+    if len(q) > Q_MAX:                                  # (things came in while these were in hand: the bound holds)
+        lg["sorted"] = max(0, lg["sorted"] - (len(q) - Q_MAX))
+        del q[:len(q) - Q_MAX]
+    return _remember(hive, out)
+
+
+def _routed(hive, it, c, by):
+    """One thing gone to its sink: the record of it."""
+    rec = {"k": it["k"], "n": it["n"], "to": _route_one(hive, it, c), "t": round(_fin(hive["eco"].get("t")), 1), "by": by}
+    for f in ("owner", "from"):
+        if f in it:
+            rec[f] = it[f]
+    return rec
+
+
+def _remember(hive, out):
+    """The routed identities kept (the last ROUTED_MAX): a looted Lexicon tray can give a person's thing back."""
+    if out:
+        st = hive["eco"].setdefault("stats", {})
+        rt = st.get("routed") if isinstance(st.get("routed"), list) else []
+        rt.extend(out)
+        st["routed"] = rt[-ROUTED_MAX:]
+        _st(hive)["dirty"] = True
+    return out
+
+
 def hoard_route(hive, n_max, by="drones"):
     """The hoard's router (the Lexicon Well's, or the Drones' sort): up to n_max of the oldest unsorted items - food
     to S["food"], tools to S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to
@@ -627,7 +710,6 @@ def hoard_route(hive, n_max, by="drones"):
     q = hive.setdefault("vault_q", [])
     budget = int(_fin(n_max))
     out = []
-    now = round(_fin(hive["eco"].get("t")), 1)
     while budget > 0 and lg["sorted"] < len(q):
         i = lg["sorted"]
         s = q[i]
@@ -647,19 +729,8 @@ def hoard_route(hive, n_max, by="drones"):
         if s["n"] <= 0:
             q.pop(i)
         budget -= k
-        to = _route_one(hive, part, c)
-        rec = {"k": part["k"], "n": k, "to": to, "t": now, "by": by}
-        for f in ("owner", "from"):
-            if f in part:
-                rec[f] = part[f]
-        out.append(rec)
-    if out:
-        st = hive["eco"].setdefault("stats", {})
-        rt = st.get("routed") if isinstance(st.get("routed"), list) else []
-        rt.extend(out)
-        st["routed"] = rt[-ROUTED_MAX:]
-        lg["dirty"] = True
-    return out
+        out.append(_routed(hive, part, c, by))
+    return _remember(hive, out)
 
 
 def _route_one(hive, it, c):
@@ -877,8 +948,8 @@ def stock_items(hive, key):
 def take(hive, key, n, why="use", out=None):
     """Remove up to n (the vault-read API): a stock key - whole units from above its reserve, never while a care debt
     stands (gems and geodes: the commonest stones first); food, tools and medicine then the hoard's unsorted items of
-    that kind; "bait" - the sorted valuables, oldest first; "hoard" - any item, oldest first; an item key - the hoard's
-    items of it, oldest first, then its stock.  Things taken from the hoard leave with their identity into `out` (a
+    that kind; "bait" - the sorted valuables, oldest first; "hoard" - any item, the oldest unsorted first (lift), the bait
+    last; an item key - the hoard's items of it, oldest first, then its stock.  Things taken from the hoard leave with their identity into `out` (a
     list).  Returns how many."""
     n = int(_fin(n))
     if n <= 0:
@@ -891,7 +962,8 @@ def take(hive, key, n, why="use", out=None):
         srt = _st(hive)["sorted"]
         return _hoard_pop(hive, lambda s, i: i < srt and klass(s) == "bait", n, out)
     if key == "hoard":
-        return _hoard_pop(hive, lambda s, i: True, n, out)
+        got = lift(hive, n, out)
+        return got + _hoard_pop(hive, lambda s, i: True, n - got, out)
     if key in K.STOCKS or key == "water":
         if v2 and key not in COUNTERS:
             unit = ITEM_OF.get(key, (None, 1.0))[1]

@@ -22,6 +22,8 @@ before the rule held.  Found by the first readers of the thirty-three device pac
                is refused and said, once a kind, never dropped in silence and never banked under a stray key;
   * trays      a tray no hand can empty is no chore: the validator refuses a `collect` on a fluid (they go by vein) without
                the kind's own, and every live kind's collect finds something to carry;
+  * hoard      the hoard's unsorted things: counted by the ledger and the rules, fetched (never the Masks' bait first),
+               taken in hand by identity and put where the router would;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -936,6 +938,73 @@ def trays(seed=1):
     check(not idle, "trays: every live kind's collect empties its tray %s" % idle[:4])
 
 
+@guarded
+def hoard(seed=1):
+    """The things taken from people, by identity: what a chore may ask for, take and put away."""
+    from sentient.hollow import logistics as LG
+    from sentient.items import items as I
+
+    def fresh():
+        H, hive, _ = world(0)
+        hive["vault_q"] = []
+        LG.hoard_add(hive, [I.make("ring_gold", 1)], "strip", owner="w1", frm="strip")
+        LG.hoard_route(hive, 9)                                  # (her ring: kept, the Masks' bait)
+        LG.hoard_add(hive, [I.make("bread", 2)], "raid", owner="t2", frm="raid")
+        LG.hoard_add(hive, [I.make("wood_pickaxe", 1)], "raid", owner="t3", frm="raid")
+        LG.hoard_add(hive, [I.make("gem_ruby", 1)], "raid", owner="t4", frm="raid")
+        return H, hive
+
+    def keys(hive):
+        return [(s["k"], int(s.get("n", 1)), s.get("owner")) for s in hive["vault_q"]]
+
+    def reads(hive, res, n):
+        return K.compile_rule([["hive.stock.%s" % res, ">=", n]])({"hive": hive})
+    H, hive = fresh()
+    left = ECO.stock_of(hive, "hoard")
+    check(left == 4 and LG._free(hive, "hoard") == 4 and reads(hive, "hoard", 4) and not reads(hive, "hoard", 5),
+          "hoard: a chore's need of it can be met: the ledger and the rules count its unsorted things (%s of %d)"
+          % (left, LG.stock_items(hive, "hoard")))
+    odd = []
+    hive.update(faces=2, money=7.0, reach=0.6)
+    for res in K.STOCKS:
+        v = ECO.stock_of(hive, res)
+        if v > 0 and res != "lumen" and not (reads(hive, res, v) and not reads(hive, res, v + 0.01)):
+            odd.append((res, v))
+    check(not odd, "hoard: a rule reads every stock as the ledger does, the hive's own counters too (faces, money, reach) %s" % odd)
+    out = []
+    got = LG.take(hive, "hoard", 2, "use", out)
+    check(got == 2 and [(s["k"], s["n"], s["owner"]) for s in out] == [("bread", 2, "t2")] and LG.stock_items(hive, "bait") == 1,
+          "hoard: a load fetched is the oldest unsorted things, by identity (%s); the bait stays" % ([s["k"] for s in out],))
+    got = LG.take(hive, "hoard", 9, "use", out)
+    check(got == 3 and out[-1]["k"] == "ring_gold" and not hive["vault_q"] and LG._st(hive)["sorted"] == 0,
+          "hoard: ... the bait goes last (%s)" % ([s["k"] for s in out],))
+    n0 = dict(hive["eco"]["stock"])
+    check(ECO.draw(hive, "hoard", 3.0) == 0.0 and hive["eco"]["stock"] == n0, "hoard: no number of nobody's things is drawn from it")
+
+    # taken in hand, and put away
+    H, hive = fresh()
+    look = LG.unsorted(hive, 2)
+    check([(i, s["k"]) for i, s in look] == [(1, "bread"), (2, "wood_pickaxe")] and look[0][1] is hive["vault_q"][1],
+          "hoard: a look at its oldest unsorted things takes nothing")
+    hand = []
+    n = LG.lift(hive, 1, hand) + LG.lift(hive, 1, hand, only=lambda s: s["k"] == "gem_ruby") + LG.lift(hive, 1, hand,
+                                                                                                      only=lambda s: s["k"] == "ring_gold")
+    check(n == 2 and [(s["k"], s["n"], s["owner"], s["from"]) for s in hand] == [("bread", 1, "t2", "raid"), ("gem_ruby", 1, "t4", "raid")]
+          and keys(hive) == [("ring_gold", 1, "w1"), ("bread", 1, "t2"), ("wood_pickaxe", 1, "t3")],
+          "hoard: lifted by identity, a chosen one too, never one of the sorted (%s)" % (keys(hive),))
+    food = ECO.stock_of(hive, "food")
+    recs = LG.route_items(hive, hand, by="lexicon")
+    check([(r["k"], r["to"], r["owner"], r["by"]) for r in recs] == [("bread", "food", "t2", "lexicon")]
+          and ECO.stock_of(hive, "food") == food + 1 and hive["eco"]["stats"]["routed"][-1] == recs[-1]
+          and keys(hive)[:2] == [("ring_gold", 1, "w1"), ("gem_ruby", 1, "t4")] and LG._st(hive)["sorted"] == 2
+          and LG.stock_items(hive, "bait") == 2,
+          "hoard: put away where the router would put them: the bread to the food, remembered as t2's; the ruby, a person's, "
+          "kept sorted as bait (%s)" % (keys(hive),))
+    check(LG.keep(hive, 1) == 1 and LG._st(hive)["sorted"] == 3 and [s["k"] for _, s in LG.unsorted(hive)] == ["wood_pickaxe"]
+          and LG.keep(hive, 5) == 1 and LG.keep(hive, 1) == 0 and ECO.stock_of(hive, "hoard") == 0,
+          "hoard: a thing kept as it is counts as sorted, and the next is the oldest then")
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -985,7 +1054,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray, trays)
+UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray, trays, hoard)
 DAYS = (days,)
 
 
