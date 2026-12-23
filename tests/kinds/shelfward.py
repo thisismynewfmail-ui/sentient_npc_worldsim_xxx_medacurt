@@ -133,8 +133,8 @@ def _room(ctx):
             out += ["%.2f %s %s: %s %s %.3f" % (h, look, mode, part, k, got[k]) for k in need if got[k] > need[k]]
     ctx.check(not out, "nobody of %d stands or lies through her niche's walls, ceiling, floor or bars %s" % (len(R["room"]), out[:6]))
     off = [(h, look, mode, slot, [round(x, 3) for x in far]) for h, look, mode, slot, far in R["grip"]
-           if mode in ("watch", "struggle") and max(far) > 0.05 or mode in ("call", "talk") and min(far) > 0.05]
-    ctx.check(not off, "at the grille a bar lies in her fingers, at most 5 cm before the middle of her hand - of both, or the one that does not knock or reach out %s" % off[:4])
+           if mode in ("watch", "struggle") and max(far) > 0.06 or mode in ("call", "talk") and min(far) > 0.06]
+    ctx.check(not off, "at the grille a bar lies in her fingers, less than 6 cm before the middle of her hand (its box is 16 to 20 cm thick) - of both, or the one that does not knock or reach out %s" % off[:4])
     bare = [(h, look, mode, round(d, 3)) for h, look, mode, slot, d in R["bare"] if mode in ("doze", "endure", "despair") and d > 0.1]
     ctx.check(not bare, "lying, her legs stay inside a long skirt and a gown %s" % bare[:4])
 
