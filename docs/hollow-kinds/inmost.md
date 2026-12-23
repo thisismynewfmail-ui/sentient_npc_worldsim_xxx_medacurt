@@ -1,45 +1,95 @@
 # Inmost Heart (`inmost`)
 
-Status: planned, wave D1 (WP-D1.1). Its row (`sentient/hollow/kspec/inmost.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
-
 The Hollow call it Ithouveth-Ohm, "the heart within the heart".
 
 ## What it is
 
-The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at the root of its
-chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is afraid the whole hive
-stirs.
+The hive's great heart, hung in the Vital Column in the middle of deck 2. It drives the heat main: warm amber sap that
+carries the engine deck's waste heat to every hall that works warm. It beats with a woman's pulse. She reclines on a
+rigid ribbed bone couch at the root of its chamber, dressed, her feet on a rest and her wrists in two soft bands that
+only read her pulse. A window the size of a doorway stands open toward the landing, and nothing closes round her.
 
-The hive's great heart pumps warm amber sap through every wall - the heat main that carries the engine deck's waste heat
-up to every process - and it beats with a woman's pulse. She reclines on a rigid ribbed bone couch at the root of its
-inner chamber - a chamber that reads as a heart's, with valves, chordae drawn taut like cables and trabecular ribs, and
-nothing closing round her; outside, glistening red-black flesh bound in chitin bands and veined with green arteries
-contracts at her pulse, bulges travel along the conduits through the decks, and the beat is heard on every deck, louder
-toward the centre. Through its beat her state becomes the hive's: a steady, calm pulse pumps strongest (warm processes)
-and makes a slow, patient hive; fear makes the beat flutter - less heat delivered - and the whole hive quick and
-sharp-eared. So the hive's interest is her rest: she is the best-kept woman in the factory. Holding calm on purpose when
-the alarm sounds is resistance that slows every unit. The Cantor rotates her by a handover (the heart idles on its own
-beat for a minute); lifted out without one, the heart stops: every unit freezes for a few seconds, then the hive
-stumbles until a new heart beats - and a new woman is seated only when one passes the full gate (rested, fed, warm,
-nerve 0.5, held two days); meanwhile the comfort lamps keep the wards warm.
+So her state becomes the hive's. A calm, rested woman gives a full, slow pulse: warm halls and patient units. A
+frightened one makes the beat flutter: less warmth, and quicker, sharper-eared units. The hive's interest is therefore
+her rest, and she is the best kept woman in the factory. Holding calm on purpose while the alarm sounds is resistance.
 
 ## Where and how
 
-* **Place:** deck 2 (the Sanguine Works): the middle of the Vital Column: a heart of flesh about 6 wide and 7 high in
-  the column, its bulk dropping into deck 3; railed landings on decks 2 and 3 look into it; its conduits run up to the
-  Lung and down to the engine halls.
-* **Places and pose:** 1, reclined (on a ribbed bone couch at the chamber's root, arms at her sides, wrists in soft
-  pulse-cuffs that only read her pulse).
-* **Tended by:** the Cantor (chooses her; guards the column when the alarm is high), Wrights (bleed the main back,
-  restart the muscle), Keepers (keep her rested, fed and warm).
+* **Place:** the middle of the Vital Column on deck 2. The landings of decks 2 and 3 look into it, and each has a console.
+* **Place and pose:** 1, `inmost`: reclined, forearms on the arms of the couch, feet on the rest. She faces the landing.
+* **The model:** an askew heart of muscle about 6 wide and 7 high, bound in chitin bands on a keel of vertebrae; four
+  vessels at the crown; a bone rim round the window; inside, ribs along the walls, valve leaflets, and two pillars whose
+  cords run up like cables. Fourteen arteries carry a front of light down with every beat.
+
+## What moves it
+
+* **Flow** eases (30 s) toward `0.4 + 0.6 x the deck's calm x (1 - her fear) x how rested she is`.
+* **Temper** eases (120 s) toward `0.2 + 0.4 x (her fear + the alarm) x (1 - 0.7 x her hold)`. Sentinels hear at
+  `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
+* Both are in closed form, so a long step out of the world equals many short ones, also where her stay ends inside it.
+* Its conduit gives light cells: 0.125 a game hour at full flow, one kept in the tray.
+
+## Her stay
+
+* **In:** only through the full gate: rested, fed, warm, nerve 0.5 or more, held two days.
+* **Session:** at most 12 game hours, or until the Cantor hands her over. Two game hours of high fear also ask for it.
+* **A handover:** the muscle beats alone at 40 a minute for 60 s and flow stays at 0.25 until the next woman is in.
+* **Lifted out by anyone else:** the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths and then decide
+  more slowly (x1.2) for a game hour, and the alarm rises. No captive is touched by it. The comfort lamps warm the
+  wards. Nobody is laid here "at once": the next woman passes the same gate.
+* **After a stop** a Wright braces the muscle, or in half a game hour it takes up the new pulse by itself.
+
+## Who tends it
+
+| chore | caste | when | at |
+|---|---|---|---|
+| `keep` | Keeper | 4 game hours since the last visit | the rim: water and gel within her reach, a blanket over the rest |
+| `bleed` | Wright | the main frothing or bled | the air cock at the crown |
+| `restart` | Wright | she is in and the muscle has not taken up her beat | the window's rim |
+
+A unit's hand works at these points of the machine, never on her.
+
+## The panel
+
+* **Held:** her pulse as a wave and a gauge, what moves the heart (calm, fear, rest), her will, the session's clock.
+* **Machine:** the heat main as a flow chart, the four valves, flow over the last minute and ahead, the main's state.
+* **Hive:** heat on each deck, the temper and where it is going, her care and the gate for the next heart.
+
+| verb | class | what it does |
+|---|---|---|
+| `speak` | care | four phrases; she hears a person's voice and is less afraid |
+| `cut` | release | "Lift her out of the heart", a 3 s hold: the heart stops with her |
+| `free` | release | the framework's way out, the same and at the same cost |
+| `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: no flow for 2 game hours |
+| `tap` | loot | one light cell from the conduit, once a day |
+| dial `warm` | care | the chamber 36.6 to 36.9 C, up only |
+
+Looks: the artery glow, how strongly it beats, and three presets (Hive, Deep, Quiet). There is no lock.
+
+## Her mind
+
+| mode | reads as | she |
+|---|---|---|
+| `rest` | calm | lies still and lets it follow her |
+| `hold` | resisting | keeps her breath slow on purpose; the only will flag, and what it keeps off the temper is on the panel |
+| `flutter` | urgent | hears her own fear come back from the walls |
+| `drift` | quiet | half asleep to the beat |
+| `listen` | calm | works out what it does after she does something |
+| `despair` | the common one | |
+
+Events: `alarm` (it reaches her through the bands), `handover` (the couch was still warm), `phrase`. Lines are in
+`sentient/hollow/klines/inmost.py` under `inmost.<mode or event>`.
+
+## Light and sound
+
+`hollow_heart` fx with `what` = `stop`, `shock` (her fear crosses 0.6), `restart` or `handover`. The ambient record adds
+`bpm` and `steady`, and the renderer's `sig` gives the walls and conduits the beat, so the whole hall moves with her
+pulse. Glows ease and never strobe: the arteries stop swelling with the beat once it is fast.
 
 ## What it never does
 
-Nothing is shown or done to frighten her - the hive gains most when she is calm, so its interest is her rest; she rests
-on a rigid bone couch and nothing closes round her (no sac, no sling); sessions at most 12 game hours, ended by a
-handover; the heart-shock is bounded (seconds of freeze, an hour of slower decisions) and touches no captive.
+Nothing is shown or done to frighten her. Nothing is done to her body: the bands read a pulse. The window never closes.
+She is an adult, always. The shock of a stop falls on the hive alone.
 
 ## The row
 
@@ -70,5 +120,5 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `bleed` | 0 | the main bled |
 
 Its files: `sentient/hollow/kspec/inmost.py`, `sentient/hollow/dev_inmost.py`, `sentient/hollow/klines/inmost.py`,
-`web/js/hollow/kind_inmost.js`, `web/js/hollow/pose_inmost.js`, `tests/kinds/inmost.py`. The design: plan.md WP-D1.1,
-controls.md 4.2.8, client_arch.md 6.20, integration.md 2.1-2.3 (docs/factory-design/design/).
+`web/js/hollow/kind_inmost.js`, `web/js/hollow/pose_inmost.js`, `tests/kinds/inmost.py`. Its checks:
+`python3 -B tests/test_hollow_kind.py --kind inmost`.
