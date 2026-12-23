@@ -55,9 +55,13 @@ registerPose('mirrorhands', {
   pose(p, o, C) {
     const h = C.hold, t = C.t, ph = C.ph, sg = C.sg, sa = C.sa;
     seat(p, C.B, o, C.px);
-    p.spineX -= 0.04 + 0.1 * sa; p.chestX -= 0.05 + 0.08 * sa;                    // over her work; lower as she tires
-    p.chestY = 0.1 * sg * Math.sin(t * 2.3 + ph);
+    p.spineX -= 0.04 + 0.04 * sa; p.chestX -= 0.05 + 0.03 * sa;                    // over her work; lower as she tires
+    p.chestY = 0.05 * sg * Math.sin(t * 2.3 + ph);
     p.headX = (p.headX || 0) + 0.1;                                                // she watches her hands
+    // (a fright goes through her back and head; her hands are held by nothing, but the sleeves are where they were)
+    flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
+    flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
+    flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
     const sk = Number.isFinite(h.sk) ? h.sk | 0 : 0;
     // the two hands' places off their homes (x is mirrored for neither: + is always her right)
     let lx = 0, ly = 0, lz = 0, rx = 0, ry = 0, rz = 0;
@@ -88,14 +92,13 @@ registerPose('mirrorhands', {
       // the wrong turn she puts into it: slow, small, never on the beat
       const fd = h.fd, bad = Number.isFinite(fd) ? c01((0.9 - fd) * 1.4) : 0, e = bad * Math.max(0, Math.sin(w * 0.31 + 1.3));
       lx = lx * k + 0.03 * e; ly = ly * k - 0.02 * sa; lz = lz * k + 0.02 * e; rx = rx * k; ry = ry * k - 0.02 * sa + 0.035 * e; rz = rz * k;
-      const off = sg * Math.max(0, s) * 0.05;                                      // (fighting: she draws them back an inch, now and again)
+      const off = sg * Math.max(0, s) * 0.015;                                     // (fighting: she draws them back an inch, now and again)
+      // (a tall woman's hands lie further out and higher, a small one's as far as the sleeves need)
+      const big = C.S > 0.056 ? Math.min(1.16, C.S / 0.056) : 1, deep = Math.max(0, C.B.chestD * 0.5 * C.S - 0.11), low = C.S > 0.057 ? 0 : 0.04 * sa;
       HAND[3] = 0.16;
-      HAND[0] = -HOME.x + lx; HAND[1] = HOME.y + ly; HAND[2] = HOME.z + lz + off; reach(p, o, C, -1);
-      HAND[0] = HOME.x + rx; HAND[1] = HOME.y + ry; HAND[2] = HOME.z + rz + off; reach(p, o, C, 1);
+      HAND[0] = -HOME.x * big + lx; HAND[1] = HOME.y * big + ly - low; HAND[2] = HOME.z * big - deep + lz + off; reach(p, o, C, -1);
+      HAND[0] = HOME.x * big + rx; HAND[1] = HOME.y * big + ry - low; HAND[2] = HOME.z * big - deep + rz + off; reach(p, o, C, 1);
     }
-    flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
-    flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
-    flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
   },
   head: 0.8,
   gallery: [

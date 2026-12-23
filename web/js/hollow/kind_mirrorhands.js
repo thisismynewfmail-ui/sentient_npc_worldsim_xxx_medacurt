@@ -16,7 +16,7 @@ import { seat, pulseStep } from './kinds_common.js';
 import { HOME } from './pose_mirrorhands.js';
 
 // ---- the plan of the body, metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
-const SEAT_Y = 0.64, SEAT_Z = -0.08;                                               // on the anchor's block (0.625 high), her shins before it
+const SEAT_Y = 0.64, SEAT_Z = -0.08;                                               // (her shins hang clear before the pad, a long skirt round its waist)
 const SPINE = [[0.02, 0.36, 0.2], [0.03, 0.14, 0.14], [0.02, 0.075, -0.12], [-0.03, 0.08, -0.5], [-0.02, 0.18, -0.86], [0.02, 0.24, -1.08], [0.0, 0.26, -1.24]];
 const HARP = (s) => [[s * 0.06, 0.2, -1.1], [s * 0.3, 0.36, -1.17], [s * 0.4, 0.68, -1.2], [s * 0.34, 0.96, -1.225], [s * 0.255, 1.165, -1.25]];   // the two ribs that carry the reel
 const REEL = [0, 1.12, -1.25], REEL_W = 0.2, REEL_R = 0.165;                       // the drum's middle, its half width, its flanges
@@ -63,33 +63,44 @@ function spinAt(arr, i) {
   arr[o + 8] = 0; arr[o + 9] = -s * P.rz; arr[o + 10] = c * P.rz; arr[o + 11] = 0;
   arr[o + 12] = P.x; arr[o + 13] = P.y; arr[o + 14] = P.z; arr[o + 15] = 1;
 }
+// a sleeve's round wall drawn out to the four corners of the arm inside it, round again where only the threads run
+function boxed(g) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), m = Math.hypot(x, y), a = Math.max(Math.abs(x), Math.abs(y));
+    if (a < 1e-6) continue;
+    const u = Math.max(0, Math.min(1, (z + 0.42) / 0.3)), k = 1 + (Math.min(1.36, m / a) - 1) * u * u * (3 - 2 * u);
+    p.setX(i, x * k); p.setY(i, y * k);
+  }
+  return g;
+}
 function shapes(g) {
   if (g.mhGlass) return;
   const turn = (x) => x.rotateX(-Math.PI / 2).translate(0, 0, 0.19);
-  const wall = [[0.142, 0], [0.128, 0.03], [0.122, 0.12], [0.124, 0.24], [0.112, 0.38], [0.086, 0.5], [0.052, 0.6], [0.036, 0.69]];
-  g.mhGlass = turn(latheX(wall, { seg: 18, q: 1 }));
+  const wall = [[0.15, 0.1], [0.138, 0.125], [0.135, 0.2], [0.134, 0.3], [0.118, 0.41], [0.088, 0.51], [0.052, 0.6], [0.036, 0.69]];
+  g.mhGlass = boxed(turn(latheX(wall, { seg: 20, q: 1 })));
   // the bone on it: the mouth's ring with claws laid back along the glass, a waist ring, the socket the thread leaves by
-  const bone = [sweep(pathArc([0, 0, 0.19], 0.143, 0, TAU, 20, 'z'), 0.0135, { closed: true, radial: 5, nseg: 20 })];
+  const bone = [sweep(pathArc([0, 0, 0.09], 0.15, 0, TAU, 20, 'z'), 0.0125, { closed: true, radial: 5, nseg: 20 })];
   for (let i = 0; i < 7; i++) {
     const a = (i + 0.2) / 7 * TAU, L = 0.2 + 0.14 * Math.abs(Math.sin(i * 1.9 + 0.6)), c = Math.cos(a), s = Math.sin(a);
-    bone.push(ribBand([[c * 0.147, s * 0.147, 0.185], [c * 0.134, s * 0.134, 0.08], [c * 0.13, s * 0.13, 0.19 - L]], 0.017, { q: 0.6, up: [c, s, 0], tip: 0.2, segs: 24, maxSegs: 4, radial: 4 }));
+    bone.push(ribBand([[c * 0.155, s * 0.155, 0.085], [c * 0.146, s * 0.146, 0.02], [c * 0.142, s * 0.142, 0.13 - L]], 0.017, { q: 0.6, up: [c, s, 0], tip: 0.2, segs: 24, maxSegs: 4, radial: 4 }));
   }
-  bone.push(sweep(pathArc([0, 0, -0.2], 0.115, 0, TAU, 16, 'z'), (t) => 0.009 + 0.004 * Math.sin(t * TAU * 3), { closed: true, radial: 4, nseg: 18 }));
+  bone.push(sweep(pathArc([0, 0, -0.2], 0.13, 0, TAU, 16, 'z'), (t) => 0.009 + 0.004 * Math.sin(t * TAU * 3), { closed: true, radial: 4, nseg: 18 }));
   // (the far end: a square-cut ferrule with two sharp rings, the thread running out through it)
   bone.push(turn(latheX([[0.036, 0.655], [0.036, 0.67], [0.05, 0.672], [0.05, 0.684], [0.028, 0.686], [0.028, 0.725], [0.04, 0.727], [0.04, 0.737], [0.024, 0.739], [0.024, 0.79], [0.017, 0.79], [0.017, 0.7]], { seg: 7, q: 1 })));
   for (let i = 0; i < 4; i++) {
     const a = (i + 0.5) / 4 * TAU, c = Math.cos(a), s = Math.sin(a);
-    bone.push(ribBand([[c * 0.05, s * 0.05, -0.47], [c * 0.084, s * 0.084, -0.33], [c * 0.118, s * 0.118, -0.2]], 0.011, { q: 0.6, up: [c, s, 0], tip: 0.5, segs: 18, maxSegs: 3, radial: 4 }));
+    bone.push(ribBand([[c * 0.05, s * 0.05, -0.47], [c * 0.084, s * 0.084, -0.33], [c * 0.13, s * 0.13, -0.2]], 0.011, { q: 0.6, up: [c, s, 0], tip: 0.5, segs: 18, maxSegs: 3, radial: 4 }));
   }
-  g.mhCuff = mergeX(bone);
+  g.mhCuff = boxed(mergeX(bone));
   // 24 filaments: rooted in the mouth's ring, standing off her sleeve along her forearm and hand, drawn together into the neck
   const threads = (n, q) => {
     const paths = [];
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.3 * Math.sin(i * 2.7)) / n * TAU, c = Math.cos(a), s = Math.sin(a), k = 1 + 0.06 * Math.sin(i * 4.1), b = a + 0.5, tw = 0.7 + 0.2 * Math.sin(i * 1.3);
-      paths.push([[c * 0.124, s * 0.124, 0.16], [c * 0.109 * k, s * 0.109 * k, 0.03], [c * 0.102 * k, s * 0.102 * k, -0.1], [Math.cos(b) * 0.07 * tw, Math.sin(b) * 0.07 * tw, -0.27], [Math.cos(b + 0.4) * 0.018, Math.sin(b + 0.4) * 0.018, -0.5]]);
+      const a = (i + 0.3 * Math.sin(i * 2.7)) / n * TAU, c = Math.cos(a), s = Math.sin(a), k = 1.01 + 0.03 * Math.sin(i * 4.1), b = a + 0.5, tw = 0.7 + 0.2 * Math.sin(i * 1.3);
+      paths.push([[c * 0.134, s * 0.134, 0.08], [c * 0.127, s * 0.127, 0.03], [c * 0.126 * k, s * 0.126 * k, -0.09], [Math.cos(b) * 0.07 * tw, Math.sin(b) * 0.07 * tw, -0.27], [Math.cos(b + 0.4) * 0.018, Math.sin(b + 0.4) * 0.018, -0.5]]);
     }
-    return filaments(paths, { q, w: q < 0.4 ? 0.007 : 0.0019 });
+    return boxed(filaments(paths, { q, w: q < 0.4 ? 0.007 : 0.0019 }));
   };
   g.mhThread = threads(24, 0.45);
   g.mhThreadFar = threads(9, 0.3);
@@ -110,7 +121,65 @@ function shapes(g) {
 const STEP = 0.19;                                                                  // the light rule's most in a frame (kinds_common.glowStep, written out: a called helper boxes the number it returns)
 const ELBOW = ['elbowL', 'elbowR'], SIDE = [-1, 1];
 const TIP = HORNS.map((p) => new THREE.Vector3(p[4][0], p[4][1], p[4][2]));
-const FWD = new THREE.Vector3(0, 0, -1), ONE = new THREE.Vector3(1, 1, 1), GREY = new THREE.Color(0.4, 0.42, 0.42);
+const GREY = new THREE.Color(0.4, 0.42, 0.42);
+
+// 2. the sleeves of the frame below, a function of its own (small enough for V8 to keep every number in a register; its two
+// numbers that are not whole come in on records, for the same reason)
+function sleeves(dev, v, m, f) {
+  const s = v.s, dt = f.dt, breath = 0.006 * Math.sin(dev.ph);
+  // (her arm's half width and depth and a finger's breadth, over the wall the threads stand on; her height for the length)
+  const B = m ? m.B : null, F = v.fit, ez = 1 - Math.exp(-dt * 6);
+  F[0] += ((B ? (B.armW * 0.5 * m.s + 0.012) / 0.124 : 0.95) - F[0]) * ez;
+  F[1] += ((B ? (B.armD * 0.5 * m.s + 0.012) / 0.124 : 1.01) - F[1]) * ez;
+  F[2] += ((B ? (m.s < 0.056 ? m.s / 0.056 : 1.001) : 1.001) - F[2]) * ez;
+  for (let i = 0; i < 2; i++) {
+    const sd = SIDE[i], p = v.p[i], d = v.d[i], wp = v.wp, wd = v.wd;
+    wp.x = sd * HX; wp.y = HY; wp.z = HZ; wd.x = 0; wd.y = 0; wd.z = -1;
+    let rx = 1.5, ry = 0.001, rz = 0.001;
+    let speed = 0.55 + 0.35 * Math.sin(s.clk * (2.1 + i * 0.37));
+    if (m && v.busy) {
+      const el = m.j[ELBOW[i]], a = el.localToWorld(v.a.copy(v.grip)), b = el.localToWorld(v.b.set(0, -0.6, 0));
+      // (world to the device's frame, written out)
+      const ax = a.x - dev.ox, az = a.z - dev.oz, bx = b.x - dev.ox, bz = b.z - dev.oz;
+      wp.x = ax * dev.cos - az * dev.sin; wp.y = a.y - dev.oy; wp.z = ax * dev.sin + az * dev.cos;
+      wd.x = wp.x - (bx * dev.cos - bz * dev.sin); wd.y = wp.y - (b.y - dev.oy); wd.z = wp.z - (bx * dev.sin + bz * dev.cos);
+      const L = Math.sqrt(wd.x * wd.x + wd.y * wd.y + wd.z * wd.z) || 1;
+      wd.x /= L; wd.y /= L; wd.z /= L;
+      const w = el.matrixWorld.elements;
+      rx = w[0] * dev.cos - w[2] * dev.sin; ry = w[1]; rz = w[0] * dev.sin + w[2] * dev.cos;
+      const q = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1; rx /= q; ry /= q; rz /= q;
+      // how fast this hand moves: that is what lights its threads
+      const o = v.h0[i];
+      if (v.seen && dt > 0) { const x = wp.x - o.x, y = wp.y - o.y, z = wp.z - o.z; speed = Math.min(1, Math.sqrt(x * x + y * y + z * z) / dt * 3.2); }
+      o.copy(wp);
+    }
+    // (parked: 0.2 back along the rail and a hand's breadth up, the far end tipped over the reel)
+    const k = s.hold;
+    const px = sd * (HX + 0.02), py = HY + 0.1 + breath, pz = HZ - 0.2;
+    p.x = px + (wp.x - px) * k; p.y = py + (wp.y - py) * k; p.z = pz + (wp.z - pz) * k;
+    d.x = wd.x * k; d.y = 0.32 * (1 - k) + wd.y * k; d.z = -0.95 * (1 - k) + wd.z * k;
+    const L = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) || 1; d.x /= L; d.y /= L; d.z /= L;
+    // its right (hers while it holds her), square to its way; then its up: the matrix, written out
+    const X = v.x[i], M = v.M.elements, ex = 1 - Math.exp(-dt * 9);
+    X.x += (rx * k + (1 - k) - X.x) * ex; X.y += (ry * k - X.y) * ex; X.z += (rz * k - X.z) * ex;
+    const dt0 = X.x * d.x + X.y * d.y + X.z * d.z;
+    let ax = X.x - d.x * dt0, ay = X.y - d.y * dt0, az = X.z - d.z * dt0;
+    const n = Math.sqrt(ax * ax + ay * ay + az * az) || 1; ax /= n; ay /= n; az /= n;
+    M[0] = ax * F[0]; M[1] = ay * F[0]; M[2] = az * F[0]; M[3] = 0;
+    M[4] = (ay * d.z - az * d.y) * F[1]; M[5] = (az * d.x - ax * d.z) * F[1]; M[6] = (ax * d.y - ay * d.x) * F[1]; M[7] = 0;
+    M[8] = -d.x * F[2]; M[9] = -d.y * F[2]; M[10] = -d.z * F[2]; M[11] = 0;
+    M[12] = p.x; M[13] = p.y; M[14] = p.z; M[15] = 1;
+    v.glass[i].matrix.copy(v.M); v.glass[i].matrixWorldNeedsUpdate = true;
+    v.thr.setMatrixAt(i, v.M);
+    if (dev.tierN === 0) v.cuff.setMatrixAt(i, v.M);
+    if (i === 0) s.mv0 += (speed - s.mv0) * (1 - Math.exp(-dt * 5)); else s.mv1 += (speed - s.mv1) * (1 - Math.exp(-dt * 5));
+    // the threads' light: her hand's speed; false work breaks it up; asleep, a slow feeling-about
+    const mv = i === 0 ? s.mv0 : s.mv1, fray = 1 - (1 - s.fd) * (0.5 + 0.5 * Math.sin(s.clk * 4.3 + i * 2 + Math.sin(s.clk * 1.7) * 3));
+    const want = s.act * (0.35 + 0.85 * mv) * fray + (1 - s.act) * (0.12 + 0.05 * Math.sin(dev.ph + i * 1.4)), arr = v.thr.instanceColor.array;
+    let nx = want - arr[i * 3]; nx = arr[i * 3] + (nx > STEP ? STEP : nx < -STEP ? -STEP : nx);
+    arr[i * 3] = nx; arr[i * 3 + 1] = nx; arr[i * 3 + 2] = nx;
+  }
+}
 
 const KIND = {
   tier: 'standard', at: [0, 0.95, -0.45], far: true, batch: true,
@@ -124,7 +193,7 @@ const KIND = {
   pick: [[-0.65, 0, -1.45, 0.65, 1.55, -0.45], [-0.36, 0, -0.36, 0.36, 0.64, 0.38], [-1.15, 0, 0.2, -0.75, 1.15, 0.65]],
   // where a unit's hands go: all on the tail's cradle, on the side it stands (never past her)
   service: { install: ['crank', [CRANK[0] - 0.03, CRANK[1] + 0.02, CRANK[2]], 'hand_spool'], collect: ['lift', [CUP[0], CUP[1] + 0.06, CUP[2]]],
-    repair: ['thread', [CUP[0], 0.8, CUP[2] + 0.06]], _: ['probe', [CUP[0], 0.86, CUP[2] + 0.06], 'wand'] },
+    repair: ['thread', [CUP[0], 0.8, CUP[2] + 0.06]], _: ['tend', [CUP[0], 0.86, CUP[2] + 0.06]] },
   sound: { r: 10, fn: 'mirrorhands' },
 
   parts(q) {
@@ -136,19 +205,20 @@ const KIND = {
       bone.push(sp.bone); if (sp.discs) chitin.push(sp.discs); if (sp.ligament) chitin.push(sp.ligament);
     }
     // the dark mass: a mantle of plates round the root (it swallows the anchor's block) and another up the yoke's neck
-    chitin.push(squared(carapace([[0, 0, 0], [0, 0.3, 0], [0, 0.625, 0]], (t) => 0.4 - 0.055 * t, { n: far ? 3 : 5, q: far ? 0.3 : 0.55, keel: 0 })));
+    chitin.push(squared(carapace([[0, 0, 0], [0, 0.18, 0], [0, 0.35, 0]], (t) => 0.36 - 0.07 * t, { n: far ? 2 : 4, q: far ? 0.3 : 0.55, keel: 0 })));
+    chitin.push(squared(carapace([[0, 0.29, -0.01], [0, 0.4, -0.02], [0, 0.57, -0.035]], (t) => 0.25 - 0.13 * Math.min(1, t * 1.7) + 0.02 * t, { n: far ? 2 : 4, q: far ? 0.3 : 0.5, keel: 0 })));
     chitin.push(carapace([[0, 0.05, -0.86], [0.02, 0.1, -1.0], [0, 0.1, -1.16], [-0.02, 0.03, -1.36]], (t) => 0.02 + 0.18 * Math.sin(Math.PI * Math.min(0.98, 0.25 + 0.75 * t)), { n: far ? 3 : 6, q: far ? 0.3 : 0.5, keel: 0.4 }));
-    // six ribs that clasp the mantle from below and grip the floor, no two alike
-    if (!far) for (const [x, z, a, h] of [[0.36, 0.3, 0.7, 0.6], [-0.37, 0.24, 2.6, 0.52], [0.39, -0.2, -0.35, 0.55], [-0.38, -0.24, -2.8, 0.62], [0.12, 0.39, 1.35, 0.5], [-0.16, 0.38, 1.9, 0.6]]) {
-      const c = Math.cos(a), s = Math.sin(a);
-      bone.push(ribBand([[x - c * 0.07, h - 0.02, z - s * 0.07], [x + c * 0.05, h - 0.07, z + s * 0.05], [x + c * 0.11, h * 0.62, z + s * 0.11], [x + c * 0.15, h * 0.25, z + s * 0.15], [x + c * 0.23, 0.05, z + s * 0.23], [x + c * 0.4, 0.015, z + s * 0.4]], 0.046, { q: 0.6, segs: 14, tip: 0.22, up: [c, 0.4, s] }));
+    // six ribs out of the waist, over the mantle's shoulder and down to grip the floor, no two alike
+    if (!far) for (const [a, h, w] of [[0.62, 0.53, 1], [2.55, 0.5, 1], [-0.12, 0.47, 0.96], [-3.0, 0.54, 1.04], [1.3, 0.5, 0.74], [1.95, 0.55, 0.72]]) {
+      const c = Math.cos(a), s = Math.sin(a), at = (k, y) => [c * k * w, y, s * k * w - 0.02];
+      bone.push(ribBand([at(0.12, h), at(0.2, h - 0.05), at(0.29, 0.36), at(0.44, 0.27), at(0.5, 0.12), at(0.56, 0.035), at(0.72, 0.015)], 0.046, { q: 0.6, segs: 14, tip: 0.22, up: [c, 0.6, s] }));
     }
     chitin.push(rootFlare([0.03, 0, -1.05], [0, 1, 0], 0.095, { q: g, seed: 11, spread: 1.7, h: 0.34, roots: 6 }));
     // the cushion (the library's), in hide, not in flesh
-    const chair = seatGeo('stool', { q: far ? 0.3 : 0.4, h: 0.655, w: 0.56, d: 0.56 });
-    chitin.push(chair.pad); chair.frame.dispose();
+    const chair = seatGeo('stool', { q: far ? 0.3 : 0.4, h: 0.6, w: 0.38, d: 0.34 });
+    chitin.push(chair.pad.translate(0, 0, -0.035)); chair.frame.dispose();
     // two ribs out of the keel that meet under her feet: what they rest on
-    for (const s of [-1, 1]) bone.push(ribBand([[s * 0.02, 0.1, -0.62], [s * 0.1, 0.24, -0.6], [s * 0.2, 0.3, -0.5], [s * 0.3, 0.34, -0.42]], 0.05, { q: far ? q : 0.7, segs: 18, tip: 0.5, up: [0, 1, -0.3] }));
+    for (const s of [-1, 1]) bone.push(ribBand([[s * 0.02, 0.1, -0.66], [s * 0.05, 0.25, -0.6], [s * 0.08, 0.345, -0.49], [s * 0.17, 0.36, -0.42], [s * 0.3, 0.38, -0.37]], 0.075, { q: far ? q : 0.7, segs: 18, tip: 0.5, up: [0, 1, -0.3] }));
     // the horns, bound where they leave the spine; webs between the two of each side; one is splinted
     HORNS.forEach((p, i) => {
       bone.push(ribBand(p, 0.044, { q: far ? q : 0.8, segs: 14, tip: 0.3, up: [0, 0, 1], keelSide: i % 2 ? 1 : -1 }));
@@ -176,7 +246,7 @@ const KIND = {
     bone.push(rootFlare([-0.72, 0, 0.5], [0, 1, 0], 0.07, { q: g, seed: 17, spread: 2, h: 0.12, roots: 3 }));
     if (far) {                                              // (far, the reel and the sleeves' bone stand still in the body)
       for (const s of [-1, 1]) bone.push(sweep(pathArc([s * REEL_W, REEL[1], REEL[2]], REEL_R, 0, TAU, 12, 'x'), 0.022, { q: 1, closed: true, radial: 4, nseg: 12 }),
-        sweep(pathArc([s * HX, HY, HZ + 0.19], 0.143, 0, TAU, 12, 'z'), 0.014, { q: 1, closed: true, radial: 4, nseg: 12 }));
+        sweep(pathArc([s * HX, HY, HZ + 0.09], 0.16, 0, TAU, 12, 'z'), 0.014, { q: 1, closed: true, radial: 4, nseg: 12 }));
       chitin.push(sweep([[-REEL_W, REEL[1], REEL[2]], [REEL_W, REEL[1], REEL[2]]], 0.11, { radial: 8, nseg: 1 }));
     }
     return { base: { bone, chitin } };
@@ -204,10 +274,12 @@ const KIND = {
     v.taut = new THREE.Vector3(0, 1, 0); v.hang = new THREE.Vector3(0, 0.01, 0);
     v.p = [new THREE.Vector3(-HX, HY, HZ), new THREE.Vector3(HX, HY, HZ)];        // each sleeve's place and way, eased, device frame
     v.d = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -1)];
+    v.x = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(1, 0, 0)];               // (each sleeve's own right: it turns with her forearm)
+    v.fit = new Float64Array([0.99, 0.99, 0.99]);                                   // (her arms' width, depth and length over the sleeve's own)
     v.h0 = [new THREE.Vector3(), new THREE.Vector3()]; v.h1 = new THREE.Vector3(); v.wp = new THREE.Vector3(); v.wd = new THREE.Vector3();
-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.up = new THREE.Vector3(); v.q = new THREE.Quaternion(); v.M = new THREE.Matrix4();
+    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.up = new THREE.Vector3(); v.M = new THREE.Matrix4();
     v.grip = new THREE.Vector3(0, -4.9, -0.3);
-    v.s = { act: 0.01, hold: 0.01, rec: 0.01, scr: 0.01, turn: 0.01, crank: 0.01, mv0: 0.01, mv1: 0.01, spin: 0.01, cup: 0.01, clk: 0.01, live: 0.99 };
+    v.s = { act: 0.01, hold: 0.01, rec: 0.01, scr: 0.01, turn: 0.01, crank: 0.01, mv0: 0.01, mv1: 0.01, spin: 0.01, cup: 0.01, clk: 0.01, live: 0.99, fd: 0.99 };
     v.busy = false; v.seen = false; v.note = 0; v.heard = 0;
   },
 
@@ -234,41 +306,9 @@ const KIND = {
     if (on) pulseStep(dev, 0.12, f);
     g = 0.4 * lit - v.liveDv.uGlowI; v.liveDv.uGlowI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     // 2. the sleeves: round her forearms where they are (near), at her hands' home (far), or drawn back and tipped up, waiting
-    const m = f.full && e ? D._model(e) : null, breath = 0.006 * Math.sin(dev.ph);
-    for (let i = 0; i < 2; i++) {
-      const sd = SIDE[i], p = v.p[i], d = v.d[i], wp = v.wp, wd = v.wd;
-      wp.x = sd * HX; wp.y = HY; wp.z = HZ; wd.x = 0; wd.y = 0; wd.z = -1;
-      let speed = 0.55 + 0.35 * Math.sin(s.clk * (2.1 + i * 0.37));
-      if (m && v.busy) {
-        const el = m.j[ELBOW[i]], a = el.localToWorld(v.a.copy(v.grip)), b = el.localToWorld(v.b.set(0, -0.6, 0));
-        // (world to the device's frame, written out)
-        const ax = a.x - dev.ox, az = a.z - dev.oz, bx = b.x - dev.ox, bz = b.z - dev.oz;
-        wp.x = ax * dev.cos - az * dev.sin; wp.y = a.y - dev.oy; wp.z = ax * dev.sin + az * dev.cos;
-        wd.x = wp.x - (bx * dev.cos - bz * dev.sin); wd.y = wp.y - (b.y - dev.oy); wd.z = wp.z - (bx * dev.sin + bz * dev.cos);
-        const L = Math.sqrt(wd.x * wd.x + wd.y * wd.y + wd.z * wd.z) || 1;
-        wd.x /= L; wd.y /= L; wd.z /= L;
-        // how fast this hand moves: that is what lights its threads
-        const o = v.h0[i];
-        if (v.seen && dt > 0) { const x = wp.x - o.x, y = wp.y - o.y, z = wp.z - o.z; speed = Math.min(1, Math.sqrt(x * x + y * y + z * z) / dt * 3.2); }
-        o.copy(wp);
-      }
-      // (parked: 0.2 back along the rail and a hand's breadth up, the far end tipped over the reel)
-      const k = s.hold;
-      const px = sd * (HX + 0.02), py = HY + 0.1 + breath, pz = HZ - 0.2;
-      p.x = px + (wp.x - px) * k; p.y = py + (wp.y - py) * k; p.z = pz + (wp.z - pz) * k;
-      d.x = wd.x * k; d.y = 0.32 * (1 - k) + wd.y * k; d.z = -0.95 * (1 - k) + wd.z * k;
-      const L = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) || 1; d.x /= L; d.y /= L; d.z /= L;
-      v.M.compose(p, v.q.setFromUnitVectors(FWD, d), ONE);
-      v.glass[i].matrix.copy(v.M); v.glass[i].matrixWorldNeedsUpdate = true;
-      v.thr.setMatrixAt(i, v.M);
-      if (f.full) v.cuff.setMatrixAt(i, v.M);
-      if (i === 0) s.mv0 += (speed - s.mv0) * (1 - Math.exp(-dt * 5)); else s.mv1 += (speed - s.mv1) * (1 - Math.exp(-dt * 5));
-      // the threads' light: her hand's speed; false work breaks it up; asleep, a slow feeling-about
-      const mv = i === 0 ? s.mv0 : s.mv1, fray = 1 - (1 - fd) * (0.5 + 0.5 * Math.sin(s.clk * 4.3 + i * 2 + Math.sin(s.clk * 1.7) * 3));
-      const want = s.act * (0.35 + 0.85 * mv) * fray + (1 - s.act) * (0.12 + 0.05 * Math.sin(dev.ph + i * 1.4)), arr = v.thr.instanceColor.array;
-      let nx = want - arr[i * 3]; nx = arr[i * 3] + (nx > STEP ? STEP : nx < -STEP ? -STEP : nx);
-      arr[i * 3] = nx; arr[i * 3 + 1] = nx; arr[i * 3 + 2] = nx;
-    }
+    const m = f.full && e ? D._model(e) : null;
+    s.fd += (fd - s.fd) * (1 - Math.exp(-dt * 3));
+    sleeves(dev, v, m, f);
     v.seen = !!(m && v.busy);
     v.thr.instanceMatrix.needsUpdate = true; v.thr.instanceColor.needsUpdate = true;
     g = 1.05 * lit - v.thrDv.uI; v.thrDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
@@ -300,14 +340,14 @@ const KIND = {
     up.x = 0; up.y = 0.12 + 0.7 * slack; up.z = 0;
     for (let i = 0; i < 2; i++) {
       const p = v.p[i], d = v.d[i], a = v.a, b = v.b;
-      a.x = p.x + d.x * (NECK + 0.09); a.y = p.y + d.y * (NECK + 0.09); a.z = p.z + d.z * (NECK + 0.09);
+      const nk = (NECK + 0.09) * v.fit[2]; a.x = p.x + d.x * nk; a.y = p.y + d.y * nk; a.z = p.z + d.z * nk;
       b.x = SIDE[i] * 0.07; b.y = REEL[1] + r * 0.92; b.z = REEL[2] + 0.02;
       D._toWorld(dev, a); D._toWorld(dev, b);
       T.set(i, a, b, 0.05, 0.0055, up);
       // its two tendons: the mouth's ring to the front horn, the waist to the back one
       for (let j = 0; j < 2; j++) {
-        const at = j ? -0.24 : 0.13;
-        a.x = p.x - d.x * at + SIDE[i] * 0.06; a.y = p.y - d.y * at + 0.115; a.z = p.z - d.z * at;
+        const at = (j ? -0.24 : 0.09) * v.fit[2];
+        a.x = p.x - d.x * at + SIDE[i] * 0.06; a.y = p.y - d.y * at + 0.15 * v.fit[1]; a.z = p.z - d.z * at;
         b.copy(TIP[j * 2 + i]);
         D._toWorld(dev, a); D._toWorld(dev, b);
         T.set(2 + i * 2 + j, a, b, 0.045, 0.0095, up);

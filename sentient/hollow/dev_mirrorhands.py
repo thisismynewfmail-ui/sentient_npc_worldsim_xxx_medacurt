@@ -67,6 +67,13 @@ FRESH = {"who": None, "sk": 0, "skill": "crafting", "alts": [], "fid": 1.0, "got
          "warm": None, "wrk": None, "seen": False, "q": []}
 
 
+def spared(n, sm):
+    """Whether the vital floor has eased her: her body is failing and nothing is asked of her (no load, no forecast)."""
+    if n is not None:
+        return bool((n.d.get("ahold") or {}).get("ease"))
+    return bool((sm or {}).get("failing"))
+
+
 def run_on(p, strain, t0, t1, eff):
     """What clock time t0..t1 does to a woman at `eff` of the machine's pace: (hours worked, her strain after, the time she
     last worked).  Rests, warmth and the strain's own stop fall where they fall, so one long step equals many short ones."""
@@ -152,7 +159,7 @@ class MirrorHands(Kind):
         return {"sk": 0, "rec": 0.0, "scr": 0, "rest": 0}
 
     def body_at(self, dev, slot, n=None):
-        # on the anchor's block, a little toward the reel (the browser's seat: kind_mirrorhands.js SEAT_Y, SEAT_Z)
+        # on the stool's pad, a little toward the reel (the browser's seat: kind_mirrorhands.js SEAT_Y, SEAT_Z)
         a, f = dev["a"], int(dev.get("f", 0))
         dx, dz = DIRS[f % 4]
         return [a[0] + 0.5 + dx * SEAT[1], a[1] + SEAT[0], a[2] + 0.5 + dz * SEAT[1]], yaw_of(f)
@@ -293,7 +300,9 @@ class MirrorHands(Kind):
                 self._looms(H, hive, dev, t, t2)
                 due = self._due(dev, t2)
                 if hidden and due is not None and t2 >= due - 1e-6:
-                    getattr(self, pr["job"])(H, hive, dev, "hive", t2)
+                    got = getattr(self, pr["job"])(H, hive, dev, "hive", t2)
+                    if isinstance(got, dict):
+                        LG.gullet_put(hive, int(dev.get("deck", 3)), got)
             t = t2
         resting = False
         for w in hands:
@@ -440,17 +449,16 @@ class MirrorHands(Kind):
             return False
 
     def collect(self, H, hive, dev, by=None, at=None):
-        """The collect chore's fn: the spool to its deck's gullet (it goes to the hoard: a thing, not a count)."""
+        """The collect chore's fn: the spool out of the cradle, as goods in the hands that took it (a thing, not a count);
+        whoever carries it puts it in the deck's gullet."""
         try:
             if not DV.hive_hand(H, hive, by) or f_((dev.get("tray") or {}).get("hands")) < 1:
                 return False
             dev["tray"]["hands"] = 0
             pr = dev.setdefault("proc", {})
             pr["spool"], pr["fresh"] = None, False
-            if I.get("hand_spool"):
-                LG.gullet_put(hive, int(dev.get("deck", 3)), {"n": {}, "q": [I.make("hand_spool", 1)]})
             H.devices.touch(dev)
-            return True
+            return {"n": {}, "q": [I.make("hand_spool", 1)]} if I.get("hand_spool") else True
         except Exception:
             errors.report("a Hollow device: a hand pattern carried off", who=(dev or {}).get("id"))
             return False
@@ -509,7 +517,7 @@ class MirrorHands(Kind):
         secs = P.horizon_s(H, hive, dev, slot, self, n, sm)
         s = f_((med_of(n) if n is not None else (sm or {}).get("med") or {}).get("strain"))
         now = H.now()
-        return {"hand": run_on(self.look(dev, slot), s, now, now + secs, self.effort(hive, dev))[1] - s}
+        return {"hand": run_on(self.look(dev, slot), s, now, now + secs, 0.0 if spared(n, sm) else self.effort(hive, dev))[1] - s}
 
     def lamp(self, H, hive, dev):
         if any(dev.get("occ") or ()) and (dev.get("st") or {}).get("rest"):
@@ -529,7 +537,7 @@ class MirrorHands(Kind):
         p = self.look(dev, slot)
         occ = (dev.get("occ") or [None])[slot]
         strain = f_(((n.d.get("med") if n is not None else (sm or {}).get("med")) or {}).get("strain")) if occ else 0.0
-        eff = self.effort(hive, dev)
+        eff = 0.0 if occ and spared(n, sm) else self.effort(hive, dev)
         a, b = p["off"] or (0.0, 0.0)
         off = a <= now < b
         warm = f_(p["warm"]) > now

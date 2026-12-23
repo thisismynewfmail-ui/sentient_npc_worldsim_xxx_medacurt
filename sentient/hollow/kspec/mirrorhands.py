@@ -37,8 +37,8 @@ ROW = dict(
          "when": [["dev.tray.hands", ">=", 1], ["dev.proc.fresh", "is", False]], "w": 0.9, "dur": 4.0, "anim": "work",
          "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
     verbs={"rest": "care", "warm": "care", "scramble": "sabotage", "sleeves": "release", "free": "release", "spool": "loot",
-           "ov_open": "sabotage", "ov_push": "sabotage"},
-    effects={"scramble": "stale:hands", "spool": "take:hand_spool:1"},
+           "ov_open": "sabotage", "ov_push": "sabotage", "install": "hive", "collect": "hive"},
+    effects={"scramble": "stale:hands", "spool": "take:hand_spool:1", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "rest": "down"},                      # (a rise of rest is her hands let be)
     mind={
         "modes": ("perform", "spoil", "tire", "watch", "despair"),

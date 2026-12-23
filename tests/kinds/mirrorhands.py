@@ -117,6 +117,14 @@ def checks(ctx):
     jobs = [getattr(j, "job", j) for j in bed.open_chores()]
     ctx.check("collect" in jobs and "install" not in jobs, "only then is the spool carried off (%s)" % (jobs,))
     ctx.check(bed.do("collect") and not bed.tray("hands"), "and the cradle is empty")
+    bed.dev["tray"]["hands"] = 1
+    got = bed.k.collect(bed.H, bed.hive, bed.dev, "hive")
+    ctx.check(isinstance(got, dict) and [x.get("item") or x.get("k") or x.get("i") for x in got["q"]] == ["hand_spool"] and not bed.tray("hands"), "what is taken from the cradle is in the hands that took it, once (%s)" % (got,))
+    her.n.d["ahold"]["ease"] = "hr"
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(v["rate"] == 0.0 and not v["busy"] and bed.k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, None)["hand"] == 0.0,
+              "while the floor spares her the panel shows no load on her and forecasts none")
+    her.n.d["ahold"].pop("ease")
     m1 = ECO.mult(bed.hive, loom)
     ctx.near("a loom's multiplier has grown by 0.3 of the library", m1 / m0, 1.0 + 0.3 * _lib(bed), rel=0.02)
 
