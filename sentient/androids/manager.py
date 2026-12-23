@@ -64,6 +64,10 @@ class AndroidManager:
         self.works = Works(self)
         from .menu import Menu
         self.menu = Menu(self)
+        from .places import Places
+        self.places = Places(self)            # what each place they keep has in it, and how it stands
+        from .wits import Wits
+        self.wits = Wits(self)                # ... and what they make of what they did not expect
         session.chunk_hooks.append(self.on_chunk)
 
     # ------------------------------------------------------------------ small helpers
@@ -200,7 +204,7 @@ class AndroidManager:
 
     def save(self):
         out = {"v": 1, "fix": [[list(k), v] for k, v in self.fix.items()], "plants": [v for l in self.by_chunk.values() for v in l],
-               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts}
+               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json()}
         writer.write_json(self._file(), out)
 
     def restore(self):
@@ -217,6 +221,7 @@ class AndroidManager:
         self.towns = d.get("towns", {})
         self.counts.update(d.get("counts", {}))
         self.works.load(d.get("works"))
+        self.places.load(d.get("places"))
         self.ids = {nid for nid, sm in self.mgr.index.items() if sm.get("andr") and sm.get("alive")}
 
     def on_join(self, conn):
@@ -293,6 +298,8 @@ class AndroidManager:
         self._tile_show(c, n)
         self.look_changed(n)
         AP.mounted(self.mgr, n, k, by, now, willing)
+        if by and not willing:
+            self.wits.kin(n, by, now, "strapping %s into that" % n.d["first"])
         self.mgr.hear_noise(n.pos, 0.35, "work", by)
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "mount", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": k})
         self.counts["mounted"] += 1
@@ -318,6 +325,10 @@ class AndroidManager:
     def on_block_broken(self, x, y, z, bid, meta, tile, cause):
         c = (x, y, z)
         self._bins.pop(c, None)
+        try:
+            self.wits.broke(c, bid, meta, tile, cause, self.now())
+        except Exception:
+            errors.report("androids: a block broken")
         if bid not in MC.KIND_OF:
             return
         f = self.fix.pop(c, None)
@@ -332,6 +343,10 @@ class AndroidManager:
             self.put(n, [x + 0.5, y + 0.5, z + 0.5], [self.rng.uniform(-1, 1), 2.0, self.rng.uniform(-1, 1)], by=cause[1] if cause else None, how="broken")
 
     def on_block_placed(self, x, y, z, bid, meta, actor):
+        try:
+            self.wits.put((x, y, z), bid, actor, self.now())
+        except Exception:
+            errors.report("androids: a block placed")
         k = MC.KIND_OF.get(bid)
         if k is not None:
             self.fix[(x, y, z)] = {"k": k, "f": meta & 3, "aid": None, "own": actor[1] if actor else None, "moved": True}
@@ -476,7 +491,7 @@ class AndroidManager:
                     return
 
     def pick_up(self, conn, n, willing=None):
-        """Into the player's hands (the slot they are holding, else the first free one)."""
+        """Into the player's hands: what was in them goes into the pack to make room."""
         p, mgr = self.s.player, self.mgr
         if not p.body.alive or n is None or not n.alive:
             return False
@@ -491,10 +506,13 @@ class AndroidManager:
             self.notify(conn, "Too far away.")
             return False
         inst = self.item_of(n)
-        slot = p.hotbar if p.inv.slots[p.hotbar] is None else next((i for i in range(p.inv.size) if p.inv.slots[i] is None), None)
-        if slot is None:
-            self.notify(conn, "Your hands and your pack are full.")
-            return False
+        slot = p.hotbar
+        if p.inv.slots[slot] is not None:
+            free = next((i for i in list(range(9, p.inv.size)) + list(range(9)) if p.inv.slots[i] is None), None)
+            if free is None:
+                self.notify(conn, "Your hands and your pack are full.")
+                return False
+            p.inv.slots[free], p.inv.slots[slot] = p.inv.slots[slot], None
         now = self.now()
         own = n.ad.get("own")
         if willing is None:
@@ -788,6 +806,7 @@ class AndroidManager:
                 self.went_dark(n)
         if line and not n.body.unconscious:
             AP.kicked(self.mgr, n, by, power, now)
+            self.wits.kin(n, by, now, "kicking somebody's head")
         return True
 
     def boot(self, tid, now):
@@ -924,10 +943,11 @@ class AndroidManager:
                 self.menu.refresh()
             except Exception:
                 errors.report("androids: the open window")
-        try:
-            self.works.step(dt)
-        except Exception:
-            errors.report("androids: the works")
+        for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now))):
+            try:
+                fn()
+            except Exception:
+                errors.report("androids: " + what)
 
     def _activate(self):
         p, mgr = self.s.player, self.mgr
@@ -1048,6 +1068,8 @@ class AndroidManager:
             n._dark = dark
             if dark and n.body.charge <= 0.01:
                 AP.say(self.mgr, n, "dark", force=True)
+            if not dark:
+                self.menu.came_back(n, now)
             self._sync(n)
         return False
 
@@ -1079,6 +1101,7 @@ class AndroidManager:
                 self._item_show(n)
             elif e == "wake":
                 AP.say(mgr, n, "wake", force=True)
+                self.menu.came_back(n, now)
                 self._item_show(n)
         n.mind.decay(dt)
         if loose:
@@ -1233,6 +1256,8 @@ class AndroidManager:
         self.rebuilt(n)
         if not quiet:
             AP.removed(self.mgr, n, slot, part, by, consent, now)
+            if not consent:
+                self.wits.kin(n, by, now, "taking %s to pieces" % n.d["first"])
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "off", "id": n.id, "slot": slot, "pos": [round(v, 2) for v in n.pos], "cls": part["c"]})
         self.mgr.hear_noise(n.pos, 0.35, "work", by)
         return part
@@ -1321,6 +1346,8 @@ class AndroidManager:
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "sever", "id": n.id, "slot": slot, "pos": [round(v, 2) for v in n.pos], "cls": part["c"]})
         self.mgr.hear_noise(n.pos, 0.6, "work", by)
         AP.severed(self.mgr, n, slot, part, by, now)
+        if by:
+            self.wits.kin(n, by, now, "breaking %s" % n.d["first"])
         return part
 
     def unmake(self, n, how="broken up", by=None):

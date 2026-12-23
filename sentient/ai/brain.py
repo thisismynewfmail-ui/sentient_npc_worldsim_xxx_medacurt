@@ -763,7 +763,7 @@ class Brain:
 
     def think_about(self, group, reason, kw, ctx):
         n = self.npc
-        if reason and self.rng.random() < 0.6:
+        if reason and (n.d.get("android") or self.rng.random() < 0.6):
             n.mind.think(ctx.now(), reason if reason.endswith((".", "!", "?")) else reason + ".")
         else:
             opts = THOUGHTS.get(group) or ["Hm."]

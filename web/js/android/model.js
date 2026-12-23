@@ -80,7 +80,7 @@ export class AndroidModel extends HumanModel {
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
     const B = this.B = this._measure(app), P = this.P, s = this.s = LOOK_PX, H = this.head = P.head;
-    this.alien = null; this.dims = { H: B.total * s, s, B, child: 1, legLen: Math.max(0.35, B.legLen * s) };
+    this.alien = null; this.dims = { H: B.total * s, s, B, child: 1, legLen: Math.max(0.35, B.legLen * s), view: this.kind === 'whole' ? 1.04 : app.body ? 1.35 : 1.95 };
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
@@ -184,7 +184,7 @@ export class AndroidModel extends HumanModel {
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {
     const ad = s.ad || {}, u = this.mat.userData; this._ad = ad; this._fdt = dt;
-    const dark = !!(s.uncon || s.dead || ad.dk), ch = ad.c ?? 1, gl = clamp(ad.g || 0);
+    const dark = !!(s.uncon || s.dead || ad.dk || s.slump), ch = ad.c ?? 1, gl = clamp(ad.g || 0);
     this.t2 = (this.t2 || 0) + dt;
     // the light behind the eyes: full, low, or going out
     const want = dark ? 0 : ch < 0.07 ? 0.3 + 0.25 * Math.sin(this.t2 * 2.1) : clamp(0.62 + ch * 0.6);

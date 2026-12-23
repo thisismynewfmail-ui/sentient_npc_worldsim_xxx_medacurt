@@ -769,6 +769,7 @@ export class InspectWindow {
         'Town', d.town || '', 'Doing', d.activity || '', 'Role', d.role || '', 'Height', (app.h || 0).toFixed(2) + ' m', 'Weight', Math.round(app.w || 0) + ' kg',
         'Body fat', Math.round((app.fat || 0) * 100) + '%', 'Body form', titleCase((d.phen && d.phen.form) || ''), 'Eyes', (d.phen && d.phen.eye_name) || app.eye, 'Hair', ((d.phen && d.phen.hair_name) || '') + ' ' + (app.hairtex || ''),
         'Traits', (app.traits || []).join(', ') || '-', 'Wallet', fmtMoney(d.wallet || 0), 'Home', d.home ? d.home.key || '' : 'none'));
+      if (d.android && g.androids) { body.appendChild(h('h3', {}, 'Body')); body.appendChild(g.androids.board(d.android)); }
       body.appendChild(h('h3', {}, 'Story'));
       body.appendChild(h('p', {}, d.backstory || ''));
       body.appendChild(h('h3', {}, 'Personality'));

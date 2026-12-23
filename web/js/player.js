@@ -470,6 +470,8 @@ export class Player {
           return;
         }
       }
+      // a head in your hands: set down where you point (into the machine you point at) - or, at nothing, its window
+      if (!onlyInteract && g.androids && g.androids.useHeld(this, held, t)) { this.swing = 0.5; return; }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
         g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
         this.swing = 0.5;

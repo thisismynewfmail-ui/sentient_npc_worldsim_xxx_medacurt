@@ -257,9 +257,20 @@ export function demoSpec(k) {
 }
 export function setDemoSpecs(m) { for (const [k, v] of Object.entries(m || {})) DEMO.set(k, v); }
 
+// what has a look of its own (an android's head or limb: android/icons.js draws the very part): (inst) -> canvas, or null
+let LOOKS = null;
+export function setLookIcons(fn) { LOOKS = fn; }
+const lookCanvas = (inst) => { if (!LOOKS || !inst.look) return null; try { return LOOKS(inst); } catch (e) { console.error('icon:', e); return null; } };
+
 export function itemIcon(inst) {
   if (!inst) return null;
   const k = inst.k;
+  if (inst.look) {
+    const key = 'l:' + inst.look + '|' + (inst.body || '');
+    if (cache.has(key)) return cache.get(key);
+    const c = lookCanvas(inst);
+    if (c) { const u = c.toDataURL(); cache.set(key, u); return u; }
+  }
   if (k.startsWith('cloth:')) return clothIcon(inst);
   // the procedural arsenal: the weapon's own model, projected (weapons/wicon.js)
   if (inst.w && inst.w.st) { const u = weaponIcon(inst.w); if (u) return u; }
@@ -441,6 +452,7 @@ export function clothIcon(inst) {
 export function itemCanvas(inst) {
   if (!inst) return null;
   const k = inst.k;
+  if (inst.look) { const c = lookCanvas(inst); if (c) return c; }
   const w = inst.w && inst.w.st ? inst.w : (k.startsWith('wpn_') && DEMO.get(k)) || ammoSpec(k);
   if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];

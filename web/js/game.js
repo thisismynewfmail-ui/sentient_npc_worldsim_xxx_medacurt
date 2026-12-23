@@ -191,6 +191,7 @@ export class Game extends Emitter {
       this.player.setOutfitColor(this.inv.outfit);
       for (const k of ['inventory', 'container', 'station', 'shop']) { const w = this.ui.find(k); if (w && w.obj) w.obj.refresh(); }
       if (this.admin && this.admin.active && this.admin.refreshPlayerInv) this.admin.refreshPlayerInv();
+      if (this.androids) this.androids.onInv();
     });
     // the waypoint: where it stands (null: none set) - its marker is drawn through the world while shown (O)
     on('waypoint', (m) => { this.waypoint = m.pos || null; });
@@ -250,9 +251,16 @@ export class Game extends Emitter {
     on('npc_reply', (m) => {
       this.entities.say(m.id, m.text);
       const w = this.ui.find('npc');
+      if (this.androids && this.androids.onReply(m)) { if (!m.dark) this.audio.voice(m.id, m.text, 2); return; }
       if (w && w.obj.id === m.id) w.obj.refresh(m); else this.ui.say(this.entities.map.get(m.id)?.last?.name || '', m.text);
       this.audio.voice(m.id, m.text, 2);
     });
+    // androids: their own window (android/panel.js) - who it is, its parts in their sockets, what it carries, what can be done
+    on('android_menu', (m) => { if (this.androids) this.androids.onMenu(m); });
+    on('android_state', (m) => { if (this.androids) this.androids.onState(m); });
+    on('android_close', (m) => { if (this.androids) this.androids.onClose(m); });
+    on('android_picked', (m) => { if (this.androids) this.androids.onPicked(m); });
+    on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
     on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {

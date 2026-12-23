@@ -6,9 +6,14 @@ done.  The browser (web/js/android/panel.js) draws it and sends back:
     {"t": "android_op", "id", "op": ...}                     a button
     {"t": "inv", "op": "xfer", "a": "a:<id>:<slot>", "b"}    a part dragged off it - or onto it (sim/interact.py inv_op hands those here)
 
+It always opens: one that is running, fighting, hiding, on the floor, in a machine, switched off, flat, broken.  A hand on one stops it
+where it is for as long as the window is open (`show`, `held`) - what it thinks of that is its own - and something said to one in
+the dark is answered by the dark, and kept (`dark_heard`): some of them remember it afterwards.
+
 Taking somebody apart is something done to somebody.  One that trusts whoever is asking, or whose governor answers to them, holds
-still (persona.consents); one's own that does not is asked for twice - the first time it says no, and what it would mean - and somebody
-else's is a crime, done to one who can only lie there and say so; one on its feet pulls away, or fights.
+still (persona.consents); any other says no the first time, and what it would mean - and the second time it is done all the same
+(`may_strip`): somebody else's is a crime, and one on its feet that has the nerve for it does not leave it at that.  The overseer's
+view (F6: an address with ":f6" on the end) asks nobody.
 """
 import math
 
@@ -16,6 +21,7 @@ from ..items import items as I
 from ..world import blocks as B
 from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, is_android
 from . import catalog as K
+from . import duty as DU
 from . import lines as X
 from . import livery as AL
 from . import machines as MC
@@ -45,19 +51,22 @@ class Menu:
         now = mgr.now()
         if not n.alive:
             return m.notify(conn, "%s is no more." % n.name)
+        why = None
         if not n.thing and not n.body.unconscious:
             why = mgr.wont_stop_for_player(n)
-            if why and n.ad.get("own") != p.id:
-                if now - getattr(n, "brushed_t", -99.0) > 4.0:
-                    n.brushed_t = now
-                    AP.say(mgr, n, "beg_off" if why == "flee" else "follow_no", force=True)
-                return m.notify(conn, "%s won't stop to talk right now." % n.d["first"])
+            br = mgr.brains.get(n.id)
+            if why and br is not None and br.current is not None and br.current.group in ("safety", "combat"):
+                br.finish(mgr, interrupted=True)               # (a hand on its arm: that stops it, whatever it was in the middle of)
+            n.combat = False if n.combat == p.id else n.combat
             mgr.engaged[n.id] = now + 15
         m.open = {"id": n.id, "t": now}
         p.open = {"kind": "android", "id": n.id, "pos": None}
         n.mind.adjust(p.id, familiarity=0.02)
         n.mind.rel_of(p.id)["last"] = now
-        if greet and not n.body.unconscious and now - getattr(n, "_greet_t", -99.0) > 20.0:
+        if greet and not n.body.unconscious and why:
+            AP.say(mgr, n, "held", force=True, who=p.name)
+            n.look = ("ent", p.id)
+        elif greet and not n.body.unconscious and now - getattr(n, "_greet_t", -99.0) > 20.0:
             n._greet_t = now
             r = n.mind.rel_of(p.id)
             key = "greet_friend" if r.get("familiarity", 0) > 0.3 and r["like"] > 0.1 else "greet_mount" if n.ad.get("at") else "greet_head" if n.thing else \
@@ -66,6 +75,51 @@ class Menu:
             n.look = ("ent", p.id)
         self.sent = None
         self.s.send(conn, dict(self.state(n), t="android_menu"))
+
+    def held(self, n):
+        """Has the player a hand on it - is its window open?"""
+        op = self.m.open
+        return bool(op and op["id"] == n.id)
+
+    def why_dark(self, n):
+        """Why nobody answers in there, or None: they do."""
+        b = n.body
+        if not b.unconscious:
+            return None
+        if n.part("head")["q"] <= 0:
+            return "broken"
+        return "off" if n.ad.get("off") else "flat" if b.charge <= 0.01 else "starting"
+
+    DARK = {"broken": "The head is broken. Whoever is in there is in there, and it is dark, until a factory opens it up.",
+            "off": "Switched off. The eyes are open.", "flat": "The cell is flat. The eyes are open.", "starting": "It has shut itself down, and is starting up again."}
+
+    def into_the_dark(self, conn, n, text, now):
+        """Something said to one that cannot answer.  It is not nothing: it goes in, and may be there when the lights come back."""
+        mgr, p = self.mgr, self.s.player
+        why = self.why_dark(n)
+        mgr._chat_log(n, "you", text)
+        if why != "broken":
+            L = n.ad.setdefault("dark_heard", [])
+            L.append([round(now, 1), p.id, str(text)[:160]])
+            del L[:-6]
+        say = mgr.rng.choice({"broken": ["(Nothing. A click, somewhere behind the face, that might be the cold.)", "(Nothing.)"],
+                              "off": ["(Nothing. Your own face, twice, very small, in its eyes.)", "(No answer. It is switched off.)", "(Nothing moves.)"],
+                              "flat": ["(Nothing. Then the smallest flicker, or your shadow.)", "(No answer. The cell is flat.)"],
+                              "starting": ["(A rising hum. Not yet.)", "(One eye finds you, loses you.)"]}[why])
+        mgr._chat_log(n, "sys", say)
+        self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": say, "dark": why, "action": "none", "emotion": None, "rel": mgr.rel_view(n)})
+        return True
+
+    def came_back(self, n, now):
+        """Awake again: was anybody talking in here?"""
+        L = n.ad.pop("dark_heard", None)
+        if not L or n.body.unconscious:
+            return
+        mgr = self.mgr
+        t, who, text = L[-1]
+        n.mind.remember(now, "chat", "while I was in the dark %s said: \"%s\"" % (mgr.name_of(who), text), who, None, 0.2, 0.7, tags=["android", "player"])
+        n.mind.adjust(who, trust=0.04, familiarity=0.04)
+        AP.say(mgr, n, "dark_heard", 0.9, force=True, who=mgr.name_of(who), heard=text[:60].rstrip(".!? "))
 
     def place(self, n):
         at = n.ad.get("at")
@@ -78,15 +132,17 @@ class Menu:
             return
         p = self.s.player
         n = self.mgr.active.get(op["id"])
-        far = n is None or (n.ad.get("carried") != p.id and math.dist(n.pos, p.pos) > 7.5)
+        far = n is None or (n.ad.get("carried") != p.id and math.dist(n.pos, p.pos) > 7.5 and not op.get("f6"))
         if far or not n.alive:
             self.m.open = None
+            if n is not None and n.alive:
+                self.let_go(n)
             if (p.open or {}).get("kind") == "android":
                 p.open = None
             self.s.app.broadcast({"t": "android_close", "id": op["id"]})
             return
-        if not n.thing and self.mgr.engaged.get(n.id, 0) > 0:
-            self.mgr.engaged[n.id] = max(self.mgr.engaged[n.id], self.mgr.now() + 3.0)
+        if not n.thing:
+            self.mgr.engaged[n.id] = max(self.mgr.engaged.get(n.id, 0.0), self.mgr.now() + 3.0)
         st = self.state(n)
         sig = {k: v for k, v in st.items() if k not in ("app",)}
         if force or sig != self.sent:
@@ -111,6 +167,10 @@ class Menu:
                         "look": P.look(dict(q, on={})), "own": q.get("u") == ad.get("serial"), "why": why, "v": round(v, 2), "value": P.value(dict(q, on={})), "y": q.get("y"), "of": q.get("of")}
         v, slot, why = AP.body_view(n)
         at = ad.get("at")
+        gm = None
+        if not n.thing and not b.unconscious:
+            from ..ai import gunpoint as GP
+            gm = GP.menu(mgr, n)                               # (a weapon on it: what it can be told to do, besides)
         out = {"id": n.id, "name": n.name, "first": n.d["first"], "app": n.appearance(), "cls": ad["cls"], "label": K.CLASS[ad["cls"]]["label"],
                "model": m["name"], "maker": m["maker"], "made": ad["made"], "serial": ad["serial"], "blurb": m["blurb"], "form": n.form(), "gait": b.gait(),
                "thing": n.thing, "carried": ad.get("carried") == p.id, "dark": bool(b.unconscious), "off": bool(ad.get("off")),
@@ -120,8 +180,16 @@ class Menu:
                "mood": n.mind.mood(), "emotions": n.mind.dominant(4), "rel": mgr.rel_view(n), "feel": [round(v, 2), why], "activity": self.doing(n),
                "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-30:], "parts": parts,
                "inv": n.inv.to_json(), "room": n.inv.size if n.part("torso") else 2, "outfit": n.outfit if n.can_wear() else n._hat_only(), "wears": n.can_wear(),
+               "why": self.why_dark(n), "dark_say": self.DARK.get(self.why_dark(n)), "scared": round(n.mind.emotions.get("fear", 0.0), 2),
+               "gp": [[k, (gm[1] or {}).get(k) or k.replace("_", " ")] for k in gm[0] if str(k).startswith("gp_")] if gm else [],
+               "begged": [k for k, t in (n.__dict__.get("_beg") or {}).items() if now - t < BEG_WINDOW],
+               "with": mgr.name_of(ad["carried"]) if ad.get("carried") and ad["carried"] not in (p.id, "box") else None,
                "hist": [h[1] for h in (ad.get("hist") or [])[-6:]], "value": round(sum(P.value(x) for x in (n.part("head"), n.part("torso")) if x)),
                "livery": AL.worn_by(ad)[0], "num": AL.worn_by(ad)[1], "traits": self.traits(n), "story": n.d.get("backstory"), "acts": self.acts(n), "at": None}
+        # what it is there for, how that place stands, and what pulls at it just now (duty.py)
+        pl = self.m.places.of(n) if not n.thing else None
+        out["keeps"] = {"name": pl.name(), "state": round(pl.state(now), 2), "role": ad.get("role")} if pl is not None else None
+        out["pulls"] = DU.view(n, mgr, 5) if not n.thing and not b.unconscious else []
         if at:
             f = self.m.fix.get(tuple(at["p"])) or {}
             out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "days": int(AP.days_since(mgr, at.get("t"), now)),
@@ -167,9 +235,8 @@ class Menu:
                 out.append(["post", "Keep this place", "main"])
         elif not dark and not carried and not mine:
             out.append(["follow", "Ask if it wants to come along", "main"])
-        if mine or ad.get("own") is None or dark:
-            out.append(["power", "Switch On" if ad.get("off") else "Switch Off", "plain"] if not (dark and not ad.get("off")) else
-                       ["power", "Try the switch", "plain"])
+        # (the switch is at the back of the neck, whoever they belong to)
+        out.append(["power", "Switch On" if ad.get("off") else "Switch Off", "plain"] if not (dark and not ad.get("off")) else ["power", "Try the switch", "plain"])
         if ad.get("own") is None and near:
             out.append(["claim", "Take it in", "plain"])
         if mine:
@@ -187,17 +254,22 @@ class Menu:
         t = msg.get("t")
         p = self.s.player
         if t == "android_close":
+            n = self.mgr.active.get((self.m.open or {}).get("id"))
             self.m.open = None
+            if n is not None and is_android(n):
+                self.let_go(n)
             if (p.open or {}).get("kind") == "android":
                 p.open = None
             return
         n = self.mgr.active.get(msg.get("id"))
         if n is None or not is_android(n) or not n.alive or not p.body.alive:
             return
-        if n.ad.get("carried") != p.id and math.dist(n.pos, p.pos) > 7.0:
-            return
         op = str(msg.get("op") or "")
         now = self.mgr.now()
+        if msg.get("f6"):
+            return self.overseer(conn, n, op, now)
+        if not self._near(n):
+            return
         if op == "pickup":
             if self.m.pick_up(conn, n):
                 self.s.send(conn, {"t": "android_picked", "id": n.id})
@@ -224,6 +296,39 @@ class Menu:
             self.use(conn, n, op[4:], msg, now)
         self.refresh(force=True)
 
+    def overseer(self, conn, n, op, now):
+        """The buttons of the F6 view: done, from anywhere, and nobody is asked."""
+        if op == "power":
+            if n.body.unconscious and not n.ad.get("off"):
+                op = "mend"                                    # (dark for another reason: that is what is wanted, then)
+            else:
+                n.ad["off"] = not n.ad.get("off")
+                n.body.unconscious, n.body.consciousness = bool(n.ad["off"]), 0.0 if n.ad["off"] else 1.0
+                AP.say(self.mgr, n, "off" if n.ad["off"] else "on", force=True)
+        if op == "mend":
+            for s in SLOTS:
+                q = n.part(s)
+                if q is not None:
+                    was, q["q"], q["hp"] = q["q"], 5, 1.0
+                    if was < 5 and not n.body.unconscious:
+                        AP.hist(n, now, "%s made as new" % SLOT_NAMES[s])
+            n.body.glitch = n.body.heat = n.body.leak = 0.0
+            n.body.coolant = 1.0
+        if op in ("mend", "charge"):
+            n.body.charge = 1.0
+            n.ad["off"] = False
+            if n.body.unconscious:
+                n.body.unconscious, n.body.consciousness = False, 1.0
+                self.came_back(n, now)
+            n.retune()
+        if op == "window":
+            self.show(conn, n)
+            self.m.open["f6"] = True                           # (its window, from however far off)
+            return
+        self.m.look_changed(n)
+        self.m._sync(n)
+        self.s.send(conn, {"t": "npc_inspect", "data": self.mgr.detail(n.id)})
+
     def put_down(self, conn, n):
         p = self.s.player
         for i, it in enumerate(p.inv.slots):
@@ -246,6 +351,8 @@ class Menu:
             n.mind.remember(now, "woken", "%s switched me on again" % p.name, p.id, None, 0.4, 0.6, tags=["android"])
             n.body.unconscious, n.body.consciousness = False, 1.0
             AP.say(mgr, n, "on", force=True)
+            if n.ad.get("dark_heard"):
+                self.came_back(n, now)
         elif n.body.unconscious:
             why = "The head is broken: a factory has to see to it." if n.part("head")["q"] <= 0 else "The cell is flat: it needs a power cell, or a dock." \
                 if n.body.charge <= 0.01 else "It is starting itself up again. Give it a moment."
@@ -255,6 +362,7 @@ class Menu:
                 return
             AP.say(mgr, n, "off", force=True)
             ad["off"] = True
+            self.crime(n, AP.consents(n, p.id))
             n.mind.remember(now, "off", "%s switched me off" % p.name, p.id, None, -0.3, 0.6, tags=["android"])
             if not AP.consents(n, p.id):
                 n.mind.adjust(p.id, like=-0.06, trust=-0.12, fear=0.08)
@@ -293,14 +401,15 @@ class Menu:
     def post(self, conn, n):
         """Told to keep a place: it stays about here, day and night, and does what its kind does about a place."""
         mgr, p = self.mgr, self.s.player
-        n.d["android"]["post"] = [round(v, 2) for v in n.pos] + [round(n.yaw, 2)]
         if n.id in p.party:
             p.party.remove(n.id)
         n.d["party"] = False
         mgr.index[n.id]["party"] = False
         mgr.engaged[n.id] = 0
-        AP.say(mgr, n, "serve" if n.ad["cls"] != "labor" else "follow_yes", force=True)
-        AP.hist(n, mgr.now(), "told to keep a place by %s" % p.name)
+        role = DU.assign(n, mgr, p.id, mgr.now())
+        pl = self.m.places.of(n)
+        self.m.notify(conn, "%s will look after %s." % (n.d["first"], pl.name() if pl is not None else "this place"))
+        return role
 
     def tend(self, conn, n, k):
         """Something used up on it: a cell, coolant, polish - or the shunt that burns its governor out."""
@@ -368,40 +477,42 @@ class Menu:
         self.m.notify(None, "%s doesn't want you to. (Do it again if you mean it.)" % n.d["first"])
         return False
 
-    def may_strip(self, n, slot):
-        """May the player take a part off it now?  (go, consent)"""
+    def may_strip(self, n, slot, f6=False):
+        """May the player take a part off it now?  (go, consent)  Always, in the end: one that minds is asked twice."""
         p, mgr = self.s.player, self.mgr
         now = mgr.now()
-        if p.gamemode == "creative" or n.body.unconscious or AP.consents(n, p.id):
+        if f6 or p.gamemode == "creative" or n.body.unconscious or AP.consents(n, p.id):
             return True, True
-        own = n.ad.get("own")
-        if n.thing or own in (None, p.id):
-            if not self._begged(n, slot, now):
-                return False, False
-            if not n.thing and own != p.id and n.stats.get("courage", .5) > 0.35:
-                return self._pulls_away(n, now), False
-            return True, False
-        return self._pulls_away(n, now), False
+        if not self._begged(n, slot, now):
+            return False, False
+        if not n.thing:
+            self._minds(n, now)
+        return True, False
 
-    def _pulls_away(self, n, now):
-        """On its feet and nobody's to take apart: it gets out of reach, or doesn't."""
+    def _minds(self, n, now):
+        """On its feet, and it is being done all the same: what it does about it, once the hand is off it."""
         from ..ai import actions as A
         mgr, p = self.mgr, self.s.player
-        AP.say(mgr, n, "defiant" if n.stats.get("courage", .5) > 0.55 else "beg_off", force=True)
-        n.mind.feel("fear", 0.5, p.id, "%s tried to take me apart" % p.name, None, now)
-        n.mind.feel("anger", 0.4, p.id, "%s tried to take me apart" % p.name, None, now)
-        n.mind.adjust(p.id, like=-0.3, trust=-0.4, fear=0.2)
-        n.mind.remember(now, "assault", "%s tried to take me apart" % p.name, p.id, None, -0.8, 0.8, tags=["android", "violation"])
-        self.m.notify(None, "%s pulls away from you." % n.d["first"])
-        mgr.witness(n.pos, "vandalism", p.id, n.id)
-        mgr.engaged[n.id] = 0
-        br = mgr.brains.get(n.id)
-        if br is not None:
-            fight = n.stats.get("courage", .5) > 0.6 and n.ad.get("gov", 1.0) < 0.35 or n.profession in ("guard", "soldier")
-            br.switch(A.Fight(target=p.id) if fight else A.Flee(threat=p.id), mgr)
-        return False
+        courage = n.stats.get("courage", .5)
+        n.mind.feel("fear", 0.5 * (1.3 - courage), p.id, "%s took me apart" % p.name, None, now)
+        n.mind.feel("anger", 0.3 + 0.3 * courage, p.id, "%s took me apart" % p.name, None, now)
+        n.mind.adjust(p.id, like=-0.25, trust=-0.35, fear=0.2)
+        fight = n.body.hands() and (courage > 0.6 and n.ad.get("gov", 1.0) < 0.4 or n.profession in ("guard", "soldier") and n.ad.get("own") != p.id)
+        n._after = ("fight" if fight else "flee", now)
 
-    def strip(self, conn, n, slot, to=None):
+    def let_go(self, n):
+        """The window is shut: the hand is off it."""
+        aft = n.__dict__.pop("_after", None)
+        mgr, p = self.mgr, self.s.player
+        mgr.engaged[n.id] = min(mgr.engaged.get(n.id, 0.0), mgr.now() + (0.2 if aft else 2.5))
+        if aft is None or n.thing or n.body.unconscious or mgr.now() - aft[1] > 90.0:
+            return
+        from ..ai import actions as A
+        br = mgr.brains.get(n.id)
+        if br is not None and n.body.gait() is not None:
+            br.switch(A.Fight(target=p.id) if aft[0] == "fight" else A.Flee(threat=p.id), mgr)
+
+    def strip(self, conn, n, slot, to=None, f6=False):
         """A part dragged off it into the pack.  Taking the head: the head comes away and the body is what is left behind."""
         p, mgr = self.s.player, self.mgr
         if slot not in SLOTS:
@@ -410,27 +521,27 @@ class Menu:
         if slot == "head":
             if t is None:
                 return self.m.pick_up(conn, n) if n.ad.get("carried") != p.id else None
-            go, ok = self.may_strip(n, "torso")
+            go, ok = self.may_strip(n, "torso", f6)
             if not go:
                 return
             body = self.m.take_off(n, "torso", p.id, ok)
             if body is not None:
                 e = self.s.entities.drop(P.item(body), (n.pos[0], n.pos[1] + 0.2, n.pos[2]), (0.0, 0.5, 0.0), owner=None, delay=1.5)
                 e.rest = False
-                self.crime(n, ok)
-            if n.ad.get("carried") != p.id:
+                self.crime(n, ok, f6)
+            if n.ad.get("carried") != p.id and not (f6 and math.dist(n.pos, p.pos) > 5.0):
                 self.m.pick_up(conn, n, willing=ok)
             return
         q = n.part(slot)
         if q is None:
             return
-        go, ok = self.may_strip(n, slot)
+        go, ok = self.may_strip(n, slot, f6)
         if not go:
             return
         part = self.m.take_off(n, slot, p.id, ok)
         if part is None:
             return
-        self.crime(n, ok)
+        self.crime(n, ok, f6)
         it = P.item(part)
         i = self._slot_of(to)
         if i is not None and p.inv.slots[i] is None:
@@ -442,9 +553,11 @@ class Menu:
             self.m.notify(conn, "It came away in your hands. Broken: nothing but a factory will make it hold again.")
         self.s.push_inventory(conn)
 
-    def crime(self, n, ok):
+    def crime(self, n, ok, f6=False):
         own = n.ad.get("own")
         p = self.s.player
+        if f6:
+            return
         if own in (None, p.id) or p.gamemode == "creative":
             if not ok:
                 self.mgr.witness(n.pos, "cruelty", p.id, n.id) if self.mgr.rng.random() < 0.4 and K.CLASS[n.ad["cls"]]["feel"] > 0.8 else None
@@ -459,7 +572,7 @@ class Menu:
         except ValueError:
             return None
 
-    def fit(self, conn, n, frm, slot=None):
+    def fit(self, conn, n, frm, slot=None, f6=False):
         """A part out of the pack and onto it (what was in that socket comes off first, into the slot the new one came from)."""
         p = self.s.player
         i = self._slot_of(frm)
@@ -482,11 +595,11 @@ class Menu:
                 return self.m.notify(conn, "There are no hips on that to hang a leg from.")
         old = None
         if n.part(slot) is not None:
-            go, ok = self.may_strip(n, slot)
+            go, ok = self.may_strip(n, slot, f6)
             if not go:
                 return
             old = self.m.take_off(n, slot, p.id, ok, quiet=ok)
-            self.crime(n, ok)
+            self.crime(n, ok, f6)
         p.inv.slots[i] = P.item(old) if old is not None else None
         why = self.m.fit(n, slot, part, p.id)
         if why:
@@ -515,29 +628,35 @@ class Menu:
                     return True
             return False
         side = a if a.startswith("a:") else b
-        _, nid, slot = (side.split(":") + ["", ""])[:3]
+        _, nid, slot, via = (side.split(":") + ["", "", ""])[:4]
+        f6 = via == "f6"                                       # (from the overseer's view: anywhere, and nobody is asked)
         n = self.mgr.active.get(nid)
-        if n is None or not is_android(n) or not self._near(n) or not p.body.alive:
+        if n is None or not is_android(n) or not f6 and not self._near(n) or not p.body.alive:
             return True
+        if op == "quick" and a.startswith("a:"):
+            b = None
         if a.startswith("a:"):
             if op == "drop_ref":
                 before = [id(x) for x in p.inv.slots]
-                self.strip(conn, n, slot)
+                self.strip(conn, n, slot, None, f6)
                 for i, x in enumerate(p.inv.slots):
                     if x and id(x) not in before and x.get("k") == PART:
                         p.inv.slots[i] = None
                         self.s._throw(x)
                         break
             else:
-                self.strip(conn, n, slot, b)
+                self.strip(conn, n, slot, b, f6)
         else:
-            self.fit(conn, n, a, slot)
+            self.fit(conn, n, a, slot, f6)
         self.s.push_inventory(conn)
+        if f6:
+            self.s.send(conn, {"t": "npc_inspect", "data": self.mgr.detail(n.id)})
         self.refresh(force=True)
         return True
 
     def _near(self, n):
-        return n.ad.get("carried") == self.s.player.id or math.dist(n.pos, self.s.player.pos) < 7.0
+        op = self.m.open or {}
+        return n.ad.get("carried") == self.s.player.id or math.dist(n.pos, self.s.player.pos) < 7.0 or bool(op.get("f6") and op.get("id") == n.id)
 
     def noticed(self, n, ref, item, way, now):
         """A hand in its compartment, or at its clothes (sim/interact.py _npc_notice).  True: seen to."""

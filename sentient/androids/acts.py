@@ -1,7 +1,8 @@
 """What androids do that people don't (actions for the brain: ai/actions.py's machinery, chosen in `candidates`).
 
   in_pod           for sale: standing in the light, looking at whoever comes in
-  android_serve    a post kept day and night - a library's desk, a shop's counter, a gate: standing at it, greeting, tidying round it
+  chore_*          everything there is to do about the place it belongs to, and the few things it wants for itself (duty.py)
+  attend           whatever has just happened that it did not expect (wits.py)
   android_haul     carrying from one end of a place to the other and back
   sweep            a sweeper on its round of the streets - or anybody with a head on tracks
   recharge         onto a dock before the cell runs out
@@ -21,6 +22,7 @@ from ..ai import nav
 from ..core.rng import clamp
 from . import HEAD, PART, LIMBS, is_android
 from . import catalog as K
+from . import duty as DU
 from . import lines as X
 from . import maker as MK
 from . import parts as P
@@ -84,115 +86,6 @@ class InPod(A.Action):
         return "run"
 
 
-# what each kind of post looks like when nobody needs anything: (anim, pose, seconds)
-IDLES = {
-    "librarian": [("write", None, 14), ("idle", "arms_behind_back", 10), ("read", None, 18), ("dust", None, 9), ("idle", "hands_clasped", 8)],
-    "curator": [("idle", "arms_behind_back", 14), ("dust", None, 10), ("lecture", None, 7), ("idle", "hands_clasped", 8)],
-    "doctor": [("write", None, 10), ("examine", None, 9), ("idle", "hands_clasped", 10), ("dust", None, 7)],
-    "clerk": [("write", None, 16), ("type", None, 14), ("idle", "arms_behind_back", 10)],
-    "cashier": [("idle", "hands_on_counter", 14), ("dust", None, 9), ("work", None, 9), ("idle", "hands_clasped", 8)],
-    "barista": [("serve", None, 12), ("dust", None, 10), ("idle", "hands_on_counter", 10)],
-    "cook": [("knead", None, 12), ("chop", None, 10), ("wash", None, 9)],
-    "teacher": [("lecture", None, 12), ("write", None, 10), ("idle", "hands_clasped", 8)],
-    "musician": [("dance", None, 16), ("play_music", None, 18), ("idle", "hand_on_hip", 7)],
-    "guard": [("stand_guard", None, 26), ("look_around", None, 8)],
-    "blacksmith": [("hammer", None, 16), ("work", None, 12)],
-    "builder": [("build", None, 14), ("hammer", None, 12)],
-    "laborer": [("work", None, 16), ("sweep", None, 12), ("idle", None, 6)],
-    None: [("idle", "arms_behind_back", 12), ("idle", None, 9), ("dust", None, 8)],
-}
-
-
-@A.register
-class AndroidServe(A.Action):
-    """A post, kept: the desk of a library at four in the morning with somebody behind it who knows where everything is."""
-    name = "android_serve"
-    label = "minding the place"
-    group = "work"
-
-    def start(self, n, ctx):
-        self.post = list(self.kw.get("post") or [])
-        if len(self.post) < 3:
-            return False
-        self.dur = random.uniform(70.0, 130.0)
-        self.what, self.until = None, 0.0
-        self.greet_t = {}
-        self.away = None
-        c = (int(math.floor(self.post[0])), int(math.floor(self.post[1] + 0.05)), int(math.floor(self.post[2])))
-        self.label = {"librarian": "keeping the library desk", "doctor": "on the ward", "guard": "standing guard", "clerk": "at the desk", "cook": "in the kitchen",
-                      "cashier": "minding the counter", "barista": "behind the bar", "teacher": "helping with the lesson", "musician": "performing",
-                      "curator": "showing the collection"}.get(n.profession, "minding the place")
-        return self.go(n, ctx, c, near=0.6 if len(self.post) > 3 else 1.2, max_nodes=6000)
-
-    def step(self, n, ctx, dt):
-        if self.phase == "go":
-            r = self.move(n, ctx, dt)
-            n.anim = "walk" if self.mover is not None else "idle"
-            if r == "stuck":
-                return "fail"
-            if r == "arrived":
-                self.phase = "be"
-                ctx.set_vendor(n, (n.d.get("job") or {}).get("key") if (n.d.get("job") or {}).get("store") else None, True)
-            return "run"
-        self.t += dt
-        now = ctx.now()
-        n.vel[0] = n.vel[2] = 0.0
-        n.mind.needs["purpose"] = min(1.0, n.mind.needs["purpose"] + dt * 0.003)
-        if (n.d.get("job") or {}).get("key") or n.ad.get("post"):
-            n.ad["wired"] = True                       # (there is a socket under every counter)
-        if self.away is not None:
-            r = self.move(n, ctx, dt)
-            n.anim = "walk" if self.mover is not None else n.anim
-            if r in ("arrived", "stuck"):
-                if self.away == "back":
-                    self.away = None
-                else:
-                    n.anim = "dust"
-                    self.tidy = getattr(self, "tidy", 0.0) + dt
-                    if self.tidy > 6.0:
-                        self.tidy = 0.0
-                        self.away = "back"
-                        self.go(n, ctx, (int(math.floor(self.post[0])), int(math.floor(self.post[1] + 0.05)), int(math.floor(self.post[2]))), near=0.6)
-            return "run"
-        pc = _faces(n, ctx, 5.0)
-        if pc and not is_android(ctx.active.get(pc["id"]) or {}):
-            n.look = ("ent", pc["id"])
-            tp = ctx.entity_pos(pc["id"])
-            if tp and pc["dist"] < 3.4:
-                n.yaw += clamp(((_yaw(n.pos, tp) - n.yaw + math.pi) % math.tau) - math.pi, -dt * 3.0, dt * 3.0)
-                if n.anim not in ("idle", "talk"):
-                    n.anim, n.pose = "idle", "hands_clasped" if n.ad["cls"] == "nandroid" else None
-                    self.until = now + 4.0
-            if now - self.greet_t.get(pc["id"], -1e9) > 150.0 and not n.speech:
-                self.greet_t[pc["id"]] = now
-                key = "librarian" if n.profession in ("librarian", "curator") and random.random() < 0.6 else "serve"
-                AP.say(ctx, n, key, 0.85, who=ctx.name_of(pc["id"]))
-                n.anim, n.pose = ("curtsey", None) if n.ad["cls"] == "nandroid" and random.random() < 0.6 else ("nod", None)
-                self.until = now + 2.2
-        elif len(self.post) > 3:
-            n.yaw += clamp(((self.post[3] - n.yaw + math.pi) % math.tau) - math.pi, -dt * 2.0, dt * 2.0)
-        if now >= self.until:
-            pool = IDLES.get(n.profession) or IDLES[None]
-            anim, pose, secs = random.choice(pool)
-            if anim in ("write", "type", "knead", "chop", "wash", "work", "hammer", "build", "examine", "serve", "read", "dust", "sweep") and not n.body.hands():
-                anim, pose = "idle", None
-            n.anim, n.pose = anim, pose
-            n.held = {"read": "book", "write": "quill"}.get(anim)
-            self.until = now + secs * random.uniform(0.7, 1.3)
-            if self.t > 25 and random.random() < 0.16 and n.body.gait() == "walk" and len(self.post) > 3:
-                c = (int(math.floor(self.post[0])) + random.randint(-4, 4), int(math.floor(self.post[1] + 0.05)), int(math.floor(self.post[2])) + random.randint(-4, 4))
-                g = nav.nearest_standable(ctx.world, c[0], c[1], c[2], 1)
-                if g and abs(g[1] - c[1]) < 1 and ctx.s.townreg.building_at(g[0], g[2]) is ctx.s.townreg.building_at(self.post[0], self.post[2]) \
-                        and self.go(n, ctx, g, near=0.5, max_nodes=500):
-                    self.away = "there"
-        return "done" if self.t > self.dur else "run"
-
-    def stop(self, n, ctx):
-        ctx.set_vendor(n, (n.d.get("job") or {}).get("key"), False)
-        n.ad["wired"] = False
-        super().stop(n, ctx)
-
-
 @A.register
 class AndroidHaul(A.Action):
     """Something heavy from here to there, and the next one."""
@@ -201,12 +94,12 @@ class AndroidHaul(A.Action):
     group = "work"
 
     def start(self, n, ctx):
-        self.a, self.b = self.kw.get("a"), self.kw.get("b")
-        if not self.a or not self.b or not n.body.hands():
+        self.fro, self.to = self.kw.get("a"), self.kw.get("b")
+        if not self.fro or not self.to or not n.body.hands():
             return False
         self.trips, self.leg = random.randint(2, 4), 0
         self.pause = 0.0
-        return self.go(n, ctx, tuple(int(v) for v in self.a), near=1.2, max_nodes=5000)
+        return self.go(n, ctx, tuple(int(v) for v in self.fro), near=1.2, max_nodes=5000)
 
     def step(self, n, ctx, dt):
         self.t += dt
@@ -218,8 +111,9 @@ class AndroidHaul(A.Action):
             if self.pause <= 0:
                 self.leg += 1
                 if self.leg > self.trips * 2:
+                    n.__dict__.setdefault("_did", {})["haul"] = ctx.now()
                     return "done"
-                if not self.go(n, ctx, tuple(int(v) for v in (self.b if self.leg % 2 else self.a)), near=1.2, max_nodes=5000):
+                if not self.go(n, ctx, tuple(int(v) for v in (self.to if self.leg % 2 else self.fro)), near=1.2, max_nodes=5000):
                     return "fail"
             return "run"
         n.held = "b:crate" if self.leg % 2 == 1 else None
@@ -623,14 +517,16 @@ def candidates(br, ctx, n, out, add, sch):
     # --- the work it is there for
     if role == "sweep" or (t is not None and t["c"] == "tracked" and K.model("tracked", t["m"])["key"] in ("sweeper", "washer", "scrubber", "plough")) and not n.d.get("party"):
         add(1.0 + gov * 0.2, Sweep, "The street isn't going to sweep itself")
-    post = ad.get("post")
-    if post and not n.d.get("party"):
+    if ad.get("post") and not n.d.get("party"):
         haul = ad.get("haul")
-        if haul and random.random() < 0.6 and b.hands():
-            add(0.95 + gov * 0.3, AndroidHaul, "Back to it", a=haul[0], b=haul[1])
-        if n.profession == "guard" and random.random() < 0.35:
-            add(0.92 + gov * 0.2, A.Patrol, "My round", town=n.town)
-        add(0.9 + gov * 0.45, AndroidServe, "I'm needed here", post=post)
+        if haul and b.hands():
+            k = DU.weigh(n, DU.DU["stock"], 0.7, DU.WORK.get(role, {}).get("haul", 0.6), math.dist(haul[0], n.pos), now)[0]
+            last = getattr(n, "_did", {}).get("haul", -1e9)
+            add(0.42 + 0.92 * min(1.15, k) * (0.55 if now - last < 45.0 else 1.0), AndroidHaul, "There's a load to shift", a=haul[0], b=haul[1])
+        if n.profession == "guard" and random.random() < 0.3:
+            add(0.86 + gov * 0.2, A.Patrol, "My round", town=n.town)
+    DU.candidates(br, ctx, n, out, add, sch)
+    M(ctx).wits.candidates(br, n, add, now)
     # --- nobody's, and not well
     if role == "stray" and not n.d.get("party"):
         need = (1.0 - b.health()) * 0.6 + max(0.0, 0.5 - b.charge)
@@ -648,4 +544,4 @@ def candidates(br, ctx, n, out, add, sch):
                     break
 
 
-__all__ = ["InPod", "AndroidServe", "AndroidHaul", "Sweep", "Recharge", "Mend", "FetchLimb", "HelpKin", "Beg", "bound", "candidates", "dock_near", "X", "MK"]
+__all__ = ["InPod", "AndroidHaul", "Sweep", "Recharge", "Mend", "FetchLimb", "HelpKin", "Beg", "bound", "candidates", "dock_near", "X", "MK"]

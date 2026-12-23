@@ -136,6 +136,9 @@ def snapshot(mgr, n, o):
     pod = n.d.get("pod")
     if pod:
         a["pod"] = 1
+    arms = [it for it in n.inv.slots if it and it.get("pl")] if n.held else ()
+    if len(arms) > 1:
+        a["ar"] = [arms[0]["k"], min(9, sum(int(it.get("n", 1)) for it in arms))]      # (an armful)
     o["ad"] = a
     o["sex"] = n.phen.get("sex", "f")
     if n.thing:
@@ -190,11 +193,58 @@ def after_hit(mgr, tid, res, by, now):
     m._sync(n)
 
 
+def held(mgr, n):
+    """Is the player's hand on it (its window open)?  Then it stops, whatever it was doing (npcs.py wont_stop_for_player)."""
+    m = M(mgr)
+    return m is not None and m.menu.held(n)
+
+
+def spoken_to(mgr, n, text, conn):
+    """Said to one that cannot answer (npcs.py player_talk).  True: seen to."""
+    m = M(mgr)
+    return bool(m is not None and n.body.unconscious and m.menu.into_the_dark(conn, n, text, mgr.now()))
+
+
+def detail(mgr, nid, n):
+    """For the overseer's view and the inspector (npcs.py detail): what its own window shows."""
+    m = M(mgr)
+    if m is None or not is_android(n) or nid not in mgr.active:
+        return {}
+    try:
+        st = m.menu.state(n)
+        st.pop("app", None)
+        return {"android": st}
+    except Exception:
+        errors.report("inspecting an android", who=nid)
+        return {}
+
+
+def saw(mgr, n, crime, culprit, victim, pos, now):
+    """It saw that done (npcs.py witness)."""
+    m = M(mgr)
+    if m is not None and is_android(n):
+        try:
+            m.wits.crime(n, crime, culprit, victim, pos, now)
+        except Exception:
+            errors.report("an android seeing a crime", who=n.id)
+
+
+def shoved(mgr, n, by, now):
+    """Pushed (npcs.py _player_action)."""
+    m = M(mgr)
+    if m is not None and is_android(n) and not n.body.unconscious:
+        m.wits.meet(n, "shoved", by, mgr.entity_pos(by) or n.pos, now)
+
+
 # ====================================================================== words
 def chat_act(mgr, n, act, conn):
     """What an android agreed to in conversation (npcs.py _chat_act).  None: as with anybody."""
     p = mgr.s.player
     m = M(mgr)
+    said = getattr(n, "_chat_query", None)
+    if said and getattr(n, "_heard", None) != said and act in (None, "none", "nod"):
+        from . import duty
+        duty.heard(n, mgr, p.id, said, mgr.now())      # (a language model spoke for it: what was asked of it is weighed and taken on all the same)
     if n.thing:
         # no legs, no hands: going along means being carried
         if act == "follow":
@@ -205,6 +255,7 @@ def chat_act(mgr, n, act, conn):
         n.d["job_was"] = n.d.get("job") or n.d.get("job_was")
         n.d["job"] = None
         n.ad.pop("post", None)
+        n.ad["was"], n.ad["orders"] = None, []
         if own != p.id and m is not None:
             m.take_over(n, p.id, own, n.pos)
         AP.hist(n, mgr.now(), "went along with %s" % p.name)
@@ -277,5 +328,5 @@ def client_item(it):
     return out
 
 
-__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "human", "percept", "snapshot", "held_look", "after_hit", "chat_act",
+__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "detail", "chat_act",
            "small_talk", "death", "refused", "client_item", "is_android", "SLOT_NAMES"]

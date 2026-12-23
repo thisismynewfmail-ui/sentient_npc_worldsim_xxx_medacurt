@@ -1948,6 +1948,8 @@ class NPCManager:
             n.mind.feel("fear" if n.stats.get("courage", 0.5) < 0.5 else "anger", 0.3, culprit, "I saw a %s" % crime, None, now)
             n.mind.adjust(culprit, like=-0.2, trust=-0.3)
             SOCIETY.witnessed(self, n, crime, culprit, victim, pos, now)
+            if n.d.get("android"):
+                ANDROIDS.saw(self, n, crime, culprit, victim, pos, now)      # (what it does about it: androids/wits.py)
             seen_by.append(n)
             if n.profession in ("guard", "soldier") and n.id in self.brains:
                 # a guard who saw it with their own eyes acts at once (ai/law.py: not everything is a fight)
@@ -3613,7 +3615,7 @@ class NPCManager:
     def wont_stop_for_player(self, n):
         """Why this person won't stop to talk to the player right now, or None.  Running, hiding, fighting, a threat,
         fear, pain or shame always come first: the player can be ignored."""
-        if n.d.get("display"):
+        if n.d.get("display") or n.d.get("android") and ANDROIDS.held(self, n):
             return None                           # held in a Display Stand's field: they can't go anywhere, they answer
         hd, why = HOLLOW.wont_stop(self, n)
         if hd:
@@ -5219,6 +5221,8 @@ class NPCManager:
             if conn is not None:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s doesn't notice you." % self.name_of(n.id)})
             return
+        if n.d.get("android") and ANDROIDS.spoken_to(self, n, text, conn):
+            return                                  # (switched off, flat, broken: the dark answers - androids/menu.py)
         if GP.hears(self, n, text, conn, self.now()):
             return                                  # (a weapon on them: an order, or an answer from where they stand)
         why = self.wont_stop_for_player(n)
@@ -6656,7 +6660,7 @@ class NPCManager:
                 "display": self.s.displays.debug(n) if n.d.get("display") and getattr(self.s, "displays", None) is not None else None,
                 "watched_by": [self.name_of(oid) for oid, _ in getattr(n, "watched_by", [])[:4]],
                 "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr},
-                **self._hollow_detail(nid, n)}
+                **(ANDROIDS.detail(self, nid, n) if n.d.get("android") else {}), **self._hollow_detail(nid, n)}
 
     def _hollow_detail(self, nid, n):
         out = {}
@@ -6701,13 +6705,13 @@ class NPCManager:
             if not n:
                 return True
             p = self.s.player
-            if math.dist(n.pos, p.pos) > 6:
+            if math.dist(n.pos, p.pos) > 6 and not (n.d.get("android") and math.dist(n.pos, p.pos) <= 7):
+                return True
+            if n.d.get("android") and getattr(self.s, "androids", None) is not None:
+                self.s.androids.menu.show(conn, n)          # its own window, whatever state it is in (androids/menu.py)
                 return True
             if not n.alive:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is dead." % n.name})
-                return True
-            if n.d.get("android") and getattr(self.s, "androids", None) is not None and GP.menu(self, n) is None:
-                self.s.androids.menu.show(conn, n)          # its own window: itself, its parts, what it carries (androids/menu.py)
                 return True
             if HOLLOW.player_hidden(self.s, n):
                 # creative mode (F4): one of the Hollow does not perceive the player - no greeting, no stopping, nothing
@@ -6900,6 +6904,8 @@ class NPCManager:
                 n.vel = [(n.pos[0] - p.pos[0]) * 2.5, 3.0, (n.pos[2] - p.pos[2]) * 2.5]
             n.mind.feel("anger", 0.25, p.id, "%s shoved me" % p.name, None, now)
             n.mind.adjust(p.id, like=-0.15)
+            if n.d.get("android"):
+                ANDROIDS.shoved(self, n, p.id, now)
         elif a == "attack":
             self.attack(p, n.id)
         elif a == "give" and HD.unwanted(self, n, p, int(msg.get("slot", p.hotbar)), now):

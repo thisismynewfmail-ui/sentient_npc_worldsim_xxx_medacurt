@@ -390,6 +390,17 @@ export class Admin {
     const b = clear(this.live);
     b.appendChild(h('div', { class: 'muted' }, `${titleCase(d.profession || '')} • ${d.town || ''} • ${d.activity || ''}`));
     const minor = (d.age ?? 30) < 18;
+    if (d.android && g.androids) {
+      // an android: its sockets (android/panel.js LimbBoard) - from here any part comes off or goes on, whoever and wherever it is
+      const A = d.android, op = (o) => g.link.send({ t: 'android_op', id: d.id, op: o, f6: 1 });
+      b.appendChild(h('h3', {}, 'Body (drag parts off and on; double-click takes one off)'));
+      b.appendChild(h('div', { class: 'muted' }, `${A.model} · ${A.label} · ${A.maker}, ${A.made} · No. ${A.serial}` + (A.keeps ? ` · keeps ${A.keeps.name}` : '')));
+      b.appendChild(g.androids.board(A, { f6: true }));
+      b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px' } }, h('button', { class: 'btn small', onclick: () => op('power') }, icon('power'), A.off ? 'Switch on' : 'Switch off'),
+        h('button', { class: 'btn small', onclick: () => op('mend') }, icon('heal'), 'Mend everything'), h('button', { class: 'btn small', onclick: () => op('charge') }, icon('spark'), 'Fill the cell'),
+        h('button', { class: 'btn small', onclick: () => op('window') }, icon('chat'), 'Talk / open its window')));
+      if ((A.pulls || []).length) b.appendChild(h('div', { class: 'muted', style: { marginTop: '4px' } }, 'What pulls at it: ' + A.pulls.map(([l, v, w]) => `${l} ${Math.round(v * 100)} (${w.join(', ')})`).join(' · ')));
+    }
     b.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
       h('button', { class: 'btn small', title: 'Everything they carry and everything they wear, straight into your pack', onclick: () => send('take_everything') }, icon('hand'), 'Take everything')));
     b.appendChild(h('h3', {}, minor ? 'Clothing (children\'s clothing can\'t be changed)' : 'Clothing (drag to or from your own; double-click to take off / put on; the hat slot shows or hides the hair under it)'));
