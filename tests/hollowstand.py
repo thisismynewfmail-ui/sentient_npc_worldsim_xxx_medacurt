@@ -12,8 +12,9 @@ suites (their additions go in their own files).
     trim_plan(plan)                           a build_hive2 plan as the fixture keeps it: PLAN_KEYS only, plain JSON
                                               (tuple keys as strings, tuples as lists, sets sorted)
     v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None)
-                                              a v2 hive record from the plan (devices of the kinds the game has - or of
-                                              `kinds` - with their deck and hall; pens; economy.init_eco)
+                                              a v2 hive record from the plan (devices of the live kinds, as the game
+                                              builds them - or of `kinds` - with their deck and hall; pens;
+                                              economy.init_eco)
     v1_hive(H, hid="h1", doctrine="labor", **kw)   a v1 hive record (no "gen", no "eco"), the stand-in's own
     device(H, hive, kind, deck=1, slots=None, i=None, a=None)   one more device record (a stand-in kind's too)
     woman(H, nid, seed=1, age=30.0, sex="f", med=None)          a person (NPC) with her record and index mirror

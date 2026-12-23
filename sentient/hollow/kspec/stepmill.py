@@ -8,7 +8,7 @@ ROW = dict(
              "drives every belt in the hive.",
     alien=("Voira-Esk", "the climb without end"), gen=(2,), tier="A", module="dev_stepmill", hooks=(),
     deck=(3,), hall=("mill_hall",),
-    block={"id": 508, "label": "Endless Stair", "shape": "cube", "rgb": (50, 46, 44), "light": 4},
+    block={"id": 586, "label": "Endless Stair", "shape": "cube", "rgb": (50, 46, 44), "light": 4},
     slots=6, holds=True, capacity=True, pose="stepmill", crowned=True, recovery=None, care=False, passage=False,
     free_label="Help her down off the steps", free_s=2.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=4,

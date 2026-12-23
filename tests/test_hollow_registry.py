@@ -6,9 +6,9 @@ world.  Nothing here knows which of the 33 are live today: every check holds wha
     needs), a stub leniently; the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a
     verb class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is
     not one a slot, a stub missing what a stub must give, a v2 override where it may not be;
-  * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), the
-    factory's 34 after them (485-517 the kinds' anchors, 518 the console socket), and every kind's anchor block where its
-    row says (label, shape, colour, light);
+  * audit 3.2's pin: 597 block ids by name (tests/data/block_ids_v2.json) - the 563 of every world saved since the Breeder
+    and the androids came, the factory's 34 behind them (563-595 the kinds' anchors, 596 the console socket) - and every
+    kind's anchor block where its row says (label, shape, colour, light);
   * the factory's 33 in every shared registry (WP-31): each kind's row, class, word module, test module, client entry,
     pose and page are there and say the same, and so do the generator's table (hive2/table.py: shape, places, tier, at
     least one in every hive) and the allocator's model (tests/data/registry47_model.json); a stub's modules are empty,
@@ -77,7 +77,7 @@ FAILS = []
 V1_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
             "rest", "nexus")
 HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo")
-# the factory's 33 in the selection's order (plan.md Appendix B): their anchor blocks are 485-517 in this order, and 518 is
+# the factory's 33 in the selection's order (plan.md Appendix B): their anchor blocks are 563-595 in this order, and 596 is
 # the socket of a further place or console.  Never reordered: every saved factory keeps these numbers
 FACTORY = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
            "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost", "lattice",
@@ -143,8 +143,9 @@ def refused(fields, what, needle=None):
 
 
 # the time bounds, as shares of processor()'s fixed work: on an idle machine 1.5 s for R-11's fixture hives and 3 s for all of
-# it (economy_minds.md 4.6), the game's imports apart: those grow with every kind whose class and panel are written
-R11_SHARE, SUITE_SHARE = 90, 175
+# it (economy_minds.md 4.6) at the most, the work taking 17.8 ms there or less (its mean in a run among other suites); the
+# game's imports apart: those grow with every kind whose class and panel are written
+R11_SHARE, SUITE_SHARE = 84, 168
 
 
 def processor(fn):
@@ -255,16 +256,16 @@ def rows_validate():
                   "%s: a fixture: no slots, capacity, body or mind" % k)
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
-    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
-    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
-    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
-    compiled = ("verbs", "effects")
+    check([K.SPECS[k]["block"]["id"] for k in K.BLOCK_ORDER] == list(range(472, 486)) + list(range(563, 596)),
+          "block ids in KINDS order: 472-485 the 14 of v1, 563-595 the factory's 33")
+    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (a
+    # table writes nothing into it; that its verbs and effects are the table's is test_hollow_panel_kind.py's to judge)
     for k in FACTORY:
         raw = raw_row(k)
         row, got = K._K(**raw), K.SPECS[k]
         need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
         miss = [f for f in need + ("live", "alien") if f not in raw]
-        bad = [f for f in row if f not in compiled and row[f] != got[f]] + ["no %s" % f for f in miss]
+        bad = [f for f in row if row[f] != got[f]] + ["no %s" % f for f in miss]
         bad += ["verb %s: %s, its controls say %s" % (v, c, got["verbs"].get(v)) for v, c in row["verbs"].items()
                 if got["verbs"].get(v) != c]
         bad += ["a %s row" % ("live" if got["live"] else "stub")] if got["live"] is not (raw.get("live") is True) else []
@@ -276,18 +277,15 @@ def rows_validate():
 @guarded
 def block_pin():
     from sentient.world import blocks as B
-    pin = json.load(open(os.path.join(ROOT, "tests", "data", "block_ids_v1.json"), encoding="utf-8"))
-    ids = pin["ids"]
-    check(pin["count"] == 485 and len(ids) == 485 and sorted(ids.values()) == list(range(485)),
-          "the pin holds the 485 ids 0..484, one name each")
-    check(len(B.BLOCKS) >= 485, "the registry keeps at least the 485 (%d)" % len(B.BLOCKS))
-    moved = [n for n, i in ids.items() if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
-    check(not moved, "every one of the 485 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
-    new = ["hdev_" + k for k in FACTORY] + ["hollow_socket"]
-    moved = [n for i, n in enumerate(new, 485) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
-    check(not moved and len(B.BLOCKS) >= 519 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
-          "the factory's 34 after them: 485-517 the 33 anchors in the selection's order, 518 the console socket (%s; %d "
-          "blocks in all)" % (", ".join(moved[:5]) or "every one", len(B.BLOCKS)))
+    pin = json.load(open(os.path.join(ROOT, "tests", "data", "block_ids_v2.json"), encoding="utf-8"))
+    names = pin["names"]
+    check(pin["count"] == 597 and len(names) == 597 and len(set(names)) == 597, "the pin holds the 597 ids 0..596, one name each")
+    check(len(B.BLOCKS) >= 597 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
+          "the registry keeps at least the 597, no name twice (%d)" % len(B.BLOCKS))
+    moved = [n for i, n in enumerate(names) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
+    check(not moved, "every one of the 597 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
+    check(names[563:] == ["hdev_" + k for k in FACTORY] + ["hollow_socket"],
+          "the factory's 34 are its last: 563-595 the 33 anchors in the selection's order, 596 the console socket")
     so = B.BY_NAME.get("hollow_socket") or {}
     check(so.get("furniture") == "hdev" and so.get("shape") == "stool" and so.get("id") == B.HOLLOW_SOCKET
           and B.HOLLOW_SOCKET not in B.HOLLOW_DEVICE.values() and B.HOLLOW_SOCKET not in B.DEVICE_KIND
@@ -1725,15 +1723,11 @@ def dump_roundtrip():
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     ok = p.returncode == 0 and os.path.isfile(out)
     got = json.load(open(out, encoding="utf-8")) if ok else {}
-    # (a kind's panel writes its verbs and effects into its row when its class loads, panel.compile_controls: they are in
-    # this process's rows, and not in the tool's, which reads the rows alone)
-    from sentient.hollow import devices as D
-    panels = {k for k in K.SPECS if getattr(D.KINDS.get(k), "controls", None) is not None}
+    # (a kind's panel writes nothing into its row: this process, with every class loaded, dumps what the tool reads from the files)
     off = sorted({"%s.%s" % (k, f) for k in set(got) | set(d) for f in set(got.get(k) or ()) | set(d.get(k) or ())
-                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)
-                  and not (k in panels and f in ("verbs", "effects"))})
-    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump(), but for what "
-          "%d kinds' panels add as the game loads (%s)" % (len(panels), off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
+                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)})
+    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)" % (
+        off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
     _, run = _tool("dump_kindspec")
     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")

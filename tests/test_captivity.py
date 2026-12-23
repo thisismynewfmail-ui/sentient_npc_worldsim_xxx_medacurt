@@ -195,7 +195,7 @@ def main():
         # there is no one else
         n = n_any = None
         for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-            if o.alive and o.age >= 20 and not o.d.get("party") and o.stats.get("strength", 0.5) > 0.45:
+            if o.alive and o.age >= 20 and not o.d.get("android") and not o.d.get("party") and o.stats.get("strength", 0.5) > 0.45:
                 n_any = n_any or o
                 if o.stats.get("courage", 0.5) < 0.65 and o.tags.get("calm", 0) < 0.35:
                     n = o
@@ -209,7 +209,7 @@ def main():
         SIT.mark(n)
         # someone out walking past (they'll hear the calls)
         ear = next((o for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos))
-                    if o.alive and o is not n and o.age >= 16 and not o.d.get("party")), None)
+                    if o.alive and o is not n and o.age >= 16 and not o.d.get("party") and not o.d.get("android")), None)
         if ear is not None:
             c1 = nav.nearest_standable(w, outside[0] + 3, outside[1], outside[2] - 4, 3) or (outside[0] + 3, outside[1], outside[2] - 4)
             ear.pos = [c1[0] + 0.5, c1[1], c1[2] + 0.5]             # on the ground nearby (the land is not flat everywhere)
@@ -283,7 +283,7 @@ def main():
         cells2, _ = build_room(w, B, p.id, x1, y1, z1, inner=3, wall="stone", door=None)
         m2 = None
         for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-            if o.alive and o.age >= 18 and o is not n and not o.d.get("party"):
+            if o.alive and o.age >= 18 and o is not n and not o.d.get("party") and not o.d.get("android"):
                 m2 = o
                 break
         c = nav.nearest_standable(w, int(m2.pos[0]) + 1, int(m2.pos[1]), int(m2.pos[2]), 2)
@@ -294,7 +294,7 @@ def main():
         s._handle(conn, {"t": "capsule", "op": "release", "x": x1 + 1, "y": y1, "z": z1 + 1, "id": m2.id})
         m2 = mgr.active.get(m2.id)
         ear2 = next((o for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos))
-                     if o.alive and o is not m2 and o is not n and o.age >= 16 and not o.d.get("party")), None)
+                     if o.alive and o is not m2 and o is not n and o.age >= 16 and not o.d.get("party") and not o.d.get("android")), None)
         if ear2 is not None:
             c2 = nav.nearest_standable(w, x1 + 1, y1, z1 - 5, 3)
             ear2.pos = [c2[0] + 0.5, c2[1], c2[2] + 0.5]
@@ -360,7 +360,7 @@ def main():
         # ---- strangers dressed alike, set down together in the open
         group = []
         for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-            if o.alive and o.age >= 18 and o.id != mid and not o.d.get("party") and len(group) < 3:
+            if o.alive and o.age >= 18 and o.id != mid and not o.d.get("party") and not o.d.get("android") and len(group) < 3:
                 if all(not (o.mind.rel.get(g.id) or {}).get("kin") and (o.d.get("home") or {}).get("key") != (g.d.get("home") or {}).get("key")
                        for g in group):
                     group.append(o)
