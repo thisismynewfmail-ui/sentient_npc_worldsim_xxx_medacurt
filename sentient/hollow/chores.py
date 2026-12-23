@@ -16,6 +16,8 @@ when it is not - whoever did it, however it came about.
     do(H, hive, dev, job, by, now=None, **kw)  True when it was done.  `by`: a unit of the hive or "hive" - never the
                                             player, never a stranger, never nobody
     refusal(H, hive, dev, job, by, now=None)   why do() would not (None: it would try)
+    source(H, hive, dev, job, frm, to)      where what it takes is fetched on the way to it
+    stations(H, hive) / ride(H, hive, nid, frm, to)   the Throatway's stations, and the two a captive would ride between
     beat(H, hive, dtc, now, near)           once a beat: the devices looked at, and what the hive's own hand does unseen
     crews_v2(H, hive, rng)                  who a factory hive is founded with: caste, deck and home of each
     home_deck(H, hive, n)                   the deck a unit works first
@@ -60,10 +62,11 @@ URGENT = 1.2                # a chore of this weight is worth leaving one's own 
 FAR_PEN = 0.3               # the distance penalty's ceiling on the unit's own deck (d / 200), three times over across decks
 FAR_DECK = 3.0
 SERVICE_H = 48.0            # game hours between two services of a machine (kindspec's rule for it reads dev["svc_t"])
-CROWNS_KEPT = 2
 HOLD_R = 90.0               # clock s a promise of the far deck's Keeper holds without being renewed
 GROWTH_JOBS = ("repair", "regrow", "grow", "wall", "apply")     # growth.step does these itself out of sight
 HIVE_JOBS = ("grow", "apply", "wall", "spark", "goods", "sort")
+ASKED = ("breathe",)        # chores one of them may ask for by what it sees, whatever the machine's own rule says: a
+#                             Keeper with a frantic woman before it (6.5; kw nid: her)
 KEEPER, WRIGHT, DRONE, SENTINEL = "keeper", "wright", "drone", "sentinel"
 _PER = ("med", "body", "mind", "ah", "taken", "idx", "notes", "held_h", "roll")      # a rule on whoever is in it
 _LEDGER = ("hive.stock", "hive.line", "hive.walls", "hive.debt", "hive.study")       # a rule that needs a ledger
@@ -225,8 +228,8 @@ def specs(kind, gen=2):
                 out.append(Chore(c, when=_either(own, _tray_waits)))
                 continue
             out.append(Chore(c))
-        if gen == 2 and not any(c.job == "collect" for c in out) and KS.field(kind, "tray", 2):
-            out.append(Chore(dict(_COLLECT), when=_tray_waits))
+        if gen == 2 and not any(c.job == "collect" for c in out) and any(r in LG.RIDES for r in KS.field(kind, "tray", 2) or ()):
+            out.append(Chore(dict(_COLLECT), when=_tray_waits))     # (bands and voices are no goods a hand carries)
     except Exception:
         errors.report("the Hollow (chores): a kind's chores", who=kind)
     out = tuple(out)
@@ -479,6 +482,52 @@ def forget(H, hive):
         rt["todo"].discard(d)
 
 
+def usable(dev):
+    """Does this machine stand ready: not broken, not fallen, not switched off, not stopped nor bound?"""
+    if not isinstance(dev, dict) or dev.get("broken") or dev.get("on", True) is False or dev.get("jam"):
+        return False
+    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
+    return st.get("on") is not False and not st.get("jam") and not st.get("wedge")
+
+
+def role_kinds(role):
+    """The live kinds of one of the Cantor's roles (alloc.ROLES: calm - the Consoler, call - the Carillon, ...)."""
+    from . import alloc as AL
+    return tuple(k for k in AL.ROLES.get(role) or () if (KS.SPECS.get(k) or {}).get("live"))
+
+
+# ====================================================================== the Throatway (6.4): where a captive can ride
+def transit_kinds(gen=2):
+    """The live kinds a captive rides in: a session of kind "transit" (kindspec) - none until one is."""
+    return tuple(k for k in KS.SPECS if KS.SPECS[k].get("live") and gen in KS.SPECS[k].get("gen", ())
+                 and (KS.field(k, "session", gen) or {}).get("kind") == "transit")
+
+
+def stations(H, hive):
+    """The Throatway's stations that stand ready, by the table: [device] - and none while the tube has no breath
+    (economy's "walk": pneuma under 0.3; then everybody walks the stairs)."""
+    if gen_of(hive) < 2 or "walk" in ((hive.get("eco") or {}).get("fb") or {}):
+        return []
+    return [d for k in transit_kinds() for d in of_kind(H, hive, k) if usable(d) and d.get("stand")]
+
+
+def ride(H, hive, nid, frm, to):
+    """(the station she would go in at, the one she would come out at) for a captive led from `frm` to `to` on another
+    deck - each the nearest of its deck with room for her - or None: on foot."""
+    d0, d1 = deck_at(hive, frm), deck_at(hive, to)
+    if d0 == d1:
+        return None
+    best = [None, None]
+    for dev in stations(H, hive):
+        dk = deck_of(hive, dev)
+        for i, (d, p) in enumerate(((d0, frm), (d1, to))):
+            if dk == d and H.devices.free_slot(dev, nid) is not None:
+                m = math.hypot(dev["stand"][0] + 0.5 - p[0], dev["stand"][2] + 0.5 - p[2])
+                if best[i] is None or m < best[i][0]:
+                    best[i] = (m, dev)
+    return (best[0][1], best[1][1]) if best[0] and best[1] else None
+
+
 # ====================================================================== the materials: all of them, or nothing is done
 def have(hive, res):
     """What a chore may take of a material: a stock above its reserve and with no care debt on it, a stored line's level;
@@ -527,6 +576,37 @@ def short(H, hive):
 
 def needs_of(spec, dev=None):
     return spec.get("needs") or {}
+
+
+def source(H, hive, dev, job, frm, to):
+    """Where the hands that do a chore fetch what it takes, on the way there: {"cell", "at", "k", "item"} - a gullet of the
+    goods post (the stores send down what the work below wants while the tube has breath), else the Vault Hall's.  None: it
+    takes nothing a hand carries (the lines and the fluids come by vein), or there is nowhere to fetch it.  (Only fetched
+    there: the materials are spent when the work is done, all of them or none - do().)"""
+    if not ECO.is_v2(hive):
+        return None
+    c, spec = _chore_for(hive, dev, job)
+    nd = needs_of(spec, dev) if spec is not None else {}
+    res = next((r for r in nd if _fin(nd[r]) > 0 and (r in LG.RIDES or r == "core")), None)
+    if res is None:
+        return None
+    walk = "walk" in (hive["eco"].get("fb") or {})
+    best = None
+
+    def way(p, q):
+        return math.hypot(p[0] - q[0], p[2] - q[2]) + 30.0 * abs(deck_at(hive, p) - deck_at(hive, q))
+    for g in (hive.get("a") or {}).get("gullets") or ():
+        if not isinstance(g, dict) or not g.get("s") or (walk and int(_fin(g.get("deck"), 1)) > 1):
+            continue
+        w = way(frm, g["s"]) + way(g["s"], to)
+        if best is None or w < best[0]:
+            best = (w, g)
+    if best is None:
+        return None
+    k = (LG.ITEM_OF.get(res) or (None,))[0]
+    from ..items import items as I
+    return {"cell": [int(v) for v in best[1]["s"]], "at": [int(v) for v in best[1].get("a") or best[1]["s"]], "k": "gullet",
+            "item": k if k and I.get(k) else None}
 
 
 # ====================================================================== what a chore does
@@ -780,9 +860,10 @@ def _chore_for(hive, dev, job):
     return None, None
 
 
-def refusal(H, hive, dev, job, by, now=None):
+def refusal(H, hive, dev, job, by, now=None, nid=None):
     """Why do() would not even try (None: it would): "gen" (a hive of generator 1), "hand" (not one of the hive's own),
-    "no such chore", "closed" (its rule is not true now), "materials"."""
+    "no such chore", "closed" (its rule is not true now - for a woman (nid) one of them asks it for, ASKED: only while
+    the machine stands), "materials"."""
     if gen_of(hive) < 2:
         return "gen"
     if not _dv().hive_hand(H, hive, by):
@@ -791,7 +872,7 @@ def refusal(H, hive, dev, job, by, now=None):
     if spec is None:
         return "no such chore"
     now = _now(H) if now is None else now
-    if c is not None and not is_open(H, hive, dev, c, now):
+    if c is not None and not is_open(H, hive, dev, c, now) and not (nid and job in ASKED and usable(dev)):
         return "closed"
     if c is None and not ECO.is_v2(hive):
         return "closed"
@@ -807,7 +888,7 @@ def do(H, hive, dev, job, by, now=None, out=None, **kw):
     for goods the chore yields (out["goods"]: the hands that did it carry them); without it they go to the gullet of the
     device's deck - or straight home for the hive's own hand."""
     now = _now(H) if now is None else float(now)
-    if refusal(H, hive, dev, job, by, now) is not None:
+    if refusal(H, hive, dev, job, by, now, nid=kw.get("nid")) is not None:
         if dev is not None and gen_of(hive) >= 2:
             refresh(H, hive, dev, now)
         return False
@@ -1001,6 +1082,20 @@ def why(job, rng=random):
     return rng.choice(ls) if ls else "It wants doing."
 
 
+def chore_cell(H, hive, dev, job):
+    """Where whoever does it stands: the machine's stand - or the cell its Kind names for this job, near a point no arm
+    reaches from there (an optional chore_cell(H, hive, dev, job) -> a world cell to stand in, or None)."""
+    fn = _own(dev.get("kind"), "chore_cell")
+    if fn is not None:
+        try:
+            c = fn(H, hive, dev, job)
+            if isinstance(c, (list, tuple)) and len(c) == 3:
+                return [int(v) for v in c]
+        except Exception:
+            errors.report("the Hollow (chores): where a chore is done", who=dev.get("id"))
+    return dev["stand"]
+
+
 def offer(H, ctx, n, caste, now=None, top=2, jobs=None):
     """The best open chores for this unit (6.2), best first: [{"score", "job", "dev", "k", "at", "cell", "key", "ttl", "dur",
     "anim", "why", "occ", "kw"}].  Weight x (0.6 + 0.6 tend) (kindspec.chore_score; a sabotaged machine's service at its
@@ -1060,7 +1155,7 @@ def offer(H, ctx, n, caste, now=None, top=2, jobs=None):
                     w = c.boost[1]
             except Exception:
                 w = None
-        add(job, spec, dev, dev["stand"], dev["a"], dev.get("kind"), kw, w)
+        add(job, spec, dev, chore_cell(H, hive, dev, job), dev["a"], dev.get("kind"), kw, w)
     for j in hive_jobs(H, hive, caste, now):
         if jobs is not None and j["job"] not in jobs:
             continue
@@ -1327,11 +1422,13 @@ def reserve_keeper(H, hive, nid, deck, now=None, not_by=None):
         far["t"] = round(now, 1)
         return far["by"]
     best = None
+    world = H.s.npcs.active.get(nid) is not None        # (she is in the world: only one there can open for her)
     taken = {(x.get("far") or {}).get("by") for x in hive.get("orders") or () if isinstance(x, dict) and x is not o}
     busy = {x.get("by") for x in hive.get("orders") or () if isinstance(x, dict) and x.get("by")
             and now - _fin(x.get("bt"), -1e18) < HOLD_R}
     for u in H.units_of(hive, KEEPER):
-        if u == not_by or u in taken or u in busy or not _keeper_ok(H, hive, u, nid, now):
+        if u == not_by or u in taken or u in busy or not _keeper_ok(H, hive, u, nid, now) \
+                or (world and u not in H.s.npcs.active):
             continue
         sm = H.s.npcs.index.get(u) or {}
         act = H.s.npcs.active.get(u)

@@ -42,6 +42,29 @@ ALONE_R = 15.0              # "alone": nobody else within this who could see her
 SEE_TOWN = 300.0            # a Seeker in the world makes out a town this far past its edge in daylight (cantor.SEE_TOWN,
                             # the background's reckoning of the same look, is the shorter 190)
 MASK_DAY = 0.12             # a Mask's face wears this much per game day in town
+TAKE_S = 1.6                # a chore's materials taken out of a gullet
+CALL_S = 4.0                # a Keeper's hands at the Carillon before it sounds
+CALL_HUSH, CALL_KNOWS, CALL_GOES = 0.35, 0.3, 0.3     # who a call can draw, what she must know of it, what gets her up
+CALL_GRILLE = 0.002         # sap: a grille lifted for a called woman
+CALL_PACE = 0.8             # m/s: how a called woman walks
+CALL_STILL_S = 30.0         # ... and stands when an alarm (this loud) goes up on her way
+CALL_ALARM = 0.3
+CALL_HUM_S = 9.0
+CALL_THOUGHTS = {
+    "call.walk": ("The bells. My feet know this one.", "It is easier to go than to stand still.",
+                  "I am walking. I did not decide to.", "Down the hall, to where it stops ringing. That is all there is.",
+                  "Somebody is humming. I think it is me."),
+    "call.hum": ("Not that one. I'll hum until it stops.", "My own tune. Louder than theirs.",
+                 "It wants me to stand up. I am going to sing instead."),
+    "call.stop": ("It stopped. Where am I?", "The bells are gone. What am I doing in this corridor?",
+                  "Nobody is holding me. Nobody is holding me."),
+}
+TUBE_FLOOR_S = 10.0         # the vital floor's order rides the Throatway once it is this old (audit D1(b))
+TUBE_WAIT_S = 20.0          # how long a Keeper waits at a station for the far deck's to be free, before the stairs
+MEET_S = 60.0               # how long the far deck's Keeper waits at a station for a capsule (the hatch opens by itself then)
+RIDE_S = 120.0              # a ride older than this went wrong: her order is any Keeper's again, wherever she is
+LIFT_S = 4.0                # a crate lifted off a lower gullet; and set down in the Vault Hall in half of it
+CRATE_PACE = 0.8            # the pace with a crate, up the stairs
 
 
 # ====================================================================== small helpers
@@ -178,6 +201,26 @@ def call(fn, *args, what="the Hollow: a device's extra"):
     except Exception:
         errors.report(what)
         return False, None
+
+
+def CH():
+    """chores.py: the work of a factory hive (its own import of this module is made as it is needed: no circle)."""
+    from . import chores
+    return chores
+
+
+def factory(hive):
+    """Is this a hive of generator 2 (the factory: decks, crews, chores)?"""
+    try:
+        return int((hive or {}).get("gen", 1) or 1) >= 2
+    except (TypeError, ValueError):
+        return False
+
+
+def way(hive, p, q):
+    """How far it is from one place in the hive to another, as its people reckon: across the floor, and the stairs."""
+    C = CH()
+    return hd(p, q) + 30.0 * abs(C.deck_at(hive, p) - C.deck_at(hive, q))
 
 
 # ---------------------------------------------------------------------- words and thoughts
@@ -492,20 +535,70 @@ def strip(H, ctx, alien, her):
     return k
 
 
-def deposit(H, n, hive):
-    """The haul into the stores (manager.deposit: the vaults, or their queue)."""
+def load(n, goods):
+    """Goods of the hive's own taken up by a unit (a tray emptied, a crate off a gullet: {"n": {resource: units}, "q":
+    [items]}): what has an item of its own as that item among its haul - so a unit felled on its way drops it like anything
+    else it carries - and the rest by the count (hv["goods"]).  Returns how many units it took up."""
+    from . import logistics as LG
+    h = hv(n)
+    haul = h.get("haul")
+    if not isinstance(haul, list):
+        haul = h["haul"] = []
+    got = 0.0
+    for x in goods.get("q") or ():
+        if isinstance(x, dict) and x.get("k"):
+            haul.append(dict(x, n=int(x.get("n") or 1)))
+            got += haul[-1]["n"]
+    rest = h.get("goods") if isinstance(h.get("goods"), dict) else {}
+    for res, v in sorted((goods.get("n") or {}).items()):
+        v = float(v)
+        key, unit = LG.ITEM_OF.get(res) or (None, 1.0)
+        k = int(v / unit + 1e-9) if key and I.get(key) else 0
+        got += v
+        v -= k * unit
+        size = max(1, I.stack_size(key)) if k else 1
+        while k > 0:
+            haul.append(I.make(key, min(k, size)))
+            k -= haul[-1]["n"]
+        if v > 1e-9:
+            rest[res] = round(float(rest.get(res, 0.0) or 0.0) + v, 6)
+    if rest:
+        h["goods"] = rest
+    if haul and not getattr(n, "held", None):
+        n.held = haul[-1].get("k")
+    return got
+
+
+def burdened(n):
+    """Does this unit carry anything for the stores?"""
+    h = n.d.get("hollow") or {}
+    return bool(h.get("haul") or h.get("haul_money") or h.get("goods"))
+
+
+def deposit(H, n, hive, deck=1):
+    """What it carries put away (manager.deposit: the vaults, or their queue).  A factory hive's goods post takes it all
+    at the gullet it stands at: deck 1's is home, a lower deck's waits there for the tube or a Drone (logistics)."""
+    from . import logistics as LG
     h = hv(n)
     haul = h.get("haul") or []
     money = float(h.get("haul_money", 0.0) or 0.0)
-    if not haul and money <= 0:
+    if not burdened(n):
         return 0
     try:
-        H.deposit(hive, list(haul), money, why="haul")
+        if LG.is_v2(hive):
+            LG.gullet_put(hive, deck, {"n": dict(h.get("goods") or {}),
+                                       "q": [dict(x, n=int(x.get("n") or 1)) for x in haul if isinstance(x, dict)]})
+            if money > 0:
+                H.deposit(hive, [], money, why="haul")
+        else:
+            H.deposit(hive, list(haul), money, why="haul")
     except Exception:
         errors.report("the Hollow: a haul put away", who=n.id)
         return 0
     h["haul"] = []
     h["haul_money"] = 0.0
+    h.pop("goods", None)
+    h.pop("crate", None)
     return len(haul)
 
 
@@ -633,13 +726,25 @@ def mission_state(ctx, hive, n, state, cargo=None):
 
 
 def mission_home(H, ctx, hive, n):
-    """Home from a mission: struck off the hive's list, the task idle, the haul put away."""
+    """Home from a mission: struck off the hive's list, the task idle, the haul put away.  A factory hive's mission (the
+    Cantor's v2) brings home what it brings out of anyone's sight as well (cantor._home_v2: the towndust, a raid's carts of
+    food, the bait nobody took, the blight of a unit that went out undosed)."""
     m = mission_of(hive, n)
     if m is not None:
         try:
             hive["missions"].remove(m)
         except (ValueError, KeyError):
             pass
+        if m.get("v2"):
+            try:
+                from . import cantor as CT
+                if CT._v2(hive):
+                    CT._home_v2(H, hive, n.id, m)
+                    sm = H.s.npcs.index.get(n.id) or {}
+                    if sm.get("blight") is not None:
+                        hv(n)["blight"] = sm["blight"]      # (its record is this body's while it is in the world)
+            except Exception:
+                errors.report("the Hollow: a mission's return", who=n.id)
     hv(n)["task"] = {"k": "idle"}
     deposit(H, n, hive)
 
@@ -1455,6 +1560,9 @@ class HollowLead(HollowAction):
         self.pen = None
         self.dev = None
         self.ctx_, self.npc_ = ctx, npc
+        self.v2 = factory(self.hive)
+        self.tube = None                            # the Throatway's two stations while she is led to ride between them
+        self.on_foot = False
         self.shut = None                            # a pen door to lock behind us once we are both through
         # (doors it opens it shuts and locks again behind it as anyone of the hive does - never on her in the doorway:
         # npcs.door_occupied; the cord opens them again for her as she is pulled through: holds._open_door)
@@ -1583,13 +1691,19 @@ class HollowLead(HollowAction):
             return self.far_go(npc, ctx, self.dev.get("stand") or self.dev["a"], near=1.2)
         if to == "pen" or to.startswith("pen:"):
             pen = H.pen_of(hive, to[4:]) if to.startswith("pen:") else None
-            if pen is None or len(pen.get("occ") or ()) >= pen_room(pen):
+            if self.v2:
+                pen = pen_for(hive, npc.pos, pen)
+                if pen is None:
+                    return False
+            elif pen is None or len(pen.get("occ") or ()) >= pen_room(pen):
                 pens = [p for p in hive.get("pens") or () if len(p.get("occ") or ()) < pen_room(p) and p.get("inside")]
                 if not pens:
                     return False
                 pen = min(pens, key=lambda p: hd(npc.pos, centre(p["inside"])))
             self.pen = pen
             self.pen_walk = pen_walkable(ctx, npc, pen)
+            if self._by_tube(npc, ctx, her, pen["inside"]):
+                return True
             if self.pen_walk:
                 return self.far_go(npc, ctx, pen["inside"], near=0.6)
             return self.far_go(npc, ctx, pen.get("outside") or pen["inside"], near=0.9)
@@ -1608,14 +1722,90 @@ class HollowLead(HollowAction):
             self.cell = cell
             return self.far_go(npc, ctx, cell, near=2.0)
         h2, dev = H.devices.get(to)
-        if dev is None or dev.get("broken") or (H.devices.free_slot(dev) is None and her.id not in (dev.get("occ") or ())):
-            dev = H.first_station(hive, her)
+        if dev is None or dev.get("broken") or (H.devices.free_slot(dev, her.id if self.v2 else None) is None
+                                                and her.id not in (dev.get("occ") or ())):
+            dev = station_for(H, hive, her, order_of(hive, her.id))
             if dev is None:
                 self.to = "pen"
                 return self._route(npc, ctx, her)
             self.to = dev["id"]
         self.dev = dev
+        if self._by_tube(npc, ctx, her, dev.get("stand") or dev["a"]):
+            return True
         return self.far_go(npc, ctx, dev.get("stand") or dev["a"], near=1.2)
+
+    # -- the Throatway: across the decks in a capsule (chores.ride) -------------------------------------------------
+    def _by_tube(self, npc, ctx, her, goal):
+        """To another deck, with the tube standing and a place in it on both: she goes by capsule - he leads her to this
+        deck's station (_board there).  The vital floor's order as well, once it is 10 s old (audit D1(b)).  The way in
+        (the Maw), the way out and the gallery's stands are walked."""
+        self.tube = None
+        if not self.v2 or self.on_foot or self.to in ("maw", "home") or self.to.startswith(("stand:", "ship:")):
+            return False
+        o = order_of(self.hive, her.id)
+        if urgent(o) and ctx.now() - float(o.get("t0", o.get("t", 0.0)) or 0.0) < TUBE_FLOOR_S:
+            return False
+        ends = CH().ride(self.H, self.hive, her.id, npc.pos, goal)
+        if ends is None:
+            return False
+        if not self.far_go(npc, ctx, ends[0]["stand"], near=1.2):
+            return False
+        self.tube = ends
+        self.board_t = 0.0
+        return True
+
+    def _board(self, npc, ctx, dt, her):
+        """At the station with her: the far deck's Keeper promised first (audit F3: no capsule leaves with a captive that
+        nobody will open), then she is put in and it goes; the order rides with her.  Nobody free over there for a while,
+        no place in it any more, or the tube will not take her: by the stairs."""
+        H, hive, C, now = self.H, self.hive, CH(), ctx.now()
+        near, far = self.tube
+        self.stand(npc)
+        npc.look = ("ent", her.id)
+        up = C.stations(H, hive)
+        if near not in up or far not in up:         # (jammed, broken or out of breath since: the stairs)
+            return self._walk_on(npc, ctx, her)
+        o = order_of(hive, her.id)
+        if o is None:
+            o = {"id": her.id, "to": self.to, "why": "moved", "t": round(now, 1), "prio": 1, "fb": [], "after": None,
+                 "legs": None, "call": None, "by": npc.id, "bt": round(now, 1)}
+            hive.setdefault("orders", []).append(o)
+        who = C.reserve_keeper(H, hive, her.id, C.deck_of(hive, far), now, not_by=npc.id)
+        if who is None:
+            self.board_t += dt
+            if self.board_t < TUBE_WAIT_S and not urgent(o):
+                return "run"
+            return self._walk_on(npc, ctx, her)
+        why = H.devices.put(her, near["id"], None, by=npc.id, how=(her.d.get("taken") or {}).get("how", "keeper"))
+        if why is not None:
+            return self._walk_on(npc, ctx, her)
+        o["to"] = self.to
+        o["via"] = far["id"]
+        o["ride"] = round(now, 1)
+        o["legs"] = [{"kind": "capsule", "from": near["id"], "to": far["id"]}]
+        send = C._own(near["kind"], "send")
+        if send is not None:
+            ok, goes = call(send, H, hive, near, int((her.d.get("ahold") or {}).get("slot", 0)), far["id"], npc.id,
+                            what="the Hollow: a capsule sent")
+            if not (ok and goes):
+                H.devices.release(her, "transfer", by=npc.id)
+                tether(H, her, npc.id, sling=None)
+                return self._walk_on(npc, ctx, her)
+        o.pop("by", None)                           # (his part is done: the far deck's Keeper takes it from here)
+        o.pop("bt", None)
+        self._end(npc)
+        return "done"
+
+    def _walk_on(self, npc, ctx, her):
+        """No capsule for her after all: on foot, by the stairs."""
+        CH().release_keeper(self.hive, her.id)
+        o = order_of(self.hive, her.id)
+        if o is not None:
+            for k in ("via", "ride", "legs"):
+                o.pop(k, None)
+        self.on_foot = True
+        self.tube = None
+        return "run" if self._route(npc, ctx, her) else "fail"
 
     def _home(self, npc, ctx, her):
         """Home with her: the mission done, an order for the Maw left for a Keeper (and waiting for one to come)."""
@@ -1641,6 +1831,9 @@ class HollowLead(HollowAction):
     def _keep_claim(self, npc, ctx):
         pass
 
+    def _heed(self, npc, ctx, her):
+        return None
+
     def step(self, npc, ctx, dt):
         self.t += dt
         self._keep_claim(npc, ctx)
@@ -1656,6 +1849,10 @@ class HollowLead(HollowAction):
             self._end(npc)
             u = ship_of(self.H, self.to[5:]) if self.to.startswith("ship:") else None
             return "done" if u is not None and self.tid in (u.get("cargo") or ()) else "fail"   # (aboard the ship)
+        if self.v2:
+            r = self._heed(npc, ctx, her)
+            if r is not None:
+                return r
         if self.phase == "fetch":
             return self._fetch(npc, ctx, dt, her)
         if holder_of(her) != npc.id:
@@ -1694,7 +1891,11 @@ class HollowLead(HollowAction):
                     self._drag(ctx, her, 1.6)
                     self.reel_t = 0.0
                 return "run"
+            if self.tube is not None:
+                return self._board(npc, ctx, dt, her)
             return self._arrive(npc, ctx, her)
+        if r == "stuck" and self.tube is not None:
+            return self._walk_on(npc, ctx, her)     # (no way to the station: the stairs, then)
         if r == "stuck" or self.t > 600.0:
             return "fail"
         return "run"
@@ -1799,10 +2000,13 @@ class HollowLead(HollowAction):
         elif to.startswith("stand:"):
             ok = self._stand(npc, ctx, her)
         elif self.dev is not None:
-            why = H.devices.put(her, self.dev["id"], None, by=npc.id, how=(her.d.get("taken") or {}).get("how", "keeper"))
+            o = order_of(hive, her.id) if self.v2 else None
+            end = o.get("end_t") if o is not None and o.get("to") == self.dev["id"] else None
+            why = H.devices.put(her, self.dev["id"], None, by=npc.id, how=(her.d.get("taken") or {}).get("how", "keeper"),
+                                end_t=end)
             ok = why is None
             if not ok:
-                dev = H.first_station(hive, her)
+                dev = station_for(H, hive, her, o)
                 if dev is not None and dev["id"] != self.dev["id"]:
                     self.to = dev["id"]
                     return "run" if self._route(npc, ctx, her) else "fail"
@@ -1810,7 +2014,8 @@ class HollowLead(HollowAction):
                 return "run" if self._route(npc, ctx, her) else "fail"
         if ok:
             if not masked(npc):
-                speak(ctx, npc, "choir_store" if (self.dev or {}).get("kind") == "berth" else "choir_assign", device=self._noun())
+                speak(ctx, npc, "choir_store" if (self.dev or {}).get("kind") in stores(hive) else "choir_assign",
+                      device=self._noun())
             self._done(npc, ctx, her)
             return "done"
         if self.to != to:
@@ -1836,7 +2041,7 @@ class HollowLead(HollowAction):
             tk["mark"] = True
         her.d.setdefault("med", {})["mark"] = True
         fx(ctx, "hollow_mark", id=her.id)
-        dev = H.first_station(hive, her)
+        dev = station_for(H, hive, her)
         if dev is not None and H.devices.put(her, dev["id"], None, by=npc.id, how=(tk or {}).get("how", "raid")) is None:
             return True
         self.to = "pen"
@@ -1859,7 +2064,7 @@ class HollowLead(HollowAction):
             ok, res = call(fn, self.H, self.hive, her, list(self.cell), npc.id, what="the Hollow: the gallery")
             if ok and isinstance(res, (tuple, list)) and res and res[0] is not None:
                 return True
-        dev = self.H.first_station(self.hive, her)
+        dev = station_for(self.H, self.hive, her)
         if dev is not None:
             self.to = dev["id"]
         else:
@@ -1879,6 +2084,15 @@ class HollowLead(HollowAction):
         lead = hv(npc).get("lead")
         if isinstance(lead, dict) and lead.get("id") == self.tid:
             hv(npc).pop("lead", None)
+
+
+def stores(hive):
+    """The kinds that keep a woman in store in this hive (kindspec.store_kinds: the Transport Rack's berth, the Shelf Ward)."""
+    try:
+        from . import kindspec as KS
+        return KS.store_kinds(2 if factory(hive) else 1)
+    except Exception:
+        return ("berth",)
 
 
 def drag(H, npc, her, d, L):
@@ -1920,8 +2134,15 @@ class HollowOrder(HollowLead):
             return False
         if o.get("by") and o.get("by") != npc.id and o.get("by") in ctx.active and ctx.now() - float(o.get("bt", 0)) < 90.0:
             return False
+        if factory(self.hive):
+            self.kw["to"] = o.get("to")             # (what it says now, not when the thought of it came)
+            o.setdefault("t0", o.get("t"))
+            her = ctx.active.get(oid)
+            if her is not None and CH().called_of(her) and not urgent(o):
+                return False                        # (she walks there by herself: the Carillon has her)
         self.kw.setdefault("to", o.get("to"))
         self.kw["fetch"] = True
+        self.asked = self.kw["to"]
         if not super().begin(npc, ctx):
             return False
         o["by"] = npc.id
@@ -1939,12 +2160,489 @@ class HollowOrder(HollowLead):
             if o.get("id") == getattr(self, "tid", None) and o.get("by") == npc.id:
                 o["bt"] = round(now, 1)
 
+    def _heed(self, npc, ctx, her):
+        """The hive has thought again while he is on his way with her (cantor.order: a graver need replaces an order): the
+        new order is his, and they turn for the place it names.  None: nothing changed."""
+        now = ctx.now()
+        if now - getattr(self, "heed_t", -1e9) < 1.0:
+            return None
+        self.heed_t = now
+        o = order_of(self.hive, self.tid)
+        if o is None or o.get("by") == npc.id:
+            return None
+        by = o.get("by")
+        if by and by in ctx.active and now - float(o.get("bt", 0) or 0.0) < 90.0:
+            return None
+        o["by"] = npc.id
+        o["bt"] = round(now, 1)
+        o.setdefault("t0", o.get("t"))
+        if o.get("to") == self.asked:
+            return None
+        self.asked = self.to = o.get("to")
+        self.order = self.tid
+        hv(npc)["lead"] = {"id": self.tid, "to": self.to, "t": round(now, 1)}
+        if self.phase != "lead":
+            return None                             # (she is not on his cord yet: there when she is)
+        self.on_foot = False
+        return "run" if self._route(npc, ctx, her) else "fail"
+
     def stop(self, npc, ctx):
         if getattr(self, "hive", None) is not None and getattr(self, "phase", None) == "fetch":
             for o in self.hive.get("orders") or ():
                 if o.get("id") == getattr(self, "tid", None) and o.get("by") == npc.id:
                     o.pop("by", None)               # (not done: free for another Keeper)
         super().stop(npc, ctx)
+
+
+# ---------------------------------------------------------------------- the Calling Carillon (economy_minds.md 6.4)
+def call_answer(her, pattern):
+    """How strongly a call draws her, 0..1.  Nothing under hush 0.35 - no pull on a mind that is her own - and nothing for
+    a pattern she was not taught (calls under 0.3); else what it has worn into her, lifted by the haze, held back by her
+    will and her fear.  Above 0.3 she gets up and goes."""
+    med = her.d.get("med") or {}
+    try:
+        hush = float(med.get("hush") or 0.0)
+        c = med.get("calls")
+        k = float((c.get(pattern) if isinstance(c, dict) else c) or 0.0)
+        if hush < CALL_HUSH or k < CALL_KNOWS:
+            return 0.0
+        ah = her.d.get("ahold") or {}
+        will = float(ah.get("resist") or 0.0)
+        fear = float((getattr(getattr(her, "mind", None), "emotions", None) or {}).get("fear", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    return clamp(1.2 * k * (hush - 0.2) - 0.4 * will - 0.3 * fear)
+
+
+def call_for(hive, dev, o, her):
+    """The pattern the Carillon plays for this order: the one its kind has for the place she is to go to (its
+    pattern_of(hive, order) -> its name), else the one the order names if she knows it, else the one worn deepest into
+    her.  (An order's own `call` says that she may be called, not with what.)"""
+    fn = CH()._own(dev.get("kind"), "pattern_of")
+    if fn is not None:
+        ok, p = call(fn, hive, o, what="the Hollow: a call's pattern")
+        if ok and isinstance(p, str) and p:
+            return p
+    c = (her.d.get("med") or {}).get("calls")
+    c = c if isinstance(c, dict) else {}
+    if o.get("call") in c or not c:
+        return o.get("call")
+    return max(sorted(c), key=lambda k: float(c[k] or 0.0))
+
+
+def callers(H, hive):
+    """The hive's Carillons that look able to sound: standing, their striker free, sap for the grilles.  (That its drum
+    was scrambled no Keeper sees: it plays, nobody gets up, and they are led by hand.)"""
+    if not factory(hive):
+        return []
+    from . import alloc as AL
+    C = CH()
+    line_ = (hive.get("eco") or {}).get("line") or {}
+    if hive.get("eco") and float(line_.get("sap", 1.0) or 0.0) < AL.CALL_SAP:
+        return []
+    return [d for k in C.role_kinds("call") for d in C.of_kind(H, hive, k)
+            if C.usable(d) and d.get("stand")]
+
+
+def _call_think(H, her, key, now):
+    """A thought under the bells: a kind's own words for it when they are written (klines), else these."""
+    try:
+        from . import captive_lines as CL
+        txt = CL.think(key, her) if key in (getattr(CL, "THOUGHTS", None) or {}) else None
+    except Exception:
+        txt = None
+    if not txt:
+        txt = random.choice(CALL_THOUGHTS[key])
+    try:
+        her.mind.think(now, txt)
+    except Exception:
+        pass
+
+
+@A.register
+class HollowCall(HollowAction):
+    """A Keeper at the Calling Carillon: it plays the pattern of the place some of the hushed are wanted at, and whoever it
+    draws gets up out of her niche and walks there by herself (HollowCalled) - up to six a call, one pattern a play.  Who
+    it does not draw hums over it, the tune loosening its hold on her and on the women beside her; she is led by hand
+    then.  A striker wedged, a chime muffled, a drum scrambled: nobody answers, and Keepers lead them all by hand."""
+    name = "hollow_call"
+    label = "calling the hushed"
+    mask_label = "ringing something"
+    group = "work"
+
+    def begin(self, npc, ctx):
+        h2, self.dev = self.H.devices.get(self.kw.get("dev"))
+        if self.dev is None or h2 is not self.hive or self.dev not in callers(self.H, self.hive):
+            return False
+        self.key = "dev:" + self.dev["id"]
+        self.work = 0.0
+        if claimed(self.H, self.key, npc.id, ctx.now(), ttl=60.0) or not self._called(ctx):
+            return False
+        claim(self.H, self.key, npc.id, ctx.now())
+        return self.route(npc, ctx, self.dev["stand"], near=1.2, max_nodes=4000)
+
+    def stop(self, npc, ctx):
+        if getattr(self, "key", None) and getattr(self, "H", None) is not None:
+            unclaim(self.H, self.key, npc.id)
+        CH().tend(npc, None, None, None)
+        super().stop(npc, ctx)
+
+    def _called(self, ctx):
+        """The orders it can call for now: {pattern: [(order, her)]}."""
+        H, hive, C = self.H, self.hive, CH()
+        out = {}
+        for o in hive.get("orders") or ():
+            if not isinstance(o, dict) or not o.get("call") or urgent(o):
+                continue
+            by = o.get("by")
+            if by and by in ctx.active and ctx.now() - float(o.get("bt", 0) or 0.0) < 90.0:
+                continue                            # (a Keeper is on the way to her already)
+            her = ctx.active.get(o.get("id"))
+            if her is None or not her.alive or not her.d.get("ahold") or C.called_of(her) or her.body.unconscious \
+                    or C.deck_at(hive, her.pos) != C.deck_of(hive, self.dev):
+                continue
+            out.setdefault(call_for(hive, self.dev, o, her), []).append((o, her))
+        return out
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        if self.phase == "go":
+            r = self.walk(npc, ctx, dt)
+            if r == "stuck" or self.over(90.0):
+                return "fail"
+            if r != "arrived":
+                return "run"
+            self.phase = "work"
+        self.stand(npc)
+        self.face(npc, centre(self.dev["a"]))
+        npc.anim = "work"
+        CH().tend(npc, self.dev["kind"], "call", self.dev["a"])
+        self.work += dt
+        if self.work < CALL_S:
+            return "run"
+        self._play(npc, ctx)
+        return "done"
+
+    def _play(self, npc, ctx):
+        H, hive, dev, now = self.H, self.hive, self.dev, ctx.now()
+        from . import alloc as AL
+        groups = self._called(ctx)
+        if not groups:
+            return
+        pat = max(sorted(groups, key=str), key=lambda p: (max(float(o.get("prio") or 0) for o, _ in groups[p]), len(groups[p])))
+        sounds = dev in callers(H, hive)
+        fn = CH()._own(dev["kind"], "play")
+        if sounds and fn is not None:               # (it draws the sap the grilles take, for those who will answer)
+            ok, r = call(fn, H, hive, dev, pat, npc.id, what="the Hollow: the Carillon's peal")
+            sounds = bool(ok and r is not False)
+        if not sounds:
+            for o, her in groups[pat]:
+                o["call"] = None                    # (it cannot reach them: by hand, then)
+            return
+        gone = 0
+        for o, her in sorted(groups[pat], key=lambda e: (-float(e[0].get("prio") or 0), str(e[0].get("id"))))[:AL.CALL_MAX]:
+            if call_answer(her, pat) > CALL_GOES and self._up(npc, ctx, o, her):
+                gone += 1
+            else:
+                o["call"] = None                    # (a Keeper leads her by hand)
+                hums(H, hive, her, pat, now)
+        st = (hive.get("eco") or {}).get("stats")
+        if isinstance(st, dict):
+            st["called"] = int(st.get("called", 0) or 0) + gone
+
+    def _up(self, npc, ctx, o, her):
+        """She gets up: her grille lifts, her niche lets her go - and she is on her way, if there is a way with no shut door
+        in it to the place the order names."""
+        H, hive, now = self.H, self.hive, ctx.now()
+        h2, to = H.devices.get(o.get("to"))
+        if to is None or h2 is not hive or to.get("broken") or H.devices.free_slot(to, her.id) is None:
+            return False
+        goal = to.get("stand") or to["a"]
+        h3, frm = H.devices.get(her.d["ahold"].get("dev"))
+        try:
+            if not ROUTE.plan_route(H, hive, centre((frm or {}).get("stand") or feet(her.pos)), goal, who=dict(ROUTE.CALLED, age=her.age)):
+                return False
+        except Exception:
+            errors.report("the Hollow: the way of a called woman", who=her.id)
+            return False
+        if hive.get("eco") and CH()._own(self.dev["kind"], "play") is None:
+            from . import economy as ECO
+            ECO.draw_line(hive, "sap", CALL_GRILLE)
+        H.devices.release(her, "transfer", by=npc.id)
+        if her.d.get("ahold"):
+            return False
+        o["walk"] = round(now, 1)
+        CH().called(her, True)
+        br = ctx.brains.get(her.id)
+        if br is None or not br.switch(HollowCalled(order=her.id, to=to["id"], dev=self.dev["id"], by=npc.id), ctx):
+            CH().called(her, False)
+            o.pop("walk", None)
+            return False
+        return True
+
+
+def hums(H, hive, her, pattern, now):
+    """She hears it and does not go: she hums over it.  The tune loosens its hold on her, and on the women of her tier
+    whose ears it reaches (calls and hush down: an act of hers, small and real)."""
+    med = her.d.get("med")
+    if isinstance(med, dict) and isinstance(med.get("calls"), dict) and pattern in med["calls"]:
+        med["calls"][pattern] = round(max(0.0, float(med["calls"][pattern] or 0.0) - 0.05), 4)
+        med["hush"] = round(max(0.0, float(med.get("hush") or 0.0) - 0.02), 4)
+    ah = her.d.get("ahold") or {}
+    h2, dev = H.devices.get(ah.get("dev")) if ah else (None, None)
+    for x in (dev or {}).get("occ") or ():
+        o = H.s.npcs.active.get(x) if x and x != her.id else None
+        c = (o.d.get("med") or {}).get("calls") if o is not None else None
+        if isinstance(c, dict) and c.get(pattern):
+            c[pattern] = round(max(0.0, float(c[pattern] or 0.0) - 0.02), 4)
+    try:
+        from . import captive_mind as CM
+        if ah:
+            rt = H.devices._rt(her, now)
+            if CM._force(rt, ah.get("kind"), "hum", CALL_HUM_S, now):
+                CM._set_mode(H, her, ah.get("kind"), ah, rt, CM._cm(her), "hum", now, think=False)
+    except Exception:
+        errors.report("the Hollow: a woman humming over the bells", who=her.id)
+    _call_think(H, her, "call.hum", now)
+
+
+@A.register
+class HollowCalled(ROUTE.LegWalk, A.Action):
+    """A hushed woman walking where the Carillon calls her: slow, dazed, her eyes on the floor, by ways with no shut door
+    in them - and at the end the machine takes her, as if a Keeper had brought her.  An alarm stops her where she stands
+    for half a minute; the bells falling silent (the striker wedged, the drum scrambled, the thing broken) let her go:
+    she comes to herself in a corridor of theirs, loose, with nobody's hand on her."""
+    name = "hollow_called"
+    label = "walking to the bells"
+    group = "captive"
+    interruptible = False
+
+    def start(self, npc, ctx):
+        H = H_of(ctx)
+        self.H = H
+        self.hive = H.hive_of(npc) if H is not None else None
+        h2, self.dev = H.devices.get(self.kw.get("to")) if H is not None else (None, None)
+        if self.hive is None or self.dev is None or h2 is not self.hive:
+            return False
+        self.still = 0.0
+        self.heard = float(self.hive.get("alarm", 0.0) or 0.0) >= CALL_ALARM
+        self.look_t = self.think_t = 0.0
+        if not self.go_route(npc, ctx, self.dev.get("stand") or self.dev["a"], near=1.0, who=dict(ROUTE.CALLED, age=npc.age)):
+            return False
+        CH().called(npc, True)
+        _call_think(H, npc, "call.walk", ctx.now())
+        return True
+
+    def stop(self, npc, ctx):
+        CH().called(npc, False)
+        o = order_of(getattr(self, "hive", None), npc.id)
+        if o is not None:
+            o.pop("walk", None)
+            o["call"] = None                        # (whatever ended it, short of the machine: a Keeper leads her)
+        super().stop(npc, ctx)
+
+    def step(self, npc, ctx, dt):
+        H, hive, now = self.H, self.hive, ctx.now()
+        self.t += dt
+        self.look_t += dt
+        if self.look_t > 1.0:
+            self.look_t = 0.0
+            h2, bell = H.devices.get(self.kw.get("dev"))
+            if bell is None or not CH().usable(bell) or (bell.get("st") or {}).get("scr") or order_of(hive, npc.id) is None:
+                _call_think(H, npc, "call.stop", now)
+                npc.anim = "idle"
+                return "done"
+            loud = float(hive.get("alarm", 0.0) or 0.0) >= CALL_ALARM
+            if loud and not self.heard:
+                self.still = CALL_STILL_S
+            self.heard = loud
+        self.think_t += dt
+        if self.think_t > 20.0:
+            self.think_t = 0.0
+            _call_think(H, npc, "call.walk", now)
+        npc.look = None
+        if self.still > 0.0:
+            self.still -= dt
+            npc.vel[0] = npc.vel[2] = 0.0
+            npc.anim = "idle"
+            return "run"
+        if self.mover is not None:
+            self.mover.speed = CALL_PACE
+        r = self.move(npc, ctx, dt)
+        npc.anim = "walk" if self.mover is not None else "idle"
+        if r == "arrived":
+            why = H.devices.put(npc, self.dev["id"], None, by=self.kw.get("by"), how="call",
+                                end_t=(order_of(hive, npc.id) or {}).get("end_t"))
+            if why is None:
+                hive["orders"] = [x for x in hive.get("orders") or () if not (isinstance(x, dict) and x.get("id") == npc.id)]
+            return "done"
+        if r in ("stuck", "door", "capsule") or self.t > 300.0:
+            _call_think(H, npc, "call.stop", now)
+            return "done"
+        return "run"
+
+
+@A.register
+class HollowHandoff(HollowOrder):
+    """The far deck's Keeper at the Throatway: promised for a captive coming by capsule (chores.reserve_keeper), he goes
+    to the station it will come to, waits there with his hand on the ribs until it has swallowed down, opens it, takes her
+    by the cord and goes on with her order to the place it names.  A capsule that does not come is not waited for past a
+    minute at the hatch: the promise given back, her order is anyone's again."""
+    name = "hollow_handoff"
+    label = "meeting a capsule"
+    mask_label = "waiting for something"
+
+    def begin(self, npc, ctx):
+        H, hive = self.H, self.hive
+        self.tid = self.kw.get("target")
+        her = ctx.active.get(self.tid)
+        o = order_of(hive, self.tid)
+        if her is None or not her.alive or o is None or not o.get("via") or (o.get("far") or {}).get("by") not in (None, npc.id):
+            return False
+        h2, self.st = H.devices.get(o["via"])
+        if self.st is None or not self.st.get("stand"):
+            return False
+        self.phase = "meet"
+        self.wait = 0.0
+        self.interruptible = True                   # (nobody on his cord yet)
+        self.trail = [list(npc.pos)]
+        self.asked = self.to = o.get("to")
+        self.order = self.tid
+        self.shut = self.tube = self.goal = self.pen = self.dev = None
+        self.v2, self.on_foot = True, True          # (one ride: from here on foot)
+        self.far_t = self.wait_t = self.repath = 0.0
+        self.ctx_, self.npc_ = ctx, npc
+        self._promise(npc, ctx, o)
+        return self.route(npc, ctx, self.st["stand"], near=1.2, max_nodes=4000)
+
+    def _promise(self, npc, ctx, o):
+        o["far"] = {"by": npc.id, "deck": CH().deck_of(self.hive, self.st), "t": round(ctx.now(), 1)}
+
+    def _keep_claim(self, npc, ctx):
+        if self.phase != "meet":
+            return super()._keep_claim(npc, ctx)
+        o = order_of(self.hive, self.tid)
+        if o is not None and o.get("via") and ctx.now() - getattr(self, "claim_t", -1e9) > 5.0:
+            self.claim_t = ctx.now()
+            self._promise(npc, ctx, o)
+
+    def _heed(self, npc, ctx, her):
+        return None if self.phase == "meet" else super()._heed(npc, ctx, her)
+
+    def stop(self, npc, ctx):
+        CH().tend(npc, None, None, None)
+        o = order_of(getattr(self, "hive", None), getattr(self, "tid", None))
+        if getattr(self, "phase", None) in ("meet", "fetch") and o is not None and (o.get("far") or {}).get("by") == npc.id:
+            o.pop("far", None)                      # (called away: another of them, or nobody, will open for her)
+        super().stop(npc, ctx)
+
+    def step(self, npc, ctx, dt):
+        if self.phase != "meet":
+            return super().step(npc, ctx, dt)
+        self.t += dt
+        self._keep_claim(npc, ctx)
+        her, o = ctx.active.get(self.tid), order_of(self.hive, self.tid)
+        if her is None or not her.alive or o is None:
+            return "done"
+        ah = her.d.get("ahold") or {}
+        here = ah.get("dev") == self.st["id"] or (not ah and way(self.hive, her.pos, centre(self.st["stand"])) < 6.0)
+        if not ah and not here:                     # (out of the tube by some other way: whoever is nearest her goes)
+            for k in ("via", "ride", "legs", "far"):
+                o.pop(k, None)
+            return "done"
+        r = self.walk(npc, ctx, dt)
+        if r == "stuck" or self.over(120.0):
+            return "fail"
+        if r != "arrived":
+            return "run"
+        if here:
+            CH().tend(npc, None, None, None)
+            npc.anim = "idle"
+            for k in ("via", "ride", "legs", "far"):
+                o.pop(k, None)
+            o["by"] = npc.id
+            o["bt"] = round(ctx.now(), 1)
+            self.phase = "fetch"
+            self.interruptible = False
+            self.t = 0.0
+            return "run"
+        self.stand(npc)
+        self.face(npc, centre(self.st["a"]))
+        npc.anim = "work"                           # (listening for it: his hand at the hatch)
+        CH().tend(npc, self.st["kind"], "take", self.st["a"])
+        self.wait += dt
+        if self.wait > MEET_S and ctx.now() - float(o.get("ride") or 0.0) > MEET_S:
+            for k in ("via", "ride", "legs", "far"):
+                o.pop(k, None)
+            return "done"
+        return "run"
+
+
+def lit(hive, pen):
+    """Is this pen's deck lit?  (A factory hive's deck whose bank failed is dark and cold: nobody is shut in there.)"""
+    pw = (hive.get("eco") or {}).get("power") or {}
+    fl = pw.get("failed")
+    try:
+        d = int(pen.get("deck", 1) or 0)
+    except (TypeError, ValueError):
+        d = 1
+    return not (isinstance(fl, list) and 1 <= d <= len(fl) and fl[d - 1])
+
+
+def pen_for(hive, pos, want=None):
+    """The pen for someone led by one of a factory hive: the one her order names while it is lit and has room, else the
+    nearest lit one with room, else - every lit one full - the emptiest lit one all the same (crowded, never cold:
+    economy._lit_pen), else any with room; None without a pen."""
+    pens = [p for p in hive.get("pens") or () if isinstance(p, dict) and p.get("inside")]
+
+    def room(p):
+        return len(p.get("occ") or ()) < pen_room(p)
+    if want is not None and want in pens and lit(hive, want) and room(want):
+        return want
+    ls = [p for p in pens if lit(hive, p)]
+    free = [p for p in ls if room(p)]
+    if free:
+        return min(free, key=lambda p: way(hive, pos, centre(p["inside"])))
+    if ls:
+        return want if want in ls else min(ls, key=lambda p: (len(p.get("occ") or ()), way(hive, pos, centre(p["inside"]))))
+    free = [p for p in pens if room(p)]
+    return min(free, key=lambda p: way(hive, pos, centre(p["inside"]))) if free else None
+
+
+def station_for(H, hive, her, order=None):
+    """Where else, when the place her order names will not have her (broken, gone, full): a hive of generator 1 asks its
+    first stations again (manager.first_station).  A factory hive asks what she needs (kindspec.fallback_for): a failing
+    body recovery and nothing else, then what the order itself allows, then what treats her worst need, then the
+    doctrine's kinds she is rested for - the nearest of each that stands ready with a place for her.  None: a pen."""
+    if not factory(hive):
+        return H.first_station(hive, her)
+    from . import devices as DV
+    from . import kindspec as KS
+    C = CH()
+    try:
+        kinds = KS.fallback_for(her.d.get("med") or {}, order if isinstance(order, dict) else None, hive.get("doctrine"), 2,
+                                her.body, DV.failing(H, her))
+    except Exception:
+        errors.report("the Hollow: another place for her", who=her.id)
+        return H.first_station(hive, her)
+    for k in kinds:
+        devs = [d for d in C.of_kind(H, hive, k) if C.usable(d) and H.devices.free_slot(d, her.id) is not None]
+        if devs:
+            return min(devs, key=lambda d: way(hive, her.pos, centre(d.get("stand") or d["a"])))
+    return None
+
+
+def order_of(hive, nid):
+    """The order standing for this captive, or None."""
+    return next((o for o in (hive or {}).get("orders") or () if isinstance(o, dict) and o.get("id") == nid), None)
+
+
+def urgent(o):
+    """Is this the vital floor's own ask (a body failing: prio 3) - before everything else a Keeper does?"""
+    try:
+        return isinstance(o, dict) and float(o.get("prio", 1.0) or 0.0) >= 3 and str(o.get("why") or "").startswith("failing")
+    except (TypeError, ValueError):
+        return False
 
 
 def pen_walkable(ctx, npc, pen):
@@ -2107,7 +2805,13 @@ class HollowTend(HollowAction):
     """A Wright at a machine: restart a harvest frame the hive wants drawing again (the only start there is - the
     hive's, never the player's), free a jammed dynamo's axle (likewise only the hive's), crack the ripe geodes off a
     cocoon, empty a loom's tray (carried to a vault), study a specimen on a display stand, start a worn Mask's new face
-    in the skin vat - or just look a machine over."""
+    in the skin vat - or just look a machine over.
+
+    In a factory hive the work is a chore (kw chore: one that chores.offer gave a Wright, a Drone or a Keeper).  What it
+    takes is fetched first, from the nearest gullet of the goods post; then the hands are at the machine for the chore's
+    time, for all to see (chores.tend: what they do and where); then it is done - chores.do, by this unit's own hand - or
+    it is not (someone was before it, the materials went elsewhere, the machine would not), and the unit leaves it for a
+    while.  Goods the work yields are in its hands from then on, for the stores."""
     name = "hollow_tend"
     label = "tending a machine"
     mask_label = "looking something over"
@@ -2116,6 +2820,9 @@ class HollowTend(HollowAction):
     def begin(self, npc, ctx):
         self.job = self.kw.get("job", "inspect")
         self.work = 0.0
+        self.ch = self.kw.get("chore") if isinstance(self.kw.get("chore"), dict) else None
+        if self.ch is not None:
+            return self._begin_chore(npc, ctx)
         self.key = "dev:%s" % self.kw.get("dev") if self.kw.get("dev") else None
         if self.key and self.job != "inspect":
             if claimed(self.H, self.key, npc.id, ctx.now(), ttl=60.0):
@@ -2140,10 +2847,107 @@ class HollowTend(HollowAction):
     def stop(self, npc, ctx):
         if getattr(self, "key", None) and getattr(self, "H", None) is not None:
             unclaim(self.H, self.key, npc.id)
+        if getattr(self, "hands", False):
+            CH().tend(npc, None, None, None)
+        if getattr(self, "fetched", None) and npc.held == self.fetched:
+            npc.held = None                         # (what it fetched is in the machine - or goes back unused)
         super().stop(npc, ctx)
+
+    # -- a factory hive's chore ------------------------------------------------------------------------------------
+    def _begin_chore(self, npc, ctx):
+        H, hive, ch, C, now = self.H, self.hive, self.ch, CH(), ctx.now()
+        self.job = str(ch.get("job"))
+        self.key = ch.get("key")
+        self.ttl = float(ch.get("ttl") or 60.0)
+        self.dur = float(ch.get("dur") or 4.0)
+        self.ckw = dict(ch.get("kw") or {})
+        self.dev = None
+        if ch.get("dev"):
+            h2, self.dev = H.devices.get(ch["dev"])
+            if self.dev is None or h2 is not hive:
+                return False
+        if claimed(H, self.key, npc.id, now, ttl=self.ttl):
+            return False
+        if self._refused(npc, now):
+            C.leave_alone(npc, self.key, now)
+            return False
+        claim(H, self.key, npc.id, now)
+        self.claim_t = self.look_t = now
+        self.at = [int(v) for v in ch.get("at") or ch["cell"]]
+        self.cell = [int(v) for v in ch["cell"]]
+        if self.job == "wall":
+            c = nav.nearest_standable(ctx.world, self.cell[0], self.cell[1], self.cell[2], 3)
+            self.cell = [int(v) for v in c or self.cell]            # (beside the hole, not in it)
+        self.src = C.source(H, hive, self.dev, self.job, npc.pos, self.cell)
+        if self.src is not None and self.route(npc, ctx, self.src["cell"], near=1.2, max_nodes=4000):
+            self.phase = "fetch"
+            return True
+        self.phase = "go"
+        if self.route(npc, ctx, self.cell, near=1.3, max_nodes=4000):
+            return True
+        C.leave_alone(npc, self.key, now)
+        return False
+
+    def _refused(self, npc, now):
+        return CH().refusal(self.H, self.hive, self.dev, self.job, npc.id, now, nid=self.ckw.get("nid"))
+
+    def _leave(self, npc, ctx):
+        """Not this one, for now: another chore first (the action is done, not failed: nothing is wrong with its work)."""
+        CH().leave_alone(npc, self.key, ctx.now())
+        return "done"
+
+    def _step_chore(self, npc, ctx, dt):
+        C, now = CH(), ctx.now()
+        if now - self.claim_t > 15.0:
+            self.claim_t = now
+            claim(self.H, self.key, npc.id, now)
+        if now - self.look_t > 2.0:
+            self.look_t = now
+            if self._refused(npc, now):
+                return self._leave(npc, ctx)        # (done by another meanwhile, or nothing left to do it with)
+        if self.phase in ("fetch", "go"):
+            r = self.walk(npc, ctx, dt)
+            if r == "stuck" or self.over(90.0):
+                if self.phase == "fetch":           # (no way to the stores: they send it to the machine's own gullet)
+                    self.phase = "go"
+                    if self.route(npc, ctx, self.cell, near=1.3, max_nodes=4000):
+                        return "run"
+                return self._leave(npc, ctx)
+            if r != "arrived":
+                return "run"
+            self.phase = "take" if self.phase == "fetch" else "work"
+            self.work = 0.0
+        self.stand(npc)
+        take = self.phase == "take"
+        at = self.src["at"] if take else self.at
+        self.face(npc, centre(at))
+        npc.anim = "work"
+        self.hands = True
+        C.tend(npc, "gullet" if take else self.ch.get("k"), "collect" if take else self.job, at)
+        self.work += dt
+        if self.work < (TAKE_S if take else self.dur):
+            return "run"
+        if take:
+            C.tend(npc, None, None, None)
+            npc.anim = "idle"
+            if not npc.held and self.src.get("item"):
+                npc.held = self.fetched = self.src["item"]
+            self.phase = "go"
+            return "run" if self.route(npc, ctx, self.cell, near=1.3, max_nodes=4000) else self._leave(npc, ctx)
+        out = {}
+        done = C.do(self.H, self.hive, self.dev, self.job, npc.id, now=now, out=out, **self.ckw)
+        if out.get("goods"):
+            load(npc, out["goods"])
+        if not done:
+            return self._leave(npc, ctx)
+        if random.random() < 0.5:
+            think(npc, ctx)
+        return "done"
 
     def step(self, npc, ctx, dt):
         self.t += dt
+        if self.ch is not None:
+            return self._step_chore(npc, ctx, dt)
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
             if r == "stuck" or self.over(90.0):
@@ -2155,8 +2959,12 @@ class HollowTend(HollowAction):
                 self.face(npc, centre(self.dev["a"]))
             else:
                 self.face(npc, centre(self.cell))
+            if int(self.hive.get("gen", 1) or 1) >= 2 and self.job in ("inspect", "study"):
+                self.hands = True                   # (a factory's Wright at a machine or a stand: its hands are at it)
+                CH().tend(npc, (self.dev or {}).get("kind") or "stand", self.job, self.dev["a"] if self.dev else self.cell)
         self.stand(npc)
-        npc.anim = "work" if self.job in ("restart", "unjam", "crack", "collect", "skin") else "look_around"
+        npc.anim = "work" if self.job in ("restart", "unjam", "crack", "collect", "skin") or getattr(self, "hands", False) \
+            else "look_around"
         self.work += dt
         if self.work < self.dur:
             return "run"
@@ -2310,39 +3118,148 @@ class HollowDeposit(HollowAction):
 
     def begin(self, npc, ctx):
         h = hv(npc)
-        if not h.get("haul") and not h.get("haul_money"):
+        if not burdened(npc):
             return False
         a = self.hive.get("a") or {}
         vaults = [c for c in a.get("vaults") or () if c]
+        self.work = 0.0
+        self.gullets = [(g["s"], int(g.get("deck") or 1), g.get("a") or g["s"]) for g in a.get("gullets") or () if g.get("s")]
+        if h.get("crate"):
+            # (a crate brought up from below on its back: on to the Vault Hall with it, never into the next gullet)
+            self.gullets = [g for g in self.gullets if g[1] == 1]
         if not vaults:
             deposit(self.H, npc, self.hive)
             return False
         # (v2: every deck's gullet takes goods for the vaults - deck 1's beside them, the others' by the Throatway - so the
         # nearest gullet's stand serves as well as the Vault Hall up in the Masks' wing)
         spots = [(c, nav.nearest_standable(ctx.world, c[0], c[1], c[2], 2) or c) for c in vaults]
-        spots += [(g["s"], g["s"]) for g in a.get("gullets") or () if g.get("s")]
+        spots += [(g[0], g[0]) for g in self.gullets]
         self.vault, cell = min(spots, key=lambda sc: hd(npc.pos, centre(sc[0])) + abs(npc.pos[1] - sc[0][1]) * 2)
-        self.gullets = [g["s"] for g in a.get("gullets") or () if g.get("s")]
         return self.route(npc, ctx, cell, near=1.2, max_nodes=4000)
 
     def _there(self, npc):
-        if near_vault(self.hive, npc.pos, 2.6):
-            return True
-        return any(abs(c[1] - npc.pos[1]) < 2.0 and hd(npc.pos, centre(c)) <= 1.8 for c in getattr(self, "gullets", ()) or ())
+        """The deck whose stores it stands at (deck 1's gullet and the vaults: home) and where they are, or None."""
+        c = near_vault(self.hive, npc.pos, 2.6)
+        if c:
+            return 1, c
+        for s_, deck, at in getattr(self, "gullets", ()) or ():
+            if abs(s_[1] - npc.pos[1]) < 2.0 and hd(npc.pos, centre(s_)) <= 1.8:
+                return deck, at
+        return None
+
+    def stop(self, npc, ctx):
+        if getattr(self, "hands", False):
+            CH().tend(npc, None, None, None)
+        super().stop(npc, ctx)
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if self._there(npc):
+        there = self._there(npc)
+        if there is None:
+            r = self.walk(npc, ctx, dt)
+            if r != "arrived":
+                return "fail" if r == "stuck" or self.over(120.0) else "run"
+            there = (1, self.vault)
+        self.stand(npc)
+        if int(self.hive.get("gen", 1) or 1) >= 2:
+            self.face(npc, centre(there[1]))        # (a factory's: its hands put it in, for a moment)
+            npc.anim = "work"
+            self.hands = True
+            CH().tend(npc, "vault" if there[0] == 1 and near_vault(self.hive, npc.pos, 2.6) else "gullet", "deposit", there[1])
+            self.work += dt
+            if self.work < TAKE_S:
+                return "run"
+        deposit(self.H, npc, self.hive, deck=there[0])
+        npc.held = None
+        return "done"
+
+
+@A.register
+class HollowGoods(HollowAction):
+    """A crate from a lower deck's gullet carried up the stairs to the Vault Hall by a Drone, while the tube has no breath
+    to lift it (chores' `goods`: logistics.haul, then arrive).  What it holds is in the Drone's hands the whole way: let
+    be on the way, it is taken on later (HollowDeposit, home only); felled, the Drone drops it."""
+    name = "hollow_goods"
+    label = "carrying a crate"
+    mask_label = "carrying something"
+    group = "chores"
+
+    def begin(self, npc, ctx):
+        H, hive, now = self.H, self.hive, ctx.now()
+        self.deck = int(self.kw.get("deck") or 2)
+        self.key = self.kw.get("key") or "hive:goods:%s:%d" % (hive["id"], self.deck)
+        self.work = 0.0
+        a = hive.get("a") or {}
+        gl = {int(g.get("deck") or 1): g for g in a.get("gullets") or () if g.get("s")}
+        self.low, self.top = gl.get(self.deck), gl.get(1)
+        if self.low is None or self.top is None or hv(npc).get("haul"):
+            return False                            # (its hands full: that away first)
+        if claimed(H, self.key, npc.id, now, ttl=60.0):
+            return False
+        claim(H, self.key, npc.id, now)
+        self.claim_t = now
+        if self.route(npc, ctx, self.low["s"], near=1.2, max_nodes=4000):
+            return True
+        CH().leave_alone(npc, self.key, now)
+        return False
+
+    def stop(self, npc, ctx):
+        if getattr(self, "key", None) and getattr(self, "H", None) is not None:
+            unclaim(self.H, self.key, npc.id)
+        CH().tend(npc, None, None, None)
+        super().stop(npc, ctx)
+
+    def step(self, npc, ctx, dt):
+        C, now = CH(), ctx.now()
+        self.t += dt
+        if self.phase == "go":
+            if now - self.claim_t > 15.0:
+                self.claim_t = now
+                claim(self.H, self.key, npc.id, now)
+            r = self.walk(npc, ctx, dt)
+            if r == "stuck" or self.over(120.0):
+                C.leave_alone(npc, self.key, now)
+                return "done"
+            if r != "arrived":
+                return "run"
+            self.phase = "lift"
+        if self.phase in ("lift", "set"):
+            at = (self.low if self.phase == "lift" else self.top)
+            at = at.get("a") or at["s"]
             self.stand(npc)
-            deposit(self.H, npc, self.hive)
-            npc.held = None
-            return "done"
-        r = self.walk(npc, ctx, dt)
+            self.face(npc, centre(at))
+            npc.anim = "work"
+            C.tend(npc, "gullet", "goods", at)
+            self.work += dt
+            if self.work < (LIFT_S if self.phase == "lift" else LIFT_S * 0.5):
+                return "run"
+            self.work = 0.0
+            if self.phase == "set":
+                deposit(self.H, npc, self.hive, deck=1)
+                npc.held = None
+                return "done"
+            out = {}
+            ok = C.do(self.H, self.hive, None, "goods", npc.id, now=now, out=out, deck=self.deck)
+            if not ok or not out.get("goods"):
+                C.leave_alone(npc, self.key, now)   # (nothing waits there any more)
+                return "done"
+            load(npc, out["goods"])
+            hv(npc)["crate"] = self.deck
+            unclaim(self.H, self.key, npc.id)       # (the next crate is any Drone's)
+            self.phase = "up"
+            self.t = 0.0
+            self.route_goal = None
+            return "run" if self.route(npc, ctx, self.top["s"], near=1.0, max_nodes=4000) else "fail"
+        # up the stairs with it: the crate in its hands, before all eyes
+        r = self.walk(npc, ctx, dt, speed=npc.walk_speed() * CRATE_PACE)
+        if r == "stuck" or self.over(300.0):
+            return "fail"
+        npc.anim = "work"
+        C.tend(npc, "gullet", "haul", self.top.get("a") or self.top["s"])
         if r == "arrived":
-            deposit(self.H, npc, self.hive)
-            npc.held = None
-            return "done"
-        return "fail" if r == "stuck" or self.over(120.0) else "run"
+            self.phase = "set"
+            self.work = 0.0
+        return "run"
 
 
 # ---------------------------------------------------------------------- the strip reflex, walked over to
@@ -2416,7 +3333,7 @@ class HollowRest(HollowAction):
         self.stand(npc)
         self.acc += dt
         if self.acc >= 1.0:
-            dtc = self.acc * ctx.s.clock.scale
+            dtc = mend_secs(self.H, self.hive, npc, self.acc * ctx.s.clock.scale, ctx.now())
             self.acc = 0.0
             fn = kind_ext("rest", "rest") or ext("dev_fixtures", "rest")
             got = 0.0
@@ -2426,6 +3343,21 @@ class HollowRest(HollowAction):
             if not got:
                 mend(npc, dtc)                      # (no niche's own mending here: the body's own, at rest)
         return "done" if npc.body.health() > 0.97 or self.t > 240.0 else "run"
+
+
+def mend_secs(H, hive, n, secs, now):
+    """How long a time at rest is worth to this unit: in a factory hive the Cantor's rate (cantor.mend: faster on the ichor
+    the hive has no use for, which it draws; slower on a cold deck or blighted) - elsewhere the time itself."""
+    try:
+        from . import cantor as CT
+        if hive is not None and CT._v2(hive):
+            sm = H.s.npcs.index.get(n.id) or {}
+            unit = {"id": n.id, "hdeck": CH().home_deck(H, hive, n), "deck": CH().home_deck(H, hive, n), "hcaste": caste_of(n),
+                    "blight": hv(n).get("blight") or sm.get("blight"), "hollow": hv(n)}
+            return secs * max(0.0, float(CT.mend(H, hive, unit, secs, now)))
+    except Exception:
+        errors.report("the Hollow: mending on the hive's ichor", who=getattr(n, "id", None))
+    return secs
 
 
 def mend(n, secs):
