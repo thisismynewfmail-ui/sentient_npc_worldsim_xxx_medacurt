@@ -29,11 +29,10 @@ from . import cantor as CANTOR
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel as P
-from . import panel_math as PM
 from . import social as SOC
 from .dev_basic import from_spec
 from .dev_cradle import f_, fear_of, med_of, shown, sm_med, tell, unseen
-from .devices import Kind, hive_hand, register
+from .devices import Kind, register, yaw_of
 from .panel import Alarm, ArgSpec, Cos, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -42,6 +41,7 @@ CALM = ROW["makes"]["calm"]
 HOARSE, HOARSE_CAP = ROW["med"]["hoarse"]["in"], ROW["med"]["hoarse"]["cap"]
 HOPE_BG, SILENCE_BG = ROW["mind"]["bg"]["hope"], ROW["mind"]["bg"]["silence"]
 HOPE_K = 0.625              # calm 0.4 x (1 - 0.625 hope) = 0.4 - 0.25 hope: the ledger's two sentences are one number
+SEAT = (-0.08, 0.64, -0.06)  # her place in the machine: x to her right, y over the anchor cell's floor, z to her back (the client's SEAT)
 CRACK = 0.3                 # her voice is whole up to here; past it it soothes less, down to half at the cap
 PHRASE_S = 8.0              # clock seconds a phrase
 REST_S = GH                 # the player's "rest her voice"
@@ -139,6 +139,14 @@ class Murmur(Kind):
     def look(self, dev):
         """The place's record for reading: a copy with defaults (vals, exposure and the ledger never write)."""
         return dict(FRESH, **P._place(dev, 0))
+
+    def body_at(self, dev, slot, n=None):
+        """On the seat the plinth grew over the anchor's block: SEAT, the client's numbers (pose_murmur.js SEAT), turned as
+        the alcove faces (x to her right, z to her back)."""
+        a, yaw = dev["a"], yaw_of(dev.get("f", 0))
+        x, y, z = SEAT
+        c, s = math.cos(yaw), math.sin(yaw)
+        return [a[0] + 0.5 + x * c + z * s, a[1] + y, a[2] + 0.5 - x * s + z * c], yaw
 
     def place(self, dev):
         s = dev.setdefault("proc", {}).setdefault("s", [])
@@ -633,9 +641,9 @@ class Murmur(Kind):
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: bool(v["cowl"]), why="Lift the cowl first.")])],
         overload=True, exposure=("hoarse",), procedure=("s.on",), toll={"hoarse_rate": "fn:load", "resting": "fn:resting"},
         states={"resting": ("resting", 0), "open": ("cowl up", 1)},
-        cos=[Cos("vein", "color", "Vein glow", "#c8d8ff"), Cos("warm", "color", "Glow of her own words", "#ffd28a"),
+        cos=[Cos("vein", "color", "Vein glow", "#b69cff"), Cos("warm", "color", "Glow of her own words", "#ffd28a"),
              Cos("sheen", "range", "Sheen of the cowl", 0.5, lo=0, hi=1, step=0.05), Cos("hush", "range", "Whisper volume (what you hear)", 0.5, lo=0, hi=1, step=0.1)],
-        presets={"Hive": {"vein": "#c8d8ff"}, "Rose": {"vein": "#ffc8d8"}, "Ember": {"vein": "#ffb27a", "warm": "#fff0c0"}},
+        presets={"Hive": {"vein": "#b69cff"}, "Pale": {"vein": "#c8d8ff"}, "Rose": {"vein": "#ffc8d8"}, "Ember": {"vein": "#ffb27a", "warm": "#fff0c0"}},
         looks={"lk_hue": "#b69cff"},
         logs={"phrase": "Through the veins: '{words}'", "hope": "Hope in the halls: {hall}", "rest": "Voice at rest one hour. Halls unattended.",
               "cut": "Vein to {hall} reads empty. Cause not found.", "mend": "Vein to {hall} knit. Hearing resumed.",
