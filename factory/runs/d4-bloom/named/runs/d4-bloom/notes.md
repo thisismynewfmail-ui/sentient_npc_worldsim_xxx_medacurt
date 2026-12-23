@@ -17,3 +17,4 @@
 - [x] gates, owncheck, report, doc_delta, builder_report.json
 - [x] live=True (repair)
 - [x] repair: server findings, client remodel, page, gates, needs, report
+- [x] repair 2: her share and hours settled as she lies down, 19 states x every verb; head and soles borne; rack, cup, out/in; wither by choice; main merged (block 579); the cut flask is carried

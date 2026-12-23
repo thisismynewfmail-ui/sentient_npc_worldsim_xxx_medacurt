@@ -1,0 +1,52 @@
+# worktree wt2 on 7532e98fc339ffa1d0d699b916ceb5390d7fa678
+diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
+index bde44a72..5f95b7a1 100644
+--- a/sentient/hollow/dev_bloom.py
++++ b/sentient/hollow/dev_bloom.py
+@@ -255,7 +255,7 @@ class Bloom(DV.Kind):
+         """How many flasks' worth of cells she can still fill, what is on its way to the glass counted: no more than there is glass, and
+         no more than there was when she lay down (cap)."""
+         p, k = dev["proc"], CELLS_H * self.sets(hive, dev)
+-        return max(0.0, min(self.glass(p) - k * f_(p.get("pend")), f_(s["cap"]) - f_(s["set"])) - k * s["pend"])
++        return max(0.0, min(self.glass(p) - k * f_(p.get("pend")), 1e9) - k * s["pend"])
+ 
+     @staticmethod
+     def sets(hive, dev):
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index 37ce4a86..bfd2b0fd 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -921,7 +921,7 @@ class Bed:
+         her.set(**prof)
+         if who == "rested" and "woman" in self.ctx.reach:
+             self.ctx.reach["woman"](self, her, 0.0)
+-            her.set(**over)
++            her.set(**{k: v for k, v in over.items() if k != "sex"})
+         b = n.body
+         b.consciousness = 1.0
+         n.stats.setdefault("courage", 0.5)
+diff --git a/tests/kinds/bloom.py b/tests/kinds/bloom.py
+index 8e9a6d5e..6fdf4d23 100644
+--- a/tests/kinds/bloom.py
++++ b/tests/kinds/bloom.py
+@@ -310,6 +310,7 @@ STATES = (
+     ("hardly any glass left", "donor", [1.0, 1.0, 1.0, 1.0, 0.95], None, 6),
+     ("every flask ripe", "donor", [1.0] * 5, None, 6),
+     ("little glass, and a rib that would ache after it", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], lambda bed, her: rec(bed).update(rib=2.5), 30),
++    ("little glass, and ichor short as she lay down", "donor", [1.0, 1.0, 1.0, 1.0, 0.5], "short", 30),
+     ("her arms tense", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: her.pin(tense=1.0), 60),
+     ("the hive short of ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: (bed.free("ichor"), bed.eco["stock"].update(ichor=22.0)), 40),
+     ("no ichor", "donor", [1.0, 0.5, 0.0, 0.0, 0.0], lambda bed, her: bed.stock("ichor", 0.0), 40),
+@@ -336,9 +337,11 @@ def never_more(ctx, B):
+                    "new": {"t": None, "n": 0, "last": None, "bar": False}}[who]
+             her = bed.woman("rested")
+             her.med["mob"] = mob
++            if setup == "short":                             # (half the rate as her hours are settled; the next beat finds the bank full)
++                bed.dev["sat"] = {"ichor": 0.5}
+             bed.put(her)
+             rec(bed)["rib"] = 1e9
+-            if setup:
++            if callable(setup):
+                 setup(bed, her)
+             bed.run(at, every=1.0)
+             return bed, her

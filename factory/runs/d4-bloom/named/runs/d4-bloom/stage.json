@@ -7,12 +7,12 @@
    "title": "WP-D4.5 `bloom` - Root Bloom",
    "device": "bloom",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/from_coordinator.md in full (binding), above all point 10: no act of the player's may let the bed take more from her than without it."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/from_coordinator.md in full (binding), its last section (A-C) first: merge the newest factory-next before anything else. Point 10 there stands: no act of the player's may let the bed take more from her than without it."
   }
  },
  "id": "d4-bloom",
- "run": "wf_d5d17528-6db",
- "started": "2026-12-23T12:43:32.312Z",
+ "run": "wf_7c333073-e90",
+ "started": "2026-12-23T23:49:08.531Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "afe7f5bc67cfaed86",
+   "a5fe360002eccadae",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bloom",
- "head": "210ac310a097d3212a79e4209e929eeba0281d57",
+ "head": "c077909aedf9a72cad72a70ebf149e7c2633af7e",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:20Z"
+ "as_of": "2026-12-23T23:57Z"
 }

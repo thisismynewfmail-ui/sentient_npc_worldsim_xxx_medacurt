@@ -8,3 +8,4 @@
 * `wither`'s effect is `stock_spoil:bloom:session` (was `:flask`): the hive's bank loses nothing.
 * New log word `stopped`; `proc.dry`, `proc.pend`, `proc.wth0`.
 * The row is live.
+* Since repair 2: block 579; `st.tray` (0..3) and `st.dry` (0/1) are new `st` keys; `wither` takes a flask index (chips); the client KIND has `out` (the rack) and `in` (the ichor cup); her record has `cap`, `hours`, `slow`, `set`.

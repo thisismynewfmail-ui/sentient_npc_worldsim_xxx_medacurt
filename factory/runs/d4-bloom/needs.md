@@ -33,6 +33,7 @@
 14 is still open and is the runner's only red line for this kind: `runner_sex.patch` (one line). With it G4 is 8 of 8 green, a pregnant woman refused by both doors. 15 is closed without a patch (`REACH["U-E"]`).
 8, 18: still red. 9, 10, 12, 13, 16, 19: check the table in report.md; most are repaired in factory-next.
 21. **`devkit/demo/look/check_fit.py` puts a woman of every height at the client's one seat**, not where the server's `body_at` puts her. For a kind that shifts her by height (the Bloom) it reports a shin 6.4 cm in the foot
-    bar at 1.92 m that no game shows. `proof/fit/` is the tool with the shift, and with the head's and the soles' support measured along a lying body. Fix: let a kind file or a flag give the shift.
+    bar at 1.92 m that no game shows. `proof/fit/` is the tool with the shift (and, since main was merged, with the folders weapons and android copied: the devkit copy stops with ERR_MODULE_NOT_FOUND), and with the head's and the soles' support measured along a lying body. Fix: let a kind file or a flag give the shift.
 22. **Economy, for the owner of the hive's rules**: glass the player empties is filled from the next woman, as glass a Wright cuts is. The Bloom bounds what any act costs the woman in it; it does not bound what the hive asks of
     others to make up for a theft (true of every stock that can be looted).
+23. **`devkit/demo/look/_mods.py`** copies web/js and hollow only: with the owner's main merged, person.js needs `weapons/` and `android/` too. Fixed copy: `proof/fit/_mods.py` (three lines).

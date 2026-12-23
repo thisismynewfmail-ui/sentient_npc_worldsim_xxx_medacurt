@@ -1,0 +1,6 @@
+- The separator's sac has body and seams, but no level that falls (coordinator_look 2).
+- The flasks have no fluid with a meniscus and sediment; the coral alone shows how full they are (coordinator_look 1).
+- A hook that has lost its flask shows its next one as a bud at once; no empty is seen swinging in (coordinator_look 3).
+- Bone still covers about half of the machine's pixels by day.
+- Two flasks cut within 6 s: the second is out of sight until the sinew is free, then carried the same way.
+- needs 22: glass emptied by the player is filled from the next woman, as glass a Wright cuts is.
