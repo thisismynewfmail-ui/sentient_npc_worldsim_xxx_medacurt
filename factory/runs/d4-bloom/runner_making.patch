@@ -1,0 +1,27 @@
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index b3f29b14..4945bb23 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -916,7 +916,7 @@ class Bed:
+         her.set(**prof)
+         if who == "rested" and "woman" in self.ctx.reach:
+             self.ctx.reach["woman"](self, her, 0.0)
+-            her.set(**over)
++            her.set(**{k: v for k, v in over.items() if k != "sex"})        # (her sex went to the stand-in's maker: no field to set)
+         b = n.body
+         b.consciousness = 1.0
+         n.stats.setdefault("courage", 0.5)
+diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
+index 1d237b36..08e44b67 100644
+--- a/tests/test_hollow_kind.py
++++ b/tests/test_hollow_kind.py
+@@ -1537,7 +1537,8 @@ def amount(bed, res, acc):
+     if res in INTEGRATED:
+         return acc.get(res, 0.0)
+     if res in KS.STOCKS:
+-        return bed.gained(res)
++        making = (getattr(sys.modules.get("kinds." + bed.kind) or importlib.import_module("kinds." + bed.kind), "REACH", None) or {}).get("making")
++        return bed.gained(res) + (making(bed).get(res, 0.0) if making else 0.0)     # (what still grows in the machine, by its own file)
+     return bed.made(res) if res in ECO.STORED else bed.learned(res)
+ 
+ 

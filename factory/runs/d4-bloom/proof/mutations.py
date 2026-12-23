@@ -1,0 +1,45 @@
+"""Each guard of the repair broken in turn, in a scratch tree given as argv[1] (never the branch): the own checks must turn red."""
+import re, subprocess, sys
+W = sys.argv[1]; P = W + "/sentient/hollow/dev_bloom.py"
+src = open(P, encoding="utf-8").read()
+M = [
+ ("no stop on fever or blood loss", 'if temp is not None and f_(temp, 37.0) >= HOT:', 'if False:'),
+ ("no stop on blood loss", 'return "loss" if f_(loss) >= LOST else None', 'return None'),
+ ("a tonic for a feverish woman", '            return False                                     # (nor to', '            pass                                     # (nor to'),
+ ("session_done drops what the step gives back", '                self.lend(H, s, n, med, out, now)\n                if ev', '                if ev'),
+ ("wither spoils the bank", 'effect="stock_spoil:bloom:session"', 'effect="stock_spoil:bloom:flask"'),
+ ("draws without ichor", 'return "ichor" if p.get("dry") else ""', 'return ""'),
+ ("draws with every flask ripe, and starts again when one is taken", '        if s["drawing"] and self.waits(dev) == "glass":      # (at once', '        if False:      # (at once', '        if why is None and s["drawing"] and self.waits(dev) == "glass":', '        if False:', ' or h >= glass - 1e-9:', ':'),
+ ("a visit for nothing costs a cycle", 's["h"] < SCARCE_H and not bar', 'False and not bar'),
+ ("the meter reckons again", 'round(clamp(s["set"]), 3) if held', 'round(clamp(CELLS_H * s["h"] * self.drive(hive, dev)), 3) if held'),
+ ("the mark goes at the first growth", 'min(1.0, f_(p.get("wth0")) + REGROWN)', '0.5'),
+ ("chill keeps the mark", 'dev["st"].update(chill=1, wth=-1, col=0.0, sep=0.0)', 'dev["st"].update(chill=1, col=0.0, sep=0.0)'),
+ ("a broken record is left broken", 'elif not sound(p["s"][0]):', 'elif False:'),
+ ("the store is not there", None),
+ ("the lines stay in after a finished cycle", '                    s["lines"] = False\n            return -back, ev', '                    pass\n            return -back, ev'),
+ ("the lines never say they run home", '2 if home else 1', '1'),
+ ("the thorn is never up", 'st["tn"] = 1 if', 'st["tn"] = 0 if'),
+]
+bad = 0
+try:
+    for name, *reps in M:
+        s = src
+        row = None
+        if reps[0] is None:
+            row = open(W + "/sentient/hollow/kspec/bloom.py", encoding="utf-8").read()
+            assert 'stores={"bloom": 3.0}' in row
+            open(W + "/sentient/hollow/kspec/bloom.py", "w", encoding="utf-8").write(row.replace('stores={"bloom": 3.0}', 'stores={}'))
+        else:
+            for a, b in zip(reps[::2], reps[1::2]):
+                assert s.count(a) == 1, (name, s.count(a), a)
+                s = s.replace(a, b)
+            open(P, "w", encoding="utf-8").write(s)
+        out = subprocess.run([sys.executable, "-B", "tests/test_hollow_kind.py", "--kind", "bloom", "--only", "OWN"], cwd=W, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin:/usr/local/bin", "PYTHONDONTWRITEBYTECODE": "1", "FUZZ_SEED": "11"}).stdout
+        red = [l for l in out.splitlines() if l.startswith("FAIL OWN")]
+        bad += not red
+        print("%-5s %s: %d red; %s" % ("RED" if red else "GREEN", name, len(red), (red or [""])[0][10:150]))
+        if row is not None:
+            open(W + "/sentient/hollow/kspec/bloom.py", "w", encoding="utf-8").write(row)
+finally:
+    open(P, "w", encoding="utf-8").write(src)
+print("every mutation caught" if not bad else "%d NOT caught" % bad)
