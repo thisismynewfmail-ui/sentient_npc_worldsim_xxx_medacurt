@@ -38,8 +38,8 @@
 // Into the out dir: <shot>.png; tour.json (what the browser drew on; per shot: draw calls, triangles, programs, the mean
 // frame ms over 30 frames, or over those 6 s hold - the game's own frame with its draw finished, the fps cap lifted while
 // measuring; on SwiftShader an upper bound for a GPU - devices built by tier, batch rows, crowd figures, impostor points,
-// live models, how near the hands of a unit at work come to a captive beside it, devices hidden by deck culling, the
-// camera's deck and visible wells, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the automatic gates
+// live models, how near the hands of a unit at work come to a captive beside it, devices hidden by deck culling and any drawn
+// on a deck the camera does not see, the camera's deck, the decks and wells it sees, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the automatic gates
 // of CLIENT 10.5: browser and shader errors, failed and flagged shots, the hive founded as asked, kinds live, stand-in shots
 // showing crowd figures, deck shots hiding other decks' devices, hands off the captives - each pass, FAIL, FLAGGED or "not
 // judged" with the reason); index.html; review.md (the gates, the content gate, a look section per kind, a checklist per
@@ -97,7 +97,8 @@ function judge(tour) {
   else if (standShots.length) gate(null, `stand-in shots: ${why}: the crowd had nobody to draw up close`);
   const onDecks = made.filter((r) => /^deck\d$/.test(r.group));
   if (onDecks.length) {
-    if (onDecks.some((r) => r.deckCulling)) gate(onDecks.some((r) => r.hiddenByDecks > 0), `deck shots hiding other decks' devices: ${onDecks.filter((r) => r.hiddenByDecks > 0).length} of ${onDecks.length} (${onDecks.reduce((x, r) => x + (r.hiddenByDecks || 0), 0)} devices hidden in all)`);
+    const hid = onDecks.filter((r) => r.hiddenByDecks > 0), stray = onDecks.filter((r) => r.strayDecks > 0);
+    if (onDecks.some((r) => r.deckCulling)) gate(hid.length && !stray.length, `deck shots hiding other decks' devices: ${hid.length} of ${onDecks.length} (${onDecks.reduce((x, r) => x + (r.hiddenByDecks || 0), 0)} devices hidden in all)${stray.length ? '; drawn though on a deck the camera does not see: ' + names(stray, (r) => `${r.name} ${r.strayDecks}`) : ''}`);
     else gate(null, 'deck shots hiding other decks\' devices: no deck culling on this tree (web/js/hollow/decks.js, plan WP-25)');
   }
   const hands = made.flatMap((r) => (r.hands || []).map((h) => Object.assign({ shot: r.name }, h)));
@@ -484,6 +485,7 @@ async function main() {
 
   // ---- in the page: place the camera; the numbers of a frame
   await page.evaluate(C.installHands);
+  await page.evaluate(C.installDecks);
   await page.evaluate(() => {
     const g = window.__boot.game;
     const EYE = 1.62;
@@ -559,8 +561,7 @@ async function main() {
       const D = g.hollow && g.hollow.devices, S = g.hollow && g.hollow.standins, info = g.renderer.info;
       const L = D ? D._list : [];
       const tiers = { 0: 0, 1: 0, 2: 0, 3: 0 };
-      let hidden = 0;
-      for (const d of L) { if (d.vis) tiers[d.tierN] = (tiers[d.tierN] || 0) + 1; if (d.see === false) hidden++; }
+      for (const d of L) if (d.vis) tiers[d.tierN] = (tiers[d.tierN] || 0) + 1;
       let rows = 0;
       for (const b of (D && D._batchList) || []) rows += b.count || 0;
       let live = 0, held = 0, aliens = 0, tend = 0;
@@ -579,13 +580,10 @@ async function main() {
         const K = g.hollow && g.hollow.kindDef ? g.hollow.kindDef(t.k) : null, svc = K && K.service, row = !!(svc && (svc[t.j] || svc._)), q = window.__hands(e.model, inHold.get(at(t.at)));
         if (q.near !== null) hands.push({ unit: e.id, kind: t.k, job: t.j, row, posed: (e.model.chore && e.model.chore.style) || null, near: +q.near.toFixed(3), torso: +q.torso.toFixed(3) });
       }
-      let deck = null;
-      const P = window.__plan;
-      if (P && P.decks) for (const d of P.decks) if (g.player.pos[1] >= d.y0 - 1 && g.player.pos[1] <= d.y1 + 1) deck = d.id;
-      const wells = D && D.decks && typeof D.decks.wellsSeen === 'function' ? D.decks.wellsSeen() : null;
+      const dk = window.__decks(D, window.__plan, g.player.pos[1]);
       return { draws: info.render.calls, tris: info.render.triangles, programs: info.programs ? info.programs.length : null, tiers, batchRows: rows,
-        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hands, hiddenByDecks: hidden,
-        deckCulling: !!(D && D.decks), deck, wells };
+        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hands, deckCulling: dk.culling, hiddenByDecks: dk.hidden,
+        strayDecks: dk.stray, deck: dk.deck, decksSeen: dk.sees, wells: dk.wells };
     };
     // where a device's model stands (its anchor cell + 0.5, moved by its tile geometry's ax: a v2 device can stand metres
     // off its cell) - null until the device is known to the browser

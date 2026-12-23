@@ -1,8 +1,8 @@
 // What the Hollow's picture tools share (hollow_devices_gallery, hollow_people_gallery, hollow_ui_shots, hollow_tour;
 // CLIENT 10, plan WP-27): where they may write, the automatic gates and the exit code they give, the content gate and the
 // other lines of the review.md each writes beside its pictures, the browser's graphics path, the words --found takes,
-// where a unit stands in a picture of its work and how near its hands come to a captive, the effects and the panel states a
-// picture is made of, and the stand-in hive's failing woman. Importing it does nothing: no file, no browser, no Python
+// where a unit stands in a picture of its work and how near its hands come to a captive, what the deck culling shows, the
+// effects and the panel states a picture is made of, and the stand-in hive's failing woman. Importing it does nothing: no file, no browser, no Python
 // (tests/test_hollow_tools.py imports it in plain Node).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -331,6 +331,21 @@ export function installLying() {
     const at = frame.getWorldPosition(new T.Vector3()), mid = body.getCenter(new T.Vector3()), size = body.getSize(new T.Vector3());
     const crown = model.j.head.getWorldPosition(new T.Vector3()).sub(mid), across = size.x > size.z;
     return { x: mid.x - at.x, z: mid.z - at.z, w: size.x, d: size.z, head: across ? (crown.x > 0 ? Math.PI / 2 : -Math.PI / 2) : crown.z > 0 ? 0 : Math.PI };
+  };
+}
+
+// In the page: window.__decks(D, plan, y) - what the deck culling (decks.js, CLIENT 3.7) shows from where the camera is: D the
+// device manager, plan the hive's plan message, y the height of the player's feet. {culling (there is any here), deck (the
+// camera's, 0 the surface; null outside the hive), sees (the decks it sees), wells (the ids of the wells it sees), hidden
+// (devices hidden), stray (devices drawn though the plan puts them on a deck the camera does not see, and in no well it
+// sees: the culling's own word is not taken for it)}
+export function installDecks() {
+  window.__decks = (D, plan, y) => {
+    const K = (D && D.decks) || null, cur = (K && K.cur) || null, all = (D && D._list) || [], P = (plan && plan.decks) || [];
+    const at = (h) => { for (const d of P) if (h >= d.y0 - 1 && h <= d.y1 + 1) return d.id; return null; };
+    const sees = cur ? [0, 1, 2, 3].filter((d) => K.see[d] === 1) : null, wells = cur ? cur.wells.filter((w) => w.seen === true).map((w) => w.id) : null;
+    const stray = cur ? all.filter((d) => { const on = at(d.pos[1]); return d.see !== false && on !== null && !sees.includes(on) && !wells.includes(K.wellOf(d)); }).length : 0;
+    return { culling: !!K, deck: cur && K.deck >= 0 ? K.deck : at(y), sees, wells, hidden: all.filter((d) => d.see === false).length, stray };
   };
 }
 

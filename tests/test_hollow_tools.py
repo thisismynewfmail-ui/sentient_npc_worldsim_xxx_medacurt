@@ -23,7 +23,8 @@ gates again from a report's own numbers and prints the checklist), and the share
   8. A panel's sequence under way, its lock half set or seized and its key half held are that in the browser's real panel
      (the page of tests/test_hollow_panel_client.py), on the tab they are on, with the server's values for it; a state it
      does not come to is no picture. Every effect of the contract (integration 3.5) is sent with the fields it names there;
-     whether it drew anything is told from what the stage does by itself, and its light may not flicker.
+     whether it drew anything is told from what the stage does by itself, and its light may not flicker. What a tour's shot
+     says of the deck culling is read from the real decks.js, and held against the plan.
   9. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
 Node and the server's Python, < 10 s of processor time (what it takes on a machine of its own; a shared one makes the
@@ -331,6 +332,7 @@ def gate_cases():
         (t, [("shots.2.people.standin", 0)], 2, "FAIL: stand-in shots showing crowd figures: 0 of 1"),
         (t, [("shots.2.nobody", True)], 0, "not judged: stand-in shots"),
         (t, [("shots.3.hiddenByDecks", 0)], 2, "FAIL: deck shots hiding other decks' devices: 0 of 1"),
+        (t, [("shots.3.strayDecks", 2)], 2, "FAIL: deck shots hiding other decks' devices: 1 of 1 (4 devices hidden in all); drawn though on a deck the camera does not see: deck1_hall_a 2"),
         (t, [("shots.3.deckCulling", False)], 0, "not judged: deck shots hiding"),
         (t, [("shots.4.hands.0.torso", 0.12)], 2, "but for chores: unjam at the frame, 0.12 m"),
         (t, [("shots.4.hands.0.row", False), ("shots.4.hands.0.near", 0.28)], 2, "but for chores: unjam at the frame, 0.28 m"),
@@ -622,6 +624,18 @@ o.not.seized = (await bring('lk.grille', 'lock', (P) => live(P, { 'lk.grille': {
 o.not.refused = (await bring('a.override', 'hold', (P) => live(P, { 'a.override': { en: false, why: 'Not now.' } }))).why;
 o.not.hidden = (await bring('seq.tamp', 'seq', (P) => { P.scrollEl.rect = { top: 400, left: 0, width: 400, height: 500 }; })).why;
 o.warned = warned;
+// ---- what the deck culling shows, by the real decks.js where it is on the tree: a hive of three decks and the Vital Column
+// down through them; a device on the surface, one on each deck, one in the column at deck 2
+C.installDecks();
+const plan = { t: 'hollow', kind: 'plan', hive: 'hs', gen: 2, rot: 0, ext: [0, 0, 80, 80], surf: 64, decks: [{ id: 1, y0: 50, y1: 56 }, { id: 2, y0: 38, y1: 44 }, { id: 3, y0: 26, y1: 32 }],
+  wells: [{ id: 'column', box: [38, 26, 38, 42, 64, 42], decks: [1, 2, 3] }], portals: [], halls: [], runs: [], stations: [], tanks: [], buds: [] };
+const devs = () => [[10, 64, 10], [12, 50, 12], [12, 38, 12], [12, 26, 12], [40, 38, 40]].map((pos) => ({ pos, vis: {}, see: true }));
+const like = (seen) => ({ cur: { wells: [{ id: 'column', seen }] }, deck: 1, see: Uint8Array.of(0, 1, 0, 0), wellOf: (d) => (d.pos[0] === 40 ? 'column' : null), visible: (d) => d.pos[1] === 50 || (seen && d.pos[0] === 40), update() {} });
+let real = null;
+try { real = await import(process.argv[2] + '/js/hollow/decks.js'); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+const culled = (K, x, y, z, broken) => { K.update({ position: { x, y, z } }); const L = devs(); for (const d of L) d.see = broken ? true : K.visible(d); return window.__decks({ decks: K, _list: L }, plan, y - 1.62); };
+o.decks = { like: [culled(like(false), 12, 52, 14), culled(like(true), 33, 52, 40), culled(like(false), 12, 52, 14, true)], none: window.__decks({ _list: devs() }, plan, 50.4), real: null };
+if (real) { const K = new real.Decks({}, null); K.onPlan(plan); o.decks.real = [culled(K, 12, 52, 14), culled(K, 33, 52, 40), culled(K, 12, 52, 14, true)]; }
 process.stdout.write(JSON.stringify(o));
 process.exit(0);
 """
@@ -668,6 +682,14 @@ def states_checks(o, tabs):
     n = o["not"]
     check("drew no" in (n["gone"] or "") and "did not come to it" in (n["seized"] or "") and "did not come to it" in (n["refused"] or "") and "out of sight" in (n["hidden"] or ""),
           "a part that is not there, a lock already seized, a key not offered, a part out of sight: no picture, and why (%s)" % n)
+    d = o["decks"]
+    want = [{"culling": True, "deck": 1, "sees": [1], "wells": w, "hidden": h, "stray": n} for w, h, n in (([], 4, 0), (["column"], 3, 0), ([], 0, 3))]
+    check(d["like"] == want and d["none"] == {"culling": False, "deck": 1, "sees": None, "wells": None, "hidden": 0, "stray": 0},
+          "the tour reads the camera's deck, the decks and wells it sees and what is hidden, and finds what is drawn on a deck it does not see (%s, %s)" % (d["like"], d["none"]))
+    if d["real"] is None:
+        print("skipped: the same by the deck culling itself: no web/js/hollow/decks.js on this tree")
+    else:
+        check(d["real"] == want, "... and the same by the real decks.js (%s)" % d["real"])
     check(tabs and tabs["all"] and tabs["first"] and tabs["other"] and not any(tabs["blank"].values()) and tabs["v1"] == {},
           "the server's values for every tab of a panel, none of its widgets blank; opened on one, the others have none (%s)" % tabs)
 
@@ -737,7 +759,7 @@ def main():
             told = [(h["pv"], '"failing": "blood loss"' in h["shown"] if h["pv"] == 2 else '"failing": "blood"' in h["shown"] or '"ease": "blood"' in h["shown"]) for h in held if h]
             check(len(told) == 2 and all(ok for _, ok in told), "the panel the game sends for her says the same: %s" % (["v%d%s" % (pv, "" if ok else " does not") for pv, ok in told],))
             check(p.returncode == 0 and out.get("berth") is None and out.get("nexus") is None, "no failing panel for a recovery kind the floor never eases, nor for one that holds nobody (%s, %s)" % (out.get("berth"), out.get("nexus")))
-            print("-- 8: a panel in each state")
+            print("-- 8: a panel in each state, the effects, the decks")
             states_checks(states.result(), out.get("tabs"))
         print("-- 9: the Python they run")
         for t in TOOLS + (COMMON,):
