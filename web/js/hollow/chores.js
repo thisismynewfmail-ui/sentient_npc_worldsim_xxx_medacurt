@@ -231,7 +231,9 @@ function guess(q, q0, lo, hi) {
   const A = SA[0], L = SA[1], tx = SA[2], ty = SA[3], tz = SA[4];
   const d = Math.max(1e-3, Math.sqrt(tx * tx + ty * ty + tz * tz)), b = Math.sqrt(L * L + 0.09);
   const ce = Math.max(-1, Math.min(1, (A * A + b * b - d * d) / (2 * A * b))), ca = Math.max(-1, Math.min(1, (A * A + d * d - b * b) / (2 * A * d)));
-  const x = Math.atan2(-tz, -ty) - Math.acos(ca), e = Math.PI - Math.acos(ce);
+  let sw = Math.atan2(-tz, -ty);
+  if (sw < -Math.PI / 2) sw += TAU;                                    // (above the shoulder and a little behind it: up past the front, not down the back)
+  const x = sw - Math.acos(ca), e = Math.PI - Math.acos(ce);
   q[0] = x < lo[0] ? lo[0] : x > hi[0] ? hi[0] : x;
   q[1] = q0[1]; q[2] = q0[2];
   q[3] = e < lo[3] ? lo[3] : e > hi[3] ? hi[3] : e;
@@ -456,9 +458,9 @@ function stylePose(style) {
 // point well above the shoulder (OVER) it is not taken at the hip but at the shoulder - the bare hand goes up there, close to the
 // body, and draws it, already pointing up - and put away there again.
 // VH, VT: the most a hand, a long tool's tip, is moved (m/s); AH, AT: how it gathers and loses speed (m/s2); RISE: this near
-// the height it begins to go out; JUMP: a target this far from the last is another point; QV: the most a joint of the arm turns (radians a second); FOLD: the cosine of the elbow's
+// the height it begins to go out; JUMP: a target this far from the last is another point; QV: the most a joint of the arm turns (radians a second); STUCK: an arm left this far from its hand's place at the point is solved afresh; FOLD: the cosine of the elbow's
 // furthest bend counted on; OFF, DIP: the furthest past its point, over or under it, a tip is held when the folded arm cannot bring it nearer
-const VH = 2, VT = 3, AH = 13, AT = 18, RISE = 0.1, JUMP = 0.25, FOLD = Math.cos(2.4), OFF = 0.04, DIP = 0.15, OVER = 0.3, QV = 9;
+const VH = 2, VT = 3, AH = 13, AT = 18, RISE = 0.1, JUMP = 0.25, FOLD = Math.cos(2.4), OFF = 0.04, DIP = 0.15, OVER = 0.3, QV = 9, STUCK = 0.15;
 // a hand's state (o.hR, o.hL): its height and the speed of that, how far out it is (0 in the column .. 1 at the point) and that speed, the
 // point (3), what is left of an offset (3), seconds out and seconds at the point, out or home, coming in first (another point), its tool's
 // length, the crate's way down, its tool drawn at the shoulder
@@ -496,7 +498,7 @@ function chestOf(c, B) {
 // the hand being moved: HV 0-2 its shoulder, 3 the folded arm's least reach (to the working end), 4 how far forward its column may be, 5 its side (+1
 // right, -1 left), 6 its tool's length, 7 the height it rests at, 8 the skin pixel (metres), 9 above (+1) or below (-1) the shoulder, 10 its tool points up;
 // its column at the height CO[2]: CO[0] forward, CO[1] to the side; EP the point as the hand can have it; WE a working end
-const HV = new Float64Array(11), CO = new Float64Array(3), EP = new Float64Array(3), WE = new Float64Array(3), QR = new Float64Array(4), WO = new Float64Array(6);
+const HV = new Float64Array(11), CO = new Float64Array(3), EP = new Float64Array(3), WE = new Float64Array(3), QR = new Float64Array(4), QP = new Float64Array(4), QF = new Float64Array(4), WO = new Float64Array(6);
 // the working end of the arm turned q (SA: its lengths) from the shoulder at SH[i], the unit's frame -> WE
 function endOf(q, i) {
   grip(q);
@@ -562,7 +564,7 @@ function stateOf(o) {
     o.sR = new Float64Array(4); o.sL = new Float64Array(4); o.mv = new Float64Array(5); o.at = new Float64Array(3); o.pt = new Float64Array(3);
     o.app = undefined; o.ph = 0.5; o.kc = 0.5; o.done = 0; o.wait = 0.5; o.go = 0.5; o.tool = 0.5; o.pu = 0.5; o.hand = 1;
     o.far = false; o.past = false; o.res = ''; o.job = undefined; o.last = 'tend'; o.on = false; o.snap = o.snap === true; o.anew = true; o.low = false; o.ready = false;
-    o.regrip = false; o.high = false; o.turn = false; o.tip = 0.5; o.tl = 0.5; o.over = 0.5; o.cy = 0.5; o.tip = 0; o.tl = 0; o.over = 0;
+    o.regrip = false; o.high = false; o.turn = false; o.tip = 0.5; o.tl = 0.5; o.over = 0.5; o.cy = 0.5; o.hy = NaN; o.tip = 0; o.tl = 0; o.over = 0;
   }
   return o;
 }
@@ -750,6 +752,8 @@ export function chorePose(m, p, s, T, dt, out, anc) {
     const shH = (hipsY + B.hipsH + B.waistH + B.chestH - 1.5) * S;
     const dx = H.rf, dy = H.ru - shH, dz = H.rs, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = (tool + 0.12) / d;
     H.lf = H.rf - dx * k; H.lu = H.ru - dy * k; H.ls = H.rs - dz * k - 0.06;
+    // (before the shoulder, not beside it: a hand cannot come up there but behind the elbow)
+    const lm = H.rf < 0.3 ? H.rf : 0.3; if (H.lf < lm) H.lf = lm;
   }
   let lean = H.lean, high = false;
   if ((H.nR === 1 || (style === 'guide' && H.nL === 1)) && !moving) {
@@ -767,12 +771,14 @@ export function chorePose(m, p, s, T, dt, out, anc) {
   if (style !== 'lift' && style !== 'carry' && style !== 'watch') cy += clamp(-Math.atan2(sd, Math.max(0.25, f)) * 0.5, -0.45, 0.45);
   if (tool > 0 && !moving) {
     // a point nearer the shoulder than the folded arm brings a long tool's tip: the shoulder is drawn back from it, the chest turned
-    const a = (B.upperArm - 1.5) * S, l = (B.lowerArm - 1.3) * S + tool, r2 = (a * a + l * l + 2 * a * l * FOLD) * 1.08, th = TI[0];
-    const Ts = (B.waistH + B.chestH - 1.5) * S, sf = Ts * Math.sin(th), su = (hipsY + B.hipsH) * S + Ts * Math.cos(th), ct = Math.cos(th), st = Math.sin(th);
-    for (let i = 0; i < 12 && cy > -0.8; i++) {
-      const n = shX * Math.sin(cy), df = f - sf - n * ct, du = u - su + n * st, ds = sd - shX * Math.cos(cy);
+    const a = (B.upperArm - 1.5) * S, l = (B.lowerArm - 1.3) * S + tool, r2 = (a * a + l * l + 2 * a * l * FOLD) * 1.08, Ts = (B.waistH + B.chestH - 1.5) * S;
+    let th = TI[0], back = 0;
+    for (let i = 0; i < 18 && (cy > -0.8 || back < 0.25); i++) {
+      // (turned as far as it goes: leant back from it as well)
+      if (cy <= -0.8) { back += 0.05; lean -= 0.05; th -= 0.05; }
+      const sf = Ts * Math.sin(th), su = (hipsY + B.hipsH) * S + Ts * Math.cos(th), ct = Math.cos(th), st = Math.sin(th), n = shX * Math.sin(cy), df = f - sf - n * ct, du = u - su + n * st, ds = sd - shX * Math.cos(cy);
       if (df * df + du * du + ds * ds >= r2) break;
-      cy -= 0.1;
+      if (cy > -0.8) cy -= 0.1;
     }
     // (turned so, the other shoulder is the nearer one: its hand hangs, it would have to go past the point)
     o.turn = cy < (o.turn ? -0.25 : -0.4);
@@ -845,6 +851,8 @@ export function choreArms(m, c, dt, o, on, swap, yaw, wp) {
   } else mv[4] = 0;
   // (the shoulder drawn back from a point too near for a long tool stays back until the tool is in from it)
   { const g = o.hR; if (g[OUT] === 1 && g[TL] > 0 && g[X] > 0.02 && (!on || swap || g[IN] === 1)) { if (fin(o.cy)) c.chestY = o.cy; } else o.cy = num(c.chestY); }
+  const hy = num(c.hipsY), sink = Math.abs(hy - (fin(o.hy) ? o.hy : hy)) * S * 4;
+  o.hy = hy;
   chestOf(c, B);
   HV[8] = S; HV[9] = o.pu >= SH[1] * S ? 1 : -1;
   const key = m.toolKey, long = key && has(TOOL_LEN, key) ? TOOL_LEN[key] : 0;
@@ -978,11 +986,20 @@ export function choreArms(m, c, dt, o, on, swap, yaw, wp) {
     if (LO_A[3] < elMin) LO_A[3] = elMin;
     if (snap || !fin(q[0]) || !fin(q[1]) || !fin(q[2]) || !fin(q[3])) guess(q, Q0, LO_A, HI_A);
     else {
-      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it)
-      const most = QV * h;
+      // (no joint turns faster than an arm does: folded close to the shoulder, a small step of the hand can ask for half a turn of it -
+      // but as fast as the body goes down or up over it: a unit rising from a squat takes its hands with it, not out before it)
+      const most = QV * h + sink;
       for (let a = 0; a < 4; a++) { const l = q[a] - most, u1 = q[a] + most; if (l > LO_A[a]) LO_A[a] = l < HI_A[a] ? l : HI_A[a]; if (u1 < HI_A[a]) HI_A[a] = u1 > LO_A[a] ? u1 : LO_A[a]; }
     }
+    for (let a = 0; a < 4; a++) QP[a] = q[a];
     solve(q, Q0, LO_A, HI_A, snap ? 16 : h > 0.05 ? 10 : 6);
+    if (tl === 0 && st[HELD] > 0.06 && SA[5] * S > STUCK) {
+      // (folded into a corner of its limits, a bare arm can be left there by small steps: solved afresh, and turned that way if it is much the better)
+      const was = SA[5], lo = R ? LO_R : LO_L, hi = R ? HI_R : HI_L, most = QV * h;
+      guess(QF, Q0, lo, hi);
+      solve(QF, Q0, lo, hi, 10);
+      if (SA[5] < 0.5 * was) for (let a = 0; a < 4; a++) { const d = QF[a] - QP[a]; q[a] = QP[a] + (d > most ? most : d < -most ? -most : d); }
+    }
     if (R) { c.shRX = q[0]; c.shRY = q[1]; c.shRZ = q[2]; c.elR = q[3]; } else { c.shLX = q[0]; c.shLY = q[1]; c.shLZ = q[2]; c.elL = q[3]; }
     // there? (a hand that cannot quite get there: after a moment)
     if (mode === 1 && !lowNow) {
@@ -1012,6 +1029,6 @@ export function choreArms(m, c, dt, o, on, swap, yaw, wp) {
 // the hands let go of at once (the unit struck down, seated, held): what the pose says of its arms is drawn
 export function choreDrop(o) {
   if (!o || !o.tg) return 0;
-  o.hR[OUT] = 0; o.hL[OUT] = 0; o.hR[HIGH] = 0; o.res = ''; o.on = false; o.go = 0; o.low = false; o.ready = false; o.regrip = false; o.high = false; o.snap = false; o.mv[4] = 0;
+  o.hR[OUT] = 0; o.hL[OUT] = 0; o.hR[HIGH] = 0; o.res = ''; o.hy = NaN; o.on = false; o.go = 0; o.low = false; o.ready = false; o.regrip = false; o.high = false; o.snap = false; o.mv[4] = 0;
   return 0;
 }
