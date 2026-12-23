@@ -1,8 +1,6 @@
 # Grading Carousel (`carousel`)
 
-Status: planned, wave D3 (WP-D3.1). Its row (`sentient/hollow/kspec/carousel.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+Status: built (WP-D3.1). The wheel is one number, its phase; every reading, every push and every exit is worked out from it.
 
 The Hollow call it Ithaerek-Varr, "the turning that weighs".
 
@@ -12,21 +10,54 @@ A wheel of six ribbed cradle-plates turning in heavy swings past six stations: w
 What it learns of a woman decides which hall she goes to.
 
 The factory's sorting brain, made visible. Every newcomer - and every captive again after three game days in rotation
-(two in archive hives) - stands on one of six cradle-plates round the rim of a wheel 5 m across that turns in heavy
-ratchet swings past six stations whose bone arms unfold from the dome: the plate (height and weight: build); the lancet
-hollows (a drop from each fingertip climbs a glass thread: blood type, haemoglobin, platelets, titre, marrow readiness);
-the breath horn and grip bulb (stamina, voice); the startle bell (a sharp sound behind her and how fast she settles:
-nerve - and every new subject teaches the Reapers how people flinch); the lantern pane (a schematic of her bones and
-heartbeat drawn on glass beside her: the anatomy study); the bander (a chitin bracelet over her sleeve, twin to a vial
-on the Tally Spindle). What it learns is the ledger the Cantor allocates by; the wheel then delivers her to the out-gate
-of the work she fits, doing a Keeper's sorting walk itself. Her resistance bites: a weak grip or a short breath,
-whispered from cradle to cradle, lowers her grade, and the hive learns to re-test the suspected.
+(two in archive hives) - stands on one of six cradle-plates near the rim of a black disc six metres across. A mast of
+vertebrae goes up through its middle and never turns; six long bone arms hang folded from the mast's crown, and each
+unfolds only over a plate with a woman on it. The disc turns sixty degrees at a time, 6 swings a game hour (times the
+Lung's rhythm and the deck's power): six swings are one grading.
+
+| station | what happens | what the hive reads |
+|---|---|---|
+| plate | the disc under her feet dips and settles | build |
+| lancets | five drops climb five glass threads | blood type, haemoglobin, platelets, titre, marrow |
+| horn and grip | one long breath, one squeeze of a bulb | stamina, voice |
+| bell | a clapper behind her says when it likes | nerve |
+| pane | lines of light on glass beside her | mind; the anatomy study |
+| bander | a soft bracelet over her sleeve | her place in the Tally |
+
+A reading is as sure as the dial and the dwell that took it. Where it is too unsure the Cantor takes the middle of all
+women instead. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
+
+## The chain behind it
+
+Climbers on the Endless Stair turn the line shaft; the shaft turns the disc. Under a torque of 0.3 the disc moves at a
+third of the pace, and only with a Keeper leaning on the capstan (chore `turn`); in the player's sight with no Keeper
+there it stands. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
+subject a reflex (only if the bell rang for her) and a line of anatomy (only if the pane was lit).
+
+## What she can do
+
+Falter: shallow breath, a slack grip, a stare at the wrong lamp. Stamina, voice and nerve then read low, times
+(1 - 0.35 falter), and she goes somewhere gentler. A second reading that disagrees with the first is noted in her entry.
+Women on neighbouring plates whisper it to each other over the rail. Her other modes: endure, watch, plead, panic.
+
+## What a player can do
+
+* **Halt** it: it stops at the next station until a Keeper restarts it. **Mute** the bell: no fright, no nerve reading,
+  no reflex, until a Wright finds the wrap.
+* **Four dials**, each only downward: lancets 5 to 1, horn and grip 1 to 0.4, bell 1 to 0.2. Less asked, less learned.
+* **Let her down:** lock the ratchet, wait while the wheel swings to rest, open her cuffs, lower her plate. Or hold
+  "Trip her cuffs".
+* **Cloud** her entry: the hive no longer trusts what it knew of her. **Jam** the empty wheel: nobody in the hive is
+  graded until a Wright has cleared it. **Take a band:** a spare, four a game day.
+
+Clues: beads of amber at the pawl are the lock, red ones a jam; the bell's clapper hangs wrapped when it is muted; the
+seam under the rim is the deck's power; a slow, even swing means somebody is pushing.
 
 ## Where and how
 
 * **Place:** deck 1 (the Fold): the Intake Hub, a domed round hall at the end of the Intake Lane with six out-gates in
   its wall (the Tally Spindle's count-room opens off it).
-* **Places and pose:** 6, standing (back to a ribbed cradle-plate on the turning wheel, wrists in loose cuffs at her
+* **Places and pose:** 6, standing (back to a ribbed cradle-plate on the turning wheel, wrists in loose bracelets at her
   sides, feet on the weighing plate; positions turn with the wheel's angle).
 * **Tended by:** Keepers (load at the hub, receive at the out-gates), Wrights (lancets, bells, re-tests), the Cantor
   (reads the ledger).
