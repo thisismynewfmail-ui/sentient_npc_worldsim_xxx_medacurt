@@ -55,8 +55,8 @@ function couch(k, q, far, bone, chitin, sinew) {
     // the ribs that hold it: from under the seat out, up beside the back, in at the head
     B.push(ribBand([[s * 0.05, 0.3, 0.1], [s * 0.27, 0.36, 0.0], [s * 0.42, 0.52, 0.24], [s * 0.43, 0.86, 0.5], [s * 0.22, 1.1, 0.78]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
     // the armrest: a rib that comes down over its end like a claw, on a post, its top wrapped where the wrist lies
-    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.4, 0.66, 0.42], [s * 0.45, y - 0.05, 0.2], [s * 0.4, y, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.05, -0.41], [s * 0.35, y - 0.15, -0.43]];
-    B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.88 * Math.pow(t, 5)), { radial: far ? 4 : 6, nseg: far ? 4 : 11, cap: true, q: 1 }), longBone([s * 0.41, 0.5, 0.2], [s * 0.4, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
+    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.4, 0.66, 0.42], [s * 0.45, y - 0.05, 0.2], [s * 0.4, y, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.01, -0.4], [s * 0.345, y - 0.075, -0.46]];
+    B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.92 * Math.pow(t, 4)), { radial: far ? 4 : 6, nseg: far ? 4 : 11, cap: true, q: 1 }), longBone([s * 0.41, 0.5, 0.2], [s * 0.4, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
     S.push(sweep([[s * 0.385, y + 0.002, 0.03], [s * 0.365, y + 0.02, -0.1], [s * 0.35, y + 0.016, -0.28]], (t) => 0.05 * (0.8 + 0.3 * Math.sin(Math.PI * t)), { radial: far ? 4 : 6, nseg: far ? 2 : 4, cap: true, q: 1, profile: FLAT(0.45), up: [1, 0, 0] }));
   }
   // the foot rail, and the two struts it grows on
