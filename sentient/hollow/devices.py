@@ -1131,8 +1131,8 @@ def lethal_step(b, step, exertion=0.0):
     """The vital one body step of `step` clock seconds could carry to its lethal line, else None - judged on the worst:
     bleeding on at its rate for the whole step, thirst and hunger at full at once, the oxygen falling straight to where
     the blood loss sends it.  (The core temperature is held elsewhere: the halls clamp it before and after every step,
-    and in the BODY_STEP clock seconds a step has at most no body drifts from the band to 28 or 43 C - in a step twenty
-    times as long it would.)"""
+    and in the BODY_STEP clock seconds a step has at most no body drifts from the band to 28 or 43 C - in one a
+    hundred times as long it would: her body's small surplus of heat, a straight line.)"""
     gh = max(0.0, step) / GAME_HOUR
     bmax = max(1.0, _f(b.blood_max, 1.0))
     loss = clamp(_f(b.blood_loss) + max(0.0, _f(b.total_bleed())) * max(0.0, step) / bmax)

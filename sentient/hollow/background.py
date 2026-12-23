@@ -48,6 +48,7 @@ except through a kind's own bg hook.
     pending(hive, nid), cancel(H, hive, nid)   her pending move / dropped with its reservation
     io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
     io_step(H, hive, now)   the queue's work this beat, within what the beat's budget has left
+    forget(hid=None)        what is kept in memory of a hive (or of every one) let go: its queue, its budget, its order
     io_moves(H, hive)       the allocator's bg budget a decision (5.10): what the beats can land, at most IO_MOVES
     legs(H, hive, frm, to)  LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate (BLOCK_S a
                             block walked, DECK_S a deck crossed at the hive's column)
@@ -826,6 +827,19 @@ def queued(hive, key=None):
     if e is None or e["hive"] is not hive:
         return False if key is not None else 0
     return key in e["k"] if key is not None else len(e["q"])
+
+
+def forget(hid=None):
+    """What this module keeps in memory of the hive `hid` - or, None, of the whole world - let go: the cursor's order, the
+    I/O queue, the beat's budget and the last beat's count.  Each holds the hive's record, so a world unloaded or a hive
+    gone stays in memory until this is called.  Operations still queued are dropped with the queue (their hive is not
+    there to work on; a caller tries again).  Nothing of the record itself changes, and a hive forgotten while it lives
+    begins these afresh at its next beat.  Any number of times."""
+    for kept in (_ORD, _IOQ, _BUD, LAST):
+        if hid is None:
+            kept.clear()
+        else:
+            kept.pop(hid, None)
 
 
 def io_step(H, hive, now=None):

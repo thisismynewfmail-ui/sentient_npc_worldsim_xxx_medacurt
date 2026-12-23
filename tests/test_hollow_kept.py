@@ -17,6 +17,7 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     small       lower_end never rounds up; devices.REFUSED keeps its words by kind
     last_word   no tick after session_done; a session capped by volume alone is refused
     long_step   a held body steps BODY_STEP at most, whatever time was saved up
+    forgotten   background.forget lets go of a hive, or of the whole world
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_kept.py [section ...]
 """
@@ -916,7 +917,20 @@ def long_step():
                 ok = seen and top <= most + 1e-6 and hot < 41.0 and all(x[2] for x in seen) and n.alive
                 if not ok or par == 1:
                     check(ok, "%s, parity %d: %d steps, %.0f clock s, the longest %.1f s, the hottest %.2f C" % (kind, par, len(seen), ran, top, hot))
-        # the worst a step can do: hot, exerted, wrapped up
+        # the worst a step can do, over every exertion and dress - and what one saved-up step of 1000 s does
+        def worst(secs, cold=False):
+            out = []
+            for i in range(41):
+                for w in (0.0, 0.5, 0.9, 1.3, 1.6, 2.0, 3.0):
+                    b = BD.Body(sex="f", age=30.0)
+                    b.temp = 35.9 if cold else 37.7
+                    tick0(b, secs, dict(D.HIVE_ENV, warmth=w, exertion=i / 40.0), secs / 50.0)
+                    out.append(b.temp)
+            return min(out) if cold else max(out)
+        check(worst(most) < 39.0 and worst(most, True) > 34.0, "from the band's edges, one step of BODY_STEP at any exertion, "
+              "in any dress: %.2f C at most, %.2f at least" % (worst(most), worst(most, True)))
+        check(worst(1000.0) > 43.0, "(a step of 1000 s would reach %.2f C)" % worst(1000.0))
+        # hot, exerted, wrapped up; and cold
         b = BD.Body(sex="f", age=30.0)
         b.temp, b.adrenaline = 37.7, 1.0
         tick0(b, most, dict(D.HIVE_ENV, warmth=2.0, exertion=1.0), most / 50.0)
@@ -926,6 +940,49 @@ def long_step():
         check(b.temp > 30.0, "the coldest: %.2f C" % b.temp)
     finally:
         BD.Body.tick = tick0
+
+
+@section
+def forgotten():
+    """background.forget lets go of all it keeps of a hive, or of every one, and a hive forgotten alive goes on."""
+    import gc
+    import weakref
+    from sentient.hollow import background as BG
+
+    class Rec(dict):                                         # (a dict that can be watched)
+        __slots__ = ("__weakref__",)
+
+    def beaten(hid):
+        H = HS.stand_h()
+        hive = Rec(HS.v2_hive(H, kinds=("frame", "loom")))
+        hive["id"] = hid
+        H.hives = {hid: hive}
+        BG.io(H, hive, "k", lambda: None)
+        BG.cursor(H, hive, 20.0, H.now())
+        return H, hive
+    kept = (BG._ORD, BG._IOQ, BG._BUD, BG.LAST)
+    BG.forget()
+    H, hive = beaten("ha")
+    H2, other = beaten("hb")
+    check(all("ha" in k for k in kept[1:]) and BG.queued(hive) == 1, "a hive beaten is kept (%s)" % [sorted(k) for k in kept])
+    BG.forget("ha")
+    BG.forget("ha")
+    check(not any("ha" in k for k in kept) and BG.queued(other) == 1, "forget(hid): that one only, however often")
+    BG.cursor(H, hive, 20.0, H.now() + 20.0)
+    check(BG.io(H, hive, "k", lambda: None) and BG.io_step(H, hive, H.now() + 40.0) == 1, "forgotten alive, it goes on")
+    ref = weakref.ref(hive)
+    del H, hive
+    gc.collect()
+    held = ref() is not None
+    BG.forget()
+    BG.forget()
+    try:
+        from sentient.hollow import economy as ECO
+        ECO.forget()
+    except Exception:
+        pass
+    gc.collect()
+    check(not any(kept) and ref() is None, "forget(): nothing kept, and the record leaves memory (held before: %s)" % held)
 
 
 def main():
