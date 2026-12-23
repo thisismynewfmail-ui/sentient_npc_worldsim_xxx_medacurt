@@ -9,8 +9,11 @@
 
 KINDS lists the modules the loaders merge, at import: captive_lines.load_klines (LINES, THOUGHTS), captive_mind.load_klines
 (PERSONA, WORDS, PAINS) and panel_text.load_klines (DONE, LOG).  Each loader checks a module before it merges it (its
-own kind's keys only, plain one-line strings) and refuses it with a ValueError naming it.  WP-31 appends the 33 stubs;
-each device package fills its own module.
+own kind's keys only, plain one-line strings) and refuses it with a ValueError naming it.  A stub's module is empty: each
+device package fills its own.
 """
 
-KINDS = ("galvanic",)
+KINDS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
+         "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
+         "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
+         "mirrorhands", "throatway", "vigil", "ganglion")

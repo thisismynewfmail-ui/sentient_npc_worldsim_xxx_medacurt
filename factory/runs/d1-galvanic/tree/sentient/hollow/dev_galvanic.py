@@ -22,14 +22,15 @@ from . import kindspec as KS
 from . import panel as P
 from . import panel_math as PM
 from . import panel_text as T
-from .dev_basic import from_spec
+from .dev_basic import DIRS, from_spec
 from .dev_cradle import f_, fx, has_caste, med_of, sm_med, tell, unseen
-from .devices import Kind, hive_hand, register
+from .devices import Kind, hive_hand, register, yaw_of
 from .kspec.galvanic import ROW
 from .panel import Alarm, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
 GH = KS.GAME_HOUR
+SEAT_H, SEAT_FWD = 0.64, 0.16                    # her seat: over the floor, and before the middle of its cell (m)
 SEATS = 8
 CELL = ROW["makes"]["power"]
 STRAIN_H = ROW["med"]["strain"]["in"]           # strain a game hour, under the taper
@@ -106,7 +107,8 @@ class Line:
     """The string as it is now, read once: seats (the ledger's entries by seat), med, kinds (state), live (the cells),
     q (their qualities), who (the seat whose will holds it open), up (it runs), share, help (seat -> whom she
     helps), ease (what the warm cushions leave of the draw)."""
-    __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "who", "up", "share", "help", "ease")
+    __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "who", "up", "share", "help", "ease",
+                 "loads", "fac")
 
     def __init__(self, hive, dev, lst):
         self.hive, self.dev = hive, dev
@@ -131,6 +133,7 @@ class Line:
                     near = [min(near, key=lambda j: (self.q[j], -f_(self.med[j].get("strain")), j))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
         self.ease = 1.0 - WARM_K * warm_f(dev)
+        self.loads = self.fac = None                    # (made once, when first asked for)
 
     def quiet(self):
         """Is it still dark after a refusal?  Whoever bridges or frees the woman who holds it open does not close it on the
@@ -154,10 +157,13 @@ class Line:
     def factor(self):
         """What the current is multiplied by: the relays, the salt, the hive's rhythm - and, with none of them in the
         world, what their wills cost it on the whole."""
+        if self.fac is not None:
+            return self.fac
         nerve = max(0.0, min(1.0, f_(ECO.level(self.hive, "nerve", self.dev), 1.0)))
         f = (0.85 + 0.15 * nerve) * salt_f(self.dev) * f_(self.dev.get("mx"), 1.0)
         if self.live and not any(self.seats[i]["world"] for i in self.live):
             f *= 1.0 - OPEN_BG
+        self.fac = f
         return f
 
     def output(self, h=0.0):
@@ -166,7 +172,9 @@ class Line:
             return 0.0
         q = [self.q[i] for i in self.live]
         if h > 0.0:
-            s = [(self.med[i], tire(f_(self.med[i].get("strain")), self.load(i), h)[0]) for i in self.live]
+            if self.loads is None:
+                self.loads = [self.load(i) for i in self.live]
+            s = [(self.med[i], tire(f_(self.med[i].get("strain")), k, h)[0]) for i, k in zip(self.live, self.loads)]
             q = [quality(m, x) for m, x in s if x < SHUNT - 1e-6]
         return PM.galvanic_power(q) * self.factor()
 
@@ -271,7 +279,7 @@ class Board:
 
     def ahead(self):
         """The string's power over the next twelve hours if nobody is moved: the taper is the curve's fall."""
-        return {"pts": [[h, round(self.ln.output(float(h)), 3)] for h in range(0, 13, 2)], "now": 0}
+        return {"pts": [[h, round(self.ln.output(float(h)), 3)] for h in range(0, 13, 3)], "now": 0}
 
     def sat(self):
         ln = self.ln
@@ -364,6 +372,14 @@ class Galvanic(Kind):
     def st0(self, dev):
         return {"on": True, "cur": 0.0, "cells": 0, "br": (1 << SEATS) - 1, "open": 0, "pile": 0.0, "q": [0.0] * SEATS}
 
+    def body_at(self, dev, slot, n=None):
+        """On her seat's surface: over its block's 0.625 m, a little before the cell's middle so that her shins hang clear
+        of it (pose_galvanic.js SEAT is the same)."""
+        sc = dev.get("sc")
+        c = sc[slot] if isinstance(sc, list) and 0 <= slot < len(sc) else dev["a"]
+        f = int(c[3] if len(c) > 3 else dev.get("f", 0)) & 3
+        return [c[0] + 0.5 + DIRS[f][0] * SEAT_FWD, c[1] + SEAT_H, c[2] + 0.5 + DIRS[f][1] * SEAT_FWD], yaw_of(f)
+
     def line(self, H, hive, dev):
         return Line(hive, dev, (ECO.occ_of(H, dev) or {}).get(dev.get("id")))
 
@@ -433,7 +449,7 @@ class Galvanic(Kind):
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         med, pr = sm_med(sm), dev.get("proc") or {}
         # the loads of this step, as the string stood when it began: whoever is reckoned first is not off it for the rest
-        ld = pr.get("ld") if pr.get("ldt") == round(now, 3) else None
+        ld = pr.get("ld") if f_(pr.get("ldt"), -1.0) >= now - 0.01 else None
         worked = self._draw(ld[slot] if ld else self.line(H, hive, dev).load(slot), med, dtc / GH)
         if worked > 0.0:
             p = seat(dev, slot)
@@ -472,24 +488,24 @@ class Galvanic(Kind):
         st["open"] = 1 if ln.who is not None or not ln.on or ln.quiet() else 0
         st["q"] = [round(v, 1) for v in ln.q]
         pr["dl"] = [round(ln.drain(i), 2) for i in range(SEATS)]
-        pr["kl"], pr["ld"] = ln.kinds, [round(ln.load(i), 6) for i in range(SEATS)]
+        pr["kl"] = ln.kinds
         # a deck short of its bank eats the current before the pile sees it (the battery's cells are the economy's)
         top = min(1.0, f_(ECO.power_at(hive, dev), 1.0) / 0.6) / (NOMINAL * PILE_FULL_AT)
         v, k = f_(st.get("pile")), 1 if h <= 0.1 else min(96, int(h * 4.0) + 1)
         for j in range(k):
             if k > 1:                       # (a long step, out of the world: along the way her strain will go)
-                gen = ln.output((j + 0.5) * h / k)
+                gen = ln.output((j + 1) * h / k)
             full = min(1.0, gen * top)
             v = min(full, v + PILE_IN * h / k) if v < full else max(full, v - PILE_OUT * h / k)
         st["pile"] = v
-        return ln.who
+        return ln
 
     def work(self, H, hive, dev, dtc, now):
         pr = dev.setdefault("proc", {})
         if f_(pr.get("quiet")) > 0.0:
             pr["quiet"] = max(0.0, f_(pr["quiet"]) - dtc / GH)
-        who = self._show(H, hive, dev, dtc / GH)
-        pr["ldt"] = round(now, 3)
+        ln = self._show(H, hive, dev, dtc / GH)
+        who, pr["ld"], pr["ldt"] = ln.who, [round(ln.load(i), 6) for i in range(SEATS)], round(now, 3)
         nid = (dev.get("occ") or [None] * SEATS)[who] if who is not None else None
         if nid != pr.get("opener"):
             pr["opener"] = nid

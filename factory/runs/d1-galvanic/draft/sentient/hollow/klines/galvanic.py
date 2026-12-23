@@ -115,7 +115,7 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit in a Galvanic String, the third or the sixth of eight women in a row, each in a tall half-shell of dark ribbed resin on a "
-           "stool of bone. A strap crosses your lap. Your forearms rest in their dry sleeves on two sealed cushions and your palms on two "
+           "stool of bone. Your forearms rest in their dry sleeves on two sealed cushions, a soft strap over each, and your palms on two "
            "ribbed plates. Nothing hurts and you feel nothing pass; you only grow tired, hour by hour, as if you had been carrying water. "
            "Overhead a black braided cord runs from shell to shell and a green light travels along it to a tall pile at the end. The light is "
            "only as strong as the most tired of you. You can lean toward the weaker woman beside you and take part of her weight on "
@@ -127,14 +127,14 @@ WORDS = {
     "open": "holding her cell open, so the whole string stands dark", "watch": "watching the light run the cord",
     "panic": "panicking on the string", "despair": "weeping on the string",
 }
-PAINS = "the strap across my lap and this tiredness that isn't mine"
+PAINS = "the straps over my sleeves and this tiredness that isn't mine"
 
 DONE = {
     ("galvanic", "cover"): "The lid behind her shell swings up. Two bare contacts, a hand apart.",
     ("galvanic", "lay"): "The metal drops across the contacts and holds there, humming.",
     ("galvanic", "closec"): "The lid shuts. The light passes behind her now, and not one lamp in the hall has dipped.",
     ("galvanic", "lift"): "You lift her hands from the plates. They are heavy, and dry, and she watches them come up.",
-    ("galvanic", "free"): "The strap falls aside. She stands on legs that have forgotten it, and holds on to you.",
+    ("galvanic", "free"): "The straps fall aside. She stands on legs that have forgotten it, and holds on to you.",
     ("galvanic", "open"): "The knife-switch falls open. The pile cracks once, down its own rod, and eight women breathe out.",
     ("galvanic", "tap"): "A disc slides out of the pile, bright as a coal and quite cold.",
 }

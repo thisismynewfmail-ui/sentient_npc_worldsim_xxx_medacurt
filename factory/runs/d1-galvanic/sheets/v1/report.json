@@ -1,0 +1,312 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:10:53.783Z",
+ "size": [
+  480,
+  360
+ ],
+ "kinds": {
+  "galvanic": {
+   "label": "Galvanic String",
+   "live": true,
+   "kind": "galvanic",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 13,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "galvanic occupied - day",
+     "bad": false
+    },
+    {
+     "label": "galvanic occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "galvanic occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "galvanic empty - night",
+     "bad": false
+    },
+    {
+     "label": "galvanic working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "galvanic stand-ins at night (8/8 figures)",
+     "bad": false
+    },
+    {
+     "label": "galvanic occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "galvanic occupied - 70 m (tier 2, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "galvanic close look - day",
+     "bad": false
+    },
+    {
+     "label": "galvanic close look - night",
+     "bad": false
+    },
+    {
+     "label": "galvanic hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "galvanic a chore: wright, restart (lever)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "galvanic_p0",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p1",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p2",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p3",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p4",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p5",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p6",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "galvanic_p7",
+     "k": "galvanic",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0845,
+    "hue": 94,
+    "n": 14608,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 8,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 8
+   },
+   "near": {
+    "draws": 11,
+    "tris": 29202,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 11,
+     "tris": 29202
+    }
+   },
+   "staticVerts": 19065,
+   "farVerts": 3608,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.126,
+   "lightOk": true,
+   "chore": {
+    "job": "restart",
+    "style": "lever",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "lever",
+     "fwd": 0.6,
+     "up": 1.5
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 214.1,
+    "withKg": true
+   },
+   "mergeMs": 195.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 11 draws <= 13, 29202 tris <= 30000 (alone: 11 draws, 29202 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 29202"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 19065 <= 32000, far 3608 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 8.45 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 94 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.126 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 8 crowd figures for 8 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (galvanic/endure, galvanic/endure, galvanic/endure, galvanic/endure, galvanic/endure, galvanic/endure, galvanic/endure, galvanic/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 214.1 ms (with its geometry merge); merges 195.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.093,
+  "updateP95": 0.2,
+  "frameMs": 0.098,
+  "crowdFigures": 8,
+  "draws": 11,
+  "tris": 30464,
+  "programs": 43
+ },
+ "layouts": {
+  "galvanic.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 480,
+   "ch": 360,
+   "labels": [
+    "galvanic occupied - day",
+    "galvanic occupied - hive night",
+    "galvanic occupied - night, another side",
+    "galvanic empty - night",
+    "galvanic working state, close (demo.st2)",
+    "galvanic stand-ins at night (8/8 figures)",
+    "galvanic occupied - 30 m (tier 0)",
+    "galvanic occupied - 70 m (tier 2, 2 beacons)",
+    "galvanic close look - day",
+    "galvanic close look - night",
+    "galvanic hive power failing (pw 0.1)",
+    "galvanic a chore: wright, restart (lever)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 480,
+   "ch": 360,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 43,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}
