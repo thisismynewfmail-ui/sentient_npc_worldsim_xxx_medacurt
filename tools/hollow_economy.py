@@ -135,6 +135,20 @@ class Patch:
         return False
 
 
+_CLOTHES = {}
+
+
+def _wardrobe(real):
+    """clothing.wardrobe_for as a founding of the harness asks for it: one wardrobe a sex and a people, chosen by the
+    game once and given to all of them (half of what making a person costs; nobody sees them, nothing here reads it)."""
+    def wardrobe_for(rng, sex, tags, profession, culture, *a, **kw):
+        w = _CLOTHES.get((sex, culture))
+        if w is None:
+            w = _CLOTHES[(sex, culture)] = json.dumps(real(random.Random(1), sex, tags, profession, culture, *a, **kw))
+        return json.loads(w)
+    return wardrobe_for
+
+
 _CLS = {}
 
 
@@ -218,6 +232,7 @@ class World:
     def __init__(self, size, doctrine, seed, share, plan, tier="far", pool=POOL):
         from sentient.core.rng import hash64
         from sentient.hollow import economy as ECO, manager as M
+        from sentient.life import npc as NP
         C = _classes()
         self.rng = random.Random(hash64(seed, "harness", size, doctrine))
         self.s = s = C["Session"](int(hash64(seed, "harness session") % 2000000000))
@@ -238,6 +253,7 @@ class World:
         with Patch() as p:
             p.set(M, "CREW", CREW)
             p.set(M, "PREFILL", (share, share))
+            p.set(NP.C, "wardrobe_for", _wardrobe(NP.C.wardrobe_for))
             H._people(hive, self.rng, s.towns[0])
             H._prefill(hive, self.rng, s.towns[0])
         self.cap = H.capacity_of(hive)
@@ -262,17 +278,22 @@ class World:
         """Every town keeps `pool` women out of doors (the game's own travellers, adults): one taken is one more on the
         road tomorrow."""
         from sentient.hollow import units as U
+        from sentient.life import npc as NP
         mgr = self.s.npcs
         for t in self.s.towns:
             free = [n for n in mgr.by_town.get(t["id"], ()) if not mgr.index[n].get("ax") and mgr.index[n].get("alive")]
-            for _ in range(self.pool - len(free)):
-                nid = mgr.new_id()
-                d = U.make_traveller(self.rng, nid, t, None)
-                a, r = self.rng.uniform(0.0, math.tau), self.rng.uniform(0.0, t["r"])
-                d["pos"], d["state"] = [t["x"] + r * math.cos(a), 65.0, t["z"] + r * math.sin(a)], "background"
-                mgr._register(d)
-                mgr.index[nid].update({"pos": list(d["pos"]), "pos_valid": True})
-                mgr._write(d)
+            if len(free) >= self.pool:
+                continue
+            with Patch() as p:
+                p.set(NP.C, "wardrobe_for", _wardrobe(NP.C.wardrobe_for))
+                for _ in range(self.pool - len(free)):
+                    nid = mgr.new_id()
+                    d = U.make_traveller(self.rng, nid, t, None)
+                    a, r = self.rng.uniform(0.0, math.tau), self.rng.uniform(0.0, t["r"])
+                    d["pos"], d["state"] = [t["x"] + r * math.cos(a), 65.0, t["z"] + r * math.sin(a)], "background"
+                    mgr._register(d)
+                    mgr.index[nid].update({"pos": list(d["pos"]), "pos_valid": True})
+                    mgr._write(d)
 
     def now(self):
         return self.s.clock.t
@@ -286,8 +307,9 @@ class World:
 # ====================================================================== the scenarios (ECONOMY 10.4)
 SCENARIOS = ("steady", "decline", "surge", "blackout:3", "no_heart", "sabotage:stepmill:jam:5", "sabotage:lung:still:5",
              "sabotage:inmost:bleed:5", "sabotage:galley:relief:5")
-EFFECTS = {("lung", "still"): ("line_zero:pneuma:2", "line_zero:rhythm:2"),     # 10.4's names -> the sabotage grammar's
-           ("inmost", "bleed"): ("line_zero:flow:2",),                         # keys, where a row does not name them
+# 10.4's names are the designs' step-by-step levers (controls.md: "Still the lung" ends in valve3): the effect keys their
+# last step has - read from the kind's own row where it names the line, these until it does
+EFFECTS = {("lung", "still"): ("line_zero:pneuma:2", "line_zero:rhythm:2"), ("inmost", "bleed"): ("line_zero:flow:2",),
            ("galley", "relief"): ("line_zero:sap:1",), ("stepmill", "jam"): ("jam",)}
 GONE_DAY, GONE_SHARE = 10.0, 0.25       # decline: a quarter of the women gone on day 10
 
@@ -327,8 +349,11 @@ class Scenario:
             return "%s: %s is not live yet" % (self.text, _noun(self.dev))
         if self.kind == "sabotage":
             fx = KS.field(self.dev, "effects", 2) or {}
-            ks = fx.get(self.eff)
-            ks = (ks,) if isinstance(ks, str) else tuple(ks) if ks else EFFECTS.get((self.dev, self.eff), (self.eff,))
+            if isinstance(fx.get(self.eff), str):
+                ks = (fx[self.eff],)                    # (a verb of its row)
+            else:                                       # (a lever of several steps, or an effect key as it is)
+                ks = tuple(next((v for v in fx.values() if k.startswith("line_zero:") and v.startswith(k.rsplit(":", 1)[0] + ":")),
+                                k) for k in EFFECTS.get((self.dev, self.eff), (self.eff,)))
             for k in ks:
                 try:
                     KS.check_effect("sabotage", k)
@@ -408,6 +433,8 @@ class Listening:
             if m is None or me.deep:
                 return allocate(snap, now, rng, D=D)
             m.refused = {}
+            if D is None or D.snap is not snap:
+                D = AL._Decision(snap, now, rng)
             moves = allocate(snap, now, rng, D=D)
             short = 0
             bg = int(((snap or {}).get("movers") or {}).get("bg", 0) or 0)
@@ -420,6 +447,7 @@ class Listening:
                 finally:
                     me.deep = False
             m.decided(now, moves, short)
+            m.unstaffed(D, snap, now)
             return moves
 
         def exit_move_(D, budget, moves, moved, prio, nid, to, why, c):
@@ -494,7 +522,8 @@ class Meter:
         self.refused, self.offer, self.wait, self.late, self.long = {}, 0, {}, {}, {}
         self.n = {k: 0 for k in ("decisions", "offered", "made", "short", "landed", "dosed", "undosed", "planned", "flown")}
         self.trip, self.why, self.seen, self.plans = [0.0, 0, 0.0], {}, {}, set()
-        self.down, self.dorm, self.hands = {}, None, {}
+        self.down, self.dorm = {}, None
+        self.empty, self.gate, self.t_dec = {}, {}, None    # kind -> [gh wanted with places left, women x gh asked, {why}]
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
         self.taken0, self.lost0 = w.hive["stats"].get("taken", 0), w.hive["stats"].get("lost", 0)
         self.modelled = {k: ECO._modelled(w.hive, k) for k in ECO.LINE0}
@@ -556,6 +585,64 @@ class Meter:
             e = self.wait.setdefault(nid, [gh, prio, why, to, what])
             e[1:] = [prio, why, to, what]
 
+    def unstaffed(self, D, snap, now):
+        """The kinds wanted that still have places after a decision, and what kept the women who could have gone: the
+        game's own gates, clause by clause (alloc._Need) - so that who tunes sees why a machine stands empty."""
+        from sentient.hollow import alloc as AL
+        h = (now - self.t_dec) / GH if self.t_dec is not None else self.dt / GH
+        self.t_dec, self.gate = now, {}
+        if D.tagged:
+            return
+        want = snap.get("wants")
+        if not isinstance(want, dict):
+            needs = snap.get("needs")
+            want = AL.wants(needs if isinstance(needs, dict) else AL.need_vector(D.levels), snap)
+        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and D.plan.kinds[k].greedy and any(
+            q[3] > 0 for q in D.free.get(k, ()))}
+        if not want:
+            return
+        N = AL._Need(D, AL.top_candidates(D))
+        who = bin(N.elig).count("1")
+        for k in want:
+            kd = D.plan.kinds[k]
+            m, _ = N.gate_mask(kd)
+            no = {}
+            if not who:
+                no["nobody free to go"] = 1.0
+            elif m:
+                no["a poor fit, or no mover"] = 1.0
+            else:
+                items = kd.entry[1] if kd.entry and kd.entry[0] == "all" else (kd.entry,) if kd.entry else ()
+                for it in items:
+                    left = N.elig & ~(N.ev.clause(it) if type(it) is int else N.ev.mask(it))
+                    if left:
+                        c = [i for i in range(N.n) if left >> i & 1]
+                        path = D.plan.clauses[it][0] if type(it) is int else ""
+                        t = "%s %s %s" % (path.split(".", 1)[-1], D.plan.clauses[it][1], _g(D.plan.clauses[it][2]) if isinstance(
+                            D.plan.clauses[it][2], float) else D.plan.clauses[it][2]) if path else "its other rule"
+                        if path.split(".")[0] in ("body", "mind") and all(N.cands[i].get("body") is None for i in c):
+                            t += " (nobody sees her body out of the world)"
+                        no[t] = len(c) / float(who)
+                if kd.stops and N.elig & N.ev.mask(kd.stops):
+                    no["past its own stops"] = bin(N.elig & N.ev.mask(kd.stops)).count("1") / float(who)
+                if not no:
+                    no["barred, or together no one passes"] = 1.0
+            self.gate[k] = (who, no)
+            e = self.empty.setdefault(k, [0.0, 0.0, {}])
+            e[0] += h
+            e[1] += who * h
+            for t, v in no.items():
+                e[2][t] = e[2].get(t, 0.0) + v * h
+
+    def why_empty(self, k):
+        """'nobody sent: energy > 0.7 refused 12 of 12' - from the last decision; '' when the kind was staffed."""
+        who, no = self.gate.get(k, (0, None))
+        if not no:
+            return ""
+        t, v = max(no.items(), key=lambda x: x[1])
+        return "nobody sent: %s" % (t if not who or v >= 1.0 and " " in t and t[0] in "anbp" else "%s refused %d of %d" % (
+            t, round(v * who), who))
+
     def posted(self, r):
         self.count("made")
         h = max(0.0, (r["eta"] - r["t"]) / GH)
@@ -574,7 +661,7 @@ class Meter:
     def beat(self, dt, cpu):
         from sentient.hollow import background as BG, economy as ECO
         w = self.w
-        H, hive, eco = w.H, w.hive, w.hive["eco"]
+        hive, eco = w.hive, w.hive["eco"]
         L, pw, st = eco["line"], eco["power"], eco["stats"]
         now = w.now()
         gh, h = now / GH, dt / GH
@@ -764,8 +851,9 @@ class Meter:
             e[1] += sum(1 for o in dev.get("occ") or () if o)
             e[2] += len(dev.get("occ") or ())
             e[3] += 0 if ECO.running(dev) else 1
-        return ", ".join("%s%s" % ("%s %d/%d places" % (k, e[1], e[2]) if e[2] else "%d %s" % (e[0], k),
-                                   " (%d stopped)" % e[3] if e[3] else "") for k, e in sorted(by.items())) or "nobody"
+        return ", ".join("%s%s%s" % (
+            "%s %d/%d places" % (k, e[1], e[2]) if e[2] else "%d %s" % (e[0], k), " (%d stopped)" % e[3] if e[3] else "",
+            " (%s)" % self.why_empty(k) if e[1] < e[2] and self.why_empty(k) else "") for k, e in sorted(by.items())) or "nobody"
 
     def why_power(self, d):
         from sentient.hollow import economy as ECO
@@ -903,9 +991,11 @@ class Side:
 
 
 def run_cell(size, doctrine, seed, days, scenario="steady", dt=GH, tier="far", legs="estimate", rule="auto", twin=True,
-             plan=None, wide=True, keep=False):
+             plan=None, wide=True, keep=False, dice=0):
     """One cell: a hive founded, run through its days, read against the targets.  Returns its result (plain data):
-    {"skipped": why} when its scenario's kind is not live yet."""
+    {"skipped": why} when its scenario's kind is not live yet.  plan: the generator's, made before; wide: ask the
+    allocator what more movers would have been given to do; keep: leave the Run in it ("_run"); dice: other dice for
+    the days of the same hive and women."""
     from sentient.core import errors
     from sentient.hollow import background as BG, kindspec as KS
     sc = Scenario(scenario, days)
@@ -930,10 +1020,13 @@ def run_cell(size, doctrine, seed, days, scenario="steady", dt=GH, tier="far", l
     nerr = dict((k, v["total"]) for k, v in errors._seen.items())
     random.seed(seed)
     w = World(size, doctrine, seed, share, plan, tier=tier, pool=0 if sc.kind == "decline" else POOL)
+    if dice:
+        from sentient.core.rng import hash64
+        w.hive["seed"] = int(hash64(seed, "harness dice", dice) % 1000003)      # (the Cantor's own dice are its seed's)
     c2 = time.process_time()
     if BG.tier(w.H, w.hive) != tier:
         raise RuntimeError("the harness's player stands wrong: %s, not %s" % (BG.tier(w.H, w.hive), tier))
-    run = Run(w, sc, dt, seed, twin=twin)
+    run = Run(w, sc, dt, seed + 1000003 * dice, twin=twin)
     n = int(math.ceil(days * DAY / dt - 1e-9))
     with Listening(dt, tier, wide=wide) as listen:
         while run.i < n:
@@ -941,7 +1034,7 @@ def run_cell(size, doctrine, seed, days, scenario="steady", dt=GH, tier="far", l
         side = None
         if run.twin is not None:
             # the twin: the same hive without the lever, through the lever's window
-            side = Run(run.twin.w, Scenario("steady", days), dt, seed, twin=False)
+            side = Run(run.twin.w, Scenario("steady", days), dt, run.seed, twin=False)
             side.m, side.i, side.sc.at = None, run.twin.i, sc.done_t
             side.sc.done_t = sc.done_t                  # (nothing to pull)
             side.tr.lever(sc.window() / GH)
@@ -968,9 +1061,10 @@ SINKS_LATER = {
     "torque": ("carousel", "lavage", "drover", "ignition"), "sap": ("shelfward", "carillon", "throatway"),
     "pneuma": ("throatway",), "charge": ("galvanic",), "resin": ("censer",), "voices": ("consoler",),
     "gel": ("shelfward", "orchard"), "plates": ("throatway",), "geodes": ("arbour",), "clotsilk": ("arbour",),
-    "medicine": ("arbour",), "ichor": ("spinneret", "bloom", "arbour"), "haem": ("orchard",), "towndust": ("carousel", "thorn"),
+    "medicine": ("arbour",), "ichor": ("spinneret", "bloom", "arbour"), "haem": ("orchard",), "towndust": ("thorn",),
     "salt": ("orrery", "orchard", "galvanic"), "food": ("palate",), "tools": ("mindseye",), "hoard": ("lexicon",),
     "water": ("lung", "bellows", "orchard", "galvanic", "palate", "vigil", "shelfward")}
+WARDS_LATER = ("orchard", "arbour", "somnarium")            # the recovery kinds of the design not live yet (8.2)
 # who uses or makes a resource beside the kinds (ECONOMY 2.2, 2.3, 2.12): all the time, or when there is occasion
 USED = {"gel": "feeding", "water": "drinking", "lumen": "the battery", "ichor": "the units", "serum": "the missions",
         "power": "every powered kind", "reach": "the missions", "heat": "growth", "rhythm": "every output",
@@ -1022,9 +1116,12 @@ def report(res, run, side=None):
     wants = {r for k in KS.doctrine_wants(res["doctrine"], 2) or () for r in (ECO.row(k) or {}).get("makes") or ()}
     out = []
 
-    def c(key, what, value, bound, ok, first=(), basis="live", info=False, **more):
+    def c(key, what, value, bound, ok, first=(), basis="live", info=False, later=(), **more):
+        # (later: kinds of the design it waits for - the live-subset mode, plan 2.0: shown, and it does not decide)
         e = dict({"id": key.split(".")[0], "key": key, "what": what, "value": value, "bound": bound, "pass": bool(ok),
-                  "decides": decides(key, rule) and not info, "basis": basis}, **more)
+                  "decides": decides(key, rule) and not info and not later, "basis": "waits" if later else basis}, **more)
+        if later:
+            e["later"] = list(later)
         f = sorted((m.first[k] for k in first if k in m.first), key=lambda x: x[0])
         if f:
             e["first"], e["why"] = f[0]
@@ -1059,13 +1156,14 @@ def report(res, run, side=None):
     worst = max(m.full.items(), key=lambda x: x[1])
     c("H2.cap", "the fullest stock over its cap (%s)" % worst[0], round(worst[1], 3), "<= 1", worst[1] <= 1.0 + 1e-6)
     sp = {r: tot[r]["spill"] / tot[r]["made"] for r in tot if makes.get(r) and tot[r]["made"] > 1e-6}
-    over = sorted(sp, key=lambda r: -(sp[r] - (0.60 if r in wants else 0.25)))
-    if over:
-        r = over[0]
-        later = [k for k in SINKS_LATER.get(r, ()) if not KS.live(k)]
-        c("H2.spill", "spilled of what was made, the worst: %s%s" % (r, " (wanted)" if r in wants else ""), round(sp[r], 3),
-          "<= %.2f" % (0.60 if r in wants else 0.25), sp[r] <= (0.60 if r in wants else 0.25), ["spill:" + r],
-          spill={k: round(v, 3) for k, v in sp.items() if v > 0}, later=later)
+    later = {r: [k for k in SINKS_LATER.get(r, ()) if not KS.live(k)] for r in tot}
+    for key, rs in (("H2.spill", [r for r in sp if not later[r]]), ("H2.wait", [r for r in sp if later[r]])):
+        if rs:
+            r = max(rs, key=lambda r: sp[r] - (0.60 if r in wants else 0.25))
+            most = 0.60 if r in wants else 0.25
+            c(key, "spilled of what was made, the worst: %s%s" % (r, " (its doctrine's own)" if r in wants else ""), round(
+                sp[r], 3), "<= %.2f" % most, sp[r] <= most, ["spill:" + r], later=later[r],
+              spill={k: round(sp[k], 3) for k in rs if sp[k] > 0})
     # H3, H4: every maker at work, everything used
     act = sorted((m.active.get(k, 0.0) / T, k) for k in built if (ECO.row(k) or {}).get("makes"))
     if act:
@@ -1075,20 +1173,16 @@ def report(res, run, side=None):
           active={k_: round(v_, 3) for v_, k_ in act})
     use = []
     for r in tot:
-        if not makes.get(r) or tot[r]["made"] <= 1e-6:
-            continue
-        later = [k for k in SINKS_LATER.get(r, ()) if not KS.live(k)]
-        steady = bool(eats.get(r)) or r in USED
-        need = 0.30 if steady and not later else 0.0
-        v = tot[r]["used"] / tot[r]["made"]
-        ok = v >= need if need else tot[r]["used"] > 0.0 or not steady
-        use.append((ok, v, r, need, later, steady))
-    use.sort(key=lambda x: (x[0], x[1] - x[3]))
+        if makes.get(r) and tot[r]["made"] > 1e-6:
+            steady = bool(eats.get(r)) or r in USED
+            v = tot[r]["used"] / tot[r]["made"]
+            need = 0.30 if steady and not later[r] else 0.0
+            use.append((v >= need if need else tot[r]["used"] > 0.0 or not steady or bool(later[r]), v, r, need, steady))
     if use:
-        ok, v, r, need, later, steady = use[0]
+        ok, v, r, need, steady = min(use, key=lambda x: (x[0], x[1] - x[3]))
         c("H4", "used of what was made, the least: %s%s" % (r, "" if steady else " (%s)" % SOMETIMES.get(r, "nobody yet")),
-          round(v, 3), ">= 0.30" if need else "> 0" if steady else "-", all(x[0] for x in use),
-          use={x[2]: round(x[1], 3) for x in use}, later={x[2]: x[4] for x in use if x[4]})
+          round(v, 3), ">= 0.30" if need else "> 0" if steady else "-", ok, use={x[2]: round(x[1], 3) for x in use},
+          waits={x[2]: later[x[2]] for x in use if later[x[2]]})
     # H5: the decks' power
     full = [m.band[d]["full"] / T for d in range(3)]
     b = 0.70 if small else 0.85
@@ -1134,9 +1228,11 @@ def report(res, run, side=None):
     c("H7", "women whose body failed in the hive's hands", n, "0", n == 0, ["floor"], floor=m.floor[:20])
     # H8, H9: the wards, the movers
     v = m.avg("rec_ok", 1.0)
-    c("H8.full", "hours the recovery places are at most 95 % full", round(v, 3), ">= 0.80", v >= 0.80,
+    late = [k for k in WARDS_LATER if not KS.live(k)]
+    c("H8.full", "hours the recovery places are at most 95 % full", round(v, 3), ">= 0.80", v >= 0.80, later=late,
       recovery=round(m.avg("recovery"), 3))
-    c("H8.wait", "women due out for a body's reason and still waiting after a day", len(m.long), "0", not m.long, ["waiting"])
+    c("H8.wait", "women due out for a body's reason and still waiting after a day", len(m.long), "0", not m.long, ["waiting"],
+      later=late)
     n = m.n
     v = (n["made"] + n["short"]) / max(1.0, n["offered"])
     c("H9.load", "moves wanted over the moves the movers could take", round(v, 3), "<= 0.90", v <= 0.9, ["late"],
@@ -1174,6 +1270,9 @@ def report(res, run, side=None):
         "taken", 0) - m.taken0, lost=hive["stats"].get("lost", 0) - m.lost0, known=len(hive.get("known") or {}),
         kinds={k: sum(1 for e in m.seen.values() if e["kind"] == k) for k in sorted({e["kind"] for e in m.seen.values()})})
     res["built"] = built
+    res["empty"] = {k: {"gh": round(e[0], 2), "asked": round(e[1] / max(e[0], 1e-9), 2), "why": {
+        t: round(v / max(e[0], 1e-9), 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}} for k, e in sorted(
+            m.empty.items(), key=lambda x: -x[1][0])}
     res["end"] = ECO.view(hive)
     res["events"] = [e["text"] for e in w.H.events][-30:]
     if run.sc.note:
@@ -1317,25 +1416,36 @@ def signature(run, side, c):
               round(most[0], 2), "<= 0.05", most[0] <= 0.05)
 
 
-def step_check(res, other):
-    """H13: the same hive, women and scenario at another step (other: run_cell's result at --dt 20): the means of the
-    banks, the lines and the stocks (each a share of its cap) within 5 % of their full scale.  Added to res's checks."""
+def step_check(res, same, other):
+    """H13: the means of the banks, the lines and the stocks (each a share of its cap) at another step within 5 % of their
+    full scale.  One run's means wander with the dice, more than a step moves them in a small hive or a short run: so
+    `same` are more runs at res's own step and `other` the runs at the other one - the same hive, women and scenario,
+    other dice -, their averages are compared, and what the dice alone move is not held against the step."""
     caps = {r: max(1e-9, t["cap"]) for r, t in res["totals"].items()}
-    diff = []
-    for k, (a, _, _) in res["means"].items():
-        base = k.rstrip("123")
-        if k not in other["means"] or not (k.startswith("S:") or base in ("bank", "heat", "nerve", "calm") or k in (
+    one, two, apart = [res] + list(same), list(other), []
+    for k in res["means"]:
+        if not (k.startswith("S:") or k.rstrip("123") in ("bank", "heat", "nerve", "calm") or k in (
                 "torque", "sap", "water", "pneuma", "rhythm", "flow", "temper", "charge", "brine")):
             continue
-        b, scale = other["means"][k][0], caps.get(k[2:], 1.0) if k.startswith("S:") else 1.0
-        diff.append((round(abs(a - b) / scale, 4), k.replace("S:", ""), a, b))
-    diff.sort(reverse=True)
-    v = diff[0] if diff else (0.0, "nothing", 0, 0)
-    e = {"id": "H13", "key": "H13", "what": "the means at a %g s step against %g s, the farthest apart: %s (%s, %s)" % (
-        res["dt"], other["dt"], v[1], _g(v[2]), _g(v[3])), "value": round(v[0], 3), "bound": "<= 0.05", "pass": v[0] <= 0.05,
-        "decides": decides("H13", res["rule"]), "basis": "live", "apart": [list(x) for x in diff if x[0] > 0.05]}
+        scale = caps.get(k[2:], 1.0) if k.startswith("S:") else 1.0
+        a, b = ([r["means"].get(k, (0.0,))[0] / scale for r in rs] for rs in (one, two))
+        dice = max([0.0] + [max(x) - min(x) for x in (a, b)]) / 2.0
+        d = abs(sum(a) / len(a) - sum(b) / len(b))
+        apart.append((round(max(0.0, d - dice), 4), k.replace("S:", ""), round(d, 4), round(dice, 4)))
+    apart.sort(reverse=True)
+    v = apart[0] if apart else (0.0, "nothing", 0.0, 0.0)
+    e = {"id": "H13", "key": "H13", "what": "the means at a %g s step against %g s (%d and %d runs), the farthest apart: %s, %s "
+         "where the dice alone move it %s" % (res["dt"], other[0]["dt"], len(one), len(two), v[1], _g(v[2]), _g(v[3])),
+         "value": round(v[0], 3), "bound": "<= 0.05", "pass": v[0] <= 0.05, "decides": decides("H13", res["rule"]),
+         "basis": "live", "apart": [list(x) for x in apart if x[2] > 0.05]}
     res["checks"].append(e)
     return e
+
+
+def step_runs(kw, n=2):
+    """run_cell's arguments of a steady cell -> what step_check needs beside it: n - 1 more runs, and n at a 20 s step."""
+    return ([run_cell(**dict(kw, dice=i, wide=False)) for i in range(1, n)],
+            [run_cell(**dict(kw, dice=i, dt=20.0, wide=False)) for i in range(n)])
 
 
 # ====================================================================== the page, the files
@@ -1442,6 +1552,10 @@ def page(res, width=118, plain=False):
     out.append(_cut("  moves a gh: %s wanted of %s the movers could take, %s landed; a trip %s gh (the longest %s); %s" % (
         _f((mv["made"] + mv["short"]) / H), _f(mv["offered"] / H), _f(mv["landed"] / H), _f(mv["trip_gh"][0]), _f(
             mv["trip_gh"][1]), ", ".join("%s %d" % (k, v) for k, v in sorted(mv["why"].items(), key=lambda x: -x[1])[:7])), width))
+    for k, e in list(res["empty"].items())[:4]:
+        if e["gh"] >= 0.1 * H:
+            out.append(_cut("  %s wanted with places free %s gh, %s women asked: %s" % (k, _f(e["gh"]), _f(e["asked"]), ", ".join(
+                "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width))
     out.append(_cut("  missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
         ", ".join("%s %d" % x for x in sorted(ms["kinds"].items())) or "none", ms["known"], ms["planned"], ms["flown"],
         ms["dosed"], ms["undosed"]), width))
@@ -1568,8 +1682,8 @@ HEAD = "%-6s %-9s %3s %-24s %11s %4s %4s %4s %6s %5s %5s  %s" % (
 def _job(kw, out, h13):
     """One cell of the matrix, made and written (in its own process under --jobs)."""
     res = run_cell(**kw)
-    if h13 and not res.get("skipped"):
-        step_check(res, run_cell(**dict(kw, dt=20.0, wide=False, twin=False)))
+    if h13 and res["scenario"] == "steady":
+        step_check(res, *step_runs(kw))
         res["first_wrong"] = first_wrong(res["checks"])
     write_cell(res, out)
     return {k: v for k, v in res.items() if k not in ("rows", "end", "events")}
@@ -1590,7 +1704,7 @@ def matrix(cells, out, force=False, jobs=1, h13=False, say=print):
         except (OSError, ValueError):
             old = None
         fresh = old is not None and old.get("cell") == cell_key(probe) and (
-            not h13 or old.get("skipped") or any(e["id"] == "H13" for e in old["checks"]))
+            not h13 or old["scenario"] != "steady" or any(e["id"] == "H13" for e in old["checks"]))
         if fresh and not force:
             done[i] = old
         else:
@@ -1670,7 +1784,7 @@ def main(argv=None):
     ap.add_argument("--tier", default="far", choices=("far", "remote"), help="how far away the player is")
     ap.add_argument("--legs", default="estimate", choices=("estimate", "router"),
                     help="the moves' ways: the hive's estimate, or the plan's own graph (a whole build)")
-    ap.add_argument("--no-h13", action="store_true", help="skip the second run at a 20 s step (steady runs)")
+    ap.add_argument("--no-h13", action="store_true", help="skip the runs at a 20 s step (steady runs)")
     ap.add_argument("--no-twin", action="store_true", help="skip a lever's twin run (F1(2))")
     ap.add_argument("--strict", action="store_true", help="exit 1 when a check that decides is short")
     ap.add_argument("--plain", action="store_true", help="the page in plain characters")
@@ -1705,11 +1819,10 @@ def main(argv=None):
             res = matrix(cells, args.out, args.force, args.jobs, args.h13)
             print("files: %s" % os.path.join(args.out, "matrix.txt"))
         else:
-            r = run_cell(args.size, args.doctrine, args.seed, args.days, args.scenario, args.dt, args.tier, args.legs,
-                         args.rule, twin=not args.no_twin)
-            if not r.get("skipped") and r["scenario"] == "steady" and not args.no_h13 and args.dt != 20.0:
-                step_check(r, run_cell(args.size, args.doctrine, args.seed, args.days, args.scenario, 20.0, args.tier, args.legs,
-                                       args.rule, wide=False))
+            kw = dict(base, size=args.size, doctrine=args.doctrine, seed=args.seed, scenario=args.scenario)
+            r = run_cell(**dict(kw, twin=not args.no_twin))
+            if r["scenario"] == "steady" and not args.no_h13 and args.dt != 20.0:
+                step_check(r, *step_runs(kw))
                 r["first_wrong"] = first_wrong(r["checks"])
             res = [r]
             path = write_cell(r, args.out)
