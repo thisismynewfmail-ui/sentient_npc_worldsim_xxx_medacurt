@@ -2350,11 +2350,13 @@ def _sleeps(c):
     """Does she sleep: is her mode shown as dozing or dreaming (its hold.m, through the row's hm) with her eyes shut?  By
     the mode, not by its words; a niche's "rest" lies down like a sleeper, with her eyes open."""
     rt = getattr(c.n, "ahold_rt", None) or {}
-    m = rt.get("cm") or c.ah.get("m")
+    m, sign = rt.get("cm") or c.ah.get("m"), rt.get("mode")
+    if sign not in ("doze", "dream") and (sign or not m):
+        return False                                   # (nearly everybody, every push: asked first, and cheaply)
     try:
         from . import captive_mind as CM
         kd = c.ah.get("kind") or c.C.kind
-        sign = rt.get("mode") or (CM._hm(kd, m) if m else None)
+        sign = sign or CM._hm(kd, m)
         if sign not in ("doze", "dream"):
             return False
         return CM._spec(kd, m if m and CM._hm(kd, m) == sign else sign)[3] <= 0.05
