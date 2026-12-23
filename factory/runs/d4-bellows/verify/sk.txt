@@ -1,0 +1,11 @@
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-bellows-v/sk.png
+  1 view, day
+  2 view, hive night
+  3 the other side, night
+  4 from her right, level
+  5 from behind
+  6 from above
+  7 30 m by night, x4
+  8 value map: black, middle, bone, light (blue: not the machine)
+  9 detail, demo.st2, day
+the machine's pixels in cell 1: dark 31 %, middle 0 %, bone 66 %, light 3.2 %   (6.3: 60-70, 20-30, <= 10-15, <= 3)

@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_economy rc=1 21s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/103437_25117_test_hollow_economy.log

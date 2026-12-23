@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_devices rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/103429_24751_test_hollow_devices.log

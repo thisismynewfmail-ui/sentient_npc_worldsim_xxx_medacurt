@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_people rc=1 60s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/103429_24756_test_hollow_people.log

@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_chores rc=1 33s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/103425_24598_test_hollow_chores.log

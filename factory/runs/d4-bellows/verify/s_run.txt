@@ -1,0 +1,1 @@
+d4-bellows-v run rc=1 31s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/103429_24757_run.log

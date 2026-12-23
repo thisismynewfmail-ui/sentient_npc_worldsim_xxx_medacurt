@@ -1,0 +1,2 @@
+d4-bellows-v node rc=0 210s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/102341_9722_node.log
+rc 0

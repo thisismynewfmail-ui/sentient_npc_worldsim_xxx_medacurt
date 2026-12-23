@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_cantor2 rc=1 48s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/102805_14242_test_hollow_cantor2.log

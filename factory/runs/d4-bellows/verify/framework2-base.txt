@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_framework2 rc=1 17s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/102805_14244_test_hollow_framework2.log
