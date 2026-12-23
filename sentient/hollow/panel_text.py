@@ -227,8 +227,8 @@ DONE = {
     ("berth", "free"): "The lid sighs up; cold mist rolls out over the rail, and her with it.",
     ("berth", "drain"): "Its charge runs out into the rack. No mist will rise in it now.",
     # the Hush Cradle
-    ("cradle", "purge"): "The sweetness bleeds out of the membrane. She draws one clean breath, and another.",
-    ("cradle", "free"): "The cords part. She slides down out of the membrane, warm and unsteady.",
+    ("cradle", "purge"): "The sweetness thins and drifts off from under the canopy. She draws one clean breath, and another.",
+    ("cradle", "free"): "The cords let the bed down. She slides off its padded edge, warm and unsteady.",
     ("cradle", "resin"): "It peels from the cords in one sticky, sweet-smelling sheet.",
     # the Lithic Cocoon
     ("cocoon", "dial"): "The amber pales. It draws more slowly of her now.",

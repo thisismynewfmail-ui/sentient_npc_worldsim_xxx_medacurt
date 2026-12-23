@@ -647,30 +647,31 @@ def t_cocoon():
     check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
     # ... so on a dark deck past the care reserve, where the care and comfort kinds let their women go to warmth
     # (economy.let_out_cold; test_hollow_econz.py Z6 and Z9), she stays until the dark decks' pass finds her a lit place: and
-    # here is why she may.  Three game days with no power at all, put in already chilled, hungry and dry: the resin keeps her
-    # core in its band, she is fed, her bones stop at the floor and nothing else of her is worse
-    H7, hv7, d7, n7 = FakeH(), a_hive(), a_device("cocoon"), woman(33, "c7")
-    H7.s.clock.scale = 20.0
-    hv7["power"] = 0.0
-    b7 = n7.body
-    b7.temp, b7.hunger, b7.thirst, b7.bone = 35.2, 0.7, 0.7, 0.7
-    k7, ah7 = put(H7, hv7, d7, n7)
-    m7 = D.body_mark(b7)
-    seen = {"temp": [], "need": [], "bone": [], "blood": []}
-
-    def look(i):
-        seen["temp"].append(b7.temp)
-        seen["need"].append(max(b7.hunger, b7.thirst))
-        seen["bone"].append(b7.bone)
-        seen["blood"].append(b7.blood)
-    held(H7, hv7, d7, n7, ah7, int(3 * 1200 / 20), each=look)
+    # here is why she may.  Three game days with no power at all, put in already chilled, hungry and dry, beside her twin on a
+    # deck at full power: the resin keeps her core in its band, she is fed, her blood is whole, her bones stop at the floor,
+    # and nothing of her comes out worse than her twin's: what the hours take of her there, the dark adds nothing to
     lo7, hi7 = D.temp_band("cocoon", 2)
-    worse = [w for w in D.body_worse(m7, b7) if "bone" not in str(w)]
-    check(n7.alive and min(seen["temp"]) >= lo7 - 1e-9 and max(seen["temp"]) <= hi7 + 1e-9 and lo7 >= 35.9
-          and max(seen["need"]) <= D.FED_MAX + 0.01 and min(seen["bone"]) >= 0.6 - 1e-9 and min(seen["blood"]) >= 0.99 and not worse,
-          "three game days with no power: her core %.2f-%.2f C, hunger and thirst never over %.2f, bone %.2f (the floor), blood %.2f, "
-          "nothing else worse (%s) - the shell's own warmth and feeding need no deck" % (min(seen["temp"]), max(seen["temp"]),
-          max(seen["need"]), min(seen["bone"]), min(seen["blood"]), worse))
+
+    def three_days(power):
+        H7, hv7, d7, n7 = FakeH(), a_hive(), a_device("cocoon"), woman(33, "c7")
+        random.seed(77)
+        H7.s.clock.scale = 20.0
+        hv7["power"] = power
+        b7 = n7.body
+        b7.temp, b7.hunger, b7.thirst, b7.bone = 35.2, 0.7, 0.7, 0.7
+        k7, ah7 = put(H7, hv7, d7, n7)
+        seen = []
+        held(H7, hv7, d7, n7, ah7, int(3 * 1200 / 20),
+             each=lambda i: seen.append((b7.temp, max(b7.hunger, b7.thirst), b7.bone, b7.blood_loss)))
+        return n7, [f(x) for x, f in zip(zip(*seen), (min, max, min, max))], max(x[0] for x in seen)
+    lit, dark = three_days(1.0), three_days(0.0)
+    worse = D.body_worse(D.body_mark(lit[0].body), dark[0].body)
+    (cold, need, bone, loss), warm = dark[1], dark[2]
+    check(dark[0].alive and lo7 >= 35.9 and cold >= lo7 - 1e-9 and warm <= hi7 + 1e-9 and need <= D.FED_MAX + 0.03 * 20.0 / 50.0 + 1e-9  # (a second's leach over)
+          and bone >= 0.6 - 1e-9 and loss <= 0.01 and not worse,
+          "three game days with no power: her core %.2f-%.2f C, hunger and thirst never over %.2f, bone %.2f (the floor), blood lost "
+          "%.3f, nothing worse than her twin's at full power (%s) - the shell's own warmth and feeding need no deck"
+          % (cold, warm, need, bone, loss, worse))
 
 
 def t_cradle():

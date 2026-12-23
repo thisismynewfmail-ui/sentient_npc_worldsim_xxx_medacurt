@@ -3,8 +3,8 @@ tables of cantor and devices; the v2 hive's from economy_minds.md R1-R8 and inte
 
 ROW = dict(
     key="cradle", name="Hush Cradle", label="Hush Cradle", noun="the hush cradle",
-    describe="A membrane chrysalis hanging on fleshy cords; its sweet vapour sedates, and the drained and the hurt "
-             "recover in it.",
+    describe="An open bed of ribbed bone hung on three fleshy cords under a lit canopy; its sweet vapour sedates, and the "
+             "drained and the hurt are mended there. Then they go back.",
     alien=None, gen=(1, 2), tier="old", module="dev_cradle", hooks=(),
     deck=(2,), hall=("recovery",),
     block={"id": 477, "label": "Hush Cradle Cord", "shape": "chain", "rgb": (110, 80, 120), "light": 6},

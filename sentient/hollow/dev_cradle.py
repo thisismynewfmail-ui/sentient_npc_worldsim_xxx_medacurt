@@ -1,6 +1,7 @@
-"""The Hush Cradle (docs/hollow.md "cradle"): a grey-green membrane chrysalis hanging on fleshy cords.  Its sweet vapour
-sedates the woman curled inside, conditions her to the hive (med.hush) and lets the drained, the leached, the spent and
-the hurt recover three times as fast as anywhere else.  This module also keeps the body bookkeeping that the four body
+"""The Hush Cradle (docs/hollow.md "cradle"): an open bed of ribbed bone hung from the ceiling on three fleshy cords, a
+canopy of ribs and lit membrane over its head end, its sides open.  The sweet vapour under the canopy sedates the woman
+curled on it, conditions her to the hive (med.hush) and lets the drained, the leached, the spent and the hurt recover
+three times as fast as anywhere else.  This module also keeps the body bookkeeping that the four body
 devices share (dev_berth, dev_frame, dev_cocoon and this one): see "Shared" below.
 
 Rates are per game hour (GAME_HOUR = 50 clock seconds) unless a line says otherwise.  Every rate is applied in closed
@@ -18,7 +19,7 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
   - Wounds mend half again as fast as the body mends them: part hp rises by 0.015 * max * (0.5 + immune) an hour,
     and by a third of that on a broken bone.
   - Blood comes back as the body makes it, 2 % of the full volume an hour.
-  - Hunger and thirst ease toward 0.25 at 0.1 an hour (she is fed through the membrane; the framework also keeps them
+  - Hunger and thirst ease toward 0.25 at 0.1 an hour (she is fed through the cords; the framework also keeps them
     below FED_MAX).
 * Power.  At hive power below 0.1 the vapour stops (st.on False).  The sedation then wears off, she wakes, and the
   outside rates apply.  At 0.05 the framework's power_fail lets her go.
@@ -417,21 +418,21 @@ class Cradle(dev_basic.Cradle):
     med_drift = True           # moves med itself (nobody else needs to drift it)
     needs_power = True
     exertion = 0.03            # curled still, breathing slow
-    warmth = 1.3               # the membrane keeps her warm
+    warmth = 1.3               # the padded bed keeps her warm
 
     # -- the panel (CONTROLS 4.4.4) --------------------------------------------------------------------------------
     controls = P.Controls(
         head=[W.gauge("hush", "Hush", src="med.hush", lo=0, hi=1, dec=2, marks=[(0.35, "calm enough to be moved on", 1)],
                       tip="What the vapour teaches her: to lie still for the hive.")],
         tabs={
-            "held": [W.section("her", "In the chrysalis", [
+            "held": [W.section("her", "In the cradle", [
                         W.meter("sed", "Sedation", src="fn:sed", lo=0, hi=1, dec=2,
                                 marks=[(0.3, "awake enough to climb down", 0), (0.9, "out cold", 2)], scope="slot"),
                         W.readout("rested", "When she is moved on",
                                   rows=[(k, lab, "fn:r_" + k) for k, lab in REST_ROWS] + [("eta", "All of it met", "fn:eta")], scope="slot"),
                         W.readout("mend", "Mending", rows=[("worst", "Her worst hurt", "fn:worst"),
                                                            ("rate", "It mends her", "fn:mends")], scope="slot")]),
-                     W.wave("breath", "Her breath in the membrane", src="fn:breath", shape="breath", scope="slot"),
+                     W.wave("breath", "Her breath under the canopy", src="fn:breath", shape="breath", scope="slot"),
                      W.button("free", tip="Now, as she is: the vapour stays in her a minute or two.")],
             "machine": [W.lamp("vapour", "Vapour", {"on": ("sweet and thick", 1), "purged": ("purged: clean air", 0),
                                                     "off": ("none: too little power", 2)}, src="fn:vapour"),
@@ -453,7 +454,7 @@ class Cradle(dev_basic.Cradle):
                    prog=lambda v: clamp(1.0 - v["sed"] / SED)),
             P.Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["vapour"] != "on" and v["sed"] < AWAKE_SED,
                    why="Let her clear first.")])],
-        cos=[P.Cos("glow", "color", "Chrysalis glow", "#b388ff")],
+        cos=[P.Cos("glow", "color", "Canopy glow", "#b388ff")],
         presets={"Hive": {"glow": "#b388ff"}, "Pale": {"glow": "#e0d0ff"}},
         logs={"woke": "{name} stirred", "purged": "The sweetness went out of {name}'s air", "clear": "{name} is clear-headed",
               "scraped": "The resin was scraped from the cords"},
@@ -601,7 +602,7 @@ class Cradle(dev_basic.Cradle):
         return evs
 
     def _tend(self, b, h, k):
-        """The chrysalis's care of a body in the world for h game hours, at k of its rate: energy, wounds, food, bone."""
+        """The cradle's care of a body in the world for h game hours, at k of its rate: energy, wounds, food, bone."""
         b.energy = min(1.0, b.energy + (ENERGY_UP - ENERGY_NET * (1.0 - k)) * h)
         self._mend(b, MEND * k * h)
         if b.hunger > FED_TO:
