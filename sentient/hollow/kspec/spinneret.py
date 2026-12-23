@@ -46,7 +46,8 @@ ROW = dict(
            "withdraw": "release", "free": "release", "bobbin": "loot", "dial": "care", "override": "release",
            "ov_open": "sabotage", "ov_push": "sabotage", "restart": "hive", "unjam": "hive", "retune": "hive",
            "rekey": "hive"},
-    effects={"toggle": "jam", "snarl": "stock_spoil:clotsilk:tray", "bobbin": "take:clot_silk:n"},
+    effects={"toggle": "jam", "snarl": "stock_spoil:clotsilk:tray", "bobbin": "take:clot_silk:n",
+             "ov_open": "(step)", "ov_push": "break", "override": "stop"},
     harsh={"on": "up", "sp": "up", "rest": "down"},
     mind={
         "modes": ("endure", "whisper", "struggle", "dizzy", "watch", "despair"),
