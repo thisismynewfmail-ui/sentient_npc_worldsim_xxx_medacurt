@@ -475,6 +475,38 @@ const POSES = {
     P.headX = mix(-0.75 * k, 0.12, g); P.chestY += 0.2 * s * k; P.spineZ += 0.06 * s * k;
     return 1.28 * k;
   },
+  // ---- what has been spilt on the ground (ai/traces.py)
+  trace(t, f, s) {
+    // on a knee by it, two fingers to it; then up before their eyes, the thumb going over them - and a look along the way it leads
+    const k = smooth(t / 0.5), up = smooth((t - 1.05) / 0.35), on = smooth((t - 2.35) / 0.4), r = up * (1 - on) * sin(O.T * 9);
+    O.amp = 0.3;
+    const TO = [1.42, 0.05, -0.2, 0.04], EYE = [1.02, 0.42, 0.02, 1.86], ON = [0.85, 0.15, 0.1, 0.85];
+    if (O.old > 0.5) kneel2(k, 0.85); else { leg(-s, 1.8 * k, 2.1 * k, 0.3 * k, 0.16); leg(s, 0.95 * k, 2.5 * k, 1.1 * k, 0.06); }
+    armMix(-s, HANG, [0.95, 0.3, 0.06, 0.7], k);
+    if (up <= 0) armMix(s, HANG, TO, k); else if (up < 1) armMix(s, TO, EYE, up); else armMix(s, EYE, ON, on, 0.02 * r, 0.05 * r);
+    P.headX = mix(mix(-0.12, 0.3, up), -0.42, on) * k; P.headY = mix(0.12 * s * up, 0.3 * s * sin(O.T * 0.9), on); P.headZ = 0.1 * s * up * (1 - on);
+    P.spineZ += 0.1 * s * k * (1 - up); P.chestY += 0.14 * s * k * (1 - up);
+    return mix(1.12, 0.3, up) * k;
+  },
+  scrub(t, f, s) {
+    // on their knees over it, the weight on the one hand and the other going to and fro with the shoulder behind it; now and
+    // then back on their heels for a breath, a forearm across the brow
+    const k = smooth(t / 0.55), c = (t + O.v * 4) % 9.6, r = smooth((c - 7.2) / 0.45) * (1 - smooth((c - 8.8) / 0.5)), b = sin(O.T * 6.4) * (1 - r) * smooth((t - 0.5) / 0.3);
+    O.amp = 0.1; O.quick = 1.5;
+    kneel2(k, mix(0.5, 0.92, r));
+    armMix(s, [1.7 + 0.26 * b, 0.12 + 0.12 * sin(O.T * 3.2), 0, 0.22 + 0.16 * b], [1.62, 0.7, 0.06, 2.2], r); armMix(-s, [1.65, 0.02, 0.16, 0.26], [0.5, 0.2, 0.05, 0.7], r);
+    P.chestY += 0.12 * b * s; P.spineZ += 0.05 * s * (1 - r) * k; P.headX = mix(-0.12, 0.08, r) * k; P.headZ = 0.05 * b;
+    return mix(1.6 + 0.05 * b, 0.16, r) * k;
+  },
+  wipe(t, f, s) {
+    // the same at a wall: up and down it, a hand flat beside it
+    const b = sin(O.T * 5.6), h = sin(O.T * 0.55 + O.v * 6), k = smooth(t / 0.4);
+    O.amp = 0.2; O.quick = 1.4;
+    armMix(s, HANG, [1.35 + 0.22 * h + 0.2 * b, 0.12, 0.04, 0.42 - 0.2 * b], k); armMix(-s, HANG, [1.2, 0, 0.18, 0.6], k);
+    leg(s, -0.14, 0.12, 0.05, 0.04); leg(-s, 0.2, 0.28, 0.08, 0.04);
+    P.headX = 0.1 - 0.2 * h; P.chestY += 0.1 * b * s;
+    return 0.12 * k + 0.02 * b;
+  },
   letsee(t, f, s) {
     // bent to it, the head on one side, then on the other
     const w = sin(O.T * 1.15 + O.v * 6);

@@ -201,6 +201,10 @@ class Session:
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
         self.subsystems.append(self.hollow)
+        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
+        from .stains import Stains
+        self.stains = Stains(self)
+        self.subsystems.append(self.stains)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})

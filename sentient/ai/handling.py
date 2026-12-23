@@ -725,6 +725,7 @@ class WithSomebody(A.Action):
     out = True                                          # (they have it in their hand for this)
     haste = False
     calls = None                                        # (what they call after somebody who is walking off; None: they let them go)
+    at = doing = inst = other = None
 
     def start(self, npc, ctx):
         self.was, self.ov, self.lag, self.re, self.called = None, 0.0, 0.0, 0.0, False

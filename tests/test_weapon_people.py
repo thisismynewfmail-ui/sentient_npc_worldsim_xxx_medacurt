@@ -33,11 +33,15 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * animals: a hound the prod has touched is stunned, does not bite in that time, and has had enough of it after a few; cattle move
     off from it, and the ones beside them; shot in the leg they go lame, and show it, and the wound; what is shot in the air comes
     down; the dead come on; somebody who fights a beast talks to it as to a beast, and it does not stand in the middle of them;
+  * blood stays where it fell: a trail behind whoever walks off bleeding, a pool under whoever lies there, a spray on the ground
+    and the wall behind a hit; it is trodden about, washed off by rain, gone with the block it was on, and saved with the world;
+    the watch, a doctor, the curious kneel by it, follow it and find who it came from, others will have none of it; a child
+    fetches a grown-up; people scrub it off their own floor; and a guard asks whoever stands by it with a weapon out;
   * a guard deals with somebody they cannot reach from where they are; looks round where somebody was last seen, lets it be,
     and knows them again; goes to where they are told it happened;
   * every pose, act and carry the server names is one the browser can draw (Node.js).
 
-    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,inside,spoils,barred,chased,beasts,gone,names]
+    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,inside,spoils,barred,chased,beasts,blood,gone,names]
 """
 import ast
 import collections
@@ -960,13 +964,15 @@ def sec_law():
         ticks(160, each)
         check(not drawn[0], "a child who pocketed a watch: no weapon comes out")
         back = got_back(o, i0, "pocket_watch")
-        check(bool(said(i0, g.id)) and back, "a word, and it goes back (%s)%s" % (
-            (said(i0, g.id) + said(i0, kid.id))[:2], "" if back else " [%s took it: %s; seen by the guard: %s, who is %s; the child %s]" % (kid.name, took, saw, doing(g), doing(kid))))
+        word = [w for q in m.active.values() if q.profession in ("guard", "soldier") for w in said(i0, q.id)]       # (whichever of them was nearer)
+        check(bool(word) and back, "a word, and it goes back (%s)%s" % (
+            (word + said(i0, kid.id))[:2], "" if back else " [%s took it: %s; seen by the guard: %s, who is %s; the child %s]" % (kid.name, took, saw, doing(g), doing(kid))))
     # told of it three times
     v, o = grown(2)
     b0 = p.bounty = 0.0
     now = m.now()
     pos = list(o.pos)
+    getattr(m, "crimes_heard", {}).clear()              # (the scenes before this one had thefts of their own)
     first = SOCIETY.heard_of(m, "theft", o.id, pos, now)
     again = [SOCIETY.heard_of(m, "theft", o.id, pos, now + k) for k in (5.0, 60.0)]
     check(not first and all(again) and p.bounty == b0, "one theft told by many people is one theft (%s, %s)" % (first, again))
@@ -1160,6 +1166,7 @@ def sec_aimed():
         for x, y, z in room:
             w.set(x, y, z, br if y in (cy - 1, cy + 3) or abs(x - cx) == 2 or abs(z - cz) == 2 else 0)
         n.pos, n.vel, n.hid_here = [cx + 0.5, float(cy), cz + 0.5], [0.0, 0.0, 0.0], -1e9
+        n.mind.intents.items.clear()                    # (nor anything to tell the watch from the scenes before)
         n.mind.emotions["fear"] = 0.9
         ok = m.brains[n.id].switch(A.Hide(reason="fear"), m)
         down, then = [0], []
@@ -2061,7 +2068,9 @@ def sec_chased():
     check(ways <= {"run"}, "a child runs, whatever it is like (%d children: %s)" % (len(kids[:6]), ways))
     folk = [q for q in m.active.values() if q.alive and 20 <= q.age < 60 and not q.d.get("species") and q.profession not in ("guard", "soldier")]
     ways = collections.Counter()
+    bare(n)                                                 # (it is somebody with their bare hands)
     for q in folk:
+        q.mind.emotions["fear"] = q.mind.emotions["anger"] = 0.0
         for _ in range(8):
             q.ch_way = None
             ways[CH.way(m, q, n.id, m.now())] += 1
@@ -2258,6 +2267,292 @@ def sec_beasts():
         C.items.pop(k, None)
 
 
+def sec_blood():
+    """What has run out of somebody lies on the ground; and somebody comes by."""
+    from sentient.ai import actions as A
+    from sentient.ai import gunpoint_lines as GL
+    from sentient.ai import traces as TR
+    from sentient.persist import writer
+    from sentient.sim import stains as ST
+    from sentient.world import blocks as BK
+    m, s, p = X.mgr, X.s, X.p
+    st, WHOSE = s.stains, [w for v in GL.LINES["t_whose"].values() for w in v if w]
+
+    def wipe():
+        for i in list(st.items):
+            st.drop(i)
+        st.src.clear()
+        st.feet.clear()
+        st.brush = {}
+        for q in m.active.values():
+            q.tr_seen, q.tr_then, q.tr_at, q.tr_mess, q.tr_next = {}, None, None, None, 0.0
+
+    def kinds(who=None):
+        return collections.Counter(o.k for o in st.items.values() if who is None or o.by == who)
+
+    def lay(k, at, ml, age=0.0, by="x9", r=None, a=0.0):
+        o = st._put(k, at[0], at[1], at[2], m.now(), 0, by, ml=ml, r=r, a=a)
+        if o is not None:
+            o.t = o.t0 = m.now() - age
+        return o
+
+
+    # ---- where it runs, flies and is trodden, and what becomes of it
+    s.weather.on_message(None, {"t": "weather_set", "kind": "clear", "seconds": 900, "depth": 0, "wet": 0})        # (no fresh snow on it in the middle of a scene)
+    with Terrace() as t:
+        wipe()
+        for _ in range(40):
+            if not any(s.world.get(t.c[0] + i, t.c[1], t.c[2]) for i in range(-9, 10)):
+                break
+            ticks(10)
+        n = grown(1)[0]
+        put(n, t.at(-7, 0), t.at(8, 0))
+        n.body.hit("r_thigh", 6, "cut", None, m.rng, now=m.now(), face=0, u=0.2, v=0.5)
+        rate = n.body.bleeding()
+        stay(n, secs=300)
+        ticks(4)
+        b0, i0, path = n.body.blood, len(X.msgs), []
+
+        def walk(i):
+            n.pos[0] += 1.4 * 0.05
+            path.append(list(n.pos))
+        ticks(200, walk)
+        ticks(4)
+        way = [q for q in st.of(n.id) if q.k == ST.DROPS]
+        off = max([min(math.hypot(q.x - c[0], q.z - c[2]) for c in path) for q in way] or [9.0])
+        ran, there = b0 - n.body.blood, sum(q.ml for q in way)
+        check(len(way) >= 6 and off < 0.4 and all(a.x < b.x for a, b in zip(way, way[1:])), "whoever walks off bleeding leaves a trail, all along their way (%d stretches in 14 m, %.2f m off it at most)" % (len(way), off))
+        check(0.4 < there / max(0.1, ran) < 1.5 and not kinds(n.id)[ST.POOL], "... of what they lose and no more (%.0f ml of %.0f), and no puddles on the way" % (there, ran))
+        check(len([1 for _, x in X.msgs[i0:] if x.get("t") == "stains"]) >= 3, "... and everybody's browser is told of it")
+        r = []
+        for secs in (3, 7):
+            ticks(20 * secs)
+            r.append(max([q.r for q in st.of(n.id) if q.k == ST.POOL] or [0.0]))
+        check(0.0 < r[0] < r[1] < 0.8 and kinds(n.id)[ST.POOL] == 1, "where they stand it runs together into one pool, and grows (%.2f, then %.2f m; %.1f ml a second)" % (r[0], r[1], rate))
+        calm(n)
+        n.body.full_heal()
+        n.body.immortal = True
+        wipe()
+        # through somebody else's
+        pool = lay(ST.POOL, t.at(-2, 0), 420)
+        put(n, t.at(-5, 0), t.at(6, 0))
+        stay(n, secs=300)
+        ticks(170, lambda i: n.pos.__setitem__(0, n.pos[0] + 0.07))
+        feet = sorted((q for q in st.items.values() if q.k == ST.FOOT), key=lambda q: q.id)
+        check(4 <= len(feet) <= 11 and all(a.r > b.r for a, b in zip(feet, feet[1:])) and feet[0].x > pool.x, "whoever walks through it carries it on, every step a little less (%d steps)" % len(feet))
+        # a blow: out behind them, and onto the wall
+        for x in range(-3, 4):
+            for y in range(3):
+                t.block(x, y, -4, BK.STONE)
+        got = {}
+        for dt, dmg, gap in (("cut", 17, 5), ("pierce", 14, 5), ("bullet_lo", 20, 1), ("bullet_hi", 40, 1), ("pellet", 40, 1), ("fist", 3, 1), ("shock", 6, 1), ("cryo", 10, 1)):
+            wipe()
+            put(n, t.at(0, -3 + (gap - 1)), t.at(0, 6))
+            n.body.full_heal()
+            for k in range(5):
+                n.body.full_heal()
+                res = {"hit": True, "dt": dt, "part": "chest", "sev": 0.65 if dmg > 9 else 0.2, "dmg": dmg, "events": []}
+                st.src.clear()
+                st.struck(n.id, n, n.pos, 1.7, (0.0, -1.0), res, m.now())
+            c = kinds(n.id)
+            got[dt] = (c[ST.SPRAY], c[ST.WALL])
+            if c[ST.SPRAY] and dt != "cut":
+                got[dt] += (max(q.a if abs(q.a) <= math.pi else 9 for q in st.items.values() if q.k == ST.SPRAY),)
+        behind = [abs(math.atan2(math.sin(got[d][2]), math.cos(got[d][2]))) < 0.6 for d in ("pierce", "bullet_lo") if len(got[d]) > 2]
+        check(got["cut"][0] and got["pierce"][0] and all(behind) and got["cut"][1] == 0, "what flies at a hit lies behind them, the way the blow went (%s)" % got)
+        check(got["bullet_lo"][1] and got["bullet_hi"][1] and got["pellet"][1], "... and on the wall, if they stood close before it")
+        check(got["fist"][:2] == got["shock"][:2] == got["cryo"][:2] == (0, 0), "... and none of it for a slap, a current, the cold")
+        # the ground under it, and what is put on it
+        wipe()
+        res = {"hit": True, "dt": "bullet_hi", "part": "chest", "sev": 0.9, "dmg": 60, "events": []}
+        put(n, t.at(0, -3), t.at(0, 6))
+        for _ in range(8):
+            st.src.clear()
+            st.struck(n.id, n, n.pos, 1.7, (0.0, -1.0), res, m.now())
+        wall = [q for q in st.items.values() if q.k == ST.WALL]
+        a, b, c = lay(ST.POOL, t.at(4, 4), 60), lay(ST.POOL, t.at(5, 4), 60), lay(ST.POOL, t.at(6, 4), 60)
+        for q, bid, meta in [(b, BK.STONE, 0), (c, BK.BY_NAME["snow_layer"]["id"], 5)] + [(q, 0, 0) for q in wall + [a]]:
+            at = q.col if not bid else (q.col[0], int(math.floor(q.y + 0.03)), q.col[2])       # (there may be snow up here as it is)
+            s.world.set(*at, bid, meta, cause=("player", p.id))
+        check(wall and not any(q.id in st.items for q in wall + [a, b, c]), "a block that goes takes it along; built over or snowed under, it is gone (%d on the wall)" % len(wall))
+        t.clear()
+        for i in (4, 5, 6):
+            s.world.set(t.c[0] + i, t.c[1] - 1, t.c[2] + 4, BK.STONE)
+            s.world.set(t.c[0] + i, t.c[1], t.c[2] + 4, 0)
+        # rain, and a roof
+        wipe()
+        out, dry = lay(ST.POOL, t.at(4, 4), 60), lay(ST.POOL, t.at(-4, 4), 60)
+        for i in range(-6, -1):
+            for j in range(2, 7):
+                t.block(i, 4, j, BK.STONE)
+        s.weather.on_message(None, {"t": "weather_set", "kind": "rain", "seconds": 900, "wet": 1.0})
+        if s.weather.env_at(t.at(4, 4)).get("raining"):          # (where it is not freezing)
+            ticks(200)
+            check((out.id not in st.items or out.w > 0.08) and dry.id in st.items and dry.w == 0.0, "rain washes it off the stones, but not under a roof (%.2f and %.2f of it gone in ten seconds)" % (out.w, dry.w))
+        s.weather.on_message(None, {"t": "weather_set", "kind": "clear", "seconds": 900, "wet": 0})
+        t.clear()
+        # no end of it, kept, and saved
+        wipe()
+        for i in range(ST.MOST + 60):
+            lay(ST.POOL if i % 5 == 0 else ST.DROPS, t.at(random.uniform(-8, 8), random.uniform(-8, 8)), 20)
+        c = kinds()
+        check(len(st.items) <= ST.MOST and c[ST.POOL] == (ST.MOST + 60) // 5, "there is an end to it (%d, and the pools stay longest: %d)" % (len(st.items), c[ST.POOL]))
+        was = {i: q.row() for i, q in st.items.items()}
+        st.save()
+        writer.flush()
+        wipe()
+        st.restore()
+        now_ = {i: q.row() for i, q in st.items.items()}
+        check(len(now_) == len(was) and sum(now_.get(i) == r for i, r in was.items()) > 0.98 * len(was), "saved with the world, and there again (%d of %d)" % (len(now_), len(was)))
+        wipe()
+        # nobody who is held, nor the Hollow's own
+        n.body.hit("r_thigh", 16, "cut", None, m.rng, now=m.now(), face=0, u=0.5, v=0.5)
+        put(n, t.at(2, 2))
+        n.d["display"] = {"x": 1}
+        held = n.d["display"]
+        try:
+            for _ in range(15):
+                st.step(0.2)
+        finally:
+            n.d.pop("display", None)
+        check(held and not st.items, "none of it from somebody who is held")
+        n.body.full_heal()
+        n.body.immortal = False
+        calm(n)
+
+    # ---- somebody comes by
+    def trail(a, b, by, wet=True):
+        d = math.dist(a, b)
+        u = [(b[i] - a[i]) / d for i in range(3)]
+        for i in range(int((d - 2.0) / 1.1)):
+            lay(ST.DROPS, [a[j] + u[j] * (2.2 + i * 1.1) for j in range(3)], 6, age=(60 if wet else 800) - i * 2, by=by, r=1.1, a=math.atan2(-u[0], -u[2]))
+
+    def acts(who, secs, till=lambda: False):
+        out = []
+
+        def each(i):
+            c = m.brains[who.id].current if who.id in m.brains else None
+            if c is not None and (not out or out[-1][1] is not c):
+                out.append((c.name, c))
+        for _ in range(int(secs * 4)):
+            ticks(5, each)
+            if till():
+                break
+        return out
+
+    quiet()
+    g = watchman()
+    if g is not None:
+        found, knelt, words, tried = 0, 0, [], 0
+        for _ in range(4):
+            wipe()
+            a, b = spots(2, 9.0, away=9.0)
+            v = next(q for q in grown(3) if q is not g)
+            for q in (g, v):
+                calm(q)
+                q.body.immortal = True
+            put(g, a, b)
+            put(v, [b[0] + (b[0] - a[0]) * 0.25, b[1], b[2] + (b[2] - a[2]) * 0.25])
+            trail(a, b, v.id)
+            v.pos = [a[0] - (b[0] - a[0]) * 3.0, a[1], a[2] - (b[2] - a[2]) * 3.0]         # (they are long gone)
+            stay(v, secs=300)
+            i0, tried = len(X.msgs), tried + 1
+            did = acts(g, 22.0, lambda: doing(g)[0] == "trace" and m.brains[g.id].current.phase == "end" and m.brains[g.id].current.t > 1.5)
+            c = next((c for x, c in did if x == "trace"), None)
+            if c is not None:
+                knelt += c.read
+                found += c.legs >= 2 and min(math.hypot(q.x - g.pos[0], q.z - g.pos[2]) for q in sorted(st.items.values(), key=lambda q: q.id)[-2:]) < 1.8
+                words += said(i0, g.id)[:3]
+            calm(v)
+        check(knelt >= 2 and found >= 2, "a guard kneels by it, and goes after it to where it stops (%d and %d of %d; %s)" % (knelt, found, tried, words[:5]))
+        # whose is this?
+        for _ in range(3):
+            wipe()
+            a, b = spots(2, 4.0, away=8.0)
+            calm(g)
+            put(g, a, b)
+            lay(ST.POOL, [a[0] + (b[0] - a[0]) * 0.7, a[1], a[2] + (b[2] - a[2]) * 0.7], 120, age=8)
+            draw("machete", aim=False)
+            put(p, b, a)
+            i0 = len(X.msgs)
+            see(g, p.id)
+            acts(g, 14.0, lambda: any(w in WHOSE for w in said(i0, g.id)))
+            away()
+            if any(w in WHOSE for w in said(i0, g.id)):
+                break                                       # (they may have greeted whoever it is first, or have been on their way to lunch)
+        check(any(w in WHOSE for w in said(i0, g.id)), "somebody with a machete out beside fresh blood is asked whose it is (%s)" % said(i0, g.id)[:3])
+        calm(g)
+        stay(g, secs=99999)
+    # a child, and the grown-up they tell
+    kids = [q for q in m.active.values() if q.alive and 5 <= q.age < 12 and not q.d.get("species")]
+    if kids:
+        told, went, tried, worst_ = 0, 0, 0, []
+        for _ in range(4):
+            kid = random.choice(kids)
+            wipe()
+            quiet()
+            a, b = spots(2, 4.0, away=6.0)
+            o = grown(1)[0]
+            for q in (kid, o):
+                calm(q)
+            put(kid, a, b)
+            put(o, [a[0] - (b[0] - a[0]), a[1], a[2] - (b[2] - a[2])], a)
+            m.brains[o.id].switch(A.Idle(dur=60.0), m)
+            if lay(ST.POOL, b, 160, age=6) is None:
+                continue
+            for q in m.active.values():
+                if q.age >= 14:
+                    q.tr_next = m.now() + 60.0              # (none of the others look where they are going)
+            tried, looks = tried + 1, lambda: any(doing(q)[0] == "trace" and q.age >= 18 and m.brains[q.id].current.sent for q in m.active.values())
+            did = acts(kid, 20.0, looks)
+            worst_ += [x for x, c in did if x == "scrub" or x == "trace" and c.will != "child"]
+            told += any(x == "tellblood" for x, _ in did)
+            t0 = m.now()
+            while any(x == "tellblood" for x, _ in did) and m.now() - t0 < 12.0 and not looks():
+                ticks(5)
+            went += looks()
+        check(tried and told >= 2 and went >= 2 and not worst_, "a child who comes upon it fetches somebody, and they go and look (%d and %d of %d; nothing else: %s)" % (told, went, tried, worst_ or "true"))
+    # who they are
+    will, folk = collections.defaultdict(collections.Counter), [q for q in people(12) if q.profession not in TR.READERS and q.age >= 18]
+    for q in folk:
+        tags, brave = dict(q.tags), q.stats.get("courage", 0.5)
+        for name, tag, k in (("bold", "curious", 0.9), ("anxious", "anxious", 0.2)):
+            q.tags = {tag: 1.0}
+            q.stats["courage"] = k
+            for _ in range(12):
+                c = TR.Trace()
+                c.kw, c.how, c.also, c.age, c.ml, c.much, c.sent = {}, None, [], 20.0, 120.0, 0.8, None
+                will[name][c._will(q, m, m.now())] += 1
+        q.tags, q.stats["courage"] = tags, brave
+    n_ = sum(will["bold"].values())
+    check(will["bold"]["follow"] > 0.5 * n_ and will["anxious"]["follow"] == 0 and will["anxious"]["shun"] > 0.5 * n_, "the bold go after it, the anxious want nothing to do with it (%s; %s)" % (dict(will["bold"]), dict(will["anxious"])))
+    # on their own floor
+    did_, left, tried, by = [], [], 0, set()
+    for n in people(20):
+        key = (n.d.get("home") or {}).get("key")
+        at = (n.d.get("home") or {}).get("stand") or (n.d.get("home") or {}).get("bed")
+        if not at or n.age < 14 or n.profession in ("guard", "soldier") or not s.townreg.by_key.get(key):
+            continue
+        wipe()
+        calm(n)
+        go(at)
+        n = here(n)
+        put(n, [at[0] + 0.5, float(at[1]), at[2] + 0.5])
+        n.tags = dict(n.tags, neat=1.0)
+        q = [lay(ST.DROPS, [at[0] + 0.5, float(at[1]), at[2] + 0.5], 6, age=100, r=0.6), lay(ST.POOL, [at[0] + 0.7, float(at[1]), at[2] + 0.4], 40, age=100)]
+        if None in q:
+            continue
+        tried, i0 = tried + 1, len(X.msgs)
+        acts(n, 30.0, lambda: not st.items)
+        did_.append(len({x["id"] for _, x in since(i0, "scrub")}))          # (they, or somebody else of the house)
+        left.append(len(st.items))
+        if tried >= 3:
+            break
+    go(X.home)
+    check(tried and sum(map(bool, did_)) >= max(1, tried - 1) and left.count(0) >= max(1, tried - 1), "blood on their own floor they go down on their knees for, until it is gone (%s of them at it; left: %s)" % (did_, left))
+    wipe()
+
+
 def sec_gone():
     """A guard, and somebody they cannot get at - or cannot find."""
     from sentient.ai import law as LAW
@@ -2438,7 +2733,7 @@ SECTIONS = [("a weapon held on them", "held", sec_held), ("told what to do", "or
             ("where it was aimed", "aimed", sec_aimed), ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("somebody is hurt", "hurt", sec_hurt),
             ("what a blow does inside", "inside", sec_inside),
             ("what lies on the ground", "spoils", sec_spoils), ("something in between", "barred", sec_barred),
-            ("one runs, one runs after them", "chased", sec_chased), ("animals", "beasts", sec_beasts),
+            ("one runs, one runs after them", "chased", sec_chased), ("animals", "beasts", sec_beasts), ("blood on the ground", "blood", sec_blood),
             ("out of a guard's reach", "gone", sec_gone), ("names", "names", sec_names)]
 
 

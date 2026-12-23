@@ -25,6 +25,7 @@ at any prod) afterwards.
 | `sentient/life/body.py` | `Body.hit(...)` hands the new damage types to `wounds.apply`; `marks`, `mark_v`, `last_react`, `inner` |
 | `sentient/ai/combat.py` | `weapon_of`, `resolve` (ranged: line of sight, spread, falloff, pellets; melee: reach, aim, how ready the other one is, the prod's charge), `describe` |
 | `sentient/sim/struck.py` | what a blow does to whatever someone was doing: `grit`, `land`, `reel` and `down`, a shove into a wall, clothes on fire, and what is left of it (`lasting`: a limp, a bad arm, a hand on the wound) |
+| `sentient/sim/stains.py` | blood that stays where it fell (`Stains`, `session.stains`): the trail, the pool, the spray and the wall behind a hit, footprints out of it; drying, rain, a block dug from under it, the end of it; saved in `stains.json`, told to the browser as `stains` |
 | `sentient/sim/beasts.py` | animals struck: what has them (`land`), what they can take (`wound`), how much heart it leaves them (`daunt`, `breaks`), whom they keep clear of afterwards, a lame leg; no standing in the middle of whoever they bit (`between_bites`); cattle shy from a prod that missed them (`missed`) |
 | `sentient/ai/weaponmind.py` | competence and familiarity, how far off a shot goes (`wobble`) and when the next one comes (`rhythm`), taste (`coolness`, `colour_harmony`, `aversion`, `appeal`), `best_weapon`, `starting_weapons`, `upgrade_npc`, the aftermath of a blow (`on_hit`), seeing a weapon (`sees_weapon`), `loot_target` |
 | `sentient/ai/gunpoint.py`, `gunpoint_lines.py` | a weapon seen from the other end of it, from the side, and heard round the corner; the player's orders at gunpoint; what is said (some 400 lines, by who they are) |
@@ -34,6 +35,7 @@ at any prod) afterwards.
 | `sentient/ai/spoils.py` | weapons on the ground: taking one up by hand (`take_up`), what lies by the dead (action `FromTheDead`), who minds, giving it back, and one that lies there in the middle of a fight (`at_hand`) |
 | `sentient/ai/outofreach.py` | somebody they cannot get at: what shows of them over a fence or up on a ledge (`within`), a place to shoot from (`vantage`), and, where there is no way, what they do instead (`step`) until they have had enough (`letbe`, `left`) |
 | `sentient/ai/chase.py` | one runs, another runs after them: how long it is worth it (`pursuit`, `patience`), where to with somebody behind them (`flight`, `_places`), what somebody does who is gone for (`way`: stand, back away, run), enough of a brawl, and keeping out of each other's way afterwards (actions `Breather`, `GiveGround`, `KeepOff`) |
+| `sentient/ai/traces.py` | what people make of blood on the ground: who sees it (`sees`), a look at it, down on a knee by it, after it to where it stops (action `Trace`), telling somebody (`TellBlood`), scrubbing it off their own floor (`Scrub`) |
 | `sentient/ai/law.py` | what a guard does about a theft, a brawl, somebody with a weapon out: `answer`, `took`, `struck`, the action `Arrest`; somebody who got away, and is seen again (`cold`, `after`) |
 | `sentient/ai/actions.py` | `Fight` (keeps range with a gun, aims, reloads; asks `melee.py` up close), `Brandish` (a weapon held on someone) |
 | `sentient/ai/brain.py` | the candidates: looting a weapon, buying one, a guard covering whoever walks the streets with one out |
@@ -70,6 +72,7 @@ In the browser, all in `web/js/weapons/`:
 | `impact.js` | what a blow looks and sounds like where it lands, by the kind of harm; the cry; what you feel of one |
 | `ablaze.js` | somebody on fire: flames, smoke, steam |
 | `bleed.js` | blood that comes by itself: an open artery that spurts with the heart, drops off a wound, a fit of coughing and what comes up with it |
+| `stains.js` | blood on the ground and on walls: each stain worked out from its own numbers, a texel at a time, laid over whatever is there - a step, a carpet, a table - and lit as the world is; and the scrubbing of it |
 | `marks.js` | painting bruises, welts, cuts, gunshot wounds, burns, electrode burns, frost, scars and bandages onto the skin, and onto a face without covering its eyes (`paintFace`) |
 
 ## How it works
@@ -290,6 +293,23 @@ A child of theirs kneels by them and calls for help; no child tends a wound. The
 before anybody else does - a guard too sees to their own first - and round whatever stands between. A guard who comes running to a
 scream deals with whoever stands there with a weapon, and otherwise asks. What is said is in `aftermath.py` itself (added to `gunpoint_lines.LINES`), by who they are.
 
+**Blood stays where it fell** (`stains.py`, `traces.py`). Whoever goes off bleeding leaves a trail, closer and heavier the worse it is;
+where they stop it runs together, and under somebody who lies there it goes on spreading, as wide as what has run out of them makes it.
+A blade throws it to one side, a bullet out behind them, onto the ground and the wall if there is one there; a fist or a board only
+where the skin splits; a current and the cold none at all. Walk through it and it goes with you for some nine steps. It is wet for a
+minute, brown in five, gone in a day or so - sooner in the rain, under fresh snow, or with the block it lies on. Animals leave it too
+(a spider's is green, the risen dead's is old already, a skeleton has none).
+
+People see it, if they look where they are going and there is light enough. Some have a word for it and walk on, some have none of it and
+are off quicker than they came. A guard, a doctor, a hunter, the bold and the curious go down on a knee and put two fingers to it - still
+wet, or an hour old? - and go after it, from one drop to the next, with a look round now and then: to where it stops, or to whoever it
+has run out of, and what happens then is `aftermath.py`'s business. Whoever cannot read which way it was going may follow it back to
+where it began, and have to turn round. Whose it is they mostly do not know - unless it is their own, or they were there, or it was they
+who spilt it. Whoever comes by while somebody is on their knees over it stops and asks what they have found. A child runs and fetches a
+grown-up, who goes and looks; others tell the watch. A guard who finds it fresh, and somebody standing by with a weapon out, wants to
+know whose it is. And at home, in their shop, on their own doorstep, once nobody lies there any more, somebody gets down with a brush
+and scrubs until it is gone (sooner if they are proud of their floor) - which takes longer once it has dried.
+
 **What lies there** (`spoils.py`). A weapon on the ground is a thing on the ground: it lies flat where it came to rest, and whoever
 wants it gets down on a knee, takes hold of it and comes up with it (`take_up`, the pose `takeup`) - in a fight in half the time.
 One that lies by somebody dead is another matter. How much it goes against the grain (`qualms`: honesty, piety, kindness against
@@ -468,8 +488,8 @@ can draw every name the server uses, `tests/test_weapon_client.py` that nobody s
 * **The tick is shared.** Perception calls `sees_weapon` for every person with a weapon out in view: keep it cheap (it
   remembers what it saw for 25 s).
 * **The Hollow's castes fight with their own lash and claws** (hollow/alien_actions.py); the arsenal does not arm them, and none of
-  `struck.py`, `gunpoint.py`, `melee.py`, `chase.py`, `handling.py`, `aftermath.py`, `spoils.py`, `outofreach.py` or `law.py` applies to anyone with a
-  `species`. `hollow/captive_mind.py` subclasses `Flee`: only `Flee` itself (`type(self) is Flee`) runs by `chase.flight`.
+  `struck.py`, `gunpoint.py`, `melee.py`, `chase.py`, `handling.py`, `aftermath.py`, `spoils.py`, `outofreach.py`, `stains.py`, `traces.py` or `law.py`
+  applies to anyone with a `species`, and whoever is held in a device leaves no blood on the ground. `hollow/captive_mind.py` subclasses `Flee`: only `Flee` itself (`type(self) is Flee`) runs by `chase.flight`.
 * **An action that raises in `step` counts as failed**, and is on cooldown for half a minute at a quarter of its score: somebody who stops
   running and goes back to their stall with the other one behind them is a bug in the step, not in the scores.
 * **An action's own keyword arguments** may not be called `why`, `score` or `cls` (`Brain.add` takes those), and the brain swallows
@@ -481,6 +501,9 @@ can draw every name the server uses, `tests/test_weapon_client.py` that nobody s
   together, and what an animal decides by. The bodies are people's (`life/body.py`) and alone would stand a dozen sword cuts.
 * **Things on the ground lose half their speed every tick** (`entities.py`), so nothing slides; what is kicked has `skid` set, and slows
   by `SKID` metres a second each second instead.
+* **There are at most 600 stains in the world** (`stains.MOST`), and each is told to the browser once, and again only as it grows or is
+  washed: `_put` and `feed` see to that. What a stain looks like is worked out from its id: both sides need the same numbers, and
+  nothing is sent but the row. `LIFE` stands in both files (the client test compares them).
 * **Blocks set by a test or a tool** need a `cause` (`world.set(..., cause=("player", id))`), and somebody moved by hand has to forget
   where they were (`n.situ`, `n.d["captive"]`): otherwise people go on thinking them shut in, and somebody comes to break them out.
 * **`web/js/entities.js` must not import from `web/js/weapons/`**: it is tested without three.js.

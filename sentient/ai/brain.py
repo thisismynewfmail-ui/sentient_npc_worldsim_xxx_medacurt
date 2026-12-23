@@ -33,6 +33,7 @@ from . import spoils as SP                # ... and one that lies by somebody de
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from . import law as LAW                  # ... and what a guard does about somebody who has done something
 from . import chase as CH                 # ... and somebody who comes for them, or runs after them
+from . import traces as TRC               # ... and blood on the ground, with nobody by it
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -272,6 +273,7 @@ class Brain:
                                 want="weapon")
                 if hasattr(ctx, "hd_pause"):
                     HD.candidates(ctx, n, add, sch, fear)
+                    TRC.candidates(ctx, n, add, sch, fear)
             except Exception as e:
                 n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
         # somebody here has been hurt (ai/aftermath.py): those who would, go to them

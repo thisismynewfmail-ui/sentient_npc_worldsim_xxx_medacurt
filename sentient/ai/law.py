@@ -279,8 +279,9 @@ def closed(mgr, who, pos, now):
 
 def _talking_to(mgr, g, v, now):
     """A child, and something that was not theirs."""
-    if now - getattr(v, "law_told", -1e9) < 60.0:
-        return
+    told, took = getattr(v, "law_told", -1e9), _st(mgr).law_took.get(v.id)
+    if now - told < (4.0 if took is not None and took[4] > told else 60.0):
+        return                                          # (told already, and by one of them - unless they have helped themselves again since)
     v.law_told = mgr.law_done[v.id] = now
     d = math.dist(g.pos, v.pos)
     HD.say(mgr, g, "l_kid", None, now, force=True, loud=d > 7.0)
@@ -296,7 +297,7 @@ def _owns_up(mgr, v, now, g=None):
     HD.say(mgr, v, "l_kid_sorry", None, now, force=True, by=g)
     GP.overlay(v, "sob" if random.random() < 0.3 else "nervous", 2.6, 0.3, now)
     v.mind.feel("shame", 0.3, g, "I was told off for taking something", None, now)
-    v.mind.remember(now, "scolded", "%s told me off for taking something that wasn't mine" % mgr.name_of(g), g, [round(x) for x in v.pos], -0.25, 0.4, tags=["law"])
+    v.mind.remember(now, "scolded", "%s told me off for taking what belonged to somebody else" % mgr.name_of(g), g, [round(x) for x in v.pos], -0.25, 0.4, tags=["law"])
     if guard is not None:
         give_back(mgr, guard, v, now)
 
