@@ -1,0 +1,38 @@
+tests/test_hollow_kind.py --kind lattice :: rc=0 11s fails=0
+tests/test_hollow_kind.py --kind lattice --live :: rc=0 13s fails=0
+tests/test_hollow_panel_kind.py --kind lattice :: rc=1 18s fails=2
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.384, 1), 'machine': (0.324, 2), 'hive': (0.14, 1), 'tamper': (0.262, 2), 'looks': (0.111, 1)}
+FAILED ['lattice']: 1 kinds in 15.7 s (lattice)
+tests/test_hollow_minds2.py --kind lattice :: rc=0 3s fails=0
+tests/test_hollow_controls_fuzz.py --kind lattice :: rc=1 17s fails=2
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+tests/test_hollow_factory_client.py --kind lattice :: rc=1 8s fails=0
+tests/test_hollow_people.py --kind lattice :: rc=0 117s fails=0
+tests/test_hollow_registry.py :: rc=0 5s fails=0
+tests/test_hollow_lines.py :: rc=0 1s fails=0
+tests/test_hollow_captive_mind.py :: rc=0 54s fails=0
+tests/test_hollow_framework2.py :: rc=0 2s fails=0
+tests/test_hollow_minds2.py :: rc=0 54s fails=0
+tests/test_hollow_chores.py :: rc=0 8s fails=0
+tests/test_hollow_safety.py :: rc=0 197s fails=0
+tests/test_hollow_factory_client.py :: rc=0 39s fails=0
+tests/test_hollow_panel.py :: rc=0 5s fails=0
+tests/test_hollow_panel_client.py :: rc=0 6s fails=0
+tests/test_hollow_economy.py :: rc=0 4s fails=0
+tests/test_hollow_econz.py :: rc=0 7s fails=0
+tests/test_hollow_cantor2.py :: rc=0 10s fails=0
+tests/test_hollow_standins.py :: rc=0 8s fails=0
+tests/test_hollow_shaders.py :: rc=0 21s fails=0
+tests/test_hollow_words.py :: rc=0 11s fails=0
+tests/test_hollow_devices.py :: rc=0 7s fails=0
+tests/test_hollow_ground.py :: rc=1 13s fails=7
+FAIL days: a small labor hive (82 devices, 23 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.46)
+FAIL days: a small labor hive (82 devices, 23 women), nobody near, 4 game days: somebody at the wheel at 13 of 37 looks
+FAIL days: a medium harvest hive (111 devices, 37 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.23)
+FAIL days: a medium harvest hive (111 devices, 37 women), nobody near, 4 game days: somebody at the looms at 0 of 37 looks
+FAIL days: a medium archive hive (108 devices, 36 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.23)
+FAIL days: a medium archive hive (108 devices, 36 women), nobody near, 4 game days: somebody at the wheel at 17 of 37 looks
+FAIL days: a medium archive hive (108 devices, 36 women), nobody near, 4 game days: somebody at the looms at 0 of 37 looks
+tests/test_hollow_nopreg.py :: rc=0 6s fails=0
+tests/test_hollow_people.py :: rc=0 64s fails=0

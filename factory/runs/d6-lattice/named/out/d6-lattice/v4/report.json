@@ -1,0 +1,296 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:13:26.722Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "lattice": {
+   "label": "Reckoning Lattice",
+   "live": false,
+   "kind": "lattice",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "lattice occupied - day",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "lattice empty - night",
+     "bad": false
+    },
+    {
+     "label": "lattice working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "lattice stand-ins at night (6/6 figures)",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - 70 m (tier 2, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "lattice close look - day",
+     "bad": false
+    },
+    {
+     "label": "lattice close look - night",
+     "bad": false
+    },
+    {
+     "label": "lattice hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "lattice a chore: wright, restart (tap)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "lattice_p0",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p1",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p2",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p3",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p4",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p5",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0965,
+    "hue": 77,
+    "n": 29650,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 6,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 6
+   },
+   "near": {
+    "draws": 12,
+    "tris": 30042,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 12,
+     "tris": 30042
+    }
+   },
+   "staticVerts": 20100,
+   "farVerts": 4718,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "restart",
+    "style": "tap",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "tap",
+     "fwd": 0.6,
+     "up": 1.45
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 141.1,
+    "withKg": true
+   },
+   "mergeMs": 133.9,
+   "gates": [
+    {
+     "ok": false,
+     "what": "near (L0, occupied): 12 draws <= 14, 30042 tris <= 30000 (alone: 12 draws, 30042 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 30042"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 20100 <= 32000, far 4718 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 9.65 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 77 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 6 crowd figures for 6 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 141.1 ms (with its geometry merge); merges 133.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.068,
+  "updateP95": 0.2,
+  "frameMs": 0.071,
+  "crowdFigures": 6,
+  "draws": 9,
+  "tris": 30250,
+  "programs": 44
+ },
+ "layouts": {
+  "lattice.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "lattice occupied - day",
+    "lattice occupied - hive night",
+    "lattice occupied - night, another side",
+    "lattice empty - night",
+    "lattice working state, close (demo.st2)",
+    "lattice stand-ins at night (6/6 figures)",
+    "lattice occupied - 30 m (tier 0)",
+    "lattice occupied - 70 m (tier 2, 1 beacons)",
+    "lattice close look - day",
+    "lattice close look - night",
+    "lattice hive power failing (pw 0.1)",
+    "lattice a chore: wright, restart (tap)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 44,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}

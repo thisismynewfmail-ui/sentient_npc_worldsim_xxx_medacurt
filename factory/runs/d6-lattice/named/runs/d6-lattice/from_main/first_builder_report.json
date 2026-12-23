@@ -1,0 +1,33 @@
+{
+ "commits": [],
+ "summary": "Not built: handed over. The coordinator's resume_note.md (09:43 UTC) moves WP-D6.1 to a helper machine, stops this workflow at about 09:53 and asks for a handover without commits. The handover is in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/: design.md, notes.md (facts, traps, open points), needs.md, try_draft.py, and first drafts of the seven files in draft/. The row and the lines are complete as a first pass and load through the real loaders, also with live=True. dev_lattice.py has no panel, scores, body_text, exposure or `flew` event, and its procedure has never been run. The pose is written but unrun, the model is a skeleton (finger bones only), the kind checks are three unrun ones, and the docs page is an outline.",
+ "acceptance": [
+  {
+   "name": "Draft row, lines and module load through the real loaders (try_draft.py, and --strict with live=True)",
+   "result": "pass (loading and registration only)"
+  },
+  {
+   "name": "node --check on the drafts of kind_lattice.js and pose_lattice.js",
+   "result": "pass (syntax only)"
+  },
+  {
+   "name": "Definition of done (plan 2.0) and live=True",
+   "result": "not met; live is False"
+  },
+  {
+   "name": "Per-kind runner, controls fuzz, lines, panel, client and world suites",
+   "result": "not run"
+  },
+  {
+   "name": "Device and people galleries, every picture read",
+   "result": "not run; no picture exists"
+  },
+  {
+   "name": "owncheck and signed commits",
+   "result": "not run; there are no commits"
+  }
+ ],
+ "deviations": "Package not finished, because of the handover. Choices in the drafts that differ from the design files: seats on an exact circle of r 3.1 through a body_at override (CLIENT 6.21 says 2.6, which disagrees with the server's cells); the row's med also lists body.energy at -0.06 a game hour (not in the 47-kind model; whether a test compares the two was not checked); two extra mind modes, bargain and jest, and two extra events, flew and slack, which nothing sends yet.",
+ "blocked": "Reassigned to a helper machine. The stubs had not landed in factory-next at 09:50 UTC, so nothing could have been committed under the early-start rules.",
+ "notes": "For the successor: start with notes.md, then its section 'Open points in the drafts'. The largest is that a woman out of the world has no body in the snapshot, so her head pain and energy need a closed-form catch-up capped at her session's end. Call cantor.cross_check only when a sum finishes with the ring's collude sum at 1.5 or more: unfound, it always sets the false sum. For the coordinator: needs.md has an unreproduced reading that entry gates on body.* never pass for women out of the world, so unwatched hives may never staff the kinds gated on being rested; and that service points are relative to the anchor cell, not to g.ax. The worktree is clean at f43b66c."
+}
