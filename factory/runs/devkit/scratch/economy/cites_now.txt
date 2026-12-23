@@ -15,7 +15,7 @@
  179 economy.py        1629 | x = sp["draw"] * nw * (1.0 if running(dev) else 0.0) + sp["idle"]
  246 devices.py         590 | def row_session_s(kind, hive):
  273 beat2.py           121 | def drift_and_escapes(H, hive, dtc, now, since=None):
- 293 panel.py          3689 | def apply_effect(H, hive, dev, key, by):
+ 293 panel.py          3689 | if not d:
  311 devices.py         734 | def hive_hand(H, hive, by):
  312 economy.py         158 | LOOT = {
  317 alloc.py           736 | kd.key = key

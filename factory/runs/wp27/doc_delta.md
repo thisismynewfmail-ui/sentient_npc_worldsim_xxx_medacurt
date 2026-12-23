@@ -71,7 +71,8 @@ all of this without a browser.
 * `node tools/hollow_people_gallery.mjs [<out> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
   standins,chores] [--zoom 1]`: the castes, a Stalker cloaking, a Mask's eyes, the gear, `hollow_holds.png` (every hold
   kind - the built-in ones and every pose a kind module registers - on a stand-in of its real seat from
-  biomech.seatGeo, three views), `hollow_standins.png` (each held pose as the live model and as the crowd's 16-box figure
+  biomech.seatGeo, three views; its rows numbered and side by side, what one readable picture does not hold on
+  `hollow_holds_2.png` and so on), `hollow_standins.png` (each held pose as the live model and as the crowd's 16-box figure
   side by side, then a row of looks) and `hollow_chores_<caste>.png` (every chore style on a Wright, a Drone, a Keeper and
   the Cantor, with its prop and the work point marked; only where `web/js/hollow/chores.js` is on the tree - otherwise
   the run says so).

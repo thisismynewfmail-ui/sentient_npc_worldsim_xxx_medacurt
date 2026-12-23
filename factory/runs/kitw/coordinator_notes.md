@@ -33,3 +33,6 @@ and docs/api of these modules.
 ## Added 11:00 UTC
 13. `sentient/hollow/ambient.py:188` lists a sight only when somebody is in the machine, so a fixture (Tally Spindle, Censer, Carillon, Mimic: `slots` 0) is never one: the lines and thoughts written under `sight.<key>` can never be said (found by d3-tally). A machine without places counts as a sight while it is on, with its own memory text
     (never "what it does to the women held in it"). ambient.py joins your allowed files.
+
+## Added 11:03 UTC
+14. **A dropped hive's tables are let go**: `ambient._DECKS` and `social._GROUPS` keep every hive ever seen (docs/hollow.md promises the opposite). One `forget(hid=None)` in each module (None = the whole world), idempotent, tested; name them in READY.md: WP-30b calls them from the manager. (`kits` does growth, logistics, economy; `kitd` background.)

@@ -67,8 +67,10 @@ def start(tree, tmp, kind):
     return subprocess.Popen([NODE, os.path.join(tmp, "check.mjs"), "file://" + tmp, kind], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
-# laid into the suite's heap run before its windows: 600 frames under the sampling profiler, bytes a frame by the file that made them
+# laid into the suite's heap run before its windows: the kind in its busiest state (demo.st2), then 600 frames under the sampling profiler, bytes a
+# frame by the file that made them
 PROF = """
+  devs.forEach((d, i) => { if (d.kind === 'KEY' && d.K.demo.st2) stA[i] = Object.assign({}, stA[i], d.K.demo.st2); });
   const ses = new INSP.Session(); ses.connect(); let prof = null;
   ses.post('HeapProfiler.startSampling', { samplingInterval: 16, includeObjectsCollectedByMinorGC: true, includeObjectsCollectedByMajorGC: true }, () => {});
   for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
@@ -184,7 +186,7 @@ def judge(a, heap, kind):
     say(T["three"] == 0 and T["typed"] == 0, "no THREE object and no typed array in 600 frames (%s, %s %s)" % (T["three"], T["typed"], T["by"]))
     h, own = heap["alloc"], heap["alloc"].get("own") or {}
     if own:
-        say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene (0) %s" % (kind, own["sum"], own["by"]))
+        say(own["sum"] < 8, "kind_%s.js makes %.1f bytes a frame in the suite's scene, in demo.st2 (0) %s" % (kind, own["sum"], own["by"]))
     say(h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256, "that scene, every kind in it: %s bytes a frame (256)" % h["heapPerFrame"])
     ms, load = heap["frameMs"].get(kind), os.getloadavg()[0] / (os.cpu_count() or 1)
     say(ms is not None and (ms <= 0.05 or load > 2), "frame() %s ms a device, the mean over 600 frames (0.05)%s" % (

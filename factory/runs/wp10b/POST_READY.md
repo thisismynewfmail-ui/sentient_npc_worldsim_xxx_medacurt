@@ -1,0 +1,2 @@
+# WP-10b post-merge fix: what is ready to merge (branch fp/wp10b-r2, off factory 3756b6c), one line per finding, oldest first
+F3 e75508f longBone, spar, lamp({stalk}), armChain and ribArch's foot beams now end in two unequal condyles with a groove (never a smooth dome), same place, reach and triangle count, no call to change; an end that another part buries may ask for WP-10's plain round end with end: 'plain'; the 'v1' styles are unchanged to the bit. Merges clean with fp/pads (e6aba67) and factory-next (46b0af4).

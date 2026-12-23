@@ -1,7 +1,7 @@
 # 03 The hive's body: economy, logistics, the Cantor, chores, growth, far hives
 
 For these fields of `kspec/<key>.py`: `draw idle needs_power shed makes eats stores heat mult tray`, `session entry exit fit med stops recovery`, `chores`, `doctrine`; and for `work`, `tick`, `bg`, `session_done` and the `eco_*` hooks in `dev_<key>.py`.
-Read on `factory-next` 1418ad4 (10:54 UTC; to carry the line numbers to a later tip: `python3 DK/scratch/economy/renumber.py <old> <new>`). Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
+Read on `factory-next` 46b0af4 (10:58 UTC; to carry the line numbers to a later tip: `python3 DK/scratch/economy/renumber.py <old> <new>`). Every number was read (`file:line`) or run (the demo, or `DK/scratch/economy/v_*.py`); what I could not check says "(unverified)".
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your worktree. Bare `.py` names lie in `sentient/hollow/`. `ECO` = economy, `LG` = logistics, `BG` = background, `CANTOR` = cantor.
 1 game hour (gh) = 50 clock s, 1 game day = 1200 clock s, day 0 begins at 06:00. A rate without a unit is per game hour.
 
@@ -88,7 +88,7 @@ class Demo(Kind):
 ```
 (`f_`, `med_of`, `sm_med`, `shown` come from `dev_cradle.py:61-266`.) `restart` and `unjam` need their row and no code; `repair`, `regrow`, `service` and `collect` not even a row (2.12).
 
-**What the run proves** (1418ad4):
+**What the run proves** (46b0af4):
 
 | section | result |
 |---|---|
@@ -286,7 +286,7 @@ A hive nobody watches must live the same life: one step of a day must give what 
 - The bank moves by (given - needed + a third of the surplus)/6 a gh. Shortfalls are met from the lumen cells down to the **care reserve** = 6 gh x worst care load/.05 cells (`care_reserve` 1329). A dark deck lights again when its bank reaches .1, 1 gh after deck 3 stands lit, or by a black start (charge 1.0, bank .2). With the cells dry, women leave the care and comfort kinds of a dark deck after .25 gh.
 - **Shift clock**: A 00-08, B 08-16, C 16-24 (`alloc.SHIFT_H`); hour = (t/50 + 6) % 24. `session.kind = "shift"` is staffed by rosters, 8 gh. `shift_cut` stands until a restart at that Somnarium: `ECO.resume(dev, by, hive=hive)`, with `hive`.
 
-**Fallbacks** (`_fallbacks` 3522; a flag with the tag behind it): water under .25 `water`; a cold ward `lamps` (the engine burns cells); a dark deck `blackstart`; torque under .3 `wheel` and `trays`; pneuma under .3 `walk`; sap under .25 `crank`. On every branch only `blackstart` (the `spark` chore) and `walk` (Drones carry crates) have anyone who acts; hidden trays empty by themselves after 2 gh (loom 3), watched ones by the `collect` chore. `water`, `wheel` and `crank` are only shown.
+**Fallbacks** (`_fallbacks` 3522; a flag with the tag behind it): water under .25 `water`; a cold ward `lamps` (the engine burns cells); a dark deck `blackstart`; torque under .3 `wheel` and `trays`; pneuma under .3 `walk`; sap under .25 `crank`. The framework acts on `blackstart` (the `spark` chore), `walk` (Drones carry crates) and `trays` (`collect`; hidden ones empty by themselves after 2 gh, loom 3). **`water`, `wheel` and `crank` are only flags: the machine that goes without brings the chore**, asking the line itself: `["hive.line.water", "<", 0.25]` by a Drone (drafts of vigil, shelfward), `["hive.line.torque", "<", 0.3]` by a Keeper at a third of the pace (carousel), sap under .25 by a Wright (shelfward). Needs one of these lines and can be worked by hand? Write it.
 
 ### 2.9 Sabotage, tags, repair, loot
 
@@ -299,7 +299,7 @@ A hive nobody watches must live the same life: one step of a day must give what 
 | `break` | `broken`; refused while someone is in it | regrowth (2.13; trap 5) |
 | `line_zero:<line>:0` | emptied once (sap, flow to .2, rhythm to .3, water never under its reserve) | production |
 | `line_zero:<line>:<h>` | held there for h; the machine runs on | h, or `ECO.mend` at a service |
-| `line_zero:<line>@dev:<h>`, `@deck` | only this device's share (one deck's) is missing; h 0 = until mended | the same |
+| `line_zero:<line>@dev:<h>`, `@deck` | only this device's share (one deck's: the one the player picked with the verb's `ArgSpec.pick`, else its own) is missing; h 0 = until mended | the same |
 | `line_zero:mainspring...` | `st.w` 0 | the same |
 | `nerve_zero:<deck or @deck>:<h>` | nerve 0 there | h, or a restart at that Ganglion |
 | `stock_spoil:<res>:<all, tray, flask, session, n>` | goods lost (`all` = this device's `stores`) | production |
@@ -387,7 +387,7 @@ There is no `--kind` in the economy, background, growth, logistics or Cantor sui
 
 1. **It eats twenty times too much, or leaves debts.** The row's number is an event's, the settle takes it per woman-hour (2.5). 0.0 in the row, pay with `needs` or `ECO.draw`.
 2. **A line is twice as high as it should be.** `work()` put a line the settle makes already. Never `LG.put` a line named in `makes`.
-3. **Goods come from a machine that stands, or from a woman who has stopped.** `eco_units` replaces the engine's count: give 0 when stopped, out of supply or she fails. Without it, a woman at her `stops` is counted on (pneuma, heat, salt), and a machine short of torque makes nothing and **goes on eating salt and water** (economy.py:2682). The skeleton's six lines cover all of it.
+3. **Goods come from a machine that stands, or from a woman who has stopped.** `eco_units` replaces the engine's count: give 0 when stopped, out of supply or she fails. Without it, a woman at her `stops` is counted on (pneuma, heat, salt), and a machine short of torque makes nothing and **goes on eating salt and water** (economy.py:2682; `v_idle_eats.py`: .2 salt and .4 water a gh while it stands). The skeleton's six lines cover all of it.
 4. **Near and far do not match.** Causes met so far: `if rate > 0` instead of a share (strain .110 for .104 after a starving day: the gate is red, `v_rate_gt0.py`); rounding inside the rule; `H.now()` in a long step; a loop over seconds; a limit not cut inside the step; goods still riding counted as lost (use `LG.pipeline`).
 5. **`stop` drains a line, `break` does not.** With its only maker *broken* a line counts as "not made here" and freezes for good: after 48 gh torque .6 (broken) against 0 (stopped) (economy.py:1129, 2438; `v_broken_line.py`; reported). Test the cascade of your sabotage with `stop`. Reported too: `stale:alloc` never ends (3821, cleared nowhere).
 6. **`st.on` used for "somebody works here".** It is the hive's switch: while it is there and falsy `running()` is False and she makes nothing until your own code writes it. Leave it out of `st` and `st0` (missing = on; `stop` and `ECO.resume` write it) and publish work under another key (`run`).

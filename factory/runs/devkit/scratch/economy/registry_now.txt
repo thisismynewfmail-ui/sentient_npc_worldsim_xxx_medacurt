@@ -269,7 +269,7 @@ ok   the hive's lines (per deck at the device's deck), stocks, banks and bands; 
 ok   the device's deck (F-7): 1-3 its own, anything else - missing, a word, NaN, an infinity a save can hold - deck 1, never an error (hive.pw, hive.band, hive.line.*; test and compile_rule) (13 decks)
 ok   test() refuses an unknown path
 ok   compile_rule refuses a malformed rule with a ValueError (every one)
-ok   compile_rule(rule)(ctx) == test(rule, ctx) on 2000 seeded rules and contexts, the same random draws (822 hold; 1.21 s)
+ok   compile_rule(rule)(ctx) == test(rule, ctx) on 2000 seeded rules and contexts, the same random draws (822 hold; 1.24 s)
 ok   the seeded rules hold and fail both (822 of 2000 hold)
 ok   compiled once: the same closure for the same rule
 ok   R-2 berth: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
@@ -389,7 +389,7 @@ ok   R-11: cantor._stock and _staff (the registry's exits, recovery kinds, wants
 ok   R-11: manager.first_station == the frozen v1 first_station for 828 records (every one)
 ok   R-11: manager._prefill == the frozen v1 _prefill on 2 seeded hives - the same women in the same places (identical)
 ok   R-11: every pre-filled captive wears the Maw's band (med.band), never v1's mark (all banded)
-ok   R-11's fixture hives take under 90 times the fixed work (74.1: 1.45 s of the processor)
+ok   R-11's fixture hives take under 90 times the fixed work (51.1: 1.99 s of the processor)
 ok   spec() of an unknown kind raises KeyError (never silently empty)
 ok   live(): a kind's flag (a stub's False); anything else False
 ok   live_kinds(): the 14
@@ -474,12 +474,12 @@ ok   voice_reed: Voice-Reed, drawn, of no use on a person (goods)
 ok   the ledger's loot table (economy.LOOT) takes each of the 13 from the hive, and gives nothing that is no item (22 kinds of loot)
 ok   dump(): JSON that round-trips, every kind
 ok   dump(): tuples as lists, the v2 overrides kept
-ok   tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (dump_kindspec: 47 kinds (14 live) -> /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/devkit/wp03_dump_bbsvl9ig/kindspec.json)
+ok   tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (dump_kindspec: 47 kinds (14 live) -> /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/devkit/wp03_dump__1zjkv4c/kindspec.json)
 ok   a path inside the repository is refused (exit 2, nothing written)
 ok   the repository's root as the out directory is refused too
 ok   a path inside any other git working tree (a checkout above a worktree) is refused, nothing written
 ok   an out path ending in a separator is a directory (made, kindspec.json in it)
 ok   kindspec in a clean interpreter loads nothing of the game but its rows (51 modules)
-ok   the suite takes under 175 times the fixed work (99.8: 3.13 s of the processor, the game's imports with it)
+ok   the suite takes under 175 times the fixed work (102.6: 3.94 s of the processor, the game's imports with it)
 
-0 failure(s)  (18.3 s)
+0 failure(s)  (26.5 s)

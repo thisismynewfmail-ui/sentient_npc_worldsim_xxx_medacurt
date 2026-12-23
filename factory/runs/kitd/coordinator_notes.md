@@ -37,3 +37,7 @@ The laws of decisions.md stand above every convenience: no device kills, maims o
 - `kindspec.validate` runs `alloc._check_apt` on every row, live or not (d6-lattice 1: a wrong aptitude term in ONE row stops the Cantor of every v2 hive, and shows only once the row is live). A row that is wrong is refused loudly; the Cantor goes on with the others.
 - A `dev_<key>.py` that imports `.dev_basic` before `.devices` breaks 44 other kinds when it is the first Hollow module imported (d3-carillon; `python3 -B -c "import sentient.hollow.dev_tally"`): cure it in `dev_basic.py` / the package, not in 33 files.
 - `Walker.advance` in the fuzz and `update_held`'s parity: kitp has it (its suite).
+
+## Added 11:03 UTC
+- `background._ORD` (131) keeps every hive ever seen: `forget(hid=None)` (None = the whole world: _IOQ and _BUD too, economy.py:561-565 says they are not let go today), idempotent, tested, named in READY.md: WP-30b calls it from the manager. (`kits` does growth, logistics, economy; `kitw` ambient, social.)
+- **0a is what every builder waits for** (the runner's G4 is red for all 33): commit it alone, first, and write the READY.md line at once.
