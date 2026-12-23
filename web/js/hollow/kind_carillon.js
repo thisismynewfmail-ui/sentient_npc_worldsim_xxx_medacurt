@@ -11,7 +11,7 @@
 //
 // Device frame, metres: y up from the anchor's floor, +z toward the stand; the ring's middle is at (0, 6, -0.5) (tile.g.c).
 import * as THREE from 'three';
-import { sweep, latheX, spineColumn, ribBand, longBone, boneKnot, tendonWrap, webbing, glyphBand, mergeX, withAttr,
+import { sweep, latheX, spineColumn, ribBand, boneKnot, tendonWrap, webbing, glyphBand, mergeX, withAttr,
   pathArc, seeded, rawCol, c01, FLAT } from './biomech.js';
 import { TAU } from './anchors.js';
 import { glowStep, pulseStep } from './kinds_common.js';
@@ -243,7 +243,8 @@ const KIND = {
       const x = s * (DRUM_L / 2 + 0.13);
       bone.push(ribBand([[s * 0.6, 0.74, 0.02], [x + s * 0.21, 0.98, 0.14], [x + s * 0.06, DRUM[1], DRUM[2] + 0.03], [x - s * 0.02, 1.62 + (s > 0 ? 0.06 : 0), -0.02], [x - s * 0.2, 1.74 + (s > 0 ? 0.1 : 0), -0.14]], 0.078, { q: far ? 0.45 : 0.62, tip: 0.3, up: [0, 0, 1], keelSide: s }), boneKnot([x - s * 0.02, DRUM[1], DRUM[2]], 0.08, { q: 0.45, seed: 20 + s }));
     }
-    bone.push(longBone([-0.62, 1.64, -0.16], [0.6, 1.68, -0.2], { q: far ? 0.45 : 0.62, r: 0.034, seed: 6 }));
+    // (the comb's beam: between the horns, a hook at either end)
+    bone.push(sweep([[-0.84, 1.52, -0.02], [-0.66, 1.63, -0.15], [0, 1.67, -0.19], [0.62, 1.69, -0.19], [0.82, 1.6, -0.02]], (t) => 0.006 + 0.036 * Math.pow(Math.sin(Math.PI * t), 0.5), { radial: far ? 4 : 6, nseg: far ? 6 : 14, q: 1 }));
     if (!far) {
       for (let c = 0; c < 8; c++) {                       // the comb: eight reeds that feel the pins, their tendons gathered to the spine
         const x = (c - 3.5) * 0.125;
