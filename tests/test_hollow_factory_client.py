@@ -1270,7 +1270,7 @@ if (MODE === 'people') {
         }
       }
     };
-    const worn = (c) => { const H = D.haloOf(c.at); return !!H && H.on && c.dev.vis.lens.visible && c.dev.vis.lensK > 0.9; };
+    const worn = (c) => { const H = D.haloOf(c.at); return !!(H && H.on && c.dev.vis.lens.visible && c.dev.vis.lensK > 0.9); };
     for (const ch of g.world.chunks.values()) { hub._chunkTiles(ch); D.onChunk(ch); }
     cam.position.set(18.5, 58, 20); cam.lookAt(18.5, 41, 13.5); cam.updateMatrixWorld();
     for (const c of cases) { free(c, c.a); free(c, c.b); }
