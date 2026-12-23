@@ -836,6 +836,7 @@ HOLLOW_DEVICE_DEFS = [
     ("skinvat", "Skin Vat",                "cube",   (120, 90, 80),   7),
     ("rest",    "Rest Niche",              "carpet", (30, 36, 32),    3),
     ("nexus",   "Cantor's Dais",           "carpet", (93, 255, 138),  9),
+    ("galvanic", "Galvanic String", "stool", (40, 60, 50), 5),
 ]
 HOLLOW_DEVICE = {}       # kind -> block id
 DEVICE_KIND = {}         # block id -> kind

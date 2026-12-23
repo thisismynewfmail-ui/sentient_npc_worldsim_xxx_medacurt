@@ -13,4 +13,4 @@ own kind's keys only, plain one-line strings) and refuses it with a ValueError n
 each device package fills its own module.
 """
 
-KINDS = ()
+KINDS = ("galvanic",)

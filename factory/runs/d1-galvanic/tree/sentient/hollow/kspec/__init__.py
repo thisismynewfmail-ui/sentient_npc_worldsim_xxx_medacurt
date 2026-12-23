@@ -7,4 +7,4 @@ holds `ROW = dict(...)` - plain data that imports nothing.
 """
 
 KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
-         "rest", "nexus")
+         "rest", "nexus", "galvanic")
