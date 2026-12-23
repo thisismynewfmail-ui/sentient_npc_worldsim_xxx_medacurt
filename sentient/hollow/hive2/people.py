@@ -3,6 +3,7 @@ import math
 import random
 
 from ...core.rng import hash64
+from . import common as C
 from .build import FEET, NORTH, EAST, SOUTH, WEST, AX
 from .. import hive_gen as V1
 
@@ -52,14 +53,15 @@ def spawn(h, R, rix, want=12):
 
 def patrols(h):
     """[surface, d1, d2, d3]: v1's surface round; deck 1 through its halls; decks 2 and 3 round the ring (bearings
-    22.5 + 45k at r 28), then each spoke's middle."""
+    22.5 + 45k on its centre line), then each spoke's middle."""
     out = [[list(p) for p in PATROL0], [list(p) for p in PATROL1]]
     for deck in (2, 3):
         y = FEET[deck]
         pts = []
         for k in range(8):
             a = math.radians(22.5 + 45 * k)
-            pts.append([int(math.floor(AX[0] + 28 * math.cos(a))), y, int(math.floor(AX[1] + 28 * math.sin(a)))])
+            r = 28 + C.bend(h, deck, 22.5 + 45 * k)
+            pts.append([int(math.floor(AX[0] + r * math.cos(a))), y, int(math.floor(AX[1] + r * math.sin(a)))])
         pts += [[29, y, 12], [46, y, 29], [29, y, 46], [12, y, 29]]
         out.append(pts)
     return out
@@ -103,13 +105,18 @@ def posts(h, R, rix):
             add("keeper", 1, s["stand"], s["f"], "hub", exact=True)
         elif s["kind"] == "throatway" and s.get("station") in ("fold", "spine_d2", "spine_d3"):
             add("keeper", s["deck"], s["stand"], s["f"], s["room"], exact=True)
-    add("keeper", 2, (20, -25, 64), SOUTH, "recovery")
-    add("keeper", 3, (16, -36, 63), SOUTH, "night_ward")
-    add("wright", 3, (70, -36, 29), EAST, "coil_hall")
+    def hall(k, deck, p, f, room):
+        """A post in a hall, in the hall's own coordinates (layout.md 10.5)."""
+        fr = h.frame(room)
+        add(k, deck, fr.cell3(p), fr.face(f), room)
+
+    hall("keeper", 2, (20, -25, 64), SOUTH, "recovery")
+    hall("keeper", 3, (16, -36, 63), SOUTH, "night_ward")
+    hall("wright", 3, (70, -36, 29), EAST, "coil_hall")
     if "wright_studio" in h.rooms:
-        add("wright", 3, (4, -36, -12), NORTH, "wright_studio")
-    add("wright", 3, (40, -36, 13), SOUTH, "mill_hall")
-    add("wright", 3, (-6, -36, 10), WEST, "galley_hall")
+        hall("wright", 3, (4, -36, -12), NORTH, "wright_studio")
+    hall("wright", 3, (40, -36, 13), SOUTH, "mill_hall")
+    hall("wright", 3, (-6, -36, 10), WEST, "galley_hall")
     for g in h.gullets:
         add("drone", g["deck"], g["dock"], WEST, g["id"], exact=True)
     return out
