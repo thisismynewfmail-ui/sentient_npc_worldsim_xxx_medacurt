@@ -31,7 +31,7 @@ the Hollow - and visibly: the parts flinch back. Its limbs carry vessels alone.
 
 | | |
 |---|---|
-| block | 524 `hdev_sorter` "Sorting Crown", cube, light 6 |
+| block | 602 `hdev_sorter` "Sorting Crown", cube, light 6 |
 | decks, halls | 3: `yard` |
 | tier | B |
 | places | none: a fixture |

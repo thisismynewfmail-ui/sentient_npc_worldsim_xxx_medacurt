@@ -8,7 +8,7 @@ ROW = dict(
              "second way up, beside the capsules.",
     alien=("Ouraeth-Kael", "the marrow that climbs"), gen=(2,), tier="B", module="dev_hoist", hooks=(),
     deck=(3,), hall=("yard",),
-    block={"id": 520, "label": "Marrow Hoist", "shape": "cube", "rgb": (72, 62, 54), "light": 4},
+    block={"id": 598, "label": "Marrow Hoist", "shape": "cube", "rgb": (72, 62, 54), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.003, needs_power=False, shed=3,
     # it hangs on the line shaft and lifts while torque stands at 0.3; the power is its load cell's and its lamps'

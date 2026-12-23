@@ -31,7 +31,7 @@ the Hollow - and visibly: the parts flinch back. Its buckets carry crates and no
 
 | | |
 |---|---|
-| block | 520 `hdev_hoist` "Marrow Hoist", cube, light 4 |
+| block | 598 `hdev_hoist` "Marrow Hoist", cube, light 4 |
 | decks, halls | 3: `yard` |
 | tier | B |
 | places | none: a fixture |

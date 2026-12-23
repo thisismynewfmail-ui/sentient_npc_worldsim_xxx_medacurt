@@ -34,7 +34,7 @@ under its owner's tag; never clothes taken from a person, never anything of a bo
 
 | | |
 |---|---|
-| block | 522 `hdev_stacks` "Ossuary Stacks", cube, light 3 |
+| block | 600 `hdev_stacks` "Ossuary Stacks", cube, light 3 |
 | decks, halls | 3: `yard` |
 | tier | B |
 | places | none: a fixture |

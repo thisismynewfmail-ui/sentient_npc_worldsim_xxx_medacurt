@@ -10,7 +10,7 @@ ROW = dict(
     deck=(1, 2, 3),
     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "throat_d2", "recovery", "throat_d3",
           "yard"),
-    block={"id": 527, "label": "Litter", "shape": "carpet", "rgb": (164, 150, 126), "light": 5},
+    block={"id": 605, "label": "Litter", "shape": "carpet", "rgb": (164, 150, 126), "light": 5},
     slots=1, holds=True, capacity=False, pose="litter", crowned=False, care=False, free_label="Lower the litter",
     draw=0.0, idle=0.001, needs_power=False, shed=5,
     # its own lamp; the way carries it

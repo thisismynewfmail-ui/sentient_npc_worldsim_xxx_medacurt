@@ -11,7 +11,7 @@ ROW = dict(
     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "racks", "throat_d2", "sanguine",
           "recovery", "warm_gallery", "root_hall", "throat_d3", "loom_hall", "coil_hall", "well_hall", "galley_hall",
           "yard"),
-    block={"id": 519, "label": "Shunt", "shape": "cube", "rgb": (186, 176, 150), "light": 5},
+    block={"id": 597, "label": "Shunt", "shape": "cube", "rgb": (186, 176, 150), "light": 5},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.001, needs_power=False, shed=4,
     # its lamps; the lever, the points and the hook are worked by hand

@@ -8,7 +8,7 @@ ROW = dict(
              "go to the wrong hall, and it does not notice.",
     alien=("Ithaersk-Varr", "the crown that sorts"), gen=(2,), tier="B", module="dev_sorter", hooks=(),
     deck=(3,), hall=("yard",),
-    block={"id": 524, "label": "Sorting Crown", "shape": "cube", "rgb": (150, 140, 116), "light": 6},
+    block={"id": 602, "label": "Sorting Crown", "shape": "cube", "rgb": (150, 140, 116), "light": 6},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.004, needs_power=True, shed=2,
     # under nerve 0.3 it sorts wrong, under torque 0.3 it stands

@@ -8,7 +8,7 @@ ROW = dict(
              "what it carries, and it flinches back from anyone who stands beneath.",
     alien=("Khaerak-Venn", "the hand above the hall"), gen=(2,), tier="B", module="dev_reacher", hooks=(),
     deck=(1, 3), hall=("yard", "loom_hall", "flight_works"),
-    block={"id": 521, "label": "Reacher", "shape": "cube", "rgb": (58, 66, 62), "light": 4},
+    block={"id": 599, "label": "Reacher", "shape": "cube", "rgb": (58, 66, 62), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.004, needs_power=True, shed=2,
     # the girder and the grab run on torque 0.3 and power

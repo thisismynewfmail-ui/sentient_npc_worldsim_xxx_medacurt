@@ -32,7 +32,7 @@ the Hollow - and visibly: the parts flinch back. Its grab closes on cassettes al
 
 | | |
 |---|---|
-| block | 521 `hdev_reacher` "Reacher", cube, light 4 |
+| block | 599 `hdev_reacher` "Reacher", cube, light 4 |
 | decks, halls | 1, 3: `yard`, `loom_hall`, `flight_works` |
 | tier | B |
 | places | none: a fixture |

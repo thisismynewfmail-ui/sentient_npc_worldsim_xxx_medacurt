@@ -61,6 +61,11 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
             t["gen"] = version                # towns are planned and built by that generation's engines
     if version >= 3:
         wm.worldgen = version                 # (map features: the chunk generator's generation-3 branches, terrain2 ctx.g3)
+        from .options import android_level
+        for t in hist.towns:
+            lv = android_level(t, options)    # (sentient/androids: which towns have them, and how many - none in a world made before)
+            if lv > 0:
+                t["androids"] = lv
     for t in hist.towns:
         wm.set_site_radius(t["site"], t["r"], keep_water=bool(t.get("keep_water")))
     if progress:

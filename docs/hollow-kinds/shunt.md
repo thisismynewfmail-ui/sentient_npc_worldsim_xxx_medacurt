@@ -35,7 +35,7 @@ by its own step.
 
 | | |
 |---|---|
-| block | 519 `hdev_shunt` "Shunt", cube, light 5 |
+| block | 597 `hdev_shunt` "Shunt", cube, light 5 |
 | decks, halls | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `racks`, `throat_d2`, `sanguine`, `recovery`, `warm_gallery`, `root_hall`, `throat_d3`, `loom_hall`, `coil_hall`, `well_hall`, `galley_hall`, `yard` |
 | tier | B |
 | places | none: a fixture |

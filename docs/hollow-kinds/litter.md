@@ -39,7 +39,7 @@ time.
 
 | | |
 |---|---|
-| block | 527 `hdev_litter` "Litter", carpet, light 5 |
+| block | 605 `hdev_litter` "Litter", carpet, light 5 |
 | decks, halls | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `throat_d2`, `recovery`, `throat_d3`, `yard` |
 | tier | B |
 | places | 1, pose `litter`; not counted as room for captives |
