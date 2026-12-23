@@ -293,6 +293,10 @@ def gate_cases():
         (g, [(K + "own", None), (K + "near", dict(near, draws=12))], 0, "not judged: near and far"),
         (g, [(K + "own", None), (K + "batch", False), (K + "near", dict(near, draws=10))], 2, "FAIL: near (L0, occupied): 10 draws <= 9"),
         (g, [(K + "own", None), (K + "batch", False), (K + "near", None)], 2, "FAIL: near: the device was not drawn"),
+        (g, [(K + "own.far", dict(near, draws=2, tris=9000))], 2, "FAIL: far triangles 9000 <= 40 % of near 9000"),
+        # (a registry placeholder has one shape and no wave's look: no failure, but never in the live game)
+        (g, [(K + "stub", True), (K + "own.far", dict(near, draws=2, tris=9000))], 0, "FLAGGED: a placeholder: its wave has not drawn this kind yet"),
+        (g, [(K + "stub", True), (K + "live", True)], 2, "FAIL: a placeholder: the server builds this kind in the live game"),
         (g, [(K + "pixels.coverage", 0.004)], 2, "FAIL: drawn: 0.40 %"),
         (g, [(K + "pixels.hueDiff", 26)], 2, "FAIL: glow hue 112 within 25 degrees"),
         (g, [(K + "pixels.declared", None), (K + "pixels.hueDiff", None)], 0, "not judged: glow hue 112 measured"),
@@ -502,8 +506,8 @@ for k in ("frame", "maw", "berth", "nexus"):
     H, hive, dev = got
     w = H.s.ents.npcs[dev["occ"][0]] if hasattr(H.s, "ents") else None
     v2 = json.dumps(P.spec(H, hive, dev, None, tab="held", D=H.devices))
-    v1 = H.devices.panel_spec(hive, dev, None)
-    out[k] = {"v2": '"failing": "blood loss"' in v2, "v1": json.dumps(v1), "floor": D.FLOOR["blood"][1]}
+    sent = H.devices.panel_spec(hive, dev, None)
+    out[k] = {"v2": '"failing": "blood loss"' in v2, "shown": json.dumps(sent), "pv": 2 if sent.get("pv") == 2 else 1}
 print(json.dumps(out))
 """
 
@@ -568,9 +572,9 @@ def main():
             out = json.loads(p.stdout) if p.returncode == 0 else {}
             held = [out.get(k) for k in ("frame", "maw")]
             check(all(h and h["v2"] for h in held), "the vital floor itself eased the device of a woman bled to its mark, and the panel names it in plain words: blood loss (%s)" % (held if not all(held) else "frame, maw") if p.returncode == 0 else "the failing fixture ran: " + p.stderr[-300:])
-            vals = [json.loads(h["v1"]) for h in held if h]
-            check(p.returncode == 0 and all('"failing": "blood"' in h["v1"] or '"ease": "blood"' in h["v1"] for h in held if h) and len(vals) == 2,
-                  "the v1 panel's key is the floor's own (devpanel.js puts it into words)")
+            # (what the devices gallery's panel cells show: panel v2, in words; or v1, whose key devpanel.js puts into words)
+            told = [(h["pv"], '"failing": "blood loss"' in h["shown"] if h["pv"] == 2 else '"failing": "blood"' in h["shown"] or '"ease": "blood"' in h["shown"]) for h in held if h]
+            check(len(told) == 2 and all(ok for _, ok in told), "the panel the game sends for her says the same: %s" % (["v%d%s" % (pv, "" if ok else " does not") for pv, ok in told],))
             check(p.returncode == 0 and out.get("berth") is None and out.get("nexus") is None, "no failing panel for a recovery kind the floor never eases, nor for one that holds nobody (%s, %s)" % (out.get("berth"), out.get("nexus")))
         print("-- 8: the Python they run")
         for t in TOOLS + (COMMON,):

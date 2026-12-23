@@ -19,6 +19,8 @@
 //                       kind whose service table names no point has none to work at: the Wright watches, its arms down)
 //   rows_<kind>.png     batched kinds: eight in a row (the batch path) with stand-ins, down the row from 4 m and from 40 m,
 //                       the frame's draw calls printed in the cell
+//   together.png        every kind asked for on one ring, occupied, the camera back until all are in view: D.update and a
+//                       whole frame timed with all of them built
 //   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place) at its peak, sent through the hub's
 //                       onFx with synthetic messages; a cell an effect drew nothing in says so
 //   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
@@ -69,6 +71,9 @@ function judge(R) {
   for (const [k, r] of Object.entries(R.kinds)) {
     const b = r.budget || {}, g = C.gateList();
     r.gates = g.all;
+    // (a registry placeholder, kinds_common.js stubKind: its shape is the same near and far and its look nobody's work yet;
+    // one the live game builds is a hole in the game, plan 0.4)
+    if (r.stub) g(r.live ? false : 'flag', `a placeholder: ${r.live ? 'the server builds this kind in the live game and nobody has drawn it' : 'its wave has not drawn this kind yet'}`);
     // (a batched kind's budget is what it draws in its batch, r.own: alone it draws its own body, a draw or two more)
     const near = r.own ? r.own.near : r.near, far = r.own ? r.own.far : r.far;
     if (r.batch && !r.own) g(null, 'near and far: a batched kind is held to its budget in its batch, and none of its row was drawn');
@@ -78,7 +83,7 @@ function judge(R) {
       if (far) {
         const ft = far.tris + (far.batched ? far.batchTris : 0);
         g(far.draws <= b.drawsFar, `far (L1, tier ${far.tier}): ${far.draws} draws <= ${b.drawsFar}`);
-        g(!nt || ft <= 0.4 * nt + 1, `far triangles ${ft} <= 40 % of near ${nt}`);
+        g(r.stub ? null : !nt || ft <= 0.4 * nt + 1, `far triangles ${ft} <= 40 % of near ${nt}${r.stub ? ' (a placeholder has one shape)' : ''}`);
       }
     } else g(false, 'near: the device was not drawn');
     if (typeof r.staticVerts === 'number') g(r.staticVerts <= (b.verts || 20000) && (r.farVerts === null || r.farVerts <= (b.farVerts || 6000)), `static vertices ${r.staticVerts} <= ${b.verts || 20000}, far ${r.farVerts === null ? '-' : r.farVerts} <= ${b.farVerts || 6000}`);
@@ -161,6 +166,7 @@ function reviewMd(R) {
     L.push(`## ${k}${R.labels[k] ? ' - ' + R.labels[k] : ''}`, '');
     L.push('Pictures: ' + [r && k + '.png', rows && `rows_${k}.png`, ...made.map((v) => panelFile(k, v))].filter(Boolean).map((f) => '`' + f + '`').join(', '), '');
     if (r) {
+      if (r.stub) L.push('A placeholder (its wave has not drawn this kind yet): its look and its cells stay unticked until it is drawn.', '');
       L.push(...C.reviewGates(r.gates || [], '### The automatic gates'));
       L.push('### The look', '', ...LOOK.map(C.box), '', `### The cells (\`${k}.png\`)`, '');
       for (const c of r.cells || []) {
