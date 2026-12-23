@@ -314,9 +314,11 @@ def sec_grow(X):
     hid = h["id"]
     plan = H.plans[hid]
     to_world, rot = ST.transform(h, plan)
+    from sentient.hollow import kindspec as KS
     from sentient.hollow.devices import KINDS
-    v1_slots = [a for a in plan["alcoves"] if a.get("spec") and a["spec"]["kind"] in KINDS]
-    if not check(len(v1_slots) >= 3, "%s has three free growth slots of v1 kinds (%s)" % (hid, [a["id"] for a in v1_slots])):
+    # (the kinds a hive builds already: a stub of a later wave is in KINDS too, and nothing of it is ever grown)
+    v1_slots = [a for a in plan["alcoves"] if a.get("spec") and a["spec"]["kind"] in KINDS and KS.live(a["spec"]["kind"])]
+    if not check(len(v1_slots) >= 3, "%s has three free growth slots of kinds a hive builds (%s)" % (hid, [a["id"] for a in v1_slots])):
         return
     shells = [a for a in plan["alcoves"] if a.get("spec") is None]
     # (refusals first: nothing changes)

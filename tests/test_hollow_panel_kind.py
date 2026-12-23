@@ -7,8 +7,9 @@ does for every live kind.
       --kind demo      the worked example, tests/test_hollow_panel_demo.py (every widget type the engine knows)
       --walks 30       walks of the invariants; --only table,verbs   these sections; --dump DIR   its open messages, as JSON
 
-Sections: table (it has one), verbs (every declared verb acted once by the real door, its alarm, record and log printed; the
-hive's levers and junk refused; a creative player raises nothing), words, size (spec, live message, CPU of a pass), pure (no
+Sections: table (it has one), verbs (the KindSpec row has exactly the table's verbs and effects; every declared verb acted once
+by the real door, somebody in every place, its alarm, record and log printed - a way out or a dial never offered is a fault,
+unless the kind's own file brings its moment on and test_hollow_kind.py acts it -; the hive's levers and junk refused; a creative player raises nothing), words, size (spec, live message, CPU of a pass), pure (no
 hook the panel reads with writes anything), offers (exactly the enabled verbs in view), walks and prefix (the invariants),
 uexp (exposure against an hour of tick), care (every verb against its twin), browser (the real devpanel.js in Node: every
 widget drawn, every control pressed, what it sends judged by the server's own check).  It drives the two suites' own functions
@@ -19,6 +20,7 @@ Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into
 import argparse
 import collections
 import copy
+import importlib
 import json
 import os
 import re
@@ -27,6 +29,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AP = argparse.ArgumentParser()
@@ -78,7 +81,22 @@ def world(fill=True, seed=7, pack=(), warm=0.0):
     W.name = (W.H.name_of(nid) if nid else None) or "Abbie Test"
     if warm:
         W.advance(warm)
+        if fill:
+            seat(W)
     return W
+
+
+def seat(W):
+    """Every place her session's end left empty taken again (a short session is over before the warm-up is): what a
+    filled hive is asked about is judged with somebody in it."""
+    H, dev = W.H, W.dev
+    for slot in range(dev["slots"] if getattr(DV.KINDS[KIND], "holds", True) else 0):
+        if not dev["occ"][slot]:
+            w = HS.woman(H, "%s_v%d" % (KIND[:6], slot), seed=slot + 31, age=30.0)
+            FZ.hold_with_clock(H, W.hive, dev, w, slot, in_world=(slot == 0))
+            W.women.append(w.id)
+            if slot == 0:
+                W.hive["census"]["b1"]["nid"], W.name = w.id, H.name_of(w.id) or W.name
 
 
 # ------------------------------------------------------------------------------------------------------------- the table
@@ -171,37 +189,90 @@ def drive(W, want, rounds=40):
     return got
 
 
+def row_differs(C):
+    """What the kind's KindSpec row says of verbs and effects against its table's: {field: {name: (row, table)}}.  The row is
+    read for the service chore, the runner's effects, the dump: an entry it lacks is lost there without a word."""
+    row, out = KS.SPECS.get(KIND), {}
+    for f, mine in (("verbs", C.classes), ("effects", C.effects)):
+        his = (row or {}).get(f) or {}
+        d = {v: (his.get(v), mine.get(v)) for v in sorted(set(his) | set(mine)) if his.get(v) != mine.get(v)}
+        if row is not None and d:
+            out[f] = d
+    return out
+
+
+def own_moments():
+    """The verbs the kind's own file (tests/kinds/<kind>.py) knows how to bring on: the "verb:<v>" of its REACH.  The
+    per-kind runner acts each of them (tests/test_hollow_kind.py, U6) and fails the one that is not offered even so."""
+    if not os.path.exists(os.path.join(ROOT, "tests", "kinds", KIND + ".py")):
+        return set()
+    return {x[5:] for x in getattr(importlib.import_module("kinds." + KIND), "REACH", None) or {} if x.startswith("verb:")}
+
+
+def reasons(W, k, C, want):
+    """Why each wanted verb or dial is not offered now, where it could be: {name: [the player's words, None: it is]}.  A
+    verb of a place is asked of the taken places only."""
+    out, dev = {}, W.dev
+    for v in want:
+        dl = C.dials[v[5:]] if v.startswith("dial.") else None
+        vb = C.verbs.get(v) if dl is None else None
+        if dl is None and (vb is None or vb.on == "row"):       # (a find row's verb is asked of its row: drive() searches for her)
+            continue
+        for pl in (range(dev["slots"]) if (dl or vb).on in ("slot", "pair") else [None]):
+            if pl is not None and not dev["occ"][pl]:
+                continue
+            c = P.Ctx(W.H, W.hive, dev, k, C, pl, W.H.devices)
+            if dl is not None:
+                why = P._v_dial(c, types.SimpleNamespace(ref=dl.p))["why"]
+            else:
+                why = P.why_not(c, vb, pl)
+                if why is None and v in C.step_verbs and not P._placed_alone(C, c, v):
+                    why = P._step_ready(c, C, v, pl)
+            out.setdefault(v, []).append(why)
+    return out
+
+
 def sec_verbs(k, C):
-    row = (KS.SPECS.get(KIND) or {}).get("verbs") or {}
-    other = {v: (c, C.classes.get(v)) for v, c in row.items() if C.classes.get(v) != c}
-    check(not other, "its KindSpec row names no verb its table gives another class, or has not {verb: (row, table)} (%s)" % other)
+    if C.legacy:                                             # (no table: the panel is made from the v1 hooks, the row from its file)
+        row = (KS.SPECS.get(KIND) or {}).get("verbs") or {}
+        other = {v: (c, C.classes.get(v)) for v, c in row.items() if C.classes.get(v) != c}
+        check(not other, "its KindSpec row names no verb its panel gives another class, or has not {verb: (row, panel)} (%s)" % other)
+    else:
+        other = row_differs(C)
+        check(not other, "its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (%s)" % (other or "the same"))
     want = {v for v, c in C.classes.items() if c in P.VERB_CLASSES and v != "dial"} | {"dial." + p for p in C.dials}
     cls = lambda v: C.classes[v.split(".")[0]]
-    done, whys = {}, {}
-    for fill, warm in ((True, 60.0), (False, 60.0), (True, 60.0), (True, 6 * GH), (False, 12 * GH)):
-        # (a filled device; an empty one - the overload, the trap stops -; a filled one again; both after hours of work)
+    done, whys, moments = {}, {}, own_moments()
+    for fill, warm in ((True, 0.0), (True, 60.0), (False, 60.0), (True, 60.0), (True, 6 * GH), (False, 12 * GH)):
+        # (just filled; a filled device at work; an empty one - the overload, the trap stops -; a filled one again; both after
+        # hours of work.  A filled one has somebody in it when it is asked: seat())
         left = want - {v for v, g in done.items() if g[0] == "ok"}
         if left:
             W = world(fill=fill, seed=11 + len(done), pack=PACK, warm=warm)
+            for v, r in reasons(W, k, C, left).items():
+                whys.setdefault(v, []).extend(r)
             for v, g in drive(W, left).items():
                 if v not in done or done[v][0] != "ok":
                     done[v] = g
-            for v in left - set(done):
-                vb = C.verbs.get(v)
-                for pl in (range(W.dev["slots"]) if vb is not None and vb.on == "slot" else [None]):
-                    if vb is not None and vb.on != "row" and (pl is None or W.dev["occ"][pl]):
-                        whys.setdefault(v, []).append(P.why_not(P.Ctx(W.H, W.hive, W.dev, k, C, pl, W.H.devices), vb, pl))
+            for v, r in reasons(W, k, C, left - set(done)).items():
+                whys.setdefault(v, []).extend(r)
     for v in sorted(want, key=lambda x: (cls(x), x)):
         g = done.get(v)
         if g is None:
-            # its moment never came in the stand-in hive: named, with the reason the player would read - the kind's own
-            # suite must act it.  Never a reason and still not in view: no control anywhere offers it
+            # its moment never came in the stand-in hive.  Allowed and still not in view: no control anywhere offers it.  Else a
+            # verb whose moment the kind's own file brings on is judged there; without one a way out, a dial or a verb nobody
+            # could even ask about is a fault, and a care, loot or sabotage verb is named with the reason the player would read
             said = whys.get(v, ())
+            why = repr(said[-1]) if said else "no row of a find, no place ever taken"
             if None in said:
                 check(False, "%-8s %-9s its `when` allows it, and no control in any tab offers it" % (cls(v), v))
+            elif v in moments:
+                print("note  %-8s %-9s NOT JUDGED here (%s): test_hollow_kind.py --kind %s --only U6 acts it (REACH)" % (cls(v), v, why, KIND))
+            elif cls(v) == "release" or v.startswith("dial.") or not said:
+                check(False, "%-8s %-9s never offered, just put in or after hours (%s), and tests/kinds/%s.py has no REACH[%r]" % (
+                    cls(v), v, why, KIND, "verb:" + v))
             else:
-                print("note  %-8s %-9s NOT JUDGED: never offered here (%s): act it in the kind's own suite" % (
-                    cls(v), v, repr(said[-1]) if said else "nobody in it, or no row to find"))
+                print("note  %-8s %-9s NOT JUDGED: never offered here (%s): act it in the kind's own suite" % (cls(v), v, why))
             continue
         code, text, pl, tab, al, sab, log = g
         rec = "" if not sab else "; record lv %s fx %s%s" % (sab.get("lv"), sab.get("fx"), " until +%.0f s" % (sab["until"] - sab["t"]) if sab.get("until") else "")
@@ -216,13 +287,17 @@ def sec_verbs(k, C):
     for v in ("start", "restart", "retune", "draw", "faster", "", None, 7) + tuple(getattr(getattr(C.cls, "controls", None), "hive_verbs", ())):
         codes.append((FZ.go(W, conn, t="hdev_act", pos=list(W.dev["a"]), a=v, slot=0, rid=1) or {}).get("code"))
     check(set(codes) == {"refused"} and FZ.records(W) == before, "the hive's levers and junk verbs are refused and change nothing (%s)" % collections.Counter(codes))
-    # a creative player: the effect without a sound
-    W = world(pack=PACK)
-    W.H.s.player.gamemode = "creative"
-    a0 = W.hive["alarm"]
-    got = drive(W, {v for v, c in C.classes.items() if c == "sabotage" and v not in ("ov_open", "ov_push")}, rounds=12)
-    check(W.hive["alarm"] <= a0 and not W.dev.get("sab"), "a creative (unseen) player: %d sabotages answered %s, no alarm, no record"
-          % (len(got), collections.Counter(g[0] for g in got.values())))
+    # a creative player: the effect without a sound - someone in it, then nobody (a sabotage may wait for that).  The alarm is
+    # each act's own (drive measures it round the act): a captive's cry, a voice that breaks, may raise the hive meanwhile
+    quiet = {v for v, c in C.classes.items() if c == "sabotage" and v not in ("ov_open", "ov_push")}
+    got, sab = {}, {}
+    for fill in (True, False):
+        W = world(fill=fill, pack=PACK)
+        W.H.s.player.gamemode = "creative"
+        got.update(drive(W, quiet - set(got), rounds=12))
+        sab.update(W.dev.get("sab") or {})
+    check(not [v for v, g in got.items() if g[4] > 0] and not sab, "a creative (unseen) player: %d of %d sabotages answered %s, no alarm, "
+          "no record" % (len(got), len(quiet), collections.Counter(g[0] for g in got.values())))
 
 
 # ----------------------------------------------------------------------------------------------------- words, size, time, offers
@@ -436,7 +511,7 @@ def sec_care(k, C):
     levers = [x for x in levers if x[1] == dev["id"]]
     bad = []
     for label, did, verb, place, tab, span in levers:
-        worse, log = FZ.twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
+        worse, log, _turns = FZ.twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
         if worse:
             bad.append((label, log[:1], worse[:2]))
     if not levers:

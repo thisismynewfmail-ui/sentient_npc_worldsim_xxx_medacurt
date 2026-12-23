@@ -600,24 +600,30 @@ def _tabs_of(panel):
 @guarded
 def sec_verbs():
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.hollow import panel as P
+    from sentient.hollow import kindspec as KS
     from sentient.core import errors
     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
           "reaches the kind")
     classes = set(D.VERB_CLASSES) | {D.HIVE_VERB}
+    first = [kd for kd in KS.BLOCK_ORDER if 1 in KS.SPECS[kd]["gen"] and kd in D.KINDS]
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
           "every kind declares its panel verbs with a class (%s)" % decl)
+    # (wave 0's kinds, those of the first generation: a factory kind's verbs are its own table's, tests/test_hollow_kind.py)
+    decl = {kd: v for kd, v in decl.items() if 1 in KS.SPECS[kd]["gen"]}
     check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
-          and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
-          and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
-          "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
+          and all(decl[kd] == {"free": "release"} for kd in first if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
+          and all(decl[kd] == {} for kd in first if not D.KINDS[kd].holds)
+          and all(decl[kd].get("free") == "release" or "release" in decl[kd].values() for kd in decl if D.KINDS[kd].holds and KS.SPECS.get(kd, {}).get("live", True)),
+          "the existing verbs migrated: free (release) on every holding kind of the fourteen (a way out of every other), the frame's halt and the dynamo's jam (sabotage), "
           "the dynamo's unjam the hive's own, nothing on the fixtures")
     # the v2 tables the guard reads: every v1 kind through the legacy adapter (CONTROLS 2.16) - its classes are wave 0's,
     # the framework's free on every holding kind, nothing invented
     H = fake_h()
     hive = a_hive(H)
-    kinds = sorted(D.KINDS)
+    kinds = sorted(decl)
     devs = {}
     for i, kd in enumerate(kinds):
         dev = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
@@ -632,9 +638,10 @@ def sec_verbs():
     for kd in kinds:
         k, C = P.kind_of(devs[kd], H, hive)
         v2[kd] = {v: c for v, c in C.classes.items() if c in D.VERB_CLASSES}
-    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds)
+    # (a kind whose row is not live has a stub for a class: its table is the adapter's, its verbs are its package's to declare)
+    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds if KS.SPECS.get(kd, {}).get("live", True))
           and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
-          "every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind "
+          "every v2 table (the legacy adapter's) offers only its kind's declared player's verbs, free on every holding kind "
           "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
     offered_any = {}
     for kd in kinds:
@@ -702,12 +709,15 @@ def sec_verbs():
                         H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "ph": ph})
                         tries += 1
             hits = [r for r in reached[n0:] if r[0] == kd]
-            check(not hits and not [f for f in freed if f[0] == kd] and dev["st"] == st0 and dev["occ"] == occ0,
+            # (the clue of a lock is written as its panel is opened: what is offered to be read is no act)
+            st1, st0 = ({k_: v_ for k_, v_ in x.items() if k_ != "clue"} for x in (dev["st"], st0))
+            check(not hits and not [f for f in freed if f[0] == kd] and st1 == st0 and dev["occ"] == occ0,
                   "%s: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed"
                   % kd)
         print("     %d verbs sent that should reach nothing" % tries)
         check(not reached and not freed, "... in all: act() reached %d times, free %d times" % (len(reached), len(freed)))
         check(tries >= 2622, "at least as many junk verbs as wave 0's suite sent (2622): %d" % tries)
+        D.REFUSED.clear()                       # (it keeps 500 words apart, and the walk above sent more: here two are counted)
         # what was offered works: the frame's halt and the dynamo's jam on their Tamper tab (device-level: slot None),
         # free on the Held tab for the focused place - and offered no more once used
         fr, dy = devs["frame"], devs["dynamo"]
@@ -1005,14 +1015,23 @@ def sec_guard():
 @guarded
 def sec_acts():
     from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
     G = getattr(D, "GUARDED", {})
-    harm_word = getattr(D, "harm_word", lambda v: False)
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     words = [x for x in HARM if isinstance(x, str) and x.strip()]
-    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
-    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    def named(v, c):
+        """The rule register() goes by: a part of the machine may be named, in the class CONTROLS gives it (a clamp is
+        released, a drain is sabotaged), and in no other; the test's own list by the same leave."""
+        return P.harm_name(v, c) or (v in words and c not in P.PART_WORDS.get(v, ()))
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and named(v, c))
+    check(not clash, "no kind declares a player's verb named for harm (panel.harm_name and the test's list) (%s)" % clash)
+    check(not named("clamp", "release") and not named("drain", "sabotage") and
+          all(named(v, c) for v, c in (("clamp", "care"), ("drain", "loot"), ("lock", "sabotage"), ("bleed", "release"),
+                                       ("draw_more", "care"), ("tighten", "sabotage"))),
+          "a machine's part passes in its own class alone; every other harm-named verb is caught")
 
     class Sly(D.Kind):
         kind = "rogue_sly"
@@ -1394,13 +1413,15 @@ def _profile(b, pr):
 
 def floor_fuzz(s, H, hive):
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.core import errors
     from sentient.life.body import PARTS
     print("-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x")
     t0 = time.time()
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
-    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
+    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and H.devices.devices_of(hive, kd)]
+    check(len(kinds) >= 9, "the hive of this world has %d holding kinds to try (%s)" % (len(kinds), kinds))
     deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}
