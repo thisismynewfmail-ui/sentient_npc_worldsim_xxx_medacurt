@@ -1,7 +1,0 @@
-sentient/hollow/kspec/somnarium.py
-sentient/hollow/dev_somnarium.py
-sentient/hollow/klines/somnarium.py
-tests/kinds/somnarium.py
-web/js/hollow/kind_somnarium.js
-web/js/hollow/pose_somnarium.js
-docs/hollow-kinds/somnarium.md

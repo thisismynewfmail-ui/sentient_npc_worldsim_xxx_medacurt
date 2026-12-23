@@ -1,8 +1,0 @@
-# Coordinator's look at the Somnarium in its real hall (trial tree, Dec 23, 11:06 UTC; six pictures)
-**Verdict: the hanging lights over a row of sleepers are the right idea and the best part; the beds under them are the plainest furniture of the factory.** For the repair round (binding, together with the verdicts' findings):
-1. **The pedestals are big smooth faceted cones** (pictures `side`, `close`, `walk`): the first thing one sees of the machine. Grow the bed out of the floor instead: a short bundle of vertebrae or three roots of bone that split into the bed's ribs; nothing round, smooth and grey.
-2. **The bed is a flat tray.** Make it a cradle of ribs open to the sky: 6 to 8 pairs of thin ribs that curve up along both sides (never over her face or closing over her: no pod, no lid), a spine under it, a neck rest with an open ring for her head (LESSONS 89), a pad with folds.
-3. **The arch and her are two machines today**: the threads hang in the air and end in nothing. Over each head a small crown of glass filaments gathers down to about 25 cm above her brow (it never touches her) and the dream climbs from there: slow light, one thread after the other, up into the arch and along it to the next sleeper, so that one sees a dream being passed on.
-   Asleep, uneasy, waking, empty bed: four different lights, seen from the hall's door.
-4. The row is long and low: let the arch be the hall's landmark (a spine of bone with long curved ribs, higher in the middle), and the ends of the arch dive into floor or wall.
-5. From the hall's door (picture `walk`) empty trays are what one sees first: an empty bed has its threads drawn up and dark, a folded blanket, a lamp low: "waiting", not "unfinished".

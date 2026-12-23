@@ -28,3 +28,14 @@
 - **kindspec.py `_event`** imports `..life.mind` when a live row has `mind.events`: 'loads nothing of the game but its rows' goes red in test_hollow_registry.py and test_hollow_cantor2.py. Proposed: the emotion names as plain data in kindspec, compared with EMOTIONS by a test.
 - **test_hollow_registry.py, dump_kindspec.py JSON == dump()** is red with this row live: panel.py line 1267 puts the controls' verbs (dial, override, retune) and the effect `override` into SPECS when the kind's module loads, and the tool reads the rows alone. Proposed: the tool loads the device modules, or the suite takes its dump() from a clean interpreter.
 - **A gen-2 hive in a session has no `eco.shift`** on factory-next edca05be: no roster runs, so no shift change can be seen in a real session yet.
+
+## Repair round 2 (2026-12-23)
+- **SOLVED upstream (factory-next ecde7dd3, merged)**: `recovery_for` respects `gen`; `kindspec._event` no longer imports life.mind. shared_fix_kindspec.patch is superseded, do not apply it. `dump_kindspec` is solved in this package's own row (dial, override, retune are named there).
+- **OPEN: alloc.py, two faults behind "a rested woman in a bed" (finding S3 of the second verdict).**
+  1. `_with_rest`: when an exit's own destinations are full it appends the rest kinds, the kind she is leaving included, so a rested woman goes from one Somnarium to another. Proposed: leave that kind out.
+  2. `_best_dest`: sends a woman to a recovery kind without asking that kind's own entry rule (the row's `entry`), so an idle, unstrained woman of a berth is given a bed she does not need. Proposed: ask the rule when prio < 3 (failing women, prio 3, are not asked).
+  Reproduce on this branch: `bash verify/run_t.sh verify/rv2_t4.py` (idle woman moved Somnarium to Somnarium) and `verify/rv2_t5.py` (entries with strain 0.0). Fix, applies to the branch as merged: `shared_fix_alloc.patch`. Proven in a scratch tree: rv2_t4 moves nobody, rv2_t5 has 0 entries with strain 0 (20 of 49 before), test_hollow_kind --kind somnarium passes, cantor2 shows no failure but the speed lines.
+  A third, not in the patch (the verifier's): exits of equal priority are served by name (nid); by how long each has been due would be fair.
+  Until then this kind bounds the harm itself: its Keeper leads rested idle women out as soon as a holding place is free (longest idle stay 7.4 h, was 56 to 84 h).
+- **docs/hollow.md** is behind the registry (hollow_docs.py --check: kinds, state, chores, 2 lines each): its owner pastes the tool's page after the merge.
+- **shared scratchpad**: two builders wrote to the same helper names (ci.sh, mut.sh) in scratchpad/. Mine ran the other's once: `git commit` in fp-d4-thorn with nothing staged, so no commit came of it (reflog checked). Everything of mine is in d2-somnarium-private since.

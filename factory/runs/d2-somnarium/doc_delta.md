@@ -11,3 +11,8 @@
 - Looks: the canopy's default is #a8c8ff everywhere (art direction 6.6), was #90a8ff.
 - client_arch.md 6.28: the machine is one backbone on the floor, up and back over the row; the shift clock hangs between the first two beds, where the unit stands; `KIND.hx` gives `nb` (which neighbour is awake).
 - economy_minds.md 5.6: in shift n the beds are group (n - 1) % 3's (alloc.rosters); the design's sentence about who is woken must say so.
+
+## Repair round 2 (2026-12-23)
+- client_arch.md 6.28: the model is new. One spine arches over the row out of the floor and into it again (3.5 m high); the beds are open cradles of seven pairs of ribs on three legs of its floor root, with an open ring for the head; over each head a crown of nine threads ends 0.27 m above the brow; four lights (asleep, awake, being woken, empty). What climbs runs along the spine to the next sleeper and from the last into the floor.
+- Chore `wake` also leads rested women on no roster out, at any hour, no more than there are holding places free.
+- Row: verbs dial (care), override (release), retune (hive), effect override (stop), so that the row alone equals the row in the game.
