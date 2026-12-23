@@ -1,8 +1,7 @@
 # WP-31, half one (wp31s): the registry stubs for the 33 kinds - report
 
-Branch `fp/wp31s`, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has it merged up to 0e089b1 (at b027510); what the
-branch adds over factory-next ecde7dd, which is merged into it (9cce78c), is the one commit e5e87db: three numbers and their comments
-in two test suites - **nothing the game runs**.
+Branch `fp/wp31s` at 836b6c31, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has the branch up to 9d0879eb; factory-next a4d081d5
+(with fp/docz) is merged into it (65fd174e).  What it adds over that touches nothing the game runs: two test suites and the tables of docs/hollow.md.
 
 ## What is there
 
@@ -44,32 +43,49 @@ in two test suites - **nothing the game runs**.
 | 6bd8af0 | Merge factory-next (edca05b) |
 | e5e87db | WP-31: the suites' time bounds by what the fixed work was measured at |
 | 9cce78c | Merge factory-next (ecde7dd) |
+| 9d0879e | Merge factory-next (f5147f2) |
+| 33cd587 | Merge factory-next (90af7d5: the tally and the carillon live, the seams suite) |
+| f9d9af5 | Hollow framework2 suite: the geometry's time in the processor's seconds of a quiet machine (from_coordinator.md) |
+| eba0b4b | Hollow docs: the Tally Spindle and the Calling Carillon in the page's tables, as they were built |
+| 90c393a | Hollow registry suite: a kind's decks, a dry Lavage, and a steadier clock |
+| 65fd174 | Merge factory-next (a4d081d: the hives' documentation) |
+| 836b6c3 | Hollow docs: the page with both halves' words (after_docz.py applied, and one more sentence) |
 
-## Acceptance (plan, WP-31), on 6bd8af0 - the branch with factory-next edca05b in it - unless the row says otherwise
+## Acceptance (plan, WP-31), Dec 23 12:54-13:13 UTC, on the branch with factory-next 90af7d5a in it
 
-Every run through `hrun`; logs `runs/wp31s/logs/<log>_*.log`.
+The logs of the earlier runs were lost with a container; every suite was run again, through `hrun`, logs `runs/wp31s/logs/<log>_*`.
+"final": on the last commit.  The others ran on the merge (33cd587) or just after; the later commits change only
+test_hollow_framework2.py, test_hollow_registry.py and docs/hollow.md, which those suites do not read.
 
-| suite | result | log | numbers |
+| suite | result | log | |
 |---|---|---|---|
-| test_hollow_registry.py | PENDING_REG | | R-1 to R-12 over 47, ids 485-518 in order, stub consistency, R-9, the item check (13 items, each with a drawn sprite; `hush_resin` has no effect on anybody) |
-| test_hive_gen.py | rc 0, 418 s | 112309_8108 | the v1 generator, no factory kind in a v1 hive |
-| test_hive_v1_pin.py | PENDING_PIN | | v1's plans byte for byte |
-| test_hive_gen2.py | rc 0, 1195 s | 112309_8142 | 30 plans; all 33 kinds planned in every size and doctrine, none of them built (`reserved`); a build 27 to 51 fixed works (the bound was 88 in this run and is 84 now) |
-| test_hollow_devices.py | rc 0, 20 s | 112309_8110 | 47 kinds, stubs build |
-| test_hud.py | **rc 1**, 466 s | 112309_8152 | its Node half, the acceptance point ("every texture has a painter"), is green; its browser half fails as it did long before this package (Findings) |
-| test_hollow_factory_client.py | rc 0, 83 s | 112309_8119 | a stub only for a kind that is not live; 188 devices |
-| test_hollow_people.py | rc 0, 253 s | 114245_8725 | G9 over 47; its browser half too |
-| test_hollow_kind.py --all | PENDING_KIND | | the v1 kinds in the generic suite |
-| test_hollow_words.py | PENDING_WORDS | | |
+| test_hollow_registry.py | rc 0, 9 s | 131007 (final) | R-1 to R-12 over 47, ids 485-518, stub consistency, R-9, the 13 items |
+| test_hollow_words.py | rc 0, 11 s | 131016 (final) | |
+| test_hollow_devices.py | rc 0, 7 s | 131027 (final) | |
+| test_hollow_framework2.py | rc 0, 2 s | 131034 (final) | geometry 1.5 s of the processor of its 20 s |
+| test_hive_gen.py | rc 0, 100 s | 125405_1992 | |
+| test_hive_v1_pin.py | rc 0, 5 s | 125507 | |
+| test_hive_gen2.py | rc 0, 178 s | 125545 | whole, not --quick; builds up to 51 fixed works of 84 |
+| test_hollow_factory_client.py | rc 0, 44 s | 125423 | |
+| test_hollow_kind.py --all | rc 0, 16 s | 125843 | 16 live kinds: 1119 ok, 0 failed, 185 skipped; 31 stubs not run |
+| test_hollow_people.py | rc 0, 94 s | 130552_10351 | |
+| test_hud.py, whole | rc 0, 245 s | 130552_10362 | its browser half too, on a quiet machine: 77 ok, F4 among them |
+| test_hollow_safety.py, whole | rc 0, 152 s | 130726 | not on the list; it was red by the stubs and is mended |
+| test_hollow_growth.py, whole | rc 0, 153 s | 130958 | the same |
 
-**Two time bounds are taken differently than before**, because they were red by this machine's load alone: the registry suite's own
-time (3 s; R-11's hives 1.5 s) and the second generator's build (1.5 s) are judged as multiples of a fixed piece of work done in
-the same run.  How the seconds became multiples: nobody has an idle machine here, so the work's idle time is not known; the least I
-have of it is a mean of 17.8 ms in a run among other suites (log 105909_11155), and an idle machine is no slower.  (In the timed lane at
-a load of 47 it took 22 ms at the fastest and 27 to 30 ms as a rule: log 115650.)
-From that the bounds are 84 (1.5 s) and 168 (3 s), never looser than the design's seconds.  (Until e5e87db they were 88, 90 and
-175, with a comment that gave an idle time nobody had measured.)  The same code took up to 60 (builds), 68.5 (R-11) and 91 (the
-suite) so far.  In plain processor seconds 8 of the 15 printed builds of the green run above took 1.5 s or more (1.10 to 2.11).
+After the last merge (docs, input.js and two suites changed), on 836b6c3: registry rc 0 (131339), words rc 0 (131344), factory client rc 0
+(131352), `hollow_docs.py --check` clean.  "final" in the table means 90c393a.
+
+`mutants.py`: seventeen mistakes made in a scratch copy.  The first run missed three.  Two were real gaps and are checked now: a stub on
+another deck than the model's, and **a wet Lavage** (its row and all its people's words).  The third, a number in a table of
+docs/hollow.md, is told and not failed by design (deviation 6); I changed mutants.py to count the telling.  Now 17 of 17 (log 130540).
+
+**The registry suite's clock.**  R-11's bound (84 fixed works, 1.5 s) failed while I worked, at 89, on a machine with little else on it.  The merge
+is not the cause (old and new tree measured in turn: the same range).  The fixed work was four pieces of 20 ms and the same code's
+share ran from 28 to 89.  I tried the best of three rounds first; it still failed one run in four, and I dropped it.  Twelve pieces on either
+side give 35 to 61 in 42 runs, 39 to 47 in the six suite runs after it.  The bound is unchanged.  Its limit: hives made twice over were caught in
+5 of 8 tries only, so the check sees a cost of about three times for sure, a doubling often.  tests/test_hive_gen2.py's `fixed_work` has the same
+weakness on paper (three pieces); it peaked at 51 of 84 here and I left it.
 
 Short pieces (single sections, `hollow_docs.py --check`, the registry suite while I was writing it) I also ran directly, outside
 `hrun`, when the light lane's queue was long; none of the results in the table is from such a run.
@@ -86,14 +102,22 @@ did not, and were mended in 0e089b1:
 * `devices.RECOVERY` was compared whole, where care kinds join it as they go live;
 * the suite's time counted the loading of the game, which grows with every class and panel written (0.3 s with stubs, 1.1 s with 42 live).
 
-LIVE_RESULTS
+Again at 12:55 UTC on the branches' heads (`live_tree2.sh`, 45 live; arbour and mimic not yet), logs 125540 to 125822.  The words suite is
+green; what fails is the kinds' own, and will be red when they merge as they are:
+
+* **lung, lavage**: their rows lack verbs that their tables have (lung: override, ov_open, ov_push; lavage: those and dial, retune, speak,
+  tap).  Since kitp a table no longer writes into its row; the panel gate (`test_hollow_panel_kind.py --kind lung`) fails them as well.
+* **lung**: 37584 triangles near of its 30000; 194 bytes a frame on the heap, of 64.
+* **consoler**: its client reads `calm` and `reed`, which its tile does not publish.
+* **carousel** (`carousel.instances`): a glow jumps by 0.37 in a frame as the power fails, of 0.25 (devices suite).
+* Eight geometries (devices suite) and eight Colors (client suite) are made while machines run; which kind makes them I did not trace.
+* arbour and mimic: words, pages and verbs are there while `live=False`, which the stub check refuses; right once they are set live.
 
 ## Pictures read
 
-All rendered with the worktree's own `web/js` (`out/wp31s/icons/sheet.py`), read last on 6bd8af0 and the same to the byte on 9cce78c:
-`final_items.png` (the 13 items), `final_sigils.png` (the 33 anchors' tops and the socket), before them `items0-2.png`,
-`sigils1-3.png`, `icons1-2.png` (all 48 block icons as the palette shows them), `tops_v1.png` (v1's fourteen beside them, for
-the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the yoke, the drip flask, the voice reed.
+Rendered anew without a browser from the worktree's own web/js: `out/wp31s/icons/atlas_0.png`, `atlas_1.png` (tools/atlas_preview.mjs: all 47
+anchors, v1's fourteen beside mine, and the socket) and `items.png` (`item_sheet.mjs`: the 13 items beside v1's 8).  Each sigil and item reads as
+its machine and as well as v1's; nothing redrawn.  I also read the 33 describe texts again under the content boundaries.
 
 ## Deviations, each with its reason
 
@@ -115,32 +139,14 @@ the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the 
 5. **`serum_vial` clears poisons, not an infection**: `body.py consume()` has no such effect.  The branch that is wanted is in
    doc_delta.md section 4.
 6. **`--check` is not part of a suite**: a kind going live must not turn a page of mine red in its builder's hands.
-7. **Three stale sentences of docs/hollow.md about the echo** ("kneeling") are left as they are on factory-next: fp/docz
-   (31b4939) has them right, and I would only have made its merge harder.  If fp/docz should not land they must be corrected.
+7. (The echo's three stale sentences are right since fp/docz landed.)
 
 ## Findings (not mine to repair)
 
-### Three suites went red on factory-next because of the stubs - the tests' assumption, not the game's
+### Three suites went red on factory-next because of the stubs - mended since
 
-All three took "registered" for "built".  They belong to other packages; I changed nothing in them.
-
-* **tests/test_hollow_background.py (EQ)**: `hollowstand.v2_hive` gave the stand-in hive a device of every registered kind, and a stub's
-  row already carries its economy (a Censer burnt the cradles' resin).  **Mended by integ** (7e94fba on fp/integ, its note F8), which
-  found it on its own; it is not on factory-next ecde7dd yet.
-* **tests/test_hollow_growth.py**: two false lines in U6 by the same helper, so 7e94fba mends them too.  What it leaves over is with
-  integ, who has the file open: `runs/integ/from_wp31s.md` with **`runs/wp31s/growth_live.patch`** - the suite's own `grow_device` and the world
-  part's choice of slots take live kinds only; U4 and U6 stay true when care kinds and the Root Bloom go live.
-* **tests/test_hollow_safety.py**: `sec_verbs` holds every registered kind to wave 0's verbs, `floor_fuzz` lives with every registered
-  holding kind and dies on the first stub (nopreg found it too: runs/nopreg/needs.md, 3).  **Open: nobody has mended it**, it is red on
-  factory-next (`runs/coord/logs/114737_4521_*`, `--unit`: two lines).  **`runs/wp31s/safety_live.patch`** applies to ecde7dd; note in
-  `runs/kitd/from_wp31s.md`.  It also makes `sec_acts` ask the panel's own rule for a verb named for harm (`panel.harm_name`): by the bare
-  word list that line turns red when carousel, drover, orrery or thorn goes live (`lock`, `lock`, `clamp`, `drain`, each a part of the
-  machine that CONTROLS names).
-
-Not run by me: the world part of the growth suite and the floor of the safety suite with these patches (both heavy).
-
-The game's own code I went through for the same mistake: every place either reads the kind of a device that is recorded in a hive, or
-asks `kindspec.live`.
+test_hollow_background, _growth and _safety took "registered" for "built".  integ, kitm and kitd mended them on factory-next; my patches in
+runs/wp31s (`*_live.patch`) are not needed any more.  The safety and growth suites are green whole (above); background I did not run.
 
 ### Smaller things
 
@@ -153,10 +159,8 @@ asks `kindspec.live`.
   before).
 * **A plan's `capacity` counts passing and care places, `Devices.capacity` does not** (WP-22 / WP-30).
 * **A hive founded before a kind goes live keeps that kind's bay empty** when it does (WP-30).
-* **tests/test_hud.py's browser half fails with and without this package**: the page never gets the server's answer to F4, and the
-  36 lines after it follow from that.  The same failure is on record at bases 5444a31 (runs/wp10/verdict.md) and feec39f
-  (runs/wp12/verdict.md), long before the stubs, and other packages' runs today fail on the same lines (integ 105028, v1txt 103803).
-  Why the answer does not come I have not looked into.
+* tests/test_hud.py's browser half, red in every package's runs earlier today, is green here on a quiet machine: it was the load or
+  something merged since; I did not find out which.
 
 ## For the verifier
 
@@ -169,10 +173,7 @@ asks `kindspec.live`.
 
 ## For the coordinator
 
-* **fp/docz and docs/hollow.md**: git joins the two pages without a conflict.  Whoever merges second runs
-  `python3 -B runs/wp31s/after_docz.py <worktree>` once and commits docs/hollow.md: it corrects the six sentences that only
-  fp/docz has and that speak of fourteen kinds as all there are, and writes the tables anew (doc_delta.md section 0; tried on a
-  trial merge).
+* **fp/docz and docs/hollow.md**: done here (836b6c3); after_docz.py need not be run again.
 * **Closing a wave**: `tools/hollow_docs.py --check`, and if it is behind `--out <scratch>` and copy its `hollow.md` over the
   page.
 * doc_delta.md has the rows for docs/testing.md, docs/client.md and docs/README.md.

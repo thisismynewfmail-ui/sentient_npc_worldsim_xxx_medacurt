@@ -50,6 +50,8 @@ def fails(sections):
     p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "some_sections.py"), "test_hollow_registry"] + sections.split(),
                        cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=300)
     out = [x for x in p.stdout.split("\n") if x.startswith("FAIL")]
+    if sections == "docs_index" and not out:
+        out = ["(told, not failed) " + x.strip() for x in p.stdout.split("\n") if "tables' numbers" in x and "behind" in x]
     if p.returncode and not out:
         out = ["(the registry refuses it: %s)" % (p.stderr.strip().split("\n") or ["?"])[-1]]
     return out

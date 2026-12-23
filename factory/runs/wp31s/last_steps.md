@@ -1,137 +1,92 @@
-# wp31s: the last steps of the agent that had not finished (stage: build; run wf_251c2963-791; written 2026-12-23T13:01Z)
+# wp31s: the last steps of the agent that had not finished (stage: build; run wf_251c2963-791; written 2026-12-23T13:14Z)
 
 ## agent a25d6f61dbb04470b
 
-- GOT   for i, a in enumerate(argv): /         flag, eq, val = a.partition("=") /         if flag in ("--kind", "--kinds"): /             val = val if eq else "".join(argv[i + 1:i + 2]) /             out += [k for k in val.split(",") if k and k not in out] /             if not 
-- GOT   Command running in background with ID: b03s8sdbt. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tasks/b03s8sdbt.output. If it exits while you are still working you will be notified,
-- GOT   Command running in background with ID: bed9eojuf. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tasks/bed9eojuf.output. If it exits while you are still working you will be notified,
-- SAID  The shared `hollowstand.SuiteClock` that has since landed is the right helper for this, so there's no need for a third copy. Wire it in and run the section.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && python3 -B - <<'E'
-p="tests/test_hollow_framework2.py"; s=open(p,encoding="utf-8").read()
-a='        check(time.time() - t0 < 20.0, "geometry ran in %.1f s" % (time.time() - t0))\n'
-b='        clock.judge(check, 20.0, "geometry")\n'
-assert s.count(a)==1; s=s.replace(a,b)
-i=s.index("def geometry():"); j=s.index("    t0 = time.time()\n",i); assert j-i<400
-s=s[:j]+"    clock = HS.SuiteClock()\n"+s[j+len("    t0 = time.time()\n"):]
-open(p,"w",encoding="utf-8").write(s)
-E
-git diff; sed -n 312,330p tests/test_hollow_framework2.py; grep -n "time\.\|^def check\|t0" tests/test_hollow_framework2.py | head; sed -n '/^def che
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s; cat final_light.sh final_timed.sh live_suites.sh live_tree.sh patched.sh mutants.py check_stubs.py; ls ../wp31s/logs; cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log -1 --format=%h fp/integ; for f in tests/hollowstand.py tests/test_hollow_growth.py tests/test_hollow_safety.py; do git log --oneline -2 factory-next -- $f; done; git for-each-ref refs/heads --format='%(refname:short) %(objectname:short)' | head -80
-- GOT   diff --git a/tests/test_hollow_framework2.py b/tests/test_hollow_framework2.py / index 5e1466a9..2844a4f8 100644 / --- a/tests/test_hollow_framework2.py / +++ b/tests/test_hollow_framework2.py / @@ -317,7 +317,7 @@ def _rot_vec(v, r): /  def geometry(): /      from sentie
-- GOT   #!/bin/bash / # the short acceptance suites of WP-31's first half on the worktree as it is now, one lane slot for all / S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s; export PYTHONDONTWRITEBYTECODE=1 / cd /home/user/sentient_npc_worldsim_xxx_medacurt/.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && echo "tests/test_hollow_framework2.py" >> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/allow.txt && git add tests/test_hollow_framework2.py && git commit -qm "Hollow framework2 suite: the geometry's time in the processor's seconds of a quiet machine
-
-It was the wall clock's 20 s, red at 34 and 42 s only because the machine was full. HS.SuiteClock judges it now, as the
-growth and logistics suites do: the processor's seconds beside a fixed piece of work. The limit stays 20 s; it takes 1.5 s.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKJ
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; ($H wp31s light 1500 tests/test_hollow_safety.py --unit; $H wp31s light 1500 tests/test_hollow_growth.py --unit; $H wp31s light 1500 tests/test_hollow_framework2.py; $H wp31s light 900 tests/test_hud.py --no-browser)
-- GOT   1 / hollow_docs: docs/hollow.md is behind the registry in: kinds (4 lines), state (4 lines), chores (4 lines) - paste the page --out writes / hollow_docs: 5 tables -> /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/docs1/hollow.md (changed: kinds (4 line
-- GOT   Command running in background with ID: b9dhs403f. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tasks/b9dhs403f.output. If it exits while you are still working you will be notified,
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp31s; export PYTHONDONTWRITEBYTECODE=1
-sed -n 1150,1172p docs/hollow.md | cut -c1-500
-cp $O/docs1/hollow.md docs/hollow.md && python3 -B tools/hollow_docs.py --check; echo rc $?
-git add docs/hollow.md && git commit -qm "Hollow docs: the Tally Spindle and the Calling Carillon in the page's tables, as they were built
-
-The tables of docs/hollow.md written anew by tools/hollow_docs.py now that the first two factory kinds are live: a hive
-builds them, their two late state keys (tally bd, carillon still) and their four chores.
-
-Co-Authored-By: Claude Opus 5.6 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp31s/snap/live4; 
-git for-each-ref --format='%(refname:short)' refs/heads/fp | grep -E 'fp/d[1-6]-' | wc -l
-sed 's#refs/remotes/origin#refs/heads/fp#; s#wip/d\[1-6\]#fp/d[1-6]#' $F/runs/wp31s/live_tree.sh > $F/runs/wp31s/live_tree2.sh; grep -n for-each $F/runs/wp31s/live_tree2.sh; bash $F/runs/wp31s/live_tree2.sh $O; grep -L "live=True" $O/sentient/hollow/kspec/*.py
-for k in $(git for-each-ref --format='%(refname:short)' refs/heads/fp | grep -E 'fp/d[1-6]-'); do n=$(git diff --name-only $(git merge-base $k factory-next) $k -- sentient/world/blocks.py sen
-- GOT   change the row, run `PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hollow_docs.py --out <directory outside the repository>` and / copy its `hollow.md` over this page; `--check` names the tables that are behind. Hives: how many a small / medium / large one / has, a ra
-- GOT   33 / 11:for r in $(git for-each-ref --format='%(refname:short)' refs/heads/fp | grep -E 'fp/d[1-6]-[a-z]+$' | grep -v notes); do / 45 / /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/live4/sentient/hollow/kspec/__init__.py / /tmp/claude-0/s/70094368924
-- SAID  Three mutants slip through. One of them, a wet Lavage, concerns a content boundary. I'll look at each.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/summary.txt | cut -c1-90; grep -n "^def \|deck" tests/test_hollow_registry.py | cut -c1-190; cat sentient/hollow/kspec/lavage.py sentient/hollow/kspec/censer.py; grep -n '"deck"\|deck' sentient/hollow/kindspec.py | head -30
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && sed -n '/^def docs_index/,/^def /p;/^def strings/,/^def /p;/^def factory_shared/,/^def /p' tests/test_hollow_registry.py | cut -c1-240; grep -rn "damp\|\\bwet\\b" tests/*.py tests/kinds/*.py | cut -c1-200 | head -20
-- GOT   wp31s test_hollow_registry rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fac / wp31s test_hollow_words rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factor / wp31s some_sections rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
-- GOT   def strings(): /     sys.path.insert(0, os.path.join(ROOT, "tests")) /     spec = importlib.util.spec_from_file_location("lines_words", os.path.join(ROOT, "tests", "test_hollow_lines.py")) /     sexual = set() /     try: /         m = importlib.util.module_from_spec(spe
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && L=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/live4; grep -n "^def \|^[A-Z_]* = " sentient/hollow/hive2/table.py | cut -c1-130; python3 -B - <<'E'
-import sys; sys.path.insert(0,'.')
-from sentient.hollow import kindspec as K, hive_gen2 as G2
-from sentient.hollow.hive2 import table as T
-p=G2.build_hive2(7,"harvest","small",blocks=False)
-print(p.keys())
-print(p["reserved"][:2])
-r=p["rooms"]; print(type(r), (list(r.items()) if isinstance(r,dict) else r)[:2])
-seen={}
-for d in list(p["devices"])+list(p["reserved"]):
-    seen.setdefault(d["kind"],set()).add((d.get("deck"),d.get("hall")))
-for k in list(
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/live4; export PYTHONDONTWRITEBYTECODE=1; for t in test_hollow_registry.py test_hollow_devices.py test_hollow_words.py test_hollow_factory_client.py; do $H wp31s light 900 tests/$t; grep "^FAIL\|Traceback" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/*_${t%.py}.log|head -1) | cut -c1-600; done
-- GOT   14:SIZES = ("small", "medium", "large") / 15:DOCTRINES = ("harvest", "labor", "archive", "transport", "choir") / 17:TIER_A = ("throatway", "vigil", "lung", "inmost", "carousel", "tally", "shelfward", "censer", "ignition", "orrery", / 20:TIER_B = ("carillon", "drover
-- GOT   wp31s test_hollow_registry rc=1 9s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/125540_4070_test_hollow_registry.log / FAIL lavage (live): row, class, words, tests, client, pose and page agree (its class differs from its row: verbs
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/live4; export PYTHONDONTWRITEBYTECODE=1; python3 -B - <<'E'
-import sys; sys.path.insert(0,'.')
-from sentient.hollow import kindspec as K, devices as D
-from sentient.hollow import dev_basic as DB
-print(DB.ROW_ATTRS)
-for k in ("lavage","lung","orrery","tally"):
-    a,b=getattr(D.KINDS[k],"verbs"),K.SPECS[k]["verbs"]; print(k,type(a),type(b),a==b,D.KINDS[k].__class__.__dict__.get("verbs"),"\n  ",a,"\n  ",b, D.KINDS[k].__dict__.keys())
-E
-git -C /home/user/sentient_npc_worldsim_xxx_medacurt show 5c65e614 --stat | cat; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show 5c65e614 -- sentient | head -120; grep -n "verbs" sentien
-- GOT   ('label', 'noun', 'describe', 'pose', 'slots', 'free_label', 'free_s', 'draw', 'holds', 'capacity', 'recovery', 'verbs', 'needs_power', 'med_drift', 'passage', 'harsh') / lavage <class 'dict'> <class 'dict'> False {'halt': 'care', 'vent': 'sabotage', 'jam': 'sab
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && sed -n '/^def compile_controls/,/^def /p' sentient/hollow/panel.py | cut -c1-200; grep -n '"ov_open"\|"dial"\|"speak"\|"tap"\|"override"\|STD_VERBS\|FRAME_VERBS' sentient/hollow/panel.py | head -30; grep -n "ROW_ATTRS\|BODY_ATTRS" -r sentient tests | head; grep -n "row.*verbs\|verbs.*row" sentient/hollow/*.py tests/kinds/__init__.py tests/test_hollow_kind.py | head -20; grep -n "table writes nothing" -B12 -A4 tests/test_hollow_registry.py
-- GOT   def compile_controls(cls, write_spec=None): /     """Check a kind's `controls` table and derive what the framework reads (CONTROLS 3.2): cls.verbs (wave 0's class /     map: every declared verb, "dial" with dials, "override" and the overload's two when opted in, t
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && sed -n 8,20p sentient/hollow/panel.py; grep -n '\["deck"\]\|\["hall"\]\|"hall"' tests/test_hive_gen2.py tools/hollow_docs.py tests/test_hollow_registry.py| head -20; grep -n "deck" tools/hollow_docs.py | head; sed -n '/^def main/,$p' tests/test_hollow_registry.py; python3 -c "
-import json;d=json.load(open('tests/data/registry47_model.json'));print(d.keys());print(d['kinds']['lung'].keys());print(d['kinds']['lung'].get('deck'))"; tail -4 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/summary.txt
-- GOT   dial), Verb (a player's verb with its safety class, precondition, effect, hold, cooldown, items, alarm), Step and /   Seq (sequences are state, not counters), Lock (five glyph-lock types with deterministic patterns), Cos (a cosmetic /   field), Alarm, ArgSpec, and
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/live4; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for k in lung lavage orrery; do $H wp31s light 300 tests/test_hollow_panel_kind.py --kind $k; grep "^FAIL\|rror" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/*panel_kind*|head -1) | cut -c1-300; done
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; python3 -B - <<'E'
+- SAID  The atlas tool needs no browser, and I can shim a canvas in Node for the item sprites.
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp31s/icons; mkdir -p $O; cd $W; export PYTHONDONTWRITEBYTECODE=1
+sed -n '/^class Pix/,/^}/p' web/js/sprites.js; sed -n 1,30p tools/dump_registry.py | head -30
+python3 -B tools/dump_registry.py $O/reg.json 2>&1 | tail -2
+node tools/atlas_preview.mjs $O/reg.json $O hdev | cut -c1-1500; ls $O
+python3 -B - <<'E' > $O/items.json
 import sys,json; sys.path.insert(0,'.')
-from sentient.hollow import kindspec as K
-m=json.load(open('tests/data/registry47_model.json'))["kinds"]
-for k in list(K.SPECS)[14:]:
-    r=K.SPECS[k]
-    if tuple(m[k]["deck"])!=r["deck"] or set(m[k
-- GOT   wp31s test_hollow_panel_kind rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/125822_5799_test_hollow_panel_kind.log / FAIL its KindSpec row has exactly its table's verbs and effects {name: (row, table)} ({'verbs': {'ov_open':
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && export PYTHONDONTWRITEBYTECODE=1; python3 -B - <<'E'
-p="tests/test_hollow_registry.py"; s=open(p,encoding="utf-8").read()
-a='''        want(not off, "the allocator's model differs: %s" % ", ".join("%s %r" % (f, m[f]) for f in off))
-'''
-assert s.count(a)==1
-s=s.replace(a,a+'''        want(tuple(m["deck"]) == tuple(r["deck"]), "decks %s, the model's %s" % (r["deck"], m["deck"]))
-''')
-a='''
-
-# ====================================================================== the factory's 33 in the shared registries (WP-31)
-'''
-assert s.count(a)==1
-s=s.replace(a,'''    # the Lavage Colonnade is dry at every point (decisions.md):
-- GOT   diff --git a/tests/test_hollow_registry.py b/tests/test_hollow_registry.py / index d8c6681a..1fa4060e 100644 / --- a/tests/test_hollow_registry.py / +++ b/tests/test_hollow_registry.py / @@ -1484,6 +1484,20 @@ def strings(): /      check(len(caught) == len(heads) and no
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/wp31s/logs/summary.txt | cut -c1-60; grep -h "fixed work" $F/runs/wp31s/logs/*test_hollow_registry.log
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; O=$F/out/wp31s/snap; mkdir -p $O/old $O/new; git archive 9d0879eb | tar -x -C $O/old; git archive HEAD | tar -x -C $O/new
-cat > $F/runs/wp31s/r11_time.py <<'E'
-"""R-11's fixture hives timed n times in the tree it is started from: r11_time.py <n>"""
-import os, sys, io, contextlib
-sys.path.insert(0, os.path.join(os.getcwd(), "tests")); sys.path.insert(0, os.getcwd())
-n = int(sys.argv[1]); sys.argv = sys.argv[:1]
-import test_hollow_registry as T
-from senti
-- GOT   wp31s test_hollow_registry rc=0 4s fails=0 log=/tmp/claude-0 / wp31s test_hollow_words rc=0 8s fails=0 log=/tmp/claude-0/s/ / wp31s some_sections rc=0 4s fails=0 log=/tmp/claude-0/s/7009 / wp31s test_hollow_devices rc=0 6s fails=0 log=/tmp/claude-0/ / wp31s test_hollo
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ps -eo pcpu,etimes,args --sort=-pcpu | head -6 | cut -c1-150; uptime
-cat > $F/runs/wp31s/r11_min.py <<'E'
-"""How steady is best(R-11's hives) / best(fixed work)?  r11_min.py <rounds>: rounds of 3 of each, interleaved."""
-import os, sys, io, contextlib, time, json, copy, inspect
-sys.path.insert(0, os.path.join(os.getcwd(), "tests")); sys.path.insert(0, os.getcwd())
-R = int(sys.argv[1]); sys.argv = sys.argv[:1]
-import test_hollow_registry as T
-from sentient.hollow import devices
-def one():
-    # processor() of nothing: its four fixed works' mean; so the single work is timed here by its share
-    t = time.process_time(); T.processor(lambda: Non
-- GOT   %CPU ELAPSED COMMAND / 99.7       7 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/oldb6.py / 67.6      27 python3 -B tests/test_hollow_ufo.py / 27.9      14 /usr/local/bin/python3 -B -c from multiprocessing.spawn import spawn_main; spawn_main(
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s && export PYTHONDONTWRITEBYTECODE=1; python3 -B - <<'E'
-p="tests/test_hollow_registry.py"; s=open(p,encoding="utf-8").read()
+import re
+t=open('tests/test_hollow_registry.py').read(); 
+from sentient.items.items import ITEMS
+ks=[k for k,v in ITEMS.items() if "hollow" in (v.get("tags") or ())]
+json.dump([[k,ITEMS[k]["sprite
+- GOT   class Pix { /   constructor() { /     this.c = document.createElement('canvas'); /     this.c.width = this.c.height = S; /     this.g = this.c.getContext('2d'); /     this.img = this.g.createImageData(S, S); /     this.d = this.img.data; /   } /   px(x, y, col, a = 255) { /    
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp31s/icons; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s
+cat > $F/runs/wp31s/item_sheet.mjs <<'E'
+// item_sheet.mjs <worktree> <items.json> <out.ppm>: the drawn item sprites at 12x, without a browser
+import fs from 'node:fs';
+const [w, items, out] = process.argv.slice(2);
+globalThis.document = { createElement: () => { const c = { getContext: () => ({ createImageData: (a, b) => ({ data: new Uint8ClampedArray(a * b * 4) }), putImageData: (i) => { c.img = i.data; } }), toDataURL: () => '' }; return c; } };
+const { drawSprite } = await import(w + '/web/js/sprites.js');
+const L = JSON.parse(fs.readFileSync(
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/icons/atlas_0.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/icons/atlas_1.png
+- GOT   hollow_tether thrall_crown hive_sigil lumen_cell chitin_plate neural_silk hollow_gel hollow_lash haem_flask clot_silk ichor_vial serum_vial bloom_flask hush_resin hive_band mimic_reel design_slate hand_spool drip_flask home_gel voice_reed / total 3036 / drwxr-xr-x
+- GOT   
+- GOT   
+- SAID  The sigils are distinct and as good as v1's. Now the items.
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/icons/items.png
+- DID   Bash:  | tail -4 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/summary.txt; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs | head -4; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --oneline -1 factory-next; sed -n '/^## 0/,/^## 1/p' /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/doc_delta.md | head -30; grep -n "^## \|^# " /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/doc_delta.md
+- GOT   
+- GOT   wp31s test_hollow_registry rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/130432_9753_test_hollow_registry.log / wp31s test_hollow_registry rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/1
+- SAID  All the drawings read well. While the heavy suites run, I'll check that the docs hand-over still works against docz's current head, and run owncheck.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; F=/tmp/claude-0/s/700943689241/scratchpad/factory; export PYTHONDONTWRITEBYTECODE=1
+python3 -B $F/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/wp31s --allow $F/runs/wp31s/allow.txt; echo owncheck $?
+git merge-base --is-ancestor fp/docz factory-next && echo docz landed || { echo docz not landed; D=$F/out/wp31s/snap/docz4; mkdir -p $D; git archive HEAD | tar -x -C $D; B=$(git merge-base HEAD fp/docz); git show $B:docs/hollow.md > $D/../b.md; git show fp/docz:docs/hollow.md > $D/../t.md; git merge-file $D/docs/hollow.md $D/../b.md $D/../t.md; echo conflicts $?;
+- DID   ToolSearch:  | {"query": "select:Monitor"}
+- GOT   ok   docs/hollow.md / ok   tests/test_hollow_framework2.py / ok   tests/test_hollow_registry.py / CLEAN (3 files) / owncheck 0 / docz not landed / conflicts 0 / corrected       Files: devices.py / corrected       Files: klines/ / corrected       Files: the browser's kinds / corre
+- GOT   
+- DID   Monitor: wp31s suites finishing (people, safety, growth, hud) | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/summary.txt; n=$(wc -l < $L); end=0; while [ $end -lt 4 ]; do m=$(wc -l < $L); if [ $m -gt $n ]; then tail -n +$((n+1)) $L | cut -c1-90; end=$((end+m-n)); n=$m; fi; sleep 5; done
+- GOT   Monitor started (task bk4hwdgx7, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- SAID  Meanwhile I'll bring the report up to date, since the old one cites logs that no longer exist.
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s; ls logs | cut -c1-80; grep -h "^# rc" logs/*{words,devices,factory_client,v1_pin,hive_gen,hive_gen2,kind,safety,growth,framework2,hud}.log; for f in logs/*.log; do echo "$f $(grep -m1 '# rc' $f)"; done | cut -c1-110
+grep -n "kitm\|kitd\|integ\b" report.md | head; git -C /home/user/sentient_npc_worldsim_xxx_medacurt grep -n "harm_name\|live_kinds" factory-next -- tests/test_hollow_safety.py tests/test_hollow_growth.py tests/hollowstand.py | cut -c1-170 | head
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs; E=$(( $(date +%s)+560 )); until [ $(date +%s) -ge $E ] || [ $(grep -c "people\|growth rc=. [0-9][0-9][0-9]\|test_hud" $L/summary.txt) -ge 3 ]; do sleep 5; done; tail -4 $L/summary.txt | cut -c1-100; tail -3 $(ls -t $L/1*.log | head -2)
+- GOT   125405_1972_test_hollow_registry.log / 125405_1992_test_hive_gen.log / 125409_2111_test_hollow_words.log / 125417_2313_test_hollow_devices.log / 125417_2342_some_sections.log / 125423_2470_test_hollow_factory_client.log / 125441_2700_test_hollow_safety.log / 125456_2796_mut
+- GOT   Exit code 1 / wp31s mutants rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s/logs/1 / wp31s test_hollow_people rc=0 94s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/w / wp31s test_hud rc=0 245s fails=0 log=/tmp/clau
+- SAID  `test_hud` is fully green too, which the old report listed as failing. Let me confirm its browser half really ran, wait for growth, and rerun the short suites on the final head.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/wp31s/logs; grep -c '^ok' $L/130552_10362_test_hud.log; grep -i "f4\|skip\|browser" $L/130552_10362_test_hud.log | cut -c1-160 | head -8; tail -n 3 $L/130552_10362_test_hud.log | cut -c1-200; tail -n 3 $L/130552_10351_test_hollow_people.log | cut -c1-200; grep -i skip $L/130552_10351_test_hollow_people.log | head -3
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; git status --short | wc -l; git log --oneline -1
+for t in test_hollow_registry test_hollow_words test_hollow_devices test_hollow_framework2; do $F/plan/bin/hrun wp31s timed 600 tests/$t.py; done
+E=$(( $(date +%s)+400 )); until [ $(date +%s) -ge
+- GOT   77 / # hrun wp31s browser 1800 :: python3 -B tests/test_hud.py / # start 2026-12-23T13:05:52+00:00 on browser1 / ok   F4: the needs fold away into the dial and the rings draw back ({'cls': True, 'tray': '0', 'conds': '0', 'arc': 100}) /  / 0 failure(s)  (244 s) / # rc=0  
+- SAID  Everything is green. Now the report, the JSON and the notes.
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31s; python3 -B - <<'E'
+import re,json
+s=open("report.md",encoding="utf-8").read()
 def rep(a,b):
     global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-rep('''def processor(fn):
-    """(processor seconds of fn(), the same as a share of a fixed piece of work done here just before and after): a machine
-    busy with other suites runs everything in up to twice the processor time, the fixed work too, so a bound on the share
-    fails for slower code and never for a busy machine."""
-''','''def processor(fn):
-    """(processor seconds of fn(), the same as a share of
+    assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
+def cut(a,b,new):
+    global s
+    i=s.index(a); j=s.index(b,i); s=s[:i]+new+s[j:]
+cut("Branch `fp/wp31s`","## What is there","""Branch `fp/wp31s` at 90c393a8, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has the branch up to 9d0879eb; factory-next 90af7d5a is
+merged into it (33cd5873).  What it adds over that touches nothing the game runs: two test suites and the tables of docs/hollow.md.
+
+""")
+rep("| 9cce78c | Merge factory-next (ecde7dd) |\n","""| 9cce78
+- GOT   [] / CLEAN (3 files) / 90c393a8 Hollow registry suite: a kind's decks, a dry Lavage, and a steadier clock / eba0b4b4 Hollow docs: the Tally Spindle and the Calling Carillon in the page's tables, as they were built / f9d9af5f Hollow framework2 suite: the geometry's tim
+- SAID  factory-next moved again just now. A trial merge in scratch will show whether that affects my branch.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log --oneline 90af7d5a..factory-next | head; git diff --stat 90af7d5a factory-next | tail -12; T=$(git merge-tree --write-tree fp/wp31s factory-next | head -1); echo tree $T; D=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp31s/snap/trial; mkdir -p $D; git archive $T | tar -x -C $D; cd $D; export PYTHONDONTWRITEBYTECODE=1; python3 -B tools/hollow_docs.py --check; python3 -B tests/test_hollow_registry.py | grep "^FAIL\|failure\|behind"; python3 -B tests/test_hollow_framework2.py | tail -1
+- GOT   a4d081d5 Two suites: a kind judged alone gets the scene's full warm-up; the creative suite says where the player stands / 2ea5191e tests/test_hollow_factory_client.py --kind: the Python side's name for the kinds asked for is KEYS / 5ba378d4 docs/hollow.md: a make'
+- SAID  docz landed, so mine is now the second merge, and the after-docz corrections fall to me. Merge and apply.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; TR="Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"
+git merge --no-ff factory-next -m "Merge factory-next (a4d081d: the hives' documentation up to today's code) into fp/wp31s
+
+$TR" | tail -1; git cat-file -p HEAD | grep -c ^gpgsig
+python3 -B $F/runs/wp31s/after_docz.py $PWD | cut -c1-160; git diff --stat; git diff | grep '^[-+]' | cut -c1-260; grep -n -i "kneel\|fourteen" docs/hollow.md | cut -c1-180
+- GOT   7 files changed, 1088 insertions(+), 141 deletions(-) / 1 / corrected       Files: devices.py / corrected       Files: klines/ / corrected       Files: the browser's kinds / corrected       The factory below: which kinds are made / corrected       tools/hive_plans.py / corr
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31s; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 22,24p docs/hollow.md
+sed -i '437s/the fourteen that stand today among them/the fourteen of the first hives among them/' docs/hollow.md
+git add docs/hollow.md && git commit -qm "Hollow docs: the page with both halves' words - 47 kinds, a module each, a stub until it is live
+
+Seven sentences of the documentation's merge spoke of the fourteen kinds as all there are; they say what the code does now.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"; 
+- GOT   * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated /   (the Echo Cistern's captive upright on a low bone bench, hands in her lap, head level), curled on the side - never /   kneeling. Alien-placed 

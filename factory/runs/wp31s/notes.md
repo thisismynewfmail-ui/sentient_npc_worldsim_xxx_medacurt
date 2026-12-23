@@ -6,7 +6,8 @@
 - [x] tools/hollow_docs.py, docs/hollow.md's five tables, R-9: c72bf1a; doc_delta.md; after_docz.py (for whoever merges fp/docz second)
 - [x] merged factory-next c838d9c (960cc47), 46b0af4 (00d5713), edca05b (6bd8af0)
 - [x] test polish 0e089b1: the registry suite true with live kinds (tried on the builders' own rows: live_tree.sh), gen2's time as a share
-- [ ] acceptance on 6bd8af0 or later: registry ok (11:24), devices ok (112309_8110), factory_client ok (112309_8119), hud Node half ok (112309_8152: browser half = the old F4 failure), words ok (105909_11147), v1_pin ok (102816), gen2 full running (112309_8142), hive_gen queued (112309_8108), kind --all queued (112309_8131), people to queue
-- [ ] hand-over: tests/hollowstand.py + tests/test_hollow_growth.py (kitm): hollowstand_live.patch; tests/test_hollow_safety.py (kitd): safety_live.patch; evidence queued (patched.sh, bg_pair.sh)
-- [ ] the F4 round trip of test_hud: creative_rtt.mjs queued (which side loses the answer)
-- [ ] report.md, builder_report.json, owncheck, StructuredOutput
+- [x] acceptance on 6bd8af0 or later: registry ok (11:24), devices ok (112309_8110), factory_client ok (112309_8119), hud Node half ok (112309_8152: browser half = the old F4 failure), words ok (105909_11147), v1_pin ok (102816), gen2 full running (112309_8142), hive_gen queued (112309_8108), kind --all queued (112309_8131), people to queue
+- [x] hand-over: tests/hollowstand.py + tests/test_hollow_growth.py (kitm): hollowstand_live.patch; tests/test_hollow_safety.py (kitd): safety_live.patch; evidence queued (patched.sh, bg_pair.sh)
+- [x] the F4 round trip of test_hud: creative_rtt.mjs queued (which side loses the answer)
+- [x] report.md, builder_report.json, owncheck, StructuredOutput
+- all of the above closed at 836b6c31; results in report.md
