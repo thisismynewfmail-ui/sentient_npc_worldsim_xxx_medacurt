@@ -23,7 +23,8 @@
 //                           every place: each tab, the device empty, a failing woman (bled to the vital floor's soft mark,
 //                           the device eased by the framework itself; none for a kind the floor never eases), and - where
 //                           the panel has them - a running step of a sequence and a locked-out glyph lock (those two values
-//                           set in the browser over the real structure). The panel suite's stand-in kinds
+//                           set in the browser over the real structure, on their own tab with the server's other values; one
+//                           that would not come to it is a lost picture). The panel suite's stand-in kinds
 //                           (tests/test_hollow_panel.py's Rig: orrery, tk_lab, tk_walk, tk_census, tk_ward - every widget
 //                           type) come too, marked as fixtures (--no-fixtures leaves them out). panels.json lists them.
 //   review.md               the reader's checklist (CLIENT 10.5): the automatic gates, the content gate, a box per picture;
@@ -534,6 +535,7 @@ if (want('panels') && !report.fatal) {
       return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
     });
     await pp.goto('http://hollow.panels/panels.html');
+    await pp.evaluate(C.installPanelStates);
     await pp.evaluate(async () => {
       const icons = await import('/js/icons.js');
       icons.installIcons();
@@ -545,13 +547,7 @@ if (want('panels') && !report.fatal) {
       let P = null;
       const ui = document.getElementById('ui');
       const frames = (n) => new Promise((ok) => { let i = 0; const f = () => { if (P && P.tick) P.tick(1 / 60); if (++i >= n) ok(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
-      const widgetsOf = (m) => {
-        const out = [];
-        const walk = (w, tab) => { if (!w || typeof w !== 'object') return; out.push([w, tab]); for (const k of w.kids || []) walk(k, tab); };
-        for (const t of m.tabs || []) for (const w of t.kids || []) walk(w, t.id);
-        return out;
-      };
-      window.__panel = async (m, state) => {
+      window.__panel = async (m, part) => {
         while (ui.firstChild) ui.removeChild(ui.firstChild);
         if (P && P.dispose) P.dispose();
         game.player.pos = [m.pos[0] + 0.5, m.pos[1] + 1, m.pos[2] + 1.5];
@@ -561,32 +557,27 @@ if (want('panels') && !report.fatal) {
         game.ui.win = { kind: 'hdev', obj: P, el: P.el };
         const res = { pv: m.pv === 2 ? 2 : 1, set: null };
         if (m.pv === 2 && m.tab && P.setTab) P.setTab(m.tab);
-        if (state === 'step' || state === 'lockout') {
-          const W = widgetsOf(m), w = W.find(([x]) => x.type === (state === 'step' ? 'seq' : 'lock'));
-          if (!w) return Object.assign(res, { none: true });
-          if (w[1] && P.setTab) P.setTab(w[1]);
-          const steps = w[0].steps || w[0].kids || [];
-          const v = state === 'step' ? { st: steps.map((x, i) => (i === 0 ? ['done', null, 1] : i === 1 ? ['run', null, 0.45] : ['locked', 'An earlier step first.', 0])) }
-            : { clue: [1, 2, 0], st: 'out', t0: null, tries: 3, until: 30 };
-          P.onLive({ pos: P.pos, sig: P.sig, focus: 0, tab: w[1], rt: 60, v: 2, vals: { [w[0].w]: v } });
-          const wd = P.widgets && P.widgets[w[0].w];
-          if (wd && wd.el) wd.el.scrollIntoView({ block: 'center' });
-          res.set = w[0].w;
-        }
-        await frames(30);
+        if (part) {
+          const got = await window.__panelState(P, part.state, part.w, m.vals[part.w.w], frames);
+          if (got.why) return got;
+          res.set = part.w.w + ': ' + got.set;
+        } else await frames(30);
         const r = P.el.getBoundingClientRect();
         return Object.assign(res, { x: r.left, y: r.top, w: r.width, h: r.height });
       };
     });
     for (const K of SP.kinds) {
       const done = [];
-      const states = K.shots.map((x) => [x.state, x.spec]);
-      // a running step and a locked-out lock, over the occupied device's first spec, where the panel has them
-      const base = (K.shots.find((x) => x.state === 'held') || K.shots[0] || {}).spec;
-      if (base) { states.push(['step', base]); states.push(['lockout', base]); }
-      for (const [state, spec] of states) {
-        const r = await pp.evaluate(([m, st]) => window.__panel(m, st), [spec, state]);
-        if (r.none) continue;
+      const states = K.shots.map((x) => [x.state, x.spec, null]);
+      // a running step and a locked-out lock, where the panel has them: over the occupied device's spec for that tab
+      const tabs = K.shots.filter((x) => K.tabs.includes(x.state)), vals = Object.fromEntries(tabs.map((x) => [x.state, x.spec.vals]));
+      for (const [name, state] of [['step', 'seq'], ['lockout', 'lockout']]) {
+        const part = tabs.length ? C.panelPart(tabs[0].spec, state, vals) : null;
+        if (part) states.push([name, tabs.find((x) => x.state === part.tab).spec, { state, w: part.w }]);
+      }
+      for (const [state, spec, part] of states) {
+        const r = await pp.evaluate(([m, p]) => window.__panel(m, p), [spec, part]);
+        if (r.why) { report.panels.notes.push(`${K.kind} ${state}: ${r.why}`); console.log(`lost: panel ${K.kind} ${state}: ${r.why}`); continue; }
         const clip = { x: Math.max(0, r.x - 8), y: Math.max(0, r.y - 8), width: Math.min(900, r.w + 16), height: Math.min(1180, r.h + 16) };
         const file = path.join(OUT, `panel_${K.kind}_${state}.png`);
         await pp.screenshot({ path: file, clip });

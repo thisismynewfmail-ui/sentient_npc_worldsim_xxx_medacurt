@@ -21,13 +21,15 @@
 //                       the frame's draw calls printed in the cell
 //   together.png        every kind asked for on one ring, occupied, the camera back until all are in view: D.update and a
 //                       whole frame timed with all of them built
-//   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place) at its peak, sent through the hub's
-//                       onFx with synthetic messages; a cell an effect drew nothing in says so
+//   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place), sent through the hub's onFx with the
+//                       fields the server sends (hollow_shots_common.mjs EFFECTS) and looked at five times while it plays:
+//                       the moment that changes the picture most, its time in the label; a cell in which nothing was drawn
+//                       says so, one whose effect hardly shows says faint
 //   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
 //                       (tests/hollowstand.py) with a woman held in every place; _failing (bled to the vital floor's soft
 //                       mark, the device eased by the framework itself; none for a kind the floor never eases), _empty, and
-//                       for a panel v2 spec that has them _seq (a sequence mid-way), _lock (tumblers half-set), _hold (a
-//                       hold half-full)
+//                       for a panel v2 spec that has them, opened on the part's own tab, _seq (a sequence mid-way), _lock
+//                       (tumblers half-set), _hold (a hold half-full); one that would not come to its state is lost
 //   report.json         per kind: first build ms (with its geometry merge), static and far vertices, draws and triangles
 //                       near and far (D._drawStats, as test_hollow_factory_client reads them; and the device's groups
 //                       rendered alone: renderer.info), shader errors, programs, pixel coverage and glow hue (the Display
@@ -41,7 +43,8 @@
 //   compare.json        with --compare: per cell an 8 x 8 average hash and a 64-bin luminance histogram against the earlier
 //                       run; cells more than 10 bits apart are flagged (also in index.html)
 // Exit: 0 clean; 1 browser errors, a panel that could not be drawn, or a fatal error; 2 a refused path or word, a shader
-// error, or another failed gate (a budget, the coverage, the glow's hue, the light rule, the stand-ins, the unit's hands).
+// error, or another failed gate (a budget, the coverage, the glow's hue, the light rule, the stand-ins, the unit's hands, an
+// effect that threw).
 //
 // The registry, the women, the Hollow's units, the kinds' rows and the panels come from the server's own code (Python,
 // run as PYTHONDONTWRITEBYTECODE=1 python3 -B).
@@ -121,6 +124,11 @@ function judge(R) {
   g(!lost.length, `pictures: ${Object.keys(R.layouts).length} sheets and ${panels.filter((p) => p.ok).length} panels made${lost.length ? '; lost: ' + lost.join('; ') : ''}`, 1);
   const bare = S.notes.filter((n) => /failed|did not load|the Hollow's units/.test(n));
   g(!bare.length, `the browser's modules and the server's stand-ins (hive, units, panels): ${bare.length ? bare.join('; ') : 'all there'}`, 1);
+  if (R.fx) {
+    const threw = R.fx.filter((f) => f.error), faint = R.fx.filter((f) => f.faint);
+    g(!threw.length, `effects: ${R.fx.length} sent, ${R.fx.filter((f) => f.drawn).length} drawn on this tree${threw.length ? '; failed: ' + threw.map((f) => f.fx + ' (' + f.error + ')').join('; ') : ''}`);
+    if (faint.length) g('flag', `effects that hardly show at their brightest, by night: ${faint.map((f) => f.fx).join(', ')}`);
+  }
   const T = R.together;
   if (T) g(T.built === T.kinds && T.inView === T.kinds ? true : 'flag', `every kind together: ${T.built} of ${T.kinds} built at once, ${T.inView} inside the picture`);
   if (T) g(null, `a frame with ${T.built} kinds built: ${T.frameMs} ms (its updates ${T.stepMs}, D.update ${T.updateMs}) - ${S.frameNote}`);
@@ -148,6 +156,8 @@ const CELL_CHECKS = {
   'a chore': 'the unit outside the device, turned to its work; ' + C.HAND_RULE + '; nothing of it through the device',
   'watching': 'the unit stands beside the device and only watches, its arms down: no hand raised toward her or the device (the kind names no point to work at)',
 };
+// (the states only a panel v2 with the part for them is drawn in)
+const NO_PART = { seq: 'no sequence in this panel', lock: 'no glyph lock with tumblers to set in this panel', hold: 'no hold-to-confirm key offered in this panel' };
 const panelFile = (k, v) => 'panel_' + k + (v === 'full' ? '' : '_' + v) + '.png';
 const ROW_CHECK = 'the row reads as one grown hall furniture, every place\'s figure in the device\'s pose and dressed (torso and hips in garment colours), no seam or gap between the devices, their light even';
 const PANEL_CHECKS = {
@@ -188,7 +198,7 @@ function reviewMd(R) {
     L.push('## The effects (`fx.png`)', '');
     for (const f of R.fx) {
       const what = `${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}`;
-      L.push(f.drawn ? C.box(`${what}: a ramp, never a strobe; within the content gate`) : `- nothing drawn on this tree: ${what}`);
+      L.push(f.drawn ? C.box(`${what}${f.faint ? ', which hardly shows' : ''}: a ramp, never a strobe; within the content gate`) : `- nothing drawn on this tree: ${what}`);
     }
     L.push('');
   }
@@ -251,7 +261,7 @@ const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : 
 // kind's KindSpec row (deck, slots, live, crowned), and per kind a stand-in hive's device with a woman held in each place:
 // the server's own hold snapshot for each place (Devices.snap) and the panel (Devices.panel_spec) full, failing (a woman bled
 // to the vital floor's soft mark, eased by the framework itself: failing_hold) and empty.
-const PY = C.PY_FAILING + String.raw`
+const PY = C.PY_FAILING + C.PY_TABS + String.raw`
 import json, os, random, sys, traceback
 ROOT = sys.argv[1]
 sys.path.insert(0, ROOT)
@@ -312,6 +322,7 @@ try:
                 HS.hold_in(H, hive, dev, w, s)
                 held.append(w)
             spec = {"full": H.devices.panel_spec(hive, dev, viewer), "empty": H.devices.panel_spec(hive, empty, viewer)}
+            spec["tabs"] = tab_values(H, hive, dev, spec["full"])
             fh = failing_hold(HS, D, k, 500 + 7 * i, 24.0 + i % 18) if held else None
             if fh is not None:
                 spec["failing"] = fh[0].devices.panel_spec(fh[1], fh[2], viewer)
@@ -541,22 +552,18 @@ async function pageSetup({ data, opt }) {
   });
   // the fx stage: one place an effect, with a device of the kind that owns it where this browser draws that kind
   const FXZ = 8 + 4 * SP;
-  const FX = [
-    ['hollow_arc', 'ignition', {}, 0.6], ['hollow_peal', 'carillon', { seq: [0, 2, 1, 3], pat: 'call' }, 1.6], ['hollow_haze', 'censer', { on: 1 }, 30],
-    ['hollow_startle', 'carousel', { slot: 0 }, 0.4], ['hollow_capsule', null, { id: 'cap1', dur: 8, cargo: 'person', nid: 'n_cap' }, 4],
-    ['hollow_bobbin', 'spinneret', {}, 0.8], ['hollow_flask', 'orrery', { k: 'haem_flask' }, 0.6], ['hollow_heart', 'inmost', { what: 'shock' }, 0.4],
-    ['hollow_strike', 'lung', {}, 0.5], ['hollow_scream', 'ganglion', { deck: 1 }, 0.5], ['hollow_seen', 'vigil', {}, 0.6], ['hollow_missing', 'tally', {}, 0.6],
-    ['hollow_vent', null, { k: 'sap' }, 0.8], ['hollow_jam', 'stepmill', {}, 0.5], ['hollow_grow', null, { kind: 'carousel' }, 0.8],
-    ['hollow_gem', 'frame', { k: 'gem_emerald' }, 0.5], ['hollow_chord', 'organ', { n: 3 }, 0.6], ['hollow_crack', 'cocoon', {}, 0.4], ['hollow_pulse', 'loom', {}, 0.4],
-  ];
   const fxSites = [];
-  FX.forEach(([fk, kind, fields, peak], i) => {
+  opt.effects.forEach(([fk, kind, fields, secs], i) => {
     const x = 8 + i * 60, z = FXZ;
     podium(x, z, 5);
     const drawn = kind && ALL.includes(kind);
-    let at = [x, FLOOR, z];
-    if (drawn) { const M = DV.kindMeta(kind); at = [x, anchorY(M), z]; put(x, at[1], z, 'hdev_' + kind, 0, tileOf(kind, 300 + i, false, JSON.parse(JSON.stringify(M.demo.st || {})))); anchorMesh(kind, x, at[1], z); }
-    fxSites.push({ fk, kind, fields, peak, at, dev: drawn });
+    let at = [x, FLOOR, z], id = null;
+    if (drawn) {
+      const M = DV.kindMeta(kind), t = tileOf(kind, 300 + i, false, JSON.parse(JSON.stringify(M.demo.st || {})));
+      at = [x, anchorY(M), z]; id = t.dev;
+      put(x, at[1], z, 'hdev_' + kind, 0, t); anchorMesh(kind, x, at[1], z);
+    }
+    fxSites.push({ fk, kind, fields, secs, at, dev: drawn, id });
   });
 
   // ---- the hub over the world (devices, crowd, tethers, effects), as the game makes it
@@ -991,37 +998,43 @@ async function pageSetup({ data, opt }) {
   };
 
   // ---------------------------------------------------------------------------------------------- the effects
+  // each effect at its brightest: LOOKS looks over the time it is watched, and the one kept that differs most from the picture
+  // before it was sent. What the stage moves by itself in as long is measured first and taken off. Drawn: enough of the
+  // picture changed by more than STRONG of 255 steps in a colour - or, faint, by more than SOFT only
+  const LOOKS = 5, STRONG = 24, SOFT = 4;
   G.fx = async () => {
     const cells = [], info = [];
     hideAll(true);
     setLight(true);
+    const px = (c) => c.getContext('2d').getImageData(0, 0, W, Hh).data;
+    const diff = (a, b) => {
+      let n = 0, m = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+        if (d > SOFT) m++;
+        if (d > STRONG) n++;
+      }
+      return { strong: n / (W * Hh), soft: m / (W * Hh) };
+    };
     for (const S of fxSites) {
       const tgt = [S.at[0] + 0.5, S.at[1] + 1.2, S.at[2] + 0.5];
-      const nPeak = Math.max(2, Math.round(S.peak * 30));
-      look(tgt, 7, 0.5, 0.25); step(40); renderer.render(scene, cam);
-      const b0 = grab();
-      step(nPeak); renderer.render(scene, cam);
-      const before = grab();
-      const diff = (p, q) => {
-        const a = p.getContext('2d').getImageData(0, 0, W, Hh).data, b = q.getContext('2d').getImageData(0, 0, W, Hh).data;
-        let n = 0;
-        for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 24) n++;
-        return n / (W * Hh);
+      const watch = (from) => {
+        const out = [];
+        for (let i = 1, t = 0; i <= LOOKS; i++) { const n = Math.max(1, Math.round(S.secs * 30 * i / LOOKS) - t); step(n); t += n; renderer.render(scene, cam); const c = grab(); out.push(Object.assign({ c, t: t / 30 }, diff(from, px(c)))); }
+        return out;
       };
-      const base = diff(b0, before);
-      const m = Object.assign({ t: 'fx', kind: S.fk, pos: [S.at[0] + 0.5, S.at[1] + 1, S.at[2] + 0.5] }, S.fields);
-      if (S.fk === 'hollow_capsule') { m.from = [S.at[0] - 10, S.at[1] + 2, S.at[2]]; m.to = [S.at[0] + 10, S.at[1] + 2, S.at[2]]; }
+      look(tgt, 7, 0.5, 0.25); step(40); renderer.render(scene, cam);
+      const own = watch(px(grab())), base = { strong: Math.max(...own.map((f) => f.strong)), soft: Math.max(...own.map((f) => f.soft)) };
+      const m = Object.assign({ pos: [S.at[0] + 0.5, S.at[1] + 1, S.at[2] + 0.5] }, S.fields, { t: 'fx', kind: S.fk });
+      if (m.pos === null) delete m.pos;
+      if (m.from === '@') m.from = S.id;
       let err = null;
       try { if (hub) hub.onFx(m); else D.onFx(m); } catch (e) { err = e.message; }
-      step(nPeak);
-      renderer.render(scene, cam);
-      const after = grab();
-      // changed pixels against the frame before it, over what the stage's own motion changes in the same time (did
-      // anything draw the effect on this tree)
-      const changed = diff(before, after), drawn = changed >= Math.max(0.0005, base * 1.5 + 0.0003);
-      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + ' @' + S.peak + ' s' + (drawn ? '' : ' - nothing drawn');
-      cells.push({ c: after, label, bad: !!err });
-      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: S.peak, changed: +changed.toFixed(4), baseline: +base.toFixed(4), drawn, error: err });
+      const best = watch(px(own[LOOKS - 1].c)).reduce((a, f) => (f.strong > a.strong || (f.strong === a.strong && f.soft > a.soft) ? f : a));
+      const plain = best.strong >= Math.max(0.0005, base.strong * 1.5 + 0.0003), faint = !plain && best.soft >= Math.max(0.001, base.soft * 1.5 + 0.0007), drawn = plain || faint;
+      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + (drawn ? ` @${best.t.toFixed(2)} s${faint ? ' - faint' : ''}` : ` - nothing drawn in ${S.secs} s`);
+      cells.push({ c: best.c, label, bad: !!err });
+      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: +best.t.toFixed(2), watched: S.secs, changed: +best.strong.toFixed(4), changedSoft: +best.soft.toFixed(4), baseline: +base.strong.toFixed(4), baselineSoft: +base.soft.toFixed(4), drawn, faint, error: err });
     }
     hideAll(false);
     return { png: sheet(cells, 4), info, cols: 4, rows: Math.ceil(cells.length / 4), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
@@ -1030,20 +1043,15 @@ async function pageSetup({ data, opt }) {
   // ---------------------------------------------------------------------------------------------- a panel over its device
   const ui = document.getElementById('ui');
   let P = null;
-  const widgetsOf = (m) => {
-    const out = [];
-    const walk = (w, tab) => { if (!w || typeof w !== 'object') return; out.push([w, tab]); for (const k of w.kids || []) walk(k, tab); };
-    for (const t of m.tabs || []) for (const w of t.kids || []) walk(w, t.id);
-    for (const w of m.head || []) walk(w, null);
-    return out;
-  };
   const frames = (n) => new Promise((ok) => { let i = 0; const f = () => { if (P && P.tick) P.tick(1 / 60); if (++i >= n) ok(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
-  G.panel = async (kind, variant) => {
+  // the panel of a kind in one of its states (null: full); part: where a v2 panel shows it (hollow_shots_common.mjs panelPart)
+  G.panel = async (kind, variant, part) => {
     const spec0 = data.panels && data.panels[kind] && data.panels[kind][variant === 'empty' ? 'empty' : variant === 'failing' ? 'failing' : 'full'];
     if (!spec0) return { ok: false, why: 'no panel spec for ' + kind + (variant ? ' (' + variant + ')' : '') };
     const so = sites[kind][variant === 'empty' ? 'emp' : 'occ'];
     const m = JSON.parse(JSON.stringify(spec0));
     m.pos = [so.x, so.y, so.z];
+    if (part) { m.tab = part.tab; m.vals = data.panels[kind].tabs[part.tab]; }
     while (ui.firstChild) ui.removeChild(ui.firstChild);
     if (P && P.dispose) P.dispose();
     renderer.setSize(PW, PH, false);
@@ -1057,36 +1065,10 @@ async function pageSetup({ data, opt }) {
     ui.appendChild(P.el);
     uiWin = { kind: 'hdev', obj: P, el: P.el };
     const res = { ok: true, pv: m.pv === 2 ? 2 : 1, state: variant || 'full' };
-    const W2 = m.pv === 2 ? widgetsOf(m) : [];
-    try {
-      if (variant === 'seq') {
-        const s = W2.find(([w]) => w.type === 'seq');
-        if (!s) return Object.assign(res, { ok: false, why: 'no sequence in this panel' });
-        if (s[1]) P.setTab(s[1]);
-        const steps = s[0].steps || s[0].kids || [];
-        P.onLive({ pos: P.pos, sig: P.sig, focus: 0, tab: s[1], rt: 60, v: 2, vals: { [s[0].w]: { st: steps.map((x, i) => (i === 0 ? ['done', null, 1] : i === 1 ? ['run', null, 0.45] : ['locked', 'An earlier step first.', 0])) } } });
-        res.widget = s[0].w;
-      } else if (variant === 'lock') {
-        const s = W2.find(([w]) => w.type === 'lock');
-        if (!s) return Object.assign(res, { ok: false, why: 'no glyph lock in this panel' });
-        if (s[1]) P.setTab(s[1]);
-        const wd = P.widgets && P.widgets[s[0].w];
-        const btns = wd && wd.el ? [...wd.el.querySelectorAll('button[data-r]')] : [];
-        const rowsN = new Set(btns.map((b) => b.dataset.r)).size;
-        for (const b of btns) if (+b.dataset.r < rowsN / 2 && +b.dataset.c === 1) b.click();
-        if (wd && wd.el) wd.el.scrollIntoView({ block: 'center' });
-        res.widget = s[0].w; res.set = Math.ceil(rowsN / 2) + '/' + rowsN;
-      } else if (variant === 'hold') {
-        const btn = [...P.el.querySelectorAll('button[data-a]')].find((b) => +(b.dataset.hold || 0) > 0 || b.classList.contains('hold'));
-        if (!btn) return Object.assign(res, { ok: false, why: 'no hold-to-confirm verb in this panel' });
-        btn.scrollIntoView({ block: 'center' });
-        btn.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
-        const need = +(btn.dataset.hold || 3);
-        P.onResult({ pos: P.pos, rid: P.hold ? P.hold.rid : null, a: btn.dataset.a, slot: 0, ok: true, code: 'holding', text: 'Hold it...', need });
-        await frames(Math.round(need * 30));
-        res.widget = btn.dataset.a;
-      }
-    } catch (e) { return Object.assign(res, { ok: false, why: variant + ': ' + e.message }); }
+    if (part) {
+      const got = await window.__panelState(P, variant, part.w, m.vals[part.w.w], frames);
+      return Object.assign(res, { widget: part.w.w, set: got.set }, got.why ? { ok: false, broke: true, why: got.why } : null);
+    }
     await frames(30);
     return res;
   };
@@ -1178,7 +1160,8 @@ async function main() {
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   await page.goto(`http://127.0.0.1:${port}/__hdev.html`);
   await page.evaluate(C.installHands);
-  const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
+  await page.evaluate(C.installPanelStates);
+  const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, effects: C.EFFECTS, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
   console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}`);
   for (const n of [...(data.notes || []), ...setup.notes]) console.log('note: ' + n);
   const report = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out, size: [CW, CH], gpu, asked: { kinds: setup.kinds, unknown: setup.unknown }, labels: {}, gates: [], kinds: {}, rows: {}, panels: {},
@@ -1214,10 +1197,12 @@ async function main() {
           if ((data.kinds[k] || {}).slots) report.panels[k][v] = { ok: false, why: 'the vital floor never eases this kind (a recovery kind, or a stasis pod whose clock stands): the game shows no failing note here' };
           continue;
         }
+        const part = NO_PART[v] ? C.panelPart(data.panels[k].full, v, data.panels[k].tabs) : null;
+        if (NO_PART[v] && !part) { report.panels[k][v] = { ok: false, why: NO_PART[v] }; continue; }
         let r = null;
-        try { r = await page.evaluate(([kind, variant]) => window.__G.panel(kind, variant === 'full' ? null : variant), [k, v]); } catch (e) { r = { ok: false, broke: true, why: String(e.message || e).split('\n')[0] }; }
+        try { r = await page.evaluate(([kind, variant, p]) => window.__G.panel(kind, variant === 'full' ? null : variant, p), [k, v, part]); } catch (e) { r = { ok: false, broke: true, why: String(e.message || e).split('\n')[0] }; }
         report.panels[k][v] = r;
-        if (!r.ok) { if (r.broke || !['seq', 'lock', 'hold'].includes(v)) console.log(`panel ${k} ${v}: ${r.why}`); continue; }
+        if (!r.ok) { console.log(`panel ${k} ${v}: ${r.why}`); continue; }
         await new Promise((ok) => setTimeout(ok, 300));
         const f = path.join(out, panelFile(k, v));
         await page.screenshot({ path: f });

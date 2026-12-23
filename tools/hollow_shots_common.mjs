@@ -1,8 +1,9 @@
 // What the Hollow's picture tools share (hollow_devices_gallery, hollow_people_gallery, hollow_ui_shots, hollow_tour;
 // CLIENT 10, plan WP-27): where they may write, the automatic gates and the exit code they give, the content gate and the
 // other lines of the review.md each writes beside its pictures, the browser's graphics path, the words --found takes,
-// where a unit stands in a picture of its work and how near its hands come to a captive, and the stand-in hive's failing
-// woman. Importing it does nothing: no file, no browser, no Python (tests/test_hollow_tools.py imports it in plain Node).
+// where a unit stands in a picture of its work and how near its hands come to a captive, the effects and the panel states a
+// picture is made of, and the stand-in hive's failing woman. Importing it does nothing: no file, no browser, no Python
+// (tests/test_hollow_tools.py imports it in plain Node).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -333,6 +334,94 @@ export function installLying() {
   };
 }
 
+// ---------------------------------------------------------------------------------------------- the effects (integration 3.5, CLIENT 8.2)
+// Every effect of the factory that shows at a place, and v1's three that do: its name; the kind that sends it (null: no one
+// kind's); its other fields as the server sends them - never `kind`, which is the effect's own name on the wire: of the
+// device that has grown the server says `k`; '@' stands for the id of the device in the picture; pos null: it goes without
+// one -; and how long it is watched (seconds, past its brightest). Not here: hollow_hold_noise (a sound), and v1's others,
+// which are drawn on a person or a ship.
+export const EFFECTS = Object.freeze([
+  ['hollow_arc', 'ignition', {}, 1.2], ['hollow_peal', 'carillon', { seq: [0, 2, 1, 3], pat: 'call' }, 2], ['hollow_haze', 'censer', { on: 1 }, 30],
+  ['hollow_startle', 'carousel', { slot: 0 }, 1], ['hollow_capsule', 'throatway', { pos: null, id: 'cap1', from: '@', to: 'g1:throatway:far', dur: 8, cargo: 'person', nid: 'n_cap' }, 4],
+  ['hollow_bobbin', 'spinneret', {}, 1.5], ['hollow_flask', 'orrery', { k: 'haem' }, 1], ['hollow_heart', 'inmost', { what: 'shock' }, 1.5],
+  ['hollow_strike', 'lung', {}, 1], ['hollow_scream', 'ganglion', { deck: 1 }, 1.5], ['hollow_seen', 'vigil', {}, 1.2], ['hollow_missing', 'tally', {}, 1.2],
+  ['hollow_vent', null, { k: 'sap' }, 1.5], ['hollow_jam', 'stepmill', {}, 0.8], ['hollow_grow', null, { k: 'carousel' }, 1.2], ['hollow_overload', 'galvanic', {}, 1.2],
+  ['hollow_gem', 'frame', { k: 'gem_emerald' }, 1], ['hollow_chord', 'organ', { n: 3 }, 1.2], ['hollow_crack', 'cocoon', {}, 0.8],
+]);
+
+// ---------------------------------------------------------------------------------------------- a panel v2 in a state worth a picture
+// What a panel does not show when it opens: a sequence under way, a lock half set or seized, a key half held. The tool opens
+// it on the tab of the part, with the values the server sends for that tab (it sends each tab's own, and one opened on
+// another tab leaves this one blank); the page then does what the server's messages and the player's hand would.
+//
+// panelPart(spec, state, vals): the widget of an hdev_open (pv 2) this state is shown on, {w, tab}; null: the panel has none.
+// 'seq' a sequence, one with a step left waiting if there is one; 'lock' a glyph lock with tumblers to set (one of timing has
+// none); 'lockout' any glyph lock; 'hold' a key held to confirm that is offered now (vals: {tab: its values}).
+export function panelPart(spec, state, vals = {}) {
+  if (!spec || spec.pv !== 2) return null;
+  const all = [];
+  const walk = (w, tab) => { if (!w || typeof w !== 'object') return; all.push({ w, tab }); for (const k of w.kids || []) walk(k, tab); };
+  for (const t of spec.tabs || []) for (const w of t.kids || []) walk(w, t.id);
+  const of = (type, ok) => all.find(({ w, tab }) => w.type === type && ok(w, (vals[tab] || {})[w.w] || {})) || null;
+  if (state === 'seq') return of('seq', (w) => (w.steps || []).length > 2) || of('seq', () => true);
+  if (state === 'lock') return of('lock', (w) => w.ltype !== 'timing');
+  if (state === 'lockout') return of('lock', () => true);
+  if (state === 'hold') return of('button', (w, v) => w.confirm === 'hold' && w.hold > 0 && v.en === true);
+  return null;
+}
+// In the page: window.__panelState(P, state, w, v, frames) brings the open panel P (devpanel.js's v2, on the tab of w) to the
+// state and into view. v: the server's value of w; frames(n): n frames of the panel drawn. Resolves to {set} (what was done,
+// in words), or {why}: the panel is not in that state, and a picture of it would not be what its name says.
+export function installPanelStates() {
+  window.__panelState = async (P, state, w, v, frames) => {
+    const part = P.widgets && P.widgets[w.w], el = part && part.el;
+    if (!el) return { why: `the panel drew no ${w.type} ${w.w}` };
+    const all = (sel) => [...el.querySelectorAll(sel)];
+    const live = (x) => P.onLive({ pos: P.pos, sig: P.sig, focus: P.focus, tab: P.tab, vals: { [w.w]: Object.assign({}, v, x) } });
+    let at = () => el, stands = () => false, set = null;
+    if (state === 'seq') {
+      // its first step done, the next under way, the rest waiting for the server's own reasons
+      const n = (w.steps || []).length, k = n > 1 ? 1 : 0, was = (v && v.st) || [];
+      live({ st: Array.from({ length: n }, (_, i) => (i < k ? ['done', null, 1] : i === k ? ['run', null, 0.45] : ['locked', (was[i] || [])[1] || 'An earlier step first.', 0])) });
+      at = () => el.querySelector('[data-state="run"]');
+      stands = () => !!at();
+      set = `step ${k + 1} of ${n} under way`;
+    } else if (state === 'lock') {
+      // half of its tumblers set: rings turned by their own keys (match, align), toggles pressed (order), two pins of a row
+      const rows = {};
+      for (const b of all('.hv-lpin')) { const r = b.getAttribute('data-r'); (rows[r] = rows[r] || []).push(b); }
+      const tumblers = [...all('.hv-lpcell').map((c) => Array(w.ltype === 'align' ? 10 : 2).fill([...c.querySelectorAll('button')].pop())), ...all('.hv-ltog').map((b) => [b]), ...Object.values(rows).map((r) => r.slice(0, 2))];
+      const read = () => all('.hv-lring, .hv-lhand, [aria-pressed]').map((e) => e.getAttribute('transform') + e.getAttribute('aria-pressed')).join(' ');
+      const shut = read(), half = Math.ceil(tumblers.length / 2);
+      for (const keys of tumblers.slice(0, half)) for (const b of keys) b.click();
+      stands = () => read() !== shut;
+      set = `${half} of ${tumblers.length} tumblers set`;
+    } else if (state === 'lockout') {
+      live({ st: 'out', tries: 3, until: 30 });
+      stands = () => el.getAttribute('data-state') === 'out';
+      set = 'seized after three wrong answers';
+    } else if (state === 'hold') {
+      const b = all('button').find((x) => x.getAttribute('data-a') === w.a);
+      if (b) b.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+      const hd = P.hold;
+      if (hd) {
+        // (its ring goes by the browser's clock: a hold so long that it stands still for the picture, half of it behind it)
+        P.onResult({ pos: P.pos, rid: hd.rid, a: w.a, slot: hd.slot, ok: true, code: 'holding', text: 'Hold it...', need: 2e5 });
+        hd.t0 -= 1e5;
+        at = () => b;
+        stands = () => { const r = b.querySelector('[data-prog]'); return !!r && Math.abs(+r.getAttribute('data-prog') - 0.5) < 0.05; };
+      }
+      set = `held for half of its ${w.hold} s`;
+    }
+    await frames(30);
+    if (!stands()) return { why: `${w.w} did not come to it (${set})` };
+    at().scrollIntoView({ block: 'center' });
+    await frames(2);
+    const r = at().getBoundingClientRect(), box = (P.scrollEl || P.el).getBoundingClientRect(), mid = r.top + r.height / 2;
+    return mid >= box.top && mid <= box.top + box.height ? { set } : { why: `${w.w} is out of sight in the panel` };
+  };
+}
+
 // ---------------------------------------------------------------------------------------------- the stand-in hive's failing woman (Python)
 // failing_hold(HS, D, kind, seed, age): every place of a device of this kind held, the woman in the first bled to the vital
 // floor's soft mark, as the game has her: the framework's own held-body steps (Devices._body) run her body, and the floor
@@ -361,4 +450,13 @@ def failing_hold(HS, D, kind, seed, age):
         if w.d.get("ahold") is not ah:
             return None
     return (H, hive, dev) if ah.get("ease") else None
+`;
+// tab_values(H, hive, dev, spec): the values of an open device panel (its hdev_open, pv 2) on each of its tabs, as the server
+// sends them when the player turns to it: {tab: vals}; none for a v1 panel.
+export const PY_TABS = `
+def tab_values(H, hive, dev, spec):
+    if spec.get("pv") != 2:
+        return {}
+    from sentient.hollow import panel as P
+    return {t["id"]: P.spec(H, hive, dev, None, tab=t["id"], D=H.devices)["vals"] for t in spec.get("tabs") or ()}
 `;

@@ -20,7 +20,10 @@ gates again from a report's own numbers and prints the checklist), and the share
      from the side, and window.__hands measures how near its hands come to a captive. What a picture puts under someone
      lying goes under her body as it is posed (window.__lying), not under her pose's origin.
   7. The failing panel's woman is the vital floor's own: bled to its mark and eased by the framework's held-body step.
-  8. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
+  8. A panel's sequence under way, its lock half set or seized and its key half held are that in the browser's real panel
+     (the page of tests/test_hollow_panel_client.py), on the tab they are on, with the server's values for it; a state it
+     does not come to is no picture. Every effect of the contract (integration 3.5) is sent with the fields it names there.
+  9. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
 Node and the server's Python, < 10 s of processor time (what it takes on a machine of its own; a shared one makes the
 clock say more); skipped with a printed line without Node.
@@ -297,6 +300,9 @@ def gate_cases():
         # (a registry placeholder has one shape and no wave's look: no failure, but never in the live game)
         (g, [(K + "stub", True), (K + "own.far", dict(near, draws=2, tris=9000))], 0, "FLAGGED: a placeholder: its wave has not drawn this kind yet"),
         (g, [(K + "stub", True), (K + "live", True)], 2, "FAIL: a placeholder: the server builds this kind in the live game"),
+        (g, [("fx.0.error", "x is not a function")], 2, "failed: hollow_arc (x is not a function)"),
+        (g, [("fx.1.faint", True)], 0, "FLAGGED: effects that hardly show at their brightest, by night: hollow_chord"),
+        (g, [("panels.organ.seq", {"ok": False, "broke": True, "why": "seq.out is out of sight in the panel"})], 1, "lost: panel organ seq: seq.out is out of sight"),
         (g, [(K + "pixels.coverage", 0.004)], 2, "FAIL: drawn: 0.40 %"),
         (g, [(K + "pixels.hueDiff", 26)], 2, "FAIL: glow hue 112 within 25 degrees"),
         (g, [(K + "pixels.declared", None), (K + "pixels.hueDiff", None)], 0, "not judged: glow hue 112 measured"),
@@ -443,11 +449,25 @@ const laid = (rx, rz) => {
   return [q.x, q.z, q.w, q.d, q.head].map((v) => Math.round(v * 100) / 100 + 0);
 };
 o.lying = [laid(-Math.PI / 2, 0), laid(Math.PI / 2, 0), laid(0, Math.PI / 2), laid(0, -Math.PI / 2)];
+// ---- the effects the gallery sends
+o.effects = C.EFFECTS.map(([fx, kind, send, secs]) => ({ fx, kind, send, secs }));
 // ---- the project's folders, as git lists them
 o.trees = inp.trees.map((t) => [t, !!C.insideRepo(inp.root, t + '/shots')]);
 o.server = C.foundWords(inp.root);
 say(o);
 """
+
+
+def effects_contract():
+    """The effects of integration 3.5 that show something at a place: {name: its fields} (of a grown device the wire says `k`:
+    `kind` is the effect's own name there); None without the design documents."""
+    p = os.path.join(ROOT, "docs", "factory-design", "design", "integration.md")
+    if not os.path.exists(p):
+        return None
+    table = re.search(r"^### 3\.5 Effects(.*?)^### ", open(p, encoding="utf-8").read(), re.M | re.S)
+    rows = re.findall(r"^\| `(hollow_\w+)` \| ([^|]+) \|", table.group(1) if table else "", re.M)
+    fields = lambda s: {("k" if f == "kind" else f) for f in re.findall(r"(?:^|, )(\w+)", re.sub(r"\([^)]*\)", "", s))}
+    return {n: fields(f) for n, f in rows if n != "hollow_hold_noise"}                         # (a sound)
 
 
 def units_checks(o):
@@ -482,6 +502,15 @@ def units_checks(o):
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
+    want = effects_contract()
+    if want is None:
+        print("skipped: the effects' contract (docs/factory-design/design/integration.md 3.5) is not on this tree")
+    else:
+        sent = {e["fx"]: {k for k in list(e["send"]) + ["pos"] if e["send"].get(k, "") is not None} for e in o["effects"]}
+        miss = {n: sorted(f) for n, f in want.items() if sent.get(n) != f}
+        check(len(want) >= 16 and not miss, "every effect of the contract that shows is sent, with the fields it names (%d; not so: %s)" % (len(want), {n: (f, sorted(sent.get(n) or ())) for n, f in miss.items()} or "none"))
+    check(len({e["fx"] for e in o["effects"]}) == len(o["effects"]) and all(not {"t", "kind"} & set(e["send"]) and 0 < e["secs"] <= 30 for e in o["effects"]),
+          "an effect's own name is never overwritten by a field (%s)" % [e["fx"] for e in o["effects"] if {"t", "kind"} & set(e["send"])])
     out = [t for t, ok in o["trees"] if not ok]
     check(not out, "every worktree git lists for this checkout is the repository (%d of %d)" % (len(o["trees"]) - len(out), len(o["trees"])))
     src = open(os.path.join(ROOT, "sentient", "hollow", "manager.py"), encoding="utf-8").read(), open(os.path.join(ROOT, "sentient", "hollow", "__init__.py"), encoding="utf-8").read()
@@ -508,13 +537,104 @@ for k in ("frame", "maw", "berth", "nexus"):
     v2 = json.dumps(P.spec(H, hive, dev, None, tab="held", D=H.devices))
     sent = H.devices.panel_spec(hive, dev, None)
     out[k] = {"v2": '"failing": "blood loss"' in v2, "shown": json.dumps(sent), "pv": 2 if sent.get("pv") == 2 else 1}
+    if k == "frame":
+        spec = P.spec(H, hive, dev, None, D=H.devices)
+        per = tab_values(H, hive, dev, spec)
+        own = {t["id"]: [w["w"] for w in t["kids"] if w.get("w")] for t in spec["tabs"]}
+        out["tabs"] = {"all": sorted(per) == sorted(own), "first": per.get(spec["tab"]) == spec["vals"], "blank": {t: sorted(set(ws) - set(per.get(t, {}))) for t, ws in own.items()},
+                       "other": [t for t in own if set(own[t]) - set(spec["vals"])], "v1": tab_values(H, hive, dev, {"pv": 1, "tabs": spec["tabs"]})}
 print(json.dumps(out))
 """
 
 
+# The browser's real panel v2, in the page of its own suite (a small DOM, a fake clock, the server's messages for that suite's
+# stand-in kinds: tests/test_hollow_panel_client.py), brought to each state by the tools' own helper
+STATES = r"""
+const C = await import(process.argv[3]);
+C.installPanelStates();
+globalThis.PointerEvent = class { constructor(type, more) { Object.assign(this, more, { type }); } };
+let shown = null;
+El.prototype.scrollIntoView = function () { shown = this; };
+const o = { picks: {}, states: {}, not: {} };
+const tabs = (m, vals = m.vals) => Object.fromEntries(m.tabs.map((t) => [t.id, vals]));
+const pick = (m, state, vals) => { const p = C.panelPart(m, state, tabs(m, vals)); return p && [p.w.w, p.tab]; };
+const only = (m, keep) => { const c = clone(m); for (const t of c.tabs) t.kids = t.kids.filter((w) => w.type !== 'lock' || keep(w)); return c; };
+o.picks = { seq: pick(F.lab, 'seq'), lock: pick(F.lab, 'lock'), lockout: pick(F.lab, 'lockout'), hold: pick(F.lab, 'hold'),
+  offered: pick(F.lab, 'hold', Object.assign({}, F.lab.vals, { 'a.override': { en: false, why: 'Not now.' } })), timing: pick(only(F.lab, (w) => w.ltype === 'timing'), 'lock'),
+  seized: pick(only(F.lab, (w) => w.ltype === 'timing'), 'lockout'), none: pick(only(F.lab, () => false), 'lock'), v1: C.panelPart(Object.assign(clone(F.lab), { pv: 1 }), 'seq', {}) };
+const bring = async (id, state, before) => {
+  const g = makeGame(), m = clone(F.lab), w = findW(m, id) || { w: id, type: 'lock' };
+  m.tab = (m.tabs.find((t) => t.kids.some((x) => x.w === id || (x.kids || []).some((y) => y.w === id))) || {}).id;
+  const P = openP(g, m), el = P.widgets[id] && P.widgets[id].el;
+  if (before) before(P, m);
+  shown = null;
+  const r = await window.__panelState(P, state, w, m.vals[id], async (n) => frames(P, n));
+  const steps = el ? el.querySelectorAll('[data-step]') : [];
+  const q = Object.assign(r, { tab: P.tab, steps: steps.map((x) => x.getAttribute('data-state')), waits: steps.length ? steps[steps.length - 1].textContent : null,
+    answer: P.widgets[id] && P.widgets[id].answer ? P.widgets[id].answer() : null, on: el ? el.querySelectorAll('[aria-pressed="true"]').length : 0, status: el && el.querySelector('.hv-lstatus') ? el.querySelector('.hv-lstatus').textContent : null,
+    ring: el && el.querySelector('[data-prog]') ? el.querySelector('[data-prog]').getAttribute('data-prog') : null, sent: acts(g).map((x) => [x.a, x.ph]), shown: shown ? shown.getAttribute('data-state') || shown.getAttribute('data-a') || shown.className : null });
+  closeAll();
+  return q;
+};
+for (const [id, state] of [['seq.tamp', 'seq'], ['lk.grille', 'lock'], ['lk.seal', 'lock'], ['lk.drum', 'lock'], ['lk.set', 'lock'], ['lk.loop', 'lockout'], ['a.override', 'hold']]) o.states[id] = await bring(id, state);
+o.not.gone = (await bring('lk.nowhere', 'lock')).why;
+o.not.seized = (await bring('lk.grille', 'lock', (P) => live(P, { 'lk.grille': { st: 'out', tries: 3, until: 30, clue: [3, 5, 3] } }))).why;
+o.not.refused = (await bring('a.override', 'hold', (P) => live(P, { 'a.override': { en: false, why: 'Not now.' } }))).why;
+o.not.hidden = (await bring('seq.tamp', 'seq', (P) => { P.scrollEl.rect = { top: 400, left: 0, width: 400, height: 500 }; })).why;
+o.warned = warned;
+process.stdout.write(JSON.stringify(o));
+process.exit(0);
+"""
+
+
+def states_run(scratch):
+    import test_hollow_panel_client as PC
+    page, cut, _ = PC.RUN_JS.partition("// ---------------------------------------------------------------------------------------------- 1. built once")
+    if not cut:
+        raise RuntimeError("tests/test_hollow_panel_client.py no longer has its page in RUN_JS before '1. built once'")
+    tmp = os.path.join(scratch, "panel_page")
+    for sub in ("", "hollow"):
+        os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
+        src = os.path.join(ROOT, "web", "js", sub)
+        for name in os.listdir(src):
+            if name.endswith(".js"):
+                shutil.copyfile(os.path.join(src, name), os.path.join(tmp, "js", sub, name))
+    for name, text in (("package.json", '{"type": "module"}'), ("fixtures.json", PC.FIXTURES_JSON.replace("\n", "")), ("run.mjs", page + STATES)):
+        with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+            f.write(text)
+    p = subprocess.run(["node", os.path.join(tmp, "run.mjs"), "file://" + tmp, "file://" + os.path.join(ROOT, "tools", COMMON + ".mjs")], cwd=tmp, capture_output=True, text=True, timeout=120)
+    if p.returncode:
+        raise RuntimeError(p.stderr[-2000:] or p.stdout[-2000:])
+    return json.loads(p.stdout)
+
+
+def states_checks(o, tabs):
+    k = o["picks"]
+    check([k[n] for n in ("seq", "lock", "lockout", "hold")] == [["seq.tamp", "tamper"], ["lk.grille", "tamper"], ["lk.grille", "tamper"], ["a.override", "held"]],
+          "a panel's state is shown on its first sequence, lock and key that suits it, each on its own tab (%s)" % k)
+    check(k["offered"] == ["a.sigil", "tamper"] and k["timing"] is None and k["seized"] == ["lk.loop", "tamper"] and k["none"] is None and k["v1"] is None,
+          "... a key not offered passed over, no tumblers looked for on a lock of timing, nothing on a panel without one or a v1 panel (%s)" % k)
+    s = o["states"]
+    q = s["seq.tamp"]
+    check(q.get("set") == "step 2 of 3 under way" and q["steps"] == ["done", "run", "locked"] and "Crack the housing first." in q["waits"] and q["shown"] == "run",
+          "in the real panel a sequence stands mid-way, the server's own reason on the step that waits, the running step in view (%s)" % q)
+    got = [(s[n].get("set"), s[n]["answer"], s[n]["on"]) for n in ("lk.grille", "lk.seal", "lk.drum", "lk.set")]
+    drum = [[False, True, True, False, True, False], [True, False, False, True, False, True], [True, True, False, False, True, True]]
+    check(got == [("2 of 3 tumblers set", [2, 2, 0], 0), ("2 of 3 tumblers set", None, 2), ("2 of 3 tumblers set", drum, sum(map(sum, drum))), ("1 of 2 tumblers set", [0.7, 0.5], 0)],
+          "... every lock with tumblers half set: rings turned, toggles pressed, pins moved, a mark brought round (%s)" % got)
+    check(s["lk.loop"].get("set") and s["lk.loop"]["status"].startswith("It will not turn again yet"), "... a lock seized after three wrong answers says so (%s)" % s["lk.loop"]["status"])
+    h = s["a.override"]
+    check(h.get("set") == "held for half of its 3 s" and h["ring"] == "0.50" and h["sent"] == [["override", "down"]] and h["shown"] == "override", "... a key held stands at half its ring, still down (%s)" % h)
+    n = o["not"]
+    check("drew no" in (n["gone"] or "") and "did not come to it" in (n["seized"] or "") and "did not come to it" in (n["refused"] or "") and "out of sight" in (n["hidden"] or ""),
+          "a part that is not there, a lock already seized, a key not offered, a part out of sight: no picture, and why (%s)" % n)
+    check(tabs and tabs["all"] and tabs["first"] and tabs["other"] and not any(tabs["blank"].values()) and tabs["v1"] == {},
+          "the server's values for every tab of a panel, none of its widgets blank; opened on one, the others have none (%s)" % tabs)
+
+
 def failing_checks():
     src = open(os.path.join(ROOT, "tools", COMMON + ".mjs"), encoding="utf-8").read()
-    py = re.search(r"export const PY_FAILING = `\n(.*?)`;", src, re.S).group(1)
+    py = "".join(re.search(r"export const %s = `\n(.*?)`;" % n, src, re.S).group(1) for n in ("PY_FAILING", "PY_TABS"))
     p = subprocess.run([sys.executable, "-B", "-c", py + FAILING, ROOT], cwd=ROOT, capture_output=True, text=True, timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
     return p
 
@@ -546,6 +666,7 @@ def main():
             reviews = pool.submit(many, [(tool, saved(tool, edit(REPORTS[tool](), *ch), scratch, i), {}) for i, (tool, ch, _, _) in enumerate(gates)])
             units = pool.submit(node, UNITS, {"root": ROOT, "trees": trees, "three": "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js")})
             failing = pool.submit(failing_checks)
+            states = pool.submit(states_run, scratch)
             print("-- 1, 2: where the tools write, and the words they take")
             for judge, job in alone:
                 check(*judge(*job.result()))
@@ -576,7 +697,9 @@ def main():
             told = [(h["pv"], '"failing": "blood loss"' in h["shown"] if h["pv"] == 2 else '"failing": "blood"' in h["shown"] or '"ease": "blood"' in h["shown"]) for h in held if h]
             check(len(told) == 2 and all(ok for _, ok in told), "the panel the game sends for her says the same: %s" % (["v%d%s" % (pv, "" if ok else " does not") for pv, ok in told],))
             check(p.returncode == 0 and out.get("berth") is None and out.get("nexus") is None, "no failing panel for a recovery kind the floor never eases, nor for one that holds nobody (%s, %s)" % (out.get("berth"), out.get("nexus")))
-        print("-- 8: the Python they run")
+            print("-- 8: a panel in each state")
+            states_checks(states.result(), out.get("tabs"))
+        print("-- 9: the Python they run")
         for t in TOOLS + (COMMON,):
             src = open(os.path.join(ROOT, "tools", t + ".mjs"), encoding="utf-8").read()
             # (each call's argument list, and its options object - read over the next lines, up to 400 characters)
