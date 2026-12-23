@@ -7,7 +7,7 @@ import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 export const SEAT_H = 0.9;                        // (a saddle over the plinth; her feet are on its step, 0.26 under her)
 // Where her hands rest, in HER SEAT'S FRAME, in metres (x to her right, y up from the seat, z to her back: she faces -z).
 const SIZE = 1 / 0.0522;                             // (a middling woman's 1.67 m: the lap is higher and longer on a tall one)
-export const REST = Object.freeze({ lx: -0.2, ly: 0.272, lz: -0.3, rx: 0.18, ry: 0.302, rz: -0.385, tx: -0.06, ty: 0.31, tz: -0.22 });
+export const REST = Object.freeze({ lx: -0.2, ly: 0.272, lz: -0.3, rx: 0.25, ry: 0.316, rz: -0.362, tx: -0.06, ty: 0.31, tz: -0.22 });
 
 // ---- a hand on a point: closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), the torso set
 // first. HAND[0..2]: the point for the grip, seat frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4]: the miss.
