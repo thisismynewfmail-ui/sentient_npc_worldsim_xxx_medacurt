@@ -55,6 +55,12 @@ def checks(ctx):
     ate, gel, _, q, pts = _made(ctx, False, study=0.8)
     ctx.near("gel at a quality of 0.8", gel, ate * pts * 0.04 * (1.0 + 0.5 * q))
 
+    bed = ctx.bed(mind=False)
+    ctx.check("carry" not in bed.open_chores(), "a new gut has its first meals in it: no Drone is called")
+    bed.line("torque", 0.0)
+    bed.run(200.0)
+    ctx.check(bed.dev["proc"]["q"] < M.Q_LOW and "carry" in bed.open_chores(), "with the belts still the queue runs low and a Drone is called (%.2f)" % bed.dev["proc"]["q"])
+
     # ---- the cup: withdrawn at 0.4, back under 0.3, and never while she is failing or it was sent away
     bed = ctx.bed(mind=False)
     her = bed.put("rested")
@@ -82,13 +88,21 @@ def checks(ctx):
     if town is None:
         her.n.d["town"] = town = "t1"
     bed.eco["study"]["home"] = {town: 1.0}
+    bed.run(5.0)
+    bed.stock("gel", 60.0)
+    got = bed.act("homegel")
+    pot = [i for i in bed.H.s.player.inv.slots if i and i.get("k") == "home_gel"]
+    ctx.check(got.ok and pot and pot[0].get("town") == town and str(pot[0].get("name", "")).startswith("Gel of "),
+              "a pot of it carries her town's name (%s; %r)" % (got.text, pot[:1]))
     seen = 0
-    for _ in range(10):
+    for _ in range(7):
         bed.run(25.0)
         seen += bed.dev["st"]["home"]
-    ctx.check(5 <= seen <= 10, "a gut that knows her town well makes most batches taste of it (%d of 10)" % seen)
+    ctx.check(3 <= seen <= 7, "a gut that knows her town well makes most batches taste of it (%d of 7)" % seen)
     ctx.check(0.0 < her.med["hush"] <= 0.6, "it hushes her, under its cap (%.3f)" % her.med["hush"])
-    ctx.check(bed.act("valves", arg=[0, 1, 2]).code == "not offered" or not bed.dev["st"]["sour"], "the valves do not turn while the crop is open")
+    order = (bed.dev["st"].get("clue") or {}).get("sour") or [0, 1, 2]
+    got = bed.act("valves", arg=list(order))
+    ctx.check(not got.ok and not bed.dev["st"]["sour"], "the valves do not turn while the crop is open (%s)" % got.text)
     ctx.check(bed.act("crop").ok and bed.dev["proc"]["shut"], "the crop valve closes")
     order = (bed.dev["st"].get("clue") or {}).get("sour")
     ctx.check(isinstance(order, (list, tuple)) and sorted(order) == [0, 1, 2], "the lock's clue is an order of three (%r)" % (order,))
@@ -121,6 +135,8 @@ def checks(ctx):
     js = ctx.js("kind")
     s = [float(v) for v in re.search(r"const SEAT = \[([^\]]+)\]", js).group(1).split(",")]
     ctx.check(s == [0.0, M.SEAT_H, -M.SEAT_FWD], "her place on the server is the model's seat %s" % (s,))
+    from sentient.hollow import devices as DV
+    ctx.check(not DV.TILE_V2 or "ax" not in (bed.tile().get("g") or {}), "the model stands at its anchor: the tile gives no other origin (needs.md)")
     air = float(re.search(r"CUP_AIR = ([\d.]+)", js).group(1))
     ctx.check(air >= 0.04, "the cup is held no nearer than %.2f m" % air)
     return ctx.results

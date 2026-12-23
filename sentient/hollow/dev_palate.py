@@ -35,6 +35,7 @@ KIND = "palate"
 FOOD_H = 4.0                # items digested a game hour at full pace
 BATCH = 2.0                 # ... and to a batch
 Q_MAX, Q_LOW = 6.0, 2.0     # the queue in the gut: what it holds, and when the Drones are wanted
+Q_REST, REFILL = 4.0, 0.25  # what lies in it while the belts keep up (a new gut begins with that), and how fast it comes back
 PTS0 = 6.0                  # a loaf: what an item is worth when nobody kept count
 GEL_PT, GEL_Q = 0.04, 0.5   # gel a point of nutrition, and what quality adds
 SALT_H, SALT_ITEM = 0.03, 0.03
@@ -52,7 +53,7 @@ GOLD = 0.6180339887
 SEAT_H, SEAT_FWD = 0.55, 0.08   # the couch: its height, and how far before the block's own back (kind_palate.js SEAT)
 CUP_REAL, HOME_REAL, FOUL_REAL = 45.0, 90.0, 60.0           # real seconds between two words of the same kind
 FED_MOUTH = 0.004           # gel_q for each nutrition point of a stranger's fresh food
-FRESH = {"q": 0.0, "pts": PTS0, "foul": 0.0, "b": 0, "bt": 0.0, "run": 0.0, "notes": "", "home": None, "nau": 0.0,
+FRESH = {"q": Q_REST, "pts": PTS0, "foul": 0.0, "b": 0, "bt": 0.0, "run": 0.0, "notes": "", "home": None, "nau": 0.0,
          "sick": False, "away": False, "shut": False, "ez": None}
 
 
@@ -156,7 +157,7 @@ class Palate(Kind):
         p["run"] = clamp(ate / (FOOD_H * h), 0.0, 1.4)
         belts = clamp(f_((hive["eco"].get("line") or {}).get("torque"), 1.0) / 0.3)    # (slow belts: the Drones carry the rest)
         room = clamp((Q_MAX - p["q"]) / 2.0)
-        dev["pend"] = {"food": round(FOOD_H * pace * (0.4 + 0.6 * belts) * room, 6)}
+        dev["pend"] = {"food": round(pace * (FOOD_H * (0.4 + 0.6 * belts) * room + REFILL * belts * max(0.0, Q_REST - p["q"])), 6)}
         for res, n in sorted((p.pop("owe", None) or {}).items()):       # what her hours in the fold added (taste, bg)
             LG.put(hive, res, f_(n), dev)
         p["last"] = [round(h, 6), round(ate / h * p["pts"], 6)]
@@ -172,7 +173,7 @@ class Palate(Kind):
                 self.turn(H, hive, dev, names)
         st["bt"] = round(p["bt"], 3)
         st["home"] = 1 if p["home"] and not st.get("sour") else 0
-        st["gel"] = round(clamp(f_((dev.get("tray") or {}).get("gel")) / 4.0), 2)
+        st["gel"] = round(clamp(f_(hive["eco"]["stock"].get("gel")) / max(1.0, ECO.cap_of(hive, "gel"))), 2)      # (gel goes by vein: no tray)
         st["cup"] = 1 if held and p["run"] > 0 and CUP[0] <= p["bt"] < CUP[1] and self.offers(dev, now) else 0
         return shown(dev, KS.spec(KIND)["st"])
 
@@ -409,7 +410,7 @@ class Palate(Kind):
             "gelq": round(ECO.study(hive, "gel_q"), 3) if v2 else 0.0,
             "batch": round(f_(p["bt"]), 2), "made": int(f_(p["b"])), "pace": round(run, 2),
             "fill": [round(clamp(p["q"] - i), 2) for i in range(int(Q_MAX))], "queue": "%.1f of %d" % (p["q"], Q_MAX),
-            "crust": "%d of 10" % int(f_(tray.get("salt"))), "pots": "%.1f of 4" % f_(tray.get("gel")),
+            "crust": "%d of 10" % int(f_(tray.get("salt"))), "pots": "%.0f of %.0f" % (f_(hive["eco"]["stock"].get("gel")) if v2 else 0.0, ECO.cap_of(hive, "gel") if v2 else 0.0),
             "points": round(p["pts"], 1), "per": round(p["pts"] * GEL_PT * (1.0 + GEL_Q * (ECO.study(hive, "gel_q") if v2 else 0.0)), 2),
             "homes": [{"town": P._txt(P._town_name(H, k) or "a far town"), "lvl": "%d %%" % round(100 * f_(v)),
                        "share": "%d in 10" % round(10 * share(f_(v)))} for k, v in sorted(homes.items(), key=lambda e: -f_(e[1]))[:8]],
@@ -470,6 +471,10 @@ class Palate(Kind):
         dev["st"]["cup"] = 0
 
     def do_valves(self, H, hive, dev, slot, arg, by, conn):
+        if dev["st"].get("sour"):                       # (a lock shows no reason of its own: the hand is told here)
+            return "It is sour already."
+        if not self.look(dev)["shut"]:
+            return "Close the crop valve first."
         dev["st"]["sour"], dev["st"]["home"] = 1, 0
         self.pr(dev)["home"] = None
         self.say(dev, "sour")
@@ -511,7 +516,7 @@ class Palate(Kind):
                     W.meter("batch", "The batch in the crop", src="fn:batch", lo=0, hi=1),
                     W.strip("fill", "In the gut", n=int(Q_MAX), src="fn:fill"),
                     W.readout("queue", "The gut", rows=[("queue", "Waiting", "fn:queue"), ("made", "Batches made", "fn:made"), ("points", "Goodness of an item", "fn:points"),
-                                                        ("per", "Gel from an item", "fn:per"), ("pots", "Gel in the pots", "fn:pots"), ("crust", "Salt crust", "fn:crust")])]),
+                                                        ("per", "Gel from an item", "fn:per"), ("pots", "Gel in the vaults", "fn:pots"), ("crust", "Salt crust", "fn:crust")])]),
                 W.wave("peri", "Swallowing", src="fn:peri", shape="breath"),
                 W.spark("pace", "Its pace, the last minute", src="fn:pace", n=60, every=1.0),
                 W.list("home", "Home flavours", cols=[("town", "Town"), ("lvl", "Known"), ("share", "Batches")], src="fn:homes")],
@@ -530,8 +535,7 @@ class Palate(Kind):
             Verb("lift", "release", on="slot", label="Lift the cup", when=lambda c: "The cup is away." if c.v["away"] else None),
             Verb("free", "release", on="slot", label="Open the cuffs", fx="free", when=lambda c: None if c.v["away"] else "Lift the cup first."),
             Verb("crop", "sabotage", label="Close the crop valve", hold=1.0, effect="(step)", when=lambda c: "It is shut already." if c.v["shut"] else None),
-            Verb("valves", "sabotage", label="Turn the crop's valves", effect="stale:home", alarm=Alarm(found=0.05),
-                 when=lambda c: "It is sour already." if c.v["sour"] else None if c.v["shut"] else "Close the crop valve first."),
+            Verb("valves", "sabotage", label="Turn the crop's valves", effect="stale:home", alarm=Alarm(found=0.05)),
             Verb("gel", "loot", label="Draw a portion of gel", effect="take:hollow_gel:1", when=lambda c: None if c.v["spare"] else "No spare gel."),
             Verb("homegel", "loot", label="Draw a Gel of her town", effect="take:home_gel:1", tip="Proof to her family that she lives.",
                  when=lambda c: None if c.v["homegel"] else "It makes no home flavour."),

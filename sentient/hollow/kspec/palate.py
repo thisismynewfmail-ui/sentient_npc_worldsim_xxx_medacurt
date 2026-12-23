@@ -15,7 +15,7 @@ ROW = dict(
     makes={"gel": 0.96, "salt": 0.15, "gel_q": 0.02, "home": 0.05},
     eats={"food": 4.0, "water": 0.05},
     stores={"salt": 6.0, "gel": 10.0}, heat=0.0, mult=("heat",), tray={"gel": 4, "salt": 10},
-    # bt: how far the batch in the crop is, home: it tastes of a town, cup: held out to her, gel: how full the gel tray is,
+    # bt: how far the batch in the crop is, home: it tastes of a town, cup: held out to her, gel: how full the gel vaults are,
     # sour: the crop's valves turned ; clue: the order its glyphs pulse in (the panel engine writes it)
     st={"bt": 0.1, "home": 0, "cup": 0, "gel": 0.1, "sour": 0, "clue": 0},
     # ---- the Cantor
@@ -32,8 +32,8 @@ ROW = dict(
     chores=[
         {"job": "carry", "caste": ("drone",), "when": [["dev.proc.q", "<", 2]], "w": 0.8, "dur": 4.0, "anim": "feed",
          "needs": {"food": 2}, "fn": "carry", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
-        {"job": "collect", "caste": ("drone",), "when": {"any": [[["dev.tray.gel", ">=", 4]], [["dev.tray.salt", ">=", 10]],
-         [["hive.line.torque", "<", 0.3], ["dev.tray.gel", ">=", 1]], [["hive.line.torque", "<", 0.3], ["dev.tray.salt", ">=", 1]]]},
+        {"job": "collect", "caste": ("drone",), "when": {"any": [[["dev.tray.salt", ">=", 10]],
+         [["hive.line.torque", "<", 0.3], ["dev.tray.salt", ">=", 1]]]},
          "w": 0.9, "dur": 4.0, "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
         {"job": "service", "caste": ("wright",), "when": {"any": [[["dev.p_low", "is", True]], [["dev.sab", "is", True]],
          [["dev.st.sour", "==", 1]], [["dev.svc_h", ">=", 48.0]]]}, "w": 0.5, "dur": 6.0, "anim": "tend", "needs": {},
