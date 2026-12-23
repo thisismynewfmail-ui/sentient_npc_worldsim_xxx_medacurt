@@ -183,4 +183,29 @@ def checks(ctx):
     bed.effect("slip")
     _run(bed, 100)
     ctx.check(bed.line("torque") < 0.05 and ECO.running(bed.dev), "with the shaft unshipped they climb for nothing (torque %.2f)" % bed.line("torque"))
+    # ---- a hidden player's deeds raise nothing, nor later, when the hive finds and mends them (F-6); a seen player's do
+    for shown in (True, False):
+        bed = ctx.bed(mind=False).equip()
+        bed.fill("rested")
+        bed.H.s.player.gamemode = "survival" if shown else "creative"
+        bed.hive["alarm"], heard, most, did = 0.0, [], 0.0, []
+        bed.H.s.npcs.hear_noise = lambda *a, **kw: heard.append(a)
+        did += bed.sequence("unship", wait=90.0)
+        for v, slot in (("stopstall", 4), ("crown", 4), ("free", 4), ("cams", None), ("bolts", None), ("cell", None), ("jam", None)):
+            got = bed.act(v, slot=slot)
+            did += [v] if got.ok else ["(%s: %s)" % (v, got.code)]
+            most = max(most, bed.hive["alarm"])
+        sab = sorted(bed.dev.get("sab") or ())
+        bed.hive["alarm"] = 0.0
+        mended = bed.do("unjam")
+        for _ in range(10):                                # (what the hive finds, it finds now)
+            bed.run(30)
+            most = max(most, bed.hive["alarm"])
+        text = "%s: alarm %.2f, %d noises, on record %s" % (", ".join(did), most, len(heard), sab)
+        ctx.check(mended and {"cover", "slip", "stopstall", "crown", "free", "cams", "bolts", "cell", "jam"} <= set(did), "all of them done by %s player (%s)" % (
+            "a seen" if shown else "a hidden", text))
+        if shown:
+            ctx.check(most > 0.0 and heard and "jam" in sab, "the hive notices a seen player's (%s)" % text)
+        else:
+            ctx.check(most == 0.0 and not heard and not sab, "and nothing of a hidden player's, then or later (%s)" % text)
     return ctx.results
