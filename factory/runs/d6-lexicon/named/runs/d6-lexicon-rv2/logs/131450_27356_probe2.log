@@ -1,0 +1,82 @@
+# hrun d6-lexicon-rv2 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T13:14:50+00:00
+# start 2026-12-23T13:14:50+00:00 on light4
+===== P4 products
+bloom_flask | tray says: hive's stores | really: ['bloom']
+chitin_plate | tray says: hive's stores | really: ['plates']
+clot_silk | tray says: hive's stores | really: ['clotsilk']
+design_slate | tray says: hive's stores | really: ['designs']
+haem_flask | tray says: hive's stores | really: ['haem']
+hollow_gel | tray says: hive's stores | really: ['gel']
+hush_resin | tray says: hive's stores | really: ['resin']
+ichor_vial | tray says: hive's stores | really: ['ichor']
+lumen_cell | tray says: hive's stores | really: ['lumen']
+neural_silk | tray says: hive's stores | really: ['silk']
+salt | tray says: hive's stores | really: ['salt']
+serum_vial | tray says: hive's stores | really: ['serum']
+===== P2 eased by flag
+occ failing [True]
+lex {'t1': 0.008} {'t1': 0.007583} n 1 1
+===== creative mode: every sabotage, take and free raises nothing, later either
+salt seen True ok alarm 0.0 0.0 sabo {'salt': {'t': 5008.0, 'by': 'p', 'lv': 0.05, 'fx': 'stale:lexicon', 'until': None, 'lk': []}}
+salt hidden True ok alarm 0.0 0.0 sabo None
+take seen True ok alarm 0.0 0.0 sabo None
+take hidden True ok alarm 0.0 0.0 sabo None
+plug seen True ok alarm 0.0 0.03 sabo {'plug': {'t': 5008.0, 'by': 'p', 'lv': 0.05, 'fx': 'stop', 'until': None, 'lk': []}}
+plug hidden True ok alarm 0.0 0.0 sabo None
+wedge seen True ok alarm 0.0 0.06 sabo {'wedge': {'t': 5008.0, 'by': 'p', 'lv': 0.05, 'fx': 'jam', 'until': None, 'lk': []}}
+wedge hidden True ok alarm 0.0 0.0 sabo None
+swap seen True ok alarm 0.0 0.0 sabo {'swap': {'t': 5008.0, 'by': 'p', 'lv': 0.03, 'fx': '(step)', 'until': None, 'lk': ['plaques']}}
+swap hidden True ok alarm 0.0 0.0 sabo None
+free seen True  alarm 0.0 0.35 sabo None
+free hidden True  alarm 0.0 0.0 sabo None
+===== take: a stack, junk indexes, the same index until bare; conservation
+  arg 99 False not offered 11
+  arg -1 False not offered 11
+  arg 2.5 False not offered 11
+  arg '0' False not offered 11
+  arg 'x' False not offered 11
+  arg None False not offered 11
+  arg True False not offered 11
+  arg nan False not offered 11
+  arg [0] False not offered 11
+  arg {'i': 0} False not offered 11
+  take 0: False  q 0 load None [('bread', 9), ('coin_purse', 1), ('iron_knife', 1)]
+  take 0: False  q 0 load None [('bread', 9), ('coin_purse', 1), ('iron_knife', 1)]
+  take 0: False  q 0 load None [('bread', 9), ('coin_purse', 1), ('iron_knife', 1)]
+  take 0: False  q 0 load None [('bread', 9), ('coin_purse', 1), ('iron_knife', 1)]
+  take 0: False  q 0 load None [('bread', 9), ('coin_purse', 1), ('iron_knife', 1)]
+===== in the world: 1 s steps, 20x, 60x; and out
+1.0 {'t1': 0.16} 0.16 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+20.0 {'t1': 0.16} 0.16 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+60.0 {'t1': 0.16} 0.096 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+far 1 {'t1': 0.1432} 0.16 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+far 10 {'t1': 0.1432} 0.16000000000000003 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+far 100 {'t1': 0.1432} 0.15999999999999992 20 {'day': 4, 'food': 4, 'tools': 4, 'medicine': 4, 'money': 4, 'bait': 4}
+===== the rested voice across long steps; rest pressed, then far
+1 {'t1': 0.069516} 0.08 10
+3 {'t1': 0.069516} 0.08 10
+40 {'t1': 0.1432} 0.16000000000000011 20
+===== swap with a stack
+n 10 {'day': 4, 'kept': 10} swap left 2 sorted 10 food 6.0
+===== the dial
+0.4 False bad True ok 0.4
+0.9 False not offered False not offered 0.4
+0.1 False not offered False not offered 0.4
+x False not offered False not offered 0.4
+None False not offered False not offered 0.4
+1.0 False not offered False not offered 0.4
+2.0 False not offered False not offered 0.4
+nan False not offered False not offered 0.4
+hoarse in 10 s 0.0063999999999999994 exposure {'hoarse': 0.032}
+===== at her stop: no player's act sets the horn on her again
+salt False 0.6 {}
+take False 0.6 {}
+rest True 0.6 {}
+water True 0.6 {}
+swap True 0.6 {}
+wedge True 0.6 {}
+0.6 True
+===== a quiet or lying woman's session is noted as her best
+held True {}
+# rc=0  2s (after 0s in the queue)

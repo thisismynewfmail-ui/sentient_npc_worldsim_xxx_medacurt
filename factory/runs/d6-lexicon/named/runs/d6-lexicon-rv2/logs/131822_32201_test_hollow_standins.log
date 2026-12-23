@@ -1,0 +1,80 @@
+# hrun d6-lexicon-rv2 light 1200 :: python3 -B tests/test_hollow_standins.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T13:18:22+00:00
+# start 2026-12-23T13:18:23+00:00 on light1
+     fuzz seed 20261218 (FUZZ_SEED to repeat)
+ok   parseLook over 2000 fuzzed strings never throws (2000 strings: 669 well formed, 1331 not; thrown [])
+ok   every well-formed look parses to its fields, its height clamped to 140..200 cm (all)
+ok   anything malformed is the default look (skin c9a27e, top 6b6458, bottom 4a4038, 165 cm), its seed from the slot (all)
+ok   two empty slots are two different default women; the same slot is always the same one ([23806, 1425, 23806])
+ok   a look is made once per string (the same object again), written back it is the same string (300 round trips), heights clamped ([140, 200])
+ok   lookOfApp gives the reference derivation's string for 240 generated women in every outfit (all)
+ok   junk appearances never throw and give a well-formed look ([True, True, True, True, True])
+ok   for 2000 looks (top or bottom her very skin tone in 2 of 5) the torso, waist and hips are never drawn in her skin colour (none)
+ok   ... and never in a colour that reads as skin: at least 96 apart in colour (closest 96; none)
+ok   in the crowd's own buffers too: a woman in a top and skirt of her own skin tone shows garment colours on her torso, waist and hips
+ok   every box CLIENT 4.2 draws in a garment is that garment as drawn on the torso or the hips - the sleeves by SL (above the split too), the thighs, the shins by BK; only what the table leaves bare is skin (31816 garment parts; all)
+ok   ... so no garment part of a limb reads as skin either: at least 96 apart (closest 96; none)
+ok   in the GPU buffers: women in trousers, a long dress or long sleeves of their own skin tone wear the garment's drawn colour on every garment part of their limbs, never a bare-looking limb under a band of cloth ([{'str': 'a:e2b896:3a2a1a:2:304050:2:e0b694:0:2a2420:165:0:9', 'parts': 16, 'minD': 0.565, 'mismatch': 0}, {'str': 'a:c9a27e:3a2a1a:2:c8a07c:2:c8a07c:2:2a2420:165:0:9', 'parts': 16, 'minD': 0.49, 'mismatch': 0}, {'str': 'a:8d5a3c:1a1a1a:2:8f5c3e:2:20202a:2:2a2420:170:0:12', 'parts': 16, 'minD': 0.463, 'mismatch': 0}, {'str': 'a:d8a888:3a2a1a:2:d8a888:1:d9a989:1:2a2420:168:0:777', 'parts': 6, 'minD': 0.494, 'mismatch': 0}])
+ok   a figure's colours never change with what a device does to her: 120 frames of fever and drain, 0 colour values changed
+ok   the Echo's stand-ins never wear the open-mouthed face, in any mode or lids (3536 faces worked out; none)
+ok   the face follows her state: eyes closed when her lids are below 0.42, the afraid face only in the modes of fear, never from her seed ([] []; faces {'0': 1196, '1': 540, '2': 1560, '3': 240})
+ok   a registered pose that shuts her face (shut: as the echo's) never wears the afraid face ({'shut': 1, 'open': 3})
+ok   ... nor does the live figure: what she feels, the pose's own face and the hum's with a closed mouth; without shut the face is hers ([['worried', 0.9], ['content', 0.5], ['neutral', 0], ['curious', 0.6], ['uneasy', 0.7], None, []])
+ok   in the crowd's buffers: eight echo stand-ins of eight seeds wear one face per mode, never the open-mouthed one, in all 32 modes ({})
+ok   a frame's stand-ins follow their mode: afraid in panic, eyes closed dozing, at rest watching, uneasy in despair - the same for every seed ({'panic': [3], 'doze': [2], 'watch': [0], 'despair': [1]})
+ok   a mode change rewrites the face alone: the colours never (0 colour rewrites over 32 mode changes)
+ok   a live echo captive drawn far by the crowd wears her own mode's face, never the open-mouthed one, even in panic or terror ({'panic': ['crowd', 1], 'terror': ['crowd', 1], 'struggle': ['crowd', 1], 'speak': ['crowd', 0], 'silence': ['crowd', 0], 'doze': ['crowd', 2]})
+ok   every v1 stand-in kind poses in all 32 modes and unknown ones x struggle and sag 0 or 1 with finite joints (all)
+ok   standing stand-ins stand as tall as their look (head's top over the soles: {'frame': (1.68, 1.7), 'cocoon': (1.681, 1.7), 'organ': (1.592, 1.7), 'maw': (1.698, 1.7), 'dynamo': (1.649, 1.7)})
+ok   lying and curled stand-ins lie low (spans {'berth': 0.02, 'cradle': 0.559}); seated ones sit, thighs about level ({'loom': 0.023, 'memory': 0.023, 'echo': 0.012, 'frame': 0.318}); standing ones' thighs hang
+ok   the body accessor takes CLIENT 6's point(joint, [x, y, z], out) and point(joint, x, y, z, out) alike (0.0e+00 m)
+ok   every occupied slot drawn by exactly one figure every frame, empty slots by none (no violation)
+     sources by phase: [['nobody live', {'standin': 30}], ['live, no look yet', {'crowd': 30}], ['look came', {'live': 40}], ['between, from near (hysteresis)', {'live': 40}], ['far', {'crowd': 40}], ['between (hysteresis)', {'crowd': 40}], ['near again', {'live': 40}], ['near again, settled', {'live': 20}], ['left the snapshot', {'standin': 30}], ['slot empty', {'null': 20}], ['hidden and unbuilt', {'null': 10}]]
+ok   in the snapshot before her look has come: the crowd, from her live hold ({'crowd': 30})
+ok   her look came: her model, built and posed in the same frame, takes over with no frame without her ({'live': 40})
+ok   hysteresis both ways: backing away to between her kind's crowd radius and +4 m her model still draws her; past the radius + 4 m the crowd does; back between, still the crowd; within the radius her model again (R 28 m: between from near {'live': 40}, far {'crowd': 40}, between from far {'crowd': 40}, near {'live': 20})
+ok   slung behind an alien or lifted in a harrow-ship's beam (holds with no device: nothing the crowd draws) her own model draws her near, at 40 m and near again - never hidden for the crowd; a woman whose device's tile has not caught up with her snapshot yet is drawn by exactly one figure all the while (near {'frames': 20, 'ok': 20, 'sling': True, 'beam': True, 'slingCrowd': False, 'beamCrowd': False, 'lagLive': True, 'lagCrowd': False, 'lagDrawn': 'live'}, far {'frames': 20, 'ok': 20, 'sling': True, 'beam': True, 'slingCrowd': False, 'beamCrowd': False, 'lagLive': False, 'lagCrowd': True, 'lagDrawn': 'crowd'}, back {'frames': 20, 'ok': 20, 'sling': True, 'beam': True, 'slingCrowd': False, 'beamCrowd': False, 'lagLive': True, 'lagCrowd': False, 'lagDrawn': 'live'})
+ok   ... far, the crowd draws her in the slot her snapshot names though the tile lists nobody there; near, her model (far {'frames': 20, 'ok': 20, 'sling': True, 'beam': True, 'slingCrowd': False, 'beamCrowd': False, 'lagLive': False, 'lagCrowd': True, 'lagDrawn': 'crowd'})
+ok   gone from the snapshot: the tile's stand-in; the slot empty: nothing ({'standin': 30}, {'null': 20})
+ok   a hidden deck's device and an unbuilt device pose no stand-ins; a shown one does ({'deck': True, 'unbuilt': True, 'shown': True})
+ok   the dynamo's walker likewise: her model near, the crowd far; its second slot the tile's stand-in, its empty third nothing ({'nobody live': {'live': 30}, 'live, no look yet': {'live': 30}, 'look came': {'live': 40}, 'between, from near (hysteresis)': {'live': 40}, 'far': {'crowd': 40}, 'between (hysteresis)': {'crowd': 40}, 'near again': {'live': 40}, 'near again, settled': {'live': 20}, 'left the snapshot': {'live': 30}, 'slot empty': {'live': 20}, 'hidden and unbuilt': {'live': 10}})
+ok   a carried hold places her at its moving slot frame: 0.00000 m, yaw 0.0e+00, her name tag with her (0.00000 m)
+ok   the device not built: her snapshot's place again (0.0000 m)
+ok   a carried kind's stand-ins ride it too: each figure at its slot's moving frame every frame it is posed (0.00000 m, yaw 4.4e-16), her body on it (0.00000 m; 220 figure frames)
+ok   the device's per-slot extras reach her composed hold and her model, the snapshot's own fields win ({'u': 0.42, 'tmp': 0.9, 'm': 'endure', 'model': 0.42})
+ok   no fasciculation kick (audit E3: refused); the arc's jolt is one (['start', 'jolt', 'launch', 'dock', 'stutter', 'sig', 'scream', 'tug', 'bell', 'beat'])
+ok   a kick lasts 3 s in her hold with its age, then goes ([['jolt', 0.02], ['jolt', 0.52], ['jolt', 1.02], ['jolt', 1.52], ['jolt', 2.02], ['jolt', 2.52], [None, -1], [None, -1]])
+ok   an extra the device drops is gone from her hold ({'tmp': 0.5})
+ok   a capsule with her in it: 'launch' as it leaves, a reroute launches nothing and moves its arrival, 'dock' when it arrives - dur on, 4..25 s (integration 3.5); a trip of no length docks nobody ({'launch': ['launch', 0.02], 'reroute': ['launch', 2.03], 'dockAt': 5.016666666666667, 'dock2': 4.033333333333333, 'dock3': None, 'docksLeft': 0})
+ok   kickAt reaches the live occupant and a device's stand-in; the arc's fx kicks its device's occupants (2, ['start', 'start'], jolt)
+ok   the pace a machine gives (hx.sp) is her walk, live or a stand-in ([[0.4, 0.4], [None, None]])
+ok   one arc at two devices (also): everybody in both flinches, each device once ({'before': [None, None], 'live': 'jolt', 'standin': 'jolt', 'kicked': ['9,66,-9 null jolt', '0,60,-6 null jolt', '3,60,-6 null jolt']})
+ok   a captive the crowd draws (a berth at 26.0 m: its crowd radius 20 m + 4) keeps her speech bubble every frame it is wanted, never flickering with her model's 8th-frame update (48 of 48 frames shown, 48 placed)
+ok   a factory floor of stand-ins: 120 figures posing
+ok   600 frames make no THREE object (0) and no typed array (0)
+ok   the JS heap grows by at most 96 bytes a frame for a floor of 120 posing figures of ten kinds once warm - well within CLIENT 0.4's 256 for the whole device frame: 18 bytes a frame (median; 19 mean; 600 frames measured; the measurement's own 51 taken off)
+ok   driven by a manager's hook (half the floor far, posed every third frame): 66 bytes a frame for 120 figures (median; 64 mean; the test's own driver, 67, taken off), no THREE object, no typed array
+ok   every figure is one InstancedMesh: one draw (2040 boxes drawn, 1 meshes in the scene; at most 256 figures)
+ok   more occupied slots than the crowd holds: as many as fit are drawn, never an error (4, None)
+ok   a stand-in's mood is the same for the same moment and changes only every 40-90 s (0 women changed sooner)
+ok   staggered: at most 7 of 400 women change their mood within the same half second
+ok   ... even women whose choices last the same time (60 seeds of one 47 s period): each epoch offset by her seed, at most 2 of them change within the same half second
+ok   the default table's mix is honoured (despair 15 %, listen 10 %, endure the rest: {'listen': 31, 'endure': 310, 'despair': 59})
+ok   night moods by night, a stopped device's mood, junk tables harmless, periods 40-89 s ({'changesOff': 0, 'det': True, 'counts': {'listen': 31, 'endure': 310, 'despair': 59}, 'N': 400, 'worstTogether': 7, 'samePeriodTogether': 2, 'samePeriods': [47], 'nightDoze': 151, 'off': 'slump', 'junk': ['endure', 'despair', 'listen'], 'periods': [40, 41, 89, 40, 89]})
+ok   the 14 v1 kinds' stand-in seats agree with where the server seats them for every facing, slot and height - body_at, and the dynamo's walkers on their blueprint's walker cells (hive_gen in every size through Devices.make in every rotation: 36 of its seats, 36 on walker cells) - 80 seats; all within 2 cm and 0.02 rad
+ok   the tile's seat frames (g.sc) win ([0.75, 60.3, -5.9, 1])
+ok   a kind's own seats are turned by its facing ([4.8, 60.5, -4.5, 0] vs [4.8, 60.5, -4.5, 0.0])
+ok   the tile's look reaches the stand-in; the loom's stand-in wears its crown, the frame's does not ([True, False])
+ok   a live woman at a loom drawn by the crowd wears a crown only while her own snapshot has one - bare-headed once it is taken off, whatever the kind's stand-ins wear ({'with': True, 'drawn': 'crowd', 'without': False})
+ok   the hub keeps tiles' looks and seat frames, newest first, from states and chunk payloads; a kind's definition comes from the manager v2 (the frame's: pose frame, one seat), an unknown kind has none ({'a': {'lk': ['A', None], 'g': {'sc': [[0, 0, 0, 0]]}}, 'b': ['B'], 'c': None, 'chunk': ['C'], 'kindDef': {'pose': 'frame', 'seats': 1}, 'kindNope': None})
+ok   a manager with the stand-ins hook drives the crowd (devices.standins = the crowd); today's manager without it: the crowd drives itself
+ok   driven by the hook: every occupied slot of a shown device drawn by exactly one figure every frame, the frames the far cadence skips included, the live woman by her model (no violation)
+ok   one crowd frame per manager frame, however many devices it shows; its clock on by the manager's frame time (522 frames, 522 crowd frames, 8.6167 s; flush alone 5 frames, its clock still)
+ok   posed on the manager's calls: near every frame (60 of 60), far on each of its every-third calls (20 of 20)
+ok   hide(): the device's figures go at once and its slots are drawn by nobody; shown again, its stand-in is back ({'fig': False, 'drawn': None, 'keysKept': False}, standin)
+ok   a broken device the manager skips keeps its stand-in as it was, unposed, for 200 frames ({'same': True, 'n': 0, 'drawn': 'standin'})
+ok   a live woman at a far device the manager hides (past its far tier, a hidden deck) is drawn by her own model - never hidden for a crowd that draws nobody there; shown again, the crowd takes her: one figure every frame, the hand-overs included ({'shown': {'crowd': 10}, 'hidden': {'live': 10}, 'back': {'crowd': 10}, 'zero': [], 'two': []})
+ok   a device removed with hide() lets its stand-in go at once; one gone from the manager's map without a word, after two seconds ({'x': False, 'y': True}, {'x': False, 'y': False, 'yKeys': False})
+
+ALL OK in 8.3 s
+# rc=0  8s (after 1s in the queue)

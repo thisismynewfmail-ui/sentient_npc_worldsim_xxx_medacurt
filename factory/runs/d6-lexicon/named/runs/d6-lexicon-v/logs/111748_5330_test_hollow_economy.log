@@ -1,0 +1,136 @@
+# hrun d6-lexicon-v light 600 :: python3 -B tests/test_hollow_economy.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:17:48+00:00
+# start 2026-12-23T11:17:48+00:00 on light4
+-- E1 closed form: one 1200 s settle = 1200 x 1 s = 20 x 60 s
+ok   E1: 1200 x 1 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks within 1 % (27 values, 8 moved: bank1,bank2,bank3,haem,lumen,resin,salt,water_u), bands ['full', 'full', 'full']
+ok   E1: 20 x 60 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks within 1 % (27 values, 8 moved: bank1,bank2,bank3,haem,lumen,resin,salt,water_u), bands ['full', 'full', 'full']
+ok   E1: the window moves the banks (1.000 -> 0.942) and spends cells (12.00 -> 6.12), inside FULL
+ok   E1: banks crossing FULL into DIM end on the same side for every step (['dim', 'dim', 'dim']; banks 0.340 0.360 0.420)
+-- E2 the power bands, per deck
+ok   E2 DIM: deck 2 at 0.450: the frame at P / 0.6 (0.750), the cradle (care) at 1
+ok   E2 SHED: deck 1 at 0.2 - the Memory Loom (shed 1) and the Maw (2) idle, drawing nothing (need 0.120 -> 0.080), the frame (3) at P / 0.6, the berth (care) on ([True, True, False, False])
+ok   E2: the doctrine's own WANTS kinds count one band higher (harvest's frame 4, archive's Memory Loom 2)
+ok   E2 RELEASE: one device every 1 clock s, lowest shed first - after beats of 0.5 s [['memory'], ['maw'], ['maw'], ['frame']] - the berth (care) holds; one window of 2.5 s lets the same three go (['frame', 'maw', 'memory'])
+ok   E2 RELEASE: only that deck lets go (deck 2's frame and organ, deck 3's loom held)
+ok   E2 RELEASE in a labor hive: the frame (3), then the shed-4 kinds - the labour line the doctrine wants last - one a clock second ([('frame', 0.0), ('sx_heavy', 0.75), ('sx_climb', 1.75)])
+ok   E2 FAILED: deck 2 dark - its frame and organ let go, its cradle (care, on the reserve) kept; decks 1 and 3 untouched (care_f 1.00)
+ok   E2 FAILED: dark all along - a woman put into a powered device there meanwhile is let go at the next beat
+ok   E2: a dark deck's bank never climbs past 0.05 by itself (0.049)
+ok   E2 black start: refused on 0.6 of charge; on 1.0 the bank is set to 0.2 and the charge spent
+ok   E2: the wheel's walkers lift dark deck 3 by themselves (after 2 beats of 10 s), and deck 1 lights again through the trunk once deck 3 has stood lit an hour (after 7)
+ok   E2 care first: care in full, the rest in proportion to need - care (capped at each deck's need); short of care, care shared by care and nothing else fed ([0.398, 0.379, 0.223]; [0.05, 0.1, 0.0]; [0.471, 0.4, 0.279])
+-- E3 lumen: the battery
+ok   E3: the discharge is the deficit (0.1000 pu, under the cap) and the cells spent are dis x h / CELL_E exactly (2.0000)
+ok   E3: whole cells in hive['lumen'] (v1's int), the fraction in lumen_f (27 + 1.0000)
+ok   E3: a deficit past the cap draws the cap (0.100 of a 0.320 lack; no String) - and care's own share besides, never capped (0.010)
+ok   E3: each String raises the cap by 0.05 (0.150)
+ok   E3: a deficit with no care short stops at the care reserve (1.200 cells left, the reserve 1.200)
+ok   E3: the pile charges cells from the surplus only with a String (18.787 cells = 1.566 pu x 0.6 / 0.05)
+ok   E3: the same cells spent whatever the step ([10.0, 10.0, 10.0])
+ok   E3: care past the pile's cap still draws in full from the cells (0.300 pu of care, fed 1.000)
+ok   E3/D3: a non-care consumer of lumen (the skin vat) gets nothing at the reserve, the reserve kept (2.400)
+-- E4 rationing, care first, debts
+ok   E4: two consumers share a short stock in proportion (0.400 each), care first and in full (the Orchard's 0.010), nothing left
+ok   E4: rate() = satisfaction x power factor x multiplier (0.400)
+ok   E4: with none left care still gets it: a debt booked (0.0100), every other consumer gets nothing, the need 1.0
+ok   E4: production pays the debt first (0.0060 left owed, nothing banked)
+ok   E4: then into the bank (0.9940)
+ok   E4: draw() outside the settle - anything but care takes only what lies above the reserve (0.934 of 5, the reserve 0.060 kept); care in full, a debt for what is not there
+-- E5 heat: made, delivered by the Heart, shared by need; the comfort lamps
+ok   E5: heat made by the climbers and the fever (0.0752), delivered by the flow 0.58, shared by need: every deck 1.000
+ok   E5: a heart left empty stops the flow (0.100) and the halls cool (0.438)
+ok   E5: the comfort lamps draw power when the halls are cold - as care (deck 1 0.0060: the ward's three; deck 2 0.0090: the cradle's draw and lamp)
+ok   E5: warm halls: no lamps ([0.0, 0.005, 0.0])
+-- E6 stored lines, the cisterns, fallbacks
+ok   E6 sap: a rower's make less the leak and the rams (0.5000 -> 0.5239)
+ok   E6 sap: +0.02 a game hour while the alarm holds the doors (0.5256)
+ok   E6 sap: a seal-door cycle is an event (draw_line)
+ok   E6 pneuma: a capsule's trip, 0.02
+ok   E6 charge: a Spark woman's 0.125 less the leak (+0.1050); with torque under 0.3 no charge, the leak alone (0.0200)
+ok   E6 water: 0.09 units over the reserve - the processes served in their order down to it, the vines (the first to stop) dry (lung 1.00, Orchard 0.40, vines 0.00)
+ok   E6 water: dry cisterns - every process stops, drinking does not (a debt of 0.210 units)
+ok   E6: the fallback published - Drones carry water ({'tag': False, 'by': None})
+ok   E6: torque, pneuma and sap short - a Keeper hand-turns the wheel, Drones carry trays, Keepers walk the legs, Wrights crank the grilles (['crank', 'trays', 'walk', 'water', 'wheel'])
+-- E7 multipliers
+ok   E7: the product of the row's factors (1.391), clamped to 1.4 above (1.400) and 0.6 below (a fault: 0.600)
+-- E9 every effect key of integration 3.9, its tags (F1(1)), no alarm (F-5)
+ok   E9 stop: st.on False, pr.stopped; tagged line:pneuma and deck:1, by the player (['deck:1', 'line:pneuma', 'line:rhythm'])
+ok   E9 jam: as stop and dev['jam']; tagged stock:haem (['deck:2', 'stock:haem'])
+ok   E9: resume() undoes a stop or a jam - every mark it left (the restart and unjam paths call it)
+ok   E9 break: refused on an occupied device (occupied), done on an empty one
+ok   E9 line_zero:pneuma:2 - held at its floor (0.000) for 2 gh, tagged to the window
+ok   E9 line_zero:sap:0 - emptied now to its floor 0.2
+ok   E9 line_zero:calm@dev:0 - the Censer's share gone until a Wright's service mends it (0.300 -> 0.000 -> 0.300)
+ok   E9 nerve_zero:@deck:1 - nerve on deck 2 at 0 for the hour, tagged
+ok   E9 stock_spoil:haem:2 - two units lost, tagged until the bank is back where it was
+ok   E9 stock_spoil: the tray, and 'all' - the device's own store (the Censer's six: 0.0 left)
+ok   E9 stock_spoil: the session's yield so far and the current flask
+ok   E9 stale: every what (ledger, lexicon, designs, hands, reel, home, reading, voice, face, alloc) - knowledge made stale, tagged; a stale reading or voice never brings her back to a device
+ok   E9 lockout:2 - refused for two game hours
+ok   E9 false_sum, freeze:census:1, shift_cut - applied and tagged
+ok   E9 '-' and '(step)' change nothing; an unknown key or a loot key is refused (unknown effect; a loot key (take_loot))
+ok   E9 take: a Haem Flask from the bank (the flask is its view), a bobbin from the tray, every ready vial (two of 50 ml), the whole tray, the hoard's thing by identity, her own crown
+ok   E9: no effect raised an alarm (F-5: the panel's raise_alarm is the one door) - 0 calls
+ok   E9: every tag carries until, by, dev, eff and t, and every effect behind it the same (27 tags)
+ok   F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind ['stop', 'line_zero:pneuma:2']
+ok   E9: 30 gh on, the tags whose effect is over are gone (the lockout's, the freeze's, the stale knowledge's, the mended Censer's, the hour's grounding, the looted trays') and those whose effect stands last: the Lung still stopped (deck 1, pneuma, rhythm), the Orrery jammed and the salter broken (deck 2), sap and pneuma not refilled, haem, ichor and resin not back, the false sum not flown, the shift still cut (['deck:1', 'deck:2', 'line:pneuma', 'line:rhythm', 'line:sap', 'stock:haem', 'stock:ichor', 'stock:reckon', 'stock:resin'])
+ok   E9: once undone (the Lung and the Orrery restarted, the shift clock restarted - resume(dev, hive=) - the lines and stocks back, the mission flown) every tag lapses its margin later; the broken salter's deck stays the player's until it regrows (['deck:1', 'deck:2', 'line:pneuma', 'line:rhythm', 'line:sap', 'stock:haem', 'stock:ichor', 'stock:reckon', 'stock:resin'] -> ['deck:2'])
+-- E9 the effects' windows and undo paths (integration 3.9, 2.2; CONTROLS 3.5, 8.1)
+ok   3.9 line_zero:calm@deck:0 - the Murmur's vein to deck 1 cut: deck 1's calm 0.396 -> 0.014, decks 2 and 3 kept (0.40, 0.40), tagged 4 gh on; mended, it comes back (0.386)
+ok   3.9 line_zero:mainspring@dev:0 - the bled pawl empties the tier's mainspring (st.w 0.8 -> 0.0), holds it there whatever winds it (0.0) until a Wright's service; then it winds again (0.5), the tag standing until it is back where it was
+ok   3.9 line_zero:pneuma:0 - emptied now (0.00), tagged while the Lung refills it (back at 0.6 after 3 gh), then the tag lapses - not a fixed hour and a half
+ok   3.9 line_zero:water - emptied or held, the cisterns stop at their drinking reserve (9.00 of 60 units), drinking never cut, no debt; the hold over, the Yoke fills them again (9.53)
+ok   3.9 shift_cut - the shift clock cut and tagged for as long as it stands (60 gh, not a fixed day); resume(dev, hive=) at the Somnarium restarts it and the tag lapses
+ok   3.9 nerve_zero - a restart at the Ganglion lifts the grounding before its hours are out
+-- E10 no dead ends (ECONOMY 2.12)
+ok   E10: the full table, 47 kinds, from the registry (47 rows)
+ok   E10: every key is a resource of integration 3.6 ([])
+ok   E10: every resource a tier-A kind uses is made by a tier-A kind or the hive's own hands, and every one it makes is used (by a kind, the units, the castes, the Cantor) - 53 resources
+ok   E10: every tier-B and tier-C kind's resources are made and used within a large hive ([])
+ok   E10: no resource a tier-A kind needs is made only by kinds a small hive may not build, but with a fallback ([]; the fallbacks: {'gel': 'vine', 'salt': 'palate', 'designs': "the Cantor's own plan", 'food': 'raids'})
+ok   E10: every old dead end has a sink now ({'gems': ['repairs', 'growth'], 'geodes': ['arbour', 'growth'], 'hoard': ['lexicon', 'lexicon'], 'known_places': ['lattice', 'lattice'], 'money': ['masks'], 'plates': ['throatway', 'repairs'], 'silk': ['crowns', 'repairs']})
+ok   E10: the live registry's makes and eats are all in the table ([] [])
+-- E11 the v1 beat unchanged (a recorded beat on a stand-in v1 hive, field for field)
+ok   E11: manager._hive_beat on a v1 hive = the recording, field for field (8 beats: power, lumen, reach, alarm, the calls in order; the drift, the escape, the power failure and its releases)
+ok   E11: the v2 beat and the settle refuse a v1 hive and change nothing; the API reads it as v1 does (its power 0.5, band dim, no levels message, no ledger)
+-- the v2 beat: 2.4's order, a game day on the plan's hive
+ok   the v2 beat runs in ECONOMY 2.4's order: settle > dark_moves > reach > cursor > step > advance > bg_hive > moves > decide > update > bg > stock > drift_and_escapes
+ok   a game day of the v2 beat on the plan's hive: nothing went wrong, the ledger settled every beat, the Cantor decided every beat of 50 s (10 events)
+ok   the v2 beat takes a junk dtc as none, and refuses a v1 hive
+-- D3 the lumen care reserve
+ok   D3: the reserve is N = 6 game hours of every deck's care load as if the halls were cold (0.032 pu -> 3.84 cells)
+ok   D3: every deck dark for 6 game hours, nothing generating: the frame let go; the cradles, the berth and the spring-held ward kept their women, every ward warm on the reserve all along (care fed 1.000 at worst; 1.15 of 4.84 cells left)
+ok   D3: the reserve spent, the powered care kinds let go at last (v1's semantics) - and the spring-held ward's women too, its halls cold with no cell left for its lamps (audit D3, plan WP-ECONZ (c)): none left in a cold care or comfort place on a dark deck (the dark decks' care load [0.0, 0.0, 0.0]), each in a lit pen (['h1:pen:4', 'h1:pen:5'])
+ok   D3: deck 1 dark - within 12.5 clock s (1 gh at most) its two healthy women in a berth went to the lit decks' berths ([['berth@2'], ['berth@2']]; hush [0.0, 0.0] - never a Hush Cradle with a berth free), the failing one set down by the frame to a cradle (['cradle@2']), the frame's other woman to a lit pen when no ward was left (deck [0]), and the one in the world given a Keeper's order to a berth ([{'id': 'd3_world', 'to': 'h1:berth:108', 'why': 'dark', 't': 5012.5, 'prio': 3}])
+ok   D3: only the comfort kinds' warmth is care (['cradle', 'sx_ward']): in cold halls with the cells at the reserve (1.20, the berth's alone) the Orrery's and the Bellows' heat get no care-first power and no cell - 0.200 cells spent, the berth's care
+ok   D3: lumen loot refused at the reserve and half a cell above it; above, only what lies over it (3 of 5; 7.70 cells left, the reserve 7.20) - and never more than the verb's own count (take:lumen_cell:1 gives 1)
+ok   D3/CONTROLS 3.8: gel only above its reserve (1.20), salt never while a care debt stands; view() shows above/reserve ({'lumen': True, 'water': True, 'gel': True, 'salt': False, 'haem': True})
+-- F1(1) a tag shows its fallback and never a relaxed gate
+ok   F1: a drought of the hive's own is care-critical (['water']); the same drought under the player's tag is not - its fallback flag says so instead (Drones carry water: {'tag': True, 'by': 'p'})
+ok   F1: a tag ends with its window (and the hold with it): the drought is the hive's own again
+ok   F1: a dark deck is care-critical until a tag stands behind it; a Wright's black start is its fallback either way, flagged as the player's work once tagged ({'tag': True, 'by': 'p', 'decks': [3]})
+ok   F1: a stopped heart and a care debt older than a day are care-critical, never under the player's tag
+-- F1(1) an effect on the trunk's power tags every deck it starves, for as long as it starves it
+ok   F1(1): the generator (deck 3) stopped by the player tags every deck the trunk feeds and line:power, each with the band it had (['deck:3', 'deck:1', 'deck:2', 'line:power'], ['full', 'full', 'full'])
+ok   F1(1): 30 gh with the stop standing - decks 1 and 2 starved (['dim', 'failed', 'full', 'release', 'shed']) and never once the hive's own drought (care-critical: [])
+ok   F1(1): after the restart every deck the stop left below its band stays tagged (80 deck-hours) until it is back, then the tag lapses (44 gh on); no deck was care-critical meanwhile ([])
+ok   F1(1): a jam and a lockout on one deck both stand behind its tag (['jam', 'lockout:0.2']); 3 gh on, the lockout over and the Dynamo still jammed, deck 3 is still the player's (['jam']); unjammed, the tag lapses
+-- the harness skeleton reads build_hive2's plan (its tuple-keyed grid, tiles and columns, its sets)
+ok   the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-keyed grid, tiles, columns and rooms dropped, sets sorted - and grows the same hive (build_hive2; 114 devices)
+ok   the tool refuses an --out in its own checkout or in any other git work tree (a .git on the way up: the main checkout, a worktree), and takes a scratch folder ([True, True, True, True])
+-- the v2 record (ECONOMY 1.3), the levels message (P-2), deck 0 (F-7)
+ok   init_eco: every v2 key of the hive record (ECONOMY 1.3), the decks from the plan
+ok   init_eco keeps what a record already has (a reload)
+ok   P-2: the levels message - every field, 0..1 in steps of 0.05, and the belts' speed in blocks a second (logistics.belt_speed, steps of 0.05) ({'t': 'hollow', 'kind': 'levels', 'hive': 'h1', 'pw': [0.95, 0.9, 0.95], 'band': ['full', 'full', 'full'], 'tq': 0.0, 'sap': 0.55, 'water': 0.45, 'pneuma': 0.5, 'haem': 0.65, 'gel': 0.35, 'serum': 0.5, 'resin': 0.25, 'belt': 0.0})
+ok   F-7: a surface device (the Maw, deck 0) reads deck 1's bank and lines; junk reads deck 1
+ok   needs(): the need vector, every value 0..1 (29 entries)
+ok   needs(): the torque need is full by the clock's day (06-22 h) and a fifth by night - (hour, need, want) [(6.0, 1.0, 1.0), (7.0, 1.0, 1.0), (22.0, 0.2, 0.2), (23.0, 0.2, 0.2), (1.0, 0.2, 0.2), (5.0, 0.2, 0.2), (7.0, 1.0, 1.0), (22.6, 0.2, 0.2)]
+ok   the v2 record is plain JSON (it saves and loads as it is)
+ok   a saved ledger with NaN and Infinity in it is made sane on the next beat (banks [0.972159, 0.976077, 0.0])
+ok   the hive's own counters (faces) stay its v1 keys; knowledge goes to study (study/learn); a stray key banks nothing
+ok   nothing went wrong ([])
+FAIL the suite ran in 5.73 s (< 3 s)
+
+1 FAILED
+  - the suite ran in 5.73 s (< 3 s)
+# rc=1  6s (after 0s in the queue)

@@ -1,0 +1,42 @@
+d6-lexicon test_hollow_registry rc=0 7s fails=0 
+d6-lexicon test_hollow_kind rc=1 8s fails=10 
+FAIL U4   'phrase' of mind.events never reached anyone in 19 scenes, nor in 90 s of REACH['phrase']
+FAIL U5   it makes food: 0.000 in 48 game hours
+FAIL U5   it makes tools: 0.000 in 48 game hours
+FAIL U5   it makes medicine: 0.000 in 48 game hours
+FAIL U5   fx hollow_where is named in its module and never sent in 19 scenes
+FAIL U5   no file under web/js names hollow_where: nobody will see it
+FAIL U6   a woman in it:  ['hive.devices.h1:lexicon:1.st.clue (new) {"plaques": [1, 2, 3, 0, 4]}']
+FAIL U6   stopped:  ['hive.devices.h1:lexicon:1.st.clue (new) {"plaques": [1, 2, 3, 0, 4]}']
+FAIL U-E  lexicon: 0.06512 a game hour; the row says 0.08 x 1 (a place): off by -18.6 %, allowed 2 %; economy.made reads 0.08 now
+FAIL lexicon (seed 1043816555): 122 ok, 9 failed, 4 skipped, 3.6 s (U4 0.93, U5 0.77, OWN 0.39)
+d6-lexicon test_hollow_panel rc=0 1s fails=0 
+d6-lexicon test_hollow_controls_fuzz rc=1 11s fails=5 
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL I-PREFIX ran on 0 prefixes (a table with a release sequence is among the kinds)
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d6-lexicon test_hollow_lines rc=0 0s fails=0 
+d6-lexicon test_hollow_captive_mind rc=0 7s fails=0 
+d6-lexicon test_hollow_words rc=0 13s fails=0 
+d6-lexicon test_hollow_factory_client rc=1 23s fails=2 
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['echo 0.0837 ms'])
+FAIL N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g the server makes (sc its body frames; ax by integration 3.8's rule, for ['dynamo']) - its origin and middle from the anchor unchanged 
+d6-lexicon test_hollow_people rc=0 55s fails=0 
+d6-lexicon test_hollow_chores rc=1 11s fails=1 
+FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (2 named; [])
+d6-lexicon test_hollow_devices rc=0 4s fails=0 
+d6-lexicon test_hollow_growth rc=1 158s fails=8 
+FAIL U6 the bloom cap under three (no Root Bloom): no growth planned - 'next: a fourth Labor Loom, the Loom Hall'
+FAIL U6 at most two queued (2)
+FAIL W1 a growth of a mimic into grow:mimic:1 (a loaded chunk, the player on the surface over it): paid, started, its record and hive['grown']
+FAIL W1 ... its blocks and tile in the world at once (block 0, tile None)
+FAIL W1 ... written as a Wright's tracked edit ([])
+FAIL W1 the bud steps to the browser on 0.05 steps: 0 ([] .. [])
+FAIL W1 the hollow_grow effect ([])
+FAIL W1 its tile pushed (hdev_state x0); the slot no longer a bud in the plan message
+d6-lexicon test_hollow_decks rc=2 0s fails=0 
+d6-lexicon test_hollow_economy rc=2 0s fails=0 
+d6-lexicon test_hollow_saves rc=2 0s fails=0 
+d6-lexicon test_hollow_site2 rc=2 0s fails=0 

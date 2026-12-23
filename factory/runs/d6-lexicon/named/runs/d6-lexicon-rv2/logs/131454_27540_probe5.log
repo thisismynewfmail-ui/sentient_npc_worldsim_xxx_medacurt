@@ -1,0 +1,27 @@
+# hrun d6-lexicon-rv2 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe5.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T13:14:54+00:00
+# start 2026-12-23T13:14:54+00:00 on light4
+===== log texts
+Subject Ada names the bread: 'crib'. Kept.
+bread routed to the gut.
+Absent from the tray: iron knife. Owner of record: a stranger.
+Absent from the tray: bandage. Owner of record: a stranger.
+Absent from the tray: coin purse. Owner of record: a stranger.
+It has set the ruby before her and wants a word for it. [{'i': 0, 'k': 'gem_ruby', 'n': 1, 'label': "ruby, a stranger's: vault, as bait"}, {'i': 1, 'k': 'bread', 'n': 1, 'label': "bread, Ada's: gut"}, {'i': 2, 'k': 'iron_knife', 'n': 1, 'label': "iron knife, Ada's: Wrights' studio"}]
+===== a silent hour: words listed, log
+Subject Ada gives no name for the ruby. The horn has waited.
+ruby routed to the vault, as bait.
+Subject Ada gives no name for the bread. The horn has waited.
+bread routed to the gut.
+6 answers listed
+===== salt the kitchen's salt: product on the tray, what it says and what happens
+[{'i': 0, 'k': 'salt', 'n': 1, 'label': "salt, a stranger's: hive's stores"}, {'i': 1, 'k': 'cheddar', 'n': 3, 'label': "cheddar, nobody's: gut"}, {'i': 2, 'k': 'ale', 'n': 1, 'label': "ale, nobody's: gut"}]
+{'day': 4, 'stores': 1} salt stock 6.0 7.0 ["Subject Ada names the salt: 'crib'. Kept.", "salt routed to the hive's stores."] [{'k': 'cheddar', 'n': 3}, {'k': 'ale', 'n': 1}]
+===== despair, panic: does she name things aloud?
+answer 0.0 0.0
+panic 0.0 0.0
+answer 0.0 0.0
+answer 0.0 0.0
+panic 0.0 0.0
+['It wants me to talk. After all this, it only wants me to talk.', "Well, that's been mended by someone who cared about it.", "I don't know what it's called! I don't know, I don't know!", "Every pocket's empty. Even my thread and needle.", 'The horn moved. It leaned. Did nobody see it lean?', "Mill Lane, then the pump, then left at the dyer's.", "We don't say good evening before six. You'd be laughed at.", 'Nobody says the high street. They say up top.', "Give me... a moment. It's gone to gravel.", 'Stop putting things in front of me! Stop it, stop it!', "Look at the grain in the bone. There's a river in it, if you squint."]
+# rc=0  2s (after 0s in the queue)

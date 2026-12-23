@@ -1,0 +1,69 @@
+# hrun d6-lexicon-v-merged light 600 :: python3 -B tests/test_hollow_panel.py --kind lexicon
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server-merged  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server-merged  queued 2026-12-23T11:17:27+00:00
+# start 2026-12-23T11:17:27+00:00 on light1
+== lexicon (sentient.hollow.dev_lexicon), seed 1043816555
+ok   lexicon has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_lexicon)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 2c58a58c, 39 widgets: {'bars': 1, 'button': 6, 'curve': 1, 'dial': 1, 'flow': 1, 'gauge': 2, 'lamp': 3, 'list': 3, 'lock': 1, 'log': 1, 'map': 1, 'meter': 2, 'note': 2, 'phrases': 2, 'readout': 3, 'ring': 1, 'section': 2, 'seq': 1, 'spark': 1, 'strip': 1, 'tray': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['dial', 'rest', 'speak', 'tap', 'water'], 'hive': ['rekey', 'restart', 'retune', 'unjam'], 'loot': ['take'], 'release': ['free'], 'sabotage': ['ov_open', 'ov_push', 'plug', 'salt', 'swap', 'wedge']}
+     effects: {'salt': 'stale:lexicon', 'swap': '(step)', 'plug': 'stop', 'wedge': 'jam', 'take': 'take:hoard', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+ok   care     dial.pace at None in held    -> ok 'It turns, and the machine eases.'; log ['A dial was turned down to 0.4']
+ok   care     rest      at None in held    -> ok 'The horn turns its bell to the wall. For an hour it asks nothing.'; log ['Horn averted for one hour. Subject Nera silent. Cause unknown.']
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   care     water     at None in held    -> ok 'She drinks it slowly, and nods.'; log ['Subject Nera took water. Voice improves by a hair.']
+FAIL loot     take      never offered
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+ok   sabotage ov_open   at None in tamper  -> ok 'The housing comes away; the governor lies bare.'; record lv 0.05 fx (step); log ['The governor housing was opened']
+ok   sabotage ov_push   at None in tamper  -> ok 'The governor grinds past its stop. Stand clear.'; record lv 0.0 fx None; log ['The governor is past its stop']
+ok   sabotage plug      at None in tamper  -> ok 'The bell chokes shut. It has stopped asking.'; alarm +0.03; record lv 0.05 fx stop; log ['Bore obstructed. The horn hears nothing.']
+ok   sabotage salt      at None in tamper  -> ok 'The horn coughs and goes grey. An hour of words is mud.'; record lv 0.05 fx stale:lexicon; log ['Record of the last hour does not parse. Every greeting is an oath.']
+ok   sabotage swap      at None in tamper  -> ok 'The plaques change places. The next 12 things go back up the chute.'; record lv 0.03 fx (step); log ['A lock was opened']
+ok   sabotage wedge     at None in tamper  -> ok 'The tray sticks halfway. Things begin to pile up behind it.'; alarm +0.06; record lv 0.05 fx jam; log ['Tray will not tip. Goods accumulate.']
+[hollow] a panel verb refused on lexicon (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 12}))
+ok   a creative (unseen) player: 2 sabotages answered Counter({'ok': 2}), no alarm, no record
+     [verbs 0.5 s]
+-- words
+ok   I-WORDS: 276 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 12678 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.128, 2), 'machine': (0.107, 2), 'hive': (0.056, 1), 'tamper': (0.113, 2), 'looks': (0.044, 1)}
+ok   live: the message after 5 s, held tab: 463 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 228 bytes <= 1536
+     [size 0.3 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.3 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+[hollow] a panel verb refused on lexicon (bad arg): 'swap' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on lexicon (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1043816555: {'verb': 380, 'ok': 221, 'out_offered': 681, 'work': 190, 'refused': 159, 'junk': 90, 'lever': 33, 'fill': 142, 'quiet': 65}
+     [walks 6.1 s]
+-- prefix
+ok   I-OUT: a way out is offered
+     [prefix 0.0 s]
+-- uexp
+     projected for the next game hour: {'hoarse': 0.08}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 7 offered verbs against their twins over their windows: nobody worse
+     [care 3.3 s]
+-- browser
+ok   the browser draws every widget of every tab (108; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (20 acts of 10 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.8 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== lexicon: 1 FAILED in 11.9 s
+FAILED ['lexicon']: 1 kinds in 11.9 s (lexicon)
+  FAILED: loot     take      never offered
+# rc=1  14s (after 0s in the queue)

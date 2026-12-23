@@ -1,0 +1,27 @@
+# hrun d6-lexicon-rv2 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe3.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T13:14:52+00:00
+# start 2026-12-23T13:14:53+00:00 on light4
+===== 60x with real-game steps of 3 clock s
+60.0 3.0 {'t1': 0.16} 0.096
+60.0 30.0 {'t1': 0.16} 0.096
+200.0 10.0 {'t1': 0.16} 0.0
+===== take with load; stacks; who the log names
+  arg 99 False bad 11
+  arg -1 False bad 11
+  arg 2.5 False bad 11
+  arg '0' False bad 11
+  arg 'x' False bad 11
+  arg None True ok 2
+  arg True False bad 3
+  arg nan False bad 3
+  arg [0] False bad 3
+  take 0: True It comes up off the tray into your hand. q 2 load 10 [('iron_knife', 1), ('apple', 1)]
+  take 0: True It comes up off the tray into your hand. q 1 load 9 [('apple', 1)]
+  take 0: True It comes up off the tray into your hand. q 0 load 8 []
+  take 0: False  q 0 load 8 []
+log [] None ['id', 'kind', 'a', 'f', 'stand', 'room', 'slots', 'occ', 'cfg', 'st', 'on', 'v', 'out', 't', 'deck', 'hall', 'chute', 'fp', 'proc', 'p', 'locks', 'sab', 'looks', 'body', 'g', 'svc_t', 'sat', 'mx', 'shown']
+===== her speech aloud
+['It wants me to talk. After all this, it only wants me to talk.', 'Now where did you find one of those?', 'Crib. We say crib. Anyone would tell you.', 'My knife, my keys, my coins... what would they want with my keys?', 'I had a slow aunt who asked less than you do.', "The iron knife? You'd ask for a gully, and mind your manners.", "Yes. It's a doorstop. It was always just a doorstop.", "Look at the grain in the bone. There's a river in it, if you squint.", 'Crib. We say crib. Anyone would tell you.', "That's a skimmer. For the cream. Everyone has one.", "Look at the grain in the bone. There's a river in it, if you squint.", "Look at the grain in the bone. There's a river in it, if you squint.", "We don't say good evening before six. You'd be laughed at.", "Three hours, they say. I've sat through longer sermons.", "Yes. It's a doorstop. It was always just a doorstop."]
+===== salt far: 40 real seconds of clicking
+salted 1 times in 40 s: {'a': 0.81812, 't1': 0.892}
+# rc=0  1s (after 1s in the queue)

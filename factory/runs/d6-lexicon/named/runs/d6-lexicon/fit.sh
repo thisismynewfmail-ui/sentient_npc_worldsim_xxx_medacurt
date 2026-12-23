@@ -1,0 +1,2 @@
+D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon
+cd $D/../devkit/demo/look && PYTHONDONTWRITEBYTECODE=1 timeout 900 python3 -B check_fit.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon/web/js/hollow/kind_lexicon.js /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon/web/js/hollow/pose_lexicon.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon --modes answer,lie,silence,struggle:1,hoarse:0:1,panic:1,despair:0:1 | cut -c1-200

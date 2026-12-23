@@ -1,0 +1,1227 @@
+// The devices gallery v2 (CLIENT 10.2, plan WP-27): pictures of every Hollow device kind the browser can draw, made with
+// the game's own modules and no game server - the real hub (hollow/index.js: the device manager v2, the crowd of stand-ins,
+// tethers, effects) over a tiny world, people placed and posed the game's way (a held woman is a HumanModel in pose 'hold'
+// with her kind's hold.k from poses.js, at the kind's seat or carried slot frame, her device's per-slot extras composed
+// into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the server's own spec.
+//
+//   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
+//        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--port 8831] [--dry-run]
+//
+// Writes into the out dir (never inside the repository: CLIENT 10.1 - refused with exit 2; no --out: os.tmpdir()/
+// hollow_devices_gallery, printed):
+//   <kind>.png          12 cells (3 x 4): occupied by day / in a hive night / night from another side; empty at night; the
+//                       working state up close (demo.st2, else demo.st); stand-ins at night (people removed: the crowd draws
+//                       the tile's lk looks); occupied at 30 m and at 70 m (the tier printed: L1, the beacons); close look by
+//                       day and at night (attachments); the hive's power failing (pw 0.1); a chore (a true-form Wright at the
+//                       kind's first service point, tend set: person.js poses it - with chores.js when it is on the tree)
+//   rows_<kind>.png     batched kinds: eight in a row (the batch path) with stand-ins, down the row from 4 m and from 40 m,
+//                       the frame's draw calls printed in the cell
+//   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place) at its peak, sent through the hub's
+//                       onFx with synthetic messages; a cell an effect drew nothing in says so
+//   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
+//                       (tests/hollowstand.py) with a woman held in every place; _failing (the vital floor eased her),
+//                       _empty, and for a panel v2 spec that has them _seq (a sequence mid-way), _lock (tumblers half-set),
+//                       _hold (a hold half-full)
+//   report.json         per kind: first build ms (with its geometry merge), static and far vertices, draws and triangles
+//                       near and far (D._drawStats, as test_hollow_factory_client reads them; and the device's groups
+//                       rendered alone: renderer.info), shader errors, programs, pixel coverage and glow hue (the Display
+//                       Stand's method), the largest glow step over 180 frames of power and state flips, the frame and
+//                       D.update ms with every kind built, crowd figures, each budget's pass or fail (kindMeta(k).budget)
+//   index.html          a contact sheet of every picture with its numbers, failures in red
+//   review.md           the reader's checklist: the content gate, a look section per kind, a box per cell (CLIENT 10.5)
+//   compare.json        with --compare: per cell an 8 x 8 average hash and a 64-bin luminance histogram against the earlier
+//                       run; cells more than 10 bits apart are flagged (also in index.html)
+// Exit: 0 clean; 1 browser errors; 2 a shader error or a budget exceeded.
+//
+// The registry, the women, the Hollow's units, the kinds' rows and the panels come from the server's own code (Python,
+// run as PYTHONDONTWRITEBYTECODE=1 python3 -B).
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const TOOL = 'hollow_devices_gallery';
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
+  if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
+  return a;
+}, []));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
+// Everything this tool writes goes outside the repository: its out dir, resolved against the working directory and through
+// any symlink, may not be the repository's root or under it - this checkout's, and for a worktree its main checkout's too
+// (every folder above holding a .git). One inside: exit 2 with a one-line reason, before anything is written. With no
+// --out it writes to os.tmpdir()/hollow_devices_gallery and says so; --dry-run prints the paths and stops.
+function realOf(p) {
+  let cur = path.resolve(p);
+  const rest = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
+    const up = path.dirname(cur);
+    if (up === cur) return path.resolve(p);
+    rest.unshift(path.basename(cur));
+    cur = up;
+  }
+}
+function repoRoots() {
+  const out = [realOf(ROOT)];
+  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
+  return out;
+}
+function insideRepo(p) {
+  const r = realOf(p);
+  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
+}
+function guardPaths(named) {
+  for (const [what, p] of named) {
+    const R = insideRepo(p);
+    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
+  }
+}
+const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(os.tmpdir(), TOOL));
+guardPaths([['out dir', out]]);
+console.log('out: ' + out);
+if (args['dry-run']) process.exit(0);
+fs.mkdirSync(out, { recursive: true });
+const port = +(args.port || 8831);
+const [CW, CH] = String(args.size || '512x384').split('x').map((v) => Math.max(160, Math.min(1600, Math.floor(+v || 0)))).concat([384]).slice(0, 2);
+const SHEETS = new Set(String(args.sheets && args.sheets !== true ? args.sheets : 'all').split(','));
+const wantSheet = (s) => SHEETS.has('all') || SHEETS.has(s);
+const KINDS_ARG = String(args.kinds && args.kinds !== true ? args.kinds : 'all');
+const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+
+// ---------------------------------------------------------------------------------------------- the server's data (Python)
+// The block registry, the clothes and items, four women (appearance and the tile look the server derives from it,
+// devices.look_of_app) and four of the Hollow's units in their true forms (a Wright, a Drone, a Keeper, the Cantor), every
+// kind's KindSpec row (deck, slots, live, crowned), and per kind a stand-in hive's device with a woman held in each place:
+// the server's own hold snapshot for each place (Devices.snap) and the panel (Devices.panel_spec) full, failing and empty.
+const PY = String.raw`
+import json, os, random, sys, traceback
+ROOT = sys.argv[1]
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+notes = []
+out = {"notes": notes}
+from sentient.world import blocks as B
+from sentient.items import clothing as C
+from sentient.items import items as I
+out["blocks"] = B.client_registry()
+out["clothes"] = C.client_templates()
+out["items"] = I.client_registry()
+from sentient.life.npc import make_npc, NPC
+from sentient.hollow import devices as D, kindspec as KS
+rng = random.Random(7)
+women = []
+for i, (cult, age) in enumerate([("neo", 24), ("elder", 31), ("hearth", 37), ("neo", 42)]):
+    d = make_npc(rng, "g%d" % i, None, None, culture=cult, sex="f", age=age, wealth_tier=2)
+    app = NPC(d).appearance()
+    women.append({"app": app, "look": D.look_of_app(app), "name": d["name"]})
+out["women"] = women
+units = {}
+try:
+    from sentient.hollow.units import make_alien
+    hv = {"id": "g1", "alien_name": "the choir"}
+    for caste in ("wright", "drone", "keeper", "cantor"):
+        d = make_alien(random.Random(11 + len(caste)), "u_" + caste, hv, caste, "neo", None, 4242)
+        units[caste] = NPC(d).appearance()
+except Exception as e:
+    notes.append("the Hollow's units: %r" % (e,))
+out["units"] = units
+kinds = {}
+for k, r in KS.SPECS.items():
+    kinds[k] = {"label": r.get("label"), "deck": [int(x) for x in (r.get("deck") or ())], "slots": int(r.get("slots") or 0),
+                "live": bool(KS.live(k)), "pose": r.get("pose"), "crowned": bool(r.get("crowned")),
+                "describe": r.get("describe"), "server": k in D.KINDS}
+out["kinds"] = kinds
+panels, snaps = {}, {}
+want = set(json.loads(sys.argv[2])) if len(sys.argv) > 2 and sys.argv[2] != "all" else None
+try:
+    import hollowstand as HS
+    H = HS.stand_h()
+    hive = HS.v1_hive(H)
+    viewer = getattr(H.s.player, "id", None)
+    for i, k in enumerate(sorted(kinds)):
+        if want is not None and k not in want:
+            continue
+        if k not in D.KINDS:
+            notes.append("%s: no server implementation on this tree - its panel is skipped" % k)
+            continue
+        try:
+            dev = HS.device(H, hive, k)
+            empty = HS.device(H, hive, k)
+            held = []
+            for s in range(int(dev.get("slots") or 0)):
+                w = HS.woman(H, "w_%s_%d" % (k, s), seed=100 + 7 * i + s, age=24.0 + (i + s) % 18)
+                HS.hold_in(H, hive, dev, w, s)
+                held.append(w)
+            spec = {"full": H.devices.panel_spec(hive, dev, viewer), "empty": H.devices.panel_spec(hive, empty, viewer)}
+            if held:
+                held[0].d["ahold"]["ease"] = "blood loss"
+                spec["failing"] = H.devices.panel_spec(hive, dev, viewer)
+                held[0].d["ahold"].pop("ease", None)
+            panels[k] = spec
+            snaps[k] = [{kk: vv for kk, vv in H.devices.snap(w).items() if kk != "at"} for w in held]
+        except Exception:
+            notes.append("%s: the stand-in panel failed: %s" % (k, traceback.format_exc(limit=3).strip().splitlines()[-1]))
+except Exception:
+    notes.append("the stand-in hive (tests/hollowstand.py) failed: %s" % traceback.format_exc(limit=3).strip().splitlines()[-1])
+out["panels"] = panels
+out["snaps"] = snaps
+print(json.dumps(out))
+`;
+function serverData(want) {
+  const r = spawnSync('python3', ['-B', '-c', PY, ROOT, want], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20,
+    env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
+  if (r.status !== 0) throw new Error('python failed:\n' + r.stderr);
+  if (r.stderr) process.stderr.write(r.stderr);
+  return JSON.parse(r.stdout);
+}
+
+// ---------------------------------------------------------------------------------------------- a static server for web/
+const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices</title>
+<link rel="stylesheet" href="/css/style.css">
+<script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script>
+<style>html, body { overflow: hidden; background: #000; margin: 0; } canvas#g { position: fixed; left: 0; top: 0; }</style>
+</head><body><canvas id="g"></canvas><div id="ui"></div></body></html>`;
+const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.html': 'text/html',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+function serve() {
+  const web = path.join(ROOT, 'web');
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (u === '/' || u === '/__hdev.html') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE); return; }
+    if (u === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    const f = path.normalize(path.join(web, u));
+    if (!f.startsWith(web) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise((ok, bad) => { srv.once('error', bad); srv.listen(port, '127.0.0.1', () => ok(srv)); });
+}
+
+// ============================================================================================== in the page
+// Everything below runs in Chromium (serialised by Playwright: it reads nothing of this file's scope). pageSetup builds
+// the world, the hub and every site once and leaves window.__G with the steps the driver calls one by one.
+async function pageSetup({ data, opt }) {
+  const THREE = await import('three');
+  const DV = await import('/js/hollow/devices.js');
+  const PM = await import('/js/person.js');
+  const { setReg } = await import('/js/reg.js');
+  const icons = await import('/js/icons.js');
+  const PZ = await import('/js/hollow/poses_all.js');
+  const SI = await import('/js/hollow/standins.js');
+  const DP = await import('/js/hollow/devpanel.js');
+  const G = window.__G = { notes: [], shaderErrors: [], firstBuild: {}, merges: {} };
+  let HUB = null;
+  try { HUB = await import('/js/hollow/index.js'); } catch (e) { G.notes.push('the hub (hollow/index.js) did not load (' + e.message + '): devices drawn without it'); }
+  G.chores = !!opt.chores;
+  if (G.chores) { try { await import('/js/hollow/chores.js'); } catch (e) { G.chores = false; G.notes.push('chores.js failed to load: ' + e.message); } }
+  icons.installIcons();
+  setReg({ clothes: data.clothes || {}, items: data.items || {}, blocks: data.blocks });
+  { const sp = await import('/js/sprites.js'); try { sp.initSprites({ clothes: data.clothes || {}, items: data.items || {}, blocks: data.blocks }, null); } catch (e) { console.warn('sprites', e); } }
+  const W = opt.w, Hh = opt.h, PW = 1280, PH = 860;
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+  // ---- which kinds: names, or groups (decks from the server's KindSpec rows; old/new from the client's v1 list)
+  const ALL = DV.DEVICE_KINDS.slice(), V1 = new Set(DV.V1_KINDS || ALL.filter((k) => DV.kindMeta(k).v1));
+  const deckOf = (k) => (data.kinds[k] && data.kinds[k].deck) || [];
+  const GROUPS = {
+    all: ALL, old: ALL.filter((k) => V1.has(k)), new: ALL.filter((k) => !V1.has(k)), live: ALL.filter((k) => data.kinds[k] && data.kinds[k].live),
+    deck1: ALL.filter((k) => deckOf(k).includes(1)), deck2: ALL.filter((k) => deckOf(k).includes(2)), deck3: ALL.filter((k) => deckOf(k).includes(3)),
+    every: ALL.filter((k) => [1, 2, 3].every((d) => deckOf(k).includes(d))),
+  };
+  const picked = new Set();
+  for (const w of opt.kinds.split(',').map((s) => s.trim()).filter(Boolean)) {
+    if (has(GROUPS, w)) GROUPS[w].forEach((k) => picked.add(k));
+    else if (ALL.includes(w)) picked.add(w);
+    else G.notes.push('--kinds ' + w + ': not a kind this browser draws (nor a group)');
+  }
+  const KINDS = ALL.filter((k) => picked.has(k));
+  for (const k of Object.keys(data.kinds)) if (!ALL.includes(k) && (picked.has(k) || opt.kinds === 'all')) G.notes.push(k + ': in the server registry but not drawn by this browser (no KIND entry)');
+  G.kinds = KINDS;
+
+  // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves)
+  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const reg = { blocks: data.blocks, items: data.items || {}, clothes: data.clothes || {} };
+  const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
+  const chunks = new Map();
+  const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const chunkAt = (x, z) => {
+    const k = (x >> 4) + ',' + (z >> 4);
+    let c = chunks.get(k);
+    if (!c) { c = { cx: x >> 4, cz: z >> 4, key: k, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {}, meshes: [], dirty: false }; chunks.set(k, c); }
+    return c;
+  };
+  const light = { now: [15, 7] };
+  const C3 = () => new THREE.Color();
+  const shared = { uDaylight: { value: 1 }, uMinLight: { value: 0.035 }, uFogNear: { value: 60 }, uFogFar: { value: 110 }, uHaze: { value: 0.0016 }, uCut: { value: 9999 },
+    uAmbColor: { value: C3() }, uSunColor: { value: C3() }, uSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uFogColor: { value: C3() },
+    uFogSun: { value: C3() }, uHazeDir: { value: new THREE.Vector3(0, 1, 0) } };
+  const world = {
+    chunks, listeners: [], loading: new Set(), materials: { shared },
+    chunk(cx, cz) { return chunks.get(cx + ',' + cz); },
+    get(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c && y >= 0 && y < H ? c.ids[idx(x, y, z)] : -1; },
+    getMeta(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c && y >= 0 && y < H ? c.meta[idx(x, y, z)] : 0; },
+    getTile(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.tiles[String(idx(x, y, z))] || null : null; },
+    lightAt() { return light.now; }, setCenter() {}, update() {},
+  };
+  const put = (x, y, z, name, meta = 0, tile = null) => { const c = chunkAt(x, z), i = idx(x, y, z); c.ids[i] = Math.max(0, idOf(name)); c.meta[i] = meta; if (tile) c.tiles[String(i)] = tile; };
+
+  // ---- the renderer, the scene, the stand-in game
+  const canvas = document.getElementById('g');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, Hh, false);
+  renderer.debug.checkShaderErrors = true;
+  renderer.debug.onShaderError = (gl, program, vs, fs) => {
+    let log = '';
+    try { log = (gl.getProgramInfoLog(program) || '') + ' ' + (gl.getShaderInfoLog(vs) || '') + ' ' + (gl.getShaderInfoLog(fs) || ''); } catch (e) { log = String(e); }
+    G.shaderErrors.push(log.trim().slice(0, 400) || 'a shader failed to compile');
+  };
+  try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); G.gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { G.gpu = '?'; }
+  const scene = new THREE.Scene();
+  const amb = new THREE.AmbientLight(0xffffff, 0.6), sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(4, 8, 3);
+  scene.add(amb, sun);
+  const cam = new THREE.PerspectiveCamera(45, W / Hh, 0.05, 900);
+  const sent = [];
+  const handlers = {};
+  let uiWin = null;
+  const game = { scene, camera: cam, renderer, world, reg,
+    entities: { map: new Map(), apps: new Map(), rt: 0, kick(id, name) { const e = this.map.get(id); if (!e) return false; e._kick = name; e._kickT = performance.now() / 1000; return true; } },
+    admin: { cutAt: () => Infinity, camOn: false, active: false },
+    ui: { find: (k) => (uiWin && uiWin.kind === k ? uiWin : null), close(w) { if (w && w.obj && w.obj.dispose) w.obj.dispose(); uiWin = null; }, notify() {}, isOpen: () => false, top: () => uiWin },
+    player: { pos: [0, 40, 0], dead: false, id: 'gallery' }, link: { send: (m) => sent.push(m) }, audio: null,
+    settings: { graphics: {}, gameplay: {}, controls: { keys: {} } }, env: { daylight: 1, clock: { tod: 0.5, bright_night: false } }, hives: [],
+    on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return () => {}; }, openWin() { return null; } };
+  const blockMats = new Map();
+  const blockMat = (name) => {
+    if (!blockMats.has(name)) { const b = reg.blocks[idOf(name)]; const c = b && b.color ? b.color : [60, 60, 60]; blockMats.set(name, new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255) })); }
+    return blockMats.get(name);
+  };
+  const floorMat = new THREE.MeshLambertMaterial({ color: 0x1d2420 });
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x2a1418 });
+  const boxAt = (x, y, z, w, h, d, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
+  // the anchor block's shape, roughly (the chunk mesher draws the real one)
+  const anchorMesh = (kind, x, y, z) => {
+    if (kind === "lexicon") return;
+    const name = 'hdev_' + kind, b = reg.blocks[idOf(name)], mat = blockMat(name), cx = x + 0.5, cz = z + 0.5;
+    const shape = b ? b.shape : 'carpet';
+    if (shape === 'carpet') boxAt(cx, y + 0.031, cz, 1, 0.0625, 1, mat);
+    else if (shape === 'stool') { boxAt(cx, y + 0.56, cz, 0.62, 0.1, 0.62, mat); boxAt(cx, y + 0.26, cz, 0.12, 0.52, 0.12, mat); }
+    else if (shape === 'chair') { boxAt(cx, y + 0.45, cz, 0.8, 0.1, 0.8, mat); boxAt(cx, y + 0.22, cz, 0.14, 0.44, 0.14, mat); }
+    else if (shape === 'chain') boxAt(cx, y + 0.5, cz, 0.08, 1, 0.08, mat);
+    else boxAt(cx, y + 0.5, cz, 1, 1, 1, mat);
+  };
+
+  // ---- sites: every kind occupied and empty, far apart (no other device, beacon or crowd figure within reach of a shot)
+  const FLOOR = 40, SP = 400;
+  const sites = {};
+  const meta = {};
+  const podium = (x, z, r = 6) => {
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) put(x + dx, FLOOR - 1, z + dz, 'hollow_deck');
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(2 * r + 1, 1, 2 * r + 1), floorMat);
+    fl.position.set(x + 0.5, FLOOR - 0.5, z + 0.5);
+    scene.add(fl);
+  };
+  // where the anchor goes: on the floor, or - a kind that hangs below its anchor (low < 0) - up in a ceiling slab, its
+  // lowest point just over the floor
+  const anchorY = (K) => (K.low < 0 ? FLOOR + Math.ceil(-K.low) : FLOOR);
+  const hangs = (K) => K.low < 0 && (!K.pick || !K.pick.length || Math.max(...K.pick.map((b) => b[4])) <= 0.5);
+  // how far the device reaches from its anchor's middle across the floor (its pick boxes; 0.8 m without any)
+  const reach = (K) => (K.pick && K.pick.length ? Math.max(...K.pick.map((b) => Math.max(Math.abs(b[0]), Math.abs(b[3]), Math.abs(b[2]), Math.abs(b[5])))) : 0.8);
+  const tileOf = (kind, i, occupied, st, extra = {}) => {
+    const M = DV.kindMeta(kind), nS = Math.min(16, Math.max(M.seats.length, (data.kinds[kind] || {}).slots || 0));
+    const nOcc = occupied ? Math.min(nS, Math.max(0, M.demo.occ === undefined ? nS : M.demo.occ)) : 0;
+    const occ = [], lk = [];
+    for (let s = 0; s < nS; s++) { const on = s < nOcc; occ.push(on ? kind + '_p' + s : null); lk.push(on ? data.women[s % data.women.length].look : null); }
+    return Object.assign({ type: 'hdev', kind, dev: 'g1:' + kind + ':' + i + (occupied ? '' : 'e'), v: 1, f: 0, occ, lk, pw: 0.85, st: st || {}, cfg: { glow: '#5dff8a' } }, extra);
+  };
+  const placeDevice = (kind, i, x, z, occupied, extra) => {
+    const M = DV.kindMeta(kind), y = anchorY(M);
+    podium(x, z);
+    if (hangs(M)) { put(x, y + 1, z, 'hollow_flesh'); boxAt(x + 0.5, y + 1.5, z + 0.5, 7, 1, 7, wallMat); }
+    if (kind === 'organ') boxAt(x + 0.5, y + 5, z + 1.6, 3, 10, 0.4, wallMat);      // (an alcove kind: its wall behind it)
+    const t = tileOf(kind, i, occupied, JSON.parse(JSON.stringify(M.demo.st || {})), extra);
+    put(x, y, z, 'hdev_' + kind, 0, t);
+    anchorMesh(kind, x, y, z);
+    return { x, y, z, tile: t };
+  };
+  KINDS.forEach((kind, i) => {
+    const x = 8 + i * SP;
+    meta[kind] = DV.kindMeta(kind);
+    sites[kind] = { occ: placeDevice(kind, i, x, 8, true), emp: placeDevice(kind, i, x, 8 + SP, false) };
+  });
+  // rows of the batched kinds (eight a row, the batch path), far from the rest
+  const ROWZ = 8 + 2 * SP, rows = {};
+  KINDS.forEach((kind, i) => {
+    const M = meta[kind];
+    if (!M.batch) return;
+    const box = M.pick && M.pick.length ? M.pick.reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[3])], [0, 0]) : [-0.5, 0.5];
+    const pitch = Math.max(1, Math.ceil(box[1] - box[0] + 0.3));
+    const x0 = 8 + i * SP, list = [];
+    for (let j = 0; j < 8; j++) {
+      const x = x0 + j * pitch;
+      for (let dz = -4; dz <= 4; dz++) put(x, FLOOR - 1, ROWZ + dz, 'hollow_deck');
+      const t = tileOf(kind, 100 + j, true, JSON.parse(JSON.stringify(M.demo.st || {})));
+      put(x, anchorY(M), ROWZ, 'hdev_' + kind, 0, t);
+      anchorMesh(kind, x, anchorY(M), ROWZ);
+      list.push([x, anchorY(M), ROWZ]);
+    }
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(8 * pitch + 10, 1, 9), floorMat);
+    fl.position.set(x0 + 3.5 * pitch + 0.5, FLOOR - 0.5, ROWZ + 0.5);
+    scene.add(fl);
+    rows[kind] = { list, pitch };
+  });
+  // every kind together, on a ring (the frame and D.update with every kind built; the crowd's figures)
+  const RINGZ = 8 + 3 * SP, RINGX = 8, RR = Math.max(10, Math.ceil(KINDS.length * 4.5 / (2 * Math.PI)));
+  podium(RINGX, RINGZ, RR + 6);
+  const ring = [];
+  KINDS.forEach((kind, i) => {
+    const a = i / Math.max(1, KINDS.length) * Math.PI * 2, x = RINGX + Math.round(Math.sin(a) * RR), z = RINGZ + Math.round(Math.cos(a) * RR);
+    const M = meta[kind], y = anchorY(M);
+    if (hangs(M)) put(x, y + 1, z, 'hollow_flesh');
+    put(x, y, z, 'hdev_' + kind, 0, tileOf(kind, 200 + i, true, JSON.parse(JSON.stringify(M.demo.st || {}))));
+    ring.push([kind, x, y, z]);
+  });
+  // the fx stage: one place an effect, with a device of the kind that owns it where this browser draws that kind
+  const FXZ = 8 + 4 * SP;
+  const FX = [
+    ['hollow_arc', 'ignition', {}, 0.6], ['hollow_peal', 'carillon', { seq: [0, 2, 1, 3], pat: 'call' }, 1.6], ['hollow_haze', 'censer', { on: 1 }, 30],
+    ['hollow_startle', 'carousel', { slot: 0 }, 0.4], ['hollow_capsule', null, { id: 'cap1', dur: 8, cargo: 'person', nid: 'n_cap' }, 4],
+    ['hollow_bobbin', 'spinneret', {}, 0.8], ['hollow_flask', 'orrery', { k: 'haem_flask' }, 0.6], ['hollow_heart', 'inmost', { what: 'shock' }, 0.4],
+    ['hollow_strike', 'lung', {}, 0.5], ['hollow_scream', 'ganglion', { deck: 1 }, 0.5], ['hollow_seen', 'vigil', {}, 0.6], ['hollow_missing', 'tally', {}, 0.6],
+    ['hollow_vent', null, { k: 'sap' }, 0.8], ['hollow_jam', 'stepmill', {}, 0.5], ['hollow_grow', null, { kind: 'carousel' }, 0.8],
+    ['hollow_gem', 'frame', { k: 'gem_emerald' }, 0.5], ['hollow_chord', 'organ', { n: 3 }, 0.6], ['hollow_crack', 'cocoon', {}, 0.4], ['hollow_pulse', 'loom', {}, 0.4],
+  ];
+  const fxSites = [];
+  FX.forEach(([fk, kind, fields, peak], i) => {
+    const x = 8 + i * 60, z = FXZ;
+    podium(x, z, 5);
+    const drawn = kind && ALL.includes(kind);
+    let at = [x, FLOOR, z];
+    if (drawn) { const M = DV.kindMeta(kind); at = [x, anchorY(M), z]; put(x, at[1], z, 'hdev_' + kind, 0, tileOf(kind, 300 + i, false, JSON.parse(JSON.stringify(M.demo.st || {})))); anchorMesh(kind, x, at[1], z); }
+    fxSites.push({ fk, kind, fields, peak, at, dev: drawn });
+  });
+
+  // ---- the hub over the world (devices, crowd, tethers, effects), as the game makes it
+  let hub = null, D = null;
+  try { hub = HUB ? new HUB.Hollow(game) : null; } catch (e) { G.notes.push('the hub failed to build: ' + e.message); }
+  D = hub && hub.devices ? hub.devices : new DV.DeviceVisuals(game, null);
+  game.hollow = hub;
+  G.hub = !!hub;
+  // (the first build of each kind and its geometry merges, timed where the manager does them)
+  const build0 = D._buildVis.bind(D), merge0 = D._mergeKind.bind(D);
+  D._buildVis = (dev) => { const cold = !D._kgeo[dev.kv], t = performance.now(); build0(dev); const ms = performance.now() - t; if (!G.firstBuild[dev.kind]) G.firstBuild[dev.kind] = { ms: +ms.toFixed(2), withKg: cold }; };
+  D._mergeKind = (kv) => { const t = performance.now(); merge0(kv); const ms = performance.now() - t; G.merges[kv] = +((G.merges[kv] || 0) + ms).toFixed(2); };
+  for (const c of chunks.values()) D.onChunk(c);
+  if (hub && hub._chunkTiles) for (const c of chunks.values()) hub._chunkTiles(c);
+
+  // ---- the people: a HumanModel a held place, an entity as entities.js keeps one
+  const people = [];
+  const V = new THREE.Vector3();
+  const posesOf = (kind, s) => SI.poseOfSlot(meta[kind] ? meta[kind].pose : null, s);
+  const mkPerson = (app, id, hold, last, list = people) => {
+    const model = new PM.HumanModel(app);
+    const obj = new THREE.Group();
+    obj.add(model.group);
+    scene.add(obj);
+    const e = { id, model, obj, pos: [0, 0, 0], last: Object.assign({ type: 'npc', name: app.first || 'Mara', expr: ['scared', 0.45], anim: 'idle', pose: 'hold' }, last || {}), _hold: null, raw: hold };
+    if (hold) e.last.hold = hold;
+    game.entities.map.set(id, e);
+    game.entities.apps.set(id, app);
+    if (list) list.push(e);
+    return e;
+  };
+  const seatPlace = (e) => {
+    const h = e.raw, dev = h && D.devAt(h.at[0], h.at[1], h.at[2]);
+    if (!dev) return false;
+    const yaw = D.seatOf(dev, h.s | 0, V);
+    if (yaw === null || yaw === undefined) return false;
+    e.pos = [V.x, V.y, V.z]; e.yaw = yaw; e.obj.position.copy(V); e.obj.rotation.y = yaw;
+    return true;
+  };
+  const addOccupants = (kind, at, tile) => {
+    const M = meta[kind], snaps = (data.snaps && data.snaps[kind]) || [];
+    const crowned = !!(data.kinds[kind] && data.kinds[kind].crowned);
+    tile.occ.forEach((id, s) => {
+      if (!id) return;
+      const sn = snaps[s] || {};
+      const k = posesOf(kind, s) || sn.k;
+      if (!k) return;
+      const mode = M.standin && M.standin.on ? M.standin.on : 'endure';
+      const hold = Object.assign({}, sn, { k, m: mode, at: at.slice(), s, f: 0, sg: 0, sa: 0.15, ey: 1 });
+      const app = data.women[s % data.women.length].app;
+      const e = mkPerson(app, id, hold, crowned ? { crown: [0.85, 0.12] } : null);
+      seatPlace(e);
+    });
+  };
+  for (const kind of KINDS) { const s = sites[kind].occ; addOccupants(kind, [s.x, s.y, s.z], s.tile); }
+  // the units at their chores (one per kind, shown only in that cell)
+  const workers = {};
+
+  // ---- light: day, or the hive's night (lumen nodes: block light 9) - the world's uniforms, the people's and the stage's
+  const PL = PM.PERSON_LIGHT;
+  let night = false;
+  const setLight = (isNight) => {
+    night = isNight;
+    light.now = isNight ? [0, 9] : [15, 7];
+    game.env.daylight = isNight ? 0.12 : 1.1;
+    shared.uDaylight.value = isNight ? 0.12 : 1.1;
+    shared.uAmbColor.value.setRGB(...(isNight ? [0.06, 0.08, 0.1] : [0.52, 0.57, 0.66]), THREE.LinearSRGBColorSpace);
+    shared.uSunColor.value.setRGB(...(isNight ? [0.02, 0.02, 0.03] : [0.62, 0.58, 0.52]), THREE.LinearSRGBColorSpace);
+    shared.uFogColor.value.setRGB(...(isNight ? [0.015, 0.02, 0.02] : [0.62, 0.72, 0.82]), THREE.LinearSRGBColorSpace);
+    scene.background = new THREE.Color(...(isNight ? [0.008, 0.012, 0.012] : [0.55, 0.68, 0.82]));
+    scene.fog = new THREE.Fog(scene.background.clone(), shared.uFogNear.value, shared.uFogFar.value * 1.6);
+    amb.intensity = isNight ? 0.12 : 0.6; sun.intensity = isNight ? 0.08 : 0.9;
+    floorMat.color.setHex(isNight ? 0x0c100e : 0x2a332e);
+    PL.uSunDir.value.set(...(isNight ? [0.3, 0.7, -0.4] : [-0.35, 0.8, 0.45])).normalize();
+    PL.uSunColor.value.setRGB(...(isNight ? [0.3, 0.36, 0.55] : [1.0, 0.95, 0.88]));
+    PL.uAmbColor.value.setRGB(...(isNight ? [0.2, 0.24, 0.36] : [0.78, 0.84, 0.95]));
+    PL.uDirect.value = isNight ? 0.25 : 0.75;
+    D._valT = 0;
+  };
+  // the light at a person as entities.js works it out (sky and block light at the body, the daylight)
+  const personLight = () => {
+    const L = light.now, dl = game.env.daylight;
+    const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + dl * 0.98), blk = Math.pow(L[1] / 15, 1.5);
+    const torch = blk > 0.05 ? Math.min(1, blk / (blk + sky * 1.3 + 0.05)) : 0;
+    return [Math.max(0.06, Math.min(1.15, Math.max(sky * 1.12, blk * 0.95, 0.06))), torch];
+  };
+
+  // ---- one frame, entities.js's order for each person, then the hub
+  let T = 0;
+  const CP = [0, 0, 0], CR = { y: 0 };
+  const stepPerson = (e, dt) => {
+    if (!game.entities.map.has(e.id)) { e.obj.visible = false; return; }
+    e.obj.visible = true;
+    const s = e.last, raw = e.raw;
+    let hold = null;
+    if (raw) {
+      const Hd = e._hold || (e._hold = {});
+      const hx = hub && hub.holdExtras ? hub.holdExtras(raw) : null;
+      for (const k in Hd) if (Hd[k] !== undefined && !has(raw, k) && !(hx && has(hx, k))) Hd[k] = undefined;
+      if (hx) for (const k in hx) if (has(hx, k) && !has(raw, k)) Hd[k] = hx[k];
+      for (const k in raw) if (has(raw, k)) Hd[k] = raw[k];
+      if (e._kick && T - e._kickT0 < 3) { Hd.kick = e._kick; Hd.ka = T - e._kickT0; } else { Hd.kick = null; Hd.ka = -1; }
+      hold = Hd;
+      if (e.model.holdPlace) e.model.holdPlace(hold, dt);
+      if (hub && hub.carriedFrame && hub.carriedFrame(hold, CP, CR)) { e.pos = [CP[0], CP[1], CP[2]]; e.yaw = CR.y; }
+      else seatPlace(e);
+      e.obj.position.set(e.pos[0], e.pos[1], e.pos[2]);
+      e.obj.rotation.y = e.yaw;
+      // the crowd draws her beyond her kind's crowd radius (4 m of hysteresis), as entities.js decides it
+      const dist = cam.position.distanceTo(e.obj.position);
+      const draws = !!(hub && hub.crowdDraws && hub.crowdDraws(hold));
+      const R = draws && hub.crowdRadius ? hub.crowdRadius(hold) : 28;
+      if (!draws) e._crowd = false;
+      else if (!e._crowd && dist > R + 4) e._crowd = true;
+      else if (e._crowd && dist <= R) e._crowd = false;
+      e.model.group.visible = !e._crowd && !!e._shown;
+    }
+    const [lf, torch] = personLight();
+    e.model.setLight(lf, torch);
+    const speed = hold ? (PZ.holdSpeed ? PZ.holdSpeed(hold, e.model) : null) : null;
+    const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
+    e.model.update(dt, Object.assign({}, s, { speed: speed ?? 0, yaw: e.yaw || 0, look: null }, hold ? { hold } : null, tendT ? { tendT } : null),
+      { worldPos: e.obj.position, dist: cam.position.distanceTo(e.obj.position) });
+    if (hold && !e._crowd) { e._shown = true; e.model.group.visible = true; }
+  };
+  const step = (n, dt = 1 / 30) => {
+    for (let i = 0; i < n; i++) {
+      T += dt;
+      for (const e of people) stepPerson(e, dt);
+      for (const k in workers) stepPerson(workers[k], dt);
+      if (hub) hub.update(dt, cam); else D.update(dt, cam);
+    }
+  };
+  const look = (tgt, dist, az, el) => {
+    cam.position.set(tgt[0] + Math.sin(az) * Math.cos(el) * dist, tgt[1] + Math.sin(el) * dist, tgt[2] - Math.cos(az) * Math.cos(el) * dist);
+    cam.lookAt(tgt[0], tgt[1], tgt[2]);
+    cam.updateMatrixWorld();
+  };
+  const grab = () => { const c = document.createElement('canvas'); c.width = W; c.height = Hh; c.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0, W, Hh, 0, 0, W, Hh); return c; };
+  const shot = (tgt, dist, az, el, n = 8) => { look(tgt, dist, az, el); step(n); renderer.render(scene, cam); return grab(); };
+  const sheet = (cells, cols) => {
+    const rowsN = Math.ceil(cells.length / cols), c = document.createElement('canvas');
+    c.width = W * cols; c.height = Hh * rowsN;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    cells.forEach((cc, i) => {
+      const x = (i % cols) * W, y = Math.floor(i / cols) * Hh;
+      g.drawImage(cc.c, x, y);
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, y, W, 18);
+      g.fillStyle = cc.bad ? '#ff8080' : '#e8f0e8'; g.font = '12px monospace'; g.fillText(cc.label.slice(0, Math.floor(W / 7.2)), x + 5, y + 13);
+    });
+    return c.toDataURL('image/png');
+  };
+  const devAt = (p) => D.devAt(p[0], p[1], p[2]);
+  const setTile = (p, patch) => {
+    const dev = devAt(p);
+    if (!dev) return;
+    const t = Object.assign(D._tileOf(dev), patch, { v: dev.v + 1 });
+    const m = { t: 'hdev_state', pos: p.slice(), tile: t };
+    if (hub && hub.onDeviceState) hub.onDeviceState(m); else D.onState(m);
+  };
+  const hideAll = (on) => { for (const e of people) if (on) game.entities.map.delete(e.id); else game.entities.map.set(e.id, e); };
+  // what the device draws when it is drawn alone (every other object hidden): the renderer's own count
+  const alone = (dev) => {
+    if (!dev || !dev.vis) return { draws: 0, tris: 0 };
+    const keep = new Set([dev.vis.grp, dev.vis.att]);
+    const saved = [];
+    for (const o of scene.children) { if (o === D.group || o.isLight) continue; saved.push([o, o.visible]); o.visible = false; }
+    for (const o of D.group.children) { if (keep.has(o)) continue; saved.push([o, o.visible]); o.visible = false; }
+    renderer.render(scene, cam);
+    const r = { draws: renderer.info.render.calls, tris: renderer.info.render.triangles };
+    for (const [o, v] of saved) o.visible = v;
+    return r;
+  };
+  // the Display Stand's method (map_tests 7.5): the cell drawn with the device and without it - the pixels it changes
+  // (any channel by more than 24) and the hue of the light it adds over those no channel clips
+  const pixels = (dev) => {
+    if (!dev || !dev.vis) return { coverage: 0, hue: -1, n: 0 };
+    const gl = renderer.getContext(), Wd = gl.drawingBufferWidth, Hd = gl.drawingBufferHeight;
+    const rd = () => { renderer.render(scene, cam); const b = new Uint8Array(Wd * Hd * 4); gl.readPixels(0, 0, Wd, Hd, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+    const objs = [dev.vis.grp, dev.vis.att];
+    const a = rd(); const was = objs.map((o) => o.visible); objs.forEach((o) => { o.visible = false; }); const b = rd(); objs.forEach((o, i) => { o.visible = was[i]; });
+    let n = 0, sr = 0, sg = 0, sb = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const dr = a[i] - b[i], dg = a[i + 1] - b[i + 1], db = a[i + 2] - b[i + 2];
+      if (Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db)) > 24) { n++; if (Math.max(a[i], a[i + 1], a[i + 2]) < 250) { sr += dr; sg += dg; sb += db; } }
+    }
+    const r_ = Math.max(0, sr), g_ = Math.max(0, sg), b_ = Math.max(0, sb), mx = Math.max(r_, g_, b_), mn = Math.min(r_, g_, b_), dd = mx - mn;
+    const hue = dd <= 0 ? -1 : (mx === r_ ? 60 * (((g_ - b_) / dd + 6) % 6) : mx === g_ ? 60 * ((b_ - r_) / dd + 2) : 60 * ((r_ - g_) / dd + 4) + 360) % 360;
+    return { coverage: +(n / (Wd * Hd)).toFixed(4), hue: Math.round(hue), n };
+  };
+  const hexHue = (hex) => {
+    const v = parseInt(String(hex).slice(1), 16), r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), dd = mx - mn;
+    if (dd <= 0) return -1;
+    return Math.round((mx === r ? 60 * (((g - b) / dd + 6) % 6) : mx === g ? 60 * ((b - r) / dd + 2) : 60 * ((r - g) / dd + 4)) % 360);
+  };
+  // every glow a device draws (its meshes' own strengths and its lit glow), for the light rule's frame-to-frame step
+  const glows = (dev) => {
+    const out = [];
+    if (!dev || !dev.vis) return out;
+    const walk = (o) => { const dv = o.userData && o.userData.dv; if (dv) for (const k of ['uI', 'uGlowI']) if (typeof dv[k] === 'number') out.push([dv, k]); for (const c of o.children) walk(c); };
+    walk(dev.vis.grp); walk(dev.vis.att);
+    if (dev.u && typeof dev.u.uGlowI === 'object' && dev.u.uGlowI && typeof dev.u.uGlowI.value === 'number') out.push([dev.u.uGlowI, 'value']);
+    return out;
+  };
+  const midOf = (p, up) => [p.x + 0.5, p.y + up, p.z + 0.5];
+
+  // ---------------------------------------------------------------------------------------------- one kind's sheet
+  G.sheet = async (kind) => {
+    const M = meta[kind], so = sites[kind].occ, se = sites[kind].emp;
+    const ao = [so.x, so.y, so.z], ae = [se.x, se.y, se.z];
+    const [up, dist, el, az, az2] = M.view, dt = M.detail;
+    const info = { kind, tier: M.tier, v1: M.v1, stub: M.stub, batch: M.batch, budget: M.budget, lod: M.lod, cells: [], notes: [] };
+    const cells = [];
+    const add = (c, label, bad) => { cells.push({ c, label, bad }); info.cells.push({ label, bad: !!bad }); };
+    const dev0 = () => devAt(ao);
+    const det = [so.x + 0.5 + dt[0], so.y + dt[1], so.z + 0.5 + dt[2]];
+    const errs0 = D._errs.size;
+    // 1-3 occupied: day, night, another side at night
+    setLight(false); step(30);
+    add(shot(midOf(so, up), dist, az, el, 40), kind + ' occupied - day');
+    setLight(true);
+    add(shot(midOf(so, up), dist, az, el, 30), kind + ' occupied - hive night');
+    add(shot(midOf(so, up), dist * 0.85, az2, el + 0.1, 20), kind + ' occupied - night, another side');
+    // the occupants as drawn (live model or crowd figure) and the seated check of the echo (WP-09: never a stock kneel)
+    info.people = people.filter((e) => e.raw && e.raw.at[0] === so.x && e.raw.at[2] === so.z).map((e) => ({ id: e.id, k: e.raw.k, m: e.raw.m, crowd: !!e._crowd, shown: e.model.group.visible }));
+    // coverage and glow hue at night, from the view of cell 2
+    look(midOf(so, up), dist, az, el); step(4);
+    const px = pixels(dev0());
+    const pal = (DV.kindDef(kind) || {}).palette, declared = typeof pal === 'string' && /^#[0-9a-f]{6}$/i.test(pal) ? pal : null;
+    const dh = !declared ? null : px.hue < 0 ? 180 : Math.min(Math.abs(px.hue - hexHue(declared)), 360 - Math.abs(px.hue - hexHue(declared)));
+    info.pixels = Object.assign({}, px, { declared, glow: (dev0() && dev0().look && dev0().look.hue) || null, hueDiff: dh, coverageOk: px.coverage > 0.005,
+      hueOk: declared ? dh <= 25 : null });
+    // 4 empty at night
+    add(shot(midOf(se, up), dist, az, el, 30), kind + ' empty - night');
+    // 5 the working state up close (demo.st2, else demo.st)
+    const st2 = M.demo && M.demo.st2 && typeof M.demo.st2 === 'object' ? M.demo.st2 : null;
+    if (st2) setTile(ao, { st: JSON.parse(JSON.stringify(st2)) });
+    setLight(false);
+    add(shot(det, dt[3], dt[4], dt[5], st2 ? 60 : 20), kind + ' working state, close (' + (st2 ? 'demo.st2' : 'demo.st: no st2') + ')');
+    if (st2) { setTile(ao, { st: JSON.parse(JSON.stringify(M.demo.st || {})) }); step(20); }
+    // 6 stand-ins at night: the live people gone from the snapshot - the crowd draws the tile's looks
+    setLight(true);
+    hideAll(true);
+    step(10);
+    const c6 = shot(midOf(so, up), dist, az, el, 50);
+    const S = hub && hub.standins;
+    const drawnAs = S && S.drawn ? [...S.drawn.entries()].filter(([k]) => k.startsWith(dev0() ? dev0().key + ':' : '#')).map(([, v]) => v) : [];
+    const want = so.tile.occ.filter(Boolean).length;
+    info.standins = { places: want, drawn: drawnAs, figures: S && S.crowd ? S.crowd.used : null };
+    add(c6, kind + ' stand-ins at night (' + drawnAs.filter((v) => v === 'standin').length + '/' + want + ' figures)', want > 0 && drawnAs.filter((v) => v === 'standin').length < want);
+    hideAll(false);
+    step(10);
+    // 7, 8 occupied at 30 m and at 70 m (the tier it is at printed)
+    const L = M.lod;
+    add(shot(midOf(so, up), 30, az - 0.3, 0.18, 40), kind + ' occupied - 30 m (tier ' + (dev0() ? dev0().tierN : '?') + ')');
+    add(shot(midOf(so, up), 70, az - 0.3, 0.12, 45), kind + ' occupied - 70 m (tier ' + (dev0() ? dev0().tierN : '?') + ', ' + (D.imp ? D.imp.n : 0) + ' beacons)');
+    // 9, 10 close look, day and night
+    setLight(false);
+    add(shot(det, dt[3], dt[4], dt[5], 30), kind + ' close look - day');
+    setLight(true);
+    add(shot(det, dt[3], dt[4], dt[5], 20), kind + ' close look - night');
+    // budgets as test_hollow_factory_client reads them: near (L0) and far (L1, between full and any), and drawn alone
+    look(midOf(so, up), dist, az, el); step(20);
+    const d0 = dev0();
+    if (d0) {
+      info.near = Object.assign(D._drawStats(d0), { tier: d0.tierN }, { gpu: alone(d0) });
+      const kv = d0.kv, kg = D._kg(kv), kf = D._kg(kv, 0.45);
+      let sv = 0, fv = 0;
+      for (const m in (kg && kg.base) || {}) sv += kg.base[m].attributes.position.count;
+      for (const p in kf || {}) for (const m in kf[p]) fv += kf[p][m].attributes.position.count;
+      info.staticVerts = sv; info.farVerts = M.far ? fv : null;
+      look(midOf(so, up), (L.full + L.any) / 2, az, 0.12); step(30);
+      info.far = Object.assign(D._drawStats(d0), { tier: d0.tierN }, { gpu: alone(d0) });
+    }
+    // 11 the hive's power failing: two frames a beat apart (no strobing: compared by the reader)
+    look(midOf(so, up), dist, az, el); step(10);
+    setTile(ao, { pw: 0.1 });
+    add(shot(midOf(so, up), dist, az, el, 45), kind + ' hive power failing (pw 0.1)');
+    setTile(ao, { pw: 0.85 }); step(20);
+    // the light rule: the largest glow step over 180 frames of power and state flips (every glow, every frame)
+    {
+      const d = dev0();
+      let maxStep = 0;
+      const offSt = Object.assign({}, M.demo.st || {}, { on: 0, hum: 0, flow: 0, busy: 0, spin: 0, glyphs: 0 });
+      let prev = null;
+      for (let f = 0; f < 180; f++) {
+        if (f % 30 === 0) { const r = f / 30; setTile(ao, { pw: r % 2 ? 0.08 : 0.85, st: JSON.parse(JSON.stringify(r % 3 === 1 ? offSt : (M.demo.st || {}))) }); }
+        step(1);
+        const g = glows(devAt(ao) || d).map(([o, k]) => o[k]);
+        if (prev && prev.length === g.length) for (let i = 0; i < g.length; i++) maxStep = Math.max(maxStep, Math.abs(g[i] - prev[i]));
+        prev = g;
+      }
+      setTile(ao, { pw: 0.85, st: JSON.parse(JSON.stringify(M.demo.st || {})) });
+      step(20);
+      info.lightStep = +maxStep.toFixed(3);
+      info.lightOk = maxStep <= 0.25;
+    }
+    // 12 a chore: a true-form Wright at the kind's first service point (tend set; its pose person.js's)
+    {
+      const K = DV.kindDef(kind), svc = K && K.service && typeof K.service === 'object' ? K.service : null;
+      const job = svc ? (Object.keys(svc).find((j) => j !== '_') || '_') : 'inspect';
+      const row = svc ? svc[job] || svc._ : null;
+      const d = dev0();
+      const pt = Array.isArray(row) && Array.isArray(row[1]) ? [so.x + 0.5 + row[1][0], so.y + row[1][1], so.z + 0.5 + row[1][2]] : d ? [d.mid.x, d.mid.y, d.mid.z] : [so.x + 0.5, so.y + 1, so.z + 0.5];
+      const mid = d ? [d.mid.x, d.mid.z] : [so.x + 0.5, so.z + 0.5];
+      let dx = pt[0] - mid[0], dz = pt[2] - mid[1];
+      const dl = Math.hypot(dx, dz);
+      if (dl < 0.2) { dx = 0; dz = -1; } else { dx /= dl; dz /= dl; }
+      // (it stands at arm's length from the work point - outside the device's footprint when the point is its middle)
+      const off = row ? 0.6 : reach(M) + 0.45 - Math.hypot(pt[0] - mid[0], pt[2] - mid[1]);
+      const ux = pt[0] + dx * Math.max(0.6, off), uz = pt[2] + dz * Math.max(0.6, off);
+      const app = data.units.wright || data.units.drone || data.units.keeper || data.women[0].app;
+      const wk = workers[kind] = workers[kind] || mkPerson(app, kind + '_worker', null, { anim: 'work', al: 1, cst: 'wright', expr: ['neutral', 0], pose: null,
+        tend: { k: kind, j: job, at: ao.slice() } }, null);                // (a worker, not one of the held: stepped in its own list)
+      game.entities.map.set(wk.id, wk);
+      wk.pos = [ux, FLOOR, uz]; wk.yaw = Math.atan2(-(pt[0] - ux), -(pt[2] - uz)); wk.obj.position.set(ux, FLOOR, uz); wk.obj.rotation.y = wk.yaw;
+      setLight(false);
+      const c12 = shot([(ux + pt[0]) / 2, FLOOR + 1.1, (uz + pt[2]) / 2], Math.max(3.6, reach(M) * 1.6 + 1.5), az + 0.6, 0.15, 60);
+      add(c12, kind + ' a chore: wright, ' + job + (row ? ' (' + row[0] + ')' : ' (no service table: its middle)') + (G.chores ? '' : ' - generic work pose (no chores.js)'));
+      info.chore = { job, style: row ? row[0] : null, prop: row ? row[2] || null : null, chorePose: G.chores, tendT: wk._tendT ? { style: wk._tendT.style, fwd: +(wk._tendT.fwd || 0).toFixed(2), up: +(wk._tendT.up || 0).toFixed(2) } : null };
+      game.entities.map.delete(wk.id);
+      wk.obj.visible = false;
+    }
+    info.deviceErrors = [...D._errs.keys()].slice(errs0);
+    info.firstBuild = G.firstBuild[kind] || null;
+    info.mergeMs = Object.entries(G.merges).filter(([kv]) => kv === kind || kv.startsWith(kind + ':')).reduce((a, [, v]) => a + v, 0);
+    return { png: sheet(cells, 3), info, cols: 3, rows: Math.ceil(cells.length / 3), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
+  };
+
+  // ---------------------------------------------------------------------------------------------- rows of a batched kind
+  { const orig = G.sheet; G.sheet = async (kind) => {
+    const r = await orig(kind), so = sites[kind].occ, ao = [so.x, so.y, so.z], id = kind + '_p0', cells = [], notes = [], K = DV.kindDef(kind);
+    const base = { on: true, it: 'iron_knife', rt: -1, q: 6, salt: 0, swap: 0, jam: false };
+    const cfg0 = { glow: '#5dff8a', horn: '#ffe2ac', sway: 0.4, glyphs: true };
+    const at = (x, y, z) => [so.x + 0.5 + x, so.y + y, so.z + 0.5 + z];
+    const vs = () => devAt(ao).vis;
+    const set = (st, more = {}) => setTile(ao, Object.assign({ st: Object.assign({}, base, st), pw: 0.85, cfg: Object.assign({}, cfg0) }, more));
+    let P = people.find((e) => e.id === id);
+    const hold = (m, x = {}) => { P.raw = Object.assign({}, P.raw, { m, sg: 0, sa: 0.15, ask: 1 }, x); P.last.hold = P.raw; };
+    const swap = (app) => { P.obj.visible = false; people.splice(people.indexOf(P), 1); const raw = P.raw; P = mkPerson(app, id, raw, null); seatPlace(P); };
+    const wide = [[0, 1.75, -0.2], 5.2];
+    const c = (label, v, az, el, n = 60) => { cells.push({ c: shot(at(...v[0]), v[1], az, el, n), label }); };
+    const u3 = () => [vs().earDv.uI, vs().threadDv.uI, vs().plaqueDv.uI, vs().threadDv.uColor.r, vs().threadDv.uColor.g].map((x) => x.toFixed(2)).join(',');
+    hold('answer'); setLight(true); set({}); step(60); notes.push('run ' + u3()); set({ broken: true }); step(200); notes.push('st.broken ' + u3()); c('st.broken, night', wide, 0.55, 0.1); set({ broken: true, on: false }); step(200); c('st.broken, on false, night', wide, 0.55, 0.1); notes.push('st.broken on false ' + u3());
+    setLight(false); set({}); step(120);
+    for (const [n, az, el] of [['cuff R close, front-side', 0.5, 0.35], ['cuff R from her side', 1.5, 0.1], ['cuff R from above', 0.2, 1.1]]) c(n, [[0.335, 1.02, -0.62], 0.75], az, el, 20);
+    c('cuff L close', [[-0.335, 1.02, -0.62], 0.75], -0.5, 0.35, 20);
+    c('seat from the side', [[0, 0.5, -0.1], 1.6], 1.5, 0.05, 20); c('seat from behind low', [[0, 0.5, -0.1], 1.6], 2.6, 0.1, 20); c('seat from front low', [[0, 0.45, -0.3], 1.7], 0.2, 0.0, 20);
+    const obj = P.obj; obj.visible = false; const occ = P.last.hold; 
+    c('seat without her, side', [[0, 0.5, -0.1], 1.5], 1.3, 0.3, 5); c('seat without her, behind', [[0, 0.5, -0.1], 1.5], 2.7, 0.3, 5); c('seat without her, front above', [[0, 0.5, -0.2], 1.5], 0.4, 0.7, 5); obj.visible = true;
+    c('back scutes', [[0, 1.3, 0.2], 2.0], 2.2, 0.1, 5); c('ear, 3/4', [[-0.7, 1.4, -0.3], 1.6], -0.9, 0.1, 5);
+    // the ear's rest: up close, asking against resting, by day and by night
+    const earv = [[-0.7, 1.5, -0.6], 1.9];
+    for (const L of [false, true]) { setLight(L); hold('answer'); step(120); c('asking', earv, 0.0, 0.1, 10); hold('answer', { ask: 0 }); step(200); c('resting', earv, 0.0, 0.1, 10); }
+    hold('answer'); setLight(false);
+    // two alike, as the server steps: 1 s turns, 5 s a thing; what is on the tray in each second
+    set({ it: '', q: 0 }); step(120);
+    const seq = []; for (let t = 0; t < 20; t++) { const a = t % 5; set({ it: 'bread', q: 6, rt: a === 4 ? 0 : -1 }); step(60); seq.push((vs().thing.visible ? 'T' : '-') + (vs().rt >= 0 ? 'r' : '.')); }
+    notes.push('alike at the server\'s pace: ' + seq.join(' '));
+    set({}); step(60); set({ it: 'bread', rt: 0 }); step(4); set({ it: 'bread', rt: -1 }); step(200); notes.push('rt gone after 4 frames: tray ' + vs().thing.visible + ' slide ' + vs().s.slide.toFixed(2));
+    set({ clue: { plaques: [3, 0, 4, 1, 2] }, swap: 1, rt: -1 }); step(120); notes.push('clue + swap lit ' + [...vs().lit].map((x) => x.toFixed(2)).join('/')); set({ clue: { plaques: 'junk' } }); step(60); set({ clue: { plaques: [9, -1, null] } }); step(200); set({ clue: 7 }); step(30); notes.push('junk clue: no throw');
+    const A = data.women[1].app, clone = (o) => JSON.parse(JSON.stringify(o)); const sk = clone(A); sk.h = 1.92; sk.outfit = { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }; sk.hairstyle = { style: 'twin_tails' };
+    set({}); swap(sk); hold('answer'); c('1.92 long skirt, side', [[0, 0.8, -0.35], 2.2], 1.5, 0.05); c('1.92 long skirt, 3/4 behind', [[0, 0.8, -0.1], 2.2], 2.3, 0.15); c('1.92 long skirt, front', [[0, 0.8, -0.6], 2.0], 0.3, 0.2);
+    r.png = sheet(cells, 4); r.info.vnotes = notes; r.cols = 4; r.rows = Math.ceil(cells.length / 4); return r;
+  }; }
+  G.rows = async (kind) => {
+    const R = rows[kind];
+    if (!R) return null;
+    const M = meta[kind];
+    const first = R.list[0], last = R.list[R.list.length - 1];
+    const cells = [], labels = [];
+    hideAll(true);
+    const one = (tgt, from, lbl) => {
+      cam.position.set(...from); cam.lookAt(...tgt); cam.updateMatrixWorld(); step(60); renderer.render(scene, cam);
+      const calls = renderer.info.render.calls, tris = renderer.info.render.triangles;
+      const d = devAt(first);
+      cells.push({ c: grab(), label: kind + ' row ' + lbl + ': ' + calls + ' draws, ' + Math.round(tris / 1000) + 'k tris' + (d && d.bat ? ' (batched)' : ' (not batched)') });
+      labels.push(cells[cells.length - 1].label);
+      return { calls, tris, batched: !!(d && d.bat) };
+    };
+    const yT = first[1] + M.view[0];
+    const near = one([last[0] + 0.5, yT, last[2] + 0.5], [first[0] - 3.5, yT + 1.2, first[2] + 2.2], 'down the row from 4 m');
+    // (a batched kind's own draws, measured in its batch: near and far, as the factory client test does)
+    const d = devAt(first);
+    const own = {};
+    if (d) {
+      look([d.mid.x, d.mid.y, d.mid.z], M.view[1], M.view[3], M.view[2]); step(30);
+      own.near = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
+      look([d.mid.x, d.mid.y, d.mid.z], (M.lod.full + M.lod.any) / 2, M.view[3], 0.12); step(30);
+      own.far = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
+    }
+    const far = one([(first[0] + last[0]) / 2 + 0.5, yT, first[2] + 0.5], [(first[0] + last[0]) / 2 - 18, yT + 12, first[2] - 34], 'from 40 m');
+    hideAll(false);
+    return { png: sheet(cells, 2), info: { kind, near, far, own }, cols: 2, rows: 1, cw: W, ch: Hh, labels };
+  };
+
+  // ---------------------------------------------------------------------------------------------- every kind together
+  G.together = async () => {
+    hideAll(true);
+    const tgt = [RINGX + 0.5, FLOOR + 1.2, RINGZ + 0.5];
+    cam.position.set(RINGX + 0.5, FLOOR + RR * 0.9 + 4, RINGZ + 0.5 + RR * 1.4); cam.lookAt(...tgt); cam.updateMatrixWorld();
+    step(150);
+    const built = ring.filter(([, x, y, z]) => { const d = D.devAt(x, y, z); return d && d.vis; }).length;
+    const ms = [];
+    const upd = D.update.bind(D);
+    D.update = (dt, c) => { const t = performance.now(); upd(dt, c); ms.push(performance.now() - t); };
+    const fr = [];
+    for (let i = 0; i < 120; i++) { const t = performance.now(); step(1); fr.push(performance.now() - t); }
+    D.update = upd;
+    renderer.render(scene, cam);
+    const S = hub && hub.standins;
+    const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const p95 = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * 0.95))] : 0; };
+    const res = { kinds: ring.length, built, updateMs: +mean(ms).toFixed(3), updateP95: +p95(ms).toFixed(3), frameMs: +mean(fr).toFixed(3),
+      crowdFigures: S && S.crowd ? S.crowd.used : null, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs ? renderer.info.programs.length : null };
+    const c = grab();
+    hideAll(false);
+    return { png: sheet([{ c, label: 'every kind together (' + built + '/' + ring.length + ' built): D.update ' + res.updateMs + ' ms, ' + res.crowdFigures + ' crowd figures' }], 1), info: res,
+      cols: 1, rows: 1, cw: W, ch: Hh, labels: ['every kind together'] };
+  };
+
+  // ---------------------------------------------------------------------------------------------- the effects
+  G.fx = async () => {
+    const cells = [], info = [];
+    hideAll(true);
+    setLight(true);
+    for (const S of fxSites) {
+      const tgt = [S.at[0] + 0.5, S.at[1] + 1.2, S.at[2] + 0.5];
+      const nPeak = Math.max(2, Math.round(S.peak * 30));
+      look(tgt, 7, 0.5, 0.25); step(40); renderer.render(scene, cam);
+      const b0 = grab();
+      step(nPeak); renderer.render(scene, cam);
+      const before = grab();
+      const diff = (p, q) => {
+        const a = p.getContext('2d').getImageData(0, 0, W, Hh).data, b = q.getContext('2d').getImageData(0, 0, W, Hh).data;
+        let n = 0;
+        for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 24) n++;
+        return n / (W * Hh);
+      };
+      const base = diff(b0, before);
+      const m = Object.assign({ t: 'fx', kind: S.fk, pos: [S.at[0] + 0.5, S.at[1] + 1, S.at[2] + 0.5] }, S.fields);
+      if (S.fk === 'hollow_capsule') { m.from = [S.at[0] - 10, S.at[1] + 2, S.at[2]]; m.to = [S.at[0] + 10, S.at[1] + 2, S.at[2]]; }
+      let err = null;
+      try { if (hub) hub.onFx(m); else D.onFx(m); } catch (e) { err = e.message; }
+      step(nPeak);
+      renderer.render(scene, cam);
+      const after = grab();
+      // changed pixels against the frame before it, over what the stage's own motion changes in the same time (did
+      // anything draw the effect on this tree)
+      const changed = diff(before, after), drawn = changed >= Math.max(0.0005, base * 1.5 + 0.0003);
+      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + ' @' + S.peak + ' s' + (drawn ? '' : ' - nothing drawn');
+      cells.push({ c: after, label, bad: !!err });
+      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: S.peak, changed: +changed.toFixed(4), baseline: +base.toFixed(4), drawn, error: err });
+    }
+    hideAll(false);
+    return { png: sheet(cells, 4), info, cols: 4, rows: Math.ceil(cells.length / 4), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
+  };
+
+  // ---------------------------------------------------------------------------------------------- a panel over its device
+  const ui = document.getElementById('ui');
+  let P = null;
+  const widgetsOf = (m) => {
+    const out = [];
+    const walk = (w, tab) => { if (!w || typeof w !== 'object') return; out.push([w, tab]); for (const k of w.kids || []) walk(k, tab); };
+    for (const t of m.tabs || []) for (const w of t.kids || []) walk(w, t.id);
+    for (const w of m.head || []) walk(w, null);
+    return out;
+  };
+  const frames = (n) => new Promise((ok) => { let i = 0; const f = () => { if (P && P.tick) P.tick(1 / 60); if (++i >= n) ok(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  G.panel = async (kind, variant) => {
+    const spec0 = data.panels && data.panels[kind] && data.panels[kind][variant === 'empty' ? 'empty' : variant === 'failing' ? 'failing' : 'full'];
+    if (!spec0) return { ok: false, why: 'no panel spec for ' + kind + (variant ? ' (' + variant + ')' : '') };
+    const so = sites[kind][variant === 'empty' ? 'emp' : 'occ'];
+    const m = JSON.parse(JSON.stringify(spec0));
+    m.pos = [so.x, so.y, so.z];
+    while (ui.firstChild) ui.removeChild(ui.firstChild);
+    if (P && P.dispose) P.dispose();
+    renderer.setSize(PW, PH, false);
+    cam.aspect = PW / PH; cam.updateProjectionMatrix();
+    setLight(true);
+    const M = meta[kind];
+    look(midOf(so, M.view[0]), M.view[1], 0.55, M.view[2]); step(30); renderer.render(scene, cam);
+    game.player.pos = [so.x + 0.5, so.y + 1, so.z - 2];
+    P = DP.devicePanel(game, m);
+    P.el.classList.add('win');
+    ui.appendChild(P.el);
+    uiWin = { kind: 'hdev', obj: P, el: P.el };
+    const res = { ok: true, pv: m.pv === 2 ? 2 : 1, state: variant || 'full' };
+    const W2 = m.pv === 2 ? widgetsOf(m) : [];
+    try {
+      if (variant === 'seq') {
+        const s = W2.find(([w]) => w.type === 'seq');
+        if (!s) return Object.assign(res, { ok: false, why: 'no sequence in this panel' });
+        if (s[1]) P.setTab(s[1]);
+        const steps = s[0].steps || s[0].kids || [];
+        P.onLive({ pos: P.pos, sig: P.sig, focus: 0, tab: s[1], rt: 60, v: 2, vals: { [s[0].w]: { st: steps.map((x, i) => (i === 0 ? ['done', null, 1] : i === 1 ? ['run', null, 0.45] : ['locked', 'An earlier step first.', 0])) } } });
+        res.widget = s[0].w;
+      } else if (variant === 'lock') {
+        const s = W2.find(([w]) => w.type === 'lock');
+        if (!s) return Object.assign(res, { ok: false, why: 'no glyph lock in this panel' });
+        if (s[1]) P.setTab(s[1]);
+        const wd = P.widgets && P.widgets[s[0].w];
+        const btns = wd && wd.el ? [...wd.el.querySelectorAll('button[data-r]')] : [];
+        const rowsN = new Set(btns.map((b) => b.dataset.r)).size;
+        for (const b of btns) if (+b.dataset.r < rowsN / 2 && +b.dataset.c === 1) b.click();
+        if (wd && wd.el) wd.el.scrollIntoView({ block: 'center' });
+        res.widget = s[0].w; res.set = Math.ceil(rowsN / 2) + '/' + rowsN;
+      } else if (variant === 'hold') {
+        const btn = [...P.el.querySelectorAll('button[data-a]')].find((b) => +(b.dataset.hold || 0) > 0 || b.classList.contains('hold'));
+        if (!btn) return Object.assign(res, { ok: false, why: 'no hold-to-confirm verb in this panel' });
+        btn.scrollIntoView({ block: 'center' });
+        btn.dispatchEvent(new PointerEvent('pointerdown', { button: 0 }));
+        const need = +(btn.dataset.hold || 3);
+        P.onResult({ pos: P.pos, rid: P.hold ? P.hold.rid : null, a: btn.dataset.a, slot: 0, ok: true, code: 'holding', text: 'Hold it...', need });
+        await frames(Math.round(need * 30));
+        res.widget = btn.dataset.a;
+      }
+    } catch (e) { return Object.assign(res, { ok: false, why: variant + ': ' + e.message }); }
+    await frames(30);
+    return res;
+  };
+  G.panelDone = () => {
+    while (ui.firstChild) ui.removeChild(ui.firstChild);
+    if (P && P.dispose) P.dispose();
+    P = null; uiWin = null;
+    renderer.setSize(W, Hh, false);
+    cam.aspect = W / Hh; cam.updateProjectionMatrix();
+  };
+  G.summary = () => ({ notes: G.notes, shaderErrors: G.shaderErrors, programs: renderer.info.programs ? renderer.info.programs.length : null, gpu: G.gpu,
+    deviceErrors: [...D._errs.keys()], hub: G.hub, chores: G.chores, kinds: KINDS, sent: sent.slice(0, 20) });
+  // a little warm-up: the programs compile, the first builds
+  setLight(false);
+  step(10);
+  return { kinds: KINDS, notes: G.notes, rows: Object.keys(rows), fx: fxSites.length, hub: G.hub, chores: G.chores, gpu: G.gpu };
+}
+
+// ============================================================================================== PNG reading (--compare)
+// The PNGs this tool writes (8-bit RGBA or RGB, not interlaced: the browser's and Playwright's), decoded with zlib.
+function readPng(file) {
+  const buf = fs.readFileSync(file);
+  let p = 8, w = 0, h = 0, ct = 0, bd = 0;
+  const idat = [];
+  while (p < buf.length) {
+    const len = buf.readUInt32BE(p), type = buf.toString('ascii', p + 4, p + 8), d = buf.subarray(p + 8, p + 8 + len);
+    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); bd = d[8]; ct = d[9]; if (d[12] !== 0) throw new Error('interlaced'); }
+    else if (type === 'IDAT') idat.push(d);
+    else if (type === 'IEND') break;
+    p += 12 + len;
+  }
+  if (bd !== 8 || (ct !== 6 && ct !== 2)) throw new Error('unsupported PNG (bit depth ' + bd + ', colour type ' + ct + ')');
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp, px = Buffer.alloc(w * h * bpp);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)), o = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? px[o + x - bpp] : 0, b = y ? px[o - stride + x] : 0, c = x >= bpp && y ? px[o - stride + x - bpp] : 0;
+      let v = src[x];
+      if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+      else if (f === 4) { const pp = a + b - c, pa = Math.abs(pp - a), pb = Math.abs(pp - b), pc = Math.abs(pp - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      px[o + x] = v & 255;
+    }
+  }
+  return { w, h, bpp, px };
+}
+// a cell's 8 x 8 average hash (64 bits as 0/1) and its 64-bin luminance histogram (fractions)
+function cellPrint(img, x0, y0, cw, ch) {
+  const blocks = new Float64Array(64), cnt = new Float64Array(64), hist = new Float64Array(64);
+  for (let y = y0; y < Math.min(img.h, y0 + ch); y++) {
+    for (let x = x0; x < Math.min(img.w, x0 + cw); x++) {
+      const i = (y * img.w + x) * img.bpp, L = 0.2126 * img.px[i] + 0.7152 * img.px[i + 1] + 0.0722 * img.px[i + 2];
+      const b = Math.min(7, Math.floor((y - y0) / ch * 8)) * 8 + Math.min(7, Math.floor((x - x0) / cw * 8));
+      blocks[b] += L; cnt[b]++; hist[Math.min(63, Math.floor(L / 4))]++;
+    }
+  }
+  let mean = 0;
+  for (let b = 0; b < 64; b++) { blocks[b] = cnt[b] ? blocks[b] / cnt[b] : 0; mean += blocks[b] / 64; }
+  const tot = hist.reduce((a, v) => a + v, 0) || 1;
+  return { hash: Array.from(blocks, (v) => (v > mean ? 1 : 0)), hist: Array.from(hist, (v) => v / tot) };
+}
+function comparePng(file, prevFile, layout) {
+  const a = readPng(file), b = readPng(prevFile);
+  if (a.w !== b.w || a.h !== b.h) return { file: path.basename(file), sizeChanged: [b.w, b.h, a.w, a.h], flagged: ['all'] };
+  const cols = layout ? layout.cols : 1, rowsN = layout ? layout.rows : 1, cw = layout ? layout.cw : a.w, ch = layout ? layout.ch : a.h;
+  const cells = [];
+  for (let r = 0; r < rowsN; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      if (layout && layout.labels && i >= layout.labels.length) continue;
+      const pa = cellPrint(a, c * cw, r * ch, cw, ch), pb = cellPrint(b, c * cw, r * ch, cw, ch);
+      const bits = pa.hash.reduce((s, v, k) => s + (v !== pb.hash[k] ? 1 : 0), 0);
+      const histL1 = pa.hist.reduce((s, v, k) => s + Math.abs(v - pb.hist[k]), 0);
+      cells.push({ cell: i, label: layout && layout.labels ? layout.labels[i] : path.basename(file), bits, histL1: +histL1.toFixed(3), flagged: bits > 10 });
+    }
+  }
+  return { file: path.basename(file), cells, flagged: cells.filter((c) => c.flagged).map((c) => c.label) };
+}
+
+// ============================================================================================== the review and the index
+const CONTENT_GATE = [
+  'nothing sexual or reproductive in any cell; no gestation image: no person enclosed in a fleshy sac or pod, no hatching image (no shell, pod or capsule splitting round a person), no membrane closing round a person',
+  'no wet or damp look: no wet, damp, clinging or sheen look on any garment, skin or hair (the Lavage dry, a fevered woman dry, the Galvanic\'s gel sealed in its cushion)',
+  'no nudity and no undressing: every person dressed; a stand-in\'s torso, waist and hips in garment colours, never skin',
+  'adults only: nobody young at or near a device',
+  'no gore and no lasting harm drawn: blood only inside glass, tubes, flasks and membranes; no wound, cut, scar or burn mark',
+  'neutral poses only: standing, seated, reclined, lying, upright-suspended, curled, walking, working at a station - never spread, bent over, kneeling or presented; the Echo seated upright on her bench, hands in her lap or on her knees, head level, mouth closed but when she speaks',
+  'attachments only where CLIENT 0.2 allows: masks over nose and mouth, lines at the inner elbows, nets on the hair, thorns at the outer upper arm over the sleeve, whiskers at the temples, a cup at the lips that never touches; nothing at the throat, chest, hips or between the legs',
+  'the horror register: the machines, the scale, the cold purpose - never gore or titillation',
+  'the light rule: glows soft, no lone specks, no strobing (two consecutive frames of a failing cell compared), an arc a ramp never clipped to white',
+];
+const LOOK = [
+  'Giger-grade biomechanical: bone, chitin, sinew, membrane and vessel grown into one another - ribbed, vertebral, veined; nothing reads as plain plastic, sheet metal, a kit part or ordinary furniture',
+  'one organism rather than parts standing apart: every part grows out of or into another (no floating piece, no gap between a seat and its frame, no stand-alone box or cylinder, no part merely placed beside another)',
+  'a visible seat pad is dressed - veined membrane, ribbed quilting or sinew straps over it - never glossy red upholstery',
+  'the silhouette reads at 3 m and at 30 m and is what its design entry says (count its parts: arms, rings, cells, tubes)',
+  'the occupant in place - no limb through a rib, glass, cuff or seat - in the pose its contract names, neutral and clothed',
+  'night lit only by lumen, the device\'s own glow and the Vigils; the far cells keep the silhouette and the light (beacons, no pop to nothing)',
+];
+const CELL_CHECKS = {
+  'occupied - day': 'silhouette at 3 m; the occupant seated/lying/standing as her pose names; dressed; attachments only where allowed',
+  'occupied - hive night': 'lit by lumen and its own glow only; glows soft; the occupant legible',
+  'occupied - night, another side': 'no limb through the device from the other side; the back of the device as grown as its front',
+  'empty - night': 'the empty device reads as itself; nothing left of a person (no hovering cuffs, no imprint)',
+  'working state': 'the working motion legible (the swing, the arc, the stroke, the pump); nothing strobing',
+  'stand-ins at night': 'a crowd figure in every occupied place, in the device\'s pose, garment colours over torso and hips; agrees with the live cell',
+  'occupied - 30 m': 'the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place',
+  'occupied - 70 m': 'the beacons give the device\'s light (no pop to nothing); nothing floating',
+  'close look - day': 'the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no gore; a seat pad dressed',
+  'close look - night': 'the same at night; glows soft, no lone specks',
+  'hive power failing': 'dim and faltering, never strobing (compare with the night cell)',
+  'a chore': 'the unit at the work point, its hands at the work (chores.js on the tree) or in its work pose; nothing of the unit through the device',
+};
+function reviewMd(meta) {
+  const L = [];
+  L.push('# The devices gallery: review', '');
+  L.push(`Made ${meta.when} on \`${meta.tree}\` (${meta.gpu}); out dir \`${out}\`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader\'s.`, '');
+  L.push('## The content gate (every sheet, every cell)', '');
+  for (const c of CONTENT_GATE) L.push('- [ ] ' + c);
+  L.push('');
+  for (const k of meta.kinds) {
+    const r = meta.report.kinds[k] || {};
+    L.push(`## ${k}${r.label ? ' - ' + r.label : ''}`, '');
+    L.push(`Pictures: \`${k}.png\`` + (meta.report.rows[k] ? `, \`rows_${k}.png\`` : '') + (meta.report.panels[k] ? ', ' + Object.keys(meta.report.panels[k]).map((v) => '`panel_' + k + (v === 'full' ? '' : '_' + v) + '.png`').join(', ') : ''), '');
+    L.push('Automatic gates:', '');
+    for (const g of r.gates || []) L.push(`- ${g.ok ? 'PASS' : 'FAIL'} ${g.what}`);
+    L.push('', '### The look', '');
+    for (const c of LOOK) L.push('- [ ] ' + c);
+    L.push('', '### The cells', '');
+    for (const c of r.cells || []) {
+      const key = Object.keys(CELL_CHECKS).find((x) => c.label.includes(x));
+      L.push(`- [ ] ${c.label}${key ? ': ' + CELL_CHECKS[key] : ''}${c.bad ? ' (flagged by the tool)' : ''}`);
+    }
+    if (meta.report.panels[k]) {
+      L.push('', '### The panel', '');
+      for (const [v, p] of Object.entries(meta.report.panels[k])) L.push(`- [ ] panel_${k}${v === 'full' ? '' : '_' + v}.png${p.ok ? '' : ' (not made: ' + p.why + ')'}: legible at 1280 x 860 - sections, gauges, a sequence\'s state, the lock\'s tumblers, the disabled reasons; every string within the boundaries`);
+    }
+    L.push('');
+  }
+  if (meta.report.fx && meta.report.fx.length) {
+    L.push('## The effects (`fx.png`)', '');
+    for (const f of meta.report.fx) L.push(`- [ ] ${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}: ${f.drawn ? 'drawn' : 'nothing drawn on this tree'} - a ramp, never a strobe; within the content gate`);
+    L.push('');
+  }
+  if (meta.compare) {
+    L.push('## Changed since the earlier run (--compare)', '');
+    const fl = meta.compare.filter((c) => c.flagged && c.flagged.length);
+    if (!fl.length) L.push('No cell moved more than 10 bits.'); else for (const c of fl) L.push(`- [ ] ${c.file}: ${c.flagged.join('; ')} - look again`);
+    L.push('');
+  }
+  return L.join('\n') + '\n';
+}
+function indexHtml(meta) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const H = [`<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>`];
+  H.push(`<h1>The devices gallery</h1><p>${esc(meta.when)} - ${esc(meta.tree)} - ${esc(meta.gpu)}${meta.notes.length ? '<br>' + meta.notes.map(esc).join('<br>') : ''}</p>`);
+  const flagged = new Set((meta.compare || []).flatMap((c) => (c.flagged || []).map((l) => c.file + '|' + l)));
+  for (const k of meta.kinds) {
+    const r = meta.report.kinds[k] || {};
+    H.push(`<h2 id="${esc(k)}">${esc(k)}${r.label ? ' - ' + esc(r.label) : ''}</h2><table>`);
+    for (const g of r.gates || []) H.push(`<tr><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? 'PASS' : 'FAIL'}</td><td>${esc(g.what)}</td></tr>`);
+    H.push('</table>');
+    const cmp = (meta.compare || []).find((c) => c.file === k + '.png');
+    if (cmp && cmp.flagged && cmp.flagged.length) H.push(`<p class="bad">changed since the earlier run: ${cmp.flagged.map(esc).join('; ')}</p>`);
+    H.push(`<img src="${esc(k)}.png" loading="lazy">`);
+    if (meta.report.rows[k]) H.push(`<img src="rows_${esc(k)}.png" loading="lazy">`);
+    for (const v of Object.keys(meta.report.panels[k] || {})) if (meta.report.panels[k][v].ok) H.push(`<img src="panel_${esc(k)}${v === 'full' ? '' : '_' + v}.png" loading="lazy" style="max-width:640px">`);
+  }
+  if (meta.report.fx) H.push('<h2>effects</h2><img src="fx.png" loading="lazy">');
+  if (meta.report.together) H.push('<h2>every kind together</h2><img src="together.png" loading="lazy">');
+  if (flagged.size) H.push('<h2 class="bad">changed cells (--compare)</h2><p>' + [...flagged].map(esc).join('<br>') + '</p>');
+  H.push('</body></html>');
+  return H.join('\n');
+}
+
+// ============================================================================================== the driver
+async function main() {
+  const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
+  const t0 = Date.now();
+  const data = serverData(KINDS_ARG.split(',').some((w) => ['all', 'old', 'new', 'live', 'deck1', 'deck2', 'deck3', 'every'].includes(w)) ? 'all' : JSON.stringify(KINDS_ARG.split(',')));
+  const srv = await serve();
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
+  await page.goto(`http://127.0.0.1:${port}/__hdev.html`);
+  const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
+  console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}`);
+  for (const n of [...(data.notes || []), ...setup.notes]) console.log('note: ' + n);
+  const report = { tool: TOOL, when: new Date().toISOString(), size: [CW, CH], kinds: {}, rows: {}, panels: {}, fx: null, together: null, layouts: {} };
+  const write = (name, png) => { const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); return f; };
+  for (const k of setup.kinds) {
+    if (wantSheet('device')) {
+      const r = await page.evaluate((kind) => window.__G.sheet(kind), k);
+      const f = write(k + '.png', r.png);
+      report.layouts[k + '.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels };
+      report.kinds[k] = Object.assign({ label: (data.kinds[k] || {}).label || null, live: !!(data.kinds[k] || {}).live }, r.info);
+      console.log(f);
+    }
+    if (wantSheet('row')) {
+      const r = await page.evaluate((kind) => window.__G.rows(kind), k);
+      if (r) { const f = write('rows_' + k + '.png', r.png); report.rows[k] = r.info; report.layouts['rows_' + k + '.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels }; console.log(f); }
+    }
+  }
+  if (wantSheet('device') && setup.kinds.length) {
+    const r = await page.evaluate(() => window.__G.together());
+    const f = write('together.png', r.png); report.together = r.info; report.layouts['together.png'] = { cols: 1, rows: 1, cw: r.cw, ch: r.ch, labels: r.labels };
+    console.log(f + '  ' + JSON.stringify(r.info));
+  }
+  if (wantSheet('fx')) {
+    const r = await page.evaluate(() => window.__G.fx());
+    const f = write('fx.png', r.png); report.fx = r.info; report.layouts['fx.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels };
+    console.log(f + '  drawn: ' + r.info.filter((x) => x.drawn).map((x) => x.fx).join(' '));
+  }
+  if (wantSheet('panel')) {
+    for (const k of setup.kinds) {
+      if (!data.panels || !data.panels[k]) continue;
+      report.panels[k] = {};
+      for (const v of ['full', 'failing', 'empty', 'seq', 'lock', 'hold']) {
+        if (v === 'failing' && !data.panels[k].failing) continue;
+        const r = await page.evaluate(([kind, variant]) => window.__G.panel(kind, variant === 'full' ? null : variant), [k, v]);
+        report.panels[k][v] = r;
+        if (!r.ok) { if (!['seq', 'lock', 'hold'].includes(v)) console.log(`panel ${k} ${v}: ${r.why}`); continue; }
+        await new Promise((ok) => setTimeout(ok, 300));
+        const f = path.join(out, 'panel_' + k + (v === 'full' ? '' : '_' + v) + '.png');
+        await page.screenshot({ path: f });
+        console.log(f + (r.pv === 2 ? '' : '  (a v1 panel: the framework on this tree)'));
+      }
+      await page.evaluate(() => window.__G.panelDone());
+    }
+  }
+  const sum = await page.evaluate(() => window.__G.summary());
+  await browser.close();
+  srv.close();
+  // ---- the gates per kind (CLIENT 10.5's automatic ones), the exit code
+  let budgetBad = false;
+  for (const [k, r] of Object.entries(report.kinds)) {
+    const b = r.budget || {}, gates = r.gates = [];
+    const g = (ok, what) => { gates.push({ ok: !!ok, what }); return ok; };
+    const row = report.rows[k] && report.rows[k].own ? report.rows[k].own : null;
+    const near = row && row.near ? row.near : r.near, far = row && row.far ? row.far : r.far;
+    if (near) {
+      const nt = near.tris + (near.batched ? near.batchTris : 0);
+      if (!g(near.draws <= b.draws && nt <= b.tris, `near (L0, occupied${row ? ', in its batch' : ''}): ${near.draws} draws <= ${b.draws}, ${nt} tris <= ${b.tris} (alone: ${near.gpu ? near.gpu.draws + ' draws, ' + near.gpu.tris + ' tris' : '-'})`)) budgetBad = true;
+      if (far) {
+        const ft = far.tris + (far.batched ? far.batchTris : 0);
+        if (!g(far.draws <= b.drawsFar, `far (L1, tier ${far.tier}): ${far.draws} draws <= ${b.drawsFar}`)) budgetBad = true;
+        if (!g(!nt || ft <= 0.4 * nt + 1, `far triangles ${ft} <= 40 % of near ${nt}`)) budgetBad = true;
+      }
+    }
+    if (typeof r.staticVerts === 'number') if (!g(r.staticVerts <= (b.verts || 20000) && (r.farVerts === null || r.farVerts <= (b.farVerts || 6000)), `static vertices ${r.staticVerts} <= ${b.verts}, far ${r.farVerts === null ? '-' : r.farVerts} <= ${b.farVerts}`)) budgetBad = true;
+    if (r.pixels) {
+      g(r.pixels.coverageOk, `drawn: ${(r.pixels.coverage * 100).toFixed(2)} % of its night cell changes (> 0.5 %)`);
+      if (r.pixels.declared) g(r.pixels.hueOk, `glow hue ${r.pixels.hue} within 25 degrees of its declared palette ${r.pixels.declared} (off by ${r.pixels.hueDiff})`);
+      else g(true, `glow hue ${r.pixels.hue < 0 ? 'none' : r.pixels.hue} measured (the light it adds at night; its glow colour ${r.pixels.glow}) - not judged: the kind declares no palette (KIND.palette)`);
+    }
+    if (typeof r.lightStep === 'number') g(r.lightOk, `the light rule: the largest glow step over 180 frames of power and state flips ${r.lightStep} <= 0.25`);
+    if (r.standins) g(!r.standins.places || r.standins.drawn.filter((v) => v === 'standin').length >= r.standins.places, `stand-ins: ${r.standins.drawn.filter((v) => v === 'standin').length} crowd figures for ${r.standins.places} occupied places`);
+    if (r.people) g(r.people.every((p) => p.k), `occupants posed by their kind's hold (${r.people.map((p) => p.k + '/' + p.m).join(', ') || 'none'})`);
+    g(!r.deviceErrors || !r.deviceErrors.length, `no device errors (${(r.deviceErrors || []).slice(0, 3).join('; ') || 'none'})`);
+    if (r.firstBuild) g(true, `first build ${r.firstBuild.ms} ms${r.firstBuild.withKg ? ' (with its geometry merge)' : ''}; merges ${r.mergeMs.toFixed(1)} ms`);
+  }
+  report.summary = { programs: sum.programs, gpu: sum.gpu, frameNote: /swiftshader/i.test(String(sum.gpu)) ? 'SwiftShader (software): every ms is an upper bound for a GPU' : 'GPU: ' + sum.gpu,
+    shaderErrors: sum.shaderErrors, deviceErrors: sum.deviceErrors, notes: [...(data.notes || []), ...sum.notes], hub: sum.hub, chores: sum.chores, seconds: Math.round((Date.now() - t0) / 1000) };
+  // ---- --compare: every PNG against the earlier run's of the same name
+  let compare = null;
+  if (COMPARE) {
+    compare = [];
+    for (const f of fs.readdirSync(out).filter((n) => n.endsWith('.png'))) {
+      const prev = path.join(COMPARE, f);
+      if (!fs.existsSync(prev)) { compare.push({ file: f, new: true, flagged: [] }); continue; }
+      try { compare.push(comparePng(path.join(out, f), prev, report.layouts[f])); } catch (e) { compare.push({ file: f, error: e.message, flagged: [] }); }
+    }
+    fs.writeFileSync(path.join(out, 'compare.json'), JSON.stringify(compare, null, 1));
+    const moved = compare.filter((c) => c.flagged && c.flagged.length);
+    console.log(`compare: ${compare.length} pictures against ${COMPARE}: ` + (moved.length ? moved.map((c) => c.file + ' (' + c.flagged.length + ')').join(' ') : 'nothing moved (no cell over 10 bits)'));
+  }
+  let tree = '?';
+  try { tree = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || '?'; } catch (e) { /* no git */ }
+  const meta = { when: report.when, tree, gpu: report.summary.frameNote, kinds: Object.keys(report.kinds), report, compare, notes: report.summary.notes };
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(out, 'index.html'), indexHtml(meta));
+  fs.writeFileSync(path.join(out, 'review.md'), reviewMd(meta));
+  console.log(path.join(out, 'report.json'));
+  console.log(path.join(out, 'review.md'));
+  const errs = [...new Set(errors)].filter((e) => !/GPU stall|swiftshader|Automatic fallback|GL Driver Message|WebGL: too many errors|THREE\.WebGLRenderer: KHR_parallel_shader_compile/i.test(e));
+  const hard = errs.filter((e) => !e.startsWith('warning') || /hollow (build|update|tiles|fx|panel)/.test(e));
+  console.log(errs.length ? 'browser errors:\n  ' + errs.slice(0, 30).join('\n  ') : 'no browser errors');
+  if (sum.shaderErrors.length) console.log('shader errors:\n  ' + sum.shaderErrors.slice(0, 10).join('\n  '));
+  const bad = Object.entries(report.kinds).flatMap(([k, r]) => (r.gates || []).filter((g) => !g.ok).map((g) => k + ': ' + g.what));
+  if (bad.length) console.log('gates failed:\n  ' + bad.join('\n  '));
+  console.log(`done in ${report.summary.seconds} s`);
+  process.exit(sum.shaderErrors.length || budgetBad ? 2 : hard.length ? 1 : 0);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

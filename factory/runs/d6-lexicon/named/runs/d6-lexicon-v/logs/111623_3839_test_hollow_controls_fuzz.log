@@ -1,0 +1,49 @@
+# hrun d6-lexicon-v heavy 1500 :: python3 -B tests/test_hollow_controls_fuzz.py --kinds lexicon
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:16:23+00:00
+# start 2026-12-23T11:16:23+00:00 on heavyZ
+fuzz: FUZZ_N=60, 30 steps a walk, kinds ['lexicon']
+seeds: {'lexicon': 1043816555, 'i-care': 1211189747}
+-- S0 the static rules: F-4, every live kind's table, F-8
+ok   F-4: every live row's body.conscious_floor is 0 (15 live kinds; [])
+ok   F-4: the validator refuses a conscious_floor above 0 (no device keeps a woman awake)
+ok   every live kind compiles (its table, or the legacy adapter's from its v1 hooks): [('berth', 'legacy'), ('cocoon', 'legacy'), ('cradle', 'legacy'), ('dynamo', 'legacy'), ('echo', 'legacy'), ('frame', 'legacy'), ('lexicon', 'table'), ('loom', 'legacy'), ('maw', 'legacy'), ('memory', 'legacy'), ('nexus', 'legacy'), ('organ', 'legacy'), ('rest', 'legacy'), ('skinvat', 'legacy'), ('vine', 'legacy')]
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+     [S0 0.0 s]
+-- S1 the walks: 60 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on lexicon (not a declared player's verb): 'free ' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on lexicon (bad arg): 'water' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on lexicon (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   lexicon: 60 walks (seed 1043816555): no harm started or intensified - {'fill': 277, 'junk': 184, 'lever': 69, 'none': 2, 'ok': 434, 'out_offered': 1377, 'quiet': 122, 'refused': 340, 'verb': 774, 'work': 372} (4.4 s)
+     [S1 4.4 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+FAIL I-PREFIX ran on 0 prefixes (a table with a release sequence is among the kinds)
+     [S2 0.0 s]
+skip S3 (asked)
+-- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+ok   I-CARE (the hive's answer, the Cantor deciding): no captive anywhere worse
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server/tests/test_hollow_controls_fuzz.py", line 1124, in main
+    fn(*args)
+    ~~^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server/tests/test_hollow_controls_fuzz.py", line 994, in sec_care
+    ECO._fail(Hd, hd, d - 1, Hd.now())
+    ^^^^^^^^^
+AttributeError: module 'sentient.hollow.economy' has no attribute '_fail'. Did you mean: '_fin'?
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+     [S4 0.3 s]
+-- S5 U-EXP: a game hour of the procedure against what exposure projected (10 %% or 0.01)
+ok   U-EXP: lexicon's exposure is honest over a game hour (['hoarse'])
+     live kinds: [('lexicon', ['hoarse'])]
+ok   U-EXP's own proof: the honest drawer passes ({'draw_ml': 100.0})
+ok   U-EXP's own proof: the lying drawer is caught ([('draw_ml', 30.0, 100.0)])
+     [S5 0.0 s]
+ok   no error reported in the fuzz ({})
+5 FAILED in 5.2 s
+  FAILED: F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+  FAILED: I-PREFIX ran on 0 prefixes (a table with a release sequence is among the kinds)
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+# rc=1  6s (after 0s in the queue)

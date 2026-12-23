@@ -1,0 +1,114 @@
+# hrun d6-lexicon-v light 600 :: python3 -B tests/test_hollow_minds2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:15:16+00:00
+# start 2026-12-23T11:15:16+00:00 on light1
+seed 777
+-- M4: the MindSpec tables, the v1 rows against the v1 tables, the klines loader
+ok   every hold.m - shared SPEC, a kind's own (KSPEC), HM_OVER, every kind's modes - is one of the 32 documented modes (11 kinds)
+ok   the ten v1 kinds' rows agree with their v1 branches - modes, hold.m, will flags, line prefix, pains, persona and every line key (10 kinds)
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('lexicon',))
+ok   a MindSpec kind's tables built from its row: modes, its own SPEC rows shown as documented hold.m, its class, events, will flag, words, hooks
+ok   its Kind's scores hook scores its modes (falter 0.360 = 0.7 resist + 0.3 will + 0.2 courage - 0.25), the drives by hold.m the rest, and a score that is no number is not taken
+ok   the klines loader merged the kind's text module: LINES, THOUGHTS, PERSONA (P_DEVICE), WORDS, PAINS
+ok   a text module that breaks the rules is refused, naming it ([True, True, True, True, True])
+-- M1: every mode of the synthetic kind reached (and a sample of the v1 kinds')
+ok   every mode of the MindSpec kind is reached by her feelings, temperament and body (all 7)
+ok   the hold.m shown for it is always a documented mode ([])
+ok   the v1 kinds still reach their modes with the v2 context and drives (8 sampled)
+-- M2: every event word reaches her mind; the player's phrases and taps (G-11)
+ok   the MindSpec kind's own events force their modes, their feelings, their lines, a memory once (bell, lancet, voice, ache)
+ok   an event's mode outside the kind's own is forced and shown by its documented hold.m ({'voice': ('listen', 'listen'), 'ache': ('sag', 'sag')}), says no routine line of its own ({'voice': True, 'ache': True}), and then her own modes again ({'voice': 'endure', 'ache': 'endure'})
+ok   a v1 event (the frame's gem) still forces its v1 mode (watch_gems)
+ok   a phrase is heard on her next tick: hope rises (0.766 -> 0.916), the event is consumed
+ok   the kind's own phrase event forces its mode (watch)
+ok   a phrase row keyed in the design's pattern ('%s.phrase') speaks the kind's own line (['Say it again. Please say it again.'])
+ok   'help is coming' is a help rumour to her (0.8)
+ok   the same words again and again carry less (hope gains [0.084, 0.047, 0.046])
+ok   'hold on' eases her fear (0.40)
+ok   'remember your name' lends her will a while (0.050, at most 0.15)
+ok   and it fades (0.000 after ten game hours)
+ok   a tap passes on as a strike's sign about 30% of the time (9 of 40)
+-- M3: every will flag read (U-W): flag 1.0 vs 0.0 over the same game hour, the background constant
+ok   falter 1.0 vs 0.0 over a game hour: the grade x 0.650 (documented x 0.65)
+ok   out of the world the device reads the row's background constant (0.15)
+ok   faltering, she writes her flag into the hold ([0.55, 0.54, 0.52, 0.52])
+ok   and out of the mode it eases off (0.040)
+ok   the v1 devices read the flags their minds write: shielded, the Memory Loom reads slower ([0.15, 0.5]); silenced, the Echo learns slower ([0.15, 0.5])
+-- M5: the ambient record and its words
+ok   far away the record is not kept (background.ambient_on: near only)
+ok   near, a deck's power failing is written into its record (dark_t 5001.0)
+ok   and its light coming back (light_t)
+ok   what others write into the record is kept (the Cantor's stop_t)
+ok   what changed while the hive was far is not news on the player's return: a failure two game days old is not told (undated: (None, None, None), dated: (None, 5000.0, None)), one the economy dated 5 s ago is (('dark', 7395.0, None)), an unheard shift is not stamped ((None, None, None))
+ok   a v1 hive's power that failed while no mind asked is not told as fresh ([])
+ok   the power failing reaches a woman loose in the halls and one in a pen: her hope and her fear rise, nothing said (hope, fear, words, lines - dark vs none: {'loose': ((0.047, 0.123, ['dark'], 0), (-0.0, 0.0, [], 0)), 'pen': ((0.047, 0.123, ['dark'], 0), (-0.0, 0.0, [], 0))})
+ok   a stopped heart comes before the dark (precedence: ['heart_stop', 'dark'])
+ok   then the dark, one word at most every 20 real s (['heart_stop', 'dark'], gaps [20.0])
+ok   her mind runs on (struggle)
+ok   the dark: the brave watch it (watch), the timid panic (panic)
+ok   out of the world nothing is told (no mind runs)
+ok   coming back, a heart that stopped while she was away is a memory, once (['While I was held, the great beat in the walls of their hive stopped, and started again'])
+ok   but not for a woman asleep in stasis through it
+ok   a spectacle kind working in her hall is in the record's sights ({'hall': ['strand'], 'sanguine': ['strand']})
+ok   her first sight of it: a word, a memory, once a hold (['I saw what the turning ring does to the women held in it'])
+ok   not twice (None)
+ok   standing idle, within a few seconds it is out of the record's sights again ({'hall': ['strand']})
+ok   a v1 hive's minds hear its power fail and come back (['dark', 'light'])
+-- M6: social life - ties, rumours, plans, contagion; F2
+ok   a tie grows w += (1 - w)(1 - exp(-0.02 h)): ten game hours in one step 0.1813, in ten 0.1813 (closed form 0.1813)
+ok   apart, a tie fades 0.01 a game day: 0.5 -> 0.4900 in one step of a day, 0.4900 in twenty-four of an hour
+ok   near (full), a game day of one-second beats: 0.5 -> 0.4899
+ok   ties seeded at her intake: kin held here 0.8, a woman of her town 0.3, both ways
+ok   in the background a pair passes a rumour with q = 1 - exp(-0.6 tie h): 0.233 of 300 pairs over a game hour (q 0.264)
+ok   in the world a whisper passes at p = 0.05 x openness x (0.5 + tie) x (1 - 0.8 quell) a real second: 144 passes in 2,000 s to three listeners (expected 130)
+ok   each in-world whisper is kept in the device's log for its panel, bounded (G-9: 8 entries, [{'t': 6930.0, 'name': 'Linnin', 'key': 'soc.door'}])
+ok   out of a whispering mode nothing passes
+ok   the caps hold: 32 rumours (32), she knows 8 (8), 12 ties (12); 12 pairs plan and 8 plans form (8)
+ok   a plan forms between two women tied 0.7 who both know the door ([{'m': ['r0', 'r1'], 'ready': 0.3}])
+ok   it ripens (ready 1.00) and waits: no window while they are held and the light holds
+ok   no escape offered while its window is shut
+ok   a member let out of her device: the window opens, and she is offered the way they planned (([3, 46, 0], None, 'h1.p2'))
+ok   loose, her plan's window open: the plan's escape is hers to take, over her own run for the gate ([(1.25, 'hollow_escape', 'away'), (1.85, 'hollow_escape', 'plan')])
+ok   moved off the deck, a member takes the plan apart with her
+ok   a neighbour's stand: her falter + 0.32 (0.4 x tie 0.8), her neighbours' share standing 1.0 ({'ties': (1, 0.8), 'know': (0.0, None), 'kin_here': False, 'nres': 1.0, 'door': False, 'help': False, 'boost': {'falter': 0.32000000000000006}})
+ok   a minute later it has passed ({})
+ok   beside a woman who stands against it she stands more often (falter 695 of 1200 seconds beside a stand, 446 without)
+ok   F2: rumours, strikes and plans ran for 30 game hours - and the hive's notes, orders, moves and every device record are as they were (a plan formed: 1)
+ok   a pen passes a rumour at the same rate watched (0.49) as unwatched (0.49) - the pen's own pass, q 0.52 over 2.0 game hours (150 pairs each)
+ok   and their tie grows once, not twice, while their minds run (watched 0.6157, unwatched 0.6157, closed form 0.6157)
+ok   a ripe plan's window by a loose member: by day only when she was let out within the hour ({'loose_day': None, 'let_out_day': 'release', 'loose_night': 'night'})
+ok   a remote hive's social life is frozen - ties, knowing, rumours and plans as they were over eight game hours that formed a plan far away ({'remote': ('off', True, 0), 'far': ('bg', False, 1)})
+-- R2: inside the walls, her run for the gate holds against the game's own away-escape (routed from WP-02)
+ok   while she runs, hers is offered at 2.52 against the away-escape's 2.07 (+0.45)
+ok   an interrupt's forced decision never swaps the away-escape in for her run (0 of 5000)
+ok   (without the hold it would: 4365 of 5000 - the check has teeth)
+ok   not yet running, her escape is scored as ever (1.63)
+ok   one of the Hollow at 8, 5 or 3 m while she runs: hers still holds, no forced decision swaps the away-escape in (dist, b, hers, away-escape, swaps of 5000: [(5.0, 0.95, 2.52, 2.07, 0), (5.0, 0.8, 2.24, 1.79, 0), (5.0, 0.6, 1.96, 1.51, 0)])
+ok   not yet running, one of them close takes 0.5 off her run for the gate as ever (1.64 -> 1.14)
+-- D4, D8: the Memory Loom's gaps told only while they last; the lasting harm counts only distressing kinds
+ok   a gap is told while it lasts; a closed one, one past the five-day bound, or one it cannot date never
+ok   the lasting harm counts the distressing kinds only: the frame and three of the hive's own furniture 0.435 = the frame alone 0.435 < three procedures 0.555
+ok   and it fades by half every five game days once she is out
+-- M8: the cost of a held mind (v2 context, ambient and social): <= 0.05 ms a held captive a world tick
+     the captive mind v2: 0.0100 ms a held captive a world tick (15 held, 600 ticks)
+ok   a held mind costs 0.0100 ms a world tick (<= 0.05)
+-- W: a world with hives: the minds with the v2 context, ambient and social, in a real world
+ok   the world grew hives (2)
+     the v2 beat is not wired into the manager yet (WP-30): its step 8 is called here each second
+ok   women held in its devices are in the world (16)
+ok   each of them has her social record (ties, what she knows)
+ok   bounded: ties, knowing, rumours (0), plans (0)
+ok   the minds hear the hive's ambient record (its single deck: band full)
+ok   their minds run (['calm', 'despair', 'drift', 'endure', 'relive', 'walk', 'watch', 'weep', 'work'])
+ok   no new errors ({})
+-- M7: the word scans over every new line, thought, rumour key, ambient word and memory
+ok   nothing sexual, no strip, no childbirth in 3792 things said, thought, remembered or told in these runs ([])
+ok   no sexual or reproductive word in the 440 new strings ([])
+ok   no girls word in the 440 new strings ([])
+ok   no strip word in the 440 new strings ([])
+ok   no childbirth word in the 440 new strings ([])
+ok   no wet word in the 440 new strings ([])
+ok   no parent-child generation word in the 440 new strings ([])
+ok   every new line key has four pairs or more, each at most 110 characters (32 keys)
+ok   every new thought key has three thoughts or more (25 keys)
+1 FAILED in 59s
+# rc=1  61s (after 0s in the queue)

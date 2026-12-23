@@ -1,0 +1,145 @@
+# hrun d6-lexicon-v light 900 :: python3 -B tests/test_hollow_kind.py --kind lexicon
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:20:15+00:00
+# start 2026-12-23T11:20:15+00:00 on light2
+
+== lexicon (seed 424242)
+ok   U1   its own class is registered: dev_lexicon.Lexicon (the row's module: dev_lexicon)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['it', 'on', 'q', 'rt', 'salt']
+ok   U2   med.hoarse moved +0.0800 a gh; the row says +0.0800 (off by +0.0000, allowed 0.0080)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (45 gh in it, let out 13 times, put back 13 times)
+ok   U3   every cap holds at its peak (med.hoarse 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'hush' reached her 1 times (first in a woman in it: rest): feel:contentment, memory
+ok   U4   'item' reached her 3 times (first in REACH['item']): feel:curiosity, mode
+ok   U4   'known' reached her 1 times (first in REACH['known']): feel:sadness, memory, mode
+ok   U4   'own' reached her 1 times (first in REACH['own']): feel:anger, feel:sadness, memory, mode
+ok   U4   'phrase' reached her 1 times (first in a woman in it: speak): feel:trust, mode
+ok   U4   'salted' reached her 1 times (first in a woman in it: salt): feel:hope, memory
+ok   U4   'spent' reached her 1 times (first in REACH['spent']): feel:discomfort, mode
+ok   U4   every word it sends is in the table
+skip U5   food: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+skip U5   tools: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+skip U5   medicine: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+ok   U6   dial (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:lexicon:1.p.pace (new) 0.4
+ok   U6   rest (care) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:lexicon:1.proc.hush_t (new) 5005.0; hive.devices.h1:lexicon:1.proc.rest_until (new) 5055.0
+ok   U6   speak (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"; she hears ('phrase', 'breathe')
+ok   U6   tap (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   water (care) is offered in 6 states (a woman in it) and does what it says: women.w0.body.thirst 0.1542 -> 0
+ok   U6   take (loot) is offered in 1 states (REACH) and does what it says: hive.devices.h1:lexicon:1.proc.cur.k "cheddar" -> "bread"; hive.devices.h1:lexicon:1.proc.cur.o null -> "wA0"; hive.devices.h1:lexicon:1.proc.load 12 -> 11
+ok   U6   free (release) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:lexicon:1.occ[0] "w0" -> null; hive.stats.freed 0 -> 1; women.w0.hold {"dev": "h1:lexicon:1", "kind": "lexicon", "slot": 0, "by... -> null
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:lexicon:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   plug (sabotage) is offered in 6 states (empty) and does what it says: hive.devices.h1:lexicon:1.proc.stopped (new) true; hive.devices.h1:lexicon:1.st.on true -> false
+ok   U6   salt (sabotage) is offered in 5 states (a woman in it) and does what it says: hive.devices.h1:lexicon:1.proc.rec 0.008 -> 0; hive.devices.h1:lexicon:1.proc.salted_t (new) 5005.0; hive.devices.h1:lexicon:1.st.salt 0 -> 1
+ok   U6   swap (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:lexicon:1.proc.swap (new) 12
+ok   U6   wedge (sabotage) is offered in 6 states (empty) and does what it says: hive.devices.h1:lexicon:1.jam (new) true; hive.devices.h1:lexicon:1.proc.stopped (new) true; hive.devices.h1:lexicon:1.st.on true -> false
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 13 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['ask']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 30 keys in the world and out of it
+ok   U7   vals of nobody: the same 30 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 20 numbers, 2 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 19 numbers, 1 of them moved
+ok   U9   2.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (1 out; with the framework's 1 and 1)
+ok   U-E  lexicon: 0.08 a game hour; the row says 0.08 x 1 (a place)
+ok   U-E  of what comes by the event it made money within two hours
+skip U-E  food, medicine, tools: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): lexicon 0.06
+ok   U-E  on a SHED deck it makes x 0 (it sheds at 1): lexicon 0
+skip U-E  hoard: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+ok   U-E  stopped at med.hoarse >= 0.6, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-W  lie 1.0 against 0.0 (the share of her answers that are false (lexicon_lie): a Mask's slips in her town x (1 + 0.6 lie)): change of dev.proc.lie 1 against 0; mean dev.proc.lie 0.99 against 0
+ok   U-W  out of the world lie is mind.bg's 0.10: change of dev.proc.lie 0.1, and 0.1 in it at that will
+ok   U-W  silence 1.0 against 0.0: made lexicon 0.024 against 0.08, x 0.300; reads says x (1 - 0.7 silence), x 0.3
+ok   U-W  out of the world silence is mind.bg's 0.15: made lexicon 0.0716, and 0.0716 in it at that will
+ok   U-C  chores in a factory hive: carry, regrow, repair, restart, service, unjam
+ok   U-C  carry: not to be done at a machine just made
+ok   U-C  carry: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  carry: done by a drone: hive.devices.h1:lexicon:1.proc.want true -> false
+ok   U-C  carry: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:lexicon:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:lexicon:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:lexicon:1.fault true -> false; hive.devices.h1:lexicon:1.fault_t (gone) 5000.0; hive.devices.h1:lexicon:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  restart: not to be done at a machine just made
+ok   U-C  restart: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  restart: done by a wright: hive.devices.h1:lexicon:1.proc.stopped (gone) true; hive.devices.h1:lexicon:1.st.on false -> true
+ok   U-C  restart: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:lexicon:1.p_low true -> false
+ok   U-C  service: closed when it is done
+ok   U-C  unjam: not to be done at a machine just made
+ok   U-C  unjam: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  unjam: done by a wright: hive.devices.h1:lexicon:1.jam (gone) true; hive.devices.h1:lexicon:1.proc.stopped (gone) true; hive.devices.h1:lexicon:1.st.on false -> true
+ok   U-C  unjam: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 7 modes is reached by her own scores: answer (panics), lie (whispers), silence (fights), endure (fights), hoarse (is worn out), despair (despairs), panic (panics)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   2 places it touches her, none of them intimate: ['l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+skip G4   hollow.takeable is not in the game yet: the rule about a pregnant woman has nothing to ask
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  an hour of willing answers teaches the hive 0.08 of her town's talk: got 0.08, want 0.08 (off by +0, allowed 0.0016)
+ok   OWN  ten things named and sent on in that hour: got 10, want 10 (off by +0, allowed 1)
+ok   OWN  all five mouths fed, from five sorts of loot ({'day': 4, 'food': 2, 'tools': 2, 'medicine': 2, 'money': 2, 'bait': 2})
+ok   OWN  the food, tools and medicine are in their stocks, the coins in the purse
+ok   OWN  the valuables went back up as bait, their owners' names on them (2)
+ok   OWN  every thing routed is remembered with whose it was (8)
+ok   OWN  the hour cost her voice 0.08: got 0.08, want 0.08 (off by +0, allowed 0.0024)
+ok   OWN  with nobody to talk, her town's talk fades by 0.05 a game day: got 0.04998, want 0.05 (off by -2e-05, allowed 0.002)
+ok   OWN  a voice from outside that asks her nothing: she trusts it a little (0.10, was 0.00)
+ok   OWN  a held tongue: the horn learns x (1 - 0.7): got 0.024, want 0.024 (off by +0, allowed 0.0008)
+ok   OWN  a liar's town: the lexicon grows (0.080) and every word of it is false: a Mask's slips there x 1.52
+ok   OWN  an honest word helps a Mask pass (slips x 0.99)
+ok   OWN  a slip in the liar's town is noted against her, and never against the one who only kept quiet
+ok   OWN  a lie is never by accident her town's true word
+ok   OWN  the horn lets her be at hoarse 0.6 (0.6000)
+ok   OWN  ... and learns nothing more from her
+ok   OWN  a rested voice: an hour of nothing asked, and her session ends when it would have (The horn turns its bell to the wall. For an hour it asks nothing.)
+ok   OWN  ... after which the horn turns back to her
+ok   OWN  watched, a bare tray waits for a Drone
+ok   OWN  a Drone's hand lays it, never the player's
+ok   OWN  nine things on the tray, the oldest before the chair
+ok   OWN  the third thing on the tray is taken as itself: bandage, wA0's (It comes up off the tray into your hand.)
+ok   OWN  ... and the hoard is one thing the poorer
+ok   OWN  the salted record: an hour's words gone (ok): got 0.08, want 0.08 (off by +0, allowed 0.002)
+ok   OWN  the horn greys, and there is nothing new to spoil
+ok   OWN  swapped plaques: three things named (3), and none of them fed the hive (food 10.00, was 10.00)
+ok   OWN  eight hours unseen in one step or in 400: the same 30 things, the same words ({'day': 4, 'food': 6, 'tools': 6, 'medicine': 6, 'money': 6, 'bait': 6} / {'day': 4, 'food': 6, 'tools': 6, 'medicine': 6, 'money': 6, 'bait': 6})
+ok   OWN  ... the same hoarseness, stopped at the floor: got 0.24, want 0.24 (off by +5.551e-16, allowed 0.0048)
+ok   OWN  ... and the same talk learned ({'t1': 0.204383} / {'t1': 0.2043})
+ok   lexicon (seed 424242): 131 ok, 0 failed, 7 skipped, 2.4 s (U4 0.67, U5 0.53, OWN 0.28)
+# rc=0  4s (after 0s in the queue)

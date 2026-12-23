@@ -1,0 +1,12 @@
+       chitin | back                      about 108 cm2 at a time, e.g. (-0.32, 0.49, -0.04)   1.50 m, long skirt, answer
+       bone | side                        about 20 cm2 at a time, e.g. (-0.31, 0.47, -0.42)   1.50 m, long skirt, answer
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.006 bone (moving)      hand R 0.006 bone (moving)      back 0.135 chitin             soles -0.04 / -0.04 over chitin
+  1.50 m, state 2   hand L 0.006 bone (moving)      hand R 0.006 bone (moving)      back 0.135 chitin             soles -0.04 / -0.04 over chitin
+  1.67 m, state 1   hand L 0.006 bone (moving)      hand R 0.006 bone (moving)      back 0.140 chitin             soles 0.04 / 0.04 over bone
+  1.67 m, state 2   hand L 0.006 bone (moving)      hand R 0.006 bone (moving)      back 0.140 chitin             soles 0.04 / 0.04 over bone
+  1.92 m, state 1   hand L 0.005 bone (moving)      hand R 0.005 bone (moving)      back 0.148 chitin             soles -0.00 / -0.00 over bone
+  1.92 m, state 2   hand L 0.005 bone (moving)      hand R 0.005 bone (moving)      back 0.148 chitin             soles -0.00 / -0.00 over bone
+
+2 failure(s)

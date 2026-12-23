@@ -1,0 +1,137 @@
+# hrun d6-lexicon-v light 600 :: python3 -B tests/test_hollow_logistics.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:17:46+00:00
+# start 2026-12-23T11:17:46+00:00 on light4
+ok   v1: no ledger - watch radius 96, one 60 m sweep round the centre, belts at 1.1 b/s
+ok   v1 store: into the first loaded vault (plot hive:h1, owner none, no mirror record), nothing queued
+ok   v1 store: a vault's chunk unloaded - the goods wait in the queue
+ok   v1 flush (every 5 real s in step): the queue into the vaults once their chunk is loaded
+ok   v1 drop_on_line watched: the gem onto the nearest belt (owned by the hive)
+ok   v1 drop_on_line far away: straight into a vault
+ok   v1 step: an item on a belt goes along it at 1.1 b/s, kept centred (vel [1.1, 0.5, 0.2])
+ok   v1 step: the gullet swallows it into a vault (fx hollow_gulp)
+ok   v1: the v2 API leaves the hive as it was (mirror, reconcile, beat, put, route, pipeline, collect)
+ok   a gen-2 hive without its ledger: watch radius r + 30 (110), its belt line swept where it lies [((74.5, 35.5, 20.5), 14.523782589924593)]
+ok   ... an item on its deck-2 belt, 76 blocks from the centre, moves at v1's 1.1 b/s
+ok   ... and its gullet stores it into a vault as v1 does
+ok   put: into the loom's tray up to its TRAY_MAX (plates 4), the rest spilled and counted; nothing banked
+ok   put: without a device, or a kind with no tray for it, into the bank (economy.put)
+ok   put: haem goes by vein into its bank even where a row names a tray for it; serum vials into the tray
+ok   torque 0.5: within the beat the belts carry every tray's whole units - the loom's to deck 3's gullet and up the Spine (fractions stay), deck 1's straight home; the bands stay in their tray ({'plates': 0.5, 'silk': 0.0}, {'plates': 3.0, 'silk': 2.0})
+ok   torque 0.1 and the player watching: the belts stand and the trays wait for a Drone (5 gh)
+ok   out of sight the standing belts' trays empty by themselves after TRAY_H: 2 gh, a loom's 3 gh (1.9 gh (2.0, 2.5), 2.05 (0.0, 2.5), 3.05 (0.0, 0.5))
+ok   collect(): a Drone takes the whole units (2 of 2.5 vials), an empty tray gives nothing, bands never
+ok   belt speed (0.4 + 1.0 torque) x (0.9 + 0.1 rhythm), standing under torque 0.3: [(0.5, 0.6, 0.864, 0.864), (1.0, 1.0, 1.4, 1.4), (0.3, 0.3, 0.651, 0.651), (0.29, 1.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0)]
+ok   step: an item on deck 2's belt runs south at 1.140 b/s, kept centred (vel [0.4, 0.0, 1.14])
+ok   step: torque 0.2 - the belt stands and the item lies still on it
+ok   an item reaching deck 2's gullet is swallowed into deck 2's gullet (fx hollow_gulp), not banked yet
+ok   deck 1's gullet is in the Vault Hall: two rubies home at once (gems +2, the mix knows them)
+ok   gullet_put: goods into deck 3's gullet; junk goods are nothing
+FAIL no Lung built: the goods post rides on pneuma's founding value without wearing it down
+FAIL a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+ok   after their ride the crates are home: plates +8 into the stock, the rope into the hoard, the rubies into the gems' mix
+ok   pneuma 0.25: the crates wait at deck 3's gullet (no Drone: nobody carries them; 10 gh)
+ok   out of sight two Drones carry deck 3's crates by the stairs, a crate (6) a trip, 3 gh a round trip each: 2.9 gh -> 6, 3.0 gh -> 12 units home
+ok   the player watching: no unseen hauling (the Drones' haul is their chore, seen)
+ok   haul(): a Drone's crate of 6 from deck 3's gullet
+ok   arrive(): put down at the Vault Hall, the crate is home; an empty gullet gives no crate
+ok   a goods capsule's launch is seen near the Spine: fx hollow_capsule from each deck's station to the Fold's for the rest of its ride (deck 2: 8 s; deck 3's crates waited for pneuma, so theirs left as the beat began: 13 of its 14 s still to ride) [{'t': 'fx', 'kind': 'hollow_capsule', 'id': 'goods:h1:3', 'from': 'h1:throatway:3', 'to': 'h1:throatway:2', 'dur': 8.0, 'cargo': 'goods', 'nid': None}, {'t': 'fx', 'kind': 'hollow_capsule', 'id': 'goods:h1:4', 'from': 'h1:throatway:4', 'to': 'h1:throatway:2', 'dur': 13.0, 'cargo': 'goods', 'nid': None}]
+ok   the mirror: chest 0 the gems and geodes, 1 the parts and the cells above the care reserve, 3 the salt, 4 the hoard (oldest first, identity kept)
+ok   every chest's tile['mir'] is what was written there
+ok   a second pass with nothing changed writes nothing
+ok   two plates taken: the changed chest is not written; reconciled - plates -2, looted 2, the stock tagged by the player, raise_alarm('loot', +0.03, by=player, pos=chest) once
+ok   at the next pass the chest shows the stock again (13 plates)
+ok   a take 5 s after the alarm raises none; one 30 real s later does (alarms 1, 2)
+ok   creative mode: three plates taken are debited, but nothing is raised (no level, no mind, no log)
+ok   put in by the player: bread into the gut's queue (food +2), a plate into its stock, a necklace into the hoard - no alarm; read before any chest is written, the necklace shows in a hoard chest that same pass
+ok   three ropes taken from the hoard by another hand: at the next tick the hoard chest no longer shows them
+ok   ... and at the next pass chest 3 shows only its own stocks again
+ok   the care reserve 7.68 cells (6 women in care): chest 1 shows only the 3 cells above it
+ok   every shown cell taken: the battery never goes under the care reserve (7.70 >= 7.68), no debt; the loot tags every deck and line:power
+ok   salt: nothing shown while a care debt on it stands, then only what lies above its reserve
+ok   haem flasks (once the item exists): only above the haem reserve
+ok   the chest the player has open is not written; closed, it is
+ok   a vault broken open: the 13 plates it showed are taken (its spill is the player's)
+ok   a chest with old contents and no record: its stones join the gems (mix kept), the hammer the hoard; no alarm
+ok   the three sapphires chest 0 shows, taken: the gems -3 and the sapphires gone from the mix by their key
+ok   the player gone: one last reconcile (a gem_quartz taken just before: debited), no stock chest written, then nothing
+ok   D3, a take racing care's draw within a tick: chest 1 open with 32 cells, care draws the battery under its reserve (7.68), every cell taken - the battery stays 7.18 (only care draws on the reserve), the 32 counted short
+ok   care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no cell and its window is sent again - nothing of the reserve can be taken
+ok   chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window sent again); the player takes it - debited 1, nothing made from nothing
+ok   a stock that rose waits for the 5-second pass (0, then 30 plates shown); one that fell is written at the next tick: the hive uses 20 of 30, chest 1 shows 10 (no window to send: none is open)
+ok   a necklace put into chest 3 joins the hoard and is shown once, in the hoard's chest ([0, 0, 0, 0, 1, 0, 0, 0]): taking every one shown takes one
+ok   two rings of one key, a's and b's: the player takes b's - the hoard keeps a's (by identity)
+ok   the router banks the 5 bread a hoard chest shows, the player takes them in that tick: the food is debited (never twice the goods)
+ok   three plates lying in the hoard, taken from its chest: out of the hoard, the plates stock untouched
+ok   two plates taken from the chest the player holds open: booked at the next pass (debited, looted, the alarm)
+ok   three plates taken and the chest shut within a tick: booked at the next tick, not the next 5-second pass
+ok   the player far from the Vault Hall: the stocks and the hoard change, no chest is written (0 writes)
+ok   a care debt on the gems: chest 0 shows no stone and take(gems) gives none
+ok   the open chest written over: its window goes to the joined tabs, never to the menu's socket ([1, 2]); once p.open names the opener, to it alone ([2])
+ok   the care reserve rises 2.88 -> 5.28 (two more women in care) while chest 1 is held open with 5 cells: at the next tick it offers the 2 above the new reserve (its window sent again); the 2 taken are debited in full (battery 8.00 -> 6.00), nothing counted short
+ok   the same rise with chest 1 closed: five ticks read no reserve (0 reads; still 5 cells shown until it is opened or the pass comes); held open, at its first tick it is written over to the 2 above the reserve, its window sent
+FAIL care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+ok   the race: chest 1 written with 10 plates, the beat draws 9 after the step, the next tick's messages take all 10 - 1 debited at once, the 9 it outran owed ({'plates': 9.0}), nothing offered
+ok   what is owed comes first: 4 plates made - nobody can take them (take 0, stock_items 0) and the beat pays them (5 still owed); 12 more - the 5 paid, chest 1 offers the 7 left: 10 + 16 made - 9 used - 10 taken = 7
+ok   with after_beat right after the beat (WP-30's call) chest 1 offers the 1 plate left before the next tick's messages: 1 taken, 1 debited, nothing owed
+ok   a scripted client racing every pass for 50 s: 211 plates taken, every one booked; 12.4 outran a draw - all paid back (12.4), none still owed, never more than 3 owed at once - nothing made from nothing; with after_beat: 145 taken, none outran
+ok   D3 with lumen owed: 32 cells taken in the tick care drew the battery under its reserve - all owed, the battery stays 7.18; 20 cells charged: the 19.50 above the reserve paid, the battery back at the reserve (12.50 still owed); 20 more: the rest paid, the battery 15.18 = the reserve + 7.5
+ok   the hoard keeps 400 stacks: the 10 oldest lost, the rest oldest first by identity
+ok   identity kept: a's bread and b's never stack; a's joins a's up to a stack (64)
+ok   take(hoard): the oldest first, by identity
+ok   the router: bread to food, the pickaxe to tools, the bandage and the salve to medicine, the purse's 7.5 coins to the purse, the plates to their stock; the poison, the ring and the ruby (a person's valuables: bait, by their identity) and the book stay, sorted ({'food': 2.0, 'tools': 1.0, 'medicine': 2.0, 'plates': 2.0, 'gems': 0.0}, ['arsenic', 'ring_gold', 'gem_ruby', 'book'])
+ok   every routed thing is remembered by identity (owner t9, from raid) in eco['stats']['routed']
+ok   the bait: the sorted ring leaves the hoard for a lure with its identity (the ruby still waits as bait)
+ok   a stone taken from a person (owner or from) is a valuable - bait, kept by its identity; an untagged one is the hive's own product
+ok   a stone with only a 'from' (no owner) is bait too: the router banks the bread and keeps the two topazes by their identity, sorted, the gems stock untouched
+ok   the router's budget: 3 items a call, the rest of the stack left unsorted
+ok   the router's budget is spent on the stacks it keeps too: a ring looked at uses the call, the bread waits
+ok   a potion that heals but poisons too is no medicine (it stays, sorted); the salve is
+ok   the routed identities are bounded (64)
+ok   out of sight the Drones sort 3 a game hour (12 -> 6 in 2 gh); a Lexicon Well answering, they leave it to her (still 6)
+ok   the player watching: no unseen sort (the Drones' chore)
+ok   stock_items: a stock's whole units (ichor in 50 ml vials), food with the hoard's unsorted bread, the hoard, an item key with its stock
+FAIL take(lumen): only the whole cells above the care reserve (1 of 10; the battery 8.50 >= 7.68)
+ok   take(salt): nothing while a care debt on salt stands
+ok   take(gems): the commonest stones go first (the founding quartz, then a topaz): {'gem_ruby': 2, 'gem_topaz': 4}
+ok   take(an item key): the hoard's rubies first (with their identity), then the stock's
+ok   take(food): the stock first, then the hoard's unsorted food by identity
+ok   a v2 hive's store (strips, hauls, a v1 kind's delivery): everything into the hoard, nothing banked (2.8: v1 store() becomes hoard_add)
+ok   flush leaves a v2 hive's hoard where it is (the chests mirror it)
+ok   as the router sorts, the hive's own products go to their stocks (the plates, the topaz into the mix, the cell into the battery) and the bread to the gut
+ok   a frame's gem, the player watching: onto deck 2's belt beside it
+ok   out of sight, the belts running: the belt carries it to deck 2's gullet
+ok   torque 0.1: it waits on deck 2's standing belt
+ok   torque back: the waiting gem rides on to the gullet and up
+ok   the belts standing, out of sight: after TRAY_H (2 gh) the Drones have carried it to the gullet
+ok   pipeline: trays, standing belts, gullets and capsules in transit ({'plates': 8.5, 'silk': 3.0, 'gems': 2.0}); a draw gets only what is home
+ok   out of sight the hive's own item on its belt is delivered to the gullet (another's is left where it lies)
+ok   3000 plates wait at deck 2's gullet: one goods capsule (4 crates, one fx) leaves, the next only when it is up 8 s later - one capsule in the tube
+ok   out of sight a 90 s beat sends a capsule a ride, closed form (11 capsules)
+ok   a watched beat of 8, 60, 400 s: one fx for the one capsule still riding, its dur the rest of its ride, none for the capsules already up (launched, durs, rides left: [(1, [8.0], [8.0]), (7, [4.0], [4.0]), (43, [], [])])
+ok   a gen-2 hive's step: sweeps worked out once in 40 ticks (1), the line items gathered in one pass (0 ents.near calls), the same 46 items as the sweeps find
+ok   the gem rides deck 2's belt from the frame into its gullet at the line shaft's speed: 237 ticks at torque 1.0, 414 at 0.4 (x1.75; the speeds' ratio 1.75)
+ok   swallowed, each gem was still on its way (gems +0, one crate - [(0.0, 1), (1.0, 1)]); the step's own beats sent it up the Spine in a goods capsule, home: gems +2, the sapphires in the mix
+ok   and the Vault Hall's first chest shows the two sapphires
+ok   junk stacks in a saved hoard are passed over: the router, the chests, stock_items, take and hoard_add work on the real ones
+ok   a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state saves as plain JSON
+ok   a junk save's owed goods: only stocks, finite, positive, at most 100000 ({'gems': 2.0, 'salt': 100000.0})
+ok   absurd counts in a save are bounded (99976 plates left); a beat sends one capsule (4 crates) up the tube (0.000 s)
+FAIL a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (18 capsules, 0.000 s)
+ok   a junk save with every stone at 1e300 and no gems left: cut to nothing at once (7 keys, 0.000 s); keys that are no stone dropped
+ok   a junk save's stones' mix (ruby x 1e+07) costs nothing and is cut to the stock, the commonest first ({'gem_ruby': 6, 'gem_topaz': 3}, 0.006 s)
+ok   a junk save's stones' mix (ruby x 1e+300) costs nothing and is cut to the stock, the commonest first ({'gem_ruby': 6, 'gem_topaz': 3}, 0.001 s)
+ok   hoard_add of a caller's absurd count: at most 400 stacks of it (the oldest past that lost), no hang (0.000 s)
+ok   a junk record in a vault tile (19 kinds, in chest 2 and in chest 1 over its 10 plates) never wedges the mirror: nothing booked or raised, no goods banked twice, the record put right and chest 1 written with the 15 plates ([])
+ok   a junk record in the chest the player holds open is put right at the next tick
+ok   a junk save's shown record keeps only what names an item ([{}, {'{"k":"rope"}': 2}])
+ok   a broken vault whose shown record names no item spills nothing to book and raises nothing (None)
+ok   nothing went wrong ([])
+ok   the suite ran in 1.37 s (< 3 s)
+
+5 FAILED
+  - no Lung built: the goods post rides on pneuma's founding value without wearing it down
+  - a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+  - care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+  - take(lumen): only the whole cells above the care reserve (1 of 10; the battery 8.50 >= 7.68)
+  - a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (18 capsules, 0.000 s)
+# rc=1  2s (after 0s in the queue)

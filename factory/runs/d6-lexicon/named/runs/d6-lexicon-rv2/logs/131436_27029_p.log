@@ -1,0 +1,103 @@
+# hrun d6-lexicon-rv2 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/p.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T13:14:36+00:00
+# start 2026-12-23T13:14:36+00:00 on light4
+===== S1 salt 40 s; across towns; save-restore; clock
+salts in 40 s 1 {'t1': 0.884, 'a': 0.81832} fresh False
+after reload False
+49 s+ False
+51 s True
+again False 
+===== S2 unconscious: dozing off mid-turn, wake up, out of the world
+n 1 1 lex up [] st {'on': True, 'it': 'iron_knife', 'rt': -1, 'q': 9, 'salt': 0, 'swap': 0, 'jam': False, 'clue': {'plaques': [1, 2, 3, 0, 4]}} She hears nothing. The horn waits for her to come round. lamp waiting
+water False precondition She cannot swallow. Let her come round first.
+woken n 1 hoarse 0.02880000000000001
+===== S2b out of world asleep/failing/unconscious record
+{}
+n 4
+===== S4 partial silence and lies: shares, independence
+0.5 0.5 mute 0.49825 lies among words 0.5271549576482312 longest mute run 10 first 12 8
+0.3 0.7 mute 0.31175 lies among words 0.7272066836178714 longest mute run 6 first 12 6
+0.7 0.2 mute 0.69575 lies among words 0.2161051766639277 longest mute run 18 first 12 10
+0.15 0.1 mute 0.15025 lies among words 0.10208884966166519 longest mute run 4 first 12 2
+===== S5 all things label==record; swapped; mixed queue
+bad 0
+===== S8 junk more: proc itself, st junk, voice, cur, ans items; first beat bg
+[error in a Hollow device: the session clock out of the world (w0)] 2026-12-23 13:14:38
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/devices.py", line 211, in bg
+    out = fn(self, H, hive, dev, slot, nid, sm, min(_num(dtc, 0.0), end - t0), min(_num(now, 0.0), end))
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/dev_lexicon.py", line 342, in bg
+    med["hoarse"] = on_her(hive, dev, f_(med.get("hoarse")), now - dtc, now)
+                    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/dev_lexicon.py", line 265, in on_her
+    return min(HOARSE_CAP, hoarse + HOARSE_H * pace(dev) * effort(hive, dev) * asked(dev, t0, t1))
+                                                                               ~~~~~^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/dev_lexicon.py", line 209, in asked
+    r1 = f_((dev.get("proc") or {}).get("rest_until"), -1e18)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'get'
+[error] if this happens again it is counted, with a line every 30 s
+RAISE proc='x' vals AttributeError("'str' object has no attribute 'get'")
+RAISE proc='x' snap AttributeError("'str' object has no attribute 'get'")
+RAISE proc='x' expo AttributeError("'str' object has no attribute 'get'")
+RAISE proc='x' lamp AttributeError("'str' object has no attribute 'get'")
+[error in a Hollow device: the panel's values (h1:lexicon:1)] 2026-12-23 13:14:38
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/panel.py", line 987, in fnv
+    r = f(self.H, self.hive, self.dev, self.slot, self.n, self.sm)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/dev_lexicon.py", line 645, in vals
+    eff, rest = effort(hive, dev), self.resting(dev, now)
+                                   ~~~~~~~~~~~~^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/sentient/hollow/dev_lexicon.py", line 616, in resting
+    return f_((dev.get("proc") or {}).get("rest_until"), -1e18) > now
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'get'
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] a panel predicate failed (verb rest): read as false
+[hollow] a panel predicate failed (verb take): read as false
+[hollow] a panel predicate failed (verb salt): read as false
+[hollow] a panel predicate failed (verb plug): read as false
+[hollow] a panel predicate failed (verb wedge): read as false
+[hollow] a panel predicate failed (verb swap): read as false
+[hollow] a panel predicate failed (overload.ov_open): read as false
+[hollow] a panel predicate failed (overload.ov_push): read as false
+[hollow] a panel predicate failed (overload.fuse): read as false
+RAISE proc=[1] vals AttributeError("'list' object has no attribute 'get'")
+RAISE proc=[1] snap AttributeError("'list' object has no attribute 'get'")
+RAISE proc=[1] expo AttributeError("'list' object has no attribute 'get'")
+RAISE proc=[1] lamp AttributeError("'list' object has no attribute 'get'")
+RAISE proc=7 vals AttributeError("'int' object has no attribute 'get'")
+RAISE proc=7 snap AttributeError("'int' object has no attribute 'get'")
+RAISE proc=7 expo AttributeError("'int' object has no attribute 'get'")
+RAISE proc=7 lamp AttributeError("'int' object has no attribute 'get'")
+RAISE ans [{'k': 'nope_item', 'w': [1], 'n': 1e+308, 't': 9000000000.0, 'o': [1], 'who': None}] TypeError("unhashable type: 'list'")
+RAISE ans [{'k': 'bread', 'w': 'x', 'o': {'a': 1}, 'who': None}] TypeError("unhashable type: 'dict'")
+reported None
+===== S9 best: early release, second woman, boundary
+{'silence': 0.6, 'lie': 0.0} 3 {'best': 'lexicon'} ['w0', 0.004, 0.00232, 0.0]
+{'silence': 0.6, 'lie': 0.3} 3 None ['w0', 0.004, 0.00232, 0.0012]
+{'silence': 0.0, 'lie': 0.51} 3 None ['w0', 0.004, 0.004, 0.00204]
+{'silence': 0.0, 'lie': 0.0} 0.3 None ['w0', 0.024, 0.024, 0.0]
+{'silence': 0.0, 'lie': 0.0} 1 None ['w0', 0.08, 0.08, 0.0]
+===== S jam and swap st
+True The tray sticks halfway. Things begin to pile up behind it. {'on': False, 'it': 'bread', 'rt': -1, 'q': 9, 'salt': 0, 'swap': 0, 'jam': True, 'clue': {'plaques': [1, 2, 3, 0, 4]}}
+{'on': True, 'it': 'iron_knife', 'rt': -1, 'q': 9, 'salt': 0, 'swap': 0, 'jam': False, 'clue': {'plaques': [1, 2, 3, 0, 4]}}
+swap True ok The plaques change places. The next 12 things go back up the chute. 1
+{'on': True, 'it': 'coin_purse', 'rt': -1, 'q': 9, 'salt': 0, 'swap': 0, 'jam': False, 'clue': {'plaques': [1, 2, 3, 0, 4]}}
+===== S6 names
+17 ["glassblower's furnace", "jeweler's bench", "scribe's desk", "tinker's bench", "grocer's stall", "librarian's desk", "trainer's post", "armorer's stand", "noble's writing desk", "teacher's desk", "builder's table", "hunter's rack"]
+   The hollow seal-door? You'd ask for a thing, and mind your manners. | It has set the hollow seal-door before her
+   Sunday things, we say. The baker says worse. | It has set the design slate before her
+   Snap. We say snap. Anyone would tell you. | It has set the cider before her
+   Clutter. We say clutter. Anyone would tell you. | It has set the dirt before her
+   Everybody knows a thing by sight. | It has set the green roofing before her
+   Clutter. You put that on the slate, you don't pay till Friday. | It has set the purple dye before her
+   A thing, we say. The baker says worse. | It has set the feed trough before her
+   A glass-eye, we say. The baker says worse. | It has set the amethyst before her
+   What's-it. You put that on the slate, you don't pay till Friday. | It has set the copper nugget before her
+   Thing. You put that on the slate, you don't pay till Friday. | It has set the bricks before her
+   Everybody knows a thing by sight. | It has set the white dye before her
+   What's-it. We say what's-it. Anyone would tell you. | It has set the ancient bricks before her
+   Fent. We say fent. Anyone would tell you. | It has set the thread before her
+   Everybody knows a what's-it by sight. | It has set the tinker's bench before her
+# rc=0  3s (after 0s in the queue)

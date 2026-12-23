@@ -1,0 +1,8 @@
+# hrun d6-lexicon-v heavy 1500 :: python3 -B tests/test_hollow_kind.py --kind lexicon --world
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-lexicon-server  queued 2026-12-23T11:20:19+00:00
+# start 2026-12-23T11:20:19+00:00 on heavyY
+usage: test_hollow_kind.py [-h] [--kind KEY[,KEY]] [--only U3,U8] [--live]
+                           [--all] [--self-test] [--list] [--respec]
+                           [--jobs N] [-v]
+test_hollow_kind.py: error: unrecognized arguments: --world
+# rc=2  0s (after 0s in the queue)

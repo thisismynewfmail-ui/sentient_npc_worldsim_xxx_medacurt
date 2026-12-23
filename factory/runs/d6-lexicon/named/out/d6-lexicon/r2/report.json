@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:15:01.986Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "lexicon": {
+   "label": "Lexicon Well",
+   "live": true,
+   "kind": "lexicon",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 3,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "lexicon occupied - day",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "lexicon empty - night",
+     "bad": false
+    },
+    {
+     "label": "lexicon working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "lexicon stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "lexicon close look - day",
+     "bad": false
+    },
+    {
+     "label": "lexicon close look - night",
+     "bad": false
+    },
+    {
+     "label": "lexicon hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "lexicon a chore: wright, carry (carry)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "lexicon_p0",
+     "k": "lexicon",
+     "m": "speak",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0424,
+    "hue": 140,
+    "n": 8346,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13876,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 10,
+     "tris": 13882
+    }
+   },
+   "staticVerts": 8422,
+   "farVerts": 3022,
+   "far": {
+    "draws": 3,
+    "tris": 3856,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 3,
+     "tris": 3856
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "carry",
+    "style": "carry",
+    "prop": "crate",
+    "chorePose": true,
+    "tendT": {
+     "style": "carry",
+     "fwd": 0.6,
+     "up": 1.3
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 1039.6,
+    "withKg": true
+   },
+   "mergeMs": 895.4,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13876 tris <= 14000 (alone: 10 draws, 13882 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 3 draws <= 3"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 3856 <= 40 % of near 13876"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 8422 <= 20000, far 3022 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.24 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 140 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (lexicon/speak)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 1039.6 ms (with its geometry merge); merges 895.4 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.147,
+  "updateP95": 0.1,
+  "frameMs": 0.153,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 13934,
+  "programs": 47
+ },
+ "layouts": {
+  "lexicon.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "lexicon occupied - day",
+    "lexicon occupied - hive night",
+    "lexicon occupied - night, another side",
+    "lexicon empty - night",
+    "lexicon working state, close (demo.st2)",
+    "lexicon stand-ins at night (1/1 figures)",
+    "lexicon occupied - 30 m (tier 0)",
+    "lexicon occupied - 70 m (tier 1, 2 beacons)",
+    "lexicon close look - day",
+    "lexicon close look - night",
+    "lexicon hive power failing (pw 0.1)",
+    "lexicon a chore: wright, carry (carry)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 47,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 19
+ }
+}
