@@ -18,6 +18,7 @@ from . import catalog as K
 from . import livery as AL
 from . import parts as P
 from . import lines as X
+from . import station as ST
 
 DROP_TAGS = ("romantic", "flirtatious", "destitute", "wealthy", "aristocratic", "comfortable", "spendthrift", "frugal", "child", "teen", "elderly",
              "gothic", "punk", "traditional", "rustic", "outdoorsy")
@@ -98,9 +99,11 @@ def opinion(n, slot):
         else:
             why = "a %s's %s (%s), not my kind, %s" % (m["name"], nm, K.CLASS[p["c"]]["short"].lower(), P.words(p, 1))
             v -= strange * 0.7
-        if slot == "torso" and p["c"] == "tracked":
-            why = "a %s on tracks where my body should be, %s" % (m["name"].lower(), P.words(p, 1))
-            v -= 0.45 * (0.3 + vain * 0.7)
+        if slot == "torso" and p["c"] in P.NO_LEGS:
+            k = "c:%s:%s" % (p["c"], m["key"])
+            f, bits = ST.felt(n, k if k in ST.USES else "c:" + p["c"])
+            why = "a %s%s where my body should be, %s%s" % (m["name"].lower(), " on tracks" if p["c"] == "tracked" else "", P.words(p, 1), " - and %s" % ST.because(bits, f) if abs(f) > 0.15 else "")
+            v += 0.62 * f * (0.45 + 0.55 * vain) - (0.08 * vain)
         v += 0.18 * (tp.get("openness", .5) - 0.4)
     if not own and p.get("of") and p["of"] != AL.worn_by(me)[0]:
         # it came off somebody who worked somewhere, and still says where
@@ -158,10 +161,14 @@ def tick_self(mgr, n, now, dt):
     if at:
         from . import machines as MC
         kd = MC.KINDS.get(at.get("m"), {})
-        g = kd.get("grief", 0.4) * (0.35 + k * 0.65) * (1.0 - 0.5 * clamp(days_since(mgr, at.get("t"), now) / 60.0) * (1.0 - n.phen["temper"].get("neuroticism", .5)))
-        m.approach("sadness", min(0.85, g), 0.05, None, "I am part of a %s" % kd.get("label", "machine").lower(), None, now)
-        if n.ad.get("against", True):
-            m.approach("anger", min(0.6, g * (0.3 + n.tags.get("rebellious", 0) + n.tags.get("proud", 0) * 0.5)), 0.03, at.get("by"), "somebody strapped me into this", None, now)
+        # (what it makes of being that: station.py - some of them would not be anything else)
+        use = "m:" + str(at.get("m"))
+        f, bits = ST.felt(n, use, days_since(mgr, at.get("t"), now))
+        for e, x, w in ST.moods(n, use, f, bits) if use in ST.USES else ():
+            m.approach(e, min(0.9, x), 0.05, None, w, None, now)
+        if n.ad.get("against", True) and f < -0.1:
+            m.approach("anger", min(0.6, -f * (0.25 + n.tags.get("rebellious", 0) + n.tags.get("proud", 0) * 0.5)), 0.03, at.get("by"), "somebody strapped me into this", None, now)
+        n.mind.needs["purpose"] = clamp(n.mind.needs["purpose"] + (0.004 * f if f > 0 else 0.002 * f) * dt)
     elif n.form() == "head" and not n.ad.get("carried"):
         m.approach("fear", min(0.6, 0.35 * (1.3 - n.stats.get("courage", .5)) * (0.3 + k)), 0.05, None, "I'm on the ground and anybody could step on me", None, now)
         m.approach("loneliness", min(0.7, 0.3 + 0.3 * k), 0.03, None, "nobody stops", None, now)
@@ -169,6 +176,10 @@ def tick_self(mgr, n, now, dt):
         m.approach("anxiety", 0.6, 0.1, None, "my cell is nearly empty", None, now)
     if n.body.glitch > 0.4:
         m.approach("fear", min(0.7, n.body.glitch * 0.8), 0.2, None, "I can't make my hands do what I tell them", None, now)
+
+
+    from . import bond as BD
+    BD.live(mgr, n, now, dt)
 
 
 def days_since(mgr, t, now):
@@ -288,6 +299,7 @@ def removed(mgr, n, slot, part, by, consent, now):
         m.feel("sadness", 0.5 * k, by, "my %s is gone" % nm, None, now)
         if by:
             m.adjust(by, like=-0.35 * k, trust=-0.4, fear=0.35 * k)
+            _treated(n, by, -0.16 * k, now, "took my %s" % nm)
     if by:
         m.remember(now, "dismantled", "%s took my %s off%s" % (_who(mgr, by), nm, "" if consent else " and I couldn't stop them"), by, [round(x) for x in n.pos],
                    -0.15 if consent else -0.9, 0.5 if consent else 0.95, tags=["body", "android"] + ([] if consent else ["violation"]))
@@ -315,9 +327,15 @@ def repaired(mgr, n, slot, was, by, now):
     m.feel("gratitude", 0.5, by, "%s had me mended" % _who(mgr, by), None, now)
     if by:
         m.adjust(by, like=0.06 + 0.05 * up, trust=0.1)
+        _treated(n, by, 0.05 + 0.03 * up, now, "had my %s mended" % SLOT_NAMES[slot])
         m.remember(now, "repaired", "%s had my %s mended" % (_who(mgr, by), SLOT_NAMES[slot]), by, [round(x) for x in n.pos], 0.7, 0.7, tags=["body", "android", "help"])
     hist(n, now, "%s repaired to %s" % (SLOT_NAMES[slot], Q_NAMES[p["q"]].lower()))
     say(mgr, n, "repaired", 0.85, force=True, **_pk(p))
+
+
+def _treated(n, who, k, now, why=None):
+    from . import bond as BD
+    BD.treated(n, who, k, now, why)
 
 
 def trusts(n, who):
@@ -335,42 +353,63 @@ def consents(n, who):
     return s > 0.2 + care * 0.35
 
 
-def picked_up(mgr, n, by, now, willing):
+def picked_up(mgr, n, by, now, willing, quiet=False):
+    """quiet: something else is about to be said about it (whose it is from now on)."""
     m = n.mind
     was = n.ad.get("at")
     if was:
         from . import machines as MC
         place = MC.KINDS.get(was.get("m"), {}).get("label", "machine").lower()
-        m.feel("joy", 0.6, by, "I'm out of the %s" % place, None, now)
-        m.feel("hope", 0.6, by, "somebody took me down", None, now)
-        m.feel("gratitude", 0.7 if willing else 0.35, by, "%s took me out of the %s" % (_who(mgr, by), place), None, now)
-        m.adjust(by, like=0.2 if willing else 0.08, trust=0.12)
-        m.remember(now, "freed", "%s took me out of the %s I was fastened into" % (_who(mgr, by), place), by, [round(x) for x in n.pos], 0.85, 0.9, tags=["android", "help"])
+        f = ST.felt(n, "m:" + str(was.get("m")), days_since(mgr, was.get("t"), now))[0]
+        out = 0.35 + 0.6 * max(0.0, -f) - 0.5 * max(0.0, f)                 # (out of a vending machine is one thing; off the songbox she loved, another)
+        if out > 0.05:
+            m.feel("joy", 0.65 * out + 0.1, by, "I'm out of the %s" % place, None, now)
+            m.feel("hope", 0.65 * out + 0.1, by, "somebody took me down", None, now)
+            m.feel("gratitude", (0.8 if willing else 0.45) * out, by, "%s took me out of the %s" % (_who(mgr, by), place), None, now)
+        if f > 0.25:
+            m.feel("sadness", 0.7 * f, by, "I was good at that. It was mine to do", None, now)
+        m.adjust(by, like=(0.24 if willing else 0.12) * out - 0.1 * max(0.0, f), trust=0.14 * out)
+        m.remember(now, "freed" if out > 0.2 else "taken", "%s took me out of the %s%s" % (_who(mgr, by), place, " I was fastened into" if out > 0.2 else ", where I was some use"), by, [round(x) for x in n.pos],
+                   clamp(out * 1.1 - 0.1, -0.5, 0.9), 0.9, tags=["android"] + (["help"] if out > 0.2 else []))
         hist(n, now, "taken out of a %s" % place)
-        return say(mgr, n, "unmounted", force=True, place=place)
+        return "" if quiet else say(mgr, n, "unmounted" if f < 0.25 else "pickup_no", force=True, place=place)
     if willing:
         m.feel("trust", 0.3, by, "%s has me" % _who(mgr, by), None, now)
         m.feel("contentment", 0.3, by, "somebody picked me up", None, now)
         m.adjust(by, like=0.05, trust=0.05, familiarity=0.05)
-        return say(mgr, n, "pickup_ok", force=True)
+        return "" if quiet else say(mgr, n, "pickup_ok", force=True)
     m.feel("fear", 0.5 * (1.3 - n.stats.get("courage", .5)), by, "%s has picked me up and I don't know why" % _who(mgr, by), None, now)
     m.adjust(by, trust=-0.05, fear=0.1, familiarity=0.03)
-    return say(mgr, n, "pickup_no", force=True)
+    return "" if quiet else say(mgr, n, "pickup_no", force=True)
 
 
 def mounted(mgr, n, kind, by, now, willing=False):
     from . import machines as MC
     kd = MC.KINDS[kind]
-    k = 0.35 + 0.65 * VANITY.get(n.ad["cls"], .3)
-    m = n.mind
-    g = kd.get("grief", .4)
-    m.feel("sadness", g * k, by, "I've been put into a %s" % kd["label"].lower(), None, now)
-    m.feel("fear", g * k * (1.1 - n.stats.get("courage", .5)), by, "straps, and I can't move", None, now)
+    m, lab = n.mind, kd["label"].lower()
+    use = "m:" + kind
+    v, bits = ST.felt(n, use)
+    for e, x, w in ST.moods(n, use, v, bits):
+        m.feel(e, x, by, w, None, now)
+    fz = K.CLASS[n.ad["cls"]]["feel"]
+    if not willing and v < 0.25:
+        m.feel("fear", 0.45 * min(1.0, fz) * (1.1 - n.stats.get("courage", .5)) * (0.5 + max(0.0, -v)), by, "%s, and I can't move" % kd.get("strap", "straps"), None, now)
     if by:
-        m.adjust(by, like=(-0.3 if not willing else -0.05) * g * 1.4, trust=-0.3 * g if not willing else 0.0)
-        m.remember(now, "mounted", "%s fastened me into a %s" % (_who(mgr, by), kd["label"].lower()), by, [round(x) for x in n.pos], -0.8 * g, 0.9, tags=["android", "captive"])
-    hist(n, now, "put into a %s" % kd["label"].lower())
-    say(mgr, n, "mounted", force=True, place=kd["label"].lower())
+        g = max(0.0, -v)
+        m.adjust(by, like=0.12 * max(0.0, v) - (0.4 if not willing else 0.07) * g, trust=0.05 * max(0.0, v) - (0.3 * g if not willing else 0.0))
+        m.remember(now, "mounted", "%s %s a %s: %s" % (_who(mgr, by), "fastened me into" if v < 0.1 else "gave me my place in", lab, ST.because(bits, v)), by, [round(x) for x in n.pos], clamp(v, -0.9, 0.8), 0.9, tags=["android", "captive"])
+        from . import bond as BD
+        BD.treated(n, by, 0.12 * v if v < 0 else 0.08 * v, now, "put into a %s" % lab)
+    hist(n, now, "put into a %s" % lab)
+    # (how it takes that: ashamed of it, all one to it, glad of it)
+    key = "use_low" if v < -0.3 else "use_proud" if v > 0.3 else "use_shrug"
+    say(mgr, n, key if mgr.rng.random() < 0.8 else "mounted", force=True, place=lab, Why=_cap(ST.because(bits, v)), why=ST.because(bits, v))
+
+
+def _cap(t):
+    return t[:1].upper() + t[1:]
+
+
 
 
 def kicked(mgr, n, by, power, now):
@@ -383,6 +422,7 @@ def kicked(mgr, n, by, power, now):
     m.feel("sadness", 0.35, by, "I'm a thing people kick", None, now)
     if by:
         m.adjust(by, like=-0.22, trust=-0.25, fear=0.15)
+        _treated(n, by, -0.12, now, "kicked me")
         m.remember(now, "kicked", "%s kicked me along the ground" % _who(mgr, by), by, [round(x) for x in n.pos], -0.75, 0.7, tags=["android", "cruelty"])
     say(mgr, n, "kicked", force=True)
 
@@ -465,6 +505,9 @@ def reply(rng, n, text, ctx, player):
     flat = X.voice(n) == "flat"
     from . import duty as DU
     w = DU.heard(n, ctx, player, text, ctx.now())
+    if w is None:
+        from . import bond as BD
+        w = BD.heard(n, ctx, player, text, ctx.now())          # (about whose it is)
     if w is not None:                                          # (about its work: asked for some, thanked for it, told to leave it)
         return dict(out, say=w["say"] or "...", emotion=w["emotion"], like=w["like"])
     if ask == "free" and n.ad.get("own") in (player, None):
@@ -638,8 +681,15 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     odd = n.phen.get("odd") or []
     if odd:
         style += " You came out of the mould different from others of your model: unusually %s." % ", ".join("%s %s" % ("high" if x > 0 else "low", t) for t, x in odd[:3])
+    from . import bond as BD
     from . import duty as DU
     body += " " + DU.words(n, ctx, other_id)
+    bw = BD.words(n, ctx, other_id)
+    if bw:
+        body += " " + bw
+    if at:
+        f, wd, why = ST.view(n, "m:" + str(at["m"]), days_since(ctx, at.get("t"), now))
+        body += " Being that leaves you %s%s." % (wd, " (%s)" % why if abs(f) > 0.06 else "")
     glitch = " Your lattice is misfiring: you stutter and repeat words." if n.body.glitch > 0.35 else ""
     low = " Your charge is at %d percent and you are fading." % round(n.body.charge * 100) if n.body.charge < 0.2 else ""
     gov = float(n.ad.get("gov", .6))

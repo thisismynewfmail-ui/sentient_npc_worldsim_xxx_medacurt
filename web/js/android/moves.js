@@ -211,6 +211,9 @@ export class Moves {
       const q = (o, k, n) => { const v = o.rotation[k], id = n + k, step = 0.11, st = this.step[id] ?? (this.step[id] = v), want = Math.round(v / step) * step; const nx = st + clamp(want - st, -dt * 5.2, dt * 5.2); this.step[id] = nx; o.rotation[k] = nx; };
       for (const n of ['neck', 'head', 'chest', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR']) { const o = j[n]; if (!o) continue; q(o, 'x', n); if (n !== 'elbowL' && n !== 'elbowR') q(o, 'y', n); }
     }
+    // against its will (sentient/androids/bond.py): the head down, the shoulders with it; ashamed, it looks nowhere; sulking, anywhere else
+    const G = on && ad.gr && !this.flat ? ad.gr : null; this.gr = (this.gr || 0) + ((G ? G[0] : 0) - (this.gr || 0)) * Math.min(1, dt * 2.5);
+    if (this.gr > 0.04) { const k = this.gr, w = G ? this.gw = G[1] : this.gw; if (w === 'sulk') { j.head.rotation.y += 0.34 * k; j.head.rotation.x += 0.1 * k; j.chest.rotation.x -= 0.04 * k; } else { const sigh = Math.max(0, Math.sin(t * 0.55)) ** 6; j.head.rotation.x -= (w === 'shame' ? 0.42 : w === 'cold' ? 0.08 : 0.28) * k; j.chest.rotation.x -= (0.12 + 0.1 * sigh) * k; j.shoulderL.rotation.z += 0.05 * k; j.shoulderR.rotation.z -= 0.05 * k; if (w === 'fear') j.head.rotation.y += Math.sin(t * 2.3) * 0.12 * k; } }
     // a head gone heavy, an arm slow to follow: the cell is nearly flat
     if (on && ch < 0.16) { const k = 1 - ch / 0.16; j.head.rotation.x -= 0.34 * k + Math.sin(t * 0.8) * 0.05 * k; j.chest.rotation.x -= 0.12 * k; }
     // the current in the lattice: joints that jump, a head that ticks to one side; a nandroid's whole body rings with it

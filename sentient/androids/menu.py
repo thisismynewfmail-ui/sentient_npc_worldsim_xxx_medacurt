@@ -27,6 +27,8 @@ from . import livery as AL
 from . import machines as MC
 from . import parts as P
 from . import persona as AP
+from . import bond as BD
+from . import station as ST
 
 BEG_WINDOW = 25.0          # seconds in which doing it again after it has begged is meant
 TUNES = 14
@@ -190,9 +192,16 @@ class Menu:
         pl = self.m.places.of(n) if not n.thing else None
         out["keeps"] = {"name": pl.name(), "state": round(pl.state(now), 2), "role": ad.get("role")} if pl is not None else None
         out["pulls"] = DU.view(n, mgr, 5) if not n.thing and not b.unconscious else []
+        # whose it is and how it stands with that; what it could be put to, and what it would make of each (bond.py, station.py)
+        out["bond"] = BD.view(n, mgr, now) if out["mine"] else None
+        give = out["mine"] and not n.thing and not b.unconscious
+        out["jobs"] = BD.jobs(n) if give else []
+        out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
+        out["doing"] = [o["d"] for o in ad.get("orders") or ()]
         if at:
             f = self.m.fix.get(tuple(at["p"])) or {}
             out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "days": int(AP.days_since(mgr, at.get("t"), now)),
+                         "use": list(ST.view(n, "m:" + at["m"], AP.days_since(mgr, at.get("t"), now))),
                          "fn": [list(x) for x in MC.FUNCTIONS.get(at["m"], ())], "earned": round(self.earned(n, f, now), 1) if at["m"] == "cortex_server" else None}
         return out
 
@@ -235,6 +244,8 @@ class Menu:
                 out.append(["post", "Keep this place", "main"])
         elif not dark and not carried and not mine:
             out.append(["follow", "Ask if it wants to come along", "main"])
+        if not n.thing and not mine and ad.get("own") is not None:
+            out.append(["take", "Take it for yourself", "take"])            # (somebody else's: whether it likes it or not)
         # (the switch is at the back of the neck, whoever they belong to)
         out.append(["power", "Switch On" if ad.get("off") else "Switch Off", "plain"] if not (dark and not ad.get("off")) else ["power", "Try the switch", "plain"])
         if ad.get("own") is None and near:
@@ -284,8 +295,12 @@ class Menu:
             AP.say(self.mgr, n, "set_down", force=True)
         elif op == "post":
             self.post(conn, n)
-        elif op == "claim":
-            self.claim(conn, n)
+        elif op in ("claim", "take"):
+            self.take(conn, n)
+        elif op.startswith("job:"):
+            self.post(conn, n, op[4:])
+        elif op.startswith("do:"):
+            self.do(conn, n, op[3:], now)
         elif op == "free":
             if n.ad.get("own") == p.id:
                 self.m.set_owner(n, None)
@@ -386,29 +401,62 @@ class Menu:
             AP.say(mgr, n, "follow_no", force=True)
         n.mind.remember(now, "asked", "%s asked me to come along and I said %s" % (p.name, "yes" if yes else "no"), p.id, None, 0.3 if yes else 0.0, 0.5, tags=["android"])
 
-    def claim(self, conn, n):
-        p, mgr = self.s.player, self.mgr
-        if n.ad.get("own") is not None:
+    def take(self, conn, n):
+        """Made yours: a thumb on the plate at the back of its neck until the name on it changes.  Nobody's, or somebody's: it says what it
+        thinks of that, once, and then it is done - and from then on it does not run (bond.py)."""
+        p, mgr, ad = self.s.player, self.mgr, n.ad
+        own, now = ad.get("own"), mgr.now()
+        if own == p.id:
             return
-        yes, _ = AP.will_come(mgr, n, p.id)
-        if yes or n.body.unconscious or n.ad["cls"] in ("basic", "tracked"):
+        dark = n.body.unconscious
+        yes = not dark and AP.will_come(mgr, n, p.id)[0]
+        if not (yes or dark or p.gamemode == "creative" or K.CLASS[ad["cls"]]["feel"] < 0.2 and own is None) and not self._begged(n, "take", now, "take_no", "take me away"):
+            return
+        was_at = (ad.get("at") or {}).get("m")
+        n.d["job_was"] = n.d.get("job") or n.d.get("job_was")
+        n.d.pop("pod", None)
+        if own is None and yes:
             self.m.set_owner(n, p.id, "taken in by %s" % p.name)
             AP.say(mgr, n, "bought", force=True, who=p.name)
             n.mind.adjust(p.id, like=0.12, trust=0.12)
         else:
-            AP.say(mgr, n, "follow_no", force=True)
+            self.m.take_over(n, p.id, own, list(n.pos), how="won" if yes and own is not None else None, was_at=was_at)
+        n.d["job"] = None
+        ad.pop("post", None)
+        ad["was"], ad["orders"] = None, []
+        if not n.thing and not dark:
+            mgr._chat_act(n, "follow", conn)
+        self.m.notify(conn, "%s is yours now%s." % (n.d["first"], ", whether %s likes it or not" % ("she" if n.phen.get("sex") == "f" else "it") if (ad.get("bond") or {}).get("sore", 0) > 0.25 else ""))
+        self.m._sync(n)
 
-    def post(self, conn, n):
-        """Told to keep a place: it stays about here, day and night, and does what its kind does about a place."""
+    def do(self, conn, n, k, now):
+        """One thing, now: it is seen to before anything else."""
         mgr, p = self.mgr, self.s.player
+        if k not in DU.DU or n.ad.get("own") != p.id or n.thing or n.body.unconscious:
+            return
+        v = DU.willing(n, mgr, p.id, k)
+        if v in ("no", "cant"):
+            return AP.say(mgr, n, "r_no" if v == "no" else "r_cant", force=True, **DU.fill(what=DU.DU[k].label, hands=n.body.hands()))
+        if n.id in p.party:
+            n._pp = (list(p.pos), now - 60.0)
+        DU.order(n, mgr, p.id, k, now)
+        g, way = BD.grudge(n, mgr, k, now)
+        AP.say(mgr, n, "g_" + way if g > 0.45 and way else "r_yes" if v == "yes" else "r_gov", force=True, **DU.fill(what=DU.DU[k].label))
+
+    def post(self, conn, n, role=None):
+        """Told to keep a place: it stays about here, day and night, and does what its kind does about a place - or what it is told to be
+        there (`role`)."""
+        mgr, p = self.mgr, self.s.player
+        if n.ad.get("own") != p.id or n.thing:
+            return
         if n.id in p.party:
             p.party.remove(n.id)
         n.d["party"] = False
         mgr.index[n.id]["party"] = False
         mgr.engaged[n.id] = 0
-        role = DU.assign(n, mgr, p.id, mgr.now())
+        role = DU.assign(n, mgr, p.id, mgr.now(), role=role if role in dict(BD.JOBS) else None)
         pl = self.m.places.of(n)
-        self.m.notify(conn, "%s will look after %s." % (n.d["first"], pl.name() if pl is not None else "this place"))
+        self.m.notify(conn, "%s will look after %s, as the %s." % (n.d["first"], pl.name() if pl is not None else "this place", DU.MK_LABEL(role)))
         return role
 
     def tend(self, conn, n, k):
@@ -456,6 +504,7 @@ class Menu:
             AP.say(mgr, n, "freed", force=True)
         else:
             return
+        BD.treated(n, p.id, {"power_cell": 0.05, "coolant": 0.05, "shell_polish": 0.04 + 0.05 * AP.VANITY.get(n.ad["cls"], .3), "governor_shunt": 0.4}.get(k, 0.03), now, "seen to")
         p.inv.remove(k, 1)
         self.s.push_inventory(conn)
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "tend", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": k})
@@ -463,7 +512,7 @@ class Menu:
         self.refresh(force=True)
 
     # ------------------------------------------------------------------ parts
-    def _begged(self, n, what, now, key="beg_off"):
+    def _begged(self, n, what, now, key="beg_off", means="take me apart"):
         """Doing something it doesn't want: the first time it says so, and nothing is done; again soon after, it is meant.
         True: go on."""
         bg = n.__dict__.setdefault("_beg", {})
@@ -472,8 +521,8 @@ class Menu:
             return True
         bg[what] = now
         bold = n.stats.get("courage", .5) > 0.62 and n.tags.get("anxious", 0) < 0.3
-        AP.say(self.mgr, n, "defiant" if bold else "beg_off", force=True, part=what if what in ("power",) else SLOT_NAMES.get(what, "part"))
-        n.mind.feel("fear", 0.45 * (1.3 - n.stats.get("courage", .5)), self.s.player.id, "%s means to take me apart" % self.s.player.name, None, now)
+        AP.say(self.mgr, n, key if key == "take_no" else "defiant" if bold else "beg_off", force=True, part=what if what in ("power",) else SLOT_NAMES.get(what, "part"))
+        n.mind.feel("fear", 0.45 * (1.3 - n.stats.get("courage", .5)), self.s.player.id, "%s means to %s" % (self.s.player.name, means), None, now)
         self.m.notify(None, "%s doesn't want you to. (Do it again if you mean it.)" % n.d["first"])
         return False
 
@@ -497,6 +546,9 @@ class Menu:
         n.mind.feel("fear", 0.5 * (1.3 - courage), p.id, "%s took me apart" % p.name, None, now)
         n.mind.feel("anger", 0.3 + 0.3 * courage, p.id, "%s took me apart" % p.name, None, now)
         n.mind.adjust(p.id, like=-0.25, trust=-0.35, fear=0.2)
+        if n.ad.get("own") == p.id:
+            n._after = ("flinch", now)                         # (it is theirs: it does not run, and it does not strike them)
+            return
         fight = n.body.hands() and (courage > 0.6 and n.ad.get("gov", 1.0) < 0.4 or n.profession in ("guard", "soldier") and n.ad.get("own") != p.id)
         n._after = ("fight" if fight else "flee", now)
 
@@ -510,7 +562,7 @@ class Menu:
         from ..ai import actions as A
         br = mgr.brains.get(n.id)
         if br is not None and n.body.gait() is not None:
-            br.switch(A.Fight(target=p.id) if aft[0] == "fight" else A.Flee(threat=p.id), mgr)
+            br.switch(BD.Flinch(who=p.id) if aft[0] == "flinch" else A.Fight(target=p.id) if aft[0] == "fight" else A.Flee(threat=p.id), mgr)
 
     def strip(self, conn, n, slot, to=None, f6=False):
         """A part dragged off it into the pack.  Taking the head: the head comes away and the body is what is left behind."""

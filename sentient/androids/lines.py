@@ -451,6 +451,8 @@ MOUNT_THOUGHTS = {
 
 from .duty_lines import DUTY as _DUTY, WHY                                # noqa: E402,F401  (what is said about work, and about the unexpected)
 L.update(_DUTY)
+from .bond_lines import BOND as _BOND                                    # noqa: E402  (... about being somebody's, and what they are used for)
+L.update(_BOND)
 
 
 def voice(n):
