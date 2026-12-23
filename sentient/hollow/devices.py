@@ -2451,9 +2451,9 @@ class Devices:
 
     def release_record(self, nid, why, by=None, conn=None):
         """Let someone out of the world out of her device (the device is gone, the power failed far away, the player's panel
-        freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, freed from
-        the loom or the wheel or set down by the bound, the crown off with her quietly, as in the world (CROWN_OFF_WITH);
-        she is set down beside it, comes to the world when the player does."""
+        freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, let out
+        of a crowned kind, the crown off as in the world (_crown_off); she is set down beside it, comes to the world when
+        the player does."""
         mgr = self.s.npcs
         if nid in mgr.active:
             return self.release(mgr.active[nid], why, by, conn)
