@@ -3834,6 +3834,7 @@ def sec_bg_clock():
     # a crowned worker at the bound (audit F3, verdict finding 4): the restraints open - the crown comes off with her,
     # quietly (holds "bound": no prise, no scar, no alarm) - so nothing walks her straight back into a new shift; her
     # body no worse.  In the world and out of it.
+    from sentient.hollow import economy as EC
     from sentient.hollow import holds as HOLDS
     rows = []
     for kind in ("loom", "dynamo"):
@@ -3857,6 +3858,9 @@ def sec_bg_clock():
             if why_ == "bound":
                 marks.append(DV.body_mark(n_.body))       # (her body as the bound lets her go)
             return real_rel(n_, why_, *a_, **kw_)
+        crowns0 = EC.stock_of(hive, "crowns")
+        drops, real_drop = [], H.s.entities.drop
+        H.s.entities.drop = lambda it, at, *a_, **k_: (drops.append((it["k"], math.dist(at, w.pos))), real_drop(it, at, *a_, **k_))[1]
         CANTOR.ask = lambda *a_, **k_: False             # (nobody comes for her)
         H.devices.release = rel
         try:
@@ -3867,7 +3871,10 @@ def sec_bg_clock():
                 _held_steps(H, w, 1.0, 1)
         finally:
             CANTOR.ask = real_ask
+            H.s.entities.drop = real_drop
             del H.devices.release
+        at_feet = ([k_ for k_, _d in drops] == ["thrall_crown"] and drops[0][1] < 2.0
+                   and EC.stock_of(hive, "crowns") == crowns0)       # (hers falls beside her: the hive has not taken it back)
         m0 = marks[0] if marks else None
         put_again = H.devices.put(w, dev["id"], 0, by="a1", how="crown") if w.d.get("crown") else "no crown to walk her"
         if w.d.get("ahold"):
@@ -3884,12 +3891,13 @@ def sec_bg_clock():
         rec = H.s.npcs.records.get(m.id) or {}
         rows.append((kind, why, shift, w.d.get("ahold") is None, bool(w.d.get("crown")), put_again,
                      DV.body_worse(m0, w.body) if m0 is not None else ["no mark"], "crown" in (sc.get("kinds") or []),
-                     round(float(hive.get("alarm", 0.0)), 3), crowned_out, dev["occ"][0] is None, bool(rec.get("crown"))))
+                     round(float(hive.get("alarm", 0.0)), 3), crowned_out, dev["occ"][0] is None, bool(rec.get("crown")),
+                     at_feet))
     bad = [r_ for r_ in rows if not (r_[1] is None and r_[2] == 8.0 * GH and r_[3] and not r_[4]
                                      and r_[5] == "no crown to walk her" and not r_[6] and not r_[7] and r_[8] == 0.0
-                                     and r_[9] and r_[10] and not r_[11])]
-    check(not bad, "the bound of a crowned worker's 8 gh shift: set down with the crown off quietly - nothing walks her "
-          "back into a new shift, her body no worse, no crown's scar, no alarm; out of the world the record's crown off "
+                                     and r_[9] and r_[10] and not r_[11] and r_[12])]
+    check(not bad, "the bound of a crowned worker's 8 gh shift: set down with the crown off quietly, at her feet and not "
+          "back in the hive's stock - nothing walks her back into a new shift, her body no worse, no crown's scar, no alarm; out of the world the record's crown off "
           "too (%s)" % (bad or rows))
 
 
