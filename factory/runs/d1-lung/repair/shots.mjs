@@ -919,6 +919,7 @@ async function pageSetup({ data, opt }) {
       step(q.n || 25);
       // breath to a wanted phase
       if (q.ph !== undefined && dev.vis && dev.vis.s) { for (let i = 0; i < 900 && Math.abs(dev.vis.s.b - q.ph) > 0.03; i++) step(1); }
+      if (q.at_ph !== undefined && dev.vis && dev.vis.s) { for (let i = 0; i < 900 && Math.abs(dev.vis.s.ph - q.at_ph) > 0.02; i++) step(1); }
       renderer.render(scene, cam);
       const a = q.count ? alone(dev) : null;
       cells.push({ c: grab(), label: (q.label || '') + (a ? ' draws ' + a.draws + ' tris ' + a.tris : '') + (D._errs.size ? ' ERR' : ''), bad: D._errs.size > 0 });
