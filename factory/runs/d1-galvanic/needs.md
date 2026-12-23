@@ -45,3 +45,19 @@
     Two bank lines are red without it (one of them turns green with it); three staffing lines turn red. The wanted cells come from `alloc.shift_targets` (5.6: whatever power the wheels leave over, at 0.065 a cell), and both kinds look for the same rested women (fit stamina x tone). Read in the output and that function; no fix was tried. For the allocator's owner or the balance package: a floor of one woman at the loom before the second half of a string is filled, or a check that knows the String.
 21. **The runner's U-C at `brine`** now also stops with `KeyError: 'water'` (same cause as "4" above: water is a line, not a stock).
 22. **`--world`** is not there yet in tests/test_hollow_kind.py: this kind's real session is still to be run.
+
+## After the first check (state of 6197211b, on factory-next edca05be)
+Put right by others since, struck out here: 4 (the panel suite replaces gate.py), 5 and 6 (captive_mind and minds2 pass), 7, 8 (factory_client passes), 9, 12 (`layoutOf`; used now), "runner 1".
+Still there: 1 (economy suite: the stand-in named galvanic; now only a line, the suite passes), 2, 3 (also in test_hollow_panel_kind: 5 lines), 10, 15 (safety: this branch has four failures, factory-next three; the fourth is this bound), 16, 17, 18, "runner 2, 3, 4 / 21".
+22. **test_hollow_kind.py --world** is described in its help text and refused by its own parser ("unrecognized arguments: --world", log 115510): no real session of this kind was run by it.
+23. **The runner's five red lines are its own: `runner.patch` (beside this file) turns all of them green**, tried in a private tree (log 115447: rc 0, 0 failures): whole-machine units through `eco_units` for heat, salt and water; `water` not looked up in the stock that was spent; `Bed.woman` drops age and sex when it calls REACH "woman". With it, tests/kinds/galvanic.py wants one more REACH line: `"woman": lambda bed, her, t: her.set(grade={"stamina": 1.0}),` - not committed, because without the patch it breaks G4.
+24. **Looms (20)**: two changes to alloc.py tried in private trees, `days` of test_hollow_ground:
+    | tried | harvest: bank / looms | archive: bank / looms | small labor looms |
+    |---|---|---|---|
+    | as it is | 0.23 / 0 of 37 | 0.56 / 0 | 15 |
+    | rosters fill the shortest target first | 0.23 / 0 | 0.56 / 0 | 15 |
+    | `alloc_floor.patch` (beside this file): with no rosters running, a labour kind whose places all stand empty is wanted at 1.0 | 0.09 / 13 | 0.83 / 22 | 24 |
+    The second is the right place (these hives have no Somnarium, so orders staff labour, not rosters) and turns the archive green, but costs the harvest hive's bank, which is red without this kind too (0.12). A decision for the allocator's or the balance package.
+25. **devices.py, a release out of the world** has no hook before her record is closed (`_body_told`): energy she spent since the last settle is lost there. This kind keeps the debt itself (`proc.owed`); by reading, loom and dynamo have the same loss. A hook `on_release(H, hive, dev, slot, n)` would serve all.
+26. **The seat's block is drawn as a solid cube 0.625 m each way** (web/js/shapes.js, 'stool'). A long skirt at 1.50 m meets it: check_fit on the bare cube alone gives 351 cm2 (side) and 118 cm2 (back). So no hull over it can be clear of the cloth and no waist can be cut into a stalk. A `carpet` block for the String (blocks.py, textures.js HDEV_BODY) would allow both.
+27. **kindspec._event imports sentient.life.mind** (also told by palate and bloom): registry's "clean interpreter" line is red with any live row that has mind events.

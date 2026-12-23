@@ -87,7 +87,7 @@ guardPaths([['out dir', out]]);
 console.log('out: ' + out);
 if (args['dry-run']) process.exit(0);
 fs.mkdirSync(out, { recursive: true });
-const port = +(args.port || 8831);
+const port = +(args.port || 8863);
 const [CW, CH] = String(args.size || '512x384').split('x').map((v) => Math.max(160, Math.min(1600, Math.floor(+v || 0)))).concat([384]).slice(0, 2);
 const SHEETS = new Set(String(args.sheets && args.sheets !== true ? args.sheets : 'all').split(','));
 const wantSheet = (s) => SHEETS.has('all') || SHEETS.has(s);
@@ -116,10 +116,15 @@ out["items"] = I.client_registry()
 from sentient.life.npc import make_npc, NPC
 from sentient.hollow import devices as D, kindspec as KS
 rng = random.Random(7)
+LONG = next(k for k in ('cloth:long_skirt','cloth:maxi_skirt') if k in str(out['clothes']) or k.split(':')[1] in str(out['clothes']))
 women = []
 for i, (cult, age) in enumerate([("neo", 24), ("elder", 31), ("hearth", 37), ("neo", 42)]):
     d = make_npc(rng, "g%d" % i, None, None, culture=cult, sex="f", age=age, wealth_tier=2)
     app = NPC(d).appearance()
+    app["h"]=(1.5,1.67,1.92,1.92)[i]; app["build"]=(0,0,0,0.9)[i]; app["hairstyle"]=dict(app["hairstyle"],style="long_waves",length="long")
+    if i in (0,2):
+        ob=dict(app["outfit"]["outer_bottom"]) if "outer_bottom" in app["outfit"] else {"n":1,"q":2,"slot":"outer_bottom","col":"#1e2a4a","col2":"#b8a8d8","pat":"solid","seed":5}
+        ob.update(k=LONG,name="Long skirt"); app["outfit"]["outer_bottom"]=ob
     women.append({"app": app, "look": D.look_of_app(app), "name": d["name"]})
 out["women"] = women
 units = {}
@@ -627,7 +632,7 @@ async function pageSetup({ data, opt }) {
     const errs0 = D._errs.size;
     for (const c of JSON.parse(data.shots)) {
       setLight(!!c.night); if (c.st) setTile(ao, { st: Object.assign(JSON.parse(JSON.stringify(M.demo.st)), c.st) }); else setTile(ao, { st: JSON.parse(JSON.stringify(M.demo.st)) });
-      add(shot([so.x + 0.5 + c.t[0], so.y + c.t[1], so.z + 0.5 + c.t[2]], c.d, c.az, c.el, c.n || 60), c.l || JSON.stringify(c.t));
+      for(const e of people)if(e.raw){Object.assign(e.raw,c.hold||{});if(c.expr)e.last.expr=c.expr;} setTile(ao,{pw:c.pw===undefined?0.85:c.pw,br:c.brk||0,jam:c.jam||0,sab:c.sab||0,cfg:c.cfg||{glow:'#5dff8a'}}); if(c.hide!==undefined)hideAll(c.hide); add(shot([so.x + 0.5 + c.t[0], so.y + c.t[1], so.z + 0.5 + c.t[2]], c.d, c.az, c.el, c.n || 60), c.l || JSON.stringify(c.t));
     }
     info.deviceErrors = [...D._errs.keys()].slice(errs0);
     info.firstBuild = G.firstBuild[kind] || null;
