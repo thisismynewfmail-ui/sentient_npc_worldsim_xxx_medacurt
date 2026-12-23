@@ -59,5 +59,5 @@ ROW = dict(
     social={"adjacent": "ring", "range": 8.0, "channel": "knock"},     # (masked: a knuckle on the arm of the throne)
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"transport": 1.3, "choir": 1.3}, "gate": None},
-    live=True, distressing=True,
+    live=False, distressing=True,
 )

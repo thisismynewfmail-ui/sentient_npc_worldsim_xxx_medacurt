@@ -58,6 +58,7 @@ WEAR_JOLT = (0.004, 0.02)                          # what a stutter's jolt wears
 UNSEEN_H = 3.0
 EASED = 1.3                                        # an eased lung breathes this much longer (the client the same: st.ease)
 VALVES = 3
+SEAT_H = 0.42                                      # the deep throne's seat over the floor (poses.SEATS.deep.h, kind_lung.SEAT_H)
 STEPS = {k: v for k, v in KS.spec("lung")["st"].items() if k != "ph"}     # (the phase is read at every push, never a reason for one)
 
 
@@ -117,8 +118,10 @@ class Lung(Kind):
         return p
 
     def body_at(self, dev, slot, n=None):
-        """On her throne's cell, turned to the column's axis itself (the cell's own f is only the nearest quarter)."""
+        """On the seat of her throne, in its cell, turned to the column's axis itself (the cell's own f is only the nearest quarter)."""
         pos, yaw = Kind.body_at(self, dev, slot, n)
+        sc = dev.get("sc")
+        pos[1] = (sc[slot][1] if isinstance(sc, list) and slot < len(sc) else dev["a"][1]) + SEAT_H
         hub = dev.get("hub")
         if isinstance(hub, (list, tuple)) and len(hub) == 3:
             dx, dz = axis_of(dev, pos)
@@ -232,10 +235,9 @@ class Lung(Kind):
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         """She rests: nothing of her is taken.  Nobody reads her fear there: a mask that lifted by itself is laid on again."""
         s = self.pr(dev)["s"][slot]
-        s["w"] = KS.will(None, "strike", STRIKE_BG)
         if not s["on"] and s["why"] != "hand" and not asleep(dev) and (s["why"] is None or now - f_(s["t"]) >= REST_S):
             self.don(dev, slot, now)
-            s["w"] = STRIKE_BG
+        s["w"] = KS.will(None, "strike", STRIKE_BG)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         Kind.catch_up(self, H, hive, dev, slot, n, ah, dtc, now)
@@ -248,7 +250,8 @@ class Lung(Kind):
 
     # ------------------------------------------------------------------------------------- the lung itself
     def pacers(self, H, dev):
-        """[(slot, nerve, fear, breaths a minute, strike)] of the masked pacers who are not failing."""
+        """[(slot, nerve, fear, breaths a minute, strike, when her session ends out of the world)] of the masked pacers who
+        are not failing."""
         on = set(wearing(dev))
         out = []
         sl = slots_of(dev)
@@ -257,10 +260,13 @@ class Lung(Kind):
             if i not in on or o["failing"]:
                 continue
             n = H.s.npcs.active.get(o["nid"])
+            end = None
+            if n is None:
+                end = ((H.s.npcs.index.get(o["nid"]) or {}).get("taken") or {}).get("end_t")
             fear = fear_of(n) if n is not None else CALM_FEAR
             work = 1.0 - f_(getattr(n.body, "energy", 1.0), 1.0) if n is not None else 0.0
             nerve = clamp(f_(((o["med"] or {}).get("grade") or {}).get("nerve"), 0.5))
-            out.append((i, nerve, clamp(fear), breaths(fear, work), clamp(f_(sl[i]["w"]))))
+            out.append((i, nerve, clamp(fear), breaths(fear, work), clamp(f_(sl[i]["w"])), end))
         return out
 
     @staticmethod
@@ -292,28 +298,40 @@ class Lung(Kind):
         n = float(sum(1 for o in occ if not o["failing"] and o["slot"] in on))
         return n * (1.0 - sum(valves_of(dev)) / float(VALVES)) if res == "pneuma" else n
 
-    def work(self, H, hive, dev, dtc, now):
-        pr, st = self.pr(dev), dev["st"]
-        dtc = max(0.0, dtc)
-        ps = self.pacers(H, dev)
-        # 1. their rhythm, settling (closed form: one long step lands where many short ones do); at its floor in a stutter
-        want, pr["sync"] = self.beat_of(ps)
-        pr["sync"] = round(pr["sync"], 4)
-        free = dtc
-        if now - dtc < f_(pr.get("stut_u")):
-            pr["rh"] = RH_FLOOR
-            free = max(0.0, now - f_(pr["stut_u"]))
+    def settle(self, dev, ps, dt, choking=False):
+        """dt clock seconds of the lung with these pacers."""
+        pr = self.pr(dev)
+        # 1. their rhythm, settling; at its floor in a stutter
+        want, sync = self.beat_of(ps)
+        pr["sync"] = round(sync, 4)
         rh = f_(pr.get("rh"), RH_FLOOR)
-        pr["rh"] = rh + (want - rh) * (1.0 - math.exp(-free / RH_TAU))
-        self.hand_on(hive, dev, now)
+        pr["rh"] = RH_FLOOR if choking else rh + (want - rh) * (1.0 - math.exp(-dt / RH_TAU))
         # 2. its breath follows theirs: one of its breaths is two of the ring's mean
+        if asleep(dev):
+            return
         goal = clamp(120.0 / (sum(p[3] for p in ps) / len(ps)), PER_LO, PER_HI) if ps else PER_HI
         per = clamp(f_(pr.get("per"), 10.0), PER_LO, PER_HI)
-        if not asleep(dev):
-            d, k = per - goal, math.exp(-dtc / PER_TAU)
-            turns = (dtc + PER_TAU * math.log((goal + d * k) / per)) / goal      # (the integral of dt / per(t))
-            pr["ph"] = (f_(pr.get("ph")) + turns / (EASED if st.get("ease") else 1.0)) % 1.0
-            pr["per"] = goal + d * k
+        now_per = goal + (per - goal) * math.exp(-dt / PER_TAU)
+        turns = (dt + PER_TAU * math.log(now_per / per)) / goal                # (the integral of dt / per(t))
+        pr["ph"] = (f_(pr.get("ph")) + turns / (EASED if (dev.get("st") or {}).get("ease") else 1.0)) % 1.0
+        pr["per"] = now_per
+
+    def work(self, H, hive, dev, dtc, now):
+        pr = self.pr(dev)
+        dtc = max(0.0, dtc)
+        t0 = now - dtc
+        # out of the world a pacer's mask is laid on by bg, which runs after this: hers counts from the step's start
+        for i, nid in enumerate(dev.get("occ") or ()):
+            if nid and nid not in H.s.npcs.active:
+                self.bg(H, hive, dev, i, nid, None, 0.0, t0)
+        ps = self.pacers(H, dev)
+        # (one long step lands where many short ones do: cut where a session or a stutter ends, closed forms between)
+        cuts = {f_(p[5]) for p in ps if p[5] is not None} | {f_(pr.get("stut_u"))}
+        cuts = [t0] + sorted(c for c in cuts if t0 < c < now) + [now]
+        for a, b in zip(cuts, cuts[1:]):
+            here = [p for p in ps if p[5] is None or f_(p[5]) > a]
+            self.settle(dev, here, b - a, choking=a < f_(pr.get("stut_u")))
+        self.hand_on(hive, dev, now)
         # 3. the hive sets right what was undone: seen, a Wright's chore; unseen, a Wright all the same, UNSEEN_H later
         if not self.waits(dev):
             pr.pop("halt_t", None)
