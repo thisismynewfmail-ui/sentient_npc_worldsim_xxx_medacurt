@@ -9,9 +9,10 @@ What it is made of:
   Seq (sequences are state, not counters), Lock (five glyph-lock types with deterministic patterns), Cos (a cosmetic
   field), Alarm, ArgSpec, and Controls (the table).  compile_controls(cls) checks a table at registration (ids, classes,
   steps, dial limits, every string's length, the light rule, a way out for every holding kind) - a bad table is a
-  ValueError naming the kind - and derives the kind's verb classes (wave 0's Kind.verbs) and effect keys (written into
-  its KindSpec row: one truth for the registry, the guard and the sync test).  A kind without a table gets one from its
-  v1 hooks (the legacy adapter, CONTROLS 2.16), so there is one renderer for every kind.
+  ValueError naming the kind - and derives the kind's verb classes (wave 0's Kind.verbs) and effect keys
+  (Kind.effects).  The kind's KindSpec row is never written: it declares the same verbs and effects itself, and the
+  per-kind gate (tests/test_hollow_panel_kind.py) fails a row that says less or other than its table.  A kind without
+  a table gets one from its v1 hooks (the legacy adapter, CONTROLS 2.16), so there is one renderer for every kind.
 * **The spec** (hdev_open, pv 2): the structure, cached per (kind, places, variant) and signed (sig: a CRC of the
   structure alone, the same in every process), plus the values the browser can see (the header, the visible tab, the
   focused place), each from a value source (integration 3.4: st. pr. s. p. tray. med. vit. ah. line. stock. study.
@@ -966,6 +967,7 @@ class Ctx:
         self._x = None
         self.v = VView(self)
         self._all = None
+        self._args = {}
         self.arg = None
         self.row = None
         self.by = by
@@ -2344,10 +2346,27 @@ def _calm(row):
 _HER_ROWS = tuple((r,) + _calm(r) for r in ("hr", "bp", "spo2", "temp", "blood", "pain", "stress", "energy", "thirst", "hunger"))
 
 
+def _sleeps(c):
+    """Does she sleep: is her mode shown as dozing or dreaming (its hold.m, through the row's hm) with her eyes shut?  By
+    the mode, not by its words; a niche's "rest" lies down like a sleeper, with her eyes open."""
+    rt = getattr(c.n, "ahold_rt", None) or {}
+    m = rt.get("cm") or c.ah.get("m")
+    try:
+        from . import captive_mind as CM
+        kd = c.ah.get("kind") or c.C.kind
+        sign = rt.get("mode") or (CM._hm(kd, m) if m else None)
+        if sign not in ("doze", "dream"):
+            return False
+        return CM._spec(kd, m if m and CM._hm(kd, m) == sign else sign)[3] <= 0.05
+    except Exception:
+        return False
+
+
 def _her_tone(c):
     """The tone of a place's card: how SHE is, not how hard the machine works.  3 (critical) only where the vital floor
     is at work on her or a vital is past its hard mark; past a soft one 2; else the worst of her readings, at most 2;
-    4 (asleep) when nothing is the matter and she sleeps.  Out of the world nobody reads her: 0."""
+    4 (asleep) when she sleeps and nothing worse than tired, thirsty or the like is the matter (the tired are the ones
+    who sleep).  Out of the world nobody reads her: 0."""
     if _failing(c):
         return 3
     n = c.n
@@ -2369,9 +2388,7 @@ def _her_tone(c):
         if not lo <= v < hi:
             w = PM.band(r, v)
             tone = max(tone, min(2, w[0])) if w is not None else tone
-    if tone == 0 and "asleep" in str(_doing(c) or "").lower():
-        return 4
-    return tone
+    return 4 if tone <= 1 and _sleeps(c) else tone
 
 
 def _v_mode(c, e):
@@ -2476,6 +2493,9 @@ def _v_verb(c, e):
                     row["note"] = why
                 rows.append(row)
         return rows
+    if why is None and e.wd.get("arg") is not None and vb.arg is not None and vb.v not in C.lock_by_verb \
+            and not arg_check(_args_now(cp, vb), e.wd["arg"])[0]:
+        why = T.WHY["choice_gone"]                     # (a key of the kind's own, and its choice is none now)
     out = {"en": why is None, "why": why, "cd": q(_cd_left(cp, vb, place), 0)}
     if ty == "chips":
         two = vb.arg is not None and vb.arg.kind == "pair"
@@ -3434,6 +3454,16 @@ def _arg_offer(c, vb, e=None, val=None):
     if a.kind == "pair":
         return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i, most=_most(c, vb))) for i in (0, 1)), hold)
     return ArgOffer(a.kind, a.data, hold)
+
+
+def _args_now(c, vb):
+    """The verb's argument rule for its own keys: read once a pass, however many keys the verb has."""
+    if c._all is None:
+        return _arg_offer(c, vb)
+    ao = c._args.get(vb.v)
+    if ao is None:
+        ao = c._args[vb.v] = _arg_offer(c, vb)
+    return ao
 
 
 def offer(H, hive, dev, vals, focus, tab, rows=None, D=None, cell=None, S=None, c=None):
