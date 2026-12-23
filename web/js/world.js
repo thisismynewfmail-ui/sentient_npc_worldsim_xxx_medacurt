@@ -3,13 +3,17 @@
 // raycasting.
 import * as THREE from 'three';
 import { fetchChunk } from './net.js';
-import { T, collisionBoxes, visualBoxes, WORLD_H } from './shapes.js';
+import { T, collisionBoxes, visualBoxes, WORLD_H, sinkInto } from './shapes.js';
 import { hexToRgb } from './util.js';
 import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
+import { ANIM_GLSL } from './kit/anim.js';
+import { modelOf, connOf, setTables } from './kit/index.js';
+import { names as kitTextures } from './kit/paint.js';
 
 export const CS = 16, H = WORLD_H, VOL = CS * CS * H;
 const PAD = 8;
 const W = CS + 2 * PAD;
+const NEAR_KIT = 4;          // chunks away beyond which furniture and small things are not drawn (kit meshes, mesher_worker.js)
 
 export class ClientChunk {
   constructor(cx, cz) {
@@ -50,6 +54,9 @@ in vec2 aUv;
 in float aLayer;
 in vec4 aTint;
 in vec4 aLight;
+#ifdef KIT
+in vec4 aAnim;
+#endif
 uniform float uTime;
 uniform float uWind;
 uniform vec2 uWindDir;
@@ -67,6 +74,34 @@ out float vCloudLit;
 flat out float vFlag;
 out vec3 vSign;
 ${CLOUD_GLSL}
+#ifdef KIT
+${ANIM_GLSL}
+// a piece of the kit (kit/): its part moved, its colour in the tint, how it shines beside its normal, its shade in the light
+void main() {
+  vec3 p = position, n = aNor.xyz / 127.0;
+  vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
+  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind);
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vWorld = wp.xyz;
+  vec4 mv = viewMatrix * wp;
+  gl_Position = projectionMatrix * mv;
+  vDist = length(mv.xyz);
+  vUv = vec3(aUv / 4096.0, aLayer);
+  vTint = aTint / 255.0;
+  vLight = vec3(aLight.x, aLight.y, aLight.z / 255.0);
+  float sw = max(0.0, aLight.w - 1.0), open = step(0.5, aLight.w);
+  float high = step(127.5, sw);
+  sw -= high * 128.0;
+  float perm = floor(sw / 32.0);
+  sw -= perm * 32.0;
+  vWetE = open;
+  vExtra = vec4(open, sw / 16.0, max(perm / 3.0, high * step(uAltSnowY, wp.y)), aNor.w / 100.0);
+  vNormal = n;
+  vCloudLit = cloudLit(wp.xyz, uSunDir);
+  vFlag = 0.0;
+  vSign = vec3(0.0);
+}
+#else
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   float flag = aTint.w;
@@ -108,7 +143,8 @@ void main() {
   vFlag = flag;
   // a sign (flags 11 and 12, mesher_worker.js): where in its lettering this corner is, and the sign's style
   vSign = flag >= 11.0 ? vec3(mod(aTint.z, 2.0), mod(floor(aTint.z / 2.0), 2.0), floor(aTint.z / 4.0)) : vec3(0.0);
-}`;
+}
+#endif`;
 
 const FRAG = /* glsl */`
 precision highp float;
@@ -129,6 +165,7 @@ uniform float uWet;
 uniform vec3 uGrass;
 uniform vec3 uLeaf;
 uniform float uAlphaTest;
+uniform float uKitBlend;
 uniform float uMinLight;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
@@ -243,6 +280,13 @@ void main() {
   }
   if (tex.a < uAlphaTest) discard;
   vec3 col = tex.rgb;
+#ifdef KIT
+  // the piece's colour goes in as far as this texel takes it (kit/paint.js: its alpha says so; a neutral texture's mean is 200)
+  float a0 = textureLod(uAtlas, vUv, 0.0).a;
+  float takes = uKitBlend > 0.5 || a0 < 0.5 ? 1.0 : clamp((a0 - 0.53) * 2.2, 0.0, 1.0);
+  col *= mix(vec3(1.0), vTint.rgb * 1.275, takes);
+  vec3 kitCol = col;
+#endif
   // inside the living hall's box and band (never the surface, never above it): which of its layers this is, and its deck's
   // power - nothing here moves geometry (a neighbouring face would open a seam), only light and colour
   float hiveOn = 0.0, hivePw = 1.0;
@@ -349,16 +393,38 @@ void main() {
   light += vec3(0.85, 0.9, 1.0) * uFlash * sky;
   // indoors and at night (little direct light) the faces keep a gentle fixed shading so shapes stay readable
   float fixedShade = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.6 : (abs(N.x) > 0.5 ? 0.8 : 0.9));
+#ifdef KIT
+  fixedShade = N.y * N.y * (N.y > 0.0 ? 1.0 : 0.6) + N.x * N.x * 0.8 + N.z * N.z * 0.9;
+#endif
   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
   float dirShade = mix(fixedShade, 1.0, direct * 0.85);
   float aoF = 0.38 + 0.62 * ao;
+#ifdef KIT
+  aoF = ao;
+#endif
   col *= light * dirShade * aoF;
+#ifdef KIT
+  // polish and glaze: a highlight from the sun and one from the lamps' glow about it, stronger at a glancing look
+  float gl = vExtra.w;
+  if (gl > 0.02) {
+    vec3 toEye = normalize(cameraPosition - vWorld);
+    vec3 hs = normalize(toEye + uSunDir), hl = normalize(toEye + vec3(0.35, 0.86, 0.36));
+    float rim = pow(1.0 - clamp(dot(N, toEye), 0.0, 1.0), 4.0);
+    float sSun = pow(max(0.0, dot(N, hs)), 18.0 + 40.0 * gl) * sunF * skyF * uDaylight;
+    float sLamp = pow(max(0.0, dot(N, hl)), 10.0 + 22.0 * gl) * (blkF * 0.55 + skyF * uDaylight * 0.16);
+    vec3 tone = mix(vec3(1.0), kitCol * 1.6, gl > 0.65 ? 0.55 : 0.2);
+    col += gl * tone * (uSunColor * sSun * 1.5 + uTorchColor * sLamp * 0.75 + (outdoor * skyF * uDaylight + uTorchColor * blkF * 0.5) * rim * 0.3) * aoF;
+  }
+#endif
   // a sign's glowing letters light themselves; gilt glints where the sun falls on it
   col += signEmit + signGold * (0.05 + 0.5 * sunF * uDaylight);
   // snow: lies where the regional depth (times how snowy this biome is, and deeper up high) passes the column's
   // threshold - white on the tops of the ground, roofs and leaves, hanging over the top edge of their sides - only
   // where the sky reaches; lasting snow in the snowy lands and up high
   float expo = smoothstep(0.55, 0.95, vExtra.x);
+#ifdef KIT
+  if (N.y < 0.45) expo = 0.0;        // (snow lies on a piece's upper faces only)
+#endif
   float snowAmt = 0.0;
   bool plant = flag == 4.0 || flag == 5.0 || flag == 7.0 || flag == 10.0;
   // (skipped outright where no snow can lie: no lasting snow and too little depth anywhere near to pass any threshold)
@@ -391,9 +457,16 @@ void main() {
     if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
   }
   if (flag == 6.0) col = max(col, tex.rgb * 0.92);
+#ifdef KIT
+  if (vTint.a > 0.004) col = mix(col, kitCol * 1.12, vTint.a);        // what gives its own light
+#endif
   // the lumen lamps and conduits breathe with the Lung: a slow swell of their light along every ceiling (+/-5 %)
   if (hiveL == 2 || hiveL == 3) col *= 1.0 + hiveOn * (0.1 * uHiveLive.x - 0.05);
   float alpha = tex.a;
+#ifdef KIT
+  if (uKitBlend < 0.5) alpha = 1.0;
+  else alpha = clamp(alpha + vExtra.w * pow(1.0 - abs(dot(N, normalize(cameraPosition - vWorld))), 3.0) * 0.45, 0.0, 1.0);
+#endif
   if (flag == 3.0) {
     float fres = clamp(1.0 - abs(vNormal.y) * 0.5, 0.0, 1.0);
     col = mix(col, uSkyColor * uDaylight * 0.6 + vec3(0.02, 0.05, 0.1), 0.25);
@@ -440,16 +513,19 @@ export function makeChunkMaterials(atlasTex) {
     uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
     ...cloudUniforms(),
   };
-  const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({
+  const mk = (alphaTest, transparent, side, kit) => new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: Object.assign({}, shared, { uAlphaTest: { value: alphaTest } }),
+    defines: kit ? { KIT: 1 } : {},
+    uniforms: Object.assign({}, shared, { uAlphaTest: { value: alphaTest }, uKitBlend: { value: kit && transparent ? 1 : 0 } }),
     transparent,
     depthWrite: !transparent,
     side: side || THREE.FrontSide,
   });
-  return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide) };
+  const kit = mk(0.5, false, THREE.FrontSide, true);
+  return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide),
+    kit, kitNear: kit, kitBlend: mk(0.02, true, THREE.DoubleSide, true) };
 }
 
 // a one-texel layer array standing in until there is lettering to show
@@ -515,12 +591,15 @@ export class World {
       if (t.front) front[b.id] = L(t.front);
     }
     const blocks = reg.blocks.map((b) => ({ shape: b.shape, name: b.name, solid: b.solid, opaque: b.opaque, light: b.light, pass: b.pass,
-      replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture }));
+      replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture,
+      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, tex: b.tex && b.tex.front ? { front: 1 } : null }));
+    if (reg.kit) setTables(reg.kit);
+    const kitTex = kitTextures().map((k) => [k, tex.index.get(k) || 0]);
     for (let i = 0; i < n; i++) {
       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (ev) => this._onWorker(w, ev.data);
       w.onerror = (e) => console.error('mesher worker', e.message || e);
-      w.postMessage({ type: 'init', blocks, faces, front, colors });
+      w.postMessage({ type: 'init', blocks, faces, front, colors, kit: reg.kit || null, kitTex });
       w.idle = true;
       this.workers.push(w);
     }
@@ -657,6 +736,8 @@ export class World {
       const dx = c.cx - ccx, dz = c.cz - ccz;
       if (dx * dx + dz * dz > (R + 2.5) * (R + 2.5)) this._unload(k, c);
     }
+    // furniture and what stands on it are drawn near only
+    for (const c of this.chunks.values()) if (c.nearMeshes) { const near = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; for (const m of c.nearMeshes) m.visible = near; }
     if (this.signs) this.signs.update();
     this._schedule();
   }
@@ -846,10 +927,13 @@ export class World {
     for (const mesh of c.meshes) { this.group.remove(mesh); mesh.geometry.dispose(); }
     c.meshes = [];
     let faces = 0;
-    for (const pass of ['opaque', 'cutout', 'blend']) {
+    c.nearMeshes = null;
+    const [ccx, ccz] = this.center;
+    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend']) {
       const d = m[pass];
       if (!d) continue;
-      const g = new THREE.BufferGeometry();
+      const g = new THREE.BufferGeometry(), kit = pass.startsWith('kit'), u = kit ? 1 : 16;      // (the kit's corners are in blocks, the rest in sixteenths)
+      if (d.anim) g.setAttribute('aAnim', new THREE.BufferAttribute(d.anim, 4));
       g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
       g.setAttribute('aNor', new THREE.BufferAttribute(d.nor, 4));
       g.setAttribute('aUv', new THREE.BufferAttribute(d.uv, 2));
@@ -857,14 +941,15 @@ export class World {
       g.setAttribute('aTint', new THREE.BufferAttribute(d.tint, 4));
       g.setAttribute('aLight', new THREE.BufferAttribute(d.light, 4));
       g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(128, H * 8, 128), H * 8 + 80);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(256, H * 16, 256));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(8 * u, (H / 2) * u, 8 * u), (H / 2 + 5) * u);
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(16 * u, H * u, 16 * u));
       const mesh = new THREE.Mesh(g, this.materials[pass]);
       mesh.position.set(c.cx * 16, 0, c.cz * 16);
-      mesh.scale.set(1 / 16, 1 / 16, 1 / 16);
+      mesh.scale.setScalar(1 / u);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      mesh.renderOrder = pass === 'blend' ? 10 : 0;
+      mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' ? 11 : 0;
+      if (pass === 'kitNear' || pass === 'kitBlend') { (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; }
       mesh.userData.chunk = c;
       faces += d.idx.length / 6;
       this.group.add(mesh);
@@ -901,7 +986,12 @@ export class World {
       if (id > 0 && !(opts.ignoreLiquid !== false && T.liquid[id]) && !(opts.skip && opts.skip(id))) {
         const hit = this._hitCell(x, y, z, id, origin, dir, maxDist);
         if (hit) return hit;
-      } else if (id > 0 && T.liquid[id] && opts.liquids) {
+      }
+      // a tall piece reaches up from the cell below, a thing set on a low table hangs down from the cell above
+      const lo = this.get(x, y - 1, z), hi = this.get(x, y + 1, z);
+      if (lo > 0 && T.tall[lo] && !(opts.skip && opts.skip(lo))) { const hit = this._hitCell(x, y - 1, z, lo, origin, dir, maxDist); if (hit) return hit; }
+      if (hi > 0 && T.mount[hi] === 'top' && !(opts.skip && opts.skip(hi))) { const hit = this._hitCell(x, y + 1, z, hi, origin, dir, maxDist); if (hit) return hit; }
+      if (id > 0 && T.liquid[id] && opts.liquids) {
         return { x, y, z, id, meta: this.getMeta(x, y, z), t, face: 1, point: [origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t] };
       }
       if (tmx < tmy && tmx < tmz) { x += sx; t = tmx; tmx += tdx; }
@@ -911,7 +1001,21 @@ export class World {
     return null;
   }
 
+  // the baked model of the kit piece at a cell (kit/model.js), joined to its neighbours and sunk onto what it stands on
+  kitModel(x, y, z, id, meta) {
+    const get = (dx, dy, dz) => [Math.max(0, this.get(x + dx, y + dy, z + dz)), this.getMeta(x + dx, y + dy, z + dz)];
+    let sink = 0;
+    if (T.mount[id] === 'top') { const b = get(0, -1, 0); sink = sinkInto(b[0], b[1]); }
+    return modelOf(id, meta, connOf(id, meta, get), sink);
+  }
+
   shapeBoxes(x, y, z, id, meta) {
+    if (T.kit[id]) {
+      const b = T.mount[id] !== 'top' && T.boxes[id] && T.boxes[id].length ? visualBoxes(id, meta, null) : null;
+      if (b && b.length) return b;
+      const M = this.kitModel(x, y, z, id, meta), q = M ? M.box : [0, 0, 0, 1, 1, 1];
+      return [[Math.max(0, q[0]), Math.max(-1, q[1]), Math.max(0, q[2]), Math.min(1, Math.max(q[3], q[0] + 0.05)), Math.min(2, Math.max(q[4], q[1] + 0.06)), Math.min(1, Math.max(q[5], q[2] + 0.05))]];
+    }
     const nb = T.fenceLike[id] ? (dx, dz) => Math.max(0, this.get(x + dx, y, z + dz)) : null;
     let boxes = visualBoxes(id, meta, nb);
     if (boxes === null || !boxes || !boxes.length) {

@@ -14,6 +14,7 @@
 // Everything wraps at the edges, so every texture tiles seamlessly.  Runs in the browser and in Node
 // (tools/atlas_preview.mjs renders the whole atlas to PNG pages for checking; TILE=2 shows each texture tiled).
 import { rng, hexToRgb, clamp, hsv } from './util.js';
+import { register as registerKit, names as kitTextures } from './kit/paint.js';
 
 export const S = 32;
 const N = S * S;
@@ -5107,6 +5108,7 @@ export function bioLayers(o = {}) {
 }
 
 // ================================================================================================ build all layers
+registerKit(P, { S, N, W, C, R, norm, fbm, vnoise, worley, relief, blur, smooth, clamp, mixc, mul, shape, rng });
 let STATIONS = {};
 export function setStations(list) { STATIONS = {}; for (const s of list) STATIONS[s.key] = s; }
 
@@ -5125,6 +5127,7 @@ export function buildBlockTextures(blocks, stations) {
   for (const b of blocks) for (const k in b.tex) add(b.tex[k], b.color);
   // extra textures used by entities/particles
   add('cracks_1'); add('cracks_2'); add('cracks_3'); add('cracks_4'); add('snow_cover');
+  for (const n of kitTextures()) add(n);            // what the kit's models are painted with
   const count = names.length;
   const data = new Uint8Array(N * 4 * count);
   const avg = [];

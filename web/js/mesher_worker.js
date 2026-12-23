@@ -4,9 +4,10 @@
 // Vertices also carry the biome look of their spot (grass, foliage and water tints blended across biome borders,
 // how strongly the seasons shift them, how snow lies there) and whether the sky reaches them (no snow, wetness or
 // rain look under a roof); and each chunk reports what in it gives off ambient particles or glows (emitters).
-import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H } from './shapes.js';
+import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
 import { EK } from './emitters.js';
+import { modelOf, connOf, setTables, ANIM } from './kit/index.js';
 
 const H = WORLD_H;
 let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, south, west, east]
@@ -16,6 +17,9 @@ let LEAVESMASK = null;
 let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters.js), 0 nothing
 let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
 let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
+let KLAYER = null;      // Map: a kit texture's name -> its layer
+let KFAR = null;        // Uint8Array(n): kit pieces drawn however far off (the carved parts of buildings, the street); the rest only near
+const FAR_TAGS = ['build', 'trim', 'street', 'awning', 'civic', 'modern', 'road'];
 const BIO = packBiomes();
 const BS = BIOME_STRIDE;
 const LEAF_EMITTERS = 40, GLOW_EMITTERS = 64;     // at most per chunk
@@ -34,7 +38,7 @@ function buildTables() {
     else if (T.light[i] >= 9 && !T.liquid[i]) EMIT[i] = EK.glow;
     if (EVERGREEN_LEAVES.includes(name)) EVERGREEN[i] = 1;
     const sh = T.shape[i];
-    COVERS[i] = ((T.solid[i] && sh !== 'layer' && sh !== 'carpet') || T.liquid[i] || T.leaves[i]) ? 1 : 0;
+    COVERS[i] = ((T.solid[i] && sh !== 'layer' && sh !== 'carpet' && sh !== 'kit') || T.liquid[i] || T.leaves[i]) ? 1 : 0;
   }
 }
 
@@ -43,6 +47,10 @@ self.onmessage = (ev) => {
   if (m.type === 'init') {
     setup(m.blocks);
     buildTables();
+    KLAYER = new Map(m.kitTex || []);
+    KFAR = new Uint8Array(T.n);
+    m.blocks.forEach((b, i) => { if (b.kit && (b.tags || []).some((t) => FAR_TAGS.includes(t))) KFAR[i] = 1; });
+    if (m.kit) setTables(m.kit);
     FACES = m.faces;
     FRONT = m.front;
     COLOR = m.colors;
@@ -53,7 +61,7 @@ self.onmessage = (ev) => {
     try {
       const out = meshChunk(m);
       const transfer = [];
-      for (const k of ['opaque', 'cutout', 'blend']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
+      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
       transfer.push(out.light.buffer);
       if (out.emit) transfer.push(out.emit.buffer);
       self.postMessage(out, transfer);
@@ -123,6 +131,29 @@ class Builder {
       layer: this.layer.slice(0, this.n), tint: this.tint.slice(0, this.n * 4), light: this.light.slice(0, this.n * 4),
       idx: this.idx.slice(0, this.ni),
     };
+  }
+}
+
+// the kit's own mesh (kit/model.js models): corners in blocks as floats - carved pieces stand a hair's breadth apart - a colour of
+// their own, contact shading, how they shine and what moves them (world.js reads it with KIT defined)
+class KitBuilder {
+  constructor() {
+    this.cap = 2048; this.n = 0;
+    this.pos = new Float32Array(this.cap * 3); this.nor = new Int8Array(this.cap * 4); this.uv = new Int16Array(this.cap * 2);
+    this.layer = new Uint16Array(this.cap); this.tint = new Uint8Array(this.cap * 4); this.light = new Uint8Array(this.cap * 4);
+    this.anim = new Int16Array(this.cap * 4); this.idx = new Uint32Array(this.cap * 1.5); this.ni = 0;
+  }
+  grow() {
+    const c = this.cap * 2, g = (a, k) => { const b = new a.constructor(c * k); b.set(a); return b; };
+    this.pos = g(this.pos, 3); this.nor = g(this.nor, 4); this.uv = g(this.uv, 2); this.layer = g(this.layer, 1); this.tint = g(this.tint, 4);
+    this.light = g(this.light, 4); this.anim = g(this.anim, 4); const ni = new Uint32Array(c * 1.5); ni.set(this.idx); this.idx = ni; this.cap = c;
+  }
+  tri2(b, back) { const i = this.ni, o = back ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (let k = 0; k < 6; k++) this.idx[i + k] = b + o[k]; this.ni += 6; }
+  result() {
+    if (!this.n) return null;
+    const n = this.n;
+    return { pos: this.pos.slice(0, n * 3), nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), layer: this.layer.slice(0, n), tint: this.tint.slice(0, n * 4),
+      light: this.light.slice(0, n * 4), anim: this.anim.slice(0, n * 4), idx: this.idx.slice(0, this.ni) };
   }
 }
 
@@ -221,6 +252,7 @@ function meshChunk(m) {
   }
 
   const bOpaque = new Builder(), bCut = new Builder(), bBlend = new Builder();
+  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder();
   const pick = (id) => (T.pass[id] === 3 || T.liquid[id]) ? bBlend : T.pass[id] === 2 ? bCut : bOpaque;
   const tiles = m.tiles || {};
   const signs = m.signs || {};       // chunk index -> [lettering layer (-1: none yet), style, board layer (-1: its own)] (signs.js)
@@ -321,6 +353,7 @@ function meshChunk(m) {
       if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
       if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
       if (T.furniture[id] === 'amount') continue;          // (the androids' machines and bins: android/fixtures.js draws them)
+      if (sh === 'kit') { kitPiece(id, mt, x, y, z, lx, lz); continue; }
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
       } else if (sh === 'liquid') {
@@ -540,6 +573,52 @@ function meshChunk(m) {
       ...sp.parts.map((bx) => bx.concat([s ? { sign: s, text: [] } : null]))]);
   }
 
+  // a piece of the kit: its baked model copied in, each corner lit by the cell its face looks into, shaded where the piece closes
+  // on itself, and - a part that moves - with the point it moves about.  What lies against a solid neighbour is left out
+  function kitPiece(id, mt, x, y, z, lx, lz) {
+    const get = (dx, dy, dz) => { const X = x + dx, Y = y + dy, Z = z + dz; if (Y < 0 || Y >= H || X < 0 || Z < 0 || X >= W || Z >= W) return [0, 0]; const i = idx(X, Y, Z); return [ids[i], meta[i]]; };
+    let sink = 0;
+    if (T.mount[id] === 'top' && y > 0) { const u = get(0, -1, 0); sink = sinkInto(u[0], u[1]); }
+    const M = modelOf(id, mt, connOf(id, mt, get), sink);
+    if (!M || !M.n) return;
+    const near = KFAR[id] ? kFar : kNear, v = 0.96 + hash(lx + 31, y, lz + 17) * 0.08;
+    const colO = (lx * 16 + lz) * BS, sb = snowAt(LK, colO, lx, lz), side = [0, 0, 0, 0, 0, 0];
+    for (let f = 0; f < 6; f++) { const d = FD[f].n; side[f] = opq[getId(x + d[0], y + d[1], z + d[2])] ? 1 : 0; }
+    const lit = (px, py, pz) => {
+      let X = Math.floor(px), Y = Math.floor(py), Z = Math.floor(pz);
+      if (Y < 0) Y = 0;
+      if (Y >= H) return 0xf000;
+      if (X < 0 || Z < 0 || X >= W || Z >= W || opq[ids[idx(X, Y, Z)]]) { X = x; Y = Math.min(H - 1, Math.max(y, Math.min(Y, y + 1))); Z = z; if (opq[ids[idx(X, Y, Z)]]) Y = y; }
+      const i = idx(X, Y, Z);
+      return (sky[i] << 12) | (blk[i] << 8) | (cov[X * W + Z] <= Y + 1 ? 1 : 0);
+    };
+    for (let q = 0; q < M.n; q++) {
+      const e = M.edge[q];
+      if (e >= 0 && side[e]) { const at = M.pos[q * 12 + 1]; if (e < 2 || (at < 16.01 && M.pos[q * 12 + 7] < 16.01) || opq[getId(x + FD[e].n[0], y + 1, z + FD[e].n[2])]) continue; }
+      const b = M.blend[q] ? kBlend : near;
+      const layer = KLAYER.get(M.tex[q]) || 0, nx = M.nor[q * 3], ny = M.nor[q * 3 + 1], nz = M.nor[q * 3 + 2], an = M.anim[q];
+      const e8 = M.e[q], c0 = M.col[q * 3] * v, c1 = M.col[q * 3 + 1] * v, c2 = M.col[q * 3 + 2] * v;
+      for (let back = 0; back <= (M.two[q] ? 1 : 0); back++) {
+        if (b.n + 4 > b.cap) b.grow();
+        const o = b.n, s = back ? -1 : 1;
+        for (let j = 0; j < 4; j++) {
+          const i = o + j, a = q * 12 + j * 3, px = M.pos[a] / 16, py = M.pos[a + 1] / 16, pz = M.pos[a + 2] / 16;
+          b.pos[i * 3] = lx + px; b.pos[i * 3 + 1] = y + py; b.pos[i * 3 + 2] = lz + pz;
+          b.nor[i * 4] = nx * 127 * (M.two[q] && ny < 0.8 ? s : 1); b.nor[i * 4 + 1] = ny * 127; b.nor[i * 4 + 2] = nz * 127 * (M.two[q] && ny < 0.8 ? s : 1); b.nor[i * 4 + 3] = M.g[q];
+          b.uv[i * 2] = Math.round(M.uv[q * 8 + j * 2] * 256); b.uv[i * 2 + 1] = Math.round(M.uv[q * 8 + j * 2 + 1] * 256);
+          b.layer[i] = layer;
+          b.tint[i * 4] = Math.min(255, c0); b.tint[i * 4 + 1] = Math.min(255, c1); b.tint[i * 4 + 2] = Math.min(255, c2); b.tint[i * 4 + 3] = e8;
+          const L = lit(x + px + nx * 0.35 * s + (0.5 - px) * 0.06, y + py + ny * 0.35 + (ny < 0.5 && py > 0.05 ? -0.03 : 0.03), z + pz + nz * 0.35 * s + (0.5 - pz) * 0.06);
+          b.light[i * 4] = (L >> 12) * 16; b.light[i * 4 + 1] = ((L >> 8) & 15) * 16; b.light[i * 4 + 2] = M.ao[q * 4 + j]; b.light[i * 4 + 3] = L & 1 ? 1 + Math.min(254, sb) : 0;
+          b.anim[i * 4] = an;
+          if (an) { b.anim[i * 4 + 1] = Math.round((lx * 16 + M.piv[q * 3]) * 8); b.anim[i * 4 + 2] = Math.round((y * 16 + M.piv[q * 3 + 1]) * 8); b.anim[i * 4 + 3] = Math.round((lz * 16 + M.piv[q * 3 + 2]) * 8); }
+        }
+        b.n += 4;
+        b.tri2(o, back);
+      }
+    }
+  }
+
   function wallTorch(id, mt, x, y, z, lx, lz) {
     const f = mt & 3;
     const [dx, dz] = DIRS[f];
@@ -647,8 +726,8 @@ function meshChunk(m) {
   }
   thin(leafC, LEAF_EMITTERS);
   thin(glowC, GLOW_EMITTERS);
-  return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(), light,
-    emit: new Int16Array(emit) };
+  return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(),
+    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), light, emit: new Int16Array(emit) };
 }
 
 // ----------------------------------------------------------------------------- biome look

@@ -1,0 +1,9 @@
+// The whole kit: every kind's model, the palettes, the builder (docs/kit.md).
+import './palette.js';
+import './home.js';
+import './rooms.js';
+import './town.js';
+import './works.js';
+import './arch.js';
+export * from './model.js';
+export { setTables, tables, paletteFor, STYLES } from './palette.js';

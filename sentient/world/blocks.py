@@ -4,7 +4,9 @@ Every block has a numeric id (uint16 in chunk storage) plus a per-block meta
 byte whose meaning depends on the block shape:
 
   stairs  : bits0-1 facing (0=N,1=E,2=S,3=W, the side the stairs ascend to),
-            bit2 upside-down
+            bit2 upside-down, bits3-5 corner (0 straight, 1/2 inner: the step
+            also runs back along the left/right side, 3/4 outer: only the
+            left/right quarter of it) - as seen climbing
   door    : bits0-1 facing, bit2 open, bit3 hinge-right, bit4 upper half,
             bit5 locked (crouch + use; on both halves - see DOOR_LOCKED)
   bed     : bits0-1 facing (towards head), bit2 head part
@@ -23,10 +25,14 @@ byte whose meaning depends on the block shape:
   gate/floodgate : bit2 open, bit0 axis for gates
   carpet/wool/neon : colour is in the block id itself
   plate   : (the NPC Display Stand) no meta; its settings live in its tile (sim/display.py)
+  kit     : bits0-1 facing, bits2-7 variant (sentient/world/kit.py)
+  a cube tagged "build" (a wall, a floor): 0, or how its room side is finished
+            - bits0-1 the side that is a room, bits2-7 the finish (FINISHES)
 
 Collision shapes are expressed in local block space [0,1]^3 and must match the
-client implementation in web/js/blockshapes.js exactly.
+client implementation in web/js/shapes.js exactly.
 """
+from . import kit as KIT          # (the kit's table: it imports nothing of the game)
 
 BLOCKS = []
 BY_NAME = {}
@@ -1045,6 +1051,20 @@ HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pa
                          hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev", bare=True,
                          tags=["hollow", "alien", "hollow_socket"]))
 
+# --------------------------------------------------------------------------
+# The kit (sentient/world/kit.py, docs/kit.md): one block a kind, whose meta carries its facing and which of its variants it
+# is.  Appended, in the order of its table: a new kind goes at the end there.
+KIT_ID = {}              # kind -> block id
+for _d in KIT.DEFS:
+    KIT_ID[_d["kind"]] = _add("k_" + _d["kind"], _d["label"], shape="kit", solid=bool(_d["boxes"]), opaque=False, **{"pass": "opaque"},
+                              tex=_d["tex"], hardness=_d["hardness"], tool=_d["tool"], mat=_d["mat"], light=_d["light"], color=_d["color"],
+                              furniture=_d["furniture"], container=_d["container"], value=_d["value"], climb=False,
+                              tags=list(_d["tags"]) + ["kit"], kit=_d["kind"], vt=_d["vt"], boxes=_d["boxes"], use=_d["use"],
+                              mount=_d["mount"], seat=_d["seat"], tall=_d["tall"], top=_d["top"], conn=_d["conn"], walk=_d["walk"])
+for _d in KIT.DEFS:
+    if _d["pair"]:
+        BLOCKS[KIT_ID[_d["kind"]]]["pair"] = KIT_ID[_d["pair"]]
+
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
 
@@ -1065,6 +1085,12 @@ IS_FENCE_LIKE = [b["shape"] in ("fence", "wall", "pane", "gate") for b in BLOCKS
 CONTAINER = [b["container"] for b in BLOCKS]
 FURNITURE = [b["furniture"] for b in BLOCKS]
 COLOR = [b["color"] for b in BLOCKS]
+IS_KIT = [b["shape"] == "kit" for b in BLOCKS]
+TALL = [bool(b.get("tall")) for b in BLOCKS]                     # two cells high from its own: nothing goes in the cell above it
+# furniture nobody walks over, however low it is (a low table, a grate of embers): navigation goes round it (ai/nav.py)
+NO_STEP = [b["shape"] == "kit" and bool(b["boxes"]) and not b.get("walk") for b in BLOCKS]
+SEAT = [b.get("seat") for b in BLOCKS]                           # how high one sits on it (kit seats; the older shapes: sim/interact.py SEAT_H)
+PAIR = [b.get("pair") or 0 for b in BLOCKS]                      # what it turns into when switched, 0: nothing
 
 
 def bid(name):
@@ -1093,6 +1119,21 @@ def _side_box(side, thick):
     return (0.0, 0.0, 0.0, thick, 1.0, 1.0)
 
 
+def _half(side, y0, y1):
+    """The half of a cell against one of its sides."""
+    if side == N:
+        return (0.0, y0, 0.0, 1.0, y1, 0.5)
+    if side == S:
+        return (0.0, y0, 0.5, 1.0, y1, 1.0)
+    if side == E:
+        return (0.5, y0, 0.0, 1.0, y1, 1.0)
+    return (0.0, y0, 0.0, 0.5, y1, 1.0)
+
+
+def _meet(a, b_):
+    return (max(a[0], b_[0]), max(a[1], b_[1]), max(a[2], b_[2]), min(a[3], b_[3]), min(a[4], b_[4]), min(a[5], b_[5]))
+
+
 def _connects(nid):
     if nid <= 0 or nid >= NUM_BLOCKS:
         return False
@@ -1107,6 +1148,8 @@ def collision_boxes(block_id, meta, neighbor=None):
         return ()
     if shape in ("cube", "station"):
         return ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
+    if shape == "kit":
+        return KIT.kit_boxes(BLOCKS[block_id], meta)
     if shape == "slab":
         if meta & 1:
             return ((0.0, 0.5, 0.0, 1.0, 1.0, 1.0),)
@@ -1117,15 +1160,14 @@ def collision_boxes(block_id, meta, neighbor=None):
         y0, y1 = (0.5, 1.0) if up else (0.0, 0.5)
         sy0, sy1 = (0.0, 0.5) if up else (0.5, 1.0)
         base = (0.0, y0, 0.0, 1.0, y1, 1.0)
-        if f == N:
-            step = (0.0, sy0, 0.0, 1.0, sy1, 0.5)
-        elif f == S:
-            step = (0.0, sy0, 0.5, 1.0, sy1, 1.0)
-        elif f == E:
-            step = (0.5, sy0, 0.0, 1.0, sy1, 1.0)
-        else:
-            step = (0.0, sy0, 0.0, 0.5, sy1, 1.0)
-        return (base, step)
+        step = _half(f, sy0, sy1)
+        corner = (meta >> 3) & 7
+        if corner == 0 or corner > 4:
+            return (base, step)
+        side = _half((f + (3 if corner & 1 else 1)) & 3, sy0, sy1)
+        if corner > 2:                                                   # an outer corner: the quarter both halves share
+            return (base, _meet(step, side))
+        return (base, step, _meet(_half((f + 2) & 3, sy0, sy1), side))   # an inner one: the step and the quarter behind it
     if shape in ("farmland",):
         return ((0.0, 0.0, 0.0, 1.0, 15.0 / 16.0, 1.0),)
     if shape == "carpet":
@@ -1246,4 +1288,12 @@ def client_registry():
         })
         if b.get("bare"):
             out[-1]["bare"] = 1
+        if b["shape"] == "kit":
+            out[-1].update({k: b[k] for k in ("kit", "vt", "boxes", "mount", "conn", "top") if b[k]})
+            if b.get("tall"):
+                out[-1]["tall"] = 1
+            if b.get("pair"):
+                out[-1]["pair"] = b["pair"]
+            if b.get("use"):
+                out[-1]["use"] = b["use"]
     return out
