@@ -187,6 +187,86 @@ def _repaired(ctx):
     ctx.check(not bad, "junk in a saved record heals (%r)" % (bad[:2],))
 
 
+CLIENT_JS = r"""
+import * as THREE from 'three';
+import KIND, { figureOf, planOf, findGlyphs } from './hollow/kind_mindseye.js';
+import { orderGlyphs } from './hollow/widgets.js';
+const out = { none: [], same: [], big: 0, glyphs: [findGlyphs(), orderGlyphs('frags', 3)] }, seen = new Map();
+for (const k of KINDS) {
+  if (!figureOf(k)) out.none.push(k);
+  const s = String(figureOf(k)); if (seen.has(s)) out.same.push([k, seen.get(s)]); seen.set(s, k);
+  out.big = Math.max(out.big, planOf(k).reduce((n, l) => n + l.pts.length - 1, 0));
+}
+// the machine itself on a stand-in for the renderer: what its lights and whiskers do in each state
+const mesh = (g, m, u) => { const o = new THREE.Group(); o.geometry = g; return o; };
+const wires = [], D = { S: { g: {}, m: new Proxy({}, { get: () => ({}) }) }, _own: [], _nearGroup: (v, p) => { const g = new THREE.Group(); p.add(g); return g; }, _memb: (v, u) => u, _mesh: mesh, _farGeo() {},
+  _inst: (g, m, u, n) => Object.assign(new THREE.Group(), { geometry: g, setMatrixAt() {}, instanceMatrix: {}, instanceColor: { array: new Float32Array(n * 3) } }),
+  _flex: () => ({ set(i, a, b) { wires[i] = b.clone(); }, commit() {} }), _model: (e) => e && e.m, _toWorld: (d, p) => p, _raise() {} };
+const head = new THREE.Object3D(); head.position.set(0, 1.4, 0.25); head.scale.setScalar(0.05); head.updateMatrixWorld();
+const her = { m: { j: { head } }, hold: {} };
+const dev = { st: {}, cfg: {}, pwK: 1, glowK: 1, ph: 0, hum: 1, seed: 5, sm: { on: 1 }, u: { uLL: {}, uGlowC: {} } }, v = { grp: new THREE.Group(), att: new THREE.Group(), gdv: {} };
+KIND.build(D, dev, v);
+const f = { dt: 1 / 30, t: 0, full: true, occ: [her] };
+const run = (st, pw, hold, n = 400) => {
+  dev.st = Object.assign({ on: 1, des: 0.6, kind: 'loom', tools: [], clue: { frags: [2, 0, 1] } }, st); dev.pwK = pw; dev.glowK = 0.25 + 0.75 * pw; her.hold = hold;
+  for (let i = 0; i < n; i++) { f.t += f.dt; KIND.frame(D, dev, v, f); }
+  const skin = new THREE.Vector3(4.35, 4.5, -1.2); head.localToWorld(skin);
+  return { lines: v.lines.geometry.drawRange.count, lamp: v.lineDv.uI, ink: v.lines.instanceColor.array[3], stone: v.paneDv.uInner, seams: v.gdv.uI, signs: v.signDv.uI, off: wires.slice(0, 10).reduce((m, w) => Math.min(m, w.distanceTo(skin)), 9) };
+};
+out.live = run({}, 1, { wh: 1 }); out.dead = run({}, 0, { wh: 1 }); out.stop = run({ on: false }, 1, { wh: 1 });
+out.rest = run({ rest: 1 }, 1, { wh: 1, rs: 1 }); out.lifted = run({}, 1, { wh: 0 });
+console.log(JSON.stringify(out));
+"""
+
+
+def _client(ctx):
+    """The browser's side in Node (skipped without it, as everywhere): each machine its own figure on the slab, the finds' glyphs
+    the panel's, the lights out without power while the cuts stay, the whiskers down in a rest."""
+    import json
+    import os
+    import re
+    import shutil
+    import subprocess
+    import tempfile
+    node = shutil.which("node")
+    if not node:
+        return
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    tmp = tempfile.mkdtemp(prefix="mindseye_")
+    try:
+        three = "file://" + os.path.join(root, "web", "lib", "three.module.min.js")
+        for sub in ("", "hollow"):
+            os.makedirs(os.path.join(tmp, sub), exist_ok=True)
+            src = os.path.join(root, "web", "js", sub)
+            for name in os.listdir(src):
+                if name.endswith(".js"):
+                    with open(os.path.join(src, name), encoding="utf-8") as a, open(os.path.join(tmp, sub, name), "w", encoding="utf-8") as b:
+                        b.write(re.sub(r"from 'three'", "from '%s'" % three, a.read()))
+        with open(os.path.join(tmp, "package.json"), "w") as f:
+            f.write('{"type": "module"}')
+        with open(os.path.join(tmp, "run.js"), "w", encoding="utf-8") as f:
+            f.write("const KINDS = %s;\n" % json.dumps(sorted(KS.SPECS)) + CLIENT_JS.replace("from 'three'", "from '%s'" % three))
+        r = subprocess.run([node, os.path.join(tmp, "run.js")], capture_output=True, text=True, timeout=120)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        ctx.check(False, "the client's side ran in Node: %s" % r.stderr.strip()[-600:])
+        return
+    ctx.check(not o["none"] and not o["same"] and o["big"] <= 300, "every one of the hive's %d machines has a figure of its own on the slab (without %r, alike %r, the longest %d pieces)" % (
+        len(KS.SPECS), o["none"], o["same"], o["big"]))
+    ctx.check(o["glyphs"][0] == o["glyphs"][1], "the three finds wear the glyphs of the panel's three keys, in their order (%r)" % (o["glyphs"],))
+    live = o["live"]
+    ctx.check(live["lamp"] > 0.8 and live["seams"] > 0.4 and live["stone"] > 0.1, "fed, the lines, the stone and the seams are lit (%r)" % live)
+    for name in ("dead", "stop"):
+        d = o[name]
+        ctx.check(max(d["lamp"], d["stone"], d["seams"], d["signs"]) < 0.03 and d["lines"] == live["lines"] > 0 and d["ink"] < 0.1,
+                  "%s: no light left in it, the lines still there as dark cuts (%r)" % ({"dead": "without power", "stop": "switched off"}[name], d))
+    ctx.check(o["rest"]["off"] < 0.06 and o["live"]["off"] < 0.06 and o["lifted"]["off"] > 0.1,
+              "the whiskers lie on her temples at work and in a rest, and come off only by a hand (%.3f, %.3f, %.3f m)" % (live["off"], o["rest"]["off"], o["lifted"]["off"]))
+
+
 def checks(ctx):
     GH = ctx.GH
     des = lambda b: b.eco["study"]["designs_p"]
@@ -295,10 +375,11 @@ def checks(ctx):
     d = des(bed)
     bed.run(20)
     ctx.check(des(bed) == d and bed.do("restart") and bed.dev["st"]["on"], "nothing is drawn until a Wright restarts it")
-    ctx.check(bed.release(her), "whiskers, cuffs: she is out")
+    ctx.check(bed.release(her), "whiskers, clasps: she is out")
     ctx.check(not bed.eco["study"]["designs_p"] > 0.2, "and the slab keeps only what was on it")
     _repaired(ctx)
     _never_more(ctx)
+    _client(ctx)
     return ctx.results
 
 
