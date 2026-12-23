@@ -13,6 +13,9 @@ import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { timingGlow } from './panel_math.js';
 
 // ---- the plan, in metres: x to her right, y up from the anchor cell's floor, z to her back (she faces -z, the corridor)
+// her own light on her, in 32nds: the numbers made once, handed on whole (a number worked out for a call is a new heap number)
+const GLOW_ON = []; for (let i = 0; i <= 32; i++) GLOW_ON.push(0.35 + 0.55 * i / 32);
+GLOW_ON.push(null);
 const R = 0.465, FOOT = 0.08, TOP = 2.17, DOOR = Math.PI / 3;           // the glass: its radius, floor, top, half its door's arc
 const STALK = [[0.03, 0.0, 0.52], [-0.02, 0.6, 0.53], [0.02, 1.25, 0.54], [0.0, 1.85, 0.53], [-0.02, 2.4, 0.5], [0.0, 2.78, 0.33], [0.01, 2.9, 0.06], [0.0, 2.78, -0.09], [0.0, 2.56, -0.05]];
 const CURVE = new THREE.CatmullRomCurve3(STALK.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -198,8 +201,11 @@ const KIND = {
     arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
     const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
     // the junction's clue: the ring breathes on the server's time, dimmest where the frame is loose
-    const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null, P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-    s.clue += glowStep((typeof cl === 'number' ? (still ? 0.3 : 0.5 * timingGlow(T, cl)) * dev.glowK : 0) - s.clue);
+    const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
+    if (typeof cl === 'number') {
+      const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
+      s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * dev.glowK - s.clue);
+    } else s.clue += glowStep(-s.clue);
     const col = v.soft.instanceColor.array;
     for (let i = 0; i < 6; i++) {
       const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.clue : s.heart, j = i * 3;
@@ -215,7 +221,7 @@ const KIND = {
     if (m) {
       m.j.hips.localToWorld(v.a.copy(ZERO)); D._toLocal(dev, v.a, v.b); y = v.b.y - 0.13;
       laceNet(m, v, N);
-      D._raise(m, 0.35 + 0.55 * (0.6 + 0.4 * k) * on1 * sh);
+      D._raise(m, GLOW_ON[Math.max(0, Math.min(32, Math.floor(32 * (0.6 + 0.4 * k) * on1 * sh)))]);
     } else if (f.full) for (let i = 0; i < STRANDS; i++) N.hide(i);
     if (f.full) N.commit();
     if (s.perch < 0.2) v.perch.position.y = y;
@@ -233,7 +239,8 @@ const KIND = {
   lamp(D, dev, out) {
     const v = dev.vis, s = v && v.s;
     out.x = dev.ox - 0.3 * dev.sin; out.y = dev.oy + 1.3; out.z = dev.oz - 0.3 * dev.cos;
-    out.want = s ? 0.9 * c01(s.lt / 14) * (1 - 0.95 * s.shade) * dev.glowK : 0; out.col = v ? v.netDv.uColor : null;
+    if (s) out.want = 0.9 * (s.lt > 14 ? 1 : s.lt / 14) * (1 - 0.95 * s.shade) * dev.glowK;
+    out.col = v ? v.netDv.uColor : null;
   },
 
   onFx(D, dev, v, m) {
