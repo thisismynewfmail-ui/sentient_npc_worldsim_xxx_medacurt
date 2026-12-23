@@ -111,7 +111,9 @@ class Wire:
         return self.s, self.H
 
     def __exit__(self, *exc):
+        from sentient.persist import writer
         self.H.shutdown()
+        writer.flush()                                              # (what it wrote is written before its folder goes)
         shutil.rmtree(self.dir, ignore_errors=True)
 
 
@@ -1169,11 +1171,14 @@ def use_key_js():
     tmp = tempfile.mkdtemp(prefix="hollow_use_js_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):
-            with open(os.path.join(ROOT, "web", "js", name + ".js"), encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
-            with open(os.path.join(tmp, name + ".mjs"), "w", encoding="utf-8") as f:
-                f.write(txt.replace("from 'three'", "from '%s'" % three))
+        for sub in ("", "weapons", "android"):
+            src, to = os.path.join(ROOT, "web", "js", sub), os.path.join(tmp, sub)
+            os.makedirs(to, exist_ok=True)
+            for name in sorted(f for f in os.listdir(src) if f.endswith(".js")):
+                with open(os.path.join(src, name), encoding="utf-8") as f:
+                    txt = re.sub(r"from '(\.\.?/[a-z0-9_/]+)\.js'", r"from '\1.mjs'", f.read())
+                with open(os.path.join(to, name[:-3] + ".mjs"), "w", encoding="utf-8") as f:
+                    f.write(txt.replace("from 'three'", "from '%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
             f.write(TP.MODELS_STUB.replace("from 'three'", "from '%s'" % three))
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
