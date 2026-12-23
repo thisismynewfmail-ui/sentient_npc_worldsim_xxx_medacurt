@@ -22,8 +22,14 @@
 - The per-kind gate cannot prove a `free` that needs lock and pin first (it skips verbs already seen): proven by I-PREFIX and tests/kinds/drover.py.
 
 
-**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
-
-**NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
-
-**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).
+## From the repair round (coordinator)
+- **The ring must not go live in a hive before the tile's `lk` and `g` reach the browser** (`devices.TILE_V2` False: `g` = {}, the whole ring is drawn round its anchor cell, 6.5 m off the women). kitc's item 5.
+- tests/test_hollow_safety.py with the drover live, three reds that are the suite's or the design's: (1) 'lock' is in `devices.HARM_WORDS`, while integration 2.2 orders the RELEASE verb `lock` for this kind: exempt a verb whose class
+  is `release`; (2) "nothing undeclared ... changed" compares `st` before and after and the panel engine writes `st.clue` at the first open: leave `clue` out of the comparison; (3) see report.md for the refusal count.
+- `put_record` should copy her body's energy into the index as `taken.energy` when she is put in out of the world. The ring reads it if it is there (`Drover.meet`) and otherwise takes the entry gate's least, 0.4: careful, so the far
+  round is slower than it need be (three game hours: tone 0.52 far against 0.57 near for energy 0.6).
+- tests/kinds: `REACH["woman"]` with a `sex` key makes G4 raise KeyError 'sex' (`woman()` sets **over after REACH's). I use `REACH["bed"]` instead.
+- The amber WARN on the place cards of rested women is the framework's load band (`panel_math`: load = min(pace, own) / 1.1 x (1.3 - tone) = 0.41 is "Steady", tone 1, and the browser's word for tone 1 is "warn"). The kind cannot change
+  it. Proposal: a band called Steady is tone 0, or tone 1 says "watch".
+- `panel.q` costs about 5 us a float (`round_d` checks the type of each three times): with a slot map of six places it is a third of the Held tab's pass. A fast path for a finite float would give every kind room.
+- A long skirt has no seated shape: on any bench wider than her the bench's ends cut the cone's sides (here about 150 cm2 a side at 1.50 m; the loom has the same). It belongs in person.js.
