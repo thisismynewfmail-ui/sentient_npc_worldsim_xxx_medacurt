@@ -3899,6 +3899,7 @@ def sec_goal_session():
     place's mirror and a kind's new session drop it, a return to the world keeps it (session_done never twice).  The Echo
     Cistern marks nothing: its goal (her voice kept) would hand the Masks her voice - WP-21b's exit rule."""
     import hollowstand as HS
+    from sentient.hollow import background as BG
     from sentient.hollow import cantor as CANTOR
     k = DV.KINDS["memory"]
     real_sd = type(k).session_done
@@ -3923,7 +3924,7 @@ def sec_goal_session():
         if not hasattr(H.s.npcs, "entity_pos"):
             H.s.npcs.entity_pos = lambda nid: None
         hive = HS.v2_hive(H, kinds=())
-        hive["power"] = 0.15                            # (the filaments at three quarters of their pace)
+        hive["eco"]["power"]["bank"][0] = 0.45          # (the filaments at three quarters of their pace: their deck's bank)
         dev = HS.device(H, hive, "memory", deck=1, i=901)
         w = HS.woman(H, "goal_in", seed=5)
         kin(H, w, "goal_sis1")
@@ -3961,7 +3962,7 @@ def sec_goal_session():
         del calls[:]
         H2 = HS.stand_h()
         hive2 = HS.v2_hive(H2, kinds=())
-        hive2["power"] = 0.15
+        hive2["eco"]["power"]["bank"][0] = 0.45
         dev2 = HS.device(H2, hive2, "memory", deck=1, i=902)
         m = HS.woman(H2, "goal_out", seed=6)
         kin(H2, m, "goal_sis2")
@@ -3972,6 +3973,7 @@ def sec_goal_session():
         while H2.now() < end2 + 10.0:
             H2.s.clock.t += 5.0
             k.bg(H2, hive2, dev2, 0, m.id, sm2, 5.0, H2.now())
+        BG.io_step(H2, hive2, H2.now())                 # (her record: read by the background's queue in the same beat)
         s2 = (dev2.get("sess") or [None])[0] or {}
         rec2 = H2.s.npcs.records.get(m.id) or {}
         known2 = sorted(((hive2.get("known") or {}).keys()))

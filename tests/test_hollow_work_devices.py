@@ -689,6 +689,146 @@ def table_organ():
     check(was and not O.halted(dev), "organ: unseen, a Wright has mended it within three game hours")
 
 
+def reader(t, n, kin="a_sister"):
+    """The woman n with something to read: a town the hive does not know, a road seen, a sister in her town."""
+    from types import MethodType
+    from sentient.hollow.manager import HollowManager
+    H = t.H
+    H.town = lambda tid: {"id": "t1", "name": "Ashford", "x": 300, "z": 300} if tid == "t1" else None
+    H.learn_town = MethodType(HollowManager.learn_town, H)
+    n.d["town"], n.d["family"] = "t1", {"siblings": [kin]}
+    n.mind.memories.append({"t": 1.0, "kind": "landmark", "text": "the Broken Tower on the skyline", "where": [520, 90, 60],
+                            "tags": ["landmark", "site", "s9"], "place": "site:s9"})
+    H.s.npcs.index[n.id]["town"] = "t1"
+    H.s.npcs.index[kin] = {"id": kin, "name": "Lina Doe", "first": "Lina", "sex": "f", "age": 27.0, "alive": True, "town": "t1"}
+    return n
+
+
+def table_memory():
+    from sentient.hollow import background as BG
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_memory as M
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_DAY, GAME_HOUR
+    t = Table("memory")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    CM = H.devices.CM
+    n = reader(t, t.her())
+    ah = n.d["ahold"]
+    end0 = ah["end_t"]
+    check(abs(end0 - H.now() - GAME_HOUR) < 1.0 and t.steps() == ["ready", "locked"] and t.why("free") is None
+          and t.why("scramble") == "Nothing read yet.", "memory's panel: a session of a game hour; the halo can be lifted at any time")
+
+    def on(secs, shield=0.0):
+        """The clock on a second at a time, her will held where the test wants it."""
+        for _ in range(int(secs)):
+            a = n.d.get("ahold")
+            if a is not None:
+                a["shield"] = shield
+            t.run(1.0)
+    on(10)
+    v = t.vals()
+    p1 = v["read"]
+    check(0.19 <= p1 <= 0.21 and v["got_home"] == "Ashford" and v["got_kin"] == "not yet" and "t1" in hive["known"]
+          and v["next"] == "the places she knows" and dev["st"]["on"] is True and dev["st"]["img"],
+          "memory's panel: %.2f read, her home taken (%s), next %s %s; the cloud shows %s"
+          % (p1, v["got_home"], v["next"], v["next_in"], v["cloud"]))
+    # the dial: a slower reading, and not a moment longer under the halo (audit F4)
+    ex0, held0 = K.exposure(H, hive, dev, 0, n, None), t.P.exposure(H, hive, dev, 0)["held_s"]
+    check(t.dial("filaments", 0.5) == "ok" and ah["end_t"] <= end0 and t.P.exposure(H, hive, dev, 0)["held_s"] <= held0 + 1e-6
+          and abs(K.exposure(H, hive, dev, 0, n, None)["reading"] - 0.5 * ex0["reading"]) < 0.01,
+          "memory's dial: half the pace - %.2f of her in what is left, not %.2f, and her end where it was (%.1f s on)"
+          % (K.exposure(H, hive, dev, 0, n, None)["reading"], ex0["reading"], ah["end_t"] - H.now()))
+    on(4)
+    check(abs(t.vals()["read"] - p1 - 0.5 * 4.0 / GAME_HOUR) < 0.004, "memory's dial: ... and so it reads (%.3f)" % t.vals()["read"])
+    # stilled: the reading falls still over ten seconds and takes nothing more; the hive's service sets it going again
+    p2 = t.vals()["read"]
+    check(t.press("still") == "ok" and t.steps() == ["run", "locked"] and t.why("still") == "The filaments are still.",
+          "memory's way out: the filaments stilled (%s)" % t.said)
+    on(5)
+    mid = t.vals()
+    on(6)
+    p3 = t.vals()["read"]
+    on(4)
+    check(p2 < mid["read"] < p3 and abs(p3 - p2 - 0.5 * 0.5 * M.FADE_S / GAME_HOUR) < 0.003 and t.vals()["read"] == p3
+          and mid["fading"] and t.steps() == ["done", "ready"] and dev["st"]["img"] == [] and dev["st"]["on"] is True
+          and K.exposure(H, hive, dev, 0, n, None)["reading"] == 0.0 and K.lamp(H, hive, dev) == "still",
+          "memory: it falls still over %g s (%.3f, %.3f, %.3f) and reads no more; the cloud is dark, the chair itself stays on"
+          % (M.FADE_S, p2, mid["read"], p3))
+    check(K.retune(H, hive, dev, "p") is False and "still" in dev["sess"][0] and K.retune(H, hive, dev, "hive") is True
+          and t.P.dial(dev, "filaments") == 1.0 and t.vals()["reading"] and ah["end_t"] <= end0,
+          "memory: only the hive's service takes the reading up again - and not for longer")
+    # let be before it was through: it counts as done (audit F4), nothing past the thresholds it reached
+    t.press("still")
+    faces, k0 = hive.get("faces", 0), dev["sess"][0]["k"]
+    on(max(1.0, ah["end_t"] - H.now() + 2.0))
+    s = dev["sess"][0] or {}
+    check(s.get("done") and s["k"] == k0 and s["p"] < 1.0 and n.d["taken"].get("read") is True and hive.get("faces", 0) == faces
+          and ah.get("sdone") is not None, "memory: her session over with %.2f of her read - she counts as read, and is never sent back" % s.get("p", 0))
+    m0 = D.body_mark(n.body)
+    if n.d.get("ahold") is not None:
+        check(t.press("free") == "ok" and dev["occ"][0] is None and not D.body_worse(m0, n.body), "memory: the halo lifted, she is no worse (%s)" % t.said)
+    # whom she loves: gone from her a while - and less long when the filaments lay still first
+    spans = {}
+    for who, first in (("reader_soft", True), ("reader_torn", False)):
+        w = reader(t, t.FZ.HS.woman(H, who, seed=9, age=31.0), kin="kin_" + who)
+        t.FZ.hold_with_clock(H, hive, dev, w, 0)
+        n = w
+        on(36)
+        got = t.vals()
+        if first:
+            t.press("still")
+            on(12)
+        m0 = D.body_mark(w.body)
+        check(got["got_kin"] == "Lina" and got["got_places"] and t.press("free") == "ok" and not D.body_worse(m0, w.body),
+              "memory: %s - %s; %s; the halo off, no worse" % (got["got_home"], got["got_places"], got["got_kin"]))
+        gaps = M.gaps_now(w.d["med"], H.now())
+        spans[who] = [(g["until"] - H.now()) / GAME_DAY for g in gaps]
+    check(len(spans["reader_soft"]) == 1 and len(spans["reader_torn"]) == 1 and 0.39 <= spans["reader_soft"][0] <= 1.0
+          and 1.0 <= spans["reader_torn"][0] <= 3.0, "memory: her sister's name is back in %.1f game days, the filaments still before "
+          "she was lifted; in %.1f, lifted from under them" % (spans["reader_soft"][0], spans["reader_torn"][0]))
+    # scrambled: the hive loses what it read of her here, and she keeps every name
+    w = n = reader(t, t.FZ.HS.woman(H, "reader_noise", seed=12, age=26.0), kin="kin_noise")
+    for book in ("known", "known_places", "lures"):
+        hive[book] = {}
+    hive["known"]["t9"] = {"x": 1, "z": 1, "t": 1.0, "how": "seen", "by": "a1", "name": "Elsewhere"}
+    t.FZ.hold_with_clock(H, hive, dev, w, 0)
+    on(34)
+    had = (sorted(hive["known"]), len(hive["known_places"]), sorted(hive["lures"]))
+    hive["alarm"] = 0.0
+    check(t.press("scramble") == "ok" and had == (["t1", "t9"], 1, ["kin_noise"]) and sorted(hive["known"]) == ["t9"]
+          and not hive["known_places"] and not hive["lures"] and hive["alarm"] == 0.0 and "scramble" in dev.get("sab", {}),
+          "memory: scrambled - the hive has lost %s and what else it read of her, and does not know yet (%s)" % (had[0][0], t.said))
+    faces = hive.get("faces", 0)
+    t.run(1.0)
+    check(dev["st"]["img"] == ["blur"] and t.why("scramble") == "It is noise already." and t.vals()["got_home"] == "lost in the noise",
+          "memory: ... the cloud over her is noise")
+    on(20)
+    check(dev["sess"][0]["done"] and w.d["taken"].get("read") is True and hive.get("faces", 0) == faces and not hive["lures"]
+          and sorted(hive["known"]) == ["t9"], "memory: read to its end, it takes nothing - and she is never sent back for it")
+    if w.d.get("ahold") is not None:
+        t.press("free")
+    check(not M.gaps_now(w.d["med"], H.now()) and "stale" not in (dev.get("proc") or {}), "memory: ... she has lost no name to it")
+    # out of the world, in a factory hive: her record read through the background's queue, a few a beat
+    w = reader(t, t.FZ.HS.woman(H, "reader_out", seed=14, age=40.0), kin="kin_out")
+    H.s.npcs._write(w.d)
+    t.FZ.hold_with_clock(H, hive, dev, w, 0, in_world=False)
+    sm = H.s.npcs.index[w.id]
+    sm["taken"]["end_t"] = H.now() + 3.0 * GAME_HOUR
+    H.s.npcs.records.setdefault(w.id, w.d)
+    H.s.clock.t += 2.0 * GAME_HOUR
+    K.bg(H, hive, dev, 0, w.id, sm, 2.0 * GAME_HOUR, H.now())
+    waits = BG.queued(hive, ("memory", w.id)), sm["taken"].get("read"), "kin_out" in hive["lures"]
+    K.bg(H, hive, dev, 0, w.id, sm, 1.0, H.now() + 1.0)
+    again = BG.queued(hive)
+    BG.io_step(H, hive, H.now())
+    rec = H.s.npcs.records[w.id]
+    check(waits == (True, None, False) and again == 1 and rec["taken"].get("read") is True and sm["taken"].get("read") is True
+          and "kin_out" in hive["lures"] and len(M.gaps_now(rec["med"], H.now())) == 1 and dev["sess"][0]["done"]
+          and BG.queued(hive) == 0, "memory (background): her record is read by the queue, once, and marked")
+    check(ECO.running(dev) and CM is not None, "memory: the chair still stands ready for the next")
+
+
 def test_memory():
     from sentient.hollow import devices as D
     from sentient.hollow import dev_memory as M
@@ -1478,7 +1618,8 @@ def main():
     seed = int(args[0]) if args else 777
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
-                     ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ)):
+                     ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ),
+                     ("memory's table", table_memory)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()

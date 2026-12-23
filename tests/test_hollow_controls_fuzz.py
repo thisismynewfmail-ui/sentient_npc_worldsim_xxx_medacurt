@@ -226,12 +226,16 @@ class Walker:
         for i in range(n):
             dt = left / n
             H.s.clock.t += dt
-            H.s.tick_n += int(round(real / n / 0.05))
+            H.s.tick_n += max(0, int(round(real / n / 0.05)) - 2)
             H.devices.work(self.hive, dt, H.now())
-            for nid in list(H.s.npcs.active):
-                w = H.s.npcs.active.get(nid)
-                if w is not None and (w.d.get("ahold") or {}).get("hive") == self.hive["id"]:
-                    H.devices.update_held(w, dt, dt / 50.0, H.now())
+            for part in (dt, 0.0):
+                # (Devices.update_held takes half the held on each tick, by their id: the step's last two ticks, so that
+                #  every one of them has lived through it - never half the runs' women, by the hash of a name)
+                H.s.tick_n += 1
+                for nid in list(H.s.npcs.active):
+                    w = H.s.npcs.active.get(nid)
+                    if w is not None and (w.d.get("ahold") or {}).get("hive") == self.hive["id"]:
+                        H.devices.update_held(w, part, part / 50.0, H.now())
         P.tick_live(H.devices, force=True)
 
 
@@ -793,7 +797,8 @@ def sec_prefix(kinds):
                 seen += 1
                 check(not br and done == n, "I-PREFIX: %s %s after %d of its steps (%s): no worse (%s)"
                       % (kd, sq.s, n, verbs[:n], br[:3]))
-    check(seen >= 1, "I-PREFIX ran on %d prefixes (a table with a release sequence is among the kinds)" % seen)
+    if any(sq.cls == "release" and sq.on == "slot" for kd in kinds for sq in P.compiled(kd).seqs.values()):
+        check(seen >= 1, "I-PREFIX ran on %d prefixes (a table with a release sequence is among the kinds)" % seen)
     # I-OUT's search itself, on the kinds whose release is a sequence: without the override, from a fresh hive, the
     # offered steps driven in order (waits simulated) reach her freedom
     for kd in kinds:
