@@ -60,8 +60,9 @@ const G_SHAPE = new Uint8Array(GN), G_W = new Float64Array(GN), G_H = new Float6
 RES.forEach((r, i) => { const g = GOODS[r]; G_SHAPE[i] = g.shape; G_W[i] = g.w; G_H[i] = g.h; const c = rawCol(...g.c); G_C[i * 3] = c.r; G_C[i * 3 + 1] = c.g; G_C[i * 3 + 2] = c.b; });
 
 // ------------------------------------------------------------------------------------------------- the path (design 3.2)
-// the polygon of a way with its corners rounded: straight stretches and arcs, each eight numbers and its start. A corner's
-// arc has the radius its point asks, less where half the shorter of its two sides cannot hold it
+// the polygon of a way with its corners rounded, by the server's own rule (sentient/hollow/ways_path.py; tests/ways_vectors.json
+// holds both to it): straight stretches and arcs, thirteen numbers each. A corner wants rc * tan(turn / 2) off its two sides; two
+// corners that want more of a side than it has share it in proportion. A loop's metres begin after its first corner's arc
 export function fillet(pts, loop) {
   const P = [];
   for (const p of (Array.isArray(pts) ? pts : []).slice(0, MOST_PTS)) {
@@ -75,13 +76,18 @@ export function fillet(pts, loop) {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (a) => Math.hypot(a[0], a[1], a[2]);
   const sides = loop ? n : n - 1, D = [], Ls = [];
   for (let i = 0; i < sides; i++) { const d = sub(P[(i + 1) % n], P[i]), l = len(d); D.push(d.map((x) => x / l)); Ls.push(l); }
-  const cut = new Array(n).fill(0), arcs = new Array(n).fill(null);
+  const cut = new Array(n).fill(0), arcs = new Array(n).fill(null), want = new Array(n).fill(0), turn = new Array(n).fill(null);
   for (let i = loop ? 0 : 1; i < (loop ? n : n - 1); i++) {
     const a = (i - 1 + sides) % sides, b = i % sides, d1 = D[a], d2 = D[b], rc = fin(P[i][3]) ? P[i][3] : 0;
     const dot = Math.max(-1, Math.min(1, d1[0] * d2[0] + d1[1] * d2[1] + d1[2] * d2[2])), phi = Math.acos(dot);
-    if (!(rc > 0) || phi < 1e-5 || phi > Math.PI - 1e-3) continue;
-    const t = Math.tan(phi / 2), L = Math.min(rc * t, 0.5 * Math.min(Ls[a], Ls[b])), r = L / t;
-    if (!(r > 1e-6)) continue;
+    if (!(rc > 0) || phi < 1e-6 || Math.PI - phi < 1e-6) continue;
+    turn[i] = { a, b, d1, d2, dot, phi, t: Math.tan(phi / 2) }; want[i] = rc * turn[i].t;
+  }
+  const give = Ls.map((l, i) => { const w = want[i] + want[(i + 1) % n]; return w > l ? l / w : 1; });
+  for (let i = 0; i < n; i++) {
+    if (!turn[i]) continue;
+    const { a, b, d1, d2, dot, phi, t } = turn[i], L = want[i] * Math.min(give[a], give[b]), r = L / t;
+    if (!(L >= 1e-9)) continue;
     cut[i] = L;
     const s = [P[i][0] - d1[0] * L, P[i][1] - d1[1] * L, P[i][2] - d1[2] * L], nn = [d2[0] - d1[0] * dot, d2[1] - d1[1] * dot, d2[2] - d1[2] * dot], nl = len(nn);
     const nv = nn.map((x) => x / nl);
@@ -119,15 +125,29 @@ export function pathAtQ(path, Q) {
 }
 // the metres a way has run t seconds after its word (v0 toward v1 with the time constant tau)
 export const metres = (S0, v0, v1, tau, t) => S0 + v1 * t + (v0 - v1) * tau * (1 - Math.exp(-t / tau));
-// a slot's draw (design 3.3): a 32-bit mix of the way's index and the slot's
+// a slot's draw (design 3.3; ways_path.py): a 32-bit mix of the way's index and the slot's
 export function mix32(i, k) {
   let h = (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(k + 1, 0x85ebca77)) >>> 0;
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0;
-  return (h ^ (h >>> 15)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
 }
+// what hangs there by the rule: {gap, empty, res, u}. mix: [[resource, weight], ...]
+export function slotRule(i, k, mix) {
+  const h = mix32(i, k), o = { gap: h % 9 === 0, empty: false, res: null, u: (h >>> 16) / 65536 };
+  if (o.gap) return o;
+  let w = 0;
+  for (const q of mix) w += Math.floor(q[1]);
+  if (!(w > 0)) { o.empty = true; return o; }
+  let r = Math.floor((h & 0xfff) * w / 4096);
+  for (const q of mix) { r -= Math.floor(q[1]); if (r < 0) { o.res = q[0]; break; } }
+  o.empty = (h >>> 8) % 7 === 0;
+  return o;
+}
+// how much of a full carrier it shows at a store of q (0..1)
+export const shownOf = (N, q, u) => { const x = (q * 1.15 - u) * 3 + 0.5; return Math.floor(N * (x > 0 ? x < 1 ? x : 1 : 0) + 0.5); };
 
 // ------------------------------------------------------------------------------------------------- a way as this browser runs it
-const L_S0 = 0, L_V0 = 1, L_V1 = 2, L_TAU = 3, L_AGE = 4, L_ERR = 5, L_S = 6, L_V = 7, L_A = 8, L_ON = 9;
+const L_S0 = 0, L_V0 = 1, L_V1 = 2, L_TAU = 3, L_AGE = 4, L_ERR = 5, L_S = 6, L_V = 7, L_A = 8, L_ON = 9, L_AT = 10;
 const MINE = { belt: 1, post: 2, rope: 3, auger: 4 };
 const ON_IT = { belt: 3, post: 1, rope: 3, auger: 1 };          // how many pieces a slot of mine carries
 class Way {
@@ -136,29 +156,40 @@ class Way {
     this.path = fillet(m.pts, !!m.loop);
     this.ok = !!(this.id && this.path && this.path.len > 0.5 && this.path.len < 20000);
     if (!this.ok) return;
-    this.loop = !!m.loop; this.len = this.path.len;
+    // (every field from the start: ways of one shape are read without a detour)
+    this.loop = !!m.loop; this.len = this.path.len; this.near = false; this.far = false; this.twin = null; this.mark = null; this.ax = null; this.spans = null;
     const pitch = fin(m.pitch) && m.pitch > 0.2 ? m.pitch : 2;
     this.slots = Math.max(1, Math.min(MOST_SLOTS, fin(m.slots) && m.slots >= 1 ? Math.floor(m.slots) : Math.floor(this.len / pitch)));
     this.pitch = this.len / this.slots;
-    this.L = new Float64Array(10); this.L[L_TAU] = 1;
+    this.L = new Float64Array(11); this.L[L_TAU] = 1;
     this.deck = 0; this.st = 'halt';
     this.rock = (Array.isArray(m.rock) ? m.rock : []).filter((r) => Array.isArray(r) && fin(r[0]) && fin(r[1]) && r[1] > r[0]).slice(0, 32);
+    this.rockA = Float64Array.from(this.rock.flatMap((r) => [r[0], r[1]]));
+    // its mouths in the walls: [the line's point on the wall's face, out of the rock into the hall]; where the plan names none,
+    // the ends of its stretches in the rock
+    this.hatch = [];
+    const H = Array.isArray(m.hatch) ? m.hatch.filter((h) => h && typeof h === 'object' && isPt(h.p) && Array.isArray(h.n) && fin(h.n[0]) && fin(h.n[1]) && Math.hypot(h.n[0], h.n[1]) > 0.5).slice(0, 64) : [];
+    if (H.length) for (const h of H) { const l = Math.hypot(h.n[0], h.n[1]); this.hatch.push([h.p, [h.n[0] / l, h.n[1] / l]]); } else {
+      const Z = new Float64Array(8);
+      for (const r of this.rock) for (const e of [0, 1]) {
+        if (!this.loop && (e ? r[1] >= this.len - 0.1 : r[0] <= 0.1)) continue;
+        Z[0] = mod(r[e], this.len); pathAtQ(this.path, Z);
+        const l = Math.hypot(Z[4], Z[6]), g = e ? 1 : -1;
+        if (l > 0.3) this.hatch.push([[Z[1], Z[2], Z[3]], [Z[4] / l * g, Z[6] / l * g]]);
+      }
+    }
     // what each slot carries by the rule: its resource, its threshold, whether it is a gap or a carrier of empties
     const mix = (Array.isArray(m.mix) ? m.mix : []).filter((r) => Array.isArray(r) && str(r[0]) && fin(r[1]) && r[1] > 0).slice(0, 16);
-    const sum = mix.reduce((a, r) => a + r[1], 0), n = this.slots;
+    const n = this.slots;
     this.res = new Uint8Array(n).fill(EMPTY); this.name = new Array(n).fill('empty'); this.u = new Float32Array(n).fill(2); this.gap = new Uint8Array(n);
     this.shown = new Uint8Array(n); this.ride = new Uint8Array(n); this.rideRes = new Uint8Array(n); this.rideName = new Array(n).fill(null);
     this.hold = new Uint8Array(n); this.took = new Uint8Array(n); this.fresh = new Uint8Array(n).fill(1);
+    this.due = new Float32Array(n);                              // (metres until a ride is aboard: until then its own store hangs there)
     this.lent = new Uint8Array(n); this.lentName = new Array(n).fill(null);     // (a machine's goods hung on another slot than the one named)
     for (let k = 0; k < n; k++) {
       let r = null;
       if (typeof env.slot === 'function') { try { r = env.slot(this, k); } catch (e) { r = null; } }
-      if (!r || typeof r !== 'object') {
-        const h = mix32(i, k);
-        let w = sum > 0 ? (h & 0xffff) / 65536 * sum : 0, res = null;
-        for (const q of mix) { res = q[0]; w -= q[1]; if (w < 0) break; }
-        r = { res, u: (h >>> 16) / 65536, gap: h % 9 === 0, empty: h % 7 === 3 };
-      }
+      if (!r || typeof r !== 'object') r = slotRule(i, k, mix);
       if (r.gap || (!r.empty && !str(r.res))) this.gap[k] = 1;
       else if (!r.empty) { this.res[k] = resI(r.res); this.name[k] = r.res; this.u[k] = fin(r.u) ? c01(r.u) : 0.5; }
     }
@@ -172,17 +203,7 @@ class Way {
     }
     this.sts.sort((a, b) => a.s - b.s);
     const Q = new Float64Array(8);
-    // (a loop's metres count from a mark the server and I must share: the stations' own points settle it)
-    this.s0 = 0;
-    if (this.loop) {
-      const s = this.sts.find((x) => x.p);
-      if (s) {
-        let best = 0.35, at = NaN;
-        for (let k = 0; k < this.len; k += 0.05) { Q[0] = k; pathAtQ(this.path, Q); const d = Math.hypot(Q[1] - s.p[0], Q[2] - s.p[1], Q[3] - s.p[2]); if (d < best) { best = d; at = k; } }
-        if (at === at) this.s0 = mod(at - s.s, this.len);
-      }
-    }
-    Q[0] = mod(this.s0, this.len); pathAtQ(this.path, Q);
+    Q[0] = 0; pathAtQ(this.path, Q);
     const d = fin(m.deck) ? m.deck : deckAtY(P, Q[2]);
     this.deck = d >= 0 && d < 4 ? Math.floor(d) : 0;
     const b = this.box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
@@ -305,7 +326,7 @@ class Movers {
     this.flasks = new Pool(S.flask, M.cryst, this.gdv, CAP.flasks, true, this.group, 'flasks');
     this.cases = new Pool(S.case, M.cryst, this.gdv, CAP.cases, true, this.group, 'cases');
     this.pools = [this.ribs, this.limbs, this.carts, this.flasks, this.cases];
-    this.F = new Float64Array(24);         // the frame's own numbers (the camera, a pump's phase ...)
+    this.F = new Float64Array(24); this.F[19] = 1;         // the frame's own numbers (the camera, a pump's phase ...)
     this.io = new Float64Array(6);
     this.men = new Float64Array(3 * 48); this.nMen = 0;
     this.pack = { on: false, n: 0, res: null };
@@ -335,7 +356,7 @@ class Movers {
     if (old) { this._free(old); this.hives.delete(id); }
     if (!Array.isArray(m.ways) && !P) return;
     const H = { id, P: P || { id, halls: [], decks: [], ext: null }, ways: [], by: new Map(), q: new Uint8Array(GN), arms: [], g: null, step: null, pumps: null, waited: 0, raw: m.ways, heard: false,
-      ext: null, decks: [null, null, null, null], litv: null };
+      ext: null, decks: [null, null, null, null], litv: null, near: false, built: false, tick: 0, last: null };
     (Array.isArray(m.ways) ? m.ways : []).slice(0, MOST_WAYS).forEach((w, i) => {
       if (!w || typeof w !== 'object') return;
       let W = null;
@@ -350,8 +371,8 @@ class Movers {
     if (old && old.last) this._word(old.last);
   }
   _armAt(H, W, st) {
-    Q[0] = mod(st.s + W.s0, W.len); pathAtQ(W.path, Q);
-    return { H, W, st, at: [Q[1], Q[2], Q[3]], tan: [Q[4], 0, Q[6]], arm: null, gen: null, dev: null, tried: null, look: 0, feed: 4 + (W.i * 7 + st.s * 3) % 17, near: 1e9, ceil: NaN };
+    Q[0] = mod(st.s, W.len); pathAtQ(W.path, Q);
+    return { H, W, st, at: [Q[1], Q[2], Q[3]], tan: [Q[4], Q[5], Q[6]], arm: null, gen: null, dev: null, tried: null, look: 0, feed: 4 + (W.i * 7 + st.s * 3) % 17, near: 1e9, ceil: NaN, has: null, big: 1 };
   }
   _word(m) {
     const H = this.hives.get(String(m.hive));
@@ -362,7 +383,7 @@ class Movers {
       const W = H.by.get(id), a = m.w[id];
       if (!W || !Array.isArray(a) || !fin(a[0]) || !fin(a[1]) || !fin(a[2])) continue;
       const L = W.L, was = L[L_S], first = !L[L_ON];
-      L[L_S0] = a[0]; L[L_V0] = Math.max(-20, Math.min(20, a[1])); L[L_V1] = Math.max(-20, Math.min(20, a[2])); L[L_TAU] = fin(a[3]) && a[3] > 0.01 ? Math.min(60, a[3]) : 1; L[L_AGE] = 0; L[L_ON] = 1;
+      L[L_S0] = a[0]; L[L_V0] = Math.max(-20, Math.min(20, a[1])); L[L_V1] = Math.max(-20, Math.min(20, a[2])); L[L_TAU] = fin(a[3]) && a[3] > 0.01 ? Math.min(60, a[3]) : 1; L[L_AGE] = 0; L[L_AT] = this.F[19]; L[L_ON] = 1;
       let d = mod(was - a[0], W.len); if (d > W.len / 2) d -= W.len;
       L[L_ERR] = first || Math.abs(d) > 6 ? 0 : d;                    // (a difference is eased away; a jump that no ease can hide is one jump)
       W.st = str(a[4]) || 'run';
@@ -370,31 +391,39 @@ class Movers {
     if (Array.isArray(m.ride)) this._rides(H, m.ride);
     H.heard = true;
   }
-  // the goods in transit: what is new on a slot is handed to the arm of the station that loads it
+  // the goods in transit, [way, slot, resource, pieces, metres to go to where it is loaded (0: aboard), metres to where it is set
+  // down (0: no ride at all, only a rack somebody took from)]: one still to be loaded is handed to the arm of its station
   _rides(H, list) {
     for (const W of H.ways) W.mark = null;
     for (const r of list.slice(0, 256)) {
       if (!Array.isArray(r)) continue;
       const W = H.by.get(r[0]), k = r[1];
       if (!W || !Number.isInteger(k) || k < 0 || k >= W.slots || !str(r[2])) continue;
-      const n = fin(r[3]) ? Math.max(1, Math.min(9, Math.round(r[3]))) : 1;
+      const n = fin(r[3]) ? Math.max(0, Math.min(12, Math.round(r[3]))) : 1, to = fin(r[4]) ? r[4] : -1, had = W.ride[k] > 0 && W.rideName[k] === r[2];
       (W.mark || (W.mark = new Set())).add(k);
-      const had = W.ride[k] > 0 && W.rideName[k] === r[2];
-      W.ride[k] = n; W.rideRes[k] = resI(r[2]); W.rideName[k] = r[2];
-      if (!had && H.heard) this._load(H, W, k, r[2], n);
+      W.ride[k] = n; W.rideRes[k] = resI(r[2]); W.rideName[k] = r[2]; W.due[k] = to > 0 && !W.hold[k] ? to : 0;
+      if (r[5] === 0) continue;
+      // (told again while it is still on its way there: only an arm that was not ready before takes it up)
+      if (to >= 0 ? to > 0 && !W.hold[k] && (!had || to > ARM.TRACK * 2) : !had && H.heard) this._load(H, W, k, r[2], n, to);
     }
-    for (const W of H.ways) for (let k = 0; k < W.slots; k++) if (W.ride[k] && !(W.mark && W.mark.has(k))) { W.ride[k] = 0; W.hold[k] = 0; W.rideName[k] = null; }
+    for (const W of H.ways) for (let k = 0; k < W.slots; k++) if (W.ride[k] && !(W.mark && W.mark.has(k))) { W.ride[k] = 0; W.hold[k] = 0; W.due[k] = 0; W.rideName[k] = null; }
   }
-  _load(H, W, k, res, n) {
+  _load(H, W, k, res, n, to) {
     const s = mod(k * W.pitch + W.L[L_S], W.len);
-    let best = null, bd = 9;
+    let best = null, bd = to > 0 ? 1.6 : 9;
     for (const A of H.arms) {
       if (A.W !== W || !A.arm || !A.arm.out || A.st.do === 'drop' || A.near > SEE) continue;
       if (A.st.res.length && !A.st.res.includes(res)) continue;
-      let d = mod(A.st.s - s, W.len); if (d > W.len / 2) d -= W.len;           // (metres the slot has still to go to the station)
-      if (d > -ARM.TRACK * 3 && Math.abs(d) < bd) { bd = Math.abs(d); best = A; }
+      let d = mod(A.st.s - s, W.len);                                          // (metres the slot has still to go to the station)
+      if (to > 0) d = Math.min(Math.abs(d - to), W.len - Math.abs(d - to)); else if (d > W.len / 2) d -= W.len;
+      if ((to > 0 || d > -ARM.TRACK * 3) && Math.abs(d) < bd) { bd = Math.abs(d); best = A; }
     }
-    if (best && ARM.giveJob(best.arm, 1, k, res, n)) W.hold[k] = 1;
+    if (best && ARM.giveJob(best.arm, 1, k, res, n)) { W.hold[k] = 1; W.due[k] = 0; }
+  }
+  // the racks' own part (ways.js), where there is one: its record of the way - z[6] the metres it has run, cn[k] what slot k shows
+  _twin(H, W) {
+    const R = this.hub.ways, A = R && typeof R.way === 'function' ? R.way(H.id, W.id) : null;
+    return A && A.z && A.cn && A.slots === W.slots && Math.abs(A.len - W.len) < 0.01 ? A : null;
   }
   _slot(hive, way, k) { const H = this.hives.get(String(hive)), W = H && H.by.get(way); return W && k >= 0 && k < W.slots ? W : null; }
   holding(hive, way, k) { const W = this._slot(hive, way, k); return W ? W.hold[k] : 0; }
@@ -427,6 +456,7 @@ class Movers {
         else if (W.t === 2) yield* this._post(H, W, A);
         else if (W.t === 3) yield* this._rope(H, W, A);
         else yield* this._auger(H, W, A);
+        yield* this._mouths(W, A);
       } catch (e) { this._fail('build ' + W.id, e); }
       yield;
     }
@@ -541,6 +571,24 @@ class Movers {
       yield;
     }
   }
+  // where a way of mine goes into the rock: a ring of ribs grown out of the wall like the lips of a wound that healed round it,
+  // and, over a belt's or a rope's, baleen hanging in it - it lies back over whatever passes (the static fringe clears the load)
+  *_mouths(W, A) {
+    const [hw, up, dn] = W.t === 1 ? [0.6, 0.72, 0.42] : W.t === 3 ? [0.62, 0.45, 1.75] : [0.14, 0.14, 0.14];
+    for (const [c, n] of W.hatch) {
+      const x = -n[1], z = n[0], p = (s, y, o) => [c[0] + x * s + n[0] * o, c[1] + y, c[2] + z * s + n[1] * o], my = (up - dn) / 2, hh = (up + dn) / 2;
+      const ring = (k, o, r) => { const q = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; q.push(p(Math.cos(a) * hw * k * (1 + 0.1 * Math.abs(Math.sin(2 * a))), my + Math.sin(a) * hh * k * (1 + 0.1 * Math.abs(Math.sin(2 * a))), o)); } return sweep(q, r, { closed: true, radial: 5, nseg: 18, q: 1 }); };
+      A.bone.push(ring(1.08, 0.03, Math.min(0.09, hw * 0.3)), ring(1.26, -0.01, Math.min(0.06, hw * 0.24)));
+      if (W.t !== 2) {
+        for (let i = 0; i < 9; i++) {
+          const a = (i + 0.5) / 9 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+          A.bone.push(ribBand([p(ca * hw * 1.6, my + sa * hh * 1.45, 0), p(ca * hw * 1.3, my + sa * hh * 1.22, 0.12), p(ca * hw * 1.02, my + sa * hh * 1.0, 0.07)], 0.075, { q: 0.4, segs: 4, head: 1.6, tip: 0.6 }));
+        }
+        for (let i = 0; i < 9; i++) { const s = (i / 8 * 2 - 1) * hw * 0.86, y0 = my + hh * Math.sqrt(1 - (s / hw) ** 2 * 0.8); A.cart.push(sweep([p(s, y0, 0.02), p(s * 1.02, y0 - hh * 0.16, 0.05), p(s * 1.05, y0 - hh * (0.26 + 0.05 * (i & 1)), 0.03)], (t) => 0.016 * (1 - t) + 0.004, { radial: 3, nseg: 2, q: 1 })); }
+      }
+      yield;
+    }
+  }
   // how far the rope hangs under its way's line at s
   _sag(W, s) { const n = W.spans || (W.spans = Math.max(1, Math.round(W.len / SPAN))), u = mod(s / W.len * n, 1); return -DROOP * 4 * u * (1 - u); }
   // a bucket rope: a cable of sinew bound with cartilage, drooping between yokes of bone hung from the vault
@@ -604,7 +652,7 @@ class Movers {
   // ---------------------------------------------------------------------------------------------- the frame
   update(dt, camera) {
     const F = this.F;
-    F[3] = dt > 0 ? dt : 0; if (F[3] > 0.1) F[3] = 0.1;
+    F[3] = dt > 0 ? dt : 0; if (F[3] < 60) F[19] += F[3]; if (F[3] > 0.1) F[3] = 0.1;             // (F[19]: the time that has passed; F[3]: a step no motion jumps in)
     F[15] += F[3];                       // (the part's own clock)
     const cam = camera && camera.position ? camera : this.game && this.game.camera, p = cam && cam.position;
     if (!p || !this.hives.size) return;
@@ -650,28 +698,33 @@ class Movers {
 
   // the way's metres this frame; and, if it is one of mine and near, everything that moves on it
   _run(H, W) {
-    const L = W.L, F = this.F, dt = F[3];
-    L[L_AGE] += dt;
-    const x = Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x;
+    const L = W.L, F = this.F, dt = F[3], was = L[L_S];
+    if (L[L_AT] > 0) L[L_AGE] = F[19] - L[L_AT];
+    // (a way that runs even, and one whose last correction is spent, reckon no powers)
+    const x = L[L_V0] === L[L_V1] || L[L_AGE] > 30 * L[L_TAU] ? 0 : Math.exp(-L[L_AGE] / L[L_TAU]), v = L[L_V1] + (L[L_V0] - L[L_V1]) * x;
     L[L_A] = -(L[L_V0] - L[L_V1]) * x / L[L_TAU]; L[L_V] = v;
-    L[L_ERR] *= Math.exp(-dt * 0.8);
-    let S = NaN;
-    if (this.env.S) S = this.env.S(H.id, W.id);
-    if (S !== S || S === undefined) S = L[L_S0] + L[L_V1] * L[L_AGE] + (L[L_V0] - L[L_V1]) * L[L_TAU] * (1 - x) + L[L_ERR];
-    L[L_S] = S % W.len; if (L[L_S] < 0) L[L_S] += W.len;
+    if (L[L_ERR] !== 0) { if (L[L_ERR] < 1e-4 && L[L_ERR] > -1e-4) L[L_ERR] = 0; else L[L_ERR] *= Math.exp(-dt * 0.8); }
+    // (its metres: said from outside, the racks' own, or by the message; into typed arrays at once - a number that may also be
+    // something else is an object to the engine)
+    F[21] = L[L_S0] + L[L_V1] * L[L_AGE] + (L[L_V0] - L[L_V1]) * L[L_TAU] * (1 - x) + L[L_ERR];
+    if (this.env.S) this._told(H, W); else if (W.t === 0) { W.twin = this._twin(H, W); if (W.twin !== null && fin(W.twin.z[6])) F[21] = W.twin.z[6]; }
+    L[L_S] = F[21] % W.len; if (L[L_S] < 0) L[L_S] += W.len;
+    F[18] = L[L_S] - was; if (F[18] < 0) F[18] += W.len; if (F[18] > W.pitch) F[18] = 0;              // (what it ran this frame)
     const b = W.box, dx = Math.max(b[0] - F[0], 0, F[0] - b[3]), dy = Math.max(b[1] - F[1], 0, F[1] - b[4]), dz = Math.max(b[2] - F[2], 0, F[2] - b[5]);
     W.near = dx * dx + dy * dy + dz * dz < SEE * SEE && this._seen(H, W.deck);
     if (!W.near) { if (!W.far) { W.far = true; W.fresh.fill(1); W.took.fill(0); W.lent.fill(0); } return; }
     W.far = false;
     if (W.t === 1) { this._slats(W); this._riders(H, W); } else if (W.t === 2) this._riders(H, W); else if (W.t === 3) this._riders(H, W); else if (W.t === 4) { this._blade(W); this._riders(H, W); }
   }
-  _hidden(W) { for (let i = 0; i < W.rock.length; i++) if (Q[0] > W.rock[i][0] && Q[0] < W.rock[i][1]) return true; return false; }
+  _told(H, W) { const S = this.env.S(H.id, W.id); if (fin(S)) this.F[21] = S; }
+  // (in: how far past a hatch a thing must be to be wholly in the rock)
+  _hidden(W, m) { const R = W.rockA; for (let i = 0; i < R.length; i += 2) if (Q[0] > R[i] + m && Q[0] < R[i + 1] - m) return true; return false; }
   // the slats of a belt: every SLAT metres, carried by it; from afar every other one, twice as broad
   _slats(W) {
     const F = this.F, L = W.L, n = Math.floor(W.len / SLAT), d = W.len / n, I = this.ribs, off = L[L_S] % d, turn = Math.floor(L[L_S] / d);
     for (let i = 0; i < n; i++) {
       Q[0] = i * d + off;
-      if (W.rock.length && this._hidden(W)) continue;
+      if (W.rock.length && this._hidden(W, 0.15)) continue;
       pathAtQ(W.path, Q);
       const dx = Q[1] - F[0], dy = Q[2] - F[1], dz = Q[3] - F[2], r2 = dx * dx + dy * dy + dz * dz;
       if (r2 > SEE * SEE * 0.24) continue;
@@ -704,22 +757,23 @@ class Movers {
   // what a slot of mine carries this moment: the rule's count (changed only while nobody sees the slot), a machine's own goods
   // once they hang there, less what an arm has taken
   _count(H, W, k) {
-    if (W.fresh[k]) { W.fresh[k] = 0; const x = (H.q[W.res[k]] / 20 * 1.15 - W.u[k]) * 3 + 0.5; W.shown[k] = W.gap[k] ? 0 : Math.round(W.most * (x > 0 ? x < 1 ? x : 1 : 0)); }
+    if (W.fresh[k]) { W.fresh[k] = 0; const x = (H.q[W.res[k]] / 20 * 1.15 - W.u[k]) * 3 + 0.5; W.shown[k] = W.gap[k] ? 0 : Math.floor(W.most * (x > 0 ? x < 1 ? x : 1 : 0) + 0.5); }
     const n = W.shown[k] - W.took[k];
     return n > 0 ? n : 0;
   }
   // the cassettes, buckets, canisters and lumps of one of mine
   _riders(H, W) {
     const F = this.F, L = W.L, t = W.t, n = W.slots;
+    const ran = F[18];
     for (let k = 0; k < n; k++) {
+      if (W.due[k] > 0) W.due[k] -= ran;
       Q[0] = k * W.pitch + L[L_S]; if (Q[0] >= W.len) Q[0] -= W.len;
-      if (W.rock.length && this._hidden(W)) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
+      if (W.rock.length && this._hidden(W, W.t === 2 ? 0.3 : 0.7)) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
       const s = Q[0];
-      if (W.s0) { Q[0] += W.s0; if (Q[0] >= W.len) Q[0] -= W.len; }
       pathAtQ(W.path, Q);
       const dx = Q[1] - F[0], dy = Q[2] - F[1], dz = Q[3] - F[2], r2 = dx * dx + dy * dy + dz * dz;
       if (r2 > SEE * SEE) { W.fresh[k] = 1; W.took[k] = 0; W.lent[k] = 0; continue; }
-      const ride = W.ride[k] > 0 && !W.hold[k];
+      const ride = W.rideName[k] !== null && !W.hold[k] && !(W.due[k] > 0);
       let m = this._count(H, W, k), res = W.res[k];
       if (W.gap[k] && !ride && !W.lent[k]) continue;
       if (ride) { res = W.rideRes[k]; m = W.ride[k]; } else if (W.lent[k]) { res = resI(W.lentName[k]); m = 1; }
@@ -855,17 +909,18 @@ class Movers {
   }
 
   // ---------------------------------------------------------------------------------------------- the arms
+  // the machine a station names: the server writes `hive:kind:n`, a tile the same; a tile that names nothing is the nearest
+  // of its kind
   _device(A) {
     const D = this.hub.devices, id = A.st.dev;
     if (!D || !D.devs || !id) return null;
-    const full = A.H.id + ':' + id, kind = id.split(':')[0], tail = ':' + id;
+    const own = A.H.id + ':', tail = id.startsWith(own) ? id.slice(own.length) : id, full = own + tail, kind = tail.split(':')[0];
     let best = null, bd = 64;
     for (const d of D.devs.values()) {
       if (!d || d.kind !== kind) continue;
       if (d.id === full || d.id === id) return d;
-      if (typeof d.id === 'string' && d.id.endsWith(tail) && d.id.startsWith(A.H.id)) return d;
       if (d.id) continue;
-      const x = d.ox - A.at[0], z = d.oz - A.at[2], y = d.oy - A.at[1], r = x * x + y * y + z * z;       // (a tile that names nothing: the nearest of its kind)
+      const x = d.ox - A.at[0], z = d.oz - A.at[2], y = d.oy - A.at[1], r = x * x + y * y + z * z;
       if (r < bd) { bd = r; best = d; }
     }
     return best;
@@ -901,16 +956,22 @@ class Movers {
       if (J) {
         let o = J.k * W.pitch + L[L_S] - A.st.s;
         o %= W.len; if (o < 0) o += W.len;
-        // (a way set anew under it, or a loop's length off: that is no job for this arm any more)
-        if (arm.leg < 0 && o > 16 && o < W.len - 16) { if (J.dir > 0) W.hold[J.home === undefined ? J.k : J.home] = 0; arm.jobs.shift(); continue; }
-        // a slot that got away: what was meant for it goes on the next (and the slot it was named for is filled out of sight)
-        if (o < W.len * 0.5 && o > ARM.TRACK * 0.8 && !J.set && L[L_V] > 0.02) {
-          if (J.dir > 0 && J.home === undefined) { J.home = J.k; W.hold[J.k] = 2; }
-          J.k = J.k > 0 ? J.k - 1 : W.slots - 1; o -= W.pitch; if (o < 0) o += W.len;
+        // a slot that got away: a supply is let go; what was meant for the rail goes on the next rack that comes (and the slot it
+        // was named for is filled out of sight)
+        if (o < W.len * 0.5 && o > ARM.TRACK * 0.8 && !J.set && !J.void && L[L_V] > 0.02) {
+          if (J.dir < 0) { if (arm.leg < 0) { arm.jobs.shift(); continue; } J.void = true; } else {
+            if (J.home === undefined) { J.home = J.k; W.hold[J.k] = 2; }
+            for (let j = 0; j < W.slots; j++) {
+              J.k = J.k > 0 ? J.k - 1 : W.slots - 1; o -= W.pitch; if (o < 0) o += W.len;
+              if (!W.gap[J.k] && W.rideName[J.k] === null && !W.lent[J.k]) break;
+            }
+          }
         }
         io[2] = o;
       }
       this._closest(arm);
+      // (somebody at the very rack it serves: it hangs back until the place is free)
+      if (arm.waits && A.dev.occ) for (let j = 0; j < arm.waits.length; j++) if (A.dev.occ[arm.waits[j]]) io[4] = 0;
       const ev = ARM.stepArm(arm, io);
       if (ev) this._event(A, arm, J, ev);
       this._drawArm(A);
@@ -919,7 +980,7 @@ class Movers {
     this.stats.arms = shown;
   }
   // the vault over the arm's root, for the stalk it hangs by
-  _mount(A) { const v = A.arm.v; A.ceil = this._vault(A.H, v[ARM.ROOT], v[ARM.ROOT + 1] + 0.3, v[ARM.ROOT + 2]) + 0.3; A.has = null; }
+  _mount(A) { const v = A.arm.v; A.ceil = this._vault(A.H, v[ARM.ROOT], v[ARM.ROOT + 1] + 0.3, v[ARM.ROOT + 2]) + 0.3; A.has = null; A.big = Math.max(1, Math.min(1.75, Math.sqrt(A.arm.n[ARM.N_L]) * 1.25)); const up = v[ARM.STAT + 1] + 0.12 - v[ARM.ROOT + 1]; if (up > 0.1 && !(A.ceil > up)) A.ceil = up; }
   _letGo(A) {
     const a = A.arm;
     if (!a) return;
@@ -932,16 +993,16 @@ class Movers {
     const W = A.W, arm = A.arm, L = W.L;
     if (!arm.inn) return;
     A.feed -= this.F[3];
-    const v = L[L_V], ahead = -(v > 0 ? v * ARM.MEET_IN : 0) - 1.2, feed = A.feed <= 0 && A.dev.pw !== 0 && this._works(A.dev);
+    const v = L[L_V], ahead = -(v > 0 ? v * arm.meetIn : 0) - 1.2, feed = A.feed <= 0 && A.dev.pw !== 0 && this._works(A.dev);
     for (let k = 0; k < W.slots; k++) {
       let o = k * W.pitch + L[L_S] - A.st.s;
       o %= W.len; if (o < 0) o += W.len; if (o > W.len * 0.5) o -= W.len;
       if (o < ahead || o > 0.2) continue;
-      if (A.st.do !== 'load' && W.ride[k] && !W.hold[k] && !W.took[k] && arm.inn.res.indexOf(W.rideName[k]) >= 0) { if (ARM.giveJob(arm, -1, k, W.rideName[k], 1)) return; }
-      if (!feed || W.gap[k] || W.ride[k]) continue;
+      if (A.st.do !== 'load' && W.ride[k] && !W.hold[k] && !(W.due[k] > 0) && !W.took[k] && arm.inn.res.indexOf(W.rideName[k]) >= 0) { if (ARM.giveJob(arm, -1, k, W.rideName[k], 1)) return; }
+      if (!feed || W.gap[k] || W.ride[k] || W.lent[k]) continue;
       const back = W.res[k] === EMPTY, name = W.name[k];
       if (arm.inn.res.indexOf(name) < 0) continue;
-      if (!back && this._count(A.H, W, k) < 1) continue;
+      if (W.twin ? W.twin.cn[k] < 1 || W.twin.cl[k] !== W.twin.use[k] : !back && this._count(A.H, W, k) < 1) continue;
       if (ARM.giveJob(arm, -1, k, name, 1)) { A.feed = 24 + (k * 13 + A.W.i * 5) % 23; return; }
     }
     if (feed) A.feed = 1.5;
@@ -949,41 +1010,61 @@ class Movers {
   _works(d) { const o = d.occ; if (!o || !o.length) return true; for (let i = 0; i < o.length; i++) if (o[i]) return true; return false; }
   _event(A, arm, J, ev) {
     const W = A.W, v = arm.v;
-    if (ev === 1) { A.has = resI(J.res); if (J.dir < 0) { J.set = true; if (W.took[J.k] < 200) W.took[J.k]++; } }
-    else if (ev === 2) { J.set = true; if (J.home === undefined) W.hold[J.k] = 0; else { W.lent[J.k] = 1; W.lentName[J.k] = J.res; } }
+    // (and the racks' own part is told at once what this arm has done to a rack in sight)
+    const T = W.twin, tell = T && typeof this.hub.ways.setLoad === 'function';
+    if (ev === 1) { A.has = resI(J.res); if (J.dir < 0) { J.set = true; if (W.took[J.k] < 200) W.took[J.k]++; if (tell) this.hub.ways.setLoad(A.H.id, W.id, J.k, J.res === 'empty' ? null : J.res, T.cn[J.k] > 0 ? T.cn[J.k] - 1 : 0); } }
+    else if (ev === 2) { J.set = true; if (tell) this.hub.ways.setLoad(A.H.id, W.id, J.k, J.res, J.n); if (J.home === undefined) W.hold[J.k] = 0; else { W.lent[J.k] = 1; W.lentName[J.k] = J.res; } }
     const fx = this.hub.fx;
     if (fx && fx.mover) fx.mover(ev === 1 ? 'take' : ev === 2 ? 'hang' : ev === 3 ? 'set' : 'flinch', v[ARM.TIP], v[ARM.TIP + 1], v[ARM.TIP + 2]);
   }
   // an arm: its stalk to the vault and its strut to the rail, two links of bone, the wrist, four claws of two joints each -
   // open, closing, closed on what it has -, dark ribs clasping every joint
   _drawArm(A) {
-    const arm = A.arm, v = arm.v, n = arm.n, I = this.limbs, R = this.ribs, near = A.near < FINE * 1.3, hook = arm.a === 'hook';
+    const arm = A.arm, v = arm.v, n = arm.n, I = this.limbs, R = this.ribs, near = A.near < FINE * 0.8, hook = arm.a === 'hook', big = hook ? 1 : A.big;       // (big: a longer limb is a stouter one)
     const rx = v[ARM.ROOT], ry = v[ARM.ROOT + 1], rz = v[ARM.ROOT + 2], sx = v[ARM.SIDEV], sz = v[ARM.SIDEV + 2], tx = v[ARM.TANV], tz = v[ARM.TANV + 2];
     // its stalk and its strut
     E[8] = tx; E[9] = 0; E[10] = tz;
     if (A.ceil > 0.3 && A.ceil < 14) {
-      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 1.35 : 3.6))));
+      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 1.35 : 4.5))));
       for (let j = 0; j < m; j++) {                                        // (a column of its own vertebrae, thickening into the vault)
         const u = j / m, u1 = (j + 1.04) / m;
-        E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = 0.12 + 0.07 * u1 * u1; E[7] = E[6]; span(I);
+        E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = (0.12 + 0.07 * u1 * u1) * (hook ? 1 : A.big); E[7] = E[6]; span(I);
       }
     }
-    E[0] = v[ARM.STAT]; E[1] = v[ARM.STAT + 1] + 0.16; E[2] = v[ARM.STAT + 2]; E[3] = rx; E[4] = ry + 0.03; E[5] = rz; E[6] = 0.09; E[7] = 0.08; span(I);
+    E[0] = v[ARM.STAT]; E[1] = v[ARM.STAT + 1] + 0.16; E[2] = v[ARM.STAT + 2]; E[3] = rx; E[4] = Math.max(ry + 0.03, v[ARM.STAT + 1] + 0.12); E[5] = rz; E[6] = near ? 0.09 : 0.14; E[7] = 0.08; span(near ? I : R);              // (over the racks, never through them)
     if (arm.a === 'chute') { this._chute(A); return; }
     // the links
+    this.F[20] = big;
     E[8] = v[ARM.POLE]; E[9] = v[ARM.POLE + 1]; E[10] = v[ARM.POLE + 2];
-    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 1 : 0);
-    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(I); } else this._link(arm, ARM.ELB, ARM.WRI, 2);
+    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 1 : 0, near);
+    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(near ? I : R); } else this._link(arm, ARM.ELB, ARM.WRI, 2, near);
     const hx = v[ARM.HDIR], hy = v[ARM.HDIR + 1], hz = v[ARM.HDIR + 2], wx = v[ARM.WRI], wy = v[ARM.WRI + 1], wz = v[ARM.WRI + 2];
-    E[0] = wx; E[1] = wy; E[2] = wz; E[3] = wx + hx * 0.17; E[4] = wy + hy * 0.17; E[5] = wz + hz * 0.17; E[6] = 0.1; E[7] = 0.1; E[8] = tx; E[9] = 0; E[10] = tz; span(I);
-    // the joints' clasps
-    const joints = near ? 3 : 1;
+    E[0] = wx; E[1] = wy; E[2] = wz; E[3] = wx + hx * 0.17; E[4] = wy + hy * 0.17; E[5] = wz + hz * 0.17; E[6] = 0.1; E[7] = 0.1; E[8] = tx; E[9] = 0; E[10] = tz; span(near ? I : R);
+    // the joints: each a knuckle - an axle of bone across it, and a cage of dark claws springing from it and closing on the
+    // link beyond; near, a sinew over the bend that slackens and tightens with it
     for (let j = 0; j < 3; j++) {
-      const o = j === 0 ? ARM.ROOT : j === 1 ? ARM.ELB : ARM.WRI, r = j === 0 ? 0.16 : j === 1 ? 0.14 : 0.1;
-      for (let k = 0; k < joints; k++) {
-        const a = k * 1.047 + j, c = Math.cos(a) * r, s = Math.sin(a) * r;
-        E[0] = v[o] - tx * c - sx * s; E[1] = v[o + 1] - r * 0.35; E[2] = v[o + 2] - tz * c - sz * s; E[3] = v[o] + tx * c + sx * s; E[4] = v[o + 1] + r * 0.35; E[5] = v[o + 2] + tz * c + sz * s;
-        E[6] = r * 1.5; E[7] = r * 2.6; E[8] = 0; E[9] = 1; E[10] = 0; span(R);
+      const o = j === 0 ? ARM.ROOT : j === 1 ? ARM.ELB : ARM.WRI, b = j === 0 ? ARM.ELB : j === 1 ? ARM.WRI : ARM.TIP, r = (j === 0 ? 0.15 : j === 1 ? 0.125 : 0.075) * (j === 2 ? 0.5 + big * 0.5 : big);
+      let dx = v[b] - v[o], dy = v[b + 1] - v[o + 1], dz = v[b + 2] - v[o + 2];
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9; dx /= l; dy /= l; dz /= l;
+      // (the axle: level and square to the link; the third way: along the link's back)
+      let ax = -dz, az = dx; const al = Math.sqrt(ax * ax + az * az);
+      if (al < 0.05) { ax = tx; az = tz; } else { ax /= al; az /= al; }
+      const bx = dy * az, by = dz * ax - dx * az, bz = -dy * ax;
+      if (near && A.near < FINE * 0.6) { E[0] = v[o] - ax * r * 1.35; E[1] = v[o + 1]; E[2] = v[o + 2] - az * r * 1.35; E[3] = v[o] + ax * r * 1.35; E[4] = v[o + 1]; E[5] = v[o + 2] + az * r * 1.35; E[6] = r * 0.85; E[7] = r * 0.85; E[8] = bx; E[9] = by; E[10] = bz; span(I); }
+      const m = near ? 6 : 3, len = l * 0.5 < r * 3.4 ? l * 0.5 : r * 3.4;
+      for (let k = 0; k < m; k++) {
+        const a = (k + 0.5) / m * TAU, c = Math.cos(a), q = Math.sin(a), ox = ax * c + bx * q, oy = by * q, oz = az * c + bz * q, u = len * (0.8 + 0.2 * (k & 1));
+        E[0] = v[o] + ox * r * 0.95 - dx * r * 0.7; E[1] = v[o + 1] + oy * r * 0.95 - dy * r * 0.7; E[2] = v[o + 2] + oz * r * 0.95 - dz * r * 0.7;
+        E[3] = v[o] + ox * r * 0.5 + dx * u; E[4] = v[o + 1] + oy * r * 0.5 + dy * u; E[5] = v[o + 2] + oz * r * 0.5 + dz * u;
+        E[6] = r * (near ? 0.62 : 1.1); E[7] = r * 0.8; E[8] = dy * oz - dz * oy; E[9] = dz * ox - dx * oz; E[10] = dx * oy - dy * ox; span(R);
+      }
+      if (j === 1 && near) {
+        const w = 0.16 * big, p0 = v[ARM.POLE], p1 = v[ARM.POLE + 1], p2 = v[ARM.POLE + 2];
+        const fx = v[ARM.ELB] + p0 * w, fy = v[ARM.ELB + 1] + p1 * w, fz = v[ARM.ELB + 2] + p2 * w;
+        E[8] = ax; E[9] = 0; E[10] = az; E[6] = 0.05 * big; E[7] = E[6];
+        E[0] = v[ARM.ROOT] + (v[ARM.ELB] - v[ARM.ROOT]) * 0.12 + p0 * w; E[1] = v[ARM.ROOT + 1] + (v[ARM.ELB + 1] - v[ARM.ROOT + 1]) * 0.12 + p1 * w; E[2] = v[ARM.ROOT + 2] + (v[ARM.ELB + 2] - v[ARM.ROOT + 2]) * 0.12 + p2 * w;
+        E[3] = fx; E[4] = fy; E[5] = fz; span(R);
+        E[0] = fx; E[1] = fy; E[2] = fz; E[3] = v[ARM.ELB] + (v[ARM.WRI] - v[ARM.ELB]) * 0.8; E[4] = v[ARM.ELB + 1] + (v[ARM.WRI + 1] - v[ARM.ELB + 1]) * 0.8; E[5] = v[ARM.ELB + 2] + (v[ARM.WRI + 2] - v[ARM.ELB + 2]) * 0.8; span(R);
       }
     }
     // the hand: claws round what it holds (a pump's nozzle: three, closing on the neck)
@@ -1009,9 +1090,9 @@ class Movers {
     }
   }
   // a link from joint a to joint b: a sleeve as long as it is grown, and out of it, as far as it must reach, a thinner bone
-  _link(arm, a, b, kind) {
-    const w = LINK_W[kind];
-    const v = arm.v, I = this.limbs, dx = v[b] - v[a], dy = v[b + 1] - v[a + 1], dz = v[b + 2] - v[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, s = Math.min(0.97, arm.n[ARM.N_L] * 0.92 / l);
+  _link(arm, a, b, kind, near) {
+    const w = LINK_W[kind] * this.F[20];
+    const v = arm.v, I = this.limbs, dx = v[b] - v[a], dy = v[b + 1] - v[a + 1], dz = v[b + 2] - v[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, s = near ? Math.min(0.97, arm.n[ARM.N_L] * 0.92 / l) : 1;        // (far off: one bone the whole way)
     E[0] = v[a]; E[1] = v[a + 1]; E[2] = v[a + 2]; E[3] = v[a] + dx * s; E[4] = v[a + 1] + dy * s; E[5] = v[a + 2] + dz * s; E[6] = w; E[7] = w; span(I);
     if (s > 0.96) return;
     const q = Math.max(0, s - 0.2);

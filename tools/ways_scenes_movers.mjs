@@ -16,14 +16,14 @@ import { fileURLToPath } from 'node:url';
 export const FLOOR = 40;
 const HIVE = 'g1', X1 = 40, Z1 = 22, Y1 = 53;
 const MACHINES = [['orrery', 5, 'haem'], ['loom', 13, 'plates'], ['spinneret', 21, 'clotsilk'], ['palate', 29, 'gel']];
-// the hall: four machines in a row facing the rail, a raised belt on the back wall, small throats, a bucket rope, two screws
+// the hall: four machines in a row facing the rail (as high over them and as far before them as in a real Sanguine Hall), a raised belt on the back wall, small throats, a bucket rope, two screws
 export function scenes() {
-  const y = FLOOR, rail = y + 5.75, zr = 8.4;
+  const y = FLOOR, rail = y + 9.3, zr = 8.4;
   const ways = [
     { id: 'd2.hall.rail', m: 'rack', deck: 2, decks: [2], loop: true, pts: [[2, rail, 2.5, 1.5], [37, rail, 2.5, 1.5], [37, rail, zr, 1.5], [2, rail, zr, 1.5]], pitch: 2, rock: [],
       mix: [['haem', 5], ['gel', 3], ['clotsilk', 2], ['plates', 2], ['food', 2], ['salt', 1]], k: 0.9, st: [] },
-    { id: 'd2.hall.belt', m: 'belt', deck: 2, decks: [2], loop: false, pts: [[1.5, y + 3, 20.9, 0], [38.6, y + 3, 20.9, 0.8], [38.6, y + 3, 4, 0]], pitch: 1.6, rock: [], mix: [['plates', 3], ['gems', 2], ['clotsilk', 2]], k: 0.7, st: [] },
-    { id: 'd2.hall.rope', m: 'rope', deck: 2, decks: [2], loop: true, pts: [[4, y + 9.4, 12, 2], [35, y + 9.4, 12, 2], [35, y + 9.4, 17, 2], [4, y + 9.4, 17, 2]], pitch: 2.6, rock: [], mix: [['salt', 1]], k: 0.8,
+    { id: 'd2.hall.belt', m: 'belt', deck: 2, decks: [2], loop: false, pts: [[-2, y + 3, 20.9, 0], [38.6, y + 3, 20.9, 0.8], [38.6, y + 3, 4, 0]], pitch: 1.6, rock: [[0, 2]], mix: [['plates', 3], ['gems', 2], ['clotsilk', 2]], k: 0.7, st: [] },
+    { id: 'd2.hall.rope', m: 'rope', deck: 2, decks: [2], loop: true, pts: [[4, y + 11, 12, 2], [35, y + 11, 12, 2], [35, y + 11, 17, 2], [4, y + 11, 17, 2]], pitch: 2.6, rock: [], mix: [['salt', 1]], k: 0.8,
       st: [{ id: 'l', s: 6, dev: null, do: 'load', res: ['salt'], p: null }, { id: 'd', s: 24, dev: null, do: 'drop', res: ['salt'], p: null }] },
     { id: 'd2.hall.screw.a', m: 'auger', deck: 2, decks: [2], loop: false, pts: [[36.2, y + 0.3, 18.4, 0], [36.2, y + 8.6, 18.4, 0]], pitch: 0.7, rock: [], mix: [['salt', 1]], k: 0.35, st: [] },
     { id: 'd2.hall.screw.b', m: 'auger', deck: 2, decks: [2], loop: false, pts: [[37.4, y + 0.3, 16.6, 0], [37.4, y + 8.6, 16.6, 0]], pitch: 0.7, rock: [], mix: [['resin', 1]], k: 0.35, st: [] },
@@ -44,13 +44,13 @@ export function scenes() {
   const levels = { t: 'hollow', kind: 'levels', hive: HIVE, pw: [1, 1, 1], tq: 0.8, sap: 0.7, water: 0.7, pneuma: 0.8, haem: 0.8, gel: 0.6, serum: 0.6, resin: 0.6 };
   const V = (name, from, to, o = {}) => Object.assign({ name, from, to, fov: 50 }, o);
   const views = [
-    V('hall', [2, y + 3.2, 1.2], [26, y + 4.2, 16], { fov: 66 }), V('rope_far', [2.2, y + 1.7, 20], [30, y + 7.6, 13], { fov: 62 }), V('rope_near', [16, y + 6.6, 9.4], [22, y + 8.6, 12.6]),
-    V('rope_tip', [22.5, y + 6.9, 15], [27.8, y + 8.5, 12]), V('screws_near', [34, y + 1.7, 15.2], [36.9, y + 2.6, 17.9]), V('screws_far', [22, y + 1.7, 11], [37, y + 5, 18]),
-    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.2, y + 4.6, 11.6], [6.9, y + 5.2, 9.9]), V('hand_close', [8.2, y + 4.0, 11.9], [6.6, y + 4.2, 10.4], { fov: 40 }), V('pack', [4.9, y + 1.9, 7.6], [3.3, y + 1.2, 5.5], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
+    V('hall', [2, y + 3.2, 1.2], [26, y + 4.2, 16], { fov: 66 }), V('rope_far', [2.2, y + 1.7, 20], [30, y + 9, 13], { fov: 62 }), V('rope_near', [16, y + 8.2, 9.4], [22, y + 10.2, 12.6]),
+    V('rope_tip', [22.5, y + 8.5, 15], [27.8, y + 10.1, 12]), V('screws_near', [34, y + 1.7, 15.2], [36.9, y + 2.6, 17.9]), V('screws_far', [22, y + 1.7, 11], [37, y + 5, 18]),
+    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.4, y + 4.6, 8.4], [6.9, y + 5.4, 10], { fov: 60 }), V('hand_close', [8.5, y + 3.1, 9.4], [6.6, y + 3.7, 10.8], { fov: 45 }), V('arm_high', [11, y + 6.4, 5.6], [6.8, y + 6.6, 9.4], { fov: 60 }), V('hatch', [2.6, y + 3.7, 18.4], [0.1, y + 3.1, 20.9]), V('pack', [4.9, y + 1.9, 7.6], [3.3, y + 1.2, 5.5], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
   ];
   const strips = MACHINES.map(([kind, x, res], i) => {
     const side = kind === 'palate' || kind === 'orrery' ? 1 : kind === 'spinneret' ? -1 : 0;
-    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 5.4, y + 3.4, 9.6], to: [x + 0.5 + side * 0.3, y + 3.55, 11.1], fov: 74 };
+    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 6.6, y + 3.2, 7.4], to: [x + 0.5 + side * 0.2, y + 4.7, 11], fov: 72 };
   });
   return { hive: HIVE, floor: FLOOR, plan, live, levels, devs, views, strips, room: [X1, Y1, Z1] };
 }
@@ -110,7 +110,7 @@ async function pageSetup({ S, data, w, h }) {
       for (let k = 0; k < N; k++) {
         const own = W.ride[k] && !W.hold[k];
         if (W.gap[k] && !own) continue;
-        Q[0] = (k * W.pitch + W.L[6] + W.s0) % W.len; MV.pathAtQ(W.path, Q);
+        Q[0] = (k * W.pitch + W.L[6]) % W.len; MV.pathAtQ(W.path, Q);
         const a = Math.atan2(-Q[6], Q[4]); qz.setFromAxisAngle(up, a);
         racks.setMatrixAt(n++, Mx.compose(P.set(Q[1], Q[2], Q[3]), qz, one));
         const g = MV.GOODS[own ? W.rideName[k] : W.name[k]] || MV.GOODS.crate, m = own ? 2 : 4 + (k % 3);
@@ -204,7 +204,7 @@ async function main() {
       // the machine has made a piece: the server names it onto a slot a few metres short of the station; eight looks at the move
       const k = await page.evaluate(([x, S1]) => { const G = window.__M; G.look(x); const A = G.hub.movers.hives.get(S1.hive).arms.find((a) => a.st.id === 'st' + x.st); for (let i = 0; i < 40; i++) { A.feed = 99; G.step(10); if (A.arm && A.arm.leg < 0 && !A.arm.jobs.length) break; } const k = G.pick(x.st); G.hub.onMsg(Object.assign({}, S1.live, { w: {}, ride: [['d2.hall.rail', k, x.res, 1]] })); for (let i = 0; i < 200 && !(A.arm && A.arm.leg >= 0); i++) G.step(1); return k; }, [v, S]);
       const cells = [];
-      for (let i = 0; i < 9; i++) cells.push(await page.evaluate((i) => { const G = window.__M; G.step(i ? 11 : 5); G.draw(); return { png: G.png(), a: i }; }, i));
+      for (let i = 0; i < 9; i++) cells.push(await page.evaluate((i) => { const G = window.__M; G.step(i ? 14 : 5); G.draw(); return { png: G.png(), a: i }; }, i));
       const state = await page.evaluate((i) => window.__M.arm(i), v.st);
       report.strips[v.name] = { k, state };
       const png = await page.evaluate(async ([list, w, h]) => {

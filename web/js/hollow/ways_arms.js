@@ -30,16 +30,17 @@ export const OUT = Object.freeze({
   // the 14 of the first hives
   loom: row(['plates', 'silk', 'lumen'], [0, 0.93, -1.3], [0, 1.65, -2.05]),              // the tray at the desk's far edge, outside its arch
   frame: row(['gems', 'lumen'], [0.84, 1.0, -0.5], [1.45, 1.5, -0.8]),
+  cradle: row(['resin'], [0.76, -3.5, -0.25], [1.35, -2.9, -0.25]),                     // the keel's foot, where what its vapour leaves runs together (it hangs: its frame counts from the vault)
   cocoon: row(['geodes'], [0.8, 0.3, -0.62], [1.3, 1.1, -1.1]),
   // the factory's kinds: the points their own service rows send a collecting hand to, or the tray in the model
-  carousel: row(['census'], [0.5, 1.16, -4.2], [0.6, 1.8, -4.9]),
+  carousel: row(['census', 'towndust'], [0.5, 1.16, -4.2], [0.6, 1.8, -4.9]),
   tally: row(['census'], [1.2, 1.3, -0.1], [1.85, 1.9, -0.3]),
   mimic: row(['mimic'], [0.66, 1.12, 0.7], [1.3, 1.7, 1.1]),
   lexicon: row(['food', 'tools', 'medicine'], [0.62, 1.3, -1.45], [1.1, 1.9, -2.0]),
   orrery: row(['haem'], [0.94, 1.14, 0.02], [1.55, 1.75, -0.1]),                          // the flask stand at the couch's side
   spinneret: row(['clotsilk'], [-1.2, 1.94, -0.12], [-1.85, 2.45, -0.35], 'hook'),        // the six pegs of the rack
   thorn: row(['serum'], [-0.8, 1.2, 0.46], [-1.45, 1.8, 0.6], 'pump'),                    // the comb of vials
-  bellows: row(['ichor'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
+  bellows: row(['ichor', 'lumen'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
   bloom: row(['bloom'], [-0.22, 1.64, -0.48], [-0.75, 1.75, -1.15], 'hook'),              // the ripe flask in the canopy
   arbour: row(['medicine'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
   inmost: row(['lumen'], [0.28, 1.14, -0.45], [0.7, 1.8, -1.2]),
@@ -50,6 +51,7 @@ export const OUT = Object.freeze({
   throatway: row(['crate'], [0.42, 0.84, -0.78], [0.75, 1.6, -1.45]),
 });
 export const IN = Object.freeze({
+  skinvat: row(['lumen'], [0.5, 3.0, 0], [1.05, 3.5, 0]),                                  // the lip of the vat's lid
   loom: row(['crowns'], [0.18, 0.95, -1.3], [0.25, 1.65, -2.05]),
   censer: row(['resin'], [0, 1.06, -0.35], [0, 1.9, -0.95], 'chute'),
   consoler: row(['voices'], [-1.08, 1.0, -0.3], [-1.6, 1.8, -0.8]),
@@ -57,20 +59,35 @@ export const IN = Object.freeze({
   galvanic: row(['salt'], [0, 0.98, -0.55], [0, 1.9, -1.3], 'chute'),
   orrery: row(['empty', 'salt'], [0.94, 1.14, 0.02], [1.55, 1.75, -0.1]),
   spinneret: row(['empty'], [-1.2, 1.94, -0.12], [-1.85, 2.45, -0.35], 'hook'),
-  thorn: row(['empty', 'towndust'], [0.62, 1.98, 0.6], [1.25, 2.4, 0.8], 'pump'),
+  thorn: row(['empty'], [-0.8, 1.2, 0.46], [-1.45, 1.8, 0.6], 'pump'),                   // (clean vials to the comb; the dust of the towns is poured by a Drone, under the crown of spines)
   bellows: row(['empty'], [0.05, 1.42, 0.87], [0.1, 1.95, 1.5], 'pump'),
   bloom: row(['empty'], [-0.22, 1.64, -0.48], [-0.75, 1.75, -1.15], 'hook'),
   orchard: row(['gel', 'salt', 'haem'], [0.05, 0.98, 3.22], [0.1, 1.8, 4.0]),
-  arbour: row(['clotsilk', 'resin'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
+  arbour: row(['clotsilk', 'resin', 'geodes', 'medicine'], [0.78, 0.96, -1.92], [1.35, 1.7, -2.45]),
   palate: row(['food', 'empty'], [-1.02, 1.5, -0.26], [-1.6, 2.1, -0.75], 'chute'),       // the hopper, on her other side
   mindseye: row(['tools'], [0.95, 1.05, -0.5], [1.55, 1.7, -0.7]),
   mirrorhands: row(['empty'], [-0.98, 1.04, 0.42], [-1.6, 1.65, 0.6]),
   shelfward: row(['food', 'medicine'], [0, 1.46, -1.02], [0, 2.1, -1.7]),
   throatway: row(['plates'], [0.42, 0.84, -0.78], [0.75, 1.6, -1.45]),
 });
+// what a kind's row on the server names and no arm of it handles, and why ({kind: {good: why}}): it flows, or it is no claw's
+// business. The suite holds the three tables to the rows: a good that is in none of them fails it
+const MAIN = 'it comes and goes by the mains', CROWN = 'a crown is set and taken by a Wright: no limb ever brings one near a head';
+export const NONE = Object.freeze({
+  dynamo: { crowns: CROWN }, stepmill: { crowns: CROWN }, galley: { crowns: CROWN, sap: MAIN },
+  shelfward: { sap: MAIN }, carillon: { sap: MAIN }, throatway: { sap: MAIN }, yoke: { water: MAIN }, vine: { gel: MAIN, water: MAIN }, rest: { ichor: MAIN },
+  lung: { water: MAIN }, spinneret: { ichor: MAIN }, bellows: { water: MAIN }, bloom: { ichor: MAIN }, orchard: { water: MAIN }, arbour: { ichor: MAIN },
+  galvanic: { water: MAIN, lumen: 'its sparks go to the dynamo hall by the light conduits' }, palate: { water: MAIN }, vigil: { water: MAIN },
+  echo: { voices: 'a voice stays in its bell until a unit reads it out' },
+  thorn: { towndust: 'a Drone pours it, under the crown of spines where no claw may reach' },
+});
+// the places of a kind whose people come and go at the very rack an arm serves (a healer reaching for his splints): the arm
+// keeps no way round them - it hangs back, drawn up, for as long as somebody has the place, and works while it is free
+export const WAITS = Object.freeze({ arbour: [1] });
 // (layers of LAYER m from 0.4 m under her seat up, each [x0, z0, x1, z1], in her seat's frame: she faces -z)
 export const LAYER = 0.35, LAYER0 = -0.4;
 export const REACH = Object.freeze({
+  cradle: [[-0.7, -0.34, -0.28, 0.02], [-1.24, -0.9, 0.46, 0.2], [-1.2, -0.9, 0.5, 0.22], [-1.2, -0.88, -0.2, 0.04]],
   arbour: [[-0.28, -1.2, 0.28, 0.62], [-0.52, -1.46, 0.52, 0.72], [-0.52, -1.44, 0.52, 0.16], [-0.34, -1.36, 0.36, -0.76]],
   healer: [[-0.28, -0.22, 0.28, 0.14], [-0.28, -0.22, 0.28, 0.14], [-0.36, -0.44, 0.36, 0.14], [-0.46, -0.66, 0.46, 0.16], [-0.46, -0.66, 0.46, 0.26], [-0.46, -0.58, 0.46, 0.3], [-0.36, -0.6, 0.34, 0.24], [-0.32, -0.14, 0.3, 0.12]],
   bellows: [[-0.44, -1.46, 0.42, -0.56], [-0.6, -1.46, 0.6, 0.7], [-0.6, -1.46, 0.6, 0.7]],
@@ -119,17 +136,28 @@ export function portOf(kind, K, dir) {
 export const ROOT = 0, TIP = 3, ELB = 6, WRI = 9, POUT = 12, VOUT = 15, PIN = 18, VIN = 21, REST = 24, REFU = 27, POLE = 30, HANG = 33, PRE = 36,
   SIDEV = 39, TANV = 42, FROM = 45, GOAL = 48, STAT = 51, HDIR = 54;
 // ... and into arm.n: the leg's clock, how far it has drawn back, the links' sleeve length, how closed its claw is, the time
-// since somebody was near, its sway's phase, the power it feels, the slot's offset from the station, a shaking
-export const N_T = 0, N_F = 1, N_L = 2, N_G = 3, N_C = 4, N_PH = 5, N_PW = 6, N_OFF = 7, N_SH = 8, N_W = 9;
+// since somebody was near, its sway's phase, the power it feels, the slot's offset from the station, a shaking,
+// its wait at a halted slot, and how far across and up a metre of the rail goes there (it may climb)
+export const N_T = 0, N_F = 1, N_L = 2, N_G = 3, N_C = 4, N_PH = 5, N_PW = 6, N_OFF = 7, N_SH = 8, N_W = 9, N_DH = 10, N_DY = 11;
 // a move: [from, to, seconds, arched] - the two seconds and a half between the first reach and the letting go
 const G1 = 2, H1 = 6;
 export const MOVE_OUT = [[FROM, VOUT, 0.55, 1], [VOUT, POUT, 0.45, 0], [POUT, POUT, 0.15, 0], [POUT, VOUT, 0.38, 0], [VOUT, PRE, 0.72, 1], [PRE, HANG, 0.3, 0],
   [HANG, HANG, 0.12, 0], [HANG, PRE, 0.25, 0], [PRE, REST, 0.6, 0]];
 export const MOVE_IN = [[FROM, PRE, 0.5, 0], [PRE, HANG, 0.35, 0], [HANG, HANG, 0.12, 0], [HANG, PRE, 0.3, 0], [PRE, VIN, 0.75, 1], [VIN, PIN, 0.45, 0],
-  [PIN, PIN, 0.15, 0], [PIN, VIN, 0.35, 0], [VIN, REST, 0.6, 1]];
-const at = (M, n) => { let s = 0; for (let i = 0; i < n; i++) s += M[i][2]; return s; };
-export const MEET_OUT = at(MOVE_OUT, 6), MEET_IN = at(MOVE_IN, 2);      // from its start to the moment it is at the slot
-export const TAKE_S = at(MOVE_OUT, 7), GIVE_S = at(MOVE_IN, 7);         // the whole move, letting go included (2-3 s)
+  [PIN, PIN, 0.15, 0], [PIN, VIN, 0.35, 0], [VIN, REST, 0.6, 1], [PRE, REST, 0.6, 0]];     // (the last: home with nothing, its slot having got away)
+const HOME = 9;
+// each arm's own times: a leg that has far to go takes longer, so that no claw ever runs faster than FAST m/s - under a rail
+// four metres over the tray a move is the 2-3 s of the design, under one at eight it is 3 to 4. Into arm.tOut, arm.tIn (a
+// leg's seconds) and arm.meetOut, arm.meetIn (from its start to the moment it is at the slot)
+const FAST = 10.5;
+function pace(arm) {
+  const v = arm.v, secs = (M) => Float64Array.from(M, (L) => Math.max(L[2], Math.hypot(v[L[1]] - v[L[0]], v[L[1] + 1] - v[L[0] + 1], v[L[1] + 2] - v[L[0] + 2]) * (L[3] ? 1.2 : 1) * 1.875 / FAST));
+  slotAt(arm); cp(v, FROM, REST);
+  arm.tOut = secs(MOVE_OUT); arm.tIn = secs(MOVE_IN);
+  arm.meetOut = 0; arm.meetIn = 0;
+  for (let i = 0; i < 6; i++) arm.meetOut += arm.tOut[i];
+  for (let i = 0; i < 2; i++) arm.meetIn += arm.tIn[i];
+}
 
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * u * (u * (u * 6 - 15) + 10));
 const cp = (v, a, b) => { v[a] = v[b]; v[a + 1] = v[b + 1]; v[a + 2] = v[b + 2]; };
@@ -146,7 +174,7 @@ function legAt(v, L, e) {
 function slotAt(arm) {
   const v = arm.v, o = arm.n[N_OFF], k = o < -TRACK ? -TRACK : o > TRACK ? TRACK : o;
   for (let i = 0; i < 3; i++) {
-    const c = v[STAT + i] + v[TANV + i] * k + (i === 1 ? HANG_Y : 0);
+    const c = v[STAT + i] + (i === 1 ? arm.n[N_DY] * k + HANG_Y : v[TANV + i] * arm.n[N_DH] * k);
     v[HANG + i] = c + v[SIDEV + i] * HANG_S;
     v[PRE + i] = c + v[SIDEV + i] * (HANG_S + 0.62) + (i === 1 ? 0.12 : 0);
   }
@@ -192,10 +220,13 @@ export function inside(B, x, y, z, pad) {
   return lx > b[0] - pad && lx < b[3] + pad && dy > b[1] - pad && dy < b[4] + pad && lz > b[2] - pad && lz < b[5] + pad;
 }
 // the people's boxes and the machine's own of a device as the hub keeps it (dev: ox, oy, oz, cos, sin, pos, g; K its KIND)
-export function spaceOf(dev, K) {
+// (all: also those the arm waits for)
+export function spaceOf(dev, K, all = false) {
   const body = [], hull = [], c = dev.cos, s = dev.sin, seats = K && Array.isArray(K.seats) ? K.seats : [], sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc : null;
   const poses = K && Array.isArray(K.pose) ? K.pose : null;
+  const waits = !all && Object.prototype.hasOwnProperty.call(WAITS, dev.kind) ? WAITS[dev.kind] : null;
   for (let i = 0; i < seats.length; i++) {
+    if (waits && waits.includes(i)) continue;
     const S = seats[i], g = sc && sc[i], pose = poses ? poses[Math.min(i, poses.length - 1)] : K.pose;
     const b = REACH[pose] || REACH_ANY;
     if (Array.isArray(g) && g.length >= 4 && g.every(fin)) body.push({ x: dev.pos[0] + 0.5 + g[0], y: dev.pos[1] + g[1], z: dev.pos[2] + 0.5 + g[2], c: Math.cos(g[3]), s: Math.sin(g[3]), man: true, b });
@@ -282,39 +313,53 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
   if (a === 'chute' && out) a = 'claw';                                 // (nothing slides uphill)
   const c = dev.cos, s = dev.sin, W = (p) => [dev.ox + p[0] * c + p[2] * s, dev.oy + p[1], dev.oz - p[0] * s + p[2] * c];
   const v = new Float64Array(64), n = new Float64Array(16);
-  const arm = { v, n, a, kind, out, inn, dev, st: 0, leg: -1, job: null, jobs: [], got: null, late: false, cost: 0, seed: o.seed | 0 };
+  const arm = { v, n, a, kind, out, inn, dev, st: 0, leg: -1, job: null, jobs: [], got: null, late: false, cost: 0, seed: o.seed | 0, waits: Object.prototype.hasOwnProperty.call(WAITS, kind) ? WAITS[kind] : null, tOut: null, tIn: null, meetOut: 0, meetIn: 0 };
   const set = (k, p) => { v[k] = p[0]; v[k + 1] = p[1]; v[k + 2] = p[2]; };
   set(STAT, stat);
-  const th = Math.hypot(tan[0], tan[2]) || 1;
-  set(TANV, [tan[0] / th, 0, tan[2] / th]);
+  const th = Math.hypot(tan[0], tan[2]);
+  if (th < 0.2) return null;                                            // (an upright way passes no arm)
+  const tl = Math.hypot(tan[0], tan[1], tan[2]) || 1;
+  set(TANV, [tan[0] / th, 0, tan[2] / th]); n[N_DH] = th / tl; n[N_DY] = tan[1] / tl;
   if (out) { set(POUT, W(out.p)); set(VOUT, W(out.via)); }
   if (inn) { set(PIN, W(inn.p)); set(VIN, W(inn.via)); }
   if (!out) { cp(v, POUT, PIN); cp(v, VOUT, VIN); }
   if (!inn) { cp(v, PIN, POUT); cp(v, VIN, VOUT); }
-  // a hook goes straight down on its line: it is approached from above
-  if (a === 'hook') for (const [q, p] of [[VOUT, POUT], [VIN, PIN]]) { v[q] = v[p]; v[q + 1] = v[p + 1] + 0.75; v[q + 2] = v[p + 2]; }
   // the side of the rail its machine is on
   const sx = -v[TANV + 2], sz = v[TANV], sg = (v[POUT] - stat[0]) * sx + (v[POUT + 2] - stat[2]) * sz >= 0 ? 1 : -1;
   set(SIDEV, [sx * sg, 0, sz * sg]);
-  set(ROOT, [stat[0] + sx * sg * SIDE, stat[1] + 0.12, stat[2] + sz * sg * SIDE]);
-  slotAt(arm);
-  const ox = v[VOUT] - v[ROOT], oz = v[VOUT + 2] - v[ROOT + 2], ol = Math.hypot(ox, oz) || 1;
-  set(REFU, [v[ROOT] + ox / ol * 0.35, v[ROOT + 1] - 0.75, v[ROOT + 2] + oz / ol * 0.35]);
-  set(REST, [v[ROOT] + ox / ol * Math.min(1.1, ol), v[ROOT + 1] - 1.35, v[ROOT + 2] + oz / ol * Math.min(1.1, ol)]);
-  cp(v, FROM, REST); cp(v, TIP, REST);
-  let far = 0;
-  for (const k of [POUT, VOUT, PIN, VIN, HANG, PRE]) far = Math.max(far, Math.hypot(v[k] - v[ROOT], v[k + 1] - v[ROOT + 1], v[k + 2] - v[ROOT + 2]));
-  if (far > 8.5 || v[ROOT + 1] - v[POUT + 1] < 0.6) return null;        // (out of any arm's reach, or a rail under the tray)
-  n[N_L] = Math.max(0.7, far * 0.56 / 1.85);
+  // its root hangs beside the rail; under a high one, on a long stalk half way down to the machine, so that the tray and the
+  // rack are both within its links' reach (a hook's boom stays by the rail: its line is as long as it must be)
+  const low = Math.min(v[POUT + 1], v[PIN + 1]), top = Math.max(v[POUT + 1], v[PIN + 1]), climb = stat[1] + HANG_Y - low;
+  const carriage = (b) => {
+    set(ROOT, [stat[0] + sx * sg * SIDE, b !== 'hook' && b !== 'chute' && climb > 4.4 ? Math.max(low + climb * 0.5 + 0.7, top + 2.4) : stat[1] + 0.12, stat[2] + sz * sg * SIDE]);
+    slotAt(arm);
+    const ox = v[VOUT] - v[ROOT], oz = v[VOUT + 2] - v[ROOT + 2], ol = Math.hypot(ox, oz) || 1;
+    set(REFU, [v[ROOT] + ox / ol * 0.35, v[ROOT + 1] - 0.75, v[ROOT + 2] + oz / ol * 0.35]);
+    set(REST, [v[ROOT] + ox / ol * Math.min(1.1, ol), v[ROOT + 1] - 1.35, v[ROOT + 2] + oz / ol * Math.min(1.1, ol)]);
+    cp(v, FROM, REST); cp(v, TIP, REST);
+    let far = 0;
+    for (const k of [POUT, VOUT, PIN, VIN, HANG, PRE]) far = Math.max(far, b === 'hook' ? Math.hypot(v[k] - v[ROOT], v[k + 2] - v[ROOT + 2]) : Math.hypot(v[k] - v[ROOT], v[k + 1] - v[ROOT + 1], v[k + 2] - v[ROOT + 2]));
+    n[N_L] = Math.max(0.7, far * 0.56 / 1.85);
+    return far <= (b === 'hook' ? 7.5 : 8.5) && climb < 14 && v[ROOT + 1] - top > 0.6;             // (out of any arm's reach, or a rail under the tray)
+  };
   n[N_PH] = (Math.abs(o.seed | 0) % 997) / 997 * 6.283; n[N_PW] = 1; n[N_C] = 9;
   const space = spaceOf(dev, K), T = [v[TANV], v[TANV + 2]], S = [v[SIDEV], v[SIDEV + 2]];
-  const L0 = n[N_L], builtFor = a;
-  let done = false;
-  // (the chute's line, or the arm's carriages)
-  for (const b of builtFor === 'claw' || builtFor === 'pump' ? [builtFor, 'hook'] : builtFor === 'chute' ? ['chute', 'claw', 'hook'] : [builtFor]) {
+  const builtFor = a;
+  // (the chute's line, or the arm's carriages; a hook whose line must come down through the machine's own crown gives way to
+  // a claw that reaches in from the side)
+  let best = null;
+  const keep = () => ({ a: arm.a, v: v.slice(), n: n.slice(), cost: arm.cost });
+  for (const b of builtFor === 'chute' ? ['chute', 'claw', 'hook'] : builtFor === 'hook' ? ['hook', 'claw'] : [builtFor, 'hook']) {
     arm.a = b;
-    if (b === 'chute') { if (chuteHits(arm, space)) continue; return arm; }
-    if (b === 'hook' && builtFor !== 'hook') for (const [q, p] of [[VOUT, POUT], [VIN, PIN]]) { v[q] = v[p]; v[q + 1] = v[p + 1] + 0.75; v[q + 2] = v[p + 2]; }
+    if (out) { set(POUT, W(out.p)); set(VOUT, W(out.via)); }
+    if (inn) { set(PIN, W(inn.p)); set(VIN, W(inn.via)); }
+    if (!out) { cp(v, POUT, PIN); cp(v, VOUT, VIN); }
+    if (!inn) { cp(v, PIN, POUT); cp(v, VIN, VOUT); }
+    // a hook goes straight down on its line: it is approached from above
+    if (b === 'hook') for (const [q, p] of [[VOUT, POUT], [VIN, PIN]]) { v[q] = v[p]; v[q + 1] = v[p + 1] + 0.75; v[q + 2] = v[p + 2]; }
+    if (!carriage(b)) continue;
+    const L0 = n[N_L];
+    if (b === 'chute') { if (chuteHits(arm, space)) continue; pace(arm); return arm; }
     // the carriages that pass a quick look, the one that touches the machine and the racks' room least first - and of
     // those the first that passes the proof
     const list = [];
@@ -327,16 +372,19 @@ export function* planSteps(stat, tan, dev, K, o = {}) {
     }
     list.sort((p, q) => p[0] - q[0]);
     for (const [cost, k, pole] of list) {
+      if (best && best.cost <= cost) break;
       set(POLE, pole); n[N_L] = L0 * k; arm.cost = cost;
-      if (!sweepArm(arm, space, 1).body) { done = true; break; }
+      if (!sweepArm(arm, space, 1).body) { best = keep(); break; }
       yield;
     }
-    if (done) break;
+    if (best && best.cost < THROUGH) break;
   }
-  if (!done) return null;
-  slotAt(arm); cp(v, TIP, REST); solve(arm);
+  if (!best) return null;
+  v.set(best.v); n.set(best.n); arm.a = best.a; arm.cost = best.cost;
+  pace(arm); cp(v, TIP, REST); solve(arm);
   return arm;
 }
+const THROUGH = 450;                   // (more of its points than this inside the machine: another build is tried)
 const POLES = [[1, 0.35, 0.15], [-1, 0.35, 0.15], [0.7, 0.5, 0.7], [-0.7, 0.5, 0.7], [0, 0.35, 1], [0, 1, 0.4], [0.8, 0.9, 0], [-0.8, 0.9, 0]];
 // the chute: from under the rail (PRE) down to over the port; its line's points in a person's space
 function chuteHits(arm, space) {
@@ -369,7 +417,7 @@ export function stepArm(arm, io) {
   const free = n[N_F] < 0.02 && pw > 0.12;
   if (arm.leg < 0 && arm.jobs.length && free) {
     // the slot it was given: it starts so that the slot is at its station when the claw is
-    const J = arm.jobs[0], M = J.dir > 0 ? MEET_OUT : MEET_IN;
+    const J = arm.jobs[0], M = J.dir > 0 ? arm.meetOut : arm.meetIn;
     let o = io[2];
     if (o === o) {
       const L = io[3], sp = io[1] > 0 ? io[1] : 0;
@@ -380,22 +428,22 @@ export function stepArm(arm, io) {
     }
   }
   if (arm.leg >= 0) {
-    const J = arm.job, M = J.dir > 0 ? MOVE_OUT : MOVE_IN, L = M[arm.leg];
+    const J = arm.job, M = J.dir > 0 ? MOVE_OUT : MOVE_IN, D = J.dir > 0 ? arm.tOut : arm.tIn, L = M[arm.leg];
     let o = io[2];
     if (o === o) { if (io[3] > 0 && o > io[3] * 0.5) o -= io[3]; n[N_OFF] = o; }
     slotAt(arm);
     if (free) n[N_T] += dt * (0.55 + 0.45 * pw);
-    let u = n[N_T] / L[2];
+    let u = n[N_T] / D[arm.leg];
     // at the slot's side: the slot not there yet, it waits with what it holds; gone by, it hangs it on whatever passes now
     if (L[0] === PRE && L[1] === HANG && o === o) {
       if (o < -TRACK) { u = 0; n[N_T] = 0; n[N_W] += dt; } else if (o > TRACK) { J.late = 1; n[N_W] = 0; } else n[N_W] = 0;
     }
     if (u >= 1) {
-      const over = n[N_T] - L[2];
+      const over = n[N_T] - D[arm.leg];
       if (J.dir > 0) { if (arm.leg === G1) { arm.got = J; ev = 1; } else if (arm.leg === H1) { arm.got = null; ev = 2; } }
-      else if (arm.leg === G1) { arm.got = J; ev = 1; } else if (arm.leg === H1) { arm.got = null; ev = 3; }
-      arm.leg++; n[N_T] = over > 0.1 ? 0.1 : over;
-      if (arm.leg >= M.length) { arm.leg = -1; arm.job = null; n[N_T] = 0; u = 0; cp(v, GOAL, REST); } else { u = n[N_T] / M[arm.leg][2]; legAt(v, M[arm.leg], smooth(u)); }
+      else if (arm.leg === G1) { if (!J.void) { arm.got = J; ev = 1; } } else if (arm.leg === H1) { arm.got = null; ev = 3; }
+      if (J.void && J.dir < 0 && (arm.leg === 0 || arm.leg === 3)) arm.leg = HOME; else if (J.dir < 0 && arm.leg === HOME - 1) arm.leg = M.length; else arm.leg++; n[N_T] = over > 0.1 ? 0.1 : over;
+      if (arm.leg >= M.length) { arm.leg = -1; arm.job = null; n[N_T] = 0; u = 0; cp(v, GOAL, REST); } else { u = n[N_T] / D[arm.leg]; legAt(v, M[arm.leg], smooth(u)); }
     } else legAt(v, L, smooth(u));
   } else cp(v, GOAL, REST);
   // the claw: open as it comes, closed on what it has

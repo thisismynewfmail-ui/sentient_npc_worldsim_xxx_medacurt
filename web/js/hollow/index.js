@@ -62,8 +62,9 @@ export class Hollow {
     // (the conduits after the device manager: they read its signals and the deck culling it has just updated)
     this.parts = [this.devices, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
     // the Ways' belts, small throats, ropes, screws and pumps, and the loading arms (ways_movers.js; after the devices: an
-    // arm takes from a machine as it stands this frame) - a hub with a part of the Ways has it make and run them instead
-    if (!this.ways) { this.movers = this._make(() => makeMovers(this)); if (this.movers) this.parts.push(this.movers); }
+    // arm takes from a machine as it stands this frame, and reads the racks (this.ways, where there are any) as they hang now)
+    this.movers = this._make(() => makeMovers(this));
+    if (this.movers) this.parts.push(this.movers);
     this._sheenT = 0; this._sheenLow = false;
     // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
     // own records (CLIENT 3.2): it rewrites a chunk's tile without them

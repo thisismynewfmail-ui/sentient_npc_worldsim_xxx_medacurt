@@ -31,8 +31,19 @@ console.warn = (...a) => warned.push(a.map((x) => (x && x.stack) || String(x)).j
   }
   check(jump < 1e-4, 'the scene\'s ways are without a break: a centimetre along is a centimetre moved');
   const h = 1e-4; check(Math.abs((MV.metres(3, 0.2, 0.9, 2.5, 1 + h) - MV.metres(3, 0.2, 0.9, 2.5, 1 - h)) / (2 * h) - (0.9 - 0.7 * Math.exp(-1 / 2.5))) < 1e-6, 'the metres run are the integral of the speed');
-  let vec = null; try { vec = JSON.parse(fs.readFileSync(ROOT + '/tests/ways_vectors.json', 'utf8')); } catch (e) { /* not there yet */ }
-  console.log('note  ways_vectors.json: ' + (vec ? 'present, keys ' + Object.keys(vec) : 'not there yet'));
+  // the server's own rule (sentient/hollow/ways_path.py): a few of its vectors by heart, and all of them where the file is
+  const G = MV.fillet([[0, 0, 0, 9], [6, 0, 0, 2], [6, 0, 4, 5], [-3, 0, 8, 1]], true), g = [13.375658970167875, -2.1715575541241066, 0, 6.478003389670542, -0.3467454485537853, 0, -0.93795927092131];
+  Q[0] = g[0]; MV.pathAtQ(G, Q); check(Math.abs(G.len - 23.664627408758548) < 1e-9 && g.every((x, i) => Math.abs(Q[i] - x) < 1e-9), 'corners that want more of a side than it has share it as the server shares it');
+  const mix = [['haem', 5], ['gel', 2], ['serum', 1]], r0 = MV.slotRule(0, 0, mix), r1 = MV.slotRule(0, 1, mix);
+  check(MV.mix32(3, 84) === 1323228369 && MV.mix32(255, 65535) === 1627972692 && r0.res === 'haem' && r0.u === 0.750396728515625 && r1.res === 'gel' && r1.u === 0.08404541015625 && MV.shownOf(8, 0.35, r1.u) === 8 && MV.shownOf(8, 0, r1.u) === 2 && MV.shownOf(8, 0, r0.u) === 0, 'and a slot carries what the server says it carries');
+  let vec = null; try { vec = JSON.parse(fs.readFileSync(ROOT + '/tests/ways_vectors.json', 'utf8')); } catch (e) { /* not on this branch yet */ }
+  if (vec) {
+    let far = 0, wrong = 0;
+    for (const v of vec.paths) { const f = MV.fillet(v.pts, v.loop); far = Math.max(far, Math.abs(f.len - v.len) * 1000); for (const a of v.at) { Q[0] = v.loop ? ((a[0] % f.len) + f.len) % f.len : Math.max(0, Math.min(f.len, a[0])); MV.pathAtQ(f, Q); for (let i = 1; i < 7; i++) far = Math.max(far, Math.abs(Q[i] - a[i])); } }
+    for (const v of vec.mix32) if (MV.mix32(v[0], v[1]) !== v[2]) wrong++;
+    for (const [i, k, q, N, gap, empty, res, u, n] of vec.slot) { const o = MV.slotRule(i, k, vec.slot_mix); if (o.gap !== gap || o.empty !== empty || o.res !== res || o.u !== u || (gap || empty ? 0 : MV.shownOf(N, q / 20, u)) !== n) wrong++; }
+    check(far < 1e-3 && !wrong, `ways_vectors.json: ${vec.paths.length} paths within ${far.toExponential(1)} m, ${vec.slot.length} slots, ${wrong} wrong`);
+  } else console.log('note  tests/ways_vectors.json is not on this branch');
   for (const j of [null, 7, [], [[0, 0, 0]], [[0, 0, 0], [NaN, 1, 1]], [[0, 0, 0], 'x'], [[1, 1, 1], [1, 1, 1]]]) if (MV.fillet(j, false) || MV.fillet(j, true)) check(false, 'junk points give no path: ' + JSON.stringify(j));
 }
 
@@ -93,6 +104,81 @@ const fake = (kind, a = 0) => ({ kind, key: '0,0,0', ox: 0, oy: 0, oz: 0, cos: M
   check(!touch.length, `${made} arms at ${kinds} kinds: none ever enters the space of the person in the machine ${touch.join(' ')}`);
   console.log('note  no arm at any of the six rails (their models on this tree are stubs, or the port is walled in): ' + (none.join(' ') || 'none'));
   for (const k of ['loom', 'orrery', 'spinneret', 'palate']) check(!!ARM.planArm(RAILS.front[0], RAILS.front[1], fake(k), DV.kindDef(k), { do: 'both' }), 'the ' + k + ' has its arm');
+  // where the server's own planner puts stations: every machine and rail of four hives it planned, as they stood in December
+  // [kind, arm, do, the rail's point in the model's frame, its way there]
+  const REAL = [
+  ['arbour', 'claw', 'both', [0.14, 7.29, -4], [-1, 0, 0]],
+  ['arbour', 'claw', 'both', [0.06, 7.29, -5], [-1, 0, 0]],
+  ['bellows', 'claw', 'load', [-4.11, 9.28, 3.84], [0.78, 0, 0.62]],
+  ['bellows', 'claw', 'load', [-5.77, 9.32, 4.21], [0.55, 0, 0.83]],
+  ['bloom', 'hook', 'both', [0.15, 6.4, 1.5], [-1, 0, 0]],
+  ['bloom', 'hook', 'both', [0.19, 6.3, -1.5], [-1, 0, 0]],
+  ['bloom', 'hook', 'both', [1.19, 6.3, -1.5], [-1, 0, 0]],
+  ['bloom', 'hook', 'both', [-1.5, 6.3, 0.17], [0, 0, -1]],
+  ['cradle', 'chute', 'load', [0.25, 2.35, -2.5], [-1, 0, 0]],
+  ['cradle', 'chute', 'load', [0.15, 2.35, -2.52], [-0.99, 0, 0.16]],
+  ['cradle', 'chute', 'load', [0.15, 2.35, -3.52], [-0.99, 0, 0.16]],
+  ['dynamo', 'claw', 'drop', [-5.5, 3, 2.11], [0, 0, 1]],
+  ['dynamo', 'claw', 'drop', [-4.5, 4, 2.14], [0, 0, 1]],
+  ['dynamo', 'claw', 'drop', [-4.5, 4, 1.14], [0, 0, 1]],
+  ['frame', 'claw', 'load', [-2.09, 8.94, -2.85], [-0.78, 0, 0.62]],
+  ['frame', 'claw', 'load', [-0.01, 8.9, -2.5], [-1, 0, 0.05]],
+  ['frame', 'claw', 'load', [0.14, 8.21, -2.5], [-0.88, 0, 0]],
+  ['frame', 'claw', 'load', [0, 6.7, -2.5], [-1, 0, 0]],
+  ['frame', 'claw', 'load', [-3.1, 8.94, -2.85], [-0.78, 0, 0.62]],
+  ['frame', 'claw', 'load', [-1.03, 8.9, -2.5], [-1, 0, 0.04]],
+  ['frame', 'claw', 'load', [-0.8, 7.71, -2.5], [-0.88, 0, 0]],
+  ['frame', 'claw', 'load', [-1.08, 6.7, -2.5], [-1, 0, 0]],
+  ['lexicon', 'claw', 'load', [-0.1, 6.5, -4.5], [-1, 0, 0]],
+  ['lexicon', 'claw', 'load', [-1.1, 6.5, -4.5], [-1, 0, 0]],
+  ['loom', 'claw', 'both', [-0.14, 6.5, 0.5], [1, 0, 0]],
+  ['loom', 'claw', 'both', [-0.14, 6.5, 1.5], [1, 0, 0]],
+  ['orchard', 'pump', 'drop', [-0.5, 7.29, 3.2], [0, 0, -1]],
+  ['orchard', 'pump', 'drop', [3.5, 7.29, 2.92], [0, 0, 1]],
+  ['orchard', 'pump', 'drop', [-4.5, 7.29, 3.08], [0, 0, -1]],
+  ['orchard', 'pump', 'drop', [2.5, 7.29, 2.92], [0, 0, 1]],
+  ['orchard', 'pump', 'drop', [-5.5, 7.29, 3.08], [0, 0, -1]],
+  ['orchard', 'pump', 'drop', [-0.65, 7.29, 6.5], [-1, 0, 0]],
+  ['orrery', 'pump', 'both', [0.34, 9.35, -4.5], [-1, 0, 0]],
+  ['orrery', 'pump', 'both', [1.37, 9.33, -4.67], [-0.89, 0, -0.45]],
+  ['orrery', 'pump', 'both', [0.91, 9.35, -4.5], [-1, 0, 0]],
+  ['orrery', 'pump', 'both', [2.37, 9.33, -4.67], [-0.89, 0, -0.45]],
+  ['skinvat', 'claw', 'drop', [-0.07, 6.5, -0.5], [-1, 0, 0]],
+  ['skinvat', 'claw', 'drop', [0.93, 6.5, -0.5], [-1, 0, 0]],
+  ['spinneret', 'hook', 'both', [-4.97, 9.3, -4.96], [-0.71, 0, 0.7]],
+  ['thorn', 'hook', 'load', [3.5, 6.4, -0.15], [0, 0, 1]],
+  ['thorn', 'hook', 'load', [-3.5, 6.3, 0.19], [0, 0, -1]],
+  ['thorn', 'hook', 'load', [3.5, 6.3, 0.84], [0, 0, 1]],
+  ['thorn', 'hook', 'load', [-3.5, 6.3, -0.81], [0, 0, -1]],
+  ['thorn', 'hook', 'load', [-6.5, 6.3, 0.18], [0, 0, -1]]];
+  const less = [], hit = [], slow = []; let n = 0, most = 0;
+  for (const [kind, a, d, p, t] of REAL) {
+    const K = DV.kindDef(kind), dev = fake(kind); if (!K) continue;
+    const arm = ARM.planArm(p, t, dev, K, { a, do: d, seed: 7 });
+    if (Object.prototype.hasOwnProperty.call(ARM.NONE, kind) && !ARM.OUT[kind] && !ARM.IN[kind]) { if (arm) less.push(kind + ' has one'); continue; }
+    if (!arm) { less.push(kind + ' ' + p); continue; }
+    n++;
+    if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push(kind + ' ' + p);
+    most = Math.max(most, arm.meetOut); if (arm.meetOut > 5) slow.push(kind + ' ' + arm.meetOut.toFixed(1));
+  }
+  // (the string of eight combs lies as its hive laid it: its own middle, its own way round)
+  for (const g of [{ pos: [2046, 36, 2987], f: 3, ax: [0, 0.062, 7], p: [2045, 42, 2991.5], t: [0, 0, -1] }, { pos: [2024, 36, 3054], f: 0, ax: [-7, 0.062, 0], p: [2019.5, 43, 3053], t: [-1, 0, 0] }]) {
+    const K = DV.kindDef('galvanic'), a = -g.f * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), o = K.origin || [0, 0, 0], dev = fake('galvanic', a);
+    Object.assign(dev, { pos: g.pos, f: g.f, ox: g.pos[0] + 0.5 + g.ax[0] - (o[0] * c + o[2] * s), oy: g.pos[1] + g.ax[1] - o[1], oz: g.pos[2] + 0.5 + g.ax[2] - (-o[0] * s + o[2] * c) });
+    dev.g = { ax: g.ax, sc: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [g.ax[0] / 3.5 * i, 0.062, g.ax[2] / 3.5 * i, -a]) }; dev.slots = 8;
+    if (typeof K.layoutOf === 'function') { const L = K.layoutOf(dev, (q) => { const x = dev.pos[0] + 0.5 + q[0] - dev.ox, z = dev.pos[2] + 0.5 + q[2] - dev.oz; return [x * c - z * s, dev.pos[1] + q[1] - dev.oy, x * s + z * c]; }); dev.pick = (L && L.pick) || K.pick; }
+    const arm = ARM.planArm(g.p, g.t, dev, K, { a: 'claw', do: 'both', seed: 7 });
+    if (!arm) less.push('galvanic ' + g.pos); else { n++; if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) hit.push('galvanic'); }
+  }
+  check(!less.length && n > 40, `${n} stations as the server plans them, rails up to 9 m over the floor: each has its arm ${less.join('; ')}`);
+  check(!hit.length && !slow.length, `none of them enters anybody's space, none needs longer than ${most.toFixed(1)} s from its first reach to the slot ${hit.concat(slow).join('; ')}`);
+  // every good a kind makes or eats by the server's rows is in a table: an arm's, or the one that says why not
+  let R = null; try { R = JSON.parse(process.env.ROWS || 'null'); } catch (e) { /* run by hand */ }
+  if (R) {
+    const lost = []; let goods = 0;
+    for (const k in R) for (const [d, T] of [['makes', ARM.OUT], ['eats', ARM.IN]]) for (const r of R[k][d]) { if (!MV.GOODS[r]) continue; goods++; if (!(T[k] && T[k].res.includes(r)) && !(ARM.NONE[k] && ARM.NONE[k][r])) lost.push(k + ' ' + d + ' ' + r); }
+    check(goods > 40 && !lost.length, `${goods} goods the kinds' rows name: each has its arm or its reason ${lost.join('; ')}`);
+  }
   // what a kind says itself goes before the table
   const own = ARM.portOf('loom', { out: [1, 2, 3] }, 'out'); check(own.p[0] === 1 && own.p[2] === 3 && own.res[0] === 'plates', 'a kind\'s own `out` wins over the table');
   check(ARM.portOf('nosuch', null, 'out') === null && ARM.portOf('constructor', {}, 'in') === null, 'an unknown kind has no port');
@@ -204,8 +290,9 @@ const stand = (o = {}) => {
   const ms = []; for (let i = 0; i < 900; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); } ms.sort((a, b) => a - b);
   check(ms[855] < 0.5 * (+process.env.SLOW || 1), `script a frame: median ${ms[450].toFixed(3)} ms, 95th percentile ${ms[855].toFixed(3)} ms (budget 0.5)`);
   if (globalThis.gc) {
-    for (const x of H.arms) x.feed = 1e6; T.step(1500);
-    const win = []; for (let w = 0; w < 7; w++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < 300; i++) T.M.update(0.016, T.cam); win.push((process.memoryUsage().heapUsed - a) / 300); } win.sort((a, b) => a - b);
+    // (what a frame makes, it makes in every window; the engine's own compiling falls into some: the lower quarter tells)
+    for (const x of H.arms) x.feed = 1e6; T.step(3000);
+    const win = []; for (let w = 0; w < 12; w++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < 300; i++) T.M.update(0.016, T.cam); win.push((process.memoryUsage().heapUsed - a) / 300); } win.sort((a, b) => a - b); if (process.env.EACH) console.log(win.map((x) => x.toFixed(0)).join(' '));
     check(win[3] < 100, `no allocation a frame: ${win[3].toFixed(0)} bytes (the measuring's own in it)`);
   }
   // the goods' light is steady; every material is the hub's own
@@ -214,6 +301,66 @@ const stand = (o = {}) => {
   check(!T.M.errors.length, 'no error on the way ' + T.M.errors.join(' | '));
   const geos = []; T.M.group.traverse((o) => { if (o.isMesh) o.geometry.addEventListener('dispose', () => geos.push(1)); }); let nG = 0; T.M.group.traverse((o) => { if (o.isMesh) nG++; });
   T.M.dispose(); check(geos.length === nG && !T.scene.children.includes(T.M.group), `disposed: all ${nG} geometries freed, nothing left in the scene`);
+}
+
+// the server's own words: ids with the hive in them, a ride with its metres to go, the clock behind her back, the racks' part
+{
+  const T = stand(), hive = T.S.hive, live = T.S.live;
+  const P = Object.assign({}, T.S.plan, { ways: T.S.plan.ways.map((w) => Object.assign({}, w, { st: w.st.map((x) => Object.assign({}, x, { dev: x.dev ? hive + ':' + x.dev : null })) })) });
+  T.M.onMsg(P); T.M.onMsg(live); T.M.buildNow(); T.step(400);
+  const H = T.M.hives.get(hive), rail = H.by.get('d2.hall.rail'), A = H.arms.find((x) => x.st.dev.includes('orrery'));
+  check(H.arms.length === 4 && H.arms.every((x) => x.arm && x.dev && x.st.dev.includes(x.dev.kind)), 'stations named hive:kind:n find their machines');
+  for (const x of H.arms) x.feed = 1e6; T.step(400);
+  const go = (k) => ((A.st.s - k * rail.pitch - rail.L[6]) % rail.len + rail.len) % rail.len;
+  let k = 0; for (let i = 0; i < rail.slots; i++) if (Math.abs(go(i) - 24) < Math.abs(go(k) - 24)) k = i;
+  const say = (r) => T.M.onMsg(Object.assign({}, live, { w: {}, ride: r })), d0 = go(k);
+  say([['d2.hall.rail', k, 'haem', 2, d0, 30]]);
+  check(A.arm.jobs.length === 1 && A.arm.jobs[0].k === k, `a ride booked ${d0.toFixed(0)} m ahead goes to the arm of its own station`);
+  let early = 0, t = 0; for (; t < 50 && T.M.holding(hive, 'd2.hall.rail', k); t += 1 / 60) { T.step(1); if (A.arm.leg >= 0 && go(k) > 7 && go(k) < 40) early++; }
+  check(!early && T.M.holding(hive, 'd2.hall.rail', k) === 0 && Math.abs(A.arm.n[ARM.N_OFF]) <= ARM.TRACK, `it waits for that very slot and hangs the piece on it after ${t.toFixed(0)} s`);
+  const m = (k + 5) % rail.slots; say([['d2.hall.rail', m, 'gel', 6, 0, 12], ['d2.hall.rail', k, 'haem', 0, 0, 0]]);
+  check(!A.arm.jobs.length && T.M.holding(hive, 'd2.hall.rail', m) === 0, 'what is aboard already, or was taken off, is no arm\'s work');
+  // the way goes on while nobody sees it, and through a stutter
+  const s0 = rail.L[6]; T.cam.position.set(3000, 0, 3000); T.step(40, 0.5); T.cam.position.set(12, T.S.floor + 2, 5); T.step(1);
+  let ran = ((rail.L[6] - s0) % rail.len + rail.len) % rail.len; check(Math.abs(ran - (0.9 * (20 + 1 / 60)) % rail.len) < 1e-3, `twenty seconds away, in half-second frames: the way ran on, ${ran.toFixed(2)} m`);
+  T.M.dispose();
+}
+{
+  // the racks' part beside it (ways.js of the racks: way(hive, id), setLoad): one line of metres, and it is told what an arm did
+  const T = stand(), told = [], z = new Float64Array(8);
+  T.M.onMsg(T.S.plan); T.M.onMsg(T.S.live);
+  const len = T.M.hives.get('g1').by.get('d2.hall.rail').len, slots = T.M.hives.get('g1').by.get('d2.hall.rail').slots;
+  const rec = { id: 'd2.hall.rail', z, len, slots, cl: new Uint8Array(slots).fill(1), use: new Uint8Array(slots).fill(1), cn: new Uint8Array(slots).fill(3) };
+  T.hub.ways = { way: (h, w) => (h === 'g1' && w === rec.id ? rec : null), setLoad: (h, w, k, res, c) => { told.push([w, k, res, c]); if (k >= 0 && k < slots) rec.cn[k] = c; } };
+  T.M.buildNow(); z[6] = 5;
+  const go = (f) => { for (let i = 0; i < f; i++) { z[6] = (z[6] + 0.9 / 60) % len; T.step(1); } }; go(400);
+  const W = T.M.hives.get('g1').by.get(rec.id); check(Math.abs(W.L[6] - z[6]) < 1e-9, 'with the racks\' own part there, the arms go by its metres to the last digit');
+  T.M.onMsg(Object.assign(SC.ride(T.S, 9, 'haem'), { w: {} })); go(5200);
+  check(told.length > 1 && told.every((x) => x[0] === rec.id && x[1] < slots && x[3] >= 0), `and tell it what they hung and took: ${told.length} times`);
+  rec.len = len + 3; go(3); check(W.twin === null, 'a part whose way is of another length is not believed');
+  T.hub.ways = { way() { throw new Error('x'); } }; T.M.onMsg(T.S.live); go(3); T.hub.ways = { way: () => 7 }; go(3); check(W.twin === null && warned.splice(0).every((x) => x.includes('Error: x')), 'nor junk; one that throws is named once'); T.M.dispose();
+}
+{
+  // a hall as full as the largest hive has one: fifteen arms at one line
+  const T = stand(), kinds = ['orrery', 'loom', 'spinneret', 'palate', 'orrery', 'frame', 'bellows', 'orrery', 'loom', 'frame', 'orrery', 'palate', 'loom', 'orrery', 'loom'], rail = T.S.plan.ways[0], y = T.S.floor;
+  T.hub.devices.devs.clear(); rail.pts = [[2, y + 9.3, 2.5, 1.5], [80, y + 9.3, 2.5, 1.5], [80, y + 9.3, 8.4, 1.5], [2, y + 9.3, 8.4, 1.5]]; rail.st = [];
+  const path = MV.fillet(rail.pts, true), Q = new Float64Array(8);
+  kinds.forEach((kind, i) => {
+    const pos = [5 + i * 5, y, 13], sx = pos[0] + 0.5 + (kind === 'spinneret' ? -1.2 : 1), key = pos.join(',');
+    T.hub.devices.devs.set(key, { key, kind, K: DV.kindDef(kind), id: 'g1:' + kind + ':' + i, pos, ox: pos[0] + 0.5, oy: y, oz: 13.5, cos: 1, sin: 0, occ: ['p'], pw: 0.9, seed: i, g: null });
+    let s = 0, b = 99; for (let q = 0; q < path.len; q += 0.1) { Q[0] = q; MV.pathAtQ(path, Q); const e = Math.hypot(Q[1] - sx, Q[3] - 8.4); if (e < b) { b = e; s = q; } }
+    rail.st.push({ id: 's' + i, s, dev: 'g1:' + kind + ':' + i, do: 'both', res: [], p: [sx, y, 8.4], arm: 'claw' });
+  });
+  T.M.onMsg(Object.assign({}, T.S.plan, { ways: [rail].concat(T.S.plan.ways.filter((w) => /belt|post/.test(w.id))) })); T.M.onMsg(T.S.live); T.M.buildNow(); T.step(300);
+  const H = T.M.hives.get('g1'); let tris = 0, draws = 0; const ms = [];
+  for (const [p, q] of [[[4, y + 3, 3], [60, y + 5, 11]], [[40, y + 3, 1], [40, y + 5, 11]], [[78, y + 6, 5], [20, y + 5, 11]], [[40, y + 2, 8], [70, y + 6, 11]]]) {
+    T.cam.position.set(...p); T.cam.lookAt(...q); T.step(60); for (let i = 0; i < 300; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); }
+    let n = 0, c = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const f = o.geometry.index.count / 3; c++; n += o.isInstancedMesh ? f * o.count : f; }); tris = Math.max(tris, n); draws = Math.max(draws, c);
+  }
+  ms.sort((a, b) => a - b); const have = H.arms.filter((x) => x.arm).length;
+  check(have === kinds.length && tris <= 60000 && draws <= 8, `${have} arms at one rail: ${Math.round(tris)} triangles in the fullest of four views, ${draws} draws`);
+  check(ms[1140] < 0.5 * (+process.env.SLOW || 1), `and ${ms[600].toFixed(3)} ms a frame, 95th percentile ${ms[1140].toFixed(3)} (budget 0.5)`);
+  T.M.dispose();
 }
 
 // ---------------------------------------------------------------------------------------------- 5. junk
