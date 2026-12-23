@@ -86,13 +86,13 @@ class Throatway(Kind):
 
     # ------------------------------------------------------------------------------------------------- where, and the record
     def body_at(self, dev, slot, n=None):
-        """On the car's low seat: a quarter of a metre behind the anchor's middle, towards the iris, facing the hall."""
+        """On the car's low seat: 0.22 m behind the anchor's middle, towards the iris, facing the hall."""
         sc = dev.get("sc")
         c = sc[slot] if isinstance(sc, list) and 0 <= slot < len(sc) and isinstance(sc[slot], (list, tuple)) else None
         a = c if c is not None else dev["a"]
         f = int(c[3]) if c is not None and len(c) > 3 else int(dev.get("f", 0) or 0)
         yaw = yaw_of(f)
-        return [a[0] + 0.5 + math.sin(yaw) * 0.25, a[1] + 0.42, a[2] + 0.5 + math.cos(yaw) * 0.25], yaw
+        return [a[0] + 0.5 + math.sin(yaw) * 0.22, a[1] + 0.42, a[2] + 0.5 + math.cos(yaw) * 0.22], yaw
 
     def st0(self, dev):
         return dict(ROW["st"])
@@ -505,7 +505,6 @@ class Throatway(Kind):
         if T_ is None and now - f_((pr.get("meet") or {}).get("t"), now) > 90.0:
             pr.pop("meet", None)                      # (a promise nobody rode on lapses)
         st["bleed"] = 1 if now - f_(pr.get("bled"), -1e9) < GH else 0
-        P.ensure_clues(H, hive, dev)                  # (the order of the three glyphs over the iris: the panel's own lock)
 
     def eco_units(self, hive, dev, res, occ):
         """The row's `eats` is a TRIP's price, taken at the launch: nothing by the hour."""
@@ -769,8 +768,8 @@ class Throatway(Kind):
                     bad_text="The last wheel spins free.")],
         override="Tear the hatch open", overload=True, hive_verbs=("unjam", "restart"),
         states={"coming": ("A car is coming", 1), "opened": ("Open", 0), "airing": ("Taking in air", 1), "closed": ("Closed", 1)},
-        cos=[Cos("tube", "color", "Glow along the tube", "#ffd890")],
-        presets={"Hive": {"tube": "#ffd890"}, "Bile": {"tube": "#d0f080"}},
+        cos=[Cos("glow", "color", "Glow along the tube", "#ffd890")],
+        presets={"Hive": {"glow": "#ffd890"}, "Bile": {"glow": "#d0f080"}},
         logs={"trip": "A capsule: {from} to {to}", "coast": "Pressure low: capsules coast", "coasted": "{name}'s car stopped here for want of breath",
               "climbs": "{name} climbed out alone", "jammed": "The iris jammed on its worn plates", "aired": "The hall's air let in to {name}",
               "turned": "{name}'s car turned aside", "bled": "The valve screamed and went quiet"},

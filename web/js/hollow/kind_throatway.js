@@ -75,7 +75,7 @@ function layBlades(m, k) {
 
 const KIND = {
   tier: 'standard', at: [0, 1.1, 0], far: true, batch: true, ownGlow: true,
-  seats: [seat(0, 0.42, 0.25)], pose: 'throatway',
+  seats: [seat(0, 0.42, 0.22)], pose: 'throatway',
   standin: { on: 'despair', off: 'despair', night: 'doze', mix: [['panic', 0.1], ['endure', 0.3]] },
   demo: { st: { dock: 2, ir: 0.25, pn: 0.8, lock: 0, bleed: 0, who: 1, clue: { wheels: [2, 0, 1] } }, st2: { dock: 1, ir: 0.25, pn: 0.8, lock: 0, bleed: 0, who: 1, clue: { wheels: [2, 0, 1] } }, occ: 1 },
   reads: ['dock', 'ir', 'pn', 'lock', 'bleed', 'who', 'clue'],
@@ -86,6 +86,8 @@ const KIND = {
   // (every point is before the ring and within reach of the station's stand, whichever side the generator put it)
   service: { meet: ['valve', [0.42, 1.2, -0.72]], free_capsule: ['lever', [0.3, 0.9, -0.8]], unjam: ['lever', [0.42, 0.9, -0.76]],
     goods: ['lift', [0.42, 0.8, -0.74], 'crate'], restart: ['valve', [0.38, 1.3, -0.74]] },
+  // (the mirrored station: its boxes and points mirrored with it)
+  layoutOf: (dev) => (dev.g && dev.g.var === 'hub_blood' ? MIRRORED : null),
   sound: { r: 18, fn: 'throatway' },
   variant: (dev) => (dev.g && dev.g.var === 'hub_blood' ? 'm' : ''),
 
@@ -262,6 +264,10 @@ const KIND = {
     v.breath.visible = v.breathDv.uI > 0.01 && who !== 2;
     v.breath.scale.x = 0.7 + 0.5 * s.puff; v.breath.position.y = 0.45 + 0.05 * run * Math.sin(dev.ph);
   },
+};
+const MIRRORED = {
+  pick: KIND.pick.map((b) => [-b[3], b[1], b[2], -b[0], b[4], b[5]]),
+  service: Object.fromEntries(Object.entries(KIND.service).map(([k, r]) => [k, [r[0], [-r[1][0], r[1][1], r[1][2]], ...r.slice(2)]])),
 };
 export default KIND;
 

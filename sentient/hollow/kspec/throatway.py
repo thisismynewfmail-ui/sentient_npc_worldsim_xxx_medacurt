@@ -42,8 +42,11 @@ ROW = dict(
          "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
     ],
     verbs={"free": "release", "equalise": "release", "reroute": "release", "vent": "sabotage", "wheels": "sabotage",
-           "goods": "loot", "air": "care", "speak": "care", "tap": "care", "unjam": "hive", "restart": "hive"},
-    effects={"vent": "line_zero:pneuma:0", "wheels": "lockout:2", "goods": "take:hoard"},
+           "goods": "loot", "air": "care", "speak": "care", "tap": "care", "unjam": "hive", "restart": "hive",
+           # (what the panel engine gives every table)
+           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"vent": "line_zero:pneuma:0", "wheels": "lockout:2", "goods": "take:hoard",
+             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up"},
     mind={
         "modes": ("curl", "count", "wedge", "call", "panic", "despair"),
