@@ -81,3 +81,5 @@ the builders before you found out; read it before you code and again before your
 runs/devkit/LESSONS.md items 1, 2 and 42 were CORRECTED and 50-59 are new; the handbook chapters 01, 02, 04, 05, 06 are there (03 when it appears). Read them and check this package against them. In short: stocks and knowledge are put by the kind's
 own work(), the settle books only lines, water and `eats`; a new tile has no `st.on` until its first stop (browser: `st.on !== false`; a rule `["dev.st.on","is",False]` is true on every new machine).
 If runs/<this package>/coordinator_look.md or from_kitm.md exists, it is binding for the repair round.
+
+## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.

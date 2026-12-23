@@ -18,3 +18,5 @@ Worktree .claude/worktrees/fp-d1-throatway, branch fp/d1-throatway, base factory
 ## Gates (2.0)
 - [ ] 1 registry  [ ] 2 kind runner  [ ] 3 panel + fuzz  [ ] 4 floor2  [ ] 5 minds2/lines/captive_mind
 - [ ] 6 cantor2/castes2  [ ] 7 client/people/devices/shaders  [ ] 8 words  [ ] 9 pictures read  [ ] 10 owncheck
+
+## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
