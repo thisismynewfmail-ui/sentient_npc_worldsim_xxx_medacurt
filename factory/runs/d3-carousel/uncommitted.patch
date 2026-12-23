@@ -1,0 +1,106 @@
+diff --git a/docs/hollow-kinds/carousel.md b/docs/hollow-kinds/carousel.md
+index 8dee8674..d707a2bc 100644
+--- a/docs/hollow-kinds/carousel.md
++++ b/docs/hollow-kinds/carousel.md
+@@ -12,32 +12,35 @@ What it learns of a woman decides which hall she goes to.
+ The factory's sorting brain, made visible. Every newcomer - and every captive again after three game days in rotation
+ (two in archive hives) - stands on one of six cradle-plates near the rim of a black disc six metres across. A mast of
+ vertebrae goes up through its middle and never turns; six long bone arms hang folded from the mast's crown, and each
+-unfolds only over a plate with a woman on it. The disc turns sixty degrees at a time, 6 swings a game hour (times the
++unfolds only over a plate with a woman on it: up over her head, down outside her, and then in to her hand or her face,
++and back the same way before the disc moves. A rail of bone runs from plate to plate. The disc turns sixty degrees at a time, 6 swings a game hour (times the
+ Lung's rhythm and the deck's power): six swings are one grading.
+ 
+ | station | what happens | what the hive reads |
+ |---|---|---|
+-| plate | the disc under her feet dips and settles | build |
++| plate | the treadle under her soles goes down two centimetres | build |
+ | lancets | five drops climb five glass threads | blood type, haemoglobin, platelets, titre, marrow |
+ | horn and grip | one long breath, one squeeze of a bulb | stamina, voice |
+ | bell | a clapper behind her says when it likes | nerve |
+ | pane | lines of light on glass beside her | mind; the anatomy study |
+-| bander | a soft bracelet over her sleeve | her place in the Tally |
++| bander | a soft bracelet over her sleeve, a small light on it | her place in the Tally |
+ 
+ A reading is as sure as the dial and the dwell that took it. Where it is too unsure the Cantor takes the middle of all
+-women instead. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
++women instead. Out of the world her own record is opened once, when the grading ends; until it has been, her entry is
++marked unsure and nothing is guessed. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
+ 
+ ## The chain behind it
+ 
+ Climbers on the Endless Stair turn the line shaft; the shaft turns the disc. Under a torque of 0.3 the disc moves at a
+ third of the pace, and only with a Keeper leaning on the long lever at its edge (chore `turn`); in the player's sight with no Keeper
+-there it stands. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
++there it stands. The finished bands stand on a horn at the bed's near edge, as many as the tray holds. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
+ subject a reflex (only if the bell rang for her) and a line of anatomy (only if the pane was lit).
+ 
+ ## What she can do
+ 
+ Falter: shallow breath, a slack grip, a stare at the wrong lamp. Stamina, voice and nerve then read low, times
+-(1 - 0.35 falter), and she goes somewhere gentler. A second reading that disagrees with the first is noted in her entry.
++(1 - 0.35 falter), and she goes somewhere gentler. A reading that disagrees with the last sure one is noted in her entry.
++While the floor spares her she rides on and no arm comes to her.
+ Women on neighbouring plates whisper it to each other over the rail. Her other modes: endure, watch, plead, panic.
+ 
+ ## What a player can do
+@@ -50,7 +53,8 @@ Women on neighbouring plates whisper it to each other over the rail. Her other m
+ * **Cloud** her entry: the hive no longer trusts what it knew of her. **Jam** the empty wheel: nobody in the hive is
+   graded until a Wright has cleared it. **Take a band:** a spare, four a game day.
+ 
+-Clues: beads of amber at the pawl are the lock, red ones a jam; the bell's clapper hangs wrapped when it is muted; the
++Clues: a ring of amber round the ratchet is the lock; an ember under a raised pawl, with every arm stuck half out, a
++jam; arms folded tight mean it is switched off, arms hanging slack that it has no power; the bell's clapper hangs wrapped when it is muted; the
+ seam under the rim is the deck's power; a slow, even swing means somebody is pushing.
+ 
+ ## Where and how
+@@ -79,13 +83,14 @@ replaces the Maw's burned mark in every hive (never a burn; an old mark fades wi
+ | places | 6, pose `carousel`; not counted as room for captives |
+ | release | "Lower her plate" |
+ | power | 0.01 a place at work, let go second when a deck runs short |
+-| makes a game hour | ledger 1, grade 1, census 1, towndust 0.2, reflex 0.04, anatomy 0.06 |
++| makes a game hour | ledger 1, grade 1, census 1 |
++| makes once from each new woman | towndust 0.2, reflex 0.04 (bell heard), anatomy 0.06 (pane lit) |
+ | uses a game hour | torque 0.3 |
+ | holds | a tray of census 12 |
+ | wanted most by | the transport doctrine |
+ 
+-How the rates are read: a woman graded: an entry in the ledger, a grade, a band; town-dust a newcomer, reflex and
+-anatomy a new subject. Under torque 0.3 a Keeper turns it at a third of the pace.
++How the rates are read: a woman graded: an entry in the ledger, a grade, a band. She leaves for a gate once the entry of
++this visit is written (`ledger.fin`); an older entry is only why she came. Under torque 0.3 a Keeper turns it at a third of the pace.
+ 
+ The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+ 
+@@ -98,6 +103,9 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
+ | `pane` | 0 | the lantern pane lit |
+ | `jam` | 0 | the ratchet jammed |
+ | `lock` | 0 | the ratchet locked |
++| `cuf` | 0 | the plates whose cuffs hang open (6 bits) |
++| `ban` | 0 | the women whose bracelet has its light (6 bits) |
++| `mag` | 0 | whole bands on the bander's stack, 0..12 |
+ 
+ Its files: `sentient/hollow/kspec/carousel.py`, `sentient/hollow/dev_carousel.py`, `sentient/hollow/klines/carousel.py`,
+ `web/js/hollow/kind_carousel.js`, `web/js/hollow/pose_carousel.js`, `tests/kinds/carousel.py`. The design: plan.md
+diff --git a/web/js/hollow/kind_carousel.js b/web/js/hollow/kind_carousel.js
+index ac5077dd..7e14b615 100644
+--- a/web/js/hollow/kind_carousel.js
++++ b/web/js/hollow/kind_carousel.js
+@@ -31,7 +31,7 @@ const REST = [[0, 2.66, 1.2], [0.1, 2.58, 1.28], [-0.08, 2.72, 1.16], [0.04, 2.6
+ const HIGH = [2.66, 3.0, 2.82, 2.64, 3.0, 2.72], VIA = [[0, 0.34], [1.2, 0.12], [0.62, -1.02], [0, 0.82], [-1.26, -0.24], [1.2, 0.02]];
+ // where an instrument stands from her right wrist: the cup under her fingertips, the clamp round the sleeve. WRIST: a woman of
+ // 1.67 m, for whom WORK is written
+-const AT_CUP = [0.52, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
++const AT_CUP = [0.56, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
+ const GOES = [LANCET, BAND, HORN], REACH = new Float32Array([...AT_CUP, 0.3, ...AT_BAND, 0.28, 0, 0, 0, 0]);      // (the last of each: how far outside it comes down)
+ const PAWL = 18, WRAP = 19, BULB = 20;
+ const PANE_AT = [0.2, -0.52, -0.2], PANE_YAW = -0.95, PW = 0.27, PH = 0.37;      // the pane's middle from its arm's tip, its turn, its half sizes
+@@ -89,7 +89,7 @@ function plate(q, k, bone, chitin) {
+   for (const [y, r, w] of far ? [[0.5, 0.53, 0.05], [1.06, 0.49, 0.05]] : [[0.44, 0.54, 0.046], [0.8, 0.51, 0.05], [1.2, 0.51, 0.04]]) rib(y, r, w);
+   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.58], [0, 0.95, 0.52], [0, 1.36, 0.6], [0, 1.68 + tall, 0.82]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
+   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
+-  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.78, 0.41], [s * 0.135, 0.92, PAD], [s * 0.145, 1.1, PAD + 0.05], [s * 0.16, 1.28, 0.49]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
++  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.02], [s * 0.155, 1.14, 0.46]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
+   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
+   put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
+   if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
