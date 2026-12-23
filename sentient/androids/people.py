@@ -21,8 +21,10 @@ from ..ai import actions as A
 from ..core.rng import hash64
 from ..world import blocks as B
 from . import HEAD, PART, is_android
+from . import bond as BD
 from . import machines as MC
 from . import persona as AP
+from . import pronoun as PN
 from .devices import PUBLIC
 
 SAY = {
@@ -35,16 +37,16 @@ SAY = {
     },
     "curious": {
         "whole": ["Do you dream? They say you don't.", "Are you all the same one?", "What's it like, being you?", "Do you get tired of standing?"],
-        "head": ["Is it - is it looking at me?", "Say something! Go on.", "How does it talk without lungs?"],
-        "machine": ["Is there somebody in that?", "It followed me with its eyes.", "Ask it something. Ask it who won the war."],
+        "head": ["Is [it] - is [it] looking at me?", "Say something! Go on.", "How does [it] talk without lungs?"],
+        "machine": ["Is there somebody in that?", "[It] followed me with [its] eyes.", "Ask [im] something. Ask [im] who won the war."],
         "worn": ["That arm's not from the same one, is it?", "You can see right into it."],
     },
     "cold": {
-        "whole": ["Move, toaster.", "Don't stand there. Somebody's paying for that floor.", "Tell it to fetch something.", "It's not a person, stop saying please.",
+        "whole": ["Move, toaster.", "Don't stand there. Somebody's paying for that floor.", "Tell [im] to fetch something.", "[It's] not a person, stop saying please.",
                   "They take the work and they don't even spend the money."],
-        "head": ["Somebody's dropped a head.", "Mind where you put your foot.", "Bin's over there.", "Don't touch it, it'll want something."],
-        "machine": ["Creepy thing.", "I wish they'd turn its face round.", "It's a lamp. You don't talk to a lamp."],
-        "worn": ["That one's for the press.", "Look at the state of it.", "Two more winters. If that."],
+        "head": ["Somebody's dropped a head.", "Mind where you put your foot.", "Bin's over there.", "Don't touch [im], [it'll] want something."],
+        "machine": ["Creepy thing.", "I wish they'd turn [its] face round.", "[It's] a lamp. You don't talk to a lamp."],
+        "worn": ["That one's for the press.", "Look at the state of [im].", "Two more winters. If that."],
     },
 }
 
@@ -111,7 +113,7 @@ class Notice(A.Action):
             now = ctx.now()
             from . import recall as RC
             self.new = RC.remark(ctx, n, o, tn, now)          # (it is not as it was when they last looked: that is what they say)
-            ctx.say(n, self.new[0] if self.new else random.choice(SAY[tn][what]))
+            ctx.say(n, PN.say(self.new[0] if self.new else random.choice(SAY[tn][what]), o))
             v = {"warm": 0.22, "curious": 0.05, "cold": -0.2}[tn]
             n.mind.adjust(o.id, like=v * 0.4, familiarity=0.05)
             n.mind.remember(now, "android", {"warm": "I stopped to talk to %s, who is an android", "curious": "I had a good look at %s, an android",
@@ -190,7 +192,7 @@ class Upright(A.Action):
         now = ctx.now()
         if not self.said and self.t > 0.8:
             self.said = True
-            ctx.say(n, random.choice(SAY["warm"]["head"]))
+            ctx.say(n, PN.say(random.choice(SAY["warm"]["head"]), o))
         if self.t > 3.0:
             m = ctx.s.androids
             fx, fz = -math.sin(n.yaw), -math.cos(n.yaw)
@@ -237,7 +239,7 @@ class KickHead(A.Action):
             n.mind.needs["fun"] = min(1.0, n.mind.needs["fun"] + 0.2)
             n.mind.remember(now, "android", "we kicked an old head about", o.id, None, 0.2, 0.3, tags=["android"])
             if random.random() < 0.6:
-                ctx.say(n, random.choice(["Goal!", "Ha! Look at it go!", "It squeaked!", "Here - to me!", "Shut up, tin."]))
+                ctx.say(n, PN.say(random.choice(["Goal!", "Ha! Look at [im] go!", "[It] squeaked!", "Here - to me!", "Shut up, tin."]), o))
             ctx.witness(list(o.pos), "cruelty", n.id, o.id)
             self.goes -= 1
             if self.goes <= 0:
@@ -299,6 +301,7 @@ class Scavenge(A.Action):
                 m._sync(o)
                 n.held = HEAD
                 if own == ctx.s.player.id or own is None:
+                    BD.given_up(o, n.id, ctx.now())
                     o.ad["own"] = n.id
                 if not o.body.unconscious:
                     o.mind.feel("fear", 0.7, n.id, "somebody has put me in a sack", None, now)
@@ -323,6 +326,7 @@ class Scavenge(A.Action):
                     if it and it.get("aid") == o.id:
                         n.inv.slots[i] = None
                 n.wallet = n.wallet + 60.0
+                BD.given_up(o, "shop:%s" % self.kw.get("key"), ctx.now())
                 o.ad["own"] = "shop:%s" % self.kw.get("key")
                 o.ad["carried"] = None
                 AP.hist(o, now, "sold to a recycler by %s" % n.d["first"])
@@ -330,7 +334,7 @@ class Scavenge(A.Action):
                     m.works.shelve(e, o)
                 else:
                     m.put(o, [n.pos[0], n.pos[1] + 0.5, n.pos[2]], how="dropped")
-                ctx.say(n, random.choice(["One head. It talks, so I want the talking price.", "Weigh that.", "Found it. Nobody was using it."]))
+                ctx.say(n, PN.say(random.choice(["One head. [It] talks, so I want the talking price.", "Weigh that.", "Found [im]. Nobody was using [im]."]), o))
                 return "done"
             return "run"
         return "done"
@@ -354,13 +358,13 @@ TO_IT = {
              "head_still": ["I'm sorry. It has to go through you, they said."], "head_threnody": ["I'll play it softly. I'll play it as softly as it goes."], "head_trough": ["Is it - are you allowed to say?"],
              "head_tank": ["Hello, you. Which one's the Admiral?"], "head_confessor": ["Are you there? ...Of course you are."], "head_beer": ["Usual, please, {who}. And whatever oil you're having."],
              "head_toaster": ["Morning, {who}. One, if it's no trouble."], "head_boiler": ["Oh, bless you. Is it awful in there?"], "head_hatstand": ["That one suits you."], "head_planter": ["Oh, you've come out beautifully."]},
-    "curious": {"any": ["Does it - do you - mind?", "Is it always the same one in here?", "Which bit do I talk to?", "Go on, then. Show me."],
-                "head_teller": ["How does it know? How do you know?"], "head_chess": ["They say nobody's beaten it. They say somebody did, once."], "head_tank": ["Can it breathe? Does it have to?"], "head_organ": ["Is it the pipes or is it you?"]},
-    "cold": {"any": ["Come on, come on.", "Is this thing on?", "Just do it. Don't talk.", "It takes your money and it looks at you."],
+    "curious": {"any": ["Does [it] - do you - mind?", "Is it always the same one in here?", "Which bit do I talk to?", "Go on, then. Show me."],
+                "head_teller": ["How does [it] know? How do you know?"], "head_chess": ["They say nobody's beaten it. They say somebody did, once."], "head_tank": ["Can [it] breathe? Does [it] have to?"], "head_organ": ["Is it the pipes or is it you?"]},
+    "cold": {"any": ["Come on, come on.", "Is this thing on?", "Just do it. Don't talk.", "[It] takes your money and [it] looks at you."],
              "head_fountain": ["I'm not putting my mouth near that. ...Oh, all right."], "head_striker": ["Watch this. WATCH this.", "Keep your chin up! Ha!"], "head_beer": ["Less chat, more beer."], "head_toaster": ["Oi. Toaster. Ha!"],
-             "head_merry": ["Go on, laugh. LAUGH.", "It's broken. Hit it."], "head_dreadful": ["Budge up, let me see her face.", "It does the door bit now. Watch."], "head_saint": ["Go on, then. Cry."], "head_understudy": ["You're not him. ...Do the voice, though."],
-             "head_trophy": ["Ha! It got me again."], "head_still": ["Take it out. I don't care what else comes with it."], "head_trough": ["Don't tell me. Just fill it."],
-             "head_mirror": ["I didn't ask for an opinion."], "head_boiler": ["At least it's good for something."], "head_tank": ["Ugly fish, that one."], "head_confessor": ["It's only a machine. That's why I can tell it."]},
+             "head_merry": ["Go on, laugh. LAUGH.", "It's broken. Hit it."], "head_dreadful": ["Budge up, let me see her face.", "[It] does the door bit now. Watch."], "head_saint": ["Go on, then. Cry."], "head_understudy": ["You're not him. ...Do the voice, though."],
+             "head_trophy": ["Ha! [It] got me again."], "head_still": ["Take it out. I don't care what else comes with it."], "head_trough": ["Don't tell me. Just fill it."],
+             "head_mirror": ["I didn't ask for an opinion."], "head_boiler": ["At least [it's] good for something."], "head_tank": ["Ugly fish, that one."], "head_confessor": ["It's only a machine. That's why I can tell it."]},
 }
 # ... and what one is doing while it does what it does
 WAY = {"head_fountain": ("drink", None, 3.4), "head_vendor": ("reach", None, 3.0), "head_beer": ("drink", None, 6.0), "head_range": ("eat", None, 5.0), "head_toaster": ("eat", None, 4.0), "head_mirror": ("dress", None, 5.0), "head_mender": ("idle", None, 5.0),
@@ -421,7 +425,7 @@ class Use(A.Action):
             self.said = True
             if random.random() < 0.62:
                 p = TO_IT[tone(n, regard(n))]
-                ctx.say(n, random.choice(p.get(self.k) or p["any"]).replace("{who}", o.d["first"]))
+                ctx.say(n, PN.say(random.choice(p.get(self.k) or p["any"]).replace("{who}", o.d["first"]), o))
             o.look = ("ent", n.id)
         if self.t > 1.5:
             n.anim = anim
@@ -613,7 +617,7 @@ def candidates(br, ctx, n, out, add, sch):
     if fear > 0.5:
         return
     from . import recall as RC
-    if now >= getattr(n, "recall_t", 0.0):
+    if getattr(n, "_claim", None) or now >= getattr(n, "recall_t", 0.0):
         n.recall_t = now + random.uniform(1.5, 3.0)
         if RC.candidates(ctx, n, add, now) or RC.remarks(ctx, n, now):
             return

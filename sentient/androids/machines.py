@@ -21,6 +21,7 @@ Fields of a kind:
 from ..core.rng import clamp
 from ..world import blocks as B
 from . import catalog as K
+from . import pronoun as PN
 from .device_table import DEVICES
 
 KINDS = {
@@ -74,15 +75,15 @@ def art(kind):
 
 # what a machine does, and what it says on its button (the browser's android window shows them: manager.menu)
 FUNCTIONS = {
-    "cortex_terminal": (("find", "Ask it to look somebody up"), ("market", "Open the exchange"), ("news", "Ask what the town is saying")),
-    "cortex_server": (("collect", "Collect what it has earned"), ("ease", "Give it an hour's rest"),),
-    "head_lamp": (("seen", "Ask what it has seen"),),
+    "cortex_terminal": (("find", "Ask [im] to look somebody up"), ("market", "Open the exchange"), ("news", "Ask what the town is saying")),
+    "cortex_server": (("collect", "Collect what [it] has earned"), ("ease", "Give [im] an hour's rest"),),
+    "head_lamp": (("seen", "Ask what [it] has seen"),),
     "head_plinth": (("tell", "Ask about the old days"),),
-    "head_sign": (("pitch", "Have it say something else"),),
+    "head_sign": (("pitch", "Have [im] say something else"),),
     "head_turnstile": (("log", "Ask who has gone by"),),
     "head_vendor": (("drink", "Buy a drink (3)"), ("snack", "Buy something to eat (4)")),
     "head_jukebox": (("sing", "Put a coin in (1)"),),
-    "head_scarecrow": (("seen", "Ask what it has seen"),),
+    "head_scarecrow": (("seen", "Ask what [it] has seen"),),
     "head_intercom": (("log", "Ask who has called"),),
 }
 FUNCTIONS.update({_k: _d["fn"] for _k, _d in DEVICES.items()})
@@ -142,7 +143,7 @@ def skill(kind, n):
 def client():
     """What the browser needs of the machines (App.registry)."""
     return [{"k": k, "id": BLOCK.get(k), "label": d["label"], "at": list(d["at"]), "light": bool(d.get("light")),
-             "fn": [[a, b] for a, b in FUNCTIONS.get(k, ())]} for k, d in KINDS.items()]
+             "fn": [[a, PN.say(b, "basic")] for a, b in FUNCTIONS.get(k, ())]} for k, d in KINDS.items()]
 
 
 __all__ = ["KINDS", "DEVICES", "ORDER", "FUNCTIONS", "BLOCK", "KIND_OF", "tile", "neck", "yaw_of", "skill", "client", "right_of", "K"]

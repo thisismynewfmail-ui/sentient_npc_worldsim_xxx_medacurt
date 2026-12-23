@@ -34,6 +34,7 @@ from . import lines as X
 from . import machines as MC
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from . import station as ST
 from .kin_lines import WORDS
 from .people import Release
@@ -311,7 +312,7 @@ FELT = {
     "newdress": (("joy", .2, .15, "{who} has something new on"), ("pride", .4, .35, "{me} liked what I have on"), .03, .07),
     "mended": (("joy", .3, .3, "{who} has been mended"), ("contentment", .3, .3, "{me} said I look well"), .03, .06),
     "owner": (("curiosity", .3, .0, "{who} is {owner}'s now"), ("sadness", .15, -.05, "{me} asked whose I am"), .02, .03),
-    "waited": (("sadness", .4, -.3, "{who} said they would come, and did not"), ("shame", .5, -.35, "I did not go to {me} when I had said I would"), -.03, .03),
+    "waited": (("sadness", .4, -.3, "{who} said [they] would come, and did not"), ("shame", .5, -.35, "I did not go to {me} when I had said I would"), -.03, .03),
     "dark": (("fear", .5, -.7, "I stood in front of {who}, in {mach}, and could do nothing"), ("gratitude", .5, .4, "{me} stopped. Nobody stops"), .1, .25),
     "mach": (("sadness", .25, -.15, "I kept {who} company, in {mach}"), ("joy", .4, .45, "{me} stood with me for a while"), .06, .16),
     "mach_want": (("hope", .2, .1, "I would not mind being {mach}"), ("pride", .3, .2, "{me} would like to be what I am"), .04, .05),
@@ -335,9 +336,9 @@ FELT = {
     "small_other": (("fear", .3, -.35, "they have put {who} on a {small}"), ("shame", .4, -.2, "{me} could tell I used to be taller"), .05, .05),
     "iron": (("fear", .35, -.1, "{who} is very large, and was built for it"), ("sadness", .2, -.1, "{me} was afraid of me"), .02, .03),
     "wreck": (("sadness", .35, -.25, "{who} is coming to pieces"), ("gratitude", .3, .2, "{me} asked when somebody last looked at me"), .05, .12),
-    "wreck_me": (("envy", .35, -.25, "{who} hasn't a scratch on them"), ("fear", .3, -.25, "{me} was like me once"), .0, .04),
+    "wreck_me": (("envy", .35, -.25, "{who} hasn't a scratch on [them]"), ("fear", .3, -.25, "{me} was like me once"), .0, .04),
     "snob": (("pride", .15, .0, "I didn't trouble with {who}"), ("anger", .35, -.3, "{me} looked down on me"), -.04, -.14),
-    "flat_ask": (("curiosity", .3, .15, "I asked {who} where it goes, when they are shouted at"), ("sadness", .25, .1, "{me} wanted to know what crying is for"), .06, .09),
+    "flat_ask": (("curiosity", .3, .15, "I asked {who} where it goes, when [they] [are] shouted at"), ("sadness", .25, .1, "{me} wanted to know what crying is for"), .06, .09),
     "friend": (("joy", .45, .45, "I saw {who}"), ("joy", .45, .45, "I saw {me}"), .05, .05),
     "foe": (("anger", .25, -.25, "I had to look at {who}"), ("anger", .25, -.25, "{me} was short with me"), -.03, -.04),
     "hello": (("contentment", .12, .1, "I met {who}, who is one of us"), ("contentment", .12, .1, "I met {me}, who is one of us"), .04, .04),
@@ -456,9 +457,13 @@ class Kin:
         for i, k in (n.d.get("kin") or {}).items():
             if k.get("wait") and now > k["wait"] + 0.45 * DAY:
                 k["wait"], k["missed"] = None, int(k.get("missed") or 0) + 1
-                n.mind.feel("sadness", 0.4, i, "they said they would come", None, now)
+                n.mind.feel("sadness", 0.4, i, "%s said %s would come" % (self.mgr.name_of(i), self._they(i)), None, now)
                 n.mind.adjust(i, trust=-0.12)
-                n.mind.remember(now, "kin", "%s said they would come, and did not" % self.mgr.name_of(i), i, None, -0.45, 0.6, tags=["android", "kin"])
+                n.mind.remember(now, "kin", "%s said %s would come, and did not" % (self.mgr.name_of(i), self._they(i)), i, None, -0.45, 0.6, tags=["android", "kin"])
+
+    def _they(self, i):
+        o = self.mgr.active.get(i)
+        return "she" if o is not None and (PN.she(o) if is_android(o) else o.sex == "f") else "he" if o is not None and not is_android(o) else "they"
 
     # ------------------------------------------------------------------ what is said, in order
     def talk(self, a, b, start=None):
@@ -529,8 +534,9 @@ class Kin:
         for x, y, (e, s, v, t), like in ((a, b, f[0], f[2]), (b, a, f[1], f[3])):
             e = FEELS.get(e, e)
             fl = 0.35 + 0.65 * min(1.2, K.CLASS[x.ad["cls"]]["feel"])
-            x.mind.feel(e, s * fl, y.id, t.format_map(kw), None, now)
-            x.mind.remember(now, "kin", t.format_map(kw), y.id, [round(p) for p in x.pos], v, 0.25 + 0.55 * abs(v), tags=["android", "kin"])
+            t = PN.say(t.format_map(kw), y)
+            x.mind.feel(e, s * fl, y.id, t, None, now)
+            x.mind.remember(now, "kin", t, y.id, [round(p) for p in x.pos], v, 0.25 + 0.55 * abs(v), tags=["android", "kin"])
             x.mind.adjust(y.id, like=like, trust=like * 0.7, familiarity=0.09)
             x.mind.needs["social"] = min(1.0, x.mind.needs.get("social", .5) + 0.12)
         if q[0] == "same_own":
@@ -638,9 +644,9 @@ class Kin:
         self.m.look_changed(y)
         self.m._item_show(y)
         y.mind.feel("gratitude", 0.9, x.id, "%s gave me a %s" % (x.d["first"], w), None, now)
-        y.mind.remember(now, "gift", "%s took off their %s and gave it to me" % (x.d["first"], w) if i is None else "%s gave me a %s to wear" % (x.d["first"], w), x.id, [round(v) for v in y.pos], 0.9, 0.9, tags=["android", "kin", "gift"])
+        y.mind.remember(now, "gift", PN.say("%s took off [their] %s and gave it to me", x) % (x.d["first"], w) if i is None else "%s gave me a %s to wear" % (x.d["first"], w), x.id, [round(v) for v in y.pos], 0.9, 0.9, tags=["android", "kin", "gift"])
         y.mind.adjust(x.id, like=0.35, trust=0.25)
-        x.mind.feel("joy", 0.4, y.id, "it looked well on them", None, now)
+        x.mind.feel("joy", 0.4, y.id, PN.say("it looked well on [them]", y), None, now)
         x.mind.remember(now, "gift", "I gave %s my %s" % (y.d["first"], w), y.id, [round(v) for v in x.pos], 0.45, 0.6, tags=["android", "kin", "gift"])
         x.mind.adjust(y.id, like=0.12)
         self.count["gifts"] += 1
@@ -755,7 +761,7 @@ class Kin:
         else:
             yield 0.6
             from .people import regard
-            mgr.say(o, random.choice(["Did they? ...Tell them thank you.", "Well. Tell them I'm keeping well.", "That's - give me a moment.", "Say I'll come by."] if regard(o) > 0.05 else ["From the - from the lamp? Right.", "It sends messages now, does it."]))
+            mgr.say(o, random.choice(["Did you? ...Say thank you from me.", "Well. Say I'm keeping well.", "That's - give me a moment.", "Say I'll come by."] if regard(o) > 0.05 else ["From the - from the lamp? Right.", "It sends messages now, does it."]))
             yield 1.6
 
     # ------------------------------------------------------------------ asked, by a person
@@ -795,7 +801,7 @@ class Kin:
             c = k.get("c") or {}
             what = MC.art(c["m"]) if c.get("m") else an(RIGS[c["r"]]["label"].lower()) if c.get("r") in RIGS else "only a head" if c.get("f") in ("head", "bust") else "on a " + small_word(c["ch"]) if c.get("ch") else "in one piece"
             li = r.get("like", 0.0)
-            out.append([abs(li) + 0.3 * bool(k.get("due") or k.get("wait")), [self.mgr.name_of(i), i, "dear to it" if li > 0.55 else "a friend" if li > 0.28 else "can't abide them" if li < -0.35 else "wary of them" if li < -0.12 else "known to it",
+            out.append([abs(li) + 0.3 * bool(k.get("due") or k.get("wait")), [self.mgr.name_of(i), i, PN.say("dear to [im]", n) if li > 0.55 else "a friend" if li > 0.28 else "can't abide them" if li < -0.35 else "wary of them" if li < -0.12 else PN.say("known to [im]", n),
                         what if sm.get("alive") else "gone", max(0, int((self.mgr.now() - k["t"]) / DAY)), "is to go and see them" if k.get("due") else "is waiting for them" if k.get("wait") else ""]])
         return [q[1] for q in sorted(out, key=lambda q: -q[0])[:6]]
 
@@ -916,11 +922,11 @@ class KinVisit(_To):
                 yield kin.say(n, o, "k_visit", news=_news(n, ctx))
                 yield 0.3
                 yield kin.say(o, n, "kr_visit")
-            o.mind.feel("joy", 0.7, n.id, "%s came, as they said" % n.d["first"], None, now)
+            o.mind.feel("joy", 0.7, n.id, PN.say("%s came, as [they] said", n) % n.d["first"], None, now)
             o.mind.feel("gratitude", 0.5, n.id, "%s came" % n.d["first"], None, now)
             o.mind.emotions["loneliness"] = o.mind.emotions.get("loneliness", 0.0) * 0.3
             o.mind.adjust(n.id, like=0.14, trust=0.16 if not late else 0.05, familiarity=0.1)
-            o.mind.remember(now, "kin", "%s came to see me, as they had said they would" % n.d["first"], n.id, [round(v) for v in o.pos], 0.75, 0.75, tags=["android", "kin"])
+            o.mind.remember(now, "kin", PN.say("%s came to see me, as [they] had said [they] would", n) % n.d["first"], n.id, [round(v) for v in o.pos], 0.75, 0.75, tags=["android", "kin"])
             n.mind.feel("contentment", 0.4, o.id, "I went, as I said", None, now)
             n.mind.adjust(o.id, like=0.08, familiarity=0.08)
             n.mind.remember(now, "kin", "I went to see %s, in %s" % (o.d["first"], mach_word(o)), o.id, [round(v) for v in o.pos], 0.35, 0.5, tags=["android", "kin"])
@@ -984,7 +990,7 @@ def candidates(n, ctx, add, now, sch=None):
         if now - w[3] > 1.5 * DAY or o is not None and not o.alive:
             n.ad["words"].remove(w)
         elif o is not None and math.dist(o.pos, n.pos) < 190.0 and not o.sleeping:
-            add(0.75 + 0.5 * slack + (0.35 if w[1] == n.ad.get("own") else 0.0), KinWord, "I said I'd tell them", target=o.id)
+            add(0.75 + 0.5 * slack + (0.35 if w[1] == n.ad.get("own") else 0.0), KinWord, "I said I'd pass it on", target=o.id)
             break
     # --- somebody who is waiting
     for i, k in (n.d.get("kin") or {}).items():
@@ -1009,7 +1015,7 @@ def candidates(n, ctx, add, now, sch=None):
                 bad = max(0.0, -ST.felt(o, "m:" + at["m"])[0]) + (0.35 if (MC.DEVICES.get(at["m"]) or {}).get("dark") else 0.0)
                 w = 0.75 * bad + 0.7 * (n.mind.rel.get(i) or {}).get("like", 0.0) + 0.5 * emp_of(n) - 0.8 * gov
                 if w > 0.72 and not ctx.guards_near(n) and random.random() < 0.45:
-                    add(1.15 + 0.3 * w, KinFree, "I'm not leaving them in there another night", target=i, cell=tuple(at["p"]))
+                    add(1.15 + 0.3 * w, KinFree, PN.say("I'm not leaving [them] in there another night", o), target=i, cell=tuple(at["p"]))
                     return
     # --- whoever is about (and having thought of it, it goes on wanting to for a little)
     want = n.__dict__.get("_kin_want")
@@ -1040,7 +1046,8 @@ def candidates(n, ctx, add, now, sch=None):
             best = (w, o, L[0][0])
     if best and best[0] > 0.28:
         n._kin_t = now + random.uniform(18.0, 50.0)
-        why = {"part_mine": "That's mine", "gone": "They don't know me", "out": "They're out", "in": "What are they doing in there", "twin": "That's my face", "stolen_us": "I know who that is"}.get(best[2], "One of us")
+        why = {"part_mine": "That's mine", "gone": "[They] [don't] know me", "out": "[They're] out", "in": "What [are] [they] doing in there", "twin": "That's my face", "stolen_us": "I know who that is"}.get(best[2], "One of us")
+        why = PN.say(why, best[1])
         w = (0.45 + 0.55 * min(1.6, best[0])) * (0.55 + 0.45 * slack)
         n._kin_want = (best[1].id, w, why, now + 24.0, now)
         add(w, KinMeet, why, target=best[1].id)

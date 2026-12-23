@@ -19,6 +19,7 @@ from . import catalog as K
 from . import lines as X
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from .person import AndroidNPC
 
 
@@ -112,6 +113,21 @@ def instead(br, ctx, n, act):
     except Exception:
         errors.report("whose an android is", who=n.id)
         return act
+
+
+def knows_better(mgr, n, held, now):
+    """Somebody held in something asks one that is the player's for help (ai/display_mind.py respond).  True: it has answered as one does
+    that belongs to whoever put them there - and that is all that comes of it."""
+    from . import bond
+    if not is_android(n) or not bond.kept(n, mgr):
+        return False
+    soft = K.CLASS[n.ad["cls"]]["feel"] * n.phen["temper"].get("empathy", .4) > 0.3
+    AP.say(mgr, n, "kb_soft" if soft else "kb_plain", force=True, who=held.d["first"], owner=mgr.name_of(n.ad["own"]))
+    n.look = ("ent", held.id)
+    n.mind.feel("guilt", 0.3 if soft else 0.05, held.id, "%s asked me, and I know better" % held.d["first"], None, now)
+    held.mind.feel("sadness", 0.2, n.id, "%s could reach the switch, and would not" % n.d["first"], None, now)
+    held.mind.adjust(n.id, trust=-0.05)
+    return True
 
 
 def human(br, ctx, n, out, add, sch):
@@ -317,7 +333,7 @@ def detail(mgr, nid, n):
     try:
         st = m.menu.state(n)
         st.pop("app", None)
-        return {"android": st}
+        return {"android": st, "sex": "f" if PN.she(n) else "none"}          # (n.sex is what asks after kin and children: nobody's business here)
     except Exception:
         errors.report("inspecting an android", who=nid)
         return {}

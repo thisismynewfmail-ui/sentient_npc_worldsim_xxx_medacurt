@@ -19,46 +19,47 @@ from . import errand as ER
 from . import kin as KN
 from . import machines as MC
 from . import persona as AP
+from . import pronoun as PN
 
 DAY = 1200.0
 
 SAID = {
     "lost": {"warm": ["Hang on - didn't you have {part}? Who did that to you?", "Oh, love. They've had {part} off you.", "You had {part}, {ago}. I'm sure you did. I remember thinking, what nice - who did this?"],
-             "curious": ["It had {part}, {ago}. I'm sure it had.", "Does it get used to that, d'you think? Being without {part}?"], "cold": ["There's less of it every time.", "Spares. That's all it's for, now."]},
-    "gained": {"warm": ["You've got {a_part}! Look at you!", "Somebody's been good to you. {A_part}, and all!"], "curious": ["That's never the {part} it came with.", "They bolt on, do they? Just like that?"], "cold": ["Waste of a good {part}."]},
-    "in": {"warm": ["Wait. I know you. You used to - what are you doing in there?", "That's {who}. That's {who}, that used to hold the door for me. They've made them {mach}."], "curious": ["Isn't that the one that used to walk about?", "I had a conversation with that. Stood up, it was. And now it's {mach}."],
-           "cold": ["Ha. Found something it's good for.", "Quieter there, anyway."]},
-    "out": {"warm": ["You're down from there! Good. Good. I never liked to walk past.", "Is that - you were {mach}! Look at you, out in the air!"], "curious": ["I'm sure that was {mach}, {ago}.", "Do they miss it, do you think?"], "cold": ["Who let that out?", "Now where am I supposed to look for the light?"]},
-    "newdress": {"warm": ["That's a pretty {dress}. Did you pick it?", "Don't you look smart!"], "curious": ["Somebody's dressed it up.", "Does it know it's wearing that?"], "cold": ["Mutton dressed as lamp.", "My sister hasn't a {dress} like that."]},
-    "mended": {"warm": ["They've put you right! Oh, that's better. That's much better.", "There's not a mark on you! Who's looking after you?"], "curious": ["Comes up like new, doesn't it."], "cold": ["Throwing good money after it."]},
-    "chassis": {"warm": ["They've put you on a {small}. I'm - I don't know what one says. I'm sorry.", "{who}? Is that you, down there?"], "curious": ["That's the shop-girl's head. On a {small}. Well, I never."], "cold": ["Best use I've seen for it."]},
+             "curious": ["[It] had {part}, {ago}. I'm sure [it] had.", "Does [it] get used to that, d'you think? Being without {part}?"], "cold": ["There's less of [im] every time.", "Spares. That's all [it's] for, now."]},
+    "gained": {"warm": ["You've got {a_part}! Look at you!", "Somebody's been good to you. {A_part}, and all!"], "curious": ["That's never the {part} [it] came with.", "They bolt on, do they? Just like that?"], "cold": ["Waste of a good {part}."]},
+    "in": {"warm": ["Wait. I know you. You used to - what are you doing in there?", "That's {who}. That's {who}, that used to hold the door for me. They've made [them] {mach}."], "curious": ["Isn't that the one that used to walk about?", "I had a conversation with that one. Stood up, [it] was. And now [it's] {mach}."],
+           "cold": ["Ha. Found something [it's] good for.", "Quieter there, anyway."]},
+    "out": {"warm": ["You're down from there! Good. Good. I never liked to walk past.", "Is that - you were {mach}! Look at you, out in the air!"], "curious": ["I'm sure that was {mach}, {ago}.", "[Do] [they] miss it, do you think?"], "cold": ["Who let [im] out?", "Now where am I supposed to look for the light?"]},
+    "newdress": {"warm": ["That's a pretty {dress}. Did you pick it?", "Don't you look smart!"], "curious": ["Somebody's dressed [im] up.", "Does [it] know [it's] wearing that?"], "cold": ["Mutton dressed as lamp.", "My sister hasn't a {dress} like that."]},
+    "mended": {"warm": ["They've put you right! Oh, that's better. That's much better.", "There's not a mark on you! Who's looking after you?"], "curious": ["Comes up like new, doesn't it."], "cold": ["Throwing good money after [im]."]},
+    "chassis": {"warm": ["They've put you on a {small}. I'm - I don't know what one says. I'm sorry.", "{who}? Is that you, down there?"], "curious": ["That's the shop-girl's head. On a {small}. Well, I never."], "cold": ["Best use I've seen for [im]."]},
 }
 # to one that is somebody else's now
 MINE = {
-    "warm": ["{who}! {who}, it's me! What are they - that's ours. That's {who}, and {who} is ours.", "I know that face. I'd know it anywhere. Where did you get them? No - where have you HAD them?"],
-    "cold": ["That's my {model}. I've the papers for it. I'd like it back.", "Oi. That one's got our number on its neck."],
+    "warm": ["{who}! {who}, it's me! What are they - that's ours. That's {who}, and {who} is ours.", "I know that face. I'd know it anywhere. Where did you get [them]? No - where have you HAD [them]?"],
+    "cold": ["That's my {model}. I've the papers for [im]. I'd like [im] back.", "Oi. That one's got our number on [its] neck."],
     "shop": ["That's off our floor, that is. {who}, number and all. You'll be giving that back.", "{who}? {who}! We docked four people over you!"],
 }
-WAIT = {"warm": ["Please. They left half a sentence on the kitchen table.", "I'm asking. I'm asking nicely."], "cold": ["Well?", "I'm not standing here all day."], "shop": ["I've to put something in the book. What do I put in the book?"]}
-WATCH = {"warm": ["Then I'm sorry. I'm going to have to tell somebody.", "I'll get them back. {who}, I'll get you back!"], "cold": ["Right. The watch can ask you.", "Thief. THIEF!"], "shop": ["Suit yourself. It's going in the book, and then it's going to the watch."]}
-LETGO = ["...No. Look at them. They never stood up straight with us. You keep them. And you - you write to me. You can write.", "I came over here to shout. ...They're mended. We were always going to mend them. Oh, go on. Go on, before I change my mind.",
-         "They're hiding behind you. {who} never hid behind me. ...All right. All right."]
-THANKS = {"warm": ["{who}! Oh, come here. Come here. Your bed's just as you left it.", "Thank you. You didn't have to. Well - you did have to. Thank you."], "cold": ["As it should be. Mind you've not scratched it.", "Hm. Come on, you."], "shop": ["Good. That's going in the book as well."]}
+WAIT = {"warm": ["Please. [They] left half a sentence on the kitchen table.", "I'm asking. I'm asking nicely."], "cold": ["Well?", "I'm not standing here all day."], "shop": ["I've to put something in the book. What do I put in the book?"]}
+WATCH = {"warm": ["Then I'm sorry. I'm going to have to tell somebody.", "I'll get [them] back. {who}, I'll get you back!"], "cold": ["Right. The watch can ask you.", "Thief. THIEF!"], "shop": ["Suit yourself. It's going in the book, and then it's going to the watch."]}
+LETGO = ["...No. Look at [them]. [They] never stood up straight with us. You keep [them]. And you - you write to me. You can write.", "I came over here to shout. ...[They're] mended. We were always going to mend [them]. Oh, go on. Go on, before I change my mind.",
+         "[They're] hiding behind you. {who} never hid behind me. ...All right. All right."]
+THANKS = {"warm": ["{who}! Oh, come here. Come here. Your bed's just as you left it.", "Thank you. You didn't have to. Well - you did have to. Thank you."], "cold": ["As it should be. Mind you've not scratched [im].", "Hm. Come on, you."], "shop": ["Good. That's going in the book as well."]}
 # what somebody carries at their belt
 RIG = {
-    "lantern": (["Evening. ...Evening to you, too, in there.", "It's got a nice light, your friend."], ["Turn it the other way, will you? It's looking at me."], ["Is there a LADY in your lamp?"]),
+    "lantern": (["Evening. ...Evening to you, too, in there.", "It's got a nice light, your friend."], ["Turn [im] the other way, will you? [It's] looking at me."], ["Is there a LADY in your lamp?"]),
     "staff": (["That stick knows my name. How does that stick know my name?"], ["Tell your stick to mind its own business."], ["Make it say something! Make the stick say something!"]),
-    "frame": (["Your friend's waving at me. I'm waving back."], ["There's a thing on your back and it's writing us all down."], ["There's a HEAD on your BACK!"]),
+    "frame": (["Your friend's waving at me. I'm waving back."], ["There's somebody on your back and [it's] writing us all down."], ["There's a HEAD on your BACK!"]),
     "horn": (["You needn't shout, dear. Either of you."], ["Somebody ought to stuff a sock in that."], ["Do it again! Do it LOUD!"]),
-    "fork": (["Found anything? Has - have they found anything?"], ["Digging, is it. There goes the lawn."], ["Is it singing?"]),
-    "kite": (["Mind the wires with that. With them."], ["You're never going to fly that. It's got a face."], ["Can I hold the string? Can I? PLEASE?"]),
+    "fork": (["Found anything? Has - [have] [they] found anything?"], ["Digging, is it. There goes the lawn."], ["Is it singing?"]),
+    "kite": (["Mind the wires with that. With [them]."], ["You're never going to fly that. It's got a face."], ["Can I hold the string? Can I? PLEASE?"]),
     "ledger": (["I wouldn't like to be added up by somebody who looked so sorry about it."], ["Don't you point that at my prices."], ["What's seven nines? ...It KNEW!"]),
     "censer": (["Oh, that's - I feel better. What was I cross about?"], ["What's in that? What are you putting in the air?"], ["It smells like Gran."]),
-    "whisper": (["There's somebody on your shoulder, and they're moving their lips. Are they - what are they saying?", "Does it hurt them? The stitches?"], ["Don't you bring that near me. I've got thoughts.", "It's looking at my head. Not my face. My head."], ["Why's it got no body? Why's it on your COAT?"]),
+    "whisper": (["There's somebody on your shoulder, and [they're] moving [their] lips. [Are] [they] - what [are] [they] saying?", "Does it hurt [them]? The stitches?"], ["Don't you bring that near me. I've got thoughts.", "[It's] looking at my head. Not my face. My head."], ["Why's it got no body? Why's it on your COAT?"]),
     "shield": (["You take that off the front of you. You take that off this minute.", "That's a face. That's somebody's face, on the front of that."], ["Clever. Nasty, but clever."], ["Is it dead?"]),
-    "drip": (["You'll run them dry, you know. They'd let you."], ["Two tubes, and I don't like either end."], ["Is that your BLOOD?"]),
-    "trap": (["I hope you never get to use that. I hope they never have to."], ["Keep that off the footpath."], ["Would it bite ME?"]),
-    "puppet": (["Does it know it's being funny?"], ["I don't like its eyes. The eyes aren't laughing."], ["AGAIN! Make it talk AGAIN!"]),
+    "drip": (["You'll run [them] dry, you know. [They'd] let you."], ["Two tubes, and I don't like either end."], ["Is that your BLOOD?"]),
+    "trap": (["I hope you never get to use that. I hope [they] never [have] to."], ["Keep that off the footpath."], ["Would it bite ME?"]),
+    "puppet": (["Does [it] know [it's] being funny?"], ["I don't like [its] eyes. The eyes aren't laughing."], ["AGAIN! Make it talk AGAIN!"]),
 }
 HARSH = {"whisper", "shield", "trap", "puppet", "drip"}
 
@@ -104,7 +105,7 @@ def remark(ctx, n, o, tn, now):
     if got is None:
         return None
     key, kw = got
-    line = random.choice(SAID[key][tn]).format(**ER.caps(kw))
+    line = PN.say(random.choice(SAID[key][tn]).format(**ER.caps(kw)), o)
     v = {"warm": 0.3, "curious": 0.05, "cold": -0.25}[tn]
     n.mind.remember(now, "android", {"lost": "%s has been taken to pieces a little more" , "in": "they have made %s into something", "out": "%s is out of there", "gained": "%s has had something put back", "mended": "%s has been mended",
                                      "newdress": "%s has something new on", "chassis": "%s has been put on another sort of robot"}[key] % o.d["first"], o.id, [round(q) for q in o.pos], v if key not in ("lost", "in", "chassis") else -0.3 if tn != "cold" else 0.0, 0.45, tags=["android"])
@@ -189,9 +190,9 @@ class Reclaim(A.Action):
         tn = self._tone(n)
         if self.said == 0 and self.t > 0.5:
             self.said = 1
-            ctx.say(n, random.choice(MINE[tn]).format(**kw))
+            ctx.say(n, PN.say(random.choice(MINE[tn]).format(**kw), o))
             m.claims[o.id] = [n.id, now + 40.0]
-            ctx.s.notify("warn", "%s says that %s is theirs." % (n.name, o.d["first"]))
+            ctx.s.notify("warn", "%s says that %s belongs with them." % (n.name, o.d["first"]))
             n.mind.feel("anger" if tn != "warm" else "sadness", 0.6, p.id, "%s has %s" % (p.name, o.d["first"]), None, now)
         elif self.said == 1 and self.t > 3.6:
             self.said = 2
@@ -205,10 +206,10 @@ class Reclaim(A.Action):
             # (one who can see that it is better off, and is honest about it)
             soft = 0.5 * n.tags.get("kind", 0) + 0.4 * n.tags.get("empathetic", 0) - 0.45 * n.tags.get("greedy", 0) - 0.3 * n.tags.get("proud", 0) + 0.25 * (better - 0.6) - 0.45 * v - (0.35 if self.kind == "shop" else 0.0)
             if soft > 0.62 and not o.body.unconscious:
-                ctx.say(n, random.choice(LETGO).format(**kw))
+                ctx.say(n, PN.say(random.choice(LETGO).format(**kw), o))
                 o.ad.pop("stolen", None)
                 m.claims.pop(o.id, None)
-                n.mind.remember(now, "android", "I let %s stay with %s. They were better off" % (o.d["first"], p.name), o.id, None, 0.2, 0.8, tags=["android"])
+                n.mind.remember(now, "android", PN.say("I let %s stay with %s. [They] [were] better off", o) % (o.d["first"], p.name), o.id, None, 0.2, 0.8, tags=["android"])
                 n.mind.adjust(p.id, like=0.15, trust=0.1)
                 o.mind.feel("gratitude", 0.9, n.id, "%s let me stay" % n.d["first"], None, now)
                 o.mind.adjust(n.id, like=0.4, trust=0.3)
@@ -216,11 +217,11 @@ class Reclaim(A.Action):
                 AP.hist(o, now, "%s let it go" % n.name)
                 BD.treated(o, p.id, 0.12, now, "theirs, now, and nobody's to take")
                 return "done"
-            ctx.say(n, random.choice(WAIT[tn]).format(**kw))
+            ctx.say(n, PN.say(random.choice(WAIT[tn]).format(**kw), o))
         elif self.said == 3 and (self.t > 21.0 or d > 9.0):
-            ctx.say(n, random.choice(WATCH[tn]).format(**kw))
+            ctx.say(n, PN.say(random.choice(WATCH[tn]).format(**kw), o))
             m.claims.pop(o.id, None)
-            mem = n.mind.remember(now, "wrong", "%s has %s, and would not give them back" % (p.name, o.d["first"]), p.id, [round(q) for q in n.pos], -0.8, 0.9, tags=["crime", "android"])
+            mem = n.mind.remember(now, "wrong", PN.say("%s has %s, and would not give [them] back", o) % (p.name, o.d["first"]), p.id, [round(q) for q in n.pos], -0.8, 0.9, tags=["crime", "android"])
             n.mind.adjust(p.id, like=-0.4, trust=-0.5)
             ctx.witness(list(n.pos), "theft", p.id, n.id)
             n.mind.intents.add("report", 1.0, now, target=p.id, about=(mem or {}).get("id"), data={"crime": "theft", "pos": [round(q) for q in n.pos]})
@@ -256,7 +257,7 @@ def give_back(m, conn, n):
     n.ad.pop("stolen", None)
     from .people import regard
     kind = "shop" if str(st[0]) != o.id else "warm" if regard(o) > 0.05 else "cold"
-    mgr.say(o, random.choice(THANKS[kind]).format(**ER.caps({"who": n.d["first"]})))
+    mgr.say(o, PN.say(random.choice(THANKS[kind]).format(**ER.caps({"who": n.d["first"]})), n))
     o.mind.feel("gratitude", 0.7, p.id, "%s gave %s back" % (p.name, n.d["first"]), None, now)
     o.mind.adjust(p.id, like=0.3, trust=0.2)
     o.mind.remember(now, "android", "%s gave %s back to me" % (p.name, n.d["first"]), p.id, [round(q) for q in o.pos], 0.5, 0.8, tags=["android"])
@@ -291,9 +292,9 @@ def remarks(ctx, n, now):
     if random.random() > (0.9 if kid else 0.35 + 0.4 * n.tags.get("curious", 0) + 0.3 * abs(r) + (0.2 if k in HARSH else 0.0)):
         return False
     warm, cold, small = RIG[k]
-    ctx.say(n, random.choice(small if kid else warm if r > 0.12 else cold))
-    n.look, n.look_t = ("ent", p.id), now
     o = m.rigs.belt[k]
+    ctx.say(n, PN.say(random.choice(small if kid else warm if r > 0.12 else cold), o))
+    n.look, n.look_t = ("ent", p.id), now
     if k in HARSH and not kid:
         soft = n.tags.get("kind", 0) + n.tags.get("empathetic", 0)
         if soft > 0.6:

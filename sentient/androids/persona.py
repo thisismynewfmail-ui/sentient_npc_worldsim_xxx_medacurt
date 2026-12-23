@@ -17,6 +17,7 @@ from . import SLOTS, LIMBS, SLOT_NAMES, Q_NAMES
 from . import catalog as K
 from . import livery as AL
 from . import parts as P
+from . import pronoun as PN
 from . import lines as X
 from . import station as ST
 
@@ -716,6 +717,8 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
              "fembot": "You speak with dry warmth and a wariness under it: you were built to be looked at and you know how people talk to things.",
              "nandroid": "You speak with old-fashioned, warm, slightly anxious good manners. You feel everything keenly, you apologise too much, you want to be useful, and being used as a tool humiliates you.",
              "labor": "You speak slowly, in few words, with a deadpan kindness. You know how strong you are."}[n.ad["cls"]]
+    if PN.she(n):
+        style += " You are female: a she, made as one, and you think and speak of yourself as a woman. You are not a wife, a sweetheart or a mother to anybody, and you do not flirt."
     odd = n.phen.get("odd") or []
     if odd:
         style += " You came out of the mould different from others of your model: unusually %s." % ", ".join("%s %s" % ("high" if x > 0 else "low", t) for t, x in odd[:3])

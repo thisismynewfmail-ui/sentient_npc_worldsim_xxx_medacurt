@@ -331,7 +331,7 @@ export class Admin {
       h('label', { style: { marginLeft: '10px' } }, god, ' God mode'),
       h('label', { style: { marginLeft: '10px' }, title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
       h('label', { style: { marginLeft: '10px' }, title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
-    if (d.sex === 'f' && (d.age ?? 0) >= 18 && d.alive !== false) {
+    if (d.sex === 'f' && !d.android && (d.age ?? 0) >= 18 && d.alive !== false) {
       // pregnancy (adult women): on/off and how far along; the belly, gait and the birth at term all follow
       const month = (f) => (f === null || f === undefined ? '' : 'month ' + Math.min(9, Math.floor(f * 9) + 1) + ' of 9');
       const preg = h('input', { type: 'checkbox', checked: d.preg !== null && d.preg !== undefined });
