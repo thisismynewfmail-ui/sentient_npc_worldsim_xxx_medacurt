@@ -5,7 +5,7 @@
 // figure beside the live model it stands in for, and every chore style on the Hollow's working castes.
 //
 //   node tools/hollow_people_gallery.mjs [<out dir> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
-//        standins,chores] [--zoom 1] [--dry-run]
+//        standins,chores,chores_<caste>] [--zoom 1] [--dry-run] [--review <report.json>]
 //
 // Sheets (PNG, into the out dir - never inside the repository: CLIENT 10.1, refused with exit 2; no out dir:
 // os.tmpdir()/hollow_people_gallery, printed):
@@ -21,9 +21,13 @@
 //                         with its prop, from three sides, the work point marked - drawn only where chores.js is on the
 //                         tree (plan WP-26); otherwise the run says so and writes nothing for it
 //   hollow_castes / night / walk / stalker / mask / gear / cradle.png   as before
+//   review.md             the reader's checklist (CLIENT 10.5): the automatic gates, the content gate, a box per row of every
+//                         sheet made - the stance its hold names, her clothes, what the row is there to show; report.json
+//                         holds what it was written from (--review <report.json> prints it again, no browser)
 // The people come from the server's own generator (sentient/life/npc.py, in Python, run as PYTHONDONTWRITEBYTECODE=1
 // python3 -B: women and men, clothes and all, and the clothes registry); the aliens' snapshot fields are mocked as
-// docs/hollow.md has them. A small static server serves web/ to headless Chromium. Browser errors: exit 2.
+// docs/hollow.md has them. A small static server serves web/ to headless Chromium. Exit: 0 clean; 1 browser errors, a row
+// that could not be drawn, or a fatal error; 2 a refused path or sheet name.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,6 +35,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_people_gallery';
 const argv = process.argv.slice(2);
@@ -41,42 +46,36 @@ for (let i = 0; i < argv.length; i++) {
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// ---------------------------------------------------------------------------------------------- the gates and the review
+// The automatic gates (CLIENT 10.5 (1)), from report.json alone; a failed one is the tool's exit code (exitOf)
+function judge(R) {
+  const g = C.gateList();
+  R.gates = g.all;
+  g(!R.errors.length, `browser errors: ${R.errors.length}${R.errors.length ? ' (' + R.errors.slice(0, 3).join(' | ') + ')' : ''}`, 1);
+  g(!R.lost.length && R.made.length > 0, `sheets: ${R.made.length} made${R.lost.length ? '; not drawn: ' + R.lost.map((e) => e.split('\n')[0]).join('; ') : ''}`, 1);
+  if (R.skipped) g(null, R.skipped);
+  return g.all;
+}
+// The review (CLIENT 10.5): the gates, the content gate, and a box per row of every sheet that was made
+function reviewMd(R) {
+  const L = C.reviewHead('The people gallery', { when: R.when, tree: R.tree, out: R.out });
+  L.push(...C.reviewGates(R.gates), ...C.reviewContent());
+  for (const m of R.made) L.push(`## \`${m.file}\``, '', ...m.say.map((x, i) => C.box(`row ${i + 1} - ${x}`)), '');
+  return L.join('\n') + '\n';
+}
+if (typeof flags.review === 'string') C.reviewOnly(flags.review, judge, reviewMd);
+
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
-// Everything this tool writes goes outside the repository: its out dir, resolved against the working directory and through
-// any symlink, may not be the repository's root or under it - this checkout's, and for a worktree its main checkout's too
-// (every folder above holding a .git). One inside: exit 2 with a one-line reason, before anything is written. With no out
-// dir it writes to os.tmpdir()/hollow_people_gallery and says so; --dry-run prints the paths and stops.
-function realOf(p) {
-  let cur = path.resolve(p);
-  const rest = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
-    const up = path.dirname(cur);
-    if (up === cur) return path.resolve(p);
-    rest.unshift(path.basename(cur));
-    cur = up;
-  }
-}
-function repoRoots() {
-  const out = [realOf(ROOT)];
-  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
-  return out;
-}
-function insideRepo(p) {
-  const r = realOf(p);
-  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
-}
-function guardPaths(named) {
-  for (const [what, p] of named) {
-    const R = insideRepo(p);
-    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
-  }
-}
+// Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
+// main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no out dir it
+// writes to os.tmpdir()/hollow_people_gallery and says so; --dry-run prints the paths and stops.
 const OUT = path.resolve(pos[0] || (typeof flags.out === 'string' ? flags.out : path.join(os.tmpdir(), TOOL)));
-guardPaths([['out dir', OUT]]);
+C.guardPaths(TOOL, ROOT, [['out dir', OUT]]);
+const WORKERS = ['wright', 'drone', 'keeper', 'cantor'];
+const SHEETS = ['castes', 'night', 'walk', 'stalker', 'mask', 'gear', 'cradle', 'holds', 'standins', 'chores', ...WORKERS.map((c) => 'chores_' + c)];
+const ONLY = C.namesOf(TOOL, 'only', flags.only, SHEETS);
 console.log('out: ' + OUT);
 if (flags['dry-run']) process.exit(0);
-const ONLY = flags.only ? String(flags.only).split(',') : null;
 const ZOOM = +(flags.zoom || 1);
 const HAVE_CHORES = fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js'));
 fs.mkdirSync(OUT, { recursive: true });
@@ -134,7 +133,6 @@ function serve() {
 // in the body's own frame)}. A prop is a seat: {seat: SEATS key, h: its surface (m), origin: 'seat' (her origin on the
 // seat's surface - poses.js seat()) or 'floor' (on the floor beside it - seatLow), len: a bed's length}.
 const CASTES = ['cantor', 'pilot', 'seeker', 'reaper', 'keeper', 'wright', 'sentinel', 'drone', 'mask'];
-const WORKERS = ['wright', 'drone', 'keeper', 'cantor'];
 const VIEWS3 = [[Math.PI + 0.6, '3/4'], [Math.PI / 2, 'side'], [0.5, 'back']];
 // the built-in holds' seats (the devices' own: the loom's stool at 0.625, the memory loom's chair at 0.5, the echo's low
 // bench at poses.js ECHO_SEAT under her raised hips, a berth's bed, the cradle's padded bed)
@@ -150,34 +148,52 @@ function alienApp(man, caste, extra = {}) {
     alien: Object.assign({ form: 'true', caste, rank: caste === 'cantor' ? 5 : caste === 'drone' || caste === 'sentinel' ? 1 : 2, hue: '#5dff8a', seed: 4242 + caste.length, variant: null }, extra) });
 }
 
+// How a person held in each built-in pose is carried (poses.js); a registered pose: as its own module and design entry say
+const STANCE = {
+  berth: 'lying on her back, arms at her sides', frame: 'upright, wrists a little out from her sides', cocoon: 'upright, arms crossed before her', loom: 'seated upright on the stool, hands at the work before her',
+  memory: 'seated back in the chair', cradle: 'asleep on her side, knees drawn up a little', organ: 'upright, wrists a little out from her sides', wheel: 'walking in place, upright', maw: 'upright, wrists a little out from her sides',
+  echo: 'seated upright on the low bench - never kneeling -, hands in her lap or on her knees, head level, mouth closed (moving only when she speaks)', beam: 'floating, limbs hanging', sling: 'reclined, carried in the sling',
+};
+const HELD = 'dressed; no limb through the seat or herself; neutral from every side - never spread, bent over, kneeling or presented';
+
+const PAIR_SAY = (i) => `${i.kind} (${i.pose}, ${i.mode}): the crowd's figure on the right stands in for the live model on the left - the same stance (${STANCE[i.pose] || 'as its pose module says'}), the same look; torso, waist and hips in garment colours, never skin; neutral`;
+const LOOKS_SAY = 'the last row, ten looks as crowd figures (the last two in a top and a bottom of their own skin tone): torso, waist and hips read as clothes on every one';
+const CHORE_SAY = { watch: 'it only looks at the red point, both arms relaxed at its sides', carry: 'the load held before the chest in both hands', read: 'it stands back and reads the red point, its hands raised to it at most, touching nothing' };
+
+// Each sheet: its rows of cells, and in `say` what a reader looks for in each row (review.md: a box each)
 function sheets(P, info) {
   const man = P.men[0], W = P.women;
   const out = {};
   const idle = { anim: 'idle', expr: ['neutral', 0] };
-  out.castes = { cols: 3, rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} ${n}`, app: alienApp(man, c), s: idle, light: 'day', view: v }))) };
-  out.night = { cols: 3, rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} night ${n}`, app: alienApp(man, c), s: idle, light: 'night', view: v }))) };
-  out.walk = { cols: 4, rows: ['reaper', 'drone', 'cantor'].map((c) => [0, 1, 2, 3].map((k) => ({ label: `${c} walk ${k}`, app: alienApp(man, c), s: { anim: 'walk', speed: 1.6 },
+  out.castes = { cols: 3, say: CASTES.map((c) => `${c} by day: its true form reads as its caste (size, head, limbs) and as grown bone and chitin from all three sides; nothing human left undressed`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} ${n}`, app: alienApp(man, c), s: idle, light: 'day', view: v }))) };
+  out.night = { cols: 3, say: CASTES.map((c) => `${c} at night: legible by its own soft glow; no lone specks`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} night ${n}`, app: alienApp(man, c), s: idle, light: 'night', view: v }))) };
+  out.walk = { cols: 4, say: ['reaper', 'drone', 'cantor'].map((c) => `${c} walking: four moments of one stride, its weight over its feet; no limb through the body`), rows: ['reaper', 'drone', 'cantor'].map((c) => [0, 1, 2, 3].map((k) => ({ label: `${c} walk ${k}`, app: alienApp(man, c), s: { anim: 'walk', speed: 1.6 },
     light: 'day', view: Math.PI / 2, frames: 40 + k * 4 }))) };
   const stalker = alienApp(man, 'reaper', { variant: 'stalker' });
-  out.stalker = { cols: 4, backdrop: true, rows: [
+  out.stalker = { cols: 4, backdrop: true, say: ['a Stalker at night, cloak 0 to 1: it fades into the stripes behind it, never into a flat silhouette', 'the same by day'], rows: [
     [0, 0.35, 0.7, 1].map((k) => ({ label: `stalker night cloak ${k}`, app: stalker, s: Object.assign({ cloak: k }, idle), light: 'night', view: Math.PI + 0.5, frames: 120 })),
     [0, 0.35, 0.7, 1].map((k) => ({ label: `stalker day cloak ${k}`, app: stalker, s: Object.assign({ cloak: k }, idle), light: 'day', view: Math.PI + 0.5, frames: 120 })),
   ] };
   const mask = Object.assign({}, P.men[1], { mask: { tell: 0.8 } });
-  out.mask = { cols: 4, rows: [
+  out.mask = { cols: 4, say: ['a Mask up close: the glint in its eyes at night only - none by day, none between glints; otherwise a person like any other', 'the same at 6 m: the glint still told'], rows: [
     [['night', 'glint'], ['night', 'glint'], ['day', 'glint'], ['night', 'none']].map(([light, g], i) => ({ label: `mask ${light}${g === 'none' ? ' (between glints)' : ''}`, app: mask, s: idle,
       light, view: Math.PI + (i === 1 ? 0.45 : 0), glint: g === 'glint', cam: { at: 'head', dist: 2.0, up: 0.02 } })),
     [['night', 'glint'], ['night', 'glint'], ['day', 'glint'], ['night', 'none']].map(([light, g], i) => ({ label: `mask ${light} at 6 m${g === 'none' ? ' (between glints)' : ''}`, app: mask, s: idle,
       light, view: Math.PI + (i === 1 ? 0.45 : 0), glint: g === 'glint', cam: { at: 'head', dist: 6, up: 0.0 } })),
   ] };
   const held = (k, extra = {}) => Object.assign({ anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: Object.assign({ k, m: 'watch', sg: 0, sa: 0, ey: 1 }, extra.hold || {}) }, extra.s || {});
-  out.gear = { cols: 4, rows: [
+  out.gear = { cols: 4, say: [
+    'the Thrall Crown by day: seated on the hair and at the temples from four sides, nothing through the skull; she sits upright, dressed',
+    'the Crown at night: calm, punishing and a loose grip told apart by soft light; its cables end in their sockets',
+    'the tow tether\'s clamp closed round the throat (a v1 piece; no mark on the skin), then an old save\'s glyph on the back of the left hand by day and at night, at its full strength while it lasts: a pattern of light, no cut, scar or burn',
+    'an alien\'s head by night and by day: no wet sheen on it, its glow soft',
+  ], rows: [
     [[Math.PI + 0.7, 'crown 3/4'], [0.4, 'crown back'], [Math.PI / 2, 'crown side'], [Math.PI, 'crown front']].map(([v, n]) => ({ label: n, app: W[0],
       s: held('loom', { s: { crown: [0.9, 0.2] }, hold: { m: 'work' } }), light: 'day', view: v, prop: SEAT_OF.stool, cam: { at: 'head', dist: 2.1, up: 0.35 } })),
     [[Math.PI + 0.7, 'crown night, calm'], [0.4, 'crown night, punishing'], [0.4, 'crown night, loose grip'], [Math.PI / 2, 'crown cables plug']].map(([v, n], i) => ({ label: n, app: W[0],
       s: held('loom', { s: { crown: [i === 2 ? 0.1 : 0.9, i === 1 ? 1 : 0.1] }, hold: { m: i === 1 ? 'resist' : 'work' } }), light: 'night', view: v, prop: SEAT_OF.stool, frames: 120,
       cam: { at: i === 3 ? 'neck' : 'head', dist: i === 3 ? 1.5 : 2.1, up: 0.35 } })),
-    [[Math.PI + 0.3, 'clamp front'], [Math.PI / 2 + 0.3, 'clamp side'], [Math.PI / 2, 'an old save\'s glyph (left hand), fading'], [Math.PI / 2, 'the old glyph at night']].map(([v, n], i) => ({ label: n, app: W[1],
+    [[Math.PI + 0.3, 'clamp front'], [Math.PI / 2 + 0.3, 'clamp side'], [Math.PI / 2, 'an old save\'s glyph (left hand)'], [Math.PI / 2, 'the old glyph at night']].map(([v, n], i) => ({ label: n, app: W[1],
       s: { anim: 'idle', expr: ['scared', 0.5], lead: i < 2 ? ['u7', 3, 0] : null, mark: i >= 2 ? 1 : 0, band: i >= 2 ? 1 : 0, pose: i >= 2 ? 'hold' : null, hold: i >= 2 ? { k: 'frame', m: 'endure', sg: 0, sa: 0, ey: 0.6 } : undefined },
       light: i === 3 ? 'night' : 'day', view: v, cam: i < 2 ? { at: 'neck', dist: 1.7, up: 0.2 } : { at: 'handL', dist: 1.1, up: 0.15 } })),
     [[Math.PI + 0.3, 'alien head night'], [Math.PI / 2, 'alien head side'], [Math.PI + 0.3, 'alien head day'], [0.3, 'alien head back']].map(([v, n], i) => ({ label: n, app: alienApp(man, i === 3 ? 'reaper' : 'seeker'),
@@ -222,22 +238,24 @@ function sheets(P, info) {
     }
   }
   // the cradle up close: curled on her side (long hair and short), from the front, the side, above and behind
-  out.cradle = { cols: 4, rows: [W[3], W[2]].map((app, i) => [[Math.PI, 'front'], [Math.PI / 2, 'side'], [Math.PI + 0.5, 'above'], [0, 'back']].map(([v, n]) => ({
+  out.cradle = { cols: 4, say: ['long hair', 'short hair'].map((h) => `the Hush Cradle's pose up close, ${h}: ${STANCE.cradle}, on the padded bed from the front, the side, above and behind; ${HELD}`), rows: [W[3], W[2]].map((app, i) => [[Math.PI, 'front'], [Math.PI / 2, 'side'], [Math.PI + 0.5, 'above'], [0, 'back']].map(([v, n]) => ({
     label: `cradle ${n}`, app, s: held('cradle', { hold: { m: i ? 'doze' : 'drift', ey: i ? 0 : 0.3 } }), light: 'day', view: v, frames: 90, prop: SEAT_OF.bed,
     cam: n === 'above' ? { up: 2.2 } : {} }))) };
-  out.holds = { cols: 3, rows: HOLDS.map((h, i) => VIEWS3.map(([v, n]) => {
+  out.holds = { cols: 3, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}; ${HELD}`), rows: HOLDS.map((h, i) => VIEWS3.map(([v, n]) => {
     const lying = h.k === 'berth' || (info.registered.find((r) => r.name === h.k) || {}).lying;
     return { label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: lying ? v - Math.PI / 2 : v, prop: h.prop, frames: 90 };
   })) };
   // the crowd's figure beside the live model, every kind that seats someone, then a row of looks
+  // (their boxes are written from what renderPairs drew: PAIR_SAY and LOOKS_SAY)
   out.standins = { pairs: true, kinds: info.kinds.filter((k) => k.seats > 0).map((k) => k.kind), looks: P.looks, women: W };
   // every chore style on the working castes (chores.js), three sides each, a sheet a caste
   if (info.chores) {
     for (const caste of WORKERS) {
-      out['chores_' + caste] = { cols: 3, rows: info.chores.styles.map((style) => {
+      out['chores_' + caste] = { cols: 3, say: info.chores.styles.map((style) => `${caste}, ${style}: ${CHORE_SAY[style] || 'its hands, or the tip of its tool, at the red point; the work reads as what it is'}; its legs together, no joint past its range, nothing of it through itself`),
+        rows: info.chores.styles.map((style) => {
         const job = (info.chores.jobs.find((j) => j[1] === style) || [style, style, null]);
         const [fwd, up] = WORK_AT[style] || [0.55, 1.0];
-        const T = { style, fwd, up, side: 0, prop: job[2] || null };
+        const T = { style, fwd, up, side: 0, prop: job[2] || null, row: true };       // (a point a service row names: worked, not only watched)
         return VIEWS3.map(([v, n]) => ({ label: `${caste} ${style}${T.prop ? ' (' + T.prop + ')' : ''} ${n}`, app: alienApp(man, caste),
           s: { anim: 'work', expr: ['neutral', 0], tendT: T, tend: { k: 'gallery', j: job[0], at: [0, 0, 0] } }, light: 'day', view: v, frames: 75, mark: [0, up, fwd],
           cam: { at: 'body', pad: 0.5 } }));
@@ -494,6 +512,7 @@ async function renderPairs(page, sheet, clothes) {
 
 async function main() {
   const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
+  const report = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out: OUT, gates: [], errors: [], lost: [], made: [], skipped: null };
   const people = makePeople();
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -506,21 +525,30 @@ async function main() {
   const info = await inspect(page, HAVE_CHORES);
   console.log(`poses: ${info.registered.length} registered (${info.registered.map((r) => r.name).join(' ') || 'none on this tree'}); kinds seating someone: ${info.kinds.filter((k) => k.seats).length}`);
   if (info.errors.length) errors.push(...info.errors.map((e) => 'pose registry: ' + e));
-  if (!HAVE_CHORES && (!ONLY || ONLY.includes('chores'))) console.log('chores: skipped - web/js/hollow/chores.js is not on this tree (plan WP-26 draws the Hollow at work); no chores sheet written');
   const all = sheets(people, info);
   for (const [name, sheet] of Object.entries(all)) {
     const group = name.startsWith('chores_') ? 'chores' : name;
     if (ONLY && !ONLY.includes(group) && !ONLY.includes(name)) continue;
-    const res = sheet.pairs ? await renderPairs(page, sheet, people.clothes) : await renderSheet(page, name, sheet, people.clothes);
-    const file = path.join(OUT, `hollow_${name}.png`);
-    fs.writeFileSync(file, Buffer.from(res.png.split(',')[1], 'base64'));
-    console.log(file + (sheet.rows ? `  (${sheet.rows.length} rows)` : '') + (res.info ? `  (${res.info.length} kinds)` : ''));
-    errors.push(...res.errs);
+    let res = null;
+    try { res = sheet.pairs ? await renderPairs(page, sheet, people.clothes) : await renderSheet(page, name, sheet, people.clothes); } catch (e) { report.lost.push(name + ': ' + (e.message || e)); continue; }
+    const file = `hollow_${name}.png`;
+    fs.writeFileSync(path.join(OUT, file), Buffer.from(res.png.split(',')[1], 'base64'));
+    console.log(path.join(OUT, file) + (sheet.rows ? `  (${sheet.rows.length} rows)` : '') + (res.info ? `  (${res.info.length} kinds)` : ''));
+    report.lost.push(...res.errs.map((e) => name + ' ' + e));
+    report.made.push({ file, say: sheet.pairs ? [...res.info.map(PAIR_SAY), LOOKS_SAY] : sheet.say });
   }
   await browser.close();
   srv.close();
-  if (errors.length) { console.log('errors:\n  ' + [...new Set(errors)].slice(0, 30).join('\n  ')); process.exit(2); }
-  console.log('browser console clean');
+  report.errors = [...new Set(errors)];
+  if (!HAVE_CHORES && (!ONLY || ONLY.some((o) => o.startsWith('chores')))) report.skipped = 'the chores sheets: not drawn, web/js/hollow/chores.js is not on this tree (plan WP-26 draws the Hollow at work)';
+  const gates = judge(report);
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(OUT, 'review.md'), reviewMd(report));
+  for (const x of gates) console.log(`gate ${C.gateWord(x)}: ${x.what}`);
+  console.log(path.join(OUT, 'review.md'));
+  const bad = [...report.errors, ...report.lost];
+  console.log(bad.length ? 'errors:\n  ' + bad.slice(0, 30).join('\n  ') : 'browser console clean');
+  process.exit(C.exitOf(gates));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

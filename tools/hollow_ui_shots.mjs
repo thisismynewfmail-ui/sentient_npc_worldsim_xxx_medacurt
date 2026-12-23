@@ -2,6 +2,7 @@
 // server: Playwright serves web/ itself and answers the API (route mocks), so this runs before the Hollow's server side does.
 //
 //   node tools/hollow_ui_shots.mjs [<out dir> | --out <dir>] [--only map,f6,menu,atlas,items,panels] [--no-fixtures] [--dry-run]
+//        [--review <report.json>]
 //
 // The out dir is outside the repository (CLIENT 10.1: one inside is refused with exit 2; none given:
 // os.tmpdir()/hollow_ui_shots, printed). Writes (and prints any page error or console error - none expected - and the
@@ -19,11 +20,15 @@
 //   panel_<kind>_<state>.png and panels_<kind>.png   the panel sheet (CONTROLS 7.4): every registered kind's device panel
 //                           v2 from the engine's own spec (sentient/hollow/panel.py spec - a kind without a controls table
 //                           through its legacy adapter) on a stand-in hive (tests/hollowstand.py) with a woman held in
-//                           every place: each tab, the device empty, a failing woman (the vital floor eased her), and -
-//                           where the panel has them - a running step of a sequence and a locked-out glyph lock (those two
-//                           values set in the browser over the real structure). The panel suite's stand-in kinds
+//                           every place: each tab, the device empty, a failing woman (bled to the vital floor's soft mark,
+//                           the device eased by the framework itself; none for a kind the floor never eases), and - where
+//                           the panel has them - a running step of a sequence and a locked-out glyph lock (those two values
+//                           set in the browser over the real structure). The panel suite's stand-in kinds
 //                           (tests/test_hollow_panel.py's Rig: orrery, tk_lab, tk_walk, tk_census, tk_ward - every widget
 //                           type) come too, marked as fixtures (--no-fixtures leaves them out). panels.json lists them.
+//   review.md               the reader's checklist (CLIENT 10.5): the automatic gates, the content gate, a box per picture;
+//                           report.json holds what it was written from (--review <report.json> prints it again, no browser)
+// Exit: 0 clean; 1 page errors, a picture or a panel that could not be made; 2 a refused path or group.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,6 +36,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_ui_shots';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,39 +47,61 @@ for (let i = 0; i < argv.length; i++) {
   if (argv[i].startsWith('--')) { flags[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else pos.push(argv[i]);
 }
 
+// ---------------------------------------------------------------------------------------------- the gates and the review
+// The automatic gates (CLIENT 10.5 (1)), from report.json alone; a failed one is the tool's exit code (exitOf)
+function judge(P) {
+  const g = C.gateList(), errs = P.errors.filter((e) => !/^(panels )?warning: /.test(e));
+  P.gates = g.all;
+  g(!errs.length, `page errors: ${errs.length}${errs.length ? ' (' + errs.slice(0, 3).join(' | ') + ')' : ''}`, 1);
+  g(!P.fatal, `the run: ${P.fatal ? 'broken off - ' + P.fatal.split('\n')[0] : 'every picture asked for made'}`, 1);
+  if (P.panels) {
+    const K = P.panels.kinds, bare = P.panels.notes.filter((n) => /no server implementation/.test(n)), lost = P.panels.notes.filter((n) => !bare.includes(n));
+    g(!lost.length && K.length > 0, `panels: ${K.length} kinds, ${K.reduce((n, k) => n + k.shots.length, 0)} pictures${lost.length ? '; failed: ' + lost.join('; ') : ''}`, 1);
+    if (bare.length) g(null, `kinds without a panel on this tree: ${bare.join('; ')}`);
+  }
+  return g.all;
+}
+// The review (CLIENT 10.5): the gates, the content gate, a box per picture that was made
+const PICTURES = {
+  'hollow_map.png': 'the map: two hives (one you have been inside), a ship lifting someone in its beam, one crossing with its tooltip; every mark and the info line legible',
+  'hollow_map_key.png': 'the key\'s places tab with the hive row hovered: every hive on the map glows, softly', 'hollow_map_life.png': 'the key\'s life tab with the ship row hovered: the ships told apart',
+  'hollow_map_refused.png': 'the panel of a hive you never set foot in: the server\'s reason in words, Travel disabled', 'hollow_map_travel.png': 'the panel of a hive you have been inside: its journey, Travel offered',
+  'hollow_f6_on.png': 'the overseer\'s abduction button offered; the world bar\'s Aliens group', 'hollow_f6_off.png': 'the same button disabled, the reason in words',
+  'hollow_npc_menu.png': 'a captive\'s menu with the server\'s own labels: freeing her, talking, giving; no verb that harms her', 'hollow_atlas.png': 'every texture tiles without a seam and reads as grown matter; every block\'s icon tells which block it is',
+  'hollow_items.png': 'the item sprites and icons read as what they are; the notice, the menu buttons and the compass marks legible',
+};
+const PANELS = [
+  'legible at its own size: no text cut off, overlapping or running out of the frame, every gauge within its scale',
+  'plain words and units: no internal key, code or empty value; a disabled control says why',
+  'no verb that starts or intensifies a procedure, lengthens a hold or puts anyone into a device (CONTROLS section 0): only looking, caring, easing, freeing, taking what the device has made, breaking it',
+];
+const STATES = {
+  empty: 'nobody held: said in words, nothing offered for a place that is empty', failing: 'her failing vital named in plain words, her gauges those of such a body, the device eased for her',
+  step: 'a sequence mid-way (set in the browser): a step done, one running with its progress, the next locked with the reason', lockout: 'the glyph lock locked out (set in the browser): said in words, with the time left',
+};
+function reviewMd(P) {
+  const R = C.reviewHead('The interface shots', { when: P.when, tree: P.tree, out: P.out }), K = P.panels ? P.panels.kinds : [];
+  R.push(...C.reviewGates(P.gates), ...C.reviewContent());
+  if (P.made.length) R.push('## The pictures', '', ...P.made.map((f) => C.box(`\`${f}\`: ${PICTURES[f]}`)), '');
+  if (K.length) R.push('## Every panel picture', '', ...PANELS.map(C.box), '');
+  for (const k of K) {
+    R.push(`### ${k.kind} - ${k.label}`, '');
+    if (k.sheet) R.push(C.box(`\`${k.sheet}\`: every tab and state of the ${k.kind}'s panel side by side, one device throughout`));
+    for (const d of k.shots) R.push(C.box(`\`${d.file}\`: ${STATES[d.state] || `the ${d.state} tab, every place held`}`));
+    if (k.noFailing) R.push(`- no failing picture: ${k.noFailing}`);
+    R.push('');
+  }
+  return R.join('\n') + '\n';
+}
+if (typeof flags.review === 'string') C.reviewOnly(flags.review, judge, reviewMd);
+
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
-// Everything this tool writes goes outside the repository: its out dir, resolved against the working directory and through
-// any symlink, may not be the repository's root or under it - this checkout's, and for a worktree its main checkout's too
-// (every folder above holding a .git). One inside: exit 2 with a one-line reason, before anything is written. With no out
-// dir it writes to os.tmpdir()/hollow_ui_shots and says so; --dry-run prints the paths and stops.
-function realOf(p) {
-  let cur = path.resolve(p);
-  const rest = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
-    const up = path.dirname(cur);
-    if (up === cur) return path.resolve(p);
-    rest.unshift(path.basename(cur));
-    cur = up;
-  }
-}
-function repoRoots() {
-  const out = [realOf(ROOT)];
-  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
-  return out;
-}
-function insideRepo(p) {
-  const r = realOf(p);
-  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
-}
-function guardPaths(named) {
-  for (const [what, p] of named) {
-    const R = insideRepo(p);
-    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
-  }
-}
+// Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
+// main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no out dir it
+// writes to os.tmpdir()/hollow_ui_shots and says so; --dry-run prints the paths and stops.
 const OUT = path.resolve(pos[0] || (typeof flags.out === 'string' ? flags.out : path.join(os.tmpdir(), TOOL)));
-guardPaths([['out dir', OUT]]);
+C.guardPaths(TOOL, ROOT, [['out dir', OUT]]);
+const ONLY = C.namesOf(TOOL, 'only', flags.only, ['map', 'f6', 'menu', 'atlas', 'items', 'panels']);
 console.log('out: ' + OUT);
 if (flags['dry-run']) process.exit(0);
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -96,9 +124,8 @@ const REG = String(py.stdout);
 // ---------------------------------------------------------------------------------------------- the panel sheet's specs
 // Every registered kind's panel v2 from the engine (panel.spec), on a stand-in hive with a woman held in every place: one
 // spec per tab, the empty device, a failing woman; then the panel suite's fixture kinds (optional).
-const ONLY = flags.only ? String(flags.only).split(',') : null;
 const want = (g) => !ONLY || ONLY.includes(g);
-const PANEL_PY = String.raw`
+const PANEL_PY = C.PY_FAILING + String.raw`
 import json, os, sys, traceback
 ROOT = sys.argv[1]
 FIX = sys.argv[2] == "1"
@@ -108,7 +135,7 @@ sys.dont_write_bytecode = True
 out = {"kinds": [], "notes": []}
 def last_line():
     return traceback.format_exc(limit=3).strip().splitlines()[-1]
-def shots_of(P, H, hive, dev, Dv, kind, label, fixture, held=None, empty=None):
+def shots_of(P, H, hive, dev, Dv, kind, label, fixture, failing=None, empty=None):
     m0 = P.spec(H, hive, dev, None, D=Dv)
     tabs = [t.get("id") for t in m0.get("tabs") or []]
     e = {"kind": kind, "label": label, "fixture": fixture, "tabs": tabs, "shots": []}
@@ -116,12 +143,11 @@ def shots_of(P, H, hive, dev, Dv, kind, label, fixture, held=None, empty=None):
         e["shots"].append({"state": t, "spec": P.spec(H, hive, dev, None, tab=t, D=Dv)})
     if empty is not None:
         e["shots"].append({"state": "empty", "spec": P.spec(H, hive, empty, None, D=Dv)})
-    if held:
-        held[0].d["ahold"]["ease"] = "blood loss"
-        try:
-            e["shots"].append({"state": "failing", "spec": P.spec(H, hive, dev, None, tab="held", D=Dv)})
-        finally:
-            held[0].d["ahold"].pop("ease", None)
+    if failing is not None:
+        HF, hivef, devf = failing
+        e["shots"].append({"state": "failing", "spec": P.spec(HF, hivef, devf, None, tab="held", D=HF.devices)})
+    elif not fixture:
+        e["no_failing"] = "it holds nobody" if not int(dev.get("slots") or 0) else "the vital floor never eases it (a recovery kind, or a pod whose clock stands): the game shows no failing note here"
     return e
 try:
     import hollowstand as HS
@@ -140,7 +166,8 @@ try:
                 w = HS.woman(H, "w_%s_%d" % (k, s), seed=300 + 5 * i + s, age=25.0 + (i + s) % 17)
                 HS.hold_in(H, hive, dev, w, s)
                 held.append(w)
-            out["kinds"].append(shots_of(P, H, hive, dev, H.devices, k, KS.SPECS[k].get("label") or k, False, held, empty))
+            fh = failing_hold(HS, D, k, 700 + 5 * i, 25.0 + i % 17) if held else None
+            out["kinds"].append(shots_of(P, H, hive, dev, H.devices, k, KS.SPECS[k].get("label") or k, False, fh, empty))
         except Exception:
             out["notes"].append("%s: its panel failed: %s" % (k, last_line()))
 except Exception:
@@ -435,8 +462,9 @@ await page.route('**/*', async (route) => {
   if (!file.startsWith(path.join(ROOT, 'web')) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'no such file' });
   return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
 });
-const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png') });
-const report = {};
+const made = [];
+const shot = async (name) => { await page.screenshot({ path: path.join(OUT, name + '.png') }); made.push(name + '.png'); };
+const report = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out: OUT, gates: [] };
 try {
   if (!['map', 'f6', 'menu', 'atlas', 'items'].some(want)) throw new Error('__skip__');
   await page.goto('http://hollow.shots/');
@@ -564,7 +592,7 @@ if (want('panels') && !report.fatal) {
         await pp.screenshot({ path: file, clip });
         done.push({ state, file: path.basename(file), pv: r.pv, set: r.set, size: [Math.round(r.w), Math.round(r.h)] });
       }
-      report.panels.kinds.push({ kind: K.kind, label: K.label, fixture: K.fixture, tabs: K.tabs, shots: done });
+      report.panels.kinds.push({ kind: K.kind, label: K.label, fixture: K.fixture, tabs: K.tabs, noFailing: K.no_failing || null, shots: done });
       console.log(`panels ${K.kind}${K.fixture ? ' (fixture)' : ''}: ${done.map((d) => d.state).join(' ')}`);
     }
     // a contact sheet per kind (every tab and state side by side, its label under each)
@@ -581,7 +609,8 @@ if (want('panels') && !report.fatal) {
         ims.forEach((im, i) => { const x = (i % cols) * cw, y = 26 + Math.floor(i / cols) * (ch + 20); g.drawImage(im, x, y); g.fillStyle = '#b8ad92'; g.font = '12px monospace'; g.fillText(imgs[i].label, x + 6, y + ch + 14); });
         return c.toDataURL('image/png');
       }, { imgs, title: K.kind + ' - ' + K.label + (K.fixture ? '' : ' (stand-in hive, the engine\'s spec)') });
-      fs.writeFileSync(path.join(OUT, 'panels_' + K.kind + '.png'), Buffer.from(png.split(',')[1], 'base64'));
+      K.sheet = 'panels_' + K.kind + '.png';
+      fs.writeFileSync(path.join(OUT, K.sheet), Buffer.from(png.split(',')[1], 'base64'));
     }
     fs.writeFileSync(path.join(OUT, 'panels.json'), JSON.stringify(report.panels, null, 1));
     await sheetPage.close();
@@ -589,8 +618,14 @@ if (want('panels') && !report.fatal) {
   } catch (e) { report.fatal = String(e.stack || e); }
 }
 report.asked = [...new Set(asked)];
-report.errors = errors;
 await browser.close();
+
+report.errors = [...new Set(errors)];
+report.made = made;
+const gates = judge(report);
+fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
+fs.writeFileSync(path.join(OUT, 'review.md'), reviewMd(report));
 console.log(JSON.stringify(report, null, 1));
-console.log('pictures in ' + OUT);
-process.exit(report.fatal ? 1 : 0);
+for (const g of gates) console.log(`gate ${C.gateWord(g)}: ${g.what}`);
+console.log('pictures and review.md in ' + OUT);
+process.exit(C.exitOf(gates));

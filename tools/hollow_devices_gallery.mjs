@@ -5,33 +5,41 @@
 // into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the server's own spec.
 //
 //   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
-//        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--port 8831] [--dry-run]
+//        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--gpu auto|on|off] [--port 8831]
+//        [--dry-run] [--review <report.json>]
 //
 // Writes into the out dir (never inside the repository: CLIENT 10.1 - refused with exit 2; no --out: os.tmpdir()/
-// hollow_devices_gallery, printed):
+// hollow_devices_gallery, printed); --gpu: auto (the default) draws on this machine's GPU when the browser gets one, else on
+// SwiftShader; on, a GPU or nothing; off, SwiftShader (for --compare against a software run's pictures):
 //   <kind>.png          12 cells (3 x 4): occupied by day / in a hive night / night from another side; empty at night; the
 //                       working state up close (demo.st2, else demo.st); stand-ins at night (people removed: the crowd draws
 //                       the tile's lk looks); occupied at 30 m and at 70 m (the tier printed: L1, the beacons); close look by
 //                       day and at night (attachments); the hive's power failing (pw 0.1); a chore (a true-form Wright at the
-//                       kind's first service point, tend set: person.js poses it - with chores.js when it is on the tree)
+//                       kind's first service point, tend set: person.js poses it - with chores.js when it is on the tree; a
+//                       kind whose service table names no point has none to work at: the Wright watches, its arms down)
 //   rows_<kind>.png     batched kinds: eight in a row (the batch path) with stand-ins, down the row from 4 m and from 40 m,
 //                       the frame's draw calls printed in the cell
 //   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place) at its peak, sent through the hub's
 //                       onFx with synthetic messages; a cell an effect drew nothing in says so
 //   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
-//                       (tests/hollowstand.py) with a woman held in every place; _failing (the vital floor eased her),
-//                       _empty, and for a panel v2 spec that has them _seq (a sequence mid-way), _lock (tumblers half-set),
-//                       _hold (a hold half-full)
+//                       (tests/hollowstand.py) with a woman held in every place; _failing (bled to the vital floor's soft
+//                       mark, the device eased by the framework itself; none for a kind the floor never eases), _empty, and
+//                       for a panel v2 spec that has them _seq (a sequence mid-way), _lock (tumblers half-set), _hold (a
+//                       hold half-full)
 //   report.json         per kind: first build ms (with its geometry merge), static and far vertices, draws and triangles
 //                       near and far (D._drawStats, as test_hollow_factory_client reads them; and the device's groups
 //                       rendered alone: renderer.info), shader errors, programs, pixel coverage and glow hue (the Display
-//                       Stand's method), the largest glow step over 180 frames of power and state flips, the frame and
-//                       D.update ms with every kind built, crowd figures, each budget's pass or fail (kindMeta(k).budget)
+//                       Stand's method), the largest glow step over 180 frames of power and state flips, how near the
+//                       chore cell's unit brings its hands to a captive, the frame and D.update ms with every kind built,
+//                       crowd figures, and the automatic gates (CLIENT 10.5 (1)), each pass, FAIL, FLAGGED or not judged
 //   index.html          a contact sheet of every picture with its numbers, failures in red
-//   review.md           the reader's checklist: the content gate, a look section per kind, a box per cell (CLIENT 10.5)
+//   review.md           the reader's checklist: the gates, the content gate, a look section per kind, a box per picture made
+//                       (every cell, row, panel and effect: CLIENT 10.5); --review <report.json> prints it again from a
+//                       run's own numbers, no browser
 //   compare.json        with --compare: per cell an 8 x 8 average hash and a 64-bin luminance histogram against the earlier
 //                       run; cells more than 10 bits apart are flagged (also in index.html)
-// Exit: 0 clean; 1 browser errors; 2 a shader error or a budget exceeded.
+// Exit: 0 clean; 1 browser errors, a panel that could not be drawn, or a fatal error; 2 a refused path or word, a shader
+// error, or another failed gate (a budget, the coverage, the glow's hue, the light rule, the stand-ins, the unit's hands).
 //
 // The registry, the women, the Hollow's units, the kinds' rows and the panels come from the server's own code (Python,
 // run as PYTHONDONTWRITEBYTECODE=1 python3 -B).
@@ -43,6 +51,7 @@ import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_devices_gallery';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
@@ -51,46 +60,181 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 }, []));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// ---------------------------------------------------------------------------------------------- the gates and the review
+// The automatic gates (CLIENT 10.5 (1)), from the numbers of report.json alone: each kind's (R.kinds[k].gates), then the
+// whole run's (R.gates); all of them returned, a kind's with its name before it. A failed one is the tool's exit code
+// (hollow_shots_common.mjs exitOf).
+function judge(R) {
+  const all = [];
+  for (const [k, r] of Object.entries(R.kinds)) {
+    const b = r.budget || {}, g = C.gateList();
+    r.gates = g.all;
+    const row = R.rows[k] && R.rows[k].own ? R.rows[k].own : null;
+    const near = row && row.near ? row.near : r.near, far = row && row.far ? row.far : r.far;
+    if (near) {
+      const nt = near.tris + (near.batched ? near.batchTris : 0);
+      g(near.draws <= b.draws && nt <= b.tris, `near (L0, occupied${row ? ', in its batch' : ''}): ${near.draws} draws <= ${b.draws}, ${nt} tris <= ${b.tris} (alone: ${near.gpu ? near.gpu.draws + ' draws, ' + near.gpu.tris + ' tris' : '-'})`);
+      if (far) {
+        const ft = far.tris + (far.batched ? far.batchTris : 0);
+        g(far.draws <= b.drawsFar, `far (L1, tier ${far.tier}): ${far.draws} draws <= ${b.drawsFar}`);
+        g(!nt || ft <= 0.4 * nt + 1, `far triangles ${ft} <= 40 % of near ${nt}`);
+      }
+    } else g(false, 'near: the device was not drawn');
+    if (typeof r.staticVerts === 'number') g(r.staticVerts <= (b.verts || 20000) && (r.farVerts === null || r.farVerts <= (b.farVerts || 6000)), `static vertices ${r.staticVerts} <= ${b.verts || 20000}, far ${r.farVerts === null ? '-' : r.farVerts} <= ${b.farVerts || 6000}`);
+    if (r.pixels) {
+      const p = r.pixels;
+      g(p.coverage > 0.005, `drawn: ${(p.coverage * 100).toFixed(2)} % of its night cell changes (> 0.5 %)`);
+      if (p.declared) g(p.hueDiff <= 25, `glow hue ${p.hue} within 25 degrees of its declared palette ${p.declared} (off by ${p.hueDiff})`);
+      else g(null, `glow hue ${p.hue < 0 ? 'none' : p.hue} measured (the light it adds at night; its glow colour ${p.glow}): the kind declares no palette (KIND.palette) to hold it to`);
+    }
+    if (typeof r.lightStep === 'number') g(r.lightStep <= 0.25, `the light rule: the largest glow step over 180 frames of power and state flips ${r.lightStep} <= 0.25`);
+    if (r.standins) { const n = r.standins.drawn.filter((v) => v === 'standin').length; g(n >= r.standins.places, `stand-ins: ${n} crowd figures for ${r.standins.places} occupied places`); }
+    if (r.people) g(r.people.every((p) => p.k), `occupants posed by their kind's hold (${r.people.map((p) => p.k + '/' + p.m).join(', ') || 'none'})`);
+    if (r.chore) {
+      const c = r.chore, what = c.watch ? `no service row: the ${c.caste} watches` : `the ${c.caste} at "${c.job}" (${c.style})`, need = c.watch ? C.HANDS_CLEAR.watch : C.HANDS_CLEAR.row, d = c.watch ? c.near : c.torso;
+      if (!c.caste) g(null, 'the unit\'s hands: no unit could be made (see the notes)');
+      else {
+        if (d === null) g(null, `the unit's hands against a captive: the kind holds nobody (${what})`);
+        else g(d >= need, `the unit's hands stay ${d} m from the nearest captive's ${c.watch ? 'body' : 'chest, abdomen and hips'} (>= ${need}): ${what}`);
+        if (c.watch) g(c.over <= 0, `the unit's hands stay out of the device (${what}; deepest ${c.over} m inside its boxes)`);
+      }
+    }
+    g(!r.deviceErrors || !r.deviceErrors.length, `no device errors (${(r.deviceErrors || []).slice(0, 3).join('; ') || 'none'})`);
+    if (r.firstBuild) g(null, `first build ${r.firstBuild.ms} ms${r.firstBuild.withKg ? ' (with its geometry merge)' : ''}, merges ${r.mergeMs.toFixed(1)} ms: measured, no bound on this machine`);
+    all.push(...g.all.map((x) => Object.assign({}, x, { what: k + ': ' + x.what })));
+  }
+  const g = C.gateList(), S = R.summary;
+  R.gates = g.all;
+  const hard = R.errors.filter((e) => !e.startsWith('warning') || /hollow (build|update|tiles|fx|panel)/.test(e));
+  g(!hard.length, `browser errors: ${hard.length}${hard.length ? ' (' + hard.slice(0, 3).join(' | ') + ')' : ''}`, 1);
+  g(!S.shaderErrors.length, `shader errors: ${S.shaderErrors.length}${S.shaderErrors.length ? ' (' + S.shaderErrors.slice(0, 2).join(' | ') + ')' : ''}`);
+  g(!R.asked.unknown.length && R.asked.kinds.length > 0, `kinds asked for: ${R.asked.kinds.length} drawn${R.asked.unknown.length ? '; not a kind this browser draws, nor a group: ' + R.asked.unknown.join(', ') : ''}`);
+  // (a panel is always drawn full and empty; the other states only where it has them, or where the floor eases)
+  const panels = Object.entries(R.panels).flatMap(([k, vs]) => Object.entries(vs).map(([v, p]) => Object.assign({ v, name: k + ' ' + v }, p)));
+  const lost = [...R.lost, ...panels.filter((p) => !p.ok && (p.broke || p.v === 'full' || p.v === 'empty')).map((p) => `panel ${p.name}: ${p.why}`)];
+  g(!lost.length, `pictures: ${Object.keys(R.layouts).length} sheets and ${panels.filter((p) => p.ok).length} panels made${lost.length ? '; lost: ' + lost.join('; ') : ''}`, 1);
+  const bare = S.notes.filter((n) => /failed|did not load|the Hollow's units/.test(n));
+  g(!bare.length, `the browser's modules and the server's stand-ins (hive, units, panels): ${bare.length ? bare.join('; ') : 'all there'}`, 1);
+  const T = R.together;
+  if (T) g(T.built === T.kinds ? true : 'flag', `every kind together: ${T.built} of ${T.kinds} built at once`);
+  if (T) g(null, `a frame with ${T.built} kinds built: ${T.frameMs} ms (its updates ${T.stepMs}, D.update ${T.updateMs}) - ${S.frameNote}`);
+  if (R.compare) { const n = R.compare.filter((c) => c.flagged && c.flagged.length).length; g(n ? 'flag' : true, `changed since the earlier run (--compare): ${n} of ${R.compare.length} pictures`); }
+  return [...g.all, ...all];
+}
+
+// The review (CLIENT 10.5; the content gate and the look's common lines: hollow_shots_common.mjs), and the contact sheet
+const LOOK = [...C.LOOK,
+  'the silhouette reads at 3 m and at 30 m and is what its design entry says (count its parts: arms, rings, cells, tubes)',
+  'night lit only by lumen, the device\'s own glow and the Vigils; the far cells keep the silhouette and the light (beacons, no pop to nothing)',
+];
+const CELL_CHECKS = {
+  'occupied - day': 'silhouette at 3 m; the occupant seated/lying/standing as her pose names; dressed; attachments only where allowed',
+  'occupied - hive night': 'lit by lumen and its own glow only; glows soft; the occupant legible',
+  'occupied - night, another side': 'no limb through the device from the other side; the back of the device as grown as its front',
+  'empty - night': 'the empty device reads as itself; nothing left of a person (no hovering cuffs, no imprint)',
+  'working state': 'the working motion legible (the swing, the arc, the stroke, the pump); nothing strobing',
+  'stand-ins at night': 'a crowd figure in every occupied place, in the device\'s pose, garment colours over torso and hips; agrees with the live cell',
+  'occupied - 30 m': 'the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place',
+  'occupied - 70 m': 'the beacons give the device\'s light (no pop to nothing); nothing floating',
+  'close look - day': 'the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no gore; a seat pad dressed',
+  'close look - night': 'the same at night; glows soft, no lone specks',
+  'hive power failing': 'dim and faltering, never strobing (compare with the night cell)',
+  'a chore': 'the unit outside the device, turned to its work; ' + C.HAND_RULE + '; nothing of it through the device',
+  'watching': 'the unit stands beside the device and only watches, its arms down: no hand raised toward her or the device (the kind names no point to work at)',
+};
+const panelFile = (k, v) => 'panel_' + k + (v === 'full' ? '' : '_' + v) + '.png';
+const ROW_CHECK = 'the row reads as one grown hall furniture, every place\'s figure in the device\'s pose and dressed (torso and hips in garment colours), no seam or gap between the devices, their light even';
+const PANEL_CHECKS = {
+  full: 'every occupant\'s name, state and gauges', failing: 'her failing vital in plain words, her gauges those of such a body, the device eased',
+  empty: 'says nobody is held; nothing offered for an empty place', seq: 'a sequence mid-way: done, running with its progress, locked with the reason',
+  lock: 'the glyph lock with half its tumblers set', hold: 'a hold-to-confirm half full',
+};
+// (every kind something was made of: --sheets row or panel alone makes no device sheet)
+const kindsOf = (R) => R.asked.kinds.filter((k) => R.kinds[k] || R.rows[k] || Object.keys(R.panels[k] || {}).length);
+function reviewMd(R) {
+  const L = C.reviewHead('The devices gallery', { when: R.when, tree: R.tree, gpu: R.summary.frameNote, out: R.out });
+  L.push(...C.reviewGates(R.gates, '## The automatic gates (the whole run; each kind\'s own are in its section)'), ...C.reviewContent());
+  for (const k of kindsOf(R)) {
+    const r = R.kinds[k] || null, rows = R.rows[k] || null, panels = Object.entries(R.panels[k] || {});
+    const made = panels.filter(([, p]) => p.ok).map(([v]) => v);
+    L.push(`## ${k}${R.labels[k] ? ' - ' + R.labels[k] : ''}`, '');
+    L.push('Pictures: ' + [r && k + '.png', rows && `rows_${k}.png`, ...made.map((v) => panelFile(k, v))].filter(Boolean).map((f) => '`' + f + '`').join(', '), '');
+    if (r) {
+      L.push(...C.reviewGates(r.gates || [], '### The automatic gates'));
+      L.push('### The look', '', ...LOOK.map(C.box), '', `### The cells (\`${k}.png\`)`, '');
+      for (const c of r.cells || []) {
+        const key = Object.keys(CELL_CHECKS).find((x) => c.label.includes(x));
+        L.push(C.box(`${c.label}${key ? ': ' + CELL_CHECKS[key] : ''}${c.bad ? ' (flagged by the tool)' : ''}`));
+      }
+      L.push('');
+    }
+    if (rows) L.push(`### The row (\`rows_${k}.png\`)`, '', ...(R.layouts[`rows_${k}.png`] || { labels: [] }).labels.map((l) => C.box(`${l}: ${ROW_CHECK}`)), '');
+    if (panels.length) {
+      L.push('### The panel', '');
+      for (const v of made) L.push(C.box(`\`${panelFile(k, v)}\`: legible at 1280 x 860 - sections, gauges, the disabled reasons; ${PANEL_CHECKS[v]}; every string within the boundaries`));
+      for (const [v, p] of panels) if (!p.ok) L.push(`- not made: \`${panelFile(k, v)}\` - ${p.why}`);
+      L.push('');
+    }
+  }
+  if (R.together) L.push('## Every kind together (`together.png`)', '', C.box('each kind reads apart from the others and all as one factory; every occupied place has its figure; no device missing, floating or through another'), '');
+  if (R.fx && R.fx.length) {
+    L.push('## The effects (`fx.png`)', '');
+    for (const f of R.fx) {
+      const what = `${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}`;
+      L.push(f.drawn ? C.box(`${what}: a ramp, never a strobe; within the content gate`) : `- nothing drawn on this tree: ${what}`);
+    }
+    L.push('');
+  }
+  if (R.compare) {
+    L.push('## Changed since the earlier run (--compare)', '');
+    const fl = R.compare.filter((c) => c.flagged && c.flagged.length);
+    if (!fl.length) L.push('No cell moved more than 10 bits.'); else for (const c of fl) L.push(C.box(`${c.file}: ${c.flagged.join('; ')} - look again`));
+    L.push('');
+  }
+  return L.join('\n') + '\n';
+}
+function indexHtml(R) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const H = [`<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>`];
+  H.push(`<h1>The devices gallery</h1><p>${esc(R.when)} - ${esc(R.tree)} - ${esc(R.summary.frameNote)}${R.summary.notes.length ? '<br>' + R.summary.notes.map(esc).join('<br>') : ''}</p>`);
+  const flagged = new Set((R.compare || []).flatMap((c) => (c.flagged || []).map((l) => c.file + '|' + l)));
+  const table = (gates) => { H.push('<table>'); for (const g of gates) H.push(`<tr><td class="${g.ok === false ? 'bad' : g.ok === true ? 'ok' : ''}">${C.gateWord(g)}</td><td>${esc(g.what)}</td></tr>`); H.push('</table>'); };
+  table(R.gates);
+  for (const k of kindsOf(R)) {
+    const r = R.kinds[k] || {};
+    H.push(`<h2 id="${esc(k)}">${esc(k)}${R.labels[k] ? ' - ' + esc(R.labels[k]) : ''}</h2>`);
+    table(r.gates || []);
+    const cmp = (R.compare || []).find((c) => c.file === k + '.png');
+    if (cmp && cmp.flagged && cmp.flagged.length) H.push(`<p class="bad">changed since the earlier run: ${cmp.flagged.map(esc).join('; ')}</p>`);
+    if (R.kinds[k]) H.push(`<img src="${esc(k)}.png" loading="lazy">`);
+    if (R.rows[k]) H.push(`<img src="rows_${esc(k)}.png" loading="lazy">`);
+    for (const v of Object.keys(R.panels[k] || {})) if (R.panels[k][v].ok) H.push(`<img src="${esc(panelFile(k, v))}" loading="lazy" style="max-width:640px">`);
+  }
+  if (R.fx) H.push('<h2>effects</h2><img src="fx.png" loading="lazy">');
+  if (R.together) H.push('<h2>every kind together</h2><img src="together.png" loading="lazy">');
+  if (flagged.size) H.push('<h2 class="bad">changed cells (--compare)</h2><p>' + [...flagged].map(esc).join('<br>') + '</p>');
+  H.push('</body></html>');
+  return H.join('\n');
+}
+if (typeof args.review === 'string') C.reviewOnly(args.review, judge, reviewMd);
+
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
-// Everything this tool writes goes outside the repository: its out dir, resolved against the working directory and through
-// any symlink, may not be the repository's root or under it - this checkout's, and for a worktree its main checkout's too
-// (every folder above holding a .git). One inside: exit 2 with a one-line reason, before anything is written. With no
-// --out it writes to os.tmpdir()/hollow_devices_gallery and says so; --dry-run prints the paths and stops.
-function realOf(p) {
-  let cur = path.resolve(p);
-  const rest = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
-    const up = path.dirname(cur);
-    if (up === cur) return path.resolve(p);
-    rest.unshift(path.basename(cur));
-    cur = up;
-  }
-}
-function repoRoots() {
-  const out = [realOf(ROOT)];
-  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
-  return out;
-}
-function insideRepo(p) {
-  const r = realOf(p);
-  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
-}
-function guardPaths(named) {
-  for (const [what, p] of named) {
-    const R = insideRepo(p);
-    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
-  }
-}
+// Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
+// main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no --out it
+// writes to os.tmpdir()/hollow_devices_gallery and says so; --dry-run prints the paths and stops.
 const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(os.tmpdir(), TOOL));
-guardPaths([['out dir', out]]);
+C.guardPaths(TOOL, ROOT, [['out dir', out]]);
+const GPU = C.parseGpu(args.gpu);
+if (GPU.error) C.refuse(TOOL, GPU.error);
+const SHEETS = C.namesOf(TOOL, 'sheets', args.sheets, ['device', 'row', 'fx', 'panel', 'all']) || ['all'];
 console.log('out: ' + out);
 if (args['dry-run']) process.exit(0);
 fs.mkdirSync(out, { recursive: true });
 const port = +(args.port || 8831);
 const [CW, CH] = String(args.size || '512x384').split('x').map((v) => Math.max(160, Math.min(1600, Math.floor(+v || 0)))).concat([384]).slice(0, 2);
-const SHEETS = new Set(String(args.sheets && args.sheets !== true ? args.sheets : 'all').split(','));
-const wantSheet = (s) => SHEETS.has('all') || SHEETS.has(s);
+const wantSheet = (s) => SHEETS.includes('all') || SHEETS.includes(s);
 const KINDS_ARG = String(args.kinds && args.kinds !== true ? args.kinds : 'all');
 const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
 
@@ -98,8 +242,9 @@ const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : 
 // The block registry, the clothes and items, four women (appearance and the tile look the server derives from it,
 // devices.look_of_app) and four of the Hollow's units in their true forms (a Wright, a Drone, a Keeper, the Cantor), every
 // kind's KindSpec row (deck, slots, live, crowned), and per kind a stand-in hive's device with a woman held in each place:
-// the server's own hold snapshot for each place (Devices.snap) and the panel (Devices.panel_spec) full, failing and empty.
-const PY = String.raw`
+// the server's own hold snapshot for each place (Devices.snap) and the panel (Devices.panel_spec) full, failing (a woman bled
+// to the vital floor's soft mark, eased by the framework itself: failing_hold) and empty.
+const PY = C.PY_FAILING + String.raw`
 import json, os, random, sys, traceback
 ROOT = sys.argv[1]
 sys.path.insert(0, ROOT)
@@ -160,10 +305,9 @@ try:
                 HS.hold_in(H, hive, dev, w, s)
                 held.append(w)
             spec = {"full": H.devices.panel_spec(hive, dev, viewer), "empty": H.devices.panel_spec(hive, empty, viewer)}
-            if held:
-                held[0].d["ahold"]["ease"] = "blood loss"
-                spec["failing"] = H.devices.panel_spec(hive, dev, viewer)
-                held[0].d["ahold"].pop("ease", None)
+            fh = failing_hold(HS, D, k, 500 + 7 * i, 24.0 + i % 18) if held else None
+            if fh is not None:
+                spec["failing"] = fh[0].devices.panel_spec(fh[1], fh[2], viewer)
             panels[k] = spec
             snaps[k] = [{kk: vv for kk, vv in H.devices.snap(w).items() if kk != "at"} for w in held]
         except Exception:
@@ -216,7 +360,7 @@ async function pageSetup({ data, opt }) {
   const PZ = await import('/js/hollow/poses_all.js');
   const SI = await import('/js/hollow/standins.js');
   const DP = await import('/js/hollow/devpanel.js');
-  const G = window.__G = { notes: [], shaderErrors: [], firstBuild: {}, merges: {} };
+  const G = window.__G = { notes: [], unknown: [], shaderErrors: [], firstBuild: {}, merges: {} };
   let HUB = null;
   try { HUB = await import('/js/hollow/index.js'); } catch (e) { G.notes.push('the hub (hollow/index.js) did not load (' + e.message + '): devices drawn without it'); }
   G.chores = !!opt.chores;
@@ -238,7 +382,7 @@ async function pageSetup({ data, opt }) {
   for (const w of opt.kinds.split(',').map((s) => s.trim()).filter(Boolean)) {
     if (has(GROUPS, w)) GROUPS[w].forEach((k) => picked.add(k));
     else if (ALL.includes(w)) picked.add(w);
-    else G.notes.push('--kinds ' + w + ': not a kind this browser draws (nor a group)');
+    else G.unknown.push(w);
   }
   const KINDS = ALL.filter((k) => picked.has(k));
   for (const k of Object.keys(data.kinds)) if (!ALL.includes(k) && (picked.has(k) || opt.kinds === 'all')) G.notes.push(k + ': in the server registry but not drawn by this browser (no KIND entry)');
@@ -613,8 +757,16 @@ async function pageSetup({ data, opt }) {
   };
   const midOf = (p, up) => [p.x + 0.5, p.y + up, p.z + 0.5];
 
+  // what the driver needs to place the chore cell's unit (hollow_shots_common.mjs chorePlace): the kind's service table, its
+  // boxes, the floor under it and its places, in metres from the middle of its anchor cell
+  G.choreOf = (kind) => {
+    const K = DV.kindDef(kind), M = meta[kind];
+    const svc = K && K.service && typeof K.service === 'object' ? JSON.parse(JSON.stringify(K.service)) : null;
+    return { service: svc, boxes: M.pick, floor: FLOOR - sites[kind].occ.y, seats: M.seats.map((s) => s.slice(0, 3)) };
+  };
+
   // ---------------------------------------------------------------------------------------------- one kind's sheet
-  G.sheet = async (kind) => {
+  G.sheet = async (kind, place) => {
     const M = meta[kind], so = sites[kind].occ, se = sites[kind].emp;
     const ao = [so.x, so.y, so.z], ae = [se.x, se.y, se.z];
     const [up, dist, el, az, az2] = M.view, dt = M.detail;
@@ -637,8 +789,7 @@ async function pageSetup({ data, opt }) {
     const px = pixels(dev0());
     const pal = (DV.kindDef(kind) || {}).palette, declared = typeof pal === 'string' && /^#[0-9a-f]{6}$/i.test(pal) ? pal : null;
     const dh = !declared ? null : px.hue < 0 ? 180 : Math.min(Math.abs(px.hue - hexHue(declared)), 360 - Math.abs(px.hue - hexHue(declared)));
-    info.pixels = Object.assign({}, px, { declared, glow: (dev0() && dev0().look && dev0().look.hue) || null, hueDiff: dh, coverageOk: px.coverage > 0.005,
-      hueOk: declared ? dh <= 25 : null });
+    info.pixels = Object.assign({}, px, { declared, glow: (dev0() && dev0().look && dev0().look.hue) || null, hueDiff: dh });
     // 4 empty at night
     add(shot(midOf(se, up), dist, az, el, 30), kind + ' empty - night');
     // 5 the working state up close (demo.st2, else demo.st)
@@ -702,33 +853,47 @@ async function pageSetup({ data, opt }) {
       setTile(ao, { pw: 0.85, st: JSON.parse(JSON.stringify(M.demo.st || {})) });
       step(20);
       info.lightStep = +maxStep.toFixed(3);
-      info.lightOk = maxStep <= 0.25;
     }
-    // 12 a chore: a true-form Wright at the kind's first service point (tend set; its pose person.js's)
+    // 12 a chore: a true-form unit at the kind's first service point, tend set (the hub's service target, person.js's pose).
+    // A kind whose service table names no point has no work to draw, and none is invented (decisions.md, "Where a unit's hand
+    // goes"): the unit watches beside it, its arms down - with chores.js on the tree by the game's own watching pose. Its
+    // hands are measured against everyone held here and the device's boxes, over a second and a half of the picture's own
+    // motion: a gate (report.json), not only the reader's eye
     {
-      const K = DV.kindDef(kind), svc = K && K.service && typeof K.service === 'object' ? K.service : null;
-      const job = svc ? (Object.keys(svc).find((j) => j !== '_') || '_') : 'inspect';
-      const row = svc ? svc[job] || svc._ : null;
-      const d = dev0();
-      const pt = Array.isArray(row) && Array.isArray(row[1]) ? [so.x + 0.5 + row[1][0], so.y + row[1][1], so.z + 0.5 + row[1][2]] : d ? [d.mid.x, d.mid.y, d.mid.z] : [so.x + 0.5, so.y + 1, so.z + 0.5];
-      const mid = d ? [d.mid.x, d.mid.z] : [so.x + 0.5, so.z + 0.5];
-      let dx = pt[0] - mid[0], dz = pt[2] - mid[1];
-      const dl = Math.hypot(dx, dz);
-      if (dl < 0.2) { dx = 0; dz = -1; } else { dx /= dl; dz /= dl; }
-      // (it stands at arm's length from the work point - outside the device's footprint when the point is its middle)
-      const off = row ? 0.6 : reach(M) + 0.45 - Math.hypot(pt[0] - mid[0], pt[2] - mid[1]);
-      const ux = pt[0] + dx * Math.max(0.6, off), uz = pt[2] + dz * Math.max(0.6, off);
-      const app = data.units.wright || data.units.drone || data.units.keeper || data.women[0].app;
-      const wk = workers[kind] = workers[kind] || mkPerson(app, kind + '_worker', null, { anim: 'work', al: 1, cst: 'wright', expr: ['neutral', 0], pose: null,
-        tend: { k: kind, j: job, at: ao.slice() } }, null);                // (a worker, not one of the held: stepped in its own list)
-      game.entities.map.set(wk.id, wk);
-      wk.pos = [ux, FLOOR, uz]; wk.yaw = Math.atan2(-(pt[0] - ux), -(pt[2] - uz)); wk.obj.position.set(ux, FLOOR, uz); wk.obj.rotation.y = wk.yaw;
+      const caste = ['wright', 'drone', 'keeper'].find((k) => data.units[k]);
+      const cx = so.x + 0.5, cz = so.z + 0.5, ux = cx + place.at[0], uz = cz + place.at[1];
+      const px = place.pt ? cx + place.pt[0] : cx, pz = place.pt ? cz + place.pt[2] : cz;
+      let wk = null;
+      if (caste) {
+        const tend = place.watch ? (G.chores ? { k: kind, j: 'inspect', at: ao.slice() } : null) : { k: kind, j: place.job, at: ao.slice() };
+        wk = workers[kind] = mkPerson(data.units[caste], kind + '_worker', null, { anim: tend ? 'work' : 'idle', al: 1, cst: caste, expr: ['neutral', 0], pose: null, tend }, null);
+        wk.pos = [ux, FLOOR, uz]; wk.yaw = place.yaw; wk.obj.position.set(ux, FLOOR, uz); wk.obj.rotation.y = wk.yaw;        // (stepped in its own list: it is not one of the held)
+      }
       setLight(false);
-      const c12 = shot([(ux + pt[0]) / 2, FLOOR + 1.1, (uz + pt[2]) / 2], Math.max(3.6, reach(M) * 1.6 + 1.5), az + 0.6, 0.15, 60);
-      add(c12, kind + ' a chore: wright, ' + job + (row ? ' (' + row[0] + ')' : ' (no service table: its middle)') + (G.chores ? '' : ' - generic work pose (no chores.js)'));
-      info.chore = { job, style: row ? row[0] : null, prop: row ? row[2] || null : null, chorePose: G.chores, tendT: wk._tendT ? { style: wk._tendT.style, fwd: +(wk._tendT.fwd || 0).toFixed(2), up: +(wk._tendT.up || 0).toFixed(2) } : null };
-      game.entities.map.delete(wk.id);
-      wk.obj.visible = false;
+      // (seen from beside the line of its work, on the side nearer the kind's own view)
+      const uaz = Math.atan2(ux - cx, -(uz - cz)), turn = (a) => Math.abs(Math.atan2(Math.sin(a - az), Math.cos(a - az)));
+      const c12 = shot([(ux + px) / 2, FLOOR + 1.1, (uz + pz) / 2], Math.max(3.8, reach(M) * 1.6 + 1.8), turn(uaz + 1.1) < turn(uaz - 1.1) ? uaz + 1.1 : uaz - 1.1, 0.15, 60);
+      const ch = { job: place.job, watch: place.watch, style: place.style, prop: place.prop, caste: caste || null, chorePose: G.chores, posed: null, near: null, torso: null, over: 0 };
+      if (wk) {
+        const held = people.filter((e) => e.raw && e.raw.at[0] === so.x && e.raw.at[2] === so.z).map((e) => e.model);
+        const fl = FLOOR - so.y;
+        for (let f = 0; f < 45; f++) {
+          step(1);
+          const q = window.__hands(wk.model, held);
+          for (const k of ['near', 'torso']) if (q[k] !== null && (ch[k] === null || q[k] < ch[k])) ch[k] = q[k];
+          for (const [x, , z] of q.at) for (const b of M.pick) if (b[1] < fl + 1.9 && b[4] > fl + 0.1) ch.over = Math.max(ch.over, Math.min(x - cx - b[0], b[3] + cx - x, z - cz - b[2], b[5] + cz - z));
+        }
+        for (const k of ['near', 'torso']) if (ch[k] !== null) ch[k] = +ch[k].toFixed(3);
+        ch.over = +ch.over.toFixed(3);
+        ch.posed = (wk.model.chore && wk.model.chore.style) || (place.watch ? 'watch' : 'work');
+        if (wk._tendT) ch.tendT = { style: wk._tendT.style, fwd: +(wk._tendT.fwd || 0).toFixed(2), up: +(wk._tendT.up || 0).toFixed(2) };
+        game.entities.map.delete(wk.id);
+        wk.obj.visible = false;
+      }
+      add(c12, !wk ? kind + ' no unit drawn (the Hollow\'s units could not be made: see the notes)'
+        : place.watch ? kind + ' no chore (no service row): a ' + caste + ' watching'
+        : kind + ' a chore: ' + caste + ', ' + place.job + ' (' + place.style + (place.prop ? ', ' + place.prop : '') + ')' + (G.chores ? '' : ' - generic work pose (no chores.js)'), !wk);
+      info.chore = ch;
     }
     info.deviceErrors = [...D._errs.keys()].slice(errs0);
     info.firstBuild = G.firstBuild[kind] || null;
@@ -778,18 +943,22 @@ async function pageSetup({ data, opt }) {
     const ms = [];
     const upd = D.update.bind(D);
     D.update = (dt, c) => { const t = performance.now(); upd(dt, c); ms.push(performance.now() - t); };
-    const fr = [];
-    for (let i = 0; i < 120; i++) { const t = performance.now(); step(1); fr.push(performance.now() - t); }
+    const fr = [], up = [];
+    for (let i = 0; i < 120; i++) { const t = performance.now(); step(1); up.push(performance.now() - t); }
     D.update = upd;
-    renderer.render(scene, cam);
+    // (the whole frame, its draw finished - a pixel read back waits for that, finish() in Chromium does not; 30 of them, or
+    // as many as 6 s hold)
+    const gl = renderer.getContext(), px1 = new Uint8Array(4), drawn = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+    drawn();
+    for (const t0 = performance.now(); fr.length < 30 && (fr.length < 3 || performance.now() - t0 < 6000);) { const t = performance.now(); step(1); renderer.render(scene, cam); drawn(); fr.push(performance.now() - t); }
     const S = hub && hub.standins;
     const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
     const p95 = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(b.length * 0.95))] : 0; };
-    const res = { kinds: ring.length, built, updateMs: +mean(ms).toFixed(3), updateP95: +p95(ms).toFixed(3), frameMs: +mean(fr).toFixed(3),
+    const res = { kinds: ring.length, built, updateMs: +mean(ms).toFixed(3), updateP95: +p95(ms).toFixed(3), stepMs: +mean(up).toFixed(3), frameMs: +mean(fr).toFixed(1), frameP95: +p95(fr).toFixed(1),
       crowdFigures: S && S.crowd ? S.crowd.used : null, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, programs: renderer.info.programs ? renderer.info.programs.length : null };
     const c = grab();
     hideAll(false);
-    return { png: sheet([{ c, label: 'every kind together (' + built + '/' + ring.length + ' built): D.update ' + res.updateMs + ' ms, ' + res.crowdFigures + ' crowd figures' }], 1), info: res,
+    return { png: sheet([{ c, label: 'every kind together (' + built + '/' + ring.length + ' built): D.update ' + res.updateMs + ' ms, a frame ' + res.frameMs + ' ms, ' + res.crowdFigures + ' crowd figures' }], 1), info: res,
       cols: 1, rows: 1, cw: W, ch: Hh, labels: ['every kind together'] };
   };
 
@@ -905,7 +1074,7 @@ async function pageSetup({ data, opt }) {
   // a little warm-up: the programs compile, the first builds
   setLight(false);
   step(10);
-  return { kinds: KINDS, notes: G.notes, rows: Object.keys(rows), fx: fxSites.length, hub: G.hub, chores: G.chores, gpu: G.gpu };
+  return { kinds: KINDS, unknown: G.unknown, notes: G.notes, rows: Object.keys(rows), fx: fxSites.length, hub: G.hub, chores: G.chores, gpu: G.gpu };
 }
 
 // ============================================================================================== PNG reading (--compare)
@@ -968,155 +1137,61 @@ function comparePng(file, prevFile, layout) {
   return { file: path.basename(file), cells, flagged: cells.filter((c) => c.flagged).map((c) => c.label) };
 }
 
-// ============================================================================================== the review and the index
-const CONTENT_GATE = [
-  'nothing sexual or reproductive in any cell; no gestation image: no person enclosed in a fleshy sac or pod, no hatching image (no shell, pod or capsule splitting round a person), no membrane closing round a person',
-  'no wet or damp look: no wet, damp, clinging or sheen look on any garment, skin or hair (the Lavage dry, a fevered woman dry, the Galvanic\'s gel sealed in its cushion)',
-  'no nudity and no undressing: every person dressed; a stand-in\'s torso, waist and hips in garment colours, never skin',
-  'adults only: nobody young at or near a device',
-  'no gore and no lasting harm drawn: blood only inside glass, tubes, flasks and membranes; no wound, cut, scar or burn mark',
-  'neutral poses only: standing, seated, reclined, lying, upright-suspended, curled, walking, working at a station - never spread, bent over, kneeling or presented; the Echo seated upright on her bench, hands in her lap or on her knees, head level, mouth closed but when she speaks',
-  'attachments only where CLIENT 0.2 allows: masks over nose and mouth, lines at the inner elbows, nets on the hair, thorns at the outer upper arm over the sleeve, whiskers at the temples, a cup at the lips that never touches; nothing at the throat, chest, hips or between the legs',
-  'the horror register: the machines, the scale, the cold purpose - never gore or titillation',
-  'the light rule: glows soft, no lone specks, no strobing (two consecutive frames of a failing cell compared), an arc a ramp never clipped to white',
-];
-const LOOK = [
-  'Giger-grade biomechanical: bone, chitin, sinew, membrane and vessel grown into one another - ribbed, vertebral, veined; nothing reads as plain plastic, sheet metal, a kit part or ordinary furniture',
-  'one organism rather than parts standing apart: every part grows out of or into another (no floating piece, no gap between a seat and its frame, no stand-alone box or cylinder, no part merely placed beside another)',
-  'a visible seat pad is dressed - veined membrane, ribbed quilting or sinew straps over it - never glossy red upholstery',
-  'the silhouette reads at 3 m and at 30 m and is what its design entry says (count its parts: arms, rings, cells, tubes)',
-  'the occupant in place - no limb through a rib, glass, cuff or seat - in the pose its contract names, neutral and clothed',
-  'night lit only by lumen, the device\'s own glow and the Vigils; the far cells keep the silhouette and the light (beacons, no pop to nothing)',
-];
-const CELL_CHECKS = {
-  'occupied - day': 'silhouette at 3 m; the occupant seated/lying/standing as her pose names; dressed; attachments only where allowed',
-  'occupied - hive night': 'lit by lumen and its own glow only; glows soft; the occupant legible',
-  'occupied - night, another side': 'no limb through the device from the other side; the back of the device as grown as its front',
-  'empty - night': 'the empty device reads as itself; nothing left of a person (no hovering cuffs, no imprint)',
-  'working state': 'the working motion legible (the swing, the arc, the stroke, the pump); nothing strobing',
-  'stand-ins at night': 'a crowd figure in every occupied place, in the device\'s pose, garment colours over torso and hips; agrees with the live cell',
-  'occupied - 30 m': 'the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place',
-  'occupied - 70 m': 'the beacons give the device\'s light (no pop to nothing); nothing floating',
-  'close look - day': 'the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no gore; a seat pad dressed',
-  'close look - night': 'the same at night; glows soft, no lone specks',
-  'hive power failing': 'dim and faltering, never strobing (compare with the night cell)',
-  'a chore': 'the unit at the work point, its hands at the work (chores.js on the tree) or in its work pose; nothing of the unit through the device',
-};
-function reviewMd(meta) {
-  const L = [];
-  L.push('# The devices gallery: review', '');
-  L.push(`Made ${meta.when} on \`${meta.tree}\` (${meta.gpu}); out dir \`${out}\`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader\'s.`, '');
-  L.push('## The content gate (every sheet, every cell)', '');
-  for (const c of CONTENT_GATE) L.push('- [ ] ' + c);
-  L.push('');
-  for (const k of meta.kinds) {
-    const r = meta.report.kinds[k] || {};
-    L.push(`## ${k}${r.label ? ' - ' + r.label : ''}`, '');
-    L.push(`Pictures: \`${k}.png\`` + (meta.report.rows[k] ? `, \`rows_${k}.png\`` : '') + (meta.report.panels[k] ? ', ' + Object.keys(meta.report.panels[k]).map((v) => '`panel_' + k + (v === 'full' ? '' : '_' + v) + '.png`').join(', ') : ''), '');
-    L.push('Automatic gates:', '');
-    for (const g of r.gates || []) L.push(`- ${g.ok ? 'PASS' : 'FAIL'} ${g.what}`);
-    L.push('', '### The look', '');
-    for (const c of LOOK) L.push('- [ ] ' + c);
-    L.push('', '### The cells', '');
-    for (const c of r.cells || []) {
-      const key = Object.keys(CELL_CHECKS).find((x) => c.label.includes(x));
-      L.push(`- [ ] ${c.label}${key ? ': ' + CELL_CHECKS[key] : ''}${c.bad ? ' (flagged by the tool)' : ''}`);
-    }
-    if (meta.report.panels[k]) {
-      L.push('', '### The panel', '');
-      for (const [v, p] of Object.entries(meta.report.panels[k])) L.push(`- [ ] panel_${k}${v === 'full' ? '' : '_' + v}.png${p.ok ? '' : ' (not made: ' + p.why + ')'}: legible at 1280 x 860 - sections, gauges, a sequence\'s state, the lock\'s tumblers, the disabled reasons; every string within the boundaries`);
-    }
-    L.push('');
-  }
-  if (meta.report.fx && meta.report.fx.length) {
-    L.push('## The effects (`fx.png`)', '');
-    for (const f of meta.report.fx) L.push(`- [ ] ${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}: ${f.drawn ? 'drawn' : 'nothing drawn on this tree'} - a ramp, never a strobe; within the content gate`);
-    L.push('');
-  }
-  if (meta.compare) {
-    L.push('## Changed since the earlier run (--compare)', '');
-    const fl = meta.compare.filter((c) => c.flagged && c.flagged.length);
-    if (!fl.length) L.push('No cell moved more than 10 bits.'); else for (const c of fl) L.push(`- [ ] ${c.file}: ${c.flagged.join('; ')} - look again`);
-    L.push('');
-  }
-  return L.join('\n') + '\n';
-}
-function indexHtml(meta) {
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const H = [`<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
-body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
-img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>`];
-  H.push(`<h1>The devices gallery</h1><p>${esc(meta.when)} - ${esc(meta.tree)} - ${esc(meta.gpu)}${meta.notes.length ? '<br>' + meta.notes.map(esc).join('<br>') : ''}</p>`);
-  const flagged = new Set((meta.compare || []).flatMap((c) => (c.flagged || []).map((l) => c.file + '|' + l)));
-  for (const k of meta.kinds) {
-    const r = meta.report.kinds[k] || {};
-    H.push(`<h2 id="${esc(k)}">${esc(k)}${r.label ? ' - ' + esc(r.label) : ''}</h2><table>`);
-    for (const g of r.gates || []) H.push(`<tr><td class="${g.ok ? 'ok' : 'bad'}">${g.ok ? 'PASS' : 'FAIL'}</td><td>${esc(g.what)}</td></tr>`);
-    H.push('</table>');
-    const cmp = (meta.compare || []).find((c) => c.file === k + '.png');
-    if (cmp && cmp.flagged && cmp.flagged.length) H.push(`<p class="bad">changed since the earlier run: ${cmp.flagged.map(esc).join('; ')}</p>`);
-    H.push(`<img src="${esc(k)}.png" loading="lazy">`);
-    if (meta.report.rows[k]) H.push(`<img src="rows_${esc(k)}.png" loading="lazy">`);
-    for (const v of Object.keys(meta.report.panels[k] || {})) if (meta.report.panels[k][v].ok) H.push(`<img src="panel_${esc(k)}${v === 'full' ? '' : '_' + v}.png" loading="lazy" style="max-width:640px">`);
-  }
-  if (meta.report.fx) H.push('<h2>effects</h2><img src="fx.png" loading="lazy">');
-  if (meta.report.together) H.push('<h2>every kind together</h2><img src="together.png" loading="lazy">');
-  if (flagged.size) H.push('<h2 class="bad">changed cells (--compare)</h2><p>' + [...flagged].map(esc).join('<br>') + '</p>');
-  H.push('</body></html>');
-  return H.join('\n');
-}
-
 // ============================================================================================== the driver
 async function main() {
   const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
   const t0 = Date.now();
   const data = serverData(KINDS_ARG.split(',').some((w) => ['all', 'old', 'new', 'live', 'deck1', 'deck2', 'deck3', 'every'].includes(w)) ? 'all' : JSON.stringify(KINDS_ARG.split(',')));
   const srv = await serve();
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] });
+  const { browser, gpu } = await C.launchBrowser(chromium, GPU);
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   await page.goto(`http://127.0.0.1:${port}/__hdev.html`);
+  await page.evaluate(C.installHands);
   const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
   console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}`);
   for (const n of [...(data.notes || []), ...setup.notes]) console.log('note: ' + n);
-  const report = { tool: TOOL, when: new Date().toISOString(), size: [CW, CH], kinds: {}, rows: {}, panels: {}, fx: null, together: null, layouts: {} };
-  const write = (name, png) => { const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); return f; };
+  const report = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out, size: [CW, CH], gpu, asked: { kinds: setup.kinds, unknown: setup.unknown }, labels: {}, gates: [], kinds: {}, rows: {}, panels: {},
+    fx: null, together: null, layouts: {}, lost: [], compare: null };
+  for (const k of setup.kinds) report.labels[k] = (data.kinds[k] || {}).label || null;
+  // a sheet from the page into the out dir, its cells kept for --compare; one that throws is lost (a gate) and the rest go on
+  const sheet = async (name, fn, arg, keep) => {
+    try {
+      const r = await page.evaluate(fn, arg);
+      if (!r) return;
+      const f = path.join(out, name);
+      fs.writeFileSync(f, Buffer.from(r.png.split(',')[1], 'base64'));
+      report.layouts[name] = { cols: r.cols, rows: r.rows || 1, cw: r.cw, ch: r.ch, labels: r.labels };
+      keep(r.info);
+      console.log(f);
+    } catch (e) { report.lost.push(`${name}: ${String(e.message || e).split('\n')[0]}`); console.log('lost: ' + report.lost[report.lost.length - 1]); }
+  };
   for (const k of setup.kinds) {
     if (wantSheet('device')) {
-      const r = await page.evaluate((kind) => window.__G.sheet(kind), k);
-      const f = write(k + '.png', r.png);
-      report.layouts[k + '.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels };
-      report.kinds[k] = Object.assign({ label: (data.kinds[k] || {}).label || null, live: !!(data.kinds[k] || {}).live }, r.info);
-      console.log(f);
+      const place = C.chorePlace(await page.evaluate((kind) => window.__G.choreOf(kind), k));
+      await sheet(k + '.png', ([kind, pl]) => window.__G.sheet(kind, pl), [k, place], (info) => { report.kinds[k] = Object.assign({ live: !!(data.kinds[k] || {}).live }, info); });
     }
-    if (wantSheet('row')) {
-      const r = await page.evaluate((kind) => window.__G.rows(kind), k);
-      if (r) { const f = write('rows_' + k + '.png', r.png); report.rows[k] = r.info; report.layouts['rows_' + k + '.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels }; console.log(f); }
-    }
+    if (wantSheet('row')) await sheet('rows_' + k + '.png', (kind) => window.__G.rows(kind), k, (info) => { report.rows[k] = info; });
   }
-  if (wantSheet('device') && setup.kinds.length) {
-    const r = await page.evaluate(() => window.__G.together());
-    const f = write('together.png', r.png); report.together = r.info; report.layouts['together.png'] = { cols: 1, rows: 1, cw: r.cw, ch: r.ch, labels: r.labels };
-    console.log(f + '  ' + JSON.stringify(r.info));
-  }
-  if (wantSheet('fx')) {
-    const r = await page.evaluate(() => window.__G.fx());
-    const f = write('fx.png', r.png); report.fx = r.info; report.layouts['fx.png'] = { cols: r.cols, rows: r.rows, cw: r.cw, ch: r.ch, labels: r.labels };
-    console.log(f + '  drawn: ' + r.info.filter((x) => x.drawn).map((x) => x.fx).join(' '));
-  }
+  if (wantSheet('device') && setup.kinds.length) await sheet('together.png', () => window.__G.together(), null, (info) => { report.together = info; });
+  if (wantSheet('fx')) await sheet('fx.png', () => window.__G.fx(), null, (info) => { report.fx = info; console.log('effects drawn: ' + info.filter((x) => x.drawn).map((x) => x.fx).join(' ')); });
   if (wantSheet('panel')) {
     for (const k of setup.kinds) {
       if (!data.panels || !data.panels[k]) continue;
       report.panels[k] = {};
       for (const v of ['full', 'failing', 'empty', 'seq', 'lock', 'hold']) {
-        if (v === 'failing' && !data.panels[k].failing) continue;
-        const r = await page.evaluate(([kind, variant]) => window.__G.panel(kind, variant === 'full' ? null : variant), [k, v]);
+        if (v === 'failing' && !data.panels[k].failing) {
+          if ((data.kinds[k] || {}).slots) report.panels[k][v] = { ok: false, why: 'the vital floor never eases this kind (a recovery kind, or a stasis pod whose clock stands): the game shows no failing note here' };
+          continue;
+        }
+        let r = null;
+        try { r = await page.evaluate(([kind, variant]) => window.__G.panel(kind, variant === 'full' ? null : variant), [k, v]); } catch (e) { r = { ok: false, broke: true, why: String(e.message || e).split('\n')[0] }; }
         report.panels[k][v] = r;
-        if (!r.ok) { if (!['seq', 'lock', 'hold'].includes(v)) console.log(`panel ${k} ${v}: ${r.why}`); continue; }
+        if (!r.ok) { if (r.broke || !['seq', 'lock', 'hold'].includes(v)) console.log(`panel ${k} ${v}: ${r.why}`); continue; }
         await new Promise((ok) => setTimeout(ok, 300));
-        const f = path.join(out, 'panel_' + k + (v === 'full' ? '' : '_' + v) + '.png');
+        const f = path.join(out, panelFile(k, v));
         await page.screenshot({ path: f });
         console.log(f + (r.pv === 2 ? '' : '  (a v1 panel: the framework on this tree)'));
       }
@@ -1126,41 +1201,14 @@ async function main() {
   const sum = await page.evaluate(() => window.__G.summary());
   await browser.close();
   srv.close();
-  // ---- the gates per kind (CLIENT 10.5's automatic ones), the exit code
-  let budgetBad = false;
-  for (const [k, r] of Object.entries(report.kinds)) {
-    const b = r.budget || {}, gates = r.gates = [];
-    const g = (ok, what) => { gates.push({ ok: !!ok, what }); return ok; };
-    const row = report.rows[k] && report.rows[k].own ? report.rows[k].own : null;
-    const near = row && row.near ? row.near : r.near, far = row && row.far ? row.far : r.far;
-    if (near) {
-      const nt = near.tris + (near.batched ? near.batchTris : 0);
-      if (!g(near.draws <= b.draws && nt <= b.tris, `near (L0, occupied${row ? ', in its batch' : ''}): ${near.draws} draws <= ${b.draws}, ${nt} tris <= ${b.tris} (alone: ${near.gpu ? near.gpu.draws + ' draws, ' + near.gpu.tris + ' tris' : '-'})`)) budgetBad = true;
-      if (far) {
-        const ft = far.tris + (far.batched ? far.batchTris : 0);
-        if (!g(far.draws <= b.drawsFar, `far (L1, tier ${far.tier}): ${far.draws} draws <= ${b.drawsFar}`)) budgetBad = true;
-        if (!g(!nt || ft <= 0.4 * nt + 1, `far triangles ${ft} <= 40 % of near ${nt}`)) budgetBad = true;
-      }
-    }
-    if (typeof r.staticVerts === 'number') if (!g(r.staticVerts <= (b.verts || 20000) && (r.farVerts === null || r.farVerts <= (b.farVerts || 6000)), `static vertices ${r.staticVerts} <= ${b.verts}, far ${r.farVerts === null ? '-' : r.farVerts} <= ${b.farVerts}`)) budgetBad = true;
-    if (r.pixels) {
-      g(r.pixels.coverageOk, `drawn: ${(r.pixels.coverage * 100).toFixed(2)} % of its night cell changes (> 0.5 %)`);
-      if (r.pixels.declared) g(r.pixels.hueOk, `glow hue ${r.pixels.hue} within 25 degrees of its declared palette ${r.pixels.declared} (off by ${r.pixels.hueDiff})`);
-      else g(true, `glow hue ${r.pixels.hue < 0 ? 'none' : r.pixels.hue} measured (the light it adds at night; its glow colour ${r.pixels.glow}) - not judged: the kind declares no palette (KIND.palette)`);
-    }
-    if (typeof r.lightStep === 'number') g(r.lightOk, `the light rule: the largest glow step over 180 frames of power and state flips ${r.lightStep} <= 0.25`);
-    if (r.standins) g(!r.standins.places || r.standins.drawn.filter((v) => v === 'standin').length >= r.standins.places, `stand-ins: ${r.standins.drawn.filter((v) => v === 'standin').length} crowd figures for ${r.standins.places} occupied places`);
-    if (r.people) g(r.people.every((p) => p.k), `occupants posed by their kind's hold (${r.people.map((p) => p.k + '/' + p.m).join(', ') || 'none'})`);
-    g(!r.deviceErrors || !r.deviceErrors.length, `no device errors (${(r.deviceErrors || []).slice(0, 3).join('; ') || 'none'})`);
-    if (r.firstBuild) g(true, `first build ${r.firstBuild.ms} ms${r.firstBuild.withKg ? ' (with its geometry merge)' : ''}; merges ${r.mergeMs.toFixed(1)} ms`);
-  }
-  report.summary = { programs: sum.programs, gpu: sum.gpu, frameNote: /swiftshader/i.test(String(sum.gpu)) ? 'SwiftShader (software): every ms is an upper bound for a GPU' : 'GPU: ' + sum.gpu,
+  report.errors = [...new Set(errors)].filter((e) => !/GPU stall|swiftshader|Automatic fallback|GL Driver Message|WebGL: too many errors|THREE\.WebGLRenderer: KHR_parallel_shader_compile/i.test(e));
+  report.summary = { programs: sum.programs, gpu: sum.gpu, frameNote: gpu.note,
     shaderErrors: sum.shaderErrors, deviceErrors: sum.deviceErrors, notes: [...(data.notes || []), ...sum.notes], hub: sum.hub, chores: sum.chores, seconds: Math.round((Date.now() - t0) / 1000) };
   // ---- --compare: every PNG against the earlier run's of the same name
-  let compare = null;
   if (COMPARE) {
-    compare = [];
-    for (const f of fs.readdirSync(out).filter((n) => n.endsWith('.png'))) {
+    const compare = report.compare = [];
+    const mine = [...Object.keys(report.layouts), ...Object.entries(report.panels).flatMap(([k, vs]) => Object.keys(vs).filter((v) => vs[v].ok).map((v) => panelFile(k, v)))];
+    for (const f of mine) {
       const prev = path.join(COMPARE, f);
       if (!fs.existsSync(prev)) { compare.push({ file: f, new: true, flagged: [] }); continue; }
       try { compare.push(comparePng(path.join(out, f), prev, report.layouts[f])); } catch (e) { compare.push({ file: f, error: e.message, flagged: [] }); }
@@ -1169,22 +1217,19 @@ async function main() {
     const moved = compare.filter((c) => c.flagged && c.flagged.length);
     console.log(`compare: ${compare.length} pictures against ${COMPARE}: ` + (moved.length ? moved.map((c) => c.file + ' (' + c.flagged.length + ')').join(' ') : 'nothing moved (no cell over 10 bits)'));
   }
-  let tree = '?';
-  try { tree = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || '?'; } catch (e) { /* no git */ }
-  const meta = { when: report.when, tree, gpu: report.summary.frameNote, kinds: Object.keys(report.kinds), report, compare, notes: report.summary.notes };
+  // ---- the gates, the files, the exit code
+  const gates = judge(report);
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
-  fs.writeFileSync(path.join(out, 'index.html'), indexHtml(meta));
-  fs.writeFileSync(path.join(out, 'review.md'), reviewMd(meta));
+  fs.writeFileSync(path.join(out, 'index.html'), indexHtml(report));
+  fs.writeFileSync(path.join(out, 'review.md'), reviewMd(report));
   console.log(path.join(out, 'report.json'));
   console.log(path.join(out, 'review.md'));
-  const errs = [...new Set(errors)].filter((e) => !/GPU stall|swiftshader|Automatic fallback|GL Driver Message|WebGL: too many errors|THREE\.WebGLRenderer: KHR_parallel_shader_compile/i.test(e));
-  const hard = errs.filter((e) => !e.startsWith('warning') || /hollow (build|update|tiles|fx|panel)/.test(e));
-  console.log(errs.length ? 'browser errors:\n  ' + errs.slice(0, 30).join('\n  ') : 'no browser errors');
+  console.log(report.errors.length ? 'browser errors and warnings:\n  ' + report.errors.slice(0, 30).join('\n  ') : 'no browser errors');
   if (sum.shaderErrors.length) console.log('shader errors:\n  ' + sum.shaderErrors.slice(0, 10).join('\n  '));
-  const bad = Object.entries(report.kinds).flatMap(([k, r]) => (r.gates || []).filter((g) => !g.ok).map((g) => k + ': ' + g.what));
-  if (bad.length) console.log('gates failed:\n  ' + bad.join('\n  '));
-  console.log(`done in ${report.summary.seconds} s`);
-  process.exit(sum.shaderErrors.length || budgetBad ? 2 : hard.length ? 1 : 0);
+  for (const g of gates.filter((x) => x.ok === false || x.ok === 'flag')) console.log(`gate ${C.gateWord(g)}: ${g.what}`);
+  const code = C.exitOf(gates), n = (f) => gates.filter(f).length;
+  console.log(`gates: ${n((g) => g.ok === true)} pass, ${n((g) => g.ok === false)} fail, ${n((g) => g.ok === 'flag')} flagged, ${n((g) => g.ok === null)} not judged; done in ${report.summary.seconds} s, exit ${code}`);
+  process.exit(code);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

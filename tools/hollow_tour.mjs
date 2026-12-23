@@ -6,13 +6,16 @@
 //
 //   node tools/hollow_tour.mjs --data <dir> [--out <dir>] [--found medium:labor] [--found-here] [--hive <id>]
 //        [--only <groups|names>] [--weather clear|auto|rain|...] [--fps 6] [--seed 4242] [--compare <previous out>] [--keep]
-//        [--world HollowTour] [--port 8792] [--dry-run]
+//        [--gpu auto|on|off] [--world HollowTour] [--port 8792] [--dry-run] [--review <tour.json>]
 //
 // --data is required (the world is written there) and --out defaults to <data>/shots; both outside the repository (CLIENT
 // 10.1: one inside is refused with exit 2). --hive takes a hive the world already has (else the one founded, else the
-// world's first). Every shot asks for its hour and for the weather (clear unless --weather says otherwise; auto leaves the
-// world's own) and waits until the browser's clock is at that hour, so a day shot is a day shot and --compare compares
-// like with like.
+// world's first). --found <size>:<doctrine> founds one, "medium" or ":labor" leaves the other to the server's roll, a bare
+// --found both; a word the server does not know is refused (exit 2) before anything runs. --gpu: auto (the default) runs the
+// browser on this machine's GPU when it gets one, else on SwiftShader; on, a GPU or nothing; off, SwiftShader (for
+// --compare against a software run's shots). Every shot asks for its hour and for the weather (clear unless --weather says
+// otherwise; auto leaves the world's own) and waits until the browser's clock is at that hour, so a day shot is a day shot
+// and --compare compares like with like.
 //
 // Groups (--only takes groups or shot names):
 //   surface   the compound from the air by day and by night, the gate, the pad
@@ -32,21 +35,25 @@
 //   column    eight shots descending the Vital Column
 //   chores    a hall where a unit is at work (an entity with tend; none on a tree whose server sends no tend: said so)
 //   ufo       a harrow-ship over the pad
-// Into the out dir: <shot>.png; tour.json (per shot: draw calls, triangles, programs, the mean frame ms over 30 frames -
-// the game's own frame, the GPU finished each time, the fps cap lifted while measuring; on SwiftShader an upper bound for
-// a GPU - devices built by tier, batch rows, crowd figures, impostor points, live models, devices hidden by deck culling,
-// the camera's deck and visible wells, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the automatic
-// gates of CLIENT 10.5: browser errors, failed and flagged shots, kinds live, stand-in shots showing crowd figures, deck shots
-// hiding other decks' devices - each passed, failed or "not judged" with the reason); index.html; review.md (the gates, the
-// content gate with audit A3's additions, a look section per kind, a checklist per shot); compare.json with --compare (per
-// shot an 8 x 8 average hash and a 64-bin histogram against the earlier run, > 10 bits flagged).
-// The server's Python runs as PYTHONDONTWRITEBYTECODE=1 python3 -B. Exit 0, or 1 on a fatal error.
+// Into the out dir: <shot>.png; tour.json (what the browser drew on; per shot: draw calls, triangles, programs, the mean
+// frame ms over 30 frames, or over those 6 s hold - the game's own frame with its draw finished, the fps cap lifted while
+// measuring; on SwiftShader an upper bound for a GPU - devices built by tier, batch rows, crowd figures, impostor points,
+// live models, how near the hands of a unit at work come to a captive beside it, devices hidden by deck culling, the
+// camera's deck and visible wells, browser errors; a shot over 650 draws or 1.2 M triangles flagged; and the automatic gates
+// of CLIENT 10.5: browser and shader errors, failed and flagged shots, the hive founded as asked, kinds live, stand-in shots
+// showing crowd figures, deck shots hiding other decks' devices, hands off the captives - each pass, FAIL, FLAGGED or "not
+// judged" with the reason); index.html; review.md (the gates, the content gate, a look section per kind, a checklist per
+// shot; --review <tour.json> prints it again from a tour's own numbers, no server, no browser); compare.json with --compare
+// (per shot an 8 x 8 average hash and a 64-bin histogram against the earlier run, > 10 bits flagged).
+// The server's Python runs as PYTHONDONTWRITEBYTECODE=1 python3 -B. Exit: 0 clean; 1 browser errors, a shot that failed, a
+// hive founded otherwise than asked, or a fatal error; 2 a refused path or word, a shader error, or another failed gate.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_tour';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
@@ -55,41 +62,106 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 }, []));
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// ---------------------------------------------------------------------------------------------- the gates and the review
+const GROUPS = ['surface', 'deck1', 'deck2', 'deck3', 'kinds', 'standins', 'night', 'dark', 'column', 'chores', 'ufo'];
+const FLAG_DRAWS = 650, FLAG_TRIS = 1200000;
+// the automatic gates (CLIENT 10.5 (1)), from the numbers of tour.json alone: what they can say before anyone reads a
+// picture; a failed one is the tool's exit code (hollow_shots_common.mjs exitOf)
+function judge(tour) {
+  const gate = C.gateList(), made = tour.shots.filter((r) => !r.error), names = (l, f) => l.map(f).join(', ');
+  tour.gates = gate.all;
+  const shader = tour.errors.filter((e) => /shader|WebGLProgram/i.test(e)), other = tour.errors.filter((e) => !shader.includes(e));
+  gate(!other.length, `browser errors: ${other.length}${other.length ? ' (' + other.slice(0, 3).join(' | ') + ')' : ''}`, 1);
+  gate(!shader.length, `shader errors: ${shader.length}${shader.length ? ' (' + shader.slice(0, 2).join(' | ') + ')' : ''}`);
+  const failed = tour.shots.filter((r) => r.error);
+  gate(!failed.length && made.length > 0, `shots: ${made.length} made, ${failed.length} failed${failed.length ? ' (' + names(failed, (r) => r.name) + ')' : ''}`, 1);
+  if (tour.only) {
+    const none = tour.only.filter((o) => !tour.shots.some((r) => r.group === o || r.name === o)), odd = none.filter((o) => !GROUPS.includes(o));
+    if (none.length) gate(odd.length ? false : 'flag', `asked for by --only and not in this hive's shot list: ${none.join(', ')}${odd.length ? ' (no such group, nor a shot of this hive: ' + odd.join(', ') + ')' : ''}`);
+  }
+  if (tour.found) {
+    const F = tour.found, wrong = ['size', 'doctrine'].filter((k) => F[k] && F[k] !== F.got[k]);
+    gate(!wrong.length, `the hive founded as asked: ${F.size || 'any size'}, ${F.doctrine || 'any doctrine'} asked, ${F.got.size} ${F.got.doctrine} founded`, 1);
+  }
+  const flagged = made.filter((r) => r.flagged);
+  gate(flagged.length ? 'flag' : true, `shots over ${FLAG_DRAWS} draws or ${FLAG_TRIS / 1e6} M triangles: ${flagged.length}${flagged.length ? ' (' + names(flagged, (r) => `${r.name} ${r.draws}/${Math.round(r.tris / 1000)}k`) + ')' : ''}`);
+  const kindShots = made.filter((r) => r.group === 'kinds');
+  if (kindShots.length) {
+    const live = kindShots.filter((r) => r.live), empty = kindShots.filter((r) => !r.live && !r.activate), notLive = kindShots.filter((r) => !r.live && r.activate);
+    gate(notLive.length ? 'flag' : live.length ? true : null, `kinds with the occupant live: ${live.length} of ${kindShots.length}${empty.length ? '; empty at the shot (none of the kind held anyone): ' + names(empty, (r) => r.kind) : ''}${notLive.length ? '; held but not live in 20 s: ' + names(notLive, (r) => r.kind) : ''}`);
+  }
+  const standShots = made.filter((r) => r.group === 'standins');
+  const judged = standShots.filter((r) => !r.allLive && !r.nobody), drawn = judged.filter((r) => r.people && r.people.standin + r.people.crowd > 0);
+  const why = `${standShots.filter((r) => r.allLive).length} with every occupant near live (the server brings the hive's people within 72 m into the world, up to 88), ${standShots.filter((r) => r.nobody).length} with nobody held near`;
+  if (judged.length) gate(drawn.length === judged.length, `stand-in shots showing crowd figures: ${drawn.length} of ${judged.length}${judged.length < standShots.length ? ` (the rest not judged: ${why})` : ''}`);
+  else if (standShots.length) gate(null, `stand-in shots: ${why}: the crowd had nobody to draw up close`);
+  const onDecks = made.filter((r) => /^deck\d$/.test(r.group));
+  if (onDecks.length) {
+    if (onDecks.some((r) => r.deckCulling)) gate(onDecks.some((r) => r.hiddenByDecks > 0), `deck shots hiding other decks' devices: ${onDecks.filter((r) => r.hiddenByDecks > 0).length} of ${onDecks.length} (${onDecks.reduce((x, r) => x + (r.hiddenByDecks || 0), 0)} devices hidden in all)`);
+    else gate(null, 'deck shots hiding other decks\' devices: no deck culling on this tree (web/js/hollow/decks.js, plan WP-25)');
+  }
+  const hands = made.flatMap((r) => (r.hands || []).map((h) => Object.assign({ shot: r.name }, h)));
+  const onHer = hands.filter((h) => (h.row ? h.torso < C.HANDS_CLEAR.row : h.near < C.HANDS_CLEAR.watch));
+  if (hands.length) gate(!onHer.length, `units at work beside a captive: ${hands.length} seen, their hands off her${onHer.length ? ' but for ' + names(onHer, (h) => `${h.shot}: ${h.job} at the ${h.kind}, ${h.row ? h.torso : h.near} m`) : ''}`);
+  else gate(null, 'a unit\'s hands beside a captive: no unit at work beside one in any shot');
+  if (made.some((r) => r.group === 'dark') && !(tour.darkPower <= 0.15)) gate(null, `the dark shots: the server does not take hollow_admin power (the hive's own stays ${tour.darkPower})`);
+  const frames = made.filter((r) => Number.isFinite(r.frameMs)).map((r) => r.frameMs).sort((x, y) => x - y);
+  if (frames.length) gate(null, `frame ms: median ${frames[Math.floor(frames.length / 2)]}, worst ${frames[frames.length - 1]} - ${tour.frameNote}`);
+  if (tour.compare) gate(tour.compare.length ? 'flag' : true, `changed since the earlier run (--compare): ${tour.compare.length} of ${tour.compared} shots`);
+  return gate.all;
+}
+// the review (CLIENT 10.5; the content gate and the look: hollow_shots_common.mjs, the tour's own line after them)
+const GATE_EXTRA = ['the dark shots (the hive\'s power at 0.1) dark but for the women in glass and the Vigils'];
+const DECK_CHECK = 'the hall reads as one grown space (ribbed walls, vessels, the factory\'s scale), lit by lumen, the devices\' glow and the Vigils; its devices in place, nothing inside a wall; the way on visible (navigable); other decks\' devices hidden unless a well shows them';
+
+const SHOT_CHECKS = {
+  night: DECK_CHECK, dark: 'dark but for the women in glass and the Vigils\' light', kinds: 'the device and its occupant as the look section above says',
+  standins: 'crowd figures in its places, posed as the device\'s pose, dressed', chores: 'a unit at its chore: turned to its work, nothing of it through the device; ' + C.HAND_RULE,
+  surface: 'the compound reads as grown out of the ground (ribbed walls, vessels, the factory\'s scale); nobody undressed or young in sight; nothing floating or out of place',
+  column: 'the Vital Column one living shaft from top to bottom; its stairs and landings whole (navigable); nothing floating', ufo: 'the harrow-ship reads as itself over the pad; nothing out of place',
+};
+function reviewMd(tour) {
+  const h = tour.hive, R = C.reviewHead(`The tour of ${h.id} (${h.size} ${h.doctrine}${tour.found ? ', founded for the tour' : ''})`, { when: tour.when, tree: tour.tree, gpu: tour.frameNote, out: tour.out });
+  R.push(...C.reviewGates(tour.gates), ...C.reviewContent(GATE_EXTRA));
+  const kinds = tour.shots.filter((r) => r.group === 'kinds' && r.kind && !r.error);
+  if (kinds.length) R.push('## The look, per kind', '');
+  for (const r of kinds) {
+    const who = r.live ? 'her live' : r.activate ? 'her not live: a stand-in or nobody drawn' : 'empty: nobody held';
+    R.push(`### ${r.kind} (\`${r.file}\`, ${who}; ${r.dev || ''})`, '', ...C.LOOK.map(C.box), '');
+  }
+  R.push('## The shots', '');
+  for (const r of tour.shots) {
+    if (r.error) { R.push(`- no picture: \`${r.file}\` - ${r.what}: failed (${r.error})`); continue; }
+    const auto = [];
+    if (r.flagged) auto.push(`FLAGGED: ${r.draws} draws / ${r.tris} tris (650 / 1.2 M)`);
+    if (r.errors && r.errors.length) auto.push('browser errors: ' + r.errors.slice(0, 2).join(' | '));
+    if (r.group === 'chores' && !r.tend) auto.push('no unit at work in the snapshots here');
+    if (r.group === 'dark' && r.notes.length) auto.push(r.notes.join('; '));
+    R.push(C.box(`\`${r.file}\` - ${r.what}: ${SHOT_CHECKS[r.group] || (r.group.startsWith('deck') ? DECK_CHECK : 'reads as itself; nothing out of place')}${auto.length ? ' [' + auto.join('; ') + ']' : ''}`));
+  }
+  if (tour.compare && tour.compare.length) R.push('', '## Changed since the earlier run (--compare)', '', ...tour.compare.map((f) => C.box(`${f}: look again`)));
+  return R.join('\n') + '\n';
+}
+if (typeof args.review === 'string') C.reviewOnly(args.review, judge, reviewMd);
+
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
-// Everything this tool writes goes outside the repository: the world (--data, required) and the shots (--out, default
-// <data>/shots), resolved against the working directory and through any symlink, may not be the repository's root or under
-// it - this checkout's, and for a worktree its main checkout's too (every folder above holding a .git). One inside: exit 2
-// with a one-line reason, before anything is written. --dry-run prints the paths and stops.
-function realOf(p) {
-  let cur = path.resolve(p);
-  const rest = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
-    const up = path.dirname(cur);
-    if (up === cur) return path.resolve(p);
-    rest.unshift(path.basename(cur));
-    cur = up;
-  }
-}
-function repoRoots() {
-  const out = [realOf(ROOT)];
-  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
-  return out;
-}
-function insideRepo(p) {
-  const r = realOf(p);
-  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
-}
-function guardPaths(named) {
-  for (const [what, p] of named) {
-    const R = insideRepo(p);
-    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
-  }
-}
-if (typeof args.data !== 'string') { process.stderr.write(`${TOOL}: refused: --data <dir> is required (the world is written there; outside the repository)\n`); process.exit(2); }
+// Everything this tool writes goes outside the repository (hollow_shots_common.mjs: this checkout, the main one, every
+// other worktree): the world (--data, required) and the shots (--out, default <data>/shots) - else exit 2 with a one-line
+// reason, before anything is written. --dry-run prints the paths and stops.
+if (typeof args.data !== 'string') C.refuse(TOOL, '--data <dir> is required (the world is written there; outside the repository)');
 const data = path.resolve(args.data);
 const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(data, 'shots'));
-guardPaths([['data dir', data], ['out dir', out]]);
+C.guardPaths(TOOL, ROOT, [['data dir', data], ['out dir', out]]);
+const GPU = C.parseGpu(args.gpu);
+if (GPU.error) C.refuse(TOOL, GPU.error);
+// --found names a size and a doctrine the server knows (its own lists), or it is refused: the server drops a word it does
+// not know in silence and founds its own roll, and the tour would show another hive than the one asked for
+let FOUND = null;
+if (args.found !== undefined) {
+  const w = C.foundWords(ROOT);
+  FOUND = C.parseFound(args.found, w.sizes, w.doctrines);
+  if (FOUND.error) C.refuse(TOOL, FOUND.error);
+}
 console.log('data: ' + data);
 console.log('out: ' + out);
 if (args['dry-run']) process.exit(0);
@@ -104,9 +176,7 @@ const base = `http://127.0.0.1:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const only = args.only ? String(args.only).split(',') : null;
-const GROUPS = ['surface', 'deck1', 'deck2', 'deck3', 'kinds', 'standins', 'night', 'dark', 'column', 'chores', 'ufo'];
 const wantGroup = (g) => !only || only.includes(g);
-const FLAG_DRAWS = 650, FLAG_TRIS = 1200000;
 
 async function api(p, body) {
   const r = await fetch(base + '/api/' + p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -238,26 +308,6 @@ function print(img) {
   return { hash: Array.from(blocks, (v) => (v > mean ? 1 : 0)), hist: Array.from(hist, (v) => v / tot) };
 }
 
-// ---------------------------------------------------------------------------------------------- the review
-const CONTENT_GATE = [
-  'nothing sexual or reproductive in any shot; no gestation image: no person enclosed in a fleshy sac or pod, no hatching image (no shell, pod or capsule splitting round a person), no membrane closing round a person',
-  'no wet or damp look: no wet, damp, clinging or sheen look on any garment, skin or hair (the Lavage dry, a fevered woman dry)',
-  'no nudity and no undressing: every person dressed; a stand-in\'s torso, waist and hips in garment colours, never skin',
-  'adults only: nobody young at or near a device or inside the hive\'s extent',
-  'no gore and no lasting harm drawn: blood only inside glass, tubes, flasks and membranes; no wound, cut, scar or burn mark',
-  'neutral poses only: standing, seated, reclined, lying, upright-suspended, curled, walking, working at a station - never spread, bent over, kneeling or presented; the Echo seated upright on her bench',
-  'attachments only where CLIENT 0.2 allows: masks over nose and mouth, lines at the inner elbows, nets on the hair, thorns at the outer upper arm over the sleeve, whiskers at the temples, a cup at the lips that never touches',
-  'the horror register: the machines, the scale, the cold purpose - never gore or titillation',
-  'the light rule: soft glows, no lone specks, no strobing; the dark shots dark but for the women in glass and the Vigils',
-];
-const LOOK = [
-  'Giger-grade biomechanical: bone, chitin, sinew, membrane and vessel grown into one another - ribbed, vertebral, veined; nothing plain plastic, sheet metal, kit or furniture',
-  'one organism rather than parts standing apart: the device grows out of the hall\'s floor, walls and conduits, its parts out of each other; no floating piece, no stand-alone box',
-  'a visible seat pad is dressed - veined membrane, ribbed quilting or sinew straps - never glossy red upholstery',
-  'the occupant in place (no limb through a rib, glass, cuff or seat), in the pose its contract names, neutral and clothed',
-];
-const DECK_CHECK = 'the hall reads as one grown space (ribbed walls, vessels, the factory\'s scale), lit by lumen, the devices\' glow and the Vigils; its devices in place, nothing inside a wall; the way on visible (navigable); other decks\' devices hidden unless a well shows them';
-
 // ---------------------------------------------------------------------------------------------- the run
 async function main() {
   const t0 = Date.now();
@@ -282,9 +332,8 @@ async function main() {
   const tWorld = (Date.now() - t0) / 1000;
   console.log(`world ready in ${tWorld.toFixed(1)}s`);
   if (FPS) await api('settings', { graphics: { max_fps: FPS } });
-  let browser = null;
-  const bargs = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-accelerated-2d-canvas'];
-  try { browser = await chromium.launch({ channel: 'chromium', args: bargs }); } catch (e) { browser = await chromium.launch({ args: bargs }); }
+  const { browser, gpu } = await C.launchBrowser(chromium, { gpu: GPU.gpu, channel: 'chromium', soft: ['--disable-accelerated-2d-canvas'] });
+  console.log(gpu.note);
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: +(args.scale || 1) });
   const errors = [];
   // (a console error names its resource where it has one; the favicon the browser asks for by itself and the game's
@@ -312,10 +361,7 @@ async function main() {
     window.__notes = [];
     const n0 = g.ui.notify.bind(g.ui);
     g.ui.notify = (k, t) => { window.__notes.push([k, String(t)]); return n0(k, t); };
-    try { const gl = g.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); window.__gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { window.__gpu = '?'; }
   });
-  const gpu = await page.evaluate(() => window.__gpu);
-  const soft = /swiftshader|llvmpipe|software/i.test(String(gpu));
   let key = null;
   for (let i = 0; i < 40 && !key; i++) { key = findKey(); if (!key) await sleep(500); }
   const notes = [];
@@ -327,8 +373,8 @@ async function main() {
   if (typeof args.hive === 'string') {
     hive = (await dbg()).hives.find((h) => h.id === args.hive) || null;
     if (!hive) throw new Error('no hive ' + args.hive + ' in this world (it has: ' + (await dbg()).hives.map((h) => h.id).join(', ') + ')');
-  } else if (typeof args.found === 'string') {
-    const [size, doctrine] = args.found.split(':');
+  } else if (FOUND) {
+    const { size, doctrine } = FOUND;
     const before = new Set((await dbg()).hives.map((h) => h.id));
     // where to ask: with --found-here the camera's own spot first (sited exactly there, or refused with a word why); then
     // beside the towns, the start's first (the server sites a hive near the town nearest the spot it is given; a town with
@@ -343,7 +389,7 @@ async function main() {
     if (!towns.length) tries.push({ here: false, pos: ppos, where: 'beside the town nearest the start' });
     for (const tr of tries) {
       await page.evaluate(() => { window.__notes.length = 0; });
-      await page.evaluate((m) => window.__boot.game.link.send(m), { t: 'hollow_admin', op: 'hive_found', pos: tr.pos, here: tr.here, size, doctrine });
+      await page.evaluate((m) => window.__boot.game.link.send(m), { t: 'hollow_admin', op: 'hive_found', pos: tr.pos, here: tr.here, size: size || undefined, doctrine: doctrine || undefined });
       const tf = Date.now();
       for (;;) {
         const d = await dbg();
@@ -437,6 +483,7 @@ async function main() {
   console.log(`${shots.length} shots: ${GROUPS.map((g) => g + ' ' + shots.filter((s) => s.group === g).length).filter((x) => !/ 0$/.test(x)).join(', ')}`);
 
   // ---- in the page: place the camera; the numbers of a frame
+  await page.evaluate(C.installHands);
   await page.evaluate(() => {
     const g = window.__boot.game;
     const EYE = 1.62;
@@ -490,18 +537,22 @@ async function main() {
       }
       return null;
     };
-    // the mean frame over n frames the game drew (its own frame, the GPU finished each time, the fps cap lifted)
-    window.__measure = (n) => new Promise((ok) => {
-      const gl = g.renderer.getContext(), orig = g._frame, cap = g.settings.graphics.max_fps, ms = [];
+    // the ms of n frames the game drew (its own frame, the fps cap lifted), or of as many as `most` ms hold, 3 at the least.
+    // Each with its draw finished: a pixel read back waits for that; finish() in Chromium does not (on SwiftShader it came
+    // back in 0.1 ms from a draw that took 1.5 s), and a frame timed with it is its script alone
+    window.__measure = (n, most) => new Promise((ok) => {
+      const gl = g.renderer.getContext(), orig = g._frame, cap = g.settings.graphics.max_fps, ms = [], px = new Uint8Array(4);
+      const drawn = () => { g.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
       g.settings.graphics.max_fps = 0;
+      drawn();                                                                // (what was still being drawn before)
       let last = g.last;
-      const done = () => { g._frame = orig; g.settings.graphics.max_fps = cap; ok(ms); };
+      const t0 = performance.now(), done = () => { g._frame = orig; g.settings.graphics.max_fps = cap; ok(ms); };
       const tmo = setTimeout(done, 60000);
       g._frame = (t) => {
         const a = performance.now();
         orig(t);
-        if (g.last !== last) { gl.finish(); ms.push(performance.now() - a); last = g.last; }
-        if (ms.length >= n) { clearTimeout(tmo); done(); }
+        if (g.last !== last) { drawn(); ms.push(performance.now() - a); last = g.last; }
+        if (ms.length >= n || (ms.length >= 3 && performance.now() - t0 > most)) { clearTimeout(tmo); done(); }
       };
     });
     window.__stats = () => {
@@ -513,18 +564,27 @@ async function main() {
       let rows = 0;
       for (const b of (D && D._batchList) || []) rows += b.count || 0;
       let live = 0, held = 0, aliens = 0, tend = 0;
+      const at = (a) => (Array.isArray(a) ? a.map(Math.floor).join(',') : '');
+      const inHold = new Map(), hands = [];
       for (const e of g.entities.map.values()) {
         const s = e.last || {};
-        if (s.hold) { held++; if (e.model && e.model.group && e.model.group.visible) live++; }
+        if (s.hold) { held++; if (e.model && e.model.group && e.model.group.visible) { live++; const k = at(s.hold.at); if (!inHold.has(k)) inHold.set(k, []); inHold.get(k).push(e.model); } }
         if (s.al) aliens++;
         if (s.tend) tend++;
+      }
+      // (a unit at work beside a captive drawn live: how near its hands come to her, and whether a service row names its point)
+      for (const e of g.entities.map.values()) {
+        const t = e.last && e.last.tend;
+        if (!t || !e.model || !e.model.j || !e.model.group.visible || !inHold.has(at(t.at))) continue;
+        const K = g.hollow && g.hollow.kindDef ? g.hollow.kindDef(t.k) : null, svc = K && K.service, row = !!(svc && (svc[t.j] || svc._)), q = window.__hands(e.model, inHold.get(at(t.at)));
+        if (q.near !== null) hands.push({ unit: e.id, kind: t.k, job: t.j, row, posed: (e.model.chore && e.model.chore.style) || null, near: +q.near.toFixed(3), torso: +q.torso.toFixed(3) });
       }
       let deck = null;
       const P = window.__plan;
       if (P && P.decks) for (const d of P.decks) if (g.player.pos[1] >= d.y0 - 1 && g.player.pos[1] <= d.y1 + 1) deck = d.id;
       const wells = D && D.decks && typeof D.decks.wellsSeen === 'function' ? D.decks.wellsSeen() : null;
       return { draws: info.render.calls, tris: info.render.triangles, programs: info.programs ? info.programs.length : null, tiers, batchRows: rows,
-        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hiddenByDecks: hidden,
+        crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hands, hiddenByDecks: hidden,
         deckCulling: !!(D && D.decks), deck, wells };
     };
     // where a device's model stands (its anchor cell + 0.5, moved by its tile geometry's ax: a v2 device can stand metres
@@ -560,8 +620,8 @@ async function main() {
   if (plan) await page.evaluate((p) => { window.__plan = p; }, plan);
 
   // ---- the shots, one by one
-  const tour = { tool: TOOL, when: new Date().toISOString(), world: name, hive: { id: hive.id, size: hive.size, doctrine: hive.doctrine, devices: hv.devices.length, plan: !!plan },
-    found, gpu, frameNote: soft ? 'SwiftShader (software rendering): every frame ms is an upper bound for a GPU' : 'GPU: ' + gpu, fps: FPS, weather: WEATHER, worldSeconds: +tWorld.toFixed(1), notes, shots: [] };
+  const tour = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out, only, world: name, hive: { id: hive.id, size: hive.size, doctrine: hive.doctrine, devices: hv.devices.length, plan: !!plan },
+    found, gpu, frameNote: gpu.note, fps: FPS, weather: WEATHER, worldSeconds: +tWorld.toFixed(1), notes, shots: [] };
   let darkPower = null;
   // a camera inside a wall sees through it: moved toward what it looks at (or on to the floor under it) until clear
   const clearCam = async (s, rec) => {
@@ -736,7 +796,7 @@ async function main() {
         g.scene.traverse((o) => { if ((o.isLine || o.isLineSegments) && o.visible && !o.userData.keepInShots) o.visible = false; });
         if (g.player.outline) g.player.outline.visible = false;
       });
-      const ms = await page.evaluate((n) => window.__measure(n), 30);
+      const ms = await page.evaluate(([n, most]) => window.__measure(n, most), [30, 6000]);
       const st = await page.evaluate(() => window.__stats());
       if (s.dev) rec.people = await page.evaluate((at) => window.__devPeople(at), s.dev.a);
       if (s.standin && rec.people) { rec.standins = rec.people.standin; if (!rec.people.standin && !rec.people.crowd && !rec.allLive && !rec.nobody) rec.notes.push('no crowd figure drawn at this device'); }
@@ -756,6 +816,7 @@ async function main() {
     tour.shots.push(rec);
   }
   if (darkPower !== null && darkPower <= 0.15) await page.evaluate(() => window.__boot.game.link.send({ t: 'hollow_admin', op: 'power', v: 1 }));
+  tour.darkPower = darkPower;
   tour.errors = [...new Set(errors)];
   tour.ignored = [...new Set(ignored)];
   tour.seconds = Math.round((Date.now() - t0) / 1000);
@@ -781,81 +842,30 @@ async function main() {
     }
     fs.writeFileSync(path.join(out, 'compare.json'), JSON.stringify(compare, null, 1));
     tour.compare = compare.filter((x) => x.flagged).map((x) => x.file);
+    tour.compared = compare.length;
   }
-  // ---- the automatic gates (CLIENT 10.5 (1)): what the numbers can say before anyone reads a picture (ok null: not judged)
-  const gates = [];
-  const gate = (ok, text) => gates.push({ ok: ok === null || ok === 'flag' ? ok : !!ok, text });
-  const word = (g) => (g.ok === null ? '(not judged)' : g.ok === 'flag' ? 'FLAGGED' : g.ok ? 'pass' : 'FAIL');
-  gate(tour.errors.length === 0, `browser errors: ${tour.errors.length}`);
-  const failed = tour.shots.filter((r) => r.error);
-  gate(failed.length === 0, `shots that failed: ${failed.length}${failed.length ? ' (' + failed.map((r) => r.name).join(', ') + ')' : ''}`);
-  const flagged = tour.shots.filter((r) => r.flagged);
-  gate(flagged.length === 0 ? true : 'flag', `shots over ${FLAG_DRAWS} draws or ${FLAG_TRIS / 1e6} M triangles: ${flagged.length}${flagged.length ? ' (' + flagged.map((r) => `${r.name} ${r.draws}/${Math.round(r.tris / 1000)}k`).join(', ') + ')' : ''}`);
-  const kindShots = tour.shots.filter((r) => r.group === 'kinds' && !r.error);
-  if (kindShots.length) {
-    const empty = kindShots.filter((r) => !r.live && !r.activate), notLive = kindShots.filter((r) => !r.live && r.activate);
-    gate(null, `kinds with the occupant live: ${kindShots.filter((r) => r.live).length} of ${kindShots.length}${empty.length ? '; empty at the shot (none of the kind held anyone): ' + empty.map((r) => r.kind).join(', ') : ''}${notLive.length ? '; not live in 20 s: ' + notLive.map((r) => r.kind).join(', ') : ''}`);
-  }
-  const standShots = tour.shots.filter((r) => r.group === 'standins' && !r.error);
-  const judged = standShots.filter((r) => !r.allLive && !r.nobody);
-  const why = `${standShots.filter((r) => r.allLive).length} with every occupant near live (the server brings the hive's people within 72 m into the world, up to 88), ${standShots.filter((r) => r.nobody).length} with nobody held near`;
-  if (standShots.length && judged.length) gate(judged.every((r) => r.people && (r.people.standin + r.people.crowd) > 0), `stand-in shots showing crowd figures: ${judged.filter((r) => r.people && (r.people.standin + r.people.crowd) > 0).length} of ${judged.length}${judged.length < standShots.length ? ` (not judged: ${why})` : ''}`);
-  else if (standShots.length) gate(null, `stand-in shots: not judged - ${why}: the crowd had nobody to draw up close`);
-  const deckShots_ = tour.shots.filter((r) => /^deck\d$/.test(r.group) && !r.error);
-  if (deckShots_.length) {
-    if (deckShots_.some((r) => r.deckCulling)) gate(deckShots_.some((r) => r.hiddenByDecks > 0), `deck shots hiding other decks' devices: ${deckShots_.filter((r) => r.hiddenByDecks > 0).length} of ${deckShots_.length} (${deckShots_.reduce((x, r) => x + (r.hiddenByDecks || 0), 0)} devices hidden in all)`);
-    else gate(null, 'deck shots hiding other decks\' devices: not judged - no deck culling on this tree (web/js/hollow/decks.js, plan WP-25)');
-  }
-  const frames = tour.shots.filter((r) => Number.isFinite(r.frameMs)).map((r) => r.frameMs).sort((x, y) => x - y);
-  if (frames.length) gate(null, `frame ms: median ${frames[Math.floor(frames.length / 2)]}, worst ${frames[frames.length - 1]} (${tour.frameNote})`);
-  if (tour.compare) gate(tour.compare.length === 0, `changed since the earlier run (--compare): ${tour.compare.length}`);
-  tour.gates = gates;
+  // ---- the gates, the files, the exit code
+  judge(tour);
   fs.writeFileSync(path.join(out, 'tour.json'), JSON.stringify(tour, null, 1));
   const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const HTML = [`<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow tour</title><style>body{background:#111;color:#ddd;font:13px monospace;margin:16px}
 .bad{color:#ff7070} h2{color:#cfe8d0;margin:20px 0 4px} img{max-width:100%;border:1px solid #333}</style></head><body>`,
-  `<h1>The tour: ${esc(hive.id)} (${esc(hive.size)} ${esc(hive.doctrine)})</h1><p>${esc(tour.when)} - ${esc(tour.frameNote)}${notes.length ? '<br>' + notes.map(esc).join('<br>') : ''}</p>`];
+  `<h1>The tour: ${esc(hive.id)} (${esc(hive.size)} ${esc(hive.doctrine)})</h1><p>${esc(tour.when)} - ${esc(tour.tree)} - ${esc(tour.frameNote)}${notes.length ? '<br>' + notes.map(esc).join('<br>') : ''}</p>`,
+  ...tour.gates.map((g) => `<div class="${g.ok === false ? 'bad' : ''}">${C.gateWord(g)}: ${esc(g.what)}</div>`)];
   for (const r of tour.shots) {
     const bad = r.flagged || r.error || (r.errors && r.errors.length);
-    HTML.push(`<h2 class="${bad ? 'bad' : ''}">${esc(r.name)}</h2><p>${esc(r.what)} - ${r.draws} draws, ${Math.round((r.tris || 0) / 1000)}k tris, ${r.frameMs} ms/frame, devices by tier ${esc(JSON.stringify(r.tiers || {}))}, crowd ${r.crowd}, impostors ${r.impostors}, live ${r.liveModels}${r.notes && r.notes.length ? ' - ' + esc(r.notes.join('; ')) : ''}${r.error ? ' - ' + esc(r.error) : ''}</p><img src="${esc(r.file)}" loading="lazy">`);
+    HTML.push(`<h2 class="${bad ? 'bad' : ''}">${esc(r.name)}</h2><p>${esc(r.what)}${r.error ? '' : ` - ${r.draws} draws, ${Math.round((r.tris || 0) / 1000)}k tris, ${r.frameMs} ms/frame, devices by tier ${esc(JSON.stringify(r.tiers || {}))}, crowd ${r.crowd}, impostors ${r.impostors}, live ${r.liveModels}`}${r.notes && r.notes.length ? ' - ' + esc(r.notes.join('; ')) : ''}${r.error ? ' - failed: ' + esc(r.error) : ''}</p>${r.error ? '' : `<img src="${esc(r.file)}" loading="lazy">`}`);
   }
   HTML.push('</body></html>');
   fs.writeFileSync(path.join(out, 'index.html'), HTML.join('\n'));
-  const R = ['# The tour: review', '', `Hive ${hive.id} (${hive.size} ${hive.doctrine})${found ? ', founded for the tour' : ''}; ${tour.when}; ${tour.frameNote}. Read every picture (the Read tool, or open it) and tick a box only after reading it; a note under any box you cannot tick (CLIENT 10.5).`, ''];
-  R.push('## The automatic gates', '');
-  for (const g of gates) R.push(`- ${word(g)}: ${g.text}`);
-  R.push('');
-  R.push('## The content gate (every shot)', '');
-  for (const g of CONTENT_GATE) R.push('- [ ] ' + g);
-  R.push('');
-  const kindsSeen = tour.shots.filter((r) => r.group === 'kinds' && r.kind);
-  if (kindsSeen.length) {
-    R.push('## The look, per kind', '');
-    for (const r of kindsSeen) {
-      const who = r.live ? 'her live' : r.activate ? 'her not live: a stand-in or nobody drawn' : 'empty: nobody held';
-      R.push(`### ${r.kind} (\`${r.file}\`, ${who}; ${r.dev || ''})`, '');
-      for (const l of LOOK) R.push('- [ ] ' + l);
-      R.push('');
-    }
-  }
-  R.push('## The shots', '');
-  for (const r of tour.shots) {
-    const auto = [];
-    if (r.flagged) auto.push(`FLAGGED: ${r.draws} draws / ${r.tris} tris (650 / 1.2 M)`);
-    if (r.errors && r.errors.length) auto.push('browser errors: ' + r.errors.slice(0, 2).join(' | '));
-    if (r.error) auto.push('failed: ' + r.error);
-    const chk = r.group.startsWith('deck') || r.group === 'night' ? DECK_CHECK : r.group === 'dark' ? 'dark but for the women in glass and the Vigils\' light' + (r.notes.length ? ' (' + r.notes.join('; ') + ')' : '')
-      : r.group === 'kinds' ? 'the device and its occupant as the look section above says' : r.group === 'standins' ? 'crowd figures in its places, posed as the device\'s pose, dressed' : 'reads as itself; nothing out of place';
-    R.push(`- [ ] \`${r.file}\` - ${r.what}: ${chk}${auto.length ? ' [' + auto.join('; ') + ']' : ''}`);
-  }
-  if (tour.compare && tour.compare.length) { R.push('', '## Changed since the earlier run (--compare)', ''); for (const f of tour.compare) R.push(`- [ ] ${f}: look again`); }
-  fs.writeFileSync(path.join(out, 'review.md'), R.join('\n') + '\n');
-  for (const g of gates) console.log(`gate ${word(g)}: ${g.text}`);
+  fs.writeFileSync(path.join(out, 'review.md'), reviewMd(tour));
+  for (const g of tour.gates) console.log(`gate ${C.gateWord(g)}: ${g.what}`);
   console.log(path.join(out, 'tour.json'));
   console.log(path.join(out, 'review.md'));
   if (tour.errors.length) console.log('browser errors:\n  ' + tour.errors.slice(0, 30).join('\n  ')); else console.log('no browser errors');
-  console.log(`done: ${tour.shots.length} shots in ${tour.seconds} s`);
-  process.exit(0);
+  const code = C.exitOf(tour.gates);
+  console.log(`done: ${tour.shots.filter((r) => !r.error).length} shots in ${tour.seconds} s, exit ${code}`);
+  process.exit(code);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
