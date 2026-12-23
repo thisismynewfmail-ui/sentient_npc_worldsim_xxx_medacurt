@@ -28,6 +28,11 @@ def one(i):
     if i in closed: return f"{i}: closed by the coordinator: {closed[i]}"
     if item is None: return f"{i}: NO launch file and no stage.json: nothing to go on with"
     if st and st["now"] == "finished": return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
+    if st is None:                                     # given to this machine, never started: a first run, no note
+        a = {"base": base, "packages": [item]}
+        if session(): a["session"] = session()
+        os.makedirs(d, exist_ok=True); json.dump(a, open(f"{d}/resume_args.json", "w"), indent=1)
+        return f"{i}: goes on with [build, its first run]  script {script}  args {d}/resume_args.json"
     b = (st or {}).get("branch") or f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"; have = (st or {}).get("have") or {}
     dirty = [l[3:] for l in git("status", "--porcelain", w=w).splitlines() if ".pyc" not in l] if os.path.isdir(w) else []
     patch = os.path.exists(f"{d}/uncommitted.patch"); base_sha = (open(f"{d}/uncommitted_base.txt").read().strip() if os.path.exists(f"{d}/uncommitted_base.txt") else "")
