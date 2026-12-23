@@ -46,7 +46,7 @@ from ..ai import actions as A
 from ..ai import situation as SIT
 from ..ai import society as SOCIETY
 from ..life.memory import GAME_HOUR, GAME_DAY
-from . import target_ok, ADULT
+from . import target_ok, takeable, takeable_id, ADULT
 from . import kindspec as KS                            # (the per-kind contract: imports nothing of the game)
 from . import alarm as AL                               # (the one alarm door: imports nothing of the framework)
 from . import panel as PANEL                            # (the panel v2 engine: reads this module lazily)
@@ -1990,6 +1990,7 @@ class Devices:
 
     # ------------------------------------------------------------------ putting someone in
     REFUSALS = {"not an adult woman": "The device takes adult women only.",
+                "not one it takes": "It won't take her.",
                 "failing": "Her body is failing: only a place of recovery would take her.",
                 "full": "It has no free place for her.",
                 "taken": "Somebody else holds that place.",
@@ -2032,6 +2033,8 @@ class Devices:
             return self._notify(conn, "Nobody in that capsule any more.")
         if not target_ok(sm.get("sex"), sm.get("age")):
             return self._notify(conn, "The device takes adult women only.")
+        if not takeable_id(mgr, entry["id"]):
+            return self._notify(conn, self.REFUSALS["not one it takes"])
         if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, entry["id"]):
             return self._notify(conn, "Her body is failing: only a place of recovery would take her.")
         slot = self.free_slot(dev, entry["id"])
@@ -2063,6 +2066,8 @@ class Devices:
         starts (integration F-1: ah["end_t"], mirrored on the index's taken; end_t: an end she keeps from a re-assignment,
         never exceeded)."""
         try:
+            if not n.d.get("ahold") and target_ok(n.sex, n.age, n.alive) and not takeable(n):
+                return "not one it takes"          # (one no device holds yet; a transfer never asks: it must not strand her)
             return self._put(n, dev_id, slot, by, how, quiet, end_t)
         except Exception:
             errors.report("a Hollow device: putting someone in", who=getattr(n, "id", None))
@@ -2172,6 +2177,8 @@ class Devices:
                 return "held elsewhere"
             k = KINDS[dev["kind"]]
             old = rec.get("ahold")
+            if not old and not (takeable(sm) and takeable(rec)):
+                return "not one it takes"           # (one no device holds yet: as put)
             if old:
                 h2, d2 = self.get(old.get("dev"))
                 if d2 is not None and 0 <= old.get("slot", -1) < len(d2["occ"]) and d2["occ"][old["slot"]] == nid:
