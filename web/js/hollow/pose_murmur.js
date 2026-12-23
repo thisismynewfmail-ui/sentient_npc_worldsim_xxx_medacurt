@@ -1,7 +1,7 @@
-// pose_murmur.js - her pose in the Murmur Conduit: seated upright under the cowl, both hands on the arms' ends, her mouth to
+// pose_murmur.js - her pose in the Murmur Conduit: seated upright under the sounding shell, both hands on the arms' ends, her mouth to
 // the horn. The horn stands before her and a little to her left, lower than her mouth: speaking she bends to it, silent she
 // holds her chin up and away from it, listening she turns an ear to the wall the veins run into, resting she leans back.
-//   the kind's side:  seats: [[SEAT.x, SEAT.y, SEAT.z, 0]], pose: 'murmur'; the server's hold: cw (the cowl is up), rs (at rest)
+//   the kind's side:  seats: [[SEAT.x, SEAT.y, SEAT.z, 0]], pose: 'murmur'; the server's hold: cw (the shell is up), rs (at rest)
 import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 // Where the model and the pose meet. SEAT: her place in the machine's frame (the server's Kind.body_at is the same); GRIP: the

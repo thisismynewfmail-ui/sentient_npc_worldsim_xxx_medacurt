@@ -3,16 +3,16 @@
 *Arehhl-Iru, "the soft throat". Choir Crown, a narrow alcove. One place, seated.*
 
 ## What it is
-One grown thing, root to crown. A spine of bone climbs beside the seat and bends over like a shepherd's crook; from its tip two tendons hold a cowl of dark membrane on five pointed ribs, open at the face.
-The hive's script crawls along the inside of the cowl's lip. A second limb of the same root runs under her into the banded plinth and the narrow neck she sits on. Low by her left hand a horn of ribbed
-bone turns its mouth up to hers, clear of her face. A ringed pipe carries what the horn takes up the crook to a knot of bone, and there it parts into three speaking-veins: one to the upper halls, one to the crown halls, one to the lower halls.
+One grown thing, root to crown. A spine of bone climbs beside the seat and bends over like a shepherd's crook; from its tip two tendons hold a sounding shell, far broader than it is high: nine ribs of bone fanned from one knot behind her neck, thin grey membrane drawn flat between them. It leans a little over her head; her face is free.
+The hive's script crawls across it from rib to rib. A second limb of the same root runs under her into the banded plinth and the narrow neck she sits on. Low by her left hand a horn of ribbed
+bone turns its mouth up to hers, clear of her face. A ringed pipe carries what the horn takes up the crook. On the way it runs through the keeping drum, twelve staves of bone that turn about the pipe under a pen, one stave on for each phrase. At a knot of bone at the crown it parts into three speaking-veins: one to the upper halls, one to the crown halls, one to the lower halls.
 
 The hive has found that a kind human voice keeps a hall quieter than any wire. So it seats a woman here and gives her words. What she does with them is hers.
 
 ## The chain
 | link | number |
 |---|---|
-| her voice | she speaks while the horn draws (power, nothing broken, the cowl down, not at rest) and she chooses to; one phrase in 8 clock seconds |
+| her voice | she speaks while the horn draws (power, nothing broken, the shell down, not at rest) and she chooses to; one phrase in 8 clock seconds |
 | its price | hoarse +0.08 a game hour at full voice (x0.6 for two hours after a drink); given back 0.04 a game hour at rest; the horn stops at 0.6 |
 | the halls | each deck with a whole vein gets calm 0.4 x how well she soothes x (1 - silence) x (1 - 0.625 hope) |
 | how well she soothes | 0.8 + 0.4 x the grade of her voice; whole up to hoarse 0.3, half of it at 0.6; less while she is badly frightened herself |
@@ -26,7 +26,7 @@ The Cantor seats women who are not badly frightened (out of the world, where nob
 nerve choose among them. A session is three game hours. She goes to the shelfward sooner when her voice is worn to 0.6, or when the halls she reaches have been restless (calm under 0.2) for a game
 hour. The Cantor notes that, and does not hurry to seat her again. Nothing harsher follows.
 
-**She answers only for her own silence.** One rule (`bars()`) says what keeps the horn from her voice: an empty seat, the power gone, a woman asleep or unconscious, the cowl up, a rest, her body let be, her voice worn to 0.6, her hours done. It is the
+**She answers only for her own silence.** One rule (`bars()`) says what keeps the horn from her voice: an empty seat, the power gone, a woman asleep or unconscious, the shell up, a rest, her body let be, her voice worn to 0.6, her hours done. It is the
 same rule while the player is near and while nobody is. As long as any of these holds, or every vein is cut, the halls' unrest is not hers and no hour of it is counted. The count starts a game hour after the horn last began to take her voice.
 
 ## What she does with it
@@ -47,16 +47,18 @@ Hope and silence are will flags (`mind.will`), read in one place, `Murmur.voice`
 * **Hive**: how long the halls have been restless; how the calm runs out if she falls silent.
 * **Care**: give her water (never to a woman who is not awake); rest her voice for a game hour (the halls hear nothing meanwhile).
 * **Sabotage**: cut a vein - upper, crown or lower. That deck hears neither the script nor her hope until a unit's service knits it. Break the governor of an empty one.
-* **Release**: lift the cowl, then open the cuffs. A cowl left up is folded down again when nobody is there to see.
-* **Looks**: the light of the cowl and its script, the glow of the veins and rings, the glow of her own words, the sheen of the cowl, the loudness of the whisper. Presets: Hive, Pale, Rose, Ember.
+* **Release**: lift the shell, then open the cuffs. A shell left up is lowered again when nobody is there to see.
+* **Looks**: the light of the script and of the bone's seams, the glow of the veins, the rings and the shell's ribs, the glow of her own words, the veins in the shell's skin, the loudness of the whisper. Presets: Hive, Pale, Rose, Ember.
 
 The player never speaks through it. Its veins reach crowned women too; hope raised there from outside would be answered with pain, and a lever for that has no place on a panel.
 
 ## What to watch for
 * **The light** is her voice. Violet rings run from the horn up the pipe with every phrase; the fuller her voice, the brighter. Gold: the words are her own. Only an ember: she is silent, at rest, worn out, asleep, let be, or the
-  cowl is up. From far off the two lights of the pipe and the crown say the same. No light at all: the machine is switched off. It sinks with the hive's power.
-* **The horn** leans a little closer when she keeps silent or whispers, draws back while she rests, swings aside when the cowl is up.
-* **The cowl** glows while she speaks. Lifted, its ribs fold back one after another, the lip first.
+  shell is up. From far off the two lights of the pipe and the crown say the same. No light at all: the machine is switched off. It sinks with the hive's power.
+* **The drum** goes on by one stave when a phrase reaches it, and its pen bears down while the phrase passes. No phrase, no turn.
+* **The wall.** A phrase does not end there: it goes on as a wave of light through the deck's own conduits, out from the alcove. Not when she is silent, the machine is off, or the vein to the crown halls is cut.
+* **The horn** leans a little closer when she keeps silent or whispers, draws back while she rests, swings its mouth away when the shell is up.
+* **The shell** is dull bone and grey skin. A thin light runs out along each rib while the horn has her voice. Lifted, the ribs tip back to the wall one after another, the middle one first.
 * **The script** moves as she reads, stands still when she stops, pales when she leaves it for words of her own.
 * **A vein** dark behind its cage of bone: that hall is cut off.
 * **The claws** stand open over an empty seat.

@@ -3,8 +3,8 @@
 
 ROW = dict(
     key="murmur", name="Murmur Conduit", label="Murmur Conduit", noun="the murmur conduit",
-    describe="A narrow alcove with a cowl of ribbed membrane, open at the face, and a horn of bone low by her left hand, its mouth "
-             "turned up to hers. The words she speaks into it run through veins in the walls to quiet the halls - the hive's "
+    describe="A narrow alcove: a broad fan of bone ribs and grey membrane behind her head, a horn of bone low by her left hand, its mouth "
+             "turned up to hers. What she says runs over a turning drum and through veins in the walls to quiet the halls - the hive's "
              "script, or whatever she slips into it.",
     alien=("Arehhl-Iru", "the soft throat"), gen=(2,), tier="C", module="dev_murmur", hooks=(),
     deck=(2,), hall=("choir_crown",),
@@ -16,7 +16,7 @@ ROW = dict(
     # own answer (dev_murmur.Murmur.eco_units)
     makes={"calm": 0.4}, eats={}, stores={}, heat=0.0, mult=(), tray={},
     # phrases spoken (a counter); hope slipped in, 0..1; veins cut (bit 0: deck 1); how much voice is in the horn now, in
-    # quarters (0: none - silent, at rest, worn out, the cowl up, let be, no power)
+    # quarters (0: none - silent, at rest, worn out, the shell up, let be, no power)
     st={"ph": 0, "hope": 0.25, "cut": 0, "say": 0},
     session={"kind": "session", "cap_h": 3.0, "min_h": 0.5},
     exit=[([["med.hoarse", ">=", 0.6]], ("shelfward",), "hoarse"),

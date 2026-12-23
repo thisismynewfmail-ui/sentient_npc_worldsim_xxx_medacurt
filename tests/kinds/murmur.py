@@ -80,6 +80,7 @@ def checks(ctx):
     let_be(ctx)
     worn(ctx)
     far_lights(ctx)
+    phrase_out(ctx)
     panel(ctx)
     return ctx.results
 
@@ -243,7 +244,7 @@ def blame(ctx):
         for d in (1, 2, 3):
             bed.effect("cut", arg=d)
 
-    for name, do in (("a deck short of power", shed), ("the cowl up", lambda bed, her: bed.act("cowl")), ("every vein cut", cut_all),
+    for name, do in (("a deck short of power", shed), ("the shell up", lambda bed, her: bed.act("cowl")), ("every vein cut", cut_all),
                      ("a voice at rest", lambda bed, her: her and bed.act("rest"))):
         bed = ctx.bed(mind=False)
         her = bed.put("rested")
@@ -285,7 +286,7 @@ def ambient(ctx):
     _flags(her, silence=0.0)
     ok = rec()[2]["calm"] > 0.9
     bed.k.do_cowl(bed.H, bed.hive, bed.dev, 0, None, "player", None)      # (the stand-in puts both horns on one spot: a panel opens the other)
-    ctx.check(ok and rec() == none, "speaking again they carry her; the cowl up, nothing")
+    ctx.check(ok and rec() == none, "speaking again they carry her; the shell up, nothing")
     bed.let_out(her, "freed")
     ctx.check(rec() == none and not her.held, "an empty seat leaves nothing in them")
 
@@ -417,6 +418,41 @@ console.log(JSON.stringify({ full: lit({}), half: lit({ st: st({ say: 2 }) }), s
     ctx.check(r["near"][0] > r["full"][0], "... and near by they follow the model's own swell (%s)" % r["near"])
 
 
+def phrase_out(ctx):
+    """A phrase through the model, in Node: horn, drum, wall and on into the deck's conduits (D.wave), once; the shell's shape."""
+    r = ctx.node("""
+import KIND from './js/hollow/kind_murmur.js';
+const run = (st, o = {}) => {
+  const calls = [], q = new Float64Array(3), s = { front: -9.01, run: 0.01, swell: 0.01, talk: 0.01, say: 0, kept: 0, sent: 0 }, v = { s, ph: 3, drumS: q };
+  const D = { wave: (...a) => { calls.push(a.slice(1)); return true; } }, dev = { st: Object.assign({ ph: 3, cut: 0 }, st) };
+  let drum = -1, t = 0;
+  for (let i = 0; i < 60 * 16; i++) {
+    if (i === 60 || (o.twice && i === 60 * 9)) dev.st.ph += 1;
+    s.say = o.stop && i > o.stop ? 0 : o.say === undefined ? 1 : o.say;
+    KIND._voice(D, dev, v, { dt: 1 / 60 });
+    if (drum < 0 && q[0] > 0) drum = i; if (!t && calls.length) t = i;
+  }
+  return { n: calls.length, args: calls[0] || null, staves: q[0], drum, wall: t };
+};
+const tint = (hope) => { const c = () => ({ r: 0, g: 0, b: 0 }), v = { s: { warm: 0 }, col: c(), colH: c(), hueC: { r: 0.47, g: 0.33, b: 1 }, voiceC: { r: 0.47, g: 0.33, b: 1 }, warmC: { r: 1, g: 0.64, b: 0.25 }, cv: undefined, cw: undefined };
+  for (let i = 0; i < 600; i++) KIND._colour({ st: { hope }, cfg: {}, u: {} }, v, { dt: 1 / 60 });
+  return [v.col, v.colH].map((x) => [x.r, x.g, x.b]); };
+console.log(JSON.stringify({ hive: tint(0), hers: tint(1), one: run({}), two: run({}, { twice: true }), half: run({}, { say: 0.5 }), mute: run({}, { say: 0 }), stopped: run({}, { stop: 90 }), own: run({ cut: 2 }), others: run({ cut: 5 }) }));
+""")
+    if r is None:
+        ctx.check(True, "a phrase out: not judged, Node is not installed")
+        return
+    a = r["one"]
+    ctx.check(a["n"] == 1 and r["two"]["n"] == 2, "one phrase, one wave through the deck's conduits; two, two (%d, %d)" % (a["n"], r["two"]["n"]))
+    ctx.check(a["args"] and len(a["args"][0]) == 3 and a["args"][1] == 3 and 0 < r["half"]["args"][2] < a["args"][2] <= 1,
+              "... from the wall end of its own deck's vein, at 3 m/s, half a voice weaker (%s, %s)" % (a["args"], r["half"]["args"]))
+    ctx.check(60 < a["drum"] < a["wall"], "... the drum has it first, then the wall (frames %d, %d)" % (a["drum"], a["wall"]))
+    ctx.check(a["staves"] == 1 and r["two"]["staves"] == 2 and r["mute"]["staves"] == 0, "the drum goes on a stave a phrase, none for a silence")
+    ctx.check(r["mute"]["n"] == 0 and r["stopped"]["n"] == 0, "silent, or stopped before it comes to the wall: no wave (%d, %d)" % (r["mute"]["n"], r["stopped"]["n"]))
+    ctx.check(r["own"]["n"] == 0 and r["others"]["n"] == 1, "its own deck's vein cut: none; the two others cut: still one (%d, %d)" % (r["own"]["n"], r["others"]["n"]))
+    ctx.check(all(b > x > g for x, g, b in r["hive"]) and all(x > g > b for x, g, b in r["hers"]), "the hive's words light violet, her own gold - pipe, ribs and script alike")
+
+
 def panel(ctx):
     bed = ctx.bed(mind=False)
     her = bed.put("rested")
@@ -436,11 +472,11 @@ def panel(ctx):
     ctx.check(v["whose"] == "shut" and v["says"]["now"] == "Nothing.", "a shut mouth reads as one")
     r = bed.act("rest")
     ctx.check(not r.ok and "silent" in (r.text or bed.panel(0, "held").vals["a.rest"].get("why") or ""), "a silent woman's voice is not rested: 'She is silent.'")
-    ctx.check(bed.act("cowl").ok, "the cowl lifts")
+    ctx.check(bed.act("cowl").ok, "the shell lifts")
     u = bed.dev["st"]["ph"]
     _flags(her, silence=0.0)
     bed.run(20.0)
-    ctx.check(bed.dev["st"]["ph"] == u and her.held, "under a lifted cowl her words stay in the alcove")
+    ctx.check(bed.dev["st"]["ph"] == u and her.held, "under a lifted shell her words stay in the alcove")
     ctx.check(bed.release(her) and not her.held and bed.dev["proc"]["s"][0]["cowl"] == 0, "the cuffs open, she is out, the seat is as it was")
     ctx.check(all(math.isfinite(x) for x in (bed.dev["proc"]["spoken"], bed.dev["st"]["hope"])) and bed.dev["st"]["hope"] == 0.0, "an empty seat says nothing")
 

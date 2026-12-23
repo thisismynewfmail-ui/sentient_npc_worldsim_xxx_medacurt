@@ -1,10 +1,10 @@
 """The Murmur Conduit (`murmur`, "the soft throat"): one woman sits in a narrow alcove off the Choir Crown, two claws
-arched loosely over her wrists, a ribbed cowl behind her head - open at the face - and a horn of bone low by her left hand.
-What she says into it runs along the speaking-veins to every deck of the hive.  (docs/hollow-kinds/murmur.md)
+arched loosely over her wrists, a broad sounding shell of bone ribs behind her head and a horn of bone low by her left hand.
+What she says into it is written on the turning drum of its pipe and runs along the speaking-veins to every deck of the hive.  (docs/hollow-kinds/murmur.md)
 
 The chain, each link a number the next one reads:
 
-  her voice    she speaks while the horn draws (powered, whole, the cowl down, not at rest) and she chooses to: `voice()` is
+  her voice    she speaks while the horn draws (powered, whole, the shell down, not at rest) and she chooses to: `voice()` is
                the one place her will flags are read - `silence` (she keeps her mouth shut) and `hope` (her own words slipped
                between the script's).  Speaking wears it: med.hoarse +0.08 a game hour, less while her throat is wet.
   the halls    every deck a whole vein reaches gets 0.4 x how well she soothes (`soothes()`: the grade of her voice, less as
@@ -16,7 +16,7 @@ The chain, each link a number the next one reads:
                her silence, too much hope - have the Cantor replace her (hive["notes"], the row's exit rule).
 
 What keeps the horn from her voice is one rule, `bars()`: the ledger, the wear, the panel, the hive's blame and the ambient
-record all read it, in the world and out of it.  While something bars it (the cowl up, a rest, the power gone, her body let be,
+record all read it, in the world and out of it.  While something bars it (the shell up, a rest, the power gone, her body let be,
 her voice worn to its stop, her hours done) or every vein is cut the halls' unrest is not hers: it is counted only from a game hour after the horn last began to take her voice.
 
 Nothing here touches her body but the wear of her voice; the hive's hand (service) mends what a player cut.
@@ -59,7 +59,7 @@ SETTLE_S = GH               # the first game hour of a voice in the horn is not 
 LISTEN_FEAR, LISTEN_HOPE = 0.02, 0.02                   # what a phrase does to a listener
 AWAKE = 0.45                # under this consciousness she neither speaks nor swallows
 FEAR_FLOOR, HOPE_TOP = 0.15, 0.85                       # ... and never past these
-COWL_S = 1.5 * GH           # a cowl left open is folded back by the hive when nobody is there to see
+COWL_S = 1.5 * GH           # a shell left up is folded back by the hive when nobody is there to see
 REAL_S = 4.0                # real seconds at least between two phrases told or felt (whatever the clock's speed)
 HALLS = ("Upper halls", "Crown halls", "Lower halls")
 KEY_CUT = "line_zero:calm@deck:0"
@@ -69,14 +69,14 @@ BARS = {
     "empty": (("Nobody sits here", 0), "The seat is empty. The halls hear nothing from it."),
     "off": (("None. The horn is still", 1), "The horn is dark. She sits before it and nothing is taken."),
     "mute": (("None. She is not awake", 1), "Her head has sunk. The horn takes nothing from a sleeper."),
-    "open": (("None. The cowl is up", 0), "The cowl is up. What she says now stays in the alcove."),
+    "open": (("None. The shell is up", 0), "The shell is up. What she says now stays in the alcove."),
     "rest": (("None. She rests", 0), "The horn has drawn back. She is let be."),
     "eased": (("None. The horn has let her be", 0), "The horn has let go of her voice. Her body needs the quiet."),
     "worn": (("None. Her voice is worn out", 1), "Her voice is worn to a scrape. The horn takes no more of it."),
     "done": (("None. Her hours are done", 0), "Her hours here are done. The horn asks nothing more of her."),
 }
 
-# the hive's script on the inside of the cowl, and the same line with her own words in it
+# the hive's script across the shell, and the same line with her own words in it
 SCRIPT = (
     ("Rest now. The doors are shut.", "Rest now. One of the doors is not shut."),
     ("Be still. Nothing is asked of you.", "Be still. Remember what they ask of you."),
@@ -710,8 +710,8 @@ class Murmur(Kind):
                     W.readout("says", "What she says", rows=[("now", "Now", "fn:text"), ("n", "Lines so far", "fn:count"),
                                                              ("own", "Of them, hers", "fn:slipped")], scope="slot"),
                     W.wave("breath", "The horn's breath", src="fn:wave", shape="breath", scope="slot"),
-                    W.face("face", "Her face in the cowl", src="fn:face", scope="slot"),
-                    W.ring("ribs", "Ribs of the cowl", n=9, src="fn:ribs", scope="slot")]),
+                    W.face("face", "Her face under the shell", src="fn:face", scope="slot"),
+                    W.ring("ribs", "Ribs of the shell", n=9, src="fn:ribs", scope="slot")]),
                 W.section("throat", "Her voice", [
                     W.meter("hoarse", "Hoarseness", src="med.hoarse", lo=0, hi=1, marks=[(CRACK, "it cracks", 1), (HOARSE_CAP, "the horn lets her be", 2)],
                             tip="Every word wears it a little. Water slows that; rest gives some back."),
@@ -733,7 +733,7 @@ class Murmur(Kind):
                 W.map("travel", "Words on their way", decks=[1, 2, 3],
                       nodes=[{"id": "a", "label": "Alcove", "x": 0, "y": 1}] + [{"id": "n%d" % (d + 1), "label": HALLS[d], "x": 2, "y": d} for d in range(3)],
                       edges=[{"id": "e%d" % (d + 1), "a": "a", "b": "n%d" % (d + 1)} for d in range(3)], src="fn:travel"),
-                W.strip("trail", "Hope in the last twelve lines", n=12, src="fn:trail", tip="Dark: the script as written. Bright: her own words."),
+                W.strip("trail", "Hope in the last twelve lines", n=12, src="fn:trail", tip="The drum in the pipe has twelve staves, one a line. Dark: the script as written. Bright: her own words."),
                 W.spark("quiet", "Calm, the last minute", src="fn:mean", n=60, every=1.0, marks=[(RESTLESS, "restless", 1)])],
             "hive": [
                 W.meter("restless", "Halls restless", src="fn:restless", lo=0, hi=1, unit="h", marks=[(1.0, "she is replaced", 2)],
@@ -754,20 +754,20 @@ class Murmur(Kind):
             Verb("cut", "sabotage", label="Cut a vein", arg=ArgSpec.pick(lambda c: [d + 1 for d in reached(c.hive, c.dev)]), effect=KEY_CUT,
                  alarm=Alarm(now=0.0, found=0.03, why="noise", noise=("snap", 0.2)), when=lambda c: "Every vein is cut." if cut_bits(c.hive, c.dev) == 7 else None,
                  tip="That deck hears neither the script nor her hope until a Wright mends it."),
-            Verb("cowl", "release", on="slot", label="Lift the cowl", when=lambda c: "The cowl is up." if c.v["cowl"] else None),
-            Verb("free", "release", on="slot", label="Open the cuffs", fx="free", when=lambda c: None if c.v["cowl"] else "Lift the cowl first.")],
+            Verb("cowl", "release", on="slot", label="Lift the shell", when=lambda c: "The shell is up." if c.v["cowl"] else None),
+            Verb("free", "release", on="slot", label="Open the cuffs", fx="free", when=lambda c: None if c.v["cowl"] else "Lift the shell first.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
             Step("cowl", done=lambda v: bool(v["cowl"]) or v["occ"] is None),
-            Step("free", done=lambda v: v["occ"] is None, ready=lambda v: bool(v["cowl"]), why="Lift the cowl first.")])],
+            Step("free", done=lambda v: v["occ"] is None, ready=lambda v: bool(v["cowl"]), why="Lift the shell first.")])],
         overload=True, exposure=("hoarse",), procedure=("s.on",), toll={"hoarse_rate": "fn:load", "resting": "fn:resting"},
-        states={"resting": ("resting", 0), "open": ("cowl up", 1)},
+        states={"resting": ("resting", 0), "open": ("shell up", 1)},
         cos=[Cos("vein", "color", "Vein glow", "#b69cff"), Cos("warm", "color", "Glow of her own words", "#ffd28a"),
-             Cos("sheen", "range", "Sheen of the cowl", 0.5, lo=0, hi=1, step=0.05), Cos("hush", "range", "Whisper volume (what you hear)", 0.5, lo=0, hi=1, step=0.1)],
+             Cos("sheen", "range", "Veins of the shell", 0.5, lo=0, hi=1, step=0.05), Cos("hush", "range", "Whisper volume (what you hear)", 0.5, lo=0, hi=1, step=0.1)],
         presets={"Hive": {"vein": "#b69cff"}, "Pale": {"vein": "#c8d8ff"}, "Rose": {"vein": "#ffc8d8"}, "Ember": {"vein": "#ffb27a", "warm": "#fff0c0"}},
         looks={"lk_hue": "#b69cff"},
         logs={"phrase": "Through the veins: '{words}'", "hope": "Hope in the halls: {hall}", "rest": "Voice at rest one hour. Halls unattended.",
               "cut": "Vein to {hall} reads empty. Cause not found.", "mend": "Vein to {hall} knit. Hearing resumed.",
-              "restless": "Halls restless one hour. Voice unsuitable. Replace.", "cowl": "Cowl found open. Closed."})
+              "restless": "Halls restless one hour. Voice unsuitable. Replace.", "cowl": "Shell found raised. Lowered."})
 
 
 def _mood(fear):

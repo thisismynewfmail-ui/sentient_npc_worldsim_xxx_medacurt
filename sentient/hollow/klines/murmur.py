@@ -6,8 +6,8 @@ LINES = {
     "murmur.enter": [
         ("A chair, and a trumpet pointed at my face. What am I meant to do, sing for it?",
          "A chair, and a damned trumpet pointed at my face. What am I meant to do, sing for it?"),
-        ("There are words written on the inside of the hood. Our words. Who wrote those?",
-         "There are words on the inside of the hood. Our bloody words. Who wrote those?"),
+        ("There are words crawling over that fan above me. Our words. Who wrote those?",
+         "There are words crawling over that fan. Our bloody words. Who wrote those?"),
         ("It breathes. The horn. Put your hand there - it breathes in when I talk.",
          "It breathes. Gods, the horn breathes. It sucks the words right off me."),
         ("I can hear them. All of them, very small, down the bottom of this thing.",
@@ -59,7 +59,7 @@ LINES = {
     ],
     "murmur.panic": [
         ("That's not me talking! That's not my voice - who's saying that?", "That's not me! Gods, that's not my voice - who the hell is saying that?"),
-        ("Take the hood away, I can't hear the room, take it away!", "Get this damned hood off me, I can't hear the room, get it off!"),
+        ("Take that fan away, it throws my own voice back at me, take it away!", "Get that damned fan off me, it throws my own voice back at me, get it off!"),
         ("They can all hear me. Every one of them can hear me shaking.", "They can all hear me. Gods, every one of them can hear me shaking."),
         ("It's pulling the words out before I've thought them!", "It's pulling the bloody words out before I've thought them!"),
     ],
@@ -109,7 +109,7 @@ LINES = {
     ],
     # ---- said by a woman in another device of the hall, the first time she sees it
     "sight.murmur": [
-        ("There's a woman in that hood, talking. That's the voice. That's who it is.", "There's a woman in that hood. That's the voice. Hell, that's who it is."),
+        ("There's a woman under that fan, talking. That's the voice. That's who it is.", "There's a woman under that fan. That's the voice. Hell, that's who it is."),
         ("It has my night voice, that thing. No. It has hers.", "I hear that voice in my sleep. Gods. She's sitting right there."),
         ("Look at the wall when she speaks. The light runs away from her.", "Look at the damned wall when she speaks. The light runs away from her."),
         ("She keeps looking up from the horn. She's counting us.", "She keeps looking up from that bloody horn. She's counting us."),
@@ -118,7 +118,7 @@ LINES = {
 
 # what she does not say (the R card shows them)
 THOUGHTS = {
-    "murmur.enter": ["If it wants a voice, then a voice is worth something.", "The hood is open. My eyes are mine.", "Don't give it anything you'd miss."],
+    "murmur.enter": ["If it wants a voice, then a voice is worth something.", "It's behind me, not over me. My eyes are mine.", "Don't give it anything you'd miss."],
     "murmur.speak": ["Say it flat. If I say it flat maybe nobody believes it.", "Somewhere a woman is falling asleep to this.",
                      "I read this to four halls and nobody read it to me."],
     "murmur.hope": ["One true word in twelve. They count the words, not the sense.", "Keep the tune the same. Only change what's in it.",
@@ -129,7 +129,7 @@ THOUGHTS = {
                       "Someone down there hums the harvest song wrong. I love her."],
     "murmur.hoarse": ["When it's gone they'll put somebody else in this chair.", "I'll save the last of it. Not for them.",
                       "Whisper. Whispers carry further than they know."],
-    "murmur.panic": ["Whose words are those, whose words -", "Bite your lip. If it hurts it's you.", "The hood is open. The hood is open. Look out of it."],
+    "murmur.panic": ["Whose words are those, whose words -", "Bite your lip. If it hurts it's you.", "It isn't closed. It isn't closed. Look at the door."],
     "murmur.despair": ["I'm the kindest thing in this place and I'm lying.", "Nobody ever answers. It isn't that kind of horn.",
                        "What if they've forgotten there was a voice before mine?"],
     "murmur.answer": ["They heard. It goes in, and somebody is there.", "Three knocks. I'll dream of three knocks.", "Now I can't stop. Now it matters."],
@@ -144,9 +144,9 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit upright on a low seat of bone in a Murmur Conduit, a narrow alcove at the end of the Choir Crown, two "
-           "claws of bone arched loosely over your wrists. A hood of ribbed membrane stands up behind your head and is open in front of your face. A horn of bone "
-           "stands low by your left hand with its mouth turned up to yours, and whatever you say into it runs along glowing veins in the walls to the women held "
-           "in every hall of the hive. A script is written on the inside of the hood: rest, be still, there is no road. Read it and the "
+           "claws of bone arched loosely over your wrists. A broad fan of bone ribs and grey membrane stands behind your head and leans a little over it; your face is free. A horn of bone "
+           "stands low by your left hand with its mouth turned up to yours, and whatever you say into it turns a drum of bone staves one notch and runs along glowing veins in the walls to the women held "
+           "in every hall of the hive. A script crawls across the fan above you: rest, be still, there is no road. Read it and the "
            "halls grow quiet. You can also slip your own true words between the lines, or say nothing at all and let the halls grow "
            "restless, and then the hive puts someone else in the seat. Sometimes, if you listen, a sound comes back. Your voice wears "
            "thinner by the hour. You know that they trust it.")
@@ -154,7 +154,7 @@ PERSONA = ("You sit upright on a low seat of bone in a Murmur Conduit, a narrow 
 WORDS = {
     "speak": "reading the hive's script into the horn", "hope": "slipping true words between the lines",
     "silent": "keeping her mouth shut at the horn", "listen": "listening to what comes back along the veins",
-    "hoarse": "whispering on what is left of her voice", "panic": "panicking under the hood", "despair": "saying the words and hearing them",
+    "hoarse": "whispering on what is left of her voice", "panic": "panicking under the bone fan", "despair": "saying the words and hearing them",
 }
 PAINS = "the horn that takes every word I breathe"
 
@@ -162,7 +162,7 @@ DONE = {
     ("murmur", "water"): "She drinks. The next word comes out whole.",
     ("murmur", "rest"): "The horn turns its mouth away and its light sinks. For an hour it asks nothing.",
     ("murmur", "cut"): "The vein parts with a small sigh, and its light runs out. That deck hears nothing now.",
-    ("murmur", "cowl"): "The ribs fold back one after another. The horn swings away from her.",
+    ("murmur", "cowl"): "The ribs of the shell tip back one after another. The horn swings away from her.",
     ("murmur", "free"): "The claws open. She says her own name, quite loudly, to nobody.",
 }
 LOG = {
@@ -172,5 +172,5 @@ LOG = {
     ("murmur", "cut"): "Vein to {hall} reads empty. Cause not found.",
     ("murmur", "mend"): "Vein to {hall} knit. Hearing resumed.",
     ("murmur", "restless"): "Halls restless one hour. Voice unsuitable. Replace.",
-    ("murmur", "cowl"): "Cowl found open. Closed.",
+    ("murmur", "cowl"): "Shell found raised. Lowered.",
 }
