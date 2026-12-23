@@ -25,7 +25,8 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
 The ring has two plans, told by the tile's `g.var`. `inner` has the pedestals on the diagonals, 2.83 m out. `outer`, the
 second gallery, has them on the axes, 4 m out, with a belt and four horns of its own: the column, the spire, the great globe
 and the bolt are the inner one's, and it draws none of them. One spire sends one bolt: it
-waits for the hearts of both rings, and all eight start at it. `g.sp` is the height of the spire.
+waits for the hearts of both rings, and all eight start at it.
+`g.sp` is the height of the spire.
 
 ## How it works
 

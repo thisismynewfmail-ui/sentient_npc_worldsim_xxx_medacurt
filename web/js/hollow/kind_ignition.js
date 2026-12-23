@@ -344,7 +344,7 @@ const KIND = {
       v.gs[k] = g;
       const a = v.ca[k], b = v.cb[k], c = v.cc[k];
       v.w.set(b.x + (c.x - b.x) * g, b.y + (c.y - b.y) * g, b.z + (c.z - b.z) * g);
-      v.chain.set(k, a, v.w, 0.62 - 0.5 * g, 0.015);
+      v.chain.set(k, a, v.w, SAG[(g * 99.99) | 0], 0.015);
     }
     v.chain.commit();
   },
@@ -441,9 +441,10 @@ function lay(D, dev, v) {
 }
 
 // the light a globe throws on her, by its strength (in twelfths: numbers made once)
+const SAG = [null]; for (let i = 0; i < 100; i++) SAG[i] = 0.62 - 0.5 * i / 99 + 1e-7;     // (how far a chain hangs, the same way)
 const LUM = [null, ...Array.from({ length: 13 }, (_, i) => 0.42 + 0.35 * i / 12)].slice(1);
 // filaments in a globe: from its heart to the glass, wandering; two of the three in hers end under her palms. Then her hair.
-const NEAR_HAND = [[-0.55, 0.56, 0.62], [0.55, 0.56, 0.62], [0.2, -0.3, -0.93]];
+const NEAR_HAND = [[-0.66, 0.33, 0.68], [0.66, 0.33, 0.68], [0.2, -0.3, -0.93]];
 function filaments(D, dev, v, f, sparks) {
   const T = v.tend, P = v.pts, W = v.W, t = v.s[S_T], ch = v.s[S_CH], ak = v.s[S_AK];
   let n = 0;
