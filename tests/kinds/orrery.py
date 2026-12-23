@@ -19,9 +19,9 @@ def _beat(bed, her, t):
 
 REACH = {
     "dizzy": _dizzy,
-    "faint": lambda bed, her, t: her.set(hb=0.24, energy=0.05),
-    "cold": lambda bed, her, t: her.set(hb=0.14),
-    "brake": lambda bed, her, t: bed.effect("weight") if int(t) == 30 else (bed.act("clamp", 0), bed.act("ret", 0)) if int(t) == 2 else None,
+    "faint": lambda bed, her, t: her.set(hb=0.24, energy=0.05, blood_loss=0.3, consciousness=0.4),
+    "cold": lambda bed, her, t: her.set(hb=0.14, temp=35.2),
+    "brake": lambda bed, her, t: bed.act("weight") if int(t) == 30 else (bed.act("clamp", 0), bed.act("ret", 0)) if int(t) == 2 else None,
     "home": lambda bed, her, t: bed.act("clamp", 0) if int(t) == 25 else bed.act("ret", 0) if int(t) == 28 else None,
     "flask": lambda bed, her, t: bed.tray("haem", 0.99) if int(t) == 5 else None,
     "hollow_flask": lambda bed, her, t: bed.tray("haem", 0.99) if int(t) == 5 else None,
@@ -166,6 +166,11 @@ def checks(ctx):
     b.tray("haem", 1.4)
     t = b.act("flask")
     ctx.check(t.ok and 0.39 < b.tray("haem") < 0.5, "a thief takes one whole flask from the rack (%.2f left)" % b.tray("haem"))
+
+    # nobody held: the panel shows no woman's numbers
+    b = ctx.bed(mind=False)
+    v = b.panel(0).vals
+    ctx.check(v.get("hbg") is None and not v.get("ml_h"), "nobody held: no haemoglobin on the gauge, no draw (%s)" % (v.get("hbg"),))
     return ctx.results
 
 

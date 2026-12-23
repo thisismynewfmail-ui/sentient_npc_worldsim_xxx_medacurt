@@ -221,6 +221,7 @@ class Orrery(Kind):
         s.update(FRESH, who=n.id, flow=True)
         ah["drawn"], ah["hr130_s"] = 0.0, 0.0
         mirror(n, med_of(n), now)
+        P.ensure_clues(H, hive, dev)                     # (the petals light their catches while she lies there, panel or no panel)
 
     def tense(self, ah):
         return KS.will(ah, "tense", TENSE_BG)
@@ -532,7 +533,7 @@ class Orrery(Kind):
             "ml_h": round(r, 1), "halted": not ECO.running(dev), "bowl_ml": round(f_(s["bowl"]), 1), "home": bool(nid) and self.home(s), "clamp": bool(s["clamp"] or not s["flow"]),
             "flow": bool(s["flow"]), "back": bool(nid) and not empty and not s["flow"] and self.homing(s, ECO.running(dev) and ECO.rate(hive, dev) > 0.0), "lines": bool(s["lines"]), "warm": bool(s["warm"]),
             "safe": self.safe_circuit(H, hive, dev), "cw": int(f_(st.get("cw"))), "rack": rack,
-            "hbg": PM.hb_gdl(hb), "proj": proj, "drawn": "%d ml" % round(f_(s["ml"])),
+            "hbg": PM.hb_gdl(hb) if nid else None, "proj": proj, "drawn": "%d ml" % round(f_(s["ml"])),
             "will": "%d ml" % round(ahead), "left": T.held_words(left) if nid else "-",
             "wait": "waiting" if s["wait"] else "stopped" if not s["flow"] else "running" if r > 0 else "still",
             "r1": "%d turns an hour" % round(140 * sp), "r2": "%d, the other way" % round(260 * sp), "r3": "%d turns an hour" % round(420 * sp),
@@ -568,15 +569,22 @@ class Orrery(Kind):
     # ----------------------------------------------------------------------------------------------- her mind
     def scores(self, c, d, cm, now):
         """How her body and the machine move her between the modes (the rest keep the drives' own scores)."""
-        hb, sp = c.get("hb", 0.0), f_((c.get("st") or {}).get("sp"))
-        return {"count": 0.25 + 0.35 * c["intellectual"] + 0.3 * c["disciplined"] + 0.2 * c["Cu"] + 0.15 * sp - 0.6 * hb,
-                "dizzy": 0.1 + 3.2 * hb + 2.5 * c["loss"] + 0.5 * (1.0 - c["con"]) if hb > 0.08 or c["loss"] > 0.1 else -1.0,
-                "cold": 0.1 + 2.2 * hb + 0.6 * c["cold"] + 0.2 * c["S"] - (0.3 if cm.get("warm_line") else 0.0) if hb > 0.05 or c["loss"] > 0.1 or c["cold"] > 0.4 else -1.0,
-                "struggle": d["resist"] - 1.2 * hb}
+        hb, sp, loss, con = c.get("hb", 0.0), f_((c.get("st") or {}).get("sp")), c["loss"], c["con"]
+        gone = con < 0.5                                 # (barely there: past being dizzy or cold)
+        out = {"count": 0.25 + 0.35 * c["intellectual"] + 0.3 * c["disciplined"] + 0.2 * c["Cu"] + 0.15 * sp - 0.6 * hb,
+               "dizzy": -1.0, "cold": -1.0, "struggle": d["resist"] - 1.2 * hb}
+        if gone:
+            out["faint"] = 0.6 + d["weak"]
+        elif hb > 0.08 or loss > 0.1:
+            out["dizzy"] = 0.1 + 3.2 * hb + 2.5 * loss + 0.5 * (1.0 - con)
+        if not gone and (hb > 0.05 or loss > 0.1 or c["cold"] > 0.4):
+            out["cold"] = 0.1 + 2.2 * hb + 1.2 * c["cold"] + 0.2 * c["S"] - (0.3 if cm.get("warm_line") else 0.0)
+        return out
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        w = n.d.get("hollow_where")
-        dev = H.devices.get(ah.get("dev"))[1] or {}
+        get = getattr(H.devices, "get", None)            # (a bench without devices: her feelings then rest on an idle machine)
+        hive, dev = get(ah.get("dev")) if get else (None, None)
+        w, dev = (hive or {}).get("name"), dev or {}
         s = self.look(dev, ah.get("slot", 0))
         cm["warm_line"] = bool(s["warm"])
         hb = c.get("hb", 0.0)
