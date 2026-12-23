@@ -43,7 +43,8 @@ def loud(bed, v=1.0):
     bed.H.devices.index_hive(bed.hive)
     d = next((x for x in bed.hive["devices"].values() if x["id"] == "ward"), None)
     if d is None:
-        d = bed.hive["devices"]["ward"] = {"id": "ward", "kind": "shelfward", "a": list(bed.dev["a"]), "hall": bed.dev["hall"], "deck": 1,
+        a = bed.dev["a"]
+        d = bed.hive["devices"]["ward"] = {"id": "ward", "kind": "shelfward", "a": [a[0], a[1], a[2] + 9], "hall": bed.dev["hall"], "deck": 1,
                                            "slots": 0, "occ": [], "st": {}, "proc": {}, "on": True}
     d["st"]["dq"] = v
     return d
