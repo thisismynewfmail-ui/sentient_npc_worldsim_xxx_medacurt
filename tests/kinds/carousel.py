@@ -363,6 +363,8 @@ def checks(ctx):
     b9.k.ease(b9.H, b9.hive, b9.dev, h9.slot, h9.n, h9.ah, 20.0, b9.now)
     c(p9["dw"] == was[0] and h9.med.get("strain", 0.0) == was[1] and p9["p"] > 2.0, "while the floor spares her the wheel reads nothing of her (%.2f swings on)" % p9["p"])
 
+    words = CAR.AT + tuple("%s gate" % w for w in CAR.GATE_LABEL.values())
+    c(max(map(len, words)) <= 12, "what the map of the six plates says fits its cells (%s)" % (max(words, key=len),))
     c(len(CM._modes("carousel")) >= 6, "her modes are registered (%d)" % len(CM._modes("carousel")))
     c(CAR.gate_of("orrery") == "blood" and CAR.gate_of("shelfward") == "ward", "the gates lead where the halls lie")
     return ctx.results

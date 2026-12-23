@@ -60,7 +60,7 @@ GATE_OF = dict([(k, "blood") for k in ("orrery", "spinneret", "thorn", "bellows"
                + [(k, "atelier") for k in ("mimic", "lexicon", "mirrorhands", "palate")] + [("shelfward", "ward")])
 READS = ("hb", "plt", "plasma", "titre", "tone", "hush")
 NEWCOMER = {"towndust": 0.2, "reflex": 0.04, "anatomy": 0.06}  # what one new subject leaves
-AT = ("at the plate", "at the lancets", "at the horn", "at the bell", "at the pane", "at the bander")
+AT = ("at the plate", "the lancets", "at the horn", "at the bell", "at the pane", "at the clamp")      # (the slot map shows twelve letters)
 SPARED = "The floor is sparing her: the wheel carries her on, and the arms stay folded while she passes."
 GUESS_CF = 0.3                          # how sure a reading is that nobody could take (no record of her): under a half, so none
 PH_MAX = 1e9                            # (no wheel has turned this far: a phase past it is junk)
@@ -197,7 +197,7 @@ VALUES = {
     "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._spared(v.H, v.p, v.nid, v.n, v.sm),
     "stn": _at,
     "bound": lambda v: v.k.bound(v.H, v.hive, v.nid) if v.nid else ("shelfward", False),
-    "gate": lambda v: "for the %s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
+    "gate": lambda v: "%s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
     "vial": lambda v: v.k._vial(v.hive, v.nid, (v.n.d if v.n is not None else v.sm or {}).get("med")),
 }
 

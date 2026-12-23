@@ -89,7 +89,7 @@ function plate(q, k, bone, chitin) {
   for (const [y, r, w] of far ? [[0.5, 0.53, 0.05], [1.06, 0.49, 0.05]] : [[0.44, 0.54, 0.046], [0.8, 0.51, 0.05], [1.2, 0.51, 0.04]]) rib(y, r, w);
   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.58], [0, 0.95, 0.52], [0, 1.36, 0.6], [0, 1.68 + tall, 0.82]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
-  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.02], [s * 0.155, 1.14, 0.46]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
+  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.04], [s * 0.155, 1.12, 0.475]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
   put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
   if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
@@ -212,6 +212,7 @@ const BEAD0 = new THREE.Vector3(0.045, 0, 0.045), DISH = new THREE.Vector3(0, -0
 // ================================================================================================= the frame, in its parts
 // (each small enough for the engine to keep its numbers unboxed; what one leaves for the next is in v and v.s)
 
+const reaching = (un) => { for (let i = 0; i < N; i++) if (un[i] > 0.03) return true; return false; };
 // 1. the swing. A new k: the arms draw back first, then the disc goes round sixty degrees and stops hard - a creep, even
 // and slow, when a Keeper turns it
 function swing(dev, v, f) {
@@ -221,7 +222,7 @@ function swing(dev, v, f) {
     s.dur = st.tq >= 0.3 ? 1.2 : 3.6; v.k = k; v.mark = 1;
   }
   let settle = 0;
-  if (s.wait > 0) s.wait -= dt;
+  if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0 && reaching(v.un)) s.wait = 0.01; }      // (never under an arm that is still out)
   else if (v.mark) {
     s.u += dt / s.dur;
     const u = s.u < 1 ? s.u : 1;
@@ -313,7 +314,7 @@ function bulb(v, f) {
 function reach(v) {
   if (v.going) return;
   for (let j = 0; j < 3; j++) {
-    const i = GOES[j], slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 0.995 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
+    const i = GOES[j], slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 0.995 : i === BAND ? 0.45 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
     if (i === HORN) { w.y += (WORK[HORN][1] + TOP + (h.y - TOP - WRIST) * 1.6 - w.y) * c; continue; }
     const kx = REACH[j * 4], ky = REACH[j * 4 + 1], kz = REACH[j * 4 + 2], x = REACH[j * 4 + 3];
     w.x += (h.x - o.z * kx - o.x * kz - w.x) * c; w.y += (h.y + ky - w.y) * c; w.z += (h.z + o.x * kx - o.z * kz - w.z) * c;
