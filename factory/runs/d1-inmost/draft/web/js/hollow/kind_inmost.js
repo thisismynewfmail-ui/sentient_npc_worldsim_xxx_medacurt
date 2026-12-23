@@ -333,7 +333,7 @@ const KIND = {
     v.leads = D._flex(2, 10, 5, S.m.sinew, dev.u, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3(1, 1, 1);
     // the froth of a bled main
-    v.froth = D._points(NP, { uColor: rawCol(0.75, 1, 0.85), uI: 0.01, uSize: 0.07 }, near, dev.seed);
+    v.froth = D._points(NP, { uColor: rawCol(0.75, 1, 0.85), uI: 0.01, uSize: 0.11 }, near, dev.seed);
     v.fUp = new Float32Array(NP);
     for (let i = 0; i < NP; i++) v.fUp[i] = v.froth.userData.meta[i * 4 + 3];
     // eased values, all fractions: ph the time into this beat (s), T its length, jit this beat's raggedness, go how much it beats
@@ -406,9 +406,9 @@ const KIND = {
         T.set(i, c.pos, D._toWorld(dev, v.a.copy(CAP[k])), 0.1, 0.011);
       }
       v.cuffs.instanceMatrix.needsUpdate = true;
-      D._raise(m, 0.34 + 0.3 * dev.pwK);
+      D._raise(m, dev.pwK > 0.5 ? 0.6 : 0.42);                                                              // (constants: a computed one is boxed every frame)
     } else for (let i = 0; i < 2; i++) T.set(i, D._toWorld(dev, v.b.copy(REST[i])), D._toWorld(dev, v.a.copy(CAP[i])), 0.12, 0.011);
-    T.commit();
+    
   },
 
   // the beat, for whatever is drawn with her (0..1: the squeeze of this moment)
