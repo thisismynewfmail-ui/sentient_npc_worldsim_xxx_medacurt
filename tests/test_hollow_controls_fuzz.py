@@ -102,6 +102,7 @@ from sentient.items.inventory import Inventory              # noqa: E402
 GH = PM.GAME_HOUR
 EPS = 1e-6
 STANDINS = ("tk_orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
+F8_PROOF = ("tk_lab", "tk_ward")                               # ... and those of them with an up-dial: F-8's own proof
 # the panel suite's verbs written to be refused by the monitor (its proof of audit F3: the walk's quiet sabotage of the
 # movers raises her held_after) - here they must be refused and undone every time, and counted, never a failure
 MONITOR_FIXTURES = {("tk_walk", "tangle")}
@@ -119,7 +120,12 @@ def run_seed(kind):
 
 def stand_ins():
     """The panel suite's stand-in kinds, registered into devices.KINDS for this process (test-only keys)."""
+    global STANDINS
+    real = DV.KINDS.get("orrery")
     import test_hollow_panel as TP                          # (its module registers them: make_kinds at import)
+    if KS.live("orrery") and real is not None:              # (the real Haem Orrery is what a live hive runs: walk that one)
+        DV.KINDS["orrery"] = real
+        STANDINS = tuple(k for k in STANDINS if k != "orrery")
     return TP
 
 
@@ -628,7 +634,8 @@ def sec_static():
                   and not i_ms(m0, m1),
                   "F-8: %s's up-dial %s at its cap (%.2f) raises no exposure component (%s, %s)"
                   % (kd, p, d.lim, (r or {}).get("code"), i_ms(m0, m1)[:3]))
-    check(seen >= 1 or not ups, "F-8: the up-dials were set to their caps (%d of %s)" % (seen, ups))
+    check(seen >= 1 or not ups, "F-8: the up-dials were set to their caps (%d of %s)" % (
+        seen, [u for u in ups if not ONLY or u[0] in ONLY]))
 
 
 # ====================================================================== S1: the walks
@@ -855,7 +862,12 @@ def sec_prefix(kinds):
                 seen += 1
                 check(not br and done == n, "I-PREFIX: %s %s after %d of its steps (%s): no worse (%s)"
                       % (kd, sq.s, n, verbs[:n], br[:3]))
-    check(seen >= 1, "I-PREFIX ran on %d prefixes (a table with a release sequence is among the kinds)" % seen)
+    having = [kd for kd in kinds if P.compiled(kd) is not None
+              and any(sq.cls == "release" and sq.on == "slot" for sq in P.compiled(kd).seqs.values())]
+    if having or not ONLY:
+        check(seen >= len(having) >= 1, "I-PREFIX ran on %d prefixes of the %d kinds with a release sequence" % (seen, len(having)))
+    else:
+        print("skip I-PREFIX: none of %s has a release sequence (her way out is one act, S1's I-OUT)" % ",".join(kinds))
     # I-OUT's search itself, on the kinds whose release is a sequence: without the override, from a fresh hive, the
     # offered steps driven in order (waits simulated) reach her freedom
     for kd in kinds:
@@ -1191,6 +1203,8 @@ def main():
         print("FAIL --kinds: no such device kind: %s" % unknown)
         return 2
     kinds = [k for k in kinds if not ONLY or k in ONLY] + [k for k in ONLY if k not in kinds]
+    if ONLY:                                                # (S0's F-8 always proves itself on the stand-ins' two up-dials)
+        ONLY.extend(k for k in F8_PROOF if k not in ONLY)
     print("fuzz: FUZZ_N=%d, %d steps a walk, kinds %s%s" % (FUZZ_N, STEPS, kinds, " (--full)" if FULL else ""),
           flush=True)
     print("seeds: %s" % {k: run_seed(k) for k in kinds + ["i-care"]}, flush=True)
