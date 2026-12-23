@@ -1,24 +1,7 @@
-# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_e442eaa7-8c1; written 2026-12-23T13:04Z)
+# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_e442eaa7-8c1; written 2026-12-23T13:17Z)
 
 ## agent a20a0cf1bf4e1f855
 
-- GOT   <persisted-output> / Output too large (29.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bpec5hngj.txt /  / Preview (first 2KB): / # From the coordinator, Dec 23 ~11:00
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley && f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bpec5hngj.txt; head -c 29500 $f | tail -c +1800
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --stat --format='%h %s%n%b' 42b4cae0..fp/d1-galley --first-parent --no-merges | head -60; tail -c 9000 design/decisions.md; grep -n "" runs/devkit/LESSONS.md | tail -60 | cut -c1-900
-- GOT   y,z]` for the /    loading arms that are coming; the tray shows its true number of pieces. / 6. Merge factory-next edca05b or newer; NOT 4d83f02, b7de72e, f8acb99 (they did not parse). Faults you worked round may be repaired there: LESSONS 128-136. /  / ## Dec 23, 12:
-- GOT   3d1d0238 Galley: the held tab inside its 0.3 ms / The slot map's eight benches are reckoned at once, two numbers each; what care left on a place is a group of its own. /  / Co-Authored-By: Claude Opus 5.6 <<address>> / Claude-Session: https://claude.ai/cod
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d1-galley"; L=$F/runs/d1-galley/logs; S=$F/out/d1-galley/scratch
-git log --oneline -3 factory-next; git log --oneline --merges HEAD..factory-next | head -40; uptime; ls -t $S | head -30; cat $S/shoot.sh
-for t in "tests/test_hollow_shaders.py --kinds galley" "tests/test_hollow_factory_client.py --kind galley" "tests/test_hollow_people.py --kind galley" "tests/test_hollow_kind.py --kind galley"; do $H light 400 $t >/dev/null 2>&1 & done; wait
-for f in $(ls -t $L | head -4); do echo "== $f"; grep -n "FAIL\|^# rc\|SKIP" $L/$f | cut -c1-300 | head
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; cat docs/hollow-kinds/galley.md; cat sentient/hollow/klines/galley.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 1,620p sentient/hollow/dev_galley.py
-- GOT   d219a82a Hollow suites: four seams of the merges / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at their clock times at every distance; a junk clock stops no beat; the seams suite) / 5c65e6
-- GOT   # Galley (`galley`) /  / The Hollow call it Kaeirax-Rau, "the rowing dark". /  / ## What it is /  / A hull turned inside out. Eight crowned women sit on bone benches in two rows, facing the drum in the hull's head, and / pull eight bone oars through gaskets of flesh. The oa
-- GOT   <persisted-output> / Output too large (29.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/b2t2qs0r9.txt /  / Preview (first 2KB): / """The Galley (docs/hollow-kinds/gall
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d1-galley/logs
-cat $L/124341_3775*.log | cut -c1-500 | head -60; sed -n 20,30p $L/124341_3774*.log; cat web/js/hollow/pose_galley.js; grep -n "T.pose\|pose:" tests/test_hollow_people.py | head; grep -n "'talk'" web/js/hollow/poses.js web/js/hollow/*.js | head -20
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 45,330p sentient/hollow/dev_galley.py
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | head -c 29000
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | tail -c +29001
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; head -c 29000 tests/kinds/galley.py
@@ -80,3 +63,27 @@ sed -i 's/^echo "== \$\*";/echo "== $*" | tee -a $W\/..\/x >\/dev\/null; echo "=
 cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley
 N=$(date +%s); for a in "0.5 0.38 0.86 0.98 0.05 0.115 0.08" "0.5 0.36 0.88 0.99 0.10 0.115 0.08" "0.5 0.35 0.84 0.95 0.0 0.115 0.08"; do $H $S/try.sh $a >/dev/null 2>&1 & done; wait
 for f in $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs/*try*.log | head -3); do grep -v "
+- GOT   [1]   Done                    $H $S/try.sh $a > /dev/null 2>&1 / [2]-  Done                    $H $S/try.sh $a > /dev/null 2>&1 / Command did not complete within its 500s timeout and was moved to the background (ID: bjo4za0l2). Output is being written to: /tmp/cla
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs; ls -t $L | head; for f in $(ls -t $L/*try*.log | head -3); do cat $f; done; uptime; ps aux --sort=-%cpu | head -8 | cut -c1-200
+- GOT   <persisted-output> / Output too large (137.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/boomhhanw.txt /  / Preview (start and end): / summary.txt / 125859_23273_bash.lo
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs; cat $L/*_bash.log | cut -c1-170
+- GOT   # hrun d1-galley light 400 :: bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/try.sh 0.5 0.38 0.86 0.98 0.05 0.115 0.08 / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley  root /home/user/sentient_npc_
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "lerpK\|damp\|Math.exp(-dt" web/js/person.js | head -20; sed -n 1370,1410p web/js/person.js | cut -c1-240; grep -n "quick\|snap\|rate" web/js/hollow/poses.js | head -20; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/*/tasks/bjo4za0l2.output 2>/dev/null | tail; grep -v "^#" $(ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs/125859*75_bash.log)
+- GOT   1050:      u.pulseS += (u.pulse - u.pulseS) * (1 - Math.exp(-dt * 3));          // eased: a punishment brightens it over ~0.3 s / 1386:    const k = 1 - Math.exp(-dt * 12); / 1391:    c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4)); / 1439:    this.headYaw 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch
+cat > $S/ed10.py <<'E'
+exec(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/ed5.py').read().split("F('sentient")[0])
+G='web/js/hollow/kind_galley.js'; P='web/js/hollow/pose_galley.js'
+F(P,[("hand: Object.freeze([0.43, 0.81]), end: 0.95","hand: Object.freeze([0.36, 0.87]), end: 0.975"),("L = B.lowerArm - 0.7, b","L = B.lowerArm - 0.5, b"),("(the bar lies 0.7 px short","(the bar lies half a pixel short"),
+("HAND[3] = 0.16;","HAND[3] = 0.08;")])
+F(G,[("LOOP_R = 0.09, LOOP_W = 0.125","LOOP_R = 0.08, LOOP_W = 0.115"),(
+- GOT   325:    v.a = { ship: new Float64Array(8), fi: new Float64Array(8), li: new Float64Array(8), lag: new Float64Array(8), own: new Float64Array(8), w: new Float64Array(8), hold: new Float64Array(8) }; / 325:    v.a = { ship: new Float64Array(8), fi: new Float64Arra
+- SAID  Now add the arrays, a check that measures the hand on the *drawn* oar in the live figure, and fit all variants.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d1-galley light 400"; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs
+sed -i '325s/li: new Float64Array(8),/li: new Float64Array(8), hf: new Float64Array(8), hl: new Float64Array(8),/' web/js/hollow/kind_galley.js
+grep -n "^const DRUM_R\|^const HAMMER_L\|LEVER_L =" web/js/hollow/kind_galley.js
+sed -i 's/^const LOOP_R/const LEAD = 0.095;                                                        \/\/ s: how late her limbs follow a pose (person.js eases them, 1
+- GOT   32:const LEVER = [2.2, 0.4, 4.6], LEVER_L = 0.56;                           // the coupling's lever: at the stern's side, where the hall's stand is / # hrun d1-galley light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/h
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d1-galley light 400"; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs
+sed -i 's/end: 0.975/end: 0.95/; s/lowerArm - 0.5, b/lowerArm - 0.3, b/; s/half a pixel short/a third of a pixel short/' web/js/hollow/pose_galley.js
+sed -i 's/k \* (0.026 + 0.004/k * (0.022 + 0.004/; s/\[\[-0.135, 0, 0\], \[0, 0, 0\], \[0.135, 0, 0\]\], (t) => 0.046 + 0.005/[[-0.095, 0, 0], [0, 0, 0], [0.095, 0, 0]], (t) => 0.034 + 0.004/; s/t \* 5.5 \* TAU/t * 4.5 * TAU/' web/js/hollo
