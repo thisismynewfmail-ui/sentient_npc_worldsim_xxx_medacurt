@@ -1,18 +1,7 @@
-# wp23: the last steps of the agent that had not finished (stage: build; run wf_d80cc0d7-715; written 2026-12-23T13:14Z)
+# wp23: the last steps of the agent that had not finished (stage: build; run wf_d80cc0d7-715; written 2026-12-23T13:19Z)
 
 ## agent a0c011a5a88dcc7f3
 
-- DID   Bash:  | F=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tool-results/bt6u8y9qy.txt; tail -c +27001 $F | head -c 27000
-- DID   Bash:  | F=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tool-results/bt6u8y9qy.txt; tail -c +54001 $F
-- GOT   diff --git a/sentient/hollow/alien_mind.py b/sentient/hollow/alien_mind.py / index bcb03325..30a3b16e 100644 / --- a/sentient/hollow/alien_mind.py / +++ b/sentient/hollow/alien_mind.py / @@ -12,7 +12,7 @@ Interface (every call guarded by its caller): /      reply(rng, n
-- GOT   ctory hive.  Before anything else a body that is failing, whatever deck it is on (audit D1(b)); then / +    a captive freed or loose; a capsule he is promised to; the Cantor's orders; the bells, for those they may bring; the / +    hungry; the chores of a Keeper's
-- GOT   e)                     # (whoever had her is gone: she is loose where she lies) / +            sm["taken"] = dict({k: v for k, v in tk.items() if k != "by"}, stage="loose") / +            _queued(H, hive, ("fall", nid), _bg_let_fall, H, hive, nid) / +            con
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs; cat $L/summary.txt; grep -h "^FAIL" $L/*.log; tail -n2 $L/*castes2.log|cut -c1-300; echo; grep -n "temper\|rounds(" sentient/hollow/*.py | grep -v "^sentient/hollow/lines" | cut -c1-200 | head -50; grep -rn "temper" /tmp/claude-0/s/700943689241/scratchpad/factory/design/economy_minds.md | cut -c1-300 | head
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; grep -n "    def \|^def " sentient/hollow/dev_carillon.py | head -80; sed -n '/^def rounds/,/^def /p' sentient/hollow/dev_tally.py; sed -n '/^def callers/,/^class HollowCalled/p' sentient/hollow/alien_actions.py
-- GOT   wp23 test_hollow_castes2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/125359_1637_test_hollow_castes2.log / wp23 test_hollow_castes2 rc=1 18s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/125401_
-- GOT   84:def _seed(hive): / 94:def _mix(*xs): / 105:def rows_of(hive): / 128:def seq_of(hive, pat, rows=None): / 143:def pattern_of(hive, order): / 153:def strength(med, pat): / 158:def answer(hush, known, resist=0.0, fear=0.0): / 165:def enough(hush, resist=0.0, fear=0.0): / 172:d
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs; sed -n '/small world with/,$p' $L/125401_1717*.log | cut -c1-1500; sed -n 877,985p tests/test_hollow_castes2.py; sed -n 1772,1840p tests/test_hollow_castes2.py; git log --oneline -5 -- tests/hollowstand.py sentient/hollow/manager.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; sed -n 645,690p sentient/hollow/dev_tally.py; grep -n "job" sentient/hollow/kspec/tally.py; sed -n 100,235p sentient/hollow/dev_carillon.py; sed -n 460,500p sentient/hollow/dev_carillon.py; sed -n '/^def call_for/,/^def callers/p' sentient/hollow/alien_actions.py
 - GOT   == a small world with a factory hive / ok   a small world (made) / FAIL a small factory hive founded (None) / ok   no errors: [] /  / 523 checks, 1 failed, 17.0 s / FAIL a small factory hive founded (None) / # rc=1  18s (after 0s in the queue) / class FakeWS: /     def __init__
 - GOT   H.devices.log(dev, "resort") /  /     def _loosen(self, H, hive, dev): /         _part(dev, "proc").pop("tangle_until", None) /         _part(dev, "st")["tg"] = 0 /         H.devices.log(dev, "free") /  /     # ---------------------------------------------------------------
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; grep -n "found_hive\|\.found(" tests/*.py sentient/hollow/*.py | head -40; sed -n '/def found_hive/,/^    def /p' sentient/hollow/manager.py | head -120; git diff ff7ac96b HEAD -- sentient/hollow/manager.py
@@ -113,3 +102,67 @@ s=s.replace('''    T.main(''','''    from sentient.hollow import devices as D
     def turned(x,*devs):
         TRACE.append(1)
         for d,*_ in devs: print("TURN
+- GOT   wp23 c4 rc=1 36s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/131334_10624_c4.log / == C4. across the decks by the tube / TURN h1:cocoon:1 [None] [] / TURN h1:berth:12 ['n977'] ['n977'] / [('n959', None, 'hollow_post', {'spot': [917, 41, 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev; python3 - <<'E'
+p="tests/test_hollow_castes2.py"; s=open(p).read()
+a='''    s1 = room(x, ("berth",), 1, (s3["id"],))
+    to = room(x, ("berth",), 1, (s1["id"], s3["id"]))
+    frm = room(x, works, 3, (s3["id"],))
+'''
+b='''    frm = room(x, works, 3, (s3["id"],))
+    s1 = room(x, ("berth",), 1)
+    to = room(x, ("berth",), 1, (s1["id"],))        # (the berths last: whoever sat in the others was moved to one)
+'''
+assert a in s; s=s.replace(a,b); open(p,"w").write(s)
+E
+cat > $O/c6.py <<'E'
+import sys,os
+sys.path[:0]=[os.getcwd(),os.getcwd()+"/tests"]
+def mai
+- GOT   == C4 / ok   a small factory hive's crew of 24 in the world (24 of 24) / ok   C7 in the generator's own hive too, everyone's home is on the deck it works ([]) /  / == C4. across the decks by the tube / ok   C4 a captive in h1:cocoon:2, stations on decks 3 and 1 / ok   C4 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev; python3 - <<E
+p="$O/c6.py"; s=open(p).read()
+s=s.replace('''    T.main(''','''    from sentient.hollow import devices as D
+    import traceback
+    for nm in ("put","release"):
+        def mk(nm,f):
+            def g(self,n,*a,**k):
+                r=f(self,n,*a,**k)
+                if self.H.now()>25 and self.H.now()<60:
+                    print("DEV",nm,getattr(n,"id",n),[x for x in a if isinstance(x,(str,int,type(None)))],k.get("by"),"->",r,round(self.H.now(),2),"".join(traceback.format_stack(limit=5)[:-1]),flush=True)
+                return r
+      
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; sed -n '/^class HollowLead/,/    def _by_tube/p' sentient/hollow/alien_actions.py; sed -n '/    def step(self, npc, ctx, dt):/,/^class HollowOrder/p' sentient/hollow/alien_actions.py | sed -n '/_called_away/,/^class HollowOrder/p' | head -260; sed -n '/^class HollowOrder/,/^def call_answer/p' sentient/hollow/alien_actions.py
+- GOT   order {'id': 'n967', 'to': 'h1:berth:12', 'why': 'frantic', 't': 27.5, 'prio': 1, 'fb': [], 'after': 'h1:berth:11', 'call': None, 'legs': None} -> {'id': 'n967', 'to': 'h1:berth:12', 'why': 'frantic', 't': 27.5, 'prio': 1, 'fb': [], 'after': 'h1:berth:11', 'ca
+- GOT   class HollowLead(HollowAction): /     """Lead (or carry, slung limp) a captive on the tether to where she is wanted: a device (put in), a pen (walked in, /     the seal-door locking behind), the Sorting Maw (its intake), a display stand (the gallery), the harrow-s
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; python3 - <<'E'
+p="tests/test_hollow_castes2.py"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)
+r('''def free_dev(x, kinds, deck, not_in=()):
+    """An empty machine of these kinds on the deck with a stand, the nearest to the hive's middle first - or None."""
+''','''def off(dev, d, m=8.0):
+    """Is this machine's stand a walk away from that one's?  (Side by side, a Keeper hands her across in a breath.)"""
+    return dev is None or abs(d["stand"][0] - dev["stand"][0]) + abs(d["stand"][2] - dev["stand"][2]) >= m
+
+
+def free_dev(x, kinds, deck, not_in=(), away=No
+- GOT   sentient/hollow/kspec/tally.py:8:    alien=("Nyrouss-Esk", "the count that does not sleep"), gen=(2,), tier="A", module="dev_tally", hooks=("find",), / sentient/hollow/kspec/carillon.py:8:    alien=("Vesirn-Ohm", "the bells that move them"), gen=(2,), tier="B", 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; python3 - <<'E'
+p="tests/test_hollow_castes2.py"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)
+r('''        def crate(i):
+            h["eco"]["line"]["pneuma"] = 0.0
+''','''        def crate(i):
+            h["eco"]["line"]["pneuma"] = 0.0
+            h["eco"].setdefault("fb", {})["walk"] = {"tag": False, "by": None}      # (the ledger's own word for it: economy._flags)
+''')
+r('''        h["eco"]["line"]["pneuma"] = 1.0
+        # ---- a crown''','''        h["eco"]["line"]["pneuma"] = 1.0
+        h["eco"]["fb"].pop("walk", None)
+        # ---- a crown''')
+op
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
