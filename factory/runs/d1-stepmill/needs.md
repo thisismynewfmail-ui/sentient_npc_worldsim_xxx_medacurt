@@ -1,24 +1,29 @@
-# Needs (d1-stepmill)
+# Needs (d1-stepmill), at e693668a on factory-next edca05be
 
-## For everyone
-1. `panel.offer` / `panel.lock_state`: a lock with `on="slot"` on an EMPTY place still sends `st: "shut"`, but its verb is refused (`why_not` -> empty_place).
-   The browser then draws a live lock whose answer is "not offered", and I-GUARD fails. Reproduce: `F/runs/devkit/demo/panel/gate.py --only table,offers,browser` on the
-   demo itself (3 of 36 views differ; `('guide', 0, 'not offered')`). Proposed fix: in the lock widget's value, for a per-place lock without an occupant, return None (a dash).
-   Until then use a device-wide lock (the Stair does: "The rail").
+## Decide before this kind goes live in a wave
+1. **The looms stand nearly empty while a drum is live.** `alloc.rosters` staffs the labour kinds one after another from one pool of rested women; the Stair (up to 4 by day) is served before the loom.
+   tests/test_hollow_ground.py `days`: looms at 0 of 37 looks (harvest) and 4 of 37 (archive); on plain factory-next these lines pass. `alone()` with seeds 4, 5, 6: harvest 0/6/0 looks with the kind, 20/10/17 without; archive 0/0/0 against 12/12/16.
+   Proposed: share the pool by need across kinds, or let the loom keep one place. Until then a hive with a drum makes little at its looms.
+2. **An archive hive's lowest power bank falls further**: 0.22, 0.27, 0.17 with the kind, 0.34, 0.38, 0.33 without (same seeds). Harvest is mixed (0.11, 0.07, 0.05 against 0.05, 0.06, 0.06). The suite's 0.6 line fails on plain factory-next too. Same cause as 1, likely: fewer women left for the wheel.
 
-2. CLIENT 6.24's seat frame contradicts `sentient/hive2/deck3.py`'s layout of the drum. I followed the layout (it is what the server sends); 6.24 needs the correction.
-3. `holds._work_devs` names loom and dynamo by hand: a crowned woman walking by herself never chooses the stepmill or the galley. `KS.crown_order` should drive it.
-4. Service points per layout: variant 1 of the drum has its stand on the far side, the row's lever point suits variant 0 only (kitc).
-5. The shared load formula puts any woman at the hive's pace "at the limit"; the Stair weighs its own `_toll_rate` by strain. The galley and the yoke will meet the same.
-6. The devices gallery does not draw the layout's socket blocks round a sunken device, and calls faint effects at night "nothing drawn" (hollow_jam; peak 0.5 s, its sparks live 0.35 s).
+## Shared code
+3. `kindspec._event` (20e7e083) imports `..life.mind` for EMOTIONS: any live row with mind events now loads sentient.life and sentient.core in a clean interpreter. Red: test_hollow_registry "kindspec in a clean interpreter", test_hollow_cantor2 "purity". Proposed: keep the names in kindspec and test them equal.
+4. `holds._work_devs` names loom and dynamo by hand: a crowned woman walking by herself never chooses the stepmill or the galley. `KS.crown_order` should drive it.
+5. person.js `Skirt` follows the knee, not the foot: at a stair the lifted shoe shows through a long skirt. Proposed: push the front ring out to the forward shoe too.
+6. devices.js `_power` keeps `dev.u.uGlowI` at 0.40 on a device that is switched off; devkit's client checker names it for this kind and for its own demo.
+7. CLIENT 6.24's seat frame contradicts hive2/deck3.py's layout of the drum. I followed the layout.
+8. The devices gallery: the chore cell's camera cannot see the Wright of a long device; hollow_jam is looked at from the wrong side and too late.
 
-## Suites that go red only because this kind is live (base 66dabc8 is green on these lines)
-7. test_hollow_registry, `cantor._rested's limits == rested(med, CROWNED)`: supposes every crowned kind has the loom's entry gate. The Stair's is `strain < 0.25, energy > 0.7`. The game asks the "staff" mark.
-8. test_hollow_registry, `dump_kindspec ... equal to dump()`: the test's own side runs with the factory kinds masked (14 live), the tool in a fresh process (15 live). Outside the mask the two are equal (checked).
-9. test_hollow_minds2, "no factory kind is live yet"; test_hollow_factory_client N-5b, `O["n"] == 40` (44 now, none moved, no errors).
+## Suites that go red only because this kind is live
+9. test_hollow_registry: `cantor._rested's limits == rested(med, CROWNED)` supposes the loom's entry gate for every crowned kind; `dump_kindspec` compares a masked dump with an unmasked one.
+10. test_hollow_shaders "every kind covers pixels near": devices stand 4 m apart in a line; the live drum hides its neighbour the galley (122 px, 1161 on the plain tree). Proposed: place each kind clear of the others, or hide them while one is judged. Earlier versions of my report called this the galley's stub; that was wrong.
+    test_hollow_controls_fuzz: S4 `economy._fail` does not exist (the suite's own).
 
-## Not available when I finished
-10. tests/test_hollow_floor2.py and `test_hollow_kind.py --world` are on no branch. Run both on this kind when they land.
+## Not available
+11. tests/test_hollow_floor2.py and `test_hollow_kind.py --world` are on no branch I may use. Run both on this kind when they land.
+
+## Closed since the last version
+Per-place locks on an empty place, service points per layout (`layoutOf`), minds2's and factory_client's fixed counts, U-W's smoothing.
 
 ## Scratch folder
-11. At the start I copied six stepmill files into `/tmp/claude-0/s/157414047693/scratchpad/tree`, which was the lavage builder's, and moved their `own.py` away and back. I removed exactly those six and restored `own.py` unchanged. That builder should know, if a run of theirs in that window looked odd.
+12. At the start I copied six stepmill files into `/tmp/claude-0/s/157414047693/scratchpad/tree`, which was the lavage builder's, and moved their `own.py` away and back. I removed exactly those six and restored `own.py` unchanged.

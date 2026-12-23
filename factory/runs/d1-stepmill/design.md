@@ -16,5 +16,6 @@ Mind: climb, count, resist, whisper, stumble, slump, despair; events pulse, stum
 Panel: her stall (gauges, her step wave, feet, strain curve), the drum (ring of stalls, torque map, shaft trace, cam pins), sabotage chain cover > slip,
 pawl timing, stall bolts, cams. Client: drum half sunk in its pit, seven grown rib partitions off one spine, vertebral line shaft, gear box with a wedge.
 
-Built, where it differs: seats [1, .0625, -6+i, PI/2], origin [1, .0625, -3.5] (the layout's frame, not CLIENT 6.24's). A step is 0.356 m of lip, so the layout's socket blocks stay hidden.
+Built, where it differs: seats [1, .0625, -6+i, PI/2], origin [1, .0625, -3.5] (the layout's frame, not CLIENT 6.24's). The drum: radius 1.74 m, 68 steps 0.161 m apart, each 0.14 m higher; her feet are set on those very steps (`hx.ph`), at 0.25 m/s.
+Switched off or without power it rests and goes dark. A woman seated out of the world starts at energy 1.0, the Cantor's own assumption.
 The load gauge is (0.3 + 0.7 worn) x (1 - 0.15 rail), worn = strain / 0.55. One rail lock for all six (one rail). The jam's sparks start at the nip of the wheels at every facing.
