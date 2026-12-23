@@ -9,6 +9,7 @@ import { landed, cry, felt } from './impact.js';
 import { Ablaze } from './ablaze.js';
 import { Aid } from './aid.js';
 import { Lying, knockOf } from './lying.js';
+import { Bleed } from './bleed.js';
 import { Barred } from './barred.js';
 import { T } from '../shapes.js';
 
@@ -94,6 +95,7 @@ export class Arsenal {
     this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
     this.aid = new Aid(game);        // hands on somebody else (aid.js)
     this.barred = new Barred(this, weaponSound);     // blows on what is in the way, stones thrown over it (barred.js)
+    this.bleed = new Bleed(this, weaponSound);       // what wounds go on doing: spurting, dripping, a cough (bleed.js)
     this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
     this.up = new Map();             // a weapon just taken up off the ground: how it lay there, until it is in their hand
     this.glints = 0;
@@ -201,6 +203,7 @@ export class Arsenal {
     this._ask(now);
     this.ablaze.step(dt);
     this.aid.update(dt);
+    this.bleed.step(dt);
     this._lying(now);
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
@@ -663,6 +666,7 @@ export class Arsenal {
     if (m.kind === 'purse') { this.coins(m.id, m.to, m.n || 4); return; }
     if (m.kind === 'bash' || m.kind === 'scoop' || m.kind === 'thrown') { this.barred[m.kind](m); return; }
     if (m.kind === 'vomit') { this.sick(m.id); return; }
+    if (m.kind === 'cough') { this.bleed.cough(m); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
@@ -821,6 +825,13 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'bodyfall': { const k = 0.35 + 0.65 * (opt.k || 0.5); B(170, 0.2, 0.85 * k, 0.9, 'lowpass'); T(58, 0.17, 0.5 * k, 'sine', 0.5); B(1500, 0.1, 0.1 * k, 0.7, 'bandpass', 0.015); B(240, 0.12, 0.35 * k, 0.9, 'lowpass', 0.09 + Math.random() * 0.05); break; }
     case 'slam': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(260, 0.16, 0.9 * k, 0.9, 'lowpass'); T(72, 0.15, 0.5 * k, 'sine', 0.5); B(900, 0.05, 0.3 * k, 1.2, 'bandpass'); break; }
     case 'retch': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(480, 0.22, 0.4 * k, 1.6, 'bandpass'); T(150, 0.2, 0.16 * k, 'sawtooth', 0.7); B(900, 0.14, 0.3 * k, 0.8, 'lowpass', 0.24); break; }
+    // air forced out past something that should not be there: the crack of it, the breath after; wet, a rattle in it
+    case 'cough': {
+      const k = 0.35 + 0.65 * (opt.k || 0.5), f = opt.f || 150;
+      B(f * 5.5, 0.07, 0.75 * k, 1.1, 'bandpass'); T(f * 1.25, 0.09, 0.2 * k, 'sawtooth', 0.7); B(1900, 0.13, 0.2 * k, 0.7, 'bandpass', 0.03); B(700, 0.17, 0.16 * k, 0.6, 'lowpass', 0.06);
+      if (opt.wet) for (let i = 0; i < 4; i++) B(420 + Math.random() * 500, 0.022, 0.24 * k, 3, 'bandpass', 0.06 + i * 0.03 + Math.random() * 0.02);
+      break;
+    }
     case 'ignite': B(420, 0.5, 0.5, 0.5, 'lowpass'); B(1600, 0.4, 0.22, 0.5, 'bandpass', 0.05); break;
     case 'crackle': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(340, 0.36, 0.16 * k, 0.5, 'lowpass'); for (let i = 0; i < 3; i++) B(1800 + Math.random() * 3200, 0.014, 0.3 * k * Math.random(), 2.5, 'bandpass', Math.random() * 0.32); break; }
     case 'hiss': B(6200, 1.1, 0.3, 0.6, 'highpass'); B(2400, 0.6, 0.18, 0.6, 'bandpass', 0.04); break;

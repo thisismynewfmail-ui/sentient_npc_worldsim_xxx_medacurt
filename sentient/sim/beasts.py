@@ -163,6 +163,18 @@ def land(mgr, c, by, res, now, d=(0.0, 0.0)):
         breaks(mgr, c, by, now)
 
 
+def missed(mgr, c, by, now):
+    """Somebody struck at it, and did not touch it.  What is used to being driven shies from the arm that went up, and does not
+    turn on it."""
+    if c is None or not c.alive or dead_thing(c) or not feels(c) or not (by == mgr.s.player.id or by in mgr.active):
+        return
+    if c.spec["fight"] == "never" or c.species in STOCK or (c.owner is not None and c.temper != "pet"):
+        c.state, c.target = "idle", None
+        c.charge_until = 0.0
+        if c.off is None:
+            c.off = (by, now + random.uniform(1.0, 2.2), 0.6)
+
+
 def foiled(mgr, c, tid, why, now):
     """It snapped at somebody, and got a stick between its teeth - or nothing at all."""
     if c is None or not c.alive:

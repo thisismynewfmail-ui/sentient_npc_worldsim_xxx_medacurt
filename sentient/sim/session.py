@@ -458,7 +458,8 @@ class Session:
         if p.gamemode == "creative":
             p.hold_full()
         for e in ev:
-            self.notify("body", e)
+            self.notify("body", {"cough": "You cough. There is blood in it.", "faint": "You black out.", "wake": "You come round.",
+                                 "vomit": "You are sick."}.get(e, e))
         self.entities.step(dt)
         self._pickups()
         for sub in self.subsystems:

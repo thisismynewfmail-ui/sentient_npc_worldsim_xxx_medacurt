@@ -24,6 +24,8 @@ game speed:
 import math
 import random
 
+from . import anatomy as AN
+
 PARTS = {
     # name: (max hp, bleed factor, vital organ chance, nerve density, region tag, intimate)
     "head": (40, 1.2, 0.35, 0.9, "head", False),
@@ -113,6 +115,12 @@ class Body:
         self.marks = []
         self.mark_v = 0
         self.last_react = None         # what the last blow made the body do (life/wounds.py apply: the browser plays it)
+        # what is going on under the skin after a wound that went in: bleeding nobody sees, an open lung, an open artery ...
+        # (life/anatomy.py: made by hit(), run by tick()); luck: how much of what kills gets them (the player: less of it);
+        # other: not a person inside (the Hollow's own)
+        self.inner = {}
+        self.luck = 1.0
+        self.other = False
 
     # ------------------------------------------------------------------
     def bone_density(self):
@@ -150,9 +158,18 @@ class Body:
                 legs -= (1 - p["hp"] / p["max"]) * 0.15
         m = legs * (1 - self.pain * 0.4) * (1 - min(0.6, self.bac * 1.5)) * (0.55 + 0.45 * self.stamina) * (1 - self.paralysis)
         m *= 1.0 - 0.45 * self._effect("chill") - 0.25 * self._effect("concussion")
+        if self.inner:
+            m *= AN.gait(self)
         if self.consciousness < 0.5:
             m *= 0.2
         return max(0.0, min(1.25, m * (1 + self.stimulant * 0.15)))
+
+    def legs(self):
+        """What the legs alone leave of somebody's pace, 0 (they are gone from under them) .. 1: the player's, in the browser."""
+        k = 1.0
+        for p in (self.parts[s + q] for s in ("l_", "r_") for q in ("thigh", "shin", "foot")):
+            k -= (0.3 if p["frac"] else 0.0) + (1.0 - p["hp"] / p["max"]) * 0.15
+        return max(0.0, min(1.0, k * (1.0 - self.paralysis) * (AN.gait(self) if self.inner else 1.0)))
 
     def dexterity(self):
         hands = 1.0
@@ -226,6 +243,9 @@ class Body:
             if self.immortal:
                 self._immortal_floor()
             return ev
+        person = self.person(now)
+        if person and u is None:
+            u, v = round(rng.uniform(0.25, 0.75), 3), round(rng.uniform(0.2, 0.8), 3)         # (the mark on the skin and the way in: one place)
         p = self.parts[part]
         mult = {"blunt": 1.0, "cut": 1.0, "pierce": 1.1, "firearm": 1.35, "fall": 1.0, "burn": 0.8, "bite": 1.0}.get(dtype, 1.0)
         dmg = max(0.0, dmg * mult * (1 - armor))
@@ -233,12 +253,13 @@ class Body:
         ev = []
         frac = PARTS[part]
         if dtype in ("cut", "pierce", "firearm", "bite"):
-            bleed = dmg * frac[1] * {"cut": 1.3, "pierce": 1.0, "firearm": 1.6, "bite": 0.9}[dtype] * 0.9
+            bleed = dmg * frac[1] * {"cut": 1.3, "pierce": 1.0, "firearm": 1.6, "bite": 0.9}[dtype] * 0.9 * (WD.FLESH if person else 1.0)
             p["bleed"] += bleed
             p["dressed"] = False
             ev.append("bleeding")
         bone = self.bone_density()       # (at 1.0 exactly the old threshold and the old 55 % roll)
-        if dtype in ("blunt", "fall") and BONES.get(part) and dmg > p["max"] * 0.35 * bone and rng.random() < min(0.95, 0.55 / bone):
+        if dtype in ("blunt", "fall") and BONES.get(part) and dmg > p["max"] * 0.35 * bone * (1.8 if person and part == "neck" else 1.0) \
+                and rng.random() < min(0.95, 0.55 / bone):
             if not p["frac"]:
                 p["frac"] = True
                 ev.append("fracture:" + BONES[part])
@@ -246,7 +267,9 @@ class Body:
             p["burn"] = min(1.0, p["burn"] + dmg / p["max"])
         # organ damage
         organs = ORGANS.get(part, [])
-        if organs and rng.random() < frac[2] * min(1.0, dmg / 15.0) * (1.6 if dtype in ("pierce", "firearm") else 0.7):
+        if person:
+            ev += WD.within(self, part, dmg, dtype, face, u, v, ang, rng, ev)
+        elif organs and rng.random() < frac[2] * min(1.0, dmg / 15.0) * (1.6 if dtype in ("pierce", "firearm") else 0.7):
             o = rng.choice(organs)
             self.organs[o] = max(0.0, self.organs[o] - min(1.0, dmg / 40.0))
             ev.append("organ:" + o)
@@ -257,7 +280,7 @@ class Body:
         p["pain"] = min(1.0, p["pain"] + dmg / p["max"] * 0.9 + (0.3 if p["frac"] else 0))
         self.adrenaline = min(1.0, self.adrenaline + 0.25)
         self.sense(part, "pain", min(1.0, dmg / 20.0), source, {"dtype": dtype})
-        if part == "head" and dmg > 12 and rng.random() < 0.45 and not self.immortal:
+        if part == "head" and not person and dmg > 12 and rng.random() < 0.45 and not self.immortal:
             if now is None:
                 self.consciousness = min(self.consciousness, 0.25)
             else:
@@ -271,7 +294,7 @@ class Body:
             "arm_hit" if "arm" in part or "hand" in part else "leg_hit" if part[2:] in ("thigh", "shin", "foot") else "flinch"
         if now is not None:
             if dtype != "burn":
-                react = WD.by_force(self, part, dmg, dtype, ev, rng)
+                react = WD.by_force(self, part, dmg, dtype, ev, rng, person)
             if dtype in ("cut", "pierce", "bite", "burn") and dmg > 6 and rng.random() < 0.6:
                 ev.append("cry")
         # (how hard it is felt: the harm for the size of the part, or - a board across the ribs - the plain hurt of it)
@@ -283,6 +306,10 @@ class Body:
         if not self.alive:
             ev.append("death")
         return ev
+
+    def person(self, now):
+        """Is it known where in there everything lies (a person, hurt in the world: life/anatomy.py)?"""
+        return now is not None and self.species == "human" and not self.other
 
     def _immortal_floor(self):
         """Hurt, but never below 1 point and never out cold: no part or organ is destroyed, blood never runs low
@@ -411,6 +438,7 @@ class Body:
         return out
 
     def heal(self, amount):
+        AN.eased(self, amount)
         for p in sorted(self.parts.values(), key=lambda q: q["hp"] / q["max"]):
             add = min(amount, p["max"] - p["hp"])
             p["hp"] += add
@@ -419,6 +447,7 @@ class Body:
                 break
 
     def full_heal(self):
+        from . import wounds as WD
         for p in self.parts.values():
             p.update({"hp": p["max"], "bleed": 0.0, "frac": False, "pain": 0.0, "infect": 0.0, "burn": 0.0})
             p.pop("welts", None)
@@ -427,6 +456,9 @@ class Body:
             self.mark_v = int(getattr(self, "mark_v", 0) or 0) + 1
         for o in self.organs:
             self.organs[o] = 1.0
+        self.inner = {}
+        # (what a blow leaves goes with the wound: nobody comes back to life still knocked out by what killed them)
+        self.effects = [e for e in self.effects if e[0] not in WD.BLOWS and len(e) < 4]
         self.blood = self.blood_max
         self.toxin = 0.0
         self.bac = 0.0
@@ -505,6 +537,9 @@ class Body:
         # respiration and oxygen
         lungs = self.organs["lungs"]
         target_spo2 = 98 - (1 - lungs) * 30 - max(0.0, self.blood_loss - 0.3) * 60
+        if self.inner:
+            ev += AN.tick(self, dt)
+            target_spo2 -= AN.air(self)
         if env.get("submerged"):
             self.breath = max(0.0, self.breath - dt / (25.0 + self.fitness * 20))
             if self.breath <= 0:
@@ -603,6 +638,8 @@ class Body:
         c -= max(0.0, 88 - self.spo2) * 0.04
         c -= max(0.0, self.bac - 0.25) * 4
         c -= sed * 0.8 + out
+        if self.inner:
+            c -= AN.fog(self)
         c -= max(0.0, 33 - self.temp) * 0.2
         if self.energy <= 0.02:
             c -= 0.6
@@ -653,7 +690,7 @@ class Body:
                                            "spo2", "temp", "consciousness", "pain", "nausea", "bac", "toxin", "toxin_kind", "sedation",
                                            "stimulant", "adrenaline", "stamina", "energy", "hunger", "thirst", "bladder", "hygiene",
                                            "wet", "alive", "cause_of_death", "pregnant", "effects", "immune", "god", "breath",
-                                           "dehyd", "starve", "collapsed", "immortal", "bone", "marks", "mark_v")}
+                                           "dehyd", "starve", "collapsed", "immortal", "bone", "marks", "mark_v", "inner")}
         d["parts"] = self.parts
         d["organs"] = self.organs
         return d

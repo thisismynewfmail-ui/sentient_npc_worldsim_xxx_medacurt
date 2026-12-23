@@ -482,9 +482,12 @@ def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     mem = reporter.mind.mem.get(it.get("about")) if it.get("about") else None
     text = (mem or {}).get("text") or "%s committed %s" % (mgr.name_of(culprit), data.get("crime", "a crime"))
     trust = max(0.2, guard.mind.rel_of(reporter.id).get("trust", 0.3) + 0.3)
-    guard.mind.remember(now, "report", "%s told me: %s" % (reporter.d["first"], text), culprit, data.get("pos"), -0.5, 0.8,
-                        tags=["crime", "report", data.get("crime", "crime")], about=reporter.id, src="told:" + reporter.id,
-                        conf=min(1.0, trust))
+    told = guard.mind.remember(now, "report", "%s told me: %s" % (reporter.d["first"], text), culprit, data.get("pos"), -0.5, 0.8,
+                               tags=["crime", "report", data.get("crime", "crime")], about=reporter.id, src="told:" + reporter.id,
+                               conf=min(1.0, trust))
+    if isinstance(told, dict):
+        # (passed on, it is still the one who told them that it happened to: "... shot Ana - Ana's arm")
+        told["core"] = core_of(mem, reporter.d["first"]) if mem else text
     old = heard_of(mgr, data.get("crime"), data.get("victim"), data.get("pos"), now)
     if not old:
         guard.mind.intents.add("pursue", min(1.4, 0.6 + trust * 0.6), now, target=culprit, about=it.get("about"),

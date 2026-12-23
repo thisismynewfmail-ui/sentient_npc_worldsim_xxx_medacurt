@@ -30,6 +30,7 @@ import random
 from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..items import weapongen as WG
+from ..life import anatomy as AN
 
 CAN_FIRE = 0.12          # below this a ranged weapon can't be worked at all
 CLUMSY = 0.38            # below this: slow, wild, fumbling
@@ -106,6 +107,21 @@ THOUGHTS = {
     "beat": ["That's going to bruise.", "My {part} hurts."],
     "bite": ["It had its teeth in my {part}.", "That wants cleaning, before it turns.", "I can still feel the teeth."],
 }
+
+
+# (hurt inside - life/anatomy.py: the worst of it first)
+INNER = (("legs", ("My legs! I can't feel my legs!", "I can't move them! I can't move my legs!", "What's happened to my legs?"), "I told my legs to move and nothing happened."),
+         ("choke", ("Khh-", "Hhh - can't -", "Hhk-!"), "I couldn't get any air in."),
+         ("organ:eyes", ("My eye! My eye!", "I can't see! I can't see out of it!"), "It's dark on that side."),
+         ("artery", ("It won't stop! It won't stop!", "It's spurting - oh no, it's spurting!", "Hold it! Somebody hold it shut!"), "It comes out in time with my heart."),
+         ("organ:lungs", ("I can't... I can't breathe...", "Can't... get... any air..."), "Every breath is smaller than the last one."),
+         ("organ:heart", ("Oh...", "Hh..."), "My heart is going all wrong."),
+         ("organ:intestines", ("My belly... oh, my belly...", "It's gone right in. It's gone right in."), "It went into my belly. People die of that."),
+         ("organ:stomach", ("My belly... oh, my belly...", "It's gone right in. It's gone right in."), "It went into my belly. People die of that."),
+         ("organ:liver", ("Something's come loose in there...", "Oh... oh, that's deep."), "I'm cold. Why am I cold?"),
+         ("organ:spleen", ("Something's come loose in there...", "Oh... oh, that's deep."), "I'm cold. Why am I cold?"),
+         ("fracture:jaw", ("My jaw!", "Mmmh! My jaw!"), "I can feel the ends of it move."),
+         ("nosebleed", ("My nose!", "You've broken my nose!", "Agh - my nose!"), "I can taste the blood."))
 
 
 def _cry_kind(dt):
@@ -742,6 +758,10 @@ def on_hit(mgr, n, attacker_id, res, now):
         m.feel("embarrassment", 0.25, attacker_id, "being whipped in front of everyone", where, now)
     # remembered: who, with what, where on them
     text = "%s %s - my %s" % (who, what, PART_WORD.get(part, "body")) if bare or how else "%s %s with %s - my %s" % (who, what, wname, PART_WORD.get(part, "body"))
+    ev = res.get("events") or ()
+    deep = AN.tells(ev, own=True)
+    if deep:
+        text += "; " + deep
     imp = min(1.0, 0.45 + sev * 0.5)
     try:
         m.remember(now, "assault", text, attacker_id, where, -0.6 - sev * 0.4, imp, tags=["violence", dt, "hurt"])
@@ -761,10 +781,13 @@ def on_hit(mgr, n, attacker_id, res, now):
         n.d["wfear_t"] = round(now, 1)
     # the cry, and a thought
     ck = _cry_kind(dt)
-    if not n.body.unconscious and n.age >= 3 and (sev > 0.25 or dt in ("shock", "whip", "neural")) and "death" not in (res.get("events") or ()):
-        if not n.speech or dt in ("shock", "neural"):
-            mgr.say(n, random.choice(CRIES.get(ck, CRIES["beat"])))
-    if random.random() < 0.6:
+    inner = next((q for q in INNER if q[0] in ev), None) if deep else None
+    if not n.body.unconscious and n.age >= 3 and (sev > 0.25 or inner or dt in ("shock", "whip", "neural")) and "death" not in ev:
+        if not n.speech or inner or dt in ("shock", "neural"):
+            mgr.say(n, random.choice(inner[1] if inner and random.random() < 0.8 else CRIES.get(ck, CRIES["beat"])))
+    if inner and random.random() < 0.8:
+        m.think(now, inner[2])
+    elif random.random() < 0.6:
         m.think(now, random.choice(THOUGHTS.get(ck, THOUGHTS["beat"])).format(part=PART_WORD.get(part, "body")))
 
 

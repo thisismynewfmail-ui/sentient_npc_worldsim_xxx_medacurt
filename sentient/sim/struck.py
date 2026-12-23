@@ -22,6 +22,7 @@ from ..ai import weaponmind as WM
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..hollow import hooks as HOLLOW
+from ..life import anatomy as AN
 from . import beasts as BEASTS
 
 # how long a blow has them (seconds: at the least, and more by how hard), and how far it drives a body back (m, at its hardest)
@@ -38,7 +39,7 @@ TRADE_GRIT = {"soldier": 0.16, "guard": 0.12, "hunter": 0.07, "miner": 0.07, "lu
               "sailor": 0.06, "butcher": 0.04, "farmer": 0.04}
 # what the browser is told came of it
 HIT_EVENTS = ("drop", "knockdown", "cry", "shock", "stagger", "concussion", "fracture", "death", "knockout", "exit", "stunned", "arrhythmia",
-              "burn2", "burn3", "bleeding", "winded", "alight")
+              "burn2", "burn3", "bleeding", "winded", "alight", "artery", "choke", "legs", "nosebleed", "organ")
 
 
 def _part(part):
@@ -75,7 +76,7 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if n is not None and "death" not in ev:
         if dt == "pellet" and pel >= 5 and float(res.get("dmg", 0.0)) > 28.0 and "knockdown" not in ev and mgr.rng.random() < 0.5:
             ev.append("knockdown")                    # (the whole charge of it at once)
-        if "knockdown" in ev and not any(e.startswith("fracture") for e in ev) and mgr.rng.random() < g * 0.45:
+        if "knockdown" in ev and "legs" not in ev and not any(e.startswith("fracture") for e in ev) and mgr.rng.random() < g * 0.45:
             ev.remove("knockdown")                    # they keep their feet
         if dt in ("burn", "plasma") and _catches(n, res, sev, mgr.rng):
             ev.append("alight")
@@ -83,7 +84,7 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if beast is not None and (by in mgr.active or by == s.player.id):
         BEASTS.wound(beast, res)                       # (as much as an animal of that size can take: perhaps the last of it)
     msg = {"t": "hit", "id": tid, "by": None if via else by, "part": part, "r": res.get("react"), "sev": round(sev, 3), "dt": dt,
-           "dir": [round(d[0], 3), round(d[1], 3)], "ev": [e for e in ev if e.split(":")[0] in HIT_EVENTS][:9], "n": pel}
+           "dir": [round(d[0], 3), round(d[1], 3)], "ev": [e for e in ev if e.split(":")[0] in HIT_EVENTS][:14], "n": pel}
     for k, v in (("f", res.get("face")), ("u", res.get("u")), ("v", res.get("v")), ("g", round(g, 2) if n is not None else None),
                  ("a", res.get("warch")), ("pc", res.get("pc"))):
         if v is not None:
@@ -159,7 +160,8 @@ def reel(mgr, n, now, dt, part, sev, g, d):
 
 
 def down(mgr, n, now, secs):
-    """Off their feet for so long."""
+    """Off their feet for so long - or for as long as their legs won't carry them (the spine: life/anatomy.py)."""
+    secs = max(secs, AN.legs_back(n.body) if n.body.inner else 0.0)
     if n.d.get("kd") is None:
         goes_down(n, now)
         n.down_t = now
@@ -223,6 +225,14 @@ def _moved(mgr, n, dt):
         n.push_v = [p[0] * f, p[1] * f] if sp * f > 0.15 and not wall else None
         return sp if wall else 0.0
     return 0.0
+
+
+def cough(mgr, v):
+    """Air and blood where they should not be: a fit of coughing, which others hear and see."""
+    b = v.body
+    k = AN.breathless(b)
+    mgr.s.app.broadcast({"t": "fx", "kind": "cough", "id": v.id, "k": round(max(0.25, k), 2), "b": 1 if min(b.organs["lungs"], b.organs["trachea"]) < 0.85 else 0})
+    mgr.hear_noise(v.pos, 0.35, "cough", v.id)
 
 
 def reeling(mgr, n, dt, now):
@@ -384,12 +394,15 @@ def _fading(b, name, over):
 def lasting(n, now):
     """What is left of the blows they have taken, for the browser to show (web/js/weapons/reactions.js bd): l, a - how lame
     each leg, how bad each arm (left, right); w - the wound a hand is kept on [part, face, u, v, kind]; b - no breath; z - a
-    swimming head; t - a tremor; n - chilled.  None when there is nothing.  (Worked out twice a second at most.)"""
+    swimming head; t - a tremor; n - chilled; x - open arteries [[part, face, u, v, how much], ...]: they spurt; e - the eyes
+    that are shut ("l", "r", "lr": swollen, or gone); j - a broken jaw; f - blood out of the nose ("n"), at the mouth ("m").
+    None when there is nothing.  (Worked out twice a
+    second at most.)"""
     t, bd = getattr(n, "_bd", None) or (-9.0, None)
     if 0.0 <= now - t < 0.45:
         return bd
     b, bd = n.body, {}
-    if n.alive and (b.pain > 0.02 or b.effects or b.adrenaline > 0.05):
+    if n.alive and (b.pain > 0.02 or b.effects or b.adrenaline > 0.05 or b.inner):
         l = [_limb(b, s, ("thigh", "shin", "foot")) for s in ("l_", "r_")]
         a = [_limb(b, s, ("upper_arm", "forearm", "hand")) for s in ("l_", "r_")]
         if any(l):
@@ -401,6 +414,26 @@ def lasting(n, now):
             if v > 0.05:
                 bd[k] = v
         z = _fading(b, "dazed", 3.0)
+        if b.inner:
+            # what is going on inside (life/anatomy.py)
+            o, I = b.organs, b.inner
+            z = max(z, round(min(1.0, (0.93 - o["brain"]) * 2.0), 2))
+            air = round(max(AN.breathless(b), min(1.0, (0.9 - o["heart"]) * 1.5)), 2)
+            if air > max(0.08, bd.get("b", 0.0)):
+                bd["b"] = air
+            lame = round(min(1.0, (1.0 - o["spine"]) * 1.2), 2)
+            if lame > 0.1:
+                bd["l"] = [max(q, lame) for q in bd.get("l", (0, 0))]
+            if I.get("art"):
+                bd["x"] = [[k, *a] for k, a in I["art"].items()]
+            shut = "".join(sorted(set(I.get("black", "") + I.get("blind", ""))))
+            if shut:
+                bd["e"] = shut
+            if I.get("jaw"):
+                bd["j"] = 1
+            f = AN.on_face(b)
+            if f:
+                bd["f"] = f
         if z > bd.get("z", 0.05):
             bd["z"] = z
         # the worst of the open wounds, or the sorest place

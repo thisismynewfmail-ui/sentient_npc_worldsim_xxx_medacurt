@@ -166,8 +166,8 @@ export function landed(ars, M, on, m, d) {
   if (has('fracture')) say('crack');
   // off an animal: a tuft of its coat, feathers drifting down, chips of shell or bone
   if (hide && !busy && sev > 0.12 && !/shock|neural|cold|acid|burn/.test(cls)) ars.debris(P, { n: Math.round(hide.n * (0.5 + sev)), color: hide.c, size: hide.size, box: hide.box, dir: back, push: 0.7, speed: 1.1, life: hide.life, grav: hide.grav, bounce: true });
-  // an open wound drips a while
-  if (has('bleeding') && !busy && ars.gore() && cls !== 'whip' && !(hide && hide.blood === null)) every(ars, 2.5 + sev * 4, 2 + sev * 4, () => { const p = off(M, on, new THREE.Vector3()); if (p) ars.debris(p.toArray(), { n: 1, color: hide && hide.blood ? hide.blood[0] : 0x7a0a0a, size: 0.03, speed: 0.12, life: 1.1 }); });
+  // an open wound drips a while (a person's for as long as it bleeds: bleed.js)
+  if (has('bleeding') && !M.setMarks && !busy && ars.gore() && cls !== 'whip' && !(hide && hide.blood === null)) every(ars, 2.5 + sev * 4, 2 + sev * 4, () => { const p = off(M, on, new THREE.Vector3()); if (p) ars.debris(p.toArray(), { n: 1, color: hide && hide.blood ? hide.blood[0] : 0x7a0a0a, size: 0.03, speed: 0.12, life: 1.1 }); });
 }
 
 // ------------------------------------------------------------------------------------------------- the cry
