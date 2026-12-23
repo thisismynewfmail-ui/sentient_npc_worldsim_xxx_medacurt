@@ -35,7 +35,7 @@
 import * as THREE from 'three';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
   xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips,
-  sweep, FLAT, mergeX, ribTube, vertebralArch, boneKnot, boneClamp, tendonWrap, webbing } from './biomech.js';
+  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
@@ -872,15 +872,15 @@ function coWrite(Bd, ext) {
       const tl = Math.sqrt(tx * tx + tz * tz) || 1;
       tx /= tl; tz /= tl;
       const nx = -tz * k, nz = tx * k;                                  // its outward side, level
-      // flared where it grows out of the track (and, reaching all the way, where it docks in the other one); tapering to
-      // its tip while it grows round her (a clamp always ends in a tip)
+      // flared where it grows out of the track (and, reaching all the way, where it docks in the other one); drawn out to a
+      // point while it grows round her (a clamp always ends in one: a claw)
       const fromRoot = sv, toTip = reach - sv;
       // (its inner face, toward her, keeps to the path less its half-thickness - only the tip's taper moves it; the flares
       // and a ridge every 7.5 cm swell its outer face alone: a segmented strap)
       const taper = (1 - dock) * (0.3 + 0.7 * coSS(0, 0.05, toTip)) + dock;
       const flare = 1 + 0.45 * (1 - coSS(0, 0.06, fromRoot)) + dock * 0.45 * (1 - coSS(0, 0.06, toTip));
       const rid = Math.cos(TAU * sv / 0.075), ridge = rid > 0 ? rid * rid * rid * rid * rid * rid : 0;
-      const tb = CO_TB * taper, to = tb * flare * (1 + 0.32 * ridge), hh = hb * (0.75 + 0.25 * taper);
+      const tb = CO_TB * taper, to = tb * flare * (1 + 0.32 * ridge), hh = hb * ((1 - dock) * (0.2 + 0.8 * coSS(0, 0.11, toTip)) + dock);
       for (let j = 0; j <= CO_NP; j++) {
         const p = CO_PROF[j % CO_NP], q = CO_PN[j % CO_NP], o3 = v * 3, o2 = v * 2, t = p[0] > 0 ? to : tb;
         P[o3] = px + nx * p[0] * t; P[o3 + 1] = py + p[1] * hh; P[o3 + 2] = pz + nz * p[0] * t;

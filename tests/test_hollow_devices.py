@@ -606,10 +606,11 @@ def main():
         check(c["visible"] and c["off"] < 0.02, "the frame's cuffs follow her wrists (%s)" % c)
         check(c["raised"] > 0.2, "... and the gland's light falls on her (%s)" % c["raised"])
         # (WP-V1IMG, the content gate: the cocoon is no longer a pod with an opening for her face that stands split open when
-        # empty - the coordinator's decision on WP-18's note 12; its bands are fitted to her joints, round her front)
+        # empty - the coordinator's decision on WP-18's note 12; its bands are fitted to her joints, round her front: the hip
+        # band under the lowest a braid swings in front of her when she turns her head)
         co = res["cocoon"]
         j, sc = co["joints"], co["s"]
-        want = [(j["hips"] + 1.4 * sc, j["hips"] + 2.7 * sc), (j["knee"] - 3.8 * sc, j["knee"] - 2.6 * sc), (j["shoulder"] - 3.3 * sc, j["shoulder"] - 2.2 * sc),
+        want = [(j["hips"] + 1.0 * sc, j["hips"] + 2.3 * sc), (j["knee"] - 3.8 * sc, j["knee"] - 2.6 * sc), (j["shoulder"] - 3.3 * sc, j["shoulder"] - 2.2 * sc),
                 (j["shoulder"] - 3.3 * sc, j["shoulder"] - 2.2 * sc)]
         off = [round(max(abs(a - w[0]), abs(b - w[1])), 3) for (a, b), w in zip(co["slabs"] or [], want)]
         check(co["reach"] == 1 and len(off) == 4 and max(off) < 0.005 and co["front"] < -0.08 and co["crystals"] == 28,
