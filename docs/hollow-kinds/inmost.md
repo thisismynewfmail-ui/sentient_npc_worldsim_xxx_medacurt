@@ -57,7 +57,7 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 |---|---|---|---|
 | `keep` | Keeper | 4 game hours since the last visit | the console: water and gel sent within her reach, a blanket over the rest |
 | `bleed` | Wright | the main frothing or bled | the air cock's wheel on the console |
-| `restart` | Wright | she is in and the muscle has not taken up her beat | the console's horns, braced against |
+| `restart` | Wright | she is in and the muscle has not taken up her beat | the console, leaning in between its horns |
 
 A unit's hand works at these points of the machine, never on her.
 

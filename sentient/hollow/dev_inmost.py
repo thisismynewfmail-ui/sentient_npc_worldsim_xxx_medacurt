@@ -364,7 +364,7 @@ class Inmost(Kind):
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
 
     def restart(self, H, hive, dev, by=None, push=True):
-        """A Wright braced against the console's horns: the muscle takes up her beat.  Never a player's hand."""
+        """A Wright leaning in between the console's horns: the muscle takes up her beat.  Never a player's hand."""
         pr = dev.setdefault("proc", {})
         if not hive_hand(H, hive, by) or dev.get("broken") or not any(dev.get("occ") or ()) \
                 or not (pr.get("halt") or not ECO.running(dev)):
