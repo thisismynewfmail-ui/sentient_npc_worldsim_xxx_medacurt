@@ -29,9 +29,9 @@ from . import alloc as A
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel_text as T
+from .devices import Kind, hive_hand, register, stepped      # (first: it loads every kind, whoever imports this module)
+from .dev_basic import from_spec
 from .dev_cradle import clamp, f_, fx
-from .devices import Kind, hive_hand, register, stepped
-from .kspec.carillon import ROW
 from .panel import Alarm, ArgSpec, Controls, Cos, Lock, Seq, Step, Verb, ensure_clues
 from .panel import Wd as W
 
@@ -263,12 +263,9 @@ def _med(H, nid):
 
 
 @register
+@from_spec
 class Carillon(Kind):
     kind = "carillon"
-    label, noun, describe = ROW["label"], ROW["noun"], ROW["describe"]
-    pose = ROW["pose"]
-    slots, holds, capacity = 0, False, False
-    draw, needs_power = ROW["draw"], ROW["needs_power"]
 
     def st0(self, dev):
         return {"wedge": 0, "muf": 0, "scr": 0, "call": 0, "clue": 0}
@@ -449,13 +446,6 @@ class Carillon(Kind):
             return False
         dev["st"]["muf"] = 0
         H.devices.touch(dev, now=True)
-        return True
-
-    def service(self, H, hive, dev, by=None):
-        """The Wright's round (the framework finds the sabotage and puts the settings back; the kind's own marks here)."""
-        if not hive_hand(H, hive, by):
-            return False
-        self.tune(H, hive, dev, by)
         return True
 
     # ------------------------------------------------------------------ the player's

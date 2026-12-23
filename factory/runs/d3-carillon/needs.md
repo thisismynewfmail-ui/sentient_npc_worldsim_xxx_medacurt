@@ -30,6 +30,10 @@
 ## For WP-31 (tests/kinds/__init__.py, tests/test_hollow_kind.py)
 - `Pan.answer(lk)` hands a `pins` lock its ORIGINAL rows (`P.lock_answer` returns those for `pins`), which `panel_math.pins_ok` refuses by definition (every row must differ in >= 2 pins). So U6 reports "pins (sabotage) is offered and refused:
   wrong" for the Carillon, the only kind with such a lock. Reproduce: `python3 -B tests/test_hollow_kind.py --kind carillon --only U6`. Fix: when `lk.ltype == "pins"`, search a grid with `PM.pins_ok(pat, grid)` (tests/kinds/carillon.py `_scramble` does it).
-- Every kind that goes live turns `test_hollow_registry.py`'s "live_kinds(): the 14" and "dump_kindspec ... (14 live)" red: both pin the v1 number.
 ## For everyone
 - `st.clue` is written only when a panel opens (`panel.ensure_clues`): a device whose model draws its lock's clue must call it from `work` once, or the clue is missing until somebody opens the panel.
+
+## Added at the end
+- **Everyone with a `dev_<key>.py`:** a module that imports `.dev_basic` before `.devices` breaks 44 other kinds when it is the FIRST Hollow module imported (circular import; `load_kinds` reports each and goes on).
+  Reproduce on factory-next 66dabc8: `python3 -B -c "import sentient.hollow.dev_tally"`. The game imports `devices` first and is not hit. Fix a kind: import from `.devices` first (dev_carillon.py). Fix it for all: the stub generator, or `dev_basic.py` itself.
+- **WP-31, still open at fp/wp31r d01ac2e:** U6 for a `pins` lock (above); the head comment of test_hollow_kind.py names `--world`, the option does not exist yet (rc 2).
