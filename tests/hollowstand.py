@@ -129,6 +129,10 @@ class Pace:
     def bound(self, ms):
         return ms * self.slow()
 
+    def worst(self):
+        """... at the slowest tenth of its ticks: for a maximum, which a stray pause of a busy machine lifts as it does these."""
+        return max(1.0, sorted(self.ms)[-max(1, len(self.ms) // 10)] / PACE_MS) if self.ms else 1.0
+
 
 class SuiteClock:
     """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have

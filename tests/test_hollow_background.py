@@ -1770,11 +1770,11 @@ def timed(H, hive, beats, dt, player, parts=None, pace=None):
 
 def best_of(H, hive, beats, dt, player, n=3):
     """The run of the fewest mean ms among n (the machine is shared), its ledger's mean, and how many times slower than
-    the quiet machine the bounds were set on this one was during that run (HS.Pace)."""
+    the quiet machine the bounds were set on this one was during that run, on the whole and at its worst (HS.Pace)."""
     got = []
     for _ in range(n):
         parts, pace = {}, HS.Pace()
-        got.append((timed(H, hive, beats, dt, player, parts, pace), parts.get("settle", 0.0), pace.slow()))
+        got.append((timed(H, hive, beats, dt, player, parts, pace), parts.get("settle", 0.0), pace.slow(), pace.worst()))
     return min(got, key=lambda g: g[0][0])
 
 
@@ -1798,36 +1798,36 @@ def _b6(H, hive, ids, built):
     H.s.player.pos = list(inside)
     near_t = BG.tier(H, hive)
     timed(H, hive, 30, 1.0, inside)                 # (warm: the first beats decide, and fill the caches)
-    near, near_s, near_k = best_of(H, hive, 120, 1.0, inside)
+    near, near_s, near_k, near_m = best_of(H, hive, 120, 1.0, inside)
     H.s.player.pos = list(far)
     far_t = BG.tier(H, hive)
-    fr, fr_s, fr_k = best_of(H, hive, 30, 20.0, far)
+    fr, fr_s, fr_k, fr_m = best_of(H, hive, 30, 20.0, far)
     remote = (x1 + 3000.0, 61.0, (z0 + z1) / 2.0)
     H.s.player.pos = list(remote)
     rm_t = BG.tier(H, hive)
-    rm, rm_s, rm_k = best_of(H, hive, 12, BG.EVERY["remote"], remote)
+    rm, rm_s, rm_k, rm_m = best_of(H, hive, 12, BG.EVERY["remote"], remote)
     lit = set(hive["eco"]["power"]["band"]) == {"full"}
     check(n >= 240 and held >= 100 and (near_t, far_t, rm_t) == ("near", "far", "remote") and lit,
           "B6: the large stand-in hive: %d devices, %d women held, its decks lit throughout (%s), the player inside it "
           "(%s), 400 blocks off (%s) and 3,000 (%s); built in %.2f s" % (n, held, hive["eco"]["power"]["band"], near_t,
                                                                          far_t, rm_t, built))
-    check(near[0] <= 3.0 * near_k and near[1] <= 8.0 * near_k and near[2] <= 1.0 * near_k,
+    check(near[0] <= 3.0 * near_k and near[1] <= 8.0 * near_m and near[2] <= 1.0 * near_k,
           "B6: its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery "
           "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it; this machine "
-          "%.2f times as slow as the quiet one the bounds were set on, and they with it"
-          % (near + (near_s, near_k)))
+          "%.2f times as slow as the quiet one the bounds were set on, %.2f at its worst, and they with it"
+          % (near + (near_s, near_k, near_m)))
     per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
-    check(fr[1] <= 12.0 * fr_k and fr[0] <= 8.0 * fr_k,
+    check(fr[1] <= 12.0 * fr_m and fr[0] <= 8.0 * fr_k,
           "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 12: ECONOMY "
           "9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared "
           "machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, "
           "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside); this machine "
-          "%.2f times as slow" % (fr + (fr_s, fr_k)))
-    check(rm[0] <= 16.0 * rm_k and rm[1] <= 24.0 * rm_k and per_rm / rm_k < per_far / fr_k,
+          "%.2f times as slow, %.2f at its worst" % (fr + (fr_s, fr_k, fr_m)))
+    check(rm[0] <= 16.0 * rm_k and rm[1] <= 24.0 * rm_m and per_rm / rm_k < per_far / fr_k,
           "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
           "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "
           "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point); "
-          "this machine %.2f times as slow" % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far, rm_k)))
+          "this machine %.2f times as slow, %.2f at its worst" % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far, rm_k, rm_m)))
 
 
 B6_RETRY_S = [0.0]           # the processor's seconds B6's three-hives check spent on its second and third rounds
@@ -1897,7 +1897,7 @@ def _b6_three(H, a, b, c, last):
           "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0]), "slow": pace.slow()}
     # (the means go with the middle of the fixed work's times, the maxima with its slowest tenth: a stray pause of a busy
     # machine falls on it as on a beat)
-    k, m = st["slow"], max(1.0, sorted(pace.ms)[-max(1, len(pace.ms) // 10)] / HS.PACE_MS)
+    k, m = st["slow"], pace.worst()
     st["pause"] = m
     st["ok"] = (tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
                 and st["near_mean"] <= 3.0 * k and st["near_max"] <= 8.0 * m and st["far_mean"] <= 8.0 * k and st["far_max"] <= 12.0 * m)
