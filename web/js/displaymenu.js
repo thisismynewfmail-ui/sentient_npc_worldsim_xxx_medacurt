@@ -14,7 +14,7 @@ const SEND_MS = 160;          // at most one settings message this often while a
 const CLOSE_R = 9;            // the panel closes when you are farther than this from the stand
 const SWATCHES = [['#63e6ff', 'cyan'], ['#7cff9a', 'green'], ['#ffd166', 'amber'], ['#ff5d5d', 'red'], ['#b388ff', 'violet'],
   ['#ff7ad9', 'magenta'], ['#ffffff', 'white'], ['#4d7cff', 'blue']];
-const PCT = new Set(['bob', 'arm', 'leg', 'slack', 'glow', 'veil', 'sparks', 'hum', 'light']);   // 0..1, shown as %
+const PCT = new Set(['bob', 'arm', 'leg', 'slack', 'volt', 'glow', 'veil', 'sparks', 'hum', 'light']);   // 0..1, shown as %
 const BAND_COL = ['#79ffa0', '#ffe066', '#ffa94d', '#ff5d5d', '#c2185b'];
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
@@ -134,8 +134,12 @@ class DisplayMenu {
     }
     s.appendChild(h('div', { class: 'dp-row' }, h('span', { class: 'dp-l' }, 'Cuff style'), style, h('span', { class: 'dp-v' })));
     this.ctl.cuffs = { set: (v) => { for (const k in this.styleIn) this.styleIn[k].checked = k === v; } };
-    this._select(s, 'shock', 'Shock', 'A jolt of current through them on this interval (Off leaves it alone). They feel it - '
-      + 'a jump, a cry, and they will remember who set it', (v) => (v === '0s' ? 'Off' : 'Every ' + v.replace('s', ' second') + (v === '1s' ? '' : 's')));
+    // the current: a Shock Stick's, through the cuffs
+    s = sec('Current', 'bolt');
+    this._select(s, 'shock', 'Shock', 'The Shock Stick\'s current, in at one cuff and out at another, on this interval (Off leaves it alone). '
+      + 'It adds up in them: between two jolts they get back only some of it', (v) => (v === '0s' ? 'Off' : 'Every ' + v.replace('s', ' second') + (v === '1s' ? '' : 's')));
+    this.joltBtn = h('button', { class: 'btn small danger', title: 'Once, now, at this power', onclick: () => this._jolt() }, icon('bolt'), 'Jolt now');
+    this._slider(s, 'volt', 'Power', 10, 100, 1, 'How strong each jolt is, by the timer or by hand', this.joltBtn);
     // the field
     s = sec('Field', 'spark');
     this._colour(s, 'color', 'Energy colour', 'The cuffs, tethers, rings and the plate\'s glow');
@@ -257,6 +261,7 @@ class DisplayMenu {
     out('slack', pct(c.slack));
     const sc = this.ctl.shock;
     out('shock', sc && sc.fmt ? sc.fmt(c.shock) : c.shock, c.shock !== '0s' ? 'they feel every one' : '');
+    out('volt', pct(c.volt), c.volt >= 0.85 ? 'both arms to both legs: through the heart' : c.volt >= 0.6 ? 'they cannot speak, breathe or let go while it lasts' : c.volt <= 0.25 ? 'it stings' : '');
     out('glow', pct(c.glow), c.glow > 0.85 ? 'glaring: hard on their eyes' : '');
     out('veil', pct(c.veil));
     out('pulse', c.pulse.toFixed(2) + ' Hz', c.pulse > 1.5 ? 'a throb they feel in their head' : '');
@@ -295,6 +300,7 @@ class DisplayMenu {
     if (!this.occ) hints.push(this.creative || g.creative ? 'J with a capsule selected puts someone in.' : 'Capsules (creative mode, F4) put people into the field.');
     this.hint.textContent = hints.join('  ');
     this.relBtn.disabled = !this.occ;
+    if (this.joltBtn) this.joltBtn.disabled = !this.occ;
     if (!this.occ && this._relArm) this._disarm();
   }
 
@@ -319,6 +325,14 @@ class DisplayMenu {
       if (now - this.sendT >= SEND_MS) this._flush(false);
       else if (!this.timer) this.timer = setTimeout(() => { this.timer = null; this._flush(false); }, SEND_MS - (now - this.sendT));
     }
+  }
+
+  // one jolt, by hand (what is still on its way to the server - the power, just dragged - first)
+  _jolt() {
+    if (this.closed || !this.occ) return;
+    if (Object.keys(this.pending).length) this._flush(true);
+    const [x, y, z] = this.pos;
+    this.game.link.send({ t: 'display_jolt', x, y, z });
   }
 
   _flush(final) {

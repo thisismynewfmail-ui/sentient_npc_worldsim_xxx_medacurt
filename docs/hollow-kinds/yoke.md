@@ -72,7 +72,7 @@ Standing adults in their own clothes, a hand on each grip, the bar on the should
 
 | | |
 |---|---|
-| block | 510 `hdev_yoke` "Twin Yoke", cube, light 4 |
+| block | 588 `hdev_yoke` "Twin Yoke", cube, light 4 |
 | decks, halls | 3: `well_hall` |
 | tier | A |
 | places | 2, pose `yoke` |

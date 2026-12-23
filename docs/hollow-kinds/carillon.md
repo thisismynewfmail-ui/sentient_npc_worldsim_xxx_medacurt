@@ -81,7 +81,7 @@ for; what it taught fades; the player can stop its calls but never play one.
 
 | | |
 |---|---|
-| block | 489 `hdev_carillon` "Calling Carillon", cube, light 4 |
+| block | 567 `hdev_carillon` "Calling Carillon", cube, light 4 |
 | decks, halls | 1: `bell_well` |
 | tier | B |
 | places | none: a fixture |
