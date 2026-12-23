@@ -360,7 +360,7 @@ T.hatches = () => {
 T.real = () => {
   if (!PLAN) { console.log('     (no --plan: the wrapper gives one once the server\'s half is merged)'); return; }
   const S = hive(null, { plan: PLAN.msg }), hv = PLAN.msg.hive, w = {}, o = new Float64Array(6); for (const x of PLAN.want) w[x.id] = [PLAN.S, 0, 0, 1, 'halt'];
-  S.W.onMsg({ t: 'hollow', kind: 'ways', hive: hv, w, q: PLAN.q, ride: [] }); step(S, 1);
+  S.W.onMsg({ t: 'hollow', kind: 'ways', hive: hv, w, q: PLAN.q, ride: [] }); const e = PLAN.msg.ext, mid = [(e[0] + e[2]) / 2, PLAN.msg.surf - 20, (e[1] + e[3]) / 2]; look(S, mid, [mid[0] + 5, mid[1], mid[2]]); step(S, 1);
   let n = 0, dl = 0, dp = 0, wrong = 0, first = '', wheels = 0, hat = 0;
   for (const x of PLAN.want) {
     const A = S.W.way(hv, x.id); if (!A) { check(false, x.id + ' is not there'); continue; }

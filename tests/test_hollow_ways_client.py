@@ -63,7 +63,7 @@ def real_plans(judge, node):
 
         class Stand:
             plans = {"h1": plan}
-            _growth_progress = HollowManager._growth_progress
+            _growth_progress = staticmethod(HollowManager._growth_progress)
         msg = HollowManager.plan_msg(Stand(), hive)
         q = {r: (7 * i + 3) % 21 for i, r in enumerate(sorted({r for w in msg["ways"] for r, _ in w["mix"]}))}
         S, want = 12.5, []
