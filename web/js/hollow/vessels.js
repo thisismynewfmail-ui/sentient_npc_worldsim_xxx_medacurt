@@ -1,8 +1,9 @@
 // What hangs under the Ways' rails (docs/hollow-kinds/ways.md; design/transport.md 8): the rail's own segments, the trolleys
 // and racks, and the vessels of every resource - geometry only, made once a page's hub (ways.js draws all of it, instanced).
 //
-// A rack's frame: the origin on the rail's line, +z the way it travels, +y up, +x its right; it hangs down to y -2.1, at most
-// 0.36 to a side (the server keeps 0.55 clear) and 0.6 fore and aft. A vessel's: the middle of its foot, on its shelf.
+// A rack's frame: the origin on the rail's line, +z the way it travels, +y up, +x its right. The rack is 0.80 m across, 1.0 m along
+// the rail and 1.65 m high, hung 0.4 m under it (transport.md 3.1; the server keeps 0.50 m to each side and 2.15 m under the rail
+// clear). A vessel's frame: the middle of its foot, on its shelf.
 //
 // No program of its own (bmat.js's PROGRAM_FORMS): bone and chitin are the lit materials' BATCH form; a vessel is the cut
 // crystals' form with a colour ('cryst', 'instc') - its colour given a VERTEX instead of an instance: three binds a geometry's own
@@ -12,7 +13,7 @@ import * as THREE from 'three';
 import { sweep, ribBand, vertebra, box, mergeX, boneKnot, seeded, tubeGrid } from './biomech.js';
 
 const TAU = Math.PI * 2;
-export const RACK = Object.freeze({ len: 1.16, half: 0.3, top: -0.62, foot: -2.06, shelf: Object.freeze([-1.08, -1.5, -1.92]) });
+export const RACK = Object.freeze({ len: 0.865, half: 0.337, top: -0.447, foot: -2.012, shelf: Object.freeze([-0.95, -1.435, -1.92]) });
 
 // ------------------------------------------------------------------------------------------------- painted geometry
 const BONE = [0.34, 0.3, 0.215], HORN = [0.05, 0.052, 0.05], BLACK = [0.02, 0.022, 0.024], GLASS = [0.045, 0.06, 0.06];
@@ -51,7 +52,7 @@ class Paint {
     return this;
   }
   // a cut stone: a six-sided bipyramid with a flat table
-  gem(x, y, z, r, h, c, a = 0) { return this.turn([[0.001, y, hot(c, 0.4)], [r, y + h * 0.55, c], [r * 0.6, y + h, hot(c, 1.5)], [0.001, y + h, hot(c, 1.2)]], 6, x, z, a); }
+  gem(x, y, z, r, h, c, a = 0, n = 6) { return this.turn([[0.001, y, hot(c, 0.4)], [r, y + h * 0.55, c], [r * 0.6, y + h, hot(c, 1.5)], [0.001, y + h, hot(c, 1.2)]], n, x, z, a); }
   geo() {
     const g = new THREE.BufferGeometry(), n = new Float32Array(this.p.length);
     for (let i = 1; i < n.length; i += 3) n[i] = 1;
@@ -100,7 +101,7 @@ const make = {
   serum: () => {                                                      // a comb of five pale vials between two bars
     const P = new Paint(), v = [1.5, 1.12, 0.66];
     P.block(0.1, 0.022, 0.31, 0, 0, 0, HORN).block(0.085, 0.018, 0.3, 0, 0.15, 0, BONE);
-    for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.06; P.turn([[0.018, 0.015, hot(v, 0.5)], [0.025, 0.05, v], [0.025, 0.19 + 0.012 * (i % 2), hot(v, 0.75)], [0.015, 0.22, GLASS], [0.02, 0.235, HORN], [0.012, 0.262, HORN], [0.001, 0.262, HORN]], 6, 0, z, i); }
+    for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.06; P.turn([[0.018, 0.015, hot(v, 0.5)], [0.025, 0.05, v], [0.025, 0.19 + 0.012 * (i % 2), hot(v, 0.75)], [0.015, 0.22, GLASS], [0.02, 0.235, HORN], [0.012, 0.262, HORN], [0.001, 0.262, HORN]], 5, 0, z, i); }
     for (const s of [-1, 1]) P.rod([[0, 0, s * 0.155], [0, 0.17, s * 0.165], [0, 0.29, s * 0.12]], 0.013, BONE, 0.004);
     return P;
   },
@@ -138,7 +139,7 @@ const make = {
     const P = new Paint(), C = [[0.55, 0.02, 0.07], [0.03, 0.42, 0.2], [0.06, 0.15, 0.75], [0.7, 0.34, 0.03], [0.36, 0.08, 0.6], [0.4, 0.52, 0.58]], r = seeded(9);
     P.block(0.3, 0.05, 0.42, 0, 0, 0, HORN, -0.12);
     for (const s of [-1, 1]) P.block(0.024, 0.075, 0.44, s * 0.165, 0, 0, BONE);
-    for (let i = 0; i < 12; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1.5) * 0.1, k = 0.8 + r() * 0.5; P.gem(x, 0.05, z, 0.034 * k, 0.075 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3); }
+    for (let i = 0; i < 9; i++) { const x = (i % 3 - 1) * 0.095, z = (Math.floor(i / 3) - 1) * 0.128, k = 0.95 + r() * 0.5; P.gem(x, 0.05, z, 0.036 * k, 0.078 * k, C[(i * 5 + (i >> 2)) % 6], r() * 3, 5); }
     P.rod([[-0.16, 0.06, -0.2], [0, 0.24, -0.21], [0.16, 0.06, -0.2]], 0.013, BONE).rod([[-0.16, 0.06, 0.2], [0, 0.24, 0.21], [0.16, 0.06, 0.2]], 0.013, BONE);
     return P;
   },
@@ -240,44 +241,53 @@ const make = {
   },
 };
 
-// Every load: n the vessels a full rack holds (12: four a shelf, 9: three, 6: two), mid what it is at middle distance (0 a
-// flask, 1 a block, 2 a reel) with its size and mean colour, glow the light a full rack gives off [colour, strength], turn how
-// fast its vessels turn in their claws (rad/s), back what stands in an unfilled place (dark glass, or nothing)
-const V = (n, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, mid, size, col, glow, k, turn, back });
+// Every load: n the vessels a full rack holds - the server's own table (sentient/hollow/ways.py VESSELS: what `take` and `load_of`
+// count by; anything it does not name holds 8), so what is seen is what is there - s how much larger than its shape it is made (a
+// rack of six holds larger ones), mid what it is at middle distance (0 a flask, 1 a block, 2 a reel) with its size and mean
+// colour, glow the light a full rack gives off [colour, strength], turn how fast its vessels turn in their claws (rad/s), back what
+// stands in an unfilled place (dark glass, or nothing), long whether it is longer than wide (it lies across its shelf, or two by two)
+const V = (n, s, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, s, mid, size: size.map((v) => v * s), col, glow, k, turn, back, long: size[2] > size[0] * 1.3 });
 export const VESSELS = Object.freeze({
-  haem: V(9, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
-  ichor: V(9, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
-  serum: V(9, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
-  clotsilk: V(9, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
-  silk: V(6, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
-  plates: V(6, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
-  lumen: V(12, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
-  gems: V(6, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
-  geodes: V(6, 1, [0.32, 0.21, 0.43], [0.27, 0.19, 0.36], [0.75, 0.4, 1], 0.32),
-  salt: V(9, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
-  resin: V(9, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
-  gel: V(9, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
-  bloom: V(9, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
-  designs: V(6, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
-  tools: V(6, 1, [0.25, 0.22, 0.42], [0.15, 0.13, 0.11], [0.9, 0.55, 0.25], 0.1),
-  medicine: V(6, 1, [0.24, 0.25, 0.37], [0.36, 0.5, 0.4], [0.4, 1, 0.65], 0.24),
-  food: V(6, 0, [0.14, 0.27, 0.14], [0.38, 0.19, 0.08], [1, 0.55, 0.25], 0.12),
-  water: V(9, 0, [0.12, 0.3, 0.12], [0.11, 0.33, 0.48], [0.3, 0.75, 1], 0.24),
-  crowns: V(6, 2, [0.13, 0.3, 0.13], [0.28, 0.5, 0.34], [0.35, 1, 0.55], 0.26),
-  hoard: V(6, 1, [0.31, 0.24, 0.43], [0.26, 0.19, 0.12], [1, 0.75, 0.45], 0.1),
-  empty: V(9, 0, [0.1, 0.32, 0.1], [0.045, 0.055, 0.055], [0.3, 0.42, 0.4], 0.0),
+  haem: V(8, 1.15, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
+  ichor: V(8, 1.15, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
+  serum: V(12, 1.12, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
+  clotsilk: V(10, 1.15, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
+  silk: V(6, 1.25, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
+  plates: V(8, 0.93, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
+  lumen: V(6, 1.25, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
+  gems: V(12, 0.92, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
+  geodes: V(6, 1.25, 1, [0.32, 0.21, 0.43], [0.27, 0.19, 0.36], [0.75, 0.4, 1], 0.32),
+  salt: V(6, 1.25, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
+  resin: V(8, 1.05, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
+  gel: V(6, 1.25, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
+  bloom: V(8, 1.15, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
+  designs: V(10, 1, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
+  tools: V(6, 1.25, 1, [0.25, 0.22, 0.42], [0.15, 0.13, 0.11], [0.9, 0.55, 0.25], 0.1),
+  medicine: V(8, 1.1, 1, [0.24, 0.25, 0.37], [0.36, 0.5, 0.4], [0.4, 1, 0.65], 0.24),
+  food: V(6, 1.25, 0, [0.14, 0.27, 0.14], [0.38, 0.19, 0.08], [1, 0.55, 0.25], 0.12),
+  water: V(8, 1.15, 0, [0.12, 0.3, 0.12], [0.11, 0.33, 0.48], [0.3, 0.75, 1], 0.24),
+  crowns: V(6, 1.25, 2, [0.13, 0.3, 0.13], [0.28, 0.5, 0.34], [0.35, 1, 0.55], 0.26),
+  hoard: V(6, 1.25, 1, [0.31, 0.24, 0.43], [0.26, 0.19, 0.12], [1, 0.75, 0.45], 0.1),
+  empty: V(8, 1.15, 0, [0.1, 0.32, 0.1], [0.045, 0.055, 0.055], [0.3, 0.42, 0.4], 0.0),
 });
 export const LOADS = Object.freeze(Object.keys(VESSELS));
 export const EMPTY = LOADS.indexOf('empty');
 export const loadIndex = (res) => (typeof res === 'string' && Object.prototype.hasOwnProperty.call(VESSELS, res) && res !== 'empty' ? LOADS.indexOf(res) : -1);
-export const vesselGeo = (i) => make[LOADS[i]]().geo();
+export const vesselGeo = (i) => { const s = VESSELS[LOADS[i]].s; return make[LOADS[i]]().geo().scale(s, s, s); };
 
-// where the vessels of a rack stand: Float32Array [x, y, z, yaw] a place, the middle shelf filled first
-export function places(n) {
-  const a = n === 12 ? [-0.41, -0.137, 0.137, 0.41] : n === 9 ? [-0.36, 0, 0.36] : [-0.265, 0.265], out = new Float32Array(n * 4), r = seeded(n * 31);
+// where the vessels of load l stand: Float32Array [x, y, z, yaw] a place, the middle shelf filled first, then the lowest. Four on a
+// shelf stand two by two, three in a bent row; two stand one behind the other - what is longer than wide lies across the shelf
+const SHELVES = Object.freeze({ 6: [2, 2, 2], 8: [3, 3, 2], 10: [4, 3, 3], 12: [4, 4, 4] }), SHELVES_LONG = Object.freeze({ 6: [2, 2, 2], 8: [4, 2, 2], 10: [4, 4, 2], 12: [4, 4, 4] });
+export function places(l) {
+  const { n, long } = VESSELS[LOADS[l]], r = seeded(n * 31 + (long ? 7 : 0)), out = new Float32Array(n * 4), q = (k) => (r() - 0.5) * k;
   let j = 0;
-  for (const s of [1, 2, 0]) for (const z of a) { out[j++] = (r() - 0.5) * 0.05; out[j++] = RACK.shelf[s] + 0.016; out[j++] = z; out[j++] = n === 6 ? (r() - 0.5) * 0.16 : r() * TAU; }
-  if (n === 9) for (let i = 0; i < n; i++) out[i * 4 + 3] = (r() - 0.5) * 0.5;
+  (long ? SHELVES_LONG : SHELVES)[n].forEach((c, i) => {
+    for (let v = 0; v < c; v++) {
+      const side = (v + i) & 1 ? 1 : -1, x = c === 4 ? (v & 1 ? 0.166 : -0.166) : long ? 0 : c === 3 ? side * 0.115 : side * 0.09, z = c === 4 ? (v < 2 ? -0.232 : 0.232) : c === 3 ? (v - 1) * 0.31 : (v - 0.5) * 0.47;
+      out[j++] = x + (long ? 0 : q(0.02)); out[j++] = RACK.shelf[[1, 2, 0][i]] + 0.016; out[j++] = z;
+      out[j++] = long ? (c === 2 ? Math.PI / 2 : 0) + q(0.05) : q(0.5);
+    }
+  });
   return out;
 }
 // the middle distance: a flask, a block, a reel - 1 high, 1 to a side (half for the turned ones), white (a colour an instance)
@@ -311,21 +321,21 @@ export function rackGeo(low = false) {
     for (const z of [-0.66, 0, 0.66]) bo.push(box(W * 1.42, 0.014, 0.03, [0, y - 0.012, z * L]));
     for (const sx of [-1, 1]) bo.push(sweep([[sx * W * 0.7, y + 0.012, -L * 0.98], [sx * W * 0.76, y + 0.02, 0], [sx * W * 0.7, y + 0.012, L * 0.98]], 0.016, { radial: 4, nseg: 4, q: 1 }));
   }
-  bo.push(tubeGrid([[0, RACK.top - 0.05, -L - 0.03], [0, RACK.top, -L * 0.4], [0, RACK.top, L * 0.4], [0, RACK.top - 0.05, L + 0.03]], (t, a) => 0.034 * (1 + 0.45 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 6)) * (1 + 0.3 * Math.max(0, Math.sin(a))), { nseg: 28, radial: 6, q: 1, cap: true, up: [0, 1, 0] }));
+  bo.push(tubeGrid([[0, RACK.top - 0.05, -L - 0.02], [0, RACK.top, -L * 0.4], [0, RACK.top, L * 0.4], [0, RACK.top - 0.05, L + 0.02]], (t, a) => 0.034 * (1 + 0.45 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 6)) * (1 + 0.3 * Math.max(0, Math.sin(a))), { nseg: 28, radial: 6, q: 1, cap: true, up: [0, 1, 0] }));
   bo.push(tubeGrid([[0, RACK.foot + 0.06, -L], [0, RACK.foot, 0], [0, RACK.foot + 0.06, L]], (t) => 0.03 * (0.55 + 0.45 * Math.sin(Math.PI * t)), { nseg: 6, radial: 5, q: 1, cap: true, up: [0, 1, 0] }));
   for (let i = 0; i < 7; i++) {
     const u = i / 6 * 2 - 1, z = u * L, k = 1 - 0.16 * u * u, lean = u * 0.05;
     for (const sx of [-1, 1]) bo.push(ribBand([[sx * 0.02, RACK.top - 0.01 - 0.05 * u * u, z * 0.96], [sx * W * 0.78 * k, RACK.top - 0.13, z], [sx * W * 1.12 * k, -1.18, z + lean], [sx * W * 1.02 * k, -1.7, z + lean], [sx * 0.03, RACK.foot + 0.03 + 0.05 * u * u, z * 0.94]], 0.024, { q, k: 0.42, head: 1.5, tip: 0.6, twist: 0, segs: 20, maxSegs: 19, radial: 6, up: [0, 0, 1] }));
   }
   for (const s of [-1, 1]) {
-    bo.push(sweep([[0, RACK.top - 0.05, s * L], [0, -0.95, s * (L + 0.045)], [0, -1.5, s * (L + 0.05)], [0, RACK.foot + 0.06, s * L]], (t) => 0.02 + 0.01 * Math.cos(t * 9), { radial: 5, nseg: 6, q: 1 }));
+    bo.push(sweep([[0, RACK.top - 0.05, s * L], [0, -0.95, s * (L + 0.015)], [0, -1.5, s * (L + 0.017)], [0, RACK.foot + 0.06, s * L]], (t) => 0.02 + 0.01 * Math.cos(t * 9), { radial: 5, nseg: 6, q: 1 }));
     bo.push(boneKnot([0, RACK.top, s * 0.38], 0.048, { q: 0.4, seed: 5 + s, lobes: 4 }));
   }
   return { trolley: mergeX(ch), rack: mergeX(bo) };
 }
 // the same rack at middle distance, in one matter: trolley, sinews, shelves, four ribs a side
 export function rackMid() {
-  const L = RACK.len / 2, W = RACK.half, g = [box(0.24, 0.14, 0.56, [0, -0.17, 0]), box(0.05, 0.05, L * 2, [0, RACK.top, 0]), box(0.045, 0.045, L * 2, [0, RACK.foot, 0])];
+  const L = RACK.len / 2 + 0.045, W = RACK.half, g = [box(0.24, 0.14, 0.56, [0, -0.17, 0]), box(0.05, 0.05, L * 2, [0, RACK.top, 0]), box(0.045, 0.045, L * 2, [0, RACK.foot, 0])];
   for (const s of [-1, 1]) g.push(sweep([[0, -0.2, s * 0.16], [0, RACK.top, s * 0.38]], 0.022, { radial: 3, nseg: 1, q: 1 }));
   for (const y of RACK.shelf) g.push(box(W * 1.5, 0.02, L * 1.9, [0, y, 0]));
   for (let i = 0; i < 4; i++) { const z = (i / 3 * 2 - 1) * L; for (const sx of [-1, 1]) g.push(sweep([[0, RACK.top, z], [sx * W * 0.75, RACK.top - 0.12, z], [sx * W * 1.1, -1.18, z], [sx * W * 1.02, -1.7, z], [0, RACK.foot, z]], 0.021, { radial: 3, nseg: 6, q: 1 })); }
@@ -352,8 +362,8 @@ export function railMid() {
   g.push(box(0.09, 0.09, SEG, [0, 0.2, 0]));
   return mergeX(g);
 }
-// A hatch's frame about the rail's line where it meets the wall (+z out of the wall): a mouth 1.44 wide and 2.66 high, square in
-// its shoulders, its rim a rope of black horn, ribs rooted in the wall all round it that arch out and close over the rim, a row of
+// A hatch's frame about the rail's line where it meets the wall (+z out of the wall), inside the room kept free for it (1.0 m to
+// each side, 2.6 under the rail, 0.85 over it): a mouth 1.44 wide and 2.66 high, square in its shoulders, its rim a rope of black horn, ribs rooted in the wall all round it that arch out and close over the rim, a row of
 // vertebrae for a lintel. What the curtain hangs from
 export const MOUTH = Object.freeze({ w: 0.72, top: 0.4, foot: -2.26 });
 export function hatchGeo() {
@@ -361,13 +371,13 @@ export function hatchGeo() {
   for (const [x, y, a0] of [[w - c, top - c, 0], [-w + c, top - c, 0.25], [-w + c, foot + c, 0.5], [w - c, foot + c, 0.75]]) for (let i = 0; i <= 3; i++) { const a = (a0 + i / 12) * TAU; rim.push([x + Math.cos(a) * c, y + Math.sin(a) * c, 0.07]); }
   g.push(tubeGrid(rim, (t, a, s) => 0.06 * (1 + 0.16 * Math.sin(a * 2 + s * 14)), { closed: true, nseg: 64, radial: 6, q: 1, up: [0, 0, 1] }));
   const rib = (x, y, nx, ny, k) => {
-    const j = 0.8 + 0.4 * r(), l = 0.34 * k * j;
+    const j = 0.8 + 0.4 * r(), l = 0.18 * k * j;
     g.push(ribBand([[x + nx * l, y + ny * l, -0.02], [x + nx * l * 0.72, y + ny * l * 0.72, 0.1 * j], [x + nx * 0.06, y + ny * 0.06, 0.2 * j], [x - nx * 0.05, y - ny * 0.05, 0.16], [x - nx * 0.1, y - ny * 0.1, 0.06]], 0.05, { q: 0.6, k: 0.55, head: 1.5, tip: 0.35, twist: 0, maxSegs: 12, radial: 6, up: [ny, -nx, 0] }));
   };
   for (let i = 0; i < 11; i++) for (const sd of [-1, 1]) rib(sd * w, top - c - 0.02 - i * (top - foot - 2 * c) / 10.4, sd, 0, 1);
   for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 2 * (w - c); rib(x, top, x * 0.5, 0.87, 1.15); rib(x, foot, x * 0.5, -0.87, 0.8); }
   for (const sx of [-1, 1]) { rib(sx * (w - c * 0.35), top - c * 0.35, sx * 0.72, 0.7, 1.1); rib(sx * (w - c * 0.35), foot + c * 0.35, sx * 0.72, -0.7, 0.9); }
-  for (let i = 0; i < 5; i++) g.push(vertebra({ r: 0.07, h: 0.2, proc: 0.09, trans: 0.1, q: 0.5 }).rotateZ(Math.PI / 2).translate((i - 2) * 0.22, top + 0.36 - 0.02 * (i - 2) * (i - 2), 0.12));
+  for (let i = 0; i < 5; i++) g.push(vertebra({ r: 0.07, h: 0.2, proc: 0.09, trans: 0.1, q: 0.5 }).rotateZ(Math.PI / 2).translate((i - 2) * 0.22, top + 0.27 - 0.02 * (i - 2) * (i - 2), 0.12));
   return mergeX(g);
 }
 // A blade of horn from (0, 0, 0) down to (0, -1, 0), one across and one deep, a ridge down each face: a link of the tendon chain,
@@ -391,5 +401,18 @@ export function wheelGeo() {
   for (let i = 0; i < T; i++) { const a = i / T * TAU, b = a + 0.09; g.push(sweep([[Math.cos(a) * 0.88, Math.sin(a) * 0.88, 0], [Math.cos(a) * 1.02, Math.sin(a) * 1.02, 0], [Math.cos(b) * 1.1, Math.sin(b) * 1.1, 0]], (t) => 0.055 * (1 - 0.72 * t), { radial: 5, nseg: 2, q: 1, cap: true })); }
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, b = a + 0.3; g.push(ribBand([[Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0], [Math.cos(b) * 0.48, Math.sin(b) * 0.48, 0.03], [Math.cos(a + 0.12) * 0.86, Math.sin(a + 0.12) * 0.86, 0]], 0.06, { q: 0.6, k: 0.5, tip: 0.8, twist: 0, up: [0, 0, 1], maxSegs: 9 })); }
   g.push(boneKnot([0, 0, 0], 0.17, { q: 0.7, seed: 3, sz: 1.2 }));
+  return mergeX(g);
+}
+// A ring's return wheel, lying flat (about y, radius 1 to the chain's line; made for r 0.55 m): no rail runs round it - the trolleys'
+// own hooks close over its rim, so the rim is as deep as the beams are and nothing else comes near the line at their height. A
+// crown of teeth stands on it for the chain; eleven ribs spring steeply over the hooks' heads to a hub, tied by a ring of
+// sinew; from the hub a spindle goes up into the claw that holds it (ways.js: blades of horn from the vault)
+export function returnGeo() {
+  const g = [], ring = (R, y) => { const p = []; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; p.push([Math.cos(a) * R, y, Math.sin(a) * R]); } return p; }, T = 22, N = 11, at = (a, R, y) => [Math.cos(a) * R, y, Math.sin(a) * R];
+  g.push(tubeGrid(ring(1, -0.005), (t, a) => { const c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)); return (1 + 0.1 * Math.cos(t * TAU * T)) / Math.sqrt((c / 0.075) ** 2 + (sn / 0.14) ** 2); }, { closed: true, nseg: 88, radial: 8, q: 1, up: [0, 1, 0] }));
+  for (let i = 0; i < T; i++) { const a = i / T * TAU; g.push(sweep([at(a, 1, 0.03), at(a, 1.02, 0.13), at(a, 0.97, 0.23)], (t) => 0.05 * (1 - 0.8 * t), { radial: 5, nseg: 3, q: 1, cap: true })); }
+  for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * TAU, b = a + 0.16; g.push(ribBand([at(a, 0.93, 0.03), at(a, 0.87, 0.24), at(a + 0.05, 0.74, 0.4), at(b, 0.42, 0.55), at(b, 0.1, 0.56)], 0.062, { q: 0.7, k: 0.5, head: 1.3, tip: 0.8, twist: 0, up: [0, 1, 0], maxSegs: 14, radial: 6 })); }
+  g.push(sweep(ring(0.5, 0.52), (t) => 0.026 + 0.012 * Math.cos(t * TAU * N), { closed: true, radial: 5, nseg: 44, q: 1, up: [0, 1, 0] }));
+  g.push(boneKnot([0, 0.58, 0], 0.17, { q: 0.7, seed: 7, sy: 1.1 }), vertebra({ r: 0.1, h: 0.24, proc: 0.12, trans: 0.12, q: 0.7 }).translate(0, 0.78, 0), vertebra({ r: 0.085, h: 0.2, proc: 0.1, trans: 0.1, q: 0.6 }).translate(0, 0.98, 0));
   return mergeX(g);
 }

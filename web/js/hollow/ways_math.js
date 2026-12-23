@@ -2,64 +2,55 @@
 // and what hangs on its slots - the same formulas, in the same order, as the server's sentient/hollow/ways_path.py, both
 // held to tests/ways_vectors.json. Pure and import-free; what a frame asks hands its answers back in typed arrays.
 //
-// The path. A way's polygon [[x, y, z, rc], ...] with every corner rounded by an arc of radius rc: the arc touches both
-// sides t = rc * tan(turn / 2) from the corner; t is at most half the shorter of the two sides (then the radius is
-// t / tan(turn / 2)), and 0 for an open way's ends, a corner of less than 1e-6 rad and one that turns straight back.
+// The path. A way's polygon [[x, y, z, rc], ...] with its corners rounded by arcs. At a corner that turns by a the arc wants
+// w = rc * tan(a / 2) off each of its two sides (0: a sharp corner, an open way's end, a turn within 1e-6 of none or of straight
+// back). Two arcs that want more of a side than it has share it in proportion, f(side) = min(1, side / (w + w')); the corner takes
+// t = w * min(f(one side), f(the other)) and its radius is t / tan(a / 2); a t under 1e-9 leaves it sharp.
 // Metres run along the polygon. A loop's s = 0 is where the arc of its corner 0 ends (its first straight stretch, from
 // corner 0 to corner 1, begins); the last piece is corner 0's arc. An open way's s = 0 is its first point.
 
 export const GAP = 9, EMPTIES = 7;       // one slot in nine carries no rack, one in seven dark vessels, whatever the stock
-const MAX_PTS = 256, EPS = 1e-9;
+const MAX_PTS = 1024, EPS_LEN = 1e-9, EPS_TURN = 1e-6;
 const fin = (v) => typeof v === 'number' && v - v === 0;
 
 // ------------------------------------------------------------------------------------------------- the path
 // {n, len, loop, kind (0 straight, 1 arc), s0, l, and per piece: p (start), t (unit tangent at the start), c (centre),
 // r (radius), b (unit, from the centre to the start)} or null for a polygon that is none
 export function fillet(pts, loop) {
-  if (!Array.isArray(pts)) return null;
-  const P = [];
-  for (let i = 0; i < pts.length && i < MAX_PTS; i++) {
-    const q = pts[i];
-    if (!Array.isArray(q) || !fin(q[0]) || !fin(q[1]) || !fin(q[2])) return null;
-    const l = P[P.length - 1];
-    if (l && Math.sqrt((q[0] - l[0]) ** 2 + (q[1] - l[1]) ** 2 + (q[2] - l[2]) ** 2) < 1e-6) continue;
-    P.push([q[0], q[1], q[2], fin(q[3]) && q[3] > 0 ? q[3] : 0]);
-  }
+  if (!Array.isArray(pts) || pts.length > MAX_PTS) return null;
+  for (const q of pts) if (!Array.isArray(q) || !fin(q[0]) || !fin(q[1]) || !fin(q[2])) return null;
   loop = !!loop;
-  if (loop && P.length > 1) { const a = P[0], l = P[P.length - 1]; if (Math.sqrt((a[0] - l[0]) ** 2 + (a[1] - l[1]) ** 2 + (a[2] - l[2]) ** 2) < 1e-6) P.pop(); }
-  const n = P.length;
+  const n = pts.length, m = loop ? n : n - 1, D = [], L = [];                      // (sides: i -> i + 1)
   if (n < 2 || (loop && n < 3)) return null;
-  const sides = loop ? n : n - 1, D = [], L = [];
-  for (let i = 0; i < sides; i++) {
-    const a = P[i], b = P[(i + 1) % n], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.sqrt(x * x + y * y + z * z);
-    D.push([x / l, y / l, z / l]); L.push(l);
+  for (let i = 0; i < m; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.sqrt(x * x + y * y + z * z);
+    L.push(l); D.push(l > EPS_LEN ? [x / l, y / l, z / l] : [0, 0, 0]);
   }
-  // each corner's cut t, its turn and its radius
-  const T = new Float64Array(n), R = new Float64Array(n), A = new Float64Array(n);
+  // what each corner's arc wants off its two sides, how much of that a side can give, what the corner takes
+  const want = new Float64Array(n), turn = new Array(n).fill(null), give = new Float64Array(m), cut = new Float64Array(n), arc = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
-    if (!loop && (i === 0 || i === n - 1)) continue;
-    const u = D[(i + sides - 1) % sides], v = D[i % sides];
-    const c = Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2])), a = Math.acos(c);
-    if (!(P[i][3] > 0) || a < 1e-6 || a > Math.PI - 1e-6) continue;
-    const k = Math.tan(a / 2), t = Math.min(P[i][3] * k, Math.min(L[(i + sides - 1) % sides], L[i % sides]) / 2);
-    T[i] = t; R[i] = t / k; A[i] = a;
+    const rc = fin(pts[i][3]) ? pts[i][3] : 0;
+    if ((!loop && (i === 0 || i === n - 1)) || rc <= 0) continue;
+    const u = D[(i + m - 1) % m], v = D[i % m], c = Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1] + u[2] * v[2])), th = Math.acos(c);
+    if (th < EPS_TURN || Math.PI - th < EPS_TURN) continue;
+    const k = Math.tan(th / 2);
+    turn[i] = [u, v, c, th, k]; want[i] = rc * k;
   }
-  const kind = [], s0 = [], l = [], p = [], t = [], c = [], r = [], b = [];
+  for (let i = 0; i < m; i++) { const w = want[i] + want[(i + 1) % n]; give[i] = w > L[i] ? L[i] / w : 1; }
+  for (let i = 0; i < n; i++) {
+    if (!turn[i]) continue;
+    const [u, v, c, th, k] = turn[i], t = want[i] * Math.min(give[(i + m - 1) % m], give[i % m]), q = pts[i];
+    if (t < EPS_LEN) continue;
+    const r = t / k, sn = Math.sin(th), e = [q[0] - u[0] * t, q[1] - u[1] * t, q[2] - u[2] * t], w = [(v[0] - u[0] * c) / sn, (v[1] - u[1] * c) / sn, (v[2] - u[2] * c) / sn];     // (w: toward the arc's centre)
+    cut[i] = t; arc[i] = [r * th, e, u, [e[0] + w[0] * r, e[1] + w[1] * r, e[2] + w[2] * r], r, [-w[0], -w[1], -w[2]]];
+  }
+  const kind = [], s0 = [], l = [], p = [], t = [], c = [], r = [], b = [], none = [0, 0, 0];
   let s = 0;
-  const piece = (k, len, pp, tt, cc, rr, bb) => { if (len <= EPS) return; kind.push(k); s0.push(s); l.push(len); p.push(...pp); t.push(...tt); c.push(...cc); r.push(rr); b.push(...bb); s += len; };
-  const arc = (i) => {
-    if (!(T[i] > 0)) return;
-    const u = D[(i + sides - 1) % sides], v = D[i % sides], q = P[i], rr = R[i], tt = T[i], e = [q[0] - u[0] * tt, q[1] - u[1] * tt, q[2] - u[2] * tt];
-    // (toward the centre: v less its part along u)
-    const uv = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], w = [v[0] - u[0] * uv, v[1] - u[1] * uv, v[2] - u[2] * uv], m = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
-    const N = [w[0] / m, w[1] / m, w[2] / m];
-    piece(1, rr * A[i], e, u, [e[0] + N[0] * rr, e[1] + N[1] * rr, e[2] + N[2] * rr], rr, [-N[0], -N[1], -N[2]]);
-  };
-  for (let i = 0; i < sides; i++) {
-    if (!loop && i > 0) arc(i);
-    const a = P[i], d = D[i], j = (i + 1) % n;
-    piece(0, L[i] - T[i] - T[j], [a[0] + d[0] * T[i], a[1] + d[1] * T[i], a[2] + d[2] * T[i]], d, [0, 0, 0], 0, [0, 0, 0]);
-    if (loop) arc(j);
+  const piece = (k, len, pp, tt, cc, rr, bb) => { kind.push(k); s0.push(s); l.push(len); p.push(...pp); t.push(...tt); c.push(...cc); r.push(rr); b.push(...bb); s += len; };
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % n, ln = L[i] - cut[i] - cut[j], a = pts[i], d = D[i];
+    if (ln > EPS_LEN) piece(0, ln, [a[0] + d[0] * cut[i], a[1] + d[1] * cut[i], a[2] + d[2] * cut[i]], d, none, 0, none);
+    if (arc[j]) piece(1, ...arc[j]);
   }
   if (!kind.length || !(s > 0)) return null;
   const F = (x) => Float64Array.from(x);
@@ -102,34 +93,37 @@ export function at(F, s) { if (!F) return [0, 0, 0, 0, 0, 0]; _s[0] = s; atI(F, 
 export function speed(v0, v1, tau, dt) { return dt > 0 ? (tau > 0 ? v1 + (v0 - v1) * Math.exp(-dt / tau) : v1) : v0; }
 export function metres(S0, v0, v1, tau, dt) { return dt > 0 ? S0 + v1 * dt + (tau > 0 ? (v0 - v1) * tau * (1 - Math.exp(-dt / tau)) : 0) : S0; }
 
+// the speed the hive wants of a way, metres a clock second (the server's; for tools and tests)
+export function target(k, torque, rhythm = 1, slowed = false) { return !(torque >= 0.3) ? 0 : k * (0.35 + 0.9 * torque) * (0.9 + 0.1 * rhythm) * (slowed ? 0.4 : 1); }
+
 // ------------------------------------------------------------------------------------------------- the slots
+// how many racks hang on a way of this length, and their exact spacing
+export function slots(len, pitch) { const n = Math.max(1, Math.floor(len / pitch + 1e-9)); return [n, len / n]; }
 // way i, slot k -> 32 bits (murmur3's finisher over the two, multiplied apart)
 export function mix32(i, k) {
-  let h = (Math.imul(i | 0, 0x9e3779b1) ^ Math.imul(k | 0, 0x85ebca77)) >>> 0;
+  let h = (Math.imul((i + 1) | 0, 0x9e3779b1) ^ Math.imul((k + 1) | 0, 0x85ebca77)) >>> 0;
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
   return h >>> 0;
 }
 // how a slot is used: -1 a gap (no rack), -2 a rack of empties, else the index in the way's mix ([[res, weight], ...])
 export function slotRes(h, mix) {
   if (h % GAP === 0) return -1;
-  if (Math.floor(h / GAP) % EMPTIES === 0) return -2;
   let w = 0;
   for (let j = 0; j < mix.length; j++) w += mix[j][1];
-  if (!(w > 0)) return -2;
-  let x = (h & 0xffff) % w;
+  if (!(w > 0) || (h >>> 8) % EMPTIES === 0) return -2;
+  let x = Math.floor((h & 0xfff) * w / 4096);
   for (let j = 0; j < mix.length; j++) { x -= mix[j][1]; if (x < 0) return j; }
   return mix.length - 1;
 }
-// the slot's threshold 0..1, and the vessels of N it shows at a stock of q (0..1: stock / cap in twentieths)
+// the slot's threshold 0..1, and the vessels of N it shows at a stock of q (stock / cap in twentieths: 0..20)
 export const slotU = (h) => (h >>> 16) / 65536;
 export function shown(N, q, u) {
-  const v = (q * 1.15 - u) * 3 + 0.5;
+  const v = (q / 20 * 1.15 - u) * 3 + 0.5;
   return Math.floor(N * (v < 0 ? 0 : v > 1 ? 1 : v) + 0.5);
 }
-// the design's slot(i, k, mix, q): {gap, empty, res, u, f (0..1 of the rack's vessels)}
-export function slot(i, k, mix, q = {}) {
-  const h = mix32(i, k), j = slotRes(h, mix || []), u = slotU(h);
-  if (j < 0) return { gap: j === -1, empty: j === -2, res: null, u, f: 0 };
-  const res = mix[j][0], v = ((fin(q[res]) ? q[res] : 0) * 1.15 - u) * 3 + 0.5;
-  return { gap: false, empty: false, res, u, f: v < 0 ? 0 : v > 1 ? 1 : v };
+// the server's slot(i, k, mix, q, N): {gap, empties, res, u, n}; q and N a number, or {res: number}
+export function slot(i, k, mix, q, N) {
+  const h = mix32(i, k), j = slotRes(h, mix || []), u = slotU(h), of = (v, res) => (typeof v === 'number' ? v : v && fin(v[res]) ? v[res] : 0);
+  if (j < 0) return { gap: j === -1, empties: j === -2, res: null, u, n: 0 };
+  return { gap: false, empties: false, res: mix[j][0], u, n: shown(of(N, mix[j][0]), of(q, mix[j][0]), u) };
 }
