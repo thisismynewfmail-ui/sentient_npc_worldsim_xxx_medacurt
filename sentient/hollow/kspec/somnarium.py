@@ -1,20 +1,74 @@
-"""KindSpec row: the Somnarium, a stub until WP-D2.2 (sentient/hollow/kindspec.py; identity, place and block from
-integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
-and integration.md 2.3).  Plain data."""
+"""KindSpec row: the Somnarium (WP-D2.2; economy_minds.md R1-R8 and 7.2, CONTROLS 4.3.6).  Four beds under one canopy of
+glass filaments: the labour shifts sleep here, and the hive's one shift clock hangs over them.  Plain data; every rate is
+a game hour's (50 clock seconds)."""
 
 ROW = dict(
     key="somnarium", name="Somnarium", label="Somnarium", noun="the somnarium",
-    describe="Four beds under a canopy of glass filaments pulsing at the pace of sleep. Workers off their shift lie "
-             "here and sleep naturally, and are woken gently, on the hive's own clock.",
+    describe="Four beds under a canopy of glass filaments pulsing at the pace of sleep. Workers off their shift lie here "
+             "until the clock over the beds calls them.",
     alien=("Morahnn-Ithe", "the shut eye"), gen=(2,), tier="A", module="dev_somnarium", hooks=(),
     deck=(3,), hall=("night_ward",),
     block={"id": 512, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
-    slots=4, holds=True, capacity=False, pose="somnarium", crowned=False, care=True, free_label="Lift the bands",
-    draw=0.005, idle=0.0, shed=5,
-    makes={}, eats={}, stores={}, heat=0.004,
-    mult=(), tray={},
+    slots=4, holds=True, capacity=False, pose="somnarium", crowned=False,
+    # (energy +0.3 net and stress -0.04 besides: a rates table holds med fields only)
+    recovery={"treats": ("strain", "energy"), "prio": 1,
+              "rates": {"strain": -0.06, "plasma": -0.010417, "hoarse": -0.008333, "hb": -0.0025, "plt": -0.010417}},
+    care=True, passage=False, free_label="Lift the bands", free_s=2.0, med_drift=True,
+    draw=0.005, idle=0.0, needs_power=True, shed=5,
+    makes={}, eats={}, stores={}, heat=0.004, mult=(), tray={},
+    # stage: a digit a bed (0 awake, 1 light, 2 deep, 3 dreaming); dim, warm: how far the canopy is dimmed and warmed;
+    # sh: the shift clock's phase, 0..1; wake: a bit a bed (she is being woken, or was)
     st={"stage": 0, "dim": 0.25, "warm": 0.25, "sh": 0.05, "wake": 0},
-    body={"posture": "lying"},
-    doctrine={"wants": {}, "gate": None},
-    live=False, distressing=False,
+    session={"kind": "stay"},
+    # rested: back to the shelves.  (Her energy is unreadable out of the world: six hours here fill any)
+    exit=[([["med.strain", "<", 0.2], {"any": [[["body.energy", ">", 0.85]], [["held_h", ">=", 6.0]]]}],
+           ("@wants", "shelfward"), "off")],
+    entry=None, fit={},
+    # (0.3 net of what living costs her; what mends is in recovery.rates: the strain is the bed's, the rest her own drift, med_drift)
+    med={"body.energy": {"in": 0.345, "cap": 1.0}},
+    stops=[],
+    body={"fed": True, "warmth": 1.2, "exertion": 0.0, "temp_band": (35.9, 37.7),
+          "touches": (("l_shin", "pressure", 0.05), ("r_shin", "pressure", 0.05),
+                      ("l_upper_arm", "pressure", 0.05), ("r_upper_arm", "pressure", 0.05)),
+          "stasis": False, "conscious_floor": 0.0, "posture": "lying"},
+    chores=[
+        # the coming shift's sleepers, and any who are done, called up before the bell
+        {"job": "wake", "caste": ("keeper",), "when": [["dev.proc.due", ">", 0]], "w": 1.1, "dur": 4.0, "anim": "work",
+         "needs": {}, "fn": "call_up", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
+        # the shift clock cut, or the canopy stopped
+        {"job": "restart", "caste": ("wright",),
+         "when": [{"any": [[["dev.st.on", "==", False]], [["dev.proc.cut", ">", 0]]]}, ["dev.broken", "is", False]],
+         "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
+         "ttl": 60.0}],
+    verbs={"cutclock": "sabotage", "wake": "release", "free": "release", "free_all": "release", "settle": "care",
+           "speak": "care", "tap": "care", "hush": "care", "restart": "hive"},
+    effects={"cutclock": "shift_cut"},
+    harsh={"on": "up"},
+    mind={
+        "modes": ("sleep", "dream", "wake", "drift", "lie_awake", "whisper"),
+        "hm": {"sleep": "doze", "dream": "dream", "wake": "calm", "drift": "drift", "lie_awake": "watch",
+               "whisper": "talk"},
+        "spec": {"sleep": (0.0, 0.6, 0.0, None, None, None), "dream": (0.0, 0.6, 0.0, None, None, None),
+                 "wake": (0.0, 0.3, 0.6, (14.0, 22.0), "up", None), "drift": (0.0, 0.5, 0.35, (18.0, 25.0), None, None),
+                 "lie_awake": (0.03, 0.2, 1.0, (14.0, 22.0), "up", None)},
+        "class": {"sleep": "quiet", "dream": "quiet"},
+        "scores": "scores", "body_text": "body_text",
+        "events": {
+            "woken": ("wake", 4.0, "%s.woken", [("contentment", 0.06, "I slept, and nobody hurt me for it")], None),
+            "shift": ("wake", 4.0, "%s.shift", [("anxiety", 0.12, "the bell that means my shift")],
+                      ("A bell rang over the beds and four of us opened our eyes at once", -0.3, 0.45)),
+            "dreaming": ("dream", 6.0, "%s.dream", [("contentment", 0.08, "I was home for a while, asleep")], None),
+            "nightmare": ("wake", 6.0, "%s.nightmare", [("fear", 0.18, "I dreamed it all over again")],
+                          ("I woke shouting under the glass threads and did not know where I was", -0.45, 0.5)),
+            "stirred": ("whisper", 6.0, "%s.stirred", [("affection", 0.08, "she cried out in her sleep, and I know why")],
+                        None),
+            "phrase": ("wake", 4.0, "%s.phrase", [("trust", 0.1, "a kind voice in the dark")], None)},
+        "will": {}, "reads": {}, "readers": {}, "bg": {},
+        "context": ("strain",), "words": {}, "pains": "somnarium", "persona": "somnarium",
+        "lines": ("enter", "wake", "drift", "lie_awake", "whisper", "dream", "woken", "shift", "nightmare", "stirred",
+                  "phrase")},
+    # (seats on the row are 2 m apart: the next bed, no further)
+    social={"adjacent": "row", "range": 2.6, "channel": None},
+    amb={"sight": True, "adds": ("shift",)},
+    doctrine={"wants": {}, "gate": None}, live=True, distressing=False,
 )
