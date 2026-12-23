@@ -32,7 +32,7 @@ No procedure on the body; sessions at most 3 game hours (a hoarseness floor).
 
 | | |
 |---|---|
-| block | 494 `hdev_lexicon` "Lexicon Well", chair, light 4 |
+| block | 572 `hdev_lexicon` "Lexicon Well", chair, light 4 |
 | decks, halls | 1: `atelier` |
 | tier | C |
 | places | 1, pose `lexicon` |
