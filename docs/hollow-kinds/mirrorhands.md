@@ -1,60 +1,92 @@
 # Mirror Hands (`mirrorhands`)
 
-Status: planned, wave D6 (WP-D6.5). Its row (`sentient/hollow/kspec/mirrorhands.py`) is a stub with `live=False`: no
-hive builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces
-this page with how it works.
+The Hollow call it Thaesk-Venn, "the kept hands". Two long sleeves of glass lined with fine filaments. A woman good at a
+trade works it here on nothing, and every motion of her hands is kept and given to the looms.
 
-The Hollow call it Thaesk-Venn, "the kept hands".
+Deck 3, the Atelier of Hands, behind dark glass at the Loom Hall: she sees the looms, and the women at the looms see her. One
+place. Tended by Wrights (they crank a finished spool into the machines) and Drones (they carry it off).
 
-## What it is
+## The chain
 
-Two long sleeves of glass lined with fine filaments. A woman good at a trade works it here on nothing, and every motion
-of her hands is kept and given to the looms.
+1. **Her hands.** The machine takes the best hand trade she has, weighed down by what the hive already knows of it
+   (`_seat`): a cook who also sets bones sets bones here once the hive has all it wants of cooks. That is `st.sk`, and the
+   motion her hands make: 0 weaving, 1 carving, 2 kneading, 3 stitching, 4 setting bones, 5 playing strings.
+2. **How true.** Fidelity is `1 - 0.8 x spoil`, `spoil` being her own will to do it wrong on purpose. Out of the world `spoil`
+   is 0.05.
+3. **The library.** `eco.study.hands[skill]` grows by 0.25 a working game hour x fidelity. Looms run up to 1.3 times as fast on a
+   full library of weaving, cradles and arbours mend faster on medicine. Cooking is kept for the Palate's recipe, but nothing
+   reads it yet, so the panel claims no gain from it. What nobody refreshes fades. When a trade is all taken the machine goes on to her next one, or lets her go.
+4. **The reel and the spool.** Two true hours fill the reel (`st.rec`); it is cut off into the cradle at the tail's end with
+   her name and how false it is.
+5. **The looms.** A Wright cranks a fresh spool into every machine its trade serves (`install`); only then does a Drone carry it
+   to the vaults (`collect`). A loom that works to a false pattern may jam: 0.02 a game hour x its falsehood. The Wright who
+   mends it draws the bad pattern out. The hive's log says "Error not located": it never learns whose hands did it.
 
-The hive copies human skill. A woman good at a trade - weaving, carving, kneading, stitching, setting bones, playing
-strings - performs it on nothing while long glass sleeves lined with fine filaments record every motion of her hands.
-The pattern goes into the hive's library, and every Labor Loom moves its crowned workers' hands with it: the factory's
-parts grow finer and faster with each craft it takes. The purest image of the human farm - a person's craft drawn out of
-her hands and installed in the machine - and her quiet errors become flaws in the looms' work.
+So a woman who quietly ties the wrong knot ends, hours later and a hall away, as a stopped loom.
 
-## Where and how
+## What it costs her, and what it never does
 
-* **Place:** deck 3 (the Engine Deck): the Atelier of Hands, behind a wall of dark glass at the Loom Hall (she sees the
-  looms; the loom workers see her).
-* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
-  itself a new machine.
-* **Places and pose:** 1, working at a station (seated on a bone bench, forearms forward into the glass recording
-  sleeves).
-* **Tended by:** Wrights (install patterns in the looms), the Cantor (picks the skilled).
+Strain 0.03 a game hour (0.018 while the sleeves are warm), and an ache in her hands of 0.05 + 0.3 x strain. At strain 0.4 it
+asks nothing more of her and she is "spent". A session is three game hours at most and nothing lengthens it: a rest is paid by
+the machine, not by her. The sleeves lie over her own sleeves, on her hands and forearms and nowhere else; nothing pierces and
+nothing grips. A unit's hand works at the tail's cradle and crank, never on her.
 
-## What it never does
+`run_on()` is the one rule of what an hour does; `tick`, `bg`, `work`, the panel's forecast and its `exposure` all integrate with
+it. `work()` cuts its step wherever something changes (a rest over, a reel full, a trade all taken, an unwatched Wright's hour
+come), so one long step is many short ones.
 
-The sleeves lie over her own sleeves; nothing pierces or grips; sessions at most 3 game hours (a hand-strain floor).
+## Her mind
 
-## The row
-
-| | |
-|---|---|
-| block | 514 `hdev_mirrorhands` "Mirror Hands", stool, light 4 |
-| decks, halls | 3: `atelier_hands` |
-| tier | C |
-| places | 1, pose `mirrorhands` |
-| release | "Free her" |
-| power | 0.01 a place at work, let go first when a deck runs short |
-| makes a game hour | hands 0.25 |
-| uses a game hour | nothing |
-| holds | a tray of hands 1 |
-
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
-
-| key | step | what it says |
+| mode | shown as | when |
 |---|---|---|
-| `sk` | 0 | the trade, 0..5 |
-| `rec` | 0.05 | the spool, 0..1 |
-| `scr` | 0 | scrambled |
-| `rest` | 0 | resting |
+| `perform` | work | disciplined, calm: she does it well because it is hers |
+| `spoil` | defiant | proud, resisting: the wrong knot, with a straight face; it feeds her hope |
+| `tire` | slump | strain, tiredness, little will to hold her hands up with |
+| `watch` | watch | curious, or resting: she studies the reel, the threads, the looms |
+| `despair` | despair | nine days of it, and little hope |
 
-Its files: `sentient/hollow/kspec/mirrorhands.py`, `sentient/hollow/dev_mirrorhands.py`,
-`sentient/hollow/klines/mirrorhands.py`, `web/js/hollow/kind_mirrorhands.js`, `web/js/hollow/pose_mirrorhands.js`,
-`tests/kinds/mirrorhands.py`. The design: plan.md WP-D6.5, controls.md 4.3.8, client_arch.md 6.30, integration.md
-2.1-2.3 (docs/factory-design/design/).
+Events: `taken` (she sees the reel has a quarter of her trade), `eased` (the sleeves drew back), `undone` (the reel ran backwards).
+
+## The panel
+
+Head: Fidelity. **Held**: strain with its stop, what her hands do beside what the filaments heard (the two waves match when she
+works true), her hands and forearms, her strain three hours on, what has been taken and what is wanted next. **Machine**: the
+path from hand to loom, the filaments that agree with her, the reel, the library, what it buys them, every loom and whose hand
+it works to, the falsest pattern in use, the cradle.
+
+| verb | class | what it does |
+|---|---|---|
+| `rest` | care | the sleeves draw back for a game hour, then come forward by themselves |
+| `warm` | care | for two game hours the work costs her 0.6 of the strain; the warmth is the glass's and outlasts whoever sits there |
+| `sleeves`, `free` | release | the sleeves first, then she is out |
+| `scramble` | sabotage | the reel runs back; the library loses its last hour; she sees it |
+| `spool` | loot | a Hand-Pattern Spool; the library forgets part of it and no loom is given it |
+| `ov_open`, `ov_push` | sabotage | the overload every machine has |
+
+Looks: the sleeves' glow.
+
+## What the browser draws
+
+`kind_mirrorhands.js`: one spine out of a plated mantle under her seat, along the floor beneath her feet and up into a harp of
+two ribs that carries the reel; two pairs of horns with web between them sling the sleeves in tendon; a tail curls from the
+root to the cradle and the crank on the Wright's side.
+
+| part | shows |
+|---|---|
+| the sleeves | lie round her real forearms and follow them; drawn back and tipped up when resting, dark, empty or her hands are spent |
+| the filaments | lit by the speed of the hand inside; they break up as she works false |
+| the reel | turns while she is copied, thickens with `rec`; `scr` greys it and hangs its last turns loose |
+| the tendons | taut while it takes, slack when it lets be |
+| the cradle | holds the finished spool |
+
+`hold` carries `fd` (fidelity), `wm` (warm), `wk` (the machine is following her) and `sp` (a spool in the cradle).
+`pose_mirrorhands.js` moves her hands: `BEAT` is the server's `HZ`, so the panel's waves beat as she does. Her seat is on the
+anchor's block (0.64 high, 0.08 toward the reel): `dev_mirrorhands.SEAT` and the kind's `seats` are the same numbers.
+Budget: 9 draws, 13.5k triangles near; 4 and 3k far; nothing allocated in a frame.
+
+## Tile state
+
+`sk` the trade 0..5, `rec` the reel 0..1 (step 0.05), `scr` scrambled, `rest` the sleeves are back.
+
+Its files: `sentient/hollow/kspec/mirrorhands.py`, `sentient/hollow/dev_mirrorhands.py`, `sentient/hollow/klines/mirrorhands.py`,
+`web/js/hollow/kind_mirrorhands.js`, `web/js/hollow/pose_mirrorhands.js`, `tests/kinds/mirrorhands.py` (its own checks).

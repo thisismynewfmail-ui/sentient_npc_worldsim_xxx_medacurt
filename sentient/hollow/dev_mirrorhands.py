@@ -61,10 +61,10 @@ CARVERS = ("carpenter", "jeweler", "fletcher", "potter")
 MOTION = ("throws a shuttle", "carves", "kneads", "stitches", "sets a bone", "plays strings")
 HZ = (1.1, 0.7, 0.6, 1.0, 0.35, 1.4)          # the hands' own beat (web/js/hollow/pose_mirrorhands.js keeps the same)
 SERVES = {"crafting": ("loom",), "medicine": ("arbour", "cradle"), "cooking": ("palate",)}
-SHOWN = ("crafting", "medicine", "cooking", "building", "smithing", "music")
+SHOWN = {"crafting": "Weave", "medicine": "Bones", "cooking": "Knead", "building": "Carve", "smithing": "Forge", "music": "Play"}
 NOBODYS = {"skill": "crafting", "sk": 0, "who": "Someone", "bad": 0.0}      # (a spool in the tray that nobody signed)
 FRESH = {"who": None, "sk": 0, "skill": "crafting", "alts": [], "fid": 1.0, "got": 0.0, "off": None, "sl": False,
-         "warm": None, "wrk": False, "seen": False, "q": []}
+         "warm": None, "wrk": None, "seen": False, "q": []}
 
 
 def run_on(p, strain, t0, t1, eff):
@@ -107,10 +107,10 @@ def show_bones(c):
 
 
 def show_hairs(c):
-    """The filaments: those that agree with her hand stir, the rest lie flat."""
+    """Twelve of the filaments: those that agree with her hand stir, the rest lie flat."""
     v = c.fnv()
-    lit = round(24 * clamp(v["fid"])) if v["busy"] else 0
-    return [round(0.35 + 0.65 * abs(math.sin(i * 1.7 + c.now * 0.9)), 2) if i < lit else 0.05 for i in range(24)]
+    lit = round(12 * clamp(v["fid"])) if v["busy"] else 0
+    return [round(0.35 + 0.65 * abs(math.sin(i * 1.7 + c.now * 0.9)), 2) if i < lit else 0.05 for i in range(12)]
 
 
 def show_flow(c):
@@ -520,7 +520,7 @@ class MirrorHands(Kind):
         p = P._place(dev, slot)
         a, b = p.get("off") or (0.0, 0.0)
         return {"fd": round(f_(p.get("fid"), 1.0), 2), "wm": 1 if f_(p.get("warm")) > H.now() else 0,
-                "wk": 1 if p.get("wrk") and not a <= H.now() < b else 0,
+                "wk": 0 if p.get("wrk") is False or a <= H.now() < b else 1,      # (not known before her first tick: following)
                 "sp": 1 if f_((dev.get("tray") or {}).get("hands")) >= 1 else 0}
 
     def vals(self, H, hive, dev, slot, n, sm):
@@ -560,7 +560,6 @@ class MirrorHands(Kind):
                      if reel.get("who") and f_(reel.get("n")) > 0 else "bare",
             "speed": "x %.2f" % (1 + 0.3 * clamp(f_(lib.get("crafting")))),
             "mend": "x %.2f" % (1 + 0.3 * clamp(f_(lib.get("medicine")))),
-            "taste": "+ %.2f" % (0.5 * clamp(f_(lib.get("cooking")))),
             "falsest": max([e["bad"] for e in inst.values()] or [0.0]),
             "tray": [{"i": 0, "k": "hand_spool", "label": "%s, %s" % (spool["who"], HANDS[spool["skill"]][1]), "n": 1}] if spool else [],
             "spooln": "a Wright will crank it into the looms" if spool and pr.get("fresh") else "read; it goes to the vaults" if spool
@@ -656,17 +655,17 @@ class MirrorHands(Kind):
                               {"id": "reel", "a": "reel", "b": "cradle", "res": "torque"},
                               {"id": "spool", "a": "cradle", "b": "looms", "res": "silk"},
                               {"id": "loom", "a": "reel", "b": "looms", "res": "nerve"}]),
-                W.strip("hairs", "Filaments", n=24, src=show_hairs, tip="Lit: a filament that agrees with her hand."),
+                W.strip("hairs", "Filaments", n=12, src=show_hairs, tip="Lit: a filament that agrees with her hand."),
                 W.section("reel", "The reel", [
                     W.lamp("reelst", "It is", {"winding": ("Winding", 0), "full": ("Full", 1), "still": ("Still", 0),
                                                "scrambled": ("Scrambled", 2)}, src="fn:reel"),
                     W.ring("drum", "Turns", n=12, src=show_drum), W.series("turns", "Layers", n=8, src=show_turns),
                     W.spark("wind", "Wound, the last minute", src="st.rec", n=60, every=1.0),
                     W.readout("whose", "Wound from", rows=[("whose", "Whose hands", "fn:whose"), ("spooln", "The spool", "fn:spooln")])]),
-                W.bars("library", "Library", items=[(k, HANDS[k][1].capitalize(), "study.hands.%s" % k) for k in SHOWN],
+                W.bars("library", "Library", items=[(k, word, "study.hands.%s" % k) for k, word in SHOWN.items()],
                        tip="What the hive's machines know of each trade. It fades if nobody refreshes it."),
                 W.readout("use", "What it buys them", rows=[
-                    ("speed", "Looms run", "fn:speed"), ("mend", "Cradles mend", "fn:mend"), ("taste", "The gut's recipe", "fn:taste")]),
+                    ("speed", "Looms run", "fn:speed"), ("mend", "Cradles mend", "fn:mend")]),
                 W.list("looms", "Used by", cols=[("who", "Loom"), ("hand", "Works to"), ("true", "True"), ("how", "Now")],
                        src=show_looms, max=12),
                 W.meter("falsest", "The falsest pattern in use", src="fn:falsest", lo=0, hi=1,
