@@ -1,11 +1,12 @@
 # d4-thorn: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T12:37Z).
-- Branch fp/d4-thorn: dc55e6e1 Fever Thorn: the last charge is a dose, a second press is a press, a skip costs her no peak. Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T13:20Z).
+- Branch fp/d4-thorn: 6def7ed2 Fever Thorn: a frame makes nothing in its busiest state either. Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
-- UNFINISHED EDITS are still in its worktree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn (2 files: eb/js/hollow/kind_thorn.js, web/js/hollow/pose_thorn.js): `git -C /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.
+- It left no uncommitted edits.
+- Edits in trees that are no package's own (trial trees, scratch copies) were saved too; whose they are is not always known. Yours only if the tree's name or your notes say so: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h3.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/d2-orchard-scratch.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/devkit-client.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/off_head.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/wf_3c0f16bc-054-1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/other_trees/wp13r_merge.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/other_trees/wp13r_mx.patch
+- Notes for this package from others and from the coordinator: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/from_main/. Read them now and again before your report.
 - factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
 - If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d4-thorn/verify*/ and may be used, its judgement may not.
 
-An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/resume_note_before.md.

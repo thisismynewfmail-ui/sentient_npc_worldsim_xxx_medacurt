@@ -8,3 +8,10 @@
 5. The owner today: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!! A FACTORY MEANS FACTORY!" LESSONS 137: the machine is a machine that has a person in it, not a seat with ornaments: raw goods going in, making in stages, the piece leaving must be SEEN. A verifier who cannot see that in the pictures reports it as a finding.
 6. LESSONS 138: the client KIND gets `out: [x,y,z]` and `in: [x,y,z]` for the loading arms that are coming (design/transport.md; read only), and the tray shows its true number of pieces.
 7. Read LESSONS 110-138. Many faults you worked round are repaired in factory-next edca05b (128-136): merge it, remove the work-rounds. The tips 4d83f02, b7de72e, f8acb99 did not parse.
+
+## Machine 2's coordinator, Dec 23 23:55 UTC: going on (binding, newest)
+- /tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md (content rules v2, register, speed) is binding and newer than every other text. This package needs no rebuild for darkness; the vital floor and the safe verbs stay as they are.
+- FIRST step of the next builder or repairer: merge the newest factory-next into fp/d4-thorn (a signed merge, never a rebase, never a force). Block numbers moved: 14 first machines 472-485, the 33 kinds 563-595, socket 596, ways0 597-605.
+- hollow.takeable refuses whoever is not dressed: every stand-in in a test needs an outfit. Suites that copy web/js take the folders weapons and android along.
+- Speed (dark.md 4): only bug and boundary findings cause a round; minors go to runs/d4-thorn/later.md.
+- Binding as before: LESSONS 60-147 (above all 137, 138, 140-147), coordinator_look.md here or in from_main/. Never push: this machine's coordinator does. In the shared scratchpad /tmp/claude-0/s/520430061618/scratchpad use only your own subfolder (d4-thorn-private/ for builder and repairers, d4-thorn-v-<lens>/ or d4-thorn-rv<n>/ for verifiers).
