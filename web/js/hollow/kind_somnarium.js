@@ -103,7 +103,7 @@ function bed(i, q, bone, chitin, sinew) {
   RIB_Z.forEach((z0, k) => {
     if (far && k % 2) return;
     const z = z0 + 0.05 * (rnd() - 0.5), w = inBed(z, 1), h = inBed(z, 2), rise = () => 0.64 + h * (0.8 + 0.5 * rnd()), a = rise(), b = rise(), d = 0.09 * (rnd() - 0.3);
-    add(k % 3 === i % 3 ? bone : chitin, [[-w + 0.07, a, z - d], [-w - 0.03, (a + 0.6) / 2 + 0.04, z - d * 0.5], [-w * 0.9, z > -1.1 ? 0.575 : 0.545, z], [-w * 0.45, 0.505, z], [0, 0.45, z], [w * 0.45, 0.505, z], [w * 0.9, z > -1.1 ? 0.575 : 0.545, z], [w + 0.03, (b + 0.6) / 2 + 0.04, z - d * 0.4], [w - 0.07, b, z - d]], (t) => 0.006 + 0.026 * Math.sin(Math.PI * t) ** 0.8, { nseg: far ? 6 : 8 });
+    add(k % 3 === i % 3 ? bone : chitin, [[-w + 0.07, a, z - d], [-w - 0.03, (a + 0.6) / 2 + 0.04, z - d * 0.5], [-w * 0.9, z > -1.1 ? 0.575 : 0.515, z], [-w * 0.45, 0.505, z], [0, 0.45, z], [w * 0.45, 0.505, z], [w * 0.9, z > -1.1 ? 0.575 : 0.515, z], [w + 0.03, (b + 0.6) / 2 + 0.04, z - d * 0.4], [w - 0.07, b, z - d]], (t) => 0.006 + 0.026 * Math.sin(Math.PI * t) ** 0.8, { nseg: far ? 6 : 8 });
   });
   // the pad: a hide laced over the ribs, sagging in folds between them, its edge turned up
   const zs = far ? [-0.36, -0.9, -1.4, -1.8] : [-0.36, -0.46, -0.57, -0.69, -0.81, -0.94, -1.06, -1.2, -1.34, -1.47, -1.62, -1.8], us = far ? [-1, -0.7, 0.7, 1] : [-1, -0.78, -0.4, 0.4, 0.78, 1];
@@ -270,7 +270,7 @@ const KIND = {
     v.hot = new Float64Array(BEDS); v.ill = new Float64Array(BEDS); v.fold = new Float64Array(BEDS); v.T = new Float64Array(1);
     v.way = new Float64Array(BEDS + 1); for (let i = 0; i < BEDS; i++) { v.cyc[i] = (i * 0.37 + (dev.seed % 7) * 0.11) % 1; v.way[i] = over(bedX(i)); } v.way[BEDS] = 1.04;
     v.run = new Float64Array(LAMPS); v.seen = new Float64Array(BEDS * N); v.glim = new Float64Array(LAMPS + BEDS).fill(0.05);      // (run: what the spine is to show; seen, glim: what threads, lamps and beds do show, at most STEP a frame nearer)
-    v.who = new Array(BEDS).fill(null); v.see = 0;
+    v.who = new Array(BEDS).fill(null);                                    // (the figure each band was measured on: another woman, or she in other clothes)
     for (let i = 0; i < BEDS; i++) fitTo(D, null, v.fit, i);
   },
 
@@ -321,10 +321,11 @@ const KIND = {
     v.lamps.instanceColor.needsUpdate = true;
     if (!f.full) return;
     // the bands: down over a sleeper, as high as she needs; raised when she is woken, laid back when the bed is empty
-    v.see = (v.see + 1) % (BEDS * 8);                                       // (one bed measured every eighth frame: she may dress otherwise)
     for (let i = 0; i < BEDS; i++) {
       const e = dev.slots[i], in_ = lies(dev, i);
-      if (e !== v.who[i] || v.see === i * 8) { if (e !== v.who[i] && e) v.arch[i] = 0.65; v.who[i] = e; fitTo(D, e, v.fit, i); }
+      const m = e && e.model || null;
+      if (m !== v.who[i]) { if (m) v.arch[i] = 0.65; v.who[i] = m; }
+      fitTo(D, e, v.fit, i);
       const open = !in_ || (wake >> i & 1) ? 1 : 0;
       v.up[i] += (open - v.up[i]) * (1 - Math.exp(-dt * 1.6));
       v.arch[i] += (v.fit[i] - v.arch[i]) * (1 - Math.exp(-dt * (v.fit[i] > v.arch[i] ? 30 : 0.9)));

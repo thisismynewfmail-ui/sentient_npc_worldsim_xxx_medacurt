@@ -136,13 +136,18 @@ def shift_of(hive):
     return sh if isinstance(sh, dict) else {}
 
 
-def group_of(hive, nid):
-    """Her roster group, 0..2 (A, B, C), or None."""
-    for groups in (shift_of(hive).get("roster") or {}).values():
+def line_of(hive, nid):
+    """(the kind she works at, her roster group 0..2: A, B, C); (None, None) for a woman on no roster."""
+    for kind, groups in (shift_of(hive).get("roster") or {}).items():
         for i, g in enumerate(groups if isinstance(groups, (list, tuple)) else ()):
             if isinstance(g, (list, tuple)) and nid in g:
-                return i
-    return None
+                return kind, i
+    return None, None
+
+
+def group_of(hive, nid):
+    """Her roster group, 0..2 (A, B, C), or None."""
+    return line_of(hive, nid)[1]
 
 
 def phase(now):
@@ -588,13 +593,11 @@ class Somnarium(Kind):
         sh, sn = shift_of(hive), A.shift_n(now)
         cut = bool(sh.get("cut"))
         to_bell = max(0.0, A.shift_start(sn + 1) - now)
-        grp = group_of(hive, nid) if nid else None
-        kinds = {o: k for k, gs in (sh.get("roster") or {}).items() for g in (gs if isinstance(gs, (list, tuple)) else ())
-                 for o in (g if isinstance(g, (list, tuple)) else ())}
-        beds = []
+        line, grp = line_of(hive, nid) if nid else (None, None)
+        beds = []                                                # (this runs once a place, four times a pass: nothing twice)
         for i in range(ROW["slots"]):
             o = occ[i] if i < len(occ) else None
-            q = self.look(dev, i)
+            q = r if i == slot else self.look(dev, i) if o else None
             beds.append(DEPTH[bed_stage(q, now)] if o and q["id"] == o else 0.0)
         prog = 0.0 if r["wk"] is None else clamp((now - r["wk"]) / WAKE_S)
         light, deep, rem = parts_of(cyc)
@@ -612,7 +615,7 @@ class Somnarium(Kind):
             "cycle_c": {"pts": [], "now": 0.0} if not nid else {"pts": [[round(x0, 2), 1], [round(x0 + 1.5 * light, 2), 1], [round(x0 + 1.5 * light, 2), 2],
                                 [round(x0 + 1.5 * (light + deep), 2), 2], [round(x0 + 1.5 * (light + deep), 2), 3],
                                 [round(x0 + 1.5, 2), 3]], "now": round(r["sl"] / GH, 2)},
-            "group": "none" if grp is None else "ABC"[grp], "job": self.job_word(kinds.get(nid)),
+            "group": "none" if grp is None else "ABC"[grp], "job": self.job_word(line),
             "called": "when she is rested" if nid and grp is None else "the clock is cut" if cut else "nobody" if grp is None else
                       "before the bell, in %s" % T.held_words(to_bell) if abed(grp, sn) else "at once",
             "shift": "stopped" if cut else "%s, %s to the bell" % ("ABC"[sn % 3], T.held_words(to_bell)),
