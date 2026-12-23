@@ -74,6 +74,9 @@ def checks(ctx):
     voice(ctx)
     listeners(ctx)
     restless(ctx)
+    blame(ctx)
+    ambient(ctx)
+    barred(ctx)
     panel(ctx)
     return ctx.results
 
@@ -206,6 +209,106 @@ def restless(ctx):
             ctx.check(note == 0.0 and rule == [], "a session of the script: the halls rest (nothing noted)")
         else:
             ctx.check(note == 1.0 and rule == ["replaced"], "%s: halls restless a game hour - noted once (%s h), and she is %s" % (name, note, rule))
+
+
+def _noted(bed, her):
+    return ((bed.hive.get("notes") or {}).get(her.nid) or {}).get("restless_h", 0.0)
+
+
+def blame(ctx):
+    """What is hers and what is not: the settling hour near and far, a horn that could not take her voice, a silence."""
+    from sentient.hollow import dev_murmur as M
+    for out in (False, True):
+        where = "out of the world" if out else "in the world"
+        bed = ctx.bed(mind=False, near=False)
+        bed.eco["line"]["calm"] = [0.0] * 3                 # (as an empty seat leaves the halls)
+        her = bed.put("rested", out=out)
+        t0 = bed.now
+        if not out:
+            _flags(her, hope=M.HOPE_BG, silence=M.SILENCE_BG)
+        bed.run(120.0, every=1.0)
+        p, gone = bed.dev["proc"]["s"][0], bed.dev["proc"].get("restless", 0.0)
+        ctx.check(abs(p["t0"] - t0) < 1.5 and gone < 0.2 and _noted(bed, her) == 0.0,
+                  "%s, into halls that were restless: her settling hour runs from the seat (%.0f s off), and reading she is not noted (%.2f gh)"
+                  % (where, abs(p["t0"] - t0), gone))
+    def shed(bed, her):
+        bed.bank(0.0)
+        bed.band("shed")
+
+    def cut_all(bed, her):
+        for d in (1, 2, 3):
+            bed.effect("cut", arg=d)
+
+    for name, do in (("a deck short of power", shed), ("the cowl up", lambda bed, her: bed.act("cowl")), ("every vein cut", cut_all),
+                     ("a voice at rest", lambda bed, her: her and bed.act("rest"))):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested")
+        _flags(her, hope=0.0, silence=0.0)
+        bed.run(20.0)
+        do(bed, her)
+        for _ in range(4):                                  # (the rest again and again: two game hours and more of quiet)
+            bed.run(30.0)
+            if name == "a voice at rest":
+                bed.act("rest")
+        c = max(_calm(bed))
+        ctx.check(c < 0.2 and bed.dev["proc"].get("restless", 0.0) == 0.0 and _noted(bed, her) == 0.0,
+                  "%s: the halls are restless (calm %.2f) and none of it is hers" % (name, c))
+
+
+def ambient(ctx):
+    """The deck's record of her voice (7.5's murmur key) is what the horn takes now, over every horn of the hive."""
+    from sentient.hollow import ambient as AMB
+    bed = ctx.bed(mind=False)
+    other = bed.device("murmur")
+    her = bed.put("rested")
+    _flags(her, hope=0.0, silence=0.0)
+
+    def rec(secs=2.0):
+        bed.run(secs)
+        AMB.update(bed.H, bed.hive, bed.now)
+        return [r.get("murmur") or {} for r in AMB._recs(bed.hive)]
+    a = rec()
+    ctx.check(all(r.get("calm", 0) > 0.9 for r in a) and not any(other["occ"]), "she reads: all three decks' records carry her, the empty second horn hushes none (%s)" % a)
+    bed.effect("cut", arg=1)
+    b = rec()
+    ctx.check(b[0]["calm"] == 0.0 and b[1]["calm"] > 0.9 and b[2]["calm"] > 0.9, "a cut vein: deck 1's record is empty (%s)" % b)
+    _flags(her, hope=1.0)
+    b = rec()
+    ctx.check(b[0]["hope"] == 0.0 and b[2]["hope"] > 0.9 and b[2]["calm"] < 0.5, "her own words: hope %.2f, less calm (%.2f)" % (b[2]["hope"], b[2]["calm"]))
+    none = [{"calm": 0.0, "hope": 0.0}] * 3
+    _flags(her, hope=0.0, silence=1.0)
+    ctx.check(rec() == none, "silent, the records are silent on every deck")
+    _flags(her, silence=0.0)
+    ok = rec()[2]["calm"] > 0.9
+    bed.k.do_cowl(bed.H, bed.hive, bed.dev, 0, None, "player", None)      # (the stand-in puts both horns on one spot: a panel opens the other)
+    ctx.check(ok and rec() == none, "speaking again they carry her; the cowl up, nothing")
+    bed.let_out(her, "freed")
+    ctx.check(rec() == none and not her.held, "an empty seat leaves nothing in them")
+
+
+def barred(ctx):
+    """Asleep or let be: the panel, the horn's own light (st.say) and the ledger say the same."""
+    from sentient.hollow import economy as ECO
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    _flags(her, hope=0.0, silence=0.0)
+    bed.run(3.0)
+
+    def says():
+        v = bed.panel(0, "held").vals
+        bed.k.work(bed.H, bed.hive, bed.dev, 0.0, bed.now)
+        u = bed.k.eco_units(bed.hive, bed.dev, "calm", ECO.occ_of(bed.H, bed.dev)[bed.dev["id"]])
+        return v["whose"], v["cost"]["rate"], bed.dev["st"]["say"], u > 0
+    a = says()
+    ctx.check(a[0] in ("script", "own") and a[1] == "0.08 a game hour" and a[2] == 4 and a[3], "reading, the panel, st.say and the ledger agree (%s)" % (a,))
+    her.ah["ease"] = "blood"
+    b = says()
+    del her.ah["ease"]
+    ctx.check(b == ("eased", "0.00 a game hour", 0, False), "let be for her body's sake: no load, no light, no calm (%s)" % (b,))
+    her.body.consciousness = 0.2
+    bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, bed.now)
+    b, r = says(), bed.act("water")
+    ctx.check(b == ("mute", "0.00 a game hour", 0, False) and not r.ok, "asleep: nothing taken (%s), and no water for one who cannot swallow (%s)" % (b, r.text or r.code))
 
 
 def panel(ctx):

@@ -15,7 +15,9 @@ ROW = dict(
     # her voice's calm for each deck a whole vein reaches; the units (how well she soothes, what she slips) are the kind's
     # own answer (dev_murmur.Murmur.eco_units)
     makes={"calm": 0.4}, eats={}, stores={}, heat=0.0, mult=(), tray={},
-    st={"ph": 0, "hope": 0.25, "cut": 0},      # phrases spoken (a counter); hope slipped in, 0..1; veins cut (bit 0: deck 1)
+    # phrases spoken (a counter); hope slipped in, 0..1; veins cut (bit 0: deck 1); how much voice is in the horn now, in
+    # quarters (0: none - silent, at rest, the cowl up, let be, no power)
+    st={"ph": 0, "hope": 0.25, "cut": 0, "say": 0},
     session={"kind": "session", "cap_h": 3.0, "min_h": 0.5},
     exit=[([["med.hoarse", ">=", 0.6]], ("shelfward",), "hoarse"),
           ([["dev.proc.restless", ">=", 1.0]], ("shelfward",), "replaced")],          # her halls restless a game hour
@@ -30,8 +32,10 @@ ROW = dict(
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
     chores=[],                                                       # (the generic service mends a cut vein)
-    verbs={"water": "care", "rest": "care", "cut": "sabotage", "cowl": "release", "free": "release"},
-    effects={}, harsh={},
+    verbs={"water": "care", "rest": "care", "cut": "sabotage", "cowl": "release", "free": "release",
+           "ov_open": "sabotage", "ov_push": "sabotage"},
+    # (as the panel's compiler writes them: the row read alone - docs, browser tables - is the row in the game)
+    effects={"cut": "line_zero:calm@deck:0", "ov_open": "(step)", "ov_push": "break"}, harsh={},
     mind={
         "modes": ("speak", "hope", "silent", "listen", "hoarse", "panic", "despair"),
         "hm": {"speak": "speak", "hope": "defiant", "silent": "silence", "listen": "listen", "hoarse": "sag"},

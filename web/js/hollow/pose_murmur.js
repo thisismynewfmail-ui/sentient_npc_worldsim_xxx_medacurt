@@ -6,7 +6,7 @@ import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 // Where the model and the pose meet. SEAT: her place in the machine's frame (the server's Kind.body_at is the same); GRIP: the
 // arms' ends under her palms, in HER SEAT'S frame (x to each side, y over the seat, z before her)
-export const SEAT = Object.freeze({ x: -0.08, y: 0.64, z: -0.06 });
+export const SEAT = Object.freeze({ x: -0.14, y: 0.64, z: -0.22 });
 export const GRIP = Object.freeze({ x: 0.3, y: 0.4, z: -0.3 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------

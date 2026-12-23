@@ -12,12 +12,16 @@ The chain, each link a number the next one reads:
   the women    each phrase (PHRASE_S clock seconds) takes a little of every listener's fear - and, when she slips hope in,
                gives her a little of that instead, and now and then the rumour that help is coming (social.py).
   back again   a hall that heard her true words answers along the vein ("answer"); a woman she has soothed goes quiet, and she
-               hears that too ("soothe": her guilt).  Halls left restless for a game hour - by her silence, by too much hope,
-               by a cut vein, by a voice at rest - have the Cantor replace her (hive["notes"], the row's exit rule).
+               hears that too ("soothe": her guilt).  Halls left restless for a game hour by what SHE does with her voice -
+               her silence, too much hope - have the Cantor replace her (hive["notes"], the row's exit rule).
+
+What keeps the horn from her voice is one rule, `bars()`: the ledger, the wear, the panel, the hive's blame and the ambient
+record all read it.  While something bars it (the cowl up, a rest, the power gone, her body let be, every vein cut) the halls'
+unrest is not hers: it is counted only from a game hour after the horn last began to take her voice.
 
 Nothing here touches her body but the wear of her voice; the hive's hand (service) mends what a player cut.
-dev["proc"]: s[0] the place's record (FRESH), spoken (clock s of speech since the device was made: st.ph counts its phrases),
-restless (game hours).  Everything that only paces the telling (real seconds, who answered) is runtime: _RT, never saved.
+dev["proc"]: s[0] the place's record (FRESH; `who` sits there and `t0`, since when the horn could take her voice), spoken
+(clock s of speech since the device was made: st.ph counts its phrases), restless (game hours).  Everything that only paces the telling (real seconds, who answered) is runtime: _RT, never saved.
 """
 import math
 
@@ -41,7 +45,7 @@ CALM = ROW["makes"]["calm"]
 HOARSE, HOARSE_CAP = ROW["med"]["hoarse"]["in"], ROW["med"]["hoarse"]["cap"]
 HOPE_BG, SILENCE_BG = ROW["mind"]["bg"]["hope"], ROW["mind"]["bg"]["silence"]
 HOPE_K = 0.625              # calm 0.4 x (1 - 0.625 hope) = 0.4 - 0.25 hope: the ledger's two sentences are one number
-SEAT = (-0.08, 0.64, -0.06)  # her place in the machine: x to her right, y over the anchor cell's floor, z to her back (the client's SEAT)
+SEAT = (-0.14, 0.64, -0.22)  # her place in the machine: x to her right, y over the anchor cell's floor, z to her back (the client's SEAT)
 CRACK = 0.3                 # her voice is whole up to here; past it it soothes less, down to half at the cap
 PHRASE_S = 8.0              # clock seconds a phrase
 REST_S = GH                 # the player's "rest her voice"
@@ -50,14 +54,24 @@ WET_S = 2 * GH              # how long a drink lasts her throat
 WET_F = 0.6                 # ... and what is left of the wear meanwhile
 THIRST = 0.3                # what the player's water takes off her thirst
 RESTLESS = 0.2              # a deck's calm under this is a restless deck
-SETTLE_S = GH               # her first game hour in the seat is not held against her: the halls take a while to hear
+SETTLE_S = GH               # the first game hour of a voice in the horn is not held against her: the halls take a while to hear
 LISTEN_FEAR, LISTEN_HOPE = 0.02, 0.02                   # what a phrase does to a listener
+AWAKE = 0.45                # under this consciousness she neither speaks nor swallows
 FEAR_FLOOR, HOPE_TOP = 0.15, 0.85                       # ... and never past these
 COWL_S = 1.5 * GH           # a cowl left open is folded back by the hive when nobody is there to see
 REAL_S = 4.0                # real seconds at least between two phrases told or felt (whatever the clock's speed)
 HALLS = ("Upper halls", "Crown halls", "Lower halls")
 KEY_CUT = "line_zero:calm@deck:0"
-FRESH = {"cowl": 0, "cowl_t": None, "rest_t": None, "wet_t": None, "said": 0.0, "hoped": 0.0, "mute": 0, "fear": 0.0, "on": 0}
+FRESH = {"who": None, "t0": None, "cowl": 0, "cowl_t": None, "rest_t": None, "wet_t": None, "said": 0.0, "hoped": 0.0, "mute": 0, "fear": 0.0, "on": 0}
+# what bars the horn (bars()): the word for the panel's lamp, and the sentence in the alcove
+BARS = {
+    "empty": (("Nobody sits here", 0), "The seat is empty. The halls hear nothing from it."),
+    "off": (("None. The horn is still", 1), "The horn is dark. She sits before it and nothing is taken."),
+    "mute": (("None. She is not awake", 1), "Her head has sunk. The horn takes nothing from a sleeper."),
+    "open": (("None. The cowl is up", 0), "The cowl is up. What she says now stays in the alcove."),
+    "rest": (("None. She rests", 0), "The horn has drawn back. She is let be."),
+    "eased": (("None. The horn has let her be", 0), "The horn has let go of her voice. Her body needs the quiet."),
+}
 
 # the hive's script on the inside of the cowl, and the same line with her own words in it
 SCRIPT = (
@@ -134,7 +148,7 @@ class Murmur(Kind):
 
     # ------------------------------------------------------------------------------------------------ its records
     def st0(self, dev):
-        return {"ph": 0, "hope": 0.0, "cut": 0}
+        return {"ph": 0, "hope": 0.0, "cut": 0, "say": 0}
 
     def look(self, dev):
         """The place's record for reading: a copy with defaults (vals, exposure and the ledger never write)."""
@@ -149,9 +163,12 @@ class Murmur(Kind):
         return [a[0] + 0.5 + x * c + z * s, a[1] + y, a[2] + 0.5 - x * s + z * c], yaw
 
     def place(self, dev):
-        s = dev.setdefault("proc", {}).setdefault("s", [])
-        while len(s) < 1:
-            s.append(dict(FRESH))
+        pr = dev.get("proc")
+        if not isinstance(pr, dict):
+            pr = dev["proc"] = {}
+        s = pr.get("s")
+        if not (isinstance(s, list) and s and isinstance(s[0], dict)):      # (a new device, or a damaged save: it heals)
+            pr["s"] = s = [dict(FRESH)]
         return s[0]
 
     # ------------------------------------------------------------------------------------------------ her voice
@@ -165,6 +182,41 @@ class Murmur(Kind):
     def draws(self, hive, dev):
         """What the horn can take of her voice now, 0..1: nothing stopped, broken, dark or shed."""
         return min(1.0, ECO.rate(hive, dev)) if ECO.running(dev) else 0.0
+
+    def bars(self, hive, dev, now, eased=False):
+        """What keeps the horn from her voice now (a word of BARS), or None: it takes whatever she gives."""
+        p = self.look(dev)
+        if not any(dev.get("occ") or ()):
+            return "empty"
+        if p["cowl"]:
+            return "open"
+        if eased:
+            return "eased"
+        if p["mute"]:
+            return "mute"
+        if p["rest_t"] is not None and now < f_(p["rest_t"]):
+            return "rest"
+        return None if self.draws(hive, dev) > 0.0 else "off"
+
+    def sitter(self, H, dev):
+        """Who sits there: (her id, her NPC or None, her index record, her med, her hold or None out of the world, eased)."""
+        nid = next((o for o in dev.get("occ") or () if o), None)
+        n = H.s.npcs.active.get(nid) if nid else None
+        sm = (H.s.npcs.index.get(nid) or {}) if nid else {}
+        ah = (n.d.get("ahold") or {}) if n is not None else None
+        med = (n.d.get("med") if n is not None else sm.get("med")) or {}
+        return nid, n, sm, med, ah, bool(ah and ah.get("ease")) or bool(sm.get("failing"))
+
+    def sits(self, dev, nid, t):
+        """The place's record made hers: since when the horn could take her voice, one number near and far (never when the
+        hive took her)."""
+        p = self.place(dev)
+        if p.get("who") != nid:
+            if p.get("who") is not None:                    # (another woman's: nothing of it is hers)
+                p.update(FRESH)
+                dev["proc"]["restless"] = 0.0
+            p.update(who=nid, t0=round(t, 3))
+        return p
 
     def spans(self, p, t0, t1):
         """[t0, t1] cut where a rest or a wet throat ends: [(seconds, speaking, wear factor)] - the closed form's pieces."""
@@ -192,11 +244,12 @@ class Murmur(Kind):
                 hoarse = min(HOARSE_CAP, hoarse + r * part)
         return said, hoarse
 
-    def speak(self, H, hive, dev, nid, med, ah, dtc, now, seated):
+    def speak(self, H, hive, dev, nid, med, ah, dtc, now):
         """dtc clock seconds of her in the seat, up to now, in the world (ah) or out of it (ah None)."""
-        p, pr = self.place(dev), dev.setdefault("proc", {})
+        p, pr = self.sits(dev, nid, now - dtc), dev.setdefault("proc", {})
         say, hope = self.voice(ah)
-        said, h1 = self.wear(p, f_(med.get("hoarse")), now - dtc, now, say * self.draws(hive, dev))
+        draw = self.draws(hive, dev)
+        said, h1 = self.wear(p, clamp(f_(med.get("hoarse"))), now - dtc, now, say * draw)
         if said > 0.0 or p.get("rest_t") is not None:
             med["hoarse"] = h1
         p["said"] = f_(p.get("said")) + said
@@ -206,20 +259,22 @@ class Murmur(Kind):
         st = dev["st"]
         st["ph"] = int(pr["spoken"] / PHRASE_S + 1e-6)
         st["hope"] = hope if said > 0.0 else 0.0
+        # the halls: a game hour restless and the Cantor hears of it (5.11), once; the row's exit rule moves her.  Only what
+        # she withholds is hers: nothing while the horn is barred, less of a horn half fed, no hall whose vein is cut
+        decks = reached(hive, dev)
+        if self.bars(hive, dev, now) or not decks or p.get("rest_t") is not None:      # (a rest ended inside this stretch, too)
+            p["t0"] = round(now, 3)
         for k in ("rest_t", "wet_t"):                       # (a rest or a drink that is over is forgotten)
-            if p.get(k) is not None and now >= p[k]:
+            if p.get(k) is not None and now >= f_(p[k]):
                 p[k] = None
-        # the halls: a game hour restless and the Cantor hears of it (5.11), once; the row's exit rule moves her
-        calm, decks = calm_of(hive), reached(hive, dev)
-        heard = sum(calm[d] for d in decks) / len(decks) if decks else 0.0
-        if heard < RESTLESS:
-            t0 = max(now - dtc, f_(seated, now - dtc) + SETTLE_S)
-            if now > t0:
-                was = f_(pr.get("restless"))
-                pr["restless"] = was + (now - t0) / GH
-                if was < 1.0 <= pr["restless"]:
-                    CANTOR.note(hive, nid, "restless_h", n=1.0, now=now)
-                    self.say_log(H, dev, "restless", 1)
+        calm = calm_of(hive)
+        lo = max(now - dtc, f_(p.get("t0"), now - dtc) + SETTLE_S)
+        if now > lo and sum(calm[d] for d in decks) / max(1, len(decks)) < RESTLESS * draw:
+            was = f_(pr.get("restless"))
+            pr["restless"] = was + (now - lo) / GH
+            if was < 1.0 <= pr["restless"]:
+                CANTOR.note(hive, nid, "restless_h", n=1.0, now=now)
+                self.say_log(H, dev, "restless", 1)
         return said, hope
 
     # ---- the ledger's two questions
@@ -227,7 +282,7 @@ class Murmur(Kind):
         if res != "calm":
             return None
         now, p, v = f_((hive.get("eco") or {}).get("t")), self.look(dev), 0.0
-        if p["cowl"] or p["mute"] or (p["rest_t"] is not None and now < p["rest_t"]) or not ECO.running(dev):
+        if self.bars(hive, dev, now) not in (None, "off") or not ECO.running(dev):      # (the ledger puts the power in itself)
             return 0.0
         for o in occ_list:
             if o.get("failing"):
@@ -242,11 +297,12 @@ class Murmur(Kind):
     # ------------------------------------------------------------------------------------------- in the seat
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         self.reset(dev)
+        self.sits(dev, n.id, now)
         n.d.setdefault("med", {}).setdefault("hoarse", 0.0)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         self.reset(dev)
-        dev["st"]["hope"] = 0.0
+        dev["st"].update(hope=0.0, say=0)
 
     def reset(self, dev):
         self.place(dev).update(FRESH)
@@ -255,11 +311,11 @@ class Murmur(Kind):
         r.update(ans=0, soothed=0, eased={})
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
-        med, p, r = med_of(n), self.place(dev), _rt(dev)
-        p["mute"] = int(f_(getattr(n.body, "consciousness", 1.0), 1.0) < 0.45)
+        med, p, r = med_of(n), self.sits(dev, n.id, now - dtc), _rt(dev)
+        p["mute"] = int(f_(getattr(n.body, "consciousness", 1.0), 1.0) < AWAKE)
         p["fear"] = round(fear_of(n), 2)
         was = f_(med.get("hoarse"))
-        self.speak(H, hive, dev, n.id, med, ah, dtc, now, ah.get("t"))
+        self.speak(H, hive, dev, n.id, med, ah, dtc, now)
         ev, h = [], f_(med.get("hoarse"))
         if any(was < x <= h for x in (CRACK, 0.4, 0.5)):
             ev.append("crack")
@@ -275,16 +331,19 @@ class Murmur(Kind):
             if ah.pop(k, None):
                 ev.append(k)
         r["ans"] = r["soothed"] = 0
+        dev["st"]["say"] = self.level(H, hive, dev, now)
         tell(H, dev, ROW["st"])
         return ev
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
-        dev["st"]["hope"] = 0.0                             # (nothing asked of her: the horn draws in)
+        dev["st"].update(hope=0.0, say=0)                   # (nothing asked of her: the horn lets her voice go)
+        self.sits(dev, n.id, now - dtc).update(on=0, t0=round(now, 3))
+        tell(H, dev, ROW["st"])
         return []
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
-        self.place(dev)["mute"] = 0
-        self.speak(H, hive, dev, nid, sm_med(sm), None, dtc, now, (sm.get("taken") or {}).get("t"))
+        self.sits(dev, nid, now - dtc)["mute"] = 0
+        self.speak(H, hive, dev, nid, sm_med(sm), None, dtc, now)
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         p = self.look(dev)
@@ -309,14 +368,16 @@ class Murmur(Kind):
     def work(self, H, hive, dev, dtc, now):
         st, p = dev.setdefault("st", {}), self.look(dev)
         bits = cut_bits(hive, dev)
+        was = st.get("cut") if type(st.get("cut")) is int else bits
         for d in range(3):
-            if st.get("cut", 0) >> d & 1 and not bits >> d & 1:
+            if was >> d & 1 and not bits >> d & 1:
                 self.say_log(H, dev, "mend", hall=HALLS[d])
         st["cut"] = bits
         if p["cowl"] and any(dev.get("occ") or ()) and now - f_(p["cowl_t"], now) >= COWL_S and unseen(H, dev):
             self.place(dev).update(cowl=0, cowl_t=None)
             self.say_log(H, dev, "cowl")
-        if not any(dev.get("occ") or ()):
+        st["say"] = self.level(H, hive, dev, now)
+        if not st["say"]:
             st["hope"] = 0.0
         try:
             self.carry(H, hive, dev, now)
@@ -379,8 +440,6 @@ class Murmur(Kind):
                 r["ans"] += 1
         r["trail"] = (r["trail"] + [round(hope, 2)])[-12:]
         self.say_log(H, dev, "phrase", words=self.words(ph, hope))
-        if her is not None:
-            self.amb_decks(hive, dev, q)
 
     def listeners(self, H, hive, dev, r):
         """[(deck 0..2, nid, her NPC or None, her mirror)] of every woman held where a whole vein reaches; keeps the panel's
@@ -405,16 +464,33 @@ class Murmur(Kind):
         r["halls"] = tally
         return out
 
-    def amb_decks(self, hive, dev, q):
-        """What her voice carries into each deck now (7.5's `murmur` key), for whoever reads the deck's record."""
-        bits, hope = cut_bits(hive, dev), f_(dev["st"].get("hope"))
-        for d, rec in enumerate(AMB._recs(hive)):
-            on = 0.0 if bits >> d & 1 else 1.0
-            rec["murmur"] = {"calm": round(q * (1.0 - HOPE_K * hope) * on, 2), "hope": round(hope * on, 2)}
+    def level(self, H, hive, dev, now):
+        """st.say: how much voice is in the horn now, in quarters (0: none, and only then) - what the machine's light shows."""
+        ah, eased = self.sitter(H, dev)[4:]
+        return 0 if self.bars(hive, dev, now, eased) else math.ceil(4 * self.voice(ah)[0] * self.draws(hive, dev) - 0.15)
+
+    def carried(self, H, hive, dev, now):
+        """(calm, hope) her voice carries into a whole vein at this moment, 0..1 each: nothing while the horn is barred."""
+        nid, n, sm, med, ah, eased = self.sitter(H, dev)
+        if self.bars(hive, dev, now, eased):
+            return 0.0, 0.0
+        (say, hope), draw = self.voice(ah), self.draws(hive, dev)
+        q = min(1.0, soothes(med, self.look(dev)["fear"] if n is not None else 0.0))
+        return q * say * draw * (1.0 - HOPE_K * hope), hope * say * draw
 
     def amb(self, H, hive, dev, rec, now):
-        if not any(dev.get("occ") or ()):
-            rec["murmur"] = {"calm": 0.0, "hope": 0.0}
+        """What the Murmur's voice carries into each deck now (7.5's `murmur` key), for whoever reads the deck's record: worked
+        out from every horn of the hive as it stands, the strongest voice a deck - so a silence is one at once, and an empty
+        seat never hushes the other."""
+        got = [[0.0, 0.0] for _ in range(3)]
+        for o in (hive.get("devices") or {}).values():
+            if o.get("kind") == self.kind and any(o.get("occ") or ()):
+                calm, hope = self.carried(H, hive, o, now)
+                for d in reached(hive, o):
+                    if calm > got[d][0]:
+                        got[d] = [calm, hope]
+        for d, r in enumerate(AMB._recs(hive)):
+            r["murmur"] = {"calm": round(got[d][0], 2), "hope": round(got[d][1], 2)}
 
     def words(self, ph, hope):
         """The phrase she is on: the script's line, or - as often as she slips hope in - the same line with her own words."""
@@ -458,26 +534,24 @@ class Murmur(Kind):
 
     # ------------------------------------------------------------------------------------------------ the panel
     def rate_now(self, hive, dev, ah, now):
-        """med.hoarse a game hour at this moment."""
-        p = self.look(dev)
-        if p["cowl"] or p["mute"] or (p["rest_t"] is not None and now < p["rest_t"]):
+        """med.hoarse a game hour at this moment (nothing while the horn is barred, her body eased among it)."""
+        if self.bars(hive, dev, now, bool(ah and ah.get("ease"))):
             return 0.0
-        return HOARSE * (WET_F if p["wet_t"] is not None and now < p["wet_t"] else 1.0) * self.voice(ah)[0] * self.draws(hive, dev)
+        wet = self.look(dev)["wet_t"]
+        return HOARSE * (WET_F if wet is not None and now < f_(wet) else 1.0) * self.voice(ah)[0] * self.draws(hive, dev)
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """The wear of her voice in the next game hour, or to her exit if that is sooner: at full voice (what the horn can
         take, not what she chooses to give)."""
         med = (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}
-        h0, now = f_(med.get("hoarse")), H.now()
+        h0, now = clamp(f_(med.get("hoarse"))), H.now()
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
         _, h1 = self.wear(self.look(dev), h0, now, now + secs, self.draws(hive, dev))
         return {"hoarse": max(0.0, h1 - h0)}
 
     def speaking(self, H, hive, dev, now):
         """Is there a voice for the horn to take (the player's "rest" is offered then)?"""
-        nid = next((o for o in dev.get("occ") or () if o), None)
-        n = H.s.npcs.active.get(nid) if nid else None
-        return nid is not None and self.rate_now(hive, dev, (n.d.get("ahold") or {}) if n is not None else None, now) > 0.0
+        return self.rate_now(hive, dev, self.sitter(H, dev)[4], now) > 0.0
 
     def lamp(self, H, hive, dev):
         p = self.look(dev)
@@ -494,18 +568,18 @@ class Murmur(Kind):
         say, hope = self.voice(ah) if occ else (0.0, 0.0)
         rest = max(0.0, f_(p["rest_t"], now) - now)
         wet = max(0.0, f_(p["wet_t"], now) - now)
-        drawn = self.draws(hive, dev) if occ and not p["cowl"] and not p["mute"] and rest <= 0 else 0.0
+        bar = self.bars(hive, dev, now, bool(ah and ah.get("ease")) or bool((sm or {}).get("failing")))
+        drawn = 0.0 if bar else self.draws(hive, dev)
         q = soothes(med, p["fear"] if n is not None else 0.0) if occ else 0.0
         give = CALM * q * say * drawn * (1.0 - HOPE_K * hope)
         ph = int(st.get("ph", 0))
         on = say * drawn
         text = self.words(ph, hope) if on > 0.15 else "Nothing."
         own = on > 0.15 and text != SCRIPT[(ph * 7) % len(SCRIPT)][0]
-        whose = ("empty" if not occ else "open" if p["cowl"] else "rest" if rest > 0 else "shut" if on <= 0.15 else "own" if own
-                 else "script")
+        whose = bar or ("shut" if on <= 0.15 else "own" if own else "script")
         halls = r["halls"] or [[0, 0.0, 0]] * 3
         restless = clamp(f_(pr.get("restless")))
-        load = self.rate_now(hive, dev, ah, now) if occ else 0.0
+        load = 0.0 if bar else self.rate_now(hive, dev, ah, now)
         beat = (now % PHRASE_S) / PHRASE_S
         whole = [not bits >> d & 1 for d in range(3)]
         return {
@@ -519,7 +593,7 @@ class Murmur(Kind):
             "face": {"brow": round(clamp(0.2 + hoarse), 2), "eyes": 0.9 if hope > 0.2 else 0.5, "mouth": round(0.15 + 0.75 * on, 2)},
             "ribs": {"cells": [round(0.15 if p["cowl"] else 0.45 + 0.5 * on * (0.5 + 0.5 * math.sin(now * 0.8 - i * 0.7)), 2)
                                for i in range(9)]},
-            "word": self.sentence(occ, whose, bits, restless),
+            "word": self.sentence(whose, bits, restless),
             "c1": round(calm[0], 2), "c2": round(calm[1], 2), "c3": round(calm[2], 2), "mean": round(sum(calm) / 3.0, 3),
             "veins": {"e": dict({"in": round(on, 2), "reed": round(on * min(1.0, q), 2)},
                                 **{"v%d" % (d + 1): round(give / CALM, 2) if whole[d] else 0.0 for d in range(3)}),
@@ -532,33 +606,42 @@ class Murmur(Kind):
             "trail": [round(x, 2) for x in ([0.0] * (12 - len(r["trail"])) + r["trail"])],
             "restless": round(restless, 2),
             "fade": {"pts": [[m, round((sum(calm) / 3.0) * math.exp(-m * GH / 4.0 / 60.0), 3)] for m in range(0, 13, 2)], "now": 0},
-            "worn": {"pts": [[x / 2.0, round(self.wear(p, hoarse, now, now + x * GH / 2.0, say * self.draws(hive, dev))[1], 3)]
+            "worn": {"pts": [[x / 2.0, round(self.wear(p, hoarse, now, now + x * GH / 2.0, 0.0 if bar in ("eased", "off") else say * self.draws(hive, dev))[1], 3)]
                              for x in range(0, 7)] if occ else [[0, 0], [3, 0]], "now": 0},
             "cells": [1.0 if whole[d] else 0.0 for d in range(3)]}
 
-    def sentence(self, occ, whose, bits, restless):
-        if not occ:
-            return "The seat is empty. The halls hear nothing from it."
-        s = {"open": "The cowl is up. What she says now stays in the alcove.", "rest": "The horn has drawn in. She is let be.",
-             "shut": "She is saying nothing. The horn leans a little closer.",
+    def sentence(self, whose, bits, restless):
+        if whose in BARS:
+            return BARS[whose][1]
+        s = {"shut": "She is saying nothing. The horn leans a little closer.",
              "own": "Those are not the script's words. They run down the veins all the same.",
              "script": "She reads the script. Every line of it ends in rest."}[whose]
         if bits == 7:
-            return s[:70].rstrip() + " No vein carries it."
+            return s + " No vein carries it." if whose != "shut" else s
         return s + (" The halls are stirring: the hive will change the voice." if restless >= 0.5 else "")
 
     # ---- the player's hands
-    def do_water(self, H, hive, dev, slot, arg, by, conn):
-        nid = dev["occ"][0]
-        n = H.s.npcs.active.get(nid)
+    def dry(self, H, dev):
+        """Why she cannot be given water now, or None."""
+        nid, n = self.sitter(H, dev)[:2]
+        if nid is None:
+            return "Nobody sits here."
         if n is None:
             return "She is too far to give water to."
+        return "She cannot swallow now." if f_(getattr(n.body, "consciousness", 1.0), 1.0) < AWAKE else None
+
+    def do_water(self, H, hive, dev, slot, arg, by, conn):
+        why = self.dry(H, dev)
+        if why:
+            return why
+        n = H.s.npcs.active[dev["occ"][0]]
         n.body.thirst = max(0.0, f_(n.body.thirst) - THIRST)
         self.place(dev)["wet_t"] = round(H.now() + WET_S, 1)
         n.d.setdefault("ahold", {})["drink"] = 1
 
     def do_rest(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev).update(rest_t=round(H.now() + REST_S, 1), on=0)
+        dev["st"].update(hope=0.0, say=0)
         n = H.s.npcs.active.get(dev["occ"][0])
         if n is not None:
             n.d.setdefault("ahold", {})["hold"] = 1
@@ -576,9 +659,11 @@ class Murmur(Kind):
 
     def do_cowl(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev).update(cowl=1, cowl_t=round(H.now(), 1), on=0)
+        dev.setdefault("st", {}).update(hope=0.0, say=0)
 
     def emergency(self, H, hive, dev, slot):
         self.place(dev).update(cowl=1, cowl_t=round(H.now(), 1), on=0)
+        dev.setdefault("st", {}).update(hope=0.0, say=0)
 
     controls = P.Controls(
         head=[W.bars("calm", "Calm in the halls", items=[("d1", HALLS[0], "fn:c1"), ("d2", HALLS[1], "fn:c2"), ("d3", HALLS[2], "fn:c3")],
@@ -586,9 +671,8 @@ class Murmur(Kind):
         tabs={
             "held": [
                 W.section("mouth", "What the horn takes", [
-                    W.lamp("whose", "Whose words", {"script": ("The hive's script", 0), "own": ("Her own", 1), "shut": ("None. She is silent", 1),
-                                                    "rest": ("None. She rests", 0), "open": ("None. The cowl is up", 0),
-                                                    "empty": ("Nobody sits here", 0)}, src="fn:whose", scope="slot"),
+                    W.lamp("whose", "Whose words", dict({"script": ("The hive's script", 0), "own": ("Her own", 1), "shut": ("None. She is silent", 1)},
+                                                        **{k: b[0] for k, b in BARS.items()}), src="fn:whose", scope="slot"),
                     W.readout("says", "What she says", rows=[("now", "Now", "fn:text"), ("n", "Lines so far", "fn:count"),
                                                              ("own", "Of them, hers", "fn:slipped")], scope="slot"),
                     W.wave("breath", "The horn's breath", src="fn:wave", shape="breath", scope="slot"),
@@ -629,10 +713,10 @@ class Murmur(Kind):
                     W.button("cut", "Cut the vein to the crown halls", w="a.cut2", arg=2),
                     W.button("cut", "Cut the vein to the lower halls", w="a.cut3", arg=3)])]},
         verbs=[
-            Verb("water", "care", label="Give her water", cd=20 * 60.0, when=lambda c: None if c.nid or not c.empty else "Nobody sits here.",
+            Verb("water", "care", label="Give her water", cd=20 * 60.0, when=lambda c: c.k.dry(c.H, c.dev),
                  tip="She drinks, and her voice wears more slowly for two game hours."),
             Verb("rest", "care", label="Rest her voice", when=lambda c: None if c.k.speaking(c.H, c.hive, c.dev, c.now) else "She is silent.",
-                 tip="The horn draws in for a game hour. The halls will hear nothing from her."),
+                 tip="The horn draws back for a game hour. The halls will hear nothing from her."),
             Verb("cut", "sabotage", label="Cut a vein", arg=ArgSpec.pick(lambda c: [d + 1 for d in reached(c.hive, c.dev)]),
                  alarm=Alarm(now=0.0, found=0.03, why="noise", noise=("snap", 0.2)), when=lambda c: "Every vein is cut." if cut_bits(c.hive, c.dev) == 7 else None,
                  tip="That deck hears neither the script nor her hope until a Wright mends it."),
@@ -656,6 +740,7 @@ def _mood(fear):
     return "quiet" if fear < 0.25 else "uneasy" if fear < 0.5 else "frightened" if fear < 0.75 else "in terror"
 
 
-# the row says what the verb leaves behind (its deck is the verb's argument: do_cut applies it)
+# the row says what the verb leaves behind (its deck is the verb's argument: do_cut applies it); the panel's compiler has just
+# written the row's effects from the table, which cannot name it
 Murmur.effects = dict(getattr(Murmur, "effects", None) or {}, cut=KEY_CUT)
 ROW["effects"] = dict(ROW.get("effects") or {}, cut=KEY_CUT)
