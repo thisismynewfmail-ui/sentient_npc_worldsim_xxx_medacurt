@@ -28,16 +28,7 @@ def _dark(bed, deck):
     pw["band"][deck - 1] = "failed"
 
 
-def _calm(bed):
-    """The row's 0.125 is a calm woman's: the runner's rate (U-E, its bed `rates`) is measured on women who are; every other
-    scene of the runner keeps the women it makes, with the fear they bring."""
-    if getattr(bed.ctx, "tag", None) == "rates":
-        for i in range(40):
-            bed.pins.setdefault("w%d" % i, {})["fear"] = 0.0
-
-
 REACH = {
-    "bed": _calm,
     "chore:spark": lambda bed, her, t: (bed.line("charge", 1.0), _dark(bed, 2)),
     "arc": _spend,
     "hollow_arc": _spend,
@@ -49,9 +40,10 @@ REACH = {
 }
 
 
-# (the runner sets her heart to 132.6 and her body has it at 119 before the machine looks once a second: what it reads is not
-# racing.  That a heart which does race gathers nothing, down to 124, is checked below on the reading itself.)
-GOES_ON = {"charge": "her body brings the runner's 132.6 down to 119 before the machine's next look; the stop is checked in OWN"}
+# (the runner sets her heart to 132.6 and her body has it at 119 before the machine looks, once a second: what it reads is not
+# racing, for the charge and for the strain alike.  A heart that is held over 130 is checked in checks(), down to 124.)
+_HEART = "her body brings the runner's 132.6 down to 119 before the machine's next look; a heart that stays up is checked in OWN"
+GOES_ON = {"charge": _HEART, "med.strain": _HEART}
 
 
 def _units(bed):
@@ -167,6 +159,16 @@ def checks(ctx):
         k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, bed.now)
         ctx.check(her.ah["over"] is over and (_units(bed) == 0.0) is over, "a heart at %.0f: her pedestal %s" % (hr, "waits" if over else "gathers"))
     ctx.check(her.ah["hot"] == 1, "and it was one racing heart, counted once")
+    bed = ctx.bed(mind=False)
+    her = bed.put("calm", slot=0)
+    bed.free("charge")
+    bed.eco["line"]["charge"] = 0.4
+    her.pin(hr=140.0)
+    bed.run(2)
+    c0, s0 = bed.eco["line"]["charge"], her.med["strain"]
+    bed.run(0.5 * GH)
+    ctx.check(her.held and her.body.hr > 130.0 and her.med["strain"] == s0 and bed.eco["line"]["charge"] < c0,
+              "a heart that stays at %.0f for half a game hour: no strain, no charge, the pile only leaks" % her.body.hr)
 
     # ---- the tile tells how well each gathers
     bed = ctx.bed(mind=False)
