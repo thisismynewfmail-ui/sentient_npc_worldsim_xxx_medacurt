@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-orrery",
- "run": "wf_47ffa541-d95",
- "started": "2026-12-23T12:42:43.814Z",
+ "run": "wf_e933e23a-f40",
+ "started": "2026-12-23T23:49:03.740Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -30,30 +30,16 @@
  },
  "agents": [
   [
-   "repair2",
-   null,
-   "abf80fd7b6a513033",
-   "done",
-   null
-  ],
-  [
-   "re-verify3",
-   null,
-   "a0138c1e3602ff664",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair3",
    null,
-   "a373e16c2bd2e5b90",
+   "af72c8d3d682ae70a",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-orrery",
- "head": "433fe0868793ed40a525720aeaec70565a49b66e",
+ "head": "ade2dc21ef5f80362ebc7bc5671fa9769ae3849c",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:57Z"
 }

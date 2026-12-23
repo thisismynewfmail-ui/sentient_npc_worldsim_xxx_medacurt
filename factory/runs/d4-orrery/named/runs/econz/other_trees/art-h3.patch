@@ -1,0 +1,230 @@
+# worktree art-h3 on 25e0d58554e583ff591fbe0499d9eee576f90e7b
+diff --git a/web/js/hollow/halls_great.js b/web/js/hollow/halls_great.js
+index b33536ee..17ef1b98 100644
+--- a/web/js/hollow/halls_great.js
++++ b/web/js/hollow/halls_great.js
+@@ -85,9 +85,15 @@ const lancet = (L, h, t) => { const s = L / 2, R = (s * s + h * h) / (2 * s), x
+ // light that adds itself: a soft sheet (name: 'haze', drifting, or 'glowSoft') in the plane of a and b, ra x rb round p
+ function sheet(B, name, p, a, b, ra, rb, col, k) {
+   if (B.dir) { p = B.at(p); a = B.dir(a); b = B.dir(b); }
+-  const pl = B.pile(name), i0 = pl.nv; pl.need(4, 6); pl.mark();
+-  for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) B._v(pl, p[0] + a[0] * s * ra + b[0] * t * rb, p[1] + a[1] * s * ra + b[1] * t * rb, p[2] + a[2] * s * ra + b[2] * t * rb, 0, 1, 0, s / 2 + 0.5, t / 2 + 0.5, 0, k, col);
+-  pl.I.set([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3], pl.ni); pl.ni += 6;
++  return B.disc(p, a, b, ra, rb, col, k, 0, 1, name);
++}
++// a shaft of light falling from [x, y1, z] to y0, r wide, brightest at its top, in n crossed sheets: where a machine hangs in it, it stops over it and goes on under it
++function beam(B, name, x, z, r, y1, y0, col, k, n) {
++  const L = y1 - y0, m = ceil(L / 0.25), free = (y) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => !B.mask.hit(x + cos(i * PI / 4) * r * 0.9, y, z + sin(i * PI / 4) * r * 0.9, true)) && !B.mask.hit(x, y, z, true); let s = -1;
++  for (let i = 0; i <= m; i++) {
++    const ok = i < m && free(y1 - (i + 0.5) / m * L); if (ok && s < 0) s = i; if (ok || s < 0) continue;
++    if (i - s > 2) for (let j = 0; j < n; j++) { const a = (j + 0.2) / n * PI; B.disc([x, y1, z], [cos(a), 0, sin(a)], [0, -1, 0], r, L, col, k, 0.5 + 0.5 * s / m, 0.5 + 0.5 * i / m, name); } s = -1;
++  }
+ }
+ // a small lamp on a surface facing n: a bright bead in a soft halo
+ function bead(B, p, n, r, col, k) {
+@@ -136,6 +142,8 @@ function octagon(h) {
+   return { r: hypot(a, b), V, S, at: V.map((p) => atan2(p[1] - AXIS[1], p[0] - AXIS[0])),
+     edge: (q) => S.reduce((m, e) => { const d = (e.at(0, 0)[0] - AXIS[0]) * e.n[0] + (e.at(0, 0)[2] - AXIS[1]) * e.n[2], k = cos(q) * e.n[0] + sin(q) * e.n[2]; return d * k > 1e-3 ? min(m, d / k) : m; }, 99) };
+ }
++// inside the rail nobody walks (on the deepest deck the well has a floor): no headroom to keep there
++function pit(B, h, O, y) { const m = B.mask, c = h.cells; for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) if (hypot(x + 0.5, z + 0.5) < O.edge(atan2(z + 0.5, x + 0.5)) - 0.3) for (let j = 0; j < 4; j++) { const i = c.idx(floor(AXIS[0]) + x, y + j, floor(AXIS[1]) + z); if (i >= 0) m.F[i] &= 254; } }
+ // the well's light by its depth: the Lung's pale sea-green over the first landing, an ember below - the Heart's
+ const SEA = [0.42, 0.95, 0.74], DUSK = [0.78, 0.6, 0.42], EMBER = [1, 0.36, 0.18];
+ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+@@ -156,7 +164,7 @@ function* landing(B, h) {
+   if (!O) return;
+   const f = h.feet, top1 = h.deck === 1, low = B.low, rim = top1 ? -4.75 : f + 9.7;       // (the ring the piers rise to: the crown's, or the next landing's)
+   const X = AXIS[0], Z = AXIS[1], tint = wellCol;
+-  B.glow = tint(f + 3); B.amb = 0.03;
++  B.glow = tint(f + 3); B.amb = 0.03; pit(B, h, O, f);
+   wellLamps(B, f, f + 10);
+ 
+   // ---- the piers (one, drawn eight times): a fluted shaft through the whole well, a great vertebra clasped round it every metre and a half - its long process
+@@ -255,42 +263,56 @@ function* well(B, h) {
+   B.glow = SEA; B.amb = 0.03;
+   wellLamps(B, yc - 12, yc);
+   B.lamp([X, yc - 1.8, Z], 4, 1.3);
+-  // the crown: eight great ribs running on from the piers and eight lesser between them, to a boss ringed with vertebrae
+-  const O = octagonAt(h, h.box[1]) || { r: 4.74, at: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k + 0.5) / 8 * TAU) }, T = [0, 0, 1];
++  // the crown: eight great ribs running on from the piers and eight lesser between them, to a boss ringed with vertebrae. (The Choir Lung hangs here up to a metre
++  // under the vault: they climb at once and lie flat over it)
++  const O = octagonAt(h, h.box[1]) || { r: 4.74, at: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k + 0.5) / 8 * TAU), edge: () => 4.3 }, T = [0, 0, 1];
++  pit(B, h, O, h.box[1]);
++  const GREATER = [[O.r - 0.1, 1.8], [4.3, 1.22], [3.85, 0.84], [3.35, 0.6], [2.6, 0.47], [1.9, 0.42], [1.2, 0.4]], LESSER = [[O.r - 0.4, 1.7], [3.95, 1.02], [3.4, 0.7], [2.4, 0.5], [1.2, 0.4]];
+   for (let k = 0; k < 8; k++) {
+     const a = O.at[k], b = O.at[(k + 1) % 8], m = a + atan2(sin(b - a), cos(b - a)) / 2;
+-    for (const [q, r0, r1, w, d] of low ? [[a, O.r - 0.1, 1.2, 0.1, 0.28]] : [[a, O.r - 0.1, 1.2, 0.1, 0.28], [m, O.r - 0.4, 1.2, 0.055, 0.16]]) {
+-      const pts = [], U = under(B, spoke(AXIS, q)); for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([lerp(r0, r1, t), lerp(yc - 1.8, yc - 0.42, sin(t * PI / 2)), 0]); }
++    for (const [q, line, w, d] of low ? [[a, GREATER, 0.1, 0.24]] : [[a, GREATER, 0.1, 0.24], [m, LESSER, 0.055, 0.15]]) {
++      const pts = curve(line.map(([r, y]) => [r, yc - y, 0]), 8), U = under(B, spoke(AXIS, q)), F = rail(pts, T);
+       rib(U, 'bone', pts, w, d, T, { e0: 1, e1: 0.8, col: SEA });
+-      if (q === a) { const n = 7; for (let i = 1; i < n; i++) { const p = on(pts, i / n); drum(U, 'bone', p, [cos(0.32), sin(0.32), 0], T, [0.2 - 0.008 * i, 0.24 - 0.012 * i], 0.2, { col: SEA }); if (!low) blade(U, 'bone', [p[0], p[1] - 0.12, 0], [p[0] + 0.1, p[1] - 0.5, 0], 0.08, 0.02, 0.04, T, { n: 2, lift: [1, 0, 0], col: SEA }); } }
++      if (q === a) { const n = 7; for (let i = 0; i < n; i++) { const [p, t] = along(F, F.len * (i + 0.5) / n), l = p[0] > 3.7 ? 0.5 : 0.26; drum(U, 'bone', p, t, T, [0.2 - 0.008 * i, 0.24 - 0.012 * i], 0.2, { col: SEA }); if (!low) blade(U, 'bone', [p[0], p[1] - 0.12, 0], [p[0] - 0.1, p[1] - 0.12 - l, 0], 0.08, 0.02, 0.04, T, { n: 2, lift: [1, 0, 0], col: SEA }); } }
+       if (due(B)) yield;
+     }
+   }
+-  for (const [r, y, w, p] of low ? [[1.2, 0.5, 0.17, 0.3]] : [[1.2, 0.5, 0.17, 0.2], [2.35, 0.5, 0.1, 0.24], [3.5, 0.78, 0.1, 0.24]]) for (let q = 0; q < 4; q++) {
++  for (const [r, y, w, p] of low ? [[1.2, 0.5, 0.17, 0.3]] : [[1.2, 0.5, 0.17, 0.2], [2.35, 0.5, 0.1, 0.24], [3.55, 0.7, 0.1, 0.24]]) for (let q = 0; q < 4; q++) {
+     const pts = []; for (let i = 0; i <= 6; i++) { const a = (q + i / 6) / 4 * TAU; pts.push([X + cos(a) * r, yc - y, Z + sin(a) * r]); }
+     hose(B, r < 2 ? 'bone' : 'chitin', pts, w, p, UP, { col: SEA, gi: 0.5 }); if (due(B)) yield;
+   }
+   // the cords: from the boss out under the great ribs and straight down along the tips of the piers' processes, 33 metres: light runs down them
+   const rt = O.r - TIP, yb = h.box[1] + 0.15;
+   for (let k = 0; k < 8; k++) {
+-    const U = under(B, spoke(AXIS, O.at[k])), pts = [], n = low ? 5 : 8; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lerp(1.25, rt, t), lerp(yc - 0.95, yc - 2.3, 1 - cos(t * PI / 2)), 0]); }
++    const U = under(B, spoke(AXIS, O.at[k])), pts = curve([[1.25, yc - 0.68, 0], [2.3, yc - 0.75, 0], [3.0, yc - 0.82, 0], [3.46, yc - 0.95, 0], [3.69, yc - 1.4, 0], [rt, yc - 2.3, 0]], low ? 6 : 11);
+     const m = max(2, round((yc - 2.3 - yb) / (low ? 4 : 2))); for (let i = 1; i <= m; i++) pts.push([rt, lerp(yc - 2.3, yb, i / m), 0]);
+-    U.loft('chitin', rail(pts, T), S5, 0.055, { col: SEA, ao: 0.8 }); if (due(B)) yield;
+-    const F = rail(pts.map((q) => [q[0] - 0.052, q[1] - (q[0] < rt - 0.01 ? 0.03 : 0), 0]), T), at = F.P.findIndex((q) => q[1] < -20.5), cut = at > 1 ? at : F.n - 1;
+-    for (const [i0, i1, d] of [[0, cut, 1], [cut, F.n - 1, 2]]) if (i1 > i0) { const G = rail(F.P.slice(i0, i1 + 1), T); U.loft('vein:' + d, G, S4, 0.026, { t: (i) => F.s[i0 + i] }); if (due(B)) yield; }
++    // (whole where it can be, else in the stretches between the machines that stand in its line)
++    const ok = pts.map((q) => U.free(q, 0.07)), S = [0]; for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
++    for (let i = 0; i < pts.length; i++) {
++      if (!ok[i]) continue; let j = i; while (j + 1 < pts.length && ok[j + 1] && U.free(on([pts[j], pts[j + 1]], 0.5), 0.07)) j++;
++      if (j - i > 1) {
++        U.loft('chitin', rail(pts.slice(i, j + 1), T), S5, 0.055, { col: SEA, ao: 0.8, cap: 3 }); if (due(B)) yield;
++        let c = i; while (c < j && pts[c][1] > -20.5) c++;
++        for (const [i0, i1, d] of [[i, c, 1], [c, j, 2]]) if (i1 > i0) { U.loft('vein:' + d, rail(pts.slice(i0, i1 + 1).map((q) => [q[0] - 0.052, q[1] - (q[0] < 3.3 ? 0.03 : 0), 0]), T), S4, 0.026, { t: (n) => S[i0 + n] }); if (due(B)) yield; }
++      }
++      i = j;
++    }
+     for (let y = yc - 5; y > yb + 1; y -= 5) sheet(U, 'glowSoft', [rt - 0.07, y, 0], T, UP, 0.3, 4.2, wellCol(y), 0.42);
+   }
+   sheet(B, 'glowSoft', [X, yc - 0.12, Z], [1, 0, 0], [0, 0, 1], 1.5, 1.5, [0.7, 1, 0.86], 1);
+   sheet(B, 'glowSoft', [X, yc - 0.9, Z], [1, 0, 0], [0, 0, 1], 3.4, 3.4, SEA, 0.6);
+   yield;
+-  // the air in the well: slow mist lit from above, and from below by the Heart
+-  for (const [y, k] of [[yc - 2, 0.2], [yc - 6.5, 0.24], [-14.6, 0.16], [-19.5, 0.16], [-25.6, 0.2], [-30, 0.3], [-34, 0.42]]) sheet(B, 'haze', [X, y, Z], [1, 0, 0], [0, 0, 1], 5.6, 5.6, wellCol(y), k);
++  // the air in the well: slow mist lit from above, and from below by the Heart. Through its middle where nothing hangs there, else between the piers, round what does
++  const ring = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const a = O.at[k], b = O.at[(k + 1) % 8], m = a + atan2(sin(b - a), cos(b - a)) / 2; return [cos(m), 0, sin(m)]; }), open = (y0, y1) => { for (let y = y0; y <= y1; y += 0.5) for (const r of [0, 2, 3.2]) if (B.mask.hit(X + r, y, Z, true)) return false; return true; };
++  for (const [y, k] of [[yc - 2, 0.2], [yc - 6.5, 0.24], [-14.6, 0.16], [-19.5, 0.16], [-25.6, 0.2], [-30, 0.3], [-33.4, 0.42]]) {
++    if (open(y, y)) sheet(B, 'haze', [X, y, Z], [1, 0, 0], [0, 0, 1], 5, 5, wellCol(y), k); else for (const u of ring) sheet(B, 'haze', [X + u[0] * 4.6, y, Z + u[2] * 4.6], u, [-u[2], 0, u[0]], 1.1, 1.9, wellCol(y), k * 1.3);
++  }
++  yield;
+   const n = low ? 2 : 3;
+-  for (let i = 0; i < n; i++) {
+-    const a = (i + 0.5) / n * PI, s = [cos(a), 0, sin(a)];
+-    sheet(B, 'haze', [X, -9.3, Z], s, UP, 5.2, 7.5, SEA, 0.34);
+-    sheet(B, 'haze', [X, -20, Z], s, UP, 5.2, 8, DUSK, 0.16);
+-    sheet(B, 'haze', [X, -30.5, Z], s, UP, 5.2, 7, EMBER, 0.36);
++  for (const [y, rb, col, k, part] of [[-9.3, 7.5, SEA, 0.34, [[-7.9, 3.3], [-16.4, 3.4]]], [-20, 6.4, DUSK, 0.16, [[-20, 4.5]]], [-30.5, 7, EMBER, 0.36, [[-27, 4.2], [-33.4, 2.4]]]]) {
++    if (open(y - rb * 0.7, y + rb * 0.7)) for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * PI; sheet(B, 'haze', [X, y, Z], [cos(a), 0, sin(a)], UP, 4.6, rb, col, k); }
++    else for (const [q, r] of part) for (const u of low ? ring.filter((_, i) => i % 2) : ring) sheet(B, 'haze', [X + u[0] * 3.74, q, Z + u[2] * 3.74], [-u[2], 0, u[0]], UP, 1.6, r, col, k * 0.55);
++    yield;
+   }
+   yield;
+ }
+@@ -387,7 +409,7 @@ function* spokes(B, h) {
+ // and a swelling haunch of cartilage, across the crown a saddle that dips over both rails (for them to be bound to), and in the hand's breadth between the streams a comb
+ // of bone, thin as a blade, with a light in its foot; one thread of light runs from foot to foot under the racks with the deck's slow pulse in it, and draws the curve.
+ // The room each stream needs (metres from the middle line, from .. to; over the floor, from .. to), 5 cm to spare:
+-const RACKS = [0.05, 1.1, 3.3, 5.98];
++const RACKS = [0.02, 1.1, 3.3, 5.99];
+ function* longThroat(B, h) {
+   const f = h.feet, low = B.low, acc = ACC[h.deck] || SEA, c = B.cells, X = (h.box[0] + h.box[3] + 1) / 2, Z = (h.box[2] + h.box[5] + 1) / 2, R1 = (h.box[3] - h.box[0] + 1) / 2 + 1;
+   const open = (a, r, y) => !c.solid(floor(X + cos(a) * r), floor(y), floor(Z + sin(a) * r));
+@@ -419,7 +441,7 @@ function* longThroat(B, h) {
+   }
+   const nr = max(16, 8 * round(TAU * R / (low ? 5.8 : 3.15) / 8)), flip = [[-1, 0, 0], UP, [0, 0, -1]], [slot, wide1, under1, high] = RACKS, crown = max(...top), Tt = [0, 0, 1];
+   B.glow = acc; B.amb = 0.025;
+-  for (let i = 0; i < nr; i++) { const a = (i + 0.5) / nr * TAU, r = R + (i % 2 ? 0.8 : -0.8); if (i % 4 < 3 || !low) B.lamp([X + cos(a) * r, f + 3.1, Z + sin(a) * r], 2.2, i % 4 ? 0.5 : 1.0); }
++  for (let i = 0; i < nr; i++) { const a = (i + 0.5) / nr * TAU, r = R + (i % 2 ? 0.8 : -0.8); if (i % 4 < 3 || !low) B.lamp([X + cos(a) * r, f + 3.1, Z + sin(a) * r], 2.2, i % 4 ? 0.5 : 1.0); if (i % 2) for (const g of [-1.2, 1.2]) B.lamp([X + cos(a) * (R + g), f + 4.9, Z + sin(a) * (R + g)], 1.7, 0.45); }
+   yield;
+   // the wall's face nearest to a bearing (its middle, the way it looks: along x or z, the round being laid in blocks), where it stands unbroken from the floor to 4 m
+   const face = (a, g) => {
+@@ -438,37 +460,48 @@ function* longThroat(B, h) {
+     return best;
+   };
+   // where the parts stand, for the ring's outer half and, the same turned round, its inner one
+-  const at = { leg: [], haunch: [], saddle: [], comb: [] }, half = (g) => (g ? [[1, 0, 0], UP, Tt] : flip);
++  const EDGE = wide1 + 0.22, BEAM = high - 0.12, at = { leg: [], saddle: [], comb: [] }, fans = [[], []], half = (g) => (g ? [[1, 0, 0], UP, Tt] : flip);
+   for (let i = 0; i < nr; i++) {
+     const a = i / nr * TAU; at.comb.push(spoke([X, Z], a, f).multiply(mat([R, 0, 0])));
+     for (const g of [0, 1]) {
+       const v = face(a, g); at.saddle.push(spoke([X, Z], a, f).multiply(mat([R, 0, 0], half(g)))); if (!v) continue;
+-      const d = abs(v.r - R) - wide1, w = v.n.map((q) => -q); if (d > 0.12) { const m = spoke([X, Z], v.a, f).multiply(mat([v.r, 0, 0], half(g), [d, 1, 1])); m.g = g; m.b = v.a; m.r = v.r; at.haunch.push(m); }
++      const w = v.n.map((q) => -q); if (abs(v.r - R) > EDGE + 0.12) fans[g].push({ a: v.a, d: abs(v.r - R), g: g ? 1 : -1 });
+       at.leg.push(mat([v.x, f, v.z], [w, UP, cross(w, UP)])); if (i % 2 === 0) slit(B, [v.x + v.n[0] * 0.27, f + 0.35, v.z + v.n[2] * 0.27], 0.7, v.n, acc, i % 4 ? 0.5 : 0.95);
+     }
+     if (i % 4 === 3) yield;
+   }
+-  // a leg flat against the wall; the haunch: a web standing out from the wall with a flange along its edge, a metre deep and drawn in to the depth there is; the saddle's half; the comb
+-  const WEB = [[-0.25, 0.12, 0.25], [0.62, 0.07, 0.5], [0.82, 0.24, 0.8], [1, 0.08, 1], [1, -0.08, 1], [0.82, -0.24, 0.8], [0.62, -0.07, 0.5], [-0.25, -0.12, 0.25]], op = { sec: RIB, open: true, col: acc };
+-  yield* B.module('leg', at.leg, function* (b) { hose(b, 'cart', [[-0.125, 0, 0], [-0.125, 3.1, 0]], (t) => [0.12, 0.18 * (1 + 0.5 * smooth(0.14, 0, t))], 5, [0, 0, -1], op);
+-    drum(b, 'bone', [-0.13, 3, 0], UP, [0, 0, -1], [0.14, 0.24], 0.2, { col: acc, low: true }); yield; });
+-  const held = yield* B.module('haunch', at.haunch, function* (b) {
+-    const Y = low ? [[3.02, 0.3, 0.5], [3.9, 0.92, 1], [crown - 0.9, 0.95, 0.5]] : [[3.02, 0.3, 0.5], [3.35, 0.56, 0.8], [3.95, 0.92, 1], [4.7, 1, 0.9], [crown - 0.9, 0.93, 0.4]];
+-    b.skin('cart', Y.length, 8, (i, j) => [-WEB[j][0] * (WEB[j][0] < 0 ? 1 : Y[i][1]), Y[i][0], WEB[j][1] * (0.75 + 0.5 * Y[i][1]), WEB[j][2] * Y[i][2]], { flip: true, col: acc }); yield;
+-  });
+-  yield* B.module('saddle', at.saddle, function* (b) { b.loft('cart', rail([[1.05, high + 0.15, 0], [0.5, high + 0.13, 0], [-0.02, crown - 0.16, 0]], [0, 0, -1]), RIB, (t) => [0.12, 0.26 - 0.06 * t], { open: true, col: acc, ao: (i) => (i < 1 ? 0.5 : 1) }); yield; });
+-  const foot = under1 - 0.02, thin = slot - 0.012, P = [[crown, 0.34, 0.5]], nc = low ? 2 : 4;
++  // a leg flat against the wall with a capital of bone; from it three ribs fan out, lean in along the racks' flank and carry a beam that follows both streams round the ring;
++  // over the racks the saddles, half and half, to a keel
++  const op = { sec: RIB, open: true, col: acc };
++  yield* B.module('leg', at.leg, function* (b) {
++    hose(b, 'cart', [[-0.125, 0, 0], [-0.125, 3.02, 0]], (t) => [0.12, 0.18 * (1 + 0.5 * smooth(0.14, 0, t))], 1.02, [0, 0, -1], op); yield;
++    drum(b, 'bone', [-0.13, 2.98, 0], UP, [0, 0, -1], [0.14, 0.25], 0.22, { col: acc, low: true }); yield; });
++  const held = new Set();
++  for (const l of fans) for (const q of l) {
++    const pt = (r, y, t) => { const b = q.a + t / R; return [X + cos(b) * (R + q.g * r), f + y, Z + sin(b) * (R + q.g * r)]; }, side = [-sin(q.a), 0, cos(q.a)]; q.pt = pt;
++    for (const j of low ? [0] : [0, -1, 1]) {
++      const P = curve([pt(q.d - 0.13, 3, 0.04 * j), pt(q.d - 0.18, 3.65, 0.12 * j), pt(lerp(q.d, EDGE, 0.5), 4.55, 0.48 * j), pt(EDGE + 0.1, 5.3, 0.95 * j), pt(EDGE, BEAM, 1.32 * j)], low ? 4 : 6);
++      if (rib(B, j ? 'chitin' : 'cart', P, j ? 0.05 : 0.085, j ? 0.075 : 0.1, side, { sec: S5, e0: 1.2, e1: 0.8, col: acc }) && !j) held.add(q);
++      if (due(B)) yield;
++    }
++    if (held.has(q)) { drum(B, 'bone', pt(EDGE, BEAM, 0), side, UP, 0.14, 0.2, { col: acc, low: true }); if (due(B)) yield; }
++  }
++  for (const l of fans) { if (l.length < 2) continue; const P = l.map((q) => (held.has(q) ? q.pt(EDGE, BEAM, 0) : null)); P.push(P[0]); yield* strung(B, P, 0, 0.09, 4, (Q) => B.loft('bone', rail(Q, UP), S5, 0.075, { col: acc, ao: 0.8 })); }
++  const yc = crown - 0.14; yield* B.module('saddle', at.saddle, function* (b) { b.loft('cart', rail([[1.02, high + 0.13, 0], [0.88, lerp(high + 0.13, yc, 0.5), 0], [0.55, lerp(high + 0.13, yc, 0.86), 0], [-0.02, yc, 0]], [0, 0, -1]), RIB, [0.1, 0.17], { open: true, col: acc, ao: (i) => (i < 1 ? 0.5 : 1) }); yield; });
++  const ridge = at.comb.map((q) => { const e = q.elements, y = c.top(floor(e[12]), floor(e[14]), h.box[4], f + 2); return y === y && y - f > crown - 0.1 ? [e[12], f + crown - 0.09, e[14]] : null; }); ridge.push(ridge[0]);
++  yield* strung(B, ridge, 0, 0.07, 4, (Q) => B.loft('bone', rail(Q, UP), S5, [0.1, 0.075], { col: acc, ao: 0.8 }));
++  const foot = under1 - 0.02, thin = slot - 0.004, P = [[crown, 0.34, 0.5]], nc = low ? 2 : 4;
+   for (let i = 0; i < nc; i++) { const y = lerp(crown - 0.6, foot + 0.5, i / (nc - 1)), v = lerp(0.32, 0.18, i / (nc - 1)); P.push([y + 0.22, v * 0.32, 0.55], [y, v, 1]); } P.push([foot, 0.03, 1]);
+   const stand = yield* B.module('comb', at.comb, function* (b) { b.loft('bone', rail(P.map((q) => [0, q[0], 0]), [0, 0, 1]), [[1, 0, 1], [0, 1, 0.8], [-1, 0, 1], [0, -1, 0.8]], (t, i) => [thin, P[i][1]], { col: acc, ao: (i) => P[i][2] }); yield; }, { whole: true });
+   for (const q of stand) { const M = under(B, q); M.loft('glow', rail([[0, foot - 0.13, 0], [0, foot + 0.02, 0]], Tt), S4, 0.036, { col: acc, gi: 1 }); sheet(M, 'glowSoft', [0, foot - 0.06, 0], [1, 0, 0], UP, 0.4, 0.4, acc, 0.6); }
+   yield;
+   // from foot to foot a cable with the thread of light under it; a cable along either wall, through the haunches
+-  const own = (l) => new Set(l.map((q) => q.from || q)), up = own(stand), hung = own(held), M4 = at.comb.map((q) => (up.has(q) ? [q.elements[12], f, q.elements[14]] : null)); M4.push(M4[0]);
++  const own = (l) => new Set(l.map((q) => q.from || q)), up = own(stand), M4 = at.comb.map((q) => (up.has(q) ? [q.elements[12], f, q.elements[14]] : null)); M4.push(M4[0]);
+   const high_ = (y) => M4.map((q) => q && [q[0], f + y, q[2]]), step = TAU / nr * R;
+   yield* strung(B, high_(foot - 0.09), 0.07, 0.05, 4, (P) => B.loft('chitin', rail(P, UP), S4, 0.042, { col: acc, ao: 0.8 }));
+   yield* strung(B, high_(foot - 0.14), 0.07, 0.03, 6, (P, i) => { const F = rail(P, UP); B.loft('vein:' + (h.deck | 0), F, S4, 0.026, { t: (k) => i * step + F.s[k] }); });
+   for (const g of [0, 1]) {
+-    const P = at.haunch.filter((q) => q.g === g).map((q) => { const r = R + (g ? 1 : -1) * max(wide1 + 0.1, abs(q.r - R) - 0.34); return hung.has(q) ? [X + cos(q.b) * r, f + 3.44, Z + sin(q.b) * r] : null; }); if (P.length < 2) continue; P.push(P[0]);
++    const P = fans[g].map((q) => (held.has(q) ? q.pt(q.d - 0.2, 3.42, 0) : null)); if (P.length < 2) continue; P.push(P[0]);
+     yield* strung(B, P, 0.1, 0.09, 4, (Q) => B.loft('chitin', rail(Q, UP), S4, 0.075, { col: acc, ao: 0.6 }));
+   }
+   // over the wheels the rails turn back on: the bearing, held off the vault by six arms, a ring of light round it
+@@ -772,8 +805,7 @@ function* paddock(B, h) {
+   for (const [name, r, y, w, p] of [['bone', 1.95, yt - 0.3, [0.2, 0.26], 0.4], ['chitin', 2.5, yt - 0.42, [0.1, 0.13], 0.5]]) for (let q = 0; q < 8; q++) { const P = []; for (let i = 0; i <= 4; i++) { const a = (q + i / 4) / 8 * TAU; P.push([X + cos(a) * r, y, Z + sin(a) * r]); } hose(B, name, P, w, p, UP, { col }); if (due(B)) yield; }
+   for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU, U = under(B, spoke([X, Z], a)); blade(U, 'bone', [1.82, yt - 0.35, 0], [1.3, yt - 0.85, 0], 0.13, 0.03, 0.07, T, { bow: 0.05, n: 2, col }); }
+   // the day itself: a shaft of it to the floor, and the pool it makes there
+-  B.shaft([X, yt + 0.6, Z], 1.7, 12.5, col, 0.55, 3); B.shaft([X, yt + 0.6, Z], 0.9, 10.5, [0.86, 0.94, 1], 0.5, 2);
+-  for (const a of [0.3, 1.35, 2.4]) sheet(B, 'haze', [X, f + 5, Z], [cos(a), 0, sin(a)], UP, 1.9, 6.6, col, 0.5);
++  beam(B, 'glowSoft', X, Z, 1.7, yt + 0.6, f - 1.9, col, 0.55, 3); beam(B, 'glowSoft', X, Z, 0.9, yt + 0.6, f + 0.1, [0.86, 0.94, 1], 0.5, 2); beam(B, 'haze', X, Z, 1.9, yt + 0.6, f - 3, col, 0.5, 3);
+   for (const [r, k] of [[1.5, 0.8], [3.4, 0.7]]) sheet(B, 'glowSoft', [X, f + 0.05, Z], [1, 0, 0], T, r, r, col, k);
+ }
+ function* lightShaft(B, h) {
+@@ -782,14 +814,20 @@ function* lightShaft(B, h) {
+   B.glow = col; B.amb = 0.05; B.lamp([X, y1 + 0.7, Z], 3.5, 2.2);
+   for (let y = y0 + 0.5; y < y1 + 1; y += 1) for (let k = 0; k < 4; k++) { const a = k * PI / 2, U = under(B, spoke([X, Z], a)); hose(U, 'bone', [[hw - 0.12, y, -hw], [hw - 0.12, y, hw]], [0.12, 0.16], 0.25, UP, { col }); if (due(B)) yield; }
+   for (let k = 0; k < 4; k++) { const a = (k + 0.5) * PI / 2, U = under(B, spoke([X, Z], a)); hose(U, 'chitin', [[hw * 1.3, y0, 0], [hw * 1.3, y1 + 0.95, 0]], 0.15, 0.3, [0, 0, 1], { col }); }
+-  B.shaft([X, y1 + 0.9, Z], 1, 7, [0.86, 0.94, 1], 0.5, 2);
++  beam(B, 'glowSoft', X, Z, 0.95, y1 + 0.9, y0, [0.86, 0.94, 1], 0.5, 2);
+ }
+ paddock.free = lightShaft.free = true;
+ 
+ // ------------------------------------------------------------------------------------------------- the table
++// what two machines take beyond their blocks: the Choir Lung's hoses, from its foot to the seats round it; a throatway's own bars in the rail
++function bodies(B, h) {
++  const c = h.cells;
++  for (const l of B.devs ? B.devs('lung') : []) for (const d of c.dev) if (d[1] === l[1] && hypot(d[0] + 0.5 - AXIS[0], d[2] + 0.5 - AXIS[1]) < 9) B.mask.rod([AXIS[0], l[1] + 2.2, AXIS[1]], [d[0] + 0.5, l[1] + 1.5, d[2] + 0.5], 0.4, WHY.DEVICE);
++  for (const t of B.devs ? B.devs('throatway') : []) for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (c.at(t[0] + x, t[1], t[2] + z) === CLS.BARS) B.mask.box(t[0] + x, t[1], t[2] + z, t[0] + x + 1, t[1] + 2, t[2] + z + 1, WHY.DEVICE);
++}
+ // (a rib or a rail may clasp a thin main: only the capsules' own line, by far the widest, keeps its room)
+ function clasped(fn) {
+-  const g = function* (B, h) { for (const L of B.mask.S.values()) for (const s of L) if (s.why === WHY.RUN && s.r2 < 1) s.r2 = -1; if (B.low) B.vmax = Infinity; yield* fn(B, h); };       // (the cheap level: everything of a hall in one draw)
++  const g = function* (B, h) { bodies(B, h); for (const L of B.mask.S.values()) for (const s of L) if (s.why === WHY.RUN && s.r2 < 1) s.r2 = -1; if (B.low) B.vmax = Infinity; yield* fn(B, h); };       // (the cheap level: everything of a hall in one draw)
+   return Object.assign(g, fn);
+ }
+ export const GREAT = {

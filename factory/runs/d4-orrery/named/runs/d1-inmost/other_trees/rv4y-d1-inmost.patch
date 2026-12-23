@@ -1,0 +1,2304 @@
+# worktree rv4y-d1-inmost on 5216302ca6e1ce06eb32f2eada2270542d721ecd
+diff --git a/docs/hollow-kinds/inmost.md b/docs/hollow-kinds/inmost.md
+index b522fab3..19b621a1 100644
+--- a/docs/hollow-kinds/inmost.md
++++ b/docs/hollow-kinds/inmost.md
+@@ -1,45 +1,107 @@
+ # Inmost Heart (`inmost`)
+ 
+-Status: planned, wave D1 (WP-D1.1). Its row (`sentient/hollow/kspec/inmost.py`) is a stub with `live=False`: no hive
+-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
+-page with how it works.
+-
+ The Hollow call it Ithouveth-Ohm, "the heart within the heart".
+ 
+ ## What it is
+ 
+-The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at the root of its
+-chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is afraid the whole hive
+-stirs.
+-
+-The hive's great heart pumps warm amber sap through every wall - the heat main that carries the engine deck's waste heat
+-up to every process - and it beats with a woman's pulse. She reclines on a rigid ribbed bone couch at the root of its
+-inner chamber - a chamber that reads as a heart's, with valves, chordae drawn taut like cables and trabecular ribs, and
+-nothing closing round her; outside, glistening red-black flesh bound in chitin bands and veined with green arteries
+-contracts at her pulse, bulges travel along the conduits through the decks, and the beat is heard on every deck, louder
+-toward the centre. Through its beat her state becomes the hive's: a steady, calm pulse pumps strongest (warm processes)
+-and makes a slow, patient hive; fear makes the beat flutter - less heat delivered - and the whole hive quick and
+-sharp-eared. So the hive's interest is her rest: she is the best-kept woman in the factory. Holding calm on purpose when
+-the alarm sounds is resistance that slows every unit. The Cantor rotates her by a handover (the heart idles on its own
+-beat for a minute); lifted out without one, the heart stops: every unit freezes for a few seconds, then the hive
+-stumbles until a new heart beats - and a new woman is seated only when one passes the full gate (rested, fed, warm,
+-nerve 0.5, held two days); meanwhile the comfort lamps keep the wards warm.
++The hive's great heart, hung in the Vital Column in the middle of deck 2. It drives the heat main: warm amber sap that
++carries the engine deck's waste heat to every hall that works warm. It beats with a woman's pulse. She reclines on a
++rigid ribbed bone couch that stands in the heart's open valve, the front of it out before the wall, dressed, her feet on a
++rest and her wrists in two soft bands that only read her pulse. Seen from the side her whole body is in front of the wall,
++and nothing closes round her.
++
++So her state becomes the hive's. A calm, rested woman gives a full, slow pulse: warm halls and patient units. A
++frightened one makes the beat flutter: less warmth, and quicker, sharper-eared units. The hive's interest is therefore
++her rest, and she is the best kept woman in the factory. Holding calm on purpose while the alarm sounds is resistance.
+ 
+ ## Where and how
+ 
+-* **Place:** deck 2 (the Sanguine Works): the middle of the Vital Column: a heart of flesh about 6 wide and 7 high in
+-  the column, its bulk dropping into deck 3; railed landings on decks 2 and 3 look into it; its conduits run up to the
+-  Lung and down to the engine halls.
+-* **Places and pose:** 1, reclined (on a ribbed bone couch at the chamber's root, arms at her sides, wrists in soft
+-  pulse-cuffs that only read her pulse).
+-* **Tended by:** the Cantor (chooses her; guards the column when the alarm is high), Wrights (bleed the main back,
+-  restart the muscle), Keepers (keep her rested, fed and warm).
++* **Place:** the middle of the Vital Column on deck 2. The landings of decks 2 and 3 look onto it, and each has a console.
++* **Place and pose:** 1, `inmost`: reclined, forearms on the arms of the couch, feet on the rest. She faces the landing.
++* **The model:** an askew heart of muscle about 6 wide and 7 high, bound in chitin bands on a keel of vertebrae; four
++  vessels from its crown into the deck above, and eight cable stays from its bands to the shaft.
++* **The open valve:** an angular frame of bone about 2.4 wide and 2.6 high with three pointed cusps and bolts, the bands of
++  the heart clamped into it. Its three stiff leaves are folded back on chitin hinges like doors. The couch stands in the
++  valve's frame on a bracket of vertebrae that runs to the landing, braced to the keel. Behind it is a shallow, rigid, dark
++  back wall with bone ribs, and the chordae: taut cables from a bar on that wall to the cusps, two of them to her cuffs. A
++  bead of light runs from her wrists along each before the stroke.
++* **The rest:** a branch of the main arches over the gap to the console on the landing, and a front of light goes down the
++  arteries with every beat.
++
++## What moves it
++
++* **Flow** eases (30 s) toward `0.4 + 0.6 x the deck's calm x (1 - her fear) x how rested she is`.
++* **Temper** eases (120 s) toward `0.2 + 0.4 x (her fear + the alarm) x (1 - 0.7 x her hold)`. Sentinels hear at
++  `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
++* Both are in closed form, and a long step out of the world is cut at whatever falls due inside it (she comes, she is set
++  down, the muscle takes up her beat, the main runs full, a Keeper's visit), so it equals many short ones.
++* Its conduit gives light cells: 0.125 a game hour x flow. The one in the tray is seen: it rises out of the
++  socket on the console when it is full, and is lifted off when it is taken.
++* **It idles for her** at flow 0.25, and gives no cells, while she is worn out (energy under 0.3, until 0.35) or her body
++  is failing. It goes on reading her: the beat, the temper and the panel stay true to her.
++
++## Her stay
++
++* **In:** only through the full gate: rested, fed, warm, nerve 0.5 or more, held two days.
++* **Session:** at most 12 game hours, or until the Cantor hands her over. Two game hours of high fear also ask for it.
++* **A handover:** the muscle beats alone at 40 a minute for 60 s and flow eases toward 0.25, until the next woman is in.
++* **Taken out by anyone or anything else**, also while a Keeper is on the way to her, and also when her own
++  body fails and the hive's floor lays her in a cradle: the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths
++  and then decide more slowly (x1.2) for a game hour, and the alarm rises if someone lifted her out. No captive is touched by it. The comfort lamps warm the
++  wards. Nobody is laid here "at once": the next woman passes the same gate.
++* **After a stop** a Wright braces the muscle, or in half a game hour it takes up the new pulse by itself.
++
++## Who tends it
++
++| chore | caste | when | at |
++|---|---|---|---|
++| `keep` | Keeper | 4 game hours since the last visit | the console: water and gel sent within her reach, a blanket over the rest |
++| `bleed` | Wright | the main frothing or bled | the air cock's wheel on the console |
++| `restart` | Wright | she is in and the muscle has not taken up her beat | the console, leaning in between its horns |
++
++A unit's hand works at these points of the machine, never on her.
++
++## The panel
++
++* **Held:** her pulse as a wave and a gauge, what moves the heart (calm, fear, rest), her will, the session's clock.
++* **Machine:** the heat main as a flow chart, the four valves, flow over the last minute and ahead, the main's state.
++* **Hive:** heat on each deck, the temper and where it is going, her care and the gate for the next heart.
++
++| verb | class | what it does |
++|---|---|---|
++| `speak` | care | four phrases; she hears a person's voice and is less afraid |
++| `cut` | release | "Lift her out of the heart", a 3 s hold: the heart stops with her |
++| `free` | release | the framework's way out, the same and at the same cost |
++| `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: flow 0.2 at most for 2 game hours, or until a Wright mends it |
++| `tap` | loot | one light cell, once a day: the one standing in the console's socket, else one drawn up out of the hive's battery; refused while the battery is down to what the care of the wards needs |
++| dial `warm` | care | the couch 36.6 to 36.9 C, up only: her fear and her stress ebb a little sooner |
++
++Looks: the artery glow, how loud its beat is, and three presets (Hive, Deep, Quiet). There is no lock.
++
++## Her mind
++
++| mode | reads as | she |
++|---|---|---|
++| `rest` | calm | lies still and lets it follow her |
++| `hold` | resisting | only with the alarm in her wrists: keeps her breath slow on purpose; the only will flag, and what it keeps off the temper is on the panel |
++| `flutter` | urgent | hears her own fear come back from the walls |
++| `drift` | quiet | half asleep to the beat |
++| `listen` | calm | works out what it does after she does something |
++| `despair` | the common one | |
++
++Events: `alarm` (it reaches her through the bands), `handover` (the couch was still warm), `phrase`. Lines are in
++`sentient/hollow/klines/inmost.py` under `inmost.<mode or event>`.
++
++## Light and sound
++
++`hollow_heart` fx with `what` = `stop`, `shock` (her fear crosses 0.6), `restart` or `handover`. The ambient record adds
++`bpm` and `steady`, and the renderer's `sig` gives the walls and conduits the beat, so the whole hall moves with her
++pulse. Glows ease and never strobe: the arteries stop swelling with the beat once it is fast.
+ 
+ ## What it never does
+ 
+-Nothing is shown or done to frighten her - the hive gains most when she is calm, so its interest is her rest; she rests
+-on a rigid bone couch and nothing closes round her (no sac, no sling); sessions at most 12 game hours, ended by a
+-handover; the heart-shock is bounded (seconds of freeze, an hour of slower decisions) and touches no captive.
++Nothing is shown or done to frighten her. Nothing is done to her body: the bands read a pulse. The valve's leaves never close.
++She is an adult, always. The shock of a stop falls on the hive alone.
+ 
+ ## The row
+ 
+@@ -56,19 +118,20 @@ handover; the heart-shock is bounded (seconds of freeze, an hour of slower decis
+ | holds | a tray of lumen 1 |
+ | wanted most by | the choir doctrine |
+ 
+-How the rates are read: flow and temper at their full; it moves the engine deck's waste heat and uses none.
++How the rates are read: flow and temper at their full, lumen at flow 1; it moves the engine deck's waste heat and uses none.
+ 
+ The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+ 
+ | key | step | what it says |
+ |---|---|---|
+-| `bpm` | 2 | the beat, 40..140 |
++| `bpm` | 2 | the beat, 40..140; 0 while it is stopped |
+ | `fl` | 0.05 | flow, 0..1 |
+ | `tp` | 0.05 | temper, 0..1 |
+ | `ho` | 0 | a handover |
+ | `stop` | 0 | stopped |
+ | `bleed` | 0 | the main bled |
++| `cell` | 0 | a full light cell stands in the console's socket |
+ 
+ Its files: `sentient/hollow/kspec/inmost.py`, `sentient/hollow/dev_inmost.py`, `sentient/hollow/klines/inmost.py`,
+-`web/js/hollow/kind_inmost.js`, `web/js/hollow/pose_inmost.js`, `tests/kinds/inmost.py`. The design: plan.md WP-D1.1,
+-controls.md 4.2.8, client_arch.md 6.20, integration.md 2.1-2.3 (docs/factory-design/design/).
++`web/js/hollow/kind_inmost.js`, `web/js/hollow/pose_inmost.js`, `tests/kinds/inmost.py`. Its checks:
++`python3 -B tests/test_hollow_kind.py --kind inmost`.
+diff --git a/sentient/hollow/dev_inmost.py b/sentient/hollow/dev_inmost.py
+index de02563f..edfa3035 100644
+--- a/sentient/hollow/dev_inmost.py
++++ b/sentient/hollow/dev_inmost.py
+@@ -1,11 +1,589 @@
+-"""The Inmost Heart (docs/hollow-kinds/inmost.md; WP-D1.1): a stub.  Its row, kspec/inmost.py, is not live, so no hive
+-builds one; this module only registers the bones every kind starts from, so that the devices and the registry name
+-the same kinds.  The package writes the kind here and sets its row live."""
++"""The Inmost Heart (WP-D1.1; economy_minds.md 2.2 and 5.7, controls.md 4.2.8, audit A3, A8, F1(3)): the hive's heart, and the
++woman on the ribbed bone couch in its open valve whose pulse it keeps.
++
++What she is to it.  Two soft cuffs read the pulse at her wrists, and the heart beats when hers does.  Calm, fearless and rested
++she moves the engine deck's heat to every hall (the line `flow`); her fear and the alarm she hears sharpen every one of the
++Hollow's own (the line `temper`).  When she hears the alarm and holds her calm on purpose (her will, `hold`), the hive stays slow.
++
++    flow   -> 0.4 + 0.6 x calm x (1 - her fear) x how rested she is        (30 clock s)
++    temper -> 0.2 + 0.4 x (her fear + the alarm) x (1 - 0.7 hold)          (120 clock s)
++    empty:    flow 0.25 for 60 clock s after a handover, else 0.1 (cantor.heart_flow); temper falls to its rest
++    eased:    flow 0.25 and no cells while she is worn out (the row's stop) or her body is failing (the vital floor); her pulse,
++              her fear and her will are read all the while
++
++The two lines are this device's own numbers, kept in closed form in proc (`flow`, `temper`) and written to the ledger's lines after
++each settle: the settle knows neither her fear nor her will (needs.md).  A line a sabotage holds down is left where it is held.
++One long step is cut at every event that falls inside it (she comes, she is set down, the muscle takes up her beat, the main runs
++full again, a Keeper's visit): it ends where as many short ones do.
++
++A stop (she is lifted out with no handover arranged) goes through cantor.heart_stop: the hive freezes, stumbles, and the next woman
++is chosen through the full gate or not at all.  When she lies there the muscle does not take up her beat at once: a Wright braces it
++(`restart`), or it finds the beat itself after half a game hour.  Till then it idles.
++
++Nothing here draws anything from her or moves her body: she is kept fed, warm and rested, because the hive cannot do without it."""
++import math
++
++from ..core.rng import clamp
++from . import alarm as AL
++from . import cantor as CANTOR
++from . import economy as ECO
++from . import kindspec as KS
++from . import logistics as LG
++from . import panel as P
++from . import panel_math as PM
++from . import panel_text as T
+ from .dev_basic import from_spec
+-from .devices import Kind, register
++from .dev_cradle import every, f_, fear_of, fx, has_caste, med_of, shown, sm_med, unseen
++from .devices import HELD_BOUND, Kind, hive_hand, register
++from .panel import Alarm, ArgSpec, Cos, Dial, Seq, Step, Verb
++from .panel import Wd as W
++
++GH = PM.GAME_HOUR                       # 50 clock seconds
++DAY = 24.0 * GH
++FLOW_TAU, TEMPER_TAU = 30.0, 120.0      # economy_minds.md 2.2
++HOLD_K, HOLD_BG = 0.7, 0.2              # what a full hold keeps off the temper's rise (the row's reads and bg)
++IDLE_FLOW, STOP_FLOW, REST_TEMPER = 0.25, 0.1, 0.2
++IDLE_BPM = 40.0                         # the muscle's own slow beat (a handover; a new heart not yet taken up)
++CALM_LO, CALM_HI = 55.0, 90.0           # the band the hive wants her pulse in
++FLUTTER_ON, FLUTTER_OFF = 0.6, 0.45     # her fear at which the beat flutters, and steadies again
++FEAR_H = 0.7                            # over this her fear counts toward her relief (the row's exit: 2 game hours)
++ALARM_ON, ALARM_OFF = 0.3, 0.15         # the alarm as it reaches her through the cuffs
++FROTH_S = 8.0                           # an open air cock froths the main in this long
++BLED_S = 2.0 * GH                       # and a bled main carries little for this long
++FOUND_S = 0.5 * GH                      # after a stop the muscle takes up a new pulse by itself in this long
++STOP_ALARM = 0.30                       # a stopped heart is heard by the whole hive
++KEEP_TO, KEEP_H, KEEP_GEL = 0.2, 4.0, 0.2   # hunger and thirst after a Keeper's visit; due every so many game hours; its gel
++TIRED_ON, TIRED_OFF = 0.3, 0.35         # her energy at the row's stop, where the heart idles for her, and where it asks again
++WARM_LO, WARM_HI = 36.6, 36.9           # the couch's dial: the hive's setting and its cap
++WARM_CALM = 0.003                       # what a fully warmed couch takes off her fear, a share a clock second (stress: half of it)
++AWAY = {"fear": 0.2, "hr": 72.0}        # out of the world nobody sees her fear: a kept, rested woman's, as it stands in the world
++UNSEEN = {"keep": 1.0, "bleed": 1.0}    # game hours until the hive's own do it with nobody near (the row's unseen_h)
++
++
++def _toward(x, want, dtc, tau):
++    return want + (x - want) * math.exp(-max(0.0, dtc) / tau)
++
++
++def _flowed(x, want, dtc, tau, cap=None):
++    """(where a value easing from x to want is after dtc, its sum over dtc), never over `cap`: a 1200 s step moves as much
++    warmth as 1200 one-second steps."""
++    if cap is not None:
++        x = min(x, cap)
++        if want > cap:
++            t = tau * math.log(max(1.0, (want - x) / (want - cap)))       # (when it reaches the cap and stays there)
++            if t < dtc:
++                return cap, _flowed(x, want, t, tau)[1] + cap * (dtc - t)
++    y = _toward(x, want, dtc, tau)
++    return y, want * dtc + tau * (x - y)
++
++
++def _reading(pr):
++    """Her last reading as clean numbers, or None (nobody read yet, or a damaged record)."""
++    h = pr.get("her") if isinstance(pr, dict) else None
++    if not isinstance(h, dict):
++        return None
++    v = [f_(h.get(k), None) for k in ("fear", "rest", "hold", "hr")]
++    if None in v:
++        return None
++    easy = h.get("easy")
++    return {"fear": clamp(v[0]), "rest": clamp(v[1]), "hold": clamp(v[2]), "hr": clamp(v[3], 40.0, 140.0),
++            "easy": easy if easy in ("tired", "failing") else ""}
++
++
++def _socket(dev):
++    """1 when a whole light cell stands in the console's socket (the conduit's tray), else 0."""
++    tray = dev.get("tray")
++    return int(clamp(f_(tray.get("lumen") if isinstance(tray, dict) else 0.0) + 1e-9, 0.0, 1.0))
++
++
++def _floored(n, now):
++    """The vital floor is letting her out of this Heart at this moment (Devices._let_out stamps her, then moves her on to a free
++    cradle with the same word a Keeper's carrying has)."""
++    try:
++        f = n.hollow_floor
++    except AttributeError:                                                # (the floor never touched her, or her record is not loaded)
++        return False
++    return isinstance(f, (list, tuple)) and len(f) >= 2 and f[1] == "inmost" and abs(now - f_(f[0], -1e18)) < 1.0
++
++
++def _given(name):
++    return str(name or "someone").split()[0]
+ 
+ 
+ @register
+ @from_spec
+ class Inmost(Kind):
+     kind = "inmost"
++
++    def st0(self, dev):
++        return {"bpm": 0, "fl": STOP_FLOW, "tp": REST_TEMPER, "ho": 0, "stop": 1, "bleed": 0, "cell": 0}
++
++    def session_s(self, H, hive, dev, slot, med):
++        return PM.INMOST_S
++
++    def body_at(self, dev, slot, n=None):
++        """On the couch before the open valve, on the column's middle line, facing the landing (the seat of kind_inmost.js)."""
++        dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[int(f_(dev.get("f"))) & 3]          # (it faces into the core; she faces back)
++        hub = dev.get("hub")
++        if isinstance(hub, (list, tuple)) and len(hub) == 3:                              # (the column's axis: a corner of the hub's cell)
++            x, y, z = hub[0] + (dx - dz > 0), hub[1], hub[2] + (dx + dz > 0)
++        else:
++            x, y, z = dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] + 0.5
++        return [x - SEAT[1] * dx, y + SEAT[0], z - SEAT[1] * dz], math.atan2(dx, dz)
++
++    # ------------------------------------------------------------------------------------------------ her, as it reads her
++    def _read(self, dev, fear, rest, hold, hr, easy=""):
++        pr = dev.setdefault("proc", {})
++        pr["her"] = {"fear": round(clamp(fear), 4), "rest": round(clamp(rest), 4), "hold": round(clamp(hold), 4),
++                     "hr": round(clamp(hr, 40.0, 140.0), 1), "easy": easy}
++        pr["who"] = 1
++
++    def on_enter(self, H, hive, dev, slot, n, ah, now):
++        pr = dev.setdefault("proc", {})
++        ah.update(fear_h=0.0, fl_on=False, al_on=f_(hive.get("alarm")) >= ALARM_ON)
++        ah["came"] = "handover" if now - f_(pr.get("handover_t"), -1e18) <= 2.0 * CANTOR.HANDOVER_S else ""
++        self._read(dev, fear_of(n), n.body.energy, 0.0, n.body.hr)
++        if ah["came"]:
++            H.devices.log(dev, "handover", name=_given(H.name_of(n.id)))
++
++    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
++        """Her pulse read, and what reaches her through it.  Nothing is done to her body."""
++        energy = f_(n.body.energy, 1.0)
++        was = (_reading(dev.get("proc")) or {}).get("easy")
++        tired = energy < (TIRED_OFF if was == "tired" else TIRED_ON)
++        hold = KS.will(ah, "hold", HOLD_BG) if ah.get("hold") else 0.0
++        return self._listen(H, hive, dev, n, ah, dtc, now, hold, "tired" if tired else "")
++
++    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
++        """Her body is failing: the heart idles (wants) and makes nothing of her, and goes on reading her - a frightened woman's
++        pulse is never shown as a calm one's."""
++        hold = KS.will(ah, "hold", HOLD_BG) if ah.get("hold") else 0.0
++        return self._listen(H, hive, dev, n, ah, dtc, now, hold, "failing")
++
++    def _listen(self, H, hive, dev, n, ah, dtc, now, hold, easy):
++        fear, strain = fear_of(n), f_(med_of(n).get("strain"))
++        self._read(dev, fear, f_(n.body.energy, 1.0) * (1.0 - strain), hold, n.body.hr, easy)
++        ah["fear_h"] = round(f_(ah.get("fear_h")) + dtc / GH, 4) if fear > FEAR_H else 0.0
++        ev = []
++        if ah.get("came") == "handover":
++            ah["came"] = ""
++            ev.append("handover")
++        al = f_(hive.get("alarm"))
++        if al >= ALARM_ON and not ah.get("al_on"):
++            ah["al_on"] = True
++            if every(ah, "alarm", now, 30.0):
++                ev.append("alarm")
++        elif al < ALARM_OFF:
++            ah["al_on"] = False
++        if fear >= FLUTTER_ON and not ah.get("fl_on"):
++            ah["fl_on"] = True
++            if every(ah, "flutter", now, GH):
++                why = "the alarm" if al >= ALARM_ON else "her own fear"
++                H.devices.log(dev, "flutter", 1, why=why)
++                self._fx(H, dev, "shock")
++        elif fear < FLUTTER_OFF:
++            ah["fl_on"] = False
++        return ev
++
++    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
++        self._read_away(dev, sm)
++
++    def _read_away(self, dev, sm):
++        self._read(dev, AWAY["fear"], 1.0 - f_(sm_med(sm).get("strain")), KS.will(None, "hold", HOLD_BG), AWAY["hr"],
++                   "failing" if (sm or {}).get("failing") else "")
++
++    def eco_units(self, hive, dev, res, occ):
++        """The conduit's cells come with the warmth that passes: the row's rate x flow (economy_minds.md 3); none while it idles for her."""
++        if res != "lumen":
++            return None
++        pr = dev.get("proc") or {}
++        her = _reading(pr)
++        idle = pr.get("halt") or (her or {}).get("easy") or all(isinstance(o, dict) and o.get("failing") for o in occ or ())
++        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW))
++
++    # ------------------------------------------------------------------------------------------------------- the machine
++    def wants(self, hive, dev, now):
++        """(flow, temper) the heart is easing toward now."""
++        pr = dev.get("proc") or {}
++        her = _reading(pr) if pr.get("who") else None
++        al = clamp(f_(hive.get("alarm")))
++        if not her or not ECO.running(dev):
++            idle = CANTOR.heart_flow(hive, dev, now)
++            return (STOP_FLOW if idle is None else idle), REST_TEMPER
++        temper = REST_TEMPER + 0.4 * (her["fear"] + al) * (1.0 - HOLD_K * her["hold"])
++        if pr.get("halt") or her["easy"]:
++            return IDLE_FLOW, temper
++        return 0.4 + 0.6 * ECO.level(hive, "calm", dev) * (1.0 - her["fear"]) * her["rest"], temper
++
++    def _stay(self, H, hive, dev, nid, t0, now):
++        """(when she came, when she is set down), both within the step t0..now: the framework opens the cuffs of a woman out of the
++        world HELD_BOUND past her end if nobody has fetched her."""
++        n = H.s.npcs.active.get(nid)
++        sm = H.s.npcs.index.get(nid) or {}
++        if n is not None:
++            came, end = f_((n.d.get("ahold") or {}).get("t"), t0), None
++        else:
++            end = f_((sm.get("taken") or {}).get("end_t"), None)
++            came = t0 if end is None else end - PM.INMOST_S                # (her session is a whole one, or she kept an earlier end)
++        if (dev.get("proc") or {}).get("nid") == nid:
++            came = t0
++        if end is None or any(isinstance(m, dict) and m.get("id") == nid for m in hive.get("moves") or ()):
++            return clamp(came, t0, now), now
++        return clamp(came, t0, now), clamp(end + HELD_BOUND, t0, now)
++
++    def _main_full(self, H, hive, dev, pr, st):
++        """When a bled or open main runs full again: the sap has settled, or a Wright nobody sees has shut the cock."""
++        t = f_(pr.get("bled_until"), -1e18) if st.get("bleed") == 2 else math.inf
++        if st.get("bleed") and unseen(H, dev) and has_caste(H, hive, "wright"):
++            t = min(t, f_(pr.get("cock_t"), -1e18) + UNSEEN["bleed"] * GH)
++        return t
++
++    def work(self, H, hive, dev, dtc, now):
++        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
++        nid = next((x for x in dev.get("occ") or () if x), None)
++        v2, on, t0 = ECO.is_v2(hive), ECO.running(dev), now - max(0.0, f_(dtc))
++        flow, temper = clamp(f_(pr.get("flow"), STOP_FLOW)), clamp(f_(pr.get("temper"), REST_TEMPER))
++        pr["who"] = 1 if nid else 0
++        came, gone = self._stay(H, hive, dev, nid, t0, now) if nid else (now, now)
++        if nid is None:
++            pr.pop("her", None)
++            pr.pop("nid", None)
++            pr.pop("halt_t", None)
++            pr["unkept_h"] = 0.0
++        else:
++            pr["nid"] = nid
++            pr["unkept_h"] = f_(pr.get("unkept_h"))
++            if pr.get("halt"):
++                pr["halt_t"] = round(f_(pr.get("halt_t"), came), 1)       # (from when she lay down, not from the end of this step)
++            if _reading(pr) is None:                                      # (carried in out of the world, not read yet)
++                self._read_away(dev, H.s.npcs.index.get(nid))
++        kept = nid is not None and unseen(H, dev) and has_caste(H, hive, "keeper")
++        cells, t, full = 0.0, t0, KEEP_H + UNSEEN["keep"]
++        while True:
++            # what has come due by now ...
++            if nid and pr.get("halt") and t >= pr["halt_t"] + FOUND_S - 1e-6:
++                self.restart(H, hive, dev, "hive", push=False)            # (the muscle finds her pulse by itself)
++            if st.get("bleed") and t >= self._main_full(H, hive, dev, pr, st) - 1e-6:
++                self.close_main(H, hive, dev, "hive")
++            if kept and pr["unkept_h"] >= full - 1e-6 and ECO.stock_of(hive, "gel") >= KEEP_GEL and self.keep(H, hive, dev, "hive"):
++                ECO.draw(hive, "gel", KEEP_GEL)
++            if t >= now - 1e-9:
++                break
++            # ... then an even stretch, to whatever comes due next
++            here = nid is not None and came - 1e-6 <= t < gone - 1e-6
++            holds = [x for x in ECO._live_holds(hive["eco"], t) if x.get("line") == "flow"] if v2 else []
++            cuts = [came, gone, self._main_full(H, hive, dev, pr, st)] + [f_(x.get("until"), now) for x in holds]
++            if here and pr.get("halt"):
++                cuts.append(pr["halt_t"] + FOUND_S)
++            if here and kept:
++                cuts.append(t + (full - pr["unkept_h"]) * GH)
++            if nid is None:
++                cuts.append(f_(pr.get("handover_t"), -1e18) + CANTOR.HANDOVER_S)
++            b = min([now] + [c for c in cuts if t + 1e-6 < c < now])
++            if here:
++                want_f, want_t = self.wants(hive, dev, now)
++            else:                                                         # (before she came, or after she was set down)
++                idle = CANTOR.heart_flow(hive, dev, b) if nid is None else None
++                want_f, want_t = STOP_FLOW if idle is None else idle, REST_TEMPER
++            caps = [f_(x.get("floor"), 1.0) for x in holds] + ([ECO.SAB_FLOOR["flow"]] if st.get("bleed") == 2 else [])
++            flow, moved = _flowed(flow, want_f, b - t, FLOW_TAU, min(caps) if caps else None)
++            temper = _toward(temper, want_t, b - t, TEMPER_TAU)
++            if here:
++                pr["unkept_h"] = round(pr["unkept_h"] + (b - t) / GH, 6)
++                if on and not pr.get("halt") and not (_reading(pr) or {}).get("easy"):
++                    cells += moved
++            t = b
++        if v2:
++            L = hive["eco"]["line"]
++            L["flow"], L["temper"] = round(clamp(flow), 6), round(clamp(temper), 6)
++            q = KS.field(self.kind, "makes", 2)["lumen"] * ECO.rate(hive, dev) * cells / GH
++            if q > 0:
++                LG.put(hive, "lumen", q, dev)
++        pr["flow"], pr["temper"] = flow, temper
++        self._show(hive, dev, pr, st, nid is not None, now)
++        return shown(dev, KS.field(self.kind, "st", 2))
++
++    def _show(self, hive, dev, pr, st, there, now):
++        idle = CANTOR.heart_flow(hive, dev, now)
++        ho = not there and idle is not None and idle > STOP_FLOW
++        st["ho"] = 1 if ho or (there and pr.get("halt")) else 0
++        st["stop"] = 0 if there or ho else 1
++        her = _reading(pr)
++        hr = her["hr"] if there and her and not pr.get("halt") else IDLE_BPM
++        st["bpm"] = 0 if st["stop"] else int(2 * round(clamp(hr, 40.0, 140.0) / 2.0))
++        fl = ECO.level(hive, "flow") if ECO.is_v2(hive) else pr["flow"]
++        st["cell"] = _socket(dev)
++        st["fl"], st["tp"] = round(fl, 3), round(clamp(pr["temper"]), 3)
++
++    def amb(self, H, hive, dev, rec, now):
++        """The beat in the walls (economy_minds.md 7.5): 0 none, 1 slow, 2 calm, 3 quick, 4 racing; steady 0..1.  Every deck
++        hears it (a kind is asked for its own deck's record alone, so the other two are written here)."""
++        st, her = dev.get("st") or {}, _reading(dev.get("proc")) or {}
++        b = f_(st.get("bpm"), IDLE_BPM)
++        band = 0 if st.get("stop") else 1 if b < CALM_LO else 2 if b <= CALM_HI else 3 if b <= 115 else 4
++        steady = 0.0 if st.get("stop") else round(1.0 - 0.8 * f_(her.get("fear")), 2)
++        every_deck = (hive.get("eco") or {}).get("amb")
++        for r in every_deck if isinstance(every_deck, list) else [rec]:
++            if isinstance(r, dict):
++                r["bpm"], r["steady"] = band, steady
++
++    # -------------------------------------------------------------------------------------- the stop and the handover (5.7)
++    def _fx(self, H, dev, what):
++        hub = dev.get("hub") if isinstance(dev.get("hub"), (list, tuple)) else dev["a"]
++        pos = [hub[0], hub[1] + 1.0, hub[2]]
++        fx(H, {"t": "fx", "kind": "hollow_heart", "pos": pos, "what": what}, pos)
++
++    def on_free(self, H, hive, dev, slot, nid, n, by, how):
++        """Every way out.  Only the hive's own carrying of a woman the Cantor ordered away is a handover.  Its order stands for as
++        long as a Keeper walks to her: if anyone or anything else takes her first (the vital floor too, wherever it lays her), the
++        heart stops, whatever was arranged."""
++        now, pr = H.now(), dev.setdefault("proc", {})
++        pr["who"] = 0
++        pr.pop("her", None)
++        pr["unkept_h"] = 0.0
++        if not ECO.is_v2(hive):
++            return
++        pr.pop("nid", None)
++        rec = CANTOR._cs(hive)["heart"].get(dev.get("id")) or {}
++        if rec.get("released") and how == "transfer" and not _floored(n, now):
++            CANTOR.heart_released(hive, dev, nid, now)
++            dev.setdefault("st", {}).update(ho=1, stop=0, bpm=int(IDLE_BPM))
++            self._fx(H, dev, "handover")
++            return
++        rec.pop("released", None)
++        if CANTOR.heart_stop(H, hive, dev, nid, "cut", now):
++            pr["halt"] = 1
++            pr.pop("halt_t", None)
++            dev.setdefault("st", {}).update(ho=0, stop=1, bpm=0)
++            H.devices.log(dev, "stopped", 2)
++            self._fx(H, dev, "stop")
++            if by is not None and how in ("freed", "rescued"):            # (over the freeing's own 0.35: CONTROLS 4.2.8)
++                AL.raise_alarm(H, hive, "heart", STOP_ALARM, by, nid=nid, pos=list(dev["a"]))
++
++    def session_done(self, H, hive, dev, slot, nid, n, sm, now):
++        CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
++
++    def restart(self, H, hive, dev, by=None, push=True):
++        """A Wright leaning in between the console's horns: the muscle takes up her beat.  Never a player's hand."""
++        pr = dev.setdefault("proc", {})
++        if not hive_hand(H, hive, by) or dev.get("broken") or not any(dev.get("occ") or ()) \
++                or not (pr.get("halt") or not ECO.running(dev)):
++            return False
++        pr.pop("halt", None)
++        pr.pop("halt_t", None)
++        if not ECO.running(dev):
++            on = "on" in (dev.get("st") or {})
++            ECO.resume(dev, by, hive=hive)
++            if not on:
++                dev["st"].pop("on", None)
++        self._fx(H, dev, "restart")
++        if push:
++            H.devices.touch(dev, now=True)
++        return True
++
++    def close_main(self, H, hive, dev, by=None):
++        """A Wright's hand on the air cock: the froth let out, the main full again."""
++        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
++        if not hive_hand(H, hive, by) or not st.get("bleed"):
++            return False
++        ECO.mend(hive, dev, H.now())
++        st["bleed"] = 0
++        pr.pop("bled_until", None)
++        pr.pop("cock_t", None)
++        H.devices.touch(dev)
++        return True
++
++    def keep(self, H, hive, dev, by=None):
++        """A Keeper's visit: water and gel set where she can reach them, a blanket over the rest of the couch."""
++        nid = (dev.get("occ") or [None])[0]
++        if not hive_hand(H, hive, by) or not nid:
++            return False
++        n = H.s.npcs.active.get(nid)
++        if n is not None:
++            n.body.hunger, n.body.thirst = min(n.body.hunger, KEEP_TO), min(n.body.thirst, KEEP_TO)
++        dev.setdefault("proc", {})["unkept_h"] = 0.0
++        return True
++
++    # ------------------------------------------------------------------------------------------------------------ her mind
++    def scores(self, c, d, cm, now):
++        """The calm the hive wants of her, and what else she may do with it.  Holding on against the alarm takes an alarm: in a quiet
++        hive there is nothing to hold down, and she rests, listens, drifts."""
++        hear = bool(cm.get("inmost_al")) or f_((c.get("amb") or {}).get("alarm")) >= ALARM_ON
++        night = 0.15 if c.get("night") else 0.0
++        return {"rest": 0.45 + 0.35 * c["calm"] + 0.2 * c["selfc"] - 0.7 * c["F"] - 0.3 * c["Ag"],
++                "hold": 0.55 + 0.6 * d["resist"] + 0.55 * c["will"] - 0.4 * c["F"] if hear else -1.0,
++                "flutter": 0.9 * d["panic"] + 0.35 * c["F"] + 0.3 * clamp(1.0 - c["held_d"] / GH),        # (the first hour, it races)
++                "drift": 0.6 * c["tired"] + night + 0.2 * d["numb"] - 0.5 * c["F"] - (0.3 if hear else 0.0),
++                "listen": 0.25 + 0.4 * c["curious"] + 0.25 * c["intellectual"] + 0.2 * c["Cu"] - 0.35 * c["F"]}
++
++    def feel(self, H, n, ah, rt, cm, c, now, dt):
++        cm["inmost_al"] = bool(ah.get("al_on"))                           # (what the cuffs bring her: scores has no hold record)
++        dev = H.devices.get(ah.get("dev"))[1]
++        warm = clamp((f_(P.dial(dev, "warm"), WARM_LO) - WARM_LO) / (WARM_HI - WARM_LO)) if dev else 0.0
++        if warm > 0:                                                      # (a warm place to lie: it only ever takes fear away)
++            k = math.exp(-WARM_CALM * warm * max(0.0, f_(dt)))
++            n.mind.emotions["fear"] = f_(n.mind.emotions.get("fear")) * k
++            n.mind.stress = f_(n.mind.stress) * math.sqrt(k)
++        if c["held_d"] > 6.0 * GH:
++            n.mind.approach("boredom", 0.3, 0.006, None, "the same beat, hour after hour, and it is mine", None, now)
++
++    def body_text(self, n, now):
++        hr = f_(getattr(n.body, "hr", 0.0))
++        s = "The cuffs at your wrists give a little with every beat, and the walls answer. "
++        if hr > CALM_HI:
++            return s + "Your heart is racing, and all round you theirs is racing with it."
++        return s + "You are warm, fed and lying down; your forearms rest on bone. Your heart is slow, and so is theirs."
++
++    # ----------------------------------------------------------------------------------------------------------- the panel
++    def exposure(self, H, hive, dev, slot, n, sm):
++        return {}                                                         # (time alone: the framework adds held_s)
++
++    def lamp(self, H, hive, dev):
++        st = dev.get("st") or {}
++        easy = (_reading(dev.get("proc")) or {}).get("easy")
++        return "stilled" if st.get("stop") else "idling" if st.get("ho") or easy == "tired" else "frothing" if st.get("bleed") else None
++
++    def vals(self, H, hive, dev, slot, n, sm):
++        st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
++        there, her = any(dev.get("occ") or ()), _reading(pr) or {}
++        L = hive["eco"]["line"] if ECO.is_v2(hive) else ECO.LINE0
++        flow, temper = f_(L.get("flow")), f_(L.get("temper"))
++        heat = [clamp(f_(x)) for x in (L["heat"] if isinstance(L.get("heat"), list) else [f_(L.get("heat"))] * 3)]
++        want_f, want_t = self.wants(hive, dev, now) if ECO.is_v2(hive) else (flow, temper)
++        bpm, beat = f_(st.get("bpm"), IDLE_BPM), not st.get("stop")
++        cock = f_(pr.get("cock_t"), now)
++        froth = clamp((now - cock) / FROTH_S) if st.get("bleed") == 1 else 1.0 if st.get("bleed") else 0.0
++        left = max(0.0, f_(pr.get("bled_until")) - now) if st.get("bleed") == 2 else 0.0
++        given = clamp(flow / 0.6)
++        said = ("Nothing beats here. The hive's lamps keep its wards warm." if st.get("stop") else
++                "It beats by itself, slowly, and waits for a pulse." if st.get("ho") else
++                "Her body is failing. It asks nothing of her now, and idles." if her.get("easy") == "failing" else
++                "She is worn out. It idles for her, and wants a rested woman." if her.get("easy") else
++                "It beats when she does." if bpm <= CALM_HI else "Her heart is racing, and the whole hive hears it.")
++        fear, rest, hold = f_(her.get("fear")), f_(her.get("rest"), 1.0), f_(her.get("hold"))
++        tapped = now - f_(pr.get("tap_t"), -1e18) < DAY
++        ah = (n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}
++        t0 = ah.get("t")
++        return {
++            "there": there, "bleed": int(clamp(f_(st.get("bleed")), 0, 2)), "froth": round(froth, 2), "tapped": tapped,
++            "head": [round(flow, 2), round(temper, 2)],
++            "wave": {"hz": round(bpm / 60.0, 2) if beat else 0.0, "amp": round(0.35 + 0.5 * flow, 2) if beat else 0.0, "ph0": 0.0},
++            "bpm": "%d a minute" % bpm if beat else "none",
++            "band": "not beating" if not beat else "slow" if bpm < CALM_LO else "in the calm band" if bpm <= CALM_HI else "over the calm band",
++            "hears": "Sentinels hear at x%.2f" % (1.0 + 0.2 * temper), "decide": "units take x%.2f the time to decide" % (1.2 - 0.4 * temper),
++            "w_calm": round(ECO.level(hive, "calm", dev), 2), "w_nofear": round(1.0 - fear, 2) if her else None,
++            "w_rest": round(rest, 2) if her else None,
++            "hold": round(hold, 2),
++            "holds": "Nobody lies here." if not there else
++                     "No alarm: there is nothing for her to hold down." if f_(hive.get("alarm")) < ALARM_OFF else
++                     "She is keeping her breath slow against the alarm." if hold > 0.4 else
++                     "The alarm is in her wrists, and her pulse goes with it.",
++            "word": said,
++            "main": {"e": {"lift": round(given, 2), "d1": round(heat[0] * given, 2), "d2": round(heat[1] * given, 2),
++                           "d3": round(heat[2] * given, 2), "pulse": round(clamp(bpm / 100.0), 2) if there else 0.0, "cells": round(0.5 * flow, 2)},
++                     "n": {"heart": 2 if st.get("stop") else 1 if st.get("ho") or st.get("bleed") else 0, "her": 0 if bpm <= CALM_HI else 1}},
++            "valves": [round(clamp(flow + 0.25 * math.cos(i * 1.9)), 2) if beat else 0.0 for i in range(4)],
++            "ahead": {"pts": [[i, round(clamp(_toward(flow, want_f, i * GH / 4.0, FLOW_TAU)), 3)] for i in range(0, 9)], "now": 0},
++            "tahead": {"pts": [[i, round(clamp(_toward(temper, want_t, i * GH / 4.0, TEMPER_TAU)), 3)] for i in range(0, 9)], "now": 0},
++            "heat1": round(heat[0], 2), "heat2": round(heat[1], 2), "heat3": round(heat[2], 2),
++            "kept": T.held_words(f_(pr.get("unkept_h")) * GH) if there else "nobody to keep",
++            "lead": "a full gate: rested, fed, warm, steady, two days held",
++            "left": T.held_words(left) if left > 0 else "it runs full",
++            "main_s": "bled" if st.get("bleed") == 2 else "frothing" if st.get("bleed") else "full",
++            "taken": "nobody lies here" if not there else "waiting for the muscle to take up her beat" if pr.get("halt") else
++                     "idling, and only listening to her" if her.get("easy") else "in step with her",
++            "cost": "The heart stops with her: the Hollow freeze for a few breaths, then stumble for an hour. The wards go over to lamps.",
++            "after": "Nobody is laid here in her place until one is rested, fed, warm and steady.",
++            "held_h": round(max(0.0, now - f_(t0, now)) / GH, 2) if there and t0 is not None else None}
++
++    def do_cock(self, H, hive, dev, slot, arg, by, conn):
++        dev["st"]["bleed"] = 1
++        dev.setdefault("proc", {})["cock_t"] = round(H.now(), 2)
++
++    def do_closecock(self, H, hive, dev, slot, arg, by, conn):
++        pr = dev.setdefault("proc", {})
++        dev["st"]["bleed"] = 2
++        pr["bled_until"] = round(H.now() + BLED_S, 1)
++        pr["cock_t"] = round(H.now(), 2)
++
++    def do_tap(self, H, hive, dev, slot, arg, by, conn):
++        """The cell that stands in the console's socket, when a whole one does: the conduit's own tray gives it and the battery
++        keeps what it has.  With the socket empty the act's effect draws one up out of the hive's battery.  Either way the
++        panel offers it only while the battery stands over care's reserve (panel.reserve_ok: it says so itself)."""
++        dev.setdefault("proc", {})["tap_t"] = round(H.now(), 1)
++        if not _socket(dev):
++            return None
++        got = ECO.take_loot(H, hive, dev, "take:tray", by, now=H.now())
++        dev["st"]["cell"] = _socket(dev)
++        return P.Done("You lift the green cell out of its socket, warm.", items=got["items"])
++
++    controls = P.Controls(
++        head=[W.gauge("flow", "Flow", src="fn:head", lo=0, hi=1, dec=2, needles=2, bands=[(0.0, 0.25, 2), (0.25, 0.6, 1), (0.6, 1.0, 0)],
++                      marks=[(0.6, "warmth for every hall", 0)], tip="The thick needle: warmth moved. The thin one: the hive's temper.")],
++        tabs={
++            "held": [
++                W.section("pulse", "Her pulse", [
++                    W.wave("beat", "Her beat", src="fn:wave", shape="beat", scope="slot"),
++                    W.gauge("bpm", "Beats a minute", src="st.bpm", lo=40, hi=140, dec=0, bands=[(40, 55, 1), (55, 90, 0), (90, 140, 1)],
++                            marks=[(55, "calm from", 0), (90, "calm to", 0)]),
++                    W.readout("cuffs", "At the cuffs", rows=[("bpm", "Pulse", "fn:bpm"), ("band", "It is", "fn:band"), ("in", "The heart is", "fn:taken")])]),
++                W.section("moves", "What moves the heart", [
++                    W.bars("why", "Of her and round her", items=[("calm", "Calm", "fn:w_calm"), ("nofear", "No fear", "fn:w_nofear"), ("rest", "Rested", "fn:w_rest")],
++                           tip="The deck's calm, how far she is from fear, how rested she is: the three multiplied give the flow above its floor of 0.4."),
++                    W.meter("hold", "Holding the calm", src="fn:hold", lo=0, hi=1, tip="Hers alone to do: it keeps the hive's temper down when the alarm goes."),
++                    W.note("holds", "Her will", src="fn:holds")]),
++                W.readout("temper", "Temper", rows=[("hears", "Their ears", "fn:hears"), ("decide", "Their wits", "fn:decide")]),
++                W.meter("session", "Session", src="fn:held_h", lo=0, hi=12, dec=1, unit="h", marks=[(11, "the next is chosen", 1), (12, "handover", 1)], scope="slot"),
++                W.dial("warm"), W.phrases("speak"), W.note("cost", "If you lift her out", src="fn:cost"),
++                W.note("after", "And after her", src="fn:after")],
++            "machine": [
++                W.flow("main", "The heat main", src="fn:main",
++                       nodes=[{"id": "eng", "label": "Engine halls", "x": 0.0, "y": 0.75, "kind": "bone"}, {"id": "heart", "label": "Heart", "x": 0.42, "y": 0.5, "kind": "gland"},
++                              {"id": "her", "label": "Her cuffs", "x": 0.42, "y": 0.0, "kind": "bone"}, {"id": "k1", "label": "Deck 1", "x": 1.0, "y": 0.08, "kind": "gland"},
++                              {"id": "k2", "label": "Deck 2", "x": 1.0, "y": 0.42, "kind": "gland"}, {"id": "k3", "label": "Deck 3", "x": 1.0, "y": 0.76, "kind": "gland"},
++                              {"id": "tapn", "label": "Conduit", "x": 0.42, "y": 1.0, "kind": "bone"}],
++                       edges=[{"id": "lift", "a": "eng", "b": "heart", "res": "heat"}, {"id": "pulse", "a": "her", "b": "heart", "res": "nerve"},
++                              {"id": "d1", "a": "heart", "b": "k1", "res": "heat"}, {"id": "d2", "a": "heart", "b": "k2", "res": "heat"},
++                              {"id": "d3", "a": "heart", "b": "k3", "res": "heat"}, {"id": "cells", "a": "heart", "b": "tapn", "res": "power"}]),
++                W.series("valves", "Leaflets of the four valves", n=4, src="fn:valves"),
++                W.spark("fline", "Flow, the last minute", src="line.flow", n=60, every=1.0, marks=[(0.6, "enough", 0)]),
++                W.curve("ahead", "Flow, if nothing changes", src="fn:ahead", xhi=8, yhi=1, xunit="quarter hours", marks=[(0.6, "enough", 0)]),
++                W.lamp("mains", "The main", {"full": ("Full", 0), "frothing": ("Frothing", 1), "bled": ("Bled", 2)}, src="fn:main_s"),
++                W.readout("state", "The muscle", rows=[("w", "It says", "fn:word"), ("l", "Bled for", "fn:left")])],
++            "hive": [
++                W.bars("heat", "Heat on each deck", items=[("d1", "Deck 1", "fn:heat1"), ("d2", "Deck 2", "fn:heat2"), ("d3", "Deck 3", "fn:heat3")]),
++                W.gauge("tgauge", "Temper", src="line.temper", lo=0, hi=1, dec=2, bands=[(0.0, 0.35, 0), (0.35, 0.6, 1), (0.6, 1.0, 2)],
++                        marks=[(0.2, "its rest", 0)]),
++                W.curve("tahead", "Temper, if nothing changes", src="fn:tahead", xhi=8, yhi=1, xunit="quarter hours"),
++                W.readout("care", "Kept for the hive's sake", rows=[("k", "Last water and gel", "fn:kept"), ("g", "The next heart", "fn:lead")])]},
++        dials=[Dial("warm", "Warm the couch", unit="C", hive=WARM_LO, lim=WARM_HI, step=0.1, dir=1, effect="her fear ebbs a little sooner",
++                    tip="A warmer couch: her fear and her stress ebb a little sooner, and the beat with them. Up only.")],
++        verbs=[
++            Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("breathe", "hold", "name", "help"), cd=60.0, cap_gh=6,
++                 when=lambda c: "Nobody lies here." if c.nid is None else None if c.n is not None else "She is beyond your sight."),
++            Verb("cut", "release", on="slot", label="Lift her out of the heart", fx="free", hold=3.0,
++                 tip="The heart stops with her. The Hollow freeze, then stumble for an hour.",
++                 when=lambda c: None if c.nid else "Nobody lies here."),
++            Verb("free", "release", on="slot", label="Open both cuffs, let her out", fx="free", hold=3.0,
++                 tip="The same way out: the heart stops with her."),       # (the framework's own way out, worded and held like it)
++            Verb("cock", "sabotage", label="Open the air cock", hold=1.0, effect="(step)",
++                 when=lambda c: None if not c.v["bleed"] else "The cock is open already." if c.v["bleed"] == 1 else "The main is bled already."),
++            Verb("closecock", "sabotage", label="Close the cock", effect="line_zero:flow:2", alarm=Alarm(found=0.05, noise=("hiss", 0.3)),
++                 when=lambda c: None if c.v["bleed"] == 1 and c.v["froth"] >= 1.0 else "Open the air cock first." if not c.v["bleed"] else
++                 "The main is bled already." if c.v["bleed"] == 2 else "Wait for the sap to froth."),
++            Verb("tap", "loot", label="Tap the conduit", effect="take:lumen_cell:1", tab="machine",
++                 when=lambda c: "Tapped already today." if c.v["tapped"] else None)],
++        seqs=[Seq("bleed", "sabotage", on="device", label="Bleed the main", steps=[
++            Step("cock", done=lambda v: bool(v["bleed"])),
++            Step(None, done=lambda v: v["froth"] >= 1.0, run=lambda v: v["bleed"] == 1 and v["froth"] < 1.0, prog=lambda v: v["froth"], label="The sap froths"),
++            Step("closecock", done=lambda v: v["bleed"] == 2, ready=lambda v: v["bleed"] == 1 and v["froth"] >= 1.0, why="Wait for the sap to froth.")])],
++        hive_verbs=("restart", "retune"), vit=("hr", "bp", "temp", "stress", "energy", "con"),
++        states={"stilled": ("Still", 2), "idling": ("Idling", 1), "frothing": ("Frothing", 1)},
++        cos=[Cos("artery", "color", "Artery glow", "#7aff9a"),
++             Cos("beat", "range", "Beat volume (what you hear)", 0.7, lo=0.0, hi=1.0, step=0.05)],
++        presets={"Hive": {"artery": "#7aff9a", "beat": 0.7}, "Deep": {"artery": "#4ac070", "beat": 0.9}, "Quiet": {"artery": "#6ad08a", "beat": 0.3}},
++        logs={"handover": "A handover: {name} in", "flutter": "The beat fluttered: {why}", "stopped": "The heart stopped"},
++        exposure=("held_s",), procedure=())
++
++
++SEAT = (1.0, 1.8)                       # the couch's top over the hub's floor, and toward the landing from the column's axis (m)
+diff --git a/sentient/hollow/klines/inmost.py b/sentient/hollow/klines/inmost.py
+index 03d7ebaa..011e083b 100644
+--- a/sentient/hollow/klines/inmost.py
++++ b/sentient/hollow/klines/inmost.py
+@@ -1,10 +1,122 @@
+-"""The Inmost Heart's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it, and the
+-panel's answers.  A stub: empty until WP-D1.1 writes them."""
+-
+-LINES = {}
+-THOUGHTS = {}
+-PERSONA = None
+-WORDS = {}
+-PAINS = None
+-DONE = {}
+-LOG = {}
++"""Her words in the Inmost Heart (WP-D1.1).  She is warm, fed and lying down, and it is the worst place she has been: whatever she
++feels, the whole hive does.  A midwinter baker, a drummer's daughter, a shepherd, a woman who never could keep a temper.
++(plain, strong): the strong line swears, or says what she would not say aloud."""
++
++LINES = {
++    "inmost.enter": [
++        ("It's beating. The whole room is beating. Why is it in time with me?", "It's beating. The whole damned room is beating. Why is it in time with me?"),
++        ("Only my wrists? That's all you want? What do my wrists tell you?", "Only my wrists? What the hell do my wrists tell you?"),
++        ("That's a heart. I've dressed enough sheep to know a heart. That's a heart.", "That's a heart. Gods, I've dressed enough sheep. That's a bloody heart."),
++        ("Warm. Why is it warm up here? Nothing in this place is warm.", "Warm. Why the hell is it warm? Nothing down here is warm."),
++        ("You laid me down gently. I trust that less than the claws.", "You laid me down gently. I trust that a damn sight less than the claws."),
++    ],
++    "inmost.rest": [
++        ("In for four. Out for six. My mother got us through a flood on that.", "In for four, out for six. And the devil take whoever's listening."),
++        ("If I'm slow, they're slow. So I'll be a pond. I'll be a flat grey pond.", "I'm slow, they're slow. Fine. I'll be a pond, you bastards."),
++        ("Bread dough does this. Rises, falls. You leave it be and it knows.", "Bread dough does this. Leave it the hell alone and it knows."),
++        ("Somebody on the cold decks is getting warm off me. I'll allow that.", "Some poor soul's getting warm off me. That much I'll bloody well allow."),
++        ("It's a good couch, for a rock. {kin} would sleep anywhere. {kin} would sleep here.", "Good couch, for a damned rock. {kin} could sleep on it."),
++    ],
++    "inmost.hold": [
++        ("No. You can shout all you like out there. I'm not getting up for it.", "No. Shout all you bloody like out there. I'm not getting up for it."),
++        ("Somebody's running. Go on, whoever you are. I'll keep them slow.", "Somebody's running. Run, damn you, run. I'll keep them slow."),
++        ("Four in. Six out. They can't hurry if I don't.", "Four in, six out. The bastards can't hurry if I don't."),
++        ("I drummed for the {town} dancers. I can hold a beat through worse than this.", "I drummed for every drunk in {town}. I can hold a beat through this."),
++        ("You want me frightened. I can feel you wanting it. No.", "You want me frightened. I can feel you wanting it. Go to hell."),
++    ],
++    "inmost.flutter": [
++        ("Too fast - it's too fast - and it's doing it too, listen to it!", "Too fast - gods - and it's doing it too, listen to the damned thing!"),
++        ("I can't slow it down! I can't slow me down!", "I can't slow the bloody thing! I can't slow me!"),
++        ("They're all awake now. That's me. I did that. I woke them.", "They're all awake. Hell, that's me. I woke every one of them."),
++        ("Stop copying me! Stop it! Stop!", "Stop bloody copying me! Stop it! Stop!"),
++        ("I can hear it in the walls. That's my heart. That's mine, give it back!", "That's my heart in the walls. Give it back, damn you, that's mine!"),
++    ],
++    "inmost.drift": [
++        ("...snow on the sill... leave the door, I'll get it...", "...damn dog's on the bed again... leave him..."),
++        ("...one more sack, then home... one more...", "...one more bloody sack, then home..."),
++        ("...is that the mill wheel? So slow today...", "...mill wheel's slow... somebody kick the damned thing..."),
++        ("...mm. Coming. I'm only resting my eyes, {kin}...", "...mm. Hell. Only resting my eyes, {kin}..."),
++    ],
++    "inmost.despair": [
++        ("It would all go cold if I just... stopped minding. I don't know how to stop.", "It'd all go cold if I stopped. Gods help me, I don't know how."),
++        ("They'll never let me go. You don't let go of this.", "They'll never let me go. Who the hell lets go of this?"),
++        ("I used to say it to him. You have my heart. What a thing to have said.", "You have my heart, I used to tell him. Damn. What a thing to have said."),
++        ("Every bad thing they do today, they do warm. Because of me.", "Every rotten thing they do today, they do warm. Because of me."),
++    ],
++    "inmost.listen": [
++        ("There's a little catch in it, just after mine. An echo. It's old, this thing.", "There's a catch, just after mine. It's bloody old, this thing."),
++        ("Lub, and then the long one. That leaflet up there sticks. Hear it?", "That leaflet up there sticks. Hear it? Somebody oil the damned thing."),
++        ("Steps. Four legs, two, four. The two-legged one stops at the rail every time.", "Steps. Four legs, two, four. The two-legged bastard always stops."),
++        ("If I hold my breath it waits. It waits to see what I'll do.", "I hold my breath and it waits. The damned thing waits for me."),
++        ("I'm learning you, you know. You're not the only one with cuffs on.", "I'm learning you, you great ugly thing. It goes both ways."),
++    ],
++    "inmost.alarm": [
++        ("Something's wrong out there. It came up through my wrists like cold water.", "Something's wrong. Came up my wrists like cold bloody water."),
++        ("They've all turned round. Every one of them. I felt them turn.", "They've all turned round. Gods, I felt every one of them turn."),
++        ("Is that for me? No. No, it's for somebody better than me.", "Is that for me? No. Some mad bastard's got out."),
++        ("There it goes. Easy, now. Easy, heart. Don't you help them.", "There it goes. Easy. Don't you dare help the bastards."),
++    ],
++    "inmost.handover": [
++        ("It's still warm here. Who was it? Did she walk? Did she walk out?", "It's still warm. Who the hell was here? Did she walk out?"),
++        ("They carried a woman past me. She was asleep, or she wanted them to think so.", "They carried a woman past me. Asleep, or a damned good liar."),
++        ("So we're changed like horses at an inn.", "So we're changed like bloody post horses."),
++        ("I felt it stumble between us. A long moment with nobody there.", "I felt it stumble between us. Gods, that long nothing."),
++    ],
++    "inmost.phrase": [
++        ("Someone's at the rail. That's a voice. That's a person's voice.", "Someone's at the rail. Hell, that's a person. That's a real voice."),
++        ("Say it again. It went slower when you said it. Did you hear it go slower?", "Say it again. Damn me, the whole place went slower."),
++        ("All right. All right. I'm breathing. Are you looking at me? I'm breathing.", "All right, damn it, I'm breathing. Look. I'm breathing."),
++        ("Don't stand there long. They come by when the beat's calm.", "Don't stand there, you fool. They come by when the beat's calm."),
++    ],
++    # said by a woman in another device of the hall when she first sees it
++    "sight.inmost": [
++        ("There's someone up there. There's a woman lying at the front of that thing.", "There's a woman on it. Gods, there's a woman lying right there in the open."),
++        ("So that's what I've been hearing. I thought it was my own.", "So that's what I've been hearing. Hell, I thought it was my own."),
++        ("When she jumped, it jumped. Did you see? The lamps and all.", "She jumped and the whole damned thing jumped. Did you see?"),
++        ("Don't frighten her. Nobody frighten her. Look what it does.", "Nobody bloody frighten her. Look what it does."),
++    ],
++}
++
++# what she does not say
++THOUGHTS = {
++    "inmost.enter": ["Nothing's shut round me. Why does it feel as if it has?", "Don't look up. Look at the couch. It's only bone.", "It skipped when I did."],
++    "inmost.rest": ["Think of nothing. No, not nothing. Think of the pond.", "They need me well. That's a rope. Which end have I got?", "I'm keeping them warm. All of them. Hers too."],
++    "inmost.hold": ["This is the only thing here I can push on, and I'm leaning on it.", "Every breath I don't hurry is a step for whoever's running.", "It's hard. Good. Then it's doing something."],
++    "inmost.flutter": ["Mine or its? Which one is mine?", "Pond. Pond. There is no pond.", "They'll come and be kind to me, and that's worse."],
++    "inmost.drift": ["The oven wants raking.", "It's quiet when I'm quiet.", "Somebody put a blanket on me. Somebody."],
++    "inmost.despair": ["You can't strike with your heart.", "I'd be proud of it, if it were for anyone.", "What did the last one do, at the end of her turn?"],
++    "inmost.listen": ["Eleven beats, then the lift. Every time.", "The top left one is the weak one. Remember that.", "It has a limp. We've that in common."],
++    "inmost.alarm": ["Don't tell them. Don't let your hands tell them.", "Somebody's done something brave.", "It wants to run. It wants me to want to."],
++    "inmost.handover": ["There's a hair on the rest. Brown. Not mine.", "How long was she here?", "I hope they put her somewhere dark."],
++    "inmost.phrase": ["Remember the voice. Not the words, the voice.", "They'll have seen I'm not a part of it.", "Now I've something to be calm with."],
++    "sight.inmost": ["I've been keeping time with a stranger.", "She looks well. That's the awful part.", "If she sleeps, do we all?"],
++}
++
++PERSONA = ("You lie back on a ribbed couch of smooth bone in the open valve of the Hollow's great heart: a doorway framed in bone, its three leaves "
++           "folded back. The couch stands out in front of it on a bone bracket, in the open, and faces a railed landing. Behind you a dark wall is strung with grey "
++           "cables, and lights run along them before each beat. You are dressed, warm, fed and unhurt. "
++           "Your forearms rest on bone, a soft cuff at each wrist; the cuffs only read your pulse, and the heart beats when yours does. "
++           "While you are calm it sends warmth to every hall, to the other captives too, and the Hollow are slow. When you are frightened it "
++           "stutters, the halls cool, and every one of them grows quick and sharp. You have worked that out. When the alarm runs through the "
++           "walls you can let your heart go with it, or you can hold it down, breath by breath, and keep them slow for whoever is running. "
++           "That is hard, and it is yours to do. After half a day they lift you out and lay another woman here.")
++
++WORDS = {
++    "rest": "lying still and keeping her heart slow", "hold": "holding her heart down against the alarm",
++    "flutter": "frightened, and the heart with her", "drift": "half asleep, with the heart slow behind her",
++    "despair": "staring at the valves with her eyes full", "listen": "listening to what it does after she does",
++}
++PAINS = "the thing behind me that beats whenever I do"
++
++DONE = {
++    ("inmost", "cock"): "The cock turns. Pale bubbles climb the great vessels.",
++    ("inmost", "closecock"): "The cock shuts on the froth. The main gurgles and runs thin: two hours of it.",
++    ("inmost", "cut"): "The cuffs fall open and she is over the rail with you. Behind her the beat stops.",
++    ("inmost", "free"): "The cuffs fall open and she is over the rail with you. Behind her the beat stops.",
++    ("inmost", "tap"): "A green cell drops out of the conduit into your hand, warm.",
++}
++LOG = {
++    ("inmost", "handover"): "A handover: {name} in",
++    ("inmost", "flutter"): "The beat fluttered: {why}",
++    ("inmost", "stopped"): "The heart stopped",
++}
+diff --git a/sentient/hollow/kspec/inmost.py b/sentient/hollow/kspec/inmost.py
+index b05d164b..d43816a2 100644
+--- a/sentient/hollow/kspec/inmost.py
++++ b/sentient/hollow/kspec/inmost.py
+@@ -1,23 +1,73 @@
+-"""KindSpec row: the Inmost Heart, a stub until WP-D1.1 (sentient/hollow/kindspec.py; identity, place and block from
+-integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
+-and integration.md 2.3).  Plain data."""
++"""KindSpec row of `inmost`, the Inmost Heart (WP-D1.1): economy_minds.md R1-R8, audit A3, A8, F1(3).  Plain data."""
+ 
+ ROW = dict(
+     key="inmost", name="Inmost Heart", label="Inmost Heart", noun="the inmost heart",
+-    describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at "
+-             "the root of its chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and "
+-             "when she is afraid the whole hive stirs.",
++    describe="The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch before "
++             "its open valve, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is "
++             "afraid the whole hive stirs.",
+     alien=("Ithouveth-Ohm", "the heart within the heart"), gen=(2,), tier="A", module="dev_inmost", hooks=(),
+     deck=(2,), hall=("landing_d2",),
+     block={"id": 504, "label": "Inmost Heart", "shape": "cube", "rgb": (110, 30, 40), "light": 6},
+-    slots=1, holds=True, capacity=True, pose="inmost", crowned=False, care=False,
+-    free_label="Lift her out of the heart",
+-    draw=0.02, idle=0.0, shed=4,
+-    # flow and temper at their full; it moves the engine deck's waste heat and uses none
++    slots=1, holds=True, capacity=True, pose="inmost", crowned=False, recovery=None, care=False, passage=False,
++    free_label="Lift her out of the heart", free_s=3.0, med_drift=False,
++    draw=0.02, idle=0.0, needs_power=True, shed=4,
+     makes={"flow": 1.0, "temper": 0.5, "lumen": 0.125}, eats={}, stores={}, heat=0.0,
+     mult=("perfusion", "calm"), tray={"lumen": 1},
+-    st={"bpm": 2, "fl": 0.05, "tp": 0.05, "ho": 0, "stop": 0, "bleed": 0},
+-    body={"posture": "reclined"},
++    st={"bpm": 2, "fl": 0.05, "tp": 0.05, "ho": 0, "stop": 0, "bleed": 0, "cell": 0},
++    session={"kind": "appointment", "cap_h": 12.0, "min_h": 2.0},
++    # relieved by a handover: worn out, or two game hours of real fear (dev_inmost.tick keeps ah.fear_h)
++    exit=[({"any": [[["body.energy", "<", 0.3]], [["ah.fear_h", ">=", 2]]]}, ("orchard", "somnarium"), "relieved")],
++    entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7], ["body.hunger", "<", 0.4], ["body.temp", ">=", 36.3],
++           ["med.grade.nerve", ">=", 0.5], ["held_h", ">=", 48]],
++    stops=[[["body.energy", "<", 0.3]]],
++    fit={"apt": (("med.grade.nerve", 1.0), ("calm", 1.0), ("rested", 1.0))},
++    med={},
++    body={"fed": True, "warmth": 1.3, "exertion": 0.02, "temp_band": (35.9, 37.7),
++          "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)), "stasis": False,
++          "conscious_floor": 0.0, "posture": "reclined"},
++    chores=[
++        {"job": "keep", "caste": ("keeper",), "when": [["dev.proc.unkept_h", ">=", 4.0], ["dev.occ", ">=", 1]],
++         "w": 0.7, "dur": 6.0, "anim": "work", "needs": {"gel": 0.2}, "fn": "keep", "unseen_h": 1.0, "claim": "dev",
++         "ttl": 60.0},
++        {"job": "bleed", "caste": ("wright",), "when": [["dev.st.bleed", ">=", 1]], "w": 0.95, "dur": 6.0, "anim": "work",
++         "needs": {}, "fn": "close_main", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
++        {"job": "restart", "caste": ("wright",), "when": [["dev.proc.halt", "==", 1], ["dev.occ", ">=", 1]],
++         "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 0.5, "claim": "dev",
++         "ttl": 60.0},
++    ],
++    verbs={"speak": "care", "cock": "sabotage", "closecock": "sabotage", "cut": "release", "free": "release", "tap": "loot",
++           "dial": "care", "restart": "hive", "retune": "hive"},
++    effects={"cock": "(step)", "closecock": "line_zero:flow:2", "tap": "take:lumen_cell:1"},
++    harsh={"on": "up"},
++    mind={
++        "modes": ("rest", "hold", "flutter", "drift", "despair", "listen"),
++        "hm": {"rest": "calm", "hold": "resist", "flutter": "panic", "drift": "doze"},
++        "spec": {"rest": (0.0, 0.3, 0.6, (18.0, 25.0), "up", None),
++                 "hold": (0.2, 0.05, 1.0, (12.0, 20.0), "up", None),
++                 "flutter": (0.8, 0.0, 1.0, (6.0, 11.0), "dart", None),
++                 "drift": (0.0, 0.6, 0.0, (22.0, 25.0), None, None)},
++        "class": {"hold": "resisting", "flutter": "urgent", "drift": "quiet"},
++        "scores": "scores", "body_text": "body_text",
++        "events": {
++            "alarm": ("watch", 3.0, "%s.alarm", [("fear", 0.2, "the whole hive woke up through my wrists")], None),
++            "handover": (None, 0.0, "%s.handover", [("sadness", 0.1, "someone lay here until a minute ago"),
++                                                    ("curiosity", 0.1, "whose place this was")],
++                         ("They lifted a woman out of the heart and laid me on the couch while it was still warm", -0.5, 0.6)),
++            "phrase": ("calm", 4.0, "%s.phrase", [("fear", -0.1, "a person's voice at the rail"),
++                                                  ("hope", 0.1, "a person's voice at the rail")], None),
++        },
++        "will": {"hold": "hold"},
++        "reads": {"hold": "what the alarm and her fear add to temper falls by 0.7 of hold"},
++        "readers": {"hold": "Inmost.tick"},
++        "bg": {"hold": 0.2},
++        "context": ("strain",),
++        "words": {"watch": "listening to the alarm run through the walls", "calm": "holding on to a voice she heard"},
++        "pains": "inmost", "persona": "inmost",
++        "lines": ("enter", "rest", "hold", "flutter", "drift", "despair", "listen", "alarm", "handover", "phrase"),
++    },
++    social={"adjacent": None, "range": 0.0, "channel": None},
++    amb={"sight": True, "adds": ("bpm", "steady")},
+     doctrine={"wants": {"choir": 1.3}, "gate": None},
+-    live=False, distressing=True,
++    distressing=True,
++    live=True,
+ )
+diff --git a/tests/kinds/inmost.py b/tests/kinds/inmost.py
+index 83c38f81..56ac040a 100644
+--- a/tests/kinds/inmost.py
++++ b/tests/kinds/inmost.py
+@@ -1,6 +1,453 @@
+-"""What is the Inmost Heart's alone (docs/factory-design/design/plan.md, WP-D1.1; tests/test_hollow_kind.py runs it
+-after its own checks of every kind).  A stub: nothing yet."""
++"""Inmost Heart (WP-D1.1): what is the Heart's alone - the two lines and what moves them, the handover, the stop, a new heart
++through the full gate, the bled main, the words of its release, and the couch in the browser's model."""
++import math
++
++from sentient.hollow import ambient as AMB
++from sentient.hollow import cantor as CANTOR
++from sentient.hollow import economy as ECO
++from sentient.hollow import kindspec as KS
++from sentient.hollow import panel as P
++from sentient.hollow import panel_text as T
++from sentient.hollow.klines.inmost import LINES
++
++REACH = {
++    "chore:keep": lambda bed, her, t: bed.dev["proc"].update(unkept_h=4.5),
++    "phrase": lambda bed, her, t: bed.act("speak", 0, "breathe") if t < 1 else None,
++    "alarm": lambda bed, her, t: bed.hive.update(alarm=0.0 if t < 2 else 0.8),
++    "handover": lambda bed, her, t: her.ah.update(came="handover") if t < 1 else None,
++    "hold": lambda bed, her, t: (bed.hive.update(alarm=0.6), her.set(fear=0.1, anger=0.7, defiance=0.8)),
++    "flutter": lambda bed, her, t: her.set(fear=0.95),
++    "drift": lambda bed, her, t: her.set(energy=0.35, fear=0.0),
++    "listen": lambda bed, her, t: her.set(fear=0.05, curiosity=0.9),
++    "despair": lambda bed, her, t: her.set(sadness=0.9, fear=0.2, hope=0.0),
++}
++
++# (the design's rate is 0.125 x flow, economy_minds.md 3: the runner asks what share of the row's is due now)
++RATE = {"lumen": lambda bed: bed.dev["proc"]["flow"]}
++
++
++def _arranged(bed, her):
++    """What the Cantor's own move does before it carries the outgoing woman away (cantor.move_all)."""
++    CANTOR._cs(bed.hive)["heart"].setdefault(bed.dev["id"], {})["released"] = round(bed.now, 1)
++    return bed.let_out(her, "transfer")
++
++
++def _notes(bed, slot=0):
++    """Every text of the panel's notes as it stands now (widgets.js shows 160 characters of one)."""
++    n = bed.H.s.npcs.active.get((bed.dev.get("occ") or [None])[0])
++    v = bed.k.vals(bed.H, bed.hive, bed.dev, slot, n, None)
++    return {k: x for k, x in v.items() if isinstance(x, str)}
++
++
++def _alike(ctx, what, make, secs):
++    """The same stretch out of the world in one step and in one-second steps: the machine must end the same."""
++    got = []
++    for steps in (1, 7, int(secs)):
++        bed = make()
++        n0 = bed.gained("lumen")
++        gel = ECO.stock_of(bed.hive, "gel")
++        bed.far(secs, steps=steps)
++        pr, st = bed.dev["proc"], bed.dev["st"]
++        got.append([pr["flow"], pr["temper"], bed.gained("lumen") - n0, gel - ECO.stock_of(bed.hive, "gel"), pr["unkept_h"],
++                    float(bool(pr.get("halt"))), float(st["bpm"]), float(st["bleed"])])
++    off = max(abs(a - b) for g in got[:-1] for a, b in zip(g, got[-1]))
++    ctx.check(off <= 0.01, "%s: one step of %d s, seven, or one a second end alike (off by %.4f at most; %s against %s)" % (what, secs, off, got[0], got[-1]))
++    return got[-1]
++
++
++def _whats(bed):
++    return [m["what"] for m in bed.fx("hollow_heart")]
+ 
+ 
+ def checks(ctx):
+-    return []
++    GH = ctx.GH
++    # ---- the two lines (economy_minds.md 2.2): the documented targets, from her fear, her rest, the deck's calm, the alarm
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.line("calm", 0.8)
++    her.pin(hold=0.0)
++    for _ in range(12):
++        her.set(fear=0.25)
++        bed.run(GH)
++    h = bed.dev["proc"]["her"]
++    ctx.near("flow with her on the couch", bed.line("flow"), 0.4 + 0.6 * 0.8 * (1 - h["fear"]) * h["rest"], rel=0.03)
++    ctx.near("temper with her on the couch", bed.line("temper"), 0.2 + 0.4 * h["fear"], rel=0.05)
++    calm, scared = bed, ctx.bed(mind=False)
++    s = scared.put("rested")
++    scared.line("calm", 0.8)
++    s.pin(hold=0.0)
++    for _ in range(12):
++        s.set(fear=0.9)
++        scared.run(GH)
++    ctx.check(scared.line("flow") < calm.line("flow") - 0.08 and scared.line("temper") > calm.line("temper") + 0.15,
++              "her fear costs the halls warmth and sharpens the hive (flow %.2f against %.2f, temper %.2f against %.2f)"
++              % (scared.line("flow"), calm.line("flow"), scared.line("temper"), calm.line("temper")))
++
++    # ---- a handover: 0.25 for a minute of the clock, then the new heart
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.run(4 * GH)
++    _arranged(bed, her)
++    bed.run(4)
++    f0 = bed.line("flow")
++    bed.run(50)
++    ctx.near("the line itself eases toward the idle beat's 0.25 while they carry her", bed.line("flow"), 0.25 + (f0 - 0.25) * math.exp(-50 / 30.0), tol=0.01)
++    ctx.check(CANTOR.heart_flow(bed.hive, bed.dev, bed.now) == 0.25 and bed.tile()["st"]["ho"] == 1 and not bed.tile()["st"]["stop"],
++              "a handover: the heart idles on its own beat at flow 0.25")
++    ctx.check("handover" in _whats(bed) and "stop" not in _whats(bed) and not bed.eco.get("stumble_t"),
++              "a handover is no stop: its own fx, and the hive does not stumble (%s)" % _whats(bed))
++    new = bed.put("rested")
++    bed.run(3)
++    ctx.check(new.held and "handover" in bed.words() and bed.tile()["st"]["ho"] == 0 and bed.tile()["st"]["bpm"] > 40,
++              "the new heart takes the beat over at once and knows whose place it was (%d a minute)" % bed.tile()["st"]["bpm"])
++    # ... and only the hive's own carrying is one: its order stands while a Keeper walks to her, and whoever is there first stops it
++    odd = []
++    for way in ("panel", "freed", "rescued", "dark", "broken", "floor", "bound"):
++        b = ctx.bed(mind=False)
++        w = b.put("rested")
++        b.run(2 * GH)
++        CANTOR._cs(b.hive)["heart"].setdefault(b.dev["id"], {})["released"] = round(b.now, 1)
++        b.let_out(w, way)
++        if _whats(b) != ["stop"] or not b.eco.get("stumble_t") or CANTOR.heart_flow(b.hive, b.dev, b.now) != 0.1:
++            odd.append((way, _whats(b)))
++    ctx.check(not odd, "taken from under the Cantor's order by anyone else, the heart stops all the same (else: %s)" % odd)
++    # ... the vital floor's hard mark too, when a cradle is free and it lays her straight into it (a transfer, like the Keeper's)
++    b = ctx.bed(mind=False, others=("cradle",))
++    w = b.put("rested")
++    b.run(2 * GH)
++    CANTOR._cs(b.hive)["heart"].setdefault(b.dev["id"], {})["released"] = round(b.now, 1)
++    for _ in range(5):
++        if any(b.dev["occ"]):
++            w.set(blood_loss=0.42)
++            b.run(1)
++    ctx.check((w.n.d.get("ahold") or {}).get("kind") == "cradle" and _whats(b) == ["stop"] and bool(b.eco.get("stumble_t"))
++              and CANTOR.heart_flow(b.hive, b.dev, b.now) == 0.1,
++              "failing under the Cantor's order she is laid in a free cradle by the floor, and the heart stops (%s, %s, flow toward %s)"
++              % ((w.n.d.get("ahold") or {}).get("kind"), _whats(b), CANTOR.heart_flow(b.hive, b.dev, b.now)))
++    late = ctx.bed(mind=False)
++    x = late.put("rested")
++    late.run(GH)
++    _arranged(late, x)
++    late.run(70)
++    ctx.check(CANTOR.heart_flow(late.hive, late.dev, late.now) == 0.1 and late.tile()["st"]["stop"] == 1,
++              "a handover nobody comes to is a stopped heart after its minute (flow toward 0.1)")
++
++    # ---- she is lifted out with nobody to take her place
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.run(4 * GH)
++    lab = P.compiled("inmost").verbs["cut"].label
++    ctx.check(lab == "Lift her out of the heart" and bed.offers(0)[("cut", 0)].hold == 3.0, "the release is %r, held 3 s" % lab)
++    t0, a0 = bed.now, bed.hive["alarm"]
++    ctx.check(bool(bed.act("cut", 0)) and not her.held, "the player lifts her out of the heart")
++    ctx.near("the alarm of it: a freed woman's 0.35 and a stopped heart's 0.30", bed.hive["alarm"] - a0, 0.65, tol=0.02)
++    ctx.near("the hive's decisions stumble for a game hour", bed.eco.get("stumble_t", 0) - t0, GH, tol=4.0)
++    ctx.check("stop" in _whats(bed) and bed.tile()["st"]["stop"] == 1 and bed.tile()["st"]["bpm"] == 0, "the beat stops for everyone (%s)" % _whats(bed))
++    bed.run(6 * GH)
++    ctx.near("flow with nobody on the couch", bed.line("flow"), 0.1, tol=0.01)
++    ctx.check(not any(bed.dev["occ"]), "nobody is put in her place at once")
++    AMB.update(bed.H, bed.hive, bed.now)
++    ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [0, 0, 0], "no deck hears a beat (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
++    # ... and the woman after her: the muscle idles until a Wright braces it, or for half a game hour
++    nxt = bed.put("rested")
++    bed.run(2)
++    ctx.check(nxt.held and "restart" in bed.open_chores() and bed.tile()["st"]["bpm"] == 40, "after a stop the muscle does not take up a new pulse by itself")
++    ctx.check(bed.do("restart") and "restart" in _whats(bed) and "restart" not in bed.open_chores(), "a Wright at the console starts it")
++    bed.run(GH)
++    ctx.check(bed.line("flow") > 0.4, "and warmth moves again (flow %.2f)" % bed.line("flow"))
++
++    # ---- who may be the next heart: the full gate of its row, never less
++    row = KS.SPECS["inmost"]["entry"]
++    good = dict(med={"strain": 0.1, "grade": {"nerve": 0.7}}, body={"energy": 0.9, "hunger": 0.1, "temp": 36.8}, held_h=60.0)
++
++    def gate(**over):
++        d = {k: dict(v) if isinstance(v, dict) else v for k, v in good.items()}
++        for k, v in over.items():
++            if isinstance(v, dict):
++                d[k].update(v)
++            else:
++                d[k] = v
++        c = KS.context(med=d["med"], body=d["body"], now=0.0)
++        c["held_h"] = d["held_h"]
++        return bool(KS.test(row, c))
++    bad = {"tired": dict(body={"energy": 0.6}), "hungry": dict(body={"hunger": 0.5}), "cold": dict(body={"temp": 36.0}),
++           "unsteady": dict(med={"grade": {"nerve": 0.4}}), "strained": dict(med={"strain": 0.3}), "new": dict(held_h=20.0)}
++    ctx.check(gate() and not any(gate(**v) for v in bad.values()),
++              "a new heart is rested, fed, warm, steady and two days held (let in otherwise: %s)" % [k for k, v in bad.items() if gate(**v)])
++
++    # ---- the bled main
++    bed = ctx.bed(mind=False)
++    bed.put("rested")
++    bed.run(4 * GH)
++    f0 = bed.line("flow")
++    ok1, early = bed.act("cock"), bed.act("closecock")
++    bed.run(10)
++    ok2 = bed.act("closecock")
++    bed.run(10)
++    ctx.check(bool(ok1) and not early and bool(ok2) and bed.line("flow") <= 0.2 + 1e-6,
++              "bleeding the main: the cock, the froth's 8 s, the cock again; flow %.2f -> %.2f" % (f0, bed.line("flow")))
++    bed.run(2 * GH + 5)
++    ctx.check(bed.tile()["st"]["bleed"] == 0 and bed.line("flow") > 0.3, "two game hours later it runs full again (flow %.2f)" % bed.line("flow"))
++    bed.act("cock")
++    ctx.check("bleed" in bed.open_chores() and bed.do("bleed") and bed.tile()["st"]["bleed"] == 0, "a Wright shuts an air cock left open")
++
++    # ---- one long step is many short ones, also where something falls due inside it
++    def new_heart():
++        b = ctx.bed(mind=False)
++        w = b.put("rested")
++        b.run(4 * GH)
++        b.act("cut", 0)
++        b.run(20)
++        b.put("rested", out=True)
++        return b
++
++    def unseen(bled=False):
++        b = ctx.bed(mind=False)
++        b.put("rested", out=True)
++        b.away()
++        b.unit("keeper")
++        if bled:
++            b.run(3 * GH)
++            b.effect("line_zero:flow:2")
++            b.dev["st"]["bleed"] = 2
++            b.dev["proc"].update(bled_until=b.now + 100.0, cock_t=b.now)
++        return b
++    got = _alike(ctx, "a new heart after a stop", new_heart, 450)
++    ctx.check(not got[5] and got[2] > 0.5, "and the muscle has found her beat on the way (%.2f cells)" % got[2])
++    got = _alike(ctx, "Keepers nobody sees", unseen, 550)
++    ctx.near("the gel of two visits in eleven game hours", got[3], 0.4, tol=0.001)
++    got = _alike(ctx, "a main that runs full again", lambda: unseen(True), 300)
++    ctx.check(got[7] == 0 and got[0] > 0.6, "and it is full at the end (flow %.2f)" % got[0])
++
++    # ---- her body failing, or worn out: it idles for her, makes nothing of her, and goes on reading her
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.run(4 * GH)
++    her.set(blood_loss=0.375)
++    bed.run(2)
++    her.set(fear=0.9)
++    bed.hive["alarm"] = 0.7
++    n0 = bed.gained("lumen")
++    for _ in range(40):
++        her.set(blood_loss=0.375, fear=0.9)
++        bed.run(5)
++    seen = bed.dev["proc"]["her"]
++    ctx.check(her.held and her.ah.get("ease") and abs(seen["fear"] - her.feel("fear")) < 0.05 and abs(bed.tile()["st"]["bpm"] - min(140, her.body.hr)) <= 4,
++              "eased by the floor she is read as she is: fear %.2f of %.2f, %d beats of %.0f" % (seen["fear"], her.feel("fear"), bed.tile()["st"]["bpm"], her.body.hr))
++    ctx.check(abs(bed.line("flow") - 0.25) < 0.02 and bed.gained("lumen") - n0 < 0.001 and "failing" in _notes(bed)["word"],
++              "and it idles for her, makes nothing and says so (flow %.2f, %r)" % (bed.line("flow"), _notes(bed)["word"]))
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.run(4 * GH)
++    her.pin(energy=0.2)
++    bed.run(10)
++    n0 = bed.gained("lumen")
++    bed.run(3 * GH)
++    ctx.check(abs(bed.line("flow") - 0.25) < 0.02 and bed.gained("lumen") - n0 < 0.001 and "worn out" in _notes(bed)["word"],
++              "worn out (the row's stop) she is let be: idle flow %.2f, no cells, %r" % (bed.line("flow"), _notes(bed)["word"]))
++
++    # ---- the couch's dial is care: twin women, the same fear, one of them in a warmed couch
++    a, b = ctx.beds(2)
++    pair = [x.put("rested") for x in (a, b)]
++    ctx.check(bool(b.act("dial", None, ["warm", 36.9])), "a player may warm the couch")
++    trace = []
++    for x, w in zip((a, b), pair):
++        w.set(fear=0.5)
++        s0, row_ = w.n.mind.stress, []
++        for _ in range(8):
++            x.run(25)
++            row_.append(w.feel("fear"))
++        trace.append((row_, w.n.mind.stress - s0))
++    ctx.check(all(y <= x + 1e-9 for x, y in zip(trace[0][0], trace[1][0])) and trace[1][0][-1] < trace[0][0][-1] - 0.02 and trace[1][1] < trace[0][1],
++              "warmed, her fear ebbs sooner and never rises for it (%.3f against %.3f after 200 s)" % (trace[1][0][-1], trace[0][0][-1]))
++    bed = ctx.bed(mind=False)
++    w = bed.put("rested")
++    bed.dev.setdefault("p", {})["warm"] = 36.9
++    worse = []
++    for f0 in (0.0, 0.05, 0.3, 0.8):
++        w.n.mind.emotions["fear"] = f0
++        for _ in range(100):
++            bed.k.feel(bed.H, w.n, w.ah, {}, {}, {"held_d": 0.0}, bed.now, 1.0)
++        if w.n.mind.emotions["fear"] > f0 or (f0 and w.n.mind.emotions["fear"] > 0.9 * f0):
++            worse.append((f0, w.n.mind.emotions["fear"]))
++    ctx.check(not worse, "at any fear the warmth only takes away from it (%s)" % worse)
++
++    # ---- holding on takes an alarm: her modes over the same minutes with and without one, and what the panel says of it
++    share, said = {}, {}
++    for al in (0.0, 0.6):
++        n_, held = 0, 0
++        for b in ctx.beds(3):
++            w = b.put("rested")
++            b.hive["alarm"] = al
++            b.run(20)
++            for _ in range(50):
++                b.hive["alarm"] = al
++                b.run(2)
++                n_, held = n_ + 1, held + (w.mode == "hold")
++            said[al] = _notes(b)["holds"]
++        share[al] = held / n_
++    ctx.check(share[0.0] == 0.0 and share[0.6] > 0.25, "in a quiet hive she holds nothing down (%.0f %% of the time), with the alarm in her wrists she does (%.0f %%)"
++              % (100 * share[0.0], 100 * share[0.6]))
++    ctx.check("against the alarm" not in said[0.0] and "No alarm" in said[0.0] and "No alarm" not in said[0.6], "and the panel says which (%r, %r)" % (said[0.0], said[0.6]))
++
++    # ---- a frightened heart names a cause that is one
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.act("cock")
++    her.set(fear=0.95)
++    bed.run(3)
++    log = [e["text"] for e in bed.D.logs.get(bed.dev["id"]) or ()]
++    ctx.check(any("her own fear" in x for x in log) and not any("bled" in x for x in log), "a flutter with the main open is still her own fear's (%s)" % log)
++
++    # ---- a damaged record heals
++    bad = []
++    for junk in ("x", 3, True, [], {"fear": 1}, {"fear": "a", "rest": 1, "hold": 0, "hr": 70}, None):
++        for key in ("her", "flow", "temper", "unkept_h", "halt_t", "bled_until", "nid"):
++            b = bed.twin()
++            b.dev["proc"][key] = junk
++            try:
++                b.k.vals(b.H, b.hive, b.dev, 0, None, None)
++                b.k.amb(b.H, b.hive, b.dev, {}, b.now)
++                b.k.work(b.H, b.hive, b.dev, 20.0, b.now)
++                b.k.vals(b.H, b.hive, b.dev, 0, None, None)
++            except Exception as e:
++                bad.append((key, junk, repr(e)[:60]))
++    ctx.check(not bad, "a damaged reading is read again, never a crash (%s)" % bad[:3])
++
++    # ---- every note is short enough to be read to its end
++    long_, bed = {}, ctx.bed(mind=False)
++    for step in range(5):
++        if step == 1:
++            her = bed.put("rested")
++        elif step == 2:
++            her.pin(energy=0.2)
++        elif step == 3:
++            bed.act("cock")
++        elif step == 4:
++            bed.act("cut", 0)
++        bed.run(10)
++        long_.update({k: len(x) for k, x in _notes(bed).items() if len(x) > 150})
++    ctx.check(not long_, "every text of the panel fits its note, 160 characters (over 150: %s)" % long_)
++
++    # ---- the beat in the walls is hers
++    bed = ctx.bed(mind=False)
++    her = bed.put("rested")
++    bed.run(20)
++    AMB.update(bed.H, bed.hive, bed.now)
++    ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [2, 2, 2], "and every deck hears it, calm (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
++    ctx.check(abs(bed.tile()["st"]["bpm"] - her.body.hr) <= 8, "the tile's beat is her own (%d against %.0f)" % (bed.tile()["st"]["bpm"], her.body.hr))
++
++    # ---- the conduit's cells: 0.125 a game hour x flow (economy_minds.md 3), for a calm woman and a frightened one
++    passed = []
++    for fear in (0.0, 0.7):
++        bed = ctx.bed(mind=False)
++        bed.put("rested").pin(fear=fear)
++        bed.run(4 * GH, scale=5.0)
++        n0, flow, n = bed.gained("lumen"), 0.0, 0
++        for _ in range(20):
++            bed.run(0.2 * GH, scale=5.0)
++            flow, n = flow + bed.dev["proc"]["flow"], n + 1
++        passed.append(flow / n)
++        ctx.near("light cells a game hour at fear %.1f, 0.125 x flow %.2f x its rate" % (fear, flow / n), (bed.gained("lumen") - n0) / 4.0,
++                 0.125 * flow / n * bed.rate(), rel=0.03)
++    ctx.check(passed[0] > passed[1] + 0.2, "a frightened heart fills fewer cells (flow %.2f against %.2f)" % (passed[1], passed[0]))
++
++    # ---- ... and the browser is told of the whole one in the socket, neither before it is full nor after it is taken
++    bed = ctx.bed(mind=False)
++    bed.put("rested")
++    bed.run(2)
++    seen = [bed.tile()["st"]["cell"]]
++    bed.dev["tray"] = {"lumen": 0.97}
++    bed.run(5)
++    seen.append(bed.tile()["st"]["cell"])
++    bed.dev["tray"] = {"lumen": 1.0}
++    bed.run(5)
++    seen.append(bed.tile()["st"]["cell"])
++    bed.dev["tray"] = {}                                              # (carried off down the line)
++    bed.run(5)
++    seen.append(bed.tile()["st"]["cell"])
++    ctx.check(seen == [0, 0, 1, 0], "the cell in the console's socket is the one in the tray (%s)" % seen)
++
++    # ---- the player's tap takes the cell he sees; with the socket empty one comes up out of the battery; care's last ones stay
++    def tapped(tray, over, room=True):
++        bed = ctx.bed(mind=False)
++        bed.put("rested")
++        bed.run(2)
++        ECO._set_lumen(bed.hive, max(0.0, math.ceil(ECO.care_reserve(bed.hive)) + over))
++        bed.dev["tray"] = {"lumen": tray} if tray else {}
++        bed.k.work(bed.H, bed.hive, bed.dev, 0.0, bed.now)
++        was, cell, can_add = ECO.lumen_total(bed.hive), bed.tile()["st"]["cell"], P._can_add
++        if not room:
++            P._can_add = lambda *a: False
++        try:
++            did = bed.act("tap")
++        finally:
++            P._can_add = can_add
++        return bed, did, (cell, bed.tile()["st"]["cell"]), float(bed.dev["tray"].get("lumen", 0.0)), ECO.lumen_total(bed.hive) - was
++
++    def why(bed):
++        """What the panel's machine tab says beside the verb it does not offer."""
++        words = bed.panel(tab="machine").labels
++        return [w for w in words if "cell" in w or "Tapped" in w or w == T.WHY["reserve"]]
++
++    bed, did, seen, tray, bank = tapped(1.0, 5)
++    ctx.check(did.ok and seen == (1, 0) and tray == 0 and bank == 0 and "socket" in did.text,
++              "a tap takes the cell out of the socket and leaves the battery alone (%r, socket %s, tray %.2f, battery %+.2f)" % (did, seen, tray, bank))
++    again = bed.act("tap")
++    ctx.check(not again.ok and "Tapped already today." in why(bed), "and once a day only (%r)" % why(bed))
++    bed, did, seen, tray, bank = tapped(0.4, 5)
++    ctx.check(did.ok and seen == (0, 0) and tray == 0.4 and bank == -1 and "socket" not in did.text,
++              "with none standing there it is drawn out of the battery (%r, tray %.2f, battery %+.2f)" % (did, tray, bank))
++    for full in (1.0, 0.4):
++        bed, did, seen, tray, bank = tapped(full, 0)
++        ctx.check(not did.ok and seen[0] == seen[1] == int(full) and tray == full and bank == 0 and why(bed) == [T.WHY["reserve"]],
++                  "at care's reserve it is refused, in words that hold beside a cell in the socket and without one (%r, socket %s)" % (why(bed), seen))
++    bed, did, seen, tray, bank = tapped(1.0, 5, room=False)
++    ctx.check(did.code == "full" and seen == (1, 1) and tray == 1 and bank == 0 and "tap_t" not in bed.dev["proc"],
++              "a full pack leaves it standing (%r, socket %s)" % (did, seen))
++
++    # ---- the player's words reach her, and she answers them with the kind's own lines
++    bed = ctx.bed()
++    her = bed.put("rested")
++    bed.run(3)
++    n0 = len(her.said)
++    ctx.check(bool(bed.act("speak", 0, "breathe")), "a visitor may speak to her")
++    bed.run(3)
++    own = [t for pair in LINES["inmost.phrase"] for t in pair]
++    ctx.check([t for t in her.said[n0:] if t in own], "and she answers in her own words (%s)" % (her.said[n0:],))
++
++    # ---- the browser's model: her couch where the server lays her, nothing of the refused images
++    src = ctx.js("kind") + ctx.js("pose")
++    low = src.lower()
++    ctx.check(not [w for w in ("ham" + "mock", "wo" + "mb", "sac(", "'sac'", " sac ") if w in low], "an open valve of bone, leaves and cables: none of the refused images")
++    got = ctx.node("""
++      import K, { CUT, HUNG, muscle } from './js/hollow/kind_inmost.js';
++      const s = K.seats[0], q = K.parts(1), names = Object.keys(q.base);
++      const g = muscle(1).attributes, P = g.position, N = g.normal, W = g.aW; let n = 0, o = 0;
++      for (let k = 0; k < P.count; k++) if (W.getX(k) > 0) { n++; if (P.getX(k) * N.getX(k) + (P.getY(k) - 1.55) * N.getY(k) + P.getZ(k) * N.getZ(k) > 0) o++; }
++      const out = o / n;
++      console.log(JSON.stringify({ seat: s, origin: K.origin, names, cut: CUT, out, hung: HUNG, variant: K.variant({ g: { ax: [0, 0, 0] } }) }));
++    """)
++    if got is None:
++        ctx.check(True, "(no Node here: the model's seat not compared)")
++        return ctx.results
++    ctx.check(got["hung"] == "inmost:" + got["variant"], "the console's own signs (the cell, the drip at the cock) go by the variant the device manager names (%s, %s)"
++              % (got["hung"], got["variant"]))
++    ctx.check(got["out"] > 0.8, "the muscle's skin faces out: a stroke draws it in, never over the arteries on it (%.2f)" % got["out"])
++    # (06_look.md 2.5: a tall woman's back, hair and skirt reach 0.3 m behind her seat; the valve's frame stands 0.17 out)
++    ctx.check(got["seat"][2] - 0.3 > got["cut"] + 0.17, "all of her is in front of the wall the valve stands in (%.2f against %.2f)" % (got["seat"][2] - 0.3, got["cut"] + 0.17))
++    pos, yaw = ctx.k.body_at(bed.dev, 0, her.n)
++    hub = bed.dev["hub"]
++    f = int(bed.dev["f"])
++    face = {0: (0, -1), 1: (1, 0), 2: (0, 1), 3: (-1, 0)}[f]
++    # the model's local -z is the way it faces; its origin lies on the column's axis (the hub cell's corner)
++    want = [hub[0] - face[0] * got["seat"][2], hub[1] + got["seat"][1], hub[2] - face[1] * got["seat"][2]]
++    ctx.check(max(abs(a - b) for a, b in zip(pos, want)) < 0.02, "the couch in the model is where the server lays her (%s, %s)" % (pos, want))
++    out = (bed.dev["a"][0] + 0.5 - want[0], bed.dev["a"][2] + 0.5 - want[2])          # (from her seat to the landing's console)
++    ahead = (-math.sin(yaw), -math.cos(yaw))
++    ctx.check((ahead[0] * out[0] + ahead[1] * out[1]) / math.hypot(*out) > 0.98, "she faces the landing (%.2f, %.2f toward %.1f, %.1f)" % (ahead + out))
++    return ctx.results
++
++
++def world(ctx, w):
++    ctx.check(w.dev["st"].get("bpm", 0) >= 40, "the heart beats in the real hive (%s)" % w.dev["st"])
+diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
+index 1d237b36..70a8dfad 100644
+--- a/tests/test_hollow_kind.py
++++ b/tests/test_hollow_kind.py
+@@ -1570,10 +1570,12 @@ def well_stocked(bed):
+     return bed
+ 
+ 
+-def works(bed, gh, want, scale=1.0, acc=None):
++def works(bed, gh, want, scale=1.0, acc=None, due=None):
+     """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
+-    a step."""
++    a step.  due {res: fn(bed)}: the share of the row's rate that is due now (a rate the design scales, "0.125 x flow": the
++    kind's file, RATE) - what came is counted over it, so that a kind that gives what is due reads the row's number."""
+     acc = {} if acc is None else acc
++    due = {x: f for x, f in (due or {}).items() if x in want}
+     out = [(0.0, {x: amount(bed, x, acc) for x in want})]
+     t0 = bed.now
+     for dt in bed._walk(gh * GH, scale=scale, step=max(0.5, 0.5 * scale), every=max(1.0, 0.5 * scale)):
+@@ -1586,6 +1588,10 @@ def works(bed, gh, want, scale=1.0, acc=None):
+         if "heat" in want:
+             acc["heat"] = acc.get("heat", 0.0) + float(bed.eco.get("heat_made") or 0.0) * dt / GH
+         out.append(((bed.now - t0) / GH, {x: amount(bed, x, acc) for x in want}))
++        for x, f in due.items():
++            raw, a = out[-1][1][x], acc.setdefault("due:" + x, [out[0][1][x], out[0][1][x]])     # [raw so far, over what was due]
++            a[0], a[1] = raw, a[1] + (raw - a[0]) / max(1e-6, float(f(bed)))
++            out[-1][1][x] = a[1]
+     return out
+ 
+ 
+@@ -1626,7 +1632,7 @@ def rates(r, want, setup=None):
+     acc, out, whole = {}, {}, []
+     left = dict(want)
+     for gh, scale in windows(r):
+-        track = works(bed, gh, want, scale, acc)
++        track = works(bed, gh, want, scale, acc, getattr(r.mod, "RATE", None))
+         t0, later = whole[-1][0] if whole else 0.0, bool(whole)
+         whole += [(t0 + t, y) for t, y in track[1 if later else 0:]]
+         for res in list(left):
+diff --git a/web/js/hollow/kind_inmost.js b/web/js/hollow/kind_inmost.js
+index 1ca0e689..848581aa 100644
+--- a/web/js/hollow/kind_inmost.js
++++ b/web/js/hollow/kind_inmost.js
+@@ -1,5 +1,679 @@
+-// The Inmost Heart (docs/hollow-kinds/inmost.md; WP-D1.1, CLIENT 6.20): stubKind's placeholder over its anchor until
+-// the package draws it. No hive builds one while its row is not live.
+-import { stubKind } from './kinds_common.js';
++// kind_inmost.js - the Inmost Heart: the Vital Column grown into one heart, four metres across, hung in the shaft of the hive.
++// The ventricles below, a waist at the landing's rail, two atria above. Its four great vessels climb out of the crown to the
++// underside of the deck above and are rooted there; eight stays brace its foot under the edge of the landing's own deck. Six
++// chitin bands grown from a keel of bone hold it. On the landing's side it is cut open, flat, like an anatomical model: in the
++// cut stands a valve's frame, a tall angular portal of bone with three pointed cusps, its three stiff leaves folded back
++// against the muscle like doors, and behind it a shallow rigid back wall of chitin and trabecular bone. The woman is not in the
++// heart: her couch stands before the cut, on a vertebral bracket that runs on to the landing, with nothing before her and
++// nothing round her. A band at each wrist reads her pulse; two cables carry it to a bar on the back wall, and the chordae, a fan
++// of taut dark cables, from there to the three cusps.
++//
++// WHAT EACH PART SHOWS: her pulse on its way - a bead of light from each wrist to the bar, then one up every chorda, and at
++// their end the muscle strikes; the beat of the muscle, and its sound - st.bpm, her own (ragged and shallow when it is a
++// frightened one); its depth and the arteries' light, with the front that runs down them each beat - st.fl; the hackles beside the
++// portal and down the keel, the arteries' hue, the lamp's warmth - st.tp, the hive's temper; an idle beat on its own, no beads
++// and a dim portal - st.ho, a handover; the arteries fading to embers - st.stop, or no power; froth at the crown and the cock -
++// st.bleed.
++import * as THREE from 'three';
++import { rawCol, setHex, mergeX, withAttr, sweep, latheX, tubeGrid, pathArc, rootFlare, boneKnot, ribBand, collarAt,
++  seatGeo, seeded } from './biomech.js';
++import { TAU } from './anchors.js';
++import { seat, glowStep } from './kinds_common.js';
++import { REST, FOOT } from './pose_inmost.js';
+ 
+-export default stubKind('inmost', { shape: 'cube', deck: 2, tier: 'hero', slots: 1, pose: 'inmost' });
++// (biomech's c01 called with a computed number makes one new number a call: the frame has its own)
++const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
++
++// ---- the plan of the body, in metres about the column's axis: x to a visitor's right, y up from the hub, z toward the landing
++const SEAT_Y = 1.0, SEAT_Z = 1.8;                  // her seat: dev_inmost.SEAT says the same
++const WIN = [0, 1.55, 0];                          // the point everything is seen from: every wall point is a direction from here
++export const CUT = 1.05;                                  // the plane the front is cut off at; all of her is before it
++// the portal: its corners in the cut, seven of them, straight between (from the sill's left end, sunwise seen from the landing)
++const PORTAL = [[1.02, 0.22], [1.25, 0.95], [1.2, 2.15], [0.08, 2.98], [-1.2, 2.2], [-1.27, 0.88], [-1.02, 0.22]];
++const APEX = 3, SHOULDER = [2, 4];                 // the corners that carry its three cusps
++const COCK = [-1.42, 3.0, 1.72];                   // where the main's branch leaves the muscle for the console
++const POST = [0.5, 2, 5.5];                        // the console's foot: the anchor cell on the landing (deck2.heart: hub 5 in, 2 down)
++const SULCUS = 2.76;                               // the groove between the ventricles and the atria: the coronary trunks lie in it
++
++// ---- the muscle: one skin over six masses (a smooth union of ellipsoids); [centre, radii, lean about z]
++const MASS = [
++  [[0.42, -0.2, -0.1], [1.72, 2.95, 1.74], 0.36],  // the left ventricle, its apex far to a visitor's right
++  [[-0.5, 0.75, 0.42], [1.62, 2.2, 1.66], 0.24],   // the right ventricle, forward
++  [[-1.12, 3.1, -0.1], [1.08, 1.4, 1.16], 0.2],    // the right atrium, low and long at the side
++  [[0.72, 3.72, -0.72], [1.3, 0.84, 1.02], -0.12], // the left one, high and behind
++  [[0.02, 3.3, 0.35], [1.0, 1.2, 1.1], 0],         // the root of the great vessels between them
++  [[0.95, 2.6, -0.05], [1.0, 1.25, 1.25], 0.2],    // the shoulder under the left one
++  [[0, 1.5, 0.15], [1.72, 2.05, 1.5], 0],          // the breadth of it that the portal is cut into
++].map(([c, r, l]) => ({ c, r, m: Math.min(...r), cs: Math.cos(l), sn: Math.sin(l) }));
++function field(x, y, z) {
++  let d = 9;
++  for (let i = 0; i < MASS.length; i++) {
++    const M = MASS[i], dx = x - M.c[0], dy = y - M.c[1], dz = z - M.c[2], u = (dx * M.cs + dy * M.sn) / M.r[0], w = (dy * M.cs - dx * M.sn) / M.r[1], t = dz / M.r[2];
++    const e = (Math.sqrt(u * u + w * w + t * t) - 1) * M.m, k = 0.34, h = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - e) / k));
++    d = d * (1 - h) + e * h - k * h * (1 - h);
++  }
++  const p = z - CUT, h = Math.max(0, Math.min(1, 0.5 + 0.5 * (d - p) / 0.16));          // (and the front cut off, its edge a little rounded)
++  return p * (1 - h) + d * h + 0.16 * h * (1 - h);
++}
++// how far the skin is along a ray (bisection; the masses are star-shaped from any point the plan uses)
++function skin(o, dx, dy, dz, far = 6) {
++  let a = 0, b = far;
++  for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (field(o[0] + dx * m, o[1] + dy * m, o[2] + dz * m) < 0) a = m; else b = m; }
++  return (a + b) / 2;
++}
++// a point of the skin at the azimuth az (0 at the landing, + to a visitor's right) and the height y, `off` metres out of it
++const AXIS = [[-3.0, 0.75], [-1.5, 0.45], [0, 0.1], [3, 0], [5, 0]];
++const axisX = (y) => { for (let i = 1; i < AXIS.length; i++) if (y <= AXIS[i][0] || i === AXIS.length - 1) { const [y0, x0] = AXIS[i - 1], [y1, x1] = AXIS[i], t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); return x0 + (x1 - x0) * t; } return 0; };
++// the portal's outline: how far it is from its middle at the bearing phi (0 to the right, PI/2 up), and the half-angle of that from WIN
++const outline = (phi) => {
++  const c = Math.cos(phi), s = Math.sin(phi); let best = 9;
++  for (let i = 0; i < PORTAL.length; i++) {
++    const A = PORTAL[i], B = PORTAL[(i + 1) % PORTAL.length], ax = A[0] - WIN[0], ay = A[1] - WIN[1], ex = B[0] - A[0], ey = B[1] - A[1], k = c * ey - s * ex;
++    if (Math.abs(k) < 1e-9) continue;
++    const r = (ax * ey - ay * ex) / k, t = (ax * s - ay * c) / k;
++    if (r > 0 && t > -1e-6 && t < 1 + 1e-6 && r < best) best = r;
++  }
++  return best;
++};
++const winA = (phi) => Math.atan(outline(phi) / CUT);
++const winDir = (phi, th) => { const s = Math.sin(th); return [Math.cos(phi) * s, Math.sin(phi) * s, Math.cos(th)]; };
++const rimAt = (phi, out = 0, th = 0) => { const d = winDir(phi, winA(phi) + th), r = skin(WIN, d[0], d[1], d[2]) + out; return [WIN[0] + d[0] * r, WIN[1] + d[1] * r, WIN[2] + d[2] * r]; };
++// the front of the muscle over the point (x, y), or -1 where there is none
++function front(x, y) {
++  if (field(x, y, -0.4) > 0) return -1;
++  let a = -0.4, b = CUT + 0.2;
++  for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (field(x, y, m) < 0) a = m; else b = m; }
++  return a;
++}
++
++// ---- the bands' heights: [height, tilt to the right, tilt back, half-width]; the second and the third run into the portal's frame
++const BANDS = [[3.45, 0.2, -0.04, 0.12], [2.1, 0.13, 0.02, 0.1], [1.0, 0.2, 0.05, 0.11], [-0.5, 0.17, 0.1, 0.13], [-1.3, 0.22, 0.05, 0.105], [-1.98, 0.24, 0.0, 0.09]];
++// (the heart hangs askew: its groove and its bands climb to a visitor's right)
++const sulcY = (az) => SULCUS + 0.3 * Math.sin(az);
++const bandY = (b, az) => b[0] + b[1] * Math.sin(az) * 2 + b[2] * Math.cos(az) * 2;
++
++// ---- the muscle's skin as it is DRAWN: rows of points from the portal's edge round to the back, the smooth masses with their
++// relief (the swirl of fibre, the groove of the sulcus, the seams the bands press)
++const MESH = {};
++let SKIN = null;                                   // the one everything is laid on now: the near one's, or the far one's
++function skinRows(far) {
++  const nc = far ? 28 : 52, nr = far ? 13 : 25, rows = [];
++  for (let i = 0; i <= nr; i++) {
++    const u = i / nr, row = [];
++    for (let j = 0; j <= nc; j++) {
++      const phi = (j % nc) / nc * TAU, a0 = winA(phi), d = winDir(phi, a0 + (Math.PI - a0) * (0.82 * u + 0.18 * u * u));
++      let r = skin(WIN, d[0], d[1], d[2]);
++      const y = WIN[1] + d[1] * r, az = Math.atan2(d[0] * r, d[2] * r), e = Math.min(1, u * 7), low = Math.max(0, Math.min(1, (sulcY(az) - y) / 0.6));
++      let o = 0.05 * low * Math.cos(9 * az + 2.6 * y) * e + 0.035 * (1 - low) * Math.cos(y * 13 + 3 * Math.sin(az * 2)) * e - 0.1 * Math.exp(-(((y - sulcY(az)) / 0.17) ** 2)) * e;
++      if (!far) for (const b of BANDS) o -= 0.055 * Math.exp(-(((y - bandY(b, az)) / (b[3] * 1.3)) ** 2)) * e;
++      r += o;
++      row.push([WIN[0] + d[0] * r, WIN[1] + d[1] * r, WIN[2] + d[2] * r]);
++    }
++    rows.push(row);
++  }
++  return { rows, nc, nr };
++}
++function layOn(q) { const k = q < 0.7 ? 'far' : 'near'; SKIN = MESH[k] || (MESH[k] = skinRows(k === 'far')); return SKIN; }
++// a point of the drawn skin, at the azimuth az (0 at the landing, + to a visitor's right) and about the height y, `off` metres
++// out of it along its normal (the ray from the portal's middle through the masses there, met with the very facet drawn)
++function on(az, y, off = 0, nOut = null) {
++  const ox = axisX(y), sa = Math.sin(az), ca = Math.cos(az), r = skin([ox, y, 0], sa, 0, ca, 4), M = SKIN || layOn(1);
++  const e = [ox + sa * r - WIN[0], y - WIN[1], ca * r - WIN[2]], L = Math.hypot(e[0], e[1], e[2]), d = [e[0] / L, e[1] / L, e[2] / L];
++  let phi = Math.atan2(d[1], d[0]); if (phi < 0) phi += TAU;
++  const a0 = winA(phi), w = Math.max(0, (Math.acos(Math.max(-1, Math.min(1, d[2]))) - a0) / (Math.PI - a0)), u = (Math.sqrt(0.6724 + 0.72 * w) - 0.82) / 0.36;
++  const fi = Math.min(M.nr - 1e-6, u * M.nr), fj = phi / TAU * M.nc, i = Math.floor(fi), j = Math.min(M.nc - 1, Math.floor(fj));
++  const A = M.rows[i][j + 1], B = M.rows[i + 1][j], C = fi - i + fj - j <= 1 ? M.rows[i][j] : M.rows[i + 1][j + 1];
++  const b = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], c = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], m = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
++  const k = m[0] * d[0] + m[1] * d[1] + m[2] * d[2], t = Math.abs(k) > 1e-9 ? (m[0] * (A[0] - WIN[0]) + m[1] * (A[1] - WIN[1]) + m[2] * (A[2] - WIN[2])) / k : L;
++  const s = [WIN[0] + d[0] * t, WIN[1] + d[1] * t, WIN[2] + d[2] * t], g = [0, 1, 2].map((q) => { const h = [0, 0, 0]; h[q] = 0.03; return field(s[0] + h[0], s[1] + h[1], s[2] + h[2]) - field(s[0] - h[0], s[1] - h[1], s[2] - h[2]); }), G = Math.hypot(g[0], g[1], g[2]) || 1;
++  if (nOut) for (let q = 0; q < 3; q++) nOut[q] = g[q] / G;
++  return [s[0] + g[0] / G * off, s[1] + g[1] / G * off, s[2] + g[2] / G * off];
++}
++
++// a surface from rows of points (closed round): smooth normals from the grid itself, aT / aW a row or a point at a time
++function grid(rows, at, aw, girth, uv = 1) {
++  const nr = rows.length, nc = rows[0].length, n = nr * nc, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uvs = new Float32Array(n * 2), T = new Float32Array(n), W = new Float32Array(n), K = new Float32Array(n), idx = [];
++  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), P = (i, j) => rows[i][j];
++  const vv = new Float32Array(nc);
++  for (let i = 0; i < nr; i++) {
++    for (let j = 0; j < nc; j++) {
++      const k = i * nc + j, p = P(i, j), i0 = Math.max(0, i - 1), i1 = Math.min(nr - 1, i + 1), j0 = j > 0 ? j - 1 : nc - 2, j1 = j < nc - 1 ? j + 1 : 1;
++      a.set(P(i1, j)[0] - P(i0, j)[0], P(i1, j)[1] - P(i0, j)[1], P(i1, j)[2] - P(i0, j)[2]);
++      b.set(P(i, j1)[0] - P(i, j0)[0], P(i, j1)[1] - P(i, j0)[1], P(i, j1)[2] - P(i, j0)[2]);
++      c.crossVectors(b, a); if (c.lengthSq() < 1e-14) c.copy(a.set(p[0] - WIN[0], p[1] - WIN[1], p[2] - WIN[2])); c.normalize().multiplyScalar(uv);
++      pos.set(p, k * 3); nor[k * 3] = c.x; nor[k * 3 + 1] = c.y; nor[k * 3 + 2] = c.z; uvs[k * 2] = j / (nc - 1) * girth; uvs[k * 2 + 1] = i > 0 ? vv[j] += Math.hypot(p[0] - P(i - 1, j)[0], p[1] - P(i - 1, j)[1], p[2] - P(i - 1, j)[2]) : 0; T[k] = at(p, i / (nr - 1)); W[k] = aw(p, i / (nr - 1));
++      if (i < nr - 1 && j < nc - 1) { if (uv > 0) idx.push(k, k + 1, k + nc, k + 1, k + nc + 1, k + nc); else idx.push(k, k + nc, k + 1, k + 1, k + nc, k + nc + 1); }
++    }
++  }
++  const g = new THREE.BufferGeometry();
++  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
++  g.setAttribute('aT', new THREE.BufferAttribute(T, 1)); g.setAttribute('aW', new THREE.BufferAttribute(W, 1)); g.setAttribute('aK', new THREE.BufferAttribute(K, 1)); g.setIndex(idx);
++  return g;
++}
++const still = (g, t = 0) => withAttr(withAttr(withAttr(g, 'aT', t), 'aW', 0), 'aK', 0);
++
++// ---- the muscle's skin with its cut, and the great vessels grown out of its crown (one flesh; the vessels hold still)
++const VESSELS = [   // [path, radius at the root, at the end, seed]: up the shaft, each to its own quarter of the deck above
++  [[[-0.05, 3.2, -0.15], [-0.08, 4.3, -0.02], [0.2, 5.15, -0.12], [0.8, 5.65, -0.7], [1.75, 6.1, -1.35], [2.55, 7.6, -2.2], [2.9, 9.6, -2.75], [3.4, 11.4, -3.3], [3.45, 12.15, -3.35]], 0.6, 0.34, 3],       // the great arch
++  [[[0.6, 3.1, 0.05], [0.55, 4.0, 0.4], [0.05, 4.8, 0.66], [-0.8, 5.25, 0.2], [-1.65, 5.6, -0.9], [-2.5, 6.9, -2.1], [-2.75, 9.0, -2.55], [-3.35, 11.3, -3.3], [-3.4, 12.15, -3.35]], 0.5, 0.3, 5],      // the second, crossing before it
++  [[[-1.25, 3.9, -0.35], [-1.38, 4.8, -0.3], [-1.75, 6.0, 0.2], [-2.35, 7.6, 1.2], [-2.6, 9.6, 2.2], [-3.3, 11.4, 3.25], [-3.4, 12.15, 3.35]], 0.46, 0.27, 7],
++  [[[1.3, 3.8, -0.5], [1.52, 4.6, -0.35], [2.0, 5.7, 0.25], [2.2, 7.3, 1.4], [2.75, 9.4, 2.15], [3.35, 11.3, 3.2], [3.4, 12.15, 3.35]], 0.42, 0.25, 9],
++];
++const DECK_UP = 12, DECK = 1;                      // the undersides of the deck above and of the landing's own (hive_gen2: hub + 12, hub + 1)
++const ears = () => [[[on(1.75, 3.75, -0.1), on(1.35, 3.6, -0.02), on(0.95, 3.38, 0), on(0.6, 3.28, -0.05)], 0.36, 1], [[on(-1.4, 3.1, -0.1), on(-1.05, 3.32, 0), on(-0.72, 3.6, 0), on(-0.42, 3.8, -0.06)], 0.32, 2]];
++const ROOT = [[0.82, -2.35, -0.15], [0.88, -2.95, -0.12], [0.66, -3.5, -0.05], [0.22, -4.0, 0.02], [-0.2, -4.25, 0.1]];      // (its apex, closed, curling under)
++const vesselR = (v, q) => (t, a) => { const [, r0, r1] = v; return (r0 + (r1 - r0) * t + 0.22 * Math.exp(-t * 9)) * (1 + (q < 0.7 ? 0 : 0.05 * Math.cos(a * 4 + t * 9) + 0.04 * Math.cos(t * 38))); };
++export function muscle(q) {
++  const far = q < 0.7, rows = layOn(q).rows, list = [];
++  const beat = (p) => { const az = Math.atan2(p[0], p[2]); let w = 1; for (const b of BANDS) w *= 1 - 0.8 * Math.exp(-(((p[1] - bandY(b, az)) / (b[3] * 1.6)) ** 2)); return w; };
++  list.push(grid(rows, (p) => { const t = Math.max(0, Math.min(1, (p[1] - 2.5) / 0.7)); return t * t * (3 - 2 * t); }, (p, u) => beat(p) * Math.min(1, Math.max(0, (u - 0.03) * 7)), 9, -1));
++  for (const v of VESSELS) list.push(still(tubeGrid(v[0], vesselR(v, q), { nseg: far ? 9 : 24, radial: far ? 6 : 9, minRadial: 5, q: 1, aW: () => 0 }), 1));
++  list.push(still(tubeGrid(ROOT, (t, a) => (0.6 * Math.pow(1 - t, 0.7) + 0.05 + 0.2 * Math.exp(-t * 6)) * (1 + (far ? 0 : 0.06 * Math.cos(a * 5 + t * 4))), { nseg: far ? 4 : 12, radial: far ? 7 : 12, minRadial: 6, q: 1, cap: true }), 0));
++  // the two ears of the atria, laid forward over the groove: a crimped fold each
++  for (const [pts, r, sd] of ears()) list.push(still(tubeGrid(pts, (t, a) => r * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.6) * (1 + (far ? 0 : 0.13 * Math.cos(t * 30 + sd) + 0.07 * Math.cos(a * 4 + t * 8))) * (0.55 + 0.45 * Math.abs(Math.cos(a))), { nseg: far ? 5 : 15, radial: far ? 6 : 9, minRadial: 6, cap: true, q: 1 }), 1));
++  return mergeX(list);
++}
++// ---- the coronary arteries: two trunks out of the root of the great arch, round in the sulcus; fourteen branches down the
++// ventricles, each forking; aT in metres from the root, so one front runs down all of them with each beat
++// (each is a ridge IN the flesh, never a pipe on it: a round back, its two flanks running a hand's breadth into the muscle, so
++// that no squeeze ever lifts the skin off it; at its end it goes under)
++const DEEP = 0.085;
++function vein(at, n, r0, r1, from, five) {
++  const pos = [], nor = [], uv = [], T = [], idx = [], P = [], N = [], sec = five ? [[-1, -1], [-0.62, 0.42], [0, 0.72], [0.62, 0.42], [1, -1]] : [[-1, -1], [0, 0.7], [1, -1]], m = sec.length;
++  for (let i = 0; i <= n; i++) { const nn = [0, 0, 0]; P.push(at(i / n, nn)); N.push(nn); }
++  let s = 0;
++  for (let i = 0; i <= n; i++) {
++    const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u = N[i], c = [u[1] * t[2] - u[2] * t[1], u[2] * t[0] - u[0] * t[2], u[0] * t[1] - u[1] * t[0]], l = Math.hypot(c[0], c[1], c[2]) || 1;
++    const f = i / n, r = r0 + (r1 - r0) * f, sink = Math.max(0, (f - 0.86) / 0.14) * (r * 0.72 + 0.012);
++    if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
++    for (let j = 0; j < m; j++) {
++      const [x, y] = sec[j], h = (y < 0 ? -DEEP : y * r) - sink, nx = x * 0.9, ny = y < 0 ? 0.25 : 1, nl = Math.hypot(nx, ny);
++      for (let q = 0; q < 3; q++) { pos.push(P[i][q] + c[q] / l * x * r + u[q] * h); nor.push((c[q] / l * nx + u[q] * ny) / nl); }
++      uv.push(j / (m - 1) * r * 3, s); T.push(from + s);
++      if (i < n && j < m - 1) { const k = i * m + j; idx.push(k, k + m, k + 1, k + 1, k + m, k + m + 1); }
++    }
++  }
++  const g = new THREE.BufferGeometry(), z = new Float32Array(T.length);
++  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
++  g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(T), 1)); g.setAttribute('aW', new THREE.BufferAttribute(z, 1)); g.setAttribute('aK', new THREE.BufferAttribute(z.slice(), 1)); g.setIndex(idx);
++  return [g, from + s];
++}
++function arteries(q) {
++  layOn(q);
++  const far = q < 0.7, list = [], rnd = seeded(41);
++  const lay = (at, n, r0, r1, from, five = !far) => { const [g, end] = vein(at, n, r0, r1, from, five); list.push(g); return end; };
++  for (const s of [-1, 1]) {
++    lay((t, nn) => { const az = s * (0.1 + 2.95 * t); return on(az, sulcY(az) + 0.55 * Math.exp(-((az / 0.62) ** 2)) + 0.05 * Math.sin(t * 13 + s) * Math.min(1, t * 4), 0.012, nn); }, far ? 14 : 34, 0.074, 0.04, 0);
++    for (let k = 0; k < 7; k++) {
++      // (long ones and short ones, each wandering its own way down toward the apex, never two alike)
++      const az0 = 1.06 + k * 0.325 + 0.07 * Math.sin(k * 2.3 + s), y0 = sulcY(s * az0), y1 = (k === 0 ? (s > 0 ? -1.55 : -1.25) : [-0.75, 0.75, -1.85, 0.1, -1.2, 1.2, -1.6][(k + (s > 0 ? 3 : 0)) % 7]), turn = k === 0 ? 0 : (rnd() - 0.45) * 0.8, w = rnd() * TAU, A = 0.09 + 0.09 * rnd();
++      // (the first of each side keeps clear of the portal, and turns in under its sill)
++      const az = (t) => s * (az0 + turn * t * t * 0.8 - (k === 0 ? 0.8 * Math.pow(Math.max(0, Math.min(1, (0.0 - y0 - (y1 - y0) * t) / 1.3)), 1.3) : 0) + A * Math.sin(w + t * 8.5) * Math.min(1, t * 3)), yy = (t) => y0 + (y1 - y0) * t, from = 0.4 + az0 * 1.9;
++      const end = lay((t, nn) => on(az(t), yy(t), 0.004, nn), far ? 8 : Math.max(10, Math.round((y0 - y1) * 4)), 0.056, 0.02, from);
++      if (far) continue;
++      for (const [t0, dz, dy] of [[0.3, 0.3, -0.75], [0.6, k ? -0.27 : 0.3, -0.6]]) {
++        const v = 0.8 + 0.3 * rnd();
++        lay((t, nn) => on(az(t0) + s * dz * Math.pow(t, 0.75) + 0.03 * Math.sin(t * 9 + k) * t, yy(t0) + dy * t * v, 0.002, nn), 6, 0.034, 0.013, from + (end - from) * t0, false);
++      }
++    }
++  }
++  return mergeX(list);
++}
++const ARTERY_LEN = 9.4;
++
++function shapes(g) {
++  if (g.inmost_muscle) return;
++  g.inmost_muscle = muscle(1); g.inmost_muscleFar = muscle(0.45);
++  g.inmost_art = arteries(1); g.inmost_artFar = arteries(0.45);
++  // a hackle: a curved blade of chitin, its root at the origin, rising along +y and hooked toward +z
++  g.inmost_hackle = still(sweep([[0, -0.05, 0], [0, 0.1, -0.012], [0, 0.22, 0.02], [0, 0.33, 0.1]], (t) => 0.034 * (1 - 0.94 * Math.pow(t, 1.5)), { nseg: 4, radial: 4, q: 1, profile: (a) => [Math.cos(a), 0.45 * Math.sin(a)], up: [1, 0, 0] }));
++  g.inmost_bead = latheX([[0, -1.3], [1, 0], [0, 1.3]], { seg: 6, q: 1 });
++  g.inmost_cuff = mergeX([latheX([[0.9, -0.55], [1.12, -0.5], [1.22, -0.2], [1.12, 0], [1.22, 0.2], [1.12, 0.5], [0.9, 0.55]], { seg: 10 }), boneKnot([0, 0, 1.25], 0.4, { seed: 3, q: 0.5 })].map((x) => still(x)));
++}
++
++// where a band is taken into the portal's frame, on the side s
++function bandEnd(b, s) {
++  let best = 9, at = null;
++  for (let k = 0; k <= 60; k++) { const phi = s > 0 ? -1.2 + 2.4 * k / 60 : Math.PI - 1.2 + 2.4 * k / 60, p = rimAt(phi, 0.06), e = Math.abs(p[1] - bandY(b, Math.atan2(p[0], p[2]))); if (e < best) { best = e; at = p; } }
++  return at;
++}
++// behind the portal: how far back the wall stands, the bar of bone across it that takes her pulse, and the chordae: from a place on
++// the bar up to one of the frame's three cusps [x on the bar, cusp, how far along the cusp's root]
++const WALL = 0.4, BAR = (x) => [x, 0.86 + 0.1 * Math.cos(x * 1.9 + 0.3), WALL + 0.13];
++const ROOTS = [PORTAL[APEX], PORTAL[SHOULDER[0]], PORTAL[SHOULDER[1]]].map((c) => [c[0] * 0.93, WIN[1] + (c[1] - WIN[1]) * 0.93, CUT - 0.06]);
++const CHORDS = [[-0.62, 0, -0.05], [-0.3, 0, -0.02], [0.18, 0, 0.02], [0.56, 0, 0.05], [0.05, 1, -0.05], [0.42, 1, -0.02], [0.72, 1, 0.01], [0.94, 1, 0.04], [-0.12, 2, 0.05], [-0.48, 2, 0.02], [-0.78, 2, -0.02], [-0.97, 2, -0.05]]
++  .map(([x, c, d]) => [BAR(x), [ROOTS[c][0] + d * (c ? 0.6 : 1), ROOTS[c][1] - (c ? Math.abs(d) : 0), ROOTS[c][2] - 2 * Math.abs(d)]]);
++const CAP = [-1, 1].map((s) => new THREE.Vector3(...BAR(s * 0.99)));
++const IDLE = [-1, 1].map((s) => new THREE.Vector3(s * REST.x, SEAT_Y + REST.y + 0.03, SEAT_Z - REST.z));      // where the bands lie with nobody there
++const NB = CHORDS.length + 2, CH = new Float32Array(CHORDS.flat(2));                                            // the beads: her two cables', then one a chorda
++// three strands laid round each other, for the stays
++const STRANDS = [0, 1, 2].flatMap((k) => [[0, 1.05], [1.05, 0.62]].map(([d, r]) => [Math.cos(k / 3 * TAU + d) * r, Math.sin(k / 3 * TAU + d) * r]));
++// the hackles: rows of them on the muscle beside the portal and down both sides of the keel: [root, the way each lies, out of the
++// muscle]; they lie flat along it in a mild hive and stand up as its temper rises
++const HACKLES = (() => {
++  layOn(1);
++  const out = [], add = (az, y, dir) => { const n = [0, 0, 0], p = on(az, y, 0.01, n), k = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2], d = [dir[0] - n[0] * k, dir[1] - n[1] * k, dir[2] - n[2] * k], l = Math.hypot(...d) || 1; out.push([p, d.map((v) => v / l), n]); };
++  for (let i = 0; i < 6; i++) add(-0.24 - 0.12 * i, 3.42 - 0.13 * i + 0.1 * (i % 2), [-0.5, 1, 0]);
++  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add(s * (0.98 + 0.1 * (i % 2) - 0.05 * i), 0.42 - 0.24 * i + 0.3 * s * 0.6, [s * 0.6, -1, 0]);
++  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) add(Math.PI + s * 0.3, 3.0 - i * 0.85, [s * 0.9, -0.7, 0]);
++  return out;
++})();
++const NH = HACKLES.length;
++const JOINTS = VESSELS.map((v) => v[0][1]);        // the crown's joints: a bled main froths here, and at the console's cock
++const JR = VESSELS.map((v) => vesselR(v, 0.45)(0.16, 0));
++const NP = 240, SPOUT = [POST[0], POST[1] + 1.0, POST[2] - 0.2];
++// where a light cell comes up out of the conduit, on the console's table, and where water and gel for her are put in
++const CELL = [POST[0] - 0.29, POST[1] + 1.0, POST[2] - 0.2], FEED = [POST[0] + 0.28, POST[1] + 1.0, POST[2] + 0.1];
++export const HUNG = 'inmost:landing';                     // (dev.kv of a Heart with its console)
++const LAMP_COLD = rawCol(1.25, 2.1, 1.7);
++const LAMP = new THREE.Vector3(0.3, 2.6, 2.2), LAMP_C = rawCol(2.5, 1.62, 0.92);
++
++const KIND = {
++  tier: 'hero', at: [0, 1.4, 0], origin: [-0.5, 0, 0.5],
++  lod: { build: 110, full: 70, any: 130, imp: 200, span: 'column' },
++  far: true, carried: true,
++  seats: [seat(0, SEAT_Y, SEAT_Z, Math.PI)], pose: 'inmost',
++  standin: { on: 'calm', off: 'calm', mix: [['endure', 0.2]] },
++  demo: { st: { bpm: 62, fl: 0.82, tp: 0.25, ho: 0, stop: 0, bleed: 0, cell: 1 }, st2: { bpm: 66, fl: 0.4, tp: 1, ho: 0, stop: 0, bleed: 1, cell: 0 }, occ: 1, g: { ax: [-1, -2, -5] } },
++  reads: ['bpm', 'fl', 'tp', 'ho', 'stop', 'bleed', 'cell'],
++  budget: { draws: 14, drawsFar: 4, tris: 30000, verts: 32000, farVerts: 6000 },
++  low: -4.4,
++  sound: { r: 90, fn: 'inmost', landmark: true },
++  view: [1.25, 13.4, 0.08, Math.PI + 0.12, 0.75], detail: [0, 1.7, 1.5, 3.2, Math.PI, 0.18], cam: [9.5, 3.4, -0.18],
++  beacons: [[0, 1.7, 2.2, 4.5, '#6dff9a', (d) => (d.vis ? d.vis.s.lit : k01(d.st.fl)) * d.glowK]],
++  pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.5], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9], [0, 2, 5.1, 1, 3.4, 5.9]],
++  // (points in the anchor cell's own frame: all the work is done from the landing, at the console, never at her)
++  service: { bleed: ['valve', [0, 1.15, 0.1], null, 'a'], restart: ['brace', [0, 1.25, 0.16], null, 'a'], keep: ['tend', [0.28, 1.1, 0.1], null, 'a'], _: ['tend', [-0.2, 1.1, 0.1], null, 'a'] },
++
++  // (for the loading arms, in the model's frame: both on the console, four metres in front of her)
++  out: [CELL[0], CELL[1] + 0.12, CELL[2]], in: FEED,
++
++  // (hung in the hive the tile names the column's axis, and the console stands out on the landing; without that there is no landing)
++  variant: (dev) => (dev.g && Array.isArray(dev.g.ax) ? 'landing' : ''),
++
++  // (drawn far too: the landing's console and its branch stand and hang as they do near)
++  parts(q, variant) {
++    layOn(q);
++    const far = q < 0.7, bone = [], chitin = [], sinew = [];
++    // ---- the six bands, each grown out of the keel behind, thickest at the sides; the second and the third run into the
++    //      portal's frame and swell where they are taken into it
++    BANDS.forEach((b, i) => {
++      const cut = i === 1 || i === 2, a0 = cut ? 1.0 : -Math.PI, a1 = cut ? TAU - 1.0 : Math.PI, n = far ? 14 : 30, pts = [];
++      if (cut) pts.push(bandEnd(b, 1));
++      for (let k = 0; k <= n; k++) { const az = a0 + (a1 - a0) * k / n; pts.push(on(az, bandY(b, az), 0.03)); }
++      if (cut) pts.push(bandEnd(b, -1));
++      // (a plated band: broad across the muscle, a ridge along its middle, notched a scale at a time)
++      const w = (t) => b[3] * (cut ? 0.8 + 0.3 * Math.sin(Math.PI * t) + 0.75 * (Math.exp(-t * 22) + Math.exp(-(1 - t) * 22)) : 1) * (far ? 1.2 : 1.12 + 0.34 * ((t * (cut ? 12 : 15)) % 1));
++      chitin.push(sweep(pts, w, { closed: !cut, nseg: far ? 18 : cut ? 30 : 33, radial: far ? 4 : 5, cap: cut, up: [0, 1, 0], q: 1,
++        profile: far ? undefined : (a) => [Math.cos(a), 0.3 * Math.sin(a) * (1 + 0.5 * Math.pow(Math.abs(Math.sin(a)), 5))] }));
++      if (far) return;
++      // clasps of bone where a band crosses the great grooves, and at the rim
++      for (const az of cut ? [1.4 + 0.1 * i, -1.6] : i === 0 ? [0.95] : [0.35, -0.95]) {
++        const y = bandY(b, az), h = b[3] * 1.5;
++        bone.push(ribBand([on(az - 0.03, y + h, 0.02), on(az, y + h * 0.4, 0.13), on(az, y - h * 0.4, 0.13), on(az + 0.03, y - h, 0.02)], 0.05, { q: 0.5, segs: 10, tip: 0.7, radial: 5, up: [Math.sin(az), 0, Math.cos(az)] }));
++      }
++    });
++    // ---- the keel: one spine down the muscle's back, its bodies standing one on the other, half in the flesh; at each band a
++    //      pair of ribs runs out of it along the plate
++    const KY = [3.62, 2.95, 2.2, 1.55, 0.86, 0.15, -0.55, -1.2, -1.75, -2.2], kaz = (k) => Math.PI - 0.05 * Math.sin(k * 1.3), back = KY.map((y, k) => on(kaz(k), y, 0.05));
++    if (far) bone.push(sweep(back, (t) => 0.21 - 0.07 * t, { radial: 5, segs: 3, knot: 0.7, q: 1, cap: true }));
++    else {
++      for (let k = 0; k + 1 < KY.length; k++) {
++        const A = back[k], B = back[k + 1], n = [0, 0, 0], az = (kaz(k) + kaz(k + 1)) / 2, w = 0.25 - 0.012 * k; on(az, (KY[k] + KY[k + 1]) / 2, 0, n);
++        const M = (f, h, x = 0) => [A[0] + (B[0] - A[0]) * f + n[0] * h + x, A[1] + (B[1] - A[1]) * f + n[1] * h, A[2] + (B[2] - A[2]) * f + n[2] * h];
++        // (a waisted body, its lips meeting the next one's; a blade of a process raked down over the one below; two short wings)
++        bone.push(tubeGrid([A, M(0.5, 0.02), B], (t, a) => w * (0.74 + 0.34 * Math.pow(Math.abs(2 * t - 1), 2.2) - 0.3 * Math.pow(Math.abs(2 * t - 1), 14)) * (1 + 0.06 * Math.cos(a * 3)), { ts: [0, 0.07, 0.25, 0.5, 0.75, 0.93, 1], radial: 8, minRadial: 8, q: 1, aW: () => 0 }));
++        bone.push(ribBand([M(0.3, w * 0.6), M(0.55, w * 1.35), M(1.0, w * 1.75), M(1.35, w * 1.6)], 0.085, { q: 0.6, segs: 9, radial: 6, tip: 0.18, head: 1.2, up: [1, 0, 0], k: 0.4, twist: 0 }));
++        for (const x of [-1, 1]) bone.push(ribBand([M(0.45, w * 0.45, x * w * 0.7), M(0.5, w * 0.62, x * w * 1.35), M(0.72, w * 0.3, x * w * 1.8)], 0.055, { q: 0.5, segs: 9, radial: 5, tip: 0.6, up: n, twist: 0 }));
++      }
++      BANDS.forEach((b, i) => { for (const x of [-1, 1]) {
++        const p = []; for (let k = 0; k <= 4; k++) { const az = Math.PI + x * (0.06 + 0.17 * k); p.push(on(az, bandY(b, az) + 0.02 * k * (i % 2 ? 1 : -1), 0.13 - 0.022 * k)); }
++        bone.push(ribBand(p, b[3] * 0.62, { q: 0.6, segs: 11, radial: 6, tip: 0.12, head: 1.25, up: [0, 1, 0], twist: 0.1 }));
++      } });
++    }
++    // ---- the portal: seven straight bars of bone let into the cut, stepped, a dark inner lip along them; a bolt at every corner
++    const N7 = PORTAL.length, P3 = (p, z, k = 1) => [p[0] * k, WIN[1] + (p[1] - WIN[1]) * k, z], lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
++    const BEAM = [[1, -0.55], [1, 0.45], [0.45, 1], [-0.7, 1], [-0.7, -1], [0.6, -1]], LIP = [[1, -0.7], [0.5, 0.8], [-0.8, 0.8], [-0.8, -0.7]];
++    for (let i = 0; i < N7; i++) {
++      const A = PORTAL[i], B = PORTAL[(i + 1) % N7], L = Math.hypot(B[0] - A[0], B[1] - A[1]), m = far ? 1 : Math.max(2, Math.round(L / 0.29)), ts = [0];
++      if (far) ts.push(1); else for (let k = 0; k < m; k++) ts.push((k + 0.86) / m, (k + 1) / m);                 // (scutes: each stands a finger over the next)
++      bone.push(sweep([P3(A, CUT + 0.07, 1.07), P3(B, CUT + 0.07, 1.07)], (t) => 0.125 * (far ? 1.05 : 0.95 + 0.17 * ((t * m + 1e-4) % 1)), { ts, cap: true, q: 1, profile: BEAM, up: [0, 0, 1] }));
++      if (far) continue;
++      chitin.push(sweep([P3(A, CUT + 0.03, 0.97), P3(B, CUT + 0.03, 0.97)], 0.062, { nseg: 1, cap: true, q: 1, profile: LIP, up: [0, 0, 1] }));
++      chitin.push(sweep([P3(A, CUT - 0.05, 1.07), P3(A, CUT + 0.2, 1.07), P3(A, CUT + 0.27, 1.07)], (t) => 0.1 - 0.05 * Math.max(0, (t - 0.75) / 0.25), { ts: [0, 0.72, 1], radial: 6, cap: true, q: 1 }));
++    }
++    //      its three cusps: a claw of bone from the apex and from each shoulder, out over the cut and down into the muscle
++    for (const [i, dx, dy, w] of [[APEX, 0.16, 0.95, 0.15], [SHOULDER[0], 0.72, 0.5, 0.125], [SHOULDER[1], -0.74, 0.46, 0.135]]) {
++      const c = P3(PORTAL[i], CUT + 0.1, 1.05), e = [c[0] + dx, c[1] + dy], z = Math.max(front(e[0], e[1]), front(c[0] + dx * 0.8, c[1] + dy * 0.8) - 0.3, -0.2);
++      bone.push(ribBand([[c[0] - dx * 0.12, c[1] - dy * 0.12, CUT + 0.05], [c[0] + dx * 0.2, c[1] + dy * 0.22, CUT + 0.23], [c[0] + dx * 0.62, c[1] + dy * 0.6, Math.max(z, front(c[0] + dx * 0.62, c[1] + dy * 0.6)) + 0.16], [e[0], e[1], z - 0.06]], w, { q: far ? 0.4 : 0.7, segs: 12, radial: far ? 4 : 7, tip: 0.1, head: 1.25, up: [0, 0, 1], keelSide: 1, twist: 0 }));
++    }
++    //      two roots of the sill, down the muscle and into the fourth band
++    for (const s of [-1, 1]) { const az = s * 0.72, y = bandY(BANDS[3], az); bone.push(ribBand([P3(PORTAL[s > 0 ? 0 : 6], CUT + 0.05, 1.05), [s * 1.0, -0.02, CUT + 0.13], on(az, y * 0.55, 0.09), on(az * 0.95, y - 0.05, 0.05)], 0.105, { q: far ? 0.4 : 0.6, segs: 12, radial: far ? 4 : 6, tip: 0.5, head: 1.2, up: [0, 0, 1], keelSide: 1, twist: 0 })); }
++    //      the valve's three stiff leaves, folded back flat against the muscle like doors: a pointed plate each, ribbed to its point,
++    //      on three knuckles of chitin
++    for (const [i, a, b, len, lean, back] of [[1, 0.1, 0.92, 0.86, 0.1, 0.3], [4, 0.1, 0.95, 0.94, -0.12, 0.16], [2, 0.16, 0.9, 0.8, 0.05, 0.2]]) {
++      const A = P3(PORTAL[i], 0, 1.17), B = P3(PORTAL[i + 1], 0, 1.17), H0 = lerp(A, B, a), H1 = lerp(A, B, b), ex = H1[0] - H0[0], ey = H1[1] - H0[1], l = Math.hypot(ex, ey), ox = ey / l, oy = -ex / l;
++      const pt = (u, v, lift) => {
++        const w = u + (0.5 + lean * 2 - u) * Math.pow(v, 1.5) * 0.94, x = H0[0] + ex * w + ox * len * v, y = H0[1] + ey * w + oy * len * v;
++        return [x, y, Math.max(CUT + 0.17 - back * len * v * v, front(x, y) + 0.1) + 0.02 * Math.cos((u - 0.5) * 12) * (1 - v) + lift];
++      };
++      const rows = [], nv = far ? 2 : 6, nu = far ? 2 : 5;
++      for (let j = 0; j <= nv; j++) { const r = []; for (let k = 0; k <= nu; k++) r.push(pt(k / nu, j / nv, 0)); for (let k = nu; k >= 0; k--) r.push(pt(k / nu, j / nv, -0.045)); r.push(r[0]); rows.push(r); }
++      chitin.push(grid(rows, () => 0, () => 0, 2, -1));
++      if (far) continue;
++      for (const u of [0.0, 0.34, 0.66, 1.0]) bone.push(ribBand([pt(u, 0.02, 0.02), pt(u, 0.35, 0.02), pt(u, 0.7, 0.02), pt(u, 1.0, 0.0)], u % 1 ? 0.034 : 0.05, { q: 0.6, segs: 9, radial: 6, tip: 0.35, head: 1.3, up: [0, 0, 1], keelSide: 1, twist: 0 }));
++      for (const u of [0.12, 0.5, 0.88]) { const c = lerp(H0, H1, u), d = 0.1; chitin.push(sweep([[c[0] - ex / l * d - ox * 0.05, c[1] - ey / l * d - oy * 0.05, CUT + 0.18], [c[0] + ex / l * d - ox * 0.05, c[1] + ey / l * d - oy * 0.05, CUT + 0.18]], 0.055, { nseg: 1, radial: 7, cap: true, q: 1 })); }
++    }
++    // ---- behind it, an arm's length back: straight jambs, a wall of chitin plates, dry and still
++    const wall = [];
++    for (let i = 0; i < N7; i++) {
++      const A = PORTAL[i], B = PORTAL[(i + 1) % N7], z0 = CUT + 0.02;
++      wall.push([P3(A, z0, 1), P3(B, z0, 1), P3(B, WALL + 0.12, 0.985), P3(A, WALL + 0.12, 0.985)], [P3(A, WALL + 0.12, 0.985), P3(B, WALL + 0.12, 0.985), P3(B, WALL + 0.05, 0.8), P3(A, WALL + 0.05, 0.8)]);
++      if (far) wall.push([P3(A, WALL + 0.05, 0.8), P3(B, WALL + 0.05, 0.8), [0, WIN[1], WALL]]);
++      else wall.push([P3(A, WALL + 0.05, 0.8), P3(B, WALL + 0.05, 0.8), P3(B, WALL + 0.09, 0.787), P3(A, WALL + 0.09, 0.787)], [P3(A, WALL + 0.09, 0.787), P3(B, WALL + 0.09, 0.787), P3(B, WALL - 0.02, 0.4), P3(A, WALL - 0.02, 0.4)], [P3(A, WALL - 0.02, 0.4), P3(B, WALL - 0.02, 0.4), P3(B, WALL + 0.02, 0.388), P3(A, WALL + 0.02, 0.388)], [P3(A, WALL + 0.02, 0.388), P3(B, WALL + 0.02, 0.388), [0, WIN[1], WALL]]);
++    }
++    chitin.push(facets(wall, [0, WIN[1], 4]));
++    if (!far) {
++      //    the trabeculae: ribs of bone up the wall at both sides, forking, no two alike; none behind her head
++      const tz = WALL + 0.1;
++      for (const [p, w] of [[[[-0.93, 0.3], [-1.08, 0.9], [-1.0, 1.55], [-1.05, 2.18]], 0.055], [[[-0.62, 0.28], [-0.8, 0.8], [-0.68, 1.5], [-0.82, 2.36]], 0.042], [[[-0.71, 1.25], [-0.5, 1.7], [-0.46, 2.55]], 0.032],
++        [[[0.95, 0.3], [1.1, 1.0], [0.99, 1.6], [1.06, 2.16]], 0.05], [[[0.55, 0.28], [0.83, 0.9], [0.76, 1.6], [0.62, 2.46]], 0.045], [[[0.8, 1.15], [0.98, 1.45], [0.92, 2.2]], 0.03], [[[-0.34, 0.28], [-0.5, 0.6], [-0.42, 0.95]], 0.035], [[[0.24, 0.28], [0.36, 0.62], [0.3, 0.94]], 0.03]])
++        bone.push(ribBand([...(p[0][1] < 0.31 ? [[p[0][0] * 0.93, 0.29, tz + 0.42 + 0.1 * Math.sin(p[0][0] * 9)]] : []), ...p.map(([x, y], i) => [x, y, tz + 0.05 * Math.sin(i * 2 + x * 5)])], w, { q: 0.6, segs: 9, radial: 6, tip: 0.6, up: [0, 0, 1], keelSide: 1, twist: 0.1 }));
++      //    the bar that takes her pulse, and the chordae: taut, dark, each flared where it is let into bone
++      bone.push(ribBand([-1.12, -0.7, -0.3, 0.1, 0.5, 0.85, 1.12].map((x) => { const p = BAR(x); return [p[0], p[1], p[2] - 0.03]; }), 0.062, { q: 0.7, segs: 14, radial: 7, tip: 1, head: 1, up: [0, 0, 1], keelSide: 1, twist: 0 }));
++      for (const [a, b] of CHORDS) sinew.push(sweep([a, b], (t) => 0.0115 * (1 + 1.6 * Math.exp(-t * 30) + 1.6 * Math.exp(-(1 - t) * 30)), { ts: [0, 0.05, 0.5, 0.95, 1], radial: 4, q: 1 }));
++    }
++    // ---- the bracket her couch stands on: a column of vertebrae out of the muscle under the sill, forward and up to the underside of
++    //      the landing's deck, and rooted there; two ribs brace it to the muscle, two cables hang it from the deck
++    //      (HER SEAT'S frame, upright, turned into the model's: she looks out at the landing)
++    const sf = (x, y, z) => [-x, SEAT_Y + y, SEAT_Z - z];
++    const SPAN = [[0, -0.42, 0.75], [0, 0.0, 1.22], [0, 0.2, 1.75], [0.03, 0.32, 2.3], [0.08, 0.43, 2.9], [0.14, 0.58, 3.5], [0.2, 0.75, 4.15], [0.24, 0.92, 4.8], [0.26, DECK, 5.3]];
++    if (far) bone.push(sweep(SPAN, 0.13, { radial: 4, nseg: 7, q: 1 }));
++    else for (let k = 0; k + 1 < SPAN.length; k++) {
++      const A = SPAN[k], B = SPAN[k + 1], w = 0.165 - 0.006 * k, l = Math.hypot(B[1] - A[1], B[2] - A[2]), ny = -(B[2] - A[2]) / l, nz = (B[1] - A[1]) / l, M = (f, h, x = 0) => [A[0] + (B[0] - A[0]) * f + x, A[1] + (B[1] - A[1]) * f + ny * h, A[2] + (B[2] - A[2]) * f + nz * h];
++      bone.push(tubeGrid([A, M(0.5, 0), B], (t, a) => w * (0.72 + 0.34 * Math.pow(Math.abs(2 * t - 1), 2.2) - 0.3 * Math.pow(Math.abs(2 * t - 1), 14)) * (1 + 0.06 * Math.cos(a * 3)), { ts: [0, 0.07, 0.25, 0.5, 0.75, 0.93, 1], radial: 8, minRadial: 8, q: 1, aW: () => 0 }));
++      bone.push(ribBand([M(0.6, w * 0.5), M(0.45, w * 1.3), M(0.05, w * 2.0), M(-0.3, w * 2.1)], 0.06, { q: 0.5, segs: 9, radial: 5, tip: 0.18, head: 1.2, up: [1, 0, 0], k: 0.4, twist: 0 }));
++      for (const x of [-1, 1]) bone.push(ribBand([M(0.5, 0, x * w * 0.7), M(0.42, 0, x * w * 1.5), M(0.2, w * 0.4, x * w * 2.1)], 0.045, { q: 0.5, segs: 9, radial: 5, tip: 0.5, up: [0, ny, nz], twist: 0 }));
++    }
++    bone.push(rootFlare(SPAN[SPAN.length - 1], [0, -1, 0], 0.17, { q: far ? 0.35 : 0.6, h: 0.3, spread: 2.2, seg: 14 }));
++    for (const s of [-1, 1]) {
++      const e = [s * 1.5 + 0.2, DECK, 5.1], p = [s * 0.16, 0.36, 2.55];
++      bone.push(ribBand([[s * 0.1, 0.12, 1.75], [s * 0.45, -0.2, 1.62], on(s * 0.5, -0.62, 0.12), on(s * 0.62, -1.0, -0.02)], 0.09, { q: far ? 0.4 : 0.6, segs: 12, radial: far ? 4 : 6, tip: 0.35, head: 1.15, up: [s, 0, 0.4], keelSide: 1, twist: 0 }));
++      sinew.push(sweep([p, [s * 0.72, 0.5, 3.8], e], 0.034, { radial: far ? 3 : 5, nseg: far ? 3 : 9, q: 1 }));
++      if (!far) bone.push(rootFlare(e, [0, -1, 0], 0.045, { q: 0.6, h: 0.22, spread: 2.4, seg: 10 }));
++    }
++    // ---- the couch: its pan on a neck of the bracket, a stalk of bone at the back up to a spoon at her shoulder blades - and nothing
++    //      behind her head
++    const pan = seatGeo('stool', { q: far ? 0.3 : 0.7, seed: 21 });
++    pan.frame.dispose();
++    chitin.push(pan.pad.scale(1, 1, 0.7).translate(0, -0.48, -0.005).rotateY(Math.PI).translate(0, SEAT_Y, SEAT_Z));
++    bone.push(tubeGrid([sf(0, -0.8, 0.06), sf(0, -0.4, 0.06), sf(0, -0.1, -0.02)], (t, a) => (0.11 + 0.08 * Math.pow(Math.abs(2 * t - 1), 3) * (1 - 0.6 * t)) * (1 + (far ? 0 : 0.12 * Math.cos(a * 6))), { nseg: far ? 3 : 7, radial: far ? 5 : 12, minRadial: 5, q: 1 }));
++    const stalk = [sf(0, -0.85, 0.3), sf(0.02, -0.42, 0.5), sf(0, 0.05, 0.54), sf(-0.01, 0.34, 0.5), sf(0, 0.44, 0.45)];
++    bone.push(tubeGrid(stalk, (t, a) => (0.08 - 0.025 * t) * (1 + (far ? 0 : 0.22 * Math.pow(Math.abs(Math.sin(t * Math.PI * 6)), 3) + 0.1 * Math.cos(a * 3))), { nseg: far ? 5 : 24, radial: far ? 4 : 7, minRadial: 4, q: 1, cap: true }));
++    for (const [y, w, z, h] of far ? [[0.45, 0.2, 0.42, 0.075]] : [[0.375, 0.17, 0.41, 0.03], [0.445, 0.21, 0.43, 0.034], [0.515, 0.19, 0.45, 0.03]])
++      bone.push(ribBand([sf(-w, y + 0.03, z - 0.04), sf(-w * 0.55, y + 0.005, z - 0.01), sf(0, y, z + 0.005), sf(w * 0.55, y + 0.005, z - 0.01), sf(w, y + 0.03, z - 0.04)], h, { q: far ? 0.4 : 0.6, segs: 22, radial: 6, tip: 0.8, head: 1, up: [0, 1, 0], twist: 0, keelSide: 1 }));
++    // the two palm rests: one rib, let through the bracket under her and up outside her skirts, each end turned in to a broad knuckle
++    // under her hand
++    const top = REST.y - 0.035, half = (x) => [sf(x * 0.32, top - 0.008, REST.z - 0.04), sf(x * 0.43, top - 0.015, REST.z - 0.04), sf(x * 0.54, top - 0.1, REST.z - 0.02), sf(x * 0.57, 0.0, REST.z), sf(x * 0.5, -0.36, -0.14), sf(x * 0.26, -0.6, -0.1)];
++    bone.push(ribBand([...half(-1), sf(0, -0.68, -0.08), ...half(1).reverse()], 0.045, { q: far ? 0.4 : 0.6, segs: 16, maxSegs: 34, radial: 6, tip: 1, head: 1, up: [0, 0, 1], twist: 0 }));
++    for (const x of [-1, 1]) bone.push(boneKnot(sf(x * (REST.x + 0.02), REST.y - 0.037, REST.z - 0.043), 0.075, { q: far ? 0.3 : 0.6, seed: 50 + x, sx: 0.85, sy: 0.56, sz: 0.88 }));
++    if (!far) {
++      // the plate her feet stand on, whatever her height: a tilted scale of chitin ribbed with bone, on two struts of the bracket
++      const ft = (x, d, y = 0) => sf(x, FOOT.y - 0.012 + y - d * 0.2, FOOT.z + d);
++      chitin.push(sweep([ft(0, 0.15, -0.035), ft(0, 0, -0.035), ft(0, -0.17, -0.035)], (t) => 0.27 * (1 - 0.25 * Math.pow(Math.abs(2 * t - 1), 3)), { nseg: 6, radial: 10, cap: true, q: 1, up: [1, 0, 0], profile: (a) => [Math.cos(a), 0.09 * Math.sin(a)] }));
++      for (let k = 0; k < 5; k++) { const d = 0.12 - k * 0.068, w = 0.25 - 0.012 * Math.abs(k - 2) ** 2; bone.push(ribBand([ft(-w, d, -0.012), ft(-w * 0.4, d + 0.01, -0.006), ft(w * 0.4, d + 0.01, -0.006), ft(w, d, -0.012)], 0.02, { q: 0.5, segs: 14, radial: 6, tip: 0.8, head: 1.1, k: 0.6, keel: 0, up: [0, 0, 1], twist: 0 })); }
++      for (const sx of [-1, 1]) bone.push(ribBand([[sx * 0.1, 0.32, 2.3], [sx * 0.3, 0.52, 2.28], [sx * 0.2, 0.78, SEAT_Z - FOOT.z]], 0.045, { q: 0.45, segs: 16, radial: 6, tip: 0.8, up: [1, 0, 0] }));
++    }
++    // ---- the crown: a vertebral collar at each vessel's root and along it, and where it grows into the deck above
++    VESSELS.forEach((v, i) => {
++      const r = vesselR(v, 0.45), end = v[0][v[0].length - 1];
++      for (const t of far ? [0.2] : i < 2 ? [0.17, 0.42, 0.72] : [0.24, 0.62]) bone.push(collarAt(v[0], t, r(t, 0) * 1.03, { q: far ? 0.4 : 0.45, spines: 0, w: 0.14 }));
++      bone.push(rootFlare([end[0], DECK_UP + 0.02, end[2]], [0, -1, 0], v[2] * 1.02, { q: far ? 0.4 : 0.65, h: 0.55, spread: 1.75, seg: 18 }));
++      if (!far) for (let k = 0; k < 2; k++) { const a = k * 2.6 + i, c = Math.cos(a), d = Math.sin(a), R = v[2]; bone.push(ribBand([[end[0] + c * R * 0.95, DECK_UP - 0.6, end[2] + d * R * 0.95], [end[0] + c * R * 1.35, DECK_UP - 0.2, end[2] + d * R * 1.35], [end[0] + c * R * 2.1, DECK_UP - 0.02, end[2] + d * R * 2.1]], 0.07, { q: 0.5, segs: 9, radial: 5, tip: 0.3, up: [-d, 0, c] })); }
++    });
++    // ---- the root below: its collars, and the stays that hold the whole weight of it: from the last band up and out to the four
++    //      corners of the landing's deck, rooted in its underside
++    for (const t of far ? [0.35] : [0.3, 0.56]) bone.push(collarAt(ROOT, t, 0.6 * Math.pow(1 - t, 0.7) + 0.09, { q: far ? 0.4 : 0.6, spines: 0, w: 0.14 }));
++    for (let k = 0; k < (far ? 4 : 8); k++) {
++      const a = Math.PI / 4 + (far ? k : k >> 1) * Math.PI / 2, side = far ? 0 : k % 2 ? 1 : -1, az = a + side * 0.22, R = 4.75 + 0.15 * side, w = far ? 0.075 : k % 2 ? 0.06 : 0.09, b = BANDS[k % 2 && !far ? 4 : 5];
++      const p = on(az, bandY(b, az), 0.02), e = [Math.sin(a + side * 0.07) * R, DECK, Math.cos(a + side * 0.07) * R], m = [p[0] * 0.55 + e[0] * 0.45, p[1] + (e[1] - p[1]) * 0.33, p[2] * 0.55 + e[2] * 0.45], m2 = [e[0] * 0.93 + p[0] * 0.07, e[1] - 0.75, e[2] * 0.93 + p[2] * 0.07];
++      if (far) chitin.push(sweep([p, m, m2, e], w, { radial: 3, nseg: 5, q: 1 }));
++      else sinew.push(sweep([p, m, m2, e], w, { nseg: 10, q: 1, twist: 0.9, profile: STRANDS }));
++      if (!far) bone.push(boneKnot(p, 0.14, { q: 0.3, seed: 30 + k }));
++      bone.push(rootFlare(e, [0, -1, 0], w * 1.25, { q: far ? 0.35 : 0.6, h: 0.42, spread: 2.6, seg: 10 }));
++    }
++    // ---- the console on the landing: on the block of the anchor cell itself, two horns to brace against and the air cock's
++    //      wheel; the main's branch comes to it from the sulcus, over the gap and over the heads of whoever looks in
++    if (variant === 'landing') {
++      const at = (x, y, z) => [POST[0] + x, POST[1] + y, POST[2] + z], top = at(0, 0.98, -0.06), path = [on(-0.95, SULCUS - 0.1, -0.02), COCK, [-1.0, 4.5, 3.0], [0.0, 4.75, 4.6], at(-0.02, 1.9, -0.42), at(0, 1.0, -0.2)];
++      // (the block of the anchor is the machine's own: a trunk of ribs out of the deck, four roots at its corners, a collar of bone
++      // round its table)
++      const sq = (a) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 5) + Math.pow(Math.abs(Math.sin(a)), 5), 0.2);
++      chitin.push(tubeGrid([at(0, 0, 0), at(0, 0.5, 0), at(0, 0.985, 0)], (t, a) => sq(a) * (0.5 + 0.022 * Math.cos(t * 34) + 0.03 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.012 * Math.cos(a * 16))), { nseg: far ? 2 : 11, radial: far ? 8 : 20, minRadial: 8, q: 1, cap: true, up: [1, 0, 0], aW: () => 0 }));
++      const c = []; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, r = 0.52 * sq(a); c.push(at(Math.cos(a) * r, 0.955 + 0.02 * Math.cos(k * 2.1), Math.sin(a) * r)); }
++      bone.push(sweep(c.concat([c[0]]), (t) => 0.05 * (1 + (far ? 0 : 0.22 * Math.cos(t * TAU * 12))), { closed: true, nseg: far ? 8 : 36, radial: far ? 3 : 5, q: 1 }));
++      if (!far) {
++        for (let k = 0; k < 4; k++) { const x = k & 1 ? 1 : -1, z = k & 2 ? 1 : -1, l = 0.16 + 0.06 * ((k * 7) % 3); bone.push(ribBand([at(x * 0.47, 0.95, z * 0.47), at(x * 0.5, 0.55, z * 0.5), at(x * 0.52, 0.14, z * 0.52), at(x * (0.52 + l), 0.015, z * (0.55 + l * 0.7))], 0.075, { q: 0.6, segs: 12, radial: 6, tip: 0.35, head: 1.1, up: [z, 0, -x], keelSide: 1 })); }
++        const RB = 42, ts = [0]; for (let k = 1; k <= RB; k++) ts.push((k - 0.25) / RB, k / RB);
++        sinew.push(sweep(path, (t) => 0.056 + 0.02 * ((t * RB + 1e-4) % 1) + 0.05 * Math.exp(-(1 - t) * 40) + 0.03 * Math.exp(-t * 40), { ts: ts.filter((t) => t <= 1), radial: 6, q: 1 }));
++        for (const t of [0.15, 0.38, 0.6, 0.82]) bone.push(collarAt(path, t, 0.075, { q: 0.4, spines: 0, w: 0.07 }));
++        bone.push(boneKnot(COCK, 0.11, { q: 0.5, seed: 12 }));
++        for (const sx of [-1, 1]) bone.push(ribBand([at(sx * 0.4, 0.95, 0.36), at(sx * 0.47, 1.06, 0.4), at(sx * 0.43, 1.24, 0.4), at(sx * 0.3, 1.35, 0.33)], 0.06, { q: 0.6, segs: 8, radial: 6, tip: 0.3, up: [0, 0, 1], keelSide: sx }));
++        bone.push(latheX([[0.12, -0.03], [0.1, 0.035], [0.07, 0.05], [0.055, 0.0]], { seg: 7, q: 1 }).translate(CELL[0], CELL[1], CELL[2]));      // (the cell's socket)
++        const w = at(0, 1.13, 0.02);
++        chitin.push(sweep(pathArc(w, 0.17, 0, TAU, 16), 0.022, { closed: true, nseg: 20, radial: 5, q: 1 }), sweep([top, w], (t) => 0.1 - 0.06 * t, { radial: 7, nseg: 4, q: 1 }));
++        for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.3; chitin.push(sweep([w, [w[0] + 0.17 * Math.sin(a), w[1], w[2] + 0.17 * Math.cos(a)]], 0.014, { radial: 4, nseg: 1, q: 1 })); }
++      } else chitin.push(sweep(path, 0.07, { radial: 3, nseg: 8, q: 1 }));
++    }
++    return { base: far ? { bone, chitin } : { bone, chitin, sinew } };
++  },
++
++  build(D, dev, v) {
++    const S = D.S, near = D._nearGroup(v, v.grp);
++    shapes(S.g);
++    v.fleshDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uPh: 0.01, uAmp: 0.01, uK: 0.01 };
++    D._farGeo(v, D._mesh(S.g.inmost_muscle, S.m.mv('flesh', 'BREATHE'), v.fleshDv, v.grp), S.g.inmost_muscleFar);
++    v.artDv = { uColor: new THREE.Color('#6dff9a'), uI: 0.01, uSpeed: 0.7, uSpacing: 1.4, uWidth: 0.34, uAmp: 0.3, uFront: -50.5, uFrontW: 0.4, uInner: 0.01, uTyped: 0 };
++    D._farGeo(v, D._mesh(S.g.inmost_art, S.m.vein, v.artDv, v.grp), S.g.inmost_artFar);
++    v.artC = null;
++    // what reads her: a band at each wrist, a cable from each to the end of the bar behind her
++    v.cuffs = D._inst(S.g.inmost_cuff, S.m.chitin, dev.u, 2, v.att);
++    v.leads = D._flex(2, 10, 5, S.m.sinew, dev.u, v.att);
++    v.bead = D._inst(S.g.inmost_bead, S.m.glow, v.beadDv = { uColor: v.artDv.uColor, uI: 0.01 }, NB, near);
++    v.hack = D._inst(S.g.inmost_hackle, S.m.chitin, dev.u, NH, near);
++    for (let i = 0; i < NH; i++) v.hack.instanceMatrix.array[i * 16 + 15] = 1;
++    v.lc = LAMP_C.clone(); v.hue = new THREE.Color('#6dff9a');
++    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3(1, 1, 1);
++    // the light cell of the conduit, in its socket on the console
++    v.cell = D._mesh(S.g.inmost_bead, S.m.glow, v.cellDv = { uColor: v.artDv.uColor, uI: 0.01 }, near);
++    v.cell.scale.set(0.05, 0.1, 0.05); v.cell.visible = false;
++    // the froth of a bled main
++    v.froth = D._points(NP, { uColor: rawCol(1, 0.56, 0.16), uI: 0.01, uSize: 0.1 }, near, dev.seed);
++    v.fUp = new Float32Array(NP);
++    for (let i = 0; i < NP; i++) v.fUp[i] = v.froth.userData.meta[i * 4 + 3];
++    // eased values, all fractions: ph the time into this beat (s), T its length, jit this beat's raggedness, go how much it beats
++    v.s = { ph: 0.01, T: 0.97, jit: 0.01, go: 0.99, fl: 0.6, amp: 0.01, lit: 0.31, bl: 0.01, seed: 0.37, kick: 0.01, win: 0.5, up: -0.5, pulse: 0.01, tp: 0.25, run: 0.99, bp: 0.01, slow: 1, off: 0, cu: 0.01, gone: 0.99 };
++    v.w0 = new Float32Array([IDLE[0].x, IDLE[0].y, IDLE[0].z, IDLE[1].x, IDLE[1].y, IDLE[1].z]);
++    v.beats = 0; v.heard = 0;                                                                                   // (beats struck here, and heard: the sound goes by the same clock)
++  },
++
++  frame(D, dev, v, f) {
++    const st = dev.st, s = v.s, dt = f.dt, live = st.on !== false ? Math.max(0, Math.min(1, dev.pw * 5)) : 0, stop = Math.max(Math.max(0, Math.min(1, st.stop)), 1 - live, st.jam === true ? 1 : 0), ho = Math.max(0, Math.min(1, st.ho)), her = f.occ[0] ? 1 : 0;
++    // 1. the clock of it: her pulse; on its own it idles at 40, stopped it lies still and quivers now and then
++    let bpm = typeof st.bpm === 'number' && st.bpm > 20 && st.bpm < 200 ? st.bpm : 40;
++    const fear = Math.max(0, Math.min(1, (bpm - 78) / 60));
++    s.tp += (Math.max(0, Math.min(1, st.tp)) - s.tp) * (1 - Math.exp(-dt * 0.8));                                                 // (the hive's temper: a second or two behind it)
++    s.run += (live - s.run) * (1 - Math.exp(-dt * 1.5));
++    s.go += ((stop > 0.5 ? 0.1 : 1) - s.go) * (1 - Math.exp(-dt * (stop > 0.5 ? 1.1 : 0.22)));             // (it stops within three seconds; it takes six beats to come back)
++    s.fl += (Math.max(0, Math.min(1, st.fl)) - s.fl) * (1 - Math.exp(-dt * 0.7));
++    s.ph += dt;
++    if (s.ph >= s.T) {
++      s.ph = s.ph - s.T < 0.2 ? s.ph - s.T : 0.001;
++      v.beats = (v.beats + 1) % 1000;
++      s.seed = (s.seed * 7.13 + 0.371) % 1;
++      s.jit = 1 + (s.seed - 0.5) * 0.4 * fear;                                                               // (fear: the beats come unevenly, a fifth either way)
++      s.T = 60 / bpm * s.jit * (stop > 0.5 ? 1.8 : 1);
++    }
++    // lub at 0 and dub at 0.18: a sharp rise of 0.08 s, a release of 0.35; the atria a tenth of a second ahead
++    const p = s.ph, e1 = p < 0.08 ? p / 0.08 : p < 0.43 ? 1 - (p - 0.08) / 0.35 : 0, p2 = p - 0.18, e2 = p2 <= 0 ? 0 : p2 < 0.08 ? p2 / 0.08 : p2 < 0.43 ? 1 - (p2 - 0.08) / 0.35 : 0;
++    const vp = Math.max(e1 * e1 * (3 - 2 * e1), 0.5 * e2 * e2 * (3 - 2 * e2));
++    let pa = s.ph + 0.1; if (pa >= s.T) pa -= s.T;
++    const e3 = pa < 0.08 ? pa / 0.08 : pa < 0.36 ? 1 - (pa - 0.08) / 0.28 : 0, ap = e3 * e3 * (3 - 2 * e3);
++    const depth = (dev.cfg && typeof dev.cfg.beat === 'number' ? 0.5 + 0.7 * k01(dev.cfg.beat) : 1) * (0.022 + 0.05 * s.fl) * (1 - 0.4 * fear) * (ho > 0.5 ? 0.6 : 1) * s.go;
++    s.amp += (depth - s.amp) * (1 - Math.exp(-dt * 3));
++    s.pulse = vp * s.go;
++    // (one shader sine gives both: minus the ventricles' squeeze where aT is 0, minus the atria's where it is 1, and between them, in
++    // the groove, it stays below zero: the flesh never swells over the arteries that lie there)
++    const dv = v.fleshDv, sv = Math.asin(vp), sa = Math.asin(ap);
++    dv.uPh = -sv; dv.uK = Math.PI - sv - sa; dv.uAmp = s.amp;
++    dv.uGlowI += glowStep((0.12 + 0.5 * s.fl) * dev.glowK * s.go - dv.uGlowI);
++    // 2. the arteries: steady light by the flow, swelling on the beat only while the beat is slow enough to be calm; a front
++    //    down them with every beat; embers when it has stopped
++    const A = v.artDv, slow = bpm * dev.look.pulseK <= 108 ? 1 : 0;
++    if (dev.cfg && dev.cfg.artery !== v.artC) { v.artC = dev.cfg.artery; setHex(v.hue, v.artC, '#6dff9a'); }
++    // (a sharp hive burns in its own colour turned toward a sour yellow; the lamp over her cools)
++    const sh = 0.75 * s.tp * s.tp, C = A.uColor, H = v.hue, W = v.lc;
++    C.r = H.r + (0.95 - H.r) * sh; C.g = H.g + (0.62 - H.g) * sh; C.b = H.b + (0.05 - H.b) * sh;
++    W.r = LAMP_C.r + (LAMP_COLD.r - LAMP_C.r) * sh; W.g = LAMP_C.g + (LAMP_COLD.g - LAMP_C.g) * sh; W.b = LAMP_C.b + (LAMP_COLD.b - LAMP_C.b) * sh;
++    s.lit += ((0.02 + 0.08 * s.run + (0.32 + 0.42 * s.fl) * (ho > 0.5 ? 0.6 : 1) * Math.max(0, (s.go - 0.1) / 0.9)) - s.lit) * (1 - Math.exp(-dt * 1.4));
++    A.uI += glowStep((s.lit * 1.15 * (1 + 0.16 * slow * vp)) * dev.glowK - A.uI);
++    A.uInner += glowStep(0.85 * slow * s.go * (0.3 + 0.7 * s.fl) * dev.glowK - A.uInner);
++    A.uFront = -0.6 + s.ph * 14;                                                                                // (from the stroke on)
++    A.uAmp = 0.32 * s.go;
++    s.win += ((0.35 + 0.65 * her * (1 - 0.5 * ho)) * (0.4 + 0.6 * s.go) - s.win) * (1 - Math.exp(-dt * 0.9));
++    if (!f.full) return;
++    s.slow = slow; s.off = stop > 0.5 || ho > 0.5 || !her ? 1 : 0;
++    beads(dev, v);
++    // 3. the hackles: flat along the muscle in a mild hive, standing in a sharp one, and trembling when it is at its worst
++    const up = 0.1 + 1.15 * s.tp + (s.tp > 0.6 ? 0.05 * s.tp * Math.sin(f.t * 21) * s.run : 0);
++    if (up - s.up > 0.004 || s.up - up > 0.004) {
++      s.up = up;
++      const a = v.hack.instanceMatrix.array, c = Math.cos(up), n = Math.sin(up);
++      for (let i = 0; i < NH; i++) {
++        // (its length L turned from the way it lies toward the normal; its hook K toward the muscle's far side; its breadth across)
++        const h = HACKLES[i], p = h[0], d = h[1], o = h[2], k = i * 16, g = 0.85 + 0.3 * ((i * 7) % 5) / 4;
++        const lx = d[0] * c + o[0] * n, ly = d[1] * c + o[1] * n, lz = d[2] * c + o[2] * n, kx = d[0] * n - o[0] * c, ky = d[1] * n - o[1] * c, kz = d[2] * n - o[2] * c;
++        a[k] = (ly * kz - lz * ky) * g; a[k + 1] = (lz * kx - lx * kz) * g; a[k + 2] = (lx * ky - ly * kx) * g;
++        a[k + 4] = lx * g; a[k + 5] = ly * g; a[k + 6] = lz * g; a[k + 8] = kx * g; a[k + 9] = ky * g; a[k + 10] = kz * g;
++        a[k + 12] = p[0]; a[k + 13] = p[1]; a[k + 14] = p[2];
++      }
++      v.hack.instanceMatrix.needsUpdate = true;
++    }
++    // 4. froth at the crown's joints while the main is open
++    s.bl += ((st.bleed >= 2 ? 0.45 : st.bleed >= 1 ? 1 : 0) - s.bl) * (1 - Math.exp(-dt * 0.8));
++    froth(dev, v, f);
++    // (the light cell: it comes up out of its socket once it is full; taken, it is lifted off and its light goes with it)
++    const full = st.cell >= 1 && dev.kv === HUNG;
++    if (full) { s.gone = 0.01; s.cu += (1 - s.cu) * (1 - Math.exp(-dt * 0.9)); } else if (s.gone < 0.99) { s.gone += dt * 0.9; if (s.gone >= 0.99) { s.gone = 0.99; s.cu = 0.01; } }
++    v.cellDv.uI += glowStep(0.3 * (full ? s.cu : 1 - s.gone) * s.cu * s.run * dev.glowK - v.cellDv.uI);
++    v.cell.visible = full || s.gone < 0.98;
++    if (v.cell.visible) { const o = v.cell.position; o.x = CELL[0]; o.y = CELL[1] - 0.13 + 0.22 * s.cu + (full ? 0 : 0.35 * s.gone); o.z = CELL[2]; }
++    // 5. she lies before it: a band at each wrist, its cable to the bar on the wall; nobody there: the bands lie on the two rests
++    const m = D._model(f.occ[0]), T = v.leads;
++    v.cuffs.visible = !!m;
++    if (m) {
++      const pts = D._cuffPoints(m, v);
++      for (let i = 0; i < 2; i++) {
++        const c = pts[i], k = D._toLocal(dev, c.pos, v.b).x < 0 ? 0 : 1;
++        v.sc.x = c.r; v.sc.y = 0.06; v.sc.z = c.r;
++        v.cuffs.setMatrixAt(i, D._m.compose(c.pos, c.quat, v.sc));
++        T.set(i, c.pos, D._toWorld(dev, v.a.copy(CAP[k])), 0.1, 0.011);
++        v.w0[k * 3] = v.b.x; v.w0[k * 3 + 1] = v.b.y; v.w0[k * 3 + 2] = v.b.z;
++      }
++      v.cuffs.instanceMatrix.needsUpdate = true;
++      D._raise(m, dev.pwK > 0.5 ? 0.6 : 0.42);                                                              // (constants: a computed one is boxed every frame)
++    } else for (let i = 0; i < 2; i++) T.set(i, D._toWorld(dev, v.b.copy(IDLE[i])), D._toWorld(dev, v.a.copy(CAP[i])), 0.12, 0.011);
++  },
++
++  // the beat, for whatever is drawn with her (0..1: the squeeze of this moment)
++  sig(D, dev, out) { out.beat = dev.vis ? dev.vis.s.pulse : 0; },
++  // the light before the portal: warm, on her; low when nobody is there, lower when it has stopped
++  lamp(D, dev, o) {
++    const v = dev.vis, p = v.lp || (v.lp = new THREE.Vector3());
++    D._toWorld(dev, p.copy(LAMP));
++    o.x = p.x; o.y = p.y; o.z = p.z; o.col = v.lc; o.want = 1.15 * v.s.win * dev.pwK;
++  },
++  // she rises and settles a finger's breadth with the beat: the bracket is grown into the muscle
++  slotFrame(D, dev, s, out) {
++    const p = out.p; p.x = 0; p.y = SEAT_Y + (dev.vis ? 0.01 * dev.vis.s.pulse * (0.4 + 0.6 * dev.vis.s.fl) : 0); p.z = SEAT_Z; D._toWorld(dev, p); out.yaw = dev.yaw + Math.PI;
++  },
++  onFx(D, dev, v, m) {
++    if (!v || m.kind !== 'hollow_heart') return;
++    if (m.what === 'restart') v.s.go = 0.2;
++  },
++};
++
++// her pulse on its way into the machine: before each stroke a bead of light runs from either wrist to the bar, and from there one up
++// every chorda to the cusps; as they arrive the muscle strikes. At a frightened pace every second beat alone is shown (the light
++// rule); none with nobody there, in a handover, or stopped.
++function beads(dev, v) {
++  const s = v.s, a = v.bead.instanceMatrix.array, slow = s.slow, T = slow ? s.T : 2 * s.T, on = s.off ? 0 : 1;
++  s.bp = slow || v.beats % 2 === 0 ? s.ph : s.ph + s.T;                                                       // (the time into this showing)
++  v.beadDv.uI += glowStep(0.8 * on * dev.glowK - v.beadDv.uI);
++  v.bead.visible = v.beadDv.uI > 0.02;
++  if (!v.bead.visible) return;
++  const t = s.bp - T + 0.5, u1 = t / 0.2, u2 = (t - 0.22) / 0.28;
++  for (let i = 0; i < NB; i++) {
++    const w = i < 2 ? u1 : u2, k = i * 16; let r = 0;
++    if (w > 0 && w < 1) {
++      let ax, ay, az, bx, by, bz, sag = 0;
++      if (i < 2) { const c = CAP[i]; ax = v.w0[i * 3]; ay = v.w0[i * 3 + 1]; az = v.w0[i * 3 + 2]; bx = c.x; by = c.y; bz = c.z; sag = 0.4 * w * (1 - w); }
++      else { const j = (i - 2) * 6; ax = CH[j]; ay = CH[j + 1]; az = CH[j + 2]; bx = CH[j + 3]; by = CH[j + 4]; bz = CH[j + 5]; }
++      r = 0.03 * Math.min(1, w * 6, (1 - w) * 6);
++      a[k + 12] = ax + (bx - ax) * w; a[k + 13] = ay + (by - ay) * w - sag; a[k + 14] = az + (bz - az) * w;
++    }
++    a[k] = r; a[k + 5] = r; a[k + 10] = r; a[k + 15] = 1;
++  }
++  v.bead.instanceMatrix.needsUpdate = true;
++}
++// beads of sap at the crown's joints while the main is open, thinning after: they cling to a vessel and run down it, then let go and
++// rise; every fifth one wells up round the foot of the branch on the console, under the open cock, and creeps out over its table
++const J4 = new Float32Array(VESSELS.flatMap((v, i) => [...JOINTS[i], JR[i]])), SP = new Float32Array(SPOUT);
++function froth(dev, v, f) {
++  const s = v.s, dt = f.dt;
++  v.froth.visible = s.bl > 0.03;
++  if (v.froth.visible) {
++    const P = v.froth.geometry.attributes.position, a = P.array, M = v.froth.userData.meta;
++    for (let i = 0; i < NP; i++) {
++      let u = v.fUp[i] + dt * (0.25 + 0.2 * M[i * 4 + 1]);
++      if (u >= 1) u -= 1;
++      v.fUp[i] = u;
++      const w = M[i * 4], on = i < NP * s.bl;
++      if (!on) { a[i * 3 + 1] = -60; continue; }
++      if (i % 5 === 4 && dev.kv === HUNG) { const r = 0.1 + 0.26 * u; a[i * 3] = SP[0] + Math.sin(w) * r; a[i * 3 + 1] = SP[1] + 0.03 + 0.12 * (1 - u) * (1 - u); a[i * 3 + 2] = SP[2] + Math.cos(w) * r; continue; }
++      const q = (i & 3) * 4, fall = u < 0.6 ? u / 0.6 : 1, rise = u < 0.6 ? 0 : (u - 0.6) / 0.4, r = J4[q + 3] * (1.0 + 0.16 * fall) + 0.22 * rise;
++      a[i * 3] = J4[q] + Math.sin(w + 0.3 * fall) * r; a[i * 3 + 1] = J4[q + 1] + 0.3 - 0.62 * fall * fall + 0.5 * rise * rise; a[i * 3 + 2] = J4[q + 2] + Math.cos(w + 0.3 * fall) * r;
++    }
++    P.needsUpdate = true;
++  }
++  v.froth.userData.dv.uI += glowStep(0.5 * s.bl * dev.glowK - v.froth.userData.dv.uI);
++}
++// flat plates from their corners (each a polygon, fanned from its first), every one turned toward the point `to`
++function facets(polys, to) {
++  const pos = [], nor = [], uv = [], idx = [];
++  for (const P of polys) {
++    const a = P[0], b = P[1], c = P[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
++    const s = n[0] * (to[0] - a[0]) + n[1] * (to[1] - a[1]) + n[2] * (to[2] - a[2]) < 0 ? -1 : 1, k = pos.length / 3;
++    for (const p of P) { pos.push(...p); nor.push(n[0] / l * s, n[1] / l * s, n[2] / l * s); uv.push(p[0] + p[2], p[1]); }
++    for (let i = 1; i + 1 < P.length; i++) { if (s > 0) idx.push(k, k + i, k + i + 1); else idx.push(k, k + i + 1, k + i); }
++  }
++  const g = new THREE.BufferGeometry();
++  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
++  return still(g);
++}
++// its voice, one with what is seen: a lub and a dub each time the muscle above starts a beat (its raggedness with it), as loud as
++// the hive's warmth is strong and the panel's volume says, halved by every deck between; nothing while it is stopped or dark.
++// (a landmark: fx.js is silent for a Heart that sounds itself)
++export function sound(D, dev, au, k) {
++  const v = dev.vis;
++  if (!v || v.heard === v.beats) return;
++  v.heard = v.beats;
++  const st = dev.st, e = au.vol && au.vol.effects > 0 ? au.vol.effects : 0;
++  if (!e || st.stop || st.on === false || !(dev.pw > 0) || typeof au.hollowBeat !== 'function') return;
++  const hub = D.game && D.game.hollow, n = hub && typeof hub.deckSteps === 'function' ? Math.min(3, hub.deckSteps(dev.pos[0] + 0.5, dev.pos[1] + 0.5, dev.pos[2] + 0.5)) || 0 : 0;
++  const g = 0.9 * k / e * Math.pow(0.5, n) * (dev.cfg && typeof dev.cfg.beat === 'number' ? 1.6 * k01(dev.cfg.beat) : 1);
++  if (g > 0.002) au.hollowBeat(g, 0.7 + 0.6 * k01(st.fl));
++}
++
++export default KIND;
++export { ARTERY_LEN };
+diff --git a/web/js/hollow/pose_inmost.js b/web/js/hollow/pose_inmost.js
+index b7a2a524..6ba6c36d 100644
+--- a/web/js/hollow/pose_inmost.js
++++ b/web/js/hollow/pose_inmost.js
+@@ -1,12 +1,110 @@
+-// How she is held at the Inmost Heart (WP-D1.1, CLIENT 5.3): reclined on the ribbed bone couch, the arms at the sides.
+-// A placeholder: the posture alone, until the package poses her in the kind's modes. A pose module imports nothing but
+-// ./poses.js.
+-import { registerPose, recline } from './poses.js';
++// pose_inmost.js - her pose in the Inmost Heart: reclined on a couch of bone as in a dentist's chair, clothed, her knees bent,
++// both soles on the ribbed plate before it and a hand on each of its two palm rests - at every height: her legs and arms are
++// solved for her own bones. Nothing holds her but the two bands at her wrists, and those only read. Kept: she lies still, her
++// eyes shut, breathing slowly, her lips moving when she counts or talks herself down. Afraid or watching: her head turns toward
++// the landing and the shaft, side to side.
++import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
++
++const TAU = Math.PI * 2;
++const LEAN = 0.26, SL = Math.sin(LEAN), CL = Math.cos(LEAN);
++// What the couch's model must match, in HER SEAT'S FRAME, upright, in metres (x to her right, y up from the seat, z to her back):
++// the middle of a palm rest's top surface, and where both ankles stand on the foot plate
++export const REST = Object.freeze({ x: 0.33, y: 0.39, z: -0.17 });
++export const FOOT = Object.freeze({ y: -0.18, z: -0.385 });
++
++// ---- a hand on a point: the closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the
++// torso is set. HAND[0..2]: the grip's point in the pose's own (leaned) frame, metres; HAND[3]: how far the elbow stands out
++// (rad). side -1 her left, 1 her right. HAND[4]: how far the grip stays from the point (m)
++const HAND = new Float64Array(5);
++function reach(p, o, C, side) {
++  const B = C.B, S = C.S;
++  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
++  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
++  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
++  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
++  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
++  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
++  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
++  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
++  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
++  if (e < 0.02) e = 0.02;
++  if (e > 2.4) e = 2.4;
++  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
++  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
++  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
++  for (let i = 0; i < 6; i++) {
++    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
++    const r = x2 / wz;
++    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
++    y = r > 0 ? 1.22 : -1.22;
++    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
++  }
++  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
++  z = z > zMax ? zMax : z < zMin ? zMin : z;
++  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
++  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
++  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
++  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
++  // where the grip really comes, back in the chest's frame: the miss
++  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
++  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
++  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
++  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
++}
++// (a grip lies this far over what the hand lies on: half the hand's thickness and its forward dip, her skin px)
++const PALM = 0.7;
++// the point in HAND, given in the upright seat's frame, turned into the leaned one about her seated hips
++function aim(C, o) {
++  const piv = o.hipsY * C.S, d = HAND[1] - piv, z = HAND[2];
++  HAND[1] = piv + d * CL + z * SL; HAND[2] = z * CL - d * SL;
++}
++const LEG = new Float64Array(1);        // how far her soles stay from the plate (m)
+ 
+ registerPose('inmost', {
+-  head: 0.5, recline: 0.26,
++  seat: 'couch', seatH: SEATS.couch.h, origin: 'seat',
+   pose(p, o, C) {
+-    recline(p, C.B, o, C.px, 0.26, 0.1, 0.35);
+-    p.shLX = 0.05; p.shRX = 0.05; p.shLY = 0; p.shRY = 0; p.shLZ = -0.1; p.shRZ = 0.1; p.elL = 0.15; p.elR = 0.15;
++    const h = C.hold, m = h.m, t = C.t, ph = C.ph, B = C.B, S = C.S;
++    seat(p, B, o, C.px); o.look = false;
++    // her legs: thigh and shin from the hips to the plate, whatever their length
++    const T = B.thighLen, L = B.shinLen, dy = FOOT.y / S - o.hipsY, dz = -FOOT.z / S, D0 = Math.sqrt(dy * dy + dz * dz), D = D0 > (T + L) * 0.999 ? (T + L) * 0.999 : D0;
++    const al = Math.atan2(dy, dz), th = al + Math.acos((T * T + D * D - L * L) / (2 * T * D)), sh = al - Math.acos((L * L + D * D - T * T) / (2 * L * D));
++    LEG[0] = (D0 - D) * S;
++    p.hipLX = Math.PI / 2 - LEAN + th; p.hipRX = p.hipLX; p.knL = sh - th; p.knR = p.knL;
++    p.hipLZ = -0.03; p.hipRZ = 0.03;
++    const g = C.sg;
++    p.chestY = 0.08 * g * Math.sin(t * 1.9 + ph);
++    let tap = 0;
++    if (m === 'calm' || m === 'endure' || m === 'sag' || m === 'doze') {
++      // at rest: the eyes closed; holding on, a hand opens and closes on the rest in the time of her counting
++      o.lids = 0;
++      if (m === 'endure') { o.talk = Math.max(o.talk, 0.25); tap = 0.012 * (0.5 + 0.5 * Math.sin(t * 0.25 * TAU + ph)); }
++      p.headX = (p.headX || 0) + (m === 'sag' ? 0.16 : 0.04);
++    } else if (m === 'panic' || m === 'watch' || m === 'listen') {
++      p.headY = (p.headY || 0) + (m === 'listen' ? 0.12 : 0.3) * Math.sin(t * 0.2 * TAU + ph);
++      p.headX = (p.headX || 0) + 0.12;
++    } else if (m === 'despair') { p.headY = (p.headY || 0) + 0.34; p.headX = (p.headX || 0) + 0.18; }
++    // her hands on the rests; she strains, the bands give and follow: they come up off them a little, first one, then the other
++    const y = REST.y + (B.armD * 0.5 + PALM) * S, wL = Math.sin(t * 2.1 + ph), wR = Math.sin(t * 1.8 + ph + 2);
++    let up = wL > 0 ? g * wL : 0;
++    HAND[0] = -REST.x; HAND[1] = y + tap + 0.07 * up; HAND[2] = REST.z + 0.05 * up; HAND[3] = 0.16; aim(C, o); reach(p, o, C, -1);
++    up = wR > 0 ? g * wR : 0;
++    HAND[0] = REST.x; HAND[1] = y + 0.07 * up; HAND[2] = REST.z + 0.05 * up; HAND[3] = 0.16; aim(C, o); reach(p, o, C, 1);
++    if (C.md.talk) p.headY = (p.headY || 0) + 0.2 * C.side;
++    flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
++    flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
++    flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
++  },
++  head: 0.5,
++  recline: LEAN,
++  gallery: [
++    { seat: 'couch', hold: { m: 'endure' }, label: 'keeping still' },
++    { seat: 'couch', hold: { m: 'panic', sg: 0.7 }, s: { expr: ['scared', 0.7] }, label: 'afraid' },
++    { seat: 'couch', hold: { m: 'watch' }, label: 'watching the landing' },
++  ],
++  checks(T) {
++    const r = T.pose({ k: 'inmost', m: 'calm' });
++    return [[Math.abs(r.gx - LEAN) < 0.01 && r.lie < 0.01, 'inmost: reclined on the couch, never lying (' + r.gx.toFixed(3) + ')'],
++      [HAND[4] < 0.01, 'inmost: her palm lies on its rest (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)'],
++      [LEG[0] < 0.005, 'inmost: her soles stand on the plate (off by ' + (LEG[0] * 1000).toFixed(1) + ' mm)']];
+   },
+ });
