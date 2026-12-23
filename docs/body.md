@@ -36,7 +36,7 @@ legs (`parts`).
 That is harm outside the world (`now=None`). With a time, a blow at a person has a place on them (`face`, `u`, `v`) and a way in, and
 what it meets there is hurt, not an organ by lot: `life/anatomy.py`, and "Damage types and wounds" in [arsenal.md](arsenal.md). What
 is going on inside is `Body.inner` (bleeding nobody sees, a hole in a lung or the windpipe, open arteries, a jaw, eyes); organs mend
-by themselves in hours to days once it has been seen to (`anatomy.tick`; a doctor: `cared`), and what is left of them tells in how
+by themselves in hours to days once it has been seen to (`anatomy.tick`; a doctor: `cared`; hands and feet a current has numbed: `Body.nerves`, half of it gone in four days), and what is left of them tells in how
 somebody walks (`mobility`, `legs`), breathes, speaks and thinks.
 
 ## Death

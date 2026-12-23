@@ -32,7 +32,7 @@ from .gunpoint_lines import LINES
 UNIFORM = GP.UNIFORM
 # how much is at stake: 0 a word and a fine, 1 somebody has been hurt or threatened, 2 robbed at the point of a weapon, 3 a life
 BRAWL = "brawling"                                       # (blows from somebody who had their reasons: broken up, and no more said)
-GRAVE = {"assault": 1, SOCIETY.THREAT: 1, SOCIETY.ROBBERY: 2, "kidnapping": 3, "murder": 3}
+GRAVE = {"assault": 1, SOCIETY.THREAT: 1, SOCIETY.ROBBERY: 2, "kidnapping": 3, "torture": 3, "murder": 3}
 
 LINES.update({
     "l_stop": {"any": ["Stop right there!", "Don't move!", "Hands where I can see them!", "You! Stay where you are!"],
@@ -40,7 +40,9 @@ LINES.update({
                "assault": ["Get away from them!", "Break it up! Hands up!", "Step back! Now!", "That's enough! Hands!"],
                "brawling": ["Break it up!", "That's enough! Let them be!", "Off them! Now!", "Hey! Leave them to me!"],
                "murder": ["Down! On the ground, now!", "Don't you move. Don't you dare move.", "What have you done? Hands! Now!"],
-               "robbery": ["Give that back! Hands in the air!", "Not in my town! Hands up!"]},
+               "robbery": ["Give that back! Hands in the air!", "Not in my town! Hands up!"],
+               "kidnapping": ["Let them go! Hands where I can see them!", "Take your hands off them! NOW!"],
+               "torture": ["Turn that thing off! Step away from it! NOW!", "Get away from them! Hands! Let me see your hands!", "You're finished! Step away from that machine!"]},
     "l_again": {"any": ["Hands! Up! Now!", "I said stay where you are!", "Don't make me do this.", "I won't say it again.", "Easy now. Hands."]},
     "l_drop": {"any": ["Drop it! Drop it now!", "Weapon on the ground!", "Let go of it. Slowly.", "Put it down, or I put you down!"]},
     "l_run": {"any": ["Stop! Stop, I said!", "Come back here!", "Stop that one!", "Halt!", "You won't get far!"]},

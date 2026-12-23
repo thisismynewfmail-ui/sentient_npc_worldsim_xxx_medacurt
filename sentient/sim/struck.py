@@ -36,6 +36,7 @@ PLACE = {"head": (1.25, 0.6), "neck": (1.2, 0.5), "chest": (1.0, 1.0), "back": (
          "buttocks": (0.6, 0.7), "upper_arm": (0.75, 0.6), "forearm": (0.7, 0.3), "hand": (0.7, 0.2), "thigh": (1.1, 0.45), "shin": (1.1, 0.25),
          "foot": (1.0, 0.1)}
 PUSH_TAU = 0.16              # a shove spends itself in about this long (s)
+DRIES = 160.0                # what somebody has wet through is dry again after so long (s: some three hours of the day)
 TRADE_GRIT = {"soldier": 0.16, "guard": 0.12, "hunter": 0.07, "miner": 0.07, "lumberjack": 0.07, "blacksmith": 0.09, "explorer": 0.07, "armorer": 0.06,
               "sailor": 0.06, "butcher": 0.04, "farmer": 0.04}
 # what the browser is told came of it
@@ -102,6 +103,8 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
             v.struck = (now, dt, sev, part, by)         # (what anybody who comes to look after them goes by: ai/aftermath.py)
     if n is not None and "cry" in ev:
         mgr.hear_noise(n.pos, 0.8, "scream", tid)       # a scream: heard, and someone may come
+    if dt == "shock" and v is not None:
+        mgr.hear_noise(v.pos, 0.6, "zap", tid, {"by": by})      # (whoever has had a current through them knows that sound: ai/shocked.py)
     if n is None:
         if beast is not None:
             BEASTS.land(mgr, beast, by, res, now, d)        # (an animal: what has it, what it makes of it)
@@ -414,14 +417,15 @@ def lasting(n, now):
     """What is left of the blows they have taken, for the browser to show (web/js/weapons/reactions.js bd): l, a - how lame
     each leg, how bad each arm (left, right); w - the wound a hand is kept on [part, face, u, v, kind]; b - no breath; z - a
     swimming head; t - a tremor; n - chilled; x - open arteries [[part, face, u, v, how much], ...]: they spurt; e - the eyes
-    that are shut ("l", "r", "lr": swollen, or gone); j - a broken jaw; f - blood out of the nose ("n"), at the mouth ("m").
-    None when there is nothing.  (Worked out twice a
+    that are shut ("l", "r", "lr": swollen, or gone); j - a broken jaw; f - blood out of the nose ("n"), at the mouth ("m");
+    h - singed hair; u - wet through, below the belt [how much, how much of it is blood].  None when there is nothing.  (Worked out twice a
     second at most.)"""
     t, bd = getattr(n, "_bd", None) or (-9.0, None)
     if 0.0 <= now - t < 0.45:
         return bd
     b, bd = n.body, {}
-    if n.alive and (b.pain > 0.02 or b.effects or b.adrenaline > 0.05 or b.inner):
+    vo, wet = n.d.get("volts"), n.d.get("soiled")
+    if n.alive and (b.pain > 0.02 or b.effects or b.adrenaline > 0.05 or b.inner or b.nerves or vo or wet):
         l = [_limb(b, s, ("thigh", "shin", "foot")) for s in ("l_", "r_")]
         a = [_limb(b, s, ("upper_arm", "forearm", "hand")) for s in ("l_", "r_")]
         if any(l):
@@ -455,6 +459,23 @@ def lasting(n, now):
                 bd["f"] = f
         if z > bd.get("z", 0.05):
             bd["z"] = z
+        if b.nerves:
+            # (hands and feet a current has gone through too often: sim/voltage.py)
+            q = b.nerves.get
+            k = round(0.55 * max(q("l_hand", 0.0), q("r_hand", 0.0)), 2)
+            if k > max(0.08, bd.get("t", 0.0)):
+                bd["t"] = k
+            f = [round(0.6 * q(s + "foot", 0.0), 2) for s in ("l_", "r_")]
+            if max(f) > 0.12:
+                bd["l"] = [max(x, y) for x, y in zip(bd.get("l", (0, 0)), f)]
+        if isinstance(vo, dict) and vo.get("ok") is True and vo["hair"] > 0.05:
+            bd["h"] = round(vo["hair"], 1)
+        if wet:
+            k = float(wet.get("k", 0.0)) * min(1.0, 1.25 - (now - float(wet.get("t", now))) / DRIES)
+            if k > 0.05:
+                bd["u"] = [round(k, 1), wet.get("b", 0)]
+            elif now > float(wet.get("t", now)):
+                n.d.pop("soiled", None)
         # the worst of the open wounds, or the sorest place
         worst, at = 0.3, None
         for k, p in b.parts.items():
@@ -470,6 +491,18 @@ def lasting(n, now):
     bd = bd or None
     n._bd = (now, bd)
     return bd
+
+
+def wets(mgr, n, now, k, blood=0.0, fresh=True):
+    """They can't hold it any more: a fit, a current through them.  k: how much, blood: how much of that is in it.  A dark patch that
+    dries in a few hours of the day (n.d["soiled"]).  (Grown people only.)"""
+    if n.age < 18 or n.d.get("species") or n.d.get("android"):
+        return False
+    old = n.d.get("soiled") or {}
+    n.d["soiled"] = {"k": round(clamp(max(k, float(old.get("k", 0.0)))), 2), "t": round(now, 1), "b": round(clamp(max(blood, float(old.get("b", 0.0)))), 2)}
+    if fresh:
+        n.body.bladder = min(n.body.bladder, 0.03)
+    return True
 
 
 def lying(n, now):

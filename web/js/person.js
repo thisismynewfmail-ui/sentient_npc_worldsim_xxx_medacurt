@@ -47,9 +47,11 @@ import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand 
 import { BodyReact, skinAt, limbAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
 import { Fall, rayJoints } from './weapons/fall.js';                    // going down, lying there, getting up again
 import { ablazePose, weaponPose, pronePose } from './weapons/poses.js';            // what else a body does about weapons
-import { paintMarks, PARTS as MARKED } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
+import { paintMarks, soak, singe, PARTS as MARKED } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin, what clothes have soaked up
+import { VoltBody } from './weapons/volt.js';                // a Display Stand's current through them
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
+const BLOODY_NOSE = Object.freeze({ f: 'n' }), BLOODY_MOUTH = Object.freeze({ f: 'm' });
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // display options from Settings
@@ -561,6 +563,7 @@ export class HumanModel {
     this.wpS = { on: false, name: null, t: 0, f: 0, s: 1, prone: 0, turn: 0, quick: 1, prop: null, low: 0, down: false, dy: 0, fol: 0, o: {} };   // ... what they do with one on them (weapons/poses.js)
     this.rx = null;                   // ... and how they take a blow (weapons/reactions.js)
     this.fall = null;                 // ... and go down, and get up (weapons/fall.js)
+    this.volt = null;                 // ... and take the current, held in a Display Stand (weapons/volt.js)
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
@@ -820,7 +823,7 @@ export class HumanModel {
     if (!this.rx) this.rx = new BodyReact(this);         // (a change of clothes doesn't cut short what a blow has started)
     if (!this.fall) this.fall = new Fall(this);
     this._drawn = false;
-    this._marksKey = null;
+    this._marksKey = null; this._stainKey = null; this.stain = null;
   }
 
   // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate), or none. A tool is made
@@ -1585,16 +1588,24 @@ export class HumanModel {
     if (rx) { rx.step(dt, s, own); if (!fd) rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
     else if (this.rx) this.rx.rest();
     if (fd) F.body(c);
+    // (held in a Display Stand, and its current through them: over the pose, nothing of it slowed down)
+    const el = s.disp ? s.disp.el || null : null, out = !!s.uncon || (!!s.disp && s.disp.m === 'limp');
+    if (!s.disp) this.volt = null;
+    else if (!this.volt && el) this.volt = new VoltBody(this);
+    const volt = this.volt;
+    if (volt) { volt.step(dt, el, s.disp, out); if (volt.live) volt.body(); }
     // ---- skirts follow the legs
     if (this.skirts.length) {
-      const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
+      // (a current through the legs is not in the pose: where it has thrown them)
+      const jl = volt && volt.live, hl = jl ? j.hipL.rotation.x : c.hipLX, hr = jl ? j.hipR.rotation.x : c.hipRX, kl = jl ? j.kneeL.rotation.x : c.knL, kr = jl ? j.kneeR.rotation.x : c.knR;
+      const fwd = Math.max(0, hl, hr), back = Math.max(0, -Math.min(hl, hr));
       const spread = Math.max(0, -(c.hipLZ || 0), c.hipRZ || 0);
-      const shin = Math.max(c.hipLX + c.knL, c.hipRX + c.knR);
+      const shin = Math.max(hl + kl, hr + kr);
       // the floor she stands or sits over, in the hips' frame (skin px): her lower ankle's plane (where the feet-on-the-
       // floor rule and the seated poses put it) - a long hem rests on it, never through it (on the transit car's 0.11 m
       // seat a gown's back hem hung 12-22 cm through the floor; WP-19's measure and fix)
-      const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
-      const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
+      const soleL = -B.thighLen * Math.cos(hl) - B.shinLen * Math.cos(hl + kl);
+      const soleR = -B.thighLen * Math.cos(hr) - B.shinLen * Math.cos(hr + kr);
       // (no floor in her hips' frame when she lies, or a device turns the whole of her - on her side in the Hush Cradle,
       // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
       const ht = this.holdTurn;
@@ -1629,19 +1640,21 @@ export class HumanModel {
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
     if (armed) arms.head();
     if (fd) F.head(); else if (rx) rx.head();
+    if (volt && volt.live) volt.head();
     // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
     const gz = ho && ho.gaze;
     this.eyeYaw = lerp(this.eyeYaw, (gz ? gz[0] * 0.22 : ey) + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
     this.eyePitch = lerp(this.eyePitch, gz ? gz[1] * 0.22 : ep, 1 - Math.exp(-dt * 18));
     // ---- face: blinking, expression, talking
-    const [en, ei] = (ho && ho.expr) || (fd && F.face()) || (rx && own && rx.face()) || (s.fi && !hold && !s.dead && !s.uncon ? ABLAZE : s.expr) || ['neutral', 0];
+    const vf = volt && volt.live && !s.dead ? volt.face(out) : null;                 // (the current's own faces: even out cold)
+    const [en, ei] = vf || (ho && ho.expr) || (fd && F.face()) || (rx && own && rx.face()) || (s.fi && !hold && !s.dead && !s.uncon ? ABLAZE : s.expr) || ['neutral', 0];
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
     // (held in a device: the lids the server sends, or the mode's)
-    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : called ? 0.6 : 1;
-    const shut = lids < 0.3 && !(s.sleep || s.dead || s.uncon);
-    const closed = !!(s.sleep || s.dead || s.uncon || lids < 0.3);
+    const lids = vf && vf[2] !== null ? vf[2] : Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : called ? 0.6 : 1;
+    const under = !vf && !!(s.sleep || s.dead || s.uncon), shut = lids < 0.3 && !under;
+    const closed = under || lids < 0.3;
     // blinking: a person's every few seconds; a Mask's (and a true form's) its own way - long stares, then a slow blink or
     // a flutter of three (hollow/alien.js MaskTells); none while a device holds the eyes open
     let lid = 1;
@@ -1655,7 +1668,7 @@ export class HumanModel {
     if (ho && ho.noBlink) lid = 1;
     const open = closed ? 0 : Math.min(lids, lid);
     let talk = 0;
-    const talking = s.speech ? 1 : ho ? ho.talk || 0 : 0;
+    const talking = vf && volt.J ? 0 : s.speech ? 1 : ho ? ho.talk || 0 : 0;         // (not with that going through them)
     if (talking && (!closed || shut)) {
       this.talkT += dt;
       talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05) * talking;
@@ -1664,7 +1677,7 @@ export class HumanModel {
     if (!ctx.far) {
       const g = [clamp(this.eyeYaw / 0.22, -1, 1), clamp(this.eyePitch / 0.22, -1, 1)];
       // (eyes shut in the field keep the face's feeling - a pained squeeze reads as shut - rather than a sleepy face)
-      if (s.bd || !s.dead) this.hurtF = s.bd || null;                    // (the dead keep the face they died with)
+      if (s.bd || !s.dead) this.hurtF = s.bd || (el && (el.n || el.m) ? el.n ? BLOODY_NOSE : BLOODY_MOUTH : null);     // (the dead keep the face they died with)
       this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead, hurt: this.hurtF });
     }
     // ---- hair, tails and capes sway with movement (a true form's dorsal tubes drift on their own, slowly)
@@ -1681,7 +1694,9 @@ export class HumanModel {
         const stream = (h.cape ? 0.1 + clamp(speed * 0.12, 0, 0.7) * Math.max(0, ahead) : clamp(speed * 0.07, 0, 0.35) * h.sway * Math.max(0, ahead));
         at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9 + W.turn * 1.5, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
       }
-      h.piv.rotation.x = lerp(h.piv.rotation.x, at, 1 - Math.exp(-dt * 6));
+      const onEnd = volt ? volt.hairK : 0;                                          // (a charge on them: it stands up)
+      if (onEnd > 0.02) at = volt.hang(h, at);
+      h.piv.rotation.x = lerp(h.piv.rotation.x, at, 1 - Math.exp(-dt * (onEnd > 0.05 ? 18 : 6)));
       if (h.swing) h.piv.rotation.z = lerp(h.piv.rotation.z, Math.sin(this.t * 1.3 + h.k) * 0.06 + (c.pelvisY || 0) * 0.3 * h.side, 1 - Math.exp(-dt * 5));
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
@@ -1708,6 +1723,7 @@ export class HumanModel {
     // ---- marks on the skin (repainted only when they changed)
     if (s.mkv !== undefined && s.mk) this.setMarks(s.mk, s.mkv);
     else if (s.mkv === undefined && this._marksKey) this.setMarks([], null);
+    if (!s.dead) { const u = s.bd && s.bd.u; this.setStain(el ? el.w : u ? u[0] : 0, u ? u[1] : 0, el ? el.r : s.bd ? s.bd.h : 0); }
   }
 
   // ------------------------------------------------------------------ the arsenal's hooks (weapons/)
@@ -1757,16 +1773,36 @@ export class HumanModel {
     this._marksKey = key;
     this.marks = list; this.marksV = v;                                  // (for the portrait of them: panels.js)
     this.open = (list || []).filter((m) => m[8] && !m[9]).map((m) => ({ part: MARKED[m[0]], f: m[3], u: m[4], v: m[5], k: m[2] }));       // (still bleeding: bleed.js)
+    this._dye();
     const sk = this.skin;
+    if (!sk || !sk.canvas) return;
+    if (!sk.brow && sk.under) { sk.brow = new Uint8ClampedArray(1024); for (let y = 0; y < 16; y++) sk.brow.set(sk.under.subarray(((y + 16) * sk.canvas.width + 16) * 4, ((y + 16) * sk.canvas.width + 32) * 4), y * 64); }
+    if (this.face && this.face.setMarks) this.face.setMarks(list, sk.brow);
+  }
+  // what their clothes have soaked up below the belt (0..1, and how much of it is blood), and how far their hair is singed
+  setStain(wet, blood, burnt) {
+    const st = (v) => (v > 0.04 ? Math.ceil(clamp(v) * 7) / 7 : 0), w = st(wet), h = st(burnt), b = w ? Math.round(clamp(blood || 0) * 5) / 5 : 0;
+    const key = w || h ? w + '|' + b + '|' + h : null;
+    if (key === this._stainKey) return;
+    this._stainKey = key;
+    this.stain = key ? [w, b, h] : null;
+    this._dye();
+  }
+  // both of them, over the skin as it was painted (kept the first time)
+  _dye() {
+    const list = this.marks, sk = this.skin;
     if (!sk || !sk.canvas || !sk.texture) return;
     const g = sk.canvas.getContext('2d');
     if (!sk.clean) sk.clean = g.getImageData(0, 0, sk.canvas.width, sk.canvas.height);
     const img = new ImageData(new Uint8ClampedArray(sk.clean.data), sk.canvas.width, sk.canvas.height);
-    try { paintMarks(img.data, sk.under, sk.canvas.width, list || [], this.B.slimTex, (this.app && this.app.seed) || 1); } catch (e) { console.warn('marks', e); }
+    const W = sk.canvas.width, seed = (this.app && this.app.seed) || 1, st = this.stain;
+    try {
+      if (st && st[2]) singe(img.data, W, st[2], sk, seed);
+      paintMarks(img.data, sk.under, W, list || [], this.B.slimTex, seed);
+      if (st && st[0]) soak(img.data, W, st[0], st[1], this.B.slimTex, sk, seed);
+    } catch (e) { console.warn('marks', e); }
     g.putImageData(img, 0, 0);
     sk.texture.needsUpdate = true;
-    if (!sk.brow && sk.under) { sk.brow = new Uint8ClampedArray(1024); for (let y = 0; y < 16; y++) sk.brow.set(sk.under.subarray(((y + 16) * sk.canvas.width + 16) * 4, ((y + 16) * sk.canvas.width + 32) * 4), y * 64); }
-    if (this.face && this.face.setMarks) this.face.setMarks(list, sk.brow);
   }
 
   // the body part under a ray from the eye (an aimed shot, a prod): {part, face, u, v} or null

@@ -38,6 +38,7 @@ from ..ai import situation as SIT
 from ..ai import display_mind as DM          # the NPC Display Stand: the held person's mind (sim/display.py is the stand)
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
+from ..ai import shocked as SK                # ... a current through somebody: the stammer it leaves, the sound of it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
 from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
 from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
@@ -1631,6 +1632,8 @@ class NPCManager:
                     br = self.brains.get(n.id)
                     if fresh and br and lvl > 0.25 and foe is None:
                         br.interrupt = "noise"
+                elif nz.kind == "zap":
+                    SK.heard(self, n, nz, lvl, now)    # a current crackling: some know what that feels like
                 elif nz.kind == "alarm" and lvl > 0.08:
                     self._heard_alarm(n, nz, lvl, now)   # "Rad hounds! Get inside!": where the danger is, and a fright
                 elif nz.kind in ("lock", "rattle") and nz.src != n.id and lvl > 0.1:
@@ -1963,10 +1966,10 @@ class NPCManager:
         if culprit == self.s.player.id and seen_by:
             # a reputation only suffers as far as people actually saw it (and later, as far as the story travels)
             town = self.s.townreg.town_at(pos[0], pos[2])
-            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper", "robbery": "robber"}.get(crime, "enemy")
+            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper", "robbery": "robber", "torture": "torturer"}.get(crime, "enemy")
             k = min(1.0, 0.35 + 0.15 * len(seen_by))
             self.s.player.add_rep([town["id"] if town else None, (town or {}).get("civ")],
-                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14, "robbery": -9}.get(crime, -5) * k, tag, 0.2 * k)
+                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14, "robbery": -9, "torture": -20}.get(crime, -5) * k, tag, 0.2 * k)
 
     def witness_theft(self, thief, owner, item, pos):
         LAW.took(self, thief, item, owner, self.now())
@@ -5070,6 +5073,8 @@ class NPCManager:
     def say(self, n, text):
         if text and n.body.inner:
             text = AN.voiced(n.body, text)            # (a windpipe, a lung, a broken jaw: life/anatomy.py)
+        if text and (n.d.get("volts") or getattr(n, "disp_rt", None)):
+            text = SK.voiced(n, text, self.now())     # (a current has been through them: ai/shocked.py)
         n.speech = text
         n.speech_t = self.now()
         if text:

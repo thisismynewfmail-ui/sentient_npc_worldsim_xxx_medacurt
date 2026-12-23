@@ -144,6 +144,11 @@ their life and drops entries for people who no longer exist.
   the background life leaves them alone) and their needs are the frozen ones. Back in the world they are activated in the
   field at the same point; a record whose stand was broken while they were away, or that is damaged (no usable cell),
   is let go beside where the stand was. `n.disp_rt` (the transient state) is never saved.
+* **What a stand's current leaves** is saved with whoever had it: `n.d["volts"]` (`sim/voltage.py volts`: how many, the sum and
+  the worst of it, fits, faints, stopped hearts, wet, the beat of it, by whom; and what fades by the day: the startle
+  `st`, the stammer `stam`, the weak heart, the singed `hair`, how deep each cuff has burnt), `body.nerves` (hands and feet
+  gone numb, 0..1), `n.d["soiled"]` (wet clothes: how much, since when, how much of it blood). `rt["el"]`, what goes on
+  while it lasts, is not.
 * **`player.json`**: `display_presets` (`{name: cfg}`, at most 12, cleaned on load) and `kit` 4 (the stand given once).
 
 ## Keeping old saves working
