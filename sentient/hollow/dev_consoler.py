@@ -377,7 +377,7 @@ class Consoler(Kind):
 
     def attune(self, H, hive, dev, by=None, push=True):
         """The `attune` chore: everything a stranger's hand eased, back to the hive's setting (nobody sits there)."""
-        if not hive_hand(H, hive, by) or any(dev.get("occ") or ()) or not self.is_eased(dev):
+        if not hive_hand(H, hive, by) or any(dev.get("occ") or ()) or not (self.is_eased(dev) or proc_of(dev).get("eased")):
             return False
         pr = dev["proc"]
         for k in FLAGS + ("song", "eased_t"):
