@@ -90,11 +90,11 @@ function throne(k, q, out) {
   // the seat: a low dark growth gripped by ribs, a neck of it up to the pan (all of it inside a long skirt or under its hem),
   // a scalloped rim of bone, a hide pad
   chitin.push(sac({ r: [0.42, 0.21, 0.4], sq: [0.4, 0.4], seg: 16, ring: 8, stalk: 0, q: far ? 0.5 : 0.8 }).translate(0, 0.17, 0.18));
-  chitin.push(sac({ r: [0.27, 0.17, 0.19], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.8 }).translate(0, 0.46, 0.05));
+  chitin.push(sac({ r: [0.26, 0.16, 0.165], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.8 }).translate(0, 0.46, 0.05));
   if (!far) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -0.02 + 0.2 * i; bone.push(ribBand([[sx * 0.36, 0.02, z + 0.12], [sx * 0.47, 0.18, z + 0.06], [sx * 0.4, 0.34, z], [sx * 0.24, 0.42 - 0.03 * i, z - 0.02]], 0.042 - 0.004 * i, { q: 0.55, segs: 9, tip: 0.35, keelSide: sx, up: [0, 0, 1] })); }
   const seat = seatGeo('stool', { h: SEAT, w: 0.5, d: 0.5, q: far ? 0.25 : 0.4 });
   sinew.push(seat.pad.scale(1, 1, 0.7).translate(0, 0, 0.03)); seat.frame.dispose();
-  if (!far) bone.push(ribBand([[0.25, 0.615, 0.18], [0.265, 0.605, 0.0], [0.18, 0.595, -0.115], [0, 0.59, -0.125], [-0.18, 0.595, -0.115], [-0.265, 0.605, 0.0], [-0.25, 0.615, 0.18]], 0.032, { q: qq, segs: 12, tip: 1, head: 1, twist: 0, up: [0, 1, 0] }));
+  if (!far) bone.push(ribBand([[0.235, 0.59, 0.12], [0.26, 0.6, 0.0], [0.18, 0.595, -0.115], [0, 0.59, -0.125], [-0.18, 0.595, -0.115], [-0.26, 0.6, 0.0], [-0.235, 0.59, 0.12]], 0.032, { q: qq, segs: 12, tip: 1, head: 1, twist: 0, up: [0, 1, 0] }));
   // ribs from the back round behind her, open toward the middle; one of the thrones has a short one, bound with tendon
   const ribs = far ? [0.45] : [0.24, 0.5, 0.78];
   ribs.forEach((t, i) => {
@@ -149,11 +149,13 @@ const HAIR = new THREE.Vector3(0, 8.25, 0.2);                // the crown of her
 
 // 1: it runs; 0: hooded, or no power (pwK and glowK never fall under a quarter by themselves)
 function liveOf(dev) { return dev.st.on === false || dev.st.on === 0 ? 0 : dev.pw >= 0.2 ? 1 : dev.pw * 5; }
+// its lights: a quarter when it is hooded, out when there is no power at all
+function litOf(dev, on) { return dev.glowK * (0.25 + 0.75 * on) * (dev.pw < 0.05 ? dev.pw * 20 : 1); }
 
 // the threads and the nets, near only (a function of its own: V8 inlines the small helpers of a short one, and nothing is made)
 function threads(D, dev, v, f, mind, fal) {
   const s = v.s, cfg = dev.cfg, dt = f.dt, on = liveOf(dev), rest = dev.st.pause ? 1 : 0;
-  const glow = dev.glowK * (0.25 + 0.75 * on) * (rest ? 0.6 : 1);
+  const glow = litOf(dev, on) * (rest ? 0.6 : 1);
   const beads = cfg && Number.isFinite(cfg.beads) ? cfg.beads : 0.6, frost = cfg && Number.isFinite(cfg.nets) ? cfg.nets : 0.5;
   v.thDv.uAmp = 0.25 + 0.6 * beads;
   v.thDv.uI += glowStep((0.62 * glow) - v.thDv.uI);
@@ -203,7 +205,7 @@ const KIND = {
   // where a unit's hands go (the anchor throne is slot 3, its back to the door side): never on a woman, always behind a throne
   // or at the root
   pick: [[-0.95, 0, -0.95, 0.95, 1.1, 0.95], [-0.8, 2.3, -0.8, 0.8, 3.9, 0.8]].concat(ringSeats(N, R + 0.15, 0, 0).map(([x, , z]) => [x - 0.6, 0, z - 0.6, x + 0.6, 2.2, z + 0.6])),
-  service: { restart: ['tap', [-0.3, 1.45, 3.5]], relay: ['probe', [-0.2, 1.8, 3.52], 'wand'], read: ['read', [-0.55, 1.4, 3.7], null], _: ['tap', [-0.3, 1.3, 3.5]] },
+  service: { restart: ['tap', [-0.3, 1.45, 3.5]], relay: ['tend', [-0.2, 1.8, 3.52]], read: ['read', [-0.55, 1.4, 3.7], null], _: ['tend', [-0.3, 1.3, 3.5]] },
   sound: { r: 16, fn: 'lattice' },
 
   parts(q) {
@@ -284,7 +286,7 @@ const KIND = {
     s.wB += (s.wA * 1.4 * slip - s.wB) * (1 - Math.exp(-dt * 3));
     v.shC.rotation.y = (v.shC.rotation.y + s.wB * dt) % TAU;
     // the light: agreement
-    const glow = dev.glowK * (0.25 + 0.75 * on) * (rest ? 0.6 : 1), I = (0.5 + 0.6 * cons + 0.15 * s.swell) * glow;
+    const glow = litOf(dev, on) * (rest ? 0.6 : 1), I = (0.5 + 0.6 * cons + 0.15 * s.swell) * glow;
     v.dvA.uI += glowStep(I - v.dvA.uI);
     v.gdv.uI += glowStep(0.8 * glow - v.gdv.uI);
     v.dvB.uI += glowStep(0.7 * I - v.dvB.uI);

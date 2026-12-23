@@ -6,6 +6,9 @@ import { SEATS, c01, seat, flinch, kickEnv, gaze, registerPose } from './poses.j
 // them, and the padded bands over her wrists, from these numbers
 export const PALM = Object.freeze({ x: 0.27, y: 0.48, z: -0.3 });
 
+// how far the soles hang under the seat's surface for a woman of 1.67 m (metres)
+const REST = -0.238;
+
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
 // the point for the GRIP (the middle of the closed hand), seat frame, metres; HAND[3]: how far the elbow stands out (rad).
@@ -53,6 +56,10 @@ registerPose('lattice', {
   pose(p, o, C) {
     const h = C.hold, t = C.t, ph = C.ph, sa = C.sa, sg = C.sg, ache = c01(h.hp) * 2.5;          // (hp: the ache the ring has put in her head, 0..0.4)
     seat(p, C.B, o, C.px);
+    // her soles on the one rail whatever her height: the thighs slope down a little for short legs, up for long ones (half of
+    // the way: the rest is skirt's room over the seat), the shins stay as they were
+    const cs = (o.hipsY - C.B.shinLen * Math.cos(0.05) - (REST / C.S)) / C.B.thighLen, a0 = Math.acos(0.0707 + 0.5 * ((cs > 0.24 ? 0.24 : cs < -0.1 ? -0.1 : cs) - 0.0707));
+    p.hipLX = a0; p.hipRX = a0; p.knL = 0.05 - a0; p.knR = 0.05 - a0;
     // upright; tired or aching she sinks a little forward (forward is negative); arguing, she turns her shoulders from side to side
     p.spineX += 0.03 - 0.13 * sa - 0.05 * ache; p.chestX -= 0.07 * sa;
     p.chestY = 0.12 * sg * Math.sin(t * 1.9 + ph);
