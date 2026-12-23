@@ -28,6 +28,11 @@ registerPose('arbour', {
     { seat: 'board', hold: { m: 'sag', sg: 0.5, lim: 1, u: 0 }, s: { expr: ['worried', 0.7] }, label: 'left forearm being set' },
     { seat: 'board', hold: { m: 'watch', lim: 0, u: 1 }, label: 'mended' },
   ],
+  checks(T) {
+    const r = T.pose({ k: 'arbour', m: 'endure', lim: 3, u: 0.4 }), a = T.pose({ k: 'arbour', m: 'sag', sg: 1, lim: 1, u: 0 });
+    return [[r.lie > 0.99 && Math.abs(r.gx - SLOPE) < 0.01, 'arbour: she lies on the slope of the board (' + r.lie.toFixed(2) + ', ' + r.gx.toFixed(2) + ' rad)'],
+      [a.lie > 0.99, 'arbour: she lies while a forearm is set']];
+  },
 });
 
 registerPose('healer', {
@@ -47,4 +52,8 @@ registerPose('healer', {
     o.lean = 0.05; o.follow = true;
   },
   gallery: [{ hold: { m: 'work' }, label: 'steadying the splint' }, { hold: { m: 'resist' }, label: 'hiding her craft' }, { hold: { m: 'talk' }, label: 'talking to her patient' }],
+  checks(T) {
+    const r = T.pose({ k: 'healer', m: 'work' });
+    return [[r.lie < 0.01 && Math.abs(r.gx) < 0.01, 'healer: she stands (' + r.lie.toFixed(2) + ', ' + r.gx.toFixed(2) + ')']];
+  },
 });

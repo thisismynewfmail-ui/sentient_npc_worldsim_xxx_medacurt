@@ -1,5 +1,5 @@
-// kind_arbour.js - the Mending Arbour: a ribcage lying on its back, grown into an alcove, with a sloped board for its
-// breastbone. The spine comes up out of the floor behind her head, runs along over her and thins toward her feet; four pairs
+// kind_arbour.js - the Mending Arbour: a ribcage lying on its back, grown into an alcove, tied to one long bone, the
+// sloped board. The spine comes up out of the floor behind her head, runs along over her and thins toward her feet; four pairs
 // of ribs come down from it, each rooted in the floor and tied to the board by a strut; five three-jointed fingers of bone
 // hang from knuckles along the spine on their tendons; a cage of six rings closes round one hurt limb and fills with amber.
 //
@@ -43,7 +43,7 @@ const JOINT = ['', 'elbowL', 'elbowR', 'kneeL', 'kneeR'];
 const REST = [0, 2.02, -1.0];                               // the cage with no limb to hold: drawn up under the spine
 
 const wide = (t) => 0.35 - 0.06 * Math.sin(Math.PI * t) - 0.1 * t * t;      // the board's half width along it
-const board = (q) => {                                       // the breastbone: one long paddle, waisted, thicker at its head
+const board = (q) => {                                       // one long paddle, waisted, thicker at its head
   const pts = []; for (let i = 0; i <= 6; i++) { const z = 0.24 - 2.44 * i / 6; pts.push([0, boardY(z) - 0.055, z]); }
   return sweep(pts, (t) => wide(t) * (t < 0.03 || t > 0.97 ? 0.8 : 1), { profile: FLAT(0.15), radial: 12, segs: 7, cap: true, up: [1, 0, 0], q });
 };
@@ -74,7 +74,7 @@ const KIND = {
   demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, clue: { set: [0.4, 0.7] } }, st2: { lim: 1, knit: 0, cg: 0.5, fing: 1, clue: { set: [0.3, 0.75] } }, occ: 2 },
   reads: ['lim', 'knit', 'cg', 'fing'],
   budget: { draws: 9, drawsFar: 3, tris: 10000 },
-  view: [1.2, 6.4, 0.16, 0.35, -0.75], detail: [0, 0.8, -1.35, 1.9, -0.75, 0.5], cam: [4.8, 1.9, -0.15],
+  view: [1.2, 6.4, 0.16, 0.35, -0.75], detail: [0, 0.8, -1.2, 1.55, -0.45, 0.62], cam: [4.8, 1.9, -0.15],
   beacons: [[0, 1.05, -1.0, 0.9, '#ffb04a', (d) => (0.25 + 0.75 * c01(d.st.knit)) * d.glowK], [0, 2.3, -1.4, 0.5, 'glow']],
   pick: [[-0.9, 0, -2.4, 0.9, 1.0, 0.45], [-0.5, 1.7, -2.3, 0.5, 2.5, 0.45]],
   service: { resin: ['pour', [0.8, 1.55, -1.5], 'canister'], carry: ['lift', [0.78, 0.92, -1.92], 'clot_silk'], _: ['probe', [0.78, 1.05, -1.62], 'wand'] },
@@ -90,7 +90,7 @@ const KIND = {
     bone.push(rootFlare([0, 0, 0.36], [0, 1, 0], 0.12, { q: qb, seed: 4, spread: 2.2, h: 0.3, seg: 11, nv: 4, roots: 4 }), boneKnot([0, 1.88, -2.38], 0.055, { q: qb * 0.7, seed: 8, sz: 1.5 }));
     RIBS.forEach((r, i) => {
       bone.push(ribBand(r.path, 0.046, { q: far ? 0.45 : 0.7, segs: far ? 5 : 6, tip: 0.8, keelSide: r.s, up: [0, 0, 1] }));
-      // its foot in the floor, and its cartilage to the breastbone: nothing of the arbour stands by itself
+      // its foot in the floor, and its cartilage to the board: nothing of the arbour stands by itself
       const y = boardY(r.z) - 0.05, e = r.path[3];
       bone.push(sweep([[e[0] * 0.99, y + 0.16, r.z], [r.s * 0.6, y - 0.03, r.z], [r.s * 0.12, y - 0.02, r.z]], (t) => 0.034 - 0.012 * Math.sin(Math.PI * t), { radial: far ? 4 : 5, nseg: far ? 4 : 6 }));
       if (!far) {
@@ -101,12 +101,12 @@ const KIND = {
     bone.push(board(far ? 0.5 : 1));
     if (!far) {
       // ribs of its own under her: low rounded ridges across the board, and a rim of knuckles
-      for (let i = 0; i < 6; i++) { const z = 0.05 - i * 0.36, w = 0.74 * wide((0.24 - z) / 2.44); chitin.push(sweep([[-w, boardY(z) - 0.03, z], [0, boardY(z) + 0.004, z + 0.02], [w, boardY(z) - 0.03, z]], 0.014, { radial: 4, segs: 9, cap: true })); }
+      for (let i = 0; i < 6; i++) { const z = 0.05 - i * 0.36, w = 0.74 * wide((0.24 - z) / 2.44); chitin.push(sweep([[-w * 0.92, boardY(z) - 0.065, z], [-w * 0.6, boardY(z) - 0.022, z + 0.01], [0, boardY(z) - 0.008, z + 0.02], [w * 0.6, boardY(z) - 0.022, z + 0.01], [w * 0.92, boardY(z) - 0.065, z]], 0.014, { radial: 4, segs: 9, cap: true })); }
       // the knuckles the fingers hang from
       for (const p of ROOT) bone.push(boneKnot([p.x, p.y + 0.02, p.z], 0.07, { q: 0.35, seed: 60 + (p.z * -10 | 0), sx: 1.1 }));
-      // the rack at its foot: a hooked bone with two splints and three rolls of silk
-      bone.push(sweep([[0.735, 1.16, -2.18], [0.84, 0.97, -2.04], [0.8, 0.88, -1.84], [0.62, 0.9, -1.8]], 0.022, { radial: 6, segs: 12, cap: true, profile: FLAT(0.6) }));
-      for (let i = 0; i < 2; i++) bone.push(sweep([[0.66 + i * 0.05, 0.92, -1.76], [0.72 + i * 0.05, 0.945, -1.9], [0.72 + i * 0.05, 0.925, -2.06]], 0.013, { radial: 5, segs: 8, cap: true, profile: FLAT(0.5) }));
+      // the rack at its foot: a hooked bone with two splints, both ends of each drawn to a claw
+      bone.push(sweep([[0.735, 1.16, -2.18], [0.84, 0.97, -2.04], [0.8, 0.88, -1.84], [0.66, 0.89, -1.79], [0.58, 0.95, -1.82]], (t) => 0.024 * Math.min(1, (1.04 - t) * 3), { radial: 6, nseg: 12, cap: true, profile: FLAT(0.6) }));
+      for (let i = 0; i < 2; i++) bone.push(sweep([[0.63 + i * 0.05, 0.89, -1.72], [0.66 + i * 0.05, 0.92, -1.76], [0.72 + i * 0.05, 0.945, -1.9], [0.72 + i * 0.05, 0.925, -2.06], [0.73 + i * 0.05, 0.88, -2.12]], (t) => 0.015 * Math.min(1, t * 5 + 0.12, (1 - t) * 5 + 0.12), { radial: 5, nseg: 10, cap: true, profile: FLAT(0.5) }));
       // the place the healer stands on, and the two feeds that come out of the floor to the sap ribs
       chitin.push(latheX([[0.27, 0], [0.26, 0.035], [0.2, 0.05], [0, 0.045]], { seg: 14 }).translate(0.84, 0, -1));
       for (const i of SAP) {
