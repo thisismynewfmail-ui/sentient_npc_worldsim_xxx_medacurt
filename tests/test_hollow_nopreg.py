@@ -22,6 +22,7 @@ refusal becomes a check by itself once that file imports takeable (runs/nopreg/f
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_nopreg.py [ask ships cantor put load aliens]
 """
 import contextlib
+import inspect
 import json
 import math
 import os
@@ -737,6 +738,15 @@ def sec_aliens():
         H.s.clock.hour = 19.0
         return AM._lure_target(H, Ctx(H), u, hive, TOWN, H.now())[0] is n
     drive("whom a Mask has its eye on", eye, world=True, skip_why=why)
+
+    def after_it(H, hive, nid):                     # (she agreed, it was called away a moment: on with her where she walks)
+        u, n = near(H, hive, nid, "mask")
+        H.s.npcs.brains[nid] = types.SimpleNamespace(current=AA.A.Follow(target=u.id))
+        got = wants(H, hive, u.id, AM._lure_mission, {"form": "mask"}, {"state": "work", "false": "Wren"},
+                    dict(TOWN, x=0.0, z=0.0), 0.5, 1.0, H.now())
+        return (AA.HollowLure, nid) in got
+    if "following(" in inspect.getsource(AM._lure_mission):     # (WP-23's own step: a tree without it has nothing to drive)
+        drive("a Mask she walks after already", after_it, world=True, skip_why=why)
 
     def crew(H, hive, nid):
         u, n = near(H, hive, nid)
