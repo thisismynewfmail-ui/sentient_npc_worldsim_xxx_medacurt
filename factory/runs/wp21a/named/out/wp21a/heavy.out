@@ -1,0 +1,13 @@
+wp21a test_hollow_controls_fuzz rc=0 70s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125354_1728_test_hollow_controls_fuzz.log
+wp21a test_hollow_safety rc=0 154s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125504_2537_test_hollow_safety.log
+wp21a test_hollow_creative rc=1 134s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125738_3269_test_hollow_creative.log
+wp21a test_hollow_body_devices rc=0 47s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/125952_4217_test_hollow_body_devices.log
+wp21a test_hollow_work_devices rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/130040_4617_test_hollow_work_devices.log
+wp21a test_hollow rc=0 265s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/130123_4881_test_hollow.log
+wp21a test_hollow_panel rc=0 420s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/130548_7845_test_hollow_panel.log
+wp21a test_hollow_controls_fuzz rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131248_11429_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 62s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131300_11579_test_hollow_controls_fuzz.log
+wp21a test_hollow_saves rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131402_12067_test_hollow_saves.log
+wp21a test_hollow_holds rc=1 78s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131418_12560_test_hollow_holds.log
+wp21a test_hollow_capsule_place rc=1 24s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131536_13351_test_hollow_capsule_place.log
+wp21a test_hollow_background rc=1 29s fails=9 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131600_13511_test_hollow_background.log

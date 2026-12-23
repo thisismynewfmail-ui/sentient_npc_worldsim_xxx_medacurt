@@ -1,0 +1,72 @@
+--- a/tests/test_hollow_background.py	2026-12-19 10:53:34.259621419 +0000
++++ b/tests/test_hollow_background.py	2026-12-19 11:55:16.646253513 +0000
+@@ -290,6 +290,18 @@
+     return tk.get("dev")
+ 
+ 
++def outlast(H, secs):
++    """Every session out of the world made to outlast the next `secs` clock s.  The session clock (integration F-1,
++    audit F3: WP-21) eases a woman at her session's end and, nobody moving her - the Cantor is held off here - sets her
++    down at the device's stand HELD_BOUND later: a v2 loom's shift is the roster's 8 gh, an Echo Cistern's session one.
++    A section about the cursor or the moves keeps its women held to the end; the clock itself is
++    tests/test_hollow_panel.py's (sec_clock, sec_bg_clock)."""
++    for sm in H.s.npcs.index.values():
++        tk = sm.get("taken") if isinstance(sm, dict) else None
++        if isinstance(tk, dict) and tk.get("dev") and tk.get("end_t") is not None:
++            tk["end_t"] = round(max(float(tk["end_t"]), H.now() + secs), 1)
++
++
+ # ====================================================================== snapshots and comparisons
+ SKIP_MED = ("bl_t", "t", "st", "draw_t", "chk", "mt")            # (clock stamps, not amounts)
+ 
+@@ -498,6 +510,7 @@
+     # where the stub is off: the loom's and the Dynamo's strain, rounded to 1e-4 at each 1 s call, lose the drift's
+     # fraction; the slices keep the closed form ((0.05 - 0.2 / 24) a game hour on the loom)
+     H1, hive1, ids1 = small_hive(n=30, seed=5)
++    outlast(H1, 700.0)                              # (her 8 gh shift would end the closed form at 8 gh)
+     loom = sorted(H1.devices.devices_of(hive1, "loom"), key=lambda d: d["id"])[0]
+     nid = loom["occ"][0]
+     hrs = 600.0 / GH
+@@ -957,6 +970,7 @@
+ def sec_b4():
+     print("-- B4 pending moves: the ETA, the landing, the clock, the world first, the refusals")
+     H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2),))
++    outlast(H, DAY)                                 # (the refusals below use the loom, full, and the echo's woman)
+     devs = hive["devices"]
+     spare_cr = sorted(d for d in devs if ":cradle:8" in d)
+     spare_be = sorted(d for d in devs if ":berth:8" in d)
+@@ -1505,6 +1519,16 @@
+             beat2.run(H, hive, DAY, t)
+     held = [(nid, where(H, nid)) for nid in ids if where(H, nid)]
+     bad = []
++    # (the session clock - integration F-1, audit F3: WP-21 - set the women of the session kinds down at their
++    #  devices' stands HELD_BOUND past their sessions' ends, the Cantor held off: they come back into the world too)
++    bound = [nid for nid in ids if not where(H, nid) and (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose"
++             and ((H.s.npcs.load_record(nid) or {}).get("placed") or {}).get("how") == "hollow"]
++    for nid in bound:
++        n = activate(H, nid)
++        lvl, vital = D.vital_level(n.body)
++        if not n.alive or lvl >= 2:
++            bad.append((nid, "set down", "vital", vital))
++        H.s.npcs.active.pop(nid, None)
+     for nid, did in held:
+         BG.on_return(H, nid, H.now())
+         n = activate(H, nid)
+@@ -1526,12 +1550,12 @@
+     alive = all(H.s.npcs.index[nid].get("alive") for nid in ids)
+     stage = [(H.s.npcs.index[nid].get("taken") or {}).get("stage") for nid in ids]
+     loose, penned = stage.count("loose"), stage.count("pen")
+-    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) >= 5 and alive and not bad,
++    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) + len(bound) >= 5 and alive and not bad,
+           "D6: three one-day steps at the remote tier, then the %d women still held brought back into the world "
+-          "(catch_up; %d were set down when their deck went dark or a brown-out let them go, %d moved to a pen on a lit "
+-          "deck once the care reserve was spent): nobody dead, no vital past a hard mark, the frame's women at or under "
+-          "its stop (%.2f blood lost), every body value in range (%s)"
+-          % (len(held), loose, penned, STOP_LOSS, bad[:3]))
++          "(catch_up) and the %d the session clock set down at their stands (%d set down in all, the others when their "
++          "deck went dark or a brown-out let them go; %d moved to a pen on a lit deck once the care reserve was spent): "
++          "nobody dead, no vital past a hard mark, the frame's women at or under its stop (%.2f blood lost), every body "
++          "value in range (%s)" % (len(held), len(bound), loose, penned, STOP_LOSS, bad[:3]))
+     # care first at every step: nothing generating, the decks failing - the wards' women kept on the care reserve for
+     # its N game hours at one 6 gh step as at 18 steps of 20 s; the frames' women set down; nobody dead
+     out = []

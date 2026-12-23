@@ -1,0 +1,17 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp21a",
+   "title": "WP-21 Panel v2 integration, guard v2, the session clock, the RX rule, the 14 tables, the fuzz (FRAME, I-D)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": []
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKMJyepEjRJVNKLqzeV"
+}

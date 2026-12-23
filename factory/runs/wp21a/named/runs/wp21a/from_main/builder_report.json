@@ -1,0 +1,78 @@
+{
+ "commits": [
+  "0a64666 devices.py: panel v2 routed through the engine, Kind hooks, the RX rule and the session clock (WP-21a)",
+  "7838057 The NPC menu's free_panel, manager's panel messages and alarm door, the player's panel presets, the frame's halt and the dynamo's jam through raise_alarm (WP-21a)",
+  "11ec44a Tests read the panel v2: the verb guard on the v2 offers with junk arguments and phases, the frame and the dynamo through their Tamper tab, the session clock out of the world (WP-21a)",
+  "34a9b65 test_hollow_safety: count the vital floor's let-outs as they are said, not from the capped event list (WP-21a)",
+  "5537e46 The controls fuzz: the player never starts or intensifies harm, through any verb, argument, state or window (WP-21a)",
+  "19a7a9a test_hollow_panel: the panel wired into devices.py, and --world on a live large v2 hive (WP-21a)",
+  "62c1af9 test_hollow_creative: the I-ALARM pair - a sabotage and a free through a device's own panel (WP-21a)",
+  "57a0ec7 test_hollow_capsule_place: the panel's free read from panel v2 (WP-21a)"
+ ],
+ "summary": "WP-21a is done on fp/wp21a: 8 signed commits on factory 380301b (still the factory tip, so the merge is a fast-forward); owncheck CLEAN (14 files); worktree clean. devices.py routes the seven panel messages (hdev_open v2, hdev_focus, hdev_act, hdev_cfg, hdev_preset, hdev_find, hdev_close) to the panel engine; step runs panel.tick_live, push calls panel.on_push, send_panel/open_panel call panel.send_open; wave 0's verb_refusal keeps its first three steps on the v2 offers. register compiles a kind's table (a bad one refuses the kind) and demotes a harm-named verb (panel.harm_name with a table, harm_word for a v1 kind); the Kind hooks have safe defaults (exposure, session_s from the row, give_back 0, emergency, vals, find, retune, exit_t, lamp). The session clock (F-1 with audit F3/F4): end_t is set at put, put_record, transfer and a kind's new session, mirrored in the index and only ever lowered; at the end the kind eases and cantor.ask 'done' runs every 30 clock s; at end + half a game hour with no move she is set down at the stand ('bound') with her order kept; out of the world every kind's own bg is wrapped (_session_bg) to stop at her end, ask, then bound. The RX rule (F-2/D4) runs give_back then on_free on every way out but death and holds her body to its pre-release mark. The alarm door (F-5/F-6): manager.on_freed, a mass release (0.35 + 0.10 each), the frame's halt and the dynamo's jam go through alarm.raise_alarm, so nothing is raised, heard, told or recorded in creative mode. manager.free_person refuses a sequence kind's direct free; hooks.menu carries free_panel; Player.hdev_presets is saved and cleaned; debug() shows REFUSED and MONOTONE. The v1 Dynamo's jam is no trap: the release is proven on a jammed drum (F6). Tests: tests/test_hollow_controls_fuzz.py (new; 39.5 s default, I-MS/I-RX/I-GUARD/I-QUIET/I-TRAP/I-OUT/I-PREFIX/I-CARE with FAILED decks/U-EXP); test_hollow_panel.py integration sections plus --world (a large v2 hive: 133 of 133 panels live 30 real s, one release per holding kind end to end); the creative I-ALARM pair; safety, body/work device and capsule tests read panel v2. Every acceptance suite is green except tests/test_hollow.py, which is WP-08's file and reads the v1 panel at lines 1079-1080 (patch ready; a patched copy passes).",
+ "acceptance": [
+  {
+   "name": "test_hollow_panel.py --unit",
+   "result": "rc 0, all checks passed in 2.3 s (WP-11's sections + sec_door, sec_register, sec_rx, sec_clock, sec_menu)"
+  },
+  {
+   "name": "test_hollow_panel.py --world",
+   "result": "rc 0, all checks passed in 280 s (unit + world in one process): a large v2 hive of 133 devices / 14 kinds; 133 of 133 panels opened through the session's door and kept open 30 real s of world ticks (34 groups, 2,248 live updates), none closed, specs <= 4,914 bytes; one release end to end per holding kind (10, frame halted and dynamo jammed first); debug() counters; MONOTONE untouched; no error"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py (default)",
+   "result": "rc 0, ALL OK in 39.5 s (< 90 s): S0 F-4/compile/F-8, S1 15 kinds x 60 walks x 30 steps (rotating printed seeds), S2 I-PREFIX + I-OUT search, S3 the dynamo's jam is no trap, S4 I-CARE own effect + FAILED deck 2, S5 U-EXP proof; 2 PENDING hive answers for WP-22"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py --full (FUZZ_N=2 smoke)",
+   "result": "rc 0, ALL OK in 5.4 s; every deck FAILED in turn, 1-24 game-hour windows; 4 PENDING hive answers for WP-22"
+  },
+  {
+   "name": "test_hollow_safety.py",
+   "result": "rc 0, ALL OK in 56 s; 20,096 junk verbs reach nothing (>= 2,622); floor fuzz let-outs anaemic 16, all at once 16, normal 0"
+  },
+  {
+   "name": "test_hollow_safety.py --unit",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_creative.py",
+   "result": "rc 0, all checks passed (41 s); I-ALARM survival control and creative pass; PEND printed for a crowned worker freed in creative mode (holds.py, WP-23)"
+  },
+  {
+   "name": "test_hollow_body_devices.py",
+   "result": "rc 0, ALL OK in 34 s"
+  },
+  {
+   "name": "test_hollow_work_devices.py",
+   "result": "rc 0, ALL OK (23 s)"
+  },
+  {
+   "name": "test_hollow.py",
+   "result": "the repository's copy stops at line 1079 (KeyError 'occ': reads the v1 panel; WP-08's file, not mine); a scratch copy with the 2-line v2 check (runs/wp21a/test_hollow_panel_check.patch) is rc 0, ALL OK in 154 s"
+  },
+  {
+   "name": "test_hollow_devices.py (Node)",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_panel_client.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_registry.py, test_hollow_words.py",
+   "result": "rc 0, rc 0"
+  },
+  {
+   "name": "test_hollow_capsule_place.py",
+   "result": "1 FAIL 'pinned exactly where the device holds her' - identical on the base 380301b (git archive export); the crash my integration caused (KeyError 'actions', v1 panel read) fixed in 57a0ec7"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (14 files)"
+  }
+ ],
+ "deviations": "1) tests/test_hollow.py (WP-08's) not edited although it reads the v1 panel; patch at runs/wp21a/test_hollow_panel_check.patch. 2) tests/test_hollow_capsule_place.py added to allow.txt under the coordinator's 'fix only if my integration causes it' (it did: v1 panel read); its base failure left as is. 3) dev_frame.py (halt) and dev_dynamo.py (jam) touched: they wrote hive['alarm'] directly, so F-5/F-6 could not hold otherwise; nothing else in them changed; dev_organ.py unchanged (its free chord already goes to the creative-guarded alien_mind.on_alarm). 4) The session clock applies to every hive by the rows (cocoon 48 h, echo/memory 1 h, v2 dynamo/loom shifts 8 h); goal sessions (memory, echo) are cut at their row cap until WP-21b gives session_s/exit_t and counts an eased goal session complete (F4's second half left to WP-21b). The safety floor fuzz now counts let-outs from H.log (the capped H.events list filled with the clock's own lines). 5) --world takes ~4.5 min instead of the plan's ~15 s: 30 real s per group of panels within the one player's 9 m (34 groups); the suite's stand-in kinds leave devices.KINDS during the world so the hive is the game's own. 6) CONTROLS 7.1's five families (Orrery, Endless Stair, Galvanic bridge, Censer cap, Tally's Mark) are not registered yet: the world's release driver is generic and drives their sequences once their tables exist; today none (the stand-in Orrery's sequence is proven in the unit sections and the fuzz). 7) I-CARE's hive-answer mode (the v1 Cantor deciding) is printed PENDING for WP-22, not failed; the verb's own effect with the hive's decisions held passes for every verb and FAILED deck.",
+ "blocked": "tests/test_hollow.py (WP-08's file, outside allow.txt) fails at lines 1079-1080 with this integration because it reads the v1 hdev_open ('occ', 'actions'): the coordinator (or its owner) must apply runs/wp21a/test_hollow_panel_check.patch (2 lines: pv == 2, vals['h.who']['name'], vals['a.free']['en']) at merge; a patched copy passes in 154 s. Also outside my files: holds.py's _alarm (WP-23's lock) raises +0.35 straight into the hive when the player's free prises a crown off a loom/dynamo worker - in creative mode the level rises (F-6 gap for crowned workers, shown as PEND by test_hollow_creative), in survival one freed worker raises 0.70 and counts 2; fix in holds.py: route _alarm through alarm.raise_alarm and skip it (and its freed count) when the crown comes off with a device's release.",
+ "notes": "Reports: runs/wp21a/report.md (commands, numbers, deviations, findings, WP-21b's list), runs/wp21a/doc_delta.md (docs/hollow.md: the device panel paragraph, the framework hooks, the session clock / RX rule / alarm door paragraph, the verb guard; docs/testing.md: panel --world, the new fuzz row, safety and creative rows). WP-21b must: write the 14 v2 tables with WP-11's Looks and the A8/A2 labels; give every holding kind an honest exposure (U-EXP then judges it); give_back for the frame (the gland always gives its blood back) and the Memory Loom's fade (D4); session_s for the frame's 800 ml volume cap at the hive's rate and goal sessions with exit_t for memory/echo, eased goal sessions counted complete (F4); the Dynamo's v2 jam keeping F6 (no trap, or a trap only on an empty wheel - fuzz S3 must stay green); emergency/vals/scale_session where needed; the organ's free chord through raise_alarm; then rerun the fuzz (and --full), panel --unit/--world, safety, body/work device suites. WP-22 is built on fp/wp22: once both merge, the fuzz's I-CARE hive-answer mode runs on the Cantor v2 and its PENDINGs (berth free, loom free, frame halt) should become checks. Known reds not mine, unchanged: test_hollow_aliens.py seed 777 sec 2,5 and seed 4242 sec 8 (WP-23); test_hollow_captive_mind.py 30 s mode check (WP-24); test_hollow_plan_msg.py sec_place stamp-queue (intermittent); test_display_stand.py guard/wall under load and browser half (OOM); test_hollow_capsule_place.py 'pinned exactly' (base too)."
+}

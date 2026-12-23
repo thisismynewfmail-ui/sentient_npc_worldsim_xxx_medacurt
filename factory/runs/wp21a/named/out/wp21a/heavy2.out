@@ -1,0 +1,7 @@
+wp21a test_hollow_cantor2 rc=1 3s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131631_13681_test_hollow_cantor2.log
+wp21a test_hollow_economy rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131634_13718_test_hollow_economy.log
+wp21a test_hollow_registry rc=1 3s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131636_13757_test_hollow_registry.log
+wp21a test_hollow_controls_fuzz rc=0 69s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131640_13795_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 73s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/131749_14018_test_hollow_controls_fuzz.log
+Terminated
+NEXT

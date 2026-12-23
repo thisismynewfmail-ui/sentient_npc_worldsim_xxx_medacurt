@@ -1,0 +1,38 @@
+# COORDINATOR NOTE (Dec 19, before the repair): fp/wp21a now holds a merge of factory (7a182b9: the economy closer
+# fp/econz and decisions.md). Run owncheck with --base factory (NOT 380301b): factory...HEAD is WP-21a's own diff;
+# --base 380301b would list the economy closer's files, which are not yours - never revert them.
+# WP-21a (the first agent of WP-21: the integration) - plan.md section WP-21's file list.
+# The v1 dev_*.py modules are listed for the package (WP-21); WP-21a edits one only where the integration
+# cannot work otherwise (each named in report.md), the rest are WP-21b's (the 14 v2 tables).
+sentient/hollow/devices.py
+sentient/hollow/panel.py
+sentient/hollow/panel_text.py
+sentient/hollow/alarm.py
+sentient/hollow/manager.py
+sentient/hollow/hooks.py
+sentient/sim/player.py
+sentient/hollow/dev_berth.py
+sentient/hollow/dev_frame.py
+sentient/hollow/dev_cocoon.py
+sentient/hollow/dev_loom.py
+sentient/hollow/dev_memory.py
+sentient/hollow/dev_cradle.py
+sentient/hollow/dev_organ.py
+sentient/hollow/dev_dynamo.py
+sentient/hollow/dev_maw.py
+sentient/hollow/dev_echo.py
+sentient/hollow/dev_vine.py
+sentient/hollow/dev_fixtures.py
+tests/test_hollow_panel.py
+tests/test_hollow_controls_fuzz.py
+tests/test_hollow_safety.py
+tests/test_hollow_creative.py
+tests/test_hollow_body_devices.py
+tests/test_hollow_work_devices.py
+tests/test_hollow_devices.py
+tests/test_hollow_capsule_place.py
+# Coordinator ownership amendment (decisions.md, Dec 19) for the repair: holds.py limited to the quiet crown-off for a
+# device's release and the bound, _alarm through raise_alarm (skipped with a device's release / creative), the crowned
+# worker idle at the bound; tests/test_hollow.py limited to the 2-line panel read patch.
+sentient/hollow/holds.py
+tests/test_hollow.py
