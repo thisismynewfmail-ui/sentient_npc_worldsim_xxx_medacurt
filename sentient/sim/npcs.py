@@ -48,6 +48,7 @@ from ..ai import spoils as SP                # ... what the dead leave lying, an
 from ..ai import outofreach as OOR           # ... somebody behind a fence, up on a wall: over it, at it, a stone - or left at that
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..ai import chase as CH                 # ... somebody runs, and somebody runs after them
+from ..ai import roadgang as RG              # the lanes and roads the builders make (generation 4)
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from ..life import anatomy as AN             # ... and what lies under the skin
@@ -6726,6 +6727,8 @@ class NPCManager:
         what they wait for and what the crew is substituting."""
         d = n.d.get("bld")
         act = br.current if br else None
+        if act is not None and getattr(act, "name", None) == "roadwork":
+            return RG.view(n, br, self)
         if not d or not act or getattr(act, "name", None) != "build":
             return None
         tid, proj = getattr(act, "tid", None), getattr(act, "proj", None)
@@ -6779,6 +6782,9 @@ class NPCManager:
             out["best"] = "%s %s/%s %.2f" % ((m.get("arch") or "?").replace("_", " "), m.get("massing") or "?", m.get("roof") or "?",
                                             m.get("beauty", 0.0))
         out["crew_ever"] = len(proj.get("crew_ever") or [])
+        sw = proj.get("site_why")
+        if sw:
+            out["site"] = {"why": sw.get("why"), "use": sw.get("use"), "of": sw.get("of"), "best": sw.get("best")}
         out["signal"] = n.d.get("build_signal")
 
     def _plan_view(self, n, br):

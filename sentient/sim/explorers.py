@@ -1708,6 +1708,12 @@ class Explorers:
         mat = next(m for m, lim in ROAD_MAT if tech >= lim)
         mat = "path" if mat == "asphalt" and tech < 0.9 else mat
         pts = [[p[0], p[2]] for p in route["pts"]]
+        RW = getattr(self.s, "roadworks", None)
+        if RW is not None and RW.enabled:                 # (generation 4: laid over the land in steps, with bridges - sim/roadworks.py)
+            plan = RW.plan_road(tid, disc, pts)
+            self.stats["roads"] += 1
+            self.s.hist.log(self.s.clock.year, "construction", "%s plans a road to %s." % (t["name"], disc["name"]), towns=[tid], imp=1)
+            return plan
         plan = {"id": "rp%s-%d" % (tid, len(plans) + 1), "to": disc["key"], "name": disc["name"], "pts": pts, "mat": mat, "w": 1,
                 "len": route["len"], "built": 0.0, "status": "planned", "t": round(self.s.clock.t, 1), "skip": int(t.get("r", 40) * 0.9)}
         plans.append(plan)
@@ -1718,6 +1724,9 @@ class Explorers:
     def _build_roads(self):
         """Builders at work on the planned roads: progress over time, path blocks laid where the chunks are loaded."""
         now = self.s.clock.t
+        RW = getattr(self.s, "roadworks", None)
+        if RW is not None and RW.enabled:
+            return                                          # (its builders are at it: sim/roadworks.py)
         for tid, st in self.s.townreg.state.items():
             plans = st.get("road_plans")
             if not plans:
@@ -1815,7 +1824,7 @@ class Explorers:
             self.pending_clear = keep
         for tid, st in self.s.townreg.state.items():
             for p in st.get("road_plans") or ():
-                if p.get("built", 0) > 0 and key in self._road_index(p):
+                if p.get("built", 0) > 0 and not p.get("kind") and key in self._road_index(p):
                     self.lay_road(p, 0.0, p["built"], chunk=key)
 
     # -- work parties: the town's gatherers go to a site its explorers found -------------------------------------------

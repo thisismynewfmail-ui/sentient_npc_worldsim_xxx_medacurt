@@ -339,6 +339,10 @@ def make_world(data):
     app.settings["llm"]["endpoint"] = "http://127.0.0.1:9/v1"
     app.llm.configure()
     d = os.path.join(data, "saves", "w")
+    ready = os.environ.get("SENTIENT_TEST_WORLD")                   # (a world made before, to try things in quickly: a copy of it)
+    if ready and os.path.isdir(ready):
+        shutil.copytree(ready, d)
+        return app, S.load_session(app, d, lambda l, f: None)
     os.makedirs(d, exist_ok=True)
     s = S.create_session(app, d, "w", 99, 2048, {"start": "city", "party": False}, lambda l, f: None)
     return app, s

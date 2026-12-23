@@ -36,6 +36,7 @@ from . import chase as CH                 # ... and somebody who comes for them,
 from . import townlife_actions as TOWNLIFE   # ... the hours of the town they live in, and the things in their rooms
 from ..sim.townlife import TownLife as TOWN
 from . import traces as TRC               # ... and blood on the ground, with nobody by it
+from . import roadgang as RG              # ... and a lane or a road to be made, by whoever will come
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
@@ -367,6 +368,7 @@ class Brain:
             add(willing * 0.6 + (0.3 if trade and sch["working"] else 0), A.Build,
                 ("The town needs hands on the new %s" % kind) if proj[1].get("kind") != "addition" else "Let's brighten up the street",
                 project=proj[1], town=proj[0], joined=joined)
+        RG.candidate(self, ctx, n, add, sch)                     # a lane or a high road being made (generation 4: ai/roadgang.py)
         # a store owner whose town now has the refined materials improves their profession block
         if job and n.age >= 18 and sch["working"] and hasattr(ctx, "station_to_upgrade"):
             sta = ctx.station_to_upgrade(n)

@@ -21,7 +21,7 @@ import threading
 import time
 from collections import deque
 
-from ..core import pools
+from ..core import errors, pools
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..build.city_engine import plan_town, plot_blueprint, STORES, TownPlanner
@@ -32,6 +32,7 @@ from ..world.lie import lie_of
 from ..ai import nav
 from ..ai import buildmind as BM
 from ..ai import buildmind3 as BM3
+from ..ai import buildmind4 as BM4
 from ..persist import writer
 
 RES = ["food", "wood", "stone", "ore", "cloth", "goods", "luxury", "fuel"]
@@ -219,10 +220,19 @@ class TownRegistry:
         self.grid = {}
         for tid, lst in self.buildings.items():
             for e in lst:
-                self.by_key[e["key"]] = e
-                for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
-                    for gz in range(e["z0"] // 32, e["z1"] // 32 + 1):
-                        self.grid.setdefault((gx, gz), []).append(e["key"])
+                self._enter(e)
+
+    def _enter(self, e):
+        self.by_key[e["key"]] = e
+        for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
+            for gz in range(e["z0"] // 32, e["z1"] // 32 + 1):
+                self.grid.setdefault((gx, gz), []).append(e["key"])
+
+    def add_entry(self, tid, e):
+        """A plot the town did not have when it was planned (a lot along a new lane, a village's first houses)."""
+        self.buildings.setdefault(tid, []).append(e)
+        self._enter(e)
+        return e
 
     # ------------------------------------------------------------------ persistence
     def save(self):
@@ -232,6 +242,7 @@ class TownRegistry:
                                                                     "styles": {tid: st.to_json() for tid, st in self.styles.items()},
                                                                     "architects": {tid: a.to_json() for tid, a in self.architects.items()},
                                                                     "repertoire": self.repertoire,
+                                                                    "sites": {tid: n.to_json() for tid, n in self.__dict__.get("sites", {}).items()},
                                                                     "log": self.build_log[-40:]})
         for tid, lst in self.buildings.items():
             if tid in self.dormant:
@@ -259,6 +270,10 @@ class TownRegistry:
                 self.architects = {tid: BM3.ArchitectNet.from_json(d) for tid, d in (bm.get("architects") or {}).items()}
             except (KeyError, TypeError, ValueError):
                 self.architects = {}
+            try:
+                self.sites = {tid: BM4.SiteNet.from_json(d) for tid, d in (bm.get("sites") or {}).items()}
+            except (KeyError, TypeError, ValueError):
+                self.sites = {}
             rep = bm.get("repertoire") or {}
             self.repertoire = {str(k): [m for m in v if isinstance(m, dict)][:BM3.REPERTOIRE] for k, v in rep.items()
                                if isinstance(v, list)}
@@ -993,6 +1008,12 @@ class TownRegistry:
         if st["projects"] or st["dev"] < 60 + 25 * st["level"]:
             return
         lots = [e for e in self.buildings.get(t["id"], []) if e["status"] == "lot"]
+        RW = getattr(self.s, "roadworks", None)
+        g4 = RW is not None and RW.enabled and self.spec_gen(t) >= 4
+        if g4:
+            if len(lots) < 2:
+                RW.want_lots(t, st)                       # (no ground left to build on: the council looks for some)
+            lots = [e for e in lots if RW.reached(e)]     # (a lot at the end of a lane that has not got there yet has to wait)
         missing, have, people, homeless = self._town_needs(t, st)
         built = [e for e in self.buildings.get(t["id"], []) if e["status"] == "built" and e.get("door")]
         allowed = set()
@@ -1032,8 +1053,13 @@ class TownRegistry:
         info = STORES.get(store) if store else None
         # the lot: commercial streets for stores, residential ones for homes, nearest the centre first
         pref = ("commercial", "civic") if store else ("residential", "poor", "rich")
-        lot = min(lots, key=lambda e: (0 if e.get("district") in pref else 1,
-                                       math.hypot((e["x0"] + e["x1"]) / 2 - t["x"], (e["z0"] + e["z1"]) / 2 - t["z"])))
+        site = None
+        if g4:
+            lot, why, sf, use, table = BM4.choose_lot(self, t, lots, kind, store, self.rng)
+            site = {"why": why, "f": sf, "use": use, "of": len(lots), "best": table}
+        else:
+            lot = min(lots, key=lambda e: (0 if e.get("district") in pref else 1,
+                                           math.hypot((e["x0"] + e["x1"]) / 2 - t["x"], (e["z0"] + e["z1"]) / 2 - t["z"])))
         w = max(7, min(12, lot["x1"] - lot["x0"] - 1 if lot["rot"] in (0, 2) else lot["z1"] - lot["z0"] - 1))
         dd = max(7, min(11, (lot["z1"] - lot["z0"] + 1 if lot["rot"] in (0, 2) else lot["x1"] - lot["x0"] + 1) - 3))
         # what the purse allows: the district's tier, lowered when the town is poor
@@ -1064,6 +1090,8 @@ class TownRegistry:
         proj = {"key": lot["key"], "spec": spec, "progress": 0, "started": self.s.clock.t, "builders": [], "store": store,
                 "kind": kind, "plan": choice, "kidx": kidx, "f": [round(v, 4) for v in f], "reason": reason, "design": rep[:3],
                 "homeless0": homeless, "subst": {}, "wait": None, "ahead": [], "claims": {}, "order": "storey"}
+        if site is not None:
+            proj["site_why"] = site
         if arch3 is not None:
             proj["arch"] = spec.get("arch")
             proj["crew_ever"] = []
@@ -1261,8 +1289,8 @@ class TownRegistry:
             ox, oz = lot["x0"] + sb, lot["z0"] + (lot["z1"] - lot["z0"] + 1 - fd) // 2
         plot.update({"x0": ox, "z0": oz, "x1": ox + fw - 1, "z1": oz + fd - 1})
         proj["plot"] = plot
-        if lot.get("edge"):
-            # a lot the town sold at its edge: not part of the original plan
+        if lot.get("edge") or lot.get("lane") or lot.get("new"):
+            # a lot the town sold at its edge, or staked out along a new lane: not part of the original plan
             st["overrides"][proj["key"]] = {"new": True, "plot": {"spec": proj["spec"], "progress": proj["progress"], "x0": plot["x0"],
                                                                   "z0": plot["z0"], "x1": plot["x1"], "z1": plot["z1"], "rot": rot,
                                                                   "kind": proj["kind"], **level}}
@@ -2167,6 +2195,7 @@ class TownRegistry:
         self._planner_learn(proj, reward)
         if proj.get("arch") and t is not None:
             self._learn_design3(t, proj, bp, (lot or {}).get("beauty", 0.5))
+        self._learn_site4(t, st, proj, lot)
         self._log(t, "%s: finished %s (reward %.2f)" % (t["name"], (lot or {}).get("label") or proj["kind"], reward))
         if proj.get("owner") and lot is not None:
             lot["owner"] = proj["owner"]
@@ -2201,6 +2230,27 @@ class TownRegistry:
             self.architect(t).learn(x, bp.meta.get("massing"), bp.meta.get("roof"), bp.meta.get("floors", 1), beauty)
         except Exception as ex:
             print("architect learning for %s: %s" % (t["id"], ex))
+
+    def _learn_site4(self, t, st, proj, lot):
+        """Generation 4: what came of building there teaches the town where to build (ai/buildmind4.SiteNet), and the house gets its
+        step out to the lane."""
+        if t is None or lot is None:
+            return
+        try:
+            sw = proj.get("site_why")
+            if sw:
+                BM4.site_net(self, t).learn_lot(sw["f"], sw["use"], 0.35 + 0.65 * float(lot.get("beauty") or 0.4))
+            RW = getattr(self.s, "roadworks", None)
+            if RW is not None and lot.get("lane"):
+                RW.doorstep(t["id"], lot)
+                w = RW.find(t["id"], lot["lane"])
+                mine = [self.by_key.get(k) for k in (w or {}).get("lots") or ()]
+                if w is not None and mine and sum(1 for e in mine if e and e.get("status") == "built") * 2 >= len(mine) and not w.get("taught"):
+                    w["taught"] = True                          # (half its houses stand: it was good ground)
+                    fine = [float(e.get("beauty") or 0.4) for e in mine if e and e.get("status") == "built"]
+                    BM4.site_net(self, t).learn_lane(w["f"], 0.4 + 0.6 * sum(fine) / len(fine))
+        except Exception:
+            errors.report("what a town learns of its ground", what=(lot or {}).get("key"))
 
     def _word_signs(self, tid, proj, lot, bp, plot, y):
         """The sign over the door of a building the town has just finished is worded by whoever keeps it: the name

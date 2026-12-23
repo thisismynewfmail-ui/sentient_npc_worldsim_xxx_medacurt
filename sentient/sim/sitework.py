@@ -8,6 +8,7 @@ and proj["cleared"] is set once there is nothing left (and at once, for a lot no
 """
 import math
 
+from ..core import errors
 from ..world import blocks as B
 
 LOGS = set(B.LOG.values())
@@ -116,7 +117,66 @@ def next_job(reg, tid, proj, npc, now):
         return "wait"
     proj["cleared"] = True
     proj.pop("site", None)
+    try:
+        hold_banks(reg, tid, proj)
+    except Exception:
+        errors.report("holding the banks of a lot", what=proj.get("key"))
     return None
+
+
+SOIL = {B.bid(n) for n in ("dirt", "grass", "coarse_dirt", "podzol", "sand", "red_sand", "gravel", "mud", "clay", "moss_block", "dry_grass", "snow_block", "cracked_earth", "ash")}
+TURF = {B.bid(n) for n in ("grass", "podzol", "sand", "red_sand", "moss_block", "dry_grass", "coarse_dirt", "cracked_earth", "snow_block")}
+
+
+def hold_banks(reg, tid, proj):
+    """What the levelling left: where the lot stands up out of the land, or the land above it, its face is laid up in the stone the
+    people of the town hold their banks with; the margin round the house is what the ground about it is."""
+    w, a, y = reg.s.world, _area(proj), proj.get("y")
+    if a is None or y is None:
+        return 0
+    from .roadworks import HOLD
+    hold = B.bid(HOLD.get((reg.town(tid) or {}).get("culture"), "cobblestone"))
+    cause = ("construction", tid)
+    ring = [(x, z) for x in range(a[0], a[2] + 1) for z in range(a[1], a[3] + 1) if x in (a[0], a[2]) or z in (a[1], a[3])]
+    seen, n = {}, 0
+
+    def top(x, z):
+        for yy in range(y + 10, y - 9, -1):
+            v = w.get(x, yy, z)
+            if v is None:
+                return None, 0
+            if _ground(v):
+                return yy, v
+        return y - 9, 0
+    out = []
+    for (x, z) in ring:
+        for dx, dz in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+            q = (x + dx, z + dz)
+            if a[0] <= q[0] <= a[2] and a[1] <= q[1] <= a[3]:
+                continue
+            t, v = top(*q)
+            if t is None:
+                continue
+            out.append(((x, z), q, t))
+            if v in TURF:
+                seen[v] = seen.get(v, 0) + 1
+    turf = max(seen, key=seen.get) if seen else B.bid("grass")
+    for (x, z) in ring:
+        if w.get(x, y, z) == B.bid("dirt") and not w.get(x, y + 1, z):
+            w.set(x, y, z, turf, 0, cause)
+            n += 1
+    for (x, z), q, t in out:
+        if y - t >= 2:                                           # (it stands up out of the land)
+            for yy in range(t + 1, y):
+                if w.get(x, yy, z) in SOIL:
+                    w.set(x, yy, z, hold, 0, cause)
+                    n += 1
+        elif t - y >= 2 and reg.building_at(*q) is None:         # (it is cut into it)
+            for yy in range(y + 1, t):
+                if w.get(q[0], yy, q[1]) in SOIL:
+                    w.set(q[0], yy, q[1], hold, 0, cause)
+                    n += 1
+    return n
 
 
 def give_up(proj, job):

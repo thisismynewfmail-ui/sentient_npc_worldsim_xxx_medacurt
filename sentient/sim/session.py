@@ -187,6 +187,10 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # generation 4: the lanes towns grow along and the roads between places (see sim/roadworks.py)
+        from .roadworks import RoadWorks
+        self.roadworks = RoadWorks(self)
+        self.subsystems.append(self.roadworks)
         # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
         from .stains import Stains
         self.stains = Stains(self)
@@ -1484,7 +1488,7 @@ class Session:
 
     def map_info(self):
         return {"size": self.wm.size, "towns": [self._map_town(t) for t in self.known_towns()],
-                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads],
+                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads] + self.roadworks.on_map(),
                 "rivers": [{"pts": r["pts"], "w": r["w"]} for r in self.wm.rivers],
                 "civs": [{"id": c["id"], "name": c["name"], "color": c["color"], "culture": c["culture"], "fallen": c.get("fallen")}
                          for c in self.hist.civs if not c.get("hidden") or c.get("discovered")],
@@ -1496,7 +1500,9 @@ class Session:
 
 # the great works a town's map entry names (generation 3)
 LANDMARKS = ("castle", "stadium", "biodome", "sky_needle", "grand_arch", "capitol", "great_temple", "noble_palace", "arcology",
-             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple")
+             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple",
+             "great_tower", "great_twins", "great_spire", "great_basilica", "great_cathedral", "great_station", "great_ziggurat", "great_tree",
+             "great_gate", "great_wreck", "great_colossus", "great_works")
 
 
 # ---------------------------------------------------------------------------

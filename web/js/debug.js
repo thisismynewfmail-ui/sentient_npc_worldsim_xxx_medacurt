@@ -414,7 +414,8 @@ export class Debug {
           if (bd) {
             // the builder's plan: progress, what they are doing, the next blocks, why they are here, waits and substitutes
             const dn = bd.done || [0, 1];
-            it.label.appendChild(h('div', { class: 'bld' }, `BUILD ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            it.label.appendChild(h('div', { class: 'bld' }, `${/^(lane|road)/.test(bd.kind || '') ? 'MAKING A' : 'BUILD'} ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            if (/^(lane|road)/.test(bd.kind || '') && bd.plan) it.label.appendChild(h('div', { class: 'muted' }, bd.plan));
             if ((bd.next || []).length) it.label.appendChild(h('div', {}, `NEXT ${bd.next.length}: ${[...new Set(bd.next.map((n) => n[3]))].slice(0, 3).join(', ')}  CARRY ${bd.carry ?? 0}`));
             if ((bd.crew || []).length) it.label.appendChild(h('div', {}, `CREW ${bd.crew.map((c) => c[1]).join(', ')}`));
             if (bd.why) it.label.appendChild(h('div', { class: 'muted' }, `WHY ${bd.why}`));
@@ -431,6 +432,7 @@ export class Debug {
               it.label.appendChild(h('div', {}, `BEAUTY ${f2(dg.b)} FIT ${f2(dg.f)} ARCH ${f2(dg.p)} BUDGET ${f2(dg.$)} = ${f2(dg.sc)}`));
               it.label.appendChild(h('div', {}, `CONSENSUS ${f2(dg.s)} (${dg.v || 0} voted)  CREW SO FAR ${bd.crew_ever || 0}  SIGNAL ${f2(bd.signal)}`));
               if (bd.knows) it.label.appendChild(h('div', { class: 'muted' }, `KNOWS ${bd.knows} designs, best: ${bd.best || '-'}`));
+              if (bd.site) it.label.appendChild(h('div', { class: 'muted' }, `HERE BECAUSE ${bd.site.why} (1 of ${bd.site.of} lots, for a ${bd.site.use})`));
             }
           }
           const pv = d.bplan;
