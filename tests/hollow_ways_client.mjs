@@ -281,14 +281,17 @@ T.cost = () => {
   const run = () => { clock += 1000 / 60; S.hub.decks.update(S.cam); S.W.update(1 / 60, S.cam); }; for (let i = 0; i < 3000; i++) run();
   const seen = S.W._rn;
   if (globalThis.gc) {
-    const used = (f, n) => { let best = Infinity; for (let j = 0; j < 5; j++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < n; i++) f(); best = Math.min(best, (process.memoryUsage().heapUsed - a) / n); } return best; };
-    const b = used(run, 400); let who = '';
+    // (a forced collection makes the engine compile some of this again, a burst of up to 1 MB in a round or two: 6 rounds to settle, then the
+    // middle of 9, the worst said beside it)
+    let worst = 0; const used = (f, n) => { const l = []; for (let j = 0; j < 15; j++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < n; i++) f(); l.push((process.memoryUsage().heapUsed - a) / n); } const m = l.slice(6).sort((x, y) => x - y); worst = m[8]; return m[4]; };
+    const b = used(run, 1600); let who = '';
     if (b > 200) { const I = new inspector.Session(); I.connect(); I.post('HeapProfiler.startSampling', { samplingInterval: 64, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); for (let i = 0; i < 2000; i++) run(); I.post('HeapProfiler.stopSampling', (e, r) => { const by = new Map(), go = (q) => { const c = q.callFrame; if (q.selfSize) by.set(c.functionName + ':' + (c.lineNumber + 1), (by.get(c.functionName + ':' + (c.lineNumber + 1)) || 0) + q.selfSize); q.children.forEach(go); }; go(r.profile.head); who = [...by].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => k + ' ' + Math.round(v / 2000)).join(', '); }); I.disconnect(); }
-    check(b <= 256, `nothing made in a frame: ${Math.max(0, b).toFixed(0)} bytes (the light read, and numbers the engine boxes)${who ? ' - ' + who : ''}`);
+    check(b >= 0 && b <= 256, `nothing made in a frame: ${b.toFixed(0)} bytes (the light read, and numbers the engine boxes; the worst round ${worst.toFixed(0)})${who ? ' - ' + who : ''}`);
   } else console.log('     (no --expose-gc: the heap is not measured)');
-  let p95 = Infinity, p50 = 0;
-  for (let j = 0; j < 4; j++) { const t = []; for (let i = 0; i < 500; i++) { const a = performance.now(), c = worked(); run(); t.push(Math.min(performance.now() - a, worked() - c)); } t.sort((x, y) => x - y); if (t[475] < p95) { p95 = t[475]; p50 = t[250]; } }
-  const say1 = `a frame's script with ${seen} racks in view: ${p95.toFixed(2)} ms at the 95th percentile, ${p50.toFixed(2)} at the middle`;
+  // (wall time decides; the processor's own time stands beside it, to tell a busy machine from a dear frame. All rounds count)
+  const wall = [], cpu = [], at95 = (l) => l.sort((x, y) => x - y)[Math.floor(l.length * 0.95)].toFixed(2);
+  for (let i = 0; i < 2000; i++) { const c = worked(), a = performance.now(); run(); wall.push(performance.now() - a); cpu.push(worked() - c); }
+  const p95 = +at95(wall), say1 = `a frame's script with ${seen} racks in view: ${p95.toFixed(2)} ms at the 95th percentile, ${wall[1000].toFixed(2)} at the middle (the processor's time: ${at95(cpu)}, ${cpu[1000].toFixed(2)})`;
   if (TIMING) check(p95 <= 1.2 && seen >= 220, say1); else console.log('     ' + say1);
 };
 
