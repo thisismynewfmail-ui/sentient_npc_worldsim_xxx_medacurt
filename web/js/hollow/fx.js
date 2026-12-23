@@ -306,6 +306,8 @@ const LM_R = 220;               // the landmarks: heard from the nearest v2 hive
 const LM_PICK = 0.5;            // ... the nearest Heart and Lung looked for again this often (s)
 const HO_BPM = 40;              // a Heart in a handover idles on its own slow beat (CLIENT 6.20: ho)
 const EASE_K = 1.3;             // a Lung eased breathes this much slower (CLIENT 6.12: ease)
+const LM_HEART = 0.9, LM_LUNG = 0.5;   // how loud they are beside them ...
+const LM_REST = 0.05;           // ... and the least that is worth sounding under a kind that sounds its own
 // gems by the words in their item key: a colour and the chime's pitch
 const GEMS = [['diamond', 0xe8fbff, 1.26], ['emerald', 0x3dff8a, 0.94], ['sapphire', 0x4a86ff, 0.89], ['ruby', 0xff3355, 0.84],
   ['amethyst', 0xb36bff, 1.12], ['topaz', 0xffc94a, 1.06], ['garnet', 0xd0284a, 0.8], ['citrine', 0xffd84a, 1.02], ['opal', 0xd8f4ff, 1.18],
@@ -647,8 +649,11 @@ export class HollowFx {
   // a handover (ho) idles at 40 bpm, an eased Lung (ease) breathes x1.3 slower - what is heard is what the device shows.
   // lm.ph is the beat's phase (0 at a beat: a Heart's kind may draw its contraction from it, so the eye and the ear agree).
   // A kind that sounds its own landmark (KIND.sound.landmark: devices.js's two landmark slots) is let do so while the
-  // manager sounds that device - fx.js keeps its phase and stays quiet for it, one beat and one breath, never two - and
-  // fx.js's goes on the moment the manager lets it go (out of its radius, its visuals gone): heard on every deck.
+  // manager sounds that device: fx.js keeps its phase and sounds only what is still missing under it (_under) - nothing
+  // for a kind heard as far as the landmark itself (its sound.r 90 the Heart's, 60 the Lung's), one beat and one breath,
+  // never two; for one heard only near (its loudness begins at nothing at its own radius) the rest, so that walking up to
+  // it is never quieter than standing off - and fx.js's goes on alone the moment the manager lets it go (out of its
+  // radius, its visuals gone): heard on every deck.
   _landmarks(dt, cam) {
     const L = this.lm, au = this.game.audio;
     if (!au || !au.ctx || !cam) { this._lmQuiet(); return; }
@@ -676,32 +681,43 @@ export class HollowFx {
       L.ph += dt * bpm / 60;
       if (L.ph >= 1) {
         L.ph -= Math.floor(L.ph);
-        const g = this._devSounds(H) ? 0 : landmarkGain(0.9, this._axisDist(H, cam), 90, this._deckOf(H));
+        const g = this._under(landmarkGain(LM_HEART, this._axisDist(H, cam), 90, this._deckOf(H)), LM_HEART, H);
         if (g > 0.002 && typeof au.hollowBeat === 'function') au.hollowBeat(g, Number.isFinite(+hs.fl) ? 0.7 + 0.6 * clamp(+hs.fl) : 1);
       }
     } else L.ph = 0;
     // the Lung
     const U = L.lung, us = U && U.st && typeof U.st === 'object' ? U.st : null;
-    const gl = U && us && !us.still && U.pw !== 0 ? landmarkGain(0.5, this._axisDist(U, cam), 60, this._deckOf(U)) : 0;
+    const gl = U && us && !us.still && U.pw !== 0 ? landmarkGain(LM_LUNG, this._axisDist(U, cam), 60, this._deckOf(U)) : 0;
     if (gl > 0.002) {
       const per = (Number.isFinite(+us.per) && +us.per > 0 ? clamp(+us.per, 4, 20) : 9) * (us.ease ? EASE_K : 1);
       if (L.lv !== U.v || L.lk !== U.key) { L.lv = U.v; L.lk = U.key; L.bph = Number.isFinite(+us.ph) ? clamp(+us.ph) : 0; }
       else L.bph = (L.bph + dt / per) % 1;
       if (!L.breath && typeof au.hollowBreath === 'function') L.breath = au.hollowBreath(0);
-      // (its kind breathing it itself: the graph kept, silent, its phase going on - no graph made and freed at the edge)
-      if (L.breath) L.breath.set(this._devSounds(U) ? 0 : gl, L.bph);
+      // (its kind breathing it itself: the graph kept, silent or under it, its phase going on - none made and freed at the edge)
+      if (L.breath) L.breath.set(this._under(gl, LM_LUNG, U), L.bph);
     } else if (L.breath) { L.breath.stop(); L.breath = null; }
   }
-  // whether devices.js sounds this device as a landmark itself right now: its kind says sound.landmark, and the manager has
-  // it among the devices it sounds (devices.js _sounds: _loudA[0.._loudN), its nearest three and its two landmarks - near
-  // enough, its visuals built and seen). Read in place: nothing made
+  // what is left of a landmark's loudness g under the kind's own sounding of it (full: a landmark's loudness beside it)
+  _under(g, full, dv) {
+    const own = this._devSounds(dv);
+    if (!(own > 0)) return g;
+    const rest = g - full * own;
+    return rest > LM_REST ? rest : 0;
+  }
+  // how loud devices.js sounds this device as a landmark itself right now (0..1: its loudness k in _sounds, before the
+  // volume; 0 when it does not): its kind says sound.landmark, and the manager has it among the devices it sounds (_loudA[0
+  // .._loudN), its nearest three and its two landmarks - near enough, its visuals built and seen). Read in place: nothing made
   _devSounds(dv) {
     const D = this.hub && this.hub.devices, K = dv && dv.K, so = K && K.sound;
-    if (!D || !so || typeof so !== 'object' || !so.landmark) return false;
+    if (!D || !so || typeof so !== 'object' || !so.landmark) return 0;
     const A = D._loudA, n = D._loudN;
-    if (!Array.isArray(A) || !(n > 0)) return false;
-    for (let i = 0; i < n && i < A.length; i++) if (A[i] === dv) return true;
-    return false;
+    if (!Array.isArray(A) || !(n > 0)) return 0;
+    for (let i = 0; i < n && i < A.length; i++) {
+      if (A[i] !== dv) continue;
+      const r = Number.isFinite(so.r) && so.r > 0 ? so.r : 18, hum = dv.look && Number.isFinite(dv.look.humK) ? dv.look.humK : 1;
+      return Number.isFinite(dv.dist) ? clamp(1 - dv.dist / r) * (0.3 + 0.7 * (Number.isFinite(dv.pw) ? clamp(dv.pw) : 1)) * hum : 1;
+    }
+    return 0;
   }
   _lmQuiet() { const L = this.lm; if (L.breath) { L.breath.stop(); L.breath = null; } L.heart = null; L.lung = null; L.pickT = 0; }
   // the distance to a landmark's axis (the column through it): across, and up or down beyond 18 m
