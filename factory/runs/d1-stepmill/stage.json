@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-stepmill",
+   "title": "WP-D1.4 `stepmill` - Endless Stair",
+   "device": "stepmill",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-stepmill",
+ "run": "wf_59abec8e-7de",
+ "started": "2026-12-23T09:38:52.368Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "ad4c64e7fcc0ee2d5",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a23e03ce501478d57",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a98efd97d04a4506c",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a48cc159a24b49aa2",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-stepmill",
+ "head": "f9e5a968b99a802071214ea7cade7341bb3576e1",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:37Z"
+}
