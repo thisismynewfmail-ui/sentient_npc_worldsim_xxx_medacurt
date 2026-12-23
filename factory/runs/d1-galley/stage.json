@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-galley",
+   "title": "WP-D1.5 `galley` - Galley",
+   "device": "galley",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-galley",
+ "run": "wf_77fcc9c3-aef",
+ "started": "2026-12-23T09:39:02.232Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a5746fa78cc0f5c15",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a4a50d1a8edbc689c",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a66b499f34e1a3d49",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "ac032d2e77d809f6a",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-galley",
+ "head": "3d1d0238e06bcc19a73cad224f6a683381843a39",
+ "uncommitted": 5,
+ "as_of": "2026-12-23T12:38Z"
+}
