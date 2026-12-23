@@ -153,7 +153,8 @@ def checks(ctx):
         b.far(5.0)
         ck(bool(b.act("tangle")), "the player tangles the spindle")
         b.far(1.0)
-        ck(b.dev["st"]["tg"] == 1, "the tile says tangled")
+        ck(b.dev["st"]["tg"] == 1 and b.dev["proc"]["due"] == 0 and "read" not in b.open_chores(),
+           "the tile says tangled, and no Keeper is called to read it")
         ck(b.offers()[("tangle", None)] is None if ("tangle", None) in b.offers() else True, "tangled: not offered again")
         lost(her)
         b.far(T.TANGLE_S - 5.0, steps=10)

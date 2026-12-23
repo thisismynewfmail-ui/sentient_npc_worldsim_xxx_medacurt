@@ -334,6 +334,8 @@ class Tally(Kind):
             pr["miss"] = n[DIM]
             pr["due"] = sum(1 for r in rounds(hive, now) if r["due"])
             self._sort(H, hive, dev)
+        else:
+            pr["due"] = 0                                # (nothing to read: no Keeper is called to a dead drum)
         return was != (st["c"], st.get("sort"), st["tg"], st.get("dimv"))
 
     def _bud(self, dev, dtc):
@@ -556,8 +558,8 @@ class Tally(Kind):
             return False
         now = H.now() if now is None else f_(now)
         due = [r for r in rounds(hive, now) if r["due"]]
-        if not due or not turning(hive, dev, now):
-            return False
+        if not turning(hive, dev, now):
+            return False                                 # (a drum that stands has nothing new to say)
         cz = census(hive)
         for r in due:
             cz[r["band"]]["rt"] = round(now, 1)
