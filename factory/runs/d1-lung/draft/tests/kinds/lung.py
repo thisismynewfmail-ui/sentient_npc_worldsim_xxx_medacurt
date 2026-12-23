@@ -1,12 +1,16 @@
 """The Choir Lung's own checks (WP-D1.2): what six breaths make, a strike, the mask's stops, stilling it, and audit F5: nothing
 here sets, slows or paces her breath."""
+import json
 import math
+import os
 import re
 
 from sentient.hollow import economy as ECO
+from sentient.hollow import hive_gen2 as G2
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 QUIET = dict(fear=0.0, anger=0.0, nausea=0.0)
 
 
@@ -168,7 +172,29 @@ def _f5(ctx):
     ctx.check(len(done) == 5 and all(b <= a + 0.05 for a, b in zip(before, after)), "F5: no offered verb raises her breathing (%s)" % ", ".join(done))
 
 
+def _seats(ctx):
+    """The browser draws her where the server holds her: every hall size's thrones (hive_gen2) against the model's PLAN."""
+    js = open(os.path.join(ROOT, "web", "js", "hollow", "kind_lung.js"), encoding="utf-8").read()
+    ox, oy, oz = json.loads(re.search(r"\n  origin: (\[[^\]]*\])", js).group(1))
+    seat_h = float(re.search(r"SEAT_H = ([\d.]+)", js).group(1))
+    for size, key in (("small", "S"), ("medium", "L"), ("large", "L")):
+        model = json.loads(re.search(r"\n  %s: \{.*?seats: (\[\[.*?\]\])" % key, js).group(1))
+        plan = G2.build_hive2(3, size=size, blocks=False)
+        spec = [s for s in G2.specs_of(plan if isinstance(plan, dict) else plan[0]) if s.get("kind") == "lung"][0]
+        worst = turned = 0.0
+        for i, (mx, mz) in enumerate(model):
+            pos, yaw = ctx.k.body_at(spec, i)
+            hub, a = spec["hub"], -spec["f"] * math.pi / 2
+            dx, dz = pos[0] - hub[0] - 0.5, pos[2] - hub[2] - 0.5
+            x, z = dx * math.cos(a) - dz * math.sin(a) + ox, dx * math.sin(a) + dz * math.cos(a) + oz
+            worst = max(worst, abs(x - mx), abs(z - mz), abs(pos[1] - hub[1] + oy - seat_h))
+            d = yaw - (a + math.atan2(mx, mz))
+            turned = max(turned, abs(math.atan2(math.sin(d), math.cos(d))))
+        ctx.check(worst < 0.01 and turned < 0.01, "%s hall: she sits where her throne is drawn (off by %.3f m, %.3f rad)" % (size, worst, turned))
+
+
 def checks(ctx):
+    _seats(ctx)
     _work(ctx)
     _strike(ctx)
     _mask(ctx)
