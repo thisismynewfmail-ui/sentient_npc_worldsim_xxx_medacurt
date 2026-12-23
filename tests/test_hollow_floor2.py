@@ -917,6 +917,7 @@ def fuzz_out(kind, gen, tier, profs, days=2.0, found=None, stats=None):
         for w in women:
             w.held = (idx[w.n.id].get("taken") or {}).get("stage") == "held"
             w.watch(back(H, w.n.id))
+            w.came = D.vital_needs(w.n.body)
             w.where = (w.n.d.get("ahold") or {}).get("dev")
         stops = [r for r in KS.field(kind, "stops", gen) or ()]
         for i in range(int(2 * GH / 2.0)):              # two game hours at 40x
@@ -946,10 +947,11 @@ def fuzz_out(kind, gen, tier, profs, days=2.0, found=None, stats=None):
                 if lv >= 2 and ah and not k2.recovery and not k2.stasis and (n.ahold_rt or {}).get("first"):
                     found.add((w.prof, "hard", vital), "F-Z %s %s: back in the world with %s %.3g past %g, held in the %s" % (
                         w.tag, where, vital, need[vital], D.FLOOR[vital][2], ah["kind"]))
+                got = need if ah else w.came            # (nobody's hold: her first step in a niche's cold air is no device's)
                 for v in need:
-                    if i == 0 and need[v] > max(w.had["need"][v], D.FLOOR[v][1]) + 1e-3:
+                    if i == 0 and got[v] > max(w.had["need"][v], D.FLOOR[v][1]) + 1e-3:
                         found.add((w.prof, "back", v), "F-Z %s %s: she comes back with %s at %.3g (she went at %.3g)" % (
-                            w.tag, where, v, need[v], w.had["need"][v]))
+                            w.tag, where, v, got[v], w.had["need"][v]))
                 if i == 0 and w.prof == "normal":
                     for r in stops:
                         vs = [vital_of(c[0], c[2]) for c in clauses(r)]

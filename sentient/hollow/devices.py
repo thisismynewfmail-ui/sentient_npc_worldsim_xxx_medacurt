@@ -1446,8 +1446,8 @@ def lethal_step(b, step, exertion=0.0):
 # body before each such call and holds it to the marks after (hold_marks): a kind's hook may take a vital toward its hard
 # mark but never past it (nor, past it already, any further) - the floor then lets her go to recovery as for anything
 # else; a player's verb may not make any vital worse at all; and neither may ever wound (open or worsen a bleeding, harm a
-# part or an organ, poison her, make her drunk), take her bone under its floor (dev_cradle.BONE_FLOOR), touch an intimate
-# part or kill: whatever it did past that is put back at once, counted in GUARDED and said once per kind and hook
+# part or an organ, poison her, make her drunk), take her bone under its floor (dev_cradle.BONE_FLOOR), hurt a part no
+# device may touch or kill: whatever it did past that is put back at once, counted in GUARDED and said once per kind and hook
 # (errors.note: the kind's bug).
 FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
 COND_WORSE = {"hunger": 1, "thirst": 1, "nausea": 1, "energy": -1, "stamina": -1}    # her condition, neither may leave
@@ -1619,7 +1619,7 @@ def hold_marks(b, m, hard=True):
             if not touchable(k):
                 was = _f((m.get("pain") or {}).get(k))
                 if _f(p.get("pain")) > was + eps:
-                    p["pain"] = was                 # (the boundary itself: no device touches an intimate part)
+                    p["pain"] = was                 # (the boundary itself: no device touches such a part)
                     if "intimate" not in out:
                         out.append("intimate")
         if not hard:
@@ -3944,7 +3944,9 @@ class Devices:
         """She is out of the device (in the world, set down beside it): the floor stays on her from this very moment, and -
         her body failing, the hive's own doing - a Keeper is sent for her."""
         now = self._now()
-        vital = failing(self.H, n)
+        # (the vital the floor let her go on - before a step that would have failed her, her body may still be well: the flag
+        #  is the floor's, and stands until somebody asks about her)
+        vital = (_fail_v(n.d.get("failing")) if why == "floor" else None) or failing(self.H, n)
         td = self._tend_record(ah, why, vital, now)
         if td is None:
             return None
@@ -3955,7 +3957,7 @@ class Devices:
             # (the floor lets her out in the bodies' own phase of a tick: that tick's Devices.step - _tend_step - has her
             #  before her body takes another step; any other way out may come after it, so she is seen to here)
             self._tend_body(n, td, 0.0, self._within(hive, n.pos))
-        if vital and why in FETCHED_OUT:
+        if vital and why in FETCHED_OUT and not vital_clear(n.body):
             self._fetch(hive, n.id, td, vital, now, n.pos, n.body)
         sm = self.s.npcs.index.get(n.id)
         if sm is not None:
