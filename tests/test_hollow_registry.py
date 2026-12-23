@@ -6,9 +6,9 @@ world.  Nothing here knows which of the 33 are live today: every check holds wha
     needs), a stub leniently; the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a
     verb class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is
     not one a slot, a stub missing what a stub must give, a v2 override where it may not be;
-  * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), the
-    factory's 34 after them (485-517 the kinds' anchors, 518 the console socket), and every kind's anchor block where its
-    row says (label, shape, colour, light);
+  * audit 3.2's pin: 597 block ids by name (tests/data/block_ids_v2.json) - the 563 of every world saved since the Breeder
+    and the androids came, the factory's 34 behind them (563-595 the kinds' anchors, 596 the console socket) - and every
+    kind's anchor block where its row says (label, shape, colour, light);
   * the factory's 33 in every shared registry (WP-31): each kind's row, class, word module, test module, client entry,
     pose and page are there and say the same, and so do the generator's table (hive2/table.py: shape, places, tier, at
     least one in every hive) and the allocator's model (tests/data/registry47_model.json); a stub's modules are empty,
@@ -77,7 +77,7 @@ FAILS = []
 V1_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
             "rest", "nexus")
 HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo")
-# the factory's 33 in the selection's order (plan.md Appendix B): their anchor blocks are 485-517 in this order, and 518 is
+# the factory's 33 in the selection's order (plan.md Appendix B): their anchor blocks are 563-595 in this order, and 596 is
 # the socket of a further place or console.  Never reordered: every saved factory keeps these numbers
 FACTORY = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
            "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost", "lattice",
@@ -258,7 +258,8 @@ def rows_validate():
                   "%s: a fixture: no slots, capacity, body or mind" % k)
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
-    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
+    check([K.SPECS[k]["block"]["id"] for k in K.BLOCK_ORDER] == list(range(472, 486)) + list(range(563, 596)),
+          "block ids in KINDS order: 472-485 the 14 of v1, 563-595 the factory's 33")
     # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (a
     # table writes nothing into it; that its verbs and effects are the table's is test_hollow_panel_kind.py's to judge)
     for k in FACTORY:
@@ -278,18 +279,15 @@ def rows_validate():
 @guarded
 def block_pin():
     from sentient.world import blocks as B
-    pin = json.load(open(os.path.join(ROOT, "tests", "data", "block_ids_v1.json"), encoding="utf-8"))
-    ids = pin["ids"]
-    check(pin["count"] == 485 and len(ids) == 485 and sorted(ids.values()) == list(range(485)),
-          "the pin holds the 485 ids 0..484, one name each")
-    check(len(B.BLOCKS) >= 485, "the registry keeps at least the 485 (%d)" % len(B.BLOCKS))
-    moved = [n for n, i in ids.items() if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
-    check(not moved, "every one of the 485 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
-    new = ["hdev_" + k for k in FACTORY] + ["hollow_socket"]
-    moved = [n for i, n in enumerate(new, 485) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
-    check(not moved and len(B.BLOCKS) >= 519 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
-          "the factory's 34 after them: 485-517 the 33 anchors in the selection's order, 518 the console socket (%s; %d "
-          "blocks in all)" % (", ".join(moved[:5]) or "every one", len(B.BLOCKS)))
+    pin = json.load(open(os.path.join(ROOT, "tests", "data", "block_ids_v2.json"), encoding="utf-8"))
+    names = pin["names"]
+    check(pin["count"] == 597 and len(names) == 597 and len(set(names)) == 597, "the pin holds the 597 ids 0..596, one name each")
+    check(len(B.BLOCKS) >= 597 and len({b["name"] for b in B.BLOCKS}) == len(B.BLOCKS),
+          "the registry keeps at least the 597, no name twice (%d)" % len(B.BLOCKS))
+    moved = [n for i, n in enumerate(names) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
+    check(not moved, "every one of the 597 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
+    check(names[563:] == ["hdev_" + k for k in FACTORY] + ["hollow_socket"],
+          "the factory's 34 are its last: 563-595 the 33 anchors in the selection's order, 596 the console socket")
     so = B.BY_NAME.get("hollow_socket") or {}
     check(so.get("furniture") == "hdev" and so.get("shape") == "stool" and so.get("id") == B.HOLLOW_SOCKET
           and B.HOLLOW_SOCKET not in B.HOLLOW_DEVICE.values() and B.HOLLOW_SOCKET not in B.DEVICE_KIND

@@ -18,7 +18,8 @@ This page is both the developer documentation and the contract between the serve
 * The Hollow take **adult women only**: `sex == "f"` and `age >= 18` (`hollow.target_ok`). Checked at target choice, at every
   device entry, at the F6 button and in background missions. Anyone made younger than 18 while held is let go at once.
 * They take **items, never clothing**: inventory slots, the held item and money. Outfit and wardrobe are never touched
-  (`units.strip_items`).
+  (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is not (`hollow.undressed`, asked by
+  `takeable`), and the F6 panel takes no garment off a woman in their hands (`npcs._clothes_stay`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated
   (the Echo Cistern's captive upright on a low bone bench, hands in her lap, head level), curled on the side - never
   kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope, and a stand
@@ -69,7 +70,7 @@ Server, `sentient/hollow/`:
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
 | `devices.py` | the device framework and registry; `dev_*.py` the device kinds, one a module |
 | `kindspec.py` | the per-kind contract (the KindSpec registry): every kind's row validated at import, the predicate DSL (`test`, `compile_rule`), the accessors the sites that name kinds read (`spec`, `live_kinds`, `field`, `exit_rules`, `recovery_for`, `rested`, `fallback_for`, `kinds_with_hook`, `store_kinds`, `chores_for`, ...), the v1 tables kept exactly (`V1`), `dump()`; imports nothing of the game |
-| `kspec/` | one row a kind (`ROW = dict(...)`, plain data); `kspec/__init__.py` lists the kinds in block order (`KINDS`: the kind at index i owns anchor block 471 + i) |
+| `kspec/` | one row a kind (`ROW = dict(...)`, plain data); `kspec/__init__.py` lists the kinds in block order (`KINDS`; `kindspec.block_id`: the first hives' 14 own the anchor blocks 472-485, the factory's 33 own 563-595) |
 | `klines/` | one module a kind of the factory: her lines, thoughts and persona in it, the panel's words; `klines/__init__.py` lists them |
 | `panel_math.py` | the device panel's shared pure maths, twinned bit for bit by `web/js/hollow/panel_math.js` (imports nothing of the game): the Display Stand's rounding and junk rules, the vitals bands and load words, every kind's load on her (`load(kind, x)`, the panel's toll) and projection (`proj_<kind>`), the one-way dial rule, the glyph locks and script, the cosmetics' cleaning and the preset rules |
 | `panel.py` | the device panel v2's engine (docs/factory-design/design/controls.md 2-3): the declarations a kind's `controls` table is written in (`Wd`, `Dial`, `Verb`, `Seq`, `Step`, `Lock`, `Cos`, `Controls`), `compile_controls` (a bad table refused at registration; `Kind.verbs` and the KindSpec row's verbs and effects derived from it), the spec and its signature, the live values, the offers and the guard's order of refusal, holds, sequences, glyph locks, find, cosmetics and presets (with `LOOKS_COMMON`, the Looks every kind gets), the monotone-safety monitor, the overload and override, items and the care reserve, logs; the legacy adapter for a kind without a table. Not wired into the game yet ("The device panel") |
@@ -106,7 +107,7 @@ Memory Loom's contact filaments on the generalised chain), `fx.js` (effects and 
 shared maths, the twin of `panel_math.py`; imports nothing). What each does: docs/client.md, "The Hollow's people and
 machines".
 
-## Blocks (`sentient/world/blocks.py`, appended; ids 452-518)
+## Blocks (`sentient/world/blocks.py`, appended; ids 453-485, the factory's 563-596)
 
 Materials: `hollow_carapace` (black glossy chitin plates, ribbed), `hollow_bone` (pale ribbed bone, top shows a cross
 section), `hollow_flesh` (dark red-purple veined organic wall), `hollow_resin` (amber translucent, faint glow), `hollow_deck`
@@ -124,10 +125,10 @@ Device anchors (one block per device; its tile `hdev` carries what the browser d
 `hdev_berth` (carpet), `hdev_frame` (carpet), `hdev_cocoon` (carpet), `hdev_loom` (stool), `hdev_memory` (chair),
 `hdev_cradle` (chain, non-solid, hangs from a ceiling), `hdev_organ` (carpet), `hdev_dynamo` (cube, the axle),
 `hdev_maw` (carpet), `hdev_vine` (chain, non-solid, hangs from a ceiling), `hdev_echo` (carpet), `hdev_skinvat` (cube),
-`hdev_rest` (carpet), `hdev_nexus` (carpet): ids 471-484. The factory's 33 follow in the registry's order, 485-517
+`hdev_rest` (carpet), `hdev_nexus` (carpet): ids 472-485. The factory's 33 have 563-595, in the registry's order
 ("The device kinds" lists them all). All carry the tag `hollow_device` (the browser treats them as interactive).
 `B.HOLLOW_DEVICE[kind]` and `B.DEVICE_KIND[bid]` map kinds and ids. Ids are never reordered: a saved hive keeps them.
-`hollow_socket` "Hollow Socket" (518, a stool) stands at a device's further places and at its console, under the device's
+`hollow_socket` "Hollow Socket" (596, a stool) stands at a device's further places and at its console, under the device's
 own mesh; its tile `{"type": "hpart", "dev": id}` names the device.
 
 A carpet's top is a socket plate, a ring of bone round black chitin, with the kind's sigil lit in it (`HDEV_SIGIL` in
@@ -1813,53 +1814,53 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 <!-- tools/hollow_docs.py: kinds -->
 | kind | machine | the Hollow's word | block | deck: halls | places | in a hive (S / M / L) | wanted most by | hives |
 |---|---|---|---|---|---|---|---|---|
-| `berth` | Transport Rack Berth | - | 471 carpet | 1: `racks` | 1 (care) | by room | transport | build it |
-| `frame` | Harvest Frame | - | 472 carpet | 2: `sanguine` | 1 | 4 / 6-8 / 8-10 | harvest | build it |
-| `cocoon` | Lithic Cocoon | - | 473 carpet | 3: `deep_rock` | 1 | 2 / 3-5 / 4-6 | harvest | build it |
-| `loom` | Labor Loom | - | 474 stool | 3: `loom_hall` | 1 (crowned) | 3 / 4-6 / 6-8 | labor | build it |
-| `memory` | Memory Loom | - | 475 chair | 1: `atelier` | 1 | 1 / 1-2 / 1-2 | archive | build it |
-| `cradle` | Hush Cradle | - | 476 chain | 2: `recovery` | 1 (care) | 2 / 3 / 4 | - | build it |
-| `organ` | Choir Organ alcove | - | 477 carpet | 2: `choir_crown` | 1 | 3 / 4-6 / 5-7 | choir | build it |
-| `dynamo` | Lumen Dynamo | - | 478 cube | 3: `coil_hall` | 3 (crowned) | 1 / 1-2 / 1-2 | labor | build it |
-| `maw` | Sorting Maw | - | 479 carpet | 0: `maw` | 1 (passing) | 1 / 1 / 1 | - | build it |
-| `vine` | Nutrient Vine | - | 480 chain | 0, 1, 3: `courtyard`, `landing_d1`, `gut_annex` | none | 5 / 5 / 5 | - | build it |
-| `echo` | Echo Cistern | - | 481 carpet | 1: `atelier` | 1 | 1 / 1 / 1 | archive | build it |
-| `skinvat` | Skin Vat | - | 482 cube | 1: `atelier` | none | 1 / 1 / 1 | - | build it |
-| `rest` | Rest Niche | - | 483 carpet | 0, 1, 2, 3: `quarters`, `keepers_hall`, `mending_hall`, `quarters_d3` | none | by room | - | build it |
-| `nexus` | Cantor's Dais | - | 484 carpet | 2: `choir_crown` | none | 1 / 1 / 1 | - | build it |
-| [`carousel`](hollow-kinds/carousel.md) | Grading Carousel | Ithaerek-Varr | 485 cube | 1: `hub` | 6 (passing) | 1 / 1 / 1 | transport | planned |
-| [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 486 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | build it |
-| [`shelfward`](hollow-kinds/shelfward.md) | Shelf Ward | Azoul-Oss | 487 carpet | 1: `shelf_s`, `shelf_n` | 10 | 2 / 4-6 / 6-8 | transport | planned |
-| [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 488 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | planned |
-| [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 489 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | build it |
-| [`lavage`](hollow-kinds/lavage.md) | Lavage Colonnade | Sseithl-Rau | 490 carpet | 1: `lavage_lane`, `shelf_s` | 4 (passing) | 1 / 1 / 2 | - | planned |
-| [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 491 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | - | planned |
-| [`consoler`](hollow-kinds/consoler.md) | Consoler | Nyrehhl-Nai | 492 stool | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` | 1 (passing) | 2 / 3-5 / 4-6 | choir | planned |
-| [`mimic`](hollow-kinds/mimic.md) | Mimic Glass | Zheisk-Esk | 493 stool | 1: `atelier` | 1 | 1 / 1-2 / 2-3 | archive | planned |
-| [`lexicon`](hollow-kinds/lexicon.md) | Lexicon Well | Ithaex-Venn | 494 chair | 1: `atelier` | 1 | 1 / 1 / 1 | archive | planned |
-| [`ignition`](hollow-kinds/ignition.md) | Spark Gallery | Azaesh-Kael | 495 stool | 1: `flight_works` | 4 | 1 / 1 / 1-2 | transport | planned |
-| [`lung`](hollow-kinds/lung.md) | Choir Lung | Azuul-Ohm | 496 chair | 1: `landing_d1` | 6 | 1 / 1 / 1 | transport, choir | planned |
-| [`orrery`](hollow-kinds/orrery.md) | Haem Orrery | Morauveth-Ulm | 497 carpet | 2: `sanguine` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
-| [`spinneret`](hollow-kinds/spinneret.md) | Clot Spinneret | Thyssa-Kael | 498 carpet | 2: `mill_gallery`, `sanguine` | 1 | 1 / 2-3 / 2-3 | harvest | planned |
-| [`thorn`](hollow-kinds/thorn.md) | Fever Thorn | Iraeth-Nai | 499 chair | 2: `warm_gallery` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
-| [`bellows`](hollow-kinds/bellows.md) | Ichor Bellows | Uloura-Seth | 500 carpet | 2: `lower_ward`, `sanguine` | 1 | 2 / 3-5 / 4-6 | harvest | planned |
-| [`bloom`](hollow-kinds/bloom.md) | Root Bloom | Oruiranx-Arath | 501 carpet | 2: `root_hall`, `warm_gallery` | 1 | 1 / 1-2 / 2-3 | harvest | planned |
-| [`orchard`](hollow-kinds/orchard.md) | Replenishment Orchard | Kaeul-Nai | 502 chair | 2: `recovery` | 6 (care) | 1 / 1-2 / 2-3 | - | planned |
-| [`arbour`](hollow-kinds/arbour.md) | Mending Arbour | Thovaul-Ulm | 503 carpet | 2: `recovery` | 2 (care) | 1 / 1-2 / 2-3 | - | planned |
-| [`inmost`](hollow-kinds/inmost.md) | Inmost Heart | Ithouveth-Ohm | 504 cube | 2: `landing_d2` | 1 | 1 / 1 / 1 | choir | planned |
-| [`lattice`](hollow-kinds/lattice.md) | Reckoning Lattice | Kaeyrek-Tesh | 505 chair | 2: `cognition_vault` | 6 | 1 / 1 / 1 | archive | planned |
-| [`murmur`](hollow-kinds/murmur.md) | Murmur Conduit | Arehhl-Iru | 506 stool | 2: `choir_crown` | 1 | 1 / 1-2 / 2-3 | choir | planned |
-| [`galvanic`](hollow-kinds/galvanic.md) | Galvanic String | Khaessa-Iru | 507 stool | 3: `coil_hall` | 8 | 1 / 1-2 / 2-3 | labor | planned |
-| [`stepmill`](hollow-kinds/stepmill.md) | Endless Stair | Voira-Esk | 508 cube | 3: `mill_hall` | 6 (crowned) | 1 / 1-2 / 1-2 | labor | planned |
-| [`galley`](hollow-kinds/galley.md) | Galley | Kaeirax-Rau | 509 stool | 3: `galley_hall` | 8 (crowned) | 1 / 1 / 1-2 | labor | planned |
-| [`yoke`](hollow-kinds/yoke.md) | Twin Yoke | Eshoul-Kael | 510 cube | 3: `well_hall` | 2 | 1 / 2-3 / 2-3 | labor | planned |
-| [`palate`](hollow-kinds/palate.md) | Palate | Ulehhssa-Oss | 511 chair | 3: `landing_d3` | 1 | 1 / 2 / 3 | - | planned |
-| [`somnarium`](hollow-kinds/somnarium.md) | Somnarium | Morahnn-Ithe | 512 carpet | 3: `night_ward` | 4 (care) | 2 / 3-4 / 5-6 | - | planned |
-| [`mindseye`](hollow-kinds/mindseye.md) | Mind's-Eye Lathe | Vesisk-Ithe | 513 chair | 3: `wright_studio` | 1 | 1 / 1 / 1 | archive | planned |
-| [`mirrorhands`](hollow-kinds/mirrorhands.md) | Mirror Hands | Thaesk-Venn | 514 stool | 3: `atelier_hands` | 1 | 1 / 1 / 1 | - | planned |
-| [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 515 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
-| [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 516 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
-| [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 517 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
+| `berth` | Transport Rack Berth | - | 472 carpet | 1: `racks` | 1 (care) | by room | transport | build it |
+| `frame` | Harvest Frame | - | 473 carpet | 2: `sanguine` | 1 | 4 / 6-8 / 8-10 | harvest | build it |
+| `cocoon` | Lithic Cocoon | - | 474 carpet | 3: `deep_rock` | 1 | 2 / 3-5 / 4-6 | harvest | build it |
+| `loom` | Labor Loom | - | 475 stool | 3: `loom_hall` | 1 (crowned) | 3 / 4-6 / 6-8 | labor | build it |
+| `memory` | Memory Loom | - | 476 chair | 1: `atelier` | 1 | 1 / 1-2 / 1-2 | archive | build it |
+| `cradle` | Hush Cradle | - | 477 chain | 2: `recovery` | 1 (care) | 2 / 3 / 4 | - | build it |
+| `organ` | Choir Organ alcove | - | 478 carpet | 2: `choir_crown` | 1 | 3 / 4-6 / 5-7 | choir | build it |
+| `dynamo` | Lumen Dynamo | - | 479 cube | 3: `coil_hall` | 3 (crowned) | 1 / 1-2 / 1-2 | labor | build it |
+| `maw` | Sorting Maw | - | 480 carpet | 0: `maw` | 1 (passing) | 1 / 1 / 1 | - | build it |
+| `vine` | Nutrient Vine | - | 481 chain | 0, 1, 3: `courtyard`, `landing_d1`, `gut_annex` | none | 5 / 5 / 5 | - | build it |
+| `echo` | Echo Cistern | - | 482 carpet | 1: `atelier` | 1 | 1 / 1 / 1 | archive | build it |
+| `skinvat` | Skin Vat | - | 483 cube | 1: `atelier` | none | 1 / 1 / 1 | - | build it |
+| `rest` | Rest Niche | - | 484 carpet | 0, 1, 2, 3: `quarters`, `keepers_hall`, `mending_hall`, `quarters_d3` | none | by room | - | build it |
+| `nexus` | Cantor's Dais | - | 485 carpet | 2: `choir_crown` | none | 1 / 1 / 1 | - | build it |
+| [`carousel`](hollow-kinds/carousel.md) | Grading Carousel | Ithaerek-Varr | 563 cube | 1: `hub` | 6 (passing) | 1 / 1 / 1 | transport | planned |
+| [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 564 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | build it |
+| [`shelfward`](hollow-kinds/shelfward.md) | Shelf Ward | Azoul-Oss | 565 carpet | 1: `shelf_s`, `shelf_n` | 10 | 2 / 4-6 / 6-8 | transport | planned |
+| [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 566 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | planned |
+| [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 567 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | build it |
+| [`lavage`](hollow-kinds/lavage.md) | Lavage Colonnade | Sseithl-Rau | 568 carpet | 1: `lavage_lane`, `shelf_s` | 4 (passing) | 1 / 1 / 2 | - | planned |
+| [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 569 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | - | planned |
+| [`consoler`](hollow-kinds/consoler.md) | Consoler | Nyrehhl-Nai | 570 stool | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` | 1 (passing) | 2 / 3-5 / 4-6 | choir | planned |
+| [`mimic`](hollow-kinds/mimic.md) | Mimic Glass | Zheisk-Esk | 571 stool | 1: `atelier` | 1 | 1 / 1-2 / 2-3 | archive | planned |
+| [`lexicon`](hollow-kinds/lexicon.md) | Lexicon Well | Ithaex-Venn | 572 chair | 1: `atelier` | 1 | 1 / 1 / 1 | archive | planned |
+| [`ignition`](hollow-kinds/ignition.md) | Spark Gallery | Azaesh-Kael | 573 stool | 1: `flight_works` | 4 | 1 / 1 / 1-2 | transport | planned |
+| [`lung`](hollow-kinds/lung.md) | Choir Lung | Azuul-Ohm | 574 chair | 1: `landing_d1` | 6 | 1 / 1 / 1 | transport, choir | planned |
+| [`orrery`](hollow-kinds/orrery.md) | Haem Orrery | Morauveth-Ulm | 575 carpet | 2: `sanguine` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
+| [`spinneret`](hollow-kinds/spinneret.md) | Clot Spinneret | Thyssa-Kael | 576 carpet | 2: `mill_gallery`, `sanguine` | 1 | 1 / 2-3 / 2-3 | harvest | planned |
+| [`thorn`](hollow-kinds/thorn.md) | Fever Thorn | Iraeth-Nai | 577 chair | 2: `warm_gallery` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
+| [`bellows`](hollow-kinds/bellows.md) | Ichor Bellows | Uloura-Seth | 578 carpet | 2: `lower_ward`, `sanguine` | 1 | 2 / 3-5 / 4-6 | harvest | planned |
+| [`bloom`](hollow-kinds/bloom.md) | Root Bloom | Oruiranx-Arath | 579 carpet | 2: `root_hall`, `warm_gallery` | 1 | 1 / 1-2 / 2-3 | harvest | planned |
+| [`orchard`](hollow-kinds/orchard.md) | Replenishment Orchard | Kaeul-Nai | 580 chair | 2: `recovery` | 6 (care) | 1 / 1-2 / 2-3 | - | planned |
+| [`arbour`](hollow-kinds/arbour.md) | Mending Arbour | Thovaul-Ulm | 581 carpet | 2: `recovery` | 2 (care) | 1 / 1-2 / 2-3 | - | planned |
+| [`inmost`](hollow-kinds/inmost.md) | Inmost Heart | Ithouveth-Ohm | 582 cube | 2: `landing_d2` | 1 | 1 / 1 / 1 | choir | planned |
+| [`lattice`](hollow-kinds/lattice.md) | Reckoning Lattice | Kaeyrek-Tesh | 583 chair | 2: `cognition_vault` | 6 | 1 / 1 / 1 | archive | planned |
+| [`murmur`](hollow-kinds/murmur.md) | Murmur Conduit | Arehhl-Iru | 584 stool | 2: `choir_crown` | 1 | 1 / 1-2 / 2-3 | choir | planned |
+| [`galvanic`](hollow-kinds/galvanic.md) | Galvanic String | Khaessa-Iru | 585 stool | 3: `coil_hall` | 8 | 1 / 1-2 / 2-3 | labor | planned |
+| [`stepmill`](hollow-kinds/stepmill.md) | Endless Stair | Voira-Esk | 586 cube | 3: `mill_hall` | 6 (crowned) | 1 / 1-2 / 1-2 | labor | planned |
+| [`galley`](hollow-kinds/galley.md) | Galley | Kaeirax-Rau | 587 stool | 3: `galley_hall` | 8 (crowned) | 1 / 1 / 1-2 | labor | planned |
+| [`yoke`](hollow-kinds/yoke.md) | Twin Yoke | Eshoul-Kael | 588 cube | 3: `well_hall` | 2 | 1 / 2-3 / 2-3 | labor | planned |
+| [`palate`](hollow-kinds/palate.md) | Palate | Ulehhssa-Oss | 589 chair | 3: `landing_d3` | 1 | 1 / 2 / 3 | - | planned |
+| [`somnarium`](hollow-kinds/somnarium.md) | Somnarium | Morahnn-Ithe | 590 carpet | 3: `night_ward` | 4 (care) | 2 / 3-4 / 5-6 | - | planned |
+| [`mindseye`](hollow-kinds/mindseye.md) | Mind's-Eye Lathe | Vesisk-Ithe | 591 chair | 3: `wright_studio` | 1 | 1 / 1 / 1 | archive | planned |
+| [`mirrorhands`](hollow-kinds/mirrorhands.md) | Mirror Hands | Thaesk-Venn | 592 stool | 3: `atelier_hands` | 1 | 1 / 1 / 1 | - | planned |
+| [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 593 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
+| [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 594 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
+| [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 595 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
 <!-- /kinds -->
 
 What each draws, makes and uses in a factory hive (`kindspec.field(kind, name, 2)`; economy.py reads it), by the game hour. A

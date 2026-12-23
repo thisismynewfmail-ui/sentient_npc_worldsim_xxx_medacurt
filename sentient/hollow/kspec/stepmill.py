@@ -8,7 +8,7 @@ ROW = dict(
              "other. Its axle is the hive's line shaft: when they stop, every belt in the factory stops.",
     alien=("Voira-Esk", "the climb without end"), gen=(2,), tier="A", module="dev_stepmill", hooks=(),
     deck=(3,), hall=("mill_hall",),
-    block={"id": 508, "label": "Endless Stair", "shape": "cube", "rgb": (50, 46, 44), "light": 4},
+    block={"id": 586, "label": "Endless Stair", "shape": "cube", "rgb": (50, 46, 44), "light": 4},
     slots=6, holds=True, capacity=True, pose="stepmill", crowned=True, care=False, free_label="Open the stall",
     draw=0.005, idle=0.0, shed=4,
     # a climber; the crown she wears is lent, not used up
