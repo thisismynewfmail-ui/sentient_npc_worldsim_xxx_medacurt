@@ -858,7 +858,7 @@ function selfTest(M, D) {
   const roomy = ([x, y, z]) => !K.solid(x - 1, y + 1, z) && !K.solid(x + 1, y + 1, z) && !K.solid(x, y + 1, z - 1) && !K.solid(x, y + 1, z + 1);
 
   // ---- the headroom: from the ankles to just under three metres; not in a wall's skin, over it, on the floor or in the rock
-  const head = first((w) => { const p = [w[0] + 0.5, w[3] + 1.5, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && only(p, W.head) && p; });
+  const head = first((w) => { const at = (h) => [w[0] + 0.5, w[3] + h, w[2] + 0.5]; return roomy(w) && w[3] === w[1] && [0.15, 1.5, 2.95].every((h) => only(at(h), W.head)) && at(1.5); });
   probe('head', ['head'], [bit(head)]);
   probe('head: at the ankles', ['head'], [bit([head[0], head[1] - 1.35, head[2]])]);
   probe('head: just under three metres', ['head'], [bit([head[0], head[1] + 1.45, head[2]])]);
