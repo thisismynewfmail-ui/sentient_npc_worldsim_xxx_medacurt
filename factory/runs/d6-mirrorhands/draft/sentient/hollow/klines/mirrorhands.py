@@ -1,4 +1,4 @@
-"""Her words at Mirror Hands: a weaver, a smith's daughter, a bone-setter, a fiddler - women who are good at something, and are
+"""Her words at Mirror Hands: a weaver, a smith, a bone-setter, a fiddler - women who are good at something, and are
 watching it be copied.  Pride is the way in and the way out: each knows her trade better than the thing that is learning it.
 (plain, strong): the strong one swears, or says what she would not say aloud; the plain one is a line of its own."""
 
@@ -12,7 +12,7 @@ LINES = {
     ],
     "mirrorhands.perform": [
         ("Over, under, beat. There's no cloth, and my hands don't care.", "Over, under, beat. There's no damned cloth, and my hands don't care."),
-        ("My mother taught me this at a kitchen table. Not for you.", "My mother taught me this at a kitchen table. Not for you, you glass bastard."),
+        ("I learned this at a kitchen table, by one candle. Not for you.", "I learned this at a kitchen table, by one candle. Not for you, you glass bastard."),
         ("They go on by themselves. Hands are like dogs. They know the road.", "They go on by themselves. Hands are like dogs, the fool things. They know the road."),
         ("You're holding it wrong. No, slower. Why am I teaching it?", "You're holding it wrong. Slower. Why in hell's name am I teaching it?"),
         ("In {town} they paid for this work. They paid, and said thank you.", "In {town} they paid for this. Paid, and said thank you, you thieving thing."),

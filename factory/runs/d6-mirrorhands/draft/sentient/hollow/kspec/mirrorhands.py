@@ -23,9 +23,9 @@ ROW = dict(
     exit=[([["med.strain", ">=", 0.4]], ("shelfward", "berth"), "spent")],
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
     fit={"apt": (("skill.trade", 0.6),), "hist": ("spent",)},
-    med={"strain": {"in": 0.03, "cap": 0.4}},
+    med={"strain": {"in": 0.03, "cap": 0.4}, "body.pain": {"in": 0.0, "cap": 0.35}},      # (her hands ache: 0.05 + 0.3 x strain)
     stops=[[["med.strain", ">=", 0.4]]],
-    body={"fed": True, "warmth": 0.9, "exertion": 0.12, "temp_band": (35.9, 37.7),
+    body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pressure", 0.15), ("r_forearm", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "working"},
     chores=[

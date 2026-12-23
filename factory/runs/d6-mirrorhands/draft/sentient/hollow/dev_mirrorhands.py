@@ -5,7 +5,7 @@ Twenty-four filaments a side lie along her hands and follow them.  What they fol
 
     her hands   the best hand trade she has that the hive has least of (HANDS): st.sk, and the motions she makes
     fidelity    1 - 0.8 x her will to spoil it (the wrong knot, on purpose)
-    library     eco.study.hands[skill]: +0.25 a working game hour x fidelity, 0.02 a game day lost again
+    library     eco.study.hands[skill]: +0.25 a working game hour x fidelity (what nobody refreshes fades: economy.settle)
     the reel    st.rec: a spool in SPOOL_H true hours, laid in the tray with how false it is
     the looms   a Wright cranks a fresh spool into the devices its trade serves (install); economy.mult reads the library.
                 A loom that works to a false spool may fault: 0.02 a game hour x its falsehood (a flaw, which growth.py brings
@@ -35,7 +35,7 @@ from .devices import Kind, ache, register, yaw_of
 from .panel import Alarm, Cos, Seq, Step, Verb
 from .panel import Wd as W
 
-GH, DAY = ECO.GAME_HOUR, ECO.GAME_DAY
+GH = ECO.GAME_HOUR
 ROW = KS.spec("mirrorhands")
 STRAIN_H = ROW["med"]["strain"]["in"]
 STOP = ROW["med"]["strain"]["cap"]            # past this strain nothing more is asked of her
@@ -44,8 +44,9 @@ SPOIL_K, SPOIL_BG = 0.8, ROW["mind"]["bg"]["spoil"]
 SPOOL_H = 2.0                                 # true working hours to a full reel
 REST_S = GH                                   # a rest, and how long drawn sleeves wait
 WARM_S, WARM_K = 2.0 * GH, 0.6                # warmed sleeves: how long, and the strain they leave
-DECAY_DAY = 0.02                              # the library's forgetting, a game day
 FAULT_H = 0.02                                # a loom's chance of a fault a game hour on a wholly false pattern
+SEAT = (0.64, 0.08)                           # her seat: over the anchor's floor, and toward the reel
+DIRS = ((0, -1), (1, 0), (0, 1), (-1, 0))     # the way a device of facing 0..3 looks
 TAKEN_AT = 0.25                               # she sees what the reel has of her when it holds this much of her trade
 UNSEEN = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 
@@ -151,8 +152,18 @@ class MirrorHands(Kind):
         return {"sk": 0, "rec": 0.0, "scr": 0, "rest": 0}
 
     def body_at(self, dev, slot, n=None):
-        a = dev["a"]
-        return [a[0] + 0.5, a[1] + 0.0625, a[2] + 0.5], yaw_of(int(dev.get("f", 0)))
+        # on the anchor's block, a little toward the reel (the browser's seat: kind_mirrorhands.js SEAT_Y, SEAT_Z)
+        a, f = dev["a"], int(dev.get("f", 0))
+        dx, dz = DIRS[f % 4]
+        return [a[0] + 0.5 + dx * SEAT[1], a[1] + SEAT[0], a[2] + 0.5 + dz * SEAT[1]], yaw_of(f)
+
+    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Back in the world: the strain of the hours nobody saw, and what they took of her body."""
+        super().catch_up(H, hive, dev, slot, n, ah, dtc, now)
+        h, b = max(0.0, f_(dtc)) / GH, n.body
+        b.energy = max(min(b.energy, 0.1), b.energy - 0.056 * h)
+        b.thirst = max(b.thirst, min(0.8, b.thirst + 0.052 * h))
+        b.hunger = max(b.hunger, min(0.8, b.hunger + 0.036 * h))
 
     # ------------------------------------------------------------------------------------------------ her place's record
     def look(self, dev, slot):
@@ -278,7 +289,6 @@ class MirrorHands(Kind):
             for w in hands:
                 self._wind(H, hive, dev, w, t, t2, eff)
             if v2:
-                self._forget(hive, dev, t2 - t)
                 self._looms(H, hive, dev, t, t2)
                 due = self._due(dev, t2)
                 if hidden and due is not None and t2 >= due - 1e-6:
@@ -345,6 +355,7 @@ class MirrorHands(Kind):
             return
         q = TAKE_H * h * fid
         ECO.learn(hive, "hands", q, p["skill"])
+        ECO._stat(hive["eco"], "made", "hands", q)
         p["got"] = f_(p["got"]) + q
         reel = self._reel(dev, w)
         reel["h"] += h
@@ -377,14 +388,6 @@ class MirrorHands(Kind):
 
     def _first(self, H, nid):
         return P._txt(str(H.name_of(nid) or "someone").split()[0])
-
-    def _forget(self, hive, dev, dtc):
-        """What nobody refreshes fades (one Mirror Hands does it for the hive)."""
-        ids = sorted(d["id"] for d in (hive.get("devices") or {}).values() if d.get("kind") == self.kind)
-        lib = hive["eco"]["study"].get("hands") or {}
-        if ids and ids[0] == dev.get("id"):
-            for k in list(lib):
-                lib[k] = round(max(0.0, f_(lib[k]) - DECAY_DAY * dtc / DAY), 9)
 
     # ------------------------------------------------------------------------------------------------ the looms
     def _looms(self, H, hive, dev, t0, now):
@@ -512,7 +515,10 @@ class MirrorHands(Kind):
 
     def snap(self, H, dev, slot, n, ah):
         p = P._place(dev, slot)
-        return {"fd": round(f_(p.get("fid"), 1.0), 2), "wm": 1 if f_(p.get("warm")) > H.now() else 0}
+        a, b = p.get("off") or (0.0, 0.0)
+        return {"fd": round(f_(p.get("fid"), 1.0), 2), "wm": 1 if f_(p.get("warm")) > H.now() else 0,
+                "wk": 1 if p.get("wrk") and not a <= H.now() < b else 0,
+                "sp": 1 if f_((dev.get("tray") or {}).get("hands")) >= 1 else 0}
 
     def vals(self, H, hive, dev, slot, n, sm):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
