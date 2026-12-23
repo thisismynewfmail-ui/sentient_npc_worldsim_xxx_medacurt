@@ -9,7 +9,7 @@ ROW = dict(
              "ground.",
     alien=("Iraeth-Nai", "the kindling tree"), gen=(2,), tier="A", module="dev_thorn", hooks=(),
     deck=(2,), hall=("warm_gallery",),
-    block={"id": 499, "label": "Fever Thorn", "shape": "chair", "rgb": (40, 34, 30), "light": 5},
+    block={"id": 577, "label": "Fever Thorn", "shape": "chair", "rgb": (40, 34, 30), "light": 5},
     slots=1, holds=True, capacity=True, pose="thorn", crowned=False, care=False, free_label="Unbind her",
     draw=0.01, idle=0.0, shed=3,
     # the press: 3 doses times her titre in 3 hours; the fever's heat; town-dust a dose. Air alone fans her

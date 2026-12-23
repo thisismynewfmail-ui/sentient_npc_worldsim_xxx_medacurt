@@ -9,7 +9,7 @@ ROW = dict(
     deck=(0, 1, 2, 3),
     hall=("courtyard", "vestibule", "spoke1_w", "spoke1_s", "spoke_d2_n", "spoke_d2_e", "spoke_d2_s", "spoke_d2_w",
           "spoke_d3_n", "spoke_d3_e", "spoke_d3_s", "spoke_d3_w"),
-    block={"id": 516, "label": "Vigil Lantern", "shape": "carpet", "rgb": (46, 96, 66), "light": 6},
+    block={"id": 594, "label": "Vigil Lantern", "shape": "carpet", "rgb": (46, 96, 66), "light": 6},
     slots=1, holds=True, capacity=True, pose="vigil", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the glass", free_s=2.0, med_drift=False,
     # her own body is the lamp: no power at all.  A cell a shift, her spout's water, a warm grille at her feet
