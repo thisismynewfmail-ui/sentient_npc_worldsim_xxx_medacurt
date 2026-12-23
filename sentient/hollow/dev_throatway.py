@@ -494,7 +494,7 @@ class Throatway(Kind):
         pn = ECO.level(hive, "pneuma")
         ph = T_["ph"] if T_ else None
         crates = not T_ and self._goods(H, hive, dev, now)[0]
-        st["who"] = (0 if ph == "fly" else 1) if T_ else 2 if crates else 0
+        st["who"] = 1 if T_ else 2 if crates else 0           # (1 with dock 0: she is on her way here)
         st["dock"] = (0 if ph == "fly" else 2 if ph in ("open", "board") else 1) if T_ else 2 if crates else 0
         st["ir"] = 1.0 if ph == "fly" and f_(T_["t1"]) - now < 3.0 else 0.5 if dev.get("jam") else 0.75 if ph == "eq" else 0.25
         n = H.s.npcs.active.get(dev["occ"][0]) if T_ else None

@@ -86,7 +86,13 @@ def _trip(ctx):
             ctx.check(b.used("plates") > 0.0 and pn - b.line("pneuma") > 0.0, "%s: the trip cost pressure and a little plate" % tag)
             ctx.check(her.ah.get("end_t") is None or end0 is None or her.ah["end_t"] <= end0 + 1e-6, "%s: her session's end came with her" % tag)
             ctx.check(((w.st["spine_d3"]["proc"].get("meet") or {}).get("by")) == w.keeper, "%s: the far Keeper is kept for her" % tag)
+            far, near_ = w.st["spine_d3"], w.st["fold"]
+            ctx.check(far["st"]["dock"] == 0 and far["st"]["who"] == 1 and near_["st"]["dock"] == 0 and near_["st"]["who"] == 0,
+                      "%s: the far tile says that a car is on its way, the near one that it is gone" % tag)
+            wide = w.until(25.0, lambda: far["st"]["ir"] == 1.0)
+            ctx.check(wide is not None and w.ph(her) == "fly", "%s: the far iris draws wide before she is there" % tag)
             t = w.until(25.0, lambda: w.ph(her) == "docked")
+            t = None if t is None or wide is None else t + wide
             ctx.check(t is not None and t <= fx[0]["dur"] + 1.6, "%s: she docks when the ride is over (%s)" % (tag, t))
             b.run(2.0)
             ctx.check({"hatch", "swallow", "dock"} <= set(her.events), "%s: the hatch, the swallow and the docking reached her" % tag)

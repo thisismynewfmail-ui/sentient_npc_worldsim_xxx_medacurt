@@ -97,7 +97,7 @@ They work at the hull's nose and the hatch's rail, before the machine, never on 
 | `who` | 0 | 0 nobody, 1 a captive, 2 goods |
 | `clue` | 0 | `{"wheels": [a, b, c]}`, the order of the wheels, as the panel's lock makes it |
 
-`dock` 0 with `who` 1 is a car on its way here.
+`dock` 0 with `who` 1 is a car on its way here; the iris draws wide (`ir` 1) for its last three seconds.
 
 ## What it never does
 
