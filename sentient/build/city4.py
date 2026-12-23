@@ -17,6 +17,7 @@ lies is new:
 The plan is a pure function of (seed, town record), as before.  Levels are in half blocks: plan["sy"][(x, z)] = 2 * y, or 2 * y + 1
 where a half step lies on the block at y.  A plot's "y" is the level its ground floor is laid at, "pad" the ground levelled for it.
 """
+import heapq
 import math
 import random
 from collections import deque
@@ -33,6 +34,7 @@ from .structures import catalogue as CAT
 GEN4 = 4
 b = B.bid
 KID = B.KIT_ID
+LADDER = b("ladder")
 NEIGH = ((0, -1), (1, 0), (0, 1), (-1, 0))
 # (the short side of a block: two rows of houses back to back; its longest side), width of the main streets, of streets, of lanes, share
 # of lanes
@@ -76,6 +78,8 @@ class TownPlanner4(TownPlanner3):
         self.y = self.lie.y(self.cx, self.cz)
         self.sy = {}
         self.bridge = set()
+        self.yard = {}
+        self.keep = set()
         self._on = ({}, {})                 # the street a cell lies on along x and along z: the two edges of it
         self._lots = []
         self._packed = False
@@ -97,6 +101,7 @@ class TownPlanner4(TownPlanner3):
         self._stand_plots()
         self._party()
         self._dress_streets()
+        self._yards()
         self._furnish_streets()
         self._courts()
         self._water()
@@ -109,6 +114,7 @@ class TownPlanner4(TownPlanner3):
         res["gen"] = GEN4
         res["sy"] = self.sy
         res["bridge"] = self.bridge
+        res["yard"] = self.yard
         qnames = {bl.get("id"): bl.get("qname") for bl in self.blocks or ()}
         for pl in res["plots"]:
             sp = pl.get("spec")
@@ -1157,6 +1163,159 @@ class TownPlanner4(TownPlanner3):
             m = {rot: front, (rot + 2) & 3: back, (rot + 1) & 3: side, (rot + 3) & 3: side}
             pl["pad"] = [x0 - m[W_], z0 - m[N_], x1 + m[E_], z1 + m[S_]]
 
+    def _yards(self):
+        """The open ground between and behind the houses.  It lies as the land lies, but it is banked: from a street, or from the foot of
+        a house cut into the hill, it rises and falls a step to a pace at most, so that nobody who steps down behind a house is held
+        there.  Where two levels lie too close for a bank, a ladder stands against the wall between them.  self.yard[(x, z)] = the
+        level given to a cell."""
+        lie, sy, streets, lvl = self.lie, self.sy, self.streets, self.street_level
+        house, ring, shared = set(), {}, set()
+        for pl in self.plots:
+            for x in range(pl["x0"], pl["x1"] + 1):
+                for z in range(pl["z0"], pl["z1"] + 1):
+                    house.add((x, z))
+        for pl in self.plots:
+            p = pl.get("pad")
+            if not p or not pl.get("spec"):
+                continue
+            for x in range(p[0], p[2] + 1):
+                for z in range(p[1], p[3] + 1):
+                    c = (x, z)
+                    if c not in house and c not in streets:
+                        had = ring.get(c)
+                        if had is not None and had != pl["y"]:
+                            shared.add(c)                                    # (two margins meet: the lower house's goes to the wall)
+                        ring[c] = pl["y"] if had is None else min(had, pl["y"])
+        fixed = {c: s >> 1 for c, s in sy.items() if c in streets}
+        for c, y in ring.items():
+            fixed.setdefault(c, y)
+        lim, cx, cz = (self.R + 18) ** 2, self.cx, self.cz
+
+        def cone(sign):
+            """How high (sign 1) or low (-1) the ground may lie at a cell and still be a bank from everything laid near it."""
+            best = {}
+            heap = [(sign * y, c) for c, y in fixed.items()]
+            heapq.heapify(heap)
+            while heap:
+                v, c = heapq.heappop(heap)
+                if c in best:
+                    continue
+                best[c] = v
+                x, z = c
+                for dx, dz in NEIGH:
+                    n = (x + dx, z + dz)
+                    if n in best or n in house or n in fixed or (n[0] - cx) ** 2 + (n[1] - cz) ** 2 > lim:
+                        continue
+                    if v + 1 < sign * lie.y(*n):                             # (beyond that the land itself is gentler)
+                        heapq.heappush(heap, (v + 1, n))
+            return best
+        high = cone(1)
+        low = cone(-1)
+        yard = self.yard = {c: ring[c] for c in shared}
+        for n in set(high) | set(low):
+            if n in fixed or lie.wet(*n):
+                continue
+            own = lie.y(*n)
+            v = own
+            if n in low:
+                v = max(v, -low[n])
+            if n in high:
+                v = min(v, high[n])
+            if v != own:
+                yard[n] = v
+        for (x, z), y in ring.items():                       # no trench between a street and the wall of a house beside it
+            up = max([sy[n] for n in ((x + dx, z + dz) for dx, dz in NEIGH) if n in streets and n in sy] or [0]) / 2.0
+            if up - y > 1:
+                y = yard[(x, z)] = int(math.ceil(up - 1))
+                fixed[(x, z)] = y
+        # who can still not get back to a street?
+        level = dict(fixed)
+        shut = {(x, z) for (x, z) in ring if any((x + dx, z + dz) in house for dx, dz in NEIGH)}       # (where a house's trim may stand: no way along its walls)
+        for x0, z0, x1, z1 in ((pl["x0"] - 5, pl["z0"] - 5, pl["x1"] + 5, pl["z1"] + 5) for pl in self.plots if pl.get("spec")):
+            for x in range(x0, x1 + 1):
+                for z in range(z0, z1 + 1):
+                    c = (x, z)
+                    if c not in level and c not in house and not lie.wet(x, z):
+                        level[c] = yard.get(c, lie.y(x, z))
+        out = {c for c in level if lvl.get(c, -9) >= -2 or c not in fixed and any((c[0] + dx, c[1] + dz) not in level and (c[0] + dx, c[1] + dz) not in house for dx, dz in NEIGH)}
+        dq = deque(sorted(out))
+        self._via = via = {}                                 # (how one gets from each cell to a street: the next cell on the way)
+
+        def climb():
+            while dq:
+                x, z = dq.popleft()
+                y = level[(x, z)]
+                for dx, dz in NEIGH:
+                    n = (x + dx, z + dz)
+                    if n in level and n not in out and n not in shut and -3 <= y - level[n] <= 1:
+                        out.add(n)
+                        via[n] = (x, z)
+                        dq.append(n)
+        climb()
+        self.ladders = []
+        for c in sorted(level):
+            if c in out or c in shut:
+                continue
+            pit, todo = {c}, [c]
+            best = None
+            while todo:
+                x, z = todo.pop()
+                y = level[(x, z)]
+                for f, (dx, dz) in enumerate(NEIGH):
+                    n = (x + dx, z + dz)
+                    if n not in level or n in shut:
+                        continue
+                    if n in out:
+                        up = level[n] - y
+                        if 1 < up <= 9 and (best is None or up < best[0]):
+                            best = (up, (x, z), f)
+                    elif n not in pit and abs(level[n] - y) <= 1:
+                        pit.add(n)
+                        todo.append(n)
+            if best is not None:
+                up, (x, z), f = best
+                self.ladders.append((x, z, level[(x, z)], up, f))
+                self.features.append({"type": "set", "x": x, "z": z, "y": level[(x, z)], "k": "ladder", "b": [(0, 1 + k, 0, LADDER, (f + 2) & 3) for k in range(up)]})
+                self.occ.setdefault((x, z), "feature")
+                out |= pit
+                dq.extend(sorted(pit))
+                climb()
+            else:
+                out |= pit
+        # where each yard comes out on the street: kept free of whatever stands along it (one or two places to a yard)
+        self.keep = set()
+        root = {}
+
+        def root_of(c):
+            trail = []
+            while c in via and c not in root:
+                trail.append(c)
+                c = via[c]
+            r = root.get(c, c)
+            for q in trail:
+                root[q] = r
+            return r
+        left = {c for c in via if lvl.get(c, -9) < -2}
+        use = {}
+        for c in left:
+            r = root_of(c)
+            if r in streets:
+                use.setdefault(r, []).append(c)
+        for r in sorted(use, key=lambda q: (-len(use[q]), q)):
+            if not any(c in left for c in use[r]):
+                continue
+            self.keep.add(r)
+            dq2, got = deque([r]), {r}
+            while dq2:
+                x, z = dq2.popleft()
+                y = level[(x, z)]
+                for dx, dz in NEIGH:
+                    n = (x + dx, z + dz)
+                    if n in left and n not in got and -3 <= y - level[n] <= 1:
+                        got.add(n)
+                        dq2.append(n)
+            left -= got
+
     def _party(self):
         """Which walls each house shares with the next."""
         ok = {}
@@ -1303,7 +1462,7 @@ class TownPlanner4(TownPlanner3):
         rng = random.Random(hash64(self.seed, "streets4", self.t["id"]))
         lvl, sy = self.street_level, self.sy
         far, wide = getattr(self, "far", None) or {}, getattr(self, "wide", None) or {}
-        taken = {(f["x"], f["z"]) for f in self.features}
+        taken = {(f["x"], f["z"]) for f in self.features} | self.keep
         doors = set()
         for pl in self.plots:
             path = pl.get("path") or []

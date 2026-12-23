@@ -48,6 +48,25 @@ def _hold_water(cols):
             cols[(lx, lz)] = (up, biome, info)
 
 
+def _seal_shores(ch, cols, surf_y):
+    """No cave opens into the side of a river, a lake or the sea: there the rock between them stands."""
+    for lx in range(CS):
+        for lz in range(CS):
+            lo = hi = None
+            for dx, dz in NEIGH:
+                q = cols[(lx + dx, lz + dz)]
+                w = q[2].get("water") if q[2] else None
+                if w is None and q[0] < WATER:
+                    w = WATER
+                if w is not None and w > q[0]:
+                    lo = q[0] + 1 if lo is None else min(lo, q[0] + 1)
+                    hi = int(w) if hi is None else max(hi, int(w))
+            if lo is not None:
+                for y in range(max(2, lo), min(hi, surf_y[lx][lz]) + 1):
+                    if ch.get(lx, y, lz) == AIR:
+                        ch.set(lx, y, lz, STONE)
+
+
 def generate(ctx, cx, cz):
     """One chunk (terrain2.generate, with this generation's ground, its blight and its towns)."""
     wm = ctx.wm
@@ -238,6 +257,7 @@ def generate(ctx, cx, cz):
             water_lv[lx][lz] = wl
     ch.biomes = bytes(biomes)
     _caves(ctx, ch, x0, z0, surf_y, water_lv, town_col)
+    _seal_shores(ch, cols, surf_y)
     _ores(ctx, ch, cx, cz, biome_n)
     opens = _open_points3(ctx, x0 - OPEN3_PAD, z0 - OPEN3_PAD, x0 + CS - 1 + OPEN3_PAD, z0 + CS - 1 + OPEN3_PAD)
     _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens)
@@ -346,6 +366,15 @@ def _ground4(ctx, ch, x0, z0, cols, surf_y, biome_n, t, plan, plots):
             for lz in range(max(-1, p[1] - z0), min(CS, p[3] - z0) + 1):
                 if (lx, lz) not in lv:
                     lv[(lx, lz)] = (2 * y, 2, yard)
+    yard = plan.get("yard")
+    if yard:
+        for lx in range(-1, CS + 1):
+            for lz in range(-1, CS + 1):
+                y = yard.get((x0 + lx, z0 + lz))
+                if y is not None:
+                    had = lv.get((lx, lz))
+                    if had is None or had[1] != 1:
+                        lv[(lx, lz)] = (2 * y, 3, had[2] if had else None)      # (ground banked so that there is a way out of it)
     if not lv:
         # (nothing laid here: the open ground between and round the blocks gets its grass)
         _green(ctx, ch, x0, z0, cols, surf_y, None)

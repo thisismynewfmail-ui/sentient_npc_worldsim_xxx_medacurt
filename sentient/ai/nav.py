@@ -24,6 +24,7 @@ DUCK_H = 1.45
 STEP = 0.6
 GRAV = 26.0
 HOP_V = 8.1        # take-off speed of a hop onto a ledge of up to a block (apex ~1.25 blocks: a little margin)
+HOP_H = 1.14             # the highest ledge they hop onto: a block, with a carpet or a first fall of snow on it (their jump clears 1.25)
 
 _BOXCACHE = {}
 _FULL = ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
@@ -292,7 +293,7 @@ def ledge_ahead(world, pos, dx, dz):
                 sb = world.get(cx, yy - 1, cz)
                 # onto plain ground or a plain block only, as PathSearch hops - never onto furniture, a bed, a chest
                 plain = bool(sb) and B.SHAPE[sb] in ("cube", "farmland") and not (B.FURNITURE[sb] or B.CONTAINER[sb] or B.IS_STATION[sb])
-                if plain and STEP < rise <= 1.0 + 1e-6 and ok[1] >= STAND_H and headroom(world, cx0, yc, cz0, y) >= rise + STAND_H - 0.05:
+                if plain and STEP < rise <= HOP_H and ok[1] >= STAND_H and headroom(world, cx0, yc, cz0, y) >= rise + STAND_H - 0.05:
                     return True
                 break
     return False
@@ -541,7 +542,7 @@ class PathSearch:
                     if rise > STEP + 1e-6:
                         # up stairs in their ascending direction, or a hop up a one-block ledge (terrain steps,
                         # a raised plaza) - hops cost a little more, so stairs and ramps are preferred
-                        if rise <= 1.0 + 1e-6 and not diag:
+                        if rise <= HOP_H and not diag:
                             sb = world.get(nx, ny - 1, nz)
                             if "ladder" in info[cur][1]:
                                 pass                     # off a ladder or scaffolding they climb over onto the ledge
