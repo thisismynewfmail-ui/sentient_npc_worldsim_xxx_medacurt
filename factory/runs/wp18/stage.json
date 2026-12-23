@@ -11,24 +11,17 @@
   }
  },
  "id": "wp18",
- "run": "wf_fd1e04b9-835",
- "started": "2026-12-23T08:46:53.964Z",
+ "run": "wf_ae91cad9-070",
+ "started": "2026-12-23T12:53:26.177Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
  },
  "agents": [
   [
-   "re-verify",
-   null,
-   "ab80e5fdbdfc9c11a",
-   "done",
-   "FAIL"
-  ],
-  [
    "fix",
    null,
-   "a89f4cf597654b22b",
+   "abea0a7ee850dd4cd",
    "open",
    null
   ]
@@ -37,5 +30,5 @@
  "branch": "fp/wp18-r2",
  "head": "dc3d596257e1d3799103d4388ab6d411365eb429",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T12:53Z"
 }

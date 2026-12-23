@@ -1,0 +1,3 @@
+#!/bin/bash
+# the new base as it is, every machine in its place, the stand-in racks on ways1's rails: the ring and three halls
+node /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tools/hollow_halls_gallery.mjs --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_web90 --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/cache --size medium --native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl --halls throat,sanguine,recovery,loom_hall --views corner --ways /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/ways_real 2>&1 | cut -c1-900; echo "== rc ${PIPESTATUS[0]}"

@@ -164,3 +164,10 @@ Read with this: `architecture_brief.md` and the six `map_*.md` files in the fold
   crowned worker stands idle (or is unhooked quietly) instead of being walked straight back into a new session. It may
   also apply the 2-line panel read patch to `tests/test_hollow.py` (runs/wp21a/test_hollow_panel_check.patch, WP-08's
   file). Every other line of those files stays their owners'. WP-23 builds on these hunks.
+- **Notes that reach you while you work (coordinator, Dec 23; binding for every stage of every package, on every
+  machine):** what other packages need from you, and what the coordinator has decided or seen, is written to
+  `runs/<your package>/needs_routed.md`, `runs/<your package>/from_*.md` and `runs/<your package>/coordinator_look.md`.
+  On a helper machine the coordinator's newest copies of these files arrive every four minutes in
+  `runs/<your package>/from_main/` (same names; the newer of the two rules). Read both places when you start and again
+  before you write your report. Each entry is either done (say in which commit), or answered in your report with the
+  reason why not.

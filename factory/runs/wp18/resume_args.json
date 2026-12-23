@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "items": [
+  {
+   "id": "wp18",
+   "title": "WP-18 Renderer manager v2 (CLIENT, I-C)",
+   "branch": "fp/wp18",
+   "merge": "48f0ae0",
+   "focus": true,
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

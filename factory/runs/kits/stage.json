@@ -10,15 +10,15 @@
   }
  },
  "id": "kits",
- "run": "wf_c6c11ffc-729",
- "started": "2026-12-23T09:50:22.602Z",
+ "run": "wf_1974a3c5-11c",
+ "started": "2026-12-23T12:53:26.173Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a1c2dc9bfde9f3a58",
+   "a14336f2a71ac8eb8",
    "open",
    null
   ]
@@ -27,5 +27,5 @@
  "branch": "fp/kits",
  "head": "d3bcd1315ce1dcbcd25dba8bcf86facf96428d87",
  "uncommitted": 7,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T12:53Z"
 }

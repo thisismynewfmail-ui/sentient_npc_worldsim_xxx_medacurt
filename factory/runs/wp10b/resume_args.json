@@ -1,0 +1,16 @@
+{
+ "base": "factory",
+ "items": [
+  {
+   "id": "wp10b",
+   "title": "WP-10b Art pass on the part library (CLIENT/ART, I-B extra)",
+   "branch": "fp/wp10b",
+   "merge": "dea7143",
+   "focus": true,
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

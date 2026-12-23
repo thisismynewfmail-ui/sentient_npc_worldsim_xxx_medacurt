@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "kits",
+   "title": "KITS The devices' shared ground, server side",
+   "notes": true,
+   "extra": "Commit and list each finished item in runs/kits/READY.md as soon as it is green: the coordinator merges step by step while you go on.",
+   "have": {},
+   "resume": true
+  }
+ ]
+}

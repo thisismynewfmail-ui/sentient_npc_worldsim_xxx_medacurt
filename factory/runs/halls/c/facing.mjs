@@ -1,0 +1,9 @@
+// are my hand-made skins turned outward? (a sketch builder, no voxels)
+const web = process.env.WEB, { Builder, rail, ringSec } = await import('file://' + web + '/js/hollow/halls_core.js');
+const S = { at: (u, y, o = 0) => [30 + o, y, 30 + u], t: [0, 0, 1], n: [1, 0, 0] };
+// (t = +z, n = [t.z, 0, -t.x] = [1, 0, 0])
+const SEC = [[0.47, 0.03], [0.46, 0.2], [0.32, 0.29], [-0.2, 0.3], [-0.52, 0.14], [-0.68, -0.32], [-0.6, -0.78], [-0.28, -1.18], [0.3, -1.28], [0.5, -1.04]];
+const mean = (p, n0, n1) => { let s = 0; for (let i = n0; i < n1; i++) { const x = p.P[i * 3] - 30 + 0.05, y = p.P[i * 3 + 1] + 0.45; s += Math.sign(x * p.N[i * 4] + y * p.N[i * 4 + 1]); } return (s / (n1 - n0)).toFixed(2); };
+for (const flip of [false, true]) { const B = new Builder(null, null, null, {}); B.skin('chitin', 5, SEC.length, (i, j) => S.at(i, SEC[j][1], SEC[j][0]), { closed: true, flip }); const p = B.piles.get('chitin'); console.log('collar flip', flip, 'outward', mean(p, 0, p.nv)); }
+for (const flip of [false, true]) { const B = new Builder(null, null, null, {}), nx = 1, nz = 0, tx = -nz, tz = nx; B.skin('bone', 3, 6, (r, j) => { const a = (j / 5 - 0.5) * Math.PI; return [nx * Math.cos(a) * 0.24 + tx * Math.sin(a) * 0.3, r, nz * Math.cos(a) * 0.24 + tz * Math.sin(a) * 0.3]; }, { flip }); const p = B.piles.get('bone'); let s = 0; for (let i = 0; i < p.nv; i++) s += Math.sign(p.P[i * 3] * p.N[i * 4] + p.P[i * 3 + 2] * p.N[i * 4 + 2]); console.log('pilaster flip', flip, 'outward', (s / p.nv).toFixed(2)); }
+for (const side of [[0, 0, 1], [1, 0, 0]]) { const B = new Builder(null, null, null, {}); B.loft('bone', rail([[0, 0, 0], [0, 1, 0], [0, 2, 0]], side), ringSec(6), 0.3, {}); const p = B.piles.get('bone'); let s = 0; for (let i = 0; i < p.nv; i++) s += Math.sign(p.P[i * 3] * p.N[i * 4] + p.P[i * 3 + 2] * p.N[i * 4 + 2]); console.log('loft side', side.join(), 'outward', (s / p.nv).toFixed(2)); }

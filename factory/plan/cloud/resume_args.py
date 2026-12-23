@@ -27,7 +27,7 @@ def one(i):
     closed = load(f"{F}/plan/cloud/closed.json") or {}
     if i in closed: return f"{i}: closed by the coordinator: {closed[i]}"
     if item is None: return f"{i}: NO launch file and no stage.json: nothing to go on with"
-    if script == "fp_packages.js" and git("rev-parse", "-q", "--verify", f"fp/{i}") and subprocess.run(["git", "-C", R, "merge-base", "--is-ancestor", f"fp/{i}", "factory"], capture_output=True).returncode == 0 and git("rev-list", "--count", f"fp/{i}") != "0" and item.get("notes") is None: return f"{i}: in the trunk already"
+    if st and st["now"] == "in the trunk": return f"{i}: in the trunk already"
     if st and st["now"] == "finished": return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
     if st is None:                                     # given to this machine, never started: a first run, no note
         a = {"base": base, "packages": [item]}
@@ -46,7 +46,7 @@ def one(i):
     if dirty: note.append(f"- UNFINISHED EDITS are still in its worktree {w} ({len(dirty)} files: {', '.join(dirty[:8])}): `git -C {w} diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.")
     elif patch: note.append(f"- UNFINISHED EDITS were saved as {e}/uncommitted.patch (made on {base_sha[:9]}): read it, then `git -C {w} apply --3way {e}/uncommitted.patch` and keep what is right. One hunk may be a trial change it made to prove a test.")
     else: note.append("- It left no uncommitted edits.")
-    note += ["- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.", "- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/<id>/verify*/ and may be used, its judgement may not.".replace("<id>", i), ""]
+    note += [f"- Notes for this package from others and from the coordinator: {d}/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in {d}/from_main/. Read them now and again before your report.", "- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.", "- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/<id>/verify*/ and may be used, its judgement may not.".replace("<id>", i), ""]
     old = f"{d}/resume_note.md"
     if os.path.exists(old) and not open(old).read().startswith(f"# {i}: you go on where"): os.replace(old, f"{d}/resume_note_before.md"); note.append(f"An older resume note: {d}/resume_note_before.md.")
     open(old, "w").write("\n".join(note) + "\n")

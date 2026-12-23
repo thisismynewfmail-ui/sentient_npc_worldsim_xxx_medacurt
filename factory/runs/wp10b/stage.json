@@ -11,24 +11,17 @@
   }
  },
  "id": "wp10b",
- "run": "wf_fb9ba3ef-613",
- "started": "2026-12-23T08:46:53.964Z",
+ "run": "wf_ae91cad9-070",
+ "started": "2026-12-23T12:53:26.177Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
  },
  "agents": [
   [
-   "re-verify",
-   null,
-   "a94626c706770365e",
-   "done",
-   "FAIL"
-  ],
-  [
    "fix",
    null,
-   "aa5b4e4a4dd5c0b63",
+   "add74d0ed4c737da0",
    "open",
    null
   ]
@@ -37,5 +30,5 @@
  "branch": "fp/wp10b-r2",
  "head": "e97dcda49a291fdd113a8e8e2438bc265751483d",
  "uncommitted": 2,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T12:53Z"
 }

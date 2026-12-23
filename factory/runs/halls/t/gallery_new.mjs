@@ -1,0 +1,766 @@
+// The hall sheets: pictures of a v2 hive's halls, made with the game's own modules and no game server - the hive the real
+// generator builds (hive_gen2, stamped into plain land by tools/hollow_halls_dump.py), the real registry, mesher, light,
+// world materials, sky and lamp glow (world.js, env.js), the real hub (hollow/index.js: devices, decks, conduits) and, when
+// the worktree has them, the halls' architecture (hollow/halls.js, hollow/halls_great.js).
+//
+//   node tools/hollow_halls_gallery.mjs [--halls <names|deckN|column|all>] [--size small|medium|large] [--doctrine harvest|
+//        labor|archive|transport|choir] [--seed N] [--rot 0..3] [--out <dir>] [--cache <dir>] [--worktree <path>]
+//        [--mood day|low|dead] [--quality high|low] [--views tour,corner] [--res 1280x720] [--compare <previous out dir>]
+//        [--no-halls] [--native <dir>] [--dump-only] [--dry-run]
+//
+//   --halls     hall ids (sanguine,night_ward,throat_d2 ...), a deck (deck2: all of it), column (its landings: in, up,
+//               down; column_d2 one deck's), or all. Default: sanguine
+//   --worktree  whose code is drawn (its web/ and its sentient/): default the folder it is run from when that is a checkout
+//               of the game, else the tool's own
+//   --cache     where the generator's dump is kept, by size, doctrine, seed and a hash of the generator's sources: default
+//               <out>/cache. Several runs (and worktrees with the same generator) may share one
+//   --mood      day: the hive's power whole; low: 0.1 (the tour's dark shots); dead: no power, nothing running
+//   --quality   low: the cheap level the hub falls back to on slow frames (D.lodScale at its smallest, hub._sheenLow)
+//   --views     tour: the standing points of tools/hollow_tour.mjs (deckN_hall_<id>, deckN_throat, deckN_column_in/up/down);
+//               corner: one view a hall from the corner that sees farthest (deckN_corner_<id>). Default both
+//   --no-halls  the hall as it is without halls.js (the picture before)
+//   --native    draw in Node, without a browser: <dir> holds a WebGL2 context for Node (webgl2.mjs: makeCanvas(w, h) ->
+//               {canvas, gl} over the machine's own OpenGL ES 3). The same page code, shaders and mesher; canvas text (the
+//               plaques' small lines) stays blank. Without it: Chromium (Playwright, SwiftShader)
+//   --dump-only the hive dump made (or found in the cache), nothing drawn
+//
+// Writes into the out dir (never inside a repository: refused with exit 2; no --out: os.tmpdir()/hollow_halls_gallery):
+//   <shot>.png        1280 x 720, 13 h, clear weather, the game's own field of view
+//   sheet_deckN.jpg   the deck's shots with their numbers; with --compare, sheet_compare_deckN.jpg: before | after
+//   report.json       per shot: draws, triangles, mean and 5th / 95th percentile luma (0..1, as the screen's bytes hold it),
+//                     the architecture's own draws and triangles in view, ms; per run: build ms, vertices, programs, timings
+//   index.html        the same to look through
+// Exit: 0 clean; 1 browser errors; 2 a shader error, a budget exceeded or a refused path.
+//
+// The architecture's part (what halls.js must be for this tool, and what the hub will want): a class - exported as Halls
+// (halls.js), GreatHalls (halls_great.js) or default - with constructor(game, hub, opts), onMsg(m) (the plan and levels
+// messages), update(dt, camera), buildNow() (every hall of the plan built at once, for tools), dispose() and group (its
+// THREE.Group). A hub that makes it itself (hub.halls) is left alone.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createRequire, registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Worker as NodeWorker } from 'node:worker_threads';
+import zlib from 'node:zlib';
+
+const TOOL = 'hollow_halls_gallery';
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
+  if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] !== undefined && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
+  return a;
+}, []));
+const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const isGame = (d) => fs.existsSync(path.join(d, 'web', 'js', 'hollow', 'index.js')) && fs.existsSync(path.join(d, 'sentient', 'hollow', 'hive_gen2.py'));
+const ROOT = typeof args.worktree === 'string' ? path.resolve(args.worktree) : isGame(process.cwd()) ? process.cwd() : HERE;
+const fail = (msg) => { process.stderr.write(`${TOOL}: ${msg}\n`); process.exit(2); };
+if (!isGame(ROOT)) fail(`${ROOT} is not a checkout of the game`);
+
+// ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
+function realOf(p) {
+  let cur = path.resolve(p);
+  const rest = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
+    const up = path.dirname(cur);
+    if (up === cur) return path.resolve(p);
+    rest.unshift(path.basename(cur));
+    cur = up;
+  }
+}
+function repoRoots() {
+  const roots = [];
+  for (const r of new Set([realOf(HERE), realOf(ROOT)])) {
+    roots.push(r);
+    for (let d = path.dirname(r); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) roots.push(d);
+  }
+  return roots;
+}
+function guardPaths(named) {
+  for (const [what, p] of named) {
+    const r = realOf(p);
+    const R = repoRoots().find((q) => { const rel = path.relative(q, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); });
+    if (R) fail(`refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it`);
+  }
+}
+const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(os.tmpdir(), TOOL));
+const cache = path.resolve(typeof args.cache === 'string' ? args.cache : path.join(out, 'cache'));
+guardPaths([['out dir', out], ['cache dir', cache]]);
+console.log('out: ' + out);
+if (args['dry-run']) process.exit(0);
+
+const pick = (name, def, list) => {
+  const v = args[name] === undefined || args[name] === true ? def : String(args[name]);
+  if (!list.includes(v)) fail(`--${name} ${v}: one of ${list.join(', ')}`);
+  return v;
+};
+const SIZE = pick('size', 'medium', ['small', 'medium', 'large']);
+const DOCTRINE = pick('doctrine', 'harvest', ['harvest', 'labor', 'archive', 'transport', 'choir']);
+const MOOD = pick('mood', 'day', ['day', 'low', 'dead']);
+const QUALITY = pick('quality', 'high', ['high', 'low']);
+const SEED = Math.floor(+(args.seed || 1234)), ROT = Math.floor(+(args.rot || 0)) & 3;
+const WANT = String(args.halls && args.halls !== true ? args.halls : 'sanguine').split(',').map((s) => s.trim()).filter(Boolean);
+const VIEWS = new Set(String(args.views && args.views !== true ? args.views : 'tour,corner').split(','));
+const [W, H] = String(args.res || '1280x720').split('x').map((v) => Math.max(64, Math.min(3840, Math.floor(+v || 0)))).concat([720]).slice(0, 2);
+const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+const NATIVE = typeof args.native === 'string' ? path.resolve(args.native) : null;
+// the budgets of the architecture in view (brief WP-33): high quality, low a third of it
+const LOWK = QUALITY === 'low' ? 1 / 3 : 1;
+const BUDGET = { draws: Math.floor(40 * LOWK), tris: Math.floor(200000 * LOWK), deckVerts: Math.floor(120000 * LOWK) };
+fs.mkdirSync(out, { recursive: true });
+const T0 = Date.now(), timing = {};
+const lap = (k, t) => { timing[k] = +((Date.now() - t) / 1000).toFixed(2); };
+
+// ---------------------------------------------------------------------------------------------- the hive (Python), cached
+function sourceHash() {
+  const h = crypto.createHash('sha1'), files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== '__pycache__') walk(p); } else if (/\.py$/.test(e.name)) files.push(p); } };
+  for (const d of ['sentient/hollow', 'sentient/items', 'sentient/build']) if (fs.existsSync(path.join(ROOT, d))) walk(path.join(ROOT, d));
+  for (const f of ['sentient/world/blocks.py', 'sentient/world/chunk.py', 'sentient/app.py']) files.push(path.join(ROOT, f));
+  files.push(path.join(HERE, 'tools', 'hollow_halls_dump.py'));
+  for (const f of files.sort()) { h.update(path.basename(f)); h.update(fs.readFileSync(f)); }
+  return h.digest('hex').slice(0, 10);
+}
+function hiveDump() {
+  const dir = path.join(cache, `${SIZE}_${DOCTRINE}_${SEED}${ROT ? '_r' + ROT : ''}_${sourceHash()}`);
+  if (fs.existsSync(path.join(dir, 'meta.json'))) return { dir, cached: true };
+  fs.mkdirSync(cache, { recursive: true });
+  const r = spawnSync('python3', ['-B', path.join(HERE, 'tools', 'hollow_halls_dump.py'), '--root', ROOT, '--size', SIZE, '--doctrine', DOCTRINE, '--seed', String(SEED), '--rot', String(ROT), '--out', dir],
+    { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  if (r.status !== 0 || !fs.existsSync(path.join(dir, 'meta.json'))) fail('the hive dump failed:\n' + (r.stderr || r.stdout || r.error || '').slice(-3000));
+  return { dir, cached: false };
+}
+
+// ---------------------------------------------------------------------------------------------- the page
+const HTML = `<!doctype html><meta charset="utf-8"><title>${TOOL}</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="g" width="${W}" height="${H}"></canvas>
+<script>
+// (one random sequence for every run: the same drifting motes and sparks in the picture before and the picture after)
+(() => {
+  let s = 1;
+  window.__seed = (n) => { s = (n >>> 0) || 1; };
+  Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+})();
+</script>
+<script>
+// what the page code asks of where it runs (in Node: nativeView's)
+window.__IO = {
+  json: async (n) => (await fetch('/__dump/' + n)).json(),
+  bin: async (n) => (await fetch('/__dump/' + n)).arrayBuffer(),
+  save: async (name, cv) => { const b = await new Promise((r) => cv.toBlob(r, 'image/png')); await fetch('/__out/' + name + '.png', { method: 'POST', body: b }); },
+  thumb: (cv, w, h) => createImageBitmap(cv, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }),
+};
+</script>
+<script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script>
+<script type="module" src="/__tool/page.js"></script>`;
+
+const PAGE = String.raw`
+import * as THREE from 'three';
+import { setup as setupShapes, T } from '/js/shapes.js';
+import { buildBlockTextures } from '/js/textures.js';
+import { World } from '/js/world.js';
+import { Environment } from '/js/env.js';
+import { setReg } from '/js/reg.js';
+import * as PH from '/js/physics.js';
+import * as HUB from '/js/hollow/index.js';
+
+const EYE = 1.62, DT = 1 / 60, CH = 128;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const IO = window.__IO;
+const now = () => performance.now();
+const S = window.__S = { shaderErrors: [], laps: {}, thumbs: new Map(), parts: [] };
+
+window.__init = async (o) => {
+  let t = now();
+  const lap = (k) => { const n = now(); S.laps[k] = Math.round(n - t); t = n; };
+  S.o = o;
+  const [meta, reg, bin] = await Promise.all([IO.json('meta.json'), IO.json('registry.json'), IO.bin('chunks.bin')]);
+  S.meta = meta;
+  lap('load');
+  setupShapes(reg.blocks);
+  setReg({ clothes: reg.clothes, items: reg.items, blocks: reg.blocks });
+  const tex = buildBlockTextures(reg.blocks, reg.stations);
+  lap('paint');
+  // ---- the renderer, as main.js makes it
+  const canvas = document.getElementById('g');
+  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('no WebGL2');
+  const renderer = S.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 1);
+  renderer.setPixelRatio(1);
+  renderer.setSize(o.W, o.H, false);
+  renderer.debug.onShaderError = (g, prog, vs, fs) => S.shaderErrors.push(String(g.getProgramInfoLog(prog) || '').slice(0, 300) + ' | ' + String(g.getShaderInfoLog(vs) || '').slice(0, 500) + ' | ' + String(g.getShaderInfoLog(fs) || '').slice(0, 500));
+  const settings = meta.settings || { graphics: { view_distance: 7 }, controls: { fov: 90 } };
+  settings.gameplay = settings.gameplay || {};
+  settings.controls = Object.assign({ keys: {} }, settings.controls);
+  const scene = S.scene = new THREE.Scene();
+  const camera = S.camera = new THREE.PerspectiveCamera(settings.controls.fov || 90, o.W / o.H, 0.05, 1200);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+  // ---- a game as far as the world, the sky and the hub ask of one
+  const L = {};
+  const game = S.game = { scene, camera, renderer, reg, tex, settings, hives: [], world: null, env: null, audio: null, underwater: false,
+    entities: { map: new Map(), apps: new Map(), rt: 0, kick() { return false; } },
+    admin: { cutAt: () => Infinity, camOn: false, active: false }, ui: { find: () => null, close() {}, notify() {}, isOpen: () => false, top: () => null },
+    player: { pos: [0, 0, 0], dead: false, id: 'sheet', yaw: 0, pitch: 0 }, link: { send() {} }, openWin() { return null; },
+    on(ev, fn) { (L[ev] = L[ev] || []).push(fn); return () => { L[ev] = L[ev].filter((f) => f !== fn); }; },
+    emit(ev, x) { for (const fn of L[ev] || []) fn(x); } };
+  const world = S.world = game.world = new World(game);
+  world.viewDist = settings.graphics.view_distance || 7;
+  world.init(reg, tex, scene);
+  const env = S.env = game.env = new Environment(game);
+  env.init(scene, camera);
+  env.setClock({ tod: 13 / 24, paused: true, scale: 1, season: 'summer', season_p: 0.5, bright_night: false });
+  env.setWeather({ kind: 'none', cloud: 0.1, precip: 0, speed: 2, wind: [1, 0], fog: 0, storm: 0, temp: 16, snow: 0, wet: 0 });
+  // the hive's power in every device's tile, before the device manager reads it
+  const pw = { day: 1, low: 0.1, dead: 0 }[o.mood];
+  game.on('chunk', (c) => { for (const k in c.tiles) if (c.tiles[k].type === 'hdev') c.tiles[k].pw = pw; });
+  const hub = S.hub = game.hollow = new HUB.Hollow(game);
+  lap('world');
+  // ---- the architecture, when the worktree has it
+  for (const m of o.modules) {
+    try {
+      if (hub[m.key]) { S.parts.push({ name: m.file, part: hub[m.key], own: true }); continue; }
+      const mod = await import('/js/hollow/' + m.file);
+      const C = m.names.map((n) => mod[n]).find((f) => typeof f === 'function') || (typeof mod.default === 'function' ? mod.default : null);
+      if (!C) { console.warn(m.file + ': no class exported as ' + m.names.join(', ') + ' or default (nothing drawn from it)'); continue; }
+      const p = new C(game, hub, { tool: true, quality: o.quality });
+      hub[m.key] = p;
+      hub.parts.push(p);
+      S.parts.push({ name: m.file, part: p });
+    } catch (e) { console.error(m.file + ': ' + (e && e.stack || e)); }
+  }
+  for (const P of S.parts) {               // (what each frame of it costs)
+    P.ms = 0; P.n = 0; P.max = 0;
+    if (typeof P.part.update !== 'function') continue;
+    const u = P.part.update.bind(P.part);
+    P.part.update = (dt, cam) => { const t0 = now(); try { return u(dt, cam); } finally { const d = now() - t0; P.ms += d; P.n++; if (d > P.max) P.max = d; } };
+  }
+  // ---- the hive's chunks; only the ones a camera sees are meshed
+  S.wanted = new Set();
+  const ready = world._neighboursReady.bind(world);
+  world._neighboursReady = (c) => S.wanted.has(c.cx + ',' + c.cz) && ready(c);
+  S.hiveChunks = [];
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [cx, cz] of meta.chunks) { x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); z0 = Math.min(z0, cz); z1 = Math.max(z1, cz); }
+  for (const [cx, cz, off, len] of meta.chunks) {
+    world._ingest(cx, cz, bin.slice(off, off + len));
+    if (cx > x0 && cx < x1 && cz > z0 && cz < z1) S.hiveChunks.push([cx, cz]);
+  }
+  lap('chunks');
+  // ---- the messages a joining browser gets
+  const id = meta.hive.id, on = pw > 0 ? 1 : 0, low = pw < 0.5 ? 0.4 : 1;
+  hub.onMsg({ t: 'hollow', kind: 'hives', list: [{ id, name: meta.hive.name, x: meta.hive.x, z: meta.hive.z, visited: true, alive: o.mood !== 'dead' }] });
+  hub.onMsg(meta.plan);
+  hub.onMsg({ t: 'hollow', kind: 'levels', hive: id, pw: [pw, pw, pw], band: ['full', 'full', 'full'], tq: on * low, sap: on * 0.8 * low, water: on * 0.8 * low, pneuma: on * 0.8 * low,
+    haem: 0.6 * on, gel: 0.6 * on, serum: 0.6 * on, resin: 0.6 * on, belt: on * low });
+  if (hub.conduits && hub.conduits.buildNow) hub.conduits.buildNow();
+  lap('conduits');
+  S.build = {};
+  for (const P of S.parts) {
+    const t0 = now();
+    try { if (typeof P.part.setQuality === 'function') P.part.setQuality(o.quality); if (typeof P.part.buildNow === 'function') P.part.buildNow(); } catch (e) { console.error(P.name + ' buildNow: ' + (e && e.stack || e)); }
+    S.build[P.name] = Math.round(now() - t0);
+  }
+  lap('halls');
+  return { laps: S.laps, build: S.build, parts: S.parts.map((p) => p.name) };
+};
+
+// ------------------------------------------------------------------------------------------------- the camera
+const solid = (x, y, z) => PH.blockBoxes(S.world, Math.floor(x), y, Math.floor(z)).length > 0;
+const free = (x, y, z) => !PH.collides(S.world, x, y - 1.0, z, 0.2, 1.2);
+const aim = (c, t) => ({ pos: c, yaw: Math.atan2(c[0] - t[0], c[2] - t[2]), pitch: Math.atan2(t[1] - c[1], Math.hypot(t[0] - c[0], t[2] - c[2]) || 1e-6), look: t });
+// a clear spot for the camera, exactly as tools/hollow_tour.mjs finds it (__clear)
+function clear(p, t, ground, inward) {
+  const dx = t[0] - p[0], dz = t[2] - p[2], L = Math.hypot(dx, dz), ux = L > 1e-6 ? dx / L : 0, uz = L > 1e-6 ? dz / L : 0;
+  const steps = [];
+  for (let d = 0; d <= L * inward + 1e-9; d += 0.5) steps.push(d);
+  for (let d = -0.5; d >= -3; d -= 0.5) steps.push(d);
+  for (const d of steps) {
+    const x = p[0] + ux * d, z = p[2] + uz * d;
+    let y = p[1];
+    if (ground) {
+      const f0 = Math.floor(p[1] - EYE);
+      for (const k of [0, -1, -2, -3, -4, 1, 2]) {
+        const by = f0 + k - 1;
+        if (solid(x, by, z) && !solid(x, by + 1, z) && !solid(x, by + 2, z)) { y = by + 1 + EYE; break; }
+      }
+    }
+    if (free(x, y, z)) return { pos: [x, y, z], moved: Math.hypot(x - p[0], y - p[1], z - p[2]) };
+  }
+  return null;
+}
+// how far an eye at p sees toward t (through what is not opaque), up to it
+function sight(p, t) {
+  const d = Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]);
+  for (let s = 0.25; s < d; s += 0.25) {
+    const k = s / d, id = S.world.get(Math.floor(p[0] + (t[0] - p[0]) * k), Math.floor(p[1] + (t[1] - p[1]) * k), Math.floor(p[2] + (t[2] - p[2]) * k));
+    if (id > 0 && T.opaque[id]) return s;
+  }
+  return d;
+}
+// the corner of a hall that sees farthest across it, looking to the opposite one
+function corner(b, y) {
+  const sx = b[3] + 1 - b[0], sz = b[5] + 1 - b[2], inset = Math.max(0.8, Math.min(1.6, Math.min(sx, sz) / 4));
+  const xs = [b[0] + inset, b[3] + 1 - inset], zs = [b[2] + inset, b[5] + 1 - inset];
+  let best = null, bs = -1;
+  for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const look = [xs[1 - i], y - 0.3, zs[1 - j]], fix = clear([xs[i], y, zs[j]], look, true, 0.45);
+    if (!fix) continue;
+    const s = sight(fix.pos, look) - fix.moved;
+    if (s > bs + 0.5) { bs = s; best = Object.assign(aim(fix.pos, [look[0], fix.pos[1] - 0.3, look[2]]), { moved: fix.moved }); }
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------------------------------------- the chunks in sight
+const frustum = new THREE.Frustum(), M4 = new THREE.Matrix4(), box = new THREE.Box3();
+function chunksSeen() {
+  const cam = S.camera, ccx = Math.floor(cam.position.x) >> 4, ccz = Math.floor(cam.position.z) >> 4, R = S.world.viewDist + 0.5;
+  M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(M4);
+  const list = [];
+  for (const [cx, cz] of S.hiveChunks) {
+    const dx = cx - ccx, dz = cz - ccz;
+    if (dx * dx + dz * dz > R * R) continue;
+    box.min.set(cx * 16, 0, cz * 16); box.max.set(cx * 16 + 16, CH, cz * 16 + 16);
+    if ((Math.abs(dx) <= 1 && Math.abs(dz) <= 1) || frustum.intersectsBox(box)) list.push(cx + ',' + cz);
+  }
+  return list;
+}
+async function meshed(limit) {
+  const list = chunksSeen(), w = S.world, t0 = now();
+  for (const k of list) S.wanted.add(k);
+  w.setCenter(S.camera.position.x, S.camera.position.z);
+  for (;;) {
+    w._schedule();
+    let left = 0;
+    for (const k of list) { const c = w.chunks.get(k); if (!c || !c.light || c.dirty || c.meshing) left++; }
+    if (!left) return { n: list.length, left, ms: now() - t0 };
+    if (now() - t0 > limit) return { n: list.length, left, ms: now() - t0 };
+    await sleep(4);
+  }
+}
+// every other chunk of the hive meshed meanwhile (a run of many halls needs them all)
+window.__prefetch = () => { for (const [cx, cz] of S.hiveChunks) S.wanted.add(cx + ',' + cz); S.world._schedule(); };
+
+function place(v) {
+  const cam = S.camera, g = S.game;
+  cam.position.set(v.pos[0], v.pos[1], v.pos[2]);
+  cam.rotation.set(v.pitch, v.yaw, 0);
+  cam.updateMatrixWorld(true);
+  cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  g.player.pos[0] = v.pos[0]; g.player.pos[1] = v.pos[1] - EYE; g.player.pos[2] = v.pos[2];
+  g.player.yaw = v.yaw; g.player.pitch = v.pitch;
+}
+function frames(n, dt) {
+  const { env, hub, camera } = S;
+  for (let i = 0; i < n; i++) { env.update(dt, camera.position); hub.update(dt, camera); }
+}
+
+// ------------------------------------------------------------------------------------------------- the numbers
+// the architecture's own meshes in view: draws and triangles as three would draw them (its frustum test), its vertices
+const GEO = new Set();
+function archStats() {
+  const o = { draws: 0, tris: 0, verts: 0, meshes: 0 };
+  GEO.clear();
+  M4.multiplyMatrices(S.camera.projectionMatrix, S.camera.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(M4);
+  const walk = (x, vis) => {
+    vis = vis && x.visible;
+    if ((x.isMesh || x.isPoints || x.isLine) && x.geometry) {
+      const g = x.geometry, n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0;
+      o.meshes++;
+      if (!GEO.has(g)) { GEO.add(g); o.verts += g.attributes.position ? g.attributes.position.count : 0; }
+      if (vis && (!x.frustumCulled || frustum.intersectsObject(x))) {
+        const dr = Math.min(n, Number.isFinite(g.drawRange.count) ? g.drawRange.count : n), inst = x.isInstancedMesh ? x.count : 1;
+        if (dr > 0 && inst > 0) { o.draws += Array.isArray(x.material) ? Math.max(1, g.groups.length) : 1; if (x.isMesh) o.tris += dr / 3 * inst; }
+      }
+    }
+    for (const c of x.children) walk(c, vis);
+  };
+  for (const P of S.parts) { const g = P.part.group || P.part.root; if (g && g.isObject3D) walk(g, true); }
+  o.tris = Math.round(o.tris);
+  return o;
+}
+let PX = null;
+function luma() {
+  const gl = S.renderer.getContext(), w = S.o.W, h = S.o.H;
+  if (!PX) PX = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, PX);
+  const hist = new Uint32Array(256);
+  let sum = 0;
+  for (let i = 0; i < PX.length; i += 4) { const L = 0.2126 * PX[i] + 0.7152 * PX[i + 1] + 0.0722 * PX[i + 2]; sum += L; hist[Math.min(255, L + 0.5 | 0)]++; }
+  const n = w * h, q = (f) => { let a = 0; for (let i = 0; i < 256; i++) { a += hist[i]; if (a >= f * n) return i / 255; } return 1; };
+  return { mean: +(sum / n / 255).toFixed(4), p5: +q(0.05).toFixed(3), p50: +q(0.5).toFixed(3), p95: +q(0.95).toFixed(3) };
+}
+
+// ------------------------------------------------------------------------------------------------- a shot
+window.__shot = async (s) => {
+  const t0 = now(), rec = { notes: [] };
+  let v = null;
+  if (s.corner) { v = corner(s.box, s.y); if (v) rec.moved = +v.moved.toFixed(2); else rec.notes.push('no clear corner'); }
+  if (!v) {
+    const fix = clear(s.pos, s.look, !!s.ground, s.fixedAim ? 0.4 : 0.8);
+    if (!fix) rec.notes.push('no clear spot for the camera here (inside the walls all the way in)');
+    v = !fix || fix.moved <= 0.05 ? { pos: s.pos, yaw: s.yaw, pitch: s.pitch } : s.fixedAim ? { pos: fix.pos, yaw: s.yaw, pitch: s.pitch } : aim(fix.pos, s.look);
+    if (fix && fix.moved > 0.05) rec.moved = +fix.moved.toFixed(2);
+  }
+  rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
+  window.__seed(s.seed || 7);
+  place(v);
+  const m = await meshed(120000);
+  if (m.left) rec.notes.push(m.left + ' chunks not meshed in time');
+  const t1 = now();
+  // the hub's cheap level is a matter of slow frames (index.js _surfaces): brought about once, by slow frames, and kept
+  const low = S.o.quality === 'low';
+  if (low && !S.low) { frames(170, 0.05); S.low = true; }
+  for (const P of S.parts) { P.ms = 0; P.n = 0; P.max = 0; }
+  frames(s.steps || 80, low ? 0.03 : DT);
+  const t2 = now();
+  S.renderer.info.autoReset = true;
+  S.renderer.render(S.scene, S.camera);
+  const info = S.renderer.info;
+  rec.draws = info.render.calls; rec.tris = info.render.triangles; rec.programs = info.programs ? info.programs.length : 0;
+  rec.luma = luma();
+  const t3 = now();
+  rec.arch = archStats();
+  rec.upd = S.parts.map((P) => ({ part: P.name, ms: +(P.n ? P.ms / P.n : 0).toFixed(3), max: +P.max.toFixed(2) }));
+  if (IO.thumb) S.thumbs.set(s.name, await IO.thumb(S.renderer.domElement, S.o.TW, S.o.TH));
+  await IO.save(s.name, S.renderer.domElement, PX, S.o.W, S.o.H);
+  rec.ms = { mesh: Math.round(t1 - t0), chunks: m.n, frames: Math.round(t2 - t1), draw: Math.round(t3 - t2), save: Math.round(now() - t3) };
+  rec.lowLevel = !!S.hub._sheenLow;
+  return rec;
+};
+
+// ------------------------------------------------------------------------------------------------- a sheet
+// cells: [{img: a shot's name (this run's) or a url, label, sub, bad}], in rows of cols
+window.__sheet = async ({ file, title, cells, cols }) => {
+  const { TW, TH } = S.o, pad = 6, lab = 34, top = 30;
+  const rows = Math.ceil(cells.length / cols), cv = document.createElement('canvas');
+  cv.width = cols * (TW + pad) + pad; cv.height = top + rows * (TH + lab + pad) + pad;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#16181a'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#e8e6d8'; c.font = '15px sans-serif'; c.textBaseline = 'middle';
+  c.fillText(title, pad, top / 2);
+  for (let i = 0; i < cells.length; i++) {
+    const e = cells[i], x = pad + (i % cols) * (TW + pad), y = top + Math.floor(i / cols) * (TH + lab + pad);
+    let img = e.img ? S.thumbs.get(e.img) : null;
+    if (!img && e.url) { try { const r = await fetch(e.url); if (r.ok) img = await createImageBitmap(await r.blob()); } catch (err) { /* no such picture */ } }
+    c.fillStyle = '#000'; c.fillRect(x, y, TW, TH);
+    if (img) c.drawImage(img, x, y, TW, TH);
+    c.font = '13px sans-serif'; c.fillStyle = e.bad ? '#ff8a7a' : '#f0e6b0'; c.fillText(e.label, x + 2, y + TH + 10, TW - 4);
+    c.font = '12px sans-serif'; c.fillStyle = e.bad ? '#ff8a7a' : '#a8b0a8'; c.fillText(e.sub || '', x + 2, y + TH + 25, TW - 4);
+  }
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+  await fetch('/__out/' + file, { method: 'POST', body: blob });
+  return [cv.width, cv.height];
+};
+window.__shaderErrors = () => S.shaderErrors;
+window.__ready = true;
+`;
+
+// ---------------------------------------------------------------------------------------------- the shots
+// the standing points of tools/hollow_tour.mjs (deckShots), and a corner view a hall (its spot found in the page)
+const EYE = 1.62;
+const aim = (c, t) => ({ pos: c, yaw: Math.atan2(c[0] - t[0], c[2] - t[2]), pitch: Math.atan2(t[1] - c[1], Math.hypot(t[0] - c[0], t[2] - c[2]) || 1e-6), look: t });
+const HALL_KINDS = ['hall', 'landing', 'quarters', 'mezzanine'];
+function deckShots(plan, deck) {
+  const shots = [], D = (plan.decks || []).find((d) => d.id === deck);
+  if (!D) return shots;
+  const feet = D.y0, eye = feet + EYE, col = (plan.wells || []).find((w) => w.id === 'column');
+  const axis = col ? [(col.box[0] + col.box[3] + 1) / 2, (col.box[2] + col.box[5] + 1) / 2] : [(plan.ext[0] + plan.ext[2]) / 2, (plan.ext[1] + plan.ext[3]) / 2];
+  const halls = (plan.halls || []).filter((h) => h.deck === deck);
+  const center = (b) => [(b[0] + b[3] + 1) / 2, (b[2] + b[5] + 1) / 2];
+  for (const h of halls.filter((x) => HALL_KINDS.includes(x.kind))) {
+    const b = h.box, c = center(b), sx = b[3] + 1 - b[0], sz = b[5] + 1 - b[2], inset = Math.max(0.8, Math.min(1.6, Math.min(sx, sz) / 4));
+    const dx = axis[0] - c[0], dz = axis[1] - c[1];
+    const cam = Math.abs(dx) / sx > Math.abs(dz) / sz ? [dx > 0 ? b[3] + 1 - inset : b[0] + inset, c[1]] : [c[0], dz > 0 ? b[5] + 1 - inset : b[2] + inset];
+    const y = Math.max(b[1], feet) + EYE;
+    shots.push(Object.assign({ name: `deck${deck}_hall_${h.id}`, view: 'tour', deck, hall: h.id, title: h.name, ground: true }, aim([cam[0], y, cam[1]], [c[0], y - 0.4, c[1]])));
+    shots.push(Object.assign({ name: `deck${deck}_corner_${h.id}`, view: 'corner', deck, hall: h.id, title: h.name + ', from a corner', ground: true, corner: true, box: b, y }, aim([cam[0], y, cam[1]], [c[0], y - 0.4, c[1]])));
+  }
+  const th = halls.find((x) => x.kind === 'throat' || /^throat/.test(x.id));
+  if (th) {
+    const b = th.box, sx = b[3] + 1 - b[0], sz = b[5] + 1 - b[2], c = center(b), y = Math.max(b[1], feet) + EYE;
+    const from = sx >= sz ? [b[0] + 1, c[1]] : [c[0], b[2] + 1], to = sx >= sz ? [b[3], c[1]] : [c[0], b[5]];
+    shots.push(Object.assign({ name: `deck${deck}_throat`, view: 'tour', deck, hall: th.id, title: th.name, ground: true }, aim([from[0], y, from[1]], [to[0], y - 0.3, to[1]])));
+  }
+  if (col) {
+    const ang = deck * 1.9, r = 6.4, p = [axis[0] + Math.sin(ang) * r, eye, axis[1] + Math.cos(ang) * r], inn = aim(p, [axis[0], eye - 0.2, axis[1]]), hall = 'column_d' + deck;
+    shots.push(Object.assign({ name: `deck${deck}_column_in`, view: 'tour', deck, hall, title: 'the column landing, looking in', ground: true }, inn));
+    shots.push({ name: `deck${deck}_column_up`, view: 'tour', deck, hall, title: 'looking up', pos: p, yaw: inn.yaw, pitch: 1.15, look: inn.look, fixedAim: true, ground: true });
+    shots.push({ name: `deck${deck}_column_down`, view: 'tour', deck, hall, title: 'looking down', pos: p, yaw: inn.yaw, pitch: -1.15, look: inn.look, fixedAim: true, ground: true });
+  }
+  return shots;
+}
+function chosen(plan) {
+  const all = [1, 2, 3].flatMap((d) => deckShots(plan, d)), known = new Set();
+  const hit = (s, w) => w === 'all' || w === s.hall || w === s.name || w === 'deck' + s.deck || (w === 'column' && /^column_/.test(s.hall)) || (w === 'throat' && /_throat$/.test(s.name));
+  const list = all.filter((s) => { const w = WANT.filter((x) => hit(s, x)); w.forEach((x) => known.add(x)); return w.length && (VIEWS.has(s.view) || WANT.includes(s.name)); });
+  const bad = WANT.filter((w) => !known.has(w));
+  if (bad.length) console.log(`no such hall in this hive: ${bad.join(', ')} (it has: ${[...new Set(all.map((s) => s.hall))].join(' ')})`);
+  return list;
+}
+
+// ---------------------------------------------------------------------------------------------- where it is drawn
+// both views answer call(name, arg) (a function of the page code) and close()
+const NOISE = /GPU stall|swiftshader|Automatic fallback|GL Driver Message|WebGL: too many errors|THREE\.WebGLRenderer: KHR_parallel_shader_compile/i;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+async function browserView(dumpDir, errors, ignored) {
+  const server = http.createServer((req, res) => {
+    const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (req.method === 'POST' && u.startsWith('/__out/')) {
+      const name = path.basename(u), parts = [];
+      req.on('data', (d) => parts.push(d));
+      req.on('end', () => { fs.writeFileSync(path.join(out, name), Buffer.concat(parts)); res.writeHead(200); res.end('ok'); });
+      return;
+    }
+    if (u === '/' || u === '/index.html') { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(HTML); return; }
+    if (u === '/__tool/page.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); res.end(PAGE); return; }
+    if (u === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    const [base, rel] = u.startsWith('/__dump/') ? [dumpDir, u.slice(8)] : u.startsWith('/__cmp/') && COMPARE ? [COMPARE, u.slice(7)] : [WEB, u.slice(1)];
+    const f = path.join(base, rel);
+    if (!f.startsWith(base + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(f).pipe(res);
+  });
+  await new Promise((r) => server.listen(+(args.port || 0), '127.0.0.1', r));
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-accelerated-2d-canvas'] });
+  const close = async () => { await browser.close().catch(() => null); server.close(); };
+  try {
+    const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    page.on('console', (m) => { const s = m.text(); if (m.type() !== 'error' && m.type() !== 'warning') return; (NOISE.test(s) ? ignored : errors).push(`${m.type()}: ${s}`.slice(0, 1200)); });
+    page.on('pageerror', (e) => errors.push('pageerror: ' + (e && e.stack || e)));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(() => window.__ready === true, null, { timeout: 120000 });
+    return { call: (name, arg) => page.evaluate(([n, a]) => window[n](a), [name, arg]), sheet: (o) => page.evaluate((x) => window.__sheet(x), o), gone: () => page.isClosed(), close };
+  } catch (e) { await close(); throw e; }
+}
+
+// the same page code in this process: the web modules through Node's module hooks, the mesher in worker threads, a DOM as
+// far as the world, the sky and the hub ask of one (its canvases know solid rectangles, which is what the motes' and the
+// sun's sprites are made of; text and strokes stay blank)
+const MODULE_HOOKS = (web, reg, toUrl) => {
+  const base = toUrl(web).href;
+  reg({
+    resolve(s, c, next) {
+      if (s === 'three') return { url: base + '/lib/three.module.min.js', shortCircuit: true, format: 'module' };
+      if (/^\/(js|lib)\//.test(s)) return { url: base + s, shortCircuit: true, format: 'module' };
+      return next(s, c);
+    },
+    load(u, c, next) { return u.startsWith(base + '/') ? next(u, { ...c, format: 'module' }) : next(u, c); },
+  });
+};
+const WORKER_SRC = `const { parentPort, workerData } = require('node:worker_threads');
+(${MODULE_HOOKS})(workerData.web, require('node:module').registerHooks, require('node:url').pathToFileURL);
+const early = [];
+globalThis.self = { postMessage: (m, t) => parentPort.postMessage(m, t) };
+parentPort.on('message', (m) => { if (self.onmessage) self.onmessage({ data: m }); else early.push(m); });
+import(workerData.url).then(() => { for (const m of early.splice(0)) self.onmessage({ data: m }); });`;
+function writePng(file, w, h, px) {                  // (px: RGBA, bottom row first, as readPixels gives it)
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0, o = 0; y < h; y++) { o++; for (let i = (h - 1 - y) * w * 4, e = i + w * 4; i < e; i += 4) { raw[o++] = px[i]; raw[o++] = px[i + 1]; raw[o++] = px[i + 2]; } }
+  const chunk = (type, d) => { const l = Buffer.alloc(4), td = Buffer.concat([Buffer.from(type), d]), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(zlib.crc32(td) >>> 0); return Buffer.concat([l, td, c]); };
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw, { level: 3 })), chunk('IEND', Buffer.alloc(0))]));
+}
+const SHEET_PY = String.raw`
+import json, os, sys
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    sys.exit(3)
+o = json.load(sys.stdin)
+TW, TH, cols, cells = o["TW"], o["TH"], o["cols"], o["cells"]
+pad, lab, top = 6, 34, 30
+rows = -(-len(cells) // cols)
+im = Image.new("RGB", (cols * (TW + pad) + pad, top + rows * (TH + lab + pad) + pad), (22, 24, 26))
+d = ImageDraw.Draw(im)
+def font(n):
+    try:
+        return ImageFont.truetype("DejaVuSans.ttf", n)
+    except OSError:
+        return ImageFont.load_default()
+f15, f13, f12 = font(15), font(13), font(11)
+d.text((pad, 7), o["title"], fill=(232, 230, 216), font=f15)
+for i, c in enumerate(cells):
+    x, y = pad + (i % cols) * (TW + pad), top + (i // cols) * (TH + lab + pad)
+    if c.get("path") and os.path.exists(c["path"]):
+        im.paste(Image.open(c["path"]).convert("RGB").resize((TW, TH), Image.LANCZOS), (x, y))
+    bad = c.get("bad")
+    d.text((x + 2, y + TH + 2), c["label"], fill=(255, 138, 122) if bad else (240, 230, 176), font=f13)
+    d.text((x + 2, y + TH + 18), c.get("sub") or "", fill=(255, 138, 122) if bad else (168, 176, 168), font=f12)
+im.save(o["file"], quality=90)
+`;
+async function nativeView(dumpDir, errors) {
+  for (const f of ['webgl2.mjs']) if (!fs.existsSync(path.join(NATIVE, f))) fail(`--native ${NATIVE}: no ${f} there`);
+  const { makeCanvas } = await import(pathToFileURL(path.join(NATIVE, 'webgl2.mjs')).href);
+  const { canvas, gl } = await makeCanvas(W, H);
+  const colour = (s) => {
+    const m = /^#([0-9a-f]{3,8})$/i.exec(s), n = /^rgba?\(([^)]*)\)$/i.exec(s);
+    if (m) { const h = m[1].length < 6 ? [...m[1]].map((c) => c + c).join('') : m[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).concat(1); }
+    if (n) { const v = n[1].split(',').map(Number); return [v[0], v[1], v[2], v[3] === undefined ? 1 : v[3]]; }
+    return null;
+  };
+  class Ctx {
+    constructor(c) { this.canvas = c; this.fillStyle = '#000'; }
+    fillRect(x, y, w, h) {
+      const c = typeof this.fillStyle === 'string' ? colour(this.fillStyle) : null, C = this.canvas, d = C._pixels();
+      if (!c || !c[3]) return;
+      for (let j = Math.max(0, Math.round(y)); j < Math.min(C.height, Math.round(y + h)); j++) for (let i = Math.max(0, Math.round(x)); i < Math.min(C.width, Math.round(x + w)); i++) {
+        const k = (j * C.width + i) * 4, a0 = d[k + 3] / 255, a = c[3] + a0 * (1 - c[3]);
+        for (let q = 0; q < 3; q++) d[k + q] = Math.round((c[q] * c[3] + d[k + q] * a0 * (1 - c[3])) / a);
+        d[k + 3] = Math.round(a * 255);
+      }
+    }
+    clearRect() { this.canvas._pixels().fill(0); }
+    measureText(s) { return { width: String(s).length * 7 }; }
+    getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+    createImageData(w, h) { return this.getImageData(0, 0, w, h); }
+    createRadialGradient() { return { addColorStop() {} }; }
+    createLinearGradient() { return { addColorStop() {} }; }
+  }
+  for (const n of ['save', 'restore', 'translate', 'rotate', 'scale', 'setTransform', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'quadraticCurveTo', 'bezierCurveTo', 'fill', 'stroke', 'clip', 'fillText', 'strokeText', 'strokeRect', 'drawImage', 'putImageData', 'setLineDash']) Ctx.prototype[n] = function () {};
+  class El {
+    constructor(tag) { this.tagName = String(tag).toUpperCase(); this.style = {}; this.children = []; this.dataset = {}; this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false }; if (tag === 'canvas') { this.width = 300; this.height = 150; } }
+    getContext(k) { return k === '2d' ? (this._c = this._c || new Ctx(this)) : null; }
+    _pixels() { const n = this.width * this.height * 4; if (!this._d || this._d.length !== n) this._d = new Uint8Array(n); return this._d; }
+    appendChild(c) { this.children.push(c); return c; }
+    getBoundingClientRect() { return { left: 0, top: 0, width: 0, height: 0 }; }
+    getAttribute() { return null; } querySelector() { return null; } querySelectorAll() { return []; }
+  }
+  for (const n of ['append', 'remove', 'removeChild', 'addEventListener', 'removeEventListener', 'setAttribute', 'removeAttribute']) El.prototype[n] = function () {};
+  let s = 1;
+  const g = globalThis;
+  const kept = new Map();
+  Object.assign(g, {
+    window: g, innerWidth: W, innerHeight: H, devicePixelRatio: 1, HTMLElement: El, Image: class {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, addEventListener() {}, removeEventListener() {},
+    location: { href: 'http://local/', host: 'local', protocol: 'http:', search: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    localStorage: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) },
+    document: { createElement: (t) => new El(t), createElementNS: (n, t) => new El(t), getElementById: (k) => (k === 'g' ? canvas : null), body: new El('body'), head: new El('head'), documentElement: new El('html'), addEventListener() {}, removeEventListener() {},
+      querySelector: () => null, querySelectorAll: () => [], fonts: { ready: Promise.resolve(), load: async () => [] } },
+    Worker: class {
+      constructor(url) {
+        this.w = new NodeWorker(WORKER_SRC, { eval: true, workerData: { web: WEB, url: String(url) } });
+        this.w.on('message', (d) => this.onmessage && this.onmessage({ data: d }));
+        this.w.on('error', (e) => { errors.push('mesher worker: ' + (e && e.stack || e)); if (this.onerror) this.onerror(e); });
+        this.w.unref();
+      }
+      postMessage(m, transfer) { this.w.postMessage(m, transfer); }
+      terminate() { this.w.terminate(); }
+    },
+    __seed: (n) => { s = (n >>> 0) || 1; },
+    __IO: {
+      json: async (n) => JSON.parse(fs.readFileSync(path.join(dumpDir, n), 'utf8')),
+      bin: async (n) => { const b = fs.readFileSync(path.join(dumpDir, n)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); },
+      save: async (name, cv, px, w, h) => writePng(path.join(out, name + '.png'), w, h, px),
+    },
+  });
+  Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  canvas.getContext = () => gl;
+  for (const [k, lv] of [['warn', 'warning'], ['error', 'error']]) console[k] = (...a) => { const x = a.map((v) => (v && v.stack) || String(v)).join(' '); if (!NOISE.test(x)) errors.push(`${lv}: ${x}`.slice(0, 1200)); };
+  MODULE_HOOKS(WEB, registerHooks, pathToFileURL);
+  await import('data:text/javascript;base64,' + Buffer.from(PAGE).toString('base64'));
+  let noSheets = false;
+  const sheet = async (o) => {
+    if (noSheets) return null;
+    const cells = o.cells.map((c) => ({ ...c, path: c.url ? path.join(COMPARE, path.basename(c.url)) : path.join(out, c.img + '.png') }));
+    const r = spawnSync('python3', ['-B', '-c', SHEET_PY], { input: JSON.stringify({ ...o, cells, file: path.join(out, o.file), TW: 480, TH: Math.round(480 * H / W) }), encoding: 'utf8' });
+    if (r.status !== 0) { noSheets = true; console.log('no contact sheets here: ' + (r.status === 3 ? 'Python has no PIL' : (r.stderr || '').slice(-400)) + ' (index.html shows every shot)'); }
+    return null;
+  };
+  return { call: (name, arg) => g[name](arg), sheet, gone: () => false, close: async () => {} };
+}
+
+// ---------------------------------------------------------------------------------------------- the run
+const WEB = path.join(ROOT, 'web');
+async function main() {
+  let t = Date.now();
+  const dump = hiveDump();
+  lap('dump', t);
+  if (args['dump-only']) { console.log(`dump: ${dump.dir}${dump.cached ? ' (cached)' : ` (${timing.dump} s)`}`); return; }
+  const meta = JSON.parse(fs.readFileSync(path.join(dump.dir, 'meta.json'), 'utf8'));
+  const shots = chosen(meta.plan);
+  if (!shots.length) fail('nothing to draw');
+  const modules = args['no-halls'] ? [] : [{ key: 'halls', file: 'halls.js', names: ['Halls'] }, { key: 'hallsGreat', file: 'halls_great.js', names: ['GreatHalls', 'HallsGreat'] }]
+    .filter((m) => fs.existsSync(path.join(WEB, 'js', 'hollow', m.file)));
+  const errors = [], ignored = [];
+  t = Date.now();
+  const view = NATIVE ? await nativeView(dump.dir, errors) : await browserView(dump.dir, errors, ignored);
+  lap('open', t);
+  const report = { tool: TOOL, root: ROOT, size: SIZE, doctrine: DOCTRINE, seed: SEED, rot: ROT, mood: MOOD, quality: QUALITY, drawn: NATIVE ? 'node' : 'browser', res: [W, H], hive: meta.hive, budget: BUDGET, shots: [] };
+  let init = null, broken = false;
+  try {
+    t = Date.now();
+    init = await view.call('__init', { W, H, TW: 480, TH: Math.round(480 * H / W), mood: MOOD, quality: QUALITY, modules });
+    lap('init', t);
+    console.log(`${meta.hive.name}: ${SIZE} ${DOCTRINE} ${SEED}${dump.cached ? ' (dump cached)' : ` (dump ${timing.dump} s)`}, architecture: ${init.parts.join(', ') || 'none'}; ${shots.length} shots`);
+    if (shots.length > 8) await view.call('__prefetch');
+    for (const [i, s] of shots.entries()) {
+      const rec = { name: s.name, deck: s.deck, hall: s.hall, title: s.title, view: s.view };
+      const t1 = Date.now();
+      try {
+        Object.assign(rec, await view.call('__shot', s));
+        rec.seconds = +((Date.now() - t1) / 1000).toFixed(2);
+        rec.over = [];
+        if (rec.arch.draws > BUDGET.draws) rec.over.push(`${rec.arch.draws} draws of ${BUDGET.draws}`);
+        if (rec.arch.tris > BUDGET.tris) rec.over.push(`${Math.round(rec.arch.tris / 1000)}k triangles of ${Math.round(BUDGET.tris / 1000)}k`);
+        console.log(`${s.name}  ${rec.seconds}s  luma ${rec.luma.mean.toFixed(3)} (${rec.luma.p5.toFixed(2)}..${rec.luma.p95.toFixed(2)})  ${rec.draws} draws ${Math.round(rec.tris / 1000)}k tris` +
+          `${init.parts.length ? `  halls ${rec.arch.draws} draws ${Math.round(rec.arch.tris / 1000)}k tris` : ''}${rec.over.length ? '  OVER BUDGET: ' + rec.over.join(', ') : ''}${rec.notes.length ? '  (' + rec.notes.join('; ') + ')' : ''}`);
+      } catch (e) {
+        rec.error = String(e && e.message || e).slice(0, 600);
+        console.log(`${s.name}: ${rec.error}`);
+        errors.push(`${s.name}: ${rec.error}`);
+        if (view.gone()) { broken = true; report.shots.push(rec); break; }
+      }
+      if (i === 0) timing.first = +((Date.now() - T0) / 1000).toFixed(2);
+      report.shots.push(rec);
+    }
+    report.shaderErrors = await view.call('__shaderErrors');
+    // ---- the sheets
+    t = Date.now();
+    const before = COMPARE && fs.existsSync(path.join(COMPARE, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : null;
+    const old = new Map(((before && before.shots) || []).map((r) => [r.name, r]));
+    report.sheets = [];
+    const line = (r) => (r.error ? r.error : `luma ${r.luma.mean.toFixed(3)} (${r.luma.p5.toFixed(2)}..${r.luma.p95.toFixed(2)})  ${r.draws} draws ${Math.round(r.tris / 1000)}k${init.parts.length ? `, halls ${r.arch.draws} / ${Math.round(r.arch.tris / 1000)}k` : ''}`);
+    const head = `${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`;
+    for (const d of [1, 2, 3]) {
+      const list = report.shots.filter((r) => r.deck === d);
+      if (!list.length) continue;
+      const cells = list.map((r) => ({ img: r.name, label: r.name, sub: line(r), bad: !!r.error || (r.over || []).length > 0 }));
+      report.sheets.push(`sheet_deck${d}.jpg`);
+      await view.sheet({ file: `sheet_deck${d}.jpg`, title: `deck ${d} - ${head}`, cells, cols: Math.min(4, cells.length) });
+      if (!COMPARE) continue;
+      const pairs = list.flatMap((r) => { const b = old.get(r.name); return [{ url: `/__cmp/${r.name}.png`, label: r.name + ' before', sub: b && b.luma ? line(Object.assign({ arch: { draws: 0, tris: 0 } }, b)) : '' }, { img: r.name, label: r.name + ' after', sub: line(r), bad: !!r.error || (r.over || []).length > 0 }]; });
+      report.sheets.push(`sheet_compare_deck${d}.jpg`);
+      await view.sheet({ file: `sheet_compare_deck${d}.jpg`, title: `deck ${d}, before | after - ${head}`, cells: pairs, cols: pairs.length > 4 ? 4 : 2 });
+    }
+    lap('sheets', t);
+  } finally {
+    await view.close();
+  }
+  lap('all', T0);
+  report.init = init; report.timing = timing; report.errors = [...new Set(errors)]; report.ignored = [...new Set(ignored)].slice(0, 10);
+  const ok = report.shots.filter((r) => r.luma), mean = ok.length ? ok.reduce((a, r) => a + r.luma.mean, 0) / ok.length : 0;
+  report.verts = ok.length ? Math.max(...ok.map((r) => r.arch.verts)) : 0;
+  report.programs = ok.length ? Math.max(...ok.map((r) => r.programs)) : 0;
+  report.meanLuma = +mean.toFixed(4);
+  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><meta charset="utf-8"><title>${esc(SIZE + ' ' + DOCTRINE + ' ' + SEED)}</title><style>body{background:#16181a;color:#ddd;font:14px sans-serif}figure{display:inline-block;margin:6px;width:620px}img{width:100%}.bad{color:#ff8a7a}</style>
+<h1>${esc(`${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`)}</h1><p>mean luma ${report.meanLuma}; ${report.errors.length} browser errors; ${esc(JSON.stringify(timing))}</p>
+${report.errors.map((e) => `<pre class="bad">${esc(e)}</pre>`).join('')}${report.shots.map((r) => `<figure><img src="${r.name}.png" loading="lazy"><figcaption${(r.over || []).length || r.error ? ' class="bad"' : ''}>${esc(r.name)} - ${esc(r.title)}<br>${esc(r.error || `luma ${r.luma.mean} (${r.luma.p5}..${r.luma.p95}), ${r.draws} draws, ${r.tris} triangles, halls ${r.arch.draws} / ${r.arch.tris}; ${(r.over || []).join(', ')} ${r.notes.join('; ')}`)}</figcaption></figure>`).join('\n')}`);
+  const over = report.shots.some((r) => (r.over || []).length);
+  console.log(`${ok.length} of ${shots.length} shots, mean luma ${mean.toFixed(3)}, ${report.programs} programs in all, ${report.errors.length} browser errors, ${(report.shaderErrors || []).length} shader errors; ${timing.all} s (first shot at ${timing.first} s): ${JSON.stringify(timing)}`);
+  for (const s of report.sheets || []) console.log('sheet: ' + path.join(out, s));
+  for (const e of report.errors.slice(0, 12)) console.log('FAIL browser: ' + e.split('\n')[0]);
+  for (const e of (report.shaderErrors || []).slice(0, 4)) console.log('FAIL shader: ' + e.slice(0, 400));
+  process.exit((report.shaderErrors || []).length || over ? 2 : report.errors.length || broken || ok.length < shots.length ? 1 : 0);
+}
+main().catch((e) => { console.error(e && e.stack || e); process.exit(1); });

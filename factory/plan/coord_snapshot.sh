@@ -5,7 +5,7 @@ set -eu
 S=${HRUN_S:-/tmp/claude-0/s/700943689241/scratchpad}; F=$S/factory; OUT=$1
 WJ=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/workflows
 rm -rf "$OUT"; mkdir -p "$OUT/factory"
-EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv)$|^runs/devkit/(scratch/[a-z]+/[^/]+\.log|pictures/[^/]+\.jpg)$'
+EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv|cc)$|^runs/devkit/(scratch/[a-z]+/[^/]+\.log|pictures/[^/]+\.jpg)$'
 cd "$F"
 {
   find runs -maxdepth 1 -type f || true
@@ -19,10 +19,11 @@ cd "$F"
   find runs/devkit -type f ! -path '*/scratch/*' || true
   find runs/devkit/scratch -mindepth 2 -maxdepth 2 -type f -size -200k || true      # the small proofs the handbook and LESSONS.md name (no staged trees)
   find runs -mindepth 3 -maxdepth 7 -type f -path 'runs/d[1-7]-*/draft/*' || true
+  for d in runs/agents runs/halls; do if [ -d $d ]; then find $d -type f ! -name '*.png' ! -name '*.jpg' || true; fi; done      # the main machine's direct agents (tools/agents_state.py) and the halls team's notes and tools
   find plan -type f ! -path 'plan/plan_gen/*' || true
   find . -maxdepth 1 -type f \( -name 'architecture_brief.md' -o -name 'map_*.md' \) -printf '%P\n' || true
   find design -type f || true      # the design documents too: the build farm's machines have no other copy at this path (Dec 23)
-} | sort -u | grep -E "$EXT|/hrun$|/STATUS.md$|backup.log$|/FIXTURE_READY$|/prio.txt$" | grep -v '__pycache__' | while read -r f; do
+} | sort -u | grep -E "$EXT|/hrun$|/TOOL_READY$|/STATUS.md$|backup.log$|/FIXTURE_READY$|/prio.txt$" | grep -v '__pycache__' | while read -r f; do
   z=$(stat -c %s "$f" 2>/dev/null) || continue
   [ "$z" -le 1048576 ] || continue
   mkdir -p "$OUT/factory/$(dirname "$f")"; cp "$f" "$OUT/factory/$f" 2>/dev/null || true      # (a file that has just gone is no reason to lose all that follow)

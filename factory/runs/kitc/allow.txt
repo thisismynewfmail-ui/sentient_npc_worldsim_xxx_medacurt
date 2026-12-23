@@ -32,6 +32,9 @@ tests/test_hollow_decks.py
 sentient/world/chunk.py
 sentient/hollow/devices.py
 tests/test_hollow_framework2.py
+tests/test_hollow_saves.py
 # 6: a stand-in walks at the pace her machine gives; a pose's `shut` for the live face too
 web/js/hollow/standins.js
 web/js/hollow/poses.js
+# needs 5: an eased flow under a clock (the tubes to a carried place, the gland, the tanks)
+web/js/hollow/tether.js

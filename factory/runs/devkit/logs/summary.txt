@@ -76,3 +76,5 @@ devkit node rc=0 68s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory
 devkit test_hollow_people rc=0 78s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/115356_5198_test_hollow_people.log
 devkit test_hollow_factory_client rc=1 33s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/115356_5193_test_hollow_factory_client.log
 devkit drafts rc=0 158s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/120918_31906_drafts.log
+devkit heapbase rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11711_heapbase.log
+devkit run rc=1 13s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125710_10261_run.log

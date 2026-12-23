@@ -129,6 +129,7 @@ def main():
         if (a and i not in a) or (not a and not mine(i)): continue
         where = d.pop("dir"); b = f"fp/{i}-r2" if d["post"] and git("rev-parse", "-q", "--verify", f"fp/{i}-r2") else f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"
         d["branch"] = b; d["head"] = git("rev-parse", "-q", "--verify", b)
+        if not d["post"] and git("log", "-1", "--merges", "--format=%H", f"--grep=^Merge fp/{i} into factory", "factory"): d["now"] = "in the trunk"
         d["uncommitted"] = len([l for l in subprocess.run(["git", "-C", w, "status", "--porcelain"], capture_output=True, text=True, timeout=60).stdout.splitlines() if ".pyc" not in l]) if os.path.isdir(w) else 0
         d["as_of"] = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
         if "--write" in sys.argv and os.path.isdir(f"{F}/runs/{i}") and d["head"]:

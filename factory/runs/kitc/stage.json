@@ -10,15 +10,15 @@
   }
  },
  "id": "kitc",
- "run": "wf_c6c11ffc-729",
- "started": "2026-12-23T09:50:22.602Z",
+ "run": "wf_1974a3c5-11c",
+ "started": "2026-12-23T12:53:26.173Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a8145558c8024f04f",
+   "afa6683ebde94b2bc",
    "open",
    null
   ]
@@ -27,5 +27,5 @@
  "branch": "fp/kitc",
  "head": "198c90876dc001471f06959c459c988f0764fa92",
  "uncommitted": 19,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T12:53Z"
 }

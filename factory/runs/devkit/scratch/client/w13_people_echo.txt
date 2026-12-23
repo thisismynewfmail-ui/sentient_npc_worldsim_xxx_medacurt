@@ -1,1 +1,0 @@
-devkit test_hollow_people rc=0 78s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/115356_5198_test_hollow_people.log
