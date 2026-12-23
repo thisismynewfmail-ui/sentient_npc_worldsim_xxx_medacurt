@@ -3139,6 +3139,11 @@ export class DeviceVisuals {
     this._valI = 0;                    // the next device _validate looks at
     this._sndT = 0;
     this._errs = new Map();
+    this._stood = new Map();           // kind -> whether a model of it stands (true) or failed to be built (false)
+    this._sockStand = false;           // something stands on the sockets that is no device (a tank)
+    this._bared = new Set();           // the block ids the world was told not to draw
+    this._bareT = -1;                  // seconds till the world is told what changed (< 0: nothing did)
+    this.sockChunks = new Set();       // the chunks ('cx,cz') that hold sockets
     this.disposed = false;
     this._occ = new Map();             // anchor key -> the people held there (this frame: a list stamped with the frame)
     this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
@@ -3193,19 +3198,47 @@ export class DeviceVisuals {
     this._compile();
   }
 
-  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet
+  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet, the sockets
   _ids() {
     const reg = (this.game.reg && this.game.reg.blocks) || [];
     this.kindOf = new Map();
     this.cls = new Uint8Array(Math.max(1, reg.length));
-    this.beltId = this.gulletId = -1;
+    this.beltId = this.gulletId = this.socketId = -1;
     reg.forEach((b, i) => {
       if (!b || typeof b.name !== 'string') return;
       if (b.name.startsWith('hdev_') && has(KIND, b.name.slice(5))) { this.kindOf.set(i, b.name.slice(5)); this.cls[i] = 1; }
       else if (b.name === 'hollow_belt') { this.beltId = i; this.cls[i] = 2; }
       else if (b.name === 'hollow_gullet') { this.gulletId = i; this.cls[i] = 3; }
+      else if (b.name === 'hollow_socket') { this.socketId = i; this.cls[i] = 4; }
     });
   }
+
+  // ---- the factory's own blocks under the models (the registry's `bare`: a factory kind's anchor, the sockets of its further
+  // places, consoles and steps, and of a tank's bay). The model is the whole machine there, so the chunk mesher leaves them out
+  // (world.js setBare) - once a model of the kind stands: until its first is built the blocks are drawn, and again when a build
+  // fails; a placeholder never hides its block. A machine is never invisible. (The blocks stay what they are: in the way, to be
+  // picked, outlined and broken.) What changes is told to the world a moment later, all at once
+  _stands(kind, ok) {
+    const K = KIND[kind];
+    if (!K || K.stub || this._stood.get(kind) === ok) return;
+    this._stood.set(kind, ok);
+    if (this._bareT < 0) this._bareT = 0.25;
+  }
+  socketsStand() { if (!this._sockStand) { this._sockStand = true; if (this._bareT < 0) this._bareT = 0.25; } }
+  _bareBlocks(none = false) {
+    this._bareT = -1;
+    const w = this.game.world, reg = (this.game.reg && this.game.reg.blocks) || [], ids = new Set(), keys = new Set();
+    if (!w || typeof w.setBare !== 'function') return;
+    let sock = this._sockStand;
+    if (!none) this.kindOf.forEach((kind, id) => { if (reg[id] && reg[id].bare && this._stood.get(kind)) { ids.add(id); sock = true; } });
+    if (!none && sock && this.socketId > 0 && reg[this.socketId].bare) ids.add(this.socketId);
+    if (ids.size === this._bared.size) { let same = true; for (const id of ids) if (!this._bared.has(id)) same = false; if (same) return; }
+    for (const dev of this._list) { const id = this._anchorId(dev.kind); if (ids.has(id) !== this._bared.has(id)) keys.add(dev.ck); }
+    if (ids.has(this.socketId) !== this._bared.has(this.socketId)) for (const k of this.sockChunks) keys.add(k);
+    this._bared = ids;
+    w.setBare(ids, keys);
+  }
+  _anchorId(kind) { for (const [id, k] of this.kindOf) if (k === kind) return id; return -1; }
 
   // ---------------------------------------------------------------------------------------------- shared assets
   _makeShared() {
@@ -3530,6 +3563,7 @@ export class DeviceVisuals {
           if (!dev.fSet) this._place(dev);
         } else if (cl === 2) belts.push([x, y, z, c.meta[i] & 3]);
         else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
+        else if (cl === 4) this.sockChunks.add(c.cx + ',' + c.cz);
       }
       this._setBelts(c.cx, c.cz, belts);
     } catch (err) { this._fail('chunk', err); }
@@ -3541,6 +3575,7 @@ export class DeviceVisuals {
     try {
       const cl = this.cls[id] || 0, co = this.cls[old] || 0, key = x + ',' + y + ',' + z;
       if (cl === 2 || co === 2) this._beltsDirty(x >> 4, z >> 4);
+      if (cl === 4) this.sockChunks.add((x >> 4) + ',' + (z >> 4));
       if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
       else if (this.gullets.has(key)) this._removeGullet(key);
       if (cl === 1) {
@@ -3760,6 +3795,7 @@ export class DeviceVisuals {
     for (let i = 0; i < L.length; i++) { try { this._scan(L[i], f, cam); } catch (err) { this._fail('device ' + L[i].kind, err); } }
     // 2. builds within the budget, nearest first (and one kind merged ahead of need on a fast frame)
     try { this._builds(f); } catch (err) { this._fail('build', err); }
+    if (this._bareT >= 0 && (this._bareT -= f.dt0) < 0) { try { this._bareBlocks(); } catch (err) { this._fail('bare blocks', err); } }
     // 3. each built device
     for (let i = 0; i < L.length; i++) {
       const dev = L[i];
@@ -4007,7 +4043,8 @@ export class DeviceVisuals {
       if (!this._blockOk(dev)) continue;
       const cold = !this._kgeo[dev.kv];
       if (cold && n > 0) continue;                                         // (next frame: a merge counts double)
-      this._buildVis(dev);
+      try { this._buildVis(dev); } catch (err) { this._stands(dev.kind, false); throw err; }
+      this._stands(dev.kind, true);
       made++;
       n += cold ? 2 : 1;
       if (cold) this._coldBuilt = true;
@@ -4778,6 +4815,7 @@ export class DeviceVisuals {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    try { this._bareBlocks(true); } catch (e) { /* the world gone with it */ }
     try { if (this._offChunk) this._offChunk(); } catch (e) { /* gone */ }
     const w = this.game.world;
     if (w && w.listeners) { const i = w.listeners.indexOf(this._onBlock); if (i >= 0) w.listeners.splice(i, 1); }
