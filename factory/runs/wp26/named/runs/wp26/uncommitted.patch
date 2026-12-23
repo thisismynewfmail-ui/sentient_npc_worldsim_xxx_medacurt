@@ -1,0 +1,45 @@
+diff --git a/web/js/hollow/chores.js b/web/js/hollow/chores.js
+index cae34fce..cebc070c 100644
+--- a/web/js/hollow/chores.js
++++ b/web/js/hollow/chores.js
+@@ -99,7 +99,7 @@ const TOOL_LEN = { wand: 0.33, hook: 0.3, scraper: 0.25 };
+ // (T.face: the device's near face) + FACE_GAP short of the point, along the way to it, and NEAR_FACE + FACE_GAP from the
+ // middle of the chore's anchor cell; with less than WORK_MIN of room there (or the point not ahead, or no face given), it
+ // is watched. NEAR_FACE: the near face of a block about its middle (person.js's anchor fallback gives it as its face).
+-// FACE_GAP: past the furthest a hand gets beyond its point - a style's swing (a crank's 0.07) and the hand itself past where it
++// FACE_GAP: past the furthest a hand gets beyond its point - a style's swing (a lever's 0.05, a crank's 0.04) and the hand itself past where it
+ // is sent (the grip lies beyond the wrist; a long tool's tip a little past its point)
+ export const NEAR_FACE = 0.5, FACE_GAP = 0.15;
+ const WORK_ARM = 0.5, WORK_MIN = 0.2, CRATE_MIN = 0.45, TOOL_MIN = 0.45;   // (a crate takes more room before the unit's own trunk, a long tool before its shoulder)
+@@ -297,8 +297,8 @@ function stylePose(style) {
+     case 'valve': {
+       // hand over hand round a wheel facing it (its rim 0.17 m out): both hands turn it together, back and forth
+       const a = 0.45 * s2, r = 0.17;
+-      H.rf = f - 0.02; H.ru = u + r * Math.sin(a); H.rs = sd + r * Math.cos(a);
+-      H.lf = f - 0.02; H.lu = u + r * Math.sin(a + Math.PI); H.ls = sd + r * Math.cos(a + Math.PI);
++      two(f, u, sd, r * Math.cos(a), -0.02, 0);
++      H.ru += r * Math.sin(a); H.lu -= r * Math.sin(a);
+       H.lean = 0.12; H.hx = 0.2;
+       break;
+     }
+@@ -384,7 +384,7 @@ function stylePose(style) {
+     }
+     case 'crank': {
+       // a hand circling a handle (0.7 Hz); the left braced
+-      H.rf = f + 0.07 * Math.cos(TAU * k); H.ru = u + 0.11 * s2; H.rs = sd;
++      H.rf = f - 0.02 + 0.06 * Math.cos(TAU * k); H.ru = u + 0.11 * s2; H.rs = sd;
+       H.nL = 2; H.lean = 0.12; H.hx = 0.25;
+       break;
+     }
+@@ -977,8 +977,10 @@ export function choreArms(m, c, dt, o, on, swap, yaw, wp) {
+     // ... pulled toward its angles on the way (hanging, folded, the style's own at the work), from those it had
+     const mid = draw || tall ? MID_HIGH : tl > 0 ? MID_TOOL : MID_HAND, hb = tall ? 1 : ease(Math.abs(st[U] - hang) / 0.35), xb = ease(st[X]), ab = st[AGE] < 0.25 && !snap ? ease(st[AGE] / 0.25) : 1;
+     if (R) over = hb > xb ? hb : xb;
++    // (a bare hand that goes up past the shoulder: the elbow comes forward before it, or the arm is left folded behind)
++    const ov = tl > 0 || draw || pu < HV[1] ? 0 : ease((st[U] - HV[1] + 0.35) / 0.3);
+     for (let a = 0; a < 4; a++) {
+-      const g = a === 1 || a === 2 ? sg : 1, r = QR[a], v = r + (g * mid[a] - r) * hb, e = v + (g * nom[a] - v) * xb;
++      const g = a === 1 || a === 2 ? sg : 1, r = QR[a], v = r + (g * (mid[a] + (MID_HIGH[a] - mid[a]) * ov) - r) * hb, e = v + (g * nom[a] - v) * xb;
+       Q0[a] = q1[a] + (e - q1[a]) * ab;
+       LO_A[a] = R ? LO_R[a] : LO_L[a]; HI_A[a] = R ? HI_R[a] : HI_L[a];
+     }

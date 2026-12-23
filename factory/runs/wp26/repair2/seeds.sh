@@ -1,0 +1,3 @@
+#!/bin/bash
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2; export PYTHONDONTWRITEBYTECODE=1
+for s in ${1:-1 2 3 4 5 6 7 8}; do sed "s/let r = 20261223/let r = $s/; s/^let nth = 0/let nth = $((s%4))/; s/^ROOT = .*/ROOT = '${PWD//\//\\/}'/; s/^const CLOCKS = .*/const CLOCKS = [$((s*7%10)).1, $((s*3%10)).7, $((s%10)).35, $((s*9%10)).9];/" tests/test_hollow_chores.py > $R/seed.py; echo "seed $s"; python3 -B $R/seed.py | grep "FAIL\|passed" | sed "s/ - .*allowed)/../; s/: nothing more than.*back/../" | cut -c1-330; done

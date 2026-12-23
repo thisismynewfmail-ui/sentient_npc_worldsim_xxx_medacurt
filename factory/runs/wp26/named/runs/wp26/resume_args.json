@@ -1,0 +1,22 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp26",
+   "title": "WP-26 Chores, fx and sound (CLIENT, I-D)",
+   "notes": true,
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": [
+     {
+      "repair": true,
+      "verdict": "FAIL"
+     }
+    ]
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKMBhcQiYSdk3ANnnRV"
+}

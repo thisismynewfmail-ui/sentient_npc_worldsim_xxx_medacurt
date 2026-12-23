@@ -1,0 +1,40 @@
+{
+  "commits": [
+    "b3c2875 The Hollow at work: chores.js (styles, jobs, a reaching solver) and person.js poses a chore",
+    "12c956d The factory's sounds and generic effects: audio.js helpers, fx.js kinds, the landmarks",
+    "f3008dd tests/test_hollow_chores.py: the Hollow at work, the landmarks, the called walk, the hem",
+    "0924df4 chores.js: the unit's eyes on its work",
+    "3d2322d fx.js: the grown device's husk described without the banned word",
+    "6c686ba audio.js: no sound for a loudness a sound card cannot take"
+  ],
+  "summary": "WP-26 is done on fp/wp26: 6 signed commits on base 380301b, which is still factory's head, so it merges as a fast-forward. New import-free web/js/hollow/chores.js has the 17 CLIENT 7.2 styles, their cycles, the hive's tools and 43 jobs with their own styles and props (collect/sort/goods lift, haul carries a crate, unjam pulls a lever, crack scrapes, inspect probes, cut reaches up with a hook). Unknown jobs fall back to today's work. A small damped least-squares solver per arm (counting the torso tilt, the tool's length and the caste's hunch) puts the hands within 0.35 m of the service point for all 9 castes; the worst steady error is 0.225 m. The head looks at the work, the legs stay together, and nothing is allocated per call (11.5 B a call once optimised). person.js poses a unit at work from s.tendT, or from the anchor of s.tend where no device answers. It shows the props (setTool for wand/hook/scraper/canister/crate, setHeld for items) and publishes model.chore so a device's frame can time its reaction. It also draws the called walk of audit 2 #5 (steps x0.7, arms close, head bowed, lids at 0.6) and adopts WP-19's skirt-floor fix with a roll term: on the car's 0.11 m seat the lowest hem is 14-52 mm above the floor. fx.js draws hollow_vent/jam/grow (a chitin husk)/overload (no flash)/flask and sounds all 17 factory effects. An effect on a deck the camera cannot see is heard but not drawn, 9 dB quieter per deck. The landmarks: the nearest Heart within 220 m beats at its tile's bpm, and the nearest Lung breathes through one persistent graph. audio.js has all 20 helpers of CLIENT 8.3 plus hollowWhine, landmarkGain and deckGain, and every primitive now stays silent for a junk loudness. All acceptance suites pass, the people gallery's existing sheets look unchanged, and owncheck is CLEAN.",
+  "acceptance": [
+    {
+      "name": "tests/test_hollow_chores.py (hrun light)",
+      "result": "rc=0, 50 ok, 0 FAIL: all 17 styles x 9 castes (162 runs) finite for 3 s at 30 fps; reaching styles within 0.35 m (worst 0.225 m); unknown jobs fall back (serviceTarget row -> service._ -> middle; anchor fallback 0.174 m); legs together (within 0.02 rad, |hipZ|<=0.08); called gait (swing 0.345 vs 0.512, cadence 4.99 vs 3.49, arms 0.030, head 0.25, lids 0.60); hem on every seat and walking (150 cases, car seat 14.1-51.9 mm above the floor); landmarks (beat gain 0.595, two decks 0.1487, stop silent, freed past 220 m and on dispose); 0 typed arrays and 11.5 B a call"
+    },
+    {
+      "name": "tests/test_hollow_ufo_client.py (hrun light)",
+      "result": "rc=0, 61 ok, 0 FAIL: every factory effect heard (17 kinds), none draws a flash, rings change 0.000 a frame, a hidden-deck effect is heard but not drawn (drawn 0, heard 4); every 8.3 helper heard with a card and silent without one or with a junk loudness; the breath is one 3-node graph freed twice harmlessly; landmarkGain and deckGain laws"
+    },
+    {
+      "name": "tests/test_hollow_people.py with browser half (hrun browser)",
+      "result": "rc=0, 0 failures at head 6c686ba (log 081300); the person's, glow and cloaked programs compile in headless Chromium"
+    },
+    {
+      "name": "people gallery chores sheet read",
+      "result": "read through a scratch renderer (out/wp26/tools/chores_sheet.mjs), because WP-27's gallery has no chores sheet yet: wp26_chores_a/b (every style for Wright/Drone/Cantor reads as its work at the device, heads face the work after fix 0924df4), wp26_tools (wand, scraper, hook, canister, crate, flask), wp26_called (dazed walk; car-seat skirt rests on the floor). WP-27's holds/walk/cradle sheets re-rendered with this person.js look unchanged; console clean"
+    },
+    {
+      "name": "related suites (hrun light)",
+      "result": "rc=0: test_hollow_standins 69 ok, test_hollow_factory_client 59 ok, test_hollow_devices 57 ok, test_hollow_biomech 41 ok, test_client_state 15 ok, test_hollow_words 19 ok"
+    },
+    {
+      "name": "owncheck --base 380301b --head fp/wp26",
+      "result": "CLEAN (6 files); all 6 commits have a gpgsig; worktree clean, no .pyc"
+    }
+  ],
+  "deviations": "1) audio.js has all 20 helpers of CLIENT 8.3's table plus hollowWhine for hollow_hold_noise (8.3 gives no recipe for it); the plan text says 16. 2) The chores sheet was rendered by a scratch tool under the browser lock: the people gallery is WP-27's and has no chores sheet yet. 3) The existing primitives _burst/_tone/_sweep/_voice (and the new _breathOut) now return silently for a non-finite or non-positive gain or a non-finite time instead of passing it to the card (a real card throws). Valid calls are unchanged. 4) Two fx.js comments contained the banned word (to say it was not used); test_hollow_words.py would have failed on them, so they were reworded (3d2322d). 5) WP-19's skirt diff was improved rather than taken verbatim: the per-frame closure is inlined and a hip-roll term R.w*|sin(roll)| added, because without it a 1.50 m woman's gown dipped 7.8 mm below her soles' plane. 6) The device reactions of 7.4, the service rows of 7.3 and the tended-point glow ring live in devices.js and the kind modules, which are not WP-26's files. WP-26 supplies the contract (model.chore via f.tend) and the job styles, so every job reads as its work even with no row.",
+  "blocked": "",
+  "notes": "Residue: (a) Server/WP-23: hooks.snapshot must send tend {k, j, at} with anim 'work' for the whole chore (including a haul's walk) and called: 1 (integration P-5, G-2). At 380301b neither is sent, so the chores and the called walk are not yet visible in a live game. (b) Device packages: thorn 'refill' at 2.4 m and ganglion 'ground' at 2.6 m (CLIENT 7.3) are out of a Wright's reach. Highest point within 0.35 m: Wright 2.15 m by hand / 2.50 m with a wand; Drone 2.00/2.35; Cantor 2.40/2.75. Lower those points or give the unit a step. (c) devices.js/kinds: the 7.4 reactions should read f.tend[i].model.chore (style, k, n, show); a D1 inmost/lung kind must not add a SOUNDING landmark that would beat or breathe a second time beside fx.js's landmarks (hub.fx.lm.ph gives the beat phase). (d) Pre-existing bug, not fixed: in person.js a positive lean tilts the torso BACK. Measured head-to-hips: bend 0.37 m behind the hips (a backbend), vomit 0.30, crouch 0.14, walk 0.08. Changing it would move WP-19's hold and the display stand's poses, so it is left to their owner; chorePose already returns its lean in person.js's convention. (e) WP-27: add a chores sheet to the people gallery. (f) WP-25: fx.js uses hub.hides/deckSteps when present. Known reds were not run (no server change). Files: runs/wp26/report.md, runs/wp26/doc_delta.md (docs/client.md, docs/hollow.md, docs/testing.md, every old text checked at 380301b), out/wp26/sheets/*.png, out/wp26/people/*.png."
+}
