@@ -25,3 +25,7 @@
 - [x] runner green, live=True
 - [x] hall, device, people and panel pictures read; notes in out/d1-inmost/repair/review.md (boxes not ticked)
 - [x] owncheck clean, needs.md, report.md, repair_report.json
+
+## Repair 2
+- [x] floor path, design rate + runner patch, console pictures, live tabs, froth at the cock, light cell, palm rests
+- [x] review.md answered in words (not ticked), needs.md, report.md, repair2_report.json
