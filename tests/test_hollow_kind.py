@@ -1455,6 +1455,559 @@ def blocks():
     return _BLOCKS[0]
 
 
+# ====================================================================== U-E what it makes and what it eats
+# (what keeps a woman as fit as she came, whatever the machine takes: a rate is the row's for a rested one)
+FIT = dict(energy=0.95, hunger=0.15, thirst=0.15, nausea=0.0, temp=37.0, blood_loss=0.0, strain=0.0, hoarse=0.0, plasma=0.0, bone=1.0)
+OWN_FORMULA = ("rhythm", "flow", "temper", "nerve")     # (lines the settle reads from who is there, not from the row's number)
+INTEGRATED = ("power", "heat")                          # (amounts a game hour: added up here as the settle reads them)
+
+
+def amount(bed, res, acc):
+    if res in INTEGRATED:
+        return acc.get(res, 0.0)
+    if res in KS.STOCKS:
+        return bed.gained(res)
+    return bed.made(res) if res in ECO.STORED else bed.learned(res)
+
+
+def works(bed, gh, want, scale=1.0, acc=None):
+    """gh game hours with every place kept full of fit women: [(game hours, {res: amount so far})], a row a step."""
+    acc = {} if acc is None else acc
+    out = [(0.0, {x: amount(bed, x, acc) for x in want})]
+    t0 = bed.now
+    for dt in bed._walk(gh * GH, scale=scale, step=max(0.5, 0.5 * scale), every=max(1.0, 0.5 * scale)):
+        for w in list(bed.women.values()):
+            if not w.held and w.alive:
+                bed.try_put(w, **FIT)
+        if "power" in want:
+            acc["power"] = acc.get("power", 0.0) + ECO.power_of(bed.H, bed.hive, bed.dev) * dt / GH
+        if "heat" in want:
+            acc["heat"] = acc.get("heat", 0.0) + float(bed.eco.get("heat_made") or 0.0) * dt / GH
+        out.append(((bed.now - t0) / GH, {x: amount(bed, x, acc) for x in want}))
+    return out
+
+
+def rate_in(track, res):
+    """(what was made a game hour, "" or how the pieces came).  A thing made by the piece: the pieces after the first over the
+    time from the first to the last; None while there are fewer than three."""
+    steps = [(t, y[res] - y0[res]) for (t0, y0), (t, y) in zip(track, track[1:]) if y[res] - y0[res] > 1e-9]
+    span = track[-1][0] - track[0][0]
+    if not steps:
+        return 0.0, "nothing"
+    if len(steps) >= 0.4 * (len(track) - 1):
+        return (track[-1][1][res] - track[0][1][res]) / span, ""
+    if len(steps) < 3:
+        return None, "%d piece%s of %.3g" % (len(steps), "" if len(steps) == 1 else "s", steps[0][1])
+    return sum(d for _, d in steps[1:]) / (steps[-1][0] - steps[0][0]), "by the piece, %d of %.3g" % (len(steps), steps[0][1])
+
+
+def rates(r, want, setup=None, factor=1.0):
+    """{res: (rate, how)} of a full machine of fit women, its first hour - or, for what starts slowly or comes by the piece, the
+    hours after it.  want: {res: the rate looked for}."""
+    bed = r.ctx("rates").bed(mind=False)
+    bed.fill("rested")
+    for w in bed.women.values():
+        w.pin(**FIT)
+    if setup is not None:
+        setup(bed)
+    acc = {}
+    out = {}
+    left = dict(want)
+    for gh, scale in ((1.0, 1.0), (6.0, 5.0), (30.0, 20.0)):
+        track = works(bed, gh, left, scale, acc)
+        for res in list(left):
+            got = rate_in(track, res)
+            if res not in out or got[0] is not None:
+                out[res] = got
+            if got[0] is not None and near(got[0], left[res], 0.02 * left[res] + 1e-9):
+                left.pop(res)
+        if not left or not any(v > 0 for v in left.values()):
+            break
+    return out, bed
+
+
+def ue(r):
+    sp = r.sp
+    makes = {x: float(v) for x, v in (r.f("makes") or {}).items() if x != "_how" and num(v)}
+    eats = {x: float(v) for x, v in (r.f("eats") or {}).items() if num(v)}
+    if not makes and not eats:
+        return r.skip("its row makes nothing and eats nothing")
+    units = max(1, int(r.ctx().bed(nominal=False).dev["slots"])) if r.k.holds else 1
+    per = "a place" if r.k.holds else "it runs"
+    # -- what it makes
+    want, lines, odd = {}, [], []
+    for res, v in sorted(makes.items()):
+        if v == 0.0:
+            odd.append(res)
+        elif res in KS.STOCKS and not puts_out(r):
+            r.skip("%s: an old kind hands its goods on in its own way (logistics.put: WP-21)" % res)
+        elif res in KS.STOCKS or res in ECO.STORED or res in INTEGRATED or (res in ECO.STUDY0 and res not in KS.STOCKS):
+            want[res] = v * units
+        elif res in ECO.LINE0:
+            lines.append(res)
+        else:
+            odd.append(res)
+    steady = {}
+    if want:
+        got, bed = rates(r, want)
+        for res, e in sorted(want.items()):
+            g, how = got[res]
+            text = "%s: %s a game hour%s; the row says %.4g x %d (%s)" % (
+                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], units, per)
+            good = g is not None and near(g, e, 0.02 * e + 1e-9)
+            r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now" % (
+                "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0)))
+            if good:
+                steady[res] = e
+    for res in lines:
+        made_line(r, res, makes[res], units)
+    if odd:
+        records_made(r, odd)
+    power_bands(r, {x: v for x, v in steady.items() if x not in INTEGRATED})
+    what_it_eats(r, eats, units, {x: v for x, v in steady.items() if x not in INTEGRATED})
+    its_stops(r, {x: v / units for x, v in steady.items()}, sp)
+
+
+def made_line(r, res, v, units):
+    """An instant line the kind makes: at its rate x its units (the settle's sum), or by the settle's own formula from who is
+    in it."""
+    bed = r.ctx("lines").bed(mind=False)
+    bed.fill("rested")
+    for w in bed.women.values():
+        w.pin(**FIT)
+    top = (lambda: max(bed.eco["line"][res]) if isinstance(bed.eco["line"][res], list) else bed.eco["line"][res])
+    works(bed, 6.0, {}, 5.0)
+    full = float(top())
+    if res not in OWN_FORMULA:
+        e = min(1.0, v * units)
+        return r.ok(near(full, e, 0.02 * e + 0.003), "%s stands at %.3f; the row says %.4g x %d, at most 1" % (res, full, v, units))
+    if res == "temper":
+        bed.hive["alarm"] = 1.0
+        bed.run(6 * GH, scale=5.0)
+        return r.ok(top() > full + 0.05, "temper follows the hive's alarm: %.2f calm, %.2f at alarm 1 (the settle's formula, not the row's number)" % (
+            full, top()))
+    for w in list(bed.women.values()):
+        w.unpin()
+        bed.let_out(w)
+        bed._to_record(w)
+    bed.run(8 * GH, scale=5.0, every=5.0)
+    empty = float(top())
+    r.ok(full > empty + 0.05, "%s stands at %.2f with its places full and at %.2f empty (the settle's formula, not the row's number)" % (
+        res, full, empty))
+
+
+def records_made(r, names):
+    """What is no amount (a census band, a known town, a voice) or comes by the event: something of that name is new in the
+    hive's records after the day of it - else the kind's own checks have to count it."""
+    bed = r.ctx("records").bed()
+    a = bed.state()
+    bed.fill("rested")
+    bed.run(2 * GH, scale=1.0)
+    ch = bed.diff(a)
+    seen, not_ = [], []
+    for res in names:
+        hit = [c for c in ch if re.search(r"(^|[.\[])%s([.\[\] ]|$)" % re.escape(res), c.split(" ")[0] + " ")]
+        if hit or bed.learned(res) > 0 or (res in KS.STOCKS and bed.gained(res) > 0):
+            seen.append(res)
+        else:
+            not_.append(res)
+    if seen:
+        r.ok(True, "of what comes by the event it made %s within two hours" % ", ".join(seen))
+    if not_:
+        r.skip("%s: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)" % ", ".join(not_))
+
+
+def power_bands(r, steady):
+    """What its deck's power does to it: x 0.75 in DIM, nothing in SHED for a kind that sheds, nothing at all for one that
+    needs none, everything for a care kind."""
+    if not steady:
+        return
+    care, powered = bool(r.sp["care"]), ECO.powered(r.sp)
+    es = ECO.eff_shed(r.ctx().bed(nominal=False).hive, r.sp) if powered else None
+    for band in ("dim", "shed"):
+        f = 1.0 if care or not powered else (0.0 if band == "shed" and es is not None and es <= 2 else K.BAND_MID[band] / 0.6)
+        want = {x: v * f for x, v in steady.items()}
+        got, _bed = rates(r, want, lambda bed: bed.band(band))
+        bad = ["%s %s a game hour, wanted %.4g (x %.3g)" % (x, "%.4g" % got[x][0] if got[x][0] is not None else got[x][1], e, f)
+               for x, e in sorted(want.items()) if got[x][0] is None or not near(got[x][0], e, max(0.03 * steady[x], 1e-9))]
+        why = "it needs no power" if not powered else "care is fed first" if care else "it sheds at %s" % es if f == 0.0 else "the bank over 0.6"
+        r.ok(not bad, "on a %s deck it makes x %.3g (%s): %s" % (band.upper(), f, why, ", ".join(
+            "%s %.4g" % (x, got[x][0] or 0.0) for x in sorted(want))) if not bad else "on a %s deck: %s" % (band.upper(), "; ".join(bad)))
+
+
+def what_it_eats(r, eats, units, steady):
+    """Its meals at the row's rate, and what it makes when one of them is short."""
+    care = bool(r.sp["care"])
+    if r.kind in ECO.V1_ACTIVE:
+        return r.skip("%s: an old fixture, at work only now and then (economy.V1_ACTIVE)" % ", ".join(sorted(eats)))
+    byhand = [x for x, v in eats.items() if v == 0.0 or x in ECO.SELF_DRAWN or x not in KS.STOCKS + ECO.INSTANT + ECO.STORED]
+    fed = (r.f("body") or {}).get("fed", True) and not (r.f("body") or {}).get("stasis") and r.k.holds
+    for res, v in sorted(eats.items()):
+        if res in byhand:
+            continue
+        if res in ECO.INSTANT:
+            if steady:
+                got, _bed = rates(r, {x: 0.0 for x in steady}, lambda bed: bed.line(res, 0.5 * v))
+                r.ok(all(near(g[0] or 0.0, 0.0, 1e-9 + 0.02 * steady[x]) for x, g in got.items()), "with %s at %.2f, under the %.2f it needs, it makes %s" % (
+                    res, 0.5 * v, v, ", ".join("%s %.4g" % (x, g[0] or 0.0) for x, g in sorted(got.items()))))
+            continue
+        bed = r.ctx("eats").bed(mind=False)
+        bed.fill("rested")
+        for w in bed.women.values():
+            w.pin(**FIT)
+        for x in list(bed.holds):
+            if x == "stock:" + res:
+                bed.stock(res, max(4.0, 3.0 * v * units))
+        works(bed, 1.0, {})
+        a = bed.used(res)
+        e = v * units + (ECO.GEL_FED * units if res == "gel" and fed else 0.0)
+        if a == 0.0 and res in ECO.STORED:
+            r.skip("%s: the row eats %.4g a game hour and nothing was drawn in one: a use by the event (its own checks count it)" % (res, v))
+            continue
+        if not near(a, e, 0.02 * e + 1e-9):
+            works(bed, 10.0, {}, 5.0)                          # (what is drawn by the piece: over ten hours more)
+            a = (bed.used(res) - a) / 10.0
+        r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d%s%s" % (
+            a, res, v, units, "" if e == v * units else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
+            "" if near(a, e, 0.02 * e + 1e-9) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (a - e) / e)))
+        if care or not steady or res not in KS.STOCKS or res in ECO.CARE_RES.get(r.kind, ()):
+            continue
+
+        def half(bed, res=res, v=v):
+            """The bank before each beat holds half of what the machine will ask for in it."""
+            def hold(only=None, own=bed._hold_ledger):
+                if only is None:
+                    q = 0.5 * v * units * bed.beat_h + (ECO.GEL_FED * units * bed.beat_h if res == "gel" and fed else 0.0)
+                    bed.holds["stock:" + res] = q + (ECO.care_reserve(bed.hive) if res == "lumen" else 0.0)
+                own(only)
+            bed._hold_ledger = hold
+        want = {x: 0.5 * e2 for x, e2 in steady.items()}
+        got, _bed = rates(r, want, half)
+        bad = ["%s %s a game hour, wanted %.4g" % (x, "%.4g" % got[x][0] if got[x][0] is not None else got[x][1], e2)
+               for x, e2 in sorted(want.items()) if got[x][0] is None or not near(got[x][0], e2, 0.05 * e2 + 1e-9)]
+        r.ok(not bad, "with half the %s it needs it makes half (%s)" % (res, ", ".join("%s %.4g" % (x, got[x][0]) for x in sorted(want)))
+             if not bad else "with half the %s it needs: %s" % (res, "; ".join(bad)))
+    if byhand:
+        r.skip("%s: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)" % ", ".join(sorted(byhand)))
+
+
+def its_stops(r, per_place, sp):
+    """A rule of `stops` that holds: what it is about goes no further on the machine's account, and while it holds she makes
+    nothing."""
+    goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
+    for rule in r.f("stops") or ():
+        clauses = [c for alt in (rule["any"] if isinstance(rule, dict) else [rule]) for c in alt if not isinstance(c, dict)]
+        text = " and ".join("%s %s %s" % tuple(c) for c in clauses) if not isinstance(rule, dict) else str(rule)
+        A, B, C = r.ctx("stops").beds(3, mind=False)
+        out = []
+        for b in (A, B, C):
+            b.put("rested")
+            out = b.meet(rule, 0)
+        if out:
+            r.fail("the runner cannot bring about the stop %s (%s)" % (rule, out))
+            continue
+        # -- a machine at its stop against a machine that does nothing: what the rule is about goes no further
+        B.halted = True
+        a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
+        marks_ = [(path, op, value_of(a, path)) for path, op, _v in clauses
+                  if path.split(".")[0] in ("med", "body") and op in ("<", "<=", ">", ">=") and value_of(a, path) is not None]
+        K.together([A, B], 0.5 * GH, seed=r.seed)
+        worse = []
+        for path, op, v0 in marks_:
+            up = 1.0 if op[0] == ">" else -1.0
+            x, y = value_of(a, path), value_of(b, path)
+            if up * (x - v0) > 0.005 and up * (x - y) > 0.005:
+                worse.append("%s from %.4f to %.4f, to %.4f without the machine" % (path, v0, x, y))
+        r.ok(not worse, "stopped at %s, it takes her no further" % text if not worse else "at its own stop (%s) it goes on: %s" % (text, "; ".join(worse)))
+        # -- and while the rule holds she makes nothing
+        a0 = {x: amount(C, x, {}) for x in per_place if x not in INTEGRATED}
+        acc = {}
+
+        def hold(_i, C=C, rule=rule):
+            if not C.holds_true(rule, 0):
+                C.meet(rule, 0)
+            for x in INTEGRATED:
+                if x in per_place:
+                    acc.setdefault(x, []).append(ECO.power_of(C.H, C.hive, C.dev) if x == "power" else float(C.eco.get("heat_made") or 0.0))
+        K.together([C], 0.5 * GH, seed=r.seed, before=hold)
+        for x, e in sorted(per_place.items()):
+            got = (sum(acc[x][1:]) / max(1, len(acc[x]) - 1)) if x in INTEGRATED else (amount(C, x, {}) - a0[x]) / 0.5
+            if got > 0.05 * e and x in goes_on:
+                r.skip("%s goes on at x %.2f while she is stopped, as its file says: %s" % (x, got / e, goes_on[x]))
+            else:
+                r.must(got <= 0.05 * e, "stopped, she makes no %s" % x if got <= 0.05 * e else
+                       "stopped at %s, she still makes %s at x %.2f of the row's rate" % (text, x, got / e), "v1's economy counts whoever is in it")
+
+
+# ====================================================================== U-W her will against the machine
+class Meter:
+    """The numbers of a bed over a span: what was made, how far each number of the machine and of its women went, and the
+    mean of each."""
+    LEFT_OUT = K.COSMETIC + ("id", "kind", "a", "f", "stand", "occ", "held_t", "t", "v", "out", "ch", "ch_t", "svc_t", "body", "room",
+                             "slots", "deck", "hall", "sat", "mx")
+
+    def __init__(self, r, bed, hers):
+        self.r, self.bed, self.hers = r, bed, hers
+        self.res = [x for x in (r.f("makes") or {}) if x in KS.STOCKS or x in ECO.STORED or x in ECO.STUDY0]
+        self.first = self.leaves()
+        self.last = self.first
+        self.sum, self.T, self.power = {}, 0.0, 0.0
+        self.made0 = {x: amount(bed, x, {}) for x in self.res}
+        self.n0, self.s0 = len(bed.events), len(bed.sent)
+
+    def leaves(self):
+        out = {}
+
+        def walk(x, at):
+            if isinstance(x, bool) or num(x):
+                out[at] = float(x)
+            elif isinstance(x, dict):
+                for k2, v in x.items():
+                    if k2 not in CLOCKS:
+                        walk(v, "%s.%s" % (at, k2))
+            elif isinstance(x, list):
+                for i, v in enumerate(x):
+                    walk(v, "%s[%d]" % (at, i))
+        walk({k: v for k, v in self.bed.dev.items() if k not in self.LEFT_OUT}, "dev")
+        for w in self.hers:
+            for k, v in (w.ah or {}).items():
+                if num(v) and k not in ("t", "last", "end_t", "slot", "yaw") and k not in self.bed.flags:
+                    out["%s ah.%s" % (w.nid, k)] = float(v)
+            for k, v in w.med.items():
+                if num(v) and k not in CLOCKS:
+                    out["%s med.%s" % (w.nid, k)] = float(v)
+            if w.body is not None:
+                for k in ("energy", "blood_loss", "nausea", "pain", "thirst", "temp", "consciousness", "stamina"):
+                    out["%s body.%s" % (w.nid, k)] = float(getattr(w.body, k))
+        return out
+
+    def step(self, dt):
+        self.last = self.leaves()
+        for k, v in self.last.items():
+            self.sum[k] = self.sum.get(k, 0.0) + v * dt
+        self.T += dt
+        if "power" in (self.r.f("makes") or {}):
+            self.power += ECO.power_of(self.bed.H, self.bed.hive, self.bed.dev) * dt / GH
+
+    def read(self):
+        """({what was made: amount}, {every other number: how far it went, or its mean, or how often})"""
+        made = {"made " + x: amount(self.bed, x, {}) - self.made0[x] for x in self.res}
+        if self.power:
+            made["made power"] = self.power
+        for x in (self.r.f("makes") or {}):
+            if x in ECO.LINE0 and x not in ECO.STORED:
+                made["line " + x] = float(max(self.bed.eco["line"][x]) if isinstance(self.bed.eco["line"][x], list) else self.bed.eco["line"][x])
+        rest = {}
+        for k in self.last:
+            rest["change of " + k] = self.last[k] - self.first.get(k, 0.0)
+            rest["mean " + k] = self.sum[k] / max(self.T, 1e-9)
+        for _t, _n, w in self.bed.events[self.n0:]:
+            if isinstance(w, str):
+                rest["words " + w] = rest.get("words " + w, 0.0) + 1.0
+        for m in self.bed.sent[self.s0:]:
+            if isinstance(m, dict) and m.get("t") == "fx":
+                rest["fx %s" % m.get("kind")] = rest.get("fx %s" % m.get("kind"), 0.0) + 1.0
+        return made, rest
+
+
+def an_hour(r, flag, values, out=False):
+    """The same hour of the same machine and women, her flag held at each of `values` (None: they are out of the world)."""
+    ctx = r.ctx("will " + flag)
+    beds = ctx.beds(len(values), mind=False)
+    meters = []
+    for b, v in zip(beds, values):
+        hers = b.fill("rested", out=v is None) if b.k.holds else [b.put("rested")]
+        for w in hers:
+            if v is not None:
+                w.pin(**{flag: v})
+        meters.append(Meter(r, b, hers))
+    last = [b.now for b in beds]
+
+    def after(i):
+        for j, (b, m) in enumerate(zip(beds, meters)):
+            m.step(b.now - last[j])
+            last[j] = b.now
+        return False
+    K.together(beds, GH, step=0.5, every=1.0, seed=r.seed, after=after)
+    return [m.read() for m in meters]
+
+
+FACTOR = r"x\s*\(\s*1\s*-\s*(?:(\d*\.?\d+)\s*\*?\s*)?%s\s*\)"
+
+
+def uw(r):
+    flags = K.will_flags(r.kind)
+    if not flags:
+        return r.skip("no will flag: nothing she does of herself reaches the machine")
+    reads, bgs = r.mind.get("reads") or {}, r.mind.get("bg") or {}
+    for flag in flags:
+        (mA, oA), (mB, oB) = an_hour(r, flag, [1.0, 0.0])
+        said = str(reads.get(flag) or "")
+        m = re.search(FACTOR % re.escape(flag), said)
+        rows = []
+        for pri, a, b in ((0, mA, mB), (1, oA, oB)):
+            for name in sorted(set(a) | set(b)):
+                x, y = a.get(name, 0.0), b.get(name, 0.0)
+                if abs(x - y) > max(1e-6, 0.01 * abs(y)):
+                    rows.append((pri, name, x, y))
+        hit = None
+        if m:
+            f = 1.0 - float(m.group(1) or 1.0)
+            fits = [x for x in rows if abs(x[3]) > 1e-9 and abs(x[2] / x[3] - f) <= 0.05]
+            made = [x for x in rows if x[0] == 0]
+            if made:                                            # (what it makes shows it: then by the factor, nothing else will do)
+                fits = [x for x in fits if x[0] == 0]
+            hit = fits[0] if fits else None
+            text = "%s 1.0 against 0.0: %%s; reads says %s, x %.3g" % (flag, m.group(0), f)
+            if hit:
+                r.ok(True, text % ("%s %.4g against %.4g, x %.3f" % (hit[1], hit[2], hit[3], hit[2] / hit[3])))
+            else:
+                best = sorted((x for x in (made or rows) if abs(x[3]) > 1e-9), key=lambda x: abs(x[2] / x[3] - f))[:4]
+                r.must(False, text % ("; ".join("%s %.4g against %.4g, x %.3f" % (x[1], x[2], x[3], x[2] / x[3]) for x in best) or "nothing changed"),
+                       "v1 puts it on a random draw or on what it hands on in its own way")
+        else:
+            big = sorted(rows, key=lambda x: (x[0], -abs(x[2] - x[3]) / max(abs(x[2]), abs(x[3]))))[:3]
+            hit = big[0] if big else None
+            r.must(bool(rows), "%s 1.0 against 0.0 (%s): %s" % (flag, said or "its reads says nothing", "; ".join(
+                "%s %.4g against %.4g" % x[1:] for x in big)) if rows else
+                "%s changes nothing of the machine or of her in an hour (reads: %s)" % (flag, said or "nothing"), "v1's own way with her will")
+        c = bgs.get(flag)
+        if c is None or not r.k.holds or hit is None:
+            continue
+        (mC, oC), (mD, oD) = an_hour(r, flag, [None, float(c)])
+        name = hit[1]
+        a, b = (mC, mD) if hit[0] == 0 else (oC, oD)
+        if name not in a or name not in b:
+            r.skip("%s out of the world is %.2f by mind.bg; %s cannot be seen there" % (flag, c, name))
+            continue
+        r.must(near(a[name], b[name], 0.05 * abs(b[name]) + 1e-9), "out of the world %s is mind.bg's %.2f: %s %.4g, and %.4g in it at that will" % (
+            flag, c, name, a[name], b[name]), "its bg is v1's")
+
+
+# ====================================================================== U-C its chores
+def uc(r):
+    ctx = r.ctx()
+    specs = ctx.bed(nominal=False).chores()
+    CH = K.chores_module()
+    r.ok(bool(specs), "chores in a factory hive: %s" % ", ".join(sorted(specs)))
+    for job, spec in sorted(specs.items()):
+        one_chore(r, job, spec, CH)
+    if CH is None:
+        r.skip("the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)")
+
+
+def changed(bed, a):
+    """What changed since a state(), the chore index's own notes left out."""
+    return [c for c in bed.diff(a) if not re.search(r"\.(ch|ch_t|svc_t|cd|ov)(\.| |\[|$)", c.split(" ")[0] + " ") and "crew" not in c]
+
+
+def ready_for(r, job, spec, near_=True):
+    """A bed at which the job is to be done: (the bed, was it open before, what could not be brought about)."""
+    bed = r.ctx("chore " + job).bed(mind=False)
+    if not near_:
+        bed.away()
+    was = job in bed.open_chores()
+    fn = r.reach.get("chore:" + job)
+    left = []
+    if not was:
+        if fn is not None:
+            her = bed.put("rested") if r.k.holds else None
+            for t in range(90):
+                if job in bed.open_chores():
+                    break
+                fn(bed, her, float(t))
+                bed.run(1.0)
+        elif spec["when"] is not None:
+            left = bed.meet(spec["when"])
+        elif job == "collect":                                  # (goods waiting while the belts stand: chores.py's own rule)
+            for res, n in (r.f("tray") or {}).items():
+                bed.tray(res, float(n))
+            bed.line("torque", 0.0)
+        ECO.invalidate(bed.hive)
+    return bed, was, left
+
+
+def one_chore(r, job, spec, CH):
+    old = "test_hollow_castes2.py has the old kinds' chores"
+    bed, was, left = ready_for(r, job, spec)
+    if left and "chore:" + job not in r.reach:
+        return r.must(False, "%s: the runner cannot bring about %s; say how in REACH['chore:%s']" % (job, left, job), old)
+    if not str(spec.get("claim") or "dev").startswith("hive"):
+        r.ok(not was, "%s: not to be done at a machine just made" % job if not was else "%s is already to be done at a machine just made (when: %s)" % (job, spec["when"]))
+    if job not in bed.open_chores():
+        return r.must(False, "%s does not open when its rule holds (%s)" % (job, spec["when"]), old)
+    bed.stock_for(job)
+    bed.unit(spec["caste"][0])
+    bad = []
+    captive = bed.woman("rested")
+    a2 = bed.state()
+    for by, what in (("p", "the player"), (None, "nobody"), (captive.nid, "a captive"), ("stranger", "a stranger")):
+        got = bed.do(job, by=by) if by is not None else K.do_chore(bed, spec, None)
+        ch = changed(bed, a2)
+        if got or ch:
+            bad.append("%s did it: %s" % (what, ch[:3]))
+    r.ok(not bad, "%s: refused to the player, to nobody, to a captive and to a stranger" % job if not bad else "%s: %s" % (job, "; ".join(bad)))
+    for res, n in spec["needs"].items():
+        t = bed.twin()
+        if res == "lumen":
+            ECO._set_lumen(t.hive, 0.0)
+        else:
+            t.eco["stock"][res] = 0.0
+        a3 = t.state()
+        got = t.do(job)
+        ch = changed(t, a3)
+        r.ok(not got and not ch, "%s: not without its %g of %s, and nothing is spent" % (job, n, res) if not got and not ch else
+             "%s was done without %s: %s" % (job, res, ch[:3]))
+    before = {res: float(ECO.stock_of(bed.hive, res)) for res in spec["needs"]}
+    a4 = bed.state()
+    done = n_done = 0
+    while n_done < 6 and job in bed.open_chores():
+        n_done += 1
+        try:
+            done += bool(bed.do(job))
+        except NotImplementedError as e:
+            return r.skip("%s: %s" % (job, e))
+        if n_done == 1:
+            ch = changed(bed, a4)
+            spent = {res: before[res] - float(ECO.stock_of(bed.hive, res)) for res in spec["needs"]}
+    if not r.must(done > 0, "%s: done by a %s: %s" % (job, spec["caste"][0], "; ".join(ch[:3])) if done else "%s: open, and its %s cannot do it" % (
+            job, spec["caste"][0]), old):
+        return
+    off = ["%s %.3g spent, needs says %g" % (res, spent[res], n) for res, n in spec["needs"].items() if not near(spent[res], n, 1e-3)]
+    if spec["needs"]:
+        r.ok(not off, "%s: spends exactly %s" % (job, ", ".join("%g %s" % (n, res) for res, n in spec["needs"].items())) if not off else
+             "%s: %s" % (job, "; ".join(off)))
+    r.ok(job not in bed.open_chores() or isinstance(bed.dev.get("regrow"), dict), "%s: closed when it is done" % job if job not in bed.open_chores() else
+         "%s is still to be done after %d times (when: %s)" % (job, n_done, spec["when"]))
+    unseen(r, job, spec, CH, old)
+
+
+def unseen(r, job, spec, CH, old):
+    h = spec.get("unseen_h")
+    if CH is None or h is None or job in getattr(CH, "GROWTH_JOBS", ()) or job == "skin":
+        return
+    for near_ in (False, True):
+        bed, _was, left = ready_for(r, job, spec, near_=near_)
+        if left or job not in bed.open_chores():
+            return
+        bed.stock_for(job)
+        bed.unit(spec["caste"][0])
+        clock = bed.H.s.clock
+        t0 = float((bed.dev.get("ch_t") or {}).get(job, bed.now))
+        clock.t = max(bed.now, t0 + (h - 0.2) * GH)
+        CH.beat(bed.H, bed.hive, 10.0, bed.now, near=near_)
+        early = job not in bed.open_chores()
+        clock.t = t0 + (h + 0.3) * GH
+        CH.beat(bed.H, bed.hive, 10.0, bed.now, near=near_)
+        late = job not in bed.open_chores() or isinstance(bed.dev.get("regrow"), dict)
+        if near_:
+            r.must(not early and not late, "%s: left to the caste while somebody could see it" % job if not late else
+                   "%s: the hive did it unseen in front of the player" % job, old)
+        else:
+            r.must(late and not early, "%s: out of sight the hive does it itself after %g game hours" % (job, h) if late and not early else
+                   "%s: out of sight %s" % (job, "it was done before its %g game hours" % h if early else "nobody had done it after %.1f game hours" % (h + 0.3)), old)
+
+
 # ====================================================================== the kind's own
 def own(r):
     m = r.mod
@@ -1496,6 +2049,9 @@ CHECKS = {
     "U7": ("the snapshot's and the panel's fields: the same keys always, finite", u7),
     "U8": ("bg in closed form: one 1200 s step is 1200 one-second steps", u8),
     "U9": ("no record read or written before a session's end", u9),
+    "U-E": ("it makes and eats at the row's rates: at nominal, in DIM and SHED, with a stock short; its stops", ue),
+    "U-W": ("each will flag bears on it by the factor its row says, and mind.bg's constant out of the world", uw),
+    "U-C": ("its chores open, are refused, are done by their caste, close; the unseen hand", uc),
     "U-M": ("every mode is reached by her own scores", um),
     "G1": ("it touches known parts, never an intimate one", g1),
     "G4": ("adult women only", g4),

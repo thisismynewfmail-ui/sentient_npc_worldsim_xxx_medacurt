@@ -22,6 +22,7 @@ is being built.  Everything is seeded (ctx.seed, FUZZ_SEED): the same seed gives
 Nothing here writes into the repository.
 """
 import copy
+import inspect
 import json
 import math
 import os
@@ -693,6 +694,7 @@ class Bed:
         self.panels = []
         self._n = 0
         self._frac = 0.0                    # (real seconds not yet a whole tick of 0.05)
+        self.beat_h = 0.0
         H = self.H = stand_h()
         if gen == 2:
             plan = dict(HS.load_plan(), size=size, doctrine=doctrine)
@@ -776,6 +778,8 @@ class Bed:
                 spec.pop(key, None)
         ox, oy, oz = self.hive["x"], self.hive["y"], self.hive["z"]
         dev = self.D.make(self.hive, spec, lambda x, y, z: (x + ox, y + oy, z + oz), 0)
+        if self.gen == 2:
+            dev["svc_t"] = round(self.now, 1)       # (serviced as it was made: chores.refresh dates a machine that has no date)
         dev.update(extra)
         self.hive["devices"][dev["id"]] = dev
         self.D.index_hive(self.hive)
@@ -988,6 +992,7 @@ class Bed:
 
     def _beat(self, dtc, mode):
         H, hive = self.H, self.hive
+        self.beat_h = dtc / GH                  # (how long the beat about to be settled was, game hours)
         self._hold_ledger()
         if mode == "full":
             from sentient.hollow import beat2
@@ -1306,15 +1311,39 @@ class Bed:
         return {c["job"]: c for c in KS.chores_for(self.kind, self.gen)}
 
     def rule_ctx(self, slot=None):
-        """The rule context of the device (kindspec.context), as the hive's chores and exits read it."""
+        """The rule context of the device (kindspec.context), as the hive's chores and exits read it (a roll always falls)."""
         her = None
         occ = self.dev["occ"]
         if slot is not None and occ[slot]:
             her = self.women.get(occ[slot])
-        n = her.n if her else None
-        return KS.context(med=her.med if her else None, body=n.body if n is not None else None,
-                          mind=n.mind.emotions if n is not None else None, ah=her.ah if her else None, dev=self.dev, hive=self.hive,
-                          now=self.now)
+        if her is None:
+            return KS.context(dev=self.dev, hive=self.hive, now=self.now, waive=("roll",))
+        n, ah = her.n, her.ah
+        notes = self.hive.get("notes") if isinstance(self.hive.get("notes"), dict) else {}
+        return KS.context(med=her.med, body=n.body if n is not None else None, mind=n.mind.emotions if n is not None else None, ah=ah,
+                          dev=self.dev, hive=self.hive, taken=(her.rec or {}).get("taken"), idx=her.sm.get("taken"),
+                          notes=notes.get(her.nid) or {}, held_h=max(0.0, self.now - float((ah or {}).get("t") or self.now)) / GH,
+                          now=self.now, waive=("roll",))
+
+    def holds_true(self, rule, slot=None):
+        """Does a rule of the row hold now - of the woman at `slot`, or of anyone in it, or of the machine alone?"""
+        occ = [i for i, o in enumerate(self.dev["occ"]) if o] if slot is None else [slot]
+        return any(KS.test(rule, self.rule_ctx(i)) for i in occ + ([None] if slot is None else []))
+
+    def meet(self, rule, slot=None):
+        """Things changed until a rule of the row holds (a chore's `when`, a stop, an exit): the machine, the hive, the woman
+        in it (one is put in when the rule is about her).  Returns the clauses it could not bring about ([]: it holds)."""
+        for alt in (rule["any"] if isinstance(rule, dict) else [rule]):
+            for _ in range(3):                      # (a woman put in for one clause may start the machine another wants stopped)
+                for c in alt or ():
+                    if isinstance(c, dict):
+                        self.meet(c, slot)
+                    elif not self.holds_true([c], slot):
+                        _meet(self, c[0], _just(c[1], c[2]), slot)
+                if self.holds_true(alt, slot):
+                    return []
+        alt = rule["any"][0] if isinstance(rule, dict) else rule
+        return [c for c in alt or () if not self.holds_true(c if isinstance(c, dict) else [c], slot)] or [alt]
 
     def open_chores(self):
         """The jobs open at the device now."""
@@ -1324,7 +1353,9 @@ class Bed:
         return [job for job, spec in self.chores().items() if _open(self, spec)]
 
     def stock_for(self, job):
-        """The job's materials put in the bank (well over the reserves)."""
+        """What the job is done with: its materials in the bank (well over the reserves), a Mask where a face is to be grown."""
+        if job == "skin":
+            self.unit("mask")
         for res, n in self.chores()[job]["needs"].items():
             self.holds.pop("stock:" + res, None)
             if res == "lumen":
@@ -1333,12 +1364,13 @@ class Bed:
                 self.eco["stock"][res] = max(float(self.eco["stock"].get(res, 0.0)), 12.0 + float(n))
                 self.eco["debt"].pop(res, None)
 
-    def do(self, job, by=None):
-        """One of the hive's own does the job (its first caste's unit, or `by`).  True when its effect was done."""
+    def do(self, job, by=None, **kw):
+        """One of the hive's own does the job (its first caste's unit, or `by`).  True when its effect was done.  kw: what the
+        job is done with (chores.do passes it on); a Mask is brought for a face to grow on."""
         spec = self.chores()[job]
         who = by if by is not None else self.unit(spec["caste"][0])
         with self._registry():
-            return do_chore(self, spec, who)
+            return do_chore(self, spec, who, **kw)
 
     # -- twins and states
     def twin(self, halted=False):
@@ -1457,6 +1489,135 @@ class _Halted:
         return False
 
 
+def _just(op, v):
+    """A value that just satisfies a clause."""
+    if op == ">":
+        return v + 1 if isinstance(v, int) else v + max(0.01, 0.02 * abs(v))
+    if op == "<":
+        return v - 1 if isinstance(v, int) and v >= 1 else v - max(0.01, 0.02 * abs(v))
+    if op == "!=":
+        return not v if isinstance(v, bool) else v + 1 if _num(v) else "another" if isinstance(v, str) else 1
+    if op == "in":
+        return v[0]
+    if op == "not in":
+        return None
+    return v
+
+
+def _meet(bed, path, x, slot):
+    """One path of the rule language given a value (kindspec's PATHS and PREFIXES)."""
+    dev, hive, now = bed.dev, bed.hive, bed.now
+    seg = path.split(".")
+    root, name, rest = seg[0], seg[1] if len(seg) > 1 else "", seg[2] if len(seg) > 2 else None
+    if root == "dev":
+        if name in ("occ", "free"):
+            want = int(x) if name == "occ" else int(dev["slots"]) - int(x)
+            held = sum(1 for o in dev["occ"] if o)
+            if bed.k.holds and want > held:
+                bed.fill(n=want - held)
+            for i, o in enumerate(dev["occ"]):
+                if o and sum(1 for y in dev["occ"] if y) > want:
+                    bed.let_out(bed.women[o])
+        elif name == "svc_h":
+            dev["svc_t"] = now - float(x) * GH - 1.0
+        elif name == "sab":
+            dev["sab"] = {"grit": {"t": now, "by": "p", "lv": 0.05, "eff": "stop", "lk": []}} if x else {}
+        elif name in ("jam", "fault", "broken"):
+            if name == "jam" and x:
+                bed.effect("jam")
+            dev[name] = bool(x)
+            if name != "jam":
+                dev[name + "_t"] = now
+        elif rest is not None:
+            if name == "st" and rest == "on" and x is False:
+                bed.effect("stop")
+            d = dev.setdefault(name, {})
+            if isinstance(d, dict):
+                d[rest] = x
+        else:
+            dev[name] = x
+        ECO.invalidate(hive)
+        return
+    if root == "hive":
+        if name == "line":
+            bed.line(rest, float(x))
+        elif name == "stock":
+            bed.holds.pop("stock:" + rest, None)
+            if rest == "lumen":
+                ECO._set_lumen(hive, float(x))
+            elif rest in ECO.HIVE_COUNTERS:
+                hive[rest] = x
+            else:
+                bed.eco["stock"][rest] = float(x)
+        elif name == "walls":
+            w = bed.eco.setdefault("growth", {}).setdefault("walls", [])
+            while len(w) < x:
+                w.append({"cell": [int(hive["x"]) + len(w), int(hive["y"]), int(hive["z"])], "bid": 1, "meta": 0, "t": now})
+        elif name == "pw":
+            bed.bank(float(x))
+        elif name == "band":
+            bed.band(KS.BANDS[int(x)])
+        elif name == "power":
+            for d in (1, 2, 3):
+                bed.bank(float(x), deck=d)
+        else:
+            hive[name] = x
+        return
+    if root in ("now", "roll"):
+        return
+    occ = [o for o in dev["occ"] if o]
+    nid = dev["occ"][slot] if slot is not None else occ[0] if occ else None
+    her = bed.women.get(nid) if nid else (bed.put("rested") if bed.k.holds else None)
+    if her is None:
+        return
+    med = her.med
+    if root == "held_h":
+        if her.ah is not None:
+            her.ah["t"] = now - float(x) * GH - 1.0
+    elif root == "med":
+        if name == "draw_h":
+            med["draw_t"] = now - float(x) * GH - 1.0
+        elif name == "calls":
+            med["calls"] = {"mark": x}
+        elif name == "memgap":
+            med["memgap"] = [{"who": "k0", "until": now + DAY} for _ in range(int(x))]
+        elif name == "marrow":
+            med["mob"] = dict(med.get("mob") or {}, t=now - 48.0 * GH * float(x) - 1.0)
+        elif name in ("dose", "mob") and rest in ("h", "days"):
+            d = med[name] = dict(med.get(name) or {})
+            d["t" if rest == "h" else "last"] = now - float(x) * (GH if rest == "h" else DAY) - 1.0
+        elif rest is not None:
+            med[name] = dict(med.get(name) or {}, **{rest: x})
+        else:
+            her.set(**{name: x})
+        if her.n is not None:
+            her.sm["med"] = dict(med)
+    elif root == "body" and her.body is not None:
+        b = her.body
+        if name == "bleeding":
+            b.parts["l_forearm"]["bleed"] = float(x)
+        elif name == "head_pain":
+            b.parts["head"]["pain"] = float(x)
+        elif name == "fracture":
+            if x:
+                her.set(frac="l_forearm")
+        elif name == "unconscious":
+            b.unconscious = bool(x)
+            b.consciousness = 0.1 if x else 1.0
+        else:
+            her.set(**{name: x})
+    elif root == "mind" and her.n is not None:
+        her.n.mind.emotions[name] = float(x)
+    elif root == "ah" and her.ah is not None:
+        her.ah[name] = x
+    elif root in ("taken", "idx"):
+        for d in ((her.rec or {}).get("taken"), her.sm.get("taken")):
+            if isinstance(d, dict):
+                d[name] = x
+    elif root == "notes":
+        hive.setdefault("notes", {}).setdefault(her.nid, {})[name] = x
+
+
 def will_flags(kind):
     """The kind's will flags: what her own modes set in her hold (mind.will; for an old kind captive_mind's table)."""
     will = (KS.field(kind, "mind", 2) or {}).get("will") or {}
@@ -1508,15 +1669,17 @@ def _open(bed, spec):
     return any(KS.test(spec["when"], bed.rule_ctx(i)) for i in [None] + [i for i, o in enumerate(dev["occ"]) if o])
 
 
-def do_chore(bed, spec, by, now=None):
+def do_chore(bed, spec, by, **kw):
     """A ChoreSpec done by `by` (a unit's id, "hive" for the unseen hand): chores.do when the game has it, else as
     economy_minds.md 6.1 has it - the hive's hand only, open, every material there or nothing, the kind's hook (or
     growth's), the materials spent when it was done."""
     CH = chores_module()
     H, hive, dev = bed.H, bed.hive, bed.dev
+    if spec["job"] == "skin":
+        kw.setdefault("mask", bed.unit("mask"))
     if CH is not None:
         CH.refresh(H, hive, dev, bed.now)
-        return bool(CH.do(H, hive, dev, spec["job"], by, now=bed.now))
+        return bool(CH.do(H, hive, dev, spec["job"], by, now=bed.now, **kw))
     if not D.hive_hand(H, hive, by) or not _open(bed, spec):
         return False
     for res, n in spec["needs"].items():
@@ -1526,10 +1689,11 @@ def do_chore(bed, spec, by, now=None):
     if fn is None or getattr(type(D.KINDS[bed.kind]), spec["fn"], None) is getattr(D.Kind, spec["fn"], None):
         got = _generic_chore(bed, spec, by)
     else:
-        try:
-            got = fn(H, hive, dev, by=by)
-        except TypeError:
-            got = fn(H, hive, dev)
+        takes = inspect.signature(fn).parameters
+        give = dict(kw, by=by, now=bed.now, mask_nid=kw.get("mask"))
+        if not any(p.kind is p.VAR_KEYWORD for p in takes.values()):
+            give = {k: v for k, v in give.items() if k in takes}
+        got = fn(H, hive, dev, **give)
     ok = got is True or (isinstance(got, (list, tuple, dict)) and bool(got))
     if ok:
         if isinstance(got, (list, tuple)):
@@ -1563,7 +1727,8 @@ def _generic_chore(bed, spec, by):
         return LG.collect(hive, dev) or False
     if spec["job"] == "crown":
         return ECO.put(hive, "crowns", 1, None) > 0
-    raise KeyError("no hook %r of %s and no generic one" % (spec["fn"], bed.kind))
+    raise NotImplementedError("no hook %r of %s, and the generic one is in chores.py (WP-23), which the game does not have yet" % (
+        spec["fn"], bed.kind))
 
 
 # ====================================================================== states compared
