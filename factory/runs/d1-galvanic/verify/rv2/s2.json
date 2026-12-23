@@ -1,0 +1,8 @@
+[{"t":[-5,1.1,0],"d":3.0,"az":0.3,"el":0.1,"st":{"on":1,"cur":0,"open":1,"cells":253,"br":0},"n":120,"hold":{"m":"open"},"l":"2nd refuses alone in tile, all in mode open"},
+{"t":[-3,1.1,0],"d":3.0,"az":0.3,"el":0.1,"hold":{"m":"share"},"n":120,"l":"share"},
+{"t":[-3,1.1,0],"d":3.0,"az":0.3,"el":0.1,"hold":{"m":"endure","sg":0,"sa":0},"n":120,"l":"endure"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"cfg":{"cable":"#ff3030","arc":"#4060ff"},"n":200,"l":"cable red arcs blue"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"cfg":{"lk_preset":"violet"},"n":200,"l":"preset violet"},
+{"t":[1.5,1.6,0],"d":12,"az":0.45,"el":0.12,"night":1,"pw":0,"n":300,"l":"pw 0"},
+{"t":[1.5,1.6,0],"d":26,"az":0.45,"el":0.12,"night":1,"l":"26m"},
+{"t":[1,1.4,0],"d":9,"az":0.1,"el":0.1,"l":"front day"}]

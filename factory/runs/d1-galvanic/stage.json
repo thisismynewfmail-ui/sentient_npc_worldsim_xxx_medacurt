@@ -13,20 +13,36 @@
  "id": "d1-galvanic",
  "run": "wf_46479404-6a3",
  "started": "2026-12-23T12:43:31.363Z",
- "now": "re-verification of what is merged",
- "have": {},
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
  "agents": [
   [
    "re-verify",
    null,
    "a0ee227eb984eeca2",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a7d09efcfa9c3c63f",
    "open",
    null
   ]
  ],
- "post": true,
+ "post": false,
  "branch": "fp/d1-galvanic",
- "head": "842bd993bd75ab5e842cc51c15bcc3076896953d",
+ "head": "422bed67157122397914fe3b396df3f0824ff846",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:51Z"
+ "as_of": "2026-12-23T13:17Z"
 }
