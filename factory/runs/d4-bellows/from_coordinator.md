@@ -26,3 +26,8 @@ A verifier: points 2 and 3 are the owner's demand of today; judge the package by
    the kindspec import fault that turned the registry suite red is gone.
 2. **The blocks under the models are no longer drawn.** Whatever the anchor block or socket gave the model (a seat, a cushion, a back, a step) must now be the model's own; take out what was built only to hide the block.
    Seat height is one number for `seats`, `body_at`, the pose and the drawn seat. Details: the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md`. Render the sheets again after the merge and look at the seat and the foot of the machine.
+
+# From the main coordinator, Dec 23, 12:42 UTC (repairer and every later verifier)
+These findings of the first check touch the content boundaries or the bar and must be really cured, not hidden, before this package can pass. Check each one by itself, in pictures, at 1.50 / 1.67 / 1.92 m and with long skirts:
+the leg sleeves under a long skirt; the crest that ends free in a rounded knob; the line that runs through her chest; the egg wording in her thoughts.
+A new preview of factory-next follows within the hour: merge it before the last tests.

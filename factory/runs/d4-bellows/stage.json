@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-bellows",
- "run": "wf_3b5d90a5-457",
- "started": "2026-12-23T09:39:20.637Z",
+ "run": "wf_c71aaf5b-733",
+ "started": "2026-12-23T12:42:55.391Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,51 +26,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a50a26fc5e88f4a4b",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "ac8bbe19e3dfab699",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "ae86739ac81bdc401",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a272a1951304e7e61",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "a716429b7754d29a0",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "ae5390d0d25890272",
+   "aa00237741b4e84da",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bellows",
- "head": "075130396bfb4e0a81dde2e6411ce13a25c44a03",
+ "head": "2857b09537fe44789d3dbc4e3476e283c12070eb",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
