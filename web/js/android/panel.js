@@ -198,7 +198,7 @@ export class AndroidWindow {
     this._once('tabs', [this.tab, (st.jobs || []).length], () => {
       clear(this.tabs).append(...[...((st.jobs || []).length ? [['work', 'Its work', 'home']] : []), ['things', 'Things', 'chest'], ['about', 'About ' + st.first, 'scroll']].map(([k, l, i]) => h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.sig.low = ''; this.sig.tabs = ''; this.refresh(this.st); } }, ic(i), l)));
     });
-    this._once('low', this.tab === 'work' ? [this.tab, st.jobs, st.tasks, st.bond, st.doing, st.keeps && st.keeps.name] : [this.tab, st.inv, st.outfit, st.room, inv.slots, st.story, st.hist, st.traits, st.pulls], () => (this.tab === 'work' ? this._work(st) : this.tab === 'things' ? this._things(st, inv) : this._story(st)));
+    this._once('low', this.tab === 'work' ? [this.tab, st.jobs, st.tasks, st.bond, st.doing, st.keeps && st.keeps.name] : [this.tab, st.inv, st.outfit, st.room, inv.slots, st.story, st.hist, st.traits, st.pulls, st.kin], () => (this.tab === 'work' ? this._work(st) : this.tab === 'things' ? this._things(st, inv) : this._story(st)));
   }
 
   _chip(st) {
@@ -335,6 +335,8 @@ export class AndroidWindow {
     b.append(h('div', { class: 'and-story' }, h('h3', {}, 'What is known'), h('p', {}, st.story || st.blurb), h('p', { class: 'muted' }, 'The brochure: “' + st.blurb + '”'),
       (st.traits || []).length ? h('div', {}, h('span', { class: 'muted' }, 'It came out of the mould unlike the others: '), st.traits.map((t) => h('span', { class: 'tag' }, t))) : null,
       h('div', { class: 'muted' }, 'Worth ' + fmtMoney(st.value || 0) + ' as it stands.')),
+    // (the others: whom it knows, how that is, and how they were when it saw them last - kin.py)
+    (st.kin || []).length ? h('div', { class: 'and-kin' }, h('h3', {}, 'Others it knows'), st.kin.map(([nm, id, how, what, days, due]) => h('div', { class: 'li2' }, h('b', {}, nm), h('span', { class: 'tag' + (/friend|dear/.test(how) ? ' good' : /abide|wary/.test(how) ? ' bad' : '') }, how), h('span', { class: 'muted' }, `${what}, ${days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}${due ? ' – ' + due : ''}`)))) : null,
     h('div', { class: 'and-hist' }, h('h3', {}, 'What has been done to it'), (st.hist || []).length ? st.hist.slice().reverse().map((t) => h('div', { class: 'li2' }, t.charAt(0).toUpperCase() + t.slice(1) + '.')) : h('div', { class: 'muted' }, 'Nothing yet.')));
   }
 }

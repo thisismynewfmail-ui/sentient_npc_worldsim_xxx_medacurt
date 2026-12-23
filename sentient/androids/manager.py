@@ -76,6 +76,9 @@ class AndroidManager:
         self.errands = Errands(self)          # ... and the small ones that go about: on stilts, on eight cups, under a balloon
         from .rigs import Rigs
         self.rigs = Rigs(self)                # ... and what one carries: a lantern, a shield, something on the shoulder
+        from .kin import Kin
+        self.kin = Kin(self)                  # ... and what they are to each other
+        self.claims = {}                      # who is standing there asking for one back: its id -> [their id, until] (recall.py)
         session.chunk_hooks.append(self.on_chunk)
 
     # ------------------------------------------------------------------ small helpers
@@ -1020,7 +1023,7 @@ class AndroidManager:
                 errors.report("androids: the open window")
         for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
                          ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the small ones", lambda: self.errands.step(dt, now)),
-                         ("what is carried", lambda: self.rigs.step(dt, now))):
+                         ("what is carried", lambda: self.rigs.step(dt, now)), ("the two of them", lambda: self.kin.step(dt, now))):
             try:
                 fn()
             except Exception:

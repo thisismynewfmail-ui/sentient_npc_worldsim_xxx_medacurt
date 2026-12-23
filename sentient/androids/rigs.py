@@ -119,7 +119,7 @@ class Rigs(Folk):
         v = ST.felt(n, "r:" + k)[0]
         now = self.mgr.now()
         if v < -0.2:
-            n.mind.feel("relief" if "relief" in n.mind.emotions else "contentment", 0.5, p.id, "I'm out of it", None, now)
+            n.mind.feel("contentment", 0.5, p.id, "I'm out of it", None, now)
             n.mind.adjust(p.id, like=0.08, trust=0.06)
             BD.treated(n, p.id, 0.06, now, "taken out of it")
         AP.hist(n, now, "taken out of %s" % art(k))
@@ -160,7 +160,7 @@ class Rigs(Folk):
         n.ad["set"], n.ad["sprung"] = None, 1
         self.fx(n, "snap2")
         self.mgr.hear_noise(n.pos, 0.9, "fight", n.id)
-        n.mind.feel("relief" if "relief" in n.mind.emotions else "contentment", 0.4, self.s.player.id, "it was only a boot", None, now)
+        n.mind.feel("contentment", 0.4, self.s.player.id, "it was only a boot", None, now)
         self.say(n, "y_boot")
         return True
 
@@ -510,7 +510,7 @@ class Rigs(Folk):
                 o.body.hit(leg, 12.0, "bite", n.id, self.mgr.rng, now=now)
                 o.d["kd"] = round(now + 7.0, 1)
             o.mind.feel("fear", 0.7, n.id, "the ground has teeth", None, now)
-            o.mind.feel("pain" if "pain" in o.mind.emotions else "sadness", 0.5, n.id, "my leg", None, now)
+            o.mind.feel("sadness", 0.5, n.id, "my leg", None, now)
             o.mind.remember(now, "hurt", "something in the grass had me by the leg, and it had a face, and it was crying", n.id, [round(v) for v in pos], -0.85, 0.95, tags=["android", "trap"])
             if n.ad.get("own") == p.id and math.dist(p.pos, o.pos) < 30.0:
                 o.mind.adjust(p.id, like=-0.35, trust=-0.4, fear=0.25)

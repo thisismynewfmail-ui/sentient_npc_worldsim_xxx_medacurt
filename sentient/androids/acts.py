@@ -24,6 +24,7 @@ from . import HEAD, PART, LIMBS, is_android
 from . import catalog as K
 from . import duty as DU
 from . import errand as ER
+from . import kin as KN
 from . import lines as X
 from . import maker as MK
 from . import parts as P
@@ -539,6 +540,7 @@ def candidates(br, ctx, n, out, add, sch):
     if t is None or t["c"] != "errand" or not ER.chassis(n):
         DU.candidates(br, ctx, n, out, add, sch)                  # (one of the small ones has its own trade, and no hands for anybody else's)
     M(ctx).wits.candidates(br, n, add, now)
+    KN.candidates(n, ctx, add, now, sch)                          # (the others: kin.py)
     # --- nobody's, and not well
     if role == "stray" and not n.d.get("party"):
         need = (1.0 - b.health()) * 0.6 + max(0.0, 0.5 - b.charge)
