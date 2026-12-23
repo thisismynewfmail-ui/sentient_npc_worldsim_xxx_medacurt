@@ -36,18 +36,21 @@ bells, even for somebody who knew them by heart. It is reckoned from the clock, 
 **Calling.** The Cantor gives an order the mark `call`; a Keeper walks to the stand and asks for the pattern of the place the order
 names (`play`). It rings; each woman it was meant for who answers gets up and goes there herself, the six most urgent at most.
 Only somebody who can get up is asked: held on this deck, awake, with no Keeper on his way to her and no failing body
-(`in_reach`). The others stay on the Keepers' list, and neither the count nor the sap line knows of them.
+(`kept`). The others stay on the Keepers' list, and neither the count nor the sap line knows of them.
 
     answer = 1.2 x strength x (hush - 0.2) - 0.4 x resistance - 0.3 x fear, over 0.3 she goes
 
-and nothing at all under hush 0.35 or a strength of 0.3. Each grille it lifts costs the sap line 0.002; with less than 0.25 in
-the line the Keepers lead by hand.
+and nothing at all under hush 0.35 or a strength of 0.3. Each grille it lifts costs the sap line 0.002. With less than 0.25
+in the line no grille lifts: its rounds still ring and teach, but nobody is called and the Keepers lead by hand.
 
-**When it cannot call** - wedged, its spindle locked, no power, broken, or the alarm at 0.4 - every order waiting for it
+**When it cannot call** - wedged, its spindle locked, no power, broken, the sap line under 0.25, or the alarm at 0.4 - every order waiting for it
 loses its `call` and a Keeper leads her by hand. Nobody goes hungry for it. As the alarm passes 0.4 it rings one round
 of stillness, which calls nobody anywhere, and then keeps still.
 
 **A round moves nobody.** The drum's own day is for the ears in the cradles; feet follow only an order.
+
+**Whoever sees it.** A woman held in its hall has a word for it the first time she sees it at work (`sight.carillon`), and keeps
+the memory; everybody on the deck hears its bells.
 
 **Noise.** A scrambled drum, or a pattern with a single stroke on a muffled tube, still rings; nobody knows it, learns it or comes
 to it. One bound chime spoils every pattern that strikes it.
@@ -62,9 +65,12 @@ to it. One bound chime spoils every pattern that strikes it.
 | scramble the drum | the pin lock (three rows of six) | 24 game hours of noise, then the pins are set again |
 | looks | glow, the peal's volume, three presets | nothing but its look, and how loud you alone hear its peals |
 
-No control rings it. The panel shows the next call and how many would get up for it (nobody for a round, for noise or for a silent
+No control rings it. The panel shows the next call and how many would get up for it (nobody for a round, for noise, on a dry sap line or for a silent
 drum), the score, the strokes of the next pattern by the chimes' numbers, which chimes still ring, what the hive's captives know,
-how many each pattern would move, and the walks it has made.
+how many would get up for each pattern as things stand now, and the walks it has made. Its list of those in hearing says of each
+whether she walks or stays, or what keeps her: out cold, too far (another deck: the usual learner, in her cradle), loose, not
+here, carried (a failing body), led (a Keeper is on his way), on her way already. What it promises and what a peal does go by one
+rule (`bar`, `kept`).
 
 ## What it never does
 

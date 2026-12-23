@@ -151,7 +151,19 @@ def reach(ctx):
     bed.leave(who["out"])
     up = [o["id"] for o in DC.those_up(bed.H, bed.hive, bed.dev, DC.orders_for(bed.H, bed.hive, "work"), "work", bed.now)]
     ctx.check(up == [who["in her niche"].nid], "of seven who know it only the one held here, awake and unclaimed can get up (%d)" % len(up))
-    says = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)["nx_n"]
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)
+    says = v["nx_n"]
+    # (and the woman who stands in for the claiming Keeper, loose in the hall)
+    want = {"in her niche": "walks", "claimed": "led", "asleep": "out cold", "below": "too far", "loose": "loose", "out": "not here", "failing": "carried"}
+    ctx.check(sorted(c["go"] for c in v["cond"]) == sorted([*want.values(), "loose"]) and v["mv_work"] == "1",
+              "the list says of each what keeps her, and the count by pattern is of her alone (%s, %s)" % (sorted(c["go"] for c in v["cond"]), v["mv_work"]))
+    bed.hive["orders"], kept = [], bed.hive["orders"]
+    bed.H.s.clock.t += 1.5
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)
+    ctx.check(sorted(c["go"] for c in v["cond"]) == sorted(["walks"] * 3 + ["out cold", "too far", "loose", "loose", "not here"]) and v["mv_work"] == "3",
+              "with no orders given: asleep, below, loose or out of the world, nobody is promised (%s)" % v["mv_work"])
+    bed.hive["orders"] = kept
+    bed.H.s.clock.t -= 1.5
     odd = [(h, k, x, y) for h in (0.2, 0.34, 0.35, 0.5, 0.75, 1.0) for k in (0.0, 0.29, 0.3, 0.45, 0.6, 0.8, 1.0) for x in (0.0, 0.4) for y in (0.0, 0.5)
            if (DC.answer(h, k, x, y) > DC.ANSWER) != (k > DC.enough(h, x, y))]
     ctx.check(not odd, "the panel's count of who would walk goes by the same rule as her feet (%s)" % odd[:3])
@@ -180,6 +192,7 @@ def promises(ctx):
         _order(bed, w, bed.other("loom"))
     bed.line("sap", 0.9)
     ctx.check(vals()["nx_n"] == "3" and vals()["train"]["e"]["walk"] > 0 and vals()["cond"][0]["go"] == "walks", "an order for three: three would get up")
+    lean(ctx)
     _by_pins(bed)
     for o in bed.hive["orders"]:
         o["call"] = "call"                               # (the Cantor's next decision, before the drum has turned again)
@@ -215,6 +228,32 @@ def promises(ctx):
     deep = sum(1 for i in range(120) if (i % 10) / 10.0 >= DC.HUSH_MIN)
     ctx.check(asked[0] <= 21 * deep and took < 0.001,
               "an open panel asks a full hive once a second, not five times (%d times in 20 s; %.2f ms a reading)" % (asked[0] // deep, took * 1000))
+
+
+def lean(ctx):
+    """The sap line at the grilles' mark: a hair over it and a hair under it, the panel's promise is what the peal does."""
+    for sap, n in ((0.26, 3), (0.24, 0), (0.0, 0)):
+        bed = ctx.bed(others=("loom",))
+        for _ in range(3):
+            w = _shelved(bed)
+            _calm(w, 0.9, {p: 0.9 for p in DC.CALLING})
+            _order(bed, w, bed.other("loom"))
+        bed.line("sap", sap)
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, None, None, None)
+        goes = "walks" if n else "stays"
+        ok = v["nx_n"] == (str(n) if n else "none: no sap") and v["striker"] == ("ready" if n else "dry") and ("too low" in v["word"]) == (not n) and \
+            all(v["mv_" + p] == str(n) for p in DC.CALLING) and all(c["go"] == goes for c in v["cond"]) and (v["train"]["e"]["walk"] > 0) == bool(n)
+        rang = bed.k.play(bed.H, bed.hive, bed.dev, "work", bed.unit("keeper"))
+        ctx.check(ok and rang == bool(n) and (bed.dev["proc"].get("last") or {}).get("n", 0) == n,
+                  "with %.2f in the sap line the panel promises %d and the peal brings %d (%s, %s)" % (sap, n, n, v["nx_n"], v["striker"]))
+    for o in bed.hive["orders"]:
+        o["call"] = "call"                               # (the Cantor's next decision, before it has seen the line)
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check(not any(o["call"] for o in bed.hive["orders"]), "on a dry line nobody waits for the bells: the orders go to Keepers at once")
+    at, n0 = DC.next_round(bed.hive, bed.now)[0], bed.dev["st"]["call"]
+    bed.free("sap")
+    bed.far(at - bed.now + 26.0)
+    ctx.check(bed.dev["st"]["call"] > n0 and bed.dev["proc"]["last"]["ok"] and bed.dev["proc"]["last"]["t"] == round(at, 1), "its rounds ring clear all the same (%s, %d)" % (bed.dev["proc"]["last"], n0))
 
 
 def free(ctx):
