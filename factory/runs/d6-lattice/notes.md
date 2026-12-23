@@ -18,3 +18,5 @@
 
 ## Log
 - Dec 23 09:1x UTC: started; stubs not landed.
+
+## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
