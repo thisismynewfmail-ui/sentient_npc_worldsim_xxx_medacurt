@@ -330,9 +330,16 @@ const KIND = {
       chitin.push(sweep(MAST, (t) => 0.12 - 0.045 * t, { radial: 7, nseg: 10 }));          // (the dark cord they ride on)
     }
     bone.push(rootFlare([0, 1.04, 0], [0, 1, 0], 0.19, { q: qb, seed: 5, spread: 2.5, h: 0.55, roots: 4, seg: 14, nv: 6 }));
-    // the crown the six arms hang from: a knot, a skirt of bands over it, and a tail of the same bands curling up and back
+    // the crown the six arms hang from: a knot, and out of it a splayed crest of long thorns, tallest at the back, every one
+    // drawn out to a point, dark at the middle and bone at the flanks
     bone.push(boneKnot([0, SH_Y, 0], 0.32, { q: qb, seed: 8, sy: 0.7 }));
-    chitin.push(carapace([[0, SH_Y + 0.02, 0], [0.02, SH_Y + 0.3, 0.05], [0.1, SH_Y + 0.62, 0.2], [0.24, SH_Y + 0.82, 0.48], [0.34, SH_Y + 0.8, 0.8]], (t) => 0.31 - 0.27 * t, { q: far ? 0.4 : 0.65, n: far ? 5 : 6, keel: 0.35 }));
+    for (let i = 0; i < 9; i++) {
+      if (far && i % 2) continue;
+      const u = (i - 4) / 4, a = u * 1.15, L = 0.8 - 0.38 * u * u - (i % 2 ? 0.14 : 0), sx = Math.sin(a), cy = Math.cos(a), z = i % 2 ? -0.06 : 0.1;
+      const at = (d, k) => [sx * d, SH_Y + 0.12 + cy * d, z + k * L];
+      (i % 2 ? bone : chitin).push(sweep([at(0.05, 0), at(0.1 + 0.4 * L, 0.05), at(0.1 + 0.75 * L, 0.2), at(0.1 + 0.95 * L, 0.46)],
+        (t) => 0.004 + 0.085 * Math.pow(1 - t, 0.8), { radial: 5, nseg: 4, segs: 4, cap: true, q: 1 }));
+    }
     if (!far) {
       // the feed: a bundle of cords up one side of the mast only, bound and clamped
       for (let j = 0; j < 3; j++) { const d = j * 0.055; chitin.push(sweep([[0.42 - d, 1.0, 0.16 + d], [0.3 - d, 1.6, 0.3 + d], [0.24 - d, 2.5, 0.46 + d * 0.6], [0.2 - d, 3.6, 0.4 + d], [0.2 - d, 4.45, 0.12 + d]], 0.026 - 0.004 * j, { radial: 5, nseg: 14 })); }
