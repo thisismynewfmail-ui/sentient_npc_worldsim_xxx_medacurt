@@ -530,8 +530,9 @@ void main() {
   col *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.9;
   fragColor = vec4(col, 0.72);
 }`;
-// amber resin round a cocoon's occupant: an opening for her face (uFace), mineral veins creeping with the growth; one
-// program for both passes (uSide)
+// clear amber resin, mineral veins creeping through it with uGrow (uFace, uHole: a round cut in it about a point); one program
+// for both passes (uSide). Nothing of today is drawn with it - the Lithic Cocoon's back-shell is the opaque lit 'resin' - but
+// kinds still to be built are designed with it (CLIENT 6.8, 6.19, 6.29, 6.31)
 export const RESIN_FRAG = /* glsl */`${FRAG_IN}
 ${GL_BIO}
 ${GL_ENV}

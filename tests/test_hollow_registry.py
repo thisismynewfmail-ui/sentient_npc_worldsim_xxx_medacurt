@@ -37,8 +37,11 @@ world.  Nothing here knows which of the 33 are live today: every check holds wha
   * the accessors (recovery_for, rested with F-11's waiver, doctrine_wants, chores_for, will, flags, ...), D8's
     `distressing`, the shared numbers kindspec copies (GAME_HOUR, the doctrines, the verb classes, the castes, the
     vitals, the 32 documented modes) and the content words of every row's text;
+  * R-9: docs/hollow.md's tables that name every kind, between the marks of tools/hollow_docs.py that writes them from the
+    rows: every kind has its line, in the registry's order, and the hold.k section names every pose a held body takes. The
+    numbers in them are the tool's own --check, for whoever closes a wave: a table behind the rows is told here, not failed;
   * R-12: tools/dump_kindspec.py --out <scratch> writes valid JSON equal to kindspec.dump(), which round-trips; a path
-    inside the repository is refused;
+    inside the repository is refused, as hollow_docs.py's is;
   * the 13 things the factory's machines give a hand that reaches into them (integration.md 3.6): each an item with a
     drawn sprite, what it is good for in life.body's own effects, and Hush Resin good for nothing on a person;
   * kindspec imported in a clean interpreter loads nothing of the game but its own rows.
@@ -140,8 +143,9 @@ def refused(fields, what, needle=None):
 
 
 # the time bounds, as shares of processor()'s fixed work: on an idle machine 1.5 s for R-11's fixture hives and 3 s for all of
-# it with the game's imports (economy_minds.md 4.6)
-R11_SHARE, SUITE_SHARE = 90, 175
+# it (economy_minds.md 4.6) at the most, the work taking 17.8 ms there or less (its mean in a run among other suites); the
+# game's imports apart: those grow with every kind whose class and panel are written
+R11_SHARE, SUITE_SHARE = 84, 168
 
 
 def processor(fn):
@@ -253,15 +257,14 @@ def rows_validate():
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
     check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-517 in KINDS order")
-    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (the
-    # verbs and effects of a kind with a controls table are that table's: panel.compile_controls writes them into the row)
-    compiled = ("verbs", "effects")
+    # the factory's: a stub declares what a stub must and its `live`, a live row every field; SPECS holds what _K made of it (a
+    # table writes nothing into it; that its verbs and effects are the table's is test_hollow_panel_kind.py's to judge)
     for k in FACTORY:
         raw = raw_row(k)
         row, got = K._K(**raw), K.SPECS[k]
         need = K.STRICT + (K.STRICT_HOLDING if raw["holds"] else ()) if raw.get("live") else K.LENIENT
         miss = [f for f in need + ("live", "alien") if f not in raw]
-        bad = [f for f in row if f not in compiled and row[f] != got[f]] + ["no %s" % f for f in miss]
+        bad = [f for f in row if row[f] != got[f]] + ["no %s" % f for f in miss]
         bad += ["verb %s: %s, its controls say %s" % (v, c, got["verbs"].get(v)) for v, c in row["verbs"].items()
                 if got["verbs"].get(v) != c]
         bad += ["a %s row" % ("live" if got["live"] else "stub")] if got["live"] is not (raw.get("live") is True) else []
@@ -390,6 +393,56 @@ def validator_refusals():
     refused(stub(live=True, **{f: raw_row("frame")[f] for f in K.STRICT + K.STRICT_HOLDING
                                if f not in stub() and f not in ("live",)}), "a live factory kind without its alien name",
             "alien")
+
+
+# ====================================================================== what a mind's row may say
+@guarded
+def mind_refusals():
+    """What a mind's row may say (WP KITW): whatever would cost her a second, or do nothing at all, is refused at load,
+    naming the kind and the key."""
+    import sentient.life.mind as LM
+    from sentient.hollow import captive_mind as CM
+    base = raw_row("frame")
+    mind = dict(base["mind"], events={}, will={}, reads={}, readers={}, bg={}, words={}, hm={}, spec={}, lines=("enter",),
+                branch=None, modes=("endure", "watch", "press"))
+    mind["class"] = {}
+    spec = {"press": (0.3, 0.1, 1.0, (10.0, 16.0), "down", None)}
+    hm = {"press": "resist"}
+    good = ("watch", 3.0, "%s.chime", [("fear", 0.1, "it chimed")], ("It fell 5 %% while I sat in %(noun)s", -0.4, 0.5))
+
+    def row(**kw):
+        return dict(base, mind=dict(mind, **dict({"spec": spec, "hm": hm}, **kw)))
+
+    def ev(**kw):
+        e = dict(zip(("mode", "secs", "line", "feel", "memory"), good), **kw)
+        return row(events={"chime": tuple(e[k] for k in ("mode", "secs", "line", "feel", "memory"))})
+    check(K._K(**ev())["mind"]["events"]["chime"][4][0] == good[4][0], "a mind's row with its own mode and event validates")
+    for text in ("It fell by 5 % of itself", "It fell to 5 % and listened", "I was in %s", "%(name)s was here", "100%"):
+        refused(ev(memory=(text, -0.4, 0.5)), "a bare %% in a memory (%r)" % text, "frame.mind.events.chime.memory")
+    refused(ev(line="%s.%s"), "a line key with two %s", "frame.mind.events.chime.line")
+    refused(ev(line="a.5%"), "a line key with a bare %", "frame.mind.events.chime.line")
+    refused(ev(feel=[("dread", 0.2)]), "an emotion the mind has not", "dread")
+    refused(ev(mode="kneel"), "an event's mode that shows nothing", "kneel")
+    refused(ev(mode="flinch"), "an event's mode without signs", "flinch")
+    refused(ev(mode="talk"), "an event's mode named talk", "the framework's own")
+    for own in ("talk", "limp"):
+        refused(row(modes=("endure", own), spec={}, hm={}), "a mode named %s" % own, "the framework's own")
+    refused(row(spec={}, hm={}), "a mode without signs", "press")
+    refused(row(spec={"press": spec["press"][:4] + ("sideways", None)}), "an unknown gaze", "gaze")
+    refused(row(spec={"press": spec["press"][:5] + ("yodel",)}), "an unknown shout", "shout")
+    # the names the validator keeps are the ones the mind reads
+    check(K.MIND_SIGNS == {m: r[0] for m, r in CM.SPEC.items() if m not in K.MIND_OWN},
+          "the validator's shared modes and their signs are captive_mind.SPEC's (%d)" % len(K.MIND_SIGNS))
+    used = {r[5] for r in list(CM.SPEC.values()) + list(CM.KSPEC.values())} - {None}
+    calls = {r[6] for r in list(CM.SPEC.values()) + list(CM.KSPEC.values())} - {None}
+    check(used <= set(K.MIND_GAZES) and calls <= set(K.MIND_SHOUTS), "... and so are its gazes and shouts (%s; %s)"
+          % (sorted(used), sorted(calls)))
+    check(all(f[0] in LM.EMOTIONS for e in list(CM.EVENTS.values()) + list(CM.KEVENTS.values()) for f in e[3]),
+          "every feeling of every event is one of the mind's emotions")
+    check(set(K.MIND_FEELINGS) == set(LM.EMOTIONS) - {"attraction"} and len(K.MIND_FEELINGS) == len(set(K.MIND_FEELINGS)),
+          "the feelings a row may name are the mind's emotions less one no machine of the hive may stir (%s)"
+          % sorted(set(K.MIND_FEELINGS) ^ set(LM.EMOTIONS)))
+    refused(ev(feel=[("attraction", 0.2)]), "the feeling left out on purpose", "attraction")
 
 
 # ====================================================================== the DSL
@@ -778,9 +831,10 @@ def v1_tables(seed):
         if fx.staff_want(hive, r1) != K.staff_v1(hive, r2) or r1.random() != r2.random():
             bad.append(hive)
     check(not bad, "_staff's kinds: V1['staff'] gives the v1 list on 3000 seeded hives, the same random draws")
+    v1c = tuple(k for k in K.CROWNED if k in V1_KINDS)      # (a v1 hive's: a factory kind has an entry gate of its own)
     bad = [m for m in (_rand_med(rng) for _ in range(4000))
-           if not (fx.rested_staff(m) == K.rested(m, K.CROWNED) == K.rested(m, ("staff",)))]
-    check(not bad, "cantor._rested's limits == rested(med, CROWNED) == rested(med, ('staff',)) on 4000 women")
+           if not (fx.rested_staff(m) == K.rested(m, v1c) == K.rested(m, ("staff",)))]
+    check(not bad, "cantor._rested's limits == rested(med, %s) == rested(med, ('staff',)) on 4000 women" % (v1c,))
     meds = [_rand_med(rng) for _ in range(4000)] + [dict(m, bone=b) for m in ({}, {"plasma": 0.1}, {"strain": 0.5})
                                                    for b in (0, 0.0, -0.0, None, False, "", 0.8, 0.81, 1.0)]
     bad = [m for m in meds if fx.rested_show(m) != K.rested(m, ("show",))]
@@ -816,11 +870,12 @@ def v1_tables(seed):
     check(not bad and K.crown_order({}.get("power", 1.0)) == fx.work_order({}.get("power", 1.0)) == ("loom", "dynamo"),
           "holds._work_devs' order == crown_order(power) on %d powers - the wheel first under 0.6, a falsy power (None, "
           "0, '') as low as v1's `or 0.0`, a hive without one not low (%s)" % (len(pw), bad or "every one"))
-    v1c = tuple(k for k in K.CROWNED if k in V1_KINDS)
     check(K.CROWNED == D.CROWNED and v1c == fx.CROWNED and v1c + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
           "CROWNED == devices.CROWNED; in a v1 hive the crown walks her to %s + the feeders (cantor._order)" % (v1c,))
-    check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),
-          "recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)")
+    # (devices.RECOVERY is made once, as devices loads, with the care kinds live by then: a v1 hive has the first two)
+    check(all(K.recovery_for(v, 1) == fx.RECOVERY for v in K.VITALS + (None,)) and
+          tuple(k for k in D.RECOVERY if k in V1_KINDS) == fx.RECOVERY,
+          "recovery_for(vital) == devices.RECOVERY, of v1's kinds, for every vital (the cradle, then the berth)")
     def sw(f):
         return {"sitting": f["sitting"], "working": f["working"]}
     bad = [k for k in HOLDING if sw(K.flags(k)) != fx.held_flags(K.SPECS[k]["pose"]) and k != "echo"]
@@ -1440,18 +1495,28 @@ def _text(*path):
 @guarded
 def factory_shared():
     """Each of the 33, stub or live: its row, its class in its own module, its words, its test module, its client entry
-    and pose, its page - all there, saying the same as the generator's table and the allocator's model."""
+    and pose, its anchor's painting, its page - all there, saying the same as the generator's table and the allocator's
+    model."""
     from sentient.hollow import devices as D
     from sentient.hollow import dev_basic as DB
     from sentient.hollow import klines as KL
     from sentient.hollow.hive2 import table as T
+    from sentient.world import blocks as B
     model = json.loads(_text("tests", "data", "registry47_model.json"))["kinds"]
     tiers = {k: t for t, ks in (("A", T.TIER_A), ("B", T.TIER_B), ("C", T.TIER_C)) for k in ks}
     # (which aggregator lists a kind: plan.md Appendix B's table, in the selection's order)
     group = {k: "fold" if i < 12 else "works" if i < 22 else "engine" if i < 30 else "every" for i, k in enumerate(FACTORY)}
-    listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$", _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
+    listed = {g: re.findall(r"^import \* as (\w+) from './kind_(\w+)\.js';$",
+                            _text("web", "js", "hollow", "kinds_%s.js" % g), re.M)
               for g in ("fold", "works", "engine", "every")}
     poses = re.findall(r"^import './pose_(\w+)\.js';$", _text("web", "js", "hollow", "poses_all.js"), re.M)
+    # (the anchors' paintings: each kind's sigil, and what the sigil is let into when the anchor is no carpet)
+    paint = _text("web", "js", "textures.js")
+    paint = paint[paint.index("\nconst HDEV_SIGIL = {"):paint.index("\nP.hdev_top = ")]
+    sigils = set(re.findall(r"^  (\w+)\(sh\) \{", paint, re.M))
+    painted = dict(re.findall(r"\b(\w+): \['(\w+)', '\w+'\]", paint))
+    check(len(sigils) > 40 and "socket" in sigils and painted.get("socket") == B.BY_NAME["hollow_socket"]["shape"],
+          "the anchors' paintings read (%d sigils), the socket's among them" % len(sigils))
     check(set(KL.KINDS) == set(FACTORY) and len(KL.KINDS) == 33, "klines.KINDS lists the 33 word modules, once each")
     check({g: len(v) for g, v in listed.items()} == {"fold": 12, "works": 10, "engine": 8, "every": 3} and
           all(a == b for v in listed.values() for a, b in v), "the four client aggregators import their kinds: %s"
@@ -1469,7 +1534,8 @@ def factory_shared():
                 bad.append(what)
         # who and what it is
         want(r["gen"] == (2,) and r["module"] == "dev_" + k, "gen %s, module %s" % (r["gen"], r["module"]))
-        want(r["noun"].startswith("the ") and r["name"] == r["label"] and r["block"]["label"].startswith(r["name"]), "its names differ")
+        want(r["noun"].startswith("the ") and r["name"] == r["label"] and r["block"]["label"].startswith(r["name"]),
+             "its names differ")
         want(r["alien"] and len(r["alien"]) == 2 and all(r["alien"]), "no alien designation and its meaning")
         want(60 <= len(r["describe"]) <= 420 and r["describe"].endswith("."), "a describe of %d characters" % len(r["describe"]))
         want(bool(r["st"]) and bool(r["hall"]) and bool(r["deck"]), "no st, hall or deck")
@@ -1490,18 +1556,22 @@ def factory_shared():
         w = importlib.import_module("sentient.hollow.klines." + k)
         words = {a: getattr(w, a, "missing") for a in ("LINES", "THOUGHTS", "PERSONA", "WORDS", "PAINS", "DONE", "LOG")}
         want("missing" not in [x for x in words.values() if isinstance(x, str)], "a word table missing")
-        fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body if isinstance(f, ast.FunctionDef)}
+        fns = {f.name: len(f.args.args) for f in ast.parse(_text("tests", "kinds", k + ".py")).body
+               if isinstance(f, ast.FunctionDef)}
         want(fns.get("checks") == 1, "tests/kinds/%s.py has no checks(ctx)" % k)
-        # its client entry and pose, its page
+        # its client entry and pose, its anchor's painting, its page
         want((k, k) in listed[group[k]], "kinds_%s.js does not list it" % group[k])
         want("export default" in _text("web", "js", "hollow", "kind_%s.js" % k), "kind_%s.js exports no entry" % k)
         pose = os.path.join("web", "js", "hollow", "pose_%s.js" % k)
         if r["holds"]:
             names = {r["pose"]} if isinstance(r["pose"], str) else set(r["pose"])
             js = _text(pose)
-            want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names), "pose_%s.js does not register %s" % (k, sorted(names)))
+            want(all(re.search(r"registerPose\(\s*'%s'" % n, js) for n in names),
+                 "pose_%s.js does not register %s" % (k, sorted(names)))
         else:
             want(not os.path.exists(os.path.join(ROOT, pose)), "a fixture with a pose module")
+        want(k in sigils, "no sigil of its own on its anchor (textures.js)")
+        want(painted.get(k, "carpet") == r["block"]["shape"], "its anchor is painted as a %s" % painted.get(k, "carpet"))
         page = _text("docs", "hollow-kinds", k + ".md")
         want(page.startswith("# %s (`%s`)\n" % (r["name"], k)), "its page's title is not '%s (`%s`)'" % (r["name"], k))
         # a stub is empty and says so; a live kind is written
@@ -1551,9 +1621,92 @@ def factory_items():
             bad.append("a weapon, armour or tool")
         check(not bad, "%s: %s, drawn, %s (%s)" % (key, it.get("name"), " and ".join(does) or "of no use on a person",
                                                    "; ".join(bad) or it.get("cat")))
-    off = sorted(set(ITEMS_3_6) - set(EC.LOOT)) + sorted(k for k in EC.LOOT if k not in IT.ITEMS and k not in ("gems", "geodes"))
+    off = sorted(set(ITEMS_3_6) - set(EC.LOOT)) + \
+        sorted(k for k in EC.LOOT if k not in IT.ITEMS and k not in ("gems", "geodes"))
     check(not off, "the ledger's loot table (economy.LOOT) takes each of the 13 from the hive, and gives nothing that is no "
           "item (%s)" % (off or "%d kinds of loot" % len(EC.LOOT)))
+
+
+# ====================================================================== the tools that write from the registry
+def _tool(name):
+    """tools/<name>.py as a module (tools is no package); its main(argv) is what the command line calls."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "tools", name + ".py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+
+    def run(*argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = tool.main(list(argv))
+        return rc, buf.getvalue().strip()
+    return tool, run
+
+
+# ====================================================================== R-9: docs/hollow.md's tables of every kind
+@guarded
+def docs_index():
+    tool, run = _tool("hollow_docs")
+    page = _text("docs", "hollow.md")
+    there, now = tool.found(page), tool.tables()        # (ValueError, a failure, if a table's marks are not there once)
+    lines = {n: t.split("\n") for n, t in there.items()}
+    wrong = [n for n in tool.NAMES if lines[n][:2] != now[n].split("\n")[:2]]
+    check(not wrong and len(there) == 5, "docs/hollow.md holds the registry's five tables, each with this tool's columns%s"
+          % (": not %s" % ", ".join(wrong) if wrong else ""))
+
+    def named(n, column=0):
+        """The kinds (or poses) a table's lines are for: the code word in that column, linked to its page or not."""
+        cells = [re.split(r"(?<!\\)\|", ln)[1 + column].strip() for ln in lines[n][2:]]
+        got = [re.match(r"\[?`(\w+)`(?:\]\((\S+)\))?$", c) for c in cells]
+        return [m.group(1) if m else c for m, c in zip(got, cells)], [m.group(2) for m in got if m and m.group(2)]
+    for n in ("kinds", "state", "economy"):
+        keys, links = named(n)
+        check(keys == list(K.SPECS), "R-9: the page's %s table has every kind's line, once, in the registry's order (%d)%s"
+              % (n, len(keys), "" if keys == list(K.SPECS) else
+                 "; missing %s, unknown %s" % (sorted(set(K.SPECS) - set(keys)), sorted(set(keys) - set(K.SPECS)))))
+        lost = [x for x in links if not os.path.isfile(os.path.join(ROOT, "docs", *x.split("/")))]
+        check(not lost and len(links) >= len(FACTORY), "its links lead to the kinds' own pages (%d%s)"
+              % (len(links), "; no page: %s" % lost if lost else ""))
+    keys = named("chores")[0]
+    check(set(keys) <= set(K.SPECS) and keys, "the chores table names kinds of the registry alone (%d lines)" % len(keys))
+    m = re.search(r"^### `hold\.k` kinds and poses\n(.*?)^## ", page, re.S | re.M)
+    said = set(re.findall(r"^\| `(\w+)` \|", m.group(1), re.M)) if m else set()
+    poses = {p for r in K.SPECS.values() if r["holds"]
+             for p in ((r["pose"],) if isinstance(r["pose"], str) else r["pose"])}
+    check(poses and poses <= said, "R-9: the hold.k section has a line for every pose a held body takes (%d)%s"
+          % (len(poses), "; not %s" % sorted(poses - said) if poses - said else ""))
+    late = tool.behind(page, now)
+    print("     the tables' numbers: %s" % (", ".join("%s is behind the rows in %d line(s)" % x for x in late) +
+                                            " (tools/hollow_docs.py --out writes the page anew)" if late else "the rows'"))
+    rc, told = run("--check")
+    check(rc == (1 if late else 0) and all(n in told for n, _ in late),
+          "tools/hollow_docs.py --check says the same (exit %d)" % rc)
+
+    def outside(text):
+        for n in tool.NAMES:
+            a, b = tool.marks(n)
+            text = text[:text.index(a) + len(a)] + text[text.index(b):]
+        return text
+    new = tool.written(page, now)
+    check(not tool.behind(new, now) and outside(new) == outside(page) and tool.written(new, now) == new,
+          "the page it writes has the rows' tables, and not a letter changed around them")
+    with tempfile.TemporaryDirectory(prefix="wp31_docs_") as scratch:
+        out = os.path.join(scratch, "fresh")
+        rc, told = run("--out", out)
+        names = sorted(os.listdir(out)) if os.path.isdir(out) else []
+        wrote = {n: open(os.path.join(out, n), encoding="utf-8").read() for n in names}
+    check(rc == 0 and names == ["hollow.md", "hollow_tables.md"] and wrote["hollow.md"] == new and
+          tool.found(wrote["hollow_tables.md"]) == now,
+          "tools/hollow_docs.py --out <scratch> writes that page, and its tables alone")
+    for where in (os.path.join(ROOT, "docs", "should_not_exist"), ROOT):
+        rc, told = run("--out", where)
+        check(rc == 2 and "refused" in told and not os.path.exists(os.path.join(where, "hollow_tables.md")),
+              "it writes nothing inside the repository (%s: exit %d)" % (os.path.relpath(where, ROOT), rc))
+    broken = page.replace(tool.marks("poses")[1], "", 1)
+    try:
+        tool.written(broken, now)
+        check(False, "a page that lost a mark is refused - it was written")
+    except ValueError as e:
+        check("poses" in str(e), "a page that lost a mark is refused (%s)" % str(e)[:60])
 
 
 # ====================================================================== R-12: the dump
@@ -1564,39 +1717,35 @@ def dump_roundtrip():
     check(d["frame"]["exit"][0] == [[["med.plasma", ">=", 0.55]], ["cradle", "berth"], "drained"]
           and d["loom"]["v2"]["session"] == {"kind": "shift"} and d["frame"]["block"]["rgb"] == [34, 40, 36],
           "dump(): tuples as lists, the v2 overrides kept")
-    out_dir = tempfile.mkdtemp(prefix="wp03_dump_")
+    scratch = tempfile.TemporaryDirectory(prefix="wp03_dump_")      # (gone with the section, whatever fails in it)
+    out_dir = scratch.name
     out = os.path.join(out_dir, "kindspec.json")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", out],
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     ok = p.returncode == 0 and os.path.isfile(out)
-    got = json.load(open(out, encoding="utf-8")) if ok else None
-    check(ok and got == d, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)"
-          % (p.stdout.strip() or p.stderr.strip()[-200:]))
+    got = json.load(open(out, encoding="utf-8")) if ok else {}
+    # (a kind's panel writes nothing into its row: this process, with every class loaded, dumps what the tool reads from the files)
+    off = sorted({"%s.%s" % (k, f) for k in set(got) | set(d) for f in set(got.get(k) or ()) | set(d.get(k) or ())
+                  if (got.get(k) or {}).get(f) != (d.get(k) or {}).get(f)})
+    check(ok and not off, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)" % (
+        off[:6] or p.stdout.strip() or p.stderr.strip()[-200:]))
     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
-    spec = importlib.util.spec_from_file_location("dump_kindspec", os.path.join(ROOT, "tools", "dump_kindspec.py"))
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
-
-    def run(target):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            rc = tool.main(["--out", target])
-        return rc, buf.getvalue()
+    _, run = _tool("dump_kindspec")
     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
-    rc, said = run(inside)
+    rc, said = run("--out", inside)
     check(rc == 2 and not os.path.exists(inside) and "refused" in said,
           "a path inside the repository is refused (exit 2, nothing written)")
-    rc, said = run(ROOT)
+    rc, said = run("--out", ROOT)
     check(rc == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
           "the repository's root as the out directory is refused too")
     other = os.path.join(out_dir, "other_checkout")
     os.makedirs(os.path.join(other, ".git"))
-    rc, said = run(os.path.join(other, "sub", "dir") + os.sep)
+    rc, said = run("--out", os.path.join(other, "sub", "dir") + os.sep)
     check(rc == 2 and not os.path.exists(os.path.join(other, "sub")),
           "a path inside any other git working tree (a checkout above a worktree) is refused, nothing written")
     target = os.path.join(out_dir, "fresh", "nested") + os.sep
-    rc, said = run(target)
+    rc, said = run("--out", target)
     check(rc == 0 and json.load(open(os.path.join(target, "kindspec.json"), encoding="utf-8")) == d,
           "an out path ending in a separator is a directory (made, kindspec.json in it)")
 
@@ -1627,6 +1776,7 @@ def main():
         rows_validate()
         block_pin()
         validator_refusals()
+        mind_refusals()
         dsl_semantics()
         compiled_equals_test(seed)
         todays_values()
@@ -1641,11 +1791,15 @@ def main():
         strings()
         factory_shared()
         factory_items()
+        docs_index()
         dump_roundtrip()
         clean_import()
+    t1 = time.process_time()
+    from sentient.hollow import devices                     # noqa: F401  (the game's modules, every kind's class with them)
+    t1 = time.process_time() - t1
     dt, share = processor(suite)
-    check(share < SUITE_SHARE, "the suite takes under %d times the fixed work (%.1f: %.2f s of the processor, the game's "
-          "imports with it)" % (SUITE_SHARE, share, dt))
+    check(share < SUITE_SHARE, "the suite takes under %d times the fixed work (%.1f: %.2f s of the processor, after %.2f s of "
+          "loading the game)" % (SUITE_SHARE, share, dt, t1))
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
