@@ -1,0 +1,156 @@
+"""The Lavage Colonnade's own checks (plan WP-D3.5, tests/test_hollow_kind.py runs them after its checks of every kind):
+the one walk both lanes promise, what stops the floor and for how long, what a pass gives and what it never takes, and the
+browser's half - her place on the floor in the server's own formula, and a machine with nothing in it but scales and air."""
+import json
+import math
+import re
+
+REACH = {
+    "still": lambda bed, her, t: her.pin(stop=1.0) if t < 1 else None,
+    "stop": lambda bed, her, t: her.set(anger=1.0, fear=0.2, energy=1.0),
+    "panic": lambda bed, her, t: her.set(fear=1.0, anger=0.0),
+    "phrase": lambda bed, her, t: bed.act("speak", slot=her.slot, arg="help") if t == 5 else None,
+}
+
+
+def _walk(ctx, var):
+    """Four women put on together walk it out inside their own sessions, in line, aside from each other at the end."""
+    bed = ctx.bed(var=var, mind=False)
+    k, dev = ctx.k, bed.dev
+    for w in range(4):
+        bed.put("rested", hygiene=0.3)
+    ends = {i: bed.D.s.npcs.active[o].d["ahold"]["end_t"] for i, o in enumerate(dev["occ"])}
+    t0, out, least, lane = bed.now, {}, 99.0, 0.0
+    while bed.now < max(ends.values()) and len(out) < 4:
+        bed.run(1.0)
+        at = [k.stand_at(dev, i, k.along(dev, i)) for i in range(4)]
+        for i in range(4):
+            p = k.along(dev, i)
+            if 0.0 < p < k.off_at(dev, i):
+                lane = max(lane, abs(at[i][0]))
+            for j in range(i):
+                least = min(least, math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]))
+            if k.out(dev, i) and i not in out:
+                out[i] = bed.now
+    late = [i for i in range(4) if out.get(i, 1e9) > ends[i]]
+    ctx.check(len(out) == 4 and not late, "%s: all four walk it out inside their sessions (%s s of %s)"
+              % (var, [round(out.get(i, -1) - t0) for i in range(4)], [round(ends[i] - t0) for i in range(4)]))
+    ctx.check(least > 0.8 and lane < 0.5, "%s: never nearer than %.2f m to each other, %.2f m off the lane's middle"
+              % (var, least, lane))
+    cells = {tuple(round(v, 2) for v in k.stand_at(dev, i, 99.0)[:2]) for i in range(4)}
+    ctx.check(len(cells) == 4, "%s: four places to stand aside" % var)
+    got = [bed.D.s.npcs.active[o].body.hygiene for o in dev["occ"] if o]
+    ctx.check(len(got) == 4 and all(abs(h - 0.85) < 0.02 for h in got), "%s: hygiene +0.55 a pass (%s)"
+              % (var, [round(h, 3) for h in got]))
+
+
+def checks(ctx):
+    k = ctx.k
+    for var in ("long", "short"):
+        _walk(ctx, var)
+
+    # ---- the floor and who can stop it
+    bed = ctx.bed(mind=False)
+    a, b = bed.put("rested"), bed.put("rested")
+    bed.run(8)
+    a.pin(stop=1.0)
+    held, most, p0 = 0.0, 0.0, k.along(bed.dev, b.slot)
+    for _ in range(30):
+        bed.run(1.0)
+        still = bed.dev["proc"]["v"] < 0.05
+        held = held + 1.0 if still else 0.0
+        most = max(most, held)
+    walked = k.along(bed.dev, b.slot) - p0
+    ctx.check(2.0 <= most <= 4.0, "one who digs in her heels stops it three seconds at a time (%.0f s)" % most)
+    ctx.check(abs(walked - 30 * 0.5 * 0.8) <= 1.1, "... a fifth of the pace over two rounds, for the other one too "
+              "(%.1f m in 30 s)" % walked)
+    bed = ctx.bed(mind=False)
+    a, b = bed.put("rested"), bed.put("rested")
+    bed.run(8)
+    a.body.consciousness = 0.4
+    p0 = k.along(bed.dev, b.slot)
+    for _ in range(4):
+        a.body.consciousness = 0.4
+        bed.run(1.0)
+    ctx.check(k.along(bed.dev, b.slot) - p0 < 0.6, "a woman who goes down stops it for as long as she is down")
+    bed = ctx.bed(mind=False)
+    a = bed.put("rested")
+    bed.free("torque")
+    bed.line("torque", 0.1)
+    bed.run(10)
+    ctx.check(abs(k.along(bed.dev, a.slot) - 10 * 0.35) < 0.4 and bed.k.lamp(bed.H, bed.hive, bed.dev) == "foot",
+              "the shaft slack, she walks it on foot (%.1f m in 10 s)" % k.along(bed.dev, a.slot))
+
+    # ---- nothing but air: what it eats, what it draws
+    bed = ctx.bed(mind=False)
+    bed.fill("rested")
+    w0 = bed.used("water")
+    bed.run(60)
+    ctx.check(bed.used("water") == w0 and set(ctx.field("eats")) == {"torque"} and "water" not in ctx.field("makes"),
+              "no water is ever drawn")
+
+    # ---- vented: through and out as they came in
+    bed = ctx.bed(mind=False)
+    a = bed.put("rested", hygiene=0.3)
+    r = bed.act("vent")
+    bed.run(50)
+    ctx.check(r.ok and k.out(bed.dev, a.slot) and a.body.hygiene < 0.32, "vented, the floor carries her through and she "
+              "comes out as she went in (%s, hygiene %.2f)" % (r.text or r.code, a.body.hygiene))
+    ctx.check(k.restart(bed.H, bed.hive, bed.dev, bed.H.s.player.id) is False
+              and k.restart(bed.H, bed.hive, bed.dev, "hive") is True and k.why(bed.dev) is None,
+              "the hive's hand fills it again, the player's does not")
+
+    # ---- halted: her end never later, the way out
+    bed = ctx.bed(mind=False)
+    a = bed.put("rested")
+    bed.run(10)
+    e0, r0 = a.ah["end_t"], bed.act("free", slot=a.slot)
+    r = bed.act("halt")
+    p0 = k.along(bed.dev, a.slot)
+    bed.run(5)
+    ctx.check(not r0.ok and r.ok and k.along(bed.dev, a.slot) == p0 and a.ah["end_t"] <= e0,
+              "halted it stands, and she is let off no later than before")
+    r = bed.act("catch")
+    ctx.check(r.ok and not any(bed.dev["occ"]), "the rail catch lets everyone off (%s)" % (r.text or r.code))
+
+    # ---- watched or not, the same walk
+    bed = ctx.bed(mind=False, near=False)
+    o = bed.put("rested", out=True)
+    bed.far(60)
+    ctx.check(k.out(bed.dev, o.slot) and o.sm["taken"]["end_t"] <= bed.now, "out of the world she walks it in the same time")
+
+    _browser(ctx)
+    return ctx.results
+
+
+SLOT_JS = """
+import KIND, * as M from './js/hollow/kind_lavage.js';
+const out = { p: null, yaw: 0 };
+import * as THREE from 'three';
+out.p = new THREE.Vector3();
+const rows = [];
+for (const c of DATA) {
+  const r = M.laneAt(c.short, c.slot, c.p, [0, 0, 0]);
+  rows.push([r[0], r[1], r[2]]);
+}
+console.log(JSON.stringify(rows));
+"""
+
+
+def _browser(ctx):
+    """The browser's half: the same place on the floor, and what the machine is made of."""
+    k, src = ctx.k, ctx.js("kind")
+    cases, want = [], []
+    for var in ("long", "short"):
+        dev = {"var": var, "path": [0] * (20 if var == "long" else 9)}
+        for slot in range(4):
+            for p in (-3.0, -1.2, -0.5, 0.0, 0.4, 5.0, 8.3, 9.4, 18.2, 19.0, 19.6, 30.0):
+                cases.append({"short": var == "short", "slot": slot, "p": p})
+                want.append(k.stand_at(dev, slot, p))
+    got = ctx.node(SLOT_JS, cases)
+    worst = max(abs(a - b) for g, w in zip(got, want) for a, b in zip(g, w)) if got and len(got) == len(want) else 99.0
+    ctx.check(worst < 1e-6, "slotFrame stands her where the server does, at every metre (off by %.6f)" % worst)
+    ctx.check("fluid" not in re.sub(r"//.*", "", src), "no fluid material anywhere in it")
+    ctx.check(not re.search(r"grate|drain", src, re.I), "no opening in the floor")
+    m = re.search(r"HAZE_MAX\s*=\s*([0-9.]+)", src)
+    ctx.check(m is not None and float(m.group(1)) <= 0.12, "the haze stays under 0.12")
