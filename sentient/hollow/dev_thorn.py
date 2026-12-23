@@ -249,7 +249,7 @@ def advance(v, h, gate, pf, flow, fl, plasma=0.0):
                 if v["s"] >= 0.5 * STROKE_H:
                     v["fin"] = "pressed"
         else:
-            if v["f"] > 0 or v["py"] > 0:
+            if v["f"] > 0 or v["py"] > 0 or v["sap"] > 0 or v["air"] > 0:
                 _burn(v, h, pf, words)
             if mode == "dose" and v["py"] <= 0 and v["f"] <= 0.02:
                 v["fin"] = "primed"
@@ -333,6 +333,9 @@ class Thorn(Kind):
                 DV.lower_end(H, nid, now + 0.5 * GH)
             else:
                 out.append(w)
+        v["ge"] = 0.0
+        if v["td"] is not None:
+            v["td"] = 0.0                                               # (hours left in a step mean nothing in the next)
         if ds > 0:
             if f_(med.get("draw_t"), -1e9) < now - dtc or med.get("draw_t") is None:
                 med["draw_t"] = round(now, 1)

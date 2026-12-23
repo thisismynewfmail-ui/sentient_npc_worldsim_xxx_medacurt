@@ -37,7 +37,8 @@ ROW = dict(
     fit={"apt": (("ledger.titre", 1.0), ("calm", 0.2)), "hist": ()},
     # moved by events, not by the hour (the first hour is the wait for the boughs): the caps are the promise.  The plasma's rate
     # is a course's mean - it makes the Thorn a draw in the Cantor's daily budget (alloc.DRAW_RULE, D6)
-    med={"titre": {"in": 0.0, "cap": 0.95}, "plasma": {"in": 0.0048, "cap": 0.35}, "body.temp": {"in": 0.0, "cap": 38.5}},
+    med={"titre": {"in": 0.0, "cap": 0.95}, "plasma": {"in": 0.0048, "cap": 0.35}, "body.temp": {"in": 0.0, "cap": 38.5},
+         "dose": {"in": 0.0}},
     stops=[[["med.plasma", ">=", 0.34]], [["med.dose.bar", "is", True]]],
     body={"fed": True, "warmth": 1.0, "exertion": 0.03, "temp_band": (35.9, 38.5),
           "touches": (("l_upper_arm", "prick", 0.3), ("r_upper_arm", "prick", 0.3), ("l_forearm", "pain", 0.15)),
