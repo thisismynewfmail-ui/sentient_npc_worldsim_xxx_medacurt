@@ -22,8 +22,8 @@ sound and onFx; a landmark; a carried kind):
   6. tiers at each kind's radii with 2 m of hysteresis, beacons only toward and in the beacon tier, the fallback LOD step
      (lodScale) shrinking the hero kinds' radii while frames are slow and growing them back;
   7. building: 56 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
-     cold kind only as a frame's first build, a merge ahead of need on fast frames, all built within 40 frames; and
-     where every merge costs 2.5 ms of the clock, never two merges in one frame;
+     cold kind only as a frame's first build, a merge ahead of need on fast frames, all built at the design's rate (47
+     kinds within 40 frames, 56 within 48); and where every merge costs 2.5 ms of the clock, never two merges in one frame;
   8. batches: 30 berths and 14 rest niches - one InstancedMesh per material per part per deck, every device's row its own
      through random adds and removes, growth doubling once; a lone device draws itself;
  12. effects and sound: every hollow_* effect and junk ones through onFx without an error (a kind's kick within the light
@@ -1473,8 +1473,10 @@ def judge(res):
     # 7. building
     B = res["build"]
     if not bad("building", B):
-        check(B["built"] == B["devices"] and 0 < B["frames"] <= 40, "every kind x 4 devices appearing at once all built within 40 frames (%d of %d in %d frames)"
-              % (B["built"], B["devices"], B["frames"]))
+        # (CLIENT 11.1 #7 gives the 47 kinds, 188 devices, 40 frames; for more kinds the same rate - 6 a frame at most anyway)
+        most = max(40, -(-40 * B["devices"] // 188))
+        check(B["built"] == B["devices"] and 0 < B["frames"] <= most, "every kind x 4 devices appearing at once all built within %d frames (%d of %d in %d frames)"
+              % (most, B["built"], B["devices"], B["frames"]))
         check(B["maxPer"] <= 6 and B["minPer"] >= 1, "at most 6 builds a frame and at least one while any wait (%d..%d)" % (B["minPer"], B["maxPer"]))
         check(B["nearestFirst"], "the nearest first: no device of a merged kind left nearer than the farthest built that frame (%s)" % B["order"])
         check(B["merges"] >= B["devices"] // 4 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))

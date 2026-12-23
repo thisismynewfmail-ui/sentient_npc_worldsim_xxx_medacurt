@@ -1060,7 +1060,7 @@ def gallery_rested():
 @guarded
 def r1_r2_r10():
     from sentient.world import blocks as B
-    from sentient.hollow import devices as D
+    from sentient.hollow import alloc as A, devices as D
     from sentient.hollow import dev_basic as DB
     from sentient.hollow import hive_gen as HG
     from sentient.hollow.hive2 import table as T
@@ -1133,9 +1133,13 @@ def r1_r2_r10():
     got = D.Devices.capacity(None, hive)
     check(got == want, "R-10: Devices.capacity counts the places of the rows that hold and count (%d)" % got)
     # the sites read the registry: no kind named by a string literal in the Cantor's or the gallery's code (but the
-    # crown's task word "vine" - holds' vocabulary - and the Cantor's order token "maw": the intake, not a device)
+    # crown's task word "vine" - holds' vocabulary - the Cantor's order token "maw": the intake, not a device - and "press",
+    # the dose a fever needs: a role of alloc.ROLES, the dose's own field and the order's reason, never the Husk Press)
     import tokenize
-    for mod, allowed in (("cantor", {("vine", '"k": "vine"'), ("maw", 'to == "maw"')}), ("gallery", set())):
+    check(A.ROLES["press"] == ("thorn",) and "press" not in [k for ks in A.ROLES.values() for k in ks],
+          "the role `press` is the Thorn's, and no role names the Husk Press (%s)" % (A.ROLES["press"],))
+    for mod, allowed in (("cantor", {("vine", '"k": "vine"'), ("maw", 'to == "maw"'), ("press", 'dose.get("press")'),
+                                     ("press", 'A.role(D.plan, "press")'), ("press", '"why": "press"')}), ("gallery", set())):
         hits = []
         with open(os.path.join(ROOT, "sentient", "hollow", mod + ".py"), encoding="utf-8") as f:
             lines = f.read().splitlines()
