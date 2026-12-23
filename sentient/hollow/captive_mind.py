@@ -2425,6 +2425,11 @@ def _on_release_record(H, rec, ah, why, by):
     cap.setdefault("since", round(now, 1))
     rec["captive"] = cap
     rec["hollow_off"] = {"t": round(now, 1), "how": "far", "why": why, "kind": kd, "held": round(held, 1), "by": ah.get("by")}
+    try:
+        from . import social as SOC
+        SOC.on_release(H, hive, rec.get("id"), why, now)      # (as in the world: a plan of hers may find its window)
+    except Exception:
+        errors.report("the Hollow: a captive let go (her plans, background)", who=rec.get("id"))
 
 
 # ====================================================================== the lasting harm
@@ -3680,8 +3685,8 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         self.said = False
         ok = self._go_for(npc, ctx, goal)
         if ok and pgoal and not getattr(self, "plan_on", False):
-            # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window
-            #  closes again after PLAN_OPEN_S for the next to wait for)
+            # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window closes
+            #  with its cause)
             self.plan_on = True
             self._plan_started(npc, ctx)
         return ok
@@ -3770,7 +3775,20 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
                 cm["gate_n"] = 0
                 npc.d["hollow_gate"] = round(ctx.now(), 1)
                 npc.mind.think(ctx.now(), "They guard the gate. There has to be another way out.")
+                self._plan_shut(npc, ctx, _gate_goal(ctx, npc))
         super().stop(npc, ctx)
+
+    def _plan_shut(self, npc, ctx, at):
+        """The way was shut to her (at: the door that held, or the gate): the plan she ran, or one that goes there, is not
+        run again for a while - nor by those of it who stood there with her (social.shut)."""
+        H = _H(ctx)
+        if H is None:
+            return
+        try:
+            from . import social as SOC
+            SOC.shut(H, _hive(H, npc), npc.id, ctx.now(), pid=self.kw.get("plan"), at=at)
+        except Exception:
+            errors.report("the Hollow: a plan's way found shut", who=npc.id)
 
     def _plan_started(self, npc, ctx):
         """She goes first (or with them): the plan's leader if nobody went before her, and the words of it."""
@@ -3845,6 +3863,7 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
             self.tried = True
             _cm(npc)["gate_n"] = 0
             npc.d["hollow_gate"] = round(now, 1)
+            self._plan_shut(npc, ctx, door)
             try:
                 ctx.captive_try(npc, "door")
             except Exception:

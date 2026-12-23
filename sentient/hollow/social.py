@@ -15,9 +15,9 @@ The records (bounded everywhere: economy_minds.md 9.6):
                       "said": in-world whispers passed, "bgp": background passes}
       rumour  {"k": door|route|help|kin|strike|count, "at": a cell or None, "deck": 1..3, "t": born, "src": nid,
                "true": bool, "until": clock or None, "sign": a tap's key (strike), "who": [kin ids] (kin)}   cap RUM_MAX
-      plan    {"m": [nids], "rid": its rumour, "ready": 0..1, "trig": why its window opened, "t": formed, "deck": d,
-               "open": when the window opened or None, "lead": the member who went first, "loose": [members who went]}
-                                                                                                         cap PLANS_MAX
+      plan    {"m": [nids], "rid": its rumour, "ready": 0..1, "trig": why its window opened (the best cause yet: RANK),
+               "t": formed, "deck": d, "open": when the window opened or None, "lead": the member who went first, "loose":
+               [the members who are out], "tried": {nid: when she found the way shut}}                    cap PLANS_MAX
     sm["soc"] (her index mirror: in and out of the world alike, so the background never loads a record)
               {"ties": {nid: w}, "tt": {nid: last together}, "know": {rid: s}, "kt": {rid: last heard}, "h": her hope,
                "res": [a resisting mode, when], "sent": [a watcher's passes], "seed": seeded at,
@@ -49,9 +49,13 @@ device (count: true for a game day), the player's fixed words "help is coming" a
 strike) through learn().  A plan forms between two women with a tie of PLAN_TIE or more who both know the same door or
 route rumour at PLAN_KNOW (kin held here join it, up to PLAN_M); ready grows PLAN_RATE a game hour x the members'
 mean (courage + hope) / 2 (x1.5 when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window -
-the deck's power in RELEASE or FAILED (the devices let go), low sap at a door in a factory, a member let out (within
-PLAN_OPEN_S of her release), night with a member loose - and then each loose member is offered the plan's escape; it dissolves when a member is moved off the deck
-or caught again, and ends when they are all out.
+low sap at a door in a factory (it goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a
+member loose, a member let out (within PLAN_OPEN_S of her release) - and then each loose member is offered the plan's
+escape, the others following the one who went first while she is near.  The window stands as long as its cause lasts, or
+until the one who went first is off her way (shut()).  Those who ran it and found it shut do not run it again for
+PLAN_AGAIN_S - unless a better cause has come since (RANK: the sap, the power).  The plan dissolves when a member is moved
+off the deck (one who is loose runs where she likes) or one who was out is caught again - a device, a pen, a cord -, and
+ends when they are all out.
 
     ensure(hive), soc_of(H, nid), social_of(kind), range_of(kind), tie(H, a, b, now)
     learn(H, hive, nid, k, ...)       a rumour born (or refreshed) and known to her; knows(H, nid, k)
@@ -60,8 +64,9 @@ or caught again, and ends when they are all out.
                                       whispers when a rumour passed, or None
     loose_tick(H, n, hive, cm, fel, now, pen=None)   a loose or penned woman's ties with the women about her
     comforted(H, a, b, now), on_enter(H, n, hive, dev), on_release(H, hive, nid, why, now)
-    plan_for(H, hive, nid, now)       (goal cell, leader, pid) when her plan's window is open and she is loose
-    started(H, hive, pid, nid, now)   she went first
+    plan_for(H, hive, nid, now)       (goal cell, the one to follow or None, pid) when her plan's window is open for her
+    started(H, hive, pid, nid, now)   she is on her way (the first of them leads)
+    shut(H, hive, nid, now, pid, at)  ... and the way was shut to her (a door that held; turned back from it again)
     bg(H, hive, dtc, now), maybe_step(H, hive, now), stats(hive)
 """
 import math
@@ -97,7 +102,12 @@ PLAN_TIE = 0.5                  # a plan forms between women tied this strongly 
 PLAN_KNOW = 0.6                 # ... who both know a door or a route this well
 PLAN_RATE = 0.1                 # ready a game hour, x the members' mean (courage + hope) / 2
 PLAN_FIRE = 0.7                 # ready enough: it waits for its window
-PLAN_OPEN_S = GAME_HOUR         # an open window that nobody took closes again after this (the next one is waited for)
+PLAN_OPEN_S = GAME_HOUR         # a member let out is a window for this long
+PLAN_AGAIN_S = 300.0            # clock s: a way run and found shut is not run again sooner (as her own run for the gate)
+RANK = {"sap": 3, "power": 2, "night": 1, "release": 1}     # a window's causes: a better one is a new chance
+LEAD_R = 24.0                   # the others follow the one who went first while she is this near (on their deck: LEAD_DY
+LEAD_DY = 5.0                   # up or down); farther, each goes the way they planned by herself
+SEEN_R = 8.0                    # those of a plan this near the one who found its way shut have seen it too
 PLAN_BOOST = 0.6                # the plan's escape over her own run for the gate (captive_mind)
 CONTAGION = 0.4                 # a neighbour's stand: + this x tie on the same mode's score ...
 CONTAGION_S = 60.0              # ... for this long (clock s)
@@ -564,6 +574,8 @@ def loose_tick(H, n, hive, cm, fel, now, pen=None):
     maybe_step(H, hive, now)
     if not s.get("seed"):
         on_enter(H, n, hive, None)
+    if cm.get("hope") is not None:
+        s["h"] = round(_f(cm["hope"], 0.5), 3)             # (what ripens a plan of hers, as while she is held)
     last = _f(cm.get("soc_t"), now)
     cm["soc_t"] = now
     dt = max(0.0, min(30.0 * _scale(H), now - last))
@@ -643,47 +655,118 @@ def on_enter(H, n, hive, dev):
 def on_release(H, hive, nid, why, now):
     """She is out of her device (freed, set down by the floor, let go when the power failed): a plan of hers that is
     ready finds its window in her - and one that ripens within PLAN_OPEN_S of it still does (her soc record's "out_t")."""
-    if hive is None or why in ("death", "transfer", "capture"):
-        return
+    if hive is None or why in ("death", "transfer", "capture", "intake"):
+        return                                             # (the Sorting Maw's intake hands her on: nobody is let out)
     s = soc_of(H, nid)
     if s is not None:
         s["out_t"] = round(now, 1)
+    trig = "power" if why == "power" else "release"
     for p in ensure(hive)["plans"].values():
-        if nid in p.get("m", ()) and _f(p.get("ready"), 0.0) >= PLAN_FIRE and not p.get("open"):
-            p["open"] = round(now, 1)
-            p["trig"] = "release" if why not in ("power",) else "power"
+        if nid not in p.get("m", ()):
+            continue
+        _out(p, nid)
+        if _f(p.get("ready"), 0.0) >= PLAN_FIRE:
+            _open(p, trig, now)
+
+
+def _open(p, why, now):
+    """The plan's window opens for `why` - or stands open already, and why is a better cause than it has had (RANK: the
+    doors slack, the light out): a new chance, even for those who found the way shut."""
+    if p.get("open") and RANK.get(why, 0) <= RANK.get(p.get("trig"), 0):
+        return
+    p["open"] = round(now, 1)
+    p["trig"] = why
+    p["tried"] = {}
+
+
+def _close(p):
+    """The window's cause is gone and nobody is on her way: the plan waits for the next."""
+    p.update({"open": None, "trig": None, "lead": None, "tried": {}})
+
+
+def _out(p, nid):
+    """She is out of her device, loose: caught again, the plan falls apart (_plans)."""
+    lo = p.get("loose")
+    if not isinstance(lo, list):
+        lo = p["loose"] = []
+    if nid not in lo:
+        lo.append(nid)
+
+
+def _tried(p, nid, now):
+    """Has she found the way they planned shut (shut()), less than PLAN_AGAIN_S ago?"""
+    tr = p.get("tried")
+    t = _f(tr.get(nid), None) if isinstance(tr, dict) else None
+    return t is not None and now - t < PLAN_AGAIN_S
+
+
+def _leads(H, p, now, nid=None):
+    """Is the one who went first still on her way - in the world, loose, on her feet, the way not found shut - and, for
+    nid, near enough to go with?"""
+    lead = p.get("lead")
+    o = _active(H).get(lead) if lead else None
+    if o is None or lead == nid or lead not in p.get("m", ()) or not _awake_npc(o) or o.d.get("ahold") \
+            or (o.d.get("taken") or {}).get("stage") != "loose" or _tried(p, lead, now):
+        return False
+    if nid is None:
+        return True
+    me = _active(H).get(nid)
+    return me is not None and abs(me.pos[1] - o.pos[1]) <= LEAD_DY and math.dist(me.pos, o.pos) <= LEAD_R
 
 
 def plan_for(H, hive, nid, now):
-    """(goal cell, the member to follow or None, pid) when a plan of hers has its window open and she is loose; None
-    otherwise."""
+    """(goal cell, the member to follow or None, pid) when a plan of hers has its window open and the way is still hers to
+    try: with the one who went first while she is near and on her way, else by herself - but not again at once where she
+    found it shut.  None otherwise."""
     if hive is None:
         return None
     sh = ensure(hive)
     for pid, p in sh["plans"].items():
         if nid not in p.get("m", ()) or not p.get("open"):
             continue
-        r = sh["rum"].get(p.get("rid")) or {}
-        goal = r.get("at")
+        goal = (sh["rum"].get(p.get("rid")) or {}).get("at")
         if goal is None:
             continue
-        lead = p.get("lead")
-        if lead == nid or lead not in _active(H):
-            lead = None
+        lead = p.get("lead") if _leads(H, p, now, nid) else None
+        if lead is None and _tried(p, nid, now):
+            continue
         return list(goal), lead, pid
     return None
 
 
+def shut(H, hive, nid, now, pid=None, at=None):
+    """The way a plan goes was shut to her - a door that held, or she was turned back from it time and again: she ran plan
+    pid's, or (at: the door's cell) one that goes there.  Those of it who are loose beside her have seen it too; none of
+    them runs it again for PLAN_AGAIN_S, unless a better cause comes (_open)."""
+    if not isinstance(hive, dict):
+        return
+    sh = ensure(hive)
+    act = _active(H)
+    me = act.get(nid)
+    cell = _cell(at)
+    for q, p in sh["plans"].items():
+        if nid not in p.get("m", ()) or not p.get("open"):
+            continue
+        if q != pid:
+            goal = (sh["rum"].get(p.get("rid")) or {}).get("at")
+            if cell is None or goal is None or math.dist(goal, cell) > 3.0:
+                continue
+        if not isinstance(p.get("tried"), dict):
+            p["tried"] = {}
+        for x in p["m"]:
+            o = act.get(x)
+            if x == nid or (me is not None and o is not None and math.dist(o.pos, me.pos) <= SEEN_R and _state(H, hive, x)[1]):
+                p["tried"][x] = round(now, 1)
+
+
 def started(H, hive, pid, nid, now):
-    """She went first: the plan's leader (the others follow her)."""
+    """She is on her way, the way they planned: the first of them leads (one still on her way keeps the lead)."""
     p = ensure(hive)["plans"].get(pid) if hive is not None else None
     if p is None:
         return
-    if not p.get("lead"):
+    if not _leads(H, p, now):
         p["lead"] = nid
-    lo = p.setdefault("loose", [])
-    if nid not in lo:
-        lo.append(nid)
+    _out(p, nid)
 
 
 # ====================================================================== the background (and a v1 hive's step)
@@ -942,16 +1025,17 @@ def _night(H):
 
 
 def _window(H, hive, p, r, states, now=None):
-    """Why the plan's window is open now (None: shut).  The deck's power in RELEASE or FAILED (the devices let go), the
-    sap low at a door (a factory), a member let out (loose within PLAN_OPEN_S of her release: economy_minds.md 7.6's "a
-    member released" - by day a member long loose is not a window), night with a member loose."""
+    """Why the plan's window is open now (None: shut), the best cause first (RANK).  The sap low at a door (a factory's: it
+    goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a member loose, a member let out
+    (loose within PLAN_OPEN_S of her release: economy_minds.md 7.6's "a member released" - by day a member long loose is
+    not a window)."""
     try:
         from . import economy as ECO
+        if r.get("k") == "door" and ECO.is_v2(hive) and ECO.level(hive, "sap") < 0.25:
+            return "sap"
         band = ECO.band(hive, {"deck": p.get("deck") or 1})
         if band in ("release", "failed"):
             return "power"
-        if r.get("k") == "door" and ECO.is_v2(hive) and ECO.level(hive, "sap") < 0.25:
-            return "sap"
     except Exception:
         pass
     loose = [x for x, st in states.items() if st[1]]
@@ -988,14 +1072,20 @@ def _plans(H, hive, sh, now, h):
             continue
         p["m"] = m
         states = {x: _state(H, hive, x) for x in m}
-        moved = [x for x, st in states.items() if st[2] != p.get("deck")]
-        caught = [x for x in p.get("loose", ()) if x in states and states[x][0]]
+        out = [x for x in p.get("loose") or () if x in states]
+        moved = [x for x, st in states.items() if not st[1] and st[2] != p.get("deck")]
+        caught = [x for x in out if not states[x][1]]
         if moved or caught or (len(m) < 2 and not p.get("open")):
             plans.pop(pid, None)                           # (moved off the deck, or caught again: it falls apart)
             continue
-        if p.get("open") and now - _f(p["open"], now) > PLAN_OPEN_S and not p.get("lead"):
-            p["open"] = None                               # (nobody could go: it waits for the next)
-            p["trig"] = None
+        p["loose"] = out + [x for x in m if states[x][1] and x not in out]
+        if not p.get("open"):
+            continue
+        why = _window(H, hive, p, r, states, now)
+        if why:
+            _open(p, why, now)                             # (a better cause than it had: a new chance)
+        elif not _leads(H, p, now):
+            _close(p)                                      # (its cause gone and nobody on her way: it waits for the next)
     # form (and kin join)
     for a in sorted(caps):
         sa = (idx.get(a) or {}).get("soc")
@@ -1039,8 +1129,7 @@ def _plans(H, hive, sh, now, h):
             states = {x: _state(H, hive, x) for x in m}
             why = _window(H, hive, p, r, states, now)
             if why:
-                p["open"] = round(now, 1)
-                p["trig"] = why
+                _open(p, why, now)
 
 
 def _join(sh, rid, pair, deck, now, H, hive):
@@ -1057,7 +1146,7 @@ def _join(sh, rid, pair, deck, now, H, hive):
         return None
     pid = _new_id(sh, "p", hive)
     p = plans[pid] = {"m": list(pair), "rid": rid, "ready": 0.0, "trig": None, "t": round(now, 1), "deck": deck,
-                      "open": None, "lead": None, "loose": []}
+                      "open": None, "lead": None, "loose": [], "tried": {}}
     # a kin held here (known: a kin rumour naming her) joins the plan
     idx = _idx(H)
     for x in list(pair):

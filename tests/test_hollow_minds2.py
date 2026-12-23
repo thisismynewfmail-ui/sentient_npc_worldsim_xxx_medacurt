@@ -54,6 +54,7 @@ from sentient.hollow import social as SOC                   # noqa: E402
 from sentient.hollow import ambient as AMB                  # noqa: E402
 from sentient.hollow import devices as D                    # noqa: E402
 from sentient.hollow import background as BG                # noqa: E402
+from sentient.world import blocks as B                      # noqa: E402
 
 FAILS = []
 GH = KS.GAME_HOUR
@@ -63,6 +64,7 @@ D_TIE_GROW, D_TIE_FADE, D_TIE_KIN, D_TIE_TOWN = 0.02, 0.01, 0.8, 0.3
 D_Q_BG, D_P_WORLD, D_CONTAGION = 0.6, 0.05, 0.4
 D_TIES_MAX, D_KNOW_MAX, D_RUM_MAX, D_PLANS_MAX = 12, 8, 32, 8
 D_WORD_GAP = 20.0
+D_AGAIN = 300.0                 # clock s: a way found shut is not run again sooner (her own run's rule: captive_mind)
 TEXTS = []                      # every string to scan (M7)
 
 
@@ -248,6 +250,134 @@ def held(H, nid, kd, seed, **tags):
 
 def tick_n(H, n, dev, k, secs, events=None, setup=None, modes=None):
     CMT.run(H, n, dev, k, secs, setup=setup, events=events, modes=modes)
+
+
+class Blocks:
+    """A little block world for the captives' own walks: rock below y 64, air above it, and what is set (doors, walls)."""
+    def __init__(self):
+        self.b = {}
+        self.sets = []
+
+    def get(self, x, y, z):
+        v = self.b.get((int(x), int(y), int(z)))
+        return v[0] if v is not None else (B.bid("stone") if y < 64 else 0)
+
+    def get_meta(self, x, y, z):
+        v = self.b.get((int(x), int(y), int(z)))
+        return v[1] if v is not None else 0
+
+    def set(self, x, y, z, bid, meta=0, cause=None):
+        self.b[(int(x), int(y), int(z))] = (bid, meta)
+        self.sets.append(((int(x), int(y), int(z)), bid, meta, cause))
+
+
+class Doing:
+    """The NPC manager as a captive's own action sees it: real paths over the block world, its calls kept (what she says,
+    the doors she beats on, the tries that fail her)."""
+    def __init__(self, H):
+        self.H, self.s, self.world, self.active = H, H.s, H.s.world, H.s.npcs.active
+        self.said, self.pounds, self.tries, self.tele, self.doors, self.dmg = [], [], [], [], [], {}
+
+    def now(self):
+        return self.H.now()
+
+    def situation(self, n):
+        from sentient.ai import situation as SIT
+        return SIT.state(n)
+
+    def entity_pos(self, eid):
+        return self.s.npcs.entity_pos(eid)
+
+    def known_pos(self, n, tid, max_age=20.0):
+        return self.entity_pos(tid)
+
+    def escape_goal(self, n):
+        return (500, 64, 440)
+
+    def path_cost(self, n):
+        return None
+
+    def path_budget(self, n, k):
+        return 4000
+
+    def on_door(self, x, y, z, opened, by=None):
+        self.doors.append(((int(x), int(y), int(z)), opened))
+
+    def teleport_near(self, n, pos, ground=False):
+        self.tele.append((n.id, list(n.pos), list(pos)))
+        n.pos = [pos[0], pos[1], pos[2]]
+
+    def pound(self, n, x, y, z, hard=1.0):
+        self.pounds.append((n.id, (x, y, z)))
+
+    def block_damage(self, cell, add):
+        self.dmg[tuple(cell)] = self.dmg.get(tuple(cell), 0.0) + add
+        return self.dmg[tuple(cell)]
+
+    def captive_try(self, n, what, w=1.0):
+        self.tries.append((n.id, what))
+
+    def say(self, n, text):
+        self.said.append((n.id, text))
+
+    def shout(self, n, text, kind="shout"):
+        self.said.append((n.id, text))
+
+    def is_night(self):
+        return self.s.npcs.is_night()
+
+    def weather_here(self, n):
+        return {}
+
+
+def gate_blocks(H, meta=None):
+    """The stand-in v1 hive's gate in a block world: its seal-door (both halves) standing at gate_doors, shut and locked
+    (or as meta says).  Returns the world."""
+    w = H.s.world = Blocks()
+    for c in H.hives["h1"]["a"]["gate_doors"]:
+        for y in (c[1], c[1] + 1):
+            w.set(c[0], y, c[2], B.bid("hollow_door"), B.DOOR_LOCKED if meta is None else meta)
+    return w
+
+
+def loose_in(H, nid, seed, pos=(500.5, 64.0, 500.5), stage="loose", **tags):
+    """One of the hive's captives in the world and out of any device: loose in its halls (or shut in a pen)."""
+    n = CMT.person(H, nid, random.Random(seed), **tags)
+    n.d["taken"] = {"hive": "h1", "by": "a1", "t": H.now() - 3000, "how": "grab", "stage": stage, "items": 0, "known": {}}
+    H.s.npcs.index[nid]["taken"] = dict(n.d["taken"])
+    n.pos = [float(v) for v in pos]
+    n.vel = [0.0, 0.0, 0.0]
+    n.body.energy = 1.0
+    cap = H.hives["h1"].setdefault("captives", [])
+    if nid not in cap:
+        cap.append(nid)
+    H.s.npcs.s = H.s
+    H.s.npcs.weather_here = lambda m: {}
+    return n
+
+
+def drive(H, n, act, ctx, secs, dt=0.1, each=None):
+    """Her action run for secs seconds (its start first): (started, how it ended or "run", seconds)."""
+    if not act.start(n, ctx):
+        act.stop(n, ctx)
+        return False, "no start", 0.0
+    t, r = 0.0, "run"
+    while t < secs and r == "run":
+        H.s.clock.t += dt
+        t += dt
+        r = act.step(n, ctx, dt)
+        if each is not None:
+            each(t)
+    if r != "run":
+        act.stop(n, ctx)
+    return True, r, round(t, 1)
+
+
+def offers(H, n, br=None):
+    """What her mind offers her now (captive_mind.candidates): [(score, action class, its kw)], best first."""
+    out = []
+    CM.candidates(br or CMT.Brain(n), H.s.npcs, n, [], lambda s_, c, w, **kw: out.append((s_, c, kw)), None)
+    return sorted(out, key=lambda o: -o[0])
 
 
 def harvest_texts(H):
@@ -1254,6 +1384,191 @@ def sec_plan_window(seed):
           "a ripe plan's window by a loose member: by day only when she was let out within the hour (%s)" % res)
 
 
+def _planned(seed, n=3, ready=0.9, night=False):
+    """A far v2 stand-in hive with n women on one ring, held out of the world, the first two of them tied and knowing the
+    same door: their plan formed and ready.  (H, hive, dev, ids, plan, its id, now)."""
+    H, hive, dev, ids = ring_world(n, seed)
+    a, b = ids[0], ids[1]
+    for x, y in ((a, b), (b, a)):
+        s = SOC.soc_of(H, x)
+        s["ties"][y], s["tt"][y], s["seed"] = 0.7, H.now(), 1.0
+    rid = SOC.learn(H, hive, a, "door", at=[hive["x"] + 3, hive["y"] - 14, hive["z"]], s=0.9)
+    SOC._know(SOC.soc_of(H, b), rid, 0.8, H.now())
+    H.s.player.pos = [hive["x"] + 400.0, 60.0, hive["z"]]
+    H.s.npcs.is_night = lambda: night
+    beats(H, hive, 2, GH)
+    pid = [k for k, p in SOC.ensure(hive)["plans"].items() if a in p["m"]][0]
+    p = SOC.ensure(hive)["plans"][pid]
+    p["ready"] = ready
+    return H, hive, dev, ids, p, pid
+
+
+def beats(H, hive, n=1, secs=None):
+    """The hive's social passes: n beats of secs clock seconds (a pass each)."""
+    for i in range(n):
+        H.s.clock.t += secs or SOC.STEP_S
+        SOC.bg(H, hive, secs or SOC.STEP_S, H.now())
+
+
+def _at_large(H, hive, dev, nid, deck=None, stage="loose"):
+    """Out of her device, as her index mirror has her: loose on a deck (or: on a cord, stage "taken")."""
+    sm = H.s.npcs.index[nid]
+    tk = dict(sm.get("taken") or {})
+    tk.pop("dev", None)
+    tk.pop("slot", None)
+    tk["stage"] = stage
+    sm["taken"] = tk
+    dev["occ"] = [None if o == nid else o for o in dev["occ"]]
+    y = dev["a"][1] if deck is None else hive["y"] - 14 - 11 * (deck - 1)
+    sm["pos"] = [dev["a"][0] + 1.5, y, dev["a"][2]]
+
+
+def sec_plan_life(seed):
+    """A plan's whole life (economy_minds.md 7.6): its window opens for a member let out in the world or out of it, stands
+    as long as its cause or the runner's way does and closes again; the runner may cross the decks; caught again - a
+    device, a pen, a cord - the plan falls apart, whoever of it was out; the way found shut is not run again at once."""
+    print("-- M6: a plan's life - its window opens, stands and closes; the runner; caught; the way found shut")
+    # let out of her device out of the world (the far floor, a rescuer, the power): the window, as in the world
+    res = {}
+    for why in ("freed", "floor", "power", "transfer", "intake"):
+        H, hive, dev, ids, p, pid = _planned(seed)
+        H.devices.release_record(ids[0], why, by="a9")
+        res[why] = (p.get("trig") if p.get("open") else None, SOC.soc_of(H, ids[0]).get("out_t") is not None)
+    check(res == {"freed": ("release", True), "floor": ("release", True), "power": ("power", True), "transfer": (None, False),
+                  "intake": (None, False)},
+          "let out of her device out of the world, a member is her plan's window - handed on (a transfer, the Maw's intake) "
+          "she is not (%s)" % res)
+    # she runs where the way goes: other decks do not take the plan apart
+    H, hive, dev, ids, p, pid = _planned(seed)
+    H.devices.release_record(ids[0], "freed", by="a9")
+    _at_large(H, hive, dev, ids[0], deck=2)
+    beats(H, hive)
+    check(SOC._state(H, hive, ids[0])[1:] == (True, 2) and p["deck"] == 1 and pid in SOC.ensure(hive)["plans"],
+          "a runner on another deck is on her way, not moved off it: the plan stands")
+    # caught again: a device, a pen, a cord - whoever of them was out
+    res = {}
+    for how in ("device", "pen", "cord"):
+        for who in (0, 1):
+            H, hive, dev, ids, p, pid = _planned(seed)
+            for x in ids[:2]:
+                H.devices.release_record(x, "freed", by="a9")
+            SOC.started(H, hive, pid, ids[0], H.now())
+            beats(H, hive)
+            stood = pid in SOC.ensure(hive)["plans"]
+            x = ids[who]
+            if how == "device":
+                H.devices.put_record(x, dev["id"], who, by="a1", how="keeper")
+            elif how == "pen":
+                pen = [q for q in hive["pens"] if q["deck"] == 1][0]
+                H.pen_put_record(hive, pen, x)
+            else:
+                _at_large(H, hive, dev, x, stage="taken")
+            beats(H, hive)
+            res[how, "the first" if who == 0 else "the other"] = (stood, pid in SOC.ensure(hive)["plans"])
+    check(all(v == (True, False) for v in res.values()), "caught again - a device, a pen, a cord - the plan falls apart, "
+          "whoever of them was out (%s)" % {" ".join(k): v for k, v in res.items()})
+    # the window closes with its cause: let out, she gets away - an hour on, those left wait for the next
+    H, hive, dev, ids, p, pid = _planned(seed)
+    p["m"] = list(ids)
+    H.devices.release_record(ids[0], "freed", by="a9")
+    SOC.started(H, hive, pid, ids[0], H.now())
+    was = (p["trig"], p["lead"])
+    H.escaped(ids[0], hive)
+    beats(H, hive, int(1.5 * GH / SOC.STEP_S))
+    shut_ = (p.get("open"), p.get("lead"), p["m"])
+    alive = pid in SOC.ensure(hive)["plans"]
+    H.devices.release_record(ids[1], "freed", by="a9")
+    check(was == ("release", ids[0]) and alive and shut_ == (None, None, ids[1:]) and p.get("trig") == "release",
+          "the one who went got out: her plan's window closes, the others wait for the next - and it opens again (%s -> %s)"
+          % (was, shut_))
+    # in the world: she runs it for real, to a gate that stands shut
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    gate_blocks(H)
+    H.s.npcs.is_night = lambda: True
+    a = loose_in(H, "ra", 5, (500.5, 64.0, 484.5))
+    b = loose_in(H, "rb", 6, (503.5, 64.0, 472.5))            # (by the gate already: she sees it held)
+    c = loose_in(H, "rc", 7, (520.5, 64.0, 500.5))            # (a hall away)
+    rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+    sh = SOC.ensure(hive)
+    sh["bt"] = H.now()
+    p = sh["plans"]["h1.p9"] = {"m": [a.id, b.id, c.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(), "deck": 1,
+                                "open": H.now(), "lead": None, "loose": []}
+    ctx = Doing(H)
+    first = [o for o in offers(H, a) if o[1] is CM.HollowEscape][0]
+    act = first[1](**first[2])
+    lead_on = []
+
+    def each(t):
+        if not lead_on and p.get("lead"):
+            lead_on.append((SOC.plan_for(H, hive, b.id, H.now()), SOC.plan_for(H, hive, c.id, H.now())))
+    went = drive(H, a, act, ctx, 60.0, each=each)
+    check(first[2].get("mode") == "plan" and went[0] and went[1] == "done" and p["lead"] == a.id and ctx.pounds
+          and set(x for _, x in ctx.pounds) == {(500, 64, 469)} and not ctx.tele, "at night, the plan's run is hers: %.0f m to "
+          "the gate they planned, on her own feet, and she beats on it - it holds (%s)" % (484.5 - a.pos[2], went))
+    near_, far_ = lead_on[0] if lead_on else (None, None)
+    check(near_ and near_[1] == a.id and far_ and far_[1] is None, "the one near goes with the one who went first; the one a "
+          "hall away goes the way they planned by herself (%s, %s)" % (near_, far_))
+
+    def runs(n):
+        return [o[2].get("mode") for o in offers(H, n) if o[1] is CM.HollowEscape or o[2].get("target") == a.id]
+    now = H.now()
+    got = {n.id: SOC.plan_for(H, hive, n.id, H.now()) is not None for n in (a, b, c)}
+    modes = runs(a)
+    beats_ = 0
+    while H.now() < now + D_AGAIN - 10.0:
+        H.s.clock.t += SOC.V1_STEP
+        SOC.maybe_step(H, hive, H.now())
+        beats_ += 1
+    still = SOC.plan_for(H, hive, a.id, H.now()) is not None
+    H.s.clock.t = now + D_AGAIN + 1.0
+    later = SOC.plan_for(H, hive, a.id, H.now()) is not None
+    check(got == {a.id: False, b.id: False, c.id: True} and "plan" not in modes and not still and later and p.get("open"),
+          "the way found shut is not hers to run again at once, nor hers who stood there and saw it - the one a hall away "
+          "may still try - and after %.0f s of the same night she may (%s; offered %s)" % (D_AGAIN, got, modes))
+    # a better cause (the light out: the devices let go) is a new chance at once
+    SOC.shut(H, hive, a.id, H.now(), pid="h1.p9")
+    no = SOC.plan_for(H, hive, a.id, H.now())
+    hive["power"] = 0.02
+    H.s.clock.t += SOC.V1_STEP
+    SOC.maybe_step(H, hive, H.now())
+    check(no is None and p.get("trig") == "power" and SOC.plan_for(H, hive, a.id, H.now()) is not None,
+          "a better cause since - the light out - is a new chance at once (%s)" % p.get("trig"))
+    hive["power"] = 1.0
+    # her own run for the gate finds it shut: the plan that goes there is no way out either - one that goes elsewhere is
+    for at, want in (([500, 64, 469], False), ([520, 64, 490], True)):
+        sh["rum"][rid]["at"] = at
+        p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
+        a.pos, a.vel = [500.5, 64.0, 474.5], [0.0, 0.0, 0.0]
+        drive(H, a, CM.HollowEscape(mode="away"), Doing(H), 30.0)
+        got = SOC.plan_for(H, hive, a.id, H.now()) is not None
+        check(got == want, "her own run finds the gate shut: a plan for %s is %s hers to run" %
+              ("the gate" if not want else "another door", "still" if want else "no longer"))
+    sh["rum"][rid]["at"] = [500, 64, 469]
+    # no way there: nobody leads, and three such starts are enough
+    p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
+    a.pos = [500.5, 64.0, 484.5]
+    a.d.pop("hollow_gate", None)
+    CM._cm(a)["gate_n"] = 0
+    seen = []
+    for i in range(3):
+        act = CM.HollowEscape(mode="plan", goal=[500, 64, 469], plan="h1.p9")
+        act.go = lambda *x, **k: False
+        ok = act.start(a, ctx)
+        act.stop(a, ctx)
+        seen.append((ok, p.get("lead"), SOC.plan_for(H, hive, a.id, H.now()) is not None))
+    check(seen == [(False, None, True), (False, None, True), (False, None, False)], "a start that finds no way there leaves "
+          "no leader, and three of them end it for a while (%s)" % seen)
+    # a loose woman's hope ripens a plan as a held one's does
+    H = fresh_cm_world(seed)
+    n = loose_in(H, "hp", 8)
+    CM._cm(n)["hope"] = 0.85
+    offers(H, n)
+    h_ = SOC.soc_of(H, n.id).get("h")
+    check(h_ is not None and abs(h_ - CM._cm(n)["hope"]) < 5e-4, "loose, her hope is what ripens a plan of hers (%.3f, her mind's "
+          "%.3f)" % (h_ or -1.0, CM._cm(n)["hope"]))
+
+
 def _pen_case(seed, watched, hours=2.0):
     """Two women shut in one pen (tie 0.6), one knowing a door rumour, for `hours` game hours: watched (both in the world,
     their minds' choices each second - captive_mind.candidates, the real path) or not (out of the world; the hive's step
@@ -1659,6 +1974,7 @@ def main():
     sec_will(seed)
     sec_ambient(seed)
     sec_social(seed)
+    sec_plan_life(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)
