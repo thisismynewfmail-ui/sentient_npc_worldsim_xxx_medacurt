@@ -31,14 +31,14 @@ The hive branch claude/bold-tesla-5qkxg2 stands at e96b79d3 (Dec 19). The candid
 - **kitd** 9fa7728e (farm-2): a rule that reads a dev.st key its st0 does not set is refused at registration; exits that read what the Cantor cannot see are named (murmur's exit[1] is left). Measure the remote-tier beat in calm (25.7 against 23.6 ms).
 - **kitp** 1871fc02 (farm-4): the panel's budget by places (panel.values_budget); READY items 25, 26.
 - **z6** 0ae591d6 (farm-5) is the final generator by its builder's word ("merge at once, ways1 on top of it"); its matrix is green for small and medium 1 to 6, large 1 to 4; the rest has to run. ways1's step 2 is done at 66f443ce.
-- **ways0** d40972a0 here: its READY.md says whether the nine stubs can go into the preview; then tell machines 9 to 16 that the d7 packages can start.
+- **ways0** d40972a0 here: its READY.md says whether the nine stubs can go into the preview; then tell machines 9 to 16 that the d7 packages can start (until then their restart script says WAITS for them).
 - The route notes for the safety rule (a body step of 900 s or more kills by heat, d3-shelfward needs.md 2) must reach wp28 (machine 15), kitd and wp30.
 
 ## 3. What each machine told about its own restart
 - Machine 1 adds by hand: its reading list for all, and `rounds: 4` for d5-murmur (resume_args.json does not carry them). kitw is closed.
 - Machine 4: resumed at re-verify means kitp (its stage was the case the old stage.py read wrongly; repaired 13:22 in plan/tools/stage.py). Machine 9: reports of its packages are in farm-9, not in wip/<id>-notes (recover.sh takes them from there). Machine 16: v1txt needs no further run.
 - Cut off in the middle, so no result: thorn's gate of 13:19, z6's matrix, carousel's suites, kitm's gates, wp27's picture tour, wp29's 30-day matrix, wp30's beq.py, wp14r3's town-watch loop, wp21a's fuzz, murmur's growth and creative suites.
-- The hall agents here: branches fp/halls (T), fp/halls-a, fp/halls-b, fp/halls-c (set at the stop to the last commit of C's detached worktree art-h3); each worktree (art-h1, art-h2, art-h3) has one unsaved file, kept as other_trees/art-h<n>.patch.
+- The hall agents here: branches fp/halls (T), fp/halls-a, fp/halls-b, fp/halls-c (set at the stop to the last commit of C's detached worktree art-h3); each worktree (art-h1, art-h2, art-h3) has one unsaved file, kept as runs/econz/other_trees/art-h<n>.patch.
 
 ## 4. After that
 Trial of wp30 on the preview (fp/cand30, a12c72c6): findings in runs/wp30/from_coordinator_dec23.md. Merges into factory-next go through plan/tools/next_merge.sh; suites on a commit through plan/tools/next_suites.sh; packages into factory in the order of what they build on (runs/STATUS.md, runs/TASKS.md).

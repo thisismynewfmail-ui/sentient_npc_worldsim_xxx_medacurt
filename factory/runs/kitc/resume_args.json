@@ -5,7 +5,7 @@
    "id": "kitc",
    "title": "KITC The devices' shared ground, browser side",
    "notes": true,
-   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges step by step while you go on.",
+   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges item by item. Read runs/kitc/needs_routed.md where it exists.",
    "have": {},
    "resume": true
   }

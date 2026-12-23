@@ -3,9 +3,9 @@
  "items": [
   {
    "id": "wp10b",
-   "title": "WP-10b Art pass on the part library (CLIENT/ART, I-B extra)",
+   "title": "WP-10b Biomech parts (CLIENT, I-B)",
    "branch": "fp/wp10b",
-   "merge": "dea7143",
+   "merge": "see git log --merges factory",
    "focus": true,
    "have": {
     "rv": "FAIL"

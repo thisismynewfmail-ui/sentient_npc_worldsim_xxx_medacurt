@@ -24,17 +24,26 @@ def base_args(i, st):
         for q in (a or {}).get("packages") or []:
             if q.get("id") == i: return "fp_packages.js", "factory-next" if "dev_" in p else a.get("base") or "factory-next", {k: v for k, v in q.items() if k not in ("have", "resume")}
     return None, None, None
+def passed(h):
+    """its last verdict is PASS, whatever the stage's name says"""
+    r = h.get("rounds") or []
+    return (r[-1].get("verdict") if r else h.get("verdict") or h.get("rv")) == "PASS"
+def groundwork(i):
+    """what a wave 7 machine (the Works) still waits for: its stub, made by ways0 on the main machine"""
+    p = f"sentient/hollow/dev_{i[3:]}.py"
+    return p if i.startswith("d7-") and not any(git("ls-tree", "--name-only", r, p) for r in ("refs/remotes/wip/factory-next", f"fp/{i}")) else None
 def one(i):
     d = f"{F}/runs/{i}"; st = load(f"{d}/stage.json"); script, base, item = base_args(i, st)
     closed = load(f"{F}/plan/cloud/closed.json") or {}
     if i in closed: return f"{i}: closed by the coordinator: {closed[i]}"
     if item is None: return f"{i}: NO launch file and no stage.json: nothing to go on with"
     if st and st["now"] == "in the trunk": return f"{i}: in the trunk already"
-    if st and st["now"] == "finished": return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
+    if st and (st["now"] == "finished" or passed(st.get("have") or {})): return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
     if st is None:                                     # given to this machine, never started: a first run, no note
         a = {"base": base, "packages": [item]}
         if session(): a["session"] = session()
         os.makedirs(d, exist_ok=True); json.dump(a, open(f"{d}/resume_args.json", "w"), indent=1)
+        if groundwork(i): return f"{i}: WAITS, start nothing for it yet: {groundwork(i)} is not on factory-next (ways0 on the main machine makes it; the coordinator sends word). Then: git fetch, merge factory-next into fp/{i}, run this again; args are ready in {d}/resume_args.json"
         return f"{i}: goes on with [build, its first run]  script {script}  args {d}/resume_args.json"
     b = (st or {}).get("branch") or f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"; have = (st or {}).get("have") or {}
     dirty = [l[3:] for l in subprocess.run(["git", "-C", w, "status", "--porcelain"], capture_output=True, text=True, timeout=60).stdout.splitlines() if l.strip() and ".pyc" not in l] if os.path.isdir(w) else []

@@ -440,3 +440,7 @@ All sixteen helper machines SAVED between 13:19:54 and 13:20:42; the main machin
 | 15 | wp23, wp28 (wp28-b2) build; d7-packer, d7-press wait |
 | 16 | pads verify; v1txt PASS; wp15r3 build; d7-litter waits |
 
+At the stop every one of the 74 packages of the helpers was looked up on GitHub: all there, at the commit its machine named, stage and reports with it. The restart was rehearsed from GitHub alone, in throwaway copies: the main machine and the sixteen helpers.
+Repaired on the way: stage.py (a run resumed at its re-check was read as another script; a PASS in the first check is "finished"), pause.sh (names the whole session of a leftover batch), save_edits.sh (a follow-up branch without a report folder lost its unsaved file: wp19-r2's was saved in time), pause_main.sh (proves the unsaved
+files of every worktree), resume_args.py (a passed package is never resumed; the d7 machines wait for their stub instead of starting), agents.json (each hall agent's own branch).
+
