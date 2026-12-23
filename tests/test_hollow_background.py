@@ -1787,9 +1787,9 @@ def sec_b6_three():
     best = next((st for st in rounds if st["ok"]), min(rounds, key=lambda st: (st["far_max"], st["near_mean"])))
     check(best["ok"],
           "B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first "
-          "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean, "
-          "%.2f ms max (<= 12); the busiest second %.2f ms; this machine %.2f times as slow - round %d of %d (every round: %s)"
-          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"], best["slow"],
+          "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean (<= 8), "
+          "%.2f ms max (<= 12); the busiest second %.2f ms; this machine %.2f times as slow, %.2f at its worst - round %d of %d (every round: %s)"
+          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"], best["slow"], best["pause"],
              rounds.index(best) + 1, len(rounds),
              "; ".join("near %.2f/%.2f far %.2f/%.2f" % (st["near_mean"], st["near_max"], st["far_mean"], st["far_max"])
                        for st in rounds)))
@@ -1826,9 +1826,12 @@ def _b6_three(H, a, b, c, last):
     far = fb + fc
     st = {"tiers": tiers, "near_mean": sum(na) / max(1, len(na)), "near_max": max(na or [0.0]),
           "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0]), "slow": pace.slow()}
-    k = st["slow"]
+    # (the means go with the middle of the fixed work's times, the maxima with its slowest tenth: a stray pause of a busy
+    # machine falls on it as on a beat)
+    k, m = st["slow"], max(1.0, sorted(pace.ms)[-max(1, len(pace.ms) // 10)] / HS.PACE_MS)
+    st["pause"] = m
     st["ok"] = (tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
-                and st["near_mean"] <= 3.0 * k and st["near_max"] <= 8.0 * k and st["far_max"] <= 12.0 * k)
+                and st["near_mean"] <= 3.0 * k and st["near_max"] <= 8.0 * m and st["far_mean"] <= 8.0 * k and st["far_max"] <= 12.0 * m)
     return st
 
 
