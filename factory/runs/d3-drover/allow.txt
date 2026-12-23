@@ -1,7 +1,0 @@
-sentient/hollow/kspec/drover.py
-sentient/hollow/dev_drover.py
-sentient/hollow/klines/drover.py
-tests/kinds/drover.py
-web/js/hollow/kind_drover.js
-web/js/hollow/pose_drover.js
-docs/hollow-kinds/drover.md

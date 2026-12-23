@@ -1,6 +1,0 @@
-sentient/hollow/kspec/reacher.py
-sentient/hollow/dev_reacher.py
-sentient/hollow/klines/reacher.py
-tests/kinds/reacher.py
-web/js/hollow/kind_reacher.js
-docs/hollow-kinds/reacher.md

@@ -1,2 +1,0 @@
-wp08-v test_hollow rc=0 378s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/012139_9568_test_hollow.log
-DONE

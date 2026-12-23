@@ -1,7 +1,0 @@
-sentient/hollow/kspec/lavage.py
-sentient/hollow/dev_lavage.py
-sentient/hollow/klines/lavage.py
-tests/kinds/lavage.py
-web/js/hollow/kind_lavage.js
-web/js/hollow/pose_lavage.js
-docs/hollow-kinds/lavage.md

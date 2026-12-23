@@ -5,9 +5,9 @@ Files of mine: tests/test_hollow_kind.py, tests/kinds/__init__.py, tests/kinds/s
 ## Checklist
 - [x] coordinator notes, plan (WP-31, 0-0.4, 2.0, 4, 5, 9, D1, D3), decisions, economy_minds 11, map_tests 9, devices/kindspec/economy/panel/growth/background read
 - [x] allow.txt, notes.md
-- [ ] interface.md (first version)
-- [ ] tests/kinds/__init__.py: Ctx, Bed, Her, Panel, chores, twins, specs
-- [ ] tests/test_hollow_kind.py: U1 U2 U3 U4 U5 U6 U7 U8 U9 U-E U-W U-C U-M G1 G4 G5 + own checks; --kind --only --live --all --list
+- [x] interface.md (first version)
+- [x] tests/kinds/__init__.py: Ctx, Bed, Her, Panel, chores, twins, specs
+- [x] tests/test_hollow_kind.py: U1 U2 U3 U4 U5 U6 U7 U8 U9 U-E U-W U-C U-M G1 G4 G5 + own checks; --kind --only --live --all --list
 - [ ] --world
 - [ ] mutations: every check turned red by a broken copy of a v1 kind (--self-test)
 - [ ] --all green on the 14 v1 kinds; --live under 30 s
@@ -27,3 +27,14 @@ Files of mine: tests/test_hollow_kind.py, tests/kinds/__init__.py, tests/kinds/s
 - [ ] check_mind.py: decide
 - [ ] interface.md, report.md, doc_delta.md, builder_report.json
 - Direct quick runs before 11:01 went past hrun (nice 5, a few s each): say so in the report; everything through hrun since.
+
+## 12:08 (merge eaddeb0 = factory-next ecde7dd; five files changed on top, not committed)
+- [x] MIND (check_mind.py's rules asked of the suites that own them), U-S, U4's watch, --world, --self-test --world, the builders' 13 requests, broken copies for all of it
+- [x] the merged framework followed: effects/verbs asked of the kind, rule path `world`, dials set where the rules read them, places kept (slot_ok), a husk
+- [x] interface.md second version (12:05)
+- [ ] light batch (live7, live12345) and heavy batch (world3, self, farm): read, sort, repair
+- [ ] commit (allow.txt: _mind.py), READY.md line
+- [ ] --live --world; --self-test --world; time of it
+- [ ] full --self-test on the final state
+- [ ] acceptance through hrun from the worktree: --all, --live, words, registry; merge factory-next again; owncheck
+- [ ] report.md, doc_delta.md, builder_report.json, clean worktree

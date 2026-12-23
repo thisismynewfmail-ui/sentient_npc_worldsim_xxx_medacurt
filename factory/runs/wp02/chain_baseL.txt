@@ -1,6 +1,0 @@
-wp02 test_hollow_work_devices rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012048_9260_test_hollow_work_devices.log
-wp02 test_hollow_devices rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012048_9278_test_hollow_devices.log
-wp02 test_hollow_people rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012049_9303_test_hollow_people.log
-wp02 test_hollow_ufo_client rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012050_9341_test_hollow_ufo_client.log
-wp02 test_hud rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012051_9366_test_hud.log
-DONE

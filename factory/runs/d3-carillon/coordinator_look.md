@@ -1,2 +1,0 @@
-# The coordinator's look at your machine in the running game (Dec 23, 11:55 UTC; pictures from your branch of about 11:00)
-Good and strange: hanging blades of bone round a pinned drum. It stands in a cage and in the dark, so that one sees little of it: light it from within (a thin line up each blade as it sounds, the drum's pins catching light), and let the hammers' strokes be big enough to be seen from the walk (0.4 m), one blade after another.

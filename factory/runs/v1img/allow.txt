@@ -1,5 +1,0 @@
-web/js/hollow/devices.js
-sentient/hollow/dev_cocoon.py
-tests/test_hollow_factory_client.py
-tests/test_hollow_devices.py
-tests/test_hollow_people.py

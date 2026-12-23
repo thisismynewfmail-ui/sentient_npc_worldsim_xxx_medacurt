@@ -1,2 +1,0 @@
-wp08 test_display_stand rc=0 237s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/021006_29656_test_display_stand.log
-end 2026-12-18T02:14:03+00:00

@@ -1,2 +1,0 @@
-wp02-v probe_ufo_live rc=1 76s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/023248_7272_probe_ufo_live.log
-DONE

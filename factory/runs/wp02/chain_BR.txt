@@ -1,1 +1,0 @@
-wp02 test_display_stand rc=1 894s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/034044_8557_test_display_stand.log

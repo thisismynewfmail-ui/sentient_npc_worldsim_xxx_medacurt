@@ -1,2 +1,0 @@
-wp02 test_hollow_route rc=1 2s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/030544_24809_test_hollow_route.log
-DONE

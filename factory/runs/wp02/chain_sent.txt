@@ -1,2 +1,0 @@
-wp02 sent rc=0 201s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013209_13578_sent.log
-wp02 sent rc=0 159s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013530_14388_sent.log

@@ -3,3 +3,4 @@ tests/kinds/__init__.py
 tests/kinds/_broken.py
 tests/kinds/_world.py
 tests/kinds/specs.json
+tests/kinds/_mind.py

@@ -1,6 +1,0 @@
-sentient/hollow/kspec/decanter.py
-sentient/hollow/dev_decanter.py
-sentient/hollow/klines/decanter.py
-tests/kinds/decanter.py
-web/js/hollow/kind_decanter.js
-docs/hollow-kinds/decanter.md

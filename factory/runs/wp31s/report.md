@@ -1,8 +1,8 @@
 # WP-31, half one (wp31s): the registry stubs for the 33 kinds - report
 
-Branch `fp/wp31s`, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has it merged up to 00d5713 (at 4d83f02); what the
-branch has beyond that are 0e089b1, the merge 6bd8af0 and e5e87db: three test suites, two long lines wrapped in two others, and
-small tidying in tools/hollow_docs.py - **nothing the game runs**.
+Branch `fp/wp31s`, worktree `.claude/worktrees/fp-wp31s`.  Factory-next has it merged up to 0e089b1 (at b027510); what the
+branch adds over factory-next ecde7dd, which is merged into it (9cce78c), is the one commit e5e87db: three numbers and their comments
+in two test suites - **nothing the game runs**.
 
 ## What is there
 
@@ -10,7 +10,7 @@ small tidying in tools/hollow_docs.py - **nothing the game runs**.
   (`hollow_socket`), pinned by name; 33 rows `kspec/<key>.py`, 33 classes `dev_<key>.py`, 33 word modules, 33 test modules, 33
   client modules `kind_<key>.js` in the four aggregators (12, 10, 8, 3), 30 pose modules (tally, censer and carillon hold
   nobody), 33 pages `docs/hollow-kinds/<key>.md`.  A device package edits its own seven files and nothing else: checked on the
-  builders' 33 branches at 11:13 UTC - each changes 6 or 7 files, every one its own.
+  builders' 33 branches at 12:10 UTC - each changes exactly its own seven (six where there is no pose), so they merge in any order.
 * **No stub is live and no hive builds one.**  `kindspec.live` is the one condition: the generator plans all 33 in every
   factory hive and lists the places of those that are not live as `plan["reserved"]` (empty bays), `manager._record2` makes
   records for live kinds only, growth grows live kinds only.  **The F6 admin list shows no stub at all.**  (The 33 anchors are
@@ -19,8 +19,8 @@ small tidying in tools/hollow_docs.py - **nothing the game runs**.
 * **The 13 things the machines give** (integration 3.6) as items with a drawn sprite each and an effect the body knows;
   `hush_resin` has no use on anybody.
 * **The 33 sigils**, each drawn, and the anchors that are no carpet painted as what they are (a column of vertebrae round the
-  machine's own stuff, a stool or a chair of bone); `hollow_socket` a plain bone stool.  v1's 28 paintings are byte for byte
-  what they were.
+  machine's own stuff, a stool or a chair of bone); `hollow_socket` a plain bone stool.  My commits left v1's 28 paintings byte
+  for byte as they were (the Cocoon's has since been redrawn by v1txt).
 * **`tools/hollow_docs.py`** writes docs/hollow.md's five tables (kinds, poses, tile state, economy, chores) from the rows:
   `--out <directory outside the repository>`, `--check` for whoever closes a wave.  A table that is behind the rows is told
   by the registry suite, never failed: a device package may turn its row live without touching the page.
@@ -43,6 +43,7 @@ small tidying in tools/hollow_docs.py - **nothing the game runs**.
 | 0e089b1 | WP-31: the registry suite true with live kinds; the second generator's time as a share |
 | 6bd8af0 | Merge factory-next (edca05b) |
 | e5e87db | WP-31: the suites' time bounds by what the fixed work was measured at |
+| 9cce78c | Merge factory-next (ecde7dd) |
 
 ## Acceptance (plan, WP-31), on 6bd8af0 - the branch with factory-next edca05b in it - unless the row says otherwise
 
@@ -64,7 +65,8 @@ Every run through `hrun`; logs `runs/wp31s/logs/<log>_*.log`.
 **Two time bounds are taken differently than before**, because they were red by this machine's load alone: the registry suite's own
 time (3 s; R-11's hives 1.5 s) and the second generator's build (1.5 s) are judged as multiples of a fixed piece of work done in
 the same run.  How the seconds became multiples: nobody has an idle machine here, so the work's idle time is not known; the least I
-have of it is a mean of 17.8 ms in a run among other suites (log 105909_11155), and an idle machine is no slower.
+have of it is a mean of 17.8 ms in a run among other suites (log 105909_11155), and an idle machine is no slower.  (In the timed lane at
+a load of 47 it took 22 ms at the fastest and 27 to 30 ms as a rule: log 115650.)
 From that the bounds are 84 (1.5 s) and 168 (3 s), never looser than the design's seconds.  (Until e5e87db they were 88, 90 and
 175, with a comment that gave an idle time nobody had measured.)  The same code took up to 60 (builds), 68.5 (R-11) and 91 (the
 suite) so far.  In plain processor seconds 8 of the 15 printed builds of the green run above took 1.5 s or more (1.10 to 2.11).
@@ -81,7 +83,7 @@ LIVE_TABLE
 
 ## Pictures read
 
-All rendered with the worktree's own `web/js` (`out/wp31s/icons/sheet.py`), last on the merged tree at 11:35 UTC:
+All rendered with the worktree's own `web/js` (`out/wp31s/icons/sheet.py`), read last on 6bd8af0 and the same to the byte on 9cce78c:
 `final_items.png` (the 13 items), `final_sigils.png` (the 33 anchors' tops and the socket), before them `items0-2.png`,
 `sigils1-3.png`, `icons1-2.png` (all 48 block icons as the palette shows them), `tops_v1.png` (v1's fourteen beside them, for
 the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the yoke, the drip flask, the voice reed.
@@ -110,19 +112,24 @@ the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the 
 
 ## Findings (not mine to repair)
 
-### Three suites are red on plain factory-next because of the stubs - the tests' assumption, not the game's
+### Three suites went red on factory-next because of the stubs - the tests' assumption, not the game's
 
-They belong to other packages; I changed nothing in them.  Each has a patch, tried in scratch, and a note in its owner's run
-folder (kitm and kitd work on other machines, so the essentials stand here too).
+All three took "registered" for "built".  They belong to other packages; I changed nothing in them.
 
-* **tests/test_hollow_safety.py (kitd)**: `sec_verbs` holds every registered kind to wave 0's verbs, `floor_fuzz` lives with every
-  registered holding kind.  `runs/wp31s/safety_live.patch`.  It also makes `sec_acts` ask the panel's own rule for a verb named for
-  harm (`panel.harm_name`): by the bare word list it turns red when carousel, drover, orrery or thorn goes live (`lock`, `lock`,
-  `clamp`, `drain`, each a part of the machine that CONTROLS names).
-* **tests/test_hollow_growth.py, by tests/hollowstand.py `v2_hive` (kitm)**: the stand-in hive gets a device of every registered
-  kind, and a stub's row already carries its economy.  Two false lines in U6; in the world part W1 and W2 pick a growth slot of the
-  Mimic Glass.  `runs/wp31s/hollowstand_live.patch` (both files).
-* BACKGROUND
+* **tests/test_hollow_background.py (EQ)**: `hollowstand.v2_hive` gave the stand-in hive a device of every registered kind, and a stub's
+  row already carries its economy (a Censer burnt the cradles' resin).  **Mended by integ** (7e94fba on fp/integ, its note F8), which
+  found it on its own; it is not on factory-next ecde7dd yet.
+* **tests/test_hollow_growth.py**: two false lines in U6 by the same helper, so 7e94fba mends them too.  What it leaves over is with
+  integ, who has the file open: `runs/integ/from_wp31s.md` with **`runs/wp31s/growth_live.patch`** - the suite's own `grow_device` and the world
+  part's choice of slots take live kinds only; U4 and U6 stay true when care kinds and the Root Bloom go live.
+* **tests/test_hollow_safety.py**: `sec_verbs` holds every registered kind to wave 0's verbs, `floor_fuzz` lives with every registered
+  holding kind and dies on the first stub (nopreg found it too: runs/nopreg/needs.md, 3).  **Open: nobody has mended it**, it is red on
+  factory-next (`runs/coord/logs/114737_4521_*`, `--unit`: two lines).  **`runs/wp31s/safety_live.patch`** applies to ecde7dd; note in
+  `runs/kitd/from_wp31s.md`.  It also makes `sec_acts` ask the panel's own rule for a verb named for harm (`panel.harm_name`): by the bare
+  word list that line turns red when carousel, drover, orrery or thorn goes live (`lock`, `lock`, `clamp`, `drain`, each a part of the
+  machine that CONTROLS names).
+
+Not run by me: the world part of the growth suite and the floor of the safety suite with these patches (both heavy).
 
 The game's own code I went through for the same mistake: every place either reads the kind of a device that is recorded in a hive, or
 asks `kindspec.live`.
@@ -140,7 +147,8 @@ asks `kindspec.live`.
 * **A hive founded before a kind goes live keeps that kind's bay empty** when it does (WP-30).
 * **tests/test_hud.py's browser half fails with and without this package**: the page never gets the server's answer to F4, and the
   36 lines after it follow from that.  The same failure is on record at bases 5444a31 (runs/wp10/verdict.md) and feec39f
-  (runs/wp12/verdict.md), long before the stubs.  RTT
+  (runs/wp12/verdict.md), long before the stubs, and other packages' runs today fail on the same lines (integ 105028, v1txt 103803).
+  Why the answer does not come I have not looked into.
 
 ## For the verifier
 

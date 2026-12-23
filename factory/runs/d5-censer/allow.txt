@@ -1,7 +1,0 @@
-sentient/hollow/kspec/censer.py
-sentient/hollow/dev_censer.py
-sentient/hollow/klines/censer.py
-tests/kinds/censer.py
-web/js/hollow/kind_censer.js
-web/js/hollow/pose_censer.js
-docs/hollow-kinds/censer.md

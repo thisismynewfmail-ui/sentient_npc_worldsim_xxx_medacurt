@@ -1,3 +1,0 @@
-start 2026-12-18T02:01:04+00:00 head a6b5f08
-wp08 test_display_stand rc=1 335s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/020104_24413_test_display_stand.log
-end 2026-12-18T02:06:39+00:00

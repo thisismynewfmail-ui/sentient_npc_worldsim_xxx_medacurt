@@ -1,1 +1,0 @@
-devkit test_hollow_devices rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/101513_31314_test_hollow_devices.log

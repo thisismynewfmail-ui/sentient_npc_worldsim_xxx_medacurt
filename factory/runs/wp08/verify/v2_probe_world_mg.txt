@@ -1,2 +1,0 @@
-wp08-v v2_probe_world rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/013324_13826_v2_probe_world.log
-DONE

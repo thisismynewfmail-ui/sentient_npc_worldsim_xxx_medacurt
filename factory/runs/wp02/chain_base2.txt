@@ -1,4 +1,0 @@
-wp02 test_hollow_aliens rc=1 107s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/233506_4879_test_hollow_aliens.log
-wp02 test_hollow_captive_mind rc=1 23s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/233653_5456_test_hollow_captive_mind.log
-wp02 test_hollow_town_watch rc=0 66s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/233716_5600_test_hollow_town_watch.log
-DONE

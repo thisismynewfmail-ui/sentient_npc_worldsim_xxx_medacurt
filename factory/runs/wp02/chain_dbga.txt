@@ -1,2 +1,0 @@
-wp02 aliens_dbg rc=1 95s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/003058_20457_aliens_dbg.log
-DONE

@@ -1,3 +1,0 @@
-start 2026-12-18T02:09:27+00:00 head a6b5f08
-wp08 v2_probe_world rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/020927_29199_v2_probe_world.log
-end 2026-12-18T02:09:50+00:00

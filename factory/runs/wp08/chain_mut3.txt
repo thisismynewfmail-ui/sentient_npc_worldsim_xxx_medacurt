@@ -1,9 +1,0 @@
-== m0_clean
-wp08 hollow_stands_only rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/002808_18691_hollow_stands_only.log
-== m1_e2
-wp08 hollow_stands_only rc=1 14s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/002822_18748_hollow_stands_only.log
-== m6_recheck
-wp08 hollow_stands_only rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/002836_18812_hollow_stands_only.log
-== m7_stand_minor
-wp08 hollow_stands_only rc=1 14s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/002850_18895_hollow_stands_only.log
-DONE

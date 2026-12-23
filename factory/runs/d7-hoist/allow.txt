@@ -1,6 +1,0 @@
-sentient/hollow/kspec/hoist.py
-sentient/hollow/dev_hoist.py
-sentient/hollow/klines/hoist.py
-tests/kinds/hoist.py
-web/js/hollow/kind_hoist.js
-docs/hollow-kinds/hoist.md

@@ -1,7 +1,0 @@
-sentient/hollow/kspec/ganglion.py
-sentient/hollow/dev_ganglion.py
-sentient/hollow/klines/ganglion.py
-tests/kinds/ganglion.py
-web/js/hollow/kind_ganglion.js
-web/js/hollow/pose_ganglion.js
-docs/hollow-kinds/ganglion.md

@@ -1,7 +1,0 @@
-sentient/hollow/kspec/palate.py
-sentient/hollow/dev_palate.py
-sentient/hollow/klines/palate.py
-tests/kinds/palate.py
-web/js/hollow/kind_palate.js
-web/js/hollow/pose_palate.js
-docs/hollow-kinds/palate.md

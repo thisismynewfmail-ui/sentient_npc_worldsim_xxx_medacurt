@@ -1,6 +1,0 @@
-sentient/hollow/kspec/press.py
-sentient/hollow/dev_press.py
-sentient/hollow/klines/press.py
-tests/kinds/press.py
-web/js/hollow/kind_press.js
-docs/hollow-kinds/press.md
