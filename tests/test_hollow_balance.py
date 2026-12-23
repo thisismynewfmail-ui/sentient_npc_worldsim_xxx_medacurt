@@ -386,6 +386,8 @@ def sec_broken():
     check(not by["H7"]["pass"] and "plasma" in by["H7"]["why"], "H7: a body past its mark in the hive's hands is seen, whose "
           "and where (%s)" % by["H7"].get("why"))
     check(not by["H12"]["pass"], "H12: a care debt past its day is a deadlock (%s)" % E._f(by["H12"]["value"]))
+    check(not by["H12.mend"]["pass"] and "for want of 1 bloom" in by["H12.mend"]["why"] and "made by nobody" in by["H12.mend"]["why"],
+          "H12: machines torn with nothing to mend them stand so for good, and the part is named (%s)" % by["H12.mend"].get("why"))
     print("     short in the broken hive: %s" % ", ".join(short))
     check(BG.IO_WRITES == real_io and GR.step is real_step, "the tool's own patches are gone after a run")
     with E.Patch() as p:
@@ -476,7 +478,8 @@ def sec_can_fail(cell):
         ("H11", mean("holding", 0.66), {}), ("H11", mean("holding", 0.34), {}),
         ("H12", lambda m, st, p: m.down.__setitem__("torque", 1.0), {}),
         ("H12", lambda m, st, p: setattr(m, "dorm", [5.0, 12, 3]), {}),
-        ("H12.loose", lambda m, st, p: setattr(m, "alone", 24.1), {})]
+        ("H12.loose", lambda m, st, p: setattr(m, "alone", 24.1), {}),
+        ("H12.mend", lambda m, st, p: setattr(m, "unmended", 24.1), {})]
     missed = []
     for key, change, res in plants:
         got = reread(change or (lambda m, st, p: None), **res)

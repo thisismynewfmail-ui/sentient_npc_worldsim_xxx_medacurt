@@ -49,10 +49,12 @@ is seen whole.  wounds is the audit's F1(6): the hive's fighters mend for a day,
 it.  One whose kind is not live is skipped, and says so.
 
 LATE (H9.late) are the hours a woman due out in a rush lost because no mover was free - not those she waited for a place
-to go to, or was past moving.  LOOSE (H12.loose) are the women set down beside their machines because their session was
-long over and nobody had come (audit F3): the page draws them, counts those taken up again, and names the first who stood a
-day in the halls.  A machine a shift's roster staffs tells what kept the women out of it at each change of the shift, one
-the wants staff at each decision.
+to go to, or was past moving. LOOSE (H12.loose) are the women set down beside their machines because their session was
+long over and nobody had come (audit F3): the page draws them, counts those taken up again, and names the first who
+stood a day in the halls. TORN (H12.mend) are the machines that wore through or broke and stand so because a part to
+mend them with is not there: with nobody live who makes it a hive lives on what it was founded with, and falls still
+when that is gone. A machine a shift's roster staffs tells what kept the women out of it at each change of the shift,
+one the wants staff at each decision.
 
 --as-live KINDS runs kinds that are not live yet on their registry rows alone (what they make and eat, their places,
 entry, power; wave2: those of the first two waves), the gaps their builders have still to fill - her session, its gate,
@@ -752,6 +754,7 @@ class Meter:
         self.down, self.dorm = {}, None
         # nid -> her last place; -> [gh loose since, let go where]; the longest (gh)
         self.was, self.adrift, self.alone = {}, {}, 0.0
+        self.torn, self.unmended = {}, 0.0              # machine -> gh since when no part is there to mend it; the longest (gh)
         self.heirs = []                                     # (the gh the Heart stood empty with a free woman who may be it)
         # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster, [gh, want, fit] when that was poor, sent]
         self.empty, self.gate, self.t_dec = {}, {}, None
@@ -1002,8 +1005,14 @@ class Meter:
         # the places: who is where, which producers run, how the consumers are fed
         occ, act, women = {}, set(), {"hold": 0, "recovery": 0, "work": 0}
         rec_free = rec_all = 0
+        torn = {}
         for dev in hive["devices"].values():
             k = dev["kind"]
+            if (dev.get("broken") or dev.get("fault")) and self.lacks(dev):
+                t = torn[dev["id"]] = self.torn.get(dev["id"], gh)
+                self.unmended = max(self.unmended, gh - t)
+                if gh - t > 24.0:
+                    self.wrong("torn", gh, lambda: self.why_torn(dev, t))
             sp = ECO.row(k)
             if sp is None:
                 continue
@@ -1026,6 +1035,8 @@ class Meter:
                     e[1] += h
                     if v < 0.85:
                         self.wrong("sat:%s:%s" % (k, res), gh, lambda: self.why_stock(res))
+        self.torn = torn
+        self.add("torn", len(torn), h)
         for k in act:
             self.active[k] = self.active.get(k, 0.0) + h
         pens = sum(len(p.get("occ") or ()) for p in hive.get("pens") or ())
@@ -1193,6 +1204,23 @@ class Meter:
         self.hour = {}
 
     # ---------------------------------------------------------------- what stood behind it
+    def lacks(self, dev):
+        """What the hive has too little of to mend this machine: {part: how many it takes} (growth.needs_of; a Wright takes
+        them all at once, above what is kept back)."""
+        from sentient.hollow import economy as ECO, growth as GR
+        if dev.get("broken") and isinstance(dev.get("regrow"), dict):
+            return {}                                   # (paid for, growing back)
+        hive = self.w.hive
+        return {r: n for r, n in GR.needs_of("regrow" if dev.get("broken") else "repair", dev).items()
+                if ECO.stock_of(hive, r) - ECO.reserve_of(hive, r) < n - 1e-9}
+
+    def why_torn(self, dev, since):
+        from sentient.hollow import economy as ECO
+        return "%s %s, unmended since %.1f gh for want of %s; %d machines wait so" % (
+            dev["id"].split(":", 1)[-1], "broken" if dev.get("broken") else "faulted", since, " and ".join(
+                "%d %s (%s held, made by %s)" % (n, r, _g(ECO.stock_of(self.w.hive, r)), self.makers(r)) for r, n in sorted(
+                    self.lacks(dev).items())), len(self.torn) or 1)
+
     def makers(self, res):
         """Who makes a resource now: 'dynamo 2/3 places (1 stopped)' - or nobody."""
         from sentient.hollow import economy as ECO
@@ -1201,13 +1229,15 @@ class Meter:
             sp = ECO.row(dev["kind"])
             if sp is None or res not in (sp["makes"] or {}):
                 continue
-            e = by.setdefault(dev["kind"], [0, 0, 0, 0])
+            e = by.setdefault(dev["kind"], [0, 0, 0, 0, set()])
             e[0] += 1
             e[1] += sum(1 for o in dev.get("occ") or () if o)
             e[2] += len(dev.get("occ") or ())
             e[3] += 0 if ECO.usable(dev) else 1                 # (a loom nobody works yet rests, it is not stopped)
+            e[4] |= set(self.lacks(dev)) if dev.get("broken") or dev.get("fault") else set()
         return ", ".join("%s%s%s" % (
-            "%s %d/%d places" % (k, e[1], e[2]) if e[2] else "%d %s" % (e[0], k), " (%d stopped)" % e[3] if e[3] else "",
+            "%s %d/%d places" % (k, e[1], e[2]) if e[2] else "%d %s" % (e[0], k), " (%d stopped%s)" % (
+                e[3], ", no %s to mend with" % " and ".join(sorted(e[4])) if e[4] else "") if e[3] else "",
             " (%s)" % self.why_empty(k) if e[1] < e[2] and self.why_empty(k) else "") for k, e in sorted(by.items())) or "nobody"
 
     def why_power(self, d):
@@ -1479,7 +1509,7 @@ MADE = {"crowns": "a Wright's chore", "brine": "a Wright's chore", "food": "the 
         "designs": "the Cantor's own plan"}
 RULES = {                               # what decides (the rest is measured and shown): plan 2.0 and ECONOMY 11
     "wave": ("E0", "D0", "H1.debt", "H5.dark", "H5.release", "H7", "H12", "H13", "S"),
-    "short": ("E0", "D0", "H1", "H2", "H4", "H5.half", "H6", "H7", "H9", "H12.loose", "S")}
+    "short": ("E0", "D0", "H1", "H2", "H4", "H5.half", "H6", "H7", "H9", "H12.loose", "H12.mend", "S")}
 
 
 def rule_of(rule):
@@ -1669,6 +1699,8 @@ def report(res, run, side=None):
             "old:" + r for r in m.debt], stuck=stuck, dormant=m.dorm)
     c("H12.loose", "the longest a woman stood loose in the halls with nobody taking her up (gh)", round(m.alone, 1), "<= 24",
       m.alone <= 24.0, ["loose"])
+    c("H12.mend", "the longest a machine stood torn with no part to mend it with (gh)", round(m.unmended, 1), "<= 24",
+      m.unmended <= 24.0, ["torn"], waiting=sorted(m.torn))
     if run.sc.kind != "steady":
         signature(run, side, c)
     res["checks"] = out
