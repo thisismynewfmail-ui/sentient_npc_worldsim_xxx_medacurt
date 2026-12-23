@@ -9,3 +9,4 @@
 [tests/test_hollow_chores.py] test_hollow_chores rc=1 34s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13124_test_hollow_chores.log
 [tests/test_hollow_devices.py] test_hollow_devices rc=1 32s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13088_test_hollow_devices.log
 [tests/test_hollow_factory_client.py] test_hollow_factory_client rc=1 48s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13103_test_hollow_factory_client.log
+[tests/test_hollow_people.py --no-browser] test_hollow_people rc=1 95s fails=21 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123429_13091_test_hollow_people.log

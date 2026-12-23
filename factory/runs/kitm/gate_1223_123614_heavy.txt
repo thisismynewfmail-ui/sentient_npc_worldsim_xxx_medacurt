@@ -1,0 +1,6 @@
+SKIP (not there yet) tests/test_hollow_castes2.py
+SKIP (not there yet) tests/test_hollow_floor2.py
+SKIP (not there yet) tests/test_hollow_factory_world.py
+[tests/test_hollow_work_devices.py] test_hollow_work_devices rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123614_14623_test_hollow_work_devices.log
+[tests/test_fast_travel.py] test_fast_travel rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123614_14699_test_fast_travel.log
+[tests/test_map_creative.py] test_map_creative rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/123614_14724_test_map_creative.log

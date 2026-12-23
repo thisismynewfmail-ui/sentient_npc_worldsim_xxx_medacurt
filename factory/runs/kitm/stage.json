@@ -1,0 +1,31 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "kitm",
+   "title": "KITM All thirty-three together: the shared suites with every kind live",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/READY.md for every finished, green, signed commit."
+  }
+ },
+ "id": "kitm",
+ "run": "wf_7c7ca253-de9",
+ "started": "2026-12-23T10:38:52.470Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a00a873f2a0f5655c",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/kitm",
+ "head": "adf0952da1d0a13057a9a6565d1eaa1531f1406c",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
