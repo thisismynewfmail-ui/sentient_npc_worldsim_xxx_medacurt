@@ -11,7 +11,11 @@ against edca05b).
 Tried `--unit`: rc 0 with stubs (2 failures without the patch: `runs/wp31s/logs/110350_*`).  The floor's own part (a world suite) I
 have not run.
 
-On the builders' real rows (`runs/wp31s/live_tree.sh <dir>` makes that tree, 42 kinds live) one check is red, and rightly or not is
-yours to say: **"no kind declares a player's verb named for harm": carousel `lock`, drover `lock`, orrery `clamp`, thorn `drain`**.  The
-panel itself lets such a word stand for a part of the machine when the verb's class fits (`panel._harmful`'s PART_WORDS); the suite
-asks `devices.harm_word` alone.  Either the suite asks the panel's rule, or four builders rename a verb.
+* `sec_acts` "no kind declares a player's verb named for harm": asks `panel.harm_name(verb, class)`, the rule `register()` itself goes
+  by, and lets the test's own list pass the same machine parts (`panel.PART_WORDS`).  With the bare `devices.harm_word` it is red the
+  day the first of these goes live, though CONTROLS names each of them and the panel offers it in just that class: carousel `lock`,
+  drover `lock`, orrery `clamp` (releases), thorn `drain` (a sabotage).  The section's other half (a verb really named for harm is
+  made the hive's own) is untouched and green.
+
+On the builders' real rows, 42 kinds live (`runs/wp31s/live_tree.sh <dir>` makes that tree): `sec_verbs` and `sec_acts` 0 failures with
+the patch.

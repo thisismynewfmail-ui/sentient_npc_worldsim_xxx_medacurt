@@ -15,12 +15,14 @@ The patch:
 * `hollowstand.lives(on=())`, a context manager (from test_hollow_registry.py): v1's 14 kinds and the factory kinds `on` live, whatever
   the rows say.  U6 runs under it: its sentences are about v1's bottlenecks, caps and shells.
 * `grow_device` (the stand-in) and W1's choice of slots ask `K.live(kind)`.
+* U4 "no place free: a pen" switches off every other machine, not only racks and frames: with care kinds live she was taken to a
+  ward's shelf and the check failed.
 
 Tried: U5-U7 with stubs, with the Root Bloom alone live, with all 47 live: 0 failures each (without the patch 2, 3 and 4).  The
 whole `--unit` with stubs: only its own bound left ("the stand-in sections in 17.20 s (< 5 s)": wall clock at load 40 - the share
-of a fixed piece of work, as in test_hollow_registry.py `processor()`, would do).  On the builders' real rows
-(`runs/wp31s/live_tree.sh <dir>` makes that tree) one thing more: **U4 "no place free: a pen ([])"** - with care kinds live she is
-not sent to a pen; the check should name the kinds its hive has.
+of a fixed piece of work, as in test_hollow_registry.py `processor()`, would do).  On the builders' real rows, 42 kinds live
+(`runs/wp31s/live_tree.sh <dir>` makes that tree), the same after the U4 line: U4-U7 0 failures there too.  **Not run by me: the
+world part (W1, W2) with the patch.**
 
 BACKGROUND
 

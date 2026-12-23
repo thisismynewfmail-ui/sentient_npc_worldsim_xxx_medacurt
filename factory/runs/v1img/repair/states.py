@@ -22,7 +22,8 @@ def one(s, a, b):
     return s.replace(a, b)
 def patched(v):
     s = tp.COCOON_JS
-    s = one(s, "em: e.em || undefined, yaw: e.obj.rotation.y,", "...stateOf(e, tick), yaw: e.obj.rotation.y,")
+    new = "em: e.em || undefined, cold: e.cold || undefined, pain: e.pain || undefined, yaw: e.obj.rotation.y,"
+    s = one(s, new if new in s else "em: e.em || undefined, yaw: e.obj.rotation.y,", "...stateOf(e, tick), yaw: e.obj.rotation.y,")
     s = one(s, "  let tick = 0;\n", "  let tick = 0;\n  const VAR = " + json.dumps(v) + ";\n  const stateOf = (e, tk) => { const q = tk <= 100 ? VAR.a : VAR.b, r = {}, em = q.em === 'own' ? e.em : q.em; if (em) r.em = em; if (q.cold) r.cold = q.cold; if (q.pain) r.pain = q.pain; return r; };\n")
     s = one(s, "for (const c of G) { c.turn = [9, -9];", "for (const c of ROUNDS) { c.turn = [9, -9];")
     s = one(s, "if (c.band && r % 2 === 0) {", "if (c.band && r % 4 === 2) {")
@@ -49,7 +50,8 @@ for k, (what, v) in VAR.items():
     res[k] = r
     json.dump(res, open(outp, "w"))
     print("%s %s (%d s) errors %s" % (k, what, time.time() - t0, r["errors"][:2]))
-    for q in ("B", "E", "HS", "G"):
+    for q in ("B", "E", "HS", "G", "C"):
+        if q not in r: continue
         rows = r[q]
         body = [c for c in rows if c["body"]["near"] or c["body"]["cryst"] or c["body"]["off"]]
         band = [c for c in rows if c["band"]["inside"] or c["band"]["deep"] >= 0 or c["band"].get("across") or c["band"].get("reach") != 1]
