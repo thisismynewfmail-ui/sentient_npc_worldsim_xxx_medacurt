@@ -1,0 +1,6 @@
+song <ok ok 'It takes the tune, and sings it back.'> sab {'song': {'t': 5005.0, 'by': 'p', 'lv': 0.0, 'fx': None, 'until': None, 'lk': ['reeds']}} alarm 0.0
+bad song after <refused precondition 'The reeds whistle against each other. That is no song.'> sab {'song': {'t': 5005.0, 'by': 'p', 'lv': 0.0, 'fx': None, 'until': None, 'lk': ['reeds']}}
+bad first <refused precondition 'The reeds whistle against each other. That is no song.'> sab {}
+bank 0.0 vc 0 its own: the voice she knows is not in its throat
+creative collar <ok ok 'The collar grinds round. No order finds this seat for two hours.'> sab {} alarm 0.0 0.0
+creative free <ok ok 'The loose cuff opens. It keeps its hand where hers was.'> sab {} alarm 0.0 0.0

@@ -22,3 +22,6 @@ Early start: nothing is committed before the stubs are in factory-next (runs/wp3
 - [x] stubs landed: ff-merge, lay drafts over, commit part by part (signed)
 - [x] suites, sheets read, review.md, live=True
 - [x] needs.md, report.md, doc_delta.md, owncheck, builder_report.json
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).

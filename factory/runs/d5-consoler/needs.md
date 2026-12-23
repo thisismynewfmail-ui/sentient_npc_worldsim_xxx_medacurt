@@ -43,3 +43,6 @@
 ## H. The alcove footprints cover only the anchor cell (READ, not run)
 * `spots.py`, the alcove at the lung's side: its `fp` holds the anchor cell only, not the effigy's cell at local (-1, 0). Nothing stops another fixture or a walker's path from using the cell the effigy fills.
   Proposed: the footprint of every Consoler alcove = anchor + local (-1, 0).
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
