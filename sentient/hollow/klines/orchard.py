@@ -63,8 +63,14 @@ LINES = {
     "orchard.warm": [
         ("Oh. That's my feet. I'd forgotten I had feet.", "Oh, hell. That's my feet. I'd forgotten I had feet."),
         ("Warm right through. Like bread-day.", "Warm right through, like bread-day. Damn them for that."),
-        ("The couch has got warmer. Was that you, or it?", "The couch has got warmer. Was that you, or this bloody tree?"),
+        ("I can feel my fingers again. All ten. I counted.", "I can feel my bloody fingers again. All ten. I counted."),
         ("I won't thank it. I'll just lie here and not thank it.", "I won't thank the damned thing. I'll lie here and not thank it."),
+    ],
+    "orchard.warmer": [
+        ("The couch has got warmer. Was that you, or it?", "The couch has got warmer. Was that you, or this bloody tree?"),
+        ("Somebody's turned it up. For me? Nobody turns anything up for me.", "Somebody's turned it up. For me? What the hell does it want?"),
+        ("That's more warmth than a minute ago. I notice these things now.", "That's warmer than a minute ago. I notice every damned thing now."),
+        ("Leave it there. Please. Just there.", "Leave it there. Don't you bloody touch it. Just there."),
     ],
     "orchard.sealed": [
         ("Ha. Shut up tight. Even their tree can be told no.", "Ha! Shut up tight. Even their damned tree can be told no."),
@@ -97,6 +103,7 @@ THOUGHTS = {
     "orchard.drip": ["Four hundred and one.", "It lands and I feel nothing. Then warmer.", "Slow. Slower than my heart."],
     "orchard.transfusion": ["Someone gave this. Someone was made to.", "Red. It's red now.", "Whoever you are, you're coming with me."],
     "orchard.warm": ["My feet. There they are.", "Warm as a cat's back.", "Don't thank it."],
+    "orchard.warmer": ["Who did that?", "A hand turned that. Whose?", "Warmer. Nothing here is by chance."],
     "orchard.sealed": ["So it can be told no.", "Half. That's something of mine.", "Remember how that worked."],
     "orchard.mended": ["Look ill. Look ill.", "I'm ripe. That's the word for it.", "If I can stand, I can run."],
     "sight.orchard": ["The gentle ones are the worst.", "They're being got ready.", "That's a kind of light I'd walk toward. So I won't."],

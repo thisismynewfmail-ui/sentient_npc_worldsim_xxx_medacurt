@@ -12,6 +12,9 @@ and one background step of a game day live the same life.
   still anywhere does (dev_cradle.OUT).  Strain, a hoarse throat and her tone go at a resting body's rate whatever the drip
   does.  Hunger and thirst come down toward 0.2, energy rises 0.06 net, what hunger and thirst did to her heals three times
   as fast.  Her couch warms her to its dial and never past it.
+* The cold she came in with.  The framework holds a held woman's core in the row's temp_band from her first second, so what the
+  couch has to thaw is her hands and feet: `limb`, from the core she was put in with, WARM_H an hour up to the dial.  Her
+  words, her body's voice and the panel read that, never the core.
 * Fluids.  At most CAP_ML a stay; past it the drip only keeps the line open and she mends at the hive's setting.
 * A transfusion: one unit of haem, over an hour, once a stay, matched, never past her full volume, only while the bank holds
   BANK_MIN.  The tree gives it to who has given most (hb > 0.15, plasma > 0.4); a player's hand may ask it for anyone who has
@@ -74,10 +77,11 @@ NEVER = 999.0                                       # hours: not at this drip
 # what rest does anywhere and the drip does not: a titre runs its course; out of the world the bone too (in it Body.tick has it)
 REST = {k: OUT[k] for k in ("titre",) if k in OUT}
 REST_FAR = dict(REST, bone=OUT["bone"])
-WORD = {"sealed": (40.0, 20.0), "drip": (260.0, 40.0), "warm": (40.0, 30.0)}      # an event's floors: clock s, real s
+WORD = {"sealed": (40.0, 20.0), "drip": (260.0, 40.0), "warm": (40.0, 30.0), "warmer": (40.0, 30.0)}      # an event's floors: clock s, real s
 DRIP_FULL = 200.0                                   # (the drops come quicker: so does the word for them)
 NO_FOOD = "You carry nothing plain enough to feed them."
-COLD = 0.3                                          # C under the couch's dial: she comes in cold, and will feel it when it goes
+COLD = 0.3                                          # C under the couch's dial: her hands and feet are cold, and she will feel it go
+LIMB = (25.0, 37.0)                                 # what a hand can be, C (never the fever's: a limb is at most warm)
 FEVER = 37.5
 GEL_PT = 0.04                                       # gel a point of a food's nutrition (the Palate's rate)
 NOT_FOR_THEM = ("poison", "alcohol", "hallucinogen", "nausea", "stimulant")     # what no sick woman is fed
@@ -86,7 +90,7 @@ EPS = 1e-9
 RING, SEAT_Y = 2.1, 0.68                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
 STEPS = {k: v for k, v in ROW["st"].items() if k != "dr"}      # (the drips are a list: `moved` weighs them itself)
 FRESH = {"ml": 0.0, "full": False, "shut": False, "out": False, "seal_t": None, "r": REFUSE_BG, "tx": 0, "txh": 0.0, "h": 0.0,
-         "nid": None, "well": False, "dr": 0.0, "cold": False, "dial": None, "told": False}
+         "nid": None, "well": False, "dr": 0.0, "cold": False, "dial": None, "told": False, "limb": None}
 NUMS = (("ml", CAP_ML), ("r", 1.0), ("txh", TX_H), ("h", 1e6), ("dr", FULL_K))      # a place's numbers and their tops
 FLAGS = ("full", "shut", "out", "well", "cold", "told")
 
@@ -105,6 +109,10 @@ def heal(s):
     for k in ("seal_t", "dial"):
         if s.get(k) is not None or k not in s:
             s[k] = f_(s.get(k), None)
+    v = s.get("limb")
+    if type(v) is not float or not LIMB[0] <= v <= LIMB[1]:
+        v = f_(v, None)
+        s["limb"] = None if v is None else clamp(v, *LIMB)
     if not isinstance(s.get("nid"), str):
         s["nid"] = None
     return s
@@ -122,13 +130,13 @@ def foods(p):
     return sorted(out)
 
 
-def lack_of(med, b=None):
+def lack_of(med, b=None, limb=None):
     """(how much she lacks, 0 well .. about 0.6 sorely; what she lacks most): one reading for her words, her moods and her
-    body's own voice.  b None: out of the world, her deficits alone."""
+    body's own voice.  b None: out of the world, her deficits alone.  limb: how warm her hands and feet are (None: not known)."""
     got = [(f_(med.get(k)), k) for k in WHOLE]
     if b is not None:
         got += [(f_(b.hunger) - FED_TO, "hunger"), (f_(b.thirst) - FED_TO, "thirst"), (0.8 * (STRONG - f_(b.energy, 1.0)), "energy"),
-                (0.2 * (36.2 - f_(b.temp, 37.0)), "cold")]
+                (0.2 * (36.2 - f_(limb, 37.0)), "cold")]
     v, k = max(got)
     return clamp(v), k
 
@@ -164,7 +172,7 @@ OF_BODY = {
     "hunger": "You are hollow with hunger, and the line in your left forearm feeds you without a mouthful; your belly has not caught on yet.",
     "thirst": "Your mouth is dry as chaff; drop by drop the line in your left forearm is putting that right.",
     "energy": "You are worn out. Your arms and legs lie where the couch holds them, and lifting a hand is a day's work.",
-    "cold": "The cold is still in your bones; the couch is warm along your back, and the warmth has not got through to you yet."}
+    "cold": "The cold has not left your hands and feet; your back lies against the couch, and you can feel exactly how far its warmth has got."}
 
 
 @register
@@ -316,7 +324,7 @@ class Orchard(Kind):
     # ----------------------------------------------------------------------------------------- a woman in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         s = self.begin(dev, slot, n.id)
-        s["cold"] = n.body.temp < 36.6 - COLD        # (she will feel it when the couch has warmed her)
+        s["limb"] = clamp(f_(n.body.temp, 37.0), *LIMB)      # (before the framework's band takes hold of her core)
         mirror(n, med_of(n), now)
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -329,22 +337,26 @@ class Orchard(Kind):
         h, b = max(0.0, f_(dtc)) / GH, n.body
         evs = []
         got, gave, began = self.after(H, hive, dev, slot, n.id, med, h, REST)
-        warmed = self.felt(dev, slot, s, b)
+        if s["limb"] is None:                       # (a record that did not know her: what her core says)
+            s["limb"] = clamp(f_(b.temp, 37.0), *LIMB)
+        thawed, warmer = self.felt(dev, slot, s, h, b)
         self.fill(b, h, got, gave, self.dial(dev, slot))
-        warmed = self.felt(dev, slot, s, b) or warmed
         if began or ah.pop("tx_ev", None):
             evs.append("transfusion")
         if was < 0.5 <= s["r"] and self.word(H, n, ah, "sealed", now):
             evs.append("sealed")
         if got > 0 and self.word(H, n, ah, "drip", now, DRIP_FULL if s["full"] else None):
             evs.append("drip")
-        if warmed and self.word(H, n, ah, "warm", now):
+        if thawed and self.word(H, n, ah, "warm", now):
             evs.append("warm")
+        if warmer and self.word(H, n, ah, "warmer", now):
+            evs.append("warmer")
         well = self.left_h(hive, dev, slot, med, b) <= 0.0 and s["h"] > 1.0
         if well and not s["told"] and not b.unconscious:      # (once a stay, and never said to a woman who cannot hear it)
             s["told"] = True
             evs.append("mended")
         s["well"] = well
+        ah["limb"] = round(s["limb"], 2)            # (her body's voice and her moods see her, not the machine)
         mirror(n, med, now)
         return evs
 
@@ -364,19 +376,25 @@ class Orchard(Kind):
         """What her couch warms her toward now, C (0: it stands cold - stopped, broken, a dark deck)."""
         return min(f_(P.dial(dev, "warm", slot), 36.6), 36.9) if ECO.running(dev) else 0.0
 
-    def felt(self, dev, slot, s, b):
-        """Has the couch just made itself felt: a woman who lay in it cold has come up to its dial, or the dial over her was
-        turned up?  (Never one who came in warm, nor one with a fever.)"""
+    def thaw(self, dev, slot, s, h):
+        """Her hands and feet over h hours on the couch: up toward its dial, never past it, never down."""
+        warm, v = self.dial(dev, slot), s["limb"]
+        if v is not None and v < warm:
+            s["cold"] = s["cold"] or v < warm - COLD - 1e-6
+            s["limb"] = min(warm, v + WARM_H * h)
+
+    def felt(self, dev, slot, s, h, b):
+        """h hours of the couch's warmth, and what she feels of it: (the cold has just left her hands and feet; the dial over
+        her was just turned up - not that, with a fever)."""
+        self.thaw(dev, slot, s, h)
         warm = self.dial(dev, slot)
         if warm <= 0.0:
-            return False
+            return False, False
         up, s["dial"] = s["dial"] is not None and warm > s["dial"] + 1e-6, warm
-        if b.temp < warm - COLD:
-            s["cold"] = True
-        elif s["cold"] and b.temp >= warm - 1e-3:
+        thawed = s["cold"] and s["limb"] is not None and s["limb"] >= warm - 1e-3
+        if thawed:
             s["cold"] = False
-            return True
-        return up and b.temp < FEVER
+        return thawed, up and b.temp < FEVER
 
     def fill(self, b, h, got, gave, warm, away=False):
         """Her body over h hours of which the drip was worth `got` (away: out of the world it stood still, so what living
@@ -396,6 +414,7 @@ class Orchard(Kind):
         """Past the end of her stay (she is never eased for failing: this is the care): rest alone."""
         med = med_of(n)
         drift(med, max(0.0, f_(dtc)) / GH, dict(REST, **{k: self.rate_of(k, 0.0) * 24.0 for k in RATES if k in med}))
+        self.thaw(dev, slot, self.place(dev, slot), max(0.0, f_(dtc)) / GH)
         mirror(n, med, now)
         return []
 
@@ -406,6 +425,7 @@ class Orchard(Kind):
         s["r"] = KS.will(None, "refuse", REFUSE_BG)
         got, gave, _ = self.after(H, hive, dev, slot, nid, med, h, REST_FAR)
         s["got"] = f_(s.get("got")) + got           # (what her body is owed when she is back: catch_up)
+        self.thaw(dev, slot, s, h)
         if gave > 0:
             loss = blood_now(med, now)
             if loss is not None:
@@ -416,7 +436,9 @@ class Orchard(Kind):
         settle(H, n, now, dtc)
         s = self.begin(dev, slot, n.id)
         h = max(0.0, f_(dtc)) / GH
-        self.felt(dev, slot, s, n.body)            # (cold when she was last seen: she feels it at her next second)
+        if s["limb"] is None:                       # (put in out of the world: nobody had felt her hands till now)
+            s["limb"] = clamp(f_(n.body.temp, 37.0), *LIMB)
+            self.thaw(dev, slot, s, h)              # (thawed while nobody saw: she feels it at her next second)
         self.fill(n.body, h, clamp(f_(s.pop("got", 0.0)), 0.0, h * FULL_K), 0.0, self.dial(dev, slot), away=True)
         mirror(n, med_of(n), now)
 
@@ -659,15 +681,21 @@ class Orchard(Kind):
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """Fed, warm, and afraid of what it is for."""
         w = n.d.get("hollow_where")
-        lack = cm["orchard_lack"] = lack_of(n.d.get("med") or {}, n.body)[0]
+        lack = cm["orchard_lack"] = lack_of(n.d.get("med") or {}, n.body, self.limb_of(n))[0]
         if lack > 0.2:
             n.mind.approach("contentment", 0.2, 0.01, None, "warmth and food, after what they took", w, now)
         elif c["held_d"] > GH:
             n.mind.approach("anxiety", 0.4, 0.015, None, "I am getting better, and I know what they do with better", w, now)
 
+    @staticmethod
+    def limb_of(n):
+        """How warm her hands and feet are, C (None: not known)."""
+        ah = n.d.get("ahold")
+        return f_(ah.get("limb"), None) if isinstance(ah, dict) else None
+
     def body_text(self, n, now):
         med = n.d.get("med") or {}
-        lack, what = lack_of(med, n.body)
+        lack, what = lack_of(med, n.body, self.limb_of(n))
         if lack > 0.12 and what in OF_BODY:
             return OF_BODY[what]
         if lack > 0.3:
@@ -681,7 +709,7 @@ class Orchard(Kind):
         head=[W.gauge("bank", "Haem bank", src="stock.haem", lo=0, hi=18, unit="u", dec=1, marks=[(BANK_MIN, "none given under this", 1)],
                       bands=[(0.0, BANK_MIN, 1)], tip="Transfusions are drawn from this, one unit a stay.")],
         slotmap={"layout": "ring6", "names": ["root", "second", "third", "far", "fifth", "sixth"],
-                 "fields": [("drip", "Drip", "%", "s.dr"), ("temp", "Warmth", "C", "vit.temp"), ("plasma", "Plasma lost", "", "med.plasma")]},
+                 "fields": [("drip", "Drip", "%", "s.dr"), ("limb", "Hands, feet", "C", "s.limb"), ("plasma", "Plasma lost", "", "med.plasma")]},
         tabs={
             "held": [
                 W.note("why", "What is happening to her", src="fn:why", scope="slot"),
@@ -729,7 +757,7 @@ class Orchard(Kind):
                 W.readout("feeds", "What the hive sends it", rows=[("gel", "Gel in the vats", "stock.gel"), ("salt", "Salt", "stock.salt"),
                                                                   ("haem", "Haem", "stock.haem"), ("can", "A Drone with a canister", "fn:canister")])]},
         dials=[Dial("warm", "Couch warmth", unit="C", hive=36.6, lim=36.9, step=0.1, dir=1, on="slot",
-                    tip="Warms her toward this and never past it. A Wright's service puts it back.")],
+                    tip="Warms her toward this and never past it; cold hands and feet take 0.6 C an hour. A Wright's service puts it back.")],
         verbs=[
             Verb("full", "care", on="slot", label="Open her drip to full", tip="She mends a quarter faster. The fruit goes down the sooner.",
                  when=lambda c: ("Her drip is at full." if c.v["full"] else "Her line is shut." if not (c.v["valve"] and c.v["line"]) else

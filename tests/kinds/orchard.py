@@ -35,10 +35,17 @@ def _bleeding(bed, her, t):
     bed.dev["proc"]["s"][her.slot]["h"] = 1.0
 
 
+def _chilled(bed, her, t):
+    """As if she had been put in with cold hands some hours ago: the couch does the rest."""
+    if t == 5:
+        bed.dev["proc"]["s"][her.slot]["limb"] = 36.2
+
+
 REACH = {
     "drip": lambda bed, her, t: None,
     "transfusion": _drained,
-    "warm": lambda bed, her, t: her.set(temp=35.5) if t == 5 else None,     # (a chill: the couch does the rest)
+    "warm": _chilled,
+    "warmer": lambda bed, her, t: bed.act("dial", her.slot, ["warm", 36.8]) if t == 5 else None,
     "sealed": _pull,
     "mended": _well,
     "whisper": _company,
@@ -209,20 +216,41 @@ def _count(bed, word):
 
 
 def _warm(ctx):
+    """The cold she came in with leaves her hands and feet at the couch's rate, and only then has she a word for it."""
     got = {}
     for name, temp in (("cold", 34.5), ("warm", 37.0), ("feverish", 38.9)):
         bed = ctx.bed(mind=False)
         her = bed.put("rested", temp=temp)
+        if name == "cold":
+            bed.run(0.2 * O.GH)
+            ctx.check(_count(bed, "warm") == 0, "a woman put in at %.1f C says nothing of warmth in her first ten minutes" % temp)
+            ctx.check("cold" in bed.k.body_text(her.n, bed.now), "her body's voice says she is cold (%s)" % bed.k.body_text(her.n, bed.now)[:50])
+            shown = bed.dev["proc"]["s"][her.slot]["limb"]
+            ctx.near("and the panel's place shows her hands and feet as they are", shown, temp + 0.2 * O.WARM_H, rel=0.0, tol=0.02)
+            t0, want = bed.now - 0.2 * O.GH, (36.6 - temp) / O.WARM_H
+            bed.run(8 * O.GH, until=lambda *_: _count(bed, "warm") > 0)
+            ctx.near("she feels it when %.1f C at %.1f C an hour have gone (hours)" % (36.6 - temp, O.WARM_H), (bed.now - t0) / O.GH, want, rel=0.0, tol=0.05)
+            ctx.check("cold" not in bed.k.body_text(her.n, bed.now), "and is cold no longer")
         bed.run(8 * O.GH)
         got[name] = (_count(bed, "warm"), her.body.temp)
         if name == "warm":
-            n0 = _count(bed, "warm")
             ok = bed.act("dial", her.slot, ["warm", 36.8]).ok
             bed.run(4)
-            ctx.check(ok and _count(bed, "warm") == n0 + 1, "the dial turned up over her: she feels it (%d word)" % (_count(bed, "warm") - n0))
+            ctx.check(ok and _count(bed, "warmer") == 1 and _count(bed, "warm") == 0,
+                      "the dial turned up over her: she feels that, and not that she had been cold (%d, %d)" % (_count(bed, "warmer"), _count(bed, "warm")))
     ctx.check(got["cold"][0] == 1, "a woman put in cold feels the couch warm her, once (%d; %.1f C)" % got["cold"])
     ctx.check(got["warm"][0] == 0, "one who was warm already has nothing to say of it (%d)" % got["warm"][0])
     ctx.check(got["feverish"][0] == 0, "nor has one who is cooling from a fever (%d; %.1f C)" % got["feverish"])
+    limb = []
+    for out in (False, True):                           # (two hours seen, or two hours unseen)
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", temp=34.5)
+        bed.run(1)
+        if out:
+            bed.away()
+        bed.run(2 * O.GH, scale=10)
+        limb.append(bed.dev["proc"]["s"][her.slot]["limb"])
+    ctx.near("two hours thaw her hands alike, seen or not", limb[1], limb[0], rel=0.0, tol=0.02)
 
 
 def _whole(ctx):
@@ -258,8 +286,8 @@ def _floors(ctx):
 
 
 JUNK = [("proc", {"s": [None] * 6}), ("proc", {"s": "x"}), ("proc", "x"), ("proc", None), ("proc", {"fr": "x"}), ("proc", {"fr": float("nan")}),
-        ("proc", {"s": [{"h": "x", "ml": None, "r": "q", "txh": "z", "tx": None, "seal_t": "y", "out": "no", "dial": "x"}] * 6}),
-        ("proc", {"s": [{"h": float("nan"), "ml": float("nan"), "r": float("nan"), "txh": float("inf"), "tx": 7}] * 6}), ("proc", {"s": [{}] * 6}),
+        ("proc", {"s": [{"h": "x", "ml": None, "r": "q", "txh": "z", "tx": None, "seal_t": "y", "out": "no", "dial": "x", "limb": "x"}] * 6}),
+        ("proc", {"s": [{"h": float("nan"), "ml": float("nan"), "r": float("nan"), "txh": float("inf"), "tx": 7, "limb": float("nan")}] * 6}), ("proc", {"s": [{}] * 6}),
         ("pend", "x"), ("shown", "x"), ("shown", {"dr": ["x"] * 6}), ("shown", {"dr": [None] * 6}), ("st", {"dr": "x"}), ("st", {})]
 
 

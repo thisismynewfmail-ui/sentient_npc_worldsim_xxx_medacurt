@@ -34,6 +34,9 @@ Rates are a game hour's (50 seconds of the clock).
   anywhere does. Strain, a hoarse throat and her tone go at a resting body's rate whatever the drip does.
 * **Food and water.** Hunger and thirst come down toward 0.2; energy rises 0.06 an hour net; what hunger and thirst did to
   her heals three times as fast. The couch warms her to its dial (36.6, at most 36.9) and never past it.
+* **Cold.** The halls hold her core from the first second; what the couch thaws is her hands and feet, from the warmth she
+  came in with, 0.6 C an hour. A woman brought in at 34.5 C has cold hands for three and a half hours, and the panel shows
+  them ("Hands, feet") woman by woman.
 * **Fluids.** 75 ml an hour, at most 1.5 litres a stay. After that the line is only kept open and she mends at the hive's
   setting.
 * **Out of sight** she mends by the same sums, her bones with them; near or far makes no difference.
@@ -55,7 +58,7 @@ Modes: `rest`, `whisper` (talking across the ring), `eat` (taking every drop on 
 well grows uneasy, and the stubborn ones pull the line to stay ill. She cannot tear it: it seals, and half of it stops.
 She is never starved for it.
 
-Events: `drip`, `transfusion`, `warm` (a cold woman reaches the couch's warmth, or the dial over her is turned up),
+Events: `drip`, `transfusion`, `warm` (the cold has just left a woman's hands and feet), `warmer` (the dial over her was turned up),
 `sealed`, `mended` (once a stay). Each has a floor of real seconds between two.
 
 ## What a player can do
