@@ -44,8 +44,9 @@ ROW = dict(
         {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.census", ">=", 12]], "w": 0.4, "dur": 3.0,
          "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 6.0, "claim": "dev", "ttl": 60.0}],
     verbs={"free": "release", "lock": "release", "cuffs": "release", "halt": "care", "mute": "care", "cloud": "sabotage",
-           "jam": "sabotage", "band": "loot", "restart": "hive", "unjam": "hive", "turn": "hive"},
-    effects={"jam": "jam", "cloud": "(step)", "band": "take:hive_band:1"},
+           "jam": "sabotage", "band": "loot", "restart": "hive", "unjam": "hive", "turn": "hive",
+           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},      # (the panel engine's own four)
+    effects={"jam": "jam", "cloud": "(step)", "band": "take:hive_band:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "mute": "down", "lock": "down", "jam": "down"},
     mind={
         "modes": ("endure", "panic", "plead", "watch", "falter", "whisper"),

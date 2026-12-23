@@ -353,7 +353,11 @@ class Carousel(Kind):
         return ev
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Spared by the floor: the wheel carries her on, and what passes her meanwhile asks and learns nothing."""
         self.advance(H, hive, dev, now)
+        p = self.place(dev, slot, n.id)
+        if not p["done"]:
+            p["p"] = max(p["p"], min(self.phase(dev, now), p["p0"] + 6.0))
         return []
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):

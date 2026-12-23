@@ -147,6 +147,16 @@ def checks(ctx):
     b8.run(3.0)
     c(b8.dev["proc"]["ph"] == 1.0 and h8.held, "a halt met by a rounding, the ratchet locked: it stands on the tooth (%r)" % (b8.dev["proc"]["ph"],))
 
+    # spared by the floor: carried past a station, unread
+    b9 = ctx.bed()
+    h9 = b9.put("rested")
+    b9.run(2.0)
+    p9 = b9.k.place(b9.dev, h9.slot)
+    was = (list(p9["dw"]), h9.med.get("strain", 0.0))
+    b9.dev["proc"]["pt"] = b9.now - 20.0
+    b9.k.ease(b9.H, b9.hive, b9.dev, h9.slot, h9.n, h9.ah, 20.0, b9.now)
+    c(p9["dw"] == was[0] and h9.med.get("strain", 0.0) == was[1] and p9["p"] > 2.0, "while the floor spares her the wheel reads nothing of her (%.2f swings on)" % p9["p"])
+
     c(len(CM._modes("carousel")) >= 6, "her modes are registered (%d)" % len(CM._modes("carousel")))
     c(CAR.gate_of("orrery") == "blood" and CAR.gate_of("shelfward") == "ward", "the gates lead where the halls lie")
     return ctx.results
