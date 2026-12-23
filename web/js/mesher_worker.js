@@ -134,7 +134,9 @@ function meshChunk(m) {
   const getId = (x, y, z) => (y < 0 || y >= H || x < 0 || z < 0 || x >= W || z >= W) ? (y < 0 ? 1 : 0) : ids[idx(x, y, z)];
   const N = W * W * H;
   const sky = new Uint8Array(N), blk = new Uint8Array(N);
-  const opq = T.opaque, leaves = T.leaves, liquid = T.liquid;
+  // (bare: the blocks a model stands in for (world.js setBare) - not drawn, and hiding nothing: the faces and the light round them)
+  const bare = m.bare || null;
+  const opq = bare ? T.opaque.map((v, i) => (bare[i] ? 0 : v)) : T.opaque, leaves = T.leaves, liquid = T.liquid;
 
   // ---- sky light: straight down, then flood
   let maxY = 0;
@@ -316,6 +318,7 @@ function meshChunk(m) {
       const sh = T.shape[id];
       const mt = meta[base + y];
       if (sh === 'none') continue;
+      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
       if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
