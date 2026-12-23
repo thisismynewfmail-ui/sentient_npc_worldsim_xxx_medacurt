@@ -339,7 +339,8 @@ def _rt(H):
 
 def table(H, hive, name):
     """One of the hive's running tables its minds share (never saved): "floor" (which Keeper goes for whose failing body),
-    "frantic", "uneasy", "screamed" (since when it has been seen), "told" (whom something was done for, and when)."""
+    "frantic", "uneasy" (since when it has been seen), "told" (whom something was done for, and when), "slipped" (whose
+    crown slipped on a scream, and when)."""
     return _rt(H).setdefault("mind", {}).setdefault(hive.get("id"), {}).setdefault(name, {})
 
 
@@ -524,11 +525,12 @@ def forget(H, hive):
 
 
 def usable(dev):
-    """Does this machine stand ready: not broken, not fallen, not switched off, not stopped nor bound?"""
-    if not isinstance(dev, dict) or dev.get("broken") or dev.get("on", True) is False or dev.get("jam"):
+    """Does this machine stand ready: economy.usable (not broken, not switched off, not jammed, not stopped; one that rests
+    until somebody works there is as good as any), and its striker not wedged?"""
+    if not isinstance(dev, dict) or not ECO.usable(dev):
         return False
-    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
-    return st.get("on") is not False and not st.get("jam") and not st.get("wedge")
+    st = dev.get("st")
+    return not (isinstance(st, dict) and st.get("wedge"))
 
 
 def role_kinds(role):
@@ -724,8 +726,7 @@ def _restart(H, hive, dev, by, now, kw):
 
 
 def _unjam(H, hive, dev, by, now, kw):
-    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
-    was = bool(dev.get("jam") or st.get("jam"))
+    was = ECO.jammed(dev)                               # (one niche of many caught is the kind's own to clear: a number at st.jam)
     own = _own(dev.get("kind"), "unjam")
     ok = own is not None and _call(own, H, hive, dev, by, now, kw) is True
     if ok or (own is None and was):
@@ -1365,7 +1366,7 @@ def crews_v2(H, hive, rng=None):
     The Cantor lives by its dais, the Masks, Pilots, Seekers and Reapers on the surface; below it every deck has its own:
     Keepers by how many it holds (one at least), Wrights by its machines, Drones by its gullet and the Vault Hall,
     Sentinels by the gate, the Long Throats and the seal-doors.  A home is a rest niche of its deck of its own while there
-    are any (a Sentinel's: its post)."""
+    are any (a Sentinel's: a post of its own, then a place in its deck's halls)."""
     rng = rng or random.Random(int(_fin(hive.get("seed"), 0)))
     size = hive.get("size") if hive.get("size") in CREWS_V2 else "medium"
     crew = dict(CREW.get(size, CREW["medium"]))
@@ -1411,15 +1412,21 @@ def crews_v2(H, hive, rng=None):
     for p in a.get("posts") or ():
         if p.get("k") == "sentinel" and p.get("p"):
             posts.setdefault(p.get("deck"), []).append(list(p["p"]))
+    # where a deck's Sentinels live: its posts, then places in its halls, then the last of its niches (the others' come first)
+    guard = {}
+    for d in range(4):
+        guard[d] = []
+        for c in (posts.get(d) or []) + spawn[d] + rest[d][::-1]:
+            if c not in guard[d]:
+                guard[d].append(c)
     used = collections.Counter()
     out = []
     for caste in ORDER_OF_FOUNDING:
         for i in range(int(crew.get(caste, 0))):
             d = 0 if caste in SURFACE else decks[caste][i % len(decks[caste])] if decks.get(caste) else 1
-            own = (posts.get(d) or spawn[d] or rest[d][::-1]) if caste == "sentinel" else None
+            own = guard[d] if caste == "sentinel" else None
             pts = own or rest[d] or spawn[d]
-            key = ("p" if own else "r", d)              # (a Sentinel of a deck without a post: a place in its halls, or the
-            #                                              last of its niches - the others' come first)
+            key = ("p" if own else "r", d)
             j = used[key]
             used[key] += 1
             if not own and j >= len(pts) and spawn[d]:

@@ -389,7 +389,15 @@ def crews(seed):
             if len(set(homes)) < min(len(homes), rest[d] if d < len(rest) else 0):
                 lone.append((d, len(homes), len(set(homes)), rest[d]))
         check(not lone, "... a niche to each while there are any (%s of %s niches a deck)" % (lone or "all apart", rest))
+        held = [tuple(c["home"]) for c in crew if c["caste"] == "sentinel"]
+        check(len(set(held)) == len(held), "... and every Sentinel a place of its own (%d of them, %d places)" % (len(held), len(set(held))))
         check(crew == C.crews_v2(H, hive), "... the same crew again for the same hive")
+    # with posts in the plan: a post to a Sentinel first, then the deck's halls
+    hive["a"]["posts"] = [{"k": "sentinel", "p": list(niches[1][3]), "deck": 1}]
+    hive["a"]["spawn_by_deck"] = [[], [list(niches[1][5]), list(niches[1][6])], [], []]
+    ones = [c["home"] for c in C.crews_v2(H, hive) if c["caste"] == "sentinel" and c["deck"] == 1]
+    check(ones == [niches[1][3], niches[1][5], niches[1][6]], "... a deck's post first, then places in its halls (%s)" % ones)
+    hive["a"].pop("posts"), hive["a"].pop("spawn_by_deck")
     # who works which deck
     hive["size"] = "small"
     w = {d: worker(H, hive, "w%d" % d, "wright", d) for d in (1, 2, 3)}
