@@ -43,7 +43,7 @@ never yoked together again. Nothing harsher follows. The empty beam raises the h
 * **Looks**: cistern glow, light in the sockets, the swing you see, the creak. The water everywhere - the fall, the trough, the cisterns - takes the one colour: dark in its depth, pale where it foams.
 
 ## What to watch for
-The jaw works but nothing falls from the teeth: the valve is foul. The seams of light along the beam dim: it stands level. One woman bends deeper than the other: she is carrying. Her knees locked, her chin up: she refuses, and the cords go slack. The left socket dark: somebody took its light. A sign on the plate of the bar's latch: what the latch will ask.
+The jaw works but nothing falls from the teeth: the valve is foul. The seams of light along the beam dim: it stands level. One woman bends deeper, and the other hangs on the bar with her head bowed: the first is carrying for both. Her knees locked, her chin up: she refuses, and the cords go slack. The left socket dark: somebody took its light. A sign on the plate of the bar's latch: what the latch will ask.
 
 Before the pivot sit the bar's latch, a hook of bone over a plate, and the stroke counter, a ratchet wheel with a claw resting on its teeth.
 
