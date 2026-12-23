@@ -1,0 +1,4 @@
+d3-shelfward node rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235103_2705_node.log
+d3-shelfward node rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235129_3582_node.log
+d3-shelfward test_hollow_shaders rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235140_3855_test_hollow_shaders.log
+DONE 5

@@ -1,0 +1,6 @@
+d3-shelfward test_hollow_kind rc=2 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235103_2704_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=2 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235117_3331_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=2 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235119_3384_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=2 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235122_3497_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=1 29s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235124_3535_test_hollow_kind.log
+DONE 1

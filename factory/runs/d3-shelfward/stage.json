@@ -7,12 +7,12 @@
    "title": "WP-D3.3 `shelfward` - Shelf Ward Tier",
    "device": "shelfward",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/from_coordinator.md in full, its newest entry first. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared: use only a folder of your own name in it."
   }
  },
  "id": "d3-shelfward",
- "run": "wf_6a73ffb2-664",
- "started": "2026-12-23T12:43:30.097Z",
+ "run": "wf_db9922fa-cce",
+ "started": "2026-12-23T23:50:21.069Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "adf61e33f27cdb4c1",
+   "a6ef10075d21805c8",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-shelfward",
- "head": "3c00103dcf75f56c1d1237902ea966149636d285",
+ "head": "5e256dbdcfda90cdf4429b1982ace75af7d881a9",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:04Z"
+ "as_of": "2026-12-23T23:58Z"
 }

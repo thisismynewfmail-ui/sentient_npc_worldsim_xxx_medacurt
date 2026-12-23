@@ -1,0 +1,8 @@
+d3-shelfward test_hollow_registry rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124422_1329_test_hollow_registry.log
+d3-shelfward test_hollow_kind rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124429_1403_test_hollow_kind.log
+d3-shelfward test_hollow_minds2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124453_2164_test_hollow_minds2.log
+d3-shelfward test_hollow_chores rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124455_2196_test_hollow_chores.log
+d3-shelfward test_hollow_factory_client rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124504_2280_test_hollow_factory_client.log
+d3-shelfward test_hollow_economy rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124528_2666_test_hollow_economy.log
+d3-shelfward test_hollow_seams rc=1 9s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124533_2865_test_hollow_seams.log
+d3-shelfward test_hollow_controls_fuzz rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/124542_2946_test_hollow_controls_fuzz.log

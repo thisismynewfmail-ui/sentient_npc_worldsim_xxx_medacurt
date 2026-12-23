@@ -1,13 +1,12 @@
 # d3-shelfward: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T12:38Z).
-- Branch fp/d3-shelfward: 1ac1a5ee Shelf Ward: a margin for the thickest hand at the bars. Everything committed there is its work: keep it, do nothing twice.
-- repair_report.json and report.md date from 12:03 and are OUT OF DATE: the repairer went on after it with 213ec50d, 41da8011 and 1ac1a5ee. All findings are answered; do not repair them again.
-- Left to do, in its own words: "one last full fuzz and owncheck, then bring the needs and the report up to date with the merged framework". Then merge the newest factory-next, run the gates once, write report.md and repair_report.json anew.
-- Its needs.md 2 (heat in one long body step) was still open: check whether the merged framework cures it, and say so plainly.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T13:04Z).
+- Branch fp/d3-shelfward: 3c00103d Shelf Ward: where their steps go can be seen, a lamp stands low in every niche, an empty one looks empty. Everything committed there is its work: keep it, do nothing twice.
+- Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.
+- Edits in trees that are no package's own (trial trees, scratch copies) were saved too; whose they are is not always known. Yours only if the tree's name or your notes say so: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/other_trees/merged.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/other_trees/wt.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h3.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/d2-orchard-scratch.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/devkit-client.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/off_head.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/wf_3c0f16bc-054-1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/other_trees/merged.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/other_trees/wt.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/other_trees/wp13r_merge.patch
+- Notes for this package from others and from the coordinator: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/from_main/. Read them now and again before your report.
 - factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
 - If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d3-shelfward/verify*/ and may be used, its judgement may not.
 
-An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/resume_note_before.md.
