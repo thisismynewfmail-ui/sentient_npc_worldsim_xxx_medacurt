@@ -49,6 +49,23 @@ cells = {
   add(tip(1, 1.8, 10), 'a tip and the folded feeler'); add(tip(2, 3.6, 10), 'the bar arm let down');
   add(at([2.6, 8.0, 0], 2.6, 1.2, .1, 5), 'a knee?'); add(at([0, 4.0, 0], 13, .5, .55, 10), 'whole, from above');
 """,
+"extra": """
+  setLight(true); setTile(ao, { st: B({ w: .2, sup: 0 }), cfg: { arms: '#ff5040', haze: 0 } }); step(200); add(at([0, 3.8, 0], 12, .5, .02, 20), 'night, arms red'); add(at([-0.4, 1.2, 6.3], 2.6, Math.PI + .25, .15, 40), 'night console, arms red');
+  setTile(ao, { cfg: { arms: '#4060ff', haze: 0 } }); step(200); add(at([0, 3.8, 0], 12, .5, .02, 20), 'night, arms blue');
+  setTile(ao, { cfg: {} }); setLight(false); scene.background = new THREE.Color(0.02, 0.022, 0.022); scene.fog = null; step(90);
+  add(at([0, 3.8, 0], 12, .5, .02, 20), 'day in a dark hall 12 m, haze default'); setTile(ao, { cfg: { haze: 1 } }); step(90); add(at([0, 3.8, 0], 12, .5, .02, 20), 'dark hall, haze 1'); setTile(ao, { cfg: { haze: 0 } }); step(90); add(at([0, 1.6, 0], 8, .5, 0, 20), 'dark hall, haze 0, eye level');
+  setTile(ao, { cfg: {}, st: B({ w: .2, sup: 0, slip: 5 }) }); step(1); setTile(ao, { st: B({ w: 0, sup: 0, slip: 6 }) }); step(4); add(at([0, 3.8, 0], 12, .5, .02, 1), 'slip');
+  setTile(ao, { st: B({ w: 0, sup: 0, on: false }) }); step(90); add(at([0, 3.8, 0], 12, .5, .02, 1), 'ratchet locked, dark hall');
+  setTile(ao, { st: B({ w: 0 }), broken: true }); step(90); add(at([0, 3.8, 0], 12, .5, .02, 1), 'broken'); setTile(ao, { broken: false, st: B({ w: .2, sup: 4, sat: 2, rest: [null, 0.2, null, null, null, null] }) }); step(60);
+  hideAll(true); const el = [...game.entities.map.keys()].length; step(60); add(at([0, 1.6, 0], 9, .5, .1, 20), 'stand-ins, one sits, one at the bar'); add(at([3.0 * Math.sin(.2), 1.0, -3.0 * Math.cos(.2)], 3.2, 1.2, .1, 5), 'stand-in sitting'); hideAll(false);
+  setTile(ae, { st: B({ w: 0, sup: 0 }) }); step(30); add(shot([se.x + .5, se.y + 3.8, se.z + .5], 12, .5, .02, 30), 'empty');
+""",
+"legs": """
+  setLight(true);
+  for (const [c, n] of [['#ff5040', 'red'], ['#4060ff', 'blue'], ['#9fe8b0', 'hive green']]) { setTile(ao, { st: B({ w: .2, sup: 0 }), cfg: { arms: c, haze: .4 } }); step(260); add(at([2.4, 7.4, 0], 3.2, .5, .0, 5), 'night, legs, arms ' + n); }
+  for (const s of [0, 2]) { setTile(ao, { st: B({ w: .1, sup: 63 }), cfg: {} }); mode(s, 'slump', 0, .6); step(60); add(fol(s, 1.9, 0.5, 0.15, 60), 'slump at the bar ' + lab(s)); setTile(ao, { st: B({ w: .2, sup: 0 }) }); step(90); add(fol(s, 1.9, 0.9, 0.15, 60), 'slump walking ' + lab(s)); mode(s, 'walk', 0, .15); }
+  setLight(false); step(60); add(tip(1, 1.0, 5), 'the end of a leg'); add(at([-0.5, 1.3, 6.2], 1.6, Math.PI + .6, .1, 20), 'the console ring from the right'); add(at([0, 0.3, -3.0], 1.8, .2, .5, 5), 'the kerb and the ends of the ribs'); add(at([-0.5, .9, 6.5], 3.0, Math.PI / 2, .05, 5), 'console from the side'); add(at([0, 1.0, 6.5], 2.8, 0.1, .1, 5), 'console from the track');
+""",
 "night": """
   setLight(true); setTile(ao, { st: B({ w: .2, sup: 4 }) }); step(60);
   add(at([0, 1.6, 0], 7.6, .5, 0.0, 10), 'night, eye level at the track'); add(at([0, 7, 0], 4, .5, -.4, 10), 'night, hub from below');
