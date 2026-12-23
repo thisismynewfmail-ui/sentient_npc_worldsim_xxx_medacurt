@@ -436,7 +436,7 @@ class Yoke(Kind):
         for i, o in enumerate(occ):
             m = npcs.active.get(o) if o else None
             mm = self._med(m, npcs.index.get(o) if o else None)
-            ses.append({"o": o, "st": clamp(f_(mm.get("strain"))), "tone": clamp(f_(mm.get("tone"), 0.8)), "en": clamp(f_(self.look(dev, i)["en"])),
+            ses.append({"o": o, "st": clamp(f_(mm.get("strain"))), "tone": clamp(f_(mm.get("tone"), 0.8)), "en": clamp(f_(m.body.energy if m is not None else self.look(dev, i)["en"])),
                         "name": P._txt(_first(H, o)) if o else "-"})
         tone = 0.5 * (ses[0]["tone"] + ses[1]["tone"])
         water = 8.0 * e * (0.7 + 0.3 * bond) * (0.7 + 0.3 * tone) * (0.5 + 0.5 * self._bias(dev)) * f_(dev.get("mx"), 1.0)
