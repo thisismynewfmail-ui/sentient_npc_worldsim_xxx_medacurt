@@ -1,144 +1,203 @@
-diff --git a/web/js/hollow/kind_spinneret.js b/web/js/hollow/kind_spinneret.js
-index 915abceb..8a59237b 100644
---- a/web/js/hollow/kind_spinneret.js
-+++ b/web/js/hollow/kind_spinneret.js
-@@ -4,7 +4,8 @@
- //
- // WHAT EACH PART SHOWS: the wheel, its rod and rocker, the two great spindles it drives - the draw (st.sp): one motion, and it
- // winds down when it stops; the silk on the spindles - the bobbins being wound (st.bob); on the six pegs - the rack (st.rk);
--// the thread - its tension (st.ten), its tangle (st.snarl), a glint that runs with the draw; the gland - its drip (st.drip);
-+// the thread - two plies out of the
-+// trough, one thread over the wheel's rim to the spindles -: its tension (st.ten), its tangle (st.snarl), a glint that runs with the draw; the gland - its drip (st.drip);
- // sealed (st.seal) its five claws clench over the core and every light of it goes out, the clue too; the spars - lowered or not
- // (st.rest); the two lines - on their rails, in her arms, with her blood in them (st.ln); the mark on the comb's shoulder - the
- // lock's clue (st.clue.seal). Looks: cfg.sheen the colour of the silk, cfg.gland the gland's light.
-@@ -35,8 +36,9 @@ const SHEEN = '#f0b8a0';
- // rocker are of both (0..2 are the same matrices in both)
- const B_WHEEL = 0, B_ROD = 1, B_ROCK = 2, B_SPAR = 3, B_PALP = 5, PALPS = 3, B_CUFF = 8, B_CLAW = 10, CLAWS = 5, B_BOB = 15, B_ROLL = 23;     // (15..22: the bobbins' flanges on their teeth; 23: the one rolling over)
- const C_SPIN = 3;
--// the tubes of silk (one draw): thread, thread, thread, the drop, the tangle's loops, the glints, the windings on the teeth, the rolling one
--const T_DROP = 3, T_KNOT = 4, KNOTS = 4, T_GLINT = 8, GLINTS = 3, T_WIND = 11, T_ROLL = T_WIND + TEETH, TUBES = T_ROLL + 1;
-+// the tubes of silk (one draw): the two plies, the thread up to the wheel, round its rim, down to each spindle, the drop, the
-+// tangle's loops, the glints, the windings on the teeth, the rolling one
-+const T_PLY = 0, T_RISE = 2, T_WRAP = 3, T_DOWN = 4, T_DROP = 6, T_KNOT = 7, KNOTS = 3, T_GLINT = 10, GLINTS = 3, T_WIND = 13, T_ROLL = T_WIND + TEETH, TUBES = T_ROLL + 1;
+diff --git a/docs/hollow-kinds/spinneret.md b/docs/hollow-kinds/spinneret.md
+index 44d8463f..f13a20d4 100644
+--- a/docs/hollow-kinds/spinneret.md
++++ b/docs/hollow-kinds/spinneret.md
+@@ -65,7 +65,8 @@ factor times the share it gets of the ichor it asks for: with a dry gland nothin
+ either, and the machine goes on asking.
  
- const V = (p) => new THREE.Vector3(p[0], p[1], p[2]);
- const combAt = (() => { const c = new THREE.CatmullRomCurve3(COMB.map(V), false, 'centripetal'); return (t) => { const p = c.getPointAt(t); return [p.x, p.y, p.z]; }; })();
-@@ -146,6 +148,9 @@ function shapes(g) {
- const M1 = new THREE.Matrix4(), Q1 = new THREE.Quaternion(), P1 = new THREE.Vector3(), S1 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
- const POLE = new THREE.Vector3(1, -0.4, 0), PIV = V(PIVOT), JOINT = new THREE.Vector3(), PIN = new THREE.Vector3(), W1 = new THREE.Vector3();
- const TILTED = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-TILT, YAW, 0.0)).setPosition(HUB[0], HUB[1], HUB[2]);
-+// where the thread runs onto the wheel's rim and leaves it (at rest: the wheel turns under it and draws it on), and how it bows out between
-+const rim = (a) => new THREE.Vector3(Math.cos(a) * R * 0.95, Math.sin(a) * R * 0.95, -0.05).applyMatrix4(TILTED);
-+const RIM_ON = rim(3.36), RIM_OFF = rim(2.86), RIM_BOW = RIM_ON.clone().add(RIM_OFF).multiplyScalar(0.5).sub(rim(3.11));
- const LIP_V = V(LIP), GUIDE_V = V(GUIDE), THORN_V = V(THORN), ELBOW = ['elbowL', 'elbowR'];
- // a claw of the gland turns on its root: the gland's frame x the root's place, and back; its axis
- const HINGE = [], HINGE_INV = [], HINGE_AX = [];
-@@ -262,11 +267,14 @@ function winding(v) {
-     up(a, F, 0.14); up(b, F, 0.3); T.set(T_WIND + i, a, b, 0, MM[Math.round(r * 1000)]);
-     up(v.bobAt[i], F, at); v.bobAt[i].z -= r;
-   }
--  v.up.set(0.45 * sag, 0.36 * sag, 0.12 * sag);                                 // (how far it hangs is in the vector: a number handed over is made anew)
--  T.set(0, LIP_V, GUIDE_V, 1, 0.0055, v.up); glint(v, 0, LIP_V, GUIDE_V);
--  v.up.set(0.7 * sag, 0.56 * sag, 0.2 * sag);
--  T.set(1, GUIDE_V, v.bobAt[0], 1, 0.005, v.up); T.set(2, GUIDE_V, v.bobAt[1], 0.8, 0.005, v.up); glint(v, 1, GUIDE_V, v.bobAt[0]);
--  v.up.multiplyScalar(0.8); glint(v, 2, GUIDE_V, v.bobAt[1]);
-+  // two plies leave the trough and whirl round each other up to the hook; one thread goes on from it, over the wheel's rim, to the
-+  // spindles (how far it hangs is in the vector: a number handed over is made anew)
-+  const c = Math.cos(s.spin * 0.5), n = Math.sin(s.spin * 0.5);
-+  v.up.set(0.45 * sag + 0.02 * c, 0.36 * sag, 0.12 * sag + 0.02 * n); T.set(T_PLY, LIP_V, GUIDE_V, 1, 0.0055, v.up); glint(v, 0, LIP_V, GUIDE_V);
-+  v.up.set(0.45 * sag - 0.02 * c, 0.36 * sag, 0.12 * sag - 0.02 * n); T.set(T_PLY + 1, LIP_V, GUIDE_V, 1, 0.0055, v.up);
-+  v.up.set(0.6 * sag, 0.5 * sag, 0.3 * sag); T.set(T_RISE, GUIDE_V, RIM_ON, 1, 0.0075, v.up); glint(v, 1, GUIDE_V, RIM_ON);
-+  T.set(T_WRAP, RIM_ON, RIM_OFF, 1, 0.0075, RIM_BOW);
-+  v.up.set(0.3 * sag, 0.5 * sag, 0.1 * sag); T.set(T_DOWN, RIM_OFF, v.bobAt[0], 1, 0.0065, v.up); T.set(T_DOWN + 1, RIM_OFF, v.bobAt[1], 1, 0.0065, v.up); glint(v, 2, RIM_OFF, v.bobAt[1]);
-   // the silk on the rack, and on the bobbin that rolls over to it
-   for (let i = 0; i < PEGS; i++) {
-     const F = TOOTH[2 + i], k = v.rk[i] > 0.4 ? 1 : v.rk[i] * 2.5, at = 0.088 + 0.16 * (1 - v.rk[i]);
-@@ -305,7 +313,7 @@ function glint(v, i, from, to) {
-   const u = v.up, k = 4 * t * (1 - t), k2 = 4 * t2 * (1 - t2), dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-   g.x = from.x + dx * t - u.x * k; g.y = from.y + dy * t - u.y * k; g.z = from.z + dz * t - u.z * k;
-   h.x = from.x + dx * t2 - u.x * k2; h.y = from.y + dy * t2 - u.y * k2; h.z = from.z + dz * t2 - u.z * k2;
--  T.set(T_GLINT + i, g, h, 0, 0.0085);
-+  T.set(T_GLINT + i, g, h, 0, 0.0115);
- }
- // near only: the lock's clue
- function marking(D, dev, v, f) {
-@@ -333,7 +341,7 @@ function arm(D, dev, v, m, k) {
-   b.x = sd * RAIL[0]; b.y = RAIL[1] + drop; b.z = RAIL[2]; D._toWorld(dev, b);
-   if (!m) {
-     P1.x = sd * (GRIP.x + 0.012); P1.y = GRIP.y + drop - 0.13; P1.z = GRIP.z - 0.005; S1.set(0.06, 0.06, 0.06); M.compose(P1, v.flat, S1);
--    v.blood.hide(k);
-+    v.blood.hide(k); v.blood.hide(k + 2);
-     return;
-   }
-   // the forearm's own frame, brought into the device's; along it to the wrist, the band a little wider than the sleeve
-@@ -342,11 +350,21 @@ function arm(D, dev, v, m, k) {
-   M.multiplyMatrices(v.inv, j.matrixWorld);
-   e[12] += e[4] * y; e[13] += e[5] * y; e[14] += e[6] * y;
-   for (let i = 0; i < 3; i++) { e[i] *= wx; e[4 + i] *= wx; e[8 + i] *= wz; }
--  if (s.line < 0.02) { v.blood.hide(k); return; }
--  a.x = -sd * 0.4; a.y = 0.4; a.z = -m.B.armD * 0.5 - 0.25; a.applyMatrix4(j.matrixWorld);
--  if (s.line < 0.995) { const o = 1 - s.line; a.x += (b.x - a.x) * o; a.y += (b.y - a.y) * o; a.z += (b.z - a.z) * o; }
--  v.up.x = 0; v.up.y = 0.03 + 0.05 * s.line; v.up.z = 0;
--  v.blood.set(k, a, b, 1, 0.0075, v.up);
-+  if (s.line < 0.02) { v.blood.hide(k); v.blood.hide(k + 2); return; }
-+  // the line: from the crook of the elbow, on the sleeve, over the arm's outer edge (a, c), and from there down to its rail (c, b) -
-+  // never through the arm, however she turns it; drawn back, its end runs home along the same way
-+  const aw = m.B.armW, ad = m.B.armD, c = v.c, home = 1 - s.line, q = j.matrixWorld.elements;
-+  a.x = sd * 0.4; a.y = -ad * 0.5 - 1.1; a.z = -ad * 0.5 - 0.1; a.applyMatrix4(j.matrixWorld);
-+  c.x = sd * (aw * 0.5 + 0.35); c.y = -ad * 0.5 - 0.9; c.z = 0; c.applyMatrix4(j.matrixWorld);
-+  const u = home < 0.5 ? home * 2 : 1, o = 1 - u, bx = -sd * 0.24 * aw, bz = 0.32 * ad;      // (round the edge: along the forearm's own x and -z)
-+  v.up.x = q[0] * bx + q[8] * bz; v.up.y = q[1] * bx + q[9] * bz; v.up.z = q[2] * bx + q[10] * bz;
-+  if (o > 0.02) {                                                                // (what is left of the curve from u on)
-+    a.lerp(c, u).addScaledVector(v.up, -4 * u * o); v.up.multiplyScalar(o * o);
-+    v.blood.set(k, a, c, 1, 0.0075, v.up);
-+  } else v.blood.hide(k);
-+  if (home > 0.5) c.lerp(b, home * 2 - 1);
-+  v.up.x = -q[0] * sd * 0.7 * s.line; v.up.y = -q[1] * sd * 0.7 * s.line; v.up.z = -q[2] * sd * 0.7 * s.line;
-+  v.blood.set(k + 2, c, b, 1, 0.0075, v.up);
- }
- const RAIL = [0.53, 0.8, 0.28];                                                  // (where a line leaves its rail, over the spar's root)
+ **It stops by itself** at the platelet floor, at an open wound, at blood loss 0.1, at consciousness 0.7, in a dark deck,
+-when the gland is dry, when her session is over (four game hours at the most, half an hour at the least) or her body is
++when the gland is dry, for an hour after a wound of hers closed or she came round (a new clot is made of the very thing it
++takes), when her session is over (four game hours at the most, half an hour at the least) or her body is
+ failing, in the world and out of it. A Wright's hand is needed only after a stop somebody made.
  
-@@ -360,7 +378,7 @@ const KIND = {
-   budget: { draws: 9, drawsFar: 4, tris: 14000 },
-   view: [1.95, 5.6, 0.06, 0.4, 2.5], detail: [-0.78, 1.45, -0.1, 1.9, 0.5, 0.08], cam: [4.6, 1.9, -0.1],
-   beacons: [[LIP[0] - 0.2, 1.05, -0.2, 0.55, 'silk', (d) => c01(d.st.sp) * 0.8 * d.glowK], [MARK[0], MARK[1], MARK[2], 0.35, 'glow']],
--  out: [-1.24, 1.95, -0.1],                                                       // (the rack's middle: where a full bobbin is lifted from; what it eats comes by the feed, never by hand)
-+  out: [-1.56, 1.8, -0.1],                                                        // (off the points of the rack's pegs, clear of the spindle over them: a bobbin is drawn off outward; what it eats comes by the feed, never by hand)
-   pick: [[-1.42, 0.8, -0.3, -0.6, 2.6, 0.3], [-0.6, 0, -0.35, 0.65, 2.0, 0.5], [0.3, 1.9, -0.1, 1.45, 3.85, 0.4], [0.65, 0, -0.1, 1.45, 0.9, 0.5]],
-   // a unit's hands: at the gland's point (the tangle's end hangs beside it), at the trough's lip, at the rack, at the rocker -
-   // all on the machine, none within reach of her body
-@@ -425,10 +443,11 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
-     // ---- the gland: a dark core, the thorn at its foot the drip leaves by; five horn claws close round it (they move: build's),
-     //      its light shows only between them
-     chitin.push(latheX([[0, 0.02], [0.1, 0.0], [0.125, -0.05], [0.118, -0.12], [0.085, -0.2], [0.045, -0.28], [0.012, -0.345], [0, -0.35]], { seg: 6, q: 1 }).applyMatrix4(BEAK));
--    // (three short rungs of light between two claws, never a slit)
--    if (!far) for (let k = 0; k < 5; k++) for (let n = 0; n < 3; n++) {
--      const a = (k + 0.5) / 5 * TAU + 0.4 + 0.07 * n, r = [0.126, 0.116, 0.088][n] + 0.004, y = -0.065 - 0.062 * n - 0.01 * (k % 2), w = [0.31, 0.29, 0.25][n];
--      glow.push(sweep([[Math.cos(a - w) * r, y - 0.012, Math.sin(a - w) * r], [Math.cos(a) * r * 1.03, y + 0.006, Math.sin(a) * r * 1.03], [Math.cos(a + w) * r, y - 0.012, Math.sin(a + w) * r]], (t) => 0.004 + 0.007 * Math.sin(Math.PI * t), { radial: 3, nseg: 3 }).applyMatrix4(BEAK));
-+    // (one coil of light round it, two turns and a bit, from its collar down to its thorn, running on behind the claws)
-+    if (!far) {
-+      const coil = [], prof = (y) => (y > -0.12 ? 0.125 + (y + 0.05) * 0.1 : y > -0.2 ? 0.118 + (y + 0.12) * 0.41 : 0.085 + (y + 0.2) * 0.5) + 0.004;
-+      for (let k = 0; k <= 26; k++) { const u = k / 26, y = -0.045 - 0.235 * u, a = 0.9 + 2.2 * TAU * u; coil.push([Math.cos(a) * prof(y), y, Math.sin(a) * prof(y)]); }
-+      glow.push(sweep(coil, (t) => 0.003 + 0.011 * Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.02 + t))), { radial: 3, nseg: 26 }).applyMatrix4(BEAK));
-     }
-     // ---- the trough: a split long bone, the silk lying in it (the work's light), carried by the feed that fills it
-     const U = []; for (let k = 0; k <= 5; k++) { const a = Math.PI * (0.45 + 1.1 * k / 5); U.push([Math.cos(a), Math.sin(a)]); }
-@@ -495,7 +514,7 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
-     v.threadDv = { uLL: dev.u.uLL, uColor: v.sheen, uI: 0.001 };
-     v.thread = D._flex(TUBES, 6, 5, S.m.cryst, v.threadDv, near);
-     v.bloodDv = { uColor: rawCol(0.62, 0.05, 0.07), uI: 0.001, uSpeed: 0.5, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0 };
--    v.blood = D._flex(2, 8, 4, S.m.vein, v.bloodDv, v.att);
-+    v.blood = D._flex(4, 5, 3, S.m.vein, v.bloodDv, v.att);
-     v.gdv.uColor = hexCol('#f2b48e');                                            // (the silk's own light: the gland, the trough)
-     v.clue = { uColor: dev.u.uGlowC, uI: 0.001, uCells: 1, uTw: 0 };
-     v.word = [0]; setWord(v.clue, v.word);
-@@ -514,7 +533,7 @@ const slab = plateX(1.1, 1.12, { q: 0.3, th: 0.024, bevel: 0.09, seams: [0, 0],
+ **Who comes, who goes.** The Cantor puts in only a woman with a platelet deficit under 0.08, a plasma deficit under 0.25 and
+diff --git a/sentient/hollow/dev_spinneret.py b/sentient/hollow/dev_spinneret.py
+index e8fc0f9e..da209312 100644
+--- a/sentient/hollow/dev_spinneret.py
++++ b/sentient/hollow/dev_spinneret.py
+@@ -11,8 +11,9 @@ One chain of causes, and every number of it (a game hour is 50 clock seconds):
+   the circuit   200 ml of her blood are outside her while it draws: lent within a minute, back in her within 15 seconds of
+                 any stop, and before she is out by any way out (give_back: the RX rule).
+   its stops     at a platelet deficit of 0.35 (195 of her 300: a cut of hers still closes), at any open bleed, at a blood
+-                loss of 0.1 (the circuit counted) and under a consciousness of 0.7; nothing restarts it at the floor.  It
+-                draws nothing from a failing body, nor once her session is over, in the world or out of it.
++                loss of 0.1 (the circuit counted) and under a consciousness of 0.7, and for an hour after a wound of hers
++                closed or she came round; nothing restarts it at the floor.  It draws nothing from a failing body, nor
++                once her session is over, in the world or out of it.
+   the thread    0.667 bobbins an hour for a working woman, x her will (struggling, she jerks the lines and the thread
+                 snarls: x (1 - 0.4 slack)), x economy.rate (ichor, power, the hive's rhythm, what it knows of bodies).
+   the rack      six bobbins (dev["tray"]); a Drone carries them to the gullet.
+@@ -48,6 +49,7 @@ CIRCUIT_ML = 200.0            # her blood in the lines and the trough while it d
+ PRIME_S, RINSE_S = 60.0, 15.0           # ... lent in a minute, given back in fifteen seconds (clock s for all of it)
+ LOSS_STOP, LOSS_AGAIN = 0.10, 0.08      # the blood loss it stops at; and draws again under
+ CON_STOP = 0.7
++REST_S = GH                   # an hour after a wound of hers closed, or she came round, before it draws on her again
+ BLOOM_GLAND = 1.0             # a sealed gland's regrowth
+ STRAND = 0.1                  # a bobbin: what a braked strand wastes
+ SPIN_RAD = 8.0                # the spindles at full speed, radians a second (kind_spinneret.js turns them by the same number)
+@@ -56,10 +58,12 @@ ROW_ST = {"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0
+ UNSEEN_H = {"restart": 3.0, "unjam": 2.0, "collect": 2.0}
+ REAL_GAP = 20                 # real seconds (ticks) between two words to her mind of the kinds that come round and round
+ PEGS = 6
+-FRESH = {"circuit_ml": 0.0, "lines": True, "hold": None, "done": False, "uh": 0.0, "spun_ml": 0.0, "eff": 0.0, "slk": 0.0}
++FRESH = {"circuit_ml": 0.0, "lines": True, "hold": None, "done": False, "uh": 0.0, "spun_ml": 0.0, "eff": 0.0, "slk": 0.0, "rest": None}
+ WHY = {"still": "the spindles are braked", "sealed": "the gland is sealed", "snarled": "the spool is snarled",
+        "lines": "the lines are out", "dark": "no power", "dry": "the gland is dry", "floor": "her platelets are at the floor", "blood": "her blood is low",
+-       "bleed": "she has an open wound", "faint": "she is fainting", "ease": "it is done with her for now"}
++       "bleed": "she has an open wound", "faint": "she is fainting", "clot": "her wound has only just closed",
++       "woozy": "she has only just come round", "ease": "it is done with her for now"}
++SPARED = ("bleed", "clot", "blood", "faint", "woozy")         # (the holds that are her body's own)
  
-   frame(D, dev, v, f) {
-     easing(D, dev, v, f); turning(D, dev, v, f); racking(D, dev, v, f);
--    if (f.full) { spinning(D, dev, v, f); marking(D, dev, v, f); holding(D, dev, v, f); }
-+    if (f.full) { spinning(D, dev, v, f); holding(D, dev, v, f); marking(D, dev, v, f); }
-   },
-   // what her pose needs of the machine: how far down the spars are now
-   hx(D, dev, v, slot, out) { out.sd = v && v.s ? v.s.rest : dev.st.rest ? 1 : 0; },
+ 
+ @register
+@@ -192,21 +196,31 @@ class Spinneret(Kind):
+         ah.update(ev_r=0, bob_n=int(f_((dev.get("proc") or {}).get("wound"))))
+         mirror(n, med_of(n), now)
+ 
+-    def _hold(self, p, loss, bleeding=0.0, con=1.0, over=False):
+-        """The stops on her body: her session over or her body failing, an open wound, the blood loss, her consciousness
+-        (each let go a little later than it takes hold)."""
+-        h = p.get("hold")
++    def _hold(self, p, now, loss, bleeding=0.0, con=1.0, over=False):
++        """The stops on her body: her session over or her body failing, an open wound, her consciousness, the blood loss
++        (each let go later than it takes hold; after a wound or a faint an hour is hers: a new clot is made of what it takes)."""
++        h, rest = p.get("hold"), p.get("rest")
+         if over:
+             h = "ease"
+         elif bleeding > 0:
+-            h = "bleed"
++            h, p["rest"] = "bleed", ["clot", round(now + REST_S, 1)]
+         elif con < CON_STOP + (0.1 if h == "faint" else 0.05):    # (a second early: it never draws a beat under the mark)
+-            h = "faint"
++            h, p["rest"] = "faint", ["woozy", round(now + REST_S, 1)]
++        elif self._rests(p, now) > 0:
++            h = rest[0]
+         elif loss >= LOSS_STOP or (h == "blood" and loss >= LOSS_AGAIN):
+             h = "blood"
+         else:
+             h = None
+         p["hold"] = h
++        if h not in ("bleed", "faint", "clot", "woozy", "ease"):
++            p["rest"] = None
++
++    def _rests(self, p, now):
++        """The clock seconds left of the hour she has after a wound or a faint (0: none)."""
++        rest = p.get("rest")
++        ok = isinstance(rest, (list, tuple)) and len(rest) == 2 and rest[0] in ("clot", "woozy")
++        return clamp(f_(rest[1]) - now, 0.0, REST_S) if ok else 0.0
+ 
+     def _lend(self, n, p, c, now):
+         """Her blood out into the circuit, or back out of it into her (ct: the clock the circuit is counted to)."""
+@@ -228,7 +242,7 @@ class Spinneret(Kind):
+             settle(H, n, now, now - f_(ah.get("last", now), now))
+         p = self.place(dev, slot)
+         was = self.why(hive, dev, p, med)
+-        self._hold(p, b.blood_loss, b.total_bleed(), b.consciousness, over=ah.get("sdone") is not None)
++        self._hold(p, now, b.blood_loss, b.total_bleed(), b.consciousness, over=ah.get("sdone") is not None)
+         dt = min(dtc, max(0.0, now - f_(p.get("ct"), now - dtc)))      # (what _drain gave back already is not given twice)
+         run, c, plt, _, p["hold"] = self.course(hive, dev, p, med, b.blood_loss, max(1.0, b.blood_max), dt)
+         self._lend(n, p, c, now)
+@@ -241,7 +255,7 @@ class Spinneret(Kind):
+         if why is not None and why != ah.get("why"):
+             if ah.get("drew") and why != "faint":
+                 evs.append("still")
+-            if why in ("floor", "blood", "bleed", "faint"):
++            if why in ("floor", "blood", "bleed", "faint"):       # (the hour after is no new stop)
+                 H.devices.log(dev, "stop", 1, why=WHY[why])
+         ah["why"], ah["drew"] = why, bool(ah.get("drew")) and why is not None or run > 0 or (was is None and why is None)
+         if why is not None and "still" in evs:
+@@ -296,10 +310,16 @@ class Spinneret(Kind):
+         med, p, dtc = sm_med(sm), self.place(dev, slot), max(0.0, f_(dtc))
+         loss, bmax = f_(blood_now(med, now - dtc)), max(1000.0, f_(med.get("bmax"), BMAX0))
+         over = bool(sm.get("failing")) or (sm.get("taken") or {}).get("sdone") is not None
+-        if over or p.get("hold") != "bleed":                  # (a wound is not seen from here: that hold stays)
+-            self._hold(p, loss, over=over)
+-        run, c, plt, loss, p["hold"] = self.course(hive, dev, p, med, loss, bmax, dtc, REGEN / GH)
+-        p["circuit_ml"], p["ct"] = c, round(now, 3)
++        run, c, plt, left = 0.0, f_(p.get("circuit_ml")), f_(med.get("plt")), dtc
++        for _ in range(2):                                    # (the hour after a wound or a faint may end within this step)
++            if over or p.get("hold") != "bleed":              # (a wound is not seen from here: that hold stays)
++                self._hold(p, now - left, loss, over=over)
++            t = min(left, self._rests(p, now - left)) if p["hold"] in ("clot", "woozy") else left
++            r1, c, plt, loss, p["hold"] = self.course(hive, dev, p, dict(med, plt=plt), loss, bmax, t, REGEN / GH)
++            p["circuit_ml"], run, left = c, run + r1, left - t
++            if left <= 1e-9:
++                break
++        p["ct"] = round(now, 3)
+         blood_mark(med, loss, now)
+         self._went(hive, dev, p, med, run, plt, None, now)
+         stamp(med, now)
+@@ -525,7 +545,7 @@ class Spinneret(Kind):
+             return "snarled"
+         for slot, _ in occupied(dev):
+             p = self.look(dev, slot)
+-            if p["done"] or p["hold"] in ("bleed", "blood", "faint"):
++            if p["done"] or p["hold"] in SPARED:
+                 return "spared"
+         return None
+ 
+@@ -559,7 +579,8 @@ class Spinneret(Kind):
+             "idle": k <= 0, "feed": 0.6 * self.feed(hive, dev),             # (the load on her: panel_math reads a bank, full at 0.6)
+             "circuit_ml": round(f_(p["circuit_ml"]), 1), "lines": bool(p["lines"]), "rest": bool(st.get("rest")),
+             "silk": [round(bob, 2), round(f_(st.get("ten")), 2)],
+-            "bleed": "none" if not held else "open" if p["hold"] == "bleed" else "low" if p["hold"] in ("blood", "faint") else "closed",
++            "bleed": "none" if not held else "open" if p["hold"] == "bleed" else "low" if p["hold"] in ("blood", "faint", "woozy") else
++                     "new" if p["hold"] == "clot" else "closed",
+             "arms": "none" if not held else "rest" if st.get("rest") else "raised",
+             "word": "Nobody stands here." if not held else "It stands still: %s." % WHY[why] if why else
+                     "It spins %d ml of her an hour and keeps what would close a cut." % round(SPUN_ML_GH * k),
+@@ -573,7 +594,7 @@ class Spinneret(Kind):
+             "slk": round(slk, 2), "pace": round(k, 2),
+             "mill": {"e": {"out": round(k, 2), "back": round(k, 2), "broth": round(f_(st.get("drip")), 2),
+                            "strand": round(f_(st.get("ten")), 2), "roll": 1.0 if rk else 0.0},
+-                     "n": {"arms": 2 if p["hold"] in ("bleed", "blood", "faint") else 0, "gland": 3 if seal else 1 if sat < 0.5 else 0,
++                     "n": {"arms": 2 if p["hold"] in SPARED else 0, "gland": 3 if seal else 1 if sat < 0.5 else 0,
+                            "spool": 2 if snarl else 0, "rack": 1 if rk >= PEGS else 0}},
+             "turns": "%d a minute" % round(SPIN_RAD * f_(st.get("sp")) * 9.55) if k > 0 else "still",
+             "broth": "%.1f ml an hour" % (KS.field("spinneret", "eats", 2)["ichor"] * units * sat), "wound_h": "%.2f an hour" % silk,
+@@ -678,6 +699,7 @@ class Spinneret(Kind):
+                 W.meter("circuit", "Circuit", src="fn:circuit_ml", scope="slot", lo=0, hi=200, dec=0, unit="ml",
+                         tip="Her blood outside her, lent to the lines and the trough."),
+                 W.lamp("bleed", "Bleed watch", {"none": ("Nobody", 0), "closed": ("No open wound", 0), "open": ("Open wound: stopped", 2),
++                                                "new": ("Just closed: waiting", 1),
+                                                 "low": ("Blood low: stopped", 2)}, src="fn:bleed", scope="slot"),
+                 W.lamp("arms", "Her arms", {"none": ("Nobody", 0), "raised": ("On the raised spars", 1), "rest": ("At rest", 0)},
+                        src="fn:arms", scope="slot"),
+diff --git a/tests/kinds/spinneret.py b/tests/kinds/spinneret.py
+index cbb8a9ee..bf89a62c 100644
+--- a/tests/kinds/spinneret.py
++++ b/tests/kinds/spinneret.py
+@@ -332,8 +332,18 @@ def _stops(ctx):
+         bed.run(1)
+     ctx.check(her.med["plt"] <= plt and _place(bed)["circuit_ml"] == 0, "and her blood goes back while it is open")
+     part["bleed"] = 0.0
+-    bed.run(5)
+-    ctx.check(_place(bed)["hold"] is None, "closed, it draws again")
++    bed.run(0.9 * GH)
++    ctx.check(_place(bed)["hold"] == "clot" and her.med["plt"] <= plt, "closed, it leaves the new clot alone for an hour")
++    bed.run(0.2 * GH)
++    ctx.check(_place(bed)["hold"] is None and _place(bed)["eff"] > 0, "and then it draws again")
++    out = []
++    for far, steps in zip(ctx.beds(3, mind=False), (1, 7, 500)):         # (the hour runs out while nobody is near)
++        her2 = far.put("rested", out=True)
++        far.k.place(far.dev, 0).update(hold="faint", rest=["woozy", far.now + 0.6 * GH])
++        far.far(2 * GH, steps)
++        out.append(her2.med["plt"])
++    ctx.check(max(out) - min(out) < 0.002 and abs(out[0] - 1.4 * 0.08) < 0.004,
++              "out of the world too, to the second, in one step or many (%s)" % ", ".join("%.3f" % x for x in out))
+     bed.bank(0.0)
+     bed.run(20)
+     ctx.check(_place(bed)["eff"] == 0 and _place(bed)["circuit_ml"] == 0, "a dark deck: it stands still, and nothing of hers is outside her")
+@@ -434,9 +444,9 @@ const tips = (v) => { const [g, B] = skins(v)[0], p = g.attributes.position, k =
+ const B_AXIS = [-1.14, -0.11];
+ const seal = start({ sp: 0.8, seal: false }); let lamp = 0; run(seal, 8, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.open = tips(seal.v); out.lamp = lamp; out.core = seal.v.gdv.uI;
+ seal.dev.st.seal = true; run(seal, 12); lamp = 0; run(seal, 5, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.shut = tips(seal.v); out.lamp1 = lamp; out.core1 = seal.v.gdv.uI;
+-// the silk: nothing wound, half, full; its colour the look's
++// the silk: nothing wound, half, full; its colour the look's (tube 13: the first winding, T_WIND)
+ const reach = (i, T) => { let r = 0; const p = T.pos, n = T.per * 3; const c = [0, 0, 0]; for (let k = 0; k < T.ring; k++) for (let j = 0; j < 3; j++) c[j] += p[i * n + k * 3 + j] / T.ring; for (let k = 0; k < T.ring; k++) r = Math.max(r, Math.hypot(p[i * n + k * 3] - c[0], p[i * n + k * 3 + 1] - c[1], p[i * n + k * 3 + 2] - c[2])); return r; };
+-const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(11, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(11, silk.v.thread);
++const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(13, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(13, silk.v.thread);
+ out.green = silk.v.sheen.g > 3 * silk.v.sheen.r;
+ console.log(JSON.stringify(out));
+ """

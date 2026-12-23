@@ -1,0 +1,41 @@
+
+== 1 out of the world, past her session's end
+end 200.0 HELD_BOUND 25.0
+before end 200.0 1.0 0.0 2.49724 2.4972480000000004
+  +  5.0 after end: circuit 0 sp 0.0 eff 0.0 ichor used 0.000 wound 0.0000 occ ['w0'] bl 0.0
+  +  9.0 after end: circuit 0 sp 0.0 eff 0.0 ichor used 0.000 wound 0.0000 occ ['w0'] bl 0.0
+  + 13.0 after end: circuit 0 sp 0.0 eff 0.0 ichor used 0.000 wound 0.0000 occ ['w0'] bl 0.0
+  + 17.0 after end: circuit 0 sp 0.0 eff 0.0 ichor used 0.000 wound 0.0000 occ ['w0'] bl 0.0
+  + 21.0 after end: circuit 0 sp 0.0 eff 0.0 ichor used 0.000 wound 0.0000 occ ['w0'] bl 0.0
+
+== 2 in the world, past her session's end
+196.6666666666668 1.0
+0.0 0.0 ease
+
+== 3 no ichor at all: platelets drawn, silk made
+sat {'ichor': 0.0} plt 0.0016 silk 0.0 circuit 0.0 spun 2.4 | It stands still: the gland is dry. | still 0.0 ml an hour 0.00 an hour dry slack
+
+== 4 a woman put out of the world where others' bobbins were wound: the first words she gets in the world
+wound 13.328463999999974 bob_n 13 events [(5047.0, 'w0', 'bobbin')]
+
+== 5 the chill as the circuit comes back (rinse)
+True
+given back 200.0 events [(5121.0, 'w0', 'still'), (5136.0, 'w0', 'chill')]
+
+== 6 the panel's load / toll when nothing is drawn
+floor why floor {'toll': {'v': 0.0, 'x': {'clamp': 1.0, 'power': 0.6, 'plt': 0.35, 'end_t': 5200.0, 'now': 5090.0, 'braked': True}}, 'word': 'It stands still: her platelets are at the floor.', 'count': {'spun': '168 ml', 'floor': '-'}}
+   vals() {'word': 'It stands still: her platelets are at the floor.', 'floor_in': '-', 'braked': False, 'pace': 0.0, 'bleed': 'closed'}
+bleed why bleed {'toll': {'v': 0.0, 'x': {'clamp': 1.0, 'power': 0.6, 'plt': 0.112, 'end_t': 5200.0, 'now': 5071.0, 'braked': True}}, 'word': 'It stands still: she has an open wound.', 'count': {'spun': '168 ml', 'floor': '-'}}
+   vals() {'word': 'It stands still: she has an open wound.', 'floor_in': '-', 'braked': False, 'pace': 0.0, 'bleed': 'open'}
+True
+lines why lines {'toll': {'v': 0.0, 'x': {'clamp': 1.0, 'power': 0.6, 'plt': 0.35, 'end_t': 5200.0, 'now': 5090.01, 'braked': True}}, 'word': 'It stands still: the lines are out.', 'count': {'spun': '168 ml', 'floor': '-'}}
+   vals() {'word': 'It stands still: the lines are out.', 'floor_in': '-', 'braked': False, 'pace': 0.0, 'bleed': 'closed'}
+dark why dark {'toll': None, 'word': 'Nobody stands here.', 'count': {'spun': '0 ml', 'floor': '-'}}
+   vals() {'word': 'Nobody stands here.', 'floor_in': '-', 'braked': False, 'pace': 0.0, 'bleed': 'none'}
+
+== 7 one long step against many, a woman with some blood loss
+0.03 [(0.24, 0.02, 200.0, 1.921), (0.24, 0.02, 200.0, 1.921), (0.24, 0.02, 200.0, 1.9209)]
+0.05 [(0.24, 0.04, 200.0, 1.921), (0.24, 0.04, 200.0, 1.921), (0.24, 0.04, 200.0, 1.9209)]
+0.08 [(0.24, 0.07, 200.0, 1.921), (0.24, 0.07, 200.0, 1.921), (0.24, 0.07, 200.0, 1.9209)]
+0.095 [(0.24, 0.085, 200.0, 1.921), (0.24, 0.085, 200.0, 1.921), (0.24, 0.085, 200.0, 1.9209)]
+0.12 [(0.08, 0.09, 120.0, 0.6403), (0.08, 0.09, 120.012, 0.6403), (0.08, 0.09, 120.0307, 0.6403)]

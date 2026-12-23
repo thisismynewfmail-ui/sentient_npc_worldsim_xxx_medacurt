@@ -1,0 +1,58 @@
+
+== 1 the ledger's units for a woman past her end, out of the world (ichor eaten for silk nobody winds)
+past end by 10.0 eco_units 0.0
+a move under way, +70: occ ['w0'] circuit 0.0 sp 0.0
+
+== 2 a failing woman (eased) who leaves the world
+eased ease 200.0 plt 0.11200000000000009
+sm failing {'v': 'energy', 't': 5070.0}
+plt 0.11200000000000009 -> 0.11200000000000009 hold ease silk 0.9338
+
+== 3 a hold taken in the world (faint / bleed) out of it
+None
+hold None circuit 200.0
+
+== 4 blood conserved: every way, plus overrides, out-and-in, twice given back
+lent 200.0 total 4161.040800000024 max 4018.0
+override <ok ok 'The restraints spring open with a clatter; she is out.'>
+after 4018.0 {'circuit_ml': 0.0, 'lines': True, 'hold': None, 'done': False, 'uh': 0.0, 'spun_ml': 0.0, 'eff': 0.0, 'slk': 0.0} {'sp': 0.0, 'bob': 0.201, 'drip': 0.0, 'ten': 0.0, 'seal': False, 'snarl': False, 'rk': 1, 'rest': False, 'ln': 0, 'clue': {'seal': [0, 2, 1]}, 'on': False} [None]
+again 0.0 4018.0
+leave 20 s, back: total before 4161.0 after 4198.0
+leave 60 s, back: 4218.0
+
+== 5 junk in the record and in messages
+None -> circ 10.0 blood 3976.691733333338
+[] -> circ 10.0 blood 3971.513333333339
+{'s': [{'circuit_ml': 10.0, 'lines': True, 'hold': None, 'do -> circ 10.0 blood 3966.3349333333394
+{'s': [{'circuit_ml': 10.0, 'lines': True, 'hold': None, 'do -> circ 10.0 blood 3961.15653333334
+{'s': [{'circuit_ml': 10.0, 'ct': 5035.0, 'hold': None, 'slk -> circ 10.0 blood 3955.978133333341
+{'s': [{'circuit_ml': 10.0, 'hold': None, 'ct': 5038.0, 'slk -> circ 10.0 blood 3950.7997333333415
+{'s': [{'circuit_ml': 1000000000.0, 'ct': 5041.0, 'hold': No -> circ 1000000000.0 blood 3955.6213333333426
+{'s': [{'circuit_ml': -490.00000000000006, 'hold': None, 'ct -> circ -490.00000000000006 blood 3950.4429333333433
+errors {}
+clamp 0.5 st {'sp': 1.0, 'bob': 0.934, 'drip': 1.0, 'ten': 1.0, 'seal': False, 'snarl': False, 'rk': 0, 'rest': False, 'ln': 2, 'clue': {'seal': [0, 2, 1]}} held True errors {}
+
+== 6 lines withdrawn, she is not freed, the machine is running: does any hand set them again
+why floor 0.0
+True False running True open []
+withdraw at once: <ok ok 'Two lines slide back into the board. Her sleeves fall closed.'> why lines
+plt 0.0 running True open []
+
+== 7 snarl, brake, seal in every order; every state has an open chore and the chore clears it
+[('snarl', True), ('brake', False), ('toggle', True)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('snarl', True), ('toggle', True), ('brake', False)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('brake', True), ('snarl', True), ('toggle', True)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('brake', True), ('toggle', True), ('snarl', True)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('toggle', True), ('snarl', True), ('brake', False)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('toggle', True), ('brake', False), ('snarl', True)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('brake', True)] [(['restart'], True)] running True why None bloom 3.0 {'on': True, 'seal': False, 'snarl': False}
+[('snarl', True)] [(['unjam'], True)] running True why None bloom 3.0 {'on': True, 'seal': False, 'snarl': False}
+[('toggle', True)] [(['unjam'], True)] running True why None bloom 2.0 {'on': True, 'seal': False, 'snarl': False}
+[('snarl', True), ('brake', False)] [(['unjam'], True)] running True why None bloom 3.0 {'on': True, 'seal': False, 'snarl': False}
+
+== 8 spars lowered, she is freed: the next
+empty, rest: False
+next (out): False
+
+== 9 broken with a woman in it, and mended while sealed
+blood 4018.0 4112.824800000013 True ['regrow']

@@ -1,0 +1,141 @@
+# worktree live on 028da04e7dacd60f8d364394ebef2aaee762db44
+diff --git a/tests/hivetwin.py b/tests/hivetwin.py
+index c997a83d..d574bec9 100644
+--- a/tests/hivetwin.py
++++ b/tests/hivetwin.py
+@@ -317,7 +317,7 @@ def _world(seed):
+     generator keeping its banks full, the drawer with two women in the world, 22 women out of it."""
+     from sentient.hollow import economy as ECO
+     H = HS.stand_h()
+-    hive = HS.v2_hive(H)
++    hive = HS.v2_hive(H, kinds=HS.first_kinds())                 # (of the fourteen: what is caught here is the harness's own)
+     hive["doctrine"] = "harvest"
+     hive["lumen"] = 30                                           # (above the care reserve: the battery is the hive's)
+     gs = HS.device(H, hive, "twin_genset", deck=3, i=901)
+diff --git a/tests/test_hollow_devices.py b/tests/test_hollow_devices.py
+index 9ee8574c..c56cdb0e 100644
+--- a/tests/test_hollow_devices.py
++++ b/tests/test_hollow_devices.py
+@@ -261,12 +261,21 @@ try {
+   out.built = built;
+   out.errors1 = [...D._errs.keys()];
+   // nothing new is made while they animate (materials and geometries carry a running id)
+-  const m0 = new THREE.MeshBasicMaterial().id, g0 = new THREE.BufferGeometry().id;
+-  for (const [k, x, y, z] of placed) { cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 10); }
+-  const m1 = new THREE.MeshBasicMaterial().id, g1 = new THREE.BufferGeometry().id;
+-  out.alloc = { materials: m1 - m0 - 1, geometries: g1 - g0 - 1 };
++  // (a machine freed while the camera was far off is built again as it comes near: that is over before the counting begins)
++  const by = {};
++  let made = 0, madeM = 0;
++  for (const [k, x, y, z] of placed) {
++    cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 40);
++    const a0 = new THREE.BufferGeometry().id, b0 = new THREE.MeshBasicMaterial().id;
++    frames(D, cam, 30);
++    const n = new THREE.BufferGeometry().id - a0 - 1, m = new THREE.MeshBasicMaterial().id - b0 - 1;
++    if (n || m) by[k] = [n, m];
++    made += n; madeM += m;
++  }
++  out.alloc = { materials: madeM, geometries: made, by };
+   // the light rule: every glow strength, frame to frame, while the hive's power fails and returns and states jump
+   let maxD = 0, worst = '';
++  const over = {};
+   const watch = [];
+   for (const d of D.devs.values()) {
+     if (!d.vis) continue;
+@@ -278,9 +287,9 @@ try {
+   }
+   const prev = watch.map(([, ref, key, , dv]) => (key ? ref[key] : Float32Array.from(ref, (v) => v * (dv && typeof dv.uI === 'number' ? dv.uI : 1))));
+   const sample = () => watch.forEach(([name, ref, key, , dv], i) => {
+-    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
++    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
+     const I = dv && typeof dv.uI === 'number' ? dv.uI : 1;                 // (an instance's light: its colour times its mesh's strength)
+-    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
++    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
+   });
+   const gx = placed.reduce((a, p) => a + p[1], 0) / placed.length, gz = placed.reduce((a, p) => a + p[3], 0) / placed.length;
+   cam.position.set(gx, 44, gz + 8); cam.lookAt(gx, 40, gz); cam.updateMatrixWorld();
+@@ -321,7 +330,7 @@ try {
+     frames(D, cam, 90, 1 / 60, () => { if (dead.vis) for (const o of [dead.vis.grp, dead.vis.att]) o.traverse((q) => { const dv = q.userData.dv; if (dv) for (const k of ['uI', 'uInner', 'uGlowI']) if (dv[k] > most) most = dv[k]; }); });
+     R.dead = { built: !!dead.vis, most: +most.toFixed(3) };
+   }
+-  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length };
++  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length, over };
+   // and disposed: nothing left in the scene from the devices, every device forgotten
+   const before = g.scene.children.length;
+   D.dispose();
+diff --git a/tests/test_hollow_minds2.py b/tests/test_hollow_minds2.py
+index bc1a2e8f..15317cfb 100644
+--- a/tests/test_hollow_minds2.py
++++ b/tests/test_hollow_minds2.py
+@@ -1594,7 +1594,7 @@ def sec_cost(seed):
+         SOC.learn(H, hive, n.id, "help", s=0.8)
+     AMB.update(H, hive, H.now())
+     k_of = {dv["id"]: D.KINDS.get(dv["kind"]) for _, dv in women}
+-    t_mind = 0.0
++    t_mind, pace = 0.0, HS.Pace(4)                         # (the processor's time, beside a fixed piece of work)
+     ticks = 600
+     for i in range(ticks):
+         H.s.clock.t += 0.05
+@@ -1602,19 +1602,20 @@ def sec_cost(seed):
+         for j, (n, dv) in enumerate(women):
+             ah = n.d["ahold"]
+             rt = H.devices._rt(n, H.now())
+-            t0 = time.perf_counter()
++            t0 = time.thread_time()
+             if (i + j) % 2 == 0:
+                 CM.step(H, n, ah, rt, 0.1)
+                 CM.face(H, n, ah, rt)
+             if (i + j) % 20 == 0:
+                 CM.tick(H, n, hive, dv, k_of[dv["id"]], ah, rt, 1.0, H.now(), [])
+-            t_mind += time.perf_counter() - t0
++            t_mind += time.thread_time() - t0
+         if i % 20 == 0:
++            pace.tick()
+             AMB.update(H, hive, H.now())
+             SOC.bg(H, hive, 1.0, H.now())
+     ms = t_mind / len(women) / ticks * 1000.0
+     print("     the captive mind v2: %.4f ms a held captive a world tick (%d held, %d ticks)" % (ms, len(women), ticks))
+-    check(ms <= 0.05, "a held mind costs %.4f ms a world tick (<= 0.05)" % ms)
++    check(ms <= pace.bound(0.05), "a held mind costs %.4f ms a world tick (<= 0.05 on a quiet machine, this one %.2f times as slow)" % (ms, pace.slow()))
+ 
+ 
+ # ====================================================================== M7 - the word scans
+diff --git a/tests/test_hollow_plan_msg.py b/tests/test_hollow_plan_msg.py
+index d2ddf3b1..a4c0afb3 100644
+--- a/tests/test_hollow_plan_msg.py
++++ b/tests/test_hollow_plan_msg.py
+@@ -184,14 +184,18 @@ def sec_plan_msg(X):
+     rules = [rx for _, rx in WS.RULE_LISTS] + [WS.STRIP, WS.CAUL_WOMB, WS.WET]
+     bad = [nm for nm in list(names.values()) + list(ROOM_TITLES.values()) if any(rx.search(nm) for rx in rules)]
+     check(not bad, "every hall's name passes the words suite's rules (%d names; %s)" % (len(names) + len(ROOM_TITLES), bad[:3]))
+-    # world coordinates, checked against the records Devices.make placed (another path): every device's anchor in or at the
+-    # box of its room
++    # world coordinates, checked against the records Devices.make placed (another path): one stands before every device in
++    # its room's box, and its anchor is in or at the box, a machine that fills a bay of the wall (Arbour, Murmur Shell,
++    # Consoler) up to three blocks behind the wall's face
+     hb = {x["id"]: x["box"] for x in m["halls"]}
++
++    def outside(b, p):
++        """blocks p lies outside the box: across, and up or down"""
++        return max(b[0] - p[0], p[0] - b[3], b[2] - p[2], p[2] - b[5]), max(b[1] - p[1], p[1] - b[4])
+     off = [d["id"] for d in h["devices"].values() if d.get("room") in hb and not
+-           (hb[d["room"]][0] - 1 <= d["a"][0] <= hb[d["room"]][3] + 1 and hb[d["room"]][1] - 1 <= d["a"][1] <= hb[d["room"]][4] + 1
+-            and hb[d["room"]][2] - 1 <= d["a"][2] <= hb[d["room"]][5] + 1)]
++           (max(outside(hb[d["room"]], d["stand"])) <= 1 and outside(hb[d["room"]], d["a"])[0] <= 3 and outside(hb[d["room"]], d["a"])[1] <= 1)]
+     n_room = sum(1 for d in h["devices"].values() if d.get("room") in hb)
+-    check(n_room > 20 and not off, "world coordinates: every device's anchor lies in its hall's box (%d devices; off: %s)" % (n_room, off[:3]))
++    check(n_room > 20 and not off, "world coordinates: every device stands in its hall's box or in a bay of its wall, its stand in the hall (%d devices; off: %s)" % (n_room, off[:3]))
+     st_ = {x["id"]: x for x in plan["stairs"]}
+     check(m["portals"] and all(pp["id"] in st_ and pp["a"] == st_[pp["id"]]["from"] and pp["b"] == st_[pp["id"]]["to"] and
+                                inside_ext(pp["box"], 2) for pp in m["portals"]) and
+@@ -327,7 +331,9 @@ def sec_grow(X):
+     r2 = H.grow_device(h, "grow:nonesuch:1")
+     r3 = H.grow_device(h, v1_slots[0]["id"], kind="vigil")
+     r4 = H.grow_device(h, shells[0]["id"], kind="frame") if shells else None
+-    r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
++    from hollowstand import lives
++    with lives():                                        # (the first kinds alone are live here: the Vigil is a shell again)
++        r5 = H.grow_device(h, shells[0]["id"], kind="vigil") if shells else None
+     check(r1 is None and r2 is None and r3 is None and r4 is None and r5 is None and list(h.get("grown") or ()) == g0,
+           "grow_device refuses a v1 hive, no such slot, a kind the slot does not take, a kind with no device (the Vigil's "
+           "shell) - and changes nothing")

@@ -7,12 +7,12 @@
    "title": "WP-D4.2 `spinneret` - Clot Spinneret",
    "device": "spinneret",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). GOING ON AFTER THE PAUSE: read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt. First settle the unfinished edits in the worktree (the resume note), then merge the newest local factory-next into the package's branch (a signed merge, never a rebase): it now holds the owner's main (arsenal, androids); block numbers moved (the 33 kinds: 563-595, the socket 596); hollow.takeable refuses whoever is not dressed; suites that copy web/js also take the folders weapons and android. Never touch the owner's own Breeder files. Open findings whose only ground was the old 'no gore, no lasting harm, no skulls' are void."
   }
  },
  "id": "d4-spinneret",
- "run": "wf_b02e70d1-7c5",
- "started": "2026-12-23T12:42:46.124Z",
+ "run": "wf_33725394-d55",
+ "started": "2026-12-23T23:49:06.871Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "aec4f46b85dd27cda",
+   "ae149ba76c028a606",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-spinneret",
- "head": "0775b44b6320a53ef0f65367d844e638a78f020d",
- "uncommitted": 1,
- "as_of": "2026-12-23T12:51Z"
+ "head": "f36c08248c4a96200c058d72c6c1889a4c67a01d",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T23:57Z"
 }

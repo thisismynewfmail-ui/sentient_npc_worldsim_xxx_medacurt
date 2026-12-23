@@ -1,0 +1,36 @@
+
+== 1 her platelets and the silk by the ichor in reach
+ichor 0.0 sat {'ichor': 0.0} plt 0.0848 silk 0.040
+ichor 0.2 sat {'ichor': 0.6} plt 0.0848 silk 0.440
+ichor 0.5 sat {'ichor': 1.0} plt 0.0848 silk 0.707
+ichor 1.0 sat {'ichor': 1.0} plt 0.0848 silk 0.707
+
+== 2 a fast clock: ticks of 60 clock s
+plt 0.0016 circ 3.3333333333333335 loss 0.0 silk 0.01334
+
+== 3 json there and back in mid-draw
+{'circuit_ml': 200.0, 'lines': True, 'hold': None, 'done': False, 'uh': 0.0, 'spun_ml': 192.0, 'eff': 1.0, 'slk': 0.0, 'ct': 5080.0, 'who': 'w0'} {} 0.1280000000000001
+
+== 4 who may work the hive's levers and who is refused a place
+None False False
+p False False
+a player False False
+p False False
+w0 False False
+{'age': 17.9} not an adult woman
+{'sex': 'm'} not an adult woman
+
+== 5 a session's end: is it 'best' whoever, whatever was taken
+spun 0.0 notes {'ask': {'w0': 'done'}}
+
+== 6 the panel's plasma ahead against what a session then spins; and with no ichor
+ahead 477.6 then 475.20000000000005 plt 0.31839999999999896
+ahead 470.4 then 468.0 plt 0.31839999999999896
+
+== 7 a new machine's open chores, empty and with a woman
+[]
+[] {'sp': 1.0, 'bob': 0.067, 'drip': 1.0, 'ten': 1.0, 'seal': False, 'snarl': False, 'rk': 0, 'rest': False, 'clue': {'seal': [0, 2, 1]}}
+
+== 8 what the settled dials do over a long unseen stop: restart is unseen after 3 gh, only by a living wright
+100 s False 0.0
+160 s False ['w0'] 0.0

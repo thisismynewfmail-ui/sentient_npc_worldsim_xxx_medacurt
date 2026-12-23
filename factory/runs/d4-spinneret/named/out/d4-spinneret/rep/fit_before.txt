@@ -1,0 +1,1 @@
+d4-spinneret check_fit rc=1 102s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-spinneret/logs/110420_16484_check_fit.log
