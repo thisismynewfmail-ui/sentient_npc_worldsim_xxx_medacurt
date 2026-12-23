@@ -1,0 +1,12 @@
+# hrun d2-vigil-rv2 light 900 :: python3 -B tests/test_hollow_people.py --kind vigil --no-browser
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  queued 2026-12-23T12:25:12+00:00
+# start 2026-12-23T12:25:12+00:00 on light2
+ok   every kind's pose module registers what it means to and none breaks (1 poses; none refused)
+ok   G9: vigil stays inside the neutral envelope (2147040 targets, 5 sets of extras, 1.50, 1.67 and 1.92 m)
+ok   vigil brings its own checks (1)
+ok   vigil, its own: vigil: she stands upright, not leaned, not lying (0.000, 0.000)
+ok   vigil: the crowd's figure within 2 cm of the live woman (worst 0.0 mm endure 1.86 ankleL {"perch":1})
+ok   nothing of vigil inside her body or through her skirt, at every seat (1; 208249 points of it within her reach)
+
+0 failure(s)  (15 s; --kind: the poses and the fit alone)
+# rc=0  16s (after 0s in the queue)

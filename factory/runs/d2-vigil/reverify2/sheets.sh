@@ -1,0 +1,4 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil
+for i in 1 2 3 4; do mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s$i; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-vigil-rv2 browser 400 node tools/zz_v$i.mjs --kinds vigil --sheets device --size 480x400 --port 8974 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s$i > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s$i.txt 2>&1; done
+mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/dev; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-vigil-rv2 browser 500 node tools/hollow_devices_gallery.mjs --kinds vigil --sheets all --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/dev > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/dev.txt 2>&1
+echo DONE > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/done

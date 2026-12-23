@@ -1,0 +1,191 @@
+# hrun d2-vigil-rv2 light 900 :: python3 -B tests/test_hollow_kind.py --kind vigil
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  queued 2026-12-23T12:13:24+00:00
+# start 2026-12-23T12:13:24+00:00 on light3
+
+== vigil (seed 5)
+ok   U1   its own class is registered: dev_vigil.Vigil (the row's module: dev_vigil)
+ok   U1   made by Devices.make from the layout's own specs (4), st = ['clue', 'fl', 'gd', 'hood', 'loop', 'lt', 'open', 'perch', 'rel', 'shade']
+ok   U2   body.energy moved -0.0500 a gh; the row says -0.0500 (off by -0.0000, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (36 gh in it, let out 60 times, put back 60 times)
+ok   U3   every cap holds at its peak (ah.eye 0.000, body.energy 0.111)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'blink' reached her 1 times (first in a day of it): feel:contentment
+ok   U4   'dark' reached her 3 times (first in is worn out): feel:contentment, feel:sadness, memory
+ok   U4   'sight' reached her 4 times (first in calls out): feel:joy, feel:trust, memory, mode
+ok   U4   every word it sends is in the table
+ok   U5   it makes lumen: 1.000 in 8 game hours
+ok   U5   its tray holds 1.000 of lumen (at most 1)
+ok   U5   lumen goes out as 'lumen_cell', a thing of the game
+ok   U5   and nothing of it is lost or made on the way home: 13.0000 before, 13.0000 after; the bank 0.240 -> 1.240
+ok   U5   the ledger counts 1.0000 of it made, and 1.0000 came home
+ok   U5   the 1 whole units of its tray have left it
+ok   U5   fx hollow_seen is sent (REACH['hollow_seen'])
+ok   U5   the browser knows each of them
+ok   U6   hood (care) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:vigil:1.proc.hood_t (new) 5005.0; hive.devices.h1:vigil:1.st.hood 0 -> 1
+ok   U6   perch (care) is offered in 5 states (a woman in it) and does what it says: hive.devices.h1:vigil:1.st.perch 0 -> 1
+ok   U6   vent (care) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:vigil:1.proc.s[0].vent false -> true
+ok   U6   water (care) is offered in 6 states (a woman in it) and does what it says: women.w0.body.thirst 0.15412 -> 0
+ok   U6   cell (loot) is offered in 1 states (REACH) and does what it says: hive.devices.h1:vigil:1.tray.lumen 1 -> 0; hive.eco.stats.looted.lumen (new) 1.0; hive.eco.stats.made.lumen (new) 1.0
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   latch1 (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:vigil:1.proc.s[0].at 5005 -> 5005.01; hive.devices.h1:vigil:1.proc.s[0].en 0.940392 -> 0.940373; hive.devices.h1:vigil:1.proc.s[0].eye 0.0075 -> 0.007515
+ok   U6   latch2 (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   blind (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:vigil:1.st.rel 0 -> 2
+ok   U6   catch (sabotage) is offered in 9 states (empty) and does what it says: a step of loop
+ok   U6   close (sabotage) is offered in 1 states (empty, in the sequence loop) and does what it says: a step of loop
+ok   U6   junction (sabotage) is offered in 9 states (empty) and does what it says: hive.devices.h1:vigil:1.proc.jn (new) 1
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:vigil:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   shade (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:vigil:1.st.shade 0 -> 1
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 10 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 37 keys in the world and out of it
+ok   U7   vals of nobody: the same 37 keys for an empty focus
+ok   U8   one 395 s step is 395 one-second steps (rested): 34 numbers, 2 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 11 numbers, 2 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 395 s step is 395 one-second steps (worst): 36 numbers, 2 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 13 numbers, 2 of them moved
+ok   U9   7.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (1 out; with the framework's 1 and 1)
+ok   U-E  lumen: 0.125 a game hour; the row says 0.125 x 1 (a place)
+skip U-E  light, seen: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+ok   U-E  on a DIM deck it makes x 1 (it needs no power): lumen 0.125
+ok   U-E  on a SHED deck it makes x 1 (it needs no power): lumen 0.125
+ok   U-E  it takes 0.005 of water a game hour (what the women drink left out); the row says 0.005 x 1
+ok   U-E  with the cisterns down to their reserve it makes lumen 0
+ok   U-E  stopped at ah.eye >= 0.6, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-E  stopped at body.energy <= 0.15, it takes her no further
+ok   U-E  stopped, she makes nothing
+ok   U-W  avert 1.0 against 0.0: made lumen 0.08125 against 0.125, x 0.650; reads says x (1 - 0.35 avert), x 0.65
+ok   U-W  out of the world avert is mind.bg's 0.05: made lumen 0.1228, and 0.1228 in it at that will
+ok   U-W  guide 1.0 against 0.0 (the side her eyes slide to (st.gd)): change of dev.st.gd 1 against 0; mean dev.st.gd 0.99 against 0
+ok   U-W  out of the world guide is mind.bg's 0.00: change of dev.st.gd 0, and 0 in it at that will
+ok   U-C  chores in a factory hive: regrow, repair, service, water
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:vigil:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:vigil:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: not without its 1 of gems, and nothing is spent
+ok   U-C  repair: not without its 1 of silk, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:vigil:1.fault true -> false; hive.devices.h1:vigil:1.fault_t (gone) 5000.0; hive.devices.h1:vigil:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates, 1 gems, 1 silk
+ok   U-C  repair: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:vigil:1.p_low true -> false; hive.devices.h1:vigil:1.proc.hood_t (new) null; hive.devices.h1:vigil:1.proc.jn (new) 0
+ok   U-C  service: closed when it is done
+ok   U-C  water: not to be done at a machine just made
+ok   U-C  water: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  water: done by a drone: hive.devices.h1:vigil:1.proc.spout (new) true; hive.devices.h1:vigil:1.proc.spout_t (new) 5000.0; women.w0.body.thirst 0.15 -> 0
+ok   U-C  water: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 6 modes is reached by her own scores: watch (fights), avert (calls out), guide (REACH['guide']), flare (calls out), doze (is worn out), despair (drifts)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   3 places it touches her, none of them intimate: ['head', 'l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  calm, her light: got 11, want 11 (off by +0, allowed 0.22)
+ok   OWN  asleep: got 7, want 7 (off by +0, allowed 0.14)
+ok   OWN  despairing: got 6, want 6 (off by +0, allowed 0.12)
+ok   OWN  terrified: got 8, want 8 (off by +0, allowed 0.16)
+ok   OWN  a flare of hope: got 14, want 14 (off by +0, allowed 0.28)
+ok   OWN  hope over fear: got 14, want 14 (off by +0, allowed 0.28)
+ok   OWN  strain after a game hour: got 0.075, want 0.075 (off by +0, allowed 0.0015)
+ok   OWN  a day shift: 280 s watched of 400 (two blink-rests), its strain: got 0.27, want 0.27 (off by -5.551e-17, allowed 0.0054)
+ok   OWN  a day shift never goes dark (None, 280 s watched)
+ok   OWN  a whole night's watch ends at exactly 0.6 (dark after 400.0 s)
+ok   OWN  390 one-second steps against one of 390 s, over a rest and into the night: got 0.52, want 0.52 (off by -4.441e-16, allowed 0.0104)
+ok   OWN  a stranger in her light: her heart jumps and the hall lights up (True, up to 14.0)
+ok   OWN  the hive has it once, 5.0 s later (1)
+ok   OWN  the bead runs along the stalk once (1)
+ok   OWN  she turns her eyes away: nothing is reported, the relay is blank (rel 1)
+ok   OWN  the player hidden in creative mode is never seen, never reported (F-6)
+ok   OWN  nobody beyond her light is seen (15.5 m at light 11-14)
+ok   OWN  blind: The stalk goes black, knot by knot.
+ok   OWN  the relay cut: she sees, the hive does not
+ok   OWN  hood: The lids close over the lenses. She shuts her eyes.
+ok   OWN  hooded: nothing is reported
+ok   OWN  shade: The sleeve comes down. This stretch of hall is dark.
+ok   OWN  the shade down: no light, nothing seen
+ok   OWN  at 60x a word at most once a real minute (4 sights, 4 rests in 4 minutes)
+ok   OWN  and a sighting at most twice (8)
+ok   OWN  nobody in her light: her eyes rest on the way out (gd 1)
+ok   OWN  eyes past their stop, however they came there: her light is dark
+ok   OWN  creative, hood: no alarm, no trace, nobody reported (alarm 0.00, sab {})
+ok   OWN  creative, shade: no alarm, no trace, nobody reported (alarm 0.00, sab {})
+ok   OWN  creative, blind: no alarm, no trace, nobody reported (alarm 0.00, sab {})
+ok   OWN  blank for a game hour: her session ends early
+ok   OWN  at 0.6 her light goes out and the perch takes her weight (light 0.0, perch 1)
+ok   OWN  and her session is over
+ok   OWN  no cell from a lamp not yet full (not offered)
+ok   OWN  full, it gives a lumen cell and the battery keeps its own (The charge comes away, warm as a hand.; 11 then 11)
+ok   OWN  the junction opens (The ring lies open. A pulse runs round it.)
+ok   OWN  sealed over a caught frame, the picture loops (The picture stands still. An empty hall, over and over.)
+ok   OWN  and lives again two game hours later
+ok   OWN  blinded and shaded
+ok   OWN  a service mends both
+ok   OWN  her eyes hooded
+ok   OWN  under it her eyes rest (0.0150, then 0.0000)
+ok   OWN  after a game hour the hive draws the lids up
+ok   OWN  seated, warm air at her feet: what the watch takes of her: got 0.54, want 0.54 (off by -1.11e-16, allowed 0.0108)
+ok   OWN  eased, the panel says that nothing runs (eased)
+ok   OWN  loop 1 (its two hours over): junction, frame, seal (['The ring lies open. A pulse runs round it.', 'The frame is caught.', 'The picture stands still. An empty hall, over and over.'])
+ok   OWN  loop 2 (a Wright's round): junction, frame, seal (['The ring lies open. A pulse runs round it.', 'The frame is caught.', 'The picture stands still. An empty hall, over and over.'])
+ok   OWN  loop 3 (once more): junction, frame, seal (['The ring lies open. A pulse runs round it.', 'The frame is caught.', 'The picture stands still. An empty hall, over and over.'])
+ok   OWN  the panel's forecast against the clock: near 155 s and 155, far 155 and 155
+ok   OWN  what six hours leave her, near and far: 0.322, 0.322
+ok   OWN  a captive (pen) in her light: 0 sightings, the panel calls her ['held']
+ok   OWN  a captive (taken) in her light: 0 sightings, the panel calls her ['held']
+ok   OWN  a captive (gallery) in her light: 0 sightings, the panel calls her ['held']
+ok   OWN  a captive (loose) in her light: 1 sightings, the panel calls her ['a runaway']
+ok   OWN  tick first at the dark moment: she is told 1 time(s)
+ok   OWN  work first at the dark moment: she is told 1 time(s)
+ok   OWN  dozing: her eyes rest (0.275), the relay is blank (asleep, rel 3)
+ok   OWN  out cold: no water, from the player or a Drone (not offered)
+ok   OWN  the hive's blink-rest: lids down, resting
+ok   OWN  and up again
+ok   OWN  her light reads right before anything was worked out
+ok   OWN  she has just stepped in: her light reads 11.0
+ok   OWN  stopped: dark, no strain, nothing sent
+ok   OWN  junk in her record ([]): 0 errors, the perch True
+ok   OWN  junk in her record (['at', 'dark', 'eye', 'rep', 'sg', 't0']): 0 errors, the perch True
+ok   OWN  junk in her record (['at', 'rep', 'seal']): 0 errors, the perch True
+ok   OWN  her light moves at most 4 levels a clock second (4.00)
+ok   OWN  the model lights only through the light rule
+ok   OWN  her eyes go to the side she means (her right is the picture's left: -0.8 / 0.8)
+ok   OWN  a unit's hand meets the machine at each of its work points ({'glass': 0.04748228453865775, 'repair': 0.04748228453865775, 'stalk': 0.04748228453865775, 'service': 0.04748228453865775, 'water': 0.008307245373760543})
+ok   OWN  the light of the hive's Vigils can be asked for at any place (0.59 here)
+ok   OWN  finite
+ok   vigil (seed 5): 182 ok, 0 failed, 2 skipped, 5.8 s (OWN 1.80, U4 1.73, U-E 0.65)
+# rc=0  11s (after 0s in the queue)

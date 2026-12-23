@@ -1,0 +1,34 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     180558 points of the machine within her reach, 720 moments; seat at (0.00, 0.08, 0.00)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       glassF (moving) | upper arm          7.8 cm at (-0.48, 1.41, 0.06)   1.92 m, broad and long-haired, struggle; 332545 points
+       glassB (moving) | upper arm          7.8 cm at (-0.48, 1.41, 0.06)   1.92 m, broad and long-haired, struggle; 332136 points
+       glassF (moving) | forearm            5.9 cm at (-0.44, 1.04, -0.20)   1.92 m, broad and long-haired, panic; 99063 points
+       glassB (moving) | forearm            5.9 cm at (-0.44, 1.04, -0.20)   1.92 m, broad and long-haired, panic; 97807 points
+       bone | forearm                       5.7 cm at (-0.45, 1.06, -0.17)   1.92 m, broad and long-haired, panic; 69858 points
+       bone | upper arm                     4.7 cm at (0.47, 1.47, -0.14)   1.92 m, broad and long-haired, despair; 117709 points
+       chitin | head                        4.4 cm at (0.17, 1.86, 0.43)   1.92 m, dress, panic; 8152 points
+       glassF (moving) | head               4.1 cm at (0.17, 1.86, 0.44)   1.92 m, slim, panic; 3023 points
+       glassB (moving) | head               4.1 cm at (0.17, 1.86, 0.44)   1.92 m, slim, panic; 1945 points
+     touching her (allowed): glassF (moving) | hand (holds on) 6.8 cm; glassB (moving) | hand (holds on) 6.6 cm; att:filament (moving) | hair 6.1 cm; att:filament (moving) | upper arm 6.0 cm; chitin | hair 5.8 cm; bone | hand (holds on) 5.6 cm; att:filament (moving) | head 3.7 cm; chitin | shin+foot (stood on) 2.1 cm; glassB (moving) | hair 1.1 cm; glassF (moving) | hair 1.1 cm
+FAIL nothing stands through her skirt's cloth
+       glassF (moving) | side             about 40 cm2 at a time, e.g. (0.41, 0.14, -0.26)   1.67 m, long skirt, watch
+       bone | back                        about 36 cm2 at a time, e.g. (-0.37, 0.13, 0.27)   1.67 m, long skirt, watch
+       bone | side                        about 34 cm2 at a time, e.g. (-0.41, 0.14, -0.25)   1.67 m, long skirt, doze
+       glassB (moving) | side             about 34 cm2 at a time, e.g. (-0.41, 0.15, 0.25)   1.67 m, long skirt, doze
+       glassF (moving) | front            about 17 cm2 at a time, e.g. (0.40, 0.15, -0.27)   1.67 m, long skirt, watch
+       chitin | back                      about 15 cm2 at a time, e.g. (-0.40, 0.17, 0.30)   1.92 m, long skirt, watch
+       glassB (moving) | back             about 14 cm2 at a time, e.g. (0.40, 0.14, 0.27)   1.67 m, long skirt, watch
+       glassF (moving) | back             about 14 cm2 at a time, e.g. (0.40, 0.14, 0.27)   1.67 m, long skirt, watch
+       chitin | side                      about 1 cm2 at a time, e.g. (0.41, 0.32, 0.26)   1.92 m, long skirt, panic
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.138 glassF (moving)    hand R 0.143 glassF (moving)    back 0.245 bone               soles -0.00 / 0.00 over chitin
+  1.50 m, state 2   hand L 0.142 glassB (moving)    hand R 0.149 glassF (moving)    back 0.244 glassB (moving)    soles -0.00 / 0.00 over chitin
+  1.67 m, state 1   hand L 0.108 glassF (moving)    hand R 0.104 glassF (moving)    back 0.218 glassB (moving)    soles 0.00 / -0.00 over chitin
+  1.67 m, state 2   hand L 0.108 glassF (moving)    hand R 0.109 glassF (moving)    back 0.219 bone               soles 0.00 / 0.00 over chitin
+  1.92 m, state 1   hand L 0.047 glassF (moving)    hand R 0.048 glassF (moving)    back 0.179 glassB (moving)    soles 0.00 / 0.00 over chitin
+  1.92 m, state 2   hand L 0.043 glassF (moving)    hand R 0.050 glassF (moving)    back 0.176 glassB (moving)    soles -0.00 / 0.00 over chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+2 failure(s)

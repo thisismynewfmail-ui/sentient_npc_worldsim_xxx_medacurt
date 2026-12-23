@@ -1,0 +1,48 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-vigil",
+   "title": "WP-D2.6 `vigil` - Vigil Lantern",
+   "device": "vigil",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d2-vigil",
+ "run": "wf_5a40d6e2-f29",
+ "started": "2026-12-23T12:43:13.707Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "a0cbbe7ca590baf15",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a8a9d9da7c0d917ee",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-vigil",
+ "head": "0b852f721151711e7483e8253aeb3d0b1b943bf7",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T13:16Z"
+}

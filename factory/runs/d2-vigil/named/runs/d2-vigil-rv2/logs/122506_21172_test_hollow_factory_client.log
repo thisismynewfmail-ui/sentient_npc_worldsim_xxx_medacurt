@@ -1,0 +1,43 @@
+# hrun d2-vigil-rv2 light 900 :: python3 -B tests/test_hollow_factory_client.py --kind vigil
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2m-d2-vigil  queued 2026-12-23T12:25:06+00:00
+# start 2026-12-23T12:25:06+00:00 on light2
+ok   a kind for every hdev_ block of the registry: the 14 of today, the 33 new (stubs until their waves), the synthetic (1; missing [])
+ok   every kind has tier, lod, demo, view, detail, cam and budget (all)
+ok   every holding kind has as many seats as the server's slots (all)
+ok   every holding kind's pose is in HOLD_KINDS and is the server's hold.k (all)
+ok   every kind's budget fits its class (CLIENT 0.4: hero 14/4/30k, standard 9/4/14k, row 7/4/8k, fixture 10/4/14k) (all)
+ok   every published st key has a reader and every key read is published ([]; [])
+ok   no live kind is still a stub ([])
+ok   every SOUNDING entry is a kind ([])
+ok   the client half of the word scans over the renderer's own files (strings; 'caul' and 'womb' anywhere) ([])
+ok   every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier ([])
+ok   every kind is built near and drawn in its far tier between its radii ([])
+ok   every kind near (occupied, with her attachments) within its budget - a batched kind's own draws, its body the batch's ([])
+ok   every kind far within its far draws (<= 4, <= 2 of its own when batched) ([])
+ok   the far model's triangles at most 40 % of the near ones ([])
+ok   static vertices within the class (20k, hero 32k), the far part within 6k ([])
+ok   frame() at most 0.05 ms a device (the middle of 600 frames of the warm scene; the same frames' fixed piece of work, 0.05 ms on a quiet machine, took 0.0505) ([])
+ok   in the beacon tier a kind draws only its beacons ([])
+     near / far (draws, triangles; batched: + the batch's): vigil 7/2 7010/1048
+     frame() ms a device (warm): vigil 0.0405
+ok   the steady scene: 2 of 2 devices built, 2 batches
+ok   no THREE object and no typed array made in 600 frames with power, states and Looks flipping ({'three': 0, 'typed': 0, 'by': {}, 'builtAll': 2, 'total': 2, 'batches': 2})
+ok   the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state (none over; the most: vigil 0)
+FAIL ... and the renderer's own at most as much a device (631.6: 1263.2 over 2 devices, every machine's frame() still)
+     the whole scene: 138 B a frame over 10 windows, worst 362; 137.5 measured, the harness's own -0.5; 2 devices
+ok   no watched glow changes by more than 0.25 a frame (glows, instance colours, batch columns, lamps, beacons) ({'maxDelta': 0.2, 'worst': 'vigil.uI', 'watched': 38})
+ok   ... without an error ([])
+ok   every kind's tiers change 2 m past each radius going out and 2 m inside it coming in; beacons only far ([])
+ok   slow frames shrink a hero kind's radii (lodScale {'scale': 0.6, 'tier': 1, 'full': 36}: an organ 52 m off goes far), fast frames grow them back ({'scale': 1, 'tier': 0})
+ok   every kind x 4 devices appearing at once all built within 40 frames (4 of 4 in 2 frames)
+ok   at most 6 builds a frame and at least one while any wait (4..4)
+ok   the nearest first: no device of a merged kind left nearer than the farthest built that frame ([{'n': 4, 'far': 4.01, 'nearerLeft': 0}])
+ok   every kind merged once, ahead of need or for its first build (1 merges; [])
+ok   ... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built ({'maxMerges': 1, 'frames': 1, 'built': 1, 'devices': 1, 'errs': []}; where merges are cheap at most 1 a frame)
+ok   every hollow_* effect at every kind and junk ones go through onFx without an error (32; [])
+ok   ... and the kicks they give keep the light rule ({'maxDelta': 0.2, 'worst': 'vigil.uI', 'watched': 22})
+ok   the nearest three sounding devices within their radius sound, and the two nearest of three landmarks beyond them (['cocoon', 'frame', 'landmark', 'landmark', 'organ']; nearest ['cocoon', 'frame', 'organ']; landmarks at x [-20, 40])
+ok   walking away stops and lets go of every node ({'live': 0, 'sounding': 0})
+
+1 FAILED in 3.4s
+# rc=1  3s (after 0s in the queue)

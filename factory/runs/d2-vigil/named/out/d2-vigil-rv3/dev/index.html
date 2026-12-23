@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
+<h1>The devices gallery</h1><p>2026-12-23T12:48:56.281Z - 625d1895 - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h2 id="vigil">vigil - Vigil Lantern</h2><table>
+<tr><td class="ok">PASS</td><td>near (L0, occupied, in its batch): 7 draws &lt;= 7, 7010 tris &lt;= 7750 (alone: 7 draws, 1666 tris)</td></tr>
+<tr><td class="ok">PASS</td><td>far (L1, tier 1): 2 draws &lt;= 2</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 1048 &lt;= 40 % of near 7010</td></tr>
+<tr><td class="ok">PASS</td><td>static vertices 4420 &lt;= 20000, far 1038 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 12.88 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="ok">PASS</td><td>glow hue 118 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.2 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 1 crowd figures for 1 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (vigil/watch)</td></tr>
+<tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 398.5 ms (with its geometry merge); merges 395.0 ms</td></tr>
+</table>
+<img src="vigil.png" loading="lazy">
+<img src="rows_vigil.png" loading="lazy">
+<img src="panel_vigil.png" loading="lazy" style="max-width:640px">
+<img src="panel_vigil_failing.png" loading="lazy" style="max-width:640px">
+<img src="panel_vigil_empty.png" loading="lazy" style="max-width:640px">
+<img src="panel_vigil_seq.png" loading="lazy" style="max-width:640px">
+<img src="panel_vigil_lock.png" loading="lazy" style="max-width:640px">
+<img src="panel_vigil_hold.png" loading="lazy" style="max-width:640px">
+<h2>effects</h2><img src="fx.png" loading="lazy">
+<h2>every kind together</h2><img src="together.png" loading="lazy">
+</body></html>

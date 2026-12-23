@@ -1,0 +1,128 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:48:28.939Z",
+ "size": [
+  480,
+  400
+ ],
+ "kinds": {
+  "vigil": {
+   "label": "Vigil Lantern",
+   "live": true,
+   "kind": "vigil",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 7750,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 80,
+    "free": 80,
+    "imp": 160,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "net calm night",
+     "bad": false
+    },
+    {
+     "label": "net flare night",
+     "bad": false
+    },
+    {
+     "label": "net despair night",
+     "bad": false
+    },
+    {
+     "label": "net fear night",
+     "bad": false
+    },
+    {
+     "label": "crown front night",
+     "bad": false
+    },
+    {
+     "label": "crown underside",
+     "bad": false
+    },
+    {
+     "label": "crown side",
+     "bad": false
+    },
+    {
+     "label": "foot front",
+     "bad": false
+    },
+    {
+     "label": "foot side right",
+     "bad": false
+    },
+    {
+     "label": "front open occupied",
+     "bad": false
+    },
+    {
+     "label": "eased rel3 lt7",
+     "bad": false
+    },
+    {
+     "label": "loop clue",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.261,
+  "updateP95": 0.2,
+  "frameMs": 0.266,
+  "crowdFigures": 1,
+  "draws": 5,
+  "tris": 4282,
+  "programs": 40
+ },
+ "layouts": {
+  "vigil.png": {},
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 480,
+   "ch": 400,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 11
+ }
+}

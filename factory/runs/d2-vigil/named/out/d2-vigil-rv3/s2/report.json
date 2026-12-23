@@ -1,0 +1,176 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:48:16.357Z",
+ "size": [
+  480,
+  400
+ ],
+ "kinds": {
+  "vigil": {
+   "label": "Vigil Lantern",
+   "live": true,
+   "kind": "vigil",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 7750,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 80,
+    "free": 80,
+    "imp": 160,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "1.92 broad calm",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad front",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad arm close",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad panic",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad despair",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad perch",
+     "bad": false
+    },
+    {
+     "label": "1.92 skirt hem close",
+     "bad": false
+    },
+    {
+     "label": "1.67 skirt hem close",
+     "bad": false
+    },
+    {
+     "label": "1.67 skirt perch side",
+     "bad": false
+    },
+    {
+     "label": "1.50 dress calm",
+     "bad": false
+    },
+    {
+     "label": "net close head",
+     "bad": false
+    },
+    {
+     "label": "net close head side",
+     "bad": false
+    },
+    {
+     "label": "net close night",
+     "bad": false
+    },
+    {
+     "label": "1.92 skirt net head",
+     "bad": false
+    },
+    {
+     "label": "1.92 net head behind",
+     "bad": false
+    },
+    {
+     "label": "water gland close",
+     "bad": false
+    },
+    {
+     "label": "back spine close",
+     "bad": false
+    },
+    {
+     "label": "stalk top close",
+     "bad": false
+    },
+    {
+     "label": "fx seen night +.6",
+     "bad": false
+    },
+    {
+     "label": "tint amber",
+     "bad": false
+    },
+    {
+     "label": "30 m night",
+     "bad": false
+    },
+    {
+     "label": "20 m day",
+     "bad": false
+    },
+    {
+     "label": "az .5 rib across face?",
+     "bad": false
+    },
+    {
+     "label": "blind rel2 night",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.08,
+  "updateP95": 0.1,
+  "frameMs": 0.087,
+  "crowdFigures": 1,
+  "draws": 7,
+  "tris": 4282,
+  "programs": 42
+ },
+ "layouts": {
+  "vigil.png": {},
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 480,
+   "ch": 400,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 42,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 13
+ }
+}

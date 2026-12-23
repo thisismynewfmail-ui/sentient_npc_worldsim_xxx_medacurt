@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:07:28.249Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "vigil": {
+   "label": "Vigil Lantern",
+   "live": false,
+   "kind": "vigil",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 7750,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 80,
+    "free": 80,
+    "imp": 160,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "vigil occupied - day",
+     "bad": false
+    },
+    {
+     "label": "vigil occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "vigil occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "vigil empty - night",
+     "bad": false
+    },
+    {
+     "label": "vigil working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "vigil stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "vigil occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "vigil occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "vigil close look - day",
+     "bad": false
+    },
+    {
+     "label": "vigil close look - night",
+     "bad": false
+    },
+    {
+     "label": "vigil hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "vigil a chore: wright, glass (scrape)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "vigil_p0",
+     "k": "vigil",
+     "m": "watch",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.065,
+    "hue": 138,
+    "n": 12788,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 11,
+    "tris": 7730,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 11,
+     "tris": 7730
+    }
+   },
+   "staticVerts": 4953,
+   "farVerts": 1140,
+   "far": {
+    "draws": 5,
+    "tris": 866,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 5,
+     "tris": 866
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "glass",
+    "style": "scrape",
+    "prop": "scraper",
+    "chorePose": true,
+    "tendT": {
+     "style": "scrape",
+     "fwd": 0.6,
+     "up": 2.13
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 203.6,
+    "withKg": true
+   },
+   "mergeMs": 183.9,
+   "gates": [
+    {
+     "ok": false,
+     "what": "near (L0, occupied): 11 draws <= 7, 7730 tris <= 7750 (alone: 11 draws, 7730 tris)"
+    },
+    {
+     "ok": false,
+     "what": "far (L1, tier 1): 5 draws <= 2"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 866 <= 40 % of near 7730"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4953 <= 20000, far 1140 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 6.50 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 138 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (vigil/watch)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 203.6 ms (with its geometry merge); merges 183.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.029,
+  "updateP95": 0.1,
+  "frameMs": 0.033,
+  "crowdFigures": 1,
+  "draws": 4,
+  "tris": 888,
+  "programs": 45
+ },
+ "layouts": {
+  "vigil.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "vigil occupied - day",
+    "vigil occupied - hive night",
+    "vigil occupied - night, another side",
+    "vigil empty - night",
+    "vigil working state, close (demo.st2)",
+    "vigil stand-ins at night (1/1 figures)",
+    "vigil occupied - 30 m (tier 0)",
+    "vigil occupied - 70 m (tier 1, 1 beacons)",
+    "vigil close look - day",
+    "vigil close look - night",
+    "vigil hive power failing (pw 0.1)",
+    "vigil a chore: wright, glass (scrape)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 6
+ }
+}

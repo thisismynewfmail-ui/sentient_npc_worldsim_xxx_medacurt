@@ -1,0 +1,23 @@
+# hrun d2-vigil-rv2 light 900 :: python3 -B tests/test_hollow_saves.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d2-vigil  queued 2026-12-23T12:44:35+00:00
+# start 2026-12-23T12:44:35+00:00 on light1
+ok   the fixture holds v1 hives only (1; no gen)
+ok   the fixture holds women in devices (16)
+ok   the fixture holds one woman with the old Maw's scar (['n1451'])
+ok   the old save loads (done)
+ok   every hive is back, still v1 (no gen): ['h1']
+ok   every device record is back
+ok   every held woman is in her place after the load (16 of 16)
+ok   the old records carry none of the framework v2 records (['proc'])
+ok   an old record's tile is read as it is - its st whole (every key it keeps is published: 50 records), the tile's fields - and its geometry made from its bodies (all)
+ok   an older record's private st key: hidden from the tile, read in both places, moved to proc on the first write (the frame's own proc kept: ['done', 'fill', 'ml', 'old_pend', 'pend', 't0', 'who'])
+ok   the held women in the world: a session end on their first touch, ahead of the load - never 0 (16 live, 4 with a time cap: [2379.9, 2379.9, 29.9, 29.9])
+ok   every held woman of the old save in the world: her look on her place after her first touch - the record migrated (looks a slot), the tile's lk, the cache sm['hl'] (16 of 16; all)
+ok   no free place shows a look (none)
+ok   nobody is rotated by the load: after 10 s 0 of 16 held women let go (only the Cantor's own decisions may move one: [])
+ok   the old scar reads faded: no glow, no snapshot mark (in the world, scar)
+ok   a transfer into an old record never written: its looks made a slot and hers written (a:ecc8a9:342216:2:1a4a2a:1:1a4a2a:1:e070a0:165:0:11825); her old place's cleared
+ok   every hold names a hive that exists
+
+0 failure(s)  (12.2 s)
+# rc=0  14s (after 0s in the queue)

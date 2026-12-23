@@ -1,0 +1,1 @@
+d2-vigil-rv2 test_hollow_safety rc=1 49s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122432_19972_test_hollow_safety.log

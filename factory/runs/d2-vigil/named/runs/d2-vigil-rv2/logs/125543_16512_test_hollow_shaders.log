@@ -1,0 +1,15 @@
+# hrun d2-vigil-rv2 light 900 :: python3 -B tests/test_hollow_shaders.py --kinds vigil
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil  queued 2026-12-23T12:55:43+00:00
+# start 2026-12-23T12:55:43+00:00 on light1
+ok   no device shader fails to compile or link (none)
+ok   gl.getError() is 0 after every phase (0)
+ok   nothing about a shader or a program in the console ([])
+ok   every device material and variant makes at most 32 programs (31, over vigil)
+     programs first drawn by a factory kind: vigil ( #1 133120), vigil ( #3 133120), vigil (BATCH #3 133120), vigil (BREATHE #1 133120), vigil (PERI #1 133120), vigil (SKIN #1 133120), vigil (GROW #1 133120), vigil (SWAY #1 133120), vigil (USE_T #1 2048), vigil (USE_T #3 2048), vigil (USE_T #7 2048), vigil (USE_T BATCH #3 2048), vigil (USE_T SWAY #1 2048), vigil ( #1 2048), vigil ( #1 2048), vigil ( #7 2048), vigil (BREATHE #1 2048), vigil (USE_T USE_R #1 2048), vigil (USE_T USE_R #3 2048), vigil (USE_T USE_R PERI #1 2048), vigil (USE_T #1 2048), vigil ( #1 2048), vigil ( #7 2048), vigil ( #1 131072), vigil ( #7 131072), vigil ( #1 131072), vigil ( #1 2048), vigil ( #1 0), vigil ( #3 131072), vigil ( #1 2048), vigil ( #1 0)
+     programs: 
+ok   vigil build and draw through materials v2, near and far ({'vigil': 11})
+ok   every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; least 3942 px)
+     per kind near (pixels covered of 320 x 240, draws, triangles): vigil 3942/11/6002
+
+ALL OK in 4s (--kinds: these kinds alone)
+# rc=0  4s (after 0s in the queue)

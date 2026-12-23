@@ -1,0 +1,1 @@
+d2-vigil-rv2 node rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124836_3184_node.log

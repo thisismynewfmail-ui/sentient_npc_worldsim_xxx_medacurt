@@ -1,0 +1,24 @@
+# hrun d2-vigil-rv2 heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py web/js/hollow/kind_vigil.js web/js/hollow/pose_vigil.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil --modes watch,endure,struggle:1,panic:1,despair:0:1,doze,silence,defiant,engaged,plead --heights 1.5,1.6,1.75,1.85,1.92
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil  queued 2026-12-23T12:47:45+00:00
+# start 2026-12-23T12:47:45+00:00 on heavyX
+ok   the kind builds and runs, the pose is registered (no errors)
+     208249 points of the machine within her reach, 2400 moments; seat at (0.00, 0.08, 0.00)
+ok   no solid part of the machine deeper than 20 mm inside her body
+     touching her (allowed): att:filament (moving) | upper arm 8.6 cm; att:filament (moving) | hair 6.4 cm; att:filament (moving) | head 5.9 cm; chitin | hair 2.4 cm; chitin | shin+foot (stood on) 1.8 cm; att:filament (moving) | forearm 1.6 cm; att:filament (moving) | hand (holds on) 0.7 cm
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L nothing within 0.3    hand R nothing within 0.3    back nothing within 0.3    soles 0.00 / 0.01 over chitin
+  1.50 m, state 2   hand L nothing within 0.3    hand R nothing within 0.3    back nothing within 0.3    soles 0.01 / 0.00 over chitin
+  1.60 m, state 1   hand L 0.296 glassB (moving)    hand R 0.292 glassB (moving)    back 0.296 perch.chitin       soles 0.01 / 0.00 over chitin
+  1.60 m, state 2   hand L 0.291 glassB (moving)    hand R 0.298 glassB (moving)    back 0.296 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.75 m, state 1   hand L 0.256 glassB (moving)    hand R 0.262 glassB (moving)    back 0.284 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.75 m, state 2   hand L 0.259 glassB (moving)    hand R 0.266 glassB (moving)    back 0.284 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.85 m, state 1   hand L 0.235 glassB (moving)    hand R 0.242 glassB (moving)    back 0.277 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.85 m, state 2   hand L 0.237 glassB (moving)    hand R 0.244 glassB (moving)    back 0.277 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.92 m, state 1   hand L 0.217 glassB (moving)    hand R 0.224 glassB (moving)    back 0.271 perch.chitin       soles 0.00 / 0.01 over chitin
+  1.92 m, state 2   hand L 0.226 glassB (moving)    hand R 0.222 glassB (moving)    back 0.271 perch.chitin       soles 0.01 / 0.00 over chitin
+ok   both soles within 4.5 cm of what carries them at every height
+
+0 failure(s)
+# rc=0  119s (after 0s in the queue)
