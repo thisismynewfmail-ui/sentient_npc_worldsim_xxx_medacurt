@@ -124,6 +124,8 @@ def separate(mgr, dt):
             continue
         if n.d.get("display"):
             continue                              # held in a Display Stand's field: the field holds them (sim/display.py)
+        if n.d.get("ahold"):
+            continue                              # held in one of the Hollow's devices: it says where she is, to the centimetre
         if getattr(n, "clinging", False) or (not n.on_ground and nav.holding_on(world, n.pos)):
             continue                              # holding on up a ladder or scaffolding: nobody is shoved off it
         gx, gz = int(n.pos[0] // 2), int(n.pos[2] // 2)
