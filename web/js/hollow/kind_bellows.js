@@ -292,7 +292,7 @@ const KIND = {
     v.into = REST.map(() => new THREE.Vector3());
     v.s = { wv: 0.01, pr: 0.01, fl: 0.01, crack: 0.01, bl: 0.01, on: 0.01, lit: 0.9, kick: 0.01, spill: 0.01, t: 0.01, wide: 0.0022, bead: 0.4, dt: 0.01 };
     if (dev.st.back) v.s.spill = 0;
-    v.dark = rawCol(0.085, 0.07, 0.08); v.light = rawCol(0.8, 0.8, 0.78); v.cfg = null; v.was = !!dev.st.back; v.st = null; v.n = 0;
+    v.soot = rawCol(0.085, 0.07, 0.08); v.pale = rawCol(0.8, 0.8, 0.78); v.cfg = null; v.was = !!dev.st.back; v.st = null; v.n = 0;
     v.beat = { dt: 0.01 };
     v.is = { wv: 0.01, pr: 0.01, fl: 0.01, punct: 0.01, back: 0.01, on: 0.99, run: 0.01, far: 1.01 };
   },
@@ -443,15 +443,15 @@ function tint(dev, v) {
   if (v.cfg === dev.cfg) return;
   const R = v.rings, C = v.skin.uTint;
   v.cfg = dev.cfg;
-  setHex(v.dark, dev.cfg.sleeve, '#2a2430'); setHex(v.light, dev.cfg.bone, '#c9bfa4');
-  C.copy(v.dark).multiplyScalar(1.35); v.dark.multiplyScalar(1.15); v.light.multiplyScalar(1.2);
+  setHex(v.soot, dev.cfg.sleeve, '#2a2430'); setHex(v.pale, dev.cfg.bone, '#c9bfa4');
+  C.copy(v.soot).multiplyScalar(1.35); v.soot.multiplyScalar(1.15); v.pale.multiplyScalar(1.2);
   v.s.bead = 0.1 + 0.5 * c01(dev.cfg.bead, 0.7);
   for (let i = 0; i < N_RING; i++) {
-    const k = i - LIMBS * (SEG + 1), c = (k >= 0 && k % 2 === 0 && k < BLAD * 2) || k > BLAD * 2 ? v.dark : v.light, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
+    const k = i - LIMBS * (SEG + 1), c = (k >= 0 && k % 2 === 0 && k < BLAD * 2) || k > BLAD * 2 ? v.soot : v.pale, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
     R.instanceColor.array[i * 3] = c.r * g; R.instanceColor.array[i * 3 + 1] = c.g * g; R.instanceColor.array[i * 3 + 2] = c.b * g;
   }
   R.instanceColor.needsUpdate = true;
-  v.hide.setColorAt(0, v.dark); v.hide.instanceColor.needsUpdate = true;
+  v.hide.setColorAt(0, v.soot); v.hide.instanceColor.needsUpdate = true;
 }
 
 function threads(D, dev, v, m, ho) {
