@@ -79,11 +79,13 @@ class Inmost(Kind):
 
     def body_at(self, dev, slot, n=None):
         """On the couch at the root of the chamber, on the column's axis, facing the landing (the seat of kind_inmost.js)."""
-        hub = dev.get("hub")
-        if not (isinstance(hub, (list, tuple)) and len(hub) == 3):
-            return super().body_at(dev, slot, n)
         dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[int(f_(dev.get("f"))) & 3]          # (it faces into the core; she faces back)
-        return [hub[0] - SEAT[1] * dx, hub[1] + SEAT[0], hub[2] - SEAT[1] * dz], math.atan2(dx, dz)
+        hub = dev.get("hub")
+        if isinstance(hub, (list, tuple)) and len(hub) == 3:                              # (the column's axis: a corner of the hub's cell)
+            x, y, z = hub[0] + (dx - dz > 0), hub[1], hub[2] + (dx + dz > 0)
+        else:
+            x, y, z = dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] + 0.5
+        return [x - SEAT[1] * dx, y + SEAT[0], z - SEAT[1] * dz], math.atan2(dx, dz)
 
     # ------------------------------------------------------------------------------------------------ her, as it reads her
     def _read(self, dev, fear, rest, hold, hr):
@@ -273,7 +275,7 @@ class Inmost(Kind):
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
 
     def restart(self, H, hive, dev, by=None, push=True):
-        """A Wright's brace at the window's rim: the muscle takes up her beat.  Never a player's hand."""
+        """A Wright braced against the console's horns: the muscle takes up her beat.  Never a player's hand."""
         pr = dev.setdefault("proc", {})
         if not hive_hand(H, hive, by) or dev.get("broken") or not pr.get("who") or not (pr.get("halt") or not ECO.running(dev)):
             return False
@@ -325,12 +327,11 @@ class Inmost(Kind):
                 "listen": 0.25 + 0.4 * c["curious"] + 0.25 * c["intellectual"] + 0.2 * c["Cu"] - 0.35 * c["F"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        w = n.d.get("hollow_where")
         warm = clamp((f_(P.dial(c["dev"], "warm") if isinstance(c.get("dev"), dict) else None, 36.6) - 36.6) / 0.3)
         if warm > 0:
-            n.mind.approach("fear", 0.15, 0.004 * warm, None, "it is warmer in here than it was", w, now)
+            n.mind.approach("fear", 0.15, 0.004 * warm, None, "it is warmer in here than it was", None, now)
         if c["held_d"] > 6.0 * GH:
-            n.mind.approach("boredom", 0.3, 0.006, None, "the same beat, hour after hour, and it is mine", w, now)
+            n.mind.approach("boredom", 0.3, 0.006, None, "the same beat, hour after hour, and it is mine", None, now)
 
     def body_text(self, n, now):
         hr = f_(getattr(n.body, "hr", 0.0))
