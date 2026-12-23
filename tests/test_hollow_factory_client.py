@@ -27,9 +27,11 @@ with beacons, a lamp, a sound and onFx; a landmark; a carried kind):
      through random adds and removes, growth doubling once; a lone device draws itself;
  12. effects and sound: every hollow_* effect and junk ones through onFx without an error (a kind's kick within the light
      rule); the nearest three sounding devices and up to two landmarks; walking away stops and lets go of every node;
-  + N-5b: every holding v1 kind at every facing with the tile g the server makes (sc from its body_at, ax by integration
-    3.8's rule) drawn where it is without it, its seats the server's body frames; the KIND v2 contract on the synthetic
-    kinds - variant (geometry, batch and warm-up per kind:variant), atOf, sig (the hub signals), hx, sound.fn;
+  + N-5b: every holding v1 kind at every facing with the tile g the server makes for it on real blueprints (both
+    generators' devices through Devices.make: the dynamo's walkers on the blueprint's own cells) drawn where it is without
+    it, its seats the server's body frames; and through the hub, as the game makes it, the crowd's stand-in of every slot
+    drawn there, with the tile the server sends today (no g) and with its g; the KIND v2 contract on the synthetic kinds -
+    variant (geometry, batch and warm-up per kind:variant), atOf, sig (the hub signals), hx, sound.fn;
   + the residues: the Hush Cradle open (one membrane, the canopy over the head end only, its rim above her, the sides open
     between the rails and the rim) - audit A3; the Memory Loom's halo clear of the head and the hair of women 1.50-1.92 m,
     head upright or tilted, following it;
@@ -815,8 +817,8 @@ if (MODE === 'all') out.carried = G(() => {
 });
 
 // ---------------------------------------------------------------------------------------------- N-5b: seats and origins
-// every holding v1 kind at every facing, once with the tile g the server makes for it (sc: its body frames; ax by 3.8's
-// rule - the dynamo's the centroid of its three walkers, 3 m under the axle) and once without: its model where it was
+// every holding v1 kind at every facing, once with the tile g the server makes for it on real blueprints (sc: its body frames;
+// ax by 3.8's rule - the dynamo's the centroid of its three walkers, 3 m under the axle) and once without: its model where it was
 // (the origin and the middle, from the anchor), its seats where the server holds her (the kind's own seats against g.sc:
 // the I-6 agreement); and the dynamo built both ways - its static body in the same place
 if (MODE === 'all') out.origins = G(() => {
@@ -867,6 +869,50 @@ if (MODE === 'all') out.origins = G(() => {
   D2.dispose();
   return res;
 });
+
+// ---------------------------------------------------------------------------------------------- the crowd at the devices
+// the hub as the game makes it (index.js: this manager driving standins.js's crowd), nobody near enough to have a model:
+// the stand-in of every slot of every holding v1 kind at every facing, drawn where the server holds her on real blueprints
+// (DATA.geo's sc) - from the tile the server sends today (no g: the kind's own seats place her) and from one with its g
+if (MODE === 'all') {
+  const { Hollow } = await import(JS + '/hollow/index.js');
+  out.crowd = G(() => {
+    const KS = Object.keys(DATA.geo), res = { n: 0, slots: 0, off: [], worst: 0, worstYaw: 0, errs: [] };
+    const make = (withG) => {
+      const g = makeGame();
+      g.env = { daylight: 1 }; g.settings = { gameplay: { show_names: false } }; g.entities.apps = new Map();
+      const hub = g.hollow = new Hollow(g), at = {};
+      KS.forEach((k, i) => { for (let f = 0; f < 4; f++) at[k + ':' + f] = place(g, k, 8 + i * 7, 8 + f * 8, { empty: true,
+        tile: Object.assign({ f, occ: kindMeta(k).seats.map((_, s) => 'n_' + k + f + s) }, withG ? { g: DATA.geo[k][String(f)] } : {}) }); });
+      for (const c of g.world.chunks.values()) { hub._chunkTiles(c); hub.devices.onChunk(c); }
+      const cam = g.camera;
+      cam.position.set(8 + KS.length * 3.5, 62, 21); cam.lookAt(8 + KS.length * 3.5, 42, 20); cam.updateMatrixWorld();
+      return { g, hub, at, run: (n) => { for (let i = 0; i < n; i++) { advance(1 / 60); hub.update(1 / 60, cam); } } };
+    };
+    const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    for (const withG of [false, true]) {
+      const W = make(withG);
+      W.run(60);
+      for (const k of KS) for (let f = 0; f < 4; f++) {
+        const p = W.at[k + ':' + f], sc = DATA.geo[k][String(f)].sc;
+        res.n++;
+        for (let s = 0; s < sc.length; s++) {
+          const F = W.hub.standins.figureAt(p.join(','), s);
+          res.slots++;
+          if (!F) { res.off.push(k + ' f' + f + ' s' + s + (withG ? ' with g' : '') + ' not drawn'); continue; }
+          F.world.decompose(P, Q, S);
+          const d = Math.hypot(P.x - p[0] - 0.5 - sc[s][0], P.y - p[1] - sc[s][1], P.z - p[2] - 0.5 - sc[s][2]);
+          const a = 2 * Math.atan2(Q.y, Q.w) - sc[s][3], dy = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+          res.worst = Math.max(res.worst, d); res.worstYaw = Math.max(res.worstYaw, dy);
+          if (d > 0.01 || dy > 0.01) res.off.push(k + ' f' + f + ' s' + s + (withG ? ' with g ' : ' ') + d.toFixed(3) + ' m ' + dy.toFixed(3) + ' rad');
+        }
+      }
+      res.errs.push(...W.hub.devices._errs.keys(), ...W.hub._errs);
+      W.hub.dispose();
+    }
+    return res;
+  });
+}
 
 // ---------------------------------------------------------------------------------------------- the KIND v2 contract
 // variant (the static body, its batch and its warm-up per kind:variant, from tile.g), atOf (the middle from tile.g), sig
@@ -1123,11 +1169,39 @@ def server_data():
             "cradle": CRADLE}
 
 
+# how many devices of real blueprints the layouts below were read from, by generator; and every layout that is not its kind's
+# and facing's one (none)
+LAYOUTS, ODD_LAYOUTS = {}, []
+
+
+def blueprint_layouts(blueprints):
+    """{kind: {facing: [g, ...]}}: every different static g (integration 3.8, Devices.geometry) among the devices of these
+    blueprints [(generator, size, blueprint)] - each device made as a hive's is, by the server's own Devices.make (where it
+    holds each slot's body: a dynamo's walkers on the blueprint's `walk` cells, a kind's body_at for the rest), the hive
+    turned each of its four ways; and how many devices that is."""
+    import hollowstand as HS
+    from sentient.hollow import stamp as ST
+    H, out, n = HS.stand_h(), {}, 0
+    for i, (gen, size, bp) in enumerate(blueprints):
+        for rot in range(4):
+            hive = dict(HS._base_record("bp%d" % i, 4242, "labor", size, (1000, 60, 1000)), rot=rot, gen=gen)
+            to_world, turn = ST.transform(hive, bp)
+            for spec in bp["devices"]:
+                dev = H.devices.make(hive, spec, to_world, turn)
+                gs = out.setdefault(spec["kind"], {}).setdefault(str(dev["f"]), [])
+                n += 1
+                if dev["g"] not in gs:
+                    gs.append(dev["g"])
+    return out, n
+
+
 def server_geometry(specs):
-    """The tile's static g the server makes for every holding v1 kind (integration 3.8, N-5b; WP-20's Devices.geometry): sc -
-    each slot's body frame (the kind's own body_at, as dev["body"] keeps it) less the anchor cell's floor centre, [dx, dy,
-    dz, yaw], world axes; ax - the centroid of sc for a kind of many places (no v1 kind has a hub, gut, spire or wheel
-    centre); for each facing f."""
+    """The tile's static g of every holding v1 kind at each facing f, as the server makes it for the devices of real
+    blueprints (N-5b; integration 3.8; v1's generator in its three sizes): sc - where it holds each slot's body less the
+    anchor cell's floor centre, [dx, dy, dz, yaw], world axes; ax - the centroid of sc for a kind of many places (no v1 kind
+    has a hub, gut, spire or wheel centre). One g a kind and facing, whatever the hive (hold_against_v2: generator v2's)."""
+    from sentient.hollow.hive_gen import build_hive
+    real, LAYOUTS["v1"] = blueprint_layouts([(1, size, build_hive(4242, "labor", size)) for size in ("small", "medium", "large")])
     from sentient.hollow import devices as HD
     HD.load_kinds()
     out = {}
@@ -1136,18 +1210,18 @@ def server_geometry(specs):
         if not sp["live"] or not sp["slots"] or K is None:
             continue
         per = {}
-        for f in range(4):
-            dev = {"a": [0, 0, 0], "f": f, "kind": k}
-            sc = []
-            for s in range(sp["slots"]):
-                p, yaw = K.body_at(dev, s)
-                sc.append([round(p[0] - 0.5, 4), round(p[1], 4), round(p[2] - 0.5, 4), round(float(yaw), 4)])
-            g = {"sc": sc}
-            if len(sc) > 1:
-                g["ax"] = [round(sum(e[i] for e in sc) / len(sc), 4) for i in range(3)]
-            per[str(f)] = g
+        for f, gs in sorted(real.get(k, {}).items()):
+            per[f] = gs[0]
+            ODD_LAYOUTS.extend("%s f%s %s" % (k, f, g) for g in gs[1:])
         out[k] = per
     return out
+
+
+def hold_against_v2(geo):
+    """The layouts the browser is shown (geo) against generator v2's own small hive: every device there has its kind's."""
+    from sentient.hollow.hive_gen2 import build_hive2
+    real, LAYOUTS["v2"] = blueprint_layouts([(2, "small", build_hive2(7, "harvest", "small", blocks=False))])
+    ODD_LAYOUTS.extend("%s f%s %s (generator v2)" % (k, f, g) for k in geo for f in "0123" for g in real.get(k, {}).get(f, ["none"]) if g != geo[k].get(f))
 
 
 # the Hush Cradle's numbers (devices.js gives the canopy's: cradleCanopy): the bed's long edges, and her highest point at the
@@ -1222,6 +1296,10 @@ def main():
         url = "file://" + tmp.replace("\\", "/")
         procs = {mode: subprocess.Popen([node] + flags + (["--no-concurrent-recompilation"] if mode == "heap" else []) + [os.path.join(tmp, "run.mjs"), url, mode],
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tmp) for mode in ("all", "heap", "people")}
+        try:
+            hold_against_v2(data["geo"])         # (built beside the runs: this process is idle otherwise)
+        except Exception as e:
+            check(False, "generator v2's small hive builds and its devices are made (%r)" % (e,))
         outs = {}
         for mode, pr in procs.items():
             try:
@@ -1466,11 +1544,19 @@ def judge(res):
         check(O["n"] == 40 and not O["moved"] and not O["errs"], "N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g "
               "the server makes (sc its body frames; ax by integration 3.8's rule, for %s) - its origin and middle from the anchor unchanged (%d cases; moved %s; %s)"
               % (O["axUsed"], O["n"], O["moved"][:4], O["errs"][:3]))
-        check(not O["seats"], "... its own seats where the server holds her (the kind's seats against g.sc, the I-6 agreement: worst %.4f m, %.4f rad; %s)"
+        check(not ODD_LAYOUTS and LAYOUTS.get("v1", 0) > 400 and LAYOUTS.get("v2", 0) > 200, "... one g a kind and facing on every device of real blueprints "
+              "(Devices.make: %s of v1's hives in three sizes, %s of generator v2's small one, each turned four ways) (%s)"
+              % (LAYOUTS.get("v1"), LAYOUTS.get("v2"), ODD_LAYOUTS[:3]))
+        check(not O["seats"], "... its own seats where the server holds her there (the kind's seats against g.sc, the I-6 agreement: worst %.4f m, %.4f rad; %s)"
               % (O["worstSeat"], O["worstYaw"], O["seats"][:4]))
         dn = O["dynamo"]
         check(dn["noG"] is not None and dn["noG"] == dn["withG"] and not dn["errs"], "... the v1 dynamo built with WP-20's g: its static body where it is "
               "without it (from the anchor %s; without %s)" % (dn["withG"], dn["noG"]))
+    Cd = res.get("crowd")
+    if not bad("the crowd at the devices", Cd):
+        check(Cd["n"] == 80 and Cd["slots"] == 96 and not Cd["off"] and not Cd["errs"], "the hub's crowd: the stand-in of every slot drawn where the server "
+              "holds her, with the tile it sends today (no g) and with its g (%d slots; worst %.4f m, %.4f rad; %s; %s)"
+              % (Cd["slots"], Cd["worst"], Cd["worstYaw"], Cd["off"][:4], Cd["errs"][:3]))
     Cn = res.get("contract")
     if Cn is not None and not bad("the KIND v2 contract", Cn):
         V = Cn["variant"]

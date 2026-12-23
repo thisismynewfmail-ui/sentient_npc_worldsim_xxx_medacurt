@@ -1135,7 +1135,10 @@ KIND.dynamo = {
   // places the centroid of their body frames - the three walkers', 3 m under the axle
   origin: [0, -3, 0],
   tier: 'hero', far: true,
-  seats: [[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
+  // the walkers on the blueprints' cells, a metre apart along the axle, the first at the wheel's +x end: every dynamo of the
+  // generators carries them (`walk`: [ax - 1, ax, ax + 1] facing south, which is the model's +x first) and Devices.make
+  // holds the three there (dev["body"], tile.g.sc)
+  seats: [[1, -3, 0, 0], [0, -3, 0, 0], [-1, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
   demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n', 'jam'],
   view: [-0.8, 11.5, 0.08, 0.55, 2.2], detail: [0, 0.2, 0, 3.4, 0.85, 0.12], cam: [12, 2.5, -0.05],
   beacons: [[0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK], [-0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK],
