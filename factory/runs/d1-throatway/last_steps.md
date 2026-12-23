@@ -1,40 +1,7 @@
-# d1-throatway: the last steps of the agent that had not finished (stage: verify; run wf_7e98f87b-678; written 2026-12-23T13:03Z)
+# d1-throatway: the last steps of the agent that had not finished (stage: verify; run wf_7e98f87b-678; written 2026-12-23T13:16Z)
 
 ## agent a348df704e5530be8
 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 45,86p $F/runs/wp23/interface.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/wp23:sentient/hollow/chores.py | sed -n 549,600p; git show fp/wp23:sentient/hollow/chores.py | grep -n "def reserve_keeper" -A75; git show fp/wp23:sentient/hollow/chores.py | grep -n "^def _goods" -B2 -A8; git show fp/wp23:sentient/hollow/cantor.py | sed -n 1010,1030p; git show fp/wp23:sentient/hollow/cantor.py | sed -n 1815,1870p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-server; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway-v; mkdir -p $O; git -C . diff --stat edca05be factory-next | tail -3; cat > $O/run.sh <<E
-cd $PWD
-for sd in 4711 90210; do FUZZ_SEED=\$sd $H d1-throatway-v light 600 tests/test_hollow_kind.py --kind throatway > $O/kind_\$sd.out 2>&1; echo "kind \$sd \$?" >> $O/sum.txt; done
-for s in registry lines words safety panel_kind chores cantor2 captive_mind minds2 framework2 saves controls_fuzz; do
- a=""; [ \$s = controls_fuzz ] && a="--kinds throatway"
- FUZZ_SEED=777 $H d1-throatwa
-- DID   Bash:  | bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway-v/run.sh
-- GOT   * What the browser shows of a chore: `tend = {"k": your key, "j": the job, "at": the anchor cell}` with anim `work` for the chore's `dur`. /  / ## 3. The Throatway (D1.6) and the far deck's Keeper (audit F3) /  / * `C.reserve_keeper(H, hive, nid, deck, now=None, not_b
-- GOT   Exit code 2 /  web/js/textures.js                  |   11 +- /  web/js/world.js                     |   24 +- /  70 files changed, 7439 insertions(+), 589 deletions(-) / ok / 106 / ls: cannot access 'tests/test_hollow_floor2.py': No such file or directory / ls: cannot acces
-- GOT   Command running in background with ID: bt45s08qr. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/fc4c5f1f-0a00-5c4f-bf26-e52eabdcc19c/tasks/bt45s08qr.output. If it exits while you are still working you will be notified,
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $F/runs/d1-throatway/verify/probe3.py <<'E'
-"""Second verifier's probes (server): the wait with a Keeper there, when a rerouted woman is out, out of the world, the real line."""
-import sys, os
-sys.argv = [sys.argv[0], sys.argv[1] if len(sys.argv) > 1 else "5", "none"]
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "probe1.py")).read())
-def keeper_idle():
-    w, her = fly(); b = w.bed; dst = her.dev; w.until(40, lambda: w.ph(her) == "docked"); t0 = b.now
-    k = b.H.s.npcs.active[w.keeper]; s = dst["stand"]; k.pos[:] = [s[0]+.5, s[1], s[2]+.5]
-    r = w.until(200, lambda: w.ph(her) == "open"); r2 = w.until(200, lambd
-- GOT   == keeper_idle / a Keeper stands there and does nothing: docked ->open after None then out 0.5 | 1 gh = 50.0 / waiting to launch, a Keeper beside her, no far Keeper: open after 105.0 / == reroute_time / reroute: car still travels 6.27 s; held at once? False alarm at o
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/design; grep -n -i "transit" integration.md economy_minds.md plan.md | cut -c1-500 | head -30; cat >> $F/runs/d1-throatway/verify/probe3.py <<'E'
-def keeper_trace():
-    w, her = fly(); b = w.bed; dst = her.dev; w.until(40, lambda: w.ph(her) == "docked"); t0 = b.now
-    k = b.H.s.npcs.active[w.keeper]; s = dst["stand"]; k.pos[:] = [s[0]+.5, s[1], s[2]+.5]; last = None
-    while b.now - t0 < 250:
-        b.run(.5, step=.5, every=.5); x = (w.ph(her), her.dev is not None, dst["st"]["dock"])
-        if x != last: P_("  docked +%.1f" % (b.now - t0), x); last = x
-sect(keeper_trace)
-E
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/w
-- GOT   Exit code 1 / integration.md:364:plus at most 1 gh waiting for `transit`; none for `hold`). ECONOMY's exit rules keep their thresholds; a threshold can / integration.md:756:| `throatway` | keeper: `meet` (HollowHandoff), action `put` (into the capsule); wright: `f
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 355,372p $F/design/integration.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-server; grep -n -i "born\|girl\|birth\|child" sentient/hollow/klines/throatway.py sentient/hollow/dev_throatway.py sentient/hollow/kspec/throatway.py docs/hollow-kinds/throatway.md web/js/hollow/*throatway.js; python3 -B $F/runs/devkit/demo/mind/check_mind.py --kind throatway 2>&1 | tail -15; git worktree add --detach ../v-d1-throatway-merge fp/d1-throatway >/dev/null 2>&1; cd ../v-d1-throatway-merge && git merge --no-commit --no-ff factory-next 2>&1 | tail -3; ls tests/test_hollow_floor2.py tests/test_hollow_castes2.py
 - GOT   ### 1.4 Framework rules (what one design needs from another, now binding for every kind) /  / **F-1. The session clock (CONTROLS 3.4).** Adopted. Every holding kind returns `Kind.session_s(H, hive, dev, slot, med)`; / the framework stores `ah["end_t"] = now + sessio
 - DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d1-throatway-v; cat $O/head_summary.txt $O/kind_summary.txt; cd $W/v-d1-throatway-merge; grep -n '"--world"' tests/test_hollow_kind.py | head -3; git status --porcelain | grep -v "^[AM] " | head; H=$F/plan/bin/hrun; (FUZZ_SEED=3131 timeout 560 $H d1-throatway-v light 500 tests/test_hollow_kind.py --kind throatway > $O/m_kind.out 2>&1; echo rc $?); grep -i "fail" $O/m_kind.out | head -20; tail -3 $O/m_kind.out; cat $O/sum.txt
 - GOT   Exit code 1 / head registry rc=1 / head lines rc=0 / head words rc=0 / head chores rc=1 / head safety rc=1 / head panel_kind rc=1 / head factory_client rc=1 / head captive_mind rc=0 / head minds2 rc=0 / head devices rc=0 / head framework2 rc=0 / head panel rc=0 / head holds rc=0 / head s
@@ -71,3 +38,30 @@ cd $W/v-d1-throatway-merge; for sd in 4711 90210; do FUZZ_SEED=\$sd \$H d1-throa
 - GOT   d1-throatway-v test_hollow_kind rc=1 83s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway-v/logs/130020_12535_test_hollow_kind.log / # hrun d1-throatway-v heavy 1500 :: python3 -B tests/test_hollow_kind.py --kind throatway --world / # 
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; for r in fp/wp28 fp/wp28-b2 wip/wp28 wip/wp28-b2 origin/claude/bold-tesla-5qkxg2-wip/wp28 origin/claude/bold-tesla-5qkxg2-wip/wp28-b2; do git log -1 --format="$r %h %cd %an %s" $r; done; git merge-base --is-ancestor fp/wp28 factory-next; echo $?; W=$PWD/.claude/worktrees; cd $W/v-d1-throatway-wp23; timeout 100 env FUZZ_SEED=31 python3 -B tests/test_hollow_floor2.py --kind cradle 2>&1 | tail -4 | cut -c1-300; timeout 100 env FUZZ_SEED=31 python3 -B tests/test_hollow_floor2.py --kind frame 2>&1 | tail -4 | cut -c1-300; grep -n "live\b" tests/test_hollow_floor2.py | head; grep -n "0.5 gh\|order_floor\|def ask\b" sentient/hollow/devices.py | head
 - GOT   fp/wp28 9fca724f Wed Dec 23 12:09:25 2026 +0000 Claude Merge factory-next (f5147f2: the kits' second round, slot_ok, session_done last, no long body steps) into fp/wp28 / fp/wp28-b2 f43b66c8 Wed Dec 23 08:51:59 2026 +0000 Claude Preview: merge fp/wp27 at a13da2c
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-wp23; grep -n "FETCHED_OUT\|TENDED_OUT\|LET_OUT_R\b" -r sentient/hollow/*.py | head -20; cp tests/test_hollow_floor2.py /tmp/claude-0/s/697386624199/scratchpad/f2.py; python3 - <<'E'
+p='tests/test_hollow_floor2.py';s=open(p).read()
+a='            found.add((w.prof, "order"), "F-Z %s %s: set down failing (%s), %d places free, and no Keeper sent (%s)" % ('
+assert a in s
+s=s.replace(a,'            print("DBG", w.prof, w.tag, td, "why", w.why, "orders", hive["orders"], "blood", round(n.body.blood), "nausea", n.body.nausea)\n'+a);open(p,'w').write(s)
+E
+timeout 100 env FUZZ_SEED=31 python3 -B tests/test_hollow_floor2
+- GOT   sentient/hollow/devices.py:121:LET_OUT_R = 24.0              # m: how far, on her own deck, a failing woman is moved on to recovery at once in the world - / sentient/hollow/devices.py:1794:#      "why": how she came out of the device - one of TENDED_OUT, or any 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-wp23; grep -n '"opened"' -r sentient/hollow | head; grep -n "def on_release\b" -A45 sentient/hollow/captive_mind.py | grep -n "why" ; sed -i 's/H.devices.release(n, "opened")  /H.devices.release(n, "bound")  /' sentient/hollow/dev_throatway.py; grep -n 'release(n, "bound")' sentient/hollow/dev_throatway.py; for s in 31 32 33 34; do timeout 100 env FUZZ_SEED=$s python3 -B tests/test_hollow_floor2.py --kind throatway 2>&1 | grep "FAIL \|pass\|ok, " | cut -c1-250; done; git checkout -q -- . 2>/dev/null; for s in 33 34; do git stash list >/dev/null; done; git diff --cached --stat | tail -1; sed -n 34,60p /tmp/claud
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-merge; f=$(ls -t $F/runs/d1-throatway-v/logs/*test_hollow_kind.log | head -5 | xargs grep -l "real session" | head -1); grep "^ok" $f | cut -c1-330; for k in cradle lung; do $F/plan/bin/hrun d1-throatway-v heavy 400 tests/test_hollow_kind.py --kind $k --world > /tmp/claude-0/s/697386624199/scratchpad/w_$k.out 2>&1; g=$(grep -o "log=.*" /tmp/claude-0/s/697386624199/scratchpad/w_$k.out | cut -c5-); echo == $k; grep "FAIL" $g | cut -c1-250; done; for s in 5 6; do $F/plan/bin/hrun d1-throatway-v heavy 400 env FUZZ_SEED=$s PYTHONDONTWRITEBYTECODE=1 python3 -B tests/
+- GOT   sentient/hollow/route.py:760:        op = getattr(mv, "opened", None) / sentient/hollow/route.py:774:            if getattr(getattr(self, "mover", None), "opened", None) is not None: / sentient/hollow/route.py:797:        if not keep or mv is None or not hasattr(m
+- GOT   ok   W    a new world, of seed 1681946779, no language model, the player in it in survival (53 s) / ok   W    a small factory hive near Corvis, asked for with the overseer's own message: 85 machines of 17 kinds, 13 people in it (8 s) / ok   W    h1:throatway:1 sta
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-merge; grep -n "nobody can stand at\|stands in something solid" -B22 tests/test_hollow_kind.py | head -90; g=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway-v/logs/*env.log | sed -n 1,2p); grep -h "stands in the hive\|FAIL\|freed on" $g | cut -c1-260
+- GOT   ok   W    h1:throatway:1 stands in the hive (deck 0, courtyard, 1 places): its block at [1185, 62, 1422] / ok   W    she is freed on the panel (free done): out, alive, no worse than before the act that freed her, and the hive counts it / ok   W    h1:throatway:1 s
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-merge; grep -rn "nobody can stand at" tests | head -3; f=$(grep -rln "nobody can stand at" tests | head -1); n=$(grep -n "nobody can stand at" $f | head -1 | cut -d: -f1); sed -n "$((n-22)),$((n+6))p" $f; grep -n "over nothing" -B14 $f | head -40; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/runs/*/verdict_server.md 2>/dev/null; grep -ln "nobody can stand at" $F/runs/*/*.md $F/runs/*/logs/*world* 2>/dev/null | head; grep -n "stand" $F/runs/devkit/LESSONS.md | cut -c1-260 | tail -12
+- GOT   tests/kinds/_world.py:451:         "nobody can stand at its stand %s" % (st,)) / tests/kinds/_broken.py:606:    ("loom", "its stand is inside it", r"nobody can stand at its stand", {"there": _walled}), /     bad = trouble(e0) /     mine = "dev_%s.py" % r.kind /     r.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d1-throatway-merge; grep -n "def free_cell" -A16 tests/kinds/_world.py; python3 - <<'E'
+p='tests/kinds/_world.py';s=open(p).read()
+a='    st = dev.get("stand")\n    r.ok(st is not None and w.free_cell(st)'
+assert a in s
+s=s.replace(a,'''    st = dev.get("stand")
+    from sentient.world import blocks as BB
+    from sentient.ai import nav as NV
+    NM={v:k for k,v in vars(BB).items() if isinstance(v,int)}
+    for dd in w.hive["devices"].values() if hasattr(w,"hive") else ():
+        if dd["kind"]=="throatway":
+            q=dd["stand"]; r.skip("DBG %s deck %s f %s a %s stand %s free %s under/at/head %s" % (dd["id"],dd.get("de
