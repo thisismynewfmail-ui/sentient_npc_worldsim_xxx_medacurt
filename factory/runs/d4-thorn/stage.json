@@ -7,7 +7,7 @@
    "title": "WP-D4.3 `thorn` - Fever Thorn",
    "device": "thorn",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). BINDING for builder, repairer and every verifier, read in full: runs/d4-thorn/from_coordinator.md (and any coordinator_look.md in runs/d4-thorn or its from_main/), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137 and 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own subfolder of it (d4-thorn-private/ for builder and repairers, d4-thorn-v-<lens>/ or d4-thorn-rv<n>/ for verifiers), never at its top level or in another agent's folder. Never push: this machine's coordinator does."
   }
  },
  "id": "d4-thorn",
@@ -32,5 +32,5 @@
  "branch": "fp/d4-thorn",
  "head": "6def7ed216197b69b056cd03039bb8de8c4c84cc",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T13:20Z"
 }
