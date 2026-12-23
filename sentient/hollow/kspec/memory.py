@@ -12,7 +12,7 @@ ROW = dict(
              "knows - her town, her roads, her people.",
     alien=None, gen=(1, 2), tier="old", module="dev_memory", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 475, "label": "Memory Loom", "shape": "chair", "rgb": (190, 184, 164), "light": 5},
+    block={"id": 476, "label": "Memory Loom", "shape": "chair", "rgb": (190, 184, 164), "light": 5},
     slots=1, holds=True, capacity=True, pose="memory", crowned=False, recovery=None,
     care=False, passage=False, free_label="Lift the halo", free_s=2.0, med_drift=False,
     draw=0.03, idle=0.0, needs_power=True, shed=1,

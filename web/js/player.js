@@ -5,9 +5,11 @@ import { moveEntity, collides, hasGround, inLiquid, onClimbable, W_HALF, STAND_H
 import { T } from './shapes.js';
 import { clamp, lerp, hexToRgb } from './util.js';
 import { makeItemMesh } from './models.js';
+import { WeaponViewmodel } from './weapons/viewmodel.js';
+import { weaponSound, shotSoundKind } from './weapons/index.js';
 
 const CROUCH_H = 1.5;
-const EYE = 1.62, EYE_CROUCH = 1.27;
+const EYE = 1.62, EYE_CROUCH = 1.27, EYE_CRAWL = 0.5;
 const FACE_OFF = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 const PLACE_REPEAT = 0.22;   // s between blocks while the use button is held
 const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (a jump clears it in 0.17 s)
@@ -79,6 +81,12 @@ export class Player {
     this.heldRoot.position.set(0.0, 0.06, -0.24);
     this.arm.add(this.heldRoot);
     this.heldKey = null;
+    // the arsenal's weapons are held in both hands by their own viewmodel (weapons/viewmodel.js)
+    this.wvm = new WeaponViewmodel(this.vmRoot, this.game.arsenal);
+    this.wvm.onSound = (k) => weaponSound(this.game.audio, k, 0);
+    this.camKick = 0;          // the shot's kick to the view (pitch, radians), easing back
+    this.camKickYaw = 0;
+    this.ads = false;
     // block highlight and cracks
     this.outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x101010, transparent: true, opacity: 0.6 }));
     this.outline.visible = false;
@@ -114,6 +122,7 @@ export class Player {
     const uiOpen = g.ui.isOpen();
     // look
     const [mx, my] = input.consumeMouse();
+    this._lastLook = [mx, my];
     if (input.locked && !uiOpen && !g.admin.active) {
       const sens = 0.0022 * (set.sensitivity || 1) * (this.zoomed ? 0.35 : 1);
       this.yaw -= mx * sens;
@@ -152,16 +161,20 @@ export class Player {
     const hud = g.hud || {};
     const wantCrouch = playing && (set.toggle_crouch ? this._crouchToggle : input.isDown('crouch'));
     if (playing && set.toggle_crouch && input.wasPressed('crouch')) this._crouchToggle = !this._crouchToggle;
+    // what your legs still do (life/anatomy.py, life/body.py legs): 1 all of it, 0 nothing - on your arms along the ground
+    const legs = this.flying || this.fly || this.noclip || hud.gait === undefined ? 1 : clamp(hud.gait), crawl = legs < 0.06;
+    this.crawl = crawl;
     // stand up only if there is room
-    if (!wantCrouch && this.crouch && collides(world, this.pos[0], this.pos[1], this.pos[2], W_HALF, STAND_H)) this.crouch = true;
+    if (crawl) this.crouch = true;
+    else if (!wantCrouch && this.crouch && collides(world, this.pos[0], this.pos[1], this.pos[2], W_HALF, STAND_H)) this.crouch = true;
     else this.crouch = wantCrouch;
     const wantSprint = playing && (set.toggle_sprint ? this._sprintToggle : input.isDown('sprint'));
     if (playing && set.toggle_sprint && input.wasPressed('sprint')) this._sprintToggle = !this._sprintToggle;
-    this.sprint = wantSprint && !this.crouch && len > 0 && (hud.stamina === undefined || hud.stamina > 0.05) && input.isDown('forward');
+    this.sprint = wantSprint && !this.crouch && legs > 0.6 && len > 0 && (hud.stamina === undefined || hud.stamina > 0.05) && input.isDown('forward');
     const liquid = inLiquid(world, this.pos[0], this.pos[1] + 0.4, this.pos[2]);
     const eyeLiquid = inLiquid(world, this.pos[0], this.pos[1] + this.eye, this.pos[2]);
     g.underwater = !!eyeLiquid;
-    let speed = this.crouch ? 1.5 : this.sprint ? 6.4 : 4.3;
+    let speed = crawl ? 0.55 : (this.crouch ? 1.5 : this.sprint ? 6.4 : 4.3) * (0.25 + 0.75 * legs);
     if (liquid) speed *= 0.55;
     if (hud.health !== undefined && hud.health < 0.3) speed *= 0.75;
     if (hud.bac > 0.08) { const sway = Math.sin(performance.now() / 700) * hud.bac * 3; mvx += r[0] * sway; mvz += r[1] * sway; }
@@ -184,7 +197,7 @@ export class Player {
       if (playing && input.isDown('jump')) {
         if (liquid) this.vel[1] = Math.min(this.vel[1] + 18 * dt, 3.2);
         else if (climb) this.vel[1] = 2.6;
-        else if (this.onGround && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
+        else if (this.onGround && legs > 0.3 && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
       }
       if (climb && !this.onGround) {
         if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], 2.6);
@@ -238,7 +251,7 @@ export class Player {
         if (stepNow !== this._lastStep) { this._lastStep = stepNow; g.audio && g.audio.step(this._groundMat(), this.crouch ? 0.3 : this.sprint ? 1 : 0.7); }
       }
     }
-    this.eye = lerp(this.eye, this.crouch ? EYE_CROUCH : EYE, 1 - Math.exp(-dt * 14));
+    this.eye = lerp(this.eye, this.crawl ? EYE_CRAWL : this.crouch ? EYE_CROUCH : EYE, 1 - Math.exp(-dt * (this.crawl ? 7 : 14)));
     // zoom
     this.zoomed = playing && input.isDown('zoom');
     // ---- targeting and actions
@@ -371,6 +384,16 @@ export class Player {
       }
     }
     this._flushPlace(dt);
+    // ---- the arsenal (a weapon with its own spec): its own rules for firing, aiming, reloading and striking
+    if (held && held.w && held.w.st) {
+      if (this.wId !== held.w.id) { this.wId = held.w.id; this.drawn = true; }      // (taken in hand: it is out - H puts it away)
+      const used = this._arsenalInput(dt, held, input);
+      this._tellWeapon();
+      if (used) return;
+    } else {
+      this.ads = false;
+      if (this.wId) { this.wId = null; this._tellWeapon(); }
+    }
     const weapon = hd && hd.weapon;
     const ranged = weapon && (weapon.skill === 'firearm' || weapon.skill === 'bow');
     // ---- the collar chain in hand: the attack button yanks it (instead of a punch or breaking a block)
@@ -457,6 +480,8 @@ export class Player {
           return;
         }
       }
+      // a head in your hands: set down where you point (into the machine you point at) - or, at nothing, its window
+      if (!onlyInteract && g.androids && g.androids.useHeld(this, held, t)) { this.swing = 0.5; return; }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
         g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
         this.swing = 0.5;
@@ -489,11 +514,138 @@ export class Player {
       if (g.entities && g.entities.predictDrop) g.entities.predictDrop(held, n);
     }
     if (input.wasPressed('holster')) {
-      this.drawn = !this.drawn;
-      g.link.send({ t: 'weapon', drawn: this.drawn });
+      this.drawn = this.drawn === false;
+      this.wTold = this.drawn ? 1 : 0;
+      g.link.send({ t: 'weapon', drawn: this.drawn, ads: false });
       g.ui.notify('combat', this.drawn ? 'Weapon drawn' : 'Weapon holstered');
     }
     if (input.wasPressed('sit') && this.target && this._interactive(this.target)) g.link.send({ t: 'use_block', x: this.target.x, y: this.target.y, z: this.target.z });
+  }
+
+  // What people can see of the weapon in hand: out or put away, and sighted (they take a gun aimed at them for what it is:
+  // sentient/ai/gunpoint.py).  Told only when it changes.
+  _tellWeapon() {
+    const k = (this.drawn !== false ? 1 : 0) | (this.ads ? 2 : 0);
+    if (k === this.wTold) return;
+    this.wTold = k;
+    this.game.link.send({ t: 'weapon', drawn: !!(k & 1), ads: !!(k & 2) });
+  }
+
+  // The arsenal's controls (returns true when the frame's input is used up): left mouse fires (held down: automatic
+  // weapons keep firing at their rate) or strikes; right mouse aims down the sights (E still talks and opens); R reloads
+  // (the thoughts key otherwise); H holsters.  A shot is a ray (each of a shotgun's pellets its own) through the weapon's
+  // spread cone from the eye: what it meets - which body part of whom, or the block - goes to the server.
+  _arsenalInput(dt, held, input) {
+    const g = this.game, w = held.w, st = w.st;
+    const ranged = !!st.rng;
+    const rmb = input.down.has('Mouse2');
+    this.ads = ranged && rmb && !this.sprint;
+    if (this.ads) this.drawn = true;
+    // (with a gun in hand the right mouse button aims: it neither talks nor uses - E still does)
+    if (ranged) input.pressed.delete('Mouse2');
+    const now = performance.now() / 1000;
+    const wantFire = st.auto ? input.isDown('attack') : input.wasPressed('attack');
+    if (this.reloadUntil && now < this.reloadUntil) return false;
+    if (!wantFire || this.cooldown > 0) return false;
+    this._stopBreak();
+    this.drawn = true;
+    const e = this.targetEnt;
+    if (ranged) {
+      if ((held.ld || 0) <= 0) {
+        // dry: the click, and a reload asked for
+        weaponSound(g.audio, 'dry', 0);
+        this.cooldown = 0.35;
+        g.link.send({ t: 'reload', auto: true });
+        return true;
+      }
+      held.ld = (held.ld || 0) - 1;            // (the server's count comes back: 'ammo')
+      const res = this._fireRays(st);
+      const msg = { t: 'attack', id: res.id, aim: res.aim, ads: this.ads };
+      if (res.hits.length) { msg.part = res.hits[0][0]; msg.face = res.hits[0][1]; msg.u = res.hits[0][2]; msg.v = res.hits[0][3]; msg.hits = res.hits; }
+      g.link.send(msg);
+      this.cooldown = 1 / Math.max(0.2, st.rof || 1);
+      // the kick, the flash, the casing, the report
+      this.wvm.fire({ rec: st.rec, energy: st.skill === 'energy', beam: st.beam, casing: this._casingKind(w) });
+      this.camKick += Math.min(0.08, (st.rec || 3) * 0.006) * (this.ads ? 0.6 : 1) * (this.crouch ? 0.75 : 1);
+      this.camKickYaw += (Math.random() - 0.5) * (st.rec || 3) * 0.002;
+      weaponSound(g.audio, shotSoundKind(w.a, st.dt, st.beam), 0);
+      if (g.arsenal) g.arsenal.localShot(this, w, res);
+      return true;
+    }
+    // melee: the swing (or the prod's jab), and the blow if someone is in reach
+    const reach = (st.reach || 2.5) + 0.3;
+    const inReach = e && e.last && e.last.type !== 'item' && Math.hypot(e.pos[0] - this.pos[0], e.pos[2] - this.pos[2]) <= reach + 0.4;
+    this.cooldown = 1 / Math.max(0.3, st.spd || 1);
+    if (w.a === 'shockstick') {
+      const charged = (held.ld || 0) > 0;
+      this.wvm.prod(inReach && charged);
+      if (charged) weaponSound(g.audio, inReach ? 'shock_hit' : 'shock', 0); else weaponSound(g.audio, 'dry', 0);
+    } else {
+      this.wvm.swing();
+      weaponSound(g.audio, w.a === 'whip' ? 'whip' : 'swing', 0);
+    }
+    if (inReach) {
+      const part = this._partOnTarget(e, this.ray.origin, this.ray.dir);
+      const msg = { t: 'attack', id: e.id, aim: [e.pos[0], e.pos[1] + 1.2, e.pos[2]] };
+      if (part) Object.assign(msg, { part: part.part, face: part.face, u: part.u, v: part.v });
+      g.link.send(msg);
+    }
+    return true;
+  }
+
+  _casingKind(w) {
+    const a = w.a, st = w.st;
+    if (st.skill === 'energy' || a === 'blunderbuss' || a === 'railgun' || a === 'projector') return null;
+    if (a === 'revolver') return null;
+    if (a === 'shotgun') return w.pt && w.pt.bar === 'twin' ? null : 'shell';
+    if (w.f === 'oldworld' && a === 'pistol') return null;
+    return 'brass';
+  }
+
+  // the rays of a shot through the spread cone: which entity, which of its parts (one entry per projectile that meets
+  // them), or where in the world it ends
+  _fireRays(st) {
+    const g = this.game;
+    const n = Math.max(1, st.pel || 1);
+    const spr = (this.ads ? (st.ads || st.spr) : st.spr) * (this.crouch ? 0.8 : 1) * (Math.hypot(this.vel[0], this.vel[2]) > 1 ? 1.35 : 1);
+    const o = this.camera.position.clone();
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    const range = Math.min(240, (st.rng || 40) * 1.8);
+    const hits = [];
+    let id = null, aim = null;
+    const ends = [];
+    for (let i = 0; i < n; i++) {
+      const r = Math.sqrt(Math.random()) * Math.tan((spr * Math.PI / 180) * 0.5 * (n > 1 ? 1.0 : 0.65));
+      const a = Math.random() * Math.PI * 2;
+      const d = fwd.clone().addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
+      const block = g.world.raycast(o, d, range, { skip: (id) => T.pane[id] });      // (window glass stops nobody's shot: weapons/index.js _panes)
+      const ent = g.entities.pick(o, d, Math.min(block ? block.t : range, range));
+      if (ent && (!block || ent.t < block.t) && ent.e.last && ent.e.last.type !== 'item') {
+        const part = this._partOnTarget(ent.e, o, d);
+        if (part || ent.e.last.type === 'creature') {
+          if (id === null || id === ent.e.id) {
+            id = ent.e.id;
+            hits.push(part ? [part.part, part.face, part.u, part.v] : ['chest', 0, 0.5, 0.5]);
+          }
+          ends.push({ p: o.clone().addScaledVector(d, ent.t), flesh: true, dir: d });
+          continue;
+        }
+      }
+      const t = block ? block.t : range;
+      ends.push({ p: o.clone().addScaledVector(d, t), block: !!block, dir: d });
+    }
+    const e0 = ends[0] ? ends[0].p : o.clone().addScaledVector(fwd, range);
+    aim = [e0.x, e0.y, e0.z];
+    return { id, hits, aim, ends };
+  }
+
+  // the body part of a person under a ray (their model measures it), or null
+  _partOnTarget(e, o, d) {
+    const m = e && e.model;
+    if (!m || !m.partAt) return null;
+    try { return m.partAt(o, d); } catch (err) { return null; }
   }
 
   // the cell a block would go into, aimed at t: against the face looked at (or into a replaceable block there)
@@ -563,6 +715,7 @@ export class Player {
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
+    if (b.name === 'breeder') return true;              // the Breeder machine: its control panel (breedermenu.js)
     if (b.tags && b.tags.includes('hollow_device')) return true;   // a device of the Hollow: its panel (hollow/devpanel.js)
     return false;
   }
@@ -629,19 +782,45 @@ export class Player {
     const hud = this.game.hud || {};
     if (hud.bac > 0.05) { roll += Math.sin(performance.now() / 900) * hud.bac * 0.6; pitch += Math.sin(performance.now() / 1300) * hud.bac * 0.3; }
     cam.position.set(ex, ey, ez);
-    cam.rotation.set(pitch, yaw, roll, 'YXZ');
+    // a shot's kick to the view, easing back
+    this.camKick = (this.camKick || 0) * Math.exp(-dt * 9);
+    this.camKickYaw = (this.camKickYaw || 0) * Math.exp(-dt * 9);
+    // a blow: the view knocked the way it went and coming back; a current shakes it for as long as it runs (weapons/impact.js)
+    const jl = this.jolt, jo = jl && jl.step(dt) ? jl.o : null;
+    if (jo) { pitch += jo[0]; yaw += jo[1]; roll += jo[2]; }
+    cam.rotation.set(pitch + this.camKick, yaw + this.camKickYaw, roll, 'YXZ');
+    if (jo || this._vmJolt) {
+      this._vmJolt = !!jo;
+      if (jo) { this.vmRoot.position.set(jo[1] * 0.5, jo[0] * 0.55, Math.abs(jo[0]) * 0.2); this.vmRoot.rotation.set(jo[0] * 0.5, jo[1] * 0.4, jo[2] * 0.8); } else { this.vmRoot.position.set(0, 0, 0); this.vmRoot.rotation.set(0, 0, 0); }
+    }
     let fov = set.fov || 90;
     if (this.sprint) fov *= 1.08;
     if (this.zoomed) fov /= 3;
+    // aiming down the sights: the sight's own zoom (a scope much more than iron sights)
+    const hw = this.heldItem();
+    const adsZoom = hw && hw.w && hw.w.st ? (hw.w.st.zoom || 1.25) : 1;
+    if (this.wvm && this.wvm.adsF > 0.01) fov /= 1 + (adsZoom - 1) * this.wvm.adsF;
     this.fovCur = lerp(this.fovCur || fov, fov, 1 - Math.exp(-dt * 10));
     if (Math.abs(cam.fov - this.fovCur) > 0.01) { cam.fov = this.fovCur; cam.updateProjectionMatrix(); }
     // viewmodel
     const held = this.heldItem();
-    const key = held ? held.k + (held.col || '') : null;
+    const arsenal = !!(held && held.w && held.w.st);
+    this.wvm.set(arsenal ? held : null);
+    this.arm.visible = !arsenal;
+    if (arsenal) {
+      this.wvm.setColors(this.armMesh.material.color, this.sleeveMesh.material.color, this.sleeveMesh.visible);
+      const ld = this._lastLook || [0, 0];
+      this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
+        ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
+    }
+    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
-      for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-      if (held) {
+      if (this.heldOwn) { this.heldOwn.dispose(); this.heldOwn = null; }
+      for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); if (ch.userData.free) ch.userData.free(); else ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+      const own = held && this.game.androids && this.game.androids.lookOf(held) ? this.game.androids.inHand(held) : null;      // (a head, a limb: the very one - android/held.js)
+      if (own) { this.heldOwn = own; this.heldRoot.add(own.group); }
+      else if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];
         if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
@@ -664,6 +843,7 @@ export class Player {
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
     const day = this.game.env ? this.game.env.daylight : 1;
     const lf = clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)), 0.08, 1.05);
+    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
   }

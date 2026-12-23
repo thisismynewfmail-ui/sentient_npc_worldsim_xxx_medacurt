@@ -14,7 +14,7 @@ ROW = dict(
              "band of black chitin closes round her left wrist - the hive's tally of her.",
     alien=None, gen=(1, 2), tier="old", module="dev_maw", hooks=("intake",),
     deck=(0,), hall=("maw",),
-    block={"id": 479, "label": "Sorting Maw", "shape": "carpet", "rgb": (200, 190, 170), "light": 5},
+    block={"id": 480, "label": "Sorting Maw", "shape": "carpet", "rgb": (200, 190, 170), "light": 5},
     slots=1, holds=True, capacity=False, pose="maw", crowned=False, recovery=None,
     care=False, passage=True, free_label="Pull her out", free_s=1.5, med_drift=False,
     draw=0.01, idle=0.0, needs_power=True, shed=2,

@@ -35,6 +35,9 @@ from ..items.inventory import same_kind
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
+from ..items import weapongen as WG         # the procedural arsenal: magazines, rates of fire, jams (items/weapongen.py)
+from ..ai import gunpoint as GP             # ... and what those it is held on, or goes close by, make of it (ai/gunpoint.py)
+from ..life.body import PARTS as BODY_PARTS
 
 WATER = B.bid("water")
 FARMLAND = B.bid("farmland")
@@ -315,8 +318,13 @@ class Interact:
             return
         if name == "display_stand":
             return self.s.displays.open_menu(conn, x, y, z)        # the NPC Display Stand's settings panel (sim/display.py)
+        if name == "breeder":
+            return self.s.breeders.open_menu(conn, x, y, z)        # the Breeder's control panel (sim/breeder.py)
         if "hollow_device" in B.BLOCKS[bid]["tags"] and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.open_panel(conn, (x, y, z))   # a Hollow device's panel (sentient/hollow/devices.py)
+        if "android" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None \
+                and self.s.androids.works.use_block(conn, x, y, z, bid):
+            return                                      # a machine with a head in it, a sales desk, a press... (sentient/androids/)
         if B.IS_STATION[bid]:
             return self.open_station(conn, x, y, z, bid)
         if B.CONTAINER[bid]:
@@ -629,7 +637,8 @@ class Interact:
             if kind == "p":
                 nid, _, slot = k.partition(":")
                 n = self.s.npcs.active.get(nid)
-                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS else None
+                # (a child's clothes, and those of somebody the Hollow holds, stay as they are: npcs._clothes_stay)
+                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS and not self.s.npcs._clothes_stay(n) else None
         except (TypeError, ValueError):
             return None
         return None
@@ -723,6 +732,8 @@ class Interact:
             n = ref[3] if len(ref) > 3 else None
             if n is None or not item:
                 continue
+            if n.d.get("android") and self.s.androids.menu.noticed(n, ref, item, way, now):
+                continue                                # (its own window: what it makes of a hand in its compartment)
             nm = _iname(item).lower()
             if not nm:
                 continue
@@ -804,6 +815,8 @@ class Interact:
 
     def inv_op(self, conn, msg):
         op = msg.get("op")
+        if getattr(self.s, "androids", None) is not None and self.s.androids.menu.inv_op(conn, msg):
+            return                                      # a part on or off somebody made of them (androids/menu.py)
         tile = self._open_tile() if op in ("xfer", "quick", "drop_ref") else None
         was = [dict(it) if it else None for it in tile["inv"]] if tile is not None else None
         vault = tile is not None and self._vault("offer")
@@ -906,6 +919,18 @@ class Interact:
         if r["out"].startswith("cloth:"):
             q = int(round(clamp(3.6 - skill_v * 3.2 + rng.uniform(-0.5, 0.5), 1, 5)))
             return C.garment(r["out"].split(":", 1)[1], rng, q)
+        if r["out"] in WG.BASE_KEYS:
+            # a weapon of the arsenal: of the makers of the town it is made in, as fine as the crafter's skill
+            p = self.s.player
+            t = self.s.townreg.town_at(p.pos[0], p.pos[2])
+            culture = (t or {}).get("culture", "hearth")
+            tech = float(self.s.townreg.tech_of(t)) if t else 0.5
+            ak = WG.BASE_KEYS[r["out"]]
+            makers = {f: w for f, w in WG.culture_makers(culture).items() if ak in WG.FACTIONS[f]["arch"]}
+            fk = WG._wpick(rng, makers) if makers else None
+            if fk is None:
+                fk = next((f for f, F in WG.FACTIONS.items() if ak in F["arch"] and f != "hollow"), "oldworld")
+            return WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=tech, luck=clamp(skill_v * 0.9 - 0.1, 0.0, 1.0))
         inst = I.make(r["out"], r["n"])
         if "writes" in r["tags"] or r["out"] in ("book", "note", "letter", "newspaper"):
             if text:
@@ -1522,8 +1547,13 @@ class Interact:
         if now < p.next_attack or not p.body.alive or p.sleeping:
             return
         held = p.held()
+        if WG.spec(held) is not None:
+            return self._attack_arsenal(conn, msg, held, now)
         d = I.get(held["k"]) if held else None
         wpn = (d or {}).get("weapon") or {}
+        if not wpn and msg.get("id") and getattr(self.s, "androids", None) is not None and self.s.androids.boot(msg["id"], now):
+            p.next_attack = now + 0.55                  # (nothing in hand to hit with, and it is a head on the ground: the boot)
+            return
         ranged = wpn.get("skill") in ("firearm", "bow") or "firearm" in (d or {}).get("tags", [])
         if ranged:
             ammo = wpn.get("ammo")
@@ -1565,6 +1595,125 @@ class Interact:
             if held["d"] <= 0:
                 self._take_held(held)
                 self._notify(conn, "item", "Your %s breaks." % d["name"])
+        self.s.push_inventory(conn)
+
+    def _aim_of(self, msg):
+        """Where the crosshair was on the body (the browser raycast the model): {"part", "face", "u", "v"} - or None."""
+        part = msg.get("part")
+        if part not in BODY_PARTS:
+            return None
+        try:
+            face = int(msg.get("face", 0))
+            u, v = float(msg.get("u", 0.5)), float(msg.get("v", 0.5))
+        except (TypeError, ValueError):
+            face, u, v = 0, 0.5, 0.5
+        out = {"part": part, "face": max(0, min(3, face)), "u": clamp(u, 0.0, 1.0), "v": clamp(v, 0.0, 1.0)}
+        hits = []
+        for h in (msg.get("hits") or [])[:32]:
+            try:
+                if h[0] in BODY_PARTS:
+                    hits.append((h[0], clamp(float(h[2]), 0.0, 1.0), clamp(float(h[3]), 0.0, 1.0), max(0, min(3, int(h[1])))))
+            except (TypeError, ValueError, IndexError):
+                continue
+        if hits:
+            out["hits"] = hits
+        return out
+
+    def _attack_arsenal(self, conn, msg, held, now):
+        """A shot, a burst round, a swing, a prod - with a weapon of the arsenal: its magazine (on the weapon itself: "ld"),
+        its rate of fire, its jams, its reach; the blow itself through the NPC manager (sim/npcs.py attack)."""
+        p = self.s.player
+        w = WG.spec(held)
+        st = w["st"]
+        kind = WG.ARCH.get(w.get("a"), {}).get("kind")
+        ranged = kind in ("gun", "energy")
+        p.weapon_drawn = True
+        if now < getattr(p, "reload_until", 0.0):
+            return
+        slot = p.hotbar
+        if ranged:
+            if int(held.get("ld", 0) or 0) <= 0:
+                return self.reload(conn, {"auto": True})
+            comp = self.s.npcs.player_comp(held)
+            if self.rng.random() < float(st.get("jam", 0.0)) * (1.5 - comp):
+                p.next_attack = now + 1.3
+                self._send(conn, {"t": "jam", "w": w["id"], "time": 1.3})
+                GP.opening(self.s.npcs, p.id, "jam", 1.3, self.s.clock.t)
+                self._notify(conn, "combat", "Jammed! Clearing it...")
+                return
+            held["ld"] = int(held.get("ld", 0)) - 1
+        tid = msg.get("id")
+        aim = self._aim_of(msg)
+        p.aiming = bool(msg.get("ads"))
+        cd = 1.0 / max(0.2, float(st.get("rof") or st.get("spd") or 1.0))
+        hit_someone = False
+        if tid:
+            target = self.s.npcs.combatant(tid)
+            reach = (float(st.get("rng", 40)) * 1.6 + 5.0) if ranged else (float(st.get("reach", 2.6)) + 0.8)
+            if target and math.dist(target["pos"], p.pos) <= reach:
+                self.s.npcs.attack(p, tid, aim=aim)
+                hit_someone = True
+                skill = st.get("skill", "melee")
+                p.skills[skill] = min(1.0, p.skills.get(skill, 0.15) + (0.002 if ranged else 0.004))
+        if not hit_someone and ranged:
+            eye = [p.pos[0], p.pos[1] + 1.55, p.pos[2]]
+            to = msg.get("aim") or [eye[0] - math.sin(p.yaw) * 40, eye[1] + math.sin(p.pitch) * 40, eye[2] - math.cos(p.yaw) * 40]
+            noise = float(st.get("noise", 1.0))
+            self.s.npcs.hear_noise(p.pos, noise, "gunshot" if noise > 0.45 else "twang", p.id)
+            if noise > 0.2 and isinstance(to, (list, tuple)) and len(to) == 3:
+                GP.shot(self.s.npcs, p.id, eye, to, None, self.s.clock.t)       # (whoever it went close by knows it)
+            self.s.app.broadcast({"t": "fx", "kind": "shot", "from": eye, "to": to, "hit": False, "by": p.id, "w": w["id"], "pc": w.get("pc"),
+                                  "dt": st.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": w.get("a"), "beam": bool(st.get("beam")),
+                                  "smoke": bool(st.get("smoke")), "world": True})
+        elif not hit_someone:
+            GP.swung(self.s.npcs, p.id, self.s.clock.t)
+        p.next_attack = now + max(0.05, cd * (0.92 if ranged else 1.0))
+        if held.get("d") is not None and (ranged or hit_someone):
+            held["d"] = int(held["d"]) - 1
+            if held["d"] <= 0:
+                self._take_held(held)
+                self._notify(conn, "item", "Your %s breaks." % I.name_of(held))
+                self.s.push_inventory(conn)
+                return
+        # (the magazine and the battery on the weapon itself: a light message, not the whole pack, at a minigun's rate)
+        self._send(conn, {"t": "ammo", "slot": slot, "ld": int(held.get("ld", 0) or 0), "d": held.get("d")})
+
+    def reload(self, conn, msg):
+        """Load the weapon in hand from the pack: its own ammunition, up to its magazine.  The browser plays the reload for
+        its time; nothing is fired until it is done."""
+        p = self.s.player
+        held = p.held()
+        w = WG.spec(held)
+        if w is None or not p.body.alive:
+            return
+        st = w["st"]
+        ammo = st.get("ammo")
+        if not ammo or not st.get("mag"):
+            return
+        now = self.s.tick_n / 20.0
+        if now < getattr(p, "reload_until", 0.0):
+            return
+        need = int(st["mag"]) - int(held.get("ld", 0) or 0)
+        if need <= 0:
+            if not msg.get("auto"):
+                self._notify(conn, "combat", "It's already loaded.")
+            return
+        have = p.inv.count(ammo)
+        if have <= 0:
+            self._notify(conn, "combat", "Out of %s." % WG.ammo_name(ammo))
+            p.next_attack = now + 0.4
+            self._send(conn, {"t": "dry", "w": w["id"]})
+            GP.opening(self.s.npcs, p.id, "dry", 4.0, self.s.clock.t)
+            return
+        # (a cartridge is a shot; an energy cell is several; a battery pack charges a prod to the full: weapongen.fill)
+        used, take = WG.fill(held, have)
+        p.inv.remove(ammo, used)
+        comp = self.s.npcs.player_comp(held)
+        rl = float(st.get("rl", 2.0)) * (1.25 - comp * 0.4)
+        p.reload_until = now + rl
+        p.next_attack = max(p.next_attack, now + rl)
+        self._send(conn, {"t": "reload", "k": held["k"], "n": take, "time": round(rl, 2), "w": w["id"], "ld": held["ld"], "a": w.get("a")})
+        GP.opening(self.s.npcs, p.id, "reload", rl, self.s.clock.t)
         self.s.push_inventory(conn)
 
     def _shot_fx(self, msg, wpn):
@@ -1890,6 +2039,11 @@ class Interact:
             return True
         if t == "weapon":
             p.weapon_drawn = bool(msg.get("drawn"))
+            if "ads" in msg:
+                p.aiming = bool(msg.get("ads"))
+            return True
+        if t == "reload":
+            self.reload(conn, msg)
             return True
         if t == "attack":
             self.attack(conn, msg)
@@ -1927,6 +2081,9 @@ class Interact:
 
     def on_join(self, conn):
         p = self.s.player
+        if getattr(p, "granted_shock", False):
+            p.granted_shock = False
+            self._notify(conn, "system", "A Shock Stick has turned up in your pack (with two spare batteries). Left-click to prod; R reloads its battery.")
         if p.sleeping:
             self.wake(conn)
         p.sitting = None
