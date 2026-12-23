@@ -134,7 +134,7 @@ const KIND = {
     for (let i = 0; i < (far ? 0 : 7); i++) { const z = 0.3 + i * 0.096; chitin.push(sweep([[-0.35, 0.385, z - 0.01], [-0.26, 0.429, z], [0, 0.423, z + 0.008], [0.26, 0.429, z], [0.35, 0.385, z - 0.01]], (t) => 0.02 + 0.016 * Math.sin(Math.PI * t), { radial: 5, segs: 7, q: 1 })); }
     chitin.push(sac({ r: [0.32, 0.05, 0.36], seg: 14, ring: 7, stalk: 0, sq: [0.5, 0.6], q: far ? 0.4 : 0.8 }).translate(0, 0.385, 0.59));
     for (const z of far ? [0.58] : [0.33, 0.6, 0.86]) for (const s of [-1, 1]) bone.push(ribBand([[0, 0.1, z], [s * 0.13, 0.2, z], [s * 0.27, 0.37, z - 0.03]], 0.04, { q: far ? 0.3 : 0.5, tip: 0.3, keelSide: s, up: [0, 0, 1] }));
-    // the foot bar: four ridges between two bones, at the soles of anyone from 1.50 to 1.92 m
+    // the foot bar: four ridges between two bones; the soles of a tall woman press into it, a small one's end 7 cm short
     for (let i = 0; i < 4; i++) { if (far && i % 2) continue; const y = 0.53 + i * 0.07; chitin.push(sweep([[-0.31, y + 0.02, 1.45], [-0.22, y, 1.402], [0, y - 0.01, 1.396], [0.22, y, 1.402], [0.31, y + 0.02, 1.45]], 0.03, { radial: far ? 3 : 5, segs: 9, q: 1, knot: 0.155 })); }
     for (const s of [-1, 1]) bone.push(longBone([s * 0.1, 0.13, 1.42], [s * 0.3, 0.83, 1.47], { q: far ? 0.3 : 0.5, r: 0.034, seed: 3 + s }));
     for (const [z, s] of [[-0.3, 6], [0.55, 7]]) bone.push(rootFlare([0, 0, z], [0, 1, 0], 0.06, { q: far ? 0.3 : 0.4, seed: s, spread: 2.6, h: 0.12, roots: 4 }));
