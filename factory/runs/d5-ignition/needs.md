@@ -1,25 +1,19 @@
-# WP-D5.5 ignition: what other packages' files need
+# WP-D5.5 ignition: what other packages' files need (as of factory-next edca05be)
 
 ## For everyone
-- `build()` in a kind usually has `const S = D.S`. Do not name a module constant `S`: `S[0]` is then undefined without an error, parts stand at NaN, are not drawn, and the whole scene allocates 6.8 KB a frame. No gate names the cause, and the sheet still "passes". Look at every moving part and every light from its own side.
-- `biomech.ribbonStrips.set` and `pulseStep` box numbers every frame (8 KB a frame here): write ribbons and phases in your own arrays.
-- A unit's service points turn about the ANCHOR cell, not `g.ax`. If your middle lies elsewhere, set `origin` and bring a point to within reach of `dev["stand"]`.
-- The row should list the override's verbs and effects too, or the registry's dump check is red.
-- A kind's own `service` must do the generic round as well and return True, or the chore cannot be done without chores.py.
+- Do not name a module constant `S` in a kind: `build()` has `const S = D.S`, `S[0]` is then undefined without an error, parts stand at NaN and are not drawn, and the sheet still "passes". Look at every moving part and light from its own side.
+- `biomech.ribbonStrips.set` and `pulseStep` box numbers every frame (8 KB a frame here): write ribbons and phases in your own arrays. A number worked out in the call `chain.set(...)` boxes too, but only while the chain moves: take it from a plain Array made once.
+- Read the tile's `st` once per tile into your own numbers. A long `frame()` that reads `dev.st` is slow again after each new tile.
+- Two eased numbers that multiply (an instance's colour and the material's `uI`) break the light rule together though each keeps it.
 
 ## Requests
 1. **The launch and the black start do not ask the spire.** `sentient/hollow/cantor.py` `_launch_plan`; `sentient/hollow/economy.py` `black_start`. Read in the code: charge is drawn with no test for 90 s or a heart over 130. The gallery holds only its bolt back, so a ship can be gone before the bolt is seen. Fix: ask each running gallery an optional `may_arc(H, hive, dev, now)` first; if no, try the next beat.
-2. **`hollow_where` is taken for an effect.** `tests/test_hollow_kind.py` U5 (fp/wp31r d01ac2e): 2 red for `n.d.get("hollow_where")`, a key of the person. Fix: count only names passed to the fx call.
-3. **U-E expects the bare row number.** Same file: 0.4521 for 0.5, -9.6 %, because the design's calm factor is at work. Fix: compare with the kind's `eco_units` where it has one.
-4. **N-5b's fixed count and its axis.** `tests/test_hollow_factory_client.py`: expects 40 cases, gets 44; its rule for `ax` is the mean of `sc` including y, while the server gives `ax` from `dev["spire"]`. Fix: count from the live kinds; take `ax` from the server's geometry.
-5. **`no factory kind is live yet`.** `tests/test_hollow_minds2.py`: red for every kind that goes live. Fix: drop the pin.
-6. **Mode `fear` has no scene.** `tests/test_hollow_captive_mind.py` `scen`: `ignition.fear` is "not reached"; the minds and the kind runner reach it. Fix: treat `fear` as `panic`.
-7. **`economy._fail` is missing.** `tests/test_hollow_controls_fuzz.py` S4: red on factory-next too.
-8. **"each refusal is counted".** `tests/test_hollow_safety.py`: one red more than on factory-next. I think REFUSED's 500 entries fill up with more live kinds; not proven.
-9. **One service table for two plans.** `web/js/hollow/index.js` `serviceTarget`: rows cannot vary with `g.var`. The post is right for the inner ring. For a unit working at the OUTER ring's anchor the point is off (its spire lies elsewhere from the anchor); there it should watch, not reach. Not tested in a world. Fix: let `service` be a function of dev.
-10. **Two galleries on one spire** each send `hollow_arc`; the browser draws one bolt, by the inner one. Fix if wanted: one fx a spire.
-11. **"Not shed within 6 gh of a planned launch"** (economy_minds): `economy.eff_shed` has only the doctrine's step.
-12. **The gallery tool** (`tools/hollow_devices_gallery.mjs`): no `g` on its tiles, so the outer plan is only seen through a patched copy; the review also says "no hold-to-confirm verb", though the chains are held 1.0 s.
+2. **U-E expects the bare row number.** `tests/test_hollow_kind.py`: 0.4559 for 0.5, -8.8 %, because the design's factors (0.6 + 0.4 calm, 1 - 0.5 unrest) are at work. `REACH["woman"]` with no fear does not help: the unrest share stays (-5.4 %) and U-W and G4 turn red. Fix: compare with row rate x the kind's `eco_units`. This is the one red of this kind's runner.
+3. **`kindspec` loads the mind.** `sentient/hollow/kindspec.py` l.958 imports `life.mind` for any live row whose events carry feelings, so "a clean interpreter loads nothing of the game" is red in `test_hollow_registry.py` and `test_hollow_cantor2.py` once such a kind is live (green on factory-next). Fix: a copy of the names beside MIND_SIGNS, held equal by the registry suite, as that comment already says of the others.
+4. **`economy._fail` is missing.** `tests/test_hollow_controls_fuzz.py` S4: red on factory-next too.
+5. **"each refusal is counted"** (`tests/test_hollow_safety.py`): `devices.REFUSED` holds 567 entries when it is asked, its limit is 500, so the dynamo's words go under "...". Measured. Green on factory-next, red with one live kind more. Fix: empty REFUSED before that check. Its three other reds are factory-next's.
+6. **The looms' bound hangs on the seed.** `tests/test_hollow_ground.py`, "somebody at the looms" wants 15 of 37 looks in a medium archive hive: seed 3 gives 16 on factory-next, 12 here. Over seeds 3 to 10: factory-next misses it in 5 of 8 (mean 13.6), this branch in 6 of 8 (mean 12.6).
+7. **"Not shed within 6 gh of a planned launch"** (economy_minds): `economy.eff_shed` has only the doctrine's step.
+8. **The gallery tool** (`tools/hollow_devices_gallery.mjs`): no `g` on its tiles, so the outer plan is only seen through a patched copy, and no cell for off, slack belt or strike; the review also says "no hold-to-confirm verb", though the chains are held 1.0 s.
 
-
-**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
+Solved upstream since the first list, and used here: service points per layout, one effect for several rings, N-5b, the live-kind pin, the mode `fear`, U5.

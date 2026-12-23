@@ -16,3 +16,12 @@ FAIL every feeling of an event is one the mind has (life/mind.py EMOTIONS)
 
 ignition: 1 failure(s), 0 note(s)
 ```
+
+# From the main coordinator, Dec 23, 11:45 UTC (for the next repair round; a builder still at work: before you report)
+
+1. **LESSONS 110-138** (`/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md`): go through them. 128-136 list faults that builders worked round and that are now repaired in `factory-next`: take those work-rounds out.
+2. **LESSON 137: a machine that has a person in it, not a seat with ornaments.** Raw goods in, the making in stages, the finished piece leaving, all visible without a word. A kind whose product is torque, pneuma or calm shows where it goes
+   (shaft, main or cable into the wall), moving at the true rate.
+3. **LESSON 138: the client KIND gets `out: [x, y, z]` and `in: [x, y, z]`** (model frame, metres) for the loading arms that are coming, and the tray shows its true number of pieces. Whether and how it applies to this kind: read the lesson.
+4. **Merge `factory-next` at edca05b or newer** (`--no-ff`, signed). Never 4d83f02, b7de72e or f8acb99: they do not parse.
+A verifier: points 2 and 3 are the owner's demand of today; judge the package by them too.

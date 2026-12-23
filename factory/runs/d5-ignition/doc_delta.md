@@ -8,12 +8,12 @@ New text:
 ```
 **b. 6.11 `ignition`**, added at the end of the entry. New text:
 ```
-As built: pedestals 0.64 high (the anchor's stool block is 0.625), globes of radius 0.23. A large transport hive's second ring stands round the same spire and draws no column, spire or bolt. The start at the crack moves arms and head only.
+As built: pedestals 0.64 high (the anchor's stool block is 0.625), globes of radius 0.23. A large transport hive's second ring stands round the same spire and draws no column, spire or bolt. The start at the crack moves arms and head only. One spire sends one bolt, asked of both rings (`also` names the outer anchor). Without power or switched off the belt stands and every light sinks to a quarter.
 ```
 **c. The service table, row `ignition`.** Old text: "| ignition | `belt` (Wright) -> crank @ the lower drum [0.6, 0.5, -0.75], ... |" (the whole row)
 New text:
 ```
-| ignition | every job at the Wright's post, a crank on a root of the column, [6.6, 1.08, -2.78] from the anchor: `unjam`, `restart` crank, `spark` lever, `launch`, `service` tap, else probe |
+| ignition | every job at the Wright's post, a crank on a root of the column, in the model's frame [6.5, 1.08, -1.38] (inner ring), [4.42, 1.08, 1.3] (outer, by `layoutOf`): `unjam`, `restart` crank, `spark` lever, `launch`, `service` tap, else tend |
 ```
 
 ## 2. `docs/factory-design/design/economy_minds.md`, the row for `ignition`
