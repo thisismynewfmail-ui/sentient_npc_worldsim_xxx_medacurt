@@ -954,6 +954,8 @@ if (MODE === 'all') {
       let ver = 1;
       const push = (f, occupied, st) => { ver++; for (const k of KS) W.hub.onDeviceState({ t: 'hdev_state', pos: W.at[k + ':' + f],
         tile: tileFor(k, { f, v: ver, occ: kindMeta(k).seats.map((_, s) => (occupied ? 'n_' + k + f + s : null)), st: Object.assign({}, kindMeta(k).demo.st, st) }) }); };
+      push(2, true, { gr: 0.2 });
+      W.run(12);                                                            // (growing back, and frozen, by the time it is emptied)
       r.before = count();
       push(0, true, { broken: 1 }); push(1, false, { broken: 1 }); push(2, false, { gr: 0.2 }); push(3, false, {});
       const n0 = KS.map((k) => figs(k, 0)[0]).map((F) => (F ? F.n : NaN));
