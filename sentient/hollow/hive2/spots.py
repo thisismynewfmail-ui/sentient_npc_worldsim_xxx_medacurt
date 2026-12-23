@@ -247,20 +247,21 @@ def seal_doors(h):
 
 
 def keepers_hall(h):
-    """Deck 1's quarters (Keepers, Sentinels): twelve rest niches in the west strip between the Catacomb and the column - or,
-    in a variant, behind the Paddock's west wall, beside the Drover's Ring they keep."""
+    """Deck 1's quarters (Keepers, Sentinels): twelve rest niches, each a cell past a rib - in the west strip between the
+    Catacomb and the column, two facing rows; or, in a variant, the same hall behind the Paddock's west wall, by the
+    Drover's Ring they keep: six in the west wall, four beside the way to the Paddock, two at the hall's head."""
     if h.form("keepers") == "paddock":
-        h.carve_spans("keepers_hall", box(13, 48, 20, 61, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
+        h.carve_spans("keepers_hall", box(13, 45, 20, 63, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
         h.carve_spans("keepers_link", box(20, 48, 22, 51, -14, -11), deck=1, rib=0, kind="corridor")
-        for (x, z) in [(13, z) for z in range(49, 62, 2)] + [(20, z) for z in range(53, 62, 2)]:
-            h.dev("rest", (x, -14, z), EAST if x == 13 else WEST, (x + (1 if x == 13 else -1), -14, z), "keepers_hall", 1)
-        return
-    h.carve_spans("keepers_hall", box(13, 3, 20, 21, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
-    h.carve_spans("keepers_link", box(15, 21, 18, 28, -14, -11), deck=1, rib=0, kind="corridor")
-    for i in range(12):
-        x = 13 if i < 6 else 20
-        z = 4 + 3 * (i % 6)
-        h.dev("rest", (x, -14, z), EAST if x == 13 else WEST, (x + (1 if x == 13 else -1), -14, z), "keepers_hall", 1)
+        spots = [(13, z, EAST) for z in range(46, 62, 3)] + [(20, z, WEST) for z in (46, 55, 58, 61)] + \
+                [(x, 63, NORTH) for x in (15, 18)]
+    else:
+        h.carve_spans("keepers_hall", box(13, 3, 20, 21, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
+        h.carve_spans("keepers_link", box(15, 21, 18, 28, -14, -11), deck=1, rib=0, kind="corridor")
+        spots = [(13, z, EAST) for z in range(4, 20, 3)] + [(20, z, WEST) for z in range(4, 20, 3)]
+    for (x, z, f) in spots:
+        dx, dz = B.DIRS[f]
+        h.dev("rest", (x, -14, z), f, (x + dx, -14, z + dz), "keepers_hall", 1)
 
 
 def ring_alcoves(h, deck):

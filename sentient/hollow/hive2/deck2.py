@@ -58,7 +58,7 @@ def sanguine(h):
     """The Sanguine Hall (first plan: east): Harvest Frames over the belt (x 74) facing west, the Keepers' lane behind them,
     Haem Orreries in a row under a catwalk (feet -20) along the west wall; the Mill Gallery and the Lower Ward behind the
     lane; the aliens' Mending Hall to the north (small hives: spinnerets and bellows in the hall itself)."""
-    v, s = h.place("sanguine")
+    v, s = h.place("sanguine", "sanguine_catwalk")
     h.ways["sanguine"] = s.cells((60, 29), (46, 29))
     cap_frame, cap_orrery = h.capn("frame"), h.capn("orrery")
     nslot = max(cap_frame, (cap_orrery * 4 + 2) // 3)
@@ -124,11 +124,11 @@ def sanguine(h):
     form = h.form("sanguine", "behind")
     if form == "ends":
         # (where the land leaves no room behind the lane: the ward off the hall's north end, the gallery off its south end,
-        # the Mending Hall beside the hall's spoke)
+        # the Mending Hall in the inner quadrant beside the hall's spoke, between the relay and the Long Throat)
         gal, ward = v.at(0, -13, z1 + 3 - 12), v.at(0, -13, 5 - 44)
         gal_door, ward_door = box(68, z1, 71, z1 + 3, F2, F2 + 3), box(68, 5, 71, 8, F2, F2 + 3)
-        q = h.frames["mending_hall"] = h.at(h.var.sector["sanguine"] + 1)
-        h.ways["ichor"] = ward.cells((82, 36)) + v.cells((70, 6), (76, 20)) + s.cells((60, 29), (42, 29)) + q.cells((25, 16), (17, 17))
+        q = h.frames["mending_hall"] = h.at(h.var.sector["sanguine"] + 1).at(0, -52, 16)
+        h.ways["ichor"] = ward.cells((82, 36)) + v.cells((70, 6), (76, 20)) + s.cells((60, 29), (42, 29)) + q.cells((78, 0), (69, 1))
         h.ways["plasma"] = gal.cells((82, 18)) + v.cells((70, z1 + 1), (70, z1 - 4))
     else:
         # (behind the lane; changed over: the ward to the north, the gallery to the south)
@@ -160,23 +160,16 @@ def sanguine(h):
 
 def mending(h, v):
     """The aliens' Mending Hall (ten rest niches: deck 2's quarters): off the Sanguine Hall's north end - or, where that end
-    holds the Lower Ward, in the inner quadrant beside the hall's spoke."""
+    holds the Lower Ward, the same hall in the inner quadrant beside the hall's spoke, its door in its end."""
     q = h.frames.get("mending_hall")
-    if q is not None:
-        q.carve_spans("mending_hall", box(12, 12, 22, 21, F2, F2 + 4), deck=2, rib=3, flesh=200, kind="quarters")
-        q.carve_spans("mending_door", box(22, 15, 28, 18, F2, F2 + 3), deck=2, rib=0, kind="corridor")
-        for i in range(10):
-            x = 13 + 2 * (i % 5)
-            z = 12 if i < 5 else 21
-            q.dev("rest", (x, F2, z), SOUTH if z == 12 else NORTH, (x, F2, z + (1 if z == 12 else -1)), "mending_hall", 2)
-        return
-    h.frames["mending_hall"] = v
-    v.carve_spans("mending_hall", box(64, -4, 77, 5, F2, F2 + 4), deck=2, rib=3, flesh=200, kind="quarters")
-    v.carve_spans("mending_door", box(68, 5, 71, 8, F2, F2 + 3), deck=2, rib=0, kind="corridor")
+    m = h.frames["mending_hall"] = v if q is None else q
+    door = box(68, 5, 71, 8, F2, F2 + 3) if q is None else box(77, -1, 80, 2, F2, F2 + 3)
+    m.carve_spans("mending_hall", box(64, -4, 77, 5, F2, F2 + 4), deck=2, rib=3, flesh=200, kind="quarters")
+    m.carve_spans("mending_door", door, deck=2, rib=0, kind="corridor")
     for i in range(10):
         x = 65 + (i % 5) * 3
         z = -3 if i < 5 else 4
-        v.dev("rest", (x, F2, z), SOUTH if z < 0 else NORTH, (x, F2, z + (1 if z < 0 else -1)), "mending_hall", 2)
+        m.dev("rest", (x, F2, z), SOUTH if z < 0 else NORTH, (x, F2, z + (1 if z < 0 else -1)), "mending_hall", 2)
 
 
 # --------------------------------------------------------------------------------------------------- the Recovery Wing

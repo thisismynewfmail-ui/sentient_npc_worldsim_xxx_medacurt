@@ -25,10 +25,11 @@ GROUPS2 = {"S": "sanguine", "R": "recovery", "W": "warm", "C": "crown"}
 GROUPS3 = {"C": "coil", "N": "sleep", "G": "galley", "L": "loom"}
 HOME2, HOME3 = "SRWC", "CNGL"
 SALT = "hollow2:variant"
-# these seeds are the first plan whatever the table holds: the pinned counts and recorded plans of the test suites were made
-# with them (1234: test_hive_gen2, test_hollow_route, test_hollow_site2, the tours; 77: test_hive_gen2's second seed, the
-# plan recorded in test_hollow_decks; 7: tests/data/plan_meta_small.json, the stand-in hive's plan)
-PINNED = (1234, 77, 7)
+# these seeds are the first plan whatever the table holds: the pinned counts, the recorded plans and the tuned runs of the test
+# suites were made with them (1234: test_hive_gen2, test_hollow_route, test_hollow_site2, the tours; 77: test_hive_gen2's
+# second seed, the plan recorded in test_hollow_decks; 7: tests/data/plan_meta_small.json, the stand-in hive's plan; 3: the
+# game days of test_hollow_ground)
+PINNED = (1234, 77, 7, 3)
 
 # (group, sector) -> size -> (dx, dz): what a hall is moved by after its turn, in the plan's cells.  East: a hall whose
 # floor comes nearer the core than x 66 ends at z 42, so that the South-East Tower's corridor (z 44..48) stays behind its

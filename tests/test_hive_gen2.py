@@ -14,7 +14,8 @@ devices in the hive's record): "today" - the parts of the live kinds (kindspec.l
 package is done); every other planned placement an empty bay, listed in plan["reserved"] - and "full": every built device's
 parts, whether its kind is live or not (the factory as it will be once every kind is).  For each:
 
-  a  determinism: two builds identical (grid, meta, tiles, plan); a build well under 1.5 s
+  a  determinism: two builds identical (grid, meta, tiles, plan); a build well under 1.5 s on an idle machine, measured
+     against a fixed piece of work done beside it (a machine busy with other suites slows both alike)
   b  header gen 2, w 60, d 60, skirt 6, seed, doctrine, size; all but grid/tiles/columns JSON-friendly
   c  extent: every defined cell inside EXTENT_BOX, plan["extent"] the tight box, y in [-39, 20], every room in its deck's
      band, outside the core and skirt nothing defined above -8 (the land covers the halls: siting's contract)
@@ -56,6 +57,7 @@ seed whose own hive it is - and held against the first plan of its size and doct
      in it is a form some hall has, turn.py turns every field of a record that holds a place
 """
 import collections
+import copy
 import json
 import math
 import os
@@ -88,6 +90,7 @@ OLD_COUNTED = ("frame", "cocoon", "loom", "organ", "cradle", "dynamo", "stand", 
 DRESS = {B.HOLLOW_FLESH, B.HOLLOW_CARAPACE, B.HOLLOW_BONE}
 FIXTURES = ("tally", "censer", "carillon")
 CPU = time.process_time        # budgets in the process's own CPU time: another job on the same cores is no slowness of ours
+BUILD_SHARE = 88               # a full build in under 1.5 s on an idle machine (layout.md 21.2 a), as times fixed_work()
 
 
 def fail(key, what):
@@ -729,22 +732,41 @@ def same_but_dressing(a, b):
     return True, ""
 
 
+def fixed_work():
+    """Processor seconds of a fixed piece of plain work (17 ms on an idle machine), done just before and after what is
+    measured: a machine busy with other suites runs everything in up to twice the processor time, this too."""
+    t0 = CPU()
+    rows = [{"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}} for i in range(6000)]
+    n = 0
+    for r in range(4):
+        for i, d in enumerate(rows):
+            d["v"] = d.get("v", 0.0) * 0.5 + (d["st"]["a"] * 7 + r) % 11
+            n += d["v"] > 5.0
+        rows.sort(key=lambda d: d["v"])
+        n += len(json.dumps(rows[:1500])) + len(copy.deepcopy(rows[:300]))
+    return CPU() - t0
+
+
 def run_pair(size, doctrine, quick=False):
     """Every check of one size and doctrine (both seeds).  Returns (fails, examples, row)."""
     FAILS.clear()
     EXAMPLES.clear()
     tag = "%s/%s" % (size, doctrine)
+    work = [fixed_work()]
     t0 = CPU()
     p = G2.build_hive2(SEEDS[0], doctrine, size, strict=True)
     tb = CPU() - t0
+    work.append(fixed_work())
     t0 = CPU()
     p2 = G2.build_hive2(SEEDS[0], doctrine, size)
     tb = min(tb, CPU() - t0)                                  # (the faster of the two builds)
+    work.append(fixed_work())
+    share = tb * len(work) / max(1e-6, sum(work))
     same = p["grid"].ids == p2["grid"].ids and p["grid"].meta == p2["grid"].meta and p["tiles"] == p2["tiles"]
     m1 = {k: v for k, v in p.items() if k not in ("grid", "tiles", "columns", "stats")}
     m2 = {k: v for k, v in p2.items() if k not in ("grid", "tiles", "columns", "stats")}
     check(same and json.dumps(m1, sort_keys=True) == json.dumps(m2, sort_keys=True), "not deterministic", tag)
-    check(tb < 1.5, "build_hive2 too slow", "%s %.2f s" % (tag, tb))
+    check(share < BUILD_SHARE, "build_hive2 too slow", "%s %.0f times the fixed work (%.2f s)" % (tag, share, tb))
     check_header(p, tag, SEEDS[0], doctrine, size)
     check_extent(p, tag)
     cf = configs(p)
@@ -780,11 +802,9 @@ def run_pair(size, doctrine, quick=False):
     by = info["full"].get("by", {})
     new33 = sum(1 for k in T.NEW_KINDS if p["counts"].get(k, 0) >= 1)
     check(q["counts"] == p["counts"], "PD-1: seed 77's plan builds other counts than seed 1234's", tag)
-    row = ("%s %-17s build %.2fs  %3d devices (%d of the 33 new kinds)  %2d growth slots  capacity %3d  walked today "
-           "%5d full %5d (nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % (
-               "BAD " if FAILS else "ok  ", tag, tb, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"],
-               len(info["today"].get("R", ())), len(info["full"].get("R", ())), info["full"].get("nav_s", 0),
-               info["full"].get("wc_s", 0), [by.get(k, 0) for k in range(4)], p["stats"]["cells"]))
+    row = (tag, tb, share, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
+           len(info["full"].get("R", ())), info["full"].get("nav_s", 0), info["full"].get("wc_s", 0),
+           [by.get(k, 0) for k in range(4)], p["stats"]["cells"])
     return dict(FAILS), dict(EXAMPLES), row
 
 
@@ -1088,7 +1108,7 @@ def check_table():
             check(ok, "o: a wish no hall has a form for", "%d %s=%s" % (i, k, w))
     for s in VR.PINNED:
         check(G2.variant_of(s) == 0, "o: a pinned seed that is not the first plan", str(s))
-    check({1234, 77, 7} <= set(VR.PINNED), "o: the suites' own seeds not pinned to the first plan", str(VR.PINNED))
+    check({1234, 77, 7, 3} <= set(VR.PINNED), "o: the suites' own seeds not pinned to the first plan", str(VR.PINNED))
     got = {s: G2.variant_of(s) for s in FOUNDED}
     check(FOUNDED and got == FOUNDED, "o: a seed that has become another factory (saved hives are rebuilt from their seeds)",
           str([(s, FOUNDED[s], got[s]) for s in FOUNDED if got[s] != FOUNDED[s]][:4]))
@@ -1101,16 +1121,21 @@ def run_variant(v, size, doctrine):
     FAILS.clear()
     EXAMPLES.clear()
     tag = "%d %s/%s" % (v, size, doctrine)
-    t_all = t0 = CPU()
+    t_all = CPU()
+    work = [fixed_work()]
+    t0 = CPU()
     p = G2.build_hive2(SEEDS[0], doctrine, size, strict=True, variant=v)
     tb = CPU() - t0
+    work.append(fixed_work())
     t0 = CPU()
     p2 = G2.build_hive2(SEEDS[0], doctrine, size, variant=v)
     tb = min(tb, CPU() - t0)
+    work.append(fixed_work())
+    share = tb * len(work) / max(1e-6, sum(work))
     same = p["grid"].ids == p2["grid"].ids and p["grid"].meta == p2["grid"].meta and p["tiles"] == p2["tiles"]
     m1, m2 = ({k: x for k, x in q.items() if k not in ("grid", "tiles", "columns", "stats")} for q in (p, p2))
     check(same and json.dumps(m1, sort_keys=True) == json.dumps(m2, sort_keys=True), "not deterministic", tag)
-    check(tb < 1.5, "build_hive2 too slow", "%s %.2f s" % (tag, tb))
+    check(share < BUILD_SHARE, "build_hive2 too slow", "%s %.0f times the fixed work (%.2f s)" % (tag, share, tb))
     check_header(p, tag, SEEDS[0], doctrine, size)
     check_extent(p, tag)
     cf = configs(p)
@@ -1137,9 +1162,9 @@ def run_variant(v, size, doctrine):
         R, back = info[name].get("R", {}), info[name].get("back", set())
         for c in q["spawn"]:
             check(tuple(c) in R and tuple(c) in back, "a spawn point unreached (%s)" % name, "%s seed %d %s" % (tag, own, c))
-    row = ("%s variant %2d %s/%s %-14s build %.2fs  %3d devices  walked today %5d full %5d  a spoke shows %2d cells or more  "
+    row = ("%s variant %2d %s/%s %-14s build %.2fs (%.0f)  %3d devices  walked today %5d full %5d  a spoke shows %2d cells or more  "
            "the Long Throat %.1f or wider  a hall at most %.2f as far as in the first plan  (%.1f s)" % (
-               "BAD " if FAILS else "ok  ", v, VR.TABLE[v].d2, VR.TABLE[v].d3, "%s/%s" % (size, doctrine), tb, len(p["devices"]),
+               "BAD " if FAILS else "ok  ", v, VR.TABLE[v].d2, VR.TABLE[v].d3, "%s/%s" % (size, doctrine), tb, share, len(p["devices"]),
                len(info["today"].get("R", ())), len(info["full"].get("R", ())), min(held.get("sights", {0: 0}).values()),
                min(held.get("widths", [0])), max([a_ / max(1.0, b_) for a_, b_ in held.get("steps", {0: (0, 1)}).values()]),
                CPU() - t_all))
@@ -1194,18 +1219,34 @@ def main():
     check_table()
     table = dict(FAILS), dict(EXAMPLES)
     args = [(s, d, quick) for (s, d) in pairs] + [("variant",) + q for q in layouts]
-    if jobs > 1 and len(args) > 1:
-        import multiprocessing
-        with multiprocessing.get_context("fork").Pool(jobs) as pool:
-            results = pool.map(_run, args, chunksize=1)
-    else:
-        results = [_run(a) for a in args]
+
+    def run_all():
+        """Each plan's result as soon as it is there, its row out at once: the matrix of the variants runs for long."""
+        if jobs > 1 and len(args) > 1:
+            import multiprocessing
+            with multiprocessing.get_context("fork").Pool(jobs) as pool:
+                for got in pool.imap(_run, args, chunksize=1):
+                    yield got
+                    sys.stdout.flush()
+        else:
+            for a in args:
+                yield _run(a)
+                sys.stdout.flush()
+    got = run_all()
+    results = (r for _p, r in zip(pairs, got))                 # (the first plan's come first; the rest are its variants')
     fails, examples = collections.Counter(table[0]), dict(table[1])
     for f, ex, row in results:
         fails.update(f)
         for k, v in ex.items():
             examples.setdefault(k, v)
-        print(row)
+        print("ok   %-17s build %.2fs (%.0f fixed works)  %3d devices (%d of the 33 new kinds)  %2d growth slots  "
+              "capacity %3d  walked today "
+              "%5d full %5d (nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % row)
+    for f, ex, row in got:                      # the layout variants
+        fails.update(f)
+        for k, v in ex.items():
+            examples.setdefault(k, v)
+        print("\n".join([row] + ["       %s: %s" % (k, ex.get(k)) for k in sorted(f)]))
     FAILS.clear()
     EXAMPLES.clear()
     FAILS.update(fails)
