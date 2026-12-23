@@ -17,7 +17,9 @@ A unit whose governor has burnt out does the same work, or doesn't; it reads the
   Chore       a duty being done: a walk, a pair of hands, the world changed by it.  What it carries is in its own inventory (flagged with
               the place it belongs to): whatever interrupts, nothing is lost, and what is still in its arms is the next thing to see to
   orders      "could you sweep up?" - asked, weighed, promised or refused (`heard`, `willing`)
-  assign      told to keep a place: what that makes of it
+  assign      told to keep a place, or what it is to be there: what that makes of it
+  heart       the way it is done: one that belongs to whoever gave it the work, and would rather not, does it all the same - and it shows
+              (bond.py grudge: slower, a stop in the middle, a look at the door, a word under its breath)
 """
 import math
 import random
@@ -34,6 +36,8 @@ from . import lines as X
 from . import livery as AL
 from . import persona as AP
 from . import places as PL
+from . import station as ST
+from . import bond as BD
 
 
 def M(ctx):
@@ -187,8 +191,20 @@ def weigh(n, d, need, base, dist, now, tg=None):
     low = 1.0 - 0.3 * min(1.0, m.emotions.get("sadness", 0.0) + m.emotions.get("grief", 0.0)) - (0.35 if n.body.charge < 0.2 else 0.0)
     if n.ad["cls"] == "nandroid" and d.kind == "heavy":
         low *= 0.62                                          # (made for better things, and knows it)
-    u = want * base * me * bound * ab * habit(n, d.key) * fresh * max(0.3, low) / (1.0 + dist / 32.0)
-    why = [("it wants doing", want), ("the work here", base), ("who I am", me), ("wanting to" if d.own else "how I'm bound", bound), ("what I'm used to", habit(n, d.key)), ("my hands", ab)]
+    # what it makes of being put to that (station.py): proud of it, it goes looking for it; ashamed of it, it finds something else to do
+    # first - as far as whoever it belongs to leaves it the choice
+    f = ST.felt(n, "d:" + d.key)[0] if not d.own else 0.0
+    face = 1.0 + (0.3 * f if f > 0 else 0.34 * f * (1.0 - 0.6 * gov))
+    b = BD.mine(n)
+    if b is not None:
+        slack = n.__dict__.get("_slack", 0.0)                # (nobody watching: the idle and the sore take their time about it)
+        face *= 1.0 + 0.7 * slack if d.own else 1.0 - 0.22 * slack
+        if not d.own:
+            bound = max(bound, 0.72)                         # (it is theirs, and this is what it is for)
+    u = want * base * me * bound * ab * habit(n, d.key) * fresh * max(0.3, low) * face / (1.0 + dist / 32.0)
+    why = [("it wants doing", want), ("the work here", base), ("who I am", me), ("wanting to" if d.own else "whose I am" if b is not None else "how I'm bound", bound), ("what I'm used to", habit(n, d.key)), ("my hands", ab)]
+    if abs(f) > 0.25:
+        why.append(("proud to" if f > 0 else "ashamed to, and told to", 1.0 + abs(f) * 0.6))
     was = ad.get("was")
     if was and was[0] == d.key and now - was[2] < 420.0:
         k = 0.42 * math.exp(-(now - was[2]) / 200.0) * (1.0 if (tg or {}).get("id") == was[1] else 0.6)
@@ -223,6 +239,8 @@ def weighed(n, ctx, now, k=None):
         if post:
             pl.role = role or pl.role
         tab = dict(EVERY, **WORK.get(role, {})) if role else dict(WORK[None])
+        if not role and BD.kept(n, ctx) and not n.d.get("party"):
+            tab = {k: 0.8 * v for k, v in dict(EVERY, **WORK["maid"]).items()}       # (whoever's it is did not say: a house wants keeping, then)
         asked = {}
         for o in n.ad.get("orders") or ():
             tab[o["d"]] = max(tab.get(o["d"], 0.0), 0.8)
@@ -257,6 +275,9 @@ def candidates(br, ctx, n, out, add, sch):
     if n.d.get("pod") or n.ad.get("role") == "sale":
         return
     pal = n.d.get("party")
+    if BD.mine(n) is not None:
+        tg = n.tags
+        n._slack = 0.0 if BD.watched(n, ctx) else clamp(0.25 + tg.get("lazy", 0) * 0.6 + tg.get("rebellious", 0) * 0.4 + 0.4 * n.ad["bond"]["sore"] - temper(n).get("conscientiousness", 0.5) * 0.7)
     if pal and (now - getattr(n, "_still", now) < 0 or not _idle_beside(n, ctx, now)):
         return
     for u, d, tg, why in weighed(n, ctx, now, 4):
@@ -553,12 +574,13 @@ class Chore(Flow):
             return False
         tp = temper(n)
         self.keen = clamp(tp.get("conscientiousness", 0.5) * 0.7 + tp.get("neuroticism", 0.5) * 0.3)
-        self.pace = clamp(0.55 + 0.6 * able(n, self.du), 0.4, 1.4)
+        self.grudge, self.way = BD.grudge(n, ctx, self.du.key, now) if not self.du.own else (0.0, None)
+        self.pace = clamp(0.55 + 0.6 * able(n, self.du), 0.4, 1.4) * (BD.pace(n, ctx, self.grudge, self.du.key) if self.grudge > 0.05 else 1.0)
         self.did, self.quiet, self.rest, self.pushed = 0, 0.0, 0.0, 0.0
         self.now0 = now
         was = n.ad.get("was")
         self.back = bool(was and was[0] == self.du.key and now - was[2] < 420.0)
-        self.gen = self.du.run(self, self.tg)
+        self.gen = self._heart(self.du.run(self, self.tg)) if self.grudge > 0.22 else self.du.run(self, self.tg)
         try:
             next(self.gen)
         except StopIteration:
@@ -571,6 +593,58 @@ class Chore(Flow):
         if self.back and random.random() < 0.55:
             self.say("resume", 1.0, what=self.du.label)
         return True
+
+    # ---- against its will, and all the same
+    LOOKS = {"home": ("idle", "look_out"), "shame": ("look_down", None), "fear": ("look_around", None), "sulk": ("idle", "arms_crossed"), "cold": ("idle", None)}
+
+    def _heart(self, gen):
+        """The duty as somebody does it who would rather not: a moment before it, stops in the middle of it, a word when it is done."""
+        n, ctx, g, way = self.n, self.ctx, self.grudge, self.way
+        n.ad["gr"] = [round(g, 2), way]                       # (how it carries itself meanwhile: hooks.snapshot, moves.js)
+        try:
+            for _ in range(int((0.5 + 2.2 * g * random.random()) / 0.05)):
+                n.vel[0] = n.vel[2] = 0.0
+                n.anim, n.pose = "idle", None
+                yield
+            if BD.near_owner(n, ctx, 11.0) or random.random() < 0.3:
+                self.say("g_" + way, 0.3 + 0.4 * g)
+            until = self.t + random.uniform(9.0, 20.0) / (0.5 + g)
+            for _ in gen:
+                yield
+                if self.t > until:
+                    until = self.t + random.uniform(12.0, 26.0) / (0.5 + g)
+                    yield from self._stop_short(way, g)
+            if self.did and random.random() < 0.35 * g + 0.1:
+                self.say("g_" + way, 0.5)
+            if self.did:
+                BD.spite(n, ctx, ctx.now())
+        finally:
+            gen.close()
+            n.ad.pop("gr", None)
+
+    def _stop_short(self, way, g):
+        """A hand still in the middle of it, looking at something that is not here."""
+        n, ctx = self.n, self.ctx
+        anim, pose = self.LOOKS.get(way, ("idle", None))
+        to = None
+        if way == "home":
+            L = [s for s in self.pl.of("door") if math.dist(s["p"], n.pos) < 14.0]
+            to = min(L, key=lambda s: math.dist(s["p"], n.pos))["p"] if L else None
+            pose = None
+        elif way in ("fear", "sulk"):
+            to = ctx.entity_pos(n.ad.get("own"))
+        held = n.held
+        t, secs = 0.0, random.uniform(1.4, 3.4) * (0.5 + g)
+        while t < secs:
+            n.vel[0] = n.vel[2] = 0.0
+            n.anim, n.pose, n.held = anim, pose if n.body.hands() == 2 else None, held
+            if to is not None and math.dist(to, n.pos) < 20.0:
+                n.look, n.look_t = ("pos", (to[0] + (0.5 if isinstance(to[0], int) else 0.0), to[1] + 1.2, to[2] + (0.5 if isinstance(to[2], int) else 0.0))), ctx.now()
+            t += self.dt
+            yield
+        n.pose = None
+        if random.random() < 0.3 * g:
+            self.say("g_" + way, 0.6)
 
     def step(self, n, ctx, dt):
         self.t += dt
@@ -689,7 +763,8 @@ class Chore(Flow):
         frail = {"plate": 1.0, "glass_goblet": 1.25, "glass_bottle": 0.8, "book": 0.35, "cloth_linen": 0.1}.get(it["k"], 0.12)
         b = n.body
         strong = max(0.0, b.strength() - 0.62) * 0.3 if n.ad["cls"] != "labor" else max(0.0, b.strength() - 0.9) * 0.2
-        p = frail * (0.004 + strong * clamp(1.2 - b.dexterity()) + b.glitch * 0.3 + max(0.0, 0.42 - b.dexterity()) * 0.2)
+        nerves = 0.03 * getattr(self, "grudge", 0.0) if getattr(self, "way", None) == "fear" and BD.watched(n, ctx) else 0.0       # (hands that shake: somebody is standing over them)
+        p = frail * (0.004 + nerves + strong * clamp(1.2 - b.dexterity()) + b.glitch * 0.3 + max(0.0, 0.42 - b.dexterity()) * 0.2)
         if random.random() > p:
             return False
         now, nm = ctx.now(), thing(it)
@@ -1795,7 +1870,8 @@ def _o_draw(c, tg):
     c.say("o_draw", 0.5)
     yield from c.act("write", random.uniform(10.0, 18.0), at=tg["p"], held="quill")
     if None in n.inv.slots and sum(1 for it in n.inv.slots if it and it.get("art")) < 5:
-        what = random.choice(SUBJECTS)
+        b = BD.mine(n)
+        what = random.choice(SUBJECTS) if b is None or b.get("life", 0) < 0 or random.random() > 0.3 + 0.6 * b["sore"] else "%s, from memory" % b["fromw"]
         n.inv.slots[n.inv.slots.index(None)] = I.make("paper", 1, name="Drawing of %s" % what, text="A drawing of %s, by %s. The line does not shake." % (what, n.d["first"]), art=1, author=n.name)
         n.inv._touch()
         n.mind.feel("pride", 0.3, None, "I made something nobody asked for", None, ctx.now())
@@ -1887,8 +1963,8 @@ def role_for(ctx, pl):
     return "guard"
 
 
-def assign(n, ctx, by, now):
-    """Told to keep a place: its post is where it stands, and what the place is makes what it is for."""
+def assign(n, ctx, by, now, role=None, quiet=False):
+    """Told to keep a place: its post is where it stands, and what the place is makes what it is for - or it is told that too (`role`)."""
     from . import maker as MK
     ad = n.ad
     ad["post"] = [round(v, 2) for v in n.pos] + [round(n.yaw, 2)]
@@ -1898,16 +1974,33 @@ def assign(n, ctx, by, now):
     n.d["job"] = {"key": e["key"], "store": e.get("store")} if e is not None else None
     pl = M(ctx).places.of(n)
     pl.fresh(now)
-    role = role_for(ctx, pl)
+    role = role if role and role in WORK else role_for(ctx, pl)
     ad["role"], pl.role = role, role
     n.d["profession"] = MK.ROLES[role][0] or n.d.get("profession")
     ad["was"], ad["orders"] = None, []
     n._pulls = None
+    n.d.pop("follow_commit", None)
+    br = ctx.brains.get(n.id)
+    if br is not None and br.current is not None and br.current.name in ("follow", "idle", "wander"):
+        br.finish(ctx, interrupted=True)                       # (no more trailing after anybody: there is work)
+        n.next_think = min(getattr(n, "next_think", now), now + 1.2)
     todo = len([1 for r in weighed(n, ctx, now) if not r[1].own])
-    AP.say(ctx, n, "posted", force=True, **fill(place=pl.name(), count2=max(todo, 2)))
+    v, _, why = BD.role_feel(n, role)
+    if quiet:
+        return role
+    if BD.mine(n) is not None and BD.grudge(n, ctx, None, now)[0] > 0.3 and v < 0.3 or abs(v) > 0.3:
+        AP.say(ctx, n, "job_proud" if v > 0.3 else "job_low" if v < -0.12 else "job_fine", force=True, **fill(place=pl.name()))
+    else:
+        AP.say(ctx, n, "posted", force=True, **fill(place=pl.name(), count2=max(todo, 2)))
     AP.hist(n, now, "given %s to keep%s" % (pl.name(), " by %s" % ctx.name_of(by) if by else ""))
-    n.mind.feel("pride", 0.3, by, "I have a place to look after", None, now)
-    n.mind.remember(now, "assigned", "%s gave me %s to look after" % (ctx.name_of(by) if by else "somebody", pl.name()), by, [round(v) for v in n.pos], 0.4, 0.7, tags=["android", "work"])
+    if v > -0.1:
+        n.mind.feel("pride", 0.3 + 0.4 * max(0.0, v), by, "I have a place to look after", None, now)
+    else:
+        n.mind.feel("embarrassment", min(0.7, -v * (0.4 + AP.VANITY.get(ad["cls"], 0.3))), by, "%s" % why, None, now)
+    if v:
+        BD.treated(n, by, 0.08 * v, now, "given work")
+    n.mind.remember(now, "assigned", "%s gave me %s to look after%s" % (ctx.name_of(by) if by else "somebody", pl.name(), ": %s" % why if abs(v) > 0.2 else ""), by, [round(q) for q in n.pos], clamp(0.3 + v * 0.6, -0.7, 0.8), 0.7,
+                    tags=["android", "work"])
     return role
 
 
@@ -1960,6 +2053,8 @@ def willing(n, ctx, who, key):
         - 0.35 * n.tags.get("rebellious", 0) * (1.0 - gov) - (0.18 if n.ad["cls"] == "nandroid" and d.kind == "heavy" else 0.0) - (0.25 if n.body.charge < 0.15 else 0.0)
     if heart > 0.36:
         return "yes"
+    if own and BD.mine(n) is not None and gov > 0.03:
+        return "gov"                                          # (it is theirs: it does what it is given.  How is another matter)
     must = (0.95 * gov if own else 0.4 * gov if ad.get("own") is None or str(ad.get("own")).startswith(("town:", "shop:")) else 0.12 * gov)
     return "gov" if heart + must > 0.46 else "no"
 
@@ -2013,6 +2108,7 @@ def heard(n, ctx, who, text, now):
                 ctx.brains[n.id].finish(ctx, interrupted=True)
             n._pulls = None
         n.mind.feel("gratitude", 0.4, who, "%s told me to rest" % ctx.name_of(who), None, now)
+        BD.treated(n, who, 0.03, now, "told to rest")
         return {"say": ln("r_rest"), "emotion": "joy", "like": 0.06, "act": "rest"}
     if STOP.search(text or "") and (cur is not None or n.ad.get("orders")):
         n.ad["orders"] = []
@@ -2024,6 +2120,21 @@ def heard(n, ctx, who, text, now):
                 cur.pl.bad[sid] = now + 300.0
         n.ad["was"], n._pulls = None, None
         return {"say": ln("r_stop"), "emotion": None, "like": -0.01, "act": "stop"}
+    if n.ad.get("own") == who and not n.thing:
+        role = BD.asked_role(text)
+        if role:
+            p = ctx.s.player
+            if n.id in p.party:
+                p.party.remove(n.id)
+            n.d["party"] = False
+            if ctx.index.get(n.id):
+                ctx.index[n.id]["party"] = False
+            assign(n, ctx, who, now, role=role, quiet=True)
+            v = BD.role_feel(n, role)[0]
+            AP.hist(n, now, "told to be the %s" % MK_LABEL(role))
+            BD.treated(n, who, 0.08 * v, now, "given work")
+            return {"say": ln("job_proud" if v > 0.3 else "job_low" if v < -0.12 else "job_fine", place=M(ctx).places.of(n).name()), "emotion": "pride" if v > 0.3 else "embarrassment" if v < -0.12 else None,
+                    "like": 0.05 * v, "act": "assigned", "duty": role}
     pl = M(ctx).places.of(n)
     title = _titled(pl, text) if pl is not None and pl.books else None
     k = "recommend" if title else asked_for(text)
@@ -2046,14 +2157,21 @@ def heard(n, ctx, who, text, now):
         learn(n, lately, 1.09)
         v = AP.VANITY.get(n.ad["cls"], 0.3)
         n.mind.feel("joy", 0.25 + 0.35 * v, who, "%s noticed" % ctx.name_of(who), None, now)
+        BD.treated(n, who, 0.035, now, "a word of thanks")
         n.mind.feel("pride", 0.2 + 0.2 * v, who, "I did it well", None, now)
         n.mind.needs["purpose"] = min(1.0, n.mind.needs["purpose"] + 0.2)
         return {"say": ln("r_thanked"), "emotion": "joy", "like": 0.05, "act": "thanked"}
     if SCOLD.search(text or "") and lately:
         learn(n, lately, 0.92 if temper(n).get("neuroticism", 0.5) < 0.55 else 1.06)       # (the anxious do it twice as hard)
         n.mind.feel("sadness", 0.2 + 0.3 * AP.VANITY.get(n.ad["cls"], 0.3), who, "I didn't do it well enough", None, now)
+        BD.treated(n, who, -0.03, now, "told off")
         return {"say": ln("r_scolded"), "emotion": "sadness", "like": -0.05, "act": "scolded"}
     return None
+
+
+def MK_LABEL(role):
+    from . import maker as MK
+    return MK.ROLES.get(role, (None, role))[1]
 
 
 def words(n, ctx, who=None):

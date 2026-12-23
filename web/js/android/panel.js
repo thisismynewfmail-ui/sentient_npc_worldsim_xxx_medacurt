@@ -18,6 +18,9 @@ const LIMBS = ['l_arm', 'r_arm', 'l_leg', 'r_leg'];
 const WEAR = ['hat', 'face', 'jacket', 'inner_top', 'outer_top', 'inner_bottom', 'outer_bottom', 'feet_inner', 'feet_outer'];
 const WEAR_HINT = { hat: 'Hat', face: 'Face', jacket: 'Jacket', inner_top: 'Inner top', outer_top: 'Outer top', inner_bottom: 'Inner btm', outer_bottom: 'Outer btm', feet_inner: 'Socks', feet_outer: 'Shoes' };
 const pct = (v) => Math.round(clamp(v || 0) * 100);
+// what it makes of a thing (station.py): from mortified to proud, as a colour
+export const FEEL_COL = (v) => (v < -0.45 ? '#ff5a48' : v < -0.2 ? '#ff8f3e' : v < -0.06 ? '#e8c65a' : v < 0.1 ? '#8c8478' : v < 0.35 ? '#a9e27c' : '#7ff2d2');
+const feelDot = (v, word, why) => h('i', { class: 'fdot', title: titleCase(word || '') + (why ? ': ' + why : ''), style: { background: FEEL_COL(v), boxShadow: '0 0 6px ' + FEEL_COL(v) + '99' } });
 
 export const pips = (q) => h('span', { class: 'aq', title: Q_NAME[q] + ' (' + q + ' of 5)' }, [1, 2, 3, 4, 5].map((i) => h('i', { style: i <= q ? { background: Q_COL[q], boxShadow: '0 0 5px ' + Q_COL[q] + '88' } : null })));
 
@@ -116,12 +119,12 @@ export function partCard(it, box) {
 }
 
 // ======================================================================================= the window
-const ICON = { pickup: 'hand', putdown: 'hand', follow: 'party', dismiss: 'pause', post: 'home', power: 'power', claim: 'hearts', free: 'unlock' };
+const ICON = { pickup: 'hand', putdown: 'hand', follow: 'party', dismiss: 'pause', post: 'home', power: 'power', claim: 'hearts', free: 'unlock', take: 'hand' };
 const ic = (k) => icon(k);
 
 export class AndroidWindow {
   constructor(game, st) {
-    this.game = game; this.kind = 'android'; this.id = st.id; this.st = st; this.sig = {}; this.pending = []; this.tab = 'things'; this.asking = null;
+    this.game = game; this.kind = 'android'; this.id = st.id; this.st = st; this.sig = {}; this.pending = []; this.tab = (st.jobs || []).length ? 'work' : 'things'; this.asking = null;
     this.el = panel(st.name, { cls: 'and-win', style: { width: '1080px' }, icon: 'chat' });
     // ---- who it is, live
     this.canvas = h('canvas', { width: 210, height: 300, class: 'npc-live and-live' });
@@ -188,12 +191,13 @@ export class AndroidWindow {
     this._once('mood', [st.emotions, st.thought, st.rel, st.feel], () => this._mood(st));
     this._log();
     this._once('quick', [st.keeps, st.dark, st.thing, Object.values(st.parts || {}).map((p) => p && !p.own), st.activity], () => this._quick(st));
-    this._once('acts', [st.acts, st.gp], () => this._acts(st));
+    this._once('acts', [st.acts, st.gp, (st.begged || []).includes('take')], () => this._acts(st));
     this.board.update(st);
-    this._once('tabs', this.tab, () => {
-      clear(this.tabs).append(...[['things', 'Things', 'chest'], ['about', 'About ' + st.first, 'scroll']].map(([k, l, i]) => h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.sig.low = ''; this.sig.tabs = ''; this.refresh(this.st); } }, ic(i), l)));
+    if (this.tab === 'work' && !(st.jobs || []).length) { this.tab = 'things'; this.sig.low = ''; }
+    this._once('tabs', [this.tab, (st.jobs || []).length], () => {
+      clear(this.tabs).append(...[...((st.jobs || []).length ? [['work', 'Its work', 'home']] : []), ['things', 'Things', 'chest'], ['about', 'About ' + st.first, 'scroll']].map(([k, l, i]) => h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.sig.low = ''; this.sig.tabs = ''; this.refresh(this.st); } }, ic(i), l)));
     });
-    this._once('low', [this.tab, st.inv, st.outfit, st.room, inv.slots, st.story, st.hist, st.traits, st.pulls], () => (this.tab === 'things' ? this._things(st, inv) : this._story(st)));
+    this._once('low', this.tab === 'work' ? [this.tab, st.jobs, st.tasks, st.bond, st.doing, st.keeps && st.keeps.name] : [this.tab, st.inv, st.outfit, st.room, inv.slots, st.story, st.hist, st.traits, st.pulls], () => (this.tab === 'work' ? this._work(st) : this.tab === 'things' ? this._things(st, inv) : this._story(st)));
   }
 
   _chip(st) {
@@ -202,6 +206,7 @@ export class AndroidWindow {
       st.at ? ['on', 'lantern', `Fastened into a ${String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
         st.form === 'head' ? ['low', 'warn', 'Only a head'] : st.form === 'bust' ? ['low', 'warn', 'Cannot move'] : st.scared > 0.5 ? ['low', 'warn', 'Frightened'] : ['on', 'figure', titleCase(st.activity || 'standing by')];
     clear(this.chip).append(h('div', { class: 'chip ' + cls }, ic(i), h('span', {}, t)));
+    const use = st.at && !st.why && st.at.use; if (use) this.chip.appendChild(h('div', { class: 'and-use' }, feelDot(use[0], use[1], use[2]), h('span', {}, titleCase(use[1]) + (Math.abs(use[0]) > 0.06 ? ': \u201c' + use[2] + '.\u201d' : ''))));
     if (G[st.gait]) this.chip.appendChild(h('div', { class: 'chip low' }, ic('warn'), h('span', {}, G[st.gait])));
     if (st.why && st.dark_say) this.chip.appendChild(h('div', { class: 'muted and-dark' }, st.dark_say));
   }
@@ -249,10 +254,11 @@ export class AndroidWindow {
   }
 
   _acts(st) {
-    const b = clear(this.acts), by = { main: [], use: [], tend: [], plain: [] };
+    const b = clear(this.acts), by = { main: [], use: [], tend: [], plain: [], take: [] }, sure = (st.begged || []).includes('take');
     for (const [k, words, kind] of st.acts || []) (by[kind] || by.plain).push([k, words]);
     const btn = ([k, w], cls, i) => h('button', { class: 'btn ' + cls, onclick: () => this.act(k, w) }, ic(i || ICON[k] || 'gear'), w);
     for (const a of by.main) b.appendChild(btn(a, a[0] === 'pickup' || a[0] === 'putdown' ? 'primary' : ''));
+    for (const [k, w] of by.take) b.appendChild(btn([k, sure ? 'Take it anyway' : w], 'danger' + (sure ? ' armed' : '')));
     for (const a of by.use) b.appendChild(btn(a, 'on small', 'gear'));
     for (const a of by.tend) b.appendChild(btn(a, 'small', { 'tend:power_cell': 'power', 'tend:coolant': 'water', 'tend:shell_polish': 'star', 'tend:governor_shunt': 'unlock' }[a[0]] || 'heal'));
     for (const a of by.plain) b.appendChild(btn(a, 'small' + (a[0] === 'power' ? ' danger' : '')));
@@ -268,6 +274,21 @@ export class AndroidWindow {
     const i = h('input', { type: 'text', placeholder: hint, style: { flex: 1 } }), go = () => { const v = i.value.trim(); clear(this.ask); if (v) fn(v); };
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); e.stopPropagation(); });
     clear(this.ask).appendChild(h('div', { class: 'row' }, h('span', {}, label), i, h('button', { class: 'btn small primary', onclick: go }, 'Ask'))); setTimeout(() => i.focus(), 20);
+  }
+
+  // what it is here, what it is to do now - and what it makes of each of those; whose it is, and how it stands with that
+  _work(st) {
+    const b = clear(this.low), B = st.bond, now = st.doing || [];
+    b.append(h('div', { class: 'and-jobs' }, h('h3', {}, st.keeps ? 'What it is, at ' + st.keeps.name : 'What it is to be, here where it stands'),
+      h('div', { class: 'jobs' }, (st.jobs || []).map(([k, w, v, word, why, on]) => h('button', { class: 'jobb' + (on ? ' on' : ''), title: titleCase(word) + ': \u201c' + why + '.\u201d', onclick: () => this.act('job:' + k) }, feelDot(v, word, why), h('span', {}, w, h('small', { style: { color: FEEL_COL(v) } }, word)))))),
+    h('div', { class: 'and-tasks' }, h('h3', {}, 'Do this now'), h('div', { class: 'tasks' }, (st.tasks || []).map(([k, w, v, word, why, can]) => h('button', { class: 'chipb task' + (now.includes(k) ? ' on' : '') + (can ? '' : ' cant'), title: can ? titleCase(word) + ': \u201c' + why + '.\u201d' : 'Not in the shape it is in', onclick: () => { if (can) this.act('do:' + k); } }, feelDot(v, word, why), w))),
+      h('div', { class: 'muted and-hint' }, 'It does what you give it. The dot is what it makes of that. (Or tell it, in words.)')));
+    if (B) {
+      const how = { stolen: 'Taken from ' + B.from, found: 'Found in ' + B.from, bought: 'Bought', made: 'Made to order', won: 'Talked into leaving ' + B.from }[B.how] || 'Yours';
+      b.appendChild(h('div', { class: 'and-bond' }, h('h3', {}, 'Yours'), h('div', {}, how + ', ' + (B.days < 1 ? 'today' : B.days + ' day' + (B.days === 1 ? '' : 's') + ' ago') + '.'),
+        h('div', { class: 'meter', title: 'How raw being taken still is. A charge, a polish, a repair, a word of thanks and work it can be proud of all help. Time does, a little.' }, h('span', { class: 'ml' }, titleCase(B.word)), h('div', { class: 'mb' }, h('div', { style: { left: 0, width: pct(B.sore) + '%', background: '#d0604a' } })), h('span', { class: 'mv' }, pct(B.sore))),
+        h('div', { class: 'muted' }, 'It will not run from you, whether it likes it or not.')));
+    }
   }
 
   // what is in it, what is on it, what you have

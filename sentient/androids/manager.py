@@ -32,6 +32,7 @@ from . import machines as MC
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from . import bond as BD
 from .still import StillBrain
 from ..ai.brain import Brain
 
@@ -303,6 +304,7 @@ class AndroidManager:
         self.mgr.hear_noise(n.pos, 0.35, "work", by)
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "mount", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": k})
         self.counts["mounted"] += 1
+        n.ad["was_role"] = n.ad.get("role") if n.ad.get("role") in BD.X_ROLES else n.ad.get("was_role")
         self._sync(n)
         return ""
 
@@ -527,12 +529,13 @@ class AndroidManager:
         if willing is None:
             willing = n.ad.pop("willing", None) == p.id or own == p.id or AP.trusts(n, p.id)
         where = [round(v, 2) for v in n.pos]
-        AP.picked_up(mgr, n, p.id, now, willing)
+        was_at = (n.ad.get("at") or {}).get("m")
+        AP.picked_up(mgr, n, p.id, now, willing, quiet=own != p.id)
         self.unmount(n)
         p.inv.slots[slot] = inst
         n.ad["carried"] = p.id
         n.ad["c_t"] = round(now, 1)
-        self.take_over(n, p.id, own, where, inst)
+        self.take_over(n, p.id, own, where, inst, how="won" if willing and own is not None else None, was_at=was_at)
         self.settle(n)
         self.look_changed(n)
         self.s.push_inventory(conn)
@@ -545,25 +548,48 @@ class AndroidManager:
         self._sync(n)
         return True
 
-    def take_over(self, n, who, own, pos, inst=None):
-        """Whoever has it now: one that belonged to somebody else is stolen, if anybody saw; one that was nobody's is theirs."""
+    def take_over(self, n, who, own, pos, inst=None, how=None, was_at=None):
+        """Whoever has it now: one that belonged to somebody else is stolen, if anybody saw; one that was nobody's is theirs.  And
+        whichever it is, it is theirs whether it likes it or not (bond.py: what it makes of that).  how: "won", when it was asked."""
         if own == who:
             return
+        now, me = self.now(), who == self.s.player.id
         if own is None:
             n.ad["own"] = who
-            AP.hist(n, self.now(), "taken in by %s" % self.mgr.name_of(who))
+            AP.hist(n, now, "taken in by %s" % self.mgr.name_of(who))
+            if me:
+                BD.take(self, n, who, None, how or "found", now, was_at)
+                self._word_on_it(n)
+            else:
+                BD.given_up(n, who, now)
             return
-        n.ad["stolen"] = [own, round(self.now(), 1)]
+        n.ad["stolen"] = [own, round(now, 1)]
         n.ad["own"] = who
-        AP.hist(n, self.now(), "carried off by %s" % self.mgr.name_of(who))
         self.counts["taken"] += 1
+        if me:
+            BD.take(self, n, who, own, how or "stolen", now, was_at)
+            self._word_on_it(n)
+        else:
+            BD.given_up(n, who, now)
+            AP.hist(n, now, "carried off by %s" % self.mgr.name_of(who))
         if who == self.s.player.id:
             owner = own if str(own) in self.mgr.index else None
             self.mgr.witness_theft(who, owner, inst or {"k": HEAD, "n": 1, "name": n.d["first"]}, list(pos))
 
+    def _word_on_it(self, n):
+        """What it has to say about being somebody else's from now on."""
+        b = n.ad.get("bond") or {}
+        if b.get("how") in ("stolen", "found") and not n.body.unconscious:
+            AP.say(self.mgr, n, BD.said_when_taken(n) if b["how"] == "stolen" or b["sore"] < 0.2 else "taken_sore", force=True, was=b.get("fromw"), Was=str(b.get("fromw") or "").capitalize())
+
     def set_owner(self, n, own, how=None):
+        before = n.ad.get("own")
         n.ad["own"] = own
         n.ad.pop("stolen", None)
+        if own == self.s.player.id and before != own:
+            BD.take(self, n, own, before, "made" if how and how.startswith("made") else "bought" if how and "bought" in how else "found", self.now(), (n.ad.get("at") or {}).get("m"))
+        elif own != before:
+            BD.given_up(n, own, self.now())
         if own is None:
             n.ad["gov"] = min(n.ad.get("gov", .5), 0.1)
             n.mind.feel("joy", 0.9, self.s.player.id, "nobody owns me", None, self.now())

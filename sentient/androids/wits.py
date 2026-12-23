@@ -275,7 +275,9 @@ class Wits:
         if not n.thing:
             pl = self.m.places.of(n)
             if pl is not None:
-                n._peak = max(getattr(n, "_peak", 0), len(pl.spots))
+                if getattr(n, "_peak_of", None) != pl.key:
+                    n._peak_of, n._peak = pl.key, 0                       # (another place altogether)
+                n._peak = max(n._peak, len(pl.spots))
                 if n._peak >= 8 and (len(pl.spots) < n._peak * 0.3 or len(pl.holes) > 45) and PL.boxed(n.pos, pl.box, 6.0):
                     who = next((h[3] for h in reversed(list(pl.holes.values())) if h[3]), None)
                     self.meet(n, "ruin", who, n.pos, now)
@@ -351,6 +353,8 @@ class Wits:
 
     def crime(self, n, crime, culprit, victim, pos, now):
         """It saw that (npcs.py witness)."""
+        if crime == "theft" and culprit == n.ad.get("own") and now - (n.ad.get("bond") or {}).get("t", -1e9) < 3.0:
+            return                                             # (it was what was stolen: bond.py has seen to what it makes of that)
         did = {"theft": "stealing", "assault": "hurting %s", "murder": "killing %s", "kidnapping": "taking %s away", "robbery": "robbing %s"}.get(crime, "doing that")
         if "%s" in did:
             did = did % (self.mgr.name_of(victim) if victim else "somebody")

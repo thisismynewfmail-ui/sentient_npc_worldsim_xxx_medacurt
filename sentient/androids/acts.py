@@ -482,6 +482,10 @@ def candidates(br, ctx, n, out, add, sch):
             c[0] *= 0.05
         if c[1] is A.Emote and K.CLASS[ad["cls"]]["show"] < 0.3:
             c[0] *= 0.05
+        if c[1].name == "investigate" and ad.get("post") and n.profession not in ("guard", "soldier") and c[3].get("pos") and math.dist(c[3]["pos"], ad["post"][:3]) > 16.0:
+            c[0] *= 0.2                                           # (a noise three streets off is not its business: it has a place to mind)
+        if c[1].name == "investigate" and c[3].get("kind") == "thunder":
+            c[0] *= 0.1                                           # (it knows what that was)
     # --- the cell
     if b.charge < 0.42 and not n.d.get("party") or b.charge < 0.16:
         d = dock_near(ctx, n)

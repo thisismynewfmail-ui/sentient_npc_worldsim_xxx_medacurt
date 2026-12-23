@@ -1317,7 +1317,8 @@ class NPCManager:
             if getattr(self.s, "hollow", None) is not None and self.s.hollow.hives:
                 HOLLOW.seen_by(self, n, now)        # what they saw of the Hollow (hollow/town_watch.py)
             try:
-                SIT.update(self, n, now)          # where am I - can I get out - who else is here like me?
+                if not (n.d.get("android") and ANDROIDS.owned_here(self, n)):      # (one that is the player's is where it is to be)
+                    SIT.update(self, n, now)          # where am I - can I get out - who else is here like me?
             except Exception:
                 errors.report("situation awareness", who=n.id)
             self._unstick(n)

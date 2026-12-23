@@ -89,6 +89,25 @@ def own(br, ctx, n, out, add, sch):
         errors.report("an android's candidates", who=n.id)
 
 
+def bounds(br, ctx, n, out):
+    """Last of all: one that belongs to somebody does not run from them, go for them, or break out (bond.py)."""
+    from . import bond
+    try:
+        bond.bounds(n, ctx, out)
+    except Exception:
+        errors.report("whose an android is", who=n.id)
+
+
+def instead(br, ctx, n, act):
+    """...nor when something else tells it to (ai/brain.py switch): what it does in place of that, or None."""
+    from . import bond
+    try:
+        return bond.instead(n, act, ctx)
+    except Exception:
+        errors.report("whose an android is", who=n.id)
+        return act
+
+
 def human(br, ctx, n, out, add, sch):
     """What people do about the androids they see."""
     if is_android(n) or M(ctx) is None or not M(ctx).ids:
@@ -133,6 +152,8 @@ def snapshot(mgr, n, o):
         a["h"] = round(b.heat, 2)
     if ad.get("wired"):
         a["w"] = 1
+    if ad.get("gr"):
+        a["gr"] = ad["gr"]                             # (how far against its will, and in what way: bond.py)
     pod = n.d.get("pod")
     if pod:
         a["pod"] = 1
@@ -191,6 +212,16 @@ def after_hit(mgr, tid, res, by, now):
     elif not any(e.startswith("sever:") for e in ev):
         AP.say(mgr, n, "hit", 0.5)
     m._sync(n)
+
+
+def owned_here(mgr, n):
+    """Is it the player's?  Then a shut door is only a door: it does not take itself for a prisoner (ai/situation.py)."""
+    if n.ad.get("own") != mgr.s.player.id:
+        return False
+    if n.d.get("captive") or getattr(n, "situ", None):
+        n.d.pop("captive", None)
+        n.situ = None
+    return True
 
 
 def held(mgr, n):
@@ -257,8 +288,14 @@ def chat_act(mgr, n, act, conn):
         n.ad.pop("post", None)
         n.ad["was"], n.ad["orders"] = None, []
         if own != p.id and m is not None:
-            m.take_over(n, p.id, own, n.pos)
+            m.take_over(n, p.id, own, n.pos, how="won")
         AP.hist(n, mgr.now(), "went along with %s" % p.name)
+    elif act in ("stop_following", "wait_here") and n.ad.get("own") == p.id and not n.ad.get("post"):
+        from . import duty
+        duty.assign(n, mgr, p.id, mgr.now(), quiet=True)       # (left somewhere: it keeps it, whatever it is)
+        return None
+    elif act in ("leave", "go_home", "flee", "attack") and n.ad.get("own") == p.id and n.ad.get("bond"):
+        return "none"                                         # (it is theirs: it says so, and stays)
     elif act == "go_home" and n.d.get("job_was"):
         n.d["job"] = n.d.pop("job_was")
         if n.id in p.party:
@@ -328,5 +365,5 @@ def client_item(it):
     return out
 
 
-__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "detail", "chat_act",
+__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "bounds", "instead", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "owned_here", "detail", "chat_act",
            "small_talk", "death", "refused", "client_item", "is_android", "SLOT_NAMES"]

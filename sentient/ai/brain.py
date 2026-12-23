@@ -535,6 +535,8 @@ class Brain:
                 self._rescue(ctx, n, add)
             if sit.get("b", 0.0) < 0.2 and getattr(ctx, "displayed", None):
                 DM.rescue_candidates(ctx, n, add)          # someone held in a Display Stand's field: free them
+        if n.d.get("android"):
+            ANDROIDS.bounds(self, ctx, n, out)             # (one that is somebody's does not run from them: androids/bond.py)
         return out
 
     def _captive(self, ctx, n, sit, add, fear):
@@ -716,6 +718,10 @@ class Brain:
             return False                      # held in the Breeder machine: only the machine's own action (sim/breeder.py)
         if not HOLLOW.switch_ok(n, act):
             return False                      # held by the Hollow: only the hold's own actions (hollow/hooks.py)
+        if n.d.get("android"):
+            act = ANDROIDS.instead(self, ctx, n, act)      # (its owner's: no running from them, whoever says so)
+            if act is None:
+                return False
         if self.current is not None:
             self.finish(ctx, interrupted=True)
         try:
