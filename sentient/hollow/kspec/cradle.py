@@ -7,7 +7,7 @@ ROW = dict(
              "recover in it.",
     alien=None, gen=(1, 2), tier="old", module="dev_cradle", hooks=(),
     deck=(2,), hall=("recovery",),
-    block={"id": 476, "label": "Hush Cradle Cord", "shape": "chain", "rgb": (110, 80, 120), "light": 6},
+    block={"id": 477, "label": "Hush Cradle Cord", "shape": "chain", "rgb": (110, 80, 120), "light": 6},
     slots=1, holds=True, capacity=True, pose="cradle", crowned=False,
     # the hive's recovery station: the vital floor's first place for a failing woman (devices.RECOVERY's first), three
     # times the outside rates (dev_cradle.IN_CRADLE, a game day / 24)

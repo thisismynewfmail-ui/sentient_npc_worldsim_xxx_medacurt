@@ -4151,11 +4151,14 @@ export class DeviceVisuals {
     const e = gu.item, m = e && e.obj && e.model && e.model.group;
     if (!m || gu.fall) return;
     const o = new THREE.Group();
-    o.add(m.clone());
+    const ud = m.userData;                              // (a weapon's or a round's whole model record hangs there: not copied)
+    m.userData = {};
+    try { o.add(m.clone()); } finally { m.userData = ud; }
     o.visible = false;
     o.position.copy(e.obj.position); o.quaternion.copy(e.obj.quaternion);
     this.group.add(o);
-    gu.fall = { o, e, t: 0, vy: 0, on: false };
+    // (own: shapes of its own, let go of with it; weapons, rounds and an android's parts share theirs with every other)
+    gu.fall = { o, e, own: !ud.free && !e.model.lie, t: 0, vy: 0, on: false };
   }
   _gulletFall(gu, dt) {
     const F = gu.fall, E = this.game.entities, p = F.o.position, cx = gu.pos[0] + 0.5, cy = gu.pos[1] + 1, cz = gu.pos[2] + 0.5;
@@ -4179,7 +4182,7 @@ export class DeviceVisuals {
     gu.fall = null;
     if (!F) return;
     this.group.remove(F.o);
-    F.o.traverse((q) => { if (q.geometry) q.geometry.dispose(); });      // (the item's own shapes, drawn a moment past it: let go of again)
+    if (F.own) F.o.traverse((q) => { if (q.geometry) q.geometry.dispose(); });      // (the item's own shapes, drawn a moment past it: let go of again)
   }
   _removeGullet(key) { const gu = this.gullets.get(key); if (!gu) return; this.gullets.delete(key); this._freeGullet(gu); }
   _freeGullet(gu) { this._gulletDrop(gu); if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis.blades.dispose(); gu.vis = null; gu.open = 0; }

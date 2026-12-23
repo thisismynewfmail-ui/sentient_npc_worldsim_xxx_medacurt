@@ -7,7 +7,7 @@ ROW = dict(
              "will.",
     alien=None, gen=(1, 2), tier="old", module="dev_organ", hooks=(),
     deck=(2,), hall=("choir_crown",),
-    block={"id": 477, "label": "Choir Organ Alcove", "shape": "carpet", "rgb": (190, 180, 160), "light": 6},
+    block={"id": 478, "label": "Choir Organ Alcove", "shape": "carpet", "rgb": (190, 180, 160), "light": 6},
     slots=1, holds=True, capacity=True, pose="organ", crowned=False, recovery=None,
     care=False, passage=False, free_label="Unfasten her", free_s=4.0, med_drift=False,
     draw=0.0, idle=0.0, needs_power=True, shed=3,

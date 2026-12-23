@@ -10,7 +10,7 @@ ROW = dict(
              "Drawn free of the sleeves she is still crowned, until the crown is prised off.",
     alien=None, gen=(1, 2), tier="old", module="dev_loom", hooks=("collect",),
     deck=(3,), hall=("loom_hall",),
-    block={"id": 474, "label": "Labor Loom Seat", "shape": "stool", "rgb": (40, 36, 40), "light": 3},
+    block={"id": 475, "label": "Labor Loom Seat", "shape": "stool", "rgb": (40, 36, 40), "light": 3},
     slots=1, holds=True, capacity=True, pose="loom", crowned=True, recovery=None,
     care=False, passage=False, free_label="Draw her arms free", free_s=3.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=3,

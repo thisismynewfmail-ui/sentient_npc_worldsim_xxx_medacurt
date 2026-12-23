@@ -8,7 +8,7 @@ ROW = dict(
              "between them pumps the sap that holds every door and grille in the hive shut.",
     alien=("Kaeirax-Rau", "the rowing dark"), gen=(2,), tier="A", module="dev_galley", hooks=(),
     deck=(3,), hall=("galley_hall",),
-    block={"id": 509, "label": "Galley", "shape": "stool", "rgb": (60, 44, 36), "light": 4},
+    block={"id": 587, "label": "Galley", "shape": "stool", "rgb": (60, 44, 36), "light": 4},
     slots=8, holds=True, capacity=True, pose="galley", crowned=True, care=False, free_label="Slip the loops",
     draw=0.005, idle=0.0, shed=4,
     # a rower; the crown she wears is lent, not used up

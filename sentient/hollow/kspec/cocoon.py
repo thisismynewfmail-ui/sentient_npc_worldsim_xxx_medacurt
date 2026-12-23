@@ -7,7 +7,7 @@ ROW = dict(
              " the minerals from her bones and grows them as geodes on its flanks and crown.",
     alien=None, gen=(1, 2), tier="old", module="dev_cocoon", hooks=("crack", "ripe"),
     deck=(3,), hall=("deep_rock",),
-    block={"id": 473, "label": "Lithic Cocoon Root", "shape": "carpet", "rgb": (150, 100, 40), "light": 4},
+    block={"id": 474, "label": "Lithic Cocoon Root", "shape": "carpet", "rgb": (150, 100, 40), "light": 4},
     slots=1, holds=True, capacity=True, pose="cocoon", crowned=False, recovery=None,
     care=False, passage=False, free_label="Cut her out", free_s=8.0, med_drift=True,
     draw=0.005, idle=0.0, needs_power=False, shed=3,                  # (the resin holds without power)

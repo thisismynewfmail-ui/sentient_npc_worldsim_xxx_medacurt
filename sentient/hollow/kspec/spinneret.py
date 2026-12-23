@@ -8,7 +8,7 @@ ROW = dict(
              "do not need goes back to her. Wrights mend the hive's machines and walls with it.",
     alien=("Thyssa-Kael", "the binding thread"), gen=(2,), tier="A", module="dev_spinneret", hooks=(),
     deck=(2,), hall=("mill_gallery", "sanguine"),
-    block={"id": 498, "label": "Clot Spinneret", "shape": "carpet", "rgb": (150, 110, 100), "light": 4},
+    block={"id": 576, "label": "Clot Spinneret", "shape": "carpet", "rgb": (150, 110, 100), "light": 4},
     slots=1, holds=True, capacity=True, pose="spinneret", crowned=False, care=False, free_label="Release the spars",
     draw=0.01, idle=0.0, shed=3,
     # a bobbin takes 20 ml of ichor

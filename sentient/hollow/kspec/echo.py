@@ -13,7 +13,7 @@ ROW = dict(
              "her jaw: it makes her speak, and keeps her voice.",
     alien=None, gen=(1, 2), tier="old", module="dev_echo", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 481, "label": "Echo Cistern", "shape": "carpet", "rgb": (40, 60, 70), "light": 5},
+    block={"id": 482, "label": "Echo Cistern", "shape": "carpet", "rgb": (40, 60, 70), "light": 5},
     slots=1, holds=True, capacity=True, pose="echo", crowned=False, recovery=None,
     care=False, passage=False, free_label="Lift the bell", free_s=2.5, med_drift=False,
     draw=0.01, idle=0.0, needs_power=True, shed=1,
