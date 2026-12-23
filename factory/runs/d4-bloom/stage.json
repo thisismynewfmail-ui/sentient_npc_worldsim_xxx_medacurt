@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-bloom",
- "run": "wf_5f68e0f7-93b",
- "started": "2026-12-23T09:39:13.226Z",
+ "run": "wf_d5d17528-6db",
+ "started": "2026-12-23T12:43:32.312Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,51 +26,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "ab4a0e8b872773917",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a55fe42228d91855b",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "abd3029a7a13f2b11",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a79e2e7af2626a64c",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "a441f783b3f5545b0",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "a263a137203e67090",
+   "afe7f5bc67cfaed86",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bloom",
- "head": "f38c9a6e6fa664b7d9ec2a00112b54d8505049b0",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "aa278180c3cc7b241e543924033d9b5da9cfd30f",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T12:51Z"
 }

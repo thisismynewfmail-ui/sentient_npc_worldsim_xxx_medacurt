@@ -17,3 +17,9 @@
 # From the main coordinator, Dec 23 12:05 UTC (binding)
 9. factory-next is at ecde7dd: merge it. The BLOCKS UNDER THE MODELS ARE NO LONGER DRAWN (kitc ead6726): a seat, cushion, back or step must be the model's own now, or she sits on nothing. Read the end of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md
    (seat height too), render again and look for what is missing. New there: f.rt (the server's clock), D.wave; the seams of a stopped machine go down by themselves.
+
+# From the main coordinator, Dec 23 12:42 UTC (binding; repairer and verifier)
+10. The boundary finding must be cured at the root before this package can pass: NO act of the player's (loot, sabotage, a care that is refused) may let the bed take more from her than it would have taken without that act. Prove it with a check over every verb, in every state.
+
+# From the main coordinator, Dec 23 12:42 UTC
+LESSONS 110 to 147 hold for every package. A new preview is coming to factory-next (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge the newest factory-next before your last tests.
