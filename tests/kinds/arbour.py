@@ -35,6 +35,7 @@ def _healer(spell):
         _breaks(bed, her, t)
         if t < 1.0:
             other = bed.put("calm", slot=1)
+            other.n.skills["medicine"] = 0.6                  # (nothing is copied from a woman who knows nothing of it)
             other.ah["spell"] = spell
             other.ah["spk"] = int(spell - 0.5)
     return fn
