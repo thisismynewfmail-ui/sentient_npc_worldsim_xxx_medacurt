@@ -163,7 +163,8 @@ class Vigil(Kind):
 
     # ================================================================================================= its state
     def st0(self, dev):
-        return {"lt": 0.0, "fl": 0.0, "rel": 0, "perch": 0, "shade": 0, "hood": 0, "loop": 0, "open": 0, "gd": 0, "clue": 0}
+        # (no "clue": the panel engine cuts the junction's beat into the machine at its first telling, but only where there is none)
+        return {"lt": 0.0, "fl": 0.0, "rel": 0, "perch": 0, "shade": 0, "hood": 0, "loop": 0, "open": 0, "gd": 0}
 
     def look(self, H, dev):
         """Her place's record for reading (vals, exposure: never writes); one just stood there and not yet reckoned: a new one."""
@@ -643,12 +644,14 @@ class Vigil(Kind):
 
     def exposure(self, H, hive, dev, slot, n, sm):
         s = self.look(H, dev)
-        now = H.now()
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
         if s.get("nid") is None or s.get("dark") is not None or secs <= 0:
             return {"eye": 0.0, "energy": 0.0}
-        # (each as if the other never stopped it, and no blink-rest counted: neither a kindness nor a second's waiting reads as more)
-        return {"eye": 0.0 if self.hooded_to(dev) > now else EYE_H * secs / GH, "energy": self.drain_h(dev, s) * secs / GH}
+        # (each as if the other never stopped it, and no blink-rest counted: neither a kindness nor a second's waiting reads as more.
+        # The hood counts until the hive has drawn the lids up, on the machine's own beat (work) - not until its hour by the clock,
+        # which can run out while the player holds a button that has nothing to do with it)
+        under = num((dev.get("proc") or {}).get("hood_t"), None) is not None
+        return {"eye": 0.0 if under else EYE_H * secs / GH, "energy": self.drain_h(dev, s) * secs / GH}
 
     def vals(self, H, hive, dev, slot, n, sm):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()

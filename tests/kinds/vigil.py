@@ -390,6 +390,37 @@ def checks(ctx):
             errors.report = was
         ctx.check(not said and r.ok and bed.dev["st"]["lt"] > 5.0, "junk in her record (%s): %d errors, the perch %s" % (sorted(junk), len(said), r.ok))
 
+    # ---- 19. the junction's clue is on the machine from the start: nobody has opened a panel, an empty lantern or a lit one
+    from sentient.hollow import panel as P
+    for held in (False, True):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        if held:
+            bed.put("calm")
+        bed.run(5)
+        want = P.clue_st(bed.H, bed.hive, bed.dev)
+        a, b = bed.D.state(bed.hive, bed.dev)["st"].get("clue"), bed.D.tile(bed.hive, bed.dev)["st"].get("clue")
+        ctx.check(isinstance(a, dict) and isinstance(a.get("loop"), (int, float)) and a == b == want,
+                  "%s lantern, its panel never opened: its eyes show the frame's beat (%s, tile %s, the lock's %s)" % ("a lit" if held else "an empty", a, b, want))
+        bed.act("junction")
+        ctx.check(bed.D.state(bed.hive, bed.dev)["st"].get("clue") == want, "and the same beat once a panel was open")
+
+    # ---- 20. the hood's hour runs out while the player holds something else: that button is not what strains her eyes
+    bed = ctx.bed()
+    _at(bed, 7.0)
+    her = bed.put("calm")
+    bed.run(5)
+    bare = P.exposure(bed.H, bed.hive, bed.dev, 0, k)["eye"]
+    bed.act("hood", 0)
+    under = P.exposure(bed.H, bed.hive, bed.dev, 0, k)["eye"]
+    bed.H.s.clock.t = bed.dev["proc"]["hood_t"] + V.BLANK_S - 1.0
+    a = P.exposure(bed.H, bed.hive, bed.dev, 0, k)["eye"]
+    bed.H.s.clock.t += 2.0                                   # (held: the clock went on, the machine's own beat has not come yet)
+    b = P.exposure(bed.H, bed.hive, bed.dev, 0, k)["eye"]
+    bed.run(2)
+    c = P.exposure(bed.H, bed.hive, bed.dev, 0, k)["eye"]
+    ctx.check(bare > 0 and under == a == b == 0.0 and c > 0, "her eyes' load: %.3f, hooded %.3f, a second before the hour %.3f, a second after %.3f, the lids up again %.3f" % (bare, under, a, b, c))
+
     # ---- 9. the light rule: the picture of her light moves by steps the eye can bear
     vals, d = [], 0.0
     for i in range(1, len(lit)):
@@ -414,6 +445,33 @@ console.log(JSON.stringify(out));
     if got is not None:
         ctx.check(got["gz1"] < -0.5 and got["gz-1"] > 0.5, "her eyes go to the side she means (her right is the picture's left: %.1f / %.1f)" % (got["gz1"], got["gz-1"]))
         ctx.check(all(d < 0.08 for d in got["near"].values()), "a unit's hand meets the machine at each of its work points (%s)" % got["near"])
+    # ---- 21. the net lies ON her sleeves: no thread runs through the cloth, none begins or ends in the air
+    got = ctx.node("""
+const { cut } = await import('./js/hollow/kind_vigil.js'), out = [];
+for (const [armW, armD] of [[3, 3], [3.6, 4], [4.6, 5]]) {
+  const v = { loc: new Float32Array(4096), tag: new Uint8Array(4096), of: null }, B = { armW, armD, upperArm: 6, lowerArm: 6 };
+  cut({ B }, v);
+  let n = 0;
+  for (let i = 0; i < 1300 / 3; i++) if (v.tag[i * 3 + 2] || v.loc[i * 6] || v.loc[i * 6 + 3]) n = i + 1;
+  // how far a point stands outside the cloth of its part of the sleeve (negative: inside it)
+  const off = (j, p) => { const top = j ? 0.65 : 1.75, low = j ? -6.25 : -4.75, x = Math.abs(p[0]) - armW / 2 - 0.25, z = Math.abs(p[2]) - armD / 2 - 0.25, y = Math.max(p[1] - top, low - p[1]);
+    return Math.max(x, y, z) <= 0 ? Math.max(x, y, z) : Math.hypot(Math.max(0, x), Math.max(0, y), Math.max(0, z)); };
+  let inside = 0, air = 0, high = 0;
+  const arms = n - 6;
+  for (let i = 0; i < n; i++) {
+    const a = Array.from(v.loc.slice(i * 6, i * 6 + 3)), b = Array.from(v.loc.slice(i * 6 + 3, i * 6 + 6));
+    if (i >= arms) { let d = 9; for (let k = 0; k < arms; k++) if (v.tag[k * 3 + 2] === 2) for (const o of [0, 3]) d = Math.min(d, Math.hypot(a[0] - v.loc[k * 6 + o], a[1] - v.loc[k * 6 + o + 1], a[2] - v.loc[k * 6 + o + 2])); high = Math.max(high, d); continue; }
+    if (v.tag[i * 3] !== v.tag[i * 3 + 1]) continue;                          // (from arm to forearm: its two ends are other threads' ends)
+    for (let t = 0; t <= 40; t++) { const p = a.map((c, q) => c + (b[q] - c) * t / 40), d = off(v.tag[i * 3], p); inside = Math.min(inside, d); air = Math.max(air, d); }
+  }
+  out.push([armW, n, +inside.toFixed(3), +air.toFixed(3), +high.toFixed(3)]);
+}
+console.log(JSON.stringify(out));
+""")
+    if got is not None:
+        for w, n, inside, air, high in got:
+            ctx.check(n > 40 and inside > -0.02 and air < 0.45 and high < 0.2,
+                      "sleeve %.1f px: %d threads, the deepest %.2f px in the cloth, the farthest %.2f px off it, the rising ones %.2f px from a pad" % (w, n, inside, air, high))
     ctx.check(V.light_at(bed.H, bed.dev["a"]) > 0.3, "the light of the hive's Vigils can be asked for at any place (%.2f here)" % V.light_at(bed.H, bed.dev["a"]))
     ctx.check(all(math.isfinite(x) for x in lit), "finite")
     return ctx.results

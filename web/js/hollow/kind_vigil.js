@@ -72,11 +72,11 @@ function shapes(g) {
 }
 
 // the net: strands in her joints' own frames, in her skin pixels - [joint, from, to, how far it bows out]; per side (s: -1 left)
-const ARM = 18, STRANDS = ARM * 2 + 6, SHEETS = 5 + LENS;             // (per arm 18: twelve threads and six pads they end in; six rise to the hood)
+const ARM = 30, STRANDS = ARM * 2 + 6, SHEETS = 5 + LENS;             // (per arm 30: eleven threads, four ties of three pieces, seven pads; six rise to the hood)
 const GLANCE = [0, 0.045, 0.045, -0.02, -0.045, 0.02];                  // (radians: an iris stays between its lids)
 const XL = new THREE.Vector3(-1, 0, 0), XR = new THREE.Vector3(1, 0, 0), OUT0 = new THREE.Vector3(), ZERO = new THREE.Vector3();
 const NO_UP = new THREE.Vector3(0, 1, 0);
-const REST = -0.014, HOOP = -0.04, TIE = 0.05, W0 = 0.003, W1 = 0.0024, PAD = 0.0085, ZEROS = 0;                // (constants: a number worked out and passed would be boxed)
+const REST = -0.014, TIE = 0.05, W0 = 0.003, W1 = 0.0024, PAD = 0.0085, ZEROS = 0;                // (constants: a number worked out and passed would be boxed)
 
 const i7 = (u) => Math.round(u * 7) & 1;                                // (every other line of a ribbed panel stands out)
 
@@ -84,8 +84,8 @@ const KIND = {
   tier: 'row', at: [0, 1.1, 0], batch: true, far: true, lod: { full: 40, any: 80, imp: 160 },
   seats: [seat(0, FOOT, 0)], pose: 'vigil',
   standin: { on: 'watch', off: 'doze', night: 'watch', mix: [['endure', 0.3], ['despair', 0.1]] },
-  demo: { st: { lt: 11, fl: 0.1, rel: 0, perch: 0, shade: 0, hood: 0, loop: 0, open: 0, gd: 0, clue: 0 },
-    st2: { lt: 14, fl: 0.8, rel: 0, perch: 0, shade: 0, hood: 0, loop: 0, open: 0, gd: 0, clue: 0 }, occ: 1 },
+  demo: { st: { lt: 11, fl: 0.1, rel: 0, perch: 0, shade: 0, hood: 0, loop: 0, open: 0, gd: 0, clue: { loop: 1.457 } },
+    st2: { lt: 14, fl: 0.8, rel: 0, perch: 0, shade: 0, hood: 0, loop: 0, open: 0, gd: 0, clue: { loop: 1.457 } }, occ: 1 },
   reads: ['lt', 'fl', 'rel', 'perch', 'shade', 'hood', 'loop', 'open', 'gd', 'clue'],
   budget: { draws: 7, drawsFar: 2, tris: 7750 },
   view: [1.42, 4.5, 0.05, 0.45, 2.5], detail: [0.1, 1.75, -0.1, 1.9, 0.75, 0.02], cam: [4, 1.7, -0.14],
@@ -223,7 +223,7 @@ const KIND = {
     lay(3, [0, -5, 0], 0, 0, 0.42, 0.42); lay(4, [0, 2.45, -0.1], -0.5, 0, 0.8, 0.5);
     for (let i = 0; i < LENS; i++) { const a = i / LENS * TAU + 0.13; lay(5 + i, ring(a, EYE_R + 0.075, EYE_Y), 0, a, 0.3, 0.24); }
     v.netDv = { uColor: rawCol(0.69, 1, 0.8), uI: 0 };
-    v.net = D._flex(STRANDS, 4, 3, S.m.filament, v.netDv, v.att);
+    v.net = D._flex(STRANDS, 3, 3, S.m.filament, v.netDv, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.o = new THREE.Vector3(); v.pole = []; v.loc = new Float32Array(STRANDS * 6); v.tag = new Uint8Array(STRANDS * 3); v.of = null;
     for (let i = 0; i < 6; i++) v.pole.push(D._toWorld(dev, new THREE.Vector3((i & 1 ? 1 : -1) * (i < 2 ? 0.25 : i < 4 ? 0.36 : 0.43), 2.13, i < 2 ? 0.32 : i < 4 ? -0.2 : 0.06)));
     // (all begun as fractions)
@@ -304,24 +304,33 @@ const KIND = {
   },
 };
 
-// her strands: from a pad on the collar and one behind it three threads fan over the shoulder's cap and run down the sleeve,
-// crossing at the elbow, to a pad above the cuff; ties go round the arm between them; six threads rise from the shoulders to
-// the hood. Where each begins and ends in its joint's frame is worked out once a person (cut); laceNet only carries the numbers
-// into the world: nothing is made, no number passed on. A pad is a thread a finger's breadth long and three times as thick
-function cut(m, v) {
-  const B = m.B, aw = B.armW / 2 + 0.5, ad = (B.armD || B.armW) / 2 + 0.45, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
+// her strands: from two pads on top of the shoulder three threads fan out over the sleeve's upper edge and run down its outer
+// face, crossing at the elbow, to a pad above the cuff; four ties go round the sleeve, front, outer face and back; six threads
+// rise to the hood from the pads and from a third one on the edge. Where each begins and ends in its joint's frame is worked out
+// once a person (cut); laceNet only carries the numbers into the world: nothing is made, no number passed on. A pad is a thread a
+// finger's breadth long and three times as thick.
+// (the sleeve, person.js: a box round the joint, top 1.5 above it, its cloth 0.25 out; everything here lies just outside that)
+export function cut(m, v) {
+  const B = m.B, W = B.armW / 2 + 0.25, Z = (B.armD || B.armW) / 2 + 0.25, aw = W + 0.25, ad = Z + 0.2, UA = B.upperArm, LA = B.lowerArm, P = v.loc, T = v.tag;
+  const top = 1.5 + 0.25 + 0.08, lip = W + 0.12;                         // (the sleeve's top; how far out its edge is rounded)
   v.of = m;
   for (let q = 0; q < 2; q++) {
-    const s = q ? 1 : -1, x = s * aw, y = s * aw * 0.8, i0 = q * ARM, c = 0.9;
-    // [joint, from, joint, to, kind]: kind 0 along the sleeve, 1 round it, 2 a pad
-    const pad = (j, X, Y, Z) => [j, X, Y, Z, j, X + s * 0.12, Y - 0.22, Z, 2];
-    const rows = [[0, x * 0.15, c, -ad * 0.7, 0, x, -UA * 0.42, -ad * 0.45, 0], [0, x * 0.15, c, 0, 0, x, -UA * 0.3, 0, 0], [0, x * 0.15, c, ad * 0.7, 0, x, -UA * 0.42, ad * 0.45, 0],
+    const s = q ? 1 : -1, x = s * aw, i0 = q * ARM, e = s * lip, n = s * 0.1;
+    // [joint, from, joint, to, kind]: kind 0 along the sleeve (it stands off a little), 1 taut on the cloth, 2 a pad
+    const pad = (j, X, Y, D) => [j, X, Y, D, j, X + s * 0.12, Y - 0.22, D, 2], flat = (X, D) => [0, X - s * 0.13, top, D, 0, X + s * 0.13, top, D, 2];
+    const rows = [[0, n, top, -Z * 0.55, 0, e, top - 0.08, -Z * 0.72, 1], [0, n, top, -Z * 0.55, 0, e, top - 0.08, 0, 1], [0, n, top, Z * 0.55, 0, e, top - 0.08, Z * 0.72, 1],
+      [0, e, top - 0.08, -Z * 0.72, 0, x, -UA * 0.42, -ad * 0.45, 0], [0, e, top - 0.08, 0, 0, x, -UA * 0.3, 0, 0], [0, e, top - 0.08, Z * 0.72, 0, x, -UA * 0.42, ad * 0.45, 0],
       [0, x, -UA * 0.42, -ad * 0.45, 1, x, -0.6, ad * 0.5, 0], [0, x, -UA * 0.3, 0, 1, x, -0.4, 0, 0], [0, x, -UA * 0.42, ad * 0.45, 1, x, -0.6, -ad * 0.5, 0],
-      [0, y, -UA * 0.42, -ad, 0, y, -UA * 0.36, ad, 1], [0, y, -UA * 0.74, -ad, 0, y, -UA * 0.8, ad, 1],
-      [1, x, -0.6, ad * 0.5, 1, x, -LA + 1.3, -ad * 0.15, 0], [1, x, -0.6, -ad * 0.5, 1, x, -LA + 1.6, ad * 0.35, 0], [1, y, -LA * 0.3, -ad, 1, y, -LA * 0.36, ad, 1], [1, y, -LA * 0.62, -ad, 1, y, -LA * 0.56, ad, 1],
-      pad(0, x * 0.15, c, -ad * 0.7), pad(0, x * 0.15, c, ad * 0.7), pad(0, x, -UA * 0.42, -ad * 0.45), pad(0, x, -UA * 0.42, ad * 0.45), pad(1, x, -LA + 1.3, -ad * 0.15), pad(1, x, -LA + 1.6, ad * 0.35)];
+      [1, x, -0.6, ad * 0.5, 1, x, -LA + 1.3, -ad * 0.15, 0], [1, x, -0.6, -ad * 0.5, 1, x, -LA + 1.6, ad * 0.35, 0],
+      flat(n, -Z * 0.55), flat(n, Z * 0.55), [0, e, top, 0, 0, e + s * 0.08, top - 0.26, 0, 2],
+      pad(0, x, -UA * 0.42, -ad * 0.45), pad(0, x, -UA * 0.42, ad * 0.45), pad(1, x, -LA + 1.3, -ad * 0.15), pad(1, x, -LA + 1.6, ad * 0.35)];
+    // the ties: from the sleeve's inner edge over its front, round the outer face, over its back to the inner edge again
+    for (const [j, y0, y1] of [[0, -UA * 0.42, -UA * 0.36], [0, -UA * 0.66, -UA * 0.72], [1, -LA * 0.3, -LA * 0.36], [1, -LA * 0.62, -LA * 0.56]]) {
+      const w = W + 0.07, z = Z + 0.07, y = (t) => y0 + (y1 - y0) * t;
+      rows.push([j, -s * W, y(0), -z, j, s * w, y(0.35), -z, 1], [j, s * w, y(0.35), -z, j, s * w, y(0.65), z, 1], [j, s * w, y(0.65), z, j, -s * W, y(1), z, 1]);
+    }
     rows.forEach((r, i) => { P.set([r[1], r[2], r[3], r[5], r[6], r[7]], (i0 + i) * 6); T[(i0 + i) * 3] = r[0]; T[(i0 + i) * 3 + 1] = r[4]; T[(i0 + i) * 3 + 2] = r[8]; });
-    for (let r = 0; r < 3; r++) P.set([x * (r === 2 ? 0.75 : 0.15), r === 2 ? 0.2 : c, (r === 2 ? 0 : r ? -1 : 1) * ad * 0.7], (ARM * 2 + r * 2 + q) * 6);
+    P.set([n, top, Z * 0.55], (ARM * 2 + q) * 6); P.set([n, top, -Z * 0.55], (ARM * 2 + 2 + q) * 6); P.set([e, top, 0], (ARM * 2 + 4 + q) * 6);
   }
 }
 function laceNet(m, v, N) {
@@ -332,7 +341,7 @@ function laceNet(m, v, N) {
     if (i === 0 || i === ARM) { sh.localToWorld(OUT0.copy(ZERO)); sh.localToWorld(v.o.copy(right ? XR : XL)); v.o.sub(OUT0).normalize(); }      // (outward from this arm)
     a.fromArray(P, o); b.fromArray(P, o + 3);
     (T[i * 3] ? el : sh).localToWorld(a); (T[i * 3 + 1] ? el : sh).localToWorld(b);
-    if (kind === 1) N.set(i, a, b, HOOP, W0, v.o); else if (kind === 2) N.set(i, a, b, ZEROS, PAD, v.o); else N.set(i, a, b, REST, W0, v.o);
+    if (kind === 1) N.set(i, a, b, ZEROS, W0, v.o); else if (kind === 2) N.set(i, a, b, ZEROS, PAD, v.o); else N.set(i, a, b, REST, W0, v.o);
   }
   for (let i = 0; i < 6; i++) {
     a.fromArray(P, (ARM * 2 + i) * 6); (i & 1 ? m.j.shoulderR : m.j.shoulderL).localToWorld(a);
