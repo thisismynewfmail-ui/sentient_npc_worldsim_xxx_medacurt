@@ -39,6 +39,7 @@ DRAIN_H = 0.06               # energy a game hour on top of the body's own exert
 EXERT_H = 0.065              # ... which out of the world is about this (v1's catch_up)
 COLLAPSE, RISE = 0.08, 0.35  # energy: her stall stops; the crown drives her up again
 RESIST_K, RESIST_BG = 0.6, 0.15
+UNSEEN_E = 1.0               # her energy when she is seated out of the world: a body at rest, as the Cantor takes her
 FIT_K = 0.15                 # what a rail set to her height spares her strain
 SPIN_TAU, BRAKE_TAU = 3.0, 0.7       # clock seconds: the drum takes up a change; a jammed drum comes to rest (2 s)
 PULSE_CLOCK, PULSE_REAL = 8.0, 4.0   # the crown's punishment, at least so far apart (v1's loom)
@@ -218,7 +219,7 @@ class Stepmill(Kind):
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         """Out of the world: the same rule at the will's constant, her energy kept in the stall's own record."""
         p, med = self.place(dev, slot), sm_med(sm)
-        e = f_(p["e"], 0.85)
+        e = f_(p["e"], UNSEEN_E)
         strain = f_(med.get("strain"))
         pw = self._power(hive, dev)
         ds, de, secs = self.ahead(dev, slot, None, strain, e, dtc, own=EXERT_H, power=pw)
@@ -362,7 +363,7 @@ class Stepmill(Kind):
     def exposure(self, H, hive, dev, slot, n, sm):
         ah = (n.d.get("ahold") or {}) if n is not None else None
         med = (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}
-        e = f_(n.body.energy) if n is not None else f_(self.look(dev, slot)["e"], 0.85)
+        e = f_(n.body.energy) if n is not None else f_(self.look(dev, slot)["e"], UNSEEN_E)
         secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm))
         s, de, _ = self.ahead(dev, slot, ah, f_(med.get("strain")), e, secs)
         return {"strain": s, "energy": de}
@@ -397,7 +398,7 @@ class Stepmill(Kind):
         c = cs[slot] if held else 0.0
         ah = (n.d.get("ahold") or {}) if n is not None else None
         med = ((n.d.get("med") if n is not None else (sm or {}).get("med")) or {}) if held else {}
-        strain, e = f_(med.get("strain")), f_(n.body.energy) if n is not None else f_(p["e"], 0.85) if held else 0.0
+        strain, e = f_(med.get("strain")), f_(n.body.energy) if n is not None else f_(p["e"], UNSEEN_E) if held else 0.0
         stopped = bool(p["still"]) or not run
         resist = self._resist(ah) if held else 0.0
         crown = held and bool(p["crown"])
