@@ -7,12 +7,12 @@ Six pacers' own breath and calm make the hive's rhythm and pneuma; the lung's on
 her breath (own check `_f5`). Two strikers in 30 s: one stutter, `hollow_strike`, rhythm at its floor for 60 s, a jolt of wear
 in the machines that run on rhythm, a tie and a lesson among those who stood together.
 
-## Acceptance (on the merge with factory-next 46b0af4)
+## Acceptance (head 419ffa0, merged with factory-next edca05b; check_fit, holds, panel and fx sheets, people gallery and check_pose on the head before that merge)
 | run | result |
 |---|---|
-| tests/test_hollow_kind.py --kind lung, seeds: day's, 7, 77 | 133 ok, 0 failed, 2 skipped (chores.py and hollow.takeable not in the game yet) |
+| tests/test_hollow_kind.py --kind lung | last head, day's seed: 138 ok, 0 failed, 1 skipped (chores.py not in the game yet); one merge earlier, day's seed, 7 and 77: 133 ok, 0 failed, 2 skipped |
 | own checks at seeds 1-3 | 0 bad |
-| lines, words, captive_mind --no-world, panel, panel_client, devices, shaders, people, standins, holds | rc 0. shaders, people, standins and holds ran on earlier heads, not again after the last merges |
+| lines, words, captive_mind --no-world, panel, panel_client, devices, shaders, people, standins, holds | rc 0 |
 | check_pose | 0 failures |
 | check_fit | 1 fail: long skirt through the mound that swallows the hive's socket block (242 + 159 cm2 at the hem) |
 | demo/client/run.py | rc 0: 13 draws, 29504 tris, 0.2 bytes a frame, frame() 0.0365 ms (0.052-0.057 in several runs under load, before and after halving the hoses' work) |
@@ -22,11 +22,11 @@ in the machines that run on rhythm, a tie and a lesson among those who stood tog
 ### Red, and why
 | run | what | whose |
 |---|---|---|
-| demo/panel/gate.py | "values <= 0.3 ms": 0.43-0.47 in the last four timed runs (load 7 on 4 cores); 0.268 twice at 09:56-09:59 on a quieter machine. A trim of vals() did not show. NOT green at the end: rerun when quiet | mine, unproven |
+| demo/panel/gate.py | "values <= 0.3 ms": 0.43-0.47 in the last six timed runs (load 7-15 on 4 cores); 0.268 twice at 09:56-09:59 on a quieter machine. A trim of vals() did not show. NOT green at the end: rerun when quiet | mine, unproven |
 | registry | dump_kindspec line: dump() of the tool lacks ov_open/ov_push/override that panel.py folds into a live row's verbs | shared, needs.md 1 |
 | factory_client | HOLD_KINDS: the test imports poses.js, not poses_all.js; green with that one import (tried in my scratch copy) | shared, needs.md 2 |
 | controls_fuzz --kind lung | only "S4 ran": economy has no `_fail` | shared, needs.md 3 |
-| minds2 | pin "no factory kind is live yet" | shared, needs.md 4 |
+| registry | "kindspec loads nothing of the game": its new check of a mind row's events imports life.mind, which any live row with events now triggers; the base has none live and is green | shared, needs.md 4 |
 | cantor2 | A12 timing and "under 3 s"; on plain factory-next too | load / base |
 | economy | "the suite ran in < 3 s" (3.0-3.8 s); on base too | load / base |
 

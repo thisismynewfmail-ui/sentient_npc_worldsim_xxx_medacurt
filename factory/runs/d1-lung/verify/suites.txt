@@ -1,0 +1,5 @@
+d1-lung-v test_hollow_devices rc=0 32s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113202_29954_test_hollow_devices.log
+d1-lung-v test_hollow_standins rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113202_29956_test_hollow_standins.log
+d1-lung-v test_hollow_factory_client rc=1 51s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113202_29953_test_hollow_factory_client.log
+d1-lung-v test_hollow_panel_client rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113202_29957_test_hollow_panel_client.log
+d1-lung-v test_hollow_people rc=0 80s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung-v/logs/113202_29955_test_hollow_people.log
