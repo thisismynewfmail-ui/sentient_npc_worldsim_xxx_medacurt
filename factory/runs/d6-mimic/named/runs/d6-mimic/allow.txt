@@ -1,0 +1,7 @@
+sentient/hollow/kspec/mimic.py
+sentient/hollow/dev_mimic.py
+sentient/hollow/klines/mimic.py
+tests/kinds/mimic.py
+web/js/hollow/kind_mimic.js
+web/js/hollow/pose_mimic.js
+docs/hollow-kinds/mimic.md

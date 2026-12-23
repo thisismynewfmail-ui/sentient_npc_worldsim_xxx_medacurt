@@ -1,0 +1,11 @@
+# WP-28 notes (checklist; the shared task list is the coordinator's)
+- [x] coordinator notes, plan section, decisions, audit D1/D6/D7/F, integration F-rules + 3.7, ECONOMY 8 read
+- [ ] reports read: wp21a, wp22, wp24, wp05/econz, wp17, wp20
+- [ ] code read: devices.py, dev_cradle.py, kindspec.py, alloc.py/cantor.py (recovery, draw), economy.let_out_cold, background.catch_up
+- [ ] med v2: OUT / IN_CRADLE rates, every field drifts, calls/hush caps (D7)
+- [ ] recovery_for in _let_out (same deck, 24 m, prio-3 order), out of world best anywhere
+- [ ] D1(a) the `tended` record (interface.md for WP-23)
+- [ ] D6 daily draw budget (kindspec.draw_kinds, med.draw_t), rested + F-11 waiver
+- [ ] ladder hooks (F-L from the registry)
+- [ ] tests/test_hollow_floor2.py (F-L F-R F-Z F-B D1a D1d D6 D7; --kind --full)
+- [ ] acceptance, owncheck, report.md, doc_delta.md, interface.md, builder_report.json
