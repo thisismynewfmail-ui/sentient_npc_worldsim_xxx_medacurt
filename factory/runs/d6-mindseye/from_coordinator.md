@@ -24,3 +24,6 @@ mindseye: 0 failure(s), 1 note(s)
 - Merge factory-next at ecde7dd or newer (signed). It has: session_done's last word, one lock a place, no pregnant woman is ever taken (a red G4 is now yours), the kindspec import fault repaired.
 - The blocks under the models are NO LONGER DRAWN. Whatever the block gave your model (a seat, a cushion, a back, a step) must now be the model's own; take out what you built only to hide the block. Seat height: one number for seats, body_at,
   the pose and the drawn seat. Details: the last part of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md. Render the sheets again after the merge.
+
+## Dec 23, 12:42 UTC (binding for the re-verification and any repair)
+The boundary findings must be really cured before a PASS; check each one yourself, on the pictures and in the numbers: (1) the plan figure for `ignition` cut into the slab: no shaft with a free round end; (2) the headache that `smear` and `slate` could start again: no act of the player's sets her to work or hurts her again; (3) the wet words. LESSONS 110-147 hold.

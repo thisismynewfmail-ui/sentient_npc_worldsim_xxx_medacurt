@@ -11,76 +11,22 @@
   }
  },
  "id": "d6-mindseye",
- "run": "wf_25e3739e-f34",
- "started": "2026-12-23T09:39:33.304Z",
- "now": "re-verify 2",
- "have": {
-  "build": true,
-  "verdict": "FAIL",
-  "rounds": [
-   {
-    "repair": true,
-    "verdict": "FAIL"
-   },
-   {
-    "repair": true
-   }
-  ]
- },
+ "run": "wf_3fcb6b11-8ad",
+ "started": "2026-12-23T12:43:29.489Z",
+ "now": "re-verification of what is merged",
+ "have": {},
  "agents": [
-  [
-   "build",
-   null,
-   "ac05cd4b05bd14a44",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a0ee9e03ae17f9ded",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a0a6ba4c9583b7446",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "ac3ebcd724bac294b",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "afc795ab159e08387",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair2",
-   null,
-   "adf616eb87a23f177",
-   "done",
-   null
-  ],
   [
    "re-verify3",
    null,
-   "aead78158f3997816",
+   "aed402dc9a47c09a6",
    "open",
    null
   ]
  ],
- "post": false,
+ "post": true,
  "branch": "fp/d6-mindseye",
  "head": "85ed8927c96fb6ea5b68a7b98f6a8328718f8e3e",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
