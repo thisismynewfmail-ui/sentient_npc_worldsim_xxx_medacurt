@@ -85,10 +85,11 @@ class Bellows(Kind):
         return {"wv": 0.0, "pr": 0.0, "fl": 0.0, "punct": 0, "back": 0}
 
     def body_at(self, dev, slot, n=None):
-        """On her back, her head at the anchor under the crown, her feet over the next cell (the berth's rule)."""
+        """On her back, her feet over the next cell.  Her head lies at the same place under the crown whatever her height
+        (the pose: the top of it 0.7425 of her height from her hips), so nobody's head or feet stand out of the bed."""
         cx, ay, cz = _c(dev)
         dx, dz = DIRS[int(dev.get("f", 0)) & 3]
-        k = 0.5 - 0.22 * _h(n)
+        k = 0.7425 * _h(n) - 0.45
         return [cx + dx * k, ay + 0.62, cz + dz * k], math.atan2(dx, dz)
 
     # ---------------------------------------------------------------------------------------------- the place's record
@@ -689,10 +690,10 @@ class Bellows(Kind):
             self.keep_end(H, hive, dev, i)               # (its effect is "jam": first her end, then the stop)
         H.devices.log(dev, "stop", why="the cam is caught")
 
-    def do_brand(self, H, hive, dev, slot, arg, by, conn):
+    def do_rings(self, H, hive, dev, slot, arg, by, conn):
         return P.Done("The foot plate goes dark: this bed takes nobody for three hours.")
 
-    do_sigil = do_brand
+    do_sigil = do_rings
 
     def do_vials(self, H, hive, dev, slot, arg, by, conn):
         if not self.take_flasks(H, dev, VIALS):
@@ -775,7 +776,7 @@ class Bellows(Kind):
                  when=lambda c: "The crown is burst already." if c.v["glass"] == "burst" else None if c.v["safe"] else "Only with the line withdrawn."),
             Verb("cam", "sabotage", label="Catch the sleeve cam", effect="jam", alarm=Alarm(now=0.05, found=0.05, noise=("clank", 0.5)),
                  when=lambda c: "The pump stands still already." if c.v["halted"] else None),
-            Verb("brand", "sabotage", label="Turn the foot plate's rings", effect="lockout:3"),
+            Verb("rings", "sabotage", label="Turn the foot plate's rings", effect="lockout:3"),
             Verb("vials", "loot", label="Take ichor vials", effect="take:ichor_vial:%d" % VIALS,
                  when=lambda c: None if c.v["full"] >= 1 else "No flask is full.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
@@ -786,7 +787,7 @@ class Bellows(Kind):
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["out"], why="Withdraw the line first.")])],
         locks=[Lock("line", "align", on="slot", label="The line in her elbow", verb="seat"),
                Lock("cam", "timing", label="The cam at slack water", verb="cam", ok_text="It catches between two waves.", bad_text="The hoops shrug it off."),
-               Lock("plate", "match", label="The foot plate's rings", verb="brand", sigil="sigil", ok_text="The plate goes dark.", bad_text="A ring slips back.")],
+               Lock("plate", "match", label="The foot plate's rings", verb="rings", sigil="sigil", ok_text="The plate goes dark.", bad_text="A ring slips back.")],
         override="Spring the latches", overload=True, hive_verbs=("restart", "retune", "rekey"),
         toll={"ml": "s.ichor_ml", "stopped": "fn:stopped"}, states={"valve": ("Valve open", 1), "spent": ("Session done", 1)},
         cos=[Cos("glow", "color", "Sleeve and flask glow", "#7affb0"),

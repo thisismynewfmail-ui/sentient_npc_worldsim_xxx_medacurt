@@ -14,7 +14,7 @@ LINES = {
         ("Wrist, elbow, shoulder. Wrist, elbow, shoulder. It's only squeezing.", "Wrist, elbow, shoulder. It's only squeezing. Damn it, it's only squeezing."),
         ("I've nursed fevers longer than this. I can lie still.", "I've nursed worse fevers than you, you wheezing brute."),
         ("Look at the ceiling. Find a face in it. There's always one.", "Look at the bloody ceiling. Find a face in it. There's always one."),
-        ("My mother's hands were like this on washing day. Up, wring, up.", "My mother wrung sheets like this. Never thought I'd be the damned sheet."),
+        ("My aunt's hands were like this on washing day. Up, wring, up.", "My aunt wrung sheets like this. Never thought I'd be the damned sheet."),
         ("Breathe when it lets go. That's the trick of it.", "Breathe when it lets go. That's the trick of the bloody thing."),
     ],
     "bellows.drift": [
@@ -134,7 +134,7 @@ DONE = {
     ("bellows", "backflush"): "The pump coughs the wrong way. One after another the flasks burst.",
     ("bellows", "cam"): "You catch the cam between two waves. Every hoop hangs open.",
     ("bellows", "vials"): "They are warm, and weigh almost nothing, and light the lines of your palm.",
-    ("bellows", "brand"): "The rings line up and the foot plate goes dark.",
+    ("bellows", "rings"): "The rings line up and the foot plate goes dark.",
 }
 LOG = {
     ("bellows", "stop"): "The sleeves stopped: {why}",
