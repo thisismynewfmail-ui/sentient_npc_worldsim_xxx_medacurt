@@ -8,6 +8,7 @@ kind's alone, its own tests/kinds/<key>.py.
     python3 -B tests/test_hollow_kind.py --live                  every live kind: a line a kind, and whatever failed
     python3 -B tests/test_hollow_kind.py --all                   every kind of the registry (a stub is said to be one)
     python3 -B tests/test_hollow_kind.py --kind lung --world     the real session: a small factory hive with the kind in it
+                                      (--keep DIR: the world, before its hive, is kept there and used again: minutes less)
     python3 -B tests/test_hollow_kind.py --self-test             every check turned red by a broken copy of a kind
     python3 -B tests/test_hollow_kind.py --list                  the checks, and what each asks of a row
     python3 -B tests/test_hollow_kind.py --respec                tests/kinds/specs.json written again from hive_gen2
@@ -26,6 +27,7 @@ import argparse
 import ast
 import contextlib
 import copy
+import functools
 import importlib
 import inspect
 import json
@@ -155,12 +157,14 @@ def constants(k):
 
 
 def record_keys(tree):
-    """The string constants that are keys of a record (n.d["hollow_where"], ah.get("hollow_cm")): no words of the kind's."""
+    """The string constants that are keys of a record (n.d["hollow_where"], getattr(n, "hollow_cm")): no words of the kind's."""
     for x in ast.walk(tree):
         if isinstance(x, ast.Subscript):
             yield x.slice
         elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr in ("get", "setdefault", "pop") and x.args:
             yield x.args[0]
+        elif isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id in ("getattr", "hasattr", "setattr", "delattr") and len(x.args) > 1:
+            yield x.args[1]
         elif isinstance(x, ast.Compare) and any(isinstance(op, (ast.In, ast.NotIn)) for op in x.ops):
             yield x.left
 
@@ -501,16 +505,13 @@ def u3(r):
         return r.skip("it holds nobody")
     ctx = r.ctx()
     bed = ctx.bed(others=tuple(c for c in K.CARE if c != r.kind))
-    n = min(int(bed.dev["slots"]), 3)
     doc = med_doc(r)
     g0, e0 = guarded(), errs()
-    hers = []
-    for _ in range(n):
-        why = bed.try_put("worst")
-        if why is not None:
-            r.fail("the weakest woman any gate lets in was refused: %r" % why)
-            return
-        hers.append(bed.last)
+    try:
+        hers = bed.fill("worst", 3) if r.k.holds else [bed.put("worst")]
+    except K.Refused as e:
+        return r.fail("the weakest woman any gate lets in: %s" % e)
+    n = len(hers)
     start = [marks(w) for w in hers]
     peak, low = {}, {}
     out = in_s = 0.0
@@ -864,6 +865,7 @@ class Stage:
         self.modes = {}                     # mode -> {"hm": {..}, "own": n, "where": the scene}
         self.words = {}                     # word -> [n, the scene]
         self.did = {}                       # word -> {"mode", "feel:fear", "memory"}
+        self.over = {}                      # word -> the words that came in the same second and whose mode came over its own
         self.snaps = {}                     # keys of a snapshot -> (scene, mode)
         self.odd = []
         self.fx = {}                        # fx -> the scene
@@ -884,14 +886,18 @@ class Stage:
         """What of a word's row has not been seen yet ([] when all of it has)."""
         if w not in self.words:
             return ["the word"]
-        mode, secs, key, feels, mem = self.rows[w]
-        mode = CM.EV_MODE.get((self.r.kind, w), mode)
+        _mode, _secs, _key, feels, mem = self.rows[w]
+        mode = self.forced(w)
         got = self.did.get(w, set())
         out = []
         if w in ("faint", "collapse") and "out cold" in got:
             return [] if "memory" in got or not mem else ["the memory"]       # (captive_mind._out_cold: nothing else reaches her)
-        if mode and CM._forceable(self.r.kind, mode) and "mode" not in got:
-            out.append("the mode %s" % mode)
+        if "out cold" in got and "awake" not in got:
+            return ["anything of it: she was unconscious whenever it came"]
+        if mode and "mode" not in got:
+            over = self.over.get(w)
+            out.append("the mode %s%s" % (mode, " (in the same second came %s, whose mode came over it)" % ", ".join(
+                repr(x) for x in sorted(over)) if over else ""))
         up = [f for f in feels if f[1] > 0]
         if up and not any(("feel:" + f[0]) in got for f in up):
             out.append("the feeling (%s)" % ", ".join(f[0] for f in up))
@@ -899,46 +905,54 @@ class Stage:
             out.append("the memory")
         return out
 
+    def forced(self, w):
+        """The mode a word brings on by its row (None: none, or none she may be forced to: captive_mind._force)."""
+        mode = CM.EV_MODE.get((self.r.kind, w), self.rows[w][0])
+        return mode if mode and self.rows[w][1] > 0 and CM._forceable(self.r.kind, mode) else None
+
     # -- looking
     def watch(self, bed, hers, name, t):
         """After a step of time: what is new with them."""
         kd = self.r.kind
-        n0 = getattr(bed, "_seen_ev", 0)
-        new = bed.events[n0:]
-        bed._seen_ev = len(bed.events)
-        n1 = getattr(bed, "_seen_fx", 0)
+        n0, m0, n1 = getattr(bed, "_seen", (0, 0, 0))
+        new, minds = bed.events[n0:], bed.minds[m0:]
         for m in bed.sent[n1:]:
             if isinstance(m, dict) and m.get("t") == "fx" and m.get("kind"):
                 self.fx.setdefault(m["kind"], name)
-        bed._seen_fx = len(bed.sent)
+        bed._seen = len(bed.events), len(bed.minds), len(bed.sent)
+        ids = {her.nid for her in hers}
+        # -- every second of their minds: the mode, and the words of that second
+        told = {}
+        for at, nid, w in new:
+            word = w[0] if isinstance(w, (tuple, list)) and w else w
+            if nid in ids and isinstance(word, str):
+                self.words.setdefault(word, [0, name])[0] += 1
+                if word in self.rows:
+                    told.setdefault((at, nid), []).append(word)
+        for at, nid, cm, hm, by_word, cold in minds:
+            if nid not in ids:
+                continue
+            if cm:
+                e = self.modes.setdefault(cm, {"hm": set(), "own": 0, "where": name})
+                e["hm"].add(hm)
+                e["own"] += not by_word
+            words = told.get((at, nid), ())
+            last = next((x for x in reversed(words) if self.forced(x)), None)
+            for word in words:
+                self.did.setdefault(word, set()).add("out cold" if cold else "awake")
+                if cold or not self.forced(word):
+                    continue
+                if cm == self.forced(word):
+                    self.did[word].add("mode")
+                elif word != last:
+                    self.over.setdefault(word, set()).add(last)
         for her in hers:
             n = her.n
             if n is None:
                 continue
-            rt = getattr(n, "ahold_rt", None) or {}
-            cm = rt.get("cm") if her.held else None
-            if cm:
-                e = self.modes.setdefault(cm, {"hm": set(), "own": 0, "where": name})
-                e["hm"].add(rt.get("mode"))
-                f = rt.get("force")
-                if not (f and f[0] == cm):
-                    e["own"] += 1
-            for _t, nid, w in new:
-                if nid != her.nid:
-                    continue
-                word = w[0] if isinstance(w, (tuple, list)) and w else w
-                if not isinstance(word, str):
-                    continue
-                self.words.setdefault(word, [0, name])[0] += 1
-                row = self.rows.get(word)
-                if row is None:
-                    continue
-                got = self.did.setdefault(word, set())
-                if n.body.unconscious:
-                    got.add("out cold")
-                mode = CM.EV_MODE.get((kd, word), row[0])
-                if mode and cm == mode:
-                    got.add("mode")
+            cm = (getattr(n, "ahold_rt", None) or {}).get("cm") if her.held else None
+            for word in {x for (_at, nid), words in told.items() if nid == her.nid for x in words}:
+                row, got = self.rows[word], self.did.setdefault(word, set())
                 for f in row[3]:
                     why = f[2] if len(f) > 2 else "the words from outside" if word in ("phrase", "tap") else "what %s did" % CM._noun(kd)
                     if any(x.get("why") == why for x in n.mind.sources.get(f[0], ())):
@@ -1223,9 +1237,10 @@ def states(r):
     def held(who="rested", n=1, out=False, secs=5.0):
         def make():
             b = plain()
-            for _ in range(n):
-                if b.try_put(who, out=out) is not None:
-                    return None
+            try:
+                b.fill(who, n, out)
+            except K.Refused:
+                return None
             b.run(secs)
             return b if any(b.dev["occ"]) else None
         return make
@@ -1257,7 +1272,7 @@ def states(r):
         yield "a worn woman in it", held("worst"), 0
         yield "a woman out of the world", held(out=True), 0
         if int(r.k.slots or 1) > 1:
-            yield "every place taken", held(n=int(ctx.bed(nominal=False).dev["slots"])), 0
+            yield "every place taken", held(n=None), 0
     yield "stopped", marked("stop"), 0 if holds else None
     yield "jammed", marked("jam"), 0 if holds else None
     yield "with a fault", marked("fault"), 0 if holds else None
@@ -1293,6 +1308,12 @@ def u4(r):
         stray = [w for w in stray if w not in r.words_of_module()]
     r.ok(not stray, "every word it sends is in the table" if not stray else
          "it sends %s, which mind.events does not have: her mind passes over them" % ", ".join(repr(w) for w in stray))
+
+
+# ====================================================================== MIND its mind and its words as they are written
+def mind_(r):
+    from kinds import _mind
+    _mind.check(r)
 
 
 # ====================================================================== U-M the modes
@@ -1451,7 +1472,7 @@ def u5(r):
         bed.fill("rested")
         for _ in range(48):                 # (until there is one whole unit, or two game days)
             bed.run(GH, scale=5.0, every=10.0)
-            tend(bed)
+            tend(bed, post=False)
             if bed.gained(res) >= 1.0:
                 break
             for w in bed.women.values():
@@ -1478,7 +1499,7 @@ def u5(r):
         r.ok(near(before, after, 1e-6 + 1e-6 * before), "and nothing of it is lost or made on the way home: %.4f before, %.4f after; the bank %.3f -> %.3f" % (
             before, after, inbank, float(ECO.stock_of(bed.hive, res))))
         if "stock:" + res not in bed.holds:
-            came = after - bed._goods0.get(res, 0.0) - float(LG.pipeline(bed.hive).get(res, 0.0) or 0.0) - bed.tally.get(("lost", res), 0.0)
+            came = after - bed._goods0.get(res, 0.0) - float(LG.pipeline(bed.hive).get(res, 0.0) or 0.0) - bed.racked(res) - bed.tally.get(("lost", res), 0.0)
             r.ok(near(bed.made(res), came, 1e-6 + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
         whole = int(tray + 1e-9)
         if cap and whole:
@@ -1527,8 +1548,10 @@ def blocks():
 
 
 # ====================================================================== U-E what it makes and what it eats
-# (what keeps a woman as fit as she came, whatever the machine takes: a rate is the row's for a rested one)
-FIT = dict(energy=0.95, hunger=0.15, thirst=0.15, nausea=0.0, temp=37.0, blood_loss=0.0, strain=0.0, hoarse=0.0, plasma=0.0, bone=1.0)
+# (what keeps a woman as fit as she came, whatever the machine takes: a rate is the row's for a rested one at peace, ungraded -
+#  or for the one the kind's file makes of her: REACH["U-E"])
+FIT = dict(energy=0.95, hunger=0.15, thirst=0.15, nausea=0.0, temp=37.0, blood_loss=0.0, strain=0.0, hoarse=0.0, plasma=0.0, bone=1.0,
+           fear=0.0, anxiety=0.0, anger=0.0, sadness=0.0)
 OWN_FORMULA = ("rhythm", "flow", "temper", "nerve")     # (lines the settle reads from who is there, not from the row's number)
 INTEGRATED = ("power", "heat")                          # (amounts a game hour: added up here as the settle reads them)
 
@@ -1541,14 +1564,30 @@ def amount(bed, res, acc):
     return bed.made(res) if res in ECO.STORED else bed.learned(res)
 
 
-def tend(bed, every=0.1):
-    """The hive's own do what is to be done at the machine (the flasks cut, the trough filled): one nobody tends stands still.
-    What their materials were is kept in bed.chored."""
+def as_its_row_means(r, bed):
+    """REACH["U-E"], asked for every woman in the machine: the one, or the two together, whom the row's rate is about (the two of a
+    beam who know each other).  t: the clock seconds since she was put in."""
+    fn = r.reach.get("U-E")
+    if fn is None:
+        return
+    came = bed.__dict__.setdefault("came", {})
+    for w in list(bed.women.values()):
+        if w.held:
+            fn(bed, w, bed.now - came.setdefault(w.nid, bed.now))
+        else:
+            came.pop(w.nid, None)
+
+
+def tend(bed, every=0.1, post=True):
+    """The hive's own do what is to be done at the machine (the flasks cut, the trough filled), and the belts take what lies in its
+    tray (post): one nobody tends stands still.  What their materials were is kept in bed.chored."""
     if bed.now < getattr(bed, "_tended", 0.0):
         return
     bed._tended = bed.now + every * GH
     if not hasattr(bed, "chored"):
         bed.chored = {}
+    if post:
+        bed.H.logi.beat(bed.hive, bed.now)
     for job in bed.open_chores():
         spec = bed.chores()[job]
         if job in ("repair", "regrow") or str(spec.get("claim") or "dev").startswith("hive"):
@@ -1570,9 +1609,9 @@ def well_stocked(bed):
     return bed
 
 
-def works(bed, gh, want, scale=1.0, acc=None):
+def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
     """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
-    a step."""
+    a step (look(): called at each)."""
     acc = {} if acc is None else acc
     out = [(0.0, {x: amount(bed, x, acc) for x in want})]
     t0 = bed.now
@@ -1580,7 +1619,10 @@ def works(bed, gh, want, scale=1.0, acc=None):
         for w in list(bed.women.values()):
             if not w.held and w.alive:
                 bed.try_put(w, **FIT)
+        as_its_row_means(r, bed)
         tend(bed)
+        if look is not None:
+            look()
         if "power" in want:
             acc["power"] = acc.get("power", 0.0) + ECO.power_of(bed.H, bed.hive, bed.dev) * dt / GH
         if "heat" in want:
@@ -1610,6 +1652,7 @@ def full_of_fit(r, tag, **kw):
     bed.fill("rested")
     for w in bed.women.values():
         w.pin(**FIT)
+    as_its_row_means(r, bed)
     for x in r.f("makes") or {}:
         if x in ECO.INSTANT:
             bed.line(x, K.NOMINAL[x])
@@ -1626,7 +1669,7 @@ def rates(r, want, setup=None):
     acc, out, whole = {}, {}, []
     left = dict(want)
     for gh, scale in windows(r):
-        track = works(bed, gh, want, scale, acc)
+        track = works(r, bed, gh, want, scale, acc)
         t0, later = whole[-1][0] if whole else 0.0, bool(whole)
         whole += [(t0 + t, y) for t, y in track[1 if later else 0:]]
         for res in list(left):
@@ -1645,16 +1688,25 @@ def rates(r, want, setup=None):
 
 
 def own_units(bed, res):
-    """How many hands the kind itself says are at work for a resource now (Kind.eco_units), 0.0 when it leaves that to the
+    """How many hands the kind itself says are at work for a resource now (Kind.eco_units); None when it leaves that to the
     ledger (then: who is in it)."""
     f = getattr(bed.k, "eco_units", None)
     if f is None:
-        return 0.0
+        return None
     try:
         v = f(bed.hive, bed.dev, res, ECO.occ_of(bed.H, bed.dev).get(bed.dev["id"]) or [])
     except Exception:                                       # (errors.note has it already where the ledger asked)
-        return 0.0
-    return float(v) if num(v) else 0.0
+        return None
+    return float(v) if num(v) else None
+
+
+def hands(r, bed, res, units):
+    """(how many times the row's rate a full machine's is, that in words): once a place - or once for the whole of it, where the
+    kind's own eco_units counts a full machine as one (a string, a beam, a harness)."""
+    said = own_units(bed, res)
+    if units > 1 and said is not None and near(said, 1.0, 0.02):
+        return 1, "the whole of it: its eco_units"
+    return units, "a place" if r.k.holds else "it runs"
 
 
 def windows(r):
@@ -1674,8 +1726,7 @@ def ue(r):
     eats = {x: float(v) for x, v in (r.f("eats") or {}).items() if num(v)}
     if not makes and not eats:
         return r.skip("its row makes nothing and eats nothing")
-    units = max(1, int(r.ctx().bed(nominal=False).dev["slots"])) if r.k.holds else 1
-    per = "a place" if r.k.holds else "it runs"
+    units = max(1, len(r.ctx().bed(nominal=False).fill("rested")))
     # -- what it makes
     want, lines, odd = {}, [], []
     for res, v in sorted(makes.items()):
@@ -1691,17 +1742,20 @@ def ue(r):
             odd.append(res)
     steady = {}
     if want:
+        full = full_of_fit(r, "rates")
+        times = {res: hands(r, full, res, units) for res in want}
+        want = {res: makes[res] * times[res][0] for res in want}
         got, bed = rates(r, want)
         for res, e in sorted(want.items()):
             g, how = got[res]
-            u, of = units, per
-            if units > 1 and near(own_units(bed, res), 1.0, 0.02):          # (its row's rate is the whole string's, not a place's)
-                e, u, of = makes[res], 1, "the whole of it: its eco_units"
+            (u, of), said = times[res], own_units(bed, res)
             text = "%s: %s a game hour%s; the row says %.4g x %d (%s)" % (
                 res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of)
             good = g is not None and near(g, e, 0.02 * e + 1e-9)
-            r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now" % (
-                "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0)))
+            r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now%s%s" % (
+                "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0),
+                "" if said is None else ", its eco_units %.3g" % said,
+                "" if "U-E" in r.reach else " (a rate for another woman than a rested one at peace: make her so in REACH['U-E'])"))
             if good:
                 steady[res] = e
     for res in lines:
@@ -1710,22 +1764,27 @@ def ue(r):
         records_made(r, odd)
     power_bands(r, {x: v for x, v in steady.items() if x not in INTEGRATED})
     what_it_eats(r, eats, units, {x: v for x, v in steady.items() if x not in INTEGRATED})
-    its_stops(r, {x: v / units for x, v in steady.items()}, sp)
 
 
 def made_line(r, res, v, units):
-    """An instant line the kind makes: at its rate x its units (the settle's sum), or by the settle's own formula from who is
-    in it."""
+    """An instant line the kind makes: at its rate x its units (the settle's sum), by the settle's own formula from who is in it, or
+    only while an event of it lasts."""
     bed = r.ctx("lines").bed(mind=False)
     bed.fill("rested")
     for w in bed.women.values():
         w.pin(**FIT)
+    as_its_row_means(r, bed)
     top = (lambda: max(bed.eco["line"][res]) if isinstance(bed.eco["line"][res], list) else bed.eco["line"][res])
-    works(bed, 6.0, {}, 5.0)
+    said = []
+    works(r, bed, 6.0, {}, 5.0, look=lambda: said.append(own_units(bed, res)))
     full = float(top())
     if res not in OWN_FORMULA:
-        e = min(1.0, v * units)
-        return r.ok(near(full, e, 0.02 * e + 0.003), "%s stands at %.3f; the row says %.4g x %d, at most 1" % (res, full, v, units))
+        u, of = hands(r, bed, res, units)
+        e = min(1.0, v * u)
+        if e > 0.0 and all(x == 0.0 for x in said):
+            return line_by_event(r, bed, res, v, units, top)
+        return r.ok(near(full, e, 0.02 * e + 0.003), "%s stands at %.3f; the row says %.4g x %d (%s), at most 1%s" % (
+            res, full, v, u, of, "" if said[-1] is None else "; its eco_units says %.3g" % said[-1]))
     if res == "temper":
         bed.hive["alarm"] = 1.0
         bed.run(6 * GH, scale=5.0)
@@ -1739,6 +1798,38 @@ def made_line(r, res, v, units):
     empty = float(top())
     r.ok(full > empty + 0.05, "%s stands at %.2f with its places full and at %.2f empty (the settle's formula, not the row's number)" % (
         res, full, empty))
+
+
+def line_by_event(r, bed, res, v, units, top):
+    """A line made only while an event lasts (the kind's eco_units is 0 between two): the event brought on by the kind's file, and the
+    line followed for ten minutes of it - toward the row's number while its eco_units says that it works, away from it after, as
+    slowly as the settle moves it."""
+    key, e = "line:" + res, min(1.0, v * units)
+    fn = r.reach.get(key)
+    if fn is None:
+        return r.fail("%s: the row says %.4g, and its eco_units was 0 through six game hours: made by an event, then - REACH[%r] in "
+                      "tests/kinds/%s.py says how to bring it on" % (res, e, key, r.kind))
+    tau = float(ECO.TAU.get(res, 60.0))
+    like = peak = best = float(top())
+    lasted, base = 0.0, like
+    for t in range(600):
+        her = next((w for w in bed.women.values() if w.held), None)
+        fn(bed, her, float(t))
+        on = (own_units(bed, res) or 0.0) > 0.0
+        if on:
+            u, of = hands(r, bed, res, units)               # (of the whole machine, or of each at work in it: said while it works)
+            e = min(1.0, v * u)
+        bed.run(1.0, every=1.0)
+        on = on and (own_units(bed, res) or 0.0) > 0.0
+        like += ((e if on else 0.0) - like) * (1.0 - math.exp(-1.0 / tau))
+        lasted += on
+        peak, best = max(peak, float(top())), max(best, like)
+        if lasted and not on and like < 0.5 * best:
+            break
+    if not lasted:
+        return r.fail("%s: its eco_units stayed 0 through 600 s of REACH[%r]" % (res, key))
+    r.ok(near(peak, best, 0.05 * best + 0.003) and peak > base + 0.01, "%s rose from %.3f to %.3f in the %d s that its event worked; the row's %.4g x %d (%s) gives "
+         "%.3f in that time (it settles in %.0f s)" % (res, base, peak, lasted, v, u, of, best, tau))
 
 
 def records_made(r, names):
@@ -1804,9 +1895,10 @@ def what_it_eats(r, eats, units, steady):
             if x == "stock:" + res:
                 bed.stock(res, max(4.0, 3.0 * v * units))
         a0 = a1 = bed.used(res)
-        works(bed, 1.0, {})
+        works(r, bed, 1.0, {})
         a = bed.used(res) - a0
-        e = v * units + (ECO.GEL_FED * units if res == "gel" and fed else 0.0)
+        u, of = hands(r, bed, res, units)
+        e = v * u + (ECO.GEL_FED * units if res == "gel" and fed else 0.0)
         if a == 0.0 and res in ECO.STORED:
             r.skip("%s: the row eats %.4g a game hour and nothing was drawn in one: a use by the event (its own checks count it)" % (res, v))
             continue
@@ -1815,20 +1907,20 @@ def what_it_eats(r, eats, units, steady):
             if near(a, e, 0.02 * e + 1e-9):
                 break
             a0 = bed.used(res)
-            works(bed, gh, {}, scale)
+            works(r, bed, gh, {}, scale)
             gone += gh
             a = min(((bed.used(res) - a0) / gh, (bed.used(res) - a1) / gone), key=lambda x: abs(x - e))
-        r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d%s%s" % (
-            a, res, v, units, "" if e == v * units else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
+        r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d (%s)%s%s" % (
+            a, res, v, u, of, "" if e == v * u else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
             "" if near(a, e, 0.02 * e + 1e-9) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (a - e) / e)))
         if care or not steady or res not in KS.STOCKS or res in ECO.CARE_RES.get(r.kind, ()):
             continue
 
-        def half(bed, res=res, v=v):
+        def half(bed, res=res, v=v, u=u):
             """The bank before each beat holds half of what the machine will ask for in it."""
             def hold(only=None, own=bed._hold_ledger):
                 if only is None:
-                    q = 0.5 * v * units * bed.beat_h + (ECO.GEL_FED * units * bed.beat_h if res == "gel" and fed else 0.0)
+                    q = 0.5 * v * u * bed.beat_h + (ECO.GEL_FED * units * bed.beat_h if res == "gel" and fed else 0.0)
                     bed.holds["stock:" + res] = q + (ECO.care_reserve(bed.hive) if res == "lumen" else 0.0)
                 own(only)
             bed._hold_ledger = hold
@@ -1849,12 +1941,13 @@ def it_drinks(r, v, units, steady):
         bed.line("water", level)
         bed.run(2.0)                                        # (a beat works by what the one before it could draw)
         a0, w0 = {x: amount(bed, x, {}) for x in steady}, bed.used("water")
-        works(bed, 1.0, {})
+        works(r, bed, 1.0, {})
         got = bed.used("water") - w0 - ECO.DRINK[0] * (units if r.k.holds else 0)
         if not what:
-            e = v * units
-            r.ok(near(got, e, 0.02 * e + 1e-6), "it takes %.4g of water a game hour (what the women drink left out); the row says %.4g x %d%s" % (
-                got, v, units, "" if near(got, e, 0.02 * e + 1e-6) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (got - e) / e)))
+            u, of = hands(r, bed, "water", units)
+            e = v * u
+            r.ok(near(got, e, 0.02 * e + 1e-6), "it takes %.4g of water a game hour (what the women drink left out); the row says %.4g x %d (%s)%s" % (
+                got, v, u, of, "" if near(got, e, 0.02 * e + 1e-6) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (got - e) / e)))
         elif steady and not r.sp["care"]:
             made = {x: amount(bed, x, {}) - a0[x] for x in steady}
             r.ok(all(m <= 0.02 * steady[x] for x, m in made.items()), "with the cisterns %s it makes %s" % (what, ", ".join(
@@ -1887,10 +1980,30 @@ def paths_of(rule):
     return out
 
 
-def its_stops(r, per_place, sp):
-    """A rule of `stops` that holds: what it is about goes no further on the machine's account, and while it holds she makes
-    nothing."""
-    goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
+# ====================================================================== U-S spared: at a stop, eased by the floor, stopped by a hand
+def us(r):
+    """At a stop of its row, while the vital floor eases her and after a player's hand has stopped it, the machine takes no more of
+    her and makes nothing of her; and no act of the player's that it offers then sets it on her again (decisions.md: the player's
+    controls never start harm)."""
+    if not r.k.holds:
+        return r.skip("it holds nobody")
+    ladder(r)
+    makes = {x: float(v) for x, v in (r.f("makes") or {}).items() if x != "_how" and num(v) and v and (
+        (x in KS.STOCKS and puts_out(r)) or x in ECO.STORED or x in INTEGRATED)}
+    stops = [("at its stop, %s," % rule_text(rule), lambda bed, rule=rule: bed.meet(rule, 0),
+              lambda bed, rule=rule: bed.holds_true(rule, 0), rule) for rule in r.f("stops") or ()]
+    if r.k.recovery:
+        if not stops:
+            return r.skip("a place of recovery: the floor never eases one, and its row has no stops")
+    else:
+        stops.append(("while the floor eases her,", ease_her, lambda bed: all((w.ah or {}).get("ease") for w in bed.women.values() if w.held), None))
+        stops.append(("once a player's hand has stopped it,", stop_it, lambda bed: not ECO.running(bed.dev), None))
+    for text, bring, holds, rule in stops:
+        spared(r, text, bring, holds, rule, makes)
+
+
+def ladder(r):
+    """F-3: what the floor watches stops the machine before the Cantor has to take her out."""
     late, both = [], 0
     for path, up, v in {m for rule in r.f("stops") or () for m in thresholds(rule) if m[0] in FLOOR_VITALS}:
         for w in sorted({w for e in r.f("exit") or () for p2, up2, w in thresholds(e[0]) if (p2, up2) == (path, up)}):
@@ -1899,53 +2012,135 @@ def its_stops(r, per_place, sp):
                 late.append("%s: it stops at %g and the Cantor takes her out at %g already" % (path, v, w))
     if both:
         r.ok(not late, "its stops on the floor's vitals come before its exits (F-3)" if not late else "; ".join(late))
-    for rule in r.f("stops") or ():
-        clauses = [c for alt in (rule["any"] if isinstance(rule, dict) else [rule]) for c in alt if not isinstance(c, dict)]
-        text = " and ".join("%s %s %s" % tuple(c) for c in clauses) if not isinstance(rule, dict) else str(rule)
-        A, B, C = r.ctx("stops").beds(3, mind=False)
-        out = []
-        for b in (A, B, C):
-            b.put("rested")
-            out = b.meet(rule, 0)
-        if out:
-            r.fail("the runner cannot bring about the stop %s (%s)" % (rule, out))
-            continue
-        # -- a machine at its stop against a machine that does nothing: what the rule is about goes no further
-        B.halted = True
-        a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
-        marks_ = [(path, op, value_of(a, path)) for path, op, _v in clauses
-                  if path.split(".")[0] in ("med", "body") and op in ("<", "<=", ">", ">=") and value_of(a, path) is not None]
-        K.together([A, B], 0.5 * GH, seed=r.seed)
-        worse = []
-        for path, op, v0 in marks_:
-            up = 1.0 if op[0] == ">" else -1.0
-            x, y = value_of(a, path), value_of(b, path)
-            if up * (x - v0) > 0.005 and up * (x - y) > 0.005:
-                worse.append("%s from %.4f to %.4f, to %.4f without the machine" % (path, v0, x, y))
-        r.ok(not worse, "stopped at %s, it takes her no further" % text if not worse else "at its own stop (%s) it goes on: %s" % (text, "; ".join(worse)))
-        # -- and while the rule holds she makes nothing
-        a0 = {x: amount(C, x, {}) for x in per_place if x not in INTEGRATED}
-        acc = {}
 
-        def hold(_i, C=C, rule=rule):
-            if not C.holds_true(rule, 0):
-                C.meet(rule, 0)
-            for x in INTEGRATED:
-                if x in per_place:
-                    acc.setdefault(x, []).append(ECO.power_of(C.H, C.hive, C.dev) if x == "power" else float(C.eco.get("heat_made") or 0.0))
-        K.together([C], 0.5 * GH, seed=r.seed, before=hold)
-        still = {}
-        for x, e in sorted(per_place.items()):
-            got = (sum(acc[x][1:]) / max(1, len(acc[x]) - 1)) if x in INTEGRATED else (amount(C, x, {}) - a0[x]) / 0.5
-            if got > 0.05 * e:
-                still[x] = got / e
-        for x in [x for x in still if x in goes_on]:
-            r.skip("stopped at %s, %s goes on at x %.2f, as its file says: %s" % (text, x, still.pop(x), goes_on[x]))
-        if per_place:
-            r.must(not still, "stopped, she makes nothing" if not still else
-                   "stopped at %s, she still makes %s of the row's rate: a stop eases her (Kind.eco_units 0 for her), or GOES_ON = {%r: why} in "
-                   "tests/kinds/%s.py says why it goes on" % (text, ", ".join("%s at x %.2f" % x for x in sorted(still.items())), sorted(still)[0], r.kind),
-                   "v1's economy counts whoever is in it")
+
+def rule_text(rule):
+    if isinstance(rule, dict):
+        return " or ".join(rule_text(alt) for alt in rule["any"])
+    return " and ".join(rule_text(c) if isinstance(c, dict) else "%s %s %s" % tuple(c) for c in rule)
+
+
+def ease_her(bed):
+    """Every woman in it past the floor's soft mark, not past its hard one: the framework calls Kind.ease for Kind.tick."""
+    clear, soft, hard, _lethal = D.FLOOR["blood"]
+    if not any(bed.dev["occ"]):
+        bed.fill("rested")
+    for w in bed.women.values():
+        if w.held and w.dev is bed.dev:
+            w.set(blood_loss=0.75 * soft + 0.25 * hard)
+    bed.run(0.2)
+    return [w for w in bed.women.values() if w.held and not (w.ah or {}).get("ease")]
+
+
+def stop_it(bed):
+    """The engine's own stop, by the player: every sabotage that halts a machine ends in it (economy.sabotage)."""
+    if not any(bed.dev["occ"]):
+        bed.fill("rested")
+        bed.run(2.0)
+    if ECO.running(bed.dev):
+        bed.effect("stop")
+    return [] if not ECO.running(bed.dev) else ["economy.sabotage 'stop' is refused"]
+
+
+def harms(name, up):
+    """Is a field of hers the worse the higher it is (up > 0), or the lower?  Of a med field: away from what it is by itself."""
+    key = name.rsplit(".", 1)[-1]
+    rest = KS.MED_DEFAULTS.get(key) if name.startswith("med.") else None
+    return (up > 0) != ((num(rest) and rest > 0.5) or key in ("energy", "blood", "consciousness", "spo2", "stamina", "immune", "hygiene"))
+
+
+def spared(r, text, bring, holds, rule, makes):
+    goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
+    A, B, C = r.ctx("stops").beds(3, mind=False)
+    left = []
+    for b in (A, B, C):
+        if rule is not None:
+            b.put("rested")
+        left = bring(b)
+        b.run(1.0)                                          # (the machine has seen it)
+    if left:
+        return r.fail("the runner cannot bring about: %s (%s)" % (text.strip(","), left))
+    # -- the machine at such a moment against one that does nothing: what its row does to her, and what the rule is about, go no further
+    B.halted = True
+    a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
+    fields = {x: 1.0 if d["in"] > 0 else -1.0 for x, d in ((doc_name(y), z) for y, z in med_doc(r).items()) if num(d.get("in")) and d["in"]}
+    if rule is None:                                        # (what it does her good may go on: only its own stop ends that)
+        fields = {x: up for x, up in fields.items() if harms(x, up)}
+    for path, up, _v in thresholds(rule) if rule is not None else ():
+        if path.split(".")[0] in ("med", "body"):
+            fields.setdefault(path, 1.0 if up else -1.0)
+    fields = {x: up for x, up in fields.items() if value_of(a, x) is not None}
+    acts = player_after(r, A, a, fields) if A.dev["occ"][0] else []
+    v0 = {x: value_of(a, x) for x in fields}
+    K.together([A, B], 0.5 * GH, seed=r.seed)
+    worse = {}
+    for x, up in sorted(fields.items()):
+        va, vb = value_of(a, x), value_of(b, x)
+        if a.held and va is not None and vb is not None and up * (va - v0[x]) > 0.005 and up * (va - vb) > 0.005:
+            worse[x] = "%s from %.4f to %.4f, to %.4f without the machine" % (x, v0[x], va, vb)
+    for x in [x for x in worse if x in goes_on]:
+        r.skip("%s %s, as its file says: %s" % (text, worse.pop(x), goes_on[x]))
+    r.must(not worse, "%s it takes her no further (%s)" % (text, ", ".join(sorted(fields)) or "its row takes nothing of her") if not worse else
+           "%s it goes on with her: %s" % (text, "; ".join(worse.values())), "v1's own way with her at the end of her strength")
+    # -- and it makes nothing of her while it lasts
+    a0 = {x: amount(C, x, {}) for x in makes if x not in INTEGRATED}
+    acc = {}
+
+    def hold(_i):
+        if not holds(C):
+            bring(C)
+        for x in INTEGRATED:
+            if x in makes:
+                acc.setdefault(x, []).append(ECO.power_of(C.H, C.hive, C.dev) if x == "power" else float(C.eco.get("heat_made") or 0.0))
+    K.together([C], 0.5 * GH, seed=r.seed, before=hold)
+    still = {}
+    for x, e in sorted(makes.items()):
+        got = (sum(acc[x][1:]) / max(1, len(acc[x]) - 1)) if x in INTEGRATED else (amount(C, x, {}) - a0[x]) / 0.5
+        if got > 0.05 * e:
+            still[x] = got / e
+    for x in [x for x in still if x in goes_on]:
+        r.skip("%s %s goes on at x %.2f, as its file says: %s" % (text, x, still.pop(x), goes_on[x]))
+    if makes:
+        r.must(not still, "%s she makes nothing" % text if not still else
+               "%s she still makes %s of the row's rate: a stop spares her (Kind.eco_units 0 for her), or GOES_ON = {%r: why} in "
+               "tests/kinds/%s.py says why it goes on" % (text, ", ".join("%s at x %.2f" % x for x in sorted(still.items())), sorted(still)[0], r.kind),
+               "v1's economy counts whoever is in it")
+    # -- nor does the player's hand set it on her again
+    bad = [x for x in acts if x[1]]
+    if acts:
+        r.ok(not bad, "%s none of the %d things a hand can do there sets it on her again (%s)" % (text, len(acts), ", ".join(x[0] for x in acts))
+             if not bad else "%s after the player's %s" % (text, "; ".join("%s: %s" % x for x in bad)))
+
+
+def player_after(r, bed, her, fields):
+    """Every act the panel offers the player now, each in a copy of the machine of its own, and a quarter of a game hour after it:
+    [(the act, what of her load is higher than without it - "" when nothing is)]."""
+    span = 0.25 * GH
+    plain, track = bed.twin(), []
+    p = plain.women[her.nid]
+    t0 = plain.now
+    for _dt in plain._walk(span + 20.0, step=1.0, every=1.0):
+        track.append((plain.now - t0, {x: value_of(p, x) if p.held else None for x in fields}))
+    there = {}
+    for (v, place), ao in bed.offers(her.slot).items():
+        if v not in there or place is not None:
+            there[v] = (place, ao)
+    out = []
+    for v, (place, ao) in sorted(there.items()):
+        for arg in [[x, round(d[0], 4)] for x, d in sorted(ao.data.items())] if ao.kind == "dials" else [None]:
+            t = bed.twin()
+            if not t.act(v, place, arg):
+                continue
+            t.run(span, step=1.0, every=1.0)
+            w = t.women.get(her.nid)
+            if w is None or not w.held or w.dev is not t.dev:
+                out.append((v, ""))
+                continue
+            base = min(track, key=lambda x: abs(x[0] - (t.now - t0)))[1]
+            up = ["%s %.4f, %.4f without it" % (x, value_of(w, x), base[x]) for x, sign in sorted(fields.items())
+                  if base[x] is not None and value_of(w, x) is not None and sign * (value_of(w, x) - base[x]) > 0.005]
+            out.append((v if arg is None else "%s %s" % (v, arg[0]), "; ".join(up)))
+    return out
 
 
 # ====================================================================== U-W her will against the machine
@@ -2019,16 +2214,40 @@ class Meter:
         return made, rest
 
 
-def an_hour(r, flag, values, out=False):
-    """The same hour of the same machine and women, her flag held at each of `values` (None: they are out of the world)."""
+def idle_line(r, res):
+    """Where the settle's own formula leaves a line while nobody is in the machine: what anyone in it adds stands on that."""
+    memo = r.memo.setdefault("idle", {})
+    if res not in memo:
+        bed = r.ctx("idle").bed(mind=False)
+        bed.run(10 * GH, every=5.0)
+        v = bed.eco["line"][res]
+        memo[res] = float(max(v) if isinstance(v, list) else v)
+    return memo[res]
+
+
+def an_hour(r, flag, values, beside=None):
+    """The same hour of the same machine and women, her flag held at each of `values` (None: they are out of the world), the
+    other flags of the kind at `beside`.  REACH["U-W"]: what the kind's file does to each of them before the hour and, in the
+    world, at every step of it (a break for the healer to set)."""
     ctx = r.ctx("will " + flag)
     beds = ctx.beds(len(values), mind=False)
+    fn = r.reach.get("U-W")
     meters = []
+
+    def bring(b, hers, t, i):
+        for k2, w in enumerate(hers):
+            if fn is not None and w.held:
+                random.seed(r.seed * 31 + 1000 * i + k2)
+                fn(b, w, t)
     for b, v in zip(beds, values):
-        hers = b.fill("rested", out=v is None) if b.k.holds else [b.put("rested")]
+        far = v is None and fn is None                      # (whom the kind's file has to make ready goes out of the world from her place)
+        hers = b.fill("rested", out=far) if b.k.holds else [b.put("rested")]
+        bring(b, hers, 0.0, 0)
         for w in hers:
             if v is not None:
-                w.pin(**{flag: v})
+                w.pin(**dict(beside or {}, **{flag: v}))
+            elif not far:
+                b.leave(w)
         meters.append(Meter(r, b, hers))
     last = [b.now for b in beds]
 
@@ -2036,6 +2255,8 @@ def an_hour(r, flag, values, out=False):
         for j, (b, m) in enumerate(zip(beds, meters)):
             m.step(b.now - last[j])
             last[j] = b.now
+            if values[j] is not None:
+                bring(b, m.hers, b.now - b.t0, i)
         return False
     K.together(beds, GH, step=0.5, every=1.0, seed=r.seed, after=after)
     out_ = [m.read() for m in meters]
@@ -2046,10 +2267,15 @@ def an_hour(r, flag, values, out=False):
                 for w in b.women.values():
                     if not w.held and w.alive:
                         b.try_put(w, out=v is None)
+                if v is not None:
+                    bring(b, list(b.women.values()), b.now - b.t0, i)
         K.together(beds, 6 * GH, scale=5.0, step=2.5, every=5.0, seed=r.seed, before=in_again)
         for (made, _rest), m in zip(out_, meters):
             settled = m.read()[0]
             made.update({"line " + x: settled["line " + x] for x in lines})
+            for x in lines:
+                if x in OWN_FORMULA:                        # (what they add to it, not what it would be without them)
+                    made["line %s over the empty machine's %.2f" % (x, idle_line(r, x))] = made.pop("line " + x) - idle_line(r, x)
     return out_
 
 
@@ -2095,7 +2321,7 @@ def uw(r):
         c = bgs.get(flag)
         if c is None or not r.k.holds or hit is None:
             continue
-        (mC, oC), (mD, oD) = an_hour(r, flag, [None, float(c)])
+        (mC, oC), (mD, oD) = an_hour(r, flag, [None, float(c)], beside={x: float(y) for x, y in bgs.items() if x in flags and num(y)})
         name = hit[1]
         a, b = (mC, mD) if hit[0] == 0 else (oC, oD)
         if name not in a or name not in b:
@@ -2181,7 +2407,8 @@ def one_chore(r, job, spec, CH):
         ch = changed(t, a3)
         r.ok(not got and not ch, "%s: not without its %g of %s, and nothing is spent" % (job, n, res) if not got and not ch else
              "%s was done without %s: %s" % (job, res, ch[:3]))
-    before = {res: float(ECO.stock_of(bed.hive, res)) for res in KS.STOCKS}
+    pools = sorted(set(KS.STOCKS) | set(spec["needs"]))      # (water is a line, no stock)
+    before = {res: float(ECO.stock_of(bed.hive, res)) for res in pools}
     a4 = bed.state()
     done = n_done = 0
     while n_done < 6 and job in bed.open_chores():
@@ -2192,7 +2419,7 @@ def one_chore(r, job, spec, CH):
             return r.skip("%s: %s" % (job, e))
         if n_done == 1:
             ch = changed(bed, a4)
-            spent = {res: before[res] - float(ECO.stock_of(bed.hive, res)) for res in KS.STOCKS}
+            spent = {res: before[res] - float(ECO.stock_of(bed.hive, res)) for res in pools}
     if not r.must(done > 0, "%s: done by a %s: %s" % (job, spec["caste"][0], "; ".join(ch[:3])) if done else "%s: open, and its %s cannot do it" % (
             job, spec["caste"][0]), old):
         return
@@ -2263,10 +2490,12 @@ CHECKS = {
     "U7": ("the snapshot's and the panel's fields: the same keys always, finite", u7),
     "U8": ("bg in closed form: one 1200 s step is 1200 one-second steps", u8),
     "U9": ("no record read or written before a session's end", u9),
-    "U-E": ("it makes and eats at the row's rates: at nominal, in DIM and SHED, with a stock short; its stops", ue),
+    "U-E": ("it makes and eats at the row's rates: at nominal, in DIM and SHED, with a stock short", ue),
+    "U-S": ("at a stop, eased by the floor, stopped by a hand it takes and makes nothing of her; no act of the player's sets it on her again", us),
     "U-W": ("each will flag bears on it by the factor its row says, and mind.bg's constant out of the world", uw),
     "U-C": ("its chores open, are refused, are done by their caste, close; the unseen hand", uc),
     "U-M": ("every mode is reached by her own scores", um),
+    "MIND": ("its mind and its words as they are written, by the suites that own the rules, about this kind alone", mind_),
     "G1": ("it touches known parts, never an intimate one", g1),
     "G4": ("adult women only", g4),
     "G5": ("her things are taken, her clothes are not", g5),
@@ -2299,6 +2528,10 @@ def run_kind(kind, only=None, verbose=True, prepare=None):
         r.at = "U1"
         r.fail("there is no such kind (kindspec row: %s; registered class: %s)" % (r.sp is not None, r.k is not None))
         return r
+    if isinstance(r.k, getattr(D, "Husk", ())):
+        r.at = "U1"
+        r.fail("its module sentient/hollow/%s.py did not load, a dead husk stands for it: %s" % (r.sp["module"], why_dead(r)))
+        return r
     t0 = time.process_time()
     with K.as_live(kind) as r.lacks:
         for key, (_what, fn) in CHECKS.items():
@@ -2317,6 +2550,16 @@ def run_kind(kind, only=None, verbose=True, prepare=None):
             r.cpu[key] = round(time.process_time() - t, 3)
     r.secs = time.process_time() - t0
     return r
+
+
+def why_dead(r):
+    """The error a kind's module stops with (loaded once more for it)."""
+    try:
+        importlib.import_module("sentient.hollow." + r.sp["module"])
+    except Exception:
+        tb = traceback.format_exc().strip().splitlines()
+        return "%s\n%s" % (tb[-1], "\n".join("         " + x for x in tb[-7:-1]))
+    return "it loads by itself, so something it takes from another module was not ready yet"
 
 
 def told(r):
@@ -2364,10 +2607,85 @@ def tell(d, full, printed):
     if d["lacks"] is not None:
         print("     its row is not live: no hive builds one yet%s" % (
             "; before it may be: %s" % d["lacks"] if d["lacks"] else "; it has all a live row needs"))
-    bad = sorted({c for st, c, _ in out if st == "FAIL"}, key=list(CHECKS).index)
+    bad = sorted({c for st, c, _ in out if st == "FAIL"}, key=(list(CHECKS) + ["W"]).index)
     if bad:
-        print("     again: FUZZ_SEED=%d python3 -B tests/test_hollow_kind.py --kind %s --only %s" % (d["seed"], kind, ",".join(bad)))
+        print("     again: FUZZ_SEED=%d python3 -B tests/test_hollow_kind.py --kind %s %s" % (
+            d["seed"], kind, "--world" if bad == ["W"] else "--only " + ",".join(bad)))
     sys.stdout.flush()
+    return n
+
+
+# ====================================================================== the real session
+def world(keys, full, keep=None):
+    """--world: these kinds in one real session, a scene each (kinds/_world.py).  Returns how many lines failed."""
+    from kinds import _world as W
+    seed = seed_for("the world")
+    print("the real session (seed %d), a small factory hive with %s in it" % (seed, ", ".join(keys)), flush=True)
+    lines = []
+
+    def say(status, text):
+        lines.append(status)
+        print("%-5sW    %s" % (status, text), flush=True)
+    bad, left = 0, list(keys)
+    try:
+        with W.session(keys, seed, say, keep) as real:
+            for k in keys:
+                r, t = Run(k, seed, full), time.process_time()
+                if full:
+                    print("\n== %s (seed %d) in the real session" % (k, seed), flush=True)
+                random.seed(zlib.crc32(("%d|%s|W" % (seed, k)).encode()))
+                w = W.enter(real, r)
+                if w is not None:
+                    W.play(r, w)
+                r.secs = time.process_time() - t
+                r.cpu = {"W": r.secs}
+                bad += tell(told(r), full, printed=full)["FAIL"]
+                left.remove(k)
+    except Exception:
+        traceback.print_exc()
+        say("FAIL", "the session itself broke%s" % ("; no scene was played of %s" % ", ".join(left) if left else ""))
+    bad += lines.count("FAIL")
+    print("%d kind%s in the real session: %s" % (len(keys), "" if len(keys) == 1 else "s", "%d lines failed" % bad if bad else "nothing failed"))
+    return bad
+
+
+def world_self_test(keep=None):
+    """--self-test --world: every line of the scene turned red by a broken copy (_broken.WORLD), all in one session."""
+    from unittest import mock
+    from kinds import _broken, _world as W
+    seed, n, whole = seed_for("the world"), 0, {}
+
+    def say(status, text):
+        nonlocal n
+        n += status == "FAIL"
+        print("%-5sW    %s" % (status, text), flush=True)
+
+    def red(real, kind, how):
+        """The scene over the kind as `how` says: its red lines."""
+        with broken_copy(kind, how):
+            r = Run(kind, seed, False)
+            r.mod = how.get("file", r.mod)
+            random.seed(seed)
+            w = W.enter(real, r)
+            if w is not None:
+                with how["there"](w) if "there" in how else contextlib.nullcontext():
+                    W.play(r, w)
+        return [x[2] for x in r.out if x[0] == "FAIL"]
+    try:
+        with W.session(list(dict.fromkeys(c[0] for c in _broken.WORLD)), seed, say, keep) as real, mock.patch.object(W, "LIVES", 6.0):
+            for kind, what, want, how in _broken.WORLD:
+                if kind not in whole:
+                    whole[kind] = red(real, kind, {})
+                    say("FAIL" if whole[kind] else "ok", "%s as it is: %s" % (kind, "; ".join(x[:200] for x in whole[kind]) or "no line red"))
+                bad = red(real, kind, how)
+                hit = [x for x in bad if re.search(want, x)]
+                good = bool(hit) and not any(re.search(want, x) for x in whole[kind])
+                say("ok" if good else "FAIL", "%s: %s: %s" % (kind, what, "red (%s)" % hit[0].split("\n")[0][:150] if good else "stays green for /%s/%s" % (
+                    want, "; it says: %s" % "; ".join(x[:200] for x in bad[:3]) if bad else "")))
+    except Exception:
+        traceback.print_exc()
+        say("FAIL", "the session itself broke")
+    print("%d broken copies in the real session: %s" % (len(_broken.WORLD), "every fault turned its line red" if not n else "%d of these lines failed" % n))
     return n
 
 
@@ -2386,18 +2704,17 @@ def broken_copy(kind, how):
             D.KINDS[kind] = cls()
         for f, v in (how.get("row") or {}).items():
             at = row["v2"] if f in (row.get("v2") or {}) else row
-            undo.append((at, f, at[f]))
+            undo.append(functools.partial(at.__setitem__, f, at[f]))
             at[f] = v(copy.deepcopy(at[f])) if callable(v) else v
         for obj, name, v in how.get("patch") or ():
-            undo.append((vars(obj), name, getattr(obj, name)))
+            undo.append(functools.partial(setattr, obj, name, getattr(obj, name)))
             setattr(obj, name, v(getattr(obj, name)))
         ECO._ROWS.clear()
         CM.load_minds([kind])
         yield
     finally:
-        for at, f, v in reversed(undo):
-            if isinstance(at, dict):
-                at[f] = v
+        for back in reversed(undo):
+            back()
         D.KINDS[kind] = was
         ECO._ROWS.clear()
         CM.load_minds([kind])
@@ -2407,8 +2724,14 @@ def _sound(i):
     """One copy that is out of the ordinary and right: (check, kind, what, its red lines)."""
     from kinds import _broken
     check, kind, what, how = _broken.SOUND[i]
-    with broken_copy(kind, how):
-        d = run_kind(kind, [check], False, lambda r: setattr(r, "old", False))
+
+    def strictly(r):
+        r.old = False
+        if "file" in how:
+            r.mod = how["file"]
+    with how["with"]() if "with" in how else contextlib.nullcontext():
+        with broken_copy(kind, how):
+            d = run_kind(kind, [check], False, strictly)
     return check, kind, what, [x[2] for x in d.out if x[0] == "FAIL"]
 
 
@@ -2417,20 +2740,22 @@ def _case(i):
     from kinds import _broken
     check, kind, what, want, how = _broken.CASES[i]
 
-    def strictly(r):
+    def strictly(r, copy_of=how):
         r.old = False                       # (an old kind's leniencies would make named skips of what must be red)
+        if "file" in copy_of:
+            r.mod = copy_of["file"]
 
     def spoilt(r):
         strictly(r)
         if "says" in how:
             r.words_of_module().add(how["says"])
-        if "file" in how:
-            r.mod = how["file"]
     t = time.process_time()
-    with broken_copy(kind, how["whole"]) if "whole" in how else contextlib.nullcontext():
-        whole = [x[2] for x in run_kind(kind, [check], False, strictly).out if x[0] == "FAIL" and re.search(want, x[2])]
-    with broken_copy(kind, how):
-        bad = [x[2] for x in run_kind(kind, [check], False, spoilt).out if x[0] == "FAIL"]
+    with how["with"]() if "with" in how else contextlib.nullcontext():
+        sound = how.get("whole") or {}
+        with broken_copy(kind, sound) if sound else contextlib.nullcontext():
+            whole = [x[2] for x in run_kind(kind, [check], False, lambda r: strictly(r, sound)).out if x[0] == "FAIL" and re.search(want, x[2])]
+        with broken_copy(kind, how):
+            bad = [x[2] for x in run_kind(kind, [check], False, spoilt).out if x[0] == "FAIL"]
     return check, kind, what, want, whole, bad, time.process_time() - t
 
 
@@ -2451,9 +2776,9 @@ def self_test(jobs, only=None):
     right = [i for i, c in enumerate(_broken.SOUND) if not only or c[0] in only]
     whole_says = {}
     for check, kind, what, bad in over(_sound, right, jobs):
-        if (check, kind) not in whole_says:                             # (what an old kind lacks of the new rules is not the copy's)
+        if (check, kind) not in whole_says and kind in KS.SPECS:        # (what an old kind lacks of the new rules is not the copy's)
             whole_says[check, kind] = {x[2] for x in run_kind(kind, [check], False, lambda r: setattr(r, "old", False)).out if x[0] == "FAIL"}
-        bad = [x for x in bad if x not in whole_says[check, kind]]
+        bad = [x for x in bad if x not in whole_says.get((check, kind), ())]
         n += bool(bad)
         print("%-5s%-4s %s: %s: %s" % ("FAIL" if bad else "ok", check, kind, what, "a false alarm: %s" % bad[0][:300] if bad else "green, as it should be"),
               flush=True)
@@ -2483,7 +2808,9 @@ def main(argv=None):
     ap.add_argument("--only", metavar="U3,U8", help="these checks")
     ap.add_argument("--live", action="store_true", help="every live kind")
     ap.add_argument("--all", action="store_true", help="every kind of the registry")
-    ap.add_argument("--self-test", action="store_true", dest="self_test", help="every check over a broken copy of a kind")
+    ap.add_argument("--world", action="store_true", help="the kinds in a real session instead (heavy)")
+    ap.add_argument("--keep", metavar="DIR", help="--world: the world is kept there, before its hive is founded, and used again")
+    ap.add_argument("--self-test", action="store_true", dest="self_test", help="every check over a broken copy of a kind (with --world: the scene's)")
     ap.add_argument("--list", action="store_true", help="the checks")
     ap.add_argument("--respec", action="store_true", help="tests/kinds/specs.json written again")
     ap.add_argument("--jobs", type=int, default=0, metavar="N")
@@ -2501,7 +2828,7 @@ def main(argv=None):
     if only and set(only) - set(CHECKS):
         ap.error("no such check: %s (--list has them)" % ", ".join(sorted(set(only) - set(CHECKS))))
     if a.self_test:
-        return 1 if self_test(a.jobs or min(4, os.cpu_count() or 1), only) else 0
+        return 1 if (world_self_test(a.keep) if a.world else self_test(a.jobs or min(4, os.cpu_count() or 1), only)) else 0
     if not (a.kind or a.live or a.all):
         ap.error("which kind?  --kind KEY, --live or --all")
     stubs = []
@@ -2512,6 +2839,11 @@ def main(argv=None):
         stubs = [k for k in KS.BLOCK_ORDER if not KS.SPECS[k]["live"]] if a.all else []
     jobs = a.jobs or (1 if a.kind else min(4, os.cpu_count() or 1))
     full = bool(a.kind or a.verbose)
+    if a.world:
+        unknown = [k for k in keys if k not in KS.SPECS or k not in D.KINDS]
+        if unknown:
+            ap.error("no such kind: %s" % ", ".join(unknown))
+        return 1 if world(keys, full, a.keep) else 0
     alone = jobs <= 1 or len(keys) <= 1
     sums = {"ok": 0, "FAIL": 0, "skip": 0}
     secs = 0.0
@@ -2528,5 +2860,7 @@ def main(argv=None):
     return 1 if sums["FAIL"] else 0
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":                                  # (needed: a world's worker processes read this file again)
+    import multiprocessing
+    multiprocessing.freeze_support()
     sys.exit(main())
