@@ -1531,7 +1531,7 @@ function mkLock(spec, ctx) {
   const keyBtn = h('button', { class: 'hv-key hv-small hv-c-sabotage hv-lsubmit', type: 'button', 'data-a': str(spec.a, 40) }, h('span', { class: 'hv-keypic' }, pict(ltype === 'timing' ? 'warn' : 'lock', 12)), keyTxt);
   el.append(status, body, h('div', { class: 'hv-lfoot' }, keyBtn, hint));
   el.setAttribute('tabindex', '0');
-  let st = 'shut', tries = 0, until = 0, clue, t0 = null, shake = 0;
+  let st = 'shut', tries = 0, until = 0, clue, t0 = null, shake = 0, why = '';
   // the type's own parts: answer() (null: not complete), keys(e), paint(), reset() (a new clue), tick(now)
   const T = { answer: () => null, keys: () => false, paint: () => {}, reset: () => {}, tick: () => {} };
   if (ltype === 'match') {
@@ -1780,7 +1780,7 @@ function mkLock(spec, ctx) {
   const most = Number.isInteger(spec.tries) && spec.tries > 0 ? spec.tries : LOCK_TRIES;
   const paintStatus = () => {
     const left = Math.max(0, most - tries);
-    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : ltype === 'align' ? 'Set it as true as you can' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
+    text(status, st === 'open' ? 'Open' : st === 'out' ? 'It will not turn again yet (' + Math.ceil(until) + ' s)' : st === 'none' ? why || DASH : ltype === 'align' ? 'Set it as true as you can' : 'Shut \u00b7 ' + left + (left === 1 ? ' try' : ' tries') + ' before it seizes');
     attr(status, 'data-tone', st === 'open' ? '0' : st === 'out' ? '2' : tries ? '1' : '');
   };
   const submit = () => {
@@ -1803,9 +1803,10 @@ function mkLock(spec, ctx) {
       const { v, hidden } = unwrap(raw);
       show(el, !hidden);
       const ok = !!(v && typeof v === 'object');
-      const st2 = ok && ['shut', 'open', 'out'].includes(v.st) ? v.st : 'shut';
+      const st2 = ok && ['shut', 'open', 'out', 'none'].includes(v.st) ? v.st : 'shut';
       if (st2 === 'open' && st !== 'open' && ok) ctx.sound('thrum');
       st = st2;
+      why = ok ? str(v.why, 90) : '';
       tries = ok && Number.isInteger(v.tries) ? v.tries : 0;
       until = ok && fin(v.until) ? v.until : 0;
       const nc = ok ? v.clue : undefined;

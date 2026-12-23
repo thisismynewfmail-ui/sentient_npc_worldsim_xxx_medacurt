@@ -11,7 +11,8 @@ goes through the real door (devices.Devices.on_message).
   fuse       a fuse that drops back because somebody sat down says so in the device's log
   chips      an argument the player chooses (pick, num, pair, a food): shown, sent by the real browser code, checked
              again when it arrives; a table whose control could never send its verb's argument or hold is refused
-  locks      the browser counts down a lock's own tries
+  locks      the browser counts down a lock's own tries, and says why nobody can work it
+  rekey      a kind's own work() re-keys its lock: the open panel hears the new clue
   passes     a kind's vals() runs once a place in a pass over the panel, whatever its predicates read
   horizon    a kind that says what it does up to her projected exit and one that says a game hour both pass U-EXP
   writes     the per-kind gate names a hook (vals, when, exposure, exit_t, lamp, a source) that writes
@@ -480,6 +481,55 @@ console.log(JSON.stringify(out2));
     check(ok and "seizes" not in said["set"][0], "the browser: one try, five, the usual three; an align lock never seizes (%s)" % said)
 
 
+    # a place with nobody, and a lock whose verb is refused: no live control, and the reason in its words
+    said = KG.in_page([m], """
+const g = makeGame(), Pn = openP(g, F[0]), out2 = {};
+frames(Pn, 3);
+for (const l of ['one', 'five', 'usual', 'set']) {
+  const w = Pn.widgets['lk.' + l], n0 = g.sent.length;
+  live(Pn, { ['lk.' + l]: { st: 'none', tries: 0, until: 0, clue: null, t0: null, why: 'Nobody is held there.' } });
+  frames(Pn, 3);
+  const b = w.el.querySelector('.hv-lsubmit');
+  b.click();
+  out2[l] = [w.el.textContent.includes('Nobody is held there.'), b.disabled === true, g.sent.length - n0];
+}
+closeAll();
+console.log(JSON.stringify(out2));
+""")
+    check(isinstance(said, dict) and all(x == [True, True, 0] for x in said.values()),
+          "the browser: a lock nobody can work now says why, and its key is dead (%s)" % (said,))
+
+
+# ====================================================================== 9. a lock re-keyed by its kind
+def sec_rekey():
+    print("-- rekey: from a kind's own work()", flush=True)
+    hits = []
+
+    def work(self, H, hive, dev, *a, **kw):
+        hits.append(P.rekey(H, hive, dev, "drum"))
+
+    kind("tk_reel", P.Controls(verbs=[Verb("open", "sabotage", label="Open", do=lambda *x: None)],
+                               locks=[Lock("drum", "match", verb="open", tab="tamper")]), work=work)
+    W = World("tk_reel")
+    lk, D = P.compiled("tk_reel").locks["drum"], W.H.devices
+    FZ.view(W, W.conn, W.dev, 0, "tamper")
+    last, told, dead = P.lock_answer(W.hive, W.dev, lk), 0, 0
+    for i in range(12):
+        n0 = len(W.H.s.sent)
+        DV.KINDS["tk_reel"].work(W.H, W.hive, W.dev)
+        now = P.lock_answer(W.hive, W.dev, lk)
+        P.on_push(D, W.dev)
+        got = [x["vals"]["lk.drum"] for _c, x in W.H.s.sent[n0:] if x.get("t") == "hdev_live" and "lk.drum" in x["vals"]]
+        told += bool(got) and got[-1]["clue"] == now == W.dev["st"]["clue"]["drum"]
+        dead += W.act("open", arg=last).get("code") == ("ok" if now == last else "wrong")
+        last = now
+    check(hits == list(range(1, 13)), "twelve new rounds: epoch + 1 each time (%s)" % hits)
+    check(told == 12 and dead == 12, "an open panel and the device show the new clue each time (%d), the old answer is wrong (%d)" % (told, dead))
+    check(W.act("open", arg=last).get("code") == "ok", "... and the new clue's answer opens it")
+    DV.KINDS["tk_reel"].work(W.H, W.hive, W.dev)
+    check(not P.lock_is_open(W.H, W.dev, "drum"), "... until the next round, which shuts it")
+
+
 # ====================================================================== 8. a kind's vals() once a pass
 def sec_passes():
     print("-- passes: a kind's vals() runs once a place in a pass over the panel", flush=True)
@@ -568,7 +618,7 @@ def sec_writes():
               "%s %s" % ("a kind that writes nowhere passes" if name == "none" else "a writing hook is named:", name) + ("" if caught or name == "none" else " (%s)" % said.getvalue()[:200]))
 
 
-SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_fuse, sec_fields, sec_passes, sec_horizon,
+SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_fuse, sec_fields, sec_passes, sec_horizon,
             sec_writes]
 
 

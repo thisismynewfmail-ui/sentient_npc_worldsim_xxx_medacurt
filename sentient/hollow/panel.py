@@ -2913,8 +2913,9 @@ def rekey(H, hive, dev, lid, place=None):
     """The hive re-keys a lock (CONTROLS 2.10, 3.9): epoch + 1 - a new pattern, a new clue - its tries, its lock-out and
     its open state gone with the old epoch.  When the hive finds it forced (alarm.found), or from the kind's own work()
     as a new round begins (a fresh reel, a mended part): the browsers hear it within a push's time, an open panel shows
-    the new clue.  lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at
-    `place`, or at every place.  The new epoch; None for a lock the kind has not (said once)."""
+    the new clue.  Not from a do_<verb>: a player's own act does not shut the lock he has just opened.
+    lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at `place`, or at
+    every place.  The new epoch; None for a lock the kind has not (said once)."""
     try:
         C = kind_of(dev, H, hive)[1]
     except KeyError:
