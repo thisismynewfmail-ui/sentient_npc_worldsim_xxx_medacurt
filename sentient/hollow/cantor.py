@@ -905,10 +905,8 @@ def _place_of(hive):
 
 
 def _dev_usable(hive, dev):
-    st = dev.get("st") or {}
-    if dev.get("broken") or dev.get("on", True) is False or dev.get("jam") or st.get("jam"):
-        return False
-    return not ("on" in st and not st.get("on"))
+    from . import economy as ECO
+    return ECO.usable(dev)
 
 
 def _deck_failed(hive, dev):
@@ -921,8 +919,10 @@ def _deck_failed(hive, dev):
 
 def _devices_snap(H, hive):
     """alloc's device list: id, kind, deck, hall, slots and the free places (empty and reserved for nobody - the
-    background's reservations count; none on a dark deck, D3), and whether it works."""
+    background's reservations count; none on a dark deck, D3), and whether the hive may put someone there (`on`:
+    economy.usable - a loom nobody works yet is a place like any)."""
     from . import background as BG
+    from . import economy as ECO
     out = []
     for dev in (hive.get("devices") or {}).values():
         occ = dev.get("occ") or ()
@@ -931,11 +931,9 @@ def _devices_snap(H, hive):
             for i, o in enumerate(occ):
                 if not o and BG.reserved(dev, i) is None:
                     free += 1
-        st = dev.get("st") or {}
         out.append({"id": dev["id"], "kind": dev.get("kind"), "deck": dev.get("deck", 1),
                     "hall": dev.get("hall") or dev.get("room"), "slots": len(occ), "free": free,
-                    "on": dev.get("on", True) is not False and not ("on" in st and not st.get("on")),
-                    "jam": bool(dev.get("jam") or st.get("jam")), "fault": bool(dev.get("fault")),
+                    "on": ECO.usable(dev), "jam": ECO.jammed(dev), "fault": bool(dev.get("fault")),
                     "broken": bool(dev.get("broken"))})
     return out
 

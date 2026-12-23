@@ -392,6 +392,52 @@ def validator_refusals():
             "alien")
 
 
+# ====================================================================== what a mind's row may say
+@guarded
+def mind_refusals():
+    """What a mind's row may say (WP KITW): whatever would cost her a second, or do nothing at all, is refused at load,
+    naming the kind and the key."""
+    import sentient.life.mind as LM
+    from sentient.hollow import captive_mind as CM
+    base = raw_row("frame")
+    mind = dict(base["mind"], events={}, will={}, reads={}, readers={}, bg={}, words={}, hm={}, spec={}, lines=("enter",),
+                branch=None, modes=("endure", "watch", "press"))
+    mind["class"] = {}
+    spec = {"press": (0.3, 0.1, 1.0, (10.0, 16.0), "down", None)}
+    hm = {"press": "resist"}
+    good = ("watch", 3.0, "%s.chime", [("fear", 0.1, "it chimed")], ("It fell 5 %% while I sat in %(noun)s", -0.4, 0.5))
+
+    def row(**kw):
+        return dict(base, mind=dict(mind, **dict({"spec": spec, "hm": hm}, **kw)))
+
+    def ev(**kw):
+        e = dict(zip(("mode", "secs", "line", "feel", "memory"), good), **kw)
+        return row(events={"chime": tuple(e[k] for k in ("mode", "secs", "line", "feel", "memory"))})
+    check(K._K(**ev())["mind"]["events"]["chime"][4][0] == good[4][0], "a mind's row with its own mode and event validates")
+    for text in ("It fell by 5 % of itself", "It fell to 5 % and listened", "I was in %s", "%(name)s was here", "100%"):
+        refused(ev(memory=(text, -0.4, 0.5)), "a bare %% in a memory (%r)" % text, "frame.mind.events.chime.memory")
+    refused(ev(line="%s.%s"), "a line key with two %s", "frame.mind.events.chime.line")
+    refused(ev(line="a.5%"), "a line key with a bare %", "frame.mind.events.chime.line")
+    refused(ev(feel=[("dread", 0.2)]), "an emotion the mind has not", "dread")
+    refused(ev(mode="kneel"), "an event's mode that shows nothing", "kneel")
+    refused(ev(mode="flinch"), "an event's mode without signs", "flinch")
+    refused(ev(mode="talk"), "an event's mode named talk", "the framework's own")
+    for own in ("talk", "limp"):
+        refused(row(modes=("endure", own), spec={}, hm={}), "a mode named %s" % own, "the framework's own")
+    refused(row(spec={}, hm={}), "a mode without signs", "press")
+    refused(row(spec={"press": spec["press"][:4] + ("sideways", None)}), "an unknown gaze", "gaze")
+    refused(row(spec={"press": spec["press"][:5] + ("yodel",)}), "an unknown shout", "shout")
+    # the names the validator keeps are the ones the mind reads
+    check(K.MIND_SIGNS == {m: r[0] for m, r in CM.SPEC.items() if m not in K.MIND_OWN},
+          "the validator's shared modes and their signs are captive_mind.SPEC's (%d)" % len(K.MIND_SIGNS))
+    used = {r[5] for r in list(CM.SPEC.values()) + list(CM.KSPEC.values())} - {None}
+    calls = {r[6] for r in list(CM.SPEC.values()) + list(CM.KSPEC.values())} - {None}
+    check(used <= set(K.MIND_GAZES) and calls <= set(K.MIND_SHOUTS), "... and so are its gazes and shouts (%s; %s)"
+          % (sorted(used), sorted(calls)))
+    check(all(f[0] in LM.EMOTIONS for e in list(CM.EVENTS.values()) + list(CM.KEVENTS.values()) for f in e[3]),
+          "every feeling of every event is one of the mind's emotions")
+
+
 # ====================================================================== the DSL
 @guarded
 def dsl_semantics():
@@ -1404,9 +1450,10 @@ def strings():
         sexual = set(m.SEXUAL) | set(m.NOT_GIRLS)
     except Exception:
         pass
-    # (each the start of a word: "arous" is not in "carousel", nor "rape" in "drape")
-    forb = re.compile(r"\b(sex|naked|nude|breast|genital|erotic|arous|lust|seduc|undress|strip her|grope|molest|rape|breed|pregnan|"
-                      r"womb|ovar|fertil|egg|larva|lactat|caul|implant)")
+    # (each the start of a word, as test_hollow_lines.py scans: "arous" is not in "carousel", nor "rape" in "scraper")
+    heads = ("sex", "naked", "nude", "breast", "genital", "erotic", "arous", "lust", "seduc", "undress", "strip her", "grope", "molest",
+             "rape", "breed", "pregnan", "womb(?!at)", "ovar", "fertil", "egg", "larva", "lactat", "caul(?!dron|k)", "implant")
+    forb = re.compile(r"\b(?:%s)" % "|".join(heads))
     texts = []
     for k, r in K.SPECS.items():
         rows = [r] + ([dict(r, **r["v2"])] if r["v2"] else [])
@@ -1423,9 +1470,11 @@ def strings():
         if words & sexual or forb.search(low):
             bad.append(t)
     check(not bad and len(texts) > 40, "the rows' words pass the content scans (%d strings; %s)" % (len(texts), bad[:3] or "none"))
-    check(all(forb.search(t) for t in ("a sexless thing", "she is aroused", "the raped", "strip her down")) and
-          not any(forb.search(t) for t in ("the grading carousel", "a drape", "dress", "the cluster")),
-          "... whole words by their beginnings (the scan is not blind, and a carousel is no hit)")
+    caught = [w for w in (re.sub(r"\(.*\)", "", h) for h in heads) if forb.search("the %s," % w) and forb.search("%sing" % w)]
+    let = ("grading carousel", "a cluster of drapes", "the scraper", "caulked seams", "the cauldron", "a wombat", "leggings", "novary")
+    check(len(caught) == len(heads) and not [t for t in let if forb.search(t)],
+          "... words by their beginnings: every one of the %d is caught by itself and with an ending, and %s are no hits"
+          % (len(heads), ", ".join(let[:4])))
 
 
 # ====================================================================== the factory's 33 in the shared registries (WP-31)
@@ -1624,6 +1673,7 @@ def main():
         rows_validate()
         block_pin()
         validator_refusals()
+        mind_refusals()
         dsl_semantics()
         compiled_equals_test(seed)
         todays_values()
