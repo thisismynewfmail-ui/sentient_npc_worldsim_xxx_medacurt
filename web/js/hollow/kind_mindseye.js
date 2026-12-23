@@ -353,7 +353,7 @@ function whiskers(D, dev, v, f) {
 }
 // the seat's, the rests' and the back's hide: a dry pad, its hide's middle at c, half sizes r, leaned by a about x
 const pad = (c, r, a, q, y = 0) => sac({ r, seg: 14, ring: 8, stalk: 0, sq: [0.35, 0.45], q }).rotateX(a).rotateY(y).translate(c[0], c[1], c[2]);
-const SHOWN = ['shears', 'iron_shovel', 'hammer', 'compass'];
+const SHOWN = ['iron_hoe', 'iron_shovel', 'iron_pickaxe', 'compass'];
 const KIND = {
   tier: 'standard', at: [0, 1.3, -0.7], far: true,
   seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye', palette: SLATE,
