@@ -19,3 +19,15 @@
 - docs/factory-design: the pose table calls the spinneret "reclined"; she stands.
 ## Pins that any live kind breaks
 - test_hollow_minds2 "no factory kind is live yet"; test_hollow_factory_client N-5b (`O["n"] == 40`: 4 more cases a live holding kind); test_hollow_growth U6 "a non-live kind is never grown" (requires that no shell alcove takes a live kind).
+
+# Repair round 1 (factory-next edca05b)
+## tests/test_hollow_panel_kind.py
+- "loot bobbin never offered": its world warms up 60 clock s and brakes the machine first (care before loot), so no bobbin is ever whole (75 s and more each). With `warm=400` the verb answers ok. Repair: in `world(fill=True)` put one whole piece of each of the row's `tray` goods into `dev["tray"]`.
+## tests/test_hollow_registry.py
+- "kindspec in a clean interpreter loads nothing of the game": kindspec.py line 958 imports life.mind to check a live row's emotions, so any live kind fails it (d1-throatway, d6-lattice alike). Allow those five modules, or copy EMOTIONS' names as the other shared numbers are.
+## tests/test_hollow_creative.py
+- "I-ALARM creative" picks a sabotage and gives it no argument: a lock's verb answers "wrong". Pick one without an argument or give the lock's answer.
+## for the other draw kinds
+- Out of the world a failing body (`sm.failing`) was still drawn from here; nothing in the framework stops it. The other kinds that draw in `bg` should be asked the same.
+## chores (transport)
+- `KIND.out` is given (the rack's middle). No `in`: it eats only ichor, by its own feed.
