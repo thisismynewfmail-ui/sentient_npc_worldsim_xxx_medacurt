@@ -29,6 +29,8 @@ in seconds are the same walk, in the world or out of it.
 * **What it does for her.** A whole pass gives hygiene +0.55, never past 0.95, every vapour arch the same share, and takes
   0.1 off an infection wherever a device may touch her. Vented, the arches give nothing: she comes out as she went in,
   and will have to walk it again.
+* **Out of the world** she walks it in the same time and no record is opened for it: the machine keeps what she walked
+  through (`proc.owe`, 72 game hours, 64 women) and gives it to her body when she is next in the world.
 * **The end.** Past the last arch she steps aside and is let go: to the Carousel, or to the Shelf Ward ("washed").
 * **It stops** for anyone unconscious or under consciousness 0.6, for as long as she is down; for a hand on it; for a jam;
   when it is broken. Nobody is dragged: the loop goes slack.

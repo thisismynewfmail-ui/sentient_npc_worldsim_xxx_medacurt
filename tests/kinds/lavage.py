@@ -129,6 +129,30 @@ def checks(ctx):
     bed.far(60)
     ctx.check(k.out(bed.dev, o.slot) and o.sm["taken"]["end_t"] <= bed.now, "out of the world she walks it in the same time")
 
+    # ---- let off out of the world, nobody's record is opened: the machine owes her the pass and pays when she is seen again
+    io, nid = bed.io, o.nid
+    bed.D.release_record(nid, "bound")
+    d = [bed.io[x] - io[x] for x in ("loads", "writes")]
+    owed = (bed.dev["proc"].get("owe") or {}).get(nid)
+    ctx.check(d == [1, 1] and owed and abs(owed[0] - 1.0) < 1e-6, "let off out of the world: her release's own read and "
+              "write and no more (%s), the pass owed her (%s)" % (d, owed))
+    bed.come(o)
+    h0 = o.n.body.hygiene = 0.3
+    bed.run(5)
+    ctx.check(abs(o.n.body.hygiene - h0 - 0.55) < 0.02 and nid not in bed.dev["proc"]["owe"],
+              "... and hers once she is in the world again (%.2f -> %.2f)" % (h0, o.n.body.hygiene))
+
+    # ---- the player's words (they come to her through her mind's own hold, never through the machine's tick)
+    bed = ctx.bed().equip()
+    her = bed.put("rested")
+    bed.run(5)
+    r = bed.act("speak", slot=her.slot, arg="help")
+    seen = []
+    for _ in range(4):
+        bed.run(1)
+        seen.append(her.ah.get("m"))
+    ctx.check(r.ok and "watch" in seen, "spoken to, she looks up and listens (%s, %s)" % (r.code, seen))
+
     _browser(ctx)
     return ctx.results
 

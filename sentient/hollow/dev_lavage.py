@@ -45,6 +45,8 @@ HALF = 1.0                  # an arch reaches one metre to either side of its pi
 CLEAN = 0.55                # hygiene a whole pass gives ...
 CLEAN_CAP = 0.95            # ... never past this
 INFECT = 0.1                # and what it takes off an infection in every part a device may touch
+OWE_H = 72.0                # game hours the machine remembers a pass walked out of the world ...
+OWE_MAX = 64                # ... and for how many women
 WORK_E = 0.009              # body energy a game hour of this slow walk (the panel's honest estimate)
 # ---- her will on it
 STOP_K = 0.2                # a full `stop` flag costs the floor a fifth of its pace: three seconds in every fifteen
@@ -380,12 +382,21 @@ class Lavage(Kind):
             if f_(part.get("infect")) > 0.0:
                 part["infect"] = max(0.0, f_(part["infect"]) - INFECT * k)
 
+    @staticmethod
+    def _keep(w, b):
+        """Nothing settles on her while the arches breathe on her: she steps off as clean as they made her."""
+        if f_(w.get("a")) <= 0.0:
+            return
+        w["h"] = max(f_(w.get("h")), f_(b.hygiene))
+        b.hygiene = w["h"]
+
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         self.advance(H, hive, dev, now)
         w = self.walker(dev, slot)
         if w is None:
             return []
         self._give(w, n.body)
+        self._keep(w, n.body)
         self._place(dev, slot, ah)
         ev, pr = [], dev["proc"]
         p = self.along(dev, slot)
@@ -448,30 +459,35 @@ class Lavage(Kind):
             DV.lower_end(H, nid, w["out"])
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
-        """Her session's end: what she has walked through is hers.  Out of the world her record is opened this once."""
+        """Her session's end: what she has walked through is hers.  Out of the world nothing is read or written for it:
+        the place keeps it, and the machine owes it her once she is off (on_free)."""
         w = self.walker(dev, slot)
-        if w is None or n is not None:
-            if w is not None:
-                self._give(w, n.body)
-            return
-        if f_(w.get("q")) - f_(w.get("a")) > 0.0:
-            self._onto_record(H, nid, w)
+        if w is not None and n is not None:
+            self._give(w, n.body)
 
-    def _onto_record(self, H, nid, w):
-        mgr = H.s.npcs
-        if nid in mgr.active:
-            self._give(w, mgr.active[nid].body)
-            return 0, 0
-        rec = mgr.load_record(nid)
-        if not isinstance(rec, dict) or not isinstance(rec.get("body"), dict):
-            return 1, 0
-        self._give(w, rec["body"])
-        mgr._write(rec)
-        return 1, 1
+    def _owe(self, dev, nid, k, now):
+        """What a woman out of the world walked through, kept by the machine till she is next in it (_settle)."""
+        owe = dev.setdefault("proc", {}).setdefault("owe", {})
+        owe[nid] = [round(min(1.0, k + f_((owe.get(nid) or [0.0])[0])), 4), round(f_(now), 1)]
+        while len(owe) > OWE_MAX:
+            del owe[min(owe, key=lambda x: owe[x][1])]
+
+    def _settle(self, H, dev, now):
+        """Whoever is owed a pass and is in the world again has it on her body now; a debt of OWE_H game hours is void."""
+        owe = (dev.get("proc") or {}).get("owe")
+        if not owe:
+            return
+        for nid in list(owe):
+            k, t = owe[nid]
+            n = H.s.npcs.active.get(nid)
+            if n is not None:
+                self._give({"q": k, "a": 0.0}, n.body)
+            if n is not None or now - t > OWE_H * GH:
+                del owe[nid]
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         """She is off the floor by whatever way: her loop slides back along the rail.  Taken off early out of the world,
-        what she had walked through reaches her record by the background's queue."""
+        what she had walked through is owed her."""
         ws = (dev.get("proc") or {}).get("w")
         if not isinstance(ws, list) or not (0 <= slot < len(ws)):
             return
@@ -480,8 +496,7 @@ class Lavage(Kind):
             if n is not None:
                 self._give(w, n.body)
             else:
-                from . import background as BG
-                BG.io(H, hive, "lavage:%s" % nid, self._onto_record, H, nid, w)
+                self._owe(dev, nid, f_(w.get("q")) - f_(w.get("a")), H.now())
         if not any(ws):
             dev["proc"].update(d=0.0, v=0.0)
         self._publish(hive, dev)
@@ -505,6 +520,7 @@ class Lavage(Kind):
     def work(self, H, hive, dev, dtc, now):
         dev.setdefault("proc", {}).setdefault("t", now - max(0.0, dtc))
         self.advance(H, hive, dev, now)
+        self._settle(H, dev, now)
         pr, why = dev["proc"], self.why(dev)
         if pr.get("how") != "foot":
             pr.pop("foot", None)
@@ -569,10 +585,10 @@ class Lavage(Kind):
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """The arches on her feelings: the vapour a small dry discomfort, the warm ones a comfort she may resent; out and
         aside, the fear of the first minutes goes down."""
-        _, dev = H.devices.get(ah.get("dev"))
+        hive, dev = H.devices.get(ah.get("dev"))
         if dev is None:
             return
-        where, arch, vap = n.d.get("hollow_where"), self.arch_at(dev, self.along(dev, ah.get("slot", 0))), self.lane(dev)[1]
+        where, arch, vap = (hive or {}).get("name"), self.arch_at(dev, self.along(dev, ah.get("slot", 0))), self.lane(dev)[1]
         if arch > vap:
             n.mind.approach("contentment", 0.22, 0.02, None, "warm air, and nothing asked of me but walking", where, now)
         elif arch > 0:
