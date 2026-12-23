@@ -1267,6 +1267,8 @@ class _Decision(object):
                 if nid is None or not _hashable(nid):
                     continue                        # (junk: no woman a move could name)
                 strs = False
+            if c.get("dev") is None and (c.get("preg") or getattr(c.get("body"), "pregnant", None)):
+                continue                            # (hollow.takeable: no machine takes her, so none is planned for her)
             if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= self.now):
                 c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
             women.append(c)
@@ -1287,6 +1289,7 @@ class _Decision(object):
         kinds, beds = self.plan.kinds, self.plan.beds
         sh = snap.get("shift")
         rosters = False
+        from .devices import shut_slots
         for d in devs:
             k = d.get("kind")
             if type(k) is not str and not _hashable(k) or k not in kinds:
@@ -1295,7 +1298,7 @@ class _Decision(object):
                 rosters = True
             if not _usable(d):
                 continue
-            n = int(_num(d.get("free"), 0.0))
+            n = int(_num(d.get("free"), 0.0)) - shut_slots(self.hive, d.get("id"))    # (places of a role of their own)
             if n > 0:
                 self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), _hall(d.get("hall")), n])
         self.rosters = rosters and not (isinstance(sh, dict) and sh.get("cut"))

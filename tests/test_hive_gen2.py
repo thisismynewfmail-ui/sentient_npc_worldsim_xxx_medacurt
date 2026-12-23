@@ -219,7 +219,8 @@ def check_static(plan, tag, today_grid, today_cells):
         check(st not in parts_of, "a device's stand on a part (its own or another's)", "%s %s %s" % (tag, d["id"], st))
         if d["kind"] in T.NEW_KINDS:
             row = KS.SPECS[d["kind"]]
-            check(d["deck"] in row["deck"] and d["hall"] in row["hall"], "a placement on a deck or in a hall its row does not name",
+            check(d["deck"] in row["deck"] and d["hall"] in row["hall"],
+                  "a placement on a deck or in a hall its row does not name",
                   "%s %s: deck %s, %s (its row: %s, %s)" % (tag, d["id"], d["deck"], d["hall"], row["deck"], row["hall"]))
         a = d["a"]
         bid = B.HOLLOW_DEVICE.get(d["kind"]) if KS.live(d["kind"]) else None        # (a stub has a block, and no hive builds it)
@@ -228,10 +229,12 @@ def check_static(plan, tag, today_grid, today_cells):
               and t.get("occ") == [None] * d["slots"] and t.get("v") == 1 and t.get("pw") == 1.0 and t.get("st") == {}
               and t.get("cfg") == {}, "an hdev tile that doesn't match its device", "%s %s %s" % (tag, d["id"], t))
         if bid is not None:
-            check((today_grid.get(*a), today_grid.get_meta(*a)) == (bid, d["f"]), "a device of a live kind without its block",
+            check((today_grid.get(*a), today_grid.get_meta(*a)) == (bid, d["f"]),
+                  "a device of a live kind without its block",
                   "%s %s" % (tag, d["id"]))
         else:
-            check(today_grid.get(*a) in (AIR, None) or tuple(a) not in today_cells, "a placement of a kind no hive builds stamped",
+            check(today_grid.get(*a) in (AIR, None) or tuple(a) not in today_cells,
+                  "a placement of a kind no hive builds stamped",
                   "%s %s" % (tag, d["id"]))
         fp = d.get("fp")
         if fp:
