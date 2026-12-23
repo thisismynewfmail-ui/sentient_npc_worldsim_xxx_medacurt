@@ -9,10 +9,14 @@ import { TAU, c01, stand, flinch, kickEnv, registerPose } from './poses.js';
 // The loops on the rail in HER frame, metres (x to her right, y over her soles, z to her back): kind_stepmill.js draws the
 // rail and its loops from these numbers, so hand and loop never part.
 export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
-// The drum she climbs, over the row's floor (y) and from her feet (z), metres: its axle, the radius of its lips, its steps.
-export const DRUM = Object.freeze({ ay: -0.7, az: -1.639, r: 1.74, pads: 68 });
-const STEP = TAU / DRUM.pads, UNDER = Math.asin((0.0625 - DRUM.ay) / DRUM.r), Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER);
-const FULL = 0.1;            // m/s: from here on she climbs step by step; slower, both feet come to rest on one
+// The drum she climbs, over the row's floor (y) and from her place (z), metres. under: the angle at the axle from level to the step that
+// lies at the floor's height; r: the radius of its lips; pads: its steps; foot: how far behind her hips her ankle stands (she leans up the
+// stair, her hips before her feet, so that the shoe she lifts stays inside a long hem); ball: how far before it the lip lies (she climbs on the
+// balls of her feet, her heels over the edge, as on any stair as steep as this).
+const drum = (under, r, pads, foot, ball) => Object.freeze({ under, r, pads, foot, ball, ay: 0.0625 - r * Math.sin(under), az: foot - ball - r * Math.cos(under) });
+export const DRUM = drum(0.785, 2.33, 86, 0.1, 0.08);
+const STEP = TAU / DRUM.pads, UNDER = DRUM.under, Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER) - DRUM.foot;
+const FULL = 0.08;           // m/s: from here on she climbs step by step; slower, both feet come to rest on one
 
 // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
 // the grip, her frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4], back: how far the grip stays from it (m)
@@ -65,20 +69,26 @@ function leg() {
 // how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
 // allows her legs 0.9 rad between them)
 function tall() { const k = 0.975 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
-function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0; FOOT[1] = DRUM.r * Math.cos(a) - Z0; }
+function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0 + 0.012; FOOT[1] = DRUM.r * Math.cos(a) - Z0; }
 
-// the other foot, FOOT[9] of the way from the floor's step to the next: back from the lips, up, and over
+// the other foot, FOOT[9] of the way from the floor's step to the next: up first, a little back from the lips, and only then over the next one
+const OVER = 0.4;
 function lift() {
   const q = FOOT[9], l = Math.sin(q * Math.PI);
-  FOOT[6] = q * q * (3 - 2 * q); onStep();
-  FOOT[0] += 0.05 * l; FOOT[1] += 0.06 * l;
+  let k = q / (1 - 0.6 * OVER); if (k > 1) k = 1;
+  FOOT[6] = k * k * (3 - 2 * k); onStep(); const y = FOOT[0];
+  k = (q - OVER) / (1 - OVER); if (k < 0) k = 0;
+  FOOT[6] = k * k * (3 - 2 * k); onStep();
+  FOOT[0] = y + 0.05 * l; FOOT[1] += 0.06 * l;
 }
+
+const GRIP = 0.055;          // m: her hand lies on the near side of the rail and round it, not in the middle of it
 
 registerPose('stepmill', {
   seat: 'floor', seatH: 0, origin: 'floor',
   pose(p, o, C) {
     const h = C.hold, m = C.m, B = C.B;
-    const sp = Number.isFinite(h.sp) ? h.sp : 0.25, a = c01(sp / FULL), sa = C.sa, sg = C.sg;
+    const sp = Number.isFinite(h.sp) ? h.sp : 0.2, a = c01(sp / FULL), sa = C.sa, sg = C.sg;
     stand(p);
     // 1. the legs: q, how far the step under her has sunk; the left foot's turn on it, or the right's
     if (typeof h.ph === 'number' && h.ph - h.ph === 0) FOOT[9] = h.ph; else FOOT[9] = (m.phase || 0) / TAU * 2;
@@ -109,12 +119,11 @@ registerPose('stepmill', {
     p.headX = (p.headX || 0) + 0.12 * (1 - sg) + 0.3 * sa;
     // 3. the hands in their loops; fighting, one pulls against its loop and then the other
     HAND[3] = 0.08;
-    const k = 1;
     let f = sg * Math.sin(C.t * 2.3 + C.ph); if (f < 0) f = 0;
-    HAND[0] = -RAIL.x * k; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + 0.05 * f;
+    HAND[0] = -RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
     reach(p, o, C, -1);
     f = sg * Math.sin(C.t * 2.1 + C.ph + 2.4); if (f < 0) f = 0;
-    HAND[0] = RAIL.x * k; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + 0.05 * f;
+    HAND[0] = RAIL.x; HAND[1] = RAIL.y + 0.02 * f; HAND[2] = RAIL.z + GRIP + 0.05 * f;
     reach(p, o, C, 1);
     // 4. what happens round her; the crown's pulse (jolt) goes through the shoulders and the head
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
@@ -123,16 +132,16 @@ registerPose('stepmill', {
     if (C.md.talk) p.headY = (p.headY || 0) + 0.45 * C.side;           // (to the partition she whispers past)
   },
   head: 0.8,
-  speed: 0.25,
+  speed: 0.2,
   gallery: [
-    { seat: 'floor', hold: { m: 'walk', sp: 0.25 }, label: 'climbing' },
-    { seat: 'floor', hold: { m: 'resist', sg: 0.8, sp: 0.13 }, s: { expr: ['angry', 0.7] }, label: 'dragging her heels' },
+    { seat: 'floor', hold: { m: 'walk', sp: 0.2 }, label: 'climbing' },
+    { seat: 'floor', hold: { m: 'resist', sg: 0.8, sp: 0.1 }, s: { expr: ['angry', 0.7] }, label: 'dragging her heels' },
     { seat: 'floor', hold: { m: 'slump', sa: 0.9, sp: 0 }, s: { expr: ['tired', 0.8] }, label: 'spent, her step still' },
-    { seat: 'floor', hold: { m: 'talk', sp: 0.25 }, label: 'whispering past the partition' },
-    { seat: 'floor', hold: { m: 'despair', sa: 0.4, sp: 0.22 }, label: 'despair' },
+    { seat: 'floor', hold: { m: 'talk', sp: 0.2 }, label: 'whispering past the partition' },
+    { seat: 'floor', hold: { m: 'despair', sa: 0.4, sp: 0.18 }, label: 'despair' },
   ],
   checks(T) {
-    const out = [], r = T.pose({ k: 'stepmill', m: 'walk', sp: 0.25 });
+    const out = [], r = T.pose({ k: 'stepmill', m: 'walk', sp: 0.2 });
     out.push([Math.abs(r.gx) < 0.01 && r.lie < 0.01, 'stepmill: she climbs upright (' + r.gx.toFixed(3) + ')']);
     out.push([HAND[4] < 0.03, 'stepmill: her hand is in its loop as she climbs (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
     T.pose({ k: 'stepmill', m: 'slump', sa: 0.9, sp: 0 });

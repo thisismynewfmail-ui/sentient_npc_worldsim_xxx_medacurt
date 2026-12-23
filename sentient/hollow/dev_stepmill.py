@@ -30,9 +30,9 @@ from .panel import Wd as W
 
 KIND = "stepmill"
 GH = KS.GAME_HOUR
-W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing 
-RISE_MS = 0.25               # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
-STEP_M = 0.161               # m from one paddle-step's lip to the next (pose_stepmill.js DRUM: 68 round the drum)
+W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing
+RISE_MS = 0.2                # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
+STEP_M = 0.1702               # m from one paddle-step's lip to the next (pose_stepmill.js DRUM: 86 round the drum)
 STEPS_RAD = RISE_MS / W_HIVE / STEP_M      # steps under her for a radian of `w`
 STRAIN_H, STRAIN_CAP = 0.07, 0.6     # med.strain a game hour, and its end (the row's exit)
 DRAIN_H = 0.06               # energy a game hour on top of the body's own exertion ...
@@ -45,6 +45,7 @@ SPIN_TAU, BRAKE_TAU = 3.0, 0.7       # clock seconds: the drum takes up a change
 PULSE_CLOCK, PULSE_REAL = 8.0, 4.0   # the crown's punishment, at least so far apart (v1's loom)
 KIND_H = 0.5                 # game hours a stall stopped by a hand stands before the hive may start it, each by its own clock
 COVER_H = 1.0                # game hours the gear box's cover stays up before its sinew has drawn it shut
+NIP = (-1.14, 0.76, 0.18)    # where the drum's teeth meet the idler's: right of the block, up, the way it faces (kind_stepmill.js NIP)
 CELL_H = 6.0                 # game hours the lamp over the gear box is dark once its cell is taken
 MARK = 0.3                   # torque: the belts stop below it
 UNSEEN_H = {"unjam": 2.0, "restart": 3.0}
@@ -530,7 +531,7 @@ class Stepmill(Kind):
     def do_jam(self, H, hive, dev, slot, arg, by, conn):
         a, (ax, az) = dev["a"], DIRS[int(dev.get("f", 0) or 0) % 4]   # (the nip of the wheels: kind_stepmill.js's wedge)
         H.s.app.broadcast({"t": "fx", "kind": "hollow_jam", "pos": [
-            round(a[0] + 0.5 + ax * 0.18 + az * 0.48, 2), a[1] + 1.38, round(a[2] + 0.5 + az * 0.18 - ax * 0.48, 2)]})
+            round(a[0] + 0.5 + ax * NIP[2] - az * NIP[0], 2), a[1] + NIP[1], round(a[2] + 0.5 + az * NIP[2] + ax * NIP[0], 2)]})
 
     def do_cell(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["cell_t"] = round(H.now(), 2)

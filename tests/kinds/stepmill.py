@@ -3,6 +3,7 @@ audit F6), the crown on every way out, the rail, the restart that waits for a ki
 import math
 
 from sentient.hollow import economy as ECO
+from sentient.hollow.devices import DIRS
 from sentient.items import items as I
 
 TORQUE, HEAT = 0.15, 0.04
@@ -139,9 +140,11 @@ def checks(ctx):
         n = len(bed.fx("hollow_jam"))
         bed.k.do_jam(bed.H, bed.hive, bed.dev, None, None, None, None)
         at, last = bed.fx("hollow_jam")[n]["pos"], bed.k.body_at(dict(bed.dev, sc=None), 5)[0]
-        spots.append(round(math.hypot(at[0] - last[0], at[2] - last[2]), 2))
+        right = (-DIRS[f][1], DIRS[f][0])
+        spots.append((round(math.hypot(at[0] - last[0], at[2] - last[2]), 2), round((at[0] - last[0]) * right[0] + (at[2] - last[2]) * right[1], 2)))
     bed.dev["f"] = f0
-    ctx.check(max(spots) - min(spots) < 0.02 and max(spots) < 1.8, "the wedge's sparks fly at the wheels, at every facing (%s m from place 6)" % spots)
+    ctx.check(len(set(spots)) == 1 and abs(spots[0][0] - math.hypot(2.14, 0.82)) < 0.02 and abs(spots[0][1] + 2.14) < 0.02,
+              "the wedge's sparks fly where ring and idler meet, at every facing (%s: m from place 6, m toward the drum)" % spots)
     bed.run(6)
     ctx.check(bed.dev["st"]["w"] < 0.01 and all(bed.snap(h)["sp"] == 0.0 for h in six), "a wedged drum is at rest within 6 s (%.4f)" % bed.dev["st"]["w"])
     ctx.check([h.ah.get("end_t") for h in six] == end, "the wedge lengthens nobody's session")
