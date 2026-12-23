@@ -1,22 +1,16 @@
-# needs.md - WP-D3.1 carousel (reproduced on factory-next 66dabc8 unless it says otherwise)
+# needs.md - WP-D3.1 carousel (seen on fp/d3-carousel with factory-next 4d83f02a merged, unless it says otherwise)
 
 ## For everyone
-1. **A live kind's row is rewritten by the panel engine**: `panel.py:1235-1238` puts the compiled classes and effects (dial, override, ov_open, ov_push) into `kindspec.SPECS[kind]`. The registry suite compares
-   its own process's `dump()` with `tools/dump_kindspec.py`'s fresh one, so "dump_kindspec.py --out ... equal to dump()" is red as soon as any v2 kind is live. Seen with carousel live (the only difference is those verbs).
-   Fix: the engine keeps its compiled copy beside the row, or the test takes its dump before `panel` compiles.
-2. `tests/test_hollow_minds2.py` "no factory kind is live yet" is red for every live kind (LESSONS 43).
-3. **The load at the start of a kind whose dials only go down is 1.00 "at the limit"**, and each place on the slot map reads CRITICAL (`panel.py` slot tone = `PM.band("load", ...)`). For the carousel the formula is
-   CONTROLS 4.1.1's ((lancet/5 + horn + grip + bell) / 4), so every healthy woman in a gentle hour is shown red. A player cannot tell her from one who fails.
-   Fix (kits / panel): the slot tone from her vitals, or load bands scaled per kind. Not touched here: panel_math is shared.
-4. A division by the machine's own rate is met at rate 0 by a locked or halted machine through rounding; only the fuzz found ours (`controls_fuzz --unit --kinds <key>` with FUZZ_SEED 1..7 is cheap: run several seeds).
+1. **The first live kind with event feelings turns the registry suite red**: `kindspec.py:958` does `from ..life.mind import EMOTIONS` while it checks a live row's `mind.events`, so "kindspec in a clean interpreter loads nothing of the
+   game but its rows" fails (extra: sentient.core, core.rng, life, life.memory, life.mind). factory-next alone passes. Fix: kindspec keeps its own copy of the names, tested equal, as it does for GAME_HOUR; or the test allows them.
+2. **The load of a kind whose dials only go down starts at 1.00 "at the limit"** and every place reads CRITICAL (`panel.py`: slot tone = `PM.band("load", ...)`; formula from CONTROLS 4.1.1). A healthy woman in a gentle hour is shown red (LESSONS 71).
+3. **`check_fit.py` leaves her standing while a carried kind moves**: with `demo.st2.k` 1 the wheel swings through her (11 cm in the torso and hands, false). Run on a copy with the same `k` in both states it is true. It should use `slotFrame`.
+4. A division by the machine's own rate can meet rate 0 through rounding (halted and locked): only the fuzz found ours. Run `controls_fuzz --unit --kinds <key>` with several FUZZ_SEEDs.
 
 ## Tests (their owners')
-5. (closed by b64ab589: the client suite's N-5b and the wheel's centre.)
-7. `test_hollow_factory_client.py` imports poses.js but not poses_all.js, so a live kind's pose reads "not in HOLD_KINDS" (with `await import(JS + "/hollow/poses_all.js")` after line 182 the line for carousel goes away). `test_hollow_framework2.py`: "a stand-in kind's bodies" finds 0 bodies, on factory-next 66dabc8 without this package too.
-8. `tests/test_hollow_kind.py` (fp/wp31r 7f61f73): its docstring names `--world`, its parser does not have it, so no real-session run of this kind was possible.
+5. `test_hollow_factory_client.py` imports poses.js but not poses_all.js: a live kind's pose reads "not in HOLD_KINDS". With `await import(JS + '/hollow/poses_all.js')` after line 182 the carousel's line went away (tried in a scratch copy).
+6. `test_hollow_controls_fuzz.py` S4: `economy` has no `_fail`. F-8 needs tk_lab and tk_ward, which `--kinds` leaves out.
+7. No real session yet: the runner has no `--world`.
 
 ## Economy
-9. Nothing consumes the study `reflex` yet (the bell teaches it).
-10. G4: `hollow.takeable` is not in the game yet: the runner skips the rule of who may never be taken.
-11. **wp31r's runner , U-E**: it refills the places with the SAME women and reads towndust, reflex and anatomy as an hourly rate. They come once from each newcomer (`makes._how` "graded"), so the later hours bring none and
-   three lines read 0. The first hour brings exactly what the row says: 1.2 towndust and 0.24 reflex for six women (measured). Fix: for a row with `_how`, count the first session, or put new women in.
+8. Nothing consumes the study `reflex` yet (the bell teaches it).

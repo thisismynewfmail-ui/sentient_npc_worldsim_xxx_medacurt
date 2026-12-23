@@ -1,0 +1,84 @@
+
+### P1c regrade carried off by the exit; the entry never refreshed
+[]
+held=True t=200.0 c=1.0 now 5010.0 in shelfward
+
+### P2 low torque: session length and whether hand turned finishes
+session gh 3.04
+held=False t=5150.0 c=1.0 ['weigh', 'lancet', 'horn', 'bell', 'pane', 'bander', 'gate']
+far session gh 3.04
+held=False t=5150.0 c=1.0
+in sight, no keeper, torque lost after put: held=True t=5052.0 c=0.0
+
+### P3 far reading v near truth
+(0.51, 0.358, 0.34, 0.636, 0.36, 0.585, 0.58, 0.325, 'c', 1.0)
+(0.61, 0.358, 0.39, 0.636, 0.46, 0.585, 0.42, 0.325, 'c', 1.0)
+(0.58, 0.358, 0.39, 0.636, 0.48, 0.585, 0.59, 0.325, 'c', 1.0)
+(0.57, 0.358, 0.32, 0.636, 0.44, 0.585, 0.58, 0.325, 'c', 1.0)
+(0.55, 0.358, 0.35, 0.636, 0.34, 0.585, 0.61, 0.325, 'c', 1.0)
+(0.56, 0.358, 0.35, 0.636, 0.33, 0.585, 0.6, 0.325, 'c', 1.0)
+(0.6, 0.358, 0.39, 0.636, 0.37, 0.585, 0.58, 0.325, 'c', 1.0)
+(0.56, 0.358, 0.44, 0.636, 0.24, 0.585, 0.54, 0.325, 'c', 1.0)
+(0.55, 0.358, 0.33, 0.636, 0.38, 0.585, 0.57, 0.325, 'c', 1.0)
+(0.49, 0.358, 0.4, 0.636, 0.41, 0.585, 0.65, 0.325, 'c', 1.0)
+(0.52, 0.358, 0.32, 0.636, 0.4, 0.585, 0.53, 0.325, 'c', 1.0)
+(0.58, 0.358, 0.34, 0.636, 0.33, 0.585, 0.61, 0.325, 'c', 1.0)
+
+### P3b archive: far then near, no falter -> suspected?
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/verify/probe2.py", line 8, in w
+    try: f()
+         ~^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/verify/probe2.py", line 46, in _
+    c=ctx(s); b=c.bed(doctrine="archive"); h=b.woman("rested"); h.pin(falter=0.0)
+                                                                ~~~~~^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server/tests/kinds/__init__.py", line 491, in pin
+    return self.set(**kw)
+           ~~~~~~~~^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d3-carousel-server/tests/kinds/__init__.py", line 483, in set
+    raise KeyError("%s is no field of a body, a med record, a feeling or a trait (and nothing holds her)" % key)
+KeyError: 'falter is no field of a body, a med record, a feeling or a trait (and nothing holds her)'
+
+### P4 archive: poor reading over a 2.2 day old entry
+entry replaced: False hive doctrine archive
+cloud offered on an entry already stale (archive 2.2 d): True
+
+### P4b clouded at an early clock, poor reading
+0
+
+### P5 junk
+ph None -> 154 errors TypeError("unsupported operand type(s) for -: 'NoneType' and 'float'")  ph bad
+ph 'x' -> 154 errors TypeError("unsupported operand type(s) for -: 'str' and 'float'")  ph bad
+ph nan -> 154 errors ValueError('cannot convert float NaN to integer')  ph bad
+ph inf -> 154 errors OverflowError('cannot convert float infinity to integer')  ph bad
+ph [] -> 154 errors TypeError("unsupported operand type(s) for -: 'list' and 'float'")  ph bad
+ph {} -> 154 errors TypeError("unsupported operand type(s) for -: 'dict' and 'float'")  ph bad
+pt 'x' -> 154 errors TypeError("'>' not supported between instances of 'float' and 'str'")  
+pt [] -> 154 errors TypeError("'>' not supported between instances of 'float' and 'list'")  
+pt {} -> 154 errors TypeError("'>' not supported between instances of 'float' and 'dict'")  
+s None -> 148 errors TypeError("object of type 'NoneType' has no len()")  
+s 'x' -> 148 errors AttributeError("'str' object has no attribute 'get'")  
+[hollow] a panel predicate failed (out.wait2): read as false
+[hollow] the player's 'band' on carousel raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+s nan -> 167 errors TypeError("object of type 'float' has no len()")  
+s inf -> 167 errors TypeError("object of type 'float' has no len()")  
+s -1000000000.0 -> 167 errors TypeError("object of type 'float' has no len()")  
+s 1e+300 -> 167 errors TypeError("object of type 'float' has no len()")  
+s {} -> 147 errors AttributeError("'dict' object has no attribute 'append'")  
+s True -> 167 errors TypeError("object of type 'bool' has no len()")  
+bt None -> 1 errors TypeError("unsupported operand type(s) for +: 'NoneType' and 'list'")  
+bt 'x' -> 1 errors TypeError('can only concatenate str (not "list") to str')  
+bt nan -> 1 errors TypeError("unsupported operand type(s) for +: 'float' and 'list'")  
+bt inf -> 1 errors TypeError("unsupported operand type(s) for +: 'float' and 'list'")  
+bt -1000000000.0 -> 1 errors TypeError("unsupported operand type(s) for +: 'float' and 'list'")  
+bt 1e+300 -> 1 errors TypeError("unsupported operand type(s) for +: 'float' and 'list'")  
+bt {} -> 1 errors TypeError("unsupported operand type(s) for +: 'dict' and 'list'")  
+bt True -> 1 errors TypeError("unsupported operand type(s) for +: 'bool' and 'list'")  
+loot None -> 1 errors TypeError("'NoneType' object is not iterable")  
+[hollow] a panel predicate failed (verb band): read as false
+s.p0 None -> 152 TypeError("unsupported operand type(s) for -: 'float' and 'NoneType'") 
+s.p0 'x' -> 152 TypeError("unsupported operand type(s) for -: 'float' and 'str'") 
+s.p0 [{'id': None, 'p0': 0.0, 'p': 0.0, 'dw': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'q': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'rd': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], 'tru': None, 'cuff': True, 'done': False}] -> 152 TypeError("unsupported operand type(s) for -: 'float' and 'list'") 
+s.p0 {} -> 152 TypeError("unsupported operand type(s) for -: 'float' and 'dict'") 
+s.p None -> 73 TypeError("'<' not supported between instances of 'NoneType' and 'float'") 
+s.p 'x' -> 73 TypeError("'<' not supported between instances of 'str' and 'float'") 

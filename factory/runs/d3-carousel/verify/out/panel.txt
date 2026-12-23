@@ -1,0 +1,1 @@
+d3-carousel-v test_hollow_panel rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-v/logs/112258_10000_test_hollow_panel.log

@@ -1,0 +1,11 @@
+kindA rc 0
+kindB rc 0
+kindC rc 0
+registry rc 1
+panel rc 1
+fuzz1 rc 1
+fuzz2 rc 1
+fuzz3 rc 1
+fuzzall rc 1
+minds2 rc 0
+lines rc 0

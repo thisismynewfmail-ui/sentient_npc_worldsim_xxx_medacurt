@@ -13,4 +13,6 @@ record and a band with its row in the census. A reading surer than 0.5 is truste
 
 **Player**: halt, mute, four one-way dials, lock / cuffs / plate, trip her cuffs, cloud (sabotage), jam (only empty), a band (loot).
 
+**Row**: towndust, reflex and anatomy stand at 0.0 in `makes` (once from each new subject, not a rate); the amounts are `dev_carousel.NEWCOMER`.
+
 **Fx**: hollow_startle (the bell). **Modes**: falter, whisper and the common ones.

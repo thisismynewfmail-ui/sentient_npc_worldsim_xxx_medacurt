@@ -1,0 +1,1 @@
+d3-carousel-v test_hollow_controls_fuzz rc=1 15s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel-v/logs/112308_10137_test_hollow_controls_fuzz.log
