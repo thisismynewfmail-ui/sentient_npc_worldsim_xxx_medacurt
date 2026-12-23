@@ -1,1 +1,6 @@
-**Builder: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_coordinator.md first (Dec 23 11:57 UTC, binding): the ring's rails are r 28.55 / 27.45 at feet + 5.5, clearance 0.50 m each side, return wheels r 0.55. Bring the fixture to these numbers, or show by measurement here why yours are better. Then delete this line.**
+# ways1 checklist
+[x] step 1 6e26e0ca
+[ ] step 2 every way of section 4
+[ ] step 3 yard
+[ ] step 4 placements
+[ ] report, doc_delta, owncheck, builder_report

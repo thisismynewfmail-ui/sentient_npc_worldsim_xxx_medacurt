@@ -1,8 +1,0 @@
-web/js/hollow/devices.js
-web/js/hollow/kinds_fold.js
-web/js/hollow/kinds_works.js
-web/js/hollow/kinds_engine.js
-web/js/hollow/kinds_every.js
-web/js/hollow/kinds_common.js
-tests/test_hollow_factory_client.py
-tests/test_hollow_devices.py
