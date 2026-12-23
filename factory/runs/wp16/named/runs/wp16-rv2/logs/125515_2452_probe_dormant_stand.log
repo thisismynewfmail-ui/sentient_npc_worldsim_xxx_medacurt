@@ -1,0 +1,10 @@
+# hrun wp16-rv2 heavy 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify/probe_dormant_stand.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:55:15+00:00
+# start 2026-12-23T12:55:15+00:00 on heavyY
+ok   the session's stands: s.displays DisplayStands, s.display None
+ok   she (n1457) is on the stand (1296, 64, 1475): display True (None)
+ok   growth saw the crew
+FAIL the hive fell silent (no units)
+ok   after the hive fell silent she is off the stand: display False, the stand's occupant None, taken {'hive': 'h1', 'by': None, 't': -3876.3, 'how': 'road', 'from': None, 'town': 't35', 'mark': True, 'stage': 'loose', 'items': 1, 'known': {}, 'band': 'h1/n1457'}, was_taken None
+PROBES: 1 FAIL
+# rc=0  19s (after 0s in the queue)

@@ -1,0 +1,118 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "Dormancy frees the women in place but leaves them locked in, unfed, with no way out. _go_dormant calls H.escaped (taken removed) but every pen keeps its DOOR_LOCKED seal-door and the halls' sap seal-doors stay locked (the doors warden only runs for living hives; nothing unlocks a dead one); a freed woman has no key (hooks.door_key: hive people, sigil, crowned thrall only) and no route (route.LegWalk._leg_hive skips dead hives, H.hive_of reads the taken she no longer has, the plain search cannot climb the decks); nobody of a silent hive feeds or opens; starvation/dehydration at 1.0 are lethal (life/body.py _check_death). Breaks the coordinator's binding 'decline and dormancy never leave a woman unattended' and boundary 4; doc_delta's 'makes her way home' is false; U10/W5 test neither case.",
+   "evidence": "runs/wp16/verify/probe_dormant_world.py, log runs/wp16-v/logs/083011_19998 (medium harvest hive): woman A in h1:pen:1 when the crew died - after dormancy (was_taken dormant) both door halves still locked, has_key False, no walk to the pen's outside (the same walk with every door open to her: found), still in the pen after 60 s, brain 'plead'; woman B freed from h1:cocoon:1 on deck 3 - the hive's router gives no route without a key (CAPTIVE: None) while a Keeper's walk exists (41 legs).",
+   "fix": "At dormancy open and unlock every seal-door and pen door of the hive (both halves) through manager.place_blocks (loaded now, saved chunks queued), set hive['doors'][id]['slack'], route.doors_changed; make sure a freed woman inside a silent hive is routed out (route.py excludes dead hives - another package's file: coordinator), and that a dormant hive's never-saved chunks are not stamped with locked doors; or keep the hive alive-but-crewless with the women as loose captives (CAPTIVE walkers force slack doors) until the last has left, then fall silent. Add a world test: after dormancy every freed woman (from a pen and from a lower deck) leaves the hive's extent within a bounded time."
+  },
+  {
+   "kind": "boundary",
+   "problem": "A woman on one of the hive's gallery stands is never released at dormancy: _go_dormant reads the stands' manager as getattr(H.s, 'display', None) but the session keeps it as s.displays (sim/session.py:192; gallery.py reads 'displays'), so disp is always None. H.escaped still removes her taken: she stays held in a stand's field in a silent hive, and with taken gone DisplayStands.hive_of returns None, so the gallery's neutral-pose clamp (audit E2) no longer applies to her on that stand.",
+   "evidence": "runs/wp16/verify/probe_dormant_stand.py, log runs/wp16-v/logs/083408_21471: placed by gallery.place, hive fell silent ('no units'); after: display True, the stand's occupant n1457, taken None, was_taken dormant.",
+   "fix": "getattr(H.s, 'displays', None) and release before escaped (as for devices); add a U10/W5 check with a woman on a stand at dormancy. Also release tethers and crowns through holds.tether_off / crown_off(_record) with a quiet or 'power' reason before escaped (escaped only pops the keys, skipping the holds module's state and the inert crown)."
+  },
+  {
+   "kind": "bug",
+   "problem": "CAP_GROW (2 of a kind) ignores queued growths: plan() and _plannable() count only hive['grown'], so with one loom grown and both loom growth slots free two daily plans queue two more looms, and a day later hive['grown'] holds three looms.",
+   "evidence": "runs/wp16/verify/probe_caps_slices.py P1, log runs/wp16-v/logs/082601_17964: 'one loom grown + 2 queued = 3 looms (cap 2 a kind)', then '3 looms in hive[grown]'.",
+   "fix": "Count _grown_of(hive, kind) plus the queue's entries of that kind against CAP_GROW in plan and _plannable; add 'one grown + one queued: the next is not that kind' to U6."
+  },
+  {
+   "kind": "minor",
+   "problem": "The closed form breaks under the slices when chores compete for scarce materials: whichever device's slice comes up first takes the material, not the chore due first. A growth's payment is also backdated to the beat's start (paid_t = t0) when the materials arrive during a long beat, so a one-day step starts the grow chore up to a day earlier than 1 s beats.",
+   "evidence": "probe_caps_slices.py P2 (082601_17964): two unseen repairs due 1 s / 3 s apart, one clot-silk - one 2-gh beat repairs B (due first), 1 s beats repair A; 2 of 15 scenarios differ. P3: paid_t 5600 (the beat start) though the bloom arrived in the beat ending 6200.",
+   "fix": "Run the event-bearing devices (fault/broken/flaw/regrow: few) every beat in one queue across the hive and slice only the fast wear path; stamp a payment at the beat's end (or document the bias); add a contention case to U1 and a mid-beat-materials case to U7."
+  },
+  {
+   "kind": "minor",
+   "problem": "Dormancy reports every release as an escape: H.escaped logs '<name> got away from <hive>.' for each woman let go, raises the alarm by 0.2 each and counts each in stats.lost - the log states a false cause.",
+   "evidence": "Stand-in run, 3 women, crew dead: 3 'got away' lines, alarm 0.6, stats.lost 3, then 'fell silent: dormant (no units)'.",
+   "fix": "Log the true cause (a dormancy line) and do not count releases as escapes or alarms (a quiet variant of escaped, or restore alarm/lost afterwards)."
+  },
+  {
+   "kind": "minor",
+   "problem": "Cross-package (economy.py, not WP-16's file): the acceptance's 'fault: output halved' is not met end to end - economy.mult applies the fault's x0.5 inside its 0.6..1.4 clamp, so a faulted device makes 60 %; fp/econz keeps the same clamp. The builder reported it in doc_delta 3.",
+   "evidence": "U2 asserts max(0.6, 0.5 m0); factory and fp/econz economy.py both end mult with clamp(m, 0.6, 1.4) after the fault factor.",
+   "fix": "econz / the closer: apply the fault factor after the clamp; then U2 asserts x0.5."
+  },
+  {
+   "kind": "minor",
+   "problem": "W2's setup depends on the world seed: with seed 31337 the second slot's chunk is not saved and unloaded, so the saved-chunk growth path (hive['edits']) is not exercised.",
+   "evidence": "hrun wp16-v heavy tests/test_hollow_growth.py --world 31337 (083942_24935): 'FAIL W2 the slot's chunk (70, 118) saved and not loaded'; seeds 4242 and 777 pass. Most likely the ticks spent waiting for the stamper unload it (beyond view distance from the player over slot 1) before it is marked touched.",
+   "fix": "Stand the player by the second slot before loading it (or mark it touched right after wait_chunk, with no ticks between), or pick a slot whose chunk stays loaded."
+  }
+ ],
+ "checked_ok": [
+  "owncheck CLEAN (2 files: sentient/hollow/growth.py, tests/test_hollow_growth.py); 6/6 commits gpgsig with both attribution lines; merge-tree with factory clean; worktree clean",
+  "test_hollow_growth.py full ALL OK (97 checks), --unit ALL OK in 2.1 s, --world seed 777 ALL OK",
+  "mutations re-run red: M2 no re-placing at a break (4 fails in U4), M3 dormancy without freeing (2 fails in U10), per-kind cap check removed (1 fail in U6)",
+  "B6 back to back on the heavy lane: branch near 2.38/5.76 ms, far 5.01/6.32 ms vs base near 2.36-2.40/4.3, far 4.8-5.7/6.9-8.95",
+  "economy, logistics, hivetwin --self-test, words, v1 pin rc 0; registry and cantor2 rc 0 on the pinned lane (earlier failures were timing under load; neither calls growth)",
+  "test_hollow_plan_msg ALL OK on the branch (the base failed its known sec_place check in the same session)",
+  "tools/hollow_economy.py: 3-day steady run identical to the base; 14-day medium harvest decline 0 errors, no woman ever inside a broken device in 336 beats",
+  "save and reload mid-growth (JSON round trip): same hive after",
+  "live kinds only (_growable); every device spec's parts[0] is its anchor (119/119), so a regrown anchor's meta matches the stamp; hollow_grow fits WP-26's handler (reads pos)",
+  "A5: buds a chitin burl / husk in every log line, no caul/membrane/pod/birth word; every new string read against the boundaries; v1 hives untouched; junk/NaN handled"
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_growth.py (full)",
+   "result": "ALL OK, 97 checks (081842_15759)"
+  },
+  {
+   "name": "test_hollow_growth.py --unit",
+   "result": "ALL OK in 2.1 s (081835_15690)"
+  },
+  {
+   "name": "test_hollow_growth.py --world 777",
+   "result": "ALL OK (083926_24782)"
+  },
+  {
+   "name": "test_hollow_growth.py --world 31337",
+   "result": "1 FAIL: W2 setup (chunk not saved/unloaded) - minor 7 (083942_24935)"
+  },
+  {
+   "name": "test_hollow_background.py (B6) branch vs base, heavy lane",
+   "result": "both ok (082533 / 082613, 082514); one loaded branch run failed across the board"
+  },
+  {
+   "name": "test_hollow_economy / logistics / hivetwin --self-test / words / v1 pin",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_registry / test_hollow_cantor2",
+   "result": "rc 0 on the pinned lane (084247, 084249); light-lane failures were timing only under load"
+  },
+  {
+   "name": "test_hollow_plan_msg.py",
+   "result": "branch ALL OK (083650_23219); base 1 FAIL, the known sec_place check (083711_23382)"
+  },
+  {
+   "name": "tools/hollow_economy.py steady 3 d, decline 14 d",
+   "result": "steady identical to the base; decline: 0 errors, no woman inside a broken device"
+  },
+  {
+   "name": "probe_dormant_world.py",
+   "result": "3 FAIL: freed women locked in the pen and the hive after dormancy (083011_19998)"
+  },
+  {
+   "name": "probe_dormant_stand.py",
+   "result": "1 FAIL: woman still on the gallery stand after dormancy (083408_21471)"
+  },
+  {
+   "name": "probe_caps_slices.py",
+   "result": "3 FAIL: CAP_GROW exceeded (3 looms); closed form differs under slices 2/15 (082601_17964)"
+  },
+  {
+   "name": "probe_reload.py",
+   "result": "ok (only a stand-in device numbering artifact differs)"
+  },
+  {
+   "name": "mutations M2, M3, cap (scratch trees)",
+   "result": "all red"
+  }
+ ],
+ "notes": "Verified fp/wp16 at e009e9d against factory 380301b on fresh detached worktrees (both removed). Verdict: runs/wp16/verdict.md; probes: runs/wp16/verify/; logs: runs/wp16-v/logs, runs/wp16-vbase/logs. The two boundary findings are in _go_dormant: freed women stay locked in pens and halls (no key, no route, nobody to feed them), and a woman on a gallery stand is never released (H.s.display instead of H.s.displays), which also lifts the E2 clamp from her. Part of finding 1's fix needs route.py, outside WP-16's files: coordinator. The harness's stand-in hive has no Wrights, so harness runs beyond about 10 game days now show decay with no repair (14-day medium harvest: 28/108 devices broken, 0 repairs); Z1/WP-05 should give it a crew. The builder's other deviations check out."
+}

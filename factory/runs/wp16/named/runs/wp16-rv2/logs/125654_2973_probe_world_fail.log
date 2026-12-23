@@ -1,0 +1,12 @@
+# hrun wp16-rv2 heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify2/probe_world_fail.py 4242 harvest 21
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:56:54+00:00
+# start 2026-12-23T12:56:54+00:00 on heavyY
+ok   seed 4242 harvest from 21.0 h: failing with 21 women (16 in the world), hour 0.1
+     t    5 hour 0.2 free 0/21; [('n1446', 'escape', 1, True), ('n1447', 'hollow_escape', 2, True), ('n1448', 'hollow_escape', 1, True), ('n1449', 'hollow_escape', 2, True), ('n1450', 'hollow_escape', 2, True), ('n1451', 'hollow_escape', 1, True), ('n1452', None, 3, False), ('n1453', 'hollow_escape', 3, True)]
+ok   saved and reloaded mid-fall: still failing, 21 women left (before 21), 88 door cells recorded
+     t  151 hour 3.1 free 0/21; [('n1446', 'report', 0, True), ('n1447', 'escape', 0, True), ('n1448', None, 0, False), ('n1449', None, 0, False), ('n1450', 'hollow_escape', 0, True), ('n1451', None, 0, False), ('n1452', None, 3, False), ('n1453', 'hollow_escape', 1, True)]
+     t  301 hour 6.1 free 1/21; [('n1447', 'drink', 1, True), ('n1448', None, 0, False), ('n1449', None, 0, False), ('n1450', 'hollow_grieve', 0, True), ('n1451', None, 0, False), ('n1452', None, 3, False), ('n1453', 'hollow_lie_down', 0, True), ('n1454', None, 2, False)]
+     t  451 hour 9.1 free 2/21; [('n1447', None, 1, False), ('n1448', None, 0, False), ('n1449', None, 0, False), ('n1450', 'hollow_grieve', 0, True), ('n1451', None, 0, False), ('n1452', None, 3, False), ('n1453', 'hollow_lie_down', 0, True), ('n1454', None, 2, False)]
+     t  601 hour 12.1 free 2/21; [('n1447', None, 1, False), ('n1448', None, 0, False), ('n1449', None, 0, False), ('n1450', 'hollow_grieve', 0, True), ('n1451', None, 0, False), ('n1452', None, 3, False), ('n1453', None, 0, True), ('n1454', None, 2, False)]
+/usr/local/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 10 leaked semaphore objects to clean up at shutdown: {'/mp-4cflivdx', '/mp-fwsg9rol', '/mp-yk663mxr', '/mp-0dxm5nuv', '/mp-pfo_v2ui', '/mp-bzx5se43', '/mp-9e1g71ea', '/mp-d53vi3bz', '/mp-bsz8pu51', '/mp-mu0_dd2e'}
+  warnings.warn(

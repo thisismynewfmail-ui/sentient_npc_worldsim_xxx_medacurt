@@ -1,0 +1,11 @@
+# hrun wp16-rv2 heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify2/probe_world_fail.py 777 choir 8
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T13:01:00+00:00
+# start 2026-12-23T13:01:00+00:00 on heavyY
+ok   seed 777 choir from 8.0 h: failing with 24 women (17 in the world), hour 11.1
+     t    4 hour 11.2 free 0/24; [('n972', 'hollow_escape', 3, True), ('n973', None, 2, False), ('n974', None, 2, False), ('n975', 'hollow_escape', 2, True), ('n976', None, 1, False), ('n977', 'hollow_escape', 1, True), ('n978', 'hollow_escape', 1, True), ('n979', 'hollow_escape', 3, True)]
+ok   saved and reloaded mid-fall: still failing, 21 women left (before 21), 88 door cells recorded
+     t  151 hour 14.1 free 15/24; [('n972', 'hollow_escape', 1, True), ('n973', None, 2, False), ('n974', None, 2, False), ('n975', 'hollow_escape', 0, True), ('n983', None, 3, False), ('n984', 'hollow_escape', 1, True), ('n986', None, 2, False), ('n987', None, 2, False)]
+ok   after 251 s: silent True, left [], dead [], held [], doors standing 0; freed at [25, 35, 45, 71, 76, 86, 91, 101, 101, 106, 106, 116, 121, 131, 136, 156, 156, 156, 156, 176, 181, 211, 246, 251]
+ok   errors {}
+PROBES: all ok
+# rc=0  79s (after 0s in the queue)

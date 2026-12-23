@@ -1,0 +1,46 @@
+# hrun wp16-rv2 heavy 1500 :: python3 -B tests/test_hollow_growth.py --world 31337
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:57:15+00:00
+# start 2026-12-23T12:57:15+00:00 on heavyX
+ok   a world (18 s)
+ok   a v2 hive founded (h1, 22 s)
+ok   the hive has Wrights (2)
+-- W1 a growth in a loaded chunk
+ok   W1 h1 has growth slots of v1 kinds (11)
+ok   W1 a growth of a memory into grow:memory:1 (a loaded chunk, the player on the surface over it): paid, started, its record and hive['grown']
+ok   W1 ... its blocks and tile in the world at once (block 475, tile h1:grow:memory:1)
+ok   W1 ... written as a Wright's tracked edit ([('npc', 'n1302')])
+ok   W1 the bud steps to the browser on 0.05 steps: 21 ([0.0, 0.05] .. [0.95, 1.0])
+ok   W1 the hollow_grow effect ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [1158.5, 54.5, 1925.5], 'k': 'memory', 'dev': 'h1:grow:memory:1', 'regrow': False}])
+ok   W1 its tile pushed (hdev_state x1); the slot no longer a bud in the plan message
+-- W2 a growth in a saved chunk
+ok   W2 the slot's chunk (70, 118) saved and not loaded
+ok   W2 a growth into a saved chunk not loaded: its record, its writes queued in hive['edits'] (1)
+ok   W2 ... made when the chunk loads: block 472, tile h1:grow:frame:1, nothing left queued (0)
+-- W3 regrowth
+ok   W3 an empty v1 device to break
+ok   W3 h1:cocoon:4's anchor in the world (473)
+ok   W3 the player broke h1:cocoon:4's anchor: broken; the hive started its regrowth unseen ({'t0': 3083.0, 'by': 'n1302'})
+ok   W3 regrown: the anchor back as a Wright's tracked edit ([('npc', 'n1302')]), the record new, on
+ok   W3 its tile pushed without st.broken (hdev_state x1)
+ok   W3 the hollow_grow effect of a regrowth ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [1153.5, 32.5, 1867.5], 'k': 'cocoon', 'dev': 'h1:cocoon:4', 'regrow': True}])
+-- W4 a wall
+ok   W4 a wall of the hive by the first slot
+ok   W4 the wall the player broke at [1160, 54, 1919] mended unseen, a Wright's tracked edit ([('npc', 'n1302')]), a plate
+-- W5 women
+ok   W5 women held in the hive (15)
+ok   W5 h1:berth:13 broke under n1334 in the world: let go there, a Keeper's order for her ([{'id': 'n1334', 'to': 'h1:berth:1', 'why': 'broken', 't': 3938.7, 'prio': 3}]; in the world held True, broken True, held after None)
+-- W6 dormancy in the world
+ok   W6 women held out of the world (21), pens (8), stands (3)
+ok   W6 its crew dead an hour, 26 women in it (one in a pen, one in h1:cocoon:1 on deck 3, one on a stand - all three in the world): it fails, not silent while they are in it
+ok   W6 ... every woman let go (devices [], pens [], the stand False) and every one of its seal-doors in the world fallen (0 of 88 door cells still standing), their states slack
+ok   W6 ... before its gate, where a woman walked out of the world stands: a place a body can stand, out of its walls ([1176.5, 62.02, 1943.5]: (62.0, 3.0))
+ok   W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the stand at {'pen': 184, 'deck 3': 158, 'stand': 23} s; 26 of 26 women free within 420 s ({'dormant': 26})
+ok   W6 ... none of them died ({})
+ok   W6 ... the rest free to go: each still in it has a way out, a captive's walk to its gate with no door between ({}: doing, a way out, at, from, in a pen) - and the hive is still failing while one is
+ok   W6 ... none of them left standing in a pen whose door fell (an open pen is no pen: she runs for the gate) - []
+ok   W6 ... with the last of them out of its walls (0 set down there) it fell silent - dead True, its devices off, its marker greyed (alive [False]; 1 hive lists sent)
+ok   W6 ... each got away once in its log (26 of 26), after the failing was told (line 0)
+ok   no error in the game loop or growth ({})
+ok   the world sections in 98 s (< 240 s: W6 walks the women out for real)
+ALL OK in 101s
+# rc=0  102s (after 0s in the queue)

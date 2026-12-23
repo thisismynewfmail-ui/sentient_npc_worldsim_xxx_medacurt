@@ -1,0 +1,8 @@
+# hrun wp16-rv2 heavy 1500 :: python3 -B tests/test_hollow_growth.py --world 909
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:58:57+00:00
+# start 2026-12-23T12:58:57+00:00 on heavyX
+ok   a world (21 s)
+FAIL a v2 hive founded (None, 27 s)
+1 FAILED in 27s
+  FAILED: a v2 hive founded (None, 27 s)
+# rc=1  28s (after 0s in the queue)

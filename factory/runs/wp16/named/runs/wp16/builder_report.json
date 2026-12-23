@@ -1,0 +1,52 @@
+{
+ "commits": [
+  "ed8da12 growth.py: wear, faults, repair, breaking, regrowth, growth into alcoves, upgrades, walls, decline and dormancy",
+  "f8f8492 growth.py: devices in round-robin slices on their own clocks, needs sampled only while a plan could follow",
+  "05f04f3 test_hollow_growth.py: the stand-in sections U1-U11; growth.py: exact work seconds, finer wear, junk entries",
+  "7e8228b test_hollow_growth.py: the world sections W1-W5 (one medium harvest hive, ~15 s)",
+  "8c8db05 growth.py: the module docstring follows the slices and the queue's work seconds; long lines wrapped",
+  "e009e9d test_hollow_growth.py U10: a record that never had a crew stays alive empty and idle too"
+ ],
+ "summary": "WP-16 is built on fp/wp16 (base 380301b). It touches 2 files: sentient/hollow/growth.py (WP-05's stub, filled) and tests/test_hollow_growth.py (new). growth.step runs once a beat (beat2 calls it). Each beat it looks at a round-robin slice of the devices, each over its own time since it was last looked at (dev['gt']). The moments inside that time are worked out in time order across the hive in one event queue: the wear-to-fault crossing, a spoiled design's flaw, the unseen repair 1 gh after the fault (clot-silk + plate, + a gem or neural silk by kind, all at once through logistics.take), the break 2 game days after an unmended fault, and the unseen regrowth 2 gh after a break (bloom + 2 clot-silk, st.gr over half a game day; then the device is new and its anchor is put back through manager.place_blocks). A one-day background step and 1200 one-second beats therefore give the same hive. When a device breaks, every woman in it is placed at once: out of the world into her own kind elsewhere, a store, recovery if she is failing, or a pen; in the world she gets a Keeper order at prio 3. Growth: a daily plan from the bottleneck's memory (an exponential mean of economy.needs), live kinds only, the cap len(hive['grown']) 4/6/8, at most 2 per kind and 2 queued, a design or the hive's own x1.5 plan, and never a plan it cannot hold the materials for. The queue entries keep WP-14's {slot, gr} shape. A growth is paid at once, the grow chore starts it 4 gh later (unseen), then a game day of work while the hive has a Wright, with H.send_bud on 0.05 steps. At the end, once nobody stands in the slot, H.grow_device runs and the hollow_grow effect is sent. Also built: upgrades with designs (up to 2) and spoiled-design flaws that count in the designer's note; walls remembered by growth.on_block_broken and mended unseen through place_blocks; decline flags (hungry, stumble, leaderless); dormancy (no units for an hour after the crew was seen, or no captives and nothing at work for 3 game days), which frees every woman first. A5: buds are a chitin burl / crystalline husk in every line. Cost on the 267-device large stand-in: 0.04 ms per near beat, 0.41 ms per far beat; test_hollow_background's B6 stays green (near 2.60 ms against 2.51 on the base). 12 of 12 mutations go red. owncheck is CLEAN, every commit is signed, merge-tree with factory is clean, and the worktree is clean.",
+ "acceptance": [
+  {
+   "name": "test_hollow_growth.py (full: stand-ins + world)",
+   "result": "ALL OK, 97 checks, 17 s of test (log 070308_18377; stand-in sections 1.41 s, world 15 s)"
+  },
+  {
+   "name": "test_hollow_growth.py --unit (< 5 s): wear to fault (output x0.5 in economy.mult) to repair; broken to regrowth; growth plan/queue/bud steps/grow_device; upgrades consume designs; decline and dormancy never leave a woman unattended; a non-live kind never grown; closed form for dtc up to a game day",
+   "result": "ALL OK, 71 checks, 1.4-2.2 s"
+  },
+  {
+   "name": "test_hollow_growth.py --world (~15 s): a v1-kind growth into a growth slot in a loaded and in a saved unloaded chunk (record, blocks, tile, Wright-caused tracked writes, edits queue), 21 bud steps to a browser, hollow_grow; regrowth of a player-broken anchor; a wall mended; a break under a woman in the world; dormancy frees all",
+   "result": "ALL OK"
+  },
+  {
+   "name": "mutations (scratch trees, one rule removed each)",
+   "result": "12/12 red (live-only, placing at a break, freeing at dormancy, unseen rule, nobody walled in, cap, fault moment, Wright needed, materials all-or-nothing, crew gate, dark x2, slices)"
+  },
+  {
+   "name": "test_hollow_background.py (touched: beat2 now drives real growth)",
+   "result": "ok; B6 near 2.60 ms mean / 5.88 max, far 5.23 / 7.14 (base 2.51 / 4.58, 5.03 / 7.06)"
+  },
+  {
+   "name": "test_hollow_economy, test_hollow_logistics, hivetwin --self-test, test_hollow_registry, test_hollow_words, test_hive_v1_pin, test_hollow_cantor2",
+   "result": "all rc 0"
+  },
+  {
+   "name": "tools/hollow_economy.py --days 3 (steady, decline)",
+   "result": "rc 0; steady totals identical to the base"
+  },
+  {
+   "name": "test_hollow_plan_msg.py (WP-14's, reads the queue shape)",
+   "result": "1 FAIL: the known sec_place stamp-queue check; the base 380301b fails identically (same cell, same values, log 070630_19613) - not WP-16's"
+  },
+  {
+   "name": "owncheck / signatures / merge-tree / clean worktree",
+   "result": "CLEAN (2 files); 6/6 commits gpgsig with both attribution lines; merge-tree with factory clean; no .pyc, nothing untracked"
+  }
+ ],
+ "deviations": "(1) Chores in the player's sight wait for the world's Wrights (WP-23's chore index). growth.step only does the unseen path (ECONOMY 6.1: more than 80 m away or on another deck, with a Wright in the hive), as the v1 kinds do. Until WP-23 lands, a fault in view waits, and if left 2 days it breaks. (2) Unseen delays follow R6 (repair 1 gh, regrow 2 gh, grow 4 gh, apply 2 gh; wall 2 gh per G-19); ECONOMY 3.1's '0.2 gh unseen' is taken as superseded. (3) Once started, a growth's work runs while the hive has any Wright. (4) Queue keys are slot/gr (WP-14's reader) instead of ECONOMY's alc/prog, plus w_s (work in clock seconds, so many small beats do not drift). Nothing changes on WP-14's side. (5) growth.step runs the daily plan itself; the Cantor (WP-22) may call growth.plan instead. (6) Today no hive can grow anything: a growth needs 3 bloom but the bloom cap is 2 until D4's Root Bloom stores more. The plan says 'wait' instead of queueing what can never be paid, so the world test queues growths directly. (7) The bottleneck memory is an exponential mean (tau 1.5 days) sampled every 3 gh, and only while a plan could follow. economy.needs costs about 1.5 ms on a large hive, and B6 went red with hourly samples. (8) The no-units dormancy waits 1 gh, and neither dormancy rule applies to a record that never had a crew (every stand-in hive in the other suites). (9) A break places its women where v1 only released them 'gone', because the v1 Cantor never re-places a loose woman out of the world. (10) A regrown device is new: up 0, no jam or flaw, the kind's st0. (11) A dark deck's x2 wear applies to whole beats once economy's dark_t has passed 24 gh. (12) hollow_grow carries the grown kind as 'k' (the message's own 'kind' is the effect's name), plus 'dev' and 'regrow'.",
+ "blocked": "Nothing blocked. Three things outside WP-16's files are needed and are written in doc_delta 3. (a) WP-30 (manager.py): manager.on_block_broken must hand a v2 hive's broken non-device blocks to growth.on_block_broken; the W4 test calls it itself for now. (b) WP-23: in-world chores and the chore index need to take growth.CHORES and leave their unseen fallback to growth.step. (c) econz (economy.py): economy.mult applies the fault's x0.5 inside its 0.6..1.4 clamp, so a fault gives 60 % rather than half; the upgrade factor only applies to rows that name 'upgrade', which no v1 row does; and ensure still writes the retired eco['growth']['grown'].",
+ "notes": "Read first: _devices_step / _next / _apply (the slices and the time-ordered event queue), _rehome, _go_dormant, plan / _plannable, _queue_step / _grow_now, _renew / _anchor, on_block_broken / _mend. No lost or doubled block write was seen: W1 (loaded chunk), W2 (saved chunk, edits queue, made on load), W3 (regrown anchor) and W4 (wall) were exact on every run. Known reds that are not WP-16's: test_hollow_plan_msg sec_place fails identically on the base. growth.py is imported only by beat2. The manager still runs v1's beat until WP-30 wires beat2, so no world suite reaches growth except test_hollow_growth. For later packages: D4's Root Bloom stores bloom 3, which makes growth possible. D6's Lathe should append {by, t} to eco['growth']['flaws']. WP-22 should read eco['decline'] hungry/stumble/leaderless. WP-25/WP-26 should draw buds as a chitin burl or crystalline husk (never a caul) and read hollow_grow's 'k'. Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/report.md, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/doc_delta.md, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/builder_report.json; mutation trees and script in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp16/mut/; base export in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp16/base/."
+}

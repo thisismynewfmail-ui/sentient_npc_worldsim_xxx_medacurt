@@ -1,0 +1,14 @@
+# hrun wp16-rv2 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify/probe_caps_slices.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:55:13+00:00
+# start 2026-12-23T12:55:13+00:00 on light1
+-- p1
+ok   P1 info: the loom makes ['plates', 'silk', 'lumen']; queue after three plans: ['loom', 'frame']
+ok   P1 CAP_GROW: one loom grown + 1 queued = 2 looms (cap 2 a kind)
+ok   P1 ... after a day: 2 looms in hive['grown'] (cap 2)
+-- p2
+ok   P2 info: 15 scenarios (devices 79)
+ok   P2 closed form with the slices: who gets the one clot-silk - one beat of 2 gh vs 1 s beats (0 of 15 differ: [])
+-- p3
+ok   P3 info: queued at 5000, materials came in the beat ending 6200, paid_t 6200.0 (beat start 5600)
+PROBES: all ok
+# rc=0  2s (after 0s in the queue)

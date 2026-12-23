@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp16",
+   "title": "WP-16 Growth, repair and decline (ECON, I-C)",
+   "notes": true
+  }
+ },
+ "id": "wp16",
+ "run": "wf_36b0634c-788",
+ "started": "2026-12-23T12:54:06.315Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "afb76a00981e4cd86",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "aea10d36b6428bfe6",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp16",
+ "head": "5ec0679187a8c0722ddb4d7c74470e5915feca04",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:14Z"
+}

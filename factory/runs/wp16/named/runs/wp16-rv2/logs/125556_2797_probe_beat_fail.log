@@ -1,0 +1,17 @@
+# hrun wp16-rv2 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify2/probe_beat_fail.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:55:56+00:00
+# start 2026-12-23T12:55:56+00:00 on light1
+ok   dt      1 reload False: 4 pending moves; failing True; silent after 100 s (100 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt      1 reload True: 4 pending moves; failing True; silent after 100 s (100 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt     20 reload False: 4 pending moves; failing True; silent after 120 s (6 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt     20 reload True: 4 pending moves; failing True; silent after 120 s (6 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt    120 reload False: 4 pending moves; failing True; silent after 240 s (2 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt    120 reload True: 4 pending moves; failing True; silent after 240 s (2 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt   1200 reload False: 4 pending moves; failing True; silent after 1200 s (1 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+ok   dt   1200 reload True: 4 pending moves; failing True; silent after 1200 s (1 beats); most held at a beat's end 0; held/taken/dead after ([], [], [])
+FAIL stir: running devices before 74, two game days after the crew is back 0 (dead None)
+ok   caps over 20 game days (variant 0): most of a kind 2, total 4, {'loom': 2, 'frame': 2}
+ok   caps over 20 game days (variant 1): most of a kind 2, total 2, {'loom': 2}
+ok   caps over 20 game days (variant 2): most of a kind 2, total 2, {'loom': 2}
+PROBES: 1 FAIL
+# rc=1  3s (after 0s in the queue)

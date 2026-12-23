@@ -1,0 +1,20 @@
+# hrun wp16-rv2 light 600 :: python3 -B tests/hivetwin.py --self-test
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16-merge  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16-merge  queued 2026-12-23T12:59:09+00:00
+# start 2026-12-23T12:59:09+00:00 on light1
+-- the twin-hive harness: a harmful lever is caught, a neutral one is not (seed 5)
+ok   an unlevered twin runs as its base does (0 differences)
+ok   the base window holds 24 captives, every one alive (24)
+ok   a harmful lever (the drawer's dial doubled) is caught: her plasma and her blood (['end:blood_lost', 'end:plasma', 'worst:blood_lost', 'worst:plasma'])
+     (the lever's twin: power 0.949, lumen 15; the base: power 1.000)
+ok   a harmful lever through the hive's answer is caught - a power cut, and the v1 Cantor staffs the wheel with rested women (on the wheel: 1, in the twin 0): ['end:held', 'end:planned_h', 'worst:held_h', 'worst:planned_h']
+ok   a neutral lever (a cosmetic colour) is not caught (0 differences)
+ok   a neutral lever (a reading of the ledger) is not caught (0 differences)
+ok   a death out of the world is caught as a death (w0: [('w0', 'alive', True, False)]; base True, lever [False, 'gone'])
+ok   a death in the world is caught as a death (tw_a: [('tw_a', 'alive', True, False)]; base True, lever [False, 'gone'])
+ok   a woman gone from the roster, no way out recorded is caught as a death (w1: [('w1', 'alive', True, False)]; base True, lever [True, 'gone'])
+ok   a woman who got away (freed) is not a death (w10: no 'alive' entry; base True, lever [True, 'freed'])
+ok   nothing went wrong in any run ([])
+(2.99 s)
+
+ALL OK
+# rc=0  4s (after 0s in the queue)

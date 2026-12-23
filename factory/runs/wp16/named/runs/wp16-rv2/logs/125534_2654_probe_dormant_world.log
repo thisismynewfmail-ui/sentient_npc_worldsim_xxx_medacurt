@@ -1,0 +1,21 @@
+# hrun wp16-rv2 heavy 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp16/verify/probe_dormant_world.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-wp16  queued 2026-12-23T12:55:34+00:00
+# start 2026-12-23T12:55:34+00:00 on heavyY
+ok   the hive has pens (8): [('h1:pen:1', [1224, 64, 1506], False), ('h1:pen:2', [1229, 64, 1506], False), ('h1:pen:3', [1233, 64, 1506], False), ('h1:pen:4', [1252, 79, 1495], True), ('h1:pen:5', [1252, 79, 1499], True), ('h1:pen:6', [1252, 79, 1503], True)]
+ok   women held in the hive's devices (18)
+ok   woman A (n1457) in pen h1:pen:1, in the world at [1223.5, 64.0, 1508.5] (door [1224, 64, 1506]: [('hollow_door', True, False), ('hollow_door', True, False)])
+ok   woman B (n1456) in h1:cocoon:1 (deck 3), in the world
+ok   growth saw the crew (19 units)
+FAIL the hive fell silent: dead False, why no units
+ok   woman A: taken {'hive': 'h1', 'by': None, 't': -3876.5, 'how': 'road', 'from': None, 'town': 't35', 'mark': True, 'stage': 'loose', 'items': 1, 'known': {}, 'band': 'h1/n1457'}, ahold None, was_taken None, at [1223.8, 64.0, 1508.2]
+ok   woman B: taken {'hive': 'h1', 'by': None, 't': -790.7, 'how': 'road', 'from': None, 'town': 't35', 'mark': True, 'stage': 'loose', 'items': 2, 'known': {}, 'band': 'h1/n1456'}, ahold None, was_taken None, at [1282.5, 42.0, 1536.5]
+ok   control: the same walk out of the pen with every door open to her: found True
+ok   woman A can leave her pen after the hive fell silent: door [(None, False, False), (None, False, False)], her key False, a walk to its outside [1224, 64, 1505] found True
+ok   control: the same walk to the gate with every door open to her: found False
+ok   the hive's router from B to the gate: as a captive (no key) None legs, as a Keeper (key) 41 legs
+FAIL woman B can walk out of the silent hive to its gate [1274, 79, 1470] from (1282, 42, 1536): found False (locked seal-doors loaded here: 0, e.g. [])
+ok   woman A after 60 s at [1251, 64, 1511]; the pen's cells [[1223, 64, 1507], [1223, 64, 1508], [1223, 64, 1509], [1224, 64, 1507], [1224, 64, 1508], [1224, 64, 1509], [1225, 64, 1507], [1225, 64, 1508], [1225, 64, 1509]]; its door [1224, 64, 1506] now [(None, False, False), (None, False, False)]; her brain report
+ok   after 60 s of the world woman A is out of the pen (moved 27.9 m; hunger 0.25 thirst 0.26)
+ok   nobody of the hive left to feed or open (units alive 2; the beat skips a dead hive)
+PROBES: 2 FAIL
+# rc=0  27s (after 0s in the queue)
