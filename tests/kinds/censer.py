@@ -2,6 +2,7 @@
 
 The women here stand loose under it, as the ward's do in their niches: their bodies are ticked by the bench itself (life).
 """
+import json
 import math
 
 from sentient.hollow import dev_censer as DC
@@ -160,6 +161,24 @@ def checks(ctx):
     ctx.check(breaths(bed) == 1, "one frantic woman by herself brings a breath")
     ctx.check(0 < edge.body.sedation < one.body.sedation and far_off.body.sedation == 0,
               "thinner at its edge (%.2f, %.2f in the middle), nothing past 10 m" % (edge.body.sedation, one.body.sedation))
+
+    # -- a damaged record is made again from what the machine shows
+    bed = ctx.bed()
+    one = under(bed, r=3, **QUIET)
+    life(bed, 5)
+    good = json.dumps(bed.dev["proc"])
+    bad = []
+    for junk in [{}, None, 7, {"doses": "x"}, {"doses": None, "times": None}, {"dq": float("nan")}, {"eyes": {"a": 3}}] + [
+            dict(json.loads(good), **{key: "x"}) for key in json.loads(good)]:
+        bed.dev["proc"] = junk
+        try:
+            bed.k.vals(bed.H, bed.hive, bed.dev, None, None, {})
+            bed.far(1.0)
+        except Exception as e:                     # noqa: BLE001 (told, not hidden)
+            bad.append("%s: %r" % (str(junk)[:40], e))
+        if not bed.k.sound(bed.dev["proc"]) or bed.k.look(bed.dev)["doses"] != 20:
+            bad.append("%s: not whole again" % str(junk)[:40])
+    ctx.check(not bad, "a damaged record is whole again at the next beat, its glass as full as it shows %s" % bad[:3])
 
     # -- six a day
     bed = ctx.bed()

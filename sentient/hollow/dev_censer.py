@@ -93,24 +93,36 @@ class Censer(Kind):
     def st0(self, dev):
         return {"dq": 0.0, "hz": 0.0, "ch": round(FIRST / FULL, 3), "cap": False, "crack": False, "br": 0}
 
+    @staticmethod
+    def sound(pr):
+        """Is this private process one this code could have written? (an older record, or a damaged one, is not)"""
+        num = lambda x: type(x) in (int, float) and x - x == 0
+        when = lambda x: x is None or num(x)
+        last = pr.get("last", 0) if isinstance(pr, dict) else 0
+        return (isinstance(pr, dict) and num(pr.get("dq")) and num(pr.get("hz")) and num(pr.get("doses")) and num(pr.get("n"))
+                and isinstance(pr.get("times"), list) and all(num(t) for t in pr["times"])
+                and all(k in pr and when(pr[k]) for k in ("b0", "since", "low_t", "stop_t"))
+                and all(isinstance(pr.get(k), bool) for k in ("purge", "braked", "pull"))
+                and (last is None or isinstance(last, dict) and num(last.get("d")) and isinstance(last.get("why"), str))
+                and isinstance(pr.get("eyes"), dict) and all(isinstance(e, list) and len(e) == 4 for e in pr["eyes"].values()))
+
     def proc(self, dev):
-        """The private process, whole (an older or a new record completed)."""
+        """The private process, whole: one that is not sound is made again from what the machine shows."""
         pr = dev.get("proc")
         if not isinstance(pr, dict):
             pr = dev["proc"] = {}
-        if "doses" not in pr:
+        if not self.sound(pr):
             st = dev.get("st") or {}
-            pr.update({"dq": f_(st.get("dq")), "hz": f_(st.get("hz")), "doses": int(round(f_(st.get("ch"), FIRST / FULL) * FULL)),
-                       "n": int(f_(st.get("br"))), "times": [], "b0": None, "purge": False, "braked": False, "since": None,
-                       "pull": False, "low_t": None, "stop_t": None, "last": None})
-        if not isinstance(pr.get("eyes"), dict):
-            pr["eyes"] = {}
+            n = f_(st.get("br"))
+            pr.update({"dq": f_(st.get("dq")), "hz": f_(st.get("hz")), "doses": int(round(clamp(f_(st.get("ch"), FIRST / FULL)) * FULL)),
+                       "n": int(n), "times": [], "b0": None, "purge": False, "braked": n % 1.0 > 0.25, "since": None,
+                       "pull": False, "low_t": None, "stop_t": None, "last": None, "eyes": {}})
         return pr
 
     def look(self, dev):
         """The process for reading only (the panel's hooks never write)."""
         pr = dev.get("proc")
-        if isinstance(pr, dict) and "doses" in pr:
+        if self.sound(pr):
             return pr
         return self.proc({"st": dict(dev.get("st") or {})})
 
