@@ -294,7 +294,8 @@ def check_static(hive, tag):
     check(len(ids) == len(set(ids)), "duplicate device ids", tag)
     kinds = collections.Counter(d["kind"] for d in hive["devices"])
     for k in B.HOLLOW_DEVICE:                  # (v1's kinds: the factory's 33 belong to generator 2 alone)
-        check((kinds[k] > 0) == (1 in KS.SPECS[k]["gen"]), "a v1 device kind the hive never builds, or a factory kind in a v1 hive",
+        check((kinds[k] > 0) == (1 in KS.SPECS[k]["gen"]),
+              "a v1 device kind the hive never builds, or a factory kind in a v1 hive",
               "%s %s %d" % (tag, k, kinds[k]))
     for d in hive["devices"]:
         a = tuple(d["a"])
