@@ -28,6 +28,141 @@ REACH = {
 }
 
 
+ROOM_JS = r"""
+// real women (person.js) in her niche, every mode, three heights, four builds and outfits: what of them leaves it, how far her
+// hands are from the bars, how far her legs stand out of her skirt.  Metres, her frame: x right, y up from the treadle, z back.
+class Ctx2D { constructor(c) { this.c = c; } getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} }
+const SOFT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), SOFT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const P = await import('./js/person.js'), PO = await import('./js/hollow/poses.js'), SW = await import('./js/hollow/pose_shelfward.js');
+(await import('./js/reg.js')).setReg({ clothes: DATA.clothes });
+const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
+const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+  skirt: { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
+  dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
+const out = { bars: SW.BARS, room: [], grip: [], bare: [], errors: PO.POSE_ERRORS.slice() };
+const partOf = (m, o) => { if (m.skirts.some((s) => s.mesh === o)) return 'skirt'; let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
+  return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'arm' : /elbow|wrist|grip/.test(n) ? 'hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'foot' : 'torso'; };
+let V = null;
+for (const h of DATA.heights) for (const look in LOOKS) for (const [mode, slot] of DATA.modes) {
+  const m = new P.HumanModel(woman(h, LOOKS[look])), hold = { k: 'shelfward', m: mode, sg: 0, sa: 0, s: slot, f: 0 }, box = {};
+  V = V || m.group.position.clone();
+  let far = [0, 0], shut = 0;
+  for (let i = 0; i < 70; i++) {
+    m.update(1 / 12, { anim: 'idle', pose: 'hold', hold }, {}); m.holdPlace(hold, 1 / 12);
+    if (i < 40 || i % 3) continue;
+    m.group.updateMatrixWorld(true);
+    m.group.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.position) return;
+      for (let q = o; q; q = q.parent) if (q.visible === false) return;
+      const a = o.geometry.attributes.position, n = partOf(m, o), b = box[n] || (box[n] = [9, 9, 9, -9, -9, -9]);
+      for (let k = 0; k < a.count; k++) { V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld);
+        b[0] = Math.min(b[0], V.x); b[1] = Math.min(b[1], V.y); b[2] = Math.min(b[2], V.z); b[3] = Math.max(b[3], V.x); b[4] = Math.max(b[4], V.y); b[5] = Math.max(b[5], V.z); }
+    });
+    ['L', 'R'].forEach((sd, j) => { m.j['grip' + sd].getWorldPosition(V); let d = 9; for (const x of SW.BARS.x) d = Math.min(d, Math.hypot(V.x - x, V.z - SW.BARS.z)); far[j] = Math.max(far[j], d); });
+  }
+  // her legs beside her skirt: the front and the back of its cloth at every height, and what of her thighs and shins is outside
+  let bare = 0;
+  for (const sk of m.skirts) {
+    const P = sk.mesh.geometry.attributes.position.array, edge = (side, y) => { for (let s = 0; s < sk.segs; s++) { const o = (s * 8 + side) * 12, y0 = P[o + 1], z0 = P[o + 2], y1 = P[o + 7], z1 = P[o + 8]; if (y <= y0 && y >= y1) return z0 + (z1 - z0) * (y0 - y) / (y0 - y1 || 1); } return NaN; };
+    for (const n of ['hipL', 'hipR', 'kneeL', 'kneeR']) { const o = m.meshes[n], a = o && o.geometry.attributes.position; if (!a) continue;
+      for (let k = 0; k < a.count; k++) { V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld); sk.mesh.worldToLocal(V);
+        const f = edge(2, V.y), b = edge(6, V.y); if (f === f) bare = Math.max(bare, (f - V.z) * m.s); if (b === b) bare = Math.max(bare, (V.z - b) * m.s); } }
+  }
+  out.bare.push([h, look, mode, slot, bare]);
+  out.room.push([h, look, mode, slot, box]);
+  out.grip.push([h, look, mode, slot, far]);
+}
+console.log(JSON.stringify(out));
+"""
+
+
+MODEL_JS = r"""
+// the real module on a device of plain numbers: what its moving parts do with the state (matrices and colours read as drawn)
+const THREE = await import(DATA.three), M = await import('./js/hollow/kind_shelfward.js'), SW = await import('./js/hollow/pose_shelfward.js'), K = M.default, out = {};
+const G = new THREE.Group(), mat = { mv: () => ({}) }, D = { S: { g: { quad: new THREE.PlaneGeometry(1, 1) }, m: mat }, _nearGroup: () => G, _farGeo() {}, _mesh() {},
+  _inst(geo, m, dv, n) { const a = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), n); a.dv = dv; a.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); return a; } };
+const make = (st, cfg) => { const dev = { st: Object.assign({}, K.demo.st, st), cfg: cfg || {}, pw: 1, pwK: 1, glowK: 1, ph: 0, yaw: 0, look: { pulseK: 1 }, g: {}, slots: new Array(10).fill(null),
+    u: { uLL: {}, uGlowC: new THREE.Color(0.64, 1, 0.76), uGlowI: 0.5 }, bcol: [null, null, null, null] }, v = { grp: G, gdv: { uI: 0 } };
+  K.build(D, dev, v); dev.vis = v; return dev; };
+const F = { dt: 1 / 30, t: 0, full: true }, run = (dev, s) => { for (let i = 0; i < s * 30; i++) { F.t += F.dt; K.frame(D, dev, dev.vis, F); } };
+const bar = (dev, i) => { const a = dev.vis.bars.instanceMatrix.array, o = i * 16; return { sy: Math.hypot(a[o + 4], a[o + 5]), sx: Math.hypot(a[o], a[o + 1]), y: a[o + 13], tilt: Math.atan2(a[o + 1], a[o]) }; };
+const hex = (c) => '#' + c.getHexString(THREE.LinearSRGBColorSpace), geo = (n) => { D.S.g[n].computeBoundingBox(); return D.S.g[n].boundingBox; };
+{ const d = make({ g: 1 | 4, jam: 4, dq: 0 }); run(d, 4); const box = geo('shwGrille');
+  out.shut = bar(d, 1); out.open = bar(d, 0); out.jam = bar(d, 2); out.foot = [out.shut.y + box.min.y * out.shut.sy, out.jam.y + box.min.y * out.jam.sy];
+  d.st.g = 0; d.st.jam = 0; run(d, 4); out.down = bar(d, 0); }
+out.bars = [M.BAR_X, M.BAR_Z, SW.BARS.x, SW.BARS.z, K.seats[0][2]];
+{ const d = make({ sp: 3 }); let hi = -9, lo = 9, x = 0; for (let i = 0; i < 300; i++) { run(d, 0.04); const a = d.vis.beads.instanceMatrix.array, o = 12 * 16; if (i > 90) { hi = Math.max(hi, a[o + 13]); lo = Math.min(lo, a[o + 13]); x = [a[o + 12] + 9, a[o + 14]]; } }
+  const size = (d) => Math.hypot(d.vis.beads.instanceMatrix.array[12 * 16], 0); out.drop = { hi, lo, x, on: size(d) }; d.st.sp = 0; run(d, 5); out.drop.off = size(d); out.water = [M.SPOUT, M.BASIN]; }
+out.hue = [null, '#ff7a3a', '#e8e0c8'].map((h) => { const d = make({}, h ? { hue: h } : {}); run(d, 1); return [hex(d.vis.lamps.dv.uColor), hex(d.bcol[0]), hex(d.vis.beads.dv.uColor), K.layoutOf(d).beacons[0][4]]; });
+{ const d = make({}, { hue: '#ffffff' }); run(d, 1); d.cfg.hue = '#000000'; const c = d.vis.lamps.dv.uColor; let was = c.r, most = 0; for (let i = 0; i < 30; i++) { K.frame(D, d, d.vis, F); most = Math.max(most, was - c.r); was = c.r; } out.ease = [most, hex(c)]; }
+{ const d = make({ sp: 3, dq: 0.9, lamp: 0.5 }); run(d, 6); const on = d.vis.lamps.dv.uI; d.pw = 0; d.pwK = 0.25; run(d, 6); const a = d.vis.bars.instanceMatrix.array.slice(), b = d.vis.beads.instanceMatrix.array.slice(), feed = d.vis.feedDv.uBT;
+  run(d, 1); out.dead = [on, d.vis.lamps.dv.uI, a.every((x, i) => x === d.vis.bars.instanceMatrix.array[i]), b.every((x, i) => x === d.vis.beads.instanceMatrix.array[i]), feed === d.vis.feedDv.uBT]; }
+{ const p = K.parts(1).base; let top = -9; for (const k in p) for (const q of [].concat(p[k])) { q.computeBoundingBox(); top = Math.max(top, q.boundingBox.max.y); } out.top = top; }
+out.service = Object.keys(K.service);
+{ const cry = [], node = () => ({ gain: { value: 0, setTargetAtTime() {} }, frequency: {}, connect() {}, start() {}, type: '' }), c = { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node };
+  const au = { ctx: c, master: {}, vol: { effects: 1 }, _burst: (f) => cry.push(f), _tone: (f) => cry.push(-f) }, d = make({ dq: 0.1, g: 0 }); run(d, 1);
+  const hear = (s) => { cry.length = 0; for (let i = 0; i < s * 30; i++) { c.currentTime += 1 / 30; run(d, 1 / 30); M.sound(D, d, au, 1, F); } return cry.length; };
+  out.sound = { calm: hear(5) }; d.st.g = 2; out.sound.up = hear(1); d.st.jam = 2; out.sound.jam = hear(1); d.st.dq = 1; hear(6); cry.length = 0; hear(10); out.sound.taps = cry.filter((x) => x < 0).length / 10; }
+console.log(JSON.stringify(out));
+"""
+
+
+def _room(ctx):
+    """She fits her niche, her hands close on its bars and her legs stay in her skirt: three heights, four builds and outfits, every way she is there."""
+    from sentient.items import clothing
+    modes = [["doze", 0], ["endure", 0], ["despair", 0], ["hum", 0], ["watch", 1], ["walk", 0], ["call", 0], ["talk", 0], ["talk", 1], ["struggle", 0]]
+    R = ctx.node(ROOM_JS, {"clothes": clothing.client_templates(), "heights": [1.5, 1.67, 1.92], "modes": modes})
+    if R is None:
+        return ctx.check(True, "no Node here: her room in the niche is not measured")
+    ctx.check(not R["errors"], "the pose is registered (%s)" % R["errors"])
+    # the niche in her frame: a metre wide, its back wall 1.1 m behind its middle, the stone 1.92 m over the treadle, the bars at -0.92.
+    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm; a gown's hem lies 2 cm up the back wall
+    out, need = [], {"side": 0.56, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.92}
+    for h, look, mode, slot, box in R["room"]:
+        for part, b in box.items():
+            if part == "hair":                                             # (it hangs and gives; the pose does not lay it)
+                continue
+            got = {"side": max(-b[0], b[3]), "back": b[5], "top": b[4], "floor": -b[1], "front": -b[2] if part not in ("arm", "hand") else 0}
+            out += ["%.2f %s %s: %s %s %.3f" % (h, look, mode, part, k, got[k]) for k in need if got[k] > need[k]]
+    ctx.check(not out, "nobody of %d stands or lies through her niche's walls, ceiling, floor or bars %s" % (len(R["room"]), out[:6]))
+    off = [(h, look, mode, slot, [round(x, 3) for x in far]) for h, look, mode, slot, far in R["grip"]
+           if mode in ("watch", "struggle") and max(far) > 0.02 or mode in ("call", "talk") and min(far) > 0.02]
+    ctx.check(not off, "at the grille her hands close on a bar within 2 cm - both, or the one that does not knock or reach out %s" % off[:4])
+    bare = [(h, look, mode, round(d, 3)) for h, look, mode, slot, d in R["bare"] if mode in ("doze", "endure", "despair") and d > 0.1]
+    ctx.check(not bare, "lying, her legs stay inside a long skirt and a gown %s" % bare[:4])
+
+
+def _model(ctx):
+    """What the model shows is what the state says: the grilles, the water, the lamps' hue, the dark, the sounds."""
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    R = ctx.node(MODEL_JS, {"three": "file://" + os.path.join(root, "web", "lib", "three.module.min.js")})
+    if R is None:
+        return ctx.check(True, "no Node here: the model's moving parts are not run")
+    ctx.check(R["open"]["sy"] == 0 and R["open"]["sx"] == 0 and R["shut"]["sy"] > 0.9 and abs(R["down"]["sy"] - R["shut"]["sy"]) < 0.08,
+              "an open grille is gone into the knot over its arch, a shut one hangs whole %s %s" % (R["open"], R["shut"]))
+    ctx.check(0.4 < R["jam"]["sy"] / R["shut"]["sy"] < 0.6 and 0.08 < abs(R["jam"]["tilt"]) < 0.2 and 0.7 < R["foot"][1] < 1.2 and R["foot"][0] < 0.12,
+              "a stuck one hangs half drawn and askew, its feet at %.2f m; a shut one reaches the lip at %.2f m" % (R["foot"][1], R["foot"][0]))
+    x, z, px, pz, seat = R["bars"]
+    ctx.check(x == px and abs(z - 0.02 - (pz + seat)) < 1e-6, "the pose's bars are the model's %s" % (R["bars"],))
+    w, (sp, ba) = R["drop"], R["water"]
+    ctx.check(abs(w["hi"] - sp[1]) < 0.03 and abs(w["lo"] - ba[1]) < 0.09 and abs(w["x"][0] - sp[0]) < 0.01 and abs(sp[0] - ba[0]) < 0.05 and w["on"] > 0.4 and w["off"] == 0,
+              "the drops leave the spout and end in the basin, and a dry spout has none %s" % w)
+    ctx.check([h[0] for h in R["hue"]] == ["#ffb36b", "#ff7a3a", "#e8e0c8"] and all(h[0] == h[1] == h[3] and h[2] != h[0] for h in R["hue"]),
+              "the floor-lamp hue is the lamps' and the beacons' colour, and theirs alone %s" % R["hue"])
+    ctx.check(R["ease"][0] <= 0.1001 and R["ease"][1] == "#000000", "a new hue comes in by at most a tenth a frame %s" % R["ease"])
+    on, off, bars, beads, feed = R["dead"]
+    ctx.check(on > 0.4 and off < 0.01 and bars and beads and feed, "without power the lamps are out, nothing trembles, drips or feeds %s" % R["dead"])
+    ctx.check(R["top"] <= 1.95, "nothing of it rises above 1.95 m (%.3f)" % R["top"])
+    ctx.check(set(R["service"]) == {"water", "bowl", "crank", "service"}, "hands go to the four named points only: putting in, taking out and the round are watched %s" % R["service"])
+    s = R["sound"]
+    ctx.check(s["calm"] == 0 and s["up"] >= 6 and s["jam"] >= 3 and 1.0 <= s["taps"] <= 2.0, "a grille rattles as it moves or sticks, and a tier beside itself knocks 1-2 times a second %s" % s)
+
+
 def _springs(ctx):
     bed = ctx.bed(mind=False)
     bed.dev["st"]["w"] = 0.0
@@ -222,6 +357,8 @@ def _spouts(ctx):
         her.set(hunger=0.45, thirst=0.45)
         dry = bed.k.exposure(bed.H, bed.hive, bed.dev, her.slot, her.n, her.sm)
         got = bed.act("spouts")
+        ctx.check(bed.dev["st"]["sp"] == 3 and bed.k.exposure(bed.H, bed.hive, bed.dev, her.slot, her.n, her.sm)["thirst"] == 0.0,
+                  "the basins stand full the moment the spouts are opened")
         ctx.check(got.ok and her.body.thirst <= 0.3 and her.body.hunger <= 0.3 and dry["thirst"] > 0.0,
                   "%s: the spouts open for a woman at 0.45 hunger and thirst (%s, to %.2f and %.2f)"
                   % ("dark deck" if dark else "dry line", got, her.body.hunger, her.body.thirst))
@@ -377,6 +514,6 @@ def _together(ctx):
 
 def checks(ctx):
     for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place, _jam, _spouts, _jam_full, _heard, _entry, _tumblers,
-                 _hears_dark, _warm, _junk, _together):
+                 _hears_dark, _warm, _junk, _together, _room, _model):
         part(ctx)
     return ctx.results

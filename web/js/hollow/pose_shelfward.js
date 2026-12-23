@@ -4,11 +4,13 @@
 import { registerPose, stand, arms, walkLegs, lieBack, floorSit } from './poses.js';
 
 // her niche in her own frame (origin: the middle of its floor; she faces -z, the grille): the model draws the same numbers
-export const BARS = Object.freeze({ z: -0.86, y: 1.18, x: 0.15 });      // where two hands close on the grille
-const STEP = 0.25;                                                       // m: how far she steps up to it
+export const BARS = Object.freeze({ z: -0.92, x: Object.freeze([-0.365, -0.12, 0.12, 0.365]) });     // the four bars of her grille (upright: any height)
+const INNER = 0.12, OUTER = 0.365;                                       // m: the bar a hand closes on, and the one beside it
+const FREE = 0.36, LONG = 0.06;                                          // m: how far behind the bars she stands; a tall woman's knees need more
+const CEIL = 1.905;                                                      // m over the treadle: the stone over her head
 const TWO_PI = Math.PI * 2;
 
-// what she is doing with her body in each mode the server shows (hold.m), 0 lying .. 4 pacing
+// what she is doing with her body in each mode the server shows (hold.m)
 const LIE = 1, SIT = 2, BAR = 3, WALK = 4;
 function way(m, slot) {
   switch (m) {
@@ -23,6 +25,19 @@ function way(m, slot) {
 const tall = (m) => { const h = m && m.dims && Number.isFinite(m.dims.H) ? m.dims.H : 1.67; return h < 1.5 ? 0 : h > 1.92 ? 1 : (h - 1.5) / 0.42; };
 const slotOf = (h) => (Number.isFinite(h.s) ? h.s | 0 : 0);
 
+// Her arm solved for her own bones: the grip of one hand at Q[0..2] (skin px from her shoulder, in her chest's frame: x right,
+// y up, z back).  Numbers travel in Q, not as arguments: nothing is boxed in a frame.  Her elbow bends as far as the way asks
+// and stays under her shoulder; what is to the side is the forearm's turn, and only what that cannot reach the whole arm's.
+const Q = new Float64Array(3);
+function reach(p, B, left) {
+  const U = B.upperArm - 1.5, l = B.lowerArm - 1.3, L = Math.sqrt(l * l + 0.09), off = Math.atan2(0.3, l);
+  const flat = Math.sqrt(Q[0] * Q[0] + Q[1] * Q[1]), D = Math.max(Math.abs(U - L) + 0.3, Math.min(U + L - 0.05, Math.sqrt(flat * flat + Q[2] * Q[2])));
+  const E = Math.PI - Math.acos((U * U + L * L - D * D) / (2 * U * L)), n = L * Math.sin(E), most = Math.min(0.96 * n, flat);
+  const c = Q[0] > most ? most : Q[0] < -most ? -most : Q[0], y = -c / n, d = Math.sqrt(flat * flat - c * c);
+  const x = Math.atan2(-Q[2], d) - Math.atan2(n * Math.sqrt(1 - y * y), U + L * Math.cos(E)), z = Math.atan2(Q[0], -Q[1]) - Math.atan2(c, d);
+  if (left) { p.shLX = x; p.shLY = Math.asin(y); p.shLZ = z; p.elL = E - off; } else { p.shRX = x; p.shRY = Math.asin(y); p.shRZ = z; p.elR = E - off; }
+}
+
 registerPose('shelfward', {
   seat: 'floor', seatH: 0, origin: 'floor',
   lying: (h) => way(h.m, slotOf(h)) === LIE,
@@ -30,64 +45,79 @@ registerPose('shelfward', {
   speed: (h) => (h.m === 'walk' || h.m === 'work' ? 0.5 : null),
   group(m, h, out) {
     const w = way(h.m, slotOf(h));
-    out.rx = 0; out.rz = 0; out.pivot = 0; out.ox = 0; out.oy = 0;
-    out.oz = w === BAR ? -STEP + 0.03 * tall(m) : w === SIT ? 0.3 : 0;
-    if (w === SIT) out.oy = 0.055;
+    out.rx = 0; out.rz = 0; out.pivot = 0; out.ox = 0; out.oy = 0; out.oz = 0;
+    if (w === BAR) out.oz = BARS.z + FREE + LONG * tall(m);
+    if (w === SIT) { out.oz = 0.3; out.oy = 0.055; }
     if (w === LIE) {
       const k = tall(m);
-      out.oz = 0.38 + 0.33 * k; out.oy = 0.045;
-      if (h.m === 'despair') { out.rz = 1.4; out.pivot = 0.13; out.oy = 0.3 + 0.07 * k; out.ox = 0.1 + 0.08 * k; }
+      out.oz = 0.3 + 0.32 * k; out.oy = 0.055 + 0.01 * k;
+      if (h.m === 'despair') { out.rz = 1.4; out.pivot = 0.13; out.oy = 0.31 + 0.08 * k; out.ox = 0.18 + 0.1 * k; }
     }
   },
   pose(p, o, C) {
-    const h = C.hold, m = C.m && h.m ? h.m : 'endure', t = C.t, ph = C.ph, w = way(h.m || m, C.slot | 0), k = tall(C.m);
+    const h = C.hold, m = C.m && h.m ? h.m : 'endure', t = C.t, ph = C.ph, w = way(h.m || m, C.slot | 0), k = tall(C.m), B = C.B, S = C.S;
+    // a broad woman keeps her arms to herself: the niche is a metre wide
+    const wide = Math.max(0, Math.min(1, ((B.chestW * 0.5 + B.armW) * S - 0.38) / 0.1));
     if (w === LIE) {
       lieBack(p, o); p.neckX = -0.6; p.chestX = -0.14; p.spineX = 0;       // (her head raised a little: the ribs are no pillow)
-      if (m === 'despair') {                                            // on her side, her face to the wall, her knees a little up
-        p.hipLX = 0.95; p.hipRX = 0.8; p.knL = -1.3; p.knR = -1.15; p.shLX = 0.6; p.shRX = 0.5; p.elL = 2; p.elR = 1.9;
-        p.shLY = -0.25; p.shRY = 0.25; p.shLZ = 0; p.shRZ = 0;
+      if (m === 'despair') {                                            // on her side, her face to the wall, curled from her back and her neck
+        p.hipLX = 0.42 + 0.47 * k; p.hipRX = 0.34 + 0.47 * k; p.knL = -0.7 - 0.9 * k; p.knR = -0.6 - 0.9 * k; p.spineX = -0.24 + 0.08 * k; p.chestX = -0.3 + 0.08 * k;
+        p.shLX = 0.6; p.shRX = 0.5; p.elL = 2; p.elR = 1.9; p.shLY = -0.25; p.shRY = 0.25; p.shLZ = 0; p.shRZ = 0;
       } else if (m === 'endure') {                                      // lying heavy, on purpose: straight, her palms down, wide awake
-        p.shLZ = -0.2; p.shRZ = 0.2; o.lids = 1; o.headLying = true;
-        p.hipLX = 0.12 + 0.6 * k; p.hipRX = p.hipLX; p.knL = -0.24 - 1.15 * k; p.knR = p.knL;
+        p.shLZ = -0.2 * (1 - wide); p.shRZ = 0.2 * (1 - wide); o.lids = 1; o.headLying = true;
+        p.hipLX = 0.12 + 0.77 * k; p.hipRX = p.hipLX; p.knL = -0.24 - 1.54 * k; p.knR = p.knL;
       } else {                                                          // asleep: one hand on her ribs, one knee drawn up
-        p.hipRX = 0.45 + 0.4 * k; p.knR = -0.85 - 0.7 * k; p.hipLX = 0.55 * k; p.knL = -1.05 * k - 0.05; p.shRX = 0.5; p.elR = 1.45; p.shRY = 0.75; p.shLZ = -0.16;
+        p.hipRX = 0.45 + 0.44 * k; p.knR = -0.85 - 0.93 * k; p.hipLX = 0.86 * k; p.knL = -1.65 * k - 0.05; p.shRX = 0.5; p.elR = 1.45; p.shRY = 0.75 - 0.6 * wide; p.shRZ = 0.03; p.shLZ = -0.16 * (1 - wide);
         p.headY = 0.35 * C.side;
       }
       return;
     }
     if (w === SIT) {
-      floorSit(p, C.B, o, C.px);
-      p.hipLX = 2.25; p.hipRX = 2.2; p.knL = -1.75; p.knR = -1.7;            // (her feet flat on the treadle)
+      floorSit(p, B, o, C.px);
+      p.hipLX = 2.36; p.hipRX = 2.32; p.knL = -1.73; p.knR = -1.7;         // (her feet flat on the treadle)
+      p.shLY = -0.5 + 0.38 * wide; p.shRY = 0.5 - 0.38 * wide;
       if (m === 'hum') p.chestZ = 0.05 * Math.sin(t * 1.1 + ph);         // (she rocks a little to it)
       if (m === 'listen') p.headY = (p.headY || 0) + 0.3 * C.side;
       return;
     }
     stand(p);
     o.follow = true;
-    if (w === WALK) {                                                   // two paces, and two paces: in place, the length of the niche
-      walkLegs(p, C.m, 0.24, 0.6);
-      p.shLX = -0.18 * Math.sin(C.m.phase || 0); p.shRX = -p.shLX; p.shLZ = -0.1; p.shRZ = 0.1; p.elL = 0.35; p.elR = 0.35;
+    // the tallest stand with their knees a little bent: their heads stay under the stone
+    const over = C.m.dims ? C.m.dims.H * 1.043 - CEIL : 0, leg = B.legLen * S, sole = B.shinD * 0.36 * S;
+    const give = over > 0 ? Math.min(0.75, Math.acos(Math.min(1, (leg - over) / Math.sqrt(leg * leg + sole * sole))) + Math.atan2(sole, leg)) : 0;
+    o.hipsY = B.legLen + sole * Math.sin(give) / S;                      // (her soles' edges stay on the treadle)
+    if (w === WALK) {                                                    // two paces, and two paces: in place, the length of the niche
+      walkLegs(p, C.m, 0.24, 0.6); o.hipsY += 0.008 / S;
+      p.hipLX += give; p.hipRX += give; p.knL -= 2 * give; p.knR -= 2 * give; p.anL += give; p.anR += give;
+      p.shLX = -0.18 * Math.sin(C.m.phase || 0); p.shRX = -p.shLX; p.shLZ = -0.1 * (1 - wide); p.shRZ = 0.1 * (1 - wide); p.elL = 0.35; p.elR = 0.35;
       p.headX = (p.headX || 0) + 0.12;
       return;
     }
     // at the grille: her hands round two bars at breast-bone height; talking, the near one goes out between them to her neighbour
-    arms(p, 0.1, 0.06);
-    const pull = 0.05 * C.sg * Math.sin(t * 2.6 + ph);
-    p.shLX = 0.92 + pull; p.shRX = 0.92 - pull; p.shLY = -0.1; p.shRY = 0.1; p.shLZ = 0.08; p.shRZ = -0.08; p.elL = 0.95; p.elR = 0.95;
-    p.spineX = (p.spineX || 0) - 0.05;
-    if (m === 'call') {                                                 // she knocks on the rib beside her: three, and a rest
-      const u = (t * 0.55 + ph) % 1, k = u < 0.6 ? Math.sin(u / 0.6 * 3 * Math.PI) : 0, a = k > 0 ? 0.16 * k : 0;
-      if (C.side < 0) { p.shLZ = -0.32; p.elL = 0.8 + a; } else { p.shRZ = 0.32; p.elR = 0.8 + a; }
+    p.hipLX = give; p.hipRX = give; p.knL = -2 * give - 0.03; p.knR = p.knL; p.anL = give; p.anR = give; p.spineX = -0.03; p.chestX = -0.02;
+    // the way from her shoulder to a bar, in skin px in her chest's frame (her back leans 0.05 rad toward it)
+    const near = (FREE + LONG * k - 0.015 * wide - (B.waistH * 0.03 + (B.chestH - 1.5) * 0.05) * S) / S, sx = B.chestW * 0.5 + B.armW * 0.5;
+    const pull = 0.5 * C.sg * Math.sin(t * 2.6 + ph), dy = -3.4 + 0.05 * near + pull, dz = -near - 0.05 * 3.4;      // (she pulls at them: her hands go up and down the bar)
+    const bar = (sx * S > 0.3 ? OUTER : INNER) / S;                    // (a tall or broad woman's shoulders are as wide as the outer two)
+    Q[0] = sx - bar; Q[1] = dy; Q[2] = dz; reach(p, B, true);
+    Q[0] = bar - sx; Q[1] = dy; Q[2] = dz; reach(p, B, false);
+    const left = C.side < 0;
+    if (m === 'call') {                                                 // she knocks on the outer bar beside her: three, and a rest
+      const u = (t * 0.55 + ph) % 1, b = u < 0.6 ? Math.sin(u / 0.6 * 3 * Math.PI) : 0, side = OUTER / S - sx;
+      Q[0] = left ? -side : side; Q[1] = dy + 1.2; Q[2] = dz + 0.4 + (b > 0 ? 1.1 * b : 0); reach(p, B, left);
       p.headY = (p.headY || 0) + 0.12 * Math.sin((t * 0.13 + ph) % TWO_PI);
-    } else if (C.md && C.md.talk) {
-      if (C.side < 0) { p.shLX = 1.2; p.shLY = 0; p.shLZ = 0.05; p.elL = 0.2; } else { p.shRX = 1.2; p.shRY = 0; p.shRZ = -0.05; p.elR = 0.2; }
-      p.headY = (p.headY || 0) - 0.4 * C.side; p.chestZ = 0.05 * C.side;
+    } else if (C.md && C.md.talk) {                                     // (an arm as broad as the gap stays inside: she only turns to her)
+      if (B.armW * S < 0.17) {
+        const side = 0.243 / S - sx;
+        Q[0] = left ? -side : side; Q[1] = -1.6; Q[2] = -20; reach(p, B, left);
+      }
+      p.headY = (p.headY || 0) - 0.4 * C.side;
     }
   },
   gallery: [
-    { seat: 'floor', hold: { m: 'doze' }, label: 'asleep on the ribs' },
-    { seat: 'floor', hold: { m: 'endure' }, label: 'lying still on purpose' },
-    { seat: 'floor', hold: { m: 'despair' }, label: 'her face to the wall' },
+    { seat: 'floor', hold: { m: 'doze', ey: 0.3 }, label: 'asleep on the ribs' },
+    { seat: 'floor', hold: { m: 'endure', ey: 1 }, label: 'lying still on purpose' },
+    { seat: 'floor', hold: { m: 'despair', ey: 0.4 }, label: 'her face to the wall' },
     { seat: 'floor', hold: { m: 'walk' }, label: 'two paces, turn' },
     { seat: 'floor', hold: { m: 'call' }, label: 'knocking on the rib' },
     { seat: 'floor', hold: { m: 'talk' }, label: 'a hand to the next niche' },

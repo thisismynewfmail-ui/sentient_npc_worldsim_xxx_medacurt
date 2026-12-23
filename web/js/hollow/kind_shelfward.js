@@ -4,63 +4,72 @@
 // arch, black, tied at its tip in a knot of bone; a feed tendon crawls along under the catwalk above and a slow bulge
 // travels in it. In the middle of the tier one pier is hollow, and the mainspring lies open in it like a snail in its shell.
 //
-// WHAT EACH PART SHOWS: a grille's bars - st.g, its lean - st.jam; the spring's ribs drawn in or splayed, the beads lit round
-// it - st.w, st.bled; the embers under the lip and high in each niche - st.lamp; the beads that fall in a niche - st.sp; the
-// tremble of the shut bars - st.dq; the glyph over each niche - st.clue; the ratchet's twitch - how many of
-// them walk. No part is there that shows nothing or holds nothing.
+// WHAT EACH PART SHOWS: a grille's bars - st.g (drawn up like claws into the knot over the arch, and gone), half drawn and
+// leaning - st.jam; the spring's ribs drawn in or splayed, the beads lit round it - st.w, st.bled; the embers under the lip and
+// high in each niche, in the player's hue - st.lamp; the drops from a niche's spout to its basin - st.sp; the tremble of the
+// shut bars - st.dq; the glyphs over each niche - st.clue; the ratchet's twitch - how many of them walk. No part is there
+// that shows nothing or holds nothing. Without power the lamps and the feed are dead; the spring is theirs and goes on.
 import * as THREE from 'three';
-import { c01, sweep, box, mergeX, webbing, boneKnot, tendonWrap, pathArc } from './biomech.js';
+import { c01, setHex, sweep, box, mergeX, webbing, boneKnot, tendonWrap, pathArc, frameAt, lathe } from './biomech.js';
 import { TAU } from './anchors.js';
 import { glowStep, pulseStep, rowSeats } from './kinds_common.js';
 
 const N = 10, PITCH = 2, X0 = -9, FACE = -0.5;               // niches along x about the tier's middle; the wall's face
 const FLOOR = 0.08;                                          // the sprung floor's top (the server's body_at stands her on it)
-const TOP = 1.95;                                            // the catwalk of the tier above lies on this one's head: nothing is higher
+const TOP = 1.95;                                            // the catwalk of the tier above lies on this one's head: nothing is higher, tips and knots and all
 const nx = (i) => X0 + i * PITCH;
 // each arch its own height and lean, each pier its own bend: [the tip under TOP, the tip's side step, the springing's height]
-const ARCH = [[0.13, 0.05, 1.0], [0.05, -0.07, 1.16], [0.16, 0.04, 0.94], [0.04, 0.08, 1.2], [0.1, -0.05, 1.05], [0.08, 0.05, 1.08], [0.03, -0.08, 1.22], [0.17, 0.03, 0.92],
-  [0.06, 0.07, 1.12], [0.14, -0.05, 0.98]];
+const ARCH = [[0.15, 0.05, 1.04], [0.11, -0.07, 1.12], [0.17, 0.04, 1.0], [0.11, 0.08, 1.14], [0.13, -0.05, 1.06], [0.12, 0.05, 1.08], [0.11, -0.08, 1.14], [0.18, 0.03, 1.0],
+  [0.11, 0.07, 1.1], [0.16, -0.05, 1.02]];
 const tip = (i) => [nx(i) + ARCH[i][1], TOP - ARCH[i][0], FACE - 0.16];
 const px = (j) => X0 - 1 + j * PITCH;                        // pier j (0..10) stands between niche j - 1 and niche j
 const bend = (j) => 0.05 * Math.sin(j * 2.3 + 1);
 const MID = 5;                                               // the hollow pier
-const pier = (j) => [[px(j) + bend(j) * 0.5, 0, FACE - 0.1], [px(j) + bend(j), 0.55, FACE - 0.15], [px(j) - bend(j) * 0.6, 1.15, FACE - 0.13], [px(j) - bend(j), 1.7, FACE - 0.13]];
+const pier = (j) => [[px(j) + bend(j) * 0.5, 0, FACE - 0.1], [px(j) + bend(j), 0.55, FACE - 0.15], [px(j) - bend(j) * 0.6, 1.15, FACE - 0.13], [px(j) - bend(j), 1.72, FACE - 0.13]];
 // the frame of a mouth, one side of it: black, from the lip up its edge and over to the tip
 function frame(j, i) {
   const s = i < j ? -1 : 1, x = nx(i), h = ARCH[i][2], T = tip(i);
   return [[x - s * 0.53, 0, FACE - 0.05], [x - s * 0.5, 0.55, FACE - 0.1], [x - s * 0.52, h, FACE - 0.13], [x - s * 0.36, h + 0.5 * (T[1] - h), FACE - 0.15], T];
 }
-// where the ribs of pier j leave its spine and how far down the frame each one closes: [at the spine, on the frame]
-const RIBS = [[0.6, 0.2], [0.98, 0.6], [1.34, 0.98], [1.72, 1.36]];
+// where the ribs of pier j leave its spine and how far up the frame each one closes: [at the spine, on the frame]
+const RIBS = [[0.6, 0.2], [0.98, 0.6], [1.34, 0.98], [1.7, 1.36]];
+// the point of a frame at a height (its curve halved until it is found): a rib ends in the frame, never beside it
+function onFrame(F, y) { let a = 0, b = 1; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (frameAt(F, m).P.y < y) a = m; else b = m; } const P = frameAt(F, a).P; return [P.x, P.y, P.z]; }
 function rib(j, i, k) {
-  const s = i < j ? -1 : 1, x = px(j), [y0, y1] = RIBS[k], w = 0.03 * ((i * 3 + j + k) % 3);
-  const h = ARCH[i][2], T = tip(i), over = Math.max(0, (y1 - h) / (T[1] - h)), xe = nx(i) - s * (0.51 - 0.4 * over * over);
-  return [[x + s * 0.03, y0, FACE - 0.17], [x + s * 0.2, y0 + 0.07 + w, FACE - 0.3], [(x + xe) / 2 + s * 0.17, y0 - 0.06 + w, FACE - 0.31], [xe, y1 + w, FACE - 0.15]];
+  const s = i < j ? -1 : 1, x = px(j), [y0, y1] = RIBS[k], w = 0.03 * ((i * 3 + j + k) % 3), E = onFrame(frame(j, i), y1 + w);
+  return [[x + s * 0.02, y0, FACE - 0.16], [x + s * 0.16, y0 + 0.06 + w, FACE - 0.28], [x + s * 0.33, y0 + 0.02 + w, FACE - 0.32], [E[0] + s * -0.05, (y0 + E[1]) / 2 - 0.02, FACE - 0.27], E];
 }
-const BAR_Z = FACE + 0.06, RISE = 1.86;                      // the grille's plane, a hand behind the wall's face
-const BAR_X = [-0.44, -0.265, -0.1, 0.1, 0.265, 0.44];        // (wide enough in the middle for a face, at the sides for a hand)
-const HUB = [0, 1.02, FACE - 0.2], SPRING = 14, BEADS = 12;   // the mainspring's shell, on the hollow pier
-const NG = N, SLITS = BEADS + N * 2, ND = SLITS + N * 2;   // (beads: round the shell, falling in the niches, the slits of light)
+export const BAR_Z = FACE;                                   // the grille's plane: the wall's face
+export const BAR_X = [-0.365, -0.12, 0.12, 0.365];           // (a face's width in the middle, a hand's and an arm's beside it)
+const HANG = 0.04, REACH = 1.72;                             // a grille hangs this far under its arch's tip; its middle bars' length to the lip
+const HUB = [0, 1.02, FACE - 0.2], SPRING = 12, BEADS = 12;   // the mainspring's shell, on the hollow pier
+const EMBER = '#ffb36b';                                     // the lamps' own hue (the panel's default)
+const NG = N, ND = BEADS + N * 2, NL = N * 2;               // (beads: round the shell, falling in the niches; lamps: a slit and an ember a niche)
+// the water: a spout from the tendon round the arch's shoulder, a basin on the jamb under it, a hand's reach inside the bars
+export const SPOUT = [0.41, 1.5, FACE + 0.2], BASIN = [0.42, 0.6, FACE + 0.2];
 
+// a flat plate, w by d (metres): lying, or standing with its face to the hall
+function slab(w, d, at, up) { const g = new THREE.PlaneGeometry(w, d), a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * w, a.getY(i) * d); return (up ? g.rotateY(Math.PI) : g.rotateX(-Math.PI / 2)).translate(at[0], at[1], at[2]); }
 function shapes(g) {
   if (g.shwGrille) return;
-  // a grille: six thin black ribs, pointed at the head, bound by two slack crossing ribs - bars, and nothing that shuts out a face
+  // a grille: four black ribs trimmed to the arch, bound by two slack crossing ribs - bars, and nothing that shuts out a face.
+  // Its origin is its head: it is drawn up from there
   const grille = (far) => {
     const out = [];
-    for (let b = 0; b < 6; b++) {
-      const x = BAR_X[b], top = 1.84 - Math.abs(b - 2.5) * 0.09;
-      out.push(sweep([[x, 0, 0], [x * 1.04, 0.62, -0.02], [x * 0.98, 1.24, -0.02], [x * 0.9, top, 0]], (t) => 0.019 + 0.013 * Math.sin(t * Math.PI * 4 + b) ** 2, { radial: 3, nseg: far ? 1 : 3 }));
+    for (const x of BAR_X) {
+      const top = Math.abs(x) > 0.2 ? -0.36 : -0.05, z = -0.02;
+      out.push(sweep([[x * 1.03, -REACH, z], [x, -1.1, z], [x, -0.62, z], [x * 0.98, top, z - 0.1]], (t) => 0.021 + 0.012 * Math.sin(t * Math.PI * 4 + x * 9) ** 2, { radial: 3, nseg: far ? 1 : 3 }));
     }
-    for (const y of far ? [0.7] : [0.42, 1.06]) out.push(sweep([[-0.44, y + 0.1, -0.02], [0, y - 0.06, -0.045], [0.44, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 3 }));
+    for (const y of far ? [-1.1] : [-1.36, -0.74]) out.push(sweep([[-0.45, y + 0.1, -0.02], [0, y - 0.06, -0.05], [0.45, y + 0.1, -0.02]], 0.02, { radial: 3, nseg: far ? 2 : 3 }));
     return mergeX(out);
   };
   g.shwGrille = grille(false); g.shwGrilleFar = grille(true);
-  g.shwSpring = sweep([[0, 0, 0], [0.12, 0.4, -0.1], [0.05, 0.75, -0.1], [-0.18, 1, 0]], (t) => 0.13 * (1 - 0.75 * t) + 0.02, { radial: 4, nseg: 4 });   // (one rib of the mainspring, a metre long)
+  g.shwSpring = sweep([[0, 0, 0], [0.12, 0.4, -0.1], [0.05, 0.75, -0.1], [-0.18, 1, 0]], (t) => 0.13 * (1 - 0.75 * t) + 0.02, { radial: 4, nseg: 3 });   // (one rib of the mainspring, a metre long)
   g.shwBead = new THREE.OctahedronGeometry(0.02, 0).scale(1, 1.5, 0.7);
   // the feed tendon: over the tips and down to the piers; its bulge is the shader's (aT in fractions of its length)
   const path = [[-10, TOP - 0.2, FACE - 0.12]];
   for (let i = 0; i < N; i++) { const T = tip(i); path.push([T[0], TOP - 0.03, FACE - 0.1], [nx(i) + 1, TOP - 0.13 - 0.03 * (i % 3), FACE - 0.17]); }
-  g.shwFeed = sweep(path, (t) => 0.032 + 0.008 * Math.sin(t * 190), { radial: 4, nseg: 38 });
+  g.shwFeed = sweep(path, (t) => 0.032 + 0.008 * Math.sin(t * 190), { radial: 3, nseg: 34 });
 }
 
 // one instance's matrix from IN: x, y, z, the turn about z, and three scales (numbers in a typed array: nothing boxed in a frame)
@@ -73,59 +82,67 @@ function put(arr, i) {
   arr[o + 12] = IN[0]; arr[o + 13] = IN[1]; arr[o + 14] = IN[2]; arr[o + 15] = 1;
 }
 
+const DEMO = (k) => Array.from({ length: N }, (_, i) => [(i * k + 4) % 6, (i + 3) % 6, (i * 5 + k) % 6]);     // (a lock a niche: glyphs of its own)
 const KIND = {
   tier: 'row', deck: 1, at: [0, 1, FACE], low: 0, batch: true, far: true,
   lod: { build: 72, full: 40, any: 80, crowd: 14 },
   seats: rowSeats(N, PITCH, FLOOR, 0.4, 0, X0), origin: [0, FLOOR, 0.4], pose: 'shelfward',
   standin: { on: 'watch', off: 'watch', night: 'doze', mix: [['despair', 0.12], ['talk', 0.12], ['call', 0.04], ['endure', 0.2], ['hum', 0.1]] },
-  demo: { st: { g: 0, w: 0.7, sp: 3, lamp: 0.5, dq: 0.15, bled: 0, jam: 0, clue: { grille: [4, 3, 2] } },
-    st2: { g: 36, w: 0, sp: 0, lamp: 0.9, dq: 0.8, bled: 1, jam: 4, clue: { grille: [0, 3, 4] } }, occ: 10 },
+  demo: { st: { g: 0, w: 0.7, sp: 3, lamp: 0.5, dq: 0.15, bled: 0, jam: 0, clue: { grille: DEMO(3) } },
+    st2: { g: 36, w: 0, sp: 0, lamp: 0.9, dq: 0.8, bled: 1, jam: 4, clue: { grille: DEMO(7) } }, occ: 10 },
   reads: ['g', 'w', 'sp', 'lamp', 'dq', 'bled', 'jam', 'clue'],
   budget: { draws: 7, drawsFar: 4, tris: 8000 },
   view: [1.0, 6.4, 0.1, 0.42, -0.5], detail: [0, 1.25, -0.6, 2.2, 0.35, 0.05], cam: [5, 1.7, -0.08],
   beacons: [[-7, 0.35, FACE - 0.2, 0.55, 'glow'], [-2, 0.35, FACE - 0.2, 0.55, 'glow'], [3, 0.35, FACE - 0.2, 0.55, 'glow'], [8, 0.35, FACE - 0.2, 0.55, 'glow']],
+  layoutOf: (dev) => ({ beacons: KIND.beacons.map((b) => [b[0], b[1], b[2], b[3], hueOf(dev)]) }),      // (seen from afar in this tier's own lamplight)
   pick: [[-10, 0, FACE - 0.3, 10, TOP, FACE + 0.1]],
-  // hands go to the hollow pier beside the anchor's niche: the shell's crank, the feed's cock over it, the chute at its foot
-  service: { water: ['pour', [0, 1.4, FACE - 0.22], 'canister'], bowl: ['low', [0, 0.4, FACE - 0.18]], crank: ['crank', [0, 1.02, FACE - 0.3]], _: ['probe', [0, 1.2, FACE - 0.24], 'wand'] },
+  // hands go to the hollow pier beside the anchor's niche: the shell's crank and housing, the feed's cock over it, the chute at
+  // its foot. No catch-all: whoever puts a woman in, takes her out or makes the round is guided and watched, never reached for
+  service: { water: ['pour', [0, 1.4, FACE - 0.22], 'canister'], bowl: ['low', [0, 0.4, FACE - 0.18]], crank: ['crank', [0, 1.02, FACE - 0.3]], service: ['tap', [0, 1.2, FACE - 0.26]] },
   sound: { r: 16 }, ownGlow: true,
 
   parts(q) {
-    const far = q < 0.7, bone = [], chitin = [], glow = [];
+    const far = q < 0.7, bone = [], chitin = [];
     for (let j = 0; j <= N; j++) {
       const P = pier(j);
       // the pier: a spine seen from behind, its vertebrae flared, rooted in the floor (the hollow one is the mainspring's, below)
-      if (j !== MID) bone.push(sweep(P, (t) => (far ? 0.12 - 0.04 * Math.sin(t * Math.PI) : (0.1 + 0.09 * Math.exp(-t * 9) + 0.02 * t) * (Math.round(t * 12) % 2 ? 0.64 : 1.1)), { radial: 4, nseg: far ? 3 : 12 }));
+      if (j !== MID) bone.push(sweep(P, (t) => (far ? 0.12 - 0.04 * Math.sin(t * Math.PI) : (0.1 + 0.09 * Math.exp(-t * 9) + 0.02 * t) * (Math.round(t * 10) % 2 ? 0.64 : 1.1)), { radial: 4, nseg: far ? 3 : 10 }));
       for (const i of [j - 1, j]) {
         if (i < 0 || i >= N) continue;
-        chitin.push(sweep(frame(j, i), (t) => 0.055 - 0.018 * t + (far ? 0 : 0.012 * (Math.round(t * 5) % 2)), { radial: far ? 3 : 4, nseg: far ? 3 : 5 }));
+        chitin.push(sweep(frame(j, i), (t) => 0.055 - 0.018 * t + (far ? 0 : 0.012 * (Math.round(t * 5) % 2)), { radial: 3, nseg: far ? 3 : 6 }));
         // its ribs, hooked forward and closed on the frame; round the mainspring's shell only the lowest and the highest
         for (let k = 0; k < RIBS.length; k++) {
           if (j === MID && (k === 1 || k === 2) || far && k % 2) continue;
-          bone.push(sweep(rib(j, i, k), (t) => (0.05 + 0.006 * ((i + k) % 3)) * (1 - 0.78 * t * t), { radial: 3, nseg: far ? 2 : 4 }));
+          bone.push(sweep(rib(j, i, k), (t) => (0.05 + 0.006 * ((i + k) % 3)) * (1 - 0.66 * t * t), { radial: 3, nseg: far ? 2 : 5 }));
         }
         if (far) continue;
-        // dark hide from the spine to the jamb: it closes the metre of wall between two mouths
-        chitin.push(webbing(P, frame(j, i).slice(0, 4), { q: 0.5, nu: 2, nv: 2, sag: 0.06, sagDir: [0, 0, 1], flip: i >= j }));
+        // dark hide from the spine to the jamb, filled out between its ties: it closes the metre of wall between two mouths
+        chitin.push(webbing(P, frame(j, i).slice(0, 4), { q: 0.5, nu: 2, nv: 2, sag: j === MID ? 0.03 : 0.09, ties: 2, sagDir: [0, 0, j === MID ? 1 : -1], flip: i >= j }));
       }
     }
     for (let i = 0; i < N; i++) {
       const x = nx(i), T = tip(i);
-      if (!far) { bone.push(sweep([[T[0] - 0.13, T[1] - 0.05, T[2]], [T[0], T[1] + 0.01, T[2] - 0.01], [T[0] + 0.13, T[1] - 0.05, T[2]]], (t) => 0.035 + 0.05 * Math.sin(t * Math.PI), { radial: 5, nseg: 3 })); chitin.push(box(0.21, 0.21, 0.03, [T[0], T[1] - 0.05, T[2] - 0.085], [0, 0, 0.785])); }
-      // the sprung floor: a treadle of two plates over the springs
-      for (let k = 0; k < (far ? 1 : 2); k++) chitin.push(box(0.9, 0.05, far ? 1.9 : 0.94, [x, FLOOR - 0.025 - 0.006 * k, far ? 0.5 : 0.04 + 0.97 * k]));
-      if (far) glow.push(box(0.62, 0.014, 0.014, [x, 0.085, FACE - 0.105]));
+      if (!far) { bone.push(sweep([[T[0] - 0.13, T[1] - 0.05, T[2]], [T[0], T[1] + 0.01, T[2] - 0.01], [T[0] + 0.13, T[1] - 0.05, T[2]]], (t) => 0.035 + 0.05 * Math.sin(t * Math.PI), { radial: 4, nseg: 3 })); chitin.push(slab(0.27, 0.27, [0, 0, 0], true).rotateZ(0.785).translate(T[0], T[1] - 0.09, T[2] - 0.1)); }
+      // the sprung floor: a treadle of two plates over the springs (their tops and their front edge: nothing else is ever seen)
+      for (let k = 0; k < (far ? 1 : 2); k++) { const d = far ? 1.96 : 0.97, z = FACE + 0.02 + 0.99 * k, y = FLOOR - 0.006 * k; chitin.push(slab(0.92, d, [x, y, z + d / 2]), slab(0.92, 0.06, [x, y - 0.03, z], true)); }
+      if (far) continue;
+      // her water: a bone spout off the tendon, over the arch's shoulder and in; a dry dish of bone grown out of the jamb under it
+      bone.push(sweep([[x + 0.6, TOP - 0.12, FACE - 0.15], [x + 0.49, 1.72, FACE - 0.05], [x + 0.45, 1.6, FACE + 0.14], [x + SPOUT[0], SPOUT[1], SPOUT[2]]], (t) => 0.034 - 0.02 * t, { radial: 3, nseg: 4 }),
+        lathe([[0.012, -0.07], [0.082, 0], [0.07, 0.008], [0, -0.03]], 5).translate(x + BASIN[0], BASIN[1], BASIN[2]),
+        sweep([[x + 0.5, BASIN[1] - 0.2, FACE + 0.08], [x + 0.47, BASIN[1] - 0.12, FACE + 0.16], [x + BASIN[0], BASIN[1] - 0.045, BASIN[2]]], (t) => 0.045 - 0.02 * t, { radial: 3, nseg: 1 }));
     }
     // the long lip along the floor, thick, uneven
     const lip = []; for (let i = 0; i <= N; i++) lip.push([-10 + i * PITCH, 0.02 + 0.012 * (i % 3), FACE - 0.05 - 0.03 * (i % 2)]);
-    chitin.push(sweep(lip, (t) => 0.07 + 0.012 * Math.sin(t * 61), { radial: 4, nseg: far ? 10 : 20 }));
+    chitin.push(sweep(lip, (t) => 0.07 + 0.012 * Math.sin(t * 61), { radial: far ? 3 : 4, nseg: far ? 10 : 20 }));
     if (!far) chitin.push(tendonWrap(pier(3), 0.42, 0.56, 0.12, { q: 0.5, turns: 2.2 }));                                  // (one pier broken once, and bound)
     // the hollow pier: a rim, uneven, grown out of the wall; a stalk of bone below it and above
     bone.push(sweep(pathArc([HUB[0], HUB[1], HUB[2] + 0.05], 0.33, 0, TAU, 14, 'z'), (t) => 0.036 + 0.016 * Math.sin(t * TAU * 2 + 0.6), { closed: true, radial: 4, nseg: far ? 9 : 16 }));
     chitin.push(box(0.44, 0.44, 0.05, [HUB[0], HUB[1], HUB[2] + 0.1], [0, 0, 0.6]));
-    if (!far) bone.push(boneKnot([HUB[0], HUB[1], HUB[2] - 0.03], 0.08, { q: 0.4, seed: 31 }));
+    // (its axle; and where the spine grows into the rim, above and below: a knot over each joint, no stub laid on a ring)
+    if (!far) bone.push(boneKnot([HUB[0], HUB[1], HUB[2] - 0.03], 0.08, { q: 0.4, seed: 31 }), boneKnot([0, 1.37, HUB[2] + 0.03], 0.13, { q: 0.4, seed: 12, sy: 0.7, sz: 0.7 }), boneKnot([0, 0.68, HUB[2] + 0.03], 0.14, { q: 0.4, seed: 17, sy: 0.7, sz: 0.7 }));
     bone.push(sweep([[0, 0, FACE - 0.1], [0.05, 0.35, FACE - 0.13], [-0.02, 0.74, HUB[2] + 0.05]], (t) => (0.16 - 0.06 * t) * (far || Math.round(t * 7) % 2 === 0 ? 1.04 : 0.7), { radial: 5, nseg: far ? 1 : 7 }),
-      sweep([[0.02, 1.3, HUB[2] + 0.05], [-0.04, 1.6, FACE - 0.14], [0, 1.84, FACE - 0.13]], (t) => (0.1 - 0.02 * t) * (far || Math.round(t * 5) % 2 === 0 ? 1.04 : 0.7), { radial: 5, nseg: far ? 1 : 5 }));
-    return { base: far ? { bone, chitin, glow } : { bone, chitin } };
+      sweep([[0, 1.34, HUB[2] + 0.06], [-0.04, 1.6, FACE - 0.14], [0, 1.84, FACE - 0.13]], (t) => (0.09 + 0.07 * Math.exp(-t * 9)) * (far || Math.round(t * 5) % 2 === 0 ? 1.04 : 0.7), { radial: 5, nseg: far ? 1 : 5 }));
+    return { base: { bone, chitin } };
   },
 
   build(D, dev, v) {
@@ -135,14 +152,23 @@ const KIND = {
     D._farGeo(v, v.bars, S.g.shwGrilleFar);
     v.spring = D._inst(S.g.shwSpring, S.m.bone, dev.u, SPRING, near);
     v.glyph = D._inst(S.g.quad, S.m.glyph, v.glyphDv = { uColor: dev.u.uGlowC, uI: 0.001, uCells: 1, uTw: 0 }, NG, near, true);
+    // the floor lamps have the player's hue, apart from the hive's own light in the glyphs and the wind's beads
+    v.lampDv = { uColor: lampHue(dev, 9).col, uI: 0.001 };
+    v.lamps = D._inst(S.g.shwBead, S.m.glow, v.lampDv, NL, v.grp, true);
+    for (let i = 0; i < N; i++) {
+      const L = v.lamps.instanceMatrix.array, C = v.lamps.instanceColor.array;
+      IN[0] = nx(i); IN[1] = 0.085; IN[2] = FACE - 0.11; IN[3] = 0; IN[4] = 16; IN[5] = 0.3; IN[6] = 0.6; put(L, i);
+      IN[0] = nx(i) - 0.47; IN[1] = 1.6; IN[2] = FACE + 0.2; IN[3] = 0.1; IN[4] = 1.2; IN[5] = 1.9; IN[6] = 1; put(L, N + i);     // (on the wall: one of the ten is out)
+      if (i === 3) C[(N + i) * 3] = C[(N + i) * 3 + 1] = C[(N + i) * 3 + 2] = 0;
+    }
     v.beads = D._inst(S.g.shwBead, S.m.glow, v.beadDv = { uColor: dev.u.uGlowC, uI: 0.001 }, ND, near, true);
     v.feedDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.35, uBT: 0.001, uBT2: -1.001, uBA: 0.05, uBW: 0.012 };
     D._mesh(S.g.shwFeed, S.m.mv('flesh', 'PERI'), v.feedDv, near);
     const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)), P = new THREE.Vector3(), Z = new THREE.Vector3(0.19, 0.19, 0.19);
-    for (let i = 0; i < NG; i++) { const T = tip(i); v.glyph.setMatrixAt(i, Mx.compose(P.set(T[0], T[1] - 0.05, T[2] - 0.104), Q, Z)); }
+    for (let i = 0; i < NG; i++) { const T = tip(i); v.glyph.setMatrixAt(i, Mx.compose(P.set(T[0], T[1] - 0.09, T[2] - 0.104), Q, Z)); }
     v.glyph.instanceMatrix.needsUpdate = true;
     v.open = new Float64Array(N); v.drip = new Float64Array(N * 2); v.lit = new Float64Array(BEADS);
-    v.s = { lamp: 0.501, w: 0.501, sag: 0.001, dq: 0.101, sp: 0.001, last: -1.5, clue: 1, ev: 0.501, tick: 0.001, heard: 0, walk: 0.001, turn: 0.001 };
+    v.s = { lamp: 0.501, w: 0.501, sag: 0.001, dq: 0.101, sp: 0.001, last: -1.5, clue: 1, ev: 0.501, tick: 0.001, heard: 0, live: 0.501, walk: 0.001, turn: 0.001 };
     v.map = new Int8Array(N).fill(-1); v.tok = new Int16Array(N); v.clue0 = 0; v.g0 = null;
     for (let k = 0; k < N * 2; k++) v.drip[k] = (k * 0.37) % 1;
     v.first = true; v.shook = false;
@@ -159,9 +185,24 @@ const KIND = {
     beads(dev, v, f);
     feed(dev, v, f);
   },
-  onFx(D, dev, v, m) { if (v && m.kind === 'hollow_jam') v.s.dq = 0.9; },
 };
 export default KIND;
+
+// the lamps' hue (cfg.hue): what the Looks say, and its colour now, eased toward that by at most `step` a channel a frame
+// (the light rule); the beacons keep the lamps' own colour
+const hueOf = (dev) => { const c = dev.cfg ? dev.cfg.hue : null; return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : EMBER; };
+function lampHue(dev, step) {
+  const H = dev.shwHue || (dev.shwHue = { col: new THREE.Color(1, 1, 1), to: new THREE.Color(1, 1, 1), src: '-' }), c = dev.cfg ? dev.cfg.hue : null, A = H.col, B = H.to;
+  if (c !== H.src) { H.src = c; setHex(B, c, EMBER); }
+  if (A.r !== B.r || A.g !== B.g || A.b !== B.b) {
+    let d = B.r - A.r; A.r += d > step ? step : d < -step ? -step : d;
+    d = B.g - A.g; A.g += d > step ? step : d < -step ? -step : d;
+    d = B.b - A.b; A.b += d > step ? step : d < -step ? -step : d;
+  }
+  const b = dev.bcol;
+  if (b && b !== KIND._bcol) for (let i = 0; i < b.length; i++) b[i] = A;
+  return H;
+}
 
 // the token of each place's glyph: three tumblers (upper, middle, lower mark), or a list of such a list a place
 function words(v, cl) {
@@ -183,46 +224,66 @@ function places(dev, v) {
   }
 }
 
-// its voice: a low draught through ten throats, and the ratchet under the floor, a click a step
+// its voice: a low draught through ten throats, the ratchet under the floor, a click a step; a grille's rattle and the sap's
+// hiss when one goes up or down or sticks; and, when the tier is beside itself, knuckles on bone, once or twice a second
 export function sound(D, dev, au, k, f) {
-  const c = au.ctx, v = dev.vis;
+  const c = au.ctx, v = dev.vis, st = dev.st;
   if (!dev.snd) {
     const gain = c.createGain(), o = c.createOscillator(), lp = c.createBiquadFilter();
     gain.gain.value = 0; o.type = 'triangle'; o.frequency.value = 52 + dev.seed % 7; lp.type = 'lowpass'; lp.frequency.value = 140;
     o.connect(lp); lp.connect(gain); gain.connect(au.master); o.start();
-    dev.snd = { gain, nodes: [o, lp, gain] };
+    dev.snd = { gain, nodes: [o, lp, gain], g: st.g | 0, jam: st.jam | 0, tap: 0 };
   }
-  const s = v ? v.s : null;
-  dev.snd.gain.gain.setTargetAtTime(s ? 0.035 * k * (0.5 + s.dq) : 0, c.currentTime, 0.3);
-  if (s && Math.floor(s.tick) !== s.heard) { s.heard = Math.floor(s.tick); const e = au.vol.effects; if (e > 0.01) au._burst(1300, 0.02, 0.035 * k / e, 7); }
+  const s = v ? v.s : null, S = dev.snd, e = au.vol.effects, L = e > 0.01 ? k / e : 0;
+  S.gain.gain.setTargetAtTime(s ? 0.035 * k * (0.5 + s.dq) : 0, c.currentTime, 0.3);
+  if (s && Math.floor(s.tick) !== s.heard) { s.heard = Math.floor(s.tick); if (L) au._burst(1300, 0.02, 0.035 * L, 7); }
+  const g = st.g | 0, jam = st.jam | 0;
+  if (g !== S.g || jam !== S.jam) {
+    const up = (g & ~S.g) !== 0, stuck = (jam & ~S.jam) !== 0;
+    S.g = g; S.jam = jam;
+    if (L) {
+      au._burst(5200, stuck ? 0.25 : 0.9, 0.05 * L, 0.8, 'highpass');                                     // the sap
+      for (let i = 0; i < (stuck ? 3 : 6); i++) au._burst((up ? 900 + i * 130 : 1650 - i * 130) + 90 * (i % 2), 0.045, 0.07 * L, 6, 'bandpass', 0.05 + i * (stuck ? 0.05 : 0.16));
+      if (!up || stuck) au._tone(95, 0.12, 0.09 * L, 'triangle', 0.7, stuck ? 0.2 : 1.0);                    // its weight on the lip
+    }
+  }
+  if (s && s.dq > 0.6 && c.currentTime >= S.tap) {
+    S.tap = c.currentTime + 1 - 0.5 * Math.min(1, (s.dq - 0.6) / 0.4) * (0.6 + 0.4 * Math.sin(c.currentTime * 7));
+    if (L) { au._tone(310 + 60 * Math.sin(c.currentTime * 3.1), 0.05, 0.06 * L, 'triangle', 0.6); au._burst(700, 0.03, 0.05 * L, 3); }
+  }
 }
 
 // ---- the moving parts, one after another (each small, so that nothing in them is boxed)
 function lights(dev, v, f) {
-  const st = dev.st;
-  // 1. the lights: the embers breathe at 0.15 Hz, no step over the light rule
+  // 1. the lamps: the slit under each lip and an ember in each niche, as warm as they are set, in the player's hue; they breathe
+  // at 0.15 Hz, no step over the light rule, and go out with the power
   pulseStep(dev, 0.15, f);
-  const lamp = c01(st.lamp), glow = (0.25 + 0.5 * lamp) * (0.9 + 0.1 * Math.sin(dev.ph)) * dev.glowK;
-  v.gdv.uI += glowStep(glow - v.gdv.uI);
+  const s = v.s, st = dev.st, lamp = c01(st.lamp), live = st.on === false ? 0 : c01(dev.pw * 5);       // (switched off, or its power gone: 0)
+  s.live += (live - s.live) * (1 - Math.exp(-Math.min(f.dt, 0.05) * 3));
+  if (live === 0 && s.live < 0.004) s.live = 0;
+  lampHue(dev, 0.1);
+  v.lampDv.uI += glowStep(0.95 * (lamp > 0 ? 0.35 + 0.65 * lamp : 0.06) * s.live * (0.88 + 0.12 * Math.sin(dev.ph)) * dev.glowK - v.lampDv.uI);
 }
 function grilles(dev, v, f) {
   const st = dev.st, s = v.s, dt = Math.min(f.dt, 0.05);
-  // 2. the grilles: up on sap in a second and a half, down on their weight; a shut one trembles with what the tier feels
+  // 2. the grilles: drawn up on sap in a second and a half, down on their weight; a stuck one stays half drawn, askew; a shut
+  // one trembles with what the tier feels
   s.dq += (c01(st.dq) - s.dq) * (1 - Math.exp(-dt * 1.2));
   const up = st.g | 0, jam = st.jam | 0;
   let moved = v.first;
   for (let i = 0; i < N; i++) {
-    const bit = 1 << i, want = (up & bit) || (jam & bit) ? ((jam & bit) ? 0.7 : 1) : 0, o = v.open[i];
+    const bit = 1 << i, want = (up & bit) || (jam & bit) ? ((jam & bit) ? 0.5 : 1) : 0, o = v.open[i];
     if (o !== want) { const d = dt / 1.5; v.open[i] = want > o ? Math.min(want, o + d) : Math.max(want, o - d * 1.6); moved = true; }
   }
-  const shake = f.full && s.dq > 0.25;
+  const shake = f.full && s.dq > 0.25 && s.live > 0.5;
   if (moved || shake || v.shook) {
     const A = v.bars.instanceMatrix.array;
     for (let i = 0; i < N; i++) {
-      const o = v.open[i], e = o * o * (3 - 2 * o);
-      IN[0] = nx(v.map[i]) + (shake && o === 0 ? (s.dq - 0.25) * 0.012 * Math.sin(f.t * 21 + i * 2.4) : 0);
-      IN[1] = FLOOR + RISE * e; IN[2] = BAR_Z; IN[3] = (jam & 1 << i) ? 0.07 * c01(o * 1.6) : 0;
-      IN[4] = 1; IN[5] = Math.max(0.03, 1 - e * 0.97); IN[6] = 1;                  // (an open grille folds up into the stone over the niche)
+      // drawn up like claws: from its head, its ribs closing as the arch does, into the knot over the glyph - and there it is gone
+      const o = v.open[i], m = v.map[i], len = 1 - o * o * (3 - 2 * o), k = len < 0.05 ? 0 : 1, T = TOP - ARCH[m][0];
+      IN[0] = nx(m) + ARCH[m][1] * 0.5 * (1 - len) + (shake && o === 0 ? (s.dq - 0.25) * 0.012 * Math.sin(f.t * 21 + i * 2.4) : 0);
+      IN[1] = T - HANG; IN[2] = BAR_Z; IN[3] = (jam & 1 << i) ? 0.13 * c01(o * 2) : 0;
+      IN[4] = (0.3 + 0.7 * len) * k; IN[5] = len * k * (T - HANG - FLOOR + 0.03) / REACH; IN[6] = k;
       put(A, i);
     }
     v.shook = shake; v.bars.instanceMatrix.needsUpdate = true;
@@ -238,7 +299,7 @@ function mainspring(dev, v, f) {
   let feet = 0;
   for (let i = 0; i < N; i++) { const e = dev.slots[i], m = e && e.last && e.last.hold ? e.last.hold.m : null; if (m === 'walk' || m === 'work') feet++; }
   s.walk += (feet / N - s.walk) * (1 - Math.exp(-dt * 1.5));
-  s.turn = (s.turn + dt * (0.35 + 6 * s.walk) * (1 - bled)) % 1000;
+  s.turn = (s.turn + dt * 6 * s.walk * (1 - bled)) % 1000;
   const u0 = s.turn - Math.floor(s.turn), click = (u0 < 0.12 ? u0 / 0.12 : Math.exp(-(u0 - 0.12) * 5)) * 0.09 * Math.min(1, s.walk * 6);
   if (click > 0.001 || Math.abs(s.w - s.last) > 0.002 || Math.abs(bled - s.sag) > 0.004) {
     s.last = s.w + 0;
@@ -268,13 +329,13 @@ function glyphs(dev, v, f) {
     v.glyph.instanceColor.needsUpdate = true;
     if (done) s.clue = 0;
   }
-  v.glyphDv.uI += glowStep((s.clue ? 0 : 0.85 * dev.glowK) - v.glyphDv.uI);
+  v.glyphDv.uI += glowStep((s.clue ? 0 : 0.85 * dev.glowK * (0.25 + 0.75 * s.live)) - v.glyphDv.uI);
 }
 function beads(dev, v, f) {
   const st = dev.st, s = v.s, dt = Math.min(f.dt, 0.05);
   // 6. the beads: one lit round the shell for each twelfth of the wind; drops fall in the niches while the spouts run
   const col = v.beads.instanceColor.array, BA = v.beads.instanceMatrix.array;
-  v.beadDv.uI += glowStep(0.9 * dev.glowK - v.beadDv.uI);
+  v.beadDv.uI += glowStep(0.9 * dev.glowK * (0.25 + 0.75 * s.live) - v.beadDv.uI);
   for (let k = 0; k < BEADS; k++) {
     const a = Math.PI / 2 - (k + 0.5) / BEADS * TAU, want = s.w * BEADS > k + 0.3 ? 1 : 0.06;
     v.lit[k] += (want - v.lit[k]) * (1 - Math.exp(-dt * 2));
@@ -282,32 +343,21 @@ function beads(dev, v, f) {
     put(BA, k);
     col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = v.lit[k];
   }
-  // the slit of light under each lip, and an ember high in each niche (one is out): the floor lamps, as warm as they are set
-  s.lamp += (c01(st.lamp) - s.lamp) * (1 - Math.exp(-dt * 1.5));
-  const warm = (0.3 + 0.7 * s.lamp) * (0.88 + 0.12 * Math.sin(dev.ph));
-  for (let i = 0; i < N; i++) {
-    let o = SLITS + i;
-    IN[0] = nx(i); IN[1] = 0.085; IN[2] = FACE - 0.11; IN[3] = 0; IN[4] = 16; IN[5] = 0.3; IN[6] = 0.6; put(BA, o);
-    o *= 3; col[o] = col[o + 1] = col[o + 2] = warm;
-    o = SLITS + N + i;
-    IN[0] = nx(i) + (i % 2 ? 0.37 : -0.37); IN[1] = 1.6; IN[2] = FACE + 0.2; IN[3] = 0.3; IN[4] = 1.2; IN[5] = 1.9; IN[6] = 1; put(BA, o);
-    o *= 3; col[o] = col[o + 1] = col[o + 2] = i === 3 ? 0 : warm;
-  }
-  s.sp += ((st.sp ? 1 : 0) - s.sp) * (1 - Math.exp(-dt * 1.5));
+  if (st.sp || s.sp > 0.01) for (let k = 0; k < N * 2; k++) { v.drip[k] += dt * (0.42 + 0.07 * (k % 5)) * s.live; if (v.drip[k] > 1) v.drip[k] -= 1; }
+  s.sp += ((st.sp ? s.live : 0) - s.sp) * (1 - Math.exp(-dt * 1.5));
   for (let k = 0; k < N * 2; k++) {
-    v.drip[k] += dt * (0.42 + 0.07 * (k % 5)); if (v.drip[k] > 1) v.drip[k] -= 1;
     const u = v.drip[k], i = k >> 1, e = Math.min(1, u * 8, (1 - u) * 6);
-    IN[0] = nx(i) + 0.38; IN[1] = 1.5 - 1.05 * u * u; IN[2] = FACE + 0.3; IN[3] = 0; IN[4] = IN[5] = IN[6] = 0.55 * s.sp + 0.001;
+    IN[0] = nx(i) + SPOUT[0]; IN[1] = SPOUT[1] - (SPOUT[1] - BASIN[1]) * u * u; IN[2] = SPOUT[2]; IN[3] = 0; IN[4] = IN[5] = IN[6] = s.sp > 0.01 ? 0.55 * s.sp : 0;
     put(BA, BEADS + k);
     const o = (BEADS + k) * 3; col[o] = col[o + 1] = col[o + 2] = 0.45 * e * s.sp;
   }
   v.beads.instanceMatrix.needsUpdate = true; v.beads.instanceColor.needsUpdate = true;
 }
 function feed(dev, v, f) {
-  const s = v.s, dt = Math.min(f.dt, 0.05), run = dev.pwK, bled = dev.st.bled ? 1 : 0;
+  const s = v.s, dt = Math.min(f.dt, 0.05), run = dev.pwK * s.live;
   // 7. the feed: every twenty seconds a bulge goes the length of the tier (it stands still while the spouts are dry)
   s.ev = (s.ev + dt / 20 * run * s.sp) % 1.1;
-  v.feedDv.uBT = s.ev - 0.04; v.feedDv.uGlowI += glowStep(dev.u.uGlowI - v.feedDv.uGlowI);
+  v.feedDv.uBT = s.ev - 0.04; v.feedDv.uGlowI += glowStep(dev.u.uGlowI * (0.3 + 0.7 * s.live) - v.feedDv.uGlowI);
   // the ratchet clicks as fast as the tier walks (its voice, below)
   s.tick = s.turn + 0;
 }
