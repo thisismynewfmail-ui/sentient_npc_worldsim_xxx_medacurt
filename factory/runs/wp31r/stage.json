@@ -5,26 +5,27 @@
   "item": {
    "id": "wp31r",
    "title": "WP-31 The per-kind runner and the registry stubs for the 33 kinds (REG, I-E): half two, the runner",
-   "notes": true
+   "notes": true,
+   "extra": "FIRST, the builder: look at the unfinished edits in the worktree (tests/kinds/_world.py, tests/test_hollow_kind.py) and commit what is right, then merge factory-next (the owner's main plus all merged work) into fp/wp31r with a signed merge commit, never a rebase. Then finish the package. The runner's boundary checks follow content rules v2 (dark.md 2), not the old no-gore rules. Block numbers moved: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (make_npc gives an outfit). Suites that copy web/js take the folders weapons and android along. Speed: start independent suites side by side in one call through hrun (its lanes keep the machine safe), write probes that finish in about a minute unless a reliable answer needs longer; every check is still run."
   }
  },
  "id": "wp31r",
- "run": "wf_308ab2dc-228",
- "started": "2026-12-23T12:53:22.895Z",
+ "run": "wf_f8653a98-87e",
+ "started": "2026-12-23T23:48:49.781Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "aed34a0ec9f32f823",
+   "ae1eba77b6659bf60",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp31r",
- "head": "43ba8a2faf7525ca8426b9a21c2c5ec12fa2361d",
+ "head": "470afafd2593d133766fee4b2a3483909bf5a9a3",
  "uncommitted": 2,
- "as_of": "2026-12-23T13:01Z"
+ "as_of": "2026-12-23T23:56Z"
 }

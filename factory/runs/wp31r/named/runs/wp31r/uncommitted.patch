@@ -1,123 +1,101 @@
-diff --git a/tests/kinds/_world.py b/tests/kinds/_world.py
-index b960cd2f..9b5f17c9 100644
---- a/tests/kinds/_world.py
-+++ b/tests/kinds/_world.py
-@@ -31,8 +31,11 @@ import zlib
- import kinds as K
- from kinds import D, ECO, GH, KS, P
- from sentient.core import errors
-+from sentient.hollow import background as BG
- 
- LIVES = 30.0                # real seconds a panel stays open
-+WORLDS = 4                  # worlds tried, seed after seed, until a small factory hive finds room in one
-+AWAY = 45.0                 # clock seconds she is held out of the world, the player gone
- SPEC_MAX = 16384            # bytes of an hdev_open
- 
- 
-@@ -451,11 +454,28 @@ def stands(r, w):
-          "nobody can stand at its stand %s" % (st,))
- 
- 
-+def promised(r, w):
-+    """Nobody is in it and every place of it is kept for somebody the hive is bringing (a pending move, dev["res"]): she is waited
-+    for, two game hours at most.  Where no beat of the ledger runs nothing lands a move, and the promise is let go."""
-+    for nid in {x for x in w.dev.get("res") or () if x}:
-+        if w.real.beats:
-+            m = BG.pending(w.hive, nid) or {}
-+            w.run(min(2 * GH, max(0.0, float(m.get("eta") or 0.0) - w.now) + 10.0), scale=5.0, until=lambda w: any(w.dev["occ"]))
-+        if any(w.dev["occ"]):
-+            return
-+        BG.cancel(w.H, w.hive, nid)
-+        BG.unreserve(w.dev, nid=nid)
-+        r.skip("%s, whom the hive meant to bring here, %s: her place is given to another" % (
-+            nid, "did not come in time" if w.real.beats else "cannot come: no beat of this tree lands a move (WP-30)"))
-+
-+
- def held(r, w):
-     """Somebody in it, in the world: Held, or None for a machine that holds nobody."""
-     if not r.k.holds:
-         r.skip("nobody is put into it: it holds nobody")
-         return None
-+    if not any(w.dev["occ"]) and w.D.free_slot(w.dev) is None:
-+        promised(r, w)
-     slot = next((i for i, o in enumerate(w.dev["occ"]) if o), None)
-     if slot is not None:
-         n = sum(1 for o in w.dev["occ"] if o)
-@@ -579,7 +599,7 @@ def away(r, w, her):
-         r.fail("the player %.0f m away for 30 s, and she is still in the world" % math.dist(w.player.pos, dev["a"]))
-         w.go(spot)
-         return
--    w.ticks(100)
-+    w.run(AWAY, scale=5.0)                  # (a hive far from him beats every 20 clock seconds: the machine works on her there twice)
-     was = her.held
-     med = {k: v for k, v in her.med.items() if isinstance(v, float)}
-     w.go(spot)
-@@ -635,12 +655,20 @@ def session(kinds, seed, say, keep=None):
-     .lacks[kind].  say(status, text): its own lines.  keep: Session's."""
-     with contextlib.ExitStack() as st:
-         lacks = {k: st.enter_context(K.as_live(k)) for k in kinds}
--        real = Session(kinds, seed, say, keep)
--        real.lacks = lacks
--        st.callback(real.stop)
--        random.seed(seed)
--        real.start()
--        real.found("small", None)
-+        for k in range(WORLDS):             # (a world so full of towns that no hive finds room in it is no fault of the kind's)
-+            real = Session(kinds, seed + k, say, keep)
-+            real.lacks = lacks
-+            leave = st.enter_context(contextlib.ExitStack())
-+            leave.callback(real.stop)
-+            random.seed(seed + k)
-+            real.start()
-+            if real.found("small", None) is not None:
-+                break
-+            say("skip", "in the world of seed %d a small factory hive finds room near none of its %d towns: the next one" % (seed + k, len(real.s.towns)))
-+            if k < WORLDS - 1:
-+                leave.close()
-+        else:
-+            say("FAIL", "none of %d worlds has room for a small factory hive" % WORLDS)
-         yield real
-         n = real.beats
-         say("ok" if n else "skip", "the hive beat by its ledger all the while (beat2.run, %d beats)" % n if n else
+diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
+index c0f863dc..e3e86650 100644
+--- a/tests/kinds/__init__.py
++++ b/tests/kinds/__init__.py
+@@ -925,7 +925,7 @@ class Bed:
+         her.set(**prof)
+         if who == "rested" and "woman" in self.ctx.reach:
+             self.ctx.reach["woman"](self, her, 0.0)
+-            her.set(**over)
++            her.set(**{k: v for k, v in over.items() if k != "sex"})      # (what she was made with, no field of hers)
+         b = n.body
+         b.consciousness = 1.0
+         n.stats.setdefault("courage", 0.5)
 diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
-index 24deaf9f..db94dd32 100644
+index db94dd32..403440b8 100644
 --- a/tests/test_hollow_kind.py
 +++ b/tests/test_hollow_kind.py
-@@ -373,13 +373,17 @@ def u2(r):
-         _u2_hour(r, doc, lax, "rested", fn, only=name)
+@@ -2070,6 +2070,19 @@ def harms(name, up):
+     return (up > 0) != ((num(rest) and rest > 0.5) or key in ("energy", "blood", "consciousness", "spo2", "stamina", "immune", "hygiene"))
  
  
-+MIDDLE_KG = 57.0        # of whom a row's rate is said: a share of her blood is another number in a light or a heavy woman
++RECKONED = ("consciousness", "hr", "sys_bp", "spo2")       # (fields of a body which its own step draws from the others)
 +
 +
- def _u2_hour(r, doc, lax, who, fn=None, later=(), only=None):
-     """One hour of three twins.  fn: the kind's own word on what its women need for it (REACH["U2"]); later: the fields that have
-     an hour of their own (REACH["U2:<field>"]); only: such an hour."""
-     ctx = r.ctx()
-     A, B, C = ctx.beds(3, mind=False)
-+    size = {"mass": MIDDLE_KG} if who == "rested" else {}
-     try:
--        ws = [b.fill(who) if b.k.holds else [b.put(who)] for b in (A, B, C)]
-+        ws = [b.fill(who, **size) if b.k.holds else [b.put(who, **size)] for b in (A, B, C)]
-     except K.Refused as e:
-         return r.skip("no %s woman is let in (%s)" % (who, e.why))
-     n = len(ws[0])
-@@ -2689,7 +2693,9 @@ def world_self_test(keep=None):
-             if w is not None:
-                 with how["there"](w) if "there" in how else contextlib.nullcontext():
-                     W.play(r, w)
-+        told_of[:] = ["%s %s" % (x[0], x[2]) for x in r.out]
-         return [x[2] for x in r.out if x[0] == "FAIL"]
-+    told_of = []
-     try:
-         with W.session(list(dict.fromkeys(c[0] for c in _broken.WORLD)), seed, say, keep) as real, mock.patch.object(W, "LIVES", 6.0):
-             for kind, what, want, how in _broken.WORLD:
-@@ -2700,7 +2706,7 @@ def world_self_test(keep=None):
-                 hit = [x for x in bad if re.search(want, x)]
-                 good = bool(hit) and not any(re.search(want, x) for x in whole[kind])
-                 say("ok" if good else "FAIL", "%s: %s: %s" % (kind, what, "red (%s)" % hit[0].split("\n")[0][:150] if good else "stays green for /%s/%s" % (
--                    want, "; it says: %s" % "; ".join(x[:200] for x in bad[:3]) if bad else "")))
-+                    want, "; the scene: %s" % " | ".join(x[:200] for x in told_of))))
-     except Exception:
-         traceback.print_exc()
-         say("FAIL", "the session itself broke")
++def reckoned(rule):
++    """{field: a value for which the rule holds} of what a body reckons for itself, wherever a stop is about it."""
++    out = {}
++    for path, up, v in thresholds(rule):
++        where, _, x = path.partition(".")
++        if where == "body" and x in RECKONED:
++            out[x] = v + (1.0 if up else -1.0) * (0.02 if x == "consciousness" else 1.0)
++    return out
++
++
+ def spared(r, text, bring, holds, rule, makes):
+     goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
+     A, B, C = r.ctx("stops").beds(3, mind=False)
+@@ -2083,6 +2096,11 @@ def spared(r, text, bring, holds, rule, makes):
+         return r.fail("the runner cannot bring about: %s (%s)" % (text.strip(","), left))
+     if not any(o for b in (A, B, C) for o in b.dev["occ"]):
+         return r.ok(True, "%s the machine has let her go already: it takes nothing more of her and makes nothing" % text)
++    if rule is not None:                                    # (what her body reckons anew at every step stays where the rule wants it, or the
++        for b in (A, B, C):                                 #  stop is over after the first: a pulse, a faint)
++            for w in b.women.values():
++                if w.held and w.body is not None:
++                    w.pin(**{x: getattr(w.body, x) if holds(b) else v for x, v in reckoned(rule).items()})
+     # -- the machine at such a moment against one that does nothing: what its row does to her, and what the rule is about, go no further
+     B.halted = True
+     a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
+@@ -2093,9 +2111,13 @@ def spared(r, text, bring, holds, rule, makes):
+         if path.split(".")[0] in ("med", "body"):
+             fields.setdefault(path, 1.0 if up else -1.0)
+     fields = {x: up for x, up in fields.items() if value_of(a, x) is not None}
+-    acts = player_after(r, A, a, fields) if A.dev["occ"][0] else []
++
++    def again(bed):                                         # (a wound closes, a pulse comes down: the stop is asked about while it lasts)
++        if rule is not None and any(bed.dev["occ"]) and not holds(bed):
++            bring(bed)
++    acts = player_after(r, A, a, fields, again) if A.dev["occ"][0] else []
+     v0 = {x: value_of(a, x) for x in fields}
+-    K.together([A, B], 0.5 * GH, seed=r.seed)
++    K.together([A, B], 0.5 * GH, seed=r.seed, before=lambda _i: [again(b) for b in (A, B)])
+     worse = {}
+     for x, up in sorted(fields.items()):
+         va, vb = value_of(a, x), value_of(b, x)
+@@ -2135,14 +2157,16 @@ def spared(r, text, bring, holds, rule, makes):
+              if not bad else "%s after the player's %s" % (text, "; ".join("%s: %s" % x for x in bad)))
+ 
+ 
+-def player_after(r, bed, her, fields):
++def player_after(r, bed, her, fields, again):
+     """Every act the panel offers the player now, each in a copy of the machine of its own, and a quarter of a game hour after it:
+-    [(the act, what of her load is higher than without it - "" when nothing is)]."""
++    [(the act, what of her load is higher than without it - "" when nothing is)].  again(bed): the stop brought about anew where it
++    has passed."""
+     span = 0.25 * GH
+     plain, track = bed.twin(), []
+     p = plain.women[her.nid]
+     t0 = plain.now
+     for _dt in plain._walk(span + 20.0, step=1.0, every=1.0):
++        again(plain)
+         track.append((plain.now - t0, {x: value_of(p, x) if p.held else None for x in fields}))
+     there = {}
+     for (v, place), ao in bed.offers(her.slot).items():
+@@ -2154,12 +2178,14 @@ def player_after(r, bed, her, fields):
+             t = bed.twin()
+             if not t.act(v, place, arg):
+                 continue
+-            t.run(span, step=1.0, every=1.0)
++            t.run(span, step=1.0, every=1.0, until=lambda b: again(b))
+             w = t.women.get(her.nid)
+             if w is None or not w.held or w.dev is not t.dev:
+                 out.append((v, ""))
+                 continue
+-            base = min(track, key=lambda x: abs(x[0] - (t.now - t0)))[1]
++            when = sorted(track, key=lambda x: abs(x[0] - (t.now - t0)))[:5]     # (a held button takes a second or two of hers)
++            base = {x: max((v[x] for _t, v in when if v[x] is not None), key=lambda v, sign=sign: sign * v, default=None)
++                    for x, sign in fields.items()}
+             up = ["%s %.4f, %.4f without it" % (x, value_of(w, x), base[x]) for x, sign in sorted(fields.items())
+                   if base[x] is not None and value_of(w, x) is not None and sign * (value_of(w, x) - base[x]) > 0.005]
+             out.append((v if arg is None else "%s %s" % (v, arg[0]), "; ".join(up)))

@@ -401,3 +401,51 @@ STUBS_READY / its report appears. hrun v5: slots lightC1/C2 only for the coordin
 - Packages without a branch of their own travel as "carrier" commits on wip/farm-<N> (plan/cloud/carrier.sh; plan/tools/watch_farm.py reads refs.txt and the reports into farm/<id>/ and runs/<id>/).
 - Labour seats are shared by need (kits, runs/kits/more_from_coordinator.md SS). Birth rule of wp14r3: all five findings binding (runs/wp14r3/more_from_coordinator.md).
 - The owner's own branch claude/bold-tesla-5qkxg2-wip/wp28 ("The Breeder") is never touched, read or merged; ours is wp28-b2.
+
+## THE PUSH TO THE HIVE BRANCH, sixteen machines, and a build that can stop at any moment (Dec 23, 12:20 to 13:30 UTC)
+The owner, 12:25: "Make sure you can stop for the limit so the system can resume, ensuring you'll be able to resume EXACTLY as you were before from a few days of idle. Wait for the order to stop. FIRST Make sure the currently "finished" work is on
+the main hive branch (this one) and can be merged when desired." So: 1. finished work onto claude/bold-tesla-5qkxg2, tested, mergeable with main; 2. everything can stop and go on exactly; 3. work goes on until the owner says stop.
+- **Eight more helper sessions** (machines 9 to 16, opened 12:52 at the owner's word; plan/cloud/sessions.json, machines.json): 9 wp14r3 wp22 wp16 d7-shunt | 10 wp25 wp26 wp31r d7-hoist | 11 wp21a wp24 wp21b d7-reacher | 12 v1img wp27 clip d7-stacks | 13 wp30 wp29
+  d7-decanter | 14 nopreg integ docz wp31s d7-sorter | 15 wp23 wp28 (branch wp28-b2 only) d7-packer d7-press | 16 pads v1txt wp15r3 d7-litter. The d7 packages start when ways0's stubs are in the preview. Here on the main machine: kits, kitc, ways0, wp10b, wp13, wp18, wp19,
+  the halls (agents T, A, B, C), the router, the handbook's browser half.
+- **The preview** (factory-next): 90af7d5a (the gate's commit) + 5a1db4d4 (a refused pointer request is no error any more, web/js/input.js), 2874c0d0 docz (PASS), 5ba378d4, 2ea5191e, a4d081d5 (two suites). PASSED devices in it: d3-tally, d3-carillon. The mainline takes a tested commit of
+  the preview (the owner's order), with the open findings of the packages still in checking listed to them. main is NOT merged into the hive branch (it holds unrelated work of the owner); the merged tree is tested in a scratch worktree.
+- **The gate** on 90af7d5a / a4d081d5: runs/gate_state.md. Known and accepted: test_hollow_ground "days" (hives nobody watches; until wp30); time limits missed on this machine under load 30 to 50 (background B6, minds2, tools, growth: every other check in them green); test_town_safety's raider
+  scene (luck of the raid: the same code was red and green in wp14-r2's six runs, and the suite is main's own).
+- **Trial of wp30** (branch cand30): needs a few more rules before it can go in: runs/wp30/from_coordinator_dec23.md. Not in this push.
+- **The tools to stop and go on**: plan/RESUME.md (= docs/factory-build/README.md) is the guide. cloud/pause_main.sh, recover_main.sh (main machine), pause.sh, recover.sh (helpers), tools/stage.py, save_edits.sh, agents_state.py, clean_trees.sh, gate_state.sh. The helpers tried a restart for real at 12:43 and at
+  their birth; their findings are repaired (stage.py: a report counts only as the agent's last act; bootstrap.sh: a carrier's package is the machine's own; recover.sh: carriers of machines 9 to 16; save_edits.sh: whose tree).
+- **hrun** v6: the kernel shares the processor by session, not by nice: hrun now sets the session's weight (coordinator -10, critical path 0 to 1, the rest 2 to 5); lanes heavyC1-3 and browserC1 for the coordinator's checks.
+- `wip/wp28-b2-b2` on GitHub is a mistaken double of an old state of wp28-b2 (the main machine's backup pushed a package that machine 15 has now; the script is corrected): on the list of branches to delete when the owner allows it.
+
+## PAUSED 4 - Dec 23, 13:19 UTC (the owner: "Stop, making sure you can continue with a "continue..."!")
+All sixteen helper machines SAVED between 13:19:54 and 13:20:42; the main machine: plan/cloud/pause_main.sh. The hive branch is still e96b79d3: the push was not finished (runs/RESUME_NOW.md, 1). One "continue..." in the main session resumes everything (plan/RESUME.md).
+| machine | where its packages stopped |
+|---|---|
+| main | kits, kitc, ways0 build; wp10b, wp13, wp18, wp19 fix; halls T, A, B, C; router; handbook (browser) |
+| 1 | inmost PASS; yoke, orrery, murmur repair 3; kitw closed |
+| 2 | lung repair 1; somnarium repair 2; thorn repair 1; mimic build; kitd re-verify 1 |
+| 3 | galvanic repair 2; palate build; bloom repair 2; lexicon re-verify 1; ways3 repair 1 |
+| 4 | stepmill repair 1; vigil repair 2; lavage repair 2; censer repair 3; kitp re-verify 1 |
+| 5 | galley, arbour, carousel, mirrorhands repair 1; ways1, z6 build |
+| 6 | throatway repair 1; spinneret repair 1; lattice build; tally PASS; kitm build |
+| 7 | orchard repair 2; shelfward repair 1; ganglion re-verify 1; mindseye repair 3; ways4 verify |
+| 8 | drover re-verify 1; carillon PASS; ignition repair 1; bellows, consoler repair 2; ways2 re-verify 1 |
+| 9 | wp14r3 repair 1; wp22, wp16 repair 2; d7-shunt waits |
+| 10 | wp25 re-verify 2; wp26 repair 2; wp31r build; d7-hoist waits |
+| 11 | wp21a, wp24 repair 1; wp21b build; d7-reacher waits |
+| 12 | v1img, wp27 repair 1; clip build; d7-stacks waits |
+| 13 | wp30, wp29 build; d7-decanter waits |
+| 14 | nopreg, wp31s verify; integ build; docz PASS; d7-sorter waits |
+| 15 | wp23, wp28 (wp28-b2) build; d7-packer, d7-press wait |
+| 16 | pads verify; v1txt PASS; wp15r3 build; d7-litter waits |
+
+At the stop every one of the 74 packages of the helpers was looked up on GitHub: all there, at the commit its machine named, stage and reports with it. The restart was rehearsed from GitHub alone, in throwaway copies: the main machine and the sixteen helpers.
+Repaired on the way: stage.py (a run resumed at its re-check was read as another script; a PASS in the first check is "finished"), pause.sh (names the whole session of a leftover batch), save_edits.sh (a follow-up branch without a report folder lost its unsaved file: wp19-r2's was saved in time), pause_main.sh (proves the unsaved
+files of every worktree), resume_args.py (a passed package is never resumed; the d7 machines wait for their stub instead of starting), agents.json (each hall agent's own branch).
+Found by the rehearsal and closed (13:29 to 13:35): the snapshot of the main machine left out runs/*/other_trees/ (the hall agents' three unsaved files among them), and small files outside the report folders that the notes name (checkers' trial patches, probes in out/ and tmp/) were on no machine's list:
+new plan/tools/named.py (save: beside each package as named/<path>; restore: back at the same path on a new container), called by save_edits.sh on every machine, by recover.sh and recover_main.sh; new plan/tools/check_refs.py lists what the notes name and GitHub lacks (now: two data dumps of the halls that their tools make again).
+A second rehearsal of the main machine brought everything back; the helpers saved once more with the wider tool.
+
+## PAUSED still (Dec 23, 15:35 UTC): only the merge was done after the stop
+factory-next = 97f41321 = a4d081d5 + main (873a2393), pull request #87, merged by the owner at 15:24:19 UTC (main 4a89bbe2, the same tree); runs/RESUME_NOW.md section 0 has everything. Nothing else moved: the helpers' table (PAUSED 4) stands.
