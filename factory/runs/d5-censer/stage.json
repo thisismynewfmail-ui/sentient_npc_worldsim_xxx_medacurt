@@ -11,76 +11,22 @@
   }
  },
  "id": "d5-censer",
- "run": "wf_138adb89-00d",
- "started": "2026-12-23T09:39:11.422Z",
- "now": "re-verify 2",
- "have": {
-  "build": true,
-  "verdict": "FAIL",
-  "rounds": [
-   {
-    "repair": true,
-    "verdict": "FAIL"
-   },
-   {
-    "repair": true
-   }
-  ]
- },
+ "run": "wf_444958b8-3c0",
+ "started": "2026-12-23T12:43:14.614Z",
+ "now": "re-verification of what is merged",
+ "have": {},
  "agents": [
-  [
-   "build",
-   null,
-   "a81ec22eb363631cc",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a1ab8beb7eefb253f",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a3e9a1d91fa2ed330",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "aff2d3f555c777f31",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "aa0bcee9d45ec5dbd",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair2",
-   null,
-   "a970ef531095bf36c",
-   "done",
-   null
-  ],
   [
    "re-verify3",
    null,
-   "a596bcb3ddb08316d",
+   "ae9616f0266a7fa91",
    "open",
    null
   ]
  ],
- "post": false,
+ "post": true,
  "branch": "fp/d5-censer",
  "head": "b78790c6d6ac72d65d6b226d0ea0ae40e68f2e0a",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:50Z"
 }
