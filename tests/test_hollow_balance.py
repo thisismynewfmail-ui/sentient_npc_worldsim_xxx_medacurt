@@ -486,13 +486,24 @@ def sec_can_fail(cell):
             missed.append("%s (%s)" % (key, "not there" if e is None else "passes with %s" % E._f(e["value"])))
     ids = {k.split(".")[0] for k, _, _ in plants}
     check(not missed, "%d planted numbers, each caught by its own check (missed: %s)" % (len(plants), missed or "none"))
-    def at(v, **kw):
-        return dict(cell, means=dict(cell["means"], torque=[v, v, v]), **kw)
     v = cell["means"]["torque"][0]
-    h13 = [E.step_check(at(v, checks=[], rule="full"), [at(v)], [at(a, dt=20.0), at(b, dt=20.0)])["pass"] for a, b in (
-        (v + 0.049, v + 0.049), (v + 0.06, v + 0.06), (v, v + 0.12))]
-    check(h13 == [True, False, True], "H13: a mean 0.049 apart at the other step passes, 0.06 apart does not, 0.06 that the "
-                                      "dice alone move does (%s)" % h13)
+
+    def look(off, wide=0.0):
+        """H13 on torque `off` apart at the other step, every other run `wide` more and less: (met, the runs it took)."""
+        made = []
+
+        def run_cell(**kw):
+            made.append(kw["dt"])
+            x = v + (off if kw["dt"] == 20.0 else 0.0) + (wide if kw["dice"] % 2 else -wide)
+            return dict(cell, dt=kw["dt"], means=dict(cell["means"], torque=[x, x, x]))
+        with E.Patch() as p:
+            p.set(E, "run_cell", run_cell)
+            r = dict(cell, checks=[], rule="full", means=dict(cell["means"], torque=[v - wide] * 3))
+            return E.step_runs(r, {"dt": 50.0})["pass"], len(made)
+    h13 = [look(0.049), look(0.06), look(0.06, 0.02), look(0.14, 0.06), look(0.14, 0.01), look(0.3, 0.06)]
+    check(h13 == [(True, 3), (False, 9), (True, 3), (True, 9), (False, 9), (False, 9)],
+          "H13: 0.049 apart passes and 0.06 does not; 0.06 among scattered runs passes at the first look, 0.14 among widely "
+          "scattered ones at the second; 0.14 among steady ones and 0.3 among any do not (met, runs made: %s)" % h13)
     again = {e["key"]: e["pass"] for e in reread(lambda m, st, p: None).values()}
     check(ids | {"H13"} >= {"H%d" % i for i in range(1, 14)} and all(again[k] == v for k, v in base.items()),
           "H1 to H13 are all among them; unchanged, the run reads as it did")

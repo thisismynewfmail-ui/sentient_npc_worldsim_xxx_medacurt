@@ -26,8 +26,8 @@ WHAT DECIDES.  Every number of 10.2 is measured and shown; a star marks those th
 with their step runs, the wave's own scenarios in a small and a large one; it exits 1 when a check that decides is short.
 A line no live kind makes must stand on its founding value and nobody may ask for it (H6.founding); a stock whose later
 user is not live yet is told apart (H2.wait, "who will use it is not live yet").  E0 counts the errors the game's code
-reported, D0 the dead ends of the live kinds' graph.  H13 runs a steady cell again at a 20 s step (twice, with other dice,
-to know what the dice alone move).
+reported, D0 the dead ends of the live kinds' graph.  H13 runs a steady cell again, at its own step and at 20 s, with other
+dice: twice each, and five times when something seems apart then - so that chance alone calls nobody's machine unsteady.
 
 THE PAGE.  The hours as small bars (a bank's and a line's worst in each mark, a stock's mean), what was made, used and
 spilled a game hour, the moves and why they were made, the machines wanted that stood empty and the gate that kept the
@@ -1820,11 +1820,16 @@ def signature(run, side, c):
               round(most[0], 2), "<= 0.05", most[0] <= 0.05)
 
 
+LOOKS = (2, 5)                          # H13: the runs at each step at a first look, and for what then seems apart
+SURE = 2.5                              # how many standard errors of a difference are the dice's (more: one time in fifty)
+
+
 def step_check(res, same, other):
     """H13: the means of the banks, the lines and the stocks (each a share of its cap) at another step within 5 % of their
     full scale.  One run's means wander with the dice, more than a step moves them in a small hive or a short run: so
     `same` are more runs at res's own step and `other` the runs at the other one - the same hive, women and scenario,
-    other dice -, their averages are compared, and what the dice alone move is not held against the step."""
+    other dice -, their averages are compared, and what the dice alone may make of the difference is not held against the
+    step.  Few runs know their dice badly: under LOOKS[-1] of them no more than the bound itself is put down to them."""
     caps = {r: max(1e-9, t["cap"]) for r, t in res["totals"].items()}
     one, two, apart = [res] + list(same), list(other), []
     for k in res["means"]:
@@ -1833,23 +1838,32 @@ def step_check(res, same, other):
             continue
         scale = caps.get(k[2:], 1.0) if k.startswith("S:") else 1.0
         a, b = ([r["means"].get(k, (0.0,))[0] / scale for r in rs] for rs in (one, two))
-        dice = max([0.0] + [max(x) - min(x) for x in (a, b)]) / 2.0
-        d = abs(sum(a) / len(a) - sum(b) / len(b))
-        apart.append((round(max(0.0, d - dice), 4), k.replace("S:", ""), round(d, 4), round(dice, 4)))
-    apart.sort(reverse=True)
+        ma, mb, free = sum(a) / len(a), sum(b) / len(b), len(a) + len(b) - 2
+        var = (sum((x - ma) ** 2 for x in a) + sum((x - mb) ** 2 for x in b)) / free if free else 0.0
+        dice = SURE * math.sqrt(var * (1.0 / len(a) + 1.0 / len(b)))
+        dice = min(dice, 0.05) if len(two) < LOOKS[-1] else dice
+        apart.append((round(max(0.0, abs(ma - mb) - dice), 4), k.replace("S:", ""), round(mb - ma, 4), round(dice, 4)))
+    apart.sort(key=lambda x: (-x[0], -abs(x[2]), x[1]))
     v = apart[0] if apart else (0.0, "nothing", 0.0, 0.0)
-    e = {"id": "H13", "key": "H13", "what": "the means at %g s steps and at %g s (%d, %d runs): %s %s apart, by the dice %s" % (
-        res["dt"], other[0]["dt"], len(one), len(two), v[1], _g(v[2]), _g(v[3])),
-         "value": round(v[0], 3), "bound": "<= 0.05", "pass": v[0] <= 0.05, "decides": decides("H13", res["rule"]),
-         "basis": "live", "apart": [list(x) for x in apart if x[2] > 0.05]}
+    return {"id": "H13", "key": "H13", "what": "the means at %g s steps and at %g s (%d, %d runs): %s %s apart, up to %s by "
+            "the dice" % (res["dt"], other[0]["dt"], len(one), len(two), v[1], _g(abs(v[2])), _g(v[3])),
+            "value": round(v[0], 3), "bound": "<= 0.05", "pass": v[0] <= 0.05, "decides": decides("H13", res["rule"]),
+            "basis": "live", "runs": [len(one), len(two)], "apart": [list(x) for x in apart if abs(x[2]) > 0.05]}
+
+
+def step_runs(res, kw):
+    """H13 of a steady cell (kw: its arguments): a first look at a few runs of each step, more dice for what seems apart
+    in it, and only what still is called short.  Adds the check to the result, and returns it."""
+    same, other, e = [], [], None
+    for n in LOOKS:
+        same += [run_cell(**dict(kw, dice=i, wide=False)) for i in range(len(same) + 1, n)]
+        other += [run_cell(**dict(kw, dice=i, dt=20.0, wide=False)) for i in range(len(other), n)]
+        e = step_check(res, same, other)
+        if e["pass"]:
+            break
     res["checks"].append(e)
+    res["first_wrong"] = first_wrong(res["checks"])
     return e
-
-
-def step_runs(kw, n=2):
-    """run_cell's arguments of a steady cell -> what step_check needs beside it: n - 1 more runs, and n at a 20 s step."""
-    return ([run_cell(**dict(kw, dice=i, wide=False)) for i in range(1, n)],
-            [run_cell(**dict(kw, dice=i, dt=20.0, wide=False)) for i in range(n)])
 
 
 # ====================================================================== the page, the files
@@ -2177,8 +2191,7 @@ def _job(kw, out, h13):
     """One cell of the matrix, made and written (in its own process under --jobs)."""
     res = run_cell(**kw)
     if h13 and res["scenario"] == "steady":
-        step_check(res, *step_runs(kw))
-        res["first_wrong"] = first_wrong(res["checks"])
+        step_runs(res, kw)
     write_cell(res, out)
     return {k: v for k, v in res.items() if k not in ("rows", "end", "events")}
 
@@ -2342,8 +2355,7 @@ def main(argv=None):
             kw = dict(base, size=args.size, doctrine=args.doctrine, seed=args.seed, scenario=args.scenario)
             r = run_cell(**dict(kw, twin=not args.no_twin))
             if r["scenario"] == "steady" and not args.no_h13 and args.dt != 20.0:
-                step_check(r, *step_runs(kw))
-                r["first_wrong"] = first_wrong(r["checks"])
+                step_runs(r, kw)
             res = [r]
             r["changed"] = changed(r, args.out)
             path = write_cell(r, args.out)
