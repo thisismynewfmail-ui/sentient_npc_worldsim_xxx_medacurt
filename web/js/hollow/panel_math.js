@@ -140,7 +140,7 @@ export const BANDS = Object.freeze({
   thirst: [[0.3, 0, 'fine'], [0.6, 1, 'thirsty'], [0.85, 2, 'parched'], [null, 3, 'desperate']],
   hunger: [[0.3, 0, 'fine'], [0.6, 1, 'hungry'], [0.85, 2, 'starving'], [null, 3, 'desperate']],
   blood: [[0.6, 3, 'critical'], [0.7, 2, 'heavy loss'], [0.85, 1, 'pale'], [null, 0, 'full']],
-  load: [[0.05, 0, 'Idle'], [0.35, 0, 'Light'], [0.6, 1, 'Steady'], [0.85, 2, 'Heavy'], [null, 3, 'At the limit']],
+  load: [[0.05, 0, 'Idle'], [0.35, 0, 'Light'], [0.6, 0, 'Steady'], [0.85, 1, 'Heavy'], [null, 2, 'At the limit']],
 });
 export const BAND_ALIAS = Object.freeze({ bp: 'sys' });
 export const LOAD_WORDS = BANDS.load;
@@ -419,6 +419,22 @@ export const LOAD_KINDS = Object.freeze(Object.keys(IN));
 export function load(kind, x = null) {
   if (typeof kind !== 'string' || !own(LOADS, kind)) return null;
   return clamp(LOADS[kind](getter(kind, x)), 0, 1);
+}
+
+// how hard the machine works her on the gauge's scale: 0.5 is the kind's ordinary pace, 1 twice that; her own state (a
+// fever, an ache, the drug in her, the cold) reads as it is (panel_math.py pace)
+const PACE = {
+  thorn: (g) => mx(mx(g('temp') - 37.5, g('pressing') ? 0.5 * g('flow') * powerF(g('power')) : 0.0), g('dose_due') ? 0.5 : 0.0),
+  bloom: (g) => mx(g('collecting') ? 0.5 * g('clamp') * powerF(g('power')) : 0.0, g('ache')),
+  arbour: (g) => (g('healer') ? 0.0 : mx(0.5 * g('cage'), g('sed') / 0.3)),
+  palate: (g) => mx(g('nausea') / 0.4, 0.5 * g('hush')),
+};
+export function pace(kind, x = null) {
+  if (typeof kind !== 'string' || !own(LOADS, kind)) return null;
+  const g = getter(kind, x);
+  if (own(PACE, kind)) return clamp(PACE[kind](g), 0, 1);
+  const usual = LOADS[kind](getter(kind, null)), v = LOADS[kind](g);
+  return clamp(usual > 0 ? 0.5 * v / usual : v, 0, 1);
 }
 
 // ------------------------------------------------------------------------------------------------------ projections
@@ -928,6 +944,6 @@ export const FUNCS = Object.freeze({
   round_d: roundD, band, load_word: loadWord, dia_of: diaOf, hb_gdl: hbGdl, plt_count: pltCount, power_f: powerF,
   orrery_rate: orreryRate, orrery_proj: orreryProj, thorn_titre: thornTitre, titre_curve: titreCurve,
   bloom_mob: bloomMob, bloom_curve: bloomCurve, galvanic_q: galvanicQ, galvanic_power: galvanicPower, throughput,
-  lung_rhythm: lungRhythm, lavage_air_c: lavageAirC, load, proj, glyph_word: glyphWord, glyph_num: glyphNum,
+  lung_rhythm: lungRhythm, lavage_air_c: lavageAirC, load, pace, proj, glyph_word: glyphWord, glyph_num: glyphNum,
   glyph_line: glyphLine,
 });

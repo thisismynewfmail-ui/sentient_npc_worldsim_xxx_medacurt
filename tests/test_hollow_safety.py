@@ -1173,14 +1173,16 @@ def sec_failing():
         H.s.clock.t += 0.5
         if n.d.get("ahold"):
             H.devices.update_held(n, 0.5, 0.01, H.now())
-    task = HOLDS._assign(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]})
+    task = HOLDS._assign(H, n, {"hive": hive["id"], "by": "a1", "t": H.now(), "grip": 0.85, "task": {"k": "idle"}, "will": 0.0},
+                         {"k": "device", "dev": loom["id"]})
     why = H.devices.put(n, loom["id"], by="a1", how="crown")
     fl = (H.s.npcs.index.get(n.id) or {}).get("failing")
-    check(not n.d.get("ahold") and n.d.get("crown") and failing(H, n) == "water" and (fl or {}).get("v") == "water",
-          "no recovery place free: set down beside the loom, still crowned, failing (water) - flagged on the index (%s)" % fl)
+    crown = {"hive": hive["id"], "by": "a1", "t": H.now(), "grip": 0.85, "task": {"k": "idle"}, "will": 0.0}
+    check(not n.d.get("ahold") and not n.d.get("crown") and failing(H, n) == "water" and (fl or {}).get("v") == "water",
+          "no recovery place free: set down beside the loom, the crown off with her, failing (water) - flagged on the index (%s)" % fl)
     check(task.get("k") != "device" and why == "failing" and H.first_station(hive, n) is None
-          and not HOLDS._task_ok(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]}),
-          "the crown walks her to no machine (%s), the loom refuses her ('%s'), her first station is no machine" % (task, why))
+          and not HOLDS._task_ok(H, n, crown, {"k": "device", "dev": loom["id"]}),
+          "a crown walks her to no machine (%s), the loom refuses her ('%s'), her first station is no machine" % (task, why))
     cr = a_device(H, hive, "cradle", 3, a=(12, 60, 0))
     check(H.first_station(hive, n) is cr and H.devices.put(n, cr["id"], by="a1") is None,
           "a Hush Cradle takes her (her first station now)")
