@@ -17,7 +17,7 @@ import { seat, glowStep, pulseStep } from './kinds_common.js';
 
 // ---- the plan, metres: x to one side, y up, z toward her head (she lies with her head at +z, her feet at -z). The anchor
 // cell is the head's; the bed runs from z 0.5 to -1.5.
-const HIPS = [0, 0.62, -0.79];                               // a woman of 1.67 m (the server's body_at says it for every height)
+const HIPS = [0, 0.62, -0.812];                              // a woman of 1.70 m (the server's body_at says it for every height)
 const SPINE = [[0.03, -0.02, -1.42], [0.01, 0.09, -1.2], [-0.02, 0.12, -0.7], [0.02, 0.11, -0.2], [0, 0.15, 0.24], [0, 0.42, 0.5],
   [-0.02, 0.86, 0.57], [0.02, 1.24, 0.55], [0.03, 1.5, 0.44], [0, 1.6, 0.3]];
 const PORT = [0.535, 0.82, 0.245];                           // the port on the last rib of her left side: her line in, five threads out
