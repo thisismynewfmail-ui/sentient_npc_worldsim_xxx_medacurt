@@ -2000,6 +2000,132 @@ def sec_doors(seed):
           % (sorted(blows), far))
 
 
+class Crowded(Doing):
+    """... in a tick of the game's own: 500 nodes of path search for everybody (npcs.PATH_BUDGET), most of them gone already."""
+    left = 0
+
+    def tick(self, left=120):
+        self.left = left
+
+    def path_budget(self, n, k):
+        k = min(k, self.left)
+        self.left -= k
+        return k
+
+
+def sec_decks(seed):
+    """Up a factory's stairs on a route of many short legs (found in a real world: the one who followed stood on a landing
+    for good, planning her way anew every step, while the other climbed away)."""
+    print("-- M6: up a factory's decks - the one who keeps with her, and to someone from outside")
+    from sentient.hollow import route as RT
+    H, hive, plan = factory_hive(seed)
+    sap = {d["id"] for d in plan["doors"] if d.get("sap")}
+    stands = sorted(tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 3)
+    pairs = [(p, q) for p in stands for q in stands if 8.0 < math.dist(p, q) < 13.0]
+    got, tight = [], None
+    for p, q in (pairs[0], pairs[len(pairs) // 2]):
+        H, hive, plan = factory_hive(seed)
+        hive["doors"] = {i: {"slack": True} for i in sap}
+        hive["eco"]["line"]["sap"] = 0.05
+        RT.doors_changed(H, hive)
+        a, b = (loose_in(H, i, sd, (c[0] + 0.5, float(c[1]), c[2] + 0.5)) for i, sd, c in (("wa", 81, p), ("wb", 82, q)))
+        for n in (a, b):
+            n.d["taken"]["hive"] = hive["id"]
+            CM._cm(n)["hope"] = 0.6
+        ctx = Crowded(H)
+        her = {"still": 0.0, "far": 0.0, "hop": 0.0, "was": list(b.pos), "way": [], "beside": None}
+
+        def each(t):
+            d = math.dist(a.pos, b.pos)
+            hop = math.dist(her["was"], b.pos)
+            her["was"] = list(b.pos)
+            her["far"], her["hop"] = max(her["far"], d), max(her["hop"], hop)
+            her["still"] += 0.05 if hop < 0.005 and d > 4.0 else 0.0
+            her["way"].append(tuple(b.pos))
+            if a.pos[1] > -1.0 and ctx.brains[a.id].current is not None and ctx.brains[a.id].current.phase == "door":
+                her["beside"] = round(d, 1)
+            ctx.tick()
+        ctx.tick()
+        res = drive_all(H, ctx, [(a, CM.HollowEscape(mode="away")), (b, CM.HollowStayWith(target=a.id, until=200.0))], 150.0, dt=0.05,
+                        each=each)
+        got.append((round(math.dist(p, q), 1), res, [RT.deck_of(hive, n.pos) for n in (a, b)], round(her["still"], 1), round(her["far"], 1),
+                    her["beside"], round(her["hop"], 2), bool(ctx.tele), b.d.get("hollow_gate") is not None))
+        if tight is None:
+            # (a place on her way with the ends of the next two legs of it within her reach already)
+            for c in her["way"][::4]:
+                lg = RT.plan_route(H, hive, c, (30, 1, 12), who=RT.CAPTIVE, near=2.5) or []
+                if len(lg) > 3 and all(math.dist((l_.cell[0] + 0.5, l_.cell[1], l_.cell[2] + 0.5), c) <= l_.near for l_ in lg[:2]):
+                    tight = c
+                    break
+    check(all(r[1] == {"wa": "done", "wb": "done"} and r[2] == [0, 0] and r[3] < 1.0 and r[4] < r[0] + 1.5 and r[5] is not None and r[5] < 3.5
+              and r[6] < 0.6 and not r[7] and r[8] for r in got), "from deck 3 to the gate behind the one who went first: she never stands "
+          "about while the other gets away, is beside her at the gate, on foot, and knows as well as she that it holds (apart at first, "
+          "how it ended, decks, seconds stood still while 4 m off, farthest, apart at the gate, longest step, ...: %s)" % got)
+    # beside her she stands, and does not shuffle after her every step: the way she came by is behind her
+    H, hive, plan = factory_hive(seed)
+    hive["doors"] = {i: {"slack": True} for i in sap}
+    RT.doors_changed(H, hive)
+    path = her["way"]
+    i = next((i for i in range(0, len(path) - 40, 5) if RT.near_segs(H, hive, path[i], path[i + 40]) is False
+              and abs(path[i + 40][1] - path[i + 60 if i + 60 < len(path) else -1][1]) < 0.1), 0)
+    a, b = loose_in(H, "we", 85, path[i + 40]), loose_in(H, "wf", 86, path[i])
+    for n in (a, b):
+        n.d["taken"]["hive"] = hive["id"]
+    ctx = Doing(H)
+    act = CM.HollowStayWith(target=a.id, until=100.0)
+    act.start(b, ctx)
+    d0, by_legs = math.dist(a.pos, b.pos), False
+    for _ in range(200):
+        H.s.clock.t += 0.05
+        act.step(b, ctx, 0.05)
+        by_legs = by_legs or getattr(act, "leg_cur", None) is not None
+    stood, d1 = list(b.pos), math.dist(a.pos, b.pos)
+    k = 3.1 / max(d1, 0.1)
+    a.pos = [b.pos[0] + (a.pos[0] - b.pos[0]) * k, a.pos[1], b.pos[2] + (a.pos[2] - b.pos[2]) * k]
+    for _ in range(60):
+        H.s.clock.t += 0.05
+        act.step(b, ctx, 0.05)
+    check(by_legs and d0 > 4.0 and d1 <= CM.STAY_R + 0.1 and math.dist(stood, b.pos) < 0.05, "beside her she stands, and does not shuffle "
+          "after her every step (%.1f m -> %.1f m; the other half a step on, she has moved %.2f m)" % (d0, d1, math.dist(stood, b.pos)))
+    # to someone from outside, up on another deck, from just such a place
+    H, hive, plan = factory_hive(seed)
+    hive["doors"] = {i: {"slack": True} for i in sap}
+    hive["eco"]["line"]["sap"] = 0.05
+    w = H.s.world
+    for d in plan["doors"]:
+        if d["id"] in sap:
+            for c in d["cells"]:
+                for y in (c[1], c[1] + 1):
+                    w.set(c[0], y, c[2], B.bid("hollow_door"), 4)
+    RT.doors_changed(H, hive)
+    came = {}
+    for what, cls, key in (("someone from outside", CM.HollowHail, "target"), ("a woman who is afraid", CM.HollowComfort, "other")):
+        n = loose_in(H, "wc" + key, 83, tight or (0.0, 0.0, 0.0))
+        n.d["taken"]["hive"] = hive["id"]
+        up = [c for c in path if c[1] > n.pos[1] + 5.0] or [(0.0, 99.0, 0.0)]
+        o = CMT.person(H, "wd" + key, random.Random(84))
+        o.pos = list(up[0])
+        ctx = Crowded(H)
+        act = cls(**{key: o.id})
+        ctx.tick()
+        d0 = math.dist(n.pos, o.pos)
+        ok = act.start(n, ctx)
+        act.d = 12.0
+        t = 0.0
+        while ok and t < 10.0:
+            H.s.clock.t += 0.05
+            t += 0.05
+            ctx.tick()
+            if act.step(n, ctx, 0.05) != "run":
+                break
+        came[what] = (round(d0, 1), round(math.dist(n.pos, o.pos), 1), CM._on_way(act))
+        for x in (n, o):
+            H.s.npcs.active.pop(x.id, None)
+    check(tight is not None and all(v[0] > 5.0 and v[1] <= 3.0 and not v[2] for v in came.values()), "a flight of stairs above her, from a "
+          "landing within reach of the next two legs of her way: she goes to them all the same, all the way (m off before, after 10 s, "
+          "still on her way: %s)" % came)
+
+
 def sec_open_pen(seed):
     """A pen whose door has fallen, or stands open, is no pen (routed): she takes the way out, and clear of it she is loose -
     on record too, for them to look for and to be free when she is far enough."""
@@ -2541,6 +2667,7 @@ def main():
     sec_plan_life(seed)
     sec_together(seed)
     sec_doors(seed)
+    sec_decks(seed)
     sec_open_pen(seed)
     sec_escape(seed)
     sec_after(seed)

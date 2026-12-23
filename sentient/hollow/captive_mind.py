@@ -3366,6 +3366,20 @@ def _H(ctx):
     return getattr(getattr(ctx, "s", None), "hollow", None)
 
 
+def _on_way(act):
+    """Is a walk of hers under way: a path, a search for one, or a leg of her route still before her?  (On a stair she stands
+    within reach of two or three of their ends at once, and ticks them off one a step with no path in between: a route
+    planned anew each time would never leave the first, one given up there would end half-way.)"""
+    return act.mover is not None or act.search is not None or getattr(act, "leg_cur", None) is not None
+
+
+def _halt(act):
+    """The way she was on given up, its last legs too: the next one is looked for from where she stands."""
+    act._doors_keep()
+    act.mover = act.search = act.leg_cur = None
+    act.legs = []
+
+
 @A.register
 class HollowEatGel(ROUTE.LegWalk, A.Action):
     """Eat the Nutrient Gel pushed into her pen - kneeling over the bowl on the floor, because hunger won."""
@@ -3515,12 +3529,12 @@ class HollowComfort(ROUTE.LegWalk, A.Action):
         o = (getattr(ctx, "active", None) or {}).get(self.other)
         if o is None or not o.alive or math.dist(o.pos, npc.pos) > 9.0:
             return "done"
-        if self.mover is not None or self.search is not None:
+        if _on_way(self):
             r = self.move(npc, ctx, dt)
             if r == "moving" and self.t < 6.0:
                 npc.anim = "walk" if self.mover is not None else "idle"
                 return "run"
-            self.mover = self.search = None                   # as close as the bars let her
+            _halt(self)                                       # as close as the bars let her
         npc.vel[0] = npc.vel[2] = 0.0
         npc.anim = "talk"
         npc.pose = "hands_clasped"
@@ -4276,10 +4290,9 @@ class HollowStayWith(AtDoor, A.Action):
         r = self._at_door(npc, ctx, dt, o)
         if r is not None:
             return r
-        going = self.mover is not None or self.search is not None
+        going = _on_way(self)
         if d <= STAY_R + (0.0 if going else 0.8) and abs(o.pos[1] - npc.pos[1]) <= 1.6:
-            self._doors_keep()
-            self.mover = self.search = None
+            _halt(self)
             self.nowhere = 0
             self.wait = False
             npc.vel[0] = npc.vel[2] = 0.0
@@ -4308,8 +4321,7 @@ class HollowStayWith(AtDoor, A.Action):
         self.nowhere += 1
         self.wait = True                                      # (she stands and looks after her a moment before she tries again)
         self.repath = 1.0
-        self._doors_keep()
-        self.mover = self.search = None
+        _halt(self)
 
     def _at_door(self, npc, ctx, dt, o):
         """The one she is with stands at a door that will not open: up to it beside her, her own fists on it too - and when
@@ -4329,6 +4341,7 @@ class HollowStayWith(AtDoor, A.Action):
         if self.door is None:
             if math.hypot(door[0] + 0.5 - npc.pos[0], door[2] + 0.5 - npc.pos[2]) > 4.5 or abs(door[1] - npc.pos[1]) > 2.0:
                 return None                                   # (not there yet: after her)
+            _halt(self)
             self.door = self._go_up(npc, ctx, door)
         if not self._going_up(npc, ctx, dt):
             self._work(npc, ctx, self.door, dt)               # (it gives to one of them: the other is through it first)
@@ -4398,17 +4411,17 @@ class HollowHail(ROUTE.LegWalk, A.Action):
         p = ctx.entity_pos(self.who)
         if p is None or math.dist(p, npc.pos) > 40.0:
             return "done"
-        if self.mover is not None or self.search is not None:
+        if _on_way(self):
             r = self.move(npc, ctx, dt)
             if r == "moving" and math.dist(p, npc.pos) > 3.0:
                 npc.anim = "run" if self.mover is not None else "idle"
             else:
-                self.mover = self.search = None               # there, or as close as the bars let her
+                _halt(self)                                   # there, or as close as the bars let her
         if self.mover is None and self.search is None:
             npc.vel[0] = npc.vel[2] = 0.0
         dd = math.dist(p, npc.pos)
         npc.look = ("ent", self.who)
-        if self.mover is None:
+        if not _on_way(self):
             npc.yaw = math.atan2(-(p[0] - npc.pos[0]), -(p[2] - npc.pos[2]))
             npc.anim = "pray" if dd < 4.0 else "idle"
             npc.pose = None if dd < 4.0 else "wave"
