@@ -223,7 +223,7 @@ export class Ways {
     this._errs = new Set();
     this._t = new Float64Array(4);                                       // [last clock, dt, time, light timer]
     this.stat = new Int32Array(8);                                       // racks near, middle, far; vessels near, middle; segments; blades; lights
-    // the nearest moving line, for the sounds (fx.js): [distance, speed, x, y, z, its state's index, the nearest rack's distance]
+    // the nearest moving line, for the sounds (fx.js): [distance, speed, x, y, z, slots gone by, the nearest rack's distance, its bend]
     this.ear = new Float64Array(8); this.ear[0] = 1e9; this.ear[6] = 1e9; this.jolt = [];
     // the frame's scratch
     this._v = new Float64Array(24); this._p = new Float64Array(8); this._s1 = new Float64Array(1); this._fr = new Float64Array(16);
@@ -530,7 +530,7 @@ export class Ways {
       // (what is heard: the nearest stretch of a line and how fast it runs)
       if (A.on) for (let b = 0; b < A.nb; b += 2) {
         const dx = A.bp[b * 3] - f[0], dy = A.bp[b * 3 + 1] - f[1], dz = A.bp[b * 3 + 2] - f[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < ear[0]) { ear[0] = d; ear[1] = z[V]; ear[2] = A.bp[b * 3]; ear[3] = A.bp[b * 3 + 1]; ear[4] = A.bp[b * 3 + 2]; ear[5] = z[S] / A.pitch; }
+        if (d < ear[0]) { ear[0] = d; ear[1] = z[V]; ear[2] = A.bp[b * 3]; ear[3] = A.bp[b * 3 + 1]; ear[4] = A.bp[b * 3 + 2]; ear[5] = z[S] / A.pitch; ear[7] = Math.abs(A.bk[b]); }
       }
     }
   }

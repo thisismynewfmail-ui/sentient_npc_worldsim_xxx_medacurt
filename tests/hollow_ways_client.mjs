@@ -28,7 +28,7 @@ fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
 globalThis.window = globalThis.window || { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
 const at = (f) => import(pathToFileURL(path.join(tmp, 'js', f)).href);
 const THREE = await import(pathToFileURL(path.join(WEB, 'lib', 'three.module.min.js')).href);
-const M = await at('hollow/ways_math.js'), VS = await at('hollow/vessels.js'), WY = await at('hollow/ways.js'), DK = await at('hollow/decks.js'), BM = await at('hollow/bmat.js'), SH = await at('shapes.js');
+const M = await at('hollow/ways_math.js'), VS = await at('hollow/vessels.js'), WY = await at('hollow/ways.js'), DK = await at('hollow/decks.js'), FX = await at('hollow/fx.js'), BM = await at('hollow/bmat.js'), SH = await at('shapes.js');
 
 // ------------------------------------------------------------------------------------------------- the small hive
 const MX = 200, MZ = 200, Y2 = 40, Y3 = 28;                                       // (its middle; the feet of decks 2 and 3)
@@ -234,6 +234,19 @@ T.light = () => {
   }
   check(most <= 0.05, `the lamps, the seam and the light move at most ${most.toFixed(3)} a frame`);
   check(S.pw < 0.01 && S.glow > 0.2, `without power the seam is dark and the racks still glow (${S.glow.toFixed(2)})`);
+};
+// what is heard: one lasting graph at most, let go when far, a jam's grind once (an audio context that only counts)
+T.sound = () => {
+  const S = hive(), got = {}, live = new Set(), P = () => ({ value: 0, v: 0, setTargetAtTime(v) { if (!Number.isFinite(v)) got.nan = 1; this.v = v; } });
+  const node = () => ({ gain: P(), frequency: P(), Q: P(), connect() {}, disconnect() { live.delete(this); }, start() { live.add(this); }, stop() { live.delete(this); } }), note = (k) => (l) => { got[k] = (got[k] || 0) + 1; got[k + 'L'] = Math.max(got[k + 'L'] || 0, l); };
+  S.game.audio = { ctx: { currentTime: 0, createBufferSource: node, createBiquadFilter: node, createOscillator: node, createGain: node }, master: {}, noise: {}, vol: { effects: 1 }, hollowGrind: note('grind'), hollowCreak: note('creak'), hollowRatchet: note('ratchet'), hollowClink: note('clink'), _tone: note('tone') };
+  S.hub.deckSteps = (x, y, z) => S.hub.decks.deckSteps(x, y, z); S.hub.devices = null; S.game.ui = {}; S.game.entities = { map: new Map() };
+  const fx = new FX.HollowFx(S.game, S.hub), run = (n) => { for (let i = 0; i < n; i++) { step(S); fx.update(1 / 60, S.cam); } };
+  say(S, 0.9, 'run', { v0: 0.9 }); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); run(600);
+  const one = live.size, vol = fx.wy.hum && fx.wy.hum.gain.gain.v, cl = got.clink; say(S, 0, 'jam', { tau: 0.25 }); run(120); const jam = got.grind; run(300); const hush = fx.wy.hum === null || fx.wy.hum.gain.gain.v < 1e-3;
+  check(one === 2 && vol > 0.01 && vol <= 0.09 && cl > 2 && cl < 30, `under a line: one rumble (${vol && vol.toFixed(3)}), ${cl} clicks in 10 s`);
+  check(jam === 1 && hush && !got.nan, 'a jam grinds once and the line falls silent');
+  say(S, 0.9); run(60); look(S, [-400, 80, -400], [0, 60, 0]); run(400); check(fx.wy.hum === null, 'far away nothing sounds'); fx.dispose();
 };
 T.sight = () => {
   const S = hive(); say(S, 0.9, 'run', { v0: 0.9 }); look(S, onRing(0.1, 28, Y2 + 2), onRing(0.5, 28, Y2 + 4)); step(S, 90);

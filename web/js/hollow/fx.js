@@ -303,6 +303,7 @@ const FLASK = { haem: 0xb03040, bloom: 0xc8d870, ichor: 0x60e090, serum: 0xf0dc9
 // a noisy hold's whine: how long it rises (the hold's seconds: CONTROLS 3.6's governor push 3 s, its housing 1 s)
 const WHINE_S = { ov_push: 3, ov_open: 1 };
 const LM_R = 220;               // the landmarks: heard from the nearest v2 hive within this (CLIENT 8.4)
+const WAY_R = 16;                // the racks overhead: the nearest line is heard within this
 const LM_PICK = 0.5;            // ... the nearest Heart and Lung looked for again this often (s)
 const HO_BPM = 40;              // a Heart in a handover idles on its own slow beat (CLIENT 6.20: ho)
 const EASE_K = 1.3;             // a Lung eased breathes this much slower (CLIENT 6.12: ease)
@@ -334,6 +335,7 @@ export class HollowFx {
     this._v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     // the landmarks (CLIENT 8.4): the nearest Heart and Lung, the beat's phase, the breath's graph and phase
     this.lm = { heart: null, lung: null, pickT: 0, ph: 0, stopped: 0, breath: null, bph: 0, lv: -1, lk: null };
+    this.wy = { hum: null, t: 0, tick: 0, n: 0, gap: 0 };                                // (the racks overhead: _ways)
   }
 
   // the shared pieces, made with the first effect
@@ -719,6 +721,55 @@ export class HollowFx {
     for (let i = 0; i < n && i < A.length; i++) if (A[i] === dv) return true;
     return false;
   }
+  // the racks overhead (ways.js: `ear` is the nearest line - [metres, m/s, x, y, z, slots gone by, the nearest rack, its bend]): one
+  // lasting graph, a rumble and a hum that follow the line's speed; a click as each trolley passes a joint, a thin squeal in a
+  // bend; a lurch (`jolt`) heard once: a start and a halt creak, a jam grinds. Within WAY_R, -9 dB a deck boundary
+  _ways(dt) {
+    const w = this.wy, W = this.hub && this.hub.ways, au = this.game.audio, e = W && W.ear;
+    if (!e || !au || !au.ctx || !au.master) { if (W && W.jolt) W.jolt.length = 0; this._wayQuiet(); return; }
+    w.gap -= dt; w.t -= dt;
+    if (w.t > 0 && !W.jolt.length) return;
+    w.t = 0.08;
+    const d = e[0], v = Math.abs(e[1]);
+    let near = d < WAY_R ? 1 - d / WAY_R : 0;
+    if (near > 0) near = near * near * deckGain(this.hub.deckSteps ? this.hub.deckSteps(e[2], e[3], e[4]) : 0);
+    for (const j of W.jolt.splice(0, 8)) if (near > 0.02 && w.gap <= 0) {
+      w.gap = 0.6;
+      if (j.st === 'jam') { au.hollowGrind(near * 1.4); au.hollowCreak(near * 1.2); }
+      else { au.hollowCreak(near * (Math.abs(j.to) < 0.05 ? 1 : 0.7)); if (Math.abs(j.to) > Math.abs(j.from)) au.hollowRatchet(near); }
+    }
+    const loud = near * Math.min(1, v / 0.9);
+    if (loud > 0.004 && !w.hum) w.hum = this._wayHum(au);
+    if (w.hum) {
+      const g = w.hum, t = au.ctx.currentTime, k = au.vol && au.vol.effects >= 0 ? au.vol.effects : 1;
+      g.gain.gain.setTargetAtTime(Math.min(0.09, loud * 0.09) * k, t, 0.25);
+      g.osc.frequency.setTargetAtTime(38 + 16 * Math.min(1.5, v), t, 0.3);
+      g.lp.frequency.setTargetAtTime(110 + 170 * Math.min(1.5, v), t, 0.3);
+      w.idle = loud > 0.004 ? 0 : (w.idle || 0) + 0.08;
+      if (w.idle > 4) this._wayQuiet();
+    }
+    const n = Math.floor(e[5]);
+    if (n !== w.n) {
+      w.n = n;
+      if (loud > 0.05 && w.gap <= 0) { w.gap = 0.3; au.hollowClink(loud * 0.35); if (e[7] > 0.3 && (n & 1)) au._tone(1650 + 40 * (n % 5), 0.35, 0.006 * loud, 'sine', 0.92); }
+    }
+  }
+  // the rumble's graph: looped noise under a low-pass and a low triangle, both through one gain
+  _wayHum(au) {
+    const c = au.ctx, src = c.createBufferSource(), lp = c.createBiquadFilter(), osc = c.createOscillator(), og = c.createGain(), gain = c.createGain();
+    src.buffer = au.noise; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 160; lp.Q.value = 1.2;
+    osc.type = 'triangle'; osc.frequency.value = 44; og.gain.value = 0.35; gain.gain.value = 0;
+    src.connect(lp); lp.connect(gain); osc.connect(og); og.connect(gain); gain.connect(au.master);
+    src.start(); osc.start();
+    return { src, lp, osc, og, gain, c };
+  }
+  _wayQuiet() {
+    const g = this.wy && this.wy.hum;
+    if (!g) return;
+    this.wy.hum = null; this.wy.idle = 0;
+    try { g.gain.gain.setTargetAtTime(0, g.c.currentTime, 0.1); } catch (e) { /* closed */ }
+    setTimeout(() => { for (const n of [g.src, g.osc]) { try { n.stop(); } catch (e) { /* stopped */ } } for (const n of [g.src, g.lp, g.osc, g.og, g.gain]) { try { n.disconnect(); } catch (e) { /* gone */ } } }, 700);
+  }
   _lmQuiet() { const L = this.lm; if (L.breath) { L.breath.stop(); L.breath = null; } L.heart = null; L.lung = null; L.pickT = 0; }
   // the distance to a landmark's axis (the column through it): across, and up or down beyond 18 m
   _axisDist(dv, cam) {
@@ -823,6 +874,7 @@ export class HollowFx {
   update(dt, camera) {
     if (this.disposed) return;
     try { this._landmarks(Math.min(0.25, Math.max(0, dt || 0)), camera || camOf(this.game)); } catch (err) { this._fail('landmarks', err); }
+    try { this._ways(Math.min(0.25, Math.max(0, dt || 0))); } catch (err) { this._fail('ways', err); }
     if (!this.S) return;
     this.time += dt;
     const cam = camera || camOf(this.game);
@@ -1142,6 +1194,7 @@ export class HollowFx {
     if (this.disposed) return;
     this.disposed = true;
     this._lmQuiet();
+    this._wayQuiet();
     for (const f of [...this.fx]) this._end(f);
     if (this.group.parent) this.group.parent.remove(this.group);
     this.group.clear();
