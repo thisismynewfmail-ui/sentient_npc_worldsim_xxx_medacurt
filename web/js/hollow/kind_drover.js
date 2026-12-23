@@ -5,8 +5,9 @@
 //
 // WHAT EACH PART SHOWS: the legs' turning - st.w, st.a; their knees' small flex - the walkers' steps; a leg swung up - its woman
 // sits (st.sat), it has let go of the ball; a cord's sag - how hard it draws; the padded bar let down - st.sup; the leg that
-// jerks back - st.slip; the grooves' glow - the drive (green: the hive's; amber: jammed; dim: no power or no torque); the
-// webs' breath - it is driven; the shaft of light and its motes - the real sky.
+// jerks back - st.slip; the threads of light down the legs and round the desk - the drive (the arms' colour; amber: jammed; an ember:
+// locked; out: no power); the twisted shaft and the lap wheel - they turn with the ball; the pawl - down when locked or jammed; the two
+// wings over the hub - the shutters (st.louvre); the webs' breath - it is driven; the shaft of light and its motes - the real sky.
 import * as THREE from 'three';
 import { c01, rawCol, setHex, mergeX, sweep, latheX, pathArc, pathCatenary, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, spineColumn, carapace,
   plateX, plates, sac, knuckles, boneClamp } from './biomech.js';

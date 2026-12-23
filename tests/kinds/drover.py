@@ -349,6 +349,10 @@ def _readings(ctx):
     bed.run(12)
     p = bed.panel(slot=x.slot, tab="held")
     ctx.check((p.vals["pull"] < 4.0) == ("slack" in p.vals["word"]), "nor one that hangs taut (%.1f kg: %s)" % (p.vals["pull"], p.vals["word"]))
+    shut = (bed.dev["st"]["louvre"], bed.k.sky(bed.H, bed.dev))
+    bed.k.do_louvre(bed.H, bed.hive, bed.dev, None, None, None, None)
+    bed.run(1)
+    ctx.check(shut[0] == 0 and bed.dev["st"]["louvre"] == 1 and (bed.k.sky(bed.H, bed.dev) > shut[1] or not shut[1]), "the open shutters are published, so that they are seen")
     gel = bed.stock("gel")
     bed.k.place(bed.dev, x.slot)["trip"] = 0.5
     ok, r = bed.act("salve", x.slot).ok, bed.k.look(bed.dev, x.slot)
