@@ -1,66 +1,62 @@
-# Root Bloom (`bloom`)
+# The Root Bloom (`bloom`)
 
-Status: planned, wave D4 (WP-D4.5). Its row (`sentient/hollow/kspec/bloom.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+A trough-bed of bone ribs under five hanging flasks of living glass, in the Root Hall (a small hive: the warm gallery) on deck 2. It is where a hive
+gets **bloom**, the white coral it grows new machines from: three bloom, plates, silk and a core make one growth. Without a Bloom a hive can hold only two.
 
-The Hollow call it Oruiranx-Arath, "the root of the hive".
+Files: `sentient/hollow/kspec/bloom.py` (the row), `sentient/hollow/dev_bloom.py` (procedure, chores, panel), `sentient/hollow/klines/bloom.py` (words),
+`web/js/hollow/kind_bloom.js`, `web/js/hollow/pose_bloom.js`, `tests/kinds/bloom.py`.
 
-## What it is
+## The procedure
 
-A trough-bed of bone ribs under five hanging flasks of living glass. The young cells in her blood grow white coral
-there, and from three ripe flasks the hive grows itself a new machine.
+One place; she lies on her back, clothed, head toward the facing, feet over the foot bar. A cycle has two visits.
 
-The hive is grown, not built - its devices, walls and organs - and growth needs living stem cells the Hollow cannot
-make. A tonic pricked into her upper arm through the sleeve moves stem cells into her blood over two game days (a dull
-ache, eased); then she lies four hours in a trough-bed of bone ribs like an opened ribcage while a slow apheresis
-gathers them into five hanging flasks of living glass, veined red and green, where white coral tissue branches. Three
-ripe flasks and a Wright grows a new device into a reserved alcove over a game day - what grows is the Cantor's choice
-from the Lathe's plans and its shortages; one flask regrows a broken device. The factory grows out of its captives'
-blood, and she can see what will grow next.
-
-## Where and how
-
-* **Place:** deck 2 (the Sanguine Works): the Root Hall at the far end of the Warm Gallery, where the hive grows (growth
-  alcoves branch from here and from every deck).
-* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
-  itself a new machine.
-* **Places and pose:** 1, lying (supine in the trough-bed, a line in each inner elbow).
-* **Tended by:** Wrights (cut down flasks, grow devices), the Cantor (chooses what grows), Keepers.
-
-## What it never does
-
-Blood collection only - no puncture of the bone; the tonic is a needle prick through the sleeve; the bone ache bounded
-and eased; an ache under the left ribs stops it and bars her; never two cycles within 20 game days, at most three.
-
-## The row
-
-| | |
-|---|---|
-| block | 501 `hdev_bloom` "Root Bloom", carpet, light 5 |
-| decks, halls | 2: `root_hall`, `warm_gallery` |
-| tier | A |
-| places | 1, pose `bloom` |
-| release | "Release her" |
-| power | 0.02 a place at work, let go third when a deck runs short |
-| makes a game hour | bloom 1 |
-| uses a game hour | ichor 60; heat 0.02 |
-| holds | adds room for bloom 3; a tray of bloom 3 |
-| wanted most by | the harvest doctrine |
-
-How the rates are read: a cycle.
-
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
-
-| key | step | what it says |
+| visit | when | what happens |
 |---|---|---|
-| `mob` | 0.05 | the young cells in her blood, 0..1 |
-| `col` | 0.05 | the column, 0..1 |
-| `fl` | 0.1 | [5] the flasks, 0..1 |
-| `sep` | 0.1 | the separator, 0..1 |
-| `chill` | 0 | chilled |
-| `wth` | 0 | the withered flask, -1 or 0..4 |
+| tonic, 0.2 h | not barred, not mobilising, under 3 cycles, 20 days since the last | a needle prick through the sleeve of her upper arm, by a Wright or by the bed itself after 7 s. `med.mob.t` is set |
+| (between) | 48 h, wherever she is held | young cells come out into her blood by themselves: marrow = hours / 48 |
+| collection, 4 h | marrow >= 0.8 | two lines at her inner elbows, blood out to the separator past her feet and back. 0.25 of a flask an hour, 15 ml of ichor an hour |
 
-Its files: `sentient/hollow/kspec/bloom.py`, `sentient/hollow/dev_bloom.py`, `sentient/hollow/klines/bloom.py`,
-`web/js/hollow/kind_bloom.js`, `web/js/hollow/pose_bloom.js`, `tests/kinds/bloom.py`. The design: plan.md WP-D4.5,
-controls.md 4.2.5, client_arch.md 6.17, integration.md 2.1-2.3 (docs/factory-design/design/).
+* **Speed** = draw clamp x the deck's power x (1 - 0.3 tense). The end time never moves.
+* **Cost to her**: plasma +0.025 and hb +0.005 an hour. At most 7 % of her blood is in the lines (never under 2 %), and all of it goes back on every way out.
+* **Her back aches**: 0.2 rising to 0.35 at full marrow, half of that for 2 h after "Warm her back". It ends when she leaves the bed.
+* **The ache under her left ribs** is a warning, at about 1 % a collecting hour. It stops the draw at once, returns the circuit and bars her for good. It happens once and never worsens.
+* **Stops**: barred; temperature 37.5; blood loss 20 %. **Exits**: barred or collected, to the Orchard or the cradle.
+* Released in mid-cycle, or cancelled, the cycle is over and counted. Moved by the hive between visits, she keeps mobilising.
+
+## Flasks
+
+`proc.fl` holds the exact growth of the five; `st.fl` shows tenths, 1 only when ripe. Cells set in the first unripe flask and run over into the next.
+
+## Chores (Wright)
+
+`tonic` (a woman waits for hers), `cut` (a ripe flask into the tray, which holds 3), `grow` (start a paid growth), `restart`.
+
+## The panel
+
+| verb | class | |
+|---|---|---|
+| dial `clamp` | care | 1 down to 0.3 |
+| `ease` | care | half the ache for 2 h |
+| `cancel` | care | the cycle ends now |
+| `wither` | sabotage | the fullest flask loses 0.5 |
+| `chill` | sabotage | every flask dies, the bed stops and her blood runs home, until a Wright restarts it |
+| `flask` | loot | a ripe flask: one `bloom_flask` |
+| `ret`, `withdraw`, `free` | release | "Free her", in that order; the circuit takes 15 s to come home |
+
+Override: "Spring the trough" (the blood is returned at once). Overload needs an empty bed. Looks: `flask`, `coral`; presets Hive, Blood-root.
+
+## Her mind
+
+Modes `endure`, `ache`, `watch`, `plead`, `struggle`, `despair`. `struggle` sets `tense`, which slows the separator. Events: `tonic`, `ache` (the ribs), `flask`
+(one ripened over her). Lines `bloom.*`, and `sight.bloom` for a woman who sees it from another device.
+
+## State the browser reads
+
+`mob` marrow; `col` rate of collection; `fl` five flasks; `sep` separator speed; `chill` 1 frosted; `wth` the withered flask or -1.
+Fx: `hollow_flask {pos, k: "bloom"}` when a flask is cut or taken. Sound: the separator's hum, 200 to 320 Hz, and a creak of glass.
+
+## Boundaries
+
+Adult women only (`target_ok`). She stays clothed, supine, legs together, arms at her sides. Nothing touches her but the pad, the lines at her inner
+elbows and one needle through a sleeve; no bone is ever pierced. A unit works at the rim and the hooks, never on her. Everything it takes from her comes back
+with rest. The player's controls only ease, stop, spoil or free.
