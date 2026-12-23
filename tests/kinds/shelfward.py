@@ -120,8 +120,8 @@ def _room(ctx):
         return ctx.check(True, "no Node here: her room in the niche is not measured")
     ctx.check(not R["errors"], "the pose is registered (%s)" % R["errors"])
     # the niche in her frame: a metre wide, its back wall 1.1 m behind its middle, the stone 1.92 m over the treadle, the bars at -0.92.
-    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm; a gown's hem lies 2 cm up the back wall
-    out, need = [], {"side": 0.56, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.92}
+    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm; a gown's hem lies 2 cm up the back wall and touches the bars
+    out, need = [], {"side": 0.56, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.93}
     for h, look, mode, slot, box in R["room"]:
         for part, b in box.items():
             if part == "hair":                                             # (it hangs and gives; the pose does not lay it)
