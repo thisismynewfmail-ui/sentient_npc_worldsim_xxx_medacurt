@@ -5,7 +5,11 @@
 // figure beside the live model it stands in for, and every chore style on the Hollow's working castes.
 //
 //   node tools/hollow_people_gallery.mjs [<out dir> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
-//        standins,chores,chores_<caste>] [--zoom 1] [--dry-run] [--review <report.json>]
+//        standins,chores,chores_<caste>] [--kinds <kinds>] [--zoom 1] [--dry-run] [--review <report.json>] [--help]
+//
+// --kinds loom,echo (or --kind): these device kinds alone - the holds sheet with every pose they use (the ones their rows name by slot
+// and any other their own pose_<kind>.js registers) and the stand-ins sheet with their pairs; no other sheet unless --only
+// asks. One that is no kind of this browser's is refused; one that holds nobody is said to be left out.
 //
 // Sheets (PNG, into the out dir - never inside the repository: CLIENT 10.1, refused with exit 2; no out dir:
 // os.tmpdir()/hollow_people_gallery, printed):
@@ -29,7 +33,7 @@
 // The people come from the server's own generator (sentient/life/npc.py, in Python, run as PYTHONDONTWRITEBYTECODE=1
 // python3 -B: women and men, clothes and all, and the clothes registry); the aliens' snapshot fields are mocked as
 // docs/hollow.md has them. A small static server serves web/ to headless Chromium. Exit: 0 clean; 1 browser errors, a row
-// that could not be drawn, or a fatal error; 2 a refused path or sheet name.
+// that could not be drawn, or a fatal error; 2 a refused path or word (a sheet, a kind, a flag it has not).
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -40,12 +44,7 @@ import { fileURLToPath } from 'node:url';
 import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_people_gallery';
-const argv = process.argv.slice(2);
-const flags = {};
-const pos = [];
-for (let i = 0; i < argv.length; i++) {
-  if (argv[i].startsWith('--')) { flags[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else pos.push(argv[i]);
-}
+const { flags, pos } = C.argsOf(TOOL, fileURLToPath(import.meta.url), ['out', 'only', 'kinds', 'kind', 'zoom', 'dry-run!', 'review'], 1);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------------------------------------------------------------------------------------------- the gates and the review
@@ -65,17 +64,18 @@ function reviewMd(R) {
   for (const m of R.made) L.push(`## \`${m.file}\``, '', ...m.say.map(([no, x]) => C.box(`${no} - ${x}`)), '');
   return L.join('\n') + '\n';
 }
-if (typeof flags.review === 'string') C.reviewOnly(flags.review, judge, reviewMd);
+if (flags.review) C.reviewOnly(flags.review, judge, reviewMd);
 
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
 // Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
 // main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no out dir it
 // writes to os.tmpdir()/hollow_people_gallery and says so; --dry-run prints the paths and stops.
-const OUT = path.resolve(pos[0] || (typeof flags.out === 'string' ? flags.out : path.join(os.tmpdir(), TOOL)));
+const OUT = path.resolve(pos[0] || flags.out || path.join(os.tmpdir(), TOOL));
 C.guardPaths(TOOL, ROOT, [['out dir', OUT]]);
 const WORKERS = ['wright', 'drone', 'keeper', 'cantor'];
 const SHEETS = ['castes', 'night', 'walk', 'stalker', 'mask', 'gear', 'cradle', 'holds', 'standins', 'chores', ...WORKERS.map((c) => 'chores_' + c)];
-const ONLY = C.namesOf(TOOL, 'only', flags.only, SHEETS);
+const ASKED = flags.kinds || flags.kind ? (flags.kinds || flags.kind).split(',').map((k) => k.trim()).filter(Boolean) : null;
+const ONLY = C.namesOf(TOOL, 'only', flags.only, SHEETS) || (ASKED ? ['holds', 'standins'] : null);
 console.log('out: ' + OUT);
 if (flags['dry-run']) process.exit(0);
 const ZOOM = +(flags.zoom || 1);
@@ -244,11 +244,12 @@ function sheets(P, info) {
       HOLDS.push({ k: r.name, ex: { hold: { m: 'struggle', sg: 0.6 } }, prop: seat, label: `${r.name} struggle (registered)` });
     }
   }
+  const holds = info.poses ? HOLDS.filter((h) => info.poses.includes(h.k)) : HOLDS;     // (--kinds: the poses those kinds use)
   // the cradle up close: curled on her side (long hair and short), from the front, the side, above and behind
   out.cradle = { cols: 4, say: ['long hair', 'short hair'].map((h) => `the Hush Cradle's pose up close, ${h}: ${STANCE.cradle}, on the padded bed from the front, the side, above and behind; ${HELD}`), rows: [W[3], W[2]].map((app, i) => [[Math.PI, 'front'], [Math.PI / 2, 'side'], [Math.PI + 0.5, 'above'], [0, 'back']].map(([v, n]) => ({
     label: `cradle ${n}`, app, s: held('cradle', { hold: { m: i ? 'doze' : 'drift', ey: i ? 0 : 0.3 } }), light: 'day', view: v, frames: 90, prop: SEAT_OF.bed,
     cam: n === 'above' ? { up: 2.2 } : {} }))) };
-  out.holds = { cols: 3, turned: true, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}${h.prop && h.prop.plain ? ' (it names no seat: a plain one at its kind\'s height)' : ''}; ${HELD}`), rows: HOLDS.map((h, i) => {
+  out.holds = { cols: 3, turned: true, say: holds.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}${h.prop && h.prop.plain ? ' (it names no seat: a plain one at its kind\'s height)' : ''}; ${HELD}`), rows: holds.map((h, i) => {
     const lying = h.k === 'berth' || !!(info.registered.find((r) => r.name === h.k) || {}).lying;
     return (lying ? LYING3 : VIEWS3).map(([v, n, cam]) => ({ label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: v, cam, prop: h.prop, lying, frames: 90 }));
   }) };
@@ -587,11 +588,28 @@ async function main() {
   const info = await inspect(page, HAVE_CHORES);
   console.log(`poses: ${info.registered.length} registered (${info.registered.map((r) => r.name).join(' ') || 'none on this tree'}); kinds seating someone: ${info.kinds.filter((k) => k.seats).length}`);
   if (info.errors.length) errors.push(...info.errors.map((e) => 'pose registry: ' + e));
+  const skipped = [];
+  if (ASKED) {
+    const S = C.kindsAsked(ASKED, info.kinds, (kind) => {
+      const f = path.join(ROOT, 'web', 'js', 'hollow', `pose_${kind}.js`);
+      return fs.existsSync(f) ? [...fs.readFileSync(f, 'utf8').matchAll(/registerPose\(\s*['"]([a-z0-9_]+)['"]/g)].map((m) => m[1]) : [];
+    });
+    const none = S.bare.length ? `${S.bare.join(', ')}: nobody is ever held there, no pose and no pair to draw` : null;
+    if (S.odd.length || !S.kinds.length) {
+      await browser.close(); srv.close();
+      C.refuse(TOOL, `--kinds ${ASKED.join(',')}: ${S.odd.length ? `no ${S.odd.join(', ')} here (it takes ${info.kinds.filter((k) => k.seats).map((k) => k.kind).join(', ')})` : none || 'nothing named'}`);
+    }
+    if (none) skipped.push(none);
+    Object.assign(info, { kinds: S.kinds, poses: S.poses });
+    people.looks = null;                                                      // (the row of looks is of no kind)
+    console.log(`kinds ${S.kinds.map((k) => k.kind).join(' ')}: poses ${S.poses.join(' ')}`);
+  }
   const all = sheets(people, info);
   for (const [name, sheet] of Object.entries(all)) {
     const group = name.startsWith('chores_') ? 'chores' : name;
     if (ONLY && !ONLY.includes(group) && !ONLY.includes(name)) continue;
     const what = sheet.pairs ? sheet.kinds : sheet.rows;
+    if (!what.length) { skipped.push(`the ${name} sheet: no row on this tree`); continue; }
     const { across, pages } = sheet.pairs ? C.pagesOf(what.length, PAIR[0], PAIR[1], PAIR[1]) : C.pagesOf(what.length, CELL[0] * sheet.cols, CELL[1]);
     for (let k = 0; k < pages.length; k++) {
       const [a, b] = pages[k], part = Object.assign({}, sheet, { across, from: a + 1 }), file = `hollow_${name}${k ? '_' + (k + 1) : ''}.png`;
@@ -603,13 +621,14 @@ async function main() {
       fs.writeFileSync(path.join(OUT, file), Buffer.from(res.png.split(',')[1], 'base64'));
       console.log(`${path.join(OUT, file)}  (${b - a} of ${what.length} ${sheet.pairs ? 'kinds' : 'rows'})`);
       report.lost.push(...res.errs.map((e) => name + ' ' + e));
-      report.made.push({ file, say: sheet.pairs ? [...res.info.map((i) => [i.no, PAIR_SAY(i)]), ...(k === pages.length - 1 ? [['looks', LOOKS_SAY]] : [])] : sheet.say.slice(a, b).map((x, i) => [a + 1 + i, x]) });
+      report.made.push({ file, say: sheet.pairs ? [...res.info.map((i) => [i.no, PAIR_SAY(i)]), ...(k === pages.length - 1 && sheet.looks ? [['looks', LOOKS_SAY]] : [])] : sheet.say.slice(a, b).map((x, i) => [a + 1 + i, x]) });
     }
   }
   await browser.close();
   srv.close();
   report.errors = [...new Set(errors)];
-  if (!HAVE_CHORES && (!ONLY || ONLY.some((o) => o.startsWith('chores')))) report.skipped = 'the chores sheets: not drawn, web/js/hollow/chores.js is not on this tree (plan WP-26 draws the Hollow at work)';
+  if (!HAVE_CHORES && (!ONLY || ONLY.some((o) => o.startsWith('chores')))) skipped.push('the chores sheets: not drawn, web/js/hollow/chores.js is not on this tree (plan WP-26 draws the Hollow at work)');
+  report.skipped = skipped.join('; ') || null;
   const gates = judge(report);
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
   fs.writeFileSync(path.join(OUT, 'review.md'), reviewMd(report));

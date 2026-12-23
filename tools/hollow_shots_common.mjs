@@ -1,9 +1,10 @@
 // What the Hollow's picture tools share (hollow_devices_gallery, hollow_people_gallery, hollow_ui_shots, hollow_tour;
-// CLIENT 10, plan WP-27): where they may write, the automatic gates and the exit code they give, the content gate and the
-// other lines of the review.md each writes beside its pictures, the browser's graphics path, the words --found takes,
-// where a unit stands in a picture of its work and how near its hands come to a captive, what the deck culling shows, the
-// effects and the panel states a picture is made of, and the stand-in hive's failing woman. Importing it does nothing: no file, no browser, no Python
-// (tests/test_hollow_tools.py imports it in plain Node).
+// CLIENT 10, plan WP-27): where they may write, the words they take, the automatic gates and the exit code they give, the
+// content gate and the other lines of the review.md each writes beside its pictures, the browser's graphics path, the words
+// --found takes and what has come of a founding, where a unit stands in a picture of its work and how near its hands come to
+// a captive, what the deck culling shows, the effects and the panel states a picture is made of, and the stand-in hive's
+// failing woman. Importing it does nothing: no file, no browser, no Python (tests/test_hollow_tools.py imports it in plain
+// Node).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -79,6 +80,31 @@ export function guardPaths(tool, root, named) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------- the words a tool is given
+// Its --flags ({name: value}, true for one without) and the words that stand alone (`alone` of them at most: an out folder).
+// known: every flag the tool has - "x!" takes no value, the value of "x?" may be left out. A flag it has not (--sheet for
+// --sheets, --kinds where there is none), one without its value, a word too many: exit 2 - dropped in silence it is a run
+// that does something else than was asked for. --help prints the tool's own header (`file`) and runs nothing.
+export function argsOf(tool, file, known, alone = 0, argv = process.argv.slice(2)) {
+  const takes = new Map(known.concat('help!').map((k) => [k.replace(/[!?]$/, ''), k.slice(-1)]));
+  const flags = {}, pos = [];
+  for (let i = 0; i < argv.length; i++) {
+    const f = argv[i] === '-h' ? 'help' : argv[i].startsWith('--') ? argv[i].slice(2) : null;
+    if (f === null) pos.push(argv[i]);
+    else flags[f] = takes.get(f) !== '!' && argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+  }
+  if (flags.help) {
+    const text = fs.readFileSync(file, 'utf8').split('\n');
+    process.stdout.write(text.slice(0, text.findIndex((l) => !l.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n') + '\n');
+    process.exit(0);
+  }
+  const odd = Object.keys(flags).filter((f) => !takes.has(f)).map((f) => '--' + f).concat(pos.slice(alone));
+  if (odd.length) refuse(tool, `no ${odd.join(', ')} here (it takes ${[...takes.keys()].map((k) => '--' + k).join(' ')}${alone ? ' and an out folder' : ''})`);
+  const bare = Object.keys(flags).filter((f) => flags[f] === true && !/[!?]/.test(takes.get(f)));
+  if (bare.length) refuse(tool, `--${bare.join(', --')}: nothing given`);
+  return { flags, pos };
+}
+
 // the names of a comma-separated flag (--only a,b), or null when it is not given; one the tool does not know: exit 2 - a
 // name dropped in silence is a run that shows less than was asked for
 export function namesOf(tool, flag, v, known) {
@@ -86,6 +112,15 @@ export function namesOf(tool, flag, v, known) {
   const names = v === true ? [] : String(v).split(',').map((x) => x.trim()).filter(Boolean), odd = names.filter((n) => !known.includes(n));
   if (!names.length || odd.length) refuse(tool, `--${flag} ${v === true ? '' : v}: ${odd.length ? 'no ' + odd.join(', ') + ' here' : 'nothing named'} (it takes ${known.join(', ')})`);
   return names;
+}
+
+// The people gallery's --kinds: of the browser's device kinds ({kind, seats, poses: by slot}) the ones asked for that hold
+// someone, and every pose they use - the ones their rows name by slot and any other their own module registers (own(kind):
+// a second seat's, a helper's). bare: asked for, and nobody is ever held there; odd: no kind of this browser's
+export function kindsAsked(asked, kinds, own) {
+  const got = kinds.filter((k) => asked.includes(k.kind)), held = got.filter((k) => k.seats > 0);
+  return { kinds: held, poses: [...new Set(held.flatMap((k) => [...k.poses, ...own(k.kind)]))],
+    bare: got.filter((k) => !(k.seats > 0)).map((k) => k.kind), odd: asked.filter((a) => !kinds.some((k) => k.kind === a)) };
 }
 
 // ---------------------------------------------------------------------------------------------- the automatic gates (CLIENT 10.5 (1))

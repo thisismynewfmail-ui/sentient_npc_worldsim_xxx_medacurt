@@ -2,7 +2,7 @@
 // server: Playwright serves web/ itself and answers the API (route mocks), so this runs before the Hollow's server side does.
 //
 //   node tools/hollow_ui_shots.mjs [<out dir> | --out <dir>] [--only map,f6,menu,atlas,items,panels] [--no-fixtures] [--dry-run]
-//        [--review <report.json>]
+//        [--review <report.json>] [--help]
 //
 // The out dir is outside the repository (CLIENT 10.1: one inside is refused with exit 2; none given:
 // os.tmpdir()/hollow_ui_shots, printed). Writes (and prints any page error or console error - none expected - and the
@@ -41,12 +41,7 @@ import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_ui_shots';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const argv = process.argv.slice(2);
-const flags = {};
-const pos = [];
-for (let i = 0; i < argv.length; i++) {
-  if (argv[i].startsWith('--')) { flags[argv[i].slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else pos.push(argv[i]);
-}
+const { flags, pos } = C.argsOf(TOOL, fileURLToPath(import.meta.url), ['out', 'only', 'no-fixtures!', 'dry-run!', 'review'], 1);
 
 // ---------------------------------------------------------------------------------------------- the gates and the review
 // The automatic gates (CLIENT 10.5 (1)), from report.json alone; a failed one is the tool's exit code (exitOf)
@@ -94,13 +89,13 @@ function reviewMd(P) {
   }
   return R.join('\n') + '\n';
 }
-if (typeof flags.review === 'string') C.reviewOnly(flags.review, judge, reviewMd);
+if (flags.review) C.reviewOnly(flags.review, judge, reviewMd);
 
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
 // Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
 // main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no out dir it
 // writes to os.tmpdir()/hollow_ui_shots and says so; --dry-run prints the paths and stops.
-const OUT = path.resolve(pos[0] || (typeof flags.out === 'string' ? flags.out : path.join(os.tmpdir(), TOOL)));
+const OUT = path.resolve(pos[0] || flags.out || path.join(os.tmpdir(), TOOL));
 C.guardPaths(TOOL, ROOT, [['out dir', OUT]]);
 const ONLY = C.namesOf(TOOL, 'only', flags.only, ['map', 'f6', 'menu', 'atlas', 'items', 'panels']);
 console.log('out: ' + OUT);

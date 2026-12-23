@@ -6,11 +6,11 @@
 //
 //   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
 //        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--gpu auto|on|off] [--port 8831]
-//        [--dry-run] [--review <report.json>]
+//        [--dry-run] [--review <report.json>] [--help]
 //
-// Writes into the out dir (never inside the repository: CLIENT 10.1 - refused with exit 2; no --out: os.tmpdir()/
-// hollow_devices_gallery, printed); --gpu: auto (the default) draws on this machine's GPU when the browser gets one, else on
-// SwiftShader; on, a GPU or nothing; off, SwiftShader (for --compare against a software run's pictures):
+// --kind is read as --kinds. --gpu: auto (the default) draws on this machine's GPU when the browser gets one, else on
+// SwiftShader; on, a GPU or nothing; off, SwiftShader (for --compare against a software run's pictures). Writes into the out
+// dir (never inside the repository: CLIENT 10.1 - refused with exit 2; no --out: os.tmpdir()/hollow_devices_gallery, printed):
 //   <kind>.png          12 cells (3 x 4): occupied by day / in a hive night / night from another side; empty at night; the
 //                       working state up close (demo.st2, else demo.st); stand-ins at night (people removed: the crowd draws
 //                       the tile's lk looks); occupied at 30 m and at 70 m (the tier printed: L1, the beacons); close look by
@@ -60,10 +60,7 @@ import { fileURLToPath } from 'node:url';
 import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_devices_gallery';
-const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
-  if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
-  return a;
-}, []));
+const { flags: args } = C.argsOf(TOOL, fileURLToPath(import.meta.url), ['out', 'kinds', 'kind', 'sheets', 'size', 'compare', 'gpu?', 'port', 'dry-run!', 'review']);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------------------------------------------------------------------------------------------- the gates and the review
@@ -242,13 +239,13 @@ img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{pad
   H.push('</body></html>');
   return H.join('\n');
 }
-if (typeof args.review === 'string') C.reviewOnly(args.review, judge, reviewMd);
+if (args.review) C.reviewOnly(args.review, judge, reviewMd);
 
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
 // Everything this tool writes goes into its out dir, outside the repository (hollow_shots_common.mjs: this checkout, the
 // main one, every other worktree) - else exit 2 with a one-line reason, before anything is written. With no --out it
 // writes to os.tmpdir()/hollow_devices_gallery and says so; --dry-run prints the paths and stops.
-const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(os.tmpdir(), TOOL));
+const out = path.resolve(args.out || path.join(os.tmpdir(), TOOL));
 C.guardPaths(TOOL, ROOT, [['out dir', out]]);
 const GPU = C.parseGpu(args.gpu);
 if (GPU.error) C.refuse(TOOL, GPU.error);
@@ -259,8 +256,8 @@ fs.mkdirSync(out, { recursive: true });
 const port = +(args.port || 8831);
 const [CW, CH] = String(args.size || '512x384').split('x').map((v) => Math.max(160, Math.min(1600, Math.floor(+v || 0)))).concat([384]).slice(0, 2);
 const wantSheet = (s) => SHEETS.includes('all') || SHEETS.includes(s);
-const KINDS_ARG = String(args.kinds && args.kinds !== true ? args.kinds : 'all');
-const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+const KINDS_ARG = args.kinds || args.kind || 'all';
+const COMPARE = args.compare ? path.resolve(args.compare) : null;
 
 // ---------------------------------------------------------------------------------------------- the server's data (Python)
 // The block registry, the clothes and items, four women (appearance and the tile look the server derives from it,

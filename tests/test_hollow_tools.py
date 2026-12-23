@@ -141,6 +141,19 @@ def taken(tool, args, want, why, **o):
     return tool, args + ["--dry-run"], o, judge
 
 
+def helped(tool):
+    """--help: exit 0 and the tool's own header - every flag it takes named there -, no path printed, nothing run."""
+    with open(os.path.join(ROOT, "tools", tool + ".mjs"), encoding="utf-8") as fh:
+        m = re.search(r"C\.argsOf\(TOOL, fileURLToPath\(import\.meta\.url\), \[([^\]]*)\]", fh.read())
+    flags = [f.strip().strip("'").rstrip("!?") for f in m.group(1).split(",")] if m else []
+
+    def judge(rc, out, err):
+        lost = [f for f in flags if not re.search(r"--%s(?![\w-])" % f, out)]
+        return (rc == 0 and len(flags) > 4 and not lost and "node tools/%s.mjs" % tool in out and printed(out, "out") is None,
+                "%s --help prints its header, the %d flags it takes named in it%s, and runs nothing (exit %s)" % (tool, len(flags), " but for " + ", ".join(lost) if lost else "", rc))
+    return tool, ["--help"], {}, judge
+
+
 def layout(scratch):
     """A main checkout with two linked worktrees standing elsewhere (and the record of one that is gone), made by hand as
     git makes them, the tools copied into the main one and the first worktree."""
@@ -185,6 +198,7 @@ def path_cases(scratch):
         if i:
             J.append(refused(t, [probe], "a positional out dir inside the repository"))
     g, t = GALLERIES[0], "hollow_tour"
+    J += [helped(x) for x in TOOLS]
     J += [
         refused(g, ["--out", ROOT], "the repository's root as the out dir"),
         refused(g, ["--out", os.path.join(ROOT, "tools", "..", "web", "x")], "an out dir inside it spelled with '..'"),
@@ -196,6 +210,14 @@ def path_cases(scratch):
         taken(g, ["--out", os.path.join(scratch, "gone", "wt3", "pics")], os.path.join(scratch, "gone", "wt3", "pics"), "takes a folder where a worktree stood that is gone", root=wt),
         refused(g, ["--sheets", "device,panels"], "a sheet it does not know", "no panels here"),
         refused(g, ["--gpu", "maybe"], "--gpu maybe", "one of auto, on, off"),
+        refused(g, ["--sheet", "device"], "a flag it has not", "no --sheet here (it takes --out --kinds"),
+        refused(g, ["--kinds", "loom", "organ"], "a word that stands alone", "no organ here"),
+        refused(g, ["--out"], "a flag without its value", "--out: nothing given"),
+        refused(GALLERIES[1], ["--size", "320x240"], "a flag it has not", "no --size here"),
+        refused(GALLERIES[1], [pics, "loom"], "a second word that stands alone", "no loom here"),
+        refused(GALLERIES[2], ["--kinds", "loom"], "a flag it has not", "no --kinds here"),
+        refused(t, ["--data", world, "--sheets", "row"], "a flag it has not", "no --sheets here"),
+        taken(GALLERIES[2], ["--no-fixtures", pics], pics, "takes a flag without a value before its out folder"),
         refused(GALLERIES[1], ["--only", "holds,stand-ins"], "a sheet it does not know", "no stand-ins here"),
         refused(GALLERIES[2], ["--only", "panel"], "a group it does not know", "no panel here"),
         refused(t, [], "to run without --data", "--data"),
@@ -397,6 +419,9 @@ o.found = ['medium:labor', 'medium', ':labor', true, 'huge:labor', 'medium:labou
 const H1 = { id: 'h1', name: 'the Still Choir', size: 'large', doctrine: 'harvest' }, H2 = { id: 'h2', name: 'the Low Loom', size: 'medium', doctrine: 'labor' };
 o.answers = [[[], [], 400], [[], [H1], 10], [[], [H1, H2], 10], [['The Still Choir grew near Domona.'], [H2, H1], 10], [['No hive could grow there.'], [H1], 10], [[], [H1], 1801]]
   .map(([said, fresh, sec]) => { const a = C.foundAnswer(said, fresh, { size: 'medium', doctrine: 'labor' }, sec * 1000); return a && (a.hive ? a.hive.id : a.refused || (a.error ? 'error' : '?')); });
+// ---- the people gallery's --kinds: one that holds someone (a pose its row does not name, from its own module), one that never does, one unknown
+const KS = [{ kind: 'loom', seats: 1, poses: ['loom'] }, { kind: 'nexus', seats: 0, poses: [] }, { kind: 'yoke', seats: 2, poses: ['yoke'] }], own = (k) => (k === 'yoke' ? ['yoke', 'yoke_rest'] : []);
+o.asked = [['yoke', 'nexus'], ['nexus'], ['loom', 'lute']].map((a) => { const r = C.kindsAsked(a, KS, own); return [r.kinds.map((k) => k.kind), r.poses, r.bare, r.odd]; });
 // ---- a sheet's rows on readable pictures: the holds' rows of this tree and with every wave's, pairs over a last row, few wide rows
 o.pages = [[19, 660, 316], [95, 660, 316], [2, 880, 316], [40, 480, 276, 276], [3, 3000, 2400], [0, 660, 316]].map(([n, w, h, foot]) => { const p = C.pagesOf(n, w, h, foot);
   return { n, across: p.across, pages: p.pages, w: p.across * w, h: Math.max(0, ...p.pages.map(([a, b]) => Math.ceil((b - a) / p.across) * h)) + (foot || 0) }; });
@@ -541,6 +566,8 @@ def units_checks(o):
     check(o["answers"] == [None, None, "h2", "h1", "No hive could grow there.", "error"],
           "a founding: waited for while the server has not answered (6 min 40 s), the world's own roll not taken for it, the hive asked for taken, or the one its "
           "notice names; a refusal told, no answer in half an hour an error (%s)" % o["answers"])
+    check(o["asked"] == [[["yoke"], ["yoke", "yoke_rest"], ["nexus"], []], [[], [], ["nexus"], []], [["loom"], ["loom"], [], ["lute"]]],
+          "the people gallery's --kinds: those kinds with every pose they use, one that holds nobody and one that is none told apart (%s)" % o["asked"])
     pg = o["pages"]
     check(all([i for a, b in p["pages"] for i in range(a, b)] == list(range(p["n"])) for p in pg) and all(p["w"] <= o["read"] and p["h"] <= o["read"] for p in pg if p["w"] < 3000)
           and [(p["across"], len(p["pages"])) for p in pg] == [(3, 1), (3, 5), (1, 1), (4, 2), (1, 3), (1, 0)],

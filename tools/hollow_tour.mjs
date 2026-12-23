@@ -4,13 +4,15 @@
 // hive's plan (GET /api/hollow/plan, admin-only with the session's key from the world's folder) and its devices (GET
 // /api/hollow/devices), and flies the camera (noclip, creative) through it shot by shot.
 //
-//   node tools/hollow_tour.mjs --data <dir> [--out <dir>] [--found medium:labor] [--found-here] [--hive <id>]
+//   node tools/hollow_tour.mjs --data <dir> [--out <dir>] [--found medium:labor] [--found-here] [--found-towns 8] [--hive <id>]
 //        [--only <groups|names>] [--weather clear|auto|rain|...] [--fps 6] [--seed 4242] [--compare <previous out>] [--keep]
-//        [--gpu auto|on|off] [--world HollowTour] [--port 8792] [--dry-run] [--review <tour.json>]
+//        [--gpu auto|on|off] [--world HollowTour] [--port 8792] [--width 1280] [--height 720] [--scale 1] [--dry-run]
+//        [--review <tour.json>] [--help]
 //
 // --data is required (the world is written there) and --out defaults to <data>/shots; both outside the repository (CLIENT
 // 10.1: one inside is refused with exit 2). --hive takes a hive the world already has (else the one founded, else the
-// world's first). --found <size>:<doctrine> founds one, "medium" or ":labor" leaves the other to the server's roll, a bare
+// world's first). --found <size>:<doctrine> founds one (beside the start's town, else beside the next ones: --found-towns of
+// them; --found-here: at the camera's own spot first), "medium" or ":labor" leaves the other to the server's roll, a bare
 // --found both; a word the server does not know is refused (exit 2) before anything runs. --gpu: auto (the default) runs the
 // browser on this machine's GPU when it gets one, else on SwiftShader; on, a GPU or nothing; off, SwiftShader (for
 // --compare against a software run's shots). Every shot asks for its hour and for the weather (clear unless --weather says
@@ -57,10 +59,8 @@ import { fileURLToPath } from 'node:url';
 import * as C from './hollow_shots_common.mjs';
 
 const TOOL = 'hollow_tour';
-const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
-  if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
-  return a;
-}, []));
+const { flags: args } = C.argsOf(TOOL, fileURLToPath(import.meta.url), ['data', 'out', 'found?', 'found-here!', 'found-towns', 'hive', 'only', 'weather', 'fps', 'seed', 'compare',
+  'keep!', 'gpu?', 'world', 'port', 'width', 'height', 'scale', 'dry-run!', 'review']);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------------------------------------------------------------------------------------------- the gates and the review
@@ -147,15 +147,15 @@ function reviewMd(tour) {
   if (tour.compare && tour.compare.length) R.push('', '## Changed since the earlier run (--compare)', '', ...tour.compare.map((f) => C.box(`${f}: look again`)));
   return R.join('\n') + '\n';
 }
-if (typeof args.review === 'string') C.reviewOnly(args.review, judge, reviewMd);
+if (args.review) C.reviewOnly(args.review, judge, reviewMd);
 
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
 // Everything this tool writes goes outside the repository (hollow_shots_common.mjs: this checkout, the main one, every
 // other worktree): the world (--data, required) and the shots (--out, default <data>/shots) - else exit 2 with a one-line
 // reason, before anything is written. --dry-run prints the paths and stops.
-if (typeof args.data !== 'string') C.refuse(TOOL, '--data <dir> is required (the world is written there; outside the repository)');
+if (!args.data) C.refuse(TOOL, '--data <dir> is required (the world is written there; outside the repository)');
 const data = path.resolve(args.data);
-const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(data, 'shots'));
+const out = path.resolve(args.out || path.join(data, 'shots'));
 C.guardPaths(TOOL, ROOT, [['data dir', data], ['out dir', out]]);
 const GPU = C.parseGpu(args.gpu);
 if (GPU.error) C.refuse(TOOL, GPU.error);
@@ -174,8 +174,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(args.port || 8792);
 const W = +(args.width || 1280), H = +(args.height || 720);
 const FPS = args.fps === undefined ? 6 : +args.fps;
-const WEATHER = typeof args.weather === 'string' ? args.weather : 'clear';
-const COMPARE = typeof args.compare === 'string' ? path.resolve(args.compare) : null;
+const WEATHER = args.weather || 'clear';
+const COMPARE = args.compare ? path.resolve(args.compare) : null;
 fs.mkdirSync(out, { recursive: true });
 const base = `http://127.0.0.1:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -375,7 +375,7 @@ async function main() {
   // ---- the hive: founded for the tour (size:doctrine) near the start, or the world's first
   const dbg = async () => (await apiGet('hollow/debug')).body || { hives: [] };
   let hive = null, found = null;
-  if (typeof args.hive === 'string') {
+  if (args.hive) {
     hive = (await dbg()).hives.find((h) => h.id === args.hive) || null;
     if (!hive) throw new Error('no hive ' + args.hive + ' in this world (it has: ' + (await dbg()).hives.map((h) => h.id).join(', ') + ')');
   } else if (FOUND) {
