@@ -55,7 +55,7 @@ ROW = dict(
               "bowl": ("count", 4.0, "orrery.bowl", [("disgust", 0.1, "that is my own blood, going round over my head")],
                        ("My blood went round over me in three rings of glass, and I lay under it and watched", -0.7, 0.8)),
               "flask": (None, 0.0, "orrery.flask", [("anger", 0.08, "it bottles me and puts me on a shelf")], None),
-              "home": (None, 0.0, "orrery.home", [("relief", 0.15, "it is giving it back")], None),
+              "home": (None, 0.0, "orrery.home", [("hope", 0.15, "it is giving it back")], None),
               "brake": (None, 0.0, "orrery.brake", [("fear", 0.1, "the rings screamed and stopped"), ("hope", 0.1, "something here can break")],
                         ("The rings over me screamed and stopped, and hung there crooked", 0.2, 0.6))},
           "will": {"struggle": "tense"}, "reads": {"tense": "the draw x (1 - 0.3 tense)"}, "bg": {"tense": 0.1},
