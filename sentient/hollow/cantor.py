@@ -673,9 +673,10 @@ def _pick_victim(H, t, lone=True, rnd=None):
 # hive into alloc's snapshot, adds the special allocations (5.7) as appointments, runs one decision and carries the
 # moves out - in the world an order for a Keeper (5.8), out of it a pending move through the background
 # (background.move, within background.io_moves: never an instant put) - then the missions (5.9).  Its own record is
-# hive["eco"]["cantor"] (saved, bounded): the last decision, the moves it made (mv: nid -> [clock, kind]), the asks
-# waiting (ask), the prep seats' next devices (after), the Hearts (heart), each woman's last draw (draw: nid -> clock),
-# the view of the last decision (view).
+# hive["eco"]["cantor"] (saved, bounded): the last decision, the moves it made (mv: nid -> [clock, kind]; a session
+# renewed where she is: [clock, kind, device]), the asks waiting (ask), the exits due and not made yet (due: nid ->
+# {t, why, kind}), the shift's moves waiting (shq), the prep seats' next devices (after), the Hearts (heart), each
+# woman's last draw (draw: nid -> clock), the view of the last decision (view).
 #
 # Rules that are this half's own (each written down where it is applied):
 #   * decisions per unit of time (WP-17's finding): every rate a decision rolls is a rate a clock second, scaled by the
@@ -685,7 +686,11 @@ def _pick_victim(H, t, lone=True, rnd=None):
 #     1 gh (a decision clock running at 1/1.2 of the game's), every unit in the world freezes 3 s, the Heart idles at
 #     flow 0.1 until a new heart beats - and the new heart is chosen at the next decision through the full gate only;
 #   * the Cantor's own session clock: a session's end is the framework's ah["end_t"] (F-1) when it is there, else her
-#     put time plus the kind's cap_h (the same rule F-1 states) - a session past its end is a finished one;
+#     put time plus the kind's cap_h (the same rule F-1 states) - a session past its end is a finished one; out of the
+#     world one that ends before the next decision too (snap["ahead"]: a hive nobody watches decides every 40 or 120 s,
+#     the restraints open 25 s past the end, audit F3) - her move lands at her end, never before it;
+#   * an exit that came due is kept until she has been moved (eco["cantor"]["due"]), and ends in a pen when every place
+#     it leads to is full: nobody is held past it because the hive is full (audit F1(2), H8);
 #   * the draw clock (audit D6): her med.draw_t, or the Cantor's own draw record of her (eco["cantor"]["draw"]: a move
 #     into or out of a draw kind and every decision that sees her in one), whichever is later - kept apart from its
 #     other moves (the next move of her never overwrites it) and dropped only when she leaves the hive, so a draw kind
@@ -706,6 +711,7 @@ IDLE_FLOW = 0.25                # a handover: the Heart idles on its own beat at
 HANDOVER_S = 60.0               # ... for this many clock s
 STOP_FLOW = 0.1                 # a heart cut down (or a handover overrun): this flow until a new heart beats
 HEART_LEAD_H = 1.0              # the next heart is chosen this long before the session cap
+PREP_H = 2.0                    # ... and keeps her prep seat at most this long (the Consoler's own cap: 5.7)
 GUARD_ALARM = 0.6               # a heart stop with the alarm at least this: a Sentinel is posted at the column
 STALE_H = 24.0                  # an order is stale after a game day ...
 STALE_PRIO_H = 2.0              # ... or after 2 gh at prio >= 2 (re-decided at the next decision)
@@ -777,11 +783,13 @@ def _cs(hive):
     cs = eco.get("cantor")
     if not isinstance(cs, dict):
         cs = eco["cantor"] = {}
-    for k in ("mv", "heart", "ask", "after", "view", "draw"):
+    for k in ("mv", "heart", "ask", "after", "view", "draw", "due"):
         if not isinstance(cs.get(k), dict):
             cs[k] = {}
     for did in [d for d, h in cs["heart"].items() if not isinstance(h, dict)]:
         cs["heart"].pop(did, None)                  # (a junk Heart entry in a saved record: read as none)
+    for nid in [n for n, a in cs["after"].items() if not isinstance(a, dict) or not isinstance(a.get("dev"), str)]:
+        cs["after"].pop(nid, None)                  # (a prep seat's next device that names none)
     for nid in [n for n, t in cs["draw"].items() if not isinstance(n, str) or _fnum(t) is None]:
         cs["draw"].pop(nid, None)
     if _fnum(cs.get("t")) is None:
@@ -789,6 +797,16 @@ def _cs(hive):
     if _fnum(cs.get("dc")) is None:
         cs["dc"] = 0.0
     return cs
+
+
+def _shift_rec(eco):
+    """The shift's record (eco["shift"]: n, t, cut, roster), a saved record's junk read as empty."""
+    sh = eco.get("shift")
+    if not isinstance(sh, dict):
+        sh = eco["shift"] = {"n": 0, "t": 0.0, "cut": False, "roster": {}}
+    if not isinstance(sh.get("roster"), dict):
+        sh["roster"] = {}
+    return sh
 
 
 def _rate_p(p, dt):
@@ -806,7 +824,8 @@ def _rng(hive, *salt):
 # ---------------------------------------------------------------------- the decision
 def decide_v2(H, hive, now, near=False):
     """One decision of the Cantor v2 (economy_minds.md 5): the stumble's cadence, the orders' housekeeping, the Hearts,
-    the snapshot, the shift change, the special allocations, alloc.allocate, the moves carried out, the missions."""
+    the snapshot, the shift change, the special allocations, alloc.allocate, the moves carried out, what could not be
+    made yet kept for the next one (the shift's waiting list, the exits due), the missions."""
     from . import alloc as A
     eco = hive["eco"]
     cs = _cs(hive)
@@ -843,12 +862,15 @@ def decide_v2(H, hive, now, near=False):
     try:
         snap = snapshot(H, hive, now, cs)
         snap["dt"] = dt                                 # (the roll clauses' chances over the time since the last)
+        snap["ahead"] = _ahead(H, hive, now)            # (out of the world: a session that ends before the next one)
         _hearts_seen(H, hive, cs, snap, now)
         _shift(H, hive, cs, snap, now, rng)
         D = A._Decision(snap, now, rng)                # (read once: the special allocations and the allocation)
         snap["appointments"] = specials(snap, cs, now, rng, D=D)
         moves = A.allocate(snap, now, rng, D=D)
-        _carry_out(H, hive, cs, snap, moves, now)
+        moved = _carry_out(H, hive, cs, snap, moves, now)
+        _shift_left(cs, D, moved)
+        _dues(cs, D, now)
         cs["view"] = A.view(snap, moves)
         cs["view"]["t"] = round(now, 1)
     except Exception:
@@ -858,6 +880,38 @@ def decide_v2(H, hive, now, near=False):
     except Exception:
         errors.report("the Cantor v2: missions", who=hive.get("id"))
     return snap
+
+
+def _ahead(H, hive, now):
+    """Clock s until the hive's next decision, at the cadence its tier is run at (background.CANTOR_AT; a stumbling
+    Choir's: 5.7)."""
+    from . import background as BG
+    try:
+        t = float(BG.CANTOR_AT[BG.tier(H, hive)])
+    except Exception:
+        t = V2_STEP
+    return max(t, V2_STEP * STUMBLE_X) if now < _fnum(hive["eco"].get("stumble_t"), -1e18) else t
+
+
+def _dues(cs, D, now):
+    """The exits due, kept until they are made (eco["cantor"]["due"]: nid -> {"t": since, "why", "kind"}): an exit rule
+    that held for a woman at work stays due while she is at that kind, whatever her readings do before a mover or a
+    place is free (the longest due is served first) - and while she waits in a pen for the recovery she is owed
+    (alloc._still_owed).  Seen anywhere else, it is done with."""
+    due = cs["due"]
+    kinds = D.plan.kinds
+    asked = {e[1]: (e[3], e[4]) for e in D.exits if isinstance(e[1], str)}
+    for nid in list(due):
+        c, d = D.by_nid.get(nid), due[nid]
+        at = c.get("kind") if c is not None else None
+        if c is None or not isinstance(d, dict) or not (at == d.get("kind") if at is not None else
+                                                        nid in asked and asked[nid][0] == d.get("why")):
+            due.pop(nid, None)
+    for nid, (why, c) in asked.items():
+        kd = kinds.get(c.get("kind"))
+        if kd is not None and kd.work and any(why == w for _, _, w in kd.exit_rules) \
+                and (due.get(nid) or {}).get("why") != why:
+            due[nid] = {"t": round(now, 1), "why": why, "kind": kd.key}
 
 
 def _housekeep(H, hive, cs, now):
@@ -874,10 +928,13 @@ def _housekeep(H, hive, cs, now):
     if isinstance(notes, dict):
         for nid in [n for n in notes if not keep(n)]:
             notes.pop(nid, None)
-    for key in ("mv", "ask", "after", "draw"):
+    for key in ("mv", "ask", "after", "draw", "due"):
         rec = cs[key]
         for nid in [n for n in rec if not keep(n)]:
             rec.pop(nid, None)
+    for nid in [n for n, v in cs["mv"].items() if not (isinstance(v, (list, tuple)) and len(v) > 1
+                                                       and _fnum(v[0]) is not None and isinstance(v[1], str))]:
+        cs["mv"].pop(nid, None)                     # (a move that names no time or no kind: junk in a save)
     from . import alloc as A
     for nid in [n for n, t in cs["draw"].items() if now - _fnum(t, now) > (A.DRAW_GAP_H + 1.0) * GAME_HOUR]:
         cs["draw"].pop(nid, None)                   # (a draw over a day ago bars nothing any more)
@@ -939,7 +996,7 @@ def _devices_snap(H, hive):
 
 def _standing(H, hive, to=None):
     """{nid: prio} of the moves already standing - the orders for Keepers and the background's pending moves.  to: a
-    dict filled with {nid: the device the highest of them goes to}."""
+    dict filled with {nid: the highest of them, its record}."""
     out = {}
     for lst in (hive.get("orders"), hive.get("moves")):
         for o in lst if isinstance(lst, list) else ():
@@ -948,8 +1005,47 @@ def _standing(H, hive, to=None):
                 if p > out.get(o["id"], -1.0):
                     out[o["id"]] = p
                     if to is not None:
-                        to[o["id"]] = o.get("to") if isinstance(o.get("to"), str) else None
+                        to[o["id"]] = o
     return out
+
+
+def _stands(hive, o, now):
+    """What alloc reads of the move standing for her (o, its record): the device it goes to, why, and whether she has her
+    place there already - the slot kept for her (a pending move), or a Keeper on the order this moment."""
+    from . import background as BG
+    to = o.get("to") if isinstance(o.get("to"), str) else None
+    dev, slot = (hive.get("devices") or {}).get(to), o.get("slot")
+    held = bool(o.get("by")) and now - _fnum(o.get("bt"), -1e18) < 90.0
+    if not held and dev is not None and isinstance(slot, int):
+        held = BG.reserved(dev, slot) == o.get("id")
+    return {"appt_to": to, "appt_why": o.get("why") if isinstance(o.get("why"), str) else None, "appt_held": held}
+
+
+def _pens_snap(hive):
+    """alloc's list of pens: id, deck, the room left (who is in it and who is on her way there counted) and whether its
+    deck has power - a dark deck is nowhere to send anyone (D3)."""
+    from . import pen_room
+    going = {}
+    for lst in (hive.get("orders"), hive.get("moves")):
+        for o in lst if isinstance(lst, list) else ():
+            to = o.get("to") if isinstance(o, dict) else None
+            if isinstance(to, str) and to.startswith("pen:"):
+                going[to] = going.get(to, 0) + 1
+    out = []
+    for pen in hive.get("pens") or ():
+        if isinstance(pen, dict) and pen.get("id") is not None:
+            room = pen_room(pen) - len(pen.get("occ") or ()) - going.get("pen:%s" % pen["id"], 0)
+            out.append({"id": pen["id"], "deck": KS.deck_index(pen) + 1, "free": max(0, room),
+                        "lit": not _deck_failed(hive, pen)})
+    return out
+
+
+def _injured(med):
+    """Has she a broken bone that does not hold yet (the breaks labour raises: WP-28's med["inj"], read through its
+    dev_cradle.breaks where that is there)?  The rosters drop her until it does (5.6)."""
+    from . import dev_cradle
+    fn = getattr(dev_cradle, "breaks", None)
+    return bool(fn(med)) if callable(fn) else False
 
 
 def _session_end(kd, since, ah, tk):
@@ -965,8 +1061,8 @@ def _session_end(kd, since, ah, tk):
 
 
 def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, standing_to=None):
-    """One woman as alloc reads her (alloc.py's snapshot contract; appt_p / appt_to: the priority and the device of
-    the move standing for her)."""
+    """One woman as alloc reads her (alloc.py's snapshot contract; appt_p, appt_to, appt_why, appt_held: the priority of
+    the move standing for her, the device it goes to, why, and whether her place there is hers already)."""
     mgr = H.s.npcs
     n = mgr.active.get(nid)
     tk = sm.get("taken") or {}
@@ -979,11 +1075,13 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
     kd = plan.kinds.get(kind) if kind is not None else None
     mv = cs["mv"].get(nid)
     mv_t = _fnum(mv[0]) if isinstance(mv, (list, tuple)) and mv else None
-    mv_k = mv[1] if isinstance(mv, (list, tuple)) and len(mv) > 1 else None
+    mv_k = mv[1] if isinstance(mv, (list, tuple)) and len(mv) > 1 and isinstance(mv[1], str) else None
     taken_t = _fnum(tk.get("t"), now)
     since = _fnum((ah or {}).get("t")) if world else None
     if since is None:
         since = mv_t if (mv_t is not None and mv_k == kind) else taken_t
+    elif mv_t is not None and mv_t > since and dev is not None and list(mv[1:3]) == [kind, dev.get("id")]:
+        since = mv_t                                    # (her session renewed where she is: it began then)
     # the draw clock (D6): her stamp (med.draw_t) or the Cantor's own record of her last draw (cs["draw"]: kept apart
     # from its other moves - the next move of her never overwrites it - and dropped only when she leaves the hive),
     # whichever is later.  The record is the Cantor's move of her into a draw kind (_carry_out) and every decision
@@ -1007,6 +1105,11 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
          "held_h": max(0.0, (now - taken_t) / GAME_HOUR), "moved_t": mv_t,      # (the Cantor's own moves only)
          "ties": ((sm.get("soc") or {}).get("ties") if isinstance(sm.get("soc"), dict) else None),
          "kin": [k for k in (sm.get("kin_held") or ()) if isinstance(k, str)]}
+    if _injured(med):
+        c["injured"] = True
+    due = cs["due"].get(nid)
+    if isinstance(due, dict):
+        c["due"] = due                                  # (her exit came due before and could not be made: it stands)
     hush = _fnum(med.get("hush"), 0.0)
     c["call"] = bool(world and hush >= HUSH_CALL and med.get("calls"))
     if dev is not None:
@@ -1046,8 +1149,29 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
         c["appt"] = True                                # (a move stands: no need moves her; only a higher prio)
         c["appt_p"] = standing[nid]
         if standing_to and standing_to.get(nid) is not None:
-            c["appt_to"] = standing_to[nid]
+            c.update(_stands(hive, standing_to[nid], now))
     return c
+
+
+def _prep_seats(hive, cs):
+    """The women waiting at a prep seat for a Heart (5.7: its `next`), a Heart that still beats or can."""
+    devs = hive.get("devices") or {}
+    return {h["next"] for did, h in cs["heart"].items()
+            if isinstance(h.get("next"), str) and did in devs and not devs[did].get("broken")}
+
+
+def _roster_of(roster, n):
+    """{nid: (kind, "work" | "sleep" | "off")} at shift n (5.6: group n % 3 works, the one before it sleeps)."""
+    out = {}
+    for k, gs in roster.items() if isinstance(roster, dict) else ():
+        if not isinstance(gs, (list, tuple)) or len(gs) != 3:
+            continue
+        for i, g in enumerate(gs):
+            grp = "work" if i == n % 3 else "sleep" if i == (n - 1) % 3 else "off"
+            for nid in g if isinstance(g, (list, tuple)) else ():
+                if isinstance(nid, str):
+                    out[nid] = (k, grp)
+    return out
 
 
 def _scope(hive, opened=None):
@@ -1102,17 +1226,9 @@ def _snapshot(H, hive, now, cs=None):
     held, pens = _place_of(hive)
     standing_to = {}
     standing = _standing(H, hive, standing_to)
-    sh = eco.get("shift") if isinstance(eco.get("shift"), dict) else {}
-    n_sh = A.shift_n(now)
-    roster_of = {}
-    for k, gs in (sh.get("roster") or {}).items():
-        if not isinstance(gs, (list, tuple)) or len(gs) != 3:
-            continue
-        for i, g in enumerate(gs):
-            grp = "work" if i == n_sh % 3 else "sleep" if i == (n_sh - 1) % 3 else "off"
-            for nid in g if isinstance(g, (list, tuple)) else ():
-                if isinstance(nid, str):
-                    roster_of[nid] = (k, grp)
+    sh = _shift_rec(eco)
+    roster_of = _roster_of(sh["roster"], A.shift_n(now))
+    preps, calm = _prep_seats(hive, cs), A.role(plan, "calm")
     cands = []
     for nid in list(hive.get("captives") or ()):
         sm = mgr.index.get(nid)
@@ -1124,7 +1240,10 @@ def _snapshot(H, hive, now, cs=None):
         if sm.get("state") == "capsule":
             continue
         try:
-            cands.append(_cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, standing_to))
+            c = _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, standing_to)
+            if nid in preps and c.get("kind") in calm and now - _fnum(c.get("since"), now) < PREP_H * GAME_HOUR:
+                c["prep"] = True                        # (the next Heart at her prep seat: she keeps it until fetched)
+            cands.append(c)
         except Exception:
             errors.report("the Cantor v2: reading a woman", who=nid)
     devs = _devices_snap(H, hive)
@@ -1146,10 +1265,10 @@ def _snapshot(H, hive, now, cs=None):
     except Exception:
         bg = A.IO_MOVES
     snap = {"now": now, "doctrine": hive.get("doctrine"), "size": hive.get("size"), "cands": cands, "devices": devs,
-            "levels": levels, "needs": needs,
+            "pens": _pens_snap(hive), "levels": levels, "needs": needs,
             "movers": A.movers({"world": keepers, "calls": calls, "bg": bg}),
             "tags": dict(eco.get("sab") or {}), "care_critical": ECO.care_critical(hive, now),
-            "shift": {"n": sh.get("n"), "cut": bool(sh.get("cut")), "roster": dict(sh.get("roster") or {})},
+            "shift": {"n": sh.get("n"), "cut": bool(sh.get("cut")), "roster": dict(sh["roster"])},
             "study": dict(eco.get("study") or {}), "hive": hive, "stale_alloc": bool(eco.get("stale_alloc")),
             "orders": list(hive.get("orders") or ())}
     return snap
@@ -1465,7 +1584,8 @@ def _plan_after(D, snap, cs, now):
                 cs["after"].pop(nid, None)              # (her device would refuse her - full, her gate - or never
                 continue                                #  took her: the plan lapses, her own exits take her on)
             a["n"] = tries + 1
-            out.append({"nid": nid, "dev": dev["id"], "why": a.get("why") or "after", "prio": 2})
+            why = a.get("why") if isinstance(a.get("why"), str) else None
+            out.append({"nid": nid, "dev": dev["id"], "why": why or "after", "prio": 2})
     return out
 
 
@@ -1641,88 +1761,57 @@ def _plan_carousel(D, snap, cs, now):
 
 # ---------------------------------------------------------------------- the shift change (5.6)
 def _shift(H, hive, cs, snap, now, rng):
-    """At a shift change (and with the rosters running: a Somnarium built, its clock not cut) the roster's orders
-    are posted (alloc.rosters) - the women it moves leave this decision's needs; the roster is kept in eco["shift"].
-    Out of the world a roster's move is a pending move made only within the background's budget (background.io_moves:
-    WP-17's routed rule): the ones past it wait in eco["cantor"]["shq"] and are posted at the next decisions of the
-    same shift as the budget allows.  The places and the movers the shift's moves take leave the decision's
-    allocation (snap["devices"], snap["movers"])."""
+    """At a shift change (with the rosters running: a Somnarium built, its clock not cut) the new roster (alloc.rosters)
+    is kept in eco["shift"] and its moves join the shift's waiting list, eco["cantor"]["shq"]: {"n", "q": [[nid, kind,
+    why, fallback kinds]], "pairs": {nid: her partner}, "pool": [the women taken from the pool]}.  alloc.allocate serves
+    the list at this decision and at every one after it (snap["shift_wait"], alloc._waiting): behind the exits and the
+    appointments, before the needs, within the movers' budget (out of the world background.io_moves: WP-17's routed
+    rule), each woman looked at again as she is by then.  A "to work" entry ends with its shift; a "to sleep" one stays
+    until she is off the line - a whole shift passed over is no reason to leave her there."""
     from . import alloc as A
-    eco = hive["eco"]
-    sh = eco.setdefault("shift", {"n": 0, "t": 0.0, "cut": False, "roster": {}})
+    sh = _shift_rec(hive["eco"])
     n = A.shift_n(now)
     if not A.rosters_run(snap):
         sh["n"] = n
         cs.pop("shq", None)
         return
-    if sh.get("n") == n and sh.get("roster"):
-        _shift_wait(H, hive, cs, snap, now, rng, n)
-        return
-    ro = A.rosters(snap, rng, now)
-    sh["n"], sh["t"], sh["roster"] = n, round(now, 1), ro.get("roster") or {}
-    _shift_post(H, hive, cs, snap, list(ro.get("moves") or ()), now)
-    wait = [[m.nid, m.kind, m.why, [k for k in (m.fb or ()) if isinstance(k, str)]] for m in ro.get("wait") or ()]
-    if wait:
-        cs["shq"] = {"n": n, "q": wait}
+    if sh.get("n") != n or not sh["roster"]:
+        ro = A.rosters(snap, rng, now)
+        sh["n"], sh["t"], sh["roster"] = n, round(now, 1), ro.get("roster") or {}
+        q = [[m.nid, m.kind, m.why, [k for k in (m.fb or ()) if isinstance(k, str)]]
+             for m in list(ro.get("moves") or ()) + list(ro.get("wait") or ())]
+        listed = {e[0] for e in q}
+        of = _roster_of(sh["roster"], n)
+        late = [e for e in _shift_q(cs) if e[2] == "to sleep" and e[0] not in listed
+                and (of.get(e[0]) or (None, None))[1] != "work"]
+        cs["shq"] = {"n": n, "q": late + q, "pairs": dict(ro.get("pairs") or {}), "pool": list(ro.get("pool") or ())}
+        for c in snap["cands"]:                         # (this decision reads the new roster: a woman waiting for her
+            c.pop("roster", None)                       #  seat is no need's)
+            c.pop("group", None)
+            if c.get("nid") in of:
+                c["roster"], c["group"] = of[c["nid"]]
+        snap["shift"] = {"n": n, "cut": bool(sh.get("cut")), "roster": dict(sh["roster"])}
+    if _shift_q(cs):
+        snap["shift_wait"] = cs["shq"]
     else:
         cs.pop("shq", None)
-    snap["shift"] = {"n": n, "cut": bool(sh.get("cut")), "roster": dict(sh["roster"])}
 
 
-def _shift_post(H, hive, cs, snap, moves, now):
-    """The shift's moves carried out; the women moved, the places they take and the movers they spend leave the
-    snapshot this decision allocates from."""
-    moved = _carry_out(H, hive, cs, snap, moves, now)
-    if not moved:
-        return moved
-    snap["cands"] = [c for c in snap["cands"] if c.get("nid") not in moved]
-    by_id = {d.get("id"): d for d in snap.get("devices") or () if isinstance(d, dict)}
-    mv = snap.get("movers") if isinstance(snap.get("movers"), dict) else {}
-    for m in moves:
-        if m.nid not in moved:
-            continue
-        d = by_id.get(m.dest)
-        if d is not None:
-            d["free"] = max(0, int(_fnum(d.get("free"), 0.0)) - 1)
-        if m.via in mv:
-            mv[m.via] = max(0, int(_fnum(mv[m.via], 0.0)) - 1)
-    return moved
+def _shift_q(cs):
+    """The entries of the shift's waiting list ([nid, kind, why, fallback kinds]), a saved record's junk left out."""
+    q = cs["shq"].get("q") if isinstance(cs.get("shq"), dict) else None
+    return [e for e in q if isinstance(e, (list, tuple)) and len(e) == 4 and all(isinstance(x, str) for x in e[:3])] \
+        if isinstance(q, (list, tuple)) else []
 
 
-def _shift_wait(H, hive, cs, snap, now, rng, n):
-    """The shift's out-of-world moves that waited for the background: posted within this decision's budget (each to
-    a free place of its kind, her deck first); one that came into the world goes as a Keeper's order; one already
-    there, moved, gone or with a move standing is dropped; the rest wait on.  The queue ends with its shift."""
-    from . import alloc as A
-    q = cs.get("shq")
-    if not isinstance(q, dict) or q.get("n") != n or not isinstance(q.get("q"), list) or not q["q"]:
-        cs.pop("shq", None)
+def _shift_left(cs, D, moved):
+    """The shift's waiting list after a decision: whoever was moved (by it or by anything else) and whoever's entry is
+    over (alloc: gone, off the line, no longer fit for it) leaves it; the rest wait on."""
+    if not isinstance(cs.get("shq"), dict):
         return
-    mv = snap.get("movers") if isinstance(snap.get("movers"), dict) else {}
-    D = A._Decision(snap, now, rng)
-    bg = int(_fnum(mv.get("bg"), 0.0))
-    keep, moves = [], []
-    for e in q["q"]:
-        if not (isinstance(e, (list, tuple)) and len(e) == 4 and isinstance(e[0], str) and isinstance(e[1], str)):
-            continue
-        nid, kind, why, fb = e[0], e[1], e[2] if isinstance(e[2], str) else "to work", e[3]
-        c = D.by_nid.get(nid)
-        if c is None or c.get("appt") or c.get("kind") == kind or not target_ok(c.get("sex"), c.get("age")):
-            continue
-        world = bool(c.get("world"))
-        if not world and len([m for m in moves if m.via == "bg"]) >= bg:
-            keep.append(e)
-            continue
-        dest = D.place(c, kind)
-        if dest is None:
-            keep.append(e)                              # (no free place of its kind yet: it waits)
-            continue
-        moves.append(A.Move(nid, dest, kind, why, 2, tuple(k for k in fb if isinstance(k, str)),
-                            "world" if world else "bg", None))
-    if moves:
-        _shift_post(H, hive, cs, snap, moves, now)
-    if keep:
-        q["q"] = keep
+    left = [list(e) for e in _shift_q(cs) if e[0] not in moved and e[0] not in D.shift_over]
+    if left:
+        cs["shq"]["q"] = left
     else:
         cs.pop("shq", None)
 
@@ -1745,11 +1834,12 @@ def order(hive, o):
 
 
 def _carry_out(H, hive, cs, snap, moves, now):
-    """The moves of a decision carried out: a renewal in place (no mover) restarts her session where she is; in the
-    world an order for a Keeper (5.8: prio, fb, after, call); out of it a pending move through the background
-    (background.move: its ETA the legs' time, the slot reserved - never an instant put); a woman the hive may not keep
-    ("not ours": target_ok failed - the framework's G4 makes it unreachable) is let go.  The appointments' `after`
-    rides on the order and is remembered for the prep seat.  Returns the nids moved."""
+    """The moves of a decision carried out: a renewal in place (no mover) restarts her session where she is, her clock
+    with it; in the world an order for a Keeper (5.8: prio, fb, after, call); out of it a pending move through the
+    background (background.move: its ETA the legs' time, the slot reserved - never an instant put), landing no sooner
+    than the end of a session planned ahead (_lands_from); a pen (alloc.PEN) likewise (_to_pen); a woman the hive may
+    not keep ("not ours": target_ok failed - the framework's G4 makes it unreachable) is let go.  The appointments'
+    `after` rides on the order and is remembered for the prep seat.  Returns the nids moved."""
     from . import background as BG
     from . import alloc as A
     mgr = H.s.npcs
@@ -1771,14 +1861,18 @@ def _carry_out(H, hive, cs, snap, moves, now):
                     moved.add(nid)
                 continue
             if m.via is None and m.dest == c.get("dev"):
-                cs["mv"][nid] = [round(now, 1), m.kind]          # (her session renewed where she is)
+                cs["mv"][nid] = [round(now, 1), m.kind, m.dest]  # (her session renewed where she is)
+                _renewed(H, hive, nid, m.dest)
                 if m.kind in plan.kinds and plan.kinds[m.kind].draw:
                     cs["draw"][nid] = round(max(now, _fnum(cs["draw"].get(nid), now)), 1)
                 moved.add(nid)
                 continue
             ap = apps.get((nid, m.why)) or {}
             fb = [k for k in (m.fb or ()) if isinstance(k, str)]
-            if nid in mgr.active:
+            if m.kind == A.PEN and nid not in mgr.active:
+                got = _to_pen(H, hive, nid, m, now)
+                ok = isinstance(got, dict)
+            elif nid in mgr.active:
                 o = {"id": nid, "to": m.dest, "why": m.why, "t": round(now, 1), "prio": int(m.prio), "fb": fb,
                      "after": ap.get("after"), "call": (c.get("hall") or "call") if m.via == "calls" else None,
                      "legs": None}
@@ -1789,6 +1883,8 @@ def _carry_out(H, hive, cs, snap, moves, now):
             else:
                 got = BG.move(H, hive, nid, m.dest, why=m.why, prio=int(m.prio), fb=fb, now=now, end_t=m.end_t)
                 ok = isinstance(got, dict) and "eta" in got
+                if ok:
+                    _lands_from(got, _ends_ahead(c, m, now, bool(ap)))
             if ok:
                 t = _fnum(got.get("eta"), now) if isinstance(got, dict) else now
                 cs["mv"][nid] = [round(t, 1), m.kind]
@@ -1798,9 +1894,9 @@ def _carry_out(H, hive, cs, snap, moves, now):
                     # (D6: her draw clock - moved into a draw kind, or out of one: there until the move lands)
                     cs["draw"][nid] = round(max(t, _fnum(cs["draw"].get(nid), t)), 1)
                 if c.get("kind") in plan.hearts and isinstance(c.get("dev"), str):
-                    # (the Heart's woman moved out by the Cantor itself - a handover, her exit, the floor's ask, her
-                    #  session's end: an arranged departure, never a heart stop; 5.7's stop is for a cut it did not
-                    #  order - the player's release, a rescue, the floor's hard mark)
+                    # (the Cantor's own order to lead the Heart's woman out - a handover, her exit, the floor's ask,
+                    #  her session's end - stands since now.  It is no handover yet: that is the hive's own hand
+                    #  leading her away, _hearts_seen and the Heart's on_free; whoever else takes her first stops it)
                     cs["heart"].setdefault(c["dev"], {})["released"] = round(now, 1)
                 if ap.get("after"):
                     cs["after"][nid] = {"dev": ap["after"], "why": "after", "t": round(now, 1)}
@@ -1810,6 +1906,53 @@ def _carry_out(H, hive, cs, snap, moves, now):
         except Exception:
             errors.report("the Cantor v2: carrying out a move", who=nid)
     return moved
+
+
+def _ends_ahead(c, m, now, booked=False):
+    """The end of a session that was still running when her move was planned (alloc's look-ahead: out of the world a
+    session that ends before the next decision is planned for at this one), for the moves that wait for it - to rest, to
+    a need, to an appointment or a shift, a handover; None for whatever takes her out of it at once (an exit rule, the
+    floor, an answer, the shift's end)."""
+    end = _fnum(c.get("end_t"))
+    if c.get("st") != "sess" or end is None or end <= now or c.get("failing"):
+        return None
+    why = m.why if isinstance(m.why, str) else ""
+    return end if booked or why in ("done", "to work", "handover") or why.startswith("need:") else None
+
+
+def _lands_from(mv, t):
+    """A pending move begun later, so that it lands at t and no sooner (its legs with it): she is at work until then."""
+    late = 0.0 if t is None else t - _fnum(mv.get("eta"), t)
+    if late <= 0:
+        return
+    mv["eta"] = round(mv["eta"] + late, 1)
+    for lg in mv.get("legs") or ():
+        for k in ("t0", "t1"):
+            lg[k] = round(_fnum(lg.get(k), 0.0) + late, 1)
+
+
+def _to_pen(H, hive, nid, m, now):
+    """Out of the world, a woman to a pen: a pending move by the legs of the way there where the background makes one
+    (background.to_pen: WP-30's), else an order the hive's background carries out at its next beat
+    (alien_mind._bg_orders).  Returns the move, the order, or a refusal."""
+    from . import background as BG
+    fn = getattr(BG, "to_pen", None)
+    if callable(fn):
+        return fn(H, hive, nid, why=m.why, prio=int(m.prio), now=now)
+    BG.cancel(H, hive, nid)                             # (her pending move of a lower prio, if she has one)
+    return order(hive, {"id": nid, "to": m.dest, "why": m.why, "t": round(now, 1), "prio": int(m.prio), "fb": []})
+
+
+def _renewed(H, hive, nid, dev_id):
+    """Her session renewed where she is: her clock runs afresh (Devices.new_session, F-1: her end was the old session's,
+    and half a game hour past it the restraints open, audit F3)."""
+    fn = getattr(H.devices, "new_session", None)
+    dev = (hive.get("devices") or {}).get(dev_id)
+    if not callable(fn) or dev is None or nid not in (dev.get("occ") or ()):
+        return
+    n = H.s.npcs.active.get(nid)
+    med = n.d.get("med") if n is not None else (H.s.npcs.index.get(nid) or {}).get("med")
+    fn(hive, dev, dev["occ"].index(nid), med)
 
 
 # ---------------------------------------------------------------------- orders kept (5.8) and asks
@@ -1858,7 +2001,9 @@ def ask_v2(H, hive, dev, nid, why="failing"):
     """The framework asks (a v2 hive): the vital floor ("failing", "failing:<vital>") - a prio-3 move at once to the
     recovery kinds treating her worst vital (alloc.place_one over the hive's devices, her deck first), as the order
     or pending move the mover needs; anything else ("done": her session's end, F-1) is remembered for the next
-    decision.  Asked again while it lasts: a standing prio-3 order or move for it is kept, never replaced."""
+    decision.  Asked again while it lasts: a standing prio-3 order or move that leads her to that care is kept (and kept
+    fresh); one that does not - the Heart's, a dark deck's, to a cradle that broke or filled - is replaced
+    (alloc.care_stands: the rule the exits hold to)."""
     from . import alloc as A
     cs = _cs(hive)
     if not isinstance(nid, str):
@@ -1867,21 +2012,25 @@ def ask_v2(H, hive, dev, nid, why="failing"):
     if not why.startswith("failing"):
         cs["ask"][nid] = why
         return True
-    standing = _standing(H, hive).get(nid)
-    if standing is not None and standing >= 3:
-        for o in hive.get("orders") or ():
-            if isinstance(o, dict) and o.get("id") == nid:
-                o["t"] = round(H.now(), 1)
-        return True
     now = H.now()
-    snap = snapshot(H, hive, now, cs)
-    c = next((x for x in snap["cands"] if x.get("nid") == nid), None)
-    if c is None:
-        return False
     vital = why.split(":", 1)[1] if ":" in why else None
     if vital is None:
         v = failing(H, nid)
         vital = v if isinstance(v, str) else None
+    stand = {}
+    if _standing(H, hive, stand).get(nid, -1.0) >= 3:
+        o = _stands(hive, stand[nid], now)
+        dev = (hive.get("devices") or {}).get(o["appt_to"])
+        row = _devices_snap(H, dict(hive, devices={dev["id"]: dev}))[0] if dev is not None else None
+        if A.care_stands(o, row, A.plan_of(None).care_for(vital)):
+            for o in hive.get("orders") or ():
+                if isinstance(o, dict) and o.get("id") == nid:
+                    o["t"] = round(now, 1)
+            return True
+    snap = snapshot(H, hive, now, cs)
+    c = next((x for x in snap["cands"] if x.get("nid") == nid), None)
+    if c is None:
+        return False
     mv = A.place_one(snap, c, "failing" + (":" + vital if vital else ""), now=now)
     if mv is None:
         cs["ask"][nid] = why
@@ -1975,8 +2124,10 @@ def cross_check(H, hive, dev, colluders, now=None, rng=None):
 
 # ---------------------------------------------------------------------- the Heart (5.7 with F1(3))
 def _hearts_seen(H, hive, cs, snap, now):
-    """Each heart device's occupant against the last decision's: gone without a handover arranged -> heart_stop (the
-    player's release, a rescue, the floor's hard mark); a new heart in -> the stop and the handover end."""
+    """Each heart device's occupant against the last decision's: led out by the hive itself, as the Cantor ordered - a
+    handover (_led_out); gone in any other way -> heart_stop (the player's release, a rescue, a power cut, the floor's
+    hard mark - an order of the Cantor's standing for her makes none of them a handover); a new heart in -> the stop and
+    the handover end."""
     from . import alloc as A
     plan = A.plan_of(None)
     standing = {c.get("nid") for c in (snap or {}).get("cands") or () if isinstance(c, dict) and c.get("appt")}
@@ -1997,14 +2148,28 @@ def _hearts_seen(H, hive, cs, snap, now):
                 h.pop("released", None)                 # (her arranged departure lapsed - she is still the Heart)
             h["occ"] = occ
             continue
-        if was and not h.get("released"):
+        if was and not _led_out(H, h, was):
             heart_stop(H, hive, dev, was, why="cut", now=now)
-        elif was and h.get("released"):
+        elif was:
             if _fnum(h.get("handover_t")) is None or _fnum(h.get("handover_t")) < _fnum(h.get("released"), now):
                 h["handover_t"] = round(now, 1)         # (first seen empty after the handover's release)
             _stamp_handover(dev, h["handover_t"])
         h["occ"] = None
         h.pop("released", None)
+
+
+def _led_out(H, h, nid):
+    """Did the hive lead the Heart's woman out, as the Cantor ordered?  h["released"] says only that its order stands
+    since then: she was led out when the Heart itself reported it (heart_released), or when the hive has her now - on a
+    lead, in another place or a pen of its own (the index's stage: a Keeper's fetch, a pending move landed).  Loose, or
+    not the hive's any more: another hand was quicker."""
+    rel = _fnum(h.get("released"))
+    if rel is None:
+        return False
+    if _fnum(h.get("handover_t"), -1e18) >= rel:
+        return True
+    tk = (H.s.npcs.index.get(nid) or {}).get("taken")
+    return isinstance(tk, dict) and tk.get("stage") not in (None, "loose")
 
 
 def _stamp_handover(dev, t):
@@ -2069,13 +2234,13 @@ def heart_stop(H, hive, dev, nid=None, why="cut", now=None):
 
 def heart_flow(hive, dev, now):
     """The flow an empty Heart gives on its own (5.7; the Heart's device - D1.1 - reads it): IDLE_FLOW within
-    HANDOVER_S of a handover's release, STOP_FLOW after a stop or an overrun handover until a new heart beats; None
-    while a woman is in it (her own beat) or for a heart that never beat."""
+    HANDOVER_S of a handover (heart_released: an order that only stands is none), STOP_FLOW after a stop or an overrun
+    handover until a new heart beats; None while a woman is in it (her own beat) or for a heart that never beat."""
     if not _v2(hive) or not isinstance(dev, dict) or any(dev.get("occ") or ()):
         return None
     h = (_cs(hive)["heart"]).get(dev.get("id")) or {}
     now = _fnum(now, 0.0)
-    ht = _fnum(h.get("handover_t"), _fnum(h.get("released")))
+    ht = _fnum(h.get("handover_t"))
     if ht is not None and now - ht <= HANDOVER_S:
         return IDLE_FLOW
     if ht is not None or _fnum(h.get("stop_t")) is not None:
@@ -2381,11 +2546,14 @@ def _missions_v2(H, hive, cs, now, rng, dt, snap=None):
     for m in list(ms):
         if m.get("state") != "wait":
             continue
-        if _depart(H, hive, m, now):
+        unit = m.get("unit")
+        lives = isinstance(unit, str) and bool((H.s.npcs.index.get(unit) or {}).get("alive"))
+        if lives and _depart(H, hive, m, now):
             _go(H, hive, m, now)
-        elif now >= _fnum(m.get("until"), now):
+        elif not lives or now >= _fnum(m.get("until"), now):
             _bait_back(H, hive, m, coins=True)          # (a lure that never left: its bait and coins kept)
-            ms.remove(m)                                # (no dose within the day: the hive is patient)
+            ms.remove(m)                                # (its unit died waiting: nobody goes, no dose is spent; or no
+            #                                              dose within the day: the hive is patient)
     mv2["serum_need"] = 1.0 if any(m.get("state") == "wait" for m in ms) else 0.0
     if len(ms) >= MISSIONS_MAX.get(hive.get("size"), 3):
         return
