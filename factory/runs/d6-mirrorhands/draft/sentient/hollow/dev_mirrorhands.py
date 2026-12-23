@@ -228,7 +228,7 @@ class MirrorHands(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         p = self._mine(H, hive, dev, slot, n.id)
         out = n.body.unconscious or n.body.collapsed
-        spoil = KS.will(ah, "spoil", SPOIL_BG)
+        spoil = clamp(f_(ah.get("spoil", 0.0)))              # (her will; out of the world: SPOIL_BG, in bg)
         p["fid"] = 1.0 - SPOIL_K * spoil
         med = med_of(n)
         h, med["strain"], _ = run_on(p, f_(med.get("strain")), now - dtc, now, 0.0 if out else self.effort(hive, dev))
@@ -468,9 +468,10 @@ class MirrorHands(Kind):
     def scores(self, c, d, cm, now):
         worn = c["strain"] / STOP
         rest = bool(c["st"].get("rest"))
-        out = {"perform": 0.45 + 0.25 * c["disciplined"] + 0.15 * c["calm"] + 0.1 * c["shy"],
-               "spoil": 0.6 * d["resist"] + 0.3 * c["proud"] + 0.1 * c["intellectual"],
-               "tire": 0.7 * worn + 0.6 * c["tired"] - 0.15,
+        slack = (1.0 - c["will"]) * (1.0 - c["disciplined"])         # (little to hold her hands up with: they slow sooner)
+        out = {"perform": 0.45 - 0.15 * slack + 0.25 * c["disciplined"] + 0.15 * c["calm"] + 0.1 * c["shy"],
+               "spoil": 0.6 * d["resist"] + 0.3 * c["proud"] + 0.1 * c["intellectual"] - 0.1,
+               "tire": 0.7 * worn + 0.6 * c["tired"] + 0.55 * slack - 0.15,
                "watch": 0.2 + d["watch"] + 0.25 * c["curious"] + (0.35 if rest else 0.0)}
         if rest:                                        # (nothing in her hands: nothing to do well, or badly)
             out["perform"] -= 0.6
