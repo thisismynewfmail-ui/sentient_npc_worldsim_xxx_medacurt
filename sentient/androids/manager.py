@@ -69,6 +69,8 @@ class AndroidManager:
         self.places = Places(self)            # what each place they keep has in it, and how it stands
         from .wits import Wits
         self.wits = Wits(self)                # ... and what they make of what they did not expect
+        from .devices import Devices
+        self.devices = Devices(self)          # what the machines do, each with the mind that is in it
         session.chunk_hooks.append(self.on_chunk)
 
     # ------------------------------------------------------------------ small helpers
@@ -978,7 +980,8 @@ class AndroidManager:
                 self.menu.refresh()
             except Exception:
                 errors.report("androids: the open window")
-        for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now))):
+        for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
+                         ("what the machines do by themselves", lambda: self.devices.step(dt, now))):
             try:
                 fn()
             except Exception:
@@ -1196,10 +1199,25 @@ class AndroidManager:
             n.look = ("yaw", n.yaw + self.rng.uniform(-0.9, 0.9))
         n.look_t = now
 
-    PITCH = {"head_sign": (9.0, 22.0), "head_jukebox": (24.0, 60.0), "head_vendor": (18.0, 45.0), "head_turnstile": (10.0, 30.0)}
+    PITCH = {"head_sign": (9.0, 22.0), "head_jukebox": (24.0, 60.0), "head_vendor": (18.0, 45.0), "head_turnstile": (10.0, 30.0), "head_teller": (12.0, 30.0), "head_arcade": (14.0, 36.0), "head_striker": (12.0, 28.0),
+             "head_beer": (20.0, 50.0), "head_press": (18.0, 44.0), "head_cradle": (30.0, 70.0), "head_vane": (30.0, 80.0)}
     MOUNT_KEY = {"head_lamp": "lamp", "cortex_terminal": "terminal", "cortex_server": "terminal", "head_turnstile": "gate", "head_intercom": "gate",
                  "head_jukebox": "jukebox", "head_scarecrow": "scarecrow", "head_plinth": "trophy", "head_harness": "trophy", "head_vendor": "vendor",
                  "head_sign": "vendor", "android_rack": "rack"}
+
+    def _mount_key(self, m):
+        return "m_" + m if "m_" + m in X.L else self.MOUNT_KEY.get(m, "greet_mount")
+
+    def _mount_kw(self, n, m):
+        if m == "head_clock":
+            from .devices import hour_words
+            h = hour_words(self.mgr.hour())
+            return {"hour": h, "Hour": h[:1].upper() + h[1:]}
+        if m == "head_vane":
+            from .devices import way
+            w = self.s.weather.sample(n.pos[0], n.pos[2])["wind"]
+            return {"wind": way(-w[0], -w[1])}
+        return {}
 
     def _chatter(self, n, now, blind):
         """What it says of its own accord, and how long until the next time it might (seconds)."""
@@ -1228,8 +1246,8 @@ class AndroidManager:
                 n.look = ("ent", pc["id"])
                 who = mgr.name_of(pc["id"]) if n.mind.rel.get(pc["id"], {}).get("familiarity", 0) > 0.15 else "you"
                 if at:
-                    key = "shelf" if at["m"] == "android_rack" and n.ad.get("role") == "sale" else self.MOUNT_KEY.get(at["m"], "greet_mount")
-                    AP.say(mgr, n, key if rng.random() < 0.7 else "greet_mount", 0.9, who=who, place=KIND_NAME.get(at["m"], "machine").lower())
+                    key = "shelf" if at["m"] == "android_rack" and n.ad.get("role") == "sale" else self._mount_key(at["m"])
+                    AP.say(mgr, n, key if rng.random() < 0.7 else "greet_mount", 0.9, who=who, place=KIND_NAME.get(at["m"], "machine").lower(), **self._mount_kw(n, at["m"]))
                     if at["m"] in ("head_turnstile", "head_intercom"):
                         self._log_visitor(at, pc, now)
                 else:
@@ -1237,7 +1255,7 @@ class AndroidManager:
                 return rng.uniform(7.0, 18.0) / talky
         if at and at["m"] in self.PITCH and near:
             lo, hi = self.PITCH[at["m"]]
-            AP.say(mgr, n, self.MOUNT_KEY[at["m"]], 0.8, place=KIND_NAME.get(at["m"], "machine").lower())
+            AP.say(mgr, n, self._mount_key(at["m"]), 0.8, place=KIND_NAME.get(at["m"], "machine").lower(), **self._mount_kw(n, at["m"]))
             if at["m"] == "head_jukebox":
                 self.menu.sing(n, None)
             return rng.uniform(lo, hi) / talky

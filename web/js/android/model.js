@@ -31,7 +31,10 @@ import { dress } from './clothes.js';
 const SIDE = { l_arm: -1, l_leg: -1, r_arm: 1, r_leg: 1 };
 // how far a head in a machine can turn and nod: [side to side, up, down]
 const TURN = { android_rack: [0.5, 0.2, 0.3], cortex_terminal: [0.6, 0.2, 0.4], cortex_server: [0.2, 0.05, 0.1], head_lamp: [1.1, 0.1, 0.75], head_harness: [0, 0, 0], head_plinth: [0.8, 0.25, 0.4], head_sign: [0.7, 0.2, 0.4],
-  head_turnstile: [1.2, 0.2, 0.4], head_vendor: [0.5, 0.15, 0.3], head_jukebox: [0.7, 0.2, 0.35], head_scarecrow: [0.4, 0.1, 0.3], head_intercom: [0.35, 0.1, 0.3] };
+  head_turnstile: [1.2, 0.2, 0.4], head_vendor: [0.5, 0.15, 0.3], head_jukebox: [0.7, 0.2, 0.35], head_scarecrow: [0.4, 0.1, 0.3], head_intercom: [0.35, 0.1, 0.3],
+  head_clock: [0.35, 0.1, 0.35], head_mirror: [0.8, 0.2, 0.35], head_teller: [0.7, 0.2, 0.45], head_press: [0.8, 0.2, 0.4], head_vane: [0.5, 0.1, 0.5], head_siren: [0.9, 0.15, 0.4], head_switch: [0.6, 0.15, 0.4], head_examiner: [0.7, 0.2, 0.55], head_safe: [0.25, 0.08, 0.15],
+  head_mender: [0.9, 0.2, 0.5], head_appraiser: [0.6, 0.15, 0.45], head_tutor: [1.0, 0.2, 0.4], head_confessor: [0.4, 0.1, 0.35], head_organ: [0.6, 0.35, 0.3], head_arcade: [0.5, 0.15, 0.35], head_striker: [0.5, 0.35, 0.3], head_fountain: [0.12, 0.05, 0.1], head_boiler: [0.3, 0.1, 0.2],
+  head_cradle: [0.7, 0.1, 0.75], head_chess: [0.6, 0.15, 0.6], head_tank: [0.8, 0.25, 0.3], head_planter: [0.7, 0.2, 0.35], head_hatstand: [0.9, 0.2, 0.5], head_beer: [0.8, 0.2, 0.45], head_toaster: [0.4, 0.15, 0.35], head_range: [0.8, 0.2, 0.6] };
 
 // ------------------------------------------------------------------------------------------------- parts, made once
 const cache = new Map();
@@ -291,7 +294,11 @@ export class AndroidModel extends HumanModel {
     j.neck.rotation.set(0, 0, 0); j.head.rotation.set(-this.headPitch, this.headYaw, (tm ? Math.sin(this.t * 0.6) * 0.015 : 0));
     j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.chest.rotation.set(0, 0, 0);
     // ---- how it lies
-    if (ad.m || ad.car) { root.quaternion.identity(); root.position.set(0, 0, 0); j.hips.position.set(0, 0, 0); this.q = null; }
+    if (ad.m || ad.car) {
+      root.quaternion.identity(); root.position.set(0, 0, 0); j.hips.position.set(0, 0, 0); this.q = null;
+      // (hit up the rail of a high striker: up, a moment at the top, the bell or no bell, and down again)
+      if (this.up) { const u = this.up, a = (u.t += dt) / 0.5, top = u.h; if (u.t > 2.2) this.up = null; else { const k = a < 1 ? 1 - (1 - a) ** 2 : 0, f = Math.max(0, u.t - 0.62), y = a < 1 ? top * k : top - 4.9 * f * f, b2 = y < 0 ? Math.abs(Math.sin((u.t - 0.62 - Math.sqrt(top / 4.9)) * 13)) * 0.1 * Math.exp(-(u.t - 0.62) * 1.6) : y; root.position.y = b2; j.head.rotation.x += a < 1 ? 0.2 * (1 - a) : -0.25 * clamp(f * 3) * (y > 0 ? 1 : 0); } }
+    }
     else {
       const yaw = s.yaw || 0, r = ad.r || [0, 0];
       if (bust) j.hips.position.set(0, 0.9, 0); else j.hips.position.set(0, 0, 0);

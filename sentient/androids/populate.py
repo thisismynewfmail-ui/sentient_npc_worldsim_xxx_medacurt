@@ -261,6 +261,11 @@ class Town:
         d["job"] = None
         return d
 
+    def whose(self, kind):
+        """What sort of head one of the newer machines has got hold of.  (A nandroid's is worth more as a nandroid: there are fewer.)"""
+        c = (MC.DEVICES.get(kind) or {}).get("cls")
+        return _wpick(self.rng, {k: w * {"nandroid": 0.48, "basic": 1.15}.get(k, 1.0) for k, w in c.items()}) if c else None
+
     def machines(self):
         """The cradles the rooms were built with: somebody in most of them."""
         rng = self.rng
@@ -274,7 +279,7 @@ class Town:
                 if rng.random() < 0.82:
                     # (a plinth holds what is worth looking at: a nandroid, a Unit Zero; a songbox somebody who can sing)
                     cls = _wpick(rng, {"nandroid": 4, "basic": 5, "fembot": 2, "labor": 2}) if k == "head_plinth" else \
-                        _wpick(rng, {"nandroid": 3, "fembot": 6, "basic": 3}) if k == "head_jukebox" else None
+                        _wpick(rng, {"nandroid": 3, "fembot": 6, "basic": 3}) if k == "head_jukebox" else self.whose(k)
                     d = self.machine_head(k, c, f, own, cls=cls)
                     self.put(d, MC.neck(k, c, f), MC.yaw_of(f))
                     self.m.fix[c] = {"k": k, "f": f, "aid": d["id"], "own": own}
@@ -286,15 +291,19 @@ class Town:
         rng = self.rng
         if self.size < 1 or not self.es:
             return
-        k = int(round((0.4 + 1.5 * self.size) * self.lvl * (1.5 - self.wealth * 0.8) * rng.uniform(0.6, 1.2)))
+        k = int(round((0.5 + 2.0 * self.size) * self.lvl * (1.5 - self.wealth * 0.8) * rng.uniform(0.6, 1.2)))
         cold = 1.35 - self.wealth
         for _ in range(k):
-            kind = _wpick(rng, {"head_lamp": 5.0, "head_sign": 2.2, "head_turnstile": 1.4, "head_vendor": 1.4, "head_harness": 1.1 * cold})
+            kind = _wpick(rng, dict({"head_lamp": 5.0, "head_sign": 2.2, "head_turnstile": 1.4, "head_vendor": 1.4, "head_harness": 1.1 * cold}, **{q: d["street"] * (cold if q == "head_striker" else 1.0) for q, d in MC.DEVICES.items() if d["street"]}))
             es = None
             if kind == "head_sign":
                 es = [e for e in self.es if e.get("store")]
             elif kind == "head_turnstile":
                 es = [e for e in self.es if e.get("kind") in ("townhall", "guardhouse", "museum", "exchange", "factory", "bank") or e.get("arch") in ("rail_station", "prison")]
+            elif kind == "head_siren":
+                es = [e for e in self.es if e.get("kind") in ("townhall", "guardhouse") or e.get("arch") in ("rail_station", "prison", "fire_station")]
+            elif kind in ("head_striker", "head_teller"):
+                es = [e for e in self.es if e.get("store") in ("tavern", "arcade", "coffee_shop", "eatery", "music_hall")]
             elif kind == "head_harness":
                 es = [e for e in self.es if e.get("store") in ("tavern", "pawnshop", "gunsmith", "android_recycler", "machine_shop")]
             e = rng.choice(es) if es else rng.choice(self.es)
@@ -302,11 +311,11 @@ class Town:
             if not sp:
                 continue
             own = (e.get("owner") if kind in ("head_sign", "head_vendor", "head_harness") else None) or "town:%s" % self.t["id"]
-            posts = 2 if kind == "head_lamp" else 1 if kind == "head_harness" else 0
+            posts = 2 if kind in ("head_lamp", "head_vane") else 1 if kind in ("head_harness", "head_siren") else 0
             if kind == "head_harness":
                 kind = "head_lamp" if rng.random() < 0.3 else "head_scarecrow" if self.wealth < 0.2 and rng.random() < 0.3 else "head_turnstile"
                 posts = 2 if kind == "head_lamp" else 0
-            d = self.machine_head(kind, None, sp[3], own)
+            d = self.machine_head(kind, None, sp[3], own, cls=self.whose(kind))
             pos = [sp[0] + 0.5, sp[1] + posts + MC.KINDS[kind]["at"][1], sp[2] + 0.5]
             self.put(d, pos, MC.yaw_of(sp[3]))
             self.m._plant({"x": int(sp[0]), "z": int(sp[2]), "lvl": int(sp[1]), "k": kind, "f": sp[3], "aid": d["id"], "own": own, "posts": posts})

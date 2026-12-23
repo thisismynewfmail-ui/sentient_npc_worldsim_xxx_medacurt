@@ -9,15 +9,19 @@ knows what a persona lattice fetches - and it remembers all four.
   Upright    a head on the ground picked up and set down the right way up, somewhere it can see
   KickHead   a head on the ground, and nobody looking
   Scavenge   a head (or a limb) into the sack, and off to the recycler's
+  Use        a machine with somebody in it, used for what it is for: they drink from it, confess to it, lose a coin to it, hit it up
+             its pole - because they are thirsty, or grieving, or bored (devices.wants); and there are two of them there while they do
 """
 import math
 import random
 
 from ..ai import actions as A
 from ..core.rng import hash64
+from ..world import blocks as B
 from . import HEAD, PART, is_android
 from . import machines as MC
 from . import persona as AP
+from .devices import PUBLIC
 
 SAY = {
     "warm": {
@@ -335,13 +339,157 @@ class Scavenge(A.Action):
         super().stop(n, ctx)
 
 
+# to a machine: what one says to whoever is in it ...
+TO_IT = {
+    "warm": {"any": ["Good morning. How are you keeping in there?", "Hello, {who}. Me again.", "Is this a bad time?", "Would you mind?", "Thank you, {who}. You're very good."],
+             "head_fountain": ["Sorry about this. I'll be quick.", "I'll shut my eyes, if you like."], "head_striker": ["I'm not going to hit it. I only came to say hello.", "Does it hurt? ...I'll hit it gently."],
+             "head_tank": ["Hello, you. Which one's the Admiral?"], "head_confessor": ["Are you there? ...Of course you are."], "head_beer": ["Usual, please, {who}. And whatever oil you're having."],
+             "head_toaster": ["Morning, {who}. One, if it's no trouble."], "head_boiler": ["Oh, bless you. Is it awful in there?"], "head_hatstand": ["That one suits you."], "head_planter": ["Oh, you've come out beautifully."]},
+    "curious": {"any": ["Does it - do you - mind?", "Is it always the same one in here?", "Which bit do I talk to?", "Go on, then. Show me."],
+                "head_teller": ["How does it know? How do you know?"], "head_chess": ["They say nobody's beaten it. They say somebody did, once."], "head_tank": ["Can it breathe? Does it have to?"], "head_organ": ["Is it the pipes or is it you?"]},
+    "cold": {"any": ["Come on, come on.", "Is this thing on?", "Just do it. Don't talk.", "It takes your money and it looks at you."],
+             "head_fountain": ["I'm not putting my mouth near that. ...Oh, all right."], "head_striker": ["Watch this. WATCH this.", "Keep your chin up! Ha!"], "head_beer": ["Less chat, more beer."], "head_toaster": ["Oi. Toaster. Ha!"],
+             "head_mirror": ["I didn't ask for an opinion."], "head_boiler": ["At least it's good for something."], "head_tank": ["Ugly fish, that one."], "head_confessor": ["It's only a machine. That's why I can tell it."]},
+}
+# ... and what one is doing while it does what it does
+WAY = {"head_fountain": ("drink", None, 3.4), "head_vendor": ("reach", None, 3.0), "head_beer": ("drink", None, 6.0), "head_range": ("eat", None, 5.0), "head_toaster": ("eat", None, 4.0), "head_mirror": ("dress", None, 5.0), "head_mender": ("idle", None, 5.0),
+       "head_examiner": ("idle", None, 5.0), "head_confessor": ("kneel", None, 8.0), "head_tutor": ("read", None, 7.0), "head_organ": ("pray", None, 7.0), "head_clock": ("look_around", None, 2.4), "head_teller": ("look_down", None, 5.0),
+       "head_arcade": ("work", None, 5.0), "head_striker": ("hammer", "iron_hammer", 3.4), "head_chess": ("look_down", None, 9.0), "head_jukebox": ("dance", None, 7.0), "head_tank": ("look_down", None, 5.0), "head_press": ("reach", None, 3.0),
+       "head_planter": ("look_down", None, 3.4), "head_boiler": ("warm_hands", None, 12.0)}
+
+
+@A.register
+class Use(A.Action):
+    """Up to a machine that is somebody, and what it is for."""
+    name = "android_use"
+    label = "at a machine"
+    group = "leisure"
+
+    def start(self, n, ctx):
+        self.tid, self.cell = self.kw.get("target"), tuple(self.kw["cell"])
+        o = ctx.active.get(self.tid)
+        if o is None or not o.ad.get("at"):
+            return False
+        self.k = o.ad["at"]["m"]
+        self.label = "at the " + MC.KINDS[self.k]["label"]
+        self.said = self.served = False
+        now = ctx.now()
+        n.use_off, n.use_t = None, now + random.uniform(60.0, 150.0)
+        n.d.setdefault("used", {})[o.id] = round(now, 1)
+        dx, dz = B.DIRS[int(o.ad["at"]["f"]) & 3]
+        x, y, z = self.cell
+        from ..ai import nav
+        g = nav.nearest_standable(ctx.world, x + dx, y, z + dz, 1)
+        if g is None:
+            return False
+        return self.go(n, ctx, g, near=0.7, max_nodes=2600)
+
+    def step(self, n, ctx, dt):
+        o = ctx.active.get(self.tid)
+        at = o.ad.get("at") if o is not None else None
+        if o is None or not at or tuple(at["p"]) != self.cell or o.body.unconscious:
+            return "done"                                     # (they have been taken out of it, or have gone out)
+        if self.phase == "go":
+            r = self.move(n, ctx, dt)
+            n.anim = "walk" if self.mover is not None else "idle"
+            if r == "stuck":
+                return "fail"
+            if r == "arrived":
+                self.phase = "do"
+                # somebody is at it already: wait one's turn, or don't
+                if any(q is not n and q.d.get("activity") == self.label and math.dist(q.pos, o.pos) < 1.9 for q in ctx.active.values()):
+                    return "fail"
+            return "run"
+        self.t += dt
+        n.vel[0] = n.vel[2] = 0.0
+        n.look = ("ent", o.id)
+        n.yaw = math.atan2(-(o.pos[0] - n.pos[0]), -(o.pos[2] - n.pos[2]))
+        anim, held, secs = WAY.get(self.k, ("idle", None, 4.0))
+        if not self.said and self.t > 0.4:
+            self.said = True
+            if random.random() < 0.62:
+                p = TO_IT[tone(n, regard(n))]
+                ctx.say(n, random.choice(p.get(self.k) or p["any"]).replace("{who}", o.d["first"]))
+            o.look = ("ent", n.id)
+        if self.t > 1.5:
+            n.anim = anim
+            if held and not n.held:
+                n.held = held
+        else:
+            n.anim = "idle"
+        if not self.served and self.t > 2.2:
+            self.served = True
+            ctx.s.androids.devices.serve(n, o, ctx.now())
+        return "done" if self.t > 2.2 + secs else "run"
+
+    def stop(self, n, ctx):
+        n.held = None
+        super().stop(n, ctx)
+
+
+PRIVATE = ("house", "manor", "apartment", "palace")
+
+
+def m_kind(ctx, c):
+    f = ctx.s.androids.fix.get(tuple(c))
+    return MC.KINDS.get(f["k"]) if f and f.get("aid") else None
+
+
+def machine_near(ctx, n, now, far=22.0, least=0.12):
+    """(how much, the machine's cell, who is in it): what is near enough, that they may walk up to, and has what they want."""
+    m = ctx.s.androids
+    best = None
+    seen = n.d.setdefault("used", {})
+    if len(seen) > 20:
+        for k in sorted(seen, key=seen.get)[:10]:
+            seen.pop(k, None)
+    for c, f in m.fix.items():
+        k = f.get("k")
+        if k not in PUBLIC or not f.get("aid"):
+            continue
+        d = math.dist((c[0] + 0.5, c[1], c[2] + 0.5), n.pos)
+        if d > far or abs(c[1] - n.pos[1]) > 6 or now - seen.get(f["aid"], -1e9) < 260.0:
+            continue
+        o = ctx.active.get(f["aid"])
+        if o is None or o.body.unconscious or not o.ad.get("at"):
+            continue
+        w = m.devices.wants(n, k, now)
+        if w < least:
+            continue
+        e = ctx.s.townreg.building_at(c[0], c[2])
+        if e is not None and e.get("kind") in PRIVATE and (n.d.get("home") or {}).get("key") != e["key"]:
+            continue                                          # (in somebody else's house)
+        rel = n.mind.rel.get(o.id)
+        w += 0.12 * (rel or {}).get("like", 0.0) + min(0.12, 0.02 * f.get("regulars", {}).get(n.id, 0)) - d * 0.006
+        if best is None or w > best[0]:
+            best = (w, c, o)
+    return best
+
+
 def candidates(br, ctx, n, out, add, sch):
     """What an android in sight moves somebody to do, if anything - now and then, not every time one goes by."""
     now = ctx.now()
-    if n.sleeping or n.d.get("captive", {}).get("b", 0) > 0.3 or now < getattr(n, "andr_t", 0.0) or n.d.get("party"):
+    if n.sleeping or n.d.get("captive", {}).get("b", 0) > 0.3 or n.d.get("party"):
         return
     fear = n.mind.emotions.get("fear", 0.0)
     if fear > 0.5:
+        return
+    off = getattr(n, "use_off", None)                         # (what they have a mind to: for half a minute, whatever comes up first)
+    if off and (now > off[3] or off[2] not in ctx.active):
+        off = n.use_off = None
+    if getattr(n, "use_t", None) is None:
+        n.use_t = now + random.uniform(3.0, 60.0)
+    elif off is None and now >= n.use_t and n.age >= 5 and not n.d.get("species"):
+        n.use_t = now + random.uniform(14.0, 34.0)
+        busy = bool(sch.get("working"))
+        got = machine_near(ctx, n, now, 7.0 if busy else 24.0, 0.45 if busy else 0.12)
+        if got:
+            off = n.use_off = (got[0], got[1], got[2].id, now + 30.0)
+    if off:
+        k = (m_kind(ctx, off[1]) or {}).get("label")
+        if k:
+            add(0.44 + 0.85 * off[0], Use, "There's the %s" % k.lower(), target=off[2], cell=off[1])
+    if now < getattr(n, "andr_t", 0.0):
         return
     seen = [pc for pc in n.percepts if pc.get("android") and pc["dist"] < 10.0 and not pc.get("held_by")]
     if not seen:
@@ -393,4 +541,4 @@ def _recycler(ctx, n):
     return None
 
 
-__all__ = ["regard", "Notice", "Upright", "KickHead", "Scavenge", "candidates", "PART", "is_android"]
+__all__ = ["regard", "Notice", "Upright", "KickHead", "Scavenge", "Use", "machine_near", "candidates", "PART", "is_android"]

@@ -453,6 +453,8 @@ from .duty_lines import DUTY as _DUTY, WHY                                # noqa
 L.update(_DUTY)
 from .bond_lines import BOND as _BOND                                    # noqa: E402  (... about being somebody's, and what they are used for)
 L.update(_BOND)
+from .device_lines import DEVICE as _DEVICE                              # noqa: E402  (... and as the machines they are made into)
+L.update(_DEVICE)
 
 
 def voice(n):
@@ -489,6 +491,16 @@ def pick(rng, n, key, **kw):
         return line.format_map(f)
     except (ValueError, IndexError, KeyError):
         return line
+
+
+def bubbles(rng, text):
+    """From inside a tank (or round a pipe): words that go up in a string and break."""
+    out = []
+    for w in text.split(" "):
+        out.append(w)
+        if len(w) > 2 and rng.random() < 0.14 and "lub" not in w:
+            out.append(rng.choice(("blub", "- blup -", "glb")))
+    return " ".join(out)
 
 
 def garble(rng, text, k):

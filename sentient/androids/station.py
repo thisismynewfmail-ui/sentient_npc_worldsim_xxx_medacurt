@@ -109,6 +109,11 @@ USES = {
 }
 
 
+from .device_table import DEVICES as _DEVICES                                       # noqa: E402  (the second lot of machines says it for itself)
+for _k, _d in _DEVICES.items():
+    USES["m:" + _k] = use(("an " if _d["label"][0] in "AEIOU" else "a ") + _d["label"].lower(), _d["fit"], **_d["use"])
+
+
 def add(key, label, fit=(), **m):
     """Another way of using one (machines, chassis and rigs put theirs here as they are defined)."""
     USES[key] = use(label, fit, **m)

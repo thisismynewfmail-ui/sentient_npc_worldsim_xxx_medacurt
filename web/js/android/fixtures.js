@@ -96,7 +96,7 @@ export class Fixtures {
         const sky = f.light[0] * (0.12 + day * 0.98), blk = f.light[1], torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0, L = clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.2);
         // (a street lamp is on when it is dark; a machine with nobody in it has its lights low)
         const on = !f.on ? 0 : f.kind === 'head_lamp' ? (f.occ ? clamp(1.15 - sky * 1.1, 0.12, 1) : 0.1) : this.at[f.kind] && !f.occ ? 0.45 : 1;
-        s.v.step(dt, { light: L, torch, on }); if (s.head) { s.head.model.setLight(L, torch); if (f.d < 24) s.head.update(dt); }
+        const oc = f.kind === 'head_vane' && f.occ && this.game.entities && this.game.entities.map.get(f.occ); s.v.step(dt, { light: L, torch, on, wind: oc && oc.last ? (oc.last.yaw || 0) - s.g.rotation.y : undefined }); if (s.head) { s.head.model.setLight(L, torch); if (f.d < 24) s.head.update(dt); }
       } catch (e) { this._fail(f.kind, e); if (f.vis) this._drop(f); f.far = 0; this.map.delete(f.key); }
     }
   }

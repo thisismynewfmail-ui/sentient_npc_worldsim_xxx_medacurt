@@ -21,6 +21,7 @@ Fields of a kind:
 from ..core.rng import clamp
 from ..world import blocks as B
 from . import catalog as K
+from .device_table import DEVICES
 
 KINDS = {
     "android_rack": dict(label="Head Rack", at=(0.0, 0.32, 0.0), grief=0.5, wired=True, heat=0.0, strap="clamp",
@@ -60,6 +61,8 @@ KINDS = {
                           words="a door's intercom: you say who it is",
                           feel="You know everybody's knock. Nobody has ever let you in."),
 }
+for _k, _d in DEVICES.items():                          # the second lot: device_table.py
+    KINDS[_k] = dict(label=_d["label"], at=_d["at"], grief=0.5, wired=_d["wired"], heat=_d["heat"], strap=_d["strap"], light=_d["light"], words=_d["words"], feel=_d["feel"])
 ORDER = tuple(KINDS)
 
 # what a machine does, and what it says on its button (the browser's android window shows them: manager.menu)
@@ -75,6 +78,7 @@ FUNCTIONS = {
     "head_scarecrow": (("seen", "Ask what it has seen"),),
     "head_intercom": (("log", "Ask who has called"),),
 }
+FUNCTIONS.update({_k: _d["fn"] for _k, _d in DEVICES.items()})
 BLOCK = {}                 # kind -> block id
 KIND_OF = {}               # block id -> kind
 for _k in KINDS:
@@ -84,7 +88,10 @@ for _k in KINDS:
 
 
 def tile(kind, facing=2, own=None):
-    return {"type": "amount", "k": kind, "occ": None, "look": None, "name": None, "f": int(facing) & 3, "own": own, "on": True}
+    t = {"type": "amount", "k": kind, "occ": None, "look": None, "name": None, "f": int(facing) & 3, "own": own, "on": True}
+    if kind in BLOCK and B.CONTAINER[BLOCK[kind]]:
+        t["inv"] = [None] * B.CONTAINER[BLOCK[kind]]          # (a strongbox: what is behind it)
+    return t
 
 
 def right_of(f):
@@ -117,7 +124,12 @@ def skill(kind, n):
             "head_jukebox": tp.get("musicality", .5), "head_plinth": tp.get("intellect", .5) * 0.5 + tp.get("humor", .4) * 0.5,
             "head_sign": tp.get("extraversion", .5), "head_vendor": tp.get("agreeableness", .5), "head_turnstile": tp.get("conscientiousness", .5),
             "head_lamp": tp.get("conscientiousness", .5), "head_scarecrow": tp.get("aggression", .3) * 0.5 + tp.get("conscientiousness", .5) * 0.5}
-    return clamp((0.25 + 0.75 * base.get(kind, .5)) * (0.55 + 0.45 * q) * clear)
+    more = (DEVICES.get(kind) or {}).get("trait") or {}
+    if more:
+        base[kind] = sum(tp.get(t, .5) * w for t, w in more.items()) / sum(more.values())
+    from . import station as ST
+    v = ST.felt(n, "m:" + kind)[0]                            # (glad of it, or sick of it: it is in the work)
+    return clamp((0.25 + 0.75 * base.get(kind, .5)) * (0.55 + 0.45 * q) * clear * (1.0 + 0.16 * v))
 
 
 def client():
@@ -126,4 +138,4 @@ def client():
              "fn": [[a, b] for a, b in FUNCTIONS.get(k, ())]} for k, d in KINDS.items()]
 
 
-__all__ = ["KINDS", "ORDER", "FUNCTIONS", "BLOCK", "KIND_OF", "tile", "neck", "yaw_of", "skill", "client", "right_of", "K"]
+__all__ = ["KINDS", "DEVICES", "ORDER", "FUNCTIONS", "BLOCK", "KIND_OF", "tile", "neck", "yaw_of", "skill", "client", "right_of", "K"]

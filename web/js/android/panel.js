@@ -255,8 +255,8 @@ export class AndroidWindow {
 
   _acts(st) {
     const b = clear(this.acts), by = { main: [], use: [], tend: [], plain: [], take: [] }, sure = (st.begged || []).includes('take');
-    for (const [k, words, kind] of st.acts || []) (by[kind] || by.plain).push([k, words]);
-    const btn = ([k, w], cls, i) => h('button', { class: 'btn ' + cls, onclick: () => this.act(k, w) }, ic(i || ICON[k] || 'gear'), w);
+    for (const [k, words, kind, ask] of st.acts || []) (by[kind] || by.plain).push([k, words, ask]);
+    const btn = ([k, w, ask], cls, i) => h('button', { class: 'btn ' + cls, onclick: () => this.act(k, w, ask) }, ic(i || ICON[k] || 'gear'), w);
     for (const a of by.main) b.appendChild(btn(a, a[0] === 'pickup' || a[0] === 'putdown' ? 'primary' : ''));
     for (const [k, w] of by.take) b.appendChild(btn([k, sure ? 'Take it anyway' : w], 'danger' + (sure ? ' armed' : '')));
     for (const a of by.use) b.appendChild(btn(a, 'on small', 'gear'));
@@ -266,14 +266,14 @@ export class AndroidWindow {
     if (!st.thing && !st.carried) b.appendChild(h('button', { class: 'btn small', onclick: () => this.game.link.send({ t: 'npc_inspect', id: this.id }) }, ic('inspect'), 'Inspect'));
   }
 
-  act(k, words) {
-    if (k === 'use:find') { this._askFor(words, 'Whose name?', (t) => this.op('use:find', { text: t })); return; }
+  act(k, words, ask) {
+    if (ask) { this._askFor(words, ask, (t) => this.op(k, { text: t })); return; }          // (it wants telling something first: whose name, what to print)
     this.op(k); if (this.game.audio && this.game.audio.click) this.game.audio.click();
   }
   _askFor(label, hint, fn) {
     const i = h('input', { type: 'text', placeholder: hint, style: { flex: 1 } }), go = () => { const v = i.value.trim(); clear(this.ask); if (v) fn(v); };
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); e.stopPropagation(); });
-    clear(this.ask).appendChild(h('div', { class: 'row' }, h('span', {}, label), i, h('button', { class: 'btn small primary', onclick: go }, 'Ask'))); setTimeout(() => i.focus(), 20);
+    clear(this.ask).appendChild(h('div', { class: 'row' }, h('span', {}, label), i, h('button', { class: 'btn small primary', onclick: go }, 'Go on'))); setTimeout(() => i.focus(), 20);
   }
 
   // what it is here, what it is to do now - and what it makes of each of those; whose it is, and how it stands with that

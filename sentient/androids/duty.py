@@ -113,6 +113,22 @@ def carrying(n):
     return [(i, it) for i, it in enumerate(n.inv.slots) if it and it.get("pl")]
 
 
+def beside(w, q, n, r=2):
+    """Where one stands to get at a cell: near it, on the floor one is on sooner than up on top of the thing.  None: nowhere."""
+    best, fy = None, int(math.floor(n.pos[1] + 0.05))
+    for dy in (0, -1, 1, -2, 2, -3, 3):
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                if not dx and not dz and dy >= 0:
+                    continue
+                ok = nav.node_ok(w, q[0] + dx, q[1] + dy, q[2] + dz)
+                if ok and ok[1] >= nav.STAND_H:
+                    d = dx * dx + dz * dz + dy * dy * 0.6 + abs(q[1] + dy - fy) * 2.5
+                    if best is None or d < best[0]:
+                        best = (d, (q[0] + dx, q[1] + dy, q[2] + dz))
+    return best[1] if best else None
+
+
 def armful(n):
     """How many things it can take at once."""
     h = n.body.hands()
@@ -1213,7 +1229,7 @@ def _hole(n, ctx, pl, now):
     if best is None:
         return None
     _, q, h, sid = best
-    g = nav.nearest_standable(w, q[0], q[1], q[2], 2)
+    g = beside(w, q, n)
     if g is None or abs(g[1] - q[1]) > 3:
         pl.bad[sid] = now + 300.0
         return None
@@ -1359,7 +1375,7 @@ def _foreign(n, ctx, pl, now):
     if best is None:
         return None
     _, q, h, sid = best
-    g = nav.nearest_standable(w, q[0], q[1], q[2], 2)
+    g = beside(w, q, n)
     if g is None or abs(g[1] - q[1]) > 3:
         pl.bad[sid] = now + 300.0
         return None

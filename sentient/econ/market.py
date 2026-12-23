@@ -103,9 +103,11 @@ STORE_GOODS = {
     # the androids (sentient/androids): what keeps one going, and the machines a head can be put into (the units themselves, their parts
     # and the mending of them: androids/works.py, its own window at the desk and the cradle)
     "android_factory": ["power_cell", "power_cell", "coolant", "shell_polish", "servo_core", "b:charge_dock", "b:android_rack", "b:cortex_terminal",
-                        "b:head_plinth", "b:head_jukebox", "wire", "gear"],
+                        "b:head_plinth", "b:head_jukebox", "wire", "gear", "b:head_clock", "b:head_mirror", "b:head_switch", "b:head_examiner", "b:head_safe", "b:head_appraiser", "b:head_tutor",
+                        "b:head_organ", "b:head_cradle", "b:head_chess", "b:head_range", "b:head_press", "b:head_mender"],
     "android_recycler": ["scrap_metal", "scrap_metal", "servo_core", "gear", "wire", "power_cell", "b:limb_bin", "b:body_stand", "b:head_harness",
-                         "b:head_lamp", "b:iron_post", "b:head_sign", "b:head_scarecrow", "persona_lattice"],
+                         "b:head_lamp", "b:iron_post", "b:head_sign", "b:head_scarecrow", "persona_lattice", "b:head_toaster", "b:head_fountain", "b:head_boiler", "b:head_striker", "b:head_teller",
+                         "b:head_arcade", "b:head_hatstand", "b:head_planter", "b:head_vane", "b:head_siren", "b:head_beer", "b:head_tank", "b:head_confessor"],
 }
 # what else is on the shelves where people know how to make it: a modern town's armoury sells guns too (a gunsmith of its own
 # is a thing of the big cities), a village store keeps cartridges for the farms' shotguns - {store: (technology, goods)}
