@@ -1,0 +1,3604 @@
+{
+ "kinds": [
+  {
+   "kind": "arbour",
+   "label": "Mending Arbour",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_arbour_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_arbour_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_arbour_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      540
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_arbour_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_arbour_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_arbour_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "bellows",
+   "label": "Ichor Bellows",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_bellows_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_bellows_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_bellows_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_bellows_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_bellows_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_bellows_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "berth",
+   "label": "Transport Rack - stasis berth",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_berth_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_berth_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      492
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_berth_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      563
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_berth_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      422
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_berth_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_berth_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      931
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_berth_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_berth_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "bloom",
+   "label": "Root Bloom",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_bloom_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_bloom_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_bloom_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_bloom_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_bloom_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_bloom_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "carillon",
+   "label": "Calling Carillon",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_carillon_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_carillon_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_carillon_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_carillon_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_carillon_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_carillon_step.png",
+     "pv": 2,
+     "set": "seq.wedgeseq",
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "lockout",
+     "file": "panel_carillon_lockout.png",
+     "pv": 2,
+     "set": "lk.drum",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "carousel",
+   "label": "Grading Carousel",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_carousel_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_carousel_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_carousel_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      580
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_carousel_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_carousel_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_carousel_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "censer",
+   "label": "Lull Censer",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_censer_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      307
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_censer_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      417
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_censer_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1021
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_censer_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      307
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "cocoon",
+   "label": "Lithic Cocoon",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_cocoon_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_cocoon_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      531
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_cocoon_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      537
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_cocoon_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      368
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_cocoon_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_cocoon_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_cocoon_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_cocoon_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "consoler",
+   "label": "Consoler",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_consoler_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_consoler_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_consoler_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_consoler_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_consoler_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_consoler_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "cradle",
+   "label": "Hush Cradle",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_cradle_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_cradle_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      501
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_cradle_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      517
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_cradle_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_cradle_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1002
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_cradle_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_cradle_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "drover",
+   "label": "Drover's Ring",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_drover_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_drover_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_drover_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      460
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_drover_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_drover_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_drover_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "dynamo",
+   "label": "Lumen Dynamo",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_dynamo_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_dynamo_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      755
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_dynamo_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      574
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_dynamo_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      481
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_dynamo_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_dynamo_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_dynamo_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_dynamo_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "echo",
+   "label": "Echo Cistern",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_echo_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_echo_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      710
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_echo_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      553
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_echo_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      518
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_echo_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_echo_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      938
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_echo_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_echo_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      528
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "frame",
+   "label": "Harvest Frame",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_frame_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_frame_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      579
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_frame_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      557
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_frame_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      496
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_frame_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_frame_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_frame_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_frame_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "galley",
+   "label": "Galley",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_galley_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      885
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_galley_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_galley_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_galley_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_galley_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      701
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_galley_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      950
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "galvanic",
+   "label": "Galvanic String",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_galvanic_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      885
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_galvanic_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_galvanic_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      560
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_galvanic_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_galvanic_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      701
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_galvanic_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      950
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "ganglion",
+   "label": "Ganglion",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_ganglion_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_ganglion_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_ganglion_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      460
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_ganglion_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_ganglion_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_ganglion_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "ignition",
+   "label": "Spark Gallery",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_ignition_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_ignition_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_ignition_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_ignition_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_ignition_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_ignition_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "inmost",
+   "label": "Inmost Heart",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_inmost_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      780
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_inmost_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      380
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_inmost_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      510
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_inmost_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_inmost_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      596
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_inmost_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      830
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "lattice",
+   "label": "Reckoning Lattice",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_lattice_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_lattice_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_lattice_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_lattice_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_lattice_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_lattice_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "lavage",
+   "label": "Lavage Colonnade",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_lavage_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_lavage_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_lavage_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      460
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_lavage_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_lavage_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_lavage_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "lexicon",
+   "label": "Lexicon Well",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_lexicon_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_lexicon_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_lexicon_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      560
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_lexicon_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_lexicon_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_lexicon_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "loom",
+   "label": "Labor Loom",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_loom_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_loom_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      581
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_loom_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      611
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_loom_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      496
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_loom_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_loom_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_loom_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_loom_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "lung",
+   "label": "Choir Lung",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_lung_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_lung_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_lung_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_lung_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_lung_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_lung_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "maw",
+   "label": "Sorting Maw",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_maw_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_maw_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      508
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_maw_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      619
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_maw_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      550
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_maw_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_maw_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1014
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_maw_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_maw_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      545
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "memory",
+   "label": "Memory Loom",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_memory_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_memory_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      656
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_memory_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      611
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_memory_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      496
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_memory_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_memory_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_memory_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_memory_step.png",
+     "pv": 2,
+     "set": "seq.out",
+     "size": [
+      420,
+      1084
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "mimic",
+   "label": "Mimic Glass",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_mimic_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_mimic_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_mimic_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_mimic_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_mimic_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_mimic_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "mindseye",
+   "label": "Mind's-Eye Lathe",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_mindseye_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      780
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_mindseye_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      380
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_mindseye_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      490
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_mindseye_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_mindseye_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      596
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_mindseye_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      830
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "mirrorhands",
+   "label": "Mirror Hands",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_mirrorhands_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_mirrorhands_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_mirrorhands_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      460
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_mirrorhands_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_mirrorhands_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_mirrorhands_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "murmur",
+   "label": "Murmur Conduit",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_murmur_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_murmur_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_murmur_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      460
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_murmur_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_murmur_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_murmur_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "nexus",
+   "label": "The Cantor's Dais",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_nexus_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      634
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_nexus_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      563
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_nexus_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      344
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_nexus_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_nexus_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      634
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "orchard",
+   "label": "Replenishment Orchard",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_orchard_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_orchard_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_orchard_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      520
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_orchard_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_orchard_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_orchard_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "organ",
+   "label": "Choir Organ - alcove",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_organ_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1039
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_organ_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      538
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_organ_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      517
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_organ_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      496
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_organ_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_organ_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      898
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_organ_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_organ_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      491
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "orrery",
+   "label": "Haem Orrery",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_orrery_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_orrery_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_orrery_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_orrery_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_orrery_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_orrery_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "palate",
+   "label": "Palate",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_palate_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_palate_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_palate_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      560
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_palate_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_palate_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_palate_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "rest",
+   "label": "Rest Niche",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_rest_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      671
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_rest_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      451
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_rest_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      472
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_rest_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_rest_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      671
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_rest_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      482
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "shelfward",
+   "label": "Shelf Ward",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_shelfward_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      914
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_shelfward_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_shelfward_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_shelfward_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_shelfward_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      730
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_shelfward_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      979
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "skinvat",
+   "label": "Skin Vat",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "tamper",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_skinvat_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      772
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_skinvat_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      534
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_skinvat_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      493
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_skinvat_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_skinvat_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      772
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_skinvat_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      488
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "somnarium",
+   "label": "Somnarium",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_somnarium_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_somnarium_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_somnarium_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      452
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_somnarium_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_somnarium_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_somnarium_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "spinneret",
+   "label": "Clot Spinneret",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_spinneret_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_spinneret_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_spinneret_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_spinneret_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_spinneret_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_spinneret_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "stepmill",
+   "label": "Endless Stair",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_stepmill_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_stepmill_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_stepmill_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_stepmill_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_stepmill_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_stepmill_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "tally",
+   "label": "Tally Spindle",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "tamper",
+    "looks",
+    "find"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_tally_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      570
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_tally_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      543
+     ]
+    },
+    {
+     "state": "tamper",
+     "file": "panel_tally_tamper.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      488
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_tally_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "find",
+     "file": "panel_tally_find.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      429
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_tally_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      570
+     ]
+    },
+    {
+     "state": "step",
+     "file": "panel_tally_step.png",
+     "pv": 2,
+     "set": "seq.overload",
+     "size": [
+      420,
+      498
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "thorn",
+   "label": "Fever Thorn",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_thorn_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_thorn_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_thorn_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_thorn_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_thorn_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_thorn_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "throatway",
+   "label": "Throatway Station",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_throatway_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_throatway_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_throatway_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      500
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_throatway_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_throatway_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_throatway_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "vigil",
+   "label": "Vigil Lantern",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_vigil_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      770
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_vigil_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_vigil_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      520
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_vigil_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_vigil_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      586
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_vigil_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      820
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "vine",
+   "label": "Nutrient Vine",
+   "fixture": false,
+   "tabs": [
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "machine",
+     "file": "panel_vine_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      675
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_vine_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      477
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_vine_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_vine_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      675
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "yoke",
+   "label": "Twin Yoke",
+   "fixture": false,
+   "tabs": [
+    "held",
+    "machine",
+    "hive",
+    "looks"
+   ],
+   "shots": [
+    {
+     "state": "held",
+     "file": "panel_yoke_held.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      838
+     ]
+    },
+    {
+     "state": "machine",
+     "file": "panel_yoke_machine.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      370
+     ]
+    },
+    {
+     "state": "hive",
+     "file": "panel_yoke_hive.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      480
+     ]
+    },
+    {
+     "state": "looks",
+     "file": "panel_yoke_looks.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      1084
+     ]
+    },
+    {
+     "state": "empty",
+     "file": "panel_yoke_empty.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      654
+     ]
+    },
+    {
+     "state": "failing",
+     "file": "panel_yoke_failing.png",
+     "pv": 2,
+     "set": null,
+     "size": [
+      420,
+      903
+     ]
+    }
+   ]
+  }
+ ],
+ "notes": []
+}

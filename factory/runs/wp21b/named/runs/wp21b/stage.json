@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp21b",
+   "title": "WP-21 Panel v2 integration, guard v2, the session clock, the RX rule, the 14 tables, the fuzz (FRAME, I-D): second half, the 14 tables",
+   "notes": true
+  }
+ },
+ "id": "wp21b",
+ "run": "wf_dc79239e-248",
+ "started": "2026-12-23T12:53:30.977Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "ad3a8a415513f8397",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp21b",
+ "head": "92f71a78ab559ee3201b3d08bb4c9c87decfa83b",
+ "uncommitted": 5,
+ "as_of": "2026-12-23T13:19Z"
+}

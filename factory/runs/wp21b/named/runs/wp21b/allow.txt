@@ -1,0 +1,61 @@
+# WP-21b (the second agent of WP-21: the 14 v1 kinds on v2 tables) - plan.md section WP-21's file list; run owncheck with
+# --base factory-next (coordinator_notes.md).  devices.py and kindspec.py are WP-28's in parallel: not listed here unless a
+# hunk is unavoidable (then it is named in report.md).
+sentient/hollow/panel.py
+sentient/hollow/panel_text.py
+sentient/hollow/alarm.py
+sentient/hollow/manager.py
+sentient/hollow/hooks.py
+sentient/sim/player.py
+sentient/hollow/dev_berth.py
+sentient/hollow/dev_frame.py
+sentient/hollow/dev_cocoon.py
+sentient/hollow/dev_loom.py
+sentient/hollow/dev_memory.py
+sentient/hollow/dev_cradle.py
+sentient/hollow/dev_organ.py
+sentient/hollow/dev_dynamo.py
+sentient/hollow/dev_maw.py
+sentient/hollow/dev_echo.py
+sentient/hollow/dev_vine.py
+sentient/hollow/dev_fixtures.py
+tests/test_hollow_panel.py
+tests/test_hollow_controls_fuzz.py
+tests/test_hollow_safety.py
+tests/test_hollow_creative.py
+tests/test_hollow_body_devices.py
+tests/test_hollow_work_devices.py
+tests/test_hollow_devices.py
+tests/test_hollow.py
+# the 14 rows' verbs / effects (compile_controls writes them from the table: the row file must say the same - registry R-2,
+# R-3 and tools/dump_kindspec compare them), and two chores / exits only a table needs (frame: the empty stopped frame's Wright;
+# echo: the eased session's exit, routed by WP-21a)
+sentient/hollow/kspec/berth.py
+sentient/hollow/kspec/frame.py
+sentient/hollow/kspec/cocoon.py
+sentient/hollow/kspec/loom.py
+sentient/hollow/kspec/memory.py
+sentient/hollow/kspec/cradle.py
+sentient/hollow/kspec/organ.py
+sentient/hollow/kspec/dynamo.py
+sentient/hollow/kspec/maw.py
+sentient/hollow/kspec/echo.py
+sentient/hollow/kspec/vine.py
+sentient/hollow/kspec/skinvat.py
+sentient/hollow/kspec/rest.py
+sentient/hollow/kspec/nexus.py
+# the registry suite's three checks that pinned the frame's old two verbs
+tests/test_hollow_registry.py
+# one line: the bones leave a row's harm-named machine part (the berth's `drain`) to the module's table, or register() says
+# at every start that it demoted it (its last owner, WP-13, is done; nobody else edits it)
+sentient/hollow/dev_basic.py
+# merge seams: fp/wp21a's repair of the fuzz's twins (three answers) and kitd's per-kind panel runner that calls it (two), and
+# its creative check, which judged the hive's whole alarm (a voice breaking in the organ raises it) and only a filled machine
+tests/test_hollow_panel_kind.py
+# fp/wp21a merged into this branch (the release's condition guard; its two suites are listed above)
+sentient/hollow/devices.py
+# where a unit's hand goes at the 14 (decisions.md Dec 19, coordinator_notes item 6): the tables, the two hooks in devices.js that
+# give them to the kinds, and the suite whose check of named points had never looked at one (its V() took no arguments)
+web/js/hollow/service_v1.js
+web/js/hollow/devices.js
+tests/test_hollow_chores.py
