@@ -148,6 +148,7 @@ const SH = ['shoulderL', 'shoulderR'];
 // the bows a cord can hang in, by half millimetres: made once (a number worked out and handed on would be made anew each frame)
 const SAGS = [null]; for (let i = 0; i <= 180; i++) SAGS.push(0.0021 + i * 0.0005);
 const c01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+const FIRST = { dt: 5 };
 const DIM = 0.05;                                   // a robbed socket: this much of its light
 function stops(v) {
   const t = v.tint;
@@ -421,6 +422,9 @@ const KIND = {
     D._farGeo(v, D._mesh(S.g.yokeWater, S.m.fluid, v.water, v.grp), S.g.yokeWaterFar);
     v.fallDv = { uLL: dev.u.uLL, uC0: v.tint, uC1: v.tint, uC2: v.foam, uLevel: 0.01, uSep: 0, uFlow: 1, uBub: 0.6, uI: 0, uMode: 0, uSeed: dev.seed % 5, uAlpha: 0.6 };
     v.fall = D._mesh(S.g.yokeSpurt, S.m.fluid, v.fallDv, near); v.fall.position.set(MOUTH[0], MOUTH[1], MOUTH[2]); v.fall.visible = false;
+    // (whatever broke it, and whether or not its noise was heard here: nothing falls from a broken machine, which gets no frame)
+    const put = v.fall.onBeforeRender;
+    v.fall.onBeforeRender = function (a, b, c, d, e, g) { if (dev.gBroken || dev.gDorm) { v.fall.visible = false; v.fallDv.uLevel = -1; v.s.run = 0.01; } put.call(this, a, b, c, d, e, g); };
     v.eyes = D._inst(S.g.yokeEye, S.m.glow, v.gdv, 4, near, true);
     for (let i = 0; i < 4; i++) { const E = EYES[i]; v.eyes.setMatrixAt(i, M0.compose(P0.set(E[0], E[1], E[2]), Q0.identity(), S0.setScalar(E[3]))); v.eyes.setColorAt(i, WHITE); }
     v.eyes.instanceMatrix.needsUpdate = true;
@@ -434,6 +438,9 @@ const KIND = {
     v.len = new Float64Array(2);                                              // (how long the cords of each end are paid out: to where her shoulders hang from them)
     v.turn = new Float64Array([0, 0, 0, 1, 0, 0, 0, 1]);                       // (the beam's turn, the jaw's)
     v.beat = 0; v.heard = 0; v.creak = 0;
+    // (a machine first seen broken gets no frame: what hangs from it hangs, what stands in it stands)
+    v.s.cis = c01(dev.st.cis); v.water.uLevel = 0.03 + 0.95 * v.s.cis;
+    layBars(D, dev, v, FIRST);
   },
 
   frame(D, dev, v, f) {

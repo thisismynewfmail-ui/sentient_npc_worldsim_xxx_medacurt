@@ -30,7 +30,7 @@ from . import panel as P
 from . import panel_text as T
 from .dev_basic import from_spec
 from .dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
-from .devices import DIRS, Kind, hive_hand, register, yaw_of
+from .devices import DIRS, Kind, body_part, hive_hand, register, yaw_of
 from .kspec.yoke import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
@@ -550,7 +550,7 @@ class Yoke(Kind):
     def vals(self, H, hive, dev, slot, n, sm):
         now, pr = H.now(), self.proc(dev)
         st = dev["st"]
-        occ = list(dev.get("occ") or (None, None))
+        occ = (list(dev.get("occ") or ()) + [None, None])[:2]
         e, why = self._going(dev, now)
         k = slot if slot in (0, 1) else 0
         p, q = self.look(dev, k), self.look(dev, 1 - k)
@@ -578,7 +578,7 @@ class Yoke(Kind):
             "fit": round(clamp(f_(pr.get("fit"))), 2), "carry": round(p["c"], 2), "pcarry": round(q["c"], 2),
             "partner": ses[1 - k]["name"], "ptired": round(clamp(1.0 - ses[1 - k]["en"]), 2) if occ[1 - k] else 0.0,
             "wave": {"hz": round(hz, 3), "amp": 0.7 * e, "ph0": 0.0 if k == 0 else 3.142},
-            "bones": {b: {"frac": True} if (n.body.parts.get(b) or {}).get("frac") else {"knit": 1.0} for b in ARMS} if here and n is not None else {},
+            "bones": {b: {"frac": True} if (body_part(n.body, b) or {}).get("frac") else {"knit": 1.0} for b in ARMS} if here and n is not None else {},
             "awake": here and not (ses[k]["out"] if n is None else n.body.unconscious),
             "face": {"brow": round(clamp(0.2 + strain), 2), "eyes": 0.0 if ses[k]["out"] else round(clamp(0.3 + 0.7 * ses[k]["en"]), 2), "mouth": round(clamp(0.3 + 0.5 * strain), 2)},
             "word": ("The beam stands level: %s." % WHY[why]) if why else "She bends as %s rises." % (ses[1 - k]["name"] if occ[1 - k] else "the other end"),
@@ -642,7 +642,7 @@ class Yoke(Kind):
 
     def do_lamp(self, H, hive, dev, slot, arg, by, conn):
         self.proc(dev)["cell_t"] = round(H.now(), 1)
-        self._beam(H, hive, dev, H.now())
+        dev["st"]["cell"] = 1              # (this and nothing else: the beam's own state is the beat's to publish)
         H.devices.touch(dev, now=True)
 
     # ================================================================================================ the table
