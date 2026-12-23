@@ -15,3 +15,9 @@
 
 
 **NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
+
+# Repair round (after the first verdict) - checklist
+- [x] merge factory-next edca05b
+- [ ] server: vmax, unconscious, legs, near=far energy, junk heal, strike floor, left, salve/cell words, needs (safety/framework2)
+- [ ] client: bar flex, head/cord, kerb fit, console, floor ribs, dome, leg end, louvre+light, named parts, colour, words vs pull, WARN, cuff, states
+- [ ] suites, pictures, page, report, owncheck
