@@ -26,7 +26,7 @@ feelings, body text, words from a per-kind text module, a first-sight kind), on 
   R2  (routed from WP-02, finding G) inside a hive's walls her run for the gate holds against the game's own away-escape
       on a forced interrupt;
   D4  the Memory Loom's gaps told only while they last; D8 the lasting harm counts only distressing kinds;
-  G   the shared ground (WP KITW): unconscious, event words, a faulty kind, memories, flinch, promises, neighbours;
+  G   the shared ground (WP KITW): unconscious, event words, a faulty kind, memories, flinch, promises, neighbours, a dropped hive;
   W   a world with hives (~25 s): no error, the minds tick with the v2 context, the records are bounded.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_minds2.py [--no-world] [seed]
@@ -1893,6 +1893,30 @@ def sec_memory(seed):
     ids = {m["id"] for m in n.mind.memories}
     check(all(i in ids for i in keep) and "Another thing it does, number 19" in texts_of(n),
           "nor when she had hardly a memory of them yet (%d of %d kept)" % (sum(i in ids for i in keep), len(keep)))
+    # ... and a small thing never takes the place of a great one: at a full memory, and at the forty of one captivity
+    got = {}
+    for where in ("full", "forty"):
+        n, dev, k = held(H, "mg-" + where, KIND, 9723)
+        ms = n.mind.memories
+        great = "They read my town out of my head"
+        CM.remember(H, n, great, -0.9, 0.95)
+        for i in range(300):
+            if where == "full" and len(ms) >= n.mind.mem.CAP or where == "forty" and len(texts_of(n)) >= CM.HELD_MEM:
+                break
+            if where == "full":
+                n.mind.remember(H.now(), "life", "A day of mine, number %d" % i, None, "home", 0.8, 1.0)
+            else:
+                CM.remember(H, n, "A great thing it did, number %d" % i, -0.9, 0.9)
+        before = texts_of(n)
+        for i in range(10):
+            H.s.clock.t += 60.0
+            CM.remember(H, n, "A small thing it did, number %d" % i, -0.2, 0.3)
+        small = texts_of(n) == before and len(ms) == len(n.mind.mem.by_id)
+        CM.remember(H, n, "The greatest thing of all", -1.0, 1.0)
+        now_ = texts_of(n)
+        got[where] = (great in now_, small, "The greatest thing of all" in now_ and len(now_) == len(before))
+    check(got == {"full": (True, True, True), "forty": (True, True, True)}, "ten small things push out nothing that weighs more; "
+          "a greater one takes the least one's place (%s)" % got)
     # what a device writes by itself
     n, dev, k = held(H, "mm2", KIND, 9721)
     for i in range(30):
@@ -1939,6 +1963,17 @@ def sec_flinch(seed):
         CM._reply(random.Random(1), n, "I will help you", ctx, None)
         gains.append(round(n.hollow_cm["hope"] - 0.3, 3))
     check(gains == [0.2, 0.0, 0.0, 0.1, 0.0, 0.05], "a promise of help lifts her once a conversation, and less each time (%s)" % gains)
+    n, dev, k = held(H, "pr2", KIND, 9732)
+    tick_n(H, n, dev, k, 2)
+    gains = []
+    for wait, said in ((0.0, "What is your name?"), (30.0, "I will help you"), (30.0, "What is your name?"), (30.0, "How are you?"),
+                       (30.0, "I will help you"), (59.0, "What is your name?"), (61.0, "I will help you")):
+        H.s.clock.t += wait
+        n.hollow_cm["hope"] = 0.3
+        CM._reply(random.Random(1), n, said, ctx, None)
+        gains.append(round(n.hollow_cm["hope"] - 0.3, 3))
+    check(gains == [0.0, 0.2, 0.0, 0.0, 0.0, 0.0, 0.1], "whatever is said carries the conversation on: only a minute of silence "
+          "makes a promise count again (%s)" % gains)
 
 
 def sec_neighbours(seed):
@@ -1996,6 +2031,37 @@ def sec_neighbours(seed):
           "are in the world or not (%s)" % got)
 
 
+def sec_forget(seed):
+    print("-- G14: a dropped hive's tables are let go, one hive's or the whole world's")
+    H = fresh_cm_world(seed)
+    dev = {"id": "a", "kind": KIND, "a": [0.0, 0.0, 0.0], "hall": "ha", "room": "ha", "deck": 1, "slots": 4, "occ": [None] * 4,
+           "body": [[2.0 * i, 0.0, 0.0, 0.0] for i in range(4)], "on": True, "st": {}}
+    hives = [{"id": "fg%d" % i, "devices": {"a": dict(dev)}, "power": 1.0, "alarm": 0.0} for i in range(3)]
+    tables = (SOC._GROUPS, AMB._DECKS, AMB._V1)
+
+    def ask():
+        return [(SOC._pairs(h), AMB._by_deck(h)[1:3], AMB.record(H, h, now=H.now()).get("band")) for h in hives]
+
+    def kept():
+        return [sorted(k for k in t if str(k).startswith("fg")) for t in tables]
+    SOC.forget()
+    AMB.forget()
+    first = ask()
+    full = kept()
+    for m in (SOC, AMB):
+        m.forget("fg1")
+        m.forget("fg1")
+        m.forget("never seen")
+    one = kept()
+    again = ask() == first and kept() == full
+    for m in (SOC, AMB):
+        m.forget()
+        m.forget()
+    check(full == [["fg0", "fg1", "fg2"]] * 3 and one == [["fg0", "fg2"]] * 3 and again and not any(tables),
+          "forget(hive) lets that hive go and no other, forget() all of them, twice is no error, and what is asked for again is "
+          "the same (%s, %s, %s)" % (full, one, again))
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     seed = int(args[0]) if args else 777
@@ -2014,6 +2080,7 @@ def main():
     sec_memory(seed)
     sec_flinch(seed)
     sec_neighbours(seed)
+    sec_forget(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)
