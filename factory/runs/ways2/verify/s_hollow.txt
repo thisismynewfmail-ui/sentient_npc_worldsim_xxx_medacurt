@@ -1,0 +1,1 @@
+ways2-v test_hollow rc=0 445s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs/121553_7990_test_hollow.log

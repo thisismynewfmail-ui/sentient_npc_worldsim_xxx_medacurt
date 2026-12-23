@@ -4,7 +4,7 @@ import test_hollow_transit as T
 from sentient.hollow import ways as W, economy as ECO, hive_gen2 as G, logistics as L
 from sentient.hollow.stamp import transform
 for size in ("small","medium","large"):
-    b=G.build(7,"harvest",size); plan=b if isinstance(b,dict) else b[0]
+    plan=G.build_hive2(7,"harvest",size)
     plan=plan.get("meta",plan)
     print(size,"decks",plan["decks"][:3],"room sample",list(plan["rooms"].items())[0])
     ring=lambda d,f:{"id":"d%d.ring"%d,"m":"rack","deck":d,"loop":True,"k":.9,"pitch":2.0,"pts":[[1.45,f+5.5,1.45,28.55],[58.55,f+5.5,1.45,28.55],[58.55,f+5.5,58.55,28.55],[1.45,f+5.5,58.55,28.55]],"mix":[["haem",5],["gel",2]],"st":[{"id":"a","s":3.,"dev":None,"do":"drop","res":[],"p":[30,f,58],"stand":[30,f,57],"arm":"claw"}]}
