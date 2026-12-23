@@ -6,7 +6,7 @@ ROW = dict(
     describe="A ring of glyphs that glow when the Cantor speaks for the hive.",
     alien=None, gen=(1, 2), tier="old", module="dev_fixtures", hooks=("speak",),
     deck=(2,), hall=("choir_crown",),
-    block={"id": 484, "label": "Cantor's Dais", "shape": "carpet", "rgb": (93, 255, 138), "light": 9},
+    block={"id": 485, "label": "Cantor's Dais", "shape": "carpet", "rgb": (93, 255, 138), "light": 9},
     slots=0, holds=False, capacity=False, pose="nexus", crowned=False, care=False,
     draw=0.0, idle=0.0, needs_power=True, shed=None,
     makes={}, eats={}, stores={}, heat=0.0, mult=(), tray={},
