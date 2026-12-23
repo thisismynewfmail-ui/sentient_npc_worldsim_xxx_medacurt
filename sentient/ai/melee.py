@@ -114,7 +114,7 @@ def art_of(n, kind, inst=None, ctx=None):
 # ================================================================== one fight, from their side of it
 class Bout:
     __slots__ = ("press", "wait", "side", "side_t", "wind", "due", "secs", "part", "feint", "kind", "direct", "direct_t", "open", "lost", "still", "mercy", "words",
-                 "near_t", "slip", "n", "how", "last", "gone", "far", "far_t", "known", "blood")
+                 "near_t", "slip", "n", "how", "last", "gone", "far", "far_t", "known", "blood", "only")
 
     def __init__(self, n, now):
         T = lambda *k: GP.lean(n, *k)
@@ -131,6 +131,7 @@ class Bout:
         self.words, self.last = now + random.uniform(1.5, 5.0), None
         self.slip = None                                                  # stepping out of a blow: (from, until, x, z)
         self.n = 0
+        self.only = None                                                  # over a fence, up at a ledge: all that they can get at of them (outofreach.py)
         self.far, self.far_t, self.known, self.blood = 3, now + 1.0, None, random.uniform(-0.12, 0.12)       # how far they go with this one (how_far)
 
 
@@ -256,6 +257,13 @@ def _go(n, ctx, vx, vz, climb=False):
             return True
     n.vel[0] = n.vel[2] = 0.0
     return False
+
+
+def _in(n, ctx, b, ux, uz, k):
+    """In with a blow: right up to the fence they are striking over, if that is how it is."""
+    if not _go(n, ctx, ux * k, uz * k, climb=True) and b.only:
+        from . import outofreach as OOR
+        OOR.up_to(n, ctx, ux, uz, k)
 
 
 def _reeling(ctx, tid, now):
@@ -391,12 +399,12 @@ def _busy(act, n, ctx, b, dt, now, d, ux, uz, away, v, best):
         return True
     k = clamp((d - best) / max(left, 0.1) + max(0.0, away), -1.4, max(3.3, min(n.walk_speed() * 2.3, away + 3.0)))
     if abs(d - best) > 0.06:
-        _go(n, ctx, ux * k, uz * k, climb=True)
+        _in(n, ctx, b, ux, uz, k)
     else:
         n.vel[0] = n.vel[2] = 0.0
     if left <= 0.0:
         b.wind, b.n = False, b.n + 1
-        act.cool = max(0.12, ctx.attack(n, act.target, aim={"part": b.part, "near": True} if b.part else None, how=b.how) - b.secs)
+        act.cool = max(0.12, ctx.attack(n, act.target, aim={"part": b.part, "near": True, "only": b.only} if b.part else None, how=b.how) - b.secs)
         b.wait = _hesitate(b)
     return True
 
@@ -408,7 +416,7 @@ def _strike(act, n, ctx, b, kind, inst, how, secs, now, d, ux, uz, best, art):
     b.due, b.wind = now + b.secs, True
     wind_up(ctx, n, act.target, kind, inst, b, art, now)
     k = clamp((d - best) / b.secs, -1.2, 3.2)
-    _go(n, ctx, ux * k, uz * k, climb=True)
+    _in(n, ctx, b, ux, uz, k)
 
 
 def step(act, n, ctx, dt, tp, now, reloading=False):
@@ -423,12 +431,18 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     if _busy(act, n, ctx, b, dt, now, d, ux, uz, away, v, best):
         return "run"
     # ---- this is where they were; they are not here any more
-    if not getattr(act, "sure", True) and (d < 1.3 or d < 3.0 and act.mover is None and act.search is None or b.gone > 0.0):
+    if not getattr(act, "sure", True) and act.oor is None and (d < 1.3 or d < 3.0 and act.mover is None and act.search is None or b.gone > 0.0):
         r = looks_round(act, n, ctx, dt, now)
         return r
+    b.only = None
     if d > far + 1.4 or not b.direct or not getattr(act, "sure", True):
-        b.near_t = 0.0
-        return "path"
+        if getattr(act, "sure", True) and d <= far + 1.4 and (d <= far + 0.6 or act.oor_n or act.mover is None and act.search is None):
+            from . import outofreach as OOR
+            b.only, q = OOR.within(act, n, ctx, kind, best, far, tp, d, dy, now)
+        if not b.only:
+            b.near_t = 0.0
+            return "path"
+        best, far, close = q, max(0.6, q + 0.16), min(close, q - 0.1)          # (from there, and nowhere else)
     act.mover = act.search = None
     b.near_t += dt
     b.gone = 0.0
@@ -449,10 +463,10 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     if ready and kind == "shockstick" and WM.rounds(inst) <= 0 and WM.ammo_for(n, inst) > 0:
         act.cool = ctx.attack(n, act.target)                 # (its battery is flat: that first)
         return "run"
-    if ready and d <= far + 0.12 + clamp(away * -0.3, -0.5, 0.3) and abs(dy) < 1.25:
+    if ready and d <= far + 0.12 + clamp(away * -0.3, -0.5, 0.3) and (abs(dy) < 1.25 or b.only):
         art, how = art_of(n, kind, inst, ctx), None
         # (too near for the thing: the other off them first - with a boot)
-        if d < close and kind in ("spear", "axe", "sword", "gun_long", "whip") and n.age >= 13 and random.random() < 0.7:
+        if d < close and kind in ("spear", "axe", "sword", "gun_long", "whip") and n.age >= 13 and not b.only and random.random() < 0.7:
             how = "kick"
         secs = wind_secs(n, kind if how is None else "fists", inst, art) * (0.85 if opening else 1.0)
         b.feint = secs * 0.42 if not opening and how is None and not fallen and b.last != "feint" and random.random() < (art - 0.35) * 0.45 else 0.0
@@ -469,14 +483,19 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
         goal = best + 0.12                                    # in
     else:
         goal = max(far, min(armed_foe, 2.3)) + 0.22 + (1.0 - b.press) * 0.45 + (0.9 if reloading else 0.0)       # out of the other's reach, or near it
-        if kind == "whip":
+        if b.only:
+            goal = min(goal, far + 0.5 + (0.9 if reloading else 0.0))
+        elif kind == "whip":
             goal = max(goal, best + 0.2)
     r = clamp((d - goal) * 3.2 + max(0.0, away), -1.9 if d < goal - 0.5 else -1.1, max(2.2, min(quick, away + 1.6)))
     if abs(d - goal) < 0.12 and away < 0.4:
         r = 0.0
     b.side = b.side or random.choice((-1.0, 1.0))
-    s = b.side * (0.35 + 0.35 * b.press) * (0.35 if ready else 1.0) * (0.0 if away > 1.5 else 1.0)
-    if not _go(n, ctx, ux * r - uz * s, uz * r + ux * s, climb=ready):
+    s = b.side * (0.35 + 0.35 * b.press) * (0.35 if ready else 1.0) * (0.0 if away > 1.5 else 0.25 if b.only else 1.0)
+    if b.only and r > 0.0 and not _go(n, ctx, ux * r, uz * r):
+        from . import outofreach as OOR
+        OOR.up_to(n, ctx, ux, uz, r)
+    elif not _go(n, ctx, ux * r - uz * s, uz * r + ux * s, climb=ready):
         b.side = -b.side
         if (ready or r < 0) and not _go(n, ctx, ux * r - uz * s * -1.0, uz * r + ux * s * -1.0) and r < 0:
             q = b.side * max(1.2, -r)                         # (a wall at their back: out along it, one way or the other)
@@ -484,8 +503,11 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     # (up on something, behind something: they cannot get at them from here)
     if ready and d > far + 0.12 and abs(n.vel[0]) + abs(n.vel[2]) < 0.1:
         b.lost += dt
-        if b.lost > 1.5:
+        if b.lost > (0.5 if b.only else 1.5):
             b.lost = 0.0
+            if b.only:
+                from . import outofreach as OOR
+                OOR.too_far(act, now)
             return "path"
     if now >= b.words and random.random() < dt * 0.35:
         words(ctx, n, "wait", now, b)
@@ -678,6 +700,8 @@ def aim_for(n, ctx, tid, kind, art, b):
     if h0 < h1 * 0.72:
         for k in ("head", "neck", "chest", "l_upper_arm", "r_upper_arm"):
             w[k] = 0.0                                       # (as high as they can reach)
+    if b is not None and b.only:
+        w = {k: x for k, x in w.items() if k in b.only and x > 0.0} or {k: 1.0 for k in b.only}          # (what shows)
     r = random.random() * sum(w.values())
     part = "chest"
     for k, x in w.items():
@@ -835,7 +859,8 @@ def gone(mgr, n, tid, kind, tp):
     dx, dz = tp[0] - n.pos[0], tp[2] - n.pos[2]
     d = math.hypot(dx, dz)
     far = {"kick": 1.3, "shove": 1.2, "butt": 1.35, "ram": 1.6, "maul": 1.4}.get(kind) or MEASURE.get(kind, MEASURE["club"])[1]
-    if d > far + bulk_of(mgr, tid) + 0.36 or abs(tp[1] - n.pos[1]) > 1.6:
+    b = bout_of(n)
+    if d > far + bulk_of(mgr, tid) + 0.36 or abs(tp[1] - n.pos[1]) > 1.6 and not (b is not None and b.only):
         return "short"
     if d > 0.5 and (-math.sin(n.yaw) * dx - math.cos(n.yaw) * dz) / d < 0.72:
         return "wide"

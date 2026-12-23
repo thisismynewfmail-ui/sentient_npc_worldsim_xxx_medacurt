@@ -48,6 +48,8 @@ LINES.update({
     "l_apart": {"any": ["ENOUGH! The pair of you!", "Apart! Now!", "That's enough!"]},
     "l_brawl": {"any": ["I don't care who started it.", "Next time it's a fine for the lot of you.", "Leave them to me. That's what I'm here for.", "It's finished. You hear me? Finished."]},
     "l_caught": {"any": ["Got you.", "That's far enough.", "End of the road. Hands up.", "And where did you think you were going?"]},
+    "l_here": {"any": ["Come here. Slowly.", "Out of there. This way.", "To me. Now.", "Come over here, where I can reach you."],
+               "up": ["Come down from there. Slowly.", "Down. I'm not climbing up after you.", "Down here. Now."]},
     "l_near": {"any": ["Easy. Nobody needs to get hurt.", "Stay just like that.", "Keep them up.", "Nice and slow.", None]},
     "l_back": {"any": ["I'll have that back.", "That isn't yours. I'll take it.", "And what's this, then? Not yours, I think."]},
     "l_fine": {"any": ["That's a fine of {coins} coins.", "{coins} coins. And think yourself lucky.", "That'll cost you {coins} coins."]},
@@ -58,6 +60,10 @@ LINES.update({
                          "If it were up to me... Go. Before I change my mind."]},
     "l_go": {"any": ["Go on. Get out of here.", "Off with you. I'll be watching.", "Don't let me see you at it again.", "Move along, now."]},
     "l_lost": {"any": ["I know your face!", "Run, then! I know where you live!", "Damn it. Gone.", "That's not the end of it!"]},
+    "l_cold": {"any": ["Gone. They'll turn up.", "Nobody. Hm.", "They were here. I'd swear to it.", "I'll know that face when I see it."], "rough": ["Slippery one."],
+               "calm": ["Never mind. They have to eat somewhere."]},
+    "l_again_you": {"any": ["There you are. Stop right there!", "You! I've been looking for you!", "I said I'd know your face!"], "calm": ["Ah. There you are."],
+                    "rough": ["Thought I'd forgotten, did you?"]},
     "l_dealt": {"any": ["That's been dealt with.", "I've had a word already.", "Seen to. Thank you."]},
     "l_party": {"any": ["I didn't see that. Don't do it again.", "What are you doing? Stop it.", "Are you trying to get me thrown out of the guard?"]},
     "l_kid": {"any": ["Oi! Does that belong to you?", "Hands off what isn't yours.", "Put that back, there's a good soul.", "And what would your mother say?"]},
@@ -208,6 +214,32 @@ def answer(mgr, g, who, crime, now, seen=True):
         g.gp_want = ("shoot", who)                      # (somebody has died of it, and it is still in their hand: no words, until it is not)
         return True
     return br.switch(Arrest(target=who, crime=crime, seen=seen), mgr)
+
+
+def after(mgr, g, now):
+    """Whom this guard has a mind to go after now: the strongest reason - but whoever is gone is let be until they are seen again."""
+    p = mgr.s.player
+    for it in sorted(g.mind.intents.of("pursue"), key=lambda x: -x["w"]):
+        d, tid = it.get("data") or {}, it.get("target")
+        if d.get("cold") is None:
+            return it
+        if dealt_with(mgr, tid, now) or tid == p.id and getattr(p, "bounty", 0.0) < 1.0:
+            g.mind.intents.drop(it)                     # (it has been settled since)
+        elif any(pc.get("id") == tid and pc.get("dist", 99.0) < 16.0 for pc in (g.percepts or ())):
+            d.pop("cold")
+            d["again"] = 1
+            return it
+    return None
+
+
+def cold(mgr, g, it, now, say=True):
+    """Nobody to be seen where they were last: it is let be, for now."""
+    tid = it.get("target")
+    (g.d.get("lkp") or {}).pop(tid, None)
+    it.setdefault("data", {})["cold"] = round(now, 1)
+    if say:
+        HD.say(mgr, g, "l_cold", None, now, force=True)
+        GP.overlay(g, random.choice(("disapprove", "sag")), 1.8, 0.0, now)
 
 
 def at_it(mgr, g, who):
@@ -440,6 +472,11 @@ def over_their_heads(mgr, g, now):
     return True
 
 
+def _in_reach(ctx, n, p):
+    from . import outofreach as OOR
+    return OOR.at_hand(ctx, n, p, 2.6)
+
+
 class Arrest(A.Brandish):
     """A guard, and somebody who has done something: told to stop, covered, closed in on, dealt with, let go - or run after."""
     label = "making an arrest"
@@ -646,7 +683,15 @@ class Arrest(A.Brandish):
         return "run"
 
     # ---- hands up: closer, step by step, the weapon on them all the while
+    way = None                       # something in between, and a way round it: None not looked for yet, True on it, False there is none
+
     def _close(self, npc, ctx, v, tp, d, h, seen, now, dt):
+        if self.way and h is None and self.v < 1.7:
+            if (self.mover is not None or self.search is not None) and self.st < 26.0 and not (d < 2.2 and _in_reach(ctx, npc, tp)):
+                self.move(npc, ctx, dt)
+                npc.anim = "walk" if self.mover is not None else "aim" if self.gun else "fight_stance"
+                return "run"
+            self.way, self.st, self.block = False, min(self.st, 9.0), 0.0
         self._cover(npc, ctx, tp, dt)
         if h is not None or (self.v > 1.7 and self.away > 0.8):
             self.runs += dt
@@ -658,6 +703,18 @@ class Arrest(A.Brandish):
         if d > 2.0 and self.st < 14.0 and self.block < 0.8:
             if not GP._slide(ctx, npc, (tp[0] - npc.pos[0]) / d, (tp[2] - npc.pos[2]) / d, 1.25):
                 self.block += dt
+            return "run"
+        if self.st < 14.0 and not _in_reach(ctx, npc, tp):
+            # (up on something, behind something: round it, if there is a way; told to come here, if there is none - and in the end
+            # it is settled from where they are)
+            if self.way is None:
+                self.way = bool(self.go(npc, ctx, (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2]))), near=1.4, max_nodes=1500)) \
+                    and (self.mover is not None or self.search is not None)
+                if self.way:
+                    return "run"
+            if now >= self.next:
+                self.next = now + random.uniform(4.0, 6.0)
+                HD.say(ctx, npc, "l_here", None, now, also=("up",) if tp[1] - npc.pos[1] > 1.2 else (), force=True, loud=True)
             return "run"
         self._to("settle")
         return "run"
@@ -725,7 +782,7 @@ class Arrest(A.Brandish):
         if self.unseen >= 3.0 and (d < 1.7 or self.look0 is not None):
             return self._looks(npc, ctx, now, dt)        # (this is where they went; and they are not here)
         self.look0 = None
-        if d < 1.9 and self.unseen < 1.2:
+        if d < 1.9 and self.unseen < 1.2 and _in_reach(ctx, npc, tp):
             npc.vel[0] = npc.vel[2] = 0.0
             HD.say(ctx, npc, "l_caught", None, now, force=True)
             if v is not None and GP._can(v):
@@ -776,8 +833,9 @@ class Arrest(A.Brandish):
 
     def _lost(self, npc, ctx, now):
         HD.say(ctx, npc, "l_lost", None, now, force=True, loud=True)
-        if self.grave >= 1:
-            npc.mind.intents.add("pursue", 0.8 + 0.1 * self.grave, now, target=self.target, data={"crime": self.crime, "pos": [round(x) for x in npc.pos]}, ttl=SOCIETY.GAME_DAY)
+        it = npc.mind.intents.add("pursue", 0.8 + 0.1 * self.grave, now, target=self.target, data={"crime": self.crime, "pos": [round(x) for x in self.last], "ran": 1}, ttl=SOCIETY.GAME_DAY)
+        if self.grave < 1 or self.crime == BRAWL:
+            it["data"]["cold"] = round(now, 1)           # (not worth turning the town over for - but they will know that face again)
         npc.mind.remember(now, "arrest", "%s got away from me" % ctx.name_of(self.target), self.target, [round(x) for x in npc.pos], -0.2, 0.4, tags=["law", self.crime])
         return "done"
 

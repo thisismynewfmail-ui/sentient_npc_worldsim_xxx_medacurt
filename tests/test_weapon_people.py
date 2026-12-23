@@ -20,9 +20,14 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * what lies on the ground: a hard one kneels by somebody dead and takes the pistol and the rounds, the pious let it lie, a
     guard takes it into keeping; their own people see you take it, say so, and thank you when they get it back; whoever has
     their weapon struck out of their hand goes down for it, and whoever still has theirs may send it off with a boot;
+  * something in between: over a fence only what shows above it is struck, round it if there is a way, and nothing at all goes
+    through glass - it is the glass that gets it, with words to go with it, until they have had enough and leave it at that;
+    whoever is up on something has things thrown at them; a gun is taken to where it can see;
+  * a guard deals with somebody they cannot reach from where they are; looks round where somebody was last seen, lets it be,
+    and knows them again; goes to where they are told it happened;
   * every pose, act and carry the server names is one the browser can draw (Node.js).
 
-    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,spoils,names]
+    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,spoils,barred,gone,names]
 """
 import ast
 import collections
@@ -1475,6 +1480,298 @@ def sec_spoils():
     a.body.immortal = b.body.immortal = False
 
 
+class Terrace:
+    """A floor of stone in the open air above the town, nothing on it but what a scene puts there."""
+
+    def __enter__(self):
+        w = X.s.world
+        self.c = c = (int(X.home[0]), min(int(X.home[1]) + 26, 110), int(X.home[2]))
+        self.was = {}
+        for i in range(-9, 10):
+            for j in range(-9, 10):
+                for k in range(-1, 6):
+                    q = (c[0] + i, c[1] + k, c[2] + j)
+                    self.was[q] = w.get(*q)
+                    if self.was[q] != (1 if k < 0 else 0):
+                        w.set(q[0], q[1], q[2], 1 if k < 0 else 0)
+        self.built = []
+        put(X.p, self.at(7, 7))
+        X.p.fly = X.p.noclip = True
+        return self
+
+    def at(self, x, z, up=0):
+        return [self.c[0] + x + 0.5, float(self.c[1] + up), self.c[2] + z + 0.5]
+
+    def block(self, x, y, z, bid):
+        q = (self.c[0] + x, self.c[1] + y, self.c[2] + z)
+        self.built.append(q)
+        X.s.world.set(q[0], q[1], q[2], bid, cause=("player", X.p.id))
+
+    def round(self, bid, high):
+        """All round the middle of it."""
+        for i, j in itertools.product((-1, 0, 1), repeat=2):
+            for k in range(high if i or j else 0):
+                self.block(i, k, j, bid)
+
+    def down(self, q):
+        """Back in the town, and never shut in anywhere (they were moved by hand: nothing told them they are out of it)."""
+        q.pos = list(X.home)
+        q.__dict__.pop("situ", None)
+        q.d.pop("captive", None)
+        for o in X.mgr.active.values():
+            (o.d.get("help_heard") or {}).pop(q.id, None)
+
+    def clear(self):
+        while self.built:
+            q = self.built.pop()
+            X.s.world.set(q[0], q[1], q[2], 0, cause=("player", X.p.id))
+
+    def __exit__(self, *a):
+        self.clear()
+        for n in list(X.mgr.active.values()):
+            if n.alive and n.pos[1] > self.c[1] - 2:
+                calm(n)
+                self.down(n)
+        for q, b in self.was.items():
+            if X.s.world.get(*q) != b:
+                X.s.world.set(q[0], q[1], q[2], b)
+        X.p.fly = X.p.noclip = False
+        X.p.pos = list(X.home)
+
+
+def sec_barred():
+    """Somebody is after somebody, and there is something in between."""
+    from sentient.ai import outofreach as OOR
+    from sentient.world import blocks as BK
+    m = X.mgr
+    fence = BK.FENCE["oak"]
+    LOW = ("l_shin", "r_shin", "l_foot", "r_foot")         # (a thigh can be got at from above, close up to the rail)
+
+    def after(n, v, at, frm, secs, till=lambda: False, **k):
+        """n goes for v, who stays where they are: the messages of it."""
+        for q in (n, v):
+            calm(q)
+            q.body.immortal = True
+            q.mind.rel_of((v if q is n else n).id)["like"] = 0.0
+        put(n, frm, at)
+        put(v, at, frm)
+        stay(v, n.id)
+        n.stats["courage"], n.mind.emotions["anger"] = 0.9, 0.7
+        i0 = len(X.msgs)
+        began, t0 = fight(n, v.id, **k), m.now()
+        for _ in range(int(secs * 4)):
+            ticks(5)
+            if till() or doing(n)[0] != "fight":
+                break
+        return began, m.now() - t0, [x for t, x in X.msgs[i0:] if n.id in (x.get("by"), x.get("id"))]
+
+    def done(*folk):
+        for q in folk:
+            q.body.immortal = False
+            m.brains[q.id].current and setattr(m.brains[q.id].current, "pinned", False)
+            calm(q)
+            bare(q)
+            T.down(q)
+
+    with Terrace() as T:
+        # a fence all round: over it, at what shows above it
+        T.round(fence, 1)
+        blows, over = [], 0
+        for arch in ("sword", "club", None):
+            n, v = grown(2)
+            if arch:
+                arm(n, arch)
+            _, _, got = after(n, v, T.at(0, 0), T.at(0, -4), 9.0, far=3 if arch else 0)
+            hits = [x for x in got if x.get("kind") == "melee" and x["hit"]]
+            blows += [x["part"] for x in hits]
+            over += bool(hits)
+            done(n, v)
+        check(over >= 2 and not set(blows) & set(LOW), "over a fence they hit what can be got at over it, never a shin or a foot behind it (%d of 3 did: %s)" % (over, dict(collections.Counter(blows))))
+        T.clear()
+        # one row of it, and a way round
+        for i in range(-3, 4):
+            T.block(i, 0, 0, fence)
+        n, v = grown(2)
+        arm(n, "knife")
+        _, secs, got = after(n, v, T.at(0, 1), T.at(0, -3), 20.0, till=lambda: any(x.get("kind") == "melee" and x["hit"] and x["by"] == n.id for t, x in X.msgs[-40:]) and n.pos[2] > T.c[2] + 1, far=3)
+        check(n.pos[2] > T.c[2] + 1 and any(x.get("kind") == "melee" for x in got), "a fence with a way round it: they go round (%.0f s, %.1f m past it)" % (secs, n.pos[2] - T.c[2] - 0.5))
+        done(n, v)
+        T.clear()
+        # behind glass: nothing goes through; the glass is struck, with what they have; and in the end it is let be
+        T.round(BK.GLASS, 3)
+        struck, through, left, again, words, off = [], [], 0, 0, 0, []
+        for arch in ("club", None, "shockstick"):
+            n, v = grown(2)
+            if arch:
+                arm(n, arch)
+            _, secs, got = after(n, v, T.at(0, 0), T.at(0, -4), 34.0, far=1)
+            through += [x for x in got if x.get("kind") == "melee" and x["hit"]]
+            for x in got:
+                if x.get("kind") == "bash":
+                    struck.append((x["a"] or x["nm"], x["mat"]))
+                    off.append(min(abs(abs(x["p"][k] - T.c[k] - 0.5) - 1.5) for k in (0, 2)))
+            words += sum(x.get("t") == "say" and bool(x.get("text")) for x in got)
+            left += doing(n)[0] != "fight" and OOR.left(m, n, v.id)
+            n.mind.rel_of(v.id)["like"] = -0.9          # (and they cannot stand them: all the same)
+            seen = collections.Counter()
+            ticks(160, lambda i: seen.update([doing(n)[0]]))
+            again += seen["fight"] > 0
+            done(n, v)
+        check(not through, "nobody is hit through glass (%s)" % [x.get("part") for x in through][:4])
+        check(len(struck) >= 3 and all(q == "glass" for a, q in struck) and max(off) < 0.12, "... it is the glass that is struck, on the face of it (%s; %.2f m off it at the most)" % (dict(collections.Counter(struck)), max(off, default=9)))
+        check(words >= 4, "... with words to go with it (%d)" % words)
+        check(left >= 2 and not again, "... and they leave off after a while, and leave it at that (%d of 3; %d began again)" % (left, again))
+        T.clear()
+        # up on something: a stone; a gun gets there
+        for k in range(3):
+            T.block(0, k, 0, BK.PLANKS["oak"])
+        flown, hurt, kinds = [], 0, set()
+        for _ in range(4):
+            n, v = grown(2)
+            n.tags["sporty"] = 1.0
+            n.tags.pop("gentle", None)
+            h0 = v.body.parts
+            i0 = len(X.msgs)
+            _, _, got = after(n, v, T.at(0, 0, 3), T.at(0, -4), 26.0, till=lambda: len(since(i0, "thrown")) >= 2, far=1)
+            ticks(20)
+            flown += [x for x in got if x.get("kind") == "thrown"]
+            kinds |= {x["k"] for x in got if x.get("kind") == "scoop"}
+            hurt += sum(x.get("t") == "hit" and x.get("id") == v.id and x.get("by") == n.id for t, x in X.msgs[i0:])
+            done(n, v)
+            if len(flown) >= 3 and hurt:
+                break
+        check(len(flown) >= 2 and kinds <= set(OOR.STONES), "somebody up on something gets things thrown at them (%d: %s)" % (len(flown), sorted(kinds)))
+        check(hurt == sum(x["hit"] for x in flown) or hurt > 0, "... and those that hit, hurt (%d of %d were to hit; %d did)" % (sum(x["hit"] for x in flown), len(flown), hurt))
+        n, v = grown(2)
+        n.skills["firearm"] = 0.7
+        arm(n, "pistol", "meridian")
+        _, secs, got = after(n, v, T.at(0, 0, 3), T.at(0, 0, 0)[:1] + [float(T.c[1])] + [T.c[2] - 0.8], 14.0, till=lambda: any(x.get("kind") == "shot" and x["by"] == n.id for t, x in X.msgs[-30:]), far=3)
+        check(any(x.get("kind") == "shot" for x in got), "with a gun, from right under them: they step out to where they can see them, and fire (%.0f s, %.1f m off)" % (secs, math.hypot(n.pos[0] - v.pos[0], n.pos[2] - v.pos[2])))
+        done(n, v)
+
+
+def sec_gone():
+    """A guard, and somebody they cannot get at - or cannot find."""
+    from sentient.ai import law as LAW
+    from sentient.world import blocks as BK
+    m = X.mgr
+    g = watchman()
+    with Terrace() as T:
+        # up on something
+        for k in range(3):
+            T.block(0, k, 0, BK.PLANKS["oak"])
+        v = grown(1)[0]
+        for q in (g, v):
+            calm(q)
+            q.body.immortal = True
+        put(g, T.at(0, -4), T.at(0, 0))
+        put(v, T.at(0, 0, 3), T.at(0, -4))
+        v.wallet = 100.0
+        stay(v, g.id)                                   # (they don't jump)
+        see(g, v.id)
+        i0, t0 = len(X.msgs), m.now()
+        LAW.answer(m, g, v.id, "theft", m.now())
+        for _ in range(150):
+            ticks(5)
+            if doing(g)[0] != "brandish":
+                break
+        check(v.wallet < 100.0 and v.pos[1] > T.c[1] + 2 and g.pos[1] < T.c[1] + 1, "somebody up on something is told to come down, and settled with from below (%.0f s, %.0f coins; %s)" % (
+            m.now() - t0, 100.0 - v.wallet, said(i0, g.id)[:3]))
+        T.clear()
+        m.brains[v.id].current.pinned = False
+        calm(v)
+        T.down(v)
+        # they get away: one look round where they were, not a word more; and seen again, it goes on from there
+        o = grown(1)[0]
+        calm(g)
+        calm(o)
+        o.body.immortal = True
+        o.wallet = 100.0
+        put(g, T.at(0, -6), T.at(0, 0))
+        put(o, T.at(0, 2), T.at(0, -6))
+        stay(o, g.id)
+        see(g, o.id)
+        g.mind.intents.add("pursue", 1.0, m.now(), target=o.id, data={"crime": "assault", "pos": list(o.pos)})
+        for q in g.mind.intents.of("report"):
+            g.mind.intents.drop(q)
+        m.brains[o.id].current.pinned = False
+        calm(o)
+        o.pos = [T.at(8, 8)[0], X.home[1], T.at(8, 8)[2]]       # (gone: down in the town again)
+        stay(o)
+        g.next_perceive = 0
+        i0, was, turned, y0 = len(X.msgs), collections.Counter(), 0.0, None
+        for i in range(500):
+            ticks(1)
+            was[doing(g)[0]] += 1
+            it = next((x for x in g.mind.intents.of("pursue") if x.get("target") == o.id), None)
+            if doing(g)[0] == "pursue" and math.hypot(g.vel[0], g.vel[2]) < 0.05:
+                y0 = g.yaw if y0 is None else y0
+                turned = max(turned, abs(math.atan2(math.sin(g.yaw - y0), math.cos(g.yaw - y0))))
+            if it is not None and (it.get("data") or {}).get("cold") is not None:
+                break
+        arrests = sum("under arrest" in x for x in said(i0, g.id))
+        check(it is not None and (it.get("data") or {}).get("cold") is not None and arrests == 0 and turned > 0.8,
+              "a guard who comes to where somebody was last seen, and finds nobody, looks round and lets it be (%.0f s; turned %.1f; %d arrests of nobody; %s)" % (i / 20.0, turned, arrests, said(i0, g.id)[:3]))
+        ticks(100)
+        calm(g)
+        i0 = len(X.msgs)
+        put(g, T.at(0, -6), T.at(0, 0))
+        put(o, T.at(0, 0), T.at(0, -6))
+        stay(o, g.id)
+        o.d.setdefault("aware", {})[g.id] = 1.0
+        see(g, o.id)
+        for i in range(300):
+            ticks(1)
+            if any("under arrest" in x for x in said(i0, g.id)):
+                break
+        check(any("under arrest" in x for x in said(i0, g.id)), "... and seen again, they are known again (%.1f s: %s)" % (i / 20.0, said(i0, g.id)[:3]))
+        for q in (g, v, o):
+            q.body.immortal = q is g
+            if m.brains.get(q.id) and m.brains[q.id].current:
+                m.brains[q.id].current.pinned = False
+        # and so are you: whoever ran from it once is not let off with words the second time
+        p = X.p
+        was, p.wallet, p.bounty, p.weapon_drawn = (p.wallet, p.bounty), 100.0, 25.0, False
+        calm(g)
+        for x in list(g.mind.intents.of("pursue")):
+            g.mind.intents.drop(x)
+        T.down(v), T.down(o)
+        put(g, T.at(0, -6), T.at(0, 0))
+        put(p, T.at(0, 0), T.at(0, -6))
+        g.mind.intents.add("pursue", 0.9, m.now(), target=p.id, data={"crime": "theft", "pos": [round(q) for q in p.pos], "ran": 1, "cold": m.now()})
+        see(g, p.id)
+        i0 = len(X.msgs)
+        for i in range(500):
+            ticks(1)
+            if p.wallet < 100.0:
+                break
+        check(any("under arrest" in x for x in said(i0, g.id)) and p.wallet == 75.0 and p.bounty < 1.0,
+              "... and so are you: it is settled this time (%.1f s, %.0f coins; %s)" % (i / 20.0, 100.0 - p.wallet, said(i0, g.id)[:4]))
+        ticks(100)
+        (p.wallet, p.bounty) = was
+        put(p, T.at(7, 7))
+        # told of something by somebody: to where it was
+        calm(g)
+        for x in list(g.mind.intents.of("pursue")):
+            g.mind.intents.drop(x)
+        put(g, T.at(-7, -7), T.at(0, 0))
+        far = T.at(5, 5)
+        (g.d.get("lkp") or {}).pop(v.id, None)
+        v.pos = list(X.home)
+        g.mind.intents.add("pursue", 1.0, m.now(), target=v.id, data={"crime": "robbery", "pos": [round(q) for q in far]})
+        near = 99.0
+        for i in range(400):
+            ticks(1)
+            near = min(near, math.hypot(g.pos[0] - far[0], g.pos[2] - far[2]))
+            if near < 3.0 and doing(g)[0] != "pursue":
+                break
+        check(near < 3.0, "a guard who is only told of it goes to where it was (%.1f m off it at the nearest)" % near)
+        for x in list(g.mind.intents.of("pursue")):
+            g.mind.intents.drop(x)
+        calm(g)
+        g.pos = list(X.home)
+
+
 def sec_names():
     """What the server calls things, the browser can draw."""
     names = set(X.poses)
@@ -1483,7 +1780,7 @@ def sec_names():
         if isinstance(a, ast.IfExp):
             return lits(a.body) | lits(a.orelse)
         return {x.value for x in (ast.walk(a) if isinstance(a, ast.Call) else [a]) if isinstance(x, ast.Constant) and isinstance(x.value, str)}
-    for fn in ("gunpoint", "handling", "law", "melee", "society", "aftermath", "spoils"):
+    for fn in ("gunpoint", "handling", "law", "melee", "society", "aftermath", "spoils", "outofreach"):
         with open(os.path.join(ROOT, "sentient", "ai", fn + ".py"), encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for c in ast.walk(tree):
@@ -1531,7 +1828,8 @@ const o = { poses: P.WEAPON_POSES, acts: {}, carries: L.CARRIES }; for (const k 
 SECTIONS = [("a weapon held on them", "held", sec_held), ("told what to do", "orders", sec_orders), ("a child", "child", sec_child), ("a shot past them", "past", sec_past),
             ("at arm's length", "arms", sec_arms), ("the other one is down", "cold", sec_cold), ("how far it goes", "far", sec_far),
             ("where it was aimed", "aimed", sec_aimed), ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("somebody is hurt", "hurt", sec_hurt),
-            ("what lies on the ground", "spoils", sec_spoils), ("names", "names", sec_names)]
+            ("what lies on the ground", "spoils", sec_spoils), ("something in between", "barred", sec_barred), ("out of a guard's reach", "gone", sec_gone),
+            ("names", "names", sec_names)]
 
 
 def main():

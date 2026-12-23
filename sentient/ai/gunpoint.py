@@ -1934,6 +1934,12 @@ def wants(mgr, n, now):
         n.combat = None                                # (their own put away again, and out of there)
         if g is not None:
             respond(mgr, n, now, mode="away")
+    elif what == "dive":
+        n.combat = None                                # (a gun on them, and nothing they could do about it: out of the way of it)
+        if g is not None:
+            respond(mgr, n, now, mode="run")
+        else:
+            br.switch(A.Flee(threat=x), mgr)
     elif what == "cover":
         if not _law().takes_in(mgr, n, x, now):
             br.switch(A.Brandish(target=x, secs=random.uniform(9.0, 14.0), say=False, captive=True), mgr)

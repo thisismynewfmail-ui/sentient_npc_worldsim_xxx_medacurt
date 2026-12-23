@@ -246,7 +246,7 @@ def turns_on(mgr, n, tid):
     if n.age < ADULT or n.d.get("species") or not hasattr(mgr, "gp_h") or now < getattr(n, "gp_yield", 0.0) or n.body.health() < 0.45 or not GP._can(n):
         return False
     tp = mgr.entity_pos(tid)
-    if tp is None:
+    if tp is None or _left(mgr, n, tid, now):
         return False
     E = n.mind.emotions
     if n.stats.get("courage", 0.5) * 0.7 + E.get("anger", 0.0) * 0.4 + GP.lean(n, "aggressive", "rough", "menacing") * 0.25 - E.get("fear", 0.0) * 0.45 < 0.32:
@@ -256,6 +256,11 @@ def turns_on(mgr, n, tid):
     spare = WM.best_weapon(n, d, mgr, upto=far)[1]
     best = _lying(mgr, n, d, far, max(2.0, WM.effectiveness(n, spare, d, mgr) if spare is not None else 0.0), now, tp, bool(ML.is_down(mgr, tid)))
     return best is not None and best[0] > 0.35
+
+
+def _left(mgr, n, tid, now):
+    from . import outofreach as OOR
+    return OOR.left(mgr, n, tid, now)
 
 
 # ================================================================== whose it was

@@ -598,7 +598,7 @@ export class Player {
       const r = Math.sqrt(Math.random()) * Math.tan((spr * Math.PI / 180) * 0.5 * (n > 1 ? 1.0 : 0.65));
       const a = Math.random() * Math.PI * 2;
       const d = fwd.clone().addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize();
-      const block = g.world.raycast(o, d, range);
+      const block = g.world.raycast(o, d, range, { skip: (id) => T.pane[id] });      // (window glass stops nobody's shot: weapons/index.js _panes)
       const ent = g.entities.pick(o, d, Math.min(block ? block.t : range, range));
       if (ent && (!block || ent.t < block.t) && ent.e.last && ent.e.last.type !== 'item') {
         const part = this._partOnTarget(ent.e, o, d);

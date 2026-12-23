@@ -44,6 +44,7 @@ from ..ai import law as LAW                  # what a guard does about it: told 
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
 from ..ai import handling as HD              # ... and when it is not being used on anybody: looked over, cleaned, shown, handed on
 from ..ai import spoils as SP                # ... what the dead leave lying, and who takes it
+from ..ai import outofreach as OOR           # ... somebody behind a fence, up on a wall: over it, at it, a stone - or left at that
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
@@ -1866,7 +1867,7 @@ class NPCManager:
             elif cur == "flee" and br.current.threat == src and now - br.started_t < 6.0:
                 pass                                   # (running already)
             elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4 \
-                    and n.mind.emotions.get("fear", 0) <= n.stats.get("courage", 0.5) + 0.3 and n.body.health() >= 0.35:
+                    and n.mind.emotions.get("fear", 0) <= n.stats.get("courage", 0.5) + 0.3 and n.body.health() >= 0.35 and not OOR.left(self, n, src):
                 br.switch(A.Fight(target=src), self)
             elif SP.turns_on(self, n, src):
                 br.switch(A.Fight(target=src), self)   # (nothing in their hands - but there lies something: ai/spoils.py)
@@ -2503,6 +2504,10 @@ class NPCManager:
         if tid == self.s.player.id:
             p = self.s.player
             owed = round(getattr(p, "bounty", 0.0), 1)
+            if owed >= 1.0 and (it.get("data") or {}).get("ran"):
+                self.say(guard, "You there! You're under arrest for %s!" % crime)
+                if LAW.answer(self, guard, tid, crime, self.now(), seen=False):
+                    return                             # (they ran from it once: this time it is not left at words)
             self.say(guard, "You there! You're wanted for %s.%s" % (crime, (" That's a fine of %.0f coins - pay it at the guardhouse, or else." % owed) if owed else ""))
             self.engaged[guard.id] = self.now() + 6
             guard.mind.remember(self.now(), "confront", "I confronted %s about %s" % (p.name, crime), tid, list(guard.pos), -0.2, 0.5,
@@ -2580,6 +2585,10 @@ class NPCManager:
             return bool(d and ("weapon" in d.get("tags", []) or d.get("cat") == "weapon"))
         return False
 
+    def out_of_reach(self, n, tid):
+        """Has n tried to get at them, and had to give it up (ai/outofreach.py)?"""
+        return OOR.left(self, n, tid)
+
     def grudge_target(self, n):
         for pc in n.percepts:
             if pc["kind"] == "person" and pc["dist"] < 10:
@@ -2587,7 +2596,7 @@ class NPCManager:
                 if o is not None and o.d.get("display"):
                     continue                      # held in a Display Stand's field: nobody picks a fight with them
                 r = n.mind.rel.get(pc["id"])
-                if r and r["like"] < -0.45:
+                if r and r["like"] < -0.45 and not OOR.left(self, n, pc["id"]):
                     return pc["id"]
         return None
 
@@ -4237,8 +4246,8 @@ class NPCManager:
         best = None
         for cid in cands:
             c = self.active.get(cid)
-            if c is None or not c.alive or c is n:
-                continue
+            if c is None or not c.alive or c is n or OOR.foes(self, n, cid, now):
+                continue                              # (not the one they were shouting at through the bars a minute ago)
             cst = getattr(c, "situ", None)
             reg = cst.get("encl") if cst else None
             if reg is None or cst.get("b", 0) < 0.35:
@@ -4420,8 +4429,8 @@ class NPCManager:
                 if o is None or not o.alive or o.sleeping or (self.brains.get(oid) and self.brains[oid].current and
                                                                   self.brains[oid].current.group in ("work", "safety", "combat", "sleep")):
                     continue
-                if self.wont_stop_for_player(o):
-                    continue                      # they're in no state to chat
+                if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id):
+                    continue                      # they're in no state to chat (or it was all shouting between those two a moment ago)
                 r = n.mind.rel.get(oid)
                 score = 0.2 + (r["like"] * 0.6 + r["familiarity"] * 0.3 + r["romance"] * 0.5 if r else n.tags.get("outgoing", 0) * 0.3)
                 if r and r["like"] < -0.2:
@@ -5567,10 +5576,12 @@ class NPCManager:
         ranged = kind in ("gun", "energy")
         dist = math.dist(a["pos"], t["pos"])
         if how is not None:
-            # (the weapon has no say in it, but as something hard)
+            # (the weapon has no say in it, but as something hard; what is thrown is no weapon at all: ai/outofreach.py)
             a = dict(a)
             a["held"] = None if how in ("kick", "shove") else {"k": "club"}
             ranged = False
+            if how == "throw":
+                a["dmg_scale"], dist = a.get("dmg_scale", 1.0) * (aim or {}).get("scale", 0.5), 1.0
         elif an is not None and spec is not None and ranged:
             comp = a.get("comp", 0.5)
             if comp < WM.CAN_FIRE:
@@ -5633,7 +5644,7 @@ class NPCManager:
         # at arm's length: how ready the other is for it; and are they still where it was meant for?
         mk, art = None, 0.4
         person = an is not None and not an.d.get("species")
-        if not ranged and (person or a["id"] == self.s.player.id):
+        if not ranged and how != "throw" and (person or a["id"] == self.s.player.id):
             mk = "fists" if how in ("kick", "shove") else ML.kind_of(inst)
             art = ML.art_of(an, mk, inst, self) if person else 0.35 + 0.35 * float(a.get("comp") or 0.5)
             t["guard"] = ML.guard(self, target_id, a["id"], mk, now, art)
@@ -5641,9 +5652,14 @@ class NPCManager:
                 gone = ML.gone(self, an, target_id, mk if how is None else how, t["pos"])
                 if gone:
                     t["guard"] = {"gone": gone}
+                b = ML.bout_of(an)
+                if b is not None and b.only:
+                    dist = min(dist, math.hypot(a["pos"][0] - t["pos"][0], a["pos"][2] - t["pos"][2]))       # (up at them, over it: ai/outofreach.py)
         res = CB.resolve(a, t, self.rng, None, dist, self.s.world, eye, t["pos"], dark * 0.6, now=now, aim=aim)
         if how is not None:
             res["how"] = how
+            if how == "throw":
+                res["weapon"] = res["wdesc"] = (aim or {}).get("what", "a stone")
         elif spec is not None:
             res["warch"] = spec.get("a")
             res["wdesc"] = WG.describe(inst)
@@ -5670,6 +5686,8 @@ class NPCManager:
                                   "el": res.get("el"), "beam": bool(st.get("beam")), "smoke": bool(st.get("smoke")), "part": res.get("part")})
             if noise > 0.2:
                 GP.shot(self, a["id"], eye, to, target_id if res.get("hit") else None, now)      # (close by others on its way)
+        elif how == "throw":
+            self.hear_noise(tpos, 0.4, "fight", a["id"])         # (seen on its way already: the message "thrown")
         else:
             GP.swung(self, a["id"], now)
             self.hear_noise(a["pos"], 0.7 if res.get("dt") != "shock" else 0.55, "fight", a["id"])

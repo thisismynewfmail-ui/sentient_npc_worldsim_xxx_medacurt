@@ -241,7 +241,8 @@ export class NpcArms {
 
   // a blow.  o: {wind: they are drawing it back, and it lands so long from now (what came of it is told by the next call; auto:
   // false - it waits for that call), hit: does it land, part: where on them, where: () -> that place in the world, or null,
-  // parry: something was in the way of it, name: which blow (strikes.js)}.  Returns how long until it is there (s)
+  // parry: something was in the way of it, name: which blow (strikes.js), wall: it is a flat thing that is struck: with the end of
+  // what is in the hand, nothing of it goes on in there}.  Returns how long until it is there (s)
   startSwing(a, dt, o = {}) {
     const kind = this.w ? this.kind : 'none', S = this.swing;
     if (S && !S.told && !S.done && !o.wind && (S.go < 0 || S.auto || S.go < S.P.hit)) {      // the one they had drawn back
@@ -250,7 +251,7 @@ export class NpcArms {
       return S.until();
     }
     const nm = o.name || strikeFor(kind, a, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
-    N.told = !o.wind || !!o.sure; if (o.sure) N.hit = true; N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
+    N.told = !o.wind || !!o.sure; if (o.sure) N.hit = true; if (o.wall) { N.on = 1; N.wall = true; } N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
     N.from = this._asHold(newHold());
     this.swing = N; this.act = null;
     if (!o.wind) N.strike(o.hit !== false);
@@ -597,8 +598,11 @@ export class NpcArms {
       }
       solveR = true;
     }
-    const near = this.w && (d ? d.ground : m.wpS.down || this.bend) ? 1 : 0;
-    if (near && !d) this._level(N, 1);
+    // (and getting up again: until it is clear of the ground by itself)
+    const low = this.w && (d ? d.ground : m.wpS.down || this.bend);
+    this.nearT = low ? 1.3 : this.w ? Math.max(0, (this.nearT || 0) - dt) : 0;
+    const near = low ? 1 : d ? 0 : Math.min(1, this.nearT / 0.4);
+    if (near && !d) this._level(N, near);
     // (bare hands go back to what the arms were doing)
     const S = this.swing, loose = S && S.free ? ease(S.free) : 0;
     if (loose) N.F.lerp(G.R, loose);
@@ -609,7 +613,7 @@ export class NpcArms {
       this._clear(N, loose || up ? 0 : 1, dt);
       const dist = N.F.distanceTo(SR);
       if (dist > R && !up) { if (this.kind === 'long' && this.aiming && !S) { _x.set(1, 0, 0).applyQuaternion(N.Q); N.F.addScaledVector(_x, -(dist - R) * 1.05); if (N.F.distanceTo(SR) > R + 0.3) N.F.sub(SR).setLength(R).add(SR); } else N.F.sub(SR).multiplyScalar(R / dist).add(SR); }
-      if (this.w) { this._turn(N, loose || up || this.kind === 'long' && this.aiming && !S && !this.act ? 0 : 1, dt); this._rolls(N, dt); if (near) this._level(N, d ? 0.35 + 0.65 * ease((d.t - d.reach) / d.dur) : 1); }
+      if (this.w) { this._turn(N, loose || up || this.kind === 'long' && this.aiming && !S && !this.act ? 0 : 1, dt); this._rolls(N, dt); if (near) this._level(N, d ? 0.35 + 0.65 * ease((d.t - d.reach) / d.dur) : near); }
     }
     this._leftTo(T, N, G, R, dt, solveR);
     if (loose) N.L.lerp(G.L, loose);

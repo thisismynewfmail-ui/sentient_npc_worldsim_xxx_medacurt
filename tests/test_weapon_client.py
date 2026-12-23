@@ -24,6 +24,9 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
   lying     a weapon nobody has hold of: dropped on level ground, by a wall, in a corner, at a step, over an edge, in snow, it comes
             to rest flat on its side and nowhere in anything; struck out of a hand it is the same one that falls; whoever takes one up
             has their hand on it where it lies and it comes up with them; kicked, it goes when the boot is there, and spins
+  barred    somebody who cannot get at the other one: something taken up off the ground, the hand right down to it, and thrown -
+            it leaves the hand, and comes down on the place it is meant for; blows on a fence, a door, a wall get there and no
+            further, with everything there is to strike with
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -424,19 +427,24 @@ Object.assign(out, R);
 """
 
 # ------------------------------------------------------------------------------------------------ the server's events
-SECTIONS["events"] = r"""
-const AR = await import('./weapons/index.mjs'), sent = [], scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(); cam.position.set(0, 1.6, 4); let sounds = 0;
+# two people, the arsenal as the page has it, and what the server says to it
+STAGE = r"""
+const AR = await import('./weapons/index.mjs'), sent = [], scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(); cam.position.set(0, 1.6, 4); let sounds = 0, panes = 0, glazed = false;
 // (a stand-in for the sound: every node of it takes everything)
 const node = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k === 'then' ? undefined : k === 'getChannelData' ? () => new Float32Array(8) : k === 'currentTime' ? 0 : k === 'sampleRate' ? 44100 : node, apply: () => { sounds++; return node; }, set: () => true, construct: () => node });
 const mk = (id, x, w, app) => { const model = body(app), last = { ...base(w), id }; model.group.position.set(x, 0, 0); scene.add(model.group); return { id, pos: [x, 0, 0], model, obj: model.group, last }; };
 const base = (w) => ({ anim: w ? 'aim' : 'idle', yaw: 0, speed: 0, look: null, hw: w ? w.id : null, held: w ? 'wpn_x' : null });
-const E = new Map([['a', mk('a', 0, IN.weapons[0], IN.apps[0])], ['b', mk('b', 1.4, null, IN.apps[1])]]), game = { scene, audio: node, link: { send: (m) => sent.push(m) }, player: { pos: [0, 0, 4], camera: cam }, settings: { gameplay: {} }, world: { get: (x, y) => y < 0 ? 1 : 0 }, playerId: 'player',
+const E = new Map([['a', mk('a', 0, IN.weapons[0], IN.apps[0])], ['b', mk('b', 1.4, null, IN.apps[1])]]), game = { scene, audio: node, link: { send: (m) => sent.push(m) }, player: { pos: [0, 0, 4], camera: cam }, settings: { gameplay: {} }, world: { get: (x, y) => y < 0 ? 1 : 0, getMeta: () => 0, raycast: (o, d, far, q) => { if (q && q.skip && !q.skip(2) && q.skip(1) && glazed) { panes++; return { point: [o.x + d.x * far / 2, o.y + d.y * far / 2, o.z + d.z * far / 2] }; } return null; } }, playerId: 'player',
   entities: { map: E, get: (id) => E.get(id), items: E, ents: E } };
+(await import('./shapes.mjs')).setup([{ name: 'air', shape: 'air', tags: [] }, { name: 'stone', shape: 'cube', solid: 1, tags: [] }, { name: 'glass', shape: 'cube', solid: 1, tags: [] }]);
 const ars = new AR.Arsenal(game); ars.init(scene); NW.setArsenal(ars); const errs = [], kinds = new Set(), t0 = {};
 ars._entity = ars._entity.bind(ars); if (!ars._entity('a')) ars._entity = (id) => E.get(id) || null;
 const step = (secs) => { for (let t = 0; t < secs; t += 1 / 30) { ars.update(1 / 30); for (const e of E.values()) { e.model.update(1 / 30, e.last, { worldPos: e.model.group.position, dist: 4 }); } } scene.updateMatrixWorld(true); };
 const say = (m, how = 'onFx') => { kinds.add(m.kind || m.t); try { ars[how](m); } catch (e) { if (errs.length < 6) errs.push(`${m.kind || m.t} ${m.a || ''}: ${String(e.stack || e).slice(0, 260)}`); } };
-ars.get('nobody-knows-it'); step(0.1); let most = 0;
+"""
+
+SECTIONS["events"] = STAGE + r"""
+ars.get('nobody-knows-it'); step(0.1); let most = 0; glazed = true;
 for (const w of IN.weapons) ars.learn(w);
 for (const w of IN.weapons) {
   const gun = !!w.st.rng && !w.st.reach || !!w.st.rec; E.get('a').last = { ...base(w), id: 'a' }; step(0.25);
@@ -448,17 +456,74 @@ for (const w of IN.weapons) {
   step(0.35);
 }
 for (const dt of DTS) for (const part of ['head', 'chest', 'l_thigh']) { say({ t: 'hit', id: 'b', by: 'a', part, r: 'p', sev: 0.8, dt, dir: [1, 0], ev: ['cry'], f: 0, u: 0.5, v: 0.5, n: 2 }, 'onHit'); say({ t: 'hit', id: 'zzz', by: 'a', part, sev: 0.8, dt, dir: [1, 0], ev: [] }, 'onHit'); step(0.1); }
+for (const mat of ['wood', 'stone', 'metal', 'glass', 'dirt', 'leaves', 'cloth', 'nothing']) { for (const [a, nm] of [['sword', null], ['shockstick', null], [null, 'pound'], [null, 'kick'], ['rifle', 'butt']]) say({ kind: 'bash', by: 'a', p: [0, 1.2, -1], s: 0.2, mat, w: null, a, nm, dt: a === 'shockstick' ? 'shock' : 'blunt', l: 1 }); step(0.3); }
+for (const k of ['stone', 'clod', 'ice', 'brick', 'bottle', 'egg', 'fruit', 'whatever']) for (const hit of [true, false]) for (const tid of ['b', 'player']) { say({ kind: 'scoop', by: 'a', k, s: 0.1, l: hit ? 1 : 0 }); step(0.15); say({ kind: 'thrown', by: 'a', tid, k, s: 0.1, fl: 0.3, hit, part: 'chest', to: [2, 1, 0], l: hit ? 1 : 0 }); step(0.5); }
+say({ kind: 'scoop', by: 'a', k: 'stone', s: 0.1, l: 0 }); step(0.2);
 say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
-E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'kicked', 'purse', 'melee', 'npc_wind', 'vomit', 'shot']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
+E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'kicked', 'purse', 'melee', 'npc_wind', 'vomit', 'shot', 'bash', 'scoop', 'thrown']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
 const busy = ars.fx.length; await new Promise((r) => setTimeout(r, 600)); step(8);
-Object.assign(out, { errs, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
+Object.assign(out, { errs, panes, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
+"""
+
+
+# ------------------------------------------------------------------------------------------------ out of reach
+SECTIONS["barred"] = STAGE + r"""
+const R = { n: 0, threw: 0, late: 0, blows: 0 }, FR = 1 / 60, hand = new THREE.Vector3(), goal = new THREE.Vector3(), was = new THREE.Vector3(), one = {};
+for (const w of IN.weapons) ars.learn(w);
+const tick = () => { for (const e of E.values()) e.model.update(FR, e.last, { worldPos: e.model.group.position, dist: 4 }); scene.updateMatrixWorld(true); ars.update(FR); scene.updateMatrixWorld(true); };
+const old = new Set(), air = () => { const f = ars.fx.find((q) => q.obj && q.obj.userData.flung && q.obj.visible && !old.has(q.obj)); return f ? f.obj : null; };      // (old: what is still lying about from before)
+const stand = (id, x, y, z, yaw, w, app) => { const o = E.get(id); if (o) { scene.remove(o.model.group); o.model.dispose(); } const e = mk(id, x, w, app); e.model.group.position.set(x, y, z); e.pos = [x, y, z]; e.last.yaw = 0; e.model.group.rotation.y = yaw; E.set(id, e); return e; };
+const ends = (m) => { const M = HO.measures(m.arms.w, 0.2), g = m.arms.w.group.matrixWorld, x1 = m.arms.lash ? Math.min(M.f, 5.7) : M.f; return [M.b, x1].map((x) => new THREE.Vector3(x / TX, 0, 0).applyMatrix4(g)); };
+const WHAT = ['stone', 'clod', 'ice', 'brick', 'bottle', 'egg', 'fruit'], PT = ['chest', 'head', 'l_thigh', 'r_forearm'];
+// something off the ground, and thrown: at somebody on the level, or up on something
+let q = 0;
+for (const a of [null, 'knife', 'sword', 'machete', 'club', 'mace', 'baton', 'whip', 'shockstick', 'pistol', 'smg']) for (let b = 0; b < 4; b++) for (const up of b ? [0] : [0, 3]) {
+  const w = a ? IN.weapons.filter((x) => x.a === a)[b % IN.weapons.filter((x) => x.a === a).length] : null, A = stand('a', 0, 0, 0, 0, w, IN.apps[b]), B = stand('b', 0.2, up, up ? -3 : -5, Math.PI, null, IN.apps[(b + 1) % 4]), m = A.model, l = w ? 1 : 0, side = l ? 'gripL' : 'gripR';
+  const k = WHAT[q++ % 7], part = PT[q % 4], at = `${a || 'nothing'} body${b}${up ? ' up' : ''} ${k}`; A.last.anim = 'idle'; A.last.look = [0.2, up + 1.4, up ? -3 : -5]; for (let i = 0; i < 40; i++) tick();
+  say({ kind: 'scoop', by: 'a', k, s: 0.43, l }); let low = 9, had = 9, shaken = null;
+  for (let t = 0; t < 0.95; t += FR) {
+    A.last.wp = ['scoop', t, 0, l ? -1 : 1]; tick(); m.j[side].getWorldPosition(hand); low = Math.min(low, hand.y); const h = ars.barred.held.get('a'); if (h) { had = Math.min(had, t); if (h.o.parent !== m.j[side]) worst(R, 'other', 1, at); }
+    const [lo, who] = lowest(m); worst(R, 'under', -lo, `${who} ${at}`); if (m.arms.w) for (const e of ends(m)) worst(R, 'ground', -e.y, at);
+    const c = places(m); if (shaken) { const [d, j] = apart(c, shaken); worst(R, 'fast', d * 60, `${j} ${at} ${t.toFixed(2)}`); } shaken = c;
+  }
+  worst(R, 'high', low, at); if (!(Math.abs(had - 0.43) < 0.05)) { R.late++; R.lateat = `had ${had.toFixed(2)} ${at}`; }
+  A.last.wp = null; for (const f of ars.fx) if (f.obj) old.add(f.obj);
+  const on = ars._whereOn('b', { part }), fl = 0.4; say({ kind: 'thrown', by: 'a', tid: 'b', k, s: 0.42, fl, hit: true, part, to: [0.2, up + 1.2, -5], l }); let seen = null, dl = 0;
+  for (let t = 0; t < 0.42 + fl + 0.1; t += FR) {
+    const o0 = air(); m.j[side].getWorldPosition(hand); tick(); const o = air(); if (!o || o0 && o !== o0) { if (o0) { goal.copy(on()); worst(R, 'wide', Math.max(0, seen.distanceTo(goal) - 13 * FR * 1.5), at); break; } continue; }
+    if (!seen) { seen = o.position.clone(); worst(R, 'from', Math.min(seen.distanceTo(hand), seen.distanceTo(m.j[side].getWorldPosition(was))), at); R.threw++; } else { worst(R, 'jump', o.position.distanceTo(seen) * 60, at); seen.copy(o.position); }
+    dl = t;
+  }
+  if (Math.abs(dl - 0.42 - fl) > 0.06) { R.late++; R.lateat = `there ${dl.toFixed(2)} ${at}`; } for (let i = 0; i < 40; i++) tick(); R.n++;
+}
+// a blow on a flat thing in the way, from as far off as they strike it from: it gets there, and nothing goes on through it
+for (const w of [null, ...IN.weapons]) {
+  const a = w ? w.a : 'none', kind = w ? IN.kind[a] : 'fists'; one[a] = (one[a] || 0) + 1; if (one[a] > 2) continue;
+  for (const nm of !w ? ['pound', 'kick', 'shove'] : kind === 'knife' ? ['pound', 'kick'] : [IN.butt[kind] || null, 'kick']) for (let rep = 0; rep < (nm ? 1 : 3); rep++) {
+    const [off, high] = IN.blow[nm || kind], A = stand('a', 0, 0, 0, 0, w, IN.apps[(one[a] + rep) % 4]), m = A.model, y = Math.min(high, 1.9), at = `${a} ${nm || 'blow'}`, p = new THREE.Vector3(0.04, y, -off); E.delete('b');
+    A.last.anim = 'fight_stance'; A.last.look = [0, 1.4, -off]; for (let i = 0; i < 40; i++) tick();
+    say({ kind: 'bash', by: 'a', p: p.toArray(), s: 0.42, mat: 'wood', w: nm ? null : w && w.id, a: nm === 'kick' || nm === 'pound' ? null : w && w.a, dt: 'blunt', nm, l: w ? 1 : 0 });
+    let near = 9, when = 0, through = 0, at1 = at;
+    for (let t = 0; t < 0.75; t += FR) {
+      tick(); let d = 9, z = 0; const S = m.arms.swing;
+      if (nm === 'kick') { for (const k of ['ankleL', 'ankleR']) { m.j[k].getWorldPosition(v); d = Math.min(d, v.distanceTo(p) - 0.14); z = Math.min(z, v.z); } } else if (!w || nm === 'pound') { for (const k of ['gripL', 'gripR']) { m.j[k].getWorldPosition(v); d = Math.min(d, v.distanceTo(p) - 0.1); z = Math.min(z, v.z); } } else {
+        const [e0, e1] = ends(m), D = e1.clone().sub(e0), u0 = Math.max(0, Math.min(1, p.clone().sub(e0).dot(D) / D.lengthSq())); d = e0.clone().addScaledVector(D, u0).distanceTo(p); if (m.arms.lash) d = Math.min(d, 0.1); if (a === 'axe') d -= Math.abs(HO.measures(m.arms.w, 0.2).ty) * m.s; z = Math.min(e0.z, e1.z); }
+      if (d < near - 1e-3) { near = d; when = t; } if (t > 0.36 && t < 0.5) { if (-off - z > through) { through = -off - z; at1 = `${at} ${t.toFixed(2)}`; } }
+    }
+    worst(R, 'short', Math.max(0, near), at); worst(R, 'into', through, at1); if (!m.arms.lash) worst(R, 'due', Math.abs(when - 0.42), at); R.blows++;
+  }
+}
+for (let i = 0; i < 480; i++) tick();
+Object.assign(out, R, { errs, left: ars.fx.length, held: ars.barred.held.size });
 """
 
 
 def run(sections, verbose=False):
-    from sentient.ai import aftermath as AF
+    from sentient.ai import aftermath as AF, melee as ML, outofreach as OOR
     data = {"apps": bodies(), "weapons": weapons(), "near": AF.NEAR, "turn": {p + str(f): AF.turned(p, f) for p in AF.SPOT for f in range(4)}, "ends": AF.ENDS, "between": AF.BETWEEN}
     data["left"] = left_over()
+    data["blow"], data["butt"] = OOR.BLOW, OOR.BUTT
+    data["kind"] = {w["a"]: ML.kind_of({"k": "wpn_" + w["a"], "n": 1, "w": w}) for w in data["weapons"]}
     tmp = tempfile.mkdtemp(prefix="weapon_client_")
     out, t0 = {}, time.time()
     try:
@@ -777,6 +842,23 @@ def c_lying(d):
     check(b["spun"][0] > 2.0, "... and it spins as it goes (the least of them %s rad: %s)" % tuple(b["spun"]))
 
 
+def c_barred(d):
+    check(not d["errs"], "somebody who cannot get at the other one: no errors %s" % (d["errs"][:2] or ""))
+    under(d, "high", 0.09, "%d times something is taken up to be thrown: the hand goes right to the ground" % d["n"])
+    never(d, "other", "... it is in that hand")
+    check(d["late"] == 0 and d["threw"] == d["n"], "... when it is due, and is thrown when it is due (%d late, %d of %d thrown) %s" % (d["late"], d["threw"], d["n"], d.get("lateat", "")))
+    under(d, "under", 0.11, "... nobody goes into the ground")
+    under(d, "ground", 0.08, "... nor what they have in the other hand")
+    under(d, "fast", 13.0, "... and nobody jumps")
+    under(d, "from", 0.14, "it leaves the hand that throws it")
+    under(d, "wide", 0.12, "... and comes to the very place it is meant for")
+    under(d, "jump", 30.0, "... without a jump on the way")
+    under(d, "short", 0.2, "%d blows on what is in the way: each gets there" % d["blows"])
+    under(d, "due", 0.09, "... when it is due")
+    under(d, "into", 0.16, "... and nothing goes on in through it")
+    check(d["left"] == 0 and d["held"] == 0, "and nothing of it is left behind (%d, %d)" % (d["left"], d["held"]))
+
+
 def c_events(d):
     game = open(os.path.join(ROOT, "web/js/game.js"), encoding="utf-8").read()
     known = set(re.findall(r"'(\w+)'", re.search(r"ARSENAL_FX = new Set\(\[(.*?)\]", game).group(1)))
@@ -793,6 +875,7 @@ def c_events(d):
     check(d["busy"] > 20 and d["burning"] > 5, "they are seen (%d effects at once; somebody on fire: %d)" % (d["busy"], d["burning"]))
     check(d["left"] == 0 and d["children"] == 0, "and nothing of them is left behind (%d, %d)" % (d["left"], d["children"]))
     check(d["asked"], "a weapon the browser doesn't know is asked for")
+    check(d["panes"] > 20, "a pane of glass in the way of a shot is seen to be hit (%d)" % d["panes"])
 
 
 def main():

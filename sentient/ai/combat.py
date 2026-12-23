@@ -281,6 +281,8 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance += 0.18
     chance = max(0.05, min(0.97, chance))
     cat, slp = G.get("catch", 0.0) * 0.8, G.get("slip", 0.0) * 0.7
+    if aim and aim.get("sure"):
+        chance, cat, slp = 2.0, 0.0, 0.0                      # (thrown, and it is there: ai/outofreach.py hurl)
     if G.get("gone"):
         res.update({"hit": False, "why": G["gone"]})          # (they are not where it was meant for any more)
         return res
@@ -299,7 +301,9 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
             keep = (0.88 if spec and spec.get("a") in ("shockstick", "knife", "baton", "spear") else 0.74) + skill * 0.2 + (0.12 if still else 0.0)
         if rng.random() > keep:
             from ..ai import melee as ML
-            part = ML.beside(part, rng)
+            part, meant = ML.beside(part, rng), part
+            if aim.get("only") and part not in aim["only"]:
+                part = meant                              # (over a fence there is no landing below it: ai/outofreach.py)
     elif part is None or rng.random() > 0.35 + skill * 0.5:
         part = None
     if attacker.get("parts"):
@@ -382,6 +386,8 @@ def describe(res, a_name, t_name):
     elif "bleeding" in ev and dt not in ("whip",):
         extra += " Blood flows."
     how = {"kick": "kicks %s in", "shove": "shoves %s in", "butt": "drives the butt of a gun into %s,", "ram": "rams a gun into %s,", "maul": "beats %s with a gun, on"}.get(res.get("how"))
+    if res.get("how") == "throw":
+        return "%s hits %s in the %s with %s (%s).%s" % (a_name, t_name, part, res.get("weapon", "a stone"), res.get("dmg"), extra)
     if how or (dt == "fist" and not res.get("wdesc")):
         return "%s %s the %s (%s).%s" % (a_name, (how or "punches %s in") % t_name, part, res.get("dmg"), extra)
     if res.get("flat"):

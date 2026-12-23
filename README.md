@@ -311,10 +311,12 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   on somebody is understood: hands up, on their knees, behind their mother, talking it down, laughing it off, by who
   they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
   rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
-  can be seen coming. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
+  can be seen coming - over a fence at what shows above it, and through glass not at all: then it is the glass that gets it,
+  and a stone for somebody up on a wall. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
   bandage, a pulse felt for, and *who was it?* A weapon let fall lies where it fell until somebody gets down for it - by a body,
   where their own people will mind, or in the middle of a fight, if nobody kicks it away first. A guard has a word with anyone
-  walking the streets with a weapon out, then covers them until it is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
+  walking the streets with a weapon out, then covers them until it is put away; a thief is stopped, not shot, and known again if they
+  got away. You start with a Shock Stick (hotbar 7) and two spare batteries. See
   [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
   night or twilight, habitats, senses); herds graze together round a leader inside a home range, packs
@@ -385,7 +387,7 @@ python tests/test_weapon_people.py
 
 A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
 people do with a weapon in their hands, who goes to somebody hurt and what for, what becomes of a weapon by a body or in
-the middle of a fight, thieves and guards.
+the middle of a fight, somebody behind a fence, behind glass or up on a wall, thieves and guards.
 
 ```bash
 python tests/test_weapon_client.py

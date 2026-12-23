@@ -465,6 +465,16 @@ const POSES = {
     P.headX = -0.15 * k; P.spineZ += 0.1 * s * k; P.chestY += 0.14 * s * k;
     return (v < 0.62 || O.old > 0.5 ? 0.92 : 0.8) * k;
   },
+  scoop(t, f, s) {
+    // something to throw, off the ground: bent right down, the one hand to it, and up again with it - the eyes back on whoever
+    // it is for as soon as they can be
+    const k = smooth(t / 0.36) * (1 - smooth((t - 0.5) / 0.4)), g = smooth((t - 0.1) / 0.2) * (1 - smooth((t - 0.44) / 0.2));
+    O.amp = 0.2; O.quick = 2.2;
+    leg(s, 1.35 * k, 2.35 * k, 0.75 * k, 0.1); leg(-s, 1.6 * k, 2.1 * k, 0.45 * k, 0.12);
+    armMix(s, HANG, [1.5, 0.05, 0.05, 0.12], k); armMix(-s, HANG, [-0.55, 0, 0.42, 0.35], k);
+    P.headX = mix(-0.75 * k, 0.12, g); P.chestY += 0.2 * s * k; P.spineZ += 0.06 * s * k;
+    return 1.28 * k;
+  },
   letsee(t, f, s) {
     // bent to it, the head on one side, then on the other
     const w = sin(O.T * 1.15 + O.v * 6);
