@@ -9,9 +9,10 @@
 //             hoist   the hoist                                                 night    the ring with the power failing
 //             halt    a halted line in the dark                                 jam      a jam, half a second after it
 //             loads   every load at 2 m (one sheet)                             film     eight pictures 0.25 s apart (one sheet)
+//             rail    the rail and a trolley close by                           wheel    a ring's return wheel (four looks)
+//             time    seconds of script a frame, budgets (no picture)
 //   --hide    meshes left out (ways.js's names without 'ways-': light, hatch, rack ...; all: none of them)
-//             rail    the rail and a trolley close by                           time     seconds of script a frame, budgets (no picture)
-//   --synth   lay the tool's own lines (both rings, a hall loop, a hoist) even where the plan has ways; without ways in the
+//   --synth   lay the tool's own lines (each deck's ring, a hall loop, a hoist) even where the plan has ways; without ways in the
 //             plan they are laid anyway
 // The hive's dump is kept in --cache by size, doctrine and seed and a hash of the generator. Paths inside a repository are
 // refused (exit 2). Prints a line a picture (draws, triangles, racks) and every console error; exit 1 on any.
@@ -40,7 +41,7 @@ if (args['dry-run']) process.exit(0);
 const one = (k, d, L) => { const v = typeof args[k] === 'string' ? args[k] : d; if (!L.includes(v)) fail(`--${k} ${v}: one of ${L.join(', ')}`); return v; };
 const SIZE = one('size', 'medium', ['small', 'medium', 'large']), DOC = one('doctrine', 'harvest', ['harvest', 'labor', 'archive', 'transport', 'choir']), SEED = Math.floor(+(args.seed || 1234)) || 0;
 const [W, H] = String(typeof args.res === 'string' ? args.res : '1280x720').split('x').map((v) => Math.max(64, Math.min(2560, +v | 0 || 720)));
-const ALL = ['ring', 'gallery', 'rail', 'hall', 'hatch', 'hoist', 'night', 'halt', 'jam', 'loads', 'film', 'time'];
+const ALL = ['ring', 'gallery', 'rail', 'hall', 'hatch', 'hoist', 'night', 'halt', 'jam', 'wheel', 'loads', 'film', 'time'];
 const VIEWS = typeof args.views === 'string' && args.views !== 'all' ? args.views.split(',') : ALL;
 for (const v of VIEWS) if (!ALL.includes(v)) fail(`--views ${v}: ${ALL.join(', ')}`);
 fs.mkdirSync(out, { recursive: true });
@@ -105,15 +106,20 @@ function hive() {
 }
 
 // ------------------------------------------------------------------------------------------------- the tool's own lines
-// both rings on decks 2 and 3, a loop in the largest high hall that goes out through its wall and comes back, a hoist in it
+// the rings of decks 2 and 3 as the server lays them (out on r 28.55, back on 27.45, a return wheel at each end of a gap of 5 m, feet + 5.5), a
+// loop in the largest high hall that goes out through its wall and comes back, a hoist in it
 function synth(meta) {
   const [mx, , mz] = meta.mid, P = meta.plan, ways = [], fy = (d) => P.decks.find((q) => q.id === d).y0;
-  const ring = (id, d, r, dir, mix) => {
-    const y = fy(d) + 5.75, c = [[mx - r, y, mz - r, r], [mx + r, y, mz - r, r], [mx + r, y, mz + r, r], [mx - r, y, mz + r, r]];
-    ways.push({ id, m: 'rack', deck: d, decks: [d], loop: true, pts: dir > 0 ? c : c.reverse(), pitch: 2, rock: [], mix, st: [], k: 0.9 });
+  const ring = (id, d, a0, mix) => {
+    const y = fy(d) + 5.5, pts = [], N = 6, lo = a0 + 2.5 / 28, hi = a0 + 2 * Math.PI - 2.5 / 28, w = (hi - lo) / N, rw = 0.55, p = (r, a, l, rc) => pts.push([mx + Math.cos(a) * r - Math.sin(a) * l, y, mz + Math.sin(a) * r + Math.cos(a) * l, rc]);
+    for (let i = 0; i < N; i++) p(28.55 / Math.cos(w / 2), lo + (i + 0.5) * w, 0, 28.55);
+    p(28.55, hi, rw, rw); p(27.45, hi, rw, rw);
+    for (let i = N - 1; i >= 0; i--) p(27.45 / Math.cos(w / 2), lo + (i + 0.5) * w, 0, 27.45);
+    p(27.45, lo, -rw, rw); p(28.55, lo, -rw, rw);
+    ways.push({ id, m: 'rack', deck: d, decks: [d], loop: true, pts, pitch: 2, rock: [], hatch: [], wheels: [hi, lo].map((a) => [mx + Math.cos(a) * 28, y, mz + Math.sin(a) * 28, rw]), mix, st: [], k: 0.9 });
   };
   const A = [['haem', 5], ['ichor', 2], ['serum', 3], ['clotsilk', 3], ['silk', 2], ['lumen', 3], ['gel', 2], ['food', 2]], B = [['plates', 3], ['gems', 2], ['geodes', 2], ['salt', 3], ['resin', 3], ['designs', 2], ['lumen', 2], ['crowns', 1], ['hoard', 2], ['tools', 2], ['medicine', 2], ['bloom', 2]];
-  ring('d2.ring.out', 2, 28.85, 1, A); ring('d2.ring.back', 2, 27.15, -1, B); ring('d3.ring.out', 3, 28.85, 1, B); ring('d3.ring.back', 3, 27.15, -1, A);
+  ring('d2.ring', 2, Math.PI / 2, A.concat(B)); ring('d3.ring', 3, Math.PI, B.concat(A));
   const hall = P.halls.filter((h) => h.deck >= 2 && h.kind === 'hall' && h.box[4] - h.box[1] >= 7 && !/sanguine|night|crown|recovery/.test(h.id)).sort((a, b) => (b.box[3] - b.box[0]) * (b.box[5] - b.box[2]) - (a.box[3] - a.box[0]) * (a.box[5] - a.box[2]))[0];
   if (hall) {
     const b = hall.box, dk = hall.deck, y = Math.min(fy(dk) + 6.2, b[4] + 1 - 0.55), x0 = b[0] + 3, x1 = b[3] + 6, z0 = b[2] + 3, z1 = b[5] - 2;
@@ -197,15 +203,19 @@ window.sheet = async (name, n, cols, w, h, fn, label) => {
   for (let i = 0; i < n; i++) { await fn(i); last = window.shoot(); g.drawImage(g0, (g0.width - w * k) / 2, (g0.height - h * k) / 2, w * k, h * k, (i % cols) * w, Math.floor(i / cols) * h, w, h); g.fillStyle = '#9fb'; g.font = '13px sans-serif'; g.fillText(label(i), (i % cols) * w + 8, Math.floor(i / cols) * h + 18); }
   await window.save(name, cv); return last;
 };
+// four looks at a return wheel: L = [[eye, target], ...]
+window.wheel = (L) => window.sheet('wheel', L.length, 2, 900, 640, (i) => { look(...L[i]); window.run(45, 1 / 60); }, (i) => ['from the gap', 'from the floor', 'from above', 'the hooks on its rim'][i]);
 window.film = () => window.sheet('film', 8, 2, 640, 360, () => window.run(15, 1 / 60), (i) => (i * 0.25).toFixed(2) + ' s');
 // every load, 2 m away, from the corridor's middle
 window.loads = async () => {
-  const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring.out', A = W.way(hv, id), K = A.slots, o = new Float64Array(6);
-  let k = 3; W.way(hv, 'd2.ring.back') && W.way(hv, 'd2.ring.back').use.fill(-1);        // (the other line out of the way)
+  const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring', A = W.way(hv, id), K = A.slots, o = new Float64Array(6), use = A.use.slice(), m = S.meta.mid;
+  let k = 3; A.use.fill(-1);                                                            // (every other rack out of the way)
   return window.sheet('loads', LOADS.length, 7, 360, 440, async (i) => {
-    do k = (k + 1) % K; while (A.use[k] < 0);
+    // (a slot of the outer stream, where the ring is a plain curve)
+    for (let j = 0; j < K; j++) { k = (k + 1) % K; W.slotAt(hv, id, k, o); const a = Math.atan2(o[2] - m[2], o[0] - m[0]); if (use[k] >= 0 && Math.hypot(o[0] - m[0], o[2] - m[2]) > 28.4 && Math.abs(o[4]) < 0.01 && a > 0.4 && a < 1.2) break; }
+    A.rl.fill(-2);
     W.setLoad(hv, id, k, LOADS[i] === 'empty' ? null : LOADS[i], 12);
-    W.slotAt(hv, id, k, o); const m = S.meta.mid, dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.8 / l;
+    W.slotAt(hv, id, k, o); const dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.6 / l;
     look([m[0] + dx * q + o[3] * 0.75, o[1] - 0.95, m[2] + dz * q + o[5] * 0.75], [o[0], o[1] - 1.22, o[2]]); window.run(3, 1 / 60);
   }, (i) => LOADS[i]);
 };
@@ -246,10 +256,14 @@ async function main() {
     console.log(JSON.stringify(await call('init', { W, H, ways, hide: String(args.hide || '').split(',') })));
     const [mx, , mz] = meta.mid, fy = meta.plan.decks.find((d) => d.id === 2).y0, ringP = (a, r, y) => [mx + Math.cos(a) * r, fy + y, mz + Math.sin(a) * r];
     const h = own.find((w) => w.id === 'hall.loop'), hb = meta.hall && meta.hall.box, hy = h && h.pts[0][1], hf = hb && hb[1];
+    // (the first hatch of a deck the tool looks at, and the ring's first wheel: of the plan's own ways, or the tool's)
+    const ring = ways.find((w) => w.id === 'd2.ring'), wh = ring && ring.wheels && ring.wheels[0], ha = ways.filter((w) => w.m === 'rack').flatMap((w) => w.hatch || [])[0];
+    const wa = wh && Math.atan2(wh[2] - mz, wh[0] - mx), wd = ring && wh && ring.pts.some((q) => { const d = Math.atan2(q[2] - mz, q[0] - mx) - wa, e = d - Math.round(d / 2 / Math.PI) * 2 * Math.PI; return e > 0.02 && e < 0.6; }) ? -1 : 1;
     const V = {
-      ring: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], gallery: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], rail: [ringP(0.62, 28.0, 4.9), ringP(0.68, 28.75, 5.55)],
+      ring: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], gallery: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], rail: [ringP(0.62, 28.0, 4.9), ringP(0.68, 28.6, 5.4)],
       night: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], halt: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], jam: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], film: [ringP(0.6, 27.9, 2.4), ringP(0.98, 28.15, 4.3)], time: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], loads: [ringP(0.6, 28, 4), ringP(1, 28, 4)],
-      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], hatch: hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
+      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], wheel: wh && [ringP(wa + wd * 0.09, 27.8, 4.9), ringP(wa, 28, 5.6)],
+      hatch: ha ? [[ha.p[0] + ha.n[0] * 3.4 + ha.n[1] * 1.5, ha.p[1] - 1.9, ha.p[2] + ha.n[1] * 3.4 - ha.n[0] * 1.5], [ha.p[0], ha.p[1] - 1.0, ha.p[2]]] : hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && ways.some((w) => w.m === 'hoist') && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
     };
     for (const v of VIEWS) {
       if (!V[v]) { console.log(v + ': no place for it in this hive'); continue; }
@@ -263,6 +277,7 @@ async function main() {
       if (v === 'jam') { await call('say', { v: 0, st: 'jam', tau: 0.25 }); await call('run', 34, 1 / 60); }
       if (v === 'time') { console.log('time: ' + JSON.stringify(await call('time', 600))); continue; }
       if (v === 'loads') { await call('say', { v: 0, st: 'run', snap: true }); await call('run', 5, 1 / 60); r = await call('loads'); } else if (v === 'film') r = await call('film');
+      else if (v === 'wheel') r = await call('wheel', [V.wheel, [ringP(wa + wd * 0.07, 27.2, 1.7), ringP(wa, 28, 5.4)], [ringP(wa + wd * 0.07, 27.4, 6.5), ringP(wa, 28, 5.5)], [ringP(wa + wd * 0.055, 28.3, 5.3), ringP(wa, 28.1, 5.6)]]);
       else { r = await call('shoot'); await call('save', v); }
       console.log(`${v}: racks and loads ${r.racks} draws ${Math.round(r.tris)} triangles, rails ${r.rails} draws ${Math.round(r.railTris)}; near ${r.stat[0]} mid ${r.stat[1]} far ${r.stat[2]}`);
       if (r.err.length) errors.push(...r.err);
