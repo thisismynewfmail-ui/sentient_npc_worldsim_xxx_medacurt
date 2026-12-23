@@ -12,7 +12,7 @@ Interface (every call guarded by its caller):
     reply(rng, n, text, ctx, player)            a template answer (no language model)
 
 An alien decides like anyone (ai/brain.py: scored candidates, habits, hysteresis) from what it perceives - by light and
-line of sight, as people do (npcs._perceive) - sorted the hive's way: specimens (adult women free of the hive: target_ok),
+line of sight, as people do (npcs._perceive) - sorted the hive's way: specimens (adult women free of the hive: takeable),
 threats (armed, a guard, the player), cover (anyone else), the hive's captives loose or held; from its drives (acquire,
 strip, conceal, obey, aggress, preserve, explore, tend: each unit's own, around its caste's), from what the hive needs
 and knows (orders, missions, alarm, power) and from chance.  The actions are in alien_actions.py.
@@ -30,7 +30,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..ai import actions as A
 from ..life.memory import GAME_DAY
-from . import is_hollow, masked, target_ok, player_hidden, pen_room
+from . import is_hollow, masked, target_ok, takeable, player_hidden, pen_room
 from . import alien_actions as AA
 
 ALARM_FRESH = 60.0          # clock seconds an alarm keeps the hive's people turned toward it
@@ -147,7 +147,7 @@ def _look(ctx, H, hive, n):
         armed = bool(pc.get("armed")) or o.profession in ("guard", "soldier")
         if armed:
             see["threat"].append(pc)
-        if target_ok(o.sex, o.age, o.alive):
+        if takeable(o):
             see["spec"].append((pc, o))
             if o.body.unconscious:
                 see["down"].append((pc, o))
@@ -210,7 +210,7 @@ def _ship_task(H, ctx, n, h, task, add, health=1.0):
             AA.untether(H, her, "holder_hurt")      # (too hurt to carry her: preserve itself)
             h.pop("lead", None)
         elif her is not None and health >= 0.35 and nid not in (u.get("cargo") or ()) and \
-                target_ok(her.sex, her.age, her.alive) and AA.HollowSubdue._ok(her, n.id):
+                takeable(her) and AA.HollowSubdue._ok(her, n.id):
             add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun",
                 lash=AA.caste_of(n) != "keeper", known=True, to="ship:" + u["id"])   # (a Keeper stings, a Reaper lashes)
             return True
@@ -245,7 +245,7 @@ def _reflex(H, ctx, n, hive, see, inside):
             continue
         if AA.hd(o.pos, n.pos) > AA.REACH or abs(o.pos[1] - n.pos[1]) > 2.0 or is_hollow(o):
             continue
-        if not (o.d.get("taken") or (o.body.unconscious and target_ok(o.sex, o.age, o.alive))) or not AA.carries(o):
+        if not (o.d.get("taken") or (o.body.unconscious and takeable(o))) or not AA.carries(o):
             continue
         if masked(n) and AA.watchers(ctx, o.pos, exclude=(n.id, o.id)):
             continue
@@ -317,8 +317,8 @@ def candidates(brain, ctx, n, out, add, sch):
     fo = ctx.active.get(foe) if foe else None
     if fo is not None and is_hollow(fo) and AA.hv(fo).get("hive") == h.get("hive"):
         foe = None                                  # (one of its own, in the press: no grudge)
-    elif fo is not None and AA.minor(fo):
-        foe = None                                  # (a child: never a blow back - it shrugs it off)
+    elif fo is not None and AA.spared(fo):
+        foe = None                                  # (a child, or a woman the hive never takes: no blow back - it shrugs it off)
     if foe and now - rt.get("hit_t", -1e9) < FOE_FRESH and ctx.entity_alive(foe) and health >= 0.35:
         fp = ctx.known_pos(n, foe, 20.0)
         if fp is not None and AA.hd(fp, n.pos) < 24.0:
@@ -385,11 +385,11 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     if pc is not None:
         if _screech_ok(rt, now, hive) and float(hive.get("alarm", 0.0)) < 0.95:
             add(3.2, AA.HollowScreech, "Intruder. The Choir must hear.", by=pc["id"], at=list(pc["pos"]))   # (first the alarm)
-        if o is not None and target_ok(o.sex, o.age, o.alive):
+        if o is not None and takeable(o):
             add(1.8 + 0.6 * float(dr.get("acquire", 0.5)), AA.HollowSubdue, "It walked in. Stock.", target=o.id,
                 how="intruder", lash=True, to="maw")
-        elif o is None or not AA.minor(o):
-            add(1.7 + 0.8 * ag, AA.HollowFight, "Intruder. Remove it.", target=pc["id"])     # (never a child: the alarm only)
+        elif o is None or not AA.spared(o):
+            add(1.7 + 0.8 * ag, AA.HollowFight, "Intruder. Remove it.", target=pc["id"])     # (whom it spares: the alarm only)
     if al is not None and al.get("pos"):
         add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"], by=al.get("by"))
     # heard inside the walls: someone who is not of the hive (nor its stock) making a noise
@@ -719,9 +719,9 @@ def _reaper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
             return
     pc, o = _intruder(H, ctx, n, hive, see)
     if pc is not None and inside:
-        if o is not None and target_ok(o.sex, o.age, o.alive):
+        if o is not None and takeable(o):
             add(1.5 + 0.5 * acq, AA.HollowSubdue, "It walked in. Stock.", target=o.id, how="intruder", lash=True, to="maw")
-        elif pc.get("dist", 99.0) < 10.0 and (o is None or not AA.minor(o)):
+        elif pc.get("dist", 99.0) < 10.0 and (o is None or not AA.spared(o)):
             add(1.3 + 0.6 * float(dr.get("aggress", 0.5)), AA.HollowFight, "Intruder.", target=pc["id"])
     if al is not None and al.get("pos") and AA.hd(al["pos"], n.pos) < 30.0:
         add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"], by=al.get("by"))
@@ -873,7 +873,7 @@ def _lure_target(H, ctx, n, hive, t, now):
         o = ctx.active.get(oid)
         if o is None or o is n or not o.alive or o.sleeping or o.body.unconscious or is_hollow(o):
             continue
-        if not target_ok(o.sex, o.age, o.alive) or o.d.get("taken") or o.d.get("ahold") or o.d.get("tether") or o.d.get("display"):
+        if not takeable(o) or o.d.get("taken") or o.d.get("ahold") or o.d.get("tether") or o.d.get("display"):
             continue
         if now - float(ref.get(o.id, -1e9)) < GAME_DAY * 2.0 or AA.claimed(H, o.id, n.id, now):
             continue

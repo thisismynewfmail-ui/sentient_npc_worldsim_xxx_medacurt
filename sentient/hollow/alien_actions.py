@@ -15,7 +15,7 @@ dev_vine.bowl(H, hive, dev), Cocoon.crack(H, hive, dev, by), dev_loom.collect(H,
 by), dev_dynamo.unjam(H, hive, dev, by), dev_fixtures start(H, hive, dev, mask) / rest(H, n, dtc) / speak(H, hive, dev,
 on)), gallery.py (place, study), the harrow-ships (ufo.py: a crew's "board" and "fetch" tasks), the line tables
 (alien_lines.py, captive_lines.py) and the manager (take, strip, deposit, learn_town).  Hard rules kept here: only
-adult women are ever stunned or taken (target_ok, checked again at the moment of taking); items are taken, never clothes
+adult women are ever stunned or taken (takeable, checked again at the moment of taking); items are taken, never clothes
 (manager.strip); the lash stuns and stops the moment she is down.
 """
 import importlib
@@ -30,7 +30,7 @@ from ..world import blocks as B
 from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from . import ADULT, is_hollow, masked, target_ok, player_hidden, PEN_ROOM, pen_room
+from . import ADULT, is_hollow, masked, target_ok, takeable, player_hidden, PEN_ROOM, pen_room
 from . import route as ROUTE
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
@@ -303,6 +303,13 @@ def minor(o):
         return False
 
 
+def spared(o):
+    """Whom none of them ever strikes, not even one who struck first: a child, or a woman the hive never takes (an adult
+    woman takeable refuses).  In the hive's halls she is an alarm, and no more than that."""
+    return minor(o) or (not is_hollow(o) and target_ok(getattr(o, "sex", None), getattr(o, "age", 0.0)) and not takeable(o)
+                        and bool(getattr(o, "alive", True)))
+
+
 def stage_of(H, o):
     """Where a captive of the hive is: held (a device), led (a tether), crown, pen, beam, gallery (on a stand), taken (set
     down for a Keeper with an order for her - a ship's catch on the pad), or loose."""
@@ -394,8 +401,8 @@ def stun(ctx, alien, her, lash=True):
     senseless for a minute or two.  Never a killing blow - it is a stun, and whoever deals it stops once she is down.
     Returns (down, cooldown)."""
     b = her.body
-    if not her.alive or is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
-        return False, 1.0                       # (only ever an adult woman: hollow.target_ok, checked here too)
+    if not her.alive or is_hollow(her) or not takeable(her):
+        return False, 1.0                       # (only ever an adult woman it may take: hollow.takeable, checked here too)
     if b.unconscious:
         return True, 1.0
     cool = 1.0
@@ -425,7 +432,7 @@ def stun(ctx, alien, her, lash=True):
 def take(H, ctx, alien, her, how):
     """She is the hive's (manager.take: every item gone, the record, missing from her town).  Adults women only, checked
     once more here."""
-    if is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
+    if is_hollow(her) or not takeable(her):
         return False
     tk = her.d.get("taken")
     if isinstance(tk, dict) and tk.get("hive") == hv(alien).get("hive"):
@@ -1291,8 +1298,8 @@ class HollowFight(A.Fight):
     def start(self, npc, ctx):
         self.label = self.mask_label if masked(npc) else type(self).label
         o = ctx.active.get(self.kw.get("target"))
-        if o is not None and minor(o):
-            return False                            # never a child
+        if o is not None and spared(o):
+            return False                            # never a child, never a woman the hive does not take
         if self.kw.get("target") == ctx.s.player.id and player_hidden(ctx.s):
             return False                            # (creative mode: nobody there to fight)
         if masked(npc):
@@ -1347,7 +1354,7 @@ class HollowSubdue(HollowAction):
 
     @staticmethod
     def _ok(her, me):
-        if not her.alive or is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
+        if not her.alive or is_hollow(her) or not takeable(her):
             return False
         if her.d.get("ahold") or her.d.get("display") or her.d.get("beam"):
             return False
@@ -1438,8 +1445,9 @@ class HollowLead(HollowAction):
         self.to = self.kw.get("to") or "home"
         self.order = self.kw.get("order")
         her = ctx.active.get(self.tid)
-        if her is None or not her.alive or not target_ok(her.sex, her.age, her.alive):
-            return False
+        if her is None or not her.alive or not target_ok(her.sex, her.age, her.alive) or \
+                not (her.d.get("taken") or takeable(her)):
+            return False                            # (one already the hive's is still led, and let go of, as she was)
         self.trail = [list(npc.pos)]
         self.far_t = 0.0
         self.wait_t = 0.0
@@ -2748,7 +2756,7 @@ class HollowStalk(HollowAction):
         return "run"
 
     def _target_ok(self, her):
-        return (her.alive and not is_hollow(her) and target_ok(her.sex, her.age, her.alive) and not her.d.get("taken")
+        return (her.alive and not is_hollow(her) and takeable(her) and not her.d.get("taken")
                 and not her.d.get("ahold") and not her.d.get("tether") and not her.d.get("display") and not her.sleeping)
 
     def _drop(self):
@@ -2968,7 +2976,7 @@ class HollowLure(HollowAction):
         super().stop(npc, ctx)
 
     def _ok(self, her):
-        return (her.alive and not is_hollow(her) and target_ok(her.sex, her.age, her.alive) and not her.d.get("taken")
+        return (her.alive and not is_hollow(her) and takeable(her) and not her.d.get("taken")
                 and not her.d.get("ahold") and not her.d.get("tether") and not her.d.get("display") and not her.sleeping
                 and not her.body.unconscious)
 
@@ -3193,7 +3201,7 @@ class HollowLure(HollowAction):
 
     def _turn(self, npc, ctx, dt, her):
         """Out of sight: the mask slips; she understands; the sting."""
-        if is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
+        if is_hollow(her) or not takeable(her):
             return "fail"                           # (the hard rule, checked again before the sting)
         self.stand(npc)
         self.face(npc, her.pos)

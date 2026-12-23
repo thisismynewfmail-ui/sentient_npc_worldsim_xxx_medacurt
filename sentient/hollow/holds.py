@@ -56,7 +56,7 @@ from ..items import clothing as C
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.mind import appraise_touch
 from ..world import blocks as B
-from . import target_ok, is_hollow
+from . import target_ok, takeable, is_hollow
 from . import route as ROUTE
 
 TETHER_LEN = 4.2        # the cord, clamp to claw (metres)
@@ -943,6 +943,8 @@ def _tether_on(H, n, holder, sling):
     p = s.player
     if n is None or not holder or holder == n.id or not n.alive or not target_ok(n.sex, n.age, n.alive):
         return False
+    if not n.d.get("taken") and not takeable(n):
+        return False                             # (one not yet the hive's: asked at the moment of taking)
     d = n.d
     if d.get("ahold") or d.get("display") or d.get("capsule") or n.state == "capsule":
         return False                             # held elsewhere (a device's hold is its own)
@@ -1789,6 +1791,8 @@ def _crown_on(H, n, hive, by):
     mgr = s.npcs
     if hive is None or n is None or not n.alive or not target_ok(n.sex, n.age, n.alive):
         return False
+    if not n.d.get("taken") and not takeable(n):
+        return False                             # (a crown makes her the hive's: asked at that moment)
     d = n.d
     if d.get("display") or d.get("capsule") or n.state == "capsule":
         return False
