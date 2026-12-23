@@ -114,7 +114,8 @@ def art_of(n, kind, inst=None, ctx=None):
 # ================================================================== one fight, from their side of it
 class Bout:
     __slots__ = ("press", "wait", "side", "side_t", "wind", "due", "secs", "part", "feint", "kind", "direct", "direct_t", "open", "lost", "still", "mercy", "words",
-                 "near_t", "slip", "n", "how", "last", "gone", "far", "far_t", "known", "blood", "only")
+                 "near_t", "slip", "n", "how", "last", "gone", "far", "far_t", "known", "blood", "only",
+                 "run", "ran", "keep", "look_t", "eyes", "soft", "soft_k", "stride", "will", "took", "gave")
 
     def __init__(self, n, now):
         T = lambda *k: GP.lean(n, *k)
@@ -132,6 +133,9 @@ class Bout:
         self.slip = None                                                  # stepping out of a blow: (from, until, x, z)
         self.n = 0
         self.only = None                                                  # over a fence, up at a ledge: all that they can get at of them (outofreach.py)
+        self.run, self.ran, self.keep = 0.0, 0.0, None                    # after somebody who runs: how long, how long altogether, how long they keep at it (chase.py)
+        self.look_t, self.eyes, self.soft, self.soft_k, self.stride = 0.0, False, None, None, 0.0
+        self.will, self.took, self.gave = None, 0.0, 0.0                  # a brawl: how much of it they are good for; what they have had, and handed out
         self.far, self.far_t, self.known, self.blood = 3, now + 1.0, None, random.uniform(-0.12, 0.12)       # how far they go with this one (how_far)
 
 
@@ -412,6 +416,8 @@ def _busy(act, n, ctx, b, dt, now, d, ux, uz, away, v, best):
         n.vel[0] = n.vel[2] = 0.0
     if left <= 0.0:
         b.wind, b.n = False, b.n + 1
+        if away > 1.6:
+            b.stride = now + random.uniform(0.55, 0.95)                # (struck out in the middle of running: that costs them a stride or two)
         act.cool = max(0.12, ctx.attack(n, act.target, aim={"part": b.part, "near": True, "only": b.only} if b.part else None, how=b.how) - b.secs)
         b.wait = _hesitate(b)
     return True
@@ -471,7 +477,9 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     if ready and kind == "shockstick" and WM.rounds(inst) <= 0 and WM.ammo_for(n, inst) > 0:
         act.cool = ctx.attack(n, act.target)                 # (its battery is flat: that first)
         return "run"
-    if ready and d <= far + 0.12 + clamp(away * -0.3, -0.5, 0.3) and (abs(dy) < 1.25 or b.only):
+    # (how fast the other gets away from them: somebody they are keeping up with does not get away at all)
+    gain = max(0.0, away - max(0.0, n.vel[0] * ux + n.vel[2] * uz)) if away > 0.0 else away
+    if ready and d <= far + 0.12 + clamp(gain * -0.3, -0.5, 0.3) and (abs(dy) < 1.25 or b.only):
         art, how = art_of(n, kind, inst, ctx), None
         # (too near for the thing: the other off them first - with a boot)
         if d < close and kind in ("spear", "axe", "sword", "gun_long", "whip") and n.age >= 13 and not b.only and random.random() < 0.7:
@@ -498,6 +506,10 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     r = clamp((d - goal) * 3.2 + max(0.0, away), -1.9 if d < goal - 0.5 else -1.1, max(2.2, min(quick, away + 1.6)))
     if abs(d - goal) < 0.12 and away < 0.4:
         r = 0.0
+    if now < b.stride:
+        r = min(r, quick * 0.45)
+    if away > 1.4 and r > 2.2:
+        n.anim = "run"
     b.side = b.side or random.choice((-1.0, 1.0))
     s = b.side * (0.35 + 0.35 * b.press) * (0.35 if ready else 1.0) * (0.0 if away > 1.5 else 0.25 if b.only else 1.0)
     if b.only and r > 0.0 and not _go(n, ctx, ux * r, uz * r):
@@ -933,6 +945,9 @@ def after(mgr, aid, tid, kind, inst, res, now, art=0.4):
             WM.learn(n, inst, 0.5)
         if nb is not None:
             words(mgr, n, "hit", now, nb)
+            nb.gave += 1.0
+        if vb is not None:
+            vb.took += 1.0 + 2.5 * float(res.get("sev", 0.0) or 0.0)
         if vb is not None:
             vb.press = clamp(vb.press + (0.05 if v.mind.emotions.get("anger", 0.0) > v.mind.emotions.get("fear", 0.0) else -0.06), 0.05, 1.0)
     return more

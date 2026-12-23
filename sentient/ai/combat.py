@@ -296,6 +296,11 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance += max(-0.1, min(0.18, (target["half"] - 0.3) * 0.5))       # (a cow is hard to miss, a rat is not)
     chance -= darkness * 0.25
     chance *= 0.8 + 0.2 * comp                            # (a blade or a prod asks less knowing than a gun does)
+    if aim and aim.get("near") and target.get("vel") is not None:
+        # somebody running from them: they have gone on a step by the time it gets there
+        dx, dz = target["pos"][0] - attacker["pos"][0], target["pos"][2] - attacker["pos"][2]
+        away = (target["vel"][0] * dx + target["vel"][2] * dz) / max(math.hypot(dx, dz), 0.2)
+        chance -= max(0.0, min(0.3, (away - 1.2) * 0.11))
     if target.get("down"):
         chance = max(chance, 0.9)                             # (an animal on its side, kicking)
     if target.get("unconscious") or target.get("asleep"):

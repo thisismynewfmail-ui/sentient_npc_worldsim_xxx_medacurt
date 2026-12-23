@@ -46,6 +46,7 @@ from ..ai import handling as HD              # ... and when it is not being used
 from ..ai import spoils as SP                # ... what the dead leave lying, and who takes it
 from ..ai import outofreach as OOR           # ... somebody behind a fence, up on a wall: over it, at it, a stone - or left at that
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
+from ..ai import chase as CH                 # ... somebody runs, and somebody runs after them
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from ..life import anatomy as AN             # ... and what lies under the skin
@@ -2207,7 +2208,7 @@ class NPCManager:
         best = None
         for pc in n.percepts:
             if pc["kind"] == "creature" and pc.get("hostile") and pc["dist"] < rng:
-                if best is None or pc["dist"] < best[0]:
+                if (best is None or pc["dist"] < best[0]) and not OOR.left(self, n, pc["id"]):       # (one that ran, and was let go: until it is back)
                     best = (pc["dist"], pc["id"])
         return best[1] if best else None
 
@@ -2605,7 +2606,7 @@ class NPCManager:
                 if o is not None and o.d.get("display"):
                     continue                      # held in a Display Stand's field: nobody picks a fight with them
                 r = n.mind.rel.get(pc["id"])
-                if r and r["like"] < -0.45 and not OOR.left(self, n, pc["id"]):
+                if r and r["like"] < -0.45 and not OOR.left(self, n, pc["id"]) and not CH.even(n, pc["id"], self.now()):
                     return pc["id"]
         return None
 
@@ -2648,6 +2649,7 @@ class NPCManager:
             return None
         won = getattr(n, "hd_beat", None)              # (who they have just put on the ground: that scream they know)
         own = (n.id, won[0]) if won is not None and self.now() - won[1] < 40.0 else (n.id,)
+        own += tuple(k for k, t in (getattr(n, "fought", None) or {}).items() if self.now() - t < 60.0)     # (... or made scream themselves)
         heard = [h for h in n.heard if h[3] not in own]
         if not heard:
             return None
@@ -4438,7 +4440,7 @@ class NPCManager:
                 if o is None or not o.alive or o.sleeping or (self.brains.get(oid) and self.brains[oid].current and
                                                                   self.brains[oid].current.group in ("work", "safety", "combat", "sleep")):
                     continue
-                if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id):
+                if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id) or CH.sour(n, o, self.now()):
                     continue                      # they're in no state to chat (or it was all shouting between those two a moment ago)
                 r = n.mind.rel.get(oid)
                 score = 0.2 + (r["like"] * 0.6 + r["familiarity"] * 0.3 + r["romance"] * 0.5 if r else n.tags.get("outgoing", 0) * 0.3)
@@ -5552,7 +5554,7 @@ class NPCManager:
             held = p.held()
             return {"id": p.id, "skills": p.skills, "stats": {"agility": 0.55, "strength": 0.55}, "body": p.body, "outfit": p.outfit,
                     "held": held, "pos": p.pos, "name": p.name, "yaw": p.yaw, "crouch": p.crouch, "height": 1.78,
-                    "comp": self.player_comp(held), "moving": math.hypot(p.vel[0], p.vel[2]) > 1.0, "aiming": bool(getattr(p, "aiming", False))}
+                    "comp": self.player_comp(held), "moving": math.hypot(p.vel[0], p.vel[2]) > 1.0, "vel": p.vel, "aiming": bool(getattr(p, "aiming", False))}
         n = self.active.get(eid)
         if n:
             inst = self._held_inst(n)
@@ -5561,7 +5563,7 @@ class NPCManager:
             return {"id": n.id, "skills": n.skills, "stats": n.stats, "body": n.body, "outfit": n.outfit, "held": inst,
                     "pos": n.pos, "name": n.d["first"], "unconscious": n.body.unconscious, "asleep": n.sleeping, "yaw": n.yaw,
                     "crouch": n.crouch, "height": (n.phen or {}).get("height", 1.7), "comp": comp,
-                    "moving": math.hypot(n.vel[0], n.vel[2]) > 0.8, "aiming": getattr(n, "aim_t", 0.0) > 0.6,
+                    "moving": math.hypot(n.vel[0], n.vel[2]) > 0.8, "vel": n.vel, "aiming": getattr(n, "aim_t", 0.0) > 0.6,
                     "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8, "wob": WM.wobble(n, inst, comp, fear)}
         c = self.s.creatures.get(eid)
         if c:
