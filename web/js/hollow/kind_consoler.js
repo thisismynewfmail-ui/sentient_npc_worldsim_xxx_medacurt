@@ -29,7 +29,7 @@ const PH = [0.115, 0.09, 0.07], TH = [0.08, 0.065];  // a finger's three lengths
 const NECK = [EX + 0.05, 1.62 + DY, -0.02];        // the head turns about this
 const COLLAR = [EX + 0.03, 1.4 + DY, 0.03];        // the throat collar's middle
 const HOME = [SX - 0.2, SEAT + 0.29, SZ - 0.3];    // where the back of her left hand is, for the figures of the crowd
-const CORD = [0.47, SEAT + 0.16, -0.33];          // the cord's root: the hook at her right
+const CORD = [0.458, SEAT + 0.185, -0.325];          // the cord's root: the hook at her right
 const SPINE = [[EX, EY - 0.1, 0.2], [EX - 0.02, 0.9 + DY, 0.12], [EX, 1.18 + DY, 0.14], [EX + 0.02, 1.4 + DY, 0.09], [EX + 0.05, 1.64 + DY, 0]];
 // the hive's side of the same spine: out of the floor at her right, over them both, and down into the figure's back
 const LONG_SPINE = [[0.42, -0.04, 0.38], [0.45, 0.6, 0.39], [0.44, 1.5, 0.39], [0.4, 2.15, 0.38], [0.14, 2.6, 0.36], [-0.34, 2.74, 0.34], [-0.86, 2.6, 0.35], [-1.2, 2.24, 0.38], [-1.29, 1.7, 0.4], [-1.2, 1.2, 0.38], [EX, EY - 0.04, 0.28]];
@@ -138,7 +138,7 @@ function shapes(g) {
 const W = new THREE.Vector3(), K = new THREE.Vector3(), E = new THREE.Vector3(), A = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3();
 const AX = new THREE.Vector3(), NO = new THREE.Vector3(), SD = new THREE.Vector3(), PD = new THREE.Vector3(), QD = new THREE.Vector3();
 const UPV = new THREE.Vector3(), DIR = new THREE.Vector3(), SID = new THREE.Vector3(), SHO = new THREE.Vector3(SHOULDER[0], SHOULDER[1], SHOULDER[2]);
-const POLE = new THREE.Vector3(-0.5, -0.45, -0.75);                             // its elbow stands out before it, on its own side of her
+const POLE = new THREE.Vector3(0.001, 0.001, 0.001);                            // where its elbow points (place): out before it while it reaches, down at its side else
 // the hand's three places: over the back of hers (where that is, frame by frame), in the air between them, sunk on the plates
 const HER = { ax: new THREE.Vector3(0.18, -0.62, -0.76), no: new THREE.Vector3(0.1, 0.76, -0.64) };
 const AIR = { k: new THREE.Vector3(-0.58, SEAT + 0.5, -0.58), pd: new THREE.Vector3(0.72, 0.1, -0.68), no: new THREE.Vector3(-0.05, 0.99, 0.12) };
@@ -264,7 +264,7 @@ function arm(D, dev, v, f, m) {
   // 4. her, or the place where she will be (a figure of the crowd sits as the middling woman does)
   const e = f.occ[0], held = !!(m || (dev.occ && dev.occ[0])), mode = e && e.last && e.last.hold ? e.last.hold.m : null, off = m !== null && AWAY.has(mode);
   s.near += ((held ? 0.999 : 0.001) - s.near) * (1 - Math.exp(-dt * 1.2 * (0.02 + s.live)));
-  const want = st.hand && s.live > 0.05 ? 1 : 0;
+  const want = st.hand && held && s.live > 0.05 ? 1 : 0;
   s.h += (want - s.h) * (1 - Math.exp(-dt * (want ? 0.9 * s.run : 2.6)));   // (it leaves her quickly, and comes back slowly)
   // ... and with nobody there, or no life in it, the hand sinks on the plates between them - not before it is off her
   const down = s.jam > 0.5 ? s.dn : held && s.live > 0.05 ? 0.001 : 0.999;
@@ -303,6 +303,7 @@ function place(dev, s, f) {
   PD.y = (AX.y * COS + SD.y * SIN) * by + AIR.pd.y * a + BED.pd.y * b;
   PD.z = (AX.z * COS + SD.z * SIN) * by + AIR.pd.z * a + BED.pd.z * b; unit(PD);
   NO.x = NO.x * by + AIR.no.x * a + BED.no.x * b; NO.y = NO.y * by + AIR.no.y * a + BED.no.y * b; NO.z = NO.z * by + AIR.no.z * a + BED.no.z * b;
+  POLE.x = -0.12 - 0.38 * by; POLE.y = -1 + 0.55 * by; POLE.z = -0.12 - 0.63 * by;
   const d = NO.x * PD.x + NO.y * PD.y + NO.z * PD.z; NO.x -= d * PD.x; NO.y -= d * PD.y; NO.z -= d * PD.z; unit(NO);
   QD.crossVectors(PD, NO);
   const l = 0.012 + 0.02 * NR[AIRY] * no;
@@ -374,9 +375,11 @@ const KIND = {
       bone.push(ribBand(L, r[2], { q: far ? 0.4 : 0.7, segs: 16, tip: 0.22, twist: 0.1, up: [1, 0, 0] }));
     });
     // the plinth: the same armour, stacked, closed over the anchor's block; it is rooted on every side
-    const sq = (a) => { const c = Math.cos(a), t = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c), 7) + Math.pow(Math.abs(t), 7), -1 / 7); return [c * k, t * k]; };
+    const sq = (a) => { const c = Math.cos(a), t = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(t), 5), -1 / 5); return [c * k, t * k]; };
     const nb = far ? 2 : 5, ts = []; for (let i = 0; i < nb; i++) ts.push(i / nb, (i + 0.86) / nb); ts.push(1);
-    chitin.push(sweep([[0, -0.02, 0], [0, 0.3, 0], [0, 0.63, 0]], (t) => { const u = (t * nb) % 1; return 0.347 + 0.03 * (1 - t) + (t > 0.999 ? -0.008 : 0.022 * (1 - u) * (t < 0.999 ? 1 : 0)); }, { profile: sq, radial: far ? 12 : 24, ts, up: [0, 0, 1], cap: true }));
+    const stack = sweep([[0, -0.02, 0], [0, 0.3, 0], [0, 0.63, 0]], (t) => { const u = (t * nb) % 1; return 0.352 + 0.03 * (1 - t) + (t > 0.999 ? -0.008 : 0.022 * (1 - u) * (t < 0.999 ? 1 : 0)); }, { profile: sq, radial: far ? 12 : 28, ts, up: [0, 0, 1], cap: true });
+    { const g = stack.attributes.position; for (let i = 0; i < g.count; i++) { const x = g.getX(i), y = g.getY(i), z = g.getZ(i), a = Math.atan2(z, x); if (y > 0.01 && y < 0.6) g.setY(i, y - 0.075 * Math.pow(Math.abs(Math.cos(2 * a)), 2) * (1 - 0.6 * y)); } }
+    chitin.push(stack);
     if (!far) for (const [x, k, h] of [[-0.25, 0.04, 0.54], [0.02, -0.03, 0.4], [0.3, 0.02, 0.56]]) bone.push(ribBand([[x + k, 0.0, -0.405], [x + k * 0.6, 0.12, -0.398], [x, h * 0.6, -0.385], [x - k * 0.5, h, -0.372]], 0.025, { q: 0.6, segs: 14, tip: 0.2, head: 1.1 }));
     // her saddle: a hide pan on the plinth's own neck, gripped by four ribs; a long skirt falls round it, clear of everything
     const pan = seatGeo('stool', { h: SEAT, q: far ? 0.3 : 0.6 }); pan.frame.dispose();
@@ -389,24 +392,24 @@ const KIND = {
     for (const [z, w] of [[-0.46, 0.17], [-0.53, 0.235], [-0.6, 0.245], [-0.67, 0.2]]) bone.push(ribBand([[SX - w, SY - 0.045, SZ + 0.12 + z + 0.02], [SX - w * 0.6, SY - 0.014, SZ + 0.12 + z + 0.004], [SX, SY - 0.011, SZ + 0.12 + z], [SX + w * 0.6, SY - 0.014, SZ + 0.12 + z + 0.004], [SX + w, SY - 0.045, SZ + 0.12 + z + 0.02]], 0.03, { q: far ? 0.4 : 0.7, up: [0, 1, 0], tip: 0.75, head: 1.0 }));
     for (const x of [-1, 1]) chitin.push(sweep([[SX + x * 0.17, 0.2, -0.3], [SX + x * 0.2, 0.36, -0.46], [SX + x * 0.16, SY - 0.07, -0.55], [SX + x * 0.13, SY - 0.045, -0.66]], (t) => 0.06 - 0.04 * t, { radial: far ? 4 : 8, nseg: far ? 3 : 8, cap: true }));
     // the hook at her right that holds the cord: a rib out of the plinth's flank
-    bone.push(ribBand([[0.33, 0.3, -0.26], [0.42, 0.5, -0.33], [0.475, 0.8, -0.36], [CORD[0], CORD[1], CORD[2]], [0.44, CORD[1] + 0.055, -0.3]], 0.034, { q: far ? 0.4 : 0.7, segs: 16, tip: 0.18, up: [0, 0, 1] }));
-    if (!far) { bone.push(boneKnot([CORD[0], CORD[1], CORD[2]], 0.03, { q: 0.4, seed: 22 })); chitin.push(rootFlare([0.33, 0.28, -0.27], [0.55, 0.25, -0.75], 0.05, { q: 0.4, h: 0.12, spread: 1.7, roots: 3, seed: 4 })); }
+    bone.push(ribBand([[0.33, 0.3, -0.26], [0.42, 0.5, -0.33], [0.475, 0.8, -0.36], [0.482, SEAT + 0.16, -0.36], [0.462, SEAT + 0.205, -0.328], [0.432, SEAT + 0.165, -0.292]], 0.034, { q: far ? 0.4 : 0.7, segs: 20, tip: 0.12, up: [0, 0, 1] }));
+    if (!far) { chitin.push(rootFlare([0.33, 0.28, -0.27], [0.55, 0.25, -0.75], 0.05, { q: 0.4, h: 0.12, spread: 1.7, roots: 3, seed: 4 })); }
     // the long spine: one backbone from the floor at her right, over them both, into the figure's own
     if (far) bone.push(sweep(LONG_SPINE, 0.055, { radial: 5, nseg: 14, cap: true }));
     else {
       const sp = spineColumn(LONG_SPINE, { q: 0.3, pitch: 0.31, scale: (t) => 1.25 - 0.35 * t + 0.1 * Math.sin(t * 9), vert: { r: 0.052, h: 0.17, proc: 0.028, trans: 0.06 }, back: [0, 0.2, 1], discs: 0, seed: 4 });
       bone.push(sp.bone); sinew.push(sp.ligament, sweep(LONG_SPINE, (t) => 0.04 - 0.012 * t, { radial: 5, nseg: 22, cap: true }));
     }
-    chitin.push(rootFlare([0.42, 0, 0.38], [0, 1, 0], 0.075, { q: far ? q : 0.45, h: 0.22, spread: 1.9, roots: 5, seed: 11 }));
+    chitin.push(rootFlare([0.42, 0, 0.38], [0, 1, 0], 0.075, { q: far ? q : 0.4, h: 0.22, spread: 1.9, roots: 4, seed: 11 }));
     // the back between its two sides: hide sagging toward the wall, and ribs of the figure's side that lie along it: long ones
     // behind her back, short ones where her head is (a calm dark plate, no bone near her face)
     const lo = [], hi = []; for (let k = 0; k <= 8; k++) { const u = k / 8; lo.push(at(LS, 0.09 + 0.39 * u)); hi.push(at(LS, 0.965 - 0.44 * u)); }
     const back = (flip) => webbing(lo, hi, { q: n, nu: 14, nv: 8, sag: 0.07, sagDir: [0, 0, 1], ties: 0, flip });
     chitin.push(back(false)); if (!far) chitin.push(back(true));
-    [[1.0, 0.41, 0.036], [1.17, 0.4, 0.034], [1.35, 0.4, 0.033], [1.54, -0.36, 0.036], [1.76, -0.62, 0.032], [1.98, -0.68, 0.03], [2.2, -0.62, 0.026]].forEach(([y, x1, w], i) => {
+    [[1.0, 0.41, 0.03], [1.17, 0.4, 0.027], [1.35, 0.4, 0.025], [1.54, -0.36, 0.03], [1.76, -0.62, 0.027], [1.98, -0.68, 0.025], [2.2, -0.62, 0.022]].forEach(([y, x1, w], i) => {
       if (far && i % 2) return;
       const x0 = -1.25 + 0.03 * Math.sin(i * 2), L = []; for (let k = 0; k <= 7; k++) { const u = k / 7, x = x0 + (x1 - x0) * u; L.push([x, y + 0.05 * Math.sin(Math.PI * u) - 0.07 * u + 0.02 * Math.sin(i * 3), 0.345 + 0.066 * Math.sin(Math.PI * c01((0.44 - x) / 1.7))]); }
-      bone.push(ribBand(L, w, { q: n, segs: 12, tip: x1 > 0 ? 0.5 : 0.1, up: [0, 0, 1], keelSide: -1 }));
+      bone.push(ribBand(L, w, { q: n, segs: 12, tip: x1 > 0 ? 0.5 : 0.1, up: [0, 1, 0], keelSide: -1 }));
     });
     // the hood: ribs from the spine out over them, hide sagging between, their claws free of its edge
     const HR = [[0.2, 0.07], [0.3, 0.21], [0.385, 0.34], [0.46, 0.455], [0.535, 0.56], [0.61, 0.67], [0.69, 0.785], [0.79, 0.93]];

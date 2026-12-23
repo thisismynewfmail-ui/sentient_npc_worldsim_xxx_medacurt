@@ -236,7 +236,7 @@ class Consoler(Kind):
         return [cx - dz * x - dx * z, ay + 0.9, cz + dx * x - dz * z], yaw_of(dev.get("f", 0))
 
     def st0(self, dev):
-        return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0}
+        return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0, "jam": 0}
 
     # ------------------------------------------------------------------------------------------- a sitting
     def _sit(self, H, hive, dev, nid, n):
@@ -478,6 +478,7 @@ class Consoler(Kind):
         if not hive_hand(H, hive, by) or dev.get("broken") or ECO.running(dev):
             return False
         ECO.resume(dev, by, hive=hive)
+        dev["st"]["jam"] = 0
         dev["st"].pop("on", None)                           # (its tile publishes no switch: running() reads the record)
         heal(dev).pop("off_t", None)
         if push:
