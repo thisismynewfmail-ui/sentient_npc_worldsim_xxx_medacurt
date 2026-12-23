@@ -91,7 +91,7 @@ import math
 
 from ..core import errors
 from . import kindspec as K
-from . import target_ok
+from . import target_ok, takeable
 
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
@@ -641,11 +641,14 @@ def on_return(H, nid, now):
 
 
 def left_world(H, nid, now):
-    """She has left the world in a device: her clock out of the world starts now (the world ticked her until now)."""
+    """She has left the world in a device: her clock out of the world starts where the world's stopped - at its last
+    second of work on her (Devices.her_clock: up to a real second ago, minutes of a fast clock), else now."""
     hv, dev, slot = _held_at(H, nid)
     if dev is None or not _v2(hv):
         return False
-    _set_clock(dev, slot, nid, _num(now))
+    now = _num(now)
+    t, inw = H.devices.her_clock(nid, dev)
+    _set_clock(dev, slot, nid, t if inw and t is not None and 0.0 <= now - t <= GAME_DAY else now)
     return True
 
 
@@ -1084,6 +1087,8 @@ def _refuse(H, hive, nid, sm, dev):
         return "dead"
     if not target_ok(sm.get("sex"), sm.get("age")):
         return "not an adult woman"
+    if (sm.get("taken") or {}).get("dev") is None and not takeable(sm):
+        return "not one it takes"               # (as Devices.put: asked of one no device holds yet)
     if not _ours(hive, nid, sm):
         return "not the hive's"
     if sm.get("state") == "capsule":
