@@ -155,7 +155,7 @@ def usable(seed=1):
     from sentient.hollow import panel as P
 
     def lamp():
-        return P._v_state(P.Ctx(H, hive, lm, k, P.compiled("loom"), 0, H.devices), None)
+        return P._v_state(P.Ctx(H, hive, lm, k, P.kind_of(lm, H, hive)[1], 0, H.devices), None)
     lamps = [lamp()]
     ECO.sabotage(H, hive, lm, "stop", "p", now=H.now())
     lamps.append(lamp())
