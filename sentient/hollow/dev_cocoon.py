@@ -1,6 +1,9 @@
-"""The Lithic Cocoon (docs/hollow.md "cocoon"): an upright, man-high shell of amber resin rooted to the floor by
-tendrils.  Only her face shows through an oval opening.  The resin leaches calcium and minerals out of her bones, and
-over the days crystal clusters bud from its skin and grow into geodes that a Wright cracks off: large gems.
+"""The Lithic Cocoon (docs/hollow.md "cocoon"): an upright back-shell of ribbed amber resin and chitin rooted to the
+floor by tendrils, rising into two shoulder towers and a spine crowned with chitin spurs.  She stands against it in the
+open, clothed, her face and her front free, held by bands of its resin grown out of the tracks on its flanks - low round
+her hips, round her shins and round each upper arm.  The resin leaches calcium and minerals out of her bones, and over
+the days crystal clusters bud from the shell's flanks, towers and crown and grow into geodes that a Wright cracks off:
+large gems.
 
 Rates are per game hour (GAME_HOUR = 50 clock seconds), applied in closed form over dtc / GAME_HOUR, so one
 background step of a game day lands where a day of seconds does.
@@ -20,14 +23,14 @@ background step of a game day lands where a day of seconds does.
   * (grow - 0.5) / 0.5 gems and a little luck (1 at 0.5, 4 at full growth), drawn from emerald, sapphire, ruby and
   diamond (existing item keys only).  Diamond's share grows with the growth, from 4 % to about 17 %.  The gems go to
   the hive's vaults (logistics.store), with fx hollow_crack {pos}; st.grow and st.cr go back to 0, hive stats geodes
-  rise by the number of gems, and the woman inside hears it: the "crack" event at her next tick.  Far from the
-  player's sight a hive with a Wright cracks a fully grown cocoon by itself.
+  rise by the number of gems, and the woman held to the shell hears it: the "crack" event at her next tick.  Far
+  from the player's sight a hive with a Wright cracks a fully grown cocoon by itself.
 * ripe(dev) (a method, and a module-level shorthand for alien_mind): the shell's geodes are fully grown (grow >= 0.95) -
   what a Wright of the hive waits for before it cracks them (the background cracks a full shell, grow 1.0, by itself).
-* Cut out (on_free, any way but the hive's own transfer): ripe geodes (grow >= 0.5) fall as item entities at the
-  device's stand, free for whoever cut her out.
-* needs_power False: the resin holds without power, and a power failure frees nobody from it.  The free action is
-  "Cut her out" (8 s).
+* Cut out (on_free, any way but the hive's own transfer): her bands are cut and the ripe geodes (grow >= 0.5) fall as
+  item entities at the device's stand, free for whoever cut her out.
+* needs_power False: the resin bands hold without power, and a power failure frees nobody from them.  The free action
+  is "Cut her out" (8 s): through the bands.
 * The panel: vitals {"bone", "growth"}, snap {"grow", "cr"}, st {"grow", "cr"}.
 """
 import random
@@ -203,7 +206,7 @@ class Cocoon(dev_basic.Cocoon):
             for _, nid in occupied(dev):
                 n = H.s.npcs.active.get(nid)
                 if n is not None and (n.d.get("ahold") or {}).get("dev") == dev.get("id"):
-                    n.d["ahold"]["crack_ev"] = True     # (her next tick: she hears it, right by her face)
+                    n.d["ahold"]["crack_ev"] = True     # (her next tick: she hears it, in the shell at her back)
             try:
                 H.log("A Wright cracked %d geode%s off a cocoon in %s." % (n_gems, "" if n_gems == 1 else "s", hive.get("name", "a hive")),
                       hive.get("id"))
@@ -225,12 +228,12 @@ class Cocoon(dev_basic.Cocoon):
         if isinstance(ht, list) and 0 <= slot < len(ht):
             ht[slot] = None
         if how == "transfer":
-            return                                    # (the hive eases her out: the shell and its crystals stay whole)
+            return                                    # (the hive eases her out: the bands draw back, the crystals stay whole)
         st = dev.setdefault("st", {})
         items = geodes(dev, st.get("grow"))
         if not items:
             return
-        # cut open: the ripe geodes break away and fall at the foot of the shell
+        # cut free: the ripe geodes break away and fall at the foot of the shell
         dev["out"] = int(dev.get("out", 0) or 0) + 1
         st["grow"] = 0.0
         st["cr"] = 0
