@@ -484,6 +484,7 @@ export class World {
     this.listeners = [];
     this.maxConcurrent = 6;
     this.emitVersion = 0;        // counts chunks (re)meshed: particles and glow refresh their emitter lists by it
+    this.bare = null;            // by block id: 1 where the block is not drawn (setBare), or null
   }
 
   init(reg, tex, scene) {
@@ -726,6 +727,27 @@ export class World {
     if (urgent) c.urgent = true;
   }
 
+  // the blocks not drawn, because a model stands in their place (hollow/devices.js; the registry's `bare`): there for
+  // everything else - the player's feet, the pick, the outline, the light they give. ids: all of them, from now on; keys:
+  // the chunks ('cx,cz') that hold one that changes, meshed anew (and those round them where an opaque one changes: the
+  // faces and the light it hid)
+  setBare(ids, keys) {
+    const bare = new Uint8Array(T.n), was = this.bare;
+    let any = false, wide = false;
+    for (const id of ids) if (id > 0 && id < T.n) { bare[id] = 1; any = true; }
+    for (let i = 0; i < T.n; i++) if (T.opaque[i] && bare[i] !== (was ? was[i] : 0)) wide = true;
+    this.bare = any ? bare : null;
+    const r = wide ? 1 : 0;
+    for (const k of keys) {
+      const c = this.chunks.get(k);
+      if (!c || !c.ids) continue;
+      for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+        const n = this.chunks.get((c.cx + dx) + ',' + (c.cz + dz));
+        if (n && n.ids) this._markDirty(n, true);
+      }
+    }
+  }
+
   _neighboursReady(c) {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
       const n = this.chunks.get((c.cx + dx) + ',' + (c.cz + dz));
@@ -787,7 +809,7 @@ export class World {
     c.jobCounter = c.changeCounter;
     w.idle = false;
     w.job = { c, t0: performance.now() };
-    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, version: c.changeCounter },
+    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, bare: this.bare, version: c.changeCounter },
       [ids.buffer, meta.buffer, bio.buffer]);
   }
 

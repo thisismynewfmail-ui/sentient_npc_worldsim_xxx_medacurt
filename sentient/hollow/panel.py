@@ -9,9 +9,10 @@ What it is made of:
   Seq (sequences are state, not counters), Lock (five glyph-lock types with deterministic patterns), Cos (a cosmetic
   field), Alarm, ArgSpec, and Controls (the table).  compile_controls(cls) checks a table at registration (ids, classes,
   steps, dial limits, every string's length, the light rule, a way out for every holding kind) - a bad table is a
-  ValueError naming the kind - and derives the kind's verb classes (wave 0's Kind.verbs) and effect keys (written into
-  its KindSpec row: one truth for the registry, the guard and the sync test).  A kind without a table gets one from its
-  v1 hooks (the legacy adapter, CONTROLS 2.16), so there is one renderer for every kind.
+  ValueError naming the kind - and derives the kind's verb classes (wave 0's Kind.verbs) and effect keys
+  (Kind.effects).  The kind's KindSpec row is never written: it declares the same verbs and effects itself, and the
+  per-kind gate (tests/test_hollow_panel_kind.py) fails a row that says less or other than its table.  A kind without
+  a table gets one from its v1 hooks (the legacy adapter, CONTROLS 2.16), so there is one renderer for every kind.
 * **The spec** (hdev_open, pv 2): the structure, cached per (kind, places, variant) and signed (sig: a CRC of the
   structure alone, the same in every process), plus the values the browser can see (the header, the visible tab, the
   focused place), each from a value source (integration 3.4: st. pr. s. p. tray. med. vit. ah. line. stock. study.
@@ -67,6 +68,7 @@ FIND_RATE = 4                 # finds a real second per connection
 FIND_PAGE = 10
 FIND_Q_MAX = 32
 CHIPS_MAX = 12                 # the choices of one row of chips
+CHOICES_MAX = 64               # the choices a verb accepts (more than twelve: keys of the kind's own, one a choice)
 LIST_MAX = 12
 LOG_MAX = 16
 SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
@@ -965,6 +967,7 @@ class Ctx:
         self._x = None
         self.v = VView(self)
         self._all = None
+        self._args = {}
         self.arg = None
         self.row = None
         self.by = by
@@ -1169,6 +1172,7 @@ class Compiled:
         self.holds = bool(getattr(cls, "holds", True)) and int(getattr(cls, "slots", 1) or 0) > 0
         self.verbs, self.classes, self.effects = {}, {}, {}
         self.dials, self.seqs, self.locks, self.lock_by_verb = {}, {}, {}, {}
+        self.keyed = set()                             # (verbs with keys of the kind's own, one a choice)
         self.step_verbs = set()
         self.cos, self.cos_fields, self.cos_keys = [], [], ()
         self.presets, self.logs = {}, {}
@@ -1239,12 +1243,14 @@ def _framework_verb(v, label=None, on="device", **kw):
     return Verb(v, FRAMEWORK.get(v, "release"), on=on, label=label, **kw)
 
 
-def compile_controls(cls, write_spec=True):
+def compile_controls(cls, write_spec=None):
     """Check a kind's `controls` table and derive what the framework reads (CONTROLS 3.2): cls.verbs (wave 0's class
     map: every declared verb, "dial" with dials, "override" and the overload's two when opted in, the hive's own as
     "hive"), cls.effects (verb -> integration 3.9's key), cls.procedure, and the compiled table (cls._pv2) with its
-    structure built once for the kind's places.  The KindSpec row's verbs and effects are written from it (one truth),
-    unless write_spec is False.  A bad table raises TableError (a ValueError) naming the kind and the field."""
+    structure built once for the kind's places.  The KindSpec row stays what its file says: who wants a live kind's verbs
+    and effects asks the kind (cls.verbs, cls.effects), and a verb the row does name has the class its table gives it.
+    A bad table raises TableError (a ValueError) naming the kind and the field.  (write_spec: read no more; the row was
+    once written over, and the registry's dump then differed from its file.)"""
     t = getattr(cls, "controls", None)
     if t is None:
         return None
@@ -1259,15 +1265,6 @@ def compile_controls(cls, write_spec=True):
     cls.verbs = dict(C.classes)
     cls.effects = dict(C.effects)
     cls.procedure = tuple(s for s, _, _ in C.procedure)
-    if write_spec:
-        try:
-            from . import kindspec
-            row = kindspec.SPECS.get(kind)
-            if row is not None:
-                row["verbs"] = dict(C.classes)
-                row["effects"] = dict(C.effects)
-        except Exception:
-            errors.report("the panel: writing a kind's verbs into its KindSpec row")
     return C
 
 
@@ -1700,6 +1697,9 @@ def _compile(cls, t, kind, holds, legacy=False):
                        else "hive.power" if name == "power" else None)
             if name == "held_for" and src is None:
                 C.toll_src[name] = lambda c: (c.now - float(c.ah.get("t"))) if _fin(c.ah.get("t")) else None
+            elif src is None and name in ("temp", "energy", "thirst", "hunger"):
+                # (her body's: a kind's own reading of that name - the bath's temperature - is not hers)
+                C.toll_src[name] = (lambda nm: (lambda c: _vital(c, nm)))(name)
             elif src is None:
                 C.toll_src[name] = (lambda nm: (lambda c: c.v[nm]))(name)
             else:
@@ -1999,6 +1999,7 @@ class _Builder:
             out["hold"] = float(w.get("hold") or vb.hold or 0.0)
             if w.get("arg") is not None:
                 out["arg"] = w["arg"]
+                self.C.keyed.add(vb.v)
         elif ty == "chips":
             out["confirm"], out["hold"] = w.get("confirm") or vb.confirm, float(vb.hold or 0.0)
             if vb.arg is not None and vb.arg.kind == "pair":
@@ -2328,7 +2329,66 @@ def _v_toll(c, e):
     if not c.nid:
         return None
     x = c.tollx()
-    return {"v": q(PM.load(c.C.toll_kind, x), 2), "x": q(x, 3)}
+    return {"v": q(PM.pace(c.C.toll_kind, x), 2), "x": q(x, 3)}
+
+
+def _calm(row):
+    """[lo, hi) of a vitals row's readings that are nothing to speak of (its bands of tone 0)."""
+    lo, out = -math.inf, None
+    for up, tone, _word in PM.BANDS[PM.BAND_ALIAS.get(row, row)]:
+        hi = math.inf if up is None else up
+        if tone == 0:
+            out = (out[0], hi) if out is not None else (lo, hi)
+        lo = hi
+    return out
+
+
+_HER_ROWS = tuple((r,) + _calm(r) for r in ("hr", "bp", "spo2", "temp", "blood", "pain", "stress", "energy", "thirst", "hunger"))
+
+
+def _sleeps(c):
+    """Does she sleep: is her mode shown as dozing or dreaming (its hold.m, through the row's hm) with her eyes shut?  By
+    the mode, not by its words; a niche's "rest" lies down like a sleeper, with her eyes open."""
+    rt = getattr(c.n, "ahold_rt", None) or {}
+    m = rt.get("cm") or c.ah.get("m")
+    try:
+        from . import captive_mind as CM
+        kd = c.ah.get("kind") or c.C.kind
+        sign = rt.get("mode") or (CM._hm(kd, m) if m else None)
+        if sign not in ("doze", "dream"):
+            return False
+        return CM._spec(kd, m if m and CM._hm(kd, m) == sign else sign)[3] <= 0.05
+    except Exception:
+        return False
+
+
+def _her_tone(c):
+    """The tone of a place's card: how SHE is, not how hard the machine works.  3 (critical) only where the vital floor
+    is at work on her or a vital is past its hard mark; past a soft one 2; else the worst of her readings, at most 2;
+    4 (asleep) when she sleeps and nothing worse than tired, thirsty or the like is the matter (the tired are the ones
+    who sleep).  Out of the world nobody reads her: 0."""
+    if _failing(c):
+        return 3
+    n = c.n
+    if n is None:
+        return 0
+    try:
+        lvl = _dv().vital_level(n.body)[0]
+    except Exception:
+        lvl = 0
+    if lvl:
+        return 3 if lvl == 2 else 2
+    tone, b = 0, n.body
+    try:
+        now = (b.hr, b.sys_bp, b.spo2, b.temp, b.blood / max(1.0, b.blood_max), b.pain, getattr(n.mind, "stress", 0.0), b.energy,
+               b.thirst, b.hunger)                     # (_vital's readings, _HER_ROWS' order: every place, every push)
+    except Exception:
+        now = ()
+    for (r, lo, hi), v in zip(_HER_ROWS, now):
+        if not lo <= v < hi:
+            w = PM.band(r, v)
+            tone = max(tone, min(2, w[0])) if w is not None else tone
+    return 4 if tone <= 1 and _sleeps(c) else tone
 
 
 def _v_mode(c, e):
@@ -2395,10 +2455,7 @@ def _v_slotmap(c, e):
             continue
         ci = c if i == c.slot else c.at(i)
         fl = _failing(ci)
-        tone = 3 if fl else 0
-        if not fl and c.C.toll_kind is not None:
-            b = PM.band("load", PM.load(c.C.toll_kind, ci.tollx()))
-            tone = b[0] if b else 0
+        tone = _her_tone(ci)
         f = {}
         for k, fn in (e.src or {}).items():
             try:
@@ -2436,6 +2493,9 @@ def _v_verb(c, e):
                     row["note"] = why
                 rows.append(row)
         return rows
+    if why is None and e.wd.get("arg") is not None and vb.arg is not None and vb.v not in C.lock_by_verb \
+            and not arg_check(_args_now(cp, vb), e.wd["arg"])[0]:
+        why = T.WHY["choice_gone"]                     # (a key of the kind's own, and its choice is none now)
     out = {"en": why is None, "why": why, "cd": q(_cd_left(cp, vb, place), 0)}
     if ty == "chips":
         two = vb.arg is not None and vb.arg.kind == "pair"
@@ -2913,8 +2973,9 @@ def rekey(H, hive, dev, lid, place=None):
     """The hive re-keys a lock (CONTROLS 2.10, 3.9): epoch + 1 - a new pattern, a new clue - its tries, its lock-out and
     its open state gone with the old epoch.  When the hive finds it forced (alarm.found), or from the kind's own work()
     as a new round begins (a fresh reel, a mended part): the browsers hear it within a push's time, an open panel shows
-    the new clue.  lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at
-    `place`, or at every place.  The new epoch; None for a lock the kind has not (said once)."""
+    the new clue.  Not from a do_<verb>: a player's own act does not shut the lock he has just opened.
+    lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at `place`, or at
+    every place.  The new epoch; None for a lock the kind has not (said once)."""
     try:
         C = kind_of(dev, H, hive)[1]
     except KeyError:
@@ -3307,8 +3368,8 @@ def _value_ok(x):
     return isinstance(x, (str, int)) and not isinstance(x, bool)
 
 
-def choices(c, vb, part=0, quiet=False):
-    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most CHIPS_MAX, no value twice (part: the
+def choices(c, vb, part=0, quiet=False, most=CHIPS_MAX):
+    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most `most`, no value twice (part: the
     first or the second of a pair).  quiet: the verb is not offered - a choice that cannot be read then is no error."""
     a = vb.arg
     kind = "food" if vb.needs == "food" else a.kind if a is not None else None
@@ -3337,9 +3398,14 @@ def choices(c, vb, part=0, quiet=False):
         if not isinstance(label, str) or not label.strip():
             label = _choice_label(c, kind, value)
         out.append([value, label.strip()[:40], 1 if on else 0])
-        if len(out) >= CHIPS_MAX:
+        if len(out) >= most:
             break
     return out
+
+
+def _most(c, vb):
+    """How many choices the verb accepts: the chips the player is shown, or as many as the kind has keys for."""
+    return CHOICES_MAX if vb.v in c.C.keyed else CHIPS_MAX
 
 
 def _choice_label(c, kind, value):
@@ -3374,7 +3440,7 @@ def _arg_offer(c, vb, e=None, val=None):
     if e is not None and e.wd.get("type") == "tray":
         return ArgOffer("set", frozenset(r["i"] for r in (val or ()) if isinstance(r, dict) and r.get("en")), hold)
     if vb.needs == "food":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     a = vb.arg
     if a is None:
         return ArgOffer("none", None, hold)
@@ -3384,10 +3450,20 @@ def _arg_offer(c, vb, e=None, val=None):
     if a.kind == "keys":
         return ArgOffer("set", frozenset(a.data), hold)
     if a.kind == "pick":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     if a.kind == "pair":
-        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i)) for i in (0, 1)), hold)
+        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i, most=_most(c, vb))) for i in (0, 1)), hold)
     return ArgOffer(a.kind, a.data, hold)
+
+
+def _args_now(c, vb):
+    """The verb's argument rule for its own keys: read once a pass, however many keys the verb has."""
+    if c._all is None:
+        return _arg_offer(c, vb)
+    ao = c._args.get(vb.v)
+    if ao is None:
+        ao = c._args[vb.v] = _arg_offer(c, vb)
+    return ao
 
 
 def offer(H, hive, dev, vals, focus, tab, rows=None, D=None, cell=None, S=None, c=None):
@@ -4905,7 +4981,7 @@ def census_rows(H, hive, q_, by, D=None):
         pos = rec.get("pos") or []
         t = rec.get("t")
         row = {"id": str(band), "band": str(band), "name": name[:60], "town": town[:60],
-               "tone": 2 if rec.get("dim") else 1 if rec.get("silent") else 0, "deck": rec.get("deck"),
+               "tone": 5 if rec.get("dim") or rec.get("silent") else 0, "deck": rec.get("deck"),
                "place": place, "ago": T.TEXT["seen"].format(ago=T.ago_words(now - float(t))) if _fin(t) else None,
                "pos": [q(pos[0], 1), q(pos[2], 1)] if isinstance(pos, (list, tuple)) and len(pos) >= 3 else None,
                "acts": [], "_rec": rec, "_nid": nid}

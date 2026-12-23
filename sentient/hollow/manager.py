@@ -101,6 +101,25 @@ def _vec(p):
     return [round(float(v), 3) for v in p]
 
 
+def _resumed(bp, now, holds):
+    """`preg` of someone let go at a load, from where it stood: put forward by the time she was held - since its own
+    stamp ("paused"), else since the last of `holds` there is (a device's or a stand's hold of her, her last release from
+    one: that moved it already, her taking) - as the stasis rule does (devices._let_go).  What cannot be read is left as
+    it is."""
+    if not isinstance(bp, dict):
+        return bp
+    out = {k: v for k, v in bp.items() if k != "paused"}
+    try:
+        t0, due, at = float(bp["t0"]), float(bp["due"]), bp.get("paused")
+        if at is None:
+            at = max((float(h["t"]) for h in holds if isinstance(h, dict) and h.get("t") is not None), default=now)
+        held = max(0.0, now - max(float(at), t0))
+        out["t0"], out["due"] = round(t0 + held, 1), round(due + held, 1)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    return out
+
+
 class HollowManager:
     def __init__(self, session):
         self.s = session
@@ -402,6 +421,7 @@ class HollowManager:
             except Exception:
                 errors.report("the Hollow: restoring logistics")
         self._heal()
+        self._heal_let_go()
 
     def _heal(self):
         """Index flags and device records in step after a load (a crash between two saves, an old save)."""
@@ -437,6 +457,66 @@ class HollowManager:
             tk = dict(sm.get("taken") or {})
             tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
             sm["taken"] = tk
+
+    def _heal_let_go(self):
+        """Decisions (Dec 19): the Hollow never takes anyone the base game's `preg` is set for (hollow.takeable) - and whoever
+        an older save still holds is let go at the load, whatever holds her.  Her record is read, not the index alone: the
+        entry can be behind it.  (Nobody is in the world yet: records and the index only.)"""
+        mgr = self.s.npcs
+        ids = [nid for nid, sm in mgr.index.items() if sm.get("ax") == "captive" or sm.get("taken")]
+        ids += [nid for h in self.hives.values() for nid in h.get("captives") or ()]
+        for nid in dict.fromkeys(ids):
+            try:
+                sm = mgr.index.get(nid)
+                rec = mgr.load_record(nid) if sm is not None and sm.get("alive") and nid not in mgr.active else None
+                bp = ((rec.get("body") or {}).get("pregnant") or sm.get("preg")) if isinstance(rec, dict) else None
+                if bp:
+                    self._let_go_at_load(nid, sm, rec, bp)
+            except Exception:
+                errors.report("the Hollow: letting someone go at the load", who=nid)
+
+    def _let_go_at_load(self, nid, sm, rec, bp):
+        """One of them: out of her device by its own release (quiet, as at a session's bound: what it holds of her given
+        back, no alarm), off a stand, a crown, a cord, out of a ship's rack and her pen; set down before her hive's gate
+        and free (escaped) - the hive's alarm as it was.  bp (`preg`) goes on from where it stood (_resumed)."""
+        from . import background as BG
+        from . import holds as HOLDS
+        mgr, now = self.s.npcs, self.now()
+        tk = next((t for t in (rec.get("taken"), sm.get("taken")) if isinstance(t, dict)), {})
+        hive = self.hives.get(tk.get("hive")) or next((h for h in self.hives.values() if nid in (h.get("captives") or ())), None)
+        bp = _resumed(bp, now, (rec.get("ahold"), rec.get("display"), rec.get("placed"), tk))
+        due = bp.get("due") if isinstance(bp, dict) else None
+        self.devices.release_record(nid, "bound")   # (also where a device alone still has her: a save cut short)
+        if rec.get("display") and getattr(self.s, "displays", None) is not None:
+            self.s.displays.release_record(nid, "gone")
+        rec = mgr.load_record(nid)
+        if not isinstance(rec.get("taken"), dict):
+            rec["taken"] = dict(tk)                 # (a save's junk, or none: `escaped` reads whose she was from it)
+        if rec.get("crown"):
+            HOLDS.crown_off_record(self, rec, "bound")
+        for u in (self.ships.ships.values() if self.ships is not None else ()):
+            if nid in u["cargo"]:
+                u["cargo"].remove(nid)
+        if isinstance(rec.get("body"), dict):
+            rec["body"]["pregnant"] = bp            # (whatever a release above made of it)
+        if sm.get("preg") or (isinstance(due, float) and due > now):
+            sm["preg"] = bp                         # (one long past due the entry never had: her record's alone, as it was)
+        rec.pop("ctx", None)                        # (what she was doing in there: nothing of it resumed before the gate)
+        sm.pop("tow", None)                         # (off whoever's cord it was: cantor's background no longer carries her)
+        if hive is not None:
+            BG.cancel(self, hive, nid)
+            hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
+            x, y, z = ROUTE.gate_spot(self, hive)
+            if self.ships is not None:
+                y = self.ships._ground(x, z) + 1.01     # (nothing is in the world yet: the land's height there by the map)
+            rec["pos"] = _vec((x, y, z))
+            sm["pos"], sm["pos_valid"] = list(rec["pos"]), True
+            mgr._note_loose(nid, sm["pos"])
+        mgr._write(rec)
+        alarm = hive.get("alarm", 0.0) if hive is not None else 0.0
+        self.escaped(nid, hive, why="let go")
+        if hive is not None:
+            hive["alarm"] = alarm
 
     def _plan(self, hive, grid=True):
         """The hive's blueprint, rebuilt from its seed (never saved) by the generator it grew from: v1 for a hive without
