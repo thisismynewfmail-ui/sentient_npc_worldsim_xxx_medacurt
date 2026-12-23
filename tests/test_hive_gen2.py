@@ -90,7 +90,7 @@ OLD_COUNTED = ("frame", "cocoon", "loom", "organ", "cradle", "dynamo", "stand", 
 DRESS = {B.HOLLOW_FLESH, B.HOLLOW_CARAPACE, B.HOLLOW_BONE}
 FIXTURES = ("tally", "censer", "carillon")
 CPU = time.process_time        # budgets in the process's own CPU time: another job on the same cores is no slowness of ours
-BUILD_SHARE = 88               # a full build in under 1.5 s on an idle machine (layout.md 21.2 a), as times fixed_work()
+BUILD_SHARE = 84               # a full build in under 1.5 s on an idle machine (layout.md 21.2 a), as times fixed_work()
 
 
 def fail(key, what):
@@ -736,8 +736,9 @@ def same_but_dressing(a, b):
 
 
 def fixed_work():
-    """Processor seconds of a fixed piece of plain work (17 ms on an idle machine), done just before and after what is
-    measured: a machine busy with other suites runs everything in up to twice the processor time, this too."""
+    """Processor seconds of a fixed piece of plain work, done just before and after what is measured: a machine busy with
+    other suites runs everything in up to twice the processor time, this too.  (17.8 ms or less on an idle machine: the
+    same work's mean in a run of tests/test_hollow_registry.py among other suites.)"""
     t0 = CPU()
     rows = [{"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}} for i in range(6000)]
     n = 0
