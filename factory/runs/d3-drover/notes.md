@@ -20,7 +20,7 @@
 - [x] merge factory-next edca05b
 - [x] server findings, each with its check and a mutation
 - [x] client findings, measured and pictured
-- [ ] suites, pictures, page, report, owncheck
+- [x] suites, pictures, page, report, owncheck
 
 **NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
 
