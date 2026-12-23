@@ -130,6 +130,68 @@ def _end(ctx):
         ctx.near("... and out of the world, worked every %d s" % beat, bed.used("tools") - u, made, rel=0.01)
 
 
+def _event(ctx):
+    """Both sides of the row are paid at the event, by the kind itself (the row says 0.0): never twice, also in the beat in which a woman
+    is put in before the machine was ever worked, never beyond what the hoard can spare, and at the pace the deck's power leaves."""
+    GH = ctx.GH
+    ctx.check(ctx.sp["makes"]["designs"] == 0.0 and ctx.sp["eats"]["tools"] == 0.0, "the row books neither the slates nor the tools by the hour")
+    bed = ctx.bed(mind=False, nominal=False)
+    bed.eco["stock"]["tools"] = 2.0
+    bed.put("rested", out=True)
+    bed.run(120, scale=120, step=120, every=120)
+    ctx.check(des_of(bed) > 0.1, "put in before its first beat, she is drawn from in it (%.3f)" % des_of(bed))
+    ctx.near("... and that beat is charged once", 2.0 - bed.eco["stock"]["tools"], des_of(bed), rel=0.01)
+    for beat in (1.0, 20.0, 120.0):
+        bed = ctx.bed(mind=False, nominal=False)
+        bed.eco["stock"]["tools"] = 0.2
+        bed.run(2)
+        bed.put("rested", out=True)
+        bed.run(2.8 * GH, scale=beat, step=beat, every=beat)
+        spare = 0.2 - bed.eco["stock"]["tools"]
+        ctx.check(0.05 < des_of(bed) <= 0.2 + 1e-6 and abs(spare - des_of(bed)) < 2e-3,
+                  "a fifth of a tool in the hoard draws a fifth of a design at most, worked every %d s (%.4f for %.4f)" % (beat, des_of(bed), spare))
+    pace = {}
+    for band in (None, "dim", "shed"):
+        bed = ctx.bed(mind=False)
+        if band:
+            bed.band(band)
+        bed.put("rested").pin(energy=0.95)
+        bed.run(5)
+        d = des_of(bed)
+        bed.run(0.5 * GH)
+        pace[band] = des_of(bed) - d
+    ctx.near("on a DIM deck the drawing runs at three quarters", pace["dim"] / pace[None], 0.75, rel=0.04)
+    ctx.check(pace["shed"] < 1e-9, "on a SHED deck nothing is drawn (%r)" % pace["shed"])
+
+
+def des_of(bed):
+    return bed.eco["study"]["designs_p"]
+
+
+def _tray(ctx):
+    """st.tray, the browser's only word of the finished slate: the true number of whole ones in the tray, at once when one is taken."""
+    bed = ctx.bed(mind=False)
+    bed.line("torque", 0.0)
+    ctx.check(bed.k.st0(bed.dev)["tray"] == 0, "a new Lathe's tray is empty")
+    her = bed.put("rested")
+    bed.eco["study"]["designs_p"] = 0.98
+    bed.run(2)
+    ctx.check(bed.dev["st"]["tray"] == 0 and bed.tray("designs") < 1.0, "nothing in the tray while the plan is not whole")
+    seen = []
+    for _ in range(40):
+        bed.run(0.01 * ctx.GH)
+        seen.append((bed.dev["st"]["tray"], int(bed.tray("designs"))))
+    ctx.check(all(a == b for a, b in seen) and seen[-1][0] == 1, "the slate drops, and the tile says so in the same beat (%r)" % (seen[-1],))
+    r = bed.act("slate")
+    ctx.check(r.ok and bed.dev["st"]["tray"] == 0, "taken, it is gone from the tile at once, before the next beat")
+    bed.dev["tray"]["designs"] = 1.0
+    bed.run(1)
+    was = bed.dev["st"]["tray"]
+    bed.dev["tray"]["designs"] = 0.0
+    bed.run(1)
+    ctx.check(was == 1 and bed.dev["st"]["tray"] == 0 and her.held, "... and when the belts carry it off, with the next beat")
+
+
 def _repaired(ctx):
     GH = ctx.GH
 
@@ -258,6 +320,16 @@ const run = (st, pw, hold, n = 400) => {
 };
 out.live = run({}, 1, { wh: 1 }); out.dead = run({}, 0, { wh: 1 }); out.stop = run({ on: false }, 1, { wh: 1 });
 out.rest = run({ rest: 1 }, 1, { wh: 1, rs: 1 }); out.lifted = run({}, 1, { wh: 0 });
+// the finished slate in its tray: true to st.tray, never there or gone at once; free for the rail's arm
+const L = v.slate, box = () => { const P = L.P.array, lo = [9, 9, 9], hi = [-9, -9, -9], c = Math.cos(-0.14), s = Math.sin(-0.14); for (let i = L.from; i < L.from + L.n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], q = [x, 1.36 + y * c - z * s, -1.45 + y * s + z * c]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } } return { lo, hi, mid: lo.map((a, k) => (a + hi[k]) / 2), size: hi[0] - lo[0] }; };
+const walk = (tray) => {                                                       // (its corners' greatest step in a frame; how large it was when it first showed outside the stone)
+  dev.st = Object.assign({}, dev.st, { tray }); const was = L.P.array.slice(L.from * 3); let step = 0, n = 0;
+  for (let i = 0; i < 150; i++) { f.t += f.dt; KIND.frame(D, dev, v, f); let m = 0, solid = false; for (let j = 0; j < L.n * 3; j += 3) { const a = L.from * 3 + j, P = L.P.array; m = Math.max(m, Math.hypot(P[a] - was[j], P[a + 1] - was[j + 1], P[a + 2] - was[j + 2])); if (P[a + 2] > 0.03) solid = true; was[j] = P[a]; was[j + 1] = P[a + 1]; was[j + 2] = P[a + 2]; } if (m > 1e-6) n++; if (solid && n > 1) step = Math.max(step, m); }
+  return { step, n, size: box().size, mid: box().mid };
+};
+walk(0); out.tray = { none: box().size, set: walk(1), lift: walk(0), out: KIND.out, reads: KIND.reads.includes('tray') };
+const v2 = { grp: new THREE.Group(), att: new THREE.Group(), gdv: {} }; KIND.build(D, dev, v2); dev.st = Object.assign({}, dev.st, { tray: 1, tools: ['iron_pickaxe', 'iron_pickaxe', 'iron_shovel', 'iron_pickaxe'] }); KIND.frame(D, dev, v2, f); out.tray.first = v2.slate.at;
+const T = v2.rack.geo, TP = T.attributes.position, near = []; for (let i = 0; i < T.drawRange.count; i++) near.push(TP.getZ(T.index.getX(i))); out.bay = { tools: Math.max(...near), n: near.length, in: KIND.in };
 console.log(JSON.stringify(out));
 """
 
@@ -309,6 +381,12 @@ def _client(ctx):
                   "%s: no light left in it, the lines still there as dark cuts (%r)" % ({"dead": "without power", "stop": "switched off"}[name], d))
     ctx.check(o["rest"]["off"] < 0.06 and o["live"]["off"] < 0.06 and o["lifted"]["off"] > 0.1,
               "the whiskers lie on her temples at work and in a rest, and come off only by a hand (%.3f, %.3f, %.3f m)" % (live["off"], o["rest"]["off"], o["lifted"]["off"]))
+    t, bay = o["tray"], o["bay"]
+    ctx.check(t["reads"] and t["none"] < 1e-6 and t["set"]["size"] > 0.2 and t["first"] == 1, "an empty tray shows nothing, a slate made lies there, whole, at first sight too (%r)" % t)
+    ctx.check(all(abs(a - b) < 0.06 for a, b in zip(t["set"]["mid"], t["out"])), "it lies where the rail's arm looks for it (%r, `out` %r)" % (t["set"]["mid"], t["out"]))
+    ctx.check(t["set"]["n"] >= 40 and t["lift"]["n"] >= 25 and t["set"]["step"] < 0.03 and t["lift"]["step"] < 0.05 and t["lift"]["size"] < 1e-6,
+              "it is set down and lifted off, never there or gone at once (%d and %d frames, %.1f and %.1f cm a frame)" % (t["set"]["n"], t["lift"]["n"], 100 * t["set"]["step"], 100 * t["lift"]["step"]))
+    ctx.check(bay["n"] > 0 and bay["in"][2] - bay["tools"] > 0.1, "a full shelf leaves the bay free where the next tool is laid (%.2f m from the nearest)" % (bay["in"][2] - bay["tools"]))
 
 
 def checks(ctx):
@@ -424,6 +502,8 @@ def checks(ctx):
     _repaired(ctx)
     _never_more(ctx)
     _end(ctx)
+    _event(ctx)
+    _tray(ctx)
     _client(ctx)
     return ctx.results
 

@@ -13,11 +13,11 @@ ROW = dict(
     block={"id": 513, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
     slots=1, holds=True, capacity=True, pose="mindseye", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
-    # 0.15 of a design a game hour x (0.5 + grade.mind) x (1 + 0.3 craft) (Mindseye.eco_units); the tool worn at the same
-    # pace: one a design
+    # both sides are paid at the event, by the kind itself (dev_mindseye.py RATE: 0.15 of a design a game hour x (0.5 + grade.mind)
+    # x (1 + 0.3 craft), a whole slate at a time, and one tool worn a design): the settle books nothing for either
     draw=0.02, idle=0.0, needs_power=True, shed=1,
-    makes={"designs": 0.15}, eats={"tools": 0.15}, stores={"designs": 3.0}, heat=0.0, mult=("rhythm",), tray={"designs": 1},
-    st={"des": 0.05, "rest": 0, "smear": 0, "tools": 0, "kind": 0},
+    makes={"designs": 0.0, "_how": "_finish"}, eats={"tools": 0.0}, stores={"designs": 3.0}, heat=0.0, mult=("rhythm",), tray={"designs": 1},
+    st={"des": 0.05, "rest": 0, "smear": 0, "tools": 0, "kind": 0, "tray": 0},
     session={"kind": "session", "cap_h": 3.0},
     entry=[["body.energy", ">=", 0.4], ["med.strain", "<", 0.45], ["body.head_pain", "<", 0.15]],
     exit=[([["body.energy", "<", 0.25]], ("shelfward", "cradle", "berth"), "tired")],

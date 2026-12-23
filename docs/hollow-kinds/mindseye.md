@@ -16,6 +16,10 @@ machine of the hive has a figure of its own on the slab, so what is being drawn 
 The lines are cuts: when the light goes (no power, the root pinched, a stop) stone, seams and lines go dark, and the drawing can
 still be seen as thin dark strokes.
 
+A finished slate parts from the foot of the slab and settles in the dark bed at her right, two claws under its edge. It lies there, a small
+leaf of the same stone with a plan scored into it, until somebody lifts it off; an empty bed means there is none to take. Up to four stolen
+tools stand on the shelf; its near end is always kept free for the next one.
+
 ## Where and how
 
 * **Place:** deck 3, the Wrights' Studio (`wright_studio`). It may also grow in a spare alcove.
@@ -32,6 +36,7 @@ still be seen as thin dark strokes.
 | | |
 |---|---|
 | the drawing, a game hour | 0.15 x (0.5 + mind) x (1 + 0.3 craft) x the slab's light, x the hive's pace |
+| the row's own numbers | 0.0 for both: the kind books each slate as it drops and each tool as it wears, the settle nothing |
 | tools | worn by exactly what is drawn, the shelf's first, then the hoard's: one stolen tool a design |
 | her headache, a game hour | 0.12 x the slab's glare, never past 0.35; it falls 0.1 an hour whenever nothing is asked of her |
 | her overall pain | what that headache adds: about 0.04 an hour, never past 0.12 |
@@ -95,6 +100,7 @@ Events: `line` (each quarter of the plan), `slate`, `rest`, `smear`, `dark`. Lin
 | `smear` | just smeared |
 | `tools` | the tools on the shelf (item keys), or 0 |
 | `kind` | the machine being drawn, or 0 |
+| `tray` | the finished slates in the tray, 0 or 1 |
 
 The hold carries `wh` (the whiskers rest on her; 0 only when a hand has lifted them, never for a rest), `rs` (the slab asks nothing
 of her) and `fl` (a line strays). Sound: a low hum, and dry scratching while a line is drawn.

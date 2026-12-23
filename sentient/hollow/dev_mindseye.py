@@ -46,7 +46,7 @@ from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
 GH = ECO.GAME_HOUR
-RATE = ROW["makes"]["designs"]            # a design's share a game hour
+RATE = 0.15                               # a design's share a game hour, and the tool's it wears (the row says 0.0: _finish and _draw book both)
 SESSION_H = ROW["session"]["cap_h"]
 ACHE, ACHE_CAP = ROW["med"]["body.head_pain"]["in"], ROW["med"]["body.head_pain"]["cap"]
 ACHE_EASE = 0.1                           # what an unasked head loses a game hour (Body.tick's own pace)
@@ -107,7 +107,7 @@ class Mindseye(Kind):
     kind = "mindseye"
 
     def st0(self, dev):
-        return {"on": True, "des": 0.0, "rest": 0, "smear": 0, "tools": 0, "kind": 0}
+        return {"on": True, "des": 0.0, "rest": 0, "smear": 0, "tools": 0, "kind": 0, "tray": 0}
 
     # ------------------------------------------------------------------------------------------------ its records
     def look(self, dev):
@@ -302,7 +302,12 @@ class Mindseye(Kind):
         st["smear"] = 1 if now - f_(pr.get("smear_t"), -1e9) < SMEAR_S else 0
         st["tools"] = words(pr.get("shelf"))[-SHELF_MAX:] or 0
         st["kind"] = subject(pr).get("k") or 0
+        self._tray_shown(dev)
         return shown(dev, STEPS)
+
+    def _tray_shown(self, dev):
+        """The whole slates in the tray, for the browser (it never sees dev["tray"])."""
+        dev.setdefault("st", {})["tray"] = 1 if f_((dev.get("tray") or {}).get("designs")) >= 1.0 - 1e-9 else 0
 
     def _tools(self, hive, pr):
         """How much of a tool there is to draw from: the shelf's, and what the hoard can spare."""
@@ -670,6 +675,8 @@ class Mindseye(Kind):
             return "No finished slate."
         self._spare(H, hive, dev)
         tray["designs"] = round(f_(tray["designs"]) - 1.0, 6)
+        self._tray_shown(dev)
+        H.devices.touch(dev, now=True)
         pr, g = dev.setdefault("proc", {}), hive["eco"]["growth"]
         if pr.get("false"):                                                           # (a false slate takes its flaw with it)
             g["flaws"] = [x for x in g.get("flaws") or () if not (isinstance(x, dict) and x.get("n") == pr["false"])]

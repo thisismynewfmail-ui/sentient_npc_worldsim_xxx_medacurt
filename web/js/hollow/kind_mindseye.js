@@ -9,7 +9,7 @@
 // deck's power), dimmed in a rest (st.rest); the two long filaments from the horns to the slab - where the line is being drawn
 // now, astray on a line drawn false (hold.fl); the whiskers at her temples - down on her skin, in a rest too, until a hand
 // lifts them (hold.wh 0); the three finds set in the slab, a glyph beside each - the lock's order (st.clue.frags), the glyphs
-// those of the panel's three keys; the shelf - st.tools.
+// those of the panel's three keys; the shelf - st.tools; the tray at the slab's foot - st.tray, the finished slate that waits there.
 import * as THREE from 'three';
 import { c01, rawCol, setHex, seeded, hashKey, mergeX, withAttr, sweep, pathArc, sac, vertebralArch, ribBand, longBone, boneKnot, rootFlare,
   tendonWrap, carapace } from './biomech.js';
@@ -26,7 +26,7 @@ const BACK = [[0, 0.34, 0.62], [0, 0.62, 0.74], [0, 0.92, 0.9], [0, 1.18, 1.1], 
 const SEAT = [0, 0.55, 0.1];                                                    // her place: pose_mindseye.js reckons from it
 const RESTX = REST.x, RESTY = SEAT[1] + REST.y - 0.1;                           // the rests' tops, a forearm's half depth under her elbows
 const HORN = [0.37, 1.52, 0.3];                                               // a horn's tip, where its whiskers root (x mirrored)
-const SHELF = [0.95, 1.0, -0.5];
+const SHELF = [0.95, 1.0, -0.5], BAY = 0.28;                                   // (its near end is kept free, BAY from its middle: where a hand or the rail's arm lays the next tool)
 const FAN = 5, PENS = 2, SHELF_N = 4;
 const FRAG_AT = [[-0.45, 0.78], [0.49, 0.44], [-0.5, -0.92]];                  // the three finds in the slab (slab frame)
 export const HUE = '#cfe4d8', SLATE = '#e0f0ff';                                 // the Looks this machine is born with (dev_mindseye.py's own)
@@ -198,7 +198,7 @@ function toolPlaces() {
   if (PLACES) return PLACES;
   const shapes = toolShapes(), pos = [], nor = [], uv = [], runs = []; let base = 0;
   for (let i = 0; i < SHELF_N; i++) {
-    const row = [], a = 0.34 + 0.05 * (i % 2), z0 = SHELF[2] - 0.2 + i * 0.13;                                                                             // (each leans outward on the shelf's back, edge on to her)
+    const row = [], a = 0.34 + 0.05 * (i % 2), z0 = SHELF[2] - 0.27 + i * 0.11;                                                                            // (each leans outward on the shelf's back, edge on to her)
     const M = new THREE.Matrix4().makeRotationZ(-a).multiply(new THREE.Matrix4().makeScale(1, 1, 0.75)).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)).setPosition(SHELF[0] - 0.12, SHELF[1] + 0.045, z0);
     for (const s of shapes) {
       const g = s.clone().applyMatrix4(M);
@@ -225,20 +225,70 @@ function toolRack() {
 
 // ---------------------------------------------------------------------------------------- shapes the shaders move
 function paneGeo(q) {
-  const na = q < 1 ? 20 : 36, nr = q < 1 ? 1 : 3, pos = [], nor = [], uv = [], aT = [], aW = [], aK = [], idx = [];
+  const na = q < 1 ? 20 : 36, pos = [], nor = [], uv = [], aT = [], aW = [], aK = [], idx = [];
   for (let s = 0; s < 2; s++) {
-    const base = pos.length / 3, sd = s ? -1 : 1;
+    const base = pos.length / 3, sd = s ? -1 : 1, R = q < 1 ? [0, 1] : s ? [0, 0.85, 1] : [0, 1 / 3, 2 / 3, 1], nr = R.length - 1;
     for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) {
-      const [x, y] = edge(i / na * TAU), r = j / nr, th = 0.028 * Math.sqrt(Math.max(0, 1 - r ** 6)) + 0.006 * Math.sin(x * 9 * r + 2) * Math.cos(y * 6 * r) * (1 - r);
+      const [x, y] = edge(i / na * TAU), r = R[j], th = 0.028 * Math.sqrt(Math.max(0, 1 - r ** 6)) + 0.006 * Math.sin(x * 9 * r + 2) * Math.cos(y * 6 * r) * (1 - r);
       pos.push(x * r, y * r, sd * th); const e = r ** 5; nor.push(x / SW * e, y / SH * e, sd * (1 - 0.7 * e)); uv.push(x * r, y * r); aT.push(0); aW.push(1 - r); aK.push(0);
     }
-    for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const v = base + j * (na + 1) + i, w = v + na + 1; if (s) idx.push(v, v + 1, w, w, v + 1, w + 1); else idx.push(v, w, v + 1, w, w + 1, v + 1); }
+    for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const v = base + j * (na + 1) + i, w = v + na + 1; if (s) { if (j) idx.push(v, v + 1, w); idx.push(w, v + 1, w + 1); } else { if (j) idx.push(v, w, v + 1); idx.push(w, w + 1, v + 1); } }      // (a fan about the middle)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aT', new THREE.Float32BufferAttribute(aT, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aW, 1)); g.setAttribute('aK', new THREE.Float32BufferAttribute(aK, 1));
   g.setIndex(idx); g.normalizeNormals();
   return g;
+}
+// A FINISHED SLATE: the slab's own leaf again, a hand's breadth of it, a machine's bones scored into its face. It is of the slab's
+// stone, so it is drawn with the pane: its corners are written into the pane's geometry only while it moves
+const SL = [0.12, 0.15, 0.011], LEAN = -0.55, YAW = 0.42;                      // (half sizes; how it leans in the tray, in the slab's frame)
+const S0 = [0.44, -0.7, 0], S1 = [0.56, -0.86, 0.15];                         // (its middle: inside the stone, where it parts from it; in the tray)
+const inTray = (x, y, z) => {                                                   // a point of the slate where it lies, in the device's frame
+  const c = Math.cos(LEAN), s = Math.sin(LEAN), cb = Math.cos(YAW), sb = Math.sin(YAW), h = z * c + y * s;
+  return inSlab(S1[0] + x * cb + h * sb, S1[1] + y * c - z * s, S1[2] + h * cb - x * sb);
+};
+let SLATE_G = null;
+function slateGeo() {
+  if (SLATE_G) return SLATE_G;
+  const n = 10, pos = [], nor = [], idx = [], at = (i, k, z, m) => { const [x, y] = edge((i + 0.5) / n * TAU), a = x / SW, b = y / SH, l = Math.hypot(a * (1 - Math.abs(m)), b * (1 - Math.abs(m)), m) || 1; pos.push(a * SL[0] * k, b * SL[1] * k, z); nor.push(a * (1 - Math.abs(m)) / l, b * (1 - Math.abs(m)) / l, m / l); };
+  for (let i = 0; i < n; i++) at(i, 0.9, SL[2], 0.9);
+  for (let i = 0; i < n; i++) at(i, 1, 0, 0);
+  for (let i = 0; i < n; i++) at(i, 0.9, -SL[2], -0.9);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; idx.push(n + i, n + j, i, i, n + j, j, 2 * n + i, 2 * n + j, n + i, n + i, 2 * n + j, n + j); if (i > 1) idx.push(0, i - 1, i, 2 * n, 2 * n + i, 2 * n + i - 1); }
+  const cut = (x0, y0, x1, y1, w) => {                                          // (a stroke scored in: its upper flank in the dark, its lower one in the light)
+    const l = Math.hypot(x1 - x0, y1 - y0) * (x1 < x0 ? -1 : 1), nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
+    for (const s of [1, -1]) {
+      const b = pos.length / 3;
+      for (const [x, y] of [[x0, y0], [x1, y1]]) { pos.push(x, y, SL[2] + 0.003, x + s * nx * w, y + s * ny * w, SL[2] + 0.001); for (let k = 0; k < 2; k++) nor.push(0, s > 0 ? -0.995 : 0.8, s > 0 ? 0.1 : 0.6); }
+      if ((s > 0) === (l > 0)) idx.push(b, b + 3, b + 1, b, b + 2, b + 3); else idx.push(b, b + 1, b + 3, b, b + 3, b + 2);
+    }
+  };
+  cut(-0.085, -0.075, 0.085, -0.075, 0.009); cut(-0.001, -0.075, 0.001, 0.11, 0.009);
+  for (let i = 0; i < 3; i++) for (const s of SIDE) cut(0, 0.095 - i * 0.055, s * (0.08 - i * 0.008), 0.05 - i * 0.055, 0.007);
+  return SLATE_G = { pos: Float32Array.from(pos), nor: Float32Array.from(nor), idx, n: pos.length / 3 };
+}
+function paneAndSlate(pane) {
+  const T = slateGeo(), a = pane.attributes, n0 = a.position.count, g = new THREE.BufferGeometry(), add = (name, w, tail) => { const out = new Float32Array((n0 + T.n) * w); out.set(a[name].array); if (tail) out.set(tail, n0 * w); const A = new THREE.BufferAttribute(out, w); g.setAttribute(name, A); return A; };
+  const uv = new Float32Array(T.n * 2); for (let i = 0; i < T.n; i++) { uv[i * 2] = T.pos[i * 3]; uv[i * 2 + 1] = T.pos[i * 3 + 1]; }
+  const P = add('position', 3).setUsage(THREE.DynamicDrawUsage), N = add('normal', 3).setUsage(THREE.DynamicDrawUsage);
+  add('uv', 2, uv); add('aT', 1); add('aW', 1); add('aK', 1);
+  g.setIndex(Array.from(pane.index.array).concat(T.idx.map((i) => i + n0)));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.5);
+  return { geo: g, P, N, from: n0, n: T.n, at: 0.0, fresh: true };
+}
+// where it is, by one number: 0 none, up to 1 it comes out of the stone and settles in the tray, 1 it lies, up to 2 it is lifted off
+function putSlate(L, at) {
+  const T = SLATE_G, P = L.P.array, N = L.N.array, w = at > 1 ? at - 1 : 0, q = at < 1 ? at : 1, out = Math.min(1, q / 0.55), o = out * out * (3 - 2 * out), d = Math.max(0, (q - 0.3) / 0.7), u = d * d * (3 - 2 * d);
+  const k = at <= 0 ? 0 : w > 0.6 ? (1 - w) * 2.5 : 1, x0 = S0[0] + (S1[0] - S0[0]) * u, y0 = S0[1] + (S1[1] - S0[1]) * u + 0.42 * w * w, z0 = S1[2] * (0.7 * o + 0.3 * u) + 0.12 * w * w;
+  const a = LEAN * u * (1 - w), b = YAW * u, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  for (let i = 0, j = L.from * 3; i < T.n * 3; i += 3, j += 3) {
+    let x = T.pos[i] * k, y = T.pos[i + 1] * k, z = T.pos[i + 2] * k, h = z * ca + y * sa;
+    P[j] = x0 + x * cb + h * sb; P[j + 1] = y0 + y * ca - z * sa; P[j + 2] = z0 + h * cb - x * sb;
+    x = T.nor[i]; y = T.nor[i + 1]; z = T.nor[i + 2]; h = z * ca + y * sa;
+    N[j] = x * cb + h * sb; N[j + 1] = y * ca - z * sa; N[j + 2] = h * cb - x * sb;
+  }
+  L.P.needsUpdate = true; L.N.needsUpdate = true;
 }
 function shapes(g) {
   if (g.meyePane) return;
@@ -274,7 +324,7 @@ function take(dev, v) {
   s.on = st.on !== false && st.on !== 0 ? 1 : 0; s.rest = c01(st.rest === true ? 1 : st.rest) + 0.0001; s.want = c01(st.des) + 0.0001;
   if (v.draw.kind === null) { v.kind = kind; v.draw.write(kind); s.des = s.want; }                    // (first seen: what is there is there)
   else if (kind !== v.draw.kind || (smear && !v.smear) || s.want < s.des - 0.2) { v.kind = kind; if (s.fade > 0.999) s.fade = 0.998; }
-  v.smear = smear;
+  v.smear = smear; s.tray = st.tray >= 1 ? 1 : 0;
   for (let i = 0; i < 3; i++) v.order[i] = Array.isArray(o) && i < o.length && o[i] >= 0 && o[i] < 3 ? o[i] : -1;
   const list = Array.isArray(st.tools) ? st.tools : NONE, has = v.rack.has;
   for (let i = 0; i < SHELF_N; i++) if ((i < list.length ? list[i] : null) !== has[i]) { v.rack.set(list); break; }
@@ -314,6 +364,14 @@ function signs(v, f) {
   const at = (s.clock / 0.9) | 0, lit = at < 3 && s.clock - at * 0.9 < 0.6 ? v.order[at] : -1, col = v.signs.instanceColor.array;
   for (let i = 0; i < 3; i++) col[i * 3 + 1] += glowStep((i === lit ? 1.4 : 0.4) - col[i * 3 + 1]);
   v.signs.instanceColor.needsUpdate = true; v.signDv.uI += glowStep(s.k - v.signDv.uI);
+}
+// 4. the finished slate: true to st.tray, never there or gone at once. What is under way ends its way first
+function slate(v, f) {
+  const L = v.slate, s = v.s, a = L.at;
+  if (L.fresh) { L.fresh = false; L.at = s.tray; putSlate(L, L.at); return; }                            // (first seen: it simply lies there)
+  if (a === s.tray) return;
+  if (a < 1) { L.at = Math.min(1, a + f.dt / 1.5); if (L.at === 1) s.knock = 1; } else { L.at = a + f.dt / 1.0; if (L.at >= 2) L.at = 0; }
+  putSlate(L, L.at);
 }
 function pens(D, dev, v, f) {
   const s = v.s, dt = f.dt, e = f.occ[0], h = e && e.hold ? e.hold : null, n = v.draw.n;
@@ -361,15 +419,15 @@ const KIND = {
   tier: 'standard', at: [0, 1.3, -0.7], far: true, ownGlow: true,
   seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye',
   standin: { on: 'engaged', off: 'doze', mix: [['endure', 0.2]] },
-  demo: { st: { on: 1, des: 0.84, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [1, 0, 2] } },
-    st2: { on: 1, des: 1, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [2, 1, 0] } }, occ: 1, hold: { wh: 1, rs: 0 } },
-  reads: ['on', 'des', 'rest', 'smear', 'tools', 'kind'],
+  demo: { st: { on: 1, des: 0.84, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', tray: 0, clue: { frags: [1, 0, 2] } },
+    st2: { on: 1, des: 1, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', tray: 1, clue: { frags: [2, 1, 0] } }, occ: 1, hold: { wh: 1, rs: 0 } },
+  reads: ['on', 'des', 'rest', 'smear', 'tools', 'kind', 'tray'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
-  view: [1.4, 4.7, 0.14, 1.75, 2.6], detail: [0.05, 1.45, -0.35, 2.3, 1.45, 0.14], cam: [4.4, 1.9, -0.12],
+  view: [1.4, 4.7, 0.14, 1.75, 2.6], detail: [0.4, 0.95, -0.75, 2.5, 1.95, 0.12], cam: [4.4, 1.9, -0.12],
   beacons: [[0, 1.4, -1.45, 1.6, 'glow', (d) => c01(d.sm.on) * d.pwK * d.glowK * (0.35 + 0.65 * c01(d.st.des))]],
-  pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.55, 0, -0.6, 0.55, 1.6, 1.35], [0.7, 0, -0.85, 1.2, 1.4, -0.15]],
-  service: { apply: ['tap', [0, 1.5, -1.25], 'design_slate'], tools: ['lift', [0.95, 1.0, -0.5]], collect: ['lift', [0.55, 0.62, -1.2], 'design_slate'], restart: ['probe', [0.62, 1.1, -1.7], 'wand'] },
-  out: [0.56, 0.44, -1.17], in: [SHELF[0], SHELF[1] + 0.05, SHELF[2]],                // (for the loading arm: the finished slate's tray, the shelf the tools are laid on)
+  pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.55, 0, -0.6, 0.55, 1.6, 1.35], [0.7, 0, -0.9, 1.2, 1.4, -0.05]],
+  service: { apply: ['tap', [0, 1.5, -1.25], 'design_slate'], tools: ['lift', [SHELF[0], SHELF[1], SHELF[2] + BAY]], collect: ['lift', [0.55, 0.62, -1.17], 'design_slate'], restart: ['probe', [0.62, 1.1, -1.7], 'wand'] },
+  out: [0.56, 0.54, -1.18], in: [SHELF[0], SHELF[1] + 0.05, SHELF[2] + BAY],           // (for the loading arm: the finished slate where it lies, the shelf's free bay)
   sound: { r: 12, fn: 'mindseye' },
 
   parts(q) {
@@ -398,11 +456,14 @@ const KIND = {
     }
     // the rim: a dark lip grown round the slab, thin at its head, knuckled at its foot
     const rim = []; for (let i = 0; i < 40; i++) { const [x, y] = edge(i / 40 * TAU); rim.push(inSlab(x, y)); }
-    chitin.push(sweep(rim, (t) => 0.026 + 0.022 * Math.max(0, -Math.sin(t * TAU)) + 0.008 * Math.sin(t * TAU * 7) ** 2, { closed: true, radial: far ? 4 : 6, nseg: far ? 24 : 34, q: 1 }));
-    // the slab's feet: two bones to the keel; the tray the finished slates drop into, at her right
+    chitin.push(sweep(rim, (t) => 0.026 + 0.022 * Math.max(0, -Math.sin(t * TAU)) + 0.008 * Math.sin(t * TAU * 7) ** 2, { closed: true, radial: far ? 4 : 6, nseg: far ? 24 : 30, q: 1 }));
+    // the slab's feet: two bones to the keel; the tray, at her right: a dark bed grown out of the slab's lip, leaning as the slate will lie
+    // in it, and two claws that hold the slate's lower edge
     for (const s of SIDE) bone.push(longBone([s * 0.05, 0.12, -1.5], inSlab(s * 0.45, -SH + 0.02), { q: far ? 0.3 : 0.45, r: 0.032, knobs: 1, seed: 9 + s }));
-    chitin.push(sweep([[0.36, 0.42, -1.24], [0.56, 0.38, -1.16], [0.76, 0.44, -1.24]], (t) => 0.05 + 0.04 * Math.sin(Math.PI * t), { q: Q, radial: 8, segs: 12, cap: true, profile: (a) => [Math.cos(a) * 1.3, Math.sin(a) * 0.35] }));
-    if (!far) bone.push(ribBand([[0.05, 0.1, -1.3], [0.4, 0.2, -1.2], [0.56, 0.36, -1.18]], 0.026, { q: 0.6 }));
+    const X1 = inTray(1, 0, 0), X0 = inTray(0, 0, 0);
+    chitin.push(sweep([inTray(0, -0.185, -0.028), inTray(0, 0, -0.034), inTray(0, 0.185, -0.028)], (t) => 0.155 * Math.pow(Math.max(0.02, Math.sin(Math.PI * (0.03 + 0.94 * t))), 0.32), { q: 1, radial: far ? 6 : 8, nseg: far ? 3 : 7, cap: true, up: [X1[0] - X0[0], X1[1] - X0[1], X1[2] - X0[2]], profile: (a) => [Math.cos(a), 0.11 * Math.sin(a)] }));
+    if (!far) for (const x of [-0.055, 0.062]) bone.push(ribBand([inTray(x, -0.1, -0.05), inTray(x * 1.05, -0.185, -0.03), inTray(x * 1.05, -0.19, 0.02), inTray(x * 0.95, -0.115, 0.034)], 0.02, { q: 0.4, segs: 10, tip: 0.1, up: [X1[0] - X0[0], X1[1] - X0[1], X1[2] - X0[2]], twist: 0 }));
+    if (!far) bone.push(ribBand([[0.05, 0.1, -1.3], [0.4, 0.2, -1.2], inTray(0, -0.1, -0.05)], 0.026, { q: 0.6 }));
     // the finds in the slab
     if (!far) for (let i = 0; i < 3; i++) { const f = find(i, 0.2); chitin.push(...f.bed.map(inPane)); bone.push(...f.bone.map(inPane)); }
 
@@ -443,7 +504,7 @@ const KIND = {
     // the shelf: a bone out of the keel, a dished plate with a low back
     bone.push(longBone([0.04, 0.1, -0.5], [0.62, 0.42, -0.5], { q: far ? 0.3 : 0.45, r: 0.034, seed: 3 }), longBone([0.62, 0.42, -0.5], [SHELF[0], SHELF[1] - 0.04, SHELF[2]], { q: far ? 0.3 : 0.45, r: 0.03, seed: 4, knobs: 1 }));
     if (!far) bone.push(boneKnot([0.62, 0.42, -0.5], 0.052, { q: 0.45, seed: 6 }));
-    chitin.push(sweep([[SHELF[0], SHELF[1], SHELF[2] - 0.3], [SHELF[0], SHELF[1] - 0.012, SHELF[2]], [SHELF[0], SHELF[1], SHELF[2] + 0.3]], (t) => 0.15 + 0.03 * Math.sin(Math.PI * t), { q: Q, radial: 10, segs: 10, cap: true, up: [0, 1, 0], profile: (a) => [0.16 * Math.sin(a), Math.cos(a)] }));
+    chitin.push(sweep([[SHELF[0], SHELF[1], SHELF[2] - 0.3], [SHELF[0], SHELF[1] - 0.012, SHELF[2]], [SHELF[0], SHELF[1], SHELF[2] + 0.4]], (t) => 0.15 + 0.03 * Math.sin(Math.PI * t), { q: Q, radial: 8, segs: 10, cap: true, up: [0, 1, 0], profile: (a) => [0.16 * Math.sin(a), Math.cos(a)] }));
     if (!far) for (let i = 0; i < 5; i++) { const z = SHELF[2] - 0.26 + i * 0.13; bone.push(ribBand([[SHELF[0] + 0.05, SHELF[1], z], [SHELF[0] + 0.16, SHELF[1] + 0.08, z], [SHELF[0] + 0.14, SHELF[1] + 0.24, z]], 0.02, { q: 0.4, segs: 8, up: [0, 0, 1] })); }
     // the seams: light along the rim's lip, in the spine's joints on the floor and on the horns (it goes out when the slab is not fed;
     // none on the stem: it would shine through the resin, over the drawing)
@@ -462,7 +523,8 @@ const KIND = {
     v.gdv.uColor = v.hue; v.gdv.uI = 0;
     // the slab: pale clouded resin, nearly stone, lit from within by what is drawn on it
     v.paneDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.62, 0.66, 0.6), uAlpha: 1.6, uVeinC: rawCol(0.34, 0.4, 0.36), uVein: 0.3, uInnerC: v.light, uInner: 0, uSeed: dev.seed % 13 });
-    const pane = D._mesh(S.g.meyePane, S.m.membF, v.paneDv, v.slab);
+    v.slate = paneAndSlate(S.g.meyePane); D._own && D._own.push(v.slate.geo);
+    const pane = D._mesh(v.slate.geo, S.m.membF, v.paneDv, v.slab);
     pane.renderOrder = 8; D._farGeo(v, pane, S.g.meyePaneFar);
     // the drawing: cut into the stone (a dark groove), and the light that stands in the cut (the same strokes, a hair above it)
     v.draw = drawing(); D._own && D._own.push(v.draw.geo);
@@ -486,7 +548,7 @@ const KIND = {
     v.pt = []; for (let i = 0; i < 7; i++) v.pt.push(new THREE.Vector3());
     v.horn = SIDE.map((s) => new THREE.Vector3(s * HORN[0], HORN[1], HORN[2]));
     v.pen = [new THREE.Vector3(-0.2, -0.7, 0.05), new THREE.Vector3(0.2, -0.7, 0.05)];
-    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, rest: 0.001, k: 0.001, lk: 0.051, fadeK: 1.0011, on: 1, lines: 0, want: 0.001 };
+    v.s = { des: 0.001, lift: 0.501, fade: 1.001, dim: 0.501, clock: 0.001, scratch: 0.001, tick: 0.001, bend: 0.001, rest: 0.001, k: 0.001, lk: 0.051, fadeK: 1.0011, on: 1, lines: 0, want: 0.001, tray: 0, knock: 0 };
     v.smear = 0; v.kind = 0; v.order = [-1, -1, -1]; v.stWas = null;
   },
 
@@ -495,7 +557,7 @@ const KIND = {
     if (v.cfgWas !== dev.cfg) looks(dev, v);
     drawn(v, f); lights(dev, v, f);
     if (!f.full) return;
-    signs(v, f);
+    signs(v, f); slate(v, f);
     pens(D, dev, v, f); whiskers(D, dev, v, f);
   },
 };
@@ -514,6 +576,7 @@ export function sound(D, dev, au, k, f) {
   }
   const s = v ? v.s : null, S = dev.snd;
   S.gain.gain.setTargetAtTime(0.035 * k * (s ? s.dim : 0), c.currentTime, 0.4);
+  if (s && s.knock) { s.knock = 0; const e = au.vol.effects; if (e > 0.01) au._burst(380, 0.09, 0.09 * k / e, 2); }          // (the slate comes to rest in its tray)
   if (s && s.scratch > 0.3 && f.t >= S.next) {
     S.n++; S.next = f.t + 0.27 + 0.2 * Math.abs(Math.sin(S.n * 2.3));
     const e = au.vol.effects;
