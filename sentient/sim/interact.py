@@ -25,6 +25,7 @@ import math
 import os
 import random
 
+from ..core import errors
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..items import items as I
@@ -539,8 +540,9 @@ class Interact:
         tile = self._container(x, y, z, bid)
         if tile is None:
             return
-        p.open = {"kind": "container", "pos": [x, y, z]}
-        self._send_container(conn)
+        p.open = {"kind": "container", "pos": [x, y, z], "conn": conn.get("id") if isinstance(conn, dict) else None}
+        self._vault(tile, "offer")                          # (a hive's vault: what it offers is there to take, now)
+        self._send_container(conn, refresh=False)
         self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.15, "rummage", p.id)
 
     def _open_tile(self):
@@ -553,7 +555,29 @@ class Interact:
             return None
         return self._container(x, y, z)
 
-    def _send_container(self, conn):
+    def _vault(self, tile, what):
+        """The hive's own books round a hand in one of its vault chests (a tile whose plot is "hive:<id>"; anything else:
+        nothing).  "offer", before the hand: the chest offers what is there now, not what stood in it a tick ago;
+        "take", right after it: what was taken is booked at once (logistics.reconcile) - so a thing with a name on it is
+        never taken twice in one batch of messages, by a chest and by a machine that offers it too."""
+        H = getattr(self.s, "hollow", None)
+        plot = (tile or {}).get("plot")
+        if H is None or getattr(H, "logi", None) is None or not (isinstance(plot, str) and plot.startswith("hive:")):
+            return
+        hive = H.hives.get(plot[5:])
+        if hive is None:
+            return
+        try:
+            if what == "offer":
+                H.logi.after_beat(hive)
+            else:
+                H.logi.reconcile(hive)
+        except Exception:
+            errors.report("the Hollow: a hand in a vault", who=plot)
+
+    def _send_container(self, conn, refresh=True):
+        """The open container's window: opened (refresh False), or an open one's contents again ("refresh": 1 - a window the
+        player has closed meanwhile stays closed)."""
         p = self.s.player
         tile = self._open_tile()
         if tile is None:
@@ -563,8 +587,11 @@ class Interact:
         bid = self.s.world.get(x, y, z)
         owner = tile.get("owner")
         own = owner in (None, p.id) or (tile.get("plot") and tile.get("plot") == p.home)
-        self._send(conn, {"t": "container", "pos": [x, y, z], "title": B.BLOCKS[bid]["label"], "inv": tile["inv"],
-                          "owner": self._owner_name(owner), "own": bool(own), "allowed": bool(own or self._allowed(owner))})
+        m = {"t": "container", "pos": [x, y, z], "title": B.BLOCKS[bid]["label"], "inv": tile["inv"],
+             "owner": self._owner_name(owner), "own": bool(own), "allowed": bool(own or self._allowed(owner))}
+        if refresh:
+            m["refresh"] = 1
+        self._send(conn, m)
 
     # ------------------------------------------------------------------ inventory transfers
     def _ref(self, addr):
@@ -768,6 +795,31 @@ class Interact:
 
     def inv_op(self, conn, msg):
         op = msg.get("op")
+        tile = self._open_tile() if op in ("xfer", "quick", "drop_ref") else None
+        vault = tile is not None and str(tile.get("plot") or "").startswith("hive:")
+        was = [dict(it) if it else None for it in tile["inv"]] if vault else None
+        if vault:
+            self._vault(tile, "offer")
+            tile = self._open_tile()
+        if not vault or (tile is not None and all(self._cell_as(tile, was, msg.get(k)) for k in ("a", "b"))):
+            self._inv_op(op, msg)                           # (else what she reached for is gone: her window shows what is there)
+        if vault:
+            self._vault(tile, "take")
+        self.s.push_inventory(conn)
+        if self.s.player.open and self.s.player.open.get("kind") == "container":
+            self._send_container(conn)
+
+    @staticmethod
+    def _cell_as(tile, was, addr):
+        """Does the open container still hold in this place ("c:<slot>"; anything else: yes) what it held before?"""
+        kind, _, k = str(addr).partition(":")
+        try:
+            i = int(k) if kind == "c" else -1
+        except ValueError:
+            return True
+        return not (0 <= i < len(was)) or (i < len(tile["inv"]) and tile["inv"][i] == was[i])
+
+    def _inv_op(self, op, msg):
         if op == "xfer":
             self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
         elif op == "quick":
@@ -790,9 +842,6 @@ class Interact:
                     self._after_xfer(ra, ("i", None, 0), part)
                     self._npc_notice([(ra, part, "out")])
                     self.s._throw(part)
-        self.s.push_inventory(conn)
-        if self.s.player.open and self.s.player.open.get("kind") == "container":
-            self._send_container(conn)
 
     # ------------------------------------------------------------------ stations & crafting
     def _station_info(self, x, y, z, bid):
