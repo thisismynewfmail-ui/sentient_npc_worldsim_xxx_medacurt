@@ -4,7 +4,7 @@
 // The threads over a bed rise and fall with that sleeper's depth of sleep, one bed after another, and are brightest over the
 // deepest. In the middle of the row, on the spine, hangs the hive's shift clock.
 //
-// WHAT EACH PART SHOWS: the threads over a bed - st.stage of that bed, st.dim and the deck's power; the bands of a bed - is she
+// WHAT EACH PART SHOWS: the threads over a bed - st.stage of that bed, st.dim and the deck's power (their colour and sway are the panel's Looks); the bands of a bed - is she
 // held, is she woken (st.wake lifts them); the clock's hand - st.sh, and cut it hangs dead (it has stopped moving while the
 // shift goes on); the seam under the beds - st.warm.
 //
@@ -92,10 +92,13 @@ function shapes(g) {
   g.somHand = merge([ribBand([[0, -0.06, 0], [0.012, 0.1, 0], [0, CLOCK_R * 0.86, 0]], 0.03, { q: 0.5, segs: 10, tip: 0.25, up: [0, 0, 1] }), boneKnot([0, -0.07, 0], 0.045, { q: 0.4, seed: 3 })]);
 }
 
-const M = new THREE.Matrix4();
+const CANOPY = '#90a8ff';                                                  // (the panel's canopy colour as the hive has it)
+const HEX = /^#[0-9a-f]{6}$/i, M = new THREE.Matrix4();
 
 const KIND = {
-  tier: 'row', deck: 3, at: [-3, 1.2, -0.4], low: 0, far: true, batch: true, ownGlow: true,
+  tier: 'row', deck: 3, at: [-3, 1.2, -0.4],
+  origin: [-3, BED_Y, HIP_Z],                                              // (the tile's g.ax names the middle of the four sleepers: N-5b)
+  low: 0, far: true, batch: true, ownGlow: true,
   seats: [0, 1, 2, 3].map((i) => [bedX(i), BED_Y, HIP_Z, Math.PI]), pose: 'somnarium',
   standin: { on: 'doze', off: 'doze', night: 'doze', mix: [['dream', 0.3]] },
   demo: { st: { stage: '2131', dim: 0, warm: 0.6, sh: 0.35, wake: 0 }, st2: { stage: '2302', dim: 0.4, warm: 1, sh: 0.8, wake: 4 }, occ: 4 },
@@ -146,7 +149,7 @@ const KIND = {
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
-    v.fr = { uColor: dev.u.uGlowC, uI: 0.01, uTime: dev.u.uTime };
+    v.fr = { uColor: new THREE.Color(CANOPY), uI: 0.01, uTime: dev.u.uTime }; v.want = new THREE.Color(CANOPY); v.hex = CANOPY;
     v.fringe = D._inst(S.g.somFringe, S.m.filament, v.fr, BEDS, v.grp, true);
     D._farGeo(v, v.fringe, S.g.somFringeFar);
     v.bands = D._inst(S.g.somBands, S.m.bone, dev.u, BEDS, near);
@@ -165,6 +168,10 @@ const KIND = {
     const st = dev.st, dt = f.dt, pw = dev.pwK, dim = Math.min(1, Math.max(0, +st.dim || 0)), warm = Math.min(1, Math.max(0, +st.warm || 0));
     pulseStep(dev, 0.1, f);
     const word = typeof st.stage === 'string' ? st.stage : '', wake = st.wake | 0, ez = 1 - Math.exp(-dt * 0.7);
+    // the Looks' two: the colour of the threads (it turns, it never jumps), how far they sway
+    const hex = dev.cfg.canopy, sway = Number.isFinite(dev.cfg.sway) ? Math.min(1, Math.max(0, dev.cfg.sway)) : 0.5;
+    if (hex !== v.hex) { v.hex = hex; v.want.set(typeof hex === 'string' && HEX.test(hex) ? hex : CANOPY); }
+    v.fr.uColor.lerp(v.want, 1 - Math.exp(-dt * 1.5));
     // the threads: each bed's own depth, its breath a quarter turn behind the bed before it
     for (let i = 0; i < BEDS; i++) {
       const c = word.charCodeAt(i) - 48, some = !!dev.slots[i], want = (some ? DEPTH[c >= 0 && c < 4 ? c : 0] : 0.07) * (1 - 0.7 * dim) * (0.12 + 0.88 * pw);
@@ -172,9 +179,10 @@ const KIND = {
       const s = Math.sin(dev.ph - i * TAU / 4), k = v.lit[i] * (1 + 0.15 * s), c3 = i * 3;
       v.col[c3] = k; v.col[c3 + 1] = k; v.col[c3 + 2] = k;
       v.mat[i * 16 + 5] = 0.92 + (0.03 + 0.09 * v.lit[i]) * s;                  // (the length of the threads: they rise and fall)
+      v.mat[i * 16 + 4] = 0.07 * sway * Math.sin(dev.ph * 0.7 - i * 0.9); v.mat[i * 16 + 6] = 0.03 * sway * Math.sin(dev.ph * 0.5 - i * 1.3);
     }
     v.fringe.instanceMatrix.needsUpdate = true; v.fringe.instanceColor.needsUpdate = true;
-    v.fr.uI += glowStep(0.75 * dev.glowK - v.fr.uI);
+    v.fr.uI += glowStep(1.15 * dev.glowK - v.fr.uI);
     if (v.gdv) v.gdv.uI += glowStep((0.22 + 0.5 * warm) * (1 - 0.4 * dim) * dev.glowK - v.gdv.uI);
     if (!f.full) return;
     // the bands: down over a sleeper, swung up and back when she is woken or gone

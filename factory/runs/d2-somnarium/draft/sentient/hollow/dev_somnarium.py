@@ -50,10 +50,11 @@ FEAR_DREAM = 0.5           # above this fear a dream turns on her
 OTHER = {"plasma": -0.25, "hoarse": -0.2, "hb": -0.06, "plt": -0.25, "tone": -0.02}      # a game day, as outside
 BED_H = 0.62               # m: the bed's surface over the floor (poses.SEATS.bed)
 BED_MID = 0.5              # m: from the head's cell toward the feet's, to the middle of the bed
-HIP_K = 0.225              # ... and from there to her hips, of her height: a lying figure's origin (it centres her on the bed)
+WHISPER = 2.6              # m: how far a whisper carries (the row's social.range)
+HIP_K = 0.376 / 1.67          # ... and from there to her hips, of her height: a lying figure's origin (it centres her on the bed)
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 STAGES = ("awake", "light sleep", "deep sleep", "dreaming")
-FRESH = {"id": None, "sl": 0.0, "aw": SETTLE_S, "wk": None, "eased": 0}
+FRESH = {"id": None, "sl": 0.0, "aw": SETTLE_S, "wk": None, "eased": 0, "kept": 0}
 
 
 def height_of(n):
@@ -221,7 +222,7 @@ class Somnarium(Kind):
                 evs.append("shift")
         stg, was = bed_stage(r, now), ah.get("stg", 0)
         if stg == 3 and was != 3:
-            evs.append(self.dream(H, dev, slot, n, r, now))
+            evs.append(self.dream(H, hive, dev, slot, n, r, now))
             if evs[-1] == "nightmare":
                 ah["up"] = True                                  # (she is up already: nobody woke her gently)
         elif stg == 0 and r["wk"] is not None and not ah.get("up"):
@@ -236,11 +237,12 @@ class Somnarium(Kind):
         ah["stg"] = bed_stage(r, now)
         return evs
 
-    def dream(self, H, dev, slot, n, r, now):
+    def dream(self, H, hive, dev, slot, n, r, now):
         """A dream begins, made of what she remembers.  A frightened woman's turns on her: she starts up, and the light
         sleepers beside her stir."""
         fear = f_(n.mind.emotions.get("fear"))
-        bad = fear > FEAR_DREAM
+        bad = fear > FEAR_DREAM and not r["kept"]
+        r["kept"] = 0                                            # (a hand on the rail keeps one dream from turning)
         best = None
         for m in n.mind.memories[-60:]:
             if m.get("kind") == "dream" or not m.get("text"):
@@ -250,7 +252,7 @@ class Somnarium(Kind):
             if v > 0.1 and (best is None or w > best[0]):
                 best = (w, m["text"])
         if best is not None:
-            n.mind.remember(now, "dream", "I dreamed of it again: " + best[1], None, n.d.get("hollow_where"),
+            n.mind.remember(now, "dream", "I dreamed of it again: " + best[1], None, (hive or {}).get("name"),
                             -0.35 if bad else 0.35, 0.3, tags=["dream", "hollow"])
         if not bad:
             return "dreaming"
@@ -379,16 +381,21 @@ class Somnarium(Kind):
             _, dev = H.devices.get(ah.get("dev"))
         except Exception:
             pass
-        if not isinstance(dev, dict):
-            cm.pop("som", None)
-            return
+        if not isinstance(dev, dict):                            # (her device not to be found: her own hours alone)
+            dev = {"kind": self.kind, "occ": [n.id], "st": {}, "proc": {}}
         occ, slot = dev.get("occ") or [], ah.get("slot", 0)
         r = self.look(dev, slot)
+        if r["id"] != n.id:                                      # (no tick has reached her bed yet: read off how long she has lain)
+            r = dict(FRESH, id=n.id)
+            advance(r, now - f_(ah.get("t"), now), now, self.dark(dev))
         stg = bed_stage(r, now)
         beside = any(0 <= i < len(occ) and occ[i] and occ[i] in H.s.npcs.active and bed_stage(self.look(dev, i), now) == 0
                      for i in (slot - 1, slot + 1))
+        # (or somebody held within a whisper who is not one of these beds')
+        beside = beside or any(p.get("kind") == "person" and p.get("held") and p.get("id") not in occ and f_(p.get("dist"), 99.0) <= WHISPER
+                               for p in n.percepts or ())
         cm["som"] = [stg, r["wk"] is not None, beside]
-        w = n.d.get("hollow_where")
+        w = (H.hives.get(ah.get("hive")) or {}).get("name")
         if stg in (1, 2):
             for emo in ("fear", "anxiety"):                      # (sleep takes the edge off: a tenth an hour)
                 if n.mind.emotions.get(emo):
@@ -504,11 +511,11 @@ class Somnarium(Kind):
             n.mind.emotions["discomfort"] *= 0.5
 
     def do_hush(self, H, hive, dev, slot, arg, by, conn):
-        """A hand on the bed's rail: she feels, awake or asleep, that she is not alone (and a calmer sleeper's next dream
-        does not turn on her)."""
+        """A hand on the bed's rail: she feels, awake or asleep, that she is not alone, and her next dream does not turn on her."""
         n = H.s.npcs.active.get(dev["occ"][slot])
         if n is None:
             return "She does not feel it."
+        self.rec(dev, slot, n.id)["kept"] = 1
         for emo in ("fear", "anxiety"):
             if n.mind.emotions.get(emo):
                 n.mind.emotions[emo] *= 0.8

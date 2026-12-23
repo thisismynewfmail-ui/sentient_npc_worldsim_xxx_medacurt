@@ -70,5 +70,5 @@ ROW = dict(
     # (seats on the row are 2 m apart: the next bed, no further)
     social={"adjacent": "row", "range": 2.6, "channel": None},
     amb={"sight": True, "adds": ("shift",)},
-    doctrine={"wants": {}, "gate": None}, live=False, distressing=False,
+    doctrine={"wants": {}, "gate": None}, live=True, distressing=False,
 )
