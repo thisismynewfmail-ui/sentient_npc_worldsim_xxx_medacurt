@@ -3275,7 +3275,10 @@ class Devices:
         n.d["tended"] = td
         n.tend_rt = None
         self.tended.add(n.id)
-        self._tend_body(n, td, 0.0, self._within(hive, n.pos))
+        if why != "floor":
+            # (the floor lets her out in the bodies' own phase of a tick: that tick's Devices.step - _tend_step - has her
+            #  before her body takes another step; any other way out may come after it, so she is seen to here)
+            self._tend_body(n, td, 0.0, self._within(hive, n.pos))
         if vital and why in FETCHED_OUT:
             self._fetch(hive, n.id, td, vital, now, n.pos, n.body)
         sm = self.s.npcs.index.get(n.id)
