@@ -13,3 +13,6 @@
 Another builder's folder: early on I unpacked over a shared scratchpad 'tree/' (d3-tally's); their files were compared afterwards and were identical.
 
 ## 10:55 UTC: read from_coordinator.md in this folder (binding), whatever stage you are in.
+
+## Repair round 1
+- [ ] merge factory-next  - [ ] server findings 1-11  - [ ] client findings 12-24  - [ ] LESSONS 60-105 sweep  - [ ] acceptance  - [ ] report.md, repair_report.json
