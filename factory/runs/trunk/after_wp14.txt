@@ -1,0 +1,27 @@
+trunk test_hollow_logistics rc=0 0s fails=0 
+trunk test_hollow_economy rc=0 2s fails=0 
+trunk hivetwin rc=0 2s fails=0 
+trunk test_hollow_background rc=0 17s fails=0 
+trunk test_hollow_registry rc=0 1s fails=0 
+trunk test_hollow_words rc=0 4s fails=0 
+trunk test_hive_v1_pin rc=0 3s fails=0 
+trunk test_compat rc=0 6s fails=0 
+trunk test_hollow_devices rc=0 1s fails=0 
+trunk test_hollow_cantor2 rc=0 2s fails=0 
+trunk test_hollow_panel rc=0 2s fails=0 
+trunk test_hollow_safety rc=0 3s fails=0 
+trunk test_hollow_lines rc=0 1s fails=0 
+trunk test_hollow_panel_math rc=0 1s fails=0 
+trunk test_hollow_panel_client rc=0 2s fails=0 
+trunk_suites light done
+trunk test_hollow rc=0 140s fails=0 
+trunk test_hollow_creative rc=0 36s fails=0 
+trunk smoke_server rc=0 13s fails=0 
+trunk test_hive_gen2 rc=0 59s fails=0 
+trunk test_hollow_town_watch rc=0 55s fails=0 
+trunk test_hollow_plan_msg rc=1 18s fails=1 
+trunk test_hollow_route rc=0 8s fails=0 
+trunk test_fast_travel rc=0 35s fails=0 
+trunk test_hollow_ufo rc=0 48s fails=0 
+trunk test_hollow_holds rc=0 52s fails=0 
+trunk_suites heavy done

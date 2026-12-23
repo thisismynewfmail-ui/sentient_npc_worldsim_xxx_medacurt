@@ -1,0 +1,2 @@
+# The coordinator's look at your machine in the running game (Dec 23, 11:55 UTC; pictures from your branch of about 11:00)
+Excellent: a swallowing machine, hard, black, clawed; the dial and the hand wheels beside it. Keep it hard (metal, chitin, bone; never skin): a person rides in a machine, not in flesh. See-through slits in the shell, so that one sees who sits in it and that she breathes, would make it better still.

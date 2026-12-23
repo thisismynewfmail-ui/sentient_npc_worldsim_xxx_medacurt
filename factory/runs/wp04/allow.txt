@@ -1,0 +1,4 @@
+# WP-04 panel_math twins (plan.md section 1, WP-04): the complete file list (all new)
+sentient/hollow/panel_math.py
+web/js/hollow/panel_math.js
+tests/test_hollow_panel_math.py

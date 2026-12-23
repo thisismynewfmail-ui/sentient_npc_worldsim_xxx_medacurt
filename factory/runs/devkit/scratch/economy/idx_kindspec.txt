@@ -1,0 +1,173 @@
+52:GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
+53:GAME_DAY = 24.0 * GAME_HOUR
+54:NEVER_H = 1.0e9                     # "hours since" something that never happened
+57:DOCTRINES = ("harvest", "labor", "archive", "transport", "choir")     # == sentient.hollow.DOCTRINES (tested)
+58:SIZES = ("small", "medium", "large")
+59:TIERS = ("A", "B", "C", "old")      # old: the 14 kinds of the first hives (v1)
+60:GENS = (1, 2)                       # hive generators (hive["gen"]): 1 the frozen v1 hives, 2 the factory
+61:DECKS = (0, 1, 2, 3)                # 0 the surface, 1-3 the factory's decks (integration N-1)
+62:SHAPES = ("cube", "carpet", "stool", "chair", "chain")                # an anchor block's shape (blocks.py)
+63:VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")   # == devices.VERB_CLASSES (tested)
+64:HIVE_VERB = "hive"                  # a verb the hive's own hand uses (restart, unjam ...): never a player's
+65:CLASSES = VERB_CLASSES + (HIVE_VERB,)
+66:POSTURES = ("standing", "seated", "reclined", "lying", "curled", "walking", "working", "free")
+67:SESSION_KINDS = ("session", "shift", "stay", "pass", "appointment", "hold", "transit")
+68:CASTES = ("cantor", "mask", "pilot", "seeker", "reaper", "keeper", "wright", "sentinel", "drone")   # == hollow.CASTES
+69:MULT = ("rhythm", "perfusion", "tone", "anatomy", "hands", "upgrade", "calm", "heat", "fault", "grip")   # ECONOMY 2.7
+70:ADJACENT = (None, "row", "ring", "tier", "pair", "string")
+71:MIND_CLASSES = ("resisting", "urgent", "quiet")
+72:BANDS = ("full", "dim", "shed", "release", "failed")                  # a deck's power band, best first (ECONOMY 2.5)
+73:GENERIC_ST = ("on", "fault", "broken", "gr", "clue")                  # tile keys every kind may publish (N-7)
+75:DOC_MODES = ("struggle", "panic", "plead", "call", "defiant", "endure", "watch", "talk", "sag", "despair", "doze", "limp",
+79:VITALS = ("blood", "water", "food", "air", "cold", "heat")            # == devices.FLOOR's keys (tested)
+80:NEEDS = VITALS + ("plasma", "hb", "plt", "strain", "energy", "hoarse", "injury", "bone")
+83:FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
+87:FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
+90:LINES = ("sap", "pneuma", "water", "charge", "brine", "torque", "rhythm", "flow", "temper", "nerve", "calm", "heat",
+92:STOCKS = ("haem", "clotsilk", "ichor", "serum", "towndust", "bloom", "salt", "resin", "designs", "gel", "food", "plates",
+94:KNOWLEDGE = ("reflex", "anatomy", "mimic", "lexicon", "reckon", "hands", "gel_q", "home", "designs_p", "seen", "ledger",
+96:RESOURCES = LINES + STOCKS + KNOWLEDGE
+97:_RES = frozenset(RESOURCES)
+98:CAP_VOL = _RES | {"ml"}             # a session's volume cap: a resource's units, or ml of her blood drawn (the frame)
+99:SAB_FLOOR = {"sap": 0.2, "flow": 0.2, "rhythm": 0.3}                 # line_zero's floor (else 0): integration 3.9
+100:STALE = ("ledger", "lexicon", "designs", "hands", "reel", "home", "reading", "voice", "face", "alloc")
+103:MED_DEFAULTS = {
+108:GRADES = ("build", "stamina", "voice", "nerve", "mind")
+109:BODY_DEFAULTS = {                   # her live body (life/body.py Body), in the world only
+115:DEV_DEFAULTS = {                    # the device record (hive["devices"][id])
+120:HIVE_DEFAULTS = {                   # the hive record
+126:TAKEN_KEYS = ("read", "voice", "stage", "how", "hive", "mark")       # her taken record (taken.*) / the index's (idx.*)
+129:def _paths():
+152:PATHS = _paths()                    # every exact path -> its default
+153:PREFIXES = {                        # open namespaces -> the default of any key under them
+165:_WORLD_ONLY = ("body", "mind")
+166:OPS = ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is")
+167:_ORDERED = ("<", "<=", ">", ">=")
+168:_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+169:_PATH = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
+173:def _fin(v):
+180:def _get(obj, key, dflt=None):
+188:def _hours_since(t, now, per=GAME_HOUR):
+195:def deck_index(dev):
+206:def clamp(v, lo=0.0, hi=1.0):
+211:_MISSING = object()                 # a body or feeling clause out of the world: the clause is False
+214:def _med_derived(name, med, ctx):
+236:def _getter(path):
+245:_GETTERS = {}
+248:def path_default(path):
+257:def _make_getter(path):
+386:def _eq(x, w):
+396:def _cmp(op, x, value, dflt):
+424:def _is_clause(c):
+428:def test(rule, ctx):
+452:def _ordered(fn):
+453:    def op(x, value, dflt):
+463:_OPF = {
+470:_COMPILED = {}
+473:def _canon(rule):
+489:def _build(rule):
+522:def compile_rule(rule):
+537:def context(med=None, body=None, mind=None, ah=None, dev=None, hive=None, taken=None, idx=None, notes=None, ledger=None,
+545:class _Bad(ValueError):
+549:def _fail(where, msg):
+553:def check_rule(rule, where, st_keys=None):
+611:def _str(where, v, empty=False):
+617:def _name(where, v):
+623:def _num(where, v, lo=None, hi=None):
+631:def _bool(where, v):
+637:def _tup(where, v, each, empty=True):
+645:def _dict(where, v, keyf, valf, keys=None):
+655:def _res(where, k):
+661:def _one_of(choices):
+662:    def f(where, v):
+669:_EFFECT_FIXED = ("stop", "jam", "break", "false_sum", "shift_cut", "-", "(step)", "take:hoard", "take:tray")
+672:def check_effect(where, e):
+681:    def amount(x, zero=False):          # a finite number of hours or units (0 allowed where `zero`)
+713:def _block(where, v):
+728:def _pose(where, v):
+734:_BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
+735:BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
+739:def _touch(where, t):
+745:def _body(where, v, strict):
+775:def _session(where, v):
+792:def _to(where, v):
+800:_WHY = re.compile(r"^[a-z][a-z _:-]*$")
+803:def _exit(where, v, st_keys):
+804:    def one(w, e):
+813:def _rules(where, v, st_keys):
+817:def _recovery(where, v):
+830:def _medrow(where, v):
+831:    def key(w, k):
+837:    def val(w, x):
+845:def _fit(where, v):
+859:_CHORE_KEYS = ("job", "caste", "when", "w", "dur", "anim", "needs", "fn", "unseen_h", "claim", "ttl", "boost", "score")
+860:CHORE_FILL = {"dur": 4.0, "anim": "work", "needs": {}, "unseen_h": None, "claim": "dev", "ttl": 60.0, "boost": None,
+864:def _chore(where, v, st_keys):
+900:def _chores(where, v, st_keys):
+908:_MIND_KEYS = ("modes", "hm", "spec", "class", "scores", "events", "will", "reads", "readers", "bg", "context", "words",
+912:def _spec_row(where, r):
+924:def _event(where, e):
+931:    def feel(w, f):
+944:def _mind(where, v):
+986:def _social(where, v):
+993:def _amb(where, v):
+998:def _doctrine(where, v):
+1004:def _alien(where, v):
+1013:def _makes(where, v):
+1014:    def key(w, k):
+1017:    def val(w, x):
+1028:_REQ = object()
+1030:FIELDS = {
+1089:_V2_NEVER = ("key", "name", "gen", "tier", "module", "block", "live", "v2", "slots", "holds", "capacity", "pose")
+1091:LENIENT = ("key", "name", "noun", "describe", "gen", "tier", "module", "deck", "hall", "block", "slots", "holds",
+1093:STRICT = LENIENT + ("label", "hooks", "crowned", "care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores",
+1095:STRICT_HOLDING = ("recovery", "passage", "free_label", "free_s", "med_drift", "session", "exit", "entry", "fit", "med",
+1099:def _st_keys(r):
+1104:def _K(**fields):
+1138:def _copy(v):
+1142:def _cross(where, row, strict):
+1177:SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
+1178:BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
+1179:_INDEX = {}
+1182:def _load():
+1212:def spec(k):
+1220:def live(k):
+1226:def live_kinds():
+1230:def field(k, name, gen):
+1245:def exit_rules(kind, gen=1):
+1250:def entry_rule(kind, gen=1):
+1255:def session_of(kind, gen=1):
+1259:def resolve_to(to, doctrine, gen=1):
+1269:CROWNED = ()                        # kinds only a crowned woman works (devices.CROWNED: R-10)
+1270:WILL_READS = {}                     # kind -> {will flag: the function of its module that reads it} (R-5)
+1271:REST_MARKS = {}                     # rested()'s named marks besides kinds' gates: "show", "recovered", "staff"
+1274:V1 = {
+1305:def _derive():
+1326:def recovery_for(need=None, gen=1):
+1340:def crown_order(power):
+1355:def rested(med, for_kinds=(), purged=False, gen=1, body=None):
+1368:def first_station_v1(doctrine):
+1373:def first_order_v1(med, doctrine, failing=False):
+1383:def doctrine_wants(doctrine, gen=1):
+1398:def prefill_fav(doctrine, gen=1, counts=None):
+1411:def staff_v1(hive, rng=None):
+1417:def kinds_making(res, gen):
+1424:DRAW_MED = ("plasma", "hb", "plt")
+1427:def draw_kinds():
+1439:_NEED_MARKS = (("plasma", 0.55, "plasma"), ("hb", 0.25, "hb"), ("plt", 0.35, "plt"), ("strain", 0.85, "strain"),
+1443:def worst_need(med):
+1457:def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False):
+1481:def will(ah, flag, bg=0.0):
+1490:def flags(kind, gen=1):
+1500:def kinds_with_hook(hook, gen=1):
+1507:def store_kinds(gen=1):
+1515:def mend_kinds(gen=1):
+1521:def staff_sources(gen=1):
+1528:def machines(gen=1):
+1534:def chore_score(chore, caste, tend):
+1545:GENERIC_CHORES = (                  # appended to every kind in a gen-2 hive (economy_minds.md R6, integration G-8)
+1555:REPAIR_PLUS = {"gems": ("dynamo", "galvanic", "ignition", "vigil", "orrery"),
+1559:def chores_for(kind, gen=1):
+1581:def flow_graph(tier="A", *, gen):
+1597:def normalise(v):
+1613:def dump():

@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp25",
+   "title": "WP-25 Decks, the plan message, conduits, levels, tanks, buds, the map (CLIENT, I-D)",
+   "notes": true
+  }
+ },
+ "id": "wp25",
+ "run": "wf_6a39edeb-238",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "abd6da9b21c1eb467",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "aab3bbffbd6edf7a4",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp25",
+ "head": "ce5b75ec1e39152a4672993e2ed4ae1d76e1a278",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:35Z"
+}

@@ -1,0 +1,12 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "d7-litter",
+   "title": "WP-D7 `litter` - The Litters",
+   "device": "litter",
+   "notes": true,
+   "extra": "There is no plan.md section for this kind: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d7-litter/coordinator_notes.md and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md sections 3, 7, 8, 9 are your plan section; plan.md 2.0 holds in full (you have an occupant)."
+  }
+ ]
+}

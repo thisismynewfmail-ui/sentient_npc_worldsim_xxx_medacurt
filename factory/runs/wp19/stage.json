@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp19",
+   "title": "WP-19 People v2: looks, stand-ins, crowd, poses v2, carried holds, kicks (CLIENT, I-C)",
+   "branch": "fp/wp19",
+   "merge": "29d15fa",
+   "focus": true
+  }
+ },
+ "id": "wp19",
+ "run": "wf_fb9ba3ef-613",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "fix",
+ "have": {
+  "rv": "FAIL"
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "aaa760b479dd73cd1",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp19",
+ "head": "a452386b4841fbdb5299b78cd5363026da8cb776",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}

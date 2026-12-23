@@ -89,7 +89,6 @@ Load average 30-54 on 4 cores the whole time (some 30 agents); every process got
 | the same (timed) | 1ae1e25 | 137 ok; only the wall-clock line red, 8.02 s (105633_11879) |
 | tests/test_hollow_economy.py (light, then timed) | 8087cd1, 1ae1e25 | 111 ok; only its wall-clock line red, 8.99 s and 14.73 s against 3 s (093210_30450, 105633_11879) |
 | tests/test_hollow_background.py (light, then timed) | 8087cd1, 1ae1e25 | **not green here**: every check that is not a timing passes; B6's CPU guards red (2, then 4 of them, 0.5-32 % over) and the suite's wall clock (093649_26602, 105633_11879) |
-| (open) fuzzes | 1ae1e25 | |
 
 **The reds are timings, and none comes from this package:**
 * Logistics' own line: the base tree, run in turn with this one, fails it too, 4 of 4 rounds (3.49-6.65 s; this one
@@ -111,6 +110,19 @@ caught; the clean copy was run first and is green): 111 run, 106 red.
   equivalent or benign, MC6 a guard with no caller.
 * The earlier rounds: 80 of 80 applicable red. Eight old patterns no longer exist; their ports from WP-15's post-merge
   fix (PX-M3, M4, R1, R3, RM3, RM4, RM9; RM2 is PX-M4) are red. PB7 and MC11 moved with this fix and were ported.
+
+**The fuzzes and the checker's probes on the final code:**
+
+| | result |
+|---|---|
+| r3_fuzz, new: vaults whose chunks go and come, a missing vault cell, stones counted by kind, the router, on top of the checker's operations; 150 seeds x 300 operations, each vault's chunk by itself (111337_1250) | under a reserve 0, goods from nothing 0, stale offers 0, the mirror run for nothing 0, errors 0; one stone kind handed out once too often: (open) |
+| the same on bent copies, 12 seeds: the marks as before / the 5-second wait / away for good | caught: 398, 61, 1510 violations. MC10 and the routed stone are not seen at 12 seeds: (open) at size; the suite's own checks catch both |
+| the checker's cf2_fuzz, lure off, 100 x 400 | D3 0, conservation 0, stale offers 0, identity 0 |
+| pf_d3_fuzz, 60 x 400 | D3 0, goods from nothing 0 |
+| cf4 | 2 mirror runs in 100 ticks loaded, unloaded, no cell (was 2, 101, 101) |
+| cf7 | made from nothing 0.0 in both cases |
+| cf8 | reach 0.8, faces 5 stand; the purse pays the 20 it "owes" (money can be owed: the brief's list) |
+| cf5 | unchanged, as documented: the residual needs the hand-offs |
 
 ## 6. Hand-offs
 

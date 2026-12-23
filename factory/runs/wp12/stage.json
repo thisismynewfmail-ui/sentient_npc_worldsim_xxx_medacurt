@@ -1,0 +1,54 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp12",
+   "title": "WP-12 Panel v2 renderer, client (CLIENT, I-B)",
+   "base_sha": "feec39f",
+   "verify": "full",
+   "extra": "Containers here restart about every 75 minutes and kill running agents (the disk survives): commit each working step at once (signed), keep runs/wp12/report.md current as you go. WP-11 (the panel engine on the server: sentient/hollow/panel.py, panel_text.py, alarm.py, tests/test_hollow_panel.py) is built and in verification on fp/wp11 (7c8f3a9) - NOT in your base: read its message shapes read-only with git show fp/wp11:<path> and render CONTROLS' protocol exactly as that code emits it (design/controls.md 5, 6.3, 7.3; controls.json); where the two disagree, follow controls.md and write the difference in report.md for the coordinator. THE QUALITY BAR (the owner's words: 'VAST INTRICATE PLAYER ACCESSIBLE CONTROLS LIKE THE NPC STAND ... IT MUST BE STUNNING'): study the existing NPC Display Stand panel (web/js/displaymenu.js, its CSS and how game.js opens it) - it is the reference the owner loves - and make the Hollow's device panel at least as rich, readable and pleasant to drive: tabs or places, dials and gauges that animate, the light rule, keyboard, sounds, a monitor of the occupant, presets, sequences, find; an alien biomechanical skin (bone, chitin, glowing glyphs from anchors.js GLYPHS) that still reads clearly. Render it in headless Chromium (under the browser lock; small viewports; software WebGL is slow and memory-hungry here - a renderer can reach 3-6 GB) and READ your screenshots with the Read tool; iterate until it looks excellent; put the pictures under runs/wp12/shots/ and list them in report.md. Player verbs only inspect, care, sabotage, release, loot or change cosmetics - never start or intensify harm (decisions.md). test_hud.py is timing-flaky on this machine (software GL starves the page) - do not chase it; compare any browser failure with factory before reporting it."
+  }
+ },
+ "id": "wp12",
+ "run": "wf_6aa45899-d45",
+ "started": "2026-12-18T02:16:31.874Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a3a8487c07dea0fa4",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "affad999e552043c4",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a6eae1a418fc1f007",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp12",
+ "head": "6e80c43635870af032c3955388c3a721d9e08018",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

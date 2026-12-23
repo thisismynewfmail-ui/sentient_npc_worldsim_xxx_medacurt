@@ -19,12 +19,12 @@ F = [
   "fix": "runs/wp19-rv/fix/2_drawn_by_nobody.patch: drawsAt() is true only for a device the manager drives now (a set filled by device() and emptied by hide()); flush() draws a woman handed over since her device's last call in that same frame, or gives her back to her model when no figure is free. Tried: no violation in any of h3's 26 scenarios (log 105255_32169) nor in h1's fly-through (log 103636_9232)."},
  {"kind": "bug",
   "problem": "The crowd is never told about a broken or growing device: devices.js:2886 returns before the stand-ins are called. Whoever was drawn there when it broke stays drawn, and a woman still in it can vanish or be drawn twice. The repair passed this on (STATUS.md: \"CHECK AT WP-18's MERGE\"); nobody did it.",
-  "evidence": "h2_broken (log 090544_11241): everyone let go and broken: 1 in one push: the figure is still there after all 900 frames watched, and a live woman led away is drawn twice. A woman still in a broken or dormant device: nobody draws her when the camera goes from 10 to 40 m, two figures when it comes from 40 to 10 m. Not reachable on factory today (economy.py:3671 refuses to break an occupied device), but on factory-next: WP-16's growth._break lets everyone go and breaks the device in one call. The same as WP-18's re-verdict, finding 4.",
+  "evidence": "h2_broken (log 090544_11241): everyone let go and broken: 1 in one push: the figure is still there after all 900 frames watched, and a live woman led away is drawn twice. A woman still in a broken or dormant device: nobody draws her when the camera goes from 10 to 40 m, two figures when it comes from 40 to 10 m. Not reachable on factory today (economy.py:3671 refuses to break an occupied device, a broken anchor block takes the device away, growth.py is still a stub), but on factory-next: WP-16's growth._break lets everyone go and breaks the device in one call. The same as WP-18's re-verdict, finding 4.",
   "fix": "runs/wp18/rv/fix/4_broken_standins.patch: call the crowd before the return. " + g("h2_fix")},
  {"kind": "minor",
   "problem": "`shut: true` holds only for the crowd's figure. poses.js:230 promises that her face is never held open, as the Echo's, but holdPose closes the face in its echo case alone (poses.js:423).",
   "evidence": "a2_faces (log 091941_18887): a registered pose with shut: true is open-mouthed on her own model in 5,712 of 32,640 cases of expression, mode, lids and struggle; the Echo in 0. On factory no pose registers `shut` yet. The first that does, the Lung (wip/d1-lung, pose_lung.js), had to bring its own list of closed-mouth faces to get round this; only mode hum still gets through it (102 of 4,416 cases), and the Lung's mind has no such mode. So nothing is wrong on screen today, but every device has to know about it.",
-  "fix": "runs/wp19-rv/fix/4_shut_on_her_model.patch: shutFace after a pose with def.shut, and no humming mouth for it. Tried: 5,712 -> 0 and, on the Lung, 102 -> 0; every other case unchanged."},
+  "fix": "Already done on factory-next (198c908, merged there at 12:09 UTC today): it only has to reach factory. " + g("next_shut") + " For factory alone runs/wp19-rv/fix/4_shut_on_her_model.patch does the same; tried: 5,712 -> 0 and, on the Lung, 102 -> 0, every other case unchanged."},
  {"kind": "minor",
   "problem": "The hair flickers through every crowd figure's forehead: the front of the hair cap and the front of the head lie in one plane (web/js/hollow/standins.js:228-229, both at z -4 px). It comes from CLIENT 4.2's table, box 1.",
   "evidence": "a3_coplanar (log 094428_25641): 360 of 360 figures, 42 % of the face; a6_rays: 7,918 undecided pixels at 7.6 m. In out/wp19-rv/real (kicks_crowd.png, curl.png, heads.png) the forehead is hair, skin or a torn mix from one frame to the next, at 7.6, 15 and 30 m.",
@@ -37,6 +37,10 @@ F = [
   "problem": "No suite runs WP-18's manager and WP-19's crowd together. test_hollow_standins.py brings a manager of its own, test_hollow_factory_client.py runs the manager without a crowd. So findings 2, 3 and 4 passed every gate.",
   "evidence": "Both suites are green on the trunk (section 3 of postverdict.md). A test that joins the real parts is red there: " + g("cm_trunk"),
   "fix": "Take runs/wp19-rv/fix/test_hollow_crowd_manager.py into tests/ (real hub, manager, crowd and people layer on hive_gen's devices; light lane). With the patches: " + g("cm_fixed")},
+ {"kind": "minor",
+  "problem": "An effect that should make the held women start reaches them only when its pos lies in the device's anchor cell: kickAt (web/js/hollow/index.js:259-273) looks the device up by that exact cell. The machine itself hears the same effect up to 4 m from its middle or anchor (devices.js:2488, onFx). Neither the design (integration 3.5, CLIENT 8.2: only \"pos\") nor this package's notes say that pos has to be the anchor cell.",
+  "evidence": "No server code on factory sends such an effect yet, so nothing is wrong on screen today. But three of the five waiting kinds that send one put it elsewhere: the Lung 1.0 m over its anchor (wip/d1-lung, dev_lung.py:239), the Ganglion 1.6 m over it (wip/d5-ganglion, dev_ganglion.py:299), the Carousel at her body (wip/d3-carousel, dev_carousel.py:591). There the machine shudders and no woman starts, though all three poses are written for that kick. The coil and the ignition send the anchor cell and work. " + g("place_ev"),
+  "fix": "runs/wp19-rv/fix/6_kick_place.patch: kickAt finds the device by the manager's own rule (the anchor cell, else the nearest within 4 m). " + g("place_fix")},
 ]
 
 OK = [
@@ -76,7 +80,7 @@ T = [
  {"name": "Suites on scratch copies with the patches", "result": g("fixed_suites")},
 ]
 
-N = ("Checked on factory 3756b6c, still its tip at the end. " + g("fn_note") + " The three patches of mine and WP-18's 1-4 apply together. "
+N = ("Checked on factory 3756b6c, still its tip at the end. " + g("fn_note") + " My four patches and WP-18's 1-4 apply together. "
      "For the coordinator, not findings: (1) Until TILE_V2 is on, every stand-in wears the same default look. (2) The heap of the whole Hollow frame is about 1 kB, over CLIENT 0.4's 256 B, "
      "made by the berth's and the cradle's frame (devices.js:279, 1008) and by ufo.js:735 (_stopHums, every frame with no ship). (3) A berth stand-in is 4.4-4.8 cm off for women of 1.50 and 1.92 m; I-6 judges 1.70 m only. "
      "(4) The crowd holds 256 figures: enough today (74 places a hive), not for the 303-331 places of a large hive with every planned kind; then whoever comes last is not drawn (first come, first served). "
@@ -89,7 +93,7 @@ txt = json.dumps(V, ensure_ascii=False, indent=1)
 open(S + "/runs/wp19/postverdict.json", "w", encoding="utf-8").write(txt + "\n")
 print("json", len(txt), "chars; findings", len(F), "ok", len(OK), "tests", len(T), "notes", len(N), "| PENDING left:", txt.count("PENDING"))
 
-MD = """# WP-19 People v2 (looks, stand-ins, crowd, poses, carried holds, kicks) - post-merge re-verification: FAIL (1 boundary, 3 bug, 4 minor)
+MD = """# WP-19 People v2 (looks, stand-ins, crowd, poses, carried holds, kicks) - post-merge re-verification: FAIL (1 boundary, 3 bug, 5 minor)
 
 Independent re-verifier: I did not build, verify or repair this package. Checked in a worktree of my own at `factory` `3756b6c`
 (still its tip at the end), 23 December 2026. Nothing in the repository was changed. Probes, logs and patches:
@@ -101,7 +105,7 @@ Independent re-verifier: I did not build, verify or repair this package. Checked
 table, but the merged game reads WP-18's, which has the same mistake. Beyond that, the memory loom's threads go into a woman's
 head from about 1.60 m of height up (a content boundary), and the crowd and the new device manager do not fit together in two
 places: women vanish at some hand-overs, and broken devices keep drawing whoever was in them. No suite runs the two parts
-together, so nothing showed it. Every fault has a tried fix: seven small patches and one new test.
+together, so nothing showed it. Every fault has a tried fix: eight small patches and one new test.
 
 ## 1. Mechanical gates
 
@@ -159,12 +163,17 @@ files. After the merge the package's files changed in two places only (two secti
    woman still in it vanishes or is drawn twice. Harmless on `factory`, real on `factory-next` with WP-16's `growth._break`. It was
    handed on as "check at WP-18's merge" and not done. WP-18's patch 4 cures it.
 5. **MINOR - `shut: true` is not kept on her own model** (`poses.js:423`, against its promise at line 230). Nothing on
-   `factory` uses it yet; the Lung's author had to get round it by hand. My patch 4.
+   `factory` uses it yet; the Lung's author had to get round it by hand. Fixed on `factory-next` since 12:09 UTC (`198c908`), so it
+   only has to reach `factory`; my patch 4 does the same there.
 6. **MINOR - hair flickers through every crowd forehead** (`standins.js:228-229`, from CLIENT 4.2's table): two faces in one plane. My
    patch 5, and the design's table.
 7. **MINOR - the crowd's shoes are under the ground** (`standins.js:238`, from the same table), 6 to 8.5 cm deep, so bare shins look
    like bare feet. The same patch, and the design's table.
-8. **MINOR - no suite joins the real manager and the real crowd.** The new test does, and is red on the trunk for findings 2 to 7.
+8. **MINOR - no suite joins the real manager and the real crowd.** The new test does, and is red on the trunk for findings 2 to 7
+   and 9.
+9. **MINOR - some effects will shake the machine but not the women in it** (`index.js:259-273`). The women's start is looked up by the
+   exact anchor cell, the machine's own shudder within 4 m. Nothing on `factory` sends such an effect yet; the Lung, the Ganglion and
+   the Carousel, on their branches, send it from another place, so nobody would start there. My patch 6.
 
 The evidence and the fix of each in full: `runs/wp19/postverdict.json`.
 
@@ -181,8 +190,9 @@ The evidence and the fix of each in full: `runs/wp19/postverdict.json`.
 | `runs/wp18/rv/fix/2_wheel_seats.patch` | 2 |
 | `runs/wp19-rv/fix/2_drawn_by_nobody.patch` | 3 |
 | `runs/wp18/rv/fix/4_broken_standins.patch` | 4 |
-| `runs/wp19-rv/fix/4_shut_on_her_model.patch` | 5 |
+| `runs/wp19-rv/fix/4_shut_on_her_model.patch` (not needed on `factory-next`) | 5 |
 | `runs/wp19-rv/fix/5_figure_boxes.patch` | 6, 7 |
+| `runs/wp19-rv/fix/6_kick_place.patch` | 9 |
 | `runs/wp19-rv/fix/test_hollow_crowd_manager.py` | 8 |
 
 They touch different lines and apply together. """ + g("fn_md") + """

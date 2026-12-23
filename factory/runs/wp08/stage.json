@@ -1,0 +1,60 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp08",
+   "title": "WP-08 v1 boundary fixes, server (FRAME, I-C; starts at M0)",
+   "base_sha": "2ace123",
+   "prebuilt": {
+    "commits": [
+     "6e198b6",
+     "ac76283",
+     "48b9cd1",
+     "14a51c0",
+     "eecda3b"
+    ],
+    "summary": "The builder finished. Its full structured report is /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/builder_report.json and its report.md / doc_delta.md are in the same folder - read them first.",
+    "acceptance": [],
+    "deviations": "see builder_report.json and report.md",
+    "blocked": "see builder_report.json (residues in files other packages own: manager.py's escaped still writes scar and should pop med.band - routed by the coordinator to WP-14)",
+    "notes": "Verify the WHOLE package diff (git log factory..fp/wp08), including the first builder's WIP commit eecda3b, against the plan section, audit section 9's items for WP-08 and the coordinator decisions at the end of decisions.md (Echo seated with a resonator plate at the jaw; the Display Stand clamp for Hollow captives only; nobody under 18 routed into a hive; the Maw's band and the fading of old marks; the Memory Loom's filaments without needles or nosebleed; the approved edit of test_hollow_work_devices.py's maw and memory checks only)."
+   },
+   "extra": "Verify-only round: the builder finished before a container restart. Containers here restart about every 75 minutes: write verdict.md early and keep it current. Browser suites are slow and memory-hungry on this machine (software WebGL): one at a time under the browser lock; compare a browser failure with 2ace123 before reporting it."
+  }
+ },
+ "id": "wp08",
+ "run": "wf_eb9e4636-79e",
+ "started": "2026-12-18T01:02:27.215Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "verify",
+   null,
+   "ac65eae9941ae646b",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "af22032ba54fa285d",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp08",
+ "head": "a6b5f082f3d88afd0ac2f72d4ca9db4bf18ec8d3",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

@@ -1,0 +1,32 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-spinneret",
+   "title": "WP-D4.2 `spinneret` - Clot Spinneret",
+   "device": "spinneret",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d4-spinneret",
+ "run": "wf_15e77070-768",
+ "started": "2026-12-23T09:11:30.285Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "af739f507b6f1c8be",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-spinneret",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

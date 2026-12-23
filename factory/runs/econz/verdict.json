@@ -1,0 +1,150 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "A deck at the SHED/DIM boundary makes the ledger's event window chatter: economy._Window has no closed form for a band floor where the band itself flips the slope's sign (SHED idles the shed <= 2 kinds -> the bank climbs; DIM runs them -> it falls). With the trunk's supply between the two needs (the ordinary brown-out equilibrium SHED exists to reach) every event is followed by another nanoseconds later; the window runs to STEPS_MAX = 4000 events, notes '[hollow] the power ledger of h1 took 4000 events in one beat' and applies the last rates to the rest of the beat. factory's per-beat bands toggled once a beat at no cost.",
+   "evidence": "runs/econz/verify/p1_zeno.py (stand-in generator + two shed-1 holders on deck 1, bank 0.305, no cells): 1102 / 1002 / 2002 window events a beat at 1 / 20 / 120 s beats, 14.5 / 14.9 / 23.7 ms a beat (worst 67 ms), 66 notes in 240 near beats; the same hive on factory (p1_zeno_any.py in a factory worktree) 0.32 / 0.16 / 0.22 ms. The fallback changes the outcome: after 240 s the 120 s run ends at banks [0.2942, 0.9975, 0.9975] vs [0.3, 1.0, 1.0] at 1 s beats. On B6's 267-device stand-in (p1d_zeno_cost.py, generation pinned between the two needs, deck 1 at 0.3002): 135-535 events a beat on average, worst near beat 160-164 ms CPU vs 2.8 ms (B6 near bound 8 ms).",
+   "fix": "In economy._Window give the band floor a closed form: when the slope's sign flips across a band floor hold the bank at the floor and run the shed kinds at the fraction that balances the deck (sliding mode), or add hysteresis (SHED -> DIM only at 0.3 + a margin); never take two zero-length events in a row. Add a check (econz or economy suite): a deck held at 0.3 with the supply between the two needs - bounded events a beat, the same banks at 1 / 20 / 120 s beats, no note."
+  },
+  {
+   "kind": "boundary",
+   "problem": "Item (c) incomplete: past the care reserve a ward whose warmth is care (ECONOMY 2.6 comfort kinds: the Shelf Ward 'must stay warm') but which holds without power (the Shelf Ward's springs; the economy suite's own stand-in sx_ward) keeps its women on a dark, cold deck for as long as every deck stays dark - audit D3's own example ('the spring-held niches keep their women in a cooling dark deck'). _Window._holders lets go of needs_power holders only, and economy._dark_pass lets out only care kinds ('if fed[d0] or not sp.get(\"care\"): continue'). tests/test_hollow_economy.py sec_d3 even asserts 'the spring-held ward holds' after the reserve is spent, and doc_delta.md claims 'no woman stays in an unpowered care device'.",
+   "evidence": "runs/econz/verify/p2_ward_cold.py (sx_ward with 4 women on deck 1, a berth, a cradle and a cocoon; every deck dark, nothing generating, the reserve plus a cell): the cells run dry at 9.26 gh; at 12 gh (20 s and 120 s beats) and 24 gh (one-day steps) deck 1's heat is 0.001, its care fed 0.0 (care_f [0.0, 1.0, 1.0]) and all four women are still held in h1:sx_ward:100, while the berth's and cradle's women were let out to lit pens. (In the world, p8_world_cold.py: a care kind's woman is let out and set down with no order to a lit pen when no ward is free - left to the castes.)",
+   "fix": "In economy._dark_pass, once fed[d] is False treat every comfort kind (_comfort(sp)) like a care kind - out of the world let out to a ward or a lit pen (past its room), in the world set down with an order or a hand-off routed to WP-23; have the window release unpowered comfort holders when the cells run dry; change sec_d3's 'the spring-held ward holds' assertion and add a D6/econz check with a comfort stand-in that holds without power (none left on a dark deck after the reserve, at 20 s, 120 s and one-day steps)."
+  },
+  {
+   "kind": "bug",
+   "problem": "Item (a) is done for the power side only: after the window, economy._settle reads occupancy(H, hive) at the beat's end and _demand, held_counts (gel, drinking water), _water and lines_settle (torque, rhythm, flow, temper, nerve, calm targets) use it for the whole beat, so the stocks' rationing debits rate x n_end x h - a woman landing late in a beat is charged in her new place from the beat's start (a one-day step: the whole day), one let out early not at all; the cursor also works non-stepped devices at the end-of-beat power factor. _adapt already uses win.occ_hours; _demand does not. Latent with today's live kinds (no v1 holder eats a stock), but every v2 eater will consume by beat size, against 'one set of rules at every tier'. Not in report.md's residue.",
+   "evidence": "runs/econz/verify/p3_demand_landing.py (a woman moved by background.move to a salt eater, ETA 199 s, 240 s of beats): salt debited 2.52 at 1 s beats (expected ~2.46), 3.6 at 20 s, 7.2 at 120 s beats.",
+   "fix": "Weight _demand's per-device quantity and held_counts' heads by win.occ_hours(dev_id, n_end) (the window's flows), take the instantaneous lines' targets piecewise over the window's events (or document the residue explicitly); correct the docstrings/report that claim the settle reads who was where over the beat for these; add an econz check (an eater whose woman lands mid-beat: the same stock at 1 / 20 / 120 s beats)."
+  },
+  {
+   "kind": "minor",
+   "problem": "B6's bounds were loosened past ECONOMY 9.6 instead of the far beat getting cheaper: far mean <= 6 -> 8 and max <= 12 -> 16 (above 9.6's own 12 ms max), the 120 s remote max 12 -> 24. The coordinator asked (e) to give the trunk's far-beat check real headroom; the settle alone fell to 0.92 ms but the window and the turns took the gain back.",
+   "evidence": "Same load (2.7), same suite: branch B6 far 4.79 / 8.60 ms (mean / max), remote 9.78 / 10.25 (runs/econz-v/logs/074244_389_test_hollow_background.log); factory far 4.68 / 6.28 (080011_6745_test_hollow_background.log); the trunk's failing run was 4.89 / 8.82.",
+   "fix": "Keep the far max at 9.6's 12 ms with a mean guard and recover the cost (profile the window's per-event recounts and the turns), or have the coordinator accept the bound change as a recorded deviation."
+  },
+  {
+   "kind": "minor",
+   "problem": "The window's own record I/O bypasses background.io's per-beat cap (ECONOMY 9.3: 4 loads, 4 writes a hive a beat) and now grows with the beat: RELEASE lets a device go every clock second (power_fail -> release_record) and the dark decks' moves call put_record/release_record directly. Undocumented in report.md; B3's whole-beat XFAIL names only WP-21 and WP-22.",
+   "evidence": "runs/econz/verify/p4_io.py (small hive, every deck in RELEASE): worst beat (12, 12) loads/writes at 20 s and 120 s beats on the branch, (6, 6) at 1 s; factory at most (3, 3) / (4, 4).",
+   "fix": "Document and route it (WP-22 / Z3), or send the window's releases and moves through background.io with their clock times."
+  },
+  {
+   "kind": "minor",
+   "problem": "One-day steps diverge from 20 / 120 s beats in a hive with generation, while economy._Window's docstring ('a 120 s beat and a game day in one step take the same decisions at the same clock times as one-second beats'), background.EVERY's comment and doc_delta 1b claim equality.",
+   "evidence": "runs/econz/verify/p6_d6_steps.py (D6's 3-day hive, Cantor held): at 20 s and 120 s beats every dark/lit event at the same clock time (deck 1 dark at 56.64, 61.67, 68.67 gh; deck 2 at 60.33, 67.33); in one-day steps deck 1 first goes dark at 65.02 gh, 3 dark episodes instead of 5, deck 3's bank 0.584 vs 0.393 at the end (same places). p6b_turnsmax.py with TURNS_MAX = SUB_MAX = 60: still 61.69 gh (turns every 100 s, device steps and once-a-beat sat/mx/lines all contribute).",
+   "fix": "Correct the claims (one-day steps keep D6's care rules but approximate the power timeline), or take the stepped devices' turns every CURSOR_FULL in long steps and read sat/mx/lines at the window's events."
+  },
+  {
+   "kind": "minor",
+   "problem": "Outside a scope economy.put / cap_of / _modelled / care_reserve are still O(N) a call: _kept() runs _Tab.same() over every device at every read. The world's device ticks, panel loot and logistics call put outside any beat.",
+   "evidence": "runs/econz/verify/p5_put_cost.py: outside a scope put 6.3 / 13.5 / 22.4 / 35.4 / 73.9 us at 31 / 101 / 238 / 401 / 601 devices (factory 14.7 / 40 / 96 / 154 / 223); inside a scope 2.7-4.7 us flat; made() now O(1).",
+   "fix": "A device-set generation counter bumped by Devices.make/remove/record replacement (same() only when it moved), or hold economy.scope over the world's device tick round."
+  },
+  {
+   "kind": "minor",
+   "problem": "economy._TABS holds strong (hive, _Tab) references to up to 64 hive dicts and nothing clears it (no caller of invalidate(forget=True), nothing on world unload): every dropped hive stays in memory with all its records until 64 newer hives push it out.",
+   "evidence": "runs/econz/verify/p9_tabs_retain.py: 8 large stand-in hives built, settled and dropped - 8.9 MB still allocated with 8 hives in _TABS, 2.0 MB once _TABS is cleared (factory 2.0 MB); ~55 MB at 64 large hives.",
+   "fix": "Clear _TABS when a world is loaded/unloaded (or key it on the devices dict with a weak reference) and add a check."
+  }
+ ],
+ "checked_ok": [
+  "12 commits read (30be72f..8551129 incl. the resume merge): every one signed (gpgsig) and ending with the two attribution lines; owncheck --base 380301b CLEAN (6 files, all in allow.txt); no .pyc; the branch contains the factory tip (merge is a fast-forward)",
+  "background.EVERY == EVERY_DESIGN (remote 120 s), CANTOR_AT remote 120; the WP-05/closer XFAILs are checks with margin (EQ along the day at 120 s stocks 0.12 / staffing 0.00 of tolerance; B-EQ 3 days at 120 s 0.09 / 0.00, same places; D6 past the reserve at 20 s, 120 s and one-day steps 0.00 gh unfed, dry at 6.3 gh at every size); B3 stays XFAIL naming WP-21/WP-22",
+  "(b)/(d): RELEASE every clock second (E2: 0.5 s beats = one 2.5 s window), FAILED's care kinds at the cells' dry time, DARK_GRACE_H and TRUNK_BACK_H as window events - identical dark/lit event times at 20 s and 120 s beats over D6's 3-day hive (p6)",
+  "(e) scope: within a scope the device set (dict, size, rows' generation) is checked at every read, broken flags and occupancy live, caps keyed by broken flags, invalidate after growth, the kept table checked whole (fresh + same) at a scope's first read; no staleness path found in today's beat; settle alone 0.92 ms on the 267-device stand-in (WP-17 1.8-2.9; 9.6 0.4); far beat linear 0.16 -> 3.55 ms over 1-300 devices; made() O(1) - the builder's numbers reproduce",
+  "(f): levels_msg carries belt (logistics.belt_speed, steps of 0.05); needs() counts logistics.pipeline without counting trays twice",
+  "v1 unchanged: test_hive_v1_pin 34 digests; beat2.run / background.ready / economy.settle refuse a v1 hive; the cursor's v1 path untouched; test_hollow.py ALL OK",
+  "suite deviations (remote end-of-day REMOTE_ABS, D6 held >= 5, Staffing by worked spans) documented and reproduced at 20 s too (p6: 8 held / 22 penned at 20 s, 120 s and one-day steps)",
+  "content boundaries: new strings are logs only; no sexual or reproductive vocabulary, no model names; nobody dead in any probe or suite"
+ ],
+ "tests": [
+  {
+   "name": "hrun econz-v light 300 tests/test_hollow_background.py",
+   "result": "rc 0, ALL OK, 14 s (< 20), 1 XFAIL (B3: WP-21/WP-22); B6 near 1.75/4.16, far 4.79/8.60, remote 9.78/10.25 ms"
+  },
+  {
+   "name": "hrun econz-v light 120 tests/test_hollow_economy.py",
+   "result": "rc 0, 2 s"
+  },
+  {
+   "name": "hrun econz-v light 120 tests/test_hollow_econz.py",
+   "result": "rc 0, 1 s"
+  },
+  {
+   "name": "hrun econz-v light 200 tests/hivetwin.py --self-test",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz-v light 300 tests/test_hollow_logistics.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz-v light 300 tests/test_hollow_safety.py --unit",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz-v light 300 tests/test_hive_v1_pin.py",
+   "result": "rc 0 (34 pinned digests)"
+  },
+  {
+   "name": "hrun econz-v light 300 tests/test_hollow_cantor2.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz-v light 300 tools/hollow_economy.py --size small --doctrine labor --days 1 --out out/econz-v/eco",
+   "result": "rc 0 (10 checks, H2 gel spill short as before the package)"
+  },
+  {
+   "name": "hrun econz-v light: test_hollow_words, test_hollow_registry, test_hollow_lines, test_hollow_panel --unit, test_hollow_panel_math",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "hrun econz-v heavy 1800 tests/test_hollow.py",
+   "result": "rc 0, ALL OK in 150 s, no Hollow errors"
+  },
+  {
+   "name": "hrun econz-v heavy 1800 tests/test_hollow_creative.py",
+   "result": "rc 0, all checks passed (44 s)"
+  },
+  {
+   "name": "factory test_hollow_background.py (B6 comparison, same load)",
+   "result": "rc 0; B6 far 4.68/6.28 ms"
+  },
+  {
+   "name": "probe p1_zeno.py / p1d_zeno_cost.py (band chatter)",
+   "result": "FAIL: 1000-2000 events a beat, 4000-event guard hit, 14.5-23.7 ms a beat (factory 0.16-0.32); large stand-in worst beat 160-164 ms"
+  },
+  {
+   "name": "probe p2_ward_cold.py (comfort ward past the reserve)",
+   "result": "FAIL: 4 women held on a dark deck at heat 0.001, care fed 0.0, hours after the cells ran dry"
+  },
+  {
+   "name": "probe p3_demand_landing.py (stocks demand with a landing)",
+   "result": "FAIL: salt 2.52 / 3.6 / 7.2 at 1 / 20 / 120 s beats"
+  },
+  {
+   "name": "probe p4_io.py (window record I/O)",
+   "result": "(12, 12) in one 20/120 s beat vs factory (3-4, 3-4)"
+  },
+  {
+   "name": "probe p5_put_cost.py (put outside a scope)",
+   "result": "O(N): 6.3 -> 73.9 us over 31 -> 601 devices; inside a scope 2.7-4.7 us"
+  },
+  {
+   "name": "probe p6_d6_steps.py (D6 3-day hive at 20 s / 120 s / one-day)",
+   "result": "20 s = 120 s exactly; one-day steps diverge (first dark 65.02 vs 56.64 gh), same final places"
+  },
+  {
+   "name": "probe p9_tabs_retain.py (_TABS memory)",
+   "result": "8.9 MB retained for 8 dropped hives vs 2.0 MB"
+  },
+  {
+   "name": "settle_alone.py / linear.py (builder's benchmarks, rerun)",
+   "result": "settle 0.92 ms at 1/20/120 s; far beat 0.16..3.55 ms over 1..300 devices (linear)"
+  }
+ ],
+ "notes": "Worktrees: v-econz (fp/econz 8551129) and v-econz-base (factory 380301b) for comparisons; both clean and removed; nothing committed. Probes: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/verify/ (p1_zeno.py, p1_zeno_any.py, p1c_zeno_large.py, p1d_zeno_cost.py, p2_ward_cold.py, p3_demand_landing.py, p4_io.py, p5_put_cost.py, p6_d6_steps.py, p6b_turnsmax.py, p7_dark_cost.py, p8_world_cold.py, p9_tabs_retain.py); logs in runs/econz-v/logs/. Findings 1-3 go back to the builder (1 and 2 MUST); 4-8 can be fixed or listed for Z1/Z3. Not findings: background.ready lands the beat's moves with the beat-start ledger (a band change earlier in the beat is not seen by that work - the builder's release residue is one case); the dark decks' pass runs at every event after the grace (cheap in every probe); in the world a let-out woman with no free ward gets no order (a WP-23 hand-off). Known reds of other packages were not run (none touches these files)."
+}

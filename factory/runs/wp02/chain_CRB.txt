@@ -1,0 +1,4 @@
+wp02 test_creative rc=1 398s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/033718_7529_test_creative.log
+# PYTHONHASHSEED=5 tests/test_creative.py
+wp02 test_creative rc=0 721s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/034356_10225_test_creative.log
+DONE

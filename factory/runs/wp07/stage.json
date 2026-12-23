@@ -1,0 +1,32 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp07",
+   "title": "WP-07 Client split (CLIENT, I-A, after M0)",
+   "base_sha": "2ace123",
+   "verify": "light",
+   "extra": "The split must change no behaviour: every existing browser test (test_hollow_devices, test_hollow_people with its browser part, test_hollow_ufo_client, test_hud, the device gallery tool) passes identically before and after."
+  }
+ },
+ "id": "wp07",
+ "run": "wf_51e48cc4-f14",
+ "started": "2026-12-15T06:45:33.504Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "aa234cb8ffb990575",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp07",
+ "head": "71a6d5c27bd725d1e725c42cafb4c985931e3200",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

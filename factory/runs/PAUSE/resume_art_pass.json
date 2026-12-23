@@ -1,0 +1,58 @@
+{
+ "prebuilt_r": {
+  "commits": [
+   "744aa4d Bio layers for the art pass: bone, chitin and flesh repainted, height in alpha, the hall the glossy surfaces mirror",
+   "faf828a Wet surfaces: the hall mirrored, crisp highlights, crevices, ivory bone, oily chitin, glistening flesh",
+   "76f1bf9 The forms: bone that is bone, conduits that breathe, junctions that grow parts together",
+   "ef485f8 Art direction: pearly cartilage, calmer chitin film and veins, crevices without blocks; the piston and bellows reworked",
+   "7f25ed6 The factory's grade by default (uTone 0.4); the hive's veins and the bone's cracks fainter",
+   "13c5d8d test_hollow_biomech: the art pass's surface defaults pinned"
+  ],
+  "summary": "The WP-10b art pass is on fp/wp10b (base factory 8214747): six signed commits touching only the package's five files. Both studies ship, combined and tidied.\n\nExplorer A's surfaces:\n- bio_bone repainted as ivory lamellae with tobacco staining, so bone no longer reads as striped bamboo or camouflage.\n- bio_chitin repainted as black ribbed lacquer; bio_flesh lost its painted glints.\n- Every lit detail layer carries its height in alpha.\n- A new bio_env layer (a picture of a hall) that every glossy surface mirrors, through GL_ENV with Schlick fresnel and per-material SURF values.\n- Crisp wet highlights, an oily film on chitin, glistening flesh, cartilage and membranes that let light through.\n- Contact darkness through dv.uFloorY, veins that run on from part to part in world space, the uTone grade and the uSheen cheap level.\n\nExplorer B's forms:\n- tubeGrid as the shared primitive, with conduit (vertebral collars) built on it.\n- spineColumn, ribBand ribs and the ribCage made of them, longBone.\n- Junctions: rootFlare, tendonWrap, boneClamp, boneKnot.\n- knuckles, cableBundle, webbing, carapace, the flask held in claws, the scale iris, plateX.\n- New defaults for vertebra and ribCage; WP-10's shapes stay reachable through style options.\n\nWhat I changed past the explorers, from reading the pictures:\n- Cartilage repainted without rings, because painted rings beat against the forms' own rings.\n- The curvature crease removed from the darkening of crevices, because on fluted forms it came out as a grid of dark blocks.\n- The chitin film and its veins calmed down; the veins and cracks on bone faded, because they repeated as the same marks along every long bone.\n- spinePiston reworked: a banded chitin body, bone clamps, gripping ribs, a rod of vertebrae and a feed hose.\n- ribBellows reworked: sinew straps quilting the pleats, knuckled end plates.\n- longBone and ribBand kept on the sweep's uv, so the bone texture's fibres run along the bone.\n- The factory's colder grade on by default (uTone 0.4).\n\nPrograms stay at 31 of 32, every API change is additive, and all suites pass. The final sheets are in runs/wp10b/sheets/ and I read every one: the six sheets at t 0.6 and 3.1, a hall montage of WP-10 against WP-10b, and the 14 existing kinds before and after.",
+  "acceptance": [
+   {
+    "name": "tests/test_hollow_biomech.py (hrun wp10b light)",
+    "result": "36 ok, ALL OK in about 1.6-1.9 s. Every generator, 35 of them new, is valid at both qualities. Vertex counts are pinned within 25 % with reasons, and the far quality is lighter. Frames never flip. 600 frames make no THREE object and no typed array. 21 bio layers, each lit detail layer with its height in alpha. A new check pins the surface defaults; it fails when the grade is set to 0 or the floor darkness is on by default."
+   },
+   {
+    "name": "tests/test_hollow_shaders.py (hrun wp10b browser)",
+    "result": "13 ok, ALL OK in 5 s. No shader error, gl.getError() is 0, 31 programs (budget 32, counted with the real renderer). Each of today's 14 kinds covers pixels, and each of the library's 67 parts covers pixels."
+   },
+   {
+    "name": "tests/test_hollow_devices.py (light)",
+    "result": "57 ok"
+   },
+   {
+    "name": "tests/test_hollow_people.py --no-browser (light)",
+    "result": "101 ok"
+   },
+   {
+    "name": "tests/test_hollow_words.py, test_hud.py --no-browser, test_hollow_ufo_client.py (light)",
+    "result": "19 ok, 29 ok, 46 ok"
+   },
+   {
+    "name": "owncheck.py --base 8214747 --head fp/wp10b --allow runs/wp10b/allow.txt",
+    "result": "CLEAN (5 files). The worktree is clean and no .pyc file was touched."
+   },
+   {
+    "name": "git merge-tree --write-tree factory fp/wp10b",
+    "result": "No conflicts against factory 78fba66."
+   },
+   {
+    "name": "API compatibility",
+    "result": "Additive only: biomech.js gains 20 exports, bmat.js gains ENV_LAYER, GL_ENV and SURF, and textures.js's export list is unchanged. Nothing is removed or renamed, and no signature or return shape changed. The old vertebra and ribCage shapes are reachable with style 'v1' and 'tube'. WP-18's branch does not touch these files and builds its uniforms with makeUniforms()."
+   },
+   {
+    "name": "budgets",
+    "result": "Programs 31 of 32. One more bio layer (about 4 KB plus mips). No allocation per frame. Hero detail only at q >= 0.7. On SwiftShader at 1200x600: WP-10's hall 182 -> 241 ms (+32 %), 207 ms at the cheap level (+13 %); bones +42 %, seats +41 %, mats +41 % (partly geometry: the heavier default vertebra and the band ribs)."
+   },
+   {
+    "name": "pictures read (runs/wp10b/sheets/)",
+    "result": "Read: bones, soft, glass, light, seats and hall at t 0.6 and 3.1; montage_hall_wp10_vs_wp10b.png; hall2, hall_v1, hall@cheap, hall@mono; machines, mats, forms1-4; and v1/<14 kinds>.png with v1_compare_1/2.png against WP-10. Every kind still reads as itself, now with ivory bone. The content gate passed on every sheet."
+   }
+  ],
+  "deviations": "1. uTone defaults to 0.4. Explorer A shipped it at 0 and recommended 0.5. I chose 0.4 from the pictures as the factory's default look. The surfaces of the 14 existing kinds change with it, and each still reads as itself.\n2. The screen-space curvature crease no longer darkens crevices (A shipped it). It is computed one triangle at a time and made dark blocks on fluted and ribbed forms. It still ages bone and polishes its ridges.\n3. spinePiston and ribBellows are reworked from B's study. They gain the return keys feed and straps, and their vertex counts are re-pinned with reasons in the test.\n4. longBone and ribBand use the sweep's uv by default. B used grain 'along', which would turn A's bone fibres into rings.\n5. SwiftShader costs are higher than A measured for its study alone (+32 % against +26 % on the hall). The grade is now on by default, and the parts carry the heavier default vertebra and band ribs. The cheap level keeps the hall at +13 %.\n6. Some look data changed with no option to restore it: bio_chitin, bio_bone, bio_flesh and bio_cart are repainted, LIT.bone uTexK is 0.5 and LIT.flesh uGloss is 0.8. These are textures and material values, not geometry.",
+  "blocked": "none",
+  "notes": "Files written:\n- Report: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/report.md\n- Docs text for the phase closer: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/doc_delta.md. It replaces WP-10's two client.md bullets, extends WP-10's vertex-count table and amends its two testing.md rows. WP-10's own doc delta is not yet applied on factory 78fba66, so it goes in first.\n- This report as JSON: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/builder_report.json\n\nFor WP-18 and the hub:\n- Set dv.uFloorY to the device's floor (world y) to get the contact darkness.\n- Write U.uTone for a different grade; 0 is full colour. Easing it toward 0 outdoors is worth considering.\n- U.uSheen 0 is the cheap level.\n\nContent, for the coordinator: two pre-existing v1 pictures, not in this package's files and unchanged in form.\n- The Hush Cradle draws its occupant inside a translucent membrane chrysalis. The gate says no person enclosed in a fleshy sac or pod; this is a WP-18 residue.\n- The Skin Vat shows its occupant in a glass vat (glass, not a sac).\n\nThe flesh layer's lobes read as blisters or cobbles on a very large flat gallery wall. On device parts they read as glossy tissue, and the game's walls use the terrain painters, which this package did not touch.\n\nScratch tools, iterations and measurements are in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/director/ (tools/, sheets/c0-c9, perf.txt, v1_base, notes.md). The WP-10 \"before\" pictures were rendered from a git archive of 8214747."
+ }
+}

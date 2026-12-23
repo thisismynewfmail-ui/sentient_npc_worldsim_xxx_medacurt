@@ -1,0 +1,53 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp11",
+   "title": "WP-11 Panel engine core, server, new files (PANEL, I-B)",
+   "base_sha": "5444a31",
+   "extra": "The owner wants vast, intricate, player-accessible controls like the NPC Display Stand's panel - build controls.md's panel engine to that bar - within the boundary that no player control starts or intensifies harm to a captive (decisions.md; wave 0's verb guard is in devices.py). The trunk now has WP-03 (KindSpec core) and WP-04 (panel_math twins: read them, never edit them). Containers here restart about every 75 minutes: commit every working step at once."
+  }
+ },
+ "id": "wp11",
+ "run": "wf_d457ded4-e07",
+ "started": "2026-12-18T01:02:27.773Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a79946aa6df6fa526",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "ae72628bdab50410f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "ad36854b0a0da7a30",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp11",
+ "head": "075853f2c63ec2f138878431038cd14b27beb137",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

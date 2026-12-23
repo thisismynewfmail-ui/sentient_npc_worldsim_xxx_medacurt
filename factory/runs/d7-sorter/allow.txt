@@ -1,0 +1,6 @@
+sentient/hollow/kspec/sorter.py
+sentient/hollow/dev_sorter.py
+sentient/hollow/klines/sorter.py
+tests/kinds/sorter.py
+web/js/hollow/kind_sorter.js
+docs/hollow-kinds/sorter.md

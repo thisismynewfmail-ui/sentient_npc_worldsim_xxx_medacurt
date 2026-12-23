@@ -1,0 +1,2 @@
+wp02-v test_hollow_ufo rc=1 242s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/022724_5534_test_hollow_ufo.log
+DONE

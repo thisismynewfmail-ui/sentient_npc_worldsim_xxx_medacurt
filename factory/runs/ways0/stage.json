@@ -1,0 +1,31 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "ways0",
+   "title": "WAYS0 The works' stubs",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver by READY.md the moment it is green: nine builders wait for these stubs."
+  }
+ },
+ "id": "ways0",
+ "run": "wf_10c54684-b00",
+ "started": "2026-12-23T11:38:01.331Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a39645f9619322a0f",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/ways0",
+ "head": "9b302a82192e3d7acba613e8cd8714f146db2a24",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

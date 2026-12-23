@@ -1,7 +1,7 @@
 # The per-kind runner: what a kind's `tests/kinds/<key>.py` is written against (WP-31, half two)
 
-Second version, Dec 23 12:05 UTC. What the first version said still holds; new since then: `REACH["woman"]`, `["bed"]`, `["U2"]`, `["U2:<field>"]`, `["U-E"]`, `["U-W"]`,
-`["line:<line>"]`, `["chore:<job>"]`, `GOES_ON`, the profile `hurt`, `Panel.answer`, `K.together`, the checks `MIND` and `U-S`, `--self-test`, `--world` with `--keep`.
+Second version, Dec 23 12:25 UTC. What the first version said still holds; new since then: `REACH["woman"]`, `["bed"]`, `["U2"]`, `["U2:<field>"]`, `["U-E"]`, `["U-W"]`,
+`["line:<line>"]`, `["chore:<job>"]`, `GOES_ON`, `RATE`, the profile `hurt`, `Panel.answer`, `K.together`, the checks `MIND` and `U-S`, `--self-test`, `--world` with `--keep`.
 Code: `tests/test_hollow_kind.py`, `tests/kinds/__init__.py` (beds), `_mind.py`, `_world.py`, `_broken.py`. What is merged: `runs/wp31r/READY.md`.
 
 ## 1. Your file
@@ -13,6 +13,7 @@ REACH = {                                   # optional: how to bring on what the
     "strike": lambda bed, her, t: her.set(anger=1.0, defiance=1.0),
 }
 GOES_ON = {}                                # optional: {a field or a good: why it goes on at a stop of the row} (U-S)
+RATE = {}                                   # optional: {a good: fn(bed) -> the share of the row's rate that is due now} (U-E)
 
 
 def checks(ctx):                            # required; a stub returns []
@@ -108,7 +109,7 @@ body fields (`energy=0.2`, `blood_loss=0.1`), med fields (`strain=0.5`), feeling
 `her`: `.nid`, `.n` (the NPC; None out of the world), `.body`, `.med` (live, in either place), `.ah` (her hold record), `.sm` (the index), `.dev`,
 `.slot`, `.held`, `.mode` (her own mode: `panic`), `.m` (the snapshot's `hold.m`), `.feel("fear")`, `.said` (lines), `.memories`,
 `.events` (the words that reached her), `.set(energy=0.1, fear=1.0, strike=0.8)` (once; `grade={"stamina": 1.0}` too), `.pin(falter=1.0)` (held at that value: before every step
-of her body, and again right before your `tick` or `ease`, so a derived number like `hr` is what you pinned when your code reads it), `.unpin()`. **A name that is one of your will flags is the flag** (`hope` of the Murmur); the feeling of that name is `feel_hope`.
+of her body, and again right before your `tick` or `ease`, so a derived number like `hr` is what you pinned when your code reads it; a pinned name that is `set` anew is held at the new value), `.unpin()`. **A name that is one of your will flags is the flag** (`hope` of the Murmur); the feeling of that name is `feel_hope`.
 
 **Time** (always clock seconds; 50 = a game hour)
 
@@ -170,7 +171,7 @@ They read the kind through `kindspec` and the Kind hooks only. Nothing in them i
 | U7 | `snap` gives the same keys in every mode and state, never one of the framework's own (`k m sg sa ey at f s`), finite and small; `vitals` / `vals` the same keys in and out of the world | |
 | U8 | `bg` + `work` in one 1200 s step equal 1200 one-second steps within 0.01 on her med, the device's `st`, `proc` numbers, trays and what was made; her body agrees after `catch_up` | integrate, do not count calls; cut a long step at an event's own time |
 | U9 | your module reads and writes no record in a tick, a beat or `bg` before her session's end; at the end at most one read and one write (the framework's own on a release do not count) | `background.io` |
-| U-E | `makes` and `eats` at the row's rates within 2 % over a game hour, every place full of women who stay fit and at peace, ungraded (or as `REACH["U-E"]` makes them: a graded one, two bound to each other), **your open chores done by the hive's own** (the flask cut, the trough filled), the belts emptying your tray; times `ECO.rate` when an eaten stock is short, when the deck is DIM; nothing in SHED if `shed <= 2`. What starts slowly, rests between two draws or comes by the piece is counted over her session, six hours, thirty. A rate with `0.0` comes by the event: your own checks count it | `makes` and `eats` are rates a place; if your `eco_units` says 1.0 for it with every place full, the row's rate is read as the whole machine's (a string, a beam). A line your `eco_units` gives 0 for between two events: `REACH["line:<line>"]` |
+| U-E | `makes` and `eats` at the row's rates within 2 % over a game hour, every place full of women who stay fit and at peace, ungraded (or as `REACH["U-E"]` makes them: a graded one, two bound to each other), **your open chores done by the hive's own** (the flask cut, the trough filled), the belts emptying your tray; times `ECO.rate` when an eaten stock is short, when the deck is DIM; nothing in SHED if `shed <= 2`. What starts slowly, rests between two draws or comes by the piece is counted over her session, six hours, thirty. A rate with `0.0` comes by the event: your own checks count it | `makes` and `eats` are rates a place; if your `eco_units` says 1.0 for it with every place full, the row's rate is read as the whole machine's (a string, a beam). A line your `eco_units` gives 0 for between two events: `REACH["line:<line>"]`. A number the design scales by something of the hive ("0.125 lumen x flow"): either `REACH["U-E"]` makes her the woman with whom the factor is 1 (`her.set(energy=1.0)`), or `RATE = {"lumen": lambda bed: bed.line("flow")}` says how much is due, read from the ledger, never from a number of your own code: what came is then counted over it |
 | U-S | at each `stops` rule of the row, while the floor eases her (`ah["ease"]`), and once a player's hand has stopped it: her documented load goes no further and nothing is made of her; and **no act of the player's that is offered then sets it on her again** (each is done on a copy: her load afterwards is never higher than without it). Stops on the floor's vitals come before the exits (F-3) | one `at_stop(med, body)` read by `tick`, `ease`, `work`, `bg` and `eco_units`. What must go on: `GOES_ON = {"med.x" or "good": "why"}` in your file |
 | U-W | each will flag at 1.0 against 0.0 over the same hour changes what the device does; if `mind.reads[flag]` says `x (1 - 0.35 falter)`, by that factor within 5 % (of a line with a floor of its own - rhythm, flow, temper, nerve - what your women add to the empty machine's); out of the world the constants in `mind.bg` do what the same will does in it | write the factor in `reads` in that form. A flag that needs something to work on (a break to set): `REACH["U-W"]` |
 | U-C | each chore opens when its `when` comes true, refuses without its `needs` (nothing spent), is done by its caste and closes; the player's hand is refused; unseen for `unseen_h` the hive does it itself | what the runner cannot bring about: `REACH["chore:<job>"]`. A `collect` of yours hands the goods over, chores.py stores them |

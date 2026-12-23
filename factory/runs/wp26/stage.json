@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp26",
+   "title": "WP-26 Chores, fx and sound (CLIENT, I-D)",
+   "notes": true
+  }
+ },
+ "id": "wp26",
+ "run": "wf_6a39edeb-238",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "ad92184cc1c8001d7",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a977489086e08703b",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp26",
+ "head": "98707d57a3efcd996da0f5ee98a8b44abdefb7a0",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T12:35Z"
+}

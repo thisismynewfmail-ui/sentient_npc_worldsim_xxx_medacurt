@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-tally",
+   "title": "WP-D3.2 `tally` - Tally Spindle",
+   "device": "tally",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d3-tally",
+ "run": "wf_f6ed5a12-e9f",
+ "started": "2026-12-23T09:11:27.774Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a6989c6d438ff5045",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-tally",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}

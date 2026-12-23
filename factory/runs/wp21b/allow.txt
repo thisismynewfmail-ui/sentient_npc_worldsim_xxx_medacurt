@@ -49,3 +49,8 @@ tests/test_hollow_registry.py
 # one line: the bones leave a row's harm-named machine part (the berth's `drain`) to the module's table, or register() says
 # at every start that it demoted it (its last owner, WP-13, is done; nobody else edits it)
 sentient/hollow/dev_basic.py
+# merge seams: fp/wp21a's repair of the fuzz's twins (three answers) and kitd's per-kind panel runner that calls it (two), and
+# its creative check, which judged the hive's whole alarm (a voice breaking in the organ raises it) and only a filled machine
+tests/test_hollow_panel_kind.py
+# fp/wp21a merged into this branch (the release's condition guard; its two suites are listed above)
+sentient/hollow/devices.py

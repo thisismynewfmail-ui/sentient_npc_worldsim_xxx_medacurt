@@ -1,0 +1,49 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp15",
+   "title": "WP-15 Logistics v2 (ECON, I-C)",
+   "branch": "fp/wp15",
+   "merge": "683a3f2",
+   "focus": "(1) Audit D3 is a hard boundary: a take from a Vault Hall chest never debits a care reserve (lumen, salt, haem, gel, water) - attack with chests held open, closed and reopened, takes within the same tick as a care draw, a care debt standing, several players or connections, a restore from a save mid-offer. (2) Conservation: no goods made from nothing - the repair's residual (a take landing in the very tick of a draw is counted in eco['stats']['looted_short'] rather than undone) - judge whether it can be closed inside logistics.py alone and whether it can be exploited repeatedly. (3) _show_open sends the container window to every client: right for one player, wrong if another client sees a window it did not open? (4) The goods capsule post's closed form over long beats and the backlog cap."
+  }
+ },
+ "id": "wp15",
+ "run": "wf_22e8f99c-456",
+ "started": "2026-12-19T04:33:30.307Z",
+ "now": "finished",
+ "have": {
+  "rv": "FAIL",
+  "fx": true
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "a01aea0997eb6192c",
+   "done",
+   "FAIL"
+  ],
+  [
+   "fix",
+   null,
+   "a627c215b3e5ca4fe",
+   "done",
+   null
+  ],
+  [
+   "check fix",
+   null,
+   "afc2db9a94935d749",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp15-r2",
+ "head": "283076df711f3d5753849573e4c58e032d80adcd",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

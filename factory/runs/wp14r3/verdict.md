@@ -43,7 +43,7 @@ Half of the new rule about where a child is put has no test. `_birth` must not p
 
 The docs text and the code comment say that a woman held in a device never comes due because `devices.update_held` runs no body tick. It does run one, for every kind but the stasis rack (`berth`), and she does come due while held. What is missing there is the five-second look, so no birth is queued. The behaviour is right; the reason given is wrong, and doc_delta entry 2 would carry it into docs/npc-mind.md.
 
-**Evidence.** sentient/hollow/devices.py:2249-2271 (`_body`: `evs = b.tick(step, env, step / 50.0)`; only `k.stasis` returns before it, 2254). v_birth_probe.py VD (123217_17648): let out of a frame at 590.3 with her pregnancy due at 583.3. The claim stands in sentient/sim/npcs.py:5589, runs/wp14r3/doc_delta.md:70-71 and report.md:107-108 and 290.
+**Evidence.** sentient/hollow/devices.py:2249-2271 (`_body`: `evs = b.tick(step, env, step / 50.0)`; only `k.stasis` returns before it, 2254), and the pause in `_let_go` moves her due date on for a stasis kind alone (1919-1928). v_birth_probe.py VD (123217_17648): let out of a frame at 590.3 with her pregnancy due at 583.3. The claim stands in sentient/sim/npcs.py:5589, runs/wp14r3/doc_delta.md:70-71 and report.md:107-108 and 290.
 
 **Fix.** In the docstring and in doc_delta entry 2: "one held in a device has no such look there (`devices.update_held`), so none comes while she is held". Correct the two places in report.md the same way.
 
@@ -56,8 +56,9 @@ The docs text and the code comment say that a woman held in a device never comes
 - A birth in the world leaves nothing behind: one child, saved before it or not, also when the mother leaves the world at once or is taken after it (P2, S1-S3). `_birth` is the only place in the game that makes a child, and every path to it is the queue.
 - The three test-only items are done as asked: a standable place far behind and her captivity state cleared on every tick; the girl from any town's records with the precondition still loud; a man as the grown control, his index record in the message. No check in the suite was loosened.
 - All 12 commits read in full (7 here, 5 of fp/wp14-r2): each signed, both attribution lines, no .pyc, no model names. owncheck CLEAN against factory, 380301b and 8b5c1c3; the 7 change only sentient/sim/npcs.py and tests/test_hollow_town_watch.py.
-- It merges onto factory 3756b6c without a conflict; nothing the trunk changed since 380301b touches these files.
-- Content boundaries: nothing in the Hollow's own code, strings or docs about pregnancy or birth; no pictures or client text changed. Every old fragment in doc_delta.md exists where it says.
+- It merges onto factory 3756b6c without a conflict; nothing the trunk changed since 380301b touches these files or uses what the branch changed.
+- Content boundaries: the branch adds nothing about pregnancy or birth to the Hollow's own code, strings or docs, and changes no picture or client text. Every old fragment in doc_delta.md exists where it says.
+- While she waits she stays at full term and no further (npcs.py:1199 clamps it), and no birth can come in a ship's beam, on a sling or aboard: those return before the look (1185).
 
 ## Tests
 

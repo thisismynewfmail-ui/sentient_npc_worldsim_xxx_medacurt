@@ -1,0 +1,41 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp10b",
+   "title": "WP-10b Art pass on the part library (CLIENT/ART, I-B extra)",
+   "branch": "fp/wp10b",
+   "merge": "dea7143",
+   "focus": true
+  }
+ },
+ "id": "wp10b",
+ "run": "wf_fb9ba3ef-613",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "fix",
+ "have": {
+  "rv": "FAIL"
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "a94626c706770365e",
+   "done",
+   "FAIL"
+  ],
+  [
+   "fix",
+   null,
+   "aa5b4e4a4dd5c0b63",
+   "open",
+   null
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp10b-r2",
+ "head": "e97dcda49a291fdd113a8e8e2438bc265751483d",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T12:35Z"
+}

@@ -1,0 +1,7 @@
+sentient/hollow/kspec/inmost.py
+sentient/hollow/dev_inmost.py
+sentient/hollow/klines/inmost.py
+tests/kinds/inmost.py
+web/js/hollow/kind_inmost.js
+web/js/hollow/pose_inmost.js
+docs/hollow-kinds/inmost.md

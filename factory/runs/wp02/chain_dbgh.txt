@@ -1,0 +1,2 @@
+wp02 hollow_dbg rc=1 189s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/002842_18844_hollow_dbg.log
+DONE

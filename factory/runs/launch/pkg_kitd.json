@@ -1,0 +1,12 @@
+{
+ "base": "factory-next",
+ "session": "<your own session URL, as in farm_session.txt>",
+ "packages": [
+  {
+   "id": "kitd",
+   "title": "KITD The holding framework's shared ground",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/READY.md for every finished, green, signed commit."
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp06",
+   "title": "WP-06 Allocator core (ECON, I-A)",
+   "base_sha": "feec39f",
+   "verify": "full",
+   "extra": "Containers here restart about every 75 minutes and kill running agents (the disk survives): commit each working step at once (signed), keep runs/wp06/report.md current as you go. WP-03 (kindspec) and WP-04 (panel_math) are merged into factory; WP-05 (economy core: economy.py with the ledger and its confidence F-10, beat2.py, tests/hollowstand.py) is built and in verification on fp/wp05 (a34f1d5) - it is NOT in your base: read it read-only with git show fp/wp05:<path> to match the ledger interface your fit() reads (and design/economy_minds.md for the contract); never import a module that is not in your tree - take the ledger as a plain argument (a dict/protocol) so alloc.py stays pure and merges in either order. Every rule is binding: adults only (a 17.9-year-old woman and any man are never picked for any kind), F1(2), F1(4), F2 (an answer to resistance never picks a harsher kind, a longer session or a crown). Determinism: no wall clock, no global random; seeds passed in. Measure the cost bound (A12: <= 3 ms a decision at 60 candidates x 47 kinds) on this machine through hrun light and report the numbers; the machine is a shared 4-core box, so take the median of repeated runs."
+  }
+ },
+ "id": "wp06",
+ "run": "wf_6aa45899-d45",
+ "started": "2026-12-18T02:16:31.874Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a3c8025330b59fd56",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "a10c2ed36d2c427a5",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a887d9878308b9b63",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp06",
+ "head": "aaa9bdecae5dd233cb21ccad7b42525673ae9d63",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

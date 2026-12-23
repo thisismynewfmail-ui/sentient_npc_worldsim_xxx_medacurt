@@ -1,0 +1,2 @@
+wp02-v test_hollow rc=1 144s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/021339_30631_test_hollow.log
+DONE

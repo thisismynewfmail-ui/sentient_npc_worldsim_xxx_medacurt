@@ -1,0 +1,31 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "kitc",
+   "title": "KITC The devices' shared ground, browser side",
+   "notes": true,
+   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges step by step while you go on."
+  }
+ },
+ "id": "kitc",
+ "run": "wf_c6c11ffc-729",
+ "started": "2026-12-23T09:50:22.602Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a8145558c8024f04f",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/kitc",
+ "head": "198c90876dc001471f06959c459c988f0764fa92",
+ "uncommitted": 19,
+ "as_of": "2026-12-23T12:35Z"
+}

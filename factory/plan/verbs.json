@@ -1,0 +1,425 @@
+{
+ "carousel": {
+  "verbs": "halt:care mute:care cloud:sabotage jam:sabotage lock:release cuffs:release free:release band:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: lock>cuffs>free)",
+  "locks": "",
+  "dials": "lancet- horn- grip- bell-",
+  "override": "Trip her cuffs",
+  "console": "the anchor block"
+ },
+ "tally": {
+  "verbs": "dim:sabotage tangle:sabotage silence:sabotage bands:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "shelfward": {
+  "verbs": "spouts:care jam_open:sabotage bl_open:sabotage bl_pawl:sabotage tumble:release free:release sigil:release open_tier:release",
+  "fw": "dial:care",
+  "seqs": "bleed(sabotage: bl_open>bl_pawl); out(release: tumble>free)",
+  "locks": "grille(match via tumble)",
+  "dials": "lamp+",
+  "override": null,
+  "console": "the grille board at each gallery head (a console cell naming every tier of the gallery) and each tier's anchor"
+ },
+ "censer": {
+  "verbs": "purge:care brake:sabotage cap:sabotage crack:sabotage canister:loot",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "capseq(sabotage: brake>cap)",
+  "locks": "",
+  "dials": "thr+",
+  "override": null,
+  "console": "the chain-pull console on the floor under it"
+ },
+ "carillon": {
+  "verbs": "spindle:sabotage wedge:sabotage muffle:sabotage pins:sabotage",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "wedgeseq(sabotage: spindle>wedge)",
+  "locks": "drum(pins via pins)",
+  "dials": "",
+  "override": null,
+  "console": "the rim console on the Bell-Well's balcony"
+ },
+ "lavage": {
+  "verbs": "halt:care vent:sabotage jam:sabotage catch:release free:release",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: halt>free); group(release: halt>catch)",
+  "locks": "",
+  "dials": "vap+ air+ floor-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "drover": {
+  "verbs": "ease:care bar:care jam:sabotage lock:release pin:release free:release all:release",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: lock>pin>free)",
+  "locks": "",
+  "dials": "pace-",
+  "override": "Spring every cuff",
+  "console": "the anchor block"
+ },
+ "consoler": {
+  "verbs": "plain:care silence:care lift:care speak:care free:release reed:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "mimic": {
+  "verbs": "cover:care wipe:sabotage veil:release free:release catch:loot",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: veil>free)",
+  "locks": "drum(timing via catch)",
+  "dials": "booth-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "lexicon": {
+  "verbs": "rest:care water:care salt:sabotage free:release take:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "ignition": {
+  "verbs": "ground:care slip:sabotage chain1:sabotage chain2:sabotage chain3:sabotage chain4:sabotage free:release",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "bleed(sabotage: chain1>chain2>chain3>chain4); out(release: ground>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "lung": {
+  "verbs": "follow:care unmask:care decouple:sabotage valve1:sabotage valve2:sabotage valve3:sabotage free:release",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "still(sabotage: decouple>valve1>valve2>valve3); out(release: unmask>free)",
+  "locks": "",
+  "dials": "ease-",
+  "override": "Lift every mask",
+  "console": "the pacers' ring console on the deck-1 landing"
+ },
+ "orrery": {
+  "verbs": "ret:care clamp:release withdraw:release free:release weight:sabotage flask:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: clamp>ret>withdraw>free)",
+  "locks": "",
+  "dials": "gov-",
+  "override": "Trip the bands",
+  "console": "the anchor block"
+ },
+ "spinneret": {
+  "verbs": "spars:care brake:care toggle:sabotage snarl:sabotage rinse:release withdraw:release free:release bobbin:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: rinse>withdraw>free)",
+  "locks": "seal(order via toggle)",
+  "dials": "clamp-",
+  "override": "Spring the spars",
+  "console": "the anchor block"
+ },
+ "thorn": {
+  "verbs": "fan:care gall:care skip:care latch:sabotage pin:sabotage glyph:sabotage drain:sabotage flood:sabotage ret:release withdraw:release free:release vials:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "bind(sabotage: latch>pin>glyph); out(release: ret>withdraw>free)",
+  "locks": "bind(match via glyph)",
+  "dials": "flow-",
+  "override": "Spring the chair",
+  "console": "the anchor block"
+ },
+ "bellows": {
+  "verbs": "retlast:care valve:release withdraw:release free:release puncture:sabotage backflush:sabotage vials:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: valve>(wait)>withdraw>free)",
+  "locks": "",
+  "dials": "press- wave-",
+  "override": "Spring the latches",
+  "console": "the anchor block"
+ },
+ "bloom": {
+  "verbs": "ease:care cancel:care wither:sabotage chill:sabotage ret:release withdraw:release free:release flask:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: ret>withdraw>free)",
+  "locks": "",
+  "dials": "clamp-",
+  "override": "Spring the trough",
+  "console": "the anchor block"
+ },
+ "orchard": {
+  "verbs": "full:care transfuse:care close:release easeout:release free:release dripflask:loot salt:loot",
+  "fw": "dial:care",
+  "seqs": "out(release: close>easeout>free)",
+  "locks": "",
+  "dials": "warm+",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "arbour": {
+  "verbs": "guide:care draught:care warm:care bands:release fingers:release free:release splint:loot silk:loot",
+  "fw": "dial:care",
+  "seqs": "out(release: bands>fingers>free)",
+  "locks": "set(align via guide)",
+  "dials": "cage-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "inmost": {
+  "verbs": "speak:care cock:sabotage closecock:sabotage cut:release tap:loot",
+  "fw": "dial:care",
+  "seqs": "bleed(sabotage: cock>(wait)>closecock)",
+  "locks": "",
+  "dials": "warm+",
+  "override": null,
+  "console": "the railed landing console on deck 2 (and deck 3)"
+ },
+ "lattice": {
+  "verbs": "pause:care lift:care easeseat:care housing:sabotage rings:sabotage closeh:sabotage free:release",
+  "fw": "override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "false(sabotage: housing>rings>closeh); out(release: lift>free)",
+  "locks": "false(match via rings)",
+  "dials": "",
+  "override": "Lift every net",
+  "console": "the anchor block"
+ },
+ "murmur": {
+  "verbs": "water:care rest:care cut:sabotage cowl:release free:release",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: cowl>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "galvanic": {
+  "verbs": "cover:care lay:care closec:care lift:release free:release open:sabotage tap:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "bridge(care: cover>lay>closec); out(release: (bridge)>lift>free)",
+  "locks": "",
+  "dials": "warm+",
+  "override": "Throw her bypass",
+  "console": "the anchor block"
+ },
+ "stepmill": {
+  "verbs": "stopstall:care jam:sabotage crown:release free:release",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: stopstall>crown>free)",
+  "locks": "",
+  "dials": "drum-",
+  "override": "Spring her stall",
+  "console": "the anchor block"
+ },
+ "galley": {
+  "verbs": "ship:care crack:sabotage openv:sabotage uncouple:sabotage crown:release free:release",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "relief(sabotage: crack>(wait)>openv); out(release: ship>crown>free)",
+  "locks": "",
+  "dials": "stroke-",
+  "override": "Spring her loops",
+  "console": "the anchor block"
+ },
+ "yoke": {
+  "verbs": "level:care drink:care foul:sabotage free:release both:release",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: level>free)",
+  "locks": "",
+  "dials": "bias-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "palate": {
+  "verbs": "cup:care rinse:care feed:care crop:sabotage valves:sabotage lift:release free:release gel:loot homegel:loot salt:loot",
+  "fw": "",
+  "seqs": "sour(sabotage: crop>valves); out(release: lift>free)",
+  "locks": "sour(order via valves)",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "somnarium": {
+  "verbs": "cutclock:sabotage wake:release free:release",
+  "fw": "dial:care",
+  "seqs": "out(release: wake>free)",
+  "locks": "",
+  "dials": "dim- warm+",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "mindseye": {
+  "verbs": "rest:care smear:sabotage whiskers:release free:release slate:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: whiskers>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "mirrorhands": {
+  "verbs": "rest:care warm:care scramble:sabotage sleeves:release free:release spool:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: sleeves>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "throatway": {
+  "verbs": "reroute:release equalise:release free:release bleed:sabotage wheels:sabotage goods:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: equalise>free)",
+  "locks": "lockout(order via wheels)",
+  "dials": "",
+  "override": null,
+  "console": "the switchboard at every station"
+ },
+ "vigil": {
+  "verbs": "perch:care vent:care water:care hood:care shade:sabotage junction:sabotage catch:sabotage seal:sabotage blind:sabotage seal1:release seal2:release free:release cell:loot",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "loop(sabotage: junction>catch>seal); out(release: seal1>seal2>free)",
+  "locks": "loop(timing via catch)",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "ganglion": {
+  "verbs": "shunt:care tap:care cap:sabotage rod:sabotage filaments:release free:release",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "ground(sabotage: cap>(wait)>rod); out(release: shunt>filaments>free)",
+  "locks": "",
+  "dials": "damp+",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "berth": {
+  "verbs": "wake:release free:release drain:sabotage",
+  "fw": "",
+  "seqs": "out(release: wake>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "frame": {
+  "verbs": "halt:sabotage rinse:care free:release choke:sabotage gem:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: halt>rinse>free)",
+  "locks": "",
+  "dials": "pumps-",
+  "override": "Spring the clamps",
+  "console": "the anchor block"
+ },
+ "cocoon": {
+  "verbs": "water:care score:release free:release sour:sabotage geode:loot",
+  "fw": "dial:care",
+  "seqs": "out(release: score>free)",
+  "locks": "",
+  "dials": "leach-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "loom": {
+  "verbs": "rest:care still:release crown:release free:release snap:sabotage tray:loot",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: still>crown>free)",
+  "locks": "",
+  "dials": "pace-",
+  "override": "Spring her sleeves",
+  "console": "the anchor block"
+ },
+ "memory": {
+  "verbs": "still:care scramble:sabotage free:release",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: still>free)",
+  "locks": "",
+  "dials": "needles-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "cradle": {
+  "verbs": "purge:care free:release resin:loot",
+  "fw": "",
+  "seqs": "out(release: purge>free)",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "organ": {
+  "verbs": "rest:care water:care free:release crack:sabotage",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "dynamo": {
+  "verbs": "jam:sabotage brake:release crown:release free:release",
+  "fw": "dial:care override:release ov_open:sabotage ov_push:sabotage",
+  "seqs": "out(release: brake>crown>free)",
+  "locks": "",
+  "dials": "pace-",
+  "override": "Spring her off",
+  "console": "the anchor block"
+ },
+ "maw": {
+  "verbs": "stay:care free:release back:loot jaw:sabotage",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "vine": {
+  "verbs": "bowl:loot",
+  "fw": "",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "echo": {
+  "verbs": "reed:sabotage free:release",
+  "fw": "dial:care ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "bell-",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "skinvat": {
+  "verbs": "spoil:sabotage",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "rest": {
+  "verbs": "foul:sabotage",
+  "fw": "ov_open:sabotage ov_push:sabotage",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ },
+ "nexus": {
+  "verbs": "smear:sabotage",
+  "fw": "",
+  "seqs": "",
+  "locks": "",
+  "dials": "",
+  "override": null,
+  "console": "the anchor block"
+ }
+}

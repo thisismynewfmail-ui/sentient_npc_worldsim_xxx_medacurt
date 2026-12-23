@@ -1,0 +1,53 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp03",
+   "title": "WP-03 KindSpec core (REG, I-A)",
+   "base_sha": "2ace123",
+   "extra": "The 14 v1 rows must reproduce today's behaviour exactly (old hives behave as before) - prove it by comparing every value the ~15 kind-naming sites use today against the rows. Counts live in the generator's table, not in KindSpec."
+  }
+ },
+ "id": "wp03",
+ "run": "wf_a81a010c-5ee",
+ "started": "2026-12-17T23:46:06.674Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "abf1991b959fcf746",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "a22ae3017b57fd9f3",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a6f281a5a41578523",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp03",
+ "head": "b540b7c7ecac01c20ebee975aa204e01bf54596e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

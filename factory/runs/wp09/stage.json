@@ -1,0 +1,65 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp09",
+   "title": "WP-09 v1 boundary fixes, client (CLIENT, I-B)",
+   "base_sha": "e814499",
+   "prebuilt": {
+    "commits": [
+     "86aae75",
+     "63b7315",
+     "27dec5c",
+     "b914266",
+     "92d6346",
+     "f1439dd",
+     "7073299",
+     "8d989ff",
+     "1689f2c",
+     "59eeaa7"
+    ],
+    "summary": "The builder finished. Its full structured report is /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp09/builder_report.json and its report.md / doc_delta.md are in the same folder - read them first.",
+    "acceptance": [],
+    "deviations": "see builder_report.json (notably: the low bone stool drawn as a low bone bench)",
+    "blocked": "see builder_report.json (the stock gallery tool, owned by WP-27, still shows the echo occupant kneeling - routed to WP-27)",
+    "notes": "Verify against the plan section, audit A1/A2/D4 and the coordinator decisions at the end of decisions.md; read the gallery pictures yourself (echo seated upright, the resonator plate at the jaw line never at the throat, nothing at the mouth; the Maw without feelers on her body; the Memory Loom's filaments on the hair, no needles, no nosebleed drawn); check the client strings match WP-08's (fp/wp08)."
+   },
+   "extra": "Verify-only round: the builder finished before a container restart. Containers here restart about every 75 minutes: write verdict.md early and keep it current. Browser runs are slow and memory-hungry on this machine (software WebGL; a renderer can reach 3-6 GB): one at a time under the browser lock, small viewports."
+  }
+ },
+ "id": "wp09",
+ "run": "wf_eb9e4636-79e",
+ "started": "2026-12-18T01:02:27.215Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "verify",
+   null,
+   "a052d82e702725641",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a9ce05723ae714356",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp09",
+ "head": "9930923968baf7c45568ce2db4871903b8b7b898",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

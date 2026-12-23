@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp31r",
+   "title": "WP-31 The per-kind runner and the registry stubs for the 33 kinds (REG, I-E): half two, the runner",
+   "notes": true
+  }
+ },
+ "id": "wp31r",
+ "run": "wf_6a61991e-e1a",
+ "started": "2026-12-23T08:54:53.467Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a1a6da31adbdce9f0",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp31r",
+ "head": "3eb535683fcdd6be0730ff0068289bf1ec804443",
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:35Z"
+}

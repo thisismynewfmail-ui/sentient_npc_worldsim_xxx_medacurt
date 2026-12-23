@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d3-carousel",
+   "title": "WP-D3.1 `carousel` - Grading Carousel",
+   "device": "carousel",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d3-carousel",
+ "run": "wf_c455b204-d56",
+ "started": "2026-12-23T09:11:27.310Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a3a861b7c7b31074c",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d3-carousel",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}

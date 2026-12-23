@@ -1,0 +1,964 @@
+diff --git a/sentient/hollow/captive_mind.py b/sentient/hollow/captive_mind.py
+index 7675fea6..3f84c535 100644
+--- a/sentient/hollow/captive_mind.py
++++ b/sentient/hollow/captive_mind.py
+@@ -55,9 +55,9 @@ The factory's minds (economy_minds.md 7; plan.md WP-24):
+   social     her social second (social.held_tick): ties grow with the women beside her, a whispering mode may pass
+              what she knows, a stand she takes steadies her neighbours (the same mode's score + 0.4 x tie for 60 s);
+              loose, a plan's window open, she is offered the plan's escape (HollowEscape mode "plan"), or to keep with the
+-             one who went first (HollowStayWith: after her on her own feet, beside her at a door that holds - nobody is
+-             ever set down beside anybody).  Social life never moves a body by itself and never reaches the hive's
+-             answers (F2).
++             one who went first (HollowStayWith: on her own feet along the way she has seen her go, beside her at a door
++             that holds, by herself at one that has shut between them - nobody is ever set down beside anybody).  Social
++             life never moves a body by itself and never reaches the hive's answers (F2).
+   phrases    the player's fixed words and taps (panel_text.PHRASES, TAPS; integration G-11): heard on her next tick
+              as the event word phrase or tap, their effect by key from PHRASE_FX and TAP_FX, each key's force halved
+              for every time it was heard in the last HEARD_H game hours; "help is coming" is a help rumour, a tap may pass on
+@@ -379,6 +379,9 @@ ESC_HOLD = 0.45                         # her run for the gate holds this far ov
+ STAY_R = 2.6                            # m: beside the one she keeps with (HollowStayWith)
+ STAY_LOST = 40.0                        # ... and past this she has lost her
+ STAY_TRIES = 3                          # ways looked for that took her nowhere before she gives up following
++STAY_S = 240.0                          # clock s: at most this long after her at a time (her own run for the gate: the same)
++TRAIL_STEP = 8                          # cells of the way the other went, walked at a time ...
++TRAIL_MAX = 240                         # ... and kept
+ PEN_KEPT = 4.0                          # m: one of theirs this near an open pen's door: it is still their pen
+ 
+ 
+@@ -2374,7 +2377,7 @@ def _after_release(H, n, why, how, rescuer, al, weak, now):
+     if pl is not None:
+         goal, lead, pid = pl                                  # (the moment they waited for: the way they planned)
+         if lead:
+-            acts.append(HollowStayWith(target=lead, until=40.0, plan=pid))
++            acts.append(HollowStayWith(target=lead, until=STAY_S, plan=pid))
+         acts.append(HollowEscape(mode="plan", goal=goal, plan=pid))
+     if why in ("gone", "admin") or weak > 0.55:
+         acts.append(A.Disoriented(dur=random.uniform(4.0, 8.0)))
+@@ -3220,8 +3223,10 @@ def _candidates(br, ctx, n, out, add, sch):
+     # social life: her ties with the women about her; a plan of hers whose window is open
+     try:
+         from . import social as SOC
+-        SOC.loose_tick(H, n, hive, cm, fel, now, pen=H.pen_at(hive, n.pos))    # (its women's own pass, shut or not)
+-        pl = SOC.plan_for(H, hive, n.id, now) if pen is None else None
++        SOC.loose_tick(H, n, hive, cm, fel, now, pen=_pen_at(H, hive, n))    # (its women's own pass, shut or not)
++        cur = getattr(br, "current", None)
++        pl = SOC.plan_for(H, hive, n.id, now, beside=cur.kw.get("target") if isinstance(cur, HollowStayWith) else None) \
++            if pen is None else None
+     except Exception:
+         errors.report("the Hollow: a loose captive's social life", who=getattr(n, "id", None))
+         pl = None
+@@ -3251,7 +3256,7 @@ def _candidates(br, ctx, n, out, add, sch):
+             base = 1.25 + b_ * 0.4 + F * 0.3 + SOC.PLAN_BOOST
+             if lead:
+                 add(max(base, _hold_over(n)) if with_her else base, HollowStayWith, "Stay with her - like we planned",
+-                    target=lead, until=40.0, plan=pid)
++                    target=lead, until=STAY_S, plan=pid)
+             # (by herself when nobody went first - or when she cannot keep up with the one who did)
+             add(base - (0.3 if lead else 0.0), HollowEscape, "Now - the way we planned", mode="plan", goal=goal, plan=pid)
+         _own_feet(br, out, now)
+@@ -3262,7 +3267,7 @@ def _candidates(br, ctx, n, out, add, sch):
+             got = fn(n) if fn is not None else None
+             if got and got[1] is None and got[0] != n.id:
+                 sc = 1.05 + b_ * 0.6
+-                add(max(sc, _hold_over(n)) if with_her else sc, HollowStayWith, "Stay with her", target=got[0], until=30.0)
++                add(max(sc, _hold_over(n)) if with_her else sc, HollowStayWith, "Stay with her", target=got[0], until=STAY_S)
+         cur = getattr(br, "current", None)
+         hiding = getattr(cur, "name", None) in ("cower", "hollow_flee", "hide")
+         if al is not None and (al[1] < 10.0 or (hiding and al[1] < 16.0)):
+@@ -3711,14 +3716,26 @@ class HollowGrieve(A.Action):
+ 
+ 
+ def _pen(H, hive, n):
+-    """The pen she is shut in (H.pen_at), or None: out of one, or in one that shuts nobody in (_pen_open)."""
++    """The pen she is shut in (_pen_at), or None: out of one, or in one that shuts nobody in (_pen_open)."""
+     try:
+-        pen = H.pen_at(hive, n.pos)
++        pen = _pen_at(H, hive, n)
+     except Exception:
+         return None
+     return None if pen is not None and _pen_open(H, pen) else pen
+ 
+ 
++def _pen_at(H, hive, n):
++    """The pen she stands in: H.pen_at - or, pressed to its bars, the one she is in on record (her feet are in the bars' own
++    cell then, a hand's breadth past the pen's floor; whoever stands outside at them is a body's width farther off)."""
++    pen = H.pen_at(hive, n.pos)
++    if pen is None:
++        was = _her_pen(hive, n)
++        if was is not None and any(c and abs(c[1] - n.pos[1]) <= 1.0 and abs(c[0] + 0.5 - n.pos[0]) <= 0.75
++                                   and abs(c[2] + 0.5 - n.pos[2]) <= 0.75 for c in was.get("cells") or ()):
++            pen = was
++    return pen
++
++
+ def _pen_open(H, pen):
+     """Does a pen shut nobody in - its seal-door fallen, unlocked or standing open, and none of theirs about it (a Keeper in
+     the doorway is no way out)?"""
+@@ -3925,6 +3942,7 @@ class AtDoor(ROUTE.LegWalk):
+     FORCE_MAX = 25.0                # s: this long against it at most
+     slack = False                   # its rams have no strength left in them ...
+     pushed = False                  # ... and she has had her hands on it
++    said = False                    # she has called out at it
+ 
+     def _door(self, npc, ctx):
+         """The seal-door shut to her that she has come to - the one her route says is hers to force, else the nearest within
+@@ -3940,7 +3958,7 @@ class AtDoor(ROUTE.LegWalk):
+             if g is not None:
+                 near = g.dcells.get(leg.pair[1][len(ROUTE.DOOR_SEG):]) or ()
+             else:
+-                mine = H.pen_at(hive, npc.pos) if hive is not None else None
++                mine = _pen_at(H, hive, npc) if hive is not None else None
+                 pens = {(p["door"][0], p["door"][1] + k, p["door"][2]) for p in (hive or {}).get("pens") or ()
+                         if p.get("door") and p is not mine for k in (0, 1)}
+                 near = [c for c in ((x0 + dx, y0 + dy, z0 + dz) for dx in range(-3, 4) for dz in range(-3, 4) for dy in (0, 1))
+@@ -4007,6 +4025,41 @@ class AtDoor(ROUTE.LegWalk):
+             ctx.pound(npc, door[0], door[1], door[2], 1.0)
+         return False
+ 
++    def _words(self, npc, ctx, door):
++        """At it for half a moment: what she calls out, once."""
++        if self.said or self.ct <= 0.5:
++            return
++        self.said = True
++        if door is not None and self.slack:
++            H, cm, now = _H(ctx), _cm(npc), ctx.now()
++            if H is not None and _can_say(cm, now, EVENT_GAP):
++                _say(H, npc, _line(H, "plan.push", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
++        elif door is not None:
++            ctx.shout(npc, random.choice(("It won't open! There's no handle - nothing!", "Open! OPEN! Why won't it open?!",
++                                          "It's sealed - it only opens for them!", "Somebody - the door won't open!")), "help")
++        else:
++            ctx.say(npc, random.choice(("There's no way through... there has to be a way out!", "Which way? Which way is out?",
++                                        "Walls. Bone and walls. Where's the way out?")))
++
++    def _long_enough(self, door):
++        """Has she been at it as long as she will - her fists on it, or her weight against a slack one?"""
++        return self.ct > (self.FORCE_MAX if door is not None and self.slack else 3.5)
++
++    def _saw_door(self, npc, ctx, door):
++        """A door she found standing open (the gate's, one of theirs that gave to her): a door rumour she carries, by the
++        door itself - true for as long as it lets anybody through."""
++        H = _H(ctx)
++        hive = _hive(H, npc) if H is not None else None
++        if hive is None or door is None:
++            return
++        try:
++            from . import social as SOC
++            at = door_leaves(hive, ctx.world, *(int(v) for v in door))[0]
++            deck = ROUTE.deck_of(hive, at) if int(hive.get("gen", 1) or 1) >= 2 else 1
++            SOC.learn(H, hive, npc.id, "door", at=at, deck=deck, s=0.9, now=ctx.now())
++        except Exception:
++            errors.report("the Hollow: a door seen open", who=npc.id)
++
+     def _push(self, npc, ctx, hive, d, leaf, dt):
+         """Both hands and her weight against a slack door: by her strength, her fear and what she has left in her
+         (situation.break_time's measure), and by everyone who is at it with her (the damage is the door's).  True: it has
+@@ -4038,16 +4091,19 @@ class HollowEscape(AtDoor, A.Escape):
+     instead.
+ 
+     mode "plan" (social.py): the moment a plan waited for - first to the plan's place (the door the rumour named), then on
+-    for the gate as above; the others of the plan keep with the one who went first (HollowStayWith).  A door she finds
+-    standing open, or that gives to her, she knows (a door rumour, for the women she will whisper to if she is caught
+-    again)."""
++    for the gate as above (straight for the gate when their place lies behind her already: _behind); the others of the plan
++    keep with the one who went first (HollowStayWith).  A door she finds standing open, or that gives to her, she knows (a
++    door rumour, for the women she will whisper to if she is caught again)."""
+     name = "hollow_escape"
+     label = "running for the gate"
+     group = "safety"
+ 
+     def _away(self, npc, ctx):
+-        pgoal = self.kw.get("goal") if self.kw.get("mode") == "plan" and not getattr(self, "plan_done", False) else None
++        plan = self.kw.get("mode") == "plan"
++        pgoal = self.kw.get("goal") if plan and not getattr(self, "plan_done", False) else None
+         pgoal = [int(v) for v in pgoal] if isinstance(pgoal, (list, tuple)) and len(pgoal) == 3 else None
++        if pgoal and self._behind(npc, ctx, pgoal):
++            pgoal, self.plan_done = None, True
+         goal = pgoal or _gate_goal(ctx, npc)
+         self.gate = goal is not None
+         if not self.gate:
+@@ -4061,13 +4117,34 @@ class HollowEscape(AtDoor, A.Escape):
+         self.mover = self.search = None
+         self.said = False
+         ok = self._go_for(npc, ctx, goal)
+-        if ok and pgoal and not getattr(self, "plan_on", False):
++        if ok and plan and not getattr(self, "plan_on", False):
+             # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window closes
+             #  with its cause)
+             self.plan_on = True
+-            self._plan_started(npc, ctx)
++            self._plan_started(npc, ctx, bool(pgoal))
+         return ok
+ 
++    def _behind(self, npc, ctx, place):
++        """Does the place they planned lie behind her - does the way from it to the gate lead past where she stands (she has
++        come through it already, or was let out beyond it)?  Then it is straight on.  (A v2 hive's decks, by the lengths of
++        the halls between, doors or no doors.)"""
++        H = _H(ctx)
++        hive = _hive(H, npc) if H is not None else None
++        gate = _gate_goal(ctx, npc)
++        if hive is None or gate is None or int(hive.get("gen", 1) or 1) < 2:
++            return False
++        try:
++            def far(a, b):
++                t = ROUTE.route_time(H, hive, a, b, who=ROUTE.KEEPER)
++                if t is None and not ROUTE.deck_of(hive, a) and not ROUTE.deck_of(hive, b):
++                    t = math.dist(a, b) * 1.1 / ROUTE.WALK_MPS    # (both on the surface: no route of the decks')
++                return t
++            back, on, whole = far(place, npc.pos), far(npc.pos, gate), far(place, gate)
++            return None not in (back, on, whole) and back > 3.0 and back + on <= whole * 1.15 + 2.0
++        except Exception:
++            errors.report("the Hollow: a captive's way out", who=npc.id)
++            return False
++
+     def _go_for(self, npc, ctx, goal):
+         """On her way to goal (the plan's door or the gate): leg by leg through a v2 hive's decks, else a plain walk."""
+         H = _H(ctx)
+@@ -4158,8 +4235,9 @@ class HollowEscape(AtDoor, A.Escape):
+                 _plan_shut(npc, ctx, self.kw.get("plan"), _gate_goal(ctx, npc))
+         super().stop(npc, ctx)
+ 
+-    def _plan_started(self, npc, ctx):
+-        """She goes first (or with them): the plan's leader if nobody went before her, and the words of it."""
++    def _plan_started(self, npc, ctx, words=True):
++        """She goes first (or with them): the plan's leader if nobody went before her, and the words of it (not when she is
++        under way already, their door behind her)."""
+         H = _H(ctx)
+         if H is None:
+             return
+@@ -4168,27 +4246,14 @@ class HollowEscape(AtDoor, A.Escape):
+             SOC.started(H, _hive(H, npc), self.kw.get("plan"), npc.id, ctx.now())
+         except Exception:
+             errors.report("the Hollow: a plan begun", who=npc.id)
++        if not words:
++            return
+         cm = _cm(npc)
+         now = ctx.now()
+         if _can_say(cm, now, EVENT_GAP):
+             _say(H, npc, _line(H, "plan.go", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
+         _think(H, npc, "plan.go", now)
+ 
+-    def _saw_door(self, npc, ctx, door):
+-        """A door she found standing open (the gate's, one of theirs that gave to her): a door rumour she carries, by the
+-        door itself - true for as long as it lets anybody through."""
+-        H = _H(ctx)
+-        hive = _hive(H, npc) if H is not None else None
+-        if hive is None or door is None:
+-            return
+-        try:
+-            from . import social as SOC
+-            at = door_leaves(hive, ctx.world, *(int(v) for v in door))[0]
+-            deck = ROUTE.deck_of(hive, at) if int(hive.get("gen", 1) or 1) >= 2 else 1
+-            SOC.learn(H, hive, npc.id, "door", at=at, deck=deck, s=0.9, now=ctx.now())
+-        except Exception:
+-            errors.report("the Hollow: a door seen open", who=npc.id)
+-
+     def _saw_place(self, npc, ctx):
+         """The place their plan named, and nothing shut there: what they went by was true."""
+         H = _H(ctx)
+@@ -4224,19 +4289,8 @@ class HollowEscape(AtDoor, A.Escape):
+             npc.anim = "look_around"
+         elif self._work(npc, ctx, door, dt):
+             return "run" if self._through(npc, ctx) else "done"
+-        if not self.said and self.ct > 0.5:
+-            self.said = True
+-            if door is not None and self.slack:
+-                H, cm, now = _H(ctx), _cm(npc), ctx.now()
+-                if H is not None and _can_say(cm, now, EVENT_GAP):
+-                    _say(H, npc, _line(H, "plan.push", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
+-            elif door is not None:
+-                ctx.shout(npc, random.choice(("It won't open! There's no handle - nothing!", "Open! OPEN! Why won't it open?!",
+-                                              "It's sealed - it only opens for them!", "Somebody - the door won't open!")), "help")
+-            else:
+-                ctx.say(npc, random.choice(("There's no way through... there has to be a way out!", "Which way? Which way is out?",
+-                                            "Walls. Bone and walls. Where's the way out?")))
+-        if self.ct > (self.FORCE_MAX if door is not None and self.slack else 3.5):
++        self._words(npc, ctx, door)
++        if self._long_enough(door):
+             self.tried = True
+             _door_held(npc, ctx, door, self.kw.get("plan"))
+             return "done"
+@@ -4246,21 +4300,26 @@ class HollowEscape(AtDoor, A.Escape):
+ @A.register
+ class HollowStayWith(AtDoor, A.Action):
+     """With the one who went first - the leader of their plan, or another captive making her escape: after her on her own
+-    feet, running while she runs, close beside her when she stops; at a door shut to them she is at it with her, her fists
+-    beside hers, or her weight.  She loses her (nobody is ever set down beside anybody) when the way between them is shut
+-    or she is too far off, and then goes her own way."""
++    feet, along the way she has seen her go, running while she runs, close beside her when she stops; at a door shut to them
++    she is at it with her, her fists beside hers, or her weight - and at one that has shut between them, by herself.  She
++    loses her (nobody is ever set down beside anybody) when there is no way after her or she is too far off, and then goes
++    her own way."""
+     name = "hollow_stay_with"
+     label = "keeping with her"
+     group = "safety"
+ 
+     def start(self, npc, ctx):
+-        if _held(npc) or self._other(npc, ctx) is None:
++        o = None if _held(npc) else self._other(npc, ctx)
++        if o is None:
+             return False
+-        self.repath = 0.0
++        self.trail = [_cell(o.pos)]                           # (the way the other goes, cell by cell, from where she is now)
++        self.along = False                                    # (she is on it - else on her way to where it begins)
++        self.cell = None                                      # (hers when she last looked for it)
+         self.nowhere = 0                                      # (ways looked for that took her nowhere, one after another)
+-        self.from_ = None                                     # (where she stood when the way she is on was looked for)
+-        self.wait = False
++        self.from_ = None                                     # (where she stood when the bit of the way she is on began)
++        self.wait = 0.0
+         self.door = None
++        self.alone = False                                    # (at a door that has shut between them)
+         self.up = False
+         self.ct = 0.0
+         return True
+@@ -4281,72 +4340,151 @@ class HollowStayWith(AtDoor, A.Action):
+     def step(self, npc, ctx, dt):
+         self.t += dt
+         o = None if _held(npc) else self._other(npc, ctx)
+-        if o is None or self.t > float(self.kw.get("until") or 40.0):
++        if o is None or self.t > float(self.kw.get("until") or STAY_S):
+             return "done"
+         d = math.dist(o.pos, npc.pos)
+         if d > STAY_LOST:
+             return "fail"
+         npc.look = ("ent", o.id)
++        at = _cell(o.pos)
++        if at != self.trail[-1]:
++            self.trail.append(at)
++            del self.trail[:-TRAIL_MAX]
+         r = self._at_door(npc, ctx, dt, o)
+         if r is not None:
+             return r
+         going = _on_way(self)
+         if d <= STAY_R + (0.0 if going else 0.8) and abs(o.pos[1] - npc.pos[1]) <= 1.6:
+             _halt(self)
++            k = self._upon(npc)
++            self.trail = self.trail[k:] if k is not None else [at]    # (what is left of it lies between them)
+             self.nowhere = 0
+-            self.wait = False
+-            npc.vel[0] = npc.vel[2] = 0.0
+-            npc.anim = "idle"
+-            return "run"
+-        self.repath -= dt
+-        if self.repath <= 0 or not (going or self.wait):
+-            self.repath = 1.5
+-            self.from_ = list(npc.pos)
+-            self.wait = False
+-            hurry = d > 4.0 or math.hypot(o.vel[0], o.vel[2]) > 1.8
+-            if not self.go_short(npc, ctx, _cell(o.pos), near=2.0, run=hurry, max_nodes=3000, who=ROUTE.CAPTIVE):
++            self.wait = 0.0
++            return self._stand(npc)
++        if self.wait > 0.0:                                   # (she looks after her a moment before she tries again)
++            self.wait -= dt
++            return self._stand(npc)
++        hurry = d > 4.0 or math.hypot(o.vel[0], o.vel[2]) > 1.8
++        r = self.move(npc, ctx, dt) if going else "arrived"
++        if r == "moving":
++            c = _cell(npc.pos)
++            if c != self.cell:
++                self.cell = c
++                if self._upon(npc) if not self.along else self._nearly(ctx):
++                    self._on(npc, ctx, hurry)                 # (come upon the way she went, or near the end of a bit of it: on)
++        elif r == "arrived" and (not going or math.dist(self.from_, npc.pos) >= 0.7
++                                 or (not self.along and self._upon(npc) is not None)):
++            self.nowhere = 0 if going else self.nowhere
++            if not self._on(npc, ctx, hurry):
+                 self._lost_way()
+-        r = "arrived" if self.wait else self.move(npc, ctx, dt)      # (a leg's end she stands at already: on to the next)
+-        if r in ("stuck", "door", "capsule") or (r == "arrived" and not self.wait and self.from_ is not None
+-                                                 and math.dist(self.from_, npc.pos) < 0.7):
++        elif r == "door":
++            self._go_at(npc, ctx, self._door(npc, ctx))       # (slack, on the way to where she saw her: hers to force)
++        else:
+             self._lost_way()                                  # (as near as the way goes, or none at all)
+-        elif r == "arrived" and not self.wait:
+-            self.nowhere = 0                                  # (where she was a moment ago: on after her)
+-        npc.anim = ("run" if self.run else "walk") if self.mover is not None else "idle"
+-        if self.mover is None:
+-            npc.vel[0] = npc.vel[2] = 0.0
+-        return "fail" if self.nowhere >= STAY_TRIES else "run"
++        if self.nowhere >= STAY_TRIES:
++            return "fail"
++        if self.mover is None and self.door is None:
++            return self._stand(npc)
++        npc.anim = "run" if self.run else "walk"
++        return "run"
++
++    def _stand(self, npc):
++        npc.vel[0] = npc.vel[2] = 0.0
++        npc.anim = "idle"
++        return "run"
+ 
+     def _lost_way(self):
+         self.nowhere += 1
+-        self.wait = True                                      # (she stands and looks after her a moment before she tries again)
+-        self.repath = 1.0
++        self.wait = 1.0
+         _halt(self)
+ 
++    def _upon(self, npc):
++        """The last cell of the way the other went that she stands by (its place in self.trail), or None."""
++        x, y, z = npc.pos
++        return next((k for k in range(len(self.trail) - 1, -1, -1) if abs(self.trail[k][0] + 0.5 - x) <= 1.3
++                     and abs(self.trail[k][2] + 0.5 - z) <= 1.3 and abs(self.trail[k][1] - y) <= 1.1), None)
++
++    def _nearly(self, ctx):
++        """Is she near the end of the bit she is on, the other gone on from there?  (The next one is looked for while she
++        still walks: she does not stop at every few steps.)"""
++        m = self.mover
++        return m is not None and self.search is None and len(m.path) - m.i <= 3 and self.goal != self.trail[-1]
++
++    def _on(self, npc, ctx, hurry):
++        """The next bit of her way: along the way the other went, once she is by it - she has just seen her walk it -, a few
++        cells at a time; until then to where it begins, as the halls go.  Where a door of theirs has shut across it, up to
++        that.  False: no way."""
++        self.from_ = list(npc.pos)
++        k = self._upon(npc)
++        self.along = k is not None
++        if k is None:
++            return self.go_short(npc, ctx, self.trail[0], near=1.0, run=hurry, max_nodes=3000, who=ROUTE.CAPTIVE)
++        del self.trail[:k]
++        bit = self.trail[:TRAIL_STEP + 1]
++        w = ctx.world
++        H = _H(ctx)
++        hive = _hive(H, npc) if H is not None else None
++        for c in bit:
++            if _leaf_shut(w, c) and not way_open(w, door_leaves(hive, w, *c)):
++                self._go_at(npc, ctx, c)
++                return True
++        return self.go(npc, ctx, bit[-1], near=1.2 if len(bit) == len(self.trail) else 0.6, run=hurry, max_nodes=400)
++
++    def _go_at(self, npc, ctx, door):
++        """A door shut between them: up to it, by herself."""
++        _halt(self)
++        self.said = False
++        self.alone = door is not None
++        self.door = self._go_up(npc, ctx, door) if door is not None else None
++        if door is None:
++            self._lost_way()
++
+     def _at_door(self, npc, ctx, dt, o):
+         """The one she is with stands at a door that will not open: up to it beside her, her own fists on it too - and when
+-        the other gives it up, she knows as much of it as she does.  None: nothing of the kind."""
+-        her = getattr((getattr(ctx, "brains", None) or {}).get(o.id), "current", None)
+-        door = getattr(her, "door", None) if isinstance(her, HollowEscape) and her.phase == "door" else None
+-        if door is None:
+-            was, self.door = self.door, None
+-            if was is None:
+-                return None
+-            self.up = False
+-            H = _H(ctx)
+-            if self.ct < 1.5 or way_open(ctx.world, door_leaves(_hive(H, npc) if H is not None else None, ctx.world, *was)):
+-                return None                                   # (it gave - or she had hardly laid a hand on it: on with her)
+-            _door_held(npc, ctx, was, self.kw.get("plan"))
+-            return "done"
+-        if self.door is None:
+-            if math.hypot(door[0] + 0.5 - npc.pos[0], door[2] + 0.5 - npc.pos[2]) > 4.5 or abs(door[1] - npc.pos[1]) > 2.0:
+-                return None                                   # (not there yet: after her)
+-            _halt(self)
+-            self.door = self._go_up(npc, ctx, door)
+-        if not self._going_up(npc, ctx, dt):
+-            self._work(npc, ctx, self.door, dt)               # (it gives to one of them: the other is through it first)
++        the other gives it up, she knows as much of it as she does.  Or one has shut between them: at it by herself, until
++        it gives, or holds.  None: nothing of the kind."""
++        if not self.alone:
++            her = getattr((getattr(ctx, "brains", None) or {}).get(o.id), "current", None)
++            door = getattr(her, "door", None) if isinstance(her, HollowEscape) and her.phase == "door" else None
++            if door is None:
++                return self._left_door(npc, ctx, o) if self.door is not None else None
++            if self.door is None:
++                if math.hypot(door[0] + 0.5 - npc.pos[0], door[2] + 0.5 - npc.pos[2]) > 4.5 or abs(door[1] - npc.pos[1]) > 2.0:
++                    return None                               # (not there yet: after her)
++                _halt(self)
++                self.door = self._go_up(npc, ctx, door)
++        if self._going_up(npc, ctx, dt):
++            return "run"
++        gave = self._work(npc, ctx, self.door, dt)
++        if not self.alone:
++            return "run"                                      # (it gives to one of them: the other is through it first)
++        door = self.door
++        if gave:
++            if self.pushed:
++                self._saw_door(npc, ctx, door)
++            self.alone, self.door = False, None               # (through it, and on the way she went)
++            return "run"
++        self._words(npc, ctx, door)
++        if self._long_enough(door):
++            self.alone, self.door = False, None
++            _door_held(npc, ctx, door, self.kw.get("plan"))
++            return "fail"
+         return "run"
+ 
++    def _left_door(self, npc, ctx, o):
++        """The other is at their door no longer.  None: on after her."""
++        was, self.door, self.up = self.door, None, False
++        _halt(self)
++        H = _H(ctx)
++        if way_open(ctx.world, door_leaves(_hive(H, npc) if H is not None else None, ctx.world, *was)):
++            return None                                       # (it gave: on with her)
++        saw = ctx.now() - float(o.d.get("hollow_gate", -1e9) or -1e9) < 3.0
++        if self.ct < 1.5 and not saw:
++            return None                                       # (she had hardly laid a hand on it, and something else drew the
++            #                                                   other off: on with her)
++        _door_held(npc, ctx, was, self.kw.get("plan"))        # (it held under her own fists, or she saw her give it up)
++        return "done"
++
+ 
+ @A.register
+ class HollowFlee(ROUTE.LegWalk, A.Flee):
+diff --git a/sentient/hollow/social.py b/sentient/hollow/social.py
+index 8d573273..6152d1c4 100644
+--- a/sentient/hollow/social.py
++++ b/sentient/hollow/social.py
+@@ -55,11 +55,11 @@ A plan forms between two women with a tie of PLAN_TIE or more who both know the
+ when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window - low sap at a door in a
+ factory (it goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a member loose, a member
+ let out (within PLAN_OPEN_S of her release) - and then each loose member is offered the plan's escape, the others
+-following the one who went first while she is near.  The window stands as long as its cause lasts, or until the one who
+-went first is off her way (shut()).  Those who ran it and found it shut do not run it again for PLAN_AGAIN_S - unless a
+-better cause has come since (RANK: the sap, the power).  The plan dissolves when a member is moved off the deck (one who
+-is loose runs where she likes) or one who was out is caught again - a device, a pen, a cord -, and ends when they are
+-all out.
++following the one who went first while she is near - and, once with her, for as long as they keep up.  The window stands
++as long as its cause lasts, or until the one who went first is off her way (shut()).  Those who ran it and found it shut
++do not run it again for PLAN_AGAIN_S, by themselves or behind another - unless a better cause has come since (RANK: the
++sap, the power).  The plan dissolves when a member is moved off the deck (one who is loose runs where she likes) or one
++who was out is caught again - a device, a pen, a cord -, and ends when they are all out.
+ 
+     ensure(hive), soc_of(H, nid), social_of(kind), range_of(kind), tie(H, a, b, now)
+     learn(H, hive, nid, k, ...)       a rumour born (or refreshed) and known to her; knows(H, nid, k)
+@@ -68,7 +68,8 @@ all out.
+                                       whispers when a rumour passed, or None
+     loose_tick(H, n, hive, cm, fel, now, pen=None)   a loose or penned woman's ties with the women about her
+     comforted(H, a, b, now), on_enter(H, n, hive, dev), on_release(H, hive, nid, why, now)
+-    plan_for(H, hive, nid, now)       (goal cell, the one to follow or None, pid) when her plan's window is open for her
++    plan_for(H, hive, nid, now, beside=None)   (goal cell, the one to follow or None, pid) when her plan's window is
++                                      open for her (beside: the one she keeps with already)
+     started(H, hive, pid, nid, now)   she is on her way (the first of them leads)
+     shut(H, hive, nid, now, pid, at)  ... and the way was shut to her (a door that held; turned back from it again)
+     proved(H, hive, pid, nid, now)    ... or nothing was shut at the place it goes to; sap_out(hive): the doors go slack
+@@ -725,24 +726,24 @@ def _tried(p, nid, now):
+     return t is not None and now - t < PLAN_AGAIN_S
+ 
+ 
+-def _leads(H, p, now, nid=None):
++def _leads(H, p, now, nid=None, beside=None):
+     """Is the one who went first still on her way - in the world, loose, on her feet, the way not found shut - and, for
+-    nid, near enough to go with?"""
++    nid, near enough to go with (beside: the one she keeps with already: how far off she loses her is for her own walk)?"""
+     lead = p.get("lead")
+     o = _active(H).get(lead) if lead else None
+     if o is None or lead == nid or lead not in p.get("m", ()) or not _awake_npc(o) or o.d.get("ahold") \
+             or (o.d.get("taken") or {}).get("stage") != "loose" or _tried(p, lead, now):
+         return False
+-    if nid is None:
++    if nid is None or lead == beside:
+         return True
+     me = _active(H).get(nid)
+     return me is not None and abs(me.pos[1] - o.pos[1]) <= LEAD_DY and math.dist(me.pos, o.pos) <= LEAD_R
+ 
+ 
+-def plan_for(H, hive, nid, now):
++def plan_for(H, hive, nid, now, beside=None):
+     """(goal cell, the member to follow or None, pid) when a plan of hers has its window open and the way is still hers to
+-    try: with the one who went first while she is near and on her way, else by herself - but not again at once where she
+-    found it shut.  None otherwise."""
++    try: with the one who went first while she is near and on her way (beside: the one she keeps with already, up a flight
++    of stairs or not), else by herself - but not again at once where she found it shut.  None otherwise."""
+     if hive is None:
+         return None
+     sh = ensure(hive)
+@@ -752,10 +753,9 @@ def plan_for(H, hive, nid, now):
+         goal = (sh["rum"].get(p.get("rid")) or {}).get("at")
+         if goal is None:
+             continue
+-        lead = p.get("lead") if _leads(H, p, now, nid) else None
+-        if lead is None and _tried(p, nid, now):
+-            continue
+-        return list(goal), lead, pid
++        if _tried(p, nid, now):
++            continue                                       # (behind somebody else no more than by herself)
++        return list(goal), p.get("lead") if _leads(H, p, now, nid, beside) else None, pid
+     return None
+ 
+ 
+diff --git a/tests/test_hollow_captive_mind.py b/tests/test_hollow_captive_mind.py
+index 2ab51876..a4a74295 100644
+--- a/tests/test_hollow_captive_mind.py
++++ b/tests/test_hollow_captive_mind.py
+@@ -1082,11 +1082,11 @@ def sec_world(seed):
+             orig[name] = f
+ 
+             def timed(*a, _f=f, **k):
+-                t0 = time.perf_counter()
++                t0 = time.thread_time()                       # (what it costs, not how busy the machine is)
+                 try:
+                     return _f(*a, **k)
+                 finally:
+-                    cost["t"] += time.perf_counter() - t0
++                    cost["t"] += time.thread_time() - t0
+             setattr(CM, name, timed)
+         modes = {n.id: set() for n in held}
+         chose = {n.id: 0 for n in held}                 # her mind's choices: each new mode, and each one kept (re-chosen)
+diff --git a/tests/test_hollow_minds2.py b/tests/test_hollow_minds2.py
+index c1634b3d..a0a64533 100644
+--- a/tests/test_hollow_minds2.py
++++ b/tests/test_hollow_minds2.py
+@@ -1589,6 +1589,18 @@ def sec_plan_life(seed):
+         got = SOC.plan_for(H, hive, a.id, H.now()) is not None
+         check(got == want, "her own run finds the gate shut: a plan for %s is %s hers to run" %
+               ("the gate" if not want else "another door", "still" if want else "no longer"))
++    # a place they planned that is not the gate, only heard of - and nothing is shut there: seen for herself now, and on from it
++    sh["rum"][rid].update({"at": [520, 64, 490], "true": False})
++    p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
++    know = SOC.soc_of(H, a.id)["know"]
++    know[rid] = 0.4
++    a.pos, a.vel, near_it = [500.5, 64.0, 484.5], [0.0, 0.0, 0.0], [99.0]
++    ctx = Doing(H)
++    r = drive(H, a, CM.HollowEscape(mode="plan", goal=[520, 64, 490], plan="h1.p9"), ctx, 60.0,
++              each=lambda t: near_it.append(math.dist((a.pos[0], a.pos[2]), (520.5, 490.5))))
++    check(r[1] == "done" and min(near_it) < 1.6 and know[rid] == 0.9 and sh["rum"][rid]["true"] and {q for _, q in ctx.pounds} == {(500, 64, 469)},
++          "to the place they planned first (%.1f m), nothing shut there: what she had only heard she has seen (0.4 -> %.1f) - and on to the "
++          "gate" % (min(near_it), know[rid]))
+     sh["rum"][rid]["at"] = [500, 64, 469]
+     # no way there: nobody leads, and three such starts are enough
+     p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
+@@ -1635,7 +1647,7 @@ def sec_together(seed):
+     hive = H.hives["h1"]
+     gate_blocks(H, wide=2)
+     a = loose_in(H, "ta", 11, (500.5, 64.0, 484.5))
+-    b = loose_in(H, "tb", 12, (501.5, 64.0, 491.5))
++    b = loose_in(H, "tb", 12, (500.5, 64.0, 491.5))            # (right behind her: the same leaf is the nearest to both)
+     rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+     p = SOC.ensure(hive)["plans"]["h1.p8"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(),
+                                               "deck": 1, "open": H.now(), "lead": None, "loose": []}
+@@ -1718,6 +1730,49 @@ def sec_together(seed):
+             H.s.npcs.active.pop(a.id)
+         out[how] = (r0, act.step(b, ctx, 0.1), with_(target=a.id).start(b, ctx))
+     check(all(v == ("run", "done", False) for v in out.values()), "taken again, in a pen, down, gone: nobody to keep with (%s)" % out)
++    H = fresh_cm_world(seed)
++    gate_blocks(H)
++    a = loose_in(H, "cc", 15, (500.5, 64.0, 484.5))
++    b = loose_in(H, "cd", 16, (500.5, 64.0, 487.5))
++    act, off = with_(target=a.id, until=40.0), []
++    for z in (487.5 + CM.STAY_LOST - 3.0, 487.5 + CM.STAY_LOST + 3.0):
++        a.pos = [500.5, 64.0, z]
++        off.append(drive(H, b, act, Doing(H), 0.2)[1])
++        b.pos = [500.5, 64.0, 487.5]
++    check(off == ["run", "fail"], "too far off to keep up with: she has lost her (%.0f m: %s)" % (CM.STAY_LOST, off))
++    # a door shuts between them, the sap in its rams: her own fists on it, and it holds - she has lost her
++    H = fresh_cm_world(seed)
++    w = gate_blocks(H, wide=2)
++    hive = H.hives["h1"]
++    for x in range(480, 521):
++        for yy in range(64, 68):
++            w.set(x, yy, 480, 0 if x == 500 and yy < 66 else B.bid("stone"))
++    for yy in (64, 65):
++        w.set(500, yy, 480, B.bid("hollow_door"), 16 if yy == 65 else 0)       # (unlocked: the first is through it, it shuts behind her)
++    a = loose_in(H, "sa", 23, (500.5, 64.0, 483.5))
++    b = loose_in(H, "sb", 24, (500.5, 64.0, 489.5))
++    CM._cm(b)["hope"] = 0.6
++    ctx = Doing(H)
++    act, run = with_(target=a.id, until=60.0), CM.HollowEscape(mode="away")
++    ctx.brains[a.id].current = run
++    ok = run.start(a, ctx) and act.start(b, ctx)
++    locked, r, t = None, "run", 0.0
++    while r == "run" and t < 30.0:
++        t += 0.05
++        H.s.clock.t += 0.05
++        if ctx.brains[a.id].current is not None and run.step(a, ctx, 0.05) != "run":
++            ctx.brains[a.id].current = None
++        r = act.step(b, ctx, 0.05)
++        if locked is None and a.pos[2] < 478.4:
++            locked = t
++            for yy in (64, 65):
++                w.set(500, yy, 480, B.bid("hollow_door"), B.DOOR_LOCKED | (16 if yy == 65 else 0))
++    blows = {q for i, q in ctx.pounds if i == b.id}
++    said = [x for x in H.s.npcs.said if x[1] == b.id] + [x for x in getattr(ctx, "shouts", ()) if b.id in x]
++    check(ok and locked and r == "fail" and b.pos[2] > 480.9 and blows == {(500, 64, 480)} and CM._cm(b)["hope"] < 0.55 and not ctx.tele
++          and b.d.get("hollow_gate"), "a door of theirs shut and locked between them: up to it, her own fists on it, and it holds - she "
++          "has lost her, and knows whom it opens for (%s, %s, hope %.2f, %.1f s after it shut)"
++          % (r, sorted(blows), CM._cm(b)["hope"], t - (locked or 0.0)))
+     # another captive making her escape beside her, no plan of theirs: the timid keep with her, the bold go their own way -
+     # and the game's Follow, which sets people down, is put off inside the walls (but not the party's)
+     H = fresh_cm_world(seed)
+@@ -1756,6 +1811,21 @@ def sec_together(seed):
+     top = max(o[0] for o in offers(H, b, br) if o[1] is with_)
+     away = 0.95 + 0.8 * st["b"] + 0.4 * st["frantic"]
+     check(top >= away + CM.ESC_HOLD - 1e-9, "under way with her, that holds over the game's own away-escape (%.2f, %.2f)" % (top, away))
++    hive = H.hives["h1"]
++    H.s.npcs.is_night = lambda: True
++    rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
++    SOC.ensure(hive)["plans"]["h1.p6"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(), "deck": 1,
++                                          "open": H.now(), "lead": a.id, "loose": [a.id, b.id]}
++    st["b"], st["frantic"] = 0.95, 0.9
++    run = H.s.npcs.brains[a.id] = CMT.Brain(a)
++    run.current = CM.HollowEscape(mode="plan", goal=[500, 64, 469], plan="h1.p6")
++    b.mind.emotions["fear"] = 0.0
++    away, top = 0.95 + 0.8 * st["b"] + 0.4 * st["frantic"], {}
++    for how in ("before", "under way"):
++        br.current = with_(target=a.id, until=40.0, plan="h1.p6") if how == "under way" else None
++        top[how] = max([o[0] for o in offers(H, b, br) if o[1] is with_ and o[2].get("plan") == "h1.p6"] or [0.0])
++    check(0.0 < top["before"] < away + 0.25 and top["under way"] >= away + CM.ESC_HOLD - 1e-9, "one of their plan as well, at the end "
++          "of her nerves (%s against %.2f)" % ({k: round(v, 2) for k, v in top.items()}, away))
+     # let out of her device beside the one who has gone first: after her
+     H = fresh_cm_world(seed)
+     hive = H.hives["h1"]
+@@ -1889,7 +1959,13 @@ def sec_doors(seed):
+                 hop[0] = max(hop[0], math.dist((q[0][0], q[0][2]), (n.pos[0], n.pos[2])))
+                 hop[1] = max(hop[1], abs(q[0][1] - n.pos[1]))
+             q[0] = list(n.pos)
+-        r = drive(H, n, CM.HollowEscape(mode="away"), ctx, 240.0, each=each)
++        told, changed = [], RT.doors_changed
++        RT.doors_changed = lambda H_, hv: (told.append(hv["id"]), changed(H_, hv))
++        try:
++            r = drive(H, n, CM.HollowEscape(mode="away"), ctx, 240.0, each=each)
++        finally:
++            RT.doors_changed = changed
++        hop.append(len(told))
+         H.s.npcs.active.pop(nid, None)
+         gave = sorted(i for i, v in hive["doors"].items() if isinstance(v, dict) and v.get("forced"))
+         return n, ctx, r, hop, gave
+@@ -1897,7 +1973,7 @@ def sec_doors(seed):
+     leaves = {i: [w.get_meta(*c) for c in sap[i]["cells"]] for i in gave}
+     one = all(sum(1 for m in v if m & 4 and not m & B.DOOR_LOCKED) == 1 for v in leaves.values())
+     at_gate = math.dist((n.pos[0], n.pos[2]), (plan["gate"]["inside"][0], plan["gate"]["inside"][2])) < 3.0
+-    check(r[1] == "done" and at_gate and RT.deck_of(hive, n.pos) == 0 and len(gave) >= 2 and one and not ctx.tele
++    check(r[1] == "done" and at_gate and RT.deck_of(hive, n.pos) == 0 and len(gave) >= 2 and one and hop[2] == len(gave) and not ctx.tele
+           and hop[0] < 0.6 and hop[1] <= 0.75 and n.d.get("hollow_gate"), "a factory's sap run out: from a stand on deck 3 she climbs "
+           "to the gate in %.0f s, on foot (never more than %.2f m in 0.1 s), forcing the doors the sap held (%s - the leaf she is "
+           "at, and no other) - and the gate, which it never held, does not give" % (r[2], hop[0], ", ".join(gave)))
+@@ -1909,10 +1985,26 @@ def sec_doors(seed):
+           "they catch her again -, and she has said it aloud (%s; %s)" % (sorted(knew), forced_said[:1]))
+     n, ctx, r, hop, gave = climb("ub", False, 0.1)
+     n2, ctx2, r2, hop2, gave2 = climb("uc", False, 0.6)
+-    n3, ctx3, r3, hop3, gave3 = climb("ud", True, 0.1)
++    n3, ctx3, r3, hop3, gave3 = climb("ud", True, 0.6)
+     check(len(gave) >= 2 and RT.deck_of(hive, n.pos) == 0 and not gave2 and RT.deck_of(hive, n2.pos) >= 1 and ctx2.pounds
+-          and n2.d.get("hollow_gate"), "the line itself low, no word of the settle's yet: the same (%s); with sap in the lines they "
+-          "hold - she beats on the first and it stays shut (deck %d)" % (", ".join(gave), RT.deck_of(hive, n2.pos)))
++          and n2.d.get("hollow_gate") and gave3 == gave, "the line itself low, no word of the settle's yet: the same (%s), and by its "
++          "word alone, the line filling again (%s); with sap in the lines they hold - she beats on the first and it stays shut (deck %d)"
++          % (", ".join(gave), ", ".join(gave3), RT.deck_of(hive, n2.pos)))
++    # two of their doors side by side on a landing, and she has come to a stop between them: the one on her way, not the first at hand
++    twins = [(i, j) for i in sap for j in sap if i != j and sap[i]["deck"] == sap[j]["deck"]
++             and min(abs(p[0] - q[0]) + abs(p[2] - q[2]) for p in sap[i]["cells"] for q in sap[j]["cells"]) == 2]
++    w.b.clear()
++    at_it = {}
++    for i, j in twins:
++        p, q = min(((p, q) for p in sap[i]["cells"] for q in sap[j]["cells"]), key=lambda c: abs(c[0][0] - c[1][0]) + abs(c[0][2] - c[1][2]))
++        n = loose_in(H, "ue", 45, ((p[0] + q[0]) / 2 + 0.5, float(p[1]), (p[2] + q[2]) / 2 + 1.5))
++        n.d["taken"]["hive"] = hive["id"]
++        act = CM.HollowEscape(mode="away")
++        act.leg_cur = RT.Leg(tuple(p), 1.0, 60, "door", ("the landing", RT.DOOR_SEG + i))
++        at_it[i] = act._door(n, Doing(H))
++        H.s.npcs.active.pop(n.id, None)
++    check(len(twins) == 2 and all(list(c) in [list(x) for x in sap[i]["cells"]] for i, c in at_it.items()), "two of their doors side by side "
++          "on a landing, and she has stopped between them: she takes the one on her way (%s)" % at_it)
+     # how long it takes: her strength, what she has left - and whoever is at it with her
+     d = sap["door:1"]
+     row = sorted(tuple(c) for c in d["cells"])
+@@ -2013,13 +2105,59 @@ class Crowded(Doing):
+         return k
+ 
+ 
++def choosing(H, hive, ctx, ns, secs, round_s=5.0, each=None, dt=0.05):
++    """Each does what her own mind offers her most of all - her run, or keeping with the one who went first -, asked once a
++    second, and the hive's own round shuts and locks what they leave open with nobody by it (manager._doors_warden: every
++    round_s).  Until they have both tried the gate.  {nid: [what she began, in turn]}."""
++    door = B.bid("hollow_door")
++    w = H.s.world
++    did, cur, t, last = {n.id: [] for n in ns}, {}, 0.0, 0.0
++    while t < secs:
++        t += dt
++        H.s.clock.t += dt
++        ctx.tick()
++        if t - last >= round_s:
++            last = t
++            for d in hive["a"]["doors"]:
++                for c in d["cells"]:
++                    if d["role"] == "pen" or w.get(*c) != door or w.get_meta(*c) & B.DOOR_LOCKED and not w.get_meta(*c) & 4 \
++                            or any(abs(n.pos[1] - c[1]) < 2.0 and math.dist((n.pos[0], n.pos[2]), (c[0] + 0.5, c[2] + 0.5)) < 1.1 for n in ns):
++                        continue
++                    for y in (c[1], c[1] + 1):
++                        w.set(c[0], y, c[2], door, (w.get_meta(c[0], y, c[2]) & ~4) | B.DOOR_LOCKED)
++        for i, n in enumerate(ns):
++            act = cur.get(n.id)
++            if int((t + i * 0.3) / 1.0) != int((t + i * 0.3 - dt) / 1.0) or t <= dt:
++                top = next((o for o in offers(H, n, ctx.brains[n.id]) if o[1] in (CM.HollowEscape, CM.HollowStayWith)), None)
++                if top is not None and (act is None or type(act) is not top[1]) and not n.d.get("hollow_gate"):
++                    if act is not None:
++                        act.stop(n, ctx)
++                    act = top[1](**top[2])
++                    ctx.brains[n.id].current = cur[n.id] = act if act.start(n, ctx) else None
++                    did[n.id].append((act.name if cur[n.id] is not None else "no " + act.name, RT_deck(hive, n.pos)))
++                    act = cur[n.id]
++            if act is not None and act.step(n, ctx, dt) != "run":
++                act.stop(n, ctx)
++                ctx.brains[n.id].current = cur[n.id] = None
++        if each is not None:
++            each(t)
++        if all(n.d.get("hollow_gate") for n in ns) and not any(cur.values()):
++            break
++    return did, round(t)
++
++
++def RT_deck(hive, pos):
++    from sentient.hollow import route as RT
++    return RT.deck_of(hive, pos)
++
++
+ def sec_decks(seed):
+     """Up a factory's stairs on a route of many short legs (found in a real world: the one who followed stood on a landing
+     for good, planning her way anew every step, while the other climbed away)."""
+     print("-- M6: up a factory's decks - the one who keeps with her, and to someone from outside")
+     from sentient.hollow import route as RT
+     H, hive, plan = factory_hive(seed)
+-    sap = {d["id"] for d in plan["doors"] if d.get("sap")}
++    sap = {d["id"]: d for d in plan["doors"] if d.get("sap")}
+     stands = sorted(tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 3)
+     pairs = [(p, q) for p in stands for q in stands if 8.0 < math.dist(p, q) < 13.0]
+     got, tight = [], None
+@@ -2061,6 +2199,71 @@ def sec_decks(seed):
+               and r[6] < 0.6 and not r[7] and r[8] for r in got), "from deck 3 to the gate behind the one who went first: she never stands "
+           "about while the other gets away, is beside her at the gate, on foot, and knows as well as she that it holds (apart at first, "
+           "how it ended, decks, seconds stood still while 4 m off, farthest, apart at the gate, longest step, ...: %s)" % got)
++    # as their own minds have it: the sap run out (no word of it from the settle yet), a plan for the first door on their way,
++    # and the hive shutting the doors behind them - in its rounds, or at once, before the second is through
++    p, q = pairs[len(pairs) // 2]
++    ran = {}
++    for how, round_s in (("in its rounds", 5.0), ("at once", 0.0)):
++        H, hive, plan = factory_hive(seed)
++        hive["eco"]["line"]["sap"] = 0.05
++        H.s.npcs.is_night = lambda: True
++        ns = [loose_in(H, i, sd, (c[0] + 0.5, float(c[1]), c[2] + 0.5)) for i, sd, c in (("xa", 87, p), ("xb", 88, q))]
++        for n in ns:
++            n.d["taken"]["hive"] = hive["id"]
++            H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
++            CM._cm(n)["hope"] = 0.6
++        nd = RT.nearest_door(H, hive, ns[0].pos, RT.CAPTIVE)
++        at = list(sap[nd[1]]["cells"][0])
++        rid = SOC.learn(H, hive, "xa", "door", at=at, deck=3, s=0.9)
++        SOC._know(SOC.soc_of(H, "xb"), rid, 0.8, H.now())
++        SOC.ensure(hive)["plans"]["h9.p1"] = {"m": ["xa", "xb"], "rid": rid, "ready": 0.9, "trig": "sap", "t": H.now(), "deck": 3,
++                                              "open": H.now(), "lead": None, "loose": ["xa", "xb"]}
++        ctx = Crowded(H)
++        way = {n.id: [0.0, list(n.pos), 0.0, 0.0] for n in ns}
++
++        def each(t):
++            for n in ns:
++                v = way[n.id]
++                hop = math.dist(v[1], n.pos)
++                v[0], v[1], v[2] = v[0] + hop, list(n.pos), max(v[2], hop)
++            way["xb"][3] = max(way["xb"][3], math.dist(ns[0].pos, ns[1].pos))
++        did, took = choosing(H, hive, ctx, ns, 200.0, round_s, each=each)
++        ran[how] = {"did": did, "s": took, "decks": [RT.deck_of(hive, n.pos) for n in ns], "walked": [round(way[n.id][0]) for n in ns],
++                    "hop": round(max(way[n.id][2] for n in ns), 2), "far": round(way["xb"][3]), "tele": len(ctx.tele),
++                    "knows": sorted(sum(1 for i in SOC.soc_of(H, n.id)["know"] if SOC.ensure(hive)["rum"][i]["k"] == "door") for n in ns)}
++    one = ran["in its rounds"]
++    check(one["did"] == {"xa": [("hollow_escape", 3)], "xb": [("hollow_stay_with", 3)]} and one["decks"] == [0, 0] and not one["tele"]
++          and one["hop"] < 0.6 and one["walked"][1] < one["walked"][0] + math.dist(p, q) + 8.0 and one["far"] < math.dist(p, q) + 4.0,
++          "as their own minds have it, a plan and the sap run out: one goes, the other keeps with her in one go, from deck 3 to the gate - "
++          "no way round, nothing walked twice, the stairs between them or not (%s)" % one)
++    two = ran["at once"]
++    check(two["decks"] == [0, 0] and not two["tele"] and two["hop"] < 0.6 and two["did"]["xb"][0] == ("hollow_stay_with", 3)
++          and all(x[0] == "hollow_stay_with" or x[1] < 3 for x in two["did"]["xb"]) and min(two["knows"]) >= 2
++          and two["walked"][1] < two["walked"][0] + math.dist(p, q) + 12.0,
++          "every door shut again before the second is through: she forces each by herself, on the way the other went, and is at the gate "
++          "too - and knows them for doors that give (%s)" % two)
++    # their door behind her: straight on.  Before it: to it first
++    went = {}
++    for where, c in (("below it", p), ("above it", next(c for c in her["way"] if RT.deck_of(hive, c) == 1))):
++        H, hive, plan = factory_hive(seed)
++        hive["doors"] = {i: {"slack": True} for i in sap}
++        RT.doors_changed(H, hive)
++        n = loose_in(H, "xc", 89, (c[0] + (0.5 if where == "below it" else 0.0), float(c[1]), c[2] + (0.5 if where == "below it" else 0.0)))
++        n.d["taken"]["hive"] = hive["id"]
++        CM._cm(n)["hope"] = 0.6
++        rid = SOC.learn(H, hive, n.id, "door", at=at, deck=3, s=0.9)
++        pl = SOC.ensure(hive)["plans"]["h9.p1"] = {"m": [n.id, "xz"], "rid": rid, "ready": 0.9, "trig": "sap", "t": H.now(), "deck": 3,
++                                                   "open": H.now(), "lead": None, "loose": [n.id]}
++        ctx = Doing(H)
++        act = CM.HollowEscape(mode="plan", goal=at, plan="h9.p1")
++        ok = act.start(n, ctx)
++        goes_to = act.label
++        low = [n.pos[1]]
++        r = drive(H, n, act, ctx, 120.0, each=lambda t: low.append(n.pos[1])) if ok else None
++        went[where] = (goes_to, r and r[1], RT.deck_of(hive, n.pos), round(min(low) - low[0], 1), pl["lead"] == n.id)
++    check(went == {"below it": ("running for the door they planned", "done", 0, 0.0, True),
++                   "above it": ("running for the gate", "done", 0, went["above it"][3], True)} and went["above it"][3] > -1.0,
++          "the door they planned behind her already, she does not go back down to it: straight on for the gate (%s)" % went)
+     # beside her she stands, and does not shuffle after her every step: the way she came by is behind her
+     H, hive, plan = factory_hive(seed)
+     hive["doors"] = {i: {"slack": True} for i in sap}
+@@ -2079,14 +2282,15 @@ def sec_decks(seed):
+         H.s.clock.t += 0.05
+         act.step(b, ctx, 0.05)
+         by_legs = by_legs or getattr(act, "leg_cur", None) is not None
+-    stood, d1 = list(b.pos), math.dist(a.pos, b.pos)
++    stood, d1, still = list(b.pos), math.dist(a.pos, b.pos), not CM._on_way(act)
+     k = 3.1 / max(d1, 0.1)
+     a.pos = [b.pos[0] + (a.pos[0] - b.pos[0]) * k, a.pos[1], b.pos[2] + (a.pos[2] - b.pos[2]) * k]
+     for _ in range(60):
+         H.s.clock.t += 0.05
+         act.step(b, ctx, 0.05)
+-    check(by_legs and d0 > 4.0 and d1 <= CM.STAY_R + 0.1 and math.dist(stood, b.pos) < 0.05, "beside her she stands, and does not shuffle "
+-          "after her every step (%.1f m -> %.1f m; the other half a step on, she has moved %.2f m)" % (d0, d1, math.dist(stood, b.pos)))
++    check(by_legs and still and d0 > 4.0 and d1 <= CM.STAY_R + 0.1 and math.dist(stood, b.pos) < 0.05, "beside her she stands, the rest "
++          "of the way she came by given up, and does not shuffle after her every step (%.1f m -> %.1f m; the other half a step on, she "
++          "has moved %.2f m)" % (d0, d1, math.dist(stood, b.pos)))
+     # to someone from outside, up on another deck, from just such a place
+     H, hive, plan = factory_hive(seed)
+     hive["doors"] = {i: {"slack": True} for i in sap}
+@@ -2206,6 +2410,34 @@ def sec_open_pen(seed):
+         offers(H, c)
+         check(c.d["taken"]["stage"] == "loose" and "pen" not in c.d["taken"], "... and nobody stays penned by a pen that is no more")
+         TEXTS.extend(harvest_texts(H))
++    # at its bars her feet are past the last of its floor's cells (the pane stands in the middle of the next): she is in it all the same
++    H = fresh_cm_world(seed)
++    hive = H.hives["h1"]
++    w = gate_blocks(H)
++    pen = hive["pens"][0]
++    pen.update({"cells": [[519 + i, 64, 519 + j] for i in range(3) for j in range(3)], "door": [520, 64, 518],
++                "outside": [520, 64, 517], "inside": [520, 64, 519]})
++    for x in range(518, 523):
++        for z in range(518, 523):
++            if x in (518, 522) or z in (518, 522):
++                for y in range(64, 67):
++                    w.set(x, y, z, B.bid("hollow_bars"))
++    for y in (64, 65):
++        w.set(520, y, 518, door, B.DOOR_LOCKED | (16 if y == 65 else 0))
++    at_bars = {}
++    for who, stage, pos, push in (("inside", "pen", (521.5, 64.0, 520.5), 2.0), ("outside", "loose", (523.5, 64.0, 520.5), -2.0)):
++        n = loose_in(H, "ba" + who, 64, pos, stage=stage)
++        if stage == "pen":
++            n.d["taken"]["pen"] = pen["id"]
++            pen["occ"].append(n.id)
++        for _ in range(40):
++            n.pos = list(CM.A.nav.move_entity(w, n.pos, [push, 0.0, 0.0], 0.05)[0])
++        off = {o[1].__name__ for o in offers(H, n)}
++        at_bars[who] = (round(n.pos[0], 2), H.pen_at(hive, n.pos) is None, "HollowEscape" in off, "HollowPace" in off, n.d["taken"]["stage"])
++    check(at_bars["inside"][1:] == (True, False, True, "pen") and at_bars["outside"][1:] == (True, True, False, "loose")
++          and 522.0 < at_bars["inside"][0] < 522.3 and 522.7 < at_bars["outside"][0] < 523.0, "pressed to the bars she is in her pen "
++          "still, a hand's breadth past its floor - and one outside at the same bars is loose (x, off the floor's cells, offered the run, "
++          "paces, on record: %s)" % at_bars)
+     check(got == {"shut": (False, True, False), "gone": (True, False, True), "unlocked": (True, False, True), "open": (True, False, True),
+                   "kept": (False, True, False), "walled": (False, True, False)}, "shut in it she paces; its door fallen, unlocked or "
+           "open she goes for the way out - not with one of theirs in the doorway, nor where the opening is walled up (runs, paces, "
+@@ -2479,13 +2711,13 @@ def sec_cost(seed):
+         for j, (n, dv) in enumerate(women):
+             ah = n.d["ahold"]
+             rt = H.devices._rt(n, H.now())
+-            t0 = time.perf_counter()
++            t0 = time.thread_time()                           # (what it costs, not how busy the machine is)
+             if (i + j) % 2 == 0:
+                 CM.step(H, n, ah, rt, 0.1)
+                 CM.face(H, n, ah, rt)
+             if (i + j) % 20 == 0:
+                 CM.tick(H, n, hive, dv, k_of[dv["id"]], ah, rt, 1.0, H.now(), [])
+-            t_mind += time.perf_counter() - t0
++            t_mind += time.thread_time() - t0
+         if i % 20 == 0:
+             AMB.update(H, hive, H.now())
+             SOC.bg(H, hive, 1.0, H.now())

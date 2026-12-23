@@ -1,0 +1,7 @@
+sentient/hollow/kspec/thorn.py
+sentient/hollow/dev_thorn.py
+sentient/hollow/klines/thorn.py
+tests/kinds/thorn.py
+web/js/hollow/kind_thorn.js
+web/js/hollow/pose_thorn.js
+docs/hollow-kinds/thorn.md

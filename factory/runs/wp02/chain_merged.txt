@@ -1,0 +1,7 @@
+wp02 test_hollow_registry rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012902_12193_test_hollow_registry.log
+wp02 test_hollow_panel_math rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012903_12213_test_hollow_panel_math.log
+wp02 test_hollow_words rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012905_12239_test_hollow_words.log
+wp02 test_hive_v1_pin rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012909_12273_test_hive_v1_pin.log
+wp02 test_hollow_route rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012911_12302_test_hollow_route.log
+wp02 test_hollow_site2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012913_12320_test_hollow_site2.log
+DONE

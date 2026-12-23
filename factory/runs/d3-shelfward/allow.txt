@@ -1,0 +1,7 @@
+sentient/hollow/kspec/shelfward.py
+sentient/hollow/dev_shelfward.py
+sentient/hollow/klines/shelfward.py
+tests/kinds/shelfward.py
+web/js/hollow/kind_shelfward.js
+web/js/hollow/pose_shelfward.js
+docs/hollow-kinds/shelfward.md

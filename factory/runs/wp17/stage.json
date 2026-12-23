@@ -1,0 +1,54 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp17",
+   "title": "WP-17 Background simulation (ECON, I-C)",
+   "base_sha": "818aa45",
+   "verify": "full",
+   "extra": "Containers here restart about every 75 minutes and kill running agents (the disk survives): commit each working step at once (signed), keep runs/wp17/report.md current as you go. WP-05 (economy core) is merged into factory: sentient/hollow/economy.py (the ledger, settle in closed form for any dtc, levels_msg, the care reserve, tags), beat2.py (run in ECONOMY 2.4's order; background is called only through background.py's module functions - you replace WP-05's stub there), tests/hollowstand.py (the stand-in Hollow and a v2 hive from tests/data/plan_meta_small.json) and tests/hivetwin.py (the twin harness). Read their docstrings and runs/wp05/report.md (deviations) first. Generator v2 (factory-gen: hive_gen2.build_hive2, route.py) is not yet in factory (MG1 waits on WP-02's repair): build the large stand-in hive for the B-cost target from what tests/hollowstand.py gives you (scale its plan meta) and record in report.md how the cost target is to be re-measured on a real large v2 hive after MG1. Emergence matters (the owner: 'ALL BEHAVIORS MUST BE EMERGENT ... SENTIENT MEANS SENTIENT'): a far or remote hive must run the SAME rules in closed form, so a hive the player returns to has lived its days - its stocks, wear, the women's needs and moves - not a frozen or faked state; prove equivalence (near vs far vs remote over a game day) numerically. Every content boundary holds (decisions.md): a far hive never neglects care (the reserve and care-first apply in the closed form), adults only."
+  }
+ },
+ "id": "wp17",
+ "run": "wf_dcb70bd0-bcc",
+ "started": "2026-12-18T02:55:19.462Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "aa6e71162c5fd798e",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "ade6bd3b3eb5b2b51",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a90e7ff63734749ed",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp17",
+ "head": "d0ab93f4f285835aac4394d33bbd6d4fe6d9c28c",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

@@ -17,7 +17,7 @@
    "kind": "minor",
    "problem": "The looks are proved only on devices of one place (extends the first verdict's finding 3; plan 4.2: a rule's test goes red without it). Every looks check in test_hollow_framework2 uses a frame, a cradle or a berth, so the place index - whose look is written, cleared, published - can be wrong with both suites green. Factory devices hold up to 16 women. The code itself is right today.",
    "evidence": "attack/mut_rv2.py (in-memory mutations; framework2 and the whole registry suite per mutation, time budgets left out; log 090451_8731), all missed: _leftovers clears place 0 instead of the freed one; state() fills every place from place 0's woman; the first touch, put, put_record and the re-occupation of a lost place each write place 0; a short looks list is never grown; the first touch and the re-occupation push nothing. The code is right: probes/pc_multislot.py, 70 checks on the wheel's 3 places and a stand-in's 6, 0 bad (log 085611_18177).",
-   "fix": "tests/test_hollow_framework2.py: looks_places in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/3_tests_framework2.patch (the wheel's 3 places and a stand-in's 6, a different woman in each; every way in, every way out of a middle place). Its run against those nine mutations was still queued when this was written. "
+   "fix": "tests/test_hollow_framework2.py: looks_places in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/3_tests_framework2.patch (the wheel's 3 places and a stand-in's 6, a different woman in each; every way in, every way out of a middle place). Tried: all nine mutations turn it red (attack/mut_rv3.py), and it is green on 40 seeds. "
   },
   {
    "kind": "minor",
@@ -94,7 +94,7 @@
   },
   {
    "name": "the proposals on scratch copies",
-   "result": "framework2, devices and saves rc 0 with 1 + 3 + 4; framework2 and saves rc 0 with 2"
+   "result": "with 1 + 3 + 4: framework2, devices and saves rc 0, mut_rv3 14 of 14 caught, lost_guard 16 of 16 sections run; with 2: framework2 and saves rc 0"
   }
  ],
  "notes": "Verified on factory 3756b6c, still its tip at the end. Nothing was fixed or committed: the patches are proposals in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/ (all.patch is 1 + 3 + 4), each tried on a scratch copy. Full text: runs/wp13/postverdict.md; probes and chains: out/wp13-rv/r2/; logs: runs/wp13-rv/logs/. For the coordinator: (1) chunk.py still has no owner and no branch carries the hand-off: until it lands no browser gets a look or a seat from the server. (2) manager.py (WP-14's): grow_device runs index_hive before it adds the bud's consoles, and _restore_step heals a far hive's missing consoles after index_hive ran, so those consoles lead nowhere until the next load (attack/grow_console.py); not reachable today, but it will be with the first Throatway or Censer: index after the consoles in both. (3) A load still ends, as v1's did, on a device record without id or a, an occ entry that is a list or a dict, or an index 'taken' that is no dict: index_hive and _heal in restore() have no try of their own. (4) The time budgets in test_hollow_registry, economy, panel_math, factory_client, background and cantor2 go red on a busy machine with nothing wrong, in the pinned lanes too; read their FAIL lines, or rerun when the load is below 4. (5) A released woman keeps sm['hl']: taken again in other clothes and put out of the world, she shows the old look until her first touch."

@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "nopreg",
+   "title": "NOPREG The Hollow never takes a pregnant woman (coordinator package)",
+   "notes": true
+  }
+ },
+ "id": "nopreg",
+ "run": "wf_8242246f-16e",
+ "started": "2026-12-23T08:54:54.906Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a95ea0d8f5e8ffa33",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/nopreg",
+ "head": "8844bb80405a5d8a4b0032e12bbecd21ad1b9a78",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

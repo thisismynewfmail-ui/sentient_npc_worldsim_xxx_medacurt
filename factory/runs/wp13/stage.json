@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "post_reverify.js",
+  "base": "factory",
+  "item": {
+   "id": "wp13",
+   "title": "WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)",
+   "branch": "fp/wp13",
+   "merge": "f5c259a",
+   "focus": true
+  }
+ },
+ "id": "wp13",
+ "run": "wf_fd1e04b9-835",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "fix",
+ "have": {
+  "rv": "FAIL"
+ },
+ "agents": [
+  [
+   "re-verify",
+   null,
+   "a71029b393b2f59f0",
+   "done",
+   "FAIL"
+  ]
+ ],
+ "post": true,
+ "branch": "fp/wp13",
+ "head": "2aecf38d2092d0b1a0e0672b1f49c71be2a49fcb",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}

@@ -26,7 +26,7 @@
     (`med.calls`) reads as the sum of its numbers. U-E compares with the kind's own `eco_units` where it has one (calm factor). A `pins` lock is answered by a grid that `panel_math.pins_ok` accepts. The panel stand-in sends `hdev_find` (patch: `F/farm/d3-tally/runner_find.patch.py`), or verbs of find rows are "offered in no state".
     `do_chore` does the common service as chores.py does. `--world` is named in the head and missing in the parser: 14 finished kinds wait for it.
 
-## 12:25 UTC, from the handbook's economy author (measured at eaddeb0; proofs in runs/devkit/scratch/economy/, run like its demo)
+## 12:18 UTC, from the handbook's economy author (measured at eaddeb0; proofs in runs/devkit/scratch/economy/, run like its demo)
 A. **`rates()` reads the rate of a whole machine too low** (tests/test_hollow_kind.py:1620, 1639): it looks for row x places even where `eco_units` answers 1, never finds it and then averages 38 h with the handovers in them. That alone makes the Yoke red (-8.9 %) and Galvanic's heat (-2.2 %); given row x 1 both are green
    (`FIXRATES=1 v_ue_kinds.py yoke`, `v_whole_rate.py`). Ask the kind's own `eco_units` for the number of units and look for row x that number.
 B. **An eat is always judged x places** (`what_it_eats` :1783, `it_drinks` :1845), also where `eco_units` is 1: Galvanic's salt and water are red only for this. Same cure.

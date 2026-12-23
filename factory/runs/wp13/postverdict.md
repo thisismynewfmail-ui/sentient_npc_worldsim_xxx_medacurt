@@ -118,7 +118,7 @@ too, where 4 is already in.
   nothing.
 * The code is right today (70 checks, 0 bad, above); factory devices hold up to 16 women.
 * Fix: `looks_places` in `fix/3_tests_framework2.patch`: the wheel's three places and a stand-in's six, a different woman in
-  each, every way in and every way out of a middle place. Its run against those nine mutations was still queued when this was written.
+  each, every way in and every way out of a middle place. Tried: all nine mutations turn it red (attack/mut_rv3.py), and it is green on 40 seeds.
 
 ### 4. MINOR - the repair took the guard off the registry suite's R-1/R-2/R-10 section
 * 2aecf38 put `gallery_rested` between `@guarded` and `def r1_r2_r10()` (tests/test_hollow_registry.py:838-878):

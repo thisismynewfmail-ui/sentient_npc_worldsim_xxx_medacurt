@@ -1,0 +1,6 @@
+# WP-10 Part library, materials, shaders (plan.md section 1, WP-10 "Files")
+web/js/hollow/biomech.js
+web/js/hollow/bmat.js
+web/js/textures.js
+tests/test_hollow_biomech.py
+tests/test_hollow_shaders.py

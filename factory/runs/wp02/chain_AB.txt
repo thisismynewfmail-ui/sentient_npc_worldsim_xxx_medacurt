@@ -1,0 +1,5 @@
+# PYTHONHASHSEED=1 tests/test_hollow_aliens.py 4242
+wp02 test_hollow_aliens rc=0 355s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/033104_4588_test_hollow_aliens.log
+# PYTHONHASHSEED=2 tests/test_hollow_aliens.py 4242
+wp02 test_hollow_aliens rc=0 401s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/033659_7385_test_hollow_aliens.log
+DONE

@@ -1,0 +1,3 @@
+wp02 test_hollow_lines rc=0 211s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/011342_7270_test_hollow_lines.log
+wp02 test_hollow_safety rc=0 201s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/011713_8123_test_hollow_safety.log
+wp02 test_hollow_work_devices rc=143 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012034_9150_test_hollow_work_devices.log

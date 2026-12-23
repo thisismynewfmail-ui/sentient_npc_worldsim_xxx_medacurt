@@ -1,0 +1,2 @@
+wp08-v test_display_stand rc=1 540s fails=11 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/013406_14179_test_display_stand.log
+DONE

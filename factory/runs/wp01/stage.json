@@ -1,0 +1,32 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp01",
+   "title": "WP-01 Design amendments, the committed design set, and the words suite (DOC, I-A)",
+   "base_sha": "2ace123",
+   "verify": "light",
+   "extra": "The design set lives under docs/factory-design/ (update it there, never a second copy). Include the latest decisions.md from the scratch design folder (its end carries the coordinator decisions and the WP-08 ownership amendment). The words suite must scan the committed docs too and pass."
+  }
+ },
+ "id": "wp01",
+ "run": "wf_2514bb01-99f",
+ "started": "2026-12-15T06:45:33.496Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a441faca6e8878812",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp01",
+ "head": "5e0ca7ace6f43f7d18984208e92d22ab6942c4fe",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
