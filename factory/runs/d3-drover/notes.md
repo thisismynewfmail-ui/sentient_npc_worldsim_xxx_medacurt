@@ -12,3 +12,6 @@
 - [ ] model, pose, pictures read (review.md)
 - [ ] docs page
 - [ ] live=True, all gates, owncheck, report.md, doc_delta.md, needs.md, builder_report.json
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).

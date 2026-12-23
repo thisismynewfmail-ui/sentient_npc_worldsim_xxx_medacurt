@@ -30,7 +30,8 @@ registerPose('drover', {
     // her right wrist goes a little before her, up toward the cord, and gives with every step
     p.shRX = 0.35 + 0.05 * w; p.shRZ = 0.2; p.elR = 0.62 + 0.06 * w;
     if (sup > 0) {                                                 // the padded bar: both forearms on it, her weight half on them
-      p.shLX += (0.92 - p.shLX) * sup; p.shRX += (0.92 - p.shRX) * sup; p.elL += (0.98 - p.elL) * sup; p.elR += (0.98 - p.elR) * sup;
+const tall = c01((18.8 - C.px(1)) * 0.5), up = 0.92 - 0.32 * tall, el = 0.98 + 0.22 * tall;        // (the bar hangs at one height: over 1.7 m her elbows go down to it)
+      p.shLX += (up - p.shLX) * sup; p.shRX += (up - p.shRX) * sup; p.elL += (el - p.elL) * sup; p.elR += (el - p.elR) * sup;
       p.shLZ += (-0.1 - p.shLZ) * sup; p.shRZ += (0.1 - p.shRZ) * sup;
     }
     if (C.md.talk) p.headY = (p.headY || 0) + 0.5 * C.side;          // over her shoulder to the one behind, or on to the one ahead

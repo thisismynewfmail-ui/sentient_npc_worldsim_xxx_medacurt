@@ -23,3 +23,6 @@
 - panel gate, "browser": `[(<align lock's verb>, 0, 'not offered')]` for every kind with an on-slot align lock, the handbook's demo too: the browser draws the lock usable at an EMPTY place while the server refuses it.
 - integration's entry rule `body.energy >= 0.4` is a body.* clause: always False out of the world, so a far hive's Cantor never chooses the Ring for anyone (first builder's finding).
 - The per-kind gate cannot prove a `free` that needs lock and pin first (it skips verbs already seen): proven by I-PREFIX and tests/kinds/drover.py.
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
