@@ -4041,8 +4041,8 @@ def _left_pen(H, hive, n, cm, now):
         sm.pop("pinned", None)
     w = n.d.get("hollow_where")
     n.mind.feel("hope", 0.3, None, "the cage stood open and I walked out", w, now)
-    n.mind.remember(now, "hollow", "The cage they kept me in stood open, and I walked out of it", None, _where(n), 0.3, 0.6,
-                    tags=["hollow", "escape", "pen"])
+    _remember(n.mind, n.d, now, "hollow", "The cage they kept me in stood open, and I walked out of it", None, _where(n), 0.3, 0.6,
+              tags=["hollow", "escape", "pen"])
     cm["hope"] = min(1.0, _hopev(cm) + 0.1)
     try:
         from . import social as SOC

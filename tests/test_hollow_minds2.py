@@ -2517,6 +2517,11 @@ def sec_open_pen(seed):
         rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
         SOC.ensure(hive)["plans"]["h1.p5"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": None, "t": H.now(), "deck": 1,
                                               "open": None, "lead": None, "loose": []}
+        for i in range(300):                                  # (her memory full of what matters to her)
+            a.mind.remember(H.now(), "life", "A thing of mine, number %d" % i, None, "home", 0.8, 1.0)
+            if len(a.mind.memories) >= a.mind.mem.CAP:
+                break
+        life = {m["id"] for m in a.mind.memories}
         ctx = Doing(H)
         act = CM.HollowEscape(mode="away")
         ctx.brains[a.id].current = act
@@ -2546,6 +2551,8 @@ def sec_open_pen(seed):
         offers(H, a)
         check(len([m for m in a.mind.memories if "pen" in (m.get("tags") or ())]) == 1 and a.d["taken"]["stage"] == "loose",
               "... once")
+        check(life <= {m["id"] for m in a.mind.memories}, "... and no memory of her own life gives way to it (%d of %d kept)"
+              % (len(life & {m["id"] for m in a.mind.memories}), len(life)))
         # (a pen the hive has no record of any more: out in the halls she is loose, whatever hers was called)
         c = loose_in(H, "oc", 63, (505.5, 64.0, 505.5), stage="pen")
         c.d["taken"]["pen"] = "h1:pen99"
