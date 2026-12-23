@@ -35,7 +35,10 @@ included -, a goal walk with movers, a ten-place ward), so every rule is exercis
      captives (held and penned), against its twin (WP-05's hivetwin) over the effect's full window - and again with
      a FAILED deck: no captive anywhere worse, never more held hours or women.  The thirst and hunger of the held in
      the world are read by their true peak from the feeding level (devices.FED_MAX) up and by how much they climbed
-     (needs_into): the moment a meal falls is not harm, needing more is - proved by a wheel freed under its walker;
+     (needs_into): the moment a meal falls is not harm, needing more is - proved by a wheel freed under its walker.
+     The hive's own answer (the Cantor deciding) is judged as audit F1(2) puts it (answer_worse): its hours, its women
+     held and its harms summed never above the twin's, a turn given to another woman allowed, but to nobody already
+     worse off than anyone in the twin hive - proved by three answers of the hive's own hand (answer_proof);
   S5 U-EXP (the exposure's honesty): a kind's tick for a game hour against what its exposure projected at the start,
      each component within 10 % (or 0.01): every live kind that declares components (the 14 none until WP-21b's
      tables), and two stand-ins proving the oracle - an honest drawer passes, a lying one is caught.
@@ -941,15 +944,22 @@ def twin_ready(H):
 NEEDS = ("thirst", "hunger")
 
 
-def needs_watched(H):
+def needs_watched(H, seed):
     """Every held woman in the world of a twin watched at every world step of its window (HS.run's own
     Devices.update_held): the true peak of her thirst and hunger, and how much each climbed - what she was made to
-    need, whatever she was fed.  {her id: {need: [peak, climb]}}, filled as the window runs."""
+    need, whatever she was fed.  {her id: {need: [peak, climb]}}, filled as the window runs.
+    What her step rolls (a stumble in the great wheel) is the luck of her place at that moment, the same in both twins
+    whatever else either of them has rolled: they differ by cause, never by luck."""
     real, seen = H.devices.update_held, {}
 
     def update_held(n, *a, **kw):
         v0 = {f: float(getattr(n.body, f)) for f in NEEDS}
-        out = real(n, *a, **kw)
+        ah, rolls = n.d.get("ahold") or {}, random.getstate()
+        random.seed("%s|%s|%s|%.3f" % (seed, ah.get("dev"), ah.get("slot"), H.now()))
+        try:
+            out = real(n, *a, **kw)
+        finally:
+            random.setstate(rolls)
         w = seen.setdefault(n.id, {f: [0.0, 0.0] for f in NEEDS})
         for f in NEEDS:
             v = float(getattr(n.body, f))
@@ -979,30 +989,92 @@ def needs_into(tr, seen):
 
 
 def twins(G, hid, lever, span, seed):
-    """hivetwin's whole comparison (HT.check: two copies of G, the same seed, one with the lever), her needs read by
-    needs_into.  [(who, field, base value, lever value)]: every way the lever's run is worse."""
-    out = []
+    """hivetwin's comparison (HT.check: two copies of G, the same seed, one with the lever), her needs read by
+    needs_into: (every captive's harm before the window, the twin's trace, the lever's)."""
+    out = [HT.harm(G, G.hives[hid])["people"]]
     for lv in (None, lever):
         T = HT.twin(G)
-        seen = needs_watched(T)
+        seen = needs_watched(T, seed)
         random.seed(seed)
         out.append(needs_into(HT.window(T, T.hives[hid], span, lever=lv), seen))
-    return HT.compare(out[0], out[1])
+    return out
+
+
+# the same turn tells on two women alike within a tenth (U-EXP's own margin): a sum over the hive may differ by as much
+# of what the window added when a turn goes to another
+SAME_TURN = 0.10
+
+
+def answer_worse(start, base, other, let_go=()):
+    """The hive's answer to a verb, judged as audit F1(2) puts it: over the window "neither the hive's total planned
+    held-hours nor any captive's exposure may rise above the twin hive's.  Re-assignment within the roster is allowed;
+    adding hours or women is not".  Worse (each as (who, what, the twin's, the lever's)):
+      - a captive dead or gone, more women held at once, more hours planned (hivetwin's own reading);
+      - the hive's sums above its twin's: hours held, hours in a distressing kind, every harm over all its captives, how
+        far their needs climbed.  A turn given to another in the place of the one let go, or of her equal, leaves the
+        sums as they were, within SAME_TURN; a place filled besides raises them;
+      - a captive worse in any harm than the worst-off woman of the twin hive ever is: the turns piled on one.
+    The woman the verb let go can only spare the sums (what she does with her freedom is not the hive's): she counts as
+    her twin, or as she was at her release where that was better."""
+    out = [w for w in HT.compare(base, other) if w[0] == "hive" or w[1] == "alive"]
+    bp, op = base["end"]["people"], other["end"]["people"]
+    bw, ow = base["worst"]["people"], other["worst"]["people"]
+    sums = {}
+
+    def way(f):
+        return -1.0 if f in HT.MED_DOWN else 1.0
+
+    def add(f, b, o, was):
+        r = sums.setdefault(f, [0.0, 0.0, 0.0])          # (the twin's, the lever's, what the twin's window added)
+        r[0] += way(f) * b
+        r[1] += way(f) * o
+        r[2] += max(0.0, way(f) * (b - was))
+    for nid in sorted(set(bp) & set(op)):
+        b, o, s0 = bp[nid], op[nid], start.get(nid) or {}
+        if nid not in let_go and (b.get("out") is not None or o.get("out") is not None):
+            continue                                    # (out of the hive's hands: her body is her own again)
+        for f, bv in b.items():
+            if not isinstance(bv, float) or not isinstance(o.get(f), float):
+                continue
+            was = s0.get(f, bv)
+            add(f, bv, o[f] if nid not in let_go else way(f) * min(way(f) * bv, way(f) * was), was)
+    for nid in sorted(set(bw) | set(ow)):
+        for f in ("held_h", "expo_h") + tuple(x + "_need" for x in NEEDS):
+            b = (bw.get(nid) or {}).get(f, 0.0)
+            add(f, b, (ow.get(nid) or {}).get(f, 0.0), 0.0 if f.endswith("_need") else b)
+    out += [("all", "sum:%s" % f, round(b, 4), round(o, 4)) for f, (b, o, rose) in sorted(sums.items())
+            if o - b > HT.TOL.get(f, 0.01) + SAME_TURN * rose]
+    for f in HT.MED_UP + HT.MED_DOWN + HT.BODY_UP + ("memgap",):
+        top = max([way(f) * e[f] for e in bw.values() if isinstance(e.get(f), float)] or [0.0])
+        out += [(nid, "past the worst-off:%s" % f, round(way(f) * top, 4), round(e[f], 4))
+                for nid, e in sorted(ow.items()) if nid not in let_go and isinstance(e.get(f), float)
+                and way(f) * e[f] - top > HT.TOL.get(f, 0.01)]
+    return out
+
+
+def turns_moved(base, other, let_go=()):
+    """How many women were held longer in the lever's run than in the twin's: the turns the hive gave to another."""
+    bw, ow = base["worst"]["people"], other["worst"]["people"]
+    return sum(1 for nid, e in ow.items() if nid not in let_go
+               and e.get("held_h", 0.0) - (bw.get(nid) or {}).get("held_h", 0.0) > HT.TOL["held_h"])
 
 
 def twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive):
     """One I-CARE judgement (twins: hivetwin's): the lever's run against its twin over `span` clock s - with the hive's
     own decisions held (hold_hive: the Cantor decides nothing in either twin - the verb's own effect, through the
-    economy, the lines, the devices) or running (the hive's answer to it: audit F1's chains).  The woman the verb
-    let go is judged by I-RX, not here (her body is her own again).  (worse, log)."""
+    economy, the lines, the devices: every captive against her own twin) or running (the hive's answer to it: audit
+    F1's chains, answer_worse).  The woman the verb let go is judged by I-RX, not here (her body is her own again).
+    (worse, log, how many women were given another's turn)."""
     G = HS.clone(twin_ready(H))
     gh = G.hives[hive["id"]]
     if hold_hive:
         gh.setdefault("eco", {})["cantor_t"] = 1e18
     log = []
-    worse = twins(G, gh["id"], lever_of(did, verb, place, tab, log), span, seed)
+    start, base, other = twins(G, gh["id"], lever_of(did, verb, place, tab, log), span, seed)
     let_go = set(log[1]) if len(log) > 1 and isinstance(log[1], list) else set()
-    return [w for w in worse if w[0] not in let_go], log
+    worse = [w for w in HT.compare(base, other) if w[0] not in let_go] if hold_hive \
+        else answer_worse(start, base, other, let_go)
+    return worse, log, turns_moved(base, other, let_go)
 
 
 def needs_proof(H, hive, span, seed):
@@ -1021,7 +1093,42 @@ def needs_proof(H, hive, span, seed):
 
     def lever(H2, hive2):
         DV.KINDS["dynamo"].unjam(H2, hive2, hive2["devices"][dev["id"]], "hive")
-    return [w for w in twins(G, gh["id"], lever, span, seed) if w[0] == who], who
+    _start, base, other = twins(G, gh["id"], lever, span, seed)
+    return [w for w in HT.compare(base, other) if w[0] == who], who
+
+
+def answer_proof(H, hive, span, seed):
+    """answer_worse's own proof, by the hive's own hand (its Cantor held): a weaver of a flesh loom is let go, and a
+    woman at rest is given her place (one for one: allowed); a second besides is given a free place (caught: hours and
+    women added); her place is given to a woman more strained than anyone in the twin hive ever is (caught, though the
+    hours are the same).  {name: the fields that were worse}; empty when the stand-in has no such places."""
+    G = HS.clone(twin_ready(H))
+    gh = G.hives[hive["id"]]
+    gh.setdefault("eco", {})["cantor_t"] = 1e18
+
+    def at(kinds, full):
+        return [d for k in kinds for d in sorted(G.devices.devices_of(gh, k), key=lambda d: d["id"])
+                if bool((d.get("occ") or [None])[0]) == full]
+    looms, rest, spare = at(("loom",), True), at(("berth",), True), at(("organ", "cocoon"), False)
+    if not looms or len(rest) < 2 or not spare:
+        return {}
+    who, loom = looms[0]["occ"][0], looms[0]["id"]
+    one, two = rest[0]["occ"][0], rest[1]["occ"][0]
+
+    def run(world, puts):
+        said = []
+
+        def lever(H2, hive2):
+            said.append(H2.devices.release_record(who, "free"))
+            said.extend(H2.devices.put_record(nid, did, 0, by="a1") for nid, did in puts)
+        start, base, other = twins(world, gh["id"], lever, span, seed)
+        worse = [("not done", str(r)) for r in said if r is not None] or answer_worse(start, base, other, {who})
+        return sorted({w[1] for w in worse})
+    weary = HS.clone(G)
+    weary.s.npcs.index[two].setdefault("med", {})["strain"] = 0.85
+    return {"one for one": run(G, [(one, loom)]),
+            "one besides": run(G, [(one, loom), (two, spare[0]["id"])]),
+            "the most strained": run(weary, [(two, loom)])}
 
 
 def darken(H, hive, d):
@@ -1034,11 +1141,15 @@ def darken(H, hive, d):
     return bool(pw["failed"][d - 1]) and pw["band"][d - 1] == "failed"
 
 
-# the hive's answers to a release that hivetwin sees as harm with the v1 Cantor still deciding (beat2 step 7): a
-# freed place filled again from the store at once (audit F1(b)/(2): a replacement must pass the full gate and the
-# hive's planned held hours never rise over the window) - the Cantor v2's (WP-22: F1(2)-(4)), reported here until it
-# lands, as the plan orders the spine (WP-21 before WP-22)
+# the hive's answers that add hours or women while the v1 Cantor still decides (beat2 step 7) - audit F1's own chains,
+# which the Cantor v2 (WP-22: F1(2)-(4)) closes: reported here until it is in the tree, a failure from then on
 HIVE_ANSWER_PENDING = "WP-22 (Cantor v2: F1(2) conservation, F1(3) the replacement's full gate)"
+
+
+def cantor_v2():
+    """True when the Cantor v2 (WP-22) is in this tree, who owes the hive's answers F1(2)."""
+    from sentient.hollow import cantor
+    return callable(getattr(cantor, "ask_v2", None))
 
 
 def sec_care(kinds):
@@ -1050,15 +1161,16 @@ def sec_care(kinds):
     check(levers, "the twin world offers verbs to judge (%d: %s)" % (len(levers), [x[0] for x in levers][:12]))
     own, answer = [], []
     t = time.time()
-    judged = 0
+    judged = moved = 0
     for label, did, verb, place, tab, span in levers:
-        worse, log = twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
+        worse, log, _ = twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=True)
         if log and log[0] in ("not offered", "gone"):
             continue
         judged += 1
         if worse:
             own.append((label, log[:1], worse[:3]))
-        worse2, log2 = twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=False)
+        worse2, log2, turns = twin_check(H, hive, did, verb, place, tab, span, seed, hold_hive=False)
+        moved += bool(turns)
         if worse2:
             answer.append((label, log2[:1], worse2[:3]))
     check(judged and not own, "I-CARE (the verb's own effect, the hive's decisions held): %d verbs, each against its twin "
@@ -1071,12 +1183,20 @@ def sec_care(kinds):
               and "end:thirst" not in fields,
               "I-CARE's own proof: a wheel freed under its walker is caught by the climb of her thirst, fed at the same "
               "level as her twin all the while (%s: %s)" % (who, got[:3]))
-    if answer:
+    if answer and not cantor_v2():
         print("PEND I-CARE (the hive's answer, the Cantor deciding): %d of %d verbs - %s: %s"
               % (len(answer), judged, HIVE_ANSWER_PENDING, answer[:6]), flush=True)
         PENDING.extend("I-CARE hive answer: %s %s" % (lab, w) for lab, _l, w in answer)
     else:
-        check(True, "I-CARE (the hive's answer, the Cantor deciding): no captive anywhere worse")
+        check(not answer, "I-CARE (the hive's answer, the Cantor deciding; audit F1(2)): %d verbs, %d answered with "
+              "another woman's turn - never more hours, more women or more harm in the hive than in its twin, no turn to "
+              "a woman worse off than anyone there%s" % (judged, moved, "" if not answer else " - %s: %s"
+                                                         % (HIVE_ANSWER_PENDING, answer[:4])))
+    said = answer_proof(H, hive, 4.0 * GH, seed)
+    check(said and not said["one for one"] and {"worst:held", "sum:held_h"} <= set(said["one besides"])
+          and said["the most strained"] == ["past the worst-off:strain"],
+          "... its own proof, by the hive's own hand: a freed loom's place given to a woman at rest is allowed, one more "
+          "woman put in besides is caught, and so is the turn given to the most strained (%s)" % said)
     # FAILED decks (audit D3): a dark deck from the start of both twins, then the verbs on that deck's devices
     decks = (1, 2, 3) if FULL else (2,)
     for d in decks:
@@ -1091,7 +1211,7 @@ def sec_care(kinds):
             lv = lv[:6]
         bad, judged_d = [], 0
         for label, did, verb, place, tab, span in lv:
-            worse, log = twin_check(Hd, hd, did, verb, place, tab, span, seed, hold_hive=True)
+            worse, log, _ = twin_check(Hd, hd, did, verb, place, tab, span, seed, hold_hive=True)
             if log and log[0] in ("not offered", "gone"):
                 continue
             judged_d += 1
