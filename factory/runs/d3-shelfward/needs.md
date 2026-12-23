@@ -40,7 +40,7 @@
 
 ## Repair round, Dec 23 (after the merge of factory-next edca05be)
 Settled since: 3 and 4 (one lock a place: shelfward's tumblers now raise one grille), 5 (phrase), 6 (nobody pregnant is taken: G4 green), 7 (a bit field in st.jam), 11's HOLD_KINDS half if the suite says so (report.md has the last run).
-Still open: 2 (heat in one long step) - the row's exertion is .05 and its warmth .9 now, which makes it rarer; it does not close it. devices.lethal_step's own comment says the halls clamp the temperature; the clamp still comes after the step.
+Still open: 2 (heat in one long step) - the row's exertion is .085 (was .1) and its warmth .9 (was 1.0) now, which makes it rarer (steps of 900 s and more kill 1 of 6 profiles, none at 600 s or less); it does not close it, for any kind. devices.lethal_step's own comment says the halls clamp the temperature; the clamp still comes after the step.
 
 14. **A kind cannot bar one of its places.** devices.free_slot, put, put_record, _free_places and the Cantor's snapshot know empty and reserved, not "this grille is jammed". `dev['res']` does not serve: background._sweep lifts every
     reservation without a move behind it, each full beat. shelfward now offers `slot_ok(hive, dev, slot, sm=None) -> bool` and nobody asks it yet. Proposed: those five ask `getattr(kind, "slot_ok", None)`. Until then the kind repairs it afterwards
@@ -51,3 +51,8 @@ Still open: 2 (heat in one long step) - the row's exertion is .05 and its warmth
     Its second line measures a named job too: the arm swings up from rest through a point 7-14 cm behind the pick box's front face, still 20 cm in front of the grille; the settled hand is clear of the box. chores.js's swing, for named points without a cap (H.cap 9).
 17. **person.js, long skirts sitting on the floor** (floorSit's own pose, any kind): the skirt's forward clamp (1.6) lets the knees poke 17-29 cm through a long skirt. shelfward's lying poses keep their knees low enough for it; the seated ones share the fault with v1.
 18. **Hair and braids of a woman who lies down** hang through what she lies on (up to 31 cm), in v1's berth too.
+19. **URGENT, alloc.rest_for: a hive without a Shelf Ward cannot rest the women of its looms and dynamos.** `plan.rest` holds the non-distressing holding kinds of the whole REGISTRY (today shelfward alone: the berth is `distressing`), not those the hive has built.
+    For a source kind harsher than the ward (loom, dynamo) `rest_for` is ("shelfward",), so the `or plan.holding` behind it never runs, and with no ward in the hive a finished session has no destination: she stays in the machine past her end.
+    Repro: `A.plan_of().rest_for("dynamo")`. It begins the day shelfward is live, at any exertion of its row. Proposed: where rest_for is used, fall back to plan.holding when none of its kinds stands in the hive (or put the berth behind the ward in the list).
+    shelfward keeps its exertion above .08 so that the other machines keep their fallback; its own check `_resting` guards that. When the allocator is mended the row may go down to .05, which the heat (2) would like.
+20. test_hollow_cantor2 "purity" is red for the same reason as 15 (kindspec brings life.mind in).
