@@ -153,6 +153,8 @@ class AndroidNPC(NPC):
         app = {"android": 1, "cls": self.ad["cls"], "sex": self.phen["sex"], "age": 30, "h": round(self.tall, 3), "seed": hash64(self.id) % 100000,
                "head": P.look(ps["head"]) if ps.get("head") else None, "body": P.look(t) if t else None,
                "outfit": self.outfit if self.can_wear() else self._hat_only(), "dirt": round(1.0 - self.body.hygiene, 1)}
+        if self.ad.get("rig") and t is None:
+            app["rig"] = self.ad["rig"]
         # (enough of a person's fields that anything which only knows people still has somebody to draw)
         p = self.phen
         app.update({"w": p["weight"], "fat": p["body_fat"], "build": p["build"], "skin": p["skin"], "eye": p["eye"], "hair": p["hair"], "hairtex": p["hair_texture"],

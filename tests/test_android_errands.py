@@ -617,7 +617,7 @@ def one(part, seed):
         check(False, "nothing their brains caught: %s" % D.SWALLOWED)
     print("%s: %s (%.0f s)" % (part, "ALL PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(FAILS)), time.time() - t0))
     sys.stdout.flush()
-    os._exit(1 if FAILS else 0)
+    T.leave(1 if FAILS else 0)
 
 
 if __name__ == "__main__":

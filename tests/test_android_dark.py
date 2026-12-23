@@ -624,7 +624,7 @@ def one(part, seed):
     check(not D.SWALLOWED, "nothing went wrong behind the scenes" + (": %s" % dict(list(D.SWALLOWED.items())[:3]) if D.SWALLOWED else ""))
     print("%s: %s (%.0f s)" % (part, "ALL PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(x[:140] for x in FAILS)), time.time() - t0))
     sys.stdout.flush()
-    os._exit(1 if FAILS else 0)
+    T.leave(1 if FAILS else 0)
 
 
 def main():
@@ -644,7 +644,7 @@ def main():
         print("".join(x for x in f if "resource_tracker" not in x and "warnings.warn" not in x), end="")
     print("%s (%.0f s)" % ("ALL PASSED" if ok else "FAILED", time.time() - t0))
     sys.stdout.flush()
-    os._exit(0 if ok else 1)
+    T.leave(0 if ok else 1)
 
 
 if __name__ == "__main__":

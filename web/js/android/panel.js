@@ -185,12 +185,12 @@ export class AndroidWindow {
       clear(this.who).append(h('div', { class: 'and-model' }, h('b', {}, st.model), h('span', { class: 'muted' }, ' ' + st.label)), h('div', { class: 'muted and-sub' }, `${st.maker}, ${st.made} · No. ${st.serial}` + (st.livery ? ` · in the colours of ${st.livery}${st.num ? ', no. ' + st.num : ''}` : '')),
         h('div', { class: 'and-sub' }, h('span', { class: 'tag' + (st.mine ? ' good' : st.stolen ? ' bad' : '') }, st.owner === 'nobody' ? 'Nobody\'s' : st.mine ? 'Yours' : 'Belongs to ' + st.owner), st.stolen ? h('span', { class: 'tag bad' }, 'stolen') : null));
     });
-    this._once('chip', [st.why, st.at, st.carried, st.form, st.gait, st.scared > 0.5, st.activity, st.with, st.wired], () => this._chip(st));
+    this._once('chip', [st.why, st.at, st.rig, st.carried, st.form, st.gait, st.scared > 0.5, st.activity, st.with, st.wired], () => this._chip(st));
     this._once('bars', [st.charge, st.coolant, st.leak, st.heat, st.glitch, st.health, st.gov, st.left], () => this._bars(st));
     this._once('keeps', [st.keeps, st.pulls], () => this._keeps(st));
     this._once('mood', [st.emotions, st.thought, st.rel, st.feel], () => this._mood(st));
     this._log();
-    this._once('quick', [st.keeps, st.dark, st.thing, Object.values(st.parts || {}).map((p) => p && !p.own), st.activity], () => this._quick(st));
+    this._once('quick', [st.keeps, st.rig && st.rig.k, st.dark, st.thing, Object.values(st.parts || {}).map((p) => p && !p.own), st.activity], () => this._quick(st));
     this._once('acts', [st.acts, st.gp, (st.begged || []).includes('take')], () => this._acts(st));
     this._once('dev', [st.why, st.at && st.at.dials, st.at && st.at.keys, st.at && st.at.k, st.trade, st.bond], () => this._dev(st));
     this.board.update(st);
@@ -204,11 +204,11 @@ export class AndroidWindow {
   _chip(st) {
     const G = { hop: 'Getting about on one leg', crawl: 'No legs: it drags itself', track: st.trade ? 'Goes about ' + st.trade.on : 'On tracks', walk: '' };
     const [cls, i, t] = st.why ? ['dark', 'power', { off: 'Switched off', flat: 'The cell is flat', broken: 'The head is broken', starting: 'Starting up again' }[st.why]] :
-      st.at ? ['on', 'lantern', `Fastened into ${st.at.a || 'a ' + String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
+      st.at ? ['on', 'lantern', `Fastened into ${st.at.a || 'a ' + String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.rig ? ['on', 'lantern', `${titleCase(st.rig.a)}, ` + (st.rig.days < 1 ? 'since today' : `for ${st.rig.days} day${st.rig.days === 1 ? '' : 's'} now`) + (st.carried ? ' \u2013 on you' : '')] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
         st.form === 'head' ? ['low', 'warn', 'Only a head'] : st.form === 'bust' ? ['low', 'warn', 'Cannot move'] : st.scared > 0.5 ? ['low', 'warn', 'Frightened'] : ['on', 'figure', titleCase(st.activity || 'standing by')];
     clear(this.chip).append(h('div', { class: 'chip ' + cls }, ic(i), h('span', {}, t)));
-    const use = st.at && !st.why && st.at.use; if (use) this.chip.appendChild(h('div', { class: 'and-use' }, feelDot(use[0], use[1], use[2]), h('span', {}, titleCase(use[1]) + (Math.abs(use[0]) > 0.06 ? ': \u201c' + use[2] + '.\u201d' : ''))));
-    if (st.at && st.at.note) this.chip.appendChild(h('div', { class: 'and-note' }, st.at.note));          // (how its machine stands: the gauge, the plate, the count)
+    const use = !st.why && (st.at ? st.at.use : st.rig && st.rig.feel); if (use) this.chip.appendChild(h('div', { class: 'and-use' }, feelDot(use[0], use[1], use[2]), h('span', {}, titleCase(use[1]) + (Math.abs(use[0]) > 0.06 ? ': \u201c' + use[2] + '.\u201d' : ''))));
+    const note = (st.at || st.rig || {}).note; if (note) this.chip.appendChild(h('div', { class: 'and-note' }, note));          // (how its machine stands: the gauge, the plate, the count)
     if (G[st.gait]) this.chip.appendChild(h('div', { class: 'chip ' + (st.trade ? 'on' : 'low') }, ic(st.trade ? 'gear' : 'warn'), h('span', {}, G[st.gait])));
     if (st.why && st.dark_say) this.chip.appendChild(h('div', { class: 'muted and-dark' }, st.dark_say));
   }
@@ -270,6 +270,7 @@ export class AndroidWindow {
     if (st.dark) q.push('Can you hear me?', 'I\'ll get you out of here.');
     else {
       q.push('How are you?'); if (other) q.push(`What about your ${SLOT_NAME[other[0]]}?`); q.push('What happened to you?');
+      if (st.rig) q.push(`What is it like, being ${st.rig.a}?`, 'What can you see?', 'Do you want to come out of it?');
       if (st.trade) q.push(...(st.trade.asks || []).slice(0, 3).map(([, w]) => (w.endsWith('?') ? w : 'Would you ' + w.charAt(0).toLowerCase() + w.slice(1).replace(/ \(.*\)$/, '') + '?')), 'What is it like, going about ' + st.trade.on + '?');
       else if (!st.thing) q.push(...(st.keeps ? { library: ['Could you find me a book?', 'Would you dust the shelves?'], tavern: ['Could you wipe the tables?', 'Would you serve the tables?'], maid: ['Could you make the beds?', 'Would you sweep the floor?'], guard: ['Would you check the doors?'], shop: ['Could you stock the shelves?'], clinic: ['Would you make the beds?'] }[st.keeps.role] || ['Could you tidy up?', 'Would you sweep the floor?'] : ['Could you tidy up?']), 'Well done.', 'Take a break.');
     }
@@ -278,8 +279,9 @@ export class AndroidWindow {
 
   _acts(st) {
     const b = clear(this.acts), by = { main: [], use: [], tend: [], plain: [], take: [] }, sure = (st.begged || []).includes('take');
-    for (const [k, words, kind, ask] of st.acts || []) (by[kind] || by.plain).push([k, words, ask]);
-    const btn = ([k, w, ask], cls, i) => h('button', { class: 'btn ' + cls, onclick: () => this.act(k, w, ask) }, ic(i || ICON[k] || 'gear'), w);
+    for (const [k, words, kind, ask, v] of st.acts || []) (by[kind] || by.plain).push([k, words, ask, v]);
+    // (what it could be made part of says beforehand what it would make of that: rigs.js)
+    const btn = ([k, w, ask, v], cls, i) => h('button', { class: 'btn ' + cls, onclick: () => this.act(k, w, ask) }, ic(i || ICON[k] || (k.startsWith('rig:') ? 'lantern' : 'gear')), w, typeof v === 'number' ? feelDot(v, v > 0.12 ? 'It might like that' : v > -0.12 ? 'It would not mind much' : v > -0.45 ? 'It would be ashamed' : 'It would never get over it') : null);
     for (const a of by.main) b.appendChild(btn(a, a[0] === 'pickup' || a[0] === 'putdown' ? 'primary' : ''));
     for (const [k, w] of by.take) b.appendChild(btn([k, sure ? 'Take it anyway' : w], 'danger' + (sure ? ' armed' : '')));
     for (const a of by.use) b.appendChild(btn(a, 'on small', 'gear'));

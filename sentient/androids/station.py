@@ -130,6 +130,11 @@ for _k, _m in {
     USES["c:errand:" + _k] = use("%s %s, going about %s" % ("an" if _x["name"][0] in "AEIOU" else "a", _x["name"].lower(), K.CHASSIS[_k][4]), _x["roles"], **_m)
 
 
+from .rig_table import RIGS as _RIGS                                              # noqa: E402  (what one is carried about in: rigs.py)
+for _k, _d in _RIGS.items():
+    USES["r:" + _k] = use(_d["words"], _d["fit"], **_d["use"])
+
+
 def body_use(n):
     """What it is to go about on what it goes about on, when that is no body: "c:errand:pillar", "c:tracked" - or None."""
     t = n.part("torso")

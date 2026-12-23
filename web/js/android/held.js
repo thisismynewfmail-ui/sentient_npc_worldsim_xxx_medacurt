@@ -13,6 +13,8 @@ import { androidMaterial } from './mat.js';
 import { loose } from './model.js';
 import { KIND, PAT, Kit, fin, seeded, strSeed, LOOK_PX, clamp } from './kit.js';
 
+// what a thing in a pack looks like: a part's own look - or, empty yet, what a head goes into that one carries (rigs.js)
+export const lookOf = (it) => (it && (it.look || (it.k && it.k.startsWith('rig_') ? 'rig:' + it.k.slice(4) : null))) || null;
 const slotOf = (look) => String(look || '').split('+')[0].split('.')[2];
 let seen = () => null;                                   // (id) -> the newest snapshot of somebody, or null: index.js sets it
 export function setSeen(fn) { seen = fn || (() => null); }
@@ -85,17 +87,20 @@ HumanModel.hands = (m, s, dt) => {
 // ------------------------------------------------------------------------------------------------- in yours
 // {group, step(dt, light), dispose}: put on the hand of the first-person arm (player.js); a head by its neck on the palm, looking at you
 export function inHand(it, talking) {
-  const l = slotOf(it.look), head = l === 'h', o = loose(it.look, it.body || null, { on: 1, bend: 0.35 }); if (!o) return null;
+  const look = lookOf(it), l = slotOf(look), head = l === 'h', o = loose(look, it.body || null, { on: 1, bend: 0.35, rig: it.rig || null }); if (!o) return null;
   const g = new THREE.Group(), k = head ? 0.47 : l === 't' ? 0.42 : 0.62, sz = Math.max(0.3, o.size[1]); g.add(o.group); g.scale.setScalar(k);
-  if (head) { g.position.set(-0.005, -0.012, 0.085); g.rotation.set(-0.1, Math.PI - 0.32, 0.03); }
+  const rg = o.rig || o.model && o.model.rg && o.model.rg.d;
+  if (rg) { const h = rg.hold; g.scale.setScalar(h.k); g.position.set(...h.at); g.rotation.set(...h.turn); }
+  else if (head) { g.position.set(-0.005, -0.012, 0.085); g.rotation.set(-0.1, Math.PI - 0.32, 0.03); }
   else if (l === 't') { o.group.position.y = -o.mid; g.position.set(-0.08, 0.1 + sz * 0.2, -0.16); g.rotation.set(0.1, Math.PI - 0.7, 0.16); }
   else { o.group.position.y = -o.mid * 1.5; g.rotation.set(Math.PI - 0.5, 0.3, 0.12); g.position.set(0, 0.07, -0.05); }
   let t = 0; const at = new THREE.Vector3();
   return { group: g, step(dt, light) {
-    t += dt; const u = o.mat.userData; u.uLight.value = light; if (!o.model) return; o.model.setLight(light, 0);
+    t += dt; const u = o.mat.userData; u.uLight.value = light; if (!o.model) { if (o.rig) o.update(dt, { worn: 1 }); return; } o.model.setLight(light, 0);
     const q = (it.aid && seen(it.aid)) || {}; g.updateWorldMatrix(true, false); at.setFromMatrixPosition(g.matrixWorld);
+    if (rg && rg.key === 'kite') { const up = !!((q.ad && q.ad.rs || it.rs || {}).up); o.model.j.chest.visible = !up; }      // (it is up there: only the reel is in the hand - worn.js Aloft)
     // (the frame of this little scene: the eye is its origin, so that is where they look - or away, when they'd rather)
     const e = q.expr || ['neutral', 0], shy = e[0] === 'scared' || e[0] === 'sad' ? Math.sin(t * 0.7) > 0.3 : Math.sin(t * 0.31) > 0.93, yaw = Math.atan2(g.matrixWorld.elements[8], g.matrixWorld.elements[10]);
-    o.update(dt, { expr: e, speech: q.speech || talking && talking(it.aid) ? 1 : 0, uncon: !!(it.dark || q.uncon || q.ad && q.ad.dk), yaw, look: shy ? [at.x - 1, at.y - 0.6, at.z + 0.4] : [0, 0.02, 0.2], ad: { ...(q.ad || { c: 1 }), f: it.body ? 'bust' : 'head', m: 'android_rack', car: 1 } }, { worldPos: at });
+    o.update(dt, { expr: e, speech: q.speech || talking && talking(it.aid) ? 1 : 0, uncon: !!(it.dark || q.uncon || q.ad && q.ad.dk), yaw, look: shy ? [at.x - 1, at.y - 0.6, at.z + 0.4] : [0, 0.02, 0.2], ad: { ...(q.ad || { c: 1 }), f: it.body ? 'bust' : 'head', m: rg ? undefined : 'android_rack', car: 1, rs: q.ad && q.ad.rs || it.rs || {} } }, { worldPos: at });
   }, dispose() { o.dispose(); if (g.parent) g.parent.remove(g); } };
 }

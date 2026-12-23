@@ -493,6 +493,10 @@ item("memory_vial", "Bottled Memory", "goods", stack=1, value=30.0, sprite=spr("
 item("graft", "Living Graft", "goods", stack=1, value=40.0, sprite=spr("potion", "#c88a7a", "#5a2a2a"), tags=["android", "medical", "flesh"])
 item("saints_tear", "Saint's Tear", "goods", stack=16, value=9.0, sprite=spr("potion", "#bfe4ea", "#c8a860"), tags=["android", "holy"])
 item("listening_cloth", "Listening Cloth", "goods", stack=16, value=24.0, sprite=spr("cloth", "#8a7a86", "#5a4a58"), tags=["android", "cloth"])
+# what a head goes into that one carries (sentient/androids/rig_table.py)
+from ..androids.rig_table import RIGS as _RIGS                                           # noqa: E402
+for _k, _d in _RIGS.items():
+    item("rig_" + _k, _d["label"], "goods", stack=4, value=_d["value"], weight=2.0, sprite=spr(*_d["sprite"]), tags=["android", "machine", "rig"])
 food("ration_paste", "Ration Paste", 9, 2, value=1.0, sprite=spr("can", "#8a8a80", "#5a5a52"), tags=["cheap", "preserved"])
 food("toast", "Buttered Toast", 6, value=1.5, sprite=spr("bread", "#d8a860", "#f0d878"), tags=["baked", "cafe", "cheap", "hot"])
 food("burnt_toast", "Burnt Toast", 2, value=0.2, sprite=spr("bread", "#2a2018", "#4a3a28"), tags=["baked", "cheap"])

@@ -433,6 +433,9 @@ S("head_intercom", "b:head_intercom", {"iron_ingot": 1, "wire": 2}, "assembly_cr
 from ..androids.device_table import DEVICES as _DEVICES                                  # noqa: E402
 for _k, _d in _DEVICES.items():
     S(_k, "b:" + _k, _d["make"], "assembly_cradle", _d["tier"], 8.0 + 4.0 * _d["tier"], "crafting")
+from ..androids.rig_table import RIGS as _RIGS                                        # noqa: E402  (... and what one carries)
+for _k, _d in _RIGS.items():
+    S("rig_" + _k, "rig_" + _k, _d["make"], "assembly_cradle", _d["tier"], 5.0 + 3.0 * _d["tier"], "crafting")
 S("limb_bin", "b:limb_bin", {"scrap_metal": 6, "nails": 4}, "recycler_press", 1, 5.0, "crafting")
 S("body_stand", "b:body_stand", {"iron_ingot": 2, "nails": 2}, "recycler_press", 1, 5.0, "crafting")
 S("scrap_iron", "iron_ingot", {"scrap_metal": 4}, "recycler_press", 1, 5.0, "smithing")

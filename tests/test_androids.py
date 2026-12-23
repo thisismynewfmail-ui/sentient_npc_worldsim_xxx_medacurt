@@ -32,6 +32,7 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("PYTHONWARNINGS", "ignore::UserWarning:multiprocessing.resource_tracker")      # (leave(): the workers are stopped, not waited for)
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
@@ -321,6 +322,14 @@ class Harness:
             for e in es:
                 if e.get("store") in names or e.get("arch") in names:
                     return e
+
+
+def leave(code):
+    """Out at once, whatever threads there are - and the world's workers with it (os._exit alone leaves them behind, forty megabytes each)."""
+    for c in multiprocessing.active_children():
+        c.terminate()
+    sys.stdout.flush()
+    os._exit(code)
 
 
 def make_world(data):
@@ -750,7 +759,7 @@ def main():
             shutil.rmtree(data, ignore_errors=True)
     print("%s (%.0f s)" % ("ALL PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(FAILS)), time.time() - t0))
     sys.stdout.flush()
-    os._exit(1 if FAILS else 0)
+    leave(1 if FAILS else 0)
 
 
 if __name__ == "__main__":

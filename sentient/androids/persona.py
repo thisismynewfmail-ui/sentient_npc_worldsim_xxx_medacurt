@@ -169,6 +169,13 @@ def tick_self(mgr, n, now, dt):
         if n.ad.get("against", True) and f < -0.1:
             m.approach("anger", min(0.6, -f * (0.25 + n.tags.get("rebellious", 0) + n.tags.get("proud", 0) * 0.5)), 0.03, at.get("by"), "somebody strapped me into this", None, now)
         n.mind.needs["purpose"] = clamp(n.mind.needs["purpose"] + (0.004 * f if f > 0 else 0.002 * f) * dt)
+    elif n.ad.get("rig"):
+        # (what one carries it in: a lantern, a shield, somebody's shoulder - rigs.py)
+        use = "r:" + n.ad["rig"]
+        f, bits = ST.felt(n, use, days_since(mgr, n.ad.get("rig_t"), now))
+        for e, x, w in ST.moods(n, use, f, bits):
+            m.approach(e, min(0.9, x), 0.05, None, w, None, now)
+        n.mind.needs["purpose"] = clamp(n.mind.needs["purpose"] + (0.004 * f if f > 0 else 0.002 * f) * dt)
     elif n.form() == "head" and not n.ad.get("carried"):
         m.approach("fear", min(0.6, 0.35 * (1.3 - n.stats.get("courage", .5)) * (0.3 + k)), 0.05, None, "I'm on the ground and anybody could step on me", None, now)
         m.approach("loneliness", min(0.7, 0.3 + 0.3 * k), 0.03, None, "nobody stops", None, now)
@@ -186,6 +193,12 @@ def days_since(mgr, t, now):
     return max(0.0, (now - float(t if t is not None else now)) / 1200.0)
 
 
+def _rig_kw(n):
+    from .rigs import RIGS, art
+    k = n.ad["rig"]
+    return {"rig": RIGS[k]["label"].lower(), "a_rig": art(k), "A_rig": art(k)[0].upper() + art(k)[1:]}
+
+
 def muse(mgr, n, rng, now):
     """A thought of its own."""
     v = X.voice(n)
@@ -195,6 +208,8 @@ def muse(mgr, n, rng, now):
     if at and r < 0.55:
         from . import machines as MC
         t = rng.choice(X.MOUNT_THOUGHTS[v]).format(place=MC.KINDS.get(at["m"], {}).get("label", "machine").lower())
+    elif n.ad.get("rig") and r < 0.6:
+        t = X.pick(rng, n, "rig_muse", **_rig_kw(n))
     elif n.form() == "head" and r < 0.6:
         t = rng.choice(X.HEAD_THOUGHTS[v])
     elif slot and b < 0.1 and r < 0.75:
@@ -637,6 +652,8 @@ def reply(rng, n, text, ctx, player):
 
 
 def greeting(rng, n, **kw):
+    if n.ad.get("rig"):
+        return X.pick(rng, n, "greet_rig", **dict(kw, **_rig_kw(n))) or "Hello."
     return X.pick(rng, n, "greet_mount" if n.ad.get("at") else "greet_head" if n.form() != "whole" else "greet", **kw) or "Hello."
 
 
@@ -673,6 +690,13 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
         kd = MC.KINDS.get(at["m"], {})
         body = "You are only a head now, fastened into %s (%s), and have been for %d days. You cannot move at all. %s" % (
             MC.art(at["m"]), kd.get("words", "a machine"), int(days_since(ctx, at.get("t"), now)), kd.get("feel", ""))
+    elif n.ad.get("rig"):
+        from .rigs import RIGS
+        body = "You are only a head, and somebody has made you into %s (a \"%s\"), %d days ago. %s. You do what that does; you cannot move at all." % (
+            RIGS[n.ad["rig"]]["words"], RIGS[n.ad["rig"]]["label"], int(days_since(ctx, n.ad.get("rig_t"), now)),
+            "%s has you about them%s" % (ctx.name_of(n.ad["carried"]).capitalize(), ", in the dark of their bag" if n.ad.get("dark") else "") if n.ad.get("carried") else "You have been set down at %s" % where)
+        f, wd, why = ST.view(n, "r:" + n.ad["rig"], days_since(ctx, n.ad.get("rig_t"), now))
+        body += " Being that leaves you %s%s." % (wd, " (%s)" % why if abs(f) > 0.06 else "")
     elif n.ad.get("carried"):
         body = "You are only a head, being carried by %s%s." % (ctx.name_of(n.ad["carried"]), ", inside their bag, in the dark" if n.ad.get("dark") else "")
     elif n.form() == "head":

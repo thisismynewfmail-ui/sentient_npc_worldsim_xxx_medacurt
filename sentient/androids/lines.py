@@ -459,6 +459,8 @@ from .dark_lines import DARK_LINES as _DARK                              # noqa:
 L.update(_DARK)
 from . import errand_lines as _E                                        # noqa: E402  (... the small ones: a voice of their own, and their trades)
 L.update(_E.ERRAND)
+from .rig_lines import RIG as _RIG                                     # noqa: E402  (... and as something carried on a belt)
+L.update(_RIG)
 for _k, _v in _E.ERR.items():
     L.setdefault(_k, {})["err"] = _v
 for _k, _v in _E.ERR_THOUGHTS.items():

@@ -428,7 +428,7 @@ def give_things(rng, d, role):
     pool = {"nandroid": ["soap", "candle", "thread", "letter", "pebble", "toy_doll", "perfume", "shell_polish", "feather"],
             "fembot": ["makeup_kit", "cigarettes", "cards", "newspaper", "pendant", "shell_polish", "coolant"],
             "basic": ["paper", "ink", "nails", "wire", "newspaper", "gear"], "labor": ["nails", "gear", "rock", "rope", "coolant", "scrap_metal"],
-            "tracked": ["scrap_metal", "stick", "newspaper"], "errand": ["string", "candle", "newspaper", "gear", "stick", "pebble", "feather", "letter"]}[c]
+            "tracked": ["scrap_metal", "stick", "newspaper"], "errand": ["thread", "candle", "newspaper", "gear", "stick", "pebble", "feather", "letter"]}[c]
     for _ in range(rng.choice((0, 1, 1, 2, 2, 3))):
         k = rng.choice(pool)
         if I.get(k):

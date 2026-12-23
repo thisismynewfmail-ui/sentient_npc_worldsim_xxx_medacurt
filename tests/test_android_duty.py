@@ -586,7 +586,7 @@ def one(part, seed):
         shutil.rmtree(data, ignore_errors=True)
     print("%s: %s (%.0f s)" % (part, "ALL PASSED" if not T.FAILS else "%d FAILED: %s" % (len(T.FAILS), "; ".join(T.FAILS)), time.time() - t0))
     sys.stdout.flush()
-    os._exit(1 if T.FAILS else 0)
+    T.leave(1 if T.FAILS else 0)
 
 
 def main():
@@ -606,7 +606,7 @@ def main():
         print("".join(x for x in f if "resource_tracker" not in x and "warnings.warn" not in x), end="")
     print("%s (%.0f s)" % ("ALL PASSED" if ok else "FAILED", time.time() - t0))
     sys.stdout.flush()
-    os._exit(0 if ok else 1)
+    T.leave(0 if ok else 1)
 
 
 if __name__ == "__main__":

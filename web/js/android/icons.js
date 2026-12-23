@@ -31,6 +31,13 @@ function pump() {
 export function later(w, h, make, cls = '') { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = (cls ? cls + ' ' : '') + 'wait'; jobs.push({ c, make, miss: 0 }); if (!going) { going = true; requestAnimationFrame(pump); } return c; }
 export const partLater = (look, body, px = 96, on = true, cls = '') => later(px, px, () => partCanvas(look, body, px, on), cls);
 
+// ... and what one carries, with somebody in it or not yet (rigs.js)
+export function rigCanvas(rig, look, on = true, px = 96) {
+  const key = 'rig|' + rig + '|' + (look || '') + (on ? '' : '|off'); let c = done.get(key); if (c) return c;
+  warm(); const it = look ? loose(look, null, { on, rig, state: { ad: { f: 'head', car: 1, c: on ? 1 : 0 }, uncon: !on } }) : loose('rig:' + rig); if (!it) return null;
+  it.group.updateMatrixWorld(true); c = still(it.group, { w: px, h: px, fit: 0.95, yaw: rig === 'frame' ? 0.62 : Math.PI - 0.5, pitch: 0.2 }); it.dispose(); done.set(key, c); return c;
+}
+
 export function partCanvas(look, body, px = 96, on = true) {
   const key = look + '|' + (body || '') + '|' + px + (on ? '' : '|off'); let c = done.get(key); if (c) return c;
   warm(); const it = loose(look, body, { on }); if (!it) return null;
@@ -42,7 +49,7 @@ export function partCanvas(look, body, px = 96, on = true) {
   done.set(key, c); return c;
 }
 
-setLookIcons((inst) => partCanvas(inst.look, inst.body || null, 96, !inst.dark));
+setLookIcons((inst) => (inst.look && !inst.rig ? partCanvas(inst.look, inst.body || null, 96, !inst.dark) : rigCanvas(inst.rig || inst.k.slice(4), inst.look || null, !inst.dark)));
 
 // the machines, the bins, the pods as things in a pack (blocks that are drawn by fixtures.js have no cube to show)
 const SHOWN = { limb_bin: ['n.3.la.3.777777700000', 'b.4.ra.3.777777700000', 'f.7.la.2.777777700000', 'l.2.ra.3.777777700000'], limb_heap: ['b.9.ll.2.777777700000', 'n.6.ra.2.777777700000', 'f.2.rl.1.777777700000'], body_stand: ['n.2.t.4.777777700000+n.2.la.4.777777700000'] };

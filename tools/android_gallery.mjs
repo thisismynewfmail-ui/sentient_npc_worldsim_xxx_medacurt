@@ -1,7 +1,7 @@
 // Pictures of the androids, for checking how they are drawn (web/js/android/) without a running world.
 //
 //   node tools/android_gallery.mjs [--sheet nandroid,fembot,basic,labor,tracked,errand,quality,mixed,faces,poses,heads,parts,clothes,machines,
-//        work,walk]
+//        work,walk,rigs]
 //        [--key rosemary] [--q 5] [--view front|three|side|back|spin] [--zoom 1.6] [--bare] [--cells cells.json]
 //        [--out <dir>] [--port 8819] [--data <dir>]
 //
@@ -70,6 +70,11 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
         for (const k of MA.KINDS.filter((e) => !o.key || String(o.key).split(',').some((q) => e.includes(q)))) for (let v = 0; v < +(o.each || 2); v++) { const h = H[n++ % H.length], P = (c, m, s2, e) => D.lookOf(c, m, s2, e, gene(n + m)); cells.push({ label: k + (at[k] ? '' : ''), machine: k, seed: 3 + v * 4, yaw: V[o.view || 'three'], head: at[k] && !(v && o.empty) ? D.lookOf(h[0], h[1], 'head', 3 + (n % 3), g0) : null, at: at[k],
           items: k === 'limb_bin' || k === 'limb_heap' ? Array.from({ length: 9 }, (_, i) => P(D.CLASSES[(i * 3 + v) % 4], (i * 7 + v * 3) % 20, v ? ['l_leg', 'r_leg'][i % 2] : ['l_arm', 'r_arm'][i % 2], 1 + (i + v) % 5)) : k === 'body_stand' && !(v && o.empty) ? [D.bodyOf(v ? 'fembot' : 'nandroid', 3 + v, 3, g0).split('+').slice(0, 4).join('+')] : [] }); }
         cols = 8; cw = 150; ch = 190; }
+      else if (sheet === 'rigs') {
+        // what one carries with a head in it: stood down, from behind, in the hand - and with nobody in it
+        const RG = await import('/js/android/rigs.js'), WHO = { lantern: ['nandroid', 1], staff: ['fembot', 5], frame: ['basic', 4], horn: ['fembot', 11], fork: ['labor', 2], kite: ['nandroid', 7], ledger: ['basic', 9], censer: ['nandroid', 12], whisper: ['fembot', 2], shield: ['nandroid', 4], drip: ['nandroid', 0], trap: ['fembot', 8], puppet: ['nandroid', 9] }, on = { censer: { lit: 1 }, trap: { set: 1 }, kite: { up: 1 } };
+        cells = []; for (const k of RG.RIG_KEYS.filter((e) => !o.key || String(o.key).split(',').includes(e))) { const h = D.lookOf(WHO[k][0], WHO[k][1], 'head', q < 5 ? q : 4, g0); for (const [v, x] of o.view === 'worn' ? [['worn', { on: 1, yaw: V.three }], ['worn, from behind', { on: 1, yaw: 0.6 }], ['held', { held: 1 }]] : [['three', {}], ['front', {}], ['back', {}], ['held', { held: 1 }], ['empty', { empty: 1 }]]) cells.push({ label: k + ' ' + v, rig: k, head: h, yaw: v === 'empty' ? V.three : V[v] ?? 0, rs: o.view === 'worn' && k === 'kite' ? {} : on[k] || {}, ...x }); } cols = o.view === 'worn' ? 6 : o.key ? 5 : 10; cw = o.view === 'worn' ? 260 : 170; ch = 230;
+      }
       else if (sheet === 'parts') { cells = []; for (const c of D.CLASSES) for (const s of ['r_arm', 'r_leg']) { if ((c === 'tracked' || c === 'errand') && s === 'r_leg') continue; D.KEYS[c].forEach((k, i) => cells.push({ label: k, part: D.lookOf(c, i, s, q, g0) })); } cols = 20; cw = 90; ch = 190; }
     }
     if (o.cw) cw = +o.cw; if (o.ch) ch = +o.ch; if (o.cols) cols = +o.cols;
@@ -79,11 +84,22 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
     const cap = 16, S = document.createElement('canvas'); S.width = CW * Math.min(cols, cells.length); S.height = (CH + cap) * Math.ceil(cells.length / cols); const x = S.getContext('2d'); x.fillStyle = '#2a2b28'; x.fillRect(0, 0, S.width, S.height); x.font = '11px sans-serif'; x.fillStyle = '#e8e4d8';
     const camera = new THREE.PerspectiveCamera(24, CW / CH, 0.05, 60);
     for (const [i, c] of cells.entries()) {
-      let m = null, err = null;
+      let m = null, err = null, wide = false; camera.fov = 24;
       try {
         if (c.machine) {
           const MA = await import('/js/android/machines.js'), a = MA.stand(c.machine, { seed: c.seed, occ: !!c.head, cls: c.head ? c.head[0] : '', items: c.items, model: 'MARIGOLD' }), g = new THREE.Group(), hd = c.head ? M.loose(c.head, null, { on: 1 }) : null; g.add(a.group); g.rotation.y = c.yaw; if (hd) { hd.group.position.set(c.at[0], c.at[1], -c.at[2]); g.add(hd.group); } a.step(0.4, { light: 1, level: +(o.level || 0) }); a.step(6, { light: 1, level: +(o.level || 0) }); scene.add(g);
           m = { group: g, dispose() { if (hd) hd.dispose(); a.dispose(); } }; const top = Math.max(a.h, c.head ? c.at[1] + 0.5 : 0.8), d = Math.max(top * 1.12, 1.25); camera.position.set(0, d * 0.95, d * 2.75); camera.lookAt(0, top * 0.48, 0);
+        } else if (c.rig) {
+          const H = await import('/js/android/held.js'), st = { ad: { c: 1, f: 'head', rs: c.rs }, expr: ['content', 0.5] };
+if (c.held) {
+            // (as the game draws it: player.js, the arm and what is in the hand at the end of it, through a wide lens)
+            const it = H.inHand({ k: 'android_head', look: c.head, rig: c.rig, rs: c.rs }), arm = new THREE.Group(), hand = new THREE.Group(), g = new THREE.Group(), sl = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.4), new THREE.MeshBasicMaterial({ color: 0xb98a6a }));
+            arm.position.set(0.3, -0.32, -0.42); arm.rotation.set(0.15, 0.25, 0); hand.position.set(0, 0.06, -0.24); arm.add(hand); hand.add(it.group); sl.position.set(0, 0, -0.02); arm.add(sl); g.add(arm); m = { group: g, dispose: it.dispose }; scene.add(g); wide = true; camera.fov = 70; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); for (let t = 0; t < 1; t += 1 / 30) it.step(1 / 30, 1);
+          } else if (c.on) {
+            const CL = NB.nandroid; void CL; m = new HumanModel({ sex: 'f', age: 32, h: 1.72, seed: 11, skin: '#d9a98a', hair: { style: 'bun', color: '#5a3a22' }, outfit: { outer_top: { k: 'cloth:tunic', col: '#6a7a8a', q: 1 }, outer_bottom: { k: 'cloth:trousers', col: '#4a3f36', q: 1 }, feet_outer: { k: 'cloth:boots', col: '#2e2620', q: 1 } } }); const holder = new THREE.Group(); holder.add(m.group); holder.rotation.y = c.yaw; scene.add(holder); const mm = m, st2 = { anim: 'walk', speed: 1.2, mv: [1.2, 0], expr: ['content', 0.4], yaw: c.yaw, rg: ['x', c.head, c.rig, c.rs] };
+            for (let t = 0; t < 1.6; t += 1 / 30) { m.setLight(1, 0); m.update(1 / 30, st2, { worldPos: new THREE.Vector3() }); } m = { group: holder, dispose: () => mm.dispose() }; camera.position.set(0, 1.1, 5.4); camera.lookAt(0, 0.95, 0);
+          }
+          else { const it = c.empty ? M.loose('rig:' + c.rig) : M.loose(c.head, null, { on: 1, rig: c.rig, state: st }), g = new THREE.Group(); g.rotation.y = c.yaw; g.add(it.group); m = { group: g, dispose: it.dispose }; for (let t = 0; t < 1; t += 1 / 30) it.update(1 / 30, c.empty ? { rs: c.rs } : {}); scene.add(g); const b = new THREE.Box3().setFromObject(g, true), z = b.getSize(new THREE.Vector3()), p = b.getCenter(new THREE.Vector3()), d = Math.max(z.y, z.x * 1.3, 0.3) * 2.7; camera.position.set(p.x, p.y + d * 0.14, p.z + d); camera.lookAt(p.x, p.y, p.z); }
         } else if (c.part) { const p = M.loose(c.part, null, { on: 1 }); m = { group: p.group, dispose: p.dispose }; const h = Math.max(p.size[1], 0.3); p.group.rotation.y = Math.PI + 0.7; camera.position.set(0, p.mid, h * 2.7); camera.lookAt(0, p.mid, 0); scene.add(m.group); }
         else {
           m = new HumanModel({ android: 1, sex: 'f', age: 30, seed: i * 37 + 5, head: c.head, body: c.body, outfit: c.outfit || {}, dirt: c.dirt || 0 }); scene.add(m.group); const yaw = c.yaw ?? V.three; m.group.rotation.y = yaw; m.setLight(+(o.light || 1), 0);
@@ -94,7 +110,7 @@ for (const sheet of String(args.cells ? 'cells' : args.sheet || 'nandroid,fembot
           else if (m.dims.frame) { const [a, b] = m.dims.frame, d = (b - a) * 2.5; camera.position.set(0, (a + b) / 2 + d * 0.06, d); camera.lookAt(0, (a + b) / 2, 0); }
           else { const W = m.P.torso && m.P.torso.tracked ? 1.5 : 1, hh = Math.max(1.3, H * 1.12) * W; camera.position.set(0, hh * 0.56, hh * 2.5); camera.lookAt(0, hh * 0.47, 0); }
         }
-        camera.updateProjectionMatrix(); r.render(scene, camera); x.drawImage(cv, (i % cols) * CW, Math.floor(i / cols) * (CH + cap));
+        void wide; camera.updateProjectionMatrix(); r.render(scene, camera); x.drawImage(cv, (i % cols) * CW, Math.floor(i / cols) * (CH + cap));
       } catch (e) { err = e; console.error(c.label + ': ' + (e.stack || e)); }
       x.fillStyle = err ? '#ff6a5a' : '#e8e4d8'; x.fillText(String(c.label || '').slice(0, 34), (i % cols) * CW + 4, Math.floor(i / cols) * (CH + cap) + CH + 12);
       if (m) { scene.remove(m.group); m.dispose(); }

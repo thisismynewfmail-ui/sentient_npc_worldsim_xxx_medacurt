@@ -1,22 +1,34 @@
 // The androids of a running game: everything about them that is not a figure walking about (those are models, model.js, that
 // entities.js makes as it makes anybody).  game.js makes one of these and calls it; loading this file is also what teaches
 // HumanModel to make an android, and items to look like the part they are.
+import * as THREE from 'three';
 import './model.js';
+import { Lamps } from './lamps.js';
 import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
-import { setSeen, lying, inHand } from './held.js';
+import { setSeen, lying, inHand, lookOf } from './held.js';
+import { setWornSeen, setWind, Aloft } from './worn.js';
 import { seeded } from './kit.js';
 
 export class Androids {
   constructor(game) {
     this.game = game; this.t = 0; this.boards = new Map();
     this.fixtures = game.reg && game.scene ? new Fixtures(game) : null;                    // the machines, the bins, the pods
-    setSeen((id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; });
+    this.lamps = game.scene ? new Lamps(game) : null;                                      // lights that go about with somebody
+    const who = (id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; }; setSeen(who); setWornSeen(who); this.who = who;
+    setWind(() => { const v = game.env && game.env.target; return v ? [v.windDir[0], v.windDir[1], v.wind] : [1, 0, 0.3]; });
   }
-  update(dt) { this.t += dt; if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+  update(dt) { this.t += dt; if (this.lamps) this.lamps.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
 
+  // your own kite, while it is up: the string goes from your hand
+  _kite(dt) {
+    const g = this.game, L = g.inv && g.inv.slots ? g.inv.slots : [], it = g.scene && g.camera ? L.slice(0, 9).find((q) => q && q.rig === 'kite' && q.rs && q.rs.up) : null;
+    if (!it) { if (this.kite) { this.kite.dispose(); this.kite = null; } return; }
+    if (this.kite && this.kite.look !== it.look) { this.kite.dispose(); this.kite = null; } if (!this.kite) { this.kite = new Aloft(it.look, g.scene); this.kite.look = it.look; }
+    const c = g.camera.position, y = g.player.yaw || 0, q = this.who(it.aid) || {}; this.kite.step(dt, new THREE.Vector3(c.x + Math.cos(y) * 0.28 - Math.sin(y) * 0.45, c.y - 0.3, c.z - Math.sin(y) * 0.28 - Math.cos(y) * 0.45), Math.max(0.12, g.env ? g.env.daylight : 1), { expr: q.expr || ['scared', 0.6], speech: q.speech ? 1 : 0, uncon: !!q.uncon, yaw: 0, ad: { c: 1, f: 'head', car: 1 } });
+  }
   // ---- the window (sentient/androids/menu.py): opened on one in any state, kept up to date while it is open
   window() { const w = this.game.ui.find('android'); return w && w.obj; }
   onMenu(m) {
@@ -48,6 +60,7 @@ export class Androids {
   card(it, box) { partCard(it, box); }
 
   // ---- on the ground, in your hand (held.js)
+  lookOf(it) { return lookOf(it); }
   lying(look, body, id) { return lying(look, body, id, this.game.arsenal); }
   inHand(it) { try { return inHand(it, (id) => this.game.entities.speech.has(id)); } catch (e) { console.error('in hand:', e); return null; } }
 
@@ -125,6 +138,8 @@ export class Androids {
     else if (a === 'flap') A.debris([p[0], p[1] + 1.0, p[2]], { n: 8, color: 0xd9b454, size: 0.03, dir: up, push: 1.0, speed: 1.0, life: 1.2 });
     else if (a === 'spot') A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xfff2c0, 14);
     else if (a === 'hammer') A.sparks([p[0] + 0.5, p[1] + 0.5, p[2] + 0.5], up, 0xffd070, 4);
+    else if (a === 'puff') A.smoke(p, { n: 2, size: 0.16, life: 2.2, grow: 2.6, color: 0xcfc9c0, rise: 0.35 });
+    else if (a === 'snap2') { A.debris([p[0], p[1] + 0.1, p[2]], { n: 9, color: 0x5a4a34, size: 0.03, dir: up, push: 1.0, speed: 1.4, life: 0.9 }); A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xffd070, 6); }
     else if (a === 'coin') A.sparks([p[0], p[1] + 1.0, p[2]], up, 0xffe08a, 4);
     else if (a === 'bite') A.debris([p[0], p[1] + 0.2, p[2]], { n: 5, color: 0x6a1a16, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.7 });
     else if (m.k && String(m.k).startsWith('head_')) {
@@ -174,6 +189,13 @@ export class Androids {
       case 'coin': T(2093, 0.3, 0.1 * v, 'sine', 1.0); T(3136, 0.25, 0.07 * v, 'sine', 1, 0.07); N(3400, 0.03, 0.2 * v, 6); break;
       case 'bark': for (let i = 0; i < 2; i++) { T(330, 0.1, 0.24 * v, 'sawtooth', 0.55, i * 0.26); N(700, 0.09, 0.4 * v, 1.2, 'bandpass', i * 0.26); } break;
       case 'organ': this._organ(m, v); break;
+      // what one carries (rigs.js)
+      case 'ping': T(420 + (m.f || 0) * 1500, 0.14, 0.1 * v, 'sine', 1.0); T(840 + (m.f || 0) * 3000, 0.08, 0.03 * v, 'sine', 1.0); break;
+      case 'puff': N(520, 0.7, 0.06 * v, 0.6, 'lowpass'); break;
+      case 'snap2': N(1500, 0.05, 1.0 * v, 3); N(240, 0.18, 0.9 * v, 1, 'lowpass', 0.01); T(170, 0.3, 0.2 * v, 'square', 0.5, 0.01); for (let i = 0; i < 4; i++) N(2400, 0.03, 0.3 * v, 5, 'bandpass', 0.08 + i * 0.05); break;
+      case 'tapstick': for (const t of [0, 0.34]) { N(620, 0.05, 0.5 * v, 2, 'bandpass', t); T(180, 0.07, 0.12 * v, 'triangle', 0.7, t); } T(1568, 0.5, 0.05 * v, 'sine', 1, 0.05); T(1975, 0.4, 0.04 * v, 'sine', 1, 0.1); break;
+      case 'bark2': T(880, 0.1, 0.12, 'square', 1); T(660, 0.14, 0.12, 'square', 1, 0.12); break;
+      case 'kite': N(700, 1.6, 0.2 * v, 0.5, 'bandpass'); T(300, 1.4, 0.05 * v, 'sine', 2.2, 0.1); for (let i = 0; i < 6; i++) N(1200, 0.06, 0.16 * v, 1.4, 'bandpass', 0.4 + i * 0.2); break;
       default: return false;
     }
     return true;
