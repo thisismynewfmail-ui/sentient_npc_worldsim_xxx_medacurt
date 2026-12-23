@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-thorn",
- "run": "wf_5f9655ee-85a",
- "started": "2026-12-23T09:38:59.613Z",
+ "run": "wf_c482f1ec-c5d",
+ "started": "2026-12-23T12:42:54.284Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "ad6008335392f6f64",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "aa0b2ceeb504306da",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a3109cc7265291e91",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a27c7813642d083f9",
+   "a31b5b84f7a64e370",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-thorn",
- "head": "dc55e6e164b244b63d9593bb784b78b225a327d2",
+ "head": "852002957f1c575504b253ea8553de956387dec7",
  "uncommitted": 2,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:51Z"
 }
