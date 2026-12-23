@@ -37,8 +37,8 @@ ROW = dict(
              "w": 1.4, "dur": 4.0, "anim": "work", "needs": {"gel": 1, "salt": 0.1}, "fn": "pour", "unseen_h": 1.0,
              "claim": "dev", "ttl": 60.0}],
     verbs={"full": "care", "transfuse": "care", "pour": "care", "speak": "care", "tap": "care", "close": "release",
-           "easeout": "release", "free": "release", "dripflask": "loot", "salt": "loot"},
-    effects={"dripflask": "take:drip_flask:1", "salt": "take:salt:1"},
+           "easeout": "release", "free": "release", "dripflask": "loot", "salt": "loot", "dial": "care", "override": "release"},
+    effects={"dripflask": "take:drip_flask:1", "salt": "take:salt:1", "override": "stop"},
     harsh={"on": "up"},
     mind={
         "modes": ("rest", "answer", "eat", "refuse", "despair", "doze"),
@@ -61,7 +61,6 @@ ROW = dict(
         },
         "will": {"refuse": "refuse"},
         "reads": {"refuse": "her drip x (1 - 0.5 refuse)"},
-        "readers": {"refuse": "Orchard.tick"},
         "bg": {"refuse": 0.1},
         "context": ("plasma", "hb", "plt"),
         "words": {"watch": "watching the fruit over her"},

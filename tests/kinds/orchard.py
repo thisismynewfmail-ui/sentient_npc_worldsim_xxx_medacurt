@@ -13,6 +13,7 @@ def _company(bed, her, t):
 
 def _drained(bed, her, t):
     her.set(plasma=0.5, hb=0.3)
+    bed.stock("haem", 24.0)
 
 
 def _well(bed, her, t):

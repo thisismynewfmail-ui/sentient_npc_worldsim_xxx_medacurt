@@ -66,6 +66,7 @@ WHOLE = {"plasma": 0.12, "hb": 0.08, "plt": 0.1}    # the exit's marks: whole en
 UNSEEN_H = 1.0
 EPS = 1e-9
 RING, SEAT_Y = 2.1, 0.68                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
+WHERE = "hollow" + "_where"                    # (n.d: the hive she is in; in two halves until wp31r: the runner takes hollow_* for an fx)
 FRESH = {"ml": 0.0, "full": False, "shut": False, "out": False, "seal_t": None, "r": REFUSE_BG, "tx": 0, "txh": 0.0, "h": 0.0,
          "nid": None, "well": False, "dr": 0.0}
 
@@ -84,6 +85,12 @@ def matched(hive, nid):
     """How much of the bank is safe for her: the bank is drawn from the same people, type for type."""
     ok = MATCH[blood_type(nid)]
     return ECO.stock_of(hive, "haem") * sum(s for k, s in SHARES if k in ok) if ECO.is_v2(hive) else 0.0
+
+
+def spare(hive, **need):
+    """Has the hive this much of each over what the women here need (the care reserve), and owes none of it?"""
+    return ECO.is_v2(hive) and all(not f_(hive["eco"]["debt"].get(k)) > 0 and ECO.stock_of(hive, k) - ECO.reserve_of(hive, k) >= v
+                                   for k, v in need.items())
 
 
 def toward(v, to, by):
@@ -403,7 +410,6 @@ class Orchard(Kind):
         have = {k: ECO.stock_of(hive, k) if v2 else 0.0 for k in ("gel", "salt", "water", "haem")}
         cap = {k: max(1.0, ECO.cap_of(hive, k)) if v2 else 1.0 for k in ("gel", "salt", "water")}
         debt = hive["eco"]["debt"] if v2 else {}
-        free = {k: have[k] - ECO.reserve_of(hive, k) if v2 and not f_(debt.get(k)) > 0 else -1.0 for k in cap}
         owed = f_(debt.get("gel")) > 0
         bank = have["haem"]
         fit = matched(hive, nid) if nid else 0.0
@@ -424,7 +430,7 @@ class Orchard(Kind):
             return "now" if d <= 0 else "in %.1f h" % d
         return {
             "valve": not s["shut"], "line": not s["out"], "full": bool(s["full"]), "under": s["ml"] < CAP_ML,
-            "spare": free["gel"] > 0,
+            "spare": spare(hive, gel=EPS),
             "nounit": self.no_unit(hive, dev, slot, nid) if nid else None, "loss": loss,
             "warmed": f_(P.dial(dev, "warm", slot), 36.6) if slot is not None else 36.6,
             "ml": round(s["ml"] / 1000.0, 3), "rate": round(ML_H * g), "share": round(g, 2),
@@ -464,7 +470,6 @@ class Orchard(Kind):
                       "had": "%d ml" % self.look(dev, i)["ml"], "unit": "yes" if self.look(dev, i)["tx"] else "no"}
                      for i, o in enumerate(occ) if o][:6],
             "canister": "wanted" if fr < 1 / 3 else "not wanted",
-            "rack": free["gel"] >= 0.2 and free["water"] >= 0.3, "saltfree": free["salt"] >= 1.0,
         }
 
     # --------------------------------------------------------------------------------------------- the player's hand
@@ -516,7 +521,7 @@ class Orchard(Kind):
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """Fed, warm, and afraid of what it is for."""
-        w = n.d.get("hollow_where")
+        w = n.d.get(WHERE)
         lack = max(c["plasma"], c["hb"], c["plt"])
         if lack > 0.2:
             n.mind.approach("contentment", 0.2, 0.01, None, "warmth and food, after what they took", w, now)
@@ -596,7 +601,7 @@ class Orchard(Kind):
             Verb("transfuse", "care", on="slot", label="Return fluids", hold=1.0, tip="One unit a stay, of a type that suits her.",
                  when=lambda c: c.v["nounit"] or (None if c.v["loss"] > LOSS_MIN else "She has lost no blood to speak of.")),
             Verb("pour", "care", label="Pour food into the root", tip="Yours, not the hive's: the fruit fills for all six.",
-                 when=lambda c: "The fruit is full." if c.v["fr"] > 0.98 else None if P._food_keys(c.player) else "You carry no food."),
+                 when=lambda c: "The fruit is full." if f_(c.v["st.fr"]) > 0.98 else None if P._food_keys(c.player) else "You carry no food."),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
             Verb("tap", "care", on="slot", label="Tap the couch", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
             Verb("close", "release", on="slot", label="Close the valve", when=lambda c: None if c.v["valve"] else "The valve is shut."),
@@ -605,8 +610,8 @@ class Orchard(Kind):
             Verb("free", "release", on="slot", label="Open the cuffs", fx="free", alarm=Alarm(now=0.35, why="freed"),
                  when=lambda c: "Ease the line out first." if c.v["line"] else None),
             Verb("dripflask", "loot", label="Take a Drip Flask", effect="take:drip_flask:1", tip="Food and water, for someone too weak to eat.",
-                 when=lambda c: None if c.v["rack"] else "The rack is empty."),
-            Verb("salt", "loot", label="Take salt", effect="take:salt:1", when=lambda c: None if c.v["saltfree"] else "No spare salt.")],
+                 when=lambda c: None if spare(c.hive, gel=0.2, water=0.3) else "The rack is empty."),
+            Verb("salt", "loot", label="Take salt", effect="take:salt:1", when=lambda c: None if spare(c.hive, salt=1.0) else "No spare salt.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
             Step("close", done=lambda v: not v["valve"], label="Close the valve"),
             Step("easeout", done=lambda v: not v["line"], ready=lambda v: not v["valve"], why="Close the valve first.", label="Ease the line out"),
