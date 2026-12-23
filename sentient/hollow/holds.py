@@ -67,6 +67,7 @@ HOLDER_WAIT = 4.0       # real seconds a holder may be missing just after she ca
 GO_WITH_R = 80.0        # her holder left the world: this far from the player she goes with it (else the cord falls slack)
 SLING_BACK = 1.0        # slung: this far behind the holder's back ...
 SLING_UP = 1.1          # ... and this high above its feet (the browser reclines her there)
+SLING_NEAR = 0.45       # ... close behind it where there is no more room
 WAKE_LEAD = 8.0         # real seconds awake in the sling before she is set down and led
 TRAIL_STEP = 0.35       # the holder's trail: a point every this many metres it walks ...
 TRAIL_MAX = 64          # ... up to this many points (some twenty metres)
@@ -496,13 +497,14 @@ def _along(p, pts, dist):
     return [cur[0], cur[1], cur[2]], len(pts) - 1
 
 
-def _trail_back(tr, hp, dist):
-    """The point of the trail dist metres back from the holder (the way it came), or None."""
+def _trail_back(tr, hp, dist, flat=False):
+    """The point of the trail dist metres back from the holder (the way it came), or None.  flat: metres over the ground
+    alone - the height of a step it climbed or came down is no part of the way."""
     if not tr:
         return None
     cur = (hp[0], hp[1], hp[2])
     for q in reversed(tr):
-        seg = _d3(cur, q)
+        seg = math.hypot(cur[0] - q[0], cur[2] - q[2]) if flat else _d3(cur, q)
         if seg >= dist and seg > 1e-6:
             t = dist / seg
             return (cur[0] + (q[0] - cur[0]) * t, cur[1] + (q[1] - cur[1]) * t, cur[2] + (q[2] - cur[2]) * t)
@@ -664,17 +666,28 @@ def _float_free(w, c):
 
 def _place_sling(H, n, h, rt, tt):
     """Slung: the pale grav-field holds her about a metre behind the holder's back, a metre up, reclined, turning with it.
-    Where that is in a wall (a corridor, a doorway) she floats over the holder's own last steps instead."""
+    Where that is in a wall (a corridor, a doorway, the step it has just climbed or come down) she floats over the holder's
+    own last steps instead, at the height nearest its own that has room: behind a holder going up she is not left hanging at
+    its knees, over the edge it came down she is lifted no higher than she must.  Steps that lie under the holder itself (it
+    has just turned about, or come down a ledge) are the last resort: close behind its back comes first."""
     w = H.s.world
     hp = h.pos
     yaw = float(getattr(h, "yaw", 0.0) or 0.0)
     bob = math.sin(tt * 1.7 + (hash(n.id) & 7)) * 0.04
     bx, bz = math.sin(yaw), math.cos(yaw)       # behind its back (a body faces -z at yaw 0)
-    cands = [(hp[0] + bx * SLING_BACK, hp[1] + SLING_UP + bob, hp[2] + bz * SLING_BACK)]
-    back = _trail_back(rt["trail"], hp, SLING_BACK)
-    if back is not None:
-        cands.append((back[0], back[1] + SLING_UP + bob, back[2]))
-    cands.append((hp[0] + bx * 0.45, hp[1] + SLING_UP + bob, hp[2] + bz * 0.45))
+    up = hp[1] + SLING_UP + bob
+    cands = [(hp[0] + bx * SLING_BACK, up, hp[2] + bz * SLING_BACK)]
+    close = (hp[0] + bx * SLING_NEAR, up, hp[2] + bz * SLING_NEAR)
+
+    def over(q):
+        """Over that place of its trail: level with the holder first, then nearer and nearer the height it had there."""
+        dy = q[1] - hp[1]
+        return [(q[0], up + dy * k / 4.0, q[2]) for k in (range(5) if abs(dy) > 0.1 else (0,))]
+    tr = rt["trail"]
+    back, half = _trail_back(tr, hp, SLING_BACK), _trail_back(tr, hp, SLING_BACK * 0.5, flat=True)
+    under = back is not None and math.hypot(back[0] - hp[0], back[2] - hp[2]) < SLING_NEAR
+    cands += (over(back) if back is not None and not under else []) + [close] + (over(half) if half is not None else []) \
+        + (over(back) if under else [])
     spot = None
     for c in cands:
         if _float_free(w, c):

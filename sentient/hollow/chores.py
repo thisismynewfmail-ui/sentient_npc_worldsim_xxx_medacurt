@@ -835,8 +835,12 @@ def _goods(H, hive, dev, by, now, kw):
 
 
 def _sort(H, hive, dev, by, now, kw):
-    """Some of the hoard put where it belongs at the Vault Hall."""
-    return LG.hoard_route(hive, int(kw.get("n", SORT_N)), by="drones") > 0
+    """Some of the hoard put where it belongs at the Vault Hall: done when something went to its place, or was looked at and
+    stays (what is worth something is the Masks' bait)."""
+    def left():
+        return len(hive.get("vault_q") or ()) - int(_fin((hive["eco"].get("logi") or {}).get("sorted")))
+    n = left()
+    return bool(LG.hoard_route(hive, int(kw.get("n", SORT_N)), by="drones")) or left() < n
 
 
 SORT_N = 6                  # things a Drone sorts in one go
@@ -981,6 +985,8 @@ def do(H, hive, dev, job, by, now=None, out=None, **kw):
             store(H, hive, goods, 1 if by == "hive" else max(1, deck_of(hive, dev)) if dev is not None else 1)
     if dev is not None:
         refresh(H, hive, dev, now)
+    if isinstance(kw.get("nid"), str):
+        table(H, hive, "told")[kw["nid"]] = now     # (it was done for her: the next who sees her does not do it over again)
     if ECO.is_v2(hive):
         st = hive["eco"].setdefault("stats", {}).setdefault("chores", {})
         st[job] = int(_fin(st.get(job))) + 1

@@ -4,9 +4,9 @@ orders first, and what all of it costs.
 
     python3 -B tests/test_hollow_castes2.py [seed]          all of it: the stand-in sections, then a small world (~60 s)
     python3 -B tests/test_hollow_castes2.py --unit          the stand-in sections alone (seconds)
-    python3 -B tests/test_hollow_castes2.py --only C2,C7    some of them (U the kinds' chores (C2, C3), C1, C4..C8, D1 the
-                                                            vital floor's orders, H the crowns, W a Mask's words, K the
-                                                            rest of what is theirs to do)
+    python3 -B tests/test_hollow_castes2.py --only U,C7     some of them (U the kinds' chores (C2, C3), J the hive's own,
+                                                            C1, C4..C8, D1 the vital floor's orders, S a woman slung, H the
+                                                            crowns, W a Mask's words, K the rest of what is theirs to do)
     python3 -B tests/test_hollow_castes2.py --kind KEY --unit
             one kind's chores on the stand-in hive - any kind registered: each opens when its rule comes true and closes
             when it is done, is refused to the player, a stranger and nobody, takes its materials all or not at all, and
@@ -308,6 +308,94 @@ def kind_chores(key, seed=5, say=True):
     return n
 
 
+def own_jobs(seed):
+    """The hive's own work, that no machine hosts (C.HIVE_JOBS): open while there is something to do, done by one of the
+    hive's hands and by nobody else's, its materials spent then, and gone from the list."""
+    from sentient.hollow import logistics as LG
+    from sentient.world import blocks as B
+    H, hive = stand(kinds=())
+    H.place_blocks = lambda *a, **q: None
+    frame = HS.device(H, hive, "frame", deck=1)
+    HS.device(H, hive, "frame", deck=2)
+    eco = hive["eco"]
+    hall = {d: [int(hive["x"]) + 3, int(hive["y"]) - 14 - 11 * (d - 1), int(hive["z"])] for d in (1, 2, 3)}
+    hive["a"]["vaults"] = [hall[1]]
+    hive["a"]["gullets"] = [{"deck": d, "s": hall[d], "a": hall[d]} for d in hall]
+
+    def open_(job, caste):
+        return [j for j in C.hive_jobs(H, hive, caste, H.now()) if j["job"] == job]
+
+    def one(job, caste, ready, dev=None, spent=(), after=None, **kw):
+        was = open_(job, caste)
+        ready()
+        got = open_(job, caste)
+        s0 = stocks(hive)
+        no = [b for b in ("p", None, "w9", "nobody") if C.do(H, hive, dev, job, b, **kw)]
+        same = stocks(hive) == s0 and len(open_(job, caste)) == len(got)
+        out = {}
+        did = C.do(H, hive, dev, job, "a1", out=out, **kw)
+        s1 = stocks(hive)
+        paid = {r: round(s0[r] - s1[r], 4) for r in dict(spent)}
+        check(not was and len(got) >= 1 and not no and same, "%s: open once there is something to do (%d), the player, nobody, a "
+              "woman and a stranger refused" % (job, len(got)))
+        check(did is True and paid == dict(spent) and len(open_(job, caste)) < len(got),
+              "%s: done by a %s's hand (%r), %s spent, gone from the list" % (job, caste, did, paid or "nothing"))
+        if after is not None:
+            after(out)
+    # the hoard sorted: what is eaten to the larder, what is worth something left for the Masks - looked at, and that is work too
+    food = eco["stock"].get("food")
+    one("sort", "drone", lambda: hive.setdefault("vault_q", []).extend([{"k": "bread", "n": 3}]))
+    check(eco["stock"].get("food") == food + 3, "sort: three loaves out of the hoard are in the larder (%s, %s)" % (food, eco["stock"].get("food")))
+    one("sort", "drone", lambda: hive["vault_q"].append({"k": "diamond", "n": 1, "owner": "Ann"}))
+    # a crate off a lower gullet while the tube has no breath
+    eco["fb"]["walk"] = True
+    plates = ECO.stock_of(hive, "plates")
+
+    def home(out):
+        g = (out.get("goods") or {}).get("n") or {}
+        mid = ECO.stock_of(hive, "plates")
+        C.store(H, hive, out.get("goods"), 1)
+        check(g.get("plates") == 3.0 and mid == plates and ECO.stock_of(hive, "plates") == plates + 3,
+              "goods: three plates in the hands that lifted them (%s), in the stores only when they are set down there" % g)
+    one("goods", "drone", lambda: LG.gullet_put(hive, 2, {"n": {"plates": 3.0}, "q": []}), after=home, deck=2)
+    eco["fb"].pop("walk")
+    # a spark to a dark deck; and unseen, the hive's own hand an hour later
+    pw = eco["power"]
+
+    def dark():
+        pw["failed"][1], pw["bank"][1], pw["band"][1], pw["fail_t"][1] = True, 0.0, "failed", H.now()
+        eco["line"]["charge"] = 1.0
+        eco["fb"]["blackstart"] = {"decks": [2]}
+    one("spark", "wright", dark, spent={"charge": 1.0}.items(), deck=2)
+    check(pw["failed"][1] is False and pw["bank"][1] >= 0.2, "spark: deck 2 has power again (bank %.2f)" % pw["bank"][1])
+    dark()
+    H.s.player.pos = [hall[2][0] + 0.5, float(hall[2][1]), hall[2][2] + 0.5]
+    H.s.clock.t += GH + 30.0
+    C.beat(H, hive, 20.0, H.now(), True)
+    seen = pw["failed"][1]
+    far(H)
+    C.beat(H, hive, 20.0, H.now(), False)
+    check(seen and pw["failed"][1] is False, "spark: with the player on that deck nobody lights it unseen; out of sight, an hour after "
+          "it went dark, the hive's own hand has")
+    # a design worked into a machine; a wall put back where it broke - the one at hand, not the oldest
+    one("apply", "wright", lambda: eco["growth"].setdefault("up", []).append({"dev": frame["id"], "t": H.now()}), dev=frame,
+        spent={"designs": 1.0, "plates": 1.0}.items())
+    check(frame.get("up") == 1, "apply: the frame carries the design (up %s)" % frame.get("up"))
+    cells = [[1, 50, 1], [9, 50, 9]]
+    one("wall", "wright", lambda: eco["growth"].setdefault("walls", []).extend(
+        {"cell": list(c), "bid": B.bid("hollow_vault"), "meta": 0, "t": H.now()} for c in cells), spent={"plates": 1.0}.items(),
+        cell=cells[1])
+    check([w["cell"] for w in eco["growth"]["walls"]] == [cells[0]], "wall: the hole he stood at is closed, the other still open (%s)"
+          % [w["cell"] for w in eco["growth"]["walls"]])
+    # each is offered to its caste, and to nobody else's
+    dark()
+    LG.gullet_put(hive, 3, {"n": {"plates": 1.0}, "q": []})
+    eco["fb"]["walk"] = True
+    of = {c: sorted({j["job"] for j in C.hive_jobs(H, hive, c, H.now())}) for c in ("wright", "drone", "keeper", "sentinel", "mask")}
+    check(of == {"wright": ["spark", "wall"], "drone": ["goods"], "keeper": [], "sentinel": [], "mask": []},
+          "each is its caste's: %s" % of)
+
+
 def every_kind(seed):
     for key in [k for k in KS.BLOCK_ORDER if KS.SPECS[k]["live"] and 2 in KS.SPECS[k]["gen"]]:
         kind_chores(key)
@@ -424,6 +512,94 @@ def crews(seed):
     H.s.npcs.index["w3"]["alive"] = False
     alone = {d: sorted(C.decks_of(H, hive, w[d][0], "wright")) for d in (1, 2)}
     check(3 in alone[2] and 3 not in alone[1], "... deck 3's Wright gone: the one on deck 2 works it too (%s)" % alone)
+
+
+# ====================================================================== a woman slung behind whoever carries her
+class Ground:
+    """A stand-in world of whole blocks: solid(x, y, z) says where there is one."""
+    def __init__(self, solid):
+        from sentient.world import blocks as B
+        self.solid, self.stone = solid, B.bid("stone")
+
+    def get(self, x, y, z):
+        return self.stone if self.solid(x, y, z) else 0
+
+    def get_meta(self, x, y, z):
+        return 0
+
+    def get_tile(self, x, y, z):
+        return None
+
+
+def slung(seed):
+    """holds._place_sling: limp, she floats a metre behind him and a metre above his feet, up and down the stairs and round
+    corners - never in the ground or a wall, never sunk below his knees, never thrown a metre up in one step."""
+    from types import SimpleNamespace as NS
+    from sentient.hollow import holds as HOLDS
+
+    def walk(solid, pts, yaw_of=None, seed_=1):
+        """The holder along the points at 1.7 m/s, his feet on the ground; [(up, behind, clear, how far she moved)]."""
+        w = Ground(solid)
+        H = NS(s=NS(world=w))
+        her = NS(id="n%d" % seed_, pos=[pts[0][0], pts[0][1] + 1.1, pts[0][2]], vel=[0.0] * 3, yaw=0.0, crouch=False, pose=None,
+                 anim="idle", on_ground=True, fall_start=None, sitting=None, sleeping=False)
+        him = NS(id="a1", pos=list(pts[0]), yaw=0.0)
+        rt, out, t, last = {"trail": [], "sg": None}, [], 0.0, None
+        for a, b in zip(pts, pts[1:]):
+            d = math.dist(a, b)
+            n = max(1, int(round(d / 0.085)))
+            for i in range(n):
+                p = [a[k] + (b[k] - a[k]) * (i + 1) / n for k in range(3)]
+                if abs(b[0] - a[0]) + abs(b[2] - a[2]) > 1e-6:
+                    him.yaw = math.atan2(-(b[0] - a[0]), -(b[2] - a[2]))
+                him.pos = p
+                tr = rt["trail"]
+                if not tr or math.dist(tr[-1], p) > 0.35:
+                    tr.append(tuple(p))
+                t += 0.05
+                HOLDS._place_sling(H, her, him, rt, t)
+                out.append((her.pos[1] - p[1], math.hypot(her.pos[0] - p[0], her.pos[2] - p[2]), HOLDS._float_free(w, her.pos),
+                            math.dist(last, her.pos) if last else 0.0))
+                last = list(her.pos)
+        return out[20:]
+
+    def say(name, got, lo, hi, step):
+        up, back = [g[0] for g in got], [g[1] for g in got]
+        jump = max(g[3] for g in got)
+        check(min(up) >= lo and max(up) <= hi and min(back) > 0.3 and max(back) < 1.6 and all(g[2] for g in got) and jump <= step,
+              "slung %s: %.2f-%.2f m above his feet, %.2f-%.2f m from him, in the open all the way, at most %.2f m in one step"
+              % (name, min(up), max(up), min(back), max(back), jump))
+    # (the stairs: a block a metre, his feet on the tread's front edge: up in the last fifth of it)
+    flat = [(0.5 + i, 10.0, 0.5) for i in range(14)]
+    say("on the level", walk(lambda x, y, z: y < 10, flat), 1.05, 1.15, 0.2)
+
+    def tread(x):
+        return 10 + max(0, min(8, x - 3))
+    up = []
+    for x in range(0, 16):
+        up += [(x + 0.1, float(tread(x)), 0.5), (x + 0.8, float(tread(x)), 0.5)]
+    say("up a flight of stairs", walk(lambda x, y, z: y < tread(x), up), 1.05, 1.2, 0.9)
+    say("down it again", walk(lambda x, y, z: y < tread(x), up[::-1]), 1.05, 1.75, 1.1)
+    # a winding stair, a wall on either hand: what is behind him at a turn is the wall, his own steps lie a block lower
+    ring = [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+
+    def well(x, y, z):
+        return (x, z) not in ring or y < 10 + ring.index((x, z))
+    wind = [(x + 0.5, 10.0 + k, z + 0.5) for k, (x, z) in enumerate(ring)]
+    steps = [wind[0]]
+    for a, b in zip(wind, wind[1:]):                # (up at the edge between two of them, as a body steps)
+        m = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2]
+        steps += [(m[0], a[1], m[1]), (m[0], b[1], m[1]), b]
+    say("up a winding stair", walk(well, steps), 1.0, 1.2, 1.2)
+    say("down it", walk(well, steps[::-1]), 1.05, 1.95, 1.2)
+    # a corridor one wide and three high, round two corners, and back the way he came
+    way = [(x, 5) for x in range(0, 8)] + [(7, z) for z in range(6, 12)] + [(x, 11) for x in range(8, 14)]
+    halls = set(way)
+    pts = [(x + 0.5, 10.0, z + 0.5) for x, z in way]
+    say("round the corners of a corridor and about", walk(lambda x, y, z: y < 10 or y > 12 or (x, z) not in halls, pts + pts[::-1][1:]),
+        1.05, 1.15, 1.6)
+    # the same stairs under a low slope of a roof (two and a half blocks above each tread)
+    say("up under a low roof", walk(lambda x, y, z: y < tread(x) or y > tread(x) + 2, up), 0.8, 1.2, 1.2)
 
 
 # ====================================================================== the crowns: the nerve line, a scream
@@ -660,7 +836,9 @@ def alone(x):
 
 @contextlib.contextmanager
 def standins(x, *rows):
-    """Stand-in kinds made live for a section: (key, class, row).  Afterwards everything is as it was."""
+    """Stand-in kinds made live for a section, the Cantor's plan with them: (key, class, row).  Afterwards everything is as
+    it was."""
+    from sentient.hollow import alloc as AL
     keys = []
     try:
         for key, cls, row in rows:
@@ -668,8 +846,13 @@ def standins(x, *rows):
             KS.SPECS[key]["live"] = True
             keys.append(key)
         C.forget(x.H, x.h)
+        known = AL._registry_rows()
+        known.update({key: {f: KS.field(key, f, 2) for f in AL._ROW_FIELDS if f in KS.SPECS[key]} for key in keys})
+        AL.plan_of(None)
+        AL._PLANS[None] = (AL._PLANS[None][0], AL._Plan(known))
         yield
     finally:
+        AL._PLANS.pop(None, None)
         for key in keys:
             HS.forget_kind(key)
             C._SPECS.pop((key, 2), None)
@@ -678,15 +861,27 @@ def standins(x, *rows):
 
 @contextlib.contextmanager
 def turned(x, *devs):
-    """Machines of the hive turned into others for a section: (device, kind, slots, st).  They are themselves again after."""
+    """Machines of the hive turned into others for a section: (device, kind, slots, st) - the block at the anchor as well (the
+    framework lets go of whoever sits in a machine whose block is another's).  They are themselves again after."""
+    from sentient.world import blocks as B
+    w = x.s.world
     was = [(d, copy.deepcopy(d)) for d, _k, _n, _s in devs]
+    laid = [(d["a"], w.get(*d["a"]), w.get_meta(*d["a"])) for d, _k, _n, _s in devs]
+    lent = [k for k in {kind for _d, kind, _n, _s in devs} if B.HOLLOW_DEVICE.get(k) is None]
     try:
-        for d, kind, slots, st in devs:
+        for k in lent:
+            B.HOLLOW_DEVICE[k] = B.HOLLOW_DEVICE["berth"]
+        for (d, kind, slots, st), (a, _bid, meta) in zip(devs, laid):
             d.update({"kind": kind, "slots": slots, "occ": [None] * slots, "st": dict(st), "on": True, "broken": False,
                       "tray": {}, "ch": [], "ch_t": {}})
+            w.set(a[0], a[1], a[2], B.HOLLOW_DEVICE[kind], meta)
         C.forget(x.H, x.h)
         yield
     finally:
+        for k in lent:
+            B.HOLLOW_DEVICE.pop(k, None)
+        for a, bid, meta in laid:
+            w.set(a[0], a[1], a[2], bid, meta)
         for d, old in was:
             for nid in [o for o in d.get("occ") or () if o]:
                 n = x.mgr.active.get(nid)
@@ -779,6 +974,7 @@ def w_index(x, seed):
     C.beat(H, h, 1.0, H.now(), True)
     real, per, offered = h["devices"], {}, set()
     h["devices"] = Counted(real)
+    C.ids(H, h)                             # (their table by kind and deck is made once, when a machine is grown or gone)
     try:
         for uid in h["units"]:
             n, br = x.mgr.active.get(uid), x.mgr.brains.get(uid)
@@ -962,7 +1158,8 @@ def w_capsule(x, seed):
         check(done is not None and ev["cords"][-1:] == [far_] and len(ev["cords"]) == 2,
               "... took her by his own cord and she is where the order said (%s after %.0f s; cords %s)"
               % ((her.d.get("ahold") or {}).get("dev"), H.now() - t0, ev["cords"]))
-        check(ev["loose"] == 0 and AA.order_of(h, her.id) is None, "... never loose on the way, and the order is done with")
+        check(ev["loose"] == 0 and AA.order_of(h, her.id) is None, "... never loose on the way (%d looks), and the order is done "
+              "with (%s)" % (ev["loose"], AA.order_of(h, her.id)))
 
         # a capsule that does not leave
         Tube.stuck, Tube.sent[:] = True, []
@@ -1013,7 +1210,7 @@ def w_bells(x, seed):
     roles = AL.ROLES["call"]
     AL.ROLES["call"] = ("tt_bell",)
     try:
-        with alone(x), standins(x, ("tt_bell", Bell, dict(slots=0, holds=False, st={"wedge": False}))), \
+        with alone(x), standins(x, ("tt_bell", Bell, dict(slots=0, holds=False, st={"wedge": 0}))), \
                 turned(x, (bell, "tt_bell", 0, {"wedge": False})):
             hushed = captive(x, a)
             own = captive(x, b, (hushed.id,))
@@ -1152,6 +1349,8 @@ def w_distress(x, seed):
             asked = ticks(x, 3000, lambda i: (scared(i), bool(Breath.out))[1])
             check(asked is not None and Breath.out[0] == (k.id, her.id) and AA.order_of(h, her.id) is None,
                   "C6 no seat free: he breathes the Censer over her hall instead (%s), and no move is ordered" % Breath.out[:2])
+            ticks(x, 400, scared)
+            check(len(Breath.out) == 1, "... once: whoever else sees her does not do it over again (%s)" % Breath.out[:3])
             check(not her.d.get("crown") and (her.d.get("ahold") or {}).get("dev") == bed["id"],
                   "... a breath, and nothing harder: she is where she was, no crown on her")
             # a ward's disquiet by itself
@@ -1163,7 +1362,8 @@ def w_distress(x, seed):
             H.devices.touch(cen)
             C.on_touch(H, cen)
             calm = ticks(x, 3000, lambda i: bool(Breath.out))
-            check(calm is not None and Breath.out[0][1] is None, "C6 a ward's disquiet: a Keeper breathes the Censer (%s)" % Breath.out[:2])
+            check(calm is not None and Breath.out[0][1] is None and Breath.out[0][0] in keepers(x),
+                  "C6 a ward's disquiet: a Keeper breathes the Censer (%s)" % Breath.out[:2])
     finally:
         AL.ROLES["calm"] = roles
 
@@ -1513,8 +1713,9 @@ def main(argv):
         section("%s: its chores on the stand-in hive" % kind)
         kind_chores(kind)
     else:
-        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("C1", "the index", index_),
-                 ("C7", "the crews of the decks", crews), ("H", "the crowns: the nerve line, a scream", crowns),
+        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("J", "the hive's own work (C2)", own_jobs),
+                 ("C1", "the index", index_), ("C7", "the crews of the decks", crews),
+                 ("S", "slung behind whoever carries her", slung), ("H", "the crowns: the nerve line, a scream", crowns),
                  ("W", "a Mask's words", words)]
         for key, name, fn in parts:
             if only is None or key in only:
