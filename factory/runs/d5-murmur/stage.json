@@ -1,0 +1,94 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-murmur",
+   "title": "WP-D5.3 `murmur` - Murmur Conduit",
+   "device": "murmur",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-murmur",
+ "run": "wf_a2591cc7-a00",
+ "started": "2026-12-23T09:37:59.808Z",
+ "now": "repair 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "af9123effebc205ca",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "aadbee80f8e39cad3",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "ac1fa565c66a7ea7f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "aba03b37bd15e407d",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "ae59ac36b4150370a",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a46900fdb57ce4079",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a346e26facfc01f4e",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a410767ec5eca5eb4",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-murmur",
+ "head": "a67da43ac8f44213ba627399b7187564458bedee",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
