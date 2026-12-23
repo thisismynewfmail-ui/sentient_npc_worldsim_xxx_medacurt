@@ -46,7 +46,7 @@ from ..ai import actions as A
 from ..ai import situation as SIT
 from ..ai import society as SOCIETY
 from ..life.memory import GAME_HOUR, GAME_DAY
-from . import target_ok, ADULT
+from . import target_ok, takeable, takeable_id, ADULT
 from . import kindspec as KS                            # (the per-kind contract: imports nothing of the game)
 from . import alarm as AL                               # (the one alarm door: imports nothing of the framework)
 from . import panel as PANEL                            # (the panel v2 engine: reads this module lazily)
@@ -178,6 +178,7 @@ def _session_bg(fn):
                 where = tk.get("dev")
                 if (where is not None and where != (dev or {}).get("id")) or (where is None and tk.get("stage") == "loose"):
                     return None                         # (moved on or let go in this very turn: not here any more)
+                tk["clk"], tk["inw"] = round(_num(now, 0.0), 3), False      # (her clock: worked up to here - _update_held)
             if getattr(self, "recovery", False):
                 return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
             end = _session_end_bg(H, hive, dev, slot, nid, tk, now)
@@ -227,6 +228,7 @@ found = AL.found
 MONOTONE = PANEL.MONOTONE                           # (kind, verb) -> acts the monitor undid (the tests fail on any)
 EXPOSURE = PM.EXPOSURE                              # the exposure components (CONTROLS 3.4)
 HELD_BOUND = PANEL.HELD_BOUND                       # audit F3: at end_t + this with no move the restraints open
+AWAY_MIN = 0.1                                      # clock s: less than this between two clocks of hers is rounding
 DONE_EVERY = 30.0                                   # clock s between two "done" asks for a woman past her session's end
 # the releases that take the crown off a loom's or a wheel's worker with her, and holds' quiet reason for each (decisions
 # .md, Dec 19, WP-21a's amendment): freed through her device (the player's panel, a rescuer's pull) - "released"; set down
@@ -724,7 +726,7 @@ def _taken_mirror(sm, rec, hid, stage, **kw):
         v = (rec.get("taken") or {}).get(k) if isinstance(rec, dict) else None
         if v is not None and k not in tk:
             tk[k] = v
-    for k in ("dev", "slot", "pen", "stand", "end_t", "done_t", "sdone"):
+    for k in ("dev", "slot", "pen", "stand", "end_t", "done_t", "sdone", "clk", "inw"):
         tk.pop(k, None)                         # (a place's own: her session's end belongs to the place she is in)
     tk.update({"hive": hid, "stage": stage})
     tk.update({k: v for k, v in kw.items() if not (k == "end_t" and v is None)})
@@ -1846,6 +1848,11 @@ class Devices:
             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
         except Exception:
             pw = round(clamp(_num((hive or {}).get("power", 1.0), 1.0)), 2) if on else 0.0
+        if hive is not None and (dev.get("st") or {}).get("clue") is None:
+            try:
+                PANEL.ensure_clues(self.H, hive, dev)        # (a lock's clue is cut into the device, its panel ever opened or not)
+            except Exception:
+                errors.report("a Hollow device: its locks' clues", who=dev.get("id"))
         st = published(dev)
         if dev.get("fault"):
             st["fault"] = 1
@@ -1990,6 +1997,7 @@ class Devices:
 
     # ------------------------------------------------------------------ putting someone in
     REFUSALS = {"not an adult woman": "The device takes adult women only.",
+                "not one it takes": "It won't take her.",
                 "failing": "Her body is failing: only a place of recovery would take her.",
                 "full": "It has no free place for her.",
                 "taken": "Somebody else holds that place.",
@@ -2032,6 +2040,8 @@ class Devices:
             return self._notify(conn, "Nobody in that capsule any more.")
         if not target_ok(sm.get("sex"), sm.get("age")):
             return self._notify(conn, "The device takes adult women only.")
+        if not takeable_id(mgr, entry["id"]):
+            return self._notify(conn, self.REFUSALS["not one it takes"])
         if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, entry["id"]):
             return self._notify(conn, "Her body is failing: only a place of recovery would take her.")
         slot = self.free_slot(dev, entry["id"])
@@ -2063,6 +2073,8 @@ class Devices:
         starts (integration F-1: ah["end_t"], mirrored on the index's taken; end_t: an end she keeps from a re-assignment,
         never exceeded)."""
         try:
+            if not n.d.get("ahold") and target_ok(n.sex, n.age, n.alive) and not takeable(n):
+                return "not one it takes"          # (one no device holds yet; a transfer never asks: it must not strand her)
             return self._put(n, dev_id, slot, by, how, quiet, end_t)
         except Exception:
             errors.report("a Hollow device: putting someone in", who=getattr(n, "id", None))
@@ -2128,6 +2140,8 @@ class Devices:
             run_hook(k, "on_enter", n, k.on_enter, self.H, hive, dev, slot, n, ah, now)    # (held to the marks: run_hook)
         except Exception:
             errors.report("a Hollow device: setting up", who=n.id)
+        if isinstance(n.d.get("med"), dict) and mgr.index.get(n.id) is not None:
+            mgr.index[n.id]["med"] = dict(n.d["med"])     # (what the kind's own set-up wrote is on the index too)
         self.held.add(n.id)
         mgr.engaged.pop(n.id, None)
         try:
@@ -2172,11 +2186,14 @@ class Devices:
                 return "held elsewhere"
             k = KINDS[dev["kind"]]
             old = rec.get("ahold")
+            if not old and not (takeable(sm) and takeable(rec)):
+                return "not one it takes"           # (one no device holds yet: as put)
             if old:
                 h2, d2 = self.get(old.get("dev"))
                 if d2 is not None and 0 <= old.get("slot", -1) < len(d2["occ"]) and d2["occ"][old["slot"]] == nid:
                     d2["occ"][old["slot"]] = None
                     self._leftovers(h2, d2, old["slot"], nid, None, by, "transfer")    # (moved on: the old one's leftovers)
+                    self._body_told(rec, sm.get("med"), old, self._now())
                     self.touch(d2)
             items, money = self.H.strip_record(rec)
             self.H.deposit(hive, items, money, why="intake")
@@ -2207,7 +2224,7 @@ class Devices:
             self._look_slot(dev, slot, self._look_rec(sm, rec))
             sm.update({"ax": "captive", "pinned": True, "pos": [round(v, 3) for v in p], "pos_valid": True, "wallet": 0.0})
             sm["taken"] = _taken_mirror(sm, rec, hive["id"], "held", dev=dev_id, slot=int(slot),
-                                        end_t=rec["ahold"].get("end_t"))
+                                        end_t=rec["ahold"].get("end_t"), clk=round(now, 3), inw=False)
             if isinstance(sm.get("med"), dict) or isinstance(rec.get("med"), dict):
                 sm["med"] = dict(sm.get("med") or rec.get("med") or {})
             sm.pop("travel", None)
@@ -2240,7 +2257,8 @@ class Devices:
         ah = n.d.get("ahold") or {}
         sm["ax"] = "captive"
         sm["pinned"] = True
-        sm["taken"] = _taken_mirror(sm, n.d, hive["id"], "held", dev=dev["id"], slot=int(slot), end_t=ah.get("end_t"))
+        sm["taken"] = _taken_mirror(sm, n.d, hive["id"], "held", dev=dev["id"], slot=int(slot), end_t=ah.get("end_t"),
+                                    clk=round(self._now(), 3), inw=True)
         sm["pos"] = list(ah.get("at") or n.pos)
         sm["pos_valid"] = True
         sm["wallet"] = 0.0
@@ -2295,7 +2313,7 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                for key in ("dev", "slot", "end_t", "done_t", "sdone"):
+                for key in ("dev", "slot", "end_t", "done_t", "sdone", "clk", "inw"):
                     tk.pop(key, None)               # (her place's own, her session's end with it)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
@@ -2477,6 +2495,7 @@ class Devices:
             if isinstance(rec.get("taken"), dict):
                 rec["taken"]["stage"] = "loose"
             if isinstance(sm.get("med"), dict):
+                self._body_told(rec, sm["med"], ah, self._now())    # (what was given back reaches her body, not her clock alone)
                 rec["med"] = dict(sm["med"])
             bp = (rec.get("body") or {}).get("pregnant")
             if isinstance(bp, dict) and bp.get("paused") is not None:
@@ -2494,7 +2513,7 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                for key in ("dev", "slot", "end_t", "done_t", "sdone"):
+                for key in ("dev", "slot", "end_t", "done_t", "sdone", "clk", "inw"):
                     tk.pop(key, None)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
@@ -2504,6 +2523,36 @@ class Devices:
             mgr._note_loose(nid, sm["pos"])
         except Exception:
             errors.report("a Hollow device: letting someone go (background)", who=nid)
+
+    def _body_told(self, rec, med, ah, now):
+        """Let out (or moved on) out of the world: her saved body told what the place did to it since the world last saw
+        her, as dev_cradle.settle tells it on her return into the world - the blood it drew, made or gave back (her blood
+        clock, when the background kept it: med.bl), else what the body itself made back meanwhile (never while a wound
+        bleeds, nor in stasis); her bone.  Without it what a release gave back out of sight went to a clock nobody reads
+        again, and she came back as short of it as she had left."""
+        body = (rec or {}).get("body")
+        if not isinstance(body, dict) or not isinstance(med, dict):
+            return
+        try:
+            from . import dev_cradle as DC
+            last = _num((ah or {}).get("last"), now)
+            bmax = _num(body.get("blood_max"), 0.0)
+            if bmax > 0.0:
+                own = clamp(1.0 - _num(body.get("blood"), bmax) / bmax)
+                clock = DC.blood_now(med, now)
+                if clock is not None and _num(med.get("bl_t"), -math.inf) >= last - DC.FRESH_S:
+                    loss = min(clock, max(DC.STOP_LOSS, own))
+                else:
+                    parts = body.get("parts") if isinstance(body.get("parts"), dict) else {}
+                    still = (KINDS.get((ah or {}).get("kind")) or Kind).stasis or \
+                        any(_num(p.get("bleed"), 0.0) > 0.0 for p in parts.values() if isinstance(p, dict))
+                    loss = own if still else max(0.0, own - DC.REGEN * max(0.0, now - last) / GAME_HOUR)
+                body["blood"] = bmax * (1.0 - clamp(loss))
+                DC.blood_mark(med, loss, now, bmax)
+            if "bone" in med:
+                body["bone"] = clamp(_num(med["bone"], 1.0), DC.BONE_FLOOR, 1.0)
+        except Exception:
+            errors.report("a Hollow device: her body told of her time out of the world", who=(rec or {}).get("id"))
 
     def _set_down(self, n, dev, ah, spot=None):
         w = self.s.world
@@ -2555,6 +2604,57 @@ class Devices:
             n.ahold_rt = rt
         return rt
 
+    def her_clock(self, nid, dev):
+        """(t, in the world) - the clock time up to which `dev` has worked her, and which world did it last: the index
+        mirror's taken.clk, kept by the held update once a second in the world and by her kind's bg out of it
+        (_session_bg).  (None, False) where no clock was kept (an older save's hold; another place's)."""
+        tk = (self.s.npcs.index.get(nid) or {}).get("taken")
+        if not isinstance(tk, dict) or tk.get("dev") != (dev or {}).get("id"):
+            return None, False
+        return _num(tk.get("clk"), None) if tk.get("clk") is not None else None, bool(tk.get("inw"))
+
+    def _come_back(self, n, k, hive, dev, ah, t, now, end):
+        """Her first touch in the world, which begins at clock time t: whatever her place did to her while she was out of
+        it becomes hers, however short the absence (near and far are one life).  The part of it no beat has worked yet
+        is worked first, by the kind's own bg; then the kind's catch_up takes her body and her med over from the index.
+        Up to her session's end only: out of the world its procedure stopped there too (F-1).  An absence of more than
+        half a game hour is one she knows of (the mind's on_return).  An older save's hold has no clock of hers: only an
+        absence that long is told from none.  False when she is no longer held after it."""
+        last = _num(ah.get("last"), t)
+        away = now - last
+        clk, _inw = self.her_clock(n.id, dev)
+        stop = t
+        if end is not None and not getattr(k, "recovery", False):
+            stop = min(t, _num(end, t))
+        if clk is not None:
+            t0 = max(clk, last)
+            if stop - t0 > AWAY_MIN:
+                try:
+                    k.bg(self.H, hive, dev, ah["slot"], n.id, self.s.npcs.index[n.id], stop - t0,
+                         stop if stop < _num(end, math.inf) else stop - 1e-3)      # (her end itself is _session_over's)
+                except Exception:
+                    errors.report("a Hollow device: the last of her time out of the world", who=n.id)
+                if n.d.get("ahold") is not ah:
+                    return False
+                clk = self.her_clock(n.id, dev)[0]
+            gone = clk is not None and clk > last + AWAY_MIN
+        else:
+            gone = away > GAME_HOUR * 0.5
+        if gone:
+            busy = max(0.0, stop - last)
+            try:
+                if busy > 0.0:
+                    run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, busy, now)
+            except Exception:
+                errors.report("a Hollow device: catching up", who=n.id)
+            ah["last"] = round(t, 1)
+        if away > GAME_HOUR * 0.5:
+            try:
+                self.CM.on_return(self.H, n, hive, dev, k, ah, away)
+            except Exception:
+                errors.report("a Hollow device: the mind coming back", who=n.id)
+        return n.d.get("ahold") is ah
+
     def _update_held(self, n, dt, now):
         mgr = self.s.npcs
         ah = n.d["ahold"]
@@ -2586,22 +2686,8 @@ class Devices:
                 self._look_slot(dev, ah["slot"], look)
                 self.touch(dev)
             end = session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
-            away = now - float(ah.get("last", now))
-            if away > GAME_HOUR * 0.5:
-                # (what the device did to her while she was away - up to her session's end only: out of the world its
-                #  procedure stopped there too, F-1)
-                busy = away
-                if end is not None and not getattr(k, "recovery", False):
-                    busy = max(0.0, min(away, _num(end, now) - float(ah.get("last", now))))
-                try:
-                    if busy > 0.0:
-                        run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, busy, now)
-                except Exception:
-                    errors.report("a Hollow device: catching up", who=n.id)
-                try:
-                    self.CM.on_return(self.H, n, hive, dev, k, ah, away)
-                except Exception:
-                    errors.report("a Hollow device: the mind coming back", who=n.id)
+            if not self._come_back(n, k, hive, dev, ah, now - dt * self.s.clock.scale, now, end):
+                return
         # 1. the body, as the device holds it (the vital floor may let her go here: then this update is over)
         self._body(n, k, hive, dev, ah, rt, dt, now)
         if n.d.get("ahold") is not ah:
@@ -2676,6 +2762,8 @@ class Devices:
             sm = mgr.index.get(n.id)
             if sm is not None:
                 sm["med"] = dict(n.d["med"])
+                if self.her_clock(n.id, dev)[0] is not None:
+                    sm["taken"]["clk"], sm["taken"]["inw"] = round(now, 3), True     # (her clock: the world has worked her to now)
             try:
                 self.CM.tick(self.H, n, hive, dev, k, ah, rt, dtc, now, evs)
             except Exception:
@@ -3133,8 +3221,10 @@ class Devices:
                     self._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
                     self.touch(dev)
                     continue
+                clk, inw = self.her_clock(nid, dev)     # (the world had her last: from there, not from the beat's start)
                 try:
-                    k.bg(self.H, hive, dev, slot, nid, sm, dtc, now)
+                    k.bg(self.H, hive, dev, slot, nid, sm, dtc if clk is None or not inw else clamp(now - clk, 0.0, GAME_DAY),
+                         now)
                 except Exception:
                     errors.report("a Hollow device: a background occupant", who=nid)
                 if sm.get("failing") and getattr(k, "recovery", False) and not k.stasis:

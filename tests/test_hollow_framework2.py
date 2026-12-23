@@ -298,6 +298,14 @@ def _standins(plan):
     return made
 
 
+def _plain(kd, k):
+    """The kind as one that says nothing of where its bodies are: k itself when it does not (a stand-in, a stub), else a
+    plain Kind of the same places (a live kind has a body_at of its own; the framework's must hold for the next)."""
+    if type(k).body_at is D.Kind.body_at:
+        return k
+    return type("Plain_%s" % kd, (D.Kind,), {"kind": kd, "slots": k.slots, "holds": True})()
+
+
 def _rot_vec(v, r):
     x, z = v
     for _ in range(r % 4):
@@ -316,6 +324,7 @@ def geometry():
         worst, n_dev, n_slot = 0.0, 0, 0
         moved_bad, i3_bad = [], []
         sc_bad, n_sc, spread = [], 0, 0
+        apart = (99.0, None, 0, 0)
         recs = {}
         for rot in range(4):
             H = HS.stand_h()
@@ -340,11 +349,16 @@ def geometry():
                     n_slot += 1
                 # a kind with no body_at of its own (the stubs', WP-31) holds each body on its slot's own cell: the
                 # cell's floor centre, facing the cell's f (Kind.body_at) - never all on the anchor
-                if dev["kind"] in made and isinstance(dev.get("sc"), list) and int(dev["slots"]) > 0:
+                if dev["kind"] in G2_KINDS and isinstance(dev.get("sc"), list) and int(dev["slots"]) > 0:
                     cells = set()
+                    plain = _plain(dev["kind"], k)      # (the framework's own body_at: k's, unless k is live with its own)
+                    own = [k.body_at(dev, i)[0] for i in range(int(dev["slots"]))]
+                    for i in range(len(own)):           # (whoever places them: never two women in one place)
+                        for j in range(i):
+                            apart = min(apart, (math.dist(own[i], own[j]), spec["id"], j, i))
                     for i in range(int(dev["slots"])):
                         c = dev["sc"][i]
-                        p, yaw = k.body_at(dev, i)
+                        p, yaw = plain.body_at(dev, i)
                         want = (c[0] + 0.5, c[1] + 0.0625, c[2] + 0.5)
                         if max(abs(p[j] - want[j]) for j in range(3)) > 1e-9 or \
                                 abs(yaw - D.yaw_of(int(c[3]) if len(c) > 3 else dev["f"])) > 1e-9:
@@ -413,9 +427,11 @@ def geometry():
         check(worst <= 0.001 and n_slot > 60, "tile.g.sc == body_at frames minus the anchor's floor centre within 1 mm, every "
               "slot of %d devices at four turns (%d slots; worst %.4f m)" % (n_dev // 4, n_slot, worst))
         check(not sc_bad and n_sc > 40 and spread > 8,
-              "a stand-in kind's bodies sit on its spec's slot cells (Kind.body_at: each cell's floor centre, facing its "
-              "f): %d bodies, %d devices of several places spread over their cells (%s)" % (n_sc, spread, sc_bad[:3] or
-                                                                                          "every one"))
+              "a factory kind with no body_at of its own sits her on her spec's slot cell (Kind.body_at: each cell's floor "
+              "centre, facing its f): %d bodies, %d devices of several places spread over their cells (%s)" % (
+                  n_sc, spread, sc_bad[:3] or "every one"))
+        check(0.4 < apart[0] < 99.0, "... and no factory kind - by its own body_at, once it is live - puts two women in one "
+              "place: the nearest two sit %.2f m apart (%s, places %s and %s)" % apart)
         check(not moved_bad, "spec v2 moved as the anchor is: slot cells (facings turned), paths, walks, shafts, gates, "
               "boxes re-normalised, the wheel and the peal as points; f, deck, hall, var kept (%s)" % (moved_bad[:4] or
                                                                                                       "every turn"))
