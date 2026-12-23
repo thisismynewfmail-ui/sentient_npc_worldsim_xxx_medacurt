@@ -2884,15 +2884,21 @@ export class DeviceVisuals {
     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
     if (dev.kb) this._batchRow(dev, v, tier);
     // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
-    // it is nearly grown
+    // it is nearly grown - the device, not who is in it: the crowd looks at it as at any other (a woman taken out of it is
+    // drawn in it no longer, one still in it goes on breathing)
     dev.acc += f.dt0;
-    if (dev.gBroken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
+    if (!full && (this.frameN + (dev.seed & 3)) % 3) { if (dev.bat) dev.bat.set(dev); return; }
     let stut = 1;
     if (fault) { flick(this, 0.5, dev.seed); stut = 0.55 + 0.45 * FLK[0]; }
     f.dt = Math.min(0.3, dev.acc) * stut;
     dev.acc = 0;
     f.full = full;
     f.tier = tier;
+    if (dev.gBroken || dev.sm.gr < 0.95) {
+      if (dev.bat) dev.bat.set(dev);
+      if (this.standins && this.standins.device) this.standins.device(this, dev, f);
+      return;
+    }
     f.occ = this._occOf(dev.key);
     f.tend = this._tendOf(dev.key);
     const slots = dev.slots;

@@ -30,8 +30,9 @@ with beacons, a lamp, a sound and onFx; a landmark; a carried kind):
   + N-5b: every holding v1 kind at every facing with the tile g the server makes for it on real blueprints (both
     generators' devices through Devices.make: the dynamo's walkers on the blueprint's own cells) drawn where it is without
     it, its seats the server's body frames; and through the hub, as the game makes it, the crowd's stand-in of every slot
-    drawn there, with the tile the server sends today (no g) and with its g; the KIND v2 contract on the synthetic kinds -
-    variant (geometry, batch and warm-up per kind:variant), atOf, sig (the hub signals), hx, sound.fn;
+    drawn there, with the tile the server sends today (no g) and with its g - and, in a device broken or growing back
+    (frozen), drawn while her slot is occupied and no longer; the KIND v2 contract on the synthetic kinds - variant
+    (geometry, batch and warm-up per kind:variant), atOf, sig (the hub signals), hx, sound.fn;
   + the residues: the Hush Cradle open (one membrane, the canopy over the head end only, its rim above her, the sides open
     between the rails and the rim) - audit A3; the Memory Loom's halo clear of the head and the hair of women 1.50-1.92 m,
     head upright or tilted, following it;
@@ -873,7 +874,8 @@ if (MODE === 'all') out.origins = G(() => {
 // ---------------------------------------------------------------------------------------------- the crowd at the devices
 // the hub as the game makes it (index.js: this manager driving standins.js's crowd), nobody near enough to have a model:
 // the stand-in of every slot of every holding v1 kind at every facing, drawn where the server holds her on real blueprints
-// (DATA.geo's sc) - from the tile the server sends today (no g: the kind's own seats place her) and from one with its g
+// (DATA.geo's sc) - from the tile the server sends today (no g: the kind's own seats place her) and from one with its g.
+// Then devices that break or grow back: frozen, but not who is in them
 if (MODE === 'all') {
   const { Hollow } = await import(JS + '/hollow/index.js');
   out.crowd = G(() => {
@@ -888,6 +890,33 @@ if (MODE === 'all') {
       const cam = g.camera;
       cam.position.set(8 + KS.length * 3.5, 62, 21); cam.lookAt(8 + KS.length * 3.5, 42, 20); cam.updateMatrixWorld();
       return { g, hub, at, run: (n) => { for (let i = 0; i < n; i++) { advance(1 / 60); hub.update(1 / 60, cam); } } };
+    };
+    // every kind four times, each facing another case: broken with its slots still occupied (f 0), broken as it is emptied
+    // (f 1), growing back as it is emptied (f 2), emptied (f 3): the figures drawn before, half a second after, and the pose
+    // steps of those kept meanwhile; then the first emptied too, and in the second a live woman the crowd draws (too far for
+    // her model: entities.js has hidden it) - once she is there, and once she is out again
+    const frozen = (W) => {
+      const S = W.hub.standins, keyAt = (k, f) => W.at[k + ':' + f].join(','), r = {};
+      const figs = (k, f) => kindMeta(k).seats.map((_, s) => S.figureAt(keyAt(k, f), s)).filter(Boolean);
+      const count = () => [0, 1, 2, 3].map((f) => KS.reduce((n, k) => n + figs(k, f).length, 0));
+      let ver = 1;
+      const push = (f, occupied, st) => { ver++; for (const k of KS) W.hub.onDeviceState({ t: 'hdev_state', pos: W.at[k + ':' + f],
+        tile: tileFor(k, { f, v: ver, occ: kindMeta(k).seats.map((_, s) => (occupied ? 'n_' + k + f + s : null)), st: Object.assign({}, kindMeta(k).demo.st, st) }) }); };
+      r.before = count();
+      push(0, true, { broken: 1 }); push(1, false, { broken: 1 }); push(2, false, { gr: 0.2 }); push(3, false, {});
+      const n0 = KS.map((k) => figs(k, 0)[0]).map((F) => (F ? F.n : NaN));
+      W.run(30);
+      r.after = count();
+      r.still = KS.filter((k, i) => { const F = figs(k, 0)[0]; return !(F && F.n > n0[i] + 3); });
+      push(0, false, { broken: 1 });
+      const live = KS.map((k) => { const p = W.at[k + ':1'], e = addPerson(W.g, 'live_' + k, p, 0, [p[0] + 0.5, p[1], p[2] + 0.5], kindMeta(k).pose || k); e._shown = true; e._crowd = true; return e; });
+      W.run(30);
+      r.taken = count();
+      r.live = KS.filter((k) => S.drawn.get(keyAt(k, 1) + ':0') !== 'crowd');
+      for (const e of live) W.g.entities.map.delete(e.id);
+      W.run(30);
+      r.gone = count();
+      return r;
     };
     const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
     for (const withG of [false, true]) {
@@ -907,6 +936,7 @@ if (MODE === 'all') {
           if (d > 0.01 || dy > 0.01) res.off.push(k + ' f' + f + ' s' + s + (withG ? ' with g ' : ' ') + d.toFixed(3) + ' m ' + dy.toFixed(3) + ' rad');
         }
       }
+      if (!withG) res.frozen = frozen(W);
       res.errs.push(...W.hub.devices._errs.keys(), ...W.hub._errs);
       W.hub.dispose();
     }
@@ -1557,6 +1587,12 @@ def judge(res):
         check(Cd["n"] == 80 and Cd["slots"] == 96 and not Cd["off"] and not Cd["errs"], "the hub's crowd: the stand-in of every slot drawn where the server "
               "holds her, with the tile it sends today (no g) and with its g (%d slots; worst %.4f m, %.4f rad; %s; %s)"
               % (Cd["slots"], Cd["worst"], Cd["worstYaw"], Cd["off"][:4], Cd["errs"][:3]))
+        Fz = Cd["frozen"]
+        check(Fz["before"] == [12, 12, 12, 12] and Fz["after"] == [12, 0, 0, 0] and not Fz["still"], "... a device that breaks or grows back is frozen, not who is in it: "
+              "broken with its slots occupied, broken as it is emptied, growing as it is emptied, emptied - %s figures before, %s after; those kept go on "
+              "breathing (%s)" % (Fz["before"], Fz["after"], Fz["still"]))
+        check(Fz["taken"] == [0, 10, 0, 0] and not Fz["live"] and Fz["gone"] == [0, 0, 0, 0], "... one taken out of a broken device is drawn in it no longer (%s), "
+              "and a live woman too far for her model is drawn in one while she is held there (%s; then %s)" % (Fz["taken"], Fz["live"], Fz["gone"]))
     Cn = res.get("contract")
     if Cn is not None and not bad("the KIND v2 contract", Cn):
         V = Cn["variant"]
