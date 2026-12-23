@@ -1,0 +1,18 @@
+Cocoon: the arm clamps drawn out into claws; the pinned numbers follow the redraw
+
+The clamps ended in a blunt, square-cut strap over the front of each upper arm.
+Their last 11 cm now taper to a point while they grow round her, so each reads as
+a claw of the shell hooked over her arm (it only gets smaller, so it stays as
+clear of her and her hair as it was measured).
+
+test_hollow_devices.py: the hip band's expected height follows the band lowered in
+22616bb (1.0-2.3 px over her hips joint, under the lowest a braid swings in front
+of her when she turns her head).
+test_hollow_factory_client.py: the note on the cocoon's budget gives today's
+triangle counts; the budget itself is unchanged.
+
+The import of rootFlare is back as it was, unused here: another branch extends the
+same line, and with it unchanged the two merge without a conflict.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
