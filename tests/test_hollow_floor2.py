@@ -1716,6 +1716,258 @@ def sec_fields():
           "Orrery's own mark" % (lost["d2e"], lost["d1e"]), only="F-B")
 
 
+# ====================================================================== D6: the daily draw budget, and a hive nobody watched
+class RowKind(D.Kind):
+    """A test's machine: it does to her exactly what its row's `med` says, as hard as the hive lets it, until one of its row's
+    stops holds - in the world and out of it.  What a right kind does; its own arithmetic is its package's."""
+    holds = capacity = needs_power = True
+    fed = False
+
+    def run_(self, hive, dev, med, body, secs, now):
+        from sentient.hollow import economy as ECO
+        rows, stops = KS.field(self.kind, "med", 2) or {}, KS.field(self.kind, "stops", 2) or ()
+        r = ECO.rate(hive, dev) if dev.get("on", True) and not dev.get("broken") else 0.0
+        while secs > 1e-9 and r > 0.0:
+            h, secs = min(20.0, secs) / GH, secs - 20.0
+            if any(KS.compile_rule(s)(KS.context(med=med, body=body, now=now)) for s in stops):
+                return
+            for p, m in rows.items():
+                if p.startswith("body."):
+                    if body is not None and getattr(body, p[5:]) < m["cap"]:
+                        setattr(body, p[5:], min(m["cap"], getattr(body, p[5:]) + m["in"] * r * h))
+                else:
+                    med[p] = round(D._f(med.get(p)) + m["in"] * r * h, 9)
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        DCR.med_of(n)
+        if DCR.fresher(H, n, n.d["med"]):
+            DCR.settle(H, n, now, now - D._f(ah.get("last"), now))
+        self.run_(hive, dev, n.d["med"], n.body, dtc, now)
+        DCR.mirror(n, n.d["med"], now)
+        return []
+
+    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+        DCR.settle(H, n, now, dtc)
+
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        self.run_(hive, dev, DCR.sm_med(sm), None, dtc, now)
+
+
+def _session(h):
+    return {"kind": "session", "cap_h": h}
+
+
+# The factory's draws (economy_minds.md 2.4, 8.1; the plan's D1-D4 rows) as rows of a test until their packages are live
+DRAWS = {
+    "orrery": dict(slots=1, deck=(1,), med={"hb": {"in": 0.04, "cap": 0.3}}, session=_session(5.0),
+                   stops=[[["med.hb", ">=", 0.25]], [["body.blood_loss", ">=", 0.12]], [["body.consciousness", "<", 0.6]]],
+                   exit=[([["med.hb", ">=", 0.25]], ("cradle",), "drained")], entry=[["med.hb", "<", 0.06], ["med.plasma", "<", 0.25]]),
+    "spinneret": dict(slots=1, deck=(2,), med={"plt": {"in": 0.08, "cap": 0.4}}, session=_session(4.5),
+                      stops=[[["med.plt", ">=", 0.35]], [["body.blood_loss", ">=", 0.1]]],
+                      exit=[([["med.plt", ">=", 0.35]], ("cradle",), "drained")], entry=[["med.plt", "<", 0.08]]),
+    "thorn": dict(slots=1, deck=(2,), med={"plasma": {"in": 0.04, "cap": 0.5}}, session=_session(3.0),
+                  stops=[[["med.plasma", ">=", 0.45]]], exit=[([["med.plasma", ">=", 0.5]], ("cradle",), "drained")],
+                  entry=[["med.plasma", "<", 0.3]]),
+    "bellows": dict(slots=2, deck=(2,), med={"plasma": {"in": 0.024, "cap": 0.45}, "body.thirst": {"in": 0.04, "cap": 0.45}},
+                    session=_session(6.0), stops=[[["med.plasma", ">=", 0.45]], [["body.thirst", ">=", 0.7]]],
+                    exit=[([["med.plasma", ">=", 0.5]], ("cradle",), "drained")], entry=[["med.plasma", "<", 0.25]]),
+    "bloom": dict(slots=1, deck=(1,), med={"plasma": {"in": 0.025, "cap": 0.4}, "hb": {"in": 0.005, "cap": 0.2}}, session=_session(4.0),
+                  stops=[[["med.plasma", ">=", 0.4]]], exit=[([["med.plasma", ">=", 0.4]], ("cradle",), "drained")],
+                  entry=[["med.plasma", "<", 0.2], ["med.hb", "<", 0.1]]),
+}
+
+
+def with_draws():
+    """Them live, with the economy their rows of the registry already have (what they make, what for)."""
+    eco = ("makes", "eats", "doctrine", "mult", "stores", "draw", "shed", "hall")
+    rows = {k: dict({f: copy.deepcopy(KS.SPECS[k][f]) for f in eco}, **r) for k, r in DRAWS.items()}
+    return Kinds(classes={k: type("Row_" + k, (RowKind,), {"slots": r["slots"], "pose": k}) for k, r in DRAWS.items()}, **rows)
+
+
+def reloaded(H):
+    """The stand-in's world as it comes back from its files: hives, index and records through JSON, no runtime note kept."""
+    H2 = HS.stand_h()
+    H2.hives = json.loads(json.dumps(H.hives))
+    H2.s.npcs.index = json.loads(json.dumps(H.s.npcs.index))
+    H2.s.npcs.records = json.loads(json.dumps(H.s.npcs.records))
+    H2.s.clock.t, H2.s.clock.scale, H2.s.tick_n = H.s.clock.t, H.s.clock.scale, H.s.tick_n
+    for hive in H2.hives.values():
+        H2.devices.index_hive(hive)
+    return H2, next(iter(H2.hives.values()))
+
+
+def draw_day(days, seed, rule=True):
+    """A factory hive with every draw kind it will have, its own mind at work out of anybody's sight for so many game days:
+    ([(hours from her last draw to her coming into the next machine that draws, her id, the machine)], draws, by kind)."""
+    from sentient.hollow import beat2
+    rng = random.Random(seed)
+    random.seed(rng.random())
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, dict(HS.load_plan(), doctrine="harvest", seed=rng.randrange(1 << 30)))
+    hive["seed"] = rng.randrange(1 << 30)
+    ids = HS.fill(H, hive, rng.randrange(14, 25), seed=seed)
+    idx = H.s.npcs.index
+    def place_(i):
+        """(the machine, since when) she is in, or None."""
+        rec = H.s.npcs.records[i]
+        ah = (json.loads(rec) if isinstance(rec, str) else rec).get("ahold")
+        return (ah["dev"], ah["t"]) if isinstance(ah, dict) else None
+    for i in ids:                                       # (as they come: some drawn before, some not long ago)
+        idx[i]["med"].update(plasma=round(rng.uniform(0.0, 0.3), 3), plt=round(rng.choice((0.0, rng.uniform(0.0, 0.3))), 3),
+                             hb=round(rng.choice((0.0, rng.uniform(0.0, 0.12))), 3))
+        if rng.random() < 0.5 and not KS.draws((place_(i) or (":x",))[0].split(":")[1]):
+            idx[i]["med"]["draw_t"] = round(H.now() - rng.uniform(0.0, 30.0) * GH, 1)
+    beat = rng.choice((20.0, 50.0, 120.0))
+    last, gaps, n_draws, kinds = {}, [], 0, collections.Counter()
+    t_end = H.now() + days * DAY
+    while H.now() < t_end - 1e-6:
+        was = {i: (idx[i]["med"].get("draw_t"), place_(i)) for i in ids}
+        H.s.clock.t += beat
+        H.s.tick_n += 1
+        rich(hive, hard=False)
+        for res in hive["eco"]["stock"]:                # (its power and its lines full, its stores never: it wants them all)
+            hive["eco"]["stock"][res] = 1.0
+        beat2.run(H, hive, beat, H.now())
+        H.devices.step(0.05)
+        for i in ids:
+            t = idx[i]["med"].get("draw_t")
+            if t is None or t == was[i][0]:
+                continue
+            here = [p for p in (was[i][1], place_(i)) if p is not None and KS.draws(p[0].split(":")[1])]
+            stay_ = here[-1] if here else ("?", 0.0)        # (a stay in a machine, however often it halts in it, is one draw)
+            if i not in last or last[i][0] not in here:
+                n_draws += 1
+                kinds[stay_[0].split(":")[1] if here else "?"] += 1
+                if i in last or was[i][0] is not None:
+                    gaps.append(((stay_[1] - (last[i][1] if i in last else was[i][0])) / GH, i, stay_[0], beat))
+            last[i] = (stay_, t)
+    return gaps, n_draws, kinds
+
+
+def sec_budget():
+    from sentient.hollow import alloc as A
+    head("D6: one draw a game day, whichever machine draws - and a hive nobody watched for days")
+    rng = random.Random("%d budget" % OPT.seed)
+    check(KS.DRAW_RULE == A.DRAW_RULE and KS.DRAW_GAP_H == 24.0, "the framework's rule is the allocator's: %s" % KS.DRAW_RULE, only="D6")
+    with with_draws():
+        want = tuple(k for k in KS.BLOCK_ORDER if k in ("frame",) + tuple(DRAWS))
+        check(KS.draw_kinds() == want, "every kind that draws her blood or plasma is in it (%s)" % " ".join(KS.draw_kinds()), only="D6")
+        # drawn once: her clock on it, whatever drew, in the world and out of it
+        for kind in want:
+            H, hive = scene()
+            devs = {k: at(H, hive, k, 6 * i, 0, 2) for i, k in enumerate(want)}
+            n = newcomer(H, "w1", rng, at=[0.5, 38.0, 0.5])
+            hold(H, hive, devs[kind], n)
+            for _ in range(65):
+                one_tick(H, [n])
+            t1 = n.d["med"].get("draw_t")
+            m = newcomer(H, "w2", rng, at=[0.5, 38.0, 0.5])
+            gone(H, m)
+            free = next(d for d in (devs[kind], at(H, hive, kind, 0, 9, 2)) if H.devices.free_slot(d) is not None)
+            H.devices.put_record(m.id, free["id"], None, by="a1", how="keeper")
+            H.s.clock.t += 120.0
+            H.devices.work(hive, 120.0, H.now())
+            t2 = H.s.npcs.index[m.id]["med"].get("draw_t")
+            check(t1 is not None and H.now() - 120.0 - t1 < 45.0 and t2 == round(H.now(), 1),
+                  "the %s stamps her last draw, in the world and out of it (%s, %s)" % (kind, t1, t2), only="D6")
+            H.devices.release(n, "freed")
+            H.devices.release_record(m.id, "freed")
+            for v in ("plasma", "hb", "plt"):               # (no gate of a kind's own in the way: the budget alone)
+                n.d["med"][v] = 0.0
+                H.s.npcs.index[m.id]["med"][v] = 0.0
+            no, no_rec = [], []
+            for k2 in want:
+                d2 = at(H, hive, k2, 0, 30 + 3 * want.index(k2), 2)
+                why = H.devices.put(n, d2["id"], None, by="a1", how="keeper")
+                if why != "drawn today":
+                    no.append((k2, why))
+                    if why is None:
+                        H.devices.release(n, "freed")
+                why = H.devices.put_record(m.id, d2["id"], None, by="a1", how="keeper")
+                if why != "drawn today":
+                    no_rec.append((k2, why))
+                    if why is None:
+                        H.devices.release_record(m.id, "freed")
+            check(not no and not no_rec, "drawn by the %s: no draw kind takes her again that day%s" % (kind, " but %s %s" % (no, no_rec) if no or no_rec else ""),
+                  only="D6")
+            check(H.devices.put(n, at(H, hive, "loom", 0, 60, 2)["id"], None, by="a1", how="keeper") is None, "... the bench does", only="D6")
+            H.devices.release(n, "freed")
+            H.s.clock.t = t1 + DAY + 1.0
+            check(H.devices.put(n, devs[kind]["id"], None, by="a1", how="keeper") is None, "... and a day later so does the %s" % kind, only="D6")
+        # the hive's own mind over days
+        gaps, n_draws, kinds = draw_day(6.0 if not OPT.full else 14.0, rng.randrange(1000))
+        low = min(gaps) if gaps else (99.0, "", "", 0.0)
+        check(n_draws >= 12 and len(kinds) >= 3, "six game days of a harvest hive's own mind: %d draws, by %s" % (
+            n_draws, ", ".join("%s %d" % e for e in kinds.most_common())), only="D6")
+        check(low[0] >= KS.DRAW_GAP_H - 0.05, "never two of a woman's within a game day (the closest %.1f hours apart: %s at %s; a beat of %g s)" % low,
+              only="D6")
+
+    # a hive nobody watched: left with every body in it, days by great steps, loaded from its files, entered again
+    for gen in (2, 1):
+        H, hive = scene(gen, 40.0)
+        kinds = [k for k in FIRST if KS.SPECS[k]["live"] and KS.SPECS[k]["holds"] and gen in KS.SPECS[k]["gen"] and not D.KINDS[k].passage]
+        rng.shuffle(kinds)
+        women = []
+        for i, (prof, pr) in enumerate(list(PROFILES.items()) * 2):
+            kind = kinds[i % len(kinds)]
+            dev = HS.device(H, hive, kind, deck=1 + i % 3, i=700 + i, a=[4 * i, 40, 0])
+            n = newcomer(H, "u%d" % i, rng, at=[4 * i + 0.5, 40.0, -0.5])
+            hold(H, hive, dev, n)
+            give(n, pr)
+            n.prof = "%s/%s" % (kind, prof)
+            women.append(n)
+        rich(hive)
+        for _ in range(30):
+            one_tick(H, women, LOOSE)
+        went = {n.id: (n.prof, D.vital_needs(n.body)) for n in women}
+        for n in women:
+            H.s.npcs.sync_record(n)
+            gone(H, n)
+        H2, h2 = reloaded(H)
+        steps = [rng.choice((0.1, 0.5, 1.0, 1.0, 2.5)) for _ in range(4)] + [1.0]
+        from sentient.hollow import beat2
+        for d in steps:
+            H2.s.clock.t += d * DAY
+            H2.s.tick_n += 40
+            if gen == 2:
+                rich(h2)
+            H2.devices.work(h2, d * DAY, H2.now())
+            beat2.drift_and_escapes(H2, h2, d * DAY, H2.now())
+            H2.devices.step(0.05)
+        H3, h3 = reloaded(H2)
+        women = []
+        for nid, (prof, _) in went.items():
+            n = back(H3, nid)
+            n.prof = prof
+            women.append(n)
+        if gen == 2:
+            rich(h3)
+        bad = Found()
+        for i in range(60):
+            one_tick(H3, women, LOOSE)
+            for n in women:
+                need = D.vital_needs(n.body)
+                ah = n.d.get("ahold")
+                lv, vital = D.vital_level(n.body)
+                if not n.body.alive:
+                    bad.add((n.prof, "dead"), "%s: she died (%s)" % (n.prof, n.body.cause_of_death))
+                    n.body.alive = True
+                if i == 0:
+                    worse = [v for v in need if need[v] > max(went[n.id][1][v], D.FLOOR[v][0]) + 0.01]
+                    if worse:
+                        bad.add((n.prof, "worse"), "%s: %s %.3g on her return, %.3g when the hive was left" % (n.prof, worse[0], need[worse[0]], went[n.id][1][worse[0]]))
+                    for f, r in (KS.field(ah["kind"], "med", 2) or {}).items() if ah and gen == 2 else ():
+                        if "." not in f and r["in"] > 0 and r.get("cap") is not None and D._f(n.d["med"].get(f)) > r["cap"] + 1e-6:
+                            bad.add((n.prof, "cap"), "%s: %s %.3g past %g" % (n.prof, f, n.d["med"][f], r["cap"]))
+                if ah and lv >= 2 and not D.KINDS[ah["kind"]].recovery and n.ahold_rt.get("first") and i:
+                    bad.add((n.prof, "hard"), "%s: %s %.3g past its hard mark, held in the %s" % (n.prof, vital, need[vital], ah["kind"]))
+        for t in bad.lines():
+            check(False, "D6 " + t, only="D6")
+        held = sum(1 for n in women if n.d.get("ahold"))
+        check(not bad.n, "a hive%s of 26 left for %.1f game days, loaded from its files and entered again: %d held, %d out of it, nobody worse, nothing "
+              "past a mark" % ("" if gen == 2 else " of the first generation", sum(steps), held, len(women) - held), only="D6")
+
+
 # ====================================================================== the command line
 def kinds_of(text):
     """--kind: a comma list of registered kinds, "live" or "all" (kindspec.BLOCK_ORDER's order)."""
@@ -1742,6 +1994,7 @@ SECTIONS = collections.OrderedDict((
     ("D1", lambda kinds, gate: sec_let_out()),
     ("D1D", lambda kinds, gate: sec_shed(full=OPT.full)),
     ("F-B", lambda kinds, gate: sec_fields()),
+    ("D6", lambda kinds, gate: sec_budget()),
     ("F-Z", lambda kinds, gate: sec_fuzz(kinds, full=OPT.full, gate=gate)),
 ))
 
