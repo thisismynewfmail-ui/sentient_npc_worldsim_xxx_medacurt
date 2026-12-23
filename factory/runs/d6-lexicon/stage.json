@@ -11,8 +11,8 @@
   }
  },
  "id": "d6-lexicon",
- "run": "wf_eb1ce71e-171",
- "started": "2026-12-23T09:39:13.227Z",
+ "run": "wf_f52fe721-f21",
+ "started": "2026-12-23T12:43:32.313Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a4b0d800969d8ef3c",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "aebdfdbd2b919866f",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "af57970ac227589e8",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "a1986173aacb7cac6",
+   "aff6ded9e1d3ac9f4",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-lexicon",
- "head": "3ed1c9f3972c266970800da8fe4368423312e0f2",
+ "head": "05f6607c02c1c8ca2872245c121e9ad44cfb4610",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }

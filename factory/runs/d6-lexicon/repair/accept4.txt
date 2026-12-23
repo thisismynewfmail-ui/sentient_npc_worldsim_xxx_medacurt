@@ -1,0 +1,29 @@
+== tests/test_hollow_kind.py --kind lexicon: d6-lexicon test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fa
+== tests/test_hollow_panel_kind.py --kind lexicon: d6-lexicon test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratch
+== tests/test_hollow_kind.py --kind lexicon --world: d6-lexicon test_hollow_kind rc=0 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== tests/test_hollow_lines.py: d6-lexicon test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== tests/test_hollow_words.py: d6-lexicon test_hollow_words rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== tests/test_hollow_captive_mind.py --no-world: d6-lexicon test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+== tests/test_hollow_minds2.py --kind lexicon: d6-lexicon test_hollow_minds2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/
+== tests/test_hollow_registry.py: d6-lexicon test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_panel.py: d6-lexicon test_hollow_panel rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+Traceback (most recent call last):
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+ValueError: could not convert string to float: 'boom'
+== tests/test_hollow_factory_client.py: d6-lexicon test_hollow_factory_client rc=0 48s fails=0 log=/tmp/claude-0/s/700943689241/sc
+== tests/test_hollow_people.py --no-browser: d6-lexicon test_hollow_people rc=0 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_devices.py: d6-lexicon test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_standins.py: d6-lexicon test_hollow_standins rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_panel_client.py: d6-lexicon test_hollow_panel_client rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scrat
+== tests/test_hollow_shaders.py --kinds lexicon: d6-lexicon test_hollow_shaders rc=1 5s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad
+FAIL every device material and variant makes at most 32 programs (33, over lexicon)
+== tests/test_hollow_chores.py: d6-lexicon test_hollow_chores rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_safety.py: d6-lexicon test_hollow_safety rc=0 158s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
+== tests/test_hollow_controls_fuzz.py --kind lexicon: d6-lexicon test_hollow_controls_fuzz rc=1 6s fails=2 log=/tmp/claude-0/s/700943689241/scra
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+== tests/test_hollow_economy.py: d6-lexicon test_hollow_economy rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
+== tests/test_hollow_cantor2.py: d6-lexicon test_hollow_cantor2 rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
