@@ -1,36 +1,7 @@
-# d3-shelfward: the last steps of the agent that had not finished (stage: repair 1; run wf_6a73ffb2-664; written 2026-12-23T13:04Z)
+# d3-shelfward: the last steps of the agent that had not finished (stage: repair 1; run wf_6a73ffb2-664; written 2026-12-23T13:17Z)
 
 ## agent adf61e33f27cdb4c1
 
-- GOT   9:// The manager (CLIENT 3.2-3.12): a record per device (dist, tier, deck, the looks, the slots), and one frame in a fixed / 2855:      slots: new Array(SLOTS_MAX).fill(null), fig: new Array(SLOTS_MAX).fill(-1), hx: null, bk: new Float32Array(Math.max(1, K.beaco
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; grep -n "dev\.f\b\|dev\.occ\b\|tile\.occ\|t\.occ\|t\.f\b" web/js/hollow/devices.js web/js/hollow/standins.js web/js/hollow/index.js| cut -c1-230 | head -20; sed -n 3640,3664p web/js/hollow/devices.js | cut -c1-240; for k in orchard carousel;do grep -n "dev.occ" web/js/hollow/kind_$k.js | head -4;done; grep -n "\"walk\"\|slots\[i\]" -r web/js/hollow/standins.js | head
-- GOT   web/js/hollow/devices.js:873:const coHeld = (dev, e) => !!e || (dev.occ.length > 0 && dev.occ[0] !== null && dev.occ[0] !== undefined && dev.occ[0] !== false); / web/js/hollow/devices.js:887:    if (Bd.src !== null || Bd.srcLk !== lk || Bd.srcF !== dev.f || !Bd.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; python3 -B - <<'E'
-p='web/js/hollow/kind_shelfward.js'; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)
-r("""// shut bars - st.dq; the glyphs over each niche - st.clue; the ratchet's twitch - how many of them walk. No part is there
-""","""// shut bars - st.dq; the glyphs over each niche - st.clue; the ratchet's twitch - how many of them walk. And where their steps
-// go: a heel under each lip dips as she treads, the push rods along the lip carry it in, from both ends, to the root of the
-// hollow pier and the spring in it (out again when they lie still o
-- GOT   sed: couldn't edit /dev/null: not a regular file / 179:    def tread(self, ah, mode=None): / 180-        """What her treadle gives the spring, -1.5..1 of WIND_H: between her steps and the dead weight of a woman who lies / 181-        still on purpose (ah None: out o
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep "near:\|far:\|base\|bytes\|light rule" $F/runs/d3-shelfward/logs/125023_6196_run.log; grep -n "\-\-sheets" tools/hollow_devices_gallery.mjs | head -5; $F/plan/bin/hrun d3-shelfward browser 900 node tools/hollow_devices_gallery.mjs --kinds shelfward --sheets all --out $F/out/d3-shelfward/fin/d2 2>&1 | tail -4
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward/fin/d2/shelfward.png
-- GOT   ok   near: 7 draws (7), 7828 triangles (8000), its base the batch's; in demo.st2, its busiest state, 7 and 7828 / ok   far: 2 draws (4; 2 of its own in a batch), 1680 triangles = 21 % of the near ones (40 %) /      static parts near [triangles, vertices]: {'base.b
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=/tmp/claude-0/s/066931837401/scratchpad/d3-shelfward
-python3 -B - <<'E'
-p='web/js/hollow/kind_shelfward.js'; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a); s=s.replace(a,b)
-r("NP = RODS * 2 + N * 3; ","NP = RODS * 2 + N * 4; ")
-r("IN[1] = 0.12; IN[2] = FACE - 0.15; IN[3] = 0; IN[4] = 0.95; IN[5] = 0.16;","IN[1] = 0.14; IN[2] = FACE - 0.2; IN[3] = 0; IN[4] = 0.95; IN[5] = 0.2;")
-r("i === 3 ? 0 : 0.8;","i === 3 ? 0 : 1;"); r("i === 3 ? 0.06 : 0.3;","i === 3 ? 0.2 : 1;")
-r("put(A, RODS * 2 + N * 2 + i);\n","put(A, RODS *
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward/fin/w1/shelfward.png
-- GOT   d3-shelfward node rc=2 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/125200_7580_node.log / pil
 - GOT   
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=/tmp/claude-0/s/066931837401/scratchpad/d3-shelfward
 grep -v "^ok" $F/runs/d3-shelfward/logs/125200_7580_node.log | head -20; grep -n "\bview\b" web/js/hollow/kinds_common.js | head; sed -n 428,434p web/js/hollow/bmat.js
@@ -111,3 +82,16 @@ she stands out against it.  Nobody in a niche: a folded blanket, no tag on th
 - GOT   Monitor started (task bxa63nnnx, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - GOT   3c00103d Shelf Ward: where their steps go can be seen, a lamp stands low in every niche, an empty one looks empty / 1 / ok   docs/hollow-kinds/shelfward.md / ok   sentient/hollow/dev_shelfward.py / ok   sentient/hollow/klines/shelfward.py / ok   sentient/hollow/kspec/sh
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; git cat-file -p HEAD | grep -c '^gpgsig'; git log --stat --oneline HEAD..factory-next | head -20; F=/tmp/claude-0/s/700943689241/scratchpad/factory; until grep -q "DONE\|people rc" $F/out/d3-shelfward/fin/all.log || [ $((i++)) -gt 280 ]; do sleep 2; done; cut -c1-75 $F/out/d3-shelfward/fin/all.log
+- GOT   1 / 90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place /  sentient/ai/society.py             | 2 ++ /  tests/test_hollow_capsule_place.py | 6 ++++++ /  2 files changed, 8 insertions(+) / d3-shelfward test_hollow_kind rc=0 22s fails=0 l
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d3-shelfward/logs; tail -4 $L/130031_15684*; grep -n "FAIL\|Error" $L/130110_16576* | cut -c1-500; grep -n "add_argument" tests/test_hollow_kind.py | cut -c1-130
+(cd ../factory-next && git log -1 --format=%h && $F/plan/bin/hrun d3-shelfward timed 600 tests/test_hollow_panel.py); grep -h "^FAIL\|FAILED" $(ls -t $L/*hollow_panel.log|head -1) | cut -c1-300
+- GOT   [--all] [--world] [--keep DIR] [--self-test] /                            [--list] [--respec] [--jobs N] [-v] / test_hollow_kind.py: error: unrecognized arguments: --seed 7 / # rc=2  1s (after 0s in the queue) / 32:FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d3-shelfward/logs; for i in 1 2 3; do $F/plan/bin/hrun d3-shelfward timed 600 tests/test_hollow_panel.py --kind shelfward | cut -c1-60; grep -ho "'held': ([0-9.]*, [0-9]*)" $(ls -t $L/*hollow_panel.log|head -1)|tail -1; done; $F/plan/bin/hrun d3-shelfward light 600 tests/test_hollow_kind.py --kind shelfward,carillon,tally | cut -c1-60; tail -n +17 $F/out/d3-shelfward/fin/all.log | cut -c1-200; uptime
+- GOT   d3-shelfward test_hollow_panel rc=1 67s fails=2 log=/tmp/cla / 'held': (0.697, 10) / d3-shelfward test_hollow_panel rc=1 74s fails=2 log=/tmp/cla / 'held': (0.796, 10) / d3-shelfward test_hollow_panel rc=1 77s fails=2 log=/tmp/cla / 'held': (0.419, 10) / d3-shelfward test
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d3-shelfward/logs; grep -h "a pass\|0.3 ms\|slow" $(ls -t $L/*panel_kind.log|head -1) | cut -c1-400; grep -n "a pass <= 0.3\|0\.3 ms\|def _pass_ms\|SLOW\|fixed piece" tests/test_hollow_panel.py tests/test_hollow_panel_kind.py | cut -c1-200; ps aux --sort=-%cpu | head -6 | cut -c60-200; cat $F/out/d3-shelfward/prof.py; grep -n "def vals" -A60 sentient/hollow/dev_shelfward.py
+- GOT   ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.293, 10), 'machine': (0.079, 1), 'hive': (0.022, 0), 'tamper': (0.036, 1), 'looks': (0.011, 0), 'find': (0.012, 0)} / tests/test_hollow_panel.py:21:  * specs <= 16 KB with every 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONDONTWRITEBYTECODE=1 python3 -B $F/out/d3-shelfward/prof.py 2>&1 | sed -n '/tottime/,$p' | cut -c1-130; until grep -q "fit\|DONE\|people_gallery\|mjs" $F/out/d3-shelfward/fin/all.log || [ $((i++)) -gt 200 ]; do sleep 2; done; tail -n +22 $F/out/d3-shelfward/fin/all.log | cut -c1-170
+- GOT   ncalls  tottime  percall  cumtime  percall filename:lineno(function) /    162900    0.060    0.000    0.060    0.000 {method 'get' of 'dict' objects} /      3000    0.042    0.000    0.160    0.000 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs; tail -c 1800 $L/131138*; tail -5 $L/131652*; tail -4 $L/131653*; ls $L/*check_fit.log $L/*check_pose.log | tail -3 | xargs -n1 head -1 | cut -c1-300; grep -n "timeout" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward/tests/test_hollow_people.py | head
+- GOT   /futures/thread.py", line 59, in run /     result = self.fn(*self.args, **self.kwargs) /   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward/tests/test_hollow_people.py", line 2394, in <lambda> /     return dict(zip(keys, ex.map(l
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-shelfward; F=/tmp/claude-0/s/700943689241/scratchpad/factory; uptime; (time $F/plan/bin/hrun d3-shelfward timed 900 tests/test_hollow_people.py --kind shelfward --no-browser) 2>&1 | grep "rc=\|real"; for t in check_pose check_fit; do $F/plan/bin/hrun d3-shelfward light 300 $F/runs/devkit/demo/look/$t.py shelfward --repo $PWD | cut -c1-90; grep -v "^ok\|^  ok" $(ls -t $F/runs/d3-shelfward/logs/*$t.log | head -1)| cut -c1-260 | tail -12; done; uptime; tail -n +27 $F/out/d3-shelfward/fin/all.log | cut -c1-170
