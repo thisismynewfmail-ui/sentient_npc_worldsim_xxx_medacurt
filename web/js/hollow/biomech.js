@@ -759,14 +759,14 @@ export function lamp(o = {}) {
 }
 // The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
 // round in section so its hatch can slide round it, blunt at both ends with a thick sealing ring near each (a pneumatic
-// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low padded seat where she sits
-// upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
+// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low seat, hide on ribs, where she
+// sits upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
 // figures, measured): the tallest captive (1.85 m) sitting upright reaches 1.30 m above the seat, 1.46 m with a top bun,
 // her hanging arms 0.45 m to each side - the cabin keeps 3 cm round every captive of 1.50 - 1.85 m (the test seats them).
 // Frame: along z, the nose at -z; x 0 and y dims.axis[1] its axis; y 0 its belly line (the runners and ribs dip 3 cm
 // under it). Returns {shell (the hull, its right side (+x) open where the hatch closes), hatch (the panel over the
 // opening, built round the car's axis: put it at dims.axis and turn its rotation.z from 0 to dims.slide to open - it
-// slides up round the hull over the roof), pad (the seat's cushions), frame (bone: the opening's frame, the hatch's two
+// slides up round the hull over the roof), pad (the seat's hides), frame (bone: the opening's frame, the hatch's two
 // rails, the floor, the runners, the seat's tray and struts), dims {R (the cabin's radius), len, axis, seat ([x, y, z,
 // yaw]: her origin, facing -z), floor (the floor's top), opening {z: [z0, z1], y: [y0, y1]}, slide, passR (the farthest
 // any part reaches from the axis, the hatch slid open too: what a tube or an iris must clear)}}
@@ -1204,7 +1204,7 @@ export function seatGeo(type, o = {}) {
       }
     }
   } else if (def.low) {
-    // a low padded seat standing on the floor (the transit car's): a ribbed bone tray, arched ribs over it with the hide's
+    // a low seat standing on the floor (the transit car's): a ribbed bone tray, arched ribs over it with their hide's
     // top at h, a back on two bone struts and ribs, leaning back by bk; she sits upright on it, her knees up
     const nr = Math.max(2, Math.round(4 * q)), t = Math.max(0.04, h - 0.035), lite = { radial: 5, nseg: qn(v1 ? 4 : 3, q, 2), cap: true, q };
     for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; if (v1 || i === 0 || i === nr) frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
@@ -1500,8 +1500,8 @@ export function armChain(nSeg = 2, len = 1, o = {}) {
   for (let i = 0; i < nSeg; i++) lens[i] = len / nSeg * (1 - 0.12 * (i - (nSeg - 1) / 2) / Math.max(1, nSeg - 1));
   return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
 }
-// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
-// a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
+// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every hide)};
+// a hinged back is laid at its rest angle, its bone in frame and its hide in pad
 export function seatRow(type, n, pitch, o = {}) {
   const frame = [], pad = [];
   for (let i = 0; i < n; i++) {
