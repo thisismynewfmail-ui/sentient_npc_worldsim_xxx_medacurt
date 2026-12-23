@@ -1,0 +1,38 @@
+--- a/sentient/hollow/kindspec.py	2026-12-23 11:21:52.348623425 +0000
++++ b/sentient/hollow/kindspec.py	2026-12-23 11:57:39.460743358 +0000
+@@ -947,6 +947,12 @@
+     return (sg, sa, ey, gap, gaze, shout)
+ 
+ 
++# what a mind can feel (life.mind.EMOTIONS, which this module does not load; the registry suite compares the two)
++EMOTIONS = ('joy', 'sadness', 'anger', 'fear', 'disgust', 'surprise', 'shame', 'embarrassment', 'affection', 'trust',
++            'boredom', 'curiosity', 'pride', 'guilt', 'jealousy', 'loneliness', 'contentment', 'discomfort',
++            'attraction', 'anxiety', 'grief', 'gratitude', 'hope')
++
++
+ def _event(where, e):
+     if not isinstance(e, (list, tuple)) or len(e) != 5:
+         _fail(where, "an event is (mode or None, seconds, line key or None, [(feeling, amount, why)], memory or None)")
+@@ -955,12 +961,11 @@
+     line = None if e[2] is None else _str(where + ".line", e[2])
+     if line is not None and (line.count("%s") > 1 or "%" in line.replace("%s", "")):
+         _fail(where + ".line", "a line key holds one %%s at most (her kind), not %r" % (line,))
+-    from ..life.mind import EMOTIONS
+ 
+     def feel(w, f):
+         if not isinstance(f, (list, tuple)) or len(f) not in (2, 3):
+             _fail(w, "a feeling is (emotion, amount[, why]), not %r" % (f,))
+-        return tuple([_one_of(tuple(EMOTIONS))(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
++        return tuple([_one_of(EMOTIONS)(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
+     feels = _tup(where + ".feel", e[3], feel)
+     mem = None
+     if e[4] is not None:
+@@ -1370,7 +1375,7 @@
+     Cradle then the Transport Rack, for every vital."""
+     out = []
+     for k in BLOCK_ORDER:
+-        if not SPECS[k]["live"]:
++        if not SPECS[k]["live"] or gen not in SPECS[k]["gen"]:
+             continue
+         r = field(k, "recovery", gen)
+         if r and (need is None or need in r["treats"]):

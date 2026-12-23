@@ -1,0 +1,23 @@
+--- a/sentient/hollow/alloc.py	2026-12-23 11:21:52.332566458 +0000
++++ b/sentient/hollow/alloc.py	2026-12-23 11:57:19.140834591 +0000
+@@ -2031,7 +2031,7 @@
+ def _with_rest(plan, k, to):
+     """An exit's destinations with rest last (the rest kinds no harsher than k): an exit that holds always has
+     somewhere to go - nobody is left in a device past her exit for want of a working destination."""
+-    return tuple(to) + tuple(r for r in plan.rest_for(k) if r not in to)
++    return tuple(to) + tuple(r for r in plan.rest_for(k) if r not in to and r != k)
+ 
+ 
+ def _done_to(plan, kd):
+@@ -2061,6 +2061,11 @@
+                 ctx = D.ctx(c)
+             if not _work_ok(D, kd, c, ctx):
+                 continue
++        elif kd.recovery and kd.entry_fn is not None and prio < 3:
++            if ctx is None:
++                ctx = D.ctx(c)
++            if not (kd.entry_fn if ctx.get("body") is not None else kd.unseen_fn)(ctx):
++                continue                                  # (a recovery kind's beds are for whom its own entry describes)
+         dest = D.place(c, k)
+         if dest is not None:
+             return dest, k
