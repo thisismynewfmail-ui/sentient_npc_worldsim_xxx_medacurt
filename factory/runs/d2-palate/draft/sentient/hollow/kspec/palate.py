@@ -8,7 +8,7 @@ ROW = dict(
     alien=("Ulehhssa-Oss", "the tasting fold"), gen=(2,), tier="A", module="dev_palate", hooks=(),
     deck=(3,), hall=("landing_d3",),
     block={"id": 511, "label": "Palate", "shape": "chair", "rgb": (110, 90, 80), "light": 4},
-    slots=1, holds=True, capacity=True, pose="reclined", crowned=False, recovery=None, care=False, passage=False,
+    slots=1, holds=True, capacity=True, pose="palate", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
     # ---- the economy: gel is 4 food items a game hour x 6 points (a loaf) x 0.04 a point; the items' own points count
     draw=0.005, idle=0.0, needs_power=True, shed=2,
@@ -27,7 +27,7 @@ ROW = dict(
     med={"body.nausea": {"in": 0.05, "cap": 0.4}, "hush": {"in": 0.04, "cap": 0.6}},
     body={"fed": True, "warmth": 1.0, "exertion": 0.02, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)),
-          "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
+          "stasis": False, "conscious_floor": 0.0, "posture": "reclined"},
     # ---- the hive's hands
     chores=[
         {"job": "carry", "caste": ("drone",), "when": [["dev.proc.q", "<", 2]], "w": 0.8, "dur": 4.0, "anim": "feed",
@@ -63,8 +63,9 @@ ROW = dict(
             "sour": ("watch", 5.0, "%s.sour", [("hope", 0.1, "somebody spoiled it for them"),
                                                ("surprise", 0.15, "the taste of home is gone from it")],
                      ("Someone spoiled the hive's taste of my home, and I was glad of it", 0.3, 0.5)),
-            "eased": (None, 0.0, "%s.eased", [("relief", 0.2, "the cup has gone away")], None),
-            "fed": ("watch", 4.0, "%s.fed", [("hope", 0.1, "real food, from a real hand")], None)},
+            "eased": (None, 0.0, "%s.eased", [("contentment", 0.12, "the cup has gone away")], None),
+            "fed": ("watch", 4.0, "%s.fed", [("hope", 0.1, "real food, from a real hand")], None),
+            "phrase": ("watch", 4.0, "%s.phrase", [("trust", 0.1, "a real voice, down here")], None)},
         "will": {"refuse": "refuse", "feign": "feign"},
         "reads": {"refuse": "gel_q gain x (1 - 0.7 refuse), home flavour x (1 - 0.5 refuse)",
                   "feign": "gel_q gain x (1 - 0.6 feign)"},
@@ -73,7 +74,7 @@ ROW = dict(
         "context": ("hush", "strain"), "words": {},
         "pains": "palate", "persona": "palate",
         "lines": ("enter", "taste", "refuse", "feign", "nausea", "watch", "despair", "remember", "cup", "home", "foul", "sour",
-                  "eased", "fed")},
+                  "eased", "fed", "phrase")},
     social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {}, "gate": None}, distressing=True, live=False,
 )
