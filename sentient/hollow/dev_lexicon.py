@@ -330,8 +330,9 @@ class Lexicon(Kind):
         if drones:
             self._lay(hive, pr, t0, now)
         self._fade(hive, dev, dtc)
+        want = pr.get("want")
         self._show(hive, dev, st, pr, busy, now)
-        return shown(dev, ROW["st"])
+        return shown(dev, ROW["st"]) or pr["want"] != want         # (a bare tray is news to the Drones, at once)
 
     def _spans(self, H, hive, dev, pr, who, t0, now):
         """The clock times within [t0, now] in which the horn asks her: from her coming to her session's end, not while her
