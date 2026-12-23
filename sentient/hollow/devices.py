@@ -1846,6 +1846,11 @@ class Devices:
             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
         except Exception:
             pw = round(clamp(_num((hive or {}).get("power", 1.0), 1.0)), 2) if on else 0.0
+        if hive is not None and (dev.get("st") or {}).get("clue") is None:
+            try:
+                PANEL.ensure_clues(self.H, hive, dev)        # (a lock's clue is cut into the device, its panel ever opened or not)
+            except Exception:
+                errors.report("a Hollow device: its locks' clues", who=dev.get("id"))
         st = published(dev)
         if dev.get("fault"):
             st["fault"] = 1
