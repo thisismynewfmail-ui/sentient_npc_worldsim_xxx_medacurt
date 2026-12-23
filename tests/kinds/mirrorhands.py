@@ -88,6 +88,11 @@ def checks(ctx):
     _hour(bed)
     ctx.near("warmed sleeves cost her 0.6 of the strain", (her.med.get("strain") or 0.0) - s0, 0.018, rel=0.06)
 
+    bed = ctx.bed(mind=False)
+    bed.act("warm")
+    her = bed.put("rested", out=True)
+    ctx.check(bed.k.look(bed.dev, 0)["warm"] and bed.k._mine(bed.H, bed.hive, bed.dev, 0, her.nid)["warm"], "warmed while empty, the glass is still warm for whoever is set there")
+
     # ---- its own stop
     bed, her = _weaver(ctx)
     her.set(strain=0.399)

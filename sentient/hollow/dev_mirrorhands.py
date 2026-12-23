@@ -188,7 +188,7 @@ class MirrorHands(Kind):
         """Whose hands these are now: her best hand trade, weighed down by what the library has of it, and the rest of her
         trades behind it."""
         p = self.place(dev, slot)
-        p.update(FRESH, who=nid, alts=[], q=[])
+        p.update(FRESH, who=nid, alts=[], q=[], warm=p.get("warm"))   # (warmth is the glass's, not hers: it outlasts whoever sits there)
         sk = {k: clamp(f_(v)) for k, v in (skills or {}).items() if k in HANDS}
         main = PROF_SKILL.get(prof)
         if not sk:
@@ -258,7 +258,8 @@ class MirrorHands(Kind):
         p["wrk"] = h > 0.0
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        self.place(dev, slot).update(FRESH, alts=[], q=[])
+        p = self.place(dev, slot)
+        p.update(FRESH, alts=[], q=[], warm=p.get("warm"))
         dev.setdefault("st", {})["rest"] = 0
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
@@ -355,7 +356,8 @@ class MirrorHands(Kind):
             return
         q = TAKE_H * h * fid
         ECO.learn(hive, "hands", q, p["skill"])
-        ECO._stat(hive["eco"], "made", "hands", q)
+        if ECO.is_v2(hive):
+            ECO._stat(hive["eco"], "made", "hands", q)
         p["got"] = f_(p["got"]) + q
         reel = self._reel(dev, w)
         reel["h"] += h
@@ -615,7 +617,7 @@ class MirrorHands(Kind):
         """The spool in the player's pack: what it held, the library half forgets, and no loom will be given it."""
         pr = dev["proc"]
         sp = pr.get("spool") or {}
-        lib = hive["eco"]["study"].get("hands") or {}
+        lib = hive["eco"]["study"].get("hands") or {} if ECO.is_v2(hive) else {}
         if sp.get("skill") in lib:
             lib[sp["skill"]] = round(max(0.0, f_(lib[sp["skill"]]) - TAKE_H), 6)
         pr["spool"], pr["fresh"] = None, False

@@ -9,10 +9,10 @@
 // thickens with st.rec; st.scr greys it and its last turns hang loose; st.rest (or no power, or her hands spent) draws the
 // sleeves back and slackens every tendon; the cradle holds the finished spool (hold.sp).
 import * as THREE from 'three';
-import { c01, setHex, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, spineColumn, carapace,
+import { setHex, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, spineColumn, carapace,
   conduit, seatGeo, filaments, rawCol } from './biomech.js';
 import { TAU } from './anchors.js';
-import { seat, glowStep, pulseStep } from './kinds_common.js';
+import { seat, pulseStep } from './kinds_common.js';
 import { HOME } from './pose_mirrorhands.js';
 
 // ---- the plan of the body, metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
@@ -55,7 +55,7 @@ function squared(g) {
 // ---- shapes that move, or whose shaders need their channels: made once for the kind, kept in D.S.g
 // A sleeve in its own frame: her grip at the origin, -z along her forearm to its far neck, its mouth behind her wrist.
 // a turn about x and a scale (sx along it, ry and rz across), written into an instance's sixteen numbers: no call, no new number
-const P = { x: 0, y: 0, z: 0, a: 0, sx: 1, ry: 1, rz: 1 };
+const P = { x: 0.01, y: 0.01, z: 0.01, a: 0.01, sx: 0.99, ry: 0.99, rz: 0.99 };   // (fractions from the start: V8 keeps such fields as doubles)
 function spinAt(arr, i) {
   const o = i * 16, c = Math.cos(P.a), s = Math.sin(P.a);
   arr[o] = P.sx; arr[o + 1] = 0; arr[o + 2] = 0; arr[o + 3] = 0;
@@ -107,6 +107,7 @@ function shapes(g) {
   g.mhWind = mergeX(lay).rotateZ(Math.PI / 2);
 }
 
+const STEP = 0.19;                                                                  // the light rule's most in a frame (kinds_common.glowStep, written out: a called helper boxes the number it returns)
 const ELBOW = ['elbowL', 'elbowR'], SIDE = [-1, 1];
 const TIP = HORNS.map((p) => new THREE.Vector3(p[4][0], p[4][1], p[4][2]));
 const FWD = new THREE.Vector3(0, 0, -1), ONE = new THREE.Vector3(1, 1, 1), GREY = new THREE.Color(0.4, 0.42, 0.42);
@@ -189,13 +190,13 @@ const KIND = {
     v.glass = [0, 1].map(() => { const m = D._mesh(S.g.mhGlass, S.m.glassF, v.glassDv, near); m.renderOrder = 9; m.matrixAutoUpdate = false; m.frustumCulled = false; return m; });
     v.cuff = D._inst(S.g.mhCuff, S.m.bone, dev.u, 2, near);
     v.col = new THREE.Color(); setHex(v.col, '#c0f0ff'); v.hex = '';
-    v.thrDv = { uColor: v.col, uI: 0 };
+    v.thrDv = { uColor: v.col, uI: 0.01 };
     v.thr = D._inst(S.g.mhThread, S.m.filament, v.thrDv, 2, v.grp, true);
     v.thr.renderOrder = 8; v.lit = [0.01, 0.01]; v.thr.instanceColor.array.fill(0.01);
     D._farGeo(v, v.thr, S.g.mhThreadFar);
     // the reel: two claw wheels and the crank's, one draw; what is wound on it and the spool in the cradle, another
     v.wheel = D._inst(S.g.mhWheel, S.m.bone, dev.u, 3, near);
-    v.reelDv = { uColor: new THREE.Color(0.75, 0.94, 1), uI: 0 };
+    v.reelDv = { uColor: new THREE.Color(0.75, 0.94, 1), uI: 0.01 };
     v.wind = D._inst(S.g.mhWind, S.m.glow, v.reelDv, 2, v.grp, true); v.wind.renderOrder = 7; v.wind.instanceColor.array.fill(0.01);
     // what is strung (world space, near only): 0, 1 the threads to the reel; 2-5 the sleeves' tendons to the horns; 6, 7 loose turns
     v.cord = D._flex(8, 8, 4, S.m.sinew, dev.u, v.att);
@@ -218,8 +219,9 @@ const KIND = {
     const act = v.busy ? 1 : 0, fd = h && Number.isFinite(h.fd) ? h.fd : 1;
     s.act += (act - s.act) * (1 - Math.exp(-dt * 2.5));
     s.hold += (act - s.hold) * (1 - Math.exp(-dt * 3.5));
-    s.rec += (c01(st.rec) - s.rec) * (1 - Math.exp(-dt * 1.5));
-    s.scr += (c01(st.scr) - s.scr) * (1 - Math.exp(-dt * 1.2));
+    let g = st.rec; g = g > 0 ? (g < 1 ? g : 1) : 0;
+    s.rec += (g - s.rec) * (1 - Math.exp(-dt * 1.5));
+    s.scr += ((st.scr ? 1 : 0) - s.scr) * (1 - Math.exp(-dt * 1.2));
     s.spin += (s.act * pw * (0.35 + 0.65 * fd) - s.spin) * (1 - Math.exp(-dt * 1.4));
     s.turn = (s.turn + s.spin * 1.5 * dt) % TAU;
     s.clk = (s.clk + dt) % 1000;
@@ -258,26 +260,28 @@ const KIND = {
       // the threads' light: her hand's speed; false work breaks it up; asleep, a slow feeling-about
       const mv = i === 0 ? s.mv0 : s.mv1, fray = 1 - (1 - fd) * (0.5 + 0.5 * Math.sin(s.clk * 4.3 + i * 2 + Math.sin(s.clk * 1.7) * 3));
       const want = s.act * (0.35 + 0.85 * mv) * fray + (1 - s.act) * (0.12 + 0.05 * Math.sin(dev.ph + i * 1.4)), arr = v.thr.instanceColor.array;
-      const nx = arr[i * 3] + glowStep(want - arr[i * 3]);
+      let nx = want - arr[i * 3]; nx = arr[i * 3] + (nx > STEP ? STEP : nx < -STEP ? -STEP : nx);
       arr[i * 3] = nx; arr[i * 3 + 1] = nx; arr[i * 3 + 2] = nx;
     }
     v.seen = !!(m && v.busy);
     v.thr.instanceMatrix.needsUpdate = true; v.thr.instanceColor.needsUpdate = true;
-    v.thrDv.uI += glowStep(1.05 * dev.glowK - v.thrDv.uI);
+    g = 1.05 * dev.glowK - v.thrDv.uI; v.thrDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     // 3. what is wound on the reel, and the finished spool in the cradle: light held on a dark bobbin. Spoiled, it sags and greys
     const na = v.wind.instanceMatrix.array, nc = v.wind.instanceColor.array, r = 0.04 + 0.088 * s.rec, c = s.cup > 0.001 ? s.cup : 0.001;
     P.a = -s.turn; P.x = 0; P.y = REEL[1]; P.z = REEL[2]; P.sx = REEL_W * (0.94 - 0.1 * s.scr); P.ry = r * (1 + 0.1 * s.scr); P.rz = r * (1 - 0.14 * s.scr); spinAt(na, 0);
     P.x = CUP[0]; P.y = CUP[1]; P.z = CUP[2]; P.a = 0.4; P.sx = 0.075 * c; P.ry = 0.055 * c; P.rz = 0.055 * c; spinAt(na, 1);
-    v.reelDv.uColor.copy(v.col).lerp(GREY, 0.85 * s.scr);
-    v.reelDv.uI += glowStep((0.12 + 0.88 * dev.glowK) * 0.62 - v.reelDv.uI);
+    const gy = 0.85 * s.scr, rc = v.reelDv.uColor, vc = v.col;
+    rc.r = vc.r + (GREY.r - vc.r) * gy; rc.g = vc.g + (GREY.g - vc.g) * gy; rc.b = vc.b + (GREY.b - vc.b) * gy;
+    g = (0.12 + 0.88 * dev.glowK) * 0.62 - v.reelDv.uI; v.reelDv.uI += g > STEP ? STEP : g < -STEP ? -STEP : g;
     for (let i = 0; i < 2; i++) {
-      const want = i ? c * 0.8 : (0.35 + 0.35 * s.act + 0.3 * s.rec) * (1 - 0.6 * s.scr), n = nc[i * 3] + glowStep(want - nc[i * 3]);
+      const want = i ? c * 0.8 : (0.35 + 0.35 * s.act + 0.3 * s.rec) * (1 - 0.6 * s.scr);
+      let n = want - nc[i * 3]; n = nc[i * 3] + (n > STEP ? STEP : n < -STEP ? -STEP : n);
       nc[i * 3] = n; nc[i * 3 + 1] = n; nc[i * 3 + 2] = n;
     }
     v.wind.instanceMatrix.needsUpdate = true; v.wind.instanceColor.needsUpdate = true;
     if (!f.full) return;
     v.cuff.instanceMatrix.needsUpdate = true;
-    if (m) D._raise(m, 0.2 * dev.pwK);                                    // (what light there is comes off the threads: on her hands and face)
+    if (m && pw > 0.5) D._raise(m, 0.2);                                    // (what light there is comes off the threads: on her hands and face)
     // the crank, when a unit works it, and the reel's two flanges
     const ch = f.tend && f.tend.model ? f.tend.model.chore : null, wa = v.wheel.instanceMatrix.array;
     if (ch && ch.style === 'crank') s.crank = (s.crank + dt * 2.6) % TAU;
