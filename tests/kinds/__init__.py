@@ -44,6 +44,7 @@ from sentient.core import errors                            # noqa: E402
 from sentient.hollow import devices as D                    # noqa: E402
 from sentient.hollow import economy as ECO                  # noqa: E402
 from sentient.hollow import kindspec as KS                  # noqa: E402
+from sentient.hollow import logistics as LG                 # noqa: E402
 from sentient.hollow import panel as P                      # noqa: E402
 from sentient.hollow import captive_mind as CM              # noqa: E402
 from sentient.life import mind as LM                        # noqa: E402
@@ -54,6 +55,28 @@ CARE = ("vine", "cradle", "berth")      # what feeds and what mends: wanted in a
 WAYS = ("panel", "freed", "rescued", "transfer", "dark", "broken", "floor", "bound", "record")   # every way out
 SPECS_PATH = os.path.join(HERE, "specs.json")
 FRAMEWORK_SNAP = ("k", "m", "sg", "sa", "ey", "at", "f", "s")       # the snapshot's own hold fields (Devices.snap)
+
+
+# ====================================================================== the ledger's counts, unrounded
+# economy._stat and logistics._stat keep their running totals to four places, rounded at every beat: over an hour of short
+# beats a small rate drifts by per cents.  The same amounts are added up here as they come, for the hives of beds only.
+_TALLY = {}                             # id(eco) -> {("made" | "used" | "spill" | "lost", resource): amount}
+
+
+def _counted(was, key_of, spill):
+    def stat(book, key, res, amount):
+        t = _TALLY.get(id(key_of(book)))
+        if t is not None:
+            k = (spill if key == "spill" else key, res)
+            t[k] = t.get(k, 0.0) + amount
+        return was(book, key, res, amount)
+    stat.was = was
+    return stat
+
+
+if not hasattr(ECO._stat, "was"):
+    ECO._stat = _counted(ECO._stat, lambda eco: eco, "spill")
+    LG._stat = _counted(LG._stat, lambda hive: hive["eco"], "lost")     # (what a full tray let fall: never "made")
 
 
 # ====================================================================== the stand-in, completed
@@ -346,11 +369,7 @@ class Her:
                     tk["t"] = self.bed.now - float(v) * DAY
             elif key == "hope":
                 if n is not None:
-                    cm = getattr(n, "hollow_cm", None)
-                    if isinstance(cm, dict):
-                        cm["hope"] = float(v)
-                    else:
-                        n.hollow_cm = None
+                    CM._cm(n)["hope"] = float(v)
             elif key in ("age", "mass", "fitness"):
                 if key == "age":
                     for d in (self.rec, self.sm):
@@ -620,12 +639,16 @@ class Bed:
         if near:
             self.come_near()
         self.t0 = self.now
-        self._made0 = {}
+        self.tally = {}                     # what the ledger counted since the bed was made, unrounded (_counted)
+        self._goods0 = {}
         if gen == 2:
+            _TALLY[id(self.hive["eco"])] = self.tally
             if nominal:
                 self.nominal()
-            ECO.settle(H, self.hive, 0.0, self.now)
+            with _HeldLines(self):
+                ECO.settle(H, self.hive, 0.0, self.now)
             self._hold_ledger()
+            self._goods0 = {r: self.goods(r) for r in KS.STOCKS}
 
     # -- the record
     @property
@@ -650,8 +673,8 @@ class Bed:
 
     @property
     def items(self):
-        """Every item that left the device as a thing: dropped on the floor, stored in the hoard or a vault's queue."""
-        out = list(self.H.s.entities.items)
+        """Every item that left the device as a thing: dropped on the floor, or stored in the hoard (hive["vault_q"])."""
+        out = [dict(x) for x in self.H.s.entities.items]
         out += [dict(x) for x in self.hive.get("vault_q") or ()]
         return out
 
@@ -873,7 +896,8 @@ class Bed:
             beat2.run(H, hive, dtc, self.now)
         else:
             if self.gen == 2:
-                ECO.settle(H, hive, dtc, self.now)
+                with _HeldLines(self):
+                    ECO.settle(H, hive, dtc, self.now)
                 self._hold_ledger()
             self.D.work(hive, dtc, self.now)
         self._hold_ledger()
@@ -884,7 +908,19 @@ class Bed:
         ("work": the settle, every device's work, bg of the women out of the world; "full": beat2.run; None).  until(bed):
         stop when it is true.  Returns until's answer (False when it never was)."""
         clock = self.H.s.clock
-        was, clock.scale = clock.scale, float(scale)
+        was = clock.scale
+        try:
+            for _ in self._walk(secs, scale, step, every, hive):
+                if until is not None and until(self):
+                    return True
+        finally:
+            clock.scale = was
+        return False
+
+    def _walk(self, secs, scale=1.0, step=None, every=None, hive="work"):
+        """run(), one step at a time."""
+        clock = self.H.s.clock
+        clock.scale = float(scale)
         end = clock.t + float(secs)
         inw = bool(self._held_here())
         if step is None:
@@ -893,26 +929,21 @@ class Bed:
             every = max(1.0, step) if inw else 20.0
         beat_t = clock.t
         due = clock.t + every
-        try:
+        while clock.t < end - 1e-9:
+            dt = min(step, end - clock.t)
+            if hive:
+                dt = min(dt, due - clock.t)
+            clock.t += dt
+            self._real(dt / scale)
             with self._registry():
-                while clock.t < end - 1e-9:
-                    dt = min(step, end - clock.t)
-                    if hive:
-                        dt = min(dt, due - clock.t)
-                    clock.t += dt
-                    self._real(dt / scale)
-                    self._bodies(dt)
-                    if hive and (clock.t >= due - 1e-9 or clock.t >= end - 1e-9):
-                        self._beat(clock.t - beat_t, hive)
-                        beat_t = clock.t
-                        due = clock.t + every
-                    if self.panels:
-                        P.tick_live(self.D)
-                    if until is not None and until(self):
-                        return True
-        finally:
-            clock.scale = was
-        return False
+                self._bodies(dt)
+                if hive and (clock.t >= due - 1e-9 or clock.t >= end - 1e-9):
+                    self._beat(clock.t - beat_t, hive)
+                    beat_t = clock.t
+                    due = clock.t + every
+                if self.panels:
+                    P.tick_live(self.D)
+            yield dt
 
     def far(self, secs, steps=1):
         """Only this device's work and the bg of its women out of the world, over secs clock seconds in `steps` equal steps
@@ -948,12 +979,15 @@ class Bed:
             if res in KS.STOCKS and res not in made and res not in ECO.SELF_DRAWN:
                 self.stock(res, max(4.0, 0.6 * _cap(self.hive, res)))
 
-    def _hold_ledger(self):
+    def _hold_ledger(self, only=None):
+        """The held lines, banks and stocks put back where they are held (only: these lines alone)."""
         if self.gen != 2:
             return
         eco = self.eco
         for key, v in self.holds.items():
             what, _, name = key.partition(":")
+            if only is not None and (what != "line" or name.partition("@")[0] not in only):
+                continue
             if what == "line":
                 line, _, d = name.partition("@")
                 if line == "water":
@@ -1026,10 +1060,39 @@ class Bed:
         return float(t.get(res, 0.0) or 0.0)
 
     def made(self, res):
-        return float((self.eco.get("stats") or {}).get("made", {}).get(res, 0.0) or 0.0) - self._made0.get(("made", res), 0.0)
+        """What the ledger has counted as made of it since the bed was made (unrounded; goods in a tray are not in yet)."""
+        return self.tally.get(("made", res), 0.0)
 
     def used(self, res):
-        return float((self.eco.get("stats") or {}).get("used", {}).get(res, 0.0) or 0.0) - self._made0.get(("used", res), 0.0)
+        return self.tally.get(("used", res), 0.0)
+
+    def goods(self, res):
+        """Everything of a stock the hive has or ever had since the bed was made: banked, in trays, on the belts, in gullets
+        and capsules, lying about as items, and used, spilled or paid on a debt."""
+        eco, t = self.eco, self.tally
+        out = float(ECO.stock_of(self.hive, res)) + t.get(("used", res), 0.0) + t.get(("spill", res), 0.0) + t.get(("lost", res), 0.0)
+        out += t.get(("debt", res), 0.0) - float((eco.get("debt") or {}).get(res, 0.0) or 0.0)
+        out += float(LG.pipeline(self.hive).get(res, 0.0) or 0.0)
+        for it in self.items:
+            pr = LG.product(it)
+            if pr is not None and pr[0] == res:
+                out += pr[1] * float(it.get("n", 1) or 1)
+        return out
+
+    def gained(self, res):
+        """What the hive has gained of a stock since the bed was made, wherever it is now (for a stock that is held: what
+        the ledger counted, and the trays)."""
+        if "stock:" + res in self.holds:
+            return self.made(res) + self.tally.get(("lost", res), 0.0) + float(LG.pipeline(self.hive).get(res, 0.0) or 0.0)
+        return self.goods(res) - self._goods0.get(res, 0.0)
+
+    def carry(self, gh=1.0):
+        """The goods post for gh game hours (Logistics.beat): trays to the gullets, capsules, crates home."""
+        for _ in range(max(1, int(round(gh * GH / 10.0)))):
+            self.H.s.clock.t += 10.0
+            self._real(10.0)
+            self._hold_ledger()
+            self.H.logi.beat(self.hive, self.now)
 
     def rate(self):
         """economy.rate of the device as this beat left it."""
@@ -1112,6 +1175,9 @@ class Bed:
 
     def chores(self):
         """The ChoreSpecs of the kind in a factory hive, {job: spec}."""
+        CH = chores_module()
+        if CH is not None:
+            return {c.job: c.spec for c in CH.specs(self.kind, self.gen)}
         return {c["job"]: c for c in KS.chores_for(self.kind, self.gen)}
 
     def rule_ctx(self, slot=None):
@@ -1126,9 +1192,11 @@ class Bed:
                           now=self.now)
 
     def open_chores(self):
-        """The jobs whose `when` holds now."""
-        c = self.rule_ctx()
-        return [job for job, spec in self.chores().items() if KS.test(spec["when"], c)]
+        """The jobs open at the device now."""
+        CH = chores_module()
+        if CH is not None:
+            return list(CH.refresh(self.H, self.hive, self.dev, self.now))
+        return [job for job, spec in self.chores().items() if _open(self, spec)]
 
     def stock_for(self, job):
         """The job's materials put in the bank (well over the reserves)."""
@@ -1155,6 +1223,8 @@ class Bed:
         t.__dict__.update(copy.deepcopy({k: v for k, v in self.__dict__.items() if k != "panels"}, memo))
         t.panels = []
         t.halted = bool(halted)
+        if self.gen == 2:
+            _TALLY[id(t.hive["eco"])] = t.tally
         return t
 
     def words(self):
@@ -1181,6 +1251,53 @@ class Bed:
     def diff(self, a, b=None):
         """The paths that changed since state() gave `a`: ["dev.st.flow 0.0 -> 1.0", ...]."""
         return paths(a, records(self) if b is None else b)
+
+
+def together(beds, secs, scale=1.0, step=None, every=None, hive="work", seed=0, before=None):
+    """Several beds through the same time, step by step, with the same dice at every step: twins differ only by what was
+    made different.  before(i): called before step i of all of them."""
+    was = [b.H.s.clock.scale for b in beds]
+    walks = [b._walk(secs, scale, step, every, hive) for b in beds]
+    i = 0
+    try:
+        while True:
+            if before is not None:
+                before(i)
+            done = 0
+            for w in walks:
+                random.seed(seed * 1000003 + i)
+                done += next(w, None) is None
+            i += 1
+            if done:
+                return i
+    finally:
+        for b, w in zip(beds, was):
+            b.H.s.clock.scale = w
+
+
+class _HeldLines:
+    """While a bed's ledger is settled, the lines it holds are held where the multipliers read them too (the settle moves
+    heat, calm, rhythm and nerve toward what the hive makes before it reads them)."""
+    LINES = ("heat", "calm", "rhythm", "nerve")
+
+    def __init__(self, bed):
+        self.bed = bed
+        self.raw = getattr(ECO, "_mult_raw", None)
+
+    def __enter__(self):
+        bed, raw = self.bed, self.raw
+        if raw is not None:
+            def held(hive, *a, **kw):
+                if hive is bed.hive:
+                    bed._hold_ledger(self.LINES)
+                return raw(hive, *a, **kw)
+            ECO._mult_raw = held
+        return self
+
+    def __exit__(self, *a):
+        if self.raw is not None:
+            ECO._mult_raw = self.raw
+        return False
 
 
 class _Nothing:
@@ -1251,33 +1368,43 @@ def chores_module():
         return None
 
 
-def do_chore(bed, spec, by):
-    """A ChoreSpec done by `by` (a unit's id, "hive" for the unseen fallback): through chores.do when the game has it, else
-    as economy_minds.md 6.1 has it - the hive's hand only, open, every material there or nothing, the kind's hook (or
-    growth's), the materials spent when it answered True."""
+def _open(bed, spec):
+    """Is a chore to be done at the device now, by its rule alone (economy_minds.md 6.1; a broken machine has only its
+    regrowth, and none while it regrows)?"""
+    dev = bed.dev
+    if bool(dev.get("broken")) != (spec["job"] == "regrow") or isinstance(dev.get("regrow"), dict):
+        return False
+    return any(KS.test(spec["when"], bed.rule_ctx(i)) for i in [None] + [i for i, o in enumerate(dev["occ"]) if o])
+
+
+def do_chore(bed, spec, by, now=None):
+    """A ChoreSpec done by `by` (a unit's id, "hive" for the unseen hand): chores.do when the game has it, else as
+    economy_minds.md 6.1 has it - the hive's hand only, open, every material there or nothing, the kind's hook (or
+    growth's), the materials spent when it was done."""
     CH = chores_module()
     H, hive, dev = bed.H, bed.hive, bed.dev
-    if CH is not None and hasattr(CH, "do"):
-        try:
-            CH.refresh(H, hive, dev)
-        except Exception:
-            pass
-        return bool(CH.do(H, hive, dev, spec["job"], by))
-    if not D.hive_hand(H, hive, by) or not KS.test(spec["when"], bed.rule_ctx()):
+    if CH is not None:
+        CH.refresh(H, hive, dev, bed.now)
+        return bool(CH.do(H, hive, dev, spec["job"], by, now=bed.now))
+    if not D.hive_hand(H, hive, by) or not _open(bed, spec):
         return False
     for res, n in spec["needs"].items():
         if ECO.stock_of(hive, res) + 1e-9 < n:
             return False
     fn = getattr(D.KINDS[bed.kind], spec["fn"], None)
-    if fn is None:
-        return _generic_chore(bed, spec, by)
-    before = json.dumps(dev, sort_keys=True, default=repr)
-    try:
-        got = fn(H, hive, dev, by=by)
-    except TypeError:
-        got = fn(H, hive, dev)
-    ok = bool(got) or json.dumps(dev, sort_keys=True, default=repr) != before
+    if fn is None or getattr(type(D.KINDS[bed.kind]), spec["fn"], None) is getattr(D.Kind, spec["fn"], None):
+        got = _generic_chore(bed, spec, by)
+    else:
+        try:
+            got = fn(H, hive, dev, by=by)
+        except TypeError:
+            got = fn(H, hive, dev)
+    ok = got is True or (isinstance(got, (list, tuple, dict)) and bool(got))
     if ok:
+        if isinstance(got, (list, tuple)):
+            H.logi.store(hive, [x for x in got if isinstance(x, dict)])
+        elif isinstance(got, dict):
+            LG.gullet_put(hive, int(dev.get("deck", 1) or 1), got)
         for res, n in spec["needs"].items():
             ECO.draw(hive, res, n)
     return ok
@@ -1296,7 +1423,15 @@ def _generic_chore(bed, spec, by):
         D.KINDS[bed.kind].retune(H, hive, dev, by)
         dev["svc_t"] = round(now, 1)
         dev["sab"] = {}
+        dev["p_low"] = False
         return True
+    if spec["job"] in ("restart", "unjam"):
+        ECO.resume(dev, by, hive=hive)
+        return True
+    if spec["job"] in ("collect", "scrape"):
+        return LG.collect(hive, dev) or False
+    if spec["job"] == "crown":
+        return ECO.put(hive, "crowns", 1, None) > 0
     raise KeyError("no hook %r of %s and no generic one" % (spec["fn"], bed.kind))
 
 
