@@ -1,4 +1,4 @@
-# The Twin Yoke (`yoke`)
+# Twin Yoke (`yoke`)
 
 *Eshoul-Kael, "the two who lift". Engine Deck, the well hall. Two places, twelve metres apart, on one bone.*
 

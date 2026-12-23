@@ -78,19 +78,20 @@ function teeth(list, line, dir, far, n) {
     list.push(sweep([[P.x, P.y - dir * 0.03, P.z], [P.x * 1.02, P.y + dir * l * 0.55, P.z - 0.02], [P.x * 0.97, P.y + dir * l, P.z + 0.025]], (u) => 0.026 * (1.1 - 0.95 * u), { q: 1, radial: far ? 3 : 4, nseg: far ? 2 : 3 }));
   }
 }
-// the bar across her shoulders: a jawbone worn from behind, its rami forward over the shoulders, a grip at each end.
-// Origin: the middle of the line between her shoulder joints; the grips at (+-HALF0, 1.0 px, -5.2 px)
+// the bar across her shoulders: a jawbone worn from behind.  Its arch lies low, behind the shoulder blades, so her head can go back; its rami rise over
+// the shoulders outside her head and arms and come down in front to a grip across each palm.
+// Origin: the middle of the line between her shoulder joints; her hands' ends come to (+-HALF0, 1.0 px, -5.2 px), the grips lie across the palms just before that
+const LUG = [0.365, 0.18, 0.03];                                      // where a cord is tied to it (the other mirrored)
 function bar(q) {
-  const w = HALF0, gy = 1.0 * PX0, gz = -5.2 * PX0, far = q < 0.7;
-  const u = [[-w * 1.02, gy + 0.07, gz - 0.05], [-w * 1.06, 0.13, -0.1], [-w * 1.12, 0.125, 0.06], [-w * 0.6, 0.12, 0.2], [0, 0.125, 0.235], [w * 0.6, 0.12, 0.2],
-    [w * 1.12, 0.125, 0.06], [w * 1.06, 0.13, -0.1], [w * 1.02, gy + 0.07, gz - 0.05]];
-  const L = [sweep(u, (t) => 0.034 + 0.014 * Math.cos((t - 0.5) * TAU), { q, radial: far ? 5 : 8, segs: far ? 26 : 18, profile: [[1, 0], [0.7, 0.6], [0, 0.72], [-0.7, 0.6], [-1, 0], [-0.7, -0.5], [0, -0.6], [0.7, -0.5]].reverse() })];
+  const w = HALF0, gy = 1.0 * PX0 + 0.045, gz = -5.2 * PX0 - 0.04, far = q < 0.7, half = [[0.43, gy + 0.01, gz - 0.01], [0.43, 0.145, gz + 0.07], [0.385, 0.175, -0.08], [0.365, 0.168, 0.06], [0.32, 0.07, 0.195], [0.19, -0.08, 0.235]];
+  const u = [...half.map(mir), [0, -0.115, 0.235], ...half.slice().reverse()];
+  const L = [sweep(u, (t) => 0.034 + 0.012 * Math.cos((t - 0.5) * TAU), { q, radial: far ? 5 : 8, segs: far ? 20 : 15, profile: [[1, 0], [0.7, 0.6], [0, 0.72], [-0.7, 0.6], [-1, 0], [-0.7, -0.5], [0, -0.6], [0.7, -0.5]].reverse() })];
   for (const s of [-1, 1]) {
-    L.push(longBone([s * w, gy + 0.085, gz], [s * w, gy - 0.075, gz], { q: far ? 0.3 : 0.5, r: 0.0165, seed: 3 + s }));                   // the grip
-    L.push(boneKnot([s * w * 1.12, 0.15, 0.03], 0.05, { q: far ? 0.3 : 0.5, seed: 5 + s }));                                             // the lug its cord is tied to
-    if (!far) L.push(knuckles([[s * w * 1.0, 0.13, 0.12], [s * w * 0.5, 0.14, 0.21]], { r: 0.022, out: [0, 0.5, 1], q: 0.35, seed: 9 + s }));
+    L.push(sweep([[s * 0.445, gy, gz], [s * w, gy + 0.006, gz], [s * (w - 0.045), gy, gz]], (t) => 0.02 * (1 - 0.35 * t), { q: 1, radial: far ? 4 : 6, nseg: far ? 2 : 5, cap: true }));      // the grip
+    L.push(boneKnot([s * LUG[0], LUG[1], LUG[2]], 0.045, { q: far ? 0.3 : 0.5, seed: 5 + s }));                                                                                          // the lug its cord is tied to
+    if (!far) L.push(knuckles([[s * 0.345, 0.13, 0.15], [s * 0.21, -0.06, 0.24]], { r: 0.022, out: [0, 0.3, 1], q: 0.35, seed: 9 + s }));
   }
-  if (!far) L.push(knuckles([[-0.07, 0.145, 0.235], [0.07, 0.145, 0.235]], { r: 0.028, out: [0, 0.6, 1], q: 0.4, seed: 14 }));
+  if (!far) L.push(knuckles([[-0.07, -0.11, 0.245], [0.07, -0.11, 0.245]], { r: 0.026, out: [0, 0, 1], q: 0.4, seed: 14 }));
   return mergeX(L);
 }
 function shapes(g) {
@@ -191,10 +192,10 @@ const KIND = {
         if (!far) bone.push(sweep([[b - a, 0.8 * K, 0], [b + s * 0.08, (0.99 - 0.03 * x) * K, 0], [b + s * 0.24, (1.08 - 0.06 * x) * K, 0]], (t) => 0.07 * (1 - 0.85 * t), { q: 1, radial: 4, nseg: 3 }));
       }
       // the footplate she stands on
-      const foot = latheX([[0, 0.06], [0.36, 0.06], [0.43, 0.035], [0.47, 0], [0.47, -0.01]], { q, seg: 20 }).translate(s * END, 0, 0);
+      const foot = latheX([[0, 0.05], [0.36, 0.05], [0.43, 0.035], [0.47, 0], [0.47, -0.01]], { q, seg: 20 }).translate(s * END, 0, 0);
       chitin.push(foot);
       if (!far) for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.3, x = s * END + Math.cos(a) * 0.46, z = Math.sin(a) * 0.46; bone.push(boneKnot([x, 0.03, z], 0.045 + 0.012 * (i % 3), { q: 0.35, seed: 30 + i })); }
-      if (!far) glow.push(sweep(pathArc([s * END, 0.056, 0], 0.39, 0, TAU, 24), 0.0045, { q, closed: true, radial: 3, segs: 9 }));
+      if (!far) glow.push(sweep(pathArc([s * END, 0.049, 0], 0.39, 0, TAU, 24), 0.0045, { q, closed: true, radial: 3, segs: 9 }));
     }
     // ---- the muzzle: long and low, folded across like a beast's; the nose a black slit; its bridge two struts running up between the sockets
     bone.push(tubeGrid([[0, 1.14, -0.55], [0, 1.04, -0.84], [0, 0.92, -1.12], [0, 0.82, -1.36]], (t, a) => (0.215 - 0.05 * t + 0.03 * Math.exp(-((t - 0.86) ** 2) / 0.01)) * (1 - 0.26 * Math.cos(2 * a)) * (1 - 0.1 * Math.pow(Math.abs(Math.sin(t * 11 + 0.6)), 0.6)) * (t > 0.86 ? Math.sqrt(Math.max(0.03, 1 - ((t - 0.86) / 0.15) ** 2)) : 1), { q: 1, nseg: far ? 6 : 15, radial: far ? 7 : 12, cap: true }));
@@ -270,7 +271,7 @@ const KIND = {
       if (!far) for (let i = 0; i < 8; i++) { const x = 0.75 + i * 0.7, y = dip(x) - thick(0.5 + x / 12); bg.push(sweep([[s * (x - 0.045), y - 0.004, 0], [s * (x + 0.045), y - 0.004, 0]], 0.012, { q: 1, radial: 5, nseg: 2, cap: true })); }
       // the end: a claw of bone that holds the two cords
       const y = dip(END);
-      bb.push(sweep([[s * (END - 0.34), y + 0.02, 0], [s * (END - 0.1), y + 0.05, 0], [s * (END + 0.12), y - 0.02, 0], [s * (END + 0.2), y - 0.16, 0]], (t) => 0.135 * (1 - 0.86 * t * t), { q: 1, radial: far ? 4 : 6, nseg: far ? 3 : 7, up: [0, 0, 1], profile: (a) => [0.85 * Math.cos(a), Math.sin(a)] }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y - 0.02, 0.18], [s * END, y - 0.13, 0.34]], 0.04, { q: k, tip: 0.6 }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y - 0.02, -0.18], [s * END, y - 0.13, -0.34]], 0.04, { q: k, tip: 0.6, keelSide: -1 }));
+      bb.push(sweep([[s * (END - 0.34), y + 0.02, 0], [s * (END - 0.1), y + 0.05, 0], [s * (END + 0.12), y + 0.05, 0], [s * (END + 0.24), y - 0.02, 0]], (t) => 0.135 * (1 - 0.86 * t * t), { q: 1, radial: far ? 4 : 6, nseg: far ? 3 : 7, up: [0, 0, 1], profile: (a) => [0.85 * Math.cos(a), Math.sin(a)] }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y + 0.02, 0.2], [s * END, y - 0.12, 0.39]], 0.04, { q: k, tip: 0.6 }), ribBand([[s * (END - 0.2), y + 0.02, 0], [s * END, y + 0.02, -0.2], [s * END, y - 0.12, -0.39]], 0.04, { q: k, tip: 0.6, keelSide: -1 }));
       // the stays: two cables a side, from the notches of the fork out along the beam, under load
       for (const z of [-1, 1]) bs.push(sweep([[0, FORK_Y, z * 0.19], [s * 0.3, FORK_Y - 0.02, z * 0.17], [s * 3.9, dip(3.9) + thick(0.825) * 0.9, z * 0.06]], 0.026, { q: 1, radial: far ? 3 : 5, nseg: far ? 2 : 5 }));
       if (!far) for (const x of [3.9, 5.5]) bs.push(tendonWrap(line, 0.5 + s * x / 12 - 0.012, 0.5 + s * x / 12 + 0.012, thick(0.5 + s * x / 12) + 0.006, { q: 0.4, turns: 1.8 }));
@@ -375,8 +376,8 @@ const KIND = {
       v.bars.setMatrixAt(i, M0);
       for (let j = 0; j < 2; j++) {
         const z = j ? 1 : -1;
-        P0.x = sd * END; P0.y = tip - 0.14; P0.z = z * 0.33;
-        P1.x = sd * (END + 0.03 * B[o + 2]) + B[o + 3]; P1.y = B[o] + 0.17 * B[o + 2]; P1.z = B[o + 4] + z * HALF0 * 1.12 * B[o + 1];
+        P0.x = sd * END; P0.y = tip - 0.14; P0.z = z * 0.38;
+        P1.x = sd * (END + 0.03 * B[o + 2]) + B[o + 3]; P1.y = B[o] + LUG[1] * B[o + 2]; P1.z = B[o + 4] + z * LUG[0] * B[o + 1];
         v.cords.set(i * 2 + j, P0, P1, 0.014, 0.0125);
       }
     }

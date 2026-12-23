@@ -28,7 +28,12 @@ ROW = dict(
              "when": {"any": [[["dev.st.vlv", "==", 1], ["dev.broken", "is", False]],
                               [["dev.st.on", "==", False], ["dev.broken", "is", False]]]},
              "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
-    verbs={"free": "release"}, effects={},                            # (written from the panel's table at registration)
+    # (as the panel's table compiles them: the docs' dump reads the row without the game)
+    verbs={"level": "care", "drink": "care", "true": "care", "speak": "care", "tap": "care", "dial": "care", "free": "release", "both": "release",
+           "sigil": "release", "foul": "sabotage", "latch": "sabotage", "miscount": "sabotage", "ov_open": "sabotage", "ov_push": "sabotage",
+           "lamp": "loot", "scale": "loot", "retune": "hive", "restart": "hive"},
+    effects={"sigil": "lockout:2", "foul": "stop", "latch": "lockout:2", "miscount": "stale:ledger", "lamp": "take:lumen_cell:1", "scale": "take:salt:1",
+             "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "lock": "down", "bias": "up", "sr": "up"},
     mind={
         "modes": ("lift", "carry", "rest", "defy", "answer", "wait", "despair"),
