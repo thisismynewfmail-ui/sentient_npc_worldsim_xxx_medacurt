@@ -43,7 +43,7 @@ Rates are a game hour's (50 seconds of the clock).
 
 ## What she does
 
-Modes: `rest`, `answer` (talking across the ring), `eat` (taking every drop on purpose), `refuse` (pulling at the line),
+Modes: `rest`, `whisper` (talking across the ring), `eat` (taking every drop on purpose), `refuse` (pulling at the line),
 `despair`, `doze`. The knot of it: the better she gets, the nearer the day they use her again. So a woman who is nearly
 well grows uneasy, and the stubborn ones pull the line to stay ill. She cannot tear it: it seals, and half of it stops.
 She is never starved for it.

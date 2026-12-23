@@ -39,7 +39,7 @@ REACH = {
     "warm": lambda bed, her, t: her.set(temp=37.1),
     "sealed": _pull,
     "mended": _well,
-    "answer": _company,
+    "whisper": _company,
     "refuse": lambda bed, her, t: her.set(anger=1.0, fear=0.1, energy=1.0, courage=1.0, willpower=1.0, proud=1.0, stubborn=1.0),
     "despair": lambda bed, her, t: her.set(hope=0.0, sadness=1.0, energy=0.4),
     "doze": lambda bed, her, t: her.set(energy=0.1, fear=0.0, plasma=0.4),

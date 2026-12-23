@@ -514,7 +514,7 @@ class Orchard(Kind):
                 "eat": 0.34 + 0.25 * c["disciplined"] + 0.25 * c["will"] + 0.15 * lack - 0.2 * c["Ag"],
                 "refuse": 0.6 * d["resist"] + 0.3 * c["proud"] - 0.5 * c["plasma"] - 0.4 * c["tired"]
                 + 0.2 * mended * c["stub"],
-                "answer": (0.3 + 0.3 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1] - 0.3 * c["quell"]) if beside else -1.0,
+                "whisper": (0.3 + 0.3 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1] - 0.3 * c["quell"]) if beside else -1.0,
                 "doze": 0.15 + 0.8 * c["tired"] + (0.3 if c["night"] else 0.0) - 0.5 * c["F"] - 0.3 * c["Ag"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
