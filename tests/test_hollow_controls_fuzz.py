@@ -41,7 +41,7 @@ included -, a goal walk with movers, a ten-place ward), so every rule is exercis
     python tests/test_hollow_controls_fuzz.py            (default: < 90 s)
     python tests/test_hollow_controls_fuzz.py --full     (the nightly matrix: FUZZ_N x 5, every verb at every place
                                                           and state in the twin, the full windows, every deck FAILED)
-    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b  --skip S4,S5
+    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b (or --kind a; not yet live ones too)  --skip S4,S5
 
 Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into the repository.
 """
@@ -86,7 +86,7 @@ def _arg(name, default=None):
 FUZZ_N = int(os.environ.get("FUZZ_N") or (300 if FULL else 60))
 STEPS = 30
 SKIP = set((_arg("--skip") or "").split(",")) - {""}
-ONLY = [k for k in (_arg("--kinds") or "").split(",") if k]
+ONLY = [k for k in (_arg("--kinds") or _arg("--kind") or "").split(",") if k]
 
 import hollowstand as HS                                    # noqa: E402
 import hivetwin as HT                                       # noqa: E402
@@ -100,8 +100,8 @@ from sentient.items.inventory import Inventory              # noqa: E402
 
 GH = PM.GAME_HOUR
 EPS = 1e-6
-STANDINS = ("orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
-F8_PROOF = ("tk_lab", "tk_ward")                            # ... and those of them with an up-dial: F-8's own proof
+STANDINS = ("tk_orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
+F8_PROOF = ("tk_lab", "tk_ward")                               # ... and those of them with an up-dial: F-8's own proof
 # the panel suite's verbs written to be refused by the monitor (its proof of audit F3: the walk's quiet sabotage of the
 # movers raises her held_after) - here they must be refused and undone every time, and counted, never a failure
 MONITOR_FIXTURES = {("tk_walk", "tangle")}
@@ -1052,8 +1052,13 @@ def u_exp(kind, seed):
         return None, []
     k = DV.KINDS[kind]
     ah = n.d["ahold"]
-    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour: the horizon is the hour)
-    exp = {c: v for c, v in P.exposure(H, hive, dev, 0, k).items() if c in EXP_MEASURE and math.isfinite(v)}
+    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour measured here)
+    day, PM.GAME_DAY = PM.GAME_DAY, GH                  # (a kind says what it does up to her projected exit, at most a
+    try:                                                # game day - panel.horizon_s, audit F4 -, or an hour of it: asked
+        exp = P.exposure(H, hive, dev, 0, k)            # for the hour here, both say the same)
+    finally:
+        PM.GAME_DAY = day
+    exp = {c: v for c, v in exp.items() if c in EXP_MEASURE and math.isfinite(v)}
     if not exp:
         return {}, []
     s0 = her_state(n)
@@ -1121,8 +1126,12 @@ def main():
     TP = stand_ins()
     live = [k for k in KS.live_kinds() if k in DV.KINDS]
     kinds = [k for k in live if DV.KINDS[k].holds or P.compiled(k) is not None] + list(STANDINS)
-    kinds = [k for k in kinds if not ONLY or k in ONLY]
-    if ONLY:                                    # (S0's F-8 always proves itself on the stand-ins' two up-dials)
+    unknown = [k for k in ONLY if k not in DV.KINDS]
+    if unknown:                                             # (never a run over nothing that says ALL OK)
+        print("FAIL --kinds: no such device kind: %s" % unknown)
+        return 2
+    kinds = [k for k in kinds if not ONLY or k in ONLY] + [k for k in ONLY if k not in kinds]
+    if ONLY:                                                # (S0's F-8 always proves itself on the stand-ins' two up-dials)
         ONLY.extend(k for k in F8_PROOF if k not in ONLY)
     print("fuzz: FUZZ_N=%d, %d steps a walk, kinds %s%s" % (FUZZ_N, STEPS, kinds, " (--full)" if FULL else ""),
           flush=True)

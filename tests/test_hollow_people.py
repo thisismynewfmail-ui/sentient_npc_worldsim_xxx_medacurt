@@ -1834,7 +1834,12 @@ try {
   out.group = { rec, rc, rcMax, nul, turned, back, seatH: 0.04 + m.B.legD * 0.3 * m.s };
   out.lying = { bed: PO.holdLying({ k: 'zz_bed', m: 'doze' }), bedWatch: PO.holdLying({ k: 'zz_bed', m: 'watch' }), lies: PO.holdLying({ k: 'zz_lies' }),
     good: PO.holdLying({ k: 'zz_good' }), cradle: PO.holdLying({ k: 'cradle' }), berth: PO.holdLying({ k: 'berth' }), junk: PO.holdLying({ k: 7 }) };
-  out.speed = { walk: PO.holdSpeed({ k: 'zz_walk' }), walkSp: PO.holdSpeed({ k: 'zz_walk', sp: 1.4 }), walkJunk: PO.holdSpeed({ k: 'zz_walk', sp: 'x' }), pace: PO.holdSpeed({ k: 'zz_pace' }),
+  // a pace that reads the model (her height, her legs): given in her own body as in the crowd's - her cycle runs on
+  reg('zz_stride', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: (h, md) => 0.5 + md.s * 2 });
+  const sm = new P.HumanModel(woman), ph0 = sm.phase;
+  for (let i = 0; i < 30; i++) sm.update(1 / 30, { anim: 'idle', hold: { k: 'zz_stride', m: 'endure' } });
+  const strode = (sm.phase - ph0) / Math.PI * sm.dims.legLen * 1.15, wants = 0.5 + sm.s * 2;
+  out.speed = { live: [+strode.toFixed(3), +wants.toFixed(3)], walk: PO.holdSpeed({ k: 'zz_walk' }), walkSp: PO.holdSpeed({ k: 'zz_walk', sp: 1.4 }), walkJunk: PO.holdSpeed({ k: 'zz_walk', sp: 'x' }), pace: PO.holdSpeed({ k: 'zz_pace' }),
     paceSat: PO.holdSpeed({ k: 'zz_pace', sat: 1 }), good: PO.holdSpeed({ k: 'zz_good' }), wheel: PO.holdSpeed({ k: 'wheel' }), wheelSp: PO.holdSpeed({ k: 'wheel', sp: 9 }) };
   // SEATS (poses.js) and SEAT_DEFS (biomech.js): one table
   const sb = {};
@@ -1951,6 +1956,7 @@ def registry_checks(res):
     s2 = res["speed"]
     check(s2["walk"] == 0.6 and s2["walkSp"] == 1.4 and s2["walkJunk"] == 0.6 and s2["pace"] == 0.9 and s2["paceSat"] == 0 and s2["good"] is None
           and s2["wheel"] == 1.1 and s2["wheelSp"] == 3, "holdSpeed: a registered walker's pace (hold.sp wins), a pace by its hold, none for a seated pose, the wheel's (%s)" % s2)
+    check(abs(s2["live"][0] - s2["live"][1]) < 0.02 and s2["live"][1] > 0.55, "... and a pace that reads her model (m.s, m.dims) moves her own legs as it moves the crowd's (%s m walked in a second, %s asked)" % tuple(s2["live"]))
     se = res["seats"]
     check(all(v == "same" for v in se["sb"].values()) and not se["hammock"] and se["capsule"]["h"] == 0.11,
           "SEATS and biomech's SEAT_DEFS are one table: every seat the same height, back and arm rests; no hammock (audit A3); the car's seat 0.11 m (%s)" % se["sb"])

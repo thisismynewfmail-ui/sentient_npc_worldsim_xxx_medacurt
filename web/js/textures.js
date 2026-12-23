@@ -4215,15 +4215,16 @@ P.hollow_belt_front = (t) => { // the end it carries to: the belt rolling over i
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; rivet(t, Math.round(16 + Math.cos(a) * 6.4), Math.round(18 + Math.sin(a) * 6.4), CHITIN); }
   return t;
 };
-P.hollow_gullet_top = (t) => { // the gullet's mouth: an iris of chitin blades closing in a spiral round a throat lit green deep down
+P.hollow_gullet_top = (t) => { // the belts' intake from above: a bone rim let into the deck, the plates its blades lie on, a dry shaft of chitin rings stepping down into the dark, a green glint at the bottom (near by, devices.js closes it with an iris of blades)
   hiveDeck(t, { v: 0.22 });
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const dx = x + 0.5 - 16, dy = y + 0.5 - 16, d = Math.hypot(dx, dy);
-    if (d > 15.4) continue;
-    if (d > 13.4) { t.px(x, y, HBONE[Math.max(1, Math.min(7, Math.round(4.5 + (-dx - dy) / 8 + dith(x, y) * 0.5)))]); continue; }
-    if (d < 3.8) { t.px(x, y, mixc(C('#a8ffc4'), C('#0a2414'), clamp(d / 3.8) ** 0.7)); continue; }
-    const a = Math.atan2(dy, dx), blade = (((a + d * 0.22) / (Math.PI * 2)) * 8 % 1 + 1) % 1;
-    t.px(x, y, blade > 0.92 ? HDARK : gloss(CHITIN, 0.14 + blade * 0.34 + (13.4 - d) / 13.4 * 0.06));
+    if (d > 14.8) continue;                                                      // (the drawn rim, 0.42-0.48 m out, covers the painted one)
+    const plate = ((Math.atan2(dy, dx) / (Math.PI * 2) * 9) % 1 + 1) % 1, far = (dx + dy) / (d * 1.415);   // (far: the shaft's wall away from the light, which it falls on)
+    if (d > 14) { t.px(x, y, HBONE[Math.max(0, Math.min(4, Math.round(1.8 - 1.6 * far + dith(x, y) * 0.5)))]); continue; }
+    if (d > 8.2) { t.px(x, y, plate > 0.9 ? HDARK : gloss(CHITIN, 0.13 + (d > 12 ? 0.1 : 0) + (plate < 0.12 ? 0.08 : 0))); continue; }
+    const k = d / 8.2, step = (k * 3.4) % 1;
+    t.px(x, y, d < 1.9 ? mixc(C('#1f6a3c'), HDARK, clamp(d / 1.9) ** 1.5) : gloss(CHITIN, clamp(k * k * (0.17 + 0.16 * far) + (step > 0.68 ? 0.2 * k * (0.6 + 0.4 * far) : 0))));
   }
   return t;
 };
@@ -4269,7 +4270,8 @@ P.hollow_vault_front = (t) => { // its front: the same, a plate of bone in the m
 // is a socket plate - a ring of bone round black chitin - wearing the kind's sigil in lumen green, the sides (two rows of
 // them seen) a chitin edge with its seam. The loom's stool, the memory chair, the dynamo's axle and the skin vat (cubes)
 // are drawn as what they are; the cradle and the vine hang on cords in columns 15-16 (the chain's box), the rest of their
-// side texture a picture of the device for its item icon (never seen in the world).
+// side texture a picture of the device for its item icon (never seen in the world). The factory's anchors that are no
+// carpets (HDEV_BODY) are a column, a stool or a chair of bone with the kind's sigil let into it.
 const HDEV_SIGIL = {
   berth(sh) { // a coffin pod, banded
     sh.disc(16, 10, 5.2, 1); sh.disc(16, 22, 5.2, 1); sh.rect(11, 10, 20, 22, 1);
@@ -4327,6 +4329,200 @@ const HDEV_SIGIL = {
     for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 === 0 ? 3.6 : 2; sh.stroke(16 + Math.cos(a) * (10.8 - l), 16 + Math.sin(a) * (10.8 - l), 16 + Math.cos(a) * 10.6, 16 + Math.sin(a) * 10.6, 1, 1); }
     sh.ellipse(16, 16, 1.4, 3.6, 1);
   },
+  // the factory's 33 (docs/hollow-kinds/), in the registry's order
+  carousel(sh) { // six plates round a hub, the pawl that lets the wheel swing a notch at a time over them
+    sh.ring(16, 17, 5, 1, 0.6); sh.disc(16, 17, 2.1, 1); sh.disc(16, 17, 0.8, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), q = (r, w) => [16 + c * r - s * w, 17 + s * r + c * w];
+      sh.poly([q(7.4, -2.6), q(10.6, -3.6), q(10.6, 3.6), q(7.4, 2.6)], 1); sh.disc(16 + c * 9, 17 + s * 9, 0.75, 0);
+    }
+    sh.poly([[14, 2], [18, 2], [16.6, 6.4], [15.4, 6.4]], 1);
+  },
+  tally(sh) { // a tall drum on its spindle, rows of vials round it
+    sh.stroke(16, 1.6, 16, 4.6, 1.2, 1); sh.stroke(16, 27.4, 16, 30.4, 1.2, 1);
+    sh.ellipse(16, 7, 8, 2.7, 1); sh.ellipse(16, 7, 6.6, 1.5, 0); sh.rect(8, 7, 8, 25, 1); sh.rect(23, 7, 23, 25, 1);
+    for (let i = 0; i <= 20; i++) { const a = (i / 20) * Math.PI; sh.disc(16 + Math.cos(a) * 7.5, 25 + Math.sin(a) * 2.6, 0.6, 1); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < (r % 2 ? 4 : 5); i++) sh.rect(10 + i * 3 + (r % 2 ? 1 : 0), 11 + r * 4 + (i === 0 || i === 4 - (r % 2) ? 0 : 1), 10 + i * 3 + (r % 2 ? 1 : 0), 12 + r * 4 + (i === 0 || i === 4 - (r % 2) ? 0 : 1), 1);
+  },
+  shelfward(sh) { // two shelves of five tall niches, each behind its bars
+    for (const y0 of [3, 17]) {
+      for (let i = 0; i <= 5; i++) sh.rect(3 + i * 5, y0 + 1, 3 + i * 5, y0 + 11, 1);
+      for (let i = 0; i < 5; i++) { sh.rect(4 + i * 5, y0, 7 + i * 5, y0, 1); for (const y of [4, 7]) sh.rect(4 + i * 5, y0 + y, 7 + i * 5, y0 + y, 1); }
+      sh.rect(3, y0 + 11, 28, y0 + 11, 1);
+    }
+  },
+  censer(sh) { // an urn with gills on its chain, three curls of vapour sinking from it
+    for (const y of [1.9, 5.1]) sh.ring(16, y, 1.5, 1, 0.55);
+    sh.poly([[13, 7.4], [19, 7.4], [22, 10.4], [10, 10.4]], 1); sh.poly([[9, 11.4], [23, 11.4], [22, 15.4], [18.4, 18.6], [13.6, 18.6], [10, 15.4]], 1); sh.rect(14, 18, 17, 20, 1);
+    for (const x of [11, 13, 15, 17, 19, 21]) sh.rect(x === 21 ? 20 : x, 13, x === 21 ? 20 : x, x < 12 || x > 19 ? 14 : 16, 0);
+    for (const [x, d] of [[8.4, -1], [16, 1], [23.6, 1]]) for (let i = 0; i <= 24; i++) { const k = i / 24; sh.disc(x + d * Math.sin(k * Math.PI * 2) * 1.9, (x === 16 ? 22 : 20) + k * 8, 0.75, 1); }
+  },
+  carillon(sh) { // a ring with bells hung round it, each shorter than the last
+    sh.stroke(16, 1, 16, 4, 1.3, 1); sh.ellipse(16, 7, 13, 3.4, 1); sh.ellipse(16, 7, 11, 1.8, 0);
+    [[4, 8, 29], [9, 10, 26], [14, 11, 22], [19, 11, 18], [24, 10, 14]].forEach(([x, y0, y1]) => { sh.rect(x, y0, x + 2, y1, 1); sh.rect(x + 1, y1 - 2, x + 1, y1, 0); });
+  },
+  lavage(sh) { // arch behind arch of ribs, the lit floor running away under them
+    for (const [w, top, foot, b] of [[11, 4, 25, 1.7], [7, 9.4, 21.6, 1.3], [4, 13, 19, 1]]) for (let i = 0; i <= 40; i++) {
+      const k = i / 40, a = Math.PI * (1 + k); sh.disc(16 + Math.cos(a) * w, top + w * 0.9 + Math.sin(a) * w * 0.9, b / 2, 1);
+      sh.disc(16 - w, top + w * 0.9 + (foot - top - w * 0.9) * k, b / 2, 1); sh.disc(16 + w, top + w * 0.9 + (foot - top - w * 0.9) * k, b / 2, 1);
+    }
+    sh.rect(12, 21, 19, 21, 1); sh.rect(10, 24, 21, 24, 1); sh.rect(6, 27, 25, 27, 1); sh.rect(8, 28, 23, 28, 1);
+  },
+  drover(sh) { // the thing itself: a hub with six bent legs
+    sh.ellipse(16, 14, 3.8, 3.2, 1); sh.ellipse(16, 14, 1.8, 0.8, 0); sh.ring(16, 14, 5, 1, 0.5);
+    for (const s of [-1, 1]) for (const [kx, ky, fx, fy] of [[8, 5.5, 12, 11.5], [10.4, 11.4, 12.4, 21], [6.8, 19, 7.4, 28]]) { sh.stroke(16 + s * 4, 14 + (ky - 14) * 0.35, 16 + s * kx, ky, 1.7, 1); sh.stroke(16 + s * kx, ky, 16 + s * fx, fy, 1.1, 1); sh.disc(16 + s * kx, ky, 1.2, 1); }
+  },
+  consoler(sh) { // two side by side on one bench, the second of them hollow; a hand laid over a hand
+    for (const [x, hollow] of [[9.4, 0], [22.6, 1]]) {
+      sh.ellipse(x, 7.6, 3.6, 4.4, 1); sh.poly([[x - 6, 26], [x - 5.4, 17], [x - 2.6, 13.4], [x + 2.6, 13.4], [x + 5.4, 17], [x + 6, 26]], 1);
+      if (hollow) { sh.ellipse(x, 7.6, 2.3, 3.1, 0); sh.poly([[x - 4.7, 25], [x - 4.1, 17.6], [x - 1.9, 14.8], [x + 1.9, 14.8], [x + 4.1, 17.6], [x + 4.7, 25]], 0); }
+    }
+    for (const [w, v] of [[3.4, 0], [1.6, 1]]) for (let i = 0; i <= 30; i++) { const a = Math.PI * (i / 30); sh.disc(16 + Math.cos(a) * 5.6, 18.4 + Math.sin(a) * 4, w / 2, v); }
+    sh.rect(3, 27, 28, 28, 1);
+  },
+  mimic(sh) { // an oval glass, a fine veil of lines standing in it
+    sh.ellipse(16, 16, 9, 12.6, 1); sh.ellipse(16, 16, 7.6, 11.2, 0);
+    for (const [x, a, b] of [[11, 11, 21], [13, 8, 15], [13, 18, 25], [16, 7, 25], [19, 7, 13], [19, 16, 24], [21, 11, 21]]) sh.rect(x, a, x, b, 1);
+    for (const y of [2.6, 29.4]) sh.disc(16, y, 1.5, 1);
+  },
+  lexicon(sh) { // a horn's bell opening over a small tray, and a stolen key on the tray
+    for (let y = 1; y <= 15; y++) { const k = (y - 1) / 14, w = 1 + k * 1.2 + 7.6 * k ** 3.4; sh.rect(Math.round(16 - w), y, Math.round(15 + w), y, 1); }
+    sh.ellipse(16, 16.4, 10.8, 2.3, 1); sh.ellipse(16, 16.7, 8.8, 1.2, 0);
+    sh.ring(11, 23, 2, 1, 0.65); sh.rect(13, 22, 21, 23, 1); sh.rect(18, 24, 18, 25, 1); sh.rect(21, 24, 21, 25, 1);
+    for (let i = 0; i <= 40; i++) { const k = i / 20 - 1; sh.disc(16 + k * 10, 29 - k * k * 3, 0.8, 1); }
+  },
+  ignition(sh) { // a spire twisted like rope between two globes, a bolt standing on it
+    for (const p of [0, Math.PI]) for (let i = 0; i <= 70; i++) { const k = i / 70; sh.disc(16 + Math.sin(k * 8.2 + p) * (5 - k * 4.4), 28 - k * 14, 1.2 - k * 0.3, 1); }
+    sh.rect(10, 28, 21, 29, 1); sh.poly([[20.4, 0.8], [11.4, 7.4], [15.6, 7.8], [13.6, 13.4], [21.4, 6.2], [17, 5.8]], 1);
+    for (const x of [5.6, 26.4]) { sh.ring(x, 16.6, 2.5, 1, 0.65); sh.disc(x, 16.6, 0.8, 1); sh.stroke(x, 19.6, x, 28.4, 1.6, 1); }
+  },
+  lung(sh) { // two sacs of membrane in a cage of ribs
+    sh.stroke(16, 2, 16, 9, 2, 1); sh.stroke(16, 8.6, 12.6, 11.4, 1.6, 1); sh.stroke(16, 8.6, 19.4, 11.4, 1.6, 1);
+    for (const s of [-1, 1]) {
+      sh.poly([[16 + s * 1.7, 13.4], [16 + s * 3.6, 10], [16 + s * 6.2, 11.4], [16 + s * 8.4, 17.4], [16 + s * 8.6, 25], [16 + s * 5.4, 25.8], [16 + s * 1.7, 22]], 1);
+      sh.stroke(16 + s * 3.8, 12.6, 16 + s * 6.4, 23, 0.8, 0); sh.stroke(16 + s * 4.7, 16.4, 16 + s * 2.9, 20, 0.8, 0);
+      for (const y of [6, 11, 16, 21, 26]) { const w = 12.6 - Math.abs(y - 17) ** 2 * 0.045; sh.stroke(16 + s * (w - 2.6), y - 1.6, 16 + s * w, y, 1.3, 1); sh.stroke(16 + s * w, y, 16 + s * (w + 0.2), y + 2, 1.3, 1); }
+    }
+  },
+  orrery(sh) { // three rings turning through each other, a woman's place at the middle
+    for (let r = 0; r < 3; r++) { const b = r * Math.PI / 3 + 0.26, cb = Math.cos(b), sb = Math.sin(b); for (let i = 0; i < 110; i++) { const a = (i / 110) * Math.PI * 2, u = Math.cos(a) * 12, v = Math.sin(a) * 4.8; sh.disc(16 + u * cb - v * sb, 16 + u * sb + v * cb, 0.6, 1); } const u = 12 * cb, v = 12 * sb; sh.disc(16 + u * (r % 2 ? -1 : 1), 16 + v * (r % 2 ? -1 : 1), 1.7, 1); }
+    sh.disc(16, 16, 2.3, 1);
+  },
+  spinneret(sh) { // two spindles in their frame, the silk twisted between them
+    for (const x of [6.5, 25.5]) { sh.stroke(x, 3, x, 29, 1.2, 1); sh.poly([[x, 6.4], [x + 3.4, 12], [x + 3.4, 20], [x, 25.6], [x - 3.4, 20], [x - 3.4, 12]], 1); for (const y of [11.4, 14.6, 17.8, 21]) sh.stroke(x - 3, y + 1, x + 3, y - 1, 0.7, 0); }
+    sh.rect(5, 3, 26, 3, 1); sh.rect(5, 29, 26, 29, 1);
+    for (const p of [0, Math.PI]) for (let i = 0; i <= 60; i++) { const k = i / 60; sh.disc(10 + k * 12, 16 + Math.sin(k * Math.PI * 2 + p) * 3.6, 0.75, 1); }
+  },
+  thorn(sh) { // a twisted trunk, its claw of a branch curled over, two thorns on its back
+    for (let i = 0; i <= 50; i++) { const k = i / 50; sh.disc(13.4 + Math.sin(k * 5.2) * 1.9 + k * 1.6, 29 - k * 21, 2.5 - k * 0.9, 1); }
+    for (let i = 0; i <= 40; i++) { const a = -Math.PI * 0.92 + (i / 40) * Math.PI * 1.18; sh.disc(20 + Math.cos(a) * 6, 9.6 + Math.sin(a) * 6, 1.6 - (i / 40) * 1.1, 1); }
+    sh.poly([[12.4, 21.6], [4.4, 16.4], [12, 18.4]], 1); sh.poly([[13.4, 13.4], [6, 7.4], [14, 10.4]], 1); sh.poly([[16, 24], [23.4, 21], [16.4, 21]], 1);
+    for (const y of [25.4, 20.6, 15.8]) sh.stroke(12, y + 0.8, 16.4, y - 0.8, 0.7, 0); sh.disc(23.4, 18.6, 1, 1); sh.disc(23.4, 22.6, 0.6, 1);
+  },
+  bellows(sh) { // a sleeve of ribbed segments, swelling and closing
+    [[5.4, 5.4], [9.2, 7.8], [13, 9.8], [16.8, 10.8], [20.6, 9.8], [24.4, 7.8]].forEach(([y, w]) => { sh.ellipse(16, y + 1.2, w, 2.5, 1); sh.ellipse(16, y + 0.6, w - 1.3, 1.5, 0); });
+    sh.rect(13, 1, 18, 3, 1); sh.rect(12, 28, 19, 29, 1); sh.stroke(16, 5, 16, 26, 0.9, 1);
+  },
+  bloom(sh) { // five flasks under an arch of root
+    for (let i = 0; i <= 50; i++) { const a = Math.PI * (1 + i / 50); sh.disc(16 + Math.cos(a) * 12, 13.4 + Math.sin(a) * 9.4, 1.1 + Math.sin((i / 50) * Math.PI) * 0.4, 1); }
+    [[5.6, 14, 19], [10.6, 7.6, 21.6], [16, 5, 23.4], [21.4, 7.6, 21.6], [26.4, 14, 19]].forEach(([x, y0, y], i) => { sh.stroke(x, y0, x, y - 3, 0.7, 1); sh.disc(x, y, 2.4, 1); sh.rect(Math.round(x - 1), Math.round(y - 4), Math.round(x), Math.round(y - 3), 1); sh.disc(x + 0.2, y + 0.3, i % 2 ? 0.7 : 1.1, 0); });
+  },
+  orchard(sh) { // a tree of tubes, six fruits hanging from it
+    sh.poly([[14.6, 30], [15, 13], [17, 13], [17.4, 30]], 1); sh.stroke(16, 27.6, 10.6, 30, 1.2, 1); sh.stroke(16, 27.6, 21.4, 30, 1.2, 1);
+    for (const s of [-1, 1]) [[11.4, 9.4, 15.6], [7.6, 6, 20.4], [3.4, 3.4, 12.6]].forEach(([w, top, y]) => {
+      for (let i = 0; i <= 24; i++) { const k = i / 24; sh.disc(16 + s * w * Math.sin(k * Math.PI / 2), 14 - (14 - top) * Math.sin(k * Math.PI * 0.86) * 1.05, 0.65, 1); }
+      const yb = 14 - (14 - top) * Math.sin(Math.PI * 0.86) * 1.05; sh.stroke(16 + s * w, yb, 16 + s * w, y - 1.6, 0.7, 1); sh.disc(16 + s * w, y, 2, 1); sh.px(15.4 + s * w, y - 1, 0);
+    });
+  },
+  arbour(sh) { // an arch of ribs, five jointed fingers hanging from it over a sloped board
+    for (let i = 0; i <= 60; i++) { const a = Math.PI * (1 + i / 60); sh.disc(16 + Math.cos(a) * 12.4, 13 + Math.sin(a) * 10.6, 1.35, 1); }
+    for (const x of [3.6, 28.4]) sh.stroke(x, 13, x, 28, 2.2, 1);
+    [[8, 6, 12, 17], [12, 4, 10, 18], [16, 3, 13, 21], [20, 4, 10, 18], [24, 6, 12, 17]].forEach(([x, y0, ym, y1]) => { sh.rect(x, y0, x, y1, 1); sh.rect(x - 1, ym, x + 1, ym + 1, 1); sh.px(x + (x < 16 ? 1 : x > 16 ? -1 : 0), y1 + 1, 1); });
+    sh.stroke(7.4, 27.4, 24.6, 24.4, 1.9, 1);
+  },
+  inmost(sh) { // the hive's heart: a lumpen muscle with its vessels, bound in chitin
+    sh.ellipse(14.6, 18.4, 7.6, 7.4, 1); sh.ellipse(19.4, 15.8, 6.2, 5.8, 1); sh.poly([[8, 21], [22.6, 19.4], [17.4, 26.4], [12.6, 29.4], [9.6, 26.4]], 1);
+    for (let i = 0; i <= 24; i++) { const a = Math.PI * (1.05 + (i / 24) * 0.95); sh.disc(19.6 + Math.cos(a) * 4.2, 6.6 + Math.sin(a) * 3.6, 1.35, 1); }
+    sh.stroke(15.4, 6.6, 15, 12, 2.8, 1); sh.stroke(23.8, 7, 24.6, 10, 1.6, 1); sh.stroke(10.6, 5, 11.4, 12, 2.2, 1); sh.stroke(7, 9.4, 9.6, 13.6, 1.6, 1);
+    for (const [x0, y0, x1, y1, x2, y2] of [[7, 17.6, 14.6, 20.4, 25, 14.4], [8.6, 23.6, 14, 25, 21.4, 21.2]]) { sh.stroke(x0, y0, x1, y1, 1.1, 0); sh.stroke(x1, y1, x2, y2, 1.1, 0); }
+    sh.stroke(16.8, 12.4, 18.6, 17.4, 0.8, 0); sh.stroke(12.4, 13.4, 11.4, 17.4, 0.8, 0);
+  },
+  lattice(sh) { // a globe of glyphs held in six fingers
+    sh.ring(16, 16, 4.6, 1, 0.6); sh.ellipse(16, 16, 1.6, 4.6, 1); sh.ellipse(16, 16, 0.7, 3.6, 0); sh.rect(12, 16, 19, 16, 1);
+    for (let i = 0; i < 6; i++) { const a0 = i * Math.PI / 3 + 0.3; for (let j = 0; j <= 26; j++) { const k = j / 26, a = a0 + k * 0.75, r = 12.8 - k * 5.4; sh.disc(16 + Math.cos(a) * r, 16 + Math.sin(a) * r, 1.45 - k * 0.95, 1); } }
+  },
+  murmur(sh) { // a ribbed cowl from the side, the horn before its open face, its vein going down into the wall
+    for (const [r, w] of [[10.4, 1.5], [5.4, 0.9]]) for (let i = 0; i <= 60; i++) { const a = Math.PI * (0.5 + (i / 60) * 1.08); sh.disc(12.6 + Math.cos(a) * r, 14 + Math.sin(a) * r, w, 1); }
+    for (let i = 0; i < 4; i++) { const a = Math.PI * (0.62 + i * 0.27); sh.stroke(12.6 + Math.cos(a) * 5.4, 14 + Math.sin(a) * 5.4, 12.6 + Math.cos(a) * 10.4, 14 + Math.sin(a) * 10.4, 1, 1); }
+    for (let x = 17; x <= 25; x++) { const w = 1 + 5.2 * ((25 - x) / 8) ** 2; sh.rect(x, Math.round(14 - w), x, Math.round(13 + w), 1); }
+    sh.ellipse(16.8, 14, 1.8, 6.8, 1); sh.ellipse(16.4, 14, 0.8, 5, 0); sh.stroke(25, 14, 27, 16.4, 1.8, 1); sh.stroke(27, 16.4, 27, 28.6, 1.8, 1);
+  },
+  galvanic(sh) { // a stack of discs, the current they give, eight cells in a row
+    for (let i = 0; i < 4; i++) { sh.ellipse(16, 4.4 + i * 3.3, 6.4, 1.5, 1); if (i < 3) sh.rect(15, 5 + Math.round(i * 3.3), 16, 7 + Math.round(i * 3.3), 1); }
+    sh.stroke(16, 14.4, 16, 18, 1.2, 1); sh.rect(4, 18, 27, 18, 1);
+    for (let i = 0; i < 8; i++) { const x = 3 + i * 3 + (i > 3 ? 1 : 0); sh.rect(x + 1, 19, x + 1, 20, 1); sh.rect(x, 21, x + 1, 27, 1); sh.px(x, 23, 0); }
+  },
+  stepmill(sh) { // a drum with paddles for steps, the rail over it
+    sh.rect(5, 3, 26, 4, 1); sh.rect(5, 5, 6, 8, 1); sh.rect(25, 5, 26, 8, 1);
+    sh.ring(16, 19, 7.2, 1, 0.85); sh.disc(16, 19, 1.9, 1);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + 0.16, b = a + 0.2; sh.stroke(16 + Math.cos(a) * 7.4, 19 + Math.sin(a) * 7.4, 16 + Math.cos(b) * 10.8, 19 + Math.sin(b) * 10.8, 1.6, 1); if (i % 2) sh.stroke(16 + Math.cos(a) * 2, 19 + Math.sin(a) * 2, 16 + Math.cos(a) * 6.6, 19 + Math.sin(a) * 6.6, 0.7, 1); }
+  },
+  galley(sh) { // a ribbed hull seen from the end, an oar through it
+    for (const [w, d, b] of [[12, 14, 1.2], [8.4, 11, 0.55], [4.8, 8, 0.55]]) for (let i = 0; i <= 50; i++) { const k = i / 25 - 1; sh.disc(16 + k * w, 12 + d * (1 - k * k), b, 1); }
+    sh.rect(15, 12, 16, 29, 1); sh.stroke(4, 11.6, 28, 11.6, 1.2, 1);
+    sh.stroke(6.4, 2.4, 22.6, 22.4, 3, 0); sh.stroke(5, 1.6, 23.4, 23.6, 1.4, 1); sh.poly([[21.6, 21], [24, 19.6], [29.4, 27.4], [27, 30], [23.4, 27.4]], 1); sh.disc(5, 2, 1.5, 1);
+  },
+  yoke(sh) { // a long beam rocking on a skull, a yoke at each end of it
+    sh.stroke(3.6, 6.6, 28.4, 12.4, 2.6, 1);
+    for (const [x, y] of [[5, 7], [27, 12]]) for (let i = 0; i <= 16; i++) { const a = Math.PI * (i / 16); sh.disc(x + Math.cos(a) * 2.7, y + 2.6 + Math.sin(a) * 3.4, 0.7, 1); }
+    sh.ellipse(16, 18, 6, 5.6, 1); sh.poly([[11.6, 20], [20.4, 20], [18.6, 28.6], [13.4, 28.6]], 1);
+    sh.ellipse(13.4, 18.4, 1.6, 1.9, 0); sh.ellipse(18.6, 18.4, 1.6, 1.9, 0); sh.poly([[16, 20.6], [17.2, 23], [14.8, 23]], 0); sh.rect(14, 25, 14, 28, 0); sh.rect(17, 25, 17, 28, 0);
+  },
+  palate(sh) { // the gut's coil, a small cup held out from it
+    for (let i = 0; i <= 150; i++) { const k = i / 150, a = 0.5 + k * Math.PI * 4.3, r = 1.4 + k * 9.2; sh.disc(14 + Math.cos(a) * r, 13.4 + Math.sin(a) * r, 0.85 + k * 0.5, 1); }
+    sh.poly([[20.4, 23.4], [29, 23.4], [27.6, 27], [25.6, 28.4], [23.8, 28.4], [21.8, 27]], 1); sh.rect(22, 24, 26, 24, 0); sh.stroke(24.7, 28, 24.7, 30, 1.2, 1);
+  },
+  somnarium(sh) { // four beds side by side, the waves of one dream over them
+    for (let i = 0; i < 4; i++) { const x = 4 + i * 6.4; sh.rect(Math.round(x), 16, Math.round(x) + 4, 28, 1); sh.rect(Math.round(x) + 1, 17, Math.round(x) + 3, 18, 0); sh.rect(Math.round(x) + 2, 21, Math.round(x) + 2, 26, 0); }
+    for (const [r, w] of [[5, 0.65], [8.6, 0.6], [12.2, 0.55]]) for (let i = 0; i <= 50; i++) { const a = Math.PI * (1.1 + (i / 50) * 0.8); sh.disc(16 + Math.cos(a) * r, 14.6 + Math.sin(a) * r, w, 1); }
+  },
+  mindseye(sh) { // a slab of resin, the plan her mind is drawing on it left half done
+    sh.poly([[8, 3], [25, 2], [26, 28], [7, 29]], 1); sh.poly([[9.4, 4.4], [23.7, 3.6], [24.6, 26.6], [8.4, 27.6]], 0);
+    sh.ring(16, 12, 4.4, 1, 0.6); sh.disc(16, 12, 1.3, 1); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.5; sh.stroke(16 + Math.cos(a) * 5, 12 + Math.sin(a) * 5, 16 + Math.cos(a) * 6.4, 12 + Math.sin(a) * 6.4, 1, 1); }
+    sh.stroke(16, 17, 16, 21, 0.8, 1); sh.stroke(16, 21, 11.4, 21, 0.8, 1); sh.stroke(11.4, 21, 11.4, 24.6, 0.8, 1); sh.stroke(16, 21, 19.4, 21, 0.8, 1); for (const [x, y] of [[21, 22], [22, 24]]) sh.px(x, y, 1);
+  },
+  mirrorhands(sh) { // two sleeves of glass side by side, the fingers' threads running up in them
+    for (const x of [9, 23]) {
+      sh.rect(x - 5, 7, x - 5, 26, 1); sh.rect(x + 4, 7, x + 4, 26, 1); for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 + i / 20); sh.disc(x + Math.cos(a) * 4.6, 7 + Math.sin(a) * 3.8, 0.6, 1); sh.disc(x + Math.cos(a) * 4.6, 26 - Math.sin(a) * 2.6, 0.6, 1); }
+      [[-3, 13], [-1, 8], [1, 7], [3, 10]].forEach(([d, y]) => { sh.rect(x + d - (d > 0 ? 1 : 0), y, x + d - (d > 0 ? 1 : 0), 24, 1); });
+      sh.rect(x - 3, 20, x + 2, 21, 1);
+    }
+    sh.rect(14, 16, 17, 16, 1);
+  },
+  throatway(sh) { // a ringed throat running in from the side to its iris
+    for (const [x, r, w] of [[5.4, 8.4, 0.6], [8.6, 9.2, 0.7], [12, 9.8, 0.8]]) for (let i = 0; i <= 44; i++) { const a = Math.PI * (0.56 + (i / 44) * 0.88); sh.disc(x + 5 + Math.cos(a) * r * 0.62, 16 + Math.sin(a) * r, w, 1); }
+    sh.ring(19, 16, 9.4, 1, 0.9); sh.disc(19, 16, 2.4, 1); sh.disc(19, 16, 1.2, 0);
+    for (let i = 0; i < 7; i++) { const a0 = i * Math.PI * 2 / 7; for (let j = 0; j <= 14; j++) { const k = j / 14, a = a0 + k * 0.85, r = 8.8 - k * 5.8; sh.disc(19 + Math.cos(a) * r, 16 + Math.sin(a) * r, 0.6, 1); } }
+  },
+  vigil(sh) { // a woman standing in a tall glass, the lens over it, her light falling on either side
+    sh.ellipse(16, 5.6, 7.4, 3.2, 1); sh.ellipse(16, 5.6, 4.6, 1.5, 0); sh.disc(16, 5.6, 1, 1);
+    sh.rect(9, 9, 9, 27, 1); sh.rect(22, 9, 22, 27, 1); for (let i = 0; i <= 20; i++) { const a = Math.PI * (i / 20); sh.disc(16 + Math.cos(a) * 6.4, 27 + Math.sin(a) * 2.2, 0.7, 1); }
+    sh.ellipse(16, 13.4, 1.9, 2.3, 1); sh.poly([[12.8, 19.6], [14, 16.6], [18, 16.6], [19.2, 19.6], [18, 26], [14, 26]], 1);
+    for (const s of [-1, 1]) for (const [y0, y1] of [[9, 7], [14, 14], [19, 21]]) sh.stroke(16 + s * 9.4, y0, 16 + s * 13.4, y1, 0.9, 1);
+  },
+  ganglion(sh) { // a knot of nerve, its branches running out and forking
+    sh.disc(16, 16, 4.9, 1); sh.disc(12.8, 14, 2.4, 1); sh.disc(19.4, 18.6, 2.4, 1);
+    for (let i = 0; i <= 40; i++) { const k = i / 40, a = k * Math.PI * 3.4; sh.disc(16 + Math.cos(a) * (0.6 + k * 3.4), 16 + Math.sin(a) * (0.6 + k * 3.4), 0.5, 0); }
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI * 2 / 7 + 0.35, w = (i % 2 ? 1 : -1) * 0.22, at = (r, d) => [16 + Math.cos(a + d) * r, 16 + Math.sin(a + d) * r];
+      const p0 = at(4.6, 0), p1 = at(8.4, w), p2 = at(11, w * 0.4), q1 = at(13.4, w * 0.4 + 0.2), q2 = at(13.4, w * 0.4 - 0.2);
+      sh.stroke(...p0, ...p1, 1.4, 1); sh.stroke(...p1, ...p2, 1, 1); sh.stroke(...p2, ...q1, 0.8, 1); sh.stroke(...p2, ...q2, 0.8, 1);
+    }
+  },
+  socket(sh) { // a further place or console of a device: a plug's ring, its four claws, the contact in it
+    sh.ring(16, 16, 7, 1, 0.8); sh.disc(16, 16, 2.4, 1); sh.disc(16, 16, 1, 0);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; sh.stroke(16 + Math.cos(a) * 7.4, 16 + Math.sin(a) * 7.4, 16 + Math.cos(a) * 11, 16 + Math.sin(a) * 11, 1.8, 1); }
+  },
 };
 // the socket plate under a device: hive deck, a ring of bone, black chitin inside
 function hdevPlate(t, kind) {
@@ -4339,7 +4535,51 @@ function hdevPlate(t, kind) {
   }
   const sh = shape();
   (HDEV_SIGIL[kind] || HDEV_SIGIL.rest)(sh);
-  hiveGlow(t, sh, { halo: kind === 'nexus' ? 0.85 : 0.6, hot: kind === 'nexus' });
+  // (a sigil that would run over the bone passes under it; the first devices' feelers and rings of sound do reach over)
+  if (!HDEV_OVER.has(kind)) for (let i = 0; i < N; i++) if (Math.hypot((i & W) + 0.5 - 16, (i >> 5) + 0.5 - 16) > 13.2) sh.m[i] = 0;
+  hiveGlow(t, sh, { halo: kind === 'nexus' ? 0.85 : hdevHalo(sh), hot: kind === 'nexus' });
+}
+const HDEV_OVER = new Set(['berth', 'frame', 'cocoon', 'organ', 'maw', 'echo', 'rest', 'nexus']);
+// (a sigil of many fine lines glows less round each of them, or the whole plate would be one green disc)
+const hdevHalo = (sh) => 0.6 * clamp(1.9 - sh.count() / 220, 0.45, 1);
+// the factory's anchors that are no carpets: what they are (their shape in blocks.py) and what shows behind their sigil
+const HDEV_BODY = {
+  carousel: ['cube', 'chitin'], tally: ['cube', 'glass'], censer: ['cube', 'smoke'], carillon: ['cube', 'chitin'], drover: ['cube', 'chitin'],
+  inmost: ['cube', 'flesh'], stepmill: ['cube', 'chitin'], yoke: ['cube', 'chitin'],
+  consoler: ['stool', 'resin'], mimic: ['stool', 'smoke'], ignition: ['stool', 'resin'], murmur: ['stool', 'flesh'], galvanic: ['stool', 'chitin'],
+  galley: ['stool', 'chitin'], mirrorhands: ['stool', 'glass'], ganglion: ['stool', 'nerve'], socket: ['stool', 'chitin'],
+  lexicon: ['chair', 'chitin'], lung: ['chair', 'flesh'], thorn: ['chair', 'flesh'], orchard: ['chair', 'resin'], lattice: ['chair', 'nerve'],
+  palate: ['chair', 'flesh'], mindseye: ['chair', 'resin'],
+};
+const HDEV_STUFF = {
+  chitin: [HDARK, CHITIN[4]], flesh: [FLESH[0], FLESH[4]], resin: [C('#160a03'), C('#6a3a10')], glass: [C('#03100d'), C('#1c5246')],
+  smoke: [C('#0a0712'), C('#33264c')], nerve: [C('#050918'), C('#24386e')],
+};
+// the stuff behind a sigil, wherever inside(x, y) says: dark, lit a little from the upper left, a vein here and there
+function hdevStuff(t, kind, inside) {
+  const [lo, hi] = HDEV_STUFF[HDEV_BODY[kind][1]], f = fbm(t.r, 3, 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (!inside(x, y)) continue;
+    const n = f[y * S + x], v = 0.34 + (31 - x - y) / 150 + (n - 0.5) * 0.5 + (Math.abs(n - 0.5) < 0.025 ? 0.3 : 0);
+    t.px(x, y, mixc(lo, hi, clamp(v)));
+  }
+}
+// a kind's sigil drawn small: w pixels wide, its corner at (x0, y0). Each pixel is lit by how much of the mask it covers,
+// so that a thin line goes faint and never breaks.
+function hdevSmall(t, kind, x0, y0, w, halo = 0.5) {
+  const sh = shape(), cov = new Float32Array(N), k = S / w;
+  (HDEV_SIGIL[kind] || HDEV_SIGIL.rest)(sh);
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    let n = 0;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) n += sh.m[Math.floor((y + (j + 0.5) / 4) * k) * S + Math.floor((x + (i + 0.5) / 4) * k)];
+    cov[(y0 + y) * S + x0 + x] = n / 16;
+  }
+  const g = blur(cov, 1), core = mixc(HGREEN, WHITE, 0.55);
+  for (let i = 0; i < N; i++) {
+    const x = i & W, y = i >> 5, c = cov[i];
+    if (g[i] > 0.02) t.over(x, y, HGREEN, clamp(g[i]) * halo);
+    if (c > 0.05) t.over(x, y, mixc(HGREEN, core, clamp(c * 2 - 1.1)), clamp(c * 1.55));
+  }
 }
 // a cord hanging in columns 15-16 (the chain's box): fleshy and segmented for the cradle, a glistening vine for the vine
 function hangCord(t, kind) {
@@ -4374,6 +4614,20 @@ P.hdev_top = (t, kind) => {
     return t;
   }
   if (kind === 'dynamo') { hiveDeck(t, { v: 0.2 }); const sh = shape(); HDEV_SIGIL.dynamo(sh); hiveGlow(t, sh, { halo: 0.6 }); return t; }
+  const body = HDEV_BODY[kind] ? HDEV_BODY[kind][0] : 'carpet';
+  if (body === 'stool') { // (the box shows columns and rows 6-25: a seat of fused bone, a round of the machine's own stuff in it)
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.max(Math.abs(x + 0.5 - 16), Math.abs(y + 0.5 - 16)), q = Math.hypot(x + 0.5 - 16, y + 0.5 - 16); t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(5 - d * 0.1 + (q > 8.6 && q < 9.8 ? (x + y < 32 ? -2.4 : 1.4) : 0) + dith(x, y) * 0.6)))]); }
+    t.bevel(6, 6, 25, 25, 1.12, 0.78, 1);
+    hdevStuff(t, kind, (x, y) => Math.hypot(x + 0.5 - 16, y + 0.5 - 16) < 8.7);
+    hdevSmall(t, kind, 8, 8, 16);
+    return t;
+  }
+  if (body === 'chair') { // (the seat: bone ridged like a cupped palm, a deep oval of the machine's stuff in the hollow of it)
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 17); t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(5.2 - d * 0.08 + Math.sin(d * 1.3) * 0.9 + dith(x, y) * 0.5)))]); }
+    hdevStuff(t, kind, (x, y) => ((x + 0.5 - 16) / 11) ** 2 + ((y + 0.5 - 17) / 10.6) ** 2 < 1);
+    hdevSmall(t, kind, 7, 8, 18);
+    return t;
+  }
   hdevPlate(t, kind);
   return t;
 };
@@ -4436,6 +4690,41 @@ P.hdev_side = (t, kind) => {
     for (const [x, y, rr] of [[10, 22, 1.2], [12, 17, 0.9], [21, 20, 1.4], [19, 12, 0.8]]) { t.ring(x, y, rr, C('#d8e8b0'), 0.5); t.px(Math.floor(x - rr * 0.5), Math.floor(y - rr * 0.5), WHITE); }
     t.inset(4, 4, 27, 27, 0.6, 1.25);
     for (const x0 of [0, 28]) for (let y = 0; y < S; y++) for (let x = x0; x < x0 + 4; x++) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2.4 + Math.sin(((x - x0) + 0.5) / 4 * Math.PI) * 3.6 - ((y & 3) === 3 ? 1 : 0) + dith(x, y) * 0.4)))]);
+    return t;
+  }
+  const body = HDEV_BODY[kind] ? HDEV_BODY[kind][0] : 'carpet';
+  if (body === 'cube') { // a column of vertebrae: their edges down either side, the machine's own stuff between them, its sigil in it
+    hdevStuff(t, kind, () => true);
+    for (let y = 0; y < S; y++) {
+      const b = (y + 1) % 8, w = b === 0 || b === 7 ? 2 : b === 1 || b === 6 ? 3 : 4; // (each vertebra swells and narrows)
+      for (let k = 0; k < w; k++) for (const x of [k, W - k]) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round((x < 16 ? 5.4 : 4) - k * 0.5 - (b === 0 ? 3.4 : b === 7 ? 1.6 : 0) + (b === 2 ? 1 : 0) + dith(x, y) * 0.4)))]);
+      t.mulc(w, y, 0.55); t.mulc(W - w, y, 0.55);
+    }
+    for (let x = 4; x < 28; x++) { t.px(x, 0, gloss(CHITIN, 0.5)); t.px(x, 1, gloss(CHITIN, 0.18)); t.px(x, 30, gloss(CHITIN, 0.3)); t.px(x, 31, HDARK); }
+    const sh = shape(); (HDEV_SIGIL[kind] || HDEV_SIGIL.rest)(sh);
+    hiveGlow(t, sh, { halo: hdevHalo(sh) });
+    return t;
+  }
+  if (body === 'stool') { // (its box: columns 6-25, rows 12-31) the rim of the seat, two legs of bone, the sigil lit between them
+    hiveDeck(t, { v: 0.14 });
+    hdevStuff(t, kind, (x, y) => x > 7 && x < 24 && y > 13);
+    for (let y = 12; y < S; y++) for (let x = 6; x <= 25; x++) {
+      const seat = y <= 13, knee = y === 21 || y === 22, leg = x <= 7 || x >= 24 || (knee && (x === 8 || x === 23)) || (y >= 30 && (x <= 9 || x >= 22));
+      if (seat || leg) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round((seat ? 6 - (y - 12) * 1.6 : (x === 7 || x === 25 ? 3.4 : 5) + (y === 21 ? 1 : y === 23 ? -1.4 : 0)) + dith(x, y) * 0.4)))]);
+      else if (y === 14) t.mul(x, y, 0.5);
+    }
+    hdevSmall(t, kind, 8, 14, 16);
+    return t;
+  }
+  if (body === 'chair') { // its back (rows 0-15): fingers of bone, the sigil lit in the palm they make; its seat ridged below
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (y < 16) { const u = ((x - 2) % 7 + 7) % 7 / 7; t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2 + Math.sin(u * Math.PI) * 4.6 + dith(x, y) * 0.5)))]); }
+      else t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(4.4 - ((y - 16) % 4 === 3 ? 1.6 : 0) - (y - 16) * 0.08 + dith(x, y) * 0.5)))]);
+    }
+    const palm = (x, y) => Math.abs((x + 0.5 - 16) / 9) ** 4 + Math.abs((y + 0.5 - 8) / 8) ** 4 < 1;
+    hdevStuff(t, kind, palm);
+    for (let y = 0; y < 16; y++) for (let x = 6; x < 26; x++) if (!palm(x, y) && (palm(x + 1, y) || palm(x - 1, y) || (y < 15 && palm(x, y + 1)) || (y > 0 && palm(x, y - 1)))) t.mul(x, y, x + y < 24 ? 0.6 : 1.12);
+    hdevSmall(t, kind, 8, 0, 16);
     return t;
   }
   // a carpet device's edge (rows 30-31 seen): chitin, its seam of green low down

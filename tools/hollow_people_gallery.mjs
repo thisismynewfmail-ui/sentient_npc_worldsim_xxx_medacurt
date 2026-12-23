@@ -286,6 +286,7 @@ async function renderSheet(page, name, sheet, clothes) {
     const P = await import('/js/person.js');
     const BM = await import('/js/hollow/biomech.js');
     const BMAT = await import('/js/hollow/bmat.js');
+    const PO = await import('/js/hollow/poses_all.js');
     const { setReg } = await import('/js/reg.js');
     setReg({ clothes, items: {} });
     const CW = Math.round(220 * zoom), CH = Math.round(300 * zoom);
@@ -344,8 +345,11 @@ async function renderSheet(page, name, sheet, clothes) {
             const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
             const st = new THREE.Group();
             seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st);
-            if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
-            if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
+            // (a couch's back goes with her: from the angle its shape stands at to her pose's recline, or the hold's own rc)
+            const def = hold && PO.poseDef(hold.k), rc = hold && Number.isFinite(hold.rc) ? hold.rc : def && def.recline;
+            const turn = Number.isFinite(pr.back) ? pr.back : Number.isFinite(rc) ? Math.max(0, Math.min(0.65, rc)) - ((BM.SEAT_DEFS[pr.seat] || {}).back || 0) : 0;
+            if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
+            if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
             obj.add(st);
             y0 = pr.origin === 'floor' ? 0 : pr.h;
           } else if (hold && (hold.k === 'beam' || hold.k === 'sling')) y0 = 0.5;

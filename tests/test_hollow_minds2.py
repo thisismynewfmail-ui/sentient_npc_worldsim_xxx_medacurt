@@ -26,6 +26,7 @@ feelings, body text, words from a per-kind text module, a first-sight kind), on 
   R2  (routed from WP-02, finding G) inside a hive's walls her run for the gate holds against the game's own away-escape
       on a forced interrupt;
   D4  the Memory Loom's gaps told only while they last; D8 the lasting harm counts only distressing kinds;
+  G   the shared ground (WP KITW): unconscious, event words, a faulty kind, memories, flinch, promises, neighbours;
   W   a world with hives (~25 s): no error, the minds tick with the v2 context, the records are bounded.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_minds2.py [--no-world | --unit] [seed]
@@ -37,6 +38,7 @@ import os
 import random
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -824,6 +826,32 @@ def sec_ambient(seed):
     AMB.update(H, hive, H.now())
     check(KIND not in (eco["amb"][deck - 1].get("sights") or {}).get(hall, ()), "standing idle, within a few seconds it is out "
           "of the record's sights again (%s)" % (eco["amb"][deck - 1].get("sights"),))
+    # a machine that holds nobody (its row's slots 0) is a sight while it is on, with a memory that speaks of no one in it
+    fix = dict(KS.SPECS[KIND], key="spool", noun="the great spool", slots=0, holds=False)
+    KS.SPECS["spool"] = fix
+    try:
+        sp = {"id": "h1:spool:1", "kind": "spool", "a": list(dev["a"]), "f": 0, "slots": 0, "occ": [], "st": {}, "on": True,
+              "deck": deck, "hall": hall, "room": hall}
+        hive["devices"][sp["id"]] = sp
+        H.devices.index_hive(hive)
+        seen = []
+        for on in (True, False, True):
+            sp["on"] = on
+            AMB._DECKS.clear()
+            H.s.clock.t += 6.0
+            AMB.update(H, hive, H.now())
+            seen.append("spool" in (eco["amb"][deck - 1].get("sights") or {}).get(hall, ()))
+        n.hollow_cm["amb_t"] = None
+        mem0 = len(n.mind.memories)
+        mind_ticks(H, hive, n, dev, 45)
+        got = [x["text"] for x in n.mind.memories[mem0:] if "spool" in (x.get("tags") or ())]
+        check(seen == [True, False, True] and "sight:spool" in n.d["ahold"]["fl"] and len(got) == 1
+              and "held in it" not in got[0] and "women" not in got[0],
+              "a machine without places is a sight while it is on, remembered as what it is (%s, %s)" % (seen, got))
+    finally:
+        KS.SPECS.pop("spool", None)
+        hive["devices"].pop("h1:spool:1", None)
+        H.devices.index_hive(hive)
     # a v1 hive's record: its power as a band
     Hc = fresh_cm_world(seed)
     v1 = Hc.hives["h1"]
@@ -1729,6 +1757,327 @@ def sec_world(seed):
         shutil.rmtree(data, ignore_errors=True)
 
 
+# ====================================================================== G - the shared ground (WP KITW)
+class patched:
+    """Table entries changed for the length of a check: patched((table, key, value), ...)."""
+    def __init__(self, *rows):
+        self.rows = rows
+
+    def __enter__(self):
+        self.old = [(t, k, t.get(k)) for t, k, _ in self.rows]
+        for t, k, v in self.rows:
+            t[k] = v
+
+    def __exit__(self, *a):
+        for t, k, v in reversed(self.old):
+            if v is None:
+                t.pop(k, None)
+            else:
+                t[k] = v
+
+
+def texts_of(n, tag="hollow"):
+    return [m["text"] for m in n.mind.memories if tag in (m.get("tags") or ())]
+
+
+def sec_out_cold(seed):
+    print("-- G1: unconscious she wills nothing; what reached her under it is one dim memory")
+    H = fresh_cm_world(seed)
+    late, bad = [], []
+    for kd, flag in ((KIND, "falter"),) + tuple((k, f) for k in ("loom", "memory", "organ", "echo") for f in CM.WILL_OF.get(k, {})):
+        n, dev, k = held(H, "oc-%s-%s" % (kd, flag), kd, 9700)
+        tick_n(H, n, dev, k, 2)
+        ah = n.d["ahold"]
+        ah[flag] = 0.69
+        n.body.unconscious = True
+        CM.face(H, n, ah, n.ahold_rt)                       # (every update of hers ends with her face)
+        if KS.will(ah, flag, 0.5) != 0.0:
+            late.append((kd, flag, ah[flag]))
+        ah[flag] = 0.69
+        CM.tick(H, n, H.hives["h1"], dev, k, ah, n.ahold_rt, 1.0, H.now(), [])
+        if KS.will(ah, flag, 0.5) != 0.0:
+            bad.append((kd, flag, ah[flag]))
+    check(not late and not bad, "every will flag is 0 as soon as she is unconscious, for every kind's reader (%s %s)" % (late, bad))
+    n, dev, k = held(H, "oc-dim", KIND, 9701)
+    tick_n(H, n, dev, k, 3)
+    hope0 = n.hollow_cm["hope"]
+    n.body.unconscious = True
+    th0 = len(n.mind.thoughts)
+    for i in range(3):
+        n.d["ahold"]["phrase_ev"] = "help"
+        n.d["ahold"]["tap_ev"] = "together"
+        tick_n(H, n, dev, k, 5, events={1: ["bell"], 3: ["lancet"]})
+    during = (len(texts_of(n, "dim")), n.hollow_cm["hope"] - hope0, len(n.mind.thoughts) - th0)
+    n.body.unconscious = False
+    tick_n(H, n, dev, k, 5)
+    dim = [m for m in n.mind.memories if "dim" in (m.get("tags") or ())]
+    check(during == (0, 0.0, 0) and len(dim) == 1 and dim[0]["text"].startswith("Somebody spoke") and dim[0]["imp"] <= 0.4
+          and MIND["events"]["bell"][4][0] not in texts_of(n) and "dim" not in n.d["ahold"],
+          "what was said and done while she was out moves nothing then and is one dim memory when she wakes (%s, %s)"
+          % (during, [m["text"] for m in dim]))
+    n.body.unconscious = True
+    tick_n(H, n, dev, k, 2)
+    n.body.unconscious = False
+    tick_n(H, n, dev, k, 3)
+    check(len(texts_of(n, "dim")) == 1 and dim[0].get("n", 1) == 1, "nothing reached her the second time: no memory of it")
+    own = (None, 0.0, None, [], ("The ring went on without me and I went under", -0.4, 0.6))
+    shared = CM.EVENTS["faint"][4][0].split("%")[0]
+    with patched((CM.KEVENTS, (KIND, "faint"), own)):
+        n, dev, k = held(H, "oc-own", KIND, 9702)
+        tick_n(H, n, dev, k, 2)
+        n.body.unconscious = True
+        tick_n(H, n, dev, k, 2, events={0: ["faint"]})
+        got = texts_of(n)
+    check(own[4][0] in got and not (shared and any(t.startswith(shared) for t in got)),
+          "a kind's own faint row is her memory of fainting (%s)" % got[-1:])
+
+
+def sec_event_words(seed):
+    print("-- G2, G3, G5: an event does what its row says; its own thoughts are thought; a % in a memory")
+    H = fresh_cm_world(seed)
+    plain = ("watch", 4.0, None, [], None)
+    moved = {}
+    for w in ("ordinary", "gem", "pulse", "wake", "band", "taken_home", "taken_face"):
+        with patched((CM.KEVENTS, (KIND, w), plain)):
+            n, dev, k = held(H, "ew", KIND, 9710)
+            ah = n.d["ahold"]
+            random.seed(seed)
+            tick_n(H, n, dev, k, 3)
+            ah["resist"] = 0.8
+            n.hollow_cm["hope"] = 0.5
+            c = CM._context(H, n, H.hives["h1"], dev, k, KIND, ah, n.ahold_rt, n.hollow_cm, H.now())
+            CM._event(H, n, KIND, ah, n.ahold_rt, n.hollow_cm, c, w, H.now())
+            moved[w] = (round(n.hollow_cm["hope"], 4), ah["resist"], n.hollow_cm.get("gems", 0))
+    check(len(set(moved.values())) == 1, "a kind's own gem, pulse, wake, band, taken_* do what its row says and no more (%s)" % moved)
+    n, dev, k = held(H, "ew-gem", "frame", 9711)
+    tick_n(H, n, dev, k, 3)
+    n.hollow_cm["hope"] = 0.5
+    c = CM._context(H, n, H.hives["h1"], dev, k, "frame", n.d["ahold"], n.ahold_rt, n.hollow_cm, H.now())
+    CM._event(H, n, "frame", n.d["ahold"], n.ahold_rt, n.hollow_cm, c, "gem", H.now())
+    check(n.hollow_cm["hope"] < 0.5 and n.hollow_cm["gems"] == 1, "the frame's gem still costs her hope (%.3f)" % n.hollow_cm["hope"])
+    # the thoughts written for an event's word
+    bell, words = ["The bell again, behind me. %s." % x for x in ("One", "Two", "Three", "Four", "Five")], ["A voice. An honest voice."]
+    with patched((CL.THOUGHTS, "strand.bell", bell), (CL.THOUGHTS, "strand.phrase", words)):
+        n, dev, k = held(H, "ew-th", KIND, 9712)
+        tick_n(H, n, dev, k, 3)
+        tick_n(H, n, dev, k, 1, events={0: ["bell"]})
+        first = [t for _, t in n.mind.thoughts][-1:]
+        at = len(n.mind.thoughts)
+        for _ in range(6):
+            CM._event_thought(H, n, KIND, ("strand.bell", "frame.bell"), n.hollow_cm, H.now(), {})
+        again = len(n.mind.thoughts) - at
+        heard = 0
+        for i in range(24):
+            tick_n(H, n, dev, k, 12)
+            n.d["ahold"]["phrase_ev"] = "hold"
+            tick_n(H, n, dev, k, 1)
+            heard += words[0] in [t for _, t in n.mind.thoughts][-2:]
+    check(first and first[0] in bell and again == 0 and 4 <= heard <= 20,
+          "the thought written for an event's word is thought with it, no faster than its lines, and the player's words are "
+          "thought in the kind's own words about half the time (%s; %d; %d of 24)" % (first, again, heard))
+    with patched((CM.KEVENTS, (KIND, "bell"), ("panic", 3.0, None, [], ("It fell by 5 % of itself in %(noun)s", -0.4, 0.5)))):
+        n, dev, k = held(H, "ew-pc", KIND, 9713)
+        tick_n(H, n, dev, k, 3)
+        tick_n(H, n, dev, k, 1, events={0: ["bell"]})
+        check("It fell by 5 % of itself in " + CM._noun(KIND) in texts_of(n) and n.ahold_rt["cm"] == "panic",
+              "a bare %% in a memory that got past the validator costs her nothing (%s)" % texts_of(n)[-1:])
+
+
+def sec_bad_module():
+    print("-- G4: one kind's faulty text module or mind costs that kind its words, and nobody else theirs")
+    d = tempfile.mkdtemp(prefix="kitw_kl_")
+    code = """
+import sys, types
+sys.dont_write_bytecode = True
+sys.path[:0] = [%r]
+import importlib, sentient.hollow.klines as K, sentient.hollow.kindspec as KS
+K.__path__.insert(0, %r)
+K.KINDS = tuple(K.KINDS) + ("badslip", "goodkin", "badlong")
+bad = dict(KS.SPECS["frame"], mind=dict(KS.SPECS["frame"]["mind"], branch=None, events=7))
+KS.SPECS["badmind"] = dict(bad, key="badmind")
+from sentient.hollow import captive_mind as CM
+from sentient.hollow import alien_lines
+CL = CM._cl()
+print(bool(CL) and "goodkin.enter" in CL.LINES, bool(CL) and "badlong.enter" in CL.LINES,
+      bool(CL) and CM._line(None, "frame.struggle", None) in {t for p in CL.LINES["frame.struggle"] for t in p},
+      "goodkin" in CM.P_DEVICE, "frame" in CM.KIND_MODES)
+for load in (CL.load_klines, CM.load_klines):
+    try:
+        load(kinds=("badslip",))
+        print("accepted")
+    except Exception:
+        print("refused")
+""" % (ROOT, d)
+    with open(os.path.join(d, "badslip.py"), "w") as f:
+        f.write("LINES = {{\n")
+    with open(os.path.join(d, "badlong.py"), "w") as f:
+        f.write('LINES = {"badlong.enter": [("%s", "b")]}\n' % ("x" * 130))
+    with open(os.path.join(d, "goodkin.py"), "w") as f:
+        f.write('LINES = {"goodkin.enter": [("A chair.", "A damned chair.")] * 4}\nPERSONA = "You sit in a chair."\n')
+    try:
+        p = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    out = p.stdout.split("\n")
+    check(out[0] == "True False True True True", "two faulty text modules, a good one between them: everybody else speaks (%s%s)"
+          % (out[0], p.stderr[-300:] if p.returncode else ""))
+    said = [x for x in p.stderr.split("\n") if "goes without its own" in x]
+    check(len(said) == 3 and all(any("'%s'" % k in x for x in said) for k in ("badslip", "badlong", "badmind")),
+          "each faulty kind is named once in the log, with the reason (%s)" % [x[:90] for x in said])
+    check(out[1:3] == ["refused", "refused"], "asked for by itself, as the suites do, it is still an error (%s)" % out[1:3])
+
+
+def sec_memory(seed):
+    print("-- G6, G7: once is once; the same thing again joins its memory; her own life is never pushed out")
+    H = fresh_cm_world(seed)
+    n, dev, k = held(H, "mm", KIND, 9720)
+    ah = n.d["ahold"]
+    table = ["ev:%s" % e for e in range(30)] + ["sight:%d" % i for i in range(14)] + ["hive"]
+    ah["fl"] = []
+    first = all(CM._flag(ah, x) for x in table)
+    for i in range(80):
+        CM._flag(ah, "kin%d" % i)
+    check(first and not any(CM._flag(ah, x) for x in table) and len(ah["fl"]) <= len(table) + 24,
+          "a once-a-hold memory's flag stays for the hold, however many others come (%d kept)" % len(ah["fl"]))
+    life = [n.mind.remember(H.now() - 5000 + i, "life", "A day at home, number %d" % i, None, "home", 0.5, 0.9) for i in range(20)]
+    say = "I dreamed of it again"
+    for i in range(60):
+        H.s.clock.t += 200.0
+        CM.remember(H, n, say, -0.3, 0.3, tags=["dream"], kind="dream")
+        CM.remember(H, n, "It did the thing it does, number %d" % i, -0.3, 0.3)
+    ms = n.mind.memories
+    same = [m for m in ms if m["text"] == say]
+    check(len(same) == 1 and same[0]["n"] >= 2 and same[0]["rt"] >= H.now() - 0.2,
+          "the same dream sixty times is one memory with its count and its last time (%d; n %s)" % (len(same), same and same[0].get("n")))
+    hive_ms = [m for m in ms if "hollow" in (m.get("tags") or ())]
+    check(len(hive_ms) <= 40 and all(any(m is x for x in ms) for m in life if m), "one captivity leaves her at most forty, "
+          "and every day of her life is still there (%d)" % len(hive_ms))
+    # a full memory: hers mean something to her, so a machine's gives way
+    for i in range(300):
+        n.mind.remember(H.now(), "life", "Something that matters to me, number %d" % i, None, "home", 0.8, 1.0)
+        if len(ms) >= n.mind.mem.CAP:
+            break
+    keep = [m["id"] for m in ms if "hollow" not in (m.get("tags") or ())]
+    for i in range(40):
+        CM.remember(H, n, "Another thing it does, number %d" % i, -0.9, 0.9)
+    ids = {m["id"] for m in ms}
+    check(all(i in ids for i in keep) and len(ms) <= n.mind.mem.CAP + 1 and set(n.mind.mem.by_id) == ids,
+          "with her memory full the hive's memories make room for each other, never hers (%d of %d kept)"
+          % (sum(i in ids for i in keep), len(keep)))
+    n, dev, k = held(H, "mm1", KIND, 9722)
+    for i in range(300):
+        n.mind.remember(H.now(), "life", "A thing of mine, number %d" % i, None, "home", 0.8, 1.0)
+        if len(n.mind.memories) >= n.mind.mem.CAP:
+            break
+    keep = [m["id"] for m in n.mind.memories if "hollow" not in (m.get("tags") or ())]
+    for i in range(20):
+        CM.remember(H, n, "Another thing it does, number %d" % i, -0.9, 0.9)
+    ids = {m["id"] for m in n.mind.memories}
+    check(all(i in ids for i in keep) and "Another thing it does, number 19" in texts_of(n),
+          "nor when she had hardly a memory of them yet (%d of %d kept)" % (sum(i in ids for i in keep), len(keep)))
+    # what a device writes by itself
+    n, dev, k = held(H, "mm2", KIND, 9721)
+    for i in range(30):
+        n.mind.remember(H.now(), "dream", "I dreamed of it: the ring", None, "h1", -0.3, 0.3, tags=["dream", "hollow"])
+        n.mind.remember(H.now(), "life", "Another thought, number %d" % i, None, "h1", 0.1, 0.3)
+        H.s.clock.t += 60.0
+    before = texts_of(n).count("I dreamed of it: the ring")
+    CM.on_release(H, n, n.d["ahold"], "loose", None)
+    after = [m for m in n.mind.memories if m["text"] == "I dreamed of it: the ring"]
+    check(before > 10 and len(after) == 1 and after[0]["n"] >= before, "copies a device wrote by itself are folded into one (%d -> %d, n %s)"
+          % (before, len(after), after and after[0]["n"]))
+
+
+def sec_flinch(seed):
+    print("-- G8, G9, G11: the flinch by what a mode is; talk by what the framework did; a promise once a conversation")
+    H = fresh_cm_world(seed)
+    got = {}
+    spec = {"press": (0.05, 0.1, 1.0, None, None, None), "wrench": (0.7, 0.1, 1.0, None, None, None),
+            "start": (0.5, 0.4, 1.0, None, None, None)}
+    rows = [(CM.KSPEC, (KIND, m), ("endure",) + v) for m, v in spec.items()]
+    for name, modes, cls in (("classes", ("press", "wrench", "start"), {"wrench": "resisting", "start": "urgent"}),
+                             ("signs", ("press", "wrench"), {}), ("none", ("press",), {})):
+        with patched((CM.KIND_MODES, KIND, modes), *(rows + [(CM.KCLASS, (KIND, m), cls.get(m, "quiet")) for m in modes])):
+            got[name] = (CM._flinch(KIND, False), CM._flinch(KIND, True))
+    check(got == {"classes": ("wrench", "start"), "signs": ("wrench", "wrench"), "none": (None, None)},
+          "a unit's touch: a brave woman's resisting mode, a frightened one's urgent one, whatever their names (%s)" % got)
+    check(CM._flinch("frame", True) == ("panic" if "panic" in CM.KIND_MODES["frame"] else "struggle")
+          and CM._flinch("frame", False) == "struggle", "the v1 kinds flinch as before")
+    with patched((CM.KIND_MODES, KIND, MIND["modes"] + ("talk",))):
+        n, dev, k = held(H, "tk", KIND, 9730)
+        tick_n(H, n, dev, k, 3)
+        rt = n.ahold_rt
+        rt.pop("force", None)
+        rt["cm"], rt["re"] = "talk", H.now() + 30.0
+        tick_n(H, n, dev, k, 5)
+        check(rt["cm"] == "talk", "a mode of a kind's own called talk is held as long as any other (%s)" % rt["cm"])
+    ctx = type("Ctx", (), {"s": H.s, "now": lambda self: H.now()})()
+    n, dev, k = held(H, "pr", KIND, 9731)
+    tick_n(H, n, dev, k, 2)
+    gains = []
+    for wait in (0.0, 5.0, 5.0, 200.0, 5.0, 200.0):
+        H.s.clock.t += wait
+        n.hollow_cm["hope"] = 0.3
+        CM._reply(random.Random(1), n, "I will help you", ctx, None)
+        gains.append(round(n.hollow_cm["hope"] - 0.3, 3))
+    check(gains == [0.2, 0.0, 0.0, 0.1, 0.0, 0.05], "a promise of help lifts her once a conversation, and less each time (%s)" % gains)
+
+
+def sec_neighbours(seed):
+    print("-- G10: who is beside whom: the same out of the world as in it")
+    H, hive, dev, ids = ring_world(4, seed)
+    x, y, z = dev["a"]
+
+    def machine(did, at, hall="ha", deck=1, n=4, step=2.0):
+        return dict(dev, id=did, a=[at, y, z], hall=hall, room=hall, deck=deck, slots=n, occ=[None] * n,
+                    body=[[at + step * i, y, z, 0.0] for i in range(n)])
+    out = {}
+    row = KS.SPECS[KIND]
+    was = row["social"]
+    try:
+        for adj, ch, rng in (("row", None, 2.6), ("tier", "knock", 2.6), ("string", "trunk", 0.0), (None, "whisper", 2.6)):
+            row["social"] = {"adjacent": adj, "range": rng, "channel": ch}
+            hv = dict(hive, id="hx-%s-%s" % (adj, ch), devices={"a": machine("a", x), "b": machine("b", x + 8.0),
+                                                                "c": machine("c", x + 16.0, hall="hb")})
+            near, taps = SOC._pairs(hv)
+            out[ch or adj] = (len(near), len(taps), any(p[0][0] != p[1][0] for p in near), any(p[0][0] != p[1][0] for p in taps))
+    finally:
+        row["social"] = was
+    check(out["row"] == (10, 0, True, False), "a row: each woman and the next, within one machine and across to the next one, and "
+          "nobody in another hall (%s)" % (out["row"],))
+    check(out["knock"] == (10, 9, True, False), "a tier: whispers to the next, knocks along her own tier only (%s)" % (out["knock"],))
+    check(out["trunk"] == (0, 66, False, True) and out["whisper"][:2] == (0, 0), "the trunk is taps only, between all the "
+          "hive's places of the kind; no adjacency is nobody (%s, %s)" % (out["trunk"], out["whisper"]))
+    # taps on the trunk tell, and tie nobody; the same with the women in the world as out of it
+    got = {}
+    for where in ("out", "in"):
+        H, hive, dev, ids = ring_world(2, seed)
+        far = dict(dev, id=dev["id"] + "x", a=[x + 40.0, y, z], hall="hb", room="hb", body=[[x + 40.0, y, z, 0.0]] * 4, occ=[None] * 4)
+        hive["devices"][far["id"]] = far
+        far["occ"][0], dev["occ"][1] = ids[1], None
+        a, b = ids
+        rec = H.s.npcs.load_record(b)
+        rec["ahold"].update(dev=far["id"], slot=0)
+        H.s.npcs._write(rec)
+        if where == "in":
+            for i in ids:
+                H.s.npcs.active[i] = HS.npc_of(H, i)
+        SOC._GROUPS.clear()
+        KS.SPECS[KIND]["social"] = {"adjacent": "string", "range": 0.0, "channel": "trunk"}
+        try:
+            random.seed(seed)
+            SOC.learn(H, hive, a, "door", s=0.9, now=H.now())
+            for i in range(48):
+                H.s.clock.t += GH
+                SOC.learn(H, hive, a, "door", s=0.9, now=H.now())
+                SOC.bg(H, hive, GH, H.now())
+        finally:
+            KS.SPECS[KIND]["social"] = was
+        got[where] = (SOC.knows(H, b, "door", 0, hive) > 0, round(SOC.soc_of(H, a)["ties"].get(b, 0.0), 3))
+    check(got == {"out": (True, 0.0), "in": (True, 0.0)}, "a rumour passes along the trunk and ties no strangers, whether the women "
+          "are in the world or not (%s)" % got)
+
+
 def main_kinds(kinds, t0):
     """--kind <key>[,<key>]: M1, M2 and M4 for these kinds alone (M3, their will flags, is test_hollow_kind.py's U-W)."""
     no = [k for k in kinds if not (KS.SPECS.get(k) or {}).get("mind")]
@@ -1766,6 +2115,12 @@ def main():
     sec_will(seed)
     sec_ambient(seed)
     sec_social(seed)
+    sec_out_cold(seed)
+    sec_event_words(seed)
+    sec_bad_module()
+    sec_memory(seed)
+    sec_flinch(seed)
+    sec_neighbours(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)
