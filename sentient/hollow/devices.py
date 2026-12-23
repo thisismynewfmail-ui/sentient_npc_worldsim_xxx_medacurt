@@ -639,6 +639,161 @@ def migrate_record(dev):
     return moved
 
 
+_MAPS = ("cfg", "proc", "p", "locks", "sab", "ws", "tray", "shown")    # a device's own dicts, where it has them
+
+
+def _finite(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def slot_bodies(k, dev):
+    """Where each place of a device holds a body: [[x, y, z, yaw], ...] (its blueprint's own cells for walkers, else its
+    kind's body_at)."""
+    out = []
+    walk = dev.get("walk")
+    for i in range(len(dev["occ"])):
+        if isinstance(walk, list) and i < len(walk) and _is_xyz(walk[i]):
+            c = walk[i]                                       # (the blueprint's own cells for the walkers)
+            p, yaw = [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(dev["f"])
+        else:
+            p, yaw = k.body_at(dev, i)
+        out.append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
+    return out
+
+
+def heal_device(did, dev):
+    """A saved device record made whole before anything reads it: every field the framework reads is the thing it takes it
+    for, junk replaced by what a new device has there (a private process that is no record starts afresh; its published
+    state by the kind's st0; where it holds a body, worked out again).  A sound record is not touched.  False: nothing of
+    it can be used (no record at all, no kind, no place in the world) - the hive goes on without it."""
+    if not isinstance(dev, dict) or not isinstance(dev.get("kind"), str):
+        return False
+    a = dev.get("a")
+    if not _is_xyz(a) or not all(_finite(c) for c in a[:3]):
+        return False
+    k = KINDS.get(dev["kind"])
+    if dev.get("id") != did:
+        dev["id"] = did
+    if len(a) != 3 or any(not isinstance(c, int) for c in a) or not isinstance(a, list):
+        dev["a"] = [int(math.floor(c)) for c in a[:3]]
+    if not _finite(dev.get("f")) or not isinstance(dev["f"], int):
+        dev["f"] = int(dev["f"]) & 3 if _finite(dev.get("f")) else 0
+    st = dev.get("stand")
+    if not (st is None and "stand" not in dev) and not (_is_xyz(st) and all(_finite(c) for c in st[:3])):
+        dev["stand"] = list(dev["a"])
+    occ = dev.get("occ")
+    n = dev.get("slots")
+    if not _finite(n) or not 0 <= n <= 4096:
+        n = len(occ) if isinstance(occ, (list, tuple)) else int(getattr(k, "slots", 1) or 0)
+    n = int(n)
+    seen = set()
+    fit = []
+    for o in occ if isinstance(occ, (list, tuple)) else ():
+        ok = isinstance(o, str) and o and o not in seen
+        fit.append(o if ok else None)
+        if ok:
+            seen.add(o)
+    fit += [None] * (n - len(fit))
+    if fit != occ:
+        dev["occ"] = fit
+    if dev.get("slots") != len(fit):
+        dev["slots"] = len(fit)
+    for key in _MAPS:
+        if key in dev and not isinstance(dev[key], dict):
+            if key in ("ws", "shown", "tray"):
+                dev.pop(key)                        # (made when first needed)
+            else:
+                dev[key] = {}
+    if not isinstance(dev.get("st"), dict):
+        try:
+            dev["st"] = k.st0(dev) if k is not None else {}
+        except Exception:
+            dev["st"] = {}
+    if not isinstance(dev.get("v"), int) or isinstance(dev.get("v"), bool):
+        dev["v"] = int(dev["v"]) if _finite(dev.get("v")) else 1
+    for key in ("t", "out", "wt"):
+        if key in dev and not _finite(dev[key]):
+            if key == "wt":
+                dev.pop(key)                        # (its work begins again from the next beat)
+            else:
+                dev[key] = 0
+    lk = dev.get("looks")
+    if "looks" in dev and not (isinstance(lk, list) and len(lk) == len(fit)):
+        dev["looks"] = (list(lk) if isinstance(lk, list) else [])[:len(fit)]
+        dev["looks"] += [None] * (len(fit) - len(dev["looks"]))
+    if "res" in dev and not isinstance(dev["res"], list):
+        dev.pop("res")
+    body = dev.get("body")
+    if k is not None and fit and not (isinstance(body, list) and len(body) >= len(fit) and all(
+            isinstance(b, (list, tuple)) and len(b) >= 4 and all(_finite(c) for c in b[:4]) for b in body)):
+        try:
+            dev["body"] = slot_bodies(k, dev)
+            dev.pop("g", None)                      # (the tile's geometry is made of it: again, when next shown)
+        except Exception:
+            errors.report("a Hollow device: where its places are", who=did)
+            dev["body"] = [[dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] + 0.5, 0.0] for _ in fit]
+    elif not fit and body is not None and not isinstance(body, list):
+        dev["body"] = []
+    return True
+
+
+_MED_NUM = ("plasma", "bone", "hush", "strain", "hoarse", "bl", "bl_t", "bmax", "mt", "draw", "draw_t")
+
+
+def heal_med(med):
+    """Her med record with no junk where the framework reads a number (an absent key reads as its default everywhere)."""
+    if not isinstance(med, dict):
+        return {}
+    for key in [key for key, v in med.items() if (key in _MED_NUM or isinstance(v, float)) and not _finite(v)]:
+        med.pop(key)
+    return med
+
+
+def heal_hold(D, nid, d):
+    """Her hold (d: her record, or n.d) made whole before anything reads it, from the device that has her (her index entry
+    names it).  Without one that has her it names none: the held update lets her go ("gone")."""
+    now = D._now()
+    ah = d.get("ahold")
+    if not isinstance(ah, dict):
+        ah = d["ahold"] = {}
+    slot, did = ah.get("slot"), ah.get("dev")
+    hive, dev = D.get(did) if isinstance(did, str) else (None, None)
+    if dev is None or not isinstance(slot, int) or isinstance(slot, bool) or slot < 0:
+        tk = (D.s.npcs.index.get(nid) or {}).get("taken")
+        did = tk.get("dev") if isinstance(tk, dict) else None
+        hive, dev = D.get(did) if isinstance(did, str) else (None, None)
+        if dev is not None and nid in dev["occ"]:
+            ah["dev"], ah["slot"] = did, dev["occ"].index(nid)
+        else:
+            ah["dev"], ah["slot"], hive, dev = None, -1, None, None
+    if dev is not None:
+        ah["kind"], ah["hive"] = dev["kind"], hive["id"]
+    elif not isinstance(ah.get("kind"), str):
+        ah["kind"] = None
+    for key in ("t", "last"):
+        if not _finite(ah.get(key)):
+            ah[key] = round(now, 1)
+    for key in ("end_t", "sdone", "yaw"):
+        if ah.get(key) is not None and not _finite(ah[key]) and not (key == "sdone" and isinstance(ah[key], bool)):
+            ah.pop(key)
+    at = ah.get("at")
+    if not (_is_xyz(at) and all(_finite(c) for c in at[:3])) or not _finite(ah.get("yaw")):
+        b = dev["body"][ah["slot"]] if dev is not None and ah["slot"] < len(dev.get("body") or ()) else None
+        at = b[:3] if b else d.get("pos")
+        ah["at"] = [round(float(c), 3) for c in at[:3]] if _is_xyz(at) else [0.0, 0.0, 0.0]
+        ah["yaw"] = b[3] if b else 0.0
+    if not isinstance(ah.get("m"), str):
+        ah["m"] = "enter"
+    for key in ("by", "how"):
+        if ah.get(key) is not None and not isinstance(ah[key], str):
+            ah[key] = None
+    d["med"] = heal_med(d.get("med"))
+    for key in ("taken", "crown", "captive"):
+        if key in d and d[key] is not None and not isinstance(d[key], dict):
+            d.pop(key)
+    return ah
+
+
 def _frac(key):
     """A stable fraction 0..1 of a key (zlib.crc32: the same every run)."""
     import zlib
@@ -1635,8 +1790,22 @@ class Devices:
         return captive_mind
 
     def index_hive(self, hive):
-        """(Re)build the lookups for one hive's devices."""
+        """(Re)build the lookups for one hive's devices - each record made whole first (heal_device: a save may hold
+        anything), one nothing can be made of left out, and said once."""
         hid = hive["id"]
+        if not isinstance(hive.get("devices"), dict):
+            hive["devices"] = {}
+        for did in [d for d, dev in hive["devices"].items() if not heal_device(d, dev)]:
+            hive["devices"].pop(did)
+            errors.note(("hollow-junk-device", did), "[hollow] a saved device nothing can be made of was left out: %s" % did)
+        index = getattr(getattr(self.s, "npcs", None), "index", None) or {}
+        for nid in [o for dev in hive["devices"].values() for o in dev["occ"] if o]:
+            sm = index.get(nid)                             # (and what the index knows of whom they hold)
+            if isinstance(sm, dict):
+                if "taken" in sm and not isinstance(sm["taken"], dict):
+                    sm.pop("taken")
+                if "med" in sm:
+                    sm["med"] = heal_med(sm["med"])
         for did in [d for d, h in self.where.items() if h == hid]:
             self.where.pop(did, None)
         self.by_cell = {c: d for c, d in self.by_cell.items() if self.where.get(d) is not None}
@@ -1657,7 +1826,8 @@ class Devices:
         {"cell", "dev"} and a local id "kind:n" are read too)."""
         out = {}
         devs = hive.get("devices") or {}
-        raw = hive.get("consoles") or {}
+        raw = hive.get("consoles")
+        raw = raw if isinstance(raw, (dict, list, tuple)) else ()
         items = raw.items() if isinstance(raw, dict) else ((e.get("cell"), e.get("dev")) for e in raw if isinstance(e, dict))
         for cell, did in items:
             try:
@@ -1781,15 +1951,7 @@ class Devices:
         dev.update({"proc": {}, "p": {}, "locks": {}, "sab": {}, "looks": [None] * slots})
         if k is not None:
             dev["st"] = k.st0(dev)
-            dev["body"] = []
-            walk = dev.get("walk")
-            for i in range(slots):
-                if walk and i < len(walk):
-                    c = walk[i]                                       # (the blueprint's own cells for the walkers)
-                    p, yaw = [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(f)
-                else:
-                    p, yaw = k.body_at(dev, i)
-                dev["body"].append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
+            dev["body"] = slot_bodies(k, dev)
         dev["g"] = self.geometry(hive, dev)
         if own_looks(dev):
             dev["v"] = 2                            # (newer than the tile its stamp laid, which has no colours: _on_chunk)
@@ -2228,6 +2390,8 @@ class Devices:
             if not target_ok(sm.get("sex"), sm.get("age")):
                 return "not an adult woman"
             k_ = KINDS.get(dev["kind"]) if dev is not None else None
+            if dev is not None and (k_ is None or not k_.holds):
+                return "it holds nobody"
             if k_ is not None and not (getattr(k_, "recovery", False) or getattr(k_, "passage", False)) \
                     and _fail_v(sm.get("failing")):
                 return "failing"                    # (the floor's flag: her body frozen failing - recovery only)
@@ -2241,7 +2405,7 @@ class Devices:
             if rec.get("display") or sm.get("state") == "capsule":
                 return "held elsewhere"
             k = KINDS[dev["kind"]]
-            old = rec.get("ahold")
+            old = heal_hold(self, nid, rec) if rec.get("ahold") else None
             if not old and not (takeable(sm) and takeable(rec)):
                 return "not one it takes"           # (one no device holds yet: as put)
             if old:
@@ -2348,6 +2512,13 @@ class Devices:
         return self._put(n, dev_id, slot, by, how=(old or {}).get("how", "keeper"), quiet=True, end_t=end_t)
 
     # ------------------------------------------------------------------ letting someone go
+    def _place_has(self, nid):
+        """Does a device still have her, by the index and the device both - whatever her own record says of it?"""
+        tk = (self.s.npcs.index.get(nid) or {}).get("taken")
+        did = tk.get("dev") if isinstance(tk, dict) and tk.get("stage") == "held" else None
+        dev = self.get(did)[1] if isinstance(did, str) else None
+        return dev is not None and nid in dev["occ"]
+
     def _let_go(self, n, why, by=None):
         """The record and the device forget her (no set-down, no reaction).  Returns the old hold."""
         ah = n.d.pop("ahold", None)
@@ -2467,6 +2638,8 @@ class Devices:
     def _release(self, n, why, by, conn, spot):
         mgr = self.s.npcs
         m0 = body_mark(n.body) if why != "death" and getattr(n, "alive", True) else None
+        if (n.d.get("ahold") or self._place_has(n.id)) and not (getattr(n, "ahold_rt", None) or {}).get("first"):
+            heal_hold(self, n.id, n.d)              # (let go before her first touch: a save may hold anything)
         ah = self._let_go(n, why, by)
         if ah is None:
             return
@@ -2516,9 +2689,11 @@ class Devices:
             sm = mgr.index.get(nid)
             if rec is None or sm is None:
                 return
-            ah = rec.pop("ahold", None)
-            if not ah:
+            if not rec.get("ahold") and not self._place_has(nid):
                 return
+            heal_hold(self, nid, rec)
+            sm["med"] = heal_med(sm.get("med"))
+            ah = rec.pop("ahold")
             hive, dev = self.get(ah.get("dev"))
             if dev is not None:
                 s = ah.get("slot", -1)
@@ -2726,6 +2901,8 @@ class Devices:
 
     def _update_held(self, n, dt, now):
         mgr = self.s.npcs
+        if not (getattr(n, "ahold_rt", None) or {}).get("first"):
+            heal_hold(self, n.id, n.d)              # (her first touch in the world: a save may hold anything)
         ah = n.d["ahold"]
         hive, dev = self.get(ah.get("dev"))
         if dev is None or not (0 <= ah.get("slot", -1) < len(dev["occ"])):
@@ -2742,7 +2919,9 @@ class Devices:
             return self.release(n, "gone")          # the device was broken
         if not target_ok(n.sex, n.age):
             return self.release(n, "admin")         # (made younger than 18 by an admin edit: let go at once)
-        k = KINDS[dev["kind"]]
+        k = KINDS.get(dev["kind"])
+        if k is None or not k.holds:
+            return self.release(n, "gone")          # (a kind this build has not, or a dead husk: it holds nobody)
         rt = self._rt(n, now)
         self.held.add(n.id)
         if not rt["first"]:
@@ -3576,7 +3755,10 @@ def load_kinds():
     full kind over the basic one.  A module that fails to import is reported and its basic kind stays."""
     import importlib
     import os
-    importlib.import_module(__package__ + ".dev_basic")
+    try:
+        importlib.import_module(__package__ + ".dev_basic")
+    except Exception:
+        errors.report("the Hollow devices' bones failed to load")
     here = os.path.dirname(os.path.abspath(__file__))
     for fn in sorted(os.listdir(here)):
         if fn.startswith("dev_") and fn.endswith(".py") and fn != "dev_basic.py":
@@ -3584,6 +3766,35 @@ def load_kinds():
                 importlib.import_module("%s.%s" % (__package__, fn[:-3]))
             except Exception:
                 errors.report("a Hollow device kind failed to load: %s" % fn)
+    for kind in KS.SPECS:
+        if kind not in KINDS:
+            _husk(kind)
+
+
+class Husk(Kind):
+    """What stands for a kind whose module did not load: its row's name, form and places, and nothing at work in it.  It
+    takes nobody, whoever a save has in it is let go at once, no hive builds another - and its records are left as they
+    are, for the day the module loads again."""
+    slots, holds, capacity, recovery, needs_power, verbs = 0, False, False, False, False, {}
+
+    def lamp(self, H, hive, dev):
+        return "broken"
+
+    def work(self, H, hive, dev, dtc, now):
+        for _slot, nid in H.devices.occupants(dev):
+            H.devices.release_record(nid, "gone")            # (in the world: Devices.release, the same way out)
+        return False
+
+
+def _husk(kind):
+    """A kind left without its class: a Husk under its name, and the log says so once."""
+    row = KS.SPECS[kind]
+    register(type("Husk_" + kind, (Husk,), {"kind": kind, "label": row["label"], "noun": row["noun"],
+                                            "describe": "It is dead: a husk, and nothing in it moves.",
+                                            "pose": row["pose"], "slots": row["slots"]}))
+    row["live"] = False                             # (no hive builds one, and no plan counts on one)
+    errors.note(("hollow-husk", kind), "[hollow] %s IS A DEAD HUSK: its module sentient/hollow/%s.py did not load (the error "
+                "is above). It takes nobody and none will be built until it does." % (row["label"], row["module"]))
 
 
 load_kinds()

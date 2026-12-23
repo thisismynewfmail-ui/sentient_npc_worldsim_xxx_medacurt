@@ -7,6 +7,8 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     looks       a new machine carries its kind's declared colours, a save's the ones it lacks (devices.own_looks)
     crown       every way out of a crowned kind takes the crown off, to its owner, and logs why (Devices._crown_off)
     places      a kind's slot_ok gives a place of a role of its own to whom it is for, by every hand
+    husk        a kind whose module does not load is a dead husk that says so, once (devices.Husk)
+    junk        a save may hold anything: every saved field put to junk, and the load goes on (heal_device, heal_hold)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
@@ -14,6 +16,7 @@ import contextlib
 import copy
 import io
 import json
+import math
 import os
 import random
 import sys
@@ -494,8 +497,143 @@ def places():
     HS.forget_kind("ward")
 
 
+@section
+def husk():
+    """A kind whose module does not load: a dead husk under its name, said once; its records kept, whoever it held let go."""
+    from sentient.hollow import background as BG
+    from sentient.hollow import panel as P
+    row, kind = K.SPECS["lung"], D.KINDS["lung"]
+    live = row["live"]
+    try:
+        for was_live in (True, False):
+            HS.standin_kind("lung", slots=2, holds=True, capacity=True, pose="lung")
+            K.SPECS["lung"]["live"] = was_live
+            H = HS.stand_h()
+            hive = HS.v2_hive(H, kinds=())
+            dev = HS.device(H, hive, "lung", slots=2)
+            a, b = person(H, "a"), person(H, "b", seed=4)
+            H.devices.put(a, dev["id"])
+            H.devices.put(b, dev["id"])
+            dev["proc"], dev["st"] = {"breath": 3.0}, {"kept": 1}
+            leave(H, b)
+            saved = json.loads(json.dumps(dev))
+            D.KINDS.pop("lung")
+            errors.reset()
+            errors._notes.clear()
+            _, out = said(D.load_kinds)
+            _, again = said(D.load_kinds)
+            k = D.KINDS.get("lung")
+            check(k is not None and isinstance(k, D.Husk) and out.count("HUSK") == 1 and "dev_" in out and not again,
+                  "the husk is registered and said once, by its file: %r" % out.strip()[:120])
+            check(not K.live("lung"), "no hive builds another")
+            H.devices.index_hive(hive)
+            step(H, 0.3)
+            for f in (lambda: H.devices.work(hive, 1.0, H.now()), lambda: BG.work_one(H, hive, dev, H.now() + 1.0)):
+                f()
+            rec = H.s.npcs.load_record("b")
+            check(not a.d.get("ahold") and not rec.get("ahold") and dev["occ"] == [None, None] and
+                  H.s.npcs.index["b"]["taken"].get("stage") == "loose", "whoever a save has in it is let go, in the world and out of it")
+            why = (H.devices.put(person(H, "c", seed=5), dev["id"]), H.devices.put_record("b", dev["id"], None))
+            check(why == ("it holds nobody", "it holds nobody"), "and it takes nobody (%s, %s)" % why)
+            check(H.devices.tile(hive, dev)["kind"] == "lung" and P.compiled("lung") is None and
+                  (dev["proc"], dev["st"]) == (saved["proc"], saved["st"]), "it is still drawn, and its records wait for the module")
+            check(errors.counts() == {}, "husk: no error in any of it %s" % errors.counts())
+            HS.forget_kind("lung")
+    finally:
+        K.SPECS["lung"], D.KINDS["lung"] = row, kind
+        row["live"] = live
+
+
+JUNK = (None, True, 5, -3, 1e300, float("nan"), float("inf"), "x", "", [], [None], ["x", 0, 0, 0], [[1, 2]], {}, {"x": "y"}, {"0": [1]})
+
+
+@section
+def junk():
+    """A save may hold anything: every field of a hive's device table, of a device and of a held woman's record put to
+    junk, one by one - the load goes on, the machine works or is left out, and she can always be let go."""
+    from sentient.life.npc import NPC
+
+    def scene(kind):
+        H = HS.stand_h()
+        hive = HS.v2_hive(H, kinds=())
+        dev = HS.device(H, hive, kind)
+        n = person(H)
+        H.devices.put(n, dev["id"], None, "a1")
+        step(H, 1.2)
+        leave(H, n)
+        return H, hive, dev
+
+    def live(H, hive, did, world):
+        """The load and what follows it: the lookups, the tile, a beat, her in the world a second, and out."""
+        H.devices.index_hive(hive)
+        dev = hive["devices"].get(did)
+        if dev is not None:
+            json.dumps(H.devices.tile(hive, dev))
+            json.dumps(H.devices.state(hive, dev))
+        H.devices.work(hive, 20.0, H.now())
+        if world:
+            n = NPC(H.s.npcs.load_record("w"))
+            n.state, n.next_perceive = "active", 1e18
+            H.s.npcs.active["w"] = n
+            step(H, 1.3)
+            H.devices.release(n, "freed", by="p")            # (nobody held: nothing happens)
+            left, at = n.d.get("ahold"), n.pos
+        else:
+            H.devices.release_record("w", "freed", by="p")
+            left, at = H.s.npcs.load_record("w").get("ahold"), H.s.npcs.load_record("w")["pos"]
+        assert not left, "she is still held"
+        assert all(isinstance(c, (int, float)) and math.isfinite(c) for c in at), "she is nowhere"
+        assert dev is None or "w" not in dev["occ"], "her place still has her"
+        sm = H.s.npcs.index["w"]
+        assert (sm.get("taken") or {}).get("stage") != "held", "the index still has her held"
+
+    def fuzz(what, of, fields, kinds):
+        bad, count = [], 0
+        for ki, kind in enumerate(kinds):
+            for fi, key in enumerate(fields(kind)):
+                for vi, v in enumerate(JUNK):
+                    for world in (True, False):
+                        if "all" not in sys.argv and (vi + fi + ki) % len(kinds) != 0 or (vi + ki) % 2 == world and "all" not in sys.argv:
+                            continue                # (each field and value at one kind, in the world or out: `all` runs every one)
+                        errors.reset()
+                        H, hive, dev = scene(kind)
+                        did, count = dev["id"], count + 1
+                        of(H, hive, dev)[key] = copy.deepcopy(v)
+                        try:
+                            _, out = said(live, H, hive, did, world)
+                            if errors.counts():
+                                bad.append((kind, key, v, world, sorted(errors.counts())[:2]))
+                        except Exception as e:
+                            bad.append((kind, key, v, world, "%s: %s" % (type(e).__name__, e)))
+        errors.reset()
+        check(not bad, "%s: %d loads with one field junk, nothing raised or reported, she is let go each time: %d bad %s"
+              % (what, count, len(bad), bad[:6] or "ok"))
+    kinds = ("frame", "cradle", "loom")
+    H, hive, dev = scene("frame")
+    fuzz("the hive's lookups", lambda H, hive, dev: hive, lambda k: ("consoles", "devices"), ("frame",))
+    fuzz("a saved device", lambda H, hive, dev: dev, lambda k: sorted(set(scene(k)[2]) | {"res", "ws", "wt", "tray", "g", "hub", "walk"}), kinds)
+    rec = lambda H: H.s.npcs.records["w"]                                      # noqa: E731
+    fuzz("her record", lambda H, hive, dev: rec(H), lambda k: ("ahold", "med", "taken", "crown", "captive"), kinds)
+    fuzz("her hold", lambda H, hive, dev: rec(H)["ahold"], lambda k: sorted(rec(scene(k)[0])["ahold"]), kinds)
+    fuzz("her med record", lambda H, hive, dev: rec(H)["med"], lambda k: sorted(rec(scene(k)[0])["med"]), kinds)
+    fuzz("her index entry", lambda H, hive, dev: H.s.npcs.index["w"], lambda k: ("taken", "med"), kinds)
+    fuzz("her place on the index", lambda H, hive, dev: H.s.npcs.index["w"]["taken"],
+         lambda k: sorted(scene(k)[0].s.npcs.index["w"]["taken"]), kinds)
+    # a sound record is left exactly as it is
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    changed = []
+    for i, kind in enumerate(sorted(D.KINDS)):
+        spec = {"id": kind + ":1", "kind": kind, "a": [i, 0, 3], "f": 1, "slots": max(0, D.KINDS[kind].slots), "deck": 1, "hall": "hall"}
+        dev = json.loads(json.dumps(H.devices.make(hive, spec, lambda x, y, z: (x, y + 60, z), 0)))
+        was = copy.deepcopy(dev)
+        if not D.heal_device(dev["id"], dev) or dev != was:
+            changed.append((kind, [k for k in dev if dev.get(k) != was.get(k)]))
+    check(not changed, "a sound record of every one of the %d kinds is not touched: %s" % (len(D.KINDS), changed or "ok"))
+
+
 def main():
-    want = [a for a in sys.argv[1:] if not a.lstrip("-").isdigit()]
+    want = [a for a in sys.argv[1:] if a != "all"]
     t0 = time.time()
     for name, run in SECTIONS:
         if not want or name in want:
