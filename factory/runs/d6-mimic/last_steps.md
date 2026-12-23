@@ -1,44 +1,7 @@
-# d6-mimic: the last steps of the agent that had not finished (stage: build; run wf_6c643167-014; written 2026-12-23T12:51Z)
+# d6-mimic: the last steps of the agent that had not finished (stage: build; run wf_6c643167-014; written 2026-12-23T13:04Z)
 
 ## agent a83cf3280d9c20f72
 
-- GOT   create mode 100644 tests/kinds/_world.py /  create mode 100644 tests/test_hollow_kept.py /  create mode 100644 tests/test_hollow_nopreg.py /  create mode 100644 tests/test_hollow_seams.py / 1 / 9f3b04a4 Merge factory-next into fp/d6-mimic /     76 sentient/hollow/kspec/mi
-- GOT   - v.glassDv.uMist) * (1 - Math.exp(-dt)); /     // the lids drawn across, or folded upright beside the spines /     if (Math.abs(s.cov - v.lastCov) > 0.0005) { /       v.lastCov = s.cov; /       const k = s.cov * s.cov * (3 - 2 * s.cov); /       v.sc.x = 0.03 + 0.97 * k
-- GOT   // kind_mimic.js - the Mimic Glass (docs/hollow-kinds/mimic.md, CLIENT 6.9). The world puts a column of dark glass a block / // wide and three high between her stool and the Mask's (hive2/deck1.py): the machine is what has grown round that column. / // Two spines 
-- GOT   ==================================================== the table /     controls = P.Controls( /         head=[W.gauge("reel", "Reel", src="st.rec", lo=0, hi=1, dec=2, marks=[(REEL_MIN, "enough to wear", 0)], proj=None, /                       tip="How much of her face
-- GOT   """KindSpec row: the Mimic Glass (sentient/hollow/kindspec.py; economy_minds.md R1-R8, integration.md 2.1-2.4 row 9, / controls.md 4.1.9, layout.md 4.3 the Atelier of Faces).  Plain data. /  / She is talked with, never shown anything to frighten or grieve her; the v
-- GOT   """The Mimic Glass (docs/hollow-kinds/mimic.md; economy_minds.md R1-R8, controls.md 4.1.9, layout.md 4.3): a tall oval of / dark glass in the Atelier of Faces.  A woman sits before it with her forearms cuffed along the rests; behind it a Mask in / its human face t
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic
-du -sh $P/t2 $P/b0 $P/tree; rm -rf $P/t2 $P/b0 $P/t5; mkdir $P/t2 $P/b0; git archive HEAD | tar x -C $P/t2 ; git archive factory-next | tar x -C $P/b0; find $P/t2 $P/b0 -name '*.pyc' -delete; ls -d $P/t2/node_modules ../../../node_modules 2>&1; bash $P/sync2.sh; grep -n "live=" $P/t2/sentient/hollow/kspec/mimic.py
-F=/tmp/claude-0/s/700943689241/scratchpad/factory
-grep -n -i "mimic" $F/design/transport.md $F/design/integration.md $F/runs/devkit/*.md | cut -c1-330 | head -40
-grep -rn "study.*mimic\|\"mimic\"\|'mimic'" --include=*.py sentient | grep -v "dev_
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/out/d6-mimic/final/review.md 2>/dev/null| cut -c1-200 | head -20; grep -n "^def note\|NOTE\|notes\." sentient/hollow/cantor.py | head -40; grep -rn "\"exit\|exit=\[" sentient/hollow/kspec/*.py | cut -c1-200 | head -40; grep -n "Exit\|exit" $F/runs/devkit/03_economy.md | cut -c1-250 | head -20; git log --oneline factory-next | grep -i preview | head -40; ls tests | grep -i hollow
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-mimic/final/mimic.png
-- GOT   34M	/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/t2 / 34M	/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/b0 / 33M	/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/tree / ls: cannot access '/tmp/claude-0/s/520430061618/scratchpad/d6-mimi
-- GOT   # The devices gallery: review /  / Made 2026-12-23T11:53:40.907Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-mimic/final`. Read every picture na /  / ## The content gate (every 
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic; F=/tmp/claude-0/s/700943689241/scratchpad/factory; git show f5147f25 --stat | tail -15; grep -n "f\.rt\|\brt:\|srvT\|\.clock" web/js/hollow/devices.js | head -20; grep -n "KIND.out\|\.out\b\|K\.in\b" -r web/js/hollow/*.js | head; ls $F/runs/devkit/demo $F/runs/devkit/demo/client $F/runs/devkit/demo/look $F/plan $F/plan/bin $F/plan/tools; cat $F/runs/kits/READY.md $F/runs/kitc/READY.md 2>/dev/null | cut -c1-500 | tail -60; ls $F/runs | tr '\n' ' '
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat /tmp/claude-0/s/520430061618/scratchpad/look.sh | head -30;  ls $F/runs/*/ | grep -i "place\|real\|shot" | sort -u| head -20; grep -n "arm\b\|loading arm\|\`out\`\|empties\|slate" $F/design/transport.md | cut -c1-300 | head -30; ls $F/runs/d3-carillon $F/runs/d3-tally; grep -n "timing\|clue" $F/runs/devkit/05_client.md | cut -c1-250 | head
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for s in "registry" "panel_kind --kind mimic" "kind --kind mimic" "words" "lines" "captive_mind --no-world" "factory_client --kind mimic" "people --kind mimic --no-browser"; do set -- $s; n=$1; shift; echo "== $s"; timeout 550 $F/plan/bin/hrun d6-mimic light 500 tests/test_hollow_$n.py "$@" 2>&1 | tail -1 | tee /tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/l1 | cut -c1-80; l=$(sed 's/.*log=//' $P/l1); grep -a "^ *FAIL" $l | cut -c1-300 | head; done
-- GOT   Merge: ecde7dd3 5bfa4dd5 / Author: Claude <<address>> / Date:   Wed Dec 23 12:06:55 2026 +0000 /  /     Preview: merge fp/kitc at 5bfa4dd into factory-next (a stopped machine's seams go down, a wave of light through a deck's conduits, the server's clock in
-- GOT   F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; export PYTHONDONTWRITEBYTECODE=1 / python3 -B $F/out/d4-thorn/q.py | grep -v '^ok' | cut -c1-260 | head -12 / cd $F/runs/devkit/demo/l
-- GOT   == registry / d6-mimic test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/s / == panel_kind --kind mimic / d6-mimic test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241 / == kind --kind mimic / d6-mimic test_hollow_kind rc=0 4s fail
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -12 $(ls -t $F/runs/d6-mimic/logs/*factory_client.log | head -1) | cut -c1-400; sed -n 1899,1945p $P/t2/sentient/hollow/cantor.py; sed -n 712,720p $P/t2/sentient/hollow/cantor.py; cat $F/plan/tools/look.sh | head -40; grep -n "timingGlow" -A14 $P/t2/web/js/hollow/panel_math.js | head -40; sed -n 370,390p $F/runs/devkit/06_look.md
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/plan/tools/look; cat $P/gal.sh $P/crop.py $P/glass.sh; grep -n "def \|^export function" $P/t2/web/js/hollow/biomech.js | cut -c1-200 | sed -n 1,80p; cat $F/runs/d6-mimic/from_main/draft -r 2>/dev/null; cat $P/t2/sentient/hollow/klines/mimic.py | sed -n 80,119p
-- GOT   Traceback (most recent call last): /   File "/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/t2/tests/test_hollow_factory_client.py", line 1633, in <module> /     sys.exit(main()) /              ~~~~^^ /   File "/tmp/claude-0/s/520430061618/scratchpad/d6-mimi
-- GOT   device_live.mjs / F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/tree / timeout 560 $F/plan/bin/hrun d6-mimic browser 500 node tools/hollow_devices_gallery.mjs --kinds mimic --sheets ${2:-device
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/plan/tools/look_live.sh | head -30; head -40 $F/plan/tools/look/device_live.mjs; ls $F/runs/halls/a/tools $F/out/halls-a $F/out 2>&1 | head -40; grep -n "ONLY" $P/t2/tests/test_hollow_factory_client.py | head; sed -n 1,40p $F/runs/devkit/demo/client/run.py
-- GOT   #!/bin/bash / # look_live.sh <kind...> - pictures of machines in their REAL places of a large hive (out/coord/live, made by dump_hive/dump_people/dump_spots from the trial tree .claude/worktrees/look) / F=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$F/runs/
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $P; timeout 500 $F/plan/bin/hrun d6-mimic light 400 $F/runs/devkit/demo/client/run.py --kind mimic --tree $P/t2 2>&1 | tail -3; cut -c1-300 $(ls -t $F/runs/d6-mimic/logs/*run.log | head -1) | tail -50
-cd $P/t2; grep -n "hero:\|standard:\|budget" web/js/hollow/devices.js | cut -c1-220 | head -30; grep -n "^export function carapace" -B14 web/js/hollow/biomech.js | cut -c1-240; grep -n "^export function boneKnot" -B8 web/js/hollow/biomech.js | cut -c1-240;  grep -n "^  _inst\|^  _mesh\|^  _flex\|^  _nearGroup" -A8 web/js/hollow/devices.js | cut -c1-200; grep -n "hollow_glass" web/js
-- GOT   d6-mimic run rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mimic/logs/124538_20260_run.log / # hrun d6-mimic light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind mimic --tree 
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $P/t2; grep -n "hero" web/js/hollow/kinds_common.js web/js/hollow/kind_*.js web/js/hollow/devices.js tests/test_hollow_factory_client.py | cut -c1-230 | head -40; grep -n -i "hero" $F/design/client_arch.md | cut -c1-220 | head -30; grep -n "budget" $F/runs/devkit/05_client.md | cut -c1-260 | head -20
-- GOT   web/js/hollow/kinds_common.js:14:export const TIERS = Object.freeze(['hero', 'standard', 'row', 'fixture']); / web/js/hollow/kinds_common.js:19:  hero: Object.freeze({ build: 96, full: 60, any: 110, free: 120, imp: 180, crowd: 28 }), / web/js/hollow/kinds_common.j
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 148,260p $F/runs/devkit/05_client.md | cut -c1-700
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; grep -n "S.m\.\|  m\.\|mk(" web/js/hollow/devices.js | cut -c1-200 | head -40; sed -n 1,140p web/js/hollow/bmat.js | cut -c1-260
-- GOT   ### 2.3 Tiers, budgets, the build budget /  / | | hero | standard | row | fixture | / |---|---|---|---|---| / | draws near / far (far 2 of its own when batched) | 14 / 4 | 9 / 4 | 7 / 4 | 10 / 4 | / | triangles near, everything, occupied | 30,000 | 14,000 | 8,000 | 14,0
-- GOT   275:    const back = D._mesh(S.g.lid, S.m.glassB, glassDv, lidNear);           // (the far side of the lid: near only) / 278:    const front = D._mesh(S.g.lid, S.m.glassF, glassDv, v.lidPivot); / 281:    const cap = D._mesh(S.g.podCap, S.m.glassF, glassDv, near); 
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; grep -n "SKIN\|uBones" -r web/js/hollow/*.js | cut -c1-260 | head -40; grep -n "seatGeo\b" -A62 web/js/hollow/biomech.js | sed -n '/^891/,/^975/p' | cut -c1-220; grep -n "_bake\|out.base\|parts(q\|K.parts(" web/js/hollow/devices.js | cut -c1-200 | head; grep -n "glow:" -B2 -A14 web/js/hollow/bmat.js | grep -n "side\|DoubleSide\|glow" | cut -c1-240 | head -20
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; cat sentient/hollow/klines/mimic.py | sed -n 1,80p; cat tests/kinds/mimic.py
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; cat docs/hollow-kinds/mimic.md
@@ -47,3 +10,104 @@ cd $P/t2; grep -n "hero:\|standard:\|budget" web/js/hollow/devices.js | cut -c1-
 - GOT   # Mimic Glass (`mimic`) /  / Built by WP-D6.2. The Hollow call it Zheisk-Esk, "the glass that learns faces". /  / ## What it is /  / A grown face does not know how to move: it stares, blinks wrong, smiles late. People feel it and call it nothing; the / hive calls it the tel
 - DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; sed -n 380,440p web/js/hollow/kind_carillon.js | cut -c1-220; grep -n "farGeo" web/js/hollow/devices.js | head -5; sed -n 158,230p web/js/hollow/bmat.js; grep -n "decay\|FADE\|fade" sentient/hollow/economy.py | head; grep -n "held_h" sentient/hollow/alloc.py sentient/hollow/cantor.py | head -8; grep -n "instanced\|INSTANC\|USE_INSTANCING_COLOR" web/js/hollow/bmat.js | cut -c1-200 | head -20
 - GOT   for (let c = 0; c < 7; c++) {                       // (claws over its lip, out of the mound) /         const x = (c - 3) * 0.2 + (rnd() - 0.5) * 0.04, z = 0.8 - 0.55 * x * x; /         bone.push(sweep([[x * 0.95, 0.72, z - 0.04], [x, 0.94, z + 0.07], [x * 1.02, 1
+- DID   Bash:  | cat > /tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/re1.py <<'E'
+W="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/"
+f=W+"web/js/hollow/kind_mimic.js"; s=open(f).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+def cut(a,b,new):          # from a (kept out) up to b (kept)
+    global s
+    i=s.index(a); j=s.index(b,i); s=s[:i]+new+s[j:]
+cut("// WHAT EACH PART SHOWS","import * as THREE","""// IT MAKES A THING: eight blank slates of bone stand in the claws over the press at the drum's left end. The platen turns with
+// the drum; for each turn of the spiral one slate is drawn down between platen and roller,
+- GOT   Updated 0 paths from the index / 10:// the drum; for each turn of the spiral one slate is drawn down between platen and roller, comes out with her face on it in / 15:// or with nobody there, it is drawn up to the crown); the drum, the length of its lit spiral and 
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; bash $P/sync2.sh; cat > $P/run.sh <<'E'
+P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; bash $P/sync2.sh; cd $P
+$F/plan/bin/hrun d6-mimic light 400 $F/runs/devkit/demo/client/run.py --kind mimic --tree $P/t2 >/dev/null 2>&1; grep -v "^ok\|^#" $(ls -t $F/runs/d6-mimic/logs/*run.log | head -1) | cut -c1-900
+grep "near:\|frame()\|light rule\|heap\|bytes a frame\|far:" $(ls -t $F/runs/d6-mimic/logs/*run.log | head -1) | cut -c1-300
+E
+bash $P/run.sh
+- GOT   FAIL near: 9 draws (9), 15944 triangles (14000); in demo.st2, its busiest state, 9 and 16200 /      static parts near [triangles, vertices]: {'base.bone': [7650, 6273], 'base.chitin': [2956, 2000], 'base.glow': [984, 728]} /      static parts far  [triangles, vert
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "0.5 m free" -B30 $F/runs/devkit/demo/client/run.py $F/runs/devkit/demo/client/check.mjs | grep -n "out\|free\|above" | cut -c1-260 | head -20
+cat > $P/cnt.sh <<'E'
+P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; bash $P/sync2.sh; rm -f /tmp/mimcnt.txt
+python3 -B - <<'X'
+import re
+p="/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/t2/web/js/hollow/kind_mimic.js"
+L=open(p).read().split("\n")
+for i,l in enumerate(L):
+    L[i]=re.sub(r"\b(bone|chitin|glow)\.push\(",lambda m:"cN(q,'%s',%d,"%(m.group(1),i+1)+
+- GOT   18:/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py-183-    say(not errs, "every state, junk value and effect without an error (%s)" % errs[:3]) / 26:/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py-191
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 249,290p $F/runs/devkit/demo/client/check.mjs | cut -c1-330
+cat > /tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/re2.py <<'E'
+W="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/"
+f=W+"web/js/hollow/kind_mimic.js"; s=open(f).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+r("{ q: 0.5, pitch: 0.36,","{ q: 0.5, pitch: 0.46,")
+r("U = 13, V = 6,","U = 9, V = 4,")
+r("function threads(n = 24, m = 20)","function threads(n = 20, m = 14)")
+r("radial: far ? 4 : 6, segs: far ? 6 : 8, profile: (a) => [Math.cos(a), 1.5","radial: far ? 4 : 5, segs: 6, profile: (
+- GOT   return { n: cur.length, bad: [...bad].map(([k, v]) => k + ': ' + v.toFixed(2) + ' a frame').slice(0, 6), solid: solid.reduce((a, w) => a + w.n, 0), pops: [...pops].map(([k, v]) => v.size + ' x ' + k).slice(0, 6) }; / }); / // --------------------------------------
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $P/gal.sh <<'E'
+# gal.sh <outname> [sheets] [size] : t2 as the branch has it, live, the world's glass column drawn in as clear edges
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; bash $P/sync2.sh; cd $P/t2
+timeout 560 $F/plan/bin/hrun d6-mimic browser 500 node tools/hollow_devices_gallery.mjs --kinds mimic --sheets ${2:-device} --size ${3:-640x480} --out $F/out/d6-mimic/$1 --port 8871 2>&1 | tail -1 | cut -c1-80
+grep -a "FAIL\|rror" $F/out/d6-mimic/$1/review.md $(ls -t $F/runs/d6-mimic/logs/*node.log | head -1) |
+- GOT   d6-mimic node rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/facto / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-mimic/h1/review.md:- [ ] the horror register: the machines, the scale, the cold purpose - never gore or titillation / /tmp/cla
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-mimic/h1/mimic.png
+- GOT   
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cd $P/t2; grep -n "stool\|anchor\|hdev_\|bare\|placeholder" tools/hollow_devices_gallery.mjs | cut -c1-200 | head -20; sed -n 600,660p tools/hollow_devices_gallery.mjs | cut -c1-240
+- GOT   247:  // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves) / 310:  // the anchor block's shape, roughly (the chunk mesher draws the real one) / 311:  const anchorMesh = (kind, x, y, z) => { / 312:    con
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; cat > $P/re3.py <<'E'
+W="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/"
+f=W+"web/js/hollow/kind_mimic.js"; s=open(f).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+r("const SLATE_W = 0.17, SLATE_H = 0.12, PITCH = 0.127;","const SLATE_W = 0.21, SLATE_H = 0.122, PITCH = 0.129;")
+r("const ETCH = 13,","const ETCH = 15,")
+r("// her face on a slate: level lines [x, y, half its length, half its width], no two slates alike","// her face on a slate: level lines [x, y, half its length, half its width], no two slates alike; the last two are the slate's\n// own e
+- GOT   FAIL near: 9 draws (9), 13920 triangles (14000); in demo.st2, its busiest state, 9 and 14050 /      static parts near [triangles, vertices]: {'base.bone': [6922, 5665], 'base.chitin': [2450, 1718], 'base.glow': [774, 588]} / 1 FAILED in 13.4 s / FAIL near: 9 draws (
+- DID   Read:  | /tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/x.png
+- GOT   
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; f=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/web/js/hollow/kind_mimic.js; sed -i 's/0.009, { radial: 3, nseg: 3, q: 1 }/0.009, { radial: 3, nseg: 2, q: 1 }/; s/idx = \[\], R = 5, A = 32;/idx = [], R = 4, A = 28;/' $f; bash $P/run.sh | grep "FAIL\|near"; bash $P/fit.sh answer,blank,spoil,watch,endure,struggle:1,panic:1,despair:0:1 | grep "FAIL\|failure\|SOFT" | head -20; ls $P/look
+sed -i "s/'behind', 1.4, 4.4, Math.PI, 0.1/'behind', 1.4, 4.4, Math.PI, 0.1/" $P/gx.sh
+F=/tmp/claude-0/s/700943689241/scratchpad/factory
+i=0; for a in '{"rec":1,"spoil":1}|0.85' '{"cov":1,"dim":1,"rec":0.4}|0.85' '{"broken"
+- DID   Read:  | /tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private/st.png
+- GOT   static parts near [triangles, vertices]: {'base.bone': [6874, 5633], 'base.chitin': [2450, 1718], 'base.glow': [774, 588]} / ok   near: 9 draws (9), 13776 triangles (14000); in demo.st2, its busiest state, 9 and 13906 / ok   far: 4 draws (4; 2 of its own in a batc
+- GOT   
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; bash $P/fit.sh answer,despair:0:1 | grep -i "cloth\|skirt\|FAIL" -A3 | cut -c1-600 | head
+- GOT   FAIL nothing stands through her skirt's cloth /        bone | back                        about 39 cm2 at a time, e.g. (-0.20, 0.52, 0.34)   1.50 m, long skirt, answer /  / what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B - <<'E'
+f="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/web/js/hollow/kind_mimic.js"; s=open(f).read()
+a="[[s * 0.03, 0.42, 0.58], [s * 0.18, 0.5, 0.42], [s * 0.225, SEAT_Y - 0.07, 0.2], [s * 0.215, SEAT_Y - 0.06, 0.0]], 0.034"
+assert a in s
+s=s.replace(a,"[[s * 0.02, 0.2, SEAT_Z + 0.07], [s * 0.1, 0.4, SEAT_Z + 0.08], [s * 0.19, SEAT_Y - 0.09, SEAT_Z + 0.07], [s * 0.205, SEAT_Y - 0.055, SEAT_Z + 0.0]], 0.04").replace("five ribs fanned from it under the cushion, two from the spine behind","five ribs fanned from it under the cushion, two out 
+- GOT   SOFT att:sinew (moving) | hand (holds on) 8.3 [-0.34, 0.95, -0.16] [1.92, 'broad and long-haired', 'endure'] 295329 / SOFT att:sinew (moving) | torso 6.9 [-0.24, 0.88, 0.01] [1.92, 'broad and long-haired', 'despair'] 127623 / SOFT att:sinew (moving) | thigh 5.0 [-
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; python3 -B - <<'E'
+f="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-mimic/web/js/hollow/kind_mimic.js"; s=open(f).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+i=s.index("// a turning part's matrix:"); j=s.index("// the drum, its press and the way",i)
+s=s[:i]+"""// a turning part's matrix: its angle from A[i], about x (the drum, the roller) or about z (the crank); its place is set once,
+// in build (a computed number handed over would be boxed: hence the arrays)
+function spinX(e, A, i) { const c = Math.cos(A[i]), n = Math.sin(A[i]); e[5] = c; e[6] = n; e[9]
+- GOT   ok   the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state (none over; the most: memory 48, cradle 32, vine 18.4, mimic 18.4, frame 8, cocoon 8) / ok   nothing stands through her skirt's cloth /  / what she rests on (calm;
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $P/m7 <<'E'
+Mimic Glass: a press that makes slates, a lit back, a mirror with a will
+
+What the glass takes from her is now seen leaving: blank slates stand in claws
+over a press on the drum's axle, one is printed with her face for each turn of
+the reel, runs down two rails and lies in a rack beside her chair (KIND.out,
+KIND.in for the loading arm). The far side of the column has the Mask's
+eyepiece and nerves of light along its ribs, and the pane is clearer. The one
+in the glass turns its head as she did, late, and now and then on its own. Her
+chair stands on its own trunk now
+- GOT   Exit code 1 / 1 / 40d88238 Mimic Glass: a press that makes slates, a lit back, a mirror with a will / == blank / == spoil / == watch / == endure / == struggle:1 / == panic:1 / == despair:0:1
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d6-mimic-private; bash $P/fit.sh answer,blank,spoil,watch,endure,struggle:1,panic:1,despair:0:1 | grep -A3 "FAIL"; for m in struggle:1 panic:1; do bash $P/fit.sh answer,$m | grep -A3 "FAIL\|failure"; done
+- GOT   0 failure(s) / 0 failure(s)
