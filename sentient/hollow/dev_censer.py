@@ -24,7 +24,8 @@ closed form (_advance), so one step of a game day lands where 1200 steps of a se
 
 st {dq, hz, ch, cap, crack, br}: br counts its breaths, plus a half while the brake holds the swing (the browser hangs the
 pendulum still by it).  proc: dq, hz (unrounded), doses, n, times (the starts of the last day's breaths), b0 (the start of
-the breath under way), purge, braked, since (dq over the threshold from then), low_t, stop_t, last {t, d, why}.
+the breath under way), purge, braked, since (dq over the threshold from then), low_t, stop_t, last {t, d, why}, pull (whether
+a Keeper's pull would be obeyed now).
 """
 import math
 
@@ -103,6 +104,7 @@ class Censer(Kind):
             st = dev.get("st") or {}
             pr.update({"dq": f_(st.get("dq")), "hz": f_(st.get("hz")), "doses": int(round(f_(st.get("ch"), FIRST / FULL) * FULL)),
                        "n": int(f_(st.get("br"))), "times": [], "b0": None, "purge": False, "braked": False, "since": None,
+                       "pull": False,
                        "low_t": None, "stop_t": None, "last": None})
         return pr
 
@@ -243,7 +245,7 @@ class Censer(Kind):
     # ------------------------------------------------------------------------------------------------ the process
     def begin(self, H, hive, dev, t, why):
         pr = dev["proc"]
-        pr["b0"], pr["purge"], pr["since"] = t, False, None
+        pr["b0"], pr["purge"], pr["since"], pr["pull"] = t, False, None, False
         pr["doses"] -= 1
         pr["n"] += 1
         pr["times"] = (pr["times"] + [t])[-DAY_MAX:]
@@ -342,6 +344,8 @@ class Censer(Kind):
             self.end(H, dev, HELD[who])
         dark = ECO.is_v2(hive) and ECO.power_factor(hive, dev) <= 0.0
         self._advance(H, hive, dev, now - dtc, now, self.unrest(hive, dev, self.ward(H, hive, dev, people)), who is None, dark)
+        # whether a Keeper's pull would be obeyed now (the job's rule reads it: nobody walks to a lever that would do nothing)
+        pr["pull"] = self.limits(H, hive, dev, people, hand=True, now=now) is None
         self.publish(dev)
         try:
             self.settle_on(people, pr["hz"], dtc)

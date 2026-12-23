@@ -22,7 +22,7 @@ ROW = dict(
          "dur": 6.0, "anim": "work", "needs": {"resin": 1}, "fn": "refill", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
         {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.broken", "is", False]], "w": 1.25,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
-        {"job": "breathe", "caste": ("keeper",), "when": [["dev.st.dq", ">=", 0.6], ["dev.st.cap", "is", False]], "w": 0.8,
+        {"job": "breathe", "caste": ("keeper",), "when": [["dev.st.dq", ">=", 0.6], ["dev.proc.pull", "is", True]], "w": 0.8,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "breathe", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0},
     ],
     verbs={"purge": "care", "dial": "care", "brake": "sabotage", "cap": "sabotage", "crack": "sabotage",
@@ -33,5 +33,5 @@ ROW = dict(
     harsh={"on": "up"},
     amb={"sight": False, "adds": ("haze",)},
     doctrine={"wants": {}, "gate": None},
-    live=False, distressing=False,
+    live=True, distressing=False,
 )

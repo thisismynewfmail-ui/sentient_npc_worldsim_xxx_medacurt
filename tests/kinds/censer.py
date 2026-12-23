@@ -219,6 +219,7 @@ def checks(ctx):
     bed.far(300, 300)
     ctx.near("the threshold turned up", k.thr(bed.dev), 0.9, tol=1e-9)
     ctx.check(breaths(bed) == 0 and not bed.do("breathe"), "at 0.8 of unrest and a threshold of 0.9 it keeps its breath, and so does a Keeper")
+    ctx.check(bed.dev["st"]["dq"] >= 0.6 and not bed.dev["proc"]["pull"], "and no Keeper is sent to the lever for nothing")
     k.retune(bed.H, bed.hive, bed.dev, bed.unit("wright"))
     bed.far(60, 60)
     ctx.check(k.thr(bed.dev) == 0.6 and breaths(bed) == 1, "a Wright's service turns it back, and it breathes")

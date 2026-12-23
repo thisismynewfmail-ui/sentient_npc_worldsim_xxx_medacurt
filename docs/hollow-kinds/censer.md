@@ -30,7 +30,7 @@ Hollow do not feel it. The panel says who holds it back.
 |---|---|---|---|
 | `refill` | Wright | the reservoir under 0.25 | pours one resin at the lectern's port: four breaths; seals a cracked glass |
 | `restart` | Wright | it is stopped | draws the cap from the gills, lets the swing go |
-| `breathe` | Keeper | disquiet 0.6 or more, not capped | pulls the chain: a breath now, inside every limit above; frees a braked swing |
+| `breathe` | Keeper | disquiet 0.6 or more, and a pull would be obeyed (over the dial, resin, rested, nobody weak below) | pulls the chain: a breath now, inside every limit above; frees a braked swing |
 
 Unseen (the player 80 m off) the same is done after 1 h, 3 h and half an hour, if the hive has the caste and the resin. A Wright's
 service puts the dial back and lets a brake go.
