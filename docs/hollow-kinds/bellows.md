@@ -54,29 +54,34 @@ a game hour's (50 clock seconds).
 
 ## What a hand can do
 
-| act | what it does |
-|---|---|
-| Pressure governor, Sleeve wave rate | down to 0.3 of the hive's. Slower waves draw less, and her session still ends when it would have |
-| Return the last draw | the bladder runs back and stays empty for the rest of her session |
-| Open the drip a little | her thirst down by 0.12, from the cisterns |
-| Settle the line in her elbow | an align lock; the better it sits, the less it troubles her |
-| Free her | open the bleed valve, let the bladder empty, withdraw the line, open the four latches |
-| Spring the latches | the override: all of that at once, loudly |
-| Puncture the ichor tank | 150 ml of the bank lost, once, until a Wright patches it |
-| Back-flush the pump | only with no line in anyone: the crown bursts and what stood in it is lost from the bank |
-| Catch the sleeve cam | a timing lock: the pump jams until a Wright frees it |
-| Turn the foot plate's rings, or show it a sigil | the bed takes nobody for three game hours |
-| Take ichor vials | up to two full flasks, 50 ml a vial, out of the bank |
+| act | class | what it does |
+|---|---|---|
+| Pressure governor, Sleeve wave rate | care | down to 0.3 of the hive's. Slower waves draw less, and her session still ends when it would have |
+| Return the last draw | care | the bladder runs back and stays empty for the rest of her session |
+| Open the drip a little | care | her thirst down by 0.12, from the cisterns |
+| Settle the line in her elbow | care | an align lock; the better it sits, the less it troubles her |
+| Free her | release | open the bleed valve, let the bladder empty, withdraw the line, open the four latches |
+| Spring the latches | release | the override: all of that at once, loudly |
+| Puncture the ichor tank | sabotage | 150 ml of the bank lost, once, until a Wright patches it |
+| Back-flush the pump | sabotage | only with no line in anyone: the crown bursts and what stood in it is lost from the bank |
+| Catch the sleeve cam | sabotage | a timing lock: the pump jams until a Wright frees it |
+| Turn the foot plate's rings, or show it a sigil | sabotage, release (the sigil) | the bed takes nobody for three game hours |
+| Take ichor vials | loot | up to two full flasks, 50 ml a vial, out of the bank |
 
 A bed stopped by the valve stays still until a Wright closes it (`restart`, 3 game hours at the latest) or a Keeper puts
 someone in. A burst crown is mended by the restart, a holed tank by a Wright's service (or unseen, after 6 game hours).
+The hive's own work here: a Wright restarts it (`restart`) and retunes the dials, tank and crown (`retune`); a Drone, or a
+Wright, carries the full flasks (`collect`, from 60 ml up). The looks: the glow, the sleeves' membrane, the bone, how bright
+the drops run, how loud it wheezes; none of them touches her.
+
 None of the player's acts starts the pump, raises a dial or moves the end of her session later.
 
 ## Her
 
 Six modes: `endure`, `drift` (the slow waves lull her), `plead` (a dry mouth), `struggle` (her arms held stiff: the flasks
 fill slower), `despair`, `watch` (she follows the drops up into the flasks). Words for five events: a wave, a flask
-filled, the sleeves going slack, her blood running back, a dry mouth.
+filled, the sleeves going slack, her blood running back, a dry mouth. Her words: `klines/bellows.py`, under `bellows.<mode or
+event>` and `sight.bellows`. Her will: `tense`.
 
 ## The model
 
@@ -84,7 +89,8 @@ One long-bodied thing lying on its back: a knuckled spine that creeps out of the
 rears up behind her head as the crest that holds the flasks; ten ribs standing open on both sides, one of them short and
 bound; a black pleated back to lie on. The four sleeves and the bladder are one ring shape drawn once, 65 instances: the
 wave is a squeeze that climbs each limb a quarter behind the last. Near: 6 draws, under 8,000 triangles. Far: the body and
-the fluid of the flasks. The thread to her elbow is drawn only while the line is in.
+the fluid of the flasks. The thread to her elbow is drawn only while the line is in. Heard close by: two reeds that breathe
+with the wave and a low heave from the bladder; the effects are `hollow_flask` (flasks lifted or burst) and `hollow_jam`.
 
 ## What it never does
 
