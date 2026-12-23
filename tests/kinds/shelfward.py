@@ -159,7 +159,7 @@ def _model(ctx):
               "the floor-lamp hue is the lamps' and the beacons' colour, and theirs alone %s" % R["hue"])
     ctx.check(R["ease"][0] <= 0.1001 and R["ease"][1] == "#000000", "a new hue comes in by at most a tenth a frame %s" % R["ease"])
     on, off, bars, beads, feed, drop, dim = R["dead"]
-    ctx.check(on > 0.4 and off < 0.01 and bars and beads and feed and drop < 0.01 and dim < 0.3,
+    ctx.check(on > 0.4 and off < 0.01 and bars and beads and feed and drop < 0.01 and 0.4 < dim < 0.6,
               "without power the lamps are out, nothing trembles, drips or feeds and no drop hangs %s" % R["dead"])
     ctx.check(R["top"] <= 1.95, "nothing of it rises above 1.95 m (%.3f)" % R["top"])
     ctx.check(set(R["service"]) == {"water", "bowl", "crank", "service"}, "hands go to the four named points only: putting in, taking out and the round are watched %s" % R["service"])

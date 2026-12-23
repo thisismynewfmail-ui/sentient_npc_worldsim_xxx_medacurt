@@ -329,13 +329,13 @@ function glyphs(dev, v, f) {
     v.glyph.instanceColor.needsUpdate = true;
     if (done) s.clue = 0;
   }
-  v.glyphDv.uI += glowStep((s.clue ? 0 : 0.85 * dev.glowK * (0.25 + 0.75 * s.live)) - v.glyphDv.uI);
+  v.glyphDv.uI += glowStep((s.clue ? 0 : 0.85 * dev.glowK * (0.5 + 0.5 * s.live)) - v.glyphDv.uI);
 }
 function beads(dev, v, f) {
   const st = dev.st, s = v.s, dt = Math.min(f.dt, 0.05);
   // 6. the beads: one lit round the shell for each twelfth of the wind; drops fall in the niches while the spouts run
   const col = v.beads.instanceColor.array, BA = v.beads.instanceMatrix.array;
-  v.beadDv.uI += glowStep(0.9 * dev.glowK * (0.25 + 0.75 * s.live) - v.beadDv.uI);
+  v.beadDv.uI += glowStep(0.9 * dev.glowK * (0.5 + 0.5 * s.live) - v.beadDv.uI);
   for (let k = 0; k < BEADS; k++) {
     const a = Math.PI / 2 - (k + 0.5) / BEADS * TAU, want = s.w * BEADS > k + 0.3 ? 1 : 0.06;
     v.lit[k] += (want - v.lit[k]) * (1 - Math.exp(-dt * 2));

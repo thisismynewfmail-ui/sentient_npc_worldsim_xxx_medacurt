@@ -102,9 +102,9 @@ hollow: the mainspring lies open in it. Server places map to the model's through
 | the shut bars tremble | `st.dq` |
 | the glyphs over a niche | `st.clue` |
 
-Without power the lamps and the feed are dead and no drop falls; the spring is the women's own work and goes on. It is heard as a low
-draught and a click a step; a grille rattles and hisses when it moves or sticks, and a tier past disquiet 0.6 knocks on bone once or
-twice a second.
+Without power the lamps and the feed are dead and no drop falls; the glyphs and the wind's beads stay as a faint glimmer, just
+enough to read; the spring is the women's own work and goes on. The tier is heard as a low draught and a click a step; a grille
+rattles and hisses when it moves or sticks, and a tier past disquiet 0.6 knocks on bone once or twice a second.
 
 She is posed for her own height and build: her hands close on the bars at 1.50 m as at 1.92, her head stays under the stone, a
 tall woman lies with her knees up. `tests/kinds/shelfward.py` measures it, at three heights and in four builds and outfits.
