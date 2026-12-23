@@ -3,21 +3,25 @@
     python tests/test_hollow_lines.py            (a second; no world is made)
 
   * the tables: every key the captive mind, the alien mind and the town watch ask for is there - the abduction, the tow
-    tether's moods, the Sorting Maw, every device and mode ("frame.dizzy", "cage.rain"), the people about a captive and
+    tether's moods, the Sorting Maw, every device and mode ("frame.dizzy", "cage.rain": the device keys built from the
+    KindSpec dump, every MindSpec's lines under its line prefix, and asking for every key the v1 table did), the factory
+    heard (amb.*) and the held women's whispers and plans (soc.*, plan.*), the people about a captive and
     her talk with the player, the Masks, the choir-speech, the witnesses, the families of the missing, the rumours by
     how much a town knows - with at least four lines each (a split key: four per category), and every inner thought
-    (every device and mode, taken, hive, hope, despair; every caste and a Mask's cover) with at least three (a caste:
-    six);
+    (every device and mode, taken, hive, hope, despair, the ambient and social keys, the player's phrases and taps
+    heard; every caste and a Mask's cover) with at least three (a caste: six);
   * every line is a (plain, strong) pair of non-empty strings, every thought a non-empty string, and no line repeats
     within its key; the lines use only the known names ({name}, {rel}, {full}, {first}, {town}, {captor}, {kin},
     {device}, {job}) and every one of them formats, with every name and with none, leaving no brace behind;
   * the content rules: no line or thought holds a word of the sexual vocabulary below, no captive is called a girl, no
     modern slang, no *actions*, nothing too long for a speech bubble; no childbirth in any of its phrasings (BIRTH: the
     phrases a word list misses - never "bore" or "labour" alone), no form of "strip" in anything said or thought;
-  * the v1 kinds as the boundaries left them (audit A1, A2, A6, D4): the Sorting Maw searches her pockets and bands her
+  * the v1 kinds as the boundaries left them (audit A1, A2, A3, A6, D4): the Sorting Maw searches her pockets and bands her
     wrist - no feelers, fingers, tickling, "get them off", nothing burned, branded or marked; the Echo Cistern seats her
     with a plate at her jaw - no kneeling, no probe, nothing at the throat; the Memory Loom's filaments rest on her hair -
-    no needles, no nosebleed, no blood; no captive speaks of a brand, a scar or the hive's mark on her;
+    no needles, no nosebleed, no blood; the Lithic Cocoon stands behind her and has her by its cold bands - no shell round
+    her, nothing she is inside, shut or buried in, no hole for her face, and what she says of it is the grip, the creak,
+    the spine behind her head, the stones; no captive speaks of a brand, a scar or the hive's mark on her;
   * pick() and think(): for every key and category, with Strong language on and off, with every name and with none,
     for a person and for nobody - a line, never an exception; off, only the plain variants; on, mostly the strong ones;
     the speaker's temper chooses the category of a split key; a missing or empty name reads as a plain word (a searcher
@@ -48,7 +52,8 @@ def check(ok, what):
 
 
 # ---------------------------------------------------------------- what the other parts of the Hollow ask for
-DEVICE_MODES = {
+# the v1 table as it was written by hand: the table built from the dump (below) must ask for every key of it
+V1_DEVICE_MODES = {
     "berth": ["enter", "struggle", "panic", "muffled", "plead", "endure", "watch", "dream", "despair", "wake"],
     "frame": ["enter", "struggle", "endure", "count", "plead", "call", "watch_gems", "dizzy", "faint", "cold", "despair", "gem",
               "tingle"],
@@ -61,7 +66,27 @@ DEVICE_MODES = {
     "echo": ["enter", "speak", "silence", "rage", "despair"],
     "cage": ["enter", "call", "plead", "despair", "gel_refuse", "gel_eat", "comfort", "pace", "rain", "night"],
 }
+
+
+def device_modes():
+    """Every kind's line keys from the KindSpec dump (kindspec.dump(), what tools/dump_kindspec.py writes): each MindSpec's
+    lines under its line prefix (the dynamo's walkers are "wheel."; economy_minds.md 7.7) - so a factory kind's lines are
+    asked for as soon as its row names them - and the pens' ("cage": no kind)."""
+    from sentient.hollow import kindspec as KS
+    out = {}
+    for key, row in KS.dump().items():
+        m = row.get("mind") or {}
+        if m.get("lines"):
+            out[m.get("line_kind") or key] = list(m["lines"])
+    out["cage"] = list(V1_DEVICE_MODES["cage"])
+    return out
+
+
+DEVICE_MODES = device_modes()
 DEVICE_KEYS = ["%s.%s" % (k, m) for k, ms in DEVICE_MODES.items() for m in ms]
+# the factory heard (ambient.py) and the held women's social life (social.py): WP-24's own keys
+AMB_KEYS = ["amb.heart_stop", "amb.dark", "amb.light", "amb.strike", "amb.scream", "amb.bells", "amb.haze", "amb.shift"]
+SOC_KEYS = ["soc.door", "soc.route", "soc.help", "soc.kin", "soc.strike", "soc.count", "plan.form", "plan.go"]
 CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn", "ufo_inside", "first_alien", "hive_arrive",
                  "items_gone",
                  "tether_comply", "tether_plead", "tether_resist", "tether_panic", "tether_fight", "tether_limp_wake",
@@ -70,10 +95,17 @@ CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn
                 + ["alien_near", "alien_leaves", "kin_seen", "fellow_seen", "townsfolk_seen", "rescuer_seen", "rescuer_plea", "transfer",
                    "freed_flee", "freed_relief", "freed_rage", "freed_shaken", "rescued_thanks", "home_longing", "despair_general",
                    "greet", "reply_name", "reply_where", "reply_who", "reply_how_long", "reply_help", "reply_alien", "reply_default",
-                   "reply_insult"])
+                   "reply_insult"]
+                + AMB_KEYS + SOC_KEYS)
 CAPTIVE_SPLIT = {"alien_near": CL.CATEGORIES + ("despair",), "alien_leaves": CL.CATEGORIES + ("despair",),
                  "greet": CL.CATEGORIES + ("despair",)}
-CAPTIVE_THOUGHTS = DEVICE_KEYS + ["taken", "hive", "hope", "despair"]
+CAPTIVE_THOUGHTS = DEVICE_KEYS + ["taken", "hive", "hope", "despair"] + AMB_KEYS + SOC_KEYS + ["plan.wait"]
+# the player's fixed words and taps heard (panel_text.PHRASES, TAPS; integration G-11): a thought each
+try:
+    from sentient.hollow import panel_text as _PT              # noqa: E402
+    CAPTIVE_THOUGHTS += ["phrase.%s" % k for k in _PT.PHRASES] + ["tap.%s" % k for k in _PT.TAPS]
+except ImportError:                                            # (a tree before panel v2)
+    pass
 ALIEN_KEYS = ["mask_greet", "mask_small_talk", "mask_where", "mask_name", "mask_job", "mask_lure_injured", "mask_lure_curious",
               "mask_lure_kin", "mask_lure_voice", "mask_lure_trade", "mask_accept", "mask_refused", "mask_insist", "mask_slip",
               "mask_reveal",
@@ -111,6 +143,10 @@ V1_FIXES = {
     "the Echo Cistern (seated, a plate at the jaw)": (("echo.",), re.compile(r"\b(?:kneel\w*|knees?|probe\w*|throat\w*)\b|"
                                                                             r"mouth open", re.I)),
     "the Memory Loom (filaments on her hair)": (("memory.",), re.compile(r"\b(?:needles?|nose\w*|bleed\w*|bled|blood)\b", re.I)),
+    "the Lithic Cocoon (in the open before its back-shell, held by bands)": (("cocoon.",), re.compile(
+        r"\b(?:inside|in here|in there|in it|out of (?:it|here|there)|let me out|get me out|shells?|pods?|husks?|lids?|walls?|sealed|shut|"
+        r"holes?|openings?|bur(?:y|ied)|entomb\w*|coffins?|moulds?|packed|clos(?:es|ed|ing)|(?:round|around|over) me|(?:only|just) my face|"
+        r"thighs?|neck|throat)\b|crack (?:it|this) open", re.I)),
 }
 NO_MARK = re.compile(r"\b(?:brand(?:s|ed|ing)?|scar(?:s|red)?|marked)\b|\b(?:the|a|its|their|same) mark\b", re.I)
 
@@ -230,10 +266,14 @@ def table_checks():
         n = sum(len(lst) for v in mod.LINES.values() for _, lst in lists_of(v))
         print("     (%s: %d keys, %d pairs)" % (label, len(mod.LINES), n))
 
+    # the device keys from the dump ask for every key the v1 table asked for (and more where a row names more)
+    lost = ["%s.%s" % (k, m) for k, ms in V1_DEVICE_MODES.items() for m in ms if m not in DEVICE_MODES.get(k, ())]
+    check(not lost, "the device keys built from the KindSpec dump ask for every key of the v1 table (%d keys from %d kinds%s)"
+          % (len(DEVICE_KEYS), len(DEVICE_MODES), (" - lost %s" % lost) if lost else ""))
     # the thoughts
     miss = [k for k in CAPTIVE_THOUGHTS if len(CL.THOUGHTS.get(k) or []) < 3]
-    check(not miss, "captive thoughts: every device and mode, taken, hive, hope and despair - 3 or more each%s"
-          % ((" - short: %s" % miss) if miss else ""))
+    check(not miss, "captive thoughts: every device and mode, taken, hive, hope and despair, the ambient and social keys, the "
+          "player's phrases and taps heard - 3 or more each%s" % ((" - short: %s" % miss) if miss else ""))
     check(set(CASTE_KEYS) == set(CASTES), "the alien thoughts cover every caste of the hive (hollow.CASTES)")
     miss = [k for k in CASTE_KEYS if len(AL.THOUGHTS.get(k) or []) < 6] + ([] if len(AL.THOUGHTS.get("mask_cover") or []) >= 3
                                                                            else ["mask_cover"])
@@ -300,6 +340,14 @@ def v1_checks():
     marked = ["%s: %r" % (k, x) for mod, k, x in every_text() if mod is CL and NO_MARK.search(x)]
     check(not marked, "no captive speaks of a brand, a scar or the hive's mark on her: the Maw bands her wrist%s"
           % ((" - %s" % marked[:4]) if marked else ""))
+    co = {k: " ".join(x for pair in CL.LINES[k] for x in pair) + " " + " ".join(CL.THOUGHTS[k]) for k in CL.LINES if k.startswith("cocoon.")}
+    told = {"its grip": ("cocoon.enter", r"round my arms|bands?"), "its hold on her": ("cocoon.claustro", r"\bbelt\b.*\bshins\b|\bshins\b.*\bbelt\b"),
+            "the resin's creak": ("cocoon.listen", r"\bcreaks?\b"), "the spine behind her head": ("cocoon.enter", r"spine behind my head"),
+            "its roots": ("cocoon.enter", r"\broots\b"), "the stones it grows": ("cocoon.despair", r"\bstones\b"),
+            "the stillness it asks of her": ("cocoon.endure", r"wants me still")}
+    lost = [w for w, (k, rx) in told.items() if not re.search(rx, co.get(k, ""), re.I)]
+    check(len(co) == 9 and not lost, "the Lithic Cocoon: she says what does hold her - its bands on her arms, her belt and her shins, the creak, the "
+          "spine behind her head, its roots, the stones%s" % ((" - not a word of %s" % lost) if lost else ""))
     band = [x for k in ("maw_band",) for pair in CL.LINES.get(k) or () for x in pair] + list(CL.THOUGHTS.get("maw_band") or ())
     check(band and all(re.search(r"\bband\b|wrist|count|tall|number|light", x, re.I) for x in band[:2]),
           "the Maw's band: what she says of it is the band at her wrist (%d lines and thoughts)" % len(band))

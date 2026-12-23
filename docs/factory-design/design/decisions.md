@@ -129,3 +129,38 @@ Read with this: `architecture_brief.md` and the six `map_*.md` files in the fold
   head pain), rewriting them to assert the new behaviour (a removable band, no mark, old marks fading within 3 game
   days; filaments on the hair, no needle, no nosebleed, no head-pain spike) - never deleting coverage. Every other check
   in the file stays WP-21's. Appendix A is amended at the phase close.
+- **The Throatway car and the trachea (coordinator, Dec 19; WP-25's conduits and wave D1.6):** the car is one fixed size,
+  the size that seats an adult upright on a padded seat with her knees up (audit A4: opaque, ribbed, a side hatch that
+  slides open, no seam that splits, nothing translucent round her) - the same car docked at a station and in the tube,
+  never scaled down in transit. The trachea is drawn at r 1.0 (CLIENT 3.9, "two blocks wide") wherever its run has the
+  clearance, never below r 0.7; where the tube is narrower than the car, the tube's own ribbed cartilage swells round the
+  car as it passes and contracts behind it, like a throat swallowing - ribbed and matte, never a smooth glossy membrane,
+  never lit from inside, never a sac. The rider is never seen in transit. Goods ride the same car (its crates).
+- **Growth buds (audit A5, sharpened by WP-25's verdict):** a bud is an irregular, matte, ridged knot of chitin fused into
+  the alcove's floor or wall - wider than tall, several lumps, never a smooth dome, egg or ovoid at any growth stage - with
+  crystals grown as a crust out of the rock round and over it, never a ring of petals round a ball; when it gives way the
+  light shows only along its ridges and the knot crumbles and sinks back into the floor as the device stands up; nothing
+  opens, hatches or splits like a shell.
+- **Where a unit's hand goes (coordinator, Dec 19; WP-26's verdict, binding for WP-23 and every device wave):** a unit's
+  hand or tool aims only at a point a kind's service row names (a valve, a slab, a feed port, a strap's buckle, her
+  wrist or shoulder for guiding - never her chest, abdomen, hips or any intimate part, never a point inside the space she
+  occupies). With no row for the job it works at arm's length in front of the device's near face, or it watches; it never
+  reaches for the device's middle, and a guide-style chore on a holding kind without a row becomes watching. Every
+  holding kind's service table names its points (D1-D6 and WP-21b for the 14 v1 kinds).
+- **No pregnancy and no birth anywhere in the Hollow (coordinator, Dec 19; the WP-14 post-check's boundary question):**
+  the Hollow never takes a pregnant woman - every taking path (units' grabs and carries, lures, raids, the ships, the
+  Maw's intake, a device's put of someone not yet held) refuses her as it refuses anyone under 18, checked at the moment
+  of taking (in the world body.pregnant, out of it the index's preg). No birth ever happens in a hive or its pad: a due
+  pregnancy waits while its mother stands in a hive or its pad (anyone, captive or not) and comes when she is clear; a
+  child is never set down at a mother's place inside one. An old save's pregnant captive is let go on load (set loose
+  at the hive's gate spot, her pregnancy resumed where it stood, nothing else changed). The existing pause while held
+  stays as a guard. Nothing in any text, picture or mechanic of the Hollow refers to pregnancy, birth or offspring.
+- **Ownership amendment for WP-21a's repair (coordinator, Dec 19; WP-21a's verdict, findings 2-4 and 6):** WP-21a's
+  repairer may edit `sentient/hollow/holds.py` (WP-23's file; WP-23 has not started), limited to: (a) a quiet crown-off
+  for a device's release and for the session clock's bound - the crown comes off inert and her belief goes, with no prise
+  (no head pain, no sedation, no scar, no convulsion: a release through the player's panel never leaves any body field
+  worse, audit D4's extended I-RX); (b) holds._alarm routed through alarm.raise_alarm, and skipped together with its freed
+  count when a crown comes off with a device's release or the player is hidden (creative mode, F-6); (c) at the bound a
+  crowned worker stands idle (or is unhooked quietly) instead of being walked straight back into a new session. It may
+  also apply the 2-line panel read patch to `tests/test_hollow.py` (runs/wp21a/test_hollow_panel_check.patch, WP-08's
+  file). Every other line of those files stays their owners'. WP-23 builds on these hunks.

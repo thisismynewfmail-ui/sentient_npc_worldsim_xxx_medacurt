@@ -12,8 +12,9 @@ suites (their additions go in their own files).
     trim_plan(plan)                           a build_hive2 plan as the fixture keeps it: PLAN_KEYS only, plain JSON
                                               (tuple keys as strings, tuples as lists, sets sorted)
     v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None)
-                                              a v2 hive record from the plan (devices of the kinds the game has - or of
-                                              `kinds` - with their deck and hall; pens; economy.init_eco)
+                                              a v2 hive record from the plan (devices of the live kinds, as the game
+                                              builds them - or of `kinds` - with their deck and hall; pens;
+                                              economy.init_eco)
     v1_hive(H, hid="h1", doctrine="labor", **kw)   a v1 hive record (no "gen", no "eco"), the stand-in's own
     device(H, hive, kind, deck=1, slots=None, i=None, a=None)   one more device record (a stand-in kind's too)
     woman(H, nid, seed=1, age=30.0, sex="f", med=None)          a person (NPC) with her record and index mirror
@@ -27,11 +28,14 @@ suites (their additions go in their own files).
 
 Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing here writes into the repository.
 """
+import contextlib
 import copy
 import json
 import os
 import random
+import statistics
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -44,6 +48,100 @@ PLAN_PATH = os.path.join(ROOT, "tests", "data", "plan_meta_small.json")
 PLAN_KEYS = ("alcoves", "box", "capacity", "counts", "d", "decks", "devices", "doctrine", "doors", "extent", "gate",
              "gen", "gullet", "gullets", "half", "nexus", "pad", "pens", "radius", "reserved", "seed", "size",
              "skinvat", "skirt", "stations", "tanks", "vaults", "w")
+
+
+# ====================================================================== the command line
+def kinds_asked(argv=None):
+    """The kinds named on a suite's command line, `--kind <key>[,<key>]` (or --kinds, or with "="), in order; [] without
+    the flag. The flag given with nothing after it, or with a key that is no kind of the Hollow's: the run stops with the reason,
+    never one that checked nothing and says all is well."""
+    argv = sys.argv[1:] if argv is None else argv
+    out = []
+    for i, a in enumerate(argv):
+        flag, eq, val = a.partition("=")
+        if flag in ("--kind", "--kinds"):
+            val = val if eq else "".join(argv[i + 1:i + 2])
+            out += [k for k in val.split(",") if k and k not in out]
+            if not val or val.startswith("-"):
+                sys.exit("%s needs a kind's key" % flag)
+    if out:
+        from sentient.hollow import kindspec as KS
+        bad = [k for k in out if k not in KS.BLOCK_ORDER]
+        if bad:
+            sys.exit("--kind: no such kind: %s" % ", ".join(bad))
+    return out
+
+
+# ====================================================================== the clock
+# a time bound in milliseconds of the processor, on a machine other suites run on too: Pace does a fixed piece of work (1500
+# of 9000 scattered rows read: dicts, floats, bits, a sort - what a decision or a beat is made of, over as much memory)
+# beside what is measured. A machine that is slower now is slower at that as well - measured: a decision takes 1.33 to 1.60
+# times this work, whether the machine is quiet or runs five other suites - and the bound goes with it: a slow machine never
+# fails a bound, slow code does. PACE_MS: the work on the quiet machine the bounds were set on.
+PACE_MS = 1.8
+_ROWS, _AT = [], [0]
+
+
+def _fixed_work():
+    if not _ROWS:
+        rng = random.Random(3)
+        _ROWS.extend({"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}, "need": {"n%d" % j: rng.random() for j in range(6)},
+                      "m": 1 << (i % 60)} for i in range(9000))
+        rng.shuffle(_ROWS)
+    s = _AT[0]
+    _AT[0] = (s + 1500) % 9000
+    m, best = 0, []
+    for d in _ROWS[s:s + 1500]:
+        x, q = 0.0, d["need"]
+        for k in ("n0", "n2", "n4"):
+            v = q.get(k, 0.0)
+            x += v * 0.5 if v < 0.7 else 0.1
+        m |= d["m"] & (m ^ 0xffff)
+        a = d["st"]["a"]
+        if x > 0.3 and a & 3:
+            best.append((x, a))
+    best.sort()
+    return best[-1]
+
+
+class Pace:
+    """tick() between the things measured (about two milliseconds each); quiet(ms): milliseconds measured among those
+    ticks as the quiet machine would have taken them; slow(): how many times slower than it this one is, never under 1;
+    bound(ms): a limit for something measured beside few ticks (a whole suite), as it stands on this machine now."""
+
+    def __init__(self, ticks=0):
+        self.ms = []
+        _fixed_work()                                  # (its rows made, outside any clock)
+        self.tick(ticks)
+
+    def tick(self, n=1):
+        for _ in range(n):
+            c0 = time.process_time()
+            _fixed_work()
+            self.ms.append((time.process_time() - c0) * 1000.0)
+
+    def quiet(self, ms):
+        return ms * PACE_MS / max(1e-6, statistics.median(self.ms))
+
+    def slow(self):
+        return max(1.0, statistics.median(self.ms) / PACE_MS) if self.ms else 1.0
+
+    def bound(self, ms):
+        return ms * self.slow()
+
+
+class SuiteClock:
+    """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
+    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
+
+    def __init__(self):
+        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
+
+    def judge(self, check, limit, what="the suite", extra=0.0):
+        dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
+        self.pace.tick(8)
+        return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
+                     "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
 
 
 # ====================================================================== the session
@@ -284,10 +382,12 @@ def _base_record(hid, seed, doctrine, size, at):
 
 
 def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
-    """A v2 hive record from a plan meta: devices of the kinds the game has (devices.KINDS; or of `kinds`), each with
-    its deck and hall from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
+    """A v2 hive record from a plan meta: devices of the kinds a hive builds (the live ones, as manager._record2 takes them,
+    and this process's stand-ins) - or of `kinds`, live or not -, each with its deck and hall from its spec (ECONOMY
+    1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
     from sentient.hollow import devices as D
     from sentient.hollow import economy as ECO
+    from sentient.hollow import kindspec as KS
     plan = plan if plan is not None else load_plan()
     ox, oy, oz = at
 
@@ -297,7 +397,7 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     want = set(kinds) if kinds is not None else None
     for spec in plan.get("devices") or ():
         k = spec.get("kind")
-        if k in ("pen", "stand") or k not in D.KINDS or (want is not None and k not in want):
+        if k in ("pen", "stand") or k not in D.KINDS or not (k in want if want is not None else KS.live(k) or k in _SAVED):
             continue
         dev = H.devices.make(hive, spec, to_world, 0)
         dev["deck"] = int(spec.get("deck", 1))
@@ -315,6 +415,32 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     H.hives[hid] = hive
     H.devices.index_hive(hive)
     return hive
+
+
+def first_kinds():
+    """The fourteen the Hollow began with (a row of generator 1).  A suite that proves a mechanism on a hive of a known make
+    asks v2_hive for these: what the factory's machines add to a hive - pneuma of a Lung, a Relay's nerve, the Heart's flow -
+    is then not in its sums, however many of them are live."""
+    from sentient.hollow import kindspec as KS
+    return tuple(k for k in KS.BLOCK_ORDER if 1 in KS.SPECS[k]["gen"])
+
+
+@contextlib.contextmanager
+def lives(on=()):
+    """Within: the fourteen and the factory kinds `on` are live, whatever the registry says today - a hive neither plans nor
+    grows another."""
+    from sentient.hollow import kindspec as KS
+    first = set(first_kinds())
+    saved = {k: r for k, r in KS.SPECS.items() if k not in first and k not in _SAVED}
+    try:
+        for k, r in saved.items():
+            if r["live"] != (k in on):
+                KS.SPECS[k] = dict(r, live=k in on)
+        yield
+    finally:
+        for k, r in saved.items():
+            if k in KS.SPECS:
+                KS.SPECS[k] = r
 
 
 def v1_hive(H, hid="h1", doctrine="labor", size="small", at=(0, 60, 0), **kw):

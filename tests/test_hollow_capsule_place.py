@@ -154,7 +154,11 @@ def main():
 
         def capture(n):
             ws.sent.clear()
+            here = list(p.pos)
+            if math.dist(n.pos, p.pos) > 10:      # (set down outside the hive's ground: the player goes there for them, and back)
+                p.pos = list(n.pos)
             s._handle(conn, {"t": "capsule", "op": "capture", "id": n.id})
+            p.pos = here
             check(any(c["id"] == n.id for c in p.capsules), "%s is in a capsule" % n.d.get("first", n.id))
 
         def j_at(cell, nid, expect=None):
@@ -200,10 +204,11 @@ def main():
 
         # ---------------------------------------------------------------- 3. the panel's free lets the first one out
         ws.sent.clear()
-        s._handle(conn, {"t": "hdev_open", "pos": list(dev["a"])})
+        s._handle(conn, {"t": "hdev_open", "pos": list(dev["a"]), "focus": slot, "tab": "held"})
         op = [m for m in ws.sent if m.get("t") == "hdev_open"]
-        check(bool(op) and any(a["a"] == "free" and a.get("slot") == slot for a in op[-1]["actions"]),
-              "the panel offers to free her")
+        off = H.devices.offers.get(id(conn))             # (panel v2: the offers of the view it sent - her place, Held)
+        check(bool(op) and op[-1].get("pv") == 2 and ("free", slot) in getattr(off, "entries", {})
+              and ((op[-1].get("vals") or {}).get("a.free") or {}).get("en") is True, "the panel offers to free her")
         s._handle(conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "free", "slot": slot})
         check(not w1.d.get("ahold") and dev["occ"][slot] is None, "freed: out of the device, which is empty again")
 
@@ -227,6 +232,8 @@ def main():
             check(any(c["id"] == man.id for c in p.capsules), "the canister keeps him")
         child = person("f", 17.0)
         if child is not None:
+            check(H.inside(hive, dev["a"]) and not H.inside(hive, child.pos), "nobody under age stands in a hive: brought to the "
+                  "device's side, she is set down %.0f m off, outside it" % math.dist(child.pos, dev["a"]))
             capture(child)
             j_at(dev["a"], child.id, expect="adult women only")
             check(any(c["id"] == child.id for c in p.capsules), "the canister keeps her")
