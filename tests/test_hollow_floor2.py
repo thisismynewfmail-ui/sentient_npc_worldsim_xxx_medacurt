@@ -1549,6 +1549,173 @@ def sec_shed(full=False):
                   "nobody dead, nothing past its hard mark" % (deck, scale, ", ".join(sorted(set(use))), len(out), len(fail)), only="D1D")
 
 
+# ====================================================================== F-B: what the machines leave in her goes again
+# The design's numbers (economy_minds.md 8.3, integration 3.7; audit D7 for the last two), a game day: out of a device, in
+# the Hush Cradle, and the days until the most a machine leaves is gone in a woman who got away.
+TABLE_83 = {"plasma": (-0.25, -0.75), "strain": (-0.2, -0.6), "hoarse": (-0.2, -0.6), "hb": (-0.06, -0.12), "plt": (-0.25, -0.5),
+            "tone": (-0.05, -0.1), "hush": (-0.35, 0.96), "calls": (-0.35, 0.0), "titre": (-0.05, -0.05)}
+FULL = {"plasma": 0.6, "hb": 0.3, "plt": 0.4, "strain": 0.85, "hoarse": 0.85, "hush": 0.9, "tone": 0.35, "bone": 0.72,
+        "calls": {"in": 1.0, "still": 0.4}, "titre": 0.55}
+FIELDS = ("plasma", "hb", "plt", "strain", "hoarse", "hush", "tone", "titre")
+
+
+def med_gap(a, b, fields=FIELDS + ("bone",)):
+    """The widest gap between two med records, and where."""
+    out = [(abs(D._f(a.get(f), 1.0 if f == "bone" else 0.0) - D._f(b.get(f), 1.0 if f == "bone" else 0.0)), f) for f in fields]
+    ca, cb = a.get("calls") or {}, b.get("calls") or {}
+    out += [(abs(D._f(ca.get(p)) - D._f(cb.get(p))), "calls." + p) for p in set(ca) | set(cb)]
+    return max(out)
+
+
+def stay(kind, hours, beat, start, world=False, scale=40.0, bell=None, rng=None):
+    """Her med after so many game hours in one place of the kind, from `start`: in the world (scale), or out of it by beats of
+    `beat` clock seconds.  kind None: a niche."""
+    from sentient.hollow import beat2
+    H, hive = scene(scale=scale)
+    n = newcomer(H, "b1", rng or random.Random(5), at=[0.5, 38.0, 0.5])
+    dev = at(H, hive, kind, 0, 0, 2) if kind else None
+    n.d["med"].update(copy.deepcopy(start))
+    n.body.bone = start.get("bone", 1.0)
+    H.s.npcs.index[n.id]["med"] = copy.deepcopy(n.d["med"])
+    if bell:
+        hive["eco"]["amb"][1]["bell"] = dict(bell, t=H.now())
+    if dev:
+        if world:
+            hold(H, hive, dev, n)
+        else:
+            gone(H, n)
+            H.devices.put_record(n.id, dev["id"], None, by="a1", how="keeper")
+    else:
+        H.mark_taken(n.d, hive, "a1", how="raid", stage="loose")
+        H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+        if not world:
+            gone(H, n)
+    if world:
+        for i in range(int(round(hours * GH / (0.05 * scale)))):
+            one_tick(H, [n])
+            n.body.energy = max(n.body.energy, 0.5)
+            if i % 20 == 19:
+                beat2.drift_and_escapes(H, hive, scale, H.now())
+                hive["power"] = 1.0
+        return n.d["med"]
+    left = hours * GH
+    while left > 1e-9:
+        dt = min(beat, left)
+        left -= dt
+        H.s.clock.t += dt
+        H.s.tick_n += int(20 * dt)
+        rich(hive)
+        H.devices.work(hive, dt, H.now())
+        beat2.drift_and_escapes(H, hive, dt, H.now())
+        if D.tended(H, n.id) or H.s.npcs.index[n.id]["taken"].get("stage") not in ("held", "loose"):
+            raise AssertionError("she left the %s" % kind)
+    return H.s.npcs.index[n.id]["med"]
+
+
+def sec_fields():
+    from sentient.hollow import panel_math as PM
+    head("F-B, D7: every deficit recovers, in the cradle, in a niche and once she is free")
+    vap = {f: DCR._VAPOUR.get(f, DCR.OUT.get(f)) for f in TABLE_83}
+    for f, (out, cradle) in TABLE_83.items():
+        got = (DCR.OUT[f], KS.tone_day("cradle", 2) if f == "tone" else 0.0 if f == "calls" else vap[f])
+        check(abs(got[0] - out) < 1e-6 and abs(got[1] - cradle) < 1e-6, "%s: %+g a game day out of a device, %+g in the cradle (%+g, %+g)" % (
+            f, out, cradle, got[0], got[1]), only="F-B")
+    check(KS.tone_day("loom", 2) == -0.02 and KS.tone_day("cocoon", 2) == -0.1 and KS.tone_day("berth", 2) == 0.0 and KS.tone_day(None, 2) is None,
+          "her muscle: -0.1 a day held still, -0.02 at labour, nothing in stasis", only="F-B")
+    # one long step lands where many short ones do
+    for name, rates in (("out", DCR.OUT), ("in the vapour", DCR._VAPOUR), ("free", DCR.FREE)):
+        worst = (0.0, "", 0)
+        for h in (0.02, 1.0, 7.0, 24.0, 100.0):
+            a, b = copy.deepcopy(FULL), copy.deepcopy(FULL)
+            DCR.drift(a, h, rates)
+            k = 900 if h > 1 else 40
+            for _ in range(k):
+                DCR.drift(b, h / k, rates)
+            worst = max(worst, med_gap(a, b) + (h,))
+        check(worst[0] < 1.5e-3, "%s: one step of up to a hundred hours = hundreds of short ones (worst %.2g, %s)" % (name, worst[0], worst[1]), only="F-B")
+    # in the world as out of it, at any beat
+    bell = {"pat": "in", "by": "cr", "on": 1}
+    for kind, hours, bl in (("cradle", 12.0, bell), ("cradle", 20.0, None), (None, 16.0, None), ("berth", 20.0, None)):     # (whole seconds at 200x)
+        want = stay(kind, hours, 20.0, FULL, bell=bl)
+        what = {"cradle": "in the cradle" + (", a bell rung" if bl else ""), None: "in a niche", "berth": "in the rack"}[kind]
+        gaps = [med_gap(want, stay(kind, hours, b, FULL, bell=bl)) for b in (120.0, 1200.0)]
+        near = [med_gap(want, stay(kind, hours, 0, FULL, world=True, scale=s, bell=bl)) for s in (40.0, 200.0)]
+        check(max(gaps)[0] < 0.004 and max(near)[0] < 0.006, "%s %g hours: the same at a beat of 20, 120 and 1200 s (%.2g), and in the world at "
+              "40x and 200x (%.2g, %s)" % (what, hours, max(gaps)[0], max(near)[0], max(near)[1]), only="F-B")
+        if kind == "berth":
+            g = med_gap(FULL, want, ("plasma", "hb", "plt", "tone", "titre", "bone"))
+            check(g[0] < 1e-6, "... and her clock stands still there: nothing drifts, nothing mends (%.2g %s)" % g, only="F-B")
+        elif kind == "cradle" and bl is None:
+            rose = [f for f in ("plasma", "hb", "plt", "strain", "hoarse") if want[f] >= FULL[f]]
+            check(not rose, "... every deficit less than it was", only="F-B")
+        elif kind == "cradle":
+            up = want["calls"]
+            check(up["in"] == 1.0 and abs(up["still"] - 0.4) < 1e-6, "... the bell's pattern learned, the others kept (%s)" % up, only="F-B")
+    # free: gone in days, whatever it was
+    days = {f: abs(v / DCR.OUT[f]) for f, v in FULL.items() if f in TABLE_83 and f not in ("tone", "calls")}
+    for f in ("plasma", "hb", "plt", "strain", "hoarse", "hush"):
+        med = {f: FULL[f], "tone": 0.8}
+        t, on = 0.0, True
+        while on and t < 40 * DAY:
+            t += 500.0
+            on = DCR.fade(med, t, back=0.0)
+        check(not on and abs(t / DAY - days[f]) < 0.5, "free: %s %g gone after %.1f game days (%.1f by its rate)" % (f, FULL[f], t / DAY, days[f]), only="F-B")
+    med = {"tone": 0.2}
+    DCR.fade(med, 3.0 * DAY, back=0.0)
+    check(abs(med["tone"] - DCR.TONE0) < 1e-6, "free: her muscle back within three game days on her own feet (%.2f)" % med["tone"], only="F-B")
+    # the titre: the Thorn's own curve, with its dose's times and without
+    t0 = 10000.0
+    for doses in ([t0], [t0, t0 + 3 * DAY], [t0, t0 + 3 * DAY, t0 + 6.5 * DAY]):
+        med, t, i, w = {}, t0, 0, 0.0
+        while t < t0 + 40 * DAY:
+            if i < len(doses) and t >= doses[i] - 1e-9:
+                med["dose"] = dict(med.get("dose") or {}, n=i + 1, t=doses[i])
+                i += 1
+            nt = min(t + 1130.0, doses[i] if i < len(doses) else 1e18)
+            DCR.drift(med, (nt - t) / GH, DCR.OUT)
+            t = nt
+            w = max(w, abs(med["titre"] - PM.thorn_titre(doses[:i], t)))
+        ts = {"titre": PM.thorn_titre(doses, doses[-1] + DAY), "dose": {"n": len(doses), "t": doses[-1], "ts": list(doses)}}
+        was = ts["titre"]
+        DCR.drift(ts, 24.0, DCR.OUT)
+        left = ts["titre"] == was
+        t, on, w2 = doses[-1] + DAY, True, 0.0
+        while on and t < t0 + 80 * DAY:
+            t += 2100.0
+            on = DCR.fade(ts, t, back=doses[-1] + DAY)
+            w2 = max(w2, abs(ts["titre"] - PM.thorn_titre(doses, t)))
+        check(w < 1e-4 and w2 < 1e-6 and left and not on, "%d dose(s): the titre follows the Thorn's curve (%.2g); one whose times the Thorn keeps is "
+              "left to it, and runs out by it once she is free (%.2g)" % (len(doses), w, w2), only="F-B")
+    # D7: a day in the cradle under the bells, and what is left of it
+    med = {"calls": {"in": 0.96}, "hush": 0.96}
+    gone_at = {}
+    for i in range(1, 40):
+        DCR.fade(med, i * DAY / 8.0, back=0.0)
+        for f in ("hush", "calls"):
+            v = max((med.get("calls") or {"": 0.0}).values()) if f == "calls" else D._f(med.get("hush"))
+            if v <= 0.0:
+                gone_at.setdefault(f, i / 8.0)
+    check(gone_at.get("hush", 99) <= 3.0 and gone_at.get("calls", 99) <= 3.0,
+          "a whole day under the bells: the hush gone after %s game days, the call after %s: within three, as the design says" % (
+              gone_at.get("hush"), gone_at.get("calls")), only="F-B")
+    # what thin blood and few platelets do to her body stops at the devices' own marks
+    lost = {}
+    for nid, med in (("d1", {"hb": 0.9, "plt": 0.9}), ("d2", {})):
+        H, hive = scene(scale=2.0)
+        n = newcomer(H, nid, random.Random(3), at=[0.5, 38.0, 0.5])
+        H.mark_taken(n.d, hive, "a1", how="raid", stage="loose")
+        n.d["med"].update(med)
+        n.body.energy = 1.0
+        n.body.parts["l_forearm"]["bleed"] = 6.0
+        lost[nid] = watch(H, [n], 2.0, dict(LOOSE, temp_c=19.0, sheltered=True))[nid]["blood"]
+        lost[nid + "e"] = n.body.energy
+    more = lost["d1"] / lost["d2"]
+    check(1.1 < more <= 1.0 + D.PLT_MARK + 0.02, "few platelets: the same cut sheds %.0f %% more, never past the Spinneret's own mark's %.0f" % (
+        100.0 * more - 100.0, 100.0 * D.PLT_MARK), only="F-B")
+    check(abs(lost["d2e"] - lost["d1e"] - 0.6 * D.HB_MARK) < 0.03, "thin blood: she is the more tired for it (%.2f to %.2f), no further than the "
+          "Orrery's own mark" % (lost["d2e"], lost["d1e"]), only="F-B")
+
+
 # ====================================================================== the command line
 def kinds_of(text):
     """--kind: a comma list of registered kinds, "live" or "all" (kindspec.BLOCK_ORDER's order)."""
@@ -1574,6 +1741,7 @@ SECTIONS = collections.OrderedDict((
     ("F-R", lambda kinds, gate: sec_recovery()),
     ("D1", lambda kinds, gate: sec_let_out()),
     ("D1D", lambda kinds, gate: sec_shed(full=OPT.full)),
+    ("F-B", lambda kinds, gate: sec_fields()),
     ("F-Z", lambda kinds, gate: sec_fuzz(kinds, full=OPT.full, gate=gate)),
 ))
 
