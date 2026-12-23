@@ -60,7 +60,7 @@ to it. One bound chime spoils every pattern that strikes it.
 | wedge the striker | a hold while the spindle is locked | no calls, no rounds, no teaching, until a Wright draws the wedge |
 | muffle a chime | a press, any of the sixteen | that tube is dead and every pattern that strikes it is noise, until a Wright cuts it free |
 | scramble the drum | the pin lock (three rows of six) | 24 game hours of noise, then the pins are set again |
-| looks | glow, the tubes' ring-on, three presets | nothing but its look, and how long you hear the tubes hum after a peal |
+| looks | glow, the peal's volume, three presets | nothing but its look, and how loud you alone hear its peals |
 
 No control rings it. The panel shows the next call and how many would get up for it (nobody for a round, for noise or for a silent
 drum), the score, the strokes of the next pattern by the chimes' numbers, which chimes still ring, what the hive's captives know,

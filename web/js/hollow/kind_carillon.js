@@ -423,7 +423,7 @@ const KIND = {
     for (let i = 0; i < BANDS; i++) { bc[i * 3] = Math.floor(r() * 216) / 255; bc[i * 3 + 1] = 0; bc[i * 3 + 2] = 1; }        // (each its own sign, for good)
     for (let i = 0; i < 7; i++) LUMENS[i].toArray(bm, (N + i) * 16);
     const st = dev.st || {};
-    v.s = { drum: r() * 6.28, turn: 0.01, arm: 0.6 + 0.01, from: 0.61, to: 0.61, out: 0.01, hold: 0.01, clock: 99.5, wedge: st.wedge ? 0.99 : 0.01, loose: st.scr ? 0.99 : 0.01, grip: st.still === 1 ? 0.99 : 0.01, calm: st.still === 2 ? 0.99 : 0.01, dim: 0.01, air: 0.99, glow: 0.99, live: 0.01, strain: 0.001, dr: 0.01, w0: 0.61 };
+    v.s = { drum: r() * 6.28, turn: 0.01, arm: 0.6 + 0.01, from: 0.61, to: 0.61, out: 0.01, hold: 0.01, clock: 99.5, wedge: st.wedge ? 0.99 : 0.01, loose: st.scr ? 0.99 : 0.01, grip: st.still === 1 ? 0.99 : 0.01, calm: st.still === 2 ? 0.99 : 0.01, dim: 0.01, air: 0.99, live: 0.01, strain: 0.001, dr: 0.01, w0: 0.61 };
     // (every one of them is written once more: the compiler takes what was written once for a constant, and makes the frame anew the first
     // time somebody touches the machine)
     for (const k in v.s) { const x = v.s[k]; v.s[k] = x + 0.0001; v.s[k] = x; }
@@ -531,7 +531,7 @@ const KIND = {
     const vein = dev.glowK * ((f.full ? 0.46 : 0.8) + 0.07 * live * (1 + Math.sin(dev.ph)) + 0.12 * s.hold);
     s.dim += glowStep(vein - s.dim);
     for (let i = N; i < N + 7; i++) bc[i * 3 + 1] = s.dim;
-    s.glow += glowStep((stirs ? 1 : 0.3) - s.glow); v.bandDv.uI = s.glow;
+    v.bandDv.uI += glowStep((stirs ? 1 : 0.3) - v.bandDv.uI);
     v.bands.count = nb;
     v.bands.instanceMatrix.needsUpdate = true; v.bands.instanceColor.needsUpdate = true;
     if (!f.full) return;
