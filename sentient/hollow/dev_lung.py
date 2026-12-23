@@ -468,7 +468,7 @@ class Lung(Kind):
         on = (ah.get("strike") or 0.0) > 0.5
         if on:
             return "You are breathing against the mask on purpose, quick when the others are slow, and the great lung falters over you."
-        return ("Your breath goes in and out at its own pace, and a second later the great sacs over you do the same. "
+        return ("Your breath goes in and out at its own pace, and a second later the great lungs over you do the same. "
                 "The chair holds your weight; only your wrists are fast.")
 
     # ------------------------------------------------------------------------------------- what the panel reads
@@ -659,8 +659,8 @@ class Lung(Kind):
         override="Lift every mask", overload=True, hive_verbs=("restart",),
         slotmap={"layout": "ring6", "fields": [("bpm", "Breaths a minute", "", "fn:bpm"), ("hr", "Pulse", "", "vit.hr"), ("sync", "In time", "", "fn:stead")]},
         vit=("hr", "spo2", "stress", "energy", "con"), states={"stilled": ("Stilled", 2), "choking": ("Choking", 2)},
-        cos=[Cos("membrane", "color", "Membrane glow", "#c8b0b8"), Cos("breath", "color", "Breath-pulse hue (ceilings)", "#9fffc0")],
-        presets={"Hive": {"membrane": "#c8b0b8", "breath": "#9fffc0"}, "Dusk": {"membrane": "#a88898", "breath": "#ffc89f"},
+        cos=[Cos("membrane", "color", "Light in the lungs", "#f6cf9a"), Cos("breath", "color", "Light on its way out", "#9fffc0")],
+        presets={"Hive": {"membrane": "#f6cf9a", "breath": "#9fffc0"}, "Dusk": {"membrane": "#a88898", "breath": "#ffc89f"},
                  "Pale": {"membrane": "#e0d8d8", "breath": "#d8f0ff"}},
         logs={"stutter": "{name} broke rhythm: {cause}", "strike": "A breath strike: {n} pacers", "stilled": "The lung stilled"},
         exposure=(), procedure=())

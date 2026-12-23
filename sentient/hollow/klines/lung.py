@@ -102,7 +102,7 @@ DONE = {
     ("lung", "unmask"): "The mask lifts. She breathes the hall's air.",
     ("lung", "decouple"): "The masks lift away, all of them. The lung loses its count.",
     ("lung", "valve1"): "The first pipe goes slack.", ("lung", "valve2"): "The second pipe goes slack.",
-    ("lung", "valve3"): "The great sacs sink and lie still. All over the hive something stops to listen.",
+    ("lung", "valve3"): "The great lungs sink and lie still. All over the hive something stops to listen.",
 }
 LOG = {
     ("lung", "strike"): "{n} of the ring breathed against it at once",

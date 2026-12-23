@@ -31,8 +31,10 @@ ROW = dict(
              "when": {"any": [[["dev.st.still", "==", 1]], [["dev.proc.off", ">=", 1]], [["dev.proc.stopped", "is", True]]]},
              "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0}],
     verbs={"dial": "care", "unmask": "care", "decouple": "sabotage", "valve1": "sabotage", "valve2": "sabotage",
-           "valve3": "sabotage", "free": "release", "restart": "hive"},
-    effects={"decouple": "(step)", "valve1": "(step)", "valve2": "(step)", "valve3": "line_zero:pneuma:2"},
+           "valve3": "sabotage", "free": "release", "restart": "hive",
+           "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"decouple": "(step)", "valve1": "(step)", "valve2": "(step)", "valve3": "line_zero:pneuma:2",
+             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "mask": "up", "ease": "down", "still": "down"},
     mind={
         "modes": ("breathe", "strike", "stutter", "drift", "endure", "despair"),

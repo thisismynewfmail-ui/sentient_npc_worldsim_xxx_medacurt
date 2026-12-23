@@ -251,8 +251,10 @@ def _truth(ctx):
     """What the panel says of the vine beds is what the vines get; what the player's hand costs the hive is hers in the books."""
     def gel(still):
         bed = ctx.bed(mind=False, others=("vine",))
-        six = [bed.put("rested", **QUIET) for _ in range(6)] if still is not None else []
+        six = [bed.put("rested", **QUIET) for _ in range(6)]
         bed.run(5)
+        if still is None:
+            bed.effect("stop")                             # (the same six in the same warm hall, and a lung that does not run)
         if still:
             for v in ("decouple", "valve1", "valve2", "valve3"):
                 bed.act(v)
@@ -260,9 +262,10 @@ def _truth(ctx):
         for _ in range(4):
             _still(six)
             bed.run(50)
-            x = bed.k.vals(bed.H, bed.hive, bed.dev, 0, six[0].n if six else None, None)["vines"]
+            x = bed.k.vals(bed.H, bed.hive, bed.dev, 0, six[0].n, None)["vines"]
         return bed.made("gel") - a, float(x[1:])
     alone, x0 = gel(None)
+    ctx.near("of a stopped lung the panel says the vines get nothing", x0, 1.0, tol=0.001)
     for still, name in ((False, "breathing"), (True, "stilled")):
         got, says = gel(still)
         ctx.near("the panel's word on the vine beds (%s) against the gel they made" % name, says / x0, got / alone, rel=0.02)
