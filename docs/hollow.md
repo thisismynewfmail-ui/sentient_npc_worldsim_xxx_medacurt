@@ -988,8 +988,8 @@ For panels and the browser: `economy.view(hive)` (lines, banks, bands, stocks wi
 fallbacks), `economy.needs(H, hive)` (the Cantor's need vector, 0..1; goods on the belts, in the gullets and the
 capsules count as on their way, 0.8 x) and `economy.levels_msg(hive)` - the `levels` message `{t: 'hollow', kind:
 'levels', hive, pw, band, tq, sap, water, pneuma, haem, gel, serum, resin, belt}` in steps of 0.05 (`belt`: the belts'
-speed in blocks a second, `logistics.belt_speed` - 0 under torque 0.3; no message for a v1 hive). A surface device (deck
-0) and a v1 device read deck 1 (`economy.deck_index`).
+speed in blocks a second, `logistics.belt_speed` - 0 under torque 0.3; no message for a v1 hive). A surface device
+(deck 0) and a v1 device read deck 1 (`economy.deck_index`).
 
 The economy's per-beat scope (`with economy.scope(hive):` - beat2 holds it over the whole beat) reads the hive's device
 table without walking every device: the table (each device's row and deck, the devices that bank a stock, make each
@@ -1227,7 +1227,7 @@ orders and the carried within it), the Cantor's decisions and every mission.
 The drives and the castes. `DRIVES` = acquire, strip, conceal, obey, aggress, preserve, explore, tend; `CASTES[caste]` =
 (rank, form, the eight base drives, display name). Each unit's drives are its caste's +-0.12 (`units.drives_for`,
 clamped to 0..1) and weigh its choices: acquire (taking a woman: a subdue, a stalk, a lure, asking twice), strip
-(walking over to strip one), conceal (the freeze on a stalk, how far a lure walks to be unseen), obey (the alarm, the
+(walking over to empty her pockets), conceal (the freeze on a stalk, how far a lure walks to be unseen), obey (the alarm, the
 perimeter, the Cantor's orders), aggress (a blow answered, an intruder fought), preserve (home when gravely hurt),
 explore (a Seeker's trip), tend (the machines, the stock, the pens, the hauling). The rank goes on the record
 (`hollow.rank`) and to the browser (`alien.rank`: alien.js grows the cranium with it); the display name is the caste's
