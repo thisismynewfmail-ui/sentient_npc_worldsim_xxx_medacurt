@@ -1,11 +1,23 @@
 """The Throatway Station's own checks (tests/kinds/__init__.py's ctx): a hive with its four stations and somebody ordered to
 another deck.  The trip end to end, F3's two halves (no launch without the far Keeper, the 60 seconds), the pressure, the
 player's hands (a reroute is a release), the way out of every phase, and what the browser shows of it."""
+from types import SimpleNamespace as NS
+
 from sentient.hollow import devices as D
 from sentient.hollow import economy as ECO
 from sentient.hollow import logistics as LG
 
 VARS = ("fold", "spine_d2", "spine_d3", "surface_lock")
+
+
+def _keeper(bed, dev, off=9.0):
+    """A Keeper in the world, `off` metres from a station (what the castes' index asks of one: a place, a body, no cord)."""
+    u = bed.unit("keeper")
+    a = dev["a"]
+    pos = [a[0] + 0.5 + off, a[1], a[2] + 0.5]
+    bed.H.s.npcs.index[u]["pos"] = list(pos)
+    bed.H.s.npcs.active[u] = NS(id=u, pos=pos, alive=True, body=NS(unconscious=False), d={"id": u, "hollow": {}})
+    return u
 
 
 class Net:
@@ -23,9 +35,7 @@ class Net:
         self.k = b.k
         self.keeper = None
         if keeper:
-            self.keeper = b.unit("keeper")
-            p = self.st["spine_d3"]["a"]
-            b.H.s.npcs.index[self.keeper]["pos"] = [p[0] + 9.5, p[1], p[2] + 0.5]
+            self.keeper = _keeper(b, self.st["spine_d3"])
 
     def order(self, her, prio=1):
         o = {"id": her.nid, "to": self.goal["id"], "why": "to work", "t": self.bed.now, "prio": prio, "fb": []}
@@ -239,6 +249,22 @@ def _will(ctx):
     ctx.near("a foot in the hatch slows it x (1 - 0.8 wedge)", tb, ta * 0.2, rel=0.05)
 
 
+def _count(ctx):
+    """She keeps count: it is in the car's record, it gets her out sooner, and only the counted part of the way counts."""
+    out = []
+    for v in (0.0, 1.0):
+        w = Net(ctx, keeper=False, mind=False)
+        b = w.bed
+        her = w.put()
+        her.pin(count=v, fear=0.0)
+        w.until(90.0, lambda: w.ph(her) == "open")
+        share = w.k.counted(w.k.trip(her.dev))
+        out.append((share, w.until(40.0, lambda: her.dev is None)))
+    ctx.check(out[0][0] == 0.0 and out[1][0] > 0.95, "the record knows what she counted: %s" % (out,))
+    ctx.check(out[0][1] is not None and out[1][1] is not None and out[1][1] < 0.75 * out[0][1], "she who kept count is on her feet sooner: %s s" % (
+        [x[1] for x in out],))
+
+
 def _client(ctx):
     try:
         src, pose = ctx.js("kind"), ctx.js("pose")
@@ -261,7 +287,7 @@ console.log(JSON.stringify({ seats: kind.seats, pose: kind.pose, low: kind.low, 
 
 
 def checks(ctx):
-    for f in (_trip, _alone, _pressure, _hands, _goods, _will, _client):
+    for f in (_trip, _alone, _pressure, _hands, _goods, _will, _count, _client):
         f(ctx)
     return ctx.results
 
@@ -271,8 +297,7 @@ def _go(bed, her, t):
     if t == 0 or not bed.hive.get("orders"):
         far = bed.device("throatway", var="spine_d3")
         goal = bed.device("cradle", deck=3)
-        u = bed.unit("keeper")
-        bed.H.s.npcs.index[u]["pos"] = [far["a"][0] + 9.5, far["a"][1], far["a"][2] + 0.5]
+        _keeper(bed, far)
         bed.hive["orders"] = [{"id": her.nid, "to": goal["id"], "why": "to work", "t": bed.now, "prio": 1, "fb": []}]
 
 

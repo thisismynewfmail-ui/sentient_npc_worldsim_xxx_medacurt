@@ -1,8 +1,8 @@
 """KindSpec row: the Throatway Station (WP-D1.6) - a dock on the tracheae that join the hive's decks.  An opaque ribbed
 car stands in its cradle with its tail in the iris; a captive sits upright in it and is swallowed to another deck.
 
-Where the numbers come from: ECONOMY's trip (0.02 pneuma and 0.001 sap a trip, a plate worn in 40 trips - `eats` is A
-TRIP's price, taken at the launch: dev_throatway.Throatway.eco_units), economy_minds 4 (touches, modes, events), plan 2.4
+Where the numbers come from: ECONOMY's trip (0.02 pneuma and 0.001 sap a trip, a plate worn in 40 trips: `eats` is A
+TRIP's price, taken at the launch - dev_throatway._launch -, and the plate, a thing of the bank, is 0 by the hour), economy_minds 4 (touches, modes, events), plan 2.4
 F3 (the far Keeper, the 60 s), CONTROLS 4.3.9 (the verbs).  Plain data."""
 
 ROW = dict(
@@ -18,7 +18,7 @@ ROW = dict(
     passage=True,                                      # (a way through: it takes a failing woman too - to the recovery hall)
     free_label="Open the hatch", free_s=2.0, med_drift=False,
     draw=0.0, idle=0.002, needs_power=True, shed=4,
-    makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.025}, stores={}, heat=0.0, mult=(), tray={},
+    makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.0}, stores={}, heat=0.0, mult=(), tray={},
     # dock 0 empty, 1 closed, 2 open; ir how far the iris stands open; pn the pressure; who 0 nobody, 1 a captive, 2 goods
     st={"dock": 0, "ir": 0.25, "pn": 0.1, "lock": 0, "bleed": 0, "who": 0, "clue": 0},
     session={"kind": "transit", "cap_h": 2.0, "min_h": 0.0},
@@ -66,7 +66,8 @@ ROW = dict(
         },
         "will": {"count": "count", "wedge": "wedge"},
         "reads": {"wedge": "how fast the hatch closes x (1 - 0.8 wedge)",
-                  "count": "her chance to learn the way: 0.08 x count a trip"},
+                  "count": "the seconds of the ride she has counted: her chance to learn the way (0.08 a trip at a full count), and "
+                           "up to half the time to gather herself once it opens"},
         "readers": {"wedge": "Throatway.wedge", "count": "Throatway.tick"},
         "bg": {"wedge": 0.0, "count": 0.0},
         "context": (), "words": {"watch": "watching the hatch"},

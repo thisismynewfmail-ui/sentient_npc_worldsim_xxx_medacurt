@@ -49,6 +49,8 @@ SPEED, COAST = 6.0, 3.0                 # metres a clock second, carried and coa
 TRIP = (5.0, 20.0)
 TEND_S = 10.0                           # a failing woman closed in here goes to the recovery hall after this
 KEEPER_R = 4.0                          # a Keeper this near is at the station
+COUNT_K = 0.5                           # how much sooner she gathers herself when she kept count
+PLATE_TRIPS = 40                        # trips a chitin plate of the iris lasts
 ROUTE_P = 0.08                          # her chance to learn the way in one trip, at a full count
 DRY_TRIPS = 8.0                         # trips on worn plates before the iris jams
 UNSEEN = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
@@ -166,9 +168,15 @@ class Throatway(Kind):
         return True
 
     # ------------------------------------------------------------------------------------------------- the Keeper (F3)
+    @staticmethod
+    def _stands(H, u):
+        """Where a unit is: his own place while he is in the world, his record's when he is not."""
+        act = H.s.npcs.active.get(u)
+        return act.pos if act is not None else (H.s.npcs.index.get(u) or {}).get("pos")
+
     def keeper_at(self, H, hive, dev):
         for u in H.units_of(hive, "keeper"):
-            p = (H.s.npcs.index.get(u) or {}).get("pos")
+            p = self._stands(H, u)
             if p and _d(p, dev.get("stand") or dev["a"]) <= KEEPER_R:
                 return u
         return None
@@ -192,7 +200,7 @@ class Throatway(Kind):
         busy |= {o.get("by") for o in hive.get("orders") or () if isinstance(o, dict)}
         near = []
         for u in units:
-            p = (H.s.npcs.index.get(u) or {}).get("pos")
+            p = self._stands(H, u)
             if u not in busy and p and max(1, ROUTE.deck_of(hive, p)) == dk:
                 near.append((_d(p, dev["a"]), u))
         return min(near)[1] if near else None
@@ -262,7 +270,8 @@ class Throatway(Kind):
                     T_["t"] = round(now, 3)
                     break
                 T_["o"] = T_.get("o") or t
-                stay = clamp(4.0 + 20.0 * f_(n.body.nausea) + 6.0 * fear_of(n), 4.0, 20.0)
+                stay = clamp(8.0 + 20.0 * f_(n.body.nausea) + 6.0 * fear_of(n), 8.0, 24.0)
+                stay *= 1.0 - COUNT_K * self.counted(T_)             # (she knows how long it was, and which way is up)
                 if self.keeper_at(H, hive, dev):
                     stay += 30.0
                 if now < T_["o"] + stay:
@@ -324,7 +333,7 @@ class Throatway(Kind):
             return "full"
         ECO.draw_line(hive, "pneuma", ROW["eats"]["pneuma"])
         ECO.draw_line(hive, "sap", ROW["eats"]["sap"])
-        want = ROW["eats"]["plates"]
+        want = 1.0 / PLATE_TRIPS
         pr = dev["proc"]
         if ECO.draw(hive, "plates", want) < want - 1e-9:
             pr["dry"] = round(f_(pr.get("dry")) + 1.0 / DRY_TRIPS, 4)     # (no plate to mend it: the iris wears)
@@ -385,7 +394,12 @@ class Throatway(Kind):
 
     # ------------------------------------------------------------------------------------------------- the hooks of the clock
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
-        """What the ride did since her last second, felt: the jolts, and what she learns of the way by counting."""
+        """What the ride did since her last second, felt: the jolts, and - for as long as she keeps count - her own reckoning
+        of it, in the car's record: the seconds she has counted (`n`) of those she sat there (`m`)."""
+        T_ = self.trip(dev)
+        if T_ is not None and T_.get("id") == n.id and T_["ph"] != "open":
+            T_["m"] = round(f_(T_.get("m")) + dtc, 3)
+            T_["n"] = round(f_(T_.get("n")) + dtc * clamp(f_(ah.get("count"))), 3)
         ev = list(ah.get("evq") or ())
         if not ev:
             return []
@@ -396,7 +410,7 @@ class Throatway(Kind):
         if jolt > 0 and b.nausea < NAUSEA_CAP:
             b.nausea = min(NAUSEA_CAP, b.nausea + jolt)
         if "dock" in ev:
-            count = clamp(f_(ah.get("count")))
+            count = self.counted(T_)
             if count > 0 and H.s.npcs.rng.random() < ROUTE_P * count:
                 try:
                     from . import social as SOC
@@ -404,6 +418,12 @@ class Throatway(Kind):
                 except Exception:
                     errors.report("a Hollow device: the way she counted", who=n.id)
         return ev
+
+    @staticmethod
+    def counted(T_):
+        """How much of her time in the car she kept count of, 0-1."""
+        m = f_((T_ or {}).get("m"))
+        return clamp(f_(T_.get("n")) / m) if m > 0 else 0.0
 
     def work(self, H, hive, dev, dtc, now):
         pr = dev.setdefault("proc", {})
@@ -488,7 +508,7 @@ class Throatway(Kind):
         P.ensure_clues(H, hive, dev)                  # (the order of the three glyphs over the iris: the panel's own lock)
 
     def eco_units(self, hive, dev, res, occ):
-        """The row's `eats` is a TRIP's price, taken at the launch: nothing by the hour (needs.md: U-E)."""
+        """The row's `eats` is a TRIP's price, taken at the launch: nothing by the hour."""
         return 0.0
 
     def emergency(self, H, hive, dev, slot):
