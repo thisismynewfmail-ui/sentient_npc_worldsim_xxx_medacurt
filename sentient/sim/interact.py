@@ -49,7 +49,6 @@ DIRT = B.bid("dirt")
 SHAPE = B.SHAPE
 SEAT_H = {"chair": 0.5, "pew": 0.5, "sofa": 0.45, "stool": 0.62, "bench": 0.5, "toilet": 0.72, "throne": 1.0}
 DIRS = B.DIRS
-WORLD_H = 128
 
 
 def _maxs(item):
@@ -170,7 +169,7 @@ class Interact:
                         self._queue_fluid((x + dx * 2, y, z + dz * 2))
 
     def _queue_fluid(self, c):
-        if c not in self.fluid_set and 0 < c[1] < WORLD_H:
+        if c not in self.fluid_set and 0 < c[1] < H:
             self.fluid_set.add(c)
             self.fluid_q.append(c)
 

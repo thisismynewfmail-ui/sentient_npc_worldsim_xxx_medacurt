@@ -762,7 +762,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="hollow_devices_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for sub in ("", "hollow", "weapons"):
+        for sub in ("", "hollow", "weapons", "kit"):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):

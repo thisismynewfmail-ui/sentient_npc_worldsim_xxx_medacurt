@@ -44,6 +44,8 @@ import types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import clientjs                      # noqa: E402 - beside this file
+
 from sentient.world.chunk import H          # noqa: E402  (the height of a chunk column)
 
 FAILS = []
@@ -1144,11 +1146,12 @@ def node_check():
     try:
         import re
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+        clientjs.folder(tmp)
         for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
                           ("particles.mjs", "particles.js"), ("util.mjs", "util.js"), ("world.mjs", "world.js"), ("net.mjs", "net.js"),
                           ("cloudfield.mjs", "cloudfield.js")):
             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = clientjs.mjs(f.read())
             txt = txt.replace("from 'three'", "from 'file://%s'" % three)
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
                 f.write(txt)

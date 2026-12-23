@@ -34,6 +34,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import clientjs                      # noqa: E402 - beside this file
+
 FAILS = []
 
 
@@ -207,10 +209,11 @@ def node_part():
     from sentient.world import blocks as B
     tmp = tempfile.mkdtemp(prefix="signs_node_")
     try:
+        clientjs.folder(tmp)
         for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
                           ("signtext.mjs", "signtext.js")):
             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = clientjs.mjs(f.read())
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
                 f.write(txt)
         with open(os.path.join(tmp, "blocks.json"), "w", encoding="utf-8") as f:

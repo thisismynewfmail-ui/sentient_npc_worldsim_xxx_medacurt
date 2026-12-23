@@ -29,6 +29,8 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import clientjs                      # noqa: E402 - beside this file
 FAILS = []
 
 
@@ -342,9 +344,10 @@ def main():
     tmp = tempfile.mkdtemp(prefix="motion_client_")
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+        clientjs.folder(tmp)
         for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):
             with open(os.path.join(ROOT, "web", "js", name + ".js"), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = clientjs.mjs(f.read())
             with open(os.path.join(tmp, name + ".mjs"), "w", encoding="utf-8") as f:
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
