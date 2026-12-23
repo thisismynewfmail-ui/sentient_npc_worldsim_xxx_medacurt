@@ -119,7 +119,7 @@ export class AndroidModel extends HumanModel {
     put(j.head, H.geos.head, 'head');
     // (what hangs from what hangs: a ponytail is a chain of them)
     this.hairs = []; const hang = {};
-    for (const h of H.swing) { const up = h.on && hang[h.on], piv = up ? J('hinge_' + h.j, up.piv, h.at[0] - up.at[0], h.at[1] - up.at[1], h.at[2] - up.at[2]) : J('hinge_' + h.j, j.head, ...h.at); put(piv, H.geos[h.j]); const e = hang[h.j] = { piv, at: h.at, sway: h.sway, side: h.side || 0, on: up || null, deep: up ? up.deep + 1 : 0, back: h.at[2] > this.head.w * 0.8, x: 0, z: 0, vx: 0, vz: 0, k: (app.seed || 1) % 6 + h.at[0] }; this.hairs.push(e); }
+    for (const h of H.swing) { const up = h.on && hang[h.on], piv = up ? J('hinge_' + h.j, up.piv, h.at[0] - up.at[0], h.at[1] - up.at[1], h.at[2] - up.at[2]) : J('hinge_' + h.j, j.head, ...h.at); put(piv, H.geos[h.j]); const e = hang[h.j] = { piv, at: h.at, sway: h.sway, side: h.side || 0, on: up || null, deep: up ? up.deep + 1 : 0, back: h.at[2] > this.head.w * 0.8 || String(h.j).startsWith('hairB'), x: 0, z: 0, vx: 0, vz: 0, k: (app.seed || 1) % 6 + h.at[0] }; this.hairs.push(e); }
     if (T) {
       put(j.chest, T.geos.chest, 'chest'); put(j.spine, T.geos.spine, 'spine'); put(j.hips, T.geos.hips, 'hips');
       if (tr) { this.belt = put(j.hips, T.geos.tracks); for (const q of T.spin) { const piv = J(q.j, j.hips, ...q.at); put(piv, T.geos[q.j]); this.spins.push({ piv, v: q.v, ax: q.ax || 'y' }); } }
@@ -152,6 +152,8 @@ export class AndroidModel extends HumanModel {
     this.andr.m = this; this.power = this.power ?? 1; this._drawn = false; this._marksKey = null; this._ad = this._ad || {};
     // a head as a ball: what it rolls on
     this.ball = { c: H.h * 0.49, e: [H.w + 0.35, H.h * 0.5 + 0.1, H.w * 0.96 + 0.3] };
+    // (and how far it reaches each way, hair and hat and all: [left, right], [down, up], [front, back] of its middle - it lies on that)
+    const bb = H.geos.head && H.geos.head.boundingBox, c0 = this.ball.c, E = this.ball.e; this.ball.r = bb ? [[-bb.min.x, bb.max.x], [c0 - bb.min.y, bb.max.y - c0], [-bb.min.z, bb.max.z]].map((v, i) => v.map((x) => clamp(x, E[i] * 0.9, E[i] * 1.7))) : E.map((x) => [x, x]);
   }
 
   // an arm socket with nothing in it: a dark cup, a contact ring, what was pulled out of it
@@ -299,7 +301,7 @@ export class AndroidModel extends HumanModel {
       } else this.q.copy(Q0);
       Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); root.quaternion.copy(Q2);
       // resting on its own surface whichever way it lies: how far down its shell reaches below its middle
-      V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const down = Math.sqrt((V0.x * e[0]) ** 2 + (V0.y * e[1]) ** 2 + (V0.z * e[2]) ** 2);
+      V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const br = bust ? null : b.r, ex = br ? br[0][V0.x > 0 ? 1 : 0] : e[0], ey = br ? br[1][V0.y > 0 ? 1 : 0] : e[1], ez = br ? br[2][V0.z > 0 ? 1 : 0] : e[2], down = Math.sqrt((V0.x * ex) ** 2 + (V0.y * ey) ** 2 + (V0.z * ez) ** 2);
       V1.set(0, cy, 0).applyQuaternion(Q2); root.position.set(-V1.x * S, (down - V1.y) * S, -V1.z * S); this._tilted = true;
       if (bust && !dark) { j.neck.rotation.x = Math.sin(this.t * 0.9) * 0.03; }
     }
