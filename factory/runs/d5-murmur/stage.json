@@ -11,8 +11,8 @@
   }
  },
  "id": "d5-murmur",
- "run": "wf_a2591cc7-a00",
- "started": "2026-12-23T09:37:59.808Z",
+ "run": "wf_33854f93-9c3",
+ "started": "2026-12-23T12:42:43.815Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -30,65 +30,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "af9123effebc205ca",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "aadbee80f8e39cad3",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "ac1fa565c66a7ea7f",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "aba03b37bd15e407d",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "ae59ac36b4150370a",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair2",
-   null,
-   "a46900fdb57ce4079",
-   "done",
-   null
-  ],
-  [
-   "re-verify3",
-   null,
-   "a346e26facfc01f4e",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair3",
    null,
-   "a410767ec5eca5eb4",
+   "a5bbd4f23e3a5d81d",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-murmur",
- "head": "a67da43ac8f44213ba627399b7187564458bedee",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "efb6c91f55b96a79301bad74a8b0126d88ef0d1a",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:51Z"
 }
