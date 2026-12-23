@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py", line 41, in <module>
+    r = _mods.run(tmp, three, "check_fit.mjs", {"key": key, "slot": a.slot, "modes": modes, "heights": [float(h) for h in a.heights.split(",")], "clothes": _mods.clothes(a.repo)})
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/_mods.py", line 44, in run
+    r = subprocess.run([shutil.which("node"), "--expose-gc", os.path.join(tmp, script)], capture_output=True, text=True, timeout=timeout, cwd=tmp)
+  File "/usr/local/lib/python3.13/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 1223, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 2156, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 1270, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/node22/bin/node', '--expose-gc', '/tmp/check_fit_e4djghe6/check_fit.mjs']' timed out after 600 seconds

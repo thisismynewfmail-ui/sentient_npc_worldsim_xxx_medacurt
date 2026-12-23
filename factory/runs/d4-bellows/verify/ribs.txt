@@ -1,0 +1,29 @@
+1.5 slim endure rib inside sleeve mm {} bone inside her mm {}
+1.5 slim struggle rib inside sleeve mm {} bone inside her mm {}
+1.5 slim panic rib inside sleeve mm {} bone inside her mm {}
+1.5 broad and long-haired endure rib inside sleeve mm {} bone inside her mm {}
+1.5 broad and long-haired struggle rib inside sleeve mm {"armL":13} bone inside her mm {}
+1.5 broad and long-haired panic rib inside sleeve mm {"armL":13} bone inside her mm {}
+1.5 dress endure rib inside sleeve mm {} bone inside her mm {}
+1.5 dress struggle rib inside sleeve mm {} bone inside her mm {}
+1.5 dress panic rib inside sleeve mm {} bone inside her mm {}
+1.67 slim endure rib inside sleeve mm {} bone inside her mm {}
+1.67 slim struggle rib inside sleeve mm {"armL":4} bone inside her mm {}
+1.67 slim panic rib inside sleeve mm {"armL":13} bone inside her mm {}
+1.67 broad and long-haired endure rib inside sleeve mm {"armL":46,"armR":10} bone inside her mm {"elbowL":5,"shoulderL":1}
+1.67 broad and long-haired struggle rib inside sleeve mm {"armL":92,"armR":46} bone inside her mm {"elbowL":29,"elbowR":11}
+1.67 broad and long-haired panic rib inside sleeve mm {"armL":91,"armR":50} bone inside her mm {"elbowL":26,"elbowR":8}
+1.67 dress endure rib inside sleeve mm {} bone inside her mm {}
+1.67 dress struggle rib inside sleeve mm {} bone inside her mm {}
+1.67 dress panic rib inside sleeve mm {} bone inside her mm {}
+1.92 slim endure rib inside sleeve mm {"armL":52,"armR":28} bone inside her mm {"head":92}
+1.92 slim struggle rib inside sleeve mm {"armL":109,"armR":74} bone inside her mm {"head":94,"elbowL":21,"elbowR":10}
+1.92 slim panic rib inside sleeve mm {"armL":108,"armR":67} bone inside her mm {"head":94,"elbowL":19,"elbowR":8}
+1.92 broad and long-haired endure rib inside sleeve mm {"armL":155,"armR":121} bone inside her mm {"head":99,"elbowL":92,"elbowR":64,"shoulderR":19}
+1.92 broad and long-haired struggle rib inside sleeve mm {"armL":192,"armR":166} bone inside her mm {"head":96,"elbowL":124,"shoulderL":11,"elbowR":97,"shoulderR":32}
+1.92 broad and long-haired panic rib inside sleeve mm {"armL":189,"armR":168} bone inside her mm {"head":101,"elbowL":121,"elbowR":97,"shoulderR":30,"shoulderL":11}
+1.92 dress endure rib inside sleeve mm {"armL":49,"armR":27} bone inside her mm {"head":91}
+1.92 dress struggle rib inside sleeve mm {"armL":110,"armR":82} bone inside her mm {"head":94,"elbowL":21,"elbowR":6}
+1.92 dress panic rib inside sleeve mm {"armL":109,"armR":75} bone inside her mm {"head":94,"elbowR":6,"elbowL":19}
+ {}
+
