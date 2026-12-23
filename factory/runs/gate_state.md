@@ -1,15 +1,15 @@
 # The gates run on candidate commits (newest first; written on every backup pass)
 
 ## a4d081d5 2026-12-23 13:08:54 +0000 Two suites: a kind judged alone gets the scene's full warm-up; the creative suite says where t
-- not-finished (14): smoke_server test_captivity test_explorers test_fast_travel test_hive_gen test_hive_gen2 test_hollow_aliens test_hollow_body_devices test_hollow_growth test_hollow_holds test_hollow_town_watch test_hollow_ufo test_persistence test_town_safety
+- not-finished (11): smoke_server test_captivity test_explorers test_fast_travel test_hive_gen test_hive_gen2 test_hollow_aliens test_hollow_body_devices test_hollow_growth test_hollow_town_watch test_town_safety
 - rc=1 (2): test_admin_inventory_browser test_hud
-- rc=0 (6): test_creative test_hollow_factory_client test_hollow_route test_hollow_site2 test_hollow_words test_map_creative
+- rc=0 (9): test_creative test_hollow_factory_client test_hollow_holds test_hollow_route test_hollow_site2 test_hollow_ufo test_hollow_words test_map_creative test_persistence
 
 ## 90af7d5a 2026-12-23 12:45:47 +0000 Hollow: the crowd's elbow room no longer moves a held woman out of her place
-- not-finished (2): test_hollow test_hollow_captive_mind
+- not-finished (1): test_hollow_captive_mind
 - rc=124 (2): test_display_stand test_hollow_aliens
 - rc=1 (9): test_admin_inventory_browser test_creative test_creative+777 test_hollow_background test_hollow_growth test_hollow_minds2 test_hollow_tools test_hud test_town_safety
-- rc=0 (43): hivetwin+--self-test test_admin_inventory test_client_state test_collar test_compat test_hive_v1_pin test_hollow_biomech test_hollow_cantor2 test_hollow_capsule_place test_hollow_captive_mind+--no-world test_hollow_chores test_hollow_controls_fuzz test_hollow_creative test_hollow_devices test_hollow_devices_ground test_hollow_economy test_hollow_factory_client test_hollow_framework2 test_hollow_kept test_hollow_kind+--live test_hollow_lines test_hollow_logistics test_hollow_nopreg test_hollow_panel test_hollow_panel_client test_hollow_panel_ground test_hollow_panel_kind test_hollow_people test_hollow_people+--no-browser test_hollow_plan_msg test_hollow_registry test_hollow_safety test_hollow_saves test_hollow_seams test_hollow_shaders test_hollow_standins test_hollow_ufo_client test_hollow_words test_hollow_work_devices test_hollow_work_devices+--unit test_hud+--no-browser test_motion_client test_npc_life
+- rc=0 (44): hivetwin+--self-test test_admin_inventory test_client_state test_collar test_compat test_hive_v1_pin test_hollow test_hollow_biomech test_hollow_cantor2 test_hollow_capsule_place test_hollow_captive_mind+--no-world test_hollow_chores test_hollow_controls_fuzz test_hollow_creative test_hollow_devices test_hollow_devices_ground test_hollow_economy test_hollow_factory_client test_hollow_framework2 test_hollow_kept test_hollow_kind+--live test_hollow_lines test_hollow_logistics test_hollow_nopreg test_hollow_panel test_hollow_panel_client test_hollow_panel_ground test_hollow_panel_kind test_hollow_people test_hollow_people+--no-browser test_hollow_plan_msg test_hollow_registry test_hollow_safety test_hollow_saves test_hollow_seams test_hollow_shaders test_hollow_standins test_hollow_ufo_client test_hollow_words test_hollow_work_devices test_hollow_work_devices+--unit test_hud+--no-browser test_motion_client test_npc_life
 - rc=143 (14): smoke_server test_captivity test_explorers test_fast_travel test_hive_gen test_hive_gen2 test_hollow_body_devices test_hollow_holds test_hollow_route test_hollow_site2 test_hollow_town_watch test_hollow_ufo test_map_creative test_persistence
 
 ## a12c72c6 2026-12-23 12:42:54 +0000 Trial: the living loop (wp30 at 6108e34a) on the preview

@@ -417,3 +417,26 @@ the main hive branch (this one) and can be merged when desired." So: 1. finished
   their birth; their findings are repaired (stage.py: a report counts only as the agent's last act; bootstrap.sh: a carrier's package is the machine's own; recover.sh: carriers of machines 9 to 16; save_edits.sh: whose tree).
 - **hrun** v6: the kernel shares the processor by session, not by nice: hrun now sets the session's weight (coordinator -10, critical path 0 to 1, the rest 2 to 5); lanes heavyC1-3 and browserC1 for the coordinator's checks.
 - `wip/wp28-b2-b2` on GitHub is a mistaken double of an old state of wp28-b2 (the main machine's backup pushed a package that machine 15 has now; the script is corrected): on the list of branches to delete when the owner allows it.
+
+## PAUSED 4 - Dec 23, 13:19 UTC (the owner: "Stop, making sure you can continue with a "continue..."!")
+All sixteen helper machines SAVED between 13:19:54 and 13:20:42; the main machine: plan/cloud/pause_main.sh. The hive branch is still e96b79d3: the push was not finished (runs/RESUME_NOW.md, 1). One "continue..." in the main session resumes everything (plan/RESUME.md).
+| machine | where its packages stopped |
+|---|---|
+| main | kits, kitc, ways0 build; wp10b, wp13, wp18, wp19 fix; halls T, A, B, C; router; handbook (browser) |
+| 1 | inmost PASS; yoke, orrery, murmur repair 3; kitw closed |
+| 2 | lung repair 1; somnarium repair 2; thorn repair 1; mimic build; kitd re-verify 1 |
+| 3 | galvanic repair 2; palate build; bloom repair 2; lexicon re-verify 1; ways3 repair 1 |
+| 4 | stepmill repair 1; vigil repair 2; lavage repair 2; censer repair 3; kitp re-verify 1 |
+| 5 | galley, arbour, carousel, mirrorhands repair 1; ways1, z6 build |
+| 6 | throatway repair 1; spinneret repair 1; lattice build; tally PASS; kitm build |
+| 7 | orchard repair 2; shelfward repair 1; ganglion re-verify 1; mindseye repair 3; ways4 verify |
+| 8 | drover re-verify 1; carillon PASS; ignition repair 1; bellows, consoler repair 2; ways2 re-verify 1 |
+| 9 | wp14r3 repair 1; wp22, wp16 repair 2; d7-shunt waits |
+| 10 | wp25 re-verify 2; wp26 repair 2; wp31r build; d7-hoist waits |
+| 11 | wp21a, wp24 repair 1; wp21b build; d7-reacher waits |
+| 12 | v1img, wp27 repair 1; clip build; d7-stacks waits |
+| 13 | wp30, wp29 build; d7-decanter waits |
+| 14 | nopreg, wp31s verify; integ build; docz PASS; d7-sorter waits |
+| 15 | wp23, wp28 (wp28-b2) build; d7-packer, d7-press wait |
+| 16 | pads verify; v1txt PASS; wp15r3 build; d7-litter waits |
+
