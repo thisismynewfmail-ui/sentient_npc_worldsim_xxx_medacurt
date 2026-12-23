@@ -17,3 +17,4 @@ Started 2026-12-23 ~09:11 UTC. Stubs not landed at the start: EARLY_START mode (
 - [ ] docs page
 - [ ] live=True, acceptance runs
 - [ ] report.md, doc_delta.md, needs.md, builder_report.json
+- shared scratchpad: other builders of this session use /tmp/claude-0/s/157414047693/scratchpad too; my files live only in its d2-vigil/ folder. (09:54 I wrote into the lavage builder's tree/ by mistake: removed my files, KINDS entries and empty .git.)
