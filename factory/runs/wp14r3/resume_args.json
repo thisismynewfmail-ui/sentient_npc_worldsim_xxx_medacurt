@@ -7,7 +7,8 @@
    "notes": true,
    "have": {
     "build": true,
-    "verdict": "FAIL"
+    "verdict": "FAIL",
+    "rounds": []
    },
    "resume": true
   }
