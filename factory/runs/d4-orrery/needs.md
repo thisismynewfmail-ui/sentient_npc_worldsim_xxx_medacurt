@@ -22,13 +22,15 @@
 - Worked around: Orrery.do_flask takes the flask off the rack itself (panel.Done(items=...)), tagged and counted as loot; it becomes redundant with the fix and can go then.
 
 ## The Orrery live leaves the looms emptier (sentient/hollow/alloc.py; owner: the allocator) - a real effect, for the coordinator to decide
-- `tests/test_hollow_ground.py` days, seed 3: with this kind live "somebody at the looms" is 12 of 37 looks (medium harvest) and 10 of 37 (medium archive), 15 wanted; both pass on factory-next c838d9c.
+- `tests/test_hollow_ground.py` days, seed 3: with this kind live "somebody at the looms" is 12 of 37 looks (medium harvest) and 10 of 37 (medium archive), 15 wanted; both pass on factory-next (19 and 16; same at 46b0af4).
 - It is systematic. Ten seeds each, mean loom looks of 37: harvest 16.7 -> 11.6, archive 13.3 -> 9.1. Lowest bank: harvest 0.06 -> 0.09 (both under the 0.6 wanted), archive 0.37 -> 0.27.
   About half a woman lies in an Orrery at any time; likely (not proven) cause: the same rested women, who need recovery afterwards.
 - The base is under the 15-look mark itself on 2 of 10 harvest and 7 of 10 archive seeds, so the margin was thin before.
 - Proposed fix: the allocator's weight of haem against bolts while the bank is full, or the suite's floor with this kind live. Nothing in this package's row was bent for it.
 
-## tests/test_hollow_kind.py + tests/kinds/__init__.py (fp/wp31r d01ac2e): U-E cannot see this kind's haem
+- `test_hollow_ground.py` run whole shows 7 and 0 looks: its `locks` / `chosen` sections leave `devices.KINDS` changed for `days`. `--days` alone gives the true 12 and 10. Fix: put KINDS back.
+
+## tests/test_hollow_kind.py + tests/kinds/__init__.py (now in factory-next): U-E cannot see this kind's haem
 - `Bed.goods` counts trays through `logistics.pipeline`, which leaves out FLUIDS (haem, ichor, gel). This kind's rack is a tray of haem, so the first three units read as nothing: "off by -100.0 %".
   Fix: add `self.tray(res)` for `res in LG.FLUIDS`. With that line the rate is measured.
 - `NOMINAL` holds no perfusion: the bank full of haem gives x 1.15. Fix: hold the haem bank where perfusion is 0.5. With both patches (scratch copy): 0.58 a game hour, exact; DIM x 0.75 and SHED x 0.367 ok.
@@ -45,3 +47,8 @@
   and sees the lock's clue the panel itself writes when opened (no act, no free reached the kind); "each refusal is counted" loses the dynamo's key because devices.REFUSED keeps 500 keys and the run now makes
   over 500. Fix: read PART_WORDS, leave `st.clue` out, clear REFUSED before that check.
 - tests/test_hollow_controls_fuzz.py: S4 calls `economy._fail`, which does not exist (red on the base too); F-8 wants the stand-ins' dials even with `--kinds orrery`.
+
+## Smaller
+- economy.apply_effect / take_loot tag an effect with the player's id in creative mode too (F-6). No alarm and no record on the device follow. Fix: skip `by` when alarm.hidden(H, by).
+- FLUID_FRAG multiplies `uFlow` by the clock: any kind that eases `uFlow` makes the pattern jump, and a broken machine (no frame()) keeps flowing. This kind adds up a phase; its rings change by 5 pixels in
+  half a second when broken, 0 when unpowered, stopped or jammed. Fix: a phase uniform.
