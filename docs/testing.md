@@ -123,6 +123,11 @@ Then check outcomes with `check(condition, "what it proves")` and print a clear 
 results (nobody died, the guard was told, the item moved) over internals. Wrap brain methods to count how
 actions end when you need to find out why something fails (`Brain.step`, `Brain.switch`).
 
+The Hollow's suites with no world share two helpers: `tests/hollowstand.py` (a stand-in session and manager with the
+real `Devices` and logistics and a clock, v1 and v2 hive records - the v2 one from a trimmed plan in `tests/data/` -,
+women held in and out of the world, stand-in kinds, `run` to move the clock) and `tests/hivewalk.py` (walkers over a v2
+hive's plan by nav.py's own moves).
+
 Useful long-run diagnostics to build into a scratch script when something goes wrong:
 
 * **activity mix** - sample `brains[id].current.name` every few seconds; one activity eating half the day

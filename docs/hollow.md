@@ -1649,6 +1649,10 @@ and each device's clocks and reservations (`wt`, `ws`, `res`); the background's 
 `GET /api/hollow/debug`: every hive (doctrine, size, power, reach, alarm, lumen, parts, people, devices and who is in
 them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`, `GET /api/hollow/ufos`.
 
+`PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hive_plans.py SIZE [DOCTRINE] [SEED] [--full] [--out <path>]` draws a v2
+hive's decks as ASCII plans, with a legend: as stamped today (a kind the game has no device for yet is an empty bay) or,
+with `--full`, every planned device by a stand-in. It refuses a path inside any git working tree (exit 2).
+
 ### The device kinds (dev_*.py)
 
 Rates are per game hour and applied in closed form (or sub-steps), so a day-long background step equals a day of
