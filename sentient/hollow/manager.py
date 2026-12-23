@@ -52,6 +52,7 @@ DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than
 RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
                                 # someone in it, a captive loose, an alarm): whatever their deck, they come as v1's do
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
+FREED_ALARM = 0.35                # the hive's alarm when one woman is freed (CONTROLS 3.9; later ones of a mass release: 0.10)
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
 NEAR_EVERY = 1.0
 EVENTS_MAX = 60
@@ -1306,13 +1307,28 @@ class HollowManager:
         return None
 
     # ------------------------------------------------------------------ freed and escaped
-    def on_freed(self, hive, nid, by, dev=None):
-        hive["alarm"] = clamp(hive.get("alarm", 0.0) + 0.35)
-        hive["stats"]["freed"] = hive["stats"].get("freed", 0) + 1
-        self.log("%s was freed from %s." % (self.name_of(nid), (KINDS.get(dev["kind"]).noun if dev else "a pen")), hive["id"])
+    def on_freed(self, hive, nid, by, dev=None, level=FREED_ALARM):
+        """Someone let out of one of the hive's devices (Devices.free_slot_by): the hive's alarm through the one door
+        (alarm.raise_alarm, integration F-5: freed 0.35 - a mass release's later women 0.10 each, CONTROLS 3.7 - one
+        on_alarm("freed") a woman; nothing raised or heard for the player in creative mode, F-6), the count and the log.
+        For the player hidden from the Hollow (creative mode) nothing at all - no level, no count, no line - as holds'
+        own rescue alarm (holds._alarm): she is simply gone from the device."""
         try:
-            from . import alien_mind as AM
-            AM.on_alarm(self, hive, "freed", nid, by)
+            from . import alarm as AL
+            if AL.hidden(self, by):
+                return
+        except Exception:
+            errors.report("the Hollow: the alarm")
+        hive.setdefault("stats", {})["freed"] = hive["stats"].get("freed", 0) + 1
+        k = KINDS.get(dev["kind"]) if dev else None
+        self.log("%s was freed from %s." % (self.name_of(nid), (k.noun if k is not None else "a pen")), hive["id"])
+        pos = None
+        if dev and dev.get("a"):
+            a = dev["a"]
+            pos = (a[0] + 0.5, a[1] + 0.5, a[2] + 0.5)
+        try:
+            from . import alarm as AL
+            AL.raise_alarm(self, hive, "freed", level, by, nid=nid, pos=pos)
         except Exception:
             errors.report("the Hollow: the alarm")
 
@@ -1358,10 +1374,19 @@ class HollowManager:
             errors.report("the Hollow: someone back home")
 
     def free_person(self, n, by, conn=None):
-        """The NPC menu's "free": out of her device, off her tether, the crown prised off - whatever holds her."""
+        """The NPC menu's "free": out of her device, off her tether, the crown prised off - whatever holds her.  A device
+        whose release is a sequence (CONTROLS 3.7: devices.sequence_release - a v2 table's release sequence on her
+        place) is not freed from the menu: the player is told to open its panel (the menu's free carries free_panel,
+        which the browser turns into that panel on her place)."""
         if n.d.get("ahold"):
             hive, dev = self.devices.get(n.d["ahold"].get("dev"))
             slot = n.d["ahold"].get("slot", 0)
+            if dev is not None and by is not None and by == getattr(self.s.player, "id", None):
+                from .devices import sequence_release
+                if sequence_release(dev.get("kind")):
+                    if conn is not None:
+                        self.s.send(conn, {"t": "notify", "kind": "info", "text": "Open her device's panel to free her."})
+                    return
             if dev is not None:
                 self.devices.free_slot_by(hive, dev, slot, by, conn)
             else:
@@ -2298,12 +2323,24 @@ class HollowManager:
             except Exception:
                 pass
         out["events"] = self.events[-20:]
+        # the safety layer's counters: a player's verb refused by the guard (devices.REFUSED, by kind and reason) and an
+        # act the panel's monitor undid (panel.MONOTONE, CONTROLS 3.10 - any count is a kind's bug)
+        try:
+            from . import devices as DV
+            out["refused"] = {"total": int(sum(DV.REFUSED.values())),
+                              "by": {"%s %s: %s" % k: v for k, v in sorted(DV.REFUSED.items())[:40]}}
+            out["monotone"] = {"total": int(sum(DV.MONOTONE.values())),
+                               "by": {"%s %s" % k: v for k, v in sorted(DV.MONOTONE.items())[:40]}}
+        except Exception:
+            errors.report("the Hollow: the debug counters")
         return out
 
     # ------------------------------------------------------------------ messages
+    PANEL_MESSAGES = ("hdev_open", "hdev_focus", "hdev_act", "hdev_cfg", "hdev_preset", "hdev_find", "hdev_close")
+
     def on_message(self, conn, msg):
         t = msg.get("t")
-        if t in ("hdev_open", "hdev_act", "hdev_cfg", "hdev_close"):
+        if t in self.PANEL_MESSAGES:
             return self.devices.on_message(conn, msg)
         if t == "hollow_admin":
             self.admin(conn, msg)

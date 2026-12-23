@@ -512,9 +512,10 @@ def sec_release():
         rec = H.s.npcs.records["r2"]
         check(("loom", "r2", False, "freed") in calls and loom["prog"][0] == 0.0, "... the loom's leftovers ran (%s)" % calls)
         check(not rec.get("crown") and len(H.s.player.inv.slots) == inv0 + 1 and H.s.player.inv.slots[-1].get("k") == "thrall_crown"
-              and "crown" in ((rec.get("hollow_scar") or {}).get("kinds") or ()),
-              "... and the crown is prised off as in the world: the inert crown in the player's pack, its scar in her record (%s)"
-              % (rec.get("crown"),))
+              and "crown" not in ((rec.get("hollow_scar") or {}).get("kinds") or ()),
+              "... and the crown comes off with her release as in the world, quietly (holds 'released': no prise): the inert "
+              "crown in the player's pack, no crown's scar in her record (%s, scar kinds %s)"
+              % (rec.get("crown"), (rec.get("hollow_scar") or {}).get("kinds")))
         # out of the world: released (the device gone) from the Echo Cistern - its session cleared
         c = a_woman(H, "r3", 13)
         out_of_world(H, hive, echo, c)
@@ -576,13 +577,33 @@ def sec_pens():
 HARM = ("start", "restart", "resume", "unjam", "increase", "more", "faster", "harder", "tighten", "intensify", "pulse",
         "punish", "draw", "drain", "on", "go", "", "FREE", "free ", " halt", "Halt", "jam\n", "__proto__", "constructor",
         "toString", None, 7, 0.5, True, ["free"], {"a": "free"})
+# junk an offered verb's argument and phase can carry (CONTROLS 3.3 steps 4 and 5; panel v2): numbers, NaN, infinities,
+# strings, booleans as numbers, lists, dicts, nesting - and phases that are no phase, or the wrong one for the verb
+JUNK_ARGS = (0, 1, -1, 2.5, float("nan"), float("inf"), -float("inf"), "x", "", "0", True, False, [], [0], [1, 2],
+             {"a": 1}, [[0]], 10 ** 12, -(10 ** 12), "\u0000", ["dial", float("nan")])
+JUNK_PH = ("", "TAP", "hold", "upp", None, 0, 1, True, [], {"ph": "tap"}, "down", "up", "cancel")
+
+
+def _v2_offers(H, conn):
+    """What the panel v2 offers a browser now: the (verb, place) keys of its Offer (devices.offers: panel.Offer)."""
+    off = H.devices.offers.get(id(conn))
+    try:
+        return set(off[1])
+    except Exception:
+        return set()
+
+
+def _tabs_of(panel):
+    return [t.get("id") for t in (panel or {}).get("tabs") or () if isinstance(t, dict)]
 
 
 @guarded
 def sec_verbs():
     from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
     from sentient.core import errors
-    print("-- the verb guard: only a declared player's verb the panel offered reaches the kind")
+    print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
+          "reaches the kind")
     classes = set(D.VERB_CLASSES) | {D.HIVE_VERB}
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
@@ -592,6 +613,8 @@ def sec_verbs():
           and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
           "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
           "the dynamo's unjam the hive's own, nothing on the fixtures")
+    # the v2 tables the guard reads: every v1 kind through the legacy adapter (CONTROLS 2.16) - its classes are wave 0's,
+    # the framework's free on every holding kind, nothing invented
     H = fake_h()
     hive = a_hive(H)
     kinds = sorted(D.KINDS)
@@ -605,6 +628,14 @@ def sec_verbs():
                 dev["occ"][s_] = nid                # (beyond sight: the panel shows her from the index)
         devs[kd] = dev
     H.devices.index_hive(hive)
+    v2 = {}
+    for kd in kinds:
+        k, C = P.kind_of(devs[kd], H, hive)
+        v2[kd] = {v: c for v, c in C.classes.items() if c in D.VERB_CLASSES}
+    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds)
+          and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
+          "every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind "
+          "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
     offered_any = {}
     for kd in kinds:
         acts = D.KINDS[kd].actions(H, hive, devs[kd], "p") or []
@@ -619,7 +650,12 @@ def sec_verbs():
             reached.append((_kd, a_, slot_))
             return _f(_k, H_, hive_, dev_, a_, slot_, by_, conn_)
         k.act = spy
-    H.devices.free_slot_by = lambda hive_, dev_, slot_, by_, conn_=None: freed.append((dev_["kind"], slot_)) or True
+    real_free = H.devices.free_slot_by
+
+    def fake_free(hive_, dev_, slot_, by_, conn_=None, level=None):
+        freed.append((dev_["kind"], slot_))
+        return True
+    H.devices.free_slot_by = fake_free
     sent = H.s.sent
     try:
         declared = {v for kd in kinds for v in decl[kd]}
@@ -628,8 +664,8 @@ def sec_verbs():
             k, dev = D.KINDS[kd], devs[kd]
             a = dev["a"]
             H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] - 2.0]
-            safe = sorted(v for v, c in decl[kd].items() if c in D.VERB_CLASSES)
-            places = list(range(-1, dev["slots"] + 2)) + [None]
+            safe = sorted(v2[kd])
+            places = list(range(-1, dev["slots"] + 2)) + [None, "0", 0.5, True]
             st0, occ0, n0 = copy.deepcopy(dev["st"]), list(dev["occ"]), len(reached)
             # never opened: nothing offered to this browser
             for verb in safe:
@@ -638,51 +674,81 @@ def sec_verbs():
                     tries += 1
             H.devices.on_message("c-" + kd, {"t": "hdev_open", "pos": a})
             panel = [m for c, m in sent if c == "c-" + kd and m.get("t") == "hdev_open"][-1]
-            offered = {(x["a"], D.verb_slot(x.get("slot"))) for x in panel["actions"] if x.get("enabled", True) is not False}
-            # undeclared: harmful words, junk, other kinds' verbs, the hive's own
-            for verb in list(HARM) + sorted(declared - set(safe)):
-                for sl in places:
-                    H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                    tries += 1
-            # declared, but not offered here: another place's, from another browser
-            for verb in safe:
-                for sl in places:
-                    if (verb, D.verb_slot(sl)) not in offered:
+            check(panel.get("pv") == 2 and isinstance(panel.get("sig"), str) and "actions" not in panel,
+                  "%s: the panel it sends is v2 (pv 2, a sig, no v1 actions list)" % kd)
+            for tab in _tabs_of(panel) + [None]:
+                if tab is not None:
+                    H.devices.on_message("c-" + kd, {"t": "hdev_focus", "pos": a, "slot": 0, "tab": tab})
+                offered = _v2_offers(H, "c-" + kd)
+                # undeclared: harmful words, junk, other kinds' verbs, the hive's own
+                for verb in list(HARM) + sorted(declared - set(safe)):
+                    for sl in places:
                         H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
                         tries += 1
-                    H.devices.on_message("other-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
-                    tries += 1
+                # declared, but not offered in this view: another place's, another tab's, from another browser
+                for verb in safe:
+                    for sl in places:
+                        if (verb, D.verb_slot(sl)) not in offered or isinstance(sl, (str, float)) or sl is True:
+                            H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                            tries += 1
+                        H.devices.on_message("other-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                        tries += 1
+                # offered, with an argument or a phase that does not fit (steps 4 and 5): never reaches it
+                for (verb, pl) in sorted(offered, key=str):
+                    for junk in JUNK_ARGS:
+                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "arg": junk})
+                        tries += 1
+                    for ph in JUNK_PH:
+                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "ph": ph})
+                        tries += 1
             hits = [r for r in reached[n0:] if r[0] == kd]
             check(not hits and not [f for f in freed if f[0] == kd] and dev["st"] == st0 and dev["occ"] == occ0,
-                  "%s: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered %s)"
-                  % (kd, sorted(offered)))
+                  "%s: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed"
+                  % kd)
         print("     %d verbs sent that should reach nothing" % tries)
         check(not reached and not freed, "... in all: act() reached %d times, free %d times" % (len(reached), len(freed)))
-        # what was offered works: the frame's halt, the dynamo's jam, free - and offered no more once used
+        check(tries >= 2622, "at least as many junk verbs as wave 0's suite sent (2622): %d" % tries)
+        # what was offered works: the frame's halt and the dynamo's jam on their Tamper tab (device-level: slot None),
+        # free on the Held tab for the focused place - and offered no more once used
         fr, dy = devs["frame"], devs["dynamo"]
         H.s.player.pos = [fr["a"][0] + 0.5, fr["a"][1] + 0.5, fr["a"][2] - 2.0]
-        H.devices.on_message("c-frame", {"t": "hdev_open", "pos": fr["a"]})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": 0})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": 0})
-        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
-        check(reached == [("frame", "halt", 0)] and fr["st"]["on"] is False and freed == [("frame", 0)],
-              "the frame's offered halt reaches it once (halted, it is offered no more) and free frees (%s / %s)" % (reached, freed))
+        H.devices.on_message("c-frame", {"t": "hdev_open", "pos": fr["a"], "tab": "tamper"})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": None, "rid": 1})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": None, "rid": 2})
+        res = {m.get("rid"): m for c, m in sent if c == "c-frame" and m.get("t") == "hdev_result"}
+        H.devices.on_message("c-frame", {"t": "hdev_focus", "pos": fr["a"], "slot": 0, "tab": "held"})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0, "rid": 3})
+        check(reached == [("frame", "halt", None)] and fr["st"]["on"] is False and freed == [("frame", 0)]
+              and (res.get(1) or {}).get("ok") is True and (res.get(2) or {}).get("code") == "stale",
+              "the frame's offered halt reaches it once (halted, it is offered no more: stale) and free frees (%s / %s)"
+              % (reached, freed))
         H.devices.on_message("c-frame", {"t": "hdev_close", "pos": fr["a"]})
         H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
         check(freed == [("frame", 0)], "closed, the panel offers nothing: free refused (%s)" % freed)
         H.s.player.pos = [dy["a"][0] + 0.5, dy["a"][1] + 0.5, dy["a"][2] - 2.0]
-        H.devices.on_message("c-dyn", {"t": "hdev_open", "pos": dy["a"]})
-        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "jam", "slot": 0})
+        H.devices.on_message("c-dyn", {"t": "hdev_open", "pos": dy["a"], "tab": "tamper"})
+        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "jam", "slot": None})
+        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "unjam", "slot": None})
         H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "unjam", "slot": 0})
-        check(reached[-1] == ("dynamo", "jam", 0) and dy["st"]["jam"] is True and ("dynamo", "unjam", 0) not in reached,
+        check(reached[-1] == ("dynamo", "jam", None) and dy["st"]["jam"] is True
+              and not [r for r in reached if r[1] == "unjam"],
               "the dynamo's jam reaches it; its unjam (the hive's own) never does, even from an open panel")
         key = ("dynamo", "unjam", "not a declared player's verb")
         nk = ("hollow-verb", "dynamo", "not a declared player's verb")
         check(D.REFUSED.get(key, 0) >= 2 and errors._notes.get(nk, 0) >= 2 and not errors.note(nk, "again"),
               "each refusal is counted (%s: %d) and logged once - one line for each kind and reason" % (key, D.REFUSED.get(key, 0)))
+        # wave 0's first three steps, kept as devices.verb_refusal on the v2 offers
+        conn = "c-dyn"
+        check(H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "unjam", None) == "not a declared player's verb"
+              and H.devices.verb_refusal("nobody", dy, D.KINDS["dynamo"], "free", 0) == "no panel of this device open"
+              and H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "free", 2) == "not offered"
+              and H.devices.verb_refusal(conn, dy, D.KINDS["dynamo"], "jam", None) in (None, "not offered"),
+              "devices.verb_refusal keeps the guard's first three steps on the v2 offers")
     finally:
+        H.devices.free_slot_by = real_free
         for kd in kinds:
             D.KINDS[kd].__dict__.pop("act", None)
+
 
 
 # ====================================================================== the body-part filter
@@ -999,19 +1065,20 @@ def sec_acts():
         H.s.npcs.index["g-other"] = {"id": "g-other", "name": "Ada", "alive": True, "med": {}, "sex": "f", "age": 30.0}
         H.s.npcs._write({"id": "g-other", "name": "Ada", "sex": "f", "age": 30.0})
         H.s.player.pos = [0.5, 60.5, -2.0]
-        H.devices.on_message("c1", {"t": "hdev_open", "pos": dev["a"]})
-        panel = [m for c, m in H.s.sent if c == "c1" and m.get("t") == "hdev_open"][-1]
-        offered = sorted((x["a"], x.get("slot"), x.get("enabled")) for x in panel["actions"])
+        H.devices.on_message("c1", {"t": "hdev_open", "pos": dev["a"], "tab": "tamper"})
+        offered = sorted(_v2_offers(H, "c1"), key=str)
         b = n.body
         b0 = b.blood
         H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": 0})       # vent offered device-level only
-        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": None})   # rinse offered (disabled) at 0
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": None})   # rinse disabled: not offered
         H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": 0})
         H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "restart", "slot": None})
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "look", "slot": None})    # info: a value, never a verb
         refused = list(Sly.seen)
-        check(not refused and ("vent", None, True) in offered and not any(x[0] in ("restart", "draw_more", "turn_on") for x in offered),
-              "a device-level offer authorises no slot's verb, nor a slot's offer the device-level one; a disabled one nothing; the "
-              "demoted verbs are never offered (offered %s, reached %s)" % (offered, refused))
+        check(not refused and ("vent", None) in offered and not any(x[0] in ("restart", "draw_more", "turn_on", "look", "rinse")
+                                                                   for x in offered),
+              "a device-level offer authorises no slot's verb; a disabled one nothing; an info verb is a value, never offered "
+              "(panel v2); the demoted verbs are never offered (offered %s, reached %s)" % (offered, refused))
         H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": None})
         st = dev["st"]
         check(Sly.seen == [("vent", None)], "the device-level verb reaches the kind as a device-level one (slot None) (%s)" % Sly.seen)
@@ -1026,19 +1093,15 @@ def sec_acts():
               and "st.vent_t" not in put and "st.temp_ok" not in put
               and errors._notes.get(("hollow-verb-harsh", "rogue_sly", "vent"), 0) >= 1,
               "... each counted and said once (%s)" % sorted(put))
-        st0 = dict(dev["st"])
-        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "look", "slot": None})
-        check(Sly.seen[-1] == ("look", None) and dev["st"] == st0 and ("rogue_sly", "act:look", "st") in G,
-              "an info verb changes nothing in the device: what its act changed is put back (%s)" % dev["st"])
-        # the real verbs still do what they say: the frame's halt, the dynamo's jam
+        # the real verbs still do what they say: the frame's halt, the dynamo's jam (their Tamper tab, device-level)
         H2 = fake_h()
         hv = a_hive(H2)
         fr = a_device(H2, hv, "frame", 1, a=(0, 60, 0))
         dy = a_device(H2, hv, "dynamo", 2, slots=3, a=(12, 60, 0))
         for dv in (fr, dy):
             H2.s.player.pos = [dv["a"][0] + 0.5, 60.5, -2.0]
-            H2.devices.on_message("c2", {"t": "hdev_open", "pos": dv["a"]})
-            H2.devices.on_message("c2", {"t": "hdev_act", "pos": dv["a"], "a": "halt" if dv is fr else "jam", "slot": 0})
+            H2.devices.on_message("c2", {"t": "hdev_open", "pos": dv["a"], "tab": "tamper"})
+            H2.devices.on_message("c2", {"t": "hdev_act", "pos": dv["a"], "a": "halt" if dv is fr else "jam", "slot": None})
         check(fr["st"]["on"] is False and fr["st"]["flow"] == 0.0 and dy["st"]["jam"] is True and dy["st"]["spin"] == 0.0
               and not any(k_ in ("frame", "dynamo") for (k_, h_, w_) in G),
               "the frame's halt and the dynamo's jam still stop them, nothing put back (frame %s, dynamo %s)" % (fr["st"], dy["st"]))
@@ -1062,7 +1125,8 @@ def sec_reopen():
 
     def acted(conn):
         fr["st"]["on"] = True
-        H.devices.on_message(conn, {"t": "hdev_act", "pos": a, "a": "halt", "slot": 0})
+        H.devices.on_message(conn, {"t": "hdev_focus", "pos": a, "slot": 0, "tab": "tamper"})
+        H.devices.on_message(conn, {"t": "hdev_act", "pos": a, "a": "halt", "slot": None})
         return fr["st"]["on"] is False
     at(5.0)
     H.devices.on_message("old", {"t": "hdev_open", "pos": a})
@@ -1077,13 +1141,15 @@ def sec_reopen():
     ok_re = acted("new")
     check(ok0 and any(m.get("text") == "Step closer to it." for m in plain) and ok_plain,
           "opening a panel needs 7 m: from 8 m it is refused, and nothing in it is taken")
-    check(re and re[-1].get("refresh") and ok_re, "a reopen from 8 m is taken (a refresh of what it shows) and its actions offered again")
+    check(re and re[-1].get("refresh") and re[-1].get("pv") == 2 and ok_re,
+          "a reopen from 8 m is taken (a refresh of what it shows: panel v2) and its verbs offered again")
     at(10.0)
     n1 = len(sent)
     H.devices.on_message("far", {"t": "hdev_open", "pos": a, "reopen": True})
     far = [m for c, m in sent[n1:] if c == "far"]
     check(far == [{"t": "hdev_close", "pos": list(a)}] and not acted("far"),
           "past 9 m a reopen is answered hdev_close (the browser closes it) and nothing is offered (%s)" % far)
+
 
 
 # ====================================================================== failing: no working device takes her till she is clear
@@ -1333,13 +1399,46 @@ def floor_fuzz(s, H, hive):
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
     kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
-    mgr = s.npcs
-    deaths, breaches, touched, ran, asked = [], [], [], 0, 0
+    deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}
+    # the floor's let-outs counted as they are said (H.log), not read back from H.events: that list keeps only the last
+    # manager.EVENTS_MAX happenings, so once it is full a slice from an earlier length is empty (the session clock's own
+    # lines - a session long over, set down beside her device - fill it within the first scale's runs)
+    said = []
+    real_log = H.log
+
+    def log(text, *a, **kw):
+        said.append(str(text))
+        return real_log(text, *a, **kw)
+    H.log = log
+    try:
+        _floor_runs(s, H, hive, kinds, rng, intimate, deaths, breaches, touched, eased, let_out, said)
+    finally:
+        H.__dict__.pop("log", None)
+    ran, asked = let_out.pop("_ran", 0), let_out.pop("_asked", 0)
+    print("     %d held updates over %d runs in %.1f s; let go to recovery: %s; eased: %s"
+          % (ran, 2 * len(PROFILES), time.time() - t0, let_out, {k: sorted(v) for k, v in eased.items()}))
+    check(not deaths and not any(k[0] == "hollow-death-in-device" for k in errors._notes if isinstance(k, tuple)),
+          "no death in a device, ever - every kind, every body, game days at 40x and 200x (%s)" % deaths[:5])
+    check(not breaches, "held in a working device, no vital ever past its hard mark: she was let go first (%s)" % breaches[:6])
+    check(let_out.get("normal", 0) == 0 and "normal" not in eased,
+          "from a normal body the floor never triggers, in any kind (let go %d, eased in %s)" % (let_out.get("normal", 0), sorted(eased.get("normal", ()))))
+    check(let_out.get("anaemic", 0) >= 2 and let_out.get("dehydrated", 0) >= 2 and let_out.get("all at once", 0) >= 4,
+          "from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery (%s)" % let_out)
+    check(len(eased.get("pale", ())) >= 4 and {"loom", "dynamo"} <= eased.get("parched", set())
+          and let_out.get("pale", 0) == 0 and let_out.get("parched", 0) == 0 and asked >= 4,
+          "past a soft mark only: the procedure eased (pale: %s; parched: %s), the hive asked (%d orders), and nobody let go"
+          % (sorted(eased.get("pale", ())), sorted(eased.get("parched", ())), asked))
+    check(not touched, "no intimate part ever touched - pain or a sensation - in any kind (%s)" % touched[:5])
+
+
+def _floor_runs(s, H, hive, kinds, rng, intimate, deaths, breaches, touched, eased, let_out, said):
+    from sentient.hollow import devices as D
+    ran = asked = 0
     for scale, hours in ((40.0, 48.0), (200.0, 72.0)):
         for prof, pr in PROFILES.items():
-            ev0 = len(H.events)
+            ev0 = len(said)
             women = []
             for kd in kinds:
                 dev = _free_device(s, H, hive, kd)
@@ -1390,25 +1489,12 @@ def floor_fuzz(s, H, hive):
                     touched.append((prof, kd))
                 if n.d.get("ahold"):
                     H.devices.release(n, "admin")
-            let_out[prof] = let_out.get(prof, 0) + len([e for e in H.events[ev0:] if "was failing" in e.get("text", "")])
+            let_out[prof] = let_out.get(prof, 0) + len([t for t in said[ev0:] if "was failing" in t])
             mine = {n.id for _, n, _ in women}
             asked += len([o for o in hive.get("orders") or () if o.get("id") in mine and o.get("why") == "failing"])
             hive["orders"] = [o for o in hive.get("orders") or () if o.get("id") not in mine]
             s.clock.scale = 1.0
-    print("     %d held updates over %d runs in %.1f s; let go to recovery: %s; eased: %s"
-          % (ran, 2 * len(PROFILES), time.time() - t0, let_out, {k: sorted(v) for k, v in eased.items()}))
-    check(not deaths and not any(k[0] == "hollow-death-in-device" for k in errors._notes if isinstance(k, tuple)),
-          "no death in a device, ever - every kind, every body, game days at 40x and 200x (%s)" % deaths[:5])
-    check(not breaches, "held in a working device, no vital ever past its hard mark: she was let go first (%s)" % breaches[:6])
-    check(let_out.get("normal", 0) == 0 and "normal" not in eased,
-          "from a normal body the floor never triggers, in any kind (let go %d, eased in %s)" % (let_out.get("normal", 0), sorted(eased.get("normal", ()))))
-    check(let_out.get("anaemic", 0) >= 2 and let_out.get("dehydrated", 0) >= 2 and let_out.get("all at once", 0) >= 4,
-          "from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery (%s)" % let_out)
-    check(len(eased.get("pale", ())) >= 4 and {"loom", "dynamo"} <= eased.get("parched", set())
-          and let_out.get("pale", 0) == 0 and let_out.get("parched", 0) == 0 and asked >= 4,
-          "past a soft mark only: the procedure eased (pale: %s; parched: %s), the hive asked (%d orders), and nobody let go"
-          % (sorted(eased.get("pale", ())), sorted(eased.get("parched", ())), asked))
-    check(not touched, "no intimate part ever touched - pain or a sensation - in any kind (%s)" % touched[:5])
+    let_out["_ran"], let_out["_asked"] = ran, asked
 
 
 def fed_workers(s, H, hive):

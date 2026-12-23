@@ -89,6 +89,19 @@ def clean_presets(v):
     return out
 
 
+def clean_hdev_presets(v):
+    """The player's own presets for the Hollow's device panels from player.json: {kind: {name: cfg}} through the panel
+    engine's own cleaning (hollow/panel.py clean_hdev_presets: unknown kinds and built-in names dropped, at most 8 a kind
+    and 64 in all, each cfg cleaned by its kind's fields).  Anything that cannot be cleaned reads as none."""
+    if not isinstance(v, dict) or not v:
+        return {}
+    try:
+        from ..hollow import panel
+        return panel.clean_hdev_presets(v)
+    except Exception:
+        return {}
+
+
 class Player:
     def __init__(self, pid="player", name="Wanderer"):
         self.id = pid
@@ -142,6 +155,7 @@ class Player:
         self.bookmarks = []       # the map's address book: the places bookmarked, newest first (clean_bookmarks; sim/travel.py)
         self.flying = False       # flying in creative mode (a double-press of Space in the browser); never saved
         self.display_presets = {}  # the player's own NPC Display Stand presets: {name: cfg} (sim/display.py; at most 12)
+        self.hdev_presets = {}     # the player's own presets for the Hollow's device panels: {kind: {name: cfg}} (hollow/panel.py)
         self.granted_stand = False  # an older save was just given its Display Stand: the session says so on join; never saved
 
     def starter_kit(self, culture, rng):
@@ -258,7 +272,8 @@ class Player:
                 "waypoint": self.waypoint, "visited": sorted(self.visited) if self.visited is not None else None,
                 "discovered": sorted(self.discovered) if self.discovered is not None else None,
                 "found_sites": sorted(self.found_sites) if self.found_sites is not None else None,
-                "map_view": self.map_view, "marker": self.marker, "bookmarks": self.bookmarks, "display_presets": self.display_presets}
+                "map_view": self.map_view, "marker": self.marker, "bookmarks": self.bookmarks, "display_presets": self.display_presets,
+                "hdev_presets": self.hdev_presets}
 
     @classmethod
     def from_json(cls, d):
@@ -285,6 +300,7 @@ class Player:
         p.marker = clean_marker(d.get("marker"))
         p.bookmarks = clean_bookmarks(d.get("bookmarks"))      # (an older save has none: an empty address book)
         p.display_presets = clean_presets(d.get("display_presets"))
+        p.hdev_presets = clean_hdev_presets(d.get("hdev_presets"))   # (an older save has none: no presets of its own)
         for s in SKILLS:
             p.skills.setdefault(s, 0.15)     # skills added since the save was made
         if getattr(p, "kit", 1) < 2:
