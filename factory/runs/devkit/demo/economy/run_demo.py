@@ -1,7 +1,7 @@
-"""Runs the demo kind of 03_economy.md (demo_kind.py: the Reed Bench) against the real modules, in the stand-in hive of
+"""Runs the demo kind of 03_economy.md (dev_demo.py: the Reed Bench) against the real modules, in the stand-in hive of
 tests/hollowstand.py.  Reads the tree at $HOLLOW_TREE (the integration preview by default) and writes nothing in it.
 
-    PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py [flows|bg|equal|watched|starve|power|sabotage|loot|chores|cantor|twin]
+    PYTHONDONTWRITEBYTECODE=1 python3 -B run_demo.py [flows|bg|equal|watched|starve|power|sabotage|loot|chores|cantor|twin|own|runner]
 
 No argument: every section (about 5 s of CPU, 20-30 s on a loaded machine).  Exit code 1 when a check fails.
 """
@@ -22,7 +22,7 @@ import hollowstand as HS                                    # noqa: E402  (tests
 import hivetwin as TWIN                                     # noqa: E402
 import test_hollow_background as TB                         # noqa: E402  (its measures: Frozen, snap, worst, run_eq)
 import test_hollow_economy as TE                            # noqa: E402  (its stand-in producers: sx_stair, sx_yoke ...)
-from demo_kind import ROW, Demo, reeds                      # noqa: E402
+from dev_demo import ROW, Demo, reeds                      # noqa: E402
 from sentient.hollow import alloc as A, background as BG, beat2, cantor as CANTOR, devices as D  # noqa: E402
 from sentient.hollow import economy as ECO, kindspec as K, logistics as LG  # noqa: E402
 from sentient.hollow.dev_basic import from_spec             # noqa: E402
@@ -31,10 +31,13 @@ GH, DAY = ECO.GAME_HOUR, ECO.GAME_DAY
 FAILS = []
 
 
-def borrowed(name, path, branch="fp/wp23"):
-    """A module the tree has not got yet, read out of the branch that holds it (nothing is written); None: nowhere."""
+def borrowed(name, path, branch="fp/wp23", need=None):
+    """A module the tree has not got yet (or not with `need` in it), read out of the branch that holds it (nothing is
+    written); None: nowhere."""
     try:
-        return importlib.import_module(name)
+        m = importlib.import_module(name)
+        if need is None or hasattr(m, need):
+            return m
     except ImportError:
         pass
     r = subprocess.run(["git", "-C", TREE, "show", "%s:%s" % (branch, path)], capture_output=True, text=True)
@@ -498,7 +501,29 @@ def twin():
           % (worse[:3] or "0 differences", H.s.npcs.index[dev["occ"][0]]["med"]["strain"], a[0], b[0]))
 
 
-SECTIONS = (flows, bg, equal, watched, starve, power, sabotage, loot, chores, cantor, twin)
+# ====================================================================== 9. the kind's own checks, on the runner's library
+def own():
+    print("== own: kinds_demo.py (a kind's tests/kinds/<key>.py) on the runner's library")
+    lib = borrowed("kinds", "tests/kinds/__init__.py", "fp/wp31r", need="Ctx")
+    if lib is None:
+        return print("  skipped: no tests/kinds/__init__.py with beds in this tree nor in fp/wp31r")
+    import kinds_demo
+    for ok, what in kinds_demo.checks(lib.Ctx("demo", seed=1)):
+        check(ok, what)
+
+
+def runner():
+    """The per-kind runner's checks that judge the economy side: tests/test_hollow_kind.py --kind demo --only U1,U2,..."""
+    print("== runner: test_hollow_kind.py's checks of the row and the class")
+    if borrowed("kinds", "tests/kinds/__init__.py", "fp/wp31r", need="Ctx") is None:
+        return print("  skipped: no runner in this tree nor in fp/wp31r")
+    T = borrowed("test_hollow_kind", "tests/test_hollow_kind.py", "fp/wp31r")
+    r = T.run_kind("demo", only=("U1", "U2", "U3", "U5", "U8", "U9"))
+    check(not [x for x in r.out if x[0] == "FAIL"], "%d of the runner's lines ok, %d failed, %d skipped" % tuple(
+        sum(1 for x in r.out if x[0] == s) for s in ("ok", "FAIL", "skip")))
+
+
+SECTIONS = (flows, bg, equal, watched, starve, power, sabotage, loot, chores, cantor, twin, own, runner)
 
 
 def main():
