@@ -492,6 +492,24 @@ out.live = G(() => {
   });
   r.front = { maxFront: +fr.toFixed(2), peak: +fi.toFixed(2), maxInnerStep: +maxInner.toFixed(3), maxIStep: +maxI.toFixed(3) };
   D.sig.beat = 0; D.sig.breath = 0;
+  // a machine's wave through its deck: out from its place at its speed, on that deck alone, its strength within the light
+  // rule, gone at the deck's far corner; a second one lets the first fade; a kind's own call gives the place in its own frame
+  {
+    const P = net.P, cx = (P.ext[0] + P.ext[2]) / 2, cz = (P.ext[1] + P.ext[3]) / 2, y2 = P.decks.find((q) => q.id === 2).y0 + 2, dv = net.coreDv[2], W = r.wave = {};
+    let pk = dv.uWaveI, step = 0, top = 0, others = 0;
+    const watch = () => { step = Math.max(step, Math.abs(dv.uWaveI - pk)); pk = dv.uWaveI; top = Math.max(top, pk); for (const d of [1, 3]) others = Math.max(others, net.coreDv[d].uWaveI); };
+    W.none = [C.wave(2, P.ext[0] - 60, y2, cz), C.wave(2, NaN, y2, cz), C.wave(2, cx, undefined, cz)];
+    W.took = C.wave(null, cx, y2, cz, 4);
+    frames(45, 1 / 30, watch);
+    W.after15 = +dv.uWave.w.toFixed(2); W.at = [dv.uWave.x, dv.uWave.y, dv.uWave.z].map((v, i) => +(v - [cx, y2, cz][i]).toFixed(3)); W.k = +dv.uWaveI.toFixed(2);
+    const dev = { ox: cx + 5, oy: y2, oz: cz, cos: 0, sin: 1 };                       // (a machine turned a quarter: its x is the world's -z)
+    W.kind = D.wave(dev, [2, 0.5, 0], 99);
+    frames(3, 1 / 30, watch); W.fading = +dv.uWaveI.toFixed(2);
+    frames(30, 1 / 30, watch); W.at2 = [dv.uWave.x - cx, dv.uWave.y - y2, dv.uWave.z - cz].map((v) => +v.toFixed(2)); W.fast = +dv.uWave.w.toFixed(2);
+    frames(30 * 60, 1 / 30, watch);
+    W.end = [+dv.uWave.w.toFixed(1), dv.uWaveI]; W.step = +step.toFixed(3); W.top = +top.toFixed(2); W.others = others;
+    W.badly = [D.wave(dev, null), D.wave(dev, ['x', 0, 0])];
+  }
   // the shared grade and the cheap level: only through the steppers (0.05 a frame)
   const U = D.U;
   let maxS = 0, pS = U.uSheen.value, minS = 1;
@@ -849,6 +867,13 @@ def judge(res):
         fr = lv["front"]
         check(fr["peak"] > 0.5 and fr["maxFront"] > 1 and fr["maxInnerStep"] <= 0.2 + 1e-6 and fr["maxIStep"] <= 0.05 + 1e-6,
               "a beat sends a front out along the veins; its strength and the veins' within the light rule (%s)" % fr)
+        wv = lv["wave"]
+        check(wv["took"] is True and wv["none"] == [False] * 3 and wv["at"] == [0, 0, 0] and 5.6 <= wv["after15"] <= 6.1 and wv["k"] == 1 and wv["others"] == 0,
+              "a machine's wave runs out through its deck's veins from where it stands, on that deck alone (%s)" % {k: wv[k] for k in ("took", "none", "at", "after15", "k", "others")})
+        check(wv["kind"] is True and 0.3 <= wv["fading"] <= 0.5 and wv["at2"] == [5, 0.5, -2] and 4 <= wv["fast"] <= 5.1 and wv["badly"] == [False, False],
+              "... a kind sends one from a place of its own frame; the last fades first, none is faster than an eye can follow (%s)"
+              % {k: wv[k] for k in ("kind", "fading", "at2", "fast", "badly")})
+        check(wv["end"] == [-1000, 0] and wv["step"] <= 0.2001 and wv["top"] == 1, "... and is gone at the deck's far end, never moved by more than 0.2 a frame (%s)" % {k: wv[k] for k in ("end", "step", "top")})
         check(lv["sheenLow"]["min"] == 0 and lv["sheenBack"] == 1 and lv["maxSheenStep"] <= 0.05 + 1e-6,
               "the cheap level while frames stay slow and back after, only through stepSheen (%s, %s, max %s)" % (lv["sheenLow"], lv["sheenBack"], lv["maxSheenStep"]))
         check(lv["tone"] == 0.4, "the factory's grade kept through stepTone (a poisoned value repaired: %s)" % lv["tone"])

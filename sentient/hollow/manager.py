@@ -482,15 +482,16 @@ class HollowManager:
         from . import background as BG
         from . import holds as HOLDS
         mgr, now = self.s.npcs, self.now()
-        tk = rec.get("taken") if isinstance(rec.get("taken"), dict) else (sm.get("taken") or {})
+        tk = next((t for t in (rec.get("taken"), sm.get("taken")) if isinstance(t, dict)), {})
         hive = self.hives.get(tk.get("hive")) or next((h for h in self.hives.values() if nid in (h.get("captives") or ())), None)
         bp = _resumed(bp, now, (rec.get("ahold"), rec.get("display"), rec.get("placed"), tk))
         due = bp.get("due") if isinstance(bp, dict) else None
-        if rec.get("ahold"):
-            self.devices.release_record(nid, "bound")
+        self.devices.release_record(nid, "bound")   # (also where a device alone still has her: a save cut short)
         if rec.get("display") and getattr(self.s, "displays", None) is not None:
             self.s.displays.release_record(nid, "gone")
         rec = mgr.load_record(nid)
+        if not isinstance(rec.get("taken"), dict):
+            rec["taken"] = dict(tk)                 # (a save's junk, or none: `escaped` reads whose she was from it)
         if rec.get("crown"):
             HOLDS.crown_off_record(self, rec, "bound")
         for u in (self.ships.ships.values() if self.ships is not None else ()):

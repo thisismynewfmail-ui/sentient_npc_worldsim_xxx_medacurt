@@ -1090,9 +1090,10 @@ def mult(hive, dev, sp=None, occ=None):
     return clamp(m, 0.6, 1.4)
 
 
-def _mult_raw(hive, dev, sp, occ, d):
+def _mult_raw(hive, dev, sp, occ, d, heat=None):
     """The product of the factors dev's row names, before a fault and the clamp (the same for every device of a kind on
-    a deck but for "upgrade": _settle reads it once a kind and deck)."""
+    a deck but for "upgrade": _settle reads it once a kind and deck).  heat: the deck's heat to read instead of the
+    line as it stands (the settle's own makes: its mean over the beat, _mult_over)."""
     eco = hive["eco"]
     L = eco["line"]
     m = 1.0
@@ -1111,8 +1112,17 @@ def _mult_raw(hive, dev, sp, occ, d):
         elif f == "calm":
             m *= 0.8 + 0.2 * clamp(_fin(L["calm"][d], 0.3))
         elif f == "heat":
-            m *= 0.6 + 0.4 * clamp(_fin(L["heat"][d], 0.8))
+            m *= 0.6 + 0.4 * clamp(_fin(L["heat"][d], 0.8) if heat is None else heat)
     return m
+
+
+def _mult_over(hive, dev, sp, occ, win):
+    """dev's multiplier over the beat being settled, for a kind that names heat: its factors with its deck's mean heat
+    over the window (the heat moves in closed form within it, and the factor is linear in it) - a hall that cools
+    through a long beat slows a vine as much as it does second by second, not by the beat's end for all of it."""
+    d = deck_index(dev)
+    m = _mult_raw(hive, dev, sp, occ, d, win.heat_mean(d))
+    return clamp(m * (0.5 if dev.get("fault") else 1.0), 0.6, 1.4)
 
 
 def _perfusion(hive, occ=None):
@@ -1220,12 +1230,13 @@ def made(H, hive, dev, res, h, occ=None):
     return _fin(r) * workers(H, hive, dev, sp, res, occ) * rate(hive, dev) * h
 
 
-def _rest_rate(dev):
+def _rest_rate(dev, mx=None):
     """rate() less its power factor: the device's satisfaction x its multiplier (the window weighs the power factor
-    itself at its clock times: _Window.work_hours)."""
+    itself at its clock times: _Window.work_hours).  mx: the multiplier over the beat (_mult_over) in place of the one
+    the settle left on the device."""
     sat = dev.get("sat") or {}
     s = min([clamp(_fin(v, 1.0)) for v in sat.values()] or [1.0])
-    return clamp(s * _fin(dev.get("mx"), 1.0), 0.0, 1.4)
+    return clamp(s * (_fin(dev.get("mx"), 1.0) if mx is None else mx), 0.0, 1.4)
 
 
 def _pf_mode(hive, sp):
@@ -1240,7 +1251,7 @@ def _pf_mode(hive, sp):
     return 2 if es is not None and es <= 2 else 3
 
 
-def made_over(H, hive, dev, sp, res, occ, h, win=None):
+def made_over(H, hive, dev, sp, res, occ, h, win=None, mx=None):
     """What dev made of res over the beat being settled (h game hours) - the settle's own makes (the stored lines, the
     cisterns' water, the makes no v1 code makes): its row's rate x its working units x rate(), made() over the beat.
     Over the ledger's window (plan WP-ECONZ (a)) each woman counts for the hours she was there and the power factor at
@@ -1249,7 +1260,8 @@ def made_over(H, hive, dev, sp, res, occ, h, win=None):
     crossing, one in DIM by its falling bank - so a 120 s beat and a game day in one step make what a near beat makes.
     The per-head units (tone, grip, failing: workers() / her place's count as the beat ends - as it began for a place
     emptied within it) and the rest of the rate (satisfaction, multiplier: as the last settle left them, 2.4.1's
-    order) are read once.  Without a window: the whole-beat product (made())."""
+    order; mx: the multiplier over the beat instead, _mult_over) are read once.  Without a window: the whole-beat
+    product (made())."""
     r = sp["makes"].get(res)
     if not isinstance(r, (int, float)) or r <= 0 or h <= 0:
         return 0.0
@@ -1261,11 +1273,11 @@ def made_over(H, hive, dev, sp, res, occ, h, win=None):
         w = workers(H, hive, dev, sp, res, occ)
         if w <= 0:
             return 0.0                                  # (a fixture at its units while it runs; an empty place: none)
-        return _fin(r) * w * _rest_rate(dev) * win.work_hours(did, deck_index(dev), 1, mode)
+        return _fin(r) * w * _rest_rate(dev, mx) * win.work_hours(did, deck_index(dev), 1, mode)
     per, n_end = _per_head(H, hive, dev, sp, res, occ, win)
     if per <= 0:
         return 0.0
-    return _fin(r) * per * _rest_rate(dev) * win.work_hours(did, deck_index(dev), n_end, mode)
+    return _fin(r) * per * _rest_rate(dev, mx) * win.work_hours(did, deck_index(dev), n_end, mode)
 
 
 def _per_head(H, hive, dev, sp, res, occ, win):
@@ -1467,6 +1479,20 @@ def _turn_steps(H, hive, dev, t1, t0):
         return []
 
 
+def _drifts(dev):
+    """Is a woman's body her own in dev (None: loose, penned) - does the beat's drift mend it (beat2.drift_and_escapes),
+    no kind moving it itself (Kind.med_drift: the Frame, the wards)?"""
+    return not getattr(_kind((dev or {}).get("kind")), "med_drift", False)
+
+
+def _drift(H, nid, hours):
+    try:
+        from . import beat2
+        beat2.drift_body(H, nid, hours)
+    except Exception:
+        errors.report("the Hollow (economy): a captive mending", who=nid)
+
+
 def _failing_of(mgr, nid):
     if mgr is None:
         return False
@@ -1528,6 +1554,7 @@ class _Window:
         self.cells = lumen_total(hive)
         self.dry_t = _fin(pw.get("dry_t"), None) if self.cells <= 1e-9 else None   # (the cells dry since, while they are)
         self.out = {}                                  # nid -> clock time a release let her out of a device
+        self.own = {}                                  # nid -> since when her body is her own, None: a kind's (_went)
         self.moved = 0
         self.flows = []                                # (clock time, device id, kind, +1/-1): who came and went
         bt = beat if isinstance(beat, dict) else {}
@@ -1539,13 +1566,15 @@ class _Window:
                 eta, frm, to, nid, fl = _fin(e[0]), e[1], e[2], e[3], bool(e[4])
             except (TypeError, IndexError):
                 continue
-            if self.t0 < eta <= self.t1 + T_EPS and isinstance(to, str) and isinstance(nid, str):
-                self.land.append((eta, frm if isinstance(frm, str) else None, to, nid, fl))
+            if self.t0 < eta <= self.t1 + T_EPS and isinstance(nid, str) and (isinstance(to, str) or isinstance(frm, str)):
+                self.land.append((eta, frm if isinstance(frm, str) else None, to if isinstance(to, str) else None, nid,
+                                  fl))                 # (to None: she left her place for none - the session clock's bound)
         self.land.sort(key=lambda x: x[0])
         self.li = 0
         self.pin, self.pout = {}, {}
         for eta, frm, to, nid, fl in self.land:
-            self.pin.setdefault(to, {})[nid] = eta
+            if to:
+                self.pin.setdefault(to, {})[nid] = eta
             if frm:
                 self.pout.setdefault(frm, {})[nid] = fl
         devices = hive.get("devices") or {}
@@ -1599,6 +1628,7 @@ class _Window:
         # at its clock times (work_hours: the settle's own makes over the hours a device worked and what power let it)
         self.ptl = ([], [], [])
         self._pfh = {}
+        self.heat_s = [0.0, 0.0, 0.0]                   # (each deck's heat x clock s: heat_mean)
 
     # ---------------------------------------------------------------- who is where, what each deck draws
     def _n(self, dev):
@@ -1776,15 +1806,32 @@ class _Window:
             after = set(nid for nid in dev.get("occ") or () if nid)
             for nid in before:
                 if nid not in after:
-                    self.out[nid] = round(t, 3)
+                    self._went(nid, dev, None, t)
                     self.flows.append((t, dev.get("id"), dev.get("kind"), -1))
             for nid in after.difference(before):
+                self._went(nid, None, dev, t)
                 self.flows.append((t, dev.get("id"), dev.get("kind"), 1))
             touched.append(dev)
         self.cells = lumen_total(self.hive)
         if self.cells > 1e-9:
             self.dry_t = None
         self._recount(touched)
+
+    def _went(self, nid, frm, to, t):
+        """nid went from frm to `to` (device records; None: a stand, a pen) at clock time t - let out (self.out) when to
+        none.  Wherever no kind moves her body itself (_drifts) the beat's drift mends it, beside a loom's work too:
+        what is due up to t she gets now, before her new place works her, and the rest of the beat's in the beat's own
+        step (own_hours) - so a 120 s beat drifts her for the hours a near beat does, in its order."""
+        if to is None:
+            self.out[nid] = round(t, 3)
+        since = self.own.get(nid, self.t0 if _drifts(frm) else None)
+        if since is not None and t > since:
+            _drift(self.H, nid, (t - since) / GAME_HOUR)
+        self.own[nid] = t if _drifts(to) else None
+
+    def own_hours(self):
+        """{nid: the game hours of drift the beat's step still owes her} for the women who changed places within it."""
+        return {nid: 0.0 if t is None else max(0.0, self.t1 - t) / GAME_HOUR for nid, t in self.own.items()}
 
     def _flow_index(self):
         """{device id: [(clock time, +1/-1)]} of the window's flows (built once for as many flows as it has)."""
@@ -1871,6 +1918,10 @@ class _Window:
                 got = sum(self._pf_int(seg, seg[0], seg[1], mode) for seg in self.ptl[d]) / GAME_HOUR
             self._pfh[key] = got
         return got
+
+    def heat_mean(self, d):
+        """Deck d's mean heat over the window (its closed form integrated between the events)."""
+        return clamp(self.heat_s[d] / self.dtc) if self.dtc > 0 else self.heat[d]
 
     def work_hours(self, dev_id, d, n_end, mode):
         """dev's occupant-hours over the window, each weighed by what its deck's power let the device do at the moment -
@@ -2005,7 +2056,9 @@ class _Window:
         if t2 > self.t:
             f = math.exp(-(t2 - self.t) / TAU["heat"])
             for d in range(3):
-                self.heat[d] = self.hwant[d] + (self.heat[d] - self.hwant[d]) * f
+                a = self.heat[d] - self.hwant[d]
+                self.heat_s[d] += self.hwant[d] * (t2 - self.t) + a * TAU["heat"] * (1.0 - f)
+                self.heat[d] = self.hwant[d] + a * f
         if hh > 0:
             for d in range(3):
                 b0, cf = self.bank[d], 1.0
@@ -2077,7 +2130,7 @@ class _Window:
         mgr = self.mgr
         for dev, nid in held:
             if nid not in (dev.get("occ") or ()):
-                self.out[nid] = round(self.t, 3)
+                self._went(nid, dev, None, self.t)
                 self.flows.append((self.t, dev.get("id"), dev.get("kind"), -1))
                 n += 1
                 if order and mgr is not None and nid in mgr.active:
@@ -2174,7 +2227,7 @@ class _Window:
             _work_to(H, hive, dev, self.t, self.t0)
             for nid in [x for x in dev.get("occ") or () if x]:
                 if _cold_out(H, hive, dev, nid, self.t, self.failed):
-                    self.out[nid] = round(self.t, 3)
+                    self._went(nid, dev, None, self.t)
                     self.flows.append((self.t, dev.get("id"), dev.get("kind"), -1))
                     n += 1
         if n:
@@ -2187,7 +2240,7 @@ class _Window:
             return 0
         self._publish()
         fed = [self.cells > 1e-9 or self.dark[d] <= 1e-12 for d in range(3)]
-        n = _dark_pass(self.H, self.hive, self.t, decks, fed, self.failed, self.t0, self.out, self.flows, self.cold)
+        n = _dark_pass(self.H, self.hive, self.t, decks, fed, self.failed, self.t0, self._went, self.flows, self.cold)
         if n:
             self.moved += n
             for d in range(3):
@@ -2215,6 +2268,8 @@ class _Window:
                 self.flows.append((eta, dv.get("id"), dv.get("kind"), 1))
             if d0 is not None:
                 self.flows.append((eta, d0.get("id"), d0.get("kind"), -1))
+            if dv is not None or to is None:            # (to None: set down at her session's bound)
+                self._went(nid, d0, dv, eta)
         if touched:
             self._recount(touched)
         for d in range(3):
@@ -2793,8 +2848,9 @@ def _adapt(H, hive, occ, h, devs, win=None):
     """The v2 makes no v1 code makes yet (the vine's gel, the cradle's resin - kindspec.field), put by the settle until
     the kind's module declares eco_puts (its own work() puts them then).  The vines' refill x (1 + 0.12 a pacer).  Over
     the beat being settled each place makes for the hours each woman was there and its deck's power (the cradle: its
-    care fed) at its clock times (made_over)."""
+    care fed) at its clock times (made_over), a kind that names heat by its deck's heat over the beat (_mult_over)."""
     eco = hive["eco"]
+    over = {}
     for dev, sp in devs:
         res_list = V1_ADAPT.get(dev.get("kind"))
         if not res_list or dev.get("broken"):
@@ -2804,7 +2860,13 @@ def _adapt(H, hive, occ, h, devs, win=None):
             continue
         for res in res_list:
             if win is not None and win.dtc > 0:
-                q = made_over(H, hive, dev, sp, res, occ, h, win)    # (each woman's hours, the care fed at its times)
+                mx = None
+                if "heat" in sp["mult"]:                # (the halls' heat over the beat, not as it ends: one answer a
+                    key = (dev.get("kind"), dev.get("deck"), bool(dev.get("fault")))        # kind and deck)
+                    mx = over.get(key)
+                    if mx is None:
+                        mx = over[key] = _mult_over(hive, dev, sp, occ, win)
+                q = made_over(H, hive, dev, sp, res, occ, h, win, mx)    # (each woman's hours, the care fed at its times)
             else:
                 q = made(H, hive, dev, res, h, occ)
             if res == "gel" and dev.get("kind") == "vine":
@@ -2823,7 +2885,8 @@ def settle(H, hive, dtc, now, beat=None):
     kind, while its deck let it work (the window's flows and band timeline) -, the stored lines' and the cisterns'
     makes over each woman's hours and the power factor at its clock times (made_over), each device's satisfaction and
     multiplier for rate(), the makes no v1 code makes likewise, the dark decks counted, the fallback flags published.
-    Returns a summary ("out": {nid: clock time} of the women a release or a turn let out of a device within the beat).
+    Returns a summary ("out": {nid: clock time} of the women a release, a turn or their session's bound let out of a
+    device within the beat; "own": {nid: game hours of drift still due} of the women who changed places within it).
     A v1 hive: nothing (None)."""
     if not isinstance(hive, dict) or hive.get("gen") != 2:
         return None
@@ -2884,7 +2947,7 @@ def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     eco["fb"] = _fallbacks(hive, now)
     eco["t"] = round(now, 1)
     return {"h": h, "bank": list(pw["bank"]), "band": list(pw["band"]), "gen": pw["gen"], "debt": dict(eco["debt"]),
-            "out": dict(win.out)}
+            "out": dict(win.out), "own": win.own_hours()}
 
 
 # ====================================================================== reading: lines, the need vector, the view
@@ -3140,7 +3203,7 @@ def _put_at(H, hive, nid, dev, slot, t, t0=None):
         return "error"
 
 
-def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None, cold=None):
+def _dark_pass(H, hive, t, decks, fed, failed, t0=None, went=None, flows=None, cold=None):
     """The women of the dark decks `decks` (0..2) moved off them at clock time t (audit D3: within 1 gh of the deck
     going dark at every beat size - the settle's window runs this DARK_GRACE_H after it went dark, at that time).  Each
     goes to a free place on a lit deck by _dest_kinds - a failing woman to recovery, anyone else to the kind she is in
@@ -3155,8 +3218,8 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None, co
     the cold - plan WP-ECONZ (c), no woman stays in an unpowered care or comfort device on a dark deck), in the world
     set down with a Keeper's order to a lit pen; the loose and penned there go to a lit pen past its room too (a dark
     hall is cold).  The walkers of a kind that makes power keep their place unless failing: the wheel needs no power
-    and its climb is the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts
-    from then); flows: [(t, device id, kind, +1/-1)] who came and went (the window's occupant-hours); cold: each deck's
+    and its climb is the deck's way back (2.5).  went(nid, dev, to, t): told of each woman moved out of the world (dev
+    None: from a pen or loose; to None: let out of dev - the window's _went); flows: [(t, device id, kind, +1/-1)] who came and went (the window's occupant-hours); cold: each deck's
     halls under COMFORT_HEAT (None: every deck's).  Returns how many were moved, ordered or let out."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None or not decks:
         return 0
@@ -3230,8 +3293,8 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None, co
                 _work_to(H, hive, dev, t, t0)
                 if not _cold_out(H, hive, dev, nid, t, failed):
                     continue
-                if out is not None:
-                    out[nid] = round(t, 3)
+                if went is not None:
+                    went(nid, dev, None, t)
                 if flows is not None:
                     flows.append((t, dev.get("id"), dev.get("kind"), -1))
                 moved += 1
@@ -3267,6 +3330,8 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None, co
                 flows.append((t, dev.get("id"), dev.get("kind"), -1))
             if flows is not None:
                 flows.append((t, to.get("id"), to.get("kind"), 1))
+            if went is not None:
+                went(nid, dev, to, t)
             slots.pop(0)
             moved += 1
     if moved:
