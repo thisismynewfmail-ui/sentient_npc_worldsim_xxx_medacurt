@@ -1,8 +1,10 @@
 // The devices gallery v2 (CLIENT 10.2, plan WP-27): pictures of every Hollow device kind the browser can draw, made with
 // the game's own modules and no game server - the real hub (hollow/index.js: the device manager v2, the crowd of stand-ins,
-// tethers, effects) over a tiny world, people placed and posed the game's way (a held woman is a HumanModel in pose 'hold'
-// with her kind's hold.k from poses.js, at the kind's seat or carried slot frame, her device's per-slot extras composed
-// into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the server's own spec.
+// tethers, effects) over a tiny world whose blocks (floors, walls, every anchor block) the game's own terrain code draws
+// (world.js: chunk mesher, painted tiles, shader), people placed and posed the game's way (a held woman is a HumanModel in
+// pose 'hold' with her kind's hold.k from poses.js, at the kind's seat or carried slot frame, her device's per-slot extras
+// composed into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the
+// server's own spec.
 //
 //   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
 //        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--gpu auto|on|off] [--port 8831]
@@ -382,6 +384,7 @@ async function pageSetup({ data, opt }) {
   const PZ = await import('/js/hollow/poses_all.js');
   const SI = await import('/js/hollow/standins.js');
   const DP = await import('/js/hollow/devpanel.js');
+  const [WM, TX, SH, SPR] = [await import('/js/world.js'), await import('/js/textures.js'), await import('/js/shapes.js'), await import('/js/sprites.js')];
   const G = window.__G = { notes: [], unknown: [], shaderErrors: [], firstBuild: {}, merges: {} };
   let HUB = null;
   try { HUB = await import('/js/hollow/index.js'); } catch (e) { G.notes.push('the hub (hollow/index.js) did not load (' + e.message + '): devices drawn without it'); }
@@ -389,6 +392,8 @@ async function pageSetup({ data, opt }) {
   if (G.chores) { try { await import('/js/hollow/chores.js'); } catch (e) { G.chores = false; G.notes.push('chores.js failed to load: ' + e.message); } }
   icons.installIcons();
   setReg({ clothes: data.clothes || {}, items: data.items || {}, blocks: data.blocks });
+  const tiles = TX.buildBlockTextures(data.blocks.filter(Boolean), []);
+  SPR.initSprites({ items: data.items || {}, blocks: data.blocks, clothes: data.clothes || {} }, tiles);       // (the panel's pictures of what the device makes)
   const W = opt.w, Hh = opt.h, PW = 1280, PH = 860;
   const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
@@ -465,24 +470,6 @@ async function pageSetup({ data, opt }) {
     player: { pos: [0, 40, 0], dead: false, id: 'gallery' }, link: { send: (m) => sent.push(m) }, audio: null,
     settings: { graphics: {}, gameplay: {}, controls: { keys: {} } }, env: { daylight: 1, clock: { tod: 0.5, bright_night: false } }, hives: [],
     on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return () => {}; }, openWin() { return null; } };
-  const blockMats = new Map();
-  const blockMat = (name) => {
-    if (!blockMats.has(name)) { const b = reg.blocks[idOf(name)]; const c = b && b.color ? b.color : [60, 60, 60]; blockMats.set(name, new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255) })); }
-    return blockMats.get(name);
-  };
-  const floorMat = new THREE.MeshLambertMaterial({ color: 0x1d2420 });
-  const wallMat = new THREE.MeshLambertMaterial({ color: 0x2a1418 });
-  const boxAt = (x, y, z, w, h, d, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; };
-  // the anchor block's shape, roughly (the chunk mesher draws the real one)
-  const anchorMesh = (kind, x, y, z) => {
-    const name = 'hdev_' + kind, b = reg.blocks[idOf(name)], mat = blockMat(name), cx = x + 0.5, cz = z + 0.5;
-    const shape = b ? b.shape : 'carpet';
-    if (shape === 'carpet') boxAt(cx, y + 0.031, cz, 1, 0.0625, 1, mat);
-    else if (shape === 'stool') { boxAt(cx, y + 0.56, cz, 0.62, 0.1, 0.62, mat); boxAt(cx, y + 0.26, cz, 0.12, 0.52, 0.12, mat); }
-    else if (shape === 'chair') { boxAt(cx, y + 0.45, cz, 0.8, 0.1, 0.8, mat); boxAt(cx, y + 0.22, cz, 0.14, 0.44, 0.14, mat); }
-    else if (shape === 'chain') boxAt(cx, y + 0.5, cz, 0.08, 1, 0.08, mat);
-    else boxAt(cx, y + 0.5, cz, 1, 1, 1, mat);
-  };
 
   // ---- sites: every kind occupied and empty, far apart (no other device, beacon or crowd figure within reach of a shot)
   const FLOOR = 40, SP = 400;
@@ -490,9 +477,6 @@ async function pageSetup({ data, opt }) {
   const meta = {};
   const podium = (x, z, r = 6) => {
     for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) put(x + dx, FLOOR - 1, z + dz, 'hollow_deck');
-    const fl = new THREE.Mesh(new THREE.BoxGeometry(2 * r + 1, 1, 2 * r + 1), floorMat);
-    fl.position.set(x + 0.5, FLOOR - 0.5, z + 0.5);
-    scene.add(fl);
   };
   // where the anchor goes: on the floor, or - a kind that hangs below its anchor (low < 0) - up in a ceiling slab, its
   // lowest point just over the floor
@@ -510,11 +494,10 @@ async function pageSetup({ data, opt }) {
   const placeDevice = (kind, i, x, z, occupied, extra) => {
     const M = DV.kindMeta(kind), y = anchorY(M);
     podium(x, z);
-    if (hangs(M)) { put(x, y + 1, z, 'hollow_flesh'); boxAt(x + 0.5, y + 1.5, z + 0.5, 7, 1, 7, wallMat); }
-    if (kind === 'organ') boxAt(x + 0.5, y + 5, z + 1.6, 3, 10, 0.4, wallMat);      // (an alcove kind: its wall behind it)
+    if (hangs(M)) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) put(x + dx, y + 1, z + dz, 'hollow_flesh');
+    if (kind === 'organ') for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy < 10; dy++) put(x + dx, y + dy, z + 1, 'hollow_bone');   // (an alcove kind: its wall behind it, as hive_gen.py builds it)
     const t = tileOf(kind, i, occupied, JSON.parse(JSON.stringify(M.demo.st || {})), extra);
     put(x, y, z, 'hdev_' + kind, 0, t);
-    anchorMesh(kind, x, y, z);
     return { x, y, z, tile: t };
   };
   KINDS.forEach((kind, i) => {
@@ -530,17 +513,13 @@ async function pageSetup({ data, opt }) {
     const box = M.pick && M.pick.length ? M.pick.reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[3])], [0, 0]) : [-0.5, 0.5];
     const pitch = Math.max(1, Math.ceil(box[1] - box[0] + 0.3));
     const x0 = 8 + i * SP, list = [];
+    for (let dx = -5; dx <= 7 * pitch + 5; dx++) for (let dz = -4; dz <= 4; dz++) put(x0 + dx, FLOOR - 1, ROWZ + dz, 'hollow_deck');
     for (let j = 0; j < 8; j++) {
       const x = x0 + j * pitch;
-      for (let dz = -4; dz <= 4; dz++) put(x, FLOOR - 1, ROWZ + dz, 'hollow_deck');
       const t = tileOf(kind, 100 + j, true, JSON.parse(JSON.stringify(M.demo.st || {})));
       put(x, anchorY(M), ROWZ, 'hdev_' + kind, 0, t);
-      anchorMesh(kind, x, anchorY(M), ROWZ);
       list.push([x, anchorY(M), ROWZ]);
     }
-    const fl = new THREE.Mesh(new THREE.BoxGeometry(8 * pitch + 10, 1, 9), floorMat);
-    fl.position.set(x0 + 3.5 * pitch + 0.5, FLOOR - 0.5, ROWZ + 0.5);
-    scene.add(fl);
     rows[kind] = { list, pitch };
   });
   // every kind together, on a ring (the frame and D.update with every kind built; the crowd's figures)
@@ -565,9 +544,42 @@ async function pageSetup({ data, opt }) {
     if (drawn) {
       const M = DV.kindMeta(kind), t = tileOf(kind, 300 + i, false, JSON.parse(JSON.stringify(M.demo.st || {})));
       at = [x, anchorY(M), z]; id = t.dev;
-      put(x, at[1], z, 'hdev_' + kind, 0, t); anchorMesh(kind, x, at[1], z);
+      put(x, at[1], z, 'hdev_' + kind, 0, t);
     }
     fxSites.push({ fk, kind, fields, secs, dist, at, dev: drawn, id });
+  });
+
+  // ---- the stage's blocks - floors, a hanging kind's ceiling, the organ's wall and every anchor block - drawn by the game's
+  // own terrain code (world.js: its chunk mesher, the painted tiles, the terrain shader), so a reader sees at the foot of
+  // each device the sigil plate, the stool, the seat or the chain the game has there, and never a stand-in for it
+  SH.setup(reg.blocks);
+  const GW = new WM.World(game), t0 = performance.now();
+  GW.init(reg, tiles, scene);
+  for (const m of [GW.materials.opaque, GW.materials.cutout, GW.materials.blend]) Object.assign(m.uniforms, shared);
+  Object.assign(GW.materials.shared, shared);
+  world.materials = GW.materials;
+  Object.assign(GW, { chunks, viewDist: Infinity, _neighboursReady: () => true });
+  // (the blocks a factory kind's model stands in for - the registry's `bare`: devices.js tells the world to leave them out once
+  // a model of the kind stands, and here one will; a placeholder never hides its block)
+  const bare = reg.blocks.map((b, i) => (b && b.bare && (b.name === 'hollow_socket' || KINDS.some((k) => b.name === 'hdev_' + k && !DV.kindMeta(k).stub)) ? i : 0)).filter(Boolean);
+  if (GW.setBare && bare.length) GW.setBare(bare, []);
+  for (const c of chunks.values()) c.dirty = true;
+  GW._schedule();
+  for (let left = Infinity, at = t0; ;) {
+    const n = [...chunks.values()].filter((c) => c.dirty || c.meshing).length;
+    if (!n) break;
+    if (n < left) { left = n; at = performance.now(); }
+    if (performance.now() - at > 120000) throw new Error(`the stage: the game's chunk mesher has drawn none of the last ${n} chunks for 120 s`);
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+  for (const w of GW.workers) w.terminate();
+  G.stage = { chunks: chunks.size, faces: [...chunks.values()].reduce((n, c) => n + c.faces, 0), ms: Math.round(performance.now() - t0) };
+  // (their light, as the stage lights the devices and the people: by day the mesher's own; in a hive's night no sky, and the
+  // lumen nodes' block light 9 where a block's own is not more)
+  const lit = [...chunks.values()].flatMap((c) => c.meshes).map(({ geometry: g }) => {
+    const day = g.attributes.aLight, dark = day.clone();
+    for (let i = 0; i < dark.array.length; i += 4) { dark.array[i] = 0; dark.array[i + 1] = Math.max(9 * 16, dark.array[i + 1]); }
+    return [g, day, dark];
   });
 
   // ---- the hub over the world (devices, crowd, tethers, effects), as the game makes it
@@ -629,6 +641,9 @@ async function pageSetup({ data, opt }) {
   // ---- light: day, or the hive's night (lumen nodes: block light 9) - the world's uniforms, the people's and the stage's
   const PL = PM.PERSON_LIGHT;
   let night = false;
+  // (the backdrop is the colour the distance fades to, as the game's horizon is: far blocks and devices end in it without a
+  // seam. The shaders write it as it is shown)
+  const FAR = { day: [0.62, 0.72, 0.82], night: [0.086, 0.112, 0.112] };
   const setLight = (isNight) => {
     night = isNight;
     light.now = isNight ? [0, 9] : [15, 7];
@@ -636,11 +651,12 @@ async function pageSetup({ data, opt }) {
     shared.uDaylight.value = isNight ? 0.12 : 1.1;
     shared.uAmbColor.value.setRGB(...(isNight ? [0.06, 0.08, 0.1] : [0.52, 0.57, 0.66]), THREE.LinearSRGBColorSpace);
     shared.uSunColor.value.setRGB(...(isNight ? [0.02, 0.02, 0.03] : [0.62, 0.58, 0.52]), THREE.LinearSRGBColorSpace);
-    shared.uFogColor.value.setRGB(...(isNight ? [0.015, 0.02, 0.02] : [0.62, 0.72, 0.82]), THREE.LinearSRGBColorSpace);
-    scene.background = new THREE.Color(...(isNight ? [0.008, 0.012, 0.012] : [0.55, 0.68, 0.82]));
+    const far = isNight ? FAR.night : FAR.day;
+    shared.uFogColor.value.setRGB(...far, THREE.LinearSRGBColorSpace);
+    scene.background = new THREE.Color().setRGB(...far, THREE.SRGBColorSpace);
     scene.fog = new THREE.Fog(scene.background.clone(), shared.uFogNear.value, shared.uFogFar.value * 1.6);
     amb.intensity = isNight ? 0.12 : 0.6; sun.intensity = isNight ? 0.08 : 0.9;
-    floorMat.color.setHex(isNight ? 0x0c100e : 0x2a332e);
+    for (const [g, day, dark] of lit) g.setAttribute('aLight', isNight ? dark : day);
     PL.uSunDir.value.set(...(isNight ? [0.3, 0.7, -0.4] : [-0.35, 0.8, 0.45])).normalize();
     PL.uSunColor.value.setRGB(...(isNight ? [0.3, 0.36, 0.55] : [1.0, 0.95, 0.88]));
     PL.uAmbColor.value.setRGB(...(isNight ? [0.2, 0.24, 0.36] : [0.78, 0.84, 0.95]));
@@ -1086,7 +1102,7 @@ async function pageSetup({ data, opt }) {
   // a little warm-up: the programs compile, the first builds
   setLight(false);
   step(10);
-  return { kinds: KINDS, unknown: G.unknown, notes: G.notes, rows: Object.keys(rows), fx: fxSites.length, hub: G.hub, chores: G.chores, gpu: G.gpu };
+  return { kinds: KINDS, unknown: G.unknown, notes: G.notes, rows: Object.keys(rows), fx: fxSites.length, hub: G.hub, chores: G.chores, gpu: G.gpu, stage: G.stage };
 }
 
 // ============================================================================================== PNG reading (--compare)
@@ -1165,7 +1181,7 @@ async function main() {
   await page.evaluate(C.installLooks);
   await page.evaluate(C.installPanelStates);
   const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, effects: C.EFFECTS, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
-  console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}`);
+  console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}; the stage: ${setup.stage.faces} block faces in ${setup.stage.chunks} chunks, meshed in ${setup.stage.ms} ms`);
   for (const n of [...(data.notes || []), ...setup.notes]) console.log('note: ' + n);
   const report = { tool: TOOL, when: new Date().toISOString(), tree: C.treeOf(ROOT), out, size: [CW, CH], gpu, asked: { kinds: setup.kinds, unknown: setup.unknown }, labels: {}, gates: [], kinds: {}, rows: {}, panels: {},
     fx: null, together: null, layouts: {}, lost: [], compare: null };

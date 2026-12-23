@@ -834,6 +834,9 @@ def main():
             ok = bool(calls) and all(a.strip().startswith("'-B'") and "PYTHONDONTWRITEBYTECODE: '1'" in o and "'-I'" not in a for a, o in calls)
             check(ok, "%s spawns Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I (%d call(s))" % (t, len(calls)))
             check(not re.search(r"path\.join\(\s*ROOT\s*,\s*'\.", src), "%s has no output default under the repository (no path.join(ROOT, '.<dir>'))" % t)
+            if t == "hollow_devices_gallery":
+                own = re.findall(r"BoxGeometry|PlaneGeometry|Mesh(?:Lambert|Basic|Standard|Phong)Material", src)
+                check("new WM.World(game)" in src and "buildBlockTextures(" in src and not own, "%s draws no block by hand: its floors, walls and anchor blocks are the game's own terrain (World's mesher, tiles and shader; %s)" % (t, own or "nothing else"))
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     after = set(os.listdir(ROOT))
