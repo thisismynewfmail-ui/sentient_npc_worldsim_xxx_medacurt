@@ -18,6 +18,7 @@
 7. The runner (fp/wp31r) had no `--world` yet and castes2 (fp/wp23) is unmerged: both were run in a private tree. Run them again when they are in factory-next.
 
 ## Added by the repair
+(Items 3 and 5 above are settled: both suites pass with factory-next d6a9bea.)
 8. **`web/js/hollow/devices.js` (`_updateDev`)**: a broken device gets no `frame()`, so every light a kind eases there stays as it was while `dev.glowK` sinks. The tally sinks its own from `v.halos.onBeforeRender` (marked "until devices.js darkens what stands broken"). Better once for all: when `dev.gBroken`, ease each `dv.uI` and `dv.uInner` of the body to 0.1 with `glowStep`. Then those lines in kind_tally.js can go.
 9. **`web/js/hollow/widgets.js` (tones)**: the finder's dot has no violet and no dark, so an asleep woman's dot looks green and a dark vial's looks amber-orange. The tally says the state in words on the row's own line. Two more tones (asleep, unheard) would settle it.
 10. **`sentient/hollow/ambient.py:188`**: a sight is listed only when somebody is in the machine (`any(dev["occ"])`), so no fixture is ever one, and the lines and thoughts under `sight.tally` (klines/tally.py) can never be said. Wanted: a machine with `slots` 0 counts as a sight when it is on, with a memory text of its own ("what it does to the women held in it" is wrong for it).
