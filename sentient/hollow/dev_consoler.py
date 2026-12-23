@@ -230,10 +230,10 @@ class Consoler(Kind):
     kind = KIND
 
     def body_at(self, dev, slot, n=None):
-        cx, ay, cz = _c(dev)                                # (kind_consoler.js SX, SEAT, SZ: over the anchor's stool)
+        cx, ay, cz = _c(dev)                                # (kind_consoler.js SX, SEAT, SZ: over the plinth)
         dx, dz = DIRS[int(dev.get("f", 0)) & 3]
         x, z = -0.1, -0.12                                  # her right is (-dz, dx), her back (-dx, -dz)
-        return [cx - dz * x - dx * z, ay + 0.64, cz + dx * x - dz * z], yaw_of(dev.get("f", 0))
+        return [cx - dz * x - dx * z, ay + 0.9, cz + dx * x - dz * z], yaw_of(dev.get("f", 0))
 
     def st0(self, dev):
         return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0}

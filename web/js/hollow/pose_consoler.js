@@ -4,9 +4,10 @@
 //   the kind's side: seats: [[-0.1, 0.64, -0.12, 0]], pose: 'consoler'; hx() fills {hd}: is its hand over hers (0, 1)
 import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
-export const SEAT_H = 0.64;                        // (over the anchor's stool; her feet are on the bench's step)
+export const SEAT_H = 0.9;                        // (a saddle over the plinth; her feet are on its step, 0.26 under her)
 // Where her hands rest, in HER SEAT'S FRAME, in metres (x to her right, y up from the seat, z to her back: she faces -z).
-export const REST = Object.freeze({ lx: -0.2, ly: 0.272, lz: -0.3, rx: 0.18, ry: 0.268, rz: -0.25, tx: -0.06, ty: 0.31, tz: -0.22 });
+const SIZE = 1 / 0.0522;                             // (a middling woman's 1.67 m: the lap is higher and longer on a tall one)
+export const REST = Object.freeze({ lx: -0.2, ly: 0.272, lz: -0.3, rx: 0.18, ry: 0.302, rz: -0.385, tx: -0.06, ty: 0.31, tz: -0.22 });
 
 // ---- a hand on a point: closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), the torso set
 // first. HAND[0..2]: the point for the grip, seat frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4]: the miss.
@@ -58,22 +59,22 @@ registerPose('consoler', {
     const h = C.hold, m = h && h.m;
     const turn = TURN.has(m) ? 1 : 0, lean = LEAN.has(m) ? 1 : 0, bow = BOW.has(m) ? 1 : 0, lis = m === 'listen' ? 1 : 0, talk = m === 'talk' ? 1 : 0;
     seat(p, C.B, o, C.px);
+    const hd = c01(h && h.hd);                                 // (its hand over hers: she cannot turn far from it until it lets go)
     // 1. the torso (chestZ > 0 leans to her left: toward it; chestY < 0 turns to her right: from it; x < 0 is forward)
     p.spineX -= 0.05 * bow; p.chestX -= 0.12 * bow + 0.03 * lean;
     p.chestZ = 0.12 * lean + 0.05 * lis;
-    p.chestY = -0.35 * turn + 0.1 * talk + 0.05 * C.sg * Math.sin(C.t * 1.3 + C.ph);
+    p.chestY = -0.35 * turn * (1 - 0.7 * hd) + 0.1 * talk + 0.05 * C.sg * Math.sin(C.t * 1.3 + C.ph);
     // 2. the head
     p.headX = (p.headX || 0) + 0.24 * bow + 0.08 * lean;
     p.headZ = (p.headZ || 0) + 0.25 * lean + 0.12 * lis;
     p.headY = (p.headY || 0) - 0.5 * turn + 0.12 * lis + 0.45 * talk;
     // 3. the hands, solved from the torso as it stands: her left on her thigh under its hand - or back at her own side
-    const hd = c01(h && h.hd);
     HAND[3] = 0.12;
     if (turn && hd < 0.5) { HAND[0] = REST.tx; HAND[1] = REST.ty + 0.012 * Math.sin(C.t * 1.7 + C.ph) * C.sg; HAND[2] = REST.tz; }
-    else { HAND[0] = REST.lx; HAND[1] = REST.ly - 0.004 * hd; HAND[2] = REST.lz; }
+    else { HAND[0] = REST.lx; HAND[1] = REST.ly * C.S * SIZE; HAND[2] = REST.lz * C.S * SIZE; }
     reach(p, o, C, -1);
-    HAND[3] = 0.1;
-    HAND[0] = REST.rx + 0.04 * turn; HAND[1] = REST.ry; HAND[2] = REST.rz;
+    HAND[3] = 0.2;
+    HAND[0] = REST.rx + 0.04 * turn; HAND[1] = REST.ry * C.S * SIZE; HAND[2] = REST.rz * C.S * SIZE - 0.045 * turn;
     reach(p, o, C, 1);
     // 4. what happens round her
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
