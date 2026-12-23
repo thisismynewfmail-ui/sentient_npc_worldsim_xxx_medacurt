@@ -33,3 +33,5 @@ Status log (UTC, Dec 23)
 - runner: F/runs/wp31r/interface.md (U1-U9, U-E, U-W, U-C, U-M, G1, G4, G5, OWN).
 
 - 10:25 done: see report.md. Not run: --world, floor2, castes2 (not in the tree).
+
+- repair done (11:40): see report.md 'After the repair'. Findings all confirmed; server and client fixed; suites, galleries, owncheck run.
