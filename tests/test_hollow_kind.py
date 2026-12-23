@@ -2060,6 +2060,8 @@ def spared(r, text, bring, holds, rule, makes):
         b.run(1.0)                                          # (the machine has seen it)
     if left:
         return r.fail("the runner cannot bring about: %s (%s)" % (text.strip(","), left))
+    if not any(o for b in (A, B, C) for o in b.dev["occ"]):
+        return r.ok(True, "%s the machine has let her go already: it takes nothing more of her and makes nothing" % text)
     # -- the machine at such a moment against one that does nothing: what its row does to her, and what the rule is about, go no further
     B.halted = True
     a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
