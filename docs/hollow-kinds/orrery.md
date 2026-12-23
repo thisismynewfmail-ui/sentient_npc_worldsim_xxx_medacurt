@@ -68,11 +68,16 @@ No control starts the draw, speeds it or lengthens it.
 | `sp` | 0.05 | the rings' speed, 0..1 | their turning, the spokes' light, the hum; at speed the dark cells part from the clear |
 | `bowl` | 0.05 | the bowl, 0..1 | the level in the caged glass over her |
 | `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it |
-| `cw` | 0 | the counterweight shifted | the outer ring hangs crooked |
-| `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: at her elbows or hanging from their ports, and which way the dark beads in them run |
+| `cw` | 0 | the counterweight shifted | the weight hangs low on the spine, its lever is down beside her, every ring sags to its own crooked angle and stands pale, drained of its blood |
+| `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: red and at her elbows, or dark and hanging beside the rests; their blood stands, runs up out of one arm and back into the other, or runs home down both |
 | `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right |
 
-The footrest rides to her own soles, whatever her height. The rings pass over and beside her, never through her.
+The two lap ribs close over her as high as her own lap, and the footrest rides to her own soles, whatever her height. The
+rings pass over and beside her, never through her; the couch stands on one root under her and carries its pad in a cradle
+of ribs, clear of a long skirt's cloth.
+
+Whoever tends it stands at her feet: the lever's end comes round to a Wright on her left (rebalance and restart at chest
+height, unjam where the fallen lever lies), the calyx to a Drone on her right. No work point is on her.
 
 ## The row
 

@@ -304,7 +304,7 @@ def checks(ctx):
         if ctx.check(bool(m), "a flask is let go (facing %d)" % f):
             (fx, fz), (dx, dz) = DIRS[f], (m[0]["pos"][0] - sx, m[0]["pos"][2] - sz)
             right, ahead = dz * fx - dx * fz, dx * fx + dz * fz
-            ctx.check(abs(right - 0.86) < 0.02 and abs(ahead - 0.13) < 0.02, "facing %d: its glint is at the calyx, %.2f m to her right, %.2f ahead of her seat" % (f, right, ahead))
+            ctx.check(abs(right - 0.84) < 0.02 and abs(ahead - 0.29) < 0.02, "facing %d: its glint is at the calyx, %.2f m to her right, %.2f ahead of her seat" % (f, right, ahead))
     js = open(os.path.join(os.path.dirname(__file__), "..", "..", "web", "js", "hollow", "kind_orrery.js"), encoding="utf-8").read()
     row = js[js.index("service: {"):]
     pts = re.findall(r"(\w+): \['\w+', \[(-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\]", row[:row.index("sound:")])
