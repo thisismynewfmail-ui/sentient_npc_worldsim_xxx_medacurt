@@ -3,7 +3,7 @@
 // Two spines rise out of the floor at its near corners, bend together over it and meet in a knot, as a pair of arms would
 // round a mirror; ribs reach back from them along its sides and two claws grip its top. Between the spines, on its face, a
 // tall oval; out of them blades of chitin that curl toward the seat, a pair of wings that never close. From the knot two
-// horns hold the drum out over her. She sits in a rib-backed chair, its rests with open cuffs, tied to the spines by roots
+// horns hold the drum out over her. She sits in a rib-backed chair, her hands on rests that grow out of the spines, a band of sinew round each wrist; it is tied to them by roots
 // along the floor and by the tendon that carries the crank's turning from behind her chair up to the drum.
 //
 // WHAT EACH PART SHOWS: the veil - somebody is being recorded (it hangs off her face by VEIL_GAP and touches nothing; lifted,
@@ -186,10 +186,34 @@ function veilFrame(D, dev, v, m, up) {
   v.veilDv.uPh = dev.ph * 1.7; v.veilDv.uSw = 0.0035 + 0.004 * (1 - L) * run;
   const shim = cfg && Number.isFinite(cfg.shimmer) ? cfg.shimmer : 0.5;
   s.tick = (s.tick + dt * 0.8) % 1;
-  v.veilDv.uI += glowStep((L > 0.5 ? 0.16 : 0.42 + 0.3 * shim * 0.44 * Math.sin(TAU * s.tick)) * dev.glowK * (0.25 + 0.75 * run) - v.veilDv.uI);
+  v.veilDv.uI += glowStep((L > 0.5 ? 0.16 : 0.42 + 0.3 * shim * 0.44 * Math.sin(TAU * s.tick)) * s.lit * (0.25 + 0.75 * run) - v.veilDv.uI);
   // its strands, up over the knot onto the drum
   v.veil.updateMatrixWorld();
   for (let i = 0; i < 3; i++) { v.a.copy(FROM[i]).applyMatrix4(v.veil.matrixWorld); D._toWorld(dev, v.b.copy(TO[i])); v.cords.set(i, v.a, v.b, -0.07, 0.0055); }
+}
+
+// her cuffs: a band of sinew round each wrist, tied to the rest. They follow her arms, which are no two alike, half a
+// finger off her sleeve; with nobody there they stand open on the rests' ends. Corners of a band: (x, z) of the forearm's frame,
+// its under side at +z; each link from one corner to the next, the last down to the rest
+const CUFF = [[-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [0, 1, 0, 0]];
+function cuffFrame(D, dev, v, m) {
+  const a = v.a, b = v.b, w = v.w;
+  for (let k = 0; k < 2; k++) {
+    const side = k ? 1 : -1, j = m ? (k ? m.j.elbowR : m.j.elbowL) : null;
+    if (j) { w[0] = m.B.armW * 0.5 + 0.024 / m.s; w[1] = m.B.armD * 0.5 + 0.024 / m.s; w[2] = -m.B.lowerArm * 0.6; j.updateWorldMatrix(true, false); }
+    for (let i = 0; i < 5; i++) {                  // (component by component: a computed number handed to set() is boxed)
+      const c = CUFF[i];
+      if (j) {
+        a.x = c[0] * w[0]; a.y = w[2]; a.z = c[1] * w[1]; a.applyMatrix4(j.matrixWorld);
+        b.x = c[2] * w[0]; b.y = w[2]; b.z = c[3] * w[1]; b.applyMatrix4(j.matrixWorld);
+      } else {
+        a.x = side * REST_X + c[0] * 0.07; a.y = REST_Y + 0.09 - c[1] * 0.075; a.z = REST_Z - 0.03; D._toWorld(dev, a);
+        b.x = side * REST_X + c[2] * 0.07; b.y = REST_Y + 0.09 - c[3] * 0.075; b.z = REST_Z - 0.03; D._toWorld(dev, b);
+      }
+      if (i === 4) { b.x = side * REST_X; b.y = REST_Y; b.z = REST_Z - 0.03; D._toWorld(dev, b); }
+      v.cords.set(3 + k * 5 + i, a, b, 0, 0.0145);
+    }
+  }
   v.cords.commit();
 }
 
@@ -205,7 +229,7 @@ const KIND = {
   pick: [[-0.85, 0, -0.55, 0.85, 2.65, -0.3], [-0.74, 0, -0.3, 0.74, 1.45, 0.7], [-0.5, 2.5, -0.35, 0.5, 2.95, 0.1]],
   // (three places behind her chair, the near side of the machine: the crank of the drum, the lids' lever and its root. No
   // hand of theirs comes near her)
-  service: { collect: ['crank', CRANK], uncover: ['lever', LEVER], restart: ['probe', [-0.24, 1.08, 0.64], 'wand'], _: ['probe', CRANK, 'wand'] },
+  service: { collect: ['crank', CRANK], uncover: ['lever', LEVER], restart: ['probe', [-0.24, 1.08, 0.64], 'wand'], _: ['tend', CRANK] },
   sound: { r: 10, fn: 'mimic' },
   ownGlow: true,
 
@@ -221,7 +245,7 @@ const KIND = {
     bone.push(boneKnot([0, 2.6, -0.37], 0.085, { q: qb, seed: 8, sx: 1.4 }));
     // the glass's lip: a dark lid-like rim, a thin line of light in it
     const ring = []; for (let i = 0; i < 40; i++) ring.push(oval(1, i / 40 * TAU));
-    chitin.push(sweep(ring, (t) => 0.034 + 0.008 * Math.sin(t * TAU * 9), { closed: true, radial: far ? 4 : 6, segs: far ? 6 : 8, profile: (a) => [Math.cos(a), 1.5 * Math.sin(a)] }));
+    chitin.push(sweep(ring, (t) => (0.034 + 0.008 * Math.sin(t * TAU * 9)) * (1 - 0.45 * Math.exp(-(((t - 0.75) / 0.13) ** 2))), { closed: true, radial: far ? 4 : 6, segs: far ? 6 : 8, profile: (a) => [Math.cos(a), 1.5 * Math.sin(a)] }));
     const seam = ring.map((p) => [p[0] * 0.945, OVAL.y + (p[1] - OVAL.y) * 0.968, p[2] + 0.028]);
     glow.push(sweep(seam, 0.0105, { closed: true, radial: 3, segs: far ? 6 : 11 }));
     for (const [y, k] of far ? [] : [[0.8, 0.37], [1.42, 0.49], [2.0, 0.39]]) for (const s of [1, -1]) {                       // the lip held by the spines
@@ -265,9 +289,9 @@ const KIND = {
       chitin.push(sweep([[c[0], c[1] + 0.03, c[2]], [s * 0.66, 1.62, 0.52], [s * 0.7, 2.2, 0.16], e], (t) => 0.014 + 0.006 * Math.sin(t * 40), { radial: 4, segs: 9 }));
     }
     // her chair, grown from the same roots: a seat, a short spine behind it, ribs for her back above her skirts' reach, the rests
-    const st = seatGeo('stool', { h: SEAT_Y, w: 0.7, q: 0.3, seed: 4 });
-    bone.push(st.frame.translate(0, 0, SEAT_Z)); chitin.push(st.pad.translate(0, 0, SEAT_Z));
-    if (!far) for (const s of [1, -1]) for (const y of [0.16, 0.42]) {                                     // the stool's block in a cage of ribs, out of the same spine
+    const st = seatGeo('stool', { h: SEAT_Y, w: 0.48, d: 0.31, q: 0.3, seed: 4 });
+    bone.push(st.frame.translate(0, 0, SEAT_Z + 0.025)); chitin.push(st.pad.translate(0, 0, SEAT_Z + 0.025));
+    if (!far) for (const s of [1, -1]) for (const y of [0.12, 0.25]) {                                     // the stool's block in a cage of ribs, out of the same spine
       bone.push(ribBand([[s * 0.04, y + 0.06, 0.56], [s * 0.38, y + 0.05, 0.41], [s * 0.43, y, 0.0], [s * 0.36, y - 0.04, -0.36], [s * 0.1, y - 0.05, -0.38]], 0.032, { q: 0.55, segs: 10, tip: 0.3, keelSide: s, up: [0, 1, 0] }));
     }
     const back = [[0, 0.0, 0.56], [0, 0.45, 0.6], [0, 1.0, 0.6], [0, 1.46, 0.54]];
@@ -278,17 +302,13 @@ const KIND = {
       bone.push(ribBand([[s * 0.03, y, z], [s * 0.2, y + 0.04, z + 0.01], [s * 0.38, y + 0.03, z - 0.08], [s * 0.47, y - 0.03, z - 0.24]], 0.03, { q: qb, segs: 10, tip: 0.35, keelSide: s, up: [0, 1, 0] }));
     }
     for (const s of [1, -1]) {
-      const rest = [[s * 0.05, 0.9, 0.58], [s * 0.36, 0.95, 0.52], [s * 0.5, 0.95, 0.28], [s * 0.42, REST_Y + 0.005, 0.02], [s * REST_X, REST_Y, REST_Z - 0.03]];
-      bone.push(ribBand(rest, 0.036, { q: qb, segs: 12, k: 0.45, tip: 0.8, keel: 0, up: [0, 1, 0], twist: 0 }));
-      if (!far) for (const z of [REST_Z + 0.13]) {                                                       // the cuffs: a rib hooked over the rest, its mouth inward
-        const x = s * (REST_X - (z - REST_Z + 0.03) * 0.1), y = REST_Y;
-        chitin.push(ribBand([[x + s * 0.04, y - 0.018, z], [x + s * 0.128, y + 0.04, z], [x + s * 0.122, y + 0.15, z], [x + s * 0.02, y + 0.205, z], [x - s * 0.075, y + 0.185, z]], 0.034, { q: 0.6, segs: 16, tip: 0.6, up: [0, 0, 1] }));
-      }
+      const rest = [atY(0.62, s), [s * 0.64, 0.76, -0.53], [s * 0.5, 0.9, -0.5], [s * 0.37, REST_Y - 0.01, REST_Z - 0.17], [s * REST_X, REST_Y, REST_Z - 0.04]];
+      bone.push(ribBand(rest, 0.036, { q: qb, segs: 9, k: 0.45, tip: 0.8, keel: 0, up: [0, 1, 0], twist: 0 }));     // her rests: out of the spines, to under her hands
       // the roots along the floor: from her chair's to the spines'
       const run = [[s * 0.1, 0.03, 0.55], [s * 0.42, 0.05, 0.46], [s * 0.62, 0.045, 0.2], [s * 0.67, 0.05, -0.08], [s * 0.61, 0.06, -0.3]];
       chitin.push(sweep(run, (t) => 0.034 + 0.008 * Math.sin(t * 60) + 0.02 * (t - 0.5) ** 2 * 4, { radial: 5, segs: far ? 3 : 10 }));
       if (!far) for (const k of [1, 2, 3]) bone.push(boneClampLite(run[k], 0.052));
-      bone.push(ribBand([[s * 0.64, 0.1, -0.24], [s * 0.5, 0.28, -0.26], [s * 0.24, 0.35, -0.27], [0, 0.34, -0.28]], 0.034, { q: qb, segs: 10, tip: 0.85, up: [0, 1, 0], keel: 0 }));   // the foot rail
+      bone.push(ribBand([[s * 0.64, 0.1, -0.24], [s * 0.5, 0.31, -0.26], [s * 0.24, 0.392, -0.27], [0, 0.385, -0.28]], 0.034, { q: qb, segs: 10, tip: 0.85, up: [0, 1, 0], keel: 0 }));   // the foot rail
     }
     // the Mask's stool behind the glass, tied by one root
     const ms = seatGeo('stool', { q: 0.3, seed: 6 });
@@ -317,15 +337,15 @@ const KIND = {
     v.veilC = rawCol(0.62, 0.92, 0.82);
     v.veilDv = { uColor: v.veilC, uI: 0, uPh: 0, uSw: 0.004 };
     v.veil = D._mesh(S.g.mimicVeil, S.m.mv('filament', 'SWAY'), v.veilDv, v.att); v.veil.frustumCulled = false;
-    v.cords = D._flex(3, 9, 3, S.m.sinew, dev.u, v.att);
-    v.home = new THREE.Vector3(); v.hq = new THREE.Quaternion(); v.p = new THREE.Vector3(); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3();
+    v.cords = D._flex(3 + 2 * CUFF.length, 6, 3, S.m.sinew, dev.u, v.att);
+    v.home = new THREE.Vector3(); v.hq = new THREE.Quaternion(); v.p = new THREE.Vector3(); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3(); v.w = new Float64Array(3);
     v.q0 = new THREE.Quaternion(); v.q1 = new THREE.Quaternion().setFromAxisAngle(Z_AXIS, Math.PI);
-    v.s = { rec: 0.01, cov: 0.01, lift: 0.99, turn: 0.01, spin: 0.01, run: 0.99, shut: 0.01, dt: 0.01, tick: 0.01 };
+    v.s = { rec: 0.01, cov: 0.01, lift: 0.99, turn: 0.01, spin: 0.01, run: 0.99, lit: 0.01, shut: 0.01, dt: 0.01, tick: 0.01 };
     v.tint = ''; v.vcol = ''; v.heard = 0; v.dashed = false; v.lastCov = -1;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, cfg = dev.cfg || null, run = dev.st.on === 0 || dev.st.on === false ? 0 : dev.pwK;
+    const st = dev.st, s = v.s, dt = f.dt, cfg = dev.cfg || null, live = st.on === 0 || st.on === false ? 0 : c01(dev.pw * 5), run = live * dev.pwK, lit = (0.15 + 0.85 * live) * dev.glowK;
     const m = f.full ? D._model(f.occ[0]) : null, e = f.occ[0], hold = e && e.last ? e.last.hold : null, up = hold && hold.vl ? 1 : 0;
     const cov = c01(st.cov), rec = c01(st.rec), here = e || dev.st.rec > 0.01 && f.occ.length ? 1 : 0;
     s.rec += (rec - s.rec) * (1 - Math.exp(-dt * 1.2));
@@ -334,13 +354,13 @@ const KIND = {
     // the light of the seams: the dimmed booth takes seven tenths of it
     pulseStep(dev, 0.35, f);
     const g = v.gdv, dimK = 1 - 0.7 * c01(st.dim);
-    g.uI += glowStep((0.2 + 0.75 * run * dimK) * dev.glowK * (0.93 + 0.07 * Math.sin(dev.ph)) - g.uI);
+    g.uI += glowStep((0.2 + 0.75 * run * dimK) * lit * (0.93 + 0.07 * Math.sin(dev.ph)) - g.uI);
     // the drum: turning while it winds; the spiral as long as the reel; in dashes once it is spoiled (changed in the dark)
     s.spin += (0.4 * rec * run * here * (1 - cov) - s.spin) * (1 - Math.exp(-dt * 1.5));
     s.turn += s.spin * dt; if (s.turn > TAU) s.turn -= TAU;
     v.reel.rotation.x = s.turn;
     const spoil = !!st.spoil, swap = spoil !== v.dashed;
-    v.reelDv.uI += glowStep((swap ? 0 : (0.75 + 0.16 * run * Math.sin(TAU * 0.4167 * f.t)) * dev.glowK * (0.35 + 0.65 * run)) - v.reelDv.uI);
+    v.reelDv.uI += glowStep((swap ? 0 : (0.75 + 0.16 * run * Math.sin(TAU * 0.4167 * f.t)) * lit * (0.35 + 0.65 * run)) - v.reelDv.uI);
     if (swap && v.reelDv.uI < 0.03) { v.dashed = spoil; v.reel.geometry = spoil ? v.dashG : v.reelG; }
     const rg = v.dashed ? v.dashG : v.reelG, nq = rg.index.count / 6, want = Math.ceil(s.rec * nq) * 6;
     if (rg.drawRange.count !== want) rg.drawRange.count = want;
@@ -354,7 +374,7 @@ const KIND = {
     const fq = v.faceG.index.count / 6, fw = Math.ceil(s.rec * fq) * 6;
     if (v.faceG.drawRange.count !== fw) v.faceG.drawRange.count = fw;
     const show = cfg && cfg.contour === false ? 0 : 1;
-    v.faceDv.uI += glowStep(0.95 * show * (1 - s.cov) * (st.mask ? 0.12 : 1) * dev.glowK * (0.3 + 0.7 * run) * (0.92 + 0.08 * Math.sin(dev.ph * 1.3)) - v.faceDv.uI);
+    v.faceDv.uI += glowStep(0.95 * show * (1 - s.cov) * (st.mask ? 0.12 : 1) * lit * (0.3 + 0.7 * run) * (0.92 + 0.08 * Math.sin(dev.ph * 1.3)) - v.faceDv.uI);
     v.face.visible = v.faceDv.uI > 0.01;
     const dk = cfg && Number.isFinite(cfg.dark) ? c01(cfg.dark) : 0.5;
     v.glassDv.uAlpha += (0.25 + 0.4 * dk - v.glassDv.uAlpha) * (1 - Math.exp(-dt * 2));
@@ -369,8 +389,8 @@ const KIND = {
       v.lids.setMatrixAt(1, D._m.compose(v.a, v.q1, v.sc));
       v.lids.instanceMatrix.needsUpdate = true;
     }
-    s.run = run; s.shut = cov; s.dt = dt;
-    veilFrame(D, dev, v, m, up);
+    s.run = run; s.lit = lit; s.shut = cov; s.dt = dt;
+    veilFrame(D, dev, v, m, up); cuffFrame(D, dev, v, m);
   },
 };
 export default KIND;

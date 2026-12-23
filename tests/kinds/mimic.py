@@ -56,6 +56,12 @@ REACH = {"phrase": _reach_phrase, "reel": _reach_reel, "mirror": _reach_mirror, 
 
 
 def checks(ctx):
+    # ---- while the floor spares her nothing is read off her
+    be = ctx.bed()
+    he = be.put("rested")
+    be.run(20.0)
+    he.ah["ease"] = "energy"
+    ctx.check(not be.k._recording(be.dev, he.ah) and be.k._recording(be.dev, {}), "a woman who is being spared is not recorded")
     # ---- a voice from outside the walls (the framework hands the word straight to her mind: heard here by what it does)
     bv = ctx.bed()
     hv = bv.put("rested")

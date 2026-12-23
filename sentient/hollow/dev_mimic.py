@@ -171,14 +171,16 @@ class Mimic(Kind):
         if f_((dev.get("tray") or {}).get("mimic")) >= 1:
             self._wear(H, hive, dev)                      # (a finished reel nobody fetched: its Mask takes it now)
         town = _town_of(H, nid)
-        pr.update(who=nid, town=town, bad=0.0, ran=0.0, mask=chosen(H, hive, dev, town))
+        pr.update(who=nid, t0=round(H.now(), 1), town=town, bad=0.0, ran=0.0, mask=chosen(H, hive, dev, town))
         self._place(dev)["veil"] = False
         dev.setdefault("st", {}).update(rec=0.0, spoil=0)
         P.rekey(H, hive, dev, "drum")                     # (a new reel, a new turn: a drum forced once is shut again)
 
-    def _recording(self, dev):
-        """The veil reads somebody now: the device runs, the glass is open, the veil is down."""
-        return ECO.running(dev) and not (dev.get("st") or {}).get("cov") and not P._place(dev, 0).get("veil")
+    def _recording(self, dev, ah=None):
+        """The veil reads somebody now: the device runs, the glass is open, the veil is down, and the floor is not
+        sparing her (nothing is taken from a woman who is failing)."""
+        return (ECO.running(dev) and not (dev.get("st") or {}).get("cov") and not P._place(dev, 0).get("veil")
+                and not (ah or {}).get("ease"))
 
     def _light(self, dev):
         return 1.0 - DIM_K * f_(self._dimmed(dev))
@@ -203,8 +205,8 @@ class Mimic(Kind):
             if end is not None and end < now:             # (her session ends inside this step: two hours, never more)
                 over = min(h, (now - end) / GH)
                 h -= over
-            if h > 0 and self._recording(dev) and ECO.is_v2(hive):
-                ah = (n.d.get("ahold") or {}) if n is not None else None
+            ah = (n.d.get("ahold") or {}) if n is not None else None
+            if h > 0 and self._recording(dev, ah) and ECO.is_v2(hive):
                 blank = KS.will(ah, "blank", BLANK_BG)
                 spoil = KS.will(ah, "spoil", SPOIL_BG)
                 k = (1.0 - BLANK_K * blank) * self._light(dev)
@@ -246,7 +248,7 @@ class Mimic(Kind):
         """Her mind's side of it (her body gives nothing): it greets her, it copies her, and near the end the drum is
         lifted off and she sees what it is for."""
         ev = []
-        if not self._recording(dev) or f_(hive.get("power"), 1.0) <= 0.05:
+        if not self._recording(dev, ah) or f_(hive.get("power"), 1.0) <= 0.05:
             return ev
         m = ah.setdefault("mimic", {"s": 0.0, "rt": 0.0, "mt": 0.0})
         m["s"], m["rt"] = round(f_(m.get("s")) + dtc, 1), round(f_(m.get("rt")) + 1.0, 1)
@@ -433,7 +435,7 @@ class Mimic(Kind):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
         nid = (dev.get("occ") or [None])[0]
         ah = (n.d.get("ahold") or {}) if n is not None else None
-        rec, on = f_(st.get("rec")), self._recording(dev) and bool(nid)
+        rec, on = f_(st.get("rec")), self._recording(dev, ah) and bool(nid)
         veil = bool(P._place(dev, 0).get("veil"))
         blank = KS.will(ah, "blank", BLANK_BG) if nid else 0.0
         spoil = KS.will(ah, "spoil", SPOIL_BG) if nid else 0.0
@@ -441,7 +443,7 @@ class Mimic(Kind):
         k = (1.0 - BLANK_K * blank) * self._light(dev) if on else 0.0
         rate = min(1.0, ECO.rate(hive, dev)) if on else 0.0
         lag = LAG_0 + (LAG_1 - LAG_0) * rec
-        start = f_((ah or (sm or {}).get("taken") or {}).get("t"), now) if nid else now
+        start = f_(pr.get("t0"), now) if nid else now       # (when she sat down: not `taken.t`, when she was caught)
         reel = pr.get("reel") if f_((dev.get("tray") or {}).get("mimic")) >= 1 else None
         reel = reel if isinstance(reel, dict) else None
         out, ms = lures(hive), masks(H, hive)
@@ -463,7 +465,7 @@ class Mimic(Kind):
             "lag": "%.2f s" % lag if on else "none", "session": round(clamp((now - start) / (SESSION_H * GH)), 3) if nid else 0.0,
             "gain": round(100.0 * KS.spec("mimic")["makes"]["mimic"] * rate * k, 1),
             "clear": round(rate * k, 2),
-            "word": self._word(st, nid, on, blank, spoil, veil),
+            "word": self._word(st, nid, on, blank, spoil, veil, bool((ah or {}).get("ease"))),
             "mask": (_name1(H, pr.get("mask")) or "no one yet") if nid else "nobody", "town": town or "none she names",
             "has_reel": f_((dev.get("tray") or {}).get("mimic")) >= 1,
             "reel_for": (_name1(H, reel.get("mask")) or "no one yet") if reel else "",
@@ -493,13 +495,15 @@ class Mimic(Kind):
         return {"brow": round(clamp(brow), 2), "eyes": round(clamp(eyes), 2), "mouth": round(clamp(mouth), 2)}
 
     @staticmethod
-    def _word(st, nid, on, blank, spoil, veil):
+    def _word(st, nid, on, blank, spoil, veil, eased=False):
         if not nid:
             return "The seat is empty. The glass keeps the last face it learnt."
         if veil:
             return "The veil is up. Nothing records her."
         if st.get("cov"):
             return "The glass is covered. It hears her and sees nothing."
+        if eased:
+            return "The veil hangs still. It is sparing her."
         if not on:
             return "The glass is dead. She looks at herself in it."
         if spoil >= 0.4:

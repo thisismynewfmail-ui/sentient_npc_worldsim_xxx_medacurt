@@ -16,7 +16,7 @@ bad news - it ruins the reel, and somewhere a Mask winks at a funeral.
 
 * **Place:** deck 1 (the Fold), the Atelier of Faces: her stool, a cell behind it for the hive's hands, the glass column
   (three blocks of `hollow_glass`) before it, the Mask's seat behind the glass. It may also grow in an empty alcove.
-* **One place, seated**, forearms along the rests in open-ended cuffs, feet on a rail.
+* **One place, seated**, hands on two rests out of the spines, a band of sinew round each wrist (it follows her arm, half a finger off her sleeve), feet on a rail.
 * **A session** is two game hours (100 s) at the most, and takes nothing of her body.
 
 ## How a reel is made
