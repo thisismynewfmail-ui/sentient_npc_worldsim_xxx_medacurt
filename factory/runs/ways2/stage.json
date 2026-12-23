@@ -1,0 +1,40 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "ways2",
+   "title": "WAYS2 The living ways (server)",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/interface.md."
+  }
+ },
+ "id": "ways2",
+ "run": "wf_b48ded39-88b",
+ "started": "2026-12-23T11:44:02.483Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "ac7675a693891b60d",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "a0ded59162fc417ef",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/ways2",
+ "head": "529691dcb390ebcd71b5d5f15ea72c21df30a84b",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
