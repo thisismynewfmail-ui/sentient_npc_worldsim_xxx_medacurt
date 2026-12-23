@@ -522,7 +522,7 @@ class Censer(Kind):
         tiers = {}
         for u, tier, _i, _nid, _m in rows:
             tiers.setdefault(tier, []).append(u)
-        loud = [{"tier": "Tier %d" % t if t else "The pens" if i else "Loose", "niche": str(i or "-"), "name": P._txt(H.name_of(nid)),
+        loud = [{"at": "tier %d, %s" % (t, i or "-") if t else "pen %s" % i if i else "on foot", "name": P._txt(H.name_of(nid)),
                  "mode": self.word(H, nid, m), "u": round(u, 2)} for u, t, i, nid, m in rows[:4]]
         nxt = {None: "any moment now", "below": "at disquiet %.2f" % thr, "breathing": "breathing now", "spent": "not before a day is out",
                "resting": "it draws itself in", "dry": "no resin to breathe", "dark": "no power", "off": "it is stopped",
@@ -567,7 +567,7 @@ class Censer(Kind):
         if n is None:
             return "out of sight"
         if m is None:
-            return "loose in the hall" if not n.d.get("ahold") else "still"
+            return "loose" if not n.d.get("ahold") else "still"
         try:
             from . import captive_mind as CM
             w = CM.mode_words(n, m)
@@ -583,7 +583,7 @@ class Censer(Kind):
                 W.section("listen", "What it hears", [
                     W.ring("crown", "Crown of tines", n=12, src="fn:tines", tip="Twelve tines of bone. Fear moves them."),
                     W.spark("unrest", "Disquiet, the last minute", src="st.dq", n=60, every=1.0),
-                    W.list("loud", "Loudest niches", cols=[("tier", "Tier"), ("niche", "Niche"), ("name", "Name"), ("mode", "What she does")],
+                    W.list("loud", "Loudest niches", cols=[("at", "Niche"), ("name", "Name"), ("mode", "Now")],
                            src="fn:loud", max=4)]),
                 W.section("air", "What it breathes", [
                     W.wave("breath", "The slow breath", src="fn:breath", shape="breath"),

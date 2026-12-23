@@ -245,3 +245,11 @@ def world(ctx, w):
     ctx.check(w.dev.get("hang") and w.dev["g"].get("h"), "it hangs over its gallery: %s" % (w.dev.get("hang"),))
     ctx.check(isinstance(w.dev["st"].get("dq"), (int, float)) and w.dev["st"]["br"] % 1 in (0, 0.5), "its tile is whole")
     ctx.check(D.KINDS["censer"].below(w.H, w.dev) is not None, "it knows who is under it")
+
+
+def _unrest(bed, her, t):
+    """A ward in an uproar: the tines wake, and it breathes (nobody has to be put in: it holds nobody)."""
+    loud(bed)
+
+
+REACH = {"hollow_haze": _unrest, "verb:purge": _unrest}
