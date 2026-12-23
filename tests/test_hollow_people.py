@@ -27,6 +27,12 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     same clock, within 2 cm at 12 joints for every v1 stand-in pose and mood at three heights;
   * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the
     Memory Loom is inside her head (no needle: audit D4);
+  * the Lithic Cocoon (WP-V1IMG, the content gate: no pod round her): built round women of 1.50, 1.67 and 1.92 m - slim,
+    broad, in a long skirt, in a long dress - at every facing, its resin bands (hips, shins, both upper arms) reach round
+    her and never pass through her (G9: her surface sampled 6 mm apart, every mesh, never inside a band's solid), lie at
+    her joints' heights, keep off her chest, and round a stand-in (the crowd's figure) never enter its boxes; nothing of
+    its static body stands in front of her middle (no shell round her); nothing of it is inside her head in any mode;
+    an empty cocoon draws its bands back into its tracks;
   * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
     (captive_mind.WORDS) for every mode of hers, looked up by the mode her snapshot carries (the echo's rage as 'struggle');
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
@@ -42,7 +48,12 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     every frame), never picked; a berth captive picked lying, a frame captive standing; true-form name tags in green
     with the caste.
 
+  * every registered pose (a kind's own, pose_<key>.js): G9 with the extras its device gives it, at three heights; the jolt a
+    flinch; its own `checks`, asserted; the crowd's figure within 2 cm of her;
+  * the machine and her body: no solid part of any kind inside her or through her skirt, at every seat of it.
+
     python tests/test_hollow_people.py [--no-browser]
+    ... --kind <key>[,<key>]        the last two for these kinds alone, in full (seconds, no browser)
 """
 import json
 import os
@@ -53,6 +64,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -69,8 +81,9 @@ THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/
 
 
 def copy_modules(tmp, stub_models=None):
-    """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow), their imports pointed at each other and three."""
-    for sub in ("", "hollow"):
+    """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow, the arsenal's web/js/weapons in tmp/weapons),
+    their imports pointed at each other and three."""
+    for sub in ("", "hollow", "weapons"):
         src = os.path.join(ROOT, "web", "js", sub)
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
         for fn in sorted(os.listdir(src)):
@@ -78,9 +91,10 @@ def copy_modules(tmp, stub_models=None):
                 continue
             with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
                 txt = f.read()
-            txt = re.sub(r"from '\./hollow/([a-z_]+)\.js'", r"from './hollow/\1.mjs'", txt)
+            txt = re.sub(r"from '(\.\.?)/(hollow|weapons)/([a-z_]+)\.js'", r"from '\1/\2/\3.mjs'", txt)
             txt = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", txt)
             with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
+                txt = re.sub(r"import '(\.\.?/(?:[a-z_]+/)*[a-z_]+)\.js'", r"import '\1.mjs'", txt)     # (poses_all.js imports for effect)
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % THREE))
     if stub_models:
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
@@ -565,6 +579,485 @@ try {
 console.log(JSON.stringify(out));
 """
 
+# The Lithic Cocoon round person.js's women, posed by poses.js through their hold as the game has them (the content gate:
+# no person enclosed in a sac or pod, no shell round her - the coordinator's decision on WP-18's note 12; G9: the bands
+# never through her at any height 1.50-1.92 m): women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long
+# dress - in cocoons at every facing (A); the same heights in every mode a cocoon captive's snapshot carries (B); the body
+# language that snapshot carries with them - fear, anxiety, sadness, shame and boredom at their strongest, in the modes
+# they come with, on women of every build and outfit, braided, a long curtain of hair, a high ponytail, twin tails (E); more
+# hairstyles bowed in despair (H); one empty cocoon; and stand-ins (the crowd's figure, long back hair) in the modes the
+# crowd shows them (S). Measured on the rendered geometry: her surface (every triangle of every mesh she has, clipped to
+# each band's height and sampled 6 mm apart) against each band's solid (the ribbon as written, segment by segment: the
+# convex prism between two of its rings); how near each band comes to her front; anything of a band across her chest; the
+# bands' heights against her joints; her whole surface and a stand-in's boxes (sampled 8 mm apart, through two seconds of
+# her mode) against the cocoon's static body as drawn (every part of kindDef('cocoon').parts(1) and its veins, voxelised
+# 5 mm a side and grown by a voxel; its crystals as grown); the cocoon's solid parts (its static body, the bands, the geodes)
+# against her head through two seconds of every mode; how far forward its static body comes; the empty cocoon's bands.
+COCOON_JS = r"""
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} fillRect() {} drawImage() {} }
+const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const { setReg } = await import('./reg.mjs');
+const { DeviceVisuals, cocoonBands, kindDef } = await import('./hollow/devices.mjs');
+const { Figure, parseLook, lookString } = await import('./hollow/standins.mjs');
+setReg({ clothes: /*CLOTHES*/{} });
+const out = {};
+try {
+  const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
+    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+  const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+    skirt: { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } } },
+    dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } } } };
+  const NAMES = ['air', 'hollow_deck', 'hdev_cocoon'];
+  const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
+  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const chunks = new Map();
+  const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
+  const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+  const world = { chunks, listeners: [], chunk: (cx, cz) => chunks.get(cx + ',' + cz),
+    get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: (x, y, z) => (at(x, z) ? at(x, z).meta[idx(x, y, z)] : 0),
+    getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
+  const game = { scene: new THREE.Scene(), world, reg, entities: { map: new Map() }, admin: { cutAt: () => Infinity }, ui: { find: () => null },
+    player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const people = [];
+  const place = (x, z, f, app, md, sg, sa, id, lk, em) => {
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) chunkOf(x + dx, z + dz).ids[idx(x + dx, Y - 1, z + dz)] = 1;
+    const c = chunkOf(x, z), i = idx(x, Y, z);
+    c.ids[i] = 2; c.meta[i] = f;
+    c.tiles[String(i)] = { type: 'hdev', kind: 'cocoon', dev: 'h1:cocoon:' + (id || 'empty'), v: 1, f, occ: [app || lk ? id : null], pw: 1, st: { grow: 0.7, cr: 7 }, cfg: {} };
+    if (lk) c.tiles[String(i)].lk = [lk];
+    if (!app) return null;
+    const model = new P.HumanModel(app), obj = new THREE.Group();
+    obj.add(model.group);
+    obj.position.set(x + 0.5, Y + 0.0625, z + 0.5);                // (Kind.body_at: upright on the anchor's carpet, facing its way)
+    obj.rotation.y = Math.atan2(-DIRS[f][0], -DIRS[f][1]);
+    game.scene.add(obj);
+    const e = { id, model, obj, em: em || null, last: { name: 'Mara', hold: { k: 'cocoon', m: md, at: [x, Y, z], s: 0, f, sg, sa } } };
+    game.entities.map.set(id, e);
+    people.push(e);
+    return e;
+  };
+  const dress = (base, h, look, hair) => { const a = Object.assign({}, base, { h }, LOOKS[look] || {}); if (hair) a.hairstyle = { style: hair }; return a; };
+  // A: every height and look, four facings; B: every height in every mode; E: the body language in its modes; H: more
+  // hairstyles bowed in despair; an empty cocoon; S: stand-ins
+  const A = [], B = [], E = [], HS = [];
+  let n = 0;
+  for (const h of [1.5, 1.67, 1.92]) for (const look of Object.keys(LOOKS)) {
+    const x = 4 + 4 * (n % 14), z = 8, f = n % 4, app = Object.assign({}, woman, { h }, LOOKS[look]);
+    A.push({ e: place(x, z, f, app, 'endure', 0, 0, 'ca' + n), x, z, f, h, look });
+    n++;
+  }
+  const MODES = /*COCOON_MODES*/[];
+  const SGSA = {};
+  for (const [md, sg, sa] of MODES) if (!SGSA[md]) SGSA[md] = [sg, sa];
+  n = 0;
+  for (const h of [1.5, 1.67, 1.92]) for (const [md, sg, sa] of MODES) {
+    const x = 4 + 4 * (n % 14), z = 15 + 7 * Math.floor(n / 14), f = (n + 1) % 4;
+    B.push({ e: place(x, z, f, Object.assign({}, woman, { h }), md, sg, sa, 'cb' + n), x, z, f, h, md, sg, sa, inside: 0, deep: -1e9 });
+    n++;
+  }
+  const EM = [['fear', 'call', 'slim', 'braid'], ['fear', 'claustro', 'broad', 'long_straight'], ['fear', 'call', 'skirt', 'high_ponytail'],
+    ['anxiety', 'call', 'broad', 'long_straight'], ['anxiety', 'claustro', 'slim', 'braid'], ['sadness', 'despair', 'slim', 'braid'],
+    ['sadness', 'limp', 'broad', 'long_straight'], ['sadness', 'endure', 'dress', 'twin_tails'], ['shame', 'despair', 'skirt', 'high_ponytail'],
+    ['boredom', 'endure', 'broad', 'long_straight'], ['boredom', 'despair', 'slim', 'braid']];
+  n = 0;
+  for (const h of [1.5, 1.67, 1.92]) for (const [emo, md, look, hair] of EM) {
+    const x = 4 + 4 * (n % 14), z = 36 + 7 * Math.floor(n / 14), f = (n + 2) % 4, [sg, sa] = SGSA[md] || [0, 0];
+    E.push({ e: place(x, z, f, dress(woman, h, look, hair), md, sg, sa, 'ce' + n, null, [emo, 1.0]), x, z, f, h, md, look: look + ' ' + hair, em: emo, inside: 0, deep: -1e9 });
+    n++;
+  }
+  n = 0;
+  for (const h of [1.5, 1.92]) for (const hair of ['ponytail', 'side_ponytail', 'twin_braids', 'hime', 'long_waves', 'bun_sticks', 'space_buns']) {
+    const x = 4 + 4 * (n % 14), z = 57 + 7 * Math.floor(n / 14), f = (n + 3) % 4, [sg, sa] = SGSA.despair || [0, 0];
+    HS.push({ e: place(x, z, f, dress(woman, h, n % 2 ? 'broad' : 'slim', hair), 'despair', sg, sa, 'ch' + n, null, ['sadness', 1.0]), x, z, f, h, md: 'despair',
+      look: hair, em: 'sadness', inside: 0, deep: -1e9 });
+    n++;
+  }
+  place(4, 64, 0, null);
+  // S: stand-ins (a tile's look and no live woman: the crowd draws her) of three heights, the slightest and the broadest build
+  const S = [];
+  [[150, -3], [167, 0], [192, 3], [150, 3], [192, -3]].forEach(([h, b], k) => {
+    const lk = lookString({ skin: 0xc9a27e, hair: 0x3a2a1a, hl: 3, top: 0x6b6458, sl: 2, bot: 0x4a4038, bk: 2, shoe: 0x2a2420, h, b, seed: 7 + k });
+    const x = 8 + 4 * k, z = 64, f = k % 4;
+    place(x, z, f, null, 'endure', 0, 0, 'cs' + k, lk);
+    S.push({ x, z, f, h, b, lk });
+  });
+  const D = new DeviceVisuals(game, null);
+  for (const c of chunks.values()) D.onChunk(c);
+  const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
+  cam.position.set(30, Y + 6, 40); cam.lookAt(30, Y + 1, 30); cam.updateMatrixWorld();      // (every cocoon within 42 m: built near)
+  const step = (k) => {
+    for (let i = 0; i < k; i++) {
+      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em || undefined, hold: e.last.hold },
+        { worldPos: e.obj.position, dist: 6 });
+      D.update(1 / 30, cam);
+    }
+    game.scene.updateMatrixWorld(true);
+  };
+  step(100);
+  const V = new THREE.Vector3(), W2 = new THREE.Vector3();
+  // the cocoon's static body, every vertex in its own frame (all its materials)
+  const kg = D._kg('cocoon').base, statics = [];
+  let zmin = 1e9;
+  for (const m in kg) { const pa = kg[m].attributes.position; for (let i = 0; i < pa.count; i++) { statics.push(pa.getX(i), pa.getY(i), pa.getZ(i)); zmin = Math.min(zmin, pa.getZ(i)); } }
+  out.staticFront = zmin;
+  // a band's solid: the convex prism between each two of its rings, as planes (inside: n.p < d) with a box round it
+  const bandSolid = (pos, start, R, np) => {
+    const segs = [], ring = np + 1;
+    for (let i = 0; i + 1 < R; i++) {
+      const a = start + i * ring * 3, b = a + ring * 3;
+      let ca = [0, 0, 0], cb = [0, 0, 0];
+      for (let k = 0; k < np; k++) for (let d = 0; d < 3; d++) { ca[d] += pos[a + k * 3 + d] / np; cb[d] += pos[b + k * 3 + d] / np; }
+      const T = [cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2]], tl = Math.hypot(...T);
+      if (tl < 1e-4) continue;
+      const pl = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      pl.push([-T[0] / tl, -T[1] / tl, -T[2] / tl, -(T[0] * ca[0] + T[1] * ca[1] + T[2] * ca[2]) / tl]);
+      pl.push([T[0] / tl, T[1] / tl, T[2] / tl, (T[0] * cb[0] + T[1] * cb[1] + T[2] * cb[2]) / tl]);
+      for (let k = 0; k < np; k++) {
+        const p0 = [pos[a + k * 3], pos[a + k * 3 + 1], pos[a + k * 3 + 2]], p1 = [pos[a + (k + 1) * 3], pos[a + (k + 1) * 3 + 1], pos[a + (k + 1) * 3 + 2]], q0 = [pos[b + k * 3], pos[b + k * 3 + 1], pos[b + k * 3 + 2]];
+        const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], w = [q0[0] - p0[0], q0[1] - p0[1], q0[2] - p0[2]];
+        let nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const l = Math.hypot(...nn);
+        if (l < 1e-12) continue;
+        nn = nn.map((c) => c / l);
+        if (nn[0] * (p0[0] - ca[0]) + nn[1] * (p0[1] - ca[1]) + nn[2] * (p0[2] - ca[2]) < 0) nn = nn.map((c) => -c);
+        pl.push([nn[0], nn[1], nn[2], nn[0] * p0[0] + nn[1] * p0[1] + nn[2] * p0[2]]);
+        for (const p of [p0, q0]) for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], p[d]); hi[d] = Math.max(hi[d], p[d]); }
+      }
+      segs.push({ pl, lo, hi });
+    }
+    return segs;
+  };
+  // how deep p is inside a band (> 0), or about how far outside it (< 0: the farthest of its faces' planes it is beyond),
+  // over the segments within 3 cm of it
+  const depthIn = (segs, p) => {
+    let best = -1e9;
+    for (const sg of segs) {
+      if (p[0] < sg.lo[0] - 0.03 || p[0] > sg.hi[0] + 0.03 || p[1] < sg.lo[1] - 0.03 || p[1] > sg.hi[1] + 0.03 || p[2] < sg.lo[2] - 0.03 || p[2] > sg.hi[2] + 0.03) continue;
+      let d = 1e9;
+      for (const q of sg.pl) d = Math.min(d, q[3] - (q[0] * p[0] + q[1] * p[1] + q[2] * p[2]));
+      best = Math.max(best, d);
+    }
+    return best;
+  };
+  // a polygon clipped to y0 <= y <= y1 (arrays of [x, y, z])
+  const clipY = (poly, y0, y1) => {
+    const cut = (pts, v, keepAbove) => { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], da = keepAbove ? a[1] - v : v - a[1], db = keepAbove ? b[1] - v : v - b[1];
+      if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } } return o; };
+    return cut(cut(poly, y0, true), y1, false);
+  };
+  // the points of a triangle (a, b, c: [x, y, z]) sampled every `h` m into fn(x, y, z)
+  const triSamples = (a, b, c, h, fn) => {
+    const N = Math.max(1, Math.min(120, Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2])) / h)));
+    for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) fn(a[0] + (b[0] - a[0]) * i / N + (c[0] - a[0]) * j / N, a[1] + (b[1] - a[1]) * i / N + (c[1] - a[1]) * j / N, a[2] + (b[2] - a[2]) * i / N + (c[2] - a[2]) * j / N);
+  };
+  // her surface in the device's frame: every triangle of every mesh of hers, clipped to [y0, y1], sampled every `h` m
+  const herSamples = (e, dev, y0, y1, h, fn, tag, keep) => {
+    e.model.group.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      for (let q = o; q; q = q.parent) if (q.visible === false) return;
+      const part = tag ? (() => { let q = o.parent; while (q && !q.name) q = q.parent; return q ? q.name : '?'; })() : null;
+      const pa = o.geometry.attributes.position, ix = o.geometry.index, nt = ix ? ix.count / 3 : pa.count / 3, L = [];
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); D._toLocal(dev, V, W2); L.push([W2.x, W2.y, W2.z]); }
+      for (let t = 0; t < nt; t++) {
+        const tri = [L[ix ? ix.getX(t * 3) : t * 3], L[ix ? ix.getX(t * 3 + 1) : t * 3 + 1], L[ix ? ix.getX(t * 3 + 2) : t * 3 + 2]];
+        if (Math.max(tri[0][1], tri[1][1], tri[2][1]) < y0 || Math.min(tri[0][1], tri[1][1], tri[2][1]) > y1) continue;
+        if (keep && !keep(tri)) continue;
+        const poly = clipY(tri, y0, y1);
+        for (let k = 1; k + 1 < poly.length; k++) triSamples(poly[0], poly[k], poly[k + 1], h, (x, y, z) => fn([x, y, z], part));
+      }
+    });
+  };
+  const local = (dev, obj) => D._toLocal(dev, obj.getWorldPosition(V), W2).clone();
+  // ---- the bands against her (G9): her surface in each band's slab against its solid
+  const bandsAgainst = (c) => {
+    const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev), m = c.e.model, s = m.s, r = { h: c.h, look: c.look, f: c.f, md: c.md, em: c.em, built: !!(dev && dev.vis), reach: cb ? cb.reach : null };
+    if (!cb) return r;
+    let start = 0;
+    const solids = cb.rings.map((R) => { const sg = bandSolid(cb.pos, start, R, cb.np); start += R * (cb.np + 1) * 3; return sg; });
+    r.bands = [];
+    const xin = cb.xin;
+    for (let b = 0; b < 4; b++) {
+      const [y0, y1] = cb.bands[b].slab, solid = b < 2 ? [solids[b]] : [solids[2], solids[3]];
+      let inside = 0, deep = -1e9, nS = 0, herFront = 1e9;
+      herSamples(c.e, dev, y0 - 0.01, y1 + 0.01, 0.006, (p) => {
+        nS++;
+        for (const sd of solid) { const d = depthIn(sd, p); if (d > 0.001) inside++; deep = Math.max(deep, d); }
+        if (p[1] >= y0 && p[1] <= y1 && (b < 2 || (b === 2 ? p[0] <= -xin : p[0] >= xin))) herFront = Math.min(herFront, p[2]);
+      });
+      // the band's own front (its vertices that are in front of her middle; for a clamp, those on its side)
+      let bandFront = 1e9;
+      const s0 = cb.rings.slice(0, b).reduce((a, R) => a + R * (cb.np + 1), 0), nv = cb.rings[b] * (cb.np + 1);
+      for (let k = 0; k < nv; k++) { const z = cb.pos[(s0 + k) * 3 + 2]; bandFront = Math.min(bandFront, z); }
+      r.bands.push({ inside, deep: +deep.toFixed(4), n: nS, herFront: +herFront.toFixed(3), bandFront: +bandFront.toFixed(3), slab: [+y0.toFixed(3), +y1.toFixed(3)] });
+    }
+    // the joints (her frame is the device's): the bands' heights against them; anything of a band across her chest
+    const hips = local(dev, m.j.hips), knee = local(dev, m.j.kneeL), sh = local(dev, m.j.shoulderL), chest = local(dev, m.j.chest), neck = local(dev, m.j.neck);
+    r.joints = { hips: hips.y, knee: knee.y, shoulder: sh.y, s };
+    let across = 0;
+    const half = m.B.chestW / 2 * s;
+    for (let k = 0; k < cb.pos.length / 3; k++) { const x = cb.pos[k * 3], y = cb.pos[k * 3 + 1], z = cb.pos[k * 3 + 2]; if (y > chest.y && y < neck.y && Math.abs(x) < half && z < 0) across++; }
+    r.across = across;
+    return r;
+  };
+  out.A = A.map(bandsAgainst);
+  out.EB = E.map(bandsAgainst);
+  // ---- the cocoon's static body as drawn near: every part of kindDef('cocoon').parts(1), of every material, before they are
+  // merged, and its veins - in a voxel grid 5 mm a side over the space she can reach. A voxel is the cocoon's if its centre
+  // is inside one of its closed parts (ray parity along x, part by part: a part counts as closed when it has no open edge
+  // but on a level loop, which a level ray never crosses) or if any of its surface passes through it; the grid is then grown
+  // by a voxel each way, so a sample of her surface in a marked voxel is inside the cocoon or within about a centimetre of it
+  const VS = 0.005, GX0 = -0.68, GY0 = 0, GZ0 = -0.45, NXg = 272, NYg = 452, NZg = 240;
+  const gid = (ix, iy, iz) => (iy * NZg + iz) * NXg + ix;
+  const occ = new Uint8Array(NXg * NYg * NZg);
+  const PRT = [], PP = kindDef('cocoon').parts(1).base;
+  for (const mat in PP) for (const g of PP[mat]) PRT.push({ name: mat + PRT.length, g });
+  if (D.S.g.cocoonVeins) PRT.push({ name: 'veins', g: D.S.g.cocoonVeins });
+  const triOf = (g) => { const pa = g.attributes.position, ix = g.index, nt = ix ? ix.count / 3 : pa.count / 3, T = new Float64Array(nt * 9);
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) { const i = ix ? ix.getX(t * 3 + k) : t * 3 + k; T[t * 9 + k * 3] = pa.getX(i); T[t * 9 + k * 3 + 1] = pa.getY(i); T[t * 9 + k * 3 + 2] = pa.getZ(i); }
+    return T; };
+  const closedForX = (T) => {
+    const key = (o) => Math.round(T[o] * 1e5) + ',' + Math.round(T[o + 1] * 1e5) + ',' + Math.round(T[o + 2] * 1e5), ids = new Map(), Y0 = [], E = new Map();
+    const vid = (o) => { const k = key(o); if (!ids.has(k)) { ids.set(k, ids.size); Y0.push(T[o + 1]); } return ids.get(k); };
+    for (let t = 0; t < T.length / 9; t++) { const v = [vid(t * 9), vid(t * 9 + 3), vid(t * 9 + 6)];
+      for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; if (a === b) continue; const ek = a < b ? a + ',' + b : b + ',' + a; E.set(ek, (E.get(ek) || 0) + 1); } }
+    for (const [ek, cnt] of E) if (cnt % 2) { const [a, b] = ek.split(',').map(Number); if (Math.abs(Y0[a] - Y0[b]) > 1e-5) return false; }
+    return true;
+  };
+  let nClosed = 0;
+  PRT.forEach((p, pi) => {
+    const T = triOf(p.g), id = Math.min(255, pi + 1);
+    p.closed = closedForX(T);
+    if (p.closed) {
+      nClosed++;
+      // ray parity along +x through every voxel centre of each row (y, z) the part's shadow covers
+      const rows = new Map();
+      for (let t = 0; t < T.length / 9; t++) {
+        const o = t * 9, ylo = Math.min(T[o + 1], T[o + 4], T[o + 7]), yhi = Math.max(T[o + 1], T[o + 4], T[o + 7]), zlo = Math.min(T[o + 2], T[o + 5], T[o + 8]), zhi = Math.max(T[o + 2], T[o + 5], T[o + 8]);
+        // (a row a voxel beyond each side too: the ray runs a hair off the voxels' centres - never a crossing missed)
+        const iy0 = Math.max(0, Math.ceil((ylo - GY0) / VS - 0.5) - 1), iy1 = Math.min(NYg - 1, Math.floor((yhi - GY0) / VS - 0.5) + 1);
+        const iz0 = Math.max(0, Math.ceil((zlo - GZ0) / VS - 0.5) - 1), iz1 = Math.min(NZg - 1, Math.floor((zhi - GZ0) / VS - 0.5) + 1);
+        for (let iy = iy0; iy <= iy1; iy++) for (let iz = iz0; iz <= iz1; iz++) { const k = iy * NZg + iz; let L = rows.get(k); if (!L) rows.set(k, L = []); L.push(t); }
+      }
+      for (const [k, L] of rows) {
+        const iy = Math.floor(k / NZg), iz = k % NZg, py = GY0 + (iy + 0.5) * VS + 1.3e-7, pz = GZ0 + (iz + 0.5) * VS + 2.1e-7, xs = [];
+        for (const t of L) {
+          const o = t * 9, ay = T[o + 1], az = T[o + 2], by = T[o + 4], bz = T[o + 5], cy = T[o + 7], cz = T[o + 8];
+          const d = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
+          if (Math.abs(d) < 1e-14) continue;
+          const u = ((py - ay) * (cz - az) - (pz - az) * (cy - ay)) / d, v = ((by - ay) * (pz - az) - (bz - az) * (py - ay)) / d;
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          xs.push(T[o] + (T[o + 3] - T[o]) * u + (T[o + 6] - T[o]) * v);
+        }
+        if (xs.length < 2) continue;
+        xs.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < xs.length; i += 2) {
+          const ix0 = Math.max(0, Math.ceil((xs[i] - GX0) / VS - 0.5)), ix1 = Math.min(NXg - 1, Math.floor((xs[i + 1] - GX0) / VS - 0.5));
+          for (let ix = ix0; ix <= ix1; ix++) occ[gid(ix, iy, iz)] = id;
+        }
+      }
+    }
+    // every surface, sampled 3.5 mm apart
+    for (let t = 0; t < T.length / 9; t++) {
+      const o = t * 9;
+      triSamples([T[o], T[o + 1], T[o + 2]], [T[o + 3], T[o + 4], T[o + 5]], [T[o + 6], T[o + 7], T[o + 8]], 0.0035, (x, y, z) => {
+        const ix = Math.floor((x - GX0) / VS), iy = Math.floor((y - GY0) / VS), iz = Math.floor((z - GZ0) / VS);
+        if (ix >= 0 && ix < NXg && iy >= 0 && iy < NYg && iz >= 0 && iz < NZg) occ[gid(ix, iy, iz)] = id;
+      });
+    }
+  });
+  // grown by a voxel along x (axis 0), z (1) and y (2), never across the grid's edges
+  const grow = (src, dst, axis) => {
+    dst.set(src);
+    const sy = NXg * NZg;
+    for (let iy = 0; iy < NYg; iy++) for (let iz = 0; iz < NZg; iz++) {
+      const o = (iy * NZg + iz) * NXg;
+      for (let ix = 0; ix < NXg; ix++) {
+        const v = src[o + ix];
+        if (!v) continue;
+        if (axis === 0) { if (ix > 0 && !dst[o + ix - 1]) dst[o + ix - 1] = v; if (ix < NXg - 1 && !dst[o + ix + 1]) dst[o + ix + 1] = v; }
+        else if (axis === 1) { if (iz > 0 && !dst[o - NXg + ix]) dst[o - NXg + ix] = v; if (iz < NZg - 1 && !dst[o + NXg + ix]) dst[o + NXg + ix] = v; }
+        else { if (iy > 0 && !dst[o - sy + ix]) dst[o - sy + ix] = v; if (iy < NYg - 1 && !dst[o + sy + ix]) dst[o + sy + ix] = v; }
+      }
+    }
+  };
+  const g1 = new Uint8Array(occ.length), nearG = new Uint8Array(occ.length);
+  grow(occ, g1, 0); grow(g1, nearG, 1); grow(nearG, g1, 2); nearG.set(g1);
+  // (and 4 cm cells marked wherever a voxel is: a triangle of hers whose box meets none is nowhere near the cocoon, and is
+  // not sampled)
+  const CS = 8, NXc = Math.ceil(NXg / CS), NYc = Math.ceil(NYg / CS), NZc = Math.ceil(NZg / CS), coarse = new Uint8Array(NXc * NYc * NZc);
+  for (let iy = 0; iy < NYg; iy++) for (let iz = 0; iz < NZg; iz++) { const o = (iy * NZg + iz) * NXg, oc = ((iy >> 3) * NZc + (iz >> 3)) * NXc;
+    for (let ix = 0; ix < NXg; ix++) if (nearG[o + ix]) coarse[oc + (ix >> 3)] = 1; }
+  const cellsOf = (lo, hi, fn) => {
+    const a0 = Math.max(0, Math.floor((lo[0] - GX0) / VS / CS)), a1 = Math.min(NXc - 1, Math.floor((hi[0] - GX0) / VS / CS));
+    const b0 = Math.max(0, Math.floor((lo[1] - GY0) / VS / CS)), b1 = Math.min(NYc - 1, Math.floor((hi[1] - GY0) / VS / CS));
+    const c0 = Math.max(0, Math.floor((lo[2] - GZ0) / VS / CS)), c1 = Math.min(NZc - 1, Math.floor((hi[2] - GZ0) / VS / CS));
+    for (let b = b0; b <= b1; b++) for (let c = c0; c <= c1; c++) for (let a = a0; a <= a1; a++) if (fn((b * NZc + c) * NXc + a)) return true;
+    return false;
+  };
+  const triBox = (tri, m) => [[Math.min(tri[0][0], tri[1][0], tri[2][0]) - m, Math.min(tri[0][1], tri[1][1], tri[2][1]) - m, Math.min(tri[0][2], tri[1][2], tri[2][2]) - m],
+    [Math.max(tri[0][0], tri[1][0], tri[2][0]) + m, Math.max(tri[0][1], tri[1][1], tri[2][1]) + m, Math.max(tri[0][2], tri[1][2], tri[2][2]) + m]];
+  const vox = (p) => { const ix = Math.floor((p[0] - GX0) / VS), iy = Math.floor((p[1] - GY0) / VS), iz = Math.floor((p[2] - GZ0) / VS);
+    return ix >= 0 && ix < NXg && iy >= 0 && iy < NYg && iz >= 0 && iz < NZg ? gid(ix, iy, iz) : -1; };
+  out.grid = { parts: PRT.length, closed: nClosed, open: PRT.filter((p) => !p.closed).map((p) => p.name), marked: occ.reduce((a, v) => a + (v ? 1 : 0), 0) };
+  // a device's crystals as grown (instances of the crystal - a hexagonal prism 0.75 tall under a cone, r 0.5 - scaled and
+  // turned): each as an affine map from its unit shape into the device's frame
+  const crystalsOf = (dev) => {
+    const cr = dev.vis.crystals, L = [], Mi = new THREE.Matrix4(), Mw = new THREE.Matrix4();
+    const loc = (x, y, z) => { V.set(x, y, z).applyMatrix4(Mw); D._toLocal(dev, V, W2); return [W2.x, W2.y, W2.z]; };
+    for (let k = 0; k < cr.count; k++) {
+      cr.getMatrixAt(k, Mi); Mw.multiplyMatrices(cr.matrixWorld, Mi);
+      const o = loc(0, 0, 0), ex = loc(1, 0, 0).map((v, i) => v - o[i]), ey = loc(0, 1, 0).map((v, i) => v - o[i]), ez = loc(0, 0, 1).map((v, i) => v - o[i]);
+      const M3 = new THREE.Matrix3().set(ex[0], ey[0], ez[0], ex[1], ey[1], ez[1], ex[2], ey[2], ez[2]).invert();
+      const sx = Math.hypot(...ex), sy = Math.hypot(...ey), sz = Math.hypot(...ez);
+      L.push({ o, inv: M3.elements.slice(), c: [o[0] + ey[0] * 0.5, o[1] + ey[1] * 0.5, o[2] + ey[2] * 0.5], rad: 0.5 * Math.hypot(sy, Math.max(sx, sz)) + 0.02, sr: Math.min(sx, sz), sy });
+    }
+    // (found by a 10 cm hash of the space round them: most of her samples are nowhere near a crystal; and the 4 cm cells
+    // round them, for her triangles)
+    L.coarse = new Set();
+    for (const C of L) cellsOf([C.c[0] - C.rad - 0.02, C.c[1] - C.rad - 0.02, C.c[2] - C.rad - 0.02], [C.c[0] + C.rad + 0.02, C.c[1] + C.rad + 0.02, C.c[2] + C.rad + 0.02], (k) => { L.coarse.add(k); return false; });
+    L.cells = new Map();
+    L.forEach((C, i) => {
+      for (let a = Math.floor((C.c[0] - C.rad) / 0.1); a <= Math.floor((C.c[0] + C.rad) / 0.1); a++)
+        for (let b = Math.floor((C.c[1] - C.rad) / 0.1); b <= Math.floor((C.c[1] + C.rad) / 0.1); b++)
+          for (let d = Math.floor((C.c[2] - C.rad) / 0.1); d <= Math.floor((C.c[2] + C.rad) / 0.1); d++) {
+            const key = (a + 50) * 10000 + (b + 50) * 100 + (d + 50);
+            if (!L.cells.has(key)) L.cells.set(key, []);
+            L.cells.get(key).push(i);
+          }
+    });
+    return L;
+  };
+  // is p inside a crystal or within m of it?
+  const inCrystal = (L, p, m) => {
+    const near = L.cells.get((Math.floor(p[0] / 0.1) + 50) * 10000 + (Math.floor(p[1] / 0.1) + 50) * 100 + (Math.floor(p[2] / 0.1) + 50));
+    if (!near) return false;
+    for (const i of near) {
+      const C = L[i];
+      if (Math.hypot(p[0] - C.c[0], p[1] - C.c[1], p[2] - C.c[2]) > C.rad) continue;
+      const d = [p[0] - C.o[0], p[1] - C.o[1], p[2] - C.o[2]], e = C.inv;   // (column-major)
+      const ux = e[0] * d[0] + e[3] * d[1] + e[6] * d[2], uy = e[1] * d[0] + e[4] * d[1] + e[7] * d[2], uz = e[2] * d[0] + e[5] * d[1] + e[8] * d[2];
+      const mr = m / C.sr, my = m / C.sy, r = Math.hypot(ux, uz);
+      if (uy < -my || uy > 1 + my) continue;
+      if (r <= 0.5 + mr - (uy > 0.75 ? 2 * (uy - 0.75) : 0)) return true;
+    }
+    return false;
+  };
+  // her surface against the static body and the crystals: the samples in a marked voxel (which part), any inside the
+  // body itself, any within 1 cm of a crystal
+  const bodyAgainst = (c, acc) => {
+    const dev = D.devAt(c.x, Y, c.z);
+    if (!dev || !dev.vis) { acc.err = 'not built'; return; }
+    const CR = c.cr || (c.cr = crystalsOf(dev));
+    const keep = (tri) => { const [lo, hi] = triBox(tri, 0.012); acc.tri++; const k = cellsOf(lo, hi, (i) => coarse[i] || CR.coarse.has(i)); if (k) acc.kept++; return k; };
+    herSamples(c.e, dev, -1, 4, 0.008, (p, part) => {
+      acc.n++;
+      const g = vox(p);
+      if (g < 0) return;
+      if (nearG[g]) { acc.near++; if (occ[g]) acc.inside++; if (acc.ex.length < 3) acc.ex.push([part, PRT[nearG[g] - 1].name, p.map((v) => +v.toFixed(3))]); }
+      if (inCrystal(CR, p, 0.01)) { acc.cryst++; if (acc.ex.length < 3) acc.ex.push([part, 'crystal', p.map((v) => +v.toFixed(3))]); }
+    }, true, keep);
+  };
+  const acc0 = () => ({ n: 0, near: 0, inside: 0, cryst: 0, ex: [], tri: 0, kept: 0 });
+  for (const c of A) { c.body = acc0(); bodyAgainst(c, c.body); }
+  // B, E, H: her head against the cocoon's solid parts (its static body, the bands, the geodes) and her whole surface
+  // against its static body, through two seconds of each mode
+  const inHead = (e, pts) => { const hj = e.model.j.head; let k = 0, deep = -1e9; for (let i = 0; i < pts.length; i += 3) { V.set(pts[i], pts[i + 1], pts[i + 2]); hj.worldToLocal(V);
+    const d = Math.min(4 - Math.abs(V.x), V.y, 8 - V.y, 4 - Math.abs(V.z)); if (d > 0.6) k++; deep = Math.max(deep, d); } return [k, deep]; };
+  const worldOf = (dev, arr) => { const o = []; for (let i = 0; i < arr.length; i += 3) { V.set(arr[i], arr[i + 1], arr[i + 2]); D._toWorld(dev, V); o.push(V.x, V.y, V.z); } return o; };
+  const Mi = new THREE.Matrix4(), Mw = new THREE.Matrix4();
+  const ROUNDS = B.concat(E, HS);
+  for (const c of ROUNDS) c.body = acc0();
+  for (let r = 0; r < 12; r++) {
+    if (r) step(5);
+    for (const c of ROUNDS) {
+      const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev);
+      const pts = worldOf(dev, statics).concat(worldOf(dev, Array.from(cb.pos)));
+      const cr = dev.vis.crystals, cp = cr.geometry.attributes.position;
+      for (let k = 0; k < cr.count; k++) { cr.getMatrixAt(k, Mi); Mw.multiplyMatrices(cr.matrixWorld, Mi); for (let i = 0; i < cp.count; i++) { V.fromBufferAttribute(cp, i).applyMatrix4(Mw); pts.push(V.x, V.y, V.z); } }
+      const [k, deep] = inHead(c.e, pts);
+      c.inside = Math.max(c.inside, k); c.deep = Math.max(c.deep, deep); c.n = pts.length / 3;
+      if (r % 2 === 0) bodyAgainst(c, c.body);
+    }
+    if (r % 4 === 3) for (const c of A) bodyAgainst(c, c.body);
+  }
+  const summ = (c) => ({ h: c.h, md: c.md, look: c.look || 'slim braid', em: c.em || null, inside: c.inside, deep: +c.deep.toFixed(3), n: c.n, body: c.body });
+  out.B = B.map(summ); out.E = E.map(summ); out.HS = HS.map(summ);
+  out.Abody = A.map((c) => ({ h: c.h, look: c.look, f: c.f, body: c.body }));
+  out.EB2 = E.map(bandsAgainst);
+  // S: the crowd's figure for each stand-in (standins.js's Figure, its look the tile's, posed in the cocoon at the seat as the
+  // crowd poses it): its boxes' surfaces against the bands; and through two seconds of each mode the crowd shows her in
+  // (the kind's standin modes), against the static body and the crystals
+  const FACES = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]], C8 = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+  const boxTris = (F, fn) => {
+    const T = F.boxes, Q = new THREE.Vector3();
+    for (let k = 0; k < T.length / 7; k++) {
+      const M = F.J[T[k * 7]];
+      const P8 = C8.map((s8) => { Q.set(T[k * 7 + 1] + s8[0] * T[k * 7 + 4] / 2, T[k * 7 + 2] + s8[1] * T[k * 7 + 5] / 2, T[k * 7 + 3] + s8[2] * T[k * 7 + 6] / 2).applyMatrix4(M); return [Q.x, Q.y, Q.z]; });
+      for (const fc of FACES) for (const tri of [[P8[fc[0]], P8[fc[1]], P8[fc[2]]], [P8[fc[0]], P8[fc[2]], P8[fc[3]]]]) fn(tri, k);
+    }
+  };
+  const SMODES = [['endure', 0.08, 0.2], ['doze', 0, 0.5], ['claustro', 0.9, 0], ['despair', 0.1, 0.6]];
+  out.S = S.map((c) => {
+    const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev), r = { h: c.h, b: c.b, reach: cb ? cb.reach : null };
+    if (!cb) return r;
+    const F = new Figure();
+    F.reset(parseLook(c.lk, 'x'), 0);
+    F.world.makeTranslation(0, 0.0625, 0);
+    F.pose({ k: 'cocoon', m: 'endure', sg: 0, sa: 0, ey: 1, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 }, 0);
+    let start = 0;
+    const solids = cb.rings.map((R) => { const sg = bandSolid(cb.pos, start, R, cb.np); start += R * (cb.np + 1) * 3; return sg; });
+    let inside = 0, deep = -1e9;
+    boxTris(F, (tri) => {
+      for (let b = 0; b < 4; b++) {
+        const [y0, y1] = cb.bands[b].slab, poly = clipY(tri, y0 - 0.01, y1 + 0.01);
+        for (let q = 1; q + 1 < poly.length; q++) triSamples(poly[0], poly[q], poly[q + 1], 0.006, (x, y, z) => {
+          const d = depthIn(solids[b], [x, y, z]);
+          if (d > 0.001) inside++;
+          deep = Math.max(deep, d);
+        });
+      }
+    });
+    r.inside = inside; r.deep = +deep.toFixed(4);
+    const CR = crystalsOf(dev), body = acc0();
+    for (const [md, sg, sa] of SMODES) {
+      const G = new Figure();
+      G.reset(parseLook(c.lk, 'x'), 0);
+      G.world.makeTranslation(0, 0.0625, 0);
+      const hold = { k: 'cocoon', m: md, sg, sa, ey: 1, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
+      for (let t = 0; t < 12; t++) {
+        G.pose(hold, t ? 1 / 6 : 0);
+        boxTris(G, (tri, k) => { const [lo, hi] = triBox(tri, 0.012); body.tri++; if (!cellsOf(lo, hi, (i) => coarse[i] || CR.coarse.has(i))) return; body.kept++;
+          triSamples(tri[0], tri[1], tri[2], 0.008, (x, y, z) => {
+          const p = [x, y, z], g = vox(p);
+          body.n++;
+          if (g >= 0 && nearG[g]) { body.near++; if (occ[g]) body.inside++; if (body.ex.length < 3) body.ex.push([md + ' box' + k, PRT[nearG[g] - 1].name, p.map((v) => +v.toFixed(3))]); }
+          if (inCrystal(CR, p, 0.01)) { body.cryst++; if (body.ex.length < 3) body.ex.push([md + ' box' + k, 'crystal', p.map((v) => +v.toFixed(3))]); }
+        }); });
+      }
+    }
+    r.body = body;
+    return r;
+  });
+  // the empty cocoon: its bands drawn back into the tracks
+  const de = D.devAt(4, Y, 64), ce = cocoonBands(de);
+  let ez = 1e9;
+  if (ce) for (let k = 0; k < ce.pos.length / 3; k++) ez = Math.min(ez, ce.pos[k * 3 + 2]);
+  out.empty = { reach: ce ? ce.reach : null, front: ez, crystals: de && de.vis ? de.vis.crystals.count : null };
+  out.errors = [...D._errs.keys()];
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+
 # What the device panel says she is doing in the echo, the Maw and the Memory Loom (devpanel.js's doingWords, which it shows
 # when her mode changes while it is open): asked for each kind with every mode name the server has, against the server's
 # own tables (panel_words_checks)
@@ -873,6 +1366,115 @@ def device_checks(res, seat):
         check(me["inside"] == 0 and me["n"] > 100, "the Memory Loom, a %.2f m woman: nothing of it inside her head, at most resting on her hair - no needle, "
               "no finger into it (%d of %d vertices deeper than 0.6 px; the deepest %.2f px)" % (me["H"], me["inside"], me["n"], me["deep"]))
     check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
+
+
+def cocoon_checks(res):
+    """The Lithic Cocoon round person.js's women (COCOON_JS): the content gate (no pod, no shell round her, nothing across
+    her chest), G9 (its bands never through her at any height 1.50-1.92 m) and its static body clear of her - her body,
+    clothes and hair, with the body language her snapshot carries, and the crowd's figure of her."""
+    if not res:
+        return
+    if res.get("error"):
+        check(False, "the cocoon ran round posed women (%s)" % res["error"][:900])
+        return
+    A, B, E, HS = res["A"], res["B"], res["E"], res["HS"]
+    who = lambda c: "%.2f m %s f%d" % (c["h"], c["look"], c["f"])                  # noqa: E731
+    check(len(A) == 12 and all(c["built"] and c["reach"] == 1 for c in A) and not res["errors"],
+          "the Lithic Cocoon built round women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long dress - at every "
+          "facing, its bands reaching round each (%s; %s)" % ([(who(c), c["reach"]) for c in A if not (c["built"] and c["reach"] == 1)], res["errors"][:3]))
+    bad = [(who(c), b, x["inside"], x["deep"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["inside"]]
+    worst = max((x["deep"] for c in A for x in c.get("bands") or []), default=None)
+    few = [(who(c), b, x["n"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["n"] < 400]
+    check(not bad and not few and worst is not None and worst > -0.03, "G9: no band passes through her - her surface (every mesh: body, "
+          "clothes, hair; sampled 6 mm apart in each band's height) never inside a band's solid deeper than 1 mm, hips, shins and both upper "
+          "arms, every woman (%s; at the nearest %.1f mm %s; %s)" % (bad[:4], abs(1000 * worst) if worst is not None else -1,
+                                                                    "inside" if worst is not None and worst > 0 else "clear of her", few[:3]))
+    # (with the body language her snapshot carries - fitted as she settles, then two seconds of her mode and her feeling)
+    ewho = lambda c: "%.2f m %s %s %s" % (c["h"], c["look"], c.get("md"), c.get("em"))      # noqa: E731
+    EB = (res.get("EB") or []) + (res.get("EB2") or [])
+    ebad = [(ewho(c), b, x["inside"], x["deep"]) for c in EB for b, x in enumerate(c.get("bands") or []) if x["inside"]]
+    eworst = max((x["deep"] for c in EB for x in c.get("bands") or []), default=None)
+    check(len(EB) == 2 * len(E) >= 66 and all(c["reach"] == 1 for c in EB) and not ebad and eworst is not None and eworst < 0,
+          "... and with the body language her snapshot carries - fear, anxiety, sadness, shame and boredom at their strongest, in the modes "
+          "they come with, 1.50-1.92 m, every build and outfit - as fitted and two seconds on (%d cases; %s; at the nearest %.1f mm clear)"
+          % (len(EB), ebad[:4], abs(1000 * eworst) if eworst is not None else -1))
+    loose = [(who(c), b, x["herFront"], x["bandFront"]) for c in A for b, x in enumerate(c.get("bands") or [])
+             if not (0.004 < x["herFront"] - x["bandFront"] < 0.05)]
+    check(not loose, "... and each band holds her: its front 4-50 mm in front of hers in its height (hips, shins; a clamp in front of her "
+          "upper arm) (%s)" % loose[:4])
+    lo = []
+    for c in A:
+        j, s, sl = c["joints"], c["joints"]["s"], [x["slab"] for x in c["bands"]]
+        want = [(j["hips"] + 1.0 * s, j["hips"] + 3.0 * s), (j["knee"] - 4.2 * s, j["knee"] - 2.2 * s), (j["shoulder"] - 3.7 * s, j["shoulder"] - 1.8 * s)]
+        for b, (y0, y1) in enumerate(sl):
+            w0, w1 = want[min(b, 2)]
+            if not (w0 - 0.002 <= y0 and y1 <= w1 + 0.002):
+                lo.append((who(c), b, (y0, y1), (round(w0, 3), round(w1, 3))))
+    check(not lo, "the bands at her own joints' heights: low round her hips (under her elbows), mid-shin, round her upper arms below the "
+          "deltoid - fitted to each woman (%s)" % lo[:4])
+    check(not any(c["across"] for c in A + EB), "nothing of any band across her chest: no band in front of it between her chest and neck "
+          "joints within her chest's width, with or without her body language (%s)" % [(ewho(c), c["across"]) for c in A + EB if c["across"]][:4])
+    check(res["staticFront"] >= 0.08, "no shell round her: nothing of the cocoon's static body in front of her middle (every vertex of its back-shell, "
+          "towers, spine, ribs, crest, tracks, roots and tendrils at z >= 0.08 m in its frame; the nearest %.3f m)" % res["staticFront"])
+    # her body, clothes and hair against the cocoon's static body as drawn (finding 1 of the verifier: a braid buried in the old
+    # shell's middle, long skirts through its flanks, a broad tall woman's arms and hips through its towers and tracks)
+    G = res.get("grid") or {}
+    check(G.get("parts", 0) >= 30 and G.get("closed", 0) >= G.get("parts", 0) - 12 and all(n.startswith(("bone", "cart")) for n in G.get("open", [])),
+          "the cocoon's static body voxelised as drawn: every part of kindDef('cocoon').parts(1) and its veins (%s parts; %s closed and filled by "
+          "ray parity - the whole back-shell, its tracks, horns, ribs, spurs, roots and tendrils, the spine's core and ribs; marked by their "
+          "surfaces only, the vertebrae, the clamps and the crest's webbing: %s; %s voxels of 5 mm)" % (G.get("parts"), G.get("closed"), G.get("open"), G.get("marked")))
+    Ab = res.get("Abody") or []
+    def body_bad(rows, name):
+        return [(name(c), c["body"]["near"], c["body"]["inside"], c["body"]["cryst"], c["body"]["ex"][:2]) for c in rows
+                if c["body"]["near"] or c["body"]["cryst"] or c["body"]["tri"] < 400 or c["body"].get("err")]
+    abad = body_bad(Ab, who)
+    check(len(Ab) == 12 and not abad, "her body, clothes and hair never inside the cocoon's static body nor within a centimetre of it - its "
+          "back-shell, towers, lips, tracks, spine, ribs, crest, roots and veins, and its crystals - women of 1.50, 1.67 and 1.92 m, slim, broad, "
+          "a long skirt, a long dress, braided and long-haired, at every facing (her surface sampled 8 mm apart wherever it comes within 4 cm "
+          "of the cocoon, four times in two seconds: %d of her triangles, %d sampled, %d samples; %s)"
+          % (sum(c["body"]["tri"] for c in Ab), sum(c["body"]["kept"] for c in Ab), sum(c["body"]["n"] for c in Ab), abad[:3]))
+    bname = lambda c: "%.2f m %s %s %s" % (c["h"], c["look"], c.get("md"), c.get("em") or "")   # noqa: E731
+    rbad = body_bad(B + E + HS, bname)
+    check(len(B) >= 27 and len(E) >= 30 and len(HS) >= 12 and not rbad,
+          "... nor in any mode a cocoon captive shows (claustro's thrashing, calling with the head thrown back, despair's bowed head swinging a "
+          "braid or a tail behind her), with fear, anxiety, sadness, shame and boredom at their strongest, nor with a ponytail, twin braids, "
+          "a hime cut, long waves or buns, through two seconds of each (%d cases; %d triangles near it, %d samples; %s)"
+          % (len(B) + len(E) + len(HS), sum(c["body"]["kept"] for c in B + E + HS), sum(c["body"]["n"] for c in B + E + HS), rbad[:3]))
+    St = res.get("S") or []
+    sbad = [(c["h"], c["b"], c["body"]["near"], c["body"]["cryst"], c["body"]["ex"][:2]) for c in St if c["body"]["near"] or c["body"]["cryst"] or c["body"]["tri"] < 400]
+    check(len(St) == 5 and not sbad, "... nor the crowd's figure of her (a woman held out of the world: 1.50, 1.67 and 1.92 m, the slightest and "
+          "the broadest, her back hair long) in every mode the crowd shows her in - enduring, dozing, in a panic, in despair - through two seconds "
+          "of each (%d box faces, %d near it, %d samples; %s)" % (sum(c["body"]["tri"] for c in St), sum(c["body"]["kept"] for c in St), sum(c["body"]["n"] for c in St), sbad[:3]))
+    # (not a vertex of it within her head's box at all - the towers' inner walls lean out of a head's way and the spine arches
+    # back behind it; the nearest approach is printed, in px of her head)
+    hd = [(c["h"], c["md"], c["em"], c["inside"], c["deep"]) for c in B + E + HS if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
+    check(len(B) >= 27 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
+          "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries "
+          "(fear and anxiety throwing her head back as she calls, sadness and shame bowing it) (%d cases; %s; at the nearest %.2f px clear of "
+          "her head's box)" % (len(B) + len(E) + len(HS), hd[:4], -max((c["deep"] for c in B + E + HS), default=0)))
+    check(len(St) == 5 and all(c["reach"] == 1 and c.get("inside") == 0 and c.get("deep", 0) < 0 for c in St),
+          "... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest "
+          "and the broadest build), its bands reach round the figure and never into its boxes (%s)"
+          % [(c["h"], c["b"], c["reach"], c.get("inside"), c.get("deep")) for c in St])
+    Em = res["empty"]
+    check(Em["reach"] == 0 and Em["front"] >= 0.1 and Em["crystals"] == 28, "empty, its bands lie drawn back into the tracks - no shell standing "
+          "open, nothing of it in front of the place where she would stand (the bands' nearest point z %.3f m; reach %s); its geodes as "
+          "grown (%s crystals)" % (Em["front"], Em["reach"], Em["crystals"]))
+
+
+def cocoon_modes(cm):
+    """The modes a cocoon captive's snapshot carries - her own (KIND_MODES, shown through SPEC), talking with you,
+    unconscious - each with the mind's struggle and sag for it, and the panic's struggle and the despair's sag at their worst."""
+    modes = [[cm._hm("cocoon", m), cm.SPEC[m][1], cm.SPEC[m][2]] for m in cm.KIND_MODES["cocoon"] + ("talk", "limp")]
+    return modes + [[cm._hm("cocoon", "claustro"), 1, 0], [cm._hm("cocoon", "despair"), 0, 1]]
+
+
+def clothes_templates():
+    """The server's clothes templates (the skin painter draws a long skirt or a dress from them)."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from sentient.items import clothing as C
+    return C.client_templates()
 
 
 def captive_mind():
@@ -1234,7 +1836,12 @@ try {
   out.group = { rec, rc, rcMax, nul, turned, back, seatH: 0.04 + m.B.legD * 0.3 * m.s };
   out.lying = { bed: PO.holdLying({ k: 'zz_bed', m: 'doze' }), bedWatch: PO.holdLying({ k: 'zz_bed', m: 'watch' }), lies: PO.holdLying({ k: 'zz_lies' }),
     good: PO.holdLying({ k: 'zz_good' }), cradle: PO.holdLying({ k: 'cradle' }), berth: PO.holdLying({ k: 'berth' }), junk: PO.holdLying({ k: 7 }) };
-  out.speed = { walk: PO.holdSpeed({ k: 'zz_walk' }), walkSp: PO.holdSpeed({ k: 'zz_walk', sp: 1.4 }), walkJunk: PO.holdSpeed({ k: 'zz_walk', sp: 'x' }), pace: PO.holdSpeed({ k: 'zz_pace' }),
+  // a pace that reads the model (her height, her legs): given in her own body as in the crowd's - her cycle runs on
+  reg('zz_stride', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: (h, md) => 0.5 + md.s * 2 });
+  const sm = new P.HumanModel(woman), ph0 = sm.phase;
+  for (let i = 0; i < 30; i++) sm.update(1 / 30, { anim: 'idle', hold: { k: 'zz_stride', m: 'endure' } });
+  const strode = (sm.phase - ph0) / Math.PI * sm.dims.legLen * 1.15, wants = 0.5 + sm.s * 2;
+  out.speed = { live: [+strode.toFixed(3), +wants.toFixed(3)], walk: PO.holdSpeed({ k: 'zz_walk' }), walkSp: PO.holdSpeed({ k: 'zz_walk', sp: 1.4 }), walkJunk: PO.holdSpeed({ k: 'zz_walk', sp: 'x' }), pace: PO.holdSpeed({ k: 'zz_pace' }),
     paceSat: PO.holdSpeed({ k: 'zz_pace', sat: 1 }), good: PO.holdSpeed({ k: 'zz_good' }), wheel: PO.holdSpeed({ k: 'wheel' }), wheelSp: PO.holdSpeed({ k: 'wheel', sp: 9 }) };
   // SEATS (poses.js) and SEAT_DEFS (biomech.js): one table
   const sb = {};
@@ -1351,6 +1958,7 @@ def registry_checks(res):
     s2 = res["speed"]
     check(s2["walk"] == 0.6 and s2["walkSp"] == 1.4 and s2["walkJunk"] == 0.6 and s2["pace"] == 0.9 and s2["paceSat"] == 0 and s2["good"] is None
           and s2["wheel"] == 1.1 and s2["wheelSp"] == 3, "holdSpeed: a registered walker's pace (hold.sp wins), a pace by its hold, none for a seated pose, the wheel's (%s)" % s2)
+    check(abs(s2["live"][0] - s2["live"][1]) < 0.02 and s2["live"][1] > 0.55, "... and a pace that reads her model (m.s, m.dims) moves her own legs as it moves the crowd's (%s m walked in a second, %s asked)" % tuple(s2["live"]))
     se = res["seats"]
     check(all(v == "same" for v in se["sb"].values()) and not se["hammock"] and se["capsule"]["h"] == 0.11,
           "SEATS and biomech's SEAT_DEFS are one table: every seat the same height, back and arm rests; no hammock (audit A3); the car's seat 0.11 m (%s)" % se["sb"])
@@ -1368,6 +1976,459 @@ def agree_checks(res):
     check(all(abs(v["s"][0] - v["s"][1]) < 1e-9 and abs(v["ph"][0] - v["ph"][1]) < 1e-9 for v in A.values()),
           "... the same scale and her own phase (from her seed) in both")
 
+# ---------------------------------------------------------------------------------------------- every registered pose
+# (a kind's own: web/js/hollow/pose_<key>.js through poses_all.js) judged as the built-in ones are: G9 over the 35 modes x
+# struggle and sag 0 or 1 x the kicks x moments, with every set of extras its gallery rows show (what the device's hx gives
+# her pose) and at three heights; the jolt a flinch, never a sag; its own `checks` (asserted here: a pose that brings none is
+# named too); the crowd's figure within 2 cm of the live woman. The whole sweep with --kind, a thinned one over all of them.
+POSES_JS = PAGE_STUB + r"""
+const CFG = /*CFG*/{};
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const PO = await import('./hollow/poses_all.mjs');
+const SI = await import('./hollow/standins.mjs');
+(await import('./reg.mjs')).setReg({ clothes: CFG.clothes });
+/*OUTSIDE*/
+const HEIGHTS = [1.5, 1.67, 1.92];
+const AGES = CFG.full ? KICK_AGES : [0.05, 0.3, 1.6], WHEN = CFG.full ? TIMES : [0, 2.9, 15.1];
+const at = (h) => Object.assign({}, woman, { h });
+const J12 = ['head', 'chest', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'], v = new THREE.Vector3(), w = new THREE.Vector3();
+const T = { pose: (hold, secs = 2) => { const mm = new P.HumanModel(woman); for (let i = 0; i < secs * 30; i++) { mm.update(1 / 30, { anim: 'idle', pose: 'hold', hold }, {}); mm.holdPlace(hold, 1 / 30); }
+  return { gx: mm.group.rotation.x, gz: mm.group.rotation.z, lie: mm.cur.lie || 0 }; } };
+const out = { registered: PO.registeredPoses(), poses: {} };
+for (const k of out.registered) {
+  if (CFG.only && !CFG.only.includes(k)) continue;
+  const r = out.poses[k] = { n: 0, bad: [], sag: [], sets: 0, checks: null, agree: [0, ''], errs: [] }, def = PO.poseDef(k), g = {};
+  try {
+    const sets = [{}];
+    for (const row of Array.isArray(def.gallery) ? def.gallery : []) { const c = Object.assign({}, row.hold || {}); for (const x of ['m', 'sg', 'sa', 'ey', 'k']) delete c[x];
+      if (!sets.some((x) => JSON.stringify(x) === JSON.stringify(c))) sets.push(c); }
+    r.sets = sets.length;
+    for (const h of HEIGHTS) {
+      const m = new P.HumanModel(at(h));
+      for (const cb of sets) for (const s of [0, 1]) for (const mode of modes) for (const sg of [0, 1]) for (const sa of [0, 1]) for (const t of WHEN) for (const kick of [null].concat(PO.KICKS)) for (const ka of kick ? AGES : [-1]) {
+        if (s && !CFG.full && kick) continue;
+        m.t = t;
+        const hold = Object.assign({}, cb, { k, m: mode, sg, sa, s, kick, ka }), p = base(), o = PO.holdPose(m, p, null, hold, 1 / 30), hips = o.hipsY;
+        PO.holdGroupMath(m, hold, g);
+        r.n++;
+        const lying = PO.holdLying(hold), why = outside(p, o, g, lying, !!def.curl || lying);
+        if (m.poseBroken) why.push('it threw or wrote NaN');
+        if (why.length && r.bad.length < 6) r.bad.push([h, mode, 'sg ' + sg, 'sa ' + sa, 't ' + t, kick ? kick + ' ' + ka : '', JSON.stringify(cb), why.join(' + ')].join(' | '));
+        if (kick === 'jolt') {
+          const q = base(), o2 = PO.holdPose(m, q, null, Object.assign({}, hold, { kick: null, ka: -1 }), 1 / 30);
+          if ((Math.max(q.knL - p.knL, q.knR - p.knR) > 0.01 || (p.headX || 0) - (q.headX || 0) > 0.01 || o2.hipsY - hips > 0.01) && r.sag.length < 4) r.sag.push([h, mode, 't ' + t, 'age ' + ka].join(' | '));
+        }
+      }
+    }
+    if (typeof def.checks === 'function') { try { r.checks = def.checks(T); } catch (e) { r.checks = [[false, 'checks(T) threw: ' + (e && e.message)]]; } }
+    for (const mode of CFG.full ? ['endure', 'watch', 'doze', 'despair', 'listen'] : ['endure', 'despair']) for (const h of [1.52, 1.86]) for (const cb of sets) {
+      const app = Object.assign(at(h), { seed: 4242 }), hold = Object.assign({ k, m: mode, sg: 0, sa: 0, ey: NaN, at: [0, 60, 0], f: 0, s: 0, sp: NaN, kick: null, ka: -1 }, cb);
+      const m = new P.HumanModel(app), obj = new THREE.Group(); obj.add(m.group); obj.position.set(3.5, 60, -2.5); obj.rotation.y = 0.7;
+      const F = new SI.Figure(); F.reset(SI.lookOfApp(app, null), 0); obj.updateMatrixWorld(true); F.world.copy(obj.matrixWorld);
+      m.t = 0; F.M.t = 0;
+      for (let i = 0; i < 100; i++) {
+        m.holdPlace(hold, 1 / 40); m.update(1 / 40, { anim: 'idle', pose: 'hold', hold }, {}); F.pose(hold, 1 / 40);
+        if (i < 90) continue;
+        obj.updateMatrixWorld(true);
+        for (const j of J12) { m.j[j].getWorldPosition(v); F.point(j, 0, 0, 0, w); const d = v.distanceTo(w); if (d > r.agree[0]) r.agree = [d, [mode, h, j, JSON.stringify(cb)].join(' ')]; }
+      }
+    }
+  } catch (e) { r.errs.push(String(e.stack || e).slice(0, 600)); }
+}
+out.errors = PO.POSE_ERRORS.slice();
+console.log(JSON.stringify(out));
+"""
+
+# ---------------------------------------------------------------------------------------------- the machine and her body
+# No solid part of a machine inside her body or through her skirt, over every kind and every seat of it: the real device
+# (devices.js) round real women (person.js, two or three heights, long hair and a broad build, a long skirt, a dress), calm
+# and struggling, in both of the kind's demo states, with a jolt: every solid surface (static parts, moving ones, instances,
+# SKIN pieces) as points 8-12 mm (over all kinds 16-24) apart against every box of her body and the walls of her skirts.
+# An attachment (vis.att) touches her on purpose and is not judged; a movement made only in a shader is not seen.
+FIT_JS = r"""
+const CFG = /*CFG*/{};
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} }
+const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const THREE = await import('three');
+const P = await import('./person.mjs');
+(await import('./reg.mjs')).setReg({ clothes: CFG.clothes });
+const { DeviceVisuals, kindDef, kindMeta } = await import('./hollow/devices.mjs');
+await import('./hollow/poses_all.mjs');
+const PO = await import('./hollow/poses.mjs');
+const KEY = CFG.key, K = kindDef(KEY), M = kindMeta(KEY), out = { errors: PO.POSE_ERRORS.slice() };
+if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KEY + ' in devices.js' })); process.exit(0); }
+if (M.stub) { console.log(JSON.stringify({ stub: true })); process.exit(0); }
+
+// ---- a small world with the device in it
+const H = 128, Y = 40, X0 = 8;
+const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
+const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); return chunks.get(k); };
+const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+const reg = { blocks: ['air', 'hollow_deck', 'hdev_' + KEY].map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
+const world = { chunks, listeners: [], chunk: (cx, cz) => chunks.get(cx + ',' + cz), get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1),
+  getMeta: () => 0, getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
+const game = { scene: new THREE.Scene(), world, reg, entities: { map: new Map() }, admin: { cutAt: () => Infinity }, ui: { find: () => null }, player: { pos: [0, Y, 0], dead: false }, link: { send() {} },
+  audio: null, on() { return () => {}; } };
+for (let dx = -7; dx <= 7; dx++) for (let dz = -7; dz <= 7; dz++) chunkOf(X0 + dx, X0 + dz).ids[idx(X0 + dx, Y - 1, X0 + dz)] = 1;
+const slot = 0, demo = M.demo || {}, poseOf = (s) => (Array.isArray(M.pose) ? M.pose[s] : M.pose || KEY);
+const occ = M.seats.map(() => null);
+const tile = { type: 'hdev', kind: KEY, dev: 'h1:' + KEY + ':1', v: 1, f: 0, occ, pw: 0.9, st: demo.st || {}, cfg: {}, g: demo.g };
+{ const c = chunkOf(X0, X0), i = idx(X0, Y, X0); c.ids[i] = 2; c.tiles[String(i)] = tile; }
+const D = new DeviceVisuals(game, null), cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
+for (const c of chunks.values()) D.onChunk(c);
+const dev = D.devAt(X0, Y, X0);
+cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.mid); cam.updateMatrixWorld();
+
+// ---- the women: four builds and outfits, any height
+const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
+const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+  'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
+  dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
+const DT = 1 / 20, W0 = new THREE.Vector3();
+// a woman in seat s (the one before her there is let go); {id, model, obj, last, s}
+function sit(s, h, look) {
+  const id = 'w' + s, old = game.entities.map.get(id), e = old || { id, model: null, obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, s };
+  if (!old) { game.scene.add(e.obj); game.entities.map.set(id, e); } else if (e.model) { e.obj.clear(); if (e.model.dispose) e.model.dispose(); }
+  e.model = new P.HumanModel(woman(h, LOOKS[look])); e.obj.add(e.model.group); e.h = h; e.look = look;
+  return e;
+}
+// n steps of 1/20 s for everybody in her mode; `each(i)` after each; a jolt at step `jolt`
+function run(mode, sg, sa, n, each, jolt = -1) {
+  for (let i = 0; i < n; i++) {
+    for (const e of game.entities.map.values()) {
+      const y = D.seatOf(dev, e.s, W0), raw = { k: poseOf(e.s), m: mode, sg, sa, at: [X0, Y, X0], s: e.s, f: 0 };
+      e.obj.position.copy(W0); e.obj.rotation.y = Number.isFinite(y) ? y : 0; e.last.hold = raw;
+      const hold = Object.assign({}, dev.hx ? dev.hx[e.s] : null, raw, i === jolt ? { kick: 'jolt', ka: 0.1 } : { kick: null, ka: -1 });
+      e.model.holdPlace(hold, DT); e.model.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: e.obj.position, dist: 4 });
+    }
+    D.update(DT, cam);
+    if (each) each(i);
+  }
+}
+const nameOf = (o) => { const u = o.material.userData || {}; return (u.variantOf || Object.keys(D.S.m).find((k) => D.S.m[k] === o.material) || o.material.type); };
+// ---- the machine's surface as points about 8 mm apart, in the frame of each mesh; the ones that move are carried every moment
+const SOFT = new Set(['glow', 'glowSoft', 'corona', 'haze', 'glyph', 'fluid']);
+const cache = new Map();
+function points(geo, h) {                             // [x, y, z, aK, ...]: every triangle, a point each h metres
+  const live = geo.attributes.position.usage === THREE.DynamicDrawUsage;      // (a flex tube: its points move, never kept)
+  if (!live && cache.has(geo.uuid)) return cache.get(geo.uuid);
+  const pa = geo.attributes.position, ix = geo.index, aK = geo.attributes.aK, n = Math.min(ix ? ix.count : pa.count, Number.isFinite(geo.drawRange.count) ? geo.drawRange.count : 1e9), L = [], had = new Set();
+  const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0], rd = (i, o) => { o[0] = pa.getX(i); o[1] = pa.getY(i); o[2] = pa.getZ(i); }, d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  for (let t = 0; t + 2 < n; t += 3) {
+    const i0 = ix ? ix.getX(t) : t, k = aK ? aK.getX(i0) : 0;
+    rd(i0, A); rd(ix ? ix.getX(t + 1) : t + 1, B); rd(ix ? ix.getX(t + 2) : t + 2, C);
+    const N = Math.max(1, Math.min(90, Math.ceil(Math.max(d(A, B), d(A, C), d(B, C)) / h)));
+    for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) {
+      const x = A[0] + (B[0] - A[0]) * i / N + (C[0] - A[0]) * j / N, y = A[1] + (B[1] - A[1]) * i / N + (C[1] - A[1]) * j / N, z = A[2] + (B[2] - A[2]) * i / N + (C[2] - A[2]) * j / N;
+      const key = (((k * 4096 + Math.floor(x / h) + 2048) * 4096) + Math.floor(y / h) + 2048) * 4096 + Math.floor(z / h) + 2048;
+      if (!had.has(key)) { had.add(key); L.push(x, y, z, k); }                         // (one point a cube of h: a dense mesh weighs no more than a coarse one)
+    }
+  }
+  const P4 = Float32Array.from(L);
+  if (!live) cache.set(geo.uuid, P4);
+  return P4;
+}
+const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), I4 = new THREE.Matrix4(), CELL = 0.05, seatW = new THREE.Vector3();
+const seat0 = new THREE.Vector3();
+const inRoom = (x, y, z) => Math.abs(x - seat0.x) < 0.95 && Math.abs(z - seat0.z) < (CFG.lying ? 1.5 : 1.05) && y < 2.3;
+const cid = (x, y, z) => ((Math.floor(x / CELL) + 512) * 1024 + (Math.floor(y / CELL) + 512)) * 1024 + Math.floor(z / CELL) + 512;
+function grid() { return { cells: new Map(), xyz: [], who: [] }; }
+function put(G, x, y, z, who) { const c = cid(x, y, z), i = G.who.length; G.xyz.push(x, y, z); G.who.push(who); const a = G.cells.get(c); if (a) a.push(i); else G.cells.set(c, [i]); }
+const skipped = new Set(), names = [];
+function lay(G, root, wantStatic, tag) {
+  const statics = new Set((dev.vis.statics || []).filter((s) => s.mesh.parent === dev.vis.grp).map((s) => s.mesh));
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry.attributes.position) return;
+    for (let q = o; q && q !== game.scene; q = q.parent) if (q.visible === false) return;
+    if (statics.has(o) !== wantStatic) return;
+    const nm = nameOf(o);
+    if (SOFT.has(nm)) return;
+    const st = (dev.vis.statics || []).find((s) => s.mesh === o), label = tag + (st ? (st.part === 'base' ? '' : st.part + '.') + st.mat : nm + (o.isInstancedMesh ? ' (instanced)' : ' (moving)'));
+    let who = names.indexOf(label); if (who < 0) { who = names.length; names.push(label); }
+    const P4 = points(o.geometry, wantStatic ? CFG.h : CFG.h * 1.5), bones = o.userData.dv && o.userData.dv.uBones, n = o.isInstancedMesh ? o.count : 1;
+    o.updateWorldMatrix(true, false);
+    for (let k = 0; k < n; k++) {
+      M4.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(k, I4); M4.multiply(I4); }
+      for (let i = 0; i < P4.length; i += 4) {
+        V.set(P4[i], P4[i + 1], P4[i + 2]); if (bones) V.applyMatrix4(bones[Math.max(0, Math.min(23, Math.floor(P4[i + 3] + 0.5)))]);
+        V.applyMatrix4(M4); D._toLocal(dev, V, V);
+        if (inRoom(V.x, V.y, V.z)) put(G, V.x, V.y, V.z, who);
+      }
+    }
+  });
+}
+
+// ---- her body as boxes (every box person.js built, base layer; clothes sit 1.3 cm outside it) and her skirts as walls
+const partOf = (m, o) => { let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
+  return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'upper arm' : /elbow|wrist|grip/.test(n) ? 'forearm+hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'shin+foot' : 'torso'; };
+const inv = new THREE.Matrix4(), W = new THREE.Vector3(), R3 = new THREE.Matrix4(), EU = new THREE.Euler();
+function boxesOf(m) {                                 // [{o, part, side, c, s, rot, inv}]
+  const L = [];
+  m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let q = o; q; q = q.parent) if (q.visible === false) return;
+    const part = partOf(m, o);
+    o.geometry.userData.boxes.forEach((b, i) => { const mn = Math.min(...b.s); if (mn < 0.35) return;      // (a flat layer)
+      const hair = part === 'head' && i > 1; L.push({ o, part: hair ? 'hair' : part, side: /L$/.test((o.parent && o.parent.name) || '') ? 'L' : /R$/.test((o.parent && o.parent.name) || '') ? 'R' : '', b,
+        rot: b.rot ? new THREE.Matrix4().makeRotationFromEuler(EU.set(b.rot[0], b.rot[1], b.rot[2])).setPosition(b.c[0], b.c[1], b.c[2]).invert() : null }); }); });
+  return L;
+}
+const corner = new THREE.Vector3(), lo = [0, 0, 0], hi = [0, 0, 0];
+function near(G, m, bx, reach, fn) {                  // every point within `reach` m of the box: fn(i, how deep inside (> 0) or how far outside (< 0), m)
+  const { o, b } = bx, s = m.s, r = reach / s;
+  lo[0] = lo[1] = lo[2] = 1e9; hi[0] = hi[1] = hi[2] = -1e9;
+  for (let k = 0; k < 8; k++) {
+    corner.set((k & 1 ? 1 : -1) * (b.s[0] / 2 + r), (k & 2 ? 1 : -1) * (b.s[1] / 2 + r), (k & 4 ? 1 : -1) * (b.s[2] / 2 + r));
+    if (bx.rot) corner.applyMatrix4(R3.copy(bx.rot).invert()); else { corner.x += b.c[0]; corner.y += b.c[1]; corner.z += b.c[2]; }
+    corner.applyMatrix4(o.matrixWorld); D._toLocal(dev, corner, corner);
+    lo[0] = Math.min(lo[0], corner.x); lo[1] = Math.min(lo[1], corner.y); lo[2] = Math.min(lo[2], corner.z); hi[0] = Math.max(hi[0], corner.x); hi[1] = Math.max(hi[1], corner.y); hi[2] = Math.max(hi[2], corner.z);
+  }
+  inv.copy(o.matrixWorld).invert();
+  for (let x = Math.floor(lo[0] / CELL); x <= Math.floor(hi[0] / CELL); x++) for (let y = Math.floor(lo[1] / CELL); y <= Math.floor(hi[1] / CELL); y++) for (let z = Math.floor(lo[2] / CELL); z <= Math.floor(hi[2] / CELL); z++) {
+    const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+    if (a) for (const i of a) {
+      W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
+      if (bx.rot) W.applyMatrix4(bx.rot); else { W.x -= b.c[0]; W.y -= b.c[1]; W.z -= b.c[2]; }
+      const ex = Math.abs(W.x) - b.s[0] / 2, ey = Math.abs(W.y) - b.s[1] / 2, ez = Math.abs(W.z) - b.s[2] / 2;
+      const d = ex < 0 && ey < 0 && ez < 0 ? -Math.max(ex, ey, ez) : -Math.hypot(Math.max(0, ex), Math.max(0, ey), Math.max(0, ez));
+      if (d * s > -reach) fn(i, d * s, W);
+    }
+  }
+}
+// a skirt's four walls (front, back, both sides), each ring to ring: how many points of the machine lie IN the cloth (+-5 mm)
+function clothOf(G, m, fn) {
+  for (const sk of m.skirts) {
+    const R = sk.rings; if (!R) continue;
+    const mesh = sk.mesh, s = m.s; mesh.updateWorldMatrix(true, false); inv.copy(mesh.matrixWorld).invert();
+    const box = new THREE.Box3().setFromBufferAttribute(sk.geo.attributes.position), c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (let k = 0; k < 8; k++) { corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(mesh.matrixWorld); D._toLocal(dev, corner, corner);
+      c[0] = Math.min(c[0], corner.x); c[1] = Math.min(c[1], corner.y); c[2] = Math.min(c[2], corner.z); c[3] = Math.max(c[3], corner.x); c[4] = Math.max(c[4], corner.y); c[5] = Math.max(c[5], corner.z); }
+    for (let x = Math.floor(c[0] / CELL); x <= Math.floor(c[3] / CELL); x++) for (let y = Math.floor(c[1] / CELL); y <= Math.floor(c[4] / CELL); y++) for (let z = Math.floor(c[2] / CELL); z <= Math.floor(c[5] / CELL); z++) {
+      const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+      if (a) for (const i of a) {
+        W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
+        for (let r = 0; r + 1 < R.length; r++) {
+          const A = R[r], B = R[r + 1], seg = (y0, z0, y1, z1) => { const dy = y1 - y0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((W.y - y0) * dy + (W.z - z0) * dz) / Math.max(1e-9, dy * dy + dz * dz))); return [Math.hypot(W.y - y0 - dy * t, W.z - z0 - dz * t), t]; };
+          const f = seg(A.y[0], A.zf, B.y[0], B.zf), k = seg(A.y[1], A.zb, B.y[1], B.zb), e = 0.005 / s;
+          if (f[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * f[1]) { fn(i, 'front'); break; }
+          if (k[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * k[1]) { fn(i, 'back'); break; }
+          const t = (f[1] + k[1]) / 2, zf = A.zf + (B.zf - A.zf) * t, zb = A.zb + (B.zb - A.zb) * t, wy = [A.y[0] + (B.y[0] - A.y[0]) * t, A.y[1] + (B.y[1] - A.y[1]) * t];
+          const top = Math.max(A.y[0], A.y[1]), bot = Math.min(B.y[0], B.y[1]);
+          if (W.z > zf && W.z < zb && W.y < top && W.y > bot && Math.abs(Math.abs(W.x) - (A.w + (B.w - A.w) * t)) < e && wy) { fn(i, 'side'); break; }
+        }
+      }
+    }
+  }
+}
+
+// ---- each seat in turn: the heights, the builds and outfits, her modes, both shown states
+const PARTS = ['head', 'hair', 'upper arm', 'forearm+hand', 'thigh', 'shin+foot', 'torso'];
+const flat = (map) => [...map].map(([k, v]) => [k, v]).sort((a, b) => b[1].v - a[1].v);
+out.seats = [];
+for (let slot = 0; slot < M.seats.length; slot++) {
+  for (const e of game.entities.map.values()) { game.scene.remove(e.obj); if (e.model && e.model.dispose) e.model.dispose(); }
+  game.entities.map.clear();
+  dev.occ = M.seats.map((_, s) => (s === slot ? 'w' + s : null));
+  D.seatOf(dev, slot, seatW); D._toLocal(dev, seatW, seat0);
+  const MODES = CFG.modes, hits = new Map(), cloth = new Map(), deepest = [];
+  const note = (map, key, v, extra) => { const o = map.get(key); if (!o || v > o.v) map.set(key, Object.assign({ v }, extra, { n: (o ? o.n : 0) + 1 })); else o.n++; };
+  let G0 = null, moments = 0;
+  for (const h of CFG.heights) for (const look of CFG.looks) {
+    const m = sit(slot, h, look).model;
+    let boxes = null;
+    for (const st of [demo.st || {}, demo.st2].filter(Boolean)) for (const [mode, sg, sa] of MODES) {
+      dev.st = st;
+      run(mode, sg, sa, 41, (i) => {
+        if (i < 20 || i % CFG.every) return;
+              game.scene.updateMatrixWorld(true);
+        if (!boxes) boxes = boxesOf(m);
+        if (!G0) { G0 = grid(); lay(G0, dev.vis.grp, true, ''); }
+        const G1 = grid(); lay(G1, dev.vis.grp, false, '');
+        moments++;
+        const where = [h, look, mode], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
+        // (a machine deep in her makes a hundred thousand hits a moment: only the deepest of each part against each of hers is written)
+        for (const G of [G0, G1]) for (const bx of boxes) {
+          const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
+          near(G, m, bx, 0, (k, d, w) => {
+            if (d <= 0.002) return;
+            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
+            const at = G.who[k] * 16 + PARTS.indexOf(bx.part) * 2 + spot;
+            if (d <= (deepest[at] || 0)) return;
+            deepest[at] = d;
+            hits.set(names[G.who[k]] + ' | ' + (arm ? (spot ? 'hand (holds on)' : 'forearm') : bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : '')), { v: d, at: pt(G, k), where });
+          });
+        }
+        for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
+      }, sg ? 24 : -1);
+    }
+  }
+  out.seats.push({ hits: flat(hits), cloth: flat(cloth).sort((a, b) => b[1].n - a[1].n), moments, points: G0 ? G0.who.length : 0, seat: [seat0.x, seat0.y, seat0.z] });
+}
+out.errors.push(...D._errs.keys()); out.h = CFG.h;
+console.log(JSON.stringify(out));
+"""
+
+
+def pose_names(keys):
+    """The hold kinds a kind's own pose module registers (pose_<key>.js; two in one module: the arbour's healer)."""
+    out = []
+    for k in keys:
+        path = os.path.join(ROOT, "web", "js", "hollow", "pose_%s.js" % k)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                out += re.findall(r"registerPose\('([a-z_]+)'", f.read())
+    return out
+
+
+def client_stub(key):
+    """Is the kind's client still the stub its package has not filled (kind_<key>.js: `export default stubKind(...)`)?"""
+    with open(os.path.join(ROOT, "web", "js", "hollow", "kind_%s.js" % key), encoding="utf-8") as f:
+        return "export default stubKind(" in f.read()
+
+
+def poses_run(node, tmp, keys):
+    """POSES_JS over the registered poses (those of `keys` alone, the whole sweep): three processes side by side."""
+    hol = os.path.join(ROOT, "web", "js", "hollow")
+    mods = keys or sorted(n[5:-3] for n in os.listdir(hol) if n.startswith("pose_") and n.endswith(".js"))
+    names = pose_names(mods)
+    stubs = {n for k in mods if os.path.exists(os.path.join(hol, "kind_%s.js" % k)) and client_stub(k) for n in pose_names([k])}
+    outside = REGISTRY_JS[REGISTRY_JS.index("const woman = "):REGISTRY_JS.index("// a pose's sweep:")]
+    cfg = {"full": bool(keys), "clothes": clothes_templates()}
+    js = POSES_JS.replace("/*OUTSIDE*/", outside)
+    parts = [names[i::3] for i in range(3) if names[i::3]] or [[]]
+    with ThreadPoolExecutor(3) as ex:
+        res = list(ex.map(lambda ip: node_run(node, tmp, "poses_run%d.mjs" % ip[0], js.replace("/*CFG*/{}", json.dumps(dict(cfg, only=ip[1])))), enumerate(parts)))
+    if not all(res):
+        return None
+    out = res[0]
+    for r in res[1:]:
+        out["poses"].update(r["poses"])
+        out["errors"] += [e for e in r["errors"] if e not in out["errors"]]
+    out["wanted"], out["stubs"] = names, stubs
+    return out
+
+
+def poses_checks(res):
+    if not res:
+        return                                   # (node_run said why)
+    P = res["poses"]
+    lost = [n for n in res["wanted"] if n not in P]
+    check(not lost and not res["errors"] and not any(r["errs"] for r in P.values()), "every kind's pose module registers what it means to and none breaks (%d "
+          "poses; %s)" % (len(P), lost or res["errors"][:3] or [r["errs"][0] for r in P.values() if r["errs"]][:2] or "none refused"))
+    if not P:
+        print("     (no kind's pose module registers a pose on this tree yet: nothing more to judge)")
+        return
+    for k, r in sorted(P.items()):
+        check(r["n"] > 5000 and not r["bad"], "G9: %s stays inside the neutral envelope (%d targets, %d sets of extras, 1.50, 1.67 and 1.92 m)%s"
+              % (k, r["n"], r["sets"], "".join("\n       " + b for b in r["bad"])))
+        if r["sag"]:
+            check(False, "%s: the jolt is a flinch, never a sag (%s)" % (k, r["sag"]))
+        if k not in res["stubs"]:                # (a stub's placeholder pose has nothing of its own to prove yet)
+            check(bool(r["checks"]), "%s brings its own checks (%d)" % (k, len(r["checks"] or [])))
+        for ok, what in r["checks"] or []:
+            check(ok, "%s, its own: %s" % (k, what))
+        check(r["agree"][0] <= 0.02, "%s: the crowd's figure within 2 cm of the live woman (worst %.1f mm %s)" % (k, r["agree"][0] * 1000, r["agree"][1]))
+
+
+# how deep a part may go, by what it meets (m): a pad gives 2 cm; her thighs sink about 4 cm into a pad whose top is the
+# seat's height (poses.js seat()) and one foot rail serves soles of every length (5.5 cm); hair gives way to a rest; a hand
+# (a box 0.16-0.2 m thick) closes round a bar
+FIT_PAD, FIT_REST, FIT_LIMIT = 0.02, 0.055, {"hand (holds on)": 0.1, "hair": 0.1}
+
+
+# v1's machines, drawn before this rule was a check: the deepest a part of each goes (cm, over the full sweep) and the
+# number of parts in her skirt's walls, held to what they are (a centimetre and two
+# parts' slack for the coarser sweep) - never worse; a factory kind has no line here
+FIT_V1 = {"berth": (14.4, 11), "frame": (14.5, 3), "loom": (2.1, 0), "memory": (10.4, 1), "cradle": (7.6, 4), "organ": (26.4, 4),
+          "dynamo": (13.0, 12), "echo": (3.2, 2)}
+
+
+def fit_limit(k):
+    return FIT_LIMIT.get(k.split(" | ")[-1], FIT_REST if k.endswith(" on)") else FIT_PAD)
+
+
+def fit_faults(seat, h):
+    """What a seat's run found against the rule: [text, ...]."""
+    bad = ["%s %.1f cm at (%.2f, %.2f, %.2f) (%.2f m, %s, %s)" % ((k, v["v"] * 100) + tuple(v["at"]) + tuple(v["where"]))
+           for k, v in seat["hits"] if v["v"] > fit_limit(k)]
+    # (cloth: more than a stray point of one part in one wall of a skirt: a third of a square centimetre on average over her
+    # moments, half of which she wears no skirt in)
+    bad += ["through her skirt: %s, e.g. at (%.2f, %.2f, %.2f) (%.2f m, %s, %s)" % ((k,) + tuple(v["at"]) + tuple(v["where"]))
+            for k, v in seat["cloth"] if v["n"] * h * h > 0.32e-4 * seat["moments"]]
+    return bad
+
+
+def fit_modules(tmp):
+    """The modules again, with her boxes and her skirts' rings kept on her geometry (person.js itself does not need them)."""
+    copy_modules(tmp)
+    path = os.path.join(tmp, "person.mjs")
+    with open(path, encoding="utf-8") as f:
+        src = f.read()
+    for a, b in (("  box(c, s, F, opts = {}) {", "  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: opts.rot ? opts.rot.slice() : null });"),
+                 ("    g.computeBoundingSphere();\n    return g;", "    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;"),
+                 ("    const P = this.pos, N = this.nor;\n", "    const P = this.pos, N = this.nor; this.rings = rings;\n")):
+        if a not in src:
+            check(False, "person.js still builds her of boxes and rings as the fit reads them (%r not found)" % a.strip()[:60])
+        src = src.replace(a, b, 1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(src)
+
+
+def fit_run(node, keys):
+    """{kind: FIT_JS's result} for `keys` (the whole sweep) or for every kind that holds someone (a thinned one)."""
+    tmp = tempfile.mkdtemp(prefix="hollow_people_fit_")
+    try:
+        fit_modules(tmp)
+        full = bool(keys)
+        if not keys:
+            keys = node_run(node, tmp, "fit_kinds.mjs", PAGE_STUB + "const D = await import('./hollow/devices.mjs');\n"
+                            "console.log(JSON.stringify(D.DEVICE_KINDS.filter((k) => D.kindMeta(k).seats.length)));") or []
+        cfg = {"clothes": clothes_templates(), "every": 4 if full else 20, "h": 0.008 if full else 0.016, "heights": [1.5, 1.67, 1.92] if full else [1.5, 1.92],
+               "looks": ["slim", "broad and long-haired", "long skirt", "dress"] if full else ["broad and long-haired", "long skirt"],
+               "modes": [["endure", 0, 0], ["struggle", 1, 0]] + ([["panic", 1, 0], ["despair", 0, 1]] if full else [])}
+        with ThreadPoolExecutor(3) as ex:
+            return dict(zip(keys, ex.map(lambda k: node_run(node, tmp, "fit_%s.mjs" % k, FIT_JS.replace("/*CFG*/{}", json.dumps(dict(cfg, key=k)))), keys)))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def fit_checks(res):
+    stubs = sorted(k for k, r in res.items() if r and r.get("stub"))
+    for k, r in res.items():
+        if not r or r.get("stub"):
+            continue
+        if r.get("err"):
+            check(False, "the fit of %s ran (%s)" % (k, r["err"]))
+            continue
+        bad = [(s, fit_faults(seat, r["h"])) for s, seat in enumerate(r["seats"])]
+        n = sum(seat["points"] for seat in r["seats"])
+        if k in FIT_V1:
+            deep = max([v["v"] * 100 for seat in r["seats"] for q, v in seat["hits"] if v["v"] > fit_limit(q)] or [0])
+            walls = max(sum(1 for x in b if x.startswith("through")) for _, b in bad)
+            check(not r["errors"] and n > 0 and deep <= FIT_V1[k][0] + 1.0 and walls <= FIT_V1[k][1] + 2, "%s (v1's, drawn before this rule) no deeper in her than "
+                  "it was: %.1f cm of %.1f, %d parts through a skirt of %d (%s)" % (k, deep, FIT_V1[k][0], walls, FIT_V1[k][1], r["errors"][:2] or "no errors"))
+            continue
+        check(not r["errors"] and n > 0 and not any(b for _, b in bad), "nothing of %s inside her body or through her skirt, at every seat (%d; %d points of it within "
+              "her reach)%s%s" % (k, len(bad), n, "".join("\n       seat %d: %s" % (s, x) for s, b in bad for x in b[:5]), " " + str(r["errors"][:2]) if r["errors"] else ""))
+    if stubs:
+        print("     (still a client stub, nothing to fit: %s)" % ", ".join(stubs))
+
+
+def one_kind(node, keys):
+    """--kind: the poses and the fit of these kinds alone, the whole sweep of both (no browser)."""
+    tmp = tempfile.mkdtemp(prefix="hollow_people_")
+    try:
+        copy_modules(tmp)
+        poses_checks(poses_run(node, tmp, keys))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    fit_checks(fit_run(node, keys))
+
 
 def main():
     t0 = time.time()
@@ -1375,6 +2436,14 @@ def main():
     if not node:
         print("skipped: Node.js is not installed")
         return 0
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from hollowstand import kinds_asked
+    keys = kinds_asked()
+    if keys:
+        one_kind(node, keys)
+        print("\n%d failure(s)  (%.0f s; --kind: the poses and the fit alone)" % (len(FAILS), time.time() - t0))
+        return 1 if FAILS else 0
     tmp = tempfile.mkdtemp(prefix="hollow_people_")
     tmp2 = tempfile.mkdtemp(prefix="hollow_people_ent_")
     try:
@@ -1385,6 +2454,9 @@ def main():
         words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(panel_queries(cm))))
         reg = node_run(node, tmp, "registry_run.mjs", REGISTRY_JS)
         agree = node_run(node, tmp, "agree_run.mjs", AGREE_JS)
+        poses = poses_run(node, tmp, None)
+        coc = node_run(node, tmp, "cocoon_run.mjs", COCOON_JS.replace("/*COCOON_MODES*/[]", json.dumps(cocoon_modes(cm)))
+                       .replace("/*CLOTHES*/{}", json.dumps(clothes_templates())))
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
@@ -1401,6 +2473,9 @@ def main():
     panel_words_checks(words, cm)
     registry_checks(reg)
     agree_checks(agree)
+    poses_checks(poses)
+    fit_checks(fit_run(node, None))
+    cocoon_checks(coc)
     entity_checks(ent)
     if "--no-browser" not in sys.argv:
         browser_part(node)

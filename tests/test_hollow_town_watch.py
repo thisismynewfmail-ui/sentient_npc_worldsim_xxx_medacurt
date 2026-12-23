@@ -1671,6 +1671,24 @@ def sec_birth_clear():
               "... nor in its pad outside the walls (at %s, on the open ground; in the pad all along %s; a look there %s; "
               "queued: %s; births: %d)" % ([round(v, 1) for v in q_pad], pad_all, saw2, queued(qlog[q1:])[:2],
                                            len(born(births[k1:]))))
+        # ... nor asked for again at every tick, when whoever holds her keeps her clock itself and queues her birth whenever
+        # it is due: once more, then once in a game hour
+        n_ask = 0
+        for _ in range(60):
+            stand(q_pad)
+            bp_ = mom.body.pregnant
+            if bp_ and s.clock.t >= float(bp_["due"]):
+                mom.body.pregnant = None
+                mgr.birth_q.append({"mother": mom.id, "father": None, "t": float(bp_["due"])})
+                n_ask += 1
+            ticks(1)
+            free_check()
+        put_off = float((mom.body.pregnant or {}).get("due", 0.0)) - s.clock.t
+        check(1 <= n_ask <= 2 and 0.0 < put_off <= 50.0 and not born(births[k1:]) and not free,
+              "... nor is it asked for again at every tick by one who keeps her clock itself (%d times in 60 ticks; the next in "
+              "%.0f s)" % (n_ask, put_off))
+        if mom.body.pregnant:
+            mom.body.pregnant["due"] = s.clock.t - 1.0      # (due now, for her walk)
         # (3) she walks clear (her own walk, from the pad out onto the open land): the child comes at the first look after,
         # and in that very tick stands beside her, clear of every hive and pad
         k2 = len(births)

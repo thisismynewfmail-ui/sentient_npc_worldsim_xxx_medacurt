@@ -503,6 +503,29 @@ _a("sky_needle", "Sky Needle", "tower", "mega", builder="sky_needle", size=((15,
    labels={"neo": "Sky Tree", "elder": "Star Spire", "sun": "Sun Spire"})
 
 
+# =============================================================================================================== androids
+# (sentient/androids: only towns whose world has androids ever plan one - city3._megas and CIVIC)
+_a("android_factory", "Android Factory", "workshop", "industry", store="android_factory",
+   rooms={0: ["android_showroom", "android_works"], 1: ["office", "lab"]}, massing=("rect", "L"), floors=(1, 2),
+   size=((15, 19), (14, 18)), min_size=(12, 12), districts=("industrial", "commercial"), tech=(0.45, 1.0), residents=0,
+   features=("skylights", "sign"), labels={"neo": "Android Kojo", "meridian": "Android Works", "iron": "Automaton Works", "elder": "House of Made Hands",
+                                          "aurelian": "Automata Hall", "ashen": "Body Shop"})
+_a("android_recycler", "Android Recycling Center", "workshop", "industry", store="android_recycler",
+   rooms={0: ["android_intake", "android_yard"]}, massing=("rect", "L"), floors=(1, 1), tall=True, size=((15, 19), (14, 18)), min_size=(12, 12),
+   districts=("industrial", "poor", "slum"), tech=(0.4, 1.0), residents=0, features=("smokestack", "sign"),
+   labels={"neo": "Android Reclamation Hall", "meridian": "Android Recycling Center", "iron": "Reclamation Works", "ashen": "Head Market"})
+_a("android_body_shop", "Android Body Shop", "workshop", "shop", store="android_factory", rooms={0: ["android_shop"], 1: ["bedroom", "living"]},
+   massing=("rect", "L"), floors=(1, 2), size=((9, 12), (9, 12)), min_size=(8, 8), districts=("commercial", "industrial"), tech=(0.45, 1.0),
+   features=("sign",), labels={"neo": "Android Clinic", "iron": "Automaton Fitter's", "elder": "Mender of Made Hands"}, weight=0.6)
+_a("android_breaker", "Breaker's Yard", "workshop", "industry", store="android_recycler", rooms={0: ["android_yard"]}, massing=("rect", "L"),
+   floors=(1, 1), size=((9, 13), (9, 12)), min_size=(8, 8), districts=("industrial", "poor", "slum"), tech=(0.3, 1.0), residents=0,
+   features=("sign",), labels={"ashen": "Head Market", "neo": "Android Scrapyard"}, weight=0.6)
+
+_a("android_house", "Processing House", "warehouse", "industry", rooms={0: ["house_intake", "house_hall", "house_vats"], 1: ["house_chapel", "house_records"]},
+   massing=("rect", "L"), floors=(2, 2), size=((17, 21), (16, 20)), min_size=(14, 14), districts=("industrial", "poor", "slum"), tech=(0.55, 1.0), residents=0,
+   features=("smokestack",), labels={"neo": "Bureau of Reuse", "meridian": "Processing House", "iron": "The Quiet Works", "ashen": "The Warm House", "elder": "House of Borrowed Voices",
+                                     "aurelian": "Hospice of the Useful", "stone": "The Lower House"}, weight=0.0)
+
 # =============================================================================================================== variety
 # every ordinary building may also take the cross-gabled or corner-cut shapes; halls the aisled one (the culture's design
 # language decides which it favours, and how often)
@@ -526,7 +549,8 @@ _MIN_BY_KIND = {"shop": (7, 7), "workshop": (7, 7), "tavern": (9, 8), "temple": 
 for _x in _LIST:
     if _x.role in ("tower",) or _x.id in ("capitol", "academy", "great_temple", "monastery", "noble_palace", "prison", "sun_bazaar",
                                           "courtyard_house", "rail_station", "hotel", "department_store", "bathhouse", "pagoda_temple",
-                                          "ziggurat_temple", "terrace_villa", "observatory", "embassy", "banquet_hall"):
+                                          "ziggurat_temple", "terrace_villa", "observatory", "embassy", "banquet_hall", "android_factory",
+                                          "android_recycler", "android_body_shop", "android_breaker", "android_house"):
         continue
     m = _MIN_BY_KIND.get(_x.kind)
     if m and (_x.min_size[0] > m[0] or _x.min_size[1] > m[1]) and _x.store:

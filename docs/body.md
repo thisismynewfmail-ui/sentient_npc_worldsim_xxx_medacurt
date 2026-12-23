@@ -33,9 +33,15 @@ two; binding them (`TreatWounds`, with a bandage if carried) stops them much soo
 current open bleeding. Creature attacks scale with the species (`dmg_scale`) and small animals only reach the
 legs (`parts`).
 
+That is harm outside the world (`now=None`). With a time, a blow at a person has a place on them (`face`, `u`, `v`) and a way in, and
+what it meets there is hurt, not an organ by lot: `life/anatomy.py`, and "Damage types and wounds" in [arsenal.md](arsenal.md). What
+is going on inside is `Body.inner` (bleeding nobody sees, a hole in a lung or the windpipe, open arteries, a jaw, eyes); organs mend
+by themselves in hours to days once it has been seen to (`anatomy.tick`; a doctor: `cared`; hands and feet a current has numbed: `Body.nerves`, half of it gone in four days), and what is left of them tells in how
+somebody walks (`mobility`, `legs`), breathes, speaks and thinks.
+
 ## Death
 
-`_check_death`: brain or heart trauma, blood loss over half, hypoxia, core below 28 C or above 43 C, toxins,
+`_check_death`: the head beaten in, the brain or the heart gone, blood loss over half, hypoxia, core below 28 C or above 43 C, toxins,
 `starve` or `dehyd` at 1, alcohol poisoning. The NPC manager then runs `_death` (belongings to heirs, grief for
 the people who loved them).
 

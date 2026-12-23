@@ -6,17 +6,19 @@ since it was last worked (dev["wt"]), every occupant out of the world over the t
 the ledger settles over the beat's dtc (economy.settle), and a move out of the world takes the time its legs take.
 So a hive the player comes back to has lived its days - its stocks, its machines, the women's bodies and their moves -
 and nothing is frozen or faked.  The tiers change how often and how much at once, not what happens: the suite runs
-one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon.  That holds
-at the cadences the tiers are run at (EVERY: the remote tier at the far cadence), not yet at ECONOMY 9.1's 120 s
-remote beat nor in one-day steps, where the ledger's per-beat rules act late - the care rules included (the wards'
-women left in unfed care devices on a failed deck past D3's 1 gh): EVERY's note, and the suite's expected failures,
-which name the owner of the fix (WP-05/closer).  Nothing here touches a body except through a kind's own bg hook.
+one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon at ECONOMY
+9.1's cadences (1 / 20 / 120 clock s), and D6's care rules in one-day steps too (a one-day step's power timeline is
+approximate: economy._Window): before its ledger the beat
+lands its due moves (ready()), and the ledger settles the beat in closed form within it, each of its events at its
+clock time with its places worked to it (work_to, put_at) and the power makers' and the cells' makers' turns taken
+inside it at their own cadence (turn_steps; this module's cursor passes over them).  Nothing here touches a body
+except through a kind's own bg hook.
 
     tier(H, hive)           "near" | "far" | "remote" (9.1): the player within the hive's bounds + NEAR_PAD blocks
                             (horizontally), within FAR_R blocks of them, or beyond
-    every(t), due(H, hive, now, last)    the beat's cadence of a tier (EVERY - ECONOMY 9.1's EVERY_DESIGN but the remote
-                            tier at the far cadence; beat2's Cantor then decides every CANTOR_AT clock s) / whether a
-                            beat is due (the manager's loop, WP-30)
+    every(t), due(H, hive, now, last)    the beat's cadence of a tier (EVERY = ECONOMY 9.1's 1 / 20 / 120 clock s;
+                            beat2's Cantor then decides every CANTOR_AT clock s) / whether a beat is due (the manager's
+                            loop, WP-30)
     ambient_on(H, hive), social_mode(H, hive)   9.1's switches: the ambient record near only; social life "full"
                             near, "bg" far, "off" remote (rumours and plans frozen) - for ambient.py, social.py (WP-24)
     cursor(H, hive, dtc, now)   the beat's devices at work (9.2).  First the orders of women who left the world
@@ -24,7 +26,15 @@ which name the owner of the fix (WP-05/closer).  Nothing here touches a body exc
                             ETA), then a round-robin slice of ceil(N x dtc / CURSOR_FULL) devices in the stable order
                             of their ids (all of them once dtc >= CURSOR_FULL: every far and remote beat), each worked
                             over its own time since dev["wt"] (at most a game day) with its occupants out of the world
-    work_one(H, hive, dev, now, stop=None)   one device's turn (Devices.work's body, each occupant on her own clock)
+    work_one(H, hive, dev, now, stop=None, on_step=None, steps=None)   one device's turn (Devices.work's body, each
+                            occupant on her own clock)
+    ready(H, hive, dtc, now)    the beat's timeline before its ledger: the due moves landed at their ETAs - the record
+                            economy.settle reads ({"t0", "land", "turns"})
+    work_to(H, hive, dev, t, t0, steps), put_at(H, hive, nid, dev, slot, t)   a device worked up to t / her move at t
+                            with both places worked to it: for the economy's events within a beat (a release, a dark
+                            deck's move, a stepped device's turn)
+    turn_steps(H, hive, dev, t1, t0)   a power maker's or a cells' maker's turns in the beat (every CURSOR_FULL while it
+                            holds someone, at most TURNS_MAX; one for an empty device or a fixture) - the window's
     occ_of(H, dev)          one device's occupancy as the economy reads it, for a kind's ECO.made (cheap)
     flush(H, hive, now)     every device worked up to now (tests; a hive to be read whole)
     on_return(H, nid, now), left_world(H, nid, now)   her clock out of the world brought up to now as she comes into
@@ -38,6 +48,7 @@ which name the owner of the fix (WP-05/closer).  Nothing here touches a body exc
     pending(hive, nid), cancel(H, hive, nid)   her pending move / dropped with its reservation
     io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
     io_step(H, hive, now)   the queue's work this beat, within what the beat's budget has left
+    forget(hid=None)        what is kept in memory of a hive (or of every one) let go: its queue, its budget, its order
     io_moves(H, hive)       the allocator's bg budget a decision (5.10): what the beats can land, at most IO_MOVES
     legs(H, hive, frm, to)  LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate (BLOCK_S a
                             block walked, DECK_S a deck crossed at the hive's column)
@@ -55,6 +66,8 @@ reload the due moves land again from hive["moves"].
 Rules that are this module's own (each written down where it is applied):
   * the slice is sized by the beat's dtc, not by the tier: ceil(N x dtc / CURSOR_FULL), all of them at dtc >=
     CURSOR_FULL - a near beat works ~N/20 devices, a far or remote beat all, and no device waits much over CURSOR_FULL;
+    in a beat whose ledger took the stepped devices' turns (ready() marks it) the cursor passes over a power maker
+    or a maker of cells unless it is overdue (2 x CURSOR_FULL behind);
   * a device's turn keeps Devices.work's order - the kind's work over the step, then each occupant's bg over it - the
     order the kinds' closed forms are written for (the Cocoon's shell reads her bone at the step's start);
   * a turn longer than CURSOR_FULL is worked in steps (the nearest whole number of CURSOR_FULL in it, at most SUB_MAX:
@@ -79,7 +92,7 @@ import math
 
 from ..core import errors
 from . import kindspec as K
-from . import target_ok
+from . import target_ok, takeable
 
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
@@ -90,17 +103,19 @@ FAR_R = 1000.0                  # far: within this many blocks of them; remote b
 HALF0 = 64.0                    # a hive record without bounds: this many blocks round its centre
 TIERS = ("near", "far", "remote")
 EVERY_DESIGN = {"near": 1.0, "far": 20.0, "remote": 120.0}      # ECONOMY 9.1's table: clock s between two beats
-# The beats as run.  The remote tier beats at the far cadence - its switches (ambient off, social off) and its I/O
-# budget stay the remote tier's - until the economy's per-beat rules are step-size independent: economy.py settles a
-# beat on the devices' state at its start (2.4 gh of lag at 120 s), lets go of one RELEASE device a beat, frees the
-# care kinds on the next dark beat, and its timers (DARK_GRACE_H 0.25 gh, TRUNK_BACK_H 1 gh, D3's 1 gh) are finer than
-# a 120 s beat.  At 120 s a remote hive is another hive (tests/test_hollow_background.py EQ, D6: 13 of 30 women
-# elsewhere after 3 days, a deck failed; the wards' women held in unfed care devices on failed decks 4.8 gh after the
-# reserve ran short, against D3's 1 gh) - WP-05/closer's to fix; then EVERY["remote"] = EVERY_DESIGN["remote"] (the
-# suite's expected failures turn XPASS).  The cost of the far cadence is a far beat every 20 clock s.
-EVERY = {"near": 1.0, "far": 20.0, "remote": 20.0}              # clock s between two beats (near: ~1 real s)
-CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 40.0}         # clock s between two decisions at those cadences
+# The beats as run: the design's.  The remote tier beat at the far cadence until the economy settled a beat in closed
+# form within it (plan WP-ECONZ): the settle now reads who was where and what the power makers made over the beat
+# being settled (ready() lands the due moves and works the power makers first), and its per-beat rules are clock
+# rules - a band crossed, a deck dark or lit again (TRUNK_BACK_H, the wheel's climb), RELEASE's next device
+# (economy.RELEASE_EVERY), the reserve spent, a dark deck's moves (DARK_GRACE_H) - each at its time within the beat
+# with its places worked to it.  So a 20 s and a 120 s beat take the near beat's decisions at the near beat's clock
+# times (tests/test_hollow_background.py EQ, B-EQ, D6); a one-day step keeps every clock rule and the care rules (D6)
+# with an approximate power timeline (its stepped devices' turns at most TURNS_MAX in the step, the other devices in
+# at most SUB_MAX steps, satisfaction and multipliers read once - economy._Window).
+EVERY = dict(EVERY_DESIGN)                                       # clock s between two beats (near: ~1 real s)
+CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 120.0}        # clock s between two decisions at those cadences
 CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
+TURNS_MAX = 12                  # a power maker's or a maker of cells' turns in one beat, at most (turn_steps)
 SUB_MAX = 3                     # a longer turn of a device holding someone is worked in at most this many steps of
                                 # >= CURSOR_FULL (a remote beat: 3 x 40 s - as close to the near beat as 6 x 20 s on the
                                 # equivalence test, at half the cost; a one-day step: 3 x 400 s)
@@ -143,6 +158,16 @@ def _v2(hive):
 
 
 _KINDS = []
+
+
+def _turned(hive):
+    """The ids of the devices whose turns the ledger's window takes (economy.stepped_ids: the power makers and the
+    makers of cells, from the economy's device table)."""
+    try:
+        from . import economy as ECO
+        return ECO.stepped_ids(hive)
+    except Exception:
+        return ()
 
 
 def _kinds():
@@ -258,21 +283,23 @@ def cursor(H, hive, dtc, now):
     start = int(_num(hive.get("_cur"), 0.0)) % n
     _budget(hive, now)
     worked = 0
-    scope = _eco_scope(hive)
-    try:
+    with _eco_scope(hive):
         try:
             _land(H, hive, now)
         except Exception:
             errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
         stop = _due(hive, now)
+        turned = _turned(hive) if LAST.get(hive.get("id"), {}).get("turns") == _t(now) else ()
         for i in range(k):
             dev = devs.get(ids[(start + i) % n])
             if dev is None:
                 continue
-            work_one(H, hive, dev, now, stop)
-            worked += 1
-    finally:
-        _eco_scope(hive, scope)
+            wt = _num(dev.get("wt"), -math.inf)
+            if wt < now - 1e-9 and not (dev.get("id") in turned and now - wt < 2.0 * CURSOR_FULL - 1e-9):
+                work_one(H, hive, dev, now, stop)              # (one already worked to now - a place the economy let
+            worked += 1                                        #  go - is passed over, and a power maker or a maker of
+                                                               #  cells takes its turns in the ledger's window unless
+                                                               #  it is overdue: turn_steps)
     hive["_cur"] = (start + k) % n
     if start + k >= n:
         _ORD.pop(hive.get("id"), None)              # (a round ended: the order is read again, growth included)
@@ -280,27 +307,25 @@ def cursor(H, hive, dtc, now):
     return worked
 
 
-def _eco_scope(hive, opened=None):
-    """The economy's settle-scoped cache (its device list, every stock's cap, what the hive makes) held over the
-    cursor's turn: a kind's ECO.put reads every stock's cap, and without the cache that walks every device of the hive
-    - at a far beat once for every device that makes something.  None of what it caches changes within a turn (a
-    device's stores, the kinds the hive makes).  opened: close the scope this call opened (economy._SCOPE, read
-    leniently: a ledger without it is simply not cached).  Returns the token to close it with."""
+class _NoScope:
+    def __enter__(self):
+        return None
+
+    def __exit__(self, *a):
+        return False
+
+
+def _eco_scope(hive):
+    """The economy's per-beat scope of the hive (economy.scope: its device table built once) held over the cursor's
+    turn: a kind's ECO.put reads every stock's cap and ECO.made a device's occupancy, and without the scope the caps
+    walk every device of the hive - at a far beat once for every device that makes something.  The scope checks its
+    table against the device set at every read and reads broken flags and occupancy live, so it never goes stale; an
+    open beat's scope (beat2) is shared."""
     try:
         from . import economy as ECO
-        sc = getattr(ECO, "_SCOPE", None)
-        if not isinstance(sc, dict):
-            return None
-        if opened is not None:
-            if opened:
-                sc.pop(id(hive), None)
-            return None
-        if id(hive) in sc:
-            return False
-        sc[id(hive)] = {"devs": ECO._devs(hive)}
-        return True
+        return ECO.scope(hive)
     except Exception:
-        return None
+        return _NoScope()
 
 
 def _her_clock(dev, slot, nid):
@@ -334,15 +359,16 @@ def _due(hive, now):
     return out
 
 
-def work_one(H, hive, dev, now, stop=None):
+def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     """One device's turn (Devices.work's body): over the time since dev["wt"] - in the nearest whole number of
     CURSOR_FULL steps, at most SUB_MAX - the kind's work over each step, then for every occupant out of the world her kind's bg over it
     (from her own clock where it stands elsewhere, and only up to her ETA when her move is due: `stop`, {nid: eta}).  A
-    dead woman's place is freed first; a failing one in a place of recovery is mended through the I/O queue.  Returns
-    True when the device was worked."""
+    dead woman's place is freed first; a failing one in a place of recovery is mended through the I/O queue.
+    on_step(t0, t1): called before each step's work; steps: that many steps instead (the economy's window takes a
+    stepped device's turn in one: turn_steps).  Returns True when the device was worked."""
     mgr = H.s.npcs
     wt = dev.get("wt")
-    wt = wt if type(wt) is float or type(wt) is int else _num(wt, now)
+    wt = wt if type(wt) is float and -math.inf < wt < math.inf else _num(wt, now)      # (NaN compares false: junk)
     dtc = now - wt
     dtc = 0.0 if dtc < 0.0 else GAME_DAY if dtc > GAME_DAY else dtc
     start = now - dtc
@@ -377,17 +403,26 @@ def work_one(H, hive, dev, now, stop=None):
             e = min(now, _num(stop[nid], now))
         out.append((slot, nid, sm, s0, e))
     n = max(1, min(SUB_MAX, int(dtc / CURSOR_FULL + 0.5))) if out else 1   # (nobody to couple to: one step)
+    if steps is not None:
+        n = max(1, int(steps))
     step = dtc / n
     touched = False
     for i in range(n):
         t0 = start + i * step
         t1 = now if i == n - 1 else start + (i + 1) * step
+        if on_step is not None:
+            try:
+                on_step(t0, t1)
+            except Exception:
+                errors.report("the Hollow (background): a step noted", who=dev.get("id"))
         try:
             if k.work(H, hive, dev, t1 - t0, t1):
                 touched = True
         except Exception:
             errors.report("a Hollow device at work", who=dev.get("id"))
         for slot, nid, sm, s0, e in out:
+            if i and not (slot < len(dev.get("occ") or ()) and dev["occ"][slot] == nid):
+                continue                            # (let go in an earlier step of this turn: no more of it for her)
             lo = s0 if i == 0 else max(t0, s0)      # (a clock behind the device's runs from its own time)
             hi = min(t1, e)
             if hi - lo > 1e-9:
@@ -441,10 +476,9 @@ def _mend(H, hive, dev, slot, nid, sm, now):
 
 def occ_of(H, dev):
     """The economy's occupancy of one device ({dev id: [{slot, nid, med, ah, world, failing}]}) for a kind's work:
-    ECO.made(H, hive, dev, res, h, occ=occ_of(H, dev)).  economy.made without occ reads the whole hive's occupancy at
-    every call - at a far beat, once for every device that makes something."""
+    ECO.made(H, hive, dev, res, h, occ=occ_of(H, dev)) - economy.occ_of (made() reads it by itself without occ)."""
     from . import economy as ECO
-    return ECO.occupancy(H, {"devices": {dev.get("id"): dev}})
+    return ECO.occ_of(H, dev)
 
 
 def flush(H, hive, now):
@@ -453,15 +487,139 @@ def flush(H, hive, now):
     _start_clocks(devs, now, 0.0)
     stop = _due(hive, now)
     n = 0
-    scope = _eco_scope(hive)
-    try:
+    with _eco_scope(hive):
         for did in sorted(devs):
             dev = devs[did]
             if _num(dev.get("wt"), now) < now:
                 work_one(H, hive, dev, now, stop)
                 n += 1
-    finally:
-        _eco_scope(hive, scope)
+    return n
+
+
+def work_to(H, hive, dev, t, t0=None, steps=None):
+    """dev worked up to clock time t - its kind's work and every occupant out of the world with it, as a landing works a
+    place to its ETA - before something happens to it at t (the economy lets its women go at t, moves one out of it at
+    t, or takes the turn of a power maker or a maker of cells at its time: plan WP-ECONZ (a)-(d)).  A device without a
+    clock starts it at t0 (the beat's start) or at its making.  steps: that many steps (work_one's own rule without).
+    True when it was behind t and was worked."""
+    if not _v2(hive) or not isinstance(dev, dict):
+        return False
+    t = _num(t)
+    if "wt" not in dev:
+        _start_clocks({dev.get("id"): dev}, t, max(0.0, t - _num(t0, t)))
+    if _num(dev.get("wt"), t) >= t - 1e-9:
+        return False
+    return bool(work_one(H, hive, dev, t, _due(hive, t), steps=steps))
+
+
+def turn_steps(H, hive, dev, t1, t0=None):
+    """The ends of dev's turns up to t1 when one is due (CURSOR_FULL since its clock: every far and remote beat; near
+    when its slice would come), else [] - a turn every CURSOR_FULL while it holds someone (its walkers' pace, a gland's
+    gems: their own cadence at every tier, at most TURNS_MAX in a beat - a one-day step's every 100 s), one for an
+    empty device or a fixture.  The economy's window takes the turns of the power makers and the makers of cells at
+    these times, each with the ledger as it stands then (plan WP-ECONZ (a): the beat settled on what was made over
+    it), so a near, a far and a remote beat read the same generation and the same cells; the cursor passes over them."""
+    if not _v2(hive) or not isinstance(dev, dict):
+        return []
+    t1 = _num(t1)
+    if "wt" not in dev:
+        _start_clocks({dev.get("id"): dev}, t1, max(0.0, t1 - _num(t0, t1)))
+    span = _clip(t1 - _num(dev.get("wt"), t1))
+    if span < CURSOR_FULL - 1e-9:
+        return []
+    held = any(dev.get("occ") or ())
+    n = max(1, min(TURNS_MAX, int(span / CURSOR_FULL + 1e-6))) if held else 1
+    start = t1 - span
+    return [start + span * (k + 1) / n for k in range(n - 1)] + [t1]
+
+
+def put_at(H, hive, nid, dev, slot, t, by=None, how="keeper", t0=None):
+    """Put her (out of the world) into dev at clock time t, as a pending move lands at its ETA (_complete): her old place
+    and dev both worked up to t first - the old one holding her, dev without her - then put_record (her old place
+    released in the same step), her clock in dev from t, off every pen's list.  For the economy's own moves within a
+    beat (a dark deck's women to the lit decks' wards at their time: audit D3).  Returns None or the refusal."""
+    if not _v2(hive) or not isinstance(dev, dict):
+        return "no such device"
+    t = _num(t)
+    sm = H.s.npcs.index.get(nid)
+    h0, d0, s0 = _held_at(H, nid, sm)
+    for d in (d0, dev):
+        if d is not None:
+            work_to(H, hive, d, t, t0)
+    t_sw = _work_her(H, hive, d0, s0, nid, sm, t) if d0 is not None and sm is not None else t
+    why = H.devices.put_record(nid, dev["id"], slot, by=by, how=how)
+    if why is not None:
+        return why
+    _out_of_pens(hive, nid)
+    occ = dev.get("occ") or ()
+    s2 = slot if isinstance(slot, int) and 0 <= slot < len(occ) and occ[slot] == nid else \
+        (list(occ).index(nid) if nid in occ else None)
+    if s2 is not None:
+        _set_clock(dev, s2, nid, min(t, t_sw))
+    return None
+
+
+def ready(H, hive, dtc, now):
+    """The beat's moves before its ledger - so the settle reads who was where over the beat being settled
+    (economy_minds.md 2.4.1 in closed form within the beat; plan WP-ECONZ (a)): the orders of women who left the world
+    adopted as pending moves, and the moves due by now landed at their ETAs (each place worked to its ETA: the cursor's
+    own landing, done first).  Returns the record economy.settle reads: {"t0", "land": [(eta, from device id or None,
+    to device id, nid, failing)], "turns": True} - its window counts each woman in her old place until her ETA and in
+    the new one after it, and takes the turns of the power makers and the makers of cells at their times (turn_steps;
+    this beat's cursor then passes over them).  A v1 hive, or a beat of no time: None."""
+    if not _v2(hive):
+        return None
+    dtc = _clip(dtc)
+    now = _num(now, _num(getattr(H, "now", lambda: 0.0)()))
+    if dtc <= 0.0:
+        return None
+    t0 = now - dtc
+    try:
+        adopt(H, hive, now)
+    except Exception:
+        errors.report("the Hollow (background): orders out of the world", who=hive.get("id"))
+    devs = hive.get("devices") or {}
+    _start_clocks(devs, now, dtc)
+    _budget(hive, now)
+    rec = {"t0": round(t0, 3), "land": [], "turns": True}
+    with _eco_scope(hive):
+        try:
+            _land(H, hive, now)
+        except Exception:
+            errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
+        try:
+            _bounds(H, hive, now)
+        except Exception:
+            errors.report("the Hollow (background): the session clock's bounds", who=hive.get("id"))
+        last = LAST.setdefault(hive.get("id"), {})
+        rec["land"] = list(last.get("land") or ())
+        last["turns"] = _t(now)                     # (this beat's window takes the stepped devices' turns: the
+    return rec                                      #  cursor passes over them)
+
+
+def _bounds(H, hive, now):
+    """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
+    under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
+    bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
+    failing) - the window counts her in her place until t).  So the bound falls at its clock time at every cadence, as
+    a landing does at its ETA.  Returns how many were set down."""
+    from . import devices as D
+    fn = getattr(H.devices, "bounds_due", None)
+    if not callable(fn):
+        return 0
+    rec = LAST.setdefault(hive.get("id"), {})
+    stepped = set(_turned(hive))                    # (a power maker or a maker of cells takes its turns in the
+    n = 0                                           #  ledger's window at fixed clock times at every cadence: its own
+    for t, nid, did in fn(hive, now):               #  turn sets her down there, never one taken ahead of the ledger)
+        hv, dev = H.devices.get(did)
+        if dev is None or hv is not hive or did in stepped:
+            continue
+        fl = bool(D.failing(H, nid))
+        work_to(H, hive, dev, t)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        if tk.get("dev") != did:
+            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl))
+            n += 1
     return n
 
 
@@ -516,11 +674,14 @@ def on_return(H, nid, now):
 
 
 def left_world(H, nid, now):
-    """She has left the world in a device: her clock out of the world starts now (the world ticked her until now)."""
+    """She has left the world in a device: her clock out of the world starts where the world's stopped - at its last
+    second of work on her (Devices.her_clock: up to a real second ago, minutes of a fast clock), else now."""
     hv, dev, slot = _held_at(H, nid)
     if dev is None or not _v2(hv):
         return False
-    _set_clock(dev, slot, nid, _num(now))
+    now = _num(now)
+    t, inw = H.devices.her_clock(nid, dev)
+    _set_clock(dev, slot, nid, t if inw and t is not None and 0.0 <= now - t <= GAME_DAY else now)
     return True
 
 
@@ -559,8 +720,10 @@ def unreserve(dev, slot=None, nid=None):
     return n
 
 
-def free_slot(dev, nid=None):
-    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+def free_slot(dev, nid=None, hive=None, sm=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first), and hers to have (the kind's
+    slot_ok, devices.slot_ok: hive and sm - her index entry - are what it is asked with)."""
+    from .devices import slot_ok
     occ = dev.get("occ") or ()
     res = dev.get("res") if isinstance(dev.get("res"), list) else ()
     mine = None
@@ -572,7 +735,7 @@ def free_slot(dev, nid=None):
         if r is not None and r == nid:
             mine = i
             break
-        if r is None and first is None:
+        if r is None and first is None and slot_ok(hive, dev, i, sm):
             first = i
     return mine if mine is not None else first
 
@@ -625,7 +788,7 @@ def _budget(hive, now):
     now = _num(now)
     if b is None or b[0] != now or b[3] is not hive:
         b = _BUD[hid] = [now, IO_LOADS, IO_WRITES, hive]
-        LAST.setdefault(hid, {}).update(loads=0, writes=0, ops=0, landed=0)
+        LAST.setdefault(hid, {}).update(loads=0, writes=0, ops=0, landed=0, land=[])
     return b
 
 
@@ -696,6 +859,19 @@ def queued(hive, key=None):
     if e is None or e["hive"] is not hive:
         return False if key is not None else 0
     return key in e["k"] if key is not None else len(e["q"])
+
+
+def forget(hid=None):
+    """What this module keeps in memory of the hive `hid` - or, None, of the whole world - let go: the cursor's order, the
+    I/O queue, the beat's budget and the last beat's count.  Each holds the hive's record, so a world unloaded or a hive
+    gone stays in memory until this is called.  Operations still queued are dropped with the queue (their hive is not
+    there to work on; a caller tries again).  Nothing of the record itself changes, and a hive forgotten while it lives
+    begins these afresh at its next beat.  Any number of times."""
+    for kept in (_ORD, _IOQ, _BUD, LAST):
+        if hid is None:
+            kept.clear()
+        else:
+            kept.pop(hid, None)
 
 
 def io_step(H, hive, now=None):
@@ -959,6 +1135,8 @@ def _refuse(H, hive, nid, sm, dev):
         return "dead"
     if not target_ok(sm.get("sex"), sm.get("age")):
         return "not an adult woman"
+    if (sm.get("taken") or {}).get("dev") is None and not takeable(sm):
+        return "not one it takes"               # (as Devices.put: asked of one no device holds yet)
     if not _ours(hive, nid, sm):
         return "not the hive's"
     if sm.get("state") == "capsule":
@@ -1023,7 +1201,7 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot = free_slot(dev, nid)
+    slot = free_slot(dev, nid, hive, sm)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1116,7 +1294,7 @@ def _landing(H, hive, m, sm, dev):
     if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
         if isinstance(slot, int) and _usable(hive, dev, slot, nid):
             return dev, slot
-        s2 = free_slot(dev, nid)
+        s2 = free_slot(dev, nid, hive, sm)
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
@@ -1124,7 +1302,7 @@ def _landing(H, hive, m, sm, dev):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
-            s3 = free_slot(d2, nid)
+            s3 = free_slot(d2, nid, hive, sm)
             if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
                 return d2, s3
     return None
@@ -1141,7 +1319,9 @@ def _complete(H, hive, nid, now):
     """Land her move (its time has come): her old place and her new one are both worked up to her ETA first - the old
     one holding her, the new one without her - then she is put in (put_record: her old place released in the same
     step), her clock in the new place starting at the ETA.  So both places and her body run exactly to the ETA at every
-    tier.  Returns the (loads, writes) done."""
+    tier.  The landing is noted for the ledger (LAST[hive]["land"]: when, from where, to where, who, failing - the
+    settle reads who was where over the beat).  Returns the (loads, writes) done."""
+    from . import devices as D
     m = pending(hive, nid)
     if m is None:
         return 0, 0
@@ -1177,6 +1357,8 @@ def _complete(H, hive, nid, now):
     _set_clock(d2, s2, nid, min(now, t_sw))
     rec = LAST.setdefault(hive.get("id"), {})
     rec["landed"] = rec.get("landed", 0) + 1
+    rec.setdefault("land", []).append((round(min(now, t_sw), 3), d0.get("id") if d0 is not None else None, d2["id"],
+                                       nid, bool(D.failing(H, nid))))
     return 1, 1
 
 

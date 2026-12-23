@@ -35,6 +35,7 @@ from ..world.chunk import H as CHUNK_H
 from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
+from . import kindspec as KS
 from . import site as SITE
 from . import route as ROUTE
 from .stamp import Stamper, ChunkWrites, compile_hive, compile_hive2, transform, world_meta
@@ -52,6 +53,7 @@ DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than
 RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
                                 # someone in it, a captive loose, an alarm): whatever their deck, they come as v1's do
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
+FREED_ALARM = 0.35                # the hive's alarm when one woman is freed (CONTROLS 3.9; later ones of a mass release: 0.10)
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
 NEAR_EVERY = 1.0
 EVENTS_MAX = 60
@@ -97,6 +99,25 @@ def _along(pts, dock):
 
 def _vec(p):
     return [round(float(v), 3) for v in p]
+
+
+def _resumed(bp, now, holds):
+    """`preg` of someone let go at a load, from where it stood: put forward by the time she was held - since its own
+    stamp ("paused"), else since the last of `holds` there is (a device's or a stand's hold of her, her last release from
+    one: that moved it already, her taking) - as the stasis rule does (devices._let_go).  What cannot be read is left as
+    it is."""
+    if not isinstance(bp, dict):
+        return bp
+    out = {k: v for k, v in bp.items() if k != "paused"}
+    try:
+        t0, due, at = float(bp["t0"]), float(bp["due"]), bp.get("paused")
+        if at is None:
+            at = max((float(h["t"]) for h in holds if isinstance(h, dict) and h.get("t") is not None), default=now)
+        held = max(0.0, now - max(float(at), t0))
+        out["t0"], out["due"] = round(t0 + held, 1), round(due + held, 1)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        pass
+    return out
 
 
 class HollowManager:
@@ -400,6 +421,7 @@ class HollowManager:
             except Exception:
                 errors.report("the Hollow: restoring logistics")
         self._heal()
+        self._heal_let_go()
 
     def _heal(self):
         """Index flags and device records in step after a load (a crash between two saves, an old save)."""
@@ -435,6 +457,66 @@ class HollowManager:
             tk = dict(sm.get("taken") or {})
             tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
             sm["taken"] = tk
+
+    def _heal_let_go(self):
+        """Decisions (Dec 19): the Hollow never takes anyone the base game's `preg` is set for (hollow.takeable) - and whoever
+        an older save still holds is let go at the load, whatever holds her.  Her record is read, not the index alone: the
+        entry can be behind it.  (Nobody is in the world yet: records and the index only.)"""
+        mgr = self.s.npcs
+        ids = [nid for nid, sm in mgr.index.items() if sm.get("ax") == "captive" or sm.get("taken")]
+        ids += [nid for h in self.hives.values() for nid in h.get("captives") or ()]
+        for nid in dict.fromkeys(ids):
+            try:
+                sm = mgr.index.get(nid)
+                rec = mgr.load_record(nid) if sm is not None and sm.get("alive") and nid not in mgr.active else None
+                bp = ((rec.get("body") or {}).get("pregnant") or sm.get("preg")) if isinstance(rec, dict) else None
+                if bp:
+                    self._let_go_at_load(nid, sm, rec, bp)
+            except Exception:
+                errors.report("the Hollow: letting someone go at the load", who=nid)
+
+    def _let_go_at_load(self, nid, sm, rec, bp):
+        """One of them: out of her device by its own release (quiet, as at a session's bound: what it holds of her given
+        back, no alarm), off a stand, a crown, a cord, out of a ship's rack and her pen; set down before her hive's gate
+        and free (escaped) - the hive's alarm as it was.  bp (`preg`) goes on from where it stood (_resumed)."""
+        from . import background as BG
+        from . import holds as HOLDS
+        mgr, now = self.s.npcs, self.now()
+        tk = next((t for t in (rec.get("taken"), sm.get("taken")) if isinstance(t, dict)), {})
+        hive = self.hives.get(tk.get("hive")) or next((h for h in self.hives.values() if nid in (h.get("captives") or ())), None)
+        bp = _resumed(bp, now, (rec.get("ahold"), rec.get("display"), rec.get("placed"), tk))
+        due = bp.get("due") if isinstance(bp, dict) else None
+        self.devices.release_record(nid, "bound")   # (also where a device alone still has her: a save cut short)
+        if rec.get("display") and getattr(self.s, "displays", None) is not None:
+            self.s.displays.release_record(nid, "gone")
+        rec = mgr.load_record(nid)
+        if not isinstance(rec.get("taken"), dict):
+            rec["taken"] = dict(tk)                 # (a save's junk, or none: `escaped` reads whose she was from it)
+        if rec.get("crown"):
+            HOLDS.crown_off_record(self, rec, "bound")
+        for u in (self.ships.ships.values() if self.ships is not None else ()):
+            if nid in u["cargo"]:
+                u["cargo"].remove(nid)
+        if isinstance(rec.get("body"), dict):
+            rec["body"]["pregnant"] = bp            # (whatever a release above made of it)
+        if sm.get("preg") or (isinstance(due, float) and due > now):
+            sm["preg"] = bp                         # (one long past due the entry never had: her record's alone, as it was)
+        rec.pop("ctx", None)                        # (what she was doing in there: nothing of it resumed before the gate)
+        sm.pop("tow", None)                         # (off whoever's cord it was: cantor's background no longer carries her)
+        if hive is not None:
+            BG.cancel(self, hive, nid)
+            hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
+            x, y, z = ROUTE.gate_spot(self, hive)
+            if self.ships is not None:
+                y = self.ships._ground(x, z) + 1.01     # (nothing is in the world yet: the land's height there by the map)
+            rec["pos"] = _vec((x, y, z))
+            sm["pos"], sm["pos_valid"] = list(rec["pos"]), True
+            mgr._note_loose(nid, sm["pos"])
+        mgr._write(rec)
+        alarm = hive.get("alarm", 0.0) if hive is not None else 0.0
+        self.escaped(nid, hive, why="let go")
+        if hive is not None:
+            hive["alarm"] = alarm
 
     def _plan(self, hive, grid=True):
         """The hive's blueprint, rebuilt from its seed (never saved) by the generator it grew from: v1 for a hive without
@@ -694,7 +776,7 @@ class HollowManager:
 
     def _make_record(self, hive, plan, gen=1):
         """A hive's record from its plan (world coordinates): its bounds, the anchors the minds and devices read, its rooms,
-        devices (only the kinds the game has: devices.KINDS) and pens - and a v2 hive's own fields (_record2)."""
+        devices (only of the live kinds: kindspec.live) and pens - and a v2 hive's own fields (_record2)."""
         hid = hive["id"]
         to_world, rot = transform(hive, plan)
         w, d, sk = plan["w"], plan["d"], plan.get("skirt", 6)
@@ -741,7 +823,7 @@ class HollowManager:
             if k == "stand":
                 hive["stands"].append(wv(spec["a"]))
                 continue
-            if k == "pen" or k not in KINDS:
+            if k == "pen" or k not in KINDS or not KS.live(k):      # (a stub's place stays an empty bay)
                 continue
             dev = self.devices.make(hive, spec, to_world, rot)
             hive["devices"][dev["id"]] = dev
@@ -812,7 +894,7 @@ class HollowManager:
         ramp's ends, the nexus, the skin vat, the rest niches surface first, the surface patrol, every spawn point, deck 1's
         vaults and gullet, every belt line's cells, every room) so the old kinds and minds work as in a v1 hive; the decks'
         own (belt lines, gullets, decks, doors, patrols, posts, spawn points and rest niches by deck, stations) are added;
-        the reach, extent and zones.  Devices are made only for kinds the game has (devices.KINDS): every other placement
+        the reach, extent and zones.  Devices are made only of the live kinds (kindspec.live): every other placement
         is an empty bay."""
         def wv(c):
             return list(to_world(*c)) if c else None
@@ -1306,13 +1388,28 @@ class HollowManager:
         return None
 
     # ------------------------------------------------------------------ freed and escaped
-    def on_freed(self, hive, nid, by, dev=None):
-        hive["alarm"] = clamp(hive.get("alarm", 0.0) + 0.35)
-        hive["stats"]["freed"] = hive["stats"].get("freed", 0) + 1
-        self.log("%s was freed from %s." % (self.name_of(nid), (KINDS.get(dev["kind"]).noun if dev else "a pen")), hive["id"])
+    def on_freed(self, hive, nid, by, dev=None, level=FREED_ALARM):
+        """Someone let out of one of the hive's devices (Devices.free_slot_by): the hive's alarm through the one door
+        (alarm.raise_alarm, integration F-5: freed 0.35 - a mass release's later women 0.10 each, CONTROLS 3.7 - one
+        on_alarm("freed") a woman; nothing raised or heard for the player in creative mode, F-6), the count and the log.
+        For the player hidden from the Hollow (creative mode) nothing at all - no level, no count, no line - as holds'
+        own rescue alarm (holds._alarm): she is simply gone from the device."""
         try:
-            from . import alien_mind as AM
-            AM.on_alarm(self, hive, "freed", nid, by)
+            from . import alarm as AL
+            if AL.hidden(self, by):
+                return
+        except Exception:
+            errors.report("the Hollow: the alarm")
+        hive.setdefault("stats", {})["freed"] = hive["stats"].get("freed", 0) + 1
+        k = KINDS.get(dev["kind"]) if dev else None
+        self.log("%s was freed from %s." % (self.name_of(nid), (k.noun if k is not None else "a pen")), hive["id"])
+        pos = None
+        if dev and dev.get("a"):
+            a = dev["a"]
+            pos = (a[0] + 0.5, a[1] + 0.5, a[2] + 0.5)
+        try:
+            from . import alarm as AL
+            AL.raise_alarm(self, hive, "freed", level, by, nid=nid, pos=pos)
         except Exception:
             errors.report("the Hollow: the alarm")
 
@@ -1358,10 +1455,19 @@ class HollowManager:
             errors.report("the Hollow: someone back home")
 
     def free_person(self, n, by, conn=None):
-        """The NPC menu's "free": out of her device, off her tether, the crown prised off - whatever holds her."""
+        """The NPC menu's "free": out of her device, off her tether, the crown prised off - whatever holds her.  A device
+        whose release is a sequence (CONTROLS 3.7: devices.sequence_release - a v2 table's release sequence on her
+        place) is not freed from the menu: the player is told to open its panel (the menu's free carries free_panel,
+        which the browser turns into that panel on her place)."""
         if n.d.get("ahold"):
             hive, dev = self.devices.get(n.d["ahold"].get("dev"))
             slot = n.d["ahold"].get("slot", 0)
+            if dev is not None and by is not None and by == getattr(self.s.player, "id", None):
+                from .devices import sequence_release
+                if sequence_release(dev.get("kind")):
+                    if conn is not None:
+                        self.s.send(conn, {"t": "notify", "kind": "info", "text": "Open her device's panel to free her."})
+                    return
             if dev is not None:
                 self.devices.free_slot_by(hive, dev, slot, by, conn)
             else:
@@ -2104,7 +2210,7 @@ class HollowManager:
         follows; the device record (Devices.make, index_hive) and its consoles; its blocks and tiles in the published stamp
         (a chunk generated afresh) and through place_blocks (a loaded chunk now, a saved one when it loads); its tile pushed
         to the browsers.  Returns the record, or None: a v1 hive, no meta here, no such slot or one grown already, a kind the
-        slot does not take, or a kind the game has no device for (devices.KINDS - only those can be grown)."""
+        slot does not take, or a kind no hive builds yet (kindspec.live - only the live ones can be grown)."""
         if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
             return None
         plan = self.plans.get(hive["id"])
@@ -2125,7 +2231,7 @@ class HollowManager:
             if kind not in (al.get("kinds") or ()):
                 return None
             spec = G2.grown_spec(al, kind)
-        if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
+        if kind not in KINDS or not KS.live(kind) or B.HOLLOW_DEVICE.get(kind) is None:
             return None
         hid = hive["id"]
         hive.setdefault("grown", []).append({"slot": alcove_id, "kind": kind, "t": round(self.now(), 1)})
@@ -2298,12 +2404,24 @@ class HollowManager:
             except Exception:
                 pass
         out["events"] = self.events[-20:]
+        # the safety layer's counters: a player's verb refused by the guard (devices.REFUSED, by kind and reason) and an
+        # act the panel's monitor undid (panel.MONOTONE, CONTROLS 3.10 - any count is a kind's bug)
+        try:
+            from . import devices as DV
+            out["refused"] = {"total": int(sum(DV.REFUSED.values())),
+                              "by": {"%s %s: %s" % k: v for k, v in sorted(DV.REFUSED.items())[:40]}}
+            out["monotone"] = {"total": int(sum(DV.MONOTONE.values())),
+                               "by": {"%s %s" % k: v for k, v in sorted(DV.MONOTONE.items())[:40]}}
+        except Exception:
+            errors.report("the Hollow: the debug counters")
         return out
 
     # ------------------------------------------------------------------ messages
+    PANEL_MESSAGES = ("hdev_open", "hdev_focus", "hdev_act", "hdev_cfg", "hdev_preset", "hdev_find", "hdev_close")
+
     def on_message(self, conn, msg):
         t = msg.get("t")
-        if t in ("hdev_open", "hdev_act", "hdev_cfg", "hdev_close"):
+        if t in self.PANEL_MESSAGES:
             return self.devices.on_message(conn, msg)
         if t == "hollow_admin":
             self.admin(conn, msg)
