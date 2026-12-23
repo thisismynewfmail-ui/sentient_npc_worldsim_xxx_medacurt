@@ -37,7 +37,7 @@ hush fades after release; the player speaks only from a fixed list, never free t
 
 | | |
 |---|---|
-| block | 492 `hdev_consoler` "Consoler", stool, light 5 |
+| block | 570 `hdev_consoler` "Consoler", stool, light 5 |
 | decks, halls | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` |
 | tier | C |
 | places | 1, pose `consoler`; not counted as room for captives |

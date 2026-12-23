@@ -36,7 +36,7 @@ longer.
 
 | | |
 |---|---|
-| block | 502 `hdev_orchard` "Replenishment Orchard", chair, light 4 |
+| block | 580 `hdev_orchard` "Replenishment Orchard", chair, light 4 |
 | decks, halls | 2: `recovery` |
 | tier | A |
 | places | 6, pose `orchard`; not counted as room for captives |

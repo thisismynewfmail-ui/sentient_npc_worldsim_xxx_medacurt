@@ -9,7 +9,7 @@ ROW = dict(
              "her neighbours.",
     alien=("Ithaex-Venn", "the well of words"), gen=(2,), tier="C", module="dev_lexicon", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 494, "label": "Lexicon Well", "shape": "chair", "rgb": (170, 160, 140), "light": 4},
+    block={"id": 572, "label": "Lexicon Well", "shape": "chair", "rgb": (170, 160, 140), "light": 4},
     slots=1, holds=True, capacity=True, pose="lexicon", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.01, idle=0.0, shed=1,
     # things sorted a game hour: food, tools, medicine and coin go where the tray sends them, by their number
