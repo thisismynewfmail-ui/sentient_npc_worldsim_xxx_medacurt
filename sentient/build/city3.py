@@ -129,6 +129,7 @@ SIZE_OF = {"hamlet": 0, "camp": 0, "village": 1, "farm": 1, "fishing": 1, "minin
 
 
 class TownPlanner3(TownPlanner):
+    MEGAS, MEGA_COST, MEGA_SHARE = MEGASTRUCTURES, MEGA_COST, 4
     def __init__(self, town, seed):
         super().__init__(town, seed)
         # (generation 3 has random streams of its own: it never shares its plan with a generation-2 town)
@@ -279,11 +280,11 @@ class TownPlanner3(TownPlanner):
         else:
             self._mega_block(center, "plaza", {"stations": self._plaza_stalls()})
         cap = int(len([bl for bl in free_blocks if not bl.get("mega")]) * 0.4)
-        budget = max(1, len(blocks) // 4)
+        budget = max(1, len(blocks) // self.MEGA_SHARE)
         kept = []
         for item in big:
-            if item[0] in MEGASTRUCTURES:
-                c = MEGA_COST.get(item[0], 1)
+            if item[0] in self.MEGAS:
+                c = self.MEGA_COST.get(item[0], 1)
                 if c > budget:
                     continue
                 budget -= c
@@ -294,7 +295,7 @@ class TownPlanner3(TownPlanner):
             free_blocks = [bl for bl in blocks if bl is not center or small_town]
         used = 0
         for (kind, pref, extra) in big:
-            if used >= cap and kind not in MEGASTRUCTURES and kind not in ("android_factory", "android_recycler", "android_house"):
+            if used >= cap and kind not in self.MEGAS and kind not in ("android_factory", "android_recycler", "android_house"):
                 break
             cands = [bl for bl in free_blocks if not bl.get("mega") and bl.get("reserved_for") in (None, kind)]
             mine = [bl for bl in cands if bl.get("reserved_for") == kind]

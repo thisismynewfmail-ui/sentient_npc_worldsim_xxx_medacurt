@@ -2150,7 +2150,7 @@ function pane(t, frame, glass, alpha, o = {}) {
   return t;
 }
 P.glass = (t) => pane(t, C('#c8d6de'), C('#c2dcec'), 34, { fw: 1, cutout: true });
-P.glass_tinted = (t) => pane(t, C('#1a1a20'), C('#2a2c3c'), 165, { fw: 1 });
+P.glass_tinted = (t) => pane(t, C('#1e2228'), C('#2c3848'), 112, { fw: 1 });       // (dark from the street, a view from the desk)
 P.glass_blue = (t) => pane(t, C('#3a5272'), C('#5a8ccc'), 135, { fw: 1, transom: 20 });
 P.glass_teal = (t) => pane(t, C('#24525a'), C('#4a9aa4'), 140, { fw: 1, transom: 15 });
 P.steel_window = (t) => pane(t, C('#25282d'), C('#b4d0e0'), 40, { fw: 2, mullion: true, cutout: true });

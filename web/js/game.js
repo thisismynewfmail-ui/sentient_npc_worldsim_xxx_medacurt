@@ -185,6 +185,7 @@ export class Game extends Emitter {
       this.player.ready = true;
       this.tags = m.player.tags || {};
       this.hud = m.player.hud;
+      this.env.skyLift = m.gen >= 4 ? 44 : 0;
       this.env.setClock(m.clock);
       this.env.setWeather(m.weather);
       this.favorite = m.favorite;

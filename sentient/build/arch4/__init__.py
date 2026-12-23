@@ -33,12 +33,83 @@ def build_structure(spec):
     return bp
 
 
+# what stands there where a great work (great.py) finds no room
+LESSER = {"great_tower": "skyscraper", "great_twins": "arcology", "great_spire": "observatory", "great_basilica": "great_temple", "great_cathedral": "great_temple", "great_station": "rail_station",
+          "great_ziggurat": "great_temple", "great_tree": "tavern", "great_gate": "noble_palace", "great_wreck": "tavern", "great_colossus": "grand_arch", "great_works": "android_factory"}
+
+
+def _unhung(bp):
+    """What hangs on a wall that is not there, or from a ceiling that is not."""
+    from ...world import blocks as B, kit as K
+    out = []
+    for (x, y, z), (bid, meta, ph) in bp.blocks.items():
+        if bid and B.IS_KIT[bid]:
+            m = K.BY_KIND[B.BLOCKS[bid]["kit"]]["mount"]
+            if m == "wall":
+                dx, dz = ((0, 1), (-1, 0), (0, -1), (1, 0))[meta & 3]
+                c = (x + dx, y, z + dz)
+            elif m == "ceiling":
+                c = (x, y + 1, z)
+            else:
+                continue
+            v = bp.blocks.get(c)
+            if not v or not v[0]:
+                out.append((x, y, z))
+    return out
+
+
+def _great(spec, arch):
+    """One of generation 4's megastructures, walked from top to bottom before it is let in - or None."""
+    from . import great, roofs4
+    ruined = bool(spec.get("ruined"))
+    sp = dict(spec)
+    sp.pop("ruined", None)
+    stations = list(sp.get("stations") or arch.stations or [])
+    for k in range(3):
+        try:
+            bp, eng = great.build(dict(sp, seed=int(sp.get("seed", 1)) + k * 7919), arch)
+        except great.BuildFailed as e:
+            _note("%s %s: %s" % (arch.id, spec.get("culture"), e))
+            return None
+        except Exception as e:                                    # noqa: BLE001
+            _note("%s %s: %r" % (arch.id, spec.get("culture"), e))
+            continue
+        for _ in range(3):                                         # (a rib, a branch, the end of a beam that rests on nothing after all)
+            loose = V.floating(bp) + _unhung(bp)
+            if not loose:
+                break
+            for c in loose:
+                del bp.blocks[c]
+        errs = V.check(bp, stations)
+        if errs:
+            _note("%s %s %dx%d: %s" % (arch.id, spec.get("culture"), eng.w, eng.d, "; ".join(errs[:3])))
+            continue
+        STATS["built"] += 1
+        STATS["retried"] += 1 if k else 0
+        roofs4.turn_stairs(bp)
+        bp.meta["gen"] = 4
+        bp._ordered = None
+        if ruined:
+            from ..ruins import collapse
+            collapse(bp, eng.rng, max(1, bp.top))
+        return bp
+    STATS["fallback"] += 1
+    return None
+
+
 def _build(spec):
     from . import dress
     kind = spec.get("kind")
     if spec.get("arch"):
         from ..structures import catalogue as C
         a0 = C.get(spec["arch"])
+        if a0 is not None and "great" in a0.tags:
+            bp = _great(spec, a0)
+            if bp is not None:
+                return bp
+            a0 = C.get(LESSER.get(a0.id, "grand_arch"))              # (no room for it after all: the older kind of great building)
+            spec = dict(spec, arch=a0.id, kind=a0.kind)
+            spec.pop("stations", None)
         if a0 is not None and a0.builder:
             return dress.other(_build_mega3(dict(spec, gen=3), a0), spec)
     if kind in GEN2_KINDS or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):

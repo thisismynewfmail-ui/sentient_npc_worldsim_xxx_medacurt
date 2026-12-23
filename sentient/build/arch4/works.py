@@ -9,6 +9,12 @@ from ...world import blocks as B, kit as K
 
 NEIGH = ((0, -1), (1, 0), (0, 1), (-1, 0))
 CARGO = {c: i for i, c in enumerate(K.CARGO)}
+
+
+def GOOD_(name):                                               # noqa: N802
+    return K.GOODS.index(name) if name in K.GOODS else 0
+
+
 LOAD = {c: i for i, c in enumerate(K.LOADS)}
 # what comes down the line of an ordinary factory: (part of the archetype's id, cargo, what hangs from the rail over it)
 MADE = (("brew", "bottles", None), ("distill", "bottles", None), ("bak", "loaves", None), ("mill", "parcels", None), ("weav", "cloth", None), ("textile", "cloth", None), ("cann", "tins", None),
@@ -188,6 +194,59 @@ def theatre(r, over=True):
             r.set(x, r.y + 1, z, "floor_drain", 0)
     r.stand("drip_stand", 1)
     return True
+
+
+# what stands about in the middle of a large room, piece by piece: (dx, dz, kind, facing, variant or None)
+def _round(table, seat, n=4):
+    return [(0, 0, table, 0, None)] + [(-dx, -dz, seat, f, None) for f, (dx, dz) in list(enumerate(NEIGH))[:n]]
+
+
+CLUSTERS = {
+    "sofas": [(0, 0, "low_table", 0, None), (-1, 1, "sofa", 0, None), (0, 1, "sofa", 0, None), (1, 1, "sofa", 0, None), (-1, -1, "sofa", 2, None), (0, -1, "sofa", 2, None), (1, -1, "sofa", 2, None)],
+    "chairs": [(0, 0, "side_table", 0, None), (-1, 0, "armchair", 1, None), (1, 0, "armchair", 3, None)],
+    "green": [(0, 0, "tall_plant", 0, None), (-1, 0, "flower_tub", 0, 6), (1, 0, "flower_tub", 0, 6)],
+    "benches": [(-1, 0, "bench", 0, None), (0, 0, "bench", 0, None), (1, 0, "bench", 0, None), (-1, 1, "bench", 2, None), (0, 1, "bench", 2, None), (1, 1, "bench", 2, None)],
+    "table": _round("table", "chair"), "round": _round("round_table", "chair", 4), "cloth": _round("cloth_table", "chair", 4),
+    "desks": [(0, 0, "desk", 0, None), (1, 0, "desk", 0, None), (0, -1, "office_chair", 2, None), (1, -1, "office_chair", 2, None), (0, 1, "desk", 2, None), (1, 1, "desk", 2, None), (0, 2, "office_chair", 0, None),
+              (1, 2, "office_chair", 0, None)],
+    "shelves": [(-1, 0, "bookcase", 0, None), (0, 0, "bookcase", 0, None), (1, 0, "bookcase", 0, None), (-1, 1, "bookcase", 2, None), (0, 1, "bookcase", 2, None), (1, 1, "bookcase", 2, None)],
+    "case": [(0, 0, "glass_case", 0, None), (1, 0, "glass_case", 0, None)], "figure": [(0, 0, "monument", 0, None)], "bust": [(0, 0, "bust", 0, None)],
+    "crates": [(0, 0, "crate", 0, None), (1, 0, "crate", 0, None), (0, 1, "cask", 0, None)], "goods": [(0, 0, "display_shelf", 0, GOOD_("jars")), (1, 0, "display_shelf", 0, GOOD_("cloth"))],
+}
+ABOUT = {"lobby": ("sofas", "green", "chairs", "figure", "benches"), "waiting": ("benches", "benches", "green"), "lounge": ("sofas", "chairs", "round", "green"), "office": ("desks", "desks", "green"),
+         "archive": ("shelves",), "library": ("shelves", "shelves", "table"), "lecture": ("benches",), "restaurant": ("cloth", "round", "cloth"), "bakery_shop": ("round",), "salon": ("chairs", "round"),
+         "gallery": ("case", "bust", "case", "figure", "benches"), "studio": ("desks", "table"), "boardroom": ("table",), "platform": ("benches",), "market": ("goods", "crates"), "pantry": ("crates",),
+         "chamber": ("sofas", "bust"), "gym": ("crates",), "lab": ("desks",), "control": ("desks",), "ballroom": ("green",), "throne": ("green",), "dormitory": ("chairs",), "chapel": ("benches",), "server": (),
+         "briefing": ("table", "benches"), "android_showroom": ("green", "sofas")}
+
+
+def about(r, step=5):
+    """The middle of a large room lived in: groups of things a few paces apart, a way through between them everywhere."""
+    names = ABOUT.get(r.name)
+    if not names or r.area < 70:
+        return 0
+    before, done = r.plan.reach(), 0
+    ox, oz = r.rng.randrange(step), r.rng.randrange(step)
+    for (x, z) in sorted(r.cells):
+        if x % step != ox or z % step != oz:
+            continue
+        for turn in r.rng.sample(range(4), 2):
+            put = []
+            for (dx, dz, kind, f, v) in CLUSTERS[names[(done + r.rng.randrange(2)) % len(names)]]:
+                for _ in range(turn):
+                    dx, dz = -dz, dx
+                put.append((x + dx, z + dz, kind, (f + turn) & 3, v))
+            cells = [(q[0], q[1]) for q in put]
+            if not all(_open(r, *c) and not r.get(c[0], r.y + 2, c[1]) for c in cells) or not all(any(_way(r, c[0] + dx, c[1] + dz) for dx, dz in NEIGH) for c in cells):
+                continue
+            if any((c[0] + dx, c[1] + dz) not in r.cells for c in cells for dx, dz in NEIGH) or not r.eng._fits(r.plan, before, cells):
+                continue
+            for (a, c, kind, f, v) in put:
+                _down(r, a, c, kind, f, v)
+            before = r.plan.reach()
+            done += 1
+            break
+    return done
 
 
 def cables(r, n):

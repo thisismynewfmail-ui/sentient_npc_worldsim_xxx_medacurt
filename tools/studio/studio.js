@@ -24,7 +24,7 @@ async function load(url) {
   world.init(reg, buildBlockTextures(reg.blocks, reg.stations), scene);
   world._load = async () => {};
   env = game.env = new Environment(game);
-  env.init(scene, camera);
+  env.init(scene, camera); env.skyLift = 44;      // (the sky of the taller worlds)
   const buf = await (await fetch(url)).arrayBuffer(), dv = new DataView(buf);
   const n = dv.getUint32(0, true);
   let o = 4;

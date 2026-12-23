@@ -546,7 +546,7 @@ class Session:
         conn["player"] = self.player.id
         self.send(conn, {"t": "welcome", "world": self.meta["name"], "seed": self.seed, "size": self.wm.size,
                          "player": self.player_state(), "clock": self.clock.state(), "weather": self.weather.state(self.player.pos),
-                         "sea": 47, "height": H, "view": self.view_distance, "favorite": self.player.favorite_npc})
+                         "sea": 47, "height": H, "gen": int(getattr(self.wm, "worldgen", 1) or 1), "view": self.view_distance, "favorite": self.player.favorite_npc})
         self.send(conn, {"t": "inv", "inv": self.player.inv.to_json(), "outfit": self.player.outfit, "hotbar": self.player.hotbar,
                          "wallet": self.player.wallet, "grid": self.player.grid})
         for sub in self.subsystems:

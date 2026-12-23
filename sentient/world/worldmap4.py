@@ -286,12 +286,58 @@ class WorldMap4(WorldMap2):
             w = WATER
         return h, w
 
+    def _drier(self, t, st, towns):
+        """Nobody founds a town in the middle of a lake: where water takes more of its ground than a harbour wants, the town stands
+        on the driest and levellest ground about, as near as may be to where it was going to."""
+        r, x0, z0 = float(t["r"]), int(round(t["x"])), int(round(t["z"]))
+        q = max(8, int(r / 7))
+        reach = int(r * 1.5 / q)
+        seen = {}
+
+        def look(i, j):
+            v = seen.get((i, j))
+            if v is None:
+                v = seen[(i, j)] = self.natural(x0 + i * q, z0 + j * q)
+            return v
+        n0 = int(r * 0.85 / q)
+        spot = [(i, j) for i in range(-n0, n0 + 1) for j in range(-n0, n0 + 1) if i * i + j * j <= n0 * n0]
+
+        def share(a, c):
+            cells = [look(a + i, c + j) for i, j in spot]
+            return sum(1 for h, w in cells if w is not None and w >= h) / float(len(cells)), cells
+        now, _ = share(0, 0)
+        port = t.get("type") == "fishing" or st.get("coast")
+        if now <= (0.24 if port else 0.14):
+            return
+        others = [(o["x"], o["z"], o["r"]) for o in towns if o is not t]
+        m = r + 40
+        best = (now * 60.0, 0, 0)
+        for a in range(-reach, reach + 1):
+            for c in range(-reach, reach + 1):
+                x, z = x0 + a * q, z0 + c * q
+                if a * a + c * c > reach * reach or not (m < x < self.size - m and m < z < self.size - m):
+                    continue
+                if any((x - ox) ** 2 + (z - oz) ** 2 < ((r + or_) * 1.1 + 8) ** 2 for ox, oz, or_ in others):
+                    continue
+                w, cells = share(a, c)
+                hs = sorted(h for h, v in cells)
+                mid = look(a, c)
+                if mid[1] is not None and mid[1] >= mid[0]:
+                    continue
+                sc = abs(w - (0.12 if port else 0.0)) * 60.0 + (hs[int(len(hs) * 0.95)] - hs[int(len(hs) * 0.05)]) * 0.5 + math.hypot(a, c) * q / r * 3.0
+                if sc < best[0]:
+                    best = (sc, a, c)
+        if best[1] or best[2]:
+            t["x"], t["z"] = x0 + best[1] * q, z0 + best[2] * q
+            st["x"], st["z"] = t["x"], t["z"]
+
     def survey(self, towns, progress=None):
         """Survey the ground of every town (lie.py): kept in its record and in its site.  Before the roads are laid."""
         self.roads = []
         self.rebuild_index()
         for k, t in enumerate(towns):
             st = self.sites[t["site"]]
+            self._drier(t, st, towns)
             big = t["r"] >= 75
             slope = 0.15 if big else 0.2 if t["r"] >= 45 else 0.26
             if t.get("culture") in ("stone", "frost", "elder") and not big:

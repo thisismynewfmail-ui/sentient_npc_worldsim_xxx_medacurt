@@ -69,6 +69,7 @@ export class Environment {
     this._v = { sun: new THREE.Vector3(), top: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), tmp: new THREE.Color(),
       sunTint: new THREE.Color(), skyTint: new THREE.Color(), moon: new THREE.Vector3(), lightDir: new THREE.Vector3(),
       cAmb: new THREE.Color(), cSun: new THREE.Color(), cAlb: new THREE.Color(), haze: new THREE.Color(), at: new THREE.Vector3() };
+    this.skyLift = 0;
     this._cw = { cover: 0.4, thick: 16, base: 156, scale: 4.5, lift: 10, albedo: null, amb: null, sun: null, sunDir: null, rim: 0, rimCol: C(1.0, 0.56, 0.3),
       wind: [1, 0], speed: 2, flash: 0, flashPos: [0, 0], high: 0 };
     this._pe = { wind: [1, 0], windSpeed: 1, wind01: 0.3, daylight: 1, night: 0, season: 'spring', temp: 15, raining: 0, density: 1 };
@@ -435,7 +436,7 @@ export class Environment {
     w.cover = cover;
     w.scale = lerp(4.6, 7.5, deck);
     w.thick = lerp(18, 10, deck) + c.storm * 30 + precip * 5;
-    w.base = 160 - c.storm * 30 - clamp(precip) * 16 - deck * 6;
+    w.base = 160 + this.skyLift - c.storm * 30 - clamp(precip) * 16 - deck * 6;      // (over the towers and the mountains of a taller world)
     w.lift = 14 * (1 - deck);
     const g = lerp(1.0, 0.74, deck) * (1 - clamp(precip) * 0.24) * (1 - c.storm * 0.55);
     w.albedo.setRGB(g, g, g * 1.02);

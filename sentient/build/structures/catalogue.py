@@ -589,8 +589,45 @@ STORE_ARCH.update({"general_store": "general_store", "tavern": "tavern", "guardh
                    "print_shop": "print_shop", "masonry": "masonry", "gunsmith": "gunsmith", "chandlery": "chandlery"})
 
 
-def catalogue_for(culture, tech=None, era=None):
+# =============================================================================================================== the great works
+# generation 4's megastructures (arch4/great.py): never in the list the older generations draw from
+_GREAT = []
+
+
+def _g(aid, label, kind, builder, size, cultures, **kw):
+    a = A(aid, label, kind, "mega", builder=builder, size=((size[0], size[0]), (size[1], size[1])), min_size=kw.pop("least", size), cultures=cultures,
+          residents=0, tags=("mega", "great"), **kw)
+    ARCHETYPES[aid] = a
+    _GREAT.append(a)
+    return a
+
+
+_g("great_tower", "Tower", "office", "great_tower", (31, 31), ("meridian", "neo", "iron"), store="exchange", stations=["exchange_terminal"], districts=("financial", "commercial"), tech=(0.45, 1.0),
+   least=(23, 23), labels={"iron": "Exchange Tower", "neo": "Megatower", "meridian": "Skyscraper"})
+_g("great_twins", "Twin Towers", "office", "great_twins", (47, 27), ("neo", "meridian"), store="exchange", stations=["exchange_terminal"], districts=("financial",), tech=(0.8, 1.0), least=(43, 25),
+   labels={"neo": "Sky Bridge Arcology", "meridian": "Twin Towers"})
+_g("great_spire", "Turning Spire", "library", "great_spire", (25, 25), ("elder", "neo", "frost"), store="library", stations=[], districts=("civic",), least=(23, 23),
+   labels={"elder": "Star Spire", "frost": "Watchers' Spire", "neo": "Helix"})
+_g("great_basilica", "Basilica", "temple", "great_basilica", (41, 57), ("aurelian", "sun", "elder", "iron"), store="temple", stations=[], districts=("civic",), least=(41, 51),
+   labels={"sun": "Temple of the Sun", "iron": "Cathedral of Labour", "elder": "Hall of Voices"})
+_g("great_cathedral", "Cathedral", "temple", "great_cathedral", (37, 65), ("frost", "hearth", "iron", "stone"), store="temple", stations=[], districts=("civic",), least=(35, 55),
+   labels={"stone": "Delvers' Cathedral", "frost": "Spire Cathedral"})
+_g("great_station", "Grand Terminus", "market_hall", "great_station", (45, 63), ("iron", "meridian", "aurelian"), districts=("commercial",), tech=(0.4, 1.0), least=(41, 51),
+   labels={"meridian": "Central Station", "aurelian": "Grand Galleria"})
+_g("great_ziggurat", "Ziggurat", "temple", "great_ziggurat", (51, 62), ("sun", "elder", "ashen"), store="temple", stations=[], districts=("civic",), least=(45, 56), labels={"ashen": "The Heap", "elder": "Terraced Archive"})
+_g("great_tree", "World Tree", "tavern", "great_tree", (45, 45), ("verdant", "elder", "hearth"), store="tavern", districts=("civic",), least=(39, 39), labels={"hearth": "Elder Oak"})
+_g("great_gate", "Mountain Gate", "palace", "great_gate", (57, 45), ("stone", "frost"), districts=("civic",), least=(51, 39), labels={"stone": "Gate of the Deep", "frost": "Hall of the Giants"})
+_g("great_wreck", "Landship", "tavern", "great_wreck", (61, 33), ("ashen",), store="tavern", districts=("civic", "industrial"), least=(55, 29), labels={"ashen": "The Landship"})
+_g("great_colossus", "Colossus", "museum", "great_colossus", (25, 25), ("aurelian", "sun", "stone", "hearth", "frost", "iron", "neo", "meridian", "verdant", "ashen", "elder"), districts=("civic",),
+   least=(23, 23), labels={"neo": "Titan", "meridian": "Monument", "ashen": "Scrap God"})
+_g("great_works", "The Works", "factory", "great_works", (61, 49), ("meridian", "neo", "iron", "ashen"), store="android_factory", districts=("industrial",), tech=(0.45, 1.0), least=(53, 43),
+   labels={"neo": "Android Foundry", "ashen": "The Body Mill", "iron": "Automaton Mills"})
+
+
+def catalogue_for(culture, tech=None, era=None, gen=3):
     out = [a for a in _LIST if a.allowed(culture, era=era)]
+    if gen >= 4:
+        out += [a for a in _GREAT if a.allowed(culture, era=era)]
     if tech is not None:
         out = [a for a in out if a.in_tech(tech)]
     return out

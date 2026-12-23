@@ -27,7 +27,7 @@ from ..world import blocks as B, kit as K
 from ..world.chunk import H
 from ..world.lie import lie_of
 from . import city3
-from .city3 import TownPlanner3, HOMES, SIZE_OF
+from .city3 import TownPlanner3, HOMES, SIZE_OF, MEGASTRUCTURES, MEGA_COST
 from .city_engine import TownPlanner, STORES, ERA_NO_STORES, FIELD_CROPS, N_, E_, S_, W_, _street_material
 from .structures import catalogue as CAT
 
@@ -55,6 +55,17 @@ HOMES_DENSE = {
 }
 # great works that want more ground than a block: (width, depth) with their forecourt, smallest and what a metropolis gives them
 GROUND = {"stadium": ((52, 50), (68, 66)), "castle": ((46, 44), (58, 56)), "biodome": ((40, 40), (56, 56))}
+# the great works (arch4/great.py): the one each people is known by, what else its cities raise, what they take of a town's blocks,
+# and how far from the square they like to stand
+GREAT_OWN = {"hearth": "great_cathedral", "iron": "great_station", "sun": "great_ziggurat", "frost": "great_gate", "verdant": "great_tree", "aurelian": "great_basilica", "meridian": "great_tower",
+             "ashen": "great_wreck", "stone": "great_gate", "neo": "great_twins", "elder": "great_spire"}
+GREAT_COST = {"great_tower": 1, "great_twins": 2, "great_spire": 1, "great_basilica": 2, "great_cathedral": 2, "great_station": 2, "great_ziggurat": 3, "great_tree": 2, "great_gate": 2, "great_wreck": 2,
+              "great_colossus": 1, "great_works": 3}
+GREAT_AT = {"great_tower": 0.3, "great_twins": 0.3, "great_spire": 0.35, "great_basilica": 0.25, "great_cathedral": 0.25, "great_station": 0.5, "great_ziggurat": 0.3, "great_tree": 0.35, "great_gate": 0.55,
+            "great_wreck": 0.55, "great_colossus": 0.2, "great_works": 0.9}
+for _k in GREAT_COST:
+    _a = CAT.ARCHETYPES[_k]
+    GROUND[_k] = ((_a.min_size[0] + 2, _a.min_size[1] + 3), (_a.size[0][1] + 4, _a.size[1][1] + 6))
 
 
 def side_of(rot, world):
@@ -63,6 +74,37 @@ def side_of(rot, world):
 
 
 class TownPlanner4(TownPlanner3):
+    MEGAS = tuple(GREAT_COST) + MEGASTRUCTURES
+    MEGA_COST = dict(MEGA_COST, **GREAT_COST)
+    MEGA_SHARE = 3
+    SUPER = dict(TownPlanner3.SUPER, **GREAT_AT)
+
+    def _megas(self, blocks):
+        """Generation 3's great buildings, and before them the great works: the one its people is known by in every capital and city, a
+        figure over some of the towns, several over a metropolis - and the works, where androids are made."""
+        big, special = super()._megas(blocks)
+        t, cap, tech = self.type, bool(self.t.get("capital")), self.tech
+        if self.ruined and t != "metropolis" or t in ("ruins", "camp", "hamlet", "farm", "fishing", "mining", "village", "monastery"):
+            return big, special
+        r = random.Random(hash64(self.seed, "great", self.t["id"]))
+        old = self.era in ("ancient", "medieval")
+        ok = [a.id for a in self.cat.values() if "great" in a.tags and a.in_tech(tech) and not (old and a.id in ("great_tower", "great_twins", "great_station", "great_works"))]
+        own = GREAT_OWN.get(self.culture)
+        want = []
+        if t in ("city", "metropolis") or cap:
+            want.append(own if own in ok else "great_colossus")
+        rest = [k for k in ok if k not in want and k != "great_works"]
+        r.shuffle(rest)
+        if "great_colossus" in rest and r.random() < 0.55:                 # (not one in every city of the land)
+            rest.remove("great_colossus")
+        want += rest[:{"metropolis": 3, "city": 1}.get(t, 0) + (1 if cap and t in ("city", "metropolis") else 0)]
+        if t in ("town", "fortress", "industrial") and not cap and r.random() < 0.2:
+            want.append("great_colossus" if "great_colossus" in ok else rest[0] if rest else own)
+        if self.t.get("androids") and "great_works" in ok and (t == "metropolis" or t in ("city", "industrial") and r.random() < 0.55):
+            want.insert(min(1, len(want)), "great_works")
+            big = [q for q in big if q[0] != "android_factory"]
+        pref = {"great_station": "commercial", "great_works": "industrial", "great_tower": "financial", "great_twins": "financial"}
+        return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k == "great_colossus" and k in self.cat] + big, special
     def __init__(self, town, seed):
         super().__init__(town, seed)
         self.rng = random.Random(hash64(seed, "townplan4", town["id"]))
@@ -85,7 +127,7 @@ class TownPlanner4(TownPlanner3):
         self._packed = False
         self._want = []
         self._left = []
-        self.cat = {a.id: a for a in CAT.catalogue_for(self.culture, era=self.era)}
+        self.cat = {a.id: a for a in CAT.catalogue_for(self.culture, era=self.era, gen=4)}
 
     # ================================================================== the plan
     def plan(self):
@@ -182,21 +224,22 @@ class TownPlanner4(TownPlanner3):
         w, d = x1 - x0 + 1, z1 - z0 + 1
         if w < 12 or d < 12:
             return
-        # room for a great work: cut its ground out of a corner of the quarter
-        for want in self._want:
-            kind, (nw, nd) = want
+        # room for a great work: cut its ground out of the corner of the quarter nearest the square, whichever way round it goes in
+        for want, (nw, nd) in [(q, s) for q in self._want for s in (q[1], q[1][::-1])]:
+            kind = want[0]
             if w >= nw and d >= nd and (w - nw >= bmin * 0.7 or w - nw <= 5) and (d - nd >= bmin * 0.7 or d - nd <= 5):
-                dist = math.hypot((x0 + x1) / 2.0 - self.cx, (z0 + z1) / 2.0 - self.cz) / self.R
-                if dist > 0.85 or not self.lie.dry(x0, z0, x1, z1) or self.lie.fall(x0, z0, x0 + nw, z0 + nd) > 7.0:
+                near_w, near_n = abs(x0 - self.cx) < abs(x1 - self.cx), abs(z0 - self.cz) < abs(z1 - self.cz)
+                px0, pz0 = (x0 if near_w or w - nw <= 5 else x1 - nw + 1), (z0 if near_n or d - nd <= 5 else z1 - nd + 1)
+                px1, pz1 = px0 + nw - 1, pz0 + nd - 1
+                far = max(math.hypot(px - self.cx, pz - self.cz) for px in (px0, px1) for pz in (pz0, pz1)) / self.R
+                if far > 1.06 or not self.lie.dry(px0, pz0, px1, pz1) or self.lie.fall(px0, pz0, px1, pz1) > 9.0:
                     continue
                 if w - nw > 5:
-                    near_w = abs(x0 - self.cx) < abs(x1 - self.cx)
                     a = (x0 + nw, x0 + nw + street - 1, 1) if near_w else (x1 - nw - street + 1, x1 - nw, 1)
                     self._split(x0, z0, a[0] - 1, z1, (lines[0], a, lines[2], lines[3]), prm, out, depth + 1)
                     self._split(a[1] + 1, z0, x1, z1, (a, lines[1], lines[2], lines[3]), prm, out, depth + 1)
                     return
                 if d - nd > 5:
-                    near_n = abs(z0 - self.cz) < abs(z1 - self.cz)
                     a = (z0 + nd, z0 + nd + street - 1, 1) if near_n else (z1 - nd - street + 1, z1 - nd, 1)
                     self._split(x0, z0, x1, a[0] - 1, (lines[0], lines[1], lines[2], a), prm, out, depth + 1)
                     self._split(x0, a[1] + 1, x1, z1, (lines[0], lines[1], a, lines[3]), prm, out, depth + 1)
@@ -289,11 +332,14 @@ class TownPlanner4(TownPlanner3):
         rule = self.culture in GRID and self.lay in ("town", "city", "metropolis", "industrial", "fortress")
         if self.size >= 2 and not rule:
             k = {2: 0.0, 3: 0.35, 4: 1.0}.get(self.size, 0.0)
-            kinds = {q[0] for q in self._megas([])[0]}
-            for kind, (lo, hi) in GROUND.items():
-                if kind in kinds:
-                    self._want.append((kind, (int(lo[0] + (hi[0] - lo[0]) * k), int(lo[1] + (hi[1] - lo[1]) * k))))
-            self.rng.shuffle(self._want)
+            kinds = [q[0] for q in self._megas([])[0]]
+            for kind in dict.fromkeys(q for q in kinds if q in GROUND):
+                lo, hi = GROUND[kind]
+                k_ = max(k, 0.4) if kind in GREAT_COST else k
+                self._want.append((kind, (int(lo[0] + (hi[0] - lo[0]) * k_), int(lo[1] + (hi[1] - lo[1]) * k_))))
+            rest = self._want[1:]                                # (what its people is known by has the first choice)
+            self.rng.shuffle(rest)
+            self._want[1:] = rest
         raw = self._by_rule(prm) if rule else self._mill(prm)
         blocks = []
         lie = self.lie
