@@ -1,0 +1,64 @@
+{
+ "commits": [
+  "5cbce99d Cocoon row: its description and touches match the redrawn back-shell",
+  "cfffa83b Cocoon: her words, thoughts and persona after the redraw (no pod)",
+  "b55c1b70 Device panel: the cocoon's description and what she is doing in it",
+  "16e60f58 Cocoon's icon and sigil: the open back-shell with its bands, no pod",
+  "7b940202 Hollow client: the pod's lathe profile is gone, the resin shader's note is true",
+  "87bb935d Cocoon: she remembers its bands, not being in it",
+  "093233b8 Tests: the pod stays out of the cocoon's lines, panel, icon and sigil",
+  "ac0c2d6d Device suite: the empty cocoon's example reason no longer says \"inside\"",
+  "b89a5a8e Cocoon's icon and sigil: the horns on its towers, claws for the arms",
+  "26b381b7 Merge factory-next (90af7d5a) into fp/v1txt [this session; earlier merges of factory-next not listed]"
+ ],
+ "summary": "Every string and picture of the Lithic Cocoon now shows an open amber back-shell behind her with cold bands at her hips, shins and upper arms, and nothing closed round her. This covers the row's describe and touches, her lines, thoughts, persona, pains and memories, the panel's description and mode words, the icon and the plate sigil. The unused anchors.js COCOON is removed. All nine content commits came from the earlier agent and were already in factory-next. This session reviewed them, found nothing to change, merged the moved preview (signed; the tree is identical to factory-next 90af7d5a), reran all acceptance on that tree, reread the pictures and finished the reports.",
+ "acceptance": [
+  {
+   "name": "test_hollow_words.py",
+   "result": "pass, rc 0, 0 FAIL"
+  },
+  {
+   "name": "test_hollow_lines.py",
+   "result": "pass, rc 0"
+  },
+  {
+   "name": "test_hollow_captive_mind.py (whole, with world, heavy)",
+   "result": "pass, rc 0, 135 ok"
+  },
+  {
+   "name": "test_hollow_devices.py",
+   "result": "pass, rc 0"
+  },
+  {
+   "name": "test_hollow_panel_client.py",
+   "result": "pass, rc 0, 127 ok"
+  },
+  {
+   "name": "test_hollow_kind.py --kind cocoon",
+   "result": "pass, rc 0: 75 ok, 9 skipped by the runner's own rules for old kinds or for WP-23"
+  },
+  {
+   "name": "test_hollow_standins.py, test_hollow_body_devices.py (heavy), test_hollow_registry.py (timed), test_hollow_factory_client.py (timed), test_hud.py --no-browser",
+   "result": "all pass, rc 0"
+  },
+  {
+   "name": "test_hollow_people.py, test_hollow_shaders.py (browser lane)",
+   "result": "both pass, rc 0"
+  },
+  {
+   "name": "planted regressions (pod text, touches, icon, sigil)",
+   "result": "11 of 11 caught on an export of the final tree"
+  },
+  {
+   "name": "pictures",
+   "result": "icon at 220 to 16 px on dark and light, and the sigil, rendered in Chromium and read: open, banded, nobody drawn, nothing closed"
+  },
+  {
+   "name": "owncheck, signatures, worktree",
+   "result": "CLEAN, but over 0 files because factory-next already holds the branch; the nine content commits were listed one by one and touch only allowed files; content commits and the last three merges checked signed; worktree clean"
+  }
+ ],
+ "deviations": "1) The hip band is the touch 'abdomen', cold only: there is no hips part and pelvis is refused as intimate. 2) The arm clamps press at 0.5 (v1img proposed 0.4), so exposure and wear are unchanged. 3) captive_mind.HELD_IN/_held_in was added, beyond the files' named strings, so that her memories say 'the cocoon's bands'. 4) resinB, resinF and RESIN_FRAG stay: the design draws four kinds still to come with them. 5) The icon and sigil follow v1img's second redraw (horns, claws), which factory-next does not have yet, so the model in the preview still lacks the icon's horns.",
+ "blocked": "",
+ "notes": "Coordinator: (a) nothing of this branch is waiting to be merged; its only new commit is the merge. (b) Merge fp/v1img's four remaining commits (22616bb7, a2ed1eea, c9844817, a864beaa) so the model matches the icon; git merge-tree shows no conflict with this branch, but the merged result was not tested. (c) The Hush Cradle has the same mismatch and no owner was found: its model is an open cradle, but its describe, panel text, persona, pains, lines, icon and docs still enclose her (list in report.md, Hand-offs 1). (d) Small old wordings remain in other owners' files: poses.js:328, dev_basic.py:75, devices.py:1581 (comments), and the notice '%s is in %s.' at devices.py:2350. (e) WP-21b's cocoon control strings: runs/wp21b/from_v1txt.md. Verifier: the machine was restored, so logs, scripts and pictures from before the stop are lost, and the earlier '21 of 21 mutations' is only a note; use the new logs in runs/v1txt/logs, out/v1txt/tools/mutate.py (takes the path of an exported tree) and out/v1txt/pics/final.png."
+}

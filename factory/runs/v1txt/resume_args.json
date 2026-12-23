@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "v1txt",
+   "title": "V1TXT The Lithic Cocoon's words and icons after its redraw (coordinator package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKL2zwgEEegmmDdj7sV"
+}

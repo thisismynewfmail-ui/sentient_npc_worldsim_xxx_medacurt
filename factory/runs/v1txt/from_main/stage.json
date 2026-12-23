@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "v1txt",
+   "title": "V1TXT The Lithic Cocoon's words and icons after its redraw (coordinator package)",
+   "notes": true
+  }
+ },
+ "id": "v1txt",
+ "run": "wf_87c7d454-613",
+ "started": "2026-12-23T08:54:55.399Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "ab8acb6b35e65fcf8",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/v1txt",
+ "head": "ba05cbe96f442e80b467057316e6b78f4db33473",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
