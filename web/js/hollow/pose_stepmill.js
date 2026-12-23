@@ -12,7 +12,6 @@ export const RAIL = Object.freeze({ x: 0.19, y: 1.06, z: -0.4 });
 // The drum she climbs, over the row's floor (y) and from her feet (z), metres: its axle, the radius of its lips, its steps.
 export const DRUM = Object.freeze({ ay: -0.7, az: -1.639, r: 1.74, pads: 68 });
 const STEP = TAU / DRUM.pads, UNDER = Math.asin((0.0625 - DRUM.ay) / DRUM.r), Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER);
-const HEEL = 0.0;         // m: the bearing foot ends this far behind her hips (a long hem hangs clear of the lifted knee, and the knee of the drum)
 const FULL = 0.1;            // m/s: from here on she climbs step by step; slower, both feet come to rest on one
 
 // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
@@ -66,7 +65,7 @@ function leg() {
 // how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
 // allows her legs 0.9 rad between them)
 function tall() { const k = 0.975 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
-function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0; FOOT[1] = DRUM.r * Math.cos(a) - Z0 + HEEL; }
+function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0; FOOT[1] = DRUM.r * Math.cos(a) - Z0; }
 
 // the other foot, FOOT[9] of the way from the floor's step to the next: back from the lips, up, and over
 function lift() {
