@@ -41,8 +41,11 @@ ROW = dict(
              "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev",
              "ttl": 60.0}],
     verbs={"halt": "care", "vent": "sabotage", "jam": "sabotage", "catch": "release", "free": "release",
-           "restart": "hive", "unjam": "hive"},
-    effects={"vent": "stop", "jam": "jam"},
+           "restart": "hive", "unjam": "hive",
+           # (the framework's own, which every panel of this kind has: its words, its dials, its override, its overload)
+           "speak": "care", "tap": "care", "dial": "care", "override": "release", "ov_open": "sabotage",
+           "ov_push": "sabotage", "retune": "hive"},
+    effects={"vent": "stop", "jam": "jam", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up"},
     mind={
         "modes": ("walk", "stop", "count", "whisper", "endure", "panic"),
