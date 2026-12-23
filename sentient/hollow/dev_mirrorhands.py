@@ -61,10 +61,22 @@ CARVERS = ("carpenter", "jeweler", "fletcher", "potter")
 MOTION = ("throws a shuttle", "carves", "kneads", "stitches", "sets a bone", "plays strings")
 HZ = (1.1, 0.7, 0.6, 1.0, 0.35, 1.4)          # the hands' own beat (web/js/hollow/pose_mirrorhands.js keeps the same)
 SERVES = {"crafting": ("loom",), "medicine": ("arbour", "cradle"), "cooking": ("palate",)}
-SHOWN = {"crafting": "Weave", "medicine": "Bones", "cooking": "Knead", "building": "Carve", "smithing": "Forge", "music": "Play"}
+CRAFTS = {0: "weaving", 1: "carving", 3: "stitching"}          # (crafting, by the motion her hands make of it)
+USERS = {"crafting": "the looms", "medicine": "the cradles", "cooking": "the Palate"}      # (SERVES, in the panel's words)
+ARMS = (("l_hand", "Left hand"), ("l_forearm", "Left forearm"), ("r_hand", "Right hand"), ("r_forearm", "Right forearm"))
+SHOWN = {"crafting": "Craft", "medicine": "Bones", "cooking": "Knead", "building": "Carve", "smithing": "Forge", "music": "Play"}
 NOBODYS = {"skill": "crafting", "sk": 0, "who": "Someone", "bad": 0.0}      # (a spool in the tray that nobody signed)
-FRESH = {"who": None, "sk": 0, "skill": "crafting", "alts": [], "fid": 1.0, "got": 0.0, "off": None, "sl": False,
+FRESH = {"who": None, "prof": None, "sk": 0, "skill": "crafting", "alts": [], "fid": 1.0, "got": 0.0, "off": None, "sl": False,
          "warm": None, "wrk": None, "seen": False, "q": []}
+
+
+def trade_of(skill, sk):
+    """What the panel and the log call a trade: a tailor's crafting is stitching, a carpenter's carving."""
+    return CRAFTS.get(sk, "weaving") if skill == "crafting" else HANDS[skill][1]
+
+
+def full(reel):
+    return f_((reel or {}).get("n")) >= 1.0 - 1e-6
 
 
 def spared(n, sm):
@@ -106,11 +118,6 @@ def show_ahead(c):
         pts.append([i * 0.5, round(s, 3)])
         s = run_on(p, s, c.now + i * GH / 2, c.now + (i + 1) * GH / 2, v["eff"])[1]
     return {"pts": pts, "now": 0.0}
-
-
-def show_bones(c):
-    a = round(c.fnv()["strain"] / STOP, 2)
-    return {k: {"knit": 1.0, "ache": a} for k in ("l_forearm", "r_forearm", "l_hand", "r_hand")} if c.nid else None
 
 
 def show_hairs(c):
@@ -195,7 +202,7 @@ class MirrorHands(Kind):
         """Whose hands these are now: her best hand trade, weighed down by what the library has of it, and the rest of her
         trades behind it."""
         p = self.place(dev, slot)
-        p.update(FRESH, who=nid, alts=[], q=[], warm=p.get("warm"))   # (warmth is the glass's, not hers: it outlasts whoever sits there)
+        p.update(FRESH, who=nid, prof=prof, alts=[], q=[], warm=p.get("warm"))   # (warmth is the glass's, not hers: it outlasts whoever sits there)
         sk = {k: clamp(f_(v)) for k, v in (skills or {}).items() if k in HANDS}
         main = PROF_SKILL.get(prof)
         if not sk:
@@ -261,7 +268,7 @@ class MirrorHands(Kind):
         p["out"] = False
         p["q"] = []
         med = sm_med(sm)
-        h, med["strain"], _ = run_on(p, f_(med.get("strain")), now - dtc, now, self.effort(hive, dev))
+        h, med["strain"], _ = run_on(p, f_(med.get("strain")), now - dtc, now, 0.0 if spared(None, sm) else self.effort(hive, dev))
         p["wrk"] = h > 0.0
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
@@ -289,6 +296,7 @@ class MirrorHands(Kind):
         while t < now and guard < 400:
             guard += 1
             t2 = now
+            self._cut_free(H, dev, t, eff)                           # (a full reel that waited for its cradle)
             due = self._due(dev, t) if v2 else None                  # (the next chore's hour, out of sight)
             if hidden and due is not None and t < due < t2:
                 t2 = due
@@ -304,13 +312,9 @@ class MirrorHands(Kind):
                     if isinstance(got, dict):
                         LG.gullet_put(hive, int(dev.get("deck", 3)), got)
             t = t2
-        resting = False
-        for w in hands:
-            p = w["p"]
-            if p.get("off") and now >= p["off"][1]:
-                p["off"], p["sl"] = None, False                      # (the hour is over: the sleeves come forward again)
-            resting = resting or bool(p.get("off"))
-        st["rest"] = 1 if resting else 0
+        self._cut_free(H, dev, now, eff)
+        # (a rest that is over stays in her record: her own body is integrated over this step only after this, in tick or bg)
+        st["rest"] = 1 if any(w["p"].get("off") and w["p"]["off"][1] > now for w in hands) else 0
         return shown(dev, ROW["st"])
 
     def _hands(self, H, hive, dev, slot, nid, now):
@@ -328,11 +332,18 @@ class MirrorHands(Kind):
         w.update(p=p, nid=nid, slot=slot, end=f_(w["end"], 1e18))
         return None if w["still"] else w
 
+    def _cut_free(self, H, dev, t, eff):
+        """A full reel and an empty cradle: it is cut, whether or not she who filled it still sits there."""
+        reel = dev["proc"].get("reel")
+        if eff > 0.0 and full(reel) and f_((dev.get("tray") or {}).get("hands")) < 1.0:
+            self._spool(H, dev, dev["proc"], reel, reel["who"], t)
+            dev["st"]["rec"] = 0.0
+
     def _reel(self, dev, w):
-        """The winding on the reel: hers, or a new one laid over the last woman's."""
+        """The winding on the reel: hers, or a new one laid over the last woman's (never over a full one: that waits)."""
         p = w["p"]
         r = dev["proc"].setdefault("reel", {"n": 0.0, "h": 0.0, "bad": 0.0, "skill": p["skill"], "sk": p["sk"], "who": w["nid"], "t": None})
-        if r["who"] != w["nid"] or r["skill"] != p["skill"]:
+        if (r["who"] != w["nid"] or r["skill"] != p["skill"]) and not full(r):
             r.update(n=0.0, h=0.0, bad=0.0, skill=p["skill"], sk=p["sk"], who=w["nid"])
         return r
 
@@ -369,19 +380,20 @@ class MirrorHands(Kind):
             ECO._stat(hive["eco"], "made", "hands", q)
         p["got"] = f_(p["got"]) + q
         reel = self._reel(dev, w)
-        reel["h"] += h
-        reel["bad"] += h * (1.0 - fid)
-        reel["n"] = min(1.0, reel["n"] + h * fid / SPOOL_H)
+        if not full(reel):                                     # (a full one takes no more: it waits for its cradle)
+            reel["h"] += h
+            reel["bad"] += h * (1.0 - fid)
+            reel["n"] = min(1.0, reel["n"] + h * fid / SPOOL_H)
         reel["t"] = last
         if reel["n"] >= 0.1:
             st["scr"] = 0                                      # (new turns cover the scrambled ones)
-        if reel["n"] >= 1.0 - 1e-6 and f_((dev.get("tray") or {}).get("hands")) < 1.0:
+        if full(reel) and f_((dev.get("tray") or {}).get("hands")) < 1.0:
             self._spool(H, dev, dev["proc"], reel, w["nid"], t2)
         st["rec"] = round(reel["n"], 6)
         if ECO.study(hive, "hands", p["skill"]) >= 1.0 - 1e-6:  # (this trade is all taken: her next one, or she is done)
             if p["alts"]:
                 p["skill"] = p["alts"].pop(0)
-                p["sk"] = self._motion(p["skill"], None)
+                p["sk"] = self._motion(p["skill"], p.get("prof"))
                 self._show(dev, w["slot"])
             else:
                 DV.lower_end(H, w["nid"], last)
@@ -395,7 +407,7 @@ class MirrorHands(Kind):
         pr["fresh"] = reel["skill"] in SERVES
         pr["job"], pr["job_t"] = ("install" if pr["fresh"] else "collect"), t
         reel.update(n=0.0, h=0.0, bad=0.0)
-        H.devices.log(dev, "pattern", skill=HANDS[reel["skill"]][1])
+        H.devices.log(dev, "pattern", skill=trade_of(reel["skill"], reel["sk"]))
 
     def _first(self, H, nid):
         return P._txt(str(H.name_of(nid) or "someone").split()[0])
@@ -403,7 +415,8 @@ class MirrorHands(Kind):
     # ------------------------------------------------------------------------------------------------ the looms
     def _looms(self, H, hive, dev, t0, now):
         """The installed pattern at work: a loom on a false one runs up a hazard of FAULT_H x its falsehood a game hour, and
-        faults when that passes its own draw (exponential, seeded by the loom: the same chance in any length of step)."""
+        faults when that passes its draw (exponential, a new one for every pattern and after every fault: the same chance in
+        any length of step)."""
         inst = dev["proc"].get("inst")
         if not inst:
             return
@@ -416,13 +429,20 @@ class MirrorHands(Kind):
             if d.get("kind") != "loom" or e["bad"] <= 0.0 or d.get("fault") or d.get("flaw") or not ECO.running(d):
                 continue
             rate = FAULT_H * e["bad"] / GH
-            u = (hash64(did, e["n"], "mirrorhands") % 1000003 + 1) / 1000005.0
+            u = (hash64(hive.get("seed", 0), dev.get("id"), did, e["n"], "mirrorhands") % 1000003 + 1) / 1000005.0
             due = -math.log(u)
             e["haz"] += rate * (now - t0)
             if e["haz"] >= due:
                 d["flaw"] = {"t": round(max(t0, now - (e["haz"] - due) / rate), 1), "by": None}
-                e["haz"], e["n"] = 0.0, e["n"] + 1
+                e["haz"], e["n"] = 0.0, self._draw(dev["proc"], did)
                 H.devices.log(dev, "spoiled", 2)
+
+    @staticmethod
+    def _draw(pr, did):
+        """The number of a loom's next draw: counted for good, so a mended loom's next bad pattern has a fate of its own."""
+        n = pr.setdefault("falls", {})
+        n[did] = int(f_(n.get(did))) + 1
+        return n[did]
 
     def users(self, hive, skill):
         return [d for d in (hive.get("devices") or {}).values() if d.get("kind") in SERVES.get(skill, ())]
@@ -436,10 +456,12 @@ class MirrorHands(Kind):
                 return False
             to = [d for d in self.users(hive, sp["skill"]) if not d.get("broken")]
             inst, now = pr.setdefault("inst", {}), f_(at, H.now())
+            devs = hive.get("devices") or {}
+            pr["falls"] = {k: n for k, n in (pr.get("falls") or {}).items() if k in devs}
             for d in to:
-                was = inst.get(d["id"]) or {}
-                inst[d["id"]] = {"who": sp["who"], "skill": sp["skill"], "bad": sp["bad"], "t": now, "haz": f_(was.get("haz")),
-                                 "n": int(f_(was.get("n")))}
+                was = inst.get(d["id"])
+                inst[d["id"]] = {"who": sp["who"], "skill": sp["skill"], "bad": sp["bad"], "t": now,
+                                 "haz": f_(was.get("haz")) if was else 0.0, "n": int(f_(was.get("n"))) if was else self._draw(pr, d["id"])}
             pr["fresh"], pr["job"], pr["job_t"] = False, "collect", now
             H.devices.log(dev, "install", n=len(to), name=sp["who"])
             H.devices.touch(dev, now=True)
@@ -550,28 +572,30 @@ class MirrorHands(Kind):
         fid = f_(p["fid"], 1.0)
         rate = (WARM_K if warm else 1.0) * eff if busy else 0.0
         hz = HZ[int(p["sk"]) % 6] * eff if busy else 0.0
-        trade = HANDS.get(p["skill"], (0, "?"))[1]
+        trade = trade_of(p["skill"], p["sk"])
+        parts = [DV.body_part(n.body, k) for k, _ in ARMS] if occ and n is not None else None
+        aches = [f_((x or {}).get("pain")) for x in parts] if parts else [0.05 + 0.3 * strain if "hand" in k else 0.0 for k, _ in ARMS]
         return {
-            "fid": fid if occ else 0.0, "strain": strain, "hz": hz, "eff": eff, "busy": busy, "off": off, "back": bool(p["sl"]) and off, "warmed": warm,
+            **{"ache_" + k: round(a, 3) if occ else None for (k, _), a in zip(ARMS, aches)},
+            "fid": fid if occ else None, "strain": strain, "hz": hz, "eff": eff, "busy": busy, "off": off, "back": bool(p["sl"]) and off, "warmed": warm,
             "rate": rate, "resting": not busy, "fresh": fresh, "wound": f_(reel.get("n")),
             "trade": trade if occ else T.TEXT["dash"], "motion": MOTION[int(p["sk"]) % 6] if busy else "lie still" if occ else T.TEXT["dash"],
             "got": "%d in 100 of it" % round(100 * f_(p["got"])) if occ else T.TEXT["dash"],
             "left": T.held_words(b - now) if off else "no rest now",
             "keeps": "%d in 100" % round(100 * f_(lib.get(p["skill"]))) if occ else T.TEXT["dash"],
-            "next": HANDS[p["alts"][0]][1] if occ and p["alts"] else "nothing it wants",
+            "next": trade_of(p["alts"][0], self._motion(p["alts"][0], p.get("prof"))) if occ and p["alts"] else "nothing it wants",
             "warmth": T.held_words(f_(p["warm"]) - now) if warm else "cold glass",
             "wave": {"hz": round(hz, 2), "amp": round(0.25 + 0.6 * fid, 2) if busy else 0.0, "ph0": 0.0},
             "shade": {"hz": round(hz, 2), "amp": round(0.85 * fid * fid, 2) if busy else 0.0, "ph0": 0.4},
             "word": self._word(occ, busy, off, p, strain, fid, eff),
-            "reel": "scrambled" if st.get("scr") else "winding" if busy else "full" if f_(reel.get("n")) >= 1 else "still",
-            "whose": "%s, %s" % (self._first(H, reel["who"]), HANDS[reel["skill"]][1])
+            "reel": "scrambled" if st.get("scr") else "full" if full(reel) else "winding" if busy else "still",
+            "whose": "%s, %s" % (self._first(H, reel["who"]), trade_of(reel["skill"], reel["sk"]))
                      if reel.get("who") and f_(reel.get("n")) > 0 else "bare",
             "speed": "x %.2f" % (1 + 0.3 * clamp(f_(lib.get("crafting")))),
             "mend": "x %.2f" % (1 + 0.3 * clamp(f_(lib.get("medicine")))),
             "falsest": max([e["bad"] for e in inst.values()] or [0.0]),
-            "tray": [{"i": 0, "k": "hand_spool", "label": "%s, %s" % (spool["who"], HANDS[spool["skill"]][1]), "n": 1}] if spool else [],
-            "spooln": "a Wright will crank it into the looms" if spool and pr.get("fresh") else "read; it goes to the vaults" if spool
-                      else "the cradle is empty",
+            "tray": [{"i": 0, "k": "hand_spool", "label": "%s, %s" % (spool["who"], trade_of(spool["skill"], spool["sk"])), "n": 1}] if spool else [],
+            "spooln": "for %s" % USERS[spool["skill"]] if spool and pr.get("fresh") else "for the vaults" if spool else "none yet",
         }
 
     def _word(self, occ, busy, off, p, strain, fid, eff):
@@ -590,7 +614,7 @@ class MirrorHands(Kind):
     # ------------------------------------------------------------------------------------------------ the player's hands
     def _hold_off(self, H, dev, slot, now):
         p = self.place(dev, slot)
-        p["off"] = [now, now + REST_S]                     # (never rounded: the window begins now)
+        p["off"], p["sl"] = [now, now + REST_S], False     # (never rounded: the window begins now)
         p["wrk"] = False
         dev["st"]["rest"] = 1
         return p
@@ -640,8 +664,7 @@ class MirrorHands(Kind):
                     W.wave("motion", "What her hands do", src="fn:wave", shape="sine", scope="slot"),
                     W.wave("shade", "What the filaments heard", src="fn:shade", shape="sine", scope="slot",
                            tip="Lay it against the line above. They match when she works true."),
-                    W.bones("bones", "Hands and forearms", ["l_forearm", "r_forearm", "l_hand", "r_hand"], src=show_bones,
-                            scope="slot"),
+                    W.bars("bones", "Where it aches", items=[(k, label, "fn:ache_%s" % k) for k, label in ARMS], scope="slot"),
                     W.curve("ahead", "Her strain, three hours on", src=show_ahead, xhi=3, yhi=0.5, xunit="h",
                             marks=[(STOP, "it stops", 1)], scope="slot")]),
                 W.readout("taken", "Taken from her", rows=[
@@ -677,7 +700,7 @@ class MirrorHands(Kind):
                 W.list("looms", "Used by", cols=[("who", "Loom"), ("hand", "Works to"), ("true", "True"), ("how", "Now")],
                        src=show_looms, max=12),
                 W.meter("falsest", "The falsest pattern in use", src="fn:falsest", lo=0, hi=1,
-                        marks=[(0.3, "looms begin to fault", 2)]),
+                        tip="The falser it is, the sooner a loom that works to it will fault."),
                 W.tray("spool", "The spool cradle", src="fn:tray")],
             "hive": [W.meter("plates", "Chitin plates", src="stock.plates", lo=0, hi=99, dec=0),
                      W.meter("silk", "Neural silk", src="stock.silk", lo=0, hi=99, dec=0)]},
@@ -694,7 +717,7 @@ class MirrorHands(Kind):
             Verb("free", "release", on="slot", label="Free her", fx="free",
                  when=lambda c: None if c.v["back"] else "Draw the sleeves back first."),
             Verb("spool", "loot", label="Take a Hand-Pattern Spool", effect="take:hand_spool:1",
-                 tip="Somebody's years at a trade, wound small. Without it the looms never learn her.",
+                 tip="Somebody's years at a trade, wound small. The library forgets an hour of it.",
                  when=lambda c: None if c.v["tray"] else "No spool.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
             Step("sleeves", done=lambda v: bool(v["back"]) or v["occ"] is None),

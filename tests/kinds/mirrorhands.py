@@ -81,6 +81,68 @@ def checks(ctx):
     _hour(bed, 0.3)
     ctx.check(bed.dev["st"]["rest"] == 0 and _lib(bed) > lib, "after a game hour they come forward by themselves")
 
+    # ---- a rest and what follows it, in steps of any length, in the world and out of it: one hour let be, 1.4 worked
+    # (2.4 game hours are 120 s: whole ticks of her body at 40 clock seconds each)
+    for out, sizes in ((False, (1.0, 5.0, 40.0)), (True, (100, 7, 3, 1))):
+        for z in sizes:
+            bed, her = _weaver(ctx, out=out)
+            r = bed.act("rest")
+            med = lambda: float(((her.med if not out else her.sm.get("med")) or {}).get("strain") or 0.0)
+            s0, l0 = med(), _lib(bed)
+            if out:
+                bed.far(2.4 * GH, steps=z)
+            else:
+                bed.run(2.4 * GH, scale=z)
+            ctx.check(r.ok and abs(med() - s0 - 0.042) < 0.0015 and abs(_lib(bed) - l0 - 0.35 * (0.96 if out else 1.0)) < 0.02,
+                      "a rest is a rest whatever the step (%s, %s: strain %.4f, library %.3f)" % ("out of the world" if out else "in it", z, med() - s0, _lib(bed) - l0))
+
+    # ---- out of the world a failing woman is spared too
+    bed, her = _weaver(ctx, out=True)
+    bed.far(0.5 * GH, steps=5)
+    her.sm["failing"] = True
+    s0, l0 = her.sm["med"]["strain"], _lib(bed)
+    bed.far(2 * GH, steps=4)
+    ctx.check(her.sm["med"]["strain"] == s0 and _lib(bed) == l0 and bed.k.vals(bed.H, bed.hive, bed.dev, 0, None, her.sm)["rate"] == 0.0,
+              "failing, out of the world, nothing is asked of her and nothing taken")
+
+    # ---- a full reel behind a full cradle waits: for its cradle, not for her
+    bed, her = _weaver(ctx)
+    bed.tray("hands", 1)
+    bed.dev["proc"].update(fresh=False, spool=None)
+    _hour(bed, 2.2)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(v["reel"] == "full" and v["busy"], "a full reel says so while she works on (%s)" % v["reel"])
+    whose = bed.dev["proc"]["reel"]["who"]
+    bed.act("sleeves", slot=0)
+    bed.act("free", slot=0)
+    other = bed.put("rested")
+    _hour(bed, 0.2)
+    ctx.check(bed.dev["proc"]["reel"]["who"] == whose and bed.dev["proc"]["reel"]["n"] == 1.0, "the next woman is not wound over it")
+    bed.act("sleeves", slot=0)
+    bed.act("free", slot=0)
+    ctx.check(not other.held, "she goes too")
+    bed.dev["tray"]["hands"] = 0
+    bed.run(20.0, scale=5.0)
+    ctx.check(bed.tray("hands") == 1 and bed.dev["proc"]["reel"]["n"] == 0.0 and bed.dev["proc"]["spool"]["who"] == bed.k._first(bed.H, whose),
+              "the cradle emptied, it is cut, with nobody there, and it is hers who filled it")
+
+    # ---- the words follow the machine
+    from sentient.hollow import dev_mirrorhands as MH
+    ctx.check((MH.trade_of("crafting", 3), MH.trade_of("crafting", 1), MH.trade_of("crafting", 0), MH.trade_of("medicine", 4)) == ("stitching", "carving", "weaving", "bone setting"),
+              "a tailor's trade is stitching, a carpenter's carving")
+    ctx.check(set(MH.USERS) == set(MH.SERVES), "the panel names what each trade serves")
+    bed = ctx.bed(mind=False)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, None, None)
+    ctx.check(v["fid"] is None and v["ache_l_hand"] is None, "an empty machine reads nothing, not 'false'")
+    her = bed.woman("rested")
+    her.n.d["profession"] = "tailor"
+    her.n.skills.clear()
+    her.n.skills.update({"crafting": 0.9, "music": 0.5})
+    bed.eco["study"]["hands"] = {}
+    bed.put(her)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(v["trade"] == "stitching" and bed.dev["st"]["sk"] == 3, "her panel says what her hands do (%s)" % v["trade"])
+
     # ---- warmed sleeves
     bed, her = _weaver(ctx)
     bed.act("warm")
@@ -150,10 +212,32 @@ def checks(ctx):
             loom.pop("flaw", None)
             bed.k._looms(lab, bed.hive, bed.dev, now + i * 10 * GH, now + (i + 1) * 10 * GH)
             n += 1 if loom.pop("flaw", None) else 0
+        # (and as it goes in the hive: a bad spool cranked in, the fault, the mending, the next bad spool)
+        spells, t = [], now + 1e6
+        for i in range(300):
+            bed.tray("hands", 1)
+            bed.dev["proc"].update(fresh=True, spool={"skill": "crafting", "sk": 0, "who": "Ada", "bad": 0.8})
+            bed.k.install(bed.H, bed.hive, bed.dev, "hive", t)
+            h = 0
+            while not loom.get("flaw") and h < 4000:
+                bed.k._looms(lab, bed.hive, bed.dev, t + h * 5 * GH, t + (h + 1) * 5 * GH)
+                h += 1
+            spells.append(h * 5)
+            loom.pop("flaw", None)
+            t += h * 5 * GH + 1.0
+            loom["rep_t"] = t
+            bed.k._looms(lab, bed.hive, bed.dev, t, t + 1.0)
+            t += 1.0
+        loom.pop("rep_t", None)
+        bed.dev["tray"]["hands"] = 0
+        bed.dev["proc"].update(fresh=False, spool=None)
+        bed.dev["proc"]["inst"] = {loom["id"]: {"who": "Ada", "skill": "crafting", "bad": 0.8, "t": now, "haz": 0.0, "n": 0}}
     finally:
         ECO.running = real
     want = tot * (1 - 2.718281828 ** (-0.02 * 0.8 * 10))
     ctx.check(abs(n - want) < 4.0 * want ** 0.5, "a loom on a false pattern faults at 0.02 a game hour x its falsehood (%d in 400 spells of ten hours, about %d expected)" % (n, want))
+    ctx.check(len(set(spells[:8])) > 3, "mended, the loom's next bad pattern has a fate of its own (hours to the fault: %s)" % (spells[:8],))
+    ctx.near("and the chance is the same after every mending", sum(spells) / len(spells) - 2.5, 1 / (0.02 * 0.8), rel=0.2)
     ctx.check(run and set(run) == {"spoiled"}, "and the hive's log says a spoiled pattern, not whose fault")
     loom["rep_t"] = now + 1e6
     bed.k._looms(lab, bed.hive, bed.dev, now, now + 1.0)
