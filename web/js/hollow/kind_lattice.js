@@ -205,8 +205,8 @@ function throne(k, q, out) {
   for (const s of [-1, 1]) {
     const px = s * PALM.x, py = SEAT + PALM.y - 0.16;                          // (a hand is a box: its grip lies so far over what it rests on)
     if (far) continue;
-    bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.02, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.5, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
-    chitin.push(latheX([[0, 0.012], [0.055, 0.01], [0.075, -0.004], [0, -0.028]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px, py, PALM.z)));
+    bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.075, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.5, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
+    chitin.push(latheX([[0, 0.012], [0.042, 0.01], [0.05, 0.002], [0, -0.004]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px + s * 0.075, py + 0.004, PALM.z)));
     // a padded band over the wrist: from the stalk's crown over and down on the inner side
     const z = PALM.z - 0.02, y = SEAT + PALM.y;
     sinew.push(ribBand([[px + s * 0.14, y - 0.15, z - 0.02], [px + s * 0.145, y + 0.04, z], [px, y + 0.15, z], [px - s * 0.12, y + 0.06, z], [px - s * 0.125, y - 0.03, z]], 0.026, { q: 0.5, k: 0.3, tip: 0.8, head: 1, twist: 0, up: [0, 0, 1], keel: 0 }));
