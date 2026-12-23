@@ -543,6 +543,17 @@ out.pads = G(() => {
     res['car' + q].floor = +(lowest - c.dims.floor).toFixed(4);
     (cost.car || (cost.car = [])).push((c.frame.index.count + c.pad.index.count) / 3);
   }
+  // however its ribs happen to stand (each seat grows its own from its seed): still none through, still hollow
+  const grown = [0, 0, 9, []];                                       // (pads, points of bone proud, the least hollow (mm), which)
+  for (const q of [1, 0.45]) for (const [t, d] of Object.entries(B.SEAT_DEFS)) for (let sd = 1; sd <= 12; sd++) {
+    const s = B.seatGeo(t, { q, seed: sd * 37 }), back = d.back === undefined ? null : [0, Math.sin(d.back), -Math.cos(d.back)], dz = (d.d || 0.5) / 2;
+    const lower = (m) => (back && !s.back ? ([, y, z]) => y < d.h + m && z < dz + 0.03 && z > -dz - 0.05 : null), high = ([, y]) => y > d.h + 0.03;
+    const parts = [[s.frame, s.pad, [0, 1, 0], lower(0.004), lower(0.02)]];
+    if (s.back) parts.push([s.back, s.backPad, back, null, null]); else if (back) parts.push([s.frame, s.pad, back, high, high]);
+    seat('grown', parts, q);
+    const r = res['grown' + q]; delete res['grown' + q];
+    grown[0]++; grown[1] += r.through[0]; grown[2] = Math.min(grown[2], r.hollow); if (r.through[0]) grown[3].push([t, q, sd * 37, r.through]);
+  }
   // the hide's own promises: it never rises over what lies on it (o.under), its tendons and rim no more than TENDON over it;
   // over more ribs than it can carry, or none, it still makes a skin
   const g = B.hide(FLAT5, { under: () => 0.46, straps: [0] }), gp = g.attributes.position, ga = g.attributes.aP; let hi = [-9, -9];
@@ -562,7 +573,7 @@ out.pads = G(() => {
     .replace(/\b(min|max)\(/g, 'Math.$1(').replace(/clamp\(/g, 'cl(').replace(/gl_Position\.z/g, 'z').replace(/projectionMatrix\[3\]\[2\]/g, 'P32');
   const nearer = (a, l, c) => { const n = 0.05, f = 1200, P22 = (f + n) / (n - f), P32 = 2 * f * n / (n - f), z = new Function('aP', 'L', 'c', 'z', 'P32', 'cl', body + '; return z;')(a, l, c, -P22 * l + P32, P32, THREE.MathUtils.clamp); return +(l - P32 / (z / l + P22)).toFixed(5); };
   const depth = [0.3, 1, 3, 10, 30].map((l) => [nearer(B.TISSUE.hide, l, 1), nearer(B.TISSUE.tendon + 0.5, l, 0.9), nearer(B.TISSUE.hide + 0.98, l, -1), nearer(B.TISSUE.tendon, l, -0.4), nearer(B.TISSUE.horn, l, 1), nearer(0, l, 1)]);
-  return { res, cost, depth, under: hi.map((v) => +v.toFixed(5)), hide: B.HIDE, tendon: B.TENDON, tissue: B.TISSUE, looks,
+  return { res, cost, grown, depth, under: hi.map((v) => +v.toFixed(5)), hide: B.HIDE, tendon: B.TENDON, tissue: B.TISSUE, looks,
     surface: Object.fromEntries(Object.entries(M.PADS).map(([k, P]) => [k, [P.gloss, P.rough, P.f0]])),
     read: Object.values(M.PADS).every((P) => Object.values(P).filter(Array.isArray).every((c) => F.includes(glf(c)))) && ['gloss', 'rough', 'f0'].every((n) => Object.values(M.PADS).every((P) => F.includes(P[n].toFixed(4)))),
     // the codes the shader tells a tissue by are the geometry's; a vertex of no pad (0), or a stale constant 0 or 1, is none
@@ -947,6 +958,9 @@ def main():
         poke = {k: v["through"] for k, v in R.items() if "v1" not in k and not (v["through"] and v["through"][0] == 0 and v["through"][2] > (0 if k == "trough0.45" else 30))}
         check(not poke, "... and no bone comes through it, near or far (points of bone proud of a hide, by mm, of how many near one: %s)"
               % (poke or "none of %d" % sum(v["through"][2] for k, v in R.items() if "v1" not in k)))
+        gr = pa["grown"]
+        check(gr[0] == 24 * len(SEATS) and gr[1] == 0 and gr[2] > 2,
+              "... whatever its seed: over %d more pads no bone comes through and every hide is hollow (least by %s mm; %s)" % (gr[0], gr[2], gr[3][:8] or "none"))
         check(R["car1"]["floor"] >= 0 and R["car0.45"]["floor"] >= 0, "the car's pad stays over the car's floor (%s, %s m)" % (R["car1"]["floor"], R["car0.45"]["floor"]))
         dear = {t: (pa["cost"].get(t), list(w)) for t, w in SEAT_COST.items() if not pa["cost"].get(t) or any(c > m for c, m in zip(pa["cost"][t], w))}
         check(not dear, "dressing the pads costs no seat a triangle more, near or far (%s)"
