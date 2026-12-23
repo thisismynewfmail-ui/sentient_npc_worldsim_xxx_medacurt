@@ -7,7 +7,8 @@
 // again; ripe, it sinks on its hook and sheds a lit splinter now and then); the one grey, drooping coral - st.wth; the separator's
 // turning - st.sep, backward while her blood runs home; the two lines - st.ln (0 out: they hang from the rim, dark; 1 in; 2 running
 // home) and the blood moving in them - st.col; the thorn on the rim - st.tn (1 up: a tonic waits; 2 it has just been given);
-// the flasks that were cut down and stand in the rack past her feet, true in number, set down and lifted off one by one - st.tray;
+// the flasks that were cut down and stand in the rack past her feet, true in number, each carried there from its hook by a sinew
+// of the arch, and lifted off one by one - st.tray;
 // the ichor in the cup on the other side and in the lit seam a ringed feeder carries it up to - st.dry (1: both go dim);
 // the pad under her head - her own head: it bears it, turns with it, and runs on the keel to where she is tall enough to need it;
 // the frost on the glass - st.chill; the lit seam - does it work; her knees (the pose's `ach`) - st.mob.
@@ -54,7 +55,7 @@ for (const [t, out, drop] of [[0.5, 0.52, 0.3], [0.66, 0.6, 0.24], [0.83, 0.54, 
 
 // ---- the flask: a neck, two swollen bellies and the waist between them, three lobes winding down it (from its neck at y 0 down
 // to its foot at -FH). [height fraction from the neck, radius over FR]
-const PROFILE = [[0, 0.24], [0.1, 0.22], [0.19, 0.34], [0.3, 0.74], [0.4, 0.84], [0.52, 0.62], [0.64, 0.92], [0.78, 1.0], [0.91, 0.7], [1, 0.05]];
+const PROFILE = [[0, 0.25], [0.12, 0.21], [0.24, 0.23], [0.34, 0.56], [0.43, 0.76], [0.52, 0.62], [0.64, 0.92], [0.78, 1.0], [0.91, 0.7], [1, 0.05]];
 const belly = (t) => { let i = 0; while (i < PROFILE.length - 2 && t > PROFILE[i + 1][0]) i++; const u = (t - PROFILE[i][0]) / (PROFILE[i + 1][0] - PROFILE[i][0]); return PROFILE[i][1] + (PROFILE[i + 1][1] - PROFILE[i][1]) * u * u * (3 - 2 * u); };
 // the coral: fronds, five to a flask, each a small crystal thicket one unit high; each comes up at its own time as the flask fills
 const FRONDS = 5, SPLINTER = N * FRONDS, CUT = SPLINTER + 1, BODIES = CUT + NRACK, ALL = BODIES + N;
@@ -85,8 +86,10 @@ function shapes(g) {
   for (let i = 0; i < 5; i++) { const y = -0.13 + i * 0.082, w = 0.27 + 0.03 * Math.sin(Math.PI * (i + 0.5) / 5); pad.push(sweep([[-w, y, -0.035], [-w * 0.76, y, 0.034], [0, y + 0.006, 0.042], [w * 0.76, y, 0.034], [w, y, -0.035]], (t) => 0.014 + 0.022 * Math.sin(Math.PI * t), { radial: 5, nseg: 5, q: 1, aK: 0 })); }
   pad.push(sweep([[0, -0.15, 0.06], [0, 0.03, 0.078], [0, 0.22, 0.06]], (t) => 0.022 + 0.03 * Math.sin(Math.PI * t), { radial: 5, nseg: 4, q: 1 }));
   // what bears it: a knuckled neck one unit high, wide where it rides the keel
-  pad.push(sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 0.05 - 0.018 * t + 0.045 * Math.exp(-((t / 0.2) ** 2)) + 0.012 * Math.sin(t * 18), { radial: 6, nseg: 7, q: 1, aK: 1 }));
+  pad.push(sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 0.05 - 0.018 * t + 0.045 * Math.exp(-((t / 0.2) ** 2)) + 0.012 * Math.sin(t * 18), { radial: 5, nseg: 7, q: 1, aK: 1 }));
   pad.push(ribBand([[0, 0, 0], [0.02, 0.11, 0], [0.005, 0.22, 0], [-0.07, 0.31, 0]], 0.036, { q: 0.8, tip: 0.08, keelSide: 1, up: [0, 0, 1], aK: 2 }));
+  // the sinew that carries a cut flask: one unit long, from the arch (0) to the knot that has it by the neck (1)
+  pad.push(sweep([[0, 0, 0], [0, 0.5, 0], [0, 1, 0]], (t) => 0.02 - 0.008 * t + 0.034 * Math.exp(-(((t - 0.96) / 0.06) ** 2)), { radial: 4, nseg: 6, q: 1, aK: 3 }));
   g.bloomMoves = mergeX(pad);
 }
 // one instance out of Q: at (x, y, z), leaning l toward azimuth a, wide w and high h (numbers in a scratch array, not as
@@ -100,6 +103,7 @@ function lay(M, i) {
   M[k + 8] = w * sn * cl; M[k + 9] = -w * sl; M[k + 10] = w * c * cl; M[k + 11] = 0;
   M[k + 12] = x; M[k + 13] = y; M[k + 14] = z; M[k + 15] = 1;
 }
+const W = new Float64Array(18), T = new Float64Array(3), HOOK_OF = { i: 0 };    // (scratch of `way`: seldom called, so nothing is passed that V8 would box)
 const ELBOW = ['elbowL', 'elbowR'];
 
 const KIND = {
@@ -135,7 +139,7 @@ const KIND = {
     bone.push(rootFlare([0, 0, 1.48], [0, 1, 0], 0.13, { q: far ? q : 0.55, seed: 5, spread: 2.4, h: 0.32 }));
     for (const s of [-1, 1]) bone.push(ribBand([on(0.95), on(1, s * 0.05), on(1, s * 0.13, -0.16, -0.1), on(1, s * 0.09, -0.3, -0.06)], 0.045, { q: far ? 0.4 : 0.6, tip: 0.1, keelSide: s, up: [0, 0, 1] }));
     // the trough: a knuckled keel out of the root, and ribs that stand up out of it on both sides, clear of her arms
-    chitin.push(sweep([[0, 0.2, 1.46], [0, 0.1, 1.2], [0, 0.08, 0.5], [0, 0.085, -0.5]], (t) => 0.075 - 0.02 * t - 0.05 * c01((t - 0.86) / 0.14), { radial: far ? 4 : 6, segs: far ? 4 : 10, q: 1, knot: 0.19 }));
+    chitin.push(sweep([[0, 0.2, 1.46], [0, 0.1, 1.2], [0, 0.08, 0.5], [0, 0.085, -0.5]], (t) => 0.075 - 0.02 * t - 0.05 * c01((t - 0.86) / 0.14), { radial: far ? 4 : 5, segs: far ? 4 : 10, q: 1, knot: 0.19 }));
     TROUGH.forEach(([z, h], i) => {
       if (far && i % 2) return;
       for (const s of [-1, 1]) {
@@ -176,7 +180,7 @@ const KIND = {
     HOOKS.forEach((h, i) => {
       bone.push(sweep(h, (t) => 0.026 - 0.01 * t, { radial: 4, segs: 8, q: far ? 0.5 : 0.8, knot: 0.14 }));
       const p = HANG[i];
-      if (!far) bone.push(sweep(pathArc([p[0], p[1] - 0.035, p[2]], 0.052, 0, TAU, 10), 0.016, { closed: true, radial: 4, nseg: 6, q: 1, knot: 0.09 }));
+      if (!far) chitin.push(sweep(pathArc([p[0], p[1] - 0.035, p[2]], 0.052, 0, TAU, 10), 0.016, { closed: true, radial: 4, nseg: 6, q: 1, knot: 0.09 }));
       for (let c = 0; c < 3; c++) {
         const a = c / 3 * TAU + i * 0.9, at = (rad, y) => [p[0] + Math.cos(a) * rad, p[1] + y, p[2] + Math.sin(a) * rad];
         bone.push(sweep([at(0.004, 0.05), at(0.058, 0.03), at(0.072, -0.05), at(0.047, -0.115)], (t) => 0.018 - 0.016 * t, { radial: 4, nseg: far ? 2 : 3, q: 1 }));
@@ -190,7 +194,7 @@ const KIND = {
     // the feed's lit seam, along the cord's belly from the root to the last hook
     glow.push(sweep([0.12, 0.3, 0.45, 0.6, 0.75, 0.93].map((t) => { const p = CURVE.getPointAt(t), g = CURVE.getTangentAt(t), r = 0.128 - 0.062 * t; return [0, p.y - Math.abs(g.z) * r, p.z - Math.abs(g.y) * r]; }), 0.007, { radial: 3, segs: far ? 6 : 10, q: 1 }));
     // the ichor's light in the cup, ring in ring
-    for (const [r, y] of far ? [[0.08, 0.1]] : [[0.095, 0.125], [0.05, 0.12]]) glow.push(sweep(pathArc([CUP[0], CUP[1] + y, CUP[2]], r, 0, TAU, 10), 0.011, { closed: true, radial: 3, nseg: far ? 6 : 8, q: 1 }));
+    for (const [r, y] of far ? [[0.08, 0.1]] : [[0.095, 0.125], [0.05, 0.12]]) glow.push(sweep(pathArc([CUP[0], CUP[1] + y, CUP[2]], r, 0, TAU, 10), 0.011, { closed: true, radial: 3, nseg: 6, q: 1 }));
     return { base: { bone, chitin, glow } };
   },
 
@@ -215,12 +219,13 @@ const KIND = {
     v.sacDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.3, 0.05, 0.05), uAlpha: 0.8, uVeinC: rawCol(0.6, 0.06, 0.05), uVein: 0.9, uInnerC: rawCol(0.9, 0.2, 0.12), uInner: 0.001, uSeed: dev.seed % 7 });
     D._mesh(S.g.bloomSac, S.m.membF, v.sacDv, v.rotor).renderOrder = 8;
     // what moves stiffly, in one draw: the pad that bears her head (bone 0), the neck it stands on (1), the thorn on the rim (2: up only
-    // while a tonic waits)
+    // while a tonic waits), the sinew that carries a cut flask (3)
     const skin = S.m.mv('chitin', 'SKIN');
-    v.moveDv = Object.assign({}, dev.u, { uBones: [0, 1, 2].map(() => new THREE.Matrix4()) });
-    while (v.moveDv.uBones.length < 24) v.moveDv.uBones.push(v.moveDv.uBones[2]);
+    v.moveDv = Object.assign({}, dev.u, { uBones: [0, 1, 2, 3].map(() => new THREE.Matrix4()) });
+    while (v.moveDv.uBones.length < 24) v.moveDv.uBones.push(v.moveDv.uBones[3]);
     D._mesh(S.g.bloomMoves, skin, v.moveDv, near).frustumCulled = false;
-    v.pad = v.moveDv.uBones[0].elements; v.neck = v.moveDv.uBones[1].elements; v.thorn = v.moveDv.uBones[2].elements;
+    v.pad = v.moveDv.uBones[0].elements; v.neck = v.moveDv.uBones[1].elements; v.thorn = v.moveDv.uBones[2].elements; v.sinew = v.moveDv.uBones[3].elements; v.sinew.fill(0); v.sinew[15] = 1;
+    v.src = new Int8Array(NRACK).fill(-1); v.off = -1; v.offT = 0.01; v.busy = -1; v.last = 0; v.grip = 0.01; v.neckAt = new Float64Array(3);
     v.held = 0; v.neck[13] = KEEL_Y; v.frame = new Float64Array(12);
     for (let i = 0; i < 12; i++) v.pad[i + ((i / 3) | 0)] = PAD0[i];
     v.skull = new THREE.Vector3(0, 4.3, 4.6);         // (the middle of the back of her head, in her skin's pixels)
@@ -246,8 +251,9 @@ const KIND = {
     const cfg = dev.cfg;
     if (cfg && cfg.coral !== v.coralHex) { v.coralHex = cfg.coral; setHex(v.coralC, cfg.coral, '#f0ece0'); v.dirty = true; }
     if (cfg && cfg.flask !== v.glassHex) { v.glassHex = cfg.flask; setHex(v.glassC, cfg.flask, '#9fe0a0'); v.dirty = true; }
-    KIND.racks(v, st, f);
     KIND.flasks(v, st, f);
+    KIND.racks(v, st, f);
+    KIND.hangs(v, f);
     v.coral.count = f.full ? BODIES : ALL;
     KIND.lights(v, s);
     if (!f.full) return;
@@ -258,6 +264,7 @@ const KIND = {
     KIND.glass(v, s);
     KIND.spins(v, f);
     KIND.thorns(dev, v, f);
+    KIND.sinews(v);
     KIND.sheds(v, f);
     KIND.tubes(D, dev, v, f);
     KIND.bears(D, dev, v, f);
@@ -290,16 +297,49 @@ const KIND = {
     s.ich += ((st.dry > 0 ? 0.2 : 1) - s.ich) * (1 - Math.exp(-dt * 0.5));
     s.tn += ((st.tn === 1 ? 1 : 0) - s.tn) * (1 - Math.exp(-dt * 2.5));
   },
-  // the cut flasks in the rack: one more is let down onto it out of the air over it, one fewer is lifted off, never at a blink
+  // the cut flasks in the rack: a sinew takes one off its hook by the neck, carries it along under the arch and down onto the rack;
+  // one that comes from nowhere this machine saw is let down onto it, one fewer is lifted off - never at a blink
   racks(v, st, f) {
     const n = st.tray > 0 ? st.tray : 0;
+    if (v.offT > 0) { v.offT -= f.dt; if (v.offT <= 0) v.off = -1; }
+    if (v.busy < 0 && v.grip > 0) v.grip = Math.max(0, v.grip - f.dt * 1.5);
     for (let i = 0; i < NRACK; i++) {
-      const want = i + 0.5 < n ? 1 : 0, was = v.rack[i];
+      const want = i + 0.5 < n || v.src[i] >= 0 ? 1 : 0, was = v.rack[i];
       if (was === want) continue;
-      const step = f.dt * 0.9;
-      v.rack[i] = was < 0 ? want : want > was ? Math.min(1, was + step) : Math.max(0, was - step);
+      if (was === 0 && v.off >= 0 && v.busy >= 0) continue;                             // (the sinew has another one: this one waits)
       v.dirty = true;
+      if (was === 0 && v.off >= 0 && v.busy < 0) { v.src[i] = v.off; v.off = -1; v.busy = v.last = i; v.grip = 0; }
+      if (v.src[i] >= 0) {
+        if (v.grip < 1) { v.grip = Math.min(1, v.grip + f.dt * 1.5); continue; }       // (first it reaches for the neck)
+        v.rack[i] = Math.min(1, was + f.dt * 0.17);
+        if (v.rack[i] === 1) { v.src[i] = -1; v.busy = -1; }
+        continue;
+      }
+      v.rack[i] = was < 0 ? want : want > was ? Math.min(1, was + f.dt * 0.9) : Math.max(0, was - f.dt * 0.9);
     }
+  },
+  // where a flask on its way from its hook to its place in the rack has its neck, into T: between the two rows of flasks, past the
+  // separator, round the arch and down (a smooth curve through seven points)
+  way(i, e) {
+    const H = HANG[HOOK_OF.i], S = SLOT[i], sz = RACKED * (0.96 + 0.03 * i);
+    const z1 = Math.min(H[2] + 0.12, 0.8);
+    W[0] = H[0]; W[1] = H[1]; W[2] = H[2]; W[3] = 0; W[4] = 1.98; W[5] = z1; W[6] = 0.04; W[7] = 1.98; W[8] = 0.88;
+    W[9] = 0.42; W[10] = 1.96; W[11] = 1.24; W[12] = S[0]; W[13] = 1.84; W[14] = S[1]; W[15] = S[0]; W[16] = RACK[1] + FH * sz; W[17] = S[1];
+    const g = e * e * (3 - 2 * e) * 5, k = g >= 5 ? 4 : Math.floor(g), u = g - k;
+    for (let c = 0; c < 3; c++) {
+      const b = W[k * 3 + c], d = W[k * 3 + 3 + c], a = k > 0 ? W[k * 3 - 3 + c] : b, q = k < 4 ? W[k * 3 + 6 + c] : d;
+      T[c] = b + 0.5 * u * (d - a + u * (2 * a - 5 * b + 4 * d - q + u * (3 * (b - d) + q - a)));
+    }
+  },
+  // the sinew: out of the arch's belly to the neck it holds; its work done it draws back in
+  sinews(v) {
+    const M = v.sinew, i = v.last, k = v.grip > 0.02 ? v.grip : 0;
+    if (k === 0) { if (M[5] !== 0) { M.fill(0); M[15] = 1; } return; }
+    if (v.src[i] >= 0) { HOOK_OF.i = v.src[i]; KIND.way(i, v.rack[i]); v.neckAt[0] = T[0]; v.neckAt[1] = T[1]; v.neckAt[2] = T[2]; }
+    const z = v.neckAt[2] < 1.05 ? v.neckAt[2] : 1.05, h = (z - 0.3) / 0.65, y = 2.56 - 0.28 * h * h;
+    const dx = v.neckAt[0] * k, dy = (v.neckAt[1] - y) * k, dz = (v.neckAt[2] - z) * k, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, m = Math.sqrt(dx * dx + dy * dy) || 1;
+    M[0] = -dy / m; M[1] = dx / m; M[2] = 0; M[4] = dx; M[5] = dy; M[6] = dz;
+    M[8] = dx * dz / (m * l); M[9] = dy * dz / (m * l); M[10] = -m / l; M[12] = 0; M[13] = y; M[14] = z;
   },
   flasks(v, st, f) {
     // each flask eased toward what the server says; the instances laid anew only while something moves
@@ -307,7 +347,8 @@ const KIND = {
     let ripe = 0, sum = 0;
     for (let i = 0; i < N; i++) {
       const want = fl && fl.length > i ? c01(fl[i]) : 0, was = v.fl[i], d = want - was;
-      // (cut and carried away: it is gone from its hook at once, and only the bud is left; frosted, it dies where it hangs)
+      // (cut: only the bud is left on its hook, and the ripe one is the sinew's - racks - or, taken, somebody's; frosted, it dies where it hangs)
+      if (was > 0.9 && want < 0.1 && !(st.chill > 0)) { v.off = i; v.offT = 8; }
       const k = was < 0 || (was > 0.9 && want < 0.1 && !(st.chill > 0)) ? 1 : 1 - Math.exp(-dt * 0.7);
       if (d > 0.002 || d < -0.002) { v.fl[i] += d * k; v.dirty = true; }
       const sg = want >= 0.95 ? 1 : 0, e = sg - v.sag[i];
@@ -318,8 +359,10 @@ const KIND = {
       sum += v.fl[i];
     }
     v.ripe = ripe; v.full = sum / N;
-    v.wait -= dt;
-    if (v.dirty && v.wait <= 0) { v.dirty = false; v.wait = 0.05; KIND.hang(v); }
+  },
+  hangs(v, f) {
+    v.wait -= f.dt;
+    if (v.dirty && (v.wait <= 0 || v.busy >= 0)) { v.dirty = false; v.wait = 0.05; KIND.hang(v); }
   },
   // the five flasks as they are now: a bud of two fifths of its size when empty; its fronds come up one after another; withered
   // they turn grey, sink and splay
@@ -338,7 +381,15 @@ const KIND = {
       C[b * 3] = m + (1 - m) * v.glassC.r * 0.25; C[b * 3 + 1] = m + (1 - m) * v.glassC.g * 0.35; C[b * 3 + 2] = m + (1 - m) * v.glassC.b * 0.28;
     }
     for (let i = 0; i < NRACK; i++) {
-      const e = v.rack[i] > 0 ? v.rack[i] : 0, u = 1 - e, sz = RACKED * (0.96 + 0.03 * i) * Math.min(1, e * 3), y = RACK[1] + 0.5 * u * u, j = CUT + i;
+      const e = v.rack[i] > 0 ? v.rack[i] : 0, u = 1 - e, j = CUT + i;
+      if (v.src[i] >= 0) {
+        HOOK_OF.i = v.src[i]; KIND.way(i, e);
+        const sz = 1 - (1 - RACKED * (0.96 + 0.03 * i)) * e;
+        Q[0] = T[0]; Q[1] = T[1]; Q[2] = T[2]; Q[3] = 0.7 + i * 2.1; Q[4] = 0; Q[5] = sz; Q[6] = sz; lay(G, N + i);
+        Q[1] = T[1] - FH * sz + 0.012; Q[5] = 0.36 * sz; Q[6] = 0.33 * sz; lay(M, j);
+        continue;
+      }
+      const sz = RACKED * (0.96 + 0.03 * i) * Math.min(1, e * 3), y = RACK[1] + 0.5 * u * u;
       Q[0] = SLOT[i][0]; Q[1] = y + FH * sz; Q[2] = SLOT[i][1]; Q[3] = 0.7 + i * 2.1; Q[4] = 0; Q[5] = sz; Q[6] = sz; lay(G, N + i);
       Q[1] = y + 0.012; Q[5] = 0.36 * sz; Q[6] = 0.33 * sz; lay(M, j);
     }

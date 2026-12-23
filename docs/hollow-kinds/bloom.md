@@ -67,7 +67,7 @@ Modes `endure`, `ache`, `watch`, `plead`, `struggle`, `despair`. `struggle` sets
 
 What it shows: a flask is a bud when empty and swells as it fills, its coral coming up frond by frond; ripe, it sinks on its hook and sheds a lit splinter. The withered one is grey.
 One line runs from an elbow to the bulb, the other home; when her blood returns both run home and the bulb turns back; out, the lines hang from the rim, dark. Past her feet, one on
-each side of the root, stand the **rack** (a basket of sinew with the true number of cut flasks; each is let down onto it and lifted off it) and the **cup** of ichor, from which a ringed
+each side of the root, stand the **rack** (a basket of sinew with the true number of cut flasks; a sinew comes out of the arch, takes the cut one by the neck, carries it along between the others and sets it down there) and the **cup** of ichor, from which a ringed
 feeder climbs into the arch: raw ichor in, coral growing overhead, cut flasks out. The kind's `out` and `in` are these two places, for the loading arm. With no ichor the cup's light
 and the seam's go dim. The seam along the
 arch is bright while it collects, dim at rest, dark when it is stopped or frosted.
