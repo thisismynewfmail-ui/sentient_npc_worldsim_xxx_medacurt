@@ -206,24 +206,32 @@ def vantage(ctx, n, tp, reach):
 
 
 # ================================================================== left at that
-def letbe(n, tid, at, now, secs):
+def letbe(n, tid, at, now, secs, ran=None):
+    """They have had enough of trying - or the other one ran, just now (ran), and they let them (ai/chase.py)."""
     t = n.__dict__.setdefault("oor_left", {})
-    t[tid] = (now + secs, (at[0], at[1], at[2]))
+    t[tid] = (now + secs, (at[0], at[1], at[2]), ran)
     if len(t) > 12:
         del t[min(t, key=lambda k: t[k][0])]
 
 
 def left(ctx, n, tid, now=None):
-    """Have they tried, and had enough of it?  (Until the other one is somewhere else.)"""
+    """Have they tried, and had enough of it?  (Until the other one is somewhere else - or, if they had run, is back.)"""
     t = getattr(n, "oor_left", None)
     e = t.get(tid) if t else None
     if e is None:
         return False
     p = ctx.entity_pos(tid)
-    if (ctx.now() if now is None else now) > e[0] or p is None or math.dist(p, e[1]) > 2.5:
-        del t[tid]
-        return False
-    return True
+    now = ctx.now() if now is None else now
+    if now <= e[0] and p is not None:
+        if e[2] is None:
+            if math.dist(p, e[1]) <= 2.5:
+                return True
+        else:
+            c = ctx.s.creatures.get(tid) if ctx.is_creature(tid) else None
+            if now - e[2] < 3.0 or math.dist(p, n.pos) > (3.5 if c is None or c.state == "flee" or c.off is not None else 9.0):
+                return True
+    del t[tid]
+    return False
 
 
 def foes(ctx, n, tid, now=None):

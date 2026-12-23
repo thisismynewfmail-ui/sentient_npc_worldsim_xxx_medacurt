@@ -137,6 +137,8 @@ def struck(mgr, aid, vid, dead, now):
         r = L[k] = [aid, now, -1e9]
         _keep(L, 32, lambda q: L[q][1])
     r[1] = now
+    if r[0] == aid and v is not None and not dead and (a is None or not _reason(mgr, a, vid, now)):
+        complains(mgr, v, aid, now)
     if a is None or r[0] != aid or (now - r[2] < 6.0 and not dead):
         return
     r[2] = now
@@ -149,6 +151,21 @@ def struck(mgr, aid, vid, dead, now):
                 and any(pc.get("id") == aid for pc in (g.percepts or ())):
             answer(mgr, g, aid, BRAWL, now)
             break
+
+
+def complains(mgr, v, by, now):
+    """Whoever it was done to has a mind to tell the watch of it themselves, once they can: by what they are like, how badly they
+    were hurt, and who it was."""
+    if v.age < 10 or v.profession in UNIFORM or not v.alive or any(x.get("target") == by for x in v.mind.intents.of("report")):
+        return
+    t, r = v.tags, v.mind.rel.get(by) or {}
+    k = (0.5 + 0.35 * t.get("lawful", 0) + 0.25 * t.get("community", 0) + 0.15 * t.get("proud", 0) - 0.45 * t.get("rebellious", 0) - 0.3 * t.get("menacing", 0)
+         - 0.4 * max(0.0, r.get("like", 0.0)) - (0.35 if r.get("kin") else 0.0) + (0.25 if v.body.total_bleed() > 0.5 or v.body.health() < 0.85 else 0.0))
+    if k < 0.4:
+        return
+    mem = next((m for m in reversed(v.mind.mem.items[-20:]) if m.get("kind") == "assault" and m.get("who") == by), None)
+    v.mind.intents.add("report", min(1.2, k), now, target=by, about=(mem or {}).get("id"),
+                       data={"crime": "assault", "pos": [round(x) for x in v.pos], "victim": v.id}, ttl=1200.0)
 
 
 def _reason(mgr, a, vid, now):

@@ -1379,6 +1379,8 @@ class Stricken(A.Action):
         self.pose = max(o, key=lambda k: o[k] * GP.steady(npc, "after" + k) * random.uniform(0.7, 1.3))
         self.said = 0
         npc.vel[0] = npc.vel[2] = 0.0
+        if npc.mind.emotions.get("anger", 0.0) > 0.0:
+            npc.mind.emotions["anger"] *= 0.25                 # (there is nothing left of that)
         return True
 
     def step(self, npc, ctx, dt):
@@ -1417,6 +1419,9 @@ def _won(mgr, n, br, tid, beast, dead, now):
     inst = getattr(n, "hw", None)
     inst = inst if inst is not None and any(s is inst for s in n.inv.slots) and WG.spec(inst) is not None else None
     soft = T("gentle", "kind", "empathetic") - T("aggressive", "rough", "menacing") * 0.8 - (0.6 if uni else 0.0) - (0.7 if beast else 0.0)
+    if tid and not beast:
+        from . import chase as CH
+        CH.enough(n, tid, now, random.uniform(200.0, 420.0))       # (that is fought out: no going for them again over the same old thing)
     if soft > 0.35 or (T("anxious") > 0.7 and not uni and not beast):
         # (it was them or whoever it was; it doesn't feel like that)
         if inst is not None and random.random() < 0.4:

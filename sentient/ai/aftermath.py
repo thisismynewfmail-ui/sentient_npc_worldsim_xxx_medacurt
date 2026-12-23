@@ -876,6 +876,7 @@ class Aid(A.Action):
     label = "helping somebody who is hurt"
     group = "safety"
     interruptible = False
+    apart = 0.0                             # (how far off somebody is who is on their feet: _hold)
 
     def start(self, npc, ctx):
         self.vid, self.role = self.kw.get("target"), self.kw.get("role") or "tend"
@@ -1178,6 +1179,7 @@ class Aid(A.Action):
             reach = NEAR.get(bare(self.part), 0.8)
         npc.anim, npc.pose = "idle", None
         npc.vel[0] = npc.vel[2] = 0.0
+        self.apart = 0.0 if low(v) else math.hypot(v.pos[0] - npc.pos[0], v.pos[2] - npc.pos[2])
         if low(v):
             if self.spot is None or getattr(v, "lain", (0.0,))[0] > self.stood or self.stood_for != self._place():
                 was = getattr(self, "side", None)
@@ -1212,6 +1214,9 @@ class Aid(A.Action):
         return True
 
     def _pose(self, npc, name, now, fear=0.15):
+        if self.apart > 1.45 and name not in ("letsee", "kneelby", "rouse"):
+            npc.wp = npc.wp_on = None                                 # (they have moved off: no hand stays in the air where they were)
+            return
         GP.show(npc, name, fear, now, self.lead)
         npc.wp_on = (name, self.vid, self.part, self.f, round(self.u, 2), round(self.v_, 2))
 
