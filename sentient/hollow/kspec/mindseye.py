@@ -10,7 +10,7 @@ ROW = dict(
              "her temples draw what her mind completes, line by line, into plans they will build.",
     alien=("Vesisk-Ithe", "the slate that imagines for us"), gen=(2,), tier="C", module="dev_mindseye", hooks=(),
     deck=(3,), hall=("wright_studio",),
-    block={"id": 513, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
+    block={"id": 591, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
     slots=1, holds=True, capacity=True, pose="mindseye", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
     # both sides are paid at the event, by the kind itself (dev_mindseye.py RATE: 0.15 of a design a game hour x (0.5 + grade.mind)

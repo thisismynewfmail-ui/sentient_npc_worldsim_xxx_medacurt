@@ -110,4 +110,4 @@ of her) and `fl` (a line strays). Sound: a low hum, and dry scratching while a l
 The whiskers rest on the skin and pierce nothing. A session is at most 3 game hours, the headache at most 0.35. A unit's hands go to
 the slab, the shelf, the tray and the stem, never to her. A flaw is a machine's fault, never a harm to a captive.
 
-Block 513 `hdev_mindseye`. Power 0.02 a place, let go first. Tests: `tests/kinds/mindseye.py`.
+Block 591 `hdev_mindseye`. Power 0.02 a place, let go first. Tests: `tests/kinds/mindseye.py`.
