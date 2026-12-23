@@ -8,7 +8,7 @@ ROW = dict(
              "fine line into a forearm: here the drained and the starved are filled again, so that they can give again.",
     alien=("Kaeul-Nai", "the refilling grove"), gen=(2,), tier="A", module="dev_orchard", hooks=(),
     deck=(2,), hall=("recovery",),
-    block={"id": 502, "label": "Replenishment Orchard", "shape": "chair", "rgb": (160, 150, 130), "light": 4},
+    block={"id": 580, "label": "Replenishment Orchard", "shape": "chair", "rgb": (160, 150, 130), "light": 4},
     slots=6, holds=True, capacity=False, pose="orchard", crowned=False,
     # the first place for whoever is drained, hungry, thirsty or cold (8.2); rates a game hour: 3.7's a day / 24
     recovery={"treats": ("water", "food", "blood", "cold", "heat", "plasma", "hb", "plt"),

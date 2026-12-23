@@ -585,7 +585,10 @@ class Weather:
         storm = clamp((precip - 0.6) * 2.5 + (speed - 8) / 10.0) if precip > 0.5 else 0.0
         return {"temp": round(temp, 1), "kind": kind, "speed": round(speed, 2), "storm": round(storm, 2)}
 
-    def env_at(self, pos):
+    covers = ()                       # what is held up over people's heads just now: (x, y, z, how far it reaches) - androids/errand.py
+
+    def env_at(self, pos, bare=False):
+        """What the weather is to a body there.  bare: whatever is being held over it does not count."""
         st = self._env_sample(pos[0], pos[2])
         x, y, z = int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2]))
         sheltered = False
@@ -595,6 +598,8 @@ class Weather:
             if v and ROOF[v]:
                 sheltered = True
                 break
+        if not sheltered and not bare and self.covers:
+            sheltered = any(abs(pos[0] - q[0]) < q[3] and abs(pos[2] - q[2]) < q[3] and abs(pos[1] - q[1]) < 2.4 for q in self.covers)
         raining = st["kind"] in ("rain", "sleet") and not sheltered
         return {"temp_c": st["temp"] - (st["speed"] * 0.4 if not sheltered else 0), "wet": 0.6 if raining else 0.0,
                 "raining": raining, "sheltered": sheltered, "storm": st["storm"]}

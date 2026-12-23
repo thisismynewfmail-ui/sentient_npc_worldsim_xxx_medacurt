@@ -1,6 +1,6 @@
 # Replenishment Orchard (`orchard`)
 
-The Hollow call it Kaeul-Nai, "the refilling grove". Deck 2, the Recovery Wing; six reclined couches; a care device.
+The Hollow call it Kaeul-Nai, "the refilling grove". Deck 2, the Recovery Wing; six reclined couches; a care device. Block 580.
 
 ## What it is
 
