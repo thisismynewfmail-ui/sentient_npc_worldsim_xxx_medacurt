@@ -172,6 +172,9 @@ def checks(ctx):
                   "... or hers when she is in the world again %.1f days on (%.2f -> %.2f)" % (days, h0, o.n.body.hygiene))
 
     _joins(ctx)
+    _lets_go(ctx)
+    _ground(ctx)
+    _room(ctx)
     _ends(ctx)
     _heals(ctx)
 
@@ -267,6 +270,76 @@ def _joins(ctx):
     ctx.check(short > 1.99, "... and nobody is through sooner than the floor can carry her (%.2f s a metre)" % short)
 
 
+def _lets_go(ctx):
+    """Let off out of the world in the middle of a beat, she has had what she walked, not what the floor last worked out."""
+    for secs, worked in ((20.0, True), (20.0, False), (9.0, True)):
+        bed = ctx.bed(mind=False, near=False)
+        o, other = bed.put("rested", out=True, hygiene=0.3), bed.put("rested", out=True)
+        t0, slot = bed.now, o.slot
+        if worked:
+            bed.run(1)
+        bed.H.s.clock.t = t0 + secs
+        want = ctx.k.through(bed.dev, secs * 0.5 * (1 - 0.2 * 0.1))          # (the floor's pace, less what is held back out there)
+        bed.D.release_record(o.nid, "rescue")
+        p = bed.dev["proc"]
+        got = (p.get("owe") or {}).get(o.nid, 0.0)
+        ctx.check(abs(got - want) < 0.02 and got > 0.0 and o.nid not in bed.dev["occ"] and p["w"][slot] is None
+                  and abs(p["d"] - secs * 0.49) < 0.2 and ctx.k.walker(bed.dev, other.slot) is not None,
+                  "let off %.0f s after she came, between two turns of the floor: the pass up to that moment is hers (%.2f of %.2f)"
+                  % (secs, got, want))
+    # her clock runs out past the last arch, a step before she is aside: the pass is done all the same
+    bed = ctx.bed(mind=False)
+    o = bed.put("rested", hygiene=0.3)
+    while ctx.k.arch_at(bed.dev, ctx.k.along(bed.dev, o.slot)) >= 0 and bed.now < 1e9:
+        bed.run(0.5)
+    before = ctx.k.out(bed.dev, o.slot)
+    ctx.k.session_done(bed.H, bed.hive, bed.dev, o.slot, o.nid, o.n, o.sm, bed.now)
+    ctx.check(not before and ctx.k.out(bed.dev, o.slot), "past the last arch her session's end is the pass's end")
+
+
+def _ground(ctx):
+    """Her soles are where the ground is: on the scales while they are under her, on the deck away from them, no jump between."""
+    k, bad, jump = ctx.k, [], 0.0
+    for var in ("long", "short"):
+        dev = {"var": var, "path": [0] * (20 if var == "long" else 9)}
+        for slot in range(4):
+            goal, was = k.off_at(dev, slot) + 1.2, None
+            for i in range(-60, 61):
+                p = 1.3 * i / 60 + (0.0 if i <= 0 else goal - 1.3)          # (her way on, and the last metre of her way off)
+                x, z, _, up = k.stand_at(dev, slot, p)
+                d = max(abs(x) - 0.5, -z - 0.45)
+                if (d < 0.1 and abs(up - 0.085) > 1e-6) or (d > 0.4 and up != 0.0) or not 0.0 <= up <= 0.085:
+                    bad.append((var, slot, round(p, 2), round(x, 2), round(z, 2), round(up, 3)))
+                if was is not None and i != 1:
+                    jump = max(jump, abs(up - was))
+                was = up
+    ctx.check(not bad and jump < 0.02, "stepping on and stepping aside she is on the floor's scales over them and on the deck beside "
+              "them (%s; at most %.3f m a step of 2 cm)" % (bad[:3] or "every place", jump))
+
+
+def _room(ctx):
+    """Where they wait and step aside, in every hive that has a lane, is open deck, and nobody else's place."""
+    from sentient.hollow import devices as DV, hive_gen2 as G
+    seen, bad = set(), []
+    for size in ("small", "medium", "large"):
+        plan, h = G.build_hive2(77, "harvest", size), G.build(77, "harvest", size)
+        lanes = [d for d in plan["devices"] if d["kind"] == "lavage"]
+        taken = {tuple(c["stand"]) for c in plan["consoles"]} | {tuple(d["stand"]) for d in plan["devices"] if d.get("stand")}
+        for d in lanes:
+            dx, dz = DV.DIRS[d["f"]]
+            a = d["a"]
+            for slot in range(4):
+                for p in (-3.0, 40.0):
+                    x, z, _, up = ctx.k.stand_at(d, slot, p)
+                    c = (math.floor(a[0] + 0.5 + dx * z - dz * x), a[1], math.floor(a[2] + 0.5 + dz * z + dx * x))
+                    seen.add((size, d["id"], slot, p))
+                    free = h.bid(c[0], c[1] - 1, c[2]) and not any(h.bid(c[0], c[1] + q, c[2]) for q in (0, 1))      # (two metres clear)
+                    if c in taken or not free or up != 0.0:
+                        bad.append((size, d["id"], slot, p, c))
+    ctx.check(len(seen) == 32 and not bad, "waiting and aside they stand on open deck, on nobody's working place (%d places%s)"
+              % (len(seen), "; %s" % bad if bad else ""))
+
+
 def _ends(ctx):
     """However slow the hive's own floor is, she steps off it before her clock runs out."""
     for var in ("long", "short"):
@@ -336,7 +409,7 @@ import * as M from './js/hollow/kind_lavage.js';
 const K = M.default, out = {};
 for (const [name, short, last] of [['long', false, 17], ['short', true, 7]]) {
   const base = K.parts(1, name === 'short' ? 'short' : '').base, r = { lane: [9], by: [9] }, at = [];
-  for (let s = 0; s < 4; s++) for (const p of [-3, 40]) { const w = M.laneAt(short, s, p, [0, 0, 0, 0]); at.push([w[0], -w[1], s, p]); }
+  for (let s = 0; s < 4; s++) for (const p of [-3, -0.9, -0.6, -0.3, 40]) { const w = M.laneAt(short, s, p, [0, 0, 0, 0]); at.push([w[0], -w[1], s, p]); }
   for (const k in base) {
     for (const g of [].concat(base[k])) for (let i = 0, P = g.attributes.position; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
@@ -360,7 +433,7 @@ def _browser(ctx):
     for var in ("long", "short"):
         dev = {"var": var, "path": [0] * (20 if var == "long" else 9)}
         for slot in range(4):
-            for p in (-3.0, -1.2, -0.9, -0.5, 0.0, 0.4, 5.0, 8.3, 8.9, 9.8, 18.2, 19.0, 19.9, 30.0):
+            for p in (-3.0, -1.2, -0.9, -0.7, -0.5, -0.2, 0.0, 0.4, 5.0, 8.3, 8.9, 9.4, 9.8, 10.2, 11.9, 12.3, 18.2, 19.0, 19.4, 19.9, 20.3, 30.0):
                 cases.append({"short": var == "short", "slot": slot, "p": p})
                 want.append(k.stand_at(dev, slot, p))
     got = ctx.node(SLOT_JS, cases)
@@ -370,7 +443,7 @@ def _browser(ctx):
     for var in ("long", "short"):
         r = (got or {}).get(var) or {"lane": [0], "by": [0]}
         ctx.check(r["lane"][0] > 0.45, "%s: nothing stands nearer the lane's middle than the hall's own pillars do (%s)" % (var, r["lane"]))
-        ctx.check(r["by"][0] > 0.3, "%s: nor within arm's reach of the places she waits and steps aside at (%s)" % (var, r["by"]))
+        ctx.check(r["by"][0] > 0.3, "%s: nor within arm's reach of the places she waits and steps aside at, nor of her way onto the floor (%s)" % (var, r["by"]))
     lk = (got or {}).get("looks") or [[0] * 7] * 5
     ctx.check(lk[1][:6] == [1, 0, 0] * 2 and lk[1][6] == 0 and lk[4][6] > 1.5 and lk[0] == lk[2] and lk[3][2] < lk[0][2],
               "the Looks' own two reach the light: the vapour's colour and the arches' glow; junk is the usual (%s)" % lk)

@@ -38,9 +38,10 @@ FOOT = 0.35                 # with the line shaft slack they walk it on foot, no
 TORQUE_MIN = 0.3            # below it the shaft no longer turns the floor
 GAP = 2.0                   # the least between two walkers
 FLOOR = 0.085                     # m the moving floor's upper side lies over the deck
-STEP = 0.06                       # ... and how much higher she lifts herself over its bank, stepping on
+EDGE = 0.4, 0.25                  # ... and off its edge a stride down to the deck: this far out she stands on it, over this much
+BED_X, BED_Z = 0.5, 0.45          # the floor's own edges: half its width, and how far behind the entry its lip lies
 OUT_X = 1.1                       # m off the lane's middle: where they stand aside
-CLEAR = 1.6                 # metres past the last pillars where the nearer row steps off (its ribs stand 0.6 past them)
+CLEAR = 1.6                 # metres past the last pillars where the nearest place to step off is (its ribs stand 0.6 past them)
 WAIT_X = {"long": 1.1, "short": 1.5}      # how far to a side they wait: the short lane's first ribs stand by the entry
 ROUND = 0.4                 # ... and there they step round them, this far back
 ASIDE = 1.2                 # off the last scale, a step to the side: out of the next one's way
@@ -99,9 +100,15 @@ class Lavage(Kind):
         return pillars, vap, n
 
     @classmethod
+    def is_short(cls, dev):
+        return len(cls.lane(dev)[0]) < 8
+
+    @classmethod
     def off_at(cls, dev, slot):
-        """Metres along at which the woman of `slot` steps off: clear of the last ribs, two rows of two."""
-        return cls.lane(dev)[0][-1] + CLEAR + (1 - ((int(slot) >> 1) & 1))
+        """Metres along at which the woman of `slot` steps off, clear of the last ribs: two rows of two past the long
+        lane; past the short one a single file, all to the left (the Lull Censer's console is worked from the right)."""
+        row = 3 - (int(slot) & 3) if cls.is_short(dev) else 1 - ((int(slot) >> 1) & 1)
+        return cls.lane(dev)[0][-1] + CLEAR + row
 
     @classmethod
     def through(cls, dev, p):
@@ -124,23 +131,34 @@ class Lavage(Kind):
     def side(slot):
         return -1.0 if int(slot) % 2 == 0 else 1.0
 
+    @staticmethod
+    def height(x, back):
+        """How high her soles are at a place: x metres off the lane's middle, `back` behind its entry.  The moving floor's
+        height as long as either foot of a broad woman can still be over it, and from there a stride down to the deck's."""
+        d = max(abs(x) - BED_X, back - BED_Z)
+        k = clamp((EDGE[0] - d) / EDGE[1])
+        return FLOOR * k * k * (3.0 - 2.0 * k)
+
     @classmethod
     def stand_at(cls, dev, slot, p):
         """(across, along, turn, up) of the woman of `slot` at p metres, in the lane's own frame: across to her right,
         along the way the floor runs, turn in radians to her left, up the height her soles are at (the deck's, or the
-        moving floor's).  Waiting (p < 0) she stands beside the entry; walking she
-        keeps to the lane's middle (the pillars leave a metre between them); past the last arch she steps aside.  The
-        browser's slotFrame is this same formula (kind_lavage.js laneAt)."""
+        moving floor's: `height`, by the place she is at).  Waiting (p < 0) she stands beside the entry, and steps on over
+        the floor's edge (the row behind comes round over its lip); walking she keeps to the lane's middle (the pillars
+        leave a metre between them); past the last arch she steps aside.  The browser's slotFrame is this same formula
+        (kind_lavage.js laneAt)."""
         s, row = cls.side(slot), (int(slot) >> 1) & 1
-        off = cls.off_at(dev, slot)
+        off, short = cls.off_at(dev, slot), cls.is_short(dev)
         if p < 0.0:
             k = min(1.0, -p / 1.2)
-            short = len(cls.lane(dev)[0]) < 8
-            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k) + STEP * 4.0 * k * (1.0 - k)
+            x = WAIT_X["short" if short else "long"] * (k * k if row else k)
+            back = k if row else ROUND * 4.0 * k * (1.0 - k) if short else 0.0
+            return s * x, -back, 0.0, cls.height(x, back)
         if p <= off:
             return 0.0, p, 0.0, FLOOR
         k = min(1.0, (p - off) / ASIDE)
-        return s * OUT_X * k, off, s * 0.5 * math.pi * k, FLOOR * (1.0 - k)
+        s = -1.0 if short else s
+        return s * OUT_X * k, off, s * 0.5 * math.pi * k, cls.height(OUT_X * k, -off)
 
     def body_at(self, dev, slot, n=None):
         """Where she is now on the floor (a free place: beside the entry, where its next walker waits)."""
@@ -601,6 +619,18 @@ class Lavage(Kind):
         H.s.npcs._write(rec)
         return 1, 1
 
+    def _last_steps(self, H, hive, dev, slot, nid):
+        """The floor up to the moment she is let off: her place is empty by now, and without her in it what she walked since
+        its last turn (a whole beat, out of the world) would be nobody's."""
+        occ = dev.get("occ") or []
+        if not (0 <= slot < len(occ)) or occ[slot] not in (None, nid):
+            return
+        was, occ[slot] = occ[slot], nid
+        try:
+            self.advance(H, hive, dev, H.now())
+        finally:
+            occ[slot] = was
+
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         """She is off the floor by whatever way: her loop slides back along the rail.  Out of the world, what she had walked
         through is owed her (her record is in other hands just now)."""
@@ -608,6 +638,8 @@ class Lavage(Kind):
         ws = (dev.get("proc") or {}).get("w")
         if not isinstance(ws, list) or not (0 <= slot < len(ws)):
             return
+        self._last_steps(H, hive, dev, slot, nid)
+        ws = dev["proc"]["w"]
         w, ws[slot] = ws[slot], None
         if isinstance(w, dict) and w.get("id") == nid and how not in ("death", "gone") and f_(w.get("q")) > f_(w.get("a")):
             if n is not None:

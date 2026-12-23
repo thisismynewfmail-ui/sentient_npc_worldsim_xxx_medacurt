@@ -21,11 +21,21 @@ const laneOf = (short) => (short ? SHORT : LONG);
 const ASIDE = 1.2, FREE = -2, PITCH = 0.36;               // (a step aside past the last ribs; a place nobody has; the scales' pitch)
 const CLEAR = 1.6, ROUND = 0.4;                           // (how far past the last pillars they step off; how far round the first ribs of the short lane)
 const lastOf = (L) => L.pil[L.pil.length - 1];
+const offOf = (short, slot) => lastOf(short ? SHORT : LONG) + CLEAR + (short ? 3 - (slot & 3) : 1 - ((slot >> 1) & 1));      // (the short lane: a file, all to the left)
+const endOf = (L) => lastOf(L) + CLEAR + (L === SHORT ? 3 : 1) + 0.4;                                                 // (where the scales go under)
+// how high her soles are, x off the middle and `back` behind the entry: the scales' height, and off their edge a stride down to the deck's
+function height(x, back) {
+  const d = Math.max(Math.abs(x) - 0.5, back - 0.45), k = c01((0.4 - d) / 0.25);
+  return FLOOR_Y * k * k * (3 - 2 * k);
+}
 export function laneAt(short, slot, p, out) {
-  const s = slot % 2 === 0 ? -1 : 1, row = (slot >> 1) & 1, off = lastOf(short ? SHORT : LONG) + CLEAR + (1 - row);
-  if (p < 0) { const k = Math.min(1, -p / 1.2); out[0] = s * (short ? 1.5 : 1.1) * k; out[1] = -row * k - (short ? ROUND * 4 * k * (1 - k) : 0); out[2] = 0; out[3] = FLOOR_Y * (1 - k) + 0.06 * 4 * k * (1 - k); }
-  else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
-  else { const k = Math.min(1, (p - off) / ASIDE); out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = FLOOR_Y * (1 - k); }
+  const row = (slot >> 1) & 1, off = offOf(short, slot);
+  let s = slot % 2 === 0 ? -1 : 1;
+  if (p < 0) {
+    const k = Math.min(1, -p / 1.2), x = (short ? 1.5 : 1.1) * (row ? k * k : k), back = row ? k : short ? ROUND * 4 * k * (1 - k) : 0;
+    out[0] = s * x; out[1] = -back; out[2] = 0; out[3] = height(x, back);
+  } else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
+  else { const k = Math.min(1, (p - off) / ASIDE); if (short) s = -1; out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = height(1.1 * k, -off); }
   return out;
 }
 const HAZE_MAX = 0.12;                                    // a thin, dry haze: her clothes and her face are always plain to see
@@ -125,7 +135,7 @@ function shapes(g, short) {
   const L = laneOf(short), K = short ? 'S' : 'L', e = ends(L);
   if (g['lavRibs' + K]) return;
   g['lavRibs' + K] = ribs(L, 1);
-  g['lavScales' + K] = scales(0.34, -(lastOf(L) + CLEAR + 1.35), 1);
+  g['lavScales' + K] = scales(0.34, 0.05 - endOf(L), 1);
   // the webs: old skin between the two ribs of a pair, high up, where the pair closes over the lane
   const webs = [];
   L.pil.forEach((p, i) => { for (const s of [-1, 1]) {
@@ -169,6 +179,9 @@ const num = (v) => (typeof v === 'number' && v - v === 0 ? v : 0);
 function alongOf(dev, s) { const o = dev.st.o, z = Array.isArray(o) ? o[s] : undefined; return typeof z === 'number' && z > -90 ? floorD(dev) - z : FREE; }
 const isShort = (dev) => !!(dev.g && dev.g.var === 'short');
 
+const LEVER = { long: [1.03, 0.85, -0.82], short: [1.72, 0.86, -0.6] };
+const hands = (lv) => ({ put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', lv], _: ['tend', lv] });
+
 const KIND = {
   tier: 'hero',
   at: [0, 1.4, -10],
@@ -195,12 +208,13 @@ const KIND = {
     [0, 2.4, -7, 1.6, WARM, (d) => (isShort(d) ? 0.25 + 0.75 * c01(d.st.ht) : 0) * d.glowK]],
   pick: [[-1.1, 0, -7.7, 1.1, 3.3, 0.6]],
   // the hive's hands: only ever on the machine, at the entry and between the first arches
-  service: { put: ['guide', [0.3, 1.0, 0.75]], service: ['reach_up', [0.72, 1.9, -1.4]], unjam: ['low', [0.5, 0.16, 0.42], 'hook'], restart: ['lever', [0.66, 0.84, 0.4]], _: ['tend', [0.66, 0.84, 0.4]] },
+  service: hands(LEVER.long),
+  layoutOf: (dev) => (isShort(dev) ? { service: hands(LEVER.short) } : {}),
   sound: { r: 22, fn: 'lavage' },
 
   parts(q, variant) {
     const L = laneOf(variant === 'short'), far = q < 0.7, bone = [], chitin = [], glow = [], n = L.pil.length, e = ends(L), qk = far ? q : 0.6;
-    const last = lastOf(L), exit = -(last + CLEAR + 1.4);
+    const last = lastOf(L), exit = -endOf(L);
     // the spine: one, from the first portal to the last, thick over the vapour arches, thinning to the end
     const line = []; for (let i = 0; i <= 10; i++) { const z = e[0] + (e[1] - e[0]) * i / 10; line.push([0, spineY(z, L) + 0.03, z]); }
     if (far) bone.push(sweep(line, (t) => 0.12 - 0.04 * t, { radial: 5, nseg: 12, q: 1 }));
@@ -260,23 +274,27 @@ const KIND = {
         for (let j = 0; j < 3; j++) { const c = at(cp, 0.22 + j * 0.27); chitin.push(sweep([[c[0] + s * 0.03, c[1] - 0.02, z - 0.13], [c[0] - s * 0.05, c[1], z], [c[0] + s * 0.03, c[1] + 0.02, z + 0.13]], 0.011, { radial: 3, nseg: 4, q: 1, cap: true })); }
       }
     });
-    // the floor's banks: two low, plated flanks the scales run between, open past the last arch where they step aside
+    // the floor's banks: two low, plated flanks the scales run between, open at the entry where they step on and past the last arch where
+    // they step aside
+    const b0 = L === SHORT ? -0.42 : -0.62;
     for (const s of [-1, 1]) {
-      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.036, 0.5 + (-(last + 1.0) - 0.5) * i / 8]);
-      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.75), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.09, { q: 0.4, seed: 72 + s }));
-      glow.push(sweep([[s * 0.507, 0.088, 0.3], [s * 0.509, 0.088, -last / 2], [s * 0.507, 0.088, -(last + 0.85)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
+      const bank = []; for (let i = 0; i <= 8; i++) bank.push([s * (0.565 + 0.012 * Math.sin(i * 2.3)), 0.036, b0 + (-(last + 1.0) - b0) * i / 8]);
+      chitin.push(carapace(bank, 0.062, { q: far ? 0.3 : 0.5, n: far ? 6 : Math.round(last * 0.75), radial: 7, flare: 0.3, overlap: 0.2 }), boneKnot(bank[8], 0.075, { q: 0.4, seed: 70 + s }), boneKnot(bank[0], 0.075, { q: 0.4, seed: 72 + s }));
+      glow.push(sweep([[s * 0.507, 0.088, b0], [s * 0.509, 0.088, -last / 2], [s * 0.507, 0.088, -(last + 0.85)]], far ? 0.01 : 0.006, { radial: 3, nseg: far ? 2 : 8, q: 1 }));
     }
     // the bed under the scales, and the two lips they come out of and go under
     chitin.push(new THREE.BoxGeometry(1.02, 0.03, 0.5 - exit).translate(0, 0.016, (0.5 + exit) / 2));
     if (far) chitin.push(new THREE.BoxGeometry(1.0, 0.03, 0.4 - exit).translate(0, 0.04, (0.4 + exit) / 2));
-    for (const [z, r] of [[0.42, 0.055], [exit + 0.02, 0.05]]) {
-      chitin.push(carapace([[-0.6, 0.035, z], [-0.2, 0.045, z + 0.02], [0.2, 0.045, z + 0.02], [0.6, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 }));
-      bone.push(boneKnot([-0.62, 0.035, z], 0.07, { q: 0.4, seed: 81 }), boneKnot([0.62, 0.035, z], 0.07, { q: 0.4, seed: 82 }));
+    for (const [z, r] of [[0.42, 0.05], [exit + 0.02, 0.05]]) {
+      chitin.push(carapace([[-0.455, 0.035, z], [-0.2, 0.042, z + 0.02], [0.2, 0.042, z + 0.02], [0.455, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 }));
+      bone.push(boneKnot([-0.465, 0.03, z], 0.05, { q: 0.4, seed: 81 }), boneKnot([0.465, 0.03, z], 0.05, { q: 0.4, seed: 82 }));
     }
-    // the entry's lever: a short hip of bone out of the first lip, on her right (the hands that start the floor)
+    // the entry's lever, on her right, clear of every way onto the floor (the hands that start it): out of the bank before the
+    // first arch; on the short lane, whose pillar stands at the entry, out of the first rib's root and round the pillar's corner
     if (!far) {
-      const lv = [[0.63, 0.04, 0.44], [0.7, 0.34, 0.5], [0.63, 0.62, 0.42], [0.66, 0.82, 0.36]];
-      bone.push(sweep(lv, (t) => 0.05 - 0.028 * t, { radial: 6, nseg: 8, q: 1, knot: 0.2 }), boneKnot(lv[3], 0.05, { q: 0.4, seed: 14 }));
+      const lv = L === SHORT ? [[0.8, 0.05, -0.42], [1.2, 0.08, -0.45], [1.56, 0.09, -0.48], [1.74, 0.34, -0.62], [1.69, 0.62, -0.66], LEVER.short]
+        : [[0.6, 0.05, -0.98], [0.82, 0.16, -0.95], [0.93, 0.42, -0.88], [0.96, 0.66, -0.92], LEVER.long];
+      bone.push(sweep(lv, (t) => 0.056 - 0.03 * t, { radial: 6, nseg: 10, q: 1, knot: 0.2 }), boneKnot(lv[lv.length - 1], 0.05, { q: 0.4, seed: 14 }));
       // two threads of the hive's light under the spine, the length of the lane
       for (const s of [-1, 1]) glow.push(sweep(line.map((a, i) => [s * (0.07 + 0.012 * Math.sin(i * 1.9)), a[1] - 0.1, a[2]]), 0.009, { radial: 3, nseg: 14, q: 1 }));
     } else glow.push(sweep(line.map((a) => [0, a[1] - 0.12, a[2]]), 0.014, { radial: 3, nseg: 8, q: 1 }));
@@ -400,13 +418,13 @@ export function tint(dev, v) {
 }
 // what each walker's pose is told (v.x: on, sp, u, w a place) and how far along she is (v.p)
 function walkers(dev, v) {
-  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, z1 = L.pil[n - 1] + CLEAR, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
+  const L = v.lane, P = v.p, X = v.x, s = v.s, o = dev.st.o, n = L.pil.length, short = L === SHORT, a = L.pil[0] - 1.3, b = L.pil[L.vap - 1] + 1, c = L.pil[n - 1] + 1;
   for (let i = 0; i < 4; i++) {
-    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = z1 + (1 - ((i >> 1) & 1)), on = p >= 0 && p <= off;
+    const z = Array.isArray(o) ? o[i] : -99, p = z > -90 ? s.d - z : FREE, j = i * 4, off = offOf(short, i), on = p >= 0 && p <= off;
     P[i] = p;
     let e = (p - a) / 0.8, g = (b + 0.2 - p) / 0.8, h = (p - b) / 0.8, k = (c + 0.6 - p) / 0.8;
     e = e < 0 ? 0 : e > 1 ? 1 : e; g = g < 0 ? 0 : g > 1 ? 1 : g; h = h < 0 ? 0 : h > 1 ? 1 : h; k = k < 0 ? 0 : k > 1 ? 1 : k;
-    X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? 0.25 : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
+    X[j] = on ? 1 : 0; X[j + 1] = s.pace < 0.03 ? 0 : on ? 0.5 * s.pace : p > -1.2 && p < off + ASIDE ? s.pace * (p > 0 ? 0.9 : short ? 1.5 : 1.1) : 0; X[j + 2] = s.vap * e * g; X[j + 3] = s.ht * h * k;
   }
 }
 // the puffs: each sinks four seconds, thick and narrow at the mouth, wide and thin over her head; thicker as the wave passes its arch
@@ -433,7 +451,7 @@ function puffs(D, dev, v, f) {
 function loops(D, dev, v, f, slack) {
   const L = v.lane, last = lastOf(L), zA = -(L.pil[0] - 1.05), zB = -(last + 0.75), T = v.cords, W = v.wOn, P = v.p, glow = 0.22 * dev.glowK * Math.max(v.s.vap, v.s.ht);
   for (let i = 0; i < 4; i++) {
-    const off = last + CLEAR + (1 - ((i >> 1) & 1)), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
+    const off = offOf(L === SHORT, i), m = P[i] >= 0 && P[i] <= off ? D._model(slotModel(f, i)) : null;
     const d = (m ? 1 : 0) - W[i], st = f.dt * 1.6;
     W[i] += d > st ? st : d < -st ? -st : d;
     const x = W[i], k = x * x * (3 - 2 * x);
