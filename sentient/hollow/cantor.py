@@ -371,8 +371,8 @@ def _missions(H, hive, now, rng):
     if not known:
         return
     left = _capacity_left(H, hive)
-    if left <= 0 or now < float(hive.get("next_take", 0.0)):
-        return
+    if left <= 0 or now < float(hive.get("next_take", 0.0)) or now < float(hive.get("lulled", 0.0) or 0.0):
+        return                                               # (lulled: a herald has told it that there is nobody up there)
     night, h = _night(H, now)
     # the nearest known towns first, a quiet one rather than an alert one
     tids = sorted(known.keys(), key=lambda tid: math.hypot(known[tid]["x"] - hive["x"], known[tid]["z"] - hive["z"])
@@ -2460,9 +2460,16 @@ def _roster_short(H, hive, cs, now, snap):
         errors.report("the Cantor v2: the rosters' count", who=hive.get("id"))
 
 
+def _lulled(hive, now):
+    """Does the hive believe a herald (sentient/androids/dark.py) that there is nobody up there?  Then no ship, raid or lure
+    leaves it, as in v1 (_missions); its seekers still go."""
+    return now < _fnum(hive.get("lulled"), 0.0)
+
+
 def _launch_plan(H, hive, cs, now):
     """5.9's launch: planned at noon for dusk when reach > 0.35, a Pilot is free and a town is known (the plan raises
-    the need for charge); at dusk the ship goes when the spire holds 0.6 (spent at launch) - else no launch tonight."""
+    the need for charge); at dusk the ship goes when the spire holds 0.6 (spent at launch) and the hive is not lulled - else
+    no launch tonight."""
     from . import alloc as A
     from . import economy as ECO
     eco = hive["eco"]
@@ -2481,7 +2488,7 @@ def _launch_plan(H, hive, cs, now):
     if not isinstance(plan, dict) or now < _fnum(plan.get("t"), 1e18):
         return None
     mv2["launch_plan"] = None
-    if ECO.level(hive, "charge") < LAUNCH_CHARGE or H.ships is None or not _units(H, hive, "pilot"):
+    if ECO.level(hive, "charge") < LAUNCH_CHARGE or H.ships is None or not _units(H, hive, "pilot") or _lulled(hive, now):
         return None                                     # (no launch tonight)
     tid = plan.get("town")
     u = H.ships.launch(hive, {"kind": "raid", "tid": tid, "by": hive.get("cantor")})
@@ -2554,7 +2561,7 @@ def _missions_v2(H, hive, cs, now, rng, dt, snap=None):
             continue
         unit = m.get("unit")
         lives = isinstance(unit, str) and bool((H.s.npcs.index.get(unit) or {}).get("alive"))
-        if lives and _depart(H, hive, m, now):
+        if lives and (m.get("kind") == "seek" or not _lulled(hive, now)) and _depart(H, hive, m, now):
             _go(H, hive, m, now)
         elif not lives or now >= _fnum(m.get("until"), now):
             _bait_back(H, hive, m, coins=True)          # (a lure that never left: its bait and coins kept)
@@ -2573,7 +2580,7 @@ def _missions_v2(H, hive, cs, now, rng, dt, snap=None):
     if not known:
         return
     left = _capacity_left(H, hive)
-    if left <= 0 or now < _fnum(hive.get("next_take"), 0.0):
+    if left <= 0 or now < _fnum(hive.get("next_take"), 0.0) or _lulled(hive, now):
         return
     night, h = _night(H, now)
     tids = sorted(known.keys(), key=lambda tid: math.hypot(known[tid]["x"] - hive["x"], known[tid]["z"] - hive["z"])

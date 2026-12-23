@@ -8,7 +8,7 @@ ROW = dict(
              "here and sleep naturally, and are woken gently, on the hive's own clock.",
     alien=("Morahnn-Ithe", "the shut eye"), gen=(2,), tier="A", module="dev_somnarium", hooks=(),
     deck=(3,), hall=("night_ward",),
-    block={"id": 512, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
+    block={"id": 590, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
     slots=4, holds=True, capacity=False, pose="somnarium", crowned=False, care=True, free_label="Lift the bands",
     draw=0.005, idle=0.0, shed=5,
     makes={}, eats={}, stores={}, heat=0.004,
