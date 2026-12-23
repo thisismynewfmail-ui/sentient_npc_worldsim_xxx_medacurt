@@ -156,6 +156,8 @@ uniform vec4 uHiveY;
 uniform vec4 uHiveLive;
 uniform vec3 uHivePw;
 uniform int uLive[8];
+uniform vec4 uLamps[4];          // lights that go about (android/lamps.js): x, y, z, how bright
+uniform int uLampN;
 in vec3 vSign;
 in vec3 vUv;
 in vec4 vTint;
@@ -329,6 +331,11 @@ void main() {
   // the hive's halls go dark as its power fails (its lamps are lumen nodes fed by it)
   blkF *= mix(1.0, 0.35 + 0.65 * smoothstep(0.05, 0.6, hivePw), hiveOn);
   vec3 N = normalize(vNormal + vec3(0.0001));
+  for (int i = 0; i < uLampN; i++) {
+    vec3 to = uLamps[i].xyz - vWorld;
+    float d = length(to), near = clamp(1.0 - d / 10.0, 0.0, 1.0);
+    if (near > 0.0) blkF = max(blkF, uLamps[i].w * near * near * (0.34 + 0.66 * clamp(dot(N, to / max(d, 0.01)) * 1.4, 0.0, 1.0)));
+  }
   // outdoors: cool light from the whole sky (strongest on upward faces) plus warm direct sun (or moon) on the
   // faces turned toward it - shadowed sides go cool and soft, sunlit ones warm, like real daylight; drifting
   // clouds take the direct light away as their shadows pass
@@ -420,6 +427,8 @@ export function makeChunkMaterials(atlasTex) {
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
     uGroundFx: { value: 1 }, uTintOn: { value: 1 },
+    // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
+    uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
     // sun shadows (shadows.js; off by default)
     uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
     // sign lettering: signs.js puts its atlas of lettering layers here and each style's ink and board paint

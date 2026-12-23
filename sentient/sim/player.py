@@ -2,6 +2,7 @@
 import math
 import random
 
+from ..life import anatomy as AN
 from ..life.body import Body
 from ..items.inventory import Inventory
 from ..items import items as I
@@ -9,8 +10,9 @@ from ..items import clothing as C
 
 REP_TAGS = ["hero", "friend", "soldier", "enemy", "thug", "musician", "merchant", "thief", "murderer", "healer", "lover",
             "benefactor", "outsider", "noble_ally", "traitor", "builder", "farmer", "scholar"]
+LUCK = 0.45                    # what one hit takes of the player's heart, brain, spine and lungs, against anybody else's (life/anatomy.py)
 SKILLS = ["melee", "knife", "firearm", "bow", "unarmed", "stealth", "speech", "trade", "crafting", "smithing", "cooking", "farming",
-          "medicine", "music", "building", "mining", "woodcutting", "fishing", "alchemy", "animal_handling", "survival"]
+          "medicine", "music", "building", "mining", "woodcutting", "fishing", "alchemy", "animal_handling", "survival", "energy"]
 MAP_SCALE = (0.01, 8.0)       # the world map's zoom, pixels per block (the largest worlds zoom out furthest)
 
 
@@ -114,6 +116,7 @@ class Player:
         self.sprint = False
         self.on_ground = False
         self.body = Body(mass=72.0, height=1.78, fitness=0.6, sex="u", age=28)
+        self.body.luck = LUCK
         self.inv = Inventory(36)
         self.hotbar = 0
         self.outfit = {}
@@ -146,7 +149,8 @@ class Player:
         self.ammo_loaded = {}     # weapon key -> rounds in the magazine
         self.leash = None         # id of the person whose collar chain the player is holding
         self.waypoint = None      # [x, y, z] of the waypoint block set down last: respawn there, L to go back
-        self.kit = 1              # starter-kit version (2: the NPC Collar, 3: a Waypoint, 4: an NPC Display Stand)
+        self.kit = 1              # starter-kit version (2: the NPC Collar, 3: a Waypoint, 4: an NPC Display Stand, 5: the Breeder,
+                                  # 6: the Shock Stick and its batteries)
         self.visited = None       # ids of the towns the player has been inside (fast travel, sim/travel.py); None until known
         self.discovered = None    # ids of the towns the player has come within sight of (on their map; sim/travel.py); None until known
         self.found_sites = None   # "site:<id>" of the sites of the lost age the player has come upon themselves (on their map)
@@ -157,6 +161,9 @@ class Player:
         self.display_presets = {}  # the player's own NPC Display Stand presets: {name: cfg} (sim/display.py; at most 12)
         self.hdev_presets = {}     # the player's own presets for the Hollow's device panels: {kind: {name: cfg}} (hollow/panel.py)
         self.granted_stand = False  # an older save was just given its Display Stand: the session says so on join; never saved
+        self.granted_breeder = False  # ... and the same for the Breeder (sim/breeder.py); never saved
+        self.granted_shock = False    # ... and the same for the Shock Stick (items/weapongen.py make_shock_stick); never saved
+        self.aiming = False           # aiming down the sights (the browser says: sim/interact.py)
 
     def starter_kit(self, culture, rng):
         add = self.inv.add
@@ -166,7 +173,8 @@ class Player:
         add(I.make("torch", 8))
         add(I.make("wood_axe"))
         add(I.make("wood_pickaxe"))
-        add(I.make("dagger"))
+        from ..items import weapongen as WG
+        add(WG.upgrade_legacy(I.make("dagger"), culture, 0.5, seed=rng.getrandbits(32)) or I.make("dagger"))
         add(I.make("bandage", 3))
         add(I.make("seed_flower", 6, g=None))
         add(I.make("b:planks_oak", 32))
@@ -177,6 +185,8 @@ class Player:
         self.give_collar()
         self.give_waypoint()
         self.give_display_stand()
+        self.give_breeder()
+        self.give_shock_stick(rng, slot=6)
         tags = {"practical": 0.8, "outdoorsy": 0.7, "casual": 0.4}
         self.outfit = C.make_outfit(rng, rng.choice("mf"), tags, None, culture, 2, "spring", False, quality_bias=-0.8)
 
@@ -210,6 +220,53 @@ class Player:
             self.kit = max(getattr(self, "kit", 1), 4)
             return True
         return False
+
+    def give_breeder(self):
+        """The Breeder (sim/breeder.py): the player's machine, one to start with - into the first free slot.  kit 5 only
+        once it is really there: with a full pack nothing is given, and it is tried again at the next load.  Returns True
+        when one was given now."""
+        if any(it and it.get("k") == "b:breeder" for it in self.inv.slots):
+            self.kit = max(getattr(self, "kit", 1), 5)
+            return False
+        if self.inv.add(I.make("b:breeder", 1)) is None:
+            self.kit = max(getattr(self, "kit", 1), 5)
+            return True
+        return False
+
+    def give_shock_stick(self, rng=None, slot=None):
+        """The Shock Stick (items/weapongen.py make_shock_stick: a Consortium livestock prod, charged) and two spare battery
+        packs: in hotbar slot `slot` if given (what was there moves into the pack), else the first free hotbar slot, else
+        the first free slot.  kit 6 only once it is really there.  Returns True when one was given now."""
+        from ..items import weapongen as WG
+        if any(it and (WG.spec(it) or {}).get("a") == "shockstick" and it.get("name") == "Shock Stick" for it in self.inv.slots):
+            self.kit = max(getattr(self, "kit", 1), 6)
+            return False
+        stick = WG.make_shock_stick(rng=rng)
+        placed = False
+        if slot is not None and 0 <= slot < 9:
+            cur = self.inv.slots[slot]
+            if cur is None:
+                self.inv.slots[slot] = stick
+                placed = True
+            else:
+                for i in list(range(9, self.inv.size)):
+                    if self.inv.slots[i] is None:
+                        self.inv.slots[i] = cur
+                        self.inv.slots[slot] = stick
+                        placed = True
+                        break
+        if not placed:
+            for i in list(range(0, 9)) + list(range(9, self.inv.size)):
+                if self.inv.slots[i] is None:
+                    self.inv.slots[i] = stick
+                    placed = True
+                    break
+        if not placed:
+            return False
+        self.inv.add(I.make("battery_pack", 2))
+        self.inv._touch()
+        self.kit = max(getattr(self, "kit", 1), 6)
+        return True
 
     # -- reputation --------------------------------------------------------
     def rep_entry(self, key):
@@ -256,6 +313,11 @@ class Player:
         h = self.held()
         if not h:
             return 0.0
+        from ..items import weapongen as WG
+        w = WG.spec(h)
+        if w is not None:
+            k = WG.ARCH.get(w.get("a"), {}).get("kind")
+            return 1.0 if k in ("gun", "energy") else 0.5 if w.get("a") in ("shockstick", "whip", "baton") else 0.6
         d = I.get(h["k"])
         if d and d.get("weapon") and d["cat"] == "weapon":
             return 1.0 if "firearm" in d["tags"] else 0.6
@@ -283,6 +345,7 @@ class Player:
         p.pitch = d.get("pitch", 0.0)
         if "body" in d:
             p.body = Body.from_json(d["body"])
+            p.body.luck = LUCK
         if "inv" in d:
             p.inv = Inventory.from_json(d["inv"])
         for k in ("hotbar", "outfit", "wallet", "skills", "rep", "tags", "intimacy", "party", "pets", "home", "favorite_npc",
@@ -309,6 +372,10 @@ class Player:
             p.give_waypoint()                # ... and from before waypoints: one of those too
         if getattr(p, "kit", 1) < 4 and p.give_display_stand():
             p.granted_stand = True           # ... and from before the Display Stand: one, once (the session says so on join)
+        if getattr(p, "kit", 1) < 5 and p.give_breeder():
+            p.granted_breeder = True         # ... and from before the Breeder: one, once (the session says so on join)
+        if getattr(p, "kit", 1) < 6 and p.give_shock_stick():
+            p.granted_shock = True           # ... and from before the arsenal: the Shock Stick, once (the session says so on join)
         return p
 
     def hud(self):
@@ -321,6 +388,7 @@ class Player:
                 "bladder": round(b.bladder, 3), "hygiene": round(b.hygiene, 3), "wet": round(b.wet, 2), "bounty": round(self.bounty, 1),
                 "sleeping": bool(self.sleeping), "sitting": self.sitting is not None, "drawn": self.weapon_drawn,
                 "shock": b.shock_class(), "effects": [e[0] for e in b.effects][:6], "creative": self.gamemode == "creative",
+                "gait": round(b.legs(), 2), "inside": AN.signs(b) if b.inner else [],
                 "capsules": len(self.capsules)}
 
     def hold_full(self):

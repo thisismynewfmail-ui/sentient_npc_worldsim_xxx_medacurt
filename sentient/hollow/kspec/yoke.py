@@ -8,7 +8,7 @@ ROW = dict(
              "each other work it, one down as the other rises, and lift the hive's water from the rock.",
     alien=("Eshoul-Kael", "the two who lift"), gen=(2,), tier="A", module="dev_yoke", hooks=(),
     deck=(3,), hall=("well_hall",),
-    block={"id": 510, "label": "Twin Yoke", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
+    block={"id": 588, "label": "Twin Yoke", "shape": "cube", "rgb": (190, 180, 160), "light": 4},
     slots=2, holds=True, capacity=True, pose="yoke", crowned=False, care=False, free_label="Unyoke her",
     draw=0.0, idle=0.0, shed=None,
     # a beam with both ends worked
