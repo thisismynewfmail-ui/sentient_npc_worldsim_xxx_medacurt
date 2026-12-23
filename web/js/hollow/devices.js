@@ -58,6 +58,9 @@ const LOD_MIN = 0.6;           // ... down to this much of them
 const FREE_T = 3;              // seconds beyond `free` before a device's visuals go
 const HIDDEN_T = 20;           // seconds hidden by deck culling before they go too
 const BATCH_MIN = 2;           // rows of one batch before a batched kind leaves its own meshes for it
+const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0)
+const DARK_DV = 0.06;          // ... reached by this much a frame (instances have colours above 2, and may be moving themselves)
+const DARK_KEYS = ['uI', 'uInner', 'uGlowI'];  // ... and what a mesh's values call them
 const IMP_MAX = 1024;          // impostor beacons in their one draw (CLIENT 3.6)
 const IMP_DT = 0.25;           // ... listed every quarter second
 const IMP_FADE = 18;           // metres inside `any` over which a far device's beacons come up (no popping at the edge)
@@ -2489,7 +2492,7 @@ class Impostors {
       for (let b = 0; b < B.length; b++) {
         const bb = B[b];
         let want = 0;
-        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, 1.6); }
+        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, dev.gBroken || dev.gDorm ? DARK : 1.6); }
         bk[b] = (bk[b] + cl(want - bk[b], -0.2, 0.2));
         if (!(bk[b] > 0.004) || n >= IMP_MAX) continue;
         D._toWorld(dev, P.set(bb[0], bb[1], bb[2]));
@@ -3498,7 +3501,7 @@ export class DeviceVisuals {
     let falter = 1;
     if (fail > 0) { flick(this, 0.6, dev.seed); falter = 1 - fail * (1 - FLK[0]); }
     dev.pwK = (0.25 + 0.75 * pw) * falter;
-    const dark = dev.gBroken || dev.gDorm ? 0.1 : 1;
+    const dark = dev.gBroken || dev.gDorm ? DARK : 1;
     let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
     dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const u = dev.u;
@@ -3545,6 +3548,43 @@ export class DeviceVisuals {
     if (fault) {
       const emd = dev.vemd, ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - emd.uI;
       emd.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
+  // broken or dormant, a machine is dark (CLIENT 6.0) - and it gets no frame, so what its kind lit would burn on as it was
+  // left: every light its meshes carry (DARK_KEYS) is put out here, down to a tenth, well inside the light rule; one that was
+  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that something else moves - its kind's frame, or a render hook of its own -
+  // is left to that (hence the few frames of watching first: far kinds move theirs every third). now: at once (built when it
+  // was dead already). The list is made when it breaks, nothing after
+  _dark(dev, v, dark, now = false) {
+    let L = v.dark;
+    if (!L) {
+      const of = [], key = [], seen = new Set([dev.u]);
+      if (!dev.kog && v.gdv) seen.add(v.gdv);                               // (these two follow dev.glowK: _power, _updateDev)
+      const add = (dv) => {
+        if (!dv || seen.has(dv)) return;
+        seen.add(dv);
+        for (const k of DARK_KEYS) if (typeof dv[k] === 'number') { of.push(dv); key.push(k); }
+      };
+      const see = (o) => add(o.userData.dv);
+      add(v.gdv); v.grp.traverse(see); v.att.traverse(see);
+      L = v.dark = { of, key, on: dark, from: Float64Array.from(of, (dv, i) => dv[key[i]]), was: Float64Array.from(of, (dv, i) => dv[key[i]]), idle: new Uint8Array(of.length) };
+    }
+    if (L.on !== dark) { L.on = dark; L.idle.fill(0); }
+    if (dark) dev.acc = 0;                                                  // (mended, it goes on from where it stood)
+    if (now && dev.u.uGlowI > DARK) dev.u.uGlowI = DARK;
+    const of = L.of, key = L.key, was = L.was, from = L.from, idle = L.idle;
+    let left = dark;
+    for (let i = 0; i < of.length; i++) {
+      const dv = of[i], k = key[i], x = dv[k];
+      if (now) { if (x > DARK) dv[k] = DARK; }
+      else if (x !== was[i]) { idle[i] = 0; if (!dark) from[i] = 0; }
+      else if (idle[i] < 4) idle[i]++;
+      else if (dark) { if (x > DARK) dv[k] = x - Math.min(DARK_DV, x - DARK); }
+      else if (x < from[i]) dv[k] = x + Math.min(DARK_DV, from[i] - x);
+      was[i] = dv[k];
+      if (was[i] < from[i]) left = true;
+    }
+    if (!left) v.dark = null;
+  }
+
       if (full) this._face(em, grp, cam);
     }
     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
@@ -3571,6 +3611,7 @@ export class DeviceVisuals {
   }
   // a kind's per-slot extras for her pose (CLIENT 3.1, 4.5: KIND.hx(D, dev, v, s, out) fills out = dev.hx[s] after its frame,
   // for the live occupant and the stand-in alike - holdExtras hands them to entities.js; one reused object a seat)
+    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
   _hx(dev, v, f) {
     const H = dev.hx, K = dev.K;
     for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
@@ -3641,7 +3682,7 @@ export class DeviceVisuals {
     const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
-    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null, dark: null };
     dev.vg = g; dev.va = att; dev.vgd = v.gdv;
     if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
     dev.acc = 0; dev.shown = -1;
@@ -3694,6 +3735,8 @@ export class DeviceVisuals {
   _mesh(geo, mat, dv, parent) {
     const m = new THREE.Mesh(geo, mat);
     m.userData.dv = dv;
+    if (dev.st !== dev.stS) this._stGen(dev);
+    if (dev.gBroken || dev.gDorm) this._dark(dev, v, true, true);           // (come upon dead: never seen lit)
     m.onBeforeRender = APPLY;
     if (parent) parent.add(m);
     return m;
@@ -4144,6 +4187,7 @@ export class DeviceVisuals {
     if (!au || !au.ctx || !au.master) {
       for (let i = 0; i < this._loudN; i++) { this._stopSound(loud[i]); loud[i] = null; }
       this._loudN = 0;
+        if ((d.gBroken || d.gDorm) && o.want > DARK) o.want = DARK;
       return;
     }
     this._sndT -= f.dt;
@@ -4183,7 +4227,7 @@ export class DeviceVisuals {
       const d = loud[i];
       if (!d || !d.vis || this.devs.get(d.key) !== d) continue;
       const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
-      const k = cl(1 - d.dist / r, 0, 1) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;
+      const k = d.gBroken || d.gDorm ? 0 : cl(1 - d.dist / r, 0, 1) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;     // (what stands still is silent)
       d.K._snd(this, d, au, k, f);
     }
   }
