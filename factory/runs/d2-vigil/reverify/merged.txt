@@ -8,3 +8,17 @@ merged devices | d2-vigil-rv2 test_hollow_devices rc=0 8s fails=0 log=/tmp/claud
 merged standins | d2-vigil-rv2 test_hollow_standins rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121434_11868_test_hollow_standins.log
 merged saves | d2-vigil-rv2 test_hollow_saves rc=0 80s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121446_12008_test_hollow_saves.log
 merged creative | d2-vigil-rv2 test_hollow_creative rc=0 244s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/121607_12543_test_hollow_creative.log
+merged safety | d2-vigil-rv2 test_hollow_safety rc=1 181s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122011_15217_test_hollow_safety.log
+merged chores | d2-vigil-rv2 test_hollow_chores rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122312_18512_test_hollow_chores.log
+merged plan_msg | d2-vigil-rv2 test_hollow_plan_msg rc=1 58s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122321_18676_test_hollow_plan_msg.log
+merged panel | d2-vigil-rv2 test_hollow_panel rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122420_19732_test_hollow_panel.log
+merged panel_kind | d2-vigil-rv2 test_hollow_panel_kind rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122438_20192_test_hollow_panel_kind.log
+merged minds2 | d2-vigil-rv2 test_hollow_minds2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122458_20887_test_hollow_minds2.log
+merged captive_mind | d2-vigil-rv2 test_hollow_captive_mind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122500_20921_test_hollow_captive_mind.log
+merged mind | d2-vigil-rv2 check_mind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122505_21123_check_mind.log
+merged fclient | d2-vigil-rv2 test_hollow_factory_client rc=1 3s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122506_21172_test_hollow_factory_client.log
+merged shaders | d2-vigil-rv2 test_hollow_shaders rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122509_21227_test_hollow_shaders.log
+merged people | d2-vigil-rv2 test_hollow_people rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122512_21367_test_hollow_people.log
+merged economy | d2-vigil-rv2 test_hollow_economy rc=1 2s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122528_21451_test_hollow_economy.log
+merged fuzz | d2-vigil-rv2 test_hollow_controls_fuzz rc=1 17s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/122530_21525_test_hollow_controls_fuzz.log
+DONE
