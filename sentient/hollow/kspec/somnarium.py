@@ -8,7 +8,7 @@ ROW = dict(
              "until the clock over the beds calls them.",
     alien=("Morahnn-Ithe", "the shut eye"), gen=(2,), tier="A", module="dev_somnarium", hooks=(),
     deck=(3,), hall=("night_ward",),
-    block={"id": 512, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
+    block={"id": 590, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4},
     slots=4, holds=True, capacity=False, pose="somnarium", crowned=False,
     # (energy +0.3 net and stress -0.04 besides: a rates table holds med fields only)
     recovery={"treats": ("strain", "energy"), "prio": 1,

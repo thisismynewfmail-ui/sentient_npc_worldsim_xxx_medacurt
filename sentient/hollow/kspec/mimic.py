@@ -8,7 +8,7 @@ ROW = dict(
              "a veil of filaments, a hand's breadth from her face, records how a living face moves.",
     alien=("Zheisk-Esk", "the glass that learns faces"), gen=(2,), tier="C", module="dev_mimic", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 493, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
+    block={"id": 571, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
     slots=1, holds=True, capacity=True, pose="mimic", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.01, idle=0.0, shed=1,
     # her town's words are read, never used up

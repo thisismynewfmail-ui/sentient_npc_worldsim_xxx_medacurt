@@ -22,6 +22,8 @@ from ..world.history import History
 from ..world.chunk import CS, H
 from ..items import items as I
 from ..items import clothing as C
+from ..items import weapongen as WG
+from ..ai import spoils as SPOILS
 from .world import World
 from .clock import Clock
 from .player import Player
@@ -183,6 +185,10 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
+        from .stains import Stains
+        self.stains = Stains(self)
+        self.subsystems.append(self.stains)
         # fast travel between visited towns, and the time the journey takes (see sim/travel.py)
         from .travel import Travel
         self.travel = Travel(self)
@@ -191,10 +197,19 @@ class Session:
         from .display import DisplayStands
         self.displays = DisplayStands(self)
         self.subsystems.append(self.displays)
+        # the Breeder: the player's machine that makes babies (see sim/breeder.py) - player-only, nothing to do with the Hollow
+        from .breeder import Breeders
+        self.breeders = Breeders(self)
+        self.subsystems.append(self.breeders)
         # the Hollow: alien hives near the towns, their people, their machines, their ships (see sentient/hollow/)
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
         self.subsystems.append(self.hollow)
+        # the androids: made people, their heads and parts, the machines heads end up in, the factories and the recyclers (see
+        # sentient/androids/)
+        from ..androids.manager import AndroidManager
+        self.androids = AndroidManager(self)
+        self.subsystems.append(self.androids)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -226,7 +241,9 @@ class Session:
         progress("Economy", 0.72)
         self.economy.genesis()
         progress("Raising the people", 0.74)
-        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.2 * f), only=only)
+        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.18 * f), only=only)
+        progress("Switching on the androids", 0.93)
+        self.androids.genesis(only=only)
         progress("Choosing where you wake", 0.95)
         self.player = Player(name=options.get("player_name", "Wanderer"))
         self.player.starter_kit(town["culture"] if town else "hearth", rng)
@@ -452,7 +469,8 @@ class Session:
         if p.gamemode == "creative":
             p.hold_full()
         for e in ev:
-            self.notify("body", e)
+            self.notify("body", {"cough": "You cough. There is blood in it.", "faint": "You black out.", "wake": "You come round.",
+                                 "vomit": "You are sick."}.get(e, e))
         self.entities.step(dt)
         self._pickups()
         for sub in self.subsystems:
@@ -630,6 +648,13 @@ class Session:
             except (KeyError, TypeError, ValueError, OverflowError):
                 return
             self.displays.place_from_capsule(conn, cell, msg.get("id"))
+        elif op == "breeder":
+            # J at the Breeder: the chosen capsule's person into the slot their sex fits (sim/breeder.py)
+            try:
+                cell = (int(msg["x"]), int(msg["y"]), int(msg["z"]))
+            except (KeyError, TypeError, ValueError, OverflowError):
+                return
+            self.breeders.place_from_capsule(conn, cell, msg.get("id"))
         elif op == "hdev":
             # J at one of the Hollow's devices: the chosen capsule's person into a free slot (hollow/devices.py)
             try:
@@ -754,6 +779,8 @@ class Session:
                 rec.append(self.world.client_tile(tile))      # an NPC Display Stand: its settings and occupant
             elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
                 rec.append(self.world.client_tile(tile))      # a Hollow device: its state, occupants and looks
+            elif tile and B.FURNITURE[bid] == "amount":
+                rec.append(self.world.client_tile(tile))      # an android's machine, or a bin of parts
             out.append(rec)
         if out:
             self.send(conn, {"t": "blocks", "list": out})
@@ -949,6 +976,10 @@ class Session:
                 tile["by"] = actor[1]                     # theirs to write on (interact.py sign_write)
         if bid == B.DISPLAY_STAND and getattr(self, "displays", None) is not None:
             tile = self.displays.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/display.py)
+        if bid == B.BREEDER and getattr(self, "breeders", None) is not None:
+            tile = self.breeders.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/breeder.py)
+        if B.FURNITURE[bid] == "amount" and getattr(self, "androids", None) is not None:
+            tile = self.androids.new_tile(bid, actor, meta)  # a machine a head goes in, a dock, a bin of parts (androids/manager.py)
         if B.SHAPE[bid] == "crop":
             meta = 0
         self._knock_out(x, y, z, cur, bid)
@@ -1001,9 +1032,14 @@ class Session:
         elif tile and tile.get("type") == "display" and bid == B.DISPLAY_STAND:
             # an NPC Display Stand (only on the stand itself: a block set over one keeps its old tile until cleared)
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and tile.get("type") == "breeder" and bid == B.BREEDER:
+            # the Breeder machine (only on the machine itself: a block set over one keeps its old tile until cleared)
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))
         elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
             # a Hollow device (only on its own anchor block): drawn as it is, not empty until its next state push
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and B.FURNITURE[bid] == "amount":
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))      # an android's machine (and whose head is in it), a bin of parts
 
     def _on_tile(self, x, y, z, tile):
         """A tile browsers show changed without its block (a sign's words): sent with its block, like an edit."""
@@ -1029,9 +1065,12 @@ class Session:
             if e.pickup_delay > 0:
                 continue
             had = e.item["n"]
+            by = SPOILS.body_by(self.npcs, e) if WG.is_weapon(e.item) and e.owner != p.id else None
             left = p.inv.add(e.item)
             if left is None:
                 self.entities.remove(e.id)
+                if by is not None:
+                    SPOILS.robbed(self.npcs, p.id, e.item, by, self.npcs.now())       # (and there may be people about who knew them)
                 if e.owner and e.owner != p.id:
                     self.npcs.witness_theft(p.id, e.owner, e.item, p.pos)
                 self.app.broadcast({"t": "pickup", "id": e.id, "by": p.id, "k": e.item["k"], "n": e.item["n"]})
@@ -1125,8 +1164,10 @@ class Session:
     def _throw(self, it):
         p = self.player
         dx, dz = -math.sin(p.yaw), -math.cos(p.yaw)
-        self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
-                           delay=1.2, thrown_by=p.id)
+        e = self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
+                               delay=1.2, thrown_by=p.id)
+        if WG.is_weapon(it):
+            SPOILS.put_down(self.npcs, p.id, e, self.npcs.now())      # (somebody may have asked for it back)
 
     def send_waypoint(self, conn=None):
         msg = {"t": "waypoint", "pos": self.player.waypoint}

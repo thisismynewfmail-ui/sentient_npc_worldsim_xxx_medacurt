@@ -111,7 +111,7 @@ No sedation; no verb lengthens her stay; nothing here harms her.
 
 | | |
 |---|---|
-| block | 512 `hdev_somnarium` "Somnarium", carpet, light 4 |
+| block | 590 `hdev_somnarium` "Somnarium", carpet, light 4 |
 | decks, halls | 3: `night_ward` |
 | tier | A |
 | places | 4, pose `somnarium`; not counted as room for captives |

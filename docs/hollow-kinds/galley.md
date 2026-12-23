@@ -34,7 +34,7 @@ uncoupled crank is never pulled; the shift ends at strain 0.55; soft loops.
 
 | | |
 |---|---|
-| block | 509 `hdev_galley` "Galley", stool, light 4 |
+| block | 587 `hdev_galley` "Galley", stool, light 4 |
 | decks, halls | 3: `galley_hall` |
 | tier | A |
 | places | 8, pose `galley` |
