@@ -1,6 +1,9 @@
 """Clot Spinneret (WP-D4.2): what is the Spinneret's alone (plan.md WP-D4.2, controls.md 4.2.2, economy_minds.md R1-R8): the
 draw and its floor, the circuit that always comes back, the thread and its will, the two ways to hurt the machine and
 what each costs the hive to put right."""
+import os
+
+from sentient.hollow import dev_spinneret as DEV
 from sentient.hollow import devices as D
 from sentient.hollow import kindspec as KS
 
@@ -371,7 +374,72 @@ def _model(ctx):
     ctx.check(sorted(set(d["reads"]) - {"on"}) == sorted(KS.spec("spinneret")["st"]), "the drawing reads exactly what the tile says")
 
 
+# what moves, run as the game runs it (the real build and frame, the materials left out): every moving piece carried by its own matrix
+MOVING = """
+globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => (k === 'createImageData' || k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(4 * (w || a) * (h || b)) }) : () => ({ addColorStop() {} })), set: () => true }) }) };
+const THREE = await import(DATA.three), KIND = (await import('./js/hollow/kind_spinneret.js')).default, { DeviceVisuals } = await import('./js/hollow/devices.js');
+const mat = new THREE.MeshBasicMaterial(), D = Object.create(DeviceVisuals.prototype);
+Object.assign(D, { S: { g: { quad: new THREE.PlaneGeometry(1, 1) }, m: new Proxy({}, { get: (t, k) => (k === 'mv' ? () => mat : mat) }) }, frameN: 1 });
+const start = (st) => {
+  const dev = { yaw: 0, ox: 0, oy: 0, oz: 0, cos: 1, sin: 0, seed: 3, ph: 0, u: { uLL: { value: 1 }, uGlowC: new THREE.Color() }, st: Object.assign({}, KIND.demo.st, st), cfg: {}, pw: 1, pwK: 1, glowK: 1, look: {} };
+  const v = { grp: new THREE.Group(), att: new THREE.Group(), nears: [], gdv: { uI: 0.001 } };
+  KIND.build(D, dev, v); dev.vis = v;
+  return { dev, v, t: 0 };
+};
+const run = (o, s, each) => { for (let i = 0; i < s * 30; i++) { D.frameN++; o.t += 1 / 30; KIND.frame(D, o.dev, o.v, { dt: 1 / 30, t: o.t, full: true, occ: [null] }); if (each) each(); } };
+const W = new THREE.Vector3(), skins = (v) => { const L = []; v.grp.traverse((m) => { const u = m.userData && m.userData.dv; if (u && u.uBones) L.push([m.geometry, u.uBones]); }); return L; };
+const points = (v, fn) => { for (const [g, B] of skins(v)) { const p = g.attributes.position, k = g.attributes.aK; for (let i = 0; i < p.count; i++) fn(W.fromBufferAttribute(p, i).applyMatrix4(B[Math.round(k.getX(i))])); } };
+const out = { box: [9, 9, 9, -9, -9, -9], body: 0, front: 0, face: 9, bones: 0 };
+const o = start({ sp: 1 });
+out.bones = Math.max(...skins(o.v).map(([g, B]) => Math.max(B.length, Math.max(...g.attributes.aK.array) + 1)));
+for (let n = 0; n < 24; n++) {                                                     // two turns of the wheel, the spars up and down
+  o.dev.st.rest = n > 11;
+  run(o, 0.37);
+  points(o.v, (p) => {
+    ['x', 'y', 'z'].forEach((c, k) => { out.box[k] = Math.min(out.box[k], p[c]); out.box[k + 3] = Math.max(out.box[k + 3], p[c]); });
+    if (Math.abs(p.x) < 0.5 && p.z < -0.53 && p.y > 0.1 && p.y < 2) out.front++;
+    out.face = Math.min(out.face, Math.hypot(p.x, p.y - 1.45, p.z + 0.25));
+    if (Math.abs(p.x) < 0.31 && p.z > -0.3 && p.z < 0.28 && p.y > 0.075 && p.y < 1.9) out.body++;
+  });
+}
+// one chain: the wheel's angle against the spindle's, and the server's own turns
+let w0 = o.v.s.wheel, s0 = o.v.s.spin, w = 0; run(o, 3); w0 = o.v.s.wheel; s0 = o.v.s.spin;
+run(o, 2, () => { let d = o.v.s.wheel - w0; if (d < 0) d += 2 * Math.PI; w += d; w0 = o.v.s.wheel; });
+out.wheel = w / 2; out.spin = (o.v.s.spin - s0) / 2;
+// no power: everything comes to a stop
+const dark = start({ sp: 1 }); run(dark, 5); dark.dev.pw = 0; run(dark, 20); w0 = dark.v.s.wheel; run(dark, 2); out.stopped = Math.abs(dark.v.s.wheel - w0);
+// the seal: the claws' points draw together, its light and its clue go out
+const tips = (v) => { const [g, B] = skins(v)[0], p = g.attributes.position, k = g.attributes.aK, low = {}; for (let i = 0; i < p.count; i++) { const b = Math.round(k.getX(i)); if (b >= 10 && b < 15 && (!low[b] || p.getY(i) < low[b].y)) low[b] = new THREE.Vector3().fromBufferAttribute(p, i); }
+  const mid = {}, at = {}; for (let i = 0; i < p.count; i++) { const b = Math.round(k.getX(i)); if (b >= 10 && b < 15) { W.fromBufferAttribute(p, i).applyMatrix4(B[b]); (at[b] || (at[b] = [])).push(Math.hypot(W.x - B_AXIS[0], W.z - B_AXIS[1])); } }
+  return Object.values(at).map((a) => Math.max(...a)).reduce((a, b) => a + b, 0) / 5; };
+const B_AXIS = [-1.14, -0.11];
+const seal = start({ sp: 0.8, seal: false }); let lamp = 0; run(seal, 8, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.open = tips(seal.v); out.lamp = lamp; out.core = seal.v.gdv.uI;
+seal.dev.st.seal = true; run(seal, 12); lamp = 0; run(seal, 5, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.shut = tips(seal.v); out.lamp1 = lamp; out.core1 = seal.v.gdv.uI;
+// the silk: nothing wound, half, full; its colour the look's
+const reach = (i, T) => { let r = 0; const p = T.pos, n = T.per * 3; const c = [0, 0, 0]; for (let k = 0; k < T.ring; k++) for (let j = 0; j < 3; j++) c[j] += p[i * n + k * 3 + j] / T.ring; for (let k = 0; k < T.ring; k++) r = Math.max(r, Math.hypot(p[i * n + k * 3] - c[0], p[i * n + k * 3 + 1] - c[1], p[i * n + k * 3 + 2] - c[2])); return r; };
+const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(11, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(11, silk.v.thread);
+out.green = silk.v.sheen.g > 3 * silk.v.sheen.r;
+console.log(JSON.stringify(out));
+"""
+
+
+def _moving(ctx):
+    d = ctx.node(MOVING, {"three": "file://" + os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "web", "lib", "three.module.min.js"))})
+    if d is None:
+        return
+    b = d["box"]
+    ctx.check(d["bones"] <= 24, "the moving pieces of a draw have 24 matrices at most (%d)" % d["bones"])
+    ctx.check(-1.5 <= b[0] and b[3] <= 1.5 and b[4] <= 3.95, "turning, the machine keeps to its three metres (%.2f .. %.2f, %.2f high)" % (b[0], b[3], b[4]))
+    ctx.check(d["body"] == 0 and d["front"] == 0, "nothing that moves passes where she stands, or through the cell before her (%d, %d points)" % (d["body"], d["front"]))
+    ctx.check(d["face"] >= 0.25, "nothing that moves comes near her face (%.2f m)" % d["face"])
+    ctx.check(abs(d["spin"] - DEV.SPIN_RAD) < 0.1 and abs(d["wheel"] * 16 / 3 - d["spin"]) < 0.1, "one chain: at the full draw the spindles turn as fast as the panel says, 16 turns to 3 of the wheel (%.2f, %.2f rad/s)" % (d["spin"], d["wheel"]))
+    ctx.check(d["stopped"] < 1e-3, "without power the wheel stands still (%.4f rad in 2 s)" % d["stopped"])
+    ctx.check(d["shut"] < d["open"] - 0.02, "sealed, the claws clench over the core (%.3f -> %.3f m from its middle)" % (d["open"], d["shut"]))
+    ctx.check(d["lamp"] > 0.5 and d["lamp1"] < 0.02 and d["core"] > 0.1 and d["core1"] < 0.01, "and its light and the clue's go out (%.2f -> %.2f, %.2f -> %.2f)" % (d["core"], d["core1"], d["lamp"], d["lamp1"]))
+    ctx.check(d["thick"] > 1.8 * d["thin"] and d["green"], "the silk on the live spindles grows with what is wound, in the silk's own colour (%.0f -> %.0f mm)" % (d["thin"] * 1000, d["thick"] * 1000))
+
+
 def checks(ctx):
-    for part in (_draw, _far, _far_loss, _over, _dry, _failing, _load, _lines, _notices, _slack, _ways, _care, _sabotage, _stops, _model):
+    for part in (_draw, _far, _far_loss, _over, _dry, _failing, _load, _lines, _notices, _slack, _ways, _care, _sabotage, _stops, _model, _moving):
         part(ctx)
     return ctx.results

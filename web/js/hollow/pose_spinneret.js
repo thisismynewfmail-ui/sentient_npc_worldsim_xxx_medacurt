@@ -6,7 +6,7 @@ import { c01, stand, flinch, kickEnv, registerPose, TAU } from './poses.js';
 
 // the knob her right hand closes on, in the device's frame (her left hand's is mirrored): kind_spinneret.js draws the
 // spars from these numbers. `drop`: how far the spars sink when they are lowered (st.rest, eased by the model: hx `sd`)
-export const GRIP = Object.freeze({ x: 0.42, y: 0.98, z: -0.17, drop: 0.18 });
+export const GRIP = Object.freeze({ x: 0.48, y: 0.98, z: -0.17, drop: 0.18 });
 
 // a hand on a point, in closed form for person.js's arm (the art pass's reach): HAND[0..2] the point for the grip, metres;
 // HAND[3] how far the elbow stands out; HAND[4] the miss. Numbers in and out of an array: nothing is made per frame
@@ -57,7 +57,7 @@ registerPose('spinneret', {
     p.chestY = 0.16 * C.sg * Math.sin(C.t * 2.3 + C.ph);
     p.headX = (p.headX || 0) + 0.14 * C.sa;
     // she watches what is being wound: up and to her left, to the comb, and back
-    if (h.m === 'watch') { p.headY = (p.headY || 0) + 0.42 + 0.14 * Math.sin(w * 0.11 + C.ph); p.headX -= 0.2; }
+    if (h.m === 'watch') { p.headY = (p.headY || 0) + 0.42 + 0.14 * Math.sin(w * 0.11 + C.ph); p.headX -= 0.1; }
     else if (C.md.talk) p.headY = (p.headY || 0) + 0.34 * C.side;
     else p.headY = (p.headY || 0) + 0.12 * Math.sin(w * 0.06 + C.ph);
     // the hands on the knobs: she works them open and shut (nothing else keeps the cold out), more slowly when worn;
@@ -66,10 +66,10 @@ registerPose('spinneret', {
     const pl = Math.sin(C.t * 1.9 + C.ph), pr = Math.sin(C.t * 1.7 + C.ph + 2.2);
     const y = GRIP.y - GRIP.drop * sd + 0.02;
     let off = pl > 0 ? C.sg * pl : 0;
-    HAND[0] = -GRIP.x; HAND[1] = y + lift + 0.07 * off; HAND[2] = GRIP.z + 0.05 * off; HAND[3] = 0.16;
+    HAND[0] = -GRIP.x; HAND[1] = y + lift + 0.07 * off; HAND[2] = GRIP.z - 0.01 * off; HAND[3] = 0.16;
     reach(p, o, C, -1);
     off = pr > 0 ? C.sg * pr : 0;
-    HAND[0] = GRIP.x; HAND[1] = y + lift + 0.07 * off; HAND[2] = GRIP.z + 0.05 * off;
+    HAND[0] = GRIP.x; HAND[1] = y + lift + 0.07 * off; HAND[2] = GRIP.z - 0.01 * off;
     reach(p, o, C, 1);
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
