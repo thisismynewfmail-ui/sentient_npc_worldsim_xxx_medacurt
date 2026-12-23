@@ -61,6 +61,7 @@ COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow
 from . import background as BG
 from ..persist import writer
 from ..core import pools
+from .entities import belt_at
 from ..core import errors
 
 
@@ -1312,7 +1313,7 @@ class NPCManager:
             return
         if n.body.unconscious:
             n.anim = "unconscious"
-            n.vel[0] = n.vel[2] = 0.0
+            n.vel[0], _y, n.vel[2] = self._carried_along(n)
             p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             n.pos, n.vel, n.on_ground = p, v, og
             if not n.sleeping:
@@ -1328,7 +1329,7 @@ class NPCManager:
             # knocked down (a leg shot out, the current through them, a blow): on the ground for a few seconds, then up
             if now < float(kd):
                 n.anim = "knockdown"
-                n.vel[0] = n.vel[2] = 0.0
+                n.vel[0], _y, n.vel[2] = self._carried_along(n)
                 p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
                 n.pos, n.vel, n.on_ground = p, v, og
                 STRUCK.settle(self, n, dt, now)
@@ -3205,7 +3206,7 @@ class NPCManager:
         if self.is_night():
             return True
         sch = self._sched_now(n, sch)
-        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= self.s.life.sched_of(n)["bed"])
+        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= self._sched_of(n)["bed"])
 
     def dress_time(self, n, sch=None):
         """Whether someone up and about should be in day clothes (get_dressed, outfit_mismatch): in their own day, or in
@@ -3217,7 +3218,11 @@ class NPCManager:
             return not self.is_night()
         if not sch.get("night"):
             return True
-        return sch.get("h", 0.0) < self.s.life.sched_of(n)["bed"] and not self.is_night()
+        return sch.get("h", 0.0) < self._sched_of(n)["bed"] and not self.is_night()
+
+    def _sched_of(self, n):
+        life = getattr(self.s, "life", None)               # (a session made for one thing only has no town life)
+        return life.sched_of(n) if life is not None else n.sched
 
     def get_dressed(self, n, sch=None):
         """Up for the day and still in their nightwear (Sleep ends with this): into the day's clothes, right there by the
@@ -5951,6 +5956,11 @@ class NPCManager:
         H = getattr(self.s, "hollow", None)
         return H.minor_refused(n, goal) if H is not None and getattr(H, "hives", None) else False
 
+    def _carried_along(self, n):
+        """Somebody who has gone down on a running conveyor goes where it goes (sim/entities.py belt_at)."""
+        way = belt_at(self.s.world, *n.pos)
+        return (way[0], 0.0, way[1]) if way is not None else (0.0, 0.0, 0.0)
+
     YOUNG_JUMP = 2.0         # (m in one tick) someone under 18 who moved farther was set down, not walking (_minors_out)
 
     def _minors_out(self, p=None):
@@ -5997,8 +6007,23 @@ class NPCManager:
             n.sleeping = False
             n.sitting = None
             self.teleport_near(n, spot)
+            if H.minor_out(n, True) is not None:
+                # (no footing found there - a cliff, land not in the world yet: she does not stay in there for that)
+                n.pos = [spot[0], self._land_y(spot[0], spot[2], spot[1]) + 0.02, spot[2]]
+                n.fall_start = None
             n.vel = [0.0, 0.0, 0.0]
             now_at[nid] = (n.pos[0], n.pos[2])
+
+    def _land_y(self, x, z, y):
+        """The height a body stands at on column (x, z): the world's own surface where it is loaded, else the map's."""
+        x, z = int(math.floor(x)), int(math.floor(z))
+        try:
+            top = self.s.world.surface_y(x, z)
+            if top not in (None, 255) and top > 1:
+                return float(top + 1)
+            return float(self.s.wm.column(x, z)[0]) + 1.0
+        except Exception:
+            return float(y)
 
     def teleport_near(self, n, pos, ground=False):
         """Put someone at the nearest place to stand by pos (out of sight: catching up).  ground: only on the ground
@@ -6009,8 +6034,9 @@ class NPCManager:
             alt = H.minor_place(n, pos)
             if alt is not None:
                 pos = alt
-        cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground)
-        if cell:
+        cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground) or \
+            nav.nearest_ground(self.s.world, pos[0], pos[2], y_ref=pos[1], radius=8)
+        if cell and (H is None or not getattr(H, "hives", None) or H.minor_place(n, [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]) is None):
             n.pos = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
 
     def add_money(self, nid, amount):
@@ -6381,7 +6407,7 @@ class NPCManager:
         if self.bg_pool is None:
             try:
                 ctx = multiprocessing.get_context("spawn")
-                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx)
+                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
                 self.bg_kind = "process"
             except Exception:
                 self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)

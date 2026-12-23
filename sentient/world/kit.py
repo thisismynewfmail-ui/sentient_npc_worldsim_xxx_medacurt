@@ -96,7 +96,9 @@ TRADES = ("loaf", "cleaver", "mug", "anvil", "saw", "scissors", "boot", "hat", "
           "bow", "sprout", "axe", "pick", "star", "crown", "note", "abc", "flower", "cup", "compass", "bowl", "joystick", "relic", "basket", "robot",
           "bed", "tooth", "eye", "skull", "wheel", "wool")
 BOOKS = ("novels", "ledgers", "atlas", "grimoire", "magazine", "manual", "poems", "letters")
-LOADS = ("none", "side_of_beef", "ham", "torso_plate", "android_arm", "android_leg", "head_cage", "engine_part", "net_sack", "lantern", "bell", "cable")
+LOADS = ("none", "side_of_beef", "ham", "torso_plate", "android_arm", "android_leg", "head_cage", "engine_part", "net_sack", "lantern", "bell", "cable", "shell")
+# what comes down a conveyor
+CARGO = ("none", "crates", "torsos", "heads", "limbs", "loaves", "bottles", "ore", "cloth", "hands", "tins", "meat", "books", "parcels")
 
 
 def variant(style, cls):
@@ -451,6 +453,28 @@ K("rail_corner", "Railing Corner", [(0, 0, 13, 16, 16, 16), (0, 0, 0, 3, 16, 13)
 
 SECOND = len(DEFS)              # (... then these, then blocks.py's steps of paving, then what follows)
 
+# ------------------------------------------------ the lines: what a works does to androids, and to whatever else comes down one
+LINE = dict(furniture="machine", use="switch", tags=("mechanical", "industrial"))
+GRIM = dict(furniture="machine", use="look", tags=("horror", "industrial"))
+_HIDE = dict(mat="cloth", tex="hollow_flesh", color=(190, 158, 134), tool="axe", hardness=0.8)
+pair("belt", "Conveyor", [(0, 0, 1, 16, 9, 15)], 0, conn="x", vt="cargo", value=24, **LINE, **_MET)
+pair("hook_line", "Hook Line", (), 0, mount="ceiling", conn="x", vt="load", value=26, **LINE, **_MET)
+pair("dissector", "Dissecting Engine", (), 7, mount="ceiling", value=90, furniture="machine", use="switch", tags=("horror", "industrial", "mechanical"), **_MET)
+pair("shredder", "Shredder", [(0, 0, 0, 16, 16, 16)], 0, conn="x", value=60, furniture="machine", use="switch", tags=("horror", "industrial", "danger"), **_MET)
+pair("nerve_loom", "Nerve Loom", [(0, 0, 4, 16, 28, 12)], 4, tall=1, value=80, furniture="machine", use="switch", tags=("horror", "industrial", "mechanical"), **_MET)
+pair("turntable", "Show Turntable", [(1, 0, 1, 15, 32, 15)], 11, tall=1, value=90, furniture="machine", use="switch", tags=("shop", "horror", "modern"), **_MET)
+K("shell_frame", "Shell in its Frame", [(1, 0, 3, 15, 32, 14)], light=4, tall=1, value=70, **GRIM, **_MET)
+K("opened_shell", "Opened Shell", [(0, 0, 2, 16, 14, 14)], light=3, conn="x", value=60, **GRIM, **_MET)
+K("face_wall", "Wall of Faces", mount="wall", light=2, conn="xy", value=40, **GRIM, **_MET)
+K("mouth_wall", "Speech Rack", mount="wall", light=2, conn="xy", value=36, **GRIM, **_MET)
+K("hide_rack", "Stretched Hide", [(1, 0, 6, 15, 30, 10)], tall=1, value=24, **GRIM, **_HIDE)
+K("pump_heart", "Pump", [(2, 0, 2, 14, 28, 14)], light=5, tall=1, value=60, **GRIM, **_MET)
+K("cable_mass", "Hanging Cables", mount="ceiling", conn="xz", value=6, tags=("horror", "industrial"), **_MET)
+K("floor_drain", "Drain", [(0, 0, 0, 16, 1, 16)], walk=True, conn="xz", value=4, use="look", tags=("horror", "industrial"), **_MET)
+K("tally_board", "Tally", mount="wall", light=3, use="tally", value=16, tags=("industrial", "horror"), **_MET)
+K("hand_crate", "Crate of Hands", [(1, 0, 1, 15, 11, 15)], container=9, furniture="storage", use="rummage", value=16, tags=("horror", "industrial"), **_WOOD)
+K("eye_tray", "Tray of Eyes", mount="top", use="look", value=18, tags=("horror", "industrial", "decor"), **_MET)
+
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
 # room is on.  A wall is three blocks high, so a finish has three parts - its foot (wainscot, dado, skirting), its middle and its
@@ -489,7 +513,7 @@ def kit_boxes(d, meta_):
 
 
 VARIANTS = {"mat": len(MATS), "color": len(DYES), "food": len(FOODS), "drink": len(DRINKS), "goods": len(GOODS), "pic": len(PICS), "trade": len(TRADES),
-            "book": len(BOOKS), "load": len(LOADS), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5}
+            "book": len(BOOKS), "load": len(LOADS), "cargo": len(CARGO), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5}
 
 
 def _t(s):
@@ -521,6 +545,8 @@ def label_of(kind, v):
         return _t(BOOKS[v]) if v < len(BOOKS) else lab
     if vt == "letter":
         return "%s %s" % (lab, LETTERS[v]) if v < len(LETTERS) else lab
+    if vt == "cargo":
+        return lab if v == 0 or v >= len(CARGO) else "%s (%s)" % (lab, _t(CARGO[v]))
     if vt == "load":
         return lab if v == 0 or v >= len(LOADS) else "%s (%s)" % (lab, _t(LOADS[v]))
     return lab
@@ -538,4 +564,4 @@ def client_tables():
     """What the browser needs beyond each block's own record (served with the registry)."""
     return {"styles": STYLES, "classes": CLASS_LABEL, "style_labels": [STYLE_LABEL[s] for s in STYLES],
             "mats": [[m[0], m[1], m[2]] for m in MATS], "dyes": [[d[0], "#%02x%02x%02x" % d[1]] for d in DYES], "foods": FOODS, "drinks": DRINKS,
-            "goods": GOODS, "pics": PICS, "trades": TRADES, "books": BOOKS, "loads": LOADS, "letters": LETTERS, "finishes": FINISH_NAMES, "ceil0": CEIL0}
+            "goods": GOODS, "pics": PICS, "trades": TRADES, "books": BOOKS, "loads": LOADS, "cargo": CARGO, "letters": LETTERS, "finishes": FINISH_NAMES, "ceil0": CEIL0}

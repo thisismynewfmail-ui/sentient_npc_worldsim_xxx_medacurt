@@ -603,6 +603,28 @@ class Interact:
             inv.extend([None] * (B.CONTAINER[bid] - len(inv)))
         return tile
 
+    def belt_into(self, cell, item):
+        """Something carried up against a container by a conveyor goes into it (sim/entities.py).  False: it is full."""
+        tile = self._container(*cell)
+        if tile is None:
+            return False
+        inv = tile["inv"]
+        for s in inv:
+            if s and same_kind(s, item) and s["n"] + item["n"] <= I.stack_size(s["k"]):
+                s["n"] += item["n"]
+                break
+        else:
+            free = next((i for i, s in enumerate(inv) if s is None), None)
+            if free is None:
+                return False
+            inv[free] = item
+        self.s.world.set_tile(*cell, tile)
+        p = self.s.player
+        if p.open and p.open.get("kind") == "container" and list(p.open["pos"]) == list(cell):
+            for conn in list(self.s.app.clients):
+                self._send_container(conn)
+        return True
+
     def open_container(self, conn, x, y, z, bid):
         p = self.s.player
         tile = self._container(x, y, z, bid)

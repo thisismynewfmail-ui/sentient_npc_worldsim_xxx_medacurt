@@ -188,6 +188,9 @@ class Place:
         if len(spots) > MAX_SPOTS:
             r = random.Random(hash64(self.key, "spots"))
             spots = r.sample(spots, MAX_SPOTS)
+        rooms = (self.e or {}).get("rooms") or ()
+        if rooms:                                                     # (not the dark under the roof: nobody gets in there)
+            floors = [c for c in floors if any(r["x0"] <= c[0] <= r["x1"] and r["z0"] <= c[2] <= r["z1"] and 0 <= c[1] - r["y"] <= 1 for r in rooms)]
         if len(floors) > 36:
             floors = random.Random(hash64(self.key, "floor")).sample(floors, 36)
         spots += [{"id": "floor:%d,%d,%d" % c, "k": "floor", "p": c, "n": "floor", "l": "floor", "s": c} for c in floors]

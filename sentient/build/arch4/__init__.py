@@ -28,7 +28,7 @@ def build_structure(spec):
     bp = _build(spec)
     clip = spec.get("clip")
     if clip:                                      # (a hall squeezed into a row: its eaves stop at the next house's wall)
-        for c in [c for c in bp.blocks if c[0] < 0 and 3 in clip or c[0] >= bp.w and 1 in clip]:
+        for c in [c for c in bp.blocks if c[0] < 0 and 3 in clip or c[0] >= bp.w and 1 in clip or c[2] >= bp.d and 2 in clip]:
             del bp.blocks[c]
     return bp
 

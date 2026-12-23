@@ -20,6 +20,7 @@ import random
 from collections import deque
 
 from ..core.noise import Perlin
+from ..core.pools import watch_parent
 from ..core.rng import hash64, smoothstep, clamp, seg_dist
 from .worldmap import WorldMap, H, SEA, WATER, LATTICE, BIOMES, BIOME_ID
 
@@ -646,7 +647,7 @@ class WorldMap2(WorldMap):
             ctx = multiprocessing.get_context("spawn")
             out = [None] * G
             done = 0
-            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx) as ex:
+            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx, initializer=watch_parent) as ex:
                 futs = [ex.submit(self._rows_fn, self.seed, self.size, self.opts, gz0, min(G, gz0 + band)) for gz0 in range(0, G, band)]
                 for fu in cf.as_completed(futs):
                     gz0, rows = fu.result()

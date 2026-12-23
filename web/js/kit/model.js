@@ -16,6 +16,12 @@ export const ANIM = {
   none: 0, spinX: 1, spinXr: 2, spinXfast: 3, spinY: 4, spinYr: 5, spinYfast: 6, spinZ: 7, spinZr: 8, spinZfast: 9,
   swingX: 10, swingZ: 11, pistonY: 12, pistonYb: 13, pistonX: 14, pistonZ: 15, breathe: 16, float: 17, shiver: 18, sweepY: 19,
   armX: 20, armZ: 21, press: 22, waveX: 23, waveZ: 24, beat: 25, drift: 26, rockX: 27, rockZ: 28, tick: 29, flicker: 30, bubble: 31, tickX: 32,
+  // carried along a belt, a block at a time: whole, coming out of something, going into something; and the belt itself, a
+  // quarter of a block at a time.  Facing +x; the same three times over for +z, -x and -z (33..48)
+  convey: 33, conveyIn: 34, conveyOut: 35, crawl: 36,
+  watch: 49,                        // turns its front to whoever is looking (49..52: the side its front is on)
+  reachDown: 53, reachUp: 54,       // what hangs, what stands: leans toward whoever comes close
+  blink: 55, gulp: 56, jaw: 57,     // a lid; something going up a hose; a jaw working
 };
 const TURN_ANIM = (() => {
   const t = new Uint8Array(64);
@@ -309,7 +315,7 @@ function bakeModel(k, facing, mount) {
     out.e[i] = Math.round(Math.max(0, Math.min(1, q.e)) * 255); out.g[i] = Math.round(Math.max(0, Math.min(1, q.g)) * 100);
     out.blend[i] = q.blend; out.two[i] = q.two;
     if (q.far) (out.far || (out.far = new Uint8Array(n)))[i] = 1;           // (drawn only from afar, in place of what is seen through near)
-    out.anim[i] = f & 1 ? TURN_ANIM[q.anim] : q.anim;
+    out.anim[i] = q.anim >= 33 && q.anim <= 36 ? q.anim + f * 4 : q.anim === 49 ? 49 + f : f & 1 ? TURN_ANIM[q.anim] : q.anim;
     if (q.pivot) { const p = R(q.pivot); out.piv[i * 3] = p[0]; out.piv[i * 3 + 1] = p[1] + dy; out.piv[i * 3 + 2] = p[2]; }
     // a face lying in a side of the cell: hidden when that neighbour is solid
     let edge = -1;

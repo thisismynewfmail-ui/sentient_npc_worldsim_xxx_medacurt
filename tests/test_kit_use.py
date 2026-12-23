@@ -155,14 +155,60 @@ def main():
     got = list(r["out"].keys())[0] if isinstance(r.get("out"), dict) else (r["out"][0] if isinstance(r.get("out"), (list, tuple)) else r.get("out"))
     check(not any("stand at the" in str(m.get("text")) for m in sent), "and what one cooks there is cooked (%s)" % got)
 
+    # ---- a conveyor is one machine, and carries what lies on it
+    from sentient.ai import nav as NV
+    for dx in range(-3, 4):
+        for dz in range(-3, 4):
+            for dy in range(0, 4):
+                w.set(x + dx, y + dy, z + dz, 0, 0)
+    cargo = K.CARGO.index("torsos")
+    for dx in range(-3, 2):
+        w.set(x + dx, y, z, KID["belt"], K.meta(0, cargo))
+    w.set(x + 2, y, z, B.bid("chest"), 0)
+    w.set_tile(x + 2, y, z, {"type": "chest", "inv": [None] * 27, "owner": p.id})
+    p.pos = [x + 0.5, float(y), z - 1.4]
+    e_ = s.entities.drop(I.make("bread", 2), (x - 2.5, y + 1.0, z + 0.5), (0.0, 0.0, 0.0), None, 999.0)
+    ticks(s, 40)
+    mid = list(e_.pos)
+    ticks(s, 220)
+    inside = [q for q in (w.get_tile(x + 2, y, z) or {}).get("inv", ()) if q]
+    check(mid[0] > x - 2.4 and e_.id not in s.entities.items and inside and inside[0]["k"] == "bread" and inside[0]["n"] == 2,
+          "a belt carries what is put on it along (%.1f after two seconds) and into the chest at its end (%s)" % (mid[0] - x + 2.5, [q["k"] for q in inside]))
+    w.set(x + 2, y, z, KID["shredder"], K.meta(0, 0))
+    e_ = s.entities.drop(I.make("bread", 4), (x + 0.2, y + 1.0, z + 0.5), (0.0, 0.0, 0.0), None, 999.0)
+    ticks(s, 200)
+    check(e_.id not in s.entities.items and any(q.item["k"] == "scrap_metal" for q in s.entities.items.values()), "... and a shredder makes scrap of it")
+    w.set(x + 2, y, z, KID["reclaimer"], K.meta(0, 0))
+    e_ = s.entities.drop(I.make("bread", 4), (x + 0.2, y + 1.0, z + 0.5), (0.0, 0.0, 0.0), None, 999.0)
+    ticks(s, 200)
+    check(e_.id not in s.entities.items, "... and a furnace burns it")
+    ws.out.clear() if hasattr(ws, "out") else None
+    it.use_block(conn, {"x": x, "y": y, "z": z})
+    check([w.get(x + dx, y, z) for dx in range(-3, 2)] == [KID["belt_off"]] * 5, "switched off at one place it stops along its whole length")
+    e_ = s.entities.drop(I.make("bread", 1), (x - 0.5, y + 1.0, z + 0.5), (0.0, 0.0, 0.0), None, 999.0)
+    ticks(s, 60)
+    check(abs(e_.pos[0] - (x - 0.5)) < 0.2, "and carries nothing any more")
+    it.use_block(conn, {"x": x - 1, "y": y, "z": z})
+    check(all(w.get(x + dx, y, z) == KID["belt"] for dx in range(-3, 2)), "and starts again")
+    n_ = next((q for q in s.npcs.active.values() if q.alive and q.age >= 18), None)
+    if n_ is not None:
+        n_.pos = [x - 1.5, y + 0.5725, z + 0.5]
+        n_.d["kd"] = s.npcs.now() + 30.0
+        x0 = n_.pos[0]
+        ticks(s, 40)
+        check(n_.pos[0] - x0 > 0.5, "somebody lying on it goes where it goes (%.2f in two seconds)" % (n_.pos[0] - x0))
+        n_.d.pop("kd", None)
+
     # ---- somebody else's
     p.home = None
     p.pos = list(home)
     for _ in range(12):
         ticks(s, 20)
-        if any(n.alive and n.age >= 16 and (n.d.get("home") or {}).get("key") in s.townreg.by_key for n in s.npcs.active.values()):
+        if any(n.alive and n.age >= 16 and (n.d.get("home") or {}).get("key") in s.townreg.by_key and not s.townreg.by_key[n.d["home"]["key"]].get("store")
+               for n in s.npcs.active.values()):
             break
-    who = next((n for n in s.npcs.active.values() if n.alive and n.age >= 16 and (n.d.get("home") or {}).get("key") in s.townreg.by_key), None)
+    who = next((n for n in s.npcs.active.values() if n.alive and n.age >= 16 and (n.d.get("home") or {}).get("key") in s.townreg.by_key
+                and not s.townreg.by_key[n.d["home"]["key"]].get("store")), None)              # (over a shop the price is left: no theft)
     if check(who is not None, "somebody has a home near by"):
         e = s.townreg.by_key[who.d["home"]["key"]]
         tab = next((a for a in e["anchors"] if a["k"] == "table"), None) or next(a for a in e["anchors"] if a.get("s"))

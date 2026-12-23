@@ -772,6 +772,8 @@ class HollowManager:
                 "missions": [], "dead": False, "a": {}}
         if gen >= 2:
             hive["gen"] = gen
+            if int(getattr(s.wm, "worldgen", 0) or 0) >= 4:
+                hive["apron"] = 1                           # (the land round it graded: stamp.py)
         return hive
 
     def _make_record(self, hive, plan, gen=1):
@@ -2287,7 +2289,7 @@ class HollowManager:
                 old = cur.get(key)
                 ce = ChunkWrites(hid, old.box if old is not None else box)
                 if old is not None:
-                    for f in ("cols", "cells", "tiles", "blight", "displays", "runs"):
+                    for f in ("cols", "cells", "tiles", "blight", "displays", "runs", "apron"):
                         setattr(ce, f, list(getattr(old, f)))
                 changed[key] = ce
             idx = (((x & 15) << 4) | (z & 15)) * CHUNK_H + y

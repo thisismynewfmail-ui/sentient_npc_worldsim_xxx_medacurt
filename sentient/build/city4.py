@@ -1413,6 +1413,25 @@ class TownPlanner4(TownPlanner3):
                     sp = pl["spec"]
                     sp["party"] = sorted(set(sp.get("party") or ()) | {side_of(pl["rot"], side)})
 
+        # a slit of a block or two between them: the sills and eaves of one have it
+        L = [p for p in self.plots if p.get("spec")]
+        L.sort(key=lambda p: p["x0"])
+        for i, pl in enumerate(L):
+            for o in L[i + 1:]:
+                if o["x0"] > pl["x1"] + 3:
+                    break
+                if o["x0"] >= pl["x1"] + 2 and o["z0"] <= pl["z1"] + 1 and pl["z0"] <= o["z1"] + 1:
+                    q, side, r, back = o, W_, pl, E_
+                elif o["x0"] <= pl["x1"] + 1 and (2 <= o["z0"] - pl["z1"] <= 3 or 2 <= pl["z0"] - o["z1"] <= 3):
+                    q, side, r, back = (o, N_, pl, S_) if o["z0"] > pl["z1"] else (pl, N_, o, S_)
+                else:
+                    continue
+                if side_of(q["rot"], side) == 0:                     # (never a front: its steps are out there)
+                    q, side = r, back
+                sp = q["spec"]
+                if sp.get("kind") != "plaza":
+                    sp["clip"] = sorted(set(sp.get("clip") or ()) | {side_of(q["rot"], side)})
+
     # ================================================================== how streets look
     def _dress_streets(self):
         """Pavements along the fronts, kerbs, lines down the avenues, crossings."""

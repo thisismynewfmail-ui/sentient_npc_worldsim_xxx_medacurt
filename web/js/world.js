@@ -82,7 +82,7 @@ ${ANIM_GLSL}
 void main() {
   vec3 p = position, n = aNor.xyz / 127.0;
   vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
-  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind);
+  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind, cameraPosition - modelMatrix[3].xyz);
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorld = wp.xyz;
   vec4 mv = viewMatrix * wp;
@@ -90,7 +90,7 @@ void main() {
   vDist = length(mv.xyz);
   vUv = vec3(aUv / 4096.0, aLayer);
   vTint = aTint / 255.0;
-  if (aAnim.x > 39.5) {          // a window from afar: lit behind by night, some of them, fewer as the night goes on
+  if (aAnim.x > 89.5) {          // a window from afar: lit behind by night, some of them, fewer as the night goes on
     float r = fract(sin(dot(floor(cell / vec3(2.0, 1.0, 2.0)), vec3(27.17, 91.7, 53.3))) * 9137.31);
     if (r < uWindowLit) vTint = vec4(mix(vec3(1.0, 0.72, 0.36), vec3(0.95, 0.85, 0.66), fract(r * 37.0)) * 1.5, 0.92);
   }

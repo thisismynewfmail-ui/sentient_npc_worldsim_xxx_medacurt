@@ -54,6 +54,8 @@ _CTX = None
 
 def worker_init(seed, wm_features, towns):
     global _CTX
+    from ..core.pools import watch_parent
+    watch_parent()
     _CTX = make_context(seed, wm_features, towns)
 
 

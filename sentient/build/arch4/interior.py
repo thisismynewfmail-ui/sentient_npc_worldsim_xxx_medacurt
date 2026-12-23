@@ -10,7 +10,7 @@ import random
 
 from ...world import blocks as B, kit as K
 from ..blueprint import PH_FURNISH
-from . import language as L
+from . import language as L, works
 
 b = B.bid
 N_, E_, S_, W_ = 0, 1, 2, 3
@@ -22,7 +22,8 @@ FOOD = {f[0]: i for i, f in enumerate(K.FOODS)}
 DRINK = {f[0]: i for i, f in enumerate(K.DRINKS)}
 GOOD = {g: i for i, g in enumerate(K.GOODS)}
 WET = ("kitchen", "bath", "baths", "kitchen_pro", "surgery", "ward", "lab", "konbini")
-RAW = ("barn", "warehouse", "loading", "machine_hall", "cells", "storage", "vault", "engine_bay", "android_works", "android_yard", "greenhouse", "house_vats")
+RAW = ("barn", "warehouse", "loading", "machine_hall", "cells", "storage", "vault", "engine_bay", "android_works", "android_yard", "android_intake", "greenhouse", "house_vats", "house_intake",
+       "house_hall", "house_records")
 EAT = ("taproom", "restaurant", "cafe", "noodle", "dining", "living", "hall", "cottage", "unit", "lounge", "banquet", "kitchen")
 
 
@@ -421,6 +422,7 @@ def _dress_room(eng, rng, k, y, plan, name, cells):
           "pantry": _store, "vault": _store, "guardroom": _guard, "briefing": _guard, "armory": _guard, "barracks": _guard, "cells": _guard, "ward": _medical, "surgery": _medical, "lab": _medical,
           "nave": _temple, "chapel": _temple, "lobby": _lobby, "waiting": _lobby, "atrium": _lobby, "platform": _lobby, "gallery": _gallery, "arcade": _arcade, "gym": _guard, "server": _works,
           "control": _works, "throne": _hall, "ballroom": _hall, "chamber": _hall, "courtroom": _hall, "banking": _lobby, "trading": _lobby, "guild": _hall}.get(name)
+    fn = works.ROOMS.get(name) or fn
     if fn:
         fn(r, t, st, modern)
     _lights(r, t, st)

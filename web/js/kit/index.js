@@ -4,6 +4,7 @@ import './home.js';
 import './rooms.js';
 import './town.js';
 import './works.js';
+import './lines.js';
 import './arch.js';
 import './old.js';
 export * from './model.js';

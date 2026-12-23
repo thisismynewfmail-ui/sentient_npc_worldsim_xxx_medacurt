@@ -17,12 +17,13 @@ out vec3 vUv;
 in vec4 aAnim;
 uniform float uTime;
 uniform float uWind;
+uniform vec3 uEye;                 // (whoever is looking: a watching eye casts the shadow it is seen to have)
 ${ANIM_GLSL}
 void main() {
   vUv = vec3(aUv / 4096.0, aLayer);
   vec3 p = position, n = vec3(0.0, 1.0, 0.0);
   vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
-  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind);
+  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind, uEye - modelMatrix[3].xyz);
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
 }
 #else
@@ -49,9 +50,10 @@ export class SunShadows {
     depth.type = THREE.UnsignedIntType;
     depth.minFilter = depth.magFilter = THREE.NearestFilter;
     this.rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true, depthTexture: depth, type: THREE.UnsignedByteType });
+    this.uEye = { value: new THREE.Vector3() };
     this.cam = new THREE.OrthographicCamera(-EXTENT, EXTENT, EXTENT, -EXTENT, 1, 700);
     const sh = game.world.materials.shared, mk = (kit) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-      defines: kit ? { KIT: 1 } : {}, uniforms: { uAtlas: sh.uAtlas, uTime: sh.uTime, uWind: sh.uWind } });
+      defines: kit ? { KIT: 1 } : {}, uniforms: { uAtlas: sh.uAtlas, uTime: sh.uTime, uWind: sh.uWind, uEye: this.uEye } });
     this.mat = mk(false);
     this.kitMat = mk(true);
     this.scene = new THREE.Scene();
@@ -104,6 +106,7 @@ export class SunShadows {
     if (this.t > 0 && !moved) return true;
     this.t = 0.3;
     this.last.copy(at);
+    if (this.game.camera) this.uEye.value.copy(this.game.camera.position);
     this.lastSun.copy(sunDir);
     this._sync();
     // the light camera looks along the sun at the player, moved in whole texels so the shadows stay put

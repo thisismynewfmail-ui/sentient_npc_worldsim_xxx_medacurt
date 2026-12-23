@@ -52,6 +52,14 @@ LOOK = {
     "instrument_tray": ("Laid out by size. The last place is empty.",),
     "light_box": ("A negative of somebody's inside. There is more metal than there should be.",),
     "watcher": ("It finds your face, loses it, finds it again.", "It has been polished where people touch it for luck."),
+    "shell_frame": ("Its chest is open and the light in it is going faster than it was.", "The tag on the wrist says FINISHED. Somebody has crossed that out.", "The head comes round. The rest of it is not connected."),
+    "opened_shell": ("The face lies beside it, turned to the wall. It asked for that.", "Everything still works. That is what they are measuring.", "The hand over the edge closes on your sleeve, and is sorry, and lets go."),
+    "face_wall": ("They are filed by how trusting they look.", "You move to the left. So do they.", "One peg is empty, and has your height pencilled beside it."),
+    "mouth_wall": ("\"I AM VERY HAPPY TO BE HERE,\" they say, not quite together.", "\"PLEASE. THANK YOU. PLEASE. THANK YOU.\" One of them is only saying the first.", "A row of jaws, practising your language. The last one has stopped, and is listening."),
+    "hide_rack": ("Sheet 40, face and arms in one. The knees are done separately.", "It has pores. Somebody was proud of those.", "It is still a little warm along the top edge."),
+    "pump_heart": ("It keeps the whole building going. You can feel it through your shoes.", "On the dial: BEATS SINCE LAST STOPPED. It runs to eleven figures."),
+    "floor_drain": ("It goes down a long way, and something at the bottom is moving it along.", "A small brass screw, a tooth of some kind of plastic, a button."),
+    "eye_tray": ("Sorted by colour. They settle on you one after another.", "You pick one up. It looks past you, at the door."),
 }
 GAUGES = ("PRESSURE 11.2  FEED 0.4  LOAD 86%", "SHAFT 3 SEIZED - 214 DAYS", "INTAKE: 41 UNITS  RECLAIMED: 38  REMAINDER: 3", "TEMP NORMAL. TEMP NORMAL. TEMP", "CYCLE 88 206  NEXT SERVICE: OVERDUE",
           "YIELD THIS SHIFT: 0.71 PER UNIT")
@@ -61,6 +69,9 @@ GLOBE = ("%d settlements are pricked into it with a pin, and one that has been s
 SMELL = ("They smell of rain and somebody else's garden.", "Sweet, and a little like iron.", "The petals come away on your fingers.")
 FISH = ("They come to the glass, and then, as if it had been agreed, turn away together.", "One of them has a serial number.", "The pump ticks. They have learned to breathe with it.")
 BIRD = ("It says a name. Not yours.", "It puts its head on one side and does the sound of a door closing.", "It sings three notes, waits for the fourth, and looks at you.")
+
+
+LINES = ("belt", "hook_line", "shredder", "dissector", "nerve_loom", "turntable")
 
 
 class KitUse:
@@ -403,7 +414,9 @@ class KitUse:
                 c.w.set(c.x, y, c.z, KID[pair], c.w.get_meta(c.x, y, c.z), ("player", c.p.id))
                 y += step
         base = pair.replace("_off", "")
-        loud = 0.7 if base in ("gear_train", "beam_engine", "vent_fan", "work_arm", "stamping_press", "reclaimer") else 0.4 if base in ("washer", "music_player", "viewer") else 0.12
+        if base in LINES:
+            self._line(c, pair, on, base)
+        loud = 0.7 if base in LINES or base in ("gear_train", "beam_engine", "vent_fan", "work_arm", "stamping_press", "reclaimer") else 0.4 if base in ("washer", "music_player", "viewer") else 0.12
         self.noise(c, loud, "machine" if loud > 0.5 else "click")
         if base == "viewer" and on:
             self.say(c, "On the glass: %s." % self.pick(c, PROGRAMMES, int(self.s.clock.t // 120)))
@@ -416,6 +429,69 @@ class KitUse:
         elif base in ("reclaimer", "stamping_press", "work_arm") and on:
             self.say(c, self.pick(c, ("It wakes with its arms already moving.", "Somewhere under the floor a belt takes up the slack.", "It waits a moment, for something to be put in it."), base))
 
+    def _line(self, c, pair, on, base):
+        """A belt, a hook line, a row of shredders is one machine: all of it starts, or stops, with the piece that was switched."""
+        turn = c.w.get_meta(c.x, c.y, c.z) & 3
+        dx, dz = (1, 0) if turn in (0, 2) else (0, 1)
+        n = 1
+        for q in (1, -1):
+            for k in range(1, 64):
+                p = (c.x + dx * k * q, c.y, c.z + dz * k * q)
+                if c.w.get(*p) != c.bid:
+                    break
+                c.w.set(*p, KID[pair], c.w.get_meta(*p), ("player", c.p.id))
+                n += 1
+        if base in ("belt", "hook_line"):
+            what = K.CARGO[c.v] if base == "belt" and c.v < len(K.CARGO) else K.LOADS[c.v] if c.v < len(K.LOADS) else "none"
+            grim = what in ("torsos", "heads", "limbs", "hands", "shell", "torso_plate", "android_arm", "android_leg", "head_cage")
+            if on:
+                self.say(c, "It takes up the slack, link by link, and goes on from where it was." if n > 1 else "It runs, and has nothing to run to.")
+            elif grim:
+                self.say(c, self.pick(c, ("The line stops. In the quiet you can hear how many of them were humming.", "It stops with a jerk, and they all nod.", "It stops. Farther down, one of them sits up to see why.")))
+            else:
+                self.say(c, "The line runs down and stops.")
+        elif base == "shredder":
+            self.say(c, "The drums find each other, and bite." if on else "It lets go of what it had. Most of it.")
+        elif base == "dissector":
+            self.say(c, "The light comes on first, so that you can see." if on else "It folds itself up against the ceiling, an arm at a time, wiping each.")
+        elif base == "nerve_loom":
+            self.say(c, "A thread goes across, and something in the frame flinches." if on else "The shuttle stops halfway. The head over it goes on counting.")
+        elif base == "turntable":
+            self.say(c, "The body begins to turn. The head goes on looking at you." if on else "It stops with its back to you, and its face not.")
+
+    def v_tally(self, c):
+        """The board says what is really there: who is on the racks, and whose day comes first."""
+        life = getattr(self.s, "androids", None)
+        works = getattr(life, "works", None)
+        e = None
+        for q in (self.s.townreg.buildings.get(t["id"], ()) for t in self.s.towns if abs(t["x"] - c.x) < 420 and abs(t["z"] - c.z) < 420):
+            e = next((b for b in q if b["x0"] - 1 <= c.x <= b["x1"] + 1 and b["z0"] - 1 <= c.z <= b["z1"] + 1), None)
+            if e is not None:
+                break
+        out = []
+        if e is not None and works is not None and e.get("store") in ("android_factory", "android_recycler"):
+            try:
+                heads = works.racked(e["key"]) if e["store"] == "android_recycler" else []
+                limbs = works.yard(e["key"])
+            except Exception:
+                heads, limbs = [], []
+            by = {}
+            for r in limbs:
+                by[r["slot"]] = by.get(r["slot"], 0) + 1
+            out.append("IN: %d.  OUT: %d.  REMAINDER: %d." % (len(heads) + sum(by.values()) // 5 + 3, sum(by.values()) // 5, len(heads) + 3))
+            if by:
+                out.append("PARTS TO HAND: " + ", ".join("%s %d" % (k.replace("_", " "), v) for k, v in sorted(by.items(), key=lambda kv: -kv[1])[:5]))
+            for h in sorted(heads, key=lambda r: r["days"])[:6]:
+                out.append("%s, %s, made %s: %s" % (h["name"], h["label"].lower(), h["made"], "TODAY" if h["days"] < 1 else "%d day%s" % (round(h["days"]), "" if round(h["days"]) == 1 else "s")))
+            if heads:
+                out.append("(they can read it from where they are)")
+        if not out:
+            day = int(self.s.clock.t // DAY)
+            r = random.Random(hash64(self.s.seed, "tally", c.x, c.z, day))
+            n = r.randint(38, 240)
+            out = ["THIS SHIFT: %d" % n, "LAST SHIFT: %d" % (n + r.randint(-20, 30)), "DAYS SINCE THE LAST ONE: %d" % (day % 9), "Somebody has rubbed out the last figure and put it back lower."]
+        self.read(c, "Tally", "\n".join(out))
+
     def v_valve(self, c):
         """A main valve: every machine in the room starts, or stops."""
         n, want = 0, None
@@ -425,7 +501,7 @@ class KitUse:
                     q = (c.x + dx, c.y + dy, c.z + dz)
                     b = c.w.get(*q)
                     kd = B.BLOCKS[b].get("kit") if b else None
-                    if not kd or kd.replace("_off", "") not in ("gear_train", "beam_engine", "vent_fan", "work_arm", "stamping_press", "reclaimer", "nerve_coil"):
+                    if not kd or kd.replace("_off", "") not in ("gear_train", "beam_engine", "vent_fan", "work_arm", "stamping_press", "reclaimer", "nerve_coil") + LINES:
                         continue
                     pair = K.BY_KIND[kd]["pair"]
                     if want is None:

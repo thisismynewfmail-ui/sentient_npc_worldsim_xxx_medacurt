@@ -352,6 +352,11 @@ def server_part(seed, data):
                         return best
         return best
     g = free_spot()
+    if g is None:                                                  # (rolling ground: a stage is levelled for them)
+        from sentient.ai import nav as _nav
+        from test_captivity import flat_spot
+        q = flat_spot(w, B, _nav, p.pos[0] + 8, p.pos[2], 9)
+        g = (q[0] + 4, q[1], q[2] + 3) if q else None
     check(g is not None, "a free patch of ground for the player's signs at %s" % (g,))
     if g is None:
         return out, app

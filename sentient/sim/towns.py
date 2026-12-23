@@ -21,6 +21,7 @@ import threading
 import time
 from collections import deque
 
+from ..core import pools
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..build.city_engine import plan_town, plot_blueprint, STORES, TownPlanner
@@ -180,7 +181,7 @@ class TownRegistry:
         try:
             ctx = multiprocessing.get_context("spawn")
             n = max(1, min(4, (os.cpu_count() or 2) - 1))
-            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx) as ex:
+            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx, initializer=pools.watch_parent) as ex:
                 futs = [ex.submit(town_directory, t, s.seed, aj) for t in towns]
                 for f in cf.as_completed(futs):
                     tid, ent = f.result()
@@ -714,7 +715,7 @@ class TownRegistry:
             if self.wake_pool is None:
                 try:
                     ctx = multiprocessing.get_context("spawn")
-                    self.wake_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=ctx) if attempt == 0 \
+                    self.wake_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=ctx, initializer=pools.watch_parent) if attempt == 0 \
                         else cf.ThreadPoolExecutor(max_workers=1)
                 except Exception:
                     self.wake_pool = cf.ThreadPoolExecutor(max_workers=1)
@@ -729,7 +730,6 @@ class TownRegistry:
     def _retire_wake_pool(self):
         pool, self.wake_pool = self.wake_pool, None
         if pool is not None:
-            from ..core import pools
             pools.retire(pool)
 
     def _woken(self, tid, ent):
