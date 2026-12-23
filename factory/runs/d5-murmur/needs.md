@@ -1,5 +1,5 @@
 # For everyone
-Nothing blocks this package. Two small asks, each worked round visibly:
+Nothing blocks this package. (After the repair, at factory-next edca05b: 2 is done, most of 6 is done; 7, 8, 9 are new.)
 1. (wp31r) `tests/kinds/__init__.py` `Her.set(hope=...)` / `.pin(hope=...)` sets her FEELING of hope; the Murmur's (and the Consoler's?) will FLAG is also called `hope`, so U-W cannot pin it.
 2. (panel, WP-04) `panel.apply_effect` gives `ECO.sabotage` no `arg`, so a verb whose effect is `...@deck:0` cuts the device's own deck, not the one chosen.
 
@@ -8,10 +8,7 @@ File: `tests/kinds/__init__.py`, `Her.set`. Reproduction: `her.pin(hope=1.0); be
 Proposed: in `pin()` (and in U-W) a name that is one of the kind's will flags (`KS.field(kind, "mind")["will"].values()`) goes to `ah` first; `feel_hope=` for the feeling.
 Workaround: `tests/kinds/murmur.py` writes `her.ah` itself (`_flags`).
 
-## 2. apply_effect without the verb's argument
-File: `sentient/hollow/panel.py`, `apply_effect(H, hive, dev, key, by)` and its call in `_effect`. `economy.sabotage(..., arg=)` takes it already ("the Murmur's vein").
-Proposed: `apply_effect(H, hive, dev, vb.effect, by, arg=arg)` -> `eco.sabotage(H, hive, dev, key, by, arg=arg)`.
-Workaround: the verb `cut` declares no `effect=`; `Murmur.do_cut` calls `ECO.sabotage(..., arg=deck)` itself, and the module writes `effects["cut"]` into the row after registration so that readers of the row see it. The sabotage record therefore has `fx: None`.
+## 2. apply_effect without the verb's argument: DONE (kits 0452830). The work-round is out of the module.
 
 ## 3. `Conduits` has no `front('speak', point, speed)` (web/js/hollow/conduits.js)
 The CLIENT row asks the horn to send a wave down the deck's conduits. `conduits.front` is a per-deck array of numbers; there is no such call.
@@ -35,3 +32,13 @@ the first too. Proposed: add both to `FRAMEWORK_FX`, or take only the strings pa
 - tests/test_hollow_creative.py "I-ALARM creative": it presses the first offered sabotage without its argument (`cut` takes a deck) and `free` without the sequence's first step (`cowl`). It should send
   `ao`'s first allowed argument and follow the release sequence.
 - tests/test_hollow_growth.py U6 "a non-live kind is never grown": it takes the murmur's alcove for a shell of kinds that are not live.
+
+## 7. kindspec's clean import (kitw 20e7e08; red in test_hollow_registry the moment ANY row with `mind.events` causes is live)
+`kindspec._event` does `from ..life.mind import EMOTIONS` while the rows are read, so `import sentient.hollow.kindspec` loads life.mind, life.memory and core.rng: the suite's `clean_import` is red. On factory-next alone it is green
+because no live row has events. Proposed: a copy of the names in kindspec (checked against life.mind by the suite, as GAME_HOUR and the others are), or the check of the cause made in the suite.
+
+## 8. U-W "out of the world <flag> is mind.bg's" with two will flags (tests/test_hollow_kind.py `an_hour`, for wp31r)
+The woman out of the world carries BOTH constants (silence 0.1 and hope 0.1), the one in the world only the flag under test; and the line is read at the end of the hour, when the silent tenth has spared the far one's voice. Near
+and far agree at every moment when both flags are pinned (own check 'one voice out of the world'). Proposed: pin all the kind's flags at their bg values in the bed in the world.
+
+## 9. U5 still takes `getattr(w, "hollow_cm")` for an effect (5 above; `hollow_where` is fixed)
