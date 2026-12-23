@@ -279,7 +279,7 @@ const KIND = {
       chitin.push(sweep(STEM, (t) => 0.1 - 0.05 * t, { radial: 7, segs: 6, q: 1 }));
       bone.push(vertebralArch(KEEL, { q: 0.36, pitch: 0.42, scale: (t) => 0.85 - 0.15 * t, vert: { r: 0.08, h: 0.17, proc: 0.08, trans: 0.08 }, back: [0, 1, 0] }));
       chitin.push(sweep(KEEL, 0.05, { radial: 5, nseg: 9, q: 1 }));                                        // (the cord both are strung on)
-      bone.push(rootFlare([0, 0, -1.78], [0, 1, 0], 0.13, { q: 0.6, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
+      bone.push(rootFlare([0, 0, -1.78], [0, 1, 0], 0.13, { q: 0.75, nv: 6, seg: 14, seed: 5, roots: 4, spread: 2.4, h: 0.32 }));
     }
     // the ribs that hold the pane: from the stem out and round to its edge, each tip a finger over the rim
     for (let i = 0; i < 4; i++) for (const s of SIDE) {
