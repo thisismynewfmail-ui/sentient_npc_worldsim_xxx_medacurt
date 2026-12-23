@@ -1,0 +1,13 @@
+{
+ "commits": [
+  "c9944fa WP-20 repair: a freed place never keeps her look; a held woman's first touch writes hers",
+  "e835158 test_hollow_framework2: the in-world look checks report each failure (no KeyError on an old record)",
+  "88ba693 test_hollow_saves: the old save's held women get their looks; an old record's st is shown whole",
+  "2aecf38 WP-13/WP-20 repair: the bundle's wired rules proved through their own paths (verifier finding 3)"
+ ],
+ "summary": "All three findings confirmed on 1f1b076 with the verifier's probes and fixed at the root on fp/wp13 (4 signed commits; devices.py and the bundle's own three suites only). (1) Devices._leftovers, the one way out every freeing path calls (the framework's releases, put_record's move, Devices.work, manager._heal, background.work_one), now takes the leaver's look off her place (never another woman's), and state() publishes lk only for an occupied place and clears a look a bare occ write left. (2) A held woman's first touch in the world writes her live look on her place (missing or stale), cached in sm['hl'] - the M0 save's 16 held women go from 0 to 16 with a look. (3) The wired rules the verifier listed (body_at on slot cells, held flags and the faint anim through _update_held, the let-out by generator, put_record's move, the re-occupation look, gallery._rested at the show marks) and the saves suite's by-construction check are now proved: 13/13 in-memory mutations caught. Every acceptance suite is green on head 2aecf38 except test_hollow_aliens' section-2 cradle order, the known flaky residual that the branch base 76526d4 fails too at the same hash seeds.",
+ "acceptance": [],
+ "deviations": "",
+ "blocked": "",
+ "notes": ""
+}

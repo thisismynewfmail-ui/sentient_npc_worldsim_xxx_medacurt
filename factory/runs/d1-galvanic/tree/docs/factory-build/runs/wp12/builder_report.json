@@ -1,0 +1,114 @@
+{
+ "commits": [
+  "f337711 WP-12: anchors.js carries the Hollow's glyph script (GLYPHS, glyphOf, glyphZones)",
+  "d6b61b1 WP-12: the device panel v2 renderer - widgets.js (CONTROLS' 30 widget types), devpanel.js v2 + the v1 legacy path, game.js routing",
+  "a3b2f28 WP-12: the panel's look refined from its pictures - instruments in rows, a vertebral dial spine, ghost needles that say where",
+  "fb51f6f WP-12: test_hollow_panel_client.py - the panel v2 client in the tiny page (CONTROLS 7.3, CLIENT 11.1 #14)",
+  "4a7e7bb WP-12: the bone lantern draws every part of the server's allow-list (limbs hanging, the skull), the face on its own glass, the looks' groups full width",
+  "2c06010 WP-12: test_hollow_panel_client - the focus debounce measured (none 60 ms after the last change, one at 100 ms)",
+  "98f75e2 WP-12: the header within CONTROLS 5.2's 150 px (the lamps beside the gauge, the device's line on one row), sounds as CONTROLS 5.6 lists them, no array made per frame for the pulse trace",
+  "f6c52b2 WP-12: test_hollow_panel_client - a latch's one press and its lasting state, a held key that keeps filling across a refresh"
+ ],
+ "summary": "WP-12 done on fp/wp12 (base factory feec39f, 8 signed commits, worktree clean, owncheck CLEAN on its 5 files). The browser now renders CONTROLS' panel v2 as WP-11 emits it: web/js/hollow/widgets.js (new) makes all 30 widget types (section slotmap gauge meter bars vitals spark wave curve flow map log readout list lamp dial button toggle phrases seq lock tray find face bones pins strip series ring note). Each is built once and updated in place (set/busy/tick/dispose), text goes in by textContent only, and every animation keeps the light rule (eased <= 0.2 a frame, pulses under 2 Hz, the faltering lamp by flickerAt). web/js/hollow/devpanel.js is rewritten: devicePanel(game, m) sends a pv 2 spec to DevicePanel (refresh, onLive, onResult, onFound, onPresets, onState, tick, dispose, widgets) and a v1 spec to LegacyPanel (today's layout, which now also keeps an armed free and a dragged setting across re-sends). The panel is built once per sig. A new sig keeps every widget whose structure is unchanged, plus the tab, place, scroll, drag, armed keys and a hold. Panel parts: holds with a ring and down/up/cancel, one-way dial spines (drag/keys, preview, one send on release), sequences (only ready steps), five lock types, find (<= 4/s, Mark -> map_marker, row verbs), the Looks tab with presets (hdev_cfg 160 ms + final), keys per CONTROLS 5.5, sounds per 5.6, a monitor of the occupant (swept pulse trace, band words, failing banner), compact mode and a 360-720 px resize with two columns. The skin is alien biomechanical: chitin frame, rib columns, vertebral knuckles, glyph title and lines from anchors.js GLYPHS (added; equal to panel_math's table for all 224 tokens). game.js routes hdev_live/result/found/presets to the open panel and wires the NPC menu's free_panel. tests/test_hollow_panel_client.py (new, 81 checks, 0.8 s) covers every acceptance item. 19 headless-Chromium pictures from WP-11's real messages are in runs/wp12/shots/.",
+ "acceptance": [
+  {
+   "name": "hrun wp12 light 120 tests/test_hollow_panel_client.py",
+   "result": "rc 0 - 81 ok, 0 FAIL, 0.8 s (< 4 s)"
+  },
+  {
+   "name": "identity over 100 refreshes / 100 live messages",
+   "result": "ok - 647 elements kept, 0 made"
+  },
+  {
+   "name": "armed/held kept across refresh",
+   "result": "ok - arm kept; hold kept and still filling (0.33 -> 0.50); withdrawn hold ends, said so; latch sends once, stays down with the why"
+  },
+  {
+   "name": "one-way dials (drags and keys)",
+   "result": "ok - 200 random moves never out of the sweep, one [p, value] on release"
+  },
+  {
+   "name": "holds on a fake clock",
+   "result": "ok - down, ring 0.33 at 1 s of 3, early up -> 'You let go too soon.', full -> one up, Escape -> cancel, Space down/up"
+  },
+  {
+   "name": "sequences (only ready steps)",
+   "result": "ok"
+  },
+  {
+   "name": "locks",
+   "result": "ok - match/order/timing/pins/align arguments; turns send nothing; wrong -> shake + try"
+  },
+  {
+   "name": "find",
+   "result": "ok - q/by/page/rid, rows, Mark -> map_marker, row verbs, 4 a second"
+  },
+  {
+   "name": "presets",
+   "result": "ok - load/save/delete/reset, built-in name refused locally, other kind's list ignored"
+  },
+  {
+   "name": "keyboard",
+   "result": "ok - [ ] (one hdev_focus at 100 ms, none at 60 ms), digits, /, Escape, window-level keys, reading order"
+  },
+  {
+   "name": "malformed specs never throw",
+   "result": "ok - junk specs, junk values x 13 shapes x every widget x every tab of 4 fixtures, junk messages"
+  },
+  {
+   "name": "light rule over 300 frames",
+   "result": "ok - worst 0.200 a frame (<= 0.25)"
+  },
+  {
+   "name": "largest spec <= 60 ms",
+   "result": "ok - medians ward 3.62 ms, lab 4.30 ms (Node)"
+  },
+  {
+   "name": "live message <= 2 ms",
+   "result": "ok - median 0.057 ms, 90th 0.107 ms (48 values)"
+  },
+  {
+   "name": "v1 spec through the legacy path",
+   "result": "ok (and v1 <-> v2 hand-over without a false hdev_close)"
+  },
+  {
+   "name": "hrun wp12 light 300 tests/test_hollow_devices.py",
+   "result": "rc 0 - 57 ok"
+  },
+  {
+   "name": "hrun wp12 light 300 tests/test_hollow_words.py",
+   "result": "rc 0 - 19 ok, 0 failures"
+  },
+  {
+   "name": "hrun wp12 light 600 tests/test_hollow_panel_math.py",
+   "result": "rc 0 - 53 ok"
+  },
+  {
+   "name": "hrun wp12 light 600 tests/test_hollow_people.py --no-browser",
+   "result": "rc 0 - 101 ok"
+  },
+  {
+   "name": "hrun wp12 light 600 tests/test_hud.py --no-browser",
+   "result": "rc 0 - 29 ok"
+  },
+  {
+   "name": "hrun wp12 browser 900 tests/test_hud.py",
+   "result": "rc 1, the same as factory. Run 1 (030914_27060): 45 ok, 33 FAIL, all after one 30 s wait timing out (hud.mjs:127 = test_hud.py:431, waiting for F4 creative mode to turn off). The factory base feec39f (git archive in out/wp12/base_feec39f, same browser lock, 031312_28363) gives the same 33 FAIL lines at the same wait. Re-run of the branch: 031508_29066: 43 ok, 35 FAIL, timing out one wait earlier at the creative-on round trip (hud.mjs:113 = test_hud.py:417; the same 33 plus the two creative-on checks). wp07 logged the same 33 on its 2ace123 base. So it is not WP-12's and was not chased (coordinator note). No errors in the page or on the server in any run."
+  },
+  {
+   "name": "owncheck.py --base feec39f --head HEAD --allow runs/wp12/allow.txt",
+   "result": "CLEAN (5 files)"
+  },
+  {
+   "name": "mutations (out/wp12/tools/mutate.py)",
+   "result": "13 run, 12 caught; 1 survives by design (busy-queue: the dial's own set keeps the dragged value)"
+  },
+  {
+   "name": "pictures (headless Chromium, read)",
+   "result": "19 PNGs in runs/wp12/shots/, no page errors; header 142 px (166 with the failing banner)"
+  }
+ ],
+ "deviations": "1) Class colours: CONTROLS 5.3 names rim colours, but integration P-3 (binding) keeps CLIENT 9.3's six colours. P-3 followed. Unknown classes are not drawn. 2) find row verbs come as names only (CONTROLS 2.4 / WP-11). The client words them (dim 'Dim her vial', silence 'Silence her band', else title-cased) and styles them as sabotage. Suggest WP-21 sends {a, label, cls}. 3) A lock's tries limit is not in the spec, so the client assumes 3 (Lock.tries default). Suggest the value carry 'left' or the spec 'tries'. 4) Order-lock toggles are 'marked with glyphs' with no rule given. The client uses glyphWord('order:<lock>:<i>')[0], or numerals if two collide (widgets.orderGlyphs). WP-18 should use the same rule (doc_delta section 4). 5) free_panel's shape is not fixed by WP-11. The client accepts m.free_panel or m.labels.free_panel, as true or {pos, slot}, falling back to her snapshot's hold.at/hold.s. It is inert until the server sends it. 6) The header is <= 150 px (142 measured) except with the failing banner (166 px), let through on purpose. 7) The mode note and h.who.doing both say what she is doing (both in WP-11's spec); drawn as sent. 8) An hdev_live with another sig makes the client ask again (hdev_open {reopen: true}, at most every 2 s) instead of applying values to a stale structure. WP-11 vs controls.md (shapes read from fp/wp11; re-dumped at 075853f, byte-identical). Where they differ, the client accepts the controls.md form and uses WP-11's extras only when present (report.md has a section on this): the toll value is {v, x} where CONTROLS 2.4 says a number / [n1, n2] / {v, m}, and x feeds the dial preview; gauge specs carry proj, which is not among CONTROLS 2.4's gauge fields; log entries carry n and sparks {all, n}. They agree on slot null for device-level acts, the lock value {st, tries, until, clue, t0}, find acts as verb names and hdev_presets {kind, list}.",
+ "blocked": "none",
+ "notes": "Verifier: tests/test_hollow_panel_client.py runs in Node with a tiny DOM and a fake clock. Its fixtures are WP-11's real hdev_open messages (orrery, lab, census, ward), dumped by out/wp12/tools/dump_specs.py from fp/wp11. Pictures: node out/wp12/tools/panel_shots.mjs <worktree> out/wp12/specs <outdir> [scenario,...] under hrun wp12 browser (DOM only, about 20 s for 19 scenarios). Mutation harness: out/wp12/tools/mutate.py. Coordinator: (a) the test_hud browser failure is the same on factory feec39f (one 30 s wait for creative-off). The server's creative handler (session.py _m_creative) has no cooldown, and wp07 saw a slow 403 s run pass. So it looks like the page/server round trip starving under software GL, not a panel issue. (b) tests/data/words_allow.txt [pending] entry 'web/js/hollow/devpanel.js | strips' is stale on factory already (WP-09 changed the Maw's DESC). Its owner may remove it. (c) WP-18 should mark order-lock toggles with the same glyph rule (doc_delta section 4). (d) WP-21 owns free_panel on npc_menu and labels for find row verbs. (e) Digits, [ ], / and Ctrl+F reach the panel through a window capture listener only while it is the top window and focus is not in a text field. So on a multi-place device, digits pick places instead of hotbar slots. (f) docs deltas (docs/hollow.md device panel, docs/client.md devices and glyph script, docs/testing.md row) are in runs/wp12/doc_delta.md. No shared doc was edited."
+}

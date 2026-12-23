@@ -1,0 +1,6 @@
+# WP-10b art pass - the files this package may touch
+web/js/hollow/biomech.js
+web/js/hollow/bmat.js
+web/js/textures.js
+tests/test_hollow_biomech.py
+tests/test_hollow_shaders.py
