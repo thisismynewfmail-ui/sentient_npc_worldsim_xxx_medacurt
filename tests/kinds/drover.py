@@ -329,7 +329,8 @@ def _early(ctx):
         bed = ctx.bed(mind=False)
         bed.away()
         x = bed.put("rested", out=True, energy=0.9, tone=0.3)
-        ok = bed.act(verb, x.slot).ok
+        undone = sum(DR.P.MONOTONE.values())
+        ok = bed.act(verb, x.slot).ok and sum(DR.P.MONOTONE.values()) == undone      # (nor may her record's beginning read as a slower round)
         was = bed.k.look(bed.dev, x.slot)[key]
         bed.far(1.0)
         now = bed.k.look(bed.dev, x.slot)[key]

@@ -66,7 +66,7 @@ BG_WILL = 0.15              # how far she refuses out of the world (the row's mi
 COURSE_S = 10.0             # clock s: the longest piece of a long step over which the pace is taken as one
 STALL_S = 90.0              # real s: a round that stops again sooner is the same strike
 LEG = ("shin", "foot")
-FRESH = {"rest": None, "bar": False, "trips": 0, "lap": 0.0, "trip": 0.0, "fit": 0.0, "loose": 0.0, "e": 0.8, "leg": 1.0, "owe": 0.0, "will": 0.0,
+FRESH = {"rest": None, "bar": False, "trips": 0, "lap": 0.0, "trip": 0.0, "fit": 0.0, "loose": 0.0, "e": UNSEEN_E, "leg": 1.0, "owe": 0.0, "will": 0.0,
          "struck": False}
 RESTS = (None, "care", "will", "body", "rise")
 
@@ -225,8 +225,10 @@ class Drover(DV.Kind):
         """Whoever was put in while nobody looked: `on_enter` never ran for her, so the first beat that finds her gives her a record."""
         for i in self.held(dev):
             nid = dev["occ"][i]
-            if self.place(dev, i).get("nid") != nid:
-                self.fresh(dev, i, nid)
+            p = self.place(dev, i)
+            if p.get("nid") != nid or p.get("met") is False:
+                if p.pop("met", True):                                # (else the player's hand was here first, and what it did stays)
+                    self.fresh(dev, i, nid)
                 n = H.s.npcs.active.get(nid)
                 e = ((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("energy") if n is None else n.body.energy
                 self.look(dev, i)["e"] = clamp(f_(e, UNSEEN_E))       # (nobody saw her and the index does not say: the gate's weakest)
@@ -438,7 +440,7 @@ class Drover(DV.Kind):
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         p = self.place(dev, slot)
-        if p.get("nid") != nid:                                       # (worked before the machine's own beat saw her)
+        if p.get("nid") != nid or p.get("met") is False:              # (worked before the machine's own beat saw her)
             self.meet(H, dev)
         self.unseen_rest(p)
         t, med = now - dtc, sm_med(sm)
@@ -706,34 +708,34 @@ class Drover(DV.Kind):
         return {"tok": out, "e": {}}
 
     # ------------------------------------------------------------------------------------------------ the verbs' effects
-    def known(self, H, dev):
-        """Whoever was put in unseen gets her record before a hand changes it (else the ring's next beat would begin it afresh, and
-        what the player did for her would be gone)."""
-        self.heal(dev, H.now())
-        self.meet(H, dev)
+    def hers(self, dev, slot):
+        """The place's record for a player's hand: marked as this woman's at once, so that the first beat to see her keeps what was done for
+        her.  Nothing the panel reads changes by it: her strength and the pace wait for that beat (meet)."""
+        p, nid = self.place(dev, slot), dev["occ"][slot]
+        if p.get("nid") != nid:
+            if p.get("nid") is not None:
+                self.fresh(dev, slot)
+            p["nid"], p["met"] = nid, False
+        return p
 
     def do_ease(self, H, hive, dev, slot, arg, by, conn):
-        self.known(H, dev)
         self.hold_pace(dev)
         self.keep_ends(H, hive, dev)                                  # (a third rider stops the round for all of them)
-        self.place(dev, slot)["rest"] = "care"
+        self.hers(dev, slot)["rest"] = "care"
         self.bits(dev)
         H.devices.log(dev, "eased", name=self.first(H, dev["occ"][slot]))
 
     def do_bar(self, H, hive, dev, slot, arg, by, conn):
-        self.known(H, dev)
         self.keep_ends(H, hive, dev, slot)
-        self.place(dev, slot)["bar"] = True
+        self.hers(dev, slot)["bar"] = True
         self.bits(dev)
 
     def do_pad(self, H, hive, dev, slot, arg, by, conn):
-        self.known(H, dev)
-        p = self.place(dev, slot)
+        p = self.hers(dev, slot)
         p["fit"] = max(p["fit"], clamp(f_(arg)))
 
     def do_salve(self, H, hive, dev, slot, arg, by, conn):
-        self.known(H, dev)
-        self.place(dev, slot).update(trip=0.0, loose=1.0)
+        self.hers(dev, slot).update(trip=0.0, loose=1.0)
 
     def do_louvre(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {})["louvre"] = True
@@ -752,9 +754,8 @@ class Drover(DV.Kind):
         fx(H, {"t": "fx", "kind": "hollow_jam", "pos": [round(cx, 2), cy + 4.0, round(cz, 2)]}, [cx, cy, cz])
 
     def do_miscount(self, H, hive, dev, slot, arg, by, conn):
-        self.known(H, dev)
         for i in self.held(dev):
-            self.place(dev, i)["lap"] += 200.0                        # (five kilometres each: the count on the panel, and in the ledger's eyes)
+            self.hers(dev, i)["lap"] += 200.0                        # (five kilometres each: the count on the panel, and in the ledger's eyes)
         return P.Done("The lap wheel clicks round. By the hive's own count, they have all walked to the sea.")
 
     # ================================================================================================= the table
