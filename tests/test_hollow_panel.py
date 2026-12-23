@@ -73,7 +73,9 @@ the legacy adapter.
     python tests/test_hollow_panel.py --sig      (prints the stand-in kinds' signatures: the cross-process check)
 """
 import collections
+import contextlib
 import copy
+import io
 import json
 import math
 import os
@@ -2866,6 +2868,18 @@ def sec_klines():
             except ValueError:
                 check(True, "klines: %s is refused" % what)
         check(T.load_klines(package="tk_no_such_klines") == (), "klines: no package yet -> nothing loaded")
+        # at import every kind is loaded for itself: a bad module costs its own kind its words, never the game its start
+        for name, bad in (("tk_klines_each0", "DONE = {('other', 'hum'): 'x'}"), ("tk_klines_each1", "DONE = {"), ("tk_klines_each2", "raise RuntimeError('no')")):
+            os.makedirs(os.path.join(tmp, name))
+            for fn, body in (("__init__", "KINDS = ('tk_bad', 'tk_lab')"), ("tk_bad", bad), ("tk_lab", "DONE = {('tk_lab', 'hum'): '%s'}" % name)):
+                with open(os.path.join(tmp, name, fn + ".py"), "w") as f:
+                    f.write(body + "\n")
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                got = T.load_each(package=name)
+            check(got == ("tk_lab",) and T.DONE[("tk_lab", "hum")] == name and "'tk_bad' goes without its own panel words" in said.getvalue(),
+                  "klines: one bad module (%s) costs its own kind its words and no other" % bad)
+        check(T.load_each(package="tk_no_such_klines") == (), "klines: no package at all -> nothing, and no error")
     finally:
         sys.path.remove(tmp) if tmp in sys.path else None
         shutil.rmtree(tmp, ignore_errors=True)
@@ -3758,12 +3772,12 @@ def sec_clock():
                   "... and HELD_BOUND past it, let go at the stand out of the world too (release_record 'bound')")
         finally:
             CANTOR.ask = real_ask
-        # Kind's default session_s reads the row: a v1 Echo Cistern's session is its row's game hour
+        # Kind's default session_s reads the row: the hive waits a game hour and a half for an Echo Cistern's voice
         r2 = Rig(kinds=(), fill=False)
         de = a_device(r2.H, r2.hive, "echo", i=1, slots=1)
-        check(DV.session_s(r2.H, r2.hive, de, 0) == DV.row_session_s("echo", r2.hive) == 1.0 * GH
+        check(DV.session_s(r2.H, r2.hive, de, 0) == DV.row_session_s("echo", r2.hive) == 1.5 * GH
               and DV.session_s(r2.H, r2.hive, a_device(r2.H, r2.hive, "berth", i=2, slots=1), 0) is None,
-              "the default session_s reads the kind's row: an Echo Cistern's game hour, a berth's hold none")
+              "the default session_s reads the kind's row: an Echo Cistern's hour and a half, a berth's hold none")
 
 
 @guarded

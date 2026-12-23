@@ -32,7 +32,7 @@ from . import economy as ECO
 from . import panel as P
 from . import panel_text as T
 from . import target_ok
-from .devices import register, lower_end
+from .devices import register, body_part, lower_end
 from .dev_basic import Memory as _Memory
 from .dev_cradle import f_
 from .dev_loom import _power, halted
@@ -468,7 +468,7 @@ class Memory(_Memory):
                     "got_face": "one, for a Mask to grow" if k >= 4 and not noise else not_yet})
         if n is not None:
             out["shield"] = round(shield, 2)
-            out["headp"] = round(clamp(f_(((n.body.parts or {}).get("head") or {}).get("pain"))), 2)
+            out["headp"] = round(clamp(f_((body_part(n.body, "head") or {}).get("pain"))), 2)
         gaps = gaps_now((n.d.get("med") if n is not None else sm.get("med")) or {}, now)
         out["gaps"] = "none" if not gaps else "%d name%s" % (len(gaps), "" if len(gaps) == 1 else "s")
         out["gaps_in"] = "in %s" % T.held_words(max(f_(g.get("until")) for g in gaps) - now) if gaps else "-"

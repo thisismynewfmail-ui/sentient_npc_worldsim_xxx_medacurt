@@ -746,7 +746,9 @@ def _junk_pass(H, hive, kinds, devs, reached, freed, said):
         now = _state(H, hive, dev)
         if reached[n0:] or freed[f0:]:
             bad.append((kd, "reached", reached[n0:][:4], freed[f0:][:4]))
-        if dev["st"] != st0 or dev["occ"] != occ0 or now != was:
+        # (the clue of a lock is written as its panel is opened: what is offered to be read is no act)
+        st1, st0 = ({k: v for k, v in x.items() if k != "clue"} for x in (dev["st"], st0))
+        if st1 != st0 or dev["occ"] != occ0 or now != was:
             bad.append((kd, "changed", [k for x, y in zip(was, now) if isinstance(x, dict) for k in x if x[k] != y.get(k)]))
         shown += len({v for v, _ in seen})
         # (a hive with no ledger says nothing of what its captives' care needs: what is taken of that is never offered there)
@@ -833,6 +835,7 @@ def sec_verbs():
         H2.devices.free_slot_by = real2
         check(not reached and not freed, "... in all: an effect reached %d times, a release %d times" % (len(reached), len(freed)))
         check(tries >= 2622, "at least as many junk verbs as wave 0's suite sent (2622): %d" % tries)
+        D.REFUSED.clear()                       # (it keeps 500 words apart, and the walk above sent more: here two are counted)
         # what is offered works, once: the frame's halt on its Tamper tab, then - her gland empty - free on the Held tab;
         # the dynamo's jam; and the hive's own never
         sent = H.s.sent
@@ -1135,14 +1138,23 @@ def sec_guard():
 @guarded
 def sec_acts():
     from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
     G = getattr(D, "GUARDED", {})
-    harm_word = getattr(D, "harm_word", lambda v: False)
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     words = [x for x in HARM if isinstance(x, str) and x.strip()]
-    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
-    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    def named(v, c):
+        """The rule register() goes by: a part of the machine may be named, in the class CONTROLS gives it (a clamp is
+        released, a drain is sabotaged), and in no other; the test's own list by the same leave."""
+        return P.harm_name(v, c) or (v in words and c not in P.PART_WORDS.get(v, ()))
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and named(v, c))
+    check(not clash, "no kind declares a player's verb named for harm (panel.harm_name and the test's list) (%s)" % clash)
+    check(not named("clamp", "release") and not named("drain", "sabotage") and
+          all(named(v, c) for v, c in (("clamp", "care"), ("drain", "loot"), ("lock", "sabotage"), ("bleed", "release"),
+                                       ("draw_more", "care"), ("tighten", "sabotage"))),
+          "a machine's part passes in its own class alone; every other harm-named verb is caught")
 
     class Sly(D.Kind):
         kind = "rogue_sly"
@@ -1531,7 +1543,8 @@ def floor_fuzz(s, H, hive):
     t0 = time.time()
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
-    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and KS.live(kd)]     # (a stub: no hive builds one)
+    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and H.devices.devices_of(hive, kd)]
+    check(len(kinds) >= 9, "the hive of this world has %d holding kinds to try (%s)" % (len(kinds), kinds))
     deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}

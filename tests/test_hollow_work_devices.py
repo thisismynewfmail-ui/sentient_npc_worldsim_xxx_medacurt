@@ -473,7 +473,10 @@ def table_nexus():
           "nexus's panel, before a hive's first round: %s" % v["wants"])
     need = ECO.needs(H2, h2)
     v = K.vals(H2, h2, d2, None, None, None)
-    check(v["wants"].endswith("desperately") and len(v["lacks"]) == 6 and v["b_calm"] == round(max(need[r] for r in need if r.split(":")[0] in F.FAMILIES[5][2]), 3)
+    # (what it lacks depends on the machines a hive is built with now: the panel says the ledger's own word on it)
+    top = sorted((e for e in need.items() if e[1] >= 0.02), key=lambda e: (-e[1], e[0]))
+    check(bool(top) and v["wants"] == "%s, %s" % (F._res_words(top[0][0]), K._how(top[0][1])) and [K._how(x) for x in (0.9, 0.7, 0.4, 0.1)] ==
+          ["desperately", "badly", "soon", "a little"] and len(v["lacks"]) == min(6, len(top)) and v["b_calm"] == round(max(need[r] for r in need if r.split(":")[0] in F.FAMILIES[5][2]), 3)
           and len(v["decks"]) >= 2 and all(r["held"].startswith("0 of ") and r["power"] == "full" for r in v["decks"]) and v["doctrine"].startswith("labour")
           and v["short"].startswith("Labor Loom"),
           "nexus's panel: it wants %s; %s; minded to %s; hands wanted at %s" % (v["wants"], v["decks"], v["doctrine"], v["short"]))
@@ -848,6 +851,7 @@ def table_dynamo():
               "dynamo: ... it stays still under her")
     finally:
         HOLDS.crown_on = on
+    m0 = D.body_mark(n.body)                        # (as she stands on the still wheel: the time that passed is her own)
     check(t.press("free") == "ok" and dev["occ"][0] is None and not n.d.get("ahold") and not D.body_worse(m0, n.body)
           and Y.held(dev), "dynamo's way out: stepped off the wheel, no worse - and it waits, still, for the hive's hand (%s)"
           % t.said)
@@ -2076,7 +2080,7 @@ def smoke(seed):
             sd = dyn["stand"]
             p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
             sent0 = len(ws.out)
-            # (panel v2: the v1 dynamo through the legacy adapter - its jam a device-level verb on the Tamper tab)
+            # (its jam a device-level verb on the Tamper tab)
             s._handle(conn, {"t": "hdev_open", "pos": dyn["a"], "tab": "tamper"})
             panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
             tamper = [t for t in (panel[-1].get("tabs") or ()) if t.get("id") == "tamper"] if panel else []
@@ -2100,12 +2104,14 @@ def smoke(seed):
             p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
             sent0 = len(ws.out)
             slot_l = next(i for i, o in enumerate(loom["occ"]) if o)
-            s._handle(conn, {"t": "hdev_open", "pos": loom["a"], "focus": slot_l, "tab": "held"})
+            for tab in ("held", "machine"):
+                s._handle(conn, {"t": "hdev_open", "pos": loom["a"], "focus": slot_l, "tab": tab})
             panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
-            vit = sorted(r.get("k") for r in ((panel[-1].get("vals") or {}).get("legacy.vit") or ()) if isinstance(r, dict)) \
-                if panel else []
-            check("strain" in vit and "made" in vit and "crowned" in panel[-1].get("describe", ""),
-                  "loom: its panel shows her strain and the parts made, and says she stays crowned %s" % vit)
+            held, bench = [m.get("vals") or {} for m in panel[-2:]] if len(panel) >= 2 else ({}, {})
+            check(isinstance(held.get("strain"), (int, float)) and held.get("grip") is not None and bench.get("bench") is not None
+                  and "crowned" in panel[-1].get("describe", ""),
+                  "loom: its panel shows her strain, her crown's grip and the parts made, and says she stays crowned (%s; %s)" % (
+                      held.get("strain"), bench.get("bench")))
             s._handle(conn, {"t": "hdev_close", "pos": loom["a"]})
         # ---------------------------------------------------------------- the devices at work near the player
         tw0 = time.time()

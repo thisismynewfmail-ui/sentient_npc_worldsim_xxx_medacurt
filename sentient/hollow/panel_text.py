@@ -496,4 +496,29 @@ def all_strings():
 
 for _t in LOG.values():                     # the framework's own templates are checked like the kinds'
     fields_of(_t)
-load_klines()
+
+
+def load_each(package=None):
+    """load_klines for every kind of klines.KINDS, each for itself (what runs at import, as captive_mind does it): a module
+    that breaks the rules costs its own kind its panel words, said once in the log with the reason, and never keeps the game
+    from starting.  Returns the kinds merged.  (load_klines itself raises: that is what the suites call.)"""
+    pkg, got = package or (__package__ + ".klines"), []
+    try:
+        names = tuple(getattr(importlib.import_module(pkg), "KINDS", ()))
+    except ImportError:
+        return ()
+    except Exception:
+        from ..core import errors
+        errors.report("the Hollow: the factory kinds' panel words")
+        return ()
+    for key in names:
+        try:
+            got += load_klines(package=pkg, kinds=(key,))
+        except Exception as e:
+            from ..core import errors
+            why = "%s: %s" % (type(e).__name__, e)
+            errors.note(("panel_text", key, why), "[hollow] the kind %r goes without its own panel words (klines/%s.py): %s" % (key, key, why))
+    return tuple(got)
+
+
+load_each()

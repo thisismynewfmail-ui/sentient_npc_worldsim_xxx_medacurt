@@ -370,7 +370,7 @@ def unsedate(b, *mags):
 # ---------------------------------------------------------------------------------------------------------- the cradle
 # (imported only here: devices.py loads every kind as it is imported, and the other body kinds import the helpers
 #  above from this module - defined before devices.py can come looking for them, whichever module is imported first)
-from .devices import register, body_parts, gen_of      # noqa: E402
+from .devices import register, body_part, body_parts, gen_of      # noqa: E402
 from . import dev_basic            # noqa: E402
 from . import kindspec as KS       # noqa: E402
 from . import panel as P           # noqa: E402
@@ -504,7 +504,7 @@ class Cradle(dev_basic.Cradle):
             out["worst"] = "none"
             if hurt:
                 pn = min(hurt)[1]
-                p = n.body.parts[pn]
+                p = body_part(n.body, pn)
                 side = {"l_": "left ", "r_": "right "}.get(pn[:2], "")
                 out["worst"] = "%s, %.0f of %.0f%s" % (side + (pn[2:] if side else pn).replace("_", " "), p["hp"], p["max"],
                                                        ", broken" if p["frac"] else "")
