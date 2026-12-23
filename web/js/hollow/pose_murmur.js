@@ -7,7 +7,7 @@ import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 // Where the model and the pose meet. SEAT: her place in the machine's frame (the server's Kind.body_at is the same); GRIP: the
 // arms' ends under her palms, in HER SEAT'S frame (x to each side, y over the seat, z before her)
 export const SEAT = Object.freeze({ x: -0.14, y: 0.64, z: -0.22 });
-export const GRIP = Object.freeze({ x: 0.3, y: 0.4, z: -0.3 });
+export const GRIP = Object.freeze({ x: 0.3, y: 0.46, z: -0.3 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
@@ -63,18 +63,18 @@ registerPose('murmur', {
     p.chestY = 0.12 * C.sg * Math.sin(C.t * 2.3 + C.ph) + (ear ? 0.08 : 0);
     // the head: down and a little left, to the bell; away from it in silence; turned to the wall when the halls are heard
     p.headX = (p.headX || 0) + 0.1 * to - (shut ? 0.1 : 0) - 0.12 * rest - 0.08 * up;
-    p.headY = (p.headY || 0) + (ear ? 0.42 : 0.1 * to - (shut ? 0.26 : 0));
-    p.headZ = (p.headZ || 0) + (ear ? 0.1 : 0);
-    // the hands, last: on the arms' ends. Fighting she pulls one and then the other a little way off (the cuffs give no more)
+    p.headY = (p.headY || 0) + (ear ? 0.3 : 0.1 * to - (shut ? 0.26 : 0));
+    p.headZ = (p.headZ || 0) + (ear ? 0.05 : 0);
+    // the hands, last: on the arms' ends. Fighting she pulls one and then the other a little way off (the claws give no more)
     const wL = Math.sin(C.t * 2.1 + C.ph), wR = Math.sin(C.t * 1.8 + C.ph + 2.2);
     // (a word that matters lifts two fingers' breadth of her right hand: her own rhythm, never the machine's)
     const say = C.md.talk && !shut ? 0.012 * (0.5 + 0.5 * Math.sin(C.t * 1.35 + C.ph)) : 0;
     let off = wL > 0 ? C.sg * wL : 0;
     HAND[3] = 0.12;
-    HAND[0] = -GRIP.x; HAND[1] = GRIP.y + 0.05 * off; HAND[2] = GRIP.z + 0.05 * off;
+    HAND[0] = -GRIP.x; HAND[1] = GRIP.y + 0.03 * off; HAND[2] = GRIP.z + 0.03 * off;
     reach(p, o, C, -1);
     off = wR > 0 ? C.sg * wR : 0;
-    HAND[0] = GRIP.x; HAND[1] = GRIP.y + say + 0.05 * off; HAND[2] = GRIP.z + 0.05 * off;
+    HAND[0] = GRIP.x; HAND[1] = GRIP.y + say + 0.03 * off; HAND[2] = GRIP.z + 0.03 * off;
     reach(p, o, C, 1);
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
