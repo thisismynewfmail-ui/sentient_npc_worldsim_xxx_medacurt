@@ -1,17 +1,18 @@
 {
  "launch": {
   "script": "fp_packages.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp25",
    "title": "WP-25 Decks, the plan message, conduits, levels, tanks, buds, the map (CLIENT, I-D)",
-   "notes": true
+   "notes": true,
+   "extra": "factory-next (be88ae38, the owner's main plus all merged work) is already merged into fp/wp25 as the signed merge 51fbf0b0: review only this package's own commits (git log --no-merges factory-next..fp/wp25), and check that the merge broke nothing of it. Block numbers moved: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596. Suites that copy web/js take the folders weapons and android along. Speed: start independent suites side by side in one call through hrun (its lanes keep the machine safe), write probes that finish in about a minute unless a reliable answer needs longer; every check is still run."
   }
  },
  "id": "wp25",
- "run": "wf_5a098001-f86",
- "started": "2026-12-23T12:53:21.548Z",
- "now": "re-verify 2",
+ "run": "wf_370e29a3-9f2",
+ "started": "2026-12-23T23:48:49.207Z",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -21,29 +22,23 @@
     "verdict": "FAIL"
    },
    {
-    "repair": true
+    "repair": true,
+    "verdict": "PASS"
    }
   ]
  },
  "agents": [
   [
-   "repair2",
-   null,
-   "ae46508e079fd7a2e",
-   "done",
-   null
-  ],
-  [
    "re-verify3",
    null,
-   "af5e7d65a2364564a",
-   "open",
-   null
+   "a471ec9130b59764b",
+   "done",
+   "PASS"
   ]
  ],
  "post": false,
  "branch": "fp/wp25",
- "head": "8150797f891150707280ff4dab7a50fd9098f0af",
+ "head": "51fbf0b03c19350306a098c71e3aa40352ddd026",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:13Z"
+ "as_of": "2026-12-23T23:56Z"
 }

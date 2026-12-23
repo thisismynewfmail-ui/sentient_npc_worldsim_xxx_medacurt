@@ -12,6 +12,9 @@
      {
       "repair": true,
       "verdict": "FAIL"
+     },
+     {
+      "repair": true
      }
     ]
    },

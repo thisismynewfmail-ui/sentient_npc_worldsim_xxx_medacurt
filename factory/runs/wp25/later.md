@@ -1,0 +1,1 @@
+- WP-25 (round 3): a collar buried in a trachea's bone knot pokes through the knot while a car passes (conduits.js gripsOf/_grip; out/wp25-rv3/corner_b/sheet.png): leave such collars out, or open them no farther than the knot.
