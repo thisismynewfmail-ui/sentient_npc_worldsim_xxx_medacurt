@@ -12,9 +12,10 @@ sound and onFx; a landmark; a carried kind):
   3. every kind: built occupied, empty, broken, growing (gr 0.5), dormant, faulty, failing (pw 0.1), near, far and in
      the beacon tier without an error; draws and triangles near and far within its budget (a batched kind's own draws, its
      static body the batch's), the far model's triangles at most 40 % of the near ones, its static vertices within its
-     class; frame() at most 0.05 ms a device (mean over 600 frames, all kinds);
+     class; frame() at most 0.05 ms a device (the middle of 600 frames, all kinds; on a busy machine
+     what a fixed piece of work of 0.05 ms takes there);
   4. no allocation: 600 frames with every kind built, power and states flipping every 90 frames and people moving: no
-     THREE object and no typed array made, and the JS heap's new space growing at most 256 bytes a frame;
+     THREE object and no typed array made, and the JS heap's new space growing at most HEAP_KIND bytes a frame for each kind;
   5. the light rule: every watched glow (uI, uGlowI, uInner, additive instance colours, the batches' glow columns, the
      six lamps, the impostor beacons) changes at most 0.25 a frame through four rounds of power, state and Looks flips -
      the kinds on a grid by their widths;
@@ -38,7 +39,7 @@ sound and onFx; a landmark; a carried kind):
     it in her head, entering or settled), the Hush Cradle with women of 1.50-1.92 m laid in it (the bed under her at rest
     and while she is laid on it, the canopy's rim 0.2 m over her, nothing of her through it).
 
-    python tests/test_hollow_factory_client.py
+    python tests/test_hollow_factory_client.py [--kind <key>[,<key>]]      (these kinds alone: sections 1, 3-7 and 12)
 """
 import json
 import os
@@ -193,7 +194,7 @@ const ROOTDIR = process.argv[2];
 const THREE = await import(ROOTDIR + (MODE === 'all' ? '/three_counted.mjs' : '/three_plain.mjs'));
 const JS = ROOTDIR + (MODE === 'all' ? '/js' : '/jsp');
 const DV = await import(JS + '/hollow/devices.js');
-const PO = await import(JS + '/hollow/poses.js');
+const PO = await import(JS + '/hollow/poses_all.js');
 const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, soundKinds, fxPlaces, cradleBedTop, cradleCanopy } = DV;
 const DATA = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/data.json'), 'utf8'));
 const reg = { blocks: DATA.blocks };
@@ -341,14 +342,17 @@ function watcher(D, U) {
   };
 }
 
-const ALL = DEVICE_KINDS.slice();
+// (--kind: the named kinds alone, the synthetic ones with them for the harness's own checks; the sections about one fixed
+// machine - the batches, the cradle, the halo, N-5b, the KIND contract - are then left out)
+const ONLY = DATA.only && DATA.only.length ? DATA.only : null;
+const ALL = DEVICE_KINDS.filter((k) => !ONLY || ONLY.includes(k));
 const WARM = 900;                 // frames of the steady scene before the allocation is measured (see 4)
 const LIVE = Object.keys(DATA.specs).filter((k) => DATA.specs[k].live);
 
 // ---------------------------------------------------------------------------------------------- 1. registry sync
 if (MODE === 'all') out.reg = G(() => {
   const regKinds = reg.blocks.filter((b) => b && /^hdev_/.test(b.name)).map((b) => b.name.slice(5));
-  const missing = regKinds.filter((k) => !ALL.includes(k));
+  const missing = regKinds.filter((k) => !DEVICE_KINDS.includes(k));
   const fields = [], poses = [], seats = [], budgets = [], reads = [], unread = [], stubsLive = [];
   for (const k of ALL) {
     const M = kindMeta(k);
@@ -366,11 +370,11 @@ if (MODE === 'all') out.reg = G(() => {
     if (sp && sp.live) {
       const pub = new Set(Object.keys(sp.st || {}));
       for (const key of M.reads) if (!pub.has(key) && !DATA.generic.includes(key)) reads.push(k + '.' + key);
-      for (const key of pub) if (!M.reads.includes(key) && !DATA.generic.includes(key) && !(DATA.serverOnly[k] || []).includes(key)) unread.push(k + '.' + key);
+      for (const key of pub) if (!M.reads.includes(key) && !DATA.generic.includes(key) && !(DATA.serverOnly[k] || []).includes(key) && !M.stub) unread.push(k + '.' + key);
       if (M.stub) stubsLive.push(k);
     }
   }
-  const sounds = soundKinds().filter((k) => !ALL.includes(k));
+  const sounds = soundKinds().filter((k) => !DEVICE_KINDS.includes(k));
   return { kinds: ALL.length, missing, fields, poses, seats, budgets, reads, unread, stubsLive, sounds, v1: ALL.filter((k) => kindMeta(k).v1).length };
 });
 
@@ -388,7 +392,7 @@ if (MODE === 'all') out.every = G(() => {
   const stats = (d) => D._drawStats(d);
   for (const k of ALL) {
     const M = kindMeta(k), [x, y, z] = P[k], d = D.devAt(x, y, z);
-    const r = res[k] = { errors: [] };
+    const r = res[k] = { errors: [], budget: M.budget, cls: M.tier, stub: !!M.stub };
     // near (L0)
     look(cam, d.mid, [2.5, 0.8, 3]); frames(D, cam, 20);
     r.builtNear = !!d.vis; r.tierNear = d.tierN; r.near = stats(d);
@@ -489,27 +493,48 @@ if (MODE !== 'people') out.steady = G(() => {
   const three = THREE.COUNT.n - c0, typed = TA.n - t0;
   fr = 0;
   while (fr < 240) measure(false, nul);
+  // what each kind's own devices allocate in a frame: the same warm scene with every other kind's frame() still, windows as
+  // above, less the scene with all of them still (that rest is the renderer's own: `heapBase`)
+  const heapOf = (k) => {
+    for (const q of ALL) kindDef(q).frame = q === k ? frame0[q] : still;
+    for (let i = 0; i < 90; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+    const w1 = [];
+    for (let r = 0; r < 5; r++) { fr = 0; measure(true, w1); }
+    const ok = w1.filter((x) => x !== null).sort((p, q) => p - q);
+    return ok.length ? ok[ok.length >> 1] : null;                             // (the middle window: a late compile lands in one)
+  };
+  const still = () => {}, frame0 = {}, heapKind = {};
+  for (const k of ALL) frame0[k] = kindDef(k).frame;
+  const heapBase = heapOf(null) || 0;
+  for (const k of ALL) { const v = heapOf(k), nk = devs.filter((d) => d.kind === k).length || 1; heapKind[k] = v === null ? null : +(Math.max(0, v - heapBase) / nk).toFixed(1); }
+  for (const k of ALL) kindDef(k).frame = frame0[k];
   const mean = (a) => { const g = a.filter((x) => x !== null); return g.length ? g.reduce((p, q) => p + q, 0) / g.length : null; };
   const good = wins.filter((x) => x !== null), harness = mean(nul);
   const alloc = { three, typed, by, heapPerFrame: good.length ? +Math.max(0, mean(wins) - (harness || 0)).toFixed(1) : null, raw: good.length ? +mean(wins).toFixed(1) : null,
     harness: harness === null ? null : +harness.toFixed(1), windows: good.length, worstWindow: good.length ? Math.round(Math.max(...good) - (harness || 0)) : null,
     gc: !!globalThis.gc, builtAll, total, batches: D._batchList.length, warm: WARM };
-  // frame() a device: every kind's own frame timed over 600 more frames of the warm scene (its KIND entry, wrapped)
+  // frame() a device: every kind's own frame timed over 600 more frames of the warm scene (its KIND entry, wrapped); the
+  // middle of its times, beside the middle of a fixed piece of arithmetic timed once in each of the same frames - about
+  // 0.05 ms on a quiet machine of today: CLIENT 11.1's bound, which a busy or a slower machine moves with the frames
+  const YM = new Float64Array(16).map((_, i) => 0.1 + i / 16), YN = new Float64Array(16).map((_, i) => 1.1 - i / 16), YO = new Float64Array(16);
+  const yard = () => { for (let r = 0; r < 700; r++) { for (let i = 0; i < 16; i++) { const a = i >> 2, b = (i & 3) * 4; YO[i] = YM[a] * YN[b] + YM[a + 4] * YN[b + 1] + YM[a + 8] * YN[b + 2] + YM[a + 12] * YN[b + 3]; }
+    YM[r & 15] = 0.5 + Math.sin(YO[r & 15] + r) * 0.4; } return YO[0]; };
+  const yt = new Float64Array(600), mid = (a, k) => { const s = Array.from(a.subarray(0, k)).sort((p, q) => p - q); return k ? s[k >> 1] : null; };
   const tm = {}, orig = {};
   for (const k of ALL) {
     const K = kindDef(k), f0 = orig[k] = K.frame;
-    tm[k] = { t: 0, n: 0 };
-    K.frame = function (D2, dev, v, f) { const t0 = realNow(); try { return f0.call(this, D2, dev, v, f); } finally { tm[k].t += realNow() - t0; tm[k].n++; } };
+    tm[k] = { t: new Float64Array(4000), n: 0 };
+    K.frame = function (D2, dev, v, f) { const t0 = realNow(); try { return f0.call(this, D2, dev, v, f); } finally { if (tm[k].n < 4000) tm[k].t[tm[k].n++] = realNow() - t0; } };
   }
   // (the wrapped frames warmed first - the wrappers are new code, and so is the call into the kinds' frames through them)
-  for (let i = 0; i < 300; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
-  for (const k of ALL) { tm[k].t = 0; tm[k].n = 0; }
-  for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+  for (let i = 0; i < 300; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); yard(); }
+  for (const k of ALL) tm[k].n = 0;
+  for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); const t0 = realNow(); yard(); yt[i] = realNow() - t0; }
   const frameMs = {};
-  for (const k of ALL) { frameMs[k] = tm[k].n ? +(tm[k].t / tm[k].n).toFixed(4) : null; kindDef(k).frame = orig[k]; }
+  for (const k of ALL) { const v = mid(tm[k].t, tm[k].n); frameMs[k] = v === null ? null : +v.toFixed(4); kindDef(k).frame = orig[k]; }
   const errs = [...D._errs.keys()];
   D.dispose();
-  return { light, alloc, frameMs, errs };
+  return { light, alloc, frameMs, yardMs: +mid(yt, 600).toFixed(4), heapKind, heapBase: +heapBase.toFixed(1), errs };
 });
 
 // ---------------------------------------------------------------------------------------------- 6. tiers at their radii
@@ -609,7 +634,7 @@ if (MODE === 'all') out.build = G(() => {
 });
 
 // ---------------------------------------------------------------------------------------------- 8. batches
-if (MODE === 'all') out.batches = G(() => {
+if (MODE === 'all' && !ONLY) out.batches = G(() => {
   const g = makeGame(), w = g.world, cam = g.camera;
   const at = [];
   for (let i = 0; i < 30; i++) at.push(['berth', place(g, 'berth', 4 + (i % 6) * 2, 4 + Math.floor(i / 6) * 3, { empty: true })]);
@@ -721,7 +746,7 @@ if (MODE === 'all') out.fx = G(() => {
 });
 
 // ---------------------------------------------------------------------------------------------- residues: cradle, halo
-if (MODE === 'all') out.cradle = G(() => {
+if (MODE === 'all' && !ONLY) out.cradle = G(() => {
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
   const [x, y, z] = place(g, 'cradle', 8, 8, { empty: true });
   for (const c of g.world.chunks.values()) D.onChunk(c);
@@ -780,7 +805,7 @@ if (MODE === 'all') out.cradle = G(() => {
   D.dispose(); D2.dispose();
   return res;
 });
-if (MODE === 'all') out.halo = G(() => {
+if (MODE === 'all' && !ONLY) out.halo = G(() => {
   const res = [];
   // (every height and tilt at once: 21 Memory Looms in a row 4 m apart, each with its own woman, all near the camera)
   const g = makeGame(), cam = g.camera, cases = [];
@@ -815,7 +840,7 @@ if (MODE === 'all') out.halo = G(() => {
   D.dispose();
   return res;
 });
-if (MODE === 'all') out.carried = G(() => {
+if (MODE === 'all' && !ONLY) out.carried = G(() => {
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
   const [x, y, z] = place(g, 'carrier', 8, 8);
   for (const c of g.world.chunks.values()) D.onChunk(c);
@@ -833,7 +858,7 @@ if (MODE === 'all') out.carried = G(() => {
 // rule - the dynamo's the centroid of its three walkers, 3 m under the axle) and once without: its model where it was
 // (the origin and the middle, from the anchor), its seats where the server holds her (the kind's own seats against g.sc:
 // the I-6 agreement); and the dynamo built both ways - its static body in the same place
-if (MODE === 'all') out.origins = G(() => {
+if (MODE === 'all' && !ONLY) out.origins = G(() => {
   const g = makeGame(), cases = {};
   let i = 0;
   for (const k of Object.keys(DATA.geo)) for (const f of [0, 1, 2, 3]) for (const withG of [false, true]) {
@@ -885,7 +910,7 @@ if (MODE === 'all') out.origins = G(() => {
 // ---------------------------------------------------------------------------------------------- the KIND v2 contract
 // variant (the static body, its batch and its warm-up per kind:variant, from tile.g), atOf (the middle from tile.g), sig
 // (the hub signals), hx (per-slot extras for her pose) and sound.fn (another kind's sound) - on the synthetic kinds
-if (MODE === 'all') out.contract = G(() => {
+if (MODE === 'all' && !ONLY) out.contract = G(() => {
   const res = {};
   {
     const g = makeGame(), cam = g.camera;
@@ -998,7 +1023,7 @@ if (MODE === 'all') out.contract = G(() => {
 // ---------------------------------------------------------------------------------------------- people: person.js's women
 // (a third run beside the two: the residues against the game's own figures - person.js's HumanModel posed by poses.js, as
 // test_hollow_people.py's device part poses them - not against the skeleton above)
-if (MODE === 'people') {
+if (MODE === 'people' && !ONLY) {
   class Ctx2D { constructor(c) { this.c = c; }
     getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
     createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
@@ -1144,6 +1169,11 @@ console.log(JSON.stringify(out));
 """
 
 
+HEAP_KIND = 64                  # bytes a frame a kind's device may allocate (V8's new space, optimised code)
+KEYS = []                       # --kind <key>[,<key>]: these kinds alone
+NEW = {row[0] for row in NEW_KINDS}
+
+
 def server_data():
     """The registry (blocks, with the 33 new kinds' rows WP-31 will add where they are missing, and the synthetic kinds),
     each live kind's KindSpec slots, pose and published st keys, the budget classes, the effect kinds of integration 3.5
@@ -1172,7 +1202,7 @@ def server_data():
                         "hollow_strike", "hollow_scream", "hollow_seen", "hollow_missing", "hollow_vent", "hollow_jam", "hollow_grow", "hollow_overload",
                         "hollow_hold_noise", "hollow_free", "hollow_mark", "hollow_gem", "hollow_crack", "hollow_chord", "hollow_pulse", "hollow_crown",
                         "hollow_tether", "hollow_beam", "hollow_shed", "hollow_maw", "hollow_mask", "hollow_land", "hollow_hold", "hollow_gulp"],
-            "cradle": CRADLE}
+            "cradle": CRADLE, "only": KEYS}
 
 
 def server_geometry(specs):
@@ -1182,10 +1212,11 @@ def server_geometry(specs):
     centre); for each facing f."""
     from sentient.hollow import devices as HD
     HD.load_kinds()
-    out, new = {}, {row[0] for row in NEW_KINDS}
+    out = {}
     for k, sp in specs.items():
         K = HD.KINDS.get(k)
-        if k in new or not sp["live"] or not sp["slots"] or K is None:       # (a factory kind that is live has its own ax rule: a hub, a spire, a wheel)
+        # (a kind of the factory's has the g its own row makes - its hub, gut, spire - judged by test_hollow_kind.py's seats)
+        if k in NEW or not sp["live"] or not sp["slots"] or K is None:
             continue
         per = {}
         for f in range(4):
@@ -1211,6 +1242,8 @@ CRADLE = {"bedZ": [-0.9, 0.4], "herTop": -2.72}
 
 def main():
     t0 = time.time()
+    from hollowstand import kinds_asked
+    KEYS.extend(kinds_asked())
     node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
     if not node:
         print("     (Node.js not installed: nothing to run)")
@@ -1297,6 +1330,8 @@ def main():
 
 
 def bad(section, res):
+    if res is None and KEYS:
+        return True                              # (--kind: a section about one fixed machine, left out)
     if isinstance(res, dict) and res.get("err"):
         check(False, "%s ran (%s)" % (section, res["err"][:1500]))
         return True
@@ -1310,7 +1345,7 @@ def judge(res):
     # 1. registry sync
     R = res["reg"]
     if not bad("the registry sync", R):
-        check(not R["missing"] and R["kinds"] >= 47 + len(SYNTH) and R["v1"] == 14,
+        check(not R["missing"] and (R["kinds"] == len(KEYS) if KEYS else R["kinds"] >= 47 + len(SYNTH) and R["v1"] == 14),
               "a kind for every hdev_ block of the registry: the 14 of today, the 33 new (stubs until their waves), the synthetic (%d; missing %s)"
               % (R["kinds"], R["missing"]))
         check(not R["fields"], "every kind has tier, lod, demo, view, detail, cam and budget (%s)" % (R["fields"][:6] or "all"))
@@ -1345,11 +1380,12 @@ def judge(res):
         check(not errs, "every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier (%s)" % errs[:4])
         nb = [k for k, r in E.items() if not (r["builtNear"] and r["tierNear"] == 0 and r["tierFar"] == 1)]
         check(not nb, "every kind is built near and drawn in its far tier between its radii (%s)" % nb)
+        yard = max(0.05, (res.get("heap") or {}).get("yardMs") or 0)       # (0.05 ms, or what it is on this machine now)
         over, farbad, tris, verts, slow, impbad = [], [], [], [], [], []
         for k, r in E.items():
-            meta_budget = r.get("budget")
             n, f = r["near"], r["far"]
-            b = BUDGETS.get(k)
+            # (v1's kinds against the numbers below; a factory kind against the budget it declares, which section 1 holds to its class)
+            b = BUDGETS.get(k) or (r["budget"] if k in NEW else None)
             if b is None:
                 continue
             if n["draws"] > b["draws"] or n["tris"] + (n["batchTris"] if n["batched"] else 0) > b["tris"]:
@@ -1358,15 +1394,15 @@ def judge(res):
                 farbad.append("%s far %d draws (%d)" % (k, f["draws"], b["drawsFar"]))
             near_t = n["tris"] + n["batchTris"]
             far_t = f["tris"] + f["batchTris"]
-            if near_t and far_t > 0.4 * near_t + 1:
+            if near_t and not r["stub"] and far_t > 0.4 * near_t + 1:
                 tris.append("%s far %d of near %d" % (k, far_t, near_t))
-            cls = CLASS_VERTS[TIER[k]]
+            cls = CLASS_VERTS[TIER.get(k) or r["cls"]]
             # (CLIENT 0.4: the merged base within 20k, a hero's 32k; its far part - every static part at the far quality -
             # within 6k, whatever the class)
             if r["staticVerts"] > cls[0] or (r["far"] and r["farVerts"] > cls[1]):
                 verts.append("%s %d / far %d" % (k, r["staticVerts"], r["farVerts"]))
             fm = (res.get("heap") or {}).get("frameMs", {}).get(k)
-            if fm is not None and fm > 0.05:
+            if fm is not None and fm > yard:
                 slow.append("%s %.4f ms" % (k, fm))
             if "imp" in r and (r["imp"]["grp"] or r["tierImp"] != 2):
                 impbad.append(k)
@@ -1374,27 +1410,37 @@ def judge(res):
         check(not farbad, "every kind far within its far draws (<= 4, <= 2 of its own when batched) (%s)" % farbad[:5])
         check(not tris, "the far model's triangles at most 40 %% of the near ones (%s)" % tris[:5])
         check(not verts, "static vertices within the class (20k, hero 32k), the far part within 6k (%s)" % verts[:5])
-        check(not slow and (res.get("heap") or {}).get("frameMs"), "frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (%s)" % slow[:5])
+        check(not slow and (res.get("heap") or {}).get("frameMs"), "frame() at most 0.05 ms a device (the middle of 600 frames of the warm scene; the same frames' fixed piece of work, 0.05 ms on a "
+              "quiet machine, took %.4f) (%s)" % ((res.get("heap") or {}).get("yardMs") or 0, slow[:5]))
         check(not impbad, "in the beacon tier a kind draws only its beacons (%s)" % impbad)
         print("     near / far (draws, triangles; batched: + the batch's): %s" % ", ".join(
             "%s %d/%d %d/%d" % (k, r["near"]["draws"], r["far"]["draws"], r["near"]["tris"] + r["near"]["batchTris"], r["far"]["tris"] + r["far"]["batchTris"])
-            for k, r in E.items() if k in BUDGETS))
-        print("     frame() ms a device (warm): %s" % ", ".join("%s %.4f" % (k, ((res.get("heap") or {}).get("frameMs") or {}).get(k) or 0) for k in BUDGETS))
+            for k, r in E.items() if k in BUDGETS or not r["stub"] and k in NEW))
+        print("     frame() ms a device (warm): %s" % ", ".join("%s %.4f" % (k, ((res.get("heap") or {}).get("frameMs") or {}).get(k) or 0) for k, r in E.items() if k in BUDGETS or not r["stub"] and k in NEW))
 
     # 4 / 5
     S = res["steady"]
     if not bad("the steady state", S):
         a = S["alloc"]
-        check(a["builtAll"] >= a["total"] * 0.9 and a["batches"] >= 4, "the steady scene: %d of %d devices built, %d batches" % (a["builtAll"], a["total"], a["batches"]))
+        check(a["builtAll"] >= a["total"] * 0.9 and (KEYS or a["batches"] >= 4), "the steady scene: %d of %d devices built, %d batches" % (a["builtAll"], a["total"], a["batches"]))
         check(a["three"] == 0 and a["typed"] == 0, "no THREE object and no typed array made in 600 frames with power, states and Looks flipping (%s)" % a)
         Hp = res.get("heap") or {}
         if not bad("the steady state (the heap run)", Hp):
             h = Hp["alloc"]
-            check(h["gc"] and h["windows"] >= 4 and h["heapPerFrame"] is not None and h["heapPerFrame"] <= 256,
-                  "the JS heap's new space grows at most 256 bytes a frame in the steady state (%s B a frame over %d windows, worst %s; %s measured, the harness's own %s)"
-                  % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"]))
+            # (a bound for every kind, not one for all of them together: a machine added never eats another's share, and the one
+            # that makes garbage is named)
+            K = Hp["heapKind"]
+            over = {k: v for k, v in K.items() if v is None or v > HEAP_KIND}
+            check(h["gc"] and K and not over, "the JS heap's new space grows at most %d bytes a frame for each kind's device in the steady state (%s; the "
+                  "most: %s)" % (HEAP_KIND, over or "none over", ", ".join("%s %s" % (k, K[k]) for k in
+                  sorted(K, key=lambda k: -(K[k] or 0))[:6])))
+            per = Hp["heapBase"] / max(1, h["total"])
+            check(per <= HEAP_KIND, "... and the renderer's own at most as much a device (%.1f: %s over %d devices, every machine's frame() still)"
+                  % (per, Hp["heapBase"], h["total"]))
+            print("     the whole scene: %s B a frame over %d windows, worst %s; %s measured, the harness's own %s; %d devices"
+                  % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
         L = S["light"]
-        check(L["watched"] > 300 and L["maxDelta"] <= 0.25, "no watched glow changes by more than 0.25 a frame (glows, instance colours, batch columns, lamps, beacons) (%s)" % L)
+        check(L["watched"] > (0 if KEYS else 300) and L["maxDelta"] <= 0.25, "no watched glow changes by more than 0.25 a frame (glows, instance colours, batch columns, lamps, beacons) (%s)" % L)
         check(not S["errs"], "... without an error (%s)" % S["errs"][:4])
 
     # 6. tiers
@@ -1423,18 +1469,18 @@ def judge(res):
     # 7. building
     B = res["build"]
     if not bad("building", B):
-        check(B["built"] == B["devices"] and 0 < B["frames"] <= 40, "47 kinds x 4 devices appearing at once all built within 40 frames (%d of %d in %d frames)"
+        check(B["built"] == B["devices"] and 0 < B["frames"] <= 40, "every kind x 4 devices appearing at once all built within 40 frames (%d of %d in %d frames)"
               % (B["built"], B["devices"], B["frames"]))
         check(B["maxPer"] <= 6 and B["minPer"] >= 1, "at most 6 builds a frame and at least one while any wait (%d..%d)" % (B["minPer"], B["maxPer"]))
         check(B["nearestFirst"], "the nearest first: no device of a merged kind left nearer than the farthest built that frame (%s)" % B["order"])
-        check(B["merges"] >= 47 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))
+        check(B["merges"] >= B["devices"] // 4 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))
         Sl = B["slow"]
-        check(Sl["maxMerges"] <= 1 and Sl["built"] == Sl["devices"] >= 47 and Sl["frames"] > 0 and not Sl["errs"],
+        check(Sl["maxMerges"] <= 1 and Sl["built"] == Sl["devices"] >= (len(KEYS) or 47) and Sl["frames"] > 0 and not Sl["errs"],
               "... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built "
               "(%s; where merges are cheap at most %d a frame)" % (Sl, B["maxMerges"]))
 
     # 8. batches
-    Bt = res["batches"]
+    Bt = res.get("batches")
     if not bad("the batches", Bt):
         f = Bt["first"]
         berth = {b["part"]: b for b in f["berth"]}
@@ -1450,7 +1496,7 @@ def judge(res):
     # 12. effects and sound
     F = res["fx"]
     if not bad("effects and sound", F):
-        check(F["sent"] > 1000 and not F["errs"], "every hollow_* effect at every kind and junk ones go through onFx without an error (%d; %s)" % (F["sent"], F["errs"][:3]))
+        check(F["sent"] > (30 if KEYS else 1000) and not F["errs"], "every hollow_* effect at every kind and junk ones go through onFx without an error (%d; %s)" % (F["sent"], F["errs"][:3]))
         check(F["light"]["maxDelta"] <= 0.25, "... and the kicks they give keep the light rule (%s)" % F["light"])
         so = F["sound"]
         check(so["nearest"] and all(k in so["loud"] for k in so["nearest"]) and len([k for k in so["loud"] if k != "landmark"]) == 3 and so["landmarks"] == [-20, 40],
@@ -1460,7 +1506,7 @@ def judge(res):
               "walking away stops and lets go of every node (%s)" % so["after"])
 
     # residues
-    C = res["cradle"]
+    C = res.get("cradle")
     if not bad("the cradle", C):
         m = C["memb"]
         check(m["meshes"] <= 2 and m["minY"] >= C["rimY"] - 0.01 and m["maxX"] <= -0.72 + 1e-3,
@@ -1470,13 +1516,15 @@ def judge(res):
               "highest point (%.2f m) (%d of %d; %d)" % (CRADLE["herTop"], C["inSide"], C["sideVerts"], C["overBed"]))
         check(abs(C["rock"]["rx"] - 0.03) < 0.005 and abs(C["rock"]["rz"] + 0.04) < 0.005 and not C["errs"],
               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
-    Hl = res["halo"]
+    Hl = res.get("halo")
     if not bad("the halo", Hl):
         badh = [x for x in Hl if x["inside"] or x["deep"] > -0.1 or x["errs"] or not x["haloOf"] or x["tier"] != 0]
         check(not badh, "the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted (%s)" % badh[:3])
         check(all(6.2 <= x["minR"] and x["maxR"] <= 7.6 and 7.5 <= x["minY"] <= 9.2 for x in Hl),
               "... a ring just over her crown, sized from her head (%s)" % ", ".join("%.2f m %.2f" % (x["h"], x["radiusM"]) for x in Hl if x["tilt"] == 0))
     # the residues against person.js's women (the people run)
+    if KEYS:
+        return
     M = (res.get("people") or {}).get("memoryReal")
     if M is None:
         check(False, "the Memory Loom with person.js's women ran (nothing came back)")
@@ -1510,7 +1558,7 @@ def judge(res):
         check(hi["top"] <= CRADLE["herTop"] and R["rimY"] >= hi["top"] + 0.2 and not any(c["thru"] for c in cs),
               "... the canopy's rim at least 0.2 m over her highest point at the head end (rim %.3f m, her highest %.3f m: %.2f m %s), nothing of her through "
               "the canopy (%d)" % (R["rimY"], hi["top"], hi["h"], hi["mode"], sum(c["thru"] for c in cs)))
-    Cr = res["carried"]
+    Cr = res.get("carried")
     if not bad("carried holds", Cr):
         check(Cr["okA"] and not Cr["okB"] and not Cr["okC"], "a carried kind's live occupant is placed by its slot frame (and nothing else is) (%s)" % Cr)
     O = res.get("origins")

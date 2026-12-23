@@ -5,7 +5,11 @@
 // figure beside the live model it stands in for, and every chore style on the Hollow's working castes.
 //
 //   node tools/hollow_people_gallery.mjs [<out dir> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
-//        standins,chores] [--zoom 1] [--dry-run]
+//        standins,chores] [--kinds <key>[,<key>]] [--zoom 1] [--dry-run]
+//
+// --kinds: these device kinds alone - the holds sheet with the poses they use (what kindMeta names and what their own
+// pose_<key>.js registers) and the stand-ins sheet with their pairs; nothing else unless --only asks. A key that is no
+// kind, or one that seats nobody: said, and exit 2 when none is left.
 //
 // Sheets (PNG, into the out dir - never inside the repository: CLIENT 10.1, refused with exit 2; no out dir:
 // os.tmpdir()/hollow_people_gallery, printed):
@@ -76,7 +80,8 @@ const OUT = path.resolve(pos[0] || (typeof flags.out === 'string' ? flags.out : 
 guardPaths([['out dir', OUT]]);
 console.log('out: ' + OUT);
 if (flags['dry-run']) process.exit(0);
-const ONLY = flags.only ? String(flags.only).split(',') : null;
+const KINDS = 'kinds' in flags || 'kind' in flags ? String(flags.kinds || flags.kind).split(',').filter((k) => k && k !== 'true') : null;
+const ONLY = flags.only ? String(flags.only).split(',') : KINDS ? ['holds', 'standins'] : null;
 const ZOOM = +(flags.zoom || 1);
 const HAVE_CHORES = fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js'));
 fs.mkdirSync(OUT, { recursive: true });
@@ -204,8 +209,8 @@ function sheets(P, info) {
     ['beam', { hold: { m: 'struggle', sg: 0.9, ey: 1 }, s: { expr: ['scared', 0.9] } }],
     ['sling', { hold: { m: 'limp', ey: 0 }, s: { lead: ['u7', 3, 1] } }],
     ['frame', { hold: { m: 'struggle', sg: 0.5 } }, null, '__proto__'],
-  ].map(([k, ex, prop, odd]) => ({ k, ex: odd ? { hold: { m: odd, sg: 0.5 } } : ex, prop: prop ? SEAT_OF[prop] : null, label: `${k} ${(ex.hold && ex.hold.m) || ''}${odd ? ' (mode ' + odd + ')' : ''}` }));
-  for (const r of info.registered) {
+  ].filter(([k]) => !info.poses || info.poses.includes(k)).map(([k, ex, prop, odd]) => ({ k, ex: odd ? { hold: { m: odd, sg: 0.5 } } : ex, prop: prop ? SEAT_OF[prop] : null, label: `${k} ${(ex.hold && ex.hold.m) || ''}${odd ? ' (mode ' + odd + ')' : ''}` }));
+  for (const r of info.registered.filter((x) => !info.poses || info.poses.includes(x.name))) {
     const kinds = info.kinds.filter((k) => k.poses.includes(r.name));
     const seat = r.seat && info.seats[r.seat] ? { seat: r.seat, h: Number.isFinite(r.h) ? r.h : info.seats[r.seat].h, origin: r.origin === 'floor' ? 'floor' : 'seat' } : null;
     if (Array.isArray(r.gallery) && r.gallery.length) {
@@ -281,6 +286,7 @@ async function renderSheet(page, name, sheet, clothes) {
     const P = await import('/js/person.js');
     const BM = await import('/js/hollow/biomech.js');
     const BMAT = await import('/js/hollow/bmat.js');
+    const PO = await import('/js/hollow/poses_all.js');
     const { setReg } = await import('/js/reg.js');
     setReg({ clothes, items: {} });
     const CW = Math.round(220 * zoom), CH = Math.round(300 * zoom);
@@ -339,8 +345,11 @@ async function renderSheet(page, name, sheet, clothes) {
             const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
             const st = new THREE.Group();
             seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st);
-            if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
-            if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
+            // (a couch's back goes with her: from the angle its shape stands at to her pose's recline, or the hold's own rc)
+            const def = hold && PO.poseDef(hold.k), rc = hold && Number.isFinite(hold.rc) ? hold.rc : def && def.recline;
+            const turn = Number.isFinite(pr.back) ? pr.back : Number.isFinite(rc) ? Math.max(0, Math.min(0.65, rc)) - ((BM.SEAT_DEFS[pr.seat] || {}).back || 0) : 0;
+            if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
+            if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
             obj.add(st);
             y0 = pr.origin === 'floor' ? 0 : pr.h;
           } else if (hold && (hold.k === 'beam' || hold.k === 'sling')) y0 = 0.5;
@@ -507,6 +516,19 @@ async function main() {
   console.log(`poses: ${info.registered.length} registered (${info.registered.map((r) => r.name).join(' ') || 'none on this tree'}); kinds seating someone: ${info.kinds.filter((k) => k.seats).length}`);
   if (info.errors.length) errors.push(...info.errors.map((e) => 'pose registry: ' + e));
   if (!HAVE_CHORES && (!ONLY || ONLY.includes('chores'))) console.log('chores: skipped - web/js/hollow/chores.js is not on this tree (plan WP-26 draws the Hollow at work); no chores sheet written');
+  if (KINDS) {
+    const no = KINDS.filter((k) => !info.kinds.some((x) => x.kind === k && x.seats > 0));
+    if (no.length) process.stderr.write(`${TOOL}: --kinds: no kind that seats someone: ${no.join(', ')}\n`);
+    info.kinds = info.kinds.filter((x) => KINDS.includes(x.kind) && x.seats > 0);
+    if (!info.kinds.length) { await browser.close(); srv.close(); process.exit(2); }
+    // (their poses: the ones kindMeta names by slot, and any other their own module registers - a helper's, a second seat's)
+    info.poses = [...new Set(info.kinds.flatMap((x) => {
+      const f = path.join(ROOT, 'web', 'js', 'hollow', `pose_${x.kind}.js`);
+      const own = fs.existsSync(f) ? [...fs.readFileSync(f, 'utf8').matchAll(/registerPose\('([a-z_]+)'/g)].map((m) => m[1]) : [];
+      return x.poses.concat(own);
+    }))];
+    console.log(`--kinds ${info.kinds.map((x) => x.kind).join(',')}: poses ${info.poses.join(' ')}`);
+  }
   const all = sheets(people, info);
   for (const [name, sheet] of Object.entries(all)) {
     const group = name.startsWith('chores_') ? 'chores' : name;
