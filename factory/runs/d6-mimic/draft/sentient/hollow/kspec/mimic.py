@@ -13,12 +13,14 @@ ROW = dict(
     block={"id": 493, "label": "Mimic Glass", "shape": "stool", "rgb": (40, 60, 58), "light": 4},
     slots=1, holds=True, capacity=True, pose="mimic", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
-    # ---- the economy: knowledge a game hour, and a reel a session (dev_mimic.work puts both)
+    # ---- the economy: knowledge a game hour, and a reel a session (dev_mimic.work puts both); her town's words are read,
+    # never used up
     draw=0.01, idle=0.0, needs_power=True, shed=1,
-    makes={"mimic": 0.06}, eats={}, stores={}, heat=0.0, mult=(), tray={"mimic": 1},
+    makes={"mimic": 0.06}, eats={"lexicon": 0.0}, stores={}, heat=0.0, mult=(), tray={"mimic": 1},
     # rec: this session's reel 0..1; cov: the shutter over the glass; dim: how far the booth is dimmed (0 the hive's
-    # setting .. 1 the dial's floor); spoil: her wrong faces are on the reel; mask: a Mask sits behind the glass
-    st={"rec": 0.05, "cov": 0, "dim": 0.25, "spoil": 0, "mask": 0},
+    # setting .. 1 the dial's floor); spoil: her wrong faces are on the reel; mask: a Mask sits behind the glass;
+    # clue: the drum's timing lock (the framework writes it)
+    st={"rec": 0.05, "cov": 0, "dim": 0.25, "spoil": 0, "mask": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 2.0},
     exit=[([["dev.st.rec", ">=", 1.0]], ("rest", "berth"), "recorded")],
@@ -40,11 +42,12 @@ ROW = dict(
     verbs={"cover": "care", "speak": "care", "tap": "care", "wipe": "sabotage", "veil": "release", "free": "release",
            "catch": "loot", "restart": "hive", "retune": "hive", "rekey": "hive"},
     effects={"wipe": "stale:reel", "catch": "take:mimic_reel:1"},
-    harsh={"on": "up"},
+    harsh={"on": "up", "cov": "down", "dim": "down"},      # (the shutter and the dimmed booth are her relief)
+    # (`answer` is what the design calls talk: the mind keeps the name "talk" for her talk with the player)
     mind={
-        "modes": ("talk", "blank", "spoil", "watch", "endure"),
-        "hm": {"talk": "speak", "blank": "resist", "spoil": "defiant"},
-        "spec": {"talk": (0.0, 0.05, 1.0, (9.0, 15.0), "up", None),
+        "modes": ("answer", "blank", "spoil", "watch", "endure"),
+        "hm": {"answer": "speak", "blank": "resist", "spoil": "defiant"},
+        "spec": {"answer": (0.0, 0.05, 1.0, (9.0, 15.0), "up", None),
                  "blank": (0.1, 0.05, 0.9, (16.0, 25.0), "up", None),
                  "spoil": (0.15, 0.0, 1.0, (11.0, 18.0), "up", None)},
         "class": {"blank": "resisting", "spoil": "resisting"},
@@ -62,7 +65,7 @@ ROW = dict(
         "readers": {"blank": "Mimic.work", "spoil": "Mimic.work"},
         "bg": {"blank": 0.15, "spoil": 0.05},
         "context": ("tone",), "words": {}, "pains": "mimic", "persona": "mimic",
-        "lines": ("enter", "talk", "blank", "spoil", "watch", "endure", "reel", "greet", "mirror", "phrase"),
+        "lines": ("enter", "answer", "blank", "spoil", "watch", "endure", "reel", "greet", "mirror", "phrase"),
     },
     social={"adjacent": None, "range": 0.0, "channel": None},
     amb={"sight": True, "adds": ()},
