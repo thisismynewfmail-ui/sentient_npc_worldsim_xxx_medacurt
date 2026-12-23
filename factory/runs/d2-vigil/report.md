@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d2-vigil/coordinator_notes.md: read it before you go on.
+
 # WP-D2.6 `vigil` - Vigil Lantern: report
 
 The Vigil Lantern is live on fp/d2-vigil: row, procedure, panel, mind and words, model, pose, own checks and page, all inside the seven files. Its per-kind run is clean once wp23's chores.py is present; without it one check stays red. Several shared suites are still red, most of them the same on the bare base. The real-session check, the floor suite and the balance harness could not be run. Open in my own work: a tall broad woman's arm still crosses the glass when she fights, and long skirts cross the base.

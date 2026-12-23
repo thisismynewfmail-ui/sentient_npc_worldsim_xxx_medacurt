@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d2-vigil/coordinator_notes.md: read it before you go on.
+
 > FROM YOUR COORDINATOR, 11:05: read runs/d2-vigil/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate).
 
 # d2-vigil notes (builder's checklist)
