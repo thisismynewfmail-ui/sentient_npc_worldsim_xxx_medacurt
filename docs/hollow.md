@@ -1111,7 +1111,8 @@ credited before it arrives:
   that is taken too. A chest record that is not one the mirror writes (a junk save) is taken as what the chest holds -
   nothing booked - and put right. Far from the Vault Hall nothing is read or written (one last reading as the player
   leaves). `Logistics.after_beat(hive)`, called right after a hive's beat, pays what is owed and writes a stale chest
-  over at once, so the beat's draws never race a take.
+  over at once, so no take made after it is outrun by that beat's draws (a take made before the beat and not booked yet
+  still can be: it is owed).
 * **The hoard's router** (`hoard_route`): food to `S["food"]`, tools to `S["tools"]`, medicine (bandages, splints,
   potions that heal and do not poison) to `S["medicine"]`, coins to the purse, the hive's own products (plates, silk,
   cells, stones) to their stocks; valuables - a stone taken from a person (it carries an owner or a "from") among them -
