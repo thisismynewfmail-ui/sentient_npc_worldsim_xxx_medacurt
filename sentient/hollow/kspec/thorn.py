@@ -61,9 +61,11 @@ ROW = dict(
     verbs={"free": "release", "ret": "release", "withdraw": "release",
            "fan": "care", "gall": "care", "skip": "care", "speak": "care", "tap": "care",
            "latch": "sabotage", "pin": "sabotage", "glyph": "sabotage", "drain": "sabotage", "flood": "sabotage",
-           "vials": "loot", "restart": "hive", "unjam": "hive", "refill": "hive", "elute": "hive"},
+           "vials": "loot", "restart": "hive", "unjam": "hive", "refill": "hive", "elute": "hive", "retune": "hive",
+           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},
     effects={"latch": "(step)", "pin": "(step)", "glyph": "jam", "drain": "stock_spoil:towndust:2",
-             "flood": "stock_spoil:serum:session", "vials": "take:serum_vial:3"},
+             "flood": "stock_spoil:serum:session", "vials": "take:serum_vial:3",
+             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "press": "up", "line": "up", "tmp": "up", "dose": "up", "fan": "down", "gall": "down"},
 
     mind={
@@ -99,5 +101,5 @@ ROW = dict(
     },
     social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"harvest": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )
