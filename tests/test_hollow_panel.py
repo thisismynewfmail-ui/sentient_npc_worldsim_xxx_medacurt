@@ -460,15 +460,15 @@ def _ah(H, dev, slot):
 
 
 def make_kinds():
-    """The stand-in kinds, registered into devices.KINDS (test-only keys; the Orrery under its own key, compiled without
-    writing the KindSpec row)."""
+    """The stand-in kinds, registered into devices.KINDS (test-only keys, all tk_: a real kind is never hidden by its
+    stand-in; the Orrery's borrows the Haem Orrery's shared maths), compiled without writing a KindSpec row."""
     W, Dial, Verb, Seq, Step, Lock, Cos, Alarm, ArgSpec = (P.Wd, P.Dial, P.Verb, P.Seq, P.Step, P.Lock, P.Cos, P.Alarm,
                                                           P.ArgSpec)
     out = {}
 
     # ---------------------------------------------------------------- the Haem Orrery (CONTROLS 2.15, 4.2.1)
     class Orrery(DV.Kind):
-        kind = "orrery"
+        kind = "tk_orrery"
         label = "Haem Orrery"
         describe = ("Three rings of dark glass turn over a reclined woman; her blood separates in them, the cells are "
                     "kept, the rest goes back.")
@@ -594,7 +594,7 @@ def make_kinds():
         exposure=("draw_ml", "held_s"), procedure=("s.drawing",),
         toll={"hb": "med.hb", "ml": "s.ml", "cap": "s.cap", "clamped": "s.clamp"},
         hive_verbs=("restart", "unjam", "rebalance", "retune", "rekey"))
-    out["orrery"] = Orrery
+    out["tk_orrery"] = Orrery
 
     # ---------------------------------------------------------------- the laboratory: every widget, lock and item
     class Lab(DV.Kind):
@@ -910,6 +910,10 @@ def make_kinds():
             return bool(_proc(dev).get("closed"))
     BrkSafe.controls = Brk.controls
     out["tk_brk_safe"] = BrkSafe
+    PM.IN["tk_orrery"], PM._LOAD["tk_orrery"] = PM.IN["orrery"], PM._LOAD["orrery"]
+    PM._PROJ["tk_orrery"] = PM._PROJ["orrery"]
+    taken = [name for name in out if not name.startswith("tk_")]
+    assert not taken, "a stand-in under a real kind's key: %s" % taken
     for name, cls in out.items():
         P.compile_controls(cls, write_spec=False)
         DV.KINDS[name] = cls()
@@ -1054,7 +1058,7 @@ def sigs():
     """The stand-in structures' signatures (the --sig mode prints them for the cross-process check)."""
     make_kinds()
     out = {}
-    for kind in ("orrery", "tk_lab", "tk_walk", "tk_census", "tk_ward"):
+    for kind in ("tk_orrery", "tk_lab", "tk_walk", "tk_census", "tk_ward"):
         C = P.compiled(kind)
         for n in sorted({C.cls.slots, max(1, C.cls.slots) + 1}):
             if not C.holds and n:
@@ -1074,7 +1078,7 @@ ROGUES = make_rogues()
 class Rig:
     """One stand-in hive: H, the hive, a device of each stand-in kind (named by kind), women, the player beside."""
 
-    def __init__(self, kinds=("orrery", "tk_lab", "tk_walk", "tk_census", "tk_ward"), fill=True, **hive_kw):
+    def __init__(self, kinds=("tk_orrery", "tk_lab", "tk_walk", "tk_census", "tk_ward"), fill=True, **hive_kw):
         self.H = fake_h()
         self.D = self.H.devices
         self.hive = a_hive(self.H, **hive_kw)
@@ -1120,13 +1124,13 @@ def sec_decl():
         check(not bad, "I-DECL %s: every widget's, step's and lock's verb is a declared player's verb %s" % (kd, bad))
         if C.holds:
             check(C.classes.get("free") == "release", "I-OUT (static) %s: free is release" % kd)
-    C = P.compiled("orrery")
+    C = P.compiled("tk_orrery")
     check(C.classes["dial"] == "care" and C.classes["override"] == "release" and C.classes["ov_open"] == "sabotage"
           and C.classes["ov_push"] == "sabotage" and C.classes["restart"] == "hive",
-          "I-DECL orrery: the framework's verbs derived (dial care, override release, the overload's two sabotage), "
+          "I-DECL tk_orrery: the framework's verbs derived (dial care, override release, the overload's two sabotage), "
           "the hive's levers 'hive'")
     check(C.effects == {"weight": "jam", "flask": "take:haem_flask:1", "override": "stop", "ov_open": "(step)",
-                        "ov_push": "break"}, "I-DECL orrery: effect keys (integration 3.1's example) %r" % C.effects)
+                        "ov_push": "break"}, "I-DECL tk_orrery: effect keys (integration 3.1's example) %r" % C.effects)
     # bad tables: each refused, naming the kind and the field
     W, Verb, Dial, Seq, Step, Lock, Cos = P.Wd, P.Verb, P.Dial, P.Seq, P.Step, P.Lock, P.Cos
 
@@ -1331,7 +1335,7 @@ def sec_sig():
     check(len(set(here.values())) == len(here), "sig: a new structure (another kind, more places) has a new sig")
     r = Rig()
     conn = Conn("sig")
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     s1 = open_panel(r.H, conn, dev)["sig"]
     dev["cfg"] = {"ring": "#101010"}
@@ -1340,9 +1344,9 @@ def sec_sig():
     P.on_message(r.D, conn, {"t": "hdev_act", "pos": dev["a"], "a": "clamp", "slot": 0, "rid": 1})
     s3 = open_panel(r.H, conn, dev)["sig"]
     r2 = Rig(fill=False)
-    r2.near(r2.dev["orrery"])
-    s4 = open_panel(r2.H, Conn("x"), r2.dev["orrery"])["sig"]
-    check(s1 == s2 == s3 == s4 == here["orrery/1"], "sig: unchanged by values - cosmetics, vitals, an act, an empty "
+    r2.near(r2.dev["tk_orrery"])
+    s4 = open_panel(r2.H, Conn("x"), r2.dev["tk_orrery"])["sig"]
+    check(s1 == s2 == s3 == s4 == here["tk_orrery/1"], "sig: unchanged by values - cosmetics, vitals, an act, an empty "
           "device (%s %s %s %s)" % (s1, s2, s3, s4))
     env = dict(os.environ, PYTHONHASHSEED="12345", PYTHONDONTWRITEBYTECODE="1")
     out = subprocess.run([sys.executable, "-B", os.path.abspath(__file__), "--sig"], capture_output=True, text=True,
@@ -1371,7 +1375,7 @@ def sec_budget():
     check(worst[0] <= P.SPEC_MAX, "spec size: the largest, every place occupied, %d bytes (%s) <= 16 KB" % worst)
     # a values pass for an open panel: <= 0.3 ms (CONTROLS 2.6), every place occupied
     times = {}
-    for kd in ("orrery", "tk_lab", "tk_ward", "tk_walk"):
+    for kd in ("tk_orrery", "tk_lab", "tk_ward", "tk_walk"):
         dev = r.dev[kd]
         r.near(dev)
         C = P.compiled(kd)
@@ -1386,7 +1390,7 @@ def sec_budget():
     check(w[1] <= 0.3, "values: a pass <= 0.3 ms - the slowest %s at %.3f ms (%s)" % (
         w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
     # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     open_panel(r.H, conn, dev, focus=0, tab="held")
     ts = []
@@ -1496,7 +1500,7 @@ def _offers():
 @guarded
 def sec_refusals():
     r = Rig()
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("refuse")
     pos = list(dev["a"])
@@ -1580,12 +1584,12 @@ def sec_refusals():
 @guarded
 def sec_holds():
     r = Rig()
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("hold")
     pos = list(dev["a"])
     s = dev.setdefault("proc", {})
-    DV.KINDS["orrery"].place(dev, 0).update(clamp=True, drawing=False, bowl_ml=0.0)
+    DV.KINDS["tk_orrery"].place(dev, 0).update(clamp=True, drawing=False, bowl_ml=0.0)
     open_panel(r.H, conn, dev, focus=0, tab="held")
     check(("withdraw", 0) in offers(r.H, conn).entries and offers(r.H, conn).entries[("withdraw", 0)].hold == 1.0,
           "holds: withdraw offered as a 1 s hold once the draw is clamped and the bowl back")
@@ -1595,12 +1599,12 @@ def sec_holds():
     check(res and res["code"] == "busy", "holds: a second down while one runs -> busy")
     real_advance(r.H, 0.5)
     res = go(r.H, conn, t="hdev_act", pos=pos, a="withdraw", slot=0, ph="up", rid=3)
-    check(res and res["code"] == "hold_short" and DV.KINDS["orrery"].place(dev, 0)["lines"] is True,
+    check(res and res["code"] == "hold_short" and DV.KINDS["tk_orrery"].place(dev, 0)["lines"] is True,
           "holds: up after 0.5 s -> hold_short, nothing done")
     go(r.H, conn, t="hdev_act", pos=pos, a="withdraw", slot=0, ph="down", rid=4)
     real_advance(r.H, 0.9)                              # (0.9 >= 1.0 - the 0.15 network margin)
     res = go(r.H, conn, t="hdev_act", pos=pos, a="withdraw", slot=0, ph="up", rid=5)
-    check(res and res["code"] == "ok" and DV.KINDS["orrery"].place(dev, 0)["lines"] is False
+    check(res and res["code"] == "ok" and DV.KINDS["tk_orrery"].place(dev, 0)["lines"] is False
           and res["text"] == "The lines slide out; the elbow is sealed.",
           "holds: up after 0.9 s (the margin) -> the effect, with the kind's own line")
     res = go(r.H, conn, t="hdev_act", pos=pos, a="override", slot=0, ph="down", rid=6)
@@ -1639,12 +1643,12 @@ def sec_holds():
     check(res and res["code"] == "holding" and heard and fx, "holds: a noisy hold is heard from its down (hear_noise "
           "and the hollow_hold_noise fx)")
     # an up completes only its own down (2.8: "must match the record"): else a 1 s hold would finish the 3 s override
-    r3 = Rig(kinds=("orrery",))
-    d3 = r3.dev["orrery"]
+    r3 = Rig(kinds=("tk_orrery",))
+    d3 = r3.dev["tk_orrery"]
     r3.near(d3)
     c3 = Conn("match")
     p3 = list(d3["a"])
-    DV.KINDS["orrery"].place(d3, 0).update(clamp=True, drawing=False, bowl_ml=0.0)
+    DV.KINDS["tk_orrery"].place(d3, 0).update(clamp=True, drawing=False, bowl_ml=0.0)
     open_panel(r3.H, c3, d3, focus=0, tab="held")
     go(r3.H, c3, t="hdev_act", pos=p3, a="withdraw", slot=0, ph="down", rid=1)
     real_advance(r3.H, 1.0)
@@ -1655,7 +1659,7 @@ def sec_holds():
           "holds: an up for another verb than its down (the override after a 1 s withdraw) -> refused, counted, she "
           "is still in, the withdraw still held")
     res = go(r3.H, c3, t="hdev_act", pos=p3, a="withdraw", slot=0, ph="up", rid=3)
-    check(res and res["code"] == "ok" and DV.KINDS["orrery"].place(d3, 0)["lines"] is False,
+    check(res and res["code"] == "ok" and DV.KINDS["tk_orrery"].place(d3, 0)["lines"] is False,
           "holds: ... and its own up still completes it")
 
 
@@ -1663,7 +1667,7 @@ def sec_holds():
 @guarded
 def sec_sequences():
     r = Rig()
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("seq")
     pos = list(dev["a"])
@@ -1674,7 +1678,7 @@ def sec_sequences():
     go(r.H, conn, t="hdev_act", pos=pos, a="clamp", slot=0, rid=1)
     st = last(r.H, conn, "hdev_live")["vals"]["seq.out"]["st"]
     check([x[0] for x in st] == ["done", "ready", "locked", "locked"], "sequences: clamped -> the bowl's step ready %s" % st)
-    DV.KINDS["orrery"].place(dev, 0)["clamp"] = False          # (a Wright unclamps the draw)
+    DV.KINDS["tk_orrery"].place(dev, 0)["clamp"] = False          # (a Wright unclamps the draw)
     clear(r.H)
     P.tick_live(r.D, force=True)
     st = last(r.H, conn, "hdev_live")["vals"]["seq.out"]["st"]
@@ -1710,7 +1714,7 @@ def sec_sequences():
     check([x[0] for x in st] == ["done", "done", "ready"] and ("step2", None) in offers(r.H, conn).entries,
           "sequences: the wait over, the next step is ready and offered")
     # seq_states on scripted values
-    sq = P.compiled("orrery").seqs["out"]
+    sq = P.compiled("tk_orrery").seqs["out"]
     v = {"clamp": True, "bowl_ml": 120.0, "lines": True, "occ": "w"}
 
     class V(dict):
@@ -1823,14 +1827,14 @@ def sec_locks():
 @guarded
 def sec_dials():
     r = Rig()
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("dials")
     pos = list(dev["a"])
     m = open_panel(r.H, conn, dev, focus=0, tab="held")
     check(m["vals"]["d.gov"] == {"cur": 1.0, "range": [0.3, 1.0], "en": True, "why": None},
           "dials: the governor at the hive's setting, its safe sweep 0.3..1.0 %s" % m["vals"]["d.gov"])
-    pl = DV.KINDS["orrery"].place(dev, 0)
+    pl = DV.KINDS["tk_orrery"].place(dev, 0)
     end0 = r.H.s.npcs.active[dev["occ"][0]].d["ahold"]["end_t"]
     e0 = P.exposure(r.H, r.hive, dev, 0)
     res = go(r.H, conn, t="hdev_act", pos=pos, a="dial", arg=["gov", 0.6], rid=1)
@@ -2122,9 +2126,9 @@ def sec_overload():
           any(x[2] == "bang" for x in H.s.npcs.noises), "overload: the fuse ends on an empty device - broken, +0.15, "
           "a bang, sparks without a flash")
     # the governor drops back when someone is put in during the fuse
-    r = Rig(kinds=("orrery",), fill=False)
+    r = Rig(kinds=("tk_orrery",), fill=False)
     H = r.H
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     open_panel(H, conn, dev, tab="tamper")
     for a, hold in (("ov_open", 1.0), ("ov_push", 3.0)):
@@ -2141,9 +2145,9 @@ def sec_overload():
     check(all(x[0] != "ready" for x in m["vals"]["seq.overload"]["st"]) and not any(
         a in ("ov_open", "ov_push") for a, _ in offers(H, conn).entries), "overload: never offered with anyone in it")
     # override: the fast safe stop and free, loud, the device left stopped
-    r = Rig(kinds=("orrery",))
+    r = Rig(kinds=("tk_orrery",))
     H = r.H
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     open_panel(H, conn, dev, focus=0, tab="held")
     nid = dev["occ"][0]
@@ -2430,7 +2434,7 @@ def sec_find():
     for i, nm in enumerate(names):
         nid = "c%d" % i
         idx[nid] = {"id": nid, "name": nm, "town": "t1" if i % 2 else "t2", "kin": [], "partner": None}
-        cz["b:h1:%d" % i] = {"nid": nid, "col": 0, "deck": 1 + i % 3, "dev": r.dev["orrery"]["id"] if i < 3 else None,
+        cz["b:h1:%d" % i] = {"nid": nid, "col": 0, "deck": 1 + i % 3, "dev": r.dev["tk_orrery"]["id"] if i < 3 else None,
                              "pos": [i, 60, 2 * i], "t": H.now() - 120.0, "dim": False}
     idx["c1"]["kin"] = ["c3"]                      # Bryn Oake's kin: Mara Holt
     idx["nobody"] = {"id": "nobody", "name": "Anna Banded-Not", "town": "t1"}
@@ -2490,7 +2494,7 @@ def sec_presets():
     r = Rig()
     H = r.H
     p = H.s.player
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("pre")
     m = open_panel(H, conn, dev)
@@ -2504,27 +2508,27 @@ def sec_presets():
     pre("load", "Garnet")
     check(dev["cfg"]["ring"] == "#6a2030" and dev["cfg"]["spoke"] == 0.5, "presets: load a built-in")
     m = pre("save", "Mine")
-    check(p.hdev_presets["orrery"]["Mine"]["ring"] == "#6a2030" and any(x["name"] == "Mine" and not x["builtin"]
+    check(p.hdev_presets["tk_orrery"]["Mine"]["ring"] == "#6a2030" and any(x["name"] == "Mine" and not x["builtin"]
                                                                         for x in m["list"]),
           "presets: save the current looks under a name of her own")
     clear(H)
     pre("save", "Hive")
     note = last(H, conn, "notify")
-    check(note and note["text"] == "That name belongs to a built-in preset." and "Hive" not in p.hdev_presets["orrery"],
+    check(note and note["text"] == "That name belongs to a built-in preset." and "Hive" not in p.hdev_presets["tk_orrery"],
           "presets: a built-in name is refused")
     for i in range(10):
         pre("save", "P%d" % i)
-    check(len(p.hdev_presets["orrery"]) == 8, "presets: at most 8 a kind")
+    check(len(p.hdev_presets["tk_orrery"]) == 8, "presets: at most 8 a kind")
     clear(H)
     pre("save", " ")
     check(last(H, conn, "notify")["text"] == T.TEXT["preset_name"], "presets: a name of 1-24 printable characters")
     pre("reset")
-    check(dev["cfg"] == PM.cos_default(P.compiled("orrery").cos_fields), "presets: reset puts every field back")
+    check(dev["cfg"] == PM.cos_default(P.compiled("tk_orrery").cos_fields), "presets: reset puts every field back")
     pre("load", "Mine")
     check(dev["cfg"]["ring"] == "#6a2030", "presets: load her own")
     # beyond 9 m nothing but a delete is heard: looks, presets, a focus (integration 3.4: 9 m to act and to stay)
     cfg0 = copy.deepcopy(dev["cfg"])
-    mine0 = copy.deepcopy(p.hdev_presets["orrery"])
+    mine0 = copy.deepcopy(p.hdev_presets["tk_orrery"])
     r.H.s.player.pos = [dev["a"][0] + 20.5, 61.0, 0.5]
     clear(H)
     P.on_message(r.D, conn, {"t": "hdev_cfg", "pos": list(dev["a"]), "cfg": {"ring": "#101010"}, "final": True})
@@ -2532,31 +2536,31 @@ def sec_presets():
     pre("load", "Smoked")
     pre("save", "Far")
     P.on_message(r.D, conn, {"t": "hdev_focus", "pos": list(dev["a"]), "slot": 0, "tab": "machine"})
-    check(dev["cfg"] == cfg0 and p.hdev_presets["orrery"] == mine0 and not msgs(H, conn),
+    check(dev["cfg"] == cfg0 and p.hdev_presets["tk_orrery"] == mine0 and not msgs(H, conn),
           "presets: from 20 m away a look, a preset (reset, load, save) and a focus are ignored, nothing answered")
     r.near(dev)
     r.H.s.player.pos = [500.0, 61.0, 0.5]
-    P.on_message(r.D, conn, {"t": "hdev_preset", "pos": ["junk"], "op": "delete", "name": "Mine", "kind": "orrery"})
-    check("Mine" not in p.hdev_presets["orrery"], "presets: delete needs no device and no distance")
-    store = {"orrery": dict(p.hdev_presets["orrery"])}
+    P.on_message(r.D, conn, {"t": "hdev_preset", "pos": ["junk"], "op": "delete", "name": "Mine", "kind": "tk_orrery"})
+    check("Mine" not in p.hdev_presets["tk_orrery"], "presets: delete needs no device and no distance")
+    store = {"tk_orrery": dict(p.hdev_presets["tk_orrery"])}
     for i in range(7):
         store["tk_lab%d" % i] = {}
-    p.hdev_presets = {"orrery": store["orrery"], "tk_lab": {"L%d" % i: {} for i in range(8)},
+    p.hdev_presets = {"tk_orrery": store["tk_orrery"], "tk_lab": {"L%d" % i: {} for i in range(8)},
                       "tk_ward": {"W%d" % i: {} for i in range(8)}, "frame": {"F%d" % i: {} for i in range(8)},
                       "berth": {"B%d" % i: {} for i in range(8)}, "cradle": {"C%d" % i: {} for i in range(8)},
                       "loom": {"O%d" % i: {} for i in range(8)}, "organ": {"G%d" % i: {} for i in range(8)}}
     total = sum(len(v) for v in p.hdev_presets.values())
     r.near(dev)
-    p.hdev_presets["orrery"].pop("P0", None)
+    p.hdev_presets["tk_orrery"].pop("P0", None)
     clear(H)
     pre("save", "Over")
-    check(total >= 63 and ("Over" not in p.hdev_presets["orrery"] or total < 64),
+    check(total >= 63 and ("Over" not in p.hdev_presets["tk_orrery"] or total < 64),
           "presets: 64 in all (%d kept)" % total)
-    junk = {"orrery": {"Ok": {"ring": "#ABCDEF", "nope": 1, "spoke": 9}, "Hive": {}, "": {}, "x" * 30: {}, "Bad\x00": {}},
+    junk = {"tk_orrery": {"Ok": {"ring": "#ABCDEF", "nope": 1, "spoke": 9}, "Hive": {}, "": {}, "x" * 30: {}, "Bad\x00": {}},
             "no_such_kind": {"A": {}}, 5: {"A": {}}, "frame": "junk", "tk_lab": {("t%d" % i): {} for i in range(12)}}
     c = P.clean_hdev_presets(junk)
-    check(set(c) == {"orrery", "tk_lab"} and list(c["orrery"]) == ["Ok"] and c["orrery"]["Ok"]["ring"] == "#abcdef"
-          and c["orrery"]["Ok"]["spoke"] == 1.0 and "nope" not in c["orrery"]["Ok"] and len(c["tk_lab"]) == 8,
+    check(set(c) == {"tk_orrery", "tk_lab"} and list(c["tk_orrery"]) == ["Ok"] and c["tk_orrery"]["Ok"]["ring"] == "#abcdef"
+          and c["tk_orrery"]["Ok"]["spoke"] == 1.0 and "nope" not in c["tk_orrery"]["Ok"] and len(c["tk_lab"]) == 8,
           "presets: clean_hdev_presets - unknown kinds, built-in and bad names dropped, 8 a kind, cfg cleaned")
 
 
@@ -2580,7 +2584,7 @@ def sec_looks():
             check(c_.hi <= 2.0, "Looks: %s at most 2 Hz (the light rule)" % c_.k)
         if any(w in c_.label.lower() for w in ("sound", "hum", "volume")):
             check("(what you hear)" in c_.label, "Looks: %s is what the player hears" % c_.k)
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     n = H.s.npcs.active[dev["occ"][0]]
     before_hive = json.dumps({k: v for k, v in r.hive.items() if k != "devices"}, sort_keys=True, default=str)
@@ -2841,7 +2845,7 @@ def _live():
     r = Rig()
     H = r.H
     r.hive["eco"] = {"stock": {"haem": 5.0}, "reserve": {"haem": 1.0}, "debt": {}}
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     conn = Conn("live")
     H.s.player.pos = [dev["a"][0] + 7.5, 61.0, 0.5]
     clear(H)
@@ -2957,9 +2961,9 @@ def sec_sources():
 
 
 def _sources():
-    r = Rig(kinds=("orrery",))
+    r = Rig(kinds=("tk_orrery",))
     H = r.H
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     nid = dev["occ"][0]
     n = H.s.npcs.active[nid]
     r.hive["eco"] = {"line": {"sap": 0.62, "heat": [0.1, 0.5, 0.9]}, "stock": {"haem": 4.5}, "study": {"reflex": 0.3},
@@ -2971,8 +2975,8 @@ def _sources():
     dev["proc"]["state"] = "turning"
     dev["deck"] = 2
     n.mind.stress = 0.42
-    C = P.compiled("orrery")
-    c = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
+    C = P.compiled("tk_orrery")
+    c = P.Ctx(H, r.hive, dev, DV.KINDS["tk_orrery"], C, 0, r.D)
     want = {"st.fl": 2, "pr.state": "turning", "s.bowl_ml": 40.0, "p.gov": 1.0, "tray.haem": 2, "med.hb": 0.02,
             "med.tone": 0.8, "vit.stress": 0.42, "vit.blood": 1.0, "ah.end_t": n.d["ahold"]["end_t"],
             "line.sap": 0.62, "line.heat@deck": 0.5, "stock.haem": 4.5, "stock.lumen": 3.5, "study.reflex": 0.3,
@@ -2982,22 +2986,22 @@ def _sources():
             PM.orrery_proj(1.0, 0.02, 60.0, 290.0, n.d["ahold"]["end_t"], H.now())["left_s"]}
     bad = {}
     for src, v in want.items():
-        got = P.compile_src(src, C, "orrery", "test")(c)
+        got = P.compile_src(src, C, "tk_orrery", "test")(c)
         if got != v and not (isinstance(v, float) and isinstance(got, float) and abs(got - v) < 1e-9):
             bad[src] = got
     check(not bad, "sources: every kind of value source reads its record (%d sources) %s" % (len(want), bad))
     dev["deck"] = 1
-    check(P.compile_src("hive.band", C, "orrery", "t")(c) == "shed" and P.power_at(r.hive, dev) == 0.25,
+    check(P.compile_src("hive.band", C, "tk_orrery", "t")(c) == "shed" and P.power_at(r.hive, dev) == 0.25,
           "sources: the deck's own bank and band (deck 1: 0.25, shed)")
-    out = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
+    out = P.Ctx(H, r.hive, dev, DV.KINDS["tk_orrery"], C, 0, r.D)
     del H.s.npcs.active[nid]
-    out = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
-    check(P.compile_src("vit.hr", C, "orrery", "t")(out) is None and
-          P.compile_src("med.hb", C, "orrery", "t")(out) == 0.02, "sources: out of the world her vitals are unknown "
+    out = P.Ctx(H, r.hive, dev, DV.KINDS["tk_orrery"], C, 0, r.D)
+    check(P.compile_src("vit.hr", C, "tk_orrery", "t")(out) is None and
+          P.compile_src("med.hb", C, "tk_orrery", "t")(out) == 0.02, "sources: out of the world her vitals are unknown "
           "(a dash), her med read from the index")
     for junk in ("st", "vit.nope", "p.nope", "hive.nope", "line.sap@moon", "fn:Bad", "pm:open()", "x.y"):
         try:
-            P.compile_src(junk, C, "orrery", "test")
+            P.compile_src(junk, C, "tk_orrery", "test")
             check(False, "sources: %r is refused" % junk)
         except P.TableError:
             pass
@@ -3017,7 +3021,7 @@ def sec_economy():
         return
     P._ECO[:] = []
     check(P._eco() is ECO, "economy: the engine finds the economy module")
-    r = Rig(kinds=("tk_lab", "orrery"))
+    r = Rig(kinds=("tk_lab", "tk_orrery"))
     H = r.H
     ECO.init_eco(r.hive)
     dev = r.dev["tk_lab"]
@@ -3266,7 +3270,7 @@ def sec_door():
     r = Rig()
     H, D = r.H, r.D
     on = _mgr("on_message")
-    dev = r.dev["orrery"]
+    dev = r.dev["tk_orrery"]
     r.near(dev)
     conn = Conn("door")
 
@@ -3277,7 +3281,7 @@ def sec_door():
     got = via(t="hdev_open", pos=list(dev["a"]), focus=0, tab="held")
     op = [x for x in got if x.get("t") == "hdev_open"]
     off = D.offers.get(id(conn))
-    check(op and op[-1].get("pv") == P.PV and op[-1].get("sig") == P.struct(P.compiled("orrery"), 1, None).sig
+    check(op and op[-1].get("pv") == P.PV and op[-1].get("sig") == P.struct(P.compiled("tk_orrery"), 1, None).sig
           and isinstance(off, P.Offer) and off.anchor == tuple(dev["a"]),
           "hdev_open through the manager: the v2 spec (pv %d, the table's sig), its offers kept" % P.PV)
     via(t="hdev_focus", pos=list(dev["a"]), slot=0, tab="machine")
@@ -3292,7 +3296,7 @@ def sec_door():
     check(dev["cfg"].get("ring") == "#203040", "hdev_cfg through the manager: the cosmetic set (%s)" % dev["cfg"])
     got = via(t="hdev_preset", pos=list(dev["a"]), op="save", name="Door")
     check(any(x.get("t") == "hdev_presets" for x in got)
-          and "Door" in ((getattr(H.s.player, "hdev_presets", None) or {}).get("orrery") or {}),
+          and "Door" in ((getattr(H.s.player, "hdev_presets", None) or {}).get("tk_orrery") or {}),
           "hdev_preset through the manager: saved among the player's own presets")
     dc = r.dev["tk_census"]
     r.near(dc)
@@ -3322,7 +3326,7 @@ def sec_door():
     check(last(H, conn, "hdev_open") is not None and D.panel_spec(r.hive, dev).get("pv") == P.PV,
           "Devices.open_panel and panel_spec: the engine's spec (pv %d)" % P.PV)
     # wave 0's verb_refusal: its first three steps on the v2 offers
-    k = DV.KINDS["orrery"]
+    k = DV.KINDS["tk_orrery"]
     c2 = Conn("vr")
     why = [D.verb_refusal(c2, dev, k, "pump_harder", 0), D.verb_refusal(c2, dev, k, "clamp", 0)]
     r.near(dev)
@@ -3632,15 +3636,15 @@ def sec_clock():
               "lower_end only ever lowers her end (asked later: kept %s; sooner: %s, the index too)" % (hi, ah["end_t"]))
         # a verb never raises it: every verb the Orrery offers her place (its dial at its limit and back included),
         # acted in turn until none is left - her end the same or sooner after each
-        ro = Rig(kinds=("orrery",))
-        do_ = ro.dev["orrery"]
-        wo = ro.women[("orrery", 0)]
+        ro = Rig(kinds=("tk_orrery",))
+        do_ = ro.dev["tk_orrery"]
+        wo = ro.women[("tk_orrery", 0)]
         aho = wo.d["ahold"]
         ro.near(do_)
         conn = Conn("clk")
         ends, acted = [aho["end_t"]], []
         for _round in range(6):
-            for tab in P.struct(P.compiled("orrery"), 1, None).tabs:
+            for tab in P.struct(P.compiled("tk_orrery"), 1, None).tabs:
                 open_panel(ro.H, conn, do_, focus=0, tab=tab)
                 off = offers(ro.H, conn)
                 for (v, pl), ao in sorted((off.entries if isinstance(off, P.Offer) else {}).items(), key=str):
@@ -3985,12 +3989,12 @@ def sec_menu():
     door (manager.on_freed -> raise_alarm 0.35, a mass release's later women 0.10 each); the player's own presets saved
     and cleaned with player.json."""
     from sentient.hollow import hooks as HK
-    r = Rig(kinds=("orrery",))
+    r = Rig(kinds=("tk_orrery",))
     H, D, hive = r.H, r.D, r.hive
-    dev = r.dev["orrery"]
-    n = r.women[("orrery", 0)]
+    dev = r.dev["tk_orrery"]
+    n = r.women[("tk_orrery", 0)]
     r.near(dev)
-    check(DV.sequence_release("orrery") and not DV.sequence_release("frame") and not DV.sequence_release("nope"),
+    check(DV.sequence_release("tk_orrery") and not DV.sequence_release("frame") and not DV.sequence_release("nope"),
           "sequence_release: the Orrery (a release sequence on her place) yes; a v1 kind through the adapter, junk no")
     entries, labels = HK.menu(H, n)
     fp = labels.get("free_panel") or {}
@@ -4072,12 +4076,12 @@ def sec_menu():
     # the player's own presets: saved with player.json, cleaned at the load
     from sentient.sim.player import Player as RealPlayer
     p = RealPlayer()
-    p.hdev_presets = {"orrery": {"Mine": {"ring": "#6a2030"}, "Hive": {"ring": "#000000"}}, "no_such_kind": {"X": {}},
+    p.hdev_presets = {"tk_orrery": {"Mine": {"ring": "#6a2030"}, "Hive": {"ring": "#000000"}}, "no_such_kind": {"X": {}},
                       "frame": "junk"}
     d = json.loads(json.dumps(p.to_json()))
     p2 = RealPlayer.from_json(d)
-    check(p2.hdev_presets.get("orrery", {}).get("Mine", {}).get("ring") == "#6a2030" and "Hive" not in p2.hdev_presets.get(
-        "orrery", {}) and "no_such_kind" not in p2.hdev_presets and "frame" not in p2.hdev_presets
+    check(p2.hdev_presets.get("tk_orrery", {}).get("Mine", {}).get("ring") == "#6a2030" and "Hive" not in p2.hdev_presets.get(
+        "tk_orrery", {}) and "no_such_kind" not in p2.hdev_presets and "frame" not in p2.hdev_presets
         and RealPlayer.from_json({k: v for k, v in d.items() if k != "hdev_presets"}).hdev_presets == {},
         "the player's presets round-trip player.json, cleaned (built-in names, unknown kinds, junk dropped; an older "
         "save has none): %s" % p2.hdev_presets)

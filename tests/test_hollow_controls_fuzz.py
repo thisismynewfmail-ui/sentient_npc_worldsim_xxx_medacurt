@@ -100,7 +100,7 @@ from sentient.items.inventory import Inventory              # noqa: E402
 
 GH = PM.GAME_HOUR
 EPS = 1e-6
-STANDINS = ("orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
+STANDINS = ("tk_orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
 # the panel suite's verbs written to be refused by the monitor (its proof of audit F3: the walk's quiet sabotage of the
 # movers raises her held_after) - here they must be refused and undone every time, and counted, never a failure
 MONITOR_FIXTURES = {("tk_walk", "tangle")}
