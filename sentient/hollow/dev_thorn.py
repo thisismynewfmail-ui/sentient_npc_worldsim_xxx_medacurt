@@ -749,7 +749,7 @@ class Thorn(Kind):
             return "She burns. The leaves beat the hot air away from her." if v["py"] > 0 else "The heat has broken. The leaves beat on."
         if v["f"] > 0.05:
             return "The fever climbs." if v["py"] > 0 else "The fever is going out of her."
-        return "It will never try her again." if d.get("bar") else "The tree has nothing to do with her. She sits."
+        return "It will never try her again." if d.get("bar") else "The tree is not at work on her. She sits."
 
     # ------------------------------------------------------------------------------------------------ the player's hands
     def _med(self, H, dev):
