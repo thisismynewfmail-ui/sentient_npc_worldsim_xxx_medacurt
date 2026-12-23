@@ -218,7 +218,7 @@ def sec_cascades():
     check({t for t in E.SCENARIOS if was[t] and not now[t]} == want and {
         t: E.Scenario(t, 1.0).skip() for t in E.SCENARIOS} == was,
           "with %s live %s run, and are skipped again without them" % (" and ".join(taken), ", ".join(sorted(want))))
-    for text, kind, must in (("sabotage:stepmill:jam:5", "stepmill", ("stopped", "torque", "torque.fb", "torque.need")),
+    for text, kind, must in (("sabotage:stepmill:jam:5", "stepmill", ("stopped", "torque", "torque.fb", "torque.need", "free")),
                              ("no_heart", "inmost", ("heart", "flow", "stumble", "back.chosen", "back.heart")),
                              ("wounds", "bellows", ("mend", "target", "seats"))):
         if kind in rows:
@@ -336,9 +336,12 @@ def cascade_can_fail(run):
               ("S.torque", each(lambda x: x["line"].update(torque=0.4))), ("S.torque.fb", each(lambda x: x.update(fb=[]))),
               ("S.torque.need", each(lambda x: x["needs"].update(torque=0.5)))]
     missed = [k for k, change in plants if reread(change).get(k, True)]
+    still, run.m.still = run.m.still, 24.1              # (and a tag that never ends: nobody sent to work for a day)
+    missed += ["S.free"] if reread(lambda tr: None).get("S.free", True) else []
+    run.m.still = still
     check(not missed and all(reread(lambda tr: None)[k] for k, _ in plants),
           "the jam's %d signs and F1(2)'s three each fail when their part is not there (missed: %s)" % (
-              len(plants) - 3, missed or "none"))
+              len(plants) - 2, missed or "none"))
 
 
 # ====================================================================== every check can fail

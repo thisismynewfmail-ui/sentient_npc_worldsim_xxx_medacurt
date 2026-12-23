@@ -759,6 +759,7 @@ class Meter:
         # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster, [gh, want, fit] when that was poor, sent]
         self.empty, self.gate, self.t_dec = {}, {}, None
         self.short = {}                                     # what this shift's roster could not fill: kind -> refusals' answer
+        self.tag, self.hand, self.still = (), {}, 0.0       # the tags of the last decision; tag -> gh; gh nobody was sent for them
         self.blind = None                                   # why the gates could not be read, if they could not
         self.caps = {}                                      # (the last beat's)
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
@@ -835,13 +836,19 @@ class Meter:
         from sentient.hollow import alloc as AL
         left = bg - sum(1 for x in moves if x.via == "bg")
         h = (now - self.t_dec) / GH if self.t_dec is not None else self.dt / GH
-        self.t_dec, self.gate = now, {}
+        self.t_dec, self.gate, self.tag = now, {}, tuple(sorted(D.tags)) if D.tagged else ()
         for k, got in self.short.items():
             self.lack(k, got, h, True)
         for k in D.plan.hearts:
             if any(q[3] > 0 for q in D.free.get(k, ())):
                 self.heartless(D, k, now, h)
-        if D.tagged:
+        if D.tagged:                                    # (F1(1): while the player's hand is on it nobody is sent to work)
+            self.still += h
+            for t in self.tag:
+                self.hand[t] = self.hand.get(t, 0.0) + h
+            if self.still > 24.0:
+                self.wrong("still", now / GH, lambda: "%s still tagged: while a tag lasts nobody is sent to any machine" % (
+                    " and ".join(self.tag)))
             return
         want = snap.get("wants")
         if not isinstance(want, dict):
@@ -969,7 +976,7 @@ class Meter:
         """'nobody sent: energy > 0.7 refused 12 of 12' - from the last decision; '' when the kind was staffed."""
         who, no, sent, poor = self.gate.get(k, (0, None, 0, None))
         if not no:
-            return ""
+            return "nobody sent: the player's hand is on %s" % " and ".join(self.tag) if self.tag else ""
         t, v = max(no.items(), key=lambda x: x[1])
         return "%s: %s%s" % ("%d sent, no more" % sent if sent else "nobody sent", t if not who or t in self.WORDS else
                              "%s refused %d of %d" % (t, round(v * who), who),
@@ -1713,6 +1720,7 @@ def report(res, run, side=None):
         kinds={k: sum(1 for e in m.seen.values() if e["kind"] == k) for k in sorted({e["kind"] for e in m.seen.values()})})
     res["built"] = built
     res["blind"] = m.blind
+    res["hand"] = dict({k: round(v, 1) for k, v in sorted(m.hand.items())}, still=round(m.still, 1)) if m.hand else {}
     res["loose"] = {"let go": m.n["loose"], "met": m.n["met"], "now": len(m.adrift), "longest_gh": round(m.alone, 2)}
     res["empty"] = {}
     for k, e in sorted(m.empty.items(), key=lambda x: -x[1][0]):
@@ -1886,6 +1894,8 @@ def signature(run, side, c):
                 a, b = pre[-1]["line"]["heat"][d], min(x["line"]["heat"][d] for x in win)
                 c("S.heat%d" % (d + 1), "deck %d's heat, before and at its lowest" % (d + 1), [round(a, 2), round(b, 2)], "lower",
                   b < a)
+    if sc.kind == "sabotage":
+        c("S.free", "nobody sent to work for the player's hand (gh)", round(m.still, 1), "<= 24", m.still <= 24.0, ("still",))
     if side is not None:
         # F1(2): over the lever's window the hive plans no more held hours than its twin, and no woman is held longer
         # at work or in a distressing kind than hers (the Cantor never makes up for the player's hand on the women)
@@ -2070,6 +2080,9 @@ def page(res, width=118, plain=False):
                 k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join(
                     "%s %d %%%s" % (t, round(100 * v), " (want %s x %s at best)" % (_f(e["want"]), _f(e["fit"])) if (
                         t == Meter.WORDS[2] and "want" in e) else "") for t, v in list(e["why"].items())[:3])), width, 2, 6)
+    if res["hand"]:
+        out += _wrap("the player's hand on it, nobody sent to work for %s gh: %s" % (_f(res["hand"]["still"]), ", ".join(
+            "%s %s gh" % (k, _f(v)) for k, v in res["hand"].items() if k != "still")), width, 2, 6)
     if res["blind"]:
         out += _wrap("why a place stays empty cannot be read from alloc.py any more: %s" % res["blind"], width, 2, 6)
     out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
