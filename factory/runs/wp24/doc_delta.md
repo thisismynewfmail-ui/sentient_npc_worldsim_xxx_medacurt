@@ -123,12 +123,16 @@ Append after the paragraph (new subsections of the same section):
 > Cantor's notes, an order, a move or a device record: no rumour, whisper or shared stand brings a harsher answer on
 > anyone (audit F2).
 >
-> **Beside the one who went first (`HollowStayWith`).** She goes after her on her own feet, by the hive's router
-> (`route.CAPTIVE`), running while she runs, and stands by her when she stops; at a door that holds them she is at a
-> leaf of her own, her fists on it beside hers. She loses her - nobody is ever set down beside anybody - when the way
-> between them is shut (three ways looked for that take her nowhere) or she is 40 m off, and goes her own way. Inside a
-> hive the game's own `Follow`, which sets a body down beside the one it follows, is put off (`_own_feet`) for the wish
-> to go along with a fellow captive's escape too - never for somebody who takes her along (the player's party).
+> **Beside the one who went first (`HollowStayWith`).** She goes after her on her own feet, along the way she has seen her
+> go (its cells, `TRAIL_STEP` at a time, the next bit looked for while she still walks; until she is by it, to where it
+> begins by the hive's router), running while she runs, and stands by her when she stops; at a door that holds them she is
+> at a leaf of her own, her fists on it beside hers, and when the other gives it up she has seen it hold. A door that has
+> shut between them is hers to try by herself: slack, it gives to her weight and she is on after her; held, she has lost
+> her. She loses her too - nobody is ever set down beside anybody - when three ways looked for take her nowhere or she is
+> 40 m off, and goes her own way. The way found shut is not run again at once, by herself or behind another. A plan's
+> place that lies behind her already (`_behind`) is not gone back to: straight on for the gate. Inside a hive the game's
+> own `Follow`, which sets a body down beside the one it follows, is put off (`_own_feet`) for the wish to go along with a
+> fellow captive's escape too - never for somebody who takes her along (the player's party).
 >
 > **Their doors, as she finds them.** The gate and the seal-doors are read by their leaves and the lock on them
 > (`captive_mind.door_leaves`, `way_open`): one leaf unlocked, standing open or gone lets anybody through; all of them shut
@@ -140,7 +144,8 @@ Append after the paragraph (new subsections of the same section):
 > (`route.doors_changed`).
 >
 > **A pen that shuts nobody in.** A pen whose seal-door has fallen, or stands unlocked or open with none of theirs
-> within 4 m of it, is no pen (`_pen`): she does not pace it, she takes the way out. 1.5 m clear of its floor and its
+> within 4 m of it, is no pen (`_pen`): she does not pace it, she takes the way out. (Pressed to the bars of a shut
+> one, her feet past its floor's last cell, she is in it still: `_pen_at`.) 1.5 m clear of its floor and its
 > door she is loose on record too (`_left_pen`: stage `loose`, off the pen's `occ`, no longer pinned): they look for her
 > in their halls, she is free once she is far enough, and a plan of hers finds its window in it.
 >
