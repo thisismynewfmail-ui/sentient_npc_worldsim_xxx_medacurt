@@ -1,99 +1,66 @@
-# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_77fcc9c3-aef; written 2026-12-23T12:38Z)
+# d1-galley: the last steps of the agent that had not finished (stage: repair 1; run wf_e442eaa7-8c1; written 2026-12-23T12:51Z)
 
-## agent ac032d2e77d809f6a
+## agent a20a0cf1bf4e1f855
 
-- GOT   // ---- a bench for each, its frame the library's; a root runs to it out of the keel, so that it grew there /     for (let i = 0; i < 8; i++) { /       const s = bankOf(i), z = ROWS[i >> 1], gz = gateZ(i); /       if (far) { chitin.push(sweep([[s * 1.42, SEAT_Y - 0.
-- GOT   // The Galley (docs/hollow-kinds/galley.md; WP-D1.5, CLIENT 6.25): a hull turned inside out. One great spine rises out of the / // floor at the stern, arches forward over the benches and bows its head to hold a drum; its ribs hang down round two banks of / // four
-- GOT   d1-galley-v check_fit rc=1 88s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley-v/logs/115216_30413_check_fit.log / # WP-D1.5 galley: client verdict: FAIL /  / FAIL: the chain of motion and the silhouette are good, but readings lie (eased w
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer/coordinator_look.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/coordinator_look.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/coordinator_look.md / /tmp/claud
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 565,740p tools/hollow_devices_gallery.mjs | cut -c1-330; grep -n "createRequire(\|playwright" tools/hollow_devices_gallery.mjs; sed -n 1075,1100p tools/hollow_devices_gallery.mjs|cut -c1-250
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bc59mjbik.txt; wc $f; sed -n 1,400p $f | cut -c1-200 | grep -v "^ *//.*---" | head -330
-- GOT   if (!dev) return; /     const t = Object.assign(D._tileOf(dev), patch, { v: dev.v + 1 }); /     const m = { t: 'hdev_state', pos: p.slice(), tile: t }; /     if (hub && hub.onDeviceState) hub.onDeviceState(m); else D.onState(m); /   }; /   const hideAll = (on) => { for 
-- GOT   605  9966 49855 /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bc59mjbik.txt / export function sweep(path, r, o = {}) { /   const q = o.q === undefined ? 1 : o.q; /   path = openClosed(path, o.c
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/devkit/demo/look; cat _mods.py | head -120; ls; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "^export const LIT\b" -A34 $W/web/js/hollow/bmat.js | cut -c1-200; grep -n "InstancedMesh\|_inst(" $W/web/js/hollow/kind_*.js | head -8; sed -n 1463,1490p $W/web/js/hollow/biomech.js | cut -c1-250;  sed -n 1525,1549p $W/web/js/hollow/biomech.js | cut -c1-300; sed -n 414,427p $W/web/js/hollow/biomech.js | cut -c1-300
-- GOT   """Shared by check_pose.py, check_fit.py and sketch.py: the browser's modules copied out of a checkout as .mjs (three.js from its / web/lib), a pose module of your own laid over them, and Node run on a script beside them. Reads the checkout, never writes it.""" / 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "InstancedMesh\|_inst\b\|_instOf\|  _mesh(\|  _memb(\|  _farGeo(" -A6 web/js/hollow/devices.js | head -90 | cut -c1-240; grep -rn "\"cpl\"\|'cpl'" sentient web tests docs | grep -v "^web/js/hollow/kind_galley\|dev_galley.py" | cut -c1-240; grep -n '"cpl"' sentient/hollow/dev_galley.py; grep -n "def act\|def _wrap\|\"wrap\"" sentient/hollow/dev_galley.py; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/doc_delta.md | head -60
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=$F/out/d1-galley/scratch; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; mkdir -p $S/gal/tools
-cat > $S/tris.py <<'E'
-"""Triangles of each builder call in kind_galley.js by source line (near)."""
-import sys, os, re, tempfile, shutil, subprocess
-sys.path.insert(0,"/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look")
-import _mods
-R=os.getcwd(); tmp=tempfile.mkdtemp(prefix="tri_")
-three=_mods.copy(R,tmp)
-b=os.path.join(tmp,"hollow","biomech.mjs"); t=open(b).read()
-open(os.path.join(tmp,"hollow","bio0.mjs"),"w").write(t.replace("biomech.mjs","bio0.mjs"))
-names=re.findall(r"^export (?:function
-- GOT   14:// (one InstancedMesh per material per part per deck, rows added and removed in O(1)). Builds are budgeted (at most 6 a / 15-// frame, 3 ms, the nearest first, one static merge a frame while frames are fast) and the geometry of kinds within 160 m / 16-// is mer
-- GOT   2208 x1 156 vertebralArch /    350 x1 157 sweep /   1242 x1 158 vertebralArch /    576 x1 159 sweep /    320 x2 161 sweep /    288 x1 163 rootFlare /   2400 x10 168 ribBand /    400 x5 170 boneKnot /    576 x8 174 ribBand /   3456 x8 180 seatGeo /    640 x8 182 sweep /    320 x8 18
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n -i "wrap\|cloth" sentient/hollow/dev_galley.py sentient/hollow/klines/galley.py sentient/hollow/kspec/galley.py docs/hollow-kinds/galley.md tests/kinds/galley.py; grep -n "    def tile" -A40 sentient/hollow/dev_galley.py; sed -n 10,60p sentient/hollow/kspec/galley.py; sed -n 805,835p sentient/hollow/dev_galley.py; sed -n 925,985p sentient/hollow/dev_galley.py; grep -n "  _inst(" -A14 web/js/hollow/devices.js; grep -n "_places" -A25 tests/kinds/galley.py | head -40
-- GOT   sentient/hollow/dev_galley.py:64:FRESH = {"ship": None, "limp": False, "had": False, "bare": False, "wrap": False, "grease": False, "pad": False, "sing": False, / sentient/hollow/dev_galley.py:238:    GROUPS = {"bench": ("shipped", "limp", "pull", "rate"), "kept
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "vIC\|vCol" web/js/hollow/bmat.js | head -20; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/ed5.py <<'E'
-def F(p,rs):
-    t=open(p).read()
-    for a,b in rs:
-        assert t.count(a)==1,(p,t.count(a),a[:100]); t=t.replace(a,b)
-    open(p,'w').write(t)
-F('sentient/hollow/dev_galley.py',[
-('"ship": 0, "cpl": 1, "rel": 0.0}','"ship": 0, "wr": 0, "cpl": 1, "rel": 0.0}'),
-('''if nid and crew.inboard[i])
-''','''if nid and crew.inboard[i])
-        st["wr"] = sum(1 << i for i, nid in enumerate(crew.nid) if nid and P._place(dev, i).get("wrap"))
-'''),
-('''        place(dev, slot)["wr
-- GOT   172:out vec3 vCol; / 173:out float vIC;                      // 1 where an instance colour is given (three tells only the vertex program so) / 204:  vCol = instanceColor; / 205:  vIC = 1.0; / 207:  vCol = vec3(1.0); / 208:  vIC = 0.0; / 227:in vec3 vCol; / 274:  vec3 base =
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; cat > $S/ed6.py <<'E'
-exec(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/ed5.py').read().split("F('sentient")[0])
-G='web/js/hollow/kind_galley.js'
-F(G,[
-("[-1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8].map","[-1.8, -1.1, -0.4, 0.4, 1.1, 1.8].map"),("{ radial: 4, nseg: 8, q: 1, up: [1, 0, 0], profile","{ radial: 4, nseg: 5, q: 1, up: [1, 0, 0], profile"),
-("(k + 0.6) / n, r, 9)","(k + 0.6) / n, r, 8)"),("k < 25; k++) cart.push(hoop(P, (k + 0.7) / 25.4, 0.062, 7))","k < 21; k++) cart.push(hoop(P, (k + 0.7) / 21.4, 0.062, 6
-- GOT   TOTAL 19300 / bone 12608 9996 / chitin 4296 2966 / cart 1656 1284 / TOTAL 11990 / galleyMoving 7048 / galleyMovingFar 1312 / galleyWeb 640 / galleySkin 240 / galleyPumps 1472 / galleyCloth 50 / galleySap 800 / galleySapFar 428 / 3 / d1-galley node rc=0 16s fails=0 log=/tmp/claude-0/s/700
-- DID   ToolSearch:  | {"query": "select:TaskStop,Monitor"}
-- GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; sed -i 's/logs\/\*states\*/logs\/*_node.log/' $S/shoot.sh; tail -5 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs/121708_23437_node.log | cut -c1-900; ls $S/s1
-- GOT   out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s1 / 1 kinds: galley; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scrat
-- DID   TaskStop:  | {"task_id": "bdcf04bsy"}
-- GOT   {"message":"Successfully stopped task: bdcf04bsy (cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; cat > $S/ed6.py <<'E'\nexec(open('/tmp/claude-0/s/700943
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s1/states.png
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; cat > $S/ed7.py <<'E'
-import re
-exec(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/ed5.py').read().split("F('sentient")[0])
-G='web/js/hollow/kind_galley.js'
-t=open(G).read()
-i=t.index("      bone.push(vertebralArch(HULL"); j=t.index("      // the hull's lines on the floor")
-t=t[:i]+"""      bone.push(...column(HULL, 24, (t) => 0.235 - 0.115 * t, [0, 0, 1], 0.42));
-      bone.push(...column(KEEL, 15, (t) => 0.15 + 0.07 * Math.sin(Math.PI * t), [1, 0, 0], 0));
-"""+t[j:]
-open(G,'w').write(t)
-F(G,[
-("// a hoop of c
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s2/states.png
-- GOT   TOTAL 18724 / bone 12640 9021 / chitin 3688 2593 / cart 1656 1284 / TOTAL 11990 / galleyMoving 7048 / galleyMovingFar 1312 / galleyWeb 640 / galleySkin 240 / galleyPumps 1472 / galleyCloth 50 / galleySap 800 / galleySapFar 428 / d1-galley node rc=0 28s fails=0 log=/tmp/claude-0/s/70094
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=$F/out/d1-galley/scratch; cat > $S/ed8.py <<'E'
-exec(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/ed5.py').read().split("F('sentient")[0])
-G='web/js/hollow/kind_galley.js'
-F(G,[
-("p[1] - 0.062, p[2]]).slice(2), 0.02, { radial: 3, nseg: 14","p[1] - (i < 3 ? 0 : 0.062), p[2] + (i < 3 ? 0.066 : 0)]), 0.024, { radial: 3, nseg: 14"),("P.map((p) => [p[0] * 1.02","P.map((p, i) => [p[0] * 1.02"),
-("LOOP_R = 0.098","LOOP_R = 0.112"),("(t) => 0.02 * (0.3 + 0.7","(t) => 0.023 * (0.3 + 0.7"),
-("0.043 + 0.004 * Math.sin(t * 31), { radial: 5, 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s3/states.png
-- GOT   [2]-  Exit 1                  $F/plan/bin/hrun d1-galley light 300 $F/runs/devkit/demo/look/check_fit.py galley --repo $PWD --slot $s --modes row,resist:1,slump:0:0.9,talk,hum,shield:1,despair:0:1 > /dev/null / /tmp/claude-0/s/700943689241/scratchpad/factory/out
-- GOT   
+- GOT   total 232 / drwxr-xr-x   6 root root  4096 Dec 23 12:43 . / drwxr-xr-x 119 root root  4096 Dec 23 12:42 .. / -rw-r--r--   1 root root   203 Dec 23 09:38 allow.txt / -rw-r--r--   1 root root  6280 Dec 23 11:51 builder_report.json / -rw-r--r--   1 root root  9774 Dec 23 1
+- GOT   lures on the branch, 0 on the base (the CROWNED equality; kindspec importing life.mind for a live row's events). cantor2's purity check is red on the branch only. The registry and purity faults lie in other owners' files (needs.md 2 and 3).", /    "fix": "Bring 
+- GOT   <persisted-output> / Output too large (41.9KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/b1la4q1q9.txt /  / Preview (start and end): / diff --git a/sentient/hollow/dev_
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley && cat from_coordinator.md last_steps.md needs.md notes.md report.md design.md doc_delta.md allow.txt stage.json; ls -la from_main verify draft logs | tail -60
+- DID   Bash:  | head -c 24000 /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/b1la4q1q9.txt
+- DID   Bash:  | tail -c +24001 /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/b1la4q1q9.txt
+- GOT   diff --git a/sentient/hollow/dev_galley.py b/sentient/hollow/dev_galley.py / index ff5c7ec5..0f67ba49 100644 / --- a/sentient/hollow/dev_galley.py / +++ b/sentient/hollow/dev_galley.py / @@ -333,7 +333,7 @@ class Galley(Kind): /          return [a[0] + 0.5 - x * dz - z 
+- GOT   z + 0.06], [s * BANK + d * 0.13, 0.12, z + 0.0], [s * BANK + d * 0.17, 0.0, z - 0.1]], 0.034, { q: 0.6, up: [0, 1, 0], tip: 0.12, segs: 12, radial: 5 })); / +        // (where her feet push: a plate of bone grown up off the floor, falling away from her, so that 
+- GOT   <persisted-output> / Output too large (29.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bpec5hngj.txt /  / Preview (first 2KB): / # From the coordinator, Dec 23 ~11:00
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley && f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/bpec5hngj.txt; head -c 29500 $f | tail -c +1800
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --stat --format='%h %s%n%b' 42b4cae0..fp/d1-galley --first-parent --no-merges | head -60; tail -c 9000 design/decisions.md; grep -n "" runs/devkit/LESSONS.md | tail -60 | cut -c1-900
+- GOT   y,z]` for the /    loading arms that are coming; the tray shows its true number of pieces. / 6. Merge factory-next edca05b or newer; NOT 4d83f02, b7de72e, f8acb99 (they did not parse). Faults you worked round may be repaired there: LESSONS 128-136. /  / ## Dec 23, 12:
+- GOT   3d1d0238 Galley: the held tab inside its 0.3 ms / The slot map's eight benches are reckoned at once, two numbers each; what care left on a place is a group of its own. /  / Co-Authored-By: Claude Opus 5.6 <<address>> / Claude-Session: https://claude.ai/cod
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d1-galley"; L=$F/runs/d1-galley/logs; S=$F/out/d1-galley/scratch
+git log --oneline -3 factory-next; git log --oneline --merges HEAD..factory-next | head -40; uptime; ls -t $S | head -30; cat $S/shoot.sh
+for t in "tests/test_hollow_shaders.py --kinds galley" "tests/test_hollow_factory_client.py --kind galley" "tests/test_hollow_people.py --kind galley" "tests/test_hollow_kind.py --kind galley"; do $H light 400 $t >/dev/null 2>&1 & done; wait
+for f in $(ls -t $L | head -4); do echo "== $f"; grep -n "FAIL\|^# rc\|SKIP" $L/$f | cut -c1-300 | head
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; cat docs/hollow-kinds/galley.md; cat sentient/hollow/klines/galley.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 1,620p sentient/hollow/dev_galley.py
+- GOT   d219a82a Hollow suites: four seams of the merges / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at their clock times at every distance; a junk clock stops no beat; the seams suite) / 5c65e6
+- GOT   # Galley (`galley`) /  / The Hollow call it Kaeirax-Rau, "the rowing dark". /  / ## What it is /  / A hull turned inside out. Eight crowned women sit on bone benches in two rows, facing the drum in the hull's head, and / pull eight bone oars through gaskets of flesh. The oa
+- GOT   <persisted-output> / Output too large (29.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tool-results/b2t2qs0r9.txt /  / Preview (first 2KB): / """The Galley (docs/hollow-kinds/gall
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d1-galley/logs
-sed -i 's/0.041 + 0.007 \* Math.sin/0.046 + 0.005 * Math.sin/' web/js/hollow/kind_galley.js
-timeout 100 bash -c "while [ \$(grep -l '^# rc=' $L/*check_fit.log | wc -l) -lt 3 ]; do sleep 2; done"
-for f in $(ls -t $L/*check_fit.log | head -3); do grep -v "^ok\|^#" $f| cut -c1-900; done; tail -12 $(ls -t $L/*check_pose.log | head -1) | cut -c1-300; ls -t $L | head -5
-- GOT   43136 points of the machine within her reach, 1008 moments; seat at (2.00, 0.46, -3.00) / FAIL no solid part of the machine deeper than 20 mm inside her body /        bone (moving) | hand (holds on)     14.2 cm at (1.65, 0.77, -3.33)   1.92 m, broad and long-haire
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d1-galley/logs; S=$F/out/d1-galley/scratch
-sed -i 's/\[-1.8, -1.1, -0.4, 0.4, 1.1, 1.8\].map/[-2.0, -1.45, -0.9, -0.35, 0.2, 0.75].map/; s/\[s \* BANK, 0.155, z - 0.39\]/[s * BANK, 0.138, z - 0.39]/' web/js/hollow/kind_galley.js
-python3 - <<'E'
-p='web/js/hollow/pose_galley.js';t=open(p).read()
-a="    out.push([OAR.hand[1] < OAR.end &&"
-assert a in t
-t=t.replace(a,"""    // a whisper goes across the keel: the even slots sit at +x, so toward it is her left (headY > 0), the odd ones' their right
-    for (const s of [0, 1]) {
-      const bank = s ? -1 : 1,
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+cat $L/124341_3775*.log | cut -c1-500 | head -60; sed -n 20,30p $L/124341_3774*.log; cat web/js/hollow/pose_galley.js; grep -n "T.pose\|pose:" tests/test_hollow_people.py | head; grep -n "'talk'" web/js/hollow/poses.js web/js/hollow/*.js | head -20
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 45,330p sentient/hollow/dev_galley.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | head -c 29000
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 330,1100p sentient/hollow/dev_galley.py | tail -c +29001
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; head -c 29000 tests/kinds/galley.py
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch/s3/states.png
+- GOT   # hrun d1-galley light 400 :: python3 -B tests/test_hollow_people.py --kind galley / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley  queued 202
+- GOT   """What is the Galley's alone (docs/factory-design/design/plan.md, WP-D1.5; tests/test_hollow_kind.py runs it after its own / checks of every kind): what a crew's rowing is worth to the sap, the relief valve and what hangs on it, the crank, the oar / that slides h
+- GOT   # (its effect bars the benches to new rowers) /  /     def do_crown(self, H, hive, dev, slot, arg, by, conn): /         """The crown off, gently: slack first (no oar to drive), then lifted.  It is the player's, and inert.  (Someone sat /         here without one: noth
+- GOT   return [c[0] + 0.5, c[1] + 0.46, c[2] + 0.5], yaw_of(int(c[3] if len(c) > 3 else dev.get("f", 0))) /         a, f = dev["a"], int(dev.get("f", 0)) /         (dx, dz), x, z = DIRS[f & 3], -2.0 if slot % 2 else 2.0, 2.0 * (slot >> 1) - 3.0       # (x to her right, z
+- GOT   ENERGY_H = -ROW["med"]["body.energy"]["in"]    # ... and energy, on top of what her body spends by itself / ENERGY_FLOOR = ROW["med"]["body.energy"]["cap"] / SHIFT_END, SPENT = 0.55, 0.12                  # strain, energy: her Keepers take her out (the row's exit)
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+git add sentient/hollow/dev_galley.py sentient/hollow/klines/galley.py sentient/hollow/kspec/galley.py web/js/hollow/kind_galley.js web/js/hollow/pose_galley.js
+git commit -q -F - <<'E'
+Galley: loops on the looms, sap that stands as high as it is, a spine of vertebrae, a beak for the hammer
+
+The pipes fill from one main at the stern to the bow by the hive's own sap and are empty ribs beyond it; the loops shut over her hands and hang open when the oar is in; cloth wound on a loom is seen (st.wr). The look that names the oarlocks and pumps colours them. A whisper t
+- GOT   1 / 1 / 126:const finite = (m) => Object.values(m.cur).every((v) => typeof v !== 'number' || Number.isFinite(v)) && Number.isFinite(m.headPitch) && Number.isFinite(m.headYaw); / 166:      tr.pitch.push(mm.headPitch); tr.yaw.push(Math.abs(mm.headYaw)); }); / 172:      
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; sed -n 128,215p tests/test_hollow_people.py | cut -c1-260; sed -n 2040,2075p tests/test_hollow_people.py| cut -c1-400; sed -n 2165,2430p tests/test_hollow_people.py | cut -c1-420
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; grep -n "armW\|chestW\|chestD" web/js/person.js web/js/*.js | head -20; sed -n 50,115p web/js/hollow/kind_galley.js | cut -c1-420; for t in "tests/test_hollow_factory_client.py --kind galley" "tests/test_hollow_panel_kind.py --kind galley" "tests/test_hollow_kind.py --kind galley --live"; do /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d1-galley light 500 $t 2>&1 | grep -a "FAIL\|failed\|rc=\|FAILED" | cut -c1-400; done
+- GOT   // ---------------------------------------------------------------------------------------------- true forms / try { /   const human = new P.HumanModel(man); /   run(human, { anim: 'idle' }, 1); /   out.man = { H: human.dims.H, upperArm: human.B.upperArm, chestW: huma
+- GOT   web/js/person.js:524:    let [armW, armD, legW, chestW] = base; / web/js/person.js:525:    chestW += masc * (0.25 + clamp(F.shoulders || 0, -1, 1.5) * 0.25 + build * 0.15) - fem * 0.45 + fat * 1.6; / web/js/person.js:526:    let chestD = 4 + masc * 0.1 - fem * 0.2
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/logs
+tail -20 $L/124626_6549*; grep -n "frame(D" web/js/hollow/kind_galley.js; awk '/  frame\(/{p=1} p{print NR": "$0} /3. the rack, the rod/{exit}' web/js/hollow/kind_galley.js; grep -n "hx(" -A12 web/js/hollow/kind_galley.js; sed -n 2075,2165p tests/test_hollow_people.py | cut -c1-330; grep -n "def node_run" -A25 tests/test_hollow_people.py; grep -n "forearm\|elbow\|wrist" web/js/person.js | head -30
+git log --oneline -8 -- tests/test_hollow_factory_client.py
+- GOT   ok   static vertices within the class (20k, hero 32k), the far part within 6k ([]) / ok   frame() at most 0.05 ms a device (the middle of 600 frames of the warm scene; the same frames' fixed piece of work, 0.05 ms on a quiet machine, took 0.0685) ([]) / ok   in th
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galley; S=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-galley/scratch
+cat > $S/fit2.py <<'E'
+"""The suite's own fit (tests/test_hollow_people.py FIT_JS) for the seats named, each hit with the bone of the moving mesh, the oar's place and the demo state."""
+import sys, os, json, tempfile, shutil
+R=os.getcwd(); sys.path[:0]=[R, R+"/tests"]
+import test_hollow_people as T
+slots=json.loads(sys.argv[1]) if len(sys.argv)>1 else [0,1]
+js=T.FIT_JS
+def r(a,b):
+    global js
+    assert js.count(a)==1,(js.count(a),a); js=js.replace(a,b)
+r("for (let slot = 0; slot < M.seats.length; slot++) {","for (const slot of %s) {"%json

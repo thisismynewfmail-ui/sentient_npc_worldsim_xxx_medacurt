@@ -11,8 +11,8 @@
   }
  },
  "id": "d1-galley",
- "run": "wf_77fcc9c3-aef",
- "started": "2026-12-23T09:39:02.232Z",
+ "run": "wf_e442eaa7-8c1",
+ "started": "2026-12-23T12:43:16.885Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a5746fa78cc0f5c15",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a4a50d1a8edbc689c",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a66b499f34e1a3d49",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "ac032d2e77d809f6a",
+   "a20a0cf1bf4e1f855",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d1-galley",
- "head": "3d1d0238e06bcc19a73cad224f6a683381843a39",
- "uncommitted": 5,
- "as_of": "2026-12-23T12:38Z"
+ "head": "8905fa1605ab9505c7e787dad514c96d26ef81a5",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:51Z"
 }
