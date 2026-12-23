@@ -240,7 +240,7 @@ const KIND = {
   seats: SEATS, pose: 'orchard',
   origin: [0, SEAT_Y, 0],                                       // (what the tile's g.ax names: the middle of six bodies, at their height)
   standin: { on: 'doze', off: 'doze', mix: [['talk', 0.25], ['watch', 0.15], ['endure', 0.1]] },
-  demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 4, warm: 0.4, ln: 0, up: 1, po: 0 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 4, warm: 1, ln: 2, up: 0, po: 0 }, occ: 6 },
+  demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 1, warm: 0.4, ln: 0, up: 1, po: 0 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 1, warm: 1, ln: 2, up: 0, po: 0 }, occ: 6 },
   reads: ['dr', 'fr', 'tx', 'warm', 'ln', 'up', 'po'],
   budget: { draws: 14, drawsFar: 4, tris: 30000 },
   view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],

@@ -183,6 +183,7 @@ def checks(ctx):
     _pour(ctx)
     _owed(ctx)
     _reach(ctx)
+    _looks(ctx)
     return ctx.results
 
 
@@ -302,8 +303,9 @@ def _pour(ctx):
     for key, name, gel in (("bread", "bread", 0.24), ("cake", "cake", 0.56), ("drip_flask", "drip flask", 0.2)):
         if key == "drip_flask":
             inv.add({"k": key, "n": 1})
-        a = bed.dev["proc"]["fr"]
+        a, po = bed.dev["proc"]["fr"], bed.dev["st"]["po"]
         r = bed.act("pour")
+        ctx.check(bed.dev["st"]["po"] == po + 1, "and the tile counts the mouthful the trunk swallows (%s)" % bed.dev["st"]["po"])
         ctx.near("the plainest first: %s gives what is in it" % name, bed.dev["proc"]["fr"] - a, gel, tol=1e-6)
         ctx.check(name in r.text, "and the answer names it (%s)" % r.text)
         bed.wait(5)
@@ -342,3 +344,10 @@ def _reach(ctx):
             near = min(math.hypot(x - p[0], z - p[2]) for p in pt.values())
             ctx.check(near > 0.45, "%s: the unit does not stand in the cup (%.2f m)" % (size, near))
     ctx.check(n > 0 and worst <= 0.95, "the root's cup and tap are within a unit's arm of the hive's own stand (%d trees, at most %.2f m)" % (n, worst))
+
+
+def _looks(ctx):
+    """What the panel's Looks declare is what the browser draws until they are changed."""
+    m = re.search(r"const LOOK = \{ fruit: '(#[0-9a-f]{6})', veins: ([\d.]+) \}", ctx.js("kind"))
+    want = {c.k: c.default for c in O.Orchard.controls.cos if c.k in ("fruit", "veins")}
+    ctx.check(m and want == {"fruit": m.group(1), "veins": float(m.group(2))}, "the Looks' defaults are the browser's own (%s)" % want)
