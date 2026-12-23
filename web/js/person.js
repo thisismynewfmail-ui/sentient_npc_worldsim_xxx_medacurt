@@ -37,7 +37,7 @@ import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
 import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
-import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
+import { chorePose, choreArms, choreDrop, CHORE_TOOLS, NEAR_FACE, TIP_POUR, TIP_CRATE } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -255,6 +255,9 @@ function haloTexture() {
 const TOOL_SET = new Set(CHORE_TOOLS);
 const TOOL_COL = { wand: 0xd6cbb0, hook: 0xcfc3a6, scraper: 0x2b2731, canister: 0x2a2630, crate: 0x302a2c };
 const GLOW_TOOL = 0.9;          // a tool's glowing part at full light
+// (scratch of _bothHands: a crate's or a canister's axes, its place, and their matrices)
+const BX = new THREE.Vector3(), BF = new THREE.Vector3(), BU = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), BO = new THREE.Vector3(),
+  BO1 = new THREE.Vector3(), BM = new THREE.Matrix4(), BN = new THREE.Matrix4(), BQ = new THREE.Quaternion();
 function toolGeometry(name) {
   const k = 'tool:' + name;
   if (GEAR[k]) return GEAR[k];
@@ -502,7 +505,8 @@ export class HumanModel {
     this.toolKey = null; this.toolMesh = null;
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
-    this._co = {}; this.chore = null; this._choreOn = false;
+    // (_hands: which hands are still at a chore or on their way home from it, 1 the right, 2 the left)
+    this._co = {}; this.chore = null; this._choreOn = false; this._hands = 0; this._upright = 0;
     this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
     this._tA = { fwd: NaN, side: NaN };
     this.build(app);
@@ -792,16 +796,64 @@ export class HumanModel {
     if (!this.gearMats) this.gearMats = [];
     for (const k in T) this._dropGear(T[k]);
   }
-  // the chore's prop shown from the grasp to the setting down (CLIENT 7.1) - in place: nothing made or freed - and a tool's
-  // glowing part eased up and down, never more than 0.2 a frame (its body stays in the hand until the light is out)
-  _propShow(show, dt) {
+  // what the right hand holds: key (one of the hive's tools, an item, or nothing) - the chore's prop (co: shown from the
+  // grasp to the setting down, CLIENT 7.1) or what the snapshot says. A thing leaves the hand, and another comes into it,
+  // only at the unit's own body (home: the hand hangs, or is where chores.js says a thing may be put away: its shoulder,
+  // a crate down before it) - and a tool only when its light is out: it dims in the hand that brings it back. A tool that
+  // works overhead is taken up at the shoulder (co.high), one held the wrong way round put away and taken again (co.regrip)
+  _inHand(key, co, home, first, dt) {
+    const again = !!co && co.regrip, up = !!co && co.high && !co.ready && !first;
+    let cur = this.toolKey || this.heldKey || null;
+    const g = this.toolMesh, gl = g && g.userData.glow, mesh = g || this.heldMesh;
+    if (cur !== key || again) {
+      if (cur && !(gl && gl.visible) && (home || !mesh || !mesh.visible)) { this.setTool(null); this.setHeld(null); cur = null; }
+      if (!cur && key && !again && ((home && !up) || (co && co.prop === key && !co.show))) { if (TOOL_SET.has(key)) this.setTool(key); else this.setHeld(key); cur = key; }
+    }
+    const own = cur === key && !again, chore = own && co && co.prop === key;
+    this._propShow(own ? !chore || co.show : !!mesh && mesh.visible, own && (!chore || co.lit), dt);
+  }
+  // what both hands hold, drawn as they have it (the joints set, the hands out at a chore): a crate between them, level across,
+  // a hand to either side of it; the canister upright in the fist as it is raised to the port (turned there and back, never at
+  // once). Both tipped with the pour. (In place, nothing made: the tool's own place in the right grip's frame.)
+  _bothHands(first, dt) {
+    const g = this.toolMesh, j = this.j, co = this._co, crate = this.toolKey === 'crate';
+    if (!g || !g.visible || !(crate || this.toolKey === 'canister')) return;
+    if (crate) { if (!this._hands) return; }                          // (let go of - the unit struck down: as the right hand has it)
+    else {
+      const w = this._hands ? co.over : 0, d = w - this._upright, st = 5 * Math.max(0, dt);
+      this._upright = first || Math.abs(d) <= st ? w : this._upright + Math.sign(d) * st;
+      if (!(this._upright > 0)) { g.quaternion.identity(); return; }
+    }
+    j.gripR.updateWorldMatrix(true, false);
+    const e = j.gripR.matrixWorld.elements, k = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) / this.s;      // (a metre of the model's in the world)
+    BO.set(e[12], e[13], e[14]);
+    if (crate) {
+      j.gripL.updateWorldMatrix(true, false);
+      const f = j.gripL.matrixWorld.elements;
+      BX.set(e[12] - f[12], e[13] - f[13], e[14] - f[14]);
+      BO.addScaledVector(BX, -0.5);
+    } else { const f = this.root.matrixWorld.elements; BX.set(f[0], 0, f[2]); }
+    if (BX.lengthSq() < 1e-8) return;
+    BX.normalize();
+    BF.set(BX.z, 0, -BX.x).normalize(); BU.crossVectors(BX, BF);                                      // forward (level) and up, square to it
+    const a = co.tip * (crate ? TIP_CRATE : TIP_POUR), ca = Math.cos(a), sa = Math.sin(a);
+    BY.copy(BF).multiplyScalar(ca).addScaledVector(BU, -sa); BZ.copy(BU).multiplyScalar(ca).addScaledVector(BF, sa);          // ... tipped forward
+    if (crate) BO.addScaledVector(BX, 0.13 * k).addScaledVector(BY, 0.04 * k).addScaledVector(BZ, -0.125 * k);                // (its middle about the hands: chores.js HOLD_W)
+    // (its own axes in the grip's frame: x across, -y forward, -z up)
+    BM.makeBasis(BX, BY.negate(), BZ.negate()).scale(BO1.setScalar(k)).setPosition(BO);
+    BN.copy(j.gripR.matrixWorld).invert().multiply(BM).decompose(BO, BQ, BO1);
+    if (crate) { g.position.copy(BO); g.quaternion.copy(BQ); } else g.quaternion.identity().slerp(BQ, this._upright);
+  }
+  // the thing in the hand shown or not - in place: nothing made or freed - and a tool's glowing part eased up and down,
+  // never more than 0.2 a frame (its body stays in the hand until the light is out)
+  _propShow(show, lit, dt) {
     if (this.heldMesh) this.heldMesh.visible = show;
     const g = this.toolMesh;
     if (!g) return;
     const gl = g.userData.glow;
     if (!gl) { g.visible = show; return; }
     const m = gl.material, step = Math.min(0.2, Math.max(0, dt) * 4.5);
-    const want = show ? GLOW_TOOL : 0, op = m.opacity;
+    const want = lit ? GLOW_TOOL : 0, op = m.opacity;
     m.opacity = op < want ? Math.min(want, op + step) : Math.max(want, op - step);
     gl.visible = m.opacity > 0.002;
     g.visible = show || gl.visible;
@@ -1139,6 +1191,7 @@ export class HumanModel {
     // at work at a device (hollow/chores.js): where its hands go - the hub's service target, or the chore's anchor
     const tendT = anim === 'work' && !hold && !s.disp && !s.dead && !s.sit && (s.tendT || s.tend) ? this._tendTarget(s, ctx) : null;
     let choreOn = false;
+    const first = this.cur.shRX === undefined;       // (nothing drawn of it yet)
     const p = {};
     const w = Math.sin(this.phase), wc = Math.cos(this.phase);
     let hipsY = B.legLen, lean = 0, bob = 0, spin = 0;
@@ -1237,7 +1290,9 @@ export class HumanModel {
       case 'work': {
         if (tendT) {
           // at a device's service point, in its chore's own style (hollow/chores.js): the hands at the work, the legs
-          // together, the prop in the hand; the caste's hunch is added below as for every true form
+          // together, the prop in the hand; the caste's hunch is added below as for every true form (the hands are drawn on
+          // the body once it is eased: choreArms). A model first drawn at its work is in the middle of it
+          this._co.snap = first;
           const co = chorePose(this, p, s, tendT, dt, this._co, this._anchorOf(s, ctx));
           lean = co.lean; choreOn = true;
           break;
@@ -1390,6 +1445,16 @@ export class HumanModel {
     c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4));
     c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, k);
     c.lean = lerp(c.lean || 0, lean, k);
+    // ---- a chore's hands (hollow/chores.js choreArms), on the body as it is now drawn: out to the work close by the unit's own
+    // body and back the same way when it ends, solved, not eased; a unit struck down, seated or held lets go at once
+    const co = choreOn ? this._co : null;
+    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
+    if (choreOn || this._hands) {
+      this._hands = fixed || lieDown || s.sit || s.dead || s.uncon ? choreDrop(this._co)
+        : choreArms(this, c, dt, this._co, choreOn && !s.pose, (this.toolKey || this.heldKey || null) !== inHand, s.yaw, ctx.worldPos);
+    }
+    // (no idle fidget - a scratch, a stretch of the arms - for a while after a chore: it stands beside a captive still)
+    if (choreOn || this._hands) this.fidgetT = Math.max(this.fidgetT || 0, 6);
     j.hips.position.y = lerp(c.hipsY, px(this.dims.H * 0.09), c.lie);
     this.spinA = spin ? ((this.spinA || 0) + spin * dt) % (Math.PI * 2) : (this.spinA || 0) + angleDiff(this.spinA || 0, 0) * k;
     // lying down (sleep, fainting, death): turn over and lie back, head toward the facing (the pillow), face up,
@@ -1415,9 +1480,10 @@ export class HumanModel {
       const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
       const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
       // (no floor in her hips' frame when she lies, or a device turns the whole of her - on her side in the Hush Cradle,
-      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
+      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out; nor
+      // when she floats in a Display Stand's field: the hem hangs free of her soles)
       const ht = this.holdTurn;
-      const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
+      const turned = !!s.disp || (!!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5))));
       const floor = c.lie > 0.5 || turned ? null : Math.min(soleL, soleR);
       for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor, roll: c.pelvisZ || 0 });
     }
@@ -1485,13 +1551,10 @@ export class HumanModel {
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
     }
-    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item) - put in the hand when the chore's prop
-    // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
-    // it holds; never anything while held in a device or a field
-    const co = choreOn ? this._co : null;
-    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
-    if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
-    this._propShow(co && co.prop ? !!co.show : true, dt);
+    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item), else what the snapshot says it holds; never
+    // anything while held in a device or a field
+    this._inHand(inHand, co, first || !(this._hands & 1) || !!this._co.ready, first, dt);
+    this._bothHands(first, dt);
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
