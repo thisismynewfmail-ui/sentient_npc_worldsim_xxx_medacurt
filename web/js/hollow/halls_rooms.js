@@ -164,14 +164,14 @@ function crossings(B, h, s, a) {
   for (const w of h.ways || []) for (const [p0, q0] of w.at) {
     if (w.m !== 'rack' && w.m !== 'litter') continue; const p = B.own(p0), q = B.own(q0), f = a === undefined ? (v) => v[2] - s : (v) => v[2] * C - v[0] * S, v0 = f(p), v1 = f(q), run = Math.hypot(q[0] - p[0], q[2] - p[2]);
     if (v0 * v1 > 0 || v0 === v1 || v1 === 0 || Math.abs(v1 - v0) < run * 0.6) continue; const t = v0 / (v0 - v1), c = [0, 1, 2].map((i) => lerp(p[i], q[i], t)), u = a === undefined ? c[0] : c[0] * C + c[2] * S;
-    if (a === undefined || u > 0) o.push({ u, y: c[1], k: Math.abs(q[1] - p[1]) / (run || 1), w });
+    if (a === undefined || u > 0) o.push({ u, y: c[1], k: Math.abs(q[1] - p[1]) / (run || 1), c: Math.abs(v1 - v0) / (run || 1), w });
   }
   return o;
 }
 // a hoop: where a rack's way runs through a rib, the rib opens into a straight-sided frame of its own bone, and carries the rail on its lintel. at: the matrix of the
 // rib's plane (its x across, its y up). It is told to the mask's mender (_reach) by what is returned: { c, u (across), x, y0, y1 } in the hive's metres, or null
 function hoop(B, name, m, x) {
-  const [a, dn, up] = x.w.r, X = a + 0.075, y0 = -dn - 0.07 - 0.65 * x.k, y1 = up + 0.07 + 0.45 * x.k, key = 'hoop:' + name, b = 0.2;
+  const [a, dn, up] = x.w.r, X = a / x.c + 0.2 * Math.sqrt(Math.max(0, 1 - x.c * x.c)) / x.c + 0.075, y0 = -dn - 0.07 - 0.75 * x.k, y1 = up + 0.07 + 0.75 * x.k, key = 'hoop:' + name, b = 0.2;
   B.kit(key, name, () => sketch((q, n) => { const P = [[0, 0], [1 - b, 0], [1, b * 0.45], [1, 0.5], [1, 1 - b * 0.45], [1 - b, 1], [0, 1], [b - 1, 1], [-1, 1 - b * 0.45], [-1, 0.5], [-1, b * 0.45], [b - 1, 0], [0, 0]]; q.loft(n, rail(P.map(([u, v]) => [u * 0.655, lerp(-2.31, 0.61, v), 0]), Z3), SEC.slab, [0.085, 0.19], { hard: () => true }); }));
   const M = m.clone().multiply(mat([x.u, (y0 + y1) / 2, 0], null, [(X + 0.08) / 0.655, (y1 - y0 + 0.17) / 2.92, 1]).multiply(mat([0, 0.85, 0]))); if (!B.put(key, M, {})) return null;
   const at = (q) => B.pt(q), e = m.elements, c = at([e[0] * x.u + e[12], e[1] * x.u + e[13], e[2] * x.u + e[14]]), d = at([e[0] * (x.u + 1) + e[12], e[1] * (x.u + 1) + e[13], e[2] * (x.u + 1) + e[14]]);
@@ -938,7 +938,7 @@ function* sanguine(B, h) {
     for (const [fu, , s] of frames) {
       B.loft('metal', rail([0.4, 0.3, 0.2, 0.08, 0.02].map((y) => [fu, yT + y, s]), X3), ringSec(B.n(8, 5)), (t, i) => [0.1, 0.12, 0.2, 0.22, 0.12][i], {});
       // (a limb whose way crosses the racks' goes under them)
-      const under = (u0, u1) => { const e = Math.sign(u1 - u0), X = crossings(B, h, s).filter((x) => (x.u - u0) * e > 0.5 && (u1 - x.u) * e > 0.3).sort((p, q) => (p.u - q.u) * e); return X.flatMap((x) => { const y = x.y - x.w.r[1] - 0.34; return [[x.u - e * 0.75, y + 0.12, s], [x.u + e * 0.5, y, s]]; }); };
+      const under = (u0, u1) => { const e = Math.sign(u1 - u0), X = crossings(B, h, s).filter((x) => (x.u - u0) * e > 0.5 && (u1 - x.u) * e > 0.3).sort((p, q) => (p.u - q.u) * e); return X.flatMap((x) => { const y = x.y - x.w.r[1] - 0.34 - 1.1 * x.k; return [[x.u - e * 0.75, y + 0.12, s], [x.u + e * 0.5, y, s]]; }); };
       const W1 = under(uM, u), c = curve(W1.length ? [[uM + 0.1, yM, s - 0.75], [uM + 0.45, yM - 0.12, s - 0.4], ...W1, [u - 0.05, Math.min(yH + 0.85, W1[W1.length - 1][1] - 0.2), s], [u, yH + 0.1, s]] : [[uM + 0.1, yM, s - 0.75], [uM + 0.6, yM - 0.06, s - 0.45], [uM + 1.8, yM - 0.66, s - 0.14], [lerp(uM, u, 0.86), lerp(yM, yH, 0.46), s], [u - 0.05, yH + 0.85, s], [u, yH + 0.1, s]], B.n(13, 8));
       if (!W1.length || W1[W1.length - 1][1] > yH + 0.3) limb(c, n % 3 === 2 ? 'fluid:amber' : 'fluid:red', 0.115); if (!low) { twig(c, 0.36, 1.25, 0.12); twig(c, 0.56, -1.2, 0.16); }
       yield;

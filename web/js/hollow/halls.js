@@ -60,6 +60,7 @@ function dressOf(id, kind) {
 // how far a run's pipe keeps everything else away from its middle line (its drawn radius, its collars, a capsule's car on the line)
 const RUN_R = { trachea: 1.35, nerve: 0.62, heat: 0.3, shaft: 0.28, sap: 0.24, haem: 0.22, water: 0.22, plasma: 0.17, power: 0.17, ichor: 0.16, speak: 0.12, optic: 0.12 };
 // what the goods on a way sweep, by how they go: [to each side of the rail, under it, over it]
+const WAY_M = 0.03;                                  // (and a finger's width round that)
 const WAY_R = { rack: [0.5, 2.15, 0.45], litter: [0.5, 2.15, 0.45], rope: [0.4, 1.6, 0.45], belt: [0.45, 0.3, 0.5], throat: [0.35, 0.35, 0.35], hoist: [0.6, 0.6, 0.6], auger: [0.45, 0.45, 0.45] };
 const HATCH = [1.0, 2.6, 0.85];                      // (and round a hatch in the rock, its frame: the ways' own)
 const RING = { r: [28.55, 27.45], y: 5.5 };          // the rails of the rings of decks 2 and 3, where the plan does not lay its ways itself
@@ -87,17 +88,15 @@ const HULL = {
 const PICK = new Map(), picks = (kind) => { if (!PICK.has(kind)) { const m = kindMeta(kind); PICK.set(kind, m && Array.isArray(m.pick) ? m.pick : null); } return PICK.get(kind); };     // (and their drawn bodies)
 const ROUND = { lung: 3.4, inmost: 3.4 };            // (these two hang in the column's well: a drum of this radius, not their whole booking)
 
-// of a kind's ways to lie, the one holding the most of its blocks (the smallest of equals)
-function hullOf(cells, x, y, z, f, sets) {
-  if (!sets || sets.length < 2) return sets ? sets[0] : null;
-  let best = null, m = -1, vb = 0;
+// of a kind's ways to lie those that can be this device's: the ones with no rock in them - a hive never says which it took -, or the one with the least
+function hullsOf(cells, x, y, z, f, sets) {
+  if (!sets || sets.length < 2) return sets || [];
+  const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][f & 3], out = []; let best = null, least = 2;
   for (const b of sets) {
-    const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][f & 3]; let n = 0;
-    for (const d of cells.dev) { const dx = d[0] - x, dz = d[2] - z, u = dx * c + dz * s, w = -dx * s + dz * c, v = d[1] - y + 0.5; if (u > b[0] && u < b[3] && w > b[2] && w < b[5] && v > b[1] && v < b[4]) n++; }
-    const vol = (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
-    if (n > m || (n === m && vol < vb)) { m = n; best = b; vb = vol; }
+    let n = 0, k = 0; for (let u = b[0] + 0.5; u < b[3]; u++) for (let v = b[2] + 0.5; v < b[5]; v++) for (let h = Math.max(0, b[1]) + 0.5; h < b[4]; h++) { const X = x + 0.5 + u * c - v * s, Z = z + 0.5 + u * s + v * c; n++; if (cells.idx(Math.floor(X), Math.floor(y + h), Math.floor(Z)) < 0 || cells.solidAt(X, y + h, Z)) k++; }
+    const q = k / (n || 1); if (q < 0.02) out.push(b); if (q < least) { least = q; best = b; }
   }
-  return best;
+  return out.length ? out : [best];
 }
 
 // how high over its floor a hall's arches must spring, that the racks along its walls run under them (0: none do)
@@ -239,6 +238,12 @@ export class Halls {
     const f = H.feet, seeds = [];
     for (const y of [f, ...(Array.isArray(dress.feet) ? dress.feet : [])]) for (let x = H.box[0]; x <= H.box[3]; x++) for (let z = H.box[2]; z <= H.box[5]; z++) if (((x * 7 + z * 3) % 5) === 0) seeds.push([x, y, z]);
     for (const d of H.doors) seeds.push([Math.floor(d.at[0] + d.O[0] * 0.5), f, Math.floor(d.at[2] + d.O[2] * 0.5)]);
+    // (and round it every place one could stand on, a neighbour's gallery, too; within its box the floors of rooms the plan lays over or under it)
+    for (let x = cells.x0; x < cells.x0 + cells.nx; x++) for (let z = cells.z0; z < cells.z0 + cells.nz; z++) if (x < H.box[0] || x > H.box[3] || z < H.box[2] || z > H.box[5]) for (let y = cells.y0 + 1; y < cells.y0 + cells.ny - 1; y++) seeds.push([x, y, z]);
+    for (const r of P.halls) {
+      if (!r || !okBox(r.box)) continue; const b = F.box(r.box); if (b[0] > cells.x0 + cells.nx || b[3] < cells.x0 || b[2] > cells.z0 + cells.nz || b[5] < cells.z0 || b[1] < cells.y0 || b[1] >= cells.y0 + cells.ny || b[1] === f) continue;
+      for (let x = Math.max(b[0], cells.x0); x <= Math.min(b[3], cells.x0 + cells.nx - 1); x++) for (let z = Math.max(b[2], cells.z0); z <= Math.min(b[5], cells.z0 + cells.nz - 1); z++) seeds.push([x, b[1], z]);
+    }
     yield* mask.walk(f, seeds);
     // the devices: every block of theirs, and the body of the kind on its anchor
     const names = this.game.reg.blocks; H.devs = []; let n = 0;
@@ -247,9 +252,8 @@ export class Halls {
       if ((++n & 63) === 0) yield;
       const nm = names[id] && names[id].name; if (!nm || !nm.startsWith('hdev_')) continue;
       const kind = nm.slice(5), fc = ((meta & 3) - F.rot + 4) & 3; H.devs.push([x, y, z, kind, fc]);
-      const body = picks(kind), hull = hullOf(cells, x, y, z, fc, HULL[kind]); if (body) maskBody(mask, [x, y, z], fc, body, 0.02);
-      if (!hull) continue;
-      if (ROUND[kind]) { const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][fc & 3], u = (hull[0] + hull[3]) / 2, v = (hull[2] + hull[5]) / 2; mask.drum(x + 0.5 + u * c - v * s, z + 0.5 + u * s + v * c, ROUND[kind], y + hull[1], y + hull[4], WHY.DEVICE); }
+      const body = picks(kind), hulls = hullsOf(cells, x, y, z, fc, HULL[kind]); if (body) maskBody(mask, [x, y, z], fc, body, 0.02);
+      for (const hull of hulls) if (ROUND[kind]) { const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][fc & 3], u = (hull[0] + hull[3]) / 2, v = (hull[2] + hull[5]) / 2; mask.drum(x + 0.5 + u * c - v * s, z + 0.5 + u * s + v * c, ROUND[kind], y + hull[1], y + hull[4], WHY.DEVICE); }
       else maskBody(mask, [x, y, z], fc, [hull]);
       yield;
     }
@@ -276,10 +280,11 @@ export class Halls {
       const at = [], [a, b, c] = w.r;
       for (let i = 1; i < w.P.length; i++) {
         const p = w.P[i - 1], q = w.P[i]; if ((i & 63) === 0) yield; if (w.rock[i - 1]) continue;
-        const up = Math.hypot(q[0] - p[0], q[2] - p[2]) < Math.abs(q[1] - p[1]) * 0.5, on = up ? mask.rod(p, q, Math.max(a, 0.5), WHY.WAY) : mask.lane(p, q, a, b, c, WHY.WAY); if (on) at.push([p, q]);
-        if (on && !up && !w.hatch) for (const j of [i - 2, i]) if (w.rock[j]) mask.lane(j < i - 1 ? p : q, j < i - 1 ? p : q, HATCH[0], HATCH[1], HATCH[2], WHY.WAY);
+        // (a rack is as long as it is wide: where its rail climbs, its ends hang lower and stand higher than the rail over them)
+        const run = Math.hypot(q[0] - p[0], q[2] - p[2]), dy = Math.abs(q[1] - p[1]), up = run < dy * 0.5, tilt = up ? 0 : a * dy / (run || 1), on = up ? mask.rod(p, q, Math.max(a, 0.5) + WAY_M, WHY.WAY) : mask.lane(p, q, a + WAY_M, b + tilt + WAY_M, c + tilt + WAY_M, WHY.WAY); if (on) at.push([p, q]);
+        if (on && !up && !w.hatch) for (const j of [i - 2, i]) if (w.rock[j]) mask.lane(j < i - 1 ? p : q, j < i - 1 ? p : q, HATCH[0] + WAY_M, HATCH[1] + WAY_M, HATCH[2] + WAY_M, WHY.WAY);
       }
-      for (const [a, b] of w.hatch || []) mask.lane(a, b, HATCH[0], HATCH[1], HATCH[2], WHY.WAY); for (const q of w.wheels || []) mask.drum(q[0], q[2], q[3] + 0.55, q[1] - w.r[1], q[1] + w.r[2], WHY.WAY);
+      for (const [a, b] of w.hatch || []) mask.lane(a, b, HATCH[0] + WAY_M, HATCH[1] + WAY_M, HATCH[2] + WAY_M, WHY.WAY); for (const q of w.wheels || []) mask.drum(q[0], q[2], q[3] + 0.55, q[1] - w.r[1], q[1] + w.r[2], WHY.WAY);
       if (at.length) H.ways.push({ m: w.m, r: w.r, at });
     }
     yield;
@@ -306,7 +311,7 @@ export class Halls {
       if (!w || !Array.isArray(w.pts) || w.pts.length < 2 || w.pts.length > 512 || !w.pts.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]))) continue;
       const D = wayPath(w.pts.map((p) => { const q = F.toLocal([p[0], p[1], p[2]], [0, 0, 0]); q.push(+p[3] || 0); return q; }), !!w.loop); yield; if (D.P.length > 6000) continue;
       const R = (Array.isArray(w.rock) ? w.rock : []).filter((r) => Array.isArray(r) && Number.isFinite(r[0]) && Number.isFinite(r[1])), k = Number.isFinite(w.len) && w.len > 0 ? w.len / (D.len || 1) : 1;
-      const rock = D.S.map((s, i) => { const m = (s + (i + 1 < D.S.length ? D.S[i + 1] : s)) / 2 * k; return R.some(([a, b]) => (a <= b ? m > a && m < b : m > a || m < b)); });
+      const rock = D.S.map((s, i) => { const s0 = s * k, s1 = (i + 1 < D.S.length ? D.S[i + 1] : s) * k; return R.some(([a, b]) => (a <= b ? s0 >= a - 0.02 && s1 <= b + 0.02 : s0 >= a - 0.02 || s1 <= b + 0.02)); });      // (all of it)
       if (/ring/.test(String(w.id))) ring.add(+w.deck);
       // (its hatches' frames and its return wheels, where it names them)
       const num = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(Number.isFinite), hatch = [], wheels = [];

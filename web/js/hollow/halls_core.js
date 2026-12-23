@@ -322,7 +322,7 @@ export class Mask {
     let n = 0;
     for (let k = 0; k < q.length; k += 3) {
       const x = q[k], y = q[k + 1], z = q[k + 2];
-      for (let j = 0; j < HEAD; j++) { const i = c.idx(x, y + j, z); if (i >= 0 && OPEN[c.C[i]]) F[i] |= 1; }
+      for (let j = 0, n = HEAD + (c.at(x, y, z) === CLS.STEP ? 1 : 0); j < n; j++) { const i = c.idx(x, y + j, z); if (i >= 0 && OPEN[c.C[i]]) F[i] |= 1; }
       for (let d = 0; d < 4; d++) {
         const X = x + (d === 0 ? 1 : d === 1 ? -1 : 0), Z = z + (d === 2 ? 1 : d === 3 ? -1 : 0);
         if (put(X, y, Z) || put(X, y + 1, Z)) continue;
@@ -363,6 +363,11 @@ export class Mask {
   drum(x, z, r, y0, y1, why) { if ([x, z, r, y0, y1].every(fin)) this._reg(x - r, y0, z - r, x + r, y1, z + r, { c: [x, z], r2: r * r, y0, y1, why }); }
   // 0: free; else why not (WHY). air: what only shines may stand in the air of a way or a look, never in a device, a tank, a bud, before a plate
   hit(x, y, z, air = false) {
+    // (what lies on the border of two cells is held to both: a turned hive's world counts it to the other one)
+    const h = this._hit(x, y, z, air); if (h) return h; const e = 3e-5, a = x - Math.floor(x) < e, b = z - Math.floor(z) < e;
+    return (a && this._hit(x - e, y, z, air)) || (b && this._hit(x, y, z - e, air)) || 0;
+  }
+  _hit(x, y, z, air) {
     const c = this.c, X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), i = c.idx(X, Y, Z);
     if (i < 0) return 0;
     const f = this.F[i];
@@ -403,28 +408,27 @@ export class Mask {
     }
     return 0;
   }
-  // the same for its faces: where an edge passes from one height of cells to the next, and the middles of its larger triangles (a face can cross a
-  // place none of its corners stand in)
+  // the same for its faces (a face can cross a place none of its corners stand in): every edge a few hands long is looked at along its length, every wide face within, and
+  // where an edge passes from one height of cells to the next, just under it
   faces(p, m, i0 = 0, i1 = p.ni) {
-    const P = p.P, I = p.I, e = m ? m.elements : null, X = this._X || (this._X = new Float64Array(9));
+    const P = p.P, I = p.I, e = m ? m.elements : null, X = this._X || (this._X = new Float64Array(9)), air = p.glow;
     for (let k = i0; k < i1; k += 3) {
       for (let j = 0; j < 3; j++) {
         const v = I[k + j] * 3, x = P[v], y = P[v + 1], z = P[v + 2];
         if (e) { X[j * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; X[j * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; X[j * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } else { X[j * 3] = x; X[j * 3 + 1] = y; X[j * 3 + 2] = z; }
       }
-      let big = false;
+      let l = 0;
       for (let j = 0; j < 3; j++) {
-        const a = j * 3, b = (j + 1) % 3 * 3, ya = X[a + 1], yb = X[b + 1], fa = Math.floor(ya), fb = Math.floor(yb), dx = X[b] - X[a], dz = X[b + 2] - X[a + 2], dy = yb - ya;
-        const l2 = dx * dx + dy * dy + dz * dz; if (l2 > 0.36) big = true;
-        if (l2 > 0.8) { const n = Math.ceil(Math.sqrt(l2) / 0.42); for (let k = 1; k < n; k++) { const t = k / n, h = this.hit(X[a] + dx * t, ya + dy * t, X[a + 2] + dz * t, p.glow); if (h) return h; } }
-        if (fa === fb) continue;
-        for (let y = Math.min(fa, fb) + 1; y <= Math.max(fa, fb); y++) { const t = (y - 0.02 - ya) / dy; if (t < 0 || t > 1) continue; const h = this.hit(X[a] + dx * t, y - 0.02, X[a + 2] + dz * t, p.glow); if (h) return h; }
+        const a = j * 3, b = (j + 1) % 3 * 3, ya = X[a + 1], yb = X[b + 1], fa = Math.floor(ya), fb = Math.floor(yb), dx = X[b] - X[a], dz = X[b + 2] - X[a + 2], dy = yb - ya; l = Math.max(l, dx * dx + dy * dy + dz * dz);
+        if (fa !== fb) for (let y = Math.min(fa, fb) + 1; y <= Math.max(fa, fb); y++) { const t = (y - 0.02 - ya) / dy; if (t < 0 || t > 1) continue; const h = this.hit(X[a] + dx * t, y - 0.02, X[a + 2] + dz * t, air); if (h) return h; }
       }
-      if (!big) continue;
-      for (let n = 0; n < 4; n++) {
-        const a = n < 3 ? 0.6 : 1 / 3, b = n < 3 ? 0.2 : 1 / 3, i = n < 3 ? n * 3 : 0, j = (i + 3) % 9, l = (i + 6) % 9;
-        const h = this.hit(X[i] * a + (X[j] + X[l]) * b, X[i + 1] * a + (X[j + 1] + X[l + 1]) * b, X[i + 2] * a + (X[j + 2] + X[l + 2]) * b, p.glow); if (h) return h;
+      if (l <= 0.09) continue; l = Math.sqrt(l); const n = Math.min(64, Math.ceil(l / 0.3));
+      for (let j = 0; j < 3; j++) {
+        if (I[k + j] > I[k + (j + 1) % 3]) continue; const a = j * 3, b = (j + 1) % 3 * 3;                   // (an edge of two faces is asked once)
+        for (let q = 1; q < n; q++) { const t = q / n, h = this.hit(X[a] + (X[b] - X[a]) * t, X[a + 1] + (X[b + 1] - X[a + 1]) * t, X[a + 2] + (X[b + 2] - X[a + 2]) * t, air); if (h) return h; }
       }
+      const ax = X[3] - X[0], ay = X[4] - X[1], az = X[5] - X[2], bx = X[6] - X[0], by = X[7] - X[1], bz = X[8] - X[2]; if (Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) < 0.3 * l) continue;
+      for (let q = 1; q < n - 1; q++) for (let r = 1; r < n - q; r++) { const u = q / n, v = r / n, h = this.hit(X[0] + ax * u + bx * v, X[1] + ay * u + by * v, X[2] + az * u + bz * v, air); if (h) return h; }
     }
     return 0;
   }
@@ -455,7 +459,7 @@ export function wayPath(pts, loop, step = 0.7) {
   const f = L.map((l, i) => { const w = want[i] + want[(i + 1) % n]; return w > l ? l / w : 1; });
   for (let i = 0; i < n; i++) {
     const p = pts[i], t = want[i] ? want[i] * Math.min(f[(i + n - 1) % n], f[i % m]) : 0; if (!(t > 1e-6)) { C.push([p]); continue; }
-    const h = half[i], r = t * Math.tan(h), U = way(p, pts[(i + n - 1) % n]), V = way(p, pts[(i + 1) % n]), M = U.map((q, k) => q + V[k]), lm = Math.hypot(...M) || 1, c = M.map((q, k) => p[k] + q / lm * r / Math.sin(h)), A = U.map((q, k) => p[k] + q * t - c[k]), B = V.map((q, k) => p[k] + q * t - c[k]), turn = Math.PI - 2 * h, a = Math.max(1, Math.ceil(r * turn / step)), o = [];
+    const h = half[i], r = t * Math.tan(h), U = way(p, pts[(i + n - 1) % n]), V = way(p, pts[(i + 1) % n]), M = U.map((q, k) => q + V[k]), lm = Math.hypot(...M) || 1, c = M.map((q, k) => p[k] + q / lm * r / Math.sin(h)), A = U.map((q, k) => p[k] + q * t - c[k]), B = V.map((q, k) => p[k] + q * t - c[k]), turn = Math.PI - 2 * h, a = Math.max(1, Math.ceil(r * turn / Math.min(step, Math.sqrt(0.064 * r)))), o = [];           // (chords within 8 mm of the arc)
     for (let k = 0; k <= a; k++) { const g = Math.sin((1 - k / a) * turn) / Math.sin(turn), q = Math.sin(k / a * turn) / Math.sin(turn); o.push([c[0] + A[0] * g + B[0] * q, c[1] + A[1] * g + B[1] * q, c[2] + A[2] * g + B[2] * q]); }
     C.push(o);
   }
@@ -911,7 +915,8 @@ export class Builder {
   disc(p, a, b, ra, rb, col, k, v0 = 0, v1 = 1, name = 'glowSoft') {
     // (drawn in, or left out, where it would stand in something of the hall's)
     if (!this.frames && !this.raw) for (let n = 0; ; n++) {
-      let w = 0; for (let i = -2; i <= 2 && !w; i++) for (let j = 0; j <= 4 && !w; j++) { const s = i / 2 * ra, t = lerp(v0 * 2 - 1, v1 * 2 - 1, j / 4) * rb, q = this.pt([p[0] + a[0] * s + b[0] * t, p[1] + a[1] * s + b[1] * t, p[2] + a[2] * s + b[2] * t]); w = this.mask.hit(q[0], q[1], q[2], true); }
+      const ni = Math.max(2, Math.ceil(ra / 0.3)), nj = Math.max(4, Math.ceil(rb * (v1 - v0) * 2 / 0.3));
+      let w = 0; for (let i = -ni; i <= ni && !w; i++) for (let j = 0; j <= nj && !w; j++) { const s = i / ni * ra, t = lerp(v0 * 2 - 1, v1 * 2 - 1, j / nj) * rb, q = this.pt([p[0] + a[0] * s + b[0] * t, p[1] + a[1] * s + b[1] * t, p[2] + a[2] * s + b[2] * t]); w = this.mask.hit(q[0], q[1], q[2], true); }
       if (!w) break; if (n > 2) return this._no('disc', w); ra *= 0.66; rb *= v0 > 0 ? 1 : 0.66;
     }
     const pl = this.pile(name), X = this._x, n = cross(a, b); pl.need(4, 6); pl.mark();
@@ -935,7 +940,7 @@ export class Builder {
     if (!k.geo) { k.geo = k.fn(); k.geo.computeBoundingSphere(); }
     if (this.frames || this.raw) return this.add(k.name, k.geo, m, { gi: o.gi, col: o.col, ao: o.ao });       // (inside a module: part of it)
     if (this._x) { m = new M4().multiplyMatrices(this._x, m); if (o.n) { const e = this._x.elements, v = o.n; o = Object.assign({}, o, { n: [e[0] * v[0] + e[4] * v[1] + e[8] * v[2], e[1] * v[0] + e[5] * v[1] + e[9] * v[2], e[2] * v[0] + e[6] * v[1] + e[10] * v[2]] }); } }
-    if (!o.force) { const w = this.mask.test(k.geo, m, o.step || 1); if (w) return this._no(key, w, m); }
+    if (!o.force) { if (!k.f) { const I = k.geo.index; k.f = { P: k.geo.attributes.position.array, I: I ? I.array : null, ni: I ? I.count : 0, glow: false }; } const w = this.mask.test(k.geo, m, o.step || 1) || (k.f.I ? this.mask.faces(k.f, m) : 0); if (w) return this._no(key, w, m); }
     const e = m.elements, c = k.geo.boundingSphere.center, x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13], z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
     let n = o.n || null, l;
     if (o.lit !== undefined) l = o.lit;
@@ -1056,12 +1061,15 @@ export class Builder {
   // a cut arch's loose end at ring i of its chain c, a hoop of the goods' ways on the missing stretch (m.hoops: arches(), ribs()): its rings on to that hoop's side, or null
   _reach(c, i, d, at, m) {
     const L = (m.from || m).hoops; if (!L || !L.length) return null; const rows = [c.R[i].q.map(at)];
+    // (its rings are flattened against the side of the hoop they come to: nothing of them reaches into the opening)
+    const flat = (w, o) => { const X = (p) => (p[0] - w.c[0]) * w.u[0] + (p[2] - w.c[2]) * w.u[2], x = X(o), y = o[1] - w.c[1], a = Math.abs(x) - w.x, t = y - w.y1, b = w.y0 - y, e = 0.012;
+      return (p) => { if (a >= t && a >= b) { const d = w.x + e - X(p) * Math.sign(x); if (d > 0) { p[0] += w.u[0] * d * Math.sign(x); p[2] += w.u[2] * d * Math.sign(x); } } else if (t >= b) p[1] = Math.max(p[1], w.c[1] + w.y1 + e); else p[1] = Math.min(p[1], w.c[1] + w.y0 - e); return p; }; };
     for (let k = i, g = 0; g < 3 && k + d >= 0 && k + d <= c.n; k += d, g++) {
       const A = c.R[k], B = c.R[k + d], l = Math.hypot(B.c[0] - A.c[0], B.c[1] - A.c[1], B.c[2] - A.c[2]);
       for (let v = 1; v <= 6; v++) {
         const t = v / 6, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = (t3 - 2 * t2 + t) * l * d, h2 = 3 * t2 - 2 * t3, h3 = (t3 - t2) * l * d, o = [0, 1, 2].map((a) => h0 * A.c[a] + h1 * A.t[a] + h2 * B.c[a] + h3 * B.t[a]);
         const row = A.q.map((q, j) => at([0, 1, 2].map((a) => o[a] + (q[a] - A.c[a]) * (1 - t) + (B.q[j][a] - B.c[a]) * t))), p = at(o);
-        for (const w of L) { const x = (p[0] - w.c[0]) * w.u[0] + (p[2] - w.c[2]) * w.u[2], y = p[1] - w.c[1]; if (Math.abs(x) < w.x + 0.14 && y > w.y0 - 0.14 && y < w.y1 + 0.14) { rows.push(row.map((q) => [q[0], q[1], q[2]])); return rows.length > 1 ? rows : null; } }
+        for (const w of L) { const x = (p[0] - w.c[0]) * w.u[0] + (p[2] - w.c[2]) * w.u[2], y = p[1] - w.c[1]; if (Math.abs(x) < w.x + 0.14 && y > w.y0 - 0.14 && y < w.y1 + 0.14) { rows.push(row); if (rows.length < 2) return null; const f = flat(w, p); return rows.map((r) => r.map((q) => f([q[0], q[1], q[2]]))); } }
         if (row.some((q) => { const w = this.mask.hit(q[0], q[1], q[2]); return w && w !== WHY.ROCK && w !== WHY.WAY; })) return null; if (v % 2 === 0) rows.push(row);
       }
     }
