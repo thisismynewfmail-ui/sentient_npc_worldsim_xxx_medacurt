@@ -42,7 +42,7 @@ worst first (`dev_arbour.advance`, one closed form for the world and for a far h
    10 ml of ichor; unseen after a game hour): the cage fills with amber and the bone knits at the full rate.
 4. **Knit.** 0.133 a game hour, times the hive's economy rate (which has its learned hands in it), times 1 + 0.5 x the
    hive's medicine, times 1.3 when a stolen medicine was spent on the break. At 0.8 the bone holds, about six game hours
-   after the resin is hard. A mend half done goes with her (`med.knit`) and goes on from there.
+   after the resin is hard. A mend half done goes with her (`med.inj`) and goes on from there.
 5. **Mended.** The cage opens and the Cantor is asked to move her on to a niche.
 
 Injuries of the trunk are never touched: the board gives them rest.
@@ -69,7 +69,7 @@ The arbour asks for the injured itself, once a game hour: the worst hurt captive
 ## What the model shows
 
 A ribcage lying along its alcove: a spine out of the floor at her head, four pairs of ribs rooted in the floor and tied to a
-breastbone, which is the board. The machine stands one cell in front of its anchor.
+long bone at the bottom, which is the board. The machine stands one cell in front of its anchor.
 
 * **The fingers** hang folded beside her; one rests on the cage while the bone knits; all five work round the limb while it
   is set. With a healer there they slow down and two of them wait over her hands.

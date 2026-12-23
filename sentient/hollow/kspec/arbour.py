@@ -14,10 +14,10 @@ ROW = dict(
     recovery={"treats": ("injury", "blood"), "prio": 1, "rates": {"bone": 0.02}},
     care=True, passage=False, free_label="Open the cage", free_s=3.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=5,
-    # nothing here is made or eaten by the hour (0.0: the settle draws nothing).  Medicine is the hive's knowledge, 0.02 a
+    # nothing here is made for the stores or eaten by the hour (0.0: the settle draws nothing).  Medicine is the hive's knowledge, 0.02 a
     # game hour with a healer at work (Arbour.teach: ECO.learn); the eats come by the event: a geode's dust and ichor in a
     # cast (the `resin` chore's needs), clot-silk in a dressing, a stolen medicine on a break (ECO.draw)
-    makes={"medicine": 0.0}, eats={"geodes": 0.0, "clotsilk": 0.0, "ichor": 0.0, "medicine": 0.0}, stores={},
+    makes={}, eats={"geodes": 0.0, "clotsilk": 0.0, "ichor": 0.0, "medicine": 0.0}, stores={},
     heat=0.01, mult=("hands",), tray={"medicine": 2, "clotsilk": 4},
     # lim: the limb in the cage (0 none, 1 left forearm, 2 right forearm, 3 left shin, 4 right shin); knit: her worst break;
     # cg: how far the cage has closed; fing: how busy the fingers are

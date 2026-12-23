@@ -14,6 +14,7 @@ import math
 from ..core.rng import clamp
 from . import background as BG
 from . import cantor as CANTOR
+from . import captive_mind as CM
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel as P
@@ -64,6 +65,15 @@ def hive_hand(H, hive, by):
     return by == "hive" or (isinstance(by, str) and by in (hive.get("units") or ()))
 
 
+def keep_inj(med, inj):
+    """Her breaks and how far each has knit, {part: 0..1}, in her med record: they go with her to the next device, and out
+    of the world; gone when she is whole."""
+    if inj:
+        med["inj"] = inj
+    else:
+        med.pop("inj", None)
+
+
 def occ_of(dev):
     """Who lies on the board, who stands by it (None: nobody)."""
     return (list(dev.get("occ") or ()) + [None, None])[:2]
@@ -75,6 +85,7 @@ class Arbour(Kind):
     kind = "arbour"
 
     def st0(self, dev):
+        dev.setdefault("tray", {}).update(clotsilk=2.0, medicine=1.0)       # (grown with its first dressings on the rack)
         return dict(KS.spec("arbour")["st"], lim=0, knit=0.0, cg=0.25, fing=0.0)
 
     def body_at(self, dev, slot, n=None):
@@ -103,8 +114,8 @@ class Arbour(Kind):
 
     def _read(self, n, r):
         """Her injuries, from her body: {limb part: [broken, bleeding, infection, dressed, knit]} (only parts a
-        device may touch).  A break half knitted somewhere before goes on from there (med.knit)."""
-        kn = med_of(n).get("knit")
+        device may touch).  A break half knitted somewhere before goes on from there (med.inj)."""
+        kn = med_of(n).get("inj")
         kn = kn if isinstance(kn, dict) else {}
         inj = {}
         for name, p in body_parts(n.body):
@@ -130,7 +141,7 @@ class Arbour(Kind):
                     kn[name] = round(k, 8)       # (read back every second: coarser rounding would drift)
                 else:
                     p["frac"] = False
-        med["knit"] = kn
+        keep_inj(med, kn)
 
     @staticmethod
     def _next(inj):
@@ -233,9 +244,7 @@ class Arbour(Kind):
     # ------------------------------------------------------------------------------------ someone held, in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         ah.update(mended=0, spell=0.0, hurt=1 if self._hurt(n) else 0)
-        cm = getattr(n, "hollow_cm", None)
-        if cm is not None:
-            cm["slot"] = slot                                  # (her mind outlasts a hold: which place she had last)
+        CM._cm(n)["slot"] = slot                               # (her mind outlasts a hold: which place she had last)
         if slot == 0:
             r = self.rec(dev, n.id)
             self._read(n, r)
@@ -352,6 +361,8 @@ class Arbour(Kind):
                 self._ask_out(H, hive, dev, nid)
             return
         r = self.rec(dev, nid)
+        if r["inj"] is None and isinstance(med.get("inj"), dict) and med["inj"]:       # (what her record says is broken)
+            r["inj"] = {p: [True, 0.0, 0.0, False, clamp(num(k))] for p, k in med["inj"].items() if p in LIMB}
         if r["inj"] is None:                                # (put here out of the world: nobody has looked at her yet)
             r["owe"] = num(r.get("owe")) + (dtc if self.works(dev, r) else 0.0)
             if r["owe"] >= UNKNOWN_H * GH:
@@ -360,7 +371,7 @@ class Arbour(Kind):
         self.advance(hive, dev, r, dtc)
         if self.works(dev, r) and r["ph"] != "idle":
             med["bone"] = round(min(1.0, num(med.get("bone"), 1.0) + BONE_H * h), 6)
-        med["knit"] = {p: round(v[4], 4) for p, v in r["inj"].items() if v[0]}
+        keep_inj(med, {p: round(v[4], 4) for p, v in r["inj"].items() if v[0]})
         if r["ph"] == "idle" and r["h"] >= 0.2:
             self._ask_out(H, hive, dev, nid)
         self._show(H, dev, r)
@@ -455,7 +466,7 @@ class Arbour(Kind):
     def cast(self, H, hive, dev, by=None, now=None, kw=None):
         """Resin poured round a set break: geode dust and ichor."""
         r = self.rec(dev)
-        if not hive_hand(H, hive, by) or r["ph"] != "knit" or r["cast"]:
+        if not hive_hand(H, hive, by) or not dev["proc"].get("wait"):
             return False
         r.update(cast=True, cure=0.0)
         dev["proc"]["wait"] = False
@@ -695,17 +706,16 @@ class Arbour(Kind):
         hive, dev = H.devices.get(ah.get("dev"))
         if dev is None:
             return
-        w = n.d.get("hollow_where")
         if slot == 1:
             cm["board"] = bool(occ_of(dev)[0])
             if cm["board"]:
-                n.mind.approach("trust", 0.4, 0.004, None, "someone needs my hands, and they still know how", w, now)
+                n.mind.approach("trust", 0.4, 0.004, None, "someone needs my hands, and they still know how", None, now)
         else:
             ph = self.look(dev)["ph"]
             if ph in ("feel", "set"):
-                n.mind.approach("fear", 0.6, 0.03, None, "bone fingers feeling along my broken limb", w, now)
+                n.mind.approach("fear", 0.6, 0.03, None, "bone fingers feeling along my broken limb", None, now)
             elif ph == "knit":
-                n.mind.approach("fear", 0.3, 0.01, None, "they are mending me, and I know what for", w, now)
+                n.mind.approach("fear", 0.3, 0.01, None, "they are mending me, and I know what for", None, now)
 
     def body_text(self, n, now):
         ah = n.d.get("ahold") or {}
@@ -713,7 +723,7 @@ class Arbour(Kind):
             return "Your arms ache from holding steady; there is dried resin on your fingers and it smells of honey."
         if not ah.get("hurt"):
             return "Nothing hurts now. The limb is stiff and warm and whole, and that frightens you more than the pain did."
-        kn = med_of(n).get("knit") or {}
+        kn = med_of(n).get("inj") or {}
         part = max(kn, key=kn.get) if kn else None
         if part and kn[part] > 0.0:
             return "Your %s lies in a cage of warm resin; it itches deep in the bone, where it is growing together." % WORD.get(part, "limb")

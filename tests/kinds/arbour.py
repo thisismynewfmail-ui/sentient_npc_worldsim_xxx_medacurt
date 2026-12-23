@@ -19,7 +19,32 @@ def _breaks(bed, her, t):
         bed.do("resin")
 
 
-REACH = {"pain": _pains, "set": _breaks, "dress": _breaks, "cast": _breaks}
+def _nearly(bed, her, t):
+    """A break that came to the board nearly whole, in resin."""
+    if t < 1.0:
+        hurt(her, "l_shin")
+        her.med["inj"] = {"l_shin": 0.78}
+    _breaks(bed, her, 1.0)
+
+
+def _healer(spell):
+    """Another captive at her side who has been at it for a while: what she does comes round by the game hour."""
+    def fn(bed, her, t):
+        _breaks(bed, her, t)
+        if t < 1.0:
+            other = bed.put("calm", slot=1)
+            other.ah["spell"] = spell
+            other.ah["spk"] = int(spell - 0.5)
+    return fn
+
+
+def _ache(bed, her, t):
+    _pains(bed, her, t)
+    bed.eco["stock"]["medicine"] = max(bed.eco["stock"].get("medicine", 0.0), 3.0)
+
+
+REACH = {"pain": _pains, "set": _breaks, "dress": _breaks, "cast": _breaks, "knit": _nearly, "tended": _healer(1.4),
+         "taken_note": _healer(2.4), "verb:guide": _breaks, "verb:draught": _ache}
 
 
 def hurt(her, *parts, bleed=0.0):
@@ -34,6 +59,12 @@ def patient(bed, *parts, **kw):
     her = bed.woman("rested")
     hurt(her, *parts, **kw)
     return bed.put(her, slot=0)
+
+
+def plain(bed):
+    """Every multiplier at one, and no stolen medicine in the vaults (a break mends 1.3 times as fast with one)."""
+    bed.nominal()
+    bed.stock("medicine", 0.0)
 
 
 def rec(bed):
@@ -52,9 +83,20 @@ def to_knit(bed, cast=True):
 
 def checks(ctx):
     GH = ctx.GH
+    # 0. a break her record carries is mended by a far hive that has never seen her body
+    b = ctx.bed()
+    plain(b)
+    her = b.woman("rested")
+    hurt(her, "l_forearm")
+    her.med["inj"] = {"l_forearm": 0.5}
+    b.put(her, slot=0)
+    b.leave(her)
+    dict.update(rec(b), inj=None, ph="idle")
+    b.far(2 * GH, 4)
+    ctx.check(her.med.get("inj", {}).get("l_forearm", 0.0) > 0.55, "out of the world her record's break knits on: %s" % her.med.get("inj"))
     # 1. the knitting: 0.133 a game hour in resin, half of it bare, done at 0.8 - the numbers of design 3.2
     b = ctx.bed()
-    b.nominal()
+    plain(b)
     her = patient(b, "l_shin")
     ctx.check(to_knit(b) is True, "the Wright's resin is poured on a set break")
     want = A.KNIT_H * b.rate()
@@ -66,7 +108,7 @@ def checks(ctx):
     ctx.check(not her.n.body.parts["l_shin"]["frac"], "at 0.8 the break is over")
     ctx.check(her.ah.get("mended") == 1, "mended, she is marked to move on")
     b2 = ctx.bed()
-    b2.nominal()
+    plain(b2)
     patient(b2, "r_forearm")
     to_knit(b2, cast=False)
     k0 = rec(b2)["inj"]["r_forearm"][4]
@@ -77,7 +119,7 @@ def checks(ctx):
 
     # 2. a wound is dressed once: 80 % less bleeding, one dressing from the tray
     b = ctx.bed()
-    b.nominal()
+    plain(b)
     b.tray("clotsilk", 3.0)
     her = b.woman("rested")
     p = her.n.body.parts["l_thigh"]
@@ -95,7 +137,7 @@ def checks(ctx):
     pains = []
     for q in (0.0, 1.0):
         b = ctx.bed()
-        b.nominal()
+        plain(b)
         her = patient(b, "l_forearm")
         b.run(15)
         if q:
@@ -112,7 +154,7 @@ def checks(ctx):
     got = []
     for hide in (0.0, 1.0):
         b = ctx.bed()
-        b.nominal()
+        plain(b)
         patient(b, "l_shin")
         h = b.woman("rested")
         h.n.skills["medicine"] = 0.8
@@ -129,13 +171,13 @@ def checks(ctx):
 
     # 5. half a mend goes with her, and goes on
     b = ctx.bed()
-    b.nominal()
+    plain(b)
     her = patient(b, "r_shin")
     to_knit(b)
     b.run(GH)
     k0 = rec(b)["inj"]["r_shin"][4]
     b.release(her)
-    ctx.near("the splint goes with her", her.med["knit"]["r_shin"], k0, tol=0.02)
+    ctx.near("the splint goes with her", her.med["inj"]["r_shin"], k0, tol=0.02)
     b.put(her, slot=0)
     b.run(3)
     ctx.check(rec(b)["ph"] == "knit" and rec(b)["inj"]["r_shin"][4] >= k0 - 0.02, "back on the board it goes on from there, not set again")
@@ -144,7 +186,7 @@ def checks(ctx):
     ends = []
     for steps in (1, 120):
         b = ctx.bed()
-        b.nominal()
+        plain(b)
         her = patient(b, "l_shin", "r_forearm")
         b.run(2)
         b.leave(her)
@@ -152,12 +194,12 @@ def checks(ctx):
         ends.append((rec(b)["inj"]["l_shin"][4], b.dev["st"]["knit"]))
         b.come(her)
         b.run(2)
-        ctx.check(her.med["knit"].get("l_shin", 0.0) >= ends[-1][0] - 1e-3, "back in the world the mend is hers")
+        ctx.check(her.med.get("inj", {}).get("l_shin", 0.0) >= ends[-1][0] - 1e-3, "back in the world the mend is hers")
     ctx.near("one step as 120", ends[0][0], ends[1][0], tol=0.01)
 
     # 7. loot from the trays, and none from an empty one
     b = ctx.bed()
-    b.nominal()
+    plain(b)
     b.tray("clotsilk", 1.0)
     b.tray("medicine", 1.0)
     for verb, res in (("splint", "medicine"), ("silk", "clotsilk")):
@@ -169,7 +211,7 @@ def checks(ctx):
     seen = {0: set(), 1: set()}
     for k in range(4):
         b = ctx.bed()
-        b.nominal()
+        plain(b)
         her = patient(b, "l_shin", "r_forearm", bleed=0.1)
         other = b.put("angry" if k % 2 else "calm", slot=1)
         if k >= 2:
