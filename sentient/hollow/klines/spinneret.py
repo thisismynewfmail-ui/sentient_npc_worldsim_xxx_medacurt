@@ -8,7 +8,7 @@ LINES = {
          "Two lines, two arms. What in hell's name is it for? Somebody bloody say."),
         ("Is that a spinning wheel? Why would you need me for a spinning wheel?",
          "That's a damned spinning wheel. What the hell do you want me for?"),
-        ("I can stand by myself. Take the board away and I'll show you.", "I can stand by my bloody self. Take your board away and watch me."),
+        ("I can stand by myself. Take the spars away and I'll show you.", "I can stand by my bloody self. Take your spars away and watch me."),
         ("My aunt had a wheel by the window. It never looked at anybody.", "My aunt had a wheel by the window. It never bloody looked at anybody."),
         ("There's thread on that spool already. Whose is it?", "There's thread on that spool already. Gods. Whose is it?"),
     ],
@@ -37,7 +37,7 @@ LINES = {
         ("The wheel's still. It's the room that's going round.", "The wheel's still. It's the damned room that's going round."),
         ("Slower. Please. I've gone light, like I've not eaten for days.", "Slower, damn it. I've gone light, like I've not eaten for days."),
         ("I can't feel which hand is which. They're both so far down.", "I can't feel which bloody hand is which. They're both so far down."),
-        ("Hold me up, board. You're good for that, at least.", "Hold me up, you damned board. You're good for that, at least."),
+        ("Hold me up, spars. You're good for that, at least.", "Hold me up, you damned spars. You're good for that, at least."),
     ],
     "spinneret.watch": [
         ("It's good thread. I hate that. It's better than any I ever spun.", "It's good thread, damn it. It's better than any I ever spun."),
@@ -84,7 +84,7 @@ LINES = {
 }
 
 THOUGHTS = {
-    "spinneret.enter": ["The board fits my back. It has fitted other backs.", "Which arm would I miss more?", "Find who starts the wheel. Someone has to start it."],
+    "spinneret.enter": ["The spars fit my hands. They have fitted other hands.", "Which arm would I miss more?", "Find who starts the wheel. Someone has to start it."],
     "spinneret.endure": ["Bread needs an hour. This is one loaf. Two loaves.", "My knees will go before my nerve does.", "Nobody has asked me to stand straight. I'm doing it for me."],
     "spinneret.whisper": ["She laughed. Down here, she laughed.", "Every wall in this place is tied with one of us.", "Two of us stop on the same day. That would be something."],
     "spinneret.struggle": ["It knots when I pull. Pull, then.", "They will send one of them to pick it straight. Good. Let them come.", "It costs me. It costs them more."],
@@ -97,7 +97,7 @@ THOUGHTS = {
     "sight.spinneret": ["Not me next. I'm ashamed of that.", "It goes in right through the sleeve. The cloth isn't even creased.", "Thirty turns and she hasn't blinked."],
 }
 
-PERSONA = ("You stand with your back against a curved board of bone, your forearms resting out and down on two long spars, in the Clot Spinneret. A "
+PERSONA = ("You stand before a tall board of black scutes, each hand closed on the point of a low spar, a hook of bone round each wrist, in the Clot Spinneret. A "
            "line in the crook of each elbow carries your blood to a trough of split bone below a great slow wheel; a gland above drips into it, something "
            "in it sets, and two quick spindles draw it out into a rose-coloured thread while the rest comes back into your arms, cold. The thread "
            "is what would have closed your cuts. The hive ties its own machines together with it, and everything around you that was ever broken "
@@ -106,19 +106,19 @@ PERSONA = ("You stand with your back against a curved board of bone, your forear
            "and comes to less, or you can talk low to the woman at the next wheel, for it cannot start itself again once it has stopped.")
 
 WORDS = {
-    "endure": "standing it out against the board", "whisper": "talking low to the woman at the next wheel",
-    "struggle": "jerking the lines so that the thread snarls", "dizzy": "light-headed, leaning on the board",
+    "endure": "standing it out at the spars", "whisper": "talking low to the woman at the next wheel",
+    "struggle": "jerking the lines so that the thread snarls", "dizzy": "light-headed, hanging on to the spars",
     "watch": "watching her own thread wind", "despair": "looking at the full bobbins and saying nothing",
 }
-PAINS = "the lines in the crooks of my elbows and the weight of my own arms on the spars"
+PAINS = "the lines in the crooks of my elbows and the ache of holding on to the spars"
 
 DONE = {
     ("spinneret", "spars"): "The spars sink a hand's breadth. Her shoulders come down with them.",
     ("spinneret", "brake"): "The spindles run down. The last of the strand sags and sets.",
     ("spinneret", "snarl"): "The thread jumps the hooks and balls up. The spool is ruined.",
     ("spinneret", "rinse"): "The trough runs clear. Her blood goes home.",
-    ("spinneret", "withdraw"): "Two lines slide back into the board. Her arms are her own again.",
-    ("spinneret", "free"): "The spars fold away. She is standing by herself.",
+    ("spinneret", "withdraw"): "Two lines slide back onto their rails. Her arms are her own again.",
+    ("spinneret", "free"): "The hooks slip off her wrists. She is standing by herself.",
     ("spinneret", "bobbin"): "The bobbins lift off their pegs, still faintly warm.",
 }
 LOG = {}

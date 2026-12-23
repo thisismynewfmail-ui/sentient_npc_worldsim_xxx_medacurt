@@ -1,5 +1,5 @@
 """The Clot Spinneret (docs/hollow-kinds/spinneret.md; controls.md 4.2.2, economy_minds.md R1-R8, client_arch.md 6.14).
-She stands with her back to a curved board of bone, her forearms on two spars held low and out.  A line in each inner
+She stands before a tall board of black scutes, her hands on the points of two low spars.  A line in each inner
 elbow leads her blood to a trough of split bone, where what it would mend a wound with settles out; a gland over her head drips a
 broth of ichor into it, the settled part sets into a thread, and two spindles wind the thread into clot-silk.  The rest of
 her blood goes back.  Every repair the hive makes is tied with it.
@@ -476,7 +476,7 @@ class Spinneret(Kind):
         p = self.place(dev, slot)
         p.clear()
         p.update(FRESH)
-        dev.setdefault("st", {})["rest"] = False              # (the spars fold away: they stand raised for whoever is next)
+        dev.setdefault("st", {})["rest"] = False              # (they stand raised for whoever is next)
         self._show(dev)
         ht = dev.get("held_t")
         if isinstance(ht, list) and 0 <= slot < len(ht):
@@ -659,7 +659,7 @@ class Spinneret(Kind):
     def body_text(self, n, now):
         plt = f_((n.d.get("med") or {}).get("plt"))
         if plt > 0.25:
-            return "You are light-headed, and there are small bruises where the spars touch your sleeves."
+            return "You are light-headed, and your feet feel a long way down."
         if plt > 0.1:
             return "Your arms are heavy and your fingertips tingle; the blood comes back colder than it left."
         return "The insides of your elbows sting, and a chill runs up your arms and stops at the shoulder."

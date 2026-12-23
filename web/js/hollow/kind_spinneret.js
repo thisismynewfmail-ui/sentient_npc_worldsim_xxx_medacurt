@@ -211,9 +211,9 @@ function racking(D, dev, v, f) {
   for (let i = 0; i < PEGS; i++) {
     const on = i < rk - (s.roll > 0.02 ? 1 : 0) ? 1 : 0;
     v.rk[i] += (on - v.rk[i]) * (1 - Math.exp(-dt * 7));
-    const k = BOB_R * v.rk[i] * (0.94 + 0.06 * Math.sin(i * 5.1)), M = B[B_BOB + 2 + i];
-    M.copy(v.foot[2 + i]); S1.set(k, 0.95 * v.rk[i] + 0.001, k); M.scale(S1);
-    const e = v.foot[2 + i].elements; M.elements[12] += e[4] * 0.07; M.elements[13] += e[5] * 0.07; M.elements[14] += e[6] * 0.07;
+    const whole = v.rk[i] > 0.4 ? 1 : v.rk[i] * 2.5, k = BOB_R * whole * (0.94 + 0.06 * Math.sin(i * 5.1)), up = 0.07 + 0.16 * (1 - v.rk[i]), M = B[B_BOB + 2 + i];   // (set down on its peg, lifted off it)
+    M.copy(v.foot[2 + i]); S1.set(k, 0.95 * whole + 0.001, k); M.scale(S1);
+    const e = v.foot[2 + i].elements; M.elements[12] += e[4] * up; M.elements[13] += e[5] * up; M.elements[14] += e[6] * up;
   }
   if (s.roll > 0.02 && f.full) {
     const k = 1 - s.roll, to = 2 + (rk > 0 ? (rk > PEGS ? PEGS : rk) - 1 : 0), e = k * k * (3 - 2 * k), M = B[B_ROLL];
@@ -269,9 +269,9 @@ function winding(v) {
   v.up.multiplyScalar(0.8); glint(v, 2, GUIDE_V, v.bobAt[1]);
   // the silk on the rack, and on the bobbin that rolls over to it
   for (let i = 0; i < PEGS; i++) {
-    const k = v.rk[i], F = TOOTH[2 + i];
+    const F = TOOTH[2 + i], k = v.rk[i] > 0.4 ? 1 : v.rk[i] * 2.5, at = 0.088 + 0.16 * (1 - v.rk[i]);
     if (k < 0.05) { T.hide(T_WIND + 2 + i); continue; }
-    up(a, F, 0.088); up(b, F, 0.088 + 0.108 * k); T.set(T_WIND + 2 + i, a, b, 0, MM[1 + Math.round(55 * k)]);
+    up(a, F, at); up(b, F, at + 0.108 * k); T.set(T_WIND + 2 + i, a, b, 0, MM[1 + Math.round(55 * k)]);
   }
   if (s.rolling) { a.copy(v.roll).addScaledVector(v.rollD, 0.018); b.copy(v.roll).addScaledVector(v.rollD, 0.125); T.set(T_ROLL, a, b, 0, 0.056); } else T.hide(T_ROLL);
 }
@@ -360,6 +360,7 @@ const KIND = {
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.95, 5.6, 0.06, 0.4, 2.5], detail: [-0.78, 1.45, -0.1, 1.9, 0.5, 0.08], cam: [4.6, 1.9, -0.1],
   beacons: [[LIP[0] - 0.2, 1.05, -0.2, 0.55, 'silk', (d) => c01(d.st.sp) * 0.8 * d.glowK], [MARK[0], MARK[1], MARK[2], 0.35, 'glow']],
+  out: [-1.24, 1.95, -0.1],                                                       // (the rack's middle: where a full bobbin is lifted from; what it eats comes by the feed, never by hand)
   pick: [[-1.42, 0.8, -0.3, -0.6, 2.6, 0.3], [-0.6, 0, -0.35, 0.65, 2.0, 0.5], [0.3, 1.9, -0.1, 1.45, 3.85, 0.4], [0.65, 0, -0.1, 1.45, 0.9, 0.5]],
   // a unit's hands: at the gland's point (the tangle's end hangs beside it), at the trough's lip, at the rack, at the rocker -
   // all on the machine, none within reach of her body
