@@ -280,8 +280,8 @@ class Tally(Kind):
                      tip="Red while any vial has gone dark.")],
         tabs={
             "machine": [
-                W.bars("vials", "Vials", [("green", "Well", "fn:n0"), ("amber", "In want", "fn:n1"), ("red", "Hurt or drained", "fn:n2"),
-                                          ("violet", "Asleep", "fn:n3"), ("dim", "Out of reach", "fn:n4")], lo=0, hi=60, dec=0,
+                W.bars("vials", "Vials", [("green", "Well", "fn:n0"), ("amber", "Want", "fn:n1"), ("red", "Hurt", "fn:n2"),
+                                          ("violet", "Asleep", "fn:n3"), ("dim", "Dark", "fn:n4")], lo=0, hi=60, dec=0,
                        tip="One vial a band. The drum shows the same shares."),
                 W.lamp("drum", "Spindle", {"turning": ("turning", 0), "tangled": ("tangled", 1), "still": ("standing", 2)},
                        src="fn:drum", tip="A drum that stands counts nobody."),
@@ -309,7 +309,8 @@ class Tally(Kind):
                  "Frost": {"palette": "frost", "glyph": 0.8}},
         logs={"missing": "{name}'s vial went dark at {place}", "round": "Round called: {what} to {place}",
               "resort": "The Cantor re-sorts the ledger", "tangle": "The spindle stopped"},
-        find={"modes": ("name", "town", "kin"), "acts": ("dim", "silence")}, overload=True)
+        find={"modes": ("name", "town", "kin"), "acts": ("dim", "silence")}, overload=True,
+        state="fn:drum", states={"turning": ("counting", 0), "tangled": ("tangled", 1), "still": ("not counting", 2)})
 
     def st0(self, dev):
         return {"c": [0.0, 0.0, 0.0, 0.0, 1.0], "sort": 0, "tg": 0, "dimv": 0}
