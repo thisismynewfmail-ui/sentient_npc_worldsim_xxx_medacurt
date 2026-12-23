@@ -36,6 +36,7 @@ FOOD_H = 4.0                # items digested a game hour at full pace
 BATCH = 2.0                 # ... and to a batch
 Q_MAX, Q_LOW = 6.0, 2.0     # the queue in the gut: what it holds, and when the Drones are wanted
 Q_REST, REFILL = 4.0, 0.25  # what lies in it while the belts keep up (a new gut begins with that), and how fast it comes back
+EMPTY = 0.05                # under this the gut has nothing in it
 PTS0 = 6.0                  # a loaf: what an item is worth when nobody kept count
 GEL_PT, GEL_Q = 0.04, 0.5   # gel a point of nutrition, and what quality adds
 SALT_H, SALT_ITEM = 0.03, 0.03
@@ -95,7 +96,7 @@ class Palate(Kind):
 
     # ------------------------------------------------------------------------------------------------ its records
     def st0(self, dev):
-        return {"bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0, "clue": 0}
+        return {"on": True, "bt": 0.0, "home": 0, "cup": 0, "gel": 0.0, "sour": 0, "clue": 0}
 
     def body_at(self, dev, slot, n=None):
         a, f = dev["a"], int(dev.get("f", 0)) & 3
@@ -139,11 +140,28 @@ class Palate(Kind):
         p["q"] = max(0.0, q + n - ate)
         return n
 
+    def wake(self, hive, dev):
+        """An idle gut rests (st.on): with no food in it and none in the hive, or no water to turn it, there is nothing to
+        taste, and a place at rest is offered to nobody - the hive keeps its rested women for the work there is.  Water,
+        and a batch's worth in the vaults or a stranger's hand, wake it.  A stop (pr.stopped) is not its to undo."""
+        st, p = dev["st"], self.pr(dev)
+        if p.get("stopped"):
+            return
+        food = f_(hive["eco"]["stock"].get("food"))
+        wet = f_((hive["eco"].get("line") or {}).get("water"), 1.0) - ECO.WATER_RESERVE      # (what care does not keep back)
+        if st.get("on", True):
+            begun = p["b"] + p["bt"] > 0
+            dry = wet <= 0.0 and f_((dev.get("sat") or {}).get("water"), 1.0) < 0.05
+            st["on"] = not (begun and p["run"] < 0.05 and (dry or p["q"] < EMPTY and food < 1.0))
+        else:
+            st["on"] = wet > 0.05 and (p["q"] >= 1.0 or food >= BATCH)
+
     def work(self, H, hive, dev, dtc, now):
         st, p = dev.setdefault("st", {}), self.pr(dev)
         if not ECO.is_v2(hive) or dtc <= 0:
             return False
         h = dtc / GH
+        self.wake(hive, dev)
         pace = self.pace(hive, dev)
         pts, foul, names = larder(hive)
         held = bool((dev.get("occ") or [None])[0])
@@ -152,8 +170,9 @@ class Palate(Kind):
             ask = (dev.get("pend") or {}).get("food")
             came = (FOOD_H if held else 0.0) if ask is None else f_(ask)
             came *= clamp(f_((dev.get("sat") or {}).get("food"), 1.0)) * h
-        # (thin stores: it turns as slowly as they feed it, and keeps what lies in it; a hand's gift over that goes down at once)
-        thin = 1.0 if f_(p["q"]) > Q_REST + 0.01 else clamp(f_((dev.get("sat") or {}).get("food"), 1.0))
+        # (thin stores: it turns as slowly as they feed it, never under a quarter while anything lies in it; a hand's gift
+        # over what it rests at goes down at once)
+        thin = 1.0 if f_(p["q"]) > Q_REST + 0.01 else clamp(f_((dev.get("sat") or {}).get("food"), 1.0), 0.25, 1.0)
         ate = min(max(0.0, f_(p["q"])) + came, FOOD_H * pace * thin * h)
         self.swallow(dev, came, pts, foul, ate)         # (it comes in while it is digested: one long step is many short ones)
         p["run"] = clamp(ate / (FOOD_H * h), 0.0, 1.4)

@@ -3,6 +3,8 @@ without a taster, the cup that goes away from a queasy woman and never comes nea
 lock that sours it."""
 import re
 
+from sentient.hollow import economy as ECO
+
 
 def _made(ctx, held, study=0.0, secs=100.0):
     """(items digested, gel, salt) over secs, no mind."""
@@ -162,6 +164,30 @@ def checks(ctx):
     bed.run(2.0)
     ctx.check(got.ok and her.mode == "watch" and her.feel("hope") > was, "a voice at the fold: she looks up from the cup (%s), hope %.2f -> %.2f" % (
         her.mode, was, her.feel("hope")))
+
+    # ---- an idle gut asks for nobody: the hive keeps its rested women for the work there is
+    bed = ctx.bed(nominal=False)
+    st = bed.dev["st"]
+    bed.stock("food", 20.0)
+    bed.eco["line"]["water"] = 1.0
+    bed.run(60.0)
+    ctx.check(st["on"] and ECO.usable(bed.dev), "with food on the belts it is a place like any")
+    bed.stock("food", 0.0)
+    bed.run(1000.0)
+    ctx.check(not st["on"] and not ECO.usable(bed.dev) and bed.dev["proc"]["q"] < 0.1,
+              "no food for hours: what lay in it is digested (%.2f left), and it rests" % bed.dev["proc"]["q"])
+    bed.stock("food", 20.0)
+    bed.run(25.0)
+    ctx.check(st["on"] and bed.dev["proc"]["run"] > 0, "a batch's worth in the vaults wakes it (pace %.2f)" % bed.dev["proc"]["run"])
+    bed.eco["line"]["water"] = 0.0
+    bed.dev["sat"]["water"] = 0.0
+    bed.dev["proc"]["run"] = 0.0
+    bed.k.wake(bed.hive, bed.dev)
+    ctx.check(not st["on"], "without water it rests too")
+    bed.dev["proc"]["stopped"] = True
+    bed.eco["line"]["water"] = 1.0
+    bed.k.wake(bed.hive, bed.dev)
+    ctx.check(not st["on"], "and a stopped one does not start itself")
 
     # ---- she sits where the model has its seat
     js = ctx.js("kind")

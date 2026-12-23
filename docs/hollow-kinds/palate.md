@@ -31,7 +31,9 @@ people who taste home stop refusing.
    her a little, and make her grieve.
 7. **Her stomach decides when it stops.** Nausea rises 0.05 a game hour, faster on foul food. At 0.4 the cup goes away by
    itself. It comes back under 0.3. Nothing is ever forced.
-8. **Salt** crusts on the ribs, half as fast with nobody in the fold. The tray holds ten; a Drone clears it.
+8. **An idle gut rests.** With no food in it and none in the hive, or no water to turn it, it digests what it still
+   holds and goes still. The hive then sends nobody to it. Water and a batch's worth of food wake it, or a player's gift.
+9. **Salt** crusts on the ribs, half as fast with nobody in the fold. The tray holds ten; a Drone clears it.
 
 ## The player at it
 
@@ -78,6 +80,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 
 | key | step | what it says |
 |---|---|---|
+| `on` | 0 | the gut is at work; off while it lies idle or is stopped |
 | `bt` | 0.1 | how far the batch in the crop is, 0..1 |
 | `home` | 0 | this batch tastes of a town |
 | `cup` | 0 | the cup is held out to her |

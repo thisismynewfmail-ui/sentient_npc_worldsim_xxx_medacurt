@@ -15,9 +15,9 @@ ROW = dict(
     makes={"gel": 0.96, "salt": 0.15, "gel_q": 0.02, "home": 0.05},
     eats={"food": 4.0, "water": 0.05},
     stores={"salt": 6.0, "gel": 10.0}, heat=0.0, mult=("heat",), tray={"gel": 4, "salt": 10},
-    # bt: how far the batch in the crop is, home: it tastes of a town, cup: held out to her, gel: how full the gel vaults are,
-    # sour: the crop's valves turned ; clue: the order its glyphs pulse in (the panel engine writes it)
-    st={"bt": 0.1, "home": 0, "cup": 0, "gel": 0.1, "sour": 0, "clue": 0},
+    # on: off while the gut lies idle, without food or water (nobody is sent to it), bt: how far the batch in the crop is,
+    # home: it tastes of a town, cup: held out to her, gel: how full the gel vaults are, sour: the crop's valves turned, clue: the order its glyphs pulse in (the panel engine writes it)
+    st={"on": 0, "bt": 0.1, "home": 0, "cup": 0, "gel": 0.1, "sour": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0, "min_h": 0.5},
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
