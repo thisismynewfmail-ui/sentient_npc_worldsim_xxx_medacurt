@@ -17,3 +17,5 @@
 8. **The gallery tool** (`tools/hollow_devices_gallery.mjs`): no `g` on its tiles, so the outer plan is only seen through a patched copy, and no cell for off, slack belt or strike; the review also says "no hold-to-confirm verb", though the chains are held 1.0 s.
 
 Solved upstream since the first list, and used here: service points per layout, one effect for several rings, N-5b, the live-kind pin, the mode `fear`, U5.
+
+**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).

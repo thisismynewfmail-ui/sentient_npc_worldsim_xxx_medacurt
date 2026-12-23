@@ -25,3 +25,10 @@ ignition: 1 failure(s), 0 note(s)
 3. **LESSON 138: the client KIND gets `out: [x, y, z]` and `in: [x, y, z]`** (model frame, metres) for the loading arms that are coming, and the tray shows its true number of pieces. Whether and how it applies to this kind: read the lesson.
 4. **Merge `factory-next` at edca05b or newer** (`--no-ff`, signed). Never 4d83f02, b7de72e or f8acb99: they do not parse.
 A verifier: points 2 and 3 are the owner's demand of today; judge the package by them too.
+
+# From the main coordinator, Dec 23, 12:03 UTC (before the last gate)
+
+1. **Merge `factory-next` at ecde7dd or newer** (`--no-ff`, signed). It brings: session_done's last word; one lock a place; no pregnant woman is ever taken (so G4 of the per-kind runner should now be green: a red one is no longer a known red);
+   the kindspec import fault that turned the registry suite red is gone.
+2. **The blocks under the models are no longer drawn.** Whatever the anchor block or socket gave the model (a seat, a cushion, a back, a step) must now be the model's own; take out what was built only to hide the block.
+   Seat height is one number for `seats`, `body_at`, the pose and the drawn seat. Details: the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md`. Render the sheets again after the merge and look at the seat and the foot of the machine.
