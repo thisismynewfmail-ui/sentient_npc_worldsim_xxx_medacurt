@@ -12,11 +12,15 @@
  "id": "ways2",
  "run": "wf_96684354-4f6",
  "started": "2026-12-23T12:42:54.858Z",
- "now": "repair 1",
+ "now": "re-verify 1",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": []
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
  },
  "agents": [
   [
@@ -30,6 +34,13 @@
    "repair",
    null,
    "a027ac411addf0110",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a70dff013212d0c14",
    "open",
    null
   ]
@@ -38,5 +49,5 @@
  "branch": "fp/ways2",
  "head": "76fadda111c859d1a4a7120e3bfca7412885e09c",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T13:19Z"
 }

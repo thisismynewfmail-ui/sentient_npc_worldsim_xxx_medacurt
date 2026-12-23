@@ -2,16 +2,17 @@
 
 ## Repair after the first verdict (newest; stands over the text below)
 
-All 13 findings of the first verdict were real; all are fixed on fp/ways2, each held by a check in tests/test_hollow_transit.py or test_hollow_seams.py. The branch includes factory-next at 90af7d5a. The acceptance suites pass; test_hollow_minds2 missed its timing bound under load and passed in the timed lane. Still open: ways1's plan has no gullet stations and no hoist yet, so on real plans no machine's product rides a rack.
+All 13 findings of the first verdict were real; all are fixed on fp/ways2, each held by a check in tests/test_hollow_transit.py or test_hollow_seams.py (only the kin line's pronoun has none). The branch includes factory-next at a4d081d5. The acceptance suites pass; test_hollow_minds2 missed its timing bound under load and passed in the timed lane. Still open: ways1's plan has no gullet stations and no hoist yet, so on real plans no machine's product rides a rack.
 
 ### Commits
 * 2295c4efe8c9adf376b79fb9f56dfe24792c9dd7
 * 9493d55a49c06b6701fd71d1806ce2271bb9fc27
 * e16d90e17ae77d269376caa93779b9076f280ee8
+* 76fadda111c859d1a4a7120e3bfca7412885e09c
 
 ### Acceptance
 * **test_hollow_transit (timed lane)**: pass, 22 s
-* **test_hollow (heavy lane)**: pass, 494 s; run at 9493d55a, only the transit suite changed after it
+* **test_hollow (heavy lane)**: pass, 494 s; run at 9493d55a, before the merge of a4d081d5 and not again
 * **test_hollow_logistics, _economy, _cantor2, _captive_mind, _lines, _registry, _seams, _plan_msg, test_hive_v1_pin (light lane)**: pass
 * **test_hollow_minds2**: light lane under load: 1 fail, a held mind 0.0771 ms (bound 0.05); one timed rerun: pass, 0.0197 ms
 * **mutations of the guards (scratch copy)**: 14 of 14 turned the transit suite red: corner rule, empties bits, owed jam days, crate aboard early, lost parcel, gaps counted, slow on a halt, jam on a cut, held state, missort hand, tools item, belt read as rack, tell wording, the forbidden word
@@ -19,7 +20,8 @@ All 13 findings of the first verdict were real; all are fixed on fp/ways2, each 
 * **ways1's fixtures, three sizes, against ways_path.py**: every way: same length, same slots, 0.0 m apart
 * **scratch merge with fp/wp23 and chores_seam.patch**: patch applies; transit with W11 and seams pass; test_hollow_chores was not re-run there
 * **owncheck**: CLEAN (10 files)
-* **commits signed**: yes, all three
+* **after the merge of a4d081d5: test_hollow_transit, _seams, _lines, _words (light lane)**: pass
+* **commits signed**: yes, all four
 
 ### Deviations
 1) ways_path.py belongs to ways1 and is not in factory-next, so ways.py holds a port of it and switches to the module when it is in the tree; the port can be deleted then. 2) ways2 gave up its vessel table for ways3's, because its geometry is what is drawn; ways3 has not confirmed it. 3) Beyond the findings: load_of has a new field free (vessels a hand may take); a player's halt undone gives a way back slowed if the hive had slowed it; number words in her counts begin with a capital after a full stop. 4) What falls into deck 1's gullet goes straight to the vault's hoard, as logistics already does, so a cut parcel there lies among the hoard.
@@ -30,7 +32,7 @@ Nothing in this package. Waiting on others: ways1's gullet stations and hoist; f
 ### Notes
 Findings, in the verdict's order, all confirmed:
 1 rail: proportional corner rule of ways_path.py. 2 slot rule: mix32 and slot the same as ways_path.py, one VESSELS table, interface.md section 0 and 1 rewritten. 3 jam days: a day a way stands through uses up its draw; after 5 days jammed or without the shaft 0 of 60 jam at once, never more than one a day. 4 hoist crate: goods stay booked until S reaches S0; load_of, take and tip ignore them, the row tells the metres left, pipeline counts them once. 5 cut parcel: lies in the gullet, nothing in sent; a cut hoist's crates go back to the deck they came from (they used to arrive home). 6 counting: racks only, and past 99 she begins again; the suite follows every rack by hand. 7 factory-next merged; the rig names its kinds (the Spinneret gives clotsilk its cap); ways_path and chores are looked up without a static import. 8 word replaced; W9 now runs the registry's and minds2's scans too, over the tell wording as well. 9 slow on a halted way refused unless that hand may start it. 10 every act on a cut way refused. 11 missort's hand and level kept apart, cleared when it ends. 12 a tools rack gives copper hammers. 13 tell worded by method, notice for rack ways only, the kin line without a pronoun.
-For the coordinator: (a) ways_path.slot shows vessels at stock 0 where u < 1/6 (its own vectors: slot 0,1 at q 0 shows 2 of 8), so an empty store looks partly full. ways2 follows it; the fix is one line in ways1's file, its vectors and ways_math.js. (b) ways1's fixtures have no station with do 'drop' and dev null and no hoist, so nothing rides on a real plan yet. (c) factory-next moved to a4d081d5 while the last suites ran; it was not merged or tested with this branch (trial merge without conflicts). (d) Near against far is still 100 against 105 home; the 5 are in transit, as the verifier found. (e) No running game with a player on a real plan was tried. The verifier's p3.py no longer runs its counting part: _sees takes another argument now.
+For the coordinator: (a) ways_path.slot shows vessels at stock 0 where u < 1/6 (its own vectors: slot 0,1 at q 0 shows 2 of 8), so an empty store looks partly full. ways2 follows it; the fix is one line in ways1's file, its vectors and ways_math.js. (b) ways1's fixtures have no station with do 'drop' and dev null and no hoist, so nothing rides on a real plan yet. (c) The full suites ran on factory-next at 90af7d5a; a4d081d5 (docs, two test files, web/js/input.js) was merged after them, with a conflict in the file table of docs/hollow.md settled by keeping both sides' rows. After that merge only transit, seams, lines and words were run again. (d) Near against far is still 100 against 105 home; the 5 are in transit, as the verifier found. (e) No running game with a player on a real plan was tried. The verifier's p3.py no longer runs its counting part: _sees takes another argument now.
 
 ---------------------------------------------------------------
 ## The builder's report (before the repair)
