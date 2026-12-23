@@ -178,7 +178,7 @@ class Drover(DV.Kind):
 
     # ------------------------------------------------------------------------------------------------------- its state
     def st0(self, dev):
-        return {"a": 0.0, "w": 0.0, "sup": 0, "sat": 0, "jam": False, "slip": 0, "rest": [None] * 6}
+        return {"a": 0.0, "w": 0.0, "sup": 0, "sat": 0, "jam": False, "slip": 0, "louvre": 0, "rest": [None] * 6}
 
     def look(self, dev, slot):
         """The place's record, to read only (never made, never written through)."""
@@ -530,7 +530,7 @@ class Drover(DV.Kind):
             sat |= (1 << i) if p["rest"] not in (None, "rise") else 0
             if p["rest"]:                                             # (where her arm was when it let go of her: there she sits)
                 rest[i] = was[i] if was[i] is not None else p.get("at", round(self.arm(st, i), 2))
-        st["sup"], st["sat"], st["rest"] = sup, sat, rest
+        st["sup"], st["sat"], st["rest"], st["louvre"] = sup, sat, rest, int(bool((dev.get("proc") or {}).get("louvre")))
 
     def work(self, H, hive, dev, dtc, now):
         self.heal(dev, now)
@@ -558,7 +558,7 @@ class Drover(DV.Kind):
                 getattr(self, job)(H, hive, dev, "hive", push=False)
         last = dev.get("shown") if isinstance(dev.get("shown"), dict) else {}
         # (the angle runs on in the browser from the last push: only what changes its running is told)
-        if any(st.get(key) != last.get(key) for key in ("sup", "sat", "jam", "slip", "rest")) or abs(st["w"] - f_(last.get("w"), -1.0)) >= 0.01 \
+        if any(st.get(key) != last.get(key) for key in ("sup", "sat", "jam", "slip", "louvre", "rest")) or abs(st["w"] - f_(last.get("w"), -1.0)) >= 0.01 \
                 or (st["w"] == 0.0) != (f_(last.get("w"), -1.0) == 0.0):
             dev["shown"] = dict(st, rest=list(st["rest"]))
             return True

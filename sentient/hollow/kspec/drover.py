@@ -13,7 +13,7 @@ ROW = dict(
     # ---- the economy: it eats the turning of the line shaft and gives the hive women who last longer
     draw=0.002, idle=0.0, needs_power=True, shed=2,
     makes={}, eats={"torque": 0.3}, stores={}, heat=0.0, mult=(), tray={},
-    st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0, "rest": 0},
+    st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0, "louvre": 0, "rest": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0},
     entry=[["med.tone", "<", 0.55], ["body.energy", ">=", 0.4], ["body.fracture", "is", False]],

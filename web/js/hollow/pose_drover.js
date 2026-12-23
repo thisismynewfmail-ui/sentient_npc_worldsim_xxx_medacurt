@@ -3,7 +3,7 @@
 // her right, toward the light. hx gives {sp: the round's pace, sup: the bar let down 0..1, sat: sitting 0..1}.
 import { c01, seatLow, walkLegs, arms, flinch, kickEnv, gaze, registerPose } from './poses.js';
 
-export const KERB = 0.34;                          // the kerb's top over the floor, m (kind_drover.js SEAT_H)
+export const KERB = 0.31;                          // the kerb's top over the floor, m (kind_drover.js SEAT_H)
 
 const sitting = (h) => h && h.sat > 0.5;
 
@@ -16,7 +16,11 @@ registerPose('drover', {
       // on the kerb, facing the light: elbows near her knees when she is weary, upright and still when she refuses
       seatLow(p, C.B, o, C.px, KERB);
       p.spineX = -0.16 - 0.12 * C.sa; p.chestX = -0.08 - 0.08 * C.sa;
-      p.shLX = 0.46 + 0.1 * C.sa; p.shRX = 0.42 + 0.1 * C.sa; p.shLY = -0.2; p.shRY = 0.2; p.shLZ = -0.05; p.shRZ = 0.05; p.elL = 0.52; p.elR = 0.58;
+      p.shLX = 0.46 + 0.1 * C.sa; p.shRX = 0.34; p.shLY = -0.2; p.shRY = -0.1; p.shLZ = -0.05; p.shRZ = 0.34; p.elL = 0.52; p.elR = 0.42;      // (the cuffed wrist lies outside her thigh, clear of her lap)
+      if (h.m === 'limp' || h.m === 'faint') {                       // out cold: folded over her knees, both arms fallen between and beside them
+        p.spineX = -0.42; p.chestX = -0.3; p.spineZ = 0.07; p.shLX = 0.62; p.shRX = 0.5; p.shLY = 0; p.shRY = 0; p.elL = 0.12; p.elR = 0.1; o.look = false;
+        return;
+      }
       p.chestY = 0.1 * C.sg * Math.sin(C.t * 1.3 + C.ph);
       if (C.md.talk) p.headY = (p.headY || 0) + 0.45 * C.side;
       return;
@@ -28,11 +32,12 @@ registerPose('drover', {
     p.spineX = -0.1 * C.sa; p.chestX -= 0.08 * C.sa;
     p.shLX = -0.3 * w * (1 - sup); p.elL = 0.22 + 0.1 * Math.max(0, -w);     // her free arm swings against the leg
     // her right wrist goes a little before her, up toward the cord, and gives with every step
-    p.shRX = 0.35 + 0.05 * w; p.shRZ = 0.2; p.elR = 0.62 + 0.06 * w;
+    p.shRX = 0.35 + 0.05 * w; p.shRZ = 0.2 + 0.12 * C.sa; p.elR = 0.62 + 0.06 * w;
     if (sup > 0) {                                                 // the padded bar: both forearms on it, her weight half on them
-const tall = c01((18.8 - C.px(1)) * 0.5), up = 0.92 - 0.32 * tall, el = 0.98 + 0.22 * tall;        // (the bar hangs at one height: over 1.7 m her elbows go down to it)
+      const up = 0.72, el = 0.98;                                  // (it comes down to her own height, so every woman's arms lie alike)
       p.shLX += (up - p.shLX) * sup; p.shRX += (up - p.shRX) * sup; p.elL += (el - p.elL) * sup; p.elR += (el - p.elR) * sup;
-      p.shLZ += (-0.1 - p.shLZ) * sup; p.shRZ += (0.1 - p.shRZ) * sup;
+      p.shLZ += (0.04 - p.shLZ) * sup; p.shRZ += (-0.04 - p.shRZ) * sup;
+      p.spineX *= 1 - 0.6 * sup; p.chestX *= 1 - 0.5 * sup; p.neckX = (p.neckX || 0) + 0.3 * C.sa * sup;        // (she leans on it with her arms: her back stays up, her face clear of it)
     }
     if (C.md.talk) p.headY = (p.headY || 0) + 0.5 * C.side;          // over her shoulder to the one behind, or on to the one ahead
     if (h.m === 'watch') { p.neckX = 0.22; p.headX = (p.headX || 0) - 0.25; gaze(o, 0, 0.8); }                   // up into the light
