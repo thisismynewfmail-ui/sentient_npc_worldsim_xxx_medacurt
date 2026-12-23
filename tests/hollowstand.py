@@ -131,13 +131,20 @@ class Pace:
 
 class SuiteClock:
     """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
-    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
+    spent them (its children's too - Node, a second interpreter - where asked)."""
 
     def __init__(self):
-        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
+        self.pace, self.t0, self.c0, self.k0 = Pace(8), time.time(), time.process_time(), self.kids()
 
-    def judge(self, check, limit, what="the suite", extra=0.0):
+    @staticmethod
+    def kids():
+        t = os.times()                                 # (the children that have ended and were waited for)
+        return t.children_user + t.children_system
+
+    def judge(self, check, limit, what="the suite", extra=0.0, children=False):
         dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
+        if children:
+            dc += self.kids() - self.k0
         self.pace.tick(8)
         return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
                      "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
