@@ -137,9 +137,9 @@ def second_proof(G2, W, h, plan, tag):
     boxes = [d["fp"] for d in G2.specs_of(plan) if d.get("fp")]
     tubes = [(a, b, t["r"], t["id"], t["kind"]) for t in plan["tubes"] for a, b in zip(t["pts"], t["pts"][1:])]
     for w in plan["ways"]:
-        if w["m"] not in ("rack", "belt", "rope", "post"):
+        if w["m"] not in ("rack", "belt", "rope", "post", "lane", "bridge"):
             continue
-        env = W.ENV[w["m"]]
+        env = W.env_of(w)
         p = WP.fillet(w["pts"], w["loop"])
         for i in range(int(p["len"] * 2)):
             s = i * 0.5 + 0.25
@@ -151,7 +151,7 @@ def second_proof(G2, W, h, plan, tag):
                 continue
             tx, tz = tx / n, tz / n
             for hw, lo, hi in env:
-                for a in (-1, -0.5, 0, 0.5, 1):
+                for a in ((-1, -0.5, 0, 0.5, 1) if hw < 1 else [i / 12.0 for i in range(-12, 13)]):
                     px, pz = x - tz * a * (hw - 0.01), z + tx * a * (hw - 0.01)
                     cx, cz = int(math.floor(px)), int(math.floor(pz))
                     k = max(2, int(math.ceil((hi - lo) / 0.5)) + 1)
@@ -205,7 +205,44 @@ def check_ways(G2, W, h, plan, tag):
         check(False, "two ways through each other: %s, %s" % (a[0], a[2]), "%s %s" % (tag, a))
 
 
-STEP2 = {"warm_gallery", "coil_hall"}                   # (halls whose far devices the lines of the next step serve)
+def check_methods(W, sp, plan, tag):
+    """In every hall with a way at least two different methods are in sight: overhead lines by their kind, floor belts, the
+    capsules' tubes, the mains.  (Not where the hive keeps it quiet, nor in the two closets a slate tube ends in.)
+    And an upright pipe within reach of a hand stands at a wall, never in anybody's way."""
+    ix = sp.rix
+    seen = collections.defaultdict(set)
+
+    def at(p, m):
+        r = ix.room_of((int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2]))))
+        if r:
+            seen[r].add(m)
+    lined = set()
+    for w in plan["ways"]:
+        p = WP.fillet(w["pts"], w["loop"])
+        for i in range(int(p["len"] * 2) + 1):
+            if not W.in_rock(w, i * 0.5, p["len"]):
+                q = WP.at(p, i * 0.5)
+                at((q[0], q[1] - 0.2, q[2]), w["m"])
+        lined |= {r for r, ms in seen.items() if w["m"] in ms}
+    for ln in plan["belt_lines"]:
+        for c in ln["cells"]:
+            at((c[0] + 0.5, c[1] + 1, c[2] + 0.5), "floor belt")
+    for t in plan["tubes"]:
+        for a, b in zip(t["pts"], t["pts"][1:]):
+            for i in range(21):
+                at([a[k] + (b[k] - a[k]) * i / 20.0 for k in range(3)], "capsule" if t["kind"] == "trachea" else "main")
+        if w["m"] in ("post", "auger"):
+            for i in range(int(p["len"] * 4)):
+                q = WP.at(p, i * 0.25)
+                x, y, z = (int(math.floor(v)) for v in q[:3])
+                if abs(q[4]) < 0.7 or W.in_rock(w, i * 0.25, p["len"]) or y > sp.rooms[ix.room_of((x, y, z))]["box"][1] + 2:
+                    continue
+                check(any(sp.solid(x + a, y, z + b) for a in (-1, 0, 1) for b in (-1, 0, 1)), "a pipe in the way", "%s %s %s" % (
+                    tag, w["id"], (x, y, z)))
+    for r in sorted(lined):
+        if plan["rooms"][r]["kind"] != "hall" or r in W.HUSHED + W.QUIET + ("tally_room", "wright_studio"):
+            continue
+        check(len(seen[r]) >= 2, "a hall with one method alone", "%s %s %s" % (tag, r, sorted(seen[r])))
 
 
 def check_stations(W, plan, tag):
@@ -230,7 +267,7 @@ def check_stations(W, plan, tag):
     halls = {devs[d]["hall"] for d in served}
     for d in plan["devices"]:
         mk, eat = W.goods_of(d["kind"])
-        if (mk or eat) and d.get("hall") in halls - STEP2:
+        if (mk or eat) and d.get("hall") in halls:
             check(d["id"] in served, "a device of a served hall without a station", "%s %s in %s" % (tag, d["id"], d["hall"]))
     return served
 
@@ -293,6 +330,7 @@ def run(args):
     check_ways(G2, W, h, plan, tag)
     second_proof(G2, W, h, plan, tag)
     st = check_stations(W, plan, tag)
+    check_methods(W, h.way_space, plan, tag)
     check_message(plan, tag)
     if same:
         check_same(G2, h, plan, tag, size, doctrine)
