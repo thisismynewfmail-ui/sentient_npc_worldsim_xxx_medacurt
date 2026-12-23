@@ -1012,7 +1012,8 @@ class Logistics:
         self._t1 = -1e9
         self._loot_t = {}               # hid -> real time of the last loot alarm raised (at most one in LOOT_EVERY)
         self._mir_near = {}             # hid -> was the player near the Vault Hall at the last mirror pass
-        self._marks = {}                # hid -> {stock a chest shows: (its level, a care debt on it) at the last pass}
+        self._marks = {}                # hid -> {stock: (what the chests read last pass offer of it, its reserve then)}
+        self._away = {}                 # hid -> the vaults the last pass could not read (their chunk not loaded)
         self._opened = {}               # hid -> the hive's vault the player held open at the last tick (or None)
         self._geo = {}                  # hid -> _geom(): sweeps, their box, the Vault Hall's middle, the vault cells
 
@@ -1604,6 +1605,7 @@ class Logistics:
             lg["shown"].append({})
         opened = self._open_chest()
         missing = 0
+        away = []                                   # the vaults whose chunk is not loaded (read once it is: _dropped)
         seen = []                                   # (index, cell, tile, what it holds, held just as last written)
         # 1. every chest read against its record first (a take or a gift changes the stocks the others show)
         for i, c in enumerate(vaults):
@@ -1612,7 +1614,8 @@ class Logistics:
             x, y, z = int(c[0]), int(c[1]), int(c[2])
             bid = w.get(x, y, z)
             if bid is None:
-                continue                            # (its chunk is not loaded: nothing to read or write)
+                away.append((x, y, z))              # (its chunk is not loaded: nothing to read or write)
+                continue
             if bid != VAULT:
                 if lg["shown"][i]:
                     missing += self._book(hive, i, (x, y, z), {}, lg["shown"][i])
@@ -1666,7 +1669,8 @@ class Logistics:
             lg["shown"][i] = dict(ws)
             if cell == opened:
                 self._show_open()
-        self._mark(hive)
+        self._mark(hive, [e[0] for e in seen])
+        self._away[hive.get("id")] = away
         return missing
 
     def _show_open(self):
@@ -1691,12 +1695,17 @@ class Logistics:
             except Exception:
                 errors.report("the Hollow: an open vault's window")
 
-    def _mark(self, hive):
-        """What the stock chests offer of each stock (in the stock's units) as the mirror leaves them, with the stock's
-        reserve as it stood then: _dropped holds what a non-care hand may take now against it."""
+    def _mark(self, hive, read):
+        """What the stock chests this pass read (read: their indexes) offer of each stock (in the stock's units) as the
+        mirror leaves them, with the stock's reserve as it stood then: _dropped holds what a non-care hand may take
+        now against it.  A vault it could not read - its chunk not loaded, no cell for it in a junk plan - offers
+        nothing a hand can reach and cannot be written over: were its old offer counted, a stock falling under it
+        would run the mirror every tick in vain."""
         lg = _st(hive)
         offer = {}
-        for i in range(min(len(lg["shown"]), len(VAULT_LAYOUT))):
+        for i in read:
+            if i >= len(VAULT_LAYOUT):
+                continue                            # (a hoard's chest: its things go by identity - "dirty")
             for s, n in lg["shown"][i].items():
                 pr = product(_sig_item(s))
                 if pr is not None and pr[0] in VAULT_LAYOUT[i]:
@@ -1732,9 +1741,14 @@ class Logistics:
         salt's, haem's: a pass over the devices) - every tick while the player holds one of the hive's vaults open,
         the only chest a hand can take from before the next pass (and the one just opened, at its first tick);
         else with the reserves as they stood at the last pass (a level and a debt a stock: every tick near the Vault
-        Hall).  No pass yet: yes."""
-        mk = self._marks.get(hive.get("id"))
+        Hall).  No pass yet: yes; nor one over a vault whose chunk has been loaded since (it still offers what it did
+        when it was last written, which no mark counts): yes, once - the pass reads it."""
+        hid = hive.get("id")
+        mk = self._marks.get(hid)
         if mk is None:
+            return True
+        w = self.s.world
+        if any(w.get(*c) is not None for c in self._away.get(hid) or ()):
             return True
         for r, (n0, rv) in mk.items():
             if _free(hive, r, None if full else rv) < n0 - 1e-9:

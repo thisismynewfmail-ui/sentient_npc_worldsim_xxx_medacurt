@@ -1278,6 +1278,52 @@ def sec_stale():
 
 
 @guarded
+def sec_unread():
+    """A vault the mirror cannot read - its chunk not loaded, no cell in a junk plan - still offering what the hive used
+    since (the third fix's finding 2): the stock's fall runs the mirror once, not every tick for a chest it cannot
+    write over.  Its chunk loaded again, the chest is read at the next tick, not at the next 5-second pass: it never
+    stands there offering what is gone."""
+    def runs(H, n):                                        # (how often the mirror runs in n ticks within one pass)
+        calls, real = [0], type(H.logi).mirror
+
+        def counted(h, write=True):
+            calls[0] += 1
+            return real(H.logi, h, write)
+        H.logi.mirror = counted
+        try:
+            tick(H, n)
+        finally:
+            del H.logi.mirror
+        return calls[0]
+    got = {}
+    for case in ("loaded", "unloaded", "no cell"):
+        H, hive = rig()
+        v = [tuple(c) for c in hive["a"]["vaults"]]
+        hive["eco"]["stock"]["plates"] = 10.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)                                  # (the pass: chest 1 offers the 10 plates)
+        if case == "unloaded":
+            H.s.world.unload(v[1][0], v[1][2])
+        elif case == "no cell":
+            hive["a"]["vaults"][1] = None
+        ECO.draw(hive, "plates", 9.0)
+        got[case] = runs(H, 60)
+        if case == "unloaded":
+            H.s.world.load(v[1][0], v[1][2])
+            stale = inv_count(tile_of(H, v[1]), "chitin_plate")
+            first = runs(H, 1)
+            back = inv_count(tile_of(H, v[1]), "chitin_plate")
+            rest = runs(H, 30)
+    check(got == {"loaded": 1, "unloaded": 1, "no cell": 1},
+          "chest 1 offers 10 plates and the hive uses 9, its chunk unloaded or its cell gone from a junk plan: the "
+          "mirror runs once for the fall in 60 ticks, not every tick (%s)" % got)
+    check(stale == 10 and first == 1 and back == 1 and rest == 0,
+          "its chunk loaded again, chest 1 still offers the 10: read at the next tick (%d run) it offers the 1 left, and "
+          "the mirror is quiet again (%d plates, then %d; %d runs in 30 ticks)" % (first, stale, back, rest))
+
+
+@guarded
 def sec_reserve_rise():
     """A care reserve that rises with no draw at all - two more women held in care kinds (the re-verifier's finding
     A): chest 1's cells that now lie under the reserve are offered no longer.  The chest held open is written over at
@@ -1748,9 +1794,9 @@ def main():
     t0 = time.time()
     from sentient.core import errors
     nerr = len(errors._seen)
-    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_reserve_rise,
-                sec_owed, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk,
-                sec_junk_tile):
+    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_unread,
+                sec_reserve_rise, sec_owed, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey,
+                sec_junk_hoard, sec_junk, sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0
