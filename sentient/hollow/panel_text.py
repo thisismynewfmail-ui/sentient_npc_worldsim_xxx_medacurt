@@ -249,6 +249,10 @@ DONE = {
     ("dynamo", "free"): "She steps over the rim, on to ground that does not move.",
     ("dynamo", "jam"): "The axle jams with a crack of bone; the great wheel shudders to a stop.",
     ("dynamo", "override"): "The pawls slam home, the crown drops dead in your hands, and she is over the rim.",
+    ("organ", "rest"): "The plate loosens. The hum goes out of her, and she breathes for herself.",
+    ("organ", "water"): "She drinks. For a moment nothing hums in her.",
+    ("organ", "free"): "The clasps let go of her back; behind her the chord drops a voice and breaks.",
+    ("organ", "crack"): "The pipe splits from mouth to crown with a groan.",
 }
 DONE_CLASS = {
     "care": "It eases.",

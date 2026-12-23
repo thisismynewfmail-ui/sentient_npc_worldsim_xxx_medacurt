@@ -390,7 +390,7 @@ class Table:
     def empty(self, slot=0):
         """Whoever is in the place set down (the hive's own hand), the machine left as it is."""
         n = self.her(slot)
-        self.H.devices.free(self.dev["occ"][slot], None, "transfer")
+        self.H.devices.release(n, "transfer")
         return n
 
     def steps(self, seq="out", slot=0):
@@ -591,6 +591,102 @@ def table_dynamo():
     was = Y.held(dev)
     K.work(H, hive, dev, 2.0 * GAME_HOUR, H.now() + 4.0 * GAME_HOUR)
     check(was and not Y.held(dev), "dynamo: unseen, a Wright has let it go within three game hours")
+
+
+def table_organ():
+    from sentient.hollow import alien_mind as AM
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_organ as O
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_HOUR
+    t = Table("organ").long()
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    n = t.her()
+    med = n.d.setdefault("med", {})
+    med["hoarse"] = 0.1
+    organs = [d for d in hive["devices"].values() if d["kind"] == "organ"]
+    t.run(60.0)
+    v = t.vals()
+    u = lambda: ECO.workers(H, hive, dev, ECO.row("organ"), "reach", ECO.occ_of(H, dev))      # noqa: E731
+    u1 = u()
+    check(v["humming"] and v["voice"] == "clear" and dev["st"]["n"] == 1 and v["n_of"] == "1 of %d alcoves" % len(organs)
+          and abs(dev["st"]["hum"] - 1.0 / len(organs)) < 0.01 and v["hoarse_rate"] == O.HOARSE_H and u1 > 0.5,
+          "organ's panel: %s, her voice %s, %s until they move her on" % (v["n_of"], v["voice"], v["eta"]))
+    check(t.why("crack") == "Someone sings in it." and t.why("free") is None,
+          "organ's panel: no pipe is cracked while someone sings in it; she can be unfastened at any time")
+    # her voice let rest: an hour with no hum in her - nothing wears it, the chord a voice thinner, the reach with it
+    n.body.thirst = 0.3
+    ah = n.d["ahold"]
+    ah["break"] = True
+    check(t.press("rest") == "ok" and t.why("rest") == "She is silent." and "break" not in ah,
+          "organ: her voice let rest (%s)" % t.said)
+    ex = K.exposure(H, hive, dev, 0, n, None)
+    check(ex == {"hoarse": 0.0, "thirst": 0.0} and t.vals()["resting"], "organ: nothing is taken of her voice in the hour ahead")
+    h0, t0 = med["hoarse"], n.body.thirst
+    t.run(0.9 * GAME_HOUR)
+    check(med["hoarse"] <= h0 and dev["st"]["n"] == 0 and dev["st"]["hum"] < 0.02 and u() == 0.0 and O.voices_of(dev) == 0.0
+          and n.body.thirst - t0 < 0.05, "organ: at rest - hoarse %.4f from %.4f, the chord %.2f, no reach made of her (%s)"
+          % (med["hoarse"], h0, dev["st"]["hum"], t.vals()["voice"]))
+    t.run(0.3 * GAME_HOUR)
+    part = O.voices_of(dev)
+    t.run(20.0)
+    check(t.vals()["humming"] and dev["st"]["n"] == 1 and 0.0 < part < 1.0 and abs(u() - u1) < 0.01 and O.voices_of(dev) == 1.0,
+          "organ: ... then the plate takes her voice up again (%.2f of the beat it did so in)" % part)
+    # out of the world the same rest holds
+    sm = {"med": {"hoarse": 0.2}}
+    now = H.now()
+    O.stay(dev, n.id, True)["rest_t"] = now + 30.0
+    K.bg(H, hive, dev, 0, n.id, sm, GAME_HOUR, now + GAME_HOUR)
+    check(abs(sm["med"]["hoarse"] - 0.2 - O.HOARSE_H * 20.0 / 50.0) < 1e-6,
+          "organ (background): an hour with 30 of its 50 seconds at rest wears her voice by the other 20 (%.4f)" % sm["med"]["hoarse"])
+    O.unstay(dev, n.id)
+    # water: a third of her thirst, once in a game day
+    n.body.thirst = 0.42
+    check(t.press("water") == "ok" and abs(n.body.thirst - 0.12) < 1e-6 and t.press("water") not in ("ok", None),
+          "organ: a drink takes %.2f of her thirst, once in a while (%s)" % (O.DRINK, t.said))
+    # out: her voice torn out of the chord, which breaks; the Cantor hears it through the one alarm door
+    calls = []
+    orig, AM.on_alarm = AM.on_alarm, lambda H_, hv, why, nid, by, pos=None: calls.append((why, nid, by))
+    try:
+        hive["alarm"] = 0.0
+        m0 = D.body_mark(n.body)
+        check(t.press("free") == "ok" and dev["occ"][0] is None and not n.d.get("ahold") and not D.body_worse(m0, n.body),
+              "organ: unfastened, no worse for it (%s)" % t.said)
+        p = H.s.player.id
+        check(calls == [("chord", n.id, p)] and (n.id, p) in H.freed and hive["alarm"] == 0.0,
+              "organ: ... the hive's minds told of the chord once, no alarm but the release's own (%s)" % calls)
+        check(all(d["st"]["brk"] >= 0.5 for d in organs) and not (dev.get("proc") or {}).get("stay"),
+              "organ: ... and the chord breaks in every alcove (%.2f)" % dev["st"]["brk"])
+        n2 = t.FZ.HS.woman(H, "voice_two", seed=9, age=29.0)
+        t.FZ.hold_with_clock(H, hive, dev, n2, 0)
+        del calls[:]
+        t.empty()
+        check(calls == [], "organ: a voice the hive itself moves on breaks nothing")
+    finally:
+        AM.on_alarm = orig
+    # a cracked pipe: whoever is put in it gives the chord nothing, until a Wright has mended it
+    hive["alarm"] = 0.0
+    check(t.press("crack") == "ok" and dev["jam"] and not ECO.running(dev) and t.why("crack") == "It is cracked already.",
+          "organ: a pipe cracked (%s)" % t.said)
+    t.FZ.hold_with_clock(H, hive, dev, n2, 0)
+    t.long()
+    h0 = n2.d.setdefault("med", {}).get("hoarse", 0.0)
+    t.run(GAME_HOUR)
+    v = t.vals()
+    check(n2.d["med"].get("hoarse", 0.0) <= h0 and dev["st"]["n"] == 0 and u() == 0.0 and v["voice"] == "silent: the pipe is cracked"
+          and t.why("rest") == "She is silent." and t.why("free") is None, "organ: nobody's voice reaches the chord from it (%s)" % v["pipe"])
+    check(K.unjam(H, hive, dev, "p") is False and K.unjam(H, hive, dev, "hive") is True and ECO.running(dev),
+          "organ: only the hive's hand mends it")
+    t.run(30.0)
+    check(dev["st"]["n"] == 1 and t.vals()["humming"], "organ: ... and she sings again")
+    t.empty()
+    t.press("crack")
+    H.s.player.pos = [dev["a"][0] + 500.0, 60.0, dev["a"][2]]
+    H.units_of = lambda hv, caste=None: ["w1"] if caste in (None, "wright") else []
+    K.work(H, hive, dev, 2.0 * GAME_HOUR, H.now() + 2.0 * GAME_HOUR)
+    was = O.halted(dev)
+    K.work(H, hive, dev, 2.0 * GAME_HOUR, H.now() + 4.0 * GAME_HOUR)
+    check(was and not O.halted(dev), "organ: unseen, a Wright has mended it within three game hours")
 
 
 def test_memory():
@@ -1382,7 +1478,7 @@ def main():
     seed = int(args[0]) if args else 777
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
-                     ("loom's table", table_loom), ("dynamo's table", table_dynamo)):
+                     ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()

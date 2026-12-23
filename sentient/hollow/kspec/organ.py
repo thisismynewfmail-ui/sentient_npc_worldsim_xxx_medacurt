@@ -24,7 +24,10 @@ ROW = dict(
           "touches": (("back", "pressure", 0.5), ("neck", "pressure", 0.45), ("neck", "pain", 0.3)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"rest": "care", "water": "care", "free": "release", "crack": "sabotage", "ov_open": "sabotage",
+           "ov_push": "sabotage", "restart": "hive", "unjam": "hive"},
+    effects={"crack": "jam", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up"},
     mind={"modes": ("hum", "break", "weep", "breathless", "endure", "despair", "faint"),
           "hm": {"weep": "hum", "breathless": "sag"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "organ", "persona": "organ",

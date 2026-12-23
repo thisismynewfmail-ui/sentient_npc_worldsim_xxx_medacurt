@@ -1555,8 +1555,9 @@ class HollowManager:
         if was > 0.05 >= hive["power"]:
             self.log("The power failed in %s." % hive["name"], hive["id"])
             self.devices.power_fail(hive)
-        # 2. reach: the Choir Organ's voices (and the Cantor alive)
-        voices = sum(1 for dev in self.devices.devices_of(hive, "organ") for o in dev.get("occ") or () if o)
+        # 2. reach: the Choir Organ's voices, less any let rest (and the Cantor alive)
+        from .dev_organ import voices_of
+        voices = sum(voices_of(dev) for dev in self.devices.devices_of(hive, "organ"))
         want = clamp(0.25 + 0.15 * voices) if hive.get("cantor") else 0.1
         hive["reach"] = round(hive.get("reach", 0.5) + (want - hive.get("reach", 0.5)) * min(1.0, dtc / 200.0), 4)
         # 3. alarm fades
