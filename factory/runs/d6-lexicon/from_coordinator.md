@@ -13,3 +13,7 @@
    (or, for power and words, where it GOES) must be seen without reading a word. Movement and matter first; no new panels, no second seat.
 6. LESSONS 138: the client KIND gets `out: [x, y, z]` and `in: [x, y, z]` in the model's own frame, both reachable from above without crossing the person (0.5 m free over them); the tray shows the true number of pieces.
 7. Read LESSONS 110-138. factory-next edca05b is good: merge it (4d83f02, b7de72e and f8acb99 did not parse). LESSONS 128-136 name faults repaired there: remove the work-rounds.
+
+# From the main coordinator, Dec 23 12:05 UTC (binding)
+9. factory-next is at ecde7dd: merge it. The BLOCKS UNDER THE MODELS ARE NO LONGER DRAWN (kitc ead6726): a seat, cushion, back or step must be the model's own now, or she sits on nothing. Read the end of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md
+   (seat height too), render again and look for what is missing. New there: f.rt (the server's clock), D.wave; the seams of a stopped machine go down by themselves.

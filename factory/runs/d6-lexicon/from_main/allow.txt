@@ -1,7 +1,0 @@
-sentient/hollow/kspec/lexicon.py
-sentient/hollow/dev_lexicon.py
-sentient/hollow/klines/lexicon.py
-tests/kinds/lexicon.py
-web/js/hollow/kind_lexicon.js
-web/js/hollow/pose_lexicon.js
-docs/hollow-kinds/lexicon.md

@@ -1,0 +1,22 @@
+== chores
+== safety
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['free'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon': ['free'], '
+FAIL sec_world ran (ValueError: min() iterable argument is empty)
+== controls_fuzz --kind lexicon
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+== economy
+FAIL E11: manager._hive_beat on a v1 hive = the recording, field for field (8 beats: power, lumen, reach, alarm, the calls in order; the drift, the escape, the power failure and its releases)
+== cantor2
+== logistics
+FAIL no Lung built: the goods post rides on pneuma's founding value without wearing it down
+FAIL a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+FAIL care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+FAIL take(lumen): only the whole cells above the care reserve (1 of 10; the battery 8.50 >= 7.68)
+FAIL a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (18 capsules, 0.000 s)
+FAIL the suite ran in 3.94 s (< 3 s)

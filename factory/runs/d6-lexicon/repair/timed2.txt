@@ -1,0 +1,12 @@
+d6-lexicon test_hollow_cantor2 rc=1 13s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/121037_15035_test_hollow_cantor2.log
+FAIL purity: alloc in a clean interpreter loads nothing of the game but kindspec and its rows (['sentient.core', 'sentient.core.rng', 'sentient.life', 'sentient.life.memory', 'sentient.life.mind'])
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 3.472 ms <= 3.0 ms (the median of 7 rounds' medians: 2.762, 3.164, 3.857, 3.472, 3.460, 4.928, 4.196; wall 8.305 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 3.296 ms <= 3.0 ms (the median of 7 rounds' medians: 2.590, 2.546, 4.552, 2.949, 3.296, 4.119, 3.802; wall 8.542 ms)
+FAIL the pure sections run in under 3 s (7.88 s)
+# rc=1  13s (after 0s in the queue)
+d6-lexicon test_hollow_economy rc=1 9s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/121050_15131_test_hollow_economy.log
+FAIL the suite ran in 8.15 s (< 3 s)
+# rc=1  9s (after 0s in the queue)
+d6-lexicon test_hollow_decks rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/121059_15170_test_hollow_decks.log
+FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 0.55, 'p90': 9.3, 'max': 85.6} ms)
+# rc=1  12s (after 0s in the queue)
