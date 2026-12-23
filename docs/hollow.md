@@ -85,20 +85,21 @@ Server, `sentient/hollow/`:
 | `ufo.py` | harrow-ships |
 | `town_watch.py` | what people make of it: suspicion, terror, the missing, alarms, curfew |
 
-Browser, `web/js/hollow/` (docs/client.md, "The Hollow's people and machines"): `index.js` (the hub `Hollow`, created by
-game.js), `alien.js` (true form, mask tells; used by person.js and skin.js), `poses.js` (device poses; used by
-person.js), `poses_all.js` (`poses.js` with every registered pose module; the browser and the Node tests import it),
-`standins.js` (tile looks, the stand-ins and the crowd: every far or unseen woman in a device, all in one draw),
-`devices.js` (device visuals from `hdev` tiles: the fourteen kinds, the renderer manager, the sounds), `kinds_fold.js`,
-`kinds_works.js`, `kinds_engine.js` and `kinds_every.js` (the new kinds by deck, merged with the fourteen - a v1 kind is
-never replaced; empty until they are built) with `kinds_common.js` (tiers, LOD radii and budgets, `stubKind`, the seat,
-glow and pulse helpers, `collect`), all built from `biomech.js` (the geometry kit and the part library: parts in metres,
-merged per material; the value and colour helpers), `bmat.js` (the device shaders, the shared materials and uniforms,
-the canvas pictures) and `anchors.js` (import-free constants: the hive's glow, gem and geode colours, the memory panes,
-each kind's anchors and profiles, the glyph script's strokes), `devpanel.js` (the device panel) with `widgets.js` (panel
-v2's 30 widget types), `ufo.js` (the ship model and beam), `tether.js` (tow tethers, feed tubes, crown cables to the
-crown sockets each kind declares, the Memory Loom's contact filaments on the generalised chain), `fx.js` (effects and
-sounds), `panel_math.js` (the panel's shared maths, the twin of `panel_math.py`; imports nothing).
+Browser, `web/js/hollow/`: `index.js` (the hub `Hollow`, created by game.js), `alien.js` (true form, mask tells; used by
+person.js and skin.js), `poses.js` (device poses; used by person.js), `poses_all.js` (`poses.js` with every registered
+pose module; the browser and the Node tests import it), `standins.js` (tile looks, the stand-ins and the crowd: every
+far or unseen woman in a device, all in one draw), `devices.js` (device visuals from `hdev` tiles: the fourteen kinds,
+the renderer manager, the sounds), `kinds_fold.js`, `kinds_works.js`, `kinds_engine.js` and `kinds_every.js` (the new
+kinds by deck, merged with the fourteen - a v1 kind is never replaced; empty until they are built) with
+`kinds_common.js` (tiers, LOD radii and budgets, `stubKind`, the seat, glow and pulse helpers, `collect`), all built
+from `biomech.js` (the geometry kit and the part library: parts in metres, merged per material; the value and colour
+helpers), `bmat.js` (the device shaders, the shared materials and uniforms, the canvas pictures) and `anchors.js`
+(import-free constants: the hive's glow, gem and geode colours, the memory panes, each kind's anchors and profiles, the
+glyph script's strokes), `devpanel.js` (the device panel) with `widgets.js` (panel v2's 30 widget types), `ufo.js` (the
+ship model and beam), `tether.js` (tow tethers, feed tubes, crown cables to the crown sockets each kind declares, the
+Memory Loom's contact filaments on the generalised chain), `fx.js` (effects and sounds), `panel_math.js` (the panel's
+shared maths, the twin of `panel_math.py`; imports nothing). What each does: docs/client.md, "The Hollow's people and
+machines".
 
 ## Blocks (`sentient/world/blocks.py`, appended; ids 452-484)
 
