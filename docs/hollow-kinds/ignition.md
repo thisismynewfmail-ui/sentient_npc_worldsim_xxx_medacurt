@@ -4,8 +4,8 @@ Four women on four pedestals round a spire of bone and glass, a hand on each sid
 line shaft hums up through the column; what gathers on the four is the hive's pile, the line `charge`. A launch spends 0.6
 of it, a dark deck lit again spends 1.0, and it goes up the spire as one bolt. The bolt never goes through anybody.
 
-The Hollow call it Azaesh-Kael, "the raised field". A hive of the second generation breeds one, on deck 1 (the Fold),
-in the Flight Works under the harrow pad; a large transport hive may breed a second, outer ring round the same spire.
+The Hollow call it Azaesh-Kael, "the raised field". A hive of the second generation grows one, on deck 1 (the Fold),
+in the Flight Works under the harrow pad; a large transport hive may grow a second, outer ring round the same spire.
 
 ## What a player sees
 
