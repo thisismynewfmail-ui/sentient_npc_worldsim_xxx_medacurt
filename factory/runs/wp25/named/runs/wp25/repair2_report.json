@@ -1,0 +1,51 @@
+{
+ "commits": [
+  "ce5b75e map.js: a stair's label keeps out of the deck's title and moves before it is dropped",
+  "474e44d decks.js: only a well whose top is at the surface is open to it",
+  "53ca950 conduits.js: the tube's own rings swallow the car; what grips the tube opens with it",
+  "e192bfe conduits.js: a collar holds the seam where a run passes from deck to deck",
+  "8150797 conduits.js: an unused name gone"
+ ],
+ "summary": "WP-25 repair 2 is finished on fp/wp25 (tip 8150797, base factory): all five findings of the re-verification were confirmed and fixed. The car no longer shows through the swell and no swell end stands out of the tube on 27 real plans. Five signed commits since 8b7ae75, the first made before the interruption; owncheck CLEAN; worktree clean; merges cleanly into factory 3756b6c and factory-next 90af7d5; nothing pushed.",
+ "acceptance": [
+  {
+   "name": "hrun light tests/test_hollow_decks.py at 8150797",
+   "result": "ALL OK (130942_8777); also ALL OK beside 14 busy loops (130544_7547)"
+  },
+  {
+   "name": "the same suite on the code before the repair (8b7ae75)",
+   "result": "20 FAILED (125938_4442)"
+  },
+  {
+   "name": "hrun browser tests/test_hollow_shaders.py, at e192bfe",
+   "result": "ALL OK in Chromium (130518_7309)"
+  },
+  {
+   "name": "hrun light at e192bfe: factory_client, standins, devices, ufo_client, biomech, panel_client, hud --no-browser, people --no-browser",
+   "result": "all rc 0"
+  },
+  {
+   "name": "merged with factory and with factory-next, at e192bfe: words, decks, factory_client, devices",
+   "result": "all rc 0 on both"
+  },
+  {
+   "name": "swallow on 27 real plans (repair2/allplans.py)",
+   "result": "goods trips 8,172 places, station pairs 25,463 places: car showing 0, rim points out 0, no error. The first plans ran before e192bfe, which only adds collars"
+  },
+  {
+   "name": "map and courtyard on 27 real plans (repair2/mapcourt.py)",
+   "result": "891 drawings: label overlaps 12 -> 0, unnamed stair runs 62-82 at scales 0.9-1.1 -> 0; surface cells seeing the column 127-179 a hive -> 0, the light-shaft's unchanged"
+  },
+  {
+   "name": "24 guards broken one at a time (repair2/mutate4.py)",
+   "result": "22 noticed, including all 8 the verifier named; the other 2 change nothing visible, because the wall widens by what the car needs"
+  },
+  {
+   "name": "owncheck.py --base factory",
+   "result": "CLEAN (8 files)"
+  }
+ ],
+ "deviations": "1) Beyond the findings: what grips the tube opens with the swell, a branch laid along another run ends where it meets it, and a missing collar on the seam between decks was added after the pictures showed a ragged step there. 2) The car's mesh is not drawn where a corner or a tube's end cannot hold it whole (about 6 % of places); the opaque tube hides it there. 3) The suite now takes about 10 s instead of 2-3 s. 4) The interrupted agent's scratch probes and pictures were lost with the machine, so I wrote new ones (runs/wp25/repair2/). The pictures show bare tubes without the rock.",
+ "blocked": "none",
+ "notes": "Each finding: (1) swell, bug: confirmed, fixed in 53ca950 - the tube's own rings along the bends, pushed out as far as the car needs, both ends inside the wall, the giving limited to 0.25 m a metre. (2) map title and dropped labels: confirmed, fixed in ce5b75e. (3) Vital Column open to the surface: confirmed, fixed in 474e44d. (4) leftovers and unnoticed guards: confirmed, fixed in 53ca950 with the missing cases added. (5) clock checks: confirmed, fixed in 53ca950 - least time over several runs. Known limit: on small hives neighbouring mains run so close to the Spine that the passing swell covers parts of their collars; that comes from the generator's routes, not this package. For the coordinator: factory-next holds this branch's preview at 8b7ae75 and needs these commits merged; the player.js pickDevice call (report.md section 5) still stands; doc_delta.md is updated. Details: report.md section 9."
+}
