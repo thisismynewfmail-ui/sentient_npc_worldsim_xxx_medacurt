@@ -31,3 +31,9 @@
 8. **A chore row that `needs` water** cannot be done when it is needed: the water line is what is dry, and `logistics._free` keeps the reserve. shelfward's "water" chore therefore has `needs` {} (the Drone gathers it).
 9. **panel**: ten slot cards say CRITICAL for a kind without `toll=` in its Controls whose PM.IN has a "temp": `c.v["temp"]` finds the kind's own reading (here the floor's 18 C) before her body's. Others whose panel_math inputs share a name with a reading of
    theirs (temp, hunger, thirst, energy) should give `toll={"temp": "vit.temp", ...}`. Found by looking at the panel sheet; no gate catches it.
+10. (settled here, for everyone) **Never `Object.create(dev.u)` for a part's own values**: V8 then keeps the device's shared record as a prototype, and the manager's `_updateDev` and `KindBatch.set` allocate 2 kB a frame for ALL devices.
+    The client gate shows it as "that scene, every kind in it: 2207 bytes a frame" while your own file reads 0. Write `{ uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: ..., ... }`.
+11. **tests/test_hollow_factory_client.py, two checks are red for every live kind with a pose or several places**: it imports `./hollow/poses.js`, which registers no kind's pose ("every holding kind's pose is in HOLD_KINDS": shelfward), and N-5b counts exactly 40 cases (v1's), 44 with one more kind.
+    Proposed: import `./hollow/poses_all.js`; expect `4 x the live holding kinds`. Proved: with just those two edits on a scratch copy the whole suite is green with shelfward live (logs/104019_12201).
+12. **tests/test_hollow_kind.py has no `--world` yet** (its own help names it; argparse refuses it): the real-session gate of shelfward has not run.
+13. **test_hollow_cantor2.py A12** reads 3.02 ms against 3.0 (2.89 on plain factory-next, same machine, minutes apart): on the line, a loaded machine. Not proven to be only load: one more live kind is one more kind to weigh.
