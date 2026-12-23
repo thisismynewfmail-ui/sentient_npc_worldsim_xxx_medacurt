@@ -3,6 +3,9 @@
 // tethers, effects) over a tiny world, people placed and posed the game's way (a held woman is a HumanModel in pose 'hold'
 // with her kind's hold.k from poses.js, at the kind's seat or carried slot frame, her device's per-slot extras composed
 // into her hold, entities.js's order: compose, place, the crowd's radius, light, pose), the panel from the server's own spec.
+// Every machine stands as a hive lays it out most often (its tile's g: tools/hollow_layouts.py), and with the device sheets
+// come the sheets layouts_<kind>.png: every layout there is, each in the place it has in a hive (hollow_layouts.mjs;
+// --layouts off: without them). --help prints this.
 //
 //   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|deck3|every|old|new|live|all>]
 //        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--port 8831] [--dry-run]
@@ -35,6 +38,7 @@
 //
 // The registry, the women, the Hollow's units, the kinds' rows and the panels come from the server's own code (Python,
 // run as PYTHONDONTWRITEBYTECODE=1 python3 -B).
+import { layoutPictures, layoutStage } from './hollow_layouts.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -49,6 +53,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
   if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
   return a;
 }, []));
+if (args.help) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/^(\/\/.*\n)+/)[0].replace(/^\/\/ ?/gm, '')); process.exit(0); }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
@@ -223,6 +228,7 @@ async function pageSetup({ data, opt }) {
   if (G.chores) { try { await import('/js/hollow/chores.js'); } catch (e) { G.chores = false; G.notes.push('chores.js failed to load: ' + e.message); } }
   icons.installIcons();
   setReg({ clothes: data.clothes || {}, items: data.items || {}, blocks: data.blocks });
+  (await import('/js/sprites.js')).initSprites({ blocks: data.blocks, items: data.items || {}, clothes: data.clothes || {} }, (await import('/js/textures.js')).buildBlockTextures(data.blocks, data.stations || []));
   const W = opt.w, Hh = opt.h, PW = 1280, PH = 860;
   const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 
@@ -310,6 +316,7 @@ async function pageSetup({ data, opt }) {
   // the anchor block's shape, roughly (the chunk mesher draws the real one)
   const anchorMesh = (kind, x, y, z) => {
     const name = 'hdev_' + kind, b = reg.blocks[idOf(name)], mat = blockMat(name), cx = x + 0.5, cz = z + 0.5;
+    if (b && b.bare && !(DV.kindDef(kind) || {}).stub) return;                    // (its model stands for it: world.js setBare)
     const shape = b ? b.shape : 'carpet';
     if (shape === 'carpet') boxAt(cx, y + 0.031, cz, 1, 0.0625, 1, mat);
     else if (shape === 'stool') { boxAt(cx, y + 0.56, cz, 0.62, 0.1, 0.62, mat); boxAt(cx, y + 0.26, cz, 0.12, 0.52, 0.12, mat); }
@@ -334,7 +341,13 @@ async function pageSetup({ data, opt }) {
   const hangs = (K) => K.low < 0 && (!K.pick || !K.pick.length || Math.max(...K.pick.map((b) => b[4])) <= 0.5);
   // how far the device reaches from its anchor's middle across the floor (its pick boxes; 0.8 m without any)
   const reach = (K) => (K.pick && K.pick.length ? Math.max(...K.pick.map((b) => Math.max(Math.abs(b[0]), Math.abs(b[3]), Math.abs(b[2]), Math.abs(b[5])))) : 0.8);
+  // where its places are: the layout a hive gives it most often, at facing 0 (tools/hollow_layouts.py; the sheet layouts_<kind>
+  // shows them all, each in its place)
+  const layOf = (kind) => (data.layouts || []).find((L) => L.kind === kind && L.i === 0) || null;
+  const wide = (kind) => { const L = layOf(kind), g = L && L.tile && L.tile.g; return Math.min(24, Math.max(6, ...(L && g ? [...L.parts, L.stand || [0, 0, 0], ...(g.sc || [])] : []).map((c) => Math.max(Math.abs(c[0]), Math.abs(c[2])) + 3))); };
   const tileOf = (kind, i, occupied, st, extra = {}) => {
+    const g0 = (layOf(kind) || {}).tile;
+    if (g0 && g0.g && !extra.g) extra = Object.assign({ g: JSON.parse(JSON.stringify(g0.g)) }, extra);
     const M = DV.kindMeta(kind), nS = Math.min(16, Math.max(M.seats.length, (data.kinds[kind] || {}).slots || 0));
     const nOcc = occupied ? Math.min(nS, Math.max(0, M.demo.occ === undefined ? nS : M.demo.occ)) : 0;
     const occ = [], lk = [];
@@ -343,12 +356,14 @@ async function pageSetup({ data, opt }) {
   };
   const placeDevice = (kind, i, x, z, occupied, extra) => {
     const M = DV.kindMeta(kind), y = anchorY(M);
-    podium(x, z);
+    podium(x, z, wide(kind));
     if (hangs(M)) { put(x, y + 1, z, 'hollow_flesh'); boxAt(x + 0.5, y + 1.5, z + 0.5, 7, 1, 7, wallMat); }
     if (kind === 'organ') boxAt(x + 0.5, y + 5, z + 1.6, 3, 10, 0.4, wallMat);      // (an alcove kind: its wall behind it)
     const t = tileOf(kind, i, occupied, JSON.parse(JSON.stringify(M.demo.st || {})), extra);
     put(x, y, z, 'hdev_' + kind, 0, t);
     anchorMesh(kind, x, y, z);
+    // the layout's further blocks: their models draw them, a placeholder has none that would
+    if (t.g) for (const [dx, dy, dz, name, meta] of layOf(kind).parts) if (dx || dy || dz) { put(x + dx, y + dy, z + dz, name, meta, { type: 'hpart', dev: t.dev }); if (M.stub) boxAt(x + dx + 0.5, y + dy + 0.31, z + dz + 0.5, 0.62, 0.62, 0.62, blockMat(name)); }
     return { x, y, z, tile: t };
   };
   KINDS.forEach((kind, i) => {
@@ -611,7 +626,8 @@ async function pageSetup({ data, opt }) {
     if (dev.u && typeof dev.u.uGlowI === 'object' && dev.u.uGlowI && typeof dev.u.uGlowI.value === 'number') out.push([dev.u.uGlowI, 'value']);
     return out;
   };
-  const midOf = (p, up) => [p.x + 0.5, p.y + up, p.z + 0.5];
+  // (the middle of the machine where its layout has it: the anchor cell's, for one place)
+  const midOf = (p, up) => { const d = D.devAt(p.x, p.y, p.z); return d ? [d.ox, d.oy + up, d.oz] : [p.x + 0.5, p.y + up, p.z + 0.5]; };
 
   // ---------------------------------------------------------------------------------------------- one kind's sheet
   G.sheet = async (kind) => {
@@ -622,7 +638,7 @@ async function pageSetup({ data, opt }) {
     const cells = [];
     const add = (c, label, bad) => { cells.push({ c, label, bad }); info.cells.push({ label, bad: !!bad }); };
     const dev0 = () => devAt(ao);
-    const det = [so.x + 0.5 + dt[0], so.y + dt[1], so.z + 0.5 + dt[2]];
+    const det = midOf(so, dt[1]).map((v, i) => v + (i === 1 ? 0 : dt[i]));
     const errs0 = D._errs.size;
     // 1-3 occupied: day, night, another side at night
     setLight(false); step(30);
@@ -1071,6 +1087,7 @@ async function main() {
   const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
   const t0 = Date.now();
   const data = serverData(KINDS_ARG.split(',').some((w) => ['all', 'old', 'new', 'live', 'deck1', 'deck2', 'deck3', 'every'].includes(w)) ? 'all' : JSON.stringify(KINDS_ARG.split(',')));
+  try { const L = layoutStage(Object.keys(data.kinds).filter((k) => k in data.panels), 0); data.layouts = L.layouts.filter((x) => x.i === 0); data.stations = L.stations; } catch (e) { data.notes.push('the hive\'s layouts failed: ' + e.message); }
   const srv = await serve();
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
@@ -1124,6 +1141,13 @@ async function main() {
     }
   }
   const sum = await page.evaluate(() => window.__G.summary());
+  // every layout a hive gives these kinds, each where it stands there (hollow_layouts.mjs)
+  if (args.layouts !== 'off' && wantSheet('device') && setup.kinds.length) {
+    const r = await layoutPictures({ browser, kinds: setup.kinds, out, size: [CW, CH], say: (l) => console.log(l) });
+    report.places = r.rows;
+    errors.push(...r.errors); sum.shaderErrors.push(...r.shaderErrors);
+    for (const f of r.files) console.log(path.join(out, f));
+  }
   await browser.close();
   srv.close();
   // ---- the gates per kind (CLIENT 10.5's automatic ones), the exit code

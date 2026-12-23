@@ -3,6 +3,8 @@
 // true form by day and by night, a Stalker cloaking, a Mask's eyes by night (the glint) and by day (nothing), the gear
 // (the Thrall Crown, the band, the throat clamp), a captive in every hold pose poses.js knows, the crowd's stand-in
 // figure beside the live model it stands in for, and every chore style on the Hollow's working castes.
+// --layouts consoler[,yoke]: instead of all that, whoever these kinds hold in every layout a hive gives them, each where it
+// stands there: hollow_layouts_<kind>.png (hollow_layouts.mjs).
 //
 //   node tools/hollow_people_gallery.mjs [<out dir> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
 //        standins,chores] [--kinds <key>[,<key>]] [--zoom 1] [--dry-run]
@@ -31,6 +33,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
+import { layoutPictures } from './hollow_layouts.mjs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -507,6 +510,15 @@ async function main() {
   const srv = await serve();
   const base = `http://127.0.0.1:${srv.address().port}`;
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // --layouts <kinds>: these sheets alone
+  if (typeof flags.layouts === 'string') {
+    const r = await layoutPictures({ browser, kinds: flags.layouts.split(','), out: OUT, views: ['her', 'eye'], prefix: 'hollow_layouts_', say: (l) => console.log(l) });
+    await browser.close(); srv.close();
+    for (const f of r.files) console.log(path.join(OUT, f));
+    const bad = [...new Set([...r.errors, ...r.shaderErrors, ...(r.files.length ? [] : ['no sheet was made'])])];
+    console.log(bad.length ? 'errors:\n  ' + bad.slice(0, 30).join('\n  ') : 'browser console clean');
+    process.exit(bad.length ? 2 : 0);
+  }
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
