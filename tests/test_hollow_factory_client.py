@@ -497,7 +497,8 @@ if (MODE !== 'people') out.steady = G(() => {
   // above, less the scene with all of them still (that rest is the renderer's own: `heapBase`)
   const heapOf = (k) => {
     for (const q of ALL) kindDef(q).frame = q === k ? frame0[q] : still;
-    for (let i = 0; i < 90; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+    // (one kind alone: the engine compiles the scene anew once its frame() is put still - judged too early, the base is hundreds of bytes and hides the kind's own)
+    for (let i = 0; i < (ONLY ? 900 : 90); i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
     const w1 = [];
     for (let r = 0; r < 5; r++) { fr = 0; measure(true, w1); }
     const ok = w1.filter((x) => x !== null).sort((p, q) => p - q);
