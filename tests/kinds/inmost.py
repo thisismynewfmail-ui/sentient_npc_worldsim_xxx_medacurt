@@ -7,8 +7,10 @@ from sentient.hollow import cantor as CANTOR
 from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
+from sentient.hollow.klines.inmost import LINES
 
 REACH = {
+    "phrase": lambda bed, her, t: bed.act("speak", 0, "breathe") if t < 1 else None,
     "alarm": lambda bed, her, t: bed.hive.update(alarm=0.0 if t < 2 else 0.8),
     "handover": lambda bed, her, t: her.ah.update(came="handover") if t < 1 else None,
     "hold": lambda bed, her, t: (bed.hive.update(alarm=0.6), her.set(fear=0.1, anger=0.7, defiance=0.8)),
@@ -141,6 +143,16 @@ def checks(ctx):
     AMB.update(bed.H, bed.hive, bed.now)
     ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [2, 2, 2], "and every deck hears it, calm (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
     ctx.check(abs(bed.tile()["st"]["bpm"] - her.body.hr) <= 8, "the tile's beat is her own (%d against %.0f)" % (bed.tile()["st"]["bpm"], her.body.hr))
+
+    # ---- the player's words reach her, and she answers them with the kind's own lines
+    bed = ctx.bed()
+    her = bed.put("rested")
+    bed.run(3)
+    n0 = len(her.said)
+    ctx.check(bool(bed.act("speak", 0, "breathe")), "a visitor may speak to her")
+    bed.run(3)
+    own = [t for pair in LINES["inmost.phrase"] for t in pair]
+    ctx.check([t for t in her.said[n0:] if t in own], "and she answers in her own words (%s)" % (her.said[n0:],))
 
     # ---- the browser's model: her couch where the server lays her, nothing of the refused images
     src = ctx.js("kind") + ctx.js("pose")
