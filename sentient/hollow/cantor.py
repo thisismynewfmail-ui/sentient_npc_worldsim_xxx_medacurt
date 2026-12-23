@@ -1005,6 +1005,9 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
          if world else None, "ah": ah, "ledger": (hive.get("ledger") or {}).get(nid),
          "notes": (hive.get("notes") or {}).get(nid), "skills": (n.d.get("skills") if world else sm.get("skills")),
          "town": tk.get("town") or sm.get("town"), "world": world,
+         # (what the hive has had from her - read, heard out: the index's mirror, and her own record while she is in the
+         # world; the rows' idx.* and taken.* rules, as _next_stop gives them)
+         "idx": tk, "taken": (n.d.get("taken") if world else None) or None,
          "held_h": max(0.0, (now - taken_t) / GAME_HOUR), "moved_t": mv_t,      # (the Cantor's own moves only)
          "ties": ((sm.get("soc") or {}).get("ties") if isinstance(sm.get("soc"), dict) else None),
          "kin": [k for k in (sm.get("kin_held") or ()) if isinstance(k, str)]}
