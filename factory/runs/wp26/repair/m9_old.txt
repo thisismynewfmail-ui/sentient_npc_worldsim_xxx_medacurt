@@ -1,0 +1,1 @@
+  if (style !== o.res || ax !== o.at[0] || ay !== o.at[1] || az !== o.at[2]) {

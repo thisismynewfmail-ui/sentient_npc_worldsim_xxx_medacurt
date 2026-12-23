@@ -1,0 +1,1 @@
+      const bpm = Number.isFinite(+hs.bpm)

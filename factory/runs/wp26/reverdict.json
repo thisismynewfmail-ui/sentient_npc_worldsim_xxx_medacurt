@@ -1,0 +1,122 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "First verdict's finding 1 is closed only for the pose a chore settles into. As a reaching chore begins, the hand and the tool still pass through the held woman: every arm joint is eased on its own (person.js:1385, k = 1 - exp(-12 dt)), so a hand hanging at the hip is flung out in an arc, past its point and through her trunk, before it comes back to the point. The new suite section skips exactly those frames without saying so (tests/test_hollow_chores.py:712 'if (i < 20) continue;') while its check says 'ever'. At a device the hub knows, a rowless chore is watched, so little shows today; but every service row the device waves are about to write uses this path.",
+   "evidence": "Every frame counted from the first, each case from a standing unit (wp26-rv2/probes r4, r5, r8, r14, r15). (a) guide to a point 6 cm outside her shoulder or forearm, the one use of a hand on her the Dec 19 rule allows (Keeper and Drone, 0.6-1.1 m from her, 1,236 cases): the hand crosses in front of her trunk in 351, is within 0.15 m of her hips-chest line in 267, nearest 0.005 m at her hips, while the settled hand is 0.24 m away. With only units on the point's own side that do reach it (506): 64 cross, 57 within 0.15 m, a Drone's hand 0.011 m from the line just under her chest, settled 0.50 m. (b) CLIENT 7.3's own row, vigil stalk (reach_up at [0, 2.2, -0.45], wand, glass at z -0.65), 360 cases: the wand goes 0.28-0.83 m through the glass in every case, to 0.059 m from her chest-neck line, within 0.15 m in 44. (c) No device record (person.js's anchor fallback), units as the server faces them, 27,830 cases: 57 within 0.15 m (55 cut, 2 inspect at the dynamo: 0.113 and 0.144 m), 459 within 0.3 m, a hook's tip 0.022 m; settled 0.254 m. (d) Any reach_up with the hook, nine castes: the tip 0.21-0.73 m past the point for up to 6 frames at 30 a second. The suite's section K without the 20-frame skip is red twice; from a standing unit 0.460 m over the device's footprint and 0.092 / 0.080 m from her body. Picture: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2/sheets/rv2_swing.png (rows 2 and 3).",
+   "fix": "chores.js / person.js: move the hand's target, not only the joints. When a chore begins, or its point or tool changes, take the hand from where it hangs up close to the unit's own body to the point's height, then straight out along the line to the point, never more than 0.1 m past it with the tool's tip counted; the arm's joints follow that path as solved instead of being eased again. The same way back at the end while a tool is still held. A guide's point that lies beyond her middle from where the unit stands is watched. Test: remove the 20-frame skip, begin every case from a standing unit, add named rows (guide to her shoulder and forearm from all round at 0.6-1.1 m, reach_up with a wand over a glass) and count every frame."
+  },
+  {
+   "kind": "bug",
+   "problem": "First verdict's finding 2 is half done. Nothing is built per cycle any more, but a tool's light still goes out in one frame when a chore ends or the tool changes. setTool (person.js:765) takes the old tool off the hand at once, light and all. CLIENT 0.2 #2 allows 0.2 a frame and the fix asked for was 'fade a tool's glow in and out'. person.js's own comment ('its body stays in the hand until the light is out'), the repair report and the doc delta ('eased in and out') say what the code does not do; the suite checks only the steady lifting cycle.",
+   "evidence": "Probe r6, the drawn light's largest change in one frame, at 30 and at 60 frames a second: wand at the chore's end -0.90; crate carried and then walking on without it -0.90; wand to scraper and canister to wand -0.75 / -0.825; crate at the end of a lift -0.45; steady cycle 0.15 (good). Picture: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2/sheets/rv2_swing.png row 4 (the wand there in one frame, gone in the next, the arm still raised).",
+   "fix": "Keep the outgoing tool in the hand until _propShow has brought its light to 0, then take it off or put the next one in - for all four ways out: tool to none, tool to tool, tool to item, crate to walking. Add a check for each."
+  },
+  {
+   "kind": "bug",
+   "problem": "New with the repair: a unit that only watches shows the two-handed crate all the time in one lowered hand, through its own thigh, and shows things it never picked up. chorePose picks the prop (chores.js:452) before the fallback or the far rule turns the style into 'watch' (:476, :521), and 'watch' leaves H.show true. It happens wherever a goods chore is at a device with no row for it, and whenever a row's point is out of reach (a unit not yet at its place).",
+   "evidence": "Probe r6 on the head: goods watched, crate shown 100 % of the time; 35 of 41 points along the Drone's right thigh lie inside the box (Keeper and Wright 28-29 points, thigh and trunk together); the left hand is 0.35-0.44 m from it. collect out of reach shows a haem_flask nobody lifted. The same probe on the builder's head 6c686ba: the crate always in both hands (left hand 0.09-0.18 m from it), nothing cut. Picture: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2/sheets/rv2_watchprops_head.png, 7 of 12 cells.",
+   "fix": "When the style becomes 'watch', show no lifted, poured or two-handed prop (or hold the crate before the chest in both hands); one-hand tools may stay, lowered. Check: no thigh or trunk line inside the crate, the left hand on it."
+  },
+  {
+   "kind": "bug",
+   "problem": "New with the repair: test_hollow_chores.py goes red as soon as a holding kind gets its service table, which is what the Dec 19 decision asks of every one of them (D1-D6 and the 14 v1 kinds). Section K demands Bd['named'] == 0 (line 1110) and judges named rows by the rule for unnamed points (footprint, 0.3 m from her, 'a guiding job at a device with no row'). The device packages may edit only their own kind's files, not this suite, so wave 1 (inmost and galvanic restart, stepmill unjam, any inspect) turns it red at the merge gate.",
+   "evidence": "Scratch copies of the head. KIND.frame.service = { restart: ['tap', [0.7, 1.1, -0.75]], _: ['read', [0.7, 1.3, -0.75]] }, points on the machine's outer side: rc=1, 3 checks red (54 named; footprint 0.086 m; 'never a hand to her' for a read). The same with put/take guiding to a point outside her shoulder and a safe _: ['watch', ...]: rc=1, 5 checks red (also her own shoulder's row, 0.293 m against 0.3 m, and section E, the builder's, which wants a watch row to 'reach' although CLIENT 7.3 has such a row: lexicon listen). Outputs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2/svc_frame.txt and svc_frame_guide.txt; runs/d1-inmost/allow.txt lists no shared test.",
+   "fix": "Judge each case by what its target is. Unnamed: as now. Named: the hand or tip goes to the row's point, stays out of her trunk on the whole way (finding 1's test), and a guide's point lies outside her. Drop the count of rows; leave watch out of section E's reach. Prove it with a kind that has a table, registered in the suite as section F does. This has to be in factory-next before wave 1's merge gate."
+  },
+  {
+   "kind": "minor",
+   "problem": "First verdict's finding 5 is closed for points ahead, above and below, but a named point behind the unit, or far to its side, is still worked in the air. chores.js:460 clamps the point (forward to 0.12-3 m, side to 1.5 m) before the far rule looks at it, and chore.reach then reports the hand as arrived. It can happen: the server turns a unit to its device's middle and long devices have rows metres from it (galvanic restart [8.6, 1.1, -0.55], shelfward spouts [9.7, 0.2, 0.2]).",
+   "evidence": "Probe r10, nine castes x 15 reaching styles with named points. Behind by 0.6, 1.5 and 3 m: 135 of 135 worked at the unit's own belly, the hand 0.62-3.32 m from the point while chore.reach says 0.01 or less. To the side by 1.6, 3 and 8.6 m (0.8 m ahead): probe and scrape worked (9 of 135), the hand 0.81-7.86 m away; level with or a little behind the unit at 4-6 m to the side: 14 of 135, 3.1-5.3 m away. Ahead 3.5 and 12 m: 0 worked (good).",
+   "fix": "Judge the far rule on the point as given, before the clamp; a point not ahead, or beyond the arm to the side, is watched. Add both to section L."
+  },
+  {
+   "kind": "minor",
+   "problem": "First verdict's finding 6: there are never two beats now, but the hand-over leaves a silent ring. fx.js (:679, :692) yields all or nothing the moment the device manager sounds the kind, and the manager's loudness starts from 0 at the kind's own radius (sound.r, or 18). With CLIENT 8.5's radii (inmost none, lung 18) the beat fades out and comes back on the way in, against CLIENT 8.4 'grows toward the centre'. The doc delta tells D1 only to declare sound.landmark, not with which radius.",
+   "evidence": "Probe r9: the real DeviceVisuals, HollowFx and Audio on a stand-in sound card, a listener walking in at 6 m/s. r 18: Heart 0.687 at 21.3 m, 0 at 19.5-18.5 m, 0.111 at 15.5 m; Lung 0.346 at 18.5 m, 0.067 at 16.5 m. r 26: Heart 0.634 at 26.6 m, 0.046 at 24.5 m. r 90 and 60: smooth, one owner, one graph.",
+   "fix": "While the manager sounds it, fx.js plays the remainder (its landmark gain less the manager's) or cross-fades; or the doc delta and the hand-off to D1 say that a landmark kind declares r 90 (Heart) and 60 (Lung). Test: never quieter while walking in."
+  },
+  {
+   "kind": "minor",
+   "problem": "The cause of the first verdict's finding 4 is still there in a state nobody measured: on the NPC Display Stand a woman hangs in the field with nothing under her, yet person.js:1421 puts the skirt's floor under her soles, so a long hem is lifted and bent back along a plane that is not there.",
+   "evidence": "Probes r1 and r13, head against base, long skirt and gown, 1.50-1.85 m: hem lifted 2 cm at a hip setting of 15 (the Rest preset), 3 at 20, 7 at 30, 14 at 45 (the slider's end), the back hem flaring as much. She stays covered. Pictures: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2/sheets/rv2_display_head.png beside rv2_display_base.png (hip 45).",
+   "fix": "No floor while s.disp is set (add '|| !!s.disp' to 'turned'), and a display-stand case in the hem check."
+  },
+  {
+   "kind": "minor",
+   "problem": "The suite claims two things it does not check, fails by chance about once in a hundred runs, and will grow with every kind. Not checked: that a model disposed frees the tools it had put down (line 989 says so) and that setHeld frees an item's material. By chance: section K's footprint check allows 0.05 m and Math.random is not seeded, so where a unit's cycle starts differs from run to run. Growth: section K works every seat of every built kind. Some sentences of doc_delta.md are not true until findings 1, 2 and 5 are done.",
+   "evidence": "Mutation m12 (tools not freed in build() and dispose()): 71 ok, 0 red. Section K on the unchanged head with 120 seeds: 34 above 0.04 m, one red (seed 73: maw, collect, 1.3 m, 0.051 m); also red once in a mutation run that cannot move a hand. 12 seats today, 94 more slots in the 33 new kinds; section K is already a third of the suite's time. Doc delta: 'its glowing part eased in and out (at most 0.2 a frame)', 'a lifted thing is in the hand only from the grasp to the setting down', 'A named point out of reach ... is watched', the testing row's 'no hand nor tool tip within 0.3 m of her body'.",
+   "fix": "Seed Math.random in the suite and begin every case from a standing unit; dispose a model that has put tools down; count an item's material; sample the seats of the big kinds; bring the doc delta's sentences in line with the code."
+  }
+ ],
+ "checked_ok": [
+  "Finding 3 closed: a handover idles at 40 bpm, an eased Lung breathes x1.3 slower (CLIENT 6.20, 6.12); both mutations red again",
+  "Finding 4 closed for the cradle: 0.341 / 0.424 m, as on the base; nothing else moved against the builder's head",
+  "Finding 7 corrected in report.md and doc_delta.md (f.tend is one unit: f.tend.model.chore)",
+  "Finding 1, settled poses and the hub's fallback: 135 of 135 of the first verifier's cases watched, nearest 0.456 m; guiding jobs without a row always watched",
+  "Finding 2, construction: 0 objects, materials or geometries in 20 s of lifting; tools made once a model",
+  "Finding 5, points ahead, above and below: watched upright, no bow; 63,450 cases without a flicker at the edge",
+  "Finding 6: never two beats or two breaths, one graph, with the real device manager",
+  "All 13 commits signed, attribution lines right (older wording, allowed), owncheck clean (the 6 files of the list only), no .pyc",
+  "Merges cleanly with factory and with fp/wp14r3, wp16, wp21a, wp22, wp24, wp25, wp27 and v1img; factory-next carries the six files byte for byte",
+  "Content: every added line, commit message, report, doc delta and marker diff scanned and read: clean; every sheet read: women dressed, adult, neutral; no model name outside the attribution line",
+  "No test made weaker by the repair beyond what the findings say (changed and removed lines read one by one)",
+  "The repairer's mutations on the head: 12 red again, one equivalent as reported, one whose text a later repair commit replaced; mine for the guide rule, hysteresis, row mark, glow step, far rule and ease: red",
+  "index_row_marker.diff applies to fp/wp26, factory and factory-next; the suite passes with it",
+  "Doc delta: all 18 anchors found once at the base, on factory and on factory-next",
+  "Declined or changed points are sound: index.js not edited (WP-19's file, routed); a rowless point watched when no near face is given (safer than asked); fx.js reads the manager's list with a tripwire in the suite",
+  "Cost of a chore against a plain working unit 1.67 (1.97 in the first verdict)"
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_chores.py (light, 3 runs)",
+   "result": "rc=0 each, 71 ok, 0 FAIL"
+  },
+  {
+   "name": "tests/test_hollow_ufo_client.py (light)",
+   "result": "rc=0, 61 ok"
+  },
+  {
+   "name": "tests/test_hollow_people.py with its browser half (browser) and --no-browser (light)",
+   "result": "rc=0, 122 ok; rc=0, 120 ok"
+  },
+  {
+   "name": "tests/test_hollow_factory_client.py",
+   "result": "light lane under load: rc=1, the 0.05 ms timing check; rerun once in the timed lane: rc=0, 59 ok"
+  },
+  {
+   "name": "standins, devices, biomech, client_state, words, motion_client, labels, panel_client, hud --no-browser (light)",
+   "result": "rc=0: 69, 57, 41, 15, 19, 27, 17, 122, 29 ok"
+  },
+  {
+   "name": "tests/test_placement.py (light)",
+   "result": "rc=0, 53 ok"
+  },
+  {
+   "name": "tests/test_culture_clothing.py (heavy)",
+   "result": "rc=0, 67 ok, 983 s"
+  },
+  {
+   "name": "preview merge factory-next 4bf2378: test_hollow_chores.py, test_hollow_ufo_client.py (light)",
+   "result": "rc=0, 71 ok; rc=0, 61 ok"
+  },
+  {
+   "name": "test_hollow_chores.py with index_row_marker.diff applied (scratch copy)",
+   "result": "rc=0, 71 ok"
+  },
+  {
+   "name": "section K without its 20-frame skip; the same with every case from a standing unit (scratch copies)",
+   "result": "2 red; 2 red (finding 1)"
+  },
+  {
+   "name": "test_hollow_chores.py with a service table on the frame, two versions (scratch copies)",
+   "result": "rc=1, 3 red; rc=1, 5 red (finding 4)"
+  },
+  {
+   "name": "section K alone, 120 seeds of Math.random on the unchanged head",
+   "result": "119 green, 1 red (seed 73, 0.051 m; finding 8)"
+  }
+ ],
+ "notes": "Four of the first verdict's seven findings are closed only in part (1, 2, 5, 6) and the repair brought two faults of its own (findings 3 and 4 here). The next repair belongs on fp/wp26 (head 98707d5) and is then merged into factory-next again, where every device branch already has these files; finding 4 must be there before wave 1's merge gate. For the coordinator: (1) nobody owns the index.js marker (runs/wp26/index_row_marker.diff) nor the service rows of the 14 v1 kinds (WP-21b's list has no browser file, the brief of clip names no rows); until both are taken every v1 chore stays watched. (2) Tell the device packages now: a guide's point lies outside her shoulder or forearm on the unit's own side, and the unit stands 1.1 m or more from her; at 0.9 m a leaning Keeper's head goes into hers (8 of 27 points of its head), at 1.0 m a corner of it. Worth keeping off in the same pass as finding 1. Small things that need no change: the solver's cold start loses 7 and gains 6 of 2,376 named points at the edge of the reach, as the builder's code does; a unit watching from 0.45-0.8 m may hang its lowered wand 0.05-0.07 m from her axis; the comment 'where a woman held in a v1 kind sits' is not true of the dynamo's outer seats; the Lung's default period is 9 s where CLIENT says 10; the glow ring at a tended point (CLIENT 7.1) is still nobody's; thorn refill (2.4 m) and ganglion ground (2.6 m) are above a Wright's reach. Known reds elsewhere are not this package's (aliens seeds 777 and 4242, captive_mind's 30 s mode check, plan_msg sec_place, display_stand under load, capsule_place). Nothing in the repository was changed. Full text: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/reverdict.md; probes /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26-rv2/probes; outputs and pictures /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-rv2."
+}

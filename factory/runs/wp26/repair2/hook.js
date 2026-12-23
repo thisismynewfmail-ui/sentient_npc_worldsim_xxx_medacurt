@@ -1,0 +1,4 @@
+for (const clk of [0,1,2,3]) { nth=clk; const m=begin('drone'); const B=m.B,S=m.s, shoulder=(B.legLen+B.torsoH-1.5)*S, arm=(B.upperArm+B.lowerArm-2.8)*S; const pt=[0.35,shoulder+0.75*arm+0.22,0.05];
+ const T={style:'reach_up',fwd:pt[0],up:pt[1],side:pt[2],prop:'hook',row:true}; let w=[],l='';
+ for (let i=0;i<110;i++){ m.update(1/30,{anim:'work',tend:{k:'x',j:null,at:[0,0,0]},tendT:T,yaw:0,speed:0},{worldPos:V()}); const o=m._co; const line=[i,'t',m.t.toFixed(2),m.toolKey,'reach',o.reach.toFixed(2),'high',o.high,o.hR[16],'regrip',o.regrip,'X',o.hR[2].toFixed(2),o.hL[2].toFixed(2),'U',o.hR[0].toFixed(2),o.hL[0].toFixed(2),'on',o.on,'q',['shRX','shRY','shRZ','elR','shLX','shLY','shLZ','elL','lean','chestY'].map(k=>m.cur[k].toFixed(2)).join(' ')].join(' '); if (o.reach>0.1&&i>45&&w.length<3||i===100) w.push(line);}
+ console.log('clk',clk,'pt',pt.map(x=>x.toFixed(2)).join(' ')); w.forEach(x=>console.log(x)); m.dispose(); }

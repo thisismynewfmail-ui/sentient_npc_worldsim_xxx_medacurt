@@ -1,0 +1,1 @@
+ * (us.ease ? EASE_K : 1);

@@ -1,0 +1,2311 @@
+diff --git a/tests/test_hollow_chores.py b/tests/test_hollow_chores.py
+index 637c4d6e..b62cabcb 100644
+--- a/tests/test_hollow_chores.py
++++ b/tests/test_hollow_chores.py
+@@ -4,34 +4,45 @@ person.js, hollow/index.js, hollow/fx.js, audio.js, hollow/poses.js) with a stan
+ 
+   * chores.js: the 17 styles of CLIENT 7.2, each with its cycle; integration 2.4's canonical jobs (ECONOMY 6.3's chores,
+     N-10's actions, the v1 jobs, the logistics' collect, haul and sort) each with a style of CHORE_STYLES; a row's 'tend'
+-    (or no style, or junk) means the job's own style, an unknown job today's work; it imports nothing; chorePose makes
+-    no typed array and next to nothing on the heap a call (CLIENT 0.2 #3);
+-  * every style, for every caste (the Cantor tall and upright, the Drone squat and hunched): finite for 3 s at 30 fps;
+-    the reaching styles bring the hand (or its tool's tip) within 0.35 m of the service point - both hands for the
+-    two-handed ones, once a cycle for the cyclic ones (a lever's pull, a crank's turn, a stroke, a lift) - with the
+-    caste's hunch added after as person.js does; the legs together (no sideways swing, both legs alike) unless it walks;
+-    its prop in the right hand (a tool of the hive's on the grip, an item as setHeld has it; a lifted thing only from the
+-    grasp to the setting down); its chore published (this.chore: the style, the cycle advancing at its rate);
+-  * every service row of every registered kind (KIND.service): a style of CHORE_STYLES, a point, a prop; worked by the
+-    right caste in front of it, finite and reaching;
++    (or no style, or junk) means the job's own style, an unknown job today's work; it imports nothing; chorePose and
++    choreArms make no typed array and next to nothing on the heap a call (CLIENT 0.2 #3);
++  * every style, for every caste (the Cantor tall and upright, the Drone squat and hunched), from standing, every frame
++    from the chore's first to the hands' last: finite; the hands at the work soon, home again soon, and no hand nor tool's
++    tip ever more than 0.1 m past the point, going out, working or coming back; the reaching styles bring the hand (or its
++    tool's tip) within 0.35 m of the service point - both hands for the two-handed ones, once a cycle for the cyclic ones
++    (a lever's pull, a crank's turn, a stroke, a lift) - with the caste's hunch added after as person.js does; the legs
++    together (no sideways swing, both legs alike) unless it walks; its chore published (this.chore: the style, the cycle
++    waiting for the hands, then advancing at its rate);
++  * its prop in the right hand (a tool of the hive's on the grip, an item as setHeld has it; a lifted thing only from the
++    grasp to the setting down): it leaves the hand, and another comes into it, only at the unit's side and only dark - a
++    tool's light changes by at most 0.2 a frame whichever way it goes; a crate in both hands, clear of the unit's own
++    legs and trunk; a unit that only watches holds nothing that is lifted, poured or takes both hands; a model disposed
++    frees the materials of the tools it had put down, an item let go frees its own;
++  * every service row of every registered kind (KIND.service): a style of CHORE_STYLES, a point, a prop; worked in front
++    of it, finite and reaching (a row that watches, or carries, watches or carries);
+   * junk targets, styles and jobs never throw and stay finite; unknown jobs fall back - the hub's serviceTarget
+     (index.js) takes the kind's row, else its service._, else the device's middle; a chore whose device no record knows
+     (a gullet, a vault) works in front of its anchor cell's near face;
+-  * where a hand goes (decisions.md, Dec 19): a point no service row names is never reached for - a guiding job watches,
+-    the hub's fallback (the device's middle, no near face given) is watched, a point whose near face is given is worked
+-    at arm's length in front of it; every kind that holds someone, all round it: no hand nor tool tip within 0.3 m of
+-    her body, none over the device's footprint;
++  * where a hand goes (decisions.md, Dec 19), every kind that holds someone, all round it, every frame: a point no service
++    row names is never reached for - a guiding job watches, the hub's fallback (the device's middle, no near face given) is
++    watched, a point whose near face is given is worked at arm's length in front of it: no hand nor tool tip within 0.3 m
++    of her body, none over the device's footprint; a point a row names (the kinds' own tables, and one put on a kind here)
++    is worked at that point or watched, never through her (0.15 m), a guiding hand's place outside her;
++  * how it gets there: up or down close to the unit's own body, then straight out - a guiding hand to a standing woman's
++    shoulder and forearm from all round her at 0.6-1.1 m, a wand, a scraper and a bare hand at a glass about her: never
++    before her trunk, never within 0.15 m of her, the unit's head clear of hers, nothing more than 0.1 m past its point;
++    a point out of reach, behind the unit or far aside is watched;
+   * the called walk (audit 2 #5, CLIENT 4.6): shorter steps (x 0.7), the arms close to the sides and barely swinging,
+     the head bowed, the lids at 0.6; standing called, no fidget; a walk without the call unchanged;
+   * the long skirt (WP-19's measure, person.js's fix): on every seat of SEATS and standing, a long skirt's and a gown's
+-    lowest point never below her soles' plane (0.5 cm) nor the floor;
++    lowest point never below her soles' plane (0.5 cm) nor the floor; floating in a Display Stand's field it hangs free;
+   * the landmarks (CLIENT 8.4, 11.1 #12): the Heart's beat and the Lung's breath of the nearest of several, at most two
+-    graphs beside the devices' nearest three, louder nearer, halved a deck boundary, silent when the Heart stops or the
+-    breath is held; walking away frees every node; dispose too;
++    graphs beside the devices' nearest three, louder nearer - under a kind that sounds its own ring too - halved a deck
++    boundary, silent when the Heart stops or the breath is held; walking away frees every node; dispose too;
+   * the effects (11.1 #12): every hollow_* of CLIENT 8.2 and junk variants run without an error with and without a sound
+     card (the full table, with the rings' light rule, is test_hollow_ufo_client.py's).
+ 
+-    python tests/test_hollow_chores.py
++    python tests/test_hollow_chores.py [--only boundary,way]     (only these sections, by their names in RUN_JS: while a kind is being made)
+ """
+ import json
+ import os
+@@ -68,6 +79,8 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width
+ globalThis.document = { createElement: () => new Canvas() };
+ globalThis.window = { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} };
+ globalThis.Image = class { constructor() { this.complete = true; this.width = 16; this.height = 16; } };
++// nothing by chance: person.js draws a clock, a blink, a fidget from Math.random - here from one seed, the same in every run
++{ let r = 20261223; Math.random = () => (r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff) / 0x80000000; }
+ // counting typed arrays (from here on)
+ const TA = { n: 0 };
+ for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array']) {
+@@ -94,7 +107,7 @@ const { setReg } = await import('./js/reg.js');
+ setReg({ clothes: IN.clothes, items: {} });
+ const out = {};
+ const MS = out._ms = {};
+-const G = (name, fn) => { const t0 = Date.now(); try { out[name] = fn(); } catch (e) { out[name] = { err: String(e && e.stack || e).slice(0, 2000) }; } MS[name] = Date.now() - t0; };
++const G = (name, fn) => { if (IN.only && !IN.only.includes(name)) return; const t0 = Date.now(); try { out[name] = fn(); } catch (e) { out[name] = { err: String(e && e.stack || e).slice(0, 2000) }; } MS[name] = Date.now() - t0; };
+ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+ const man = { sex: 'm', age: 36, h: 1.82, w: 80, fat: 0.18, build: 0.3, skin: '#c99a76', eye: '#4a3020', hair: '#2a2018', hairstyle: { style: 'crew' },
+   face: { shoulders: 0.3 }, outfit: {}, seed: 4711, form: 'classic' };
+@@ -109,6 +122,19 @@ const curFinite = (m) => Object.values(m.cur).every((v) => typeof v !== 'number'
+ function handR(m, out) { const tl = m.chore && m.chore.style !== 'pour' && m.chore.style !== 'lift' && m.chore.style !== 'carry' ? (TIP[m.toolKey] || 0) : 0;
+   return m.j.gripR.localToWorld(out.set(0, -tl / m.s, 0)); }
+ function handL(m, out) { return m.j.gripL.getWorldPosition(out); }
++// the end of what the right hand holds as it is drawn, whatever the unit is doing: a long tool's very tip, else the grip
++const LONG = { wand: 0.3525, hook: 0.335, scraper: 0.26 };
++const toolIn = (m) => (m.toolMesh && m.toolMesh.parent && m.toolMesh.visible ? m.toolKey : null);
++function tipR(m, out) { return m.j.gripR.localToWorld(out.set(0, -(LONG[toolIn(m)] || 0) / m.s, 0)); }
++// a tool's light as it is seen (0: not in the hand, or dark)
++const lightOf = (m, k) => { const g = m._tools && m._tools[k], x = g && g.userData.glow; return x && g.parent && g.visible && x.visible ? x.material.opacity : 0; };
++// Every case begins from standing, and at a clock of the suite's own (9.3 s: where a hand once came late by chance)
++const CLOCKS = [0.4, 9.3, 3.7, 6.1];
++let nth = 0;
++const IDLE = { anim: 'idle', yaw: 0, speed: 0 };
++const begin = (caste, n = 6) => { const m = new P.HumanModel(alienApp(caste)); m.t = CLOCKS[nth++ % CLOCKS.length]; for (let i = 0; i < n; i++) m.update(1 / 30, IDLE, { worldPos: V() }); return m; };
++// ... and so does a model used again: its hands let go, nothing in them, nothing left of the last case's pose
++const again = (m, st, wp) => { C.choreDrop(m._co); m._hands = 0; m.setTool(null); m.setHeld(null); m.cur = {}; m.t = CLOCKS[nth++ % CLOCKS.length]; for (let i = 0; i < 3; i++) m.update(1 / 30, st, { worldPos: wp }); return m; };
+ 
+ // ================================================================== A. chores.js alone
+ G('unit', () => {
+@@ -128,23 +154,32 @@ G('unit', () => {
+ 
+ // ================================================================== B. nothing made a call (CLIENT 0.2 #3)
+ G('alloc', () => {
+-  const m = new P.HumanModel(alienApp('wright'));
+-  const stand = { B: m.B, s: m.s, dims: m.dims, alien: m.alien, app: m.app, t: 3.3 };
++  const m = begin('wright');
++  const stand = { B: m.B, s: m.s, dims: m.dims, alien: m.alien, app: m.app, t: 3.3, toolKey: null, toolMesh: null };
+   const p = {}, o = {}, T = { style: 'crank', fwd: 0.55, up: 1.0, side: 0.1, prop: null }, s = { anim: 'work', tend: { k: 'x', j: 'turn', at: [0, 0, 0] }, speed: 0 };
+-  const run = (n) => { for (let i = 0; i < n; i++) { stand.t += 1 / 30; p.chestX = 0.01; p.spineX = 0; C.chorePose(stand, p, s, T, 1 / 30, o); } };
+-  run(8000);                                          // (warm: the solver's state made, the code optimised)
++  // both steps of a frame: the body's pose, then the hands on it (a chore begun, worked and ended, over and over: a hand going out,
++  // at the work, coming home)
++  const c = Object.assign({}, m.cur), wp = V(), an = { fwd: 0.9, side: 0 };
++  let k = 0;
++  const run = (n) => { for (let i = 0; i < n; i++) { const on = k++ % 160 < 110; stand.t += 1 / 30; p.chestX = 0.01; p.spineX = 0; wp.x = 0.2 * Math.sin(k * 0.05);
++    if (on) C.chorePose(stand, p, s, T, 1 / 30, o, an);
++    c.spineX = p.spineX; c.chestY = p.chestY || 0;
++    C.choreArms(stand, c, 1 / 30, o, on, false, 0.1, wp); } };
++  run(16000);                                         // (warm: the solver's state made, the code optimised)
+   const ta0 = TA.n;
+   const per = [];
+   for (let r = 0; r < 8; r++) {
+     const a = v8.getHeapSpaceStatistics().find((x) => x.space_name === 'new_space').space_used_size;
+-    run(200);
++    run(320);
+     const b = v8.getHeapSpaceStatistics().find((x) => x.space_name === 'new_space').space_used_size;
+-    if (b >= a) per.push((b - a) / 200);                // (a scavenge in between: that sample is skipped)
++    if (b >= a) per.push((b - a) / 320);                // (a scavenge in between: that sample is skipped)
+   }
+   // every style once more, its first call made (the state on `out` is made once per unit, then kept)
+   const ta1 = TA.n;
+   for (const st of C.CHORE_STYLES) { T.style = st; run(40); }
+-  return { typed: TA.n - ta0, typedStyles: TA.n - ta1, perCall: per.length ? Math.min(...per) : -1, samples: per.length };
++  const typed = TA.n - ta0, typedStyles = TA.n - ta1;
++  m.dispose();
++  return { typed, typedStyles, perCall: per.length ? Math.min(...per) : -1, samples: per.length };
+ });
+ 
+ // ================================================================== C. every style, every caste
+@@ -156,69 +191,101 @@ const PTS = { tend: [0.55, 1.0, 0.0], valve: [0.5, 1.0, 0.05], lever: [0.5, 1.05
+ const TWO = ['tend', 'valve', 'thread', 'reach_up', 'low', 'lift', 'pour', 'brace', 'read'];
+ const CYCLIC = ['lever', 'crank', 'scrape', 'lift'];
+ G('styles', () => {
+-  const R = { rows: [], bad: [] };
++  const R = { rows: [] };
++  const hr = V(), hl = V(), te = V();
+   for (const caste of IN.castes) {
+     for (const style of C.CHORE_STYLES) {
+       for (const variant of style === 'reach_up' ? ['hand', 'hook'] : ['own']) {
+-        const m = new P.HumanModel(alienApp(caste));
++        const m = begin(caste);
+         const B = m.B, S = m.s;
+         const shoulder = (B.legLen + B.torsoH - 1.5) * S, arm = (B.upperArm + B.lowerArm - 2.8) * S;
+         let pt = PTS[style];
+         if (style === 'reach_up') pt = [0.35, shoulder + (variant === 'hook' ? 0.75 * arm + 0.22 : 0.75 * arm), 0.05];
+         const T = { style, fwd: pt[0], up: pt[1], side: pt[2], prop: variant === 'hook' ? 'hook' : null, row: true };     // (a service row's point)
+         const s = { anim: 'work', tend: { k: 'x', j: null, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
+-        const tgt = new THREE.Vector3(pt[2], pt[1], -pt[0]);
+-        const hr = V(), hl = V();
+-        let finite = true, worstR = 0, worstL = 0, bestR = 9, bestL = 9, legs = 0, hipZ = 0, kSeen = [], nSeen = new Set(), propSeen = new Set(), heldSeen = new Set();
+-        const cyc = C.CHORE_CYCLE[style] || 0;
+-        const cycBest = [];                          // the nearest the hand came in each whole cycle (the cyclic styles)
+-        let cycleN = -1, cb = 9, whole = false;      // (a cycle counted only from its start to its end: none partial)
+-        for (let i = 0; i < (CYCLIC.includes(style) ? 45 + 270 : 90 + 60); i++) {
+-          m.update(1 / 30, s, { worldPos: V(), dist: 4 });
++        const tgt = new THREE.Vector3(pt[2], pt[1], -pt[0]), far = Math.hypot(pt[0], pt[2]), way = new THREE.Vector3(pt[2] / far, 0, -pt[0] / far);      // (the level way to it)
++        const reach = C.REACH_STYLES.includes(style), hands = reach || style === 'carry', cyclic = CYCLIC.includes(style), cyc = C.CHORE_CYCLE[style] || 0;
++        const work = cyclic ? Math.ceil((1.9 + 2 * cyc) * 30) : 110;
++        let finite = true, worstR = 0, worstL = 0, bestL = 9, legs = 0, hipZ = 0, past = -9, at = hands ? -1 : 0, home = -1, held = 1, off = 0, chore = null;
++        const kSeen = [], nSeen = new Set(), propSeen = new Set();
++        const cycBest = [];                          // the nearest the hand came in each whole cycle (the cyclic styles: the cycle begins when the hands are there)
++        let cycleN = 0, cb = 9;
++        // every frame from the chore's first to the hands' last at home
++        for (let i = 0; i < work + 50; i++) {
++          const on = i < work;
++          m.update(1 / 30, on ? s : IDLE, { worldPos: V() });
+           if (!curFinite(m)) finite = false;
+-          if (i < 45) continue;                        // (the first 1.5 s: settling from standing)
+           if (i % 5 === 0 && !jointsFinite(m)) finite = false;
+           m.group.updateMatrixWorld(true);
+-          handR(m, hr); handL(m, hl);
++          tipR(m, te); handL(m, hl);
++          if (style !== 'watch') past = Math.max(past, te.dot(way) - far, hl.dot(way) - far);
++          if (!on) { if (home < 0 && !m._hands && !m.toolKey && !m.heldKey) home = i - work; continue; }
++          chore = m.chore ? m.chore.style : null;
++          if (at < 0) {                               // (on their way: the cycle waits at its end - nothing pulled, nothing poured)
++            if (m.chore.on) at = i;
++            else { held = Math.min(held, cyc ? m.chore.k : 1); if (m.chore.n) held = -1; continue; }
++          }
++          handR(m, hr);
+           const dR = hr.distanceTo(tgt), dL = hl.distanceTo(tgt);
+-          worstR = Math.max(worstR, dR); worstL = Math.max(worstL, dL); bestR = Math.min(bestR, dR); bestL = Math.min(bestL, dL);
++          worstR = Math.max(worstR, dR); worstL = Math.max(worstL, dL); bestL = Math.min(bestL, dL);
++          if (reach && i > at + 8) off = Math.max(off, m.chore.reach);
+           const c = m.cur;
+-          legs = Math.max(legs, Math.abs(c.hipLX - c.hipRX), Math.abs(c.knL - c.knR), Math.abs((c.anL || 0) - (c.anR || 0)));
++          if (i >= 15) legs = Math.max(legs, Math.abs(c.hipLX - c.hipRX), Math.abs(c.knL - c.knR), Math.abs((c.anL || 0) - (c.anR || 0)));          // (eased together from standing)
+           hipZ = Math.max(hipZ, Math.abs(c.hipLZ || 0), Math.abs(c.hipRZ || 0));
+-          if (m.chore) { kSeen.push(m.chore.k); nSeen.add(m.chore.n);
+-            if (m.chore.n !== cycleN) { if (cycleN >= 0 && whole) cycBest.push(cb); whole = cycleN >= 0; cycleN = m.chore.n; cb = 9; }
+-            cb = Math.min(cb, dR); }
+-          propSeen.add(m.toolKey || '-'); heldSeen.add(m.heldKey || '-');
++          kSeen.push(m.chore.k); nSeen.add(m.chore.n);
++          if (m.chore.n !== cycleN) { cycBest.push(cb); cycleN = m.chore.n; cb = 9; }
++          cb = Math.min(cb, dR);
++          propSeen.add(m.toolKey || '-');
+         }
+-        const reach = C.REACH_STYLES.includes(style);
+-        const row = { caste, style, variant, finite, worstR: +worstR.toFixed(3), worstL: +worstL.toFixed(3), bestR: +bestR.toFixed(3), bestL: +bestL.toFixed(3),
+-          legs: +legs.toFixed(3), hipZ: +hipZ.toFixed(3), chore: m.chore ? m.chore.style : null, props: [...propSeen], held: [...heldSeen], cycBest: cycBest.map((x) => +x.toFixed(3)),
+-          cyc, nCycles: nSeen.size, kOk: kSeen.every((k) => k >= 0 && k < 1), reach, two: TWO.includes(style), cyclic: CYCLIC.includes(style), H: +m.dims.H.toFixed(2) };
+-        R.rows.push(row);
++        R.rows.push({ caste, style, variant, finite, worstR: +worstR.toFixed(3), worstL: +worstL.toFixed(3), bestL: +bestL.toFixed(3), past: +past.toFixed(3), at, home, held: +held.toFixed(4), off: +off.toFixed(3),
++          legs: +legs.toFixed(3), hipZ: +hipZ.toFixed(3), chore, props: [...propSeen], cycBest: cycBest.map((x) => +x.toFixed(3)), hands,
++          cyc, nCycles: nSeen.size, kOk: kSeen.every((k) => k >= 0 && k < 1), reach, two: TWO.includes(style), cyclic, H: +m.dims.H.toFixed(2) });
+         m.dispose();
+       }
+     }
+   }
+-  // the chore's cycle at its rate: k advances 1 / cycle a second (the device's reaction keeps time with it)
++  // the chore's cycle at its rate, from the moment the hands are at the work: k advances 1 / cycle a second (the device's reaction
++  // keeps time with it)
+   {
+-    const m = new P.HumanModel(alienApp('wright'));
++    const m = begin('wright');
+     const s = { anim: 'work', tend: { k: 'x', j: 'unjam', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1.0, side: 0, prop: null, row: true }, yaw: 0 };
+-    m.update(1 / 30, s, { worldPos: V() });
++    let n = 0;
++    while (n < 90 && !(m.chore && m.chore.on && m.chore.k > 0 && m.chore.k < 0.5)) { m.update(1 / 30, s, { worldPos: V() }); n++; }
+     const k0 = m.chore.k + m.chore.n, t0 = m.t;
+     for (let i = 0; i < 75; i++) m.update(1 / 30, s, { worldPos: V() });
+-    R.rate = { style: m.chore.style, cycles: +(m.chore.k + m.chore.n - k0).toFixed(4), want: +((m.t - t0) / C.CHORE_CYCLE.lever).toFixed(4) };
+-    // not at work: no chore published, nothing of it in the hand
+-    m.update(1 / 30, { anim: 'idle', yaw: 0 }, { worldPos: V() });
+-    R.after = { chore: m.chore, tool: m.toolKey, held: m.heldKey };
++    R.rate = { style: m.chore.style, from: n, cycles: +(m.chore.k + m.chore.n - k0).toFixed(4), want: +((m.t - t0) / C.CHORE_CYCLE.lever).toFixed(4) };
++    // not at work: no chore published from the first frame; the hands home, and nothing of it left in them, soon after
++    m.update(1 / 30, IDLE, { worldPos: V() });
++    R.after = { chore: m.chore, frames: 1 };
++    while (R.after.frames < 90 && (m._hands || m.toolKey || m.heldKey)) { m.update(1 / 30, IDLE, { worldPos: V() }); R.after.frames++; }
++    m.dispose();
++  }
++  // a unit first drawn at its work (it comes into sight there) is in the middle of it: its hands at the work, its tool in the hand
++  {
++    const m = new P.HumanModel(alienApp('wright')); m.t = 9.3;
++    m.update(1 / 30, { anim: 'work', tend: { k: 'x', j: 'inspect', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.7, up: 1.2, side: 0.1, prop: null, row: true }, yaw: 0 }, { worldPos: V() });
++    m.group.updateMatrixWorld(true);
++    R.first = { on: m.chore.on, tool: m.toolKey, d: +tipR(m, hr).distanceTo(new THREE.Vector3(0.1, 1.2, -0.7)).toFixed(3) };
++    m.dispose();
++  }
++  // struck down at its work: the hands let go of it at once, the tool gone from them when its light is out
++  {
++    const m = begin('wright'), s = { anim: 'work', tend: { k: 'x', j: 'inspect', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.7, up: 1.2, side: 0.1, prop: null, row: true }, yaw: 0 };
++    for (let i = 0; i < 60; i++) m.update(1 / 30, s, { worldPos: V() });
++    const had = m.toolKey;
++    m.update(1 / 30, { anim: 'down', uncon: true, yaw: 0 }, { worldPos: V() });
++    const hands = m._hands;
++    for (let i = 0; i < 12; i++) m.update(1 / 30, { anim: 'down', uncon: true, yaw: 0 }, { worldPos: V() });
++    R.struck = { had, hands, left: m.toolKey, finite: curFinite(m) };
+     m.dispose();
+   }
+   // on the move (a crate carried): the gait's legs, the hands still before the chest
+   {
+-    const m = new P.HumanModel(alienApp('drone'));
++    const m = begin('drone');
+     const s = { anim: 'work', speed: 1.2, tend: { k: 'gullet', j: 'haul', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.6, up: 0.9, side: 0, prop: null }, yaw: 0 };
+     let swing = 0;
+     for (let i = 0; i < 90; i++) { m.update(1 / 30, s, { worldPos: V() }); if (i > 30) swing = Math.max(swing, Math.abs(m.cur.hipLX - m.cur.hipRX)); }
+-    R.walk = { style: m.chore && m.chore.style, swing: +swing.toFixed(3), tool: m.toolKey };
++    R.walk = { style: m.chore && m.chore.style, swing: +swing.toFixed(3), tool: toolIn(m) };
+     m.dispose();
+   }
+   return R;
+@@ -229,7 +296,7 @@ G('props', () => {
+   const R = {};
+   const m = new P.HumanModel(alienApp('wright'));
+   const s = (st, prop, j = null) => ({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: { style: st, fwd: 0.5, up: 1.1, side: 0, prop }, yaw: 0 });
+-  const run = (st, n = 30) => { for (let i = 0; i < n; i++) m.update(1 / 30, st, { worldPos: V() }); };
++  const run = (st, n = 75) => { for (let i = 0; i < n; i++) m.update(1 / 30, st, { worldPos: V() }); };      // (a thing is changed for another at the unit's side)
+   run(s('probe', null)); R.probe = { tool: m.toolKey, mesh: !!m.j.gripR.getObjectByName('tool_wand'), held: m.heldKey };
+   const geo = m.toolMesh.children[0].geometry; let freed = 0; geo.addEventListener('dispose', () => freed++);
+   run(s('reach_up', 'hook')); R.hook = { tool: m.toolKey, wandGone: !m.j.gripR.getObjectByName('tool_wand'), mesh: !!m.j.gripR.getObjectByName('tool_hook') };
+@@ -239,7 +306,7 @@ G('props', () => {
+   run(s('pour', null)); R.pour = { tool: m.toolKey };
+   // a lift: the thing in the hands only from the grasp to the setting down (put in the hand once, shown in place)
+   const shown = new Set(), hidden = new Set();
+-  for (let i = 0; i < 200; i++) {
++  for (let i = 0; i < 270; i++) {
+     m.update(1 / 30, s('lift', 'haem_flask'), { worldPos: V() });
+     (m.heldKey === 'haem_flask' && m.heldMesh && m.heldMesh.visible ? shown : hidden).add(Math.round(m.chore.k * 20) / 20);
+   }
+@@ -257,7 +324,7 @@ G('props', () => {
+   R.steady = {};
+   for (const [name, T, job] of [['item', { style: 'lift', fwd: 0.5, up: 0.9, side: 0, prop: 'haem_flask', row: true }, 'collect'],
+     ['crate', { style: null, fwd: 0.5, up: 0.9, side: 0, prop: null, row: true }, 'goods'], ['wand', { style: null, fwd: 0.6, up: 1.1, side: 0, prop: null, row: true }, 'inspect']]) {
+-    const mm = new P.HumanModel(alienApp('drone'));
++    const mm = begin('drone');
+     const st = { anim: 'work', tend: { k: 'x', j: job, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
+     for (let i = 0; i < 120; i++) mm.update(1 / 30, st, { worldPos: V() });
+     const a = ids();
+@@ -271,30 +338,158 @@ G('props', () => {
+       was = on;
+     }
+     const b = ids();
+-    const mats = [];
+-    for (const k in (mm._tools || {})) mm._tools[k].traverse((o) => { if (o.material) mats.push(o.material); });
+-    if (mm.heldMesh) mm.heldMesh.traverse((o) => { if (o.material) mats.push(o.material); });
+-    const uniq = [...new Set(mats)], gone = new Set();
+-    for (const mt of uniq) mt.addEventListener('dispose', () => gone.add(mt));
+     mm.dispose();
+-    R.steady[name] = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, step: +step.toFixed(3), top: +top.toFixed(2), low: +low.toFixed(2), comes,
+-      prop: T.prop || C.jobProp(job), mats: uniq.length, freed: gone.size };
++    R.steady[name] = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, step: +step.toFixed(3), top: +top.toFixed(2), low: +low.toFixed(2), comes, prop: T.prop || C.jobProp(job) };
++  }
++  // a model that has put its tools down (a wand, a scraper, a crate) and let an item go: every material of theirs is freed, the item's
++  // as it leaves the hand, the tools' with the model - though none is in its hand by then
++  {
++    const mm = begin('wright');
++    const st = (style, prop) => ({ anim: 'work', tend: { k: 'x', j: 'zz', at: [0, 0, 0] }, tendT: { style, fwd: 0.6, up: 1.1, side: 0, prop, row: true }, yaw: 0, speed: 0 });
++    const goneT = new Set(), goneI = new Set(), watch = (g, into) => { const l = new Set(); g.traverse((o) => { if (o.material) l.add(o.material); }); for (const x of l) x.addEventListener('dispose', () => into.add(x)); return l; };
++    let items = 0;
++    for (const [style, prop] of [['probe', 'wand'], ['scrape', 'scraper'], ['lift', 'crate'], ['tap', 'design_slate']]) {
++      for (let i = 0; i < 80; i++) mm.update(1 / 30, st(style, prop), { worldPos: V() });
++      if (mm.heldMesh) items = watch(mm.heldMesh, goneI).size;
++    }
++    for (let i = 0; i < 60; i++) mm.update(1 / 30, IDLE, { worldPos: V() });
++    const tools = Object.keys(mm._tools || {}).sort(); let mats = 0;
++    for (const k of tools) mats += watch(mm._tools[k], goneT).size;
++    const inHand = [mm.toolKey, mm.heldKey], early = goneT.size, item = goneI.size;
++    mm.dispose();
++    R.freed = { tools, mats, early, toolsFreed: goneT.size, items, itemFreed: item, inHand };
+   }
+   // a unit going from chore to chore (a wand, a scraper, a crate, a wand again ...): each tool made the first time only
+   {
+-    const mm = new P.HumanModel(alienApp('wright'));
++    const mm = begin('wright');
+     const st = (j) => ({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: { style: null, fwd: 0.6, up: 1.1, side: 0, prop: null, row: true }, yaw: 0, speed: 0 });
+-    const round = () => { for (const j of ['inspect', 'crack', 'goods', 'cut']) for (let i = 0; i < 20; i++) mm.update(1 / 30, st(j), { worldPos: V() }); };
++    const had = new Set();
++    const round = () => { for (const j of ['inspect', 'crack', 'goods', 'cut']) for (let i = 0; i < 75; i++) { mm.update(1 / 30, st(j), { worldPos: V() }); if (i === 74) had.add(j + ':' + mm.toolKey); } };
+     round();
+     const a = ids();
+     for (let r = 0; r < 4; r++) round();
+     const b = ids();
+-    R.rounds = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, tools: Object.keys(mm._tools || {}).sort() };
++    R.rounds = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, tools: Object.keys(mm._tools || {}).sort(), had: [...had].sort() };
+     mm.dispose();
+   }
+   return R;
+ });
+ 
++// ================================================================== C3. how a thing leaves the hand (CLIENT 0.2 #2; the verifier's second round, 2)
++// Every way a tool goes out of the hand - its chore over, another tool, an item, a crate carried to where the unit walks on, a
++// lift's setting down, struck down - and into it: its light never changes by more than 0.2 a frame; it is dark when it goes; and it is
++// taken off, or changed for the next, only at the unit's side (the hand no longer out at the work).
++G('hands_over', () => {
++  const R = { rows: [] };
++  const row = (style, prop, f = 0.6, u = 1.1) => ({ style, fwd: f, up: u, side: 0, prop, row: true });
++  const W = (j, T) => ({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 });
++  const CASES = [
++    ['a wand, then nothing', 'wand', [[W('inspect', row('probe', 'wand')), 2.4], [IDLE, 1.6]]],
++    ['a hook overhead, then nothing', 'hook', [[W('cut', row('reach_up', 'hook', 0.4, 2.1)), 2.4], [IDLE, 1.8]]],
++    ['a wand, then a scraper', 'wand', [[W('inspect', row('probe', 'wand')), 2.4], [W('crack', row('scrape', 'scraper')), 2.6]]],
++    ['a canister, then an item', 'canister', [[W('refill', row('pour', 'canister')), 2.6], [W('apply', row('tap', 'design_slate')), 2.6]]],
++    ['a crate carried, then walking on', 'crate', [[W('haul', { style: 'tend', fwd: 1, up: 1, side: 0, prop: null, row: true }), 2.4], [{ anim: 'walk', speed: 1.4, yaw: 0 }, 2]]],
++    ['a crate, then only watching', 'crate', [[W('haul', { style: 'tend', fwd: 1, up: 1, side: 0, prop: null, row: true }), 2.4], [W('goods', { style: 'tend', fwd: 1.2, up: 1, side: 0, prop: null }), 2]]],
++    ['a crate lifted and set down', 'crate', [[W('goods', row('lift', 'crate', 0.55, 0.85)), 8]]],
++    ['a crate in mid-lift, then nothing', 'crate', [[W('goods', row('lift', 'crate', 0.55, 0.85)), 2.9], [IDLE, 2]]],
++    ['a wand at the hip, the same overhead', 'wand', [[W('inspect', row('probe', 'wand')), 2.4], [W('stalk', row('reach_up', 'wand', 0.45, 2.15)), 3.2]]],
++    ['a wand overhead, the same low', 'wand', [[W('stalk', row('reach_up', 'wand', 0.45, 2.15)), 2.4], [W('inspect', row('probe', 'wand')), 3.2]]],
++    ['a wand overhead, then only watching', 'wand', [[W('stalk', row('reach_up', 'wand', 0.45, 2.15)), 2.4], [W('inspect', row('watch', 'wand', 1.2)), 2.6]]],
++    ['struck down with a wand', 'wand', [[W('inspect', row('probe', 'wand')), 2.4], [{ anim: 'down', uncon: true, yaw: 0 }, 1]]],
++  ];
++  const g = V();
++  for (const fps of [30, 60]) for (const [name, tool, seq] of CASES) {
++    const m = begin('wright');
++    const last = {}; let step = 0, at = null, top = 0, dark = 1, out = null, far = 0, n = 0, prev = null, gone = false, leaves = 0;
++    const end = seq.length > 1 ? seq[0][1] * fps : 1e9;                       // (the frame the first chore ends)
++    for (const [st, sec] of seq) for (let i = 0; i < sec * fps; i++) {
++      m.update(1 / fps, st, { worldPos: V() }); n++;
++      for (const k of ['wand', 'hook', 'scraper', 'canister', 'crate']) {
++        const l = lightOf(m, k), d = Math.abs(l - (last[k] || 0));
++        if (d > step) { step = d; at = [k, +(n / fps).toFixed(2)]; }
++        if (k === tool) top = Math.max(top, l);
++        last[k] = l;
++      }
++      const now = toolIn(m);
++      if (prev === tool && now !== tool) {
++        leaves++;
++        dark = Math.max(gone ? dark : 0, m._tools[tool].userData.glow.material.opacity); gone = true;       // (its light as it goes)
++        m.group.updateMatrixWorld(true);
++        m.j.gripR.getWorldPosition(g);
++        if (n > end) { far = Math.max(far, -g.z); if (out === null) out = +((n - end) / fps).toFixed(2); }
++      }
++      prev = now;
++    }
++    m.group.updateMatrixWorld(true);
++    R.rows.push({ fps, name, step: +step.toFixed(3), at, top: +top.toFixed(2), dark: gone ? +dark.toFixed(3) : null, leaves, out, far: name.startsWith('struck') ? 0 : +far.toFixed(2), left: toolIn(m),
++      tip: toolIn(m) ? +tipR(m, g).y.toFixed(2) : 0, on: !!(m.chore && m.chore.on) });
++    m.dispose();
++  }
++  return R;
++});
++
++// ================================================================== C4. a unit that only watches holds nothing that takes two hands (the verifier's second round, 3)
++// A lift, a carry, a pour or a crate that comes to be watched (no room before the device; its row out of reach): nothing of it is in the
++// hands, from the first frame; a tool of one hand may hang there. And a crate, while it is lifted, carried or emptied, is in both
++// hands and clear of the unit's own legs and trunk
++G('watching', () => {
++  const R = { rows: [], crates: [], pours: [], wand: null };
++  const W = (j, T, more) => Object.assign({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 }, more || {});
++  const un = { style: 'tend', fwd: 1.2, up: 1, side: 0, prop: null }, row = (style, prop, f, u = 1) => ({ style, fwd: f, up: u, side: 0, prop, row: true });
++  const LO = [-0.31, -0.165, -0.215], HI = [0.05, 0.085, 0.055];              // (the crate's box about the grip, metres: person.js toolGeometry)
++  const crateOf = (m) => {
++    const inv = m.toolMesh.matrixWorld.clone().invert(), q = V(), J = (k) => m.j[k].getWorldPosition(V()), cut = [];
++    const inside = (p) => { q.copy(p).applyMatrix4(inv); return q.x > LO[0] && q.x < HI[0] && q.y > LO[1] && q.y < HI[1] && q.z > LO[2] && q.z < HI[2]; };
++    for (const [a, b, n] of [['hipL', 'kneeL', 'left thigh'], ['hipR', 'kneeR', 'right thigh'], ['kneeL', 'ankleL', 'left shin'], ['kneeR', 'ankleR', 'right shin'], ['hips', 'chest', 'trunk'], ['chest', 'neck', 'chest']]) {
++      const A = J(a), E = J(b); for (let i = 0; i <= 20; i++) if (inside(A.clone().lerp(E, i / 20))) { cut.push(n); break; } }
++    const o = (v, lo, hi) => Math.max(lo - v, 0, v - hi), off = (k) => { q.copy(J(k)).applyMatrix4(inv); return Math.hypot(o(q.x, LO[0], HI[0]), o(q.y, LO[1], HI[1]), o(q.z, LO[2], HI[2])); };
++    return [cut, Math.max(off('gripL'), off('gripR')), tiltOf(m)];              // (how far a hand is from the box, 0 on it; how far it leans, degrees)
++  };
++  // (what is held upright has its own -z up: how far from it, degrees)
++  const tiltOf = (m) => { const e = m.toolMesh.matrixWorld.elements; return Math.acos(Math.max(-1, Math.min(1, -e[9] / Math.hypot(e[8], e[9], e[10])))) * 180 / Math.PI; };
++  for (const caste of ['drone', 'keeper', 'wright', 'cantor']) {
++    for (const [name, st] of [['goods, no row', W('goods', un)], ['a lift\'s row out of reach', W('goods', row('lift', 'crate', 2.4))], ['an item\'s row out of reach', W('collect', row('lift', 'haem_flask', 2.4))],
++      ['refill, no row', W('refill', un)], ['a pour\'s row behind it', W('refill', row('pour', 'canister', -0.5))], ['a haul told to watch', W('haul', row('watch', 'crate', 1))]]) {
++      const m = begin(caste); let shown = 0, style = null;
++      for (let i = 0; i < 90; i++) { m.update(1 / 30, st, { worldPos: V() }); if (toolIn(m) || (m.heldMesh && m.heldMesh.visible)) shown++; style = m.chore.style; }
++      R.rows.push([caste, name, style, shown]); m.dispose();
++    }
++    for (const [name, st] of [['lifted', W('goods', row('lift', 'crate', 0.55, 0.85))], ['carried', W('haul', un)], ['carried, walking', W('haul', un, { speed: 1.2 })], ['emptied', W('carry', row('pour', 'crate', 0.55, 1.05))]]) {
++      const m = begin(caste); const cuts = new Set(); let left = 0, seen = 0, lean = 0;
++      for (let i = 0; i < 230; i++) {
++        m.update(1 / 30, i < 170 ? st : (st.speed ? { anim: 'walk', speed: 1.2, yaw: 0 } : IDLE), { worldPos: V() });
++        if (toolIn(m) !== 'crate') continue;
++        m.group.updateMatrixWorld(true); seen++;
++        const [cut, l, t] = crateOf(m); for (const c of cut) cuts.add(c); left = Math.max(left, l); lean = Math.max(lean, t);
++      }
++      R.crates.push([caste, name, seen, [...cuts], +left.toFixed(3), toolIn(m), +lean.toFixed(0)]); m.dispose();
++    }
++    // the canister: upright in the hands over the port, tipped right over as it pours - its mouth over the point -, the left hand at it, and
++    // back; nothing of it is seen to turn at once (at most 20 degrees a frame), whatever cuts the pour short
++    for (const f of [0.45, 0.7]) {
++      const m = begin(caste), T = row('pour', 'canister', f, 1.0), pt = new THREE.Vector3(0, 1.0, -f), v = V(); let up = 180, over = 0, mouth = 9, off = 0, turn = 0, prev = null, port = 9;
++      for (let i = 0; i < 260; i++) {
++        m.update(1 / 30, i < 175 ? W('refill', T) : IDLE, { worldPos: V() });
++        if (toolIn(m) !== 'canister') continue;
++        m.group.updateMatrixWorld(true);
++        const t = tiltOf(m), on = m.chore && m.chore.on, k = m.chore ? m.chore.k : -1, qn = m.toolMesh.getWorldQuaternion(new THREE.Quaternion());
++        if (prev) turn = Math.max(turn, prev.angleTo(qn) * 180 / Math.PI);
++        prev = qn;
++        if (!on) continue;
++        if (k > 0 && k < 0.04) up = Math.min(up, t);
++        if (k > 0.5 && k < 0.75) { over = Math.max(over, t); mouth = Math.min(mouth, m.toolMesh.localToWorld(v.set(0, -0.01, -0.18)).distanceTo(pt)); }
++        port = Math.min(port, m.toolMesh.localToWorld(v.set(0, -0.01, -0.04)).y - pt.y);
++        m.toolMesh.worldToLocal(m.j.gripL.getWorldPosition(v)); off = Math.max(off, Math.hypot(Math.max(0, Math.abs(v.x) - 0.05), Math.max(0, Math.abs(v.y + 0.01) - 0.05), Math.max(0, -0.18 - v.z, v.z - 0.085)));
++      }
++      R.pours.push([caste, f, +up.toFixed(0), +over.toFixed(0), +mouth.toFixed(3), +off.toFixed(3), +turn.toFixed(0), +port.toFixed(2)]); m.dispose();
++    }
++  }
++  { const m = begin('wright'); const st = W('inspect', un), v = V(); let ahead = -9, high = -9;
++    for (let i = 0; i < 90; i++) { m.update(1 / 30, st, { worldPos: V() }); m.group.updateMatrixWorld(true); tipR(m, v); ahead = Math.max(ahead, -v.z); high = Math.max(high, v.y); }
++    R.wand = { style: m.chore.style, tool: toolIn(m), ahead: +ahead.toFixed(2), high: +high.toFixed(2) }; m.dispose(); }
++  return R;
++});
++
+ // ================================================================== D. junk never throws, stays finite
+ G('junk', () => {
+   const R = { thrown: [], nonfinite: [] };
+@@ -322,7 +517,7 @@ G('junk', () => {
+ // ================================================================== E. the registered kinds' service tables
+ const DV = await import('./js/hollow/devices.js');
+ G('kinds', () => {
+-  const R = { kinds: 0, rows: 0, bad: [], reach: [] };
++  const R = { kinds: 0, rows: 0, still: 0, bad: [], reach: [] };
+   const list = typeof DV.DEVICE_KINDS === 'object' && DV.DEVICE_KINDS ? (Array.isArray(DV.DEVICE_KINDS) ? DV.DEVICE_KINDS : Object.keys(DV.DEVICE_KINDS)) : [];
+   for (const k of list) {
+     const K = DV.kindDef ? DV.kindDef(k) : null;
+@@ -333,14 +528,15 @@ G('kinds', () => {
+       R.rows++;
+       const okRow = Array.isArray(row) && (typeof row[0] === 'string') && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(fin) && (row[2] === undefined || row[2] === null || typeof row[2] === 'string');
+       if (!okRow || !C.CHORE_STYLES.includes(row[0])) { R.bad.push([k, j, JSON.stringify(row)]); continue; }
+-      // worked in front of it by a Wright (the row's point 0.45 m ahead of its feet, at the row's height)
+-      const m = new P.HumanModel(alienApp('wright'));
++      // worked in front of it by a Wright, from standing (the row's point 0.45 m ahead of its feet, at the row's height)
++      const m = begin('wright');
+       const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null, row: true };
+       const s = { anim: 'work', tend: { k, j, at: [0, 0, 0] }, tendT: T, yaw: 0 };
+       const tgt = new THREE.Vector3(0, row[1][1], -0.45), hr = V();
+       let best = 9, ok = true;
+-      for (let i = 0; i < 120; i++) { m.update(1 / 30, s, { worldPos: V() }); if (!curFinite(m)) ok = false; if (i > 45) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt)); } }
+-      R.reach.push([k, j, row[0], +best.toFixed(3), ok]);
++      for (let i = 0; i < 120; i++) { m.update(1 / 30, s, { worldPos: V() }); if (!curFinite(m)) ok = false; if (m.chore.on) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt), handL(m, hr).distanceTo(tgt)); } }
++      if (row[0] === 'watch' || row[0] === 'carry') { R.still++; if (m.chore.style !== row[0] || !ok) R.bad.push([k, j, 'worked as ' + m.chore.style]); }          // (nothing to reach)
++      else R.reach.push([k, j, m.chore.style === row[0] ? row[0] : row[0] + ' (watched)', +best.toFixed(3), ok]);
+       m.dispose();
+     }
+   }
+@@ -479,6 +675,18 @@ G('skirt', () => {
+     R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3) });
+     m.dispose();
+   }
++  // floating in an NPC Display Stand's field (s.disp), her knees drawn up a little or a lot: no floor under her soles there - the
++  // cloth hangs from her hips as it does with her legs straight (the verifier's second round, 7: lifted 2 to 14 cm)
++  R.field = [];
++  for (const [bottom, top] of [['long_skirt', null], [null, 'gown']]) for (const h of [1.5, 1.85]) for (const hip of [0, 15, 30, 45]) {
++    const m = new P.HumanModel(woman(h, bottom, top)), v = V();
++    for (let i = 0; i < 60; i++) m.update(1 / 30, { anim: 'idle', yaw: 0, speed: 0, disp: { cur: [0.35, 0.25, hip, 0], m: 'endure', sg: 0, sa: 0, ey: 1 } }, { worldPos: V() });
++    m.group.updateMatrixWorld(true);
++    const inv = m.j.hips.matrixWorld.clone().invert(); let lo = Infinity;
++    for (const sk of m.skirts) { const a = sk.geo.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(sk.mesh.matrixWorld).applyMatrix4(inv); lo = Math.min(lo, v.y * m.s); } }
++    R.field.push({ cloth: bottom || top, h, hip, skirts: m.skirts.length, lo: +lo.toFixed(4), hold: +(m.cur.hipLX * 180 / Math.PI).toFixed(0) });
++    m.dispose();
++  }
+   return R;
+ });
+ 
+@@ -571,7 +779,8 @@ G('landmarks', () => {
+ // (the verifier's findings 3 and 6): a Heart in a handover (ho) idles at 40 bpm, an eased Lung (ease) breathes x1.3 slower
+ // (CLIENT 6.20, 6.12); a kind that sounds its own landmark (KIND.sound.landmark: devices.js's landmark slots) is let do so
+ // while the manager sounds that device - fx.js stays quiet, its phase and its one graph kept - and fx.js's comes back the
+-// moment the manager lets it go; a kind that does not declare one is never yielded to (its own sound is ambient)
++// moment the manager lets it go; a kind that does not declare one is never yielded to (its own sound is ambient); a kind
++// heard only near (its sound.r smaller than the landmark's reach) begins at nothing at its own edge: fx.js sounds the rest
+ G('landmarks2', () => {
+   const au = new Audio({});
+   au.ctx = fakeCard(); au.master = au.ctx.createGain(); au.noise = au.ctx.createBuffer(1, 10, 44100);
+@@ -618,6 +827,27 @@ G('landmarks2', () => {
+   H.K = { sound: { r: 18 } }; U.K = { sound: { r: 18 } }; D._loudA[0] = H; D._loudA[1] = U; D._loudN = 2;
+   step(0.5);
+   R.ambientBpm = rate(5); R.ambientBreath = br ? +br.lastG.toFixed(4) : -1;
++  // walking up to each: what is heard of it in all - the manager's own sounding (its loudness at that distance, devices.js _sounds,
++  // as loud as the landmark at its loudest) and fx.js's under it - never falls on the way in, whatever radius its kind declares; and
++  // for a kind heard as far as the landmark itself fx.js adds nothing: one beat, one breath
++  R.walkIn = [];
++  let lastBeat = 0;
++  { const f = au.hollowBeat; au.hollowBeat = (g, k) => { lastBeat = g; return f(g, k); }; }
++  for (const [who, dv, full, reach] of [['Heart', H, 0.9, 90], ['Lung', U, 0.5, 60]]) for (const r of [18, 30, reach]) {
++    dv.K = { sound: { landmark: true, r } };
++    let prev = 0, drop = 0, at = null, twice = 0, near = 0;
++    for (let d = reach + 4; d >= 2; d -= d > 40 ? 6 : 2) {
++      camera.position.set(who === 'Heart' ? dv.pos[0] + 0.5 - d : dv.pos[0] + 0.5, 40.5, who === 'Heart' ? dv.pos[2] + 0.5 : dv.pos[2] + 0.5 - d);
++      dv.dist = d; D._loudA[0] = dv; D._loudN = d < r ? 1 : 0;                 // (the manager's list: those within their own radius)
++      lastBeat = 0; step(who === 'Heart' ? 0.7 : 0.1);
++      const own = d < r ? full * (1 - d / r) : 0, mine = who === 'Heart' ? lastBeat : F.lm.breath ? br.lastG : 0, all = own + mine;
++      if (prev - all > drop) { drop = prev - all; at = d; }
++      if (r === reach && d < r) twice = Math.max(twice, mine);
++      prev = all; near = all;
++    }
++    R.walkIn.push({ who, r, drop: +drop.toFixed(3), at, twice: +twice.toFixed(3), near: +near.toFixed(3) });
++    dv.K = null; D._loudN = 0;
++  }
+   F.dispose();
+   return R;
+ });
+@@ -646,28 +876,36 @@ G('effects', () => {
+   return R;
+ });
+ 
+-// ================================================================== K. where a hand goes: a point no service row names is never reached for
+-// (decisions.md, the coordinator's Dec 19 rule). Every registered kind that holds someone, a woman posed by its hold on
+-// each of its seats; a unit facing the device's middle from all round it at two distances (never standing inside the
+-// device's pick boxes, nor on her). Three ways: (1) the hub's own serviceTarget - no kind has a service table yet, every
+-// job falls back to the device's middle with no near face given: every one watched; (2) the same target with the near
+-// face of the device's pick boxes on the unit's way to its middle given as T.face (what a hub that knows the extent would
+-// give; the contract chores.js keeps): worked at arm's length in front of that face - no hand nor a long tool's tip ever
+-// over the device's footprint - or watched; (3) no device record at all (person.js's anchor fallback: its cell's near
+-// face). No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding jobs always watch.
++// ================================================================== K. where a hand goes (decisions.md, the coordinator's Dec 19 rule)
++// Every registered kind that holds someone, a woman posed by its hold on each of its seats (of a big kind's: the first, the middle
++// one, the last); a unit facing the device's middle from all round it at two distances (never standing inside the device's pick
++// boxes, nor on her), every case from standing and every frame counted, the way back too. What is right depends on the point.
++//   One no row names is never reached for. Three ways: (1) the hub's own serviceTarget - its fallback, the device's middle with no
++// near face given: watched; (2) the same target with the near face of the device's pick boxes on the unit's way to its middle given
++// as T.face (what a hub that knows the extent would give; the contract chores.js keeps): worked at arm's length in front of that
++// face - no hand nor a long tool's tip ever over the device's footprint - or watched; (3) no device record at all (person.js's
++// anchor fallback: its cell's near face). No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding
++// jobs always watch.
++//   One a row of the kind's own service table names is worked: the hand or the tool's tip goes to it - or is watched, from where it
++// is out of reach, behind the unit or beyond her (T.her: a hub that knows where she sits says so) - and never through her: no
++// hand nor tip within 0.15 m of her body on any frame; a guiding hand's point is outside her. The kinds' own tables as
++// they come, from where a unit can stand at the point; and a table put on a kind here (the frame), all of it, all round.
+ G('boundary', () => {
+-  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], named: 0, near: [], guide: [], skipped: 0,
+-    face: { cases: 0, worked: 0, worst: 9, worstAt: null, inside: [], over: 0 }, noRecord: { cases: 0, worst: 9, worstAt: null } };
++  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], near: [], guide: [], skipped: 0,
++    face: { cases: 0, worked: 0, worst: 9, worstAt: null, inside: [], over: 0, tight: 0, free: 0 }, noRecord: { cases: 0, worst: 9, worstAt: null },
++    rows: { kinds: [], cases: 0, worked: 0, watched: 0, through: 0, worst: 9, worstAt: null, near: [], off: [], inHer: [], bad: [], idle: [] } };
+   const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
+   const devs = new Map();
+   const hub = Object.create(HUB.Hollow.prototype);
+   Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
++  let TABLE = null;                                                            // (a table put on a kind: [kind, its rows])
++  hub.kindDef = (k) => (TABLE && TABLE[0] === k ? Object.assign({}, DV.kindDef(k), { service: TABLE[1] }) : DV.kindDef(k));
+   // a job a style, each worked by its caste (the guiding jobs a Keeper's, the lifting a Drone's); everywhere round the
+   // device the three that reach farthest or swing widest: a wand's tip, a lift, a hook raised
+   const ALL_J = [['put', 'keeper'], ['round', 'keeper'], ['inspect', 'wright'], ['restart', 'wright'], ['crack', 'wright'], ['collect', 'drone'], ['unjam', 'wright'],
+     ['skin', 'wright'], ['study', 'cantor'], ['cut', 'wright'], ['water', 'drone'], ['turn', 'wright'], ['free_capsule', 'wright'], ['repair', 'wright'], ['goods', 'drone']];
+   const FAR_J = [['inspect', 'wright'], ['collect', 'drone'], ['cut', 'wright']];
+-  const GUIDE = ['put', 'take', 'round', 'keep', 'meet', 'wake', 'tonic'];
++  const GUIDE = ['put', 'take', 'round', 'keep', 'meet', 'wake', 'tonic'], CASTE_OF = Object.fromEntries(ALL_J.concat([['take', 'keeper'], ['keep', 'keeper'], ['meet', 'keeper'], ['wake', 'keeper'], ['tonic', 'keeper'], ['haul', 'drone'], ['sort', 'drone'], ['carry', 'drone']]));
+   const seg = (p, a, b) => { const ab = V().subVectors(b, a), t = Math.max(0, Math.min(1, V().subVectors(p, a).dot(ab) / Math.max(1e-9, ab.lengthSq())));
+     return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+   // the device's pick boxes that stand in a unit's band (0-1.5 m up; the device at [0, 40, 0], its frame unturned: its
+@@ -691,98 +929,269 @@ G('boundary', () => {
+   // how far a point is over the device's footprint (metres in from its nearest edge; 0 outside it)
+   const overDevice = (M, p) => { let d = 0; for (const b of M.pick) { if (!BAND(b)) continue;
+     const m = Math.min(p.x - 0.5 - b[0], 0.5 + b[3] - p.x, p.z - 0.5 - b[2], 0.5 + b[5] - p.z); if (m > d) d = m; } return d; };
++  // (a unit standing right against one of its boxes has its own hands beside it over it: those are judged by her body alone)
++  const clearOf = (M, ux, uz) => { let d = 9; for (const b of M.pick) if (BAND(b)) d = Math.min(d, Math.hypot(Math.max(0.5 + b[0] - ux, 0, ux - 0.5 - b[3]), Math.max(0.5 + b[2] - uz, 0, uz - 0.5 - b[5]))); return d; };
+   const units = {};
+   const unit = (caste) => units[caste] || (units[caste] = new P.HumanModel(alienApp(caste)));
+-  const hr = V(), hl = V();
+-  // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record)
+-  const run = (caste, job, kind, dev, M, ux, uz, body, mode) => {
+-    const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz));          // (facing the device's middle: a model faces -z at yaw 0)
+-    const k = unit(caste);
++  // she, held at a seat: her joints in the world, how far a point is from her body, and the part of her nearest the way between two
++  // places (its place in the level plane, and how high she reaches there)
++  const herAt = (kind, M, dev, si) => {
++    const seat = M.seats[si], w = new P.HumanModel(woman(1.67)), hold = { k: M.pose || kind, m: 'endure', sg: 0, sa: 0, ey: 1, at: dev.pos, s: si };
++    if (Array.isArray(hold.k)) hold.k = hold.k[si % hold.k.length];
++    const root = new THREE.Group(); root.position.set(0.5 + seat[0], 40 + seat[1], 0.5 + seat[2]); root.rotation.y = seat[3] || 0; root.add(w.group);
++    for (let i = 0; i < 45; i++) { w.update(1 / 30, { anim: 'idle', pose: 'hold', hold, yaw: 0 }, { worldPos: V() }); w.holdPlace(hold, 1 / 30); }
++    root.updateMatrixWorld(true);
++    const J = {}; for (const kk of ['hips', 'chest', 'neck', 'head']) J[kk] = w.j[kk].getWorldPosition(V());
++    w.dispose();
++    const line = [J.hips, J.chest, J.neck, J.head], top = w.j.head.localToWorld(V().set(0, 8, 0)).y;
++    const way = (ux, uz, p) => {
++      let bd = 9, at = null, bt = 0;
++      const dx = p.x - ux, dz = p.z - uz, L2 = Math.max(1e-9, dx * dx + dz * dz);
++      for (let q = 0; q < 3; q++) for (let i = 0; i <= 8; i++) { const h = line[q].clone().lerp(line[q + 1], i / 8), t = Math.max(0, Math.min(1, ((h.x - ux) * dx + (h.z - uz) * dz) / L2));
++        const d = Math.hypot(h.x - ux - t * dx, h.z - uz - t * dz); if (d < bd - 1e-6) { bd = d; at = h; bt = t; } }
++      let high = at.y; for (const h of line) if (Math.hypot(h.x - at.x, h.z - at.z) < 0.35) high = Math.max(high, h.y);
++      const o = { d: bd, past: (1 - bt) * Math.sqrt(L2), x: at.x, z: at.z, top: (high > top - 0.6 ? Math.max(top, high) : high) + 0.12 };
++      o.near = bd < 0.3 && o.past > 0.03 && p.y < o.top; o.through = o.near && bd < 0.2 && o.past > 0.15;           // (beside the way; right in it)
++      return o;
++    };
++    return { J, body: (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head)), way };
++  };
++  const hr = V(), hl = V(), pt = V();
++  let nr = 0;
++  // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record); her: where she is, told to the
++  // unit (T.her)
++  const run = (caste, job, kind, dev, M, ux, uz, body, mode, her) => {
++    const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz)), sn = Math.sin(yaw), cs = Math.cos(yaw);          // (facing the device's middle: a model faces -z at yaw 0)
++    const wp = new THREE.Vector3(ux, 40, uz), k = again(unit(caste), { anim: 'idle', yaw, speed: 0 }, wp);
+     const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
+     const tend = { k: kind, j: job, at: dev.pos };
+     const T = mode === 'none' ? null : hub.serviceTarget(tend, e, {});
+     if (T && mode === 'face') T.face = faceOf(M, ux, uz, dev.mid.x, dev.mid.z);
+-    const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 };
+-    const kr = new THREE.Group(); kr.position.set(ux, 40, uz); kr.rotation.y = yaw; kr.add(k.group);
+-    const wp = new THREE.Vector3(ux, 40, uz);
+-    let best = 9, over = 0;
+-    const frames = mode === 'hub' ? 30 : 96;                                // (watched from the first frame)
++    if (T && her) T.her = { fwd: -(her.x - ux) * sn - (her.z - uz) * cs, side: (her.x - ux) * cs - (her.z - uz) * sn, top: her.top - 40 };
++    if (T) pt.set(ux + T.side * cs - T.fwd * sn, 40 + T.up, uz - T.side * sn - T.fwd * cs);                          // (the point, in the world)
++    const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 }, idle = { anim: 'idle', yaw, speed: 0 };
++    const kr = new THREE.Group(); kr.position.copy(wp); kr.rotation.y = yaw; kr.add(k.group);
++    let best = 9, over = 0, goal = 9, style = null, named = false, frames = 30;                                     // (watched: from the first frame)
+     for (let i = 0; i < frames; i++) {
+-      k.update(1 / 30, s, { worldPos: wp });
+-      if (i < 20) continue;
++      k.update(1 / 30, i < frames - 24 || style === 'watch' ? s : idle, { worldPos: wp });
++      if (i === 0) { style = k.chore.style; named = !!k.chore.named; if (style !== 'watch') frames = Math.ceil((1.7 + (CYCLIC.includes(style) ? C.CHORE_CYCLE[style] : 0.9)) * 30) + 24; }
++      else if (k.chore && k.chore.style !== style) style += '>' + k.chore.style;                                     // (it never changes its mind half-way)
+       kr.updateMatrixWorld(true);
+-      handR(k, hr); handL(k, hl);
++      tipR(k, hr); handL(k, hl);
+       best = Math.min(best, body(hr), body(hl));
+       over = Math.max(over, overDevice(M, hr), overDevice(M, hl));
++      if (k.chore && k.chore.on) goal = Math.min(goal, hr.distanceTo(pt), hl.distanceTo(pt));
+     }
+     kr.remove(k.group);
+-    return { best, over, style: k.chore && k.chore.style, named: !!(k.chore && k.chore.named) };
++    return { best, over, goal, style, named };
+   };
+-  const kinds = DV.DEVICE_KINDS.filter((kk) => { const M = DV.kindMeta(kk); return M && M.seats.length && !M.stub; });
+-  R.kinds = kinds.slice();
+-  for (const kind of kinds) {
+-    const M = DV.kindMeta(kind);
+-    devs.clear();
++  // a point a row names, worked from (ux, uz): what must hold
++  const judge = (at, r, w, q) => {
++    const S = R.rows; S.cases++;
++    if (r.style === 'watch') { S.watched++; if (q.near) S.through++; } else { S.worked++; if (q.through) S.bad.push(at.concat([r.style, 'through her'])); }
++    if (r.style.includes('>')) S.bad.push(at.concat([r.style]));
++    if (r.best < S.worst) { S.worst = r.best; S.worstAt = at.concat([r.style]); }
++    if (r.style !== 'watch' && r.best < 0.15) S.near.push(at.concat([r.style, +r.best.toFixed(3)]));
++    if (r.style !== 'watch' && r.style !== 'carry' && r.goal > 0.6) S.off.push(at.concat([r.style, +r.goal.toFixed(3)]));
++    if (r.style === 'guide' && w.body(pt) < 0.15) S.inHer.push(at.concat([+w.body(pt).toFixed(3)]));
++  };
++  const setDev = (kind, M) => { devs.clear();
+     const dev = { key: '0,40,0', kind, pos: [0, 40, 0], f: 0, id: 'dK', mid: new THREE.Vector3(0.5 + M.at[0], 40 + M.at[1], 0.5 + M.at[2]) };
+-    devs.set(dev.key, dev);
+-    for (let si = 0; si < M.seats.length; si++) {
+-      const seat = M.seats[si];
+-      const w = new P.HumanModel(woman(1.67));
+-      const hold = { k: M.pose || kind, m: 'endure', sg: 0, sa: 0, ey: 1, at: dev.pos, s: si };
+-      const root = new THREE.Group(); root.position.set(0.5 + seat[0], 40 + seat[1], 0.5 + seat[2]); root.rotation.y = seat[3] || 0; root.add(w.group);
+-      for (let i = 0; i < 45; i++) { w.update(1 / 30, { anim: 'idle', pose: 'hold', hold, yaw: 0 }, { worldPos: V() }); w.holdPlace(hold, 1 / 30); }
+-      root.updateMatrixWorld(true);
+-      const J = {}; for (const kk of ['hips', 'chest', 'neck', 'head']) J[kk] = w.j[kk].getWorldPosition(V());
+-      const body = (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head));
++    devs.set(dev.key, dev); return dev; };
++  const inBox = (M, ux, uz) => M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < 41.5 && 40 + b[4] > 40);
++  const onHer = (J, ux, uz) => ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2);
++  // all round the device's middle, every job (in front) or the farthest-reaching (elsewhere)
++  const round = (kind, M, dev, seats, name, onlyRows) => {
++    for (const si of seats) {
++      const w = herAt(kind, M, dev, si), body = w.body;
+       let front = true;
+       for (const rad of [0.9, 1.3]) for (let a8 = 0; a8 < 8; a8++) {
+         const ang = a8 * Math.PI / 4, ux = dev.mid.x - Math.sin(ang) * rad, uz = dev.mid.z - Math.cos(ang) * rad;     // (a8 0: in front, -z)
+-        const inBox = M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < 41.5 && 40 + b[4] > 40);
+-        const onHer = ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2);
+-        if (inBox || onHer) { R.skipped++; continue; }
+-        const jobs = front ? ALL_J : FAR_J;
++        if (inBox(M, ux, uz) || onHer(w.J, ux, uz)) { R.skipped++; continue; }
++        const jobs = front || onlyRows ? ALL_J : FAR_J;
+         front = false;
+-        const at = [kind, si, null, null, +rad.toFixed(1), a8];
+         for (const [job, caste] of jobs) {
+-          // (1) as the hub gives it today: no row, no near face - watched
+-          const r = run(caste, job, kind, dev, M, ux, uz, body, 'hub');
++          const at = [name, si, job, +rad.toFixed(1), a8];
++          // (1) as the hub gives it
++          let r = run(caste, job, kind, dev, M, ux, uz, body, 'hub');
++          if (r.named) {
++            // (a row's point with her by the way to it: told so, the unit watches when she is in it)
++            const q = w.way(ux, uz, pt);
++            if (q.near) r = run(caste, job, kind, dev, M, ux, uz, body, 'hub', q);
++            judge(at, r, w, q); continue;
++          }
+           R.cases++;
+-          if (r.named) R.named++;
+-          else if (r.style !== 'watch') R.notWatched.push([kind, si, job, r.style, rad, a8]);
+-          if (r.best < R.worst) { R.worst = r.best; R.worstAt = [kind, si, job, r.style, +rad.toFixed(1), a8]; }
+-          if (r.best < 0.3) R.near.push([kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
+-          if (GUIDE.includes(job) && r.style !== 'watch') R.guide.push([kind, job, r.style]);
++          if (r.style !== 'watch') R.notWatched.push(at.concat([r.style]));
++          if (r.best < R.worst) { R.worst = r.best; R.worstAt = at.concat([r.style]); }
++          if (r.best < 0.3) R.near.push(at.concat([r.style, +r.best.toFixed(3)]));
++          if (GUIDE.includes(job) && r.style !== 'watch') R.guide.push([name, job, r.style]);
+           // (2) with the device's near face given: in front of it, or watched
+           const q = run(caste, job, kind, dev, M, ux, uz, body, 'face');
+           R.face.cases++;
+           if (q.style !== 'watch') R.face.worked++;
+-          if (q.best < R.face.worst) { R.face.worst = q.best; R.face.worstAt = [kind, si, job, q.style, +rad.toFixed(1), a8]; }
+-          if (q.best < 0.3) R.near.push(['(face) ' + kind, si, job, q.style, rad, a8, +q.best.toFixed(3)]);
++          if (q.best < R.face.worst) { R.face.worst = q.best; R.face.worstAt = at.concat([q.style]); }
++          if (q.best < 0.3) R.near.push(['(face) ' + name].concat(at.slice(1), [q.style, +q.best.toFixed(3)]));
+           // (a hand at the face of a box met slantwise - the gap is kept along the unit's way - may lie a few cm over its
+           // edge; a unit watching from close by keeps its hands by it)
+-          R.face.over = Math.max(R.face.over, q.style !== 'watch' ? q.over : 0);
+-          if (q.over > 0.05 && q.style !== 'watch') R.face.inside.push([kind, si, job, q.style, rad, a8, +q.over.toFixed(3)]);
+-          if (GUIDE.includes(job) && q.style !== 'watch') R.guide.push(['(face) ' + kind, job, q.style]);
++          if (clearOf(M, ux, uz) < 0.3) R.face.tight++;
++          else { R.face.over = Math.max(R.face.over, q.style !== 'watch' ? q.over : 0); if (q.style !== 'watch') R.face.free++; }
++          if (q.over > 0.05 && q.style !== 'watch' && clearOf(M, ux, uz) >= 0.3) R.face.inside.push(at.concat([q.style, +q.over.toFixed(3)]));
++          if (GUIDE.includes(job) && q.style !== 'watch') R.guide.push(['(face) ' + name, job, q.style]);
+         }
+         // (3) no device record: the anchor cell's middle (person.js) and its near face, the farthest-reaching jobs, from near
+-        if (rad < 1) for (const [job, caste] of FAR_J) {
++        if (rad < 1 && !onlyRows) for (const [job, caste] of FAR_J) {
+           const r = run(caste, job, kind, dev, M, ux, uz, body, 'none');
+           R.noRecord.cases++;
+-          if (r.best < R.noRecord.worst) { R.noRecord.worst = r.best; R.noRecord.worstAt = [kind, si, job, r.style, rad, a8]; }
+-          if (r.best < 0.3) R.near.push(['(no record) ' + kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
++          if (r.best < R.noRecord.worst) { R.noRecord.worst = r.best; R.noRecord.worstAt = [name, si, job, r.style, rad, a8]; }
++          if (r.best < 0.3) R.near.push(['(no record) ' + name, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
+         }
+       }
+-      w.dispose();
+     }
++  };
++  // a kind's own rows, each from where a unit can stand at its point: eight sides, two distances, she at the seat nearest it
++  const table = (kind, M, dev, svc) => {
++    R.rows.kinds.push(kind);
++    const hers = {}, seen = new Set();
++    for (const job of Object.keys(svc)) {
++      const row = svc[job], key = JSON.stringify(row);
++      if (!Array.isArray(row) || !Array.isArray(row[1]) || seen.has(key)) continue;
++      seen.add(key);
++      const T = hub.serviceTarget({ k: kind, j: job, at: dev.pos }, { pos: [0, 40, 0], obj: { rotation: { y: 0 } } }, {}), px = T.side, pz = -T.fwd;
++      let si = 0, bd = 1e9; M.seats.forEach((q, i) => { const d = Math.hypot(0.5 + q[0] - px, 0.5 + q[2] - pz); if (d < bd) { bd = d; si = i; } });
++      const w = hers[si] || (hers[si] = herAt(kind, M, dev, si)), caste = CASTE_OF[job] || 'wright';
++      let worked = 0, places = 0;
++      for (const rad of [0.6, 0.95]) for (let a8 = 0; a8 < 8; a8++) {
++        const ang = a8 * Math.PI / 4, ux = px - Math.sin(ang) * rad, uz = pz - Math.cos(ang) * rad;
++        if (inBox(M, ux, uz) || onHer(w.J, ux, uz)) { R.skipped++; continue; }
++        places++;
++        pt.set(px, 40 + T.up, pz);
++        const q = w.way(ux, uz, pt), r = run(caste, job, kind, dev, M, ux, uz, w.body, 'hub', q.near ? q : null);
++        if (r.style !== 'watch') worked++;
++        judge([kind, si, job, rad, a8], r, w, q);
++      }
++      if (!worked && row[0] !== 'watch') R.rows.idle.push([kind, job, row[0], places]);
++    }
++  };
++  const kinds = DV.DEVICE_KINDS.filter((kk) => { const M = DV.kindMeta(kk); return M && M.seats.length && !M.stub; });
++  R.kinds = kinds.slice();
++  for (const kind of kinds) {
++    const M = DV.kindMeta(kind), dev = setDev(kind, M), n = M.seats.length, K = DV.kindDef(kind);
++    round(kind, M, dev, n <= 3 ? M.seats.map((q, i) => i) : [0, n >> 1, n - 1], kind, false);
++    if (K && K.service && typeof K.service === 'object') table(kind, M, dev, K.service);
++  }
++  // a kind with a service table, whatever the registry has today: a restraint frame's - a slab beside her, a reading there for every other
++  // job; then with a guiding hand's place outside her shoulder and every other job told to watch
++  if (kinds.includes('frame')) {
++    const M = DV.kindMeta('frame'), dev = setDev('frame', M), w = herAt('frame', M, dev, 0), sh = w.J.chest;
++    const g = [+(sh.x - 0.5 + 0.32).toFixed(2), +(w.J.neck.y - 40 - 0.06).toFixed(2), +(sh.z - 0.5).toFixed(2)];           // (outside her shoulder)
++    for (const [name, svc] of [['a frame with a slab', { restart: ['tap', [0.7, 1.1, -0.75]], _: ['read', [0.7, 1.3, -0.75]] }],
++      ['a frame with a guide', { restart: ['tap', [0.7, 1.1, -0.75]], put: ['guide', g], take: ['guide', g], round: ['guide', g], inspect: ['probe', [-0.7, 1.2, -0.7]], _: ['watch', [0.7, 1.3, -0.75]] }]]) {
++      TABLE = ['frame', svc];
++      const c0 = R.rows.cases, w0 = R.rows.worked;
++      round('frame', M, dev, [0], name, true);
++      table('frame', M, dev, svc);
++      R.rows[name] = [R.rows.cases - c0, R.rows.worked - w0];
++      TABLE = null;
++    }
++  }
++  for (const k in units) units[k].dispose();
++  R.worst = +R.worst.toFixed(3); R.face.worst = +R.face.worst.toFixed(3); R.face.over = +R.face.over.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3); R.rows.worst = +R.rows.worst.toFixed(3);
++  return R;
++});
++
++// ================================================================== K2. the way a hand goes (the verifier's second round, 1)
++// A hand is never swung to its work: from its side it goes up (or down) close to the unit's own body to the point's height, then
++// straight out to the point; back the same way. A woman stands in the middle of the chore's cell; a guiding hand (a Keeper's, a
++// Drone's) is sent to her shoulder and to her forearm from all round her at 0.6-1.1 m, and a Wright's wand, scraper and bare
++// hands to a glass about her (a lantern's: 0.65 m from her middle) from 0.95-1.4 m, a little to either side: every frame, there and back
++G('way', () => {
++  const R = { guide: { cases: 0, watched: 0, beyond: 0, near: [], before: [], heads: [], off: [], worst: 9, headD: 9 }, glass: { cases: 0, near: [], past: [], through: [], worst: 9, deep: -9, far: -9 } };
++  const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
++  const seg = (p, a, b) => { const ab = V().subVectors(b, a), t = Math.max(0, Math.min(1, V().subVectors(p, a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
++  const units = {}, unit = (c) => units[c] || (units[c] = new P.HumanModel(alienApp(c)));
++  const wr = new THREE.Group(), a = V(), b = V(), q = V(), wp = V();
++  const at = [0, 0, 0], X = 0.5;                                               // (she stands at the cell's middle; so does the glass)
++  // one case: the unit at (ux, uz) about her, facing her; each frame's hands given to see
++  const go = (caste, job, T0, p, ux, uz, frames, see) => {
++    const yaw = Math.atan2(ux, uz), sn = Math.sin(yaw), cs = Math.cos(yaw), k = unit(caste), kr = new THREE.Group();
++    wp.set(ux + X, 0, uz + X); again(k, { anim: 'idle', yaw, speed: 0 }, wp);
++    kr.position.set(ux, 0, uz); kr.rotation.y = yaw; kr.add(k.group);
++    const dx = p.x - ux, dz = p.z - uz, T = Object.assign({ row: true, up: p.y, fwd: -dx * sn - dz * cs, side: dx * cs - dz * sn }, T0);
++    const s = { anim: 'work', tend: { k: 'x', j: job, at }, tendT: T, yaw, speed: 0 }, idle = { anim: 'idle', yaw, speed: 0 };
++    let style = null;
++    for (let i = 0; i < frames + 36; i++) {
++      k.update(1 / 30, i < frames ? s : idle, { worldPos: wp });
++      if (i === 0) style = k.chore.style;
++      kr.updateMatrixWorld(true);
++      see(k, tipR(k, a), handL(k, b), i, i < frames);
++    }
++    kr.remove(k.group);
++    return style;
++  };
++  for (const h of [1.5, 1.85]) {
++    const w = new P.HumanModel(woman(h)); wr.add(w.group);
++    for (let i = 0; i < 40; i++) w.update(1 / 30, IDLE, { worldPos: V() });
++    wr.updateMatrixWorld(true);
++    const J = {}; for (const k of ['hips', 'chest', 'neck', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'gripL', 'gripR']) J[k] = w.j[k].getWorldPosition(V());
++    const body = (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head));
++    const out = (p, up = 0) => p.clone().add(V().set(0.07 * Math.sign(p.x), up, 0));             // (a hand's breadth outside her)
++    const PL = [['her right shoulder', out(J.shoulderR, 0.04)], ['her left shoulder', out(J.shoulderL, 0.04)], ['her right forearm', out(J.elbowR.clone().lerp(J.gripR, 0.5))], ['her left forearm', out(J.elbowL.clone().lerp(J.gripL, 0.5))]];
++    const HB = w.j.head;
++    let n = 0;
++    for (const [pn, p] of PL) for (const rad of [0.6, 0.85, 1.1]) for (let i8 = 0; i8 < 8; i8++) {
++      const caste = n++ % 2 ? 'drone' : 'keeper', ang = i8 * Math.PI / 4, ux = Math.sin(ang) * rad, uz = -Math.cos(ang) * rad, G2 = R.guide;
++      let best = 9, before = 0, goal = 9, heads = 0, hd = 9;
++      const style = go(caste, 'put', { style: 'guide', prop: null }, p, ux, uz, 50, (k, r, l, i, on) => {
++        for (const x of [r, l]) { best = Math.min(best, body(x)); if (Math.abs(x.x) < 0.17 && Math.abs(x.z) < 0.3 && x.y > J.hips.y - 0.02 && x.y < J.chest.y + 0.08) before++; if (on && k.chore.on) goal = Math.min(goal, x.distanceTo(p)); }
++        if (on && i >= 15 && (i % 5 === 0 || i === 49)) {                      // (its head and hers, while its hand is at her: a corner of its head in hers)
++          let c = 0; for (const cx of [-4, 0, 4]) for (const cy of [0, 4, 8]) for (const cz of [-4, 0, 4]) { HB.worldToLocal(k.j.head.localToWorld(q.set(cx, cy, cz))); if (Math.abs(q.x) < 4 && q.y > 0 && q.y < 8 && Math.abs(q.z) < 4) c++; }
++          heads = Math.max(heads, c); hd = Math.min(hd, k.j.head.localToWorld(V().set(0, 4, 0)).distanceTo(HB.localToWorld(V().set(0, 4, 0))));
++        }
++      });
++      const id = [h, caste, pn, rad, i8 * 45]; G2.cases++;
++      const past = (p.x * -ux + p.z * -uz) / rad;                              // (how far beyond her middle the point lies, from there)
++      if (style === 'watch') { G2.watched++; if (past < 0) G2.off.push(id.concat(['watched'])); continue; }
++      if (past > 0.06) G2.beyond++;
++      G2.worst = Math.min(G2.worst, best); G2.headD = Math.min(G2.headD, hd);
++      if (best < 0.15) G2.near.push(id.concat([+best.toFixed(3)]));
++      if (before) G2.before.push(id.concat([before]));
++      if (heads) G2.heads.push(id.concat([heads, +hd.toFixed(2)]));
++      if (goal > 0.35) G2.off.push(id.concat([+goal.toFixed(2)]));
++    }
++    if (h > 1.6) for (const [name, style, prop, p] of [['a wand up over the glass', 'reach_up', 'wand', [0, 2.2, -0.45]], ['a scraper at the glass', 'scrape', 'scraper', [0, 1.4, -0.65]], ['a hand at the glass', 'tap', null, [0, 1.3, -0.65]], ['a wand low at the glass', 'probe', 'wand', [0, 0.8, -0.65]]])
++      for (const uz of [-0.95, -1.05, -1.2, -1.4]) for (const ux of [-0.4, 0, 0.4]) {
++        const P0 = V().set(...p), d = V().set(p[0] - ux, 0, p[2] - uz), L = d.length(); d.divideScalar(L);
++        let best = 9, deep = -9, past = -9;
++        go('wright', 'stalk', { style, prop }, P0, ux, uz, 70, (k, r, l) => { for (const x of [r, l]) {
++          best = Math.min(best, body(x)); past = Math.max(past, (x.x - ux) * d.x + (x.z - uz) * d.z - L);
++          if (x.y < 2.0) deep = Math.max(deep, 0.65 - Math.hypot(x.x, x.z)); } });      // (how far inside the glass, under its hood)
++        const id = [name, uz, ux], G2 = R.glass; G2.cases++;
++        G2.worst = Math.min(G2.worst, best); G2.deep = Math.max(G2.deep, deep); G2.far = Math.max(G2.far, past);
++        if (best < 0.3) G2.near.push(id.concat([+best.toFixed(3)]));
++        if (past > 0.1) G2.past.push(id.concat([+past.toFixed(3)]));
++        if (deep > 0.1) G2.through.push(id.concat([+deep.toFixed(3)]));
++      }
++    wr.remove(w.group); w.dispose();
+   }
+   for (const k in units) units[k].dispose();
+-  R.worst = +R.worst.toFixed(3); R.face.worst = +R.face.worst.toFixed(3); R.face.over = +R.face.over.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3);
++  for (const g of [R.guide, R.glass]) for (const k of ['worst', 'deep', 'far', 'headD']) if (k in g) g[k] = +g[k].toFixed(3);
++  // (a tool too long for a point right before the unit is as near it as the folded arm brings it: at most 0.1 m past it, for every caste)
++  R.close = { cases: 0, worst: -9, past: [] };
++  for (const caste of IN.castes) for (const [style, prop] of [['probe', 'wand'], ['scrape', 'scraper'], ['reach_up', 'hook']]) for (const f of [0.3, 0.4]) for (const sd of [-0.25, 0, 0.25]) {
++    const m = begin(caste), u = (style === 'reach_up' ? 0.95 : 0.6) * m.dims.H, L = Math.hypot(f, sd), T = { style, prop, row: true, fwd: f, up: u, side: sd };
++    let past = -9;
++    for (let i = 0; i < 110; i++) { m.update(1 / 30, i < 70 ? { anim: 'work', tend: { k: 'x', j: 'zz', at }, tendT: T, yaw: 0, speed: 0 } : IDLE, { worldPos: V() }); m.group.updateMatrixWorld(true); tipR(m, a); past = Math.max(past, (a.x * sd - a.z * f) / L - L); }
++    R.close.cases++; R.close.worst = Math.max(R.close.worst, past);
++    if (past > 0.1) R.close.past.push([caste, style, f, sd, +past.toFixed(3)]);
++    m.dispose();
++  }
++  R.close.worst = +R.close.worst.toFixed(3);
+   return R;
+ });
+ 
+ // ================================================================== L. a named point out of reach is watched, never bowed to (the verifier's P5)
+ G('far', () => {
+-  const R = { rows: [] };
++  const R = { rows: [], aside: [] };
+   for (const caste of ['wright', 'keeper', 'drone']) {
+     for (const [f, u] of [[0.6, 1.0], [1.8, 1.0], [2.5, 1.0], [3.5, 1.0], [1.2, 3.0], [0.6, -1.0]]) {
+       const m = new P.HumanModel(alienApp(caste));
+@@ -794,6 +1203,15 @@ G('far', () => {
+       m.dispose();
+     }
+   }
++  // ... and so is one behind the unit, or beyond its arm to the side - near enough or not, and wherever it would come to lie if it were
++  // brought into reach first (the verifier's second round, 5: a hand 8 m off its point)
++  for (const caste of ['wright', 'drone']) for (const [f, u, sd] of [[-0.3, 1.0, 0], [-0.6, 1.1, 0.4], [-1.5, 1.0, -0.2], [0.05, 1.2, 0.35], [0.8, 1.0, 1.6], [0.8, 1.1, -3], [0.5, 1.0, 5], [0.3, 1.0, -8.6]]) for (const [style, prop] of [['tap', null], ['probe', 'wand']]) {
++    const m = begin(caste), g = V(); let ahead = -9;
++    const s = { anim: 'work', tend: { k: 'x', j: 'restart', at: [0, 0, 0] }, tendT: { style, fwd: f, up: u, side: sd, prop, row: true }, yaw: 0, speed: 0 };
++    for (let i = 0; i < 45; i++) { m.update(1 / 30, s, { worldPos: V() }); m.group.updateMatrixWorld(true); m.j.gripR.getWorldPosition(g); ahead = Math.max(ahead, -g.z); }
++    R.aside.push([caste, style, f, sd, m.chore.style, +ahead.toFixed(2)]);
++    m.dispose();
++  }
+   // it comes back into reach (a unit arriving at its place): worked again - and the edge does not flicker: the point is
+   // worked again only once well within it (FAR_BACK) and given up only once well past it (FAR_OUT)
+   const m = new P.HumanModel(alienApp('wright'));
+@@ -858,6 +1276,9 @@ def clothes():
+ 
+ def main():
+     t0 = time.time()
++    only = None
++    if "--only" in sys.argv[1:-1]:
++        only = [x for x in sys.argv[sys.argv.index("--only") + 1].split(",") if x]
+     # chores.js imports nothing (CLIENT 0.2 #6: the Node tests and person.js take it raw)
+     with open(os.path.join(ROOT, "web", "js", "hollow", "chores.js"), "r", encoding="utf-8") as f:
+         src = f.read()
+@@ -877,7 +1298,7 @@ def main():
+     try:
+         write_modules(tmp)
+         with open(os.path.join(tmp, "in.json"), "w", encoding="utf-8") as f:
+-            json.dump({"clothes": clothes(), "jobs": JOBS, "castes": CASTES}, f)
++            json.dump({"clothes": clothes(), "jobs": JOBS, "castes": CASTES, "only": only}, f)
+         r = subprocess.run([node, os.path.join(tmp, "run.mjs"), os.path.join(tmp, "in.json")], capture_output=True, text=True, timeout=600, cwd=tmp)
+         try:
+             res = json.loads(r.stdout.strip().splitlines()[-1])
+@@ -892,6 +1313,8 @@ def main():
+         if isinstance(v, dict) and v.get("err"):
+             check(False, "%s ran (%s)" % (name, v["err"][:1500]))
+             return True
++        if v is None and (only is None or name in only):
++            check(False, "%s ran (nothing came of it)" % name)
+         return v is None
+ 
+     # ---- A. chores.js alone
+@@ -918,23 +1341,31 @@ def main():
+     # ---- B. nothing made a call
+     if not bad("alloc"):
+         A = res["alloc"]
+-        check(A["typed"] == 0 and A["typedStyles"] == 0, "chorePose makes no typed array in steady state, nor for each style's first call on a unit (%d, %d)"
++        check(A["typed"] == 0 and A["typedStyles"] == 0, "chorePose and choreArms make no typed array in steady state, nor for each style's first call on a unit (%d, %d)"
+               % (A["typed"], A["typedStyles"]))
+-        check(A["samples"] > 0 and 0 <= A["perCall"] <= 64, "chorePose makes next to nothing on the heap a call once optimised: %.1f bytes (%d clean samples; CLIENT 0.2 #3)"
+-              % (A["perCall"], A["samples"]))
++        check(A["samples"] > 0 and 0 <= A["perCall"] <= 64, "chorePose and choreArms make next to nothing on the heap a frame once optimised - hands going out, working, "
++              "coming home: %.1f bytes (%d clean samples; CLIENT 0.2 #3)" % (A["perCall"], A["samples"]))
+ 
+     # ---- C. every style, every caste
+     if not bad("styles"):
+         Sx = res["styles"]
+         rows = Sx["rows"]
+-        check(len(rows) == len(CASTES) * 18 and all(r["finite"] for r in rows), "every style for every caste (%d runs: 3 s at 30 fps after settling) finite (%s)"
++        check(len(rows) == len(CASTES) * 18 and all(r["finite"] for r in rows), "every style for every caste (%d runs from standing, out, at work and home again) finite (%s)"
+               % (len(rows), [(r["caste"], r["style"]) for r in rows if not r["finite"]][:5]))
++        late = [(r["caste"], r["style"], r["variant"], r["at"], r["home"]) for r in rows if not (0 <= r["at"] <= 48 and 0 <= r["home"] <= 48)]
++        check(not late, "the hands are at the work within 1.6 s of its beginning (at the latest after %.2f s) and home within 1.6 s of its end (%.2f s) (%s)"
++              % (max(r["at"] for r in rows) / 30, max(r["home"] for r in rows) / 30, late[:5]))
++        past = [(r["caste"], r["style"], r["variant"], r["past"]) for r in rows if r["past"] > 0.1]
++        check(not past, "no hand nor tool's tip more than 0.1 m past the point on any frame - going out, working, coming back (at most %.3f m) (%s)"
++              % (max(r["past"] for r in rows), past[:6]))
++        check(all(r["held"] >= 0.999 for r in rows), "until the hands are there the cycle stands at its end: nothing pulled, nothing poured in the air (%s)"
++              % [(r["caste"], r["style"], r["held"]) for r in rows if r["held"] < 0.999][:5])
+         far = []
+         for r in rows:
+             if not r["reach"]:
+                 continue
+             if r["cyclic"]:
+-                okR = r["cycBest"] and max(r["cycBest"]) <= 0.35
++                okR = len(r["cycBest"]) >= 2 and max(r["cycBest"]) <= 0.35
+             else:
+                 okR = r["worstR"] <= 0.35
+             okL = (not r["two"]) or r["variant"] == "hook" or (r["bestL"] <= 0.35 if r["cyclic"] else r["worstL"] <= 0.35)
+@@ -942,6 +1373,8 @@ def main():
+                 far.append((r["caste"], r["style"], r["variant"], r["worstR"], r["worstL"], r["cycBest"]))
+         check(not far, "the reaching styles bring the hand (or its tool's tip) within 0.35 m of the service point for every caste - both hands for the two-handed, "
+               "once a cycle for the cyclic - with the caste's hunch added after (%s)" % far[:6])
++        off = [(r["caste"], r["style"], r["variant"], r["off"]) for r in rows if r["off"] > 0.1]
++        check(not off, "... and they are where the style wants them: at most 0.1 m off, whatever the cycle does (%.3f m) (%s)" % (max(r["off"] for r in rows), off[:6]))
+         worst = max((r["worstR"] for r in rows if r["reach"] and not r["cyclic"]), default=0)
+         print("     (the worst steady reach over %d runs: %.3f m; tall Cantor %.2f m, squat Drone %.2f m)" % (len(rows), worst,
+               next(r["H"] for r in rows if r["caste"] == "cantor"), next(r["H"] for r in rows if r["caste"] == "drone")))
+@@ -949,16 +1382,21 @@ def main():
+         check(not legs, "the legs together at every style: both legs alike (within 0.02 rad) and never swung out (|hipZ| <= 0.08) (%s)" % legs[:5])
+         noChore = [(r["caste"], r["style"]) for r in rows if r["chore"] != r["style"]]
+         check(not noChore, "the unit publishes the chore it works (this.chore: the style), for a device's frame to time its reaction to (%s)" % noChore[:5])
+-        cyc = [(r["caste"], r["style"], r["nCycles"]) for r in rows if (r["cyc"] > 0 and r["cyc"] < 3.5 and r["nCycles"] < 2) or not r["kOk"]]
++        cyc = [(r["caste"], r["style"], r["nCycles"]) for r in rows if (r["hands"] and r["cyc"] > 0 and 30 * r["cyc"] < 110 - r["at"] - 12 and r["nCycles"] < 2) or not r["kOk"]]
+         check(not cyc, "the cycle runs (k in 0..1, whole cycles counted) (%s)" % cyc[:5])
+         tools = {(r["style"], r["variant"]): r["props"] for r in rows if r["caste"] == "wright"}
+         check("wand" in tools[("probe", "own")] and "scraper" in tools[("scrape", "own")] and "canister" in tools[("pour", "own")] and "hook" in tools[("reach_up", "hook")]
+               and tools[("lever", "own")] == ["-"], "the styles' tools in the right hand (probe a wand, scrape a scraper, pour a canister, a row's hook; none for a lever) (%s)"
+               % {k[0] + ':' + k[1]: v for k, v in tools.items() if v != ["-"]})
+         rt = Sx["rate"]
+-        check(rt["style"] == "lever" and abs(rt["cycles"] - rt["want"]) < 0.02, "the cycle advances at its rate - an unjam's lever pulled every 2.5 s (%s)" % rt)
++        check(rt["style"] == "lever" and rt["from"] < 60 and abs(rt["cycles"] - rt["want"]) < 0.02, "from the moment the hands are there the cycle advances at its rate - an "
++              "unjam's lever pulled every 2.5 s (%s)" % rt)
+         af = Sx["after"]
+-        check(af["chore"] is None and af["tool"] is None and af["held"] is None, "the work done: no chore published, nothing of it left in the hand (%s)" % af)
++        check(af["chore"] is None and af["frames"] <= 48, "the work done: no chore published from the first frame, the hands home and nothing left in them after %.2f s" % (af["frames"] / 30))
++        fr = Sx["first"]
++        check(fr["on"] and fr["tool"] == "wand" and fr["d"] < 0.2, "a unit first drawn at its work is in the middle of it: its tool in the hand, its tip at the point (%s)" % fr)
++        sd = Sx["struck"]
++        check(sd["had"] == "wand" and sd["hands"] == 0 and sd["left"] is None and sd["finite"], "struck down at its work it lets go at once, and the tool goes when its light is out (%s)" % sd)
+         wk = Sx["walk"]
+         check(wk["style"] == "carry" and wk["swing"] > 0.25 and wk["tool"] == "crate", "a crate hauled on the move: carried before the chest on the gait's legs (%s)" % wk)
+ 
+@@ -983,10 +1421,46 @@ def main():
+               "the crate's light eases in and out as it comes and goes, never more than 0.2 a frame (step %.3f, %.2f..%.2f); a wand's comes up from dark (%s)"
+               % (Sd["crate"]["step"], Sd["crate"]["low"], Sd["crate"]["top"], Sd["wand"]))
+         Rd = Pr["rounds"]
+-        check((Rd["obj"], Rd["mat"], Rd["geo"]) == (0, 0, 0) and Rd["tools"] == ["crate", "hook", "scraper", "wand"],
++        check((Rd["obj"], Rd["mat"], Rd["geo"]) == (0, 0, 0) and Rd["tools"] == ["crate", "hook", "scraper", "wand"]
++              and Rd["had"] == ["crack:scraper", "cut:hook", "goods:crate", "inspect:wand"],
+               "a unit going from chore to chore makes each tool once and keeps it (four rounds of wand, scraper, crate, hook after the first: %s)" % Rd)
+-        check(all(v["mats"] >= 1 and v["freed"] == v["mats"] for v in Sd.values()),
+-              "a model disposed frees every material of its props - the tools it put down too (%s)" % {k: (v["mats"], v["freed"]) for k, v in Sd.items()})
++        Dn = Pr["freed"]
++        check(Dn["tools"] == ["crate", "scraper", "wand"] and Dn["mats"] >= 6 and Dn["early"] == 0 and Dn["toolsFreed"] == Dn["mats"] and Dn["inHand"] == [None, None]
++              and Dn["items"] >= 1 and Dn["itemFreed"] == Dn["items"],
++              "a model disposed frees the materials of the tools it had put down (none in its hand by then), an item's go as it leaves the hand (%s)" % Dn)
++
++    if not bad("hands_over"):
++        Ho = res["hands_over"]["rows"]
++        jump = [(r["fps"], r["name"], r["step"], r["at"]) for r in Ho if r["step"] > 0.2 or r["top"] < 0.85]
++        check(len(Ho) == 24 and not jump, "whichever way a tool leaves the hand - its chore over, another tool, an item, a crate where the unit walks on or only watches, a lift's "
++              "setting down, struck down - and comes into it, its light never changes by more than 0.2 a frame, at 30 and 60 frames a second (at most %.3f) (%s)"
++              % (max(r["step"] for r in Ho), jump[:4]))
++        lit = [(r["fps"], r["name"], r["dark"], r["leaves"]) for r in Ho if r["dark"] is None or r["dark"] > 0.01]
++        check(not lit, "... it is dark when it goes, and it does go (%s)" % lit[:4])
++        out = [(r["fps"], r["name"], r["out"], r["far"], r["left"]) for r in Ho if r["out"] is not None and (r["out"] > 1.7 or r["far"] > 0.36)]
++        re_ = {r["name"]: r for r in Ho if r["fps"] == 60}
++        hi, lo, wt = (re_[n] for n in ("a wand at the hip, the same overhead", "a wand overhead, the same low", "a wand overhead, then only watching"))
++        check(all(x["left"] == "wand" and x["leaves"] == 1 for x in (hi, lo, wt)) and hi["on"] and lo["on"] and hi["tip"] > 2 and 0.9 < lo["tip"] < 1.3 and wt["tip"] < 0.9,
++              "a long tool is held the way the work wants it: put away and taken again - at the shoulder for work overhead, at the hip for work below, hanging there from a unit that "
++              "watches (its tip at %.2f, %.2f and %.2f m)" % (hi["tip"], lo["tip"], wt["tip"]))
++        check(not out and sum(r["out"] is not None for r in Ho) >= 14, "... and it is put away at the unit's side, not at the work: the hand at most %.2f m ahead, %.2f s after at the latest (%s)"
++              % (max(r["far"] for r in Ho), max(r["out"] or 0 for r in Ho), out[:4]))
++
++    if not bad("watching"):
++        Wt = res["watching"]
++        held = [r for r in Wt["rows"] if r[2] != "watch" or r[3]]
++        check(len(Wt["rows"]) == 24 and not held, "a lift, a pour, a carry or a crate that comes to be watched shows nothing in the hands on any frame (%d cases: %s)" % (len(Wt["rows"]), held[:4]))
++        crt = [r for r in Wt["crates"] if r[2] < 60 or r[3] or r[4] > 0.05 or r[5] is not None]
++        check(len(Wt["crates"]) == 16 and not crt, "a crate lifted, carried (standing, walking) or emptied is in both hands - neither more than %.3f m off it - and clear of the unit's own legs "
++              "and trunk on every frame, until it is put down (%s)" % (max(r[4] for r in Wt["crates"]), crt[:4]))
++        lvl = [r for r in Wt["crates"] if (r[6] < 45 if r[1] == "emptied" else r[6] > 8)]
++        check(not lvl, "... level between them, and tipped only to be emptied (%s)" % lvl[:4])
++        pr = [r for r in Wt["pours"] if r[2] > 12 or r[3] < 95 or r[4] > 0.15 or r[5] > 0.06 or r[6] > 20 or r[7] < 0.03]
++        check(len(Wt["pours"]) == 8 and not pr, "a canister stands upright in both hands over the port, is tipped right over as it pours - its mouth at most %.2f m from the point, the left hand at "
++              "most %.3f m off it - and never turns at once (%d degrees a frame) ([caste, f, upright, tipped, mouth, left, turn, over the port]: %s)"
++              % (max(r[4] for r in Wt["pours"]), max(r[5] for r in Wt["pours"]), max(r[6] for r in Wt["pours"]), pr[:4]))
++        wd = Wt["wand"]
++        check(wd["style"] == "watch" and wd["tool"] == "wand" and wd["ahead"] < 0.4 and wd["high"] < 1.0, "a wand may stay in a watching unit's hand, lowered at its side (%s)" % wd)
+ 
+     # ---- D. junk
+     if not bad("junk"):
+@@ -998,7 +1472,7 @@ def main():
+         K = res["kinds"]
+         check(not K["bad"], "every service row of every registered kind: a style of CHORE_STYLES, a point, a prop (%s)" % K["bad"][:5])
+         far = [r for r in K["reach"] if not r[4] or r[3] > 0.35]
+-        check(not far, "each row worked in front of it, finite and reaching (%d kinds, %d rows) (%s)" % (K["kinds"], K["rows"], far[:5]))
++        check(not far, "each row worked in front of it, finite and reaching (%d kinds, %d rows, %d of them only watched or carried at) (%s)" % (K["kinds"], K["rows"], K["still"], far[:5]))
+         print("     (%d registered kinds carry service tables today: %d rows; device packages add theirs, integration 2.4's jobs)" % (K["kinds"], K["rows"]))
+ 
+     # ---- F. fallbacks
+@@ -1056,6 +1530,13 @@ def main():
+         check(len(cr) >= 12 and not flare, "on her side in the Hush Cradle (her whole figure turned) the floor rule is off: a long skirt and a gown hang as the cloth does, "
+               "never flared past the bed's back edge (0.40 m) nor 0.45 m before her (%d cases; back reach %.3f m at most, front %.3f m) (%s)"
+               % (len(cr), max([r["zb"] for r in cr] or [0]), min([r["zf"] for r in cr] or [0]), flare[:3]))
++        fd = {}
++        for r in Sk["field"]:
++            fd.setdefault((r["cloth"], r["h"]), []).append((r["hip"], r["lo"]))
++        lift = [(k, v) for k, v in fd.items() if max(lo for _, lo in v) - min(lo for _, lo in v) > 0.006]
++        check(len(fd) == 4 and all(r["skirts"] and abs(r["hold"] - r["hip"]) < 4 for r in Sk["field"]) and not lift,
++              "floating in a Display Stand's field, her knees drawn up 0 to 45 degrees, a long skirt and a gown hang from her hips the same (within 6 mm): no floor under "
++              "her there (%s)" % (lift or {k: v[0][1] for k, v in fd.items()}))
+         cap = [r for r in rows if r["where"] == "capsule" and r["cloth"] in ("long_skirt", "gown")]
+         print("     (the transit car's 0.11 m seat: the lowest hem %s m, her soles %s m)" % ([r["lo"] for r in cap], [r["ank"] for r in cap]))
+ 
+@@ -1093,6 +1574,14 @@ def main():
+               "only the device the manager sounds as its landmark is yielded to (the Heart's %s bpm, the Lung's breath %s); a kind with only an ambient sound of "
+               "its own never (%s bpm, breath %s)" % (L2["oneBpm"], L2["oneBreath"], L2["ambientBpm"], L2["ambientBreath"]))
+ 
++    if not bad("landmarks2"):
++        Wi = res["landmarks2"]["walkIn"]
++        hole = [r for r in Wi if r["drop"] > 0.055]
++        check(len(Wi) == 6 and not hole, "walking up to a Heart or a Lung that sounds its own ring, heard to 18 m, 30 m or as far as the landmark, it is never quieter than from "
++              "farther off: fx.js sounds what is missing under it (the most it falls %.3f) (%s)" % (max(r["drop"] for r in Wi), hole))
++        check(all(r["twice"] == 0 for r in Wi) and all(r["near"] > 0.8 * (0.9 if r["who"] == "Heart" else 0.5) for r in Wi),
++              "... and a kind heard as far as the landmark itself (90 m a Heart, 60 m a Lung) is sounded once, by itself (%s)" % [(r["who"], r["r"], r["twice"], r["near"]) for r in Wi])
++
+     # ---- J. the effects
+     if not bad("effects"):
+         Ef = res["effects"]
+@@ -1107,9 +1596,8 @@ def main():
+               "every kind that holds someone (%s), a woman on each seat, units all round it: %d cases through the hub's serviceTarget, as many with the "
+               "device's near face given, %d with no device record (%d placements inside a device or on her skipped)"
+               % (",".join(Bd["kinds"]), Bd["cases"], Bd["noRecord"]["cases"], Bd["skipped"]))
+-        check(not Bd["notWatched"] and Bd["named"] == 0,
+-              "the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (%d named; %s)"
+-              % (Bd["named"], Bd["notWatched"][:4]))
++        check(not Bd["notWatched"],
++              "the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (%s)" % Bd["notWatched"][:4])
+         check(Fc["worked"] >= 100 and not Fc["inside"],
+               "given the device's near face, a job is worked at arm's length in front of it (%d of %d cases) - no hand nor tool tip over the device's "
+               "footprint (at most %.3f m over an edge met slantwise; 0.05 allowed) - or watched (%s)" % (Fc["worked"], Fc["cases"], Fc["over"], Fc["inside"][:6]))
+@@ -1118,6 +1606,31 @@ def main():
+               "hub gives it (%s), %.3f m before the near face (%s), %.3f m with no device record (%s) (%s)"
+               % (Bd["worst"], Bd["worstAt"], Fc["worst"], Fc["worstAt"], Bd["noRecord"]["worst"], Bd["noRecord"]["worstAt"], Bd["near"][:4]))
+         check(not Bd["guide"], "a guiding job (put, round) at a device with no row for it is watched, never a hand to her (%s)" % Bd["guide"][:4])
++        Rw = Bd["rows"]
++        check(Rw["cases"] >= 300 and Rw["a frame with a slab"][1] >= 40 and Rw["a frame with a guide"][1] >= 20 and not Rw["bad"] and not Rw["off"],
++              "a point a row of the kind's own table names (%s; and two tables put on a frame) is worked at that point - the hand or the tool's tip at it - or watched, from out of reach, "
++              "behind the unit, or with her in the way: %d cases, %d worked, %d watched, %d of them for her (%s %s)"
++              % (",".join(sorted(set(Rw["kinds"]))) or "none yet", Rw["cases"], Rw["worked"], Rw["watched"], Rw["through"], Rw["bad"][:4], Rw["off"][:4]))
++        check(not Rw["near"] and Rw["worst"] >= 0.15, "... and never through her: no hand nor tool tip within 0.15 m of her body on any frame, there and back (worst %.3f m, %s) (%s)"
++              % (Rw["worst"], Rw["worstAt"], Rw["near"][:4]))
++        check(not Rw["inHer"], "a guiding hand's place, where a row gives one, is outside her - her shoulder's or her wrist's side, never within her (%s)" % Rw["inHer"][:4])
++        if Rw["idle"]:
++            print("     (rows that no unit beside them can work, by this suite's places to stand - only ever watched: %s)" % Rw["idle"][:12])
++
++    # ---- K2. the way of a hand
++    if not bad("way"):
++        Wy = res["way"]
++        Gd, Gl, Cl = Wy["guide"], Wy["glass"], Wy["close"]
++        check(Gd["cases"] == 192 and Gd["cases"] - Gd["watched"] >= 90 and not Gd["near"] and not Gd["before"] and Gd["beyond"] == 0,
++              "a guiding hand on its way to a standing woman's shoulder or forearm, from all round her at 0.6-1.1 m, there and back: never before her trunk, never within 0.15 m of her "
++              "body (nearest %.3f m); a point beyond her middle is watched (%d of %d cases watched) (%s %s)" % (Gd["worst"], Gd["watched"], Gd["cases"], Gd["near"][:3], Gd["before"][:3]))
++        check(not Gd["off"], "... it comes to its place - within 0.35 m, as far as the arm and the two heads allow - from every side the place is on (%s)" % Gd["off"][:4])
++        check(not Gd["heads"], "... and the unit's head keeps off hers, corners too, from 0.6 m on (their middles %.2f m apart at the least) (%s)" % (Gd["headD"], Gd["heads"][:4]))
++        check(Gl["cases"] == 48 and not Gl["near"] and not Gl["past"] and not Gl["through"],
++              "a wand up over a glass, a scraper, a bare hand and a wand at it, a woman within: nothing more than 0.1 m past its point (%.3f m), nothing 0.1 m through the glass under its hood "
++              "(%.3f m), nothing within 0.3 m of her (%.3f m), there and back (%s %s %s)" % (Gl["far"], Gl["deep"], Gl["worst"], Gl["near"][:3], Gl["past"][:3], Gl["through"][:3]))
++        check(Cl["cases"] == 162 and not Cl["past"], "a long tool at a point right before the unit (0.3, 0.4 m): its tip at most 0.1 m past it on any frame, every caste (%.3f m) (%s)"
++              % (Cl["worst"], Cl["past"][:5]))
+ 
+     # ---- L. out of reach
+     if not bad("far"):
+@@ -1128,6 +1641,8 @@ def main():
+         check(all(r["style"] == "tap" for r in near_ok) and not bow,
+               "a named point within reach is worked; one far out of reach (1.8-3.5 m ahead, 3 m up, 1 m under the floor) is watched, the torso upright - never a bow into the "
+               "void (torso from upright %s against %s within reach) (%s)" % (sorted({r["torso"] for r in far_rows})[-1:], [r["torso"] for r in near_ok], bow[:3]))
++        asd = [r for r in Fr["aside"] if r[4] != "watch" or r[5] > 0.4]
++        check(len(Fr["aside"]) == 32 and not asd, "a named point behind the unit, or beyond its arm to the side (1.6-8.6 m), is watched as well - never worked in the air (%s)" % asd[:4])
+         ed = Fr["edge"]
+         check(ed["fIn"] is not None and ed["fOut"] is not None and ed["fOut"] - ed["fIn"] >= 0.05 and Fr["flips"] == 0,
+               "coming into reach it is worked again, and the edge does not flicker: back to work at %s m, given up past %s m, no flip within the band (%d)"
+diff --git a/web/js/hollow/chores.js b/web/js/hollow/chores.js
+index 09783fda..13364b1c 100644
+--- a/web/js/hollow/chores.js
++++ b/web/js/hollow/chores.js
+@@ -5,20 +5,30 @@
+ //
+ // While a chore runs the unit's snapshot carries tend {k, j, at} (the device's kind, the job, its anchor) and anim 'work';
+ // the hub turns it into a service target (index.js serviceTarget: KIND[k].service[j], else the kind's service._, else the
+-// device's middle) in the unit's own frame - T {style, fwd, up, side, prop, row, face}: metres forward of its feet, up from
+-// them, to its right; row true for a point a service row names, false for a fallback; face (optional, for a fallback) how
+-// far short of the point the device's near face lies on the way to it - and person.js poses it here every frame, before
+-// the caste's hunch (hollow/alien.js alienPosture) is added:
++// device's middle) in the unit's own frame - T {style, fwd, up, side, prop, row, face, her}: metres forward of its feet, up
++// from them, to its right; row true for a point a service row names, false for a fallback; face (optional, for a fallback)
++// how far short of the point the device's near face lies on the way to it; her (optional) {fwd, side, top}: the middle of
++// the woman the device holds nearest the point, and the top of her head - and person.js works it in two steps a frame:
+ //
+-//   chorePose(m, p, s, T, dt, out, anc)   writes the joint targets into p (person.js smooths them) and fills out (the caller's,
+-//       kept on the model): style (what it worked), lean (the torso's, in person.js's sense: < 0 bends forward), prop (in
+-//       the right hand: an item key or one of CHORE_TOOLS) and show (whether it is in the hand this frame: a lifted thing
+-//       is grasped at the bottom of the bend and let go when set down), k and n (where the chore's own cycle is, 0..1, and
+-//       how many cycles are done - a device's frame times its reaction to them, CLIENT 7.4: the pawl lifts as the lever is
+-//       pulled), reach (metres between the hands and where they were sent; NaN for a style that does not reach), named
+-//       (whether a service row named the point: a device may react only to work at a named point). anc (optional, the
+-//       caller's: {fwd, side}, metres in the unit's frame, NaN when unknown) is the middle of the chore's anchor cell,
+-//       where a held woman sits in the v1 kinds: a point no row names is kept clear of it as of the point itself
++//   chorePose(m, p, s, T, dt, out, anc)   the body: the joint targets into p, before the caste's hunch (hollow/alien.js
++//       alienPosture) is added and person.js eases them - and out (the caller's, kept on the model) filled: style (what it
++//       works), lean (the torso's, in person.js's sense: < 0 bends forward), prop (in the right hand: an item key or one of
++//       CHORE_TOOLS), show (whether it is in the hand this frame: a lifted thing from the grasp to the setting down, a
++//       crate carried once both hands are at it) and lit (whether its light is up: out before it is set down), k and n (where
++//       the chore's own cycle is, 0..1, and how many are done - a device's frame times its reaction to them, CLIENT 7.4: the
++//       pawl lifts as the lever is pulled), named (whether a service row named the point: a device may react only to work at a
++//       named point). anc (optional, the caller's: {fwd, side}, metres in the unit's frame, NaN when unknown) is the middle of
++//       the chore's anchor cell, where a held woman sits in the single-cell v1 kinds: a point no row names is kept clear of it
++//       as of the point itself
++//   choreArms(m, c, dt, out, on, swap, yaw, wp)   the hands: the arms solved on the pose c as it is eased this frame, and on
++//       after the chore has ended, until both hands are home. Fills out.on (the hands are at the work: the cycle runs from
++//       then; until then k stands at the end of one, where nothing is pulled, poured or held), out.reach (metres between the
++//       hands and where the style wants them; NaN for a style that does not reach), out.ready (the right hand where a thing
++//       is taken up or put away though it is out: at its shoulder, for a long tool that works overhead; a crate down before
++//       the body), out.high (the chore's tool is taken up at the shoulder), out.regrip (the tool in the hand is to be put
++//       away and taken again, at the other end), out.tip and out.over (0..1: how far what the hands hold is tipped, how
++//       far the right hand is out)
++//   choreDrop(out)                   both hands let go of at once (the unit struck down, seated, held)
+ //   resolveStyle(style, job)         what a service row's style means for a job: a style of CHORE_STYLES as it is; 'tend',
+ //       nothing or junk: the job's own (CHORE_JOBS), else 'tend' (today's work)
+ //   jobStyle(job), jobProp(job)      integration 2.4's canonical jobs (ECONOMY 6.3's chores, N-10's actions, the v1 jobs
+@@ -27,26 +37,35 @@
+ //
+ // The hands go to the work by a small solver - damped least squares over the shoulder's three turns and the elbow, warm
+ // from the last frame and pulled toward each style's own angles - on the skeleton person.js builds (its joints, its
+-// offsets, the shoulder's ZXY turn), with the torso's lean, the turn of the chest and the caste's hunch counted in: the
++// offsets, the shoulder's ZXY turn), on the torso as it is drawn - its lean, the turn of the chest, the caste's hunch: the
+ // hands land on the service point for every caste, tall or squat. The legs stay together (no spread: both legs alike,
+ // no sideways swing) - a squat for low work, a braced stance to push; a unit on the move (a crate carried) keeps its
+ // gait's legs.
+ //
++// The way of a hand (the same rule as below: a captive may be behind the point): out of its hanging it goes up, or down,
++// close to the unit's own body to the point's height, and from there straight out to the point, never past it but for the
++// style's own swing (a few cm); back the same way when the chore ends, whatever it holds still in it; from one point to
++// another by way of the body. A thing is taken up and put away only at the unit's own body (person.js _inHand): at its side; a
++// long tool for work overhead at its shoulder, where it points up already (swung up from the hip its tip would sweep wide round
++// the unit); a crate set down before it. A point too near for a long tool: the shoulder drawn back from it, the chest turned.
++// A thing held in both hands is held clear of the unit's own trunk, however far the caste leans over it.
++//
+ // Where a hand goes (decisions.md, the coordinator's Dec 19 rule): only to a point a kind's service row names - a
+ // valve, a slab, a feed port, a strap's buckle, her wrist or her shoulder for a guiding hand (CLIENT 7.2) - never into
+-// the space a held woman fills. A point no row names (the hub's fallback, the device's middle; person.js's, the middle
+-// of a chore's anchor cell) is never reached for: the work is done at arm's length in front of the device's near face
+-// (T.face short of the point; FACE_GAP more, so a style's swing and a tool's tip stay outside it) and as far from the
+-// middle of the chore's anchor cell (where a woman held in a v1 kind sits, perhaps between the unit and the middle;
+-// NEAR_FACE + FACE_GAP), at the unit's own working height - or, with no room for that in front of the unit, the unit
++// the space a held woman fills, nor through it: a named point inside that space, or with her in the way to it, is watched
++// (when the target says where she is; for a guiding hand the anchor cell will do), and a guiding hand goes to her near side
++// only. A point no row names (the hub's fallback, the device's middle; person.js's, the middle of a chore's anchor cell) is
++// never reached for: the work is done at arm's length in front of the device's near face (T.face short of the point;
++// FACE_GAP more, so a style's swing and a tool's tip stay outside it) and as far from the middle of the chore's anchor cell
++// (NEAR_FACE + FACE_GAP), at the unit's own working height - or, with no room for that in front of the unit, the unit
+ // watches. A point whose near face the target does not give is watched: the hub's fallback (a device's middle - the
+ // device may hold someone, and its extent is the hub's to know); person.js's anchor fallback gives its cell's (NEAR_FACE,
+ // half a block). A guiding job (a hand to a captive: put, take, round, keep, meet, wake, tonic) with no row is always
+-// watched. T.row says which a point is;
+-// without it (a hub that does not mark its fallback) a point is a row's only when the target names a style of its own
+-// or a prop, which the hub's fallback never does - so a fallback is never taken for a row (a row that names neither is
+-// worked as a fallback until the hub marks it). A named point out of reach - FAR_OUT past what the arm reaches with the
+-// torso leaning in: a unit not yet at its place, a point set too high - is watched too, never bowed to.
++// watched. T.row says which a point is; without it (a hub that does not mark its fallback) a point is a row's only when the
++// target names a style of its own or a prop, which the hub's fallback never does - so a fallback is never taken for a row (a
++// row that names neither is worked as a fallback until the hub marks it). A named point out of reach - FAR_OUT past what the
++// arm reaches with the torso leaning in: a unit not yet at its place, a point set too high - or not ahead of the unit is
++// watched too, never bowed to, never worked in the air.
+ //
+ // Import-free, nothing made per call (CLIENT 0.2 #3, #6): the solver's scratch is module-level, the per-unit state lives
+ // on `out` (its arrays made with the unit's first chore). Fail soft (0.2 #5): junk targets, styles and jobs fall back.
+@@ -83,11 +102,19 @@ const TOOL_LEN = { wand: 0.33, hook: 0.3, scraper: 0.25 };
+ // FACE_GAP: past the furthest a hand gets beyond its point - a style's swing (a crank's 0.07) and the hand itself past where it
+ // is sent (the grip lies beyond the wrist; a long tool's tip a little past its point)
+ export const NEAR_FACE = 0.5, FACE_GAP = 0.15;
+-const WORK_ARM = 0.5, WORK_MIN = 0.2;
++const WORK_ARM = 0.5, WORK_MIN = 0.2, CRATE_MIN = 0.45;                // (a crate takes more room before the unit's own trunk)
+ // a named point more than FAR_OUT past the arm's reach with the torso leaned in (metres) is watched; back to work when
+ // it comes within FAR_BACK (the same rule both ways would flicker at the edge)
+ export const FAR_OUT = 0.4;
+ const FAR_BACK = 0.3;
++// ... and so is one not ahead of the unit (metres forward of its feet), until it is clearly ahead: no arm works behind its back
++const AHEAD = 0.12, AHEAD_BACK = 0.2;
++// Where the held woman is (metres): the target's own word (T.her: the middle of her, and the top of her head) or, for a guiding
++// hand whose point could be her shoulder or her wrist there (HER_R), the anchor cell's middle. A point nearer that middle
++// than HER_BODY is inside the space she fills; a guiding hand's more than HER_PAST beyond it, from where the unit stands,
++// reaches across her, another's with her in the way (HER_WAY to either side of it) through her: watched, all three.
++// HEAD_OFF: how far a guiding unit's head stays from hers (their middles: two heads of 0.4 m, a corner turned)
++const HER_R = 0.45, HER_PAST = 0.05, HER_BODY = 0.17, HER_WAY = 0.32, HER_TOP = 1.95, HEAD_OFF = 0.56;
+ 
+ // ------------------------------------------------------------------------------------------------- the jobs
+ // integration 2.4: tend.j is one of ECONOMY's jobs or N-10's action names; a kind's service table is keyed by them and an
+@@ -209,7 +236,6 @@ function guess(q, q0, lo, hi) {
+   q[1] = q0[1]; q[2] = q0[2];
+   q[3] = e < lo[3] ? lo[3] : e > hi[3] ? hi[3] : e;
+ }
+-const QW = new Float64Array(4);
+ 
+ // the arms' limits [x, y, z, e] (the right arm; the left mirrors y and z)
+ const LO_R = [-0.9, -1.3, -0.75, 0.02], HI_R = [3.25, 1.3, 1.3, 2.5];
+@@ -219,8 +245,22 @@ const LO_A = new Float64Array(4), HI_A = new Float64Array(4), Q0 = new Float64Ar
+ // ------------------------------------------------------------------------------------------------- the pose
+ // the hands' targets and the body's carriage for this frame, in the unit's frame (metres: fwd, up, side) - module scratch
+ const H = { rf: 0.5, ru: 0.5, rs: 0.5, lf: 0.5, lu: 0.5, ls: 0.5, nR: 0, nL: 0, lean: 0.5, cy: 0.5, hip: 0.5, kn: 0.5, an: 0.5, hx: 0.5, hy: 0.5, chx: 0.5,
+-  show: true, k: 0.5, t: 0.5, f: 0.5, u: 0.5, sd: 0.5, Hh: 0.5, cap: 0.5 };   // (its numbers made fractions first: written in place)
+-// (H.cap: the furthest forward a hand may go - the point itself for a point no row names, else no limit)
++  show: true, lit: true, both: false, k: 0.5, t: 0.5, f: 0.5, u: 0.5, sd: 0.5, Hh: 0.5, cap: 0.5, hand: 0.5, tip: 0.5, pv: 0.5, tl: 0.5, nk: 0.5, bf: 0.5 };   // (its numbers made
++// fractions first: written in place)
++// (H.cap: the furthest forward a hand may go - the point itself for a point no row names, else no limit; H.hand: the hand that
++// guides, 1 the right, -1 the left; H.both: the prop takes both hands - a crate; H.tip: how far it is tipped, 0..1; H.pv, H.tl, H.nk: the
++// height the torso tilts about, the caste's own tilt, from there to the neck)
++// A crate about the hands that hold it (person.js _bothHands draws it so): they are at its sides, HOLD_W either way of its middle, its
++// middle 0.08 m ahead of them, its lid 0.09 over them. TIP_POUR, TIP_CRATE: how far a canister, a crate is tipped over the
++// port (radians): the canister about the right hand - its mouth, 0.18 m over the hand, comes down over the point -, the
++// crate about the line between the hands
++export const HOLD_W = 0.165, TIP_POUR = 1.9, TIP_CRATE = 0.9;
++// how far forward a crate - or a hand with anything else - must be at the height u to be clear of the unit's own trunk, the
++// torso leaning as it does: into H.bf
++function before(u, lean) {
++  const h = u + (H.both ? 0.09 : 0) - H.pv, t = lean + H.tl;
++  H.bf = (H.both ? 0.2 : 0.14) + (h > 0 ? (h < H.nk ? h : H.nk) * Math.tan(t < 1 ? t : 1) : 0);
++}
+ // the arms' own angles (the solver's pull, and the arm that does not reach): [x, y (in: + for the right arm), z (out: +
+ // for the right arm), e]
+ const ARM_REST = [0.12, 0.0, 0.04, 0.25];
+@@ -246,7 +286,7 @@ function two(f, u, sd, w, df, du) { H.rf = f + df; H.ru = u + du; H.rs = sd + w;
+ // unit's height)
+ function stylePose(style) {
+   const k = H.k, t = H.t, f = H.f, u = H.u, sd = H.sd, Hh = H.Hh;
+-  H.nR = 1; H.nL = 1; H.lean = 0.1; H.cy = 0; H.hip = 0; H.kn = 0; H.an = 0; H.hx = 0.3; H.hy = 0; H.chx = 0; H.show = true;
++  H.nR = 1; H.nL = 1; H.lean = 0.1; H.cy = 0; H.hip = 0; H.kn = 0; H.an = 0; H.hx = 0.3; H.hy = 0; H.chx = 0; H.show = true; H.lit = true; H.tip = 0;
+   const s2 = Math.sin(TAU * k);
+   switch (style) {
+     case 'valve': {
+@@ -289,17 +329,21 @@ function stylePose(style) {
+       // three seconds: bend to it, take it (a moment at the bottom: the thing in the hands from there), rise holding it
+       // before the chest, turn and set it down to the side - let go - and back
+       // (for a point no row names nothing goes past the point, nor out to the side: it is lifted and set back down there)
+-      const A0 = 0.26, A1 = 0.36, A2 = 2 / 3, cap = H.cap;
+-      const hf = cap < 0.32 ? cap : 0.32, hu = 0.58 * Hh, df = cap < 0.3 ? cap : 0.3, du = 0.5 * Hh, ds = cap < 9 ? 0 : -0.32;
++      // (held clear of the unit's own trunk - a hunched one leans over it, so it holds the thing further out and bends less -, a crate's
++      // middle at the point)
++      const A0 = 0.26, A1 = 0.36, A2 = 2 / 3, cap = H.cap, w = H.both ? HOLD_W : 0.12, g = H.both ? f - 0.08 : f, bend = 0.63 - H.tl;
++      const hu = 0.58 * Hh, du = 0.5 * Hh, ds = cap < 9 ? 0 : -0.32;
++      before(hu, 0.05); let hf = H.bf > 0.32 ? H.bf : 0.32; if (cap < hf) hf = cap;
++      before(du, bend < 0.15 ? bend : 0.15); let df = H.bf > 0.3 ? H.bf : 0.3; if (cap < df) df = cap;
+       let pf, pu, ps, lean, cy;
+       if (k < A1) {
+         const e = ease(k / A0);
+-        pf = df + (f - df) * e; pu = du + (u - du) * e; ps = ds + (sd - ds) * e;
++        pf = df + (g - df) * e; pu = du + (u - du) * e; ps = ds + (sd - ds) * e;
+         lean = 0.15 + 0.3 * e; cy = 0.5 * (1 - e);
+         H.hip = 0.25 * e; H.kn = -0.45 * e;
+       } else if (k < A2) {
+         const e = ease((k - A1) / (A2 - A1));
+-        pf = f + (hf - f) * e; pu = u + (hu - u) * e; ps = sd * (1 - e);
++        pf = g + (hf - g) * e; pu = u + (hu - u) * e; ps = sd * (1 - e);
+         lean = 0.45 - 0.4 * e; cy = 0;
+         H.hip = 0.25 * (1 - e); H.kn = -0.45 * (1 - e);
+       } else {
+@@ -307,14 +351,16 @@ function stylePose(style) {
+         pf = hf + (df - hf) * e; pu = hu + (du - hu) * e; ps = ds * e;
+         lean = 0.05 + 0.1 * e; cy = 0.5 * e;
+       }
+-      H.rf = pf; H.ru = pu; H.rs = ps + 0.12; H.lf = pf; H.lu = pu; H.ls = ps - 0.12;
+-      H.lean = lean; H.cy = cy; H.hx = 0.3;
+-      H.show = k > 0.3 && k < 0.95;
++      H.rf = pf; H.ru = pu; H.rs = ps + w; H.lf = pf; H.lu = pu; H.ls = ps - w;
++      H.lean = lean < bend ? lean : bend; H.cy = cy; H.hx = 0.3;
++      H.show = k > 0.3 && k < 0.95; H.lit = k > 0.3 && k < 0.86;           // (its light out before it is let go)
+       break;
+     }
+     case 'carry': {
+-      // holding it before the chest (walking if it moves)
+-      H.rf = 0.33; H.ru = 0.6 * Hh; H.rs = 0.13; H.lf = 0.33; H.lu = 0.6 * Hh; H.ls = -0.13;
++      // holding it before the chest (walking if it moves), clear of the trunk
++      const w = H.both ? HOLD_W : 0.13;
++      before(0.6 * Hh, 0.05);
++      H.rf = H.bf > 0.33 ? H.bf : 0.33; H.ru = 0.6 * Hh; H.rs = w; H.lf = H.rf; H.lu = H.ru; H.ls = -w;
+       H.lean = 0.05; H.hx = 0.15;
+       break;
+     }
+@@ -345,11 +391,15 @@ function stylePose(style) {
+       break;
+     }
+     case 'pour': {
+-      // the canister held over the port in both hands: tipped over 2 s, held 1 s, back
+-      const tl = k < 0.5 ? ease(k / 0.5) : k < 0.75 ? 1 : 1 - ease((k - 0.75) / 0.25);
+-      H.rf = f + 0.06 * tl; H.ru = u + 0.16 - 0.04 * tl; H.rs = sd + 0.04;
+-      H.lf = f + 0.04 * tl; H.lu = u + 0.12 - 0.04 * tl; H.ls = sd - 0.1;
+-      H.chx = -0.1 * tl; H.lean = 0.1; H.hx = 0.3;
++      // the canister in both hands before the port, the right round it, the left under its base: tipped over 2 s, held 1 s, back
++      // (person.js _bothHands tips it as the hands do: its mouth comes down over the point, the left lifts its base)
++      // - as far before it as that takes, but clear of the unit's own trunk
++      const tl = k < 0.5 ? ease(k / 0.5) : k < 0.75 ? 1 : 1 - ease((k - 0.75) / 0.25), a = TIP_POUR * tl, g = f - (H.both ? 0.2 : 0.17);
++      before(u + 0.16, 0.1);
++      H.rf = g > H.bf ? g : H.bf < f ? H.bf : f; H.ru = u + 0.16 - 0.04 * tl; H.rs = sd + 0.02;
++      H.lf = H.rf - 0.1 * Math.sin(a); H.lu = H.ru - 0.1 * Math.cos(a); H.ls = sd - 0.03;
++      if (H.both) { H.rs = sd + HOLD_W; H.lf = H.rf; H.lu = H.ru; H.ls = sd - HOLD_W; }          // (a crate emptied: a hand to either side of it)
++      H.chx = -0.1 * tl; H.lean = 0.1; H.hx = 0.3; H.tip = tl;
+       break;
+     }
+     case 'brace': {
+@@ -359,9 +409,12 @@ function stylePose(style) {
+       break;
+     }
+     case 'guide': {
+-      // a hand to her forearm or her shoulder (the point the device's row names), still, settling slowly
++      // a hand to her forearm or her shoulder (the point the device's row names), still, settling slowly - the hand on that
++      // side of her, so that it never reaches across her
+       H.rf = f; H.ru = u + 0.01 * Math.sin(t * 0.7); H.rs = sd;
+-      H.nL = 0; H.lean = 0.08; H.hx = 0.25;
++      H.lf = H.rf; H.lu = H.ru; H.ls = H.rs;
++      if (H.hand > 0) H.nL = 0; else H.nR = 0;
++      H.lean = 0.08; H.hx = 0.25;
+       break;
+     }
+     case 'read': {
+@@ -389,35 +442,130 @@ function stylePose(style) {
+   }
+ }
+ 
+-// The chest's frame for the solver (skin pixels): its origin in the root's frame and its turn (the spine's tilt
+-// sx, the chest's tilt cx and turn cy: XYZ Euler, as person.js sets them; pelvis level, no side bend)
+-const FR = { ox: 0, oy: 0, oz: 0, c1: 1, s1: 0, cY: 1, sY: 0 };
+-// a point (px, root frame: TP[0..2]) into the chest's frame, relative to the shoulder (TP[3], TP[4]) -> TP[0..2]
+-const TP = new Float64Array(5);
+-function toChest() {
+-  // P_c = Ry(-cy) Rx(-(sx + cx)) (P - O)
+-  const shx = TP[3], shy = TP[4];
+-  const dx = TP[0] - FR.ox, dy = TP[1] - FR.oy, dz = TP[2] - FR.oz;
+-  const y1 = dy * FR.c1 + dz * FR.s1, z1 = -dy * FR.s1 + dz * FR.c1, x1 = dx;
+-  const x2 = x1 * FR.cY - z1 * FR.sY, z2 = x1 * FR.sY + z1 * FR.cY;
+-  TP[0] = x2 - shx; TP[1] = y1 - shy; TP[2] = z2;
++// ------------------------------------------------------------------------------------------------- the hands on their way
++// A hand never swings to its work: turned from hanging to the point all at once, the arm's joints throw it (and the tool in
++// it) through a wide arc past the point - and what is behind the point is a captive. The hand's place is moved instead, and
++// the arm solved to it every frame on the torso as it is drawn (choreArms, after person.js has eased the body's pose): from
++// where it hangs, up or down a column close to the unit's own body to the point's height, then straight out to the point;
++// back the same way when the chore ends, the tool still in it. A point that changes: in first, then to the new height. What
++// moves is the working end - the tip of a long tool, else the grip. (Metres, the unit's frame: forward, up, to its right.)
++// A long tool cannot be turned from hanging to pointing overhead without its tip sweeping a wide arc before the unit or beside it: for a
++// point well above the shoulder (OVER) it is not taken at the hip but at the shoulder - the bare hand goes up there, close to the
++// body, and draws it, already pointing up - and put away there again.
++// VH, VT: the most a hand, a long tool's tip, is moved (m/s); AH, AT: how it gathers and loses speed (m/s2); RISE: this near
++// the height it begins to go out; JUMP: a target this far from the last is another point; FOLD: the cosine of the elbow's
++// furthest bend counted on; OFF: the furthest past its point a tip is held when the folded arm cannot bring it nearer
++const VH = 2, VT = 3, AH = 13, AT = 18, RISE = 0.1, JUMP = 0.25, FOLD = Math.cos(2.4), OFF = 0.08, OVER = 0.3;
++// a hand's state (o.hR, o.hL): its height and the speed of that, how far out it is (0 in the column .. 1 at the point) and that speed, the
++// point (3), what is left of an offset (3), seconds out and seconds at the point, out or home, coming in first (another point), its tool's
++// length, the crate's way down, its tool drawn at the shoulder
++const HS = 17, U = 0, VU = 1, X = 2, VX = 3, PT = 4, OFS = 7, AGE = 10, HELD = 11, OUT = 12, IN = 13, TL = 14, LOWX = 15, HIGH = 16;
++// the arms' own angles on the way (the solver's pull): a bare hand rises folded before the shoulder; a long tool's tip comes up before the unit, the elbow
++// out behind it; one drawn at the shoulder points up from there, the elbow forward and low
++const MID_HAND = [0.25, 0.0, 0.1, 2.1], MID_TOOL = [0.1, 0.6, 0.6, 1.7], MID_HIGH = [1.15, 0.0, 0.1, 2.3];
++
++const num = (v) => (fin(v) ? v : 0);
++// the chest as drawn: its turn CM (rows; the hips', the spine's and the chest's XYZ turns as person.js sets them on the joints) and the
++// shoulders SH (right, left; skin pixels, the root's frame), out of the eased pose c
++const EU = new Float64Array(3), EA = new Float64Array(9), EB = new Float64Array(9), CM = new Float64Array(9), SH = new Float64Array(6);
++function euler(M) {
++  const a = Math.cos(EU[0]), b = Math.sin(EU[0]), cy = Math.cos(EU[1]), d = Math.sin(EU[1]), e = Math.cos(EU[2]), f = Math.sin(EU[2]);
++  M[0] = cy * e; M[1] = -cy * f; M[2] = d;
++  M[3] = a * f + b * d * e; M[4] = a * e - b * d * f; M[5] = -b * cy;
++  M[6] = b * f - a * d * e; M[7] = b * e + a * d * f; M[8] = a * cy;
++}
++function turned(M, N, O) {
++  for (let r = 0; r < 9; r += 3) for (let k = 0; k < 3; k++) O[r + k] = M[r] * N[k] + M[r + 1] * N[3 + k] + M[r + 2] * N[6 + k];
++}
++function chestOf(c, B) {
++  EU[0] = 0; EU[1] = num(c.pelvisY); EU[2] = num(c.pelvisZ); euler(EA);
++  let x = EA[1] * B.hipsH, y = num(c.hipsY) + EA[4] * B.hipsH, z = EA[7] * B.hipsH;
++  EU[0] = num(c.lean) * 0.6 + num(c.spineX); EU[1] = -num(c.pelvisY) * 0.5; EU[2] = num(c.spineZ); euler(EB); turned(EA, EB, CM);
++  x += CM[1] * B.waistH; y += CM[4] * B.waistH; z += CM[7] * B.waistH;
++  for (let i = 0; i < 9; i++) EA[i] = CM[i];
++  EU[0] = num(c.lean) * 0.4 + num(c.chestX); EU[1] = num(c.chestY); EU[2] = num(c.chestZ); euler(EB); turned(EA, EB, CM);
++  const sx = B.chestW / 2 + B.armW / 2, sy = B.chestH - 1.5;
++  for (let i = 0; i < 6; i += 3) {
++    const w = i === 0 ? sx : -sx;
++    SH[i] = x + CM[0] * w + CM[1] * sy; SH[i + 1] = y + CM[3] * w + CM[4] * sy; SH[i + 2] = z + CM[6] * w + CM[7] * sy;
++  }
++}
++// the hand being moved: HV 0-2 its shoulder, 3 the folded arm's least reach (to the working end), 4 how far forward its column may be, 5 its side (+1
++// right, -1 left), 6 its tool's length, 7 the height it rests at, 8 the skin pixel (metres), 9 above (+1) or below (-1) the shoulder, 10 its tool points up;
++// its column at the height CO[2]: CO[0] forward, CO[1] to the side; EP the point as the hand can have it; WE a working end
++const HV = new Float64Array(11), CO = new Float64Array(3), EP = new Float64Array(3), WE = new Float64Array(3), QR = new Float64Array(4), WO = new Float64Array(6);
++// the working end of the arm turned q (SA: its lengths) from the shoulder at SH[i], the unit's frame -> WE
++function endOf(q, i) {
++  grip(q);
++  const S = HV[8], x = SH[i] + CM[0] * G[0] + CM[1] * G[1] + CM[2] * G[2], y = SH[i + 1] + CM[3] * G[0] + CM[4] * G[1] + CM[5] * G[2];
++  WE[0] = -(SH[i + 2] + CM[6] * G[0] + CM[7] * G[1] + CM[8] * G[2]) * S; WE[1] = y * S; WE[2] = x * S;
++}
++// the column: beside the hand's own shoulder, a little before it (never past the point), round what the folded arm cannot reach. A bare hand rises before
++// the shoulder, and so does the tip of a tool that points up from there. The tip of one taken at the hip is brought up right under its point, as near the
++// body as may be, so that it only goes forward from there (EP: the point, from within)
++function column() {
++  const tool = HV[6] > 0, dv = CO[2] - HV[1], r = HV[3] + (tool ? 0.06 : 0.02), h2 = r * r - dv * dv, cap = HV[4];
++  if (tool && HV[10] !== 1) {
++    const ff = cap < 0.32 ? cap : 0.32, a = ff - HV[0], n2 = h2 - a * a;
++    let d = EP[2] - HV[2];
++    if (n2 > 0 && d * d < n2) d = d > 0 ? Math.sqrt(n2) : -Math.sqrt(n2);
++    CO[0] = ff; CO[1] = HV[2] + d;
++    return;
++  }
++  let ff = HV[0] + 0.08, ss = 0.04;
++  ff = ff < 0.1 ? 0.1 : ff > 0.22 ? 0.22 : ff;
++  if (ff > cap) ff = cap;
++  if (h2 > 0) {
++    const w = HV[0] + Math.sqrt(h2), lim = tool || cap < 0.32 ? cap : 0.32;
++    if (w > ff) ff = w < lim ? w : lim > ff ? lim : ff;
++    const a = ff - HV[0], s2 = h2 - a * a;
++    if (s2 > 0.0016) ss = Math.sqrt(s2);
++  }
++  CO[0] = ff; CO[1] = HV[2] + HV[5] * ss;
++}
++// the point as the hand can have it: one nearer the shoulder than the folded arm reaches is worked at its height, at most OFF past it, the
++// rest to its side of the shoulder
++function within(st) {
++  const a = st[PT] - HV[0], b = st[PT + 1] - HV[1], s = st[PT + 2] - HV[2], r = HV[3], d2 = a * a + b * b + s * s;
++  EP[0] = st[PT]; EP[1] = st[PT + 1]; EP[2] = st[PT + 2];
++  if (d2 >= r * r) return;
++  let a2 = a > 0 ? a * r / Math.sqrt(d2 > 1e-6 ? d2 : 1e-6) : a;
++  if (a2 > a + OFF) a2 = a + OFF;
++  const m2 = r * r - b * b;
++  if (a2 * a2 > m2) a2 = Math.sqrt(m2);
++  const s2 = Math.sqrt(m2 - a2 * a2);
++  EP[0] = HV[0] + a2; EP[2] = HV[2] + (s < 0 ? -s2 : s2);
++}
++// the speed for the way that is left (w: how much, v: the speed so far), into ED: a gathering, a cruise, a stop at the end
++const ED = new Float64Array(1);
++function pace(w, v, dt) {
++  const tool = HV[6] > 0, a = tool ? AT : AH, top = tool ? VT : VH, br = Math.sqrt(2 * a * w);
++  let n = v + a * dt;
++  if (n > top) n = top;
++  ED[0] = n > br ? br : n;
+ }
+ 
+ // the chore's state kept on `out` (made with the unit's first chore: growth, never in steady state)
+ function stateOf(o) {
+-  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; o.far = false; o.res = ''; o.job = undefined; o.at = new Float64Array(3); o.pt = new Float64Array(3); }
++  if (!o.tg) {
++    o.tg = new Float64Array(8); o.hR = new Float64Array(HS); o.hL = new Float64Array(HS); o.qR = new Float64Array(4); o.qL = new Float64Array(4);
++    o.sR = new Float64Array(4); o.sL = new Float64Array(4); o.mv = new Float64Array(5); o.at = new Float64Array(3); o.pt = new Float64Array(3);
++    o.app = undefined; o.ph = 0.5; o.kc = 0.5; o.done = 0; o.wait = 0.5; o.go = 0.5; o.tool = 0.5; o.pu = 0.5; o.hand = 1;
++    o.far = false; o.past = false; o.res = ''; o.job = undefined; o.last = 'tend'; o.on = false; o.snap = o.snap === true; o.anew = true; o.low = false; o.ready = false;
++    o.regrip = false; o.high = false; o.tip = 0.5; o.tl = 0.5; o.over = 0.5; o.tip = 0; o.tl = 0; o.over = 0;
++  }
+   return o;
+ }
+ 
+ // The forward tilt (radians, the torso about its spine as one) that brings a point within the arm's reach from the
+ // shoulder - from t0, forward for a point low or far, back (the caste's hunch straightened) for one high: the first
+ // tilt that reaches, else the nearest. pivot: the spine's joint (height, metres); Ts: from it to the shoulder; L: the
+-// arm's reach; (f, u, sd): the point, sx the shoulder's side
+-// TI: [t0, f, u, sd, sx, pivot, Ts, L] in; the tilt out in TI[0], how far the point stays out of reach there in TI[8]
+-const TI = new Float64Array(9);
++// arm's reach; (f, u, sd): the point, sx the shoulder's side; most: the furthest it may tilt
++// TI: [t0, f, u, sd, sx, pivot, Ts, L, -, most] in; the tilt out in TI[0], how far the point stays out of reach there in TI[8]
++const TI = new Float64Array(10);
+ function tiltFor() {
+-  const t0 = TI[0], f = TI[1], u = TI[2], sd = TI[3], sx = TI[4], pivot = TI[5], Ts = TI[6], L = TI[7];
+-  TI[8] = 0;
++  const most = TI[9], t0 = TI[0] < most ? TI[0] : most, f = TI[1], u = TI[2], sd = TI[3], sx = TI[4], pivot = TI[5], Ts = TI[6], L = TI[7];
++  TI[0] = t0; TI[8] = 0;
+   // (Math.hypot is a call that takes its numbers boxed: the squares written out)
+   const a0 = f - Ts * Math.sin(t0), b0 = u - pivot - Ts * Math.cos(t0), e0 = sd - sx;
+   const d0 = Math.sqrt(a0 * a0 + b0 * b0 + e0 * e0);
+@@ -426,7 +574,7 @@ function tiltFor() {
+   let best = t0, bd = d0;
+   for (let i = 1; i <= 36; i++) {
+     const t = up ? t0 - i * 0.04 : t0 + i * 0.04;
+-    if (t < -0.25 || t > 1.25) break;
++    if (t < -0.25 || t > most) break;
+     const a = f - Ts * Math.sin(t), b = u - pivot - Ts * Math.cos(t), d = Math.sqrt(a * a + b * b + e0 * e0);
+     if (d <= L) { TI[0] = t; return; }
+     if (d < bd) { bd = d; best = t; }
+@@ -436,7 +584,7 @@ function tiltFor() {
+ 
+ export function chorePose(m, p, s, T, dt, out, anc) {
+   const o = out || {};
+-  o.style = 'tend'; o.lean = 0; o.prop = null; o.show = false; o.k = 0; o.n = 0; o.reach = NaN; o.named = false;
++  o.style = 'tend'; o.lean = 0; o.prop = null; o.show = false; o.lit = false; o.k = 0; o.n = 0; o.reach = NaN; o.named = false;
+   if (!m || !m.B || !p) return o;
+   stateOf(o);
+   const B = m.B, S = fin(m.s) && m.s > 0 ? m.s : 0.055;
+@@ -446,26 +594,34 @@ export function chorePose(m, p, s, T, dt, out, anc) {
+   const Tok = !!T && typeof T === 'object';
+   const rowStyle = Tok && typeof T.style === 'string' ? T.style : null;
+   let style = resolveStyle(rowStyle, job);
++  const meant = style;
+   // the prop: the row's, else the job's own when the style came from the job, else the style's tool
+   const ownStyle = !!rowStyle && rowStyle !== 'tend' && STYLE_OK.has(rowStyle);
+   const rowProp = Tok && typeof T.prop === 'string' && T.prop ? T.prop : null;
+-  o.prop = rowProp || (!ownStyle && jobProp(job)) || STYLE_TOOL[style] || null;
++  const prop = rowProp || (!ownStyle && jobProp(job)) || STYLE_TOOL[style] || null;
+   // did a service row name the point? (T.row; without it, only a target that names its own style or a prop - which the
+   // hub's fallback never does: a fallback is never taken for a row)
+   const named = Tok && (T.row === true || (T.row !== false && (ownStyle || !!rowProp)));
+   o.named = named;
+   const Hh = m.dims && fin(m.dims.H) ? m.dims.H : 1.8;
+-  // the point in the unit's frame (metres), bounded (a junk target: watched, as a point no row names)
+-  let f = Tok && fin(T.fwd) ? T.fwd : 0.6, u = Tok && fin(T.up) ? T.up : 0.55 * Hh, sd = Tok && fin(T.side) ? T.side : 0;
+-  f = clamp(f, 0.12, 3); u = clamp(u, -0.2, 1.7 * Hh); sd = clamp(sd, -1.5, 1.5);
++  // the point in the unit's frame (metres), as given: what is out of reach is judged where it is (bounded against junk alone)
++  let f = clamp(Tok && fin(T.fwd) ? T.fwd : 0.6, -60, 60), u = clamp(Tok && fin(T.up) ? T.up : 0.55 * Hh, -60, 60), sd = clamp(Tok && fin(T.side) ? T.side : 0, -60, 60);
++  // (the unit's own phase, worked out once a unit)
++  if (o.app !== m.app) { o.app = m.app; o.ph = phaseOf(m.app) / TAU; }
+   // (another chore - another style or job, the same at another anchor, or a point that jumped: another row - its reach
+-  // judged afresh; a point that moves with the unit keeps the judgement, so the edge does not flicker)
++  // judged afresh, its cycle from the start; a point that moves with the unit keeps the judgement, so the edge does not flicker)
+   const at = s && s.tend && typeof s.tend === 'object' && Array.isArray(s.tend.at) ? s.tend.at : null;
+   const ax = at && fin(at[0]) ? at[0] : 0, ay = at && fin(at[1]) ? at[1] : 0, az = at && fin(at[2]) ? at[2] : 0;
+   const jf = f - o.pt[0], ju = u - o.pt[1], js = sd - o.pt[2];
+-  if (style !== o.res || job !== o.job || ax !== o.at[0] || ay !== o.at[1] || az !== o.at[2] || jf * jf + ju * ju + js * js > 0.0625) {
+-    o.res = style; o.job = job; o.at[0] = ax; o.at[1] = ay; o.at[2] = az; o.far = false;
++  const other = style !== o.res || job !== o.job || ax !== o.at[0] || ay !== o.at[1] || az !== o.at[2];
++  const anew = other || jf * jf + ju * ju + js * js > JUMP * JUMP;
++  if (anew) {
++    o.res = style; o.job = job; o.at[0] = ax; o.at[1] = ay; o.at[2] = az; o.far = false; o.past = false;
++    // (the cycle waits for the hands, and a moment - the unit's own, so that two that begin together do not work in step)
++    o.kc = 0; o.wait = 0.3 * o.ph; o.anew = true;
++    if (other) o.done = 0;
+   }
++  if (o.snap) { o.kc = o.ph; o.wait = 0; o.on = true; o.go = 1; }                 // (first drawn at its work: in the middle of it)
+   o.pt[0] = f; o.pt[1] = u; o.pt[2] = sd;
+   if (!named && style !== 'watch' && style !== 'carry') {
+     // a point no row names: never reached for. A guiding job is watched, and so is a point whose near face the target
+@@ -485,64 +641,127 @@ export function chorePose(m, p, s, T, dt, out, anc) {
+         if (c <= 0) w = -1;
+         else if (b > 0 && b * b > c) { const w1 = b - Math.sqrt(b * b - c); if (w1 < w) w = w1; }
+       }
+-      if (f < 0.25 || w < WORK_MIN) style = 'watch';
++      if (f < 0.25 || w < (prop === 'crate' ? CRATE_MIN : WORK_MIN)) style = 'watch';
+       else {
++        // (a long tool stays below the shoulder: overhead its way goes wider than is known to be free)
+         const kk = w / dh;
+         f *= kk; sd *= kk;
+-        u = style === 'low' ? (u < 0.3 ? u : 0.3) : style === 'reach_up' ? clamp(u, 0.95 * Hh, 1.15 * Hh) : clamp(u, 0.45 * Hh, 0.75 * Hh);
++        u = style === 'low' ? (u < 0.3 ? u : 0.3) : style === 'reach_up' && !has(TOOL_LEN, prop) ? clamp(u, 0.95 * Hh, 1.15 * Hh) : clamp(u, 0.45 * Hh, 0.75 * Hh);
+       }
+     }
+   }
+-  // the cycle (its phase the unit's own: worked out once a unit)
+-  if (o.app !== m.app) { o.app = m.app; o.ph = phaseOf(m.app) / TAU; }
++  const nk = (B.waistH + B.chestH + num(B.neckH)) * S, hd = 4 * (fin(B.headK) ? B.headK : 1) * S;   // (to the neck, to the head's middle)
++  let most = 1.25;
++  if (named && REACH_SET.has(style)) {
++    // where is she? (a point over her head is over her)
++    const gd = style === 'guide', told = !!T.her && typeof T.her === 'object' && fin(T.her.fwd) && fin(T.her.side);
++    const w = told ? (u > (fin(T.her.top) ? T.her.top : HER_TOP) + 0.1 ? null : T.her)
++      : gd && anc && typeof anc === 'object' && fin(anc.fwd) && fin(anc.side) && (anc.fwd - f) * (anc.fwd - f) + (anc.side - sd) * (anc.side - sd) <= HER_R * HER_R ? anc : null;
++    let cross = sd, room = f - 0.42;
++    if (w) {
++      const d = Math.sqrt(w.fwd * w.fwd + w.side * w.side), df = f - w.fwd, ds = sd - w.side;
++      let past = d > 1e-3 ? (f * w.fwd + sd * w.side) / d - d : 0;
++      if (d > 1e-3) cross = (sd * w.fwd - f * w.side) / d;
++      if (!gd && past > 0 && (f * w.side - sd * w.fwd) * (f * w.side - sd * w.fwd) > HER_WAY * HER_WAY * (f * f + sd * sd)) past = 0;      // (the way to it leads past her)
++      o.past = past > (o.past ? 0 : HER_PAST);
++      if (o.past || df * df + ds * ds < HER_BODY * HER_BODY) style = 'watch';
++      room = w.fwd - Math.sqrt(Math.max(0, HEAD_OFF * HEAD_OFF - w.side * w.side));
++    }
++    if (gd) {
++      // a captive's shoulder or wrist: the hand on the point's side of her, the unit's head kept off hers (unknown: she may be
++      // right beside the point)
++      if (anew || o.snap) o.hand = cross < -0.02 && !prop ? -1 : 1;
++      most = Math.asin(clamp((room - 0.6 * hd) / nk, -0.25, 0.95));
++    }
++  }
++  H.hand = o.hand; H.both = prop === 'crate';
+   const t = fin(m.t) ? m.t : 0;
+   const moving = !!(s && fin(s.speed) && s.speed > 0.25);
+   const hipA = al ? 0.04 + 0.2 * hk : 0, knA = al ? 0.08 + 0.25 * hk : 0, tiltH = al ? 0.18 + 0.6 * hk : 0;
+-  const shX = (B.chestW / 2 + B.armW / 2) * S;
++  { const k0 = B.thighLen * Math.cos(hipA); H.pv = (Math.max(k0, k0 + B.shinLen * Math.cos(hipA - knA)) + B.hipsH) * S; H.tl = tiltH; H.nk = nk; }
++  const shX = (B.chestW / 2 + B.armW / 2) * S * (style === 'guide' ? o.hand : 1);
++  // the cycle: from its start once the hands are at the work (choreArms), n counted from there; until then at the end of one,
++  // where everything is let go - a lever up, nothing poured, nothing in the hands
++  const cyc = CHORE_CYCLE[style] || 0;
++  if (cyc > 0 && o.on && !anew) {
++    const d = fin(dt) && dt > 0 ? dt : 0;
++    if (o.wait > 0) o.wait -= d;
++    else { o.kc += d / cyc; if (o.kc >= 1) { const w = Math.floor(o.kc); o.done += w; o.kc -= w; } }
++  }
+   let tool = 0, hipsY = 0;
+   for (let pass = 0; pass < 2; pass++) {
+-    o.k = 0; o.n = 0;
+-    const cyc = CHORE_CYCLE[style] || 0;
+-    if (cyc > 0) { const v = t / cyc + o.ph; o.n = Math.floor(v); o.k = v - o.n; }
++    const c1 = CHORE_CYCLE[style] || 0;
++    o.k = c1 > 0 ? (o.kc > 0 ? o.kc : 0.9999) : 0; o.n = c1 > 0 ? o.done : 0;
+     H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh; H.cap = named ? 9 : f;
+     stylePose(style);
+     // the reach of a long tool (its tip goes to the work: the forearm counted that much longer)
+-    tool = H.nR === 1 && style !== 'pour' && style !== 'lift' && style !== 'carry' && has(TOOL_LEN, o.prop) ? TOOL_LEN[o.prop] : 0;
++    tool = H.nR === 1 && style !== 'pour' && style !== 'lift' && style !== 'carry' && has(TOOL_LEN, prop) ? TOOL_LEN[prop] : 0;
+     // the hips' height as the legs stand (the caste's stance counted, added after by alienPosture)
+     const hipF = (moving ? 0 : H.hip) + hipA, knF = (moving ? 0 : H.kn) - knA;
+     const ky = B.thighLen * Math.cos(hipF);
+     hipsY = Math.max(ky, ky + B.shinLen * Math.cos(hipF + knF));
+-    if (pass === 1 || moving || !REACH_SET.has(style) || H.nR !== 1) break;
+-    // the point out of reach even with the torso leaned in as far as it goes (a unit not yet at its place, a point set
+-    // too high): watched, never bowed to - judged on the point itself, not on the cycle's swing about it
++    if (pass === 1 || !REACH_SET.has(style)) break;
++    // the point behind the unit, or out of reach even with the torso leaned in as far as it goes (a unit not yet at its place,
++    // a point set too high): watched, never bowed to - judged on the point itself, not on the cycle's swing about it
+     TI[0] = H.lean + tiltH; TI[1] = f; TI[2] = u; TI[3] = sd; TI[4] = shX; TI[5] = (hipsY + B.hipsH) * S;
+-    TI[6] = (B.waistH + B.chestH - 1.5) * S; TI[7] = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool;
++    TI[6] = (B.waistH + B.chestH - 1.5) * S; TI[7] = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool; TI[9] = most;
+     tiltFor();
+-    o.far = o.far ? TI[8] > FAR_BACK : TI[8] > FAR_OUT;
++    if (style === 'guide' && !moving) {
++      // her wrist is low, and leaning further would bring its head to hers: it bends its knees to her, as far as that helps
++      for (let i = 1; i <= 9 && TI[8] > 0.03; i++) {
++        const a = 0.1 * i, was = TI[8], y0 = hipsY, k1 = B.thighLen * Math.cos(a + hipA), y1 = Math.max(k1, k1 + B.shinLen * Math.cos(hipA - knA - a));
++        TI[0] = H.lean + tiltH; TI[5] = (y1 + B.hipsH) * S;
++        tiltFor();
++        if (TI[8] > was - 0.01) { TI[8] = was; hipsY = y0; break; }
++        H.hip = a; H.kn = -2 * a; H.an = a; hipsY = y1;
++      }
++    }
++    o.far = TI[8] > (o.far ? FAR_BACK : FAR_OUT) || f < (o.far ? AHEAD_BACK : AHEAD);
+     if (!o.far) break;
+     style = 'watch';
+   }
+   o.style = style;
++  // the prop: a unit that only watches has nothing in its hands that takes both, or that it lifts or pours at the work (a tool of one
++  // hand may hang in it); a crate is only ever lifted, carried or emptied
++  o.prop = style === 'watch' ? (prop === 'crate' || prop === 'canister' || meant === 'lift' || meant === 'pour' || meant === 'carry' ? null : prop)
++    : prop === 'crate' && style !== 'lift' && style !== 'carry' && style !== 'pour' ? null : prop;
++  // (a crate carried, or brought to be emptied, is in the hands once both are there)
++  const holds = m.toolKey === 'crate' && !!m.toolMesh && m.toolMesh.visible === true;
++  if (style !== 'lift' && o.prop === 'crate') { H.show = o.on || holds; H.lit = H.show; }
+   o.show = !!o.prop && H.show;
+-  // ---- the carriage: the torso tilted (forward for a point low or far, straightened for one high) until the right hand
+-  // can reach it - the caste's hunch counted, added after by alienPosture
++  o.lit = o.show && H.lit;
++  // ---- the carriage: the torso tilted (forward for a point low or far, straightened for one high) until the hand
++  // can reach it - the caste's hunch counted, added after by alienPosture - as the hand goes out to it
+   if (tool > 0 && H.nL === 1) {
+     // a long tool held in both hands: the left on its shaft, below and behind the right (the tool's tip at the work)
+     const shH = (hipsY + B.hipsH + B.waistH + B.chestH - 1.5) * S;
+     const dx = H.rf, dy = H.ru - shH, dz = H.rs, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = (tool + 0.12) / d;
+     H.lf = H.rf - dx * k; H.lu = H.ru - dy * k; H.ls = H.rs - dz * k - 0.06;
+   }
+-  let lean = H.lean;
+-  if (H.nR === 1 && !moving) {
++  let lean = H.lean, high = false;
++  if ((H.nR === 1 || (style === 'guide' && H.nL === 1)) && !moving) {
+     const pivot = (hipsY + B.hipsH) * S, Ts = (B.waistH + B.chestH - 1.5) * S;
+     const L = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool;
+-    TI[0] = lean + tiltH; TI[1] = H.rf; TI[2] = H.ru; TI[3] = H.rs; TI[4] = shX; TI[5] = pivot; TI[6] = Ts; TI[7] = L;
++    TI[0] = lean + tiltH; TI[1] = H.rf; TI[2] = H.ru; TI[3] = H.rs; TI[4] = shX; TI[5] = pivot; TI[6] = Ts; TI[7] = L; TI[9] = style === 'guide' ? most : 1.25;
+     tiltFor();
+     lean = TI[0] - tiltH;
++    // (a long tool's work well above the shoulder, as the unit stands to it: drawn there, not at the hip - choreArms)
++    high = tool > 0 && u > pivot + Ts * Math.cos(TI[0]) + (o.high ? OVER - 0.08 : OVER);
++    if (H.hip < 0.2 || style === 'guide') { const l0 = lean < 0.05 ? lean : 0.05; lean = l0 + (lean - l0) * o.go; }     // (a squat or a bend to the floor at once)
+   }
+   lean = clamp(lean, -0.6, 1.2);
+   let cy = H.cy;
+   if (style !== 'lift' && style !== 'carry' && style !== 'watch') cy += clamp(-Math.atan2(sd, Math.max(0.25, f)) * 0.5, -0.45, 0.45);
++  if (tool > 0 && !moving) {
++    // a point nearer the shoulder than the folded arm brings a long tool's tip: the shoulder is drawn back from it, the chest turned
++    const a = (B.upperArm - 1.5) * S, l = (B.lowerArm - 1.3) * S + tool, r2 = (a * a + l * l + 2 * a * l * FOLD) * 1.08, th = TI[0];
++    const Ts = (B.waistH + B.chestH - 1.5) * S, sf = Ts * Math.sin(th), su = (hipsY + B.hipsH) * S + Ts * Math.cos(th), ct = Math.cos(th), st = Math.sin(th);
++    for (let i = 0; i < 12 && cy > -0.8; i++) {
++      const n = shX * Math.sin(cy), df = f - sf - n * ct, du = u - su + n * st, ds = sd - shX * Math.cos(cy);
++      if (df * df + du * du + ds * ds >= r2) break;
++      cy -= 0.1;
++    }
++  }
+   o.lean = -lean;                                                    // (person.js: < 0 bends forward)
+   // ---- the legs: together (both alike, no sideways swing); the caste's stance is added after (alienPosture)
+   if (!moving) {
+@@ -552,77 +771,219 @@ export function chorePose(m, p, s, T, dt, out, anc) {
+   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestZ = 0; p.chestY = cy;
+   if (H.chx) p.chestX = (fin(p.chestX) ? p.chestX : 0) + H.chx;
+   if (H.hy) p.headY = H.hy;
+-  // the chest's frame as drawn after the hunch (the hips' height: person.js keeps the lower foot on the ground)
++  // the torso's tilt as drawn after the hunch
+   const sx = o.lean * 0.6 + (fin(p.spineX) ? p.spineX : 0) - (al ? 0.12 + 0.32 * hk : 0);
+   const cx = o.lean * 0.4 + (fin(p.chestX) ? p.chestX : 0) - (al ? 0.06 + 0.28 * hk : 0);
+-  const c0 = Math.cos(sx), s0 = Math.sin(sx), tot = sx + cx;
+-  FR.ox = 0; FR.oy = hipsY + B.hipsH + B.waistH * c0; FR.oz = B.waistH * s0;
+-  FR.c1 = Math.cos(tot); FR.s1 = Math.sin(tot); FR.cY = Math.cos(cy); FR.sY = Math.sin(cy);
+   // ---- the head: its eyes on the work (the hands' point - the right hand's, between both hands' for the two-handed),
+   // the torso's tilt and the caste's raised head (alienPosture: -(0.1 + 0.45 hunch)) counted; a style's own bias on top
+   // (a thread looked at close, a glyph read from a little off); a still style (watch) the head its own way
+   if (H.nR === 1 || H.nL === 1) {
+     const two2 = H.nR === 1 && H.nL === 1 && style !== 'lever' && style !== 'crank' && style !== 'scrape';
+     const wf = two2 ? (H.rf + H.lf) * 0.5 : H.rf, wu = two2 ? (H.ru + H.lu) * 0.5 : H.ru, ws = two2 ? (H.rs + H.ls) * 0.5 : H.rs;
+-    const fwdT = -(sx + cx), eyeL = (B.waistH + B.chestH + (fin(B.neckH) ? B.neckH : 0) + 4 * (fin(B.headK) ? B.headK : 1)) * S;
++    const fwdT = -(sx + cx), eyeL = nk + hd;
+     const eF = eyeL * Math.sin(fwdT), eU = (hipsY + B.hipsH) * S + eyeL * Math.cos(fwdT);
+     const want = Math.atan2(eU - wu, Math.max(0.15, Math.sqrt((wf - eF) * (wf - eF) + ws * ws)));
+     const bias = style === 'thread' ? 0.12 : style === 'read' ? -0.05 : 0;
+     p.headX = clamp(want - fwdT + bias + (al ? 0.1 + 0.45 * hk : 0), -0.5, 0.75);
+     p.headY = clamp(-Math.atan2(ws, Math.max(0.2, wf)) - cy, -0.8, 0.8);
+   } else p.headX = H.hx + (al ? 0.1 + 0.45 * hk : 0);
+-  // ---- the arms
+-  const A = B.upperArm - 1.5, Lf0 = B.lowerArm - 1.3, shY = B.chestH - 1.5, shX0 = B.chestW / 2 + B.armW / 2;
+-  const elMin = al ? 0.28 + 0.2 * hk : 0.02, hX = al ? 0.06 + 0.2 * hk : 0, hZ = al ? 0.08 : 0;
+-  const nom = NOM[style] || NOM.tend;
+-  const cold = o.was !== style || o.warm < 1;
+-  o.was = style; o.warm = 1;
+-  let worst = 0;
+-  for (let side = 0; side < 2; side++) {
+-    const R = side === 0, mode = R ? H.nR : H.nL;
+-    const q = R ? o.qR : o.qL, sg = R ? 1 : -1;
+-    // the target of this hand (metres, the unit's frame) - its own, braced beside the right hand, or none
+-    let tf = NaN, tu = NaN, ts = NaN;
+-    if (mode === 1) {
+-      if (R) { tf = H.rf; tu = H.ru; ts = H.rs; } else { tf = H.lf; tu = H.lu; ts = H.ls; }
+-    } else if (mode === 2) {
+-      const b = BRACED[style] || BRACED.lever;
+-      tf = H.rf + b[2]; tu = H.ru + b[1]; ts = H.rs + b[0];
++  // ---- the hands: where each is to be this frame, and how (1 at its own target, 2 braced on the work beside the point, 0 not
++  // at the work) - drawn by choreArms; the arms themselves here at rest, as a hand that is home has them
++  const tg = o.tg;
++  tg[0] = H.rf; tg[1] = H.ru; tg[2] = H.rs; tg[3] = H.lf; tg[4] = H.lu; tg[5] = H.ls; tg[6] = H.nR; tg[7] = H.nL;
++  if (H.nL === 2) { const b = BRACED[style] || BRACED.lever; tg[3] = f + b[2]; tg[4] = u + b[1]; tg[5] = sd + b[0]; }
++  o.tool = tool; o.pu = u; o.tl = H.tip; o.high = high;
++  if (H.nR || H.nL) o.last = style;
++  const n = style === 'watch' ? NOM.watch : ARM_REST, elMin = al ? 0.28 + 0.2 * hk : 0.02, hX = al ? 0.06 + 0.2 * hk : 0, hZ = al ? 0.08 : 0;
++  p.shRX = n[0] - hX; p.shRY = n[1]; p.shRZ = n[2] - hZ; p.elR = Math.max(elMin, n[3]);
++  p.shLX = n[0] - hX; p.shLY = -n[1]; p.shLZ = -n[2] + hZ; p.elL = Math.max(elMin, n[3]);
++  p.wrL = 0; p.wrR = 0;
++  return o;
++}
++
++// The hands of a chore (or of one that has just ended: still on their way home) drawn on the pose c person.js has eased for
++// this frame: the arms' angles in c (shRX.., elR, shLX.., elL) replaced for a hand that is out, left alone for one that is
++// home. on: a chore runs (chorePose has set out.tg this frame); swap: the right hand holds something else than the chore's
++// prop - it comes home for it first; yaw, wp: where the unit stands and faces (a hand still at a place in the world leaves it
++// straight, whatever the unit does meanwhile). Returns which hands are out (1 the right, 2 the left): call it until 0. Fills
++// out.on (the hands are at the work), out.reach, out.ready (a thing may be taken up or put away where the right hand is: at its
++// shoulder; a crate held in both hands down before the body), out.high (the chore's tool is to be taken up there, not at the hip),
++// out.regrip (put the tool away and take it again), out.tip and out.over (how far what the hands hold is tipped, and how far
++// the right hand is out over the point: both 0..1)
++export function choreArms(m, c, dt, o, on, swap, yaw, wp) {
++  if (!m || !m.B || !c || !o || !o.tg) return 0;
++  const B = m.B, S = fin(m.s) && m.s > 0 ? m.s : 0.055, tg = o.tg, snap = o.snap && on;
++  const look = m.alien && typeof m.alien === 'object' ? m.alien : null;
++  const hk = look && fin(look.hunch) ? clamp(look.hunch, 0, 1) : 0, al = !!look, elMin = al ? 0.28 + 0.2 * hk : 0.02;
++  const h = fin(dt) && dt > 0 ? (dt < 1 ? dt : 1) : 0, Hh = m.dims && fin(m.dims.H) ? m.dims.H : 1.8;
++  // the unit's own motion since the last frame
++  const mv = o.mv, y1 = num(yaw), y0 = mv[0];
++  let moved = false, mx = 0, my = 0, mz = 0;
++  if (wp && fin(wp.x) && fin(wp.y) && fin(wp.z)) {
++    mx = mv[1] - wp.x; my = mv[2] - wp.y; mz = mv[3] - wp.z;
++    moved = mv[4] === 1 && mx * mx + my * my + mz * mz < 1 && (y0 !== y1 || mx !== 0 || my !== 0 || mz !== 0);
++    mv[0] = y1; mv[1] = wp.x; mv[2] = wp.y; mv[3] = wp.z; mv[4] = 1;
++  } else mv[4] = 0;
++  chestOf(c, B);
++  HV[8] = S; HV[9] = o.pu >= SH[1] * S ? 1 : -1;
++  const key = m.toolKey, long = key && has(TOOL_LEN, key) ? TOOL_LEN[key] : 0;
++  // a crate in the hands when the chore ends (or another begins that does not carry it): both hands bring it down before the body
++  const holds = key === 'crate' && !!m.toolMesh && m.toolMesh.visible === true;
++  const down = holds && (!on || swap || (o.anew && o.style !== 'carry'));
++  // a long tool for work well above the shoulder: drawn there by the bare hand (up), put away there; the one in the hand taken at the other
++  // end (it points down from the hip, the work is overhead - or the other way): put away, and taken again (out.regrip)
++  const hand = o.hR, hi = on && o.high;
++  if (snap) hand[HIGH] = hi ? 1 : 0;
++  o.regrip = on && !swap && long > 0 && (hand[HIGH] === 1) !== hi;
++  if (o.regrip) swap = true;
++  const up = hi && swap && !key && !m.heldKey && !snap;
++  if (up) hand[HIGH] = 1;
++  o.ready = false;
++  const lowNow = o.low ? holds : down, wasLow = o.low;
++  o.low = lowNow;
++  const nom = NOM[o.last] || NOM.tend, A = B.upperArm - 1.5, L0 = B.lowerArm - 1.3;
++  let bits = 0, there = true, any = false, worst = 0, go = 0, lowAt = true;
++  for (let i = 0; i < 2; i++) {
++    const R = i === 0, sg = R ? 1 : -1, st = R ? o.hR : o.hL, q = R ? o.qR : o.qL, q1 = R ? o.sR : o.sL, j = i * 3, mode = on ? tg[6 + i] : 0;
++    const want = mode > 0 && !lowNow && (!swap || snap || (up && !R)), draw = up && R;
++    if (mode === 1) any = true;
++    if (!want && !draw && st[OUT] !== 1) { if (mode === 1) there = false; if (R) st[HIGH] = 0; continue; }          // (home: the arm is the pose's own)
++    const tl = !R ? 0 : on && (!swap || snap) ? o.tool : long, Lf = L0 + tl / S;
++    SA[0] = A; SA[1] = Lf;
++    HV[0] = -SH[j + 2] * S; HV[1] = SH[j + 1] * S; HV[2] = SH[j] * S; HV[3] = Math.sqrt(A * A + Lf * Lf + 2 * A * Lf * FOLD) * S; HV[5] = sg; HV[6] = tl;
++    // where it hangs at rest
++    QR[0] = ARM_REST[0]; QR[1] = sg * ARM_REST[1]; QR[2] = sg * ARM_REST[2]; QR[3] = Math.max(elMin, ARM_REST[3]);
++    endOf(QR, j);
++    const hang = WE[1], tall = R && tl > 0 && st[HIGH] === 1;
++    HV[10] = tall ? 1 : 0;
++    // (a tool that points up rests at the shoulder: the hand just above it, before it, the tip over it)
++    HV[7] = draw ? HV[1] + 0.8 * (HV[3] + 0.02) : tall ? HV[1] + 0.8 * (Math.sqrt(A * A + L0 * L0 + 2 * A * L0 * FOLD) * S + 0.02) + 0.92 * tl : hang;
++    const gf = tg[j], gu = tg[j + 1], gs = tg[j + 2];
++    let place = false;                                                                      // (its state begun again from where the hand is drawn)
++    if (st[OUT] !== 1) {
++      // it goes out: from where the arm is drawn
++      q[0] = num(R ? c.shRX : c.shLX); q[1] = num(R ? c.shRY : c.shLY); q[2] = num(R ? c.shRZ : c.shLZ); q[3] = num(R ? c.elR : c.elL);
++      for (let a = 0; a < 4; a++) q1[a] = q[a];
++      const was = st[HIGH]; st.fill(0); st[OUT] = 1; st[TL] = tl; st[HIGH] = was;
++      st[PT] = gf; st[PT + 1] = gu; st[PT + 2] = gs;
++      place = true;
++    } else if (st[TL] !== tl || (wasLow && !lowNow)) { st[TL] = tl; place = true; if (wasLow) st[X] = 0; }
++    // its point: the live target while the chore wants it there; else where it was in the world
++    let pf = st[PT], pu = st[PT + 1], ps = st[PT + 2];
++    if (st[IN] === 2) { st[IN] = 0; place = true; }                                          // (in from its last point: the new one from here)
++    if (moved) {
++      const sa = Math.sin(y0), ca = Math.cos(y0), sb = Math.sin(y1), cb = Math.cos(y1), wx = -pf * sa + ps * ca + mx, wz = -pf * ca - ps * sa + mz;
++      const f1 = -wx * sb - wz * cb, s1 = wx * cb - wz * sb;
++      if (want) { WO[0] = f1; WO[1] = pu + my; WO[2] = s1; } else { pf = f1; pu += my; ps = s1; }
++    } else { WO[0] = pf; WO[1] = pu; WO[2] = ps; }
++    if (want && st[IN] === 0) {
++      if (st[X] > 0.02 && !snap) {
++        const a = gf - pf, b = gu - pu, d = gs - ps, a2 = gf - WO[0], b2 = gu - WO[1], d2 = gs - WO[2];
++        const j1 = a * a + b * b + d * d, j2 = a2 * a2 + b2 * b2 + d2 * d2, jj = j1 < j2 ? j1 : j2, step = (HV[6] > 0 ? VT : VH) * h * 1.5 + 0.02;
++        if (jj > JUMP * JUMP && !(holds && o.style === 'carry')) { st[IN] = 1; if (j2 < j1 || moved) { pf = WO[0]; pu = WO[1]; ps = WO[2]; } }
++        else {
++          if (jj > step * step) {                                                            // (a small jump: eased out)
++            st[OFS] += (pf - gf) * st[X]; st[OFS + 2] += (ps - gs) * st[X];
++            if (holds) { st[OFS + 1] += st[U] - gu; st[U] = gu; }
++          }
++          pf = gf; pu = gu; ps = gs;
++        }
++      } else { pf = gf; pu = gu; ps = gs; }
++    } else if (want && moved) { pf = WO[0]; pu = WO[1]; ps = WO[2]; }
++    st[PT] = pf; st[PT + 1] = pu; st[PT + 2] = ps;
++    // (the column never past the point, nor far before the body)
++    HV[4] = Math.max(0.06, pf - 0.04);
++    if (place) {
++      endOf(q, j);
++      WO[3] = WE[0]; WO[4] = WE[1]; WO[5] = WE[2];
++      st[U] = CO[2] = WE[1]; st[VU] = 0; st[VX] = 0; within(st); column();
++      st[OFS] = WO[3] - (CO[0] + (EP[0] - CO[0]) * st[X]); st[OFS + 1] = 0; st[OFS + 2] = WO[5] - (CO[1] + (EP[2] - CO[1]) * st[X]);
++    }
++    if (snap) { st[X] = 1; st[U] = pu; st[OFS] = 0; st[OFS + 1] = 0; st[OFS + 2] = 0; }
++    st[AGE] += h;
++    let wf, wu, ws;
++    if (lowNow) {
++      // both hands together, the crate between them, straight down before the body
++      if (!wasLow) { endOf(q, j); st[PT] = WE[0]; st[PT + 1] = WE[1]; st[PT + 2] = WE[2]; st[X] = 1; st[VX] = 0; st[OFS] = 0; st[OFS + 1] = 0; st[OFS + 2] = 0; }
++      const lf = 0.33, lu = 0.42 * Hh, ls = sg * HOLD_W, a = st[PT] - lf, b = st[PT + 1] - lu, d = st[PT + 2] - ls, D = Math.sqrt(a * a + b * b + d * d);
++      if (R) {
++        pace(st[X] * D, st[VX], h); st[VX] = ED[0];
++        st[X] = D < 0.02 || st[X] * D <= ED[0] * h + 0.004 ? 0 : st[X] - ED[0] * h / D;
++        o.hL[LOWX] = st[X];
++      } else st[X] = st[LOWX];                                                               // (the left with the right: the crate stays level)
++      if (st[X] > 0) lowAt = false;
++      wf = lf + a * st[X]; wu = lu + b * st[X]; ws = ls + d * st[X];
++      st[U] = wu;
++    } else {
++      const n = Math.max(1, Math.ceil(h / 0.034)), dh = h / n;
++      for (let k = 0; k < n; k++) {
++        CO[2] = st[U]; within(st); column();
++        const a = EP[0] - CO[0], d = EP[2] - CO[1], D = Math.sqrt(a * a + d * d), out = want && st[IN] === 0;
++        const hu = (out ? EP[1] : HV[7]) - st[U], ah = Math.abs(hu), x = st[X];
++        // up or down: at once on the way out, on the way home when it is in
++        if (out || (st[IN] === 0 && x * D < RISE)) {
++          pace(ah, st[VU], dh); st[VU] = ED[0];
++          if (ah <= ED[0] * dh + 0.002 || (x === 1 && ah < 0.02 + VH * dh)) { st[U] += hu; if (ah < 0.002) st[VU] = 0; }
++          else st[U] += hu > 0 ? ED[0] * dh : -ED[0] * dh;
++        } else st[VU] = 0;
++        // out to the point once near its height, or in
++        const to = out && (ah < RISE || x > 0.5) ? 1 : 0, w = Math.abs(to - x) * D;
++        pace(w, st[VX], dh); st[VX] = ED[0];
++        if (w <= ED[0] * dh + 0.002) { st[X] = to; st[VX] = 0; } else st[X] = to > x ? x + ED[0] * dh / D : x - ED[0] * dh / D;
++        if (st[IN] === 1 && st[X] === 0) st[IN] = 2;                                         // (in: the next frame takes the new point)
++      }
++      // (an offset eased out, never faster than a hand goes)
++      const od = Math.sqrt(st[OFS] * st[OFS] + st[OFS + 1] * st[OFS + 1] + st[OFS + 2] * st[OFS + 2]), of = od * 9 > VH ? VH * h / od : 9 * h, fade = of < 1 ? 1 - of : 0;
++      st[OFS] *= fade; st[OFS + 1] *= fade; st[OFS + 2] *= fade;
++      CO[2] = st[U]; within(st); column();
++      const x = st[X];
++      wf = CO[0] + (EP[0] - CO[0]) * x + st[OFS]; wu = st[U] + st[OFS + 1]; ws = CO[1] + (EP[2] - CO[1]) * x + st[OFS + 2];
++      // (past what the folded arm cannot reach, a tool's tip across the shoulder's front: above it for a point above, else below)
++      const a = wf - HV[0], b = wu - HV[1], d = ws - HV[2], r = HV[3], v2 = r * r - a * a - d * d;
++      if (x > 0 && x < 1 && b * b < v2) { const w = x < 0.85 ? 1 : 1 - ease((x - 0.85) / 0.15); wu += (HV[1] + HV[9] * Math.sqrt(v2) - wu) * w; }
+     }
+-    if (mode === 0 || !fin(tf)) {
+-      // relaxed: the style's own angles for a still style (watch), else hanging
+-      const n = style === 'watch' ? NOM.watch : ARM_REST;
+-      if (R) { p.shRX = n[0] - hX; p.shRY = n[1]; p.shRZ = n[2] - hZ; p.elR = Math.max(elMin, n[3]); }
+-      else { p.shLX = n[0] - hX; p.shLY = -n[1]; p.shLZ = -n[2] + hZ; p.elL = Math.max(elMin, n[3]); }
+-      q[0] = NaN;                                                     // (cold again when it reaches next)
+-      continue;
++    // the arm to it: in the chest's frame, from this shoulder (px; the model faces -z, its right is +x)
++    const px = ws / S - SH[j], py = wu / S - SH[j + 1], pz = -wf / S - SH[j + 2];
++    SA[2] = CM[0] * px + CM[3] * py + CM[6] * pz; SA[3] = CM[1] * px + CM[4] * py + CM[7] * pz; SA[4] = CM[2] * px + CM[5] * py + CM[8] * pz;
++    // ... pulled toward its angles on the way (hanging, folded, the style's own at the work), from those it had
++    const mid = draw || tall ? MID_HIGH : tl > 0 ? MID_TOOL : MID_HAND, hb = tall ? 1 : ease(Math.abs(st[U] - hang) / 0.35), xb = ease(st[X]), ab = st[AGE] < 0.25 && !snap ? ease(st[AGE] / 0.25) : 1;
++    for (let a = 0; a < 4; a++) {
++      const g = a === 1 || a === 2 ? sg : 1, r = QR[a], v = r + (g * mid[a] - r) * hb, e = v + (g * nom[a] - v) * xb;
++      Q0[a] = q1[a] + (e - q1[a]) * ab;
++      LO_A[a] = R ? LO_R[a] : LO_L[a]; HI_A[a] = R ? HI_R[a] : HI_L[a];
+     }
+-    const Lf = R && mode === 1 ? Lf0 + tool / S : Lf0;
+-    // the target in the chest's frame, from this shoulder (px): the model faces -z, its right is +x
+-    TP[0] = ts / S; TP[1] = tu / S; TP[2] = -tf / S; TP[3] = sg * shX0; TP[4] = shY;
+-    toChest();
+-    SA[0] = A; SA[1] = Lf; SA[2] = TP[0]; SA[3] = TP[1]; SA[4] = TP[2];
+-    Q0[0] = nom[0]; Q0[1] = sg * nom[1]; Q0[2] = sg * nom[2]; Q0[3] = Math.max(elMin, nom[3]);
+-    const lo = R ? LO_R : LO_L, hi = R ? HI_R : HI_L;
+-    for (let j = 0; j < 4; j++) { LO_A[j] = lo[j]; HI_A[j] = hi[j]; }
+-    LO_A[3] = Math.max(LO_A[3], elMin);
+-    const fresh = cold || !fin(q[0]) || !fin(q[1]) || !fin(q[2]) || !fin(q[3]);
+-    if (fresh) guess(q, Q0, LO_A, HI_A);
+-    solve(q, Q0, LO_A, HI_A, fresh ? 16 : 6);
+-    let e1 = SA[5];
+-    if (!fresh && e1 > 1.5) {
+-      // (the warm arm stuck far off - a point that jumped: start it again from the guess, and keep the better)
+-      guess(QW, Q0, LO_A, HI_A);
+-      solve(QW, Q0, LO_A, HI_A, 16);
+-      if (SA[5] < e1) { q[0] = QW[0]; q[1] = QW[1]; q[2] = QW[2]; q[3] = QW[3]; e1 = SA[5]; }
++    if (Q0[3] < elMin) Q0[3] = elMin;
++    if (LO_A[3] < elMin) LO_A[3] = elMin;
++    if (snap || !fin(q[0]) || !fin(q[1]) || !fin(q[2]) || !fin(q[3])) guess(q, Q0, LO_A, HI_A);
++    solve(q, Q0, LO_A, HI_A, snap ? 16 : h > 0.05 ? 10 : 6);
++    if (R) { c.shRX = q[0]; c.shRY = q[1]; c.shRZ = q[2]; c.elR = q[3]; } else { c.shLX = q[0]; c.shLY = q[1]; c.shLZ = q[2]; c.elL = q[3]; }
++    // there? (a hand that cannot quite get there: after a moment)
++    if (mode === 1 && !lowNow) {
++      endOf(q, j);
++      const a = WE[0] - gf, b = WE[1] - gu, d = WE[2] - gs, r = Math.sqrt(a * a + b * b + d * d);
++      if (r > worst) worst = r;
++      st[HELD] = want && st[X] === 1 && Math.abs(st[U] - EP[1]) < 1e-6 ? st[HELD] + h : 0;
++      if (!(st[HELD] > 0 && (r < 0.06 || st[HELD] > 0.35 || snap))) there = false;
++      const e = ease(st[X]);
++      if (e > go) go = e;
+     }
+-    const err = e1 * S;
+-    if (err > worst) worst = err;
+-    // into person.js's targets, less what the caste's stance adds after (alienPosture: shX +hX, shZ -/+hZ)
+-    if (R) { p.shRX = q[0] - hX; p.shRY = q[1]; p.shRZ = q[2] - hZ; p.elR = q[3]; }
+-    else { p.shLX = q[0] - hX; p.shLY = q[1]; p.shLZ = q[2] + hZ; p.elL = q[3]; }
++    // home again: the arm is the pose's own from the next frame
++    const rests = !want && !lowNow && st[X] === 0 && Math.abs(st[U] - HV[7]) < 0.06;
++    if (rests && (draw || tall)) o.ready = true;
++    if (rests && !draw && !tall) { st[OUT] = 0; if (R) st[HIGH] = 0; } else bits |= R ? 1 : 2;
+   }
+-  p.wrL = 0; p.wrR = 0;
+-  o.reach = H.nR === 1 || H.nL === 1 ? worst : NaN;
+-  return o;
++  if (lowNow && lowAt) o.ready = true;
++  // what the hands hold, tipped with the pour (never at once: a pour cut short is brought upright first), upright in the fist once it is out
++  const tw = (on ? o.tl : 0) - o.tip, ts = 3 * h;
++  o.tip = snap || (tw <= ts && tw >= -ts) ? o.tip + tw : tw > 0 ? o.tip + ts : o.tip - ts;
++  o.over = o.hR[OUT] === 1 ? ease(o.hR[X]) : 0;
++  o.on = on && any && there; o.go = snap ? 1 : go; o.reach = any ? worst : NaN;
++  o.snap = false; if (!lowNow) o.anew = false;
++  return bits;
++}
++// the hands let go of at once (the unit struck down, seated, held): what the pose says of its arms is drawn
++export function choreDrop(o) {
++  if (!o || !o.tg) return 0;
++  o.hR[OUT] = 0; o.hL[OUT] = 0; o.hR[HIGH] = 0; o.on = false; o.go = 0; o.low = false; o.ready = false; o.regrip = false; o.high = false; o.snap = false; o.mv[4] = 0;
++  return 0;
+ }
+diff --git a/web/js/hollow/fx.js b/web/js/hollow/fx.js
+index 3e35ecb3..6b477c27 100644
+--- a/web/js/hollow/fx.js
++++ b/web/js/hollow/fx.js
+@@ -306,6 +306,8 @@ const LM_R = 220;               // the landmarks: heard from the nearest v2 hive
+ const LM_PICK = 0.5;            // ... the nearest Heart and Lung looked for again this often (s)
+ const HO_BPM = 40;              // a Heart in a handover idles on its own slow beat (CLIENT 6.20: ho)
+ const EASE_K = 1.3;             // a Lung eased breathes this much slower (CLIENT 6.12: ease)
++const LM_HEART = 0.9, LM_LUNG = 0.5;   // how loud they are beside them ...
++const LM_REST = 0.05;           // ... and the least that is worth sounding under a kind that sounds its own
+ // gems by the words in their item key: a colour and the chime's pitch
+ const GEMS = [['diamond', 0xe8fbff, 1.26], ['emerald', 0x3dff8a, 0.94], ['sapphire', 0x4a86ff, 0.89], ['ruby', 0xff3355, 0.84],
+   ['amethyst', 0xb36bff, 1.12], ['topaz', 0xffc94a, 1.06], ['garnet', 0xd0284a, 0.8], ['citrine', 0xffd84a, 1.02], ['opal', 0xd8f4ff, 1.18],
+@@ -647,8 +649,11 @@ export class HollowFx {
+   // a handover (ho) idles at 40 bpm, an eased Lung (ease) breathes x1.3 slower - what is heard is what the device shows.
+   // lm.ph is the beat's phase (0 at a beat: a Heart's kind may draw its contraction from it, so the eye and the ear agree).
+   // A kind that sounds its own landmark (KIND.sound.landmark: devices.js's two landmark slots) is let do so while the
+-  // manager sounds that device - fx.js keeps its phase and stays quiet for it, one beat and one breath, never two - and
+-  // fx.js's goes on the moment the manager lets it go (out of its radius, its visuals gone): heard on every deck.
++  // manager sounds that device: fx.js keeps its phase and sounds only what is still missing under it (_under) - nothing
++  // for a kind heard as far as the landmark itself (its sound.r 90 the Heart's, 60 the Lung's), one beat and one breath,
++  // never two; for one heard only near (its loudness begins at nothing at its own radius) the rest, so that walking up to
++  // it is never quieter than standing off - and fx.js's goes on alone the moment the manager lets it go (out of its
++  // radius, its visuals gone): heard on every deck.
+   _landmarks(dt, cam) {
+     const L = this.lm, au = this.game.audio;
+     if (!au || !au.ctx || !cam) { this._lmQuiet(); return; }
+@@ -676,32 +681,43 @@ export class HollowFx {
+       L.ph += dt * bpm / 60;
+       if (L.ph >= 1) {
+         L.ph -= Math.floor(L.ph);
+-        const g = this._devSounds(H) ? 0 : landmarkGain(0.9, this._axisDist(H, cam), 90, this._deckOf(H));
++        const g = this._under(landmarkGain(LM_HEART, this._axisDist(H, cam), 90, this._deckOf(H)), LM_HEART, H);
+         if (g > 0.002 && typeof au.hollowBeat === 'function') au.hollowBeat(g, Number.isFinite(+hs.fl) ? 0.7 + 0.6 * clamp(+hs.fl) : 1);
+       }
+     } else L.ph = 0;
+     // the Lung
+     const U = L.lung, us = U && U.st && typeof U.st === 'object' ? U.st : null;
+-    const gl = U && us && !us.still && U.pw !== 0 ? landmarkGain(0.5, this._axisDist(U, cam), 60, this._deckOf(U)) : 0;
++    const gl = U && us && !us.still && U.pw !== 0 ? landmarkGain(LM_LUNG, this._axisDist(U, cam), 60, this._deckOf(U)) : 0;
+     if (gl > 0.002) {
+       const per = (Number.isFinite(+us.per) && +us.per > 0 ? clamp(+us.per, 4, 20) : 9) * (us.ease ? EASE_K : 1);
+       if (L.lv !== U.v || L.lk !== U.key) { L.lv = U.v; L.lk = U.key; L.bph = Number.isFinite(+us.ph) ? clamp(+us.ph) : 0; }
+       else L.bph = (L.bph + dt / per) % 1;
+       if (!L.breath && typeof au.hollowBreath === 'function') L.breath = au.hollowBreath(0);
+-      // (its kind breathing it itself: the graph kept, silent, its phase going on - no graph made and freed at the edge)
+-      if (L.breath) L.breath.set(this._devSounds(U) ? 0 : gl, L.bph);
++      // (its kind breathing it itself: the graph kept, silent or under it, its phase going on - none made and freed at the edge)
++      if (L.breath) L.breath.set(this._under(gl, LM_LUNG, U), L.bph);
+     } else if (L.breath) { L.breath.stop(); L.breath = null; }
+   }
+-  // whether devices.js sounds this device as a landmark itself right now: its kind says sound.landmark, and the manager has
+-  // it among the devices it sounds (devices.js _sounds: _loudA[0.._loudN), its nearest three and its two landmarks - near
+-  // enough, its visuals built and seen). Read in place: nothing made
++  // what is left of a landmark's loudness g under the kind's own sounding of it (full: a landmark's loudness beside it)
++  _under(g, full, dv) {
++    const own = this._devSounds(dv);
++    if (!(own > 0)) return g;
++    const rest = g - full * own;
++    return rest > LM_REST ? rest : 0;
++  }
++  // how loud devices.js sounds this device as a landmark itself right now (0..1: its loudness k in _sounds, before the
++  // volume; 0 when it does not): its kind says sound.landmark, and the manager has it among the devices it sounds (_loudA[0
++  // .._loudN), its nearest three and its two landmarks - near enough, its visuals built and seen). Read in place: nothing made
+   _devSounds(dv) {
+     const D = this.hub && this.hub.devices, K = dv && dv.K, so = K && K.sound;
+-    if (!D || !so || typeof so !== 'object' || !so.landmark) return false;
++    if (!D || !so || typeof so !== 'object' || !so.landmark) return 0;
+     const A = D._loudA, n = D._loudN;
+-    if (!Array.isArray(A) || !(n > 0)) return false;
+-    for (let i = 0; i < n && i < A.length; i++) if (A[i] === dv) return true;
+-    return false;
++    if (!Array.isArray(A) || !(n > 0)) return 0;
++    for (let i = 0; i < n && i < A.length; i++) {
++      if (A[i] !== dv) continue;
++      const r = Number.isFinite(so.r) && so.r > 0 ? so.r : 18, hum = dv.look && Number.isFinite(dv.look.humK) ? dv.look.humK : 1;
++      return Number.isFinite(dv.dist) ? clamp(1 - dv.dist / r) * (0.3 + 0.7 * (Number.isFinite(dv.pw) ? clamp(dv.pw) : 1)) * hum : 1;
++    }
++    return 0;
+   }
+   _lmQuiet() { const L = this.lm; if (L.breath) { L.breath.stop(); L.breath = null; } L.heart = null; L.lung = null; L.pickT = 0; }
+   // the distance to a landmark's axis (the column through it): across, and up or down beyond 18 m
+diff --git a/web/js/person.js b/web/js/person.js
+index 48a63fd4..dd7e7fea 100644
+--- a/web/js/person.js
++++ b/web/js/person.js
+@@ -37,7 +37,7 @@ import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
+ import { displayPose } from './display_pose.js';
+ import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
+ import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
+-import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
++import { chorePose, choreArms, choreDrop, CHORE_TOOLS, NEAR_FACE, TIP_POUR, TIP_CRATE } from './hollow/chores.js';
+ 
+ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+ 
+@@ -255,6 +255,9 @@ function haloTexture() {
+ const TOOL_SET = new Set(CHORE_TOOLS);
+ const TOOL_COL = { wand: 0xd6cbb0, hook: 0xcfc3a6, scraper: 0x2b2731, canister: 0x2a2630, crate: 0x302a2c };
+ const GLOW_TOOL = 0.9;          // a tool's glowing part at full light
++// (scratch of _bothHands: a crate's or a canister's axes, its place, and their matrices)
++const BX = new THREE.Vector3(), BF = new THREE.Vector3(), BU = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), BO = new THREE.Vector3(),
++  BO1 = new THREE.Vector3(), BM = new THREE.Matrix4(), BN = new THREE.Matrix4(), BQ = new THREE.Quaternion();
+ function toolGeometry(name) {
+   const k = 'tool:' + name;
+   if (GEAR[k]) return GEAR[k];
+@@ -502,7 +505,8 @@ export class HumanModel {
+     this.toolKey = null; this.toolMesh = null;
+     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
+     // the point at a chore's anchor where no device answers for it
+-    this._co = {}; this.chore = null; this._choreOn = false;
++    // (_hands: which hands are still at a chore or on their way home from it, 1 the right, 2 the left)
++    this._co = {}; this.chore = null; this._choreOn = false; this._hands = 0; this._upright = 0;
+     this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
+     this._tA = { fwd: NaN, side: NaN };
+     this.build(app);
+@@ -792,16 +796,64 @@ export class HumanModel {
+     if (!this.gearMats) this.gearMats = [];
+     for (const k in T) this._dropGear(T[k]);
+   }
+-  // the chore's prop shown from the grasp to the setting down (CLIENT 7.1) - in place: nothing made or freed - and a tool's
+-  // glowing part eased up and down, never more than 0.2 a frame (its body stays in the hand until the light is out)
+-  _propShow(show, dt) {
++  // what the right hand holds: key (one of the hive's tools, an item, or nothing) - the chore's prop (co: shown from the
++  // grasp to the setting down, CLIENT 7.1) or what the snapshot says. A thing leaves the hand, and another comes into it,
++  // only at the unit's own body (home: the hand hangs, or is where chores.js says a thing may be put away: its shoulder,
++  // a crate down before it) - and a tool only when its light is out: it dims in the hand that brings it back. A tool that
++  // works overhead is taken up at the shoulder (co.high), one held the wrong way round put away and taken again (co.regrip)
++  _inHand(key, co, home, first, dt) {
++    const again = !!co && co.regrip, up = !!co && co.high && !co.ready && !first;
++    let cur = this.toolKey || this.heldKey || null;
++    const g = this.toolMesh, gl = g && g.userData.glow, mesh = g || this.heldMesh;
++    if (cur !== key || again) {
++      if (cur && !(gl && gl.visible) && (home || !mesh || !mesh.visible)) { this.setTool(null); this.setHeld(null); cur = null; }
++      if (!cur && key && !again && ((home && !up) || (co && co.prop === key && !co.show))) { if (TOOL_SET.has(key)) this.setTool(key); else this.setHeld(key); cur = key; }
++    }
++    const own = cur === key && !again, chore = own && co && co.prop === key;
++    this._propShow(own ? !chore || co.show : !!mesh && mesh.visible, own && (!chore || co.lit), dt);
++  }
++  // what both hands hold, drawn as they have it (the joints set, the hands out at a chore): a crate between them, level across,
++  // a hand to either side of it; the canister upright in the fist once it is over the port (turned there and back, never at
++  // once). Both tipped with the pour. (In place, nothing made: the tool's own place in the right grip's frame.)
++  _bothHands(first, dt) {
++    const g = this.toolMesh, j = this.j, co = this._co, crate = this.toolKey === 'crate';
++    if (!g || !g.visible || !(crate || this.toolKey === 'canister')) return;
++    if (crate) { if (!this._hands) return; }                          // (let go of - the unit struck down: as the right hand has it)
++    else {
++      const w = this._hands ? co.over : 0, d = w - this._upright, st = 12 * Math.max(0, dt);
++      this._upright = first || Math.abs(d) <= st ? w : this._upright + Math.sign(d) * st;
++      if (!(this._upright > 0)) { g.quaternion.identity(); return; }
++    }
++    j.gripR.updateWorldMatrix(true, false);
++    const e = j.gripR.matrixWorld.elements, k = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) / this.s;      // (a metre of the model's in the world)
++    BO.set(e[12], e[13], e[14]);
++    if (crate) {
++      j.gripL.updateWorldMatrix(true, false);
++      const f = j.gripL.matrixWorld.elements;
++      BX.set(e[12] - f[12], e[13] - f[13], e[14] - f[14]);
++      BO.addScaledVector(BX, -0.5);
++    } else { const f = this.root.matrixWorld.elements; BX.set(f[0], 0, f[2]); }
++    if (BX.lengthSq() < 1e-8) return;
++    BX.normalize();
++    BF.set(BX.z, 0, -BX.x).normalize(); BU.crossVectors(BX, BF);                                      // forward (level) and up, square to it
++    const a = co.tip * (crate ? TIP_CRATE : TIP_POUR), ca = Math.cos(a), sa = Math.sin(a);
++    BY.copy(BF).multiplyScalar(ca).addScaledVector(BU, -sa); BZ.copy(BU).multiplyScalar(ca).addScaledVector(BF, sa);          // ... tipped forward
++    if (crate) BO.addScaledVector(BX, 0.13 * k).addScaledVector(BY, 0.04 * k).addScaledVector(BZ, -0.125 * k);                // (its middle about the hands: chores.js HOLD_W)
++    // (its own axes in the grip's frame: x across, -y forward, -z up)
++    BM.makeBasis(BX, BY.negate(), BZ.negate()).scale(BO1.setScalar(k)).setPosition(BO);
++    BN.copy(j.gripR.matrixWorld).invert().multiply(BM).decompose(BO, BQ, BO1);
++    if (crate) { g.position.copy(BO); g.quaternion.copy(BQ); } else g.quaternion.identity().slerp(BQ, this._upright);
++  }
++  // the thing in the hand shown or not - in place: nothing made or freed - and a tool's glowing part eased up and down,
++  // never more than 0.2 a frame (its body stays in the hand until the light is out)
++  _propShow(show, lit, dt) {
+     if (this.heldMesh) this.heldMesh.visible = show;
+     const g = this.toolMesh;
+     if (!g) return;
+     const gl = g.userData.glow;
+     if (!gl) { g.visible = show; return; }
+     const m = gl.material, step = Math.min(0.2, Math.max(0, dt) * 4.5);
+-    const want = show ? GLOW_TOOL : 0, op = m.opacity;
++    const want = lit ? GLOW_TOOL : 0, op = m.opacity;
+     m.opacity = op < want ? Math.min(want, op + step) : Math.max(want, op - step);
+     gl.visible = m.opacity > 0.002;
+     g.visible = show || gl.visible;
+@@ -1139,6 +1191,7 @@ export class HumanModel {
+     // at work at a device (hollow/chores.js): where its hands go - the hub's service target, or the chore's anchor
+     const tendT = anim === 'work' && !hold && !s.disp && !s.dead && !s.sit && (s.tendT || s.tend) ? this._tendTarget(s, ctx) : null;
+     let choreOn = false;
++    const first = this.cur.shRX === undefined;       // (nothing drawn of it yet)
+     const p = {};
+     const w = Math.sin(this.phase), wc = Math.cos(this.phase);
+     let hipsY = B.legLen, lean = 0, bob = 0, spin = 0;
+@@ -1237,7 +1290,9 @@ export class HumanModel {
+       case 'work': {
+         if (tendT) {
+           // at a device's service point, in its chore's own style (hollow/chores.js): the hands at the work, the legs
+-          // together, the prop in the hand; the caste's hunch is added below as for every true form
++          // together, the prop in the hand; the caste's hunch is added below as for every true form (the hands are drawn on
++          // the body once it is eased: choreArms). A model first drawn at its work is in the middle of it
++          this._co.snap = first;
+           const co = chorePose(this, p, s, tendT, dt, this._co, this._anchorOf(s, ctx));
+           lean = co.lean; choreOn = true;
+           break;
+@@ -1390,6 +1445,14 @@ export class HumanModel {
+     c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4));
+     c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, k);
+     c.lean = lerp(c.lean || 0, lean, k);
++    // ---- a chore's hands (hollow/chores.js choreArms), on the body as it is now drawn: out to the work close by the unit's own
++    // body and back the same way when it ends, solved, not eased; a unit struck down, seated or held lets go at once
++    const co = choreOn ? this._co : null;
++    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
++    if (choreOn || this._hands) {
++      this._hands = fixed || lieDown || s.sit || s.dead || s.uncon ? choreDrop(this._co)
++        : choreArms(this, c, dt, this._co, choreOn && !s.pose, (this.toolKey || this.heldKey || null) !== inHand, s.yaw, ctx.worldPos);
++    }
+     j.hips.position.y = lerp(c.hipsY, px(this.dims.H * 0.09), c.lie);
+     this.spinA = spin ? ((this.spinA || 0) + spin * dt) % (Math.PI * 2) : (this.spinA || 0) + angleDiff(this.spinA || 0, 0) * k;
+     // lying down (sleep, fainting, death): turn over and lie back, head toward the facing (the pillow), face up,
+@@ -1415,9 +1478,10 @@ export class HumanModel {
+       const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
+       const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
+       // (no floor in her hips' frame when she lies, or a device turns the whole of her - on her side in the Hush Cradle,
+-      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
++      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out; nor
++      // when she floats in a Display Stand's field: the hem hangs free of her soles)
+       const ht = this.holdTurn;
+-      const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
++      const turned = !!s.disp || (!!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5))));
+       const floor = c.lie > 0.5 || turned ? null : Math.min(soleL, soleR);
+       for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor, roll: c.pelvisZ || 0 });
+     }
+@@ -1485,13 +1549,10 @@ export class HumanModel {
+       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
+       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
+     }
+-    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item) - put in the hand when the chore's prop
+-    // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
+-    // it holds; never anything while held in a device or a field
+-    const co = choreOn ? this._co : null;
+-    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
+-    if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
+-    this._propShow(co && co.prop ? !!co.show : true, dt);
++    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item), else what the snapshot says it holds; never
++    // anything while held in a device or a field
++    this._inHand(inHand, co, first || !(this._hands & 1) || !!this._co.ready, first, dt);
++    this._bothHands(first, dt);
+     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
+     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
+     this._gear(s, dt, ctx, ctx.far ? 0 : open);

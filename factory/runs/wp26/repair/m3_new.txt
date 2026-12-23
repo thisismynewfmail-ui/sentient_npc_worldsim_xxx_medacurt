@@ -1,0 +1,1 @@
+    const inHand = co && co.prop ? (co.show ? co.prop : null) : (fixed ? null : s.held || null);

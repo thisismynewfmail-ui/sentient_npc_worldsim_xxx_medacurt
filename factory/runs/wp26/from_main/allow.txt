@@ -1,0 +1,6 @@
+web/js/hollow/chores.js
+web/js/person.js
+web/js/hollow/fx.js
+web/js/audio.js
+tests/test_hollow_chores.py
+tests/test_hollow_ufo_client.py

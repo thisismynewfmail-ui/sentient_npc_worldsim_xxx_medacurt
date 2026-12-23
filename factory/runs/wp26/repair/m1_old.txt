@@ -1,0 +1,1 @@
+  const named = Tok && (T.row === true || (T.row !== false && (ownStyle || !!rowProp)));
