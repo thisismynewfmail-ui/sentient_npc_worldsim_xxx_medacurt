@@ -47,3 +47,5 @@ The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/de
 READ runs/d4-thorn/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
 
 - Checklist closed Dec 23: what was run and its result is in report.md; a tick there does not mean every shared suite is green.
+
+READ runs/d4-thorn/from_coordinator.md points 5-8 (11:45 UTC) before you report.
