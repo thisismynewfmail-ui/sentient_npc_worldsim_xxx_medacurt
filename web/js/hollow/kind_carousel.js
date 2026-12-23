@@ -263,7 +263,7 @@ function ease(dev, v, f) {
   if (gd) gd.uI += glowStep((0.42 + 0.3 * v.moving + 0.05 * Math.sin(dev.ph)) * (1 - 0.6 * s.jam) * v.lit - gd.uI);
   v.s.armK += ((typeof dev.cfg.arms === 'number' ? (dev.cfg.arms < 0 ? 0 : dev.cfg.arms > 1 ? 1 : dev.cfg.arms) : 0.6) / 0.6 - v.s.armK) * (1 - Math.exp(-dt * 3));      // (Looks: Arm glow)
   v.armDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * live) * v.s.armK - v.armDv.uGlowI);
-  v.beadDv.uI += glowStep(0.2 + 0.8 * v.lit - v.beadDv.uI);
+  v.beadDv.uI += 0.25 * glowStep(0.2 + 0.8 * v.lit - v.beadDv.uI);      // (a bead's light is this times its own: the two steps together stay under the bound)
 }
 // the treadles: down two centimetres while the weigher asks, down for good when her bracelets are open and she may step off
 function treadles(dev, v, f) {
@@ -344,7 +344,7 @@ function beads(D, dev, v, f) {
   for (let i = 0; i < NBEAD; i++) {
     let want = 0, kind = 0;                                    // kind: 0 the hive's colour, 1 the heart's, 2 amber to ember, 3 pale
     if (i >= LR) { want = 0.95 * s.warm * (1 - s.hot); if (want < 0.004 && bk[i] < 0.004) break; kind = 2; }   // (they stand still, placed in build; dark, they cost nothing)
-    else if (i >= LM && i < LC) { if (v.odd) continue; want = 0.34 + 0.08 * Math.sin(dev.ph + i * 1.3); kind = 3; }
+    else if (i >= LM && i < LC) { if (v.odd) continue; want = 0.62 + 0.1 * Math.sin(dev.ph + i * 1.3); kind = 3; }
     else {
       z.x = z.y = z.z = 0.014;
       if (i < N) { p.copy(BEAD0).applyMatrix4(B[12 + i]); want = (0.15 + 0.9 * v.un[i]) * v.s.armK; }
@@ -359,7 +359,7 @@ function beads(D, dev, v, f) {
       const m = i * 16;
       A[m] = z.x; A[m + 5] = z.y; A[m + 10] = z.z; A[m + 12] = p.x; A[m + 13] = p.y; A[m + 14] = p.z; A[m + 15] = 1;
     }
-    bk[i] += glowStep(want * v.lit - bk[i]);
+    bk[i] += 0.75 * glowStep(want * v.lit - bk[i]);
     const c = i * 3, b = bk[i];
     if (kind === 0) { C[c] = g.r * b; C[c + 1] = g.g * b; C[c + 2] = g.b * b; }
     else if (kind === 1) { C[c] = b; C[c + 1] = 0.13 * b; C[c + 2] = 0.08 * b; }
@@ -525,7 +525,7 @@ const KIND = {
     // two rows of scutes down the hub like the shoulders of a thistle, the upper row's points over the lower row's roots
     if (!far) for (let i = 0; i < 22; i++) {
       const low = i % 2, a = i / 22 * TAU + 0.05 * Math.sin(i * 1.9);
-      wc.push(low ? scute(a, (t) => [0.79 + 0.05 * Math.sin(t * 1.6) + 0.06 * t * t, 0.95 - 0.3 * t], 0.2, 0.04) : scute(a, (t) => [0.46 + 0.42 * Math.sin(t * 1.45), 1.12 - 0.2 * t * t], 0.21, 0.05));
+      wc.push(low ? scute(a, (t) => [0.79 + 0.05 * Math.sin(t * 1.6) + 0.06 * t * t, 0.95 - 0.3 * t], 0.235, 0.085) : scute(a, (t) => [0.46 + 0.52 * Math.sin(t * 1.45), 1.12 - 0.17 * t * t + 0.03 * Math.sin(i * 2.3) * t], 0.17, 0.09));
     }
     if (!far) for (let i = 0; i < TEETH; i++) {
       const a = i / TEETH * TAU, w = i === 5 || i === 6 || i === 21 ? 0.3 : 1, at = (r, d, y) => [Math.cos(a + d) * r, y, Math.sin(a + d) * r];

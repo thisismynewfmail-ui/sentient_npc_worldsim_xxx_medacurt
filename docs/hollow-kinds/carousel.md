@@ -41,6 +41,7 @@ subject a reflex (only if the bell rang for her) and a line of anatomy (only if 
 Falter: shallow breath, a slack grip, a stare at the wrong lamp. Stamina, voice and nerve then read low, times
 (1 - 0.35 falter), and she goes somewhere gentler. A reading that disagrees with the last sure one is noted in her entry.
 While the floor spares her she rides on and no arm comes to her.
+A woman who faints on the plate, or whose breath runs short, is asked nothing more on that visit, whatever she does after.
 Women on neighbouring plates whisper it to each other over the rail. Her other modes: endure, watch, plead, panic.
 
 ## What a player can do

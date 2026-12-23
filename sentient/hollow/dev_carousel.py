@@ -37,7 +37,7 @@ SLOW, TORQUE_MIN = 1.0 / 3.0, 0.3       # hand-turned: a third of the pace, when
 HAND_S = 60.0                           # clock s a Keeper's lean on the capstan lasts
 LONGEST_GH = 3.5                        # no grading is planned longer than this
 SWING_S = 4.0                           # clock s the wheel takes to swing to rest once the ratchet is locked
-SPO2_LOW, SPO2_DROP = 94.6, 3.4         # the breath horn: how far her oxygen may dip (it opens by itself at the row's 94)
+SPO2_LOW, SPO2_DROP = 94.6, 3.4         # the breath horn: how far her oxygen may dip (the row's stop is 94)
 STRAIN = ROW["med"]["strain"]           # the grip bulb
 FALTER_K, FALTER_BG = 0.35, ROW["mind"]["bg"]["falter"]
 STALE_S = (3.0 * DAY, 2.0 * DAY)        # a ledger entry's life (an archive hive's)
@@ -64,7 +64,7 @@ AT = ("at the plate", "at the lancets", "at the horn", "at the bell", "at the pa
 SPARED = "The floor is sparing her: the wheel carries her on, and the arms stay folded while she passes."
 GUESS_CF = 0.3                          # how sure a reading is that nobody could take (no record of her): under a half, so none
 PH_MAX = 1e9                            # (no wheel has turned this far: a phase past it is junk)
-FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False}
+FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False, "sp": False}
 # the halls a reading speaks for, the best first
 WAYS = {"build": ("orrery", "frame"), "stamina": ("stepmill", "dynamo"), "voice": ("lung", "organ"), "nerve": ("inmost", "vigil"),
         "mind": ("lattice", "loom")}
@@ -194,7 +194,7 @@ VALUES = {
     "aged": lambda v: v["entry"][1] is None,
     "bands": lambda v: int(f_((v.dev.get("tray") or {}).get("census"))),
     "halt": lambda v: bool((v.dev.get("proc") or {}).get("halt")),
-    "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._eased(v.H, v.nid, v.n, v.sm),
+    "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._spared(v.H, v.p, v.nid, v.n, v.sm),
     "stn": _at,
     "bound": lambda v: v.k.bound(v.H, v.hive, v.nid) if v.nid else ("shelfward", False),
     "gate": lambda v: "for the %s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
@@ -226,6 +226,18 @@ class Carousel(Kind):
         n = n if n is not None else H.s.npcs.active.get(nid)
         ah = n.d.get("ahold") if n is not None else (sm or H.s.npcs.index.get(nid) or {}).get("taken")
         return bool(isinstance(ah, dict) and ah.get("ease"))
+
+    @staticmethod
+    def _at_stop(b):
+        """Is she past one of the row's own stops (kspec stops: her breath, her senses)?  Her breath is judged with the margin
+        the horn keeps from the stop: the horn never takes her under it, so whoever is there has another trouble, and a breath
+        that has just begun to come back does not hide it."""
+        return bool(f_(getattr(b, "spo2", 98.0), 98.0) < SPO2_LOW + 0.05 or getattr(b, "unconscious", False))
+
+    def _spared(self, H, p, nid, n=None, sm=None):
+        """Does nothing ask anything of her now: the floor spares her, or she came to a stop on this visit (place.sp: it holds
+        until she leaves - whoever fainted here is not handed the horn again because she has opened her eyes)."""
+        return bool(p.get("sp")) or self._eased(H, nid, n, sm)
 
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
@@ -297,7 +309,7 @@ class Carousel(Kind):
         if type(t) is dict and all(_ok(t.get(k)) for k in KS.GRADES):
             out["tru"] = dict(t)
         gone = min(6.0, sum(out["dw"]))
-        out.update(id=nid, p0=ph - gone, p=ph, cuff=r.get("cuff") is not False, done=r.get("done") is True)
+        out.update(id=nid, p0=ph - gone, p=ph, cuff=r.get("cuff") is not False, done=r.get("done") is True, sp=r.get("sp") is True)
         return out
 
     def look(self, dev, slot, ph=None):
@@ -438,7 +450,8 @@ class Carousel(Kind):
         k = int(pr["ph"]) % 6
         act = pane = 0
         for i, nid in enumerate(dev.get("occ") or ()):
-            if nid and not self.look(dev, i)["done"] and not self._eased(H, nid):      # (no arm unfolds over a woman the floor spares)
+            p = self.look(dev, i) if nid else None
+            if nid and not p["done"] and not self._spared(H, p, nid):      # (no arm unfolds over a woman who is spared)
                 s = (i + k) % 6
                 act |= 1 << s
                 pane = 1 if s == PANE else pane
@@ -478,6 +491,9 @@ class Carousel(Kind):
         came to in this stretch."""
         p = self.place(dev, slot, nid)
         if p["done"]:
+            return []
+        if p.get("sp"):                                         # (she came to a stop: the wheel carries her on, unread)
+            p["p"] = max(p["p"], min(self.phase(dev, t), p["p0"] + 6.0))
             return []
         e = (hive.get("ledger") or {}).get(nid)
         if isinstance(e, dict) and e.get("fin"):                # (a mark of another visit: she is not read yet)
@@ -519,20 +535,22 @@ class Carousel(Kind):
         ah["st"] = (slot + int(pr["ph"])) % 6
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        if self._at_stop(n.body):
+            self.place(dev, slot, n.id)["sp"] = True
         self.advance(H, hive, dev, now)
         pr, b, ev = self._proc(dev), n.body, []
         for i in self._press(H, hive, dev, slot, n.id, n, med_of(n), ah, now):
             ev += self._arrive(H, hive, dev, slot, n, i, now)
         s = self._carry(dev, slot, n, ah)
         p = self.place(dev, slot)
-        if s == HORN and pr["rate"] > 0 and not p["done"]:
+        if s == HORN and pr["rate"] > 0 and not p["done"] and not p.get("sp"):
             low = max(SPO2_LOW, 98.0 - SPO2_DROP * self._dials(dev)["horn"])
             if b.spo2 > low:
                 b.spo2 = max(low, b.spo2 - 0.5 * dtc)
         still = pr["why"] in ("halt", "lock", "idle", "faint")
         if still and not ah.get("still") and not p["done"]:
             ev.append("still")
-        ah["still"] = still
+        ah["still"], ah["spare"] = still, bool(p.get("sp"))
         if not p["done"] and p["p"] - p["p0"] >= 6.0 - 1e-6:
             self._finish(H, hive, dev, slot, n.id, n, n.d.setdefault("med", {}), self._done_t(dev, p, now))
             lower_end(H, n.id, math.floor(now * 10.0) / 10.0)
@@ -891,7 +909,10 @@ class Carousel(Kind):
             n.mind.approach("curiosity", 0.25, 0.02, None, "six gates, and I do not know which is mine", w, now)
 
     def body_text(self, n, now):
-        s = (n.d.get("ahold") or {}).get("st")
+        ah = n.d.get("ahold") or {}
+        s = ah.get("st")
+        if ah.get("ease") or ah.get("spare"):
+            return "The plate carries you past one folded arm after another. None of them comes down to you."
         return ("The plate under your feet dips by a finger's breadth as it weighs you.",
                 "Five fingertips sting a little; five threads of glass hold a drop each.",
                 "The horn's rim is cold in front of your mouth, the bulb in your hand pushes back.",
@@ -919,7 +940,7 @@ class Carousel(Kind):
         out = {"lancet": 0.0, "spo2": 0.0, "grip": 0.0, "fear": 0.0}
         r, _ = self.pace(H, hive, dev)
         nid = p["id"]
-        if p["done"] or r <= 0 or nid and self._eased(H, nid, n, sm):       # (spared by the floor: nothing is asked of her)
+        if p["done"] or r <= 0 or nid and self._spared(H, p, nid, n, sm):       # (spared: nothing is asked of her)
             return out
         a = self.phase(dev)
         stop = min(p["p0"] + 6.0, a + r * P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)

@@ -32,9 +32,16 @@ def _known(bed, her, t):
 REACH = {"still": _still, "verb:restart": _busy, "verb:turn": _busy, "verb:cloud": _known}
 
 
+def _new(b, who="rested", **kw):
+    """Put in as somebody the hive has never read (the bed itself keeps everyone's entry on file)."""
+    her = b.put(who, **kw)
+    b.hive["ledger"].pop(her.nid, None)
+    return her
+
+
 def _graded(ctx, act=(), dials=(), out=False, pins=None, **bed_kw):
     b = ctx.bed(**bed_kw)
-    her = b.put("rested", out=out)
+    her = _new(b, out=out)
     if pins:
         her.pin(**pins)
     for v in act:
@@ -108,7 +115,7 @@ def _far_truth(ctx, c):
         her = b.woman("rested")
         her.n.stats.update(endurance=0.2 + 0.2 * i, intelligence=0.9 - 0.2 * i)
         true = CAR.truths(her.n, None, her.nid)
-        b.put(her, out=True)
+        _new(b, her, out=True)
         b.run(GH * 1.1, every=5.0)
         g = b.hive["ledger"][her.nid]["g"]
         guess = guess and g["c"] < 0.5 and all(g[k] is None for k in KS.GRADES)
@@ -150,6 +157,27 @@ def _spared(ctx, c):
         said.add(b.k.vals(b.H, b.hive, b.dev, 0, her.n, None)["stn"])
     c(eased > 10 and len(ks) > 2 and worst < 0.002, "eased, she goes round with her plate (%d s over %d stations, off by %.3f m)" % (eased, len(ks), worst))
     c(asks == 0.0 and said == {"spared"}, "and the board promises no lancet, horn, bulb or fright (%.2f, %s)" % (asks, sorted(said)))
+
+
+def _stopped(ctx, c):
+    """She fainted on the plate, or ran short of breath: whatever she does after, this visit asks no more of her."""
+    for name, pin in (("short of breath", {"spo2": 93.5}), ("in a faint", {"unconscious": True})):
+        b = ctx.bed()
+        her = _new(b, slot=0)
+        b.run(1.0)
+        for k, v in pin.items():                                # (as the machine finds her at one tick; the body's own step moves both on)
+            setattr(her.n.body, k, v)
+        b.k.tick(b.H, b.hive, b.dev, 0, her.n, her.ah, 0.0, b.now)
+        her.n.body.spo2, her.n.body.unconscious = 98.0, False
+        s0, low, act = her.med.get("strain", 0.0), 99.0, 0
+        for _ in range(58):
+            b.run(1.0)
+            if not her.held:
+                break
+            low, act = min(low, her.n.body.spo2), act | b.dev["st"]["act"]
+        g = (b.hive["ledger"].get(her.nid) or {}).get("g") or {}
+        c(her.med.get("strain", 0.0) <= s0 and low > 97.0 and act == 0, "%s once, no horn, bulb or arm comes to her again (spo2 %.1f, act %d)" % (name, low, act))
+        c(g.get("c", 1.0) < 0.5 and g.get("voice") is None, "and what was not asked is not written as read (%s)" % (g,))
 
 
 JUNK = (None, "x", float("nan"), float("inf"), -float("inf"), [], {}, True, 1e300)
@@ -217,6 +245,7 @@ def checks(ctx):
     _returning(ctx, c)
     _far_truth(ctx, c)
     _spared(ctx, c)
+    _stopped(ctx, c)
     _heals(ctx, c)
     _shown(ctx, c)
     b, her = _graded(ctx)
@@ -264,7 +293,7 @@ def checks(ctx):
 
     # moving hold: her place goes round with the plate
     b5 = ctx.bed()
-    h5 = b5.put("rested", slot=0)
+    h5 = _new(b5, slot=0)
     at0 = list(h5.ah["at"])
     b5.run(12.0)
     c(b5.dev["st"]["k"] == 1 and abs(h5.ah["at"][0] - at0[0]) + abs(h5.ah["at"][2] - at0[2]) > 1.0, "after one swing she stands at the next station")
