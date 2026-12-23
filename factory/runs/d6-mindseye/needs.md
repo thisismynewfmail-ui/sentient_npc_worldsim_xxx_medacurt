@@ -34,7 +34,7 @@
 2. tests/test_hollow_panel_kind.py: a kind's file should be able to set the stage (REACH "verb:<verb>" as in the runner). Without it the verbs that need a drawing, a slate, a tool or a headache are never offered.
 3. kindspec.py:958 imports life.mind for EMOTIONS when a live factory row has a mind: test_hollow_registry's clean import and test_hollow_cantor2's purity turn red with the first live kind.
 4. test_hollow_controls_fuzz.py:1006 calls ECO._fail, which does not exist.
-5. test_hollow_safety.py: `dev["st"] == st0` counts the clue that opening the panel makes as a change. Its refusal count is also red with the Lathe live: not traced.
+5. test_hollow_safety.py: `dev["st"] == st0` counts the clue that opening the panel makes as a change. Its refusal count is red with the Lathe live because devices.REFUSED (500 distinct words) is full by then: clear it in the suite or raise the bound.
 6. test_hollow_creative.py I-ALARM: `free` on the Lathe needs the whiskers lifted first (the sequence `out`).
 7. growth._fault notes a flaw against an id that is no captive (a player's bent line): it should skip the note.
 8. The anchor block `hdev_mindseye` is still drawn inside the model's own seat (LESSONS 70, fp/kitc).
