@@ -1,42 +1,7 @@
-# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_3ac565d4-4e3; written 2026-12-23T13:16Z)
+# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_3ac565d4-4e3; written 2026-12-23T13:20Z)
 
 ## agent a876ea5cc9eee5148
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
-p="tests/kinds/stepmill.py"; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
-r("""    # ---- the crown comes off on every way to freedom; a dead or broken drum lets her stand, still the hive's (devices.power_fail,
-    # as at the loom and the wheel: only a hand, a rescue, the floor or the session's bound takes a crown), and never drives her
-""","""    # ---- the crown comes off on every way out, a dead or broken drum included (Devices._crown_off), and nothing drove her
-""")
-r("""        kept = way in ("dark", "broken")
-        ctx.check(had an
-- GOT   ok   OWN  the wedge's sparks fly where ring and idler meet, at every facing ([(2.29, -2.14), (2.29, -2.14), (2.29, -2.14), (2.29, -2.14)]: m from place 6, m toward the drum) / ok   OWN  cell is done (ok The gear lamp goes dark in your hand.) / ok   OWN  ring, idle
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; cat > $S/mut2.py <<'E'
-import subprocess,shutil,os
-W="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill"; T="/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/mut"
-shutil.rmtree(T,ignore_errors=True); os.makedirs(T)
-for d in ("sentient","tests","tools","web","docs"): shutil.copytree(W+"/"+d,T+"/"+d,ignore=shutil.ignore_patterns("*.pyc","*.png","*.mp3"))
-D,K="sentient/hollow/dev_stepmill.py","web/js/hollow/kind_stepmill.js"
-M=[(K,"T[0] = -(q + back * RT) / IT;","T[0] = -(q + back * RT) / IT * 1.002;"),(K,"g.deleteAttribu
-- GOT   ## T[0] = -(q + back * RT) / IT; => T[0] = -(q + back * RT) / IT * 1.002; /    FAIL OWN  ring, idler and shaft: a tooth always over a gap, after 0 to 1000 m of climb (off by [0.0002, 0.0082, 0.127, 0.4927, 0.3612, 0.0358] of a to /    FAIL OWN  nothing jumps where
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-import re
-s=open("/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/mut2.py").read()
-i=s.index("M=[");j=s.index("for f,a,b in M:")
-s=s[:i]+'''M=[(D,[('or not p["crown"] or (ah','or (ah'),('if not p["crown"] and p["still"] is None:','if False:'),('if p["still"] is None:                                  # that','if False:  # that')]),
-(D,[('return {"strain": s, "energy": de}','return {"strain": min(s, STRAIN_CAP - f_(((n.d if n is not None else sm).get("med") or {}).get("strain"))), "energy": de}')])]
-for f,L in M:
-    s=open(W+"/"+f)
-- GOT   ## or not p["crown"] or (ah => or (ah /    FAIL OWN  crown off on a wedged drum out of the world: no step and no strain once it turns again /    FAIL stepmill (seed 468148516): 79 ok, 1 failed, 0 skipped, 4.2 s (OWN 4.19) / ## return {"strain": s, "energy": de} => r
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; git add tests/kinds/stepmill.py web/js/hollow/kind_stepmill.js web/js/hollow/pose_stepmill.js sentient/hollow/dev_stepmill.py; git commit -q -F - <<'E'
-Endless Stair: her shins clear of the steps, her sleeves of the walls, and its body checked with its rule
-
-- the bearing foot stands on its ball: a leaning shin's front edge stood 5 cm in the lip of the step
-- the loops hang at her shoulders' width and a broad woman keeps her elbows in and her chest straight
-- the kind's own checks build and run the model: the teeth mesh after 1000 m, each segment's pace, the wedge, the cover, the unshipped wheel, the lamp, no 
 - GOT   1 / creature_gallery.mjs / hollow_devices_gallery.mjs / hollow_people_gallery.mjs / hollow_ufo_gallery.mjs / python3: can't open file '/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill/tools/hollow_devices_gallery.py': [Errno 2] No such file
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -l "gallery" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs/*.log | tail -3 | xargs -n1 head -2; sed -n 1,40p tools/hollow_devices_gallery.mjs | cut -c1-200; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill; ls $O/final $O/final/*; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; df -h /tmp | tail -1
 - GOT   # hrun d1-stepmill browser 600 :: node tools/hollow_devices_gallery.mjs --kinds stepmill --size 960x720 --port 8849 --out /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill/out_w / # cwd /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill/st_w  root /tmp/claude
@@ -99,3 +64,32 @@ r("radial: 3, nseg: 5 }));\n      }\n      if (!far) chitin","radial: 3, nseg: 4
 r("ra
 - GOT   ok   near: 12 draws (12), 29830 triangles (30000); in demo.st2, its busiest state, 12 and 29830 / ok   the kind builds and runs, the pose is registered (no errors) /        chitin | upper arm                   3.0 cm at (1.17, 1.43, -3.50)   1.92 m, broad and long
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; sed -i 's/\[1.31, 0.0, 0.21, 0.185\]/[1.31, 0.01, 0.22, 0.215]/; s/ring(1.25, 0.004)/ring(1.2, 0.004)/' web/js/hollow/kind_stepmill.js; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H d1-stepmill light 900 tests/test_hollow_people.py --kind stepmill 2>&1 | grep -v "^ok" | cut -c1-200 | head -40
+- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: bqchx29d2). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tasks/bqchx29d2.output. If it exits w
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; sed -n 284,298p web/js/hollow/poses.js | cut -c1-260; sed -n 440,500p web/js/hollow/poses.js | cut -c1-240; T=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/sk; rm -rf $T; mkdir $T; for d in sentient tests tools web docs; do cp -r $d $T/; done; cd $T; python3 - <<'E'
+p="web/js/person.js"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("""        if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
+      }
+    }
+""","""        if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
+      }
+    }
+    // a stair before her (a.stair: [the height o
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/*/tasks/bqchx29d2.output
+- GOT   const sg0 = hold.sg, sa0 = hold.sa;                        // (struggle and sag 0..1, junk 0: inline, nothing boxed) /   const sg = sg0 > 0 ? (sg0 < 1 ? sg0 : 1) : 0, sa = sa0 > 0 ? (sa0 < 1 ? sa0 : 1) : 0; /   const t = fin(m.t) ? m.t : 0; /   // each body a phase 
+- GOT   (Bash completed with no output)
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
+p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("const FULL = 0.08; ","""// the line of the lips before her, for a long hem to lie on (person.js, needs.md 5): [its height at her hips' z, m; its rise a metre to her front]
+const STAIR = Object.freeze([(DRUM.foot - DRUM.ball) / Math.tan(UNDER), 1 / Math.tan(UNDER)]);
+const FULL = 0.08; """)
+r("o.follow = false;\n","o.follow = false; o.stair = STAIR;\n")
+open(p,"w").write(s)
+E
+T=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/sk; cp web/js/hollow/*s
+- GOT   real	1m50.014s / user	0m8.080s / sys	0m0.140s

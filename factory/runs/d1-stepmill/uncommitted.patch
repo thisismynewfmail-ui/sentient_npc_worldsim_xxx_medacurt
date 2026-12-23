@@ -170,3 +170,25 @@ index e782e295..2f9a3bd0 100644
    },
  
    // the works at the axle's end. Everything that turns goes by one count of teeth (g[0]); the unshipped shaft runs down by itself and is brought
+diff --git a/web/js/hollow/pose_stepmill.js b/web/js/hollow/pose_stepmill.js
+index 5cd5c832..e1ba83af 100644
+--- a/web/js/hollow/pose_stepmill.js
++++ b/web/js/hollow/pose_stepmill.js
+@@ -16,6 +16,8 @@ export const RAIL = Object.freeze({ x: 0.32, y: 1.06, z: -0.4 });
+ const drum = (under, r, pads, foot, ball) => Object.freeze({ under, r, pads, foot, ball, ay: 0.0625 - r * Math.sin(under), az: foot - ball - r * Math.cos(under) });
+ export const DRUM = drum(0.785, 2.33, 86, 0.1, 0.08);
+ const STEP = TAU / DRUM.pads, UNDER = DRUM.under, Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER) - DRUM.foot;
++// the line of the lips before her, for a long hem to lie on (person.js, needs.md 5): [its height at her hips' z, m; its rise a metre to her front]
++const STAIR = Object.freeze([(DRUM.foot - DRUM.ball) / Math.tan(UNDER), 1 / Math.tan(UNDER)]);
+ const FULL = 0.08;           // m/s: from here on she climbs step by step; slower, both feet come to rest on one
+ 
+ // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
+@@ -118,7 +120,7 @@ registerPose('stepmill', {
+     if (left) { p.hipRX = FOOT[2]; p.knR = FOOT[3]; } else { p.hipLX = FOOT[2]; p.knL = FOOT[3]; }
+     p.hipLZ = -0.015; p.hipRZ = 0.015;
+     p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
+-    o.hipsY = FOOT[4] / C.S; o.follow = false;
++    o.hipsY = FOOT[4] / C.S; o.follow = false; o.stair = STAIR;
+     // (a stall is a metre wide: a broad woman, half a metre from her middle to her sleeve, keeps her elbows in and her chest straight)
+     let wide = (B.chestW / 2 + B.armW) * C.S - 0.41;
+     if (wide < 0) wide = 0; else if (wide > 0.12) wide = 0.12;
