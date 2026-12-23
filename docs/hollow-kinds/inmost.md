@@ -35,7 +35,7 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
   `1 + 0.2 x temper`; units take `1.2 - 0.4 x temper` of the time to decide.
 * Both are in closed form, and a long step out of the world is cut at whatever falls due inside it (she comes, she is set
   down, the muscle takes up her beat, the main runs full, a Keeper's visit), so it equals many short ones.
-* Its conduit gives light cells: 0.125 a game hour while flow stands at 0.8 or more, less in proportion below, one kept in the tray.
+* Its conduit gives light cells: 0.125 a game hour x flow, one kept in the tray.
 * **It idles for her** at flow 0.25, and gives no cells, while she is worn out (energy under 0.3, until 0.35) or her body
   is failing. It goes on reading her: the beat, the temper and the panel stay true to her.
 
@@ -44,8 +44,9 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 * **In:** only through the full gate: rested, fed, warm, nerve 0.5 or more, held two days.
 * **Session:** at most 12 game hours, or until the Cantor hands her over. Two game hours of high fear also ask for it.
 * **A handover:** the muscle beats alone at 40 a minute for 60 s and flow eases toward 0.25, until the next woman is in.
-* **Taken out by anyone or anything else**, also while a Keeper is on the way to her: the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths and then decide
-  more slowly (x1.2) for a game hour, and the alarm rises. No captive is touched by it. The comfort lamps warm the
+* **Taken out by anyone or anything else**, also while a Keeper is on the way to her, and also when her own
+  body fails and the hive's floor lays her in a cradle: the heart stops. Flow falls to 0.1, the Hollow freeze for a few breaths
+  and then decide more slowly (x1.2) for a game hour, and the alarm rises if someone lifted her out. No captive is touched by it. The comfort lamps warm the
   wards. Nobody is laid here "at once": the next woman passes the same gate.
 * **After a stop** a Wright braces the muscle, or in half a game hour it takes up the new pulse by itself.
 
@@ -116,7 +117,7 @@ She is an adult, always. The shock of a stop falls on the hive alone.
 | holds | a tray of lumen 1 |
 | wanted most by | the choir doctrine |
 
-How the rates are read: flow and temper at their full; it moves the engine deck's waste heat and uses none.
+How the rates are read: flow and temper at their full, lumen at flow 1; it moves the engine deck's waste heat and uses none.
 
 The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
 

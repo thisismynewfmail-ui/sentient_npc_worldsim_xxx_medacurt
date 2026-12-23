@@ -21,6 +21,9 @@ REACH = {
     "despair": lambda bed, her, t: her.set(sadness=0.9, fear=0.2, hope=0.0),
 }
 
+# (the design's rate is 0.125 x flow, economy_minds.md 3: the runner asks what share of the row's is due now)
+RATE = {"lumen": lambda bed: bed.dev["proc"]["flow"]}
+
 
 def _arranged(bed, her):
     """What the Cantor's own move does before it carries the outgoing woman away (cantor.move_all)."""
@@ -107,6 +110,19 @@ def checks(ctx):
         if _whats(b) != ["stop"] or not b.eco.get("stumble_t") or CANTOR.heart_flow(b.hive, b.dev, b.now) != 0.1:
             odd.append((way, _whats(b)))
     ctx.check(not odd, "taken from under the Cantor's order by anyone else, the heart stops all the same (else: %s)" % odd)
+    # ... the vital floor's hard mark too, when a cradle is free and it lays her straight into it (a transfer, like the Keeper's)
+    b = ctx.bed(mind=False, others=("cradle",))
+    w = b.put("rested")
+    b.run(2 * GH)
+    CANTOR._cs(b.hive)["heart"].setdefault(b.dev["id"], {})["released"] = round(b.now, 1)
+    for _ in range(5):
+        if any(b.dev["occ"]):
+            w.set(blood_loss=0.42)
+            b.run(1)
+    ctx.check((w.n.d.get("ahold") or {}).get("kind") == "cradle" and _whats(b) == ["stop"] and bool(b.eco.get("stumble_t"))
+              and CANTOR.heart_flow(b.hive, b.dev, b.now) == 0.1,
+              "failing under the Cantor's order she is laid in a free cradle by the floor, and the heart stops (%s, %s, flow toward %s)"
+              % ((w.n.d.get("ahold") or {}).get("kind"), _whats(b), CANTOR.heart_flow(b.hive, b.dev, b.now)))
     late = ctx.bed(mind=False)
     x = late.put("rested")
     late.run(GH)
@@ -320,18 +336,20 @@ def checks(ctx):
     ctx.check([a.get("bpm") for a in bed.eco["amb"]] == [2, 2, 2], "and every deck hears it, calm (%s)" % [a.get("bpm") for a in bed.eco["amb"]])
     ctx.check(abs(bed.tile()["st"]["bpm"] - her.body.hr) <= 8, "the tile's beat is her own (%d against %.0f)" % (bed.tile()["st"]["bpm"], her.body.hr))
 
-    # ---- the conduit's cells: the row's 0.125 a game hour while flow stands at 0.8 or more, in proportion below; asked with her
-    #      fear held high too, or the ceiling would hide the flow
+    # ---- the conduit's cells: 0.125 a game hour x flow (economy_minds.md 3), for a calm woman and a frightened one
+    passed = []
     for fear in (0.0, 0.7):
         bed = ctx.bed(mind=False)
         bed.put("rested").pin(fear=fear)
-        bed.run(2 * GH, scale=5.0)
-        n0, got, n = bed.gained("lumen"), 0.0, 0
+        bed.run(4 * GH, scale=5.0)
+        n0, flow, n = bed.gained("lumen"), 0.0, 0
         for _ in range(20):
             bed.run(0.2 * GH, scale=5.0)
-            got, n = got + min(1.0, bed.dev["proc"]["flow"] / 0.8), n + 1
-        ctx.check((got / n > 0.999) == (fear == 0.0), "fear %.1f: the main is %s (%.2f)" % (fear, "full" if fear == 0.0 else "not full", got / n))
-        ctx.near("light cells a game hour at fear %.1f" % fear, (bed.gained("lumen") - n0) / 4.0, 0.125 * got / n * bed.rate(), rel=0.03)
+            flow, n = flow + bed.dev["proc"]["flow"], n + 1
+        passed.append(flow / n)
+        ctx.near("light cells a game hour at fear %.1f, 0.125 x flow %.2f x its rate" % (fear, flow / n), (bed.gained("lumen") - n0) / 4.0,
+                 0.125 * flow / n * bed.rate(), rel=0.03)
+    ctx.check(passed[0] > passed[1] + 0.2, "a frightened heart fills fewer cells (flow %.2f against %.2f)" % (passed[1], passed[0]))
 
     # ---- the player's words reach her, and she answers them with the kind's own lines
     bed = ctx.bed()

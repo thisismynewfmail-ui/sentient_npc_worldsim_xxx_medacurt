@@ -57,7 +57,6 @@ TIRED_ON, TIRED_OFF = 0.3, 0.35         # her energy at the row's stop, where th
 WARM_LO, WARM_HI = 36.6, 36.9           # the couch's dial: the hive's setting and its cap
 WARM_CALM = 0.003                       # what a fully warmed couch takes off her fear, a share a clock second (stress: half of it)
 AWAY = {"fear": 0.2, "hr": 72.0}        # out of the world nobody sees her fear: a kept, rested woman's, as it stands in the world
-CELL_FLOW = 0.8                         # the conduit fills its cells at the row's rate from this flow up, slower in proportion below
 UNSEEN = {"keep": 1.0, "bleed": 1.0}    # game hours until the hive's own do it with nobody near (the row's unseen_h)
 
 
@@ -89,6 +88,16 @@ def _reading(pr):
     easy = h.get("easy")
     return {"fear": clamp(v[0]), "rest": clamp(v[1]), "hold": clamp(v[2]), "hr": clamp(v[3], 40.0, 140.0),
             "easy": easy if easy in ("tired", "failing") else ""}
+
+
+def _floored(n, now):
+    """The vital floor is letting her out of this Heart at this moment (Devices._let_out stamps her, then moves her on to a free
+    cradle with the same word a Keeper's carrying has)."""
+    try:
+        f = n.hollow_floor
+    except AttributeError:                                                # (the floor never touched her, or her record is not loaded)
+        return False
+    return isinstance(f, (list, tuple)) and len(f) >= 2 and f[1] == "inmost" and abs(now - f_(f[0], -1e18)) < 1.0
 
 
 def _given(name):
@@ -178,13 +187,13 @@ class Inmost(Kind):
                    "failing" if (sm or {}).get("failing") else "")
 
     def eco_units(self, hive, dev, res, occ):
-        """The conduit's cells come with the warmth that passes: the row's rate from CELL_FLOW up, less in proportion below; none while it idles for her."""
+        """The conduit's cells come with the warmth that passes: the row's rate x flow (economy_minds.md 3); none while it idles for her."""
         if res != "lumen":
             return None
         pr = dev.get("proc") or {}
         her = _reading(pr)
         idle = pr.get("halt") or (her or {}).get("easy") or all(isinstance(o, dict) and o.get("failing") for o in occ or ())
-        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW) / CELL_FLOW)
+        return 0.0 if idle or not ECO.running(dev) else clamp(f_(pr.get("flow"), STOP_FLOW))
 
     # ------------------------------------------------------------------------------------------------------- the machine
     def wants(self, hive, dev, now):
@@ -271,14 +280,12 @@ class Inmost(Kind):
                 idle = CANTOR.heart_flow(hive, dev, b) if nid is None else None
                 want_f, want_t = STOP_FLOW if idle is None else idle, REST_TEMPER
             caps = [f_(x.get("floor"), 1.0) for x in holds] + ([ECO.SAB_FLOOR["flow"]] if st.get("bleed") == 2 else [])
-            if (flow - CELL_FLOW) * (want_f - CELL_FLOW) < 0:             # (cut where the flow crosses what the conduit can take)
-                b = min(b, t + max(1e-3, FLOW_TAU * math.log((flow - want_f) / (CELL_FLOW - want_f))))
             flow, moved = _flowed(flow, want_f, b - t, FLOW_TAU, min(caps) if caps else None)
             temper = _toward(temper, want_t, b - t, TEMPER_TAU)
             if here:
                 pr["unkept_h"] = round(pr["unkept_h"] + (b - t) / GH, 6)
                 if on and not pr.get("halt") and not (_reading(pr) or {}).get("easy"):
-                    cells += min(moved / CELL_FLOW, b - t)
+                    cells += moved
             t = b
         if v2:
             L = hive["eco"]["line"]
@@ -321,7 +328,8 @@ class Inmost(Kind):
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         """Every way out.  Only the hive's own carrying of a woman the Cantor ordered away is a handover.  Its order stands for as
-        long as a Keeper walks to her: if anyone or anything else takes her first, the heart stops, whatever was arranged."""
+        long as a Keeper walks to her: if anyone or anything else takes her first (the vital floor too, wherever it lays her), the
+        heart stops, whatever was arranged."""
         now, pr = H.now(), dev.setdefault("proc", {})
         pr["who"] = 0
         pr.pop("her", None)
@@ -330,7 +338,7 @@ class Inmost(Kind):
             return
         pr.pop("nid", None)
         rec = CANTOR._cs(hive)["heart"].get(dev.get("id")) or {}
-        if rec.get("released") and how == "transfer":
+        if rec.get("released") and how == "transfer" and not _floored(n, now):
             CANTOR.heart_released(hive, dev, nid, now)
             dev.setdefault("st", {}).update(ho=1, stop=0, bpm=int(IDLE_BPM))
             self._fx(H, dev, "handover")
