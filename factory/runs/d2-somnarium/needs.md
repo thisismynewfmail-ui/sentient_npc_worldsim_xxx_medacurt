@@ -14,3 +14,14 @@
 - **test_hollow_controls_fuzz.py S4** on factory-next 4bf2378: AttributeError, `economy` has no `_fail`.
 - **fp/wp31r tests/test_hollow_kind.py U4** does not see the framework's own `phrase` word, which comes from `ah["phrase_ev"]` and not from a kind's tick: a `phrase` row in `mind.events` reads "never reached anyone". It does arrive: this kind's own check proves it.
 - **hollow_devices_gallery.mjs --help** renders for real (no help flag).
+
+## Repair after the verdicts (2026-12-23)
+- **`held_h` in the Cantor's snapshot counts from her capture (`taken["t"]`)**, not from this bed: measured 24.0 against 0.22 h in bed. An exit rule cannot say "after a night here". Proposed: a DSL path `since_h` (hours in this place). Until then the kind's Keeper does it (`proc.due`, `lead_off`).
+- **alloc.rosters decides at the bell** while those called up may still be walking: their bed counts as taken until they arrive. In a visible hive (probe with fp/kits, 33 call-ups) nobody was left without a bed; out of the world a walk takes 155-196 clock s, called women land 100-130 s after the bell. Proposed: rosters() counts a slot whose occupant has a pending move out as free.
+- **A failing woman in recovery** holds her bed over the shift change if no holding place is free (all berths full: probe p_kept, up to 60 h). She is called again each time a place frees.
+- **recovery_for(None, gen)** as above: still open.
+- **`mind.memories` has no public way to forget one**: this kind drops its own dream memories through `mind.mem._unindex`. Proposed: `mind.forget(m)`.
+- **test_hollow_castes2.py** opens the `wake` chore by writing `due` itself: a kind with a bit mask there must accept any positive number (it does).
+- **hollow_devices_gallery.mjs, the hue gate** averages every pixel the machine adds, its lit surfaces in the hive's green included: no machine with large surfaces and a blue light can pass (measured 169, `palette` 217; every light of this kind is the palette's). Proposed: measure the pixels of `glow`, `filament`, `fluid` alone.
+- **devkit demo/client/check.mjs, "switched off"** lists `dv.uGlowI`, which devices.js drives (0.4 x glowK) and a kind may only read: one false line for every kind.
+- **devkit demo/look/check_fit.py** for a lying woman: its room ends 1.05 m from her hips (`lying` is never set, tall heads are not looked at), all heights lie at the 1.67 m seat, and its soles line and the back of a skirt on a bed can never pass. My copy: out/d2-somnarium/fit (lying on, her hips by height as `body_at` has them).
