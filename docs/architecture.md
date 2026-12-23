@@ -31,7 +31,8 @@ walk only what was made since. `stop()` unfreezes.
    worked through, then goes on (see travel.md).
 2. Advance the clock; the player's body ticks.
 3. `entities.step` (dropped items), then every subsystem's `step(dt)` in order:
-   `weather, townreg, economy, npcs, creatures, director, interact, explorers` (see explorers.md).
+   `weather, townreg, economy, npcs, creatures, director, interact, explorers` (see explorers.md) and the rest of
+   `_init_subsystems`, the blood on the ground (`stains`, arsenal.md) last.
 4. Broadcast block changes; every 2nd tick an entity snapshot (`ents`, 10 Hz, carries `tick`), every 10th a HUD
    update; every 200th tick chunk maintenance; autosave when due.
 

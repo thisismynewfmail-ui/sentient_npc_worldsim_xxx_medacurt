@@ -8,7 +8,7 @@ ROW = dict(
              "of glyphs turns through the hive's sums: which road is empty at dusk, how thin a town's watch is.",
     alien=("Kaeyrek-Tesh", "the ring that counts"), gen=(2,), tier="C", module="dev_lattice", hooks=(),
     deck=(2,), hall=("cognition_vault",),
-    block={"id": 505, "label": "Reckoning Lattice", "shape": "chair", "rgb": (190, 184, 164), "light": 6},
+    block={"id": 583, "label": "Reckoning Lattice", "shape": "chair", "rgb": (190, 184, 164), "light": 6},
     slots=6, holds=True, capacity=True, pose="lattice", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.005, idle=0.005, shed=1,
     # a mind in the ring; the towns and roads the hive knows are read, never used up

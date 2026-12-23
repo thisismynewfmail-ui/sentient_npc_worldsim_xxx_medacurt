@@ -9,7 +9,7 @@ ROW = dict(
              "stands by to help.",
     alien=("Thovaul-Ulm", "the knitting lattice"), gen=(2,), tier="A", module="dev_arbour", hooks=(),
     deck=(2,), hall=("recovery",),
-    block={"id": 503, "label": "Mending Arbour", "shape": "carpet", "rgb": (200, 170, 110), "light": 5},
+    block={"id": 581, "label": "Mending Arbour", "shape": "carpet", "rgb": (200, 170, 110), "light": 5},
     slots=2, holds=True, capacity=False, pose=("arbour", "healer"), crowned=False, care=True,
     free_label="Open the cage",
     draw=0.005, idle=0.0, shed=5,

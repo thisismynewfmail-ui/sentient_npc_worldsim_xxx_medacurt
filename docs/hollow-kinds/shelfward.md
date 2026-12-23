@@ -123,7 +123,7 @@ hygiene-linked yields.
 
 | | |
 |---|---|
-| block | 487 `hdev_shelfward` "Shelf Ward Tier", carpet, light 3 |
+| block | 565 `hdev_shelfward` "Shelf Ward Tier", carpet, light 3 |
 | decks, halls | 1: `shelf_s`, `shelf_n` |
 | tier | A |
 | places | 10, pose `shelfward` |

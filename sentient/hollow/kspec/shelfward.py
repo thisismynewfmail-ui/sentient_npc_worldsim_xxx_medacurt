@@ -9,7 +9,7 @@ ROW = dict(
              "grilles shut.",
     alien=("Azoul-Oss", "the shelving of the stock"), gen=(2,), tier="A", module="dev_shelfward", hooks=(),
     deck=(1,), hall=("shelf_s", "shelf_n"),
-    block={"id": 487, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
+    block={"id": 565, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
     slots=10, holds=True, capacity=True, pose="shelfward", crowned=False,
     recovery=None, care=False, passage=False, free_label="Raise the grille", free_s=2.0, med_drift=False,
     # the springs hold the grilles, not the power: the tier's own work opens it when the deck is dark and they are spent
