@@ -1,19 +1,7 @@
-# clip: the last steps of the agent that had not finished (stage: build; run wf_14f3955d-333; written 2026-12-23T13:14Z)
+# clip: the last steps of the agent that had not finished (stage: build; run wf_14f3955d-333; written 2026-12-23T13:19Z)
 
 ## agent adff56a060381ef29
 
-- GOT   clip fitdrv rc=1 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/125529_3228_fitdrv.log / == berth seat 0 288 85579 [] / Traceback (most recent call last): /   File "/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/fitdrv.py", 
-- GOT   const POD_PORT = [0.4, 0.955, 0.08];       // where the mask's hose comes out of a hoop (on the side it leaves the mask) / KIND.berth = { /   at: [0, 0.45, -0.5], /   tier: 'row', batch: true, far: true, lod: { crowd: 20 }, /   seats: [[0, 0.12, -0.126, Math.PI]], pos
-- GOT   v.sinews.set(i, P, Q, 0.012, 0.009); /     } /     if (!m) { v.sinews.hide(4); v.sinews.hide(5); v.sinews.commit(); return; } /     // the sac: under her chin, in front of her throat (in her head's skin pixels: 0.9 x 0.4 x 0.5, swelling to 1.6 times that) /     const 
-- GOT   // the roll: within BED_ROLL of an edge the top curves down to the underside (a pillow's edge) /     const e = Math.min(x - BED_X[0], BED_X[1] - x, z - BED_Z[0], BED_Z[1] - z) / BED_ROLL; /     const top = cradleBedTop(x, z), y = e >= 1 ? top : BED_LOW + (top - BE
-- DID   Bash:  | T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; sed -i 's/x\["n"\],x\["at"\],x\["where"\],"FAULT"/x.get("n"),x["at"],x["where"],"FAULT"/' $T/fitdrv.py
-cat > $T/show.py <<'E'
-import sys,json,runpy,os
-E
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-$H clip light 580 $T/fitdrv.py berth,frame,cocoon,loom,memory,cradle,organ,dynamo,maw,echo $T/r1.json; grep -v "^#" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/*fitdrv* | head -1)
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; sed -n 1760,1800p web/js/hollow/devices.js; sed -n 300,380p web/js/hollow/devices.js; sed -n 95,102p web/js/hollow/poses.js; sed -n 360,385p web/js/hollow/poses.js; sed -n 495,560p web/js/hollow/poses.js; grep -n "adle" tests/test_hollow_factory_client.py tests/test_hollow_devices.py | cut -c1-300
-- GOT   clip fitdrv rc=0 156s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/125646_4343_fitdrv.log / == berth seat 0 288 85579 [] /     2.9 cm chitin | shin+foot (stood on)                           n=None at [-0.13, 0.14, -0.65] [1.92, 'long 
 - GOT   }; /  / // --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a ribbed bone frame round a / // padded bed, a canopy of ribs and a lavender-lit membrane over the head end, the sides open; she rests curled on her side / // on the b
 - DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; ls -la --time-sort=yes design 2>/dev/null || ls -lat design | head; wc design/decisions.md; tail -c 1500 design/decisions.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; grep -n "seatOf\|slotFrame\|carried\|seatFrame" web/js/hollow/devices.js web/js/entities.js web/js/hollow/standins.js web/js/hollow/index.js web/js/hollow/kind_*.js tests/*.py | cut -c1-240
 - GOT   total 2132 / -rw-r--r-- 1 root root  32049 Dec 23 12:57 transport.md / -rw-r--r-- 1 root root 147849 Dec 23 12:57 selection.md / -rw-r--r-- 1 root root 130435 Dec 23 12:57 selection.json / -rw-r--r-- 1 root root 133449 Dec 23 12:57 select_spectacle.md / -rw-r--r-- 1 roo
@@ -91,3 +79,28 @@ r("""  constructor(cap) {
 """  constructor(cap, nodes = 24) {
     this.cap = cap; this.max = nodes; this.n = 0; this.nodes = []; this.skirts = []; this.to = null;
     this.of = n
+- GOT   1398:    if (D._own) D._own.push(geo); / 2026:    D._own.push(v.bed.geometry); / 4404:    this._own = v.own;                                                    // (what is made now is this device's own) / 4414:    } finally { this._own = null; } / 4467:    if (this._o
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; F=web/js/hollow/devices.js; T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+cat > $T/cr2.js <<'E'
+// the deepest points of the pressed bed inside her, with where in the box
+out.r=[]; dev.occ=['w0'];
+for (const [h,look] of [[1.67,'long skirt'],[1.92,'long skirt'],[1.92,'broad and long-haired'],[1.92,'wide sleeves']]) { const m=sit(0,h,look).model; let boxes=null; const best={};
+ for (const [mode,sg,sa,em,kick] of [['drift',0,0,['fear',.8],null],['panic',1,0,['fear',1],'scream']]) run(mode,sg,sa,em,120,(i)=>{ if(i<20)return; game.scene.updateMa
+- GOT   clip probe rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131736_18409_probe.log / [1.67, 'long skirt', 26, 14, 44, {'hinge_tail-1 2.4,10,2.4': [0.06, 'drift', 20, [-0.8, -3.58, -0.32], 1.9]}] / [1.92, 'long skirt', 26, 14, 44,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+cat > $T/cr3.js <<'E'
+out.r=[]; dev.occ=['w0']; const m=sit(0,1.67,'long skirt').model; run('drift',0,0,['fear',.8],40);
+const L=dev.vis.low; for(let i=0;i<L.n;i++) out.r.push([L.nodes[L.of[i]].parent.name,L.nodes[L.of[i]].parent.parent.name,[...L.box.slice(i*6,i*6+6)].map(v=>+v.toFixed(1)),[...L.B.slice(i*5,i*5+5)].map(v=>+v.toFixed(2))]);
+out.b=boxesOf(m).filter(b=>/tail/.test(b.o.parent.name)).map(b=>{const p=b.o.geometry.attributes.position; return [b.o.parent.name,b.b,b.o.geometry.userData.
+- GOT   clip probe rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131833_18888_probe.log / ['hips', 'root', [-4.2, 2.5, -2.1, 4.2, 4.2, 2.3], [10.19, 10.33, 6.89, 7.12, 36.31]] / ['hips', 'root', [-4.5, -0.3, -2.2, 4.5, 3, 2.6], [10.26,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; T=/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+python3 -B - <<'E'
+p='web/js/hollow/devices.js'; s=open(p).read()
+a="        if (m) { v.low.to.multiplyMatrices(v.grp.matrixWorld, M).invert(); v.low.pose(dev); }"
+assert a in s
+s=s.replace(a,"        if (m) { v.low.to.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).multiply(M).invert(); v.low.pose(dev); }")
+open(p,'w').write(s)
+E
+sed -i "s/run('drift',0,0,\['fear',.8\],40);/run('drift',0,0,['fear',.8],120,()=>game.scene.updateMatrixWorld(true));/" $T/cr3.js
+$H clip light 300 $T/probe
+- GOT   clip probe rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/131843_18944_probe.log / ['hinge_tail-1', 'head', [-1.2, -10, -1.2, 1.2, 0, 1.2], [-0.93, -0.65, -0.48, 0.02, -3.88]] / ['hinge_tail1', 'head', [-1.2, -10, -1.2, 1.2, 0, 

@@ -1,5 +1,5 @@
 diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py
-index 44091d3a..2b3a4e5f 100644
+index 44091d3a..0619133a 100644
 --- a/tests/test_hollow_people.py
 +++ b/tests/test_hollow_people.py
 @@ -703,7 +703,10 @@ try {
@@ -14,6 +14,19 @@ index 44091d3a..2b3a4e5f 100644
      GC.push({ h, md, emo, hurt, pitch: -0.5, early: n % 2 === 1, what: item + ' ' + hair, app: Object.assign(dress(woman, h, look, hair), { outfit: { hat: { k: 'clothes:' + item, col: '#5a4a3a' } } }) });
      n++;
    }
+@@ -879,10 +882,10 @@ try {
+   // is inside one of its closed parts (ray parity along x, part by part: a part counts as closed when it has no open edge
+   // but on a level loop, which a level ray never crosses) or if any of its surface passes through it; the grid is then grown
+   // by a voxel each way, so a sample of her surface in a marked voxel is inside the cocoon or within about a centimetre of it.
+-  // (The window: 0.8 m to each side, the floor to 2.28 m, 0.25 m in front of her middle to 1.05 m behind it - a sample of hers
++  // (The window: 0.8 m to each side, the floor to 2.4 m, 0.25 m in front of her middle to 1.15 m behind it - a sample of hers
+   // that leaves it at a side, above or behind is counted, and none may; what is in front of it or under the floor is nowhere
+   // near the cocoon)
+-  const VS = 0.005, GX0 = -0.8, GY0 = 0, GZ0 = -0.25, NXg = 320, NYg = 456, NZg = 260;
++  const VS = 0.005, GX0 = -0.8, GY0 = 0, GZ0 = -0.25, NXg = 320, NYg = 480, NZg = 280;
+   const gid = (ix, iy, iz) => (iy * NZg + iz) * NXg + ix;
+   const occ = new Uint8Array(NXg * NYg * NZg);
+   const PRT = [], PP = kindDef('cocoon').parts(1).base;
 @@ -1544,14 +1547,14 @@ def cocoon_checks(res):
      gname = lambda c: "%.2f m %s, %s %s" % (c["h"], c["look"], c["md"], c["em"] or "")   # noqa: E731
      gbad = body_bad(Gz, gname)

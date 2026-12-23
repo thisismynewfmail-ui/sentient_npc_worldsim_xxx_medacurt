@@ -1,5 +1,5 @@
 diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
-index 0bd2bc59..5e207994 100644
+index 0bd2bc59..e1d0078c 100644
 --- a/web/js/hollow/devices.js
 +++ b/web/js/hollow/devices.js
 @@ -293,9 +293,9 @@ function uBand(prof, end = 0, shut = true, half = false) {
@@ -290,7 +290,7 @@ index 0bd2bc59..5e207994 100644
 +      if (m && v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; const L = v.low; L.clear(); for (const k in m.j) L.add(m, k); for (const q of m.skirts) L.skirts.push(q); v.pressN = 0; }
 +      const lies = w > 0.99 && v.pressN > 90;
 +      if ((m || v.bed.deep > 0.001) && !(lies && v.pressN & 3)) {
-+        if (m) { v.low.to.multiplyMatrices(v.grp.matrixWorld, M).invert(); v.low.pose(dev); }
++        if (m) { v.low.to.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).multiply(M).invert(); v.low.pose(dev); }
 +        else v.fitM = null;
 +        v.bed.press(m ? v.low : null, v.pressT);
 +        v.pressT = 0;
