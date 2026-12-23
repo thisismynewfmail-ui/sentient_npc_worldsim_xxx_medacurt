@@ -1,4 +1,4 @@
-# wp25: the last steps of the agent that had not finished (stage: re-verify 2; run wf_5a098001-f86; written 2026-12-23T13:13Z)
+# wp25: the last steps of the agent that had not finished (stage: re-verify 2; run wf_5a098001-f86; written 2026-12-23T13:19Z)
 
 ## agent af5e7d65a2364564a
 
@@ -46,3 +46,28 @@ $H wp25-rv3 light 900 $F/runs/wp25/verify3/mapcourt.py $W $F/out/wp25-rv3/plans 
 mkdir -p $F/out/wp25-rv3/shots
 $H wp25-rv3 browser 900 node $F/runs/wp25/repair2/shots.mjs $W $F/out/wp25/plans/medium_285_r0_choir.json $F/out/wp25-rv3/shots > $F/out/wp25-rv3/sh.txt 2>&1 &
 wait; cat $F
+- GOT   # hrun wp25-rv3 light 900 :: python3 -B tests/test_hollow_hud.py --no-browser / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-wp25  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-wp25  queued 2026-12-23T13:12
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-wp25; cd $W
+cat > $F/runs/wp25/verify3/multi.py <<'E'
+"""rv3: many cars at once, in real time, uneven frames, random reroutes, a plan sent again mid-trip. multi.py <worktree> <plans dir> [filter]"""
+import sys, os, json, glob
+root, pd = sys.argv[1:3]; os.chdir(root); sys.path.insert(0, root + '/tests'); sys.path.insert(0, root)
+import test_hollow_decks as T
+J = T.RUN_JS
+a = J.index("// ---------------------------------------------------------------- 1. deck culling")
+JS = r"""
+out.m = G(() => {
+  const r = {}, g2 = makeGame(), h2 = new Hollow(g2), C2 = h2.conduits, c2 = g2
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/out/wp25-rv3/shots; ls; python3 - <<'E'
+from PIL import Image
+import glob
+N=['straight','bend_a','bend_b','bend_c','narrow','late']
+for k in range(2):
+    im=Image.new('RGB',(1860,1320))
+    for r,n in enumerate(N[k*3:k*3+3]):
+        for c,s in enumerate(['rest','pass','ahead']):
+            im.paste(Image.open(f'{n}_{s}.png').convert('RGB').resize((620,440)),(c*620,r*440))
+    im.save(f'../s{k}.png')
+E
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+- GOT   [Tool call skipped: your task was stopped before this call ran. Run it only if a later message tells you to continue.]
