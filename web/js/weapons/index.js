@@ -10,6 +10,7 @@ import { Ablaze } from './ablaze.js';
 import { Aid } from './aid.js';
 import { Lying, knockOf } from './lying.js';
 import { Bleed } from './bleed.js';
+import { Stains } from './stains.js';
 import { Barred } from './barred.js';
 import { T } from '../shapes.js';
 
@@ -96,6 +97,7 @@ export class Arsenal {
     this.aid = new Aid(game);        // hands on somebody else (aid.js)
     this.barred = new Barred(this, weaponSound);     // blows on what is in the way, stones thrown over it (barred.js)
     this.bleed = new Bleed(this, weaponSound);       // what wounds go on doing: spurting, dripping, a cough (bleed.js)
+    this.stains = new Stains(this, weaponSound);     // and what has fallen to the ground, or against a wall (stains.js)
     this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
     this.up = new Map();             // a weapon just taken up off the ground: how it lay there, until it is in their hand
     this.glints = 0;
@@ -204,6 +206,7 @@ export class Arsenal {
     this.ablaze.step(dt);
     this.aid.update(dt);
     this.bleed.step(dt);
+    this.stains.update(dt);
     this._lying(now);
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
@@ -667,6 +670,7 @@ export class Arsenal {
     if (m.kind === 'bash' || m.kind === 'scoop' || m.kind === 'thrown') { this.barred[m.kind](m); return; }
     if (m.kind === 'vomit') { this.sick(m.id); return; }
     if (m.kind === 'cough') { this.bleed.cough(m); return; }
+    if (m.kind === 'scrub') { this.stains.scrub(m); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
@@ -798,6 +802,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
   const B = (fr, du, g, q, ty, de) => audio._burst(fr, du, g * f, q, ty, de || 0);
   const T = (fr, du, g, ty, sl, de) => audio._tone(fr, du, g * f, ty, sl, de || 0);
   switch (kind) {
+    case 'scrub': for (let i = 0; i < 4; i++) B(i % 2 ? 1500 : 2300, 0.13, 0.07 * (opt.k ?? 1), 0.9, 'bandpass', i * 0.235 + Math.random() * 0.03); break;
     case 'pistol': B(1600, 0.18, 0.7, 0.6, 'lowpass'); T(110, 0.14, 0.45, 'sine', 0.4); B(3200, 0.25, 0.12, 0.5, 'bandpass', 0.03); break;
     case 'revolver': B(1100, 0.3, 0.9, 0.5, 'lowpass'); T(80, 0.25, 0.6, 'sine', 0.35); B(2600, 0.4, 0.16, 0.4, 'bandpass', 0.04); break;
     case 'smg': B(1900, 0.09, 0.5, 0.7, 'lowpass'); T(130, 0.07, 0.3, 'sine', 0.5); break;

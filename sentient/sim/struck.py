@@ -24,6 +24,7 @@ from ..core.rng import clamp, hash64
 from ..hollow import hooks as HOLLOW
 from ..life import anatomy as AN
 from . import beasts as BEASTS
+from . import stains as STAINS
 
 # how long a blow has them (seconds: at the least, and more by how hard), and how far it drives a body back (m, at its hardest)
 REEL = {"shock": (0.45, 0.95, 0.1), "neural": (0.5, 1.0, 0.05), "whip": (0.25, 0.45, 0.15), "blunt": (0.2, 0.9, 0.55), "fist": (0.1, 0.6, 0.25),
@@ -92,6 +93,8 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if n is not None and math.hypot(d[0], d[1]) > 0.1:
         n.way = (now, _heading(d[0], d[1]))              # (if they go down, this way)
     s.app.broadcast(msg)
+    if getattr(s, "stains", None) is not None:
+        _stains(s, tid, n if n is not None else beast if beast is not None else s.player if tid == s.player.id else None, d, res, now)
     v = n if n is not None else s.player if tid == s.player.id else None
     if v is not None:
         old = getattr(v, "struck", None)
@@ -131,6 +134,19 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if b is not None and b.wind and (dt == "shock" or "knockdown" in ev or "drop" in ev or getattr(n, "reel_until", 0.0) > b.due - 0.05):
         ML.wind_off(mgr, n)                         # (a blow of their own, drawn back: it does not come now)
     return g
+
+
+def _stains(s, tid, v, d, res, now):
+    """What flies when it lands, onto the ground and the wall behind them (sim/stains.py)."""
+    if v is None or getattr(v, "fly", False) or getattr(v, "air", False) or (getattr(v, "d", None) or {}).get("species"):
+        return
+    try:
+        c = STAINS.RED if getattr(v, "species", None) is None else STAINS.BLOOD.get(v.species, STAINS.RED)
+        if c is not STAINS.NONE:
+            tall = v.combatant()["height"] if getattr(v, "species", None) is not None else float((getattr(v, "phen", None) or {}).get("height", 1.7))
+            s.stains.struck(tid, v, v.pos, tall, d, res, now, c)
+    except Exception:
+        errors.report("the stains: a blow", who=tid)
 
 
 def reel(mgr, n, now, dt, part, sev, g, d):
@@ -233,6 +249,9 @@ def cough(mgr, v):
     k = AN.breathless(b)
     mgr.s.app.broadcast({"t": "fx", "kind": "cough", "id": v.id, "k": round(max(0.25, k), 2), "b": 1 if min(b.organs["lungs"], b.organs["trachea"]) < 0.85 else 0})
     mgr.hear_noise(v.pos, 0.35, "cough", v.id)
+    st = getattr(mgr.s, "stains", None)
+    if st is not None and min(b.organs["lungs"], b.organs["trachea"]) < 0.85 and not v.sleeping:
+        st.spit(v.id, v.pos, v.yaw, 0.6 + 2.4 * k, mgr.now())
 
 
 def reeling(mgr, n, dt, now):

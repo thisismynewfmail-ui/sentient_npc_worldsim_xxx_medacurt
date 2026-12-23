@@ -34,6 +34,9 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
             it did not hit, and it goes; an eye swollen shut, a jaw that hangs, blood from the nose; the place aimed at is the place the
             mark is painted; what was hit inside them - the eyes, the throat, a lung, the heart, an artery - is answered as that; a fit
             of coughing, an artery that spurts until it is bound, a wound that drips
+  stains    blood on the ground: the same numbers give the same stain, as big as there is of it, in rectangles that cover its texels and
+            nothing else; it lies on whatever is there - a step up or down, a carpet, a table, a wall with a hole in it - and in
+            nothing; the page keeps it, washes it, lets go of it, and lays it anew when a block goes from under it
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -479,10 +482,58 @@ for (const dt of DTS) for (const part of ['head', 'chest', 'l_thigh']) { say({ t
 for (const mat of ['wood', 'stone', 'metal', 'glass', 'dirt', 'leaves', 'cloth', 'nothing']) { for (const [a, nm] of [['sword', null], ['shockstick', null], [null, 'pound'], [null, 'kick'], ['rifle', 'butt']]) say({ kind: 'bash', by: 'a', p: [0, 1.2, -1], s: 0.2, mat, w: null, a, nm, dt: a === 'shockstick' ? 'shock' : 'blunt', l: 1 }); step(0.3); }
 for (const k of ['stone', 'clod', 'ice', 'brick', 'bottle', 'egg', 'fruit', 'whatever']) for (const hit of [true, false]) for (const tid of ['b', 'player']) { say({ kind: 'scoop', by: 'a', k, s: 0.1, l: hit ? 1 : 0 }); step(0.15); say({ kind: 'thrown', by: 'a', tid, k, s: 0.1, fl: 0.3, hit, part: 'chest', to: [2, 1, 0], l: hit ? 1 : 0 }); step(0.5); }
 say({ kind: 'scoop', by: 'a', k: 'stone', s: 0.1, l: 0 }); step(0.2);
-say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'cough', id: 'b', k: 0.8, b: 1 }); say({ kind: 'cough', id: 'player', k: 0.4 }); say({ kind: 'cough', id: 'zzz' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
+say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'cough', id: 'b', k: 0.8, b: 1 }); say({ kind: 'cough', id: 'player', k: 0.4 }); say({ kind: 'cough', id: 'zzz' }); say({ kind: 'scrub', id: 'a', p: [0.4, 0, 0.2], s: 1, c: 0, k: 0.6 }); say({ kind: 'scrub', id: 'zzz', p: [90, 0, 0], s: 3, c: 2 }); say({ kind: 'scrub' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
 E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'kicked', 'purse', 'melee', 'npc_wind', 'vomit', 'shot', 'bash', 'scoop', 'thrown']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
 const busy = ars.fx.length; await new Promise((r) => setTimeout(r, 600)); step(8);
 Object.assign(out, { errs, panes, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
+"""
+
+
+# ------------------------------------------------------------------------------------------------ what is left on the ground
+SECTIONS["stains"] = STAGE + r"""
+const ST = await import('./weapons/stains.mjs'), SH = await import('./shapes.mjs'), B = Object.fromEntries(IN.blocks.map((b, i) => [b.name, i])), R = out, { DROPS, POOL, SPRAY, WALL, FOOT, SMEAR, N } = ST; SH.setup(IN.blocks);
+const by = (sh) => IN.blocks.findIndex((b) => b.shape === sh), slab = by('slab'), stairs = by('stairs'), carpet = by('carpet'), layer = by('layer'), fence = by('fence'), table = by('table'), water = by('liquid'), stone = B.stone;
+const row = (id, k, r, ml, a = 1.1, x = 0.4, z = 0.6) => ({ id, k, x, y: 0, z, u: k === WALL && a < 2 ? z : x, v: k === WALL ? 1.4 : z, r, a: k === WALL ? 3 : a, ml });
+const some = [[POOL, 0.05, 8], [POOL, 0.12, 60], [POOL, 0.3, 450], [POOL, 0.8, 3200], [POOL, 1.2, 4500], [DROPS, 0.4, 1], [DROPS, 1.15, 6], [DROPS, 2.3, 30], [SPRAY, 0.5, 4], [SPRAY, 1.6, 20], [SPRAY, 2.4, 36], [WALL, 0.18, 8], [WALL, 0.55, 44], [FOOT, 1, 0.2], [FOOT, 0.3, 0.2], [SMEAR, 1.15, 14], [SMEAR, 0.4, 2]];
+const flat = (x, y) => (y < 0 ? stone : 0), W = (get) => ({ get, getMeta: (x, y, z) => (get.meta ? get.meta(x, y, z) : 0), lightAt: () => [15, 0] });
+R.n = 0; R.size = {};
+for (let id = 1; id <= 40; id++) for (const [k, r, ml] of some) {
+  const s = row(id, k, r, ml, id * 0.7), at = `${k} r ${r} #${id}`, c = ST.splat(s), again = JSON.stringify(ST.splat(s)) === JSON.stringify(c), other = JSON.stringify(ST.splat({ ...s, id: id + 1000 })) === JSON.stringify(c); R.n++;
+  if (!again) worst(R, 'changes', 1, at); if (other && c.length > 12 && k !== FOOT) worst(R, 'twins', 1, at); if (!c.length) worst(R, 'nothing', 1, at);
+  if (new Set(c.map((q) => q[0] + ',' + q[1])).size !== c.length) worst(R, 'twice', 1, at);
+  if (k === POOL && r > 0.1) { const thick = c.filter((q) => Math.hypot((q[0] + 0.5) / N - s.u, (q[1] + 0.5) / N - s.v) < r * 1.6).length / N / N / (Math.PI * r * r); worst(R, 'more', thick, at); worst(R, 'less', 1 / thick, at); }
+  for (const q of c) { if (!(q[2] > 0.3 && q[2] <= 1)) worst(R, 'tone', q[2], at); worst(R, 'late', q[3], at); worst(R, 'far', Math.hypot((q[0] + 0.5) / N - s.u, (q[1] + 0.5) / N - s.v) - (k === FOOT ? 0.2 : k === POOL ? r * 1.9 + 0.1 : k === WALL ? r * 3.4 + 0.2 : r + 0.55), at); }
+  // rectangles: every texel once, and none that is not in it
+  const L = ST.rects(c.map((q) => [...q, 0])), seen = new Map(); for (const q of L) for (let x = q[0]; x < q[2]; x++) for (let y = q[1]; y < q[3]; y++) { const h = x + ',' + y; if (seen.has(h)) worst(R, 'doubled', 1, at); seen.set(h, q[4]); }
+  if (seen.size !== c.length || c.some((q) => seen.get(q[0] + ',' + q[1]) !== q[2])) worst(R, 'covers', Math.abs(seen.size - c.length) + 1, at); if (c.length > 60) worst(R, 'pieces', L.length / c.length, at);
+}
+// ---- on what is really there: under every texel of it is something, and over it nothing
+const inside = (w, x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), id = w.get(i, j, k); return id > 0 && (SH.visualBoxes(id, w.getMeta(i, j, k), (a, b) => Math.max(0, w.get(i + a, j, k + b))) || []).some((b) => x - i > b[0] && x - i < b[3] && y - j > b[1] && y - j < b[4] && z - k > b[2] && z - k < b[5]); };
+const G = { flat, slab: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? slab : 0), stairs: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? stairs : 0), carpet: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? carpet : 0), snow: (x, y) => (y < 0 ? stone : y === 0 ? layer : 0),
+  fence: (x, y) => (y < 0 ? stone : y === 0 && x === 1 ? fence : 0), table: (x, y, z) => (y < 0 ? stone : y === 0 && x === 1 && z === 0 ? table : 0), down: (x, y) => (y < (x >= 1 ? -1 : 0) ? stone : 0), pit: (x, y) => (y < (x >= 1 ? -4 : 0) ? stone : 0), pond: (x, y) => (y < 0 ? (x >= 1 ? water : stone) : 0), block: (x, y) => (y < (x >= 1 ? 1 : 0) ? stone : 0) };
+R.on = {};
+for (const [name, get] of Object.entries(G)) for (const [k, r, ml] of some) for (let id = 1; id <= 8; id++) {
+  if (k === WALL) continue; const w = W(get); if (name === 'stairs') get.meta = () => id % 4; const s = row(id * 7, k, r, ml, -Math.PI / 2 + (id - 4) * 0.2, 0.55, 0.45), at = `${name} ${k} r ${r} #${id * 7}`, L = ST.lay(s, w), O = (R.on[name] = R.on[name] || {}); if (L.holes) worst(R, 'gaps', 1, at);
+  if (name === 'snow') s.y = 1 / 16;
+  for (const q of L.list) for (const [gx, gy] of [[q[0] + 0.5, q[1] + 0.5], [q[2] - 0.5, q[3] - 0.5], [((q[0] + q[2]) >> 1) + 0.5, ((q[1] + q[3]) >> 1) + 0.5]]) { const x = gx / N, z = gy / N; if (!inside(w, x, q[6] - 0.004, z)) worst(R, 'floats', 1, at + ' at ' + [x, q[6], z].map((c) => c.toFixed(2))); if (inside(w, x, q[6] + 0.004, z)) worst(R, 'under', 1, at + ' at ' + [x, q[6], z].map((c) => c.toFixed(2))); if (x > 1) { const h = q[6].toFixed(2); (O[k] = O[k] || {})[h] = (O[k][h] || 0) + 1; } }
+}
+// ---- a wall, with a gap in it and a block that stands before it; and one that is not there yet
+{
+  const get = (x, y, z) => (y < 0 ? stone : z === 3 && y < 3 && !(x === 1 && y === 1) ? stone : z === 2 && x === -1 && y === 0 ? stone : 0), s = { ...row(5, WALL, 0.56, 44), x: 0.5, y: 1.5, z: 3, u: 0.5, v: 1.5, a: 3 }, L = ST.lay(s, W(get)); let bad = 0, n = 0;
+  for (const q of L.list) for (let x = q[0]; x < q[2]; x++) for (let y = q[1]; y < q[3]; y++) { const i = Math.floor((x + 0.5) / N), j = Math.floor((y + 0.5) / N); n++; if (i === 1 && j === 1 || i === -1 && j === 0 || j < 0 || j > 2) bad++; }
+  R.wall = [L.side, n, bad, L.list[0][6]]; const M = ST.lay(row(9, SPRAY, 2.4, 36, -Math.PI / 2), W((x, y) => (x >= 1 ? -1 : flat(x, y)))); R.unloaded = [M.holes, M.list.length > 0];
+}
+// ---- the page's own: told of it, washing, letting go, a block from under it, no blood wanted
+const shared = new Proxy({}, { get: (t, k) => (t[k] = t[k] || { value: /Color|Dir/.test(String(k)) ? new THREE.Vector3(0, 1, 0) : 0.5 }) }), listeners = []; let hole = false, far = 16, gotAt = 0;
+const w = game.world = { get: (x, y, z) => (x >= far ? -1 : hole && x === 2 && z === 2 && y === -1 ? 0 : flat(x, y)), getMeta: () => 0, lightAt: () => [15, 3], raycast: () => null, listeners, materials: { shared } };
+game.env = { clock: { t: 500, scale: 1 }, get clockAt() { return gotAt; } }; gotAt = performance.now(); const S = ars.stains, meshes = () => S.group.children.length, tex = () => { let n = 0; for (const c of S.cells.values()) if (c.mesh) n += c.mesh.geometry.instanceCount; return n; }, laid = () => { let n = 0; for (const s of S.items.values()) n += s.laid ? s.laid.list.length : 0; return n; }, tell = (m) => { try { S.on({ t: 'stains', now: 500, ...m }); } catch (e) { errs.push(String(e.stack || e).slice(0, 260)); } };
+const q = (id, k, x, z, r, ml, wash = 0, a = 1) => [id, k, x, 0, z, r, k === WALL ? 3 : a, 499, 0, 'n1', wash, ml]; tell({ all: [] }); step(0.2); const none = meshes();
+tell({ add: [q(1, POOL, 2.5, 2.5, 0.2, 200), q(2, SPRAY, 4, 4, 1.4, 14), q(3, DROPS, 9, 3, 1.1, 5), q(4, POOL, -3, 2, 0.1, 40), q(5, SPRAY, 15.4, 3, 2.2, 20, 0, -Math.PI / 2)] }); step(0.6);
+R.page = { none, meshes: meshes(), cells: S.cells.size, same: tex() === laid() && tex() > 30, now: +S.mat.u.uNow.value.toFixed(1) }; const L1 = S.items.get(1).laid, T1 = tex();
+tell({ add: [q(1, POOL, 2.5, 2.5, 0.2, 200, 0.4)] }); step(0.4); R.page.washed = S.items.get(1).laid === L1 && S.items.get(1).w === 0.4 && tex() === T1; tell({ add: [q(1, POOL, 2.5, 2.5, 0.3, 450, 0)] }); step(0.4); R.page.grows = S.items.get(1).laid.list.length !== L1.list.length || S.items.get(1).laid !== L1;
+const H1 = S.items.get(5).holes; far = 99; step(4.5); R.page.loads = [H1, S.items.get(5).holes]; hole = true; for (const f of listeners) f(2, -1, 2, 0, 0, stone); step(0.4); const g1 = S.items.get(1).laid.list; R.page.dug = g1.every((c) => c[0] / N >= 3 || c[2] / N <= 2 || c[1] / N >= 3 || c[3] / N <= 2);
+game.settings.gameplay.gore = false; step(0.2); R.page.off = S.group.visible; game.settings.gameplay.gore = true; step(0.2); R.page.back = S.group.visible; const s0 = sounds, f0 = ars.fx.length; say({ kind: 'scrub', id: 'a', p: [0.4, 0, 0.2], s: 1, c: 0, k: 1 }); R.page.scrub = [ars.fx.length - f0, sounds - s0]; step(1.5); R.page.settles = ars.fx.length;
+tell({ del: [1, 2, 3, 99] }); step(0.4); R.page.left = [S.size, meshes()]; tell({ all: [q(7, POOL, 0, 0, 0.2, 100)] }); step(0.4); R.page.anew = [S.size, meshes(), S.items.get(7).on < -1e5]; tell({ del: [7] }); step(0.4); R.page.gone = [S.size, S.cells.size, meshes()]; S.dispose(); R.page.listens = listeners.length; R.errs = errs; R.life = ST.LIFE;
 """
 
 
@@ -610,6 +661,8 @@ def run(sections, verbose=False):
     data["left"] = left_over()
     data["inside"] = hits_inside()
     data["blow"], data["butt"] = OOR.BLOW, OOR.BUTT
+    from sentient.world import blocks as BK
+    data["blocks"] = [{k: b.get(k) for k in ("name", "shape", "solid", "opaque", "pass", "tags", "furniture", "light")} for b in BK.BLOCKS]
     data["kind"] = {w["a"]: ML.kind_of({"k": "wpn_" + w["a"], "n": 1, "w": w}) for w in data["weapons"]}
     from sentient.sim import creatures as C
     data["beasts"] = [{"id": "c%d" % i, "type": "creature", "sp": k, "model": v[6], "w": v[0], "h": v[1], "coat": "#%02x%02x%02x" % tuple(v[7]), "size": 1.0, "sex": "m", "hp": 1.0,
@@ -1107,6 +1160,37 @@ def c_wounds(d):
     check(b["bound"] == [0, 0] and b["none"] == [0, 0], "... until it is bound; and none of it for whoever wants no blood")
     check(b["drip"][1] >= 4 and b["dressed"] == [0, 0] and b["off"] == [0, 0], "an open wound drips, a dressed one does not, and far off nobody troubles with it (%s)" % b["drip"])
     check(b["left"] == [0, 0] and not b["errs"], "nothing of it is left behind %s" % (b["errs"][:2] or b["left"]))
+
+
+def c_stains(d):
+    from sentient.sim import stains as ST
+    for k, what in (("changes", "the same stain is the same every time it is drawn"), ("twins", "... and no two are alike"), ("nothing", "... and there is something of each"), ("twice", "no texel of it twice"),
+                    ("tone", "... each as thick as blood gets"), ("doubled", "its rectangles do not lie over one another"), ("covers", "... and cover its texels, all of them and no others"),
+                    ("gaps", "nothing is missing where the world is there"), ("floats", "every texel of it lies on something: a step, a carpet, a table, snow"), ("under", "... and in nothing")):
+        never(d, k, "%s (%d of them)" % (what, d["n"]) if k == "changes" else what)
+    under(d, "more", 1.32, "a pool is as big as it is said to be: no bigger")
+    under(d, "less", 1.32, "... and no smaller")
+    under(d, "far", 0.0, "nothing of it is farther off than it can have flown")
+    under(d, "late", 14.0, "... and what runs down a wall is down before long (s)")
+    under(d, "pieces", 0.85, "it takes fewer rectangles than texels")
+    on = d["on"]
+    check(set(on["slab"].get("2", {})) >= {"0.50"} and "0.50" not in on["slab"].get("1", {}), "what flies lands on a step, what runs does not climb it (%s; %s)" % (on["slab"].get("2"), on["slab"].get("1")))
+    check("-1.00" in on["down"].get("2", {}) and not on["down"].get("1") and not on["pit"] and not on["pond"], "... it falls down a step; into a pit or a pond, and it is gone (%s)" % on["down"].get("2"))
+    check(set(on["block"].get("2", {})) == set() and "1.00" not in on["block"].get("0", {}), "a whole block stops it")
+    side, n, bad, at = d["wall"]
+    check(side == 4 and n > 200 and bad == 0 and at == 3, "against a wall: on the wall, not in the gap in it nor behind what stands before it (%s texels)" % n)
+    check(d["unloaded"] == [True, True], "where the world is not there yet it waits for it")
+    p = d["page"]
+    check(p["none"] == 0 and p["cells"] == 2 and p["meshes"] == 4 and p["same"], "the page draws all it is told of, two passes to a stretch of ground (%s)" % p)
+    check(0 <= p["now"] <= 60, "... by the world's own clock (%s s)" % p["now"])
+    check(p["washed"] and p["grows"], "washed at, it lies as it lay; when there is more of it it is laid anew")
+    check(p["loads"] == [True, False], "what lay beyond the edge of the world is there when the world is")
+    check(p["dug"], "a block goes from under it, and what lay there is gone with it")
+    check(p["off"] is False and p["back"] is True, "none of it for whoever wants no blood")
+    check(p["scrub"][0] >= 2 and p["scrub"][1] > 0 and p["settles"] == 0, "scrubbed at: seen and heard, and nothing left hanging about (%s)" % p["scrub"])
+    check(p["left"] == [2, 4] and p["anew"][:2] == [1, 2] and p["anew"][2] and p["gone"] == [0, 0, 0] and p["listens"] == 0, "gone, it is gone, and no mesh of it left (%s, %s, %s)" % (p["left"], p["anew"], p["gone"]))
+    check([float(x) for x in d["life"]] == [float(x) for x in ST.LIFE], "the page and the server agree how long it is there")
+    check(not d["errs"], "nothing goes wrong over it %s" % (d["errs"][:2] or ""))
 
 
 def c_events(d):
