@@ -79,7 +79,13 @@ The snapshot (a dict; every key optional unless said; a value a woman or device 
                         ended, "sess" in a session), "since", "end_t", "moved_t" (clock s), "held_h" (game hours held),
                         "roster" (kind) and "group" ("work", "sleep", "off"), "appt" (in an appointment), "ask"
                         ("done", "failing:<vital>", "replaced", "parted": an ask waiting for her), "waive" (DSL paths
-                        waived, F-11), "injured"}
+                        waived, F-11), "injured"; of the move standing for her "appt_p" (its prio), "appt_to" (its
+                        device), "appt_why", "appt_held" (her place there is hers already); "prep" (the next Heart at
+                        her prep seat), "due" ({"t", "why", "kind"}: an exit that came due before and stands)}
+    pens                [{"id", "deck", "free", "lit"}]: where an exit ends when every place it leads to is full
+    shift_wait          the shift change's moves still waiting (_waiting)
+    dt, ahead           clock s since the last decision (the roll clauses) / how far this one looks ahead for the women
+                        out of the world (a session that ends by then is planned for now)
     appointments        [{"nid", "kind" or "dev", "why", "prio", "swap" (the nid she replaces)}] (WP-22's; a swap
                         is one in for one out: into the outgoing woman's own place, she moved out to rest - why
                         "replaced" - in the same decision)
@@ -1282,8 +1288,8 @@ class _Decision(object):
                     self.crit.add("power")
                 elif flag.startswith("debt:"):
                     self.crit.add(flag[5:])
-        # the next decision's time (snap["ahead"], clock s from now; absent: now): out of the world a session that ends
-        # before it is planned for at this one - a hive nobody watches decides every 40 or 120 s, and half a game hour
+        # how far this decision looks ahead (snap["ahead"], clock s from now - past the next decision; absent: now): out of
+        # the world a session that ends before then is planned for at this one - a hive nobody watches decides every 40 or 120 s, and half a game hour
         # past her end the restraints open (audit F3).  Her move lands at her end, never before it (cantor._carry_out)
         self.till = self.now + max(0.0, _num(snap.get("ahead"), 0.0))
         # the women: sorted by id, then the seeded shuffle (every tie broken by it)
@@ -2176,12 +2182,13 @@ def _due_rule(c, kd):
 
 
 def _due_since(D, e):
-    """How long an exit has been due (the clock time it came due; now for one new at this decision): the longest due is
-    served first."""
+    """Since when an exit has been due (the clock time it came due; now for one new at this decision; a session's end -
+    ahead of now for one planned for before it is over: _Decision.till): the longest due is served first, then the
+    session that ends first."""
     prio, nid, to, why, c = e
     d = _due(c)
     t = _num(d.get("t"), D.now) if d is not None and d["why"] == why else D.now
-    return min(t, _num(c.get("end_t"), D.now)) if why == "done" else min(t, D.now)
+    return _num(c.get("end_t"), D.now) if why == "done" else min(t, D.now)
 
 
 def _still_owed(D, c):
@@ -2280,7 +2287,8 @@ def allocate(snap, now=None, rng=None, D=None):
       1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate,
          never out of a session before its min_h, a roster's woman only for an off-shift light pass; a swap one in for
          one out (she takes the outgoing woman's place, the outgoing one leaves to rest: both or neither); then the
-         shift's moves that wait for a mover or a seat (prio 2, snap["shift_wait"]: _waiting);
+         shift's moves that wait for a mover or a seat (prio 2, snap["shift_wait"]: _waiting), and the women in holding
+         whom their kind's exit sends to work (a berth's "needed": at rest, they wait for whoever must be led off);
       2. re-assignments of women out of a stopped device (same kind, her end_t kept; never before min_h; a woman past
          one of the kind's own stops or barred from it goes to rest instead, why "eased"); then the needs (prio 1): a
          bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women, score = want x fit, the
@@ -2289,7 +2297,8 @@ def allocate(snap, now=None, rng=None, D=None):
       3. the finished sessions no need took: to rest (prio 2).
 
     An exit or a finished session whose every destination is full ends in a pen (_way_out).  While any attribution tag
-    lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments, rests).  rng: the Cantor's seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
+    lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments, rests).  rng: the Cantor's
+    seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
     snap = snap if isinstance(snap, dict) else {}
     if D is None or D.snap is not snap:              # (D: the decision the Cantor already read from this snapshot)
         D = _Decision(snap, now, rng)
@@ -2315,6 +2324,7 @@ def allocate(snap, now=None, rng=None, D=None):
                 booked[w] = max(booked.get(w, -1), p)
     done_later = []
     deferred = []
+    wanted = []                                           # (a woman in holding whom her row's exit sends to work)
     D.exits = _exit_list(D)
     for prio, nid, to, why, c in D.exits:
         if nid in moved:
@@ -2329,6 +2339,10 @@ def allocate(snap, now=None, rng=None, D=None):
         if why == "done" and c.get("st") == "done" and not D.tagged:
             done_later.append((prio, nid, to, why, c))       # (the needs may take her first: step 3 otherwise)
             continue
+        kd = plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
+        if kd is not None and kd.skind == "hold" and prio <= 2 and why not in ("replaced", "parted"):
+            wanted.append((prio, nid, to, why, c))           # (a berth's "needed": she is at rest and can wait - after
+            continue                                         #  whoever must be led off, step 1d)
         _exit_move(D, budget, moves, moved, prio, nid, to, why, c)
 
     # 1. appointments
@@ -2347,6 +2361,13 @@ def allocate(snap, now=None, rng=None, D=None):
     #     off (step 3) has her own mover kept for her
     hands = _Movers(D, budget, [e[4] for e in done_later if e[1] not in moved])
     D.shift_over = _waiting(D, snap.get("shift_wait"), hands, moves, moved)
+
+    # 1d. the women in holding their kind's exit sends to work ("needed"), with the movers the finished ones leave
+    for prio, nid, to, why, c in wanted:
+        if nid not in moved and hands.via(c) is not None:
+            left = dict(hands.spare)
+            if _exit_move(D, left, moves, moved, prio, nid, to, why, c):
+                hands.spend(c, moves[-1].via)
 
     # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept; a
     #     woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere: rest

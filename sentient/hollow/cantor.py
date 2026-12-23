@@ -690,8 +690,8 @@ def _pick_victim(H, t, lone=True, rnd=None):
 #     flow 0.1 until a new heart beats - and the new heart is chosen at the next decision through the full gate only;
 #   * the Cantor's own session clock: a session's end is the framework's ah["end_t"] (F-1) when it is there, else her
 #     put time plus the kind's cap_h (the same rule F-1 states) - a session past its end is a finished one; out of the
-#     world one that ends before the next decision too (snap["ahead"]: a hive nobody watches decides every 40 or 120 s,
-#     the restraints open 25 s past the end, audit F3) - her move lands at her end, never before it;
+#     world one that ends before the next decision or soon after it too (snap["ahead"]: a hive nobody watches decides
+#     every 40 or 120 s, the restraints open 25 s past the end, audit F3) - her move lands at her end, never before it;
 #   * an exit that came due is kept until she has been moved (eco["cantor"]["due"]), and ends in a pen when every place
 #     it leads to is full: nobody is held past it because the hive is full (audit F1(2), H8);
 #   * the draw clock (audit D6): her med.draw_t, or the Cantor's own draw record of her (eco["cantor"]["draw"]: a move
@@ -714,6 +714,7 @@ IDLE_FLOW = 0.25                # a handover: the Heart idles on its own beat at
 HANDOVER_S = 60.0               # ... for this many clock s
 STOP_FLOW = 0.1                 # a heart cut down (or a handover overrun): this flow until a new heart beats
 HEART_LEAD_H = 1.0              # the next heart is chosen this long before the session cap
+LOOK_X = 1.5                    # the look-ahead out of the world, in times the wait until the next decision (_ahead)
 PREP_H = 2.0                    # ... and keeps her prep seat at most this long (the Consoler's own cap: 5.7)
 GUARD_ALARM = 0.6               # a heart stop with the alarm at least this: a Sentinel is posted at the column
 STALE_H = 24.0                  # an order is stale after a game day ...
@@ -865,7 +866,7 @@ def decide_v2(H, hive, now, near=False):
     try:
         snap = snapshot(H, hive, now, cs)
         snap["dt"] = dt                                 # (the roll clauses' chances over the time since the last)
-        snap["ahead"] = _ahead(H, hive, now)            # (out of the world: a session that ends before the next one)
+        snap["ahead"] = _ahead(H, hive, now)            # (out of the world: the sessions that end about the next one)
         _hearts_seen(H, hive, cs, snap, now)
         _shift(H, hive, cs, snap, now, rng)
         D = A._Decision(snap, now, rng)                # (read once: the special allocations and the allocation)
@@ -886,14 +887,15 @@ def decide_v2(H, hive, now, near=False):
 
 
 def _ahead(H, hive, now):
-    """Clock s until the hive's next decision, at the cadence its tier is run at (background.CANTOR_AT; a stumbling
-    Choir's: 5.7)."""
+    """How far a decision looks ahead for the women out of the world, clock s: to the hive's next decision, at the cadence
+    its tier is run at (background.CANTOR_AT; a stumbling Choir's: 5.7), and half as long again (LOOK_X) - the next one
+    may find its movers spent, and she has the legs of her way to walk before the restraints open."""
     from . import background as BG
     try:
         t = float(BG.CANTOR_AT[BG.tier(H, hive)])
     except Exception:
         t = V2_STEP
-    return max(t, V2_STEP * STUMBLE_X) if now < _fnum(hive["eco"].get("stumble_t"), -1e18) else t
+    return LOOK_X * max(t, V2_STEP * STUMBLE_X) if now < _fnum(hive["eco"].get("stumble_t"), -1e18) else LOOK_X * t
 
 
 def _dues(cs, D, now):
