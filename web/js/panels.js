@@ -650,10 +650,12 @@ export class NPCMenu {
     const e = this.game.entities.map.get(this.id);
     const s = e && e.last;
     if (!s) return;
-    const g = this.game, eye = g.camera ? g.camera.position : null;
+    const g = this.game, M = e.model, eye = g.camera ? g.camera.position : null;
     this.portrait.setState({ anim: s.anim === 'walk' || s.anim === 'run' ? s.anim : s.anim, pose: s.pose, expr: s.expr, em: s.em, cold: s.cold,
       pain: s.pain, held: s.held, sit: s.sit, sleep: s.sleep, dead: s.dead, uncon: s.uncon, crouch: s.crouch, speech: s.speech, speed: e.speed || 0,
       disp: s.disp,
+      // what blows have done to them, and what they have in their hands (docs/arsenal.md)
+      mk: M && M.marks, mkv: M && M.marks ? M.marksV : undefined, bd: s.bd, fi: s.fi, wp: s.wp, hw: s.hw, hol: s.hol, wst: s.wst, wc: s.wc, wa: s.wa,
       // the Hollow (docs/hollow.md): held in a device, a crown, a tether, the hive's mark; an alien's true form, caste, cloak
       hold: s.hold, crown: s.crown, lead: s.lead, mark: s.mark, al: s.al, cst: s.cst, cloak: s.cloak });
   }

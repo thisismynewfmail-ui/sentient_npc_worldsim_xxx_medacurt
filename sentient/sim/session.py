@@ -185,6 +185,10 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
+        from .stains import Stains
+        self.stains = Stains(self)
+        self.subsystems.append(self.stains)
         # fast travel between visited towns, and the time the journey takes (see sim/travel.py)
         from .travel import Travel
         self.travel = Travel(self)
@@ -465,7 +469,8 @@ class Session:
         if p.gamemode == "creative":
             p.hold_full()
         for e in ev:
-            self.notify("body", e)
+            self.notify("body", {"cough": "You cough. There is blood in it.", "faint": "You black out.", "wake": "You come round.",
+                                 "vomit": "You are sick."}.get(e, e))
         self.entities.step(dt)
         self._pickups()
         for sub in self.subsystems:

@@ -9,7 +9,7 @@ import { WeaponViewmodel } from './weapons/viewmodel.js';
 import { weaponSound, shotSoundKind } from './weapons/index.js';
 
 const CROUCH_H = 1.5;
-const EYE = 1.62, EYE_CROUCH = 1.27;
+const EYE = 1.62, EYE_CROUCH = 1.27, EYE_CRAWL = 0.5;
 const FACE_OFF = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 const PLACE_REPEAT = 0.22;   // s between blocks while the use button is held
 const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (a jump clears it in 0.17 s)
@@ -159,16 +159,20 @@ export class Player {
     const hud = g.hud || {};
     const wantCrouch = playing && (set.toggle_crouch ? this._crouchToggle : input.isDown('crouch'));
     if (playing && set.toggle_crouch && input.wasPressed('crouch')) this._crouchToggle = !this._crouchToggle;
+    // what your legs still do (life/anatomy.py, life/body.py legs): 1 all of it, 0 nothing - on your arms along the ground
+    const legs = this.flying || this.fly || this.noclip || hud.gait === undefined ? 1 : clamp(hud.gait), crawl = legs < 0.06;
+    this.crawl = crawl;
     // stand up only if there is room
-    if (!wantCrouch && this.crouch && collides(world, this.pos[0], this.pos[1], this.pos[2], W_HALF, STAND_H)) this.crouch = true;
+    if (crawl) this.crouch = true;
+    else if (!wantCrouch && this.crouch && collides(world, this.pos[0], this.pos[1], this.pos[2], W_HALF, STAND_H)) this.crouch = true;
     else this.crouch = wantCrouch;
     const wantSprint = playing && (set.toggle_sprint ? this._sprintToggle : input.isDown('sprint'));
     if (playing && set.toggle_sprint && input.wasPressed('sprint')) this._sprintToggle = !this._sprintToggle;
-    this.sprint = wantSprint && !this.crouch && len > 0 && (hud.stamina === undefined || hud.stamina > 0.05) && input.isDown('forward');
+    this.sprint = wantSprint && !this.crouch && legs > 0.6 && len > 0 && (hud.stamina === undefined || hud.stamina > 0.05) && input.isDown('forward');
     const liquid = inLiquid(world, this.pos[0], this.pos[1] + 0.4, this.pos[2]);
     const eyeLiquid = inLiquid(world, this.pos[0], this.pos[1] + this.eye, this.pos[2]);
     g.underwater = !!eyeLiquid;
-    let speed = this.crouch ? 1.5 : this.sprint ? 6.4 : 4.3;
+    let speed = crawl ? 0.55 : (this.crouch ? 1.5 : this.sprint ? 6.4 : 4.3) * (0.25 + 0.75 * legs);
     if (liquid) speed *= 0.55;
     if (hud.health !== undefined && hud.health < 0.3) speed *= 0.75;
     if (hud.bac > 0.08) { const sway = Math.sin(performance.now() / 700) * hud.bac * 3; mvx += r[0] * sway; mvz += r[1] * sway; }
@@ -191,7 +195,7 @@ export class Player {
       if (playing && input.isDown('jump')) {
         if (liquid) this.vel[1] = Math.min(this.vel[1] + 18 * dt, 3.2);
         else if (climb) this.vel[1] = 2.6;
-        else if (this.onGround && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
+        else if (this.onGround && legs > 0.3 && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
       }
       if (climb && !this.onGround) {
         if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], 2.6);
@@ -245,7 +249,7 @@ export class Player {
         if (stepNow !== this._lastStep) { this._lastStep = stepNow; g.audio && g.audio.step(this._groundMat(), this.crouch ? 0.3 : this.sprint ? 1 : 0.7); }
       }
     }
-    this.eye = lerp(this.eye, this.crouch ? EYE_CROUCH : EYE, 1 - Math.exp(-dt * 14));
+    this.eye = lerp(this.eye, this.crawl ? EYE_CRAWL : this.crouch ? EYE_CROUCH : EYE, 1 - Math.exp(-dt * (this.crawl ? 7 : 14)));
     // zoom
     this.zoomed = playing && input.isDown('zoom');
     // ---- targeting and actions

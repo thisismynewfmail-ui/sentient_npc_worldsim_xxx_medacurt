@@ -35,6 +35,8 @@ The mind's side of it - pain, fear, memory, trauma, the flinch at the sight of t
 import math
 import random
 
+from . import anatomy as AN
+
 GAME_DAY = 1200.0
 
 DT = {
@@ -63,6 +65,10 @@ DT = {
     "neural": dict(base="neural", tissue=0.3, bleed=0.0, frac=0.0, organ=0.0, pain=1.7, arm=0.2, mark=None, stag=0.8),
     "bite": dict(base="bite", tissue=1.0, bleed=0.9, frac=0.3, organ=0.7, pain=1.0, arm=0.7, mark="bite", stag=0.3),
 }
+# what comes out of a wound by itself (the great vessels, an artery in a limb have their own: anatomy.py), as part of what "bleed" says
+FLESH = 0.42
+# the passing effects a blow leaves (body.effects): they are gone when the body is made whole again (Body.full_heal)
+BLOWS = ("out", "dazed", "concussion", "winded", "chill", "tremor", "paralysis")
 # what armour of a given penetration lets through: effective armour = armour * (arm factor) * (1 - pen)
 FACES = ("front", "back", "left", "right")
 MAX_MARKS = 28
@@ -271,6 +277,9 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     rng = rng or random
     D = info(dt)
     p = body.parts[part]
+    person = body.person(now)
+    if person and u is None:
+        u, v = round(rng.uniform(0.25, 0.75), 3), round(rng.uniform(0.2, 0.8), 3)              # (the mark on the skin and the way in: one place)
     ev = []
     arm = effective_armor(armor, dt, pen)
     raw = max(0.0, dmg)
@@ -282,7 +291,7 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     sev = min(1.0, dmg / max(1.0, p["max"] * 0.6))
     # ---- bleeding
     if D["bleed"] > 0 and dmg > 0.2:
-        b = dmg * _bleed_factor(part) * D["bleed"] * 0.9 * max(0.2, bleed_k)
+        b = dmg * _bleed_factor(part) * D["bleed"] * 0.9 * max(0.2, bleed_k) * (FLESH if person else 1.0)
         if dt == "whip":
             b *= 0.4 if _f(p.get("welts"), 0) < 2 else 1.4   # the first lash raises a welt; the welt split by the next bleeds
         p["bleed"] += b
@@ -292,13 +301,16 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
         p["welts"] = _f(p.get("welts"), 0) + 1
     # ---- bone
     bone = body.bone_density()
-    if D["frac"] > 0 and _bone(part) and dmg > p["max"] * 0.33 * bone / max(0.3, D["frac"]) and rng.random() < min(0.95, 0.55 * D["frac"] / bone):
+    hard = 1.8 if person and part == "neck" else 1.0          # (small, but it takes more than a slap to break it)
+    if D["frac"] > 0 and _bone(part) and dmg > p["max"] * 0.33 * hard * bone / max(0.3, D["frac"]) and rng.random() < min(0.95, 0.55 * D["frac"] / bone):
         if not p["frac"]:
             p["frac"] = True
             ev.append("fracture:" + _bone(part))
-    # ---- organs
+    # ---- what is under it: where it went in, how deep (anatomy.py); an animal's: by chance
     organs = _organs(part)
-    if organs and D["organ"] > 0 and rng.random() < _vital(part) * min(1.0, dmg / 15.0) * D["organ"]:
+    if person:
+        ev += within(body, part, dmg, dt, face, u, v, ang, rng, ev)
+    elif organs and D["organ"] > 0 and rng.random() < _vital(part) * min(1.0, dmg / 15.0) * D["organ"]:
         o = rng.choice(organs)
         body.organs[o] = max(0.0, body.organs[o] - min(1.0, dmg / 40.0))
         ev.append("organ:" + o)
@@ -366,14 +378,14 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
         if pain_in > 0.5:
             ev.append("cry")
     else:
-        react = by_force(body, part, dmg, dt, ev, rng)
+        react = by_force(body, part, dmg, dt, ev, rng, person)
     if stun > 0 and rng.random() < stun:
-        body.effects.append(["sedation", 0.9, 18.0 + stun * 40.0])
+        body.effects.append(["sedation", 0.9, 18.0 + stun * 40.0, "blow"])
         ev.append("stunned")
     p["pain"] = min(1.0, p["pain"] + pain_in * 0.9)
     body.adrenaline = min(1.0, body.adrenaline + 0.25)
     body.sense(part, "pain", pain_in, source, {"dtype": dt})
-    if part == "head" and D["base"] in ("blunt", "firearm", "fall") and dmg > 12 and rng.random() < 0.45 and not body.immortal and "knockout" not in ev:
+    if part == "head" and not person and D["base"] in ("blunt", "firearm", "fall") and dmg > 12 and rng.random() < 0.45 and not body.immortal and "knockout" not in ev:
         out_cold(body, dmg)
         ev.append("knockout")
     # ---- the mark
@@ -406,6 +418,22 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     return ev, {"r": react, "sev": round(max(sev, min(1.0, pain_in)), 3), "dt": dt, "dmg": round(dmg, 2), "arm": round(arm, 2)}
 
 
+def within(body, part, dmg, dt, face, u, v, ang, rng, so_far):
+    """What it does under the skin (anatomy.py) - and, to the head, whether it puts them out.  Returns the events of it."""
+    ev = []
+    if dt in AN.HARD:
+        AN.struck(body, part, dmg, dt, face, u, v, rng, ev)
+    elif dt in AN.TRACK:
+        ev = AN.through(body, part, dmg, dt, face, u, v, rng, ang)
+    if dt in ("burn", "toxin", "cryo", "plasma"):
+        AN.splash(body, part, dmg, dt, face, u, v, ev)
+    if part == "head" and not body.immortal and "knockout" not in so_far and (
+            ("organ:brain" in ev and body.organs["brain"] < 0.9) or AN.knocked(dmg, dt, int(face or 0), u, v, rng)):
+        out_cold(body, dmg)
+        ev.append("knockout")
+    return [e for e in ev if e not in so_far]
+
+
 def out_cold(body, dmg):
     """A blow to the head puts them out - for as long as it was hard (and the fog clears slowly after)."""
     if body.immortal or body.god:
@@ -415,7 +443,7 @@ def out_cold(body, dmg):
     body.effects.append(["out", 0.95, round(4.0 + min(26.0, max(0.0, dmg - 6.0) * 1.3), 1)])
 
 
-def by_force(body, part, dmg, dt, ev, rng):
+def by_force(body, part, dmg, dt, ev, rng, person=False):
     """What a blow, a blade or a bullet makes the body do, by where it lands and how hard (a current, a lash, cold, fire and
     corrosion have their own ways: apply): the hand that opens, the leg that goes, the breath knocked out of them, the head
     left swimming, the staggering back.  Adds to ev what came of it; returns the reaction's name."""
@@ -431,7 +459,7 @@ def by_force(body, part, dmg, dt, ev, rng):
         if hard and dmg > 6 and rng.random() < min(0.8, dmg / 30.0):
             body.effects.append(["concussion", round(min(1.0, dmg / 25.0), 2), 60.0 + dmg * 6])
             ev.append("concussion")
-        if hard and dt != "fist" and dmg > 5.0 and "knockout" not in ev and not body.immortal and rng.random() < min(0.6, (dmg - 5.0) / 24.0):
+        if hard and not person and dt != "fist" and dmg > 5.0 and "knockout" not in ev and not body.immortal and rng.random() < min(0.6, (dmg - 5.0) / 24.0):
             out_cold(body, dmg)
             ev.append("knockout")
     elif part in ("abdomen", "pelvis"):

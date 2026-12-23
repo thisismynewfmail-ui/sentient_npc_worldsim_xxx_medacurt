@@ -2,6 +2,7 @@
 import math
 import random
 
+from ..life import anatomy as AN
 from ..life.body import Body
 from ..items.inventory import Inventory
 from ..items import items as I
@@ -9,6 +10,7 @@ from ..items import clothing as C
 
 REP_TAGS = ["hero", "friend", "soldier", "enemy", "thug", "musician", "merchant", "thief", "murderer", "healer", "lover",
             "benefactor", "outsider", "noble_ally", "traitor", "builder", "farmer", "scholar"]
+LUCK = 0.45                    # what one hit takes of the player's heart, brain, spine and lungs, against anybody else's (life/anatomy.py)
 SKILLS = ["melee", "knife", "firearm", "bow", "unarmed", "stealth", "speech", "trade", "crafting", "smithing", "cooking", "farming",
           "medicine", "music", "building", "mining", "woodcutting", "fishing", "alchemy", "animal_handling", "survival", "energy"]
 MAP_SCALE = (0.01, 8.0)       # the world map's zoom, pixels per block (the largest worlds zoom out furthest)
@@ -114,6 +116,7 @@ class Player:
         self.sprint = False
         self.on_ground = False
         self.body = Body(mass=72.0, height=1.78, fitness=0.6, sex="u", age=28)
+        self.body.luck = LUCK
         self.inv = Inventory(36)
         self.hotbar = 0
         self.outfit = {}
@@ -342,6 +345,7 @@ class Player:
         p.pitch = d.get("pitch", 0.0)
         if "body" in d:
             p.body = Body.from_json(d["body"])
+            p.body.luck = LUCK
         if "inv" in d:
             p.inv = Inventory.from_json(d["inv"])
         for k in ("hotbar", "outfit", "wallet", "skills", "rep", "tags", "intimacy", "party", "pets", "home", "favorite_npc",
@@ -384,6 +388,7 @@ class Player:
                 "bladder": round(b.bladder, 3), "hygiene": round(b.hygiene, 3), "wet": round(b.wet, 2), "bounty": round(self.bounty, 1),
                 "sleeping": bool(self.sleeping), "sitting": self.sitting is not None, "drawn": self.weapon_drawn,
                 "shock": b.shock_class(), "effects": [e[0] for e in b.effects][:6], "creative": self.gamemode == "creative",
+                "gait": round(b.legs(), 2), "inside": AN.signs(b) if b.inner else [],
                 "capsules": len(self.capsules)}
 
     def hold_full(self):

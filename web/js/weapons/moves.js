@@ -542,6 +542,69 @@ const M = {
   },
 };
 
+// ------------------------------------------------------------------------------------------------- what was hit in there
+// Some of what is under the skin tells at once (life/anatomy.py; the events of sim/struck.py): then they do not answer the
+// blow, they answer that.  Looked for in this order.
+const SIGN = {
+  // the eyes: both hands over them, and then one feeling its way
+  eyes: [
+    (q) => ({ T: 4.2, c: { bow: [0.08, -0.2, 0.5, 0.45, 1.6, 0.5, 2.6, 0.25, 3.8, 0], nod: [0.08, -0.5, 0.5, 0.5, 1.8, 0.55, 2.7, 0.1, 3.8, 0], hz: [0.1, 1.8, 0.8, 1], hy: [0.4, -1.4, 1.8, -1.8, 3.6, 0], wl: [0.02, 1, 3.7, 1, 4.1, 0], gun: [0.02, 1, 3.6, 1, 4.1, 0], look: [2.6, 0, 3, -0.4, 3.5, 0.35, 4, 0], shake: [0.3, 0.14, 2, 0] },
+      osc: [['sd', 0.6, 3.4, 0.7, 0.09], ['hx', 0.6, 3.4, 0.7, 1]], n: [[0.06, 'eyes', 'press', 0.1], [3.9, null]], f: [[0.08, 'eyes', 'press', 0.11], [2.3, 'ward', 'wave', 0.35], [3.8, null]], face: [[0, 'agony'], [1, 'scream', 0.9], [2, 'pain'], [3.2, 'scared']] }),
+    (q) => ({ T: 3.8, c: { bow: [0.08, -0.25, 0.4, 0.3, 1, 0.85, 2.8, 0.8, 3.5, 0], nod: [0.08, -0.4, 0.6, 0.5, 2.8, 0.5, 3.5, 0], hy: [0.6, -2.4, 2.8, -2.8, 3.5, 0], wl: [0.02, 1, 3.3, 1, 3.7, 0], gun: [0.02, 1, 3.2, 1, 3.7, 0], tw: [0.4, 0.2, 2.6, 0.15] },
+      osc: [['bow', 0.8, 3, 1.4, 0.07], ['look', 0.6, 2.8, 2.2, 0.16]], n: [[0.06, 'face', 'press', 0.1], [3.5, null]], f: [[0.09, 'eyes', 'press', 0.12], [2.9, 'out', 'wave', 0.3], [3.6, null]], face: [[0, 'agony'], [1.4, 'crying'], [2.8, 'agony']] }),
+  ],
+  // no air: the hands at the throat, the mouth working
+  choke: [
+    (q) => ({ T: 4, c: { bow: [0.1, -0.12, 0.5, 0.5, 1.4, 0.68, 3, 0.6, 3.8, 0], nod: [0.1, -0.35, 0.6, -0.3, 1.5, -0.05, 3, 0.2, 3.7, 0], hy: [0.5, -1.6, 1.8, -3, 3, -2.8, 3.8, 0], hz: [0.12, 1.2, 1, 0.6], shrug: [0.2, 1, 3, 0.8, 3.7, 0], wl: [0.03, 1, 3.4, 1, 3.9, 0], gun: [0.04, 1, 3.3, 1, 3.9, 0] },
+      osc: [['bow', 0.5, 3.4, 2.7, 0.1], ['nod', 0.5, 3.4, 2.7, 0.14]], n: [[0.07, 'throat', 'press', 0.1], [3.6, null]], f: [[0.1, 'throat', 'claw', 0.12], [2.1, 'knee', null, 0.35], [3.5, null]], face: [[0, 'gasp'], [1.1, 'agony', 0.9], [2, 'winded']] }),
+    (q) => ({ T: 3.9, c: { bow: [0.1, 0.1, 0.7, 0.3, 2.8, 0.42, 3.6, 0], nod: [0.1, -0.4, 1.2, -0.5, 2.2, -0.3, 3.2, 0.1], hz: [0.6, -0.8, 1.8, -1.4, 3, -0.4], hy: [0.8, -1.4, 2.8, -2.2, 3.6, 0], shrug: [0.2, 0.9, 3, 0.9, 3.7, 0], sd: [1, 0.1, 2, -0.08], wl: [0.03, 0.4, 3.2, 0.4, 3.8, 0], gun: [0.04, 1, 3.2, 1, 3.8, 0] },
+      osc: [['shrug', 0.6, 3.2, 2.4, 0.35]], n: [[0.07, 'throat', 'press', 0.1], [3.5, null]], f: [[0.12, 'throat', null, 0.13], [0.95, 'ward', 'wave', 0.3], [2.6, 'throat', 'press', 0.25], [3.5, null]], face: [[0, 'gasp'], [0.9, 'scared'], [2.4, 'winded']] }),
+  ],
+  // an artery: they see it come, and clamp a hand on it - both, if they have them
+  artery: {
+    throat: [(q) => ({ T: 4, c: { cock: [0.1, 0.4, 3, 0.45, 3.8, 0], sd: [0.7, 0.14, 1.7, -0.12, 2.8, 0.12, 3.7, 0], bow: [0.4, 0.12, 1.4, 0.3, 3, 0.45, 3.8, 0], hy: [0.6, -1, 1.8, -2.6, 3, -3.2, 3.8, 0], hx: [0.7, 0.8, 1.8, -1, 2.8, 0.6], shrug: [0.1, 1, 3, 0.9, 3.8, 0], nod: [0.3, 0.1, 3, 0.35], wl: [0.03, 1, 3.4, 1, 3.9, 0], gun: [0.03, 1, 3.4, 1, 3.9, 0] },
+      n: [[0.06, 'wound', 'press', 0.09], [1.3, 'look', null, 0.2], [1.95, 'wound', 'press', 0.16], [3.7, null]], f: [[0.1, 'wound', 'press', 0.12], [3.6, null]], see: [[1.3, 'hand'], [1.9, null]], face: [[0, 'gasp'], [1.3, 'scream'], [2, 'scared'], [3, 'dazed']] })],
+    arm: [(q) => ({ T: 3.6, c: { bow: [0.1, 0.1, 0.6, 0.35, 2.8, 0.3, 3.4, 0], tw: [0.1, 0.25, 0.8, 0.35, 2.8, 0.3, 3.4, 0], hy: [0.4, -1.2, 2.8, -1.4, 3.4, 0], nod: [0.3, 0.45, 2.8, 0.4], look: [0.3, -0.3, 2.8, -0.25], shrug: [0.2, 0.6, 2.8, 0.5], wl: [0.03, 1, 2.8, 1, 3.4, 0], gun: [0.03, 1, 2.9, 1, 3.5, 0] },
+      osc: [['bow', 0.8, 2.8, 1.8, 0.05]], n: [[0.08, 'look', 'shake', 0.14], [1.9, 'sling', null, 0.3], [3.3, null]], f: [[0.1, 'wound', 'press', 0.12], [3.3, null]], see: [[0.35, 'wound'], [2.6, null]], face: [[0, 'gasp'], [0.6, 'scared'], [2, 'gritted']] })],
+    thigh: [(q) => ({ T: 3.8, c: { bow: [0.1, 0.2, 0.45, 0.85, 3, 0.82, 3.6, 0], nod: [0.3, 0.4, 3, 0.35], hy: [0.1, -1.4, 0.6, -2.8, 3, -2.8, 3.6, 0], hx: [0.2, -1.6, 3, -1.4, 3.6, 0], hr: [0.2, 0.15, 3, 0.12], wl: [0.03, 1, 3, 1, 3.6, 0], gun: [0.03, 1, 3, 1, 3.7, 0], nfy: [0.1, 0, 0.3, 0.8, 0.6, 0] },
+      osc: [['hx', 0.8, 3, 0.9, 0.5]], n: [[0.07, 'wound', 'press', 0.11], [3.4, null]], f: [[0.09, 'wound', 'press', 0.13], [3.4, null]], see: [[0.3, 'wound'], [3, null]], face: [[0, 'agony'], [0.8, 'gasp'], [1.6, 'scared'], [2.8, 'pain']] })],
+  },
+  // the heart: everything stops; a hand to the breastbone, and they go in on themselves
+  heart: [(q) => ({ T: 3.8, c: { bow: [0.12, -0.08, 0.9, 0.08, 2.2, 0.45, 3.2, 0.6, 3.7, 0.2], nod: [0.12, -0.2, 0.9, 0.05, 2.4, 0.55, 3.4, 0.6], hy: [0.8, -0.4, 1.8, -2, 3, -3.6, 3.7, 0], hx: [1, 0.8, 2, -0.9, 3, 0.5], sd: [1, 0.1, 2, -0.12, 3, 0.1], shrug: [0.1, 0.7, 1.6, 0.5, 2.8, -0.2], wl: [0.03, 1, 3.4, 1, 3.7, 0], gun: [0.03, 1, 3.4, 1, 3.7, 0] },
+    n: [[0.12, 'heart', 'press', 0.2], [3.5, null]], f: [[0.3, LIMP, null, 0.3], [1.1, 'chestmid', 'press', 0.35], [3.4, null]], face: [[0, 'gasp'], [1.4, 'dazed'], [2.6, 'rolled', 0.8]] })],
+  // the jaw: held in both hands; it won't close
+  jaw: [(q) => ({ T: 3.6, c: { bow: [0.08, -0.2, 0.5, 0.35, 2.8, 0.38, 3.4, 0], nod: [0.08, -0.45, 0.5, 0.3, 2.8, 0.35, 3.4, 0], look: [0.08, 0.5, 0.7, -0.1, 2.8, -0.1], cock: [0.1, -0.3, 0.7, 0.2, 2.8, 0.16], hz: [0.1, 1.4, 1, 0.5], hy: [0.4, -1.2, 2.8, -1.2, 3.4, 0], wl: [0.03, 1, 3, 1, 3.5, 0], gun: [0.04, 1, 3, 1, 3.5, 0] },
+    osc: [['sd', 0.9, 2.9, 1.1, 0.06]], n: [[0.09, 'jaw', 'press', 0.13], [3.2, null]], f: [[0.2, 'jaw', null, 0.2], [1.7, 'mouth', null, 0.22], [2.2, 'look', null, 0.2], [2.9, null]], see: [[2.2, 'hand'], [2.8, null]], face: [[0, 'agony'], [1, 'winded'], [2.2, 'crying', 0.8]] })],
+  // the lungs: short of breath at once; a hand on the hole, a fit of coughing
+  lungs: [
+    (q) => ({ T: 3.8, c: { bow: [0.1, 0.1, 0.8, 0.35, 1.7, 0.6, 2.9, 0.5, 3.6, 0], nod: [0.5, 0.1, 1.6, 0.35, 2.8, 0.2], hy: [0.8, -1.2, 1.8, -2.2, 3, -2, 3.6, 0], sd: [0.6, 0.16, 2.8, 0.12], shrug: [0.2, 0.7, 3, 0.7, 3.6, 0], wl: [0.03, 1, 3.1, 1, 3.6, 0], gun: [0.03, 1, 3, 1, 3.7, 0] },
+      osc: [['shrug', 0.4, 3.2, 2.1, 0.4], ['bow', 1.5, 2.5, 3.1, 0.14]], n: [[0.08, 'wound', 'press', 0.12], [3.4, null]], f: [[0.35, 'chestmid', 'press', 0.25], [1.35, 'mouth', null, 0.18], [2.5, 'look', null, 0.22], [3.2, null]], see: [[2.5, 'hand'], [3.1, null]], face: [[0, 'gasp'], [1.3, 'winded'], [2.6, 'scared']] }),
+    (q) => ({ T: 3.4, c: { bow: [0.1, -0.05, 0.8, 0.5, 2.6, 0.62, 3.2, 0], nod: [0.6, -0.1, 1.6, -0.25, 2.6, 0.1], hy: [0.7, -2, 2.6, -2.4, 3.2, 0], shrug: [0.2, 0.9, 2.7, 0.8, 3.2, 0], wl: [0.03, 1, 2.8, 1, 3.3, 0], gun: [0.03, 1, 2.7, 1, 3.3, 0] },
+      osc: [['shrug', 0.5, 2.9, 2.3, 0.45], ['nod', 0.5, 2.9, 2.3, 0.1]], n: [[0.08, 'wound', 'press', 0.12], [3, null]], f: [[0.4, 'knee', null, 0.35], [3, null]], face: [[0, 'gasp'], [0.8, 'winded'], [2.4, 'pain']] }),
+  ],
+  // the nose: a hand cupped under it, the head put back, then the hand looked at
+  nosebleed: [
+    (q) => ({ T: 3.4, c: { bow: [0.08, -0.22, 0.6, 0.22, 1.4, 0.26, 2.8, 0.1, 3.2, 0], nod: [0.08, -0.5, 0.6, 0.3, 1.4, 0.4, 2.7, 0.2, 3.2, 0], hz: [0.1, 1.8, 0.8, 0.6], wl: [0.03, 1, 2.7, 1, 3.2, 0], gun: [0.04, 1, 1.4, 0.9, 2.6, 0], hy: [0.4, -0.8, 2.6, -0.4] },
+      n: [[0.1, 'nose', 'press', 0.13], [1.5, 'look', null, 0.24], [2.3, 'nose', 'wipe', 0.2], [3.1, null]], f: [[0.16, 'face', null, 0.17], [0.9, null]], see: [[1.55, 'hand'], [2.25, null]], face: [[0, 'agony'], [0.7, 'wince'], [1.6, q.g > 0.5 ? 'gritted' : 'gasp'], [2.4, q.g > 0.5 ? 'angry' : 'pain']] }),
+    (q) => ({ T: 3, c: { bow: [0.08, -0.25, 0.7, -0.06, 2.4, -0.05, 2.9, 0], nod: [0.08, -0.55, 0.8, -0.5, 2.2, -0.45, 2.8, 0], hz: [0.1, 2, 0.9, 1, 2.6, 0], wl: [0.03, 1, 2.3, 1, 2.8, 0], gun: [0.04, 1, 1.6, 0.9, 2.6, 0] },
+      n: [[0.1, 'nose', 'press', 0.13], [2.5, null]], f: [[0.14, 'out', 'wave', 0.15], [0.9, null]], face: [[0, 'agony'], [0.8, 'dazed', 0.7], [1.7, 'wince']] }),
+  ],
+  // the soft parts: folded right up round it
+  belly: [(q) => ({ T: 3.8, c: { bow: [0.1, 0.15, 0.6, 0.8, 3, 0.85, 3.6, 0], nod: [0.4, 0.4, 3, 0.4], hy: [0.5, -2, 1.6, -3.4, 3, -3.4, 3.6, 0], hz: [0.1, 1.6, 1, 0.8, 3, 0.4], ht: [0.2, 0.14, 3, 0.1], kf: [1, 0, 1.6, 1, 2.8, 1, 3.4, 0], wl: [0.03, 1, 3, 1, 3.6, 0], gun: [0.03, 1, 3, 1, 3.7, 0] },
+    osc: [['bow', 1.7, 3, 1.3, 0.06]], n: [[0.09, 'wound', 'press', 0.13], [3.4, null]], f: [[0.12, 'belly', 'press', 0.15], [3.4, null]], face: [[0, 'gasp'], [0.5, 'agony'], [2.4, 'winded']] })],
+};
+const ORGANS = { 'organ:eyes': 'eyes', choke: 'choke', 'organ:trachea': 'choke', artery: 'artery', 'organ:heart': 'heart', 'organ:vessels': 'heart', 'fracture:jaw': 'jaw', 'organ:lungs': 'lungs', nosebleed: 'nosebleed',
+  'organ:liver': 'belly', 'organ:spleen': 'belly', 'organ:stomach': 'belly', 'organ:intestines': 'belly', 'organ:kidneys': 'belly', 'organ:bladder': 'belly' };
+function sign(ev, zone) {
+  if (!ev || !ev.length) return null;
+  for (const e in ORGANS) if (ev.includes(e)) {
+    const k = ORGANS[e], S = SIGN[k];
+    if (k === 'nosebleed' && zone !== 'face' && zone !== 'headside') continue;
+    return [k, Array.isArray(S) ? S : S[zone === 'throat' || zone === 'neck' ? 'throat' : zone === 'arm' || zone === 'forearm' || zone === 'hand' ? 'arm' : 'thigh']];
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------------------------------------- finding one
 // what a place does when a kind of harm has no move of its own for it: a nearer place, then a kindred kind
 const NEARBY = { throat: ['neck'], neck: ['throat', 'headside'], headside: ['face'], face: ['headside'], headback: ['headside', 'face'], ribs: ['belly', 'chest'], belly: ['chest'], groin: ['belly'], hip: ['thigh', 'ribs', 'belly'],
@@ -570,7 +633,10 @@ export function moveFor(q) {
   let cls = q.cls;
   if (q.rapid && (cls === 'low' || cls === 'high') && !LIMB.has(zone) && !zone.startsWith('head') && zone !== 'face') cls = 'burst';
   else if (q.s < 0.17 && cls !== 'shock' && cls !== 'whip' && cls !== 'neural') cls = 'light';
-  const L = find(cls, zone);
+  // (a current, the cold, the nerves have no way in there: only what goes in does, and what breaks)
+  const sg = /shock|neural|cold|acid|burn$|whip/.test(cls) ? null : sign(q.ev, zone);
+  if (sg) cls = 'sign';
+  const L = sg ? sg[1] : find(cls, zone);
   // (only a blow that is hard for them puts them on their knees)
   const soft = q.s * (1 - 0.45 * q.g) < 0.42;
   let k = q.pick !== undefined ? q.pick % L.length : Math.min(L.length - 1, Math.floor(q.rnd() * L.length)), P = L[k](q);
@@ -580,7 +646,7 @@ export function moveFor(q) {
     for (const tr of [P.n, P.f]) for (const e of tr || []) if (e[1] === 'floor') e[1] = 'knee';
     P.c.hy = [0.2 * P.T, -1.6, 0.6 * P.T, -1.4, 0.9 * P.T, 0];
   }
-  P.id = cls + '.' + zone + '.' + k;
+  P.id = (sg ? 'sign.' + sg[0] : cls) + '.' + zone + '.' + k;
   // how hard, how well borne: a hard blow is written; a lighter one is less of it and sooner over
   const bear = 1 - 0.38 * q.g;
   const a = (P.amp ?? (0.55 + 0.55 * clamp(q.s))) * bear;
@@ -608,5 +674,6 @@ function stretch(P, k) {
 export function allMoves() {
   const out = [];
   for (const cls of Object.keys(M)) for (const zone of Object.keys(M[cls])) M[cls][zone].forEach((fn, k) => out.push([cls, zone, k]));
+  for (const k of Object.keys(SIGN)) for (const [zone, L] of Array.isArray(SIGN[k]) ? [['', SIGN[k]]] : Object.entries(SIGN[k])) L.forEach((fn, i) => out.push(['sign.' + k, zone, i]));
   return out;
 }

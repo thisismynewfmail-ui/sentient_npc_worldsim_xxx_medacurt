@@ -1111,7 +1111,9 @@ class AtGunpoint(A.Action):
             if fast and self.mover is not None:
                 self.mover.speed = npc.walk_speed() * 2.3
             npc.look = ("ent", g.h.id) if m != "run" and int(self.mt * 0.7) % 3 == 0 else None
-            if r in ("arrived", "stuck"):
+            if m == "run":
+                r = _chase().flight(self, npc, ctx, dt, r, g.h.id, now)       # (on, if whoever it is comes after them)
+            if r in ("arrived", "stuck", "away"):
                 if r == "stuck":
                     npc.d["flee_fail"] = now
                 if m == "leave" or (npc.age < 13 and g.kin is not None):
@@ -1930,6 +1932,12 @@ def wants(mgr, n, now):
         br.switch(_after().Aid(target=x[0], role=x[1]), mgr)
     elif what == "halt":
         _after().halt(mgr, n, x, now)
+    elif what == "rest":                               # (it is over, one way or the other: ai/chase.py)
+        br.switch(_chase().Breather(who=x[0], fled=x[1], puffed=x[2]), mgr)
+    elif what == "run":
+        br.switch(A.Flee(threat=x), mgr)
+    elif what == "enough":
+        br.switch(_chase().GiveGround(who=x, gave=True), mgr)
     elif what == "back":
         n.combat = None                                # (their own put away again, and out of there)
         if g is not None:
@@ -2002,6 +2010,11 @@ def _melee():
 def _after():
     from . import aftermath                            # (and that)
     return aftermath
+
+
+def _chase():
+    from . import chase
+    return chase
 
 
 def covering(n, mgr, act, tp, dt, now):

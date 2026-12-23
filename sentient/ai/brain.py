@@ -32,6 +32,8 @@ from . import handling as HD              # ... their own to look over, to clean
 from . import spoils as SP                # ... and one that lies by somebody dead
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from . import law as LAW                  # ... and what a guard does about somebody who has done something
+from . import chase as CH                 # ... and somebody who comes for them, or runs after them
+from . import traces as TRC               # ... and blood on the ground, with nobody by it
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
@@ -175,6 +177,7 @@ class Brain:
                 where = ctx.known_pos(n, near_beast[0], 60.0)     # cried out about, or the bell: the guards turn out
                 if where:
                     add(1.45, A.Investigate, "%s - where?" % ctx.name_of(near_beast[0]).capitalize(), pos=where)
+        CH.candidates(ctx, n, add, fear)                       # (somebody is after them this moment: nothing else comes before that)
         # someone in the streets with a weapon out (the arsenal): a guard on duty covers them - their own weapon drawn and on
         # them, an order to put it away - and lowers it once it is (ai/actions.py Brandish)
         if n.profession in ("guard", "soldier") and n.age >= 18 and not n.sleeping and b.health() > 0.5 and not scared \
@@ -274,6 +277,7 @@ class Brain:
                                 want="weapon")
                 if hasattr(ctx, "hd_pause"):
                     HD.candidates(ctx, n, add, sch, fear)
+                    TRC.candidates(ctx, n, add, sch, fear)
             except Exception as e:
                 n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
         # somebody here has been hurt (ai/aftermath.py): those who would, go to them

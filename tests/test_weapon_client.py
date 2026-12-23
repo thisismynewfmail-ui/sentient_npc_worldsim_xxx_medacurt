@@ -30,6 +30,13 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
   beasts    every kind of animal struck by every kind of harm, from every side: it moves, in a way of its own, keeps out of the
             floor, and stands as it stood; knocked over or killed it lies on its side, shot in flight it comes down; a lame leg is
             carried, marks sit on its hide, the part under the crosshair is the part that is struck
+  wounds    what a wound goes on doing: every kind of mark on a face, fresh, going, dressed, a scar - it shows, it takes no eye with it that
+            it did not hit, and it goes; an eye swollen shut, a jaw that hangs, blood from the nose; the place aimed at is the place the
+            mark is painted; what was hit inside them - the eyes, the throat, a lung, the heart, an artery - is answered as that; a fit
+            of coughing, an artery that spurts until it is bound, a wound that drips
+  stains    blood on the ground: the same numbers give the same stain, as big as there is of it, in rectangles that cover its texels and
+            nothing else; it lies on whatever is there - a step up or down, a carpet, a table, a wall with a hole in it - and in
+            nothing; the page keeps it, washes it, lets go of it, and lays it anew when a block goes from under it
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -96,6 +103,10 @@ import fs from 'node:fs';
 for (const k of ['createRadialGradient', 'createLinearGradient', 'createPattern']) Ctx2D.prototype[k] = () => ({ addColorStop() {} });
 for (const k of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'rotate', 'scale', 'setTransform', 'clearRect', 'strokeRect', 'fillText', 'quadraticCurveTo', 'bezierCurveTo']) Ctx2D.prototype[k] ??= () => {};
 globalThis.Image = class { constructor() { this.width = this.height = 16; } set src(x) { this._s = x; } get src() { return this._s; } };
+// (the skin and the face are painted, read back and painted over again: these canvases keep what is put in them)
+Ctx2D.prototype._d = function () { const c = this.c, n = c.width * c.height * 4; if (!c._px || c._px.length !== n) c._px = new Uint8ClampedArray(n); return c._px; };
+Ctx2D.prototype.getImageData = function (x, y, w, h) { const D = this._d(), W = this.c.width, H = this.c.height, o = new Uint8ClampedArray(w * h * 4); for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const X = x + q, Y = y + r; if (X >= 0 && Y >= 0 && X < W && Y < H) for (let k = 0; k < 4; k++) o[(r * w + q) * 4 + k] = D[(Y * W + X) * 4 + k]; } return { data: o, width: w, height: h }; };
+Ctx2D.prototype.putImageData = function (img, x = 0, y = 0) { const D = this._d(), W = this.c.width, H = this.c.height; if (!x && !y && img.width === W && img.height === H) { D.set(img.data); return; } for (let r = 0; r < img.height; r++) for (let q = 0; q < img.width; q++) { const X = x + q, Y = y + r; if (X >= 0 && Y >= 0 && X < W && Y < H) for (let k = 0; k < 4; k++) D[(Y * W + X) * 4 + k] = img.data[(r * img.width + q) * 4 + k]; } };
 const THREE = await import('three');
 const P = await import('./person.mjs'), NW = await import('./weapons/npcweapon.mjs'), ST = await import('./weapons/strikes.mjs');
 const HO = await import('./weapons/holds.mjs'), HA = await import('./weapons/handling.mjs'), RL = await import('./weapons/reload.mjs');
@@ -127,18 +138,27 @@ const PL = new Set([...rs.slice(rs.indexOf('const PLACES = {'), rs.indexOf('// w
 const EX = new Set([...fc.slice(fc.indexOf('EXPR = {'), fc.indexOf('export class FaceRig')).matchAll(/^\s+(\w+): \[/gm)].map((m) => m[1]));
 const ACT = new Set(['rub', 'press', 'beat', 'pat', 'wipe', 'claw', 'shake', 'flex', 'wave', 'x', null, undefined]);
 let n = 0; const bad = [], say = (...a) => { if (bad.length < 12) bad.push(a.map(String).join(' ')); }, seen = new Set(), same = {};
-for (const dt of DTS) for (const part of PARTS) for (let f = 0; f < 4; f++) for (const s of [0.1, 0.35, 0.6, 1]) for (const g of [0, 0.8]) for (let pick = 0; pick < 3; pick++) {
-  const Q = MV.moveFor({ cls: MV.classOf(dt), dt, part, f, u: 0.5, v: 0.5, side: 'R', n: 1, s, g, pr: 0, pf: -1, rapid: false, rnd: Math.random, k: 1, ev: [], pick }); n++;
-  if (!Q) { say('no move', dt, part, f); continue; }
+const sieve = (dt, part, f, s, g, pick, ev) => {
+  const Q = MV.moveFor({ cls: MV.classOf(dt), dt, part, f, u: 0.5, v: 0.5, side: 'R', n: 1, s, g, pr: 0, pf: -1, rapid: false, rnd: Math.random, k: 1, ev, pick }); n++;
+  if (!Q) { say('no move', dt, part, f, ev); return null; }
   seen.add(String(Q.id));
-  if (part === 'r_forearm' && f === 3 && s === 0.6 && !g && !pick) same[dt] = JSON.stringify([Q.T.toFixed(2), Object.keys(Q.c).sort(), (Q.n || []).map((e) => e[1]), (Q.f || []).map((e) => e[1])]);
+  if (!ev.length && part === 'r_forearm' && f === 3 && s === 0.6 && !g && !pick) same[dt] = JSON.stringify([Q.T.toFixed(2), Object.keys(Q.c).sort(), (Q.n || []).map((e) => e[1]), (Q.f || []).map((e) => e[1])]);
   if (!(Q.T > 0.4 && Q.T < 6)) say('T', Q.id, Q.T);
   for (const c in Q.c) { if (!CH.has(c)) say('channel', Q.id, c); const a = Q.c[c]; if (a.length % 2) say('odd', Q.id, c);
     for (let i = 0; i < a.length; i += 2) { if (!Number.isFinite(a[i]) || !Number.isFinite(a[i + 1])) say('nan', Q.id, c); if (i && a[i] < a[i - 2] - 1e-9) say('order', Q.id, c); if (a[i] > Q.T + 1e-6) say('late', Q.id, c); } }
   for (const o of Q.osc || []) { if (!CH.has(o[0]) && o[0] !== 'hop' && o[0] !== 'jig') say('osc', Q.id, o[0]); if (o[2] <= o[1]) say('osc t', Q.id, o); }
   for (const [nm, tr] of [['n', Q.n], ['f', Q.f]]) { let t = -1; for (const e of tr || []) { if (e[0] < t) say('hand order', Q.id, nm); t = e[0]; if (typeof e[1] === 'string' && !PL.has(e[1])) say('place', Q.id, e[1]); if (Array.isArray(e[1]) && e[1].length !== 4) say('arm', Q.id); if (!ACT.has(e[2])) say('act', Q.id, e[2]); } }
   let t = -1; for (const e of Q.face || []) { if (e[0] < t) say('face order', Q.id); t = e[0]; if (!EX.has(e[1])) say('face', Q.id, e[1]); }
+  return Q;
+};
+for (const dt of DTS) for (const part of PARTS) for (let f = 0; f < 4; f++) for (const s of [0.1, 0.35, 0.6, 1]) for (const g of [0, 0.8]) for (let pick = 0; pick < 3; pick++) sieve(dt, part, f, s, g, pick, []);
+// what the blow has done inside them: answered as that, whatever did it (a current, fire, cold and a lash keep their own answer)
+const signs = {}, plain = [];
+for (const [ev, part] of IN.inside) for (const dt of ['fist', 'blunt', 'cut', 'chop', 'pierce', 'firearm', 'bullet_lo', 'bullet_hi', 'pellet', 'kinetic', 'bite', 'shock', 'whip', 'burn', 'cryo', 'neural']) for (let f = 0; f < 4; f++) for (const s of [0.2, 0.9]) for (const g of [0, 0.8]) for (let pick = 0; pick < 2; pick++) {
+  const Q = sieve(dt, part, f, s, g, pick, ['cry', ev]); if (!Q) continue; const own = String(Q.id).startsWith('sign.'), elem = /shock|whip|burn|cryo|neural/.test(dt);
+  if (own) (signs[ev] = signs[ev] || {})[Q.id] = 1; if (own === elem && !(ev === 'nosebleed' && f === 1)) { if (plain.length < 8) plain.push(`${ev} ${part} ${dt} ${f}: ${Q.id}`); }
 }
+Object.assign(out, { signs: Object.fromEntries(Object.entries(signs).map(([k, v]) => [k, Object.keys(v)])), plain, written: MV.allMoves().filter((m) => String(m[0]).startsWith('sign.')).length });
 Object.assign(out, { n, bad, distinct: seen.size, all: MV.allMoves().length, arm: new Set(Object.values(same)).size, of: Object.keys(same).length, places: PL.size, faces: EX.size });
 """
 
@@ -462,12 +482,126 @@ for (const dt of DTS) for (const part of ['head', 'chest', 'l_thigh']) { say({ t
 for (const mat of ['wood', 'stone', 'metal', 'glass', 'dirt', 'leaves', 'cloth', 'nothing']) { for (const [a, nm] of [['sword', null], ['shockstick', null], [null, 'pound'], [null, 'kick'], ['rifle', 'butt']]) say({ kind: 'bash', by: 'a', p: [0, 1.2, -1], s: 0.2, mat, w: null, a, nm, dt: a === 'shockstick' ? 'shock' : 'blunt', l: 1 }); step(0.3); }
 for (const k of ['stone', 'clod', 'ice', 'brick', 'bottle', 'egg', 'fruit', 'whatever']) for (const hit of [true, false]) for (const tid of ['b', 'player']) { say({ kind: 'scoop', by: 'a', k, s: 0.1, l: hit ? 1 : 0 }); step(0.15); say({ kind: 'thrown', by: 'a', tid, k, s: 0.1, fl: 0.3, hit, part: 'chest', to: [2, 1, 0], l: hit ? 1 : 0 }); step(0.5); }
 say({ kind: 'scoop', by: 'a', k: 'stone', s: 0.1, l: 0 }); step(0.2);
-say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
+say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'cough', id: 'b', k: 0.8, b: 1 }); say({ kind: 'cough', id: 'player', k: 0.4 }); say({ kind: 'cough', id: 'zzz' }); say({ kind: 'scrub', id: 'a', p: [0.4, 0, 0.2], s: 1, c: 0, k: 0.6 }); say({ kind: 'scrub', id: 'zzz', p: [90, 0, 0], s: 3, c: 2 }); say({ kind: 'scrub' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
 E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'kicked', 'purse', 'melee', 'npc_wind', 'vomit', 'shot', 'bash', 'scoop', 'thrown']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
 const busy = ars.fx.length; await new Promise((r) => setTimeout(r, 600)); step(8);
 Object.assign(out, { errs, panes, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
 """
 
+
+# ------------------------------------------------------------------------------------------------ what is left on the ground
+SECTIONS["stains"] = STAGE + r"""
+const ST = await import('./weapons/stains.mjs'), SH = await import('./shapes.mjs'), B = Object.fromEntries(IN.blocks.map((b, i) => [b.name, i])), R = out, { DROPS, POOL, SPRAY, WALL, FOOT, SMEAR, N } = ST; SH.setup(IN.blocks);
+const by = (sh) => IN.blocks.findIndex((b) => b.shape === sh), slab = by('slab'), stairs = by('stairs'), carpet = by('carpet'), layer = by('layer'), fence = by('fence'), table = by('table'), water = by('liquid'), stone = B.stone;
+const row = (id, k, r, ml, a = 1.1, x = 0.4, z = 0.6) => ({ id, k, x, y: 0, z, u: k === WALL && a < 2 ? z : x, v: k === WALL ? 1.4 : z, r, a: k === WALL ? 3 : a, ml });
+const some = [[POOL, 0.05, 8], [POOL, 0.12, 60], [POOL, 0.3, 450], [POOL, 0.8, 3200], [POOL, 1.2, 4500], [DROPS, 0.4, 1], [DROPS, 1.15, 6], [DROPS, 2.3, 30], [SPRAY, 0.5, 4], [SPRAY, 1.6, 20], [SPRAY, 2.4, 36], [WALL, 0.18, 8], [WALL, 0.55, 44], [FOOT, 1, 0.2], [FOOT, 0.3, 0.2], [SMEAR, 1.15, 14], [SMEAR, 0.4, 2]];
+const flat = (x, y) => (y < 0 ? stone : 0), W = (get) => ({ get, getMeta: (x, y, z) => (get.meta ? get.meta(x, y, z) : 0), lightAt: () => [15, 0] });
+R.n = 0; R.size = {};
+for (let id = 1; id <= 40; id++) for (const [k, r, ml] of some) {
+  const s = row(id, k, r, ml, id * 0.7), at = `${k} r ${r} #${id}`, c = ST.splat(s), again = JSON.stringify(ST.splat(s)) === JSON.stringify(c), other = JSON.stringify(ST.splat({ ...s, id: id + 1000 })) === JSON.stringify(c); R.n++;
+  if (!again) worst(R, 'changes', 1, at); if (other && c.length > 12 && k !== FOOT) worst(R, 'twins', 1, at); if (!c.length) worst(R, 'nothing', 1, at);
+  if (new Set(c.map((q) => q[0] + ',' + q[1])).size !== c.length) worst(R, 'twice', 1, at);
+  if (k === POOL && r > 0.1) { const thick = c.filter((q) => Math.hypot((q[0] + 0.5) / N - s.u, (q[1] + 0.5) / N - s.v) < r * 1.6).length / N / N / (Math.PI * r * r); worst(R, 'more', thick, at); worst(R, 'less', 1 / thick, at); }
+  for (const q of c) { if (!(q[2] > 0.3 && q[2] <= 1)) worst(R, 'tone', q[2], at); worst(R, 'late', q[3], at); worst(R, 'far', Math.hypot((q[0] + 0.5) / N - s.u, (q[1] + 0.5) / N - s.v) - (k === FOOT ? 0.2 : k === POOL ? r * 1.9 + 0.1 : k === WALL ? r * 3.4 + 0.2 : r + 0.55), at); }
+  // rectangles: every texel once, and none that is not in it
+  const L = ST.rects(c.map((q) => [...q, 0])), seen = new Map(); for (const q of L) for (let x = q[0]; x < q[2]; x++) for (let y = q[1]; y < q[3]; y++) { const h = x + ',' + y; if (seen.has(h)) worst(R, 'doubled', 1, at); seen.set(h, q[4]); }
+  if (seen.size !== c.length || c.some((q) => seen.get(q[0] + ',' + q[1]) !== q[2])) worst(R, 'covers', Math.abs(seen.size - c.length) + 1, at); if (c.length > 60) worst(R, 'pieces', L.length / c.length, at);
+}
+// ---- on what is really there: under every texel of it is something, and over it nothing
+const inside = (w, x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), id = w.get(i, j, k); return id > 0 && (SH.visualBoxes(id, w.getMeta(i, j, k), (a, b) => Math.max(0, w.get(i + a, j, k + b))) || []).some((b) => x - i > b[0] && x - i < b[3] && y - j > b[1] && y - j < b[4] && z - k > b[2] && z - k < b[5]); };
+const G = { flat, slab: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? slab : 0), stairs: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? stairs : 0), carpet: (x, y) => (y < 0 ? stone : y === 0 && x >= 1 ? carpet : 0), snow: (x, y) => (y < 0 ? stone : y === 0 ? layer : 0),
+  fence: (x, y) => (y < 0 ? stone : y === 0 && x === 1 ? fence : 0), table: (x, y, z) => (y < 0 ? stone : y === 0 && x === 1 && z === 0 ? table : 0), down: (x, y) => (y < (x >= 1 ? -1 : 0) ? stone : 0), pit: (x, y) => (y < (x >= 1 ? -4 : 0) ? stone : 0), pond: (x, y) => (y < 0 ? (x >= 1 ? water : stone) : 0), block: (x, y) => (y < (x >= 1 ? 1 : 0) ? stone : 0) };
+R.on = {};
+for (const [name, get] of Object.entries(G)) for (const [k, r, ml] of some) for (let id = 1; id <= 8; id++) {
+  if (k === WALL) continue; const w = W(get); if (name === 'stairs') get.meta = () => id % 4; const s = row(id * 7, k, r, ml, -Math.PI / 2 + (id - 4) * 0.2, 0.55, 0.45), at = `${name} ${k} r ${r} #${id * 7}`, L = ST.lay(s, w), O = (R.on[name] = R.on[name] || {}); if (L.holes) worst(R, 'gaps', 1, at);
+  if (name === 'snow') s.y = 1 / 16;
+  for (const q of L.list) for (const [gx, gy] of [[q[0] + 0.5, q[1] + 0.5], [q[2] - 0.5, q[3] - 0.5], [((q[0] + q[2]) >> 1) + 0.5, ((q[1] + q[3]) >> 1) + 0.5]]) { const x = gx / N, z = gy / N; if (!inside(w, x, q[6] - 0.004, z)) worst(R, 'floats', 1, at + ' at ' + [x, q[6], z].map((c) => c.toFixed(2))); if (inside(w, x, q[6] + 0.004, z)) worst(R, 'under', 1, at + ' at ' + [x, q[6], z].map((c) => c.toFixed(2))); if (x > 1) { const h = q[6].toFixed(2); (O[k] = O[k] || {})[h] = (O[k][h] || 0) + 1; } }
+}
+// ---- a wall, with a gap in it and a block that stands before it; and one that is not there yet
+{
+  const get = (x, y, z) => (y < 0 ? stone : z === 3 && y < 3 && !(x === 1 && y === 1) ? stone : z === 2 && x === -1 && y === 0 ? stone : 0), s = { ...row(5, WALL, 0.56, 44), x: 0.5, y: 1.5, z: 3, u: 0.5, v: 1.5, a: 3 }, L = ST.lay(s, W(get)); let bad = 0, n = 0;
+  for (const q of L.list) for (let x = q[0]; x < q[2]; x++) for (let y = q[1]; y < q[3]; y++) { const i = Math.floor((x + 0.5) / N), j = Math.floor((y + 0.5) / N); n++; if (i === 1 && j === 1 || i === -1 && j === 0 || j < 0 || j > 2) bad++; }
+  R.wall = [L.side, n, bad, L.list[0][6]]; const M = ST.lay(row(9, SPRAY, 2.4, 36, -Math.PI / 2), W((x, y) => (x >= 1 ? -1 : flat(x, y)))); R.unloaded = [M.holes, M.list.length > 0];
+}
+// ---- the page's own: told of it, washing, letting go, a block from under it, no blood wanted
+const shared = new Proxy({}, { get: (t, k) => (t[k] = t[k] || { value: /Color|Dir/.test(String(k)) ? new THREE.Vector3(0, 1, 0) : 0.5 }) }), listeners = []; let hole = false, far = 16, gotAt = 0;
+const w = game.world = { get: (x, y, z) => (x >= far ? -1 : hole && x === 2 && z === 2 && y === -1 ? 0 : flat(x, y)), getMeta: () => 0, lightAt: () => [15, 3], raycast: () => null, listeners, materials: { shared } };
+game.env = { clock: { t: 500, scale: 1 }, get clockAt() { return gotAt; } }; gotAt = performance.now(); const S = ars.stains, meshes = () => S.group.children.length, tex = () => { let n = 0; for (const c of S.cells.values()) if (c.mesh) n += c.mesh.geometry.instanceCount; return n; }, laid = () => { let n = 0; for (const s of S.items.values()) n += s.laid ? s.laid.list.length : 0; return n; }, tell = (m) => { try { S.on({ t: 'stains', now: 500, ...m }); } catch (e) { errs.push(String(e.stack || e).slice(0, 260)); } };
+const q = (id, k, x, z, r, ml, wash = 0, a = 1) => [id, k, x, 0, z, r, k === WALL ? 3 : a, 499, 0, 'n1', wash, ml]; tell({ all: [] }); step(0.2); const none = meshes();
+tell({ add: [q(1, POOL, 2.5, 2.5, 0.2, 200), q(2, SPRAY, 4, 4, 1.4, 14), q(3, DROPS, 9, 3, 1.1, 5), q(4, POOL, -3, 2, 0.1, 40), q(5, SPRAY, 15.4, 3, 2.2, 20, 0, -Math.PI / 2)] }); step(0.6);
+R.page = { none, meshes: meshes(), cells: S.cells.size, same: tex() === laid() && tex() > 30, now: +S.mat.u.uNow.value.toFixed(1) }; const L1 = S.items.get(1).laid, T1 = tex();
+tell({ add: [q(1, POOL, 2.5, 2.5, 0.2, 200, 0.4)] }); step(0.4); R.page.washed = S.items.get(1).laid === L1 && S.items.get(1).w === 0.4 && tex() === T1; tell({ add: [q(1, POOL, 2.5, 2.5, 0.3, 450, 0)] }); step(0.4); R.page.grows = S.items.get(1).laid.list.length !== L1.list.length || S.items.get(1).laid !== L1;
+const H1 = S.items.get(5).holes; far = 99; step(4.5); R.page.loads = [H1, S.items.get(5).holes]; hole = true; for (const f of listeners) f(2, -1, 2, 0, 0, stone); step(0.4); const g1 = S.items.get(1).laid.list; R.page.dug = g1.every((c) => c[0] / N >= 3 || c[2] / N <= 2 || c[1] / N >= 3 || c[3] / N <= 2);
+game.settings.gameplay.gore = false; step(0.2); R.page.off = S.group.visible; game.settings.gameplay.gore = true; step(0.2); R.page.back = S.group.visible; const s0 = sounds, f0 = ars.fx.length; say({ kind: 'scrub', id: 'a', p: [0.4, 0, 0.2], s: 1, c: 0, k: 1 }); R.page.scrub = [ars.fx.length - f0, sounds - s0]; step(1.5); R.page.settles = ars.fx.length;
+tell({ del: [1, 2, 3, 99] }); step(0.4); R.page.left = [S.size, meshes()]; tell({ all: [q(7, POOL, 0, 0, 0.2, 100)] }); step(0.4); R.page.anew = [S.size, meshes(), S.items.get(7).on < -1e5]; tell({ del: [7] }); step(0.4); R.page.gone = [S.size, S.cells.size, meshes()]; S.dispose(); R.page.listens = listeners.length; R.errs = errs; R.life = ST.LIFE;
+"""
+
+
+# ------------------------------------------------------------------------------------------------ what a wound goes on doing
+SECTIONS["wounds"] = STAGE + r"""
+const KIN = ['bruise', 'welt', 'cut', 'stab', 'gsw', 'exit', 'pellet', 'burn', 'shock', 'flare', 'frost', 'chem', 'bite', 'scar_line', 'scar_dot', 'scar_round', 'scar_burn'], NUM = (k) => (k.startsWith('scar') ? 100 + ['scar_line', 'scar_dot', 'scar_round', 'scar_burn'].indexOf(k) : KIN.indexOf(k));
+const ST = { shape: 'open', gx: 0, gy: 0, lid: 0, brow: [0, 0], mouth: 'neutral', blush: 0, tears: false }, look = (m, st = {}) => { m.face.draw({ ...ST, ...st }); return Array.from(m.face.img.data); };
+const other = (a, b, ok = () => true, least = 18) => { let n = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (ok(x, y) && Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > least) n++; } return n; };
+// ---- the face: every kind of mark, wherever it is, fresh or going: there to be seen, gone when it has healed, and no eye lost to a wound beside it
+{
+  const R = out.face = { n: 0, least: [99, ''] }, SPOT = { brow: [0.5, 0.37], eyeR: null, eyeL: null, nose: [0.5, 0.68], lip: [0.5, 0.88], cheek: [0.8, 0.82], chin: [0.42, 0.98] };
+  IN.apps.forEach((app, b) => {
+    const m = body(app), F = m.face, W = F.eyeW, xL = 8 - F.gapH - W, xR = 8 + F.gapH, eyes = (x, y) => y >= F.top && y < F.top + F.eyeH && ((x >= xL && x < xL + W) || (x >= xR && x < xR + W)), clean = look(m);
+    SPOT.eyeR = [(xL + W / 2 - 0.5) / 15, (F.top + F.eyeH / 2) / 15]; SPOT.eyeL = [(xR + W / 2 - 0.5) / 15, (F.top + F.eyeH / 2) / 15];
+    for (const [sp, uv] of Object.entries(SPOT)) for (const k of KIN) for (const [stage, bleeding, dressed] of [[0, 1, 0], [0, 0, 0], [0.5, 0, 0], [0.4, 0, 1]]) {
+      m.setMarks([[0, NUM(k), 0.7, 0, uv[0], uv[1], 0.4, stage, bleeding, dressed]], R.n + 1); const p = look(m), d = other(p, clean), at = `${k} ${sp} body${b} ${stage}${bleeding ? ' bleeding' : ''}${dressed ? ' dressed' : ''}`; R.n++;
+      if (!k.startsWith('scar') && d < R.least[0]) R.least = [d, at]; const I = (Math.round(uv[1] * 15) * 16 + Math.round(uv[0] * 15)) * 4, bare = [0, 1, 2].every((i) => m.skin.brow[I + i] === F.base[I + i]);      // (not under a beard)
+      if (k.startsWith('scar') && !sp.startsWith('eye') && bare && !other(p, clean, undefined, 5)) worst(R, 'scar', 1, at);
+      if (!sp.startsWith('eye') && !bleeding && (dressed ? sp !== 'brow' : k === 'bruise' || k === 'stab' || k === 'gsw')) worst(R, 'eyes', other(p, clean, eyes), at);
+    }
+    m.setMarks([], 0); worst(R, 'left', other(look(m), clean), `body${b}`);
+    // the eyes swollen shut, the jaw broken, blood out of the nose and the mouth
+    for (const [e, ok] of [['l', (x) => x < 8], ['r', (x) => x > 7]]) { const p = look(m, { shut: e }); worst(R, 'side', other(p, clean, ok), `${e} body${b}`); if (!(R.shut && R.shut[0] <= other(p, clean))) R.shut = [other(p, clean), `${e} body${b}`]; }
+    for (const [nm, st, was] of [['hang', { mouth: 'hang' }, {}], ['gape', { mouth: 'gape' }, { mouth: 'scream' }], ['nose', { wet: 'n' }, {}], ['mouth', { wet: 'm' }, {}]]) { const d = other(look(m, st), look(m, was)); if (!(R[nm] && R[nm][0] <= d)) R[nm] = [d, `body${b}`]; }
+    // (and through the snapshot, as it comes)
+    const s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', bd: { e: 'lr', j: 1, f: 'nm' } }; go(m, s, 0.3); if (!/\\|lr\\|/.test(F.key) || !/hang|gape/.test(F.key) || !/nm/.test(F.key)) worst(R, 'told', 1, `body${b}: ${F.key}`);
+    go(m, { ...s, dead: true, bd: null }, 0.3); if (!/\\|lr\\|/.test(F.key)) worst(R, 'dead', 1, F.key); m.dispose();
+  });
+}
+// ---- a place on the skin is the same place to the eye that aims at it and to the mark that is left there
+{
+  const R = out.place = { n: 0, hid: 0 }, ray = new THREE.Vector3();
+  for (const app of IN.apps) {
+    const m = body(app); go(m, { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x' }, 0.5); m.group.updateMatrixWorld(true);
+    for (const part of ['head', 'neck', 'chest', 'back', 'abdomen', 'pelvis', 'buttocks', 'l_upper_arm', 'r_forearm', 'l_thigh', 'r_shin']) for (const f of part === 'back' || part === 'buttocks' ? [1] : part === 'head' || part === 'neck' ? [0, 1, 2, 3] : /chest|abdomen|pelvis/.test(part) ? [0] : [0, 1]) for (const a of [0.2, 0.5, 0.8]) for (const c of [0.15, 0.5, 0.8]) {
+      if (part === 'neck' && c < 0.6) continue; const p = m.skinPoint({ part, f, u: a, v: c }, new THREE.Vector3(), u).clone(); ray.copy(u).negate(); const q = m.partAt(p.addScaledVector(u, 0.6), ray); R.n++;
+      if (!q || q.part !== part || q.face !== f) { R.hid++; if (part === 'back') worst(R, 'back', 1, `${JSON.stringify(q)} for back ${a} ${c}`); continue; }
+      worst(R, 'off', Math.max(Math.abs(q.u - a), Math.abs(q.v - c)), `${part} ${f} ${a} ${c}: ${q.u} ${q.v}`);
+    }
+    m.dispose();
+  }
+}
+// ---- every sign of a hit inside, on every body: it moves them, the hands are where it hurts, nobody in the ground, and they stand again as they stood
+{
+  const R = out.signs = { n: 0 }, WHERE = { eyes: ['head', 0, 0.5, 0.42], choke: ['neck', 0, 0.5, 0.5], jaw: ['head', 0, 0.5, 0.85], nosebleed: ['head', 0, 0.5, 0.7] };
+  const ROW = [['organ:eyes', 'head', 0], ['choke', 'neck', 0], ['artery', 'neck', 3], ['artery', 'r_upper_arm', 0], ['artery', 'r_thigh', 0], ['organ:heart', 'chest', 0], ['fracture:jaw', 'head', 0], ['organ:lungs', 'chest', 0], ['nosebleed', 'head', 0], ['organ:liver', 'abdomen', 0]];
+  IN.apps.forEach((app, b) => { for (const [ev, part, f] of ROW) for (let pick = 0; pick < 2; pick++) {
+    const m = body(app, 40 + b), s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x' }, at = `${ev} ${part} ${pick} body${b}`; go(m, s, 0.8, 30); m.group.updateMatrixWorld(true); const was = places(m); let most = 0, near = 9, held = 0;
+    m.react('p', part, [0, 1], 0.7, part === 'head' ? 'blunt' : 'pierce', ['cry', ev], { f, g: 0.2, u: 0.5, v: 0.5, pick }); const top = m.rx.progs[m.rx.progs.length - 1], id = top && top.P && top.P.id, key = String(id).split('.')[1]; if (!String(id).startsWith('sign.')) worst(R, 'not', 1, at + ' ' + id);
+    const w = WHERE[key] || [part, f, 0.5, 0.5], T = (top && top.P.T) || 0;
+    for (let t = 0; t < 7; t += 1 / 30) { m.update(1 / 30, s, { worldPos: O }); m.group.updateMatrixWorld(true); most = Math.max(most, apart(places(m), was)[0]); const [low] = lowest(m); worst(R, 'under', -low, at + ' ' + t.toFixed(2));
+      const p = m.skinPoint({ part: w[0], f: w[1], u: w[2], v: w[3] }, v); let d = 9; for (const k of ['gripL', 'gripR']) d = Math.min(d, m.j[k].getWorldPosition(u).distanceTo(p)); near = Math.min(near, d); if (t > 0.3 && t < T - 0.5 && d < 0.24) held += 1 / 30; }
+    worst(R, 'reach', near, at); if (!(R.least && R.least[0] <= most)) R.least = [+most.toFixed(3), at]; if (!(R.held && R.held[0] <= held / Math.max(0.1, T - 0.8))) R.held = [+(held / Math.max(0.1, T - 0.8)).toFixed(2), at]; worst(R, 'after', apart(places(m), was)[0], at); R.n++; m.dispose();
+  } });
+}
+// ---- coughing, blood with it or none; an artery, from beat to beat, until it is bound; what still bleeds, dripping
+{
+  const R = out.bleed = {}, B = E.get('b'), M = B.model; ars._distTo = () => 3; for (const e of E.values()) e.dist = 3; step(0.6); M.group.updateMatrixWorld(true);
+  const seen = (secs, each) => { let most = 0, sum = 0, was = 0; for (let t = 0; t < secs; t += 1 / 30) { if (each) each(t); step(1 / 30); const n = ars.fx.length; if (n > was) sum += n - was; was = n; most = Math.max(most, n); } return [most, sum]; };
+  const stood = places(M), far = () => apart(places(M), stood)[0]; let most = 0, s0 = sounds;
+  say({ kind: 'cough', id: 'b', k: 0.8, b: 1 }); R.cough = seen(3.4, () => { most = Math.max(most, far()); }); await new Promise((r) => setTimeout(r, 60)); R.bent = +most.toFixed(3); R.heard = sounds - s0; step(4); R.stands = +far().toFixed(3);
+  say({ kind: 'cough', id: 'b', k: 0.4 }); R.dry = seen(3); step(3); say({ kind: 'cough', id: 'player', k: 1, b: 1 }); say({ kind: 'cough', id: 'nobody', k: 1, b: 1 }); say({ kind: 'cough' }); step(3);
+  B.last.uncon = true; const lay = M.rx.n; say({ kind: 'cough', id: 'b', k: 0.8, b: 1 }); R.out = M.rx.n - lay; B.last.uncon = false; step(4);
+  B.last.bd = { x: [['neck', 3, 0.5, 0.5, 0.9]] }; R.spurt = seen(3); B.last.bd = { x: [['neck', 3, 0.5, 0.5, 0.2]] }; R.weak = seen(3); game.settings.gameplay.gore = false; step(2); R.none = seen(2); game.settings.gameplay.gore = true;
+  B.last.bd = undefined; step(3); R.bound = seen(2); const worn = (mk, v) => { B.last.mk = mk; B.last.mkv = v; }; worn([[2, 2, 0.8, 0, 0.5, 0.4, 0, 0, 1, 0]], 1); step(0.1); R.drip = seen(6); worn([[2, 2, 0.8, 0, 0.5, 0.4, 0, 0.2, 0, 1]], 2); step(3); R.dressed = seen(3); for (const e of E.values()) e.dist = 40; worn([[2, 2, 0.8, 0, 0.5, 0.4, 0, 0, 1, 0]], 3); step(2); R.off = seen(2);
+  worn([], 4); step(3); R.left = [ars.fx.length, ars.group.children.length]; R.errs = errs;
+}
+"""
 
 # ------------------------------------------------------------------------------------------------ out of reach
 SECTIONS["barred"] = STAGE + r"""
@@ -525,7 +659,10 @@ def run(sections, verbose=False):
     from sentient.ai import aftermath as AF, melee as ML, outofreach as OOR
     data = {"apps": bodies(), "weapons": weapons(), "near": AF.NEAR, "turn": {p + str(f): AF.turned(p, f) for p in AF.SPOT for f in range(4)}, "ends": AF.ENDS, "between": AF.BETWEEN}
     data["left"] = left_over()
+    data["inside"] = hits_inside()
     data["blow"], data["butt"] = OOR.BLOW, OOR.BUTT
+    from sentient.world import blocks as BK
+    data["blocks"] = [{k: b.get(k) for k in ("name", "shape", "solid", "opaque", "pass", "tags", "furniture", "light")} for b in BK.BLOCKS]
     data["kind"] = {w["a"]: ML.kind_of({"k": "wpn_" + w["a"], "n": 1, "w": w}) for w in data["weapons"]}
     from sentient.sim import creatures as C
     data["beasts"] = [{"id": "c%d" % i, "type": "creature", "sp": k, "model": v[6], "w": v[0], "h": v[1], "coat": "#%02x%02x%02x" % tuple(v[7]), "size": 1.0, "sex": "m", "hp": 1.0,
@@ -564,6 +701,13 @@ def run(sections, verbose=False):
 
 BLOWS = {"a leg shot through": ("l_thigh", 34, "bullet_hi", "l"), "a burnt arm": ("r_forearm", 26, "shock", "a"), "a knife in the belly": ("abdomen", 24, "pierce", "w"),
          "winded": ("abdomen", 17, "fist", "b"), "struck on the head": ("head", 21, "blunt", "z"), "the current's tremor": ("chest", 20, "shock", "t"), "frozen": ("chest", 22, "cryo", "n")}
+
+
+def hits_inside():
+    """What the server says a blow has done inside somebody (life/anatomy.py), and where it was that it did it."""
+    return [("organ:eyes", "head"), ("fracture:jaw", "head"), ("nosebleed", "head"), ("choke", "neck"), ("organ:trachea", "neck"), ("artery", "neck"), ("artery", "r_upper_arm"), ("artery", "r_forearm"),
+            ("artery", "l_thigh"), ("artery", "r_shin"), ("artery", "pelvis"), ("organ:heart", "chest"), ("organ:vessels", "chest"), ("organ:lungs", "chest"), ("organ:lungs", "back"), ("organ:liver", "abdomen"), ("organ:spleen", "abdomen"),
+            ("organ:stomach", "abdomen"), ("organ:intestines", "abdomen"), ("organ:kidneys", "back"), ("organ:bladder", "pelvis")]
 
 
 def left_over():
@@ -793,6 +937,9 @@ def c_moves(d):
     check(d["n"] > 20000 and not d["bad"], "%d ways to be struck: each has a move, and it is well formed %s" % (d["n"], d["bad"][:4] or ""))
     check(d["all"] >= 140 and d["distinct"] >= 440, "%d moves written, %d different answers" % (d["all"], d["distinct"]))
     check(d["arm"] >= 13, "one and the same arm answers %d kinds of harm in %d different ways" % (d["of"], d["arm"]))
+    inside = sorted({ev for ev, _ in hits_inside()})
+    check(not d["plain"] and sorted(d["signs"]) == inside, "what a blow does inside them is answered as that, whatever did it - and a current, fire, cold and a lash as what they are %s" % (d["plain"][:3] or sorted(set(inside) - set(d["signs"])) or ""))
+    check(d["written"] >= 14 and len({i for v in d["signs"].values() for i in v}) >= 14, "%d moves for it" % d["written"])
 
 
 def c_walk(d):
@@ -986,6 +1133,64 @@ def c_beasts(d):
     never(b, "dead", "the walking dead are thrown about, knocked down and up again, and fall when they are done")
     never(b, "mute", "everything with a voice cries out")
     check(d["voices"] >= 12, "... each kind in its own (%d)" % d["voices"])
+
+
+def c_wounds(d):
+    f, p, g, b = d["face"], d["place"], d["signs"], d["bleed"]
+    check(f["least"][0] >= 1, "%d wounds of the face, on five of them: each of them shows (the least, in texels: %s)" % (f["n"], f["least"]))
+    never(f, "scar", "... and the scar it leaves")
+    under(f, "eyes", 9, "... a wound beside an eye does not take the eye with it")
+    never(f, "left", "healed, nothing of it is left")
+    check(f["shut"][0] >= 6 and "side" not in f, "an eye swollen shut is that eye and not the other (%s)" % (f.get("side") or f["shut"]))
+    check(min(f[k][0] for k in ("hang", "gape", "nose", "mouth")) >= 3, "a broken jaw hangs, shut or crying out; blood runs from the nose, from the mouth (%s)" % [f[k][0] for k in ("hang", "gape", "nose", "mouth")])
+    never(f, "told", "all of it as the server tells it")
+    never(f, "dead", "... and it stays on the dead")
+    never(p, "back", "the whole of the back is the back")
+    check(p["hid"] < 0.15 * p["n"], "%d places on the skin aimed at, %d of them behind an arm" % (p["n"], p["hid"]))
+    under(p, "off", 0.15, "... the place under the crosshair is the place the mark is painted")
+    never(g, "not", "what is hit inside is answered as that")
+    under(g, "under", 0.11, "%d hurt inside: nobody in the floor" % g["n"])
+    check(g["least"][0] > 0.25, "it moves them (the least of them %s m: %s)" % tuple(g["least"]))
+    under(g, "reach", 0.2, "... a hand goes where it hurts")
+    check(g["held"][0] > 0.4, "... and stays there (%s of the time: %s)" % tuple(g["held"]))
+    under(g, "after", 0.13, "and they stand as they stood")
+    check(b["cough"][0] >= 4 and b["bent"] > 0.25 and b["heard"] > 6, "a fit of coughing: seen, heard, and it bends them (%s, %s sounds, %s m)" % (b["cough"], b["heard"], b["bent"]))
+    check(b["stands"] < 0.13 and b["out"] == 0, "... then they stand again; out cold nobody coughs (%s)" % b["stands"])
+    check(b["spurt"][1] > b["weak"][1] > 8, "an open artery spurts with every beat, less as there is less to come (%s, %s)" % (b["spurt"], b["weak"]))
+    check(b["bound"] == [0, 0] and b["none"] == [0, 0], "... until it is bound; and none of it for whoever wants no blood")
+    check(b["drip"][1] >= 4 and b["dressed"] == [0, 0] and b["off"] == [0, 0], "an open wound drips, a dressed one does not, and far off nobody troubles with it (%s)" % b["drip"])
+    check(b["left"] == [0, 0] and not b["errs"], "nothing of it is left behind %s" % (b["errs"][:2] or b["left"]))
+
+
+def c_stains(d):
+    from sentient.sim import stains as ST
+    for k, what in (("changes", "the same stain is the same every time it is drawn"), ("twins", "... and no two are alike"), ("nothing", "... and there is something of each"), ("twice", "no texel of it twice"),
+                    ("tone", "... each as thick as blood gets"), ("doubled", "its rectangles do not lie over one another"), ("covers", "... and cover its texels, all of them and no others"),
+                    ("gaps", "nothing is missing where the world is there"), ("floats", "every texel of it lies on something: a step, a carpet, a table, snow"), ("under", "... and in nothing")):
+        never(d, k, "%s (%d of them)" % (what, d["n"]) if k == "changes" else what)
+    under(d, "more", 1.32, "a pool is as big as it is said to be: no bigger")
+    under(d, "less", 1.32, "... and no smaller")
+    under(d, "far", 0.0, "nothing of it is farther off than it can have flown")
+    under(d, "late", 14.0, "... and what runs down a wall is down before long (s)")
+    under(d, "pieces", 0.85, "it takes fewer rectangles than texels")
+    on = d["on"]
+    check(set(on["slab"].get("2", {})) >= {"0.50"} and "0.50" not in on["slab"].get("1", {}), "what flies lands on a step, what runs does not climb it (%s; %s)" % (on["slab"].get("2"), on["slab"].get("1")))
+    check("-1.00" in on["down"].get("2", {}) and not on["down"].get("1") and not on["pit"] and not on["pond"], "... it falls down a step; into a pit or a pond, and it is gone (%s)" % on["down"].get("2"))
+    check(set(on["block"].get("2", {})) == set() and "1.00" not in on["block"].get("0", {}), "a whole block stops it")
+    side, n, bad, at = d["wall"]
+    check(side == 4 and n > 200 and bad == 0 and at == 3, "against a wall: on the wall, not in the gap in it nor behind what stands before it (%s texels)" % n)
+    check(d["unloaded"] == [True, True], "where the world is not there yet it waits for it")
+    p = d["page"]
+    check(p["none"] == 0 and p["cells"] == 2 and p["meshes"] == 4 and p["same"], "the page draws all it is told of, two passes to a stretch of ground (%s)" % p)
+    check(0 <= p["now"] <= 60, "... by the world's own clock (%s s)" % p["now"])
+    check(p["washed"] and p["grows"], "washed at, it lies as it lay; when there is more of it it is laid anew")
+    check(p["loads"] == [True, False], "what lay beyond the edge of the world is there when the world is")
+    check(p["dug"], "a block goes from under it, and what lay there is gone with it")
+    check(p["off"] is False and p["back"] is True, "none of it for whoever wants no blood")
+    check(p["scrub"][0] >= 2 and p["scrub"][1] > 0 and p["settles"] == 0, "scrubbed at: seen and heard, and nothing left hanging about (%s)" % p["scrub"])
+    check(p["left"] == [2, 4] and p["anew"][:2] == [1, 2] and p["anew"][2] and p["gone"] == [0, 0, 0] and p["listens"] == 0, "gone, it is gone, and no mesh of it left (%s, %s, %s)" % (p["left"], p["anew"], p["gone"]))
+    check([float(x) for x in d["life"]] == [float(x) for x in ST.LIFE], "the page and the server agree how long it is there")
+    check(not d["errs"], "nothing goes wrong over it %s" % (d["errs"][:2] or ""))
 
 
 def c_events(d):

@@ -824,11 +824,13 @@ class AtAnchor(Action):
             if r == "arrived":
                 if not self._anchor_still_there(npc, ctx):
                     return "fail"
-                # use things standing beside them, never from across the room
+                # use things standing beside them, never from across the room (a bed is as long as two of them: either end will do -
+                # it was only ever measured from the pillow, and whoever came to a stop short of the middle of the last step
+                # turned round and went away again)
                 p = self.a["p"]
-                dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
-                dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
-                if math.hypot(dx, dz) > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
+                gap = min(math.hypot(max(q[0] - npc.pos[0], 0.0, npc.pos[0] - (q[0] + 1)), max(q[2] - npc.pos[2], 0.0, npc.pos[2] - (q[2] + 1)))
+                          for q in (p, self.a.get("ft") or p))
+                if gap > 1.6 or abs(npc.pos[1] - p[1]) > 2.6:
                     self.retries = getattr(self, "retries", 0) + 1
                     stand = self.a.get("s") or p
                     if self.retries > 2 or not self.go(npc, ctx, stand, near=0.0):
@@ -2133,8 +2135,9 @@ class Hide(Action):
             return True
         # no way there: anywhere else they can get to - or, in a yard or a room with no way out of it, down where they are, as
         # small as they can make themselves, for a little (and then something else gets its turn: calling out, the door)
-        if goal:
-            self.spots.append(tuple(goal))
+        if goal or self.reason != "shame":
+            if goal:
+                self.spots.append(tuple(goal))
             goal = ctx.flee_spot(npc)
             if goal and self.go(npc, ctx, goal, near=0.8, run=True):
                 self.spots.append(tuple(goal))
@@ -2236,6 +2239,7 @@ class Flee(Action):
     label = "running away"
     group = "safety"
     interruptible = False
+    fl = None                              # (what there is to this flight: ai/chase.py)
 
     def start(self, npc, ctx):
         self.threat = self.kw.get("threat")
@@ -2254,6 +2258,9 @@ class Flee(Action):
             goal = nav.nearest_standable(ctx.world, int(c[0] + dx / d * 18), c[1], int(c[2] + dz / d * 18), 4)
         ctx.shout(npc, random.choice(["Help!", "Stay away from me!", "Guards!", "Somebody help!"]), "scream")
         ok = bool(goal) and self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=2500)
+        if not ok and self.threat and type(self) is Flee and hasattr(ctx, "gp_over") and not npc.d.get("species"):
+            from . import chase as CH
+            ok = CH.anywhere(self, npc, ctx, self.threat, ctx.now())   # (not there, then: somewhere else)
         if not ok:
             npc.d["flee_fail"] = ctx.now()          # nowhere to run: cornered (see ai/situation.py)
         return ok
@@ -2262,7 +2269,13 @@ class Flee(Action):
         r = self.move(npc, ctx, dt)
         npc.anim = "run"
         npc.expression = ("scared", 0.9)
-        if r in ("arrived", "stuck"):
+        if type(self) is Flee and hasattr(ctx, "gp_over") and not npc.d.get("species"):
+            from . import chase as CH                  # (on, for as long as somebody is behind them)
+            now = ctx.now()
+            r = CH.flight(self, npc, ctx, dt, r, self.threat, now)
+            if r != "moving" and self.fl.hot:
+                CH.got_away(self, npc, ctx, self.threat, now)
+        if r in ("arrived", "stuck", "away"):
             if r == "stuck":
                 npc.d["flee_fail"] = ctx.now()
             return "done"
@@ -2374,6 +2387,8 @@ class Fight(Action):
             if len(t) > 8:
                 del t[min(t, key=t.get)]
             ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85, at=self.target)
+            from . import chase as CH
+            CH.begins(ctx, npc, self.target, ctx.now())
         else:
             ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)
@@ -2414,6 +2429,10 @@ class Fight(Action):
             npc.wdrawn = True
         if bout is not None and now >= bout.far_t:
             ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
+        if bout is not None:
+            from . import chase as CH
+            if CH.pursuit(self, npc, ctx, dt, now, tp, d, ranged) is not None:
+                return "done"                      # (they ran, and that is that)
         rl = getattr(npc, "reload_until", None)
         reloading = rl is not None and now < rl
         if bout is not None and self._ground(npc, ctx, dt, tp, d, now):

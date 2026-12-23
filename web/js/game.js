@@ -30,7 +30,7 @@ import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
 
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
-const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'bash', 'scoop', 'thrown']);
+const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'cough', 'bash', 'scoop', 'thrown', 'scrub']);
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -334,6 +334,7 @@ export class Game extends Emitter {
     on('dry', () => weaponSound(this.audio, 'dry', 0));
     on('wspec', (m) => this.arsenal.onSpecs(m));
     on('hit', (m) => this.arsenal.onHit(m));
+    on('stains', (m) => this.arsenal.stains.on(m));
     on('sleep', (m) => {
       if (m.on) { this.player.sleeping = { head: m.head, pos: m.pos }; this.ui.sleepOverlay(true); this.ui.closeAll(); }
       else { this.player.sleeping = null; this.ui.sleepOverlay(false); }
