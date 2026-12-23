@@ -2,9 +2,10 @@
 every kind): the vials dim after 60 clock seconds in the world and a game day out of it, the missing alarm with her last
 place, the rounds a Keeper reads, the decoy band that works once, the hidden player's silence, a tangle that forgets
 nothing and never stops care, the panel's hands."""
+import copy
+import math
+
 from sentient.hollow import dev_tally as T
-
-
 
 def band(bed, her):
     b = "%s/%s" % (bed.hive["id"], her.nid)
@@ -32,6 +33,61 @@ def lost(her):
     her.med.pop("band", None)
     if her.sm.get("med"):
         her.sm["med"].pop("band", None)
+
+
+def _dims(bed, her, t):
+    """Banded and loose; a beat later her band is cut off: a minute on, her vial goes dark (fx hollow_missing)."""
+    if t == 0:
+        bed.reach_her = bed.woman("rested")
+        band(bed, bed.reach_her)
+        bed.far(5.0)
+        lost(bed.reach_her)
+
+
+def _held(bed, her, t):
+    if t == 0:
+        her = bed.woman("rested")
+        bed.hive.setdefault("pens", []).append({"id": "reach", "occ": [her.nid]})
+        band(bed, her)
+        bed.far(5.0)
+
+
+def _loose(bed, her, t):
+    if t == 0:
+        band(bed, bed.woman("rested"))
+        bed.far(5.0)
+
+
+# (the two verbs of a find row need an open find page with her on it: the runner has to search for her)
+REACH = {"hollow_missing": _dims, "verb:dim": _held, "verb:silence": _loose}
+
+
+def told(bed):
+    """What the hive's minds are told: [(why, nid, pos)]."""
+    from sentient.hollow import alien_mind as AM
+    got = []
+    real = AM.on_alarm
+
+    def spy(H, hive, why, nid, by, pos=None):
+        got.append((why, nid, [round(v, 1) for v in pos] if pos else None))
+        return real(H, hive, why, nid, by, pos=pos)
+    AM.on_alarm = spy
+    return got, lambda: setattr(AM, "on_alarm", real)
+
+
+def keeper_at(bed, pos):
+    """A Keeper of the hive in the world, at pos."""
+    u = Seen(pos)
+    bed.H.s.npcs.active[bed.unit("keeper")] = u
+    return u
+
+
+def find(bed, her, by="name"):
+    """The panel's own search for her, through the real messages: (panel, [rows])."""
+    p = bed.panel(tab="find")
+    bed.wait(2.0)
+    got = p._send({"t": "hdev_find", "pos": list(bed.dev["a"]), "q": her.sm["name"][:12], "by": by, "page": 0, "rid": 7})
+    return p, [r for m in got if m.get("t") == "hdev_found" for r in m["rows"]]
 
 
 class Lying:
@@ -248,8 +304,13 @@ def checks(ctx):
         b.far(5.0)
         p = b.panel(tab="find")
         rows = b.k.find(b.H, b.hive, b.dev, "", "name", 0)
-        ck({r["band"] for r in rows} == {k, kf} and all("green" in r["place"] or "violet" in r["place"] for r in rows),
-           "find: a row a vial, its colour in words (%s)" % [r["place"] for r in rows])
+        note = {r["band"]: r["note"] for r in rows}
+        ck(set(note) == {k, kf} and note[k].startswith("violet, asleep - seen ") and note[kf].startswith("green, well - seen ")
+           or set(note) == {k, kf} and note[k].startswith("green, well - seen "),
+           "find: a row a vial, its colour, her state and when it was read on a line of their own (%s)" % note)
+        ck(all(len(r["note"]) <= 60 and (r["place"] is None or len(r["place"]) <= 40) for r in rows) and
+           {r["band"]: r["place"] for r in rows}[k] == "The Recovery Wing",
+           "... and the hall alone for her place: nothing the browser would cut (%s)" % [r["place"] for r in rows])
         p.close()
         c = Row(b, k)
         cf = Row(b, kf)
@@ -274,6 +335,153 @@ def checks(ctx):
     b.act("bands")
     near("... then the last", b.tray("census"), 0.0, tol=0.01)
     ck(T._when_dim(Row(b, "none")) is not None, "no row of a woman unknown")
+
+    # ---- the same two hands through the real messages: offered on a find row only where they fit, and they do it
+    b = ctx.bed(others=("cradle",))
+    her, free = b.put("rested", dev=b.other("cradle")), b.woman("rested")
+    k, kf = band(b, her), band(b, free)
+    b.far(5.0)
+    p, rows = find(b, free)
+    acts = {r["band"]: r["acts"] for r in rows}
+    ck(acts.get(kf) == ["silence"] and not p.raw("dim", None, kf).ok and p.raw("silence", None, kf).ok and
+       b.hive["census"][kf].get("silent") is True, "the panel: a loose woman's row offers silence alone, and it holds")
+    p, rows = find(b, her)
+    acts = {r["band"]: r["acts"] for r in rows}
+    ck(acts.get(k) == ["dim"] and not p.raw("silence", None, k).ok and p.raw("dim", None, k).ok and b.hive["census"][k]["dim"],
+       "... a held one's row dim alone, and it goes dark")
+    v = b.k.vals(b.H, b.hive, b.dev, None, None, None)
+    ck(v["all"] == 2 and v["n4"] == 50 and v["banded"] == "0 of 1", "the bars are of a hundred, the hooks' board says how many (%s)" % v)
+
+    # ---- creative (F-6): what the hidden player did is never cried out later, by the drum or to the hive's minds
+    for hidden in (False, True):
+        b = ctx.bed(others=("cradle",))
+        if hidden:
+            b.H.s.player.gamemode = "creative"
+        her = b.put("rested", dev=b.other("cradle"))
+        k = band(b, her)
+        b.far(5.0)
+        b.let_out(her, "freed")
+        b.H.escaped(her.nid, b.hive) if hasattr(b.H, "escaped") else lost(her)
+        got, undo = alarms(b)
+        ears, undo2 = told(b)
+        try:
+            b.far(5.0)
+            b.H.s.player.gamemode = "survival"           # (and coming back does not set it off either)
+            b.far(T.DIM_IN + 10.0, steps=14)
+            r = b.hive["census"][k]
+            ck(r["dim"] and (len(got), len(ears)) == ((0, 0) if hidden else (1, 1)) and len(b.fx("hollow_missing")) == 1,
+               "a banded woman freed by the %s player: her vial goes dark, the hive is %s" % (("hidden", "not told") if hidden else ("seen", "told")))
+        finally:
+            undo()
+            undo2()
+
+    # ---- a lone band on the floor while the player is hidden: nobody sent, nobody told, though nothing says whose it is
+    for hidden in (False, True):
+        b = ctx.bed()
+        if hidden:
+            b.H.s.player.gamemode = "creative"
+        her = b.woman("rested")
+        k = band(b, her)
+        fl = floor(b)
+        b.far(5.0)
+        lost(her)
+        spot = [b.dev["a"][0] + 1.5, b.dev["a"][1] + 0.0, b.dev["a"][2] - 1.5]
+        fl.things["e1"] = Lying("e1", spot)
+        u = keeper_at(b, [spot[0] + 20.0, spot[1], spot[2]])
+        got, undo = alarms(b)
+        ears, undo2 = told(b)
+        try:
+            b.far(T.STRAY_CALL + 20.0, steps=12)
+            ck([e[0] for e in ears] == ([] if hidden else ["stray"]) and not got,
+               "a lone band for %d s: %s" % (T.STRAY_CALL, "the player hidden, nobody is sent" if hidden else "the Keepers are sent to look"))
+            u.pos = list(spot)
+            b.far(5.0)
+            ck("e1" not in fl.things and b.hive["census"][k]["dim"] and len(got) == (0 if hidden else 1) and
+               len(ears) == (0 if hidden else 2), "... found by a Keeper: %s" % ("and nobody is told" if hidden else "missing, told once"))
+        finally:
+            undo()
+            undo2()
+
+    # ---- carried in the pack: the Keepers come after it, and see who carries it; the band stays his
+    b = ctx.bed()
+    her = b.woman("rested")
+    k = band(b, her)
+    b.far(5.0)
+    lost(her)
+    p = b.H.s.player
+    was, p.inv = getattr(p, "inv", None), Pack([{"k": "hive_band", "n": 2}])
+    p.pos = [b.hive["x"] + 3.5, b.hive["y"] + 1.0, b.hive["z"] + 3.5]
+    b.unit("keeper")
+    b.far(T.STRAY_UNSEEN + 100.0, steps=20)
+    ck(not b.hive["census"][k]["dim"], "a band in the pack and no Keeper anywhere near: nobody finds it from afar")
+    b.hive["census"][k].pop("calls", None)
+    u = keeper_at(b, [p.pos[0] + 20.0, p.pos[1], p.pos[2]])
+    got, undo = alarms(b)
+    ears, undo2 = told(b)
+    try:
+        b.far(T.STRAY_CALL + 20.0, steps=12)
+        ck(ears == [("stray", None, [round(v, 1) for v in p.pos])] and not got and not b.hive["census"][k]["dim"],
+           "a band carried through the halls: the Keepers are sent to where it walks (%s)" % ears)
+        u.pos = [p.pos[0] + 1.0, p.pos[1], p.pos[2]]
+        b.far(5.0)
+        r = b.hive["census"][k]
+        ck(r["dim"] and r.get("fooled") and "pos" not in r and got == [("missing", T.STRAY_LV, None, None, None)] and
+           p.inv.slots == [{"k": "hive_band", "n": 2}], "a Keeper beside the carrier ends it: missing with no last place, the bands still in the pack")
+        b.far(200.0, steps=40)
+        ck(len(got) == 1 and len(ears) == 2, "... once: the same band does not answer for her again")
+    finally:
+        undo()
+        undo2()
+        p.inv = was
+
+    # ---- a woman who died after she got away: no lone band speaks for her
+    b = ctx.bed()
+    her = b.woman("rested")
+    k = band(b, her)
+    fl = floor(b)
+    b.far(5.0)
+    lost(her)
+    b.hive["captives"].remove(her.nid)
+    b.H.s.npcs.index[her.nid]["alive"] = False
+    her.n.state = "dead"
+    fl.things["e1"] = Lying("e1", [b.dev["a"][0] + 1.5, b.dev["a"][1], b.dev["a"][2] - 1.5])
+    b.far(100.0, steps=20)
+    ck(k not in b.hive["census"] and "e1" in fl.things and not b.fx("hollow_missing"),
+       "dead, and out of the captives' list: her vial is hung blank though a lone band lies in the hall")
+
+    # ---- a damaged save heals
+    bad = []
+    for where, junk in (("tray", ({"census": "x"}, {"census": None}, {"census": math.nan}, {"census": -5}, None, [])),
+                        ("st", (None, {"c": "x", "sort": "y", "tg": "z", "dimv": None, "bd": []})),
+                        ("proc", (None, {"tangle_until": "x", "dim_t": None, "sort_t": [], "due": "q"})),
+                        ("census", ([], {"a": None}, {"a": {}}, {"a": {"nid": [1]}}, {"a": {"nid": "w0", "col": 1, "why": ["x"]}},
+                                    {"a": {"nid": "w0", "col": 2, "why": "drained", "name": " ", "deck": "2", "q": "y", "pos": "zz"}},
+                                    {"a": {"nid": "w0", "col": math.inf, "hall": 7, "name": None}}))):
+        for v in junk:
+            for first in ("work", "vals", "find", "read", "collect"):
+                b = ctx.bed()
+                band(b, b.woman("rested"))
+                (b.hive if where == "census" else b.dev)[where] = copy.deepcopy(v)
+                does = {"work": lambda: b.k.work(b.H, b.hive, b.dev, 5.0, b.now), "vals": lambda: b.k.vals(b.H, b.hive, b.dev, None, None, None),
+                        "find": lambda: b.k.find(b.H, b.hive, b.dev, "a", "name", 0), "read": lambda: b.k.read_rounds(b.H, b.hive, b.dev, by="hive"),
+                        "collect": lambda: b.k.collect(b.H, b.hive, b.dev, by="hive")}
+                try:
+                    does[first]()
+                    does["work"]()
+                    does["vals"]()
+                    if len(b.hive["census"]) not in (1, 2) or sum(b.dev["st"]["c"]) < 0.99:
+                        bad.append((where, v, first, "not healed"))
+                except Exception as e:
+                    bad.append((where, v, first, repr(e)))
+    ck(not bad, "junk in a save, whatever is asked first: the next beat counts again (%s)" % bad[:3])
+
+    # ---- the bands on the hooks are on the tile: taken, they are gone from the machine
+    b = ctx.bed()
+    b.tray("census", 5.0)
+    b.far(1.0)
+    n5 = b.dev["st"]["bd"]
+    b.act("bands")
+    ck((n5, b.dev["st"]["bd"]) == (5, 3), "the tile says how many bands hang on the hooks (%s, then %s)" % (n5, b.dev["st"]["bd"]))
 
     # ---- the hive's own rhythm: the blanks bud, closed form; the Cantor's decision lays the drum out anew
     x, y = ctx.bed(), ctx.bed()

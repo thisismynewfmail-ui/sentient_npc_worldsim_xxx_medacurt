@@ -13,8 +13,8 @@ ROW = dict(
     # the count itself (dev_tally.Tally.work reads the bands: an event, no rate), and the blank bands it buds
     makes={"census": 1.0, "_how": "count"}, eats={}, stores={}, heat=0.0, mult=(), tray={"census": 12},
     # c: the share of each colour [green, amber, red, violet, dim]; sort: re-sorts (a counter); tg: tangled; dimv: vials
-    # gone dim (a counter)
-    st={"c": 0.05, "sort": 0, "tg": 0, "dimv": 0},
+    # gone dim (a counter); bd: the blank bands on its hooks (0..12, the model hangs as many)
+    st={"c": 0.05, "sort": 0, "tg": 0, "dimv": 0, "bd": 0},
     session=None, mind=None,
     chores=[
         # a Keeper reads the due vials at the lectern and the hive answers them (dev_tally.Tally.read_rounds)

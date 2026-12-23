@@ -9,7 +9,8 @@ knows only from bands:
         col   0 green, 1 amber, 2 red, 3 violet (COLOURS), why the word for it ("hungry", "drained" ...)
         t     the clock time of the last reading; q the quiet seconds since, counted only while the drum turns
         dim   no reading for DIM_IN (she is in the world) or DIM_OUT (out of it)
-        also  silent (its alarm cut by the player), stray (a loose band answers for it), fd (dark until, by a hand)
+        also  silent (its alarm cut by the player), stray (a loose band answers for it), fd (dark until, by a hand), hush
+              (it fell quiet while the player was hidden from the Hollow: its glass goes dark and nobody is told, F-6)
 
 One count (work, once a beat):
   1. a tangled drum, a dark deck, a broken or switched-off spindle counts nothing.  Nothing is forgotten and nothing is
@@ -17,13 +18,13 @@ One count (work, once a beat):
   2. every captive whose band is on is read where she is.
   3. a band with no wrist in it - a blank one from the tray, lying in a hall or carried through one - answers for the vial
      that last lost its own: the count shows her where the band is (the decoy).  A band the hidden (creative) player
-     carries is not read at all (F-6).
+     carries is not read at all, and one lying about while the player is hidden calls nobody (F-6).
   4. a vial unread too long goes dim: the missing alarm, with her last place.
   5. what the colours ask for are the rounds (rounds()): a Keeper reads them at the lectern (read_rounds) and asks the
      Cantor for a rest for the drained and the strengthless.  Care never waits for this: with the drum tangled the Keepers
      still see for themselves (alien_mind's own checks).
-  6. a Keeper who comes to where a lone band lies finds it: missing, with no last place, and the alarm +0.1.  Once: the
-     band is gone, and that vial is not fooled again.
+  6. a Keeper who comes to where a lone band is finds it, on the floor or in the hands of whoever carries it: missing, with
+     no last place, and the alarm +0.1.  Once: that vial is not fooled again.
 
 Read by others: rounds(hive), counts(hive), stray bands never leave this module's record.
 """
@@ -121,7 +122,7 @@ def place_words(hive, rec):
         from .hive2 import room_title
         return room_title(hall)
     d = rec.get("deck")
-    if d is None:
+    if not isinstance(d, int):
         return "no known place"
     return "the surface" if d == 0 else "deck %d" % d
 
@@ -158,19 +159,46 @@ def held_nids(hive):
     return out
 
 
+def _row_ok(r):
+    """Is this a row of the census that can be read at all?  (A damaged save may hold anything.)"""
+    return isinstance(r, dict) and isinstance(r.get("nid"), str) and isinstance(r.get("why", ""), str)
+
+
 def census(hive):
+    """The hive's census; rows that no band can have written are dropped."""
     c = hive.get("census")
     if not isinstance(c, dict):
         c = hive["census"] = {}
+    for band in [b for b, r in c.items() if not _row_ok(r)]:
+        c.pop(band)
     return c
+
+
+def _rows(hive):
+    """[(band, row)] of the census as it stands (pure)."""
+    c = hive.get("census")
+    return [(b, r) for b, r in c.items() if _row_ok(r)] if isinstance(c, dict) else []
+
+
+def _part(dev, key):
+    """dev[key], a dict whatever a save holds there."""
+    d = dev.get(key)
+    if not isinstance(d, dict):
+        d = dev[key] = {}
+    return d
+
+
+def _first(name):
+    """The first of her names, or "someone"."""
+    w = str(name or "").split()
+    return w[0] if w else "someone"
 
 
 def counts(hive):
     """How many vials show each colour: [green, amber, red, violet, dim]."""
     n = [0] * 5
-    for r in (hive.get("census") or {}).values():
-        if isinstance(r, dict):
-            n[DIM if r.get("dim") else int(f_(r.get("col"))) % 4] += 1
+    for _b, r in _rows(hive):
+        n[DIM if r.get("dim") else int(f_(r.get("col"))) % 4] += 1
     return n
 
 
@@ -201,14 +229,14 @@ def rounds(hive, now=None):
         if not dev.get("broken"):
             kinds.setdefault(dev.get("kind"), dev)
     out = []
-    for band, r in (hive.get("census") or {}).items():
-        if not isinstance(r, dict) or r.get("dim") or r.get("stray") or r.get("col") not in (AMBER, RED):
+    for band, r in _rows(hive):
+        if r.get("dim") or r.get("stray") or r.get("col") not in (AMBER, RED):
             continue
         e = ROUNDS.get(r.get("why"))
         if e is None or r.get("kind") in e[1]:           # (she is where the round would take her)
             continue
         to = next((k for k in e[1] if k in kinds), None)
-        out.append({"band": band, "nid": r.get("nid"), "name": r.get("name") or "someone", "what": e[0], "why": r["why"],
+        out.append({"band": band, "nid": r.get("nid"), "name": str(r.get("name") or "").strip() or "someone", "what": e[0], "why": r["why"],
                     "to": to, "place": place_words(hive, r),
                     "due": now is None or f_(now) - f_(r.get("rt"), -1e18) >= ROUND_AGAIN})
     out.sort(key=lambda x: (URGENT.get(x["why"], 99), x["name"], x["band"]))
@@ -217,12 +245,18 @@ def rounds(hive, now=None):
 
 # ====================================================================== the machine
 def _spare(dev):
-    return int(f_((dev.get("tray") or {}).get("census")) + 1e-9)
+    tray = dev.get("tray")
+    return max(0, int(f_(tray.get("census") if isinstance(tray, dict) else 0.0) + 1e-9))
+
+
+def _proc(dev, key, d=None):
+    pr = dev.get("proc")
+    return f_(pr.get(key), d) if isinstance(pr, dict) else d
 
 
 def _tangled(hive, dev, now):
     fz = ((hive.get("eco") or {}).get("freeze") or {}).get("census") if isinstance(hive.get("eco"), dict) else None
-    return f_(now) < max(f_((dev.get("proc") or {}).get("tangle_until"), -1e18), f_(fz, -1e18))
+    return f_(now) < max(_proc(dev, "tangle_until", -1e18), f_(fz, -1e18))
 
 
 def turning(hive, dev, now):
@@ -251,7 +285,7 @@ def _when_dim(c):
         return "She is not held here."
     if _in_hive_rec(c).get("dim"):
         return "Her vial is dark already."
-    if c.now - f_((c.dev.get("proc") or {}).get("dim_t"), -1e18) < DIM_CD:
+    if c.now - _proc(c.dev, "dim_t", -1e18) < DIM_CD:
         return "Too soon: the Keepers are still looking."
     return None
 
@@ -281,11 +315,12 @@ class Tally(Kind):
         tabs={
             "machine": [
                 W.bars("vials", "Vials", [("green", "Well", "fn:n0"), ("amber", "Want", "fn:n1"), ("red", "Hurt", "fn:n2"),
-                                          ("violet", "Asleep", "fn:n3"), ("dim", "Dark", "fn:n4")], lo=0, hi=60, dec=0,
-                       tip="One vial a band. The drum shows the same shares."),
+                                          ("violet", "Asleep", "fn:n3"), ("dim", "Dark", "fn:n4")], lo=0, hi=100, dec=0,
+                       tip="Of every hundred vials that hang for a band. The drum shows the same shares."),
                 W.lamp("drum", "Spindle", {"turning": ("turning", 0), "tangled": ("tangled", 1), "still": ("standing", 2)},
                        src="fn:drum", tip="A drum that stands counts nobody."),
-                W.readout("spare", "Spare bands", [("n", "On the hooks", "fn:spare"), ("b", "Banded, of those held", "fn:banded")],
+                W.readout("spare", "Spare bands", [("n", "On the hooks", "fn:spare"), ("b", "Heard, of those held", "fn:banded"),
+                                                   ("c", "Vials, in all", "fn:all")],
                           tip="A blank band answers for whoever last lost hers - wherever it lies."),
             ],
             "hive": [
@@ -313,13 +348,16 @@ class Tally(Kind):
         state="fn:drum", states={"turning": ("counting", 0), "tangled": ("tangled", 1), "still": ("not counting", 2)})
 
     def st0(self, dev):
-        return {"c": [0.0, 0.0, 0.0, 0.0, 1.0], "sort": 0, "tg": 0, "dimv": 0}
+        return {"c": [0.0, 0.0, 0.0, 0.0, 1.0], "sort": 0, "tg": 0, "dimv": 0, "bd": int(BAND_SEED)}
 
     # ------------------------------------------------------------------------------------------------ the count
     def work(self, H, hive, dev, dtc, now):
         dtc = max(0.0, f_(dtc))
-        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
-        was = (list(st.get("c") or ()), st.get("sort"), st.get("tg"), st.get("dimv"))
+        st, pr = _part(dev, "st"), _part(dev, "proc")
+        for k, v in self.st0(dev).items():
+            if type(st.get(k)) is not type(v):           # (a damaged save)
+                st[k] = v
+        was = (list(st["c"]), st["sort"], st["tg"], st["dimv"], st["bd"])
         tg = 1 if _tangled(hive, dev, now) else 0
         if st.get("tg") and not tg:
             self._loosen(H, hive, dev)
@@ -327,6 +365,7 @@ class Tally(Kind):
         if turning(hive, dev, now):
             self._bud(dev, dtc)
             read = self._read(H, hive, dev, now)
+            self._unhang(H, hive, read)
             self._strays(H, hive, dev, dtc, now, read)
             self._quiet(H, hive, dev, dtc, now, read)
             n = counts(hive)
@@ -336,12 +375,13 @@ class Tally(Kind):
             self._sort(H, hive, dev)
         else:
             pr["due"] = 0                                # (nothing to read: no Keeper is called to a dead drum)
-        return was != (st["c"], st.get("sort"), st["tg"], st.get("dimv"))
+        st["bd"] = _spare(dev)
+        return was != (st["c"], st["sort"], st["tg"], st["dimv"], st["bd"])
 
     def _bud(self, dev, dtc):
         """Blank bands bud on the spindle's hooks while it turns (closed form)."""
-        tray = dev.setdefault("tray", {})
-        have = f_(tray.get("census"), None) if "census" in tray else BAND_SEED
+        tray = _part(dev, "tray")
+        have = max(0.0, f_(tray.get("census"), BAND_SEED))
         tray["census"] = round(max(have, min(BAND_CAP, have + BAND_H * dtc / GAME_HOUR)), 6)
 
     def _read(self, H, hive, dev, now):
@@ -373,8 +413,8 @@ class Tally(Kind):
                      deck=d2.get("deck") if d2 is not None else ROUTE.deck_of(hive, pos) if pos else r.get("deck"),
                      dev=d2.get("id") if d2 is not None else None, kind=d2.get("kind") if d2 is not None else None,
                      hall=hall, pos=[round(f_(v), 1) for v in pos] if pos else r.get("pos"), t=round(now, 1), q=0.0)
-            r.pop("stray", None)
-            r.pop("calls", None)
+            for k in ("stray", "calls", "called", "hush"):
+                r.pop(k, None)
             if f_(r.get("fd"), -1e18) > now:
                 r["dim"] = True                          # (pinched out by a hand: her band speaks, the glass does not)
             else:
@@ -391,33 +431,41 @@ class Tally(Kind):
         p = n.pos if n is not None else sm.get("pos")
         return list(p) if isinstance(p, (list, tuple)) and len(p) >= 3 else None
 
+    @staticmethod
+    def _unhang(H, hive, read):
+        """The vials of those whose wrist will never answer (dead, or gone from the world's books) are hung blank: nobody
+        is sought, and no lone band speaks for them."""
+        cz, idx = census(hive), H.s.npcs.index
+        for band in [b for b in cz if b not in read]:
+            sm = idx.get(cz[band]["nid"])
+            if sm is None or not sm.get("alive"):
+                cz.pop(band)
+
     # ---------------------------------------------------------------------------------------- bands without a wrist
     def _lone_bands(self, H, hive):
-        """[(key, pos, entity or None, by)] of the blank bands the drum can hear: lying in the hive, or in the player's
+        """[(key, pos, entity or None)] of the blank bands the drum can hear: lying in the hive, or in the player's
         pack inside it (never a hidden player's: F-6)."""
         out = []
         s = H.s
         p = getattr(s, "player", None)
-        pid = getattr(p, "id", None)
         try:
             r = f_(hive.get("r"), 44.0) + 40.0
             for e in s.entities.near((f_(hive.get("x")), f_(hive.get("y")), f_(hive.get("z"))), r):
                 it = getattr(e, "item", None)
                 if isinstance(it, dict) and it.get("k") == "hive_band" and f_(it.get("n"), 1.0) >= 1 and _inside(H, hive, e.pos):
-                    own = getattr(e, "thrown_by", None) or getattr(e, "owner", None)
-                    out.append((str(e.id), [f_(v) for v in e.pos], e, own if own == pid else None))
+                    out.append((str(e.id), [f_(v) for v in e.pos], e))
         except Exception:
             errors.report("the Tally Spindle: listening for lone bands", who=hive.get("id"))
         if p is not None and not player_hidden(s) and _carries_band(p) and _inside(H, hive, p.pos):
-            out.append(("carried", [f_(v) for v in p.pos], None, pid))
+            out.append(("carried", [f_(v) for v in p.pos], None))
         out.sort(key=lambda b: b[0])
         return out
 
     def _strays(self, H, hive, dev, dtc, now, read):
         """A lone band answers for the vial that last lost its own, until a Keeper stands over it."""
         cz = census(hive)
-        lost = [(b, r) for b, r in cz.items() if isinstance(r, dict) and b not in read and not r.get("dim")
-                and not r.get("silent") and not r.get("fooled")]
+        lost = [(b, r) for b, r in cz.items() if b not in read and not r.get("dim") and not r.get("silent")
+                and not r.get("fooled")]
         if not lost:
             return
         bands = self._lone_bands(H, hive)
@@ -425,13 +473,15 @@ class Tally(Kind):
             return
         kept = {r.get("stray"): b for b, r in lost if r.get("stray")}
         lost.sort(key=lambda x: (-f_(x[1].get("t")), x[0]))
-        for key, pos, ent, by in bands:
+        for key, pos, ent in bands:
             band = kept.get(key) or next((b for b, r in lost if not r.get("stray") and b not in read), None)
             if band is None or band in read:
                 continue
             r = cz[band]
+            if player_hidden(H.s):
+                r["hush"] = True                         # (F-6: whatever comes of this band, the hive is not told)
             if self._found(H, hive, r, pos, ent, dtc, now):
-                self._take(H, hive, dev, r, ent, by, now)
+                self._take(H, hive, dev, r, ent)
                 read.add(band)
                 continue
             r.update(stray=key, t=round(now, 1), q=0.0, pos=[round(v, 1) for v in pos], deck=ROUTE.deck_of(hive, pos),
@@ -439,9 +489,8 @@ class Tally(Kind):
             read.add(band)
 
     def _found(self, H, hive, r, pos, ent, dtc, now):
-        """Has a Keeper come to the band?  After STRAY_CALL the drum sends them to look: a captive loose, it thinks."""
-        if ent is None:
-            return False                                 # (in the player's pack: they come to the place and see the player)
+        """Has a Keeper come to the band - to where it lies, or to whoever carries it (ent None: the player)?  After
+        STRAY_CALL the drum sends them to look: a captive loose, it thinks."""
         mgr = H.s.npcs
         keepers = [mgr.active[u] for u in H.units_of(hive, "keeper") if u in mgr.active and mgr.active[u].alive]
         for u in keepers:
@@ -451,9 +500,10 @@ class Tally(Kind):
         if keepers:
             if r["calls"] >= STRAY_CALL and now - f_(r.get("called"), -1e18) >= STRAY_CALL:
                 r["called"] = round(now, 1)
-                self._send(H, hive, "stray", pos)
+                if not r.get("hush"):
+                    self._send(H, hive, "stray", pos)
             return False
-        return bool(H.units_of(hive, "keeper")) and r["calls"] >= STRAY_UNSEEN
+        return ent is not None and bool(H.units_of(hive, "keeper")) and r["calls"] >= STRAY_UNSEEN
 
     @staticmethod
     def _send(H, hive, why, pos):
@@ -464,22 +514,24 @@ class Tally(Kind):
         except Exception:
             errors.report("the Tally Spindle: a look sent for", who=hive.get("id"))
 
-    def _take(self, H, hive, dev, r, ent, by, now):
-        """The band picked up: nobody in it.  Missing, with no last place; the vial is not fooled twice."""
+    def _take(self, H, hive, dev, r, ent):
+        """The band found: nobody in it.  Missing, with no last place; the vial is not fooled twice.  One on the floor is
+        picked up; one in the player's pack stays there."""
         place = place_words(hive, r)
-        n = int(f_(ent.item.get("n"), 1.0))
-        if n > 1:
-            ent.item["n"] = n - 1
-        else:
-            H.s.entities.remove(ent.id)
-        tray = dev.setdefault("tray", {})
-        tray["census"] = min(BAND_CAP, f_(tray.get("census")) + 1.0)      # (hung back on its hook)
+        if ent is not None:
+            n = int(f_(ent.item.get("n"), 1.0))
+            if n > 1:
+                ent.item["n"] = n - 1
+            else:
+                H.s.entities.remove(ent.id)
+            tray = _part(dev, "tray")
+            tray["census"] = max(f_(tray.get("census")), min(BAND_CAP, f_(tray.get("census")) + 1.0))    # (back on its hook)
         for k in ("stray", "pos", "hall", "deck", "calls", "called"):
             r.pop(k, None)
         r["fooled"] = True
         self._dark(dev, r)
-        H.devices.log(dev, "stray", 2, place=place)
-        if not AL.hidden(H, by):                         # (creative: nothing a hidden player left behind is an alarm)
+        if not r.get("hush"):
+            H.devices.log(dev, "stray", 2, place=place)
             AL.raise_alarm(H, hive, "missing", STRAY_LV, None)
         self._glass(H, dev)
 
@@ -488,16 +540,11 @@ class Tally(Kind):
         cz, mgr = census(hive), H.s.npcs
         for band in list(cz):
             r = cz[band]
-            if not isinstance(r, dict):
-                cz.pop(band)
-                continue
             if band in read:
                 continue
-            nid = r.get("nid")
-            sm = mgr.index.get(nid)
-            if sm is None or not sm.get("alive"):
-                cz.pop(band)                             # (no wrist will ever answer: hung blank, nobody sought)
-                continue
+            nid = r["nid"]
+            if player_hidden(H.s):
+                r["hush"] = True                         # (F-6: it may be the hidden player's doing, and no band can say)
             r["q"] = round(f_(r.get("q")) + dtc, 1)
             r.pop("stray", None)
             if r.get("dim"):
@@ -511,15 +558,16 @@ class Tally(Kind):
     @staticmethod
     def _dark(dev, r):
         r["dim"] = True
-        st = dev.setdefault("st", {})
+        st = _part(dev, "st")
         st["dimv"] = (int(f_(st.get("dimv"))) + 1) % 1000
 
     def _missing(self, H, hive, dev, r, by=None):
-        """A vial gone dark: the hive told, with her last place - unless it was silenced."""
+        """A vial gone dark: the hive told, with her last place - unless it was silenced, or fell quiet with the player
+        hidden."""
         self._glass(H, dev)
-        if r.get("silent"):
+        if r.get("silent") or r.get("hush") or AL.hidden(H, by):
             return
-        H.devices.log(dev, "missing", 2, name=str(r.get("name") or "someone").split()[0], place=place_words(hive, r))
+        H.devices.log(dev, "missing", 2, name=_first(r.get("name")), place=place_words(hive, r))
         pos = r.get("pos")                                # (her name goes with the place she was last read at, never without it:
         AL.raise_alarm(H, hive, "missing", MISS_LV, by, nid=r.get("nid") if pos else None, pos=pos)   # the minds would look her up)
 
@@ -533,7 +581,7 @@ class Tally(Kind):
     def _sort(self, H, hive, dev):
         """After each of the Cantor's decisions the drum is laid out anew, if anything in it changed."""
         eco = hive.get("eco") if isinstance(hive.get("eco"), dict) else {}
-        pr, st = dev["proc"], dev["st"]
+        pr, st = _part(dev, "proc"), _part(dev, "st")
         ct = f_(eco.get("cantor_t"), None) if eco.get("cantor_t") is not None else None
         if ct is None or ct == pr.get("sort_t"):
             return
@@ -545,9 +593,8 @@ class Tally(Kind):
             H.devices.log(dev, "resort")
 
     def _loosen(self, H, hive, dev):
-        pr = dev.setdefault("proc", {})
-        pr.pop("tangle_until", None)
-        dev.setdefault("st", {})["tg"] = 0
+        _part(dev, "proc").pop("tangle_until", None)
+        _part(dev, "st")["tg"] = 0
         H.devices.log(dev, "free")
 
     # ------------------------------------------------------------------------------------------- the hive's hands
@@ -571,7 +618,7 @@ class Tally(Kind):
                     errors.report("the Tally Spindle: a round asked for", who=r["nid"])
         for r in due[:3]:
             H.devices.log(dev, "round", 1, what=r["what"], place=r["place"])
-        dev.setdefault("proc", {})["due"] = 0
+        _part(dev, "proc")["due"] = 0
         H.devices.touch(dev)
         return True
 
@@ -581,6 +628,8 @@ class Tally(Kind):
         if n < 1 or not hive_hand(H, hive, by):
             return []
         dev["tray"]["census"] = round(f_(dev["tray"]["census"]) - n, 6)
+        _part(dev, "st")["bd"] = _spare(dev)
+        H.devices.touch(dev)
         return [{"k": "hive_band", "n": n}]
 
     def service(self, H, hive, dev, by=None, now=None):
@@ -601,28 +650,33 @@ class Tally(Kind):
         now = f_(H.now())
         c = counts(hive)
         held = held_nids(hive)
-        heard = {r.get("nid") for r in (hive.get("census") or {}).values() if isinstance(r, dict) and not r.get("dim")}
+        heard = {r["nid"] for _b, r in _rows(hive) if not r.get("dim")}
         b = sum(1 for nid in held if nid in heard)
         drum = "tangled" if _tangled(hive, dev, now) else "turning" if turning(hive, dev, now) else "still"
         rows = []
         for r in rounds(hive)[:ROWS]:
             to = P.T.label(r["to"], r["to"]) if r["to"] else "a Keeper's eye"
-            rows.append({"what": "%s: %s" % (r["why"], r["what"]), "who": "%s, %s" % (r["name"].split()[0], r["place"]), "to": to})
+            rows.append({"what": "%s: %s" % (r["why"], r["what"]), "who": "%s, %s" % (_first(r["name"]), r["place"]), "to": to})
+        tot = sum(c)
+        pct = [int(round(100.0 * v / tot)) if tot else 0 for v in c]
         return {"share": round(b / len(held), 2) if held else 0.0, "banded": "%d of %d" % (b, len(held)),
-                "miss": "dark" if c[DIM] else "none", "n0": c[0], "n1": c[1], "n2": c[2], "n3": c[3], "n4": c[4],
+                "miss": "dark" if c[DIM] else "none", "all": tot, "n0": pct[0], "n1": pct[1], "n2": pct[2],
+                "n3": pct[3], "n4": pct[4],
                 "drum": drum, "spare": _spare(dev), "rounds": rows}
 
     def find(self, H, hive, dev, q, by, page):
-        """The census as the vials tell it: the framework's rows, each with its vial's colour in tone and in words."""
+        """The census as the vials tell it: the framework's rows, each with the hall she was read in, and in its note (a
+        line of its own on the panel, up to 60 characters) the vial's state, when it was read, and whose kin she is."""
+        census(hive)
         rows = P.census_rows(H, hive, q, by, H.devices)
         for r in rows:
             rec = r.get("_rec") or {}
-            dim = bool(rec.get("dim"))
-            col = DIM if dim else int(f_(rec.get("col"))) % 4
+            col = DIM if rec.get("dim") else int(f_(rec.get("col"))) % 4
             r["tone"] = (0, 1, 3, 0, 2)[col]
-            word = "dark" if dim else "%s (%s)" % (COLOURS[col], rec.get("why") or "well")
-            where = place_words(hive, rec)
-            r["place"] = ("%s, %s; %s" % (r["place"], where, word) if r.get("place") else "%s; %s" % (where, word))[:120]
+            word = "dark" if col == DIM else "%s, %s" % (COLOURS[col], rec.get("why") or "well")
+            r["note"] = " - ".join(x for x in (word, r.get("ago"), r.get("note")) if x)[:60]
+            r["ago"] = None                              # (said in the note, where it is not cut off)
+            r["place"] = place_words(hive, rec) if rec.get("hall") or not isinstance(rec.get("deck"), int) else None    # (the panel adds the deck)
         return rows
 
     # -------------------------------------------------------------------------------------------- the player's hand
@@ -632,7 +686,7 @@ class Tally(Kind):
             return False
         now = f_(H.now())
         r["fd"] = round(now + DIM_HOLD, 1)
-        dev.setdefault("proc", {})["dim_t"] = round(now, 1)
+        _part(dev, "proc")["dim_t"] = round(now, 1)
         self._dark(dev, r)
         self._recount(hive, dev)
         self._missing(H, hive, dev, r, by)
@@ -646,8 +700,8 @@ class Tally(Kind):
         return True
 
     def do_tangle(self, H, hive, dev, slot, arg, by, conn):
-        dev.setdefault("proc", {})["tangle_until"] = round(f_(H.now()) + TANGLE_S, 1)
-        dev.setdefault("st", {})["tg"] = 1
+        _part(dev, "proc")["tangle_until"] = round(f_(H.now()) + TANGLE_S, 1)
+        _part(dev, "st")["tg"] = 1
         H.devices.log(dev, "tangle", 1)
         return True
 
@@ -656,13 +710,14 @@ class Tally(Kind):
         if n < 1:
             return "No spare bands."
         got = sum(int(f_(ECO.take_loot(H, hive, dev, "take:hive_band:1", by).get("n"))) for _ in range(n))
+        _part(dev, "st")["bd"] = _spare(dev)
         return P.Done(items=[{"k": "hive_band", "n": got}]) if got else False
 
     @staticmethod
     def _recount(hive, dev):
         n = counts(hive)
-        dev["st"]["c"] = shares(n)
-        dev.setdefault("proc", {})["miss"] = n[DIM]
+        _part(dev, "st")["c"] = shares(n)
+        _part(dev, "proc")["miss"] = n[DIM]
 
 
 def _carries_band(p):
