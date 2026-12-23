@@ -1,5 +1,7 @@
 """Endless Stair (WP-D1.4): torque by who climbs and how, a spent woman's stall, the jam with six women aboard (the trap rule,
 audit F6), the crown on every way out, the rail, the restart that waits for a kindness."""
+import math
+
 from sentient.hollow import economy as ECO
 from sentient.items import items as I
 
@@ -97,6 +99,16 @@ def checks(ctx):
     bed.H.s.player.inv.add(I.make("iron_knife", 1))
     got = bed.act("jam")
     ctx.check(got.ok and bed.dev["st"]["jam"] == 1 and bed.fx("hollow_jam"), "the drum is wedged with six women on it (%s)" % (got.code,))
+    # the sparks come off the nip of the wheels, whichever way the drum is turned: beside place 6, on the drum's side of the axle
+    f0, spots = bed.dev.get("f", 0), []
+    for f in range(4):
+        bed.dev["f"] = f
+        n = len(bed.fx("hollow_jam"))
+        bed.k.do_jam(bed.H, bed.hive, bed.dev, None, None, None, None)
+        at, last = bed.fx("hollow_jam")[n]["pos"], bed.k.body_at(dict(bed.dev, sc=None), 5)[0]
+        spots.append(round(math.hypot(at[0] - last[0], at[2] - last[2]), 2))
+    bed.dev["f"] = f0
+    ctx.check(max(spots) - min(spots) < 0.02 and max(spots) < 1.8, "the wedge's sparks fly at the wheels, at every facing (%s m from place 6)" % spots)
     bed.run(6)
     ctx.check(bed.dev["st"]["w"] < 0.01 and all(bed.snap(h)["sp"] == 0.0 for h in six), "a wedged drum is at rest within 6 s (%.4f)" % bed.dev["st"]["w"])
     ctx.check([h.ah.get("end_t") for h in six] == end, "the wedge lengthens nobody's session")

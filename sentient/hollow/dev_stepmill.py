@@ -455,8 +455,9 @@ class Stepmill(Kind):
         dev.setdefault("proc", {}).update(cover=True, cover_t=round(H.now(), 2))
 
     def do_jam(self, H, hive, dev, slot, arg, by, conn):
-        a = dev["a"]
-        H.s.app.broadcast({"t": "fx", "kind": "hollow_jam", "pos": [a[0] + 0.5, a[1] + 0.9, a[2] + 0.5]})
+        a, (ax, az) = dev["a"], DIRS[int(dev.get("f", 0) or 0) % 4]   # (the nip of the wheels: kind_stepmill.js's wedge)
+        H.s.app.broadcast({"t": "fx", "kind": "hollow_jam", "pos": [
+            round(a[0] + 0.5 + ax * 0.18 + az * 0.39, 2), a[1] + 1.45, round(a[2] + 0.5 + az * 0.18 - ax * 0.39, 2)]})
 
     def do_slip(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {}).pop("cover", None)
@@ -472,8 +473,8 @@ class Stepmill(Kind):
             "held": [
                 W.section("body", "What the stair takes", [
                     W.meter("strain", "Strain in her legs", src="med.strain", lo=0, hi=1, marks=[(0.55, "the shift should end", 1), (STRAIN_CAP, "she is taken off", 2)]),
-                    W.bars("climbing", "The climb", items=[("climb", "Her climbing", "fn:climb"), ("will", "Dragging her heels", "fn:will"),
-                                                           ("fit", "Rail set true", "fn:fit")], scope="slot"),
+                    W.bars("climbing", "The climb", items=[("climb", "Climbing", "fn:climb"), ("will", "Dragging", "fn:will"),
+                                                           ("fit", "Rail true", "fn:fit")], scope="slot"),
                     W.bones("legs", "Shins and feet", ["l_shin", "r_shin", "l_foot", "r_foot"], src="fn:legs", scope="slot"),
                     W.face("face", "Her face", src="fn:face", scope="slot")]),
                 W.wave("step", "Her step", src="fn:wave", shape="beat", scope="slot"),
