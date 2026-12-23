@@ -349,7 +349,10 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   control), sent at most every 160 ms while dragging and once more on release (`display_cfg` with `final`); presets
   (built-in and up to 12 of your own), Face me, Reset, Release (a second click within 3 s). A control being dragged is never
   overwritten by another browser's echo. Escape closes it (from a slider or the name box too); it closes itself 9 m away,
-  when the stand goes or when you die; closing sends `display_close`.
+  when the stand goes or when you die; closing sends `display_close`. At a stand holding one of the Hollow's captives
+  `display_open` and `display_state` carry `hive: {why, keys, env}` (the keys the player may still set - the field's
+  look - and the envelope the pose is kept in); the server refuses the rest with a notice and sends the settings as
+  held, so the sliders go back to them.
 * **J at a stand** (`Game._capsule`): the crosshair's person first (catch them), then the stand under the crosshair - with
   a capsule chosen, `{t: 'capsule', op: 'display', x, y, z, id}`; with an empty canister and someone held, catch them -
   then the old paths. An empty canister at an empty stand is a notice in the browser.
@@ -589,14 +592,28 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
 * **Devices** (`hollow/devices.js` `DeviceVisuals`, `hollow/devpanel.js`): every device kind from its anchor's `hdev`
   tile (a newer `v` wins; `hdev_state` is written back into the chunk's tile), the belts' treads and the gullets, shared
   shader materials, LOD like the display stand, the F6 cutaway, power dimming and faltering, quiet sounds near; the
-  panel docked on the right (`#hdev-panel`) from the server's spec, `free` asking for a second click.
+  panel docked on the right (`#hdev-panel`) from the server's spec, `free` asking for a second click. The kinds are
+  built from three modules beside it: `hollow/biomech.js` (the geometry kit - `xf`, `box`, `cyl`, `sph`, `torus`,
+  `lathe`, `tube`, `merge`, ... in metres, uv in metres - and `num`, `c01`, `toward`, `setHex`, `rawCol`, `hexCol`,
+  `seeded`, `hashKey`), `hollow/bmat.js` (every device shader; `makeUniforms`, `makeMaterials`, `shaderMaterial`;
+  `APPLY`, which writes a mesh's per-device values before it is drawn; `deviceTextures`, the memory panes and the dais's
+  glyphs) and `hollow/anchors.js` (import-free constants: `TAU`, `HIVE_GLOW`, `DIRS`, `GEM`, `GEODE`, `PANES` and each
+  kind's anchors and profiles - `GLAND_C`, `HALO_C`, `LOOM_BASES`, `PIPES`, `WHEEL_R`, `COCOON`, `CHRYS`, `BELL`,
+  `ARCH`, `VINE` - which tether.js, the panel and the Node tests may import raw).
 * **Ships, ropes, effects** (`hollow/ufo.js`, `hollow/tether.js`, `hollow/fx.js`; `chain.js` generalised with options -
   `look: 'links'|'segments'|'tube'`, solids, a waypoint, a pull - and bit-for-bit the old collar chain without them):
   the harrow-ship (legs, ramp, beam cone and motes, haze far off, three hums at most) - kept in view in the F6 cutaway;
   tow tethers (ribbed sinew, a sling's pale field), feed tubes with blood pulsing at the frame's flow, crown cables, the
   memory loom's needles; every `hollow_*` effect, with sounds in audio.js.
-* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_devices.py`, `tests/test_hollow_ufo_client.py` (Node, with
-  shader compiles in headless Chromium where it is there); galleries `tools/hollow_people_gallery.mjs`,
+* **The panel's shared maths** (`hollow/panel_math.js`, no imports): the twin of `sentient/hollow/panel_math.py`, bit for
+  bit (docs/hollow.md, "The device panel"): the bands and load words the vitals block and the toll gauge show, every
+  kind's `load` and `proj` (the previews while a dial is dragged), the one-way dial rule that limits a dial's slider
+  (`dialRange`, `dialTake`), the glyph locks and the timing ring's glow (`timingGlow`), the glyph script and strokes
+  (`GLYPHS`), `cleanCos` and `presetName`; `FUNCS` holds the functions a widget's `pm:<fn>(...)` source may name, by
+  their snake_case names. Only + - * / and comparisons on floats (no Math.pow, sin, exp or log on a value), so the two
+  languages never differ in the last bit.
+* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_devices.py`, `tests/test_hollow_ufo_client.py`,
+  `tests/test_hollow_panel_math.py` (Node, with shader compiles in headless Chromium where it is there); galleries `tools/hollow_people_gallery.mjs`,
   `tools/hollow_devices_gallery.mjs`, `tools/hollow_ufo_gallery.mjs`, `tools/hollow_ui_shots.mjs` (mock data) and
   `tools/hollow_tour.mjs` (a live hive in the real game).
 
