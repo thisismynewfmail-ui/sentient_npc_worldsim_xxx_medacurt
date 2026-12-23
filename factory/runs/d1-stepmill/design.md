@@ -15,3 +15,6 @@ Crown: `crown` -> holds.crown_off(why released) hands the inert crown over; ever
 Mind: climb, count, resist, whisper, stumble, slump, despair; events pulse, stumble, collapse, stilled, moved, instep; will `resist` (bg 0.15).
 Panel: her stall (gauges, her step wave, feet, strain curve), the drum (ring of stalls, torque map, shaft trace, cam pins), sabotage chain cover > slip,
 pawl timing, stall bolts, cams. Client: drum half sunk in its pit, seven grown rib partitions off one spine, vertebral line shaft, gear box with a wedge.
+
+Built, where it differs: seats [1, .0625, -6+i, PI/2], origin [1, .0625, -3.5] (the layout's frame, not CLIENT 6.24's). A step is 0.356 m of lip, so the layout's socket blocks stay hidden.
+The load gauge is (0.3 + 0.7 worn) x (1 - 0.15 rail), worn = strain / 0.55. One rail lock for all six (one rail). The jam's sparks start at the nip of the wheels at every facing.
