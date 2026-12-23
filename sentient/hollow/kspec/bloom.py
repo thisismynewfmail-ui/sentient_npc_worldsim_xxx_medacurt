@@ -17,8 +17,8 @@ ROW = dict(
     stores={"bloom": 3.0}, heat=0.02, mult=("perfusion", "heat", "anatomy"), tray={"bloom": 3},
     # mob: her marrow 0..1; col: how fast it collects 0..1; fl: the five flasks 0..1; sep: the separator's speed 0..1;
     # chill: 1 frosted; wth: the withered flask (-1 none); ln: the two lines (0 out, 1 in her elbows, 2 running home);
-    # tn: the thorn on the rim: 1 up (a tonic waits), 2 it has been given
-    st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0, "ln": 0, "tn": 0},
+    # tn: the thorn on the rim: 1 up (a tonic waits), 2 it has been given; tray: how many cut flasks stand in it; dry: 1 no ichor
+    st={"mob": 0.05, "col": 0.05, "fl": 0.1, "sep": 0.1, "chill": 0, "wth": 0, "ln": 0, "tn": 0, "tray": 0, "dry": 0},
     session={"kind": "appointment", "cap_h": 4.0},                  # (a tonic visit: 0.2 h, dev_bloom.session_s)
     exit=[([["med.mob.bar", "is", True]], ("orchard", "cradle"), "barred"),
           ([["ah.done", "is", True]], ("orchard", "cradle"), "collected")],

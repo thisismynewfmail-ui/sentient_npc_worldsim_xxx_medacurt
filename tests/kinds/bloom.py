@@ -20,7 +20,7 @@ def donor(bed, never=True, **over):
 def _draw(bed, her, **kw):
     """Whatever she came for, she is in the middle of a collection now."""
     her.med["mob"] = ready(bed)
-    bed.dev["proc"]["s"][0].update(dict(mode="collect", end=None, drawing=True, ret=False, lines=True, h=0.0, rib=1e9), **kw)
+    bed.dev["proc"]["s"][0].update(dict(mode="collect", end=None, drawing=True, ret=False, lines=True, h=0.0, set=0.0, cap=5.0, rib=1e9), **kw)
 
 
 def _donor(bed, her, t):
@@ -164,8 +164,9 @@ def checks(ctx):
     bed.dev["proc"]["fl"] = [1.0, 0.5, 0.0, 0.0, 0.0]
     bed.run(50)
     ctx.near("a half-grown flask is topped up first", bed.dev["proc"]["fl"][1], 0.75, tol=0.03)
-    bed.k.do_wither(bed.H, bed.hive, bed.dev, None, None, "p", None)
-    ctx.check(bed.dev["st"]["wth"] == 0 and bed.dev["proc"]["fl"][0] == 0.5, "withered: half the fullest flask gone, and the tile shows which")
+    got = [bed.act("wither", None, a).ok for a in (2, 5, -1, True, "1", 1)]
+    ctx.check(got == [False] * 5 + [True] and bed.dev["st"]["wth"] == 1 and bed.dev["proc"]["fl"][0] == 1.0 and abs(bed.dev["proc"]["fl"][1] - 0.25) < 0.03,
+              "withered: the flask that was chosen and no other, and the tile shows which (%s)" % got)
 
     # -- the player's hands, through the real panel: the clamp, the cancel, the chill
     a, b = ctx.beds(2, mind=False)
@@ -186,6 +187,7 @@ def checks(ctx):
     ctx.check("restart" in b.open_chores() and b.do("restart") and b.dev["st"]["chill"] == 0, "until a Wright starts it again")
 
     stops(ctx, B)
+    share(ctx, B)
     keeps(ctx, B, ECO)
     grows(ctx, ECO, G)
     says(ctx, B)
@@ -195,7 +197,13 @@ def checks(ctx):
     bed.dev["proc"]["fl"] = [1.0, 1.0, 1.0, 0.0, 0.0]
     bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
     cuts = sum(bool("cut" in bed.open_chores() and bed.do("cut")) for _ in range(5))
-    ctx.check(cuts == 3 and bed.dev["tray"]["bloom"] == 3, "three ripe flasks, three of a Wright's cuts, three in the tray, and no fourth")
+    ctx.check(cuts == 3 and bed.dev["tray"]["bloom"] == 3 and bed.dev["st"]["tray"] == 3, "three ripe flasks, three of a Wright's cuts, three in the tray, and no fourth")
+    seen = []
+    for left in (2.0, 0.6, 0.0):
+        bed.dev["tray"]["bloom"] = left
+        bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+        seen.append(bed.dev["st"]["tray"])
+    ctx.check(seen == [2, 0, 0], "the tile shows how many whole ones stand in the tray (%s)" % seen)
     json.dumps(bed.dev["proc"])
     return ctx.results
 
@@ -245,6 +253,41 @@ def stops(ctx, B):
     ctx.near("the same out of the world: the circuit back on her blood clock", 0.15 - her.med["bl"], ml / her.med["bmax"], tol=1e-3)
 
 
+def share(ctx, B):
+    """No act of a player's makes the bed take more out of her than it would have: room made in the glass later is not hers to fill."""
+    acts = (None, ("wither", 4), ("wither", 0), ("flask", 0), ("chill", None), ("flask+wither", None))
+    for fl in ([1.0, 1.0, 1.0, 1.0, 0.75], [1.0, 1.0, 1.0, 1.0, 0.5], [1.0, 1.0, 1.0, 0.8, 0.6]):
+        base = None
+        for what in acts:
+            bed = ctx.bed(mind=False)
+            her = donor(bed)
+            # (she lies down under this glass)
+            bed.dev["proc"]["fl"] = list(fl)
+            bed.k.on_enter(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, bed.now)
+            rec(bed)["rib"] = 1e9
+            bed.run(10)
+            look = lambda: bed.k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["plasma_ml"]
+            was, ok = look(), True
+            if what and what[0] == "flask+wither":
+                ok = bed.act("flask", None, 0).ok and bed.act("flask", None, 1).ok and bed.act("wither", None, 2).ok
+            elif what:
+                ok = bed.act(what[0], None, what[1]).ok
+            now = look()
+            for i in range(24):
+                bed.run(10)
+                if "restart" in bed.open_chores():
+                    bed.do("restart")
+            took = her.med["plasma"], her.med["hb"]
+            if what is None:
+                base, need = took, 0.1 * (5.0 - sum(fl))
+                ctx.near("%s: she gives what fills the glass there is, no more" % fl, took[0], need, tol=1.5e-3)
+                bmax = her.body.blood_max
+                ctx.near("and the panel's exposure said so", was, need * 0.55 * bmax / 1.7 * (1 - 0.2 / (4 * (5.0 - sum(fl)))), rel=0.06)
+            else:
+                ctx.check(ok and took[0] <= base[0] + 5e-4 and took[1] <= base[1] + 1e-4 and now <= was + 1e-6,
+                          "%s, then %s: she gives no more for it (plasma %.4f, untouched %.4f)" % (fl, what[0], took[0], base[0]))
+
+
 def keeps(ctx, B, ECO):
     """It takes nothing it cannot use, says what it did, and its sabotage spoils the flask alone."""
     bed = ctx.bed(mind=False)
@@ -287,13 +330,13 @@ def keeps(ctx, B, ECO):
     bed.free("bloom")
     bed.eco["stock"]["bloom"] = 4.0
     bed.dev["proc"]["fl"] = [1.0, 0.0, 0.0, 0.0, 0.0]
-    got = bed.act("wither")
+    got = bed.act("wither", None, 0)
     ctx.check(got.ok and bed.dev["proc"]["fl"][0] == 0.5 and ECO.stock_of(bed.hive, "bloom") == 4.0, "withered: half a flask, and nothing from the hive's bank")
     bed.k.set_cells(bed.H, bed.hive, bed.dev, bed.dev["proc"], 0.2)
     grey = bed.dev["st"]["wth"]
     bed.k.set_cells(bed.H, bed.hive, bed.dev, bed.dev["proc"], 0.11)
     ctx.check(grey == 0 and bed.dev["st"]["wth"] == -1, "it stays grey until it has grown well past what was left")
-    bed.act("wither")
+    bed.act("wither", None, 0)
     bed.act("chill")
     ctx.check(bed.dev["st"]["wth"] == -1 and bed.dev["st"]["fl"] == [0.0] * 5, "frosted, no flask is called withered any more")
 

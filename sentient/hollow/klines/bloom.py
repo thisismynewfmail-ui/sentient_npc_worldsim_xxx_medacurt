@@ -88,8 +88,8 @@ THOUGHTS = {
     "sight.bloom": ["Please not that one next.", "She lifted a finger. She saw me.", "It's quiet over there. Too quiet."],
 }
 
-PERSONA = ("You lie on your back in the Root Bloom, clothed, in a long trough of upturned bone ribs, your head in a hollow at one end and your soles against a "
-           "ridged bar at the other. Over you hang five flasks of living glass, and in some of them something white is branching. They use the bed twice "
+PERSONA = ("You lie on your back in the Root Bloom, clothed, in a long trough of upturned bone ribs, your head in a dark pad that turns when you turn it, and your soles against a "
+           "ridged bar. Over you hang five flasks of living glass, and in some of them something white is branching. They use the bed twice "
            "on the same woman: once for a thorn through the sleeve that wakes something in her marrow, and again two days later, when two thin lines at "
            "the elbows take her blood round through a turning bulb at the foot of the bed and bring it back a little poorer. When three flasks are full "
            "the hive grows a new machine. Tense your arms and the bulb slows; lie quiet and it hums. Your legs are free, but the ribs stand close at "
@@ -104,7 +104,7 @@ PAINS = "the ache in my back that the thorn left"
 DONE = {
     ("bloom", "ease"): "Warmth spreads through the pad. Her shoulders come down.",
     ("bloom", "cancel"): "The bulb winds down. Nothing more is asked of her this time.",
-    ("bloom", "wither"): "The white branches grey and droop.",
+    ("bloom", "wither"): "The white branches in that flask grey and droop.",
     ("bloom", "chill"): "Frost runs over the glass. The coral stops, and the bulb with it.",
     ("bloom", "flask"): "The flask comes off its hook, heavier than it looks.",
     ("bloom", "ret"): "The bulb turns the other way. Her blood comes home.",
