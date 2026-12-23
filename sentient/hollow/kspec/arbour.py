@@ -43,7 +43,11 @@ ROW = dict(
              "anim": "work", "needs": {"clotsilk": 1}, "fn": "stock_silk", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
             {"job": "splint", "caste": ("drone",), "when": [["dev.tray.medicine", "<", 1]], "w": 0.5, "dur": 4.0,
              "anim": "work", "needs": {"medicine": 1}, "fn": "stock_splint", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],
-    verbs={"free": "release"}, effects={}, harsh={"cg": "up"},
+    # (what the panel's own Controls give the class, and what the engine adds to every panel: the row read alone says the same)
+    verbs={"guide": "care", "draught": "care", "warm": "care", "speak": "care", "tap": "care", "dial": "care",
+           "bands": "release", "fingers": "release", "free": "release", "override": "release", "splint": "loot", "silk": "loot",
+           "retune": "hive", "restart": "hive", "rekey": "hive"},
+    effects={"splint": "take:splint:1", "silk": "take:clot_silk:1", "override": "stop"}, harsh={"cg": "up"},
     mind={
         "modes": ("endure", "pain", "calm", "watch", "plead", "tend", "hide", "chat"),
         "hm": {"pain": "sag", "tend": "work", "hide": "resist", "chat": "talk"},
