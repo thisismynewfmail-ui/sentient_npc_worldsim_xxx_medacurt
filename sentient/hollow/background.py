@@ -1318,8 +1318,10 @@ def _complete(H, hive, nid, now):
     if m in lst:
         lst.remove(m)
     _unreserve_all(hive, nid)
-    why = H.devices.put_record(nid, d2["id"], s2, by=hive.get("cantor"), how="keeper")
-    if why is not None:
+    why = H.devices.put_record(nid, d2["id"], s2, by=hive.get("cantor"), how="keeper",
+                               end_t=D.end_now(H, hive, d2, s2, sm.get("med"), min(now, t_sw), m.get("end_t")))
+    if why is not None:                             # (her session's clock from her ETA, whatever the beat that lands her;
+        #                                              never past the end she keeps from the place a stop took her out of)
         return (1, 0) if why in ("no record", "held elsewhere") else (0, 0)
     _out_of_pens(hive, nid)
     _set_clock(d2, s2, nid, min(now, t_sw))

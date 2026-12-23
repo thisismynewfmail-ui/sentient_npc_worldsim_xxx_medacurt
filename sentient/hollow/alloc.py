@@ -2007,6 +2007,8 @@ def _exit_list(D):
             continue
         if sp is not None and sp >= 2:
             continue                                      # (every other exit is prio 2: no roll drawn for her)
+        leaving = sp is not None                          # (a move stands for her already: her session being over asks
+        #                                                    for no other - a need's place she is on her way to is one)
         if ask in ("replaced", "parted") and kd is not None:
             out.append((2, nid, plan.rest_for(k), ask, c))
             continue
@@ -2023,7 +2025,7 @@ def _exit_list(D):
             if hit is not None:
                 out.append((2, nid, hit[0], hit[1], c))
                 continue
-        if ask == "done" or st == "done":
+        if (ask == "done" or st == "done") and not leaving:
             out.append((2, nid, _done_to(plan, kd), "done", c))
     out.sort(key=lambda e: (-e[0], _idkey(e[1])))
     return out

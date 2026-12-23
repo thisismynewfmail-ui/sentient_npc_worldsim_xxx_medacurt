@@ -12,6 +12,7 @@ before the rule held.  Found by the first readers of the thirty-three device pac
                old save's count stands); where nobody can work it - nobody held there, its verb's own `when` - it says
                `none` and is not offered; the hive's re-key from a kind's own work();
   * chosen     what the player picked reaches the verb's lasting effect: the deck whose vein he cut, not the machine's;
+  * standing   a move under way: not turned round to rest by the next decision; a new session's clock from her arrival;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -24,6 +25,7 @@ import os
 import random
 import sys
 import time
+import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -37,6 +39,7 @@ from sentient.hollow import cantor as C            # noqa: E402
 from sentient.hollow import devices as D           # noqa: E402
 from sentient.hollow import economy as ECO         # noqa: E402
 from sentient.hollow import kindspec as K          # noqa: E402
+from sentient.hollow.manager import HollowManager  # noqa: E402
 
 FAILS = []
 GH = K.GAME_HOUR
@@ -493,6 +496,68 @@ def chosen(seed=1):
         D.KINDS.pop("tk_veins", None)
 
 
+# ====================================================================== on her way
+def keeper(H, hive, uid="k0", at=None):
+    """A living Keeper of the hive, out of the world where his record left him (the hive's centre, or `at`); the hive's
+    Cantor with him (without one the eldest Keeper takes up the chord)."""
+    pos = list(at) if at is not None else [hive["x"] + 0.5, hive["y"] + 1.0, hive["z"] + 0.5]
+    for u, caste in (("c0", "cantor"), (uid, "keeper")):
+        if u not in hive["units"]:
+            H.s.npcs.index[u] = {"id": u, "name": u, "first": u, "sex": "m", "age": 900.0, "alive": True, "ax": "hollow",
+                                 "species": "hollow", "hcaste": caste, "pos": list(pos)}
+            hive["units"].append(u)
+    hive["cantor"] = "c0"
+    if not hive.get("bounds"):                                  # (its walls, as the manager keeps them: the plan's extent)
+        at_ = [d["a"] for d in hive["devices"].values()] + [c for p in hive.get("pens") or () for c in p.get("cells") or ()]
+        hive["bounds"] = [min(a[0] for a in at_) - 6, min(a[2] for a in at_) - 6,
+                          max(a[0] for a in at_) + 6, max(a[2] for a in at_) + 6]
+    if not hasattr(H, "inside"):                                # (the manager's own, for the castes' background)
+        H.inside = types.MethodType(HollowManager.inside, H)
+    return uid
+
+
+def standing(seed=1):
+    """A move under way: no later decision turns her round to rest because her session is over, and her new session's
+    clock starts when she arrives, whatever the beat that lands her."""
+    from sentient.hollow import background as BG
+
+    # the plan: a woman whose session is over and whom a need took; an exit rule of her place goes before it
+    over = cand("a", seen=False, st="done", kind="organ", dev="d_organ", appt=True, appt_p=1.0, appt_to="d_loom")
+    worn = cand("b", seen=False, st="done", kind="organ", dev="d_organ", appt=True, appt_p=1.0, appt_to="d_loom",
+                med={"hoarse": 0.95})
+    free = cand("c", seen=False, st="done", kind="organ", dev="d_organ")
+    ex = {x[1]: (x[0], x[3]) for x in A.exits(snap([over, worn, free]), random.Random(1))}
+    check("a" not in ex and ex.get("c") == (2, "done") and ex.get("b", (0, ""))[0] == 2,
+          "standing: a finished woman already on her way to work is not turned round to rest by the next decision; one with "
+          "no move goes to rest, and an exit rule of her place still goes before a move (%s)" % (ex,))
+
+    # a hive: she is in a bed, a move to another machine lands in a long beat
+    H, hive, _ = world(0)
+    keeper(H, hive)
+    n = HS.woman(H, "w0", seed=3)
+    HS.hold_out(H, hive, one(H, hive, "berth"), n)
+    t0 = H.now()
+    kept = {}
+    for name, kind, end in (("kept", "loom", t0 + 330.0), ("none", "dynamo", None)):
+        dev = one(H, hive, kind)
+        m = BG.move(H, hive, "w0", dev["id"], why="reassign:loom", now=H.now(), end_t=end)
+        eta = m["eta"]
+        hive["eco"]["cantor_t"] = t0 + 1e6                      # (no decision within the look)
+        HS.run(H, hive, 120.0 * (1 + int((eta - H.now()) // 120.0)), dt=120.0)
+        tk = H.s.npcs.index["w0"].get("taken") or {}
+        kept[name] = (tk.get("end_t"), eta, D.session_s(H, hive, dev, 0, H.s.npcs.index["w0"].get("med")), tk.get("dev") == dev["id"])
+    e, eta, cap, there = kept["kept"]
+    check(there and e == round(t0 + 330.0, 1), "standing: moved to go on with a session another place cut short, she keeps its end "
+          "(%s, not %s)" % (e, round(eta + (cap or 0), 1)))
+    e, eta, cap, there = kept["none"]
+    check(there and cap and abs(e - (eta + cap)) < 0.2, "standing: a new session's clock starts as she arrives (%s), not at the beat "
+          "that lands her: its end %s, %s s on" % (eta, e, cap))
+
+
+def _d(t, t0):
+    return (t - t0) if isinstance(t, (int, float)) else float("nan")
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -511,6 +576,8 @@ def alone(doctrine, size, seed=3, days=4.0, fill=0.45, dt=20.0):
     H = HS.stand_h()
     hive = HS.v2_hive(H, HS.trim_plan(build_hive2(seed, doctrine, size)))
     HS.fill(H, hive, max(8, int(H.capacity_of(hive) * fill)), seed=seed)
+    for i in range({"small": 2, "medium": 3}.get(size, 4)):
+        keeper(H, hive, "k%d" % i)
     rows = []
     for i in range(int(days * 12)):
         HS.run(H, hive, 2 * GH, dt=dt)
@@ -540,7 +607,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen, locks, chosen)
+UNIT = (usable, jam_mask, unseen, locks, chosen, standing)
 DAYS = (days,)
 
 
