@@ -33,9 +33,7 @@ ROW = dict(
         {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "is", False], ["dev.broken", "is", False]], "w": 1.25,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
         {"job": "tools", "caste": ("drone",), "when": [["dev.occ", ">=", 1], ["dev.proc.ref", "<=", 0]], "w": 0.7, "dur": 4.0,
-         "anim": "work", "needs": {"tools": 1}, "fn": "stock_shelf", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
-        {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.tray.designs", ">=", 1]], "w": 0.9, "dur": 4.0,
-         "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
+         "anim": "work", "needs": {"tools": 1}, "fn": "stock_shelf", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],      # (a slate in the tray is the framework's `collect`)
     # (as the panel's table compiles them: panel.compile_controls)
     verbs={"rest": "care", "cool": "care", "speak": "care", "tap": "care", "whiskers": "release", "free": "release", "smear": "sabotage",
            "bend": "sabotage", "root": "sabotage", "slate": "loot", "tool": "loot", "dial": "care", "ov_open": "sabotage",
@@ -53,7 +51,7 @@ ROW = dict(
             "slate": (None, 0.0, "%s.slate", [("guilt", 0.12, "a whole machine out of my head, and they carried it off")],
                       ("A machine I had only imagined came up whole on a slab, and they took it away to build", -0.4, 0.6)),
             "rest": (None, 0.0, "%s.rest", [("contentment", 0.15, "the slab went dim and let my head be")], None),
-            "smear": ("watch", 4.0, "%s.smear", [("amusement", 0.12, "all their careful lines ran like wet ink")],
+            "smear": ("watch", 4.0, "%s.smear", [("hope", 0.12, "all their careful lines smudged away like chalk")],
                       ("Somebody drew a hand across their slab and the whole plan was gone", 0.35, 0.5)),
             "dark": ("watch", 4.0, "%s.dark", [("contentment", 0.1, "the slab went dead")], None)},
         "will": {"flaw": "flaw"},

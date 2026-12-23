@@ -76,10 +76,10 @@ LINES = {
         ("Don't light it again. Not yet. Let me have this.", "Don't you dare light it again. Let me have this."),
     ],
     "mindseye.smear": [
-        ("All that work. Gone like chalk in the rain. Good.", "Gone like chalk in the rain. Bloody good."),
+        ("All that work. Gone like chalk under a sleeve. Good.", "Gone like chalk under a sleeve. Bloody good."),
         ("Ha! Now draw me that again from memory.", "Ha! Try drawing that from memory, you bastards."),
         ("Was that a hand? A person's hand?", "Was that a hand? Gods, a person's hand?"),
-        ("I'll have to start over. I'll be very, very slow.", "Start over, is it? I'll be so damned slow."),
+        ("They'll have to start over. With somebody very, very slow.", "Start over, is it? Find somebody damned slow for it."),
     ],
     "mindseye.dark": [
         ("It's gone out. Did I do that?", "It's gone out. Hell, did I do that?"),
@@ -123,15 +123,15 @@ PERSONA = ("You lie back in a tall chair of bone in the Mind's-Eye Lathe, clothe
 WORDS = {
     "design": "finishing the picture in the slab", "flaw": "drawing it wrong on purpose, with a straight face",
     "strain": "shutting her eyes against the slab", "watch": "watching the lines draw themselves",
-    "endure": "doing sums so as not to see it", "panic": "fighting the whiskers", "despair": "grieving over what she drew",
+    "endure": "doing sums so as not to see it", "panic": "fighting the whiskers", "despair": "grieving over the plans they carried off",
 }
 PAINS = "the light of the slab, sitting behind my eyes"
 
 DONE = {
     ("mindseye", "rest"): "The slab dims. Her eyes close by themselves.",
-    ("mindseye", "cool"): "The damp cloth comes away warm. Her brow lets go a little.",
+    ("mindseye", "cool"): "The stone lies cool on her brow and comes away warm. Her forehead lets go a little.",
     ("mindseye", "whiskers"): "They curl back from her temples like a snail's horns.",
-    ("mindseye", "smear"): "The lines run together and go out. The hive will have to ask her again.",
+    ("mindseye", "smear"): "The lines smudge like chalk and go out. All that drawing, and the hive has nothing of it.",
     ("mindseye", "root"): "The stem gives under your grip and the slab goes dark.",
     ("mindseye", "slate"): "The slate comes out of the tray, still warm.",
     ("mindseye", "speak"): "She turns her eyes from the slab to find you.",
