@@ -501,6 +501,80 @@ try {
     leftAfterDispose: live.size, errors: [...D._errs.keys()] };
 } catch (e) { out.err2b = String(e.stack || e); }
 
+// ---------------------------------------------------------------------------------------------- 2c. the blocks under the models
+try {
+  const R = out.bare = { flagged: reg.blocks.filter((b) => b.bare).map((b) => b.name).sort(), v1: DEVICE_KINDS.filter((k) => kindMeta(k).v1) };
+  const TK = (await import(ROOTDIR + '/js/hollow/kind_tally.js')).default, stub = TK.stub, build = TK.build;
+  const nameOf = (i) => reg.blocks[i].name;
+  // the manager: told to the world once a model of the kind stands - not for a placeholder, nor when the model fails
+  const run = (set, n = 60) => {
+    const g = makeGame(), w = g.world, calls = [], cam = g.camera;
+    w.setBare = (ids, keys) => calls.push([[...ids].map(nameOf).sort(), [...keys].sort()]);
+    w.put(5, 41, 5, idOf('hdev_tally'), 0, tileFor('tally', 1, { occ: [] }));
+    w.put(6, 41, 5, idOf('hollow_socket'), 0, { type: 'hpart', dev: 'h1:tally:1' });
+    w.put(10, 41, 10, idOf('hdev_frame'), 0, tileFor('frame', 1, { occ: [null] }));
+    w.put(20, 41, 5, idOf('hdev_tally'), 0, tileFor('tally', 1, { occ: [] }));
+    w.put(40, 41, 5, idOf('hollow_socket'), 0);
+    const D = new DeviceVisuals(g, null);
+    for (const c of w.chunks.values()) D.onChunk(c);
+    cam.position.set(12, 43, 14); cam.lookAt(12, 41, 5); cam.updateMatrixWorld();
+    const more = set(D, g);
+    frames(D, cam, n);
+    if (more) more(cam, calls);
+    const errs = [...D._errs.keys()];
+    D.dispose();
+    return { calls, errs };
+  };
+  TK.stub = true;
+  R.stub = run(() => {}).calls;
+  R.tank = run((D) => { D.socketsStand(); }).calls;
+  TK.stub = false;
+  R.real = run(() => {}).calls;
+  R.fails = run(() => { TK.build = () => { throw new Error('no such luck'); }; });
+  TK.build = build;
+  R.failsLater = run((D, g) => (cam, calls) => { TK.build = () => { throw new Error('no such luck'); }; g.world.set(14, 41, 5, idOf('hdev_tally'), 0, tileFor('tally', 1, { occ: [] })); frames(D, cam, 60); }).calls;
+  TK.build = build; TK.stub = stub;
+  // the world: the chunks that hold one meshed anew, and those round them for one that hid the faces and the light about it
+  const { World } = await import(ROOTDIR + '/js/world.js'), SH = await import(ROOTDIR + '/js/shapes.js');
+  let mesh = null;
+  globalThis.self = { postMessage: (m) => { mesh = m; } };
+  await import(ROOTDIR + '/js/mesher_worker.js');
+  const nb = reg.blocks.length;
+  self.onmessage({ data: { type: 'init', blocks: reg.blocks, faces: new Uint16Array(nb * 6), front: new Int32Array(nb).fill(-1), colors: reg.blocks.map((b) => b.color) } });
+  SH.setup(reg.blocks);
+  const W0 = Object.assign(Object.create(World.prototype), { chunks: new Map(), bare: null });
+  for (let x = 0; x < 6; x++) for (let z = 0; z < 6; z++) W0.chunks.set(x + ',' + z, { cx: x, cz: z, ids: new Uint16Array(1), dirty: false, urgent: false });
+  const dirty = () => { const l = [...W0.chunks.values()].filter((c) => c.dirty).map((c) => c.cx + ',' + c.cz); for (const c of W0.chunks.values()) c.dirty = false; return l; };
+  W0.setBare([idOf('hollow_socket')], ['2,2']); R.dirtySocket = dirty();
+  W0.setBare([idOf('hollow_socket'), idOf('hdev_tally')], ['2,2', '9,9']); R.dirtyCube = dirty().length;
+  // the mesher: a chunk of floor with a wall, a lamp, the Tally's cube and a socket on it, and one of v1's cubes
+  const P = 8, W = 32, at = (x, y, z) => ((x + P) * W + (z + P)) * H + y, ids = new Uint16Array(W * W * H);
+  const wall = idOf('hollow_deck'), lamp = reg.blocks.findIndex((b) => b.light >= 12 && b.solid);
+  for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) for (let y = 0; y <= 40; y++) ids[(x * W + z) * H + y] = wall;
+  for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) for (let y = 50; y <= 60; y++) ids[(x * W + z) * H + y] = wall;
+  const T1 = [8, 41, 8], S1 = [11, 41, 8], V1 = [4, 41, 4];
+  ids[at(...T1)] = idOf('hdev_tally'); ids[at(7, 41, 8)] = wall; ids[at(...S1)] = idOf('hollow_socket'); ids[at(...V1)] = idOf('hdev_dynamo'); ids[at(9, 41, 11)] = lamp;
+  const go = (bare) => {
+    mesh = null;
+    self.onmessage({ data: { type: 'mesh', key: '0,0', cx: 0, cz: 0, pad: P, ids: ids.slice(), meta: new Uint8Array(ids.length), bio: new Uint8Array(W * W).fill(4), tiles: {}, signs: {}, bare, version: 0 } });
+    if (!mesh || mesh.type === 'error') throw new Error('the mesher: ' + (mesh && mesh.error));
+    // whose face it is: just behind its middle
+    const of = {};
+    for (const o of [mesh.opaque, mesh.cutout, mesh.blend]) for (let q = 0; o && q < o.pos.length / 12; q++) {
+      const c = [0, 0, 0], n = [0, 1, 2].map((a) => Math.sign(o.nor[q * 16 + a]));
+      for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) c[a] += o.pos[(q * 4 + k) * 3 + a] / 64;
+      const key = c.map((v, a) => Math.floor(v - 0.02 * n[a])).join(), side = n.join();
+      (of[key] = of[key] || []).push(side);
+    }
+    const L = (x, y, z) => mesh.light[((x << 4) | z) * H + y] & 15;
+    return { cube: (of[T1.join()] || []).length, socket: (of[S1.join()] || []).length, v1: (of[V1.join()] || []).length, floor: (of['8,40,8'] || []).includes('0,1,0'),
+      wall: (of['7,41,8'] || []).includes('1,0,0'), light: L(...T1), beside: L(8, 41, 9) };
+  };
+  R.own = reg.blocks[idOf('hdev_tally')].light;
+  R.drawn = go(null);
+  R.hidden = go(W0.bare);
+} catch (e) { out.err2c = String(e.stack || e); }
+
 // ---------------------------------------------------------------------------------------------- 3. the panel
 try {
   const g = makeGame();
@@ -581,9 +655,9 @@ try {
   g.sent.length = 0;
   // an empty spec
   const P2 = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'cocoon', label: 'Lithic Cocoon', v: 1, occ: [null], st: {}, cfg: {}, pw: 1,
-    actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: false, why: 'Nobody is inside' }], fields: [] });
+    actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: false, why: 'Nobody is in its bands' }], fields: [] });
   const t2 = P2.el.textContent;
-  out.panelEmpty = { nobody: t2.includes('Nobody is held here.'), why: t2.includes('Nobody is inside'), disabled: P2.el.querySelector('button[data-a="free"]').disabled,
+  out.panelEmpty = { nobody: t2.includes('Nobody is held here.'), why: t2.includes('Nobody is in its bands'), disabled: P2.el.querySelector('button[data-a="free"]').disabled,
     settingsHidden: P2.el.querySelector('.hdp-section').style.display === 'none', meters: P2.el.querySelectorAll('.hdp-meter').length };
   // the block goes (broken): the panel closes
   g.player.pos = [10.5, 41, 11];
@@ -770,6 +844,29 @@ def main():
               "the gland's slow pulse, the wheel's ratchet and the cocoon's creak play (%s, %s creaks)" % (so["shots"], so["creaks"]))
         check(so["stoppedAll"] and so["leftAfterWalk"] == 0, "walking away stops and lets go of every node (%s)" % so)
         check(so["backAgain"] > 0 and so["leftAfterDispose"] == 0 and not so["errors"], "... they sound again on return, and disposing stops them all (%s)" % so)
+
+    # 2c. the blocks under the models
+    if res.get("err2c"):
+        check(False, "the blocks under the models ran (%s)" % res["err2c"][:1500])
+    else:
+        ba = res["bare"]
+        kinds = {k for k in res["kinds"]["list"]} if res.get("kinds") else set()
+        check(ba["flagged"] == sorted(["hdev_" + k for k in kinds - set(ba["v1"])] + ["hollow_socket"]) and len(ba["v1"]) == 14,
+              "the registry marks the factory's anchors and the socket as bare, none of v1's (%d marked)" % len(ba["flagged"]))
+        check(ba["stub"] == [], "a placeholder never hides its block (%s)" % ba["stub"])
+        both = ["hdev_tally", "hollow_socket"]
+        check(ba["real"] == [[both, ["0,0", "1,0", "2,0"]], [[], ["0,0", "1,0", "2,0"]]],
+              "once a model of its kind stands the world leaves the block and the sockets out, all at once, and draws them again when the models go (%s)" % ba["real"])
+        check(ba["fails"]["calls"] == [] and "build no such luck" in ba["fails"]["errs"], "a model that fails leaves its block drawn (%s)" % ba["fails"])
+        check(ba["failsLater"][:2] == ba["real"][:1] + [[[], ["0,0", "1,0", "2,0"]]], "... also one that fails after others stood (%s)" % ba["failsLater"])
+        check(ba["tank"][:1] == [[["hollow_socket"], ["0,0", "2,0"]]], "a tank's flask stands in for the sockets of its bay (%s)" % ba["tank"])
+        check(ba["dirtySocket"] == ["2,2"] and ba["dirtyCube"] == 9, "the chunks that hold one are meshed anew, for an opaque one those round them too (%s, %s)"
+              % (ba["dirtySocket"], ba["dirtyCube"]))
+        dr, hi = ba["drawn"], ba["hidden"]
+        check(dr["cube"] == 4 and dr["socket"] > 4 and not dr["floor"] and not dr["wall"] and dr["light"] == ba["own"],
+              "the mesher draws them as before when nothing stands in for them (%s)" % dr)
+        check(hi["cube"] == 0 and hi["socket"] == 0 and hi["floor"] and hi["wall"] and hi["light"] > dr["light"] and hi["v1"] == dr["v1"] > 0,
+              "... and leaves them out when it is told to: the floor under one, the wall beside it and the light through it are there; v1's cube as it was (%s)" % hi)
 
     # 3. the panel
     if res.get("err3"):

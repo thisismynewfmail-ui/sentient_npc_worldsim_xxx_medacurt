@@ -9,7 +9,11 @@ scratch script and copied in (never written by a tool into the repository).  Loa
     touch to now plus what is left of her session, never 0 and never in the past; in the first seconds nobody is let go;
   * the scar reads faded: no glow, no snapshot mark, the record's old word left as it was;
   * records migrate on their first write: an old device record has no looks, proc, p, locks, sab or g until written;
-    the tile reads it as it is (no private key shown), state() makes its geometry; a put writes its looks.
+    the tile reads it as it is (no private key shown), state() makes its geometry; a put writes its looks;
+  * a pregnant captive of an older save is let go by the load (decisions.md: the Hollow never holds one): saved in every
+    way the hive holds someone - a loom and its crown, a berth, a frame, a pen, a cord, a stand, a ship's rack, loose,
+    out of the world - and loaded again, each is free before the hive's gate, on the ground, her pregnancy put forward by
+    the time she was held and no birth come of it; the alarm, and every other captive's place, as saved.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_saves.py
 """
@@ -96,6 +100,175 @@ def saved():
                     if (r.get("med") or {}).get("mark") == "scar":
                         scar.append(r["id"])
     return hives, held, scar, recs
+
+
+# ====================================================================== an older save's pregnant captives
+# how she is held in the save, and whom of the fixture's captives it is done with (else one of the sort it has most of)
+WAYS = (("a loom and its crown", "loom"), ("a berth", "berth"), ("a frame", "frame"), ("a dynamo", "dynamo"), ("a pen", "pen"),
+        ("a cord", "pen"), ("a stand", "frame"), ("a ship's rack", "cocoon"), ("loose", "cocoon"), ("out of the world", "cradle"),
+        ("out of the world, by the index alone", "echo"))
+
+
+def plant(s):
+    """The first load's world brought to what an older game could save, by the game's own hands: women the hive holds, each
+    in another way, pregnant (that game never asked).  Returns {nid: (how, her pregnancy, since when she is held so)}."""
+    from sentient.hollow import gallery as GAL
+    from sentient.hollow import holds as HOLDS
+    H, mgr, now = s.hollow, s.npcs, s.clock.t
+    hive = next(iter(H.hives.values()))
+    live = lambda nid: mgr.active.get(nid)                      # noqa: E731
+    held = {}
+    for nid in hive["captives"]:
+        n = live(nid)
+        if n is not None and not n.d.get("tether"):
+            held.setdefault((n.d.get("ahold") or {}).get("kind") or (n.d.get("taken") or {}).get("stage"), []).append(n)
+    unit = next((live(u) for u in hive["units"] if live(u) is not None and live(u).d["hollow"].get("caste") in
+                 ("keeper", "reaper", "sentinel", "drone", "wright")), None)
+    who, short = {}, []
+    for how, kind in WAYS:
+        if held.get(kind):
+            who[how] = held[kind].pop(0)
+        else:
+            short.append(how)
+    for how in short:
+        most = max(held, key=lambda k: len(held[k]))
+        if held[most]:
+            who[how] = held[most].pop()
+    for how in ("a cord", "a ship's rack", "loose"):            # (out of whatever device has her)
+        if how in who and who[how].d.get("ahold"):
+            H.devices.release(who[how], "transfer", unit.id if unit is not None else None)
+    if "a cord" in who and unit is not None:
+        HOLDS.tether_on(H, who["a cord"], unit.id, True)
+    if "a ship's rack" in who:
+        n, u = who["a ship's rack"], H.ships._of(hive)[0]
+        u.update({"state": "cruise", "mission": {"kind": "abduct", "target": n.id, "phase": "home", "t0": now}, "out": []})
+        u["pos"] = [u["pos"][0], u["pos"][1] + 40.0, u["pos"][2]]
+        H.ships._aboard_victim(u, n)
+    if "a stand" in who:
+        for cell in hive["stands"]:
+            if GAL.place(H, hive, who["a stand"], cell, hive["cantor"])[0] is not None:
+                break
+    out = {}
+    month = s.clock.months_to_seconds(1)
+    for how, n in who.items():
+        bp = {"father": None, "t0": round(now - 4 * month, 1), "due": round(now + 5 * month, 1)}
+        if how.startswith("out of the world"):
+            mgr.release(n.id)
+        if n.id in mgr.active:
+            n.body.pregnant = dict(bp)
+            d = n.d
+        elif how.endswith("alone"):
+            mgr.index[n.id]["preg"] = dict(bp)
+            d = mgr.load_record(n.id)
+        else:
+            d = mgr.load_record(n.id)
+            d["body"]["pregnant"] = dict(bp)
+            mgr._write(d)
+        since = max(float(x["t"]) for x in (d.get("ahold"), d.get("display"), d.get("placed"), d.get("taken")) if x)
+        out[n.id] = (how, bp, since)
+    return out
+
+
+def places(H, but):
+    """Where the hive has everybody but `but`: {nid: her place}."""
+    out = {}
+    for h in H.hives.values():
+        for d in h["devices"].values():
+            out.update({x: (d["id"], i) for i, x in enumerate(d["occ"]) if x and x not in but})
+        for pen in h["pens"]:
+            out.update({x: pen["id"] for x in pen["occ"] if x not in but})
+    return out
+
+
+def as_saved(data, planted):
+    """{how: is she held so in the files} - read as the load will find them."""
+    root = os.path.join(data, "saves", WORLD)
+    hj = json.load(open(os.path.join(root, "hollow.json"), encoding="utf-8"))
+    recs = {}
+    for base, _, files in os.walk(root):
+        for f in files:
+            if f.endswith(".json") and f[:-5] in planted:
+                recs[f[:-5]] = json.load(open(os.path.join(base, f), encoding="utf-8"))
+    out = {}
+    for nid, (how, _, _) in planted.items():
+        r = recs.get(nid) or {}
+        dev = next((d["kind"] for h in hj["hives"].values() for d in h["devices"].values() if nid in d["occ"]), None)
+        stage = (r.get("taken") or {}).get("stage")
+        ok = {"a loom and its crown": dev == "loom" and bool(r.get("crown")), "a berth": dev == "berth", "a frame": dev == "frame",
+              "a dynamo": dev == "dynamo", "a pen": any(nid in p["occ"] for h in hj["hives"].values() for p in h["pens"]),
+              "a cord": bool(r.get("tether")), "a stand": bool(r.get("display")), "a ship's rack": stage == "ufo",
+              "loose": dev is None and not r.get("tether")}.get(how, dev is not None)
+        out[how] = bool(ok and any(nid in h["captives"] for h in hj["hives"].values()))
+    return out
+
+
+def second_load(data, planted, was, alarm, births):
+    """The save of plant() loaded: they are free, and nothing else has changed."""
+    from sentient.ai import nav
+    from sentient.app import App
+    from sentient.core import errors
+    from sentient.hollow import alien_mind as AM
+    from sentient.hollow import hooks as HK
+    from sentient.hollow import route as RT
+    seen = len(errors._seen)
+    held_so = as_saved(data, planted)
+    app = App(ROOT, data)
+    app.settings["llm"]["enabled"] = False
+    app.settings.setdefault("gameplay", {})["autosave_minutes"] = 0
+    app.load_world(WORLD)
+    while not (app.job.get("done") or app.job.get("error")):
+        time.sleep(0.1)
+    s = app.session
+    s.stop()
+    H, mgr, now = s.hollow, s.npcs, s.clock.t
+    hive = next(iter(H.hives.values()))
+    check(sorted(h for h, _, _ in planted.values()) == sorted(h for h, _ in WAYS) and all(held_so.values()),
+          "an older save's pregnant captives, each held as said in the save itself: %r" % held_so)
+    gate = RT.gate_spot(H, hive)
+    for nid, (how, bp0, since) in planted.items():
+        sm, rec = mgr.index[nid], mgr.load_record(nid)
+        d = mgr.active[nid].d if nid in mgr.active else rec
+        bp = mgr.active[nid].body.pregnant if nid in mgr.active else rec["body"].get("pregnant") or sm.get("preg")
+        still = [k for k in ("taken", "ahold", "tether", "crown", "beam", "display") if d.get(k)] + \
+            [k for k in ("ax", "taken", "pinned", "display", "tow") if sm.get(k)] + \
+            [d_["id"] for d_ in hive["devices"].values() if nid in d_["occ"]] + [p["id"] for p in hive["pens"] if nid in p["occ"]] + \
+            [k for k in ("captives", "orders", "moves") if nid in json.dumps(hive.get(k) or [])] + \
+            [u["id"] for u in H.ships.ships.values() if nid in u["cargo"]] + [c for c, st in s.displays.stands.items() if st["occ"] == nid]
+        pos = sm["pos"]
+        at = math.hypot(pos[0] - gate[0], pos[2] - gate[2]) < 6.0 and not H.inside(hive, pos, RT.MINOR_PAD - 0.5) and sm["pos_valid"]
+        held = now - since
+        on = abs(bp["t0"] - bp0["t0"] - held) < 1.5 and abs(bp["due"] - bp0["due"] - held) < 1.5 and "paused" not in bp
+        check(not HK.kept(sm) and not still and at and on,
+              "%s: let go by the load, before the gate, her clock on by the %.0f s she was held%s"
+              % (how, held, "" if not still and at and on else " - still %r, at %r (gate %r), %r from %r" % (still, pos, gate, bp, bp0)))
+    now_at = places(H, planted)
+    check(now_at == was, "everybody else is where she was saved (%d women; %r)"
+          % (len(was), {k: (v, now_at.get(k)) for k, v in was.items() if now_at.get(k) != v} or "all"))
+    check(abs(float(hive["alarm"]) - alarm) < 1e-9, "no alarm for it (%.3f, saved %.3f)" % (hive["alarm"], alarm))
+    t0 = time.perf_counter()
+    H._heal_let_go()
+    ms = (time.perf_counter() - t0) * 1000.0
+    check(places(H, planted) == was, "looking again changes nothing (every captive's record read in %.1f ms)" % ms)
+    s, conn, ws = join(app)
+    for _ in range(400):
+        s._tick(0.05)
+    live = [mgr.active[nid] for nid in planted if nid in mgr.active]
+    back = [nid for nid in planted if HK.kept(mgr.index[nid])]
+    sunk = [(n.id, n.pos) for n in live if n.id not in back and (H.inside(hive, n.pos) or nav.embedded(s.world, n.pos))]
+    doing = sorted({str(getattr(getattr(mgr.brains.get(n.id), "current", None), "name", None)) for n in live if n.id not in back})
+    far = max((math.hypot(n.pos[0] - gate[0], n.pos[2] - gate[2]) for n in live), default=0.0)
+    check(bool(live) and not sunk, "20 s on: %d of them in the world, on their feet outside the walls, up to %.0f blocks from the gate (%s)%s"
+          % (len(live), far, ", ".join(doing), " - not %r" % sunk if sunk else ""))
+    if "takeable" in vars(AM):
+        check(not back, "none of them is taken again (%r)" % back)
+    else:
+        print("SKIP none of them is taken again (alien_mind.py does not use hollow.takeable yet: WP-23's merge; %d were)" % len(back))
+    carrying = [nid for nid in planted if (mgr.active[nid].body.pregnant if nid in mgr.active else
+                                           (mgr.load_record(nid)["body"].get("pregnant") or mgr.index[nid].get("preg")))]
+    check(mgr.stats["births"] == births and len(carrying) == len(planted),
+          "no birth came of it (%d still carrying of %d)" % (len(carrying), len(planted)))
+    check(len(errors._seen) == seen, "nothing went wrong on the way (%s)" % list(errors._seen)[seen:][:3])
+    app.unload()
 
 
 def main():
@@ -251,7 +424,11 @@ def main():
         moved_back = [nid for nid in held0 if (mgr.load_record(nid) or {}).get("ahold", {}).get("hive") not in H.hives
                       and (mgr.load_record(nid) or {}).get("ahold")]
         check(not moved_back, "every hold names a hive that exists")
+        # -- a pregnant captive of an older save is let go by the load ------------------------------------------------
+        planted = plant(s)
+        was, alarm, births = places(H, planted), float(next(iter(H.hives.values()))["alarm"]), mgr.stats["births"]
         app.unload()
+        second_load(data, planted, was, alarm, births)
     finally:
         shutil.rmtree(data, ignore_errors=True)
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
