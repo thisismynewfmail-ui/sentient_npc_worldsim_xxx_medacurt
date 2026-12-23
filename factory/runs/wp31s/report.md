@@ -12,10 +12,10 @@ in two test suites - **nothing the game runs**.
   nobody), 33 pages `docs/hollow-kinds/<key>.md`.  A device package edits its own seven files and nothing else: checked on the
   builders' 33 branches at 12:10 UTC - each changes exactly its own seven (six where there is no pose), so they merge in any order.
 * **No stub is live and no hive builds one.**  `kindspec.live` is the one condition: the generator plans all 33 in every
-  factory hive and lists the places of those that are not live as `plan["reserved"]` (empty bays), `manager._record2` makes
-  records for live kinds only, growth grows live kinds only.  **The F6 admin list shows no stub at all.**  (The 33 anchors are
-  ordinary block items, so the creative palette has them: placed by hand one is a block with a sigil and no record; nothing
-  answers from it, as with v1's fourteen.)
+  factory hive and lists the places of those that are not live as `plan["reserved"]` (empty bays), and a device's record is made in
+  two places only, founding and growing (manager.py), which both ask it.  **F6 shows no stub at all**: today's admin page has no list
+  of kinds, and a hive's own devices are its records.  (The 33 anchors are ordinary block items, so the creative palette has
+  them: placed by hand one is a block with a sigil and no record; nothing answers from it, as with v1's fourteen.)
 * **The 13 things the machines give** (integration 3.6) as items with a drawn sprite each and an effect the body knows;
   `hush_resin` has no use on anybody.
 * **The 33 sigils**, each drawn, and the anchors that are no carpet painted as what they are (a column of vertebrae round the
@@ -76,10 +76,17 @@ Short pieces (single sections, `hollow_docs.py --check`, the registry suite whil
 
 ## On the builders' own rows (scratch only)
 
-`live_tree.sh` lays the seven files of each of the 33 builders' branches over an export of mine (42 kinds live at 11:13 UTC;
-mimic, bloom, arbour, palate and ganglion not yet).  What it told me, and what I did:
+`live_tree.sh <new dir>` lays the seven files of each of the 33 builders' branches over an export of mine: 42 kinds live at 11:13 UTC,
+45 at 12:01 (all but arbour and mimic).  My suites said they hold "stub or live"; on those rows four sentences of the registry suite
+did not, and were mended in 0e089b1:
 
-LIVE_TABLE
+* `_rested`'s limits were compared over every crowned kind, where a v1 hive only has v1's;
+* the dump tool's file was compared with everything a row holds, where the verbs and effects of a kind with a panel are written into
+  the row as its class loads;
+* `devices.RECOVERY` was compared whole, where care kinds join it as they go live;
+* the suite's time counted the loading of the game, which grows with every class and panel written (0.3 s with stubs, 1.1 s with 42 live).
+
+LIVE_RESULTS
 
 ## Pictures read
 
@@ -97,8 +104,9 @@ the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the 
    say so.
 3. **mimic, murmur, ganglion are stools**, as LAYOUT 8.5 and blocks.py have them; CLIENT Appendix B says chairs.
 4. **WP-30's two files carry my one condition, `kindspec.live`, in four places**: `hive_gen2.specs_of` and `_assemble`,
-   `manager._record2` - which the coordinator's note names - and **`manager.grow_device`, which it does not name**: a growth slot
-   offers factory kinds, so without it a hive could have grown a stub.  Beside the condition only an import in each file and the
+   `manager._make_record` (the loop that makes the devices; the coordinator's note says `_record2`, which that function calls for a v2
+   hive's own fields and which makes none) - and **`manager.grow_device`, which the note does not name**: a growth slot offers
+   factory kinds, so without it a hive could have grown a stub.  Beside the condition only an import in each file and the
    sentences that say what is built.  WP-30 builds on them; if it wants `grow_device` otherwise, that hunk is one line.
 4b. **Three test files that are not on my section's Files line**: tests/test_hive_gen2.py, tests/test_hollow_devices.py,
    tests/test_hollow_factory_client.py.  They are on its acceptance list and in the note's list of suites to get green, and their

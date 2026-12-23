@@ -1,0 +1,6 @@
+== chain w20a start 04:44:08 head b66a0c0
+wp13 test_hollow_safety rc=1 78s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/044408_15521_test_hollow_safety.log
+wp13 test_hollow_body_devices rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/044526_16274_test_hollow_body_devices.log
+wp13 test_hollow_work_devices rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/044555_16860_test_hollow_work_devices.log
+wp13 test_hollow rc=0 168s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/044619_17275_test_hollow.log
+== chain w20a done 04:49:07

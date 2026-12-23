@@ -1,0 +1,101 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "Junk in saved fields framework v2 now reads stops a load, a join or a rescue that v1 got through (coordinator's focus 1). (a) hive['consoles'] that is a number or true: Devices._consoles iterates it (sentient/hollow/devices.py:1244) and index_hive runs outside any try in HollowManager.restore (manager.py:368), so the whole world fails to load. (b) A saved body frame with a word or a None in it, or a body that is a number: Devices.geometry (devices.py:1418), computed for every tile of a record without g (every v1 save's), raises: that device never pushes, a join's send_states ends there and the devices after it are not sent, and freeing the woman in it dies half way in _let_go's push: her place is empty, but she is not set down and stays taken.stage 'held'. (c) A frame that is None or short is skipped, so every later place's seat in g.sc moves up one.",
+   "evidence": "The real M0 save loaded whole with the junk planted (log 110129_6143; the earlier logs 122235_13479 and 123200_17427 say the same). consoles = 5: trunk 'LOAD FAILED: int object is not iterable', base 76526d4 loads with all 16 held. One frame ['x',0,0,0]: the trunk's join sends 14 devices instead of 41 and geometry raises 4 times; the base reports nothing. attack/junk_release.py: base: set down, stage loose; trunk: moved 0 m, stage held. attack/fz_records.py, 26,040 cases a tree (74 saved keys x 21 junk values x every path of a load and the first seconds): wherever else only the trunk raises, v1 breaks on the same junk too (a, id, a list as an occ entry: the load ends in both; v: v1's own tile raises), or it is WP-17's cursor, which the base has not. attack/fz_partial.py, 33 real records with every key missing and every list cut (9,289 cases): new only a None inside a frame. attack/sc_shift.py: the wheel with one frame None: 2 entries for 3 places, ax 0.5 m off.",
+   "fix": "Tried on a scratch copy, nothing committed: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/1_junk_records.patch (devices.py): _consoles takes a dict or a list and reads anything else as empty; geometry writes one entry for every place (a frame that is not four finite numbers gives the kind's own body_at, or null) and never raises; state() looks the index up only for a string id. Its test is junk_records in 3_tests_framework2.patch: red 4 times on the trunk's code, green with the patch. With the patch the M0 save with either junk loads whole, a join sends 41 devices, nothing is reported; test_hollow_saves, framework2 and devices rc 0. Both patches apply to 3756b6c and to factory-next 1418ad4."
+  },
+  {
+   "kind": "bug",
+   "problem": "WP-18's files, found on focus 3: the trunk's browser draws the wheel's stand-ins at the wrong ends of the axle. The server is right: every real Lumen Dynamo holds its walkers on the blueprint's walker cells and g.sc names them at every facing. But no tile carries g yet (devices.TILE_V2 is False; chunk.hdev_tile has no owner), so standins.js _seatOf takes KIND.dynamo.seats of web/js/hollow/devices.js, [[-0.9,-3,0,0],[0,-3,0,0],[0.9,-3,0,0]]: body_at's fallback for a wheel without walker cells, which no real wheel uses. It wins over standins.js's own table, which is right. Places 0 and 2 are drawn 1.90 m from where the server holds those women and 0.10 m from the other one: with one walker live and the other not, two women stand in one spot. Count it once: WP-18's re-verifier found it too, and WP-18's second repair has it on its branch, not merged yet. This package's half, the hand-off that puts g on every tile, is not whole as handed over: it turns two checks of this package's own suites red, which its text does not say.",
+   "evidence": "attack/wheel_client.py: the browser's real hub, device manager and stand-ins in Node on 68 dynamo records of real v1 and v2 blueprints (3 sizes, 2 doctrines, 4 turns, 204 places): today's tile: 136 places off by 1.90 m (log 090205_1191); a tile with g: 0 off; the other nine v1 holding kinds: 0 of 216 off. On fp/wp18-r2 at da18336: 0 of 204 off. Both client suites on the trunk miss it: test_hollow_factory_client's server_geometry builds the wheel without its walker cells, and test_hollow_standins asks standinSpec(kind, null). With the hand-off applied test_hollow_framework2.py:156 and test_hollow_saves.py:157 go red (logs 091158_6999, 110129_6143). The earlier re-verifier's draft said the browser's table matches the server: it had checked the table that is not used.",
+   "fix": "(1) Merge WP-18's second repair (fp/wp18-r2, commit 08f028a: seats [[1,-3,0,0],[0,-3,0,0],[-1,-3,0,0]], its suite on real blueprints). (2) Give chunk.py an owner and land /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/2_handoff_whole.patch instead of runs/wp13/handoff_chunk_hdev_tile.patch: the hand-off, TILE_V2 = True and the two checks turned; tried on a scratch copy: framework2 and saves rc 0 (log 113853_20601), 0 of 204 places off (log 090811_21753). test_hollow.py whole was not run with it. Optional, this package's file: the no-walk branch of dev_basic.Dynamo.body_at on the same cells."
+  },
+  {
+   "kind": "minor",
+   "problem": "The looks are proved only on devices of one place (extends the first verdict's finding 3; plan 4.2: a rule's test goes red without it). Every looks check in test_hollow_framework2 uses a frame, a cradle or a berth, so the place index - whose look is written, cleared, published - can be wrong with both suites green. Factory devices hold up to 16 women. The code itself is right today.",
+   "evidence": "attack/mut_rv2.py (in-memory mutations; framework2 and the whole registry suite per mutation, time budgets left out; log 090451_8731), all missed: _leftovers clears place 0 instead of the freed one; state() fills every place from place 0's woman; the first touch, put, put_record and the re-occupation of a lost place each write place 0; a short looks list is never grown; the first touch and the re-occupation push nothing. The code is right: probes/pc_multislot.py, 70 checks on the wheel's 3 places and a stand-in's 6, 0 bad (log 085611_18177).",
+   "fix": "tests/test_hollow_framework2.py: looks_places in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/3_tests_framework2.patch (the wheel's 3 places and a stand-in's 6, a different woman in each; every way in, every way out of a middle place). Its run against those nine mutations was still queued when this was written. "
+  },
+  {
+   "kind": "minor",
+   "problem": "The repair took the guard off the registry suite's R-1/R-2/R-10 section. Commit 2aecf38 put gallery_rested between @guarded and def r1_r2_r10() (tests/test_hollow_registry.py:838-878): gallery_rested is guarded twice, r1_r2_r10 not at all, the only section without it. An exception there now ends the run instead of being one FAIL.",
+   "evidence": "attack/lost_guard.py (a KindSpec row without its class): on the trunk main() ends in KeyError 'nexus' after 11 of 16 sections: R-11, the accessors, the strings, the dump and the clean import never run and no summary is printed (log 085849_24149). At 1f1b076 the same error is one FAIL line and the other sections run (log 085913_25020).",
+   "fix": "tests/test_hollow_registry.py: one @guarded over gallery_rested and one over r1_r2_r10 (/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/4_registry_guard.patch). factory-next has it already (3da8272)."
+  }
+ ],
+ "checked_ok": [
+  "First finding 1 (a freed place kept and published the leaver's look): fixed at the root in Devices._leftovers and state(); p1_ghost_look GHOSTS [] on the trunk; every occ write in sentient/ read; devices of 3 and 6 places 70 checks 0 bad",
+  "First finding 2 (a held woman never got a look): fixed; the first touch writes, caches and pushes her live look (p6; 16 of 16 women of the M0 save). Out of the world it stays the hand-off to WP-30/WP-14",
+  "First finding 3 (wired rules unproved): the listed rules are each caught when broken: mut_repair 13/13, mut_fw2 11/11, mut_r11 5/5, mut_band 2/2; framework2 green on 12 seeds x 12 hash seeds",
+  "Focus 1: the M0 save through three sessions: 0 differences before the first tick of loads 2 and 3 over the 16 held women, nobody let go, no ghost look, nothing reported (pa_roundtrip, log 101626_12608); framework v2's own junk fields are tolerated",
+  "Focus 2: looks on every freeing path (framework releases, put_record's move, Devices.work, manager._heal, background.work_one, a bare write): never kept, never another woman's",
+  "Focus 3, the server: 68 real wheels, 204 places, every facing: body frames and g.sc on the blueprint's walker cells; the fallback used by none (pd_walkers, log 085617_18540)",
+  "Focus 4: 2,940 real tiles read by the client's rules 0 bad (pe_tile_client); 8,964 devices of 12 v2 plans at 4 turns publish their own deck's bank, 888 consoles lead to their device, junk economy records never break a tile (deck_power2, log 091615_1061)",
+  "Focus 5: R-1/2/10/11: the live cantor and registry sites equal the frozen v1 code on 60 more seeds (889 orders, 2,690 moves, 0 differences: r11_many, log 090632_13986); p2_v1_parity 0 bad",
+  "The coordinator's change to R-11's prefill check (5ae8ec6) is no weakening (mut_band)",
+  "4 of 4 repair commits signed with both attribution lines; owncheck CLEAN on 76526d4..2aecf38 (60 files) and 1f1b076..2aecf38 (4 files); the merge is git's own; the worktree stayed clean",
+  "Content boundaries: the repair adds no player-facing text; test_hollow_words green; put, put_record and the held update still refuse anyone under 18"
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_saves.py (heavy)",
+   "result": "rc 0, 44 s"
+  },
+  {
+   "name": "test_hollow_body_devices.py (heavy)",
+   "result": "rc 0, 129 s"
+  },
+  {
+   "name": "test_hollow_work_devices.py (heavy)",
+   "result": "rc 0, 84 s"
+  },
+  {
+   "name": "test_hollow_safety.py (heavy)",
+   "result": "rc 0, 284 s"
+  },
+  {
+   "name": "test_hollow_holds.py (heavy)",
+   "result": "rc 0, 304 s"
+  },
+  {
+   "name": "test_hollow.py (heavy)",
+   "result": "rc 0, 1123 s, 105 checks"
+  },
+  {
+   "name": "test_hollow_aliens.py (heavy)",
+   "result": "rc 0, 1243 s"
+  },
+  {
+   "name": "test_hollow_framework2.py",
+   "result": "rc 0; also 12 seeds x 12 hash seeds, 86 checks each, 0 fails"
+  },
+  {
+   "name": "test_hollow_registry.py",
+   "result": "rc 1 in 4 of 4 runs on its two wall-clock checks only (R-11 under 1.5 s, the suite under 3 s) at load 14 to 42; every functional check green. Condition: CPU contention (attack/clock.py: at load 17 R-11 costs 1.4 to 1.9 s of CPU, 3.9 to 6.2 s of wall); 0.93 s and 2.0 s at rest, rc 0 on this same commit on Dec 19"
+  },
+  {
+   "name": "devices, captive_mind --no-world, safety --unit, work_devices --unit, panel --unit, lines, words, hive_v1_pin, people --no-browser, standins, logistics, econz",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "economy, panel_math, factory_client, background, cantor2",
+   "result": "rc 1 on time budgets only, twice each (load 14 to 42); every functional check green; other packages' suites"
+  },
+  {
+   "name": "earlier probes rerun: p1, p2, p6, p7, pa, pb, pc, pd, pe, mut_repair, mut_v3, mut_fw2, mut_r11, mut_band",
+   "result": "pb shows finding 1; the rest as they should be"
+  },
+  {
+   "name": "own attacks: fz_records, fz_partial, junk_release, sc_shift, occ_heal, mut_rv2, wheel_client, lost_guard, r11_many, deck_power2, grow_console, fw2_seeds, clock",
+   "result": "findings 1 to 4; the rest clean"
+  },
+  {
+   "name": "the proposals on scratch copies",
+   "result": "framework2, devices and saves rc 0 with 1 + 3 + 4; framework2 and saves rc 0 with 2"
+  }
+ ],
+ "notes": "Verified on factory 3756b6c, still its tip at the end. Nothing was fixed or committed: the patches are proposals in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/fix/ (all.patch is 1 + 3 + 4), each tried on a scratch copy. Full text: runs/wp13/postverdict.md; probes and chains: out/wp13-rv/r2/; logs: runs/wp13-rv/logs/. For the coordinator: (1) chunk.py still has no owner and no branch carries the hand-off: until it lands no browser gets a look or a seat from the server. (2) manager.py (WP-14's): grow_device runs index_hive before it adds the bud's consoles, and _restore_step heals a far hive's missing consoles after index_hive ran, so those consoles lead nowhere until the next load (attack/grow_console.py); not reachable today, but it will be with the first Throatway or Censer: index after the consoles in both. (3) A load still ends, as v1's did, on a device record without id or a, an occ entry that is a list or a dict, or an index 'taken' that is no dict: index_hive and _heal in restore() have no try of their own. (4) The time budgets in test_hollow_registry, economy, panel_math, factory_client, background and cantor2 go red on a busy machine with nothing wrong, in the pinned lanes too; read their FAIL lines, or rerun when the load is below 4. (5) A released woman keeps sm['hl']: taken again in other clothes and put out of the world, she shows the old look until her first touch."
+}

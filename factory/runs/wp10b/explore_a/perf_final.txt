@@ -1,0 +1,32 @@
+== before
+perf hall {"ms":190.36,"programs":8}
+perf mats {"ms":117.21,"programs":9}
+perf soft {"ms":141.38,"programs":13}
+perf glass {"ms":134.32,"programs":15}
+perf bones {"ms":93.82,"programs":16}
+perf seats {"ms":120.89,"programs":16}
+== after
+perf hall {"ms":246.39,"programs":8}
+perf mats {"ms":158.05,"programs":9}
+perf soft {"ms":177.6,"programs":13}
+perf glass {"ms":174.88,"programs":15}
+perf bones {"ms":138.5,"programs":16}
+perf seats {"ms":179.01,"programs":16}
+perf hall@cheap {"ms":230.46,"programs":16}
+perf mats@cheap {"ms":163.16,"programs":16}
+== before
+perf hall {"ms":194.13,"programs":8}
+perf mats {"ms":114.01,"programs":9}
+perf soft {"ms":151.01,"programs":13}
+perf glass {"ms":137.72,"programs":15}
+perf bones {"ms":96.88,"programs":16}
+perf seats {"ms":129.91,"programs":16}
+== after
+perf hall {"ms":245.49,"programs":8}
+perf mats {"ms":159.1,"programs":9}
+perf soft {"ms":180.99,"programs":13}
+perf glass {"ms":175.89,"programs":15}
+perf bones {"ms":131.75,"programs":16}
+perf seats {"ms":177.75,"programs":16}
+perf hall@cheap {"ms":220.7,"programs":16}
+perf mats@cheap {"ms":137.19,"programs":16}

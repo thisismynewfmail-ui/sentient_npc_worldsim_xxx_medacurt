@@ -1,0 +1,9 @@
+== chain final start 05:01:25 head 1f1b076
+wp13 test_hollow_safety rc=0 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050125_27308_test_hollow_safety.log
+wp13 test_hollow_body_devices rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050236_28204_test_hollow_body_devices.log
+wp13 test_hollow_work_devices rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050303_28371_test_hollow_work_devices.log
+wp13 test_hollow_holds rc=0 51s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050325_28658_test_hollow_holds.log
+wp13 test_hollow rc=0 129s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050416_29356_test_hollow.log
+wp13 test_hollow_saves rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050625_30500_test_hollow_saves.log
+wp13 test_hollow_aliens rc=0 132s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/050635_30565_test_hollow_aliens.log
+== chain final done 05:08:47

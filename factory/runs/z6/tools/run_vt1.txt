@@ -1,0 +1,1 @@
+z6 vt rc=0 94s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/logs/103547_2796_vt.log

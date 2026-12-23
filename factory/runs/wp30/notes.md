@@ -24,7 +24,7 @@ Base: factory-next f43b66c (Dec 23); merged 4bf2378 (wp31s stubs) at 6725e32. Wo
 - [x] (code) 15 route.py skips a dead hive
 - [x] (code, Node check U12) 16 browser pickDevice - one browser check left
 - [x] 17 belt speed: U7 (levels carry logistics.belt_speed)
-- [ ] 18 Devices generation counter: scope_probe.py measures what it would save
+- [x] 18 Devices generation counter: NOT worth it (scope_probe.py, 120..: large hive, 133 devices, 41 women: 0.28 reads outside a scope a tick, 0.015 ms of a tick of 22.9 ms; none of them in the device round)
 - [ ] world test part one; test_hive_gen2 reserved view
 - [ ] play it on the real server
 - [ ] acceptance, owncheck, report.md, doc_delta.md, builder_report.json

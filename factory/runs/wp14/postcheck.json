@@ -1,0 +1,115 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "minor",
+   "problem": "The re-verifier's finding 4 is not fixed: test_hollow_town_watch sec_minors' last check ('the player out of the hive's reach again: nothing holds her and she follows') still fails at random. Its cause is in the test, not in the fear bfc9224 holds down. CallForHelp and Escape are offered only to someone the situation module believes is shut in (brain.py:515: situ['encl'] set and captivity belief b >= 0.3). The test builds that belief itself, in two places. (a) The 'far behind' step sets young.pos = spot + (220, 0, 40) at the gate's height, a raw coordinate rather than a place to stand. When the situation look falls inside the ~20 ticks before the catch-up, she is 'trapped' in a one-cell enclosure, and the belief carries into the final phase. (b) The player's 'out' spot, 24 m east of the gate spot, lies in a region the flood fill counts as an enclosure (127-142 cells). Holding fear down and renewing the follow commitment touch neither the captivity belief nor the enclosure.",
+   "evidence": "Branch run runs/wp14-cf/logs/084500_28242 (PYTHONHASHSEED=3; two later runs with the same hash seed passed, so it is random): 'FAIL ... she follows (3.6 m from the player after 430 ticks; Follow on 0 of them; doing: call_help at [1027.5, 58.0, 305.5])'. Instrumented runs (out/wp14-cf/probe/cf_flake_diag.py). 090433_8617, tick 4141, in the far-behind step: action escape, kind trapped, b 0.41, cues {shut 0.6}, encl {cells 1, sky 1.0}; still b 0.45 at tick 4163 in the final phase. 090640_10560: after the phase she starts call_help at [1033.7, 59.0, 313.5], trapped, b 0.52-0.59, encl {cells 127-142, breaches 12-13}; that run passed only because she had already been within 8 m for 40 ticks. The re-verifier's 13.4 m and 20.3 m failures fit the same mechanism.",
+   "fix": "Follow-up branch, test only (tests/test_hollow_town_watch.py). Put her far behind on a standable cell (nav.nearest_standable, or npcs.teleport_near), not at a raw coordinate. In the final phase, also clear her captivity state on every tick as the phase clears fear (young.situ = None; young.d.pop('captive', None)), or choose an 'out' spot whose flood fill reaches situation.CAP. Then run the suite repeatedly (10+ runs) and confirm the check is green every time."
+  },
+  {
+   "kind": "minor",
+   "problem": "New random failure introduced by 8b5c1c3 in WP-14's own acceptance suite: sec_minor_founded aborts at its precondition. The girl out of the world used to be one of the actors, released with npcs.release. She now comes from away_one(tid): a record of the start town that is already out of the world. The section ticks 200 times with the player at the town's centre, so every resident can be in the world; away_one then returns None and the section returns. When that happens, none of the founding-tick checks or the activation check run, and they are the only proof of HollowManager._minors_clear and the fresh-pad rule (M2, M4). The suite turns red, not silently green.",
+   "evidence": "'FAIL four people in the world and one out of it, ... (4, None; ...)' in 3 of 19 unforced runs of the suite: runs/wp14-cf/logs/085128_1886 (the plain branch, PYTHONHASHSEED=3), 085521_4030 (mutation M3) and 090237_7615 (the trunk's code with the branch's tests). The diff of 8b5c1c3 replaces 'mgr.release(oow.id)' (actors(5)) with 'oow = away_one(tid, ...)' (actors(4)).",
+   "fix": "Follow-up branch, test only. Take the girl from any town's records out of the world, not only the start town's; or call actors(5) and npcs.release() the fifth, as bfc9224 did. Keep the precondition loud."
+  },
+  {
+   "kind": "minor",
+   "problem": "New random failure introduced by bfc9224: sec_minor_reload's check 'the one of 30 comes back where he was saved' failed once; he never came back into the world in the 400 ticks after the reload. The cause is not established. A plausible exposure: young_folk() does not filter by sex, so 'the one of 30' can be an adult woman left in a hive's courtyard across a save, and the hive may legitimately act on her, which the check does not allow for.",
+   "evidence": "runs/wp14-cf/logs/085128_1886: 'FAIL ... the one of 30 comes back where he was saved (None m)' (1 of 19 unforced runs). Not reproduced in 6 instrumented runs (cf_flake_diag x4, cf_flakeC x2): he is back at tick 18 every time ('first in the world (18, ...)'). It is not a consequence of N1: cf_flakeC forces away_one to fail and he still returns (094020_26159, 094153_26748). In 094020_26159 the actor of 30 was a woman (n473, 'sex f age 30.0').",
+   "fix": "Follow-up branch, test only. Choose a man as the grown control (sex == 'm'), and print his index record's state (state, ax, taken, pos) in the failure message so a recurrence can be diagnosed."
+  },
+  {
+   "kind": "boundary",
+   "problem": "A residual C1 path (adults only; no one under 18 ever set down in a hive), pre-existing in the base game and not caught at once by the fix. npcs._birth calls self.activate(nid), which applies the new redirect, and then sets c.pos = list(m.pos), putting the newborn at her mother's place and bypassing the redirect. _birth runs at the end of npcs.step, after the tick's _minors_out. If the mother stands in a hive, the child (age 0) is inside it until the backstop moves her on the next tick, alone, to the gate spot. Births do not happen while a woman is held in a device: devices.update_held skips the generic body tick. They can happen for a released 'loose' captive whose paused pregnancy comes due, or for a pregnant adult who walks into a hive. The fixer saw this and left it.",
+   "evidence": "out/wp14-cf/probe/cf_c1_attack.py scene SD, runs/wp14-cf/logs/094820_29672. A mother stands in a hive's courtyard and the newborn's home place is loaded (_spawn_pos patched to the gate spot). 'newborn n1073 (age 0.0): end of the birth tick at [1545.5, 71.0, 1003.5] inside True; the tick after at [1543.5, 70.0, 989.4] inside False (0.1 m from the gate spot)'. The browsers would see her inside whenever the birth tick is a sending tick (_send_entities runs every second tick); in this run it was not. Code: sentient/sim/npcs.py _birth, 'self.activate(nid); c = self.active.get(nid); if c: c.pos = list(m.pos)'.",
+   "fix": "In WP-14's npcs.py, _birth: when H.minor_place(c, m.pos) is not None (the mother stands in a hive or its pad), do not move the child to her place. Leave her where NPCManager.activate put her, or keep her out of the world until the mother is clear. Add a check to test_hollow_town_watch: a birth to a mother standing in a courtyard leaves the child clear at the end of that very tick. Separately, flag to the coordinator the boundary-1 question of a released captive giving birth inside a hive."
+  }
+ ],
+ "checked_ok": [
+  "Re-verifier finding 1 (boundary C1, minors who are not followers) is fixed at the root by 489ee6d, read in full. npcs._minors_out covers every active person under ADULT; Display Stand occupants (CHILD_AGE 18) and those the Hollow holds (target_ok) are skipped. minor_zones (r + MINOR_PAD + 31 round x + 0.5, z + 0.5) always contains minor_hive's own pre-test, so nobody is skipped. A hive new since the last look counts its pad as set down (after a reload every hive is new). HollowManager.step calls _minors_clear after _jobs_step adds a hive, before the stamp queue and _send_entities; found_hive does the same. NPCManager.activate sends a minor whose place (last place, at, or background spawn) is in a hive or its pad to the gate spot, with exact dropped. The re-verifier's probe_c1 is ALL OK on the branch (084627_30393: S1 founding, activation, S3 party travel, S4 reload). The trunk's code fails the new checks (090237_7615).",
+  "Every new guard is proved alone by mutation, each red only at its own check: M1 activation redirect (085240_2276), M2 founding-tick clearing (085404_3528), M3 party-only backstop (085521_4030), M4 fresh-pad rule (085632_4430), M5 travel companion guard (085746_5750), M6 travel out-of-world guard (085901_6414), M7 backstop off (090017_6835), M8 _stamp_first off (090134_7224), M9 marker deck y (090154_7385), M10 _wild_target (090216_7503).",
+  "C1 attacked from other sides (cf_c1_attack.py):\n- SA: an F6 founding on the game's non-sync path (stamp queued). The young (15, 17.99, and 15 in the pad) are clear at the end of the founding tick, never sent in, and never inside, stuck or moved again in 300 ticks. The gate spot cached before the stamp equals the spot recomputed after it (0.0 m).\n- SB: girls of 15, 17 and 17.99 set down in v2 halls on decks 1-3 are at the gate spot after one tick and never inside in 100 ticks; the one of 18.0 is left where he was put (3 runs).\n- SC: one of 15 set down in a v1 hive's core is at the gate spot after one tick.\n- SE: activate(at=courtyard, ground=True) gives the gate spot.\n- SF: a capsule release into the courtyard gives the gate spot.\nThe admin's drag and teleport_player are handled before _minors_out in the same tick. Pursue, follow_hold, teleport_near, Action.go, the waypoints, and the collar and field age rules were read again.",
+  "Re-verifier finding 2 (sec_place) is fixed in the test only (7016b02, ecd2798). Stamper.apply lays cells in list order with the last winning (stamp.py:389), and probe (A) finds 0 differing cells in 55 chunks (084735_31200). The written block always differs from the stamp's, so place_blocks must write on any chunk. plan_msg was ALL OK in 5 of 5 branch runs and ALL OK on the trunk's code with the new test (090354_8225). The new last-wins check equals the published cells; it cannot tell first-wins from last-wins on this hive, as the fixer says.",
+  "Re-verifier finding 3 (coverage) is fixed:\n- sec_minor_travel reads the companions before any tick and checks the out-of-world member (proved by M5 and M6);\n- sec_minor_out proves the backstop alone (M7);\n- sec_marker covers the travel hand-off's marker and journey (M9 and M10).\nPutting sec_marker in test_hollow_plan_msg rather than in test_fast_travel or test_map_creative (outside allow.txt) is an acceptable deviation.",
+  "Mechanical gates:\n- 5 commits, each SSH-signed with the trunk's ed25519 key blob. Cryptographic verification is impossible here: the public key file is empty and the helper refuses -Y verify.\n- Both attribution lines on every commit.\n- owncheck CLEAN (4 files of allow.txt); no .pyc; clean worktree.\n- factory is an ancestor (fast-forward), and the branch merges cleanly with fp/wp21a, the only in-flight branch on the same files.",
+  "Content boundaries: the word scan of the added lines and of the doc_delta change is clean, and no player-facing string was added.",
+  "No regressions found in the touched suites: test_hollow ALL OK (091400_13360), creative, hive_gen2 (30 plans), route, v1_pin, fast_travel, smoke_server, map_creative, hollow_saves, collar, explorers, captivity and npc_life were all green. test_town_safety's random reds appear on both trees in different scenes (branch: the raider scene; trunk: the hunt scene), so they are not attributable to WP-14.",
+  "Coordinator focus 3: the growth API (grow_device, _stamp_more, place_blocks/_stamp_first, send_bud) and plan_msg are unchanged by the fix and consistent; the new last-wins check documents the stamp order growth builds on."
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_plan_msg.py (branch)",
+   "result": "ALL OK x5: 084258_26553, 084437_27640 HS=2, 084803_32088 HS=5, 094448_27630, 094627_28628 (chunks (76,92)/(76,93))"
+  },
+  {
+   "name": "tests/test_hollow_plan_msg.py (trunk code + branch test)",
+   "result": "ALL OK (090354_8225): the fix is test-only"
+  },
+  {
+   "name": "tests/test_hollow_town_watch.py (branch)",
+   "result": "7 runs. 5 ALL OK (084318_26775, 084824_32274, 085000_1084, 094315_27130, 094510_28233). 2 FAIL: 084500_28242 (finding 4, call_help) and 085128_1886 (N1 + N2)"
+  },
+  {
+   "name": "tests/test_hollow_town_watch.py (trunk code + branch tests)",
+   "result": "FAIL 4: the new C1 checks (backstop townsgirl 13.1 m, never-inside, reload townsgirl inside) plus N1 (090237_7615)"
+  },
+  {
+   "name": "mutations M1-M7 on test_hollow_town_watch",
+   "result": "each RED exactly at its own guard's checks; M3's founding section aborted by N1 (085240_2276 .. 090017_6835)"
+  },
+  {
+   "name": "mutations M8-M10 on test_hollow_plan_msg",
+   "result": "each RED at its own check: M8 stamp-first + last-wins, M9 marker, M10 journey target (090134_7224, 090154_7385, 090216_7503)"
+  },
+  {
+   "name": "rv probe_c1.py (branch)",
+   "result": "ALL OK (084627_30393)"
+  },
+  {
+   "name": "rv probe_place_flake.py (branch)",
+   "result": "(A) 0 of 55 chunks differ; (B) the old fallback only on (80,95) (084735_31200)"
+  },
+  {
+   "name": "cf_flake_diag.py x4 (instrumented suite)",
+   "result": "ALL OK x4; traces give finding 4's cause (090433_8617, 090640_10560, 091241_12802, 092608_19624)"
+  },
+  {
+   "name": "cf_flakeC.py x2 (N1 forced)",
+   "result": "founding section aborted as designed; the reload's one of 30 back at tick 18 both times, so N2 is independent of N1 (094020_26159, 094153_26748)"
+  },
+  {
+   "name": "cf_c1_attack.py x4",
+   "result": "SA, SB, SC, SE, SF OK; SD confirms N3: newborn inside the hive at the end of the birth tick, moved the next tick (094820_29672). Setup failures were in the probe and were fixed between runs (090608_10292, 092728_21044, 094656_29199, 094820_29672)"
+  },
+  {
+   "name": "tests/test_hollow_route.py",
+   "result": "ok (084753_31942)"
+  },
+  {
+   "name": "tests/test_hive_v1_pin.py",
+   "result": "ok (084801_32055)"
+  },
+  {
+   "name": "tests/test_hollow.py",
+   "result": "ALL OK, 139 s (091400_13360)"
+  },
+  {
+   "name": "tests/test_hollow_creative.py",
+   "result": "all checks passed (091623_14626)"
+  },
+  {
+   "name": "tests/test_hive_gen2.py",
+   "result": "all v2 blueprint checks passed, 30 plans (091704_14984)"
+  },
+  {
+   "name": "test_fast_travel, smoke_server, test_map_creative, test_hollow_saves, test_collar, test_explorers, test_captivity, test_npc_life",
+   "result": "all rc 0 (091800_15292 .. 092106_16878)"
+  },
+  {
+   "name": "tests/test_town_safety.py",
+   "result": "branch rc0 (090805_11307) and rc1 raider scene (092212_17220); trunk code rc1 hunt scene (091024_11923) and rc0 (092409_18141): random reds on both trees"
+  }
+ ],
+ "notes": "Checked fp/wp14-r2 at 8b5c1c3 (5 commits on factory 380301b) in a fresh detached worktree, .claude/worktrees/cf-wp14, removed at the end. Every run went through hrun as wp14-cf, one heavy run at a time.\n\nWhere things are:\n- logs: runs/wp14-cf/logs\n- probes: out/wp14-cf/probe (cf_c1_attack, cf_flake_diag, cf_flakeC)\n- mutation trees: out/wp14-cf/mut (built by out/wp14-cf/mkmut.py)\n- the trunk's code with the branch's tests: out/wp14-cf/before\n- running log: out/wp14-cf/NOTES.md\n\nVerdict FAIL. The C1 code is right: findings 1-3 are fixed at the root and each guard is proved alone. The failure is in the test file. Finding 4 is not fixed, and its cause is now traced: the test itself puts the follower in an enclosure, so she calls for help instead of following. The fix also added two random failures to the same suite (N1 from 8b5c1c3, N2 from bfc9224). Together these made 2 of 7 branch runs red, and 5 failures in 19 unforced runs of the branch's suite. One residual C1 path remains: npcs._birth puts a newborn at her mother's place inside a hive for one tick. It is a base-game path in WP-14's own npcs.py, and the fixer saw it.\n\nAll four fixes are small and belong in WP-14's files: three in tests/test_hollow_town_watch.py and one in sentient/sim/npcs.py _birth. Known reds of other packages (test_hollow_aliens for WP-23, captive_mind's 30 s check for WP-24) were not run. Written: runs/wp14/postcheck.md and runs/wp14/postcheck.json."
+}

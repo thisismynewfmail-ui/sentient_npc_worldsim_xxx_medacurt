@@ -1,0 +1,29 @@
+--- a/sentient/world/chunk.py	2026-12-18 04:43:14.403717101 +0000
++++ b/sentient/world/chunk.py	2026-12-18 04:43:14.417182003 +0000
+@@ -70,9 +70,15 @@
+         pw = float(t.get("pw", 1.0))
+     except (TypeError, ValueError):
+         f, v, pw = 0, 0, 1.0
+-    return {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
+-            "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
+-            "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
++    out = {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
++           "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
++           "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
++    # the tile v2's looks a place and static geometry (integration 3.8: Devices.state) - copied when the device has them
++    if isinstance(t.get("lk"), list):
++        out["lk"] = [x if isinstance(x, str) else None for x in t["lk"]]
++    if isinstance(t.get("g"), dict):
++        out["g"] = {k: cp(x) for k, x in t["g"].items()}
++    return out
+ 
+ 
+ class Chunk:
+# --- and in sentient/hollow/devices.py (fp/wp13 onward), the same commit:
+#   TILE_V2 = False   ->   TILE_V2 = True
+# With both: every tile (the chunk's copy, hdev_state, a join's send_states) is the whole tile v2 of integration 3.8
+# (lk a place, g the static geometry), and test_hollow.py / test_hollow_safety.py's "field for field" checks stay green
+# (the payload copies what the push carries).  tests/test_hollow_framework2.py already proves the TILE_V2 path.
+# Why a hand-off: sentient/world/chunk.py is in no package's file list (plan.md section 1 / Appendix A), and
+# chunk.hdev_tile builds the payload's tile from a fixed field list (v1's), so lk and g cannot reach chunk payloads
+# from fp/wp13's own files.

@@ -27,7 +27,7 @@ The factory is live: every hive of generator 2 founded in the real game, or load
 | 15 | route.py passes a silent hive by | route `hives_near`, `minor_*` | U9, test_hollow_route |
 | 16 | the use key on a machine's body | web/js/player.js | U12 (Node); one browser check |
 | 17 | the belts' speed in the levels message | `economy.levels_msg` reads `logistics.belt_speed`; manager sends it | U7 |
-| 18 | a generation counter for `economy.scope` | (open) | (open) |
+| 18 | a generation counter for `economy.scope` | not done: measured first (`logs/114803_13482_scope_probe.log`). In a large hive the player walks through (133 machines, 41 women) the kept device table is read outside a scope 0.28 times a tick, 0.015 ms of a tick of 22.9 ms, never in the device round: a counter would save nothing | the measurement |
 
 From `more_from_coordinator.md`: the vault hook on both sides of the move and the mirror when a vault is dug out (U13), a Mask's tells by what its hive has learned of faces (U16).
 

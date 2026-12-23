@@ -25,3 +25,11 @@
 14. (11:00, from bloom, thorn, consoler, ignition, tally, carillon) `REACH["woman"]` (or a `PROFILE`): a kind says which woman its first hour is about (the Bloom's donor 48 h after a tonic). The hive's open chores are DONE while goods are counted (the Wright's `cut` brings the flask to the tray). A med field that is a dictionary
     (`med.calls`) reads as the sum of its numbers. U-E compares with the kind's own `eco_units` where it has one (calm factor). A `pins` lock is answered by a grid that `panel_math.pins_ok` accepts. The panel stand-in sends `hdev_find` (patch: `F/farm/d3-tally/runner_find.patch.py`), or verbs of find rows are "offered in no state".
     `do_chore` does the common service as chores.py does. `--world` is named in the head and missing in the parser: 14 finished kinds wait for it.
+
+## 12:25 UTC, from the handbook's economy author (measured at eaddeb0; proofs in runs/devkit/scratch/economy/, run like its demo)
+A. **`rates()` reads the rate of a whole machine too low** (tests/test_hollow_kind.py:1620, 1639): it looks for row x places even where `eco_units` answers 1, never finds it and then averages 38 h with the handovers in them. That alone makes the Yoke red (-8.9 %) and Galvanic's heat (-2.2 %); given row x 1 both are green
+   (`FIXRATES=1 v_ue_kinds.py yoke`, `v_whole_rate.py`). Ask the kind's own `eco_units` for the number of units and look for row x that number.
+B. **An eat is always judged x places** (`what_it_eats` :1783, `it_drinks` :1845), also where `eco_units` is 1: Galvanic's salt and water are red only for this. Same cure.
+C. d1-inmost's row: 0.125 lumen x flow (integration.md; economy_minds.md 213, 857); the runner expects 0.125 flat: red by 21 %. Its owner has a patch ready: `farm/d1-inmost/runner_rate.patch` here on this machine (F/farm/d1-inmost/); take it if it is right, or read the expected rate through the kind's `eco_signal`/flow.
+D. When A to C are in, write the READY line at once (it turns five builders' reds green), before `--world` is finished.
+
