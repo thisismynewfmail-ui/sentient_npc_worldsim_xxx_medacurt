@@ -820,6 +820,10 @@ VAR_DOCTRINES = ("harvest", "labor")              # (every variant is proved in 
 # than the one that stands in its chunks
 FOUNDED = {1972467752: 0, 1772911081: 1, 838573461: 2, 789535947: 3, 1662769437: 4, 1193194808: 5, 1201467922: 6, 648318832: 7,
            823143615: 8, 1628735667: 9, 626856570: 10, 1816649862: 11, 523180487: 12, 1017286378: 13, 1563615948: 14, 252927597: 15}
+# ... and what each entry said then: an entry changed is, just so, another factory round every hive that was founded with it (its
+# text is free only until a player has saved a hive of this generation; then a new layout needs a new generation)
+ENTRIES = ("bb5108d1", "e6805827", "3db0aae7", "13573ca7", "c0a48f18", "fa0b295b", "060cd439", "3df8fec0",
+           "4a88a6bc", "139b5d5d", "56957b4f", "4eee9835", "39b03f83", "e93e12c0", "5a2e5e68", "77492a19")
 _FIRST = {}                                       # (size, doctrine) -> the first plan's facts (first_facts), kept per process
 
 
@@ -1086,6 +1090,11 @@ def check_crown(plan, world, grid, tag):
     check(R and tuple(nexus["stand"]) not in R, "o: a way into the Crown past its seal-door", "%s from %s" % (tag, p))
 
 
+def entry_mark(v):
+    """What an entry of the table says, as eight digits."""
+    return "%08x" % (VR.hash64(v.d2, v.d3, json.dumps(v.forms, sort_keys=True)) & 0xffffffff)
+
+
 def check_table():
     """o: the table of variants itself, and what a record of a hive's seed means for good."""
     from sentient.hollow import devices as DV
@@ -1115,6 +1124,9 @@ def check_table():
     got = {s: G2.variant_of(s) for s in FOUNDED}
     check(FOUNDED and got == FOUNDED, "o: a seed that has become another factory (saved hives are rebuilt from their seeds)",
           str([(s, FOUNDED[s], got[s]) for s in FOUNDED if got[s] != FOUNDED[s]][:4]))
+    marks = tuple(entry_mark(v) for v in VR.TABLE)
+    check(marks == ENTRIES, "o: an entry of the table that says something else than when hives were founded with it",
+          str([(i, m) for i, m in enumerate(marks) if ENTRIES[i:i + 1] != (m,)][:4]))
     n = collections.Counter(G2.variant_of(s) for s in range(10000, 10000 + 400 * len(VR.TABLE)))
     check(len(n) == len(VR.TABLE) and min(n.values()) > 300 and max(n.values()) < 500, "o: the variants not dealt evenly", str(n))
 

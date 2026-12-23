@@ -124,7 +124,7 @@ def sanguine(h):
     form = h.form("sanguine", "behind")
     if form == "ends":
         # (where the land leaves no room behind the lane: the ward off the hall's north end, the gallery off its south end,
-        # the Mending Hall in the inner quadrant beside the hall's spoke, between the relay and the Long Throat)
+        # the Mending Hall in the inner quadrant beside the hall's spoke, between the landing and the Long Throat)
         gal, ward = v.at(0, -13, z1 + 3 - 12), v.at(0, -13, 5 - 44)
         gal_door, ward_door = box(68, z1, 71, z1 + 3, F2, F2 + 3), box(68, 5, 71, 8, F2, F2 + 3)
         q = h.frames["mending_hall"] = h.at(h.var.sector["sanguine"] + 1).at(0, -52, 16)
