@@ -84,8 +84,8 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
-# the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but the intimate ones
-# (chest, pelvis, buttocks) - this module reads nothing of the game, so test_hollow_kept.py holds the two together
+# the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but those it marks as never
+# to be touched - this module reads nothing of the game, so test_hollow_kept.py holds the two together
 TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
@@ -800,6 +800,9 @@ def _pose(where, v):
     return _tup(where, v, _name, empty=False)
 
 
+# how far a kind's temp_band may reach: half a degree inside the vital floor's soft marks (devices.FLOOR: under 35.0, over
+# 39.5), so that no step of a held body from its edge - worn out, sedated, soaked - passes a hard mark (34.0, 40.5)
+TEMP_LIMITS = (35.5, 39.0)
 _BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
 BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
              "conscious_floor": 0.0}
@@ -809,8 +812,8 @@ def _touch(where, t):
     if not isinstance(t, (list, tuple)) or len(t) != 3:
         _fail(where, "a touch is (part, kind, intensity), not %r" % (t,))
     if t[0] not in TOUCHABLE:
-        _fail(where, "no device touches %r: a touch is on one of %s (the hard rule: never an intimate part, and an unknown "
-              "one counts as one)" % (t[0], ", ".join(TOUCHABLE)))
+        _fail(where, "no device touches %r: a touch is on one of %s (the hard rule: no other part, and none "
+              "the body does not know)" % (t[0], ", ".join(TOUCHABLE)))
     return (_name(where, t[0]), _name(where, t[1]), _num(where, t[2], 0.0, 1.0))
 
 
@@ -827,7 +830,7 @@ def _body(where, v, strict):
     out["fed"] = _bool(where + ".fed", out["fed"])
     out["warmth"] = _num(where + ".warmth", out["warmth"], 0.0, 3.0)
     out["exertion"] = _num(where + ".exertion", out["exertion"], 0.0, 1.0)
-    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, 34.0, 39.5))
+    band = _tup(where + ".temp_band", out["temp_band"], lambda w, x: _num(w, x, *TEMP_LIMITS))
     if len(band) != 2 or band[0] >= band[1]:
         _fail(where + ".temp_band", "(low, high) with low < high, not %r" % (out["temp_band"],))
     out["temp_band"] = band

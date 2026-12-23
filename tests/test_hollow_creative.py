@@ -646,6 +646,7 @@ def main():
         # no noise - while the acts themselves still work
         from sentient.hollow import panel as PNL
         from sentient.hollow import devices as DVC
+        from kinds import an_arg
         told, heard = [], []
         real_on_alarm = AM.on_alarm
         real_hear = mgr.hear_noise
@@ -662,8 +663,22 @@ def main():
         def sab_of(d_):
             return json.dumps(d_.get("sab"), sort_keys=True, default=str)
 
+        def cell_of(d_):
+            """The cell of a device the player opens its panel at from where they stand: its anchor, or - a long machine, whose
+            anchor may be 8 m from its stand - the nearest of its consoles and parts."""
+            c0 = tuple(d_["a"])
+            if math.dist([c0[0] + 0.5, c0[1] + 0.5, c0[2] + 0.5], p.pos) <= 6.0:
+                return list(c0)
+            x_, y_, z_ = (int(math.floor(v_)) for v_ in p.pos)
+            near_ = [(x_ + i_, y_ + j_, z_ + k_) for i_ in range(-6, 7) for j_ in range(-2, 4) for k_ in range(-6, 7)]
+            mine_ = [c_ for c_ in near_ if H.devices.at(c_)[1] is d_]
+            return list(min(mine_, key=lambda c_: math.dist(c_, p.pos))) if mine_ else list(c0)
+
         def panel_act(d_, verb, place, ao):
-            m_ = {"t": "hdev_act", "pos": list(d_["a"]), "a": verb, "slot": place, "rid": len(ws.sent) + 1}
+            m_ = {"t": "hdev_act", "pos": cell_of(d_), "a": verb, "slot": place, "rid": len(ws.sent) + 1}
+            arg_ = an_arg(ao) if ao is not None and ao.kind else None      # (a verb that asks for one: the first it accepts)
+            if arg_ is not None:
+                m_["arg"] = arg_
             if ao is not None and ao.hold > 0:
                 s._handle(conn, dict(m_, ph="down"))
                 ticks(int(math.ceil(ao.hold / 0.05)) + 2)
@@ -671,6 +686,23 @@ def main():
             s._handle(conn, m_)
             res_ = [x for x in ws.sent[-40:] if isinstance(x, dict) and x.get("t") == "hdev_result"]
             return res_[-1] if res_ else None
+
+        def panel_free(d_, slot_, C_):
+            """Her release as the panel offers it: free, or its sequence's steps in order, each when it is offered."""
+            nid_, r_ = d_["occ"][slot_], None
+            steps_ = [st_.v for sq_ in C_.seqs.values() if sq_.cls == "release" for st_ in sq_.steps if st_.v and not st_.auto]
+            for _ in range(60):
+                off_ = offers_now()
+                v_, pl_ = next(((v_, pl_) for v_ in ["free"] + steps_ for pl_ in (slot_, None) if (v_, pl_) in off_), (None, None))
+                if v_ is None:
+                    ticks(20)                                   # (an automatic step: a wait)
+                    s._handle(conn, {"t": "hdev_focus", "pos": cell_of(d_), "slot": slot_, "tab": "held"})
+                    continue
+                r_ = panel_act(d_, v_, pl_, off_[(v_, pl_)])
+                if d_["occ"][slot_] != nid_:
+                    break
+                ticks(4)
+            return r_
 
         def offers_now():
             off_ = H.devices.offers.get(id(conn))
@@ -690,9 +722,10 @@ def main():
                     if d_["id"] in used or not any(d_.get("occ") or ()) or not d_.get("stand") or d_.get("broken"):
                         continue
                     p.pos = stand_at(d_["stand"])
-                    s._handle(conn, {"t": "hdev_open", "pos": list(d_["a"]), "tab": "tamper"})
+                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "tab": "tamper"})
                     _k, C_ = PNL.kind_of(d_, H, hive)
-                    sab = sorted([key for key in offers_now() if C_.classes.get(key[0]) == "sabotage"], key=str)
+                    # (a lock's verb asks for the lock worked first: tests/test_hollow_panel.py works them - here the plain ones)
+                    sab = sorted([key for key in offers_now() if C_.classes.get(key[0]) == "sabotage" and key[0] not in C_.lock_by_verb], key=str)
                     if sab:
                         got = (d_, sab[0], offers_now()[sab[0]])
                         break
@@ -712,15 +745,15 @@ def main():
                 slot_ = next((i for i, o in enumerate(d_["occ"]) if o), None)
                 if slot_ is not None:
                     nid_ = d_["occ"][slot_]
-                    s._handle(conn, {"t": "hdev_open", "pos": list(d_["a"]), "focus": slot_, "tab": "held"})
+                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "focus": slot_, "tab": "held"})
                     hive["alarm"] = 0.0
                     del told[:], heard[:]
-                    r_ = panel_act(d_, "free", slot_, offers_now().get(("free", slot_)))
+                    r_ = panel_free(d_, slot_, C_)
                     ticks(2)
                     row["free"] = {"ok": bool((r_ or {}).get("ok")), "out": d_["occ"][slot_] != nid_,
                                    "alarm": round(float(hive.get("alarm", 0.0)), 3), "told": list(told),
                                    "heard": list(heard)}
-                s._handle(conn, {"t": "hdev_close", "pos": list(d_["a"])})
+                s._handle(conn, {"t": "hdev_close", "pos": cell_of(d_)})
                 pair[mode] = ("%s %s" % (d_["kind"], verb), row)
         finally:
             AM.on_alarm = real_on_alarm
@@ -754,7 +787,7 @@ def main():
                 HLD.crown_on(H, n_, hive, "a1")
             had_ = bool(n_ is not None and n_.d.get("crown"))
             p.pos = stand_at(crowned["stand"])
-            s._handle(conn, {"t": "hdev_open", "pos": list(crowned["a"]), "focus": slot_, "tab": "held"})
+            s._handle(conn, {"t": "hdev_open", "pos": cell_of(crowned), "focus": slot_, "tab": "held"})
             hive["alarm"] = 0.0
             f0 = int((hive.get("stats") or {}).get("freed", 0))
             AM.on_alarm = on_alarm_spy
@@ -771,12 +804,12 @@ def main():
                 return out2
             H.devices.release = rel_
             try:
-                r_ = panel_act(crowned, "free", slot_, offers_now().get(("free", slot_)))
+                r_ = panel_free(crowned, slot_, PNL.kind_of(crowned, H, hive)[1])
                 ticks(2)
             finally:
                 AM.on_alarm = real_on_alarm
                 H.devices.__dict__.pop("release", None)
-            s._handle(conn, {"t": "hdev_close", "pos": list(crowned["a"])})
+            s._handle(conn, {"t": "hdev_close", "pos": cell_of(crowned)})
             lv_ = round(float(hive.get("alarm", 0.0)), 3)
             df_ = int((hive.get("stats") or {}).get("freed", 0)) - f0
             if n_ is None:
