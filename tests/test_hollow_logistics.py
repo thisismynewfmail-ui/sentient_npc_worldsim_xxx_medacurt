@@ -32,8 +32,9 @@ no game, under 3 s.
       chest held open or opened later, or in the beat (sec_reserve_rise); what a take outran owed and paid out of the
       stock's free goods - the race in the game's tick order, two kinds of stone in it, one stock stuck under its
       reserve beside two paid, the same with after_beat, a scripted client racing every pass, lumen owed paid only
-      above the care reserve (sec_owed); a hoard thing handed out once with after_beat or the hook round the player's
-      move (sec_identity); a watched long beat's fx; a stone with only a "from" is bait
+      above the care reserve (sec_owed); a hoard thing handed out once with after_beat, the hook round the player's
+      move or the mirror run as a vault breaks (sec_identity); a watched long beat's fx; a stone with only a "from" is
+      bait
   L10 junk vault records (tile["mir"]) and junk shown records never wedge the mirror nor bank goods twice
       (sec_junk_tile)
 
@@ -1672,9 +1673,10 @@ def _fin_owed(hive):
 def sec_identity():
     """A hoard thing has an identity and cannot be owed as goods are (the third fix's finding 3): one that another hand
     takes - a lure, take(hive, "bait") - while a chest still offers it, or before the player's own take of it is
-    booked, is gone twice.  (Nothing in the game takes one yet.)  What the two hand-offs close: after_beat right after
-    the beat the chest held open; a take booked as it is made - the mirror run before the player's move, the chest up
-    to date, and after it - that chest and the one opened, emptied and shut within one batch of messages."""
+    booked, is gone twice.  What the hand-offs close: after_beat right after the beat the chest held open; a take booked
+    as it is made - the mirror run before the player's move, the chest up to date, and after it - that chest and the
+    one opened, emptied and shut within one batch of messages; the mirror run as the player breaks a vault open what
+    it spills."""
     def setup(held):
         H, hive = rig()
         Interact(H)
@@ -1710,6 +1712,12 @@ def sec_identity():
         H.s.player.open = None
         tick(H, 20)
         d = (got, lure(hive), len(hive["vault_q"]))
+        H, hive, c = setup(True)                           # broken open: what it showed spilled, the mirror; a lure
+        spilled = take_all(tile_of(H, c), "ring_gold")
+        H.s.world.blocks[c] = 0
+        H.s.world.tiles.pop(c)
+        H.logi.mirror(hive)
+        e = (spilled, lure(hive), len(hive["vault_q"]))
     check(a == (["w1"], True, 0),
           "a ring in chest 4 held open, taken by a lure in the hive's beat: after_beat writes the chest over before "
           "the next tick's messages - the ring is handed out once (the lure's %s, after_beat ran %s, the player's %d)"
@@ -1718,6 +1726,9 @@ def sec_identity():
           "the mirror run round the player's move (the hook handed to interact): in the held chest the lure's ring is "
           "offered no longer (the player's %d); taken and the chest shut within one batch, it is booked as it is taken "
           "(the player's %d) - a lure a second later finds none (%s)" % (b[1], d[0], d[1]))
+    check(e == (1, [], 0),
+          "chest 4 broken open, the mirror run as it breaks (the manager's on_block_broken, a hand-off): the ring it "
+          "spilled (%d) is booked at once - the beat's lure in that tick finds none (%s)" % e[:2])
 
 
 @guarded

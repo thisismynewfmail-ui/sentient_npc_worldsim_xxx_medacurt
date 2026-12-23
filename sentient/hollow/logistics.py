@@ -59,10 +59,12 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   in the hive's beat) while a chest still offers it, or before the player's own take of it is booked, is gone twice.
   The window lasts until the chest is written over or the take is booked.  For a chest held open at a tick that is the
   next tick's step, and after_beat closes it for whatever the beat takes.  For a chest never held open at a tick
-  (opened, emptied and shut within one batch of messages) it is the next pass, up to MIRROR_EVERY later, after_beat or
-  not.  Closing both needs the take booked as it is made: a hook in interact round the player's move on an open vault
-  (WP-30; a hand-off) - mirror(hive) before the move, so the chest offers only what is there, and after it, so the
-  take is booked.  The second half alone leaves the chest held open to after_beat.
+  (opened, emptied and shut within one batch of messages) and for a vault broken open it is the next pass, up to
+  MIRROR_EVERY later, after_beat or not.  Closing those needs the take booked as it is made (hand-offs, WP-30).  A
+  chest: a hook in interact round the player's move on an open vault - mirror(hive) before the move, so the chest
+  offers only what is there, and after it, so the take is booked; the second half alone leaves the chest held open to
+  after_beat.  A vault broken open does not pass through interact: mirror(hive) from the manager's on_block_broken,
+  with after_beat for what the beat took before the break.
 * The hoard's router: hoard_route(hive, n_max) sorts the oldest unsorted items - food to S["food"], tools to
   S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to their stocks; valuables
   (gems taken from people among them: a stone with an owner or a "from") stay, sorted, as the Masks' lure bait
