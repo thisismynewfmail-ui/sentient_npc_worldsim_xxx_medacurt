@@ -13,7 +13,7 @@
  "id": "d2-yoke",
  "run": "wf_7f1a7674-02c",
  "started": "2026-12-23T12:42:42.785Z",
- "now": "repair 2",
+ "now": "re-verify 2",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -21,6 +21,9 @@
    {
     "repair": true,
     "verdict": "FAIL"
+   },
+   {
+    "repair": true
    }
   ]
  },
@@ -29,6 +32,13 @@
    "repair2",
    null,
    "a177ac0fcdcd0c5cd",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a242f291a0d92fff6",
    "open",
    null
   ]
@@ -37,5 +47,5 @@
  "branch": "fp/d2-yoke",
  "head": "ddc66c88c286aa7b47de16cc485c06599659f63c",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:51Z"
+ "as_of": "2026-12-23T13:03Z"
 }
