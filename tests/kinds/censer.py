@@ -380,4 +380,6 @@ def _empty(bed, her=None, t=0):
     bed.far(1.0)
 
 
-REACH = {"hollow_haze": _unrest, "verb:purge": _unrest, "chore:refill": _empty}
+# (line:calm: it makes calm only while a breath lasts.  chore:breathe: a pull is refused unless its own tines read the ward's unrest,
+#  so the ward must be loud - a gauge written over would leave the lever dead.)
+REACH = {"hollow_haze": _unrest, "line:calm": _unrest, "verb:purge": _unrest, "chore:breathe": _unrest, "chore:refill": _empty}
