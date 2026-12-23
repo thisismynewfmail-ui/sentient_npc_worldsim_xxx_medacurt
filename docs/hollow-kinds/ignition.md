@@ -36,6 +36,7 @@ and all eight start at it. `g.sp` is the height of the spire.
 
 | | |
 |---|---|
+| block | 573 `hdev_ignition` "Spark Gallery", stool, light 5; four places |
 | makes a game hour, a woman | 0.125 of `charge`, times (0.6 + 0.4 calm), times (1 - 0.5 unrest) |
 | needs | torque 0.3 on the line (under it the belt only drags), a powered deck |
 | a session | 1 to 4 hours; she is not taken with strain 0.25 or more, or energy under 0.6 |

@@ -18,6 +18,8 @@
 import * as THREE from 'three';
 import { clamp, angleDiff } from './util.js';
 import * as DP from './display_pose.js';
+import { VoltBody } from './weapons/volt.js';                  // the current through somebody held: what it does to their body
+import { Current } from './weapons/current.js';                // ... and what is seen and heard of it
 
 const H = 128;                 // chunk height (world.js)
 const BUILD_R = 64;            // a stand's visuals are built within this many metres of the camera ...
@@ -383,7 +385,7 @@ export class DisplayFields {
       const m = e.model;
       if (m) {
         if (m.group) { m.group.rotation.x = 0; m.group.position.set(0, 0, 0); }
-        m.dispCur = null; m.dispCfg = null; m.dispPreview = null;
+        m.dispCur = null; m.dispCfg = null; m.dispPreview = null; m.volt = null;
       }
     }
   }
@@ -540,15 +542,13 @@ export class DisplayFields {
       st.crackT = now;
       this._crackle(dist, 1);
     }
-    // sparks where a cuff jerks (or a flinch); the shock's rising edge throws sparks at every cuff it holds
+    // sparks where a cuff jerks (or a flinch)
     if (cuffs && held) {
       const flinch = DP.c01(disp.fl) - (st.lastFl || 0) > 0.35;
-      const shocked = sjHeld - (st.lastSj || 0) > 0.5;
-      st.lastSj = sjHeld;
       for (let i = 0; i < 4; i++) {
-        if (((cuffs[i].speed || 0) > 1.2 || (flinch && i === (fastI < 0 ? 0 : fastI)) || shocked) && now - st.sparkT[i] > 0.25) {
+        if (((cuffs[i].speed || 0) > 1.2 || (flinch && i === (fastI < 0 ? 0 : fastI))) && now - st.sparkT[i] > 0.25) {
           st.sparkT[i] = now;
-          this._emitSparks(cuffs[i].pos, shocked ? 10 + Math.floor(Math.random() * 8) : 6 + Math.floor(Math.random() * 7), cfg.color, shocked ? 2.2 : 1.6, 0.3);
+          this._emitSparks(cuffs[i].pos, 6 + Math.floor(Math.random() * 7), cfg.color, 1.6, 0.3);
         }
       }
     }
@@ -578,7 +578,7 @@ export class DisplayFields {
       const u = v.u;
       u.uTime.value = this.time;
       u.uIntensity.value = (0.25 + 0.95 * glow) * (held ? 1 : 0.65);          // (recovering: a fainter field, dimming and coming back)
-      u.uFlare.value = st.flare;
+      u.uFlare.value = st.flare * (1 - 0.9 * (st.volt || 0));                  // (while the current runs nothing hides them)
       u.uScan.value = cfg.scan ? 1 : 0;
       u.uHeight.value = colH;
       u.uPulsePhase.value = st.ph;
@@ -610,10 +610,21 @@ export class DisplayFields {
     this._limbs(st, v, e, m, disp, cuffs, cfg, glow, pw, flick, fogK, colH, now);
     // the motes: a few rising from an empty plate, more in a field
     this._motes(st, v, dt, full, held, colH, cfg, fogK, flick);
-    // the field lights the person held in it (seen at night)
+    // the current through them (weapons/current.js): as long as there is any of it to be seen
+    const el = disp && disp.el && typeof disp.el === 'object' ? disp.el : null;
+    let lit = 0;
+    const busy = v.cur && v.cur.busy ? 1 : el ? 0.8 : 0;
+    st.volt = (st.volt || 0) + (busy - (st.volt || 0)) * (1 - Math.exp(-dt * (busy === 1 ? 25 : 3)));
+    if (v.cur || (el && full && (el.j || el.h || el.w))) {
+      const cu = v.cur || (v.cur = new Current(this, st));
+      cu.step(dt, { e, m, el, cuffs, anch: v.anch, colH, rr: Math.max(0.3, st.r * 0.98), dist, fogK });
+      lit = cu.light;
+      if ((!held || !full) && cu.idle) { cu.dispose(); v.cur = null; }
+    }
+    // the field lights the person held in it (seen at night), and the current more than that
     if (m && m.setLight) {
       const L = Math.max(m.lightF || 0, 0.45 + 0.5 * DP.c01(cfg.light) * glow);
-      m.setLight(L, 0.15);
+      m.setLight(L + 0.35 * lit, 0.15 * (1 - lit));
     }
   }
 
@@ -674,6 +685,8 @@ export class DisplayFields {
       }
       const rr = Math.max(0.3, st.r * 0.98);
       const anchor = this._v[1].set(ax + bx / bl * rr, o.y + (i < 2 ? Math.max(0.2, colH - 0.06) : 0.05), az + bz / bl * rr);
+      if (!v.anch) v.anch = [0, 1, 2, 3].map(() => new THREE.Vector3());
+      v.anch[i].subVectors(anchor, o);                              // (where the current comes in, or goes out: current.js)
       const dir = this._v[2].subVectors(c, anchor);
       const len = Math.max(0.01, dir.length());
       dir.multiplyScalar(1 / len);
@@ -842,6 +855,7 @@ export class DisplayFields {
     if (!v) return;
     st.vis = null;
     st.cuffKey = null;
+    if (v.cur) { v.cur.dispose(); v.cur = null; }
     this.group.remove(v.grp);
     for (const m of v.own) m.dispose();
     for (const geo of v.cuffGeos || []) geo.dispose();
@@ -902,7 +916,13 @@ export class DisplayFields {
     for (let i = 0; i < n; i++) au._burst(4200, 0.05, 0.12 * k, 6, 'highpass', i * (0.06 + Math.random() * 0.05));
   }
 
-  // fx display_in / display_out / display_break / display_tamper (game.js routes them here)
+  // the current: the body it goes through, and what is drawn of it (made the first time it is needed)
+  _volt(m, st) {
+    const e = m.id && this.game.entities ? this.game.entities.map.get(m.id) : null, M = e && e.model && e.model.j && e.model.B ? e.model : null;
+    return [M ? M.volt || (M.volt = new VoltBody(M)) : null, st && st.vis ? st.vis.cur || (st.vis.cur = new Current(this, st)) : null, M];
+  }
+
+  // fx display_in / display_out / display_break / display_tamper / display_charge / display_jolt / display_heart (game.js routes them here)
   onFx(m) {
     if (this.disposed || !m) return;
     try { this._onFx(m); } catch (err) { this._fail('fx ' + m.kind, err); }
@@ -949,6 +969,16 @@ export class DisplayFields {
       this._emitSparks([at[0] + 0.5 + dx * 0.5, top + 0.05, at[2] + 0.5 + dz * 0.5], 12, col, 2.0, 0.4, [dx, 0.7, dz], 0.6);
       if (st) st.fxFlare = Math.max(st.fxFlare || 0, 0.7);
       this._crackle(dist, 1);
+    } else if (m.kind === 'display_charge' || m.kind === 'display_jolt' || m.kind === 'display_heart') {
+      if (dist > LOD_FULL + 6) return;
+      const [body, cur, M] = this._volt(m, st);
+      if (m.kind === 'display_charge') { if (body) body.charge(m); if (cur) cur.charge(m, dist); }
+      else if (m.kind === 'display_heart') { if (cur) cur.heart(m, dist); }
+      else {
+        if (body) body.jolt(m);
+        if (cur) cur.jolt(m, dist, 0, M);
+        if (st) st.fxFlare = Math.max(st.fxFlare || 0, 0.6 + 0.4 * DP.c01(m.p));
+      }
     }
   }
 

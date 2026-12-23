@@ -2,11 +2,16 @@
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
 
+// pictures of the arsenal are drawn from its 3D models: whoever has those hands them in here (itemmesh.js). A page without the
+// 3D library - the panels on their own - shows the plain sprites
+let weaponIcon = () => null, weaponIconCanvas = () => null, ammoSpec = () => null;
+export function weaponArt(o) { ({ weaponIcon, weaponIconCanvas, ammoSpec } = o); }
+
 const S = 16;
 let REG = null, TEX = null;
 const cache = new Map();
 
-export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); }
+export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); if (reg && reg.weapon_demos) setDemoSpecs(reg.weapon_demos); }
 
 class Pix {
   constructor() {
@@ -356,11 +361,50 @@ D.arrow = (p, a, b) => { p.line(3, 13, 12, 4, a); p.rect(12, 2, 13, 4, [180, 180
 D.ammo = (p, a, b) => { for (const x of [4, 7, 10]) { p.rect(x, 6, x + 1, 13, a); p.rect(x, 4, x + 1, 5, b || [120, 120, 130]); } };
 D.shield = (p, a, b) => { for (let y = 2; y < 15; y++) { const w = y < 9 ? 6 : 6 - (y - 9); p.rect(8 - w, y, 7 + w, y, a); } p.rect(7, 3, 8, 12, b || GOLD); };
 D.cheese_wheel = D.cheese;
+// what a head goes into that one carries (android/rigs.js draws it as it is; these are for a page without the 3D)
+D.rig_staff = (p, a, b) => { p.line(3, 14, 10, 4, a, 2); p.circle(11, 3, 2.2, b || GOLD, false); };
+D.rig_frame = (p, a, b) => { p.line(4, 2, 4, 14, a); p.line(11, 2, 11, 14, a); for (const y of [3, 7, 11, 14]) p.line(4, y, 11, y, a); p.rect(5, 8, 10, 10, b || IRON); };
+D.rig_horn = (p, a, b) => { for (let k = 0; k < 9; k++) p.line(4 + k, 8 - k * 0.5, 4 + k, 8 + k * 0.5, shade(a, 1.2 - k * 0.05)); p.rect(5, 9, 6, 13, b || DARKW); };
+D.rig_fork = (p, a, b) => { p.line(8, 8, 3, 14, b || DARKW, 2); p.line(8, 8, 12, 14, b || DARKW, 2); p.line(8, 8, 8, 2, a); p.circle(8, 2, 1.2, [127, 224, 208]); };
+D.rig_kite = (p, a, b) => { for (let y = 1; y < 10; y++) { const w = y < 4 ? y : (10 - y) * 0.6; p.rect(8 - w, y, 8, y, a); p.rect(8, y, 8 + w, y, b || [240, 228, 198]); } p.line(8, 10, 6, 14, DARKW); p.px(5, 12, a); p.px(8, 13, a); };
+D.rig_ledger = (p, a, b) => { p.rect(2, 6, 13, 13, b || [47, 90, 74]); p.rect(3, 7, 12, 8, [30, 30, 30]); for (let y = 10; y < 13; y += 2) for (let x = 4; x < 12; x += 2) p.px(x, y, [230, 223, 204]); p.rect(2, 14, 13, 14, a); };
+D.rig_censer = (p, a) => { p.line(4, 9, 8, 1, a); p.line(12, 9, 8, 1, a); p.ellipse(8, 11, 5, 3, a); p.rect(5, 9, 11, 9, [255, 106, 36]); };
+D.rig_whisper = (p, a, b) => { p.ellipse(8, 10, 6, 3.4, a); p.rect(11, 10, 14, 14, a); p.line(4, 7, 11, 7, b || [138, 58, 68]); for (let x = 4; x < 12; x += 2) p.line(x, 6, x, 8, [30, 26, 30]); };
+D.rig_shield = (p, a, b) => { for (let y = 2; y < 15; y++) { const w = y < 9 ? 6 : 6 - (y - 9); p.rect(8 - w, y, 8, y, a); p.rect(8, y, 7 + w, y, b || [168, 50, 46]); } p.circle(8, 7, 3, [38, 39, 44]); };
+D.rig_drip = (p, a, b) => { p.line(8, 1, 8, 14, a); p.line(4, 2, 12, 2, a); p.rect(3, 3, 5, 7, [143, 224, 220]); p.rect(11, 3, 13, 7, b || [168, 50, 46]); p.line(5, 14, 11, 14, a); };
+D.rig_trap = (p, a, b) => { p.ellipse(8, 11, 6.5, 2.4, b || DARKW); for (let x = 2; x < 14; x += 2) { p.line(x, 7, x + 1, 9, a); } p.line(2, 6, 13, 6, a); p.ellipse(8, 11, 3, 1, a); };
+D.rig_puppet = (p, a, b) => { p.rect(6, 5, 9, 7, a); for (let y = 7; y < 15; y++) p.rect(7 - (y - 6) * 0.5, y, 8 + (y - 6) * 0.5, y, a); p.line(5, 8, 2, 6, a, 2); p.line(10, 8, 13, 6, a, 2); p.rect(4, 14, 11, 14, b || GOLD); };
+
+// a representative look for a procedural base key without its own spec (the creative palette): a fixed demo weapon
+const DEMO = new Map();
+export function demoSpec(k) {
+  return DEMO.get(k) || null;
+}
+export function setDemoSpecs(m) { for (const [k, v] of Object.entries(m || {})) DEMO.set(k, v); }
+
+// what has a look of its own (an android's head or limb: android/icons.js draws the very part): (inst) -> canvas, or null
+let LOOKS = null;
+export function setLookIcons(fn) { LOOKS = fn; }
+// and the blocks that are not made of cubes' faces but of a model of their own (android/machines.js): (block name) -> canvas, or null
+let PICTURES = null;
+export function setBlockPictures(fn) { PICTURES = fn; }
+const lookCanvas = (inst) => { if (!LOOKS) return null; try { return LOOKS(inst); } catch (e) { console.error('icon:', e); return null; } };
 
 export function itemIcon(inst) {
   if (!inst) return null;
   const k = inst.k;
+  if (inst.look || k.startsWith('rig_')) {
+    const key = 'l:' + (inst.look || k) + '|' + (inst.body || '') + '|' + (inst.rig || '');
+    if (cache.has(key)) return cache.get(key);
+    const c = lookCanvas(inst);
+    if (c) { const u = c.toDataURL(); cache.set(key, u); return u; }
+  }
   if (k.startsWith('cloth:')) return clothIcon(inst);
+  // the procedural arsenal: the weapon's own model, projected (weapons/wicon.js)
+  if (inst.w && inst.w.st) { const u = weaponIcon(inst.w); if (u) return u; }
+  if (k.startsWith('wpn_') && DEMO.has(k)) { const u = weaponIcon(DEMO.get(k)); if (u) return u; }
+  // ammunition and its makings: their own little models too (weapons/ammo.js)
+  if (ammoSpec(k)) { const u = weaponIcon(ammoSpec(k)); if (u) return u; }
   const d = REG && REG.items[k];
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
@@ -396,6 +440,7 @@ export function drawSprite(sp) {
 // isometric cube from the block's own textures (64 px: each 32 px face is drawn 1:1, no pixels dropped)
 export function blockIcon(bid) {
   const b = REG.blocks[bid];
+  if (PICTURES && b && b.furniture === 'amount') { try { const q = PICTURES(b.name); if (q) return q; } catch (e) { console.error('icon:', e); } }
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -536,6 +581,9 @@ export function clothIcon(inst) {
 export function itemCanvas(inst) {
   if (!inst) return null;
   const k = inst.k;
+  if (inst.look) { const c = lookCanvas(inst); if (c) return c; }
+  const w = inst.w && inst.w.st ? inst.w : (k.startsWith('wpn_') && DEMO.get(k)) || ammoSpec(k);
+  if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);

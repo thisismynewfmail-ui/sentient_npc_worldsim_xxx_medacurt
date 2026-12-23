@@ -9,7 +9,7 @@ ROW = dict(
     alien=("Azaesh-Kael", "the raised field"), gen=(2,), tier="A", module="dev_ignition",
     hooks=("restart", "unjam", "spark", "service"),
     deck=(1,), hall=("flight_works",),
-    block={"id": 495, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5},
+    block={"id": 573, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5},
     slots=4, holds=True, capacity=True, pose="ignition", crowned=False, recovery=None, care=False, passage=False,
     free_label="Lift the straps", free_s=2.0, med_drift=False,
     # ---- the economy: the pile (eco line `charge`; it leaks 0.02 a game hour, a launch spends 0.6, a black start 1.0)

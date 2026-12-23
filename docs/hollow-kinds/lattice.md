@@ -35,7 +35,7 @@ drops out at energy 0.15 or head pain 0.4; headache bounded.
 
 | | |
 |---|---|
-| block | 505 `hdev_lattice` "Reckoning Lattice", chair, light 6 |
+| block | 583 `hdev_lattice` "Reckoning Lattice", chair, light 6 |
 | decks, halls | 2: `cognition_vault` |
 | tier | C |
 | places | 6, pose `lattice` |

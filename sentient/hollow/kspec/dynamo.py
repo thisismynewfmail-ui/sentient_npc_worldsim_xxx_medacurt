@@ -10,7 +10,7 @@ ROW = dict(
              "Jam the axle and the wheel stops - and the hive's power with it.",
     alien=None, gen=(1, 2), tier="old", module="dev_dynamo", hooks=("unjam", "jam"),
     deck=(3,), hall=("coil_hall",),
-    block={"id": 478, "label": "Lumen Dynamo Axle", "shape": "cube", "rgb": (30, 40, 34), "light": 8},
+    block={"id": 479, "label": "Lumen Dynamo Axle", "shape": "cube", "rgb": (30, 40, 34), "light": 8},
     slots=3, holds=True, capacity=True, pose="wheel", crowned=True, recovery=None,
     care=False, passage=False, free_label="Step her off the wheel", free_s=2.0, med_drift=False,
     draw=0.0, idle=0.0, needs_power=True, shed=None,                  # (it makes the power: never shed)
