@@ -89,9 +89,9 @@ function shapes(g, seg) {
       for (const w of [...WINDOWS, [1, 1]]) { out.push(sweep(path, gutR, { ts: steps(a, w[0], Math.max(2, Math.round((w[0] - a) * LOBE * n))), radial, aR: true })); a = w[1]; }
       return mergeX(out);
     };
-    const pane = (k, n, radial) => mergeX(WINDOWS.map((w) => sweep(path, (t) => gutR(t) * k, { ts: steps(w[0] - 0.004, w[1] + 0.004, n), radial, aR: true })));
+    const pane = (k, n, radial) => mergeX(WINDOWS.map((w) => sweep(path, (t) => gutR(t) * k * (t < w[0] || t > w[1] ? 0.88 : 1), { ts: steps(w[0] - 0.004, w[1] + 0.004, n), radial, aR: true })));
     g[key] = wall(4, 9); g[key + 'F'] = wall(2, 6);
-    g['palateSlurry' + seg] = pane(0.95, 4, 9); 
+    g['palateSlurry' + seg] = pane(0.95, 4, 9);
     // (far off, the crop's light is part of the slurry's draw)
     const cf = sweep(CROP, cropR, { radial: 6, nseg: 5, aR: true });
     cf.attributes.aT.array.fill(0.99); cf.attributes.aW.array.fill(0);
@@ -234,9 +234,9 @@ const KIND = {
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp), seg = segOf(dev), w = FLUIDS.slurry, LL = dev.u.uLL;
     shapes(S.g, seg);
-    // the gut's wall: ringed cartilage stained by what it holds; two bulges roll along it, the slurry's own with them
-    v.gut = { uLL: LL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBase: rawCol(0.37, 0.36, 0.27), uBT: 0.2, uBT2: 0.7, uBA: 0.055, uBW: 0.021 };
-    D._farGeo(v, D._mesh(S.g['palateGut' + seg], S.m.mv('cart', 'PERI'), v.gut, v.grp), S.g['palateGut' + seg + 'F']);
+    // the gut's wall: ropes of muscle wound along it; two bulges roll along it, the slurry's own with them
+    v.gut = { uLL: LL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBT: 0.2, uBT2: 0.7, uBA: 0.055, uBW: 0.021 };
+    D._farGeo(v, D._mesh(S.g['palateGut' + seg], S.m.mv('sinew', 'PERI'), v.gut, v.grp), S.g['palateGut' + seg + 'F']);
     v.slurry = { uLL: LL, uC0: rawCol(...w[0]), uC1: rawCol(...w[1]), uC2: rawCol(...w[2]), uLevel: 1, uSep: 1.6, uFlow: 0.05, uBub: 0.8, uI: 0, uMode: 2, uSeed: dev.seed % 11, uAlpha: 0.95, uBT: 0.2, uBT2: 0.7, uBA: 0.05, uBW: 0.021 };
     D._farGeo(v, D._mesh(S.g['palateSlurry' + seg], S.m.mv('fluid', 'PERI'), v.slurry, v.grp), S.g['palateSlurry' + seg + 'F']);
     // the crop: the batch in its glass
@@ -261,80 +261,102 @@ const KIND = {
     v.passed = 0; v.offered = 0; v.half = 0;
   },
 
+  // (in five short steps: one long function's helpers are no longer folded into it, and their numbers are boxed every frame)
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, on = st.on === undefined || st.on ? 1 : 0, sour = st.sour ? 1 : 0;
-    // 1. the peristalsis: two bulges a path-half apart, one past any point every five seconds when it runs
-    const ch = f.tend && f.tend.model ? f.tend.model.chore : null;
-    s.pour += ((ch && ch.style === 'pour' && ch.k < 0.75 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * 3));
-    s.run += (on * dev.pwK - s.run) * (1 - Math.exp(-dt * 0.9));
-    s.roll += 0.1 * s.run * dt;
-    if (s.roll >= 1) { s.roll -= 1; }
-    const b1 = s.roll * 1.08 - 0.04, r2 = s.roll >= 0.5 ? s.roll - 0.5 : s.roll + 0.5, b2 = r2 * 1.08 - 0.04;
-    v.gut.uBT = b1; v.gut.uBT2 = b2; v.slurry.uBT = b1; v.slurry.uBT2 = b2;
-    const half = s.roll >= 0.25 && s.roll < 0.75 ? 1 : 0;                       // (a bulge passes over her each time this turns)
-    if (half !== v.half) { v.half = half; v.passed++; }
-    v.slurry.uFlow = 0.015 + 0.06 * s.run + 0.05 * s.pour; v.slurry.uBub = 0.25 + 0.5 * s.run + 0.25 * s.pour;
-    pulseStep(dev, 0.2, f);
-    v.slurry.uI += glowStep(dev.glowK * (0.16 + 0.3 * s.run + 0.06 * Math.sin(dev.ph)) - v.slurry.uI);
-    // 2. the batch: its level, and brown to green; gold when it is hers; grey when the valves were turned
-    let d = c01(st.bt) - s.bt;
-    s.bt += d * (1 - Math.exp(-dt * (d < 0 ? 2.5 : 0.8)));
-    s.sour += (sour - s.sour) * (1 - Math.exp(-dt * 0.7));
-    s.home += ((st.home && !sour ? 1 : 0) - s.home) * (1 - Math.exp(-dt * 0.7));
-    v.crop.uLevel = 0.3 + 0.6 * s.bt;
-    tintTo(v.crop.uC0, s, DARK); tintTo(v.crop.uC1, s, PALE);
-    v.crop.uFlow = 0.03 + 0.12 * s.run;
-    v.crop.uI += glowStep(dev.glowK * (0.45 + 0.35 * s.run + 0.35 * s.home - 0.25 * s.sour) - v.crop.uI);
-    // 3. the cup: held out while the server says so - toward her lips, stopping short; it goes after four seconds, or when
-    // she turns from it, and is held out again after a rest
-    s.t += dt; s.gap += dt;
-    const e = f.occ[0], hold = e && e.last ? e.last.hold : null, m = hold ? hold.m : null, shy = m !== null && m !== 'resist' && m !== 'struggle' && m !== 'panic' && m !== 'terror' ? 0 : 1;
-    if (st.cup && s.t > CUP_STAY + CUP_WAIT) { s.t = 0.001; v.offered++; }
-    if (shy && s.t > CUP_S + 0.6 && s.t < CUP_STAY) s.t = CUP_STAY + 0.001;
-    const out = st.cup && s.t < CUP_STAY ? 1 : 0;
-    d = dt / CUP_S;
-    s.near += out ? Math.min(d, 1 - s.near) : -Math.min(d, s.near);
-    s.stop += ((shy ? CUP_SHY : CUP_AIR) - s.stop) * (1 - Math.exp(-dt * (shy ? 9 : 2)));
+    roll(dev, v, f); batch(dev, v, f); offer(dev, v, f);
     if (!f.full) return;
-    const M = D._model(e), L = v.lips, A = v.dir;
-    if (M) {
-      M.j.head.localToWorld(D._v[0].copy(LIPS)); M.j.head.localToWorld(D._v[1].copy(NOSE));
-      D._toLocal(dev, D._v[0], L); D._toLocal(dev, D._v[1], A); A.sub(L).normalize();
-    } else { L.copy(LIPS0); A.copy(AHEAD0); }
-    // (from the front and her right, a little below: the arm never crosses her face)
-    A.x += 0.45; A.y -= 0.25; A.normalize();
-    const k = s.near * s.near * (3 - 2 * s.near), T = v.tip, far = s.stop + CUP_OUT;
-    T.x = REST_V.x + (L.x + A.x * far - REST_V.x) * k; T.y = REST_V.y + (L.y + A.y * far - REST_V.y) * k + 0.05 * Math.sin(Math.PI * k); T.z = REST_V.z + (L.z + A.z * far - REST_V.z) * k;
-    // (whatever her head does meanwhile, the cup keeps its distance)
-    const px = T.x - L.x, py = T.y - L.y, pz = T.z - L.z;
-    if (px * px + py * py + pz * pz < CUP_MIN * CUP_MIN) { T.x = L.x + A.x * CUP_MIN; T.y = L.y + A.y * CUP_MIN; T.z = L.z + A.z * CUP_MIN; }
-    const W = v.wrist, B = v.bones;
-    W.x = T.x + 0.1; W.y = T.y - 0.07; W.z = T.z;
-    D._ik(SHOULDER_V, W, L1, L2, POLE, v.elbow);
-    D._spanK(B[0], SHOULDER_V, v.elbow, ARM0); D._spanK(B[1], v.elbow, W, ARM1);
-    v.qc.identity(); B[2].compose(T, v.qc, v.one);
-    // 4. the portions in the dish, laid down one after another
-    s.gel += (c01(st.gel) - s.gel) * (1 - Math.exp(-dt * 1.5));
-    for (let i = 0; i < 4; i++) {
-      let g = s.gel * 4 - i + 0.02;
-      g = g < 0 ? 0 : g > 1 ? 1 : g * g * (3 - 2 * g);
-      const p = v.pt, sc = v.sc;
-      p.x = DISH[0] - 0.078 + 0.155 * (i & 1); p.y = DISH[1] + 0.012; p.z = DISH[2] - 0.075 + 0.15 * (i >> 1);
-      sc.x = sc.y = sc.z = g < 0.001 ? 0.001 : g;
-      B[3 + i].compose(p, v.qc, sc);
-    }
-    // 5. the valves' clue: the toggles' glyphs in the order to press, 0.8 s each, then dark (it changes only in the dark)
-    const clue = st.clue ? st.clue[LOCK] : null, n = Array.isArray(clue) ? Math.min(8, clue.length) : 0;
-    if (v.marks.length !== n) marksFor(v, n);
-    s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.6) : 0.01;
-    const i = Math.floor(s.clock / 0.8), lit = i < n && s.clock - i * 0.8 > 0.08 && s.clock - i * 0.8 < 0.68;
-    if (i < n && v.clue.uI < 0.02) { const mark = v.marks[clue[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
-    v.clue.uI += glowStep((lit && v.word[0] === v.marks[clue[i]] ? 1.4 * dev.glowK : 0) - v.clue.uI);
+    arm(D, dev, v, f); dish(v, dev.st, f); clue(dev, v, f);
   },
 
   // what her pose reads: how near the cup has come, and whether it tastes of home
   hx(D, dev, v, slot, out) { out.cup = v.s.near; out.u = v.s.home; },
 };
+function roll(dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt, on = st.on === undefined || st.on ? 1 : 0;
+  // 1. the peristalsis: two bulges a path-half apart, one past any point every five seconds when it runs
+  const ch = f.tend && f.tend.model ? f.tend.model.chore : null;
+  s.pour += ((ch && ch.style === 'pour' && ch.k < 0.75 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * 3));
+  s.run += (on * dev.pwK - s.run) * (1 - Math.exp(-dt * 0.9));
+  s.roll += 0.1 * s.run * dt;
+  if (s.roll >= 1) { s.roll -= 1; }
+  const b1 = s.roll * 1.08 - 0.04, r2 = s.roll >= 0.5 ? s.roll - 0.5 : s.roll + 0.5, b2 = r2 * 1.08 - 0.04;
+  v.gut.uBT = b1; v.gut.uBT2 = b2; v.slurry.uBT = b1; v.slurry.uBT2 = b2;
+  const half = s.roll >= 0.25 && s.roll < 0.75 ? 1 : 0;                       // (a bulge passes over her each time this turns)
+  if (half !== v.half) { v.half = half; v.passed++; }
+  v.slurry.uFlow = 0.015 + 0.06 * s.run + 0.05 * s.pour; v.slurry.uBub = 0.25 + 0.5 * s.run + 0.25 * s.pour;
+  pulseStep(dev, 0.2, f);
+  v.slurry.uI += glowStep(dev.glowK * (0.16 + 0.3 * s.run + 0.06 * Math.sin(dev.ph)) - v.slurry.uI);
+}
+function batch(dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt, sour = st.sour ? 1 : 0;
+  // 2. the batch: its level, and brown to green; gold when it is hers; grey when the valves were turned
+  const d = c01(st.bt) - s.bt;
+  s.bt += d * (1 - Math.exp(-dt * (d < 0 ? 2.5 : 0.8)));
+  s.sour += (sour - s.sour) * (1 - Math.exp(-dt * 0.7));
+  s.home += ((st.home && !sour ? 1 : 0) - s.home) * (1 - Math.exp(-dt * 0.7));
+  v.crop.uLevel = 0.3 + 0.6 * s.bt;
+  tintTo(v.crop.uC0, s, DARK); tintTo(v.crop.uC1, s, PALE);
+  v.crop.uFlow = 0.03 + 0.12 * s.run;
+  v.crop.uI += glowStep(dev.glowK * (0.45 + 0.35 * s.run + 0.35 * s.home - 0.25 * s.sour) - v.crop.uI);
+}
+function offer(dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt;
+  // 3. the cup: held out while the server says so - toward her lips, stopping short; it goes after four seconds, or when
+  // she turns from it, and is held out again after a rest
+  s.t += dt; s.gap += dt;
+  const e = f.occ[0], hold = e && e.last ? e.last.hold : null, m = hold ? hold.m : null, shy = m !== null && m !== 'resist' && m !== 'struggle' && m !== 'panic' && m !== 'terror' ? 0 : 1;
+  if (st.cup && s.t > CUP_STAY + CUP_WAIT) { s.t = 0.001; v.offered++; }
+  if (shy && s.t > CUP_S + 0.6 && s.t < CUP_STAY) s.t = CUP_STAY + 0.001;
+  const out = st.cup && s.t < CUP_STAY ? 1 : 0;
+  const d = dt / CUP_S;
+  s.near += out ? Math.min(d, 1 - s.near) : -Math.min(d, s.near);
+  s.stop += ((shy ? CUP_SHY : CUP_AIR) - s.stop) * (1 - Math.exp(-dt * (shy ? 9 : 2)));
+}
+function arm(D, dev, v, f) {
+  const s = v.s, e = f.occ[0];
+  const M = D._model(e), L = v.lips, A = v.dir;
+  if (M) {
+    M.j.head.localToWorld(D._v[0].copy(LIPS)); M.j.head.localToWorld(D._v[1].copy(NOSE));
+    D._toLocal(dev, D._v[0], L); D._toLocal(dev, D._v[1], A); A.sub(L);
+  } else { L.copy(LIPS0); A.copy(AHEAD0); }
+  // (from the front and her right, a little below: the arm never crosses her face)
+  let q = 1 / Math.sqrt(A.x * A.x + A.y * A.y + A.z * A.z + 1e-9);          // (in line: a helper's number would be boxed every frame)
+  A.x = A.x * q + 0.45; A.y = A.y * q - 0.25; A.z *= q;
+  q = 1 / Math.sqrt(A.x * A.x + A.y * A.y + A.z * A.z + 1e-9); A.x *= q; A.y *= q; A.z *= q;
+  const k = s.near * s.near * (3 - 2 * s.near), T = v.tip, far = s.stop + CUP_OUT;
+  T.x = REST_V.x + (L.x + A.x * far - REST_V.x) * k; T.y = REST_V.y + (L.y + A.y * far - REST_V.y) * k + 0.05 * Math.sin(Math.PI * k); T.z = REST_V.z + (L.z + A.z * far - REST_V.z) * k;
+  // (whatever her head does meanwhile, the cup keeps its distance)
+  const px = T.x - L.x, py = T.y - L.y, pz = T.z - L.z;
+  if (px * px + py * py + pz * pz < CUP_MIN * CUP_MIN) { T.x = L.x + A.x * CUP_MIN; T.y = L.y + A.y * CUP_MIN; T.z = L.z + A.z * CUP_MIN; }
+  const W = v.wrist, B = v.bones;
+  W.x = T.x + 0.1; W.y = T.y - 0.07; W.z = T.z;
+  D._ik(SHOULDER_V, W, L1, L2, POLE, v.elbow);
+  D._spanK(B[0], SHOULDER_V, v.elbow, ARM0); D._spanK(B[1], v.elbow, W, ARM1);
+  v.qc.identity(); B[2].compose(T, v.qc, v.one);
+}
+function dish(v, st, f) {
+  const s = v.s, dt = f.dt, B = v.bones;
+  // 4. the portions in the dish, laid down one after another
+  s.gel += (c01(st.gel) - s.gel) * (1 - Math.exp(-dt * 1.5));
+  for (let i = 0; i < 4; i++) {
+    let g = s.gel * 4 - i + 0.02;
+    g = g < 0 ? 0 : g > 1 ? 1 : g * g * (3 - 2 * g);
+    const p = v.pt, sc = v.sc;
+    p.x = DISH[0] - 0.078 + 0.155 * (i & 1); p.y = DISH[1] + 0.012; p.z = DISH[2] - 0.075 + 0.15 * (i >> 1);
+    sc.x = sc.y = sc.z = g < 0.001 ? 0.001 : g;
+    B[3 + i].compose(p, v.qc, sc);
+  }
+}
+function clue(dev, v, f) {
+  const s = v.s, dt = f.dt;
+  // 5. the valves' clue: the toggles' glyphs in the order to press, 0.8 s each, then dark (it changes only in the dark)
+  const seq = dev.st.clue ? dev.st.clue[LOCK] : null, n = Array.isArray(seq) ? Math.min(8, seq.length) : 0;
+  if (v.marks.length !== n) marksFor(v, n);
+  s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.6) : 0.01;
+  const i = Math.floor(s.clock / 0.8), lit = i < n && s.clock - i * 0.8 > 0.08 && s.clock - i * 0.8 < 0.68;
+  if (i < n && v.clue.uI < 0.02) { const mark = v.marks[seq[i]] | 0; if (v.word[0] !== mark) { v.word[0] = mark; setWord(v.clue, v.word); } }
+  v.clue.uI += glowStep((lit && v.word[0] === v.marks[seq[i]] ? 1.4 * dev.glowK : 0) - v.clue.uI);
+}
 const ARM0 = { r: 0.036 }, ARM1 = { r: 0.027 };
 // the toggles' glyphs of this lock, as the panel draws them (made once a lock, when its length is known)
 function marksFor(v, n) {
