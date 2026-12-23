@@ -14,8 +14,9 @@ ring on every deck) and two stair towers, the surface joined to deck 1 by the Ma
 The blueprint is dense (`grid`: hive2.grid.Grid) and holds the structure only; a device's own blocks (its anchor, sockets,
 foot bars, panes, roots) are its spec's `parts`, written over the grid by the stamp for the devices in the hive's record
 alone (stamp.compile_hive2).  Every placement of the layout's tables is in the plan: built ones in `devices`, unbuilt slots
-of a hall's cap in `alcoves` (growth slots), so a placement of a kind the registry does not have yet - `reserved` - or a
-growth slot is an empty, lined, walkable bay.  The heavy parts (grid, tiles, columns) are dropped once compiled.
+of a hall's cap in `alcoves` (growth slots), so a placement of a kind no hive builds yet - `reserved`: its registry row is
+not live (kindspec.live) - or a growth slot is an empty, lined, walkable bay.  The heavy parts (grid, tiles, columns) are
+dropped once compiled.
 """
 import collections
 import math
@@ -24,6 +25,7 @@ import time
 from ..world import blocks as B
 from . import DOCTRINES
 from . import hive_gen as V1
+from . import kindspec as KS
 from .hive2 import table as T
 from .hive2 import build as HB
 from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk
@@ -69,13 +71,13 @@ def specs_of(plan):
 
 def overlay(plan, present=None, standins=False, tanks=False):
     """{(x, y, z): (bid, meta)}: the parts of the placements `present` accepts (a function of the spec; default: every built
-    device whose blocks the registry has) - and, with tanks, the tanks' plinths."""
+    device of a live kind; standins: of every kind) - and, with tanks, the tanks' plinths."""
     out = {}
     for spec in specs_of(plan):
         if present is None:
             if spec["id"].startswith("grow:"):
                 continue
-            if HB.block_of("hdev_" + spec["kind"]) is None and not standins:
+            if not KS.live(spec["kind"]) and not standins:
                 continue
         elif not present(spec):
             continue
@@ -192,7 +194,7 @@ def _assemble(h, R, blocks, t0):
     for dk, pts in enumerate(h.spawn_by_deck):
         anchors += [{"k": "spawn", "p": p, "s": p, "f": B.N, "deck": dk} for p in pts]
     reserved = [{"id": d["id"], "kind": d["kind"], "deck": d["deck"], "hall": d.get("hall"), "a": d["a"], "stand": d["stand"],
-                 "fp": d.get("fp")} for d in h.devices if d.get("parts") and HB.block_of("hdev_" + d["kind"]) is None]
+                 "fp": d.get("fp")} for d in h.devices if d.get("parts") and not KS.live(d["kind"])]
     rest = [d["a"] for dk in (0, 1, 2, 3) for d in h.devices if d["kind"] == "rest" and d["deck"] == dk]   # (surface first)
     radius = max(math.hypot(c[0] + 0.5 - HB.AX[0], c[2] + 0.5 - HB.AX[1]) for c in R if c[1] < 0)
     plan = {
