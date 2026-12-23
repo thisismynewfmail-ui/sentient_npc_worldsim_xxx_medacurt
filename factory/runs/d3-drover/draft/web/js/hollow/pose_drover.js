@@ -16,7 +16,7 @@ registerPose('drover', {
       // on the kerb, facing the light: elbows near her knees when she is weary, upright and still when she refuses
       seatLow(p, C.B, o, C.px, KERB);
       p.spineX = -0.16 - 0.12 * C.sa; p.chestX = -0.08 - 0.08 * C.sa;
-      p.shLX = 0.62 + 0.1 * C.sa; p.shRX = 0.56 + 0.1 * C.sa; p.shLY = -0.32; p.shRY = 0.32; p.shLZ = -0.06; p.shRZ = 0.06; p.elL = 0.85; p.elR = 0.92;
+      p.shLX = 0.46 + 0.1 * C.sa; p.shRX = 0.42 + 0.1 * C.sa; p.shLY = -0.2; p.shRY = 0.2; p.shLZ = -0.05; p.shRZ = 0.05; p.elL = 0.52; p.elR = 0.58;
       p.chestY = 0.1 * C.sg * Math.sin(C.t * 1.3 + C.ph);
       if (C.md.talk) p.headY = (p.headY || 0) + 0.45 * C.side;
       return;
