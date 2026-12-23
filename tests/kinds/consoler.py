@@ -165,7 +165,7 @@ def checks(ctx):
     ctx.check(bed.dev["st"]["hand"] == 0 and bed.dev["st"]["hum"] < 0.05 and her.med["hush"] == m0, "its throat packed, it hums nothing and touches nobody")
     ctx.check(k.restart(bed.H, bed.hive, bed.dev, bed.unit("wright")) and "on" not in bed.dev["st"], "a Wright clears it")
     bed.run(30)
-    ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["st"]["hum"] > 0.4, "... and it lays its hand down again")
+    ctx.check(bed.dev["st"]["hand"] == 1 and bed.dev["st"]["hum"] > 0.4, "... and it holds its hand out again")
 
     # ---- nothing grips her
     t = ctx.field("body")["touches"]

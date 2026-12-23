@@ -6,7 +6,7 @@ fear -0.15 and stress -0.1 a game hour, and under the hum the ward call: hush +0
 
 ROW = dict(
     key="consoler", name="Consoler", label="Consoler", noun="the consoler",
-    describe="A faceless figure of warm, clouded resin on a bench grown from the wall. It lays its hand over hers and hums "
+    describe="A faceless figure of warm, clouded resin on a bench grown from the wall. It holds its hand over hers and hums "
              "in a voice she knows, taken by the Echo Cistern: the hive has measured that fear spoils its work.",
     alien=("Nyrehhl-Nai", "the soft one"), gen=(2,), tier="C", module="dev_consoler", hooks=(),
     deck=(1, 2), hall=("hub", "landing_d1", "spoke1_w", "intake", "recovery"),

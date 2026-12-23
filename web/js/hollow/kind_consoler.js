@@ -1,10 +1,10 @@
 // kind_consoler.js - the Consoler: the hive measured that fear spoils its product, and grew somebody. A bench of bone two
 // seats wide, rooted in the wall; at its left end a figure of warm cloudy resin has set over a spine, with nothing where a
-// face would be. One long arm of its own bone comes out of the resin and lays a hand of over-long fingers on the back of
-// hers. Seven glass reeds stand in its throat and hum. One seat, tier 'row', in an alcove two cells high.
+// face would be. One long arm of its own bone comes out of the resin and holds a hand of over-long fingers over the back
+// of hers, never on it. Seven glass reeds stand in its throat and hum. One seat, tier 'standard', in an alcove two cells high.
 //
 // WHAT EACH PART SHOWS: the reeds' light - st.hum (steadier and brighter when the voice is a kept one: st.vc); a violet
-// flush in throat and head - somebody has spoken through it (st.ph moved on); the arm - st.hand (resting, or lifted off her);
+// flush in throat and head - somebody has spoken through it (st.ph moved on); the arm - st.hand (over hers, or lifted away);
 // the head - is somebody beside it, and does she turn away; the breath and the creeping veins - its power; the stops on
 // the three long reeds and the sign cut in the collar - the two locks' clues (st.clue); the cord and its cuff - her.
 import * as THREE from 'three';
