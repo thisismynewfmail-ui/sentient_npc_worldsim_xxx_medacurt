@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-ignition",
+   "title": "WP-D5.5 `ignition` - Spark Gallery",
+   "device": "ignition",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-ignition",
+ "run": "wf_24f7d3c2-319",
+ "started": "2026-12-23T09:39:20.637Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a867704b2740d2876",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a2425232202119eca",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a1cd9ccd21959bb9f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "ab31421d5537ce37f",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-ignition",
+ "head": "fed412e6cb0d321e62804bfdd7ec4e10b5678134",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
