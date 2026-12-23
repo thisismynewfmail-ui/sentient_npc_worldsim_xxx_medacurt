@@ -14,7 +14,7 @@
 5. `test_hollow_factory_client.py` N-5b: `server_geometry` works `ax` out as the centroid of the seats and never gives the spec's `wheel`. The server's own `Devices.geometry` gives the carousel ax [0, 0, 0] (asserted by
    `test_hollow_framework2.py:404`); the client test's 0.32 (the plate's height) moves the model. Fix: take `g` from `Devices.geometry` with the spec, or exclude kinds with a `wheel`.
 6. `test_hollow_controls_fuzz.py` S4: `economy` has no `_fail`. F-8 needs tk_lab and tk_ward, which `--kinds` leaves out.
-7. `test_hollow_people.py --no-browser`: `registry_run.mjs` does not start in Node. `test_hollow_factory_client.py`: arbour's two poses. `test_hollow_framework2.py`: "a stand-in kind's bodies" finds 0 bodies. All red without this package.
+7. `test_hollow_factory_client.py` imports poses.js but not poses_all.js, so a live kind's pose reads "not in HOLD_KINDS" (with `await import(JS + "/hollow/poses_all.js")` after line 182 the line for carousel goes away). `test_hollow_framework2.py`: "a stand-in kind's bodies" finds 0 bodies, on factory-next 66dabc8 without this package too.
 8. `tests/test_hollow_kind.py` (fp/wp31r 7f61f73): its docstring names `--world`, its parser does not have it, so no real-session run of this kind was possible.
 
 ## Economy

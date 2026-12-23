@@ -3,13 +3,13 @@
 ## Checklist
 - [x] read EARLY_START, coordinator notes, plan section, decisions, integration rows, audit F/D findings
 - [x] read kindspec.py, devices.py (framework), panel.py (Controls, compile, monitor), panel_math (carousel)
-- [ ] read captive_mind/klines loader, social, ambient, chores (wp23), client (devices.js, biomech.js, bmat.js, kinds_*), galleries
-- [ ] design.md
-- [ ] draft: kspec, dev, klines, tests, kind js, pose js, page
-- [ ] stubs landed -> ff merge, lay drafts, commit
-- [ ] own checks green, framework suites --kind
-- [ ] gallery sheets read, iterated; review.md
-- [ ] live=True; final gate; owncheck; report.md, doc_delta.md, needs.md, builder_report.json
+- [x] read captive_mind/klines loader, social, ambient, chores (wp23), client (devices.js, biomech.js, bmat.js, kinds_*), galleries
+- [x] design.md
+- [x] draft: kspec, dev, klines, tests, kind js, pose js, page
+- [x] stubs landed -> ff merge, lay drafts, commit
+- [x] own checks green, framework suites --kind
+- [x] gallery sheets read, iterated; review.md
+- [x] live=True; final gate; owncheck; report.md, doc_delta.md, needs.md, builder_report.json
 
 ## Facts found in the code (base f43b66c)
 - panel_math: load carousel = (lancet/5 + horn + grip + bell)/4, 0 while halted or locked; muted -> bell 0. IN names: lancet horn grip bell
