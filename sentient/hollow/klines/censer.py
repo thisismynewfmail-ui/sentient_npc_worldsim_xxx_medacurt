@@ -8,16 +8,16 @@ WORDS = {}
 PAINS = None
 
 DONE = {
-    ("censer", "purge"): "High vents grind open. Cold air pours down the tiers and the violet thins.",
-    ("censer", "brake"): "The chain bites. The urn shudders once and hangs still over them.",
+    ("censer", "purge"): "The vault inhales. Violet climbs the spine out of the tiers, and the air below comes cold and clean.",
+    ("censer", "brake"): "The spine locks. The urn shudders once and hangs still over them.",
     ("censer", "cap"): "Black plates close over the gills. Behind them something tries to exhale, and cannot.",
-    ("censer", "crack"): "The glass splits from belt to foot. Amber runs down the roots and away through the grate.",
+    ("censer", "crack"): "The glass splits from belt to foot. The ember goes out behind the gills, and the level sinks and sinks.",
     ("censer", "canister"): "It comes loose with a suck of air: four cakes of resin, sweet and cold.",
 }
 LOG = {
     ("censer", "breath"): "It breathed: disquiet {d} ({why})",
     ("censer", "still"): "The breath was cut short ({why})",
-    ("censer", "purge"): "The vents cleared the haze",
+    ("censer", "purge"): "The vault drew the haze up",
     ("censer", "braked"): "The swing was braked",
     ("censer", "swings"): "The swing was let go ({why})",
     ("censer", "capped"): "The censer capped",

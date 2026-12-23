@@ -87,13 +87,13 @@ def checks(ctx):
     ctx.check(rec["haze"] == [] and k.eco_units(bed.hive, bed.dev, "calm", ()) == 0.0, "and the hall is off the record, the calm with it")
 
     # -- the lens is lent, not kept: her fear comes back when the haze goes, however it goes
-    for how in ("thins", "vents", "walks", "carried"):
+    for how in ("thins", "purged", "walks", "carried"):
         bed = ctx.bed()
         loud(bed)
         her = under(bed, fear=1.0, anxiety=0.0, anger=0.0)
         life(bed, 110)
         dull, asleep = her.feel("fear"), her.body.sedation
-        if how == "vents":
+        if how == "purged":
             bed.act("purge")
         elif how == "walks":
             her.n.pos[0] += 40.0
@@ -107,7 +107,7 @@ def checks(ctx):
         life(bed, 90 if how != "thins" else 260)
         ctx.check(0.69 <= dull <= 0.72 and asleep > 0.3 and her.body.sedation == 0.0 and abs(her.feel("fear") - 1.0) < 0.001,
                   "%s: %.2f of her fear in the haze, %.3f of it back after, and nothing of the drowse"
-                  % ({"thins": "the breath over", "vents": "the vents opened", "walks": "she walked out",
+                  % ({"thins": "the breath over", "purged": "the haze purged", "walks": "she walked out",
                       "carried": "a day skipped, then out"}[how], dull, her.feel("fear")))
     bed = ctx.bed()
     loud(bed)
@@ -123,7 +123,7 @@ def checks(ctx):
         bed.act("purge")
     life(bed, 60)
     ctx.check(len(lows) == 6 and all(0.55 <= x <= 0.58 for x in lows) and abs(her.feel("fear") - 0.8) < 0.001,
-              "six breaths, each vented: %s of her 0.8 in each, and 0.8 after the last - it does not add up" % ", ".join("%.2f" % x for x in lows))
+              "six breaths, each purged: %s of her 0.8 in each, and 0.8 after the last - it does not add up" % ", ".join("%.2f" % x for x in lows))
     bed = ctx.bed()
     loud(bed)
     her = under(bed, fear=1.0, anxiety=0.0, anger=0.0)

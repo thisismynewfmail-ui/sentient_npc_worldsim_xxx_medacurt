@@ -9,9 +9,9 @@ Every rate is clock seconds (50 a game hour, 1200 a game day).
   while the haze lies there HUSH of it is taken off.
 * A breath: DWELL seconds with dq at or over the threshold (the player's dial `thr`, 0.6 at the hive's setting) and the
   Censer breathes for BREATH_S on a quarter of a resin.  At most DAY_MAX breaths in any game day, REST_S between two.  It is
-  the swing that works its bellows: braked, it breathes only when a Keeper pulls the chain (`breathe`, which frees it).
-* The haze (hz) thickens in HZ_UP, thins in HZ_DOWN when the breath is over, and in HZ_PURGE when the player opens the
-  vents.  A woman in it: sedation of at most SED and never over SED_ALL from everything together, her fear seen through a
+  the swing that works its bellows: braked, it breathes only when a Keeper pulls the cord (`breathe`, which frees it).
+* The haze (hz) thickens in HZ_UP, thins in HZ_DOWN when the breath is over, and in HZ_PURGE when the player has
+  the vault draw it up.  A woman in it: sedation of at most SED and never over SED_ALL from everything together, her fear seen through a
   lens of FEAR_X, her stress STRESS lower for a whole breath.  The drowse and the lens go as the haze goes, or within
   OUT_S or two of her walking out of it: her fear is hers again, less what she has calmed of herself (proc.eyes keeps it).
 * What holds a breath back, and ends one under way (limits()): anybody in reach under consciousness FAINT or SpO2 AIR,
@@ -37,9 +37,9 @@ from . import economy as ECO
 from . import is_hollow
 from . import kindspec as KS
 from . import panel as P
+from .devices import Kind, hive_hand, register
 from .dev_basic import from_spec
 from .dev_cradle import f_, fx, has_caste, shown, unseen
-from .devices import Kind, hive_hand, register
 from .panel import Alarm, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -47,7 +47,7 @@ BREATH_S = 120.0           # a breath
 DAY_MAX = 6                # breaths in any game day
 REST_S = 60.0              # from the end of one to the start of the next
 DWELL = 30.0               # disquiet over the threshold this long before it breathes by itself
-PULL_S = 0.5 * GAME_HOUR   # ... and a Keeper nobody sees pulls the chain of a braked one after this long
+PULL_S = 0.5 * GAME_HOUR   # ... and a Keeper nobody sees pulls the cord of a braked one after this long
 THR = 0.6                  # the hive's threshold (the dial `thr`)
 PER_RESIN = 4              # breaths a unit of resin
 FULL = 24                  # breaths in a full reservoir (six resin)
@@ -445,7 +445,7 @@ class Censer(Kind):
         return True
 
     def breathe(self, H, hive, dev, by=None):
-        """The Keeper's chore: a pull of the chain - a breath now, inside every limit it keeps by itself."""
+        """The Keeper's chore: a pull of the cord - a breath now, inside every limit it keeps by itself."""
         if not hive_hand(H, hive, by) or self.limits(H, hive, dev, hand=True) is not None:
             return False
         self.proc(dev)
@@ -632,8 +632,8 @@ class Censer(Kind):
                                               "resting": ("Drawing in", 0), "spent": ("Spent for the day", 0), "held": ("Held back", 1),
                                               "braked": ("No swing, no breath", 1), "dry": ("Dry", 2), "dark": ("Dark", 2), "off": ("Shut", 2)},
                        src="fn:gate"),
-                W.flow("organ", "From chain to ward", src="fn:organ",
-                       nodes=[{"id": "chain", "label": "Chain", "x": 0, "y": 0.2, "kind": "bone"}, {"id": "bellows", "label": "Ribs", "x": 0.33, "y": 0.2, "kind": "bone"},
+                W.flow("organ", "From cord to ward", src="fn:organ",
+                       nodes=[{"id": "chain", "label": "Cord", "x": 0, "y": 0.2, "kind": "bone"}, {"id": "bellows", "label": "Ribs", "x": 0.33, "y": 0.2, "kind": "bone"},
                               {"id": "glass", "label": "Resin", "x": 0.33, "y": 0.85, "kind": "gland"}, {"id": "gills", "label": "Gills", "x": 0.66, "y": 0.5, "kind": "gland"},
                               {"id": "ward", "label": "Ward", "x": 1, "y": 0.85, "kind": "bone"}, {"id": "tines", "label": "Tines", "x": 1, "y": 0.1, "kind": "bone"}],
                        edges=[{"id": "pull", "a": "chain", "b": "bellows", "res": "torque"}, {"id": "drip", "a": "glass", "b": "gills", "res": "ichor"},
@@ -653,14 +653,14 @@ class Censer(Kind):
                  tip="Draws the haze up and away: clean air in twenty seconds. They will be themselves again, and afraid."),
             Verb("brake", "sabotage", label="Brake the swing", hold=2.0, effect="(step)", alarm=Alarm(noise=("chain", 0.3)),
                  when=lambda c: "The swing is braked." if c.v["braked"] or c.v["capped"] else None,
-                 tip="It cannot breathe by itself without its swing. A Keeper's pull on the chain lets it go."),
+                 tip="It cannot breathe by itself without its swing. A Keeper's pull on the cord lets it go."),
             Verb("cap", "sabotage", label="Slide the cap over the gills", hold=1.0, effect="stop", alarm=Alarm(found=0.05),
                  when=lambda c: "The gills are capped." if c.v["capped"] else None if c.v["braked"] else "Brake the swing first.",
                  tip="No breath at all until a Wright draws the cap."),
             Verb("crack", "sabotage", label="Crack the reservoir", hold=1.0, effect="stock_spoil:resin:all",
                  alarm=Alarm(found=0.05, noise=("crack", 0.5)),
                  when=lambda c: "It is breathing: wait." if c.v["breathing"] else None if c.v["doses"] > 0 else "The glass is dry.",
-                 tip="All its resin runs out through the grate, and the hive's store sours with it."),
+                 tip="All its resin sinks away in the split glass, and the hive's store sours with it."),
             Verb("canister", "loot", label="Take the resin canister", effect="take:hush_resin:4",
                  when=lambda c: None if c.v["doses"] >= CANISTER * PER_RESIN else "Too little resin.",
                  tip="Four hush resin: sixteen breaths it will not take.")],
@@ -670,9 +670,9 @@ class Censer(Kind):
         overload=True, hive_verbs=("restart", "refill", "breathe", "retune"),
         toll={"disq": "st.dq"},
         states={"listening": ("listening", 0), "breathing": ("breathing", 1), "braked": ("braked", 1)},
-        cos=[Cos("haze", "color", "Haze tint", "#c9a8e8", tip="The colour of its breath, to your eyes."),
+        cos=[Cos("haze", "color", "Haze tint", "#b48cff", tip="The colour of its breath, to your eyes."),
              Cos("ember", "range", "Ember glow", 0.5, lo=0.0, hi=1.0, step=0.05, tip="How bright the ember behind the gills burns.")],
-        presets={"Hive": {"haze": "#c9a8e8", "ember": 0.5}, "Smoke": {"haze": "#9a9a9a", "ember": 0.3},
+        presets={"Hive": {"haze": "#b48cff", "ember": 0.5}, "Smoke": {"haze": "#9a9a9a", "ember": 0.3},
                  "Amber": {"haze": "#e8c08a", "ember": 0.7}},
         looks={"lk_hue": "#e6a861"},
-        logs={"breath": "It breathed: disquiet {d} ({why})", "purge": "The vents cleared the haze", "capped": "The censer capped"})
+        logs={"breath": "It breathed: disquiet {d} ({why})", "purge": "The vault drew the haze up", "capped": "The censer capped"})
