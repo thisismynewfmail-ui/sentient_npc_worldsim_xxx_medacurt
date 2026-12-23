@@ -1,9 +1,7 @@
-# wp31r: the last steps of the agent that had not finished (stage: build; run wf_308ab2dc-228; written 2026-12-23T13:01Z)
+# wp31r: the last steps of the agent that had not finished (stage: build; run wf_308ab2dc-228; written 2026-12-23T13:13Z)
 
 ## agent aed34a0ec9f32f823
 
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   wp31r test_hollow_kind rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31r/logs/125408_1999_test_hollow_kind.log / wp31r test_hollow_kind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31r/logs/125416_2098_
 - GOT   
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31r; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H=$F/plan/bin/hrun
 FUZZ_SEED=7 $H wp31r light 580 tests/test_hollow_kind.py --self-test
@@ -100,3 +98,17 @@ open(p,"w",encoding="utf-8").write(s)
 E
 F=/tmp/claude-0/s/700943689241/scratchpad/factory
 (FUZZ
+- GOT   wp31r test_hollow_kind rc=1 126s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31r/logs/130033_4722_test_hollow_kind.log / wp31r test_hollow_kind rc=1 75s fails=32 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp31r/logs/130239_47
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp31r; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+head -12 $F/runs/wp31r/logs/130239_4721_test_hollow_kind.log | cut -c1-300; sed -n 1590,1660p sentient/hollow/manager.py
+cat > $F/tmp/wp31r/nan.py <<'E'
+import sys, random
+sys.path[:0] = ["tests", "."]
+import test_hollow_kind as T
+from kinds import _broken, _world as W, D
+import kinds as K
+log = []
+def nan(H, hive, dev, slot, nid, sm, dtc, now):
+    log.append((round(now, 1), dtc)); _broken._nan(H, hive, dev, slot, nid, sm, dtc, now)
+with W.session(["loom"], 4242, lambda s, t: print(s, t), sys.argv[1]) as real:
+    with T.broken_copy("loom", {"methods": _broken.bg(na
