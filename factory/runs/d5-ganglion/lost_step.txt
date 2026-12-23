@@ -1,0 +1,29 @@
+M=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion; F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/d5-ganglion/draft
+python3 - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/draft/tests/kinds/ganglion.py'
+s=open(p).read()
+a="\n\ndef _away(ctx):"
+assert s.count(a)==1
+s=s.replace(a,'''
+
+
+def _broken(ctx):
+    """A broken knot refuses every care, the shunt too: it carries nothing, so the filaments lift without it (I-OUT)."""
+    bed = ctx.bed(mind=False)
+    bed.put("rested")
+    bed.run(5)
+    first = bed.act("filaments", 0)
+    bed.dev["broken"] = True
+    bed.run(3)
+    r, q = bed.act("filaments", 0), None
+    if r.ok:
+        q = bed.act("free", 0)
+    ctx.check(not first.ok and r.ok and q.ok, "whole, the junction is shunted first; broken, she still gets out (%s, %s, %s)" % (first.text or first.code, r.text or r.code, q and (q.text or q.code)))
+    ctx.check(not any(bed.dev["occ"]), "her palms are free of a broken knot")
+'''+a)
+i=s.index("def checks(ctx):"); s=s[:i]+s[i:].replace("_ground","_ground, _broken",1) if "_ground," in s[i:] else s[:i]+s[i:].replace("_ground(ctx)","_ground(ctx)\n    _broken(ctx)",1)
+open(p,'w').write(s)
+E
+sed -n '/^def checks/,$p' $D/tests/kinds/ganglion.py
+sed -i 's/live=False, distressing/live=True, distressing/' $D/sentient/hollow/kspec/ganglion.py
+python3 -B $M/lay.py; cd $M/tree; python3 -B $M/own.py; ls $F/runs/d1-*/../../runs/devkit/ | head -30; sed -n 1,40p tests/test_hollow_kind.py 2>/dev/null | head -5
