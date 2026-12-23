@@ -10,10 +10,19 @@
 * Client: whole numbers stored in a smoothed field (`vc ? 1 : 0`) can cost bytes a frame; 0.999 / 0.001 do not.
 * An alcove kind should print the 27 cells round its anchor in ITS OWN frame before a model is drawn.
 
-## A. tests/test_hollow_kind.py, tests/kinds/__init__.py (fp/wp31r d01ac2e; WP-31's owner). MEASURED: with the two patches 0 failures, without them 2
-* U2 cannot read a med field that is a dictionary: `med.calls` = {sign: learnt}. `value_of` and `marks` should give the sum of its numbers when the value is a dict.
-* U4 cannot see `phrase`: the player's words travel in `ah["phrase_ev"]` (and `tap_ev`), which captive_mind._tick turns into events after SpyMind has listened. SpyMind.tick should note them as "phrase" / "tap" when set.
-* Reproduce: `python3 -B tests/test_hollow_kind.py --kind consoler --only U2,U4`.
+## A. tests/test_hollow_kind.py: FIXED in factory-next (b7de72e5). Nothing left; 0 failures with the unpatched runner.
+
+## A2. sentient/hollow/kindspec.py `_event` (since 20e7e083): MEASURED, new with the merge of factory-next edca05be
+* `from ..life.mind import EMOTIONS` inside `_event` makes the import of kindspec load sentient.life and sentient.core as soon as ANY row has `mind.events`. The first such live row is this one.
+* Fails: test_hollow_registry "kindspec in a clean interpreter loads nothing of the game but its rows"; test_hollow_cantor2 "purity: alloc in a clean interpreter".
+* Fix: the names of the emotions as a constant in kindspec, held equal to life.mind.EMOTIONS by a test (as GAME_HOUR is).
+
+## A3. tests/test_hollow_panel_kind.py (and test_hollow_panel.py --kind): "loot reed never offered"
+* The reed is offered only with a voice-reed in the throat, and the suite's scene has none in the tray. The drive needs a tray stocked with what `needs`/`eats` of the row name, or a hook in tests/kinds/<key>.py.
+  The act itself is judged by tests/kinds/consoler.py ("the voice-reed can be taken").
+
+## A4. sentient/hollow/panel_math.py `_l_consoler` (a question, not a fault proven)
+* "Load on her" is the teaching rate over its maximum, so the gentlest machine of the hive reads "1.00 AT THE LIMIT" in red at its normal work. A word of its own for this kind, or a scale to 0.2, would be truer.
 
 ## B. tests/test_hollow_castes2.py (fp/wp23): the generated `collect` check
 * It puts one unit of the first tray resource in and expects `collect` to open. `voices` is not in logistics.RIDES, so no belt and no Drone ever takes the reed out of the throat (right, for this kind).
@@ -21,7 +30,7 @@
 
 ## C. tests/test_hollow_factory_client.py
 * "every holding kind's pose is in HOLD_KINDS": the suite imports poses.js alone; the live kinds' poses register in poses_all.js. It should import that. (Fails for every live factory kind that has its own pose.)
-* N-5b expects exactly 40 cases; each live holding kind adds four (44 now, none moved). It should expect `4 * live kinds`.
+* N-5b: fixed in factory-next. Only the import of poses_all.js is left.
 
 ## D. tests/test_hollow_people.py: fixed in factory-next (919cd4f). Nothing left.
 
@@ -48,3 +57,5 @@
 **NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
 
 **NEW, Dec 23 11:45 UTC, binding: read the second part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md`** (LESSONS 110-138; the machine must visibly make and move its product; `out`/`in`; merge factory-next edca05b).
+
+**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).
