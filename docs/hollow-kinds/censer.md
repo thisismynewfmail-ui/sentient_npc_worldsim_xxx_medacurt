@@ -18,7 +18,7 @@ throat. A spine leans out of its back and hooks the cord that runs from the leve
 | **Disquiet** (`dq`, the tines) | what the ward is worth, 20 s behind: the loudest four women of its hall and the mean of them all (fear, anxiety, anger; more for one who panics, fights or calls), one frantic woman by herself, a Shelf Ward's own `st.dq`, and up to 0.35 for the hive's alarm. Under the haze 65 % of it is taken off |
 | **A breath** | 30 s with the disquiet at or over the threshold (0.6). 120 s long, a quarter of a resin. At most six in any game day, at least 60 s between two |
 | **The haze** (`hz`) | full in about 20 s; gone in two or three minutes after the breath, in 20 s when it is purged: the vault draws it up. 10 m round the body, thinner over the last two, down to the gallery's floor; not into the machines of the next hall |
-| **On a woman in it** | sedation of at most 0.35 - and never over 0.4 with everything else in her; her fear seen through a lens of 0.7; her stress 0.05 lower for a whole breath. All of it leaves as the haze does: her fear comes back, less what she has calmed of herself |
+| **On a woman in it** | sedation of at most 0.35 - and never over 0.4 with everything else in her; her fear seen through a lens of 0.7; her stress 0.05 lower for a whole breath. All of it leaves as the haze does: her fear comes back, less what she has calmed of herself; one who was out of the world meanwhile gets hers back when she is in it again |
 | **The reservoir** (`ch`) | 24 breaths (six resin). A Wright pours one resin, four breaths, when it is under a quarter |
 | **For the hive** | 0.3 calm on its deck while it breathes, and nothing else; 0.005 power idle; shed second |
 

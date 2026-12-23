@@ -125,6 +125,43 @@ def checks(ctx):
     life(bed, 60)
     ctx.check(len(lows) == 6 and all(0.55 <= x <= 0.58 for x in lows) and abs(her.feel("fear") - 0.8) < 0.001,
               "six breaths, each purged: %s of her 0.8 in each, and 0.8 after the last - it does not add up" % ", ".join("%.2f" % x for x in lows))
+    # ... also for one who is out of the world when it goes (the player walked off), however long, however often
+    bed = ctx.bed()
+    loud(bed)
+    her, act, lows, backs, drowse = under(bed, fear=0.9, anxiety=0.0, anger=0.0), bed.H.s.npcs.active, [], [], []
+    for gone in (30, 90, 400, 3000):
+        n0 = breaths(bed)
+        for _ in range(1500):
+            bed.far(1)
+            if breaths(bed) > n0:
+                break
+        bed.far(60, 60)
+        lows.append(her.feel("fear"))
+        loud(bed, 0.0)
+        n = act.pop(her.nid)
+        bed.far(gone, max(1, gone // 40))
+        bed.dev["proc"] = json.loads(json.dumps(bed.dev["proc"]))      # (saved and loaded while she is away)
+        n.mind.emotions["fear"] = round(n.mind.emotions["fear"], 3)    # (as her record keeps it)
+        n.pos[0] += 40.0                                               # (she comes back in another hall)
+        act[her.nid] = n
+        bed.far(1)
+        drowse.append(max([e[1] for e in n.body.effects if len(e) > 3] or [0.0]))
+        bed.far(90, 90)
+        backs.append(her.feel("fear"))
+        n.pos[0] -= 40.0
+        bed.far(300, 100)
+        loud(bed)
+    ctx.check(all(0.62 <= x <= 0.65 for x in lows) and all(abs(x - 0.9) < 0.003 for x in backs),
+              "out of the world in mid-breath for 30 to 3000 s: %s of her 0.9 in the haze, %s once she is back"
+              % (", ".join("%.2f" % x for x in lows), ", ".join("%.3f" % x for x in backs)))
+    ctx.check(all(x < 0.001 for x in drowse[1:]), "and no drowse comes back with her after a minute and a half (%s)" % drowse)
+    act.pop(her.nid)
+    bed.dev["proc"]["eyes"] = {her.nid: [0.9, 0.63, 1.0, bed.now], "nobody": [0.9, 0.63, 1.0, bed.now]}
+    bed.far(400, 10)
+    kept = sorted(bed.dev["proc"]["eyes"])
+    bed.H.s.npcs.index[her.nid]["alive"] = False
+    bed.far(1)
+    ctx.check(kept == [her.nid] and not bed.dev["proc"]["eyes"], "what she felt is kept while she lives, and nothing is kept of the dead or the forgotten")
     bed = ctx.bed()
     loud(bed)
     her = under(bed, fear=1.0, anxiety=0.0, anger=0.0)

@@ -13,7 +13,8 @@ Every rate is clock seconds (50 a game hour, 1200 a game day).
 * The haze (hz) thickens in HZ_UP, thins in HZ_DOWN when the breath is over, and in HZ_PURGE when the player has
   the vault draw it up.  A woman in it: sedation of at most SED and never over SED_ALL from everything together, her fear seen through a
   lens of FEAR_X, her stress STRESS lower for a whole breath.  The drowse and the lens go as the haze goes, or within
-  OUT_S or two of her walking out of it: her fear is hers again, less what she has calmed of herself (proc.eyes keeps it).
+  OUT_S or two of her walking out of it: her fear is hers again, less what she has calmed of herself (proc.eyes keeps it,
+  also while she is out of the world).
 * What holds a breath back, and ends one under way (limits()): anybody in reach under consciousness FAINT or SpO2 AIR,
   already sedated past SED by something else, failing, or not an adult.  The Hollow do not feel it.
 * Nothing the player can do starts a breath, thickens the haze or lowers the threshold.
@@ -365,7 +366,9 @@ class Censer(Kind):
         return shown(dev, ROW_ST)
 
     def settle_on(self, H, dev, people, hz, dtc, now):
-        """The haze on everyone below, for the next beat - and leaving, fast, whoever has walked out from under it."""
+        """The haze on everyone below, for the next beat - and leaving, fast, whoever has walked out from under it.  Who has
+        left the world with it on her keeps her line in proc.eyes, however long she is away (her saved mind stands still, dulled as
+        it was): it is given back at the first beats she is in the world again.  Only the dead and the forgotten lose theirs."""
         eyes, here = dev["proc"]["eyes"], set()
         for n, k in people:
             here.add(n.id)
@@ -373,9 +376,10 @@ class Censer(Kind):
         for nid in [x for x in eyes if x not in here]:
             n = H.s.npcs.active.get(nid)
             if n is not None and getattr(n, "alive", True) is not False:
-                self.haze_on(eyes, n, f_(eyes[nid][2]) * math.exp(-dtc / OUT_S), dtc, now)
-            elif now - f_(eyes[nid][3]) > LAST_S:
-                del eyes[nid]                      # (out of the world, or dead: what she feels there is not ours to put back)
+                # (by the time since it was last on her, not by this beat: after an absence nothing of it is left to breathe)
+                self.haze_on(eyes, n, f_(eyes[nid][2]) * math.exp(-max(dtc, now - f_(eyes[nid][3])) / OUT_S), dtc, now)
+            elif n is not None or not (H.s.npcs.index.get(nid) or {}).get("alive"):
+                del eyes[nid]
 
     def haze_on(self, eyes, n, g, dtc, now):
         """g (0..1) of haze on one woman: her sedation refreshed (ours alone, never on top of another's past SED_ALL), her
