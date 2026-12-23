@@ -1,3 +1,5 @@
+# Finished 2026-12-23: row live, branch fp/d6-lexicon; see report.md
+
 # d6-lexicon (WP-D6.3 Lexicon Well): the builder's notes
 
 (A builder on the main machine wrote these from 09:10 UTC Dec 23; if you take the package over on another machine, read this first, check what you rely on.)
@@ -5,11 +7,11 @@
 ## Checklist
 - [x] coordinator notes, EARLY_START, COMMON, LESSONS (to 09:23), plan 0-0.4, 2.0, D6.3, 4, 5, 9, decisions, integration rows, audit findings, selection, controls 4.1.10, client_arch 6.10 + 0-3, economy_minds rows, layout 4.3
 - [x] server code read: devices, panel, panel_text, panel_math, kindspec, economy, logistics (hoard), captive_mind, klines, dev_echo, dev_cradle, dev_basic, wp21b's dev_frame (the best worked panel), demo economy, wp31r interface
-- [ ] client code read: kinds_common (done), biomech signatures (done), devices.js kinds (loom done), bmat, poses, gallery tools
-- [ ] design.md
-- [ ] draft/ : kspec row -> dev (procedure, bg/work) -> panel -> klines -> tests/kinds -> kind js -> pose js -> page
-- [ ] stubs landed: `git merge --ff-only factory-next`, drafts laid over, signed commits step by step
-- [ ] unit checks -> gallery sheets read, iterated -> live=True -> acceptance through hrun -> owncheck -> report.md, doc_delta.md, needs.md, builder_report.json
+- [x] client code read: kinds_common (done), biomech signatures (done), devices.js kinds (loom done), bmat, poses, gallery tools
+- [x] design.md
+- [x] draft/ : kspec row -> dev (procedure, bg/work) -> panel -> klines -> tests/kinds -> kind js -> pose js -> page
+- [x] stubs landed: `git merge --ff-only factory-next`, drafts laid over, signed commits step by step
+- [x] unit checks -> gallery sheets read, iterated -> live=True -> acceptance through hrun -> owncheck -> report.md, doc_delta.md, needs.md, builder_report.json
 
 ## The facts of the kind, in one place
 - block 494 `hdev_lexicon` "Lexicon Well", shape chair, rgb (170,160,140), light 4; deck (1,), hall atelier, tier C, slots 1, pose lexicon, alien ("Ithaex-Venn", "the well of words"); st keys `it rt q salt`, all step 0

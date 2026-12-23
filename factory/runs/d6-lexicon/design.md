@@ -1,3 +1,8 @@
+# d6-lexicon: design (the first builder's text follows; where it differs from the code, these lines and the code hold)
+- Tray = a view of the hoard's head. Ear beside her left cheek. Seat 0.56 m high, 0.28 m forward, its own geometry (stands without the anchor block).
+- Looks: horn, sway, glyphs, volume (no bone, no polish: baked into shared materials). State key `on` added.
+- Fading of a town's talk (0.05 a game day) only while nobody from there answers.
+
 # WP-D6.3 `lexicon` - Lexicon Well: the design (first builder, main machine, begun Dec 23 09:52 UTC)
 
 Status: designed from READING (plan, selection, CONTROLS 4.1.10, CLIENT 5.3/6.10, ECONOMY 2.8, LAYOUT 4.3, the server code at f43b66c, the devkit's demos and `06_look.md`). "Read" = seen in the code or a

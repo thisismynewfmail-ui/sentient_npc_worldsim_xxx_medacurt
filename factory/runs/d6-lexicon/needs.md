@@ -6,18 +6,17 @@
 * In `frame()`, a computed number given to `Quaternion.setFromAxisAngle`, `Vector3.setScalar`, `D._raise` or a small helper of your own is a new heap number (16 bytes a call). Write quaternions and scales in place from a `Float64Array`.
 * The devices gallery never calls `initSprites`: every item picture is a blue lump there. My scratch copy calls it after `setReg(...)`; without that no kind that shows items can be judged.
 
-## Suites that turn red for any kind that goes live (none proves a fault of the Well; each was looked into)
-1. `tests/test_hollow_kind.py` (wp31r, 7f61f73), 8 lines:
-   * U4 `'phrase' never reached anyone`: `SpyMind.tick` (tests/kinds/__init__.py) notes only `evs` and `rt["ev"]`, but `captive_mind._tick` makes the word itself from `ah["phrase_ev"]` / `["tap_ev"]`. Fix: note `ah.get("phrase_ev")`, `ah.get("tap_ev")` too. Proven in my own checks instead.
-   * U5 `it makes food / tools / medicine: 0.000`: the row's rates are 0.0 (the stub's own; the things are routed from the hoard, not made). Fix: skip a stock whose rate is 0.0.
-   * U5 `fx hollow_where`: `n.d["hollow_where"]` is a record key (the handbook's demos read it too), not an fx. Fix: add it to `FRAMEWORK_FX`.
-   * U6 `st.clue (new)`: the panel engine writes `st["clue"]` when a panel of a kind with a lock is opened. Fix: leave `st.clue` out of the comparison.
-2. `tests/test_hollow_safety.py` "lexicon: nothing undeclared ... reaches it": the same `st["clue"]`; no act and no free reached the kind. Same fix.
-3. `tests/test_hollow_registry.py`: the lines "the 14 v1 kinds", "live_kinds(): the 14" and the like expect no factory kind (the announced correction). 10 of them are red on factory-next without me.
-4. `tests/test_hollow_factory_client.py` N-5b counts 40 cases for the v1 kinds; one live holding kind makes 44 (nothing moved, no error). Fix: count over the v1 kinds only.
-5. `tests/test_hollow_chores.py` "the hub's fallback ... watched (2 named)": the section takes every live holding kind for one without service rows. Fix: leave out a job the kind's `service` names.
-6. `tests/test_hollow_minds2.py` "no factory kind is live yet" (`kits` item U).
-7. `tests/test_hollow_people.py`: its Node sandbox does not copy the new `pose_<key>.js` files (`pose_carousel.js` missing). Red on factory-next as well.
+## Suites that turn red for a live kind (base factory-next 46b0af4; none proves a fault of the Well)
+1. `tests/test_hollow_safety.py` "lexicon: nothing undeclared ... reaches it": the only difference is `st.clue` ({'plaques': [...]}), written by the panel engine when a panel is first opened; no act, no free, occ the same (printed by a patched copy). Fix: leave `st.clue` out of the comparison, as test_hollow_kind now does.
+2. The same suite, "each refusal is counted (('dynamo','unjam',...): 0)": `devices.REFUSED` is bounded at 500 and held 569 keys by then, so the refusal is counted under ('dynamo','...'). One more live kind's junk words fill it. Fix: clear `D.REFUSED` before that section.
+3. `tests/test_hollow_chores.py` "the hub's fallback ... watched (3 named)": takes kinds with `service` rows for kinds without. Fix: leave out jobs the kind's `service` names.
+4. `tests/test_hollow_minds2.py` "no factory kind is live yet" (kits item U).
+5. `tests/test_hollow_controls_fuzz.py --kinds lexicon`: five suite lines (LESSONS 43).
+Repaired since my first list: registry, factory_client N-5b, people, test_hollow_kind.
+
+## fp/wp23 (castes), seen in my real-session run on factory-next + fp/wp23
+* `sentient/hollow/chores.py:838` `_sort`: `LG.hoard_route(...) > 0` compares a list with an int: TypeError at the first `sort` chore, every time. Fix: `return bool(LG.hoard_route(...))`.
+* founding a factory hive gives no `eco` on this base; I call init_eco by hand in the check.
 
 ## The game
 1. **No public way to lift the hoard's unsorted things, or to route one given thing** (`sentient/hollow/logistics.py`). I use the private `_hoard_pop` and `_st(hive)["sorted"]`. Proposed: `lift(hive, n, out)` and `keep_as_bait(hive, item)`.
