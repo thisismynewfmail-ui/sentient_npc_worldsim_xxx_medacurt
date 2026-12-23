@@ -6,18 +6,18 @@ Own: the seven files of allow.txt, nothing else.
 ## Read
 - [x] coordinator_notes, EARLY_START, plan 0-0.4, 2.0, D5, 4, 5, 9, App A-D, decisions.md
 - [x] integration 2.1-2.4 row 22, 3.1 schema; CONTROLS 4.2.10; CLIENT 6.22; selection 4; ECONOMY R1-R4, R7, 7.x rows
-- [ ] panel.py API, economy calm lines / sabotage / service, captive_mind loader, social rumours
-- [ ] client: KIND v2 contract, biomech.js, bmat.js, poses v2, galleries
-- [ ] devkit handbook sections as they appear (01..06), LESSONS.md
+- [x] panel.py API, economy calm lines / sabotage / service, captive_mind loader, social rumours
+- [x] client: KIND v2 contract, biomech.js, bmat.js, poses v2, galleries
+- [x] devkit handbook sections as they appear (01..06), LESSONS.md
 
 ## Build order
-- [ ] design.md
-- [ ] kspec row
-- [ ] dev_murmur.py (procedure, bg, controls)
-- [ ] klines
-- [ ] tests/kinds/murmur.py
-- [ ] kind_murmur.js
-- [ ] pose_murmur.js
-- [ ] docs page
-- [ ] pictures read, iterated
-- [ ] gates, live=True, report.md, doc_delta.md, builder_report.json
+- [x] design.md
+- [x] kspec row
+- [x] dev_murmur.py (procedure, bg, controls)
+- [x] klines
+- [x] tests/kinds/murmur.py
+- [x] kind_murmur.js
+- [x] pose_murmur.js
+- [x] docs page
+- [x] pictures read, iterated
+- [x] gates, live=True, report.md, doc_delta.md, builder_report.json

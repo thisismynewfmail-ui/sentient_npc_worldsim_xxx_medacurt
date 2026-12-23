@@ -32,3 +32,6 @@ the first too. Proposed: add both to `FRAMEWORK_FX`, or take only the strings pa
 - tests/test_hollow_captive_mind.py "every mode reached": its `scen` has no way to bring on `hoarse` (needs `med["hoarse"] = 0.55`). The per-kind runner reaches all seven modes by her own scores.
 - tests/test_hollow_chores.py section K was written when "no kind has a service table yet": it wants a kind's named service point to be watched (`Bd["named"] == 0`) and measures a hand at that point against
   the pick boxes. A kind with a `service` row (murmur, inmost, yoke) should be left out of ways 1 and 2. The hand's distance from her body, checked in the same section, is fine.
+- tests/test_hollow_creative.py "I-ALARM creative": it presses the first offered sabotage without its argument (`cut` takes a deck) and `free` without the sequence's first step (`cowl`). It should send
+  `ao`'s first allowed argument and follow the release sequence.
+- tests/test_hollow_growth.py U6 "a non-live kind is never grown": it takes the murmur's alcove for a shell of kinds that are not live.
