@@ -1860,7 +1860,7 @@ export function ribBand(path, w, o = {}) {
   };
   const nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), hero ? 4 : 3, 160), ts = [];
   for (let i = 0; i <= nr; i++) { const u = i / nr; ts.push(hero ? u - 0.5 * u * Math.pow(1 - u, 4) : u); }   // (near: rings twice as close at the head)
-  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.3) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
+  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
 }
 // A vessel that is not a bottle: a lobed, leaning glass body blown long into a tapering neck, standing in a socket of
 // bone, gripped by knuckled claws that climb its belly and close on a bone ferrule round the neck, the neck rising into a
@@ -1878,7 +1878,7 @@ export function flask(o = {}) {
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(o.seed || 41);
   const H = pos(o.h, 0.5), R = pos(o.r, 0.13), nk = clamp(num(o.neck, 0.26), 0.08, 1), lean = num(o.lean, 0.07);
   const nl = cnt(o.lobes, 3, 0, 12), la = num(o.lobeAmp, 0.12), nrg = cnt(o.rings, 3, 0, 24), ra = num(o.ringAmp, 0.035);
-  const tw = num(o.twist, 0.3), a0 = rnd() * TAU, wall = Math.min(pos(o.wall, 0.008), R * nk * 0.5), sock = H * 0.09, fill = clamp(pos(o.fill, 0.86), 0.05, 0.97);
+  const tw = num(o.twist, 1.1), a0 = rnd() * TAU, wall = Math.min(pos(o.wall, 0.008), R * nk * 0.5), sock = H * 0.09, fill = clamp(pos(o.fill, 0.86), 0.05, 0.97);
   // the profile (height fraction, radius over R): a round belly to 0.6, the shoulder, a long neck tapering to the top
   const PR = [[0, 0.0], [0.035, 0.52], [0.12, 0.86], [0.28, 1.0], [0.46, 0.94], [0.6, 0.66], [0.7, nk * 1.45], [0.84, nk * 1.08], [1.0, nk]];
   const prof = (f) => { for (let i = 0; i + 1 < PR.length; i++) if (f <= PR[i + 1][0]) { const u = (f - PR[i][0]) / (PR[i + 1][0] - PR[i][0]), sm = i === 0 ? Math.sqrt(u * (2 - u)) : u * u * (3 - 2 * u); return PR[i][1] + (PR[i + 1][1] - PR[i][1]) * sm; } return PR[PR.length - 1][1]; };
@@ -2114,7 +2114,7 @@ export function plateX(w, h, o = {}) {
 // 0.07), twist (turns a metre, 0.2), bindEvery (0.6), clampEvery (1.5)
 export function cableBundle(path, o = {}) {
   path = solidPath(path);
-  const q = o.q === undefined ? 1 : o.q, n = cnt(o.n || 5, 5, 1, 24), Rb = pos(o.r, 0.07), rc = Rb * (n <= 3 ? 0.5 : n <= 5 ? 0.42 : 0.34), off = Rb - rc, tw = num(o.twist, 0.3);
+  const q = o.q === undefined ? 1 : o.q, n = cnt(o.n || 5, 5, 1, 24), Rb = pos(o.r, 0.07), rc = Rb * (n <= 3 ? 0.5 : n <= 5 ? 0.42 : 0.34), off = Rb - rc, tw = num(o.twist, 0.2);
   const L = pathLength(path, o.closed), rnd = seeded(o.seed || 51), ns = clampI(Math.round(L * 12 * q), 6, 300), ts = [];
   for (let i = 0; i <= ns; i++) ts.push(i / ns);
   const F = frames(path, ts, { up: o.up, closed: o.closed }), cl = [];
