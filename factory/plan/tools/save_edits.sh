@@ -17,3 +17,14 @@ for id in "$@"; do
   else echo "$id: COULD NOT SAVE its edits"; fi
   rm -f "$ix" "$T/patch.$id.$$"
 done
+# other trees of this machine (a trial tree, a live tree, a checker's): what is uncommitted there and in no package - kept beside the package whose name the tree has, else beside the first one
+P0=${1:-}
+git -C "$R" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do
+  n=${w##*/}; case "$n" in fp-*|factory-next|next-*|trunk*|"${R##*/}") continue;; esac; [ -d "$w" ] || continue
+  o=$P0; for id in "$@"; do case "$n" in *"$id"*) o=$id;; esac; done; d="$F/runs/$o/other_trees"; [ -n "$o" ] && [ -d "$F/runs/$o" ] || continue
+  if [ -z "$(git -C "$w" status --porcelain -- . ':(exclude)*.pyc' 2>/dev/null | head -1)" ]; then rm -f "$d/$n.patch"; continue; fi
+  ix="$T/ix.$n.$$"; rm -f "$ix"; h=$(git -C "$w" rev-parse HEAD); mkdir -p "$d"
+  if GIT_INDEX_FILE="$ix" git -C "$w" read-tree HEAD && GIT_INDEX_FILE="$ix" git -C "$w" add -A -- . ':(exclude)*.pyc' 2>/dev/null && { echo "# worktree $n on $h"; GIT_INDEX_FILE="$ix" git -C "$w" diff --cached --binary HEAD; } > "$T/patch.$n.$$" && [ "$(stat -c %s "$T/patch.$n.$$")" -lt 4000000 ]; then
+    cmp -s "$T/patch.$n.$$" "$d/$n.patch" 2>/dev/null || { mv "$T/patch.$n.$$" "$d/$n.patch"; echo "other tree $n: $(grep -c '^diff --git' "$d/$n.patch") files, beside $o"; }
+  fi; rm -f "$ix" "$T/patch.$n.$$"
+done

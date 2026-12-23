@@ -6,7 +6,8 @@ N=$1; REPO=${REPO:-/home/user/sentient_npc_worldsim_xxx_medacurt}; export S=${S:
 # 1. the newest tools (new files, never written over in place: a script that runs keeps its own copy)
 git fetch -q origin "+refs/heads/$W/coord:refs/remotes/wip/coord" && T=$(mktemp -d) && git archive refs/remotes/wip/coord factory/plan | tar -x -C "$T" && cp -r --remove-destination "$T/factory/plan/." "$F/plan/"; rm -rf "${T:-/nonexistent}"
 chmod +x "$F"/plan/bin/* "$F"/plan/*.sh "$F"/plan/cloud/*.sh "$F"/plan/tools/*.sh 2>/dev/null
-EXTRA=$(cut -d' ' -f2- "$F/farm_extra.txt" 2>/dev/null | tr '\n' ' '); OWN=; for i in $(cat "$F/farm_packages.txt"); do case " $EXTRA " in *" $i "*) ;; *) OWN="$OWN $i";; esac; done
+EXTRA=$(cut -d' ' -f2- "$F/farm_extra.txt" 2>/dev/null | tr '\n' ' '); [ "$N" -le 8 ] && for i in $(cat "$F/farm_packages.txt"); do case "$i" in d[1-6]-*) ;; *) case " $EXTRA " in *" $i "*) ;; *) EXTRA="$EXTRA $i";; esac;; esac; done      # (machines 1 to 8 may push the wave devices' own branches only: all else goes by carrier)
+OWN=; for i in $(cat "$F/farm_packages.txt"); do case " $EXTRA " in *" $i "*) ;; *) OWN="$OWN $i";; esac; done
 # (a package given later and named to nobody: a branch fp/<id> with a worktree of this machine, in neither list - it travels in the carrier too)
 for w in .claude/worktrees/fp-*; do i=${w##*/fp-}; [ -d "$F/runs/$i" ] || continue; case " $OWN $EXTRA " in *" $i "*) ;; *) EXTRA="$EXTRA $i"; echo "$i: in no list, taken into the carrier";; esac; done
 [ -n "${EXTRA// /}" ] && echo "$N $EXTRA" | tr -s ' ' > "$F/farm_extra.txt"

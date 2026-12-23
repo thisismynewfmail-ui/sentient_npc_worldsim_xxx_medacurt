@@ -24,6 +24,8 @@ def base_args(i, st):
     return None, None, None
 def one(i):
     d = f"{F}/runs/{i}"; st = load(f"{d}/stage.json"); script, base, item = base_args(i, st)
+    closed = load(f"{F}/plan/cloud/closed.json") or {}
+    if i in closed: return f"{i}: closed by the coordinator: {closed[i]}"
     if item is None: return f"{i}: NO launch file and no stage.json: nothing to go on with"
     if st and st["now"] == "finished": return f"{i}: finished ({(st['have'].get('rounds') or [{}])[-1].get('verdict') or st['have'].get('verdict') or st['have'].get('rv')}), nothing to resume"
     b = (st or {}).get("branch") or f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"; have = (st or {}).get("have") or {}

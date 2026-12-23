@@ -127,9 +127,11 @@ def main():
             if d["launch"] is None: d["launch"] = old.get("launch")
             steps = last_steps(where, [x[2] for x in d["agents"] if x[3] == "open"])
             q = f"{F}/runs/{i}/last_steps.md"
-            if steps:
+            try: was = open(q).read().split("\n", 2)[2].strip()
+            except (OSError, IndexError): was = None
+            if steps and was != steps.strip():          # (a new stamp alone is no change: what is on GitHub stays equal to what is here)
                 with open(q, "w") as fh: fh.write(f"# {i}: the last steps of the agent that had not finished (stage: {d['now']}; run {d['run']}; written {d['as_of']})\n\n{steps}\n")
-            elif os.path.exists(q): os.remove(q)
+            elif not steps and os.path.exists(q): os.remove(q)
             if {k: v for k, v in old.items() if k != "as_of"} != {k: v for k, v in d.items() if k != "as_of"}: json.dump(d, open(p, "w"), indent=1)
         elif "--write" not in sys.argv: print(f"{i:16} {d['now']:14} have {json.dumps(d['have'])[:150]}  {d['run']} head {d['head'][:8]} uncommitted {d['uncommitted']}")
 main()

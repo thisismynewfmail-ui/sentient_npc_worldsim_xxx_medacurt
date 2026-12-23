@@ -3,7 +3,7 @@
 # Never forced: an amended branch goes to wip/<id>-b2, -b3 ... Default: this machine's packages (farm_packages.txt).
 set -u
 REPO=${REPO:-/home/user/sentient_npc_worldsim_xxx_medacurt}; S=${S:-/tmp/claude-0/s/700943689241/scratchpad}; W=claude/bold-tesla-5qkxg2-wip; cd "$REPO"
-if [ $# = 0 ]; then ex=" $(cat "$S/factory/farm_extra.txt" 2>/dev/null | tr '\n' ' ') "; set --; for i in $(cat "$S/factory/farm_packages.txt"); do case "$ex" in *" $i "*) ;; *) set -- "$@" "$i";; esac; done; fi      # (what travels in the carrier has no branch of its own)
+if [ $# = 0 ]; then ex=" $(cat "$S/factory/farm_extra.txt" 2>/dev/null | tr '\n' ' ') "; set --; [ -s "$S/factory/farm_extra.txt" ] || echo "(no farm_extra.txt: every package here is taken for one with a branch of its own)"; for i in $(cat "$S/factory/farm_packages.txt"); do case "$ex" in *" $i "*) ;; *) set -- "$@" "$i";; esac; done; fi      # (what travels in the carrier has no branch of its own)
 # every push carries the exact state: the stage each package is in, its agent's last steps, its unfinished edits (F/plan/cloud/pause.sh, recover.sh)
 [ -f "$S/factory/plan/tools/stage.py" ] && { python3 -B "$S/factory/plan/tools/stage.py" --write; bash "$S/factory/plan/tools/save_edits.sh" "$@" >/dev/null; }
 ATTRIB=$(printf 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: %s' "$(cat "$S/factory/farm_session.txt" 2>/dev/null)")
