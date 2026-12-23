@@ -57,7 +57,8 @@ GATE_OF = dict([(k, "blood") for k in ("orrery", "spinneret", "thorn", "bellows"
                + [(k, "quiet") for k in ("murmur", "vigil", "mindseye", "lattice", "ganglion", "echo", "memory")]
                + [(k, "atelier") for k in ("mimic", "lexicon", "mirrorhands", "palate")] + [("shelfward", "ward")])
 READS = ("hb", "plt", "plasma", "titre", "tone", "hush")
-FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "fl": [0.0] * 6, "tru": None, "cuff": True, "done": False}
+FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False}
+PRESSED = {"stamina": HORN, "voice": HORN, "nerve": BELL}       # what she can falter at, and the station that reads it
 
 
 def _rec():
@@ -125,9 +126,12 @@ class Carousel(Kind):
 
     def _proc(self, dev):
         pr = dev.setdefault("proc", {})
-        if "ph" not in pr:
-            pr.update({"ph": 0.0, "pt": None, "rate": 0.0, "run": False, "halt": False, "halt_ph": None, "s": [], "bt": [],
-                       "day": -1, "today": {}, "loot": []})
+        if "ph" not in pr:                                      # (what a hand has set already stays)
+            for k, v in {"ph": 0.0, "pt": None, "rate": 0.0, "run": False, "halt": False, "halt_ph": None, "s": [], "bt": [],
+                       "day": -1, "today": {}, "loot": []}.items():
+                pr.setdefault(k, v)
+        if pr.get("halt") and pr.get("halt_ph") is None:        # (halted by whatever hand: the next station is where it stops)
+            pr["halt_ph"] = math.ceil(f_(pr["ph"]) - 1e-9)
         return pr
 
     def look(self, dev, slot):
@@ -250,6 +254,8 @@ class Carousel(Kind):
             if int(pr["ph"]) != int(p0):
                 pr["sw_t"] = stop - ((pr["ph"] - int(pr["ph"])) / r * GH if r > 0 else 0.0)     # (a halt met by a rounding)
         pr["rate"], pr["why"] = r, why
+        if pr.get("hand") and not 0.0 <= now - f_(pr.get("hand_t")) <= 0.5 * HAND_S:
+            pr["hand"] = False                                  # (the next Keeper is called while this one's push still turns it)
         pr["run"] = bool(turning or (r > 0 and any(o and not self.look(dev, i)["done"] for i, o in enumerate(dev.get("occ") or ()))))
         k = int(pr["ph"]) % 6
         act = pane = 0
@@ -296,7 +302,7 @@ class Carousel(Kind):
                 came.append(i)
             p["dw"][i] += d
             p["q"][i] += d * w[i]
-            p["fl"][i] += d * falter
+            p["rd"][i] += d * (1.0 - FALTER_K * falter)     # (how much of herself she lets be read, turn by turn)
             if i == HORN and f_(med.get("strain")) < STRAIN["cap"]:
                 med["strain"] = min(STRAIN["cap"], f_(med.get("strain")) + STRAIN["in"] * grip * d)
             a = e
@@ -428,12 +434,10 @@ class Carousel(Kind):
         grip = p["dw"][HORN] * self._dials(dev)["grip"]
         cf = {"build": p["q"][WEIGHT], "stamina": 0.5 * (p["q"][HORN] + grip), "voice": p["q"][HORN], "nerve": p["q"][BELL],
               "mind": p["dw"][PANE], "blood": p["q"][LANCET]}
-        fl = {"stamina": p["fl"][HORN], "voice": p["fl"][HORN], "nerve": p["fl"][BELL]}
-        dw = {"stamina": p["dw"][HORN], "voice": p["dw"][HORN], "nerve": p["dw"][BELL]}
+        shown = {key: p["rd"][i] / p["dw"][i] for key, i in PRESSED.items() if p["dw"][i] > 0}
         g, raw = {}, {}
         for key in KS.GRADES:
-            f = fl.get(key, 0.0) / dw[key] if dw.get(key, 0.0) > 0 else 0.0
-            v = f_(tru.get(key), 0.5) * (1.0 - FALTER_K * f) + (1.0 - clamp(cf[key])) * 0.3 * (_hash01(nid, key, int(now // DAY)) - 0.5)
+            v = f_(tru.get(key), 0.5) * shown.get(key, 1.0) + (1.0 - clamp(cf[key])) * 0.3 * (_hash01(nid, key, int(now // DAY)) - 0.5)
             raw[key] = round(clamp(v), 3)
             g[key] = raw[key] if cf[key] >= 0.5 else None
         c = round(clamp((cf["blood"] + cf["voice"] + grip + cf["nerve"]) / 4.0), 3)
@@ -530,7 +534,7 @@ class Carousel(Kind):
         self.advance(H, hive, dev, now)
         if now - f_(pr.get("hand_t"), -1e18) > HAND_S:
             H.devices.log(dev, "handturn")
-        pr["hand_t"] = round(now, 1)
+        pr["hand_t"], pr["hand"] = round(now, 1), True
         return True
 
     def restart(self, H, hive, dev, by=None, push=True):
@@ -574,6 +578,7 @@ class Carousel(Kind):
         if not hive_hand(H, hive, by):
             return False
         self.retune(H, hive, dev, by)
+        dev["p_low"] = False
         dev["svc_t"] = round(H.now(), 1)
         if push:
             H.devices.touch(dev, now=True)

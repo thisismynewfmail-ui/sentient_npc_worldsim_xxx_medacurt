@@ -29,7 +29,8 @@ ROW = dict(
                       ("r_forearm", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[
-        {"job": "turn", "caste": ("keeper",), "when": [["hive.line.torque", "<", 0.3], ["dev.occ", ">", 0], ["dev.jam", "is", False]],
+        {"job": "turn", "caste": ("keeper",), "when": [["hive.line.torque", "<", 0.3], ["dev.occ", ">", 0], ["dev.jam", "is", False],
+                                                                ["dev.proc.hand", "!=", True]],
          "w": 0.9, "dur": 6.0, "anim": "work", "needs": {}, "fn": "turn", "unseen_h": None, "claim": "dev", "ttl": 60.0},
         {"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0, "anim": "work",
          "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
