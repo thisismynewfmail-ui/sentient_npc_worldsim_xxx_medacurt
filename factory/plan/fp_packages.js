@@ -40,7 +40,7 @@ ${p.resume ? `\n## RESUME (binding)\nAn earlier agent of this package was stoppe
 What other packages need from you and what the coordinator has decided or seen: ${F}/runs/${p.id}/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the coordinator's newer copies of the same files in ${F}/runs/${p.id}/from_main/. Read them (where they exist) at your start and again before your report; each entry is done or answered with its reason.
 ## Read first (in this order)
 1. ${PLAN}: your package's section${p.device ? '; section 2.0 (the package template, the seven files, the definition of done - every line of it is yours) and your wave\'s heading' : ''}; sections 0, 0.1-0.4, 4 and 5 (ground rules, roles, per-kind file layout, the live flag, verification, running constraints); section 9 (the audit findings mapped to your package); Appendix A if you touch a hot file; Appendix C (hrun, owncheck).
-2. ${F}/design/decisions.md (binding: the content boundaries override everything, including the plan; its newest entries are at the end).
+2. ${F}/design/dark.md (binding, the owner's newest direction: content rules v2, the register, and section 4 on speed; it overrides the plan and every older text) and ${F}/design/decisions.md (binding where dark.md does not replace it; its newest entries are at the end).
 3. The integration sections your section lists: ${F}/design/integration.md; and the audit: ${F}/design/audit.md.
 4. Only the design sections your section lists (${F}/design/layout.md, economy_minds.md, controls.md, controls.json, client_arch.md, selection.md): use their tables of contents; do not read 250 KB files whole.
 5. Background when needed: ${F}/architecture_brief.md and ${F}/map_*.md (line numbers there refer to 6405742; the code has moved - re-check every anchor).
@@ -56,7 +56,7 @@ ${SESSION}
 - Every commit must be SIGNED (commit.gpgsign is on): after each commit check git cat-file -p HEAD | grep -q '^gpgsig'; if it is missing, re-sign with git commit --amend --no-edit (wait and retry if the signing service is briefly down). Never leave an unsigned commit.
 - Ownership: edit only the files your section lists (plus new files under its paths). Write ${at(p, 'allow.txt')} (fnmatch patterns of your file list) first; before you finish run python3 -B ${F}/plan/bin/owncheck.py --repo ${REPO} --base ${bs(p)} --head ${br(p)} --allow ${at(p, 'allow.txt')} and fix any violation. A file you need that another package owns: stop and report it.
 - If ${bs(p)} moved since your branch was made and you need what it gained, merge it into your branch (a merge, signed, never a rebase).
-- No model names anywhere (the attribution line above is the one exception; earlier commits carry an older version of it - both are right, never rewrite them). Content boundaries (decisions.md) override everything.
+- No model names anywhere (the attribution line above is the one exception; earlier commits carry an older version of it - both are right, never rewrite them). Content boundaries (design/dark.md section 2, v2) override everything.
 - Do NOT use TaskCreate, TaskUpdate or TaskList: that list belongs to the coordinator. Keep your checklist in ${F}/runs/${p.id}/notes.md.
 - The owner's bar: intricate, stunning (H. R. Giger biomechanical horror), every behaviour emergent, organic and synergistic, sentient captives and aliens, no mistakes. Cause and effect visible and chained; nothing scripted, teleported or faked.
 `
@@ -85,7 +85,7 @@ const VERDICT = {
   },
   required: ['verdict', 'findings', 'checked_ok', 'tests', 'notes'],
 }
-const BOUNDS = `Content boundaries (decisions.md is the full list): nothing sexual or reproductive (names, labels, strings, client text, docs, pictures), no pregnancy or birth, clothing never taken and nothing wet, adults only, no death or lasting harm, intimate parts never touched, neutral poses, no player verb that starts or intensifies harm, no person enclosed in a fleshy sac or pod, no egg or hatching form, no phallic, yonic, genital or breast forms, no human skulls or faces in the machinery, a unit's hand only at named service points.`
+const BOUNDS = `Content boundaries v2 (design/dark.md section 2 is the full list; it replaces the older texts). NEVER: anything sexual or reproductive (names, labels, strings, client text, docs, pictures), pregnancy, birth, eggs or hatching; nudity (clothing is never taken, the Lavage stays dry); anyone under 18 or of unknown age in any role, living or dead, or a child's things; intimate parts touched, cut or shown; poses that are not neutral; phallic, yonic, genital, womb or breast forms; a person enclosed in a fleshy sac or pod; a player verb that starts or worsens harm to a living captive; echoes of real atrocities. ALLOWED since Dec 24, and wanted: death, wounds, scars, grafts, amputation, harvested organs, bone, nerve and blood, the dead and their parts on lines, racks and in walls, human skulls, ribs, hands and faces in the architecture and machines, opened androids. Too dark is no finding; tame is one. The farm's 33 working machines keep their vital floor (they keep their stock alive). A unit's hand only at named service points.`
 
 const build = (p) => agent(`You are the BUILDER of one work package of the Hollow factory (a Python voxel NPC world-sim: server sentient/, browser client web/js/).
 ${rules(p)}
@@ -107,7 +107,7 @@ ${show(b)}
 - Re-run the acceptance suites yourself through hrun (as ${p.id}-v), plus the suites of anything the change touches; when one fails, run it on the base (${bs(p)}) too to tell a regression from a pre-existing failure.
 - Probe the edges the section and the audit name; write your own probes under ${F}/runs/${p.id}/verify/.
 - ${BOUNDS}
-Write ${at(p, lens ? 'verdict_' + lens + '.md' : 'verdict.md')}, and before you return also write your structured verdict as JSON (exactly the object you return) to ${at(p, lens ? 'verdict_' + lens + '.json' : 'verdict.json')}. Return PASS only if there is nothing to fix; otherwise FAIL with findings (bug / boundary / minor), each with evidence and the fix.`, { label: 'verify ' + p.id + (lens ? ' ' + lens : ''), phase: 'Verify', schema: VERDICT })
+Write ${at(p, lens ? 'verdict_' + lens + '.md' : 'verdict.md')}, and before you return also write your structured verdict as JSON (exactly the object you return) to ${at(p, lens ? 'verdict_' + lens + '.json' : 'verdict.json')}. Return FAIL only if there is a finding of kind bug or boundary (dark.md 4 says what is a bug; at most the ten that matter most), each with evidence and the fix; with minors alone return PASS, list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 'verify ' + p.id + (lens ? ' ' + lens : ''), phase: 'Verify', schema: VERDICT })
 
 async function verify(p, b, h) {
   const lenses = p.lenses || (p.device ? ['server', 'client'] : null)
@@ -140,9 +140,9 @@ ${hist.map((h) => `## ${h.what}\n${show(h.obj)}`).join('\n')}
 - Read every repair commit in full (git show). Signatures (git cat-file -p <sha> | grep -c '^gpgsig'), attribution, owncheck against allow.txt.
 - Re-run the acceptance suites through hrun (as ${p.id}-rv${n}); a failing suite also on the base (${bs(p)}); an intermittent failure: at least three runs, and find the condition that fails.${p.device ? '\n- Device package: render its sheets again and READ the pictures; the definition of done (plan 2.0) still holds line by line.' : ''}
 - ${BOUNDS}
-Write ${at(p, n === 2 ? 'reverdict.md' : 'verdict' + n + '.md')} and, before you return, the structured verdict as JSON (exactly the object you return) to ${at(p, n === 2 ? 'reverdict.json' : 'verdict' + n + '.json')}. PASS only if every finding is fixed and nothing new is wrong; a remaining nit that needs no change is a note, not a finding. Otherwise FAIL with findings (bug / boundary / minor), each with evidence and the fix.`, { label: 're-verify' + (n > 2 ? n : '') + ' ' + p.id, phase: 'Re-verify', schema: VERDICT })
+Write ${at(p, n === 2 ? 'reverdict.md' : 'verdict' + n + '.md')} and, before you return, the structured verdict as JSON (exactly the object you return) to ${at(p, n === 2 ? 'reverdict.json' : 'verdict' + n + '.json')}. FAIL only if a bug or boundary finding is left or new (dark.md 4), each with evidence and the fix; minors alone are a PASS: list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 're-verify' + (n > 2 ? n : '') + ' ' + p.id, phase: 'Re-verify', schema: VERDICT })
 
-const bad = (v) => v && v.verdict === 'FAIL' && (v.findings || []).length
+const bad = (v) => v && v.verdict === 'FAIL' && (v.findings || []).some((f) => f.kind !== 'minor')      // (dark.md 4: minors never cause a round)
 async function run(p) {
   const h = p.have || {}
   const R = h.rounds || (h.repair ? [{ repair: true, verdict: h.reverdict }] : [])

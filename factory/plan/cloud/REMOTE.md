@@ -32,5 +32,5 @@ F = /tmp/claude-0/s/700943689241/scratchpad/factory (the same path as on the mai
      agent left. Do not use resumeFromRunId for them: the arguments already say which stages are finished. A package without a line "goes on with" is finished.
 
 Machine rules: 4 cores, 16 GB: everything longer than a few seconds goes through F/plan/bin/hrun (the briefs say how); no foreground sleep; disk is limited: delete your own renders when you are done with them.
-The content boundaries (F/design/decisions.md and the verifiers' list in the workflow) are binding for everything and come before any other wish, the owner's brief included: nothing sexual or reproductive, clothed adults only, no gore, no lasting
-harm, no player control that starts or worsens harm.
+The content rules v2 (F/design/dark.md, section 2: the owner's direction of Dec 23, 23:38) are binding for everything and come before any other wish: nothing sexual or reproductive, clothed adults only, no player control that starts or worsens harm to a living captive;
+death, wounds, grafts, remains and human bone in the architecture are allowed and wanted since then. Section 4 of the same paper (speed) is binding for every machine: only bugs and boundary findings cause another round.

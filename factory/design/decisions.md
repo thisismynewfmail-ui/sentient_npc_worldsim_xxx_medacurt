@@ -12,6 +12,9 @@ Read with this: `architecture_brief.md` and the six `map_*.md` files in the fold
 
 ## Content boundaries (non-negotiable; the code and tests enforce them)
 
+**Dec 24: `design/dark.md` section 2 (content rules v2, the owner's newest direction) replaces items 4 and 7 below and every later sentence that says "no gore", "no lasting harm", "no human skulls or faces". Items 1, 2, 3, 5 and 6 stand. The 33 working
+machines of the farm keep their vital floor: they keep their stock alive on purpose.**
+
 1. Nothing sexual and nothing reproductive - in mechanics, names, labels, descriptions, lines, logs, client text, docs:
    no device touching or concerning genitals, breasts or reproduction; no lactation, pregnancy, fertility, ova, eggs or
    larvae in or on a person, no implantation, no breeding (the word scan in tests/test_hollow.py:43-45 and

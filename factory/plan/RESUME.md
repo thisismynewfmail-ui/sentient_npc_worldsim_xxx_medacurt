@@ -80,9 +80,9 @@ Rules for everybody: Python always as `PYTHONDONTWRITEBYTECODE=1 python3 -B` (14
 and never committed again); suites through `hrun`; explicit paths in `git add`; every commit signed, with the attribution lines of the
 session that makes it; never a forced push; never a push to `main`; no pull request unless the owner asks for one.
 
-The content boundaries in `design/decisions.md` come before every other wish: nothing sexual or reproductive anywhere; clothed adults
-only; no gore, no death, no lasting harm by any device; intimate parts never touched; neutral poses; no human skulls, faces or
-bodies in the machinery or on a transport rack; the player's controls only inspect, care, sabotage, release, loot or change looks.
+The content rules v2 in `design/dark.md` (section 2) come before every other wish: nothing sexual or reproductive anywhere; clothed
+adults only, living or dead; no player control that starts or worsens harm to a living captive. Death, wounds, grafts, remains and
+human bone in the architecture are allowed and wanted since Dec 24 (the owner's direction).
 
 ## The way to the end
 
