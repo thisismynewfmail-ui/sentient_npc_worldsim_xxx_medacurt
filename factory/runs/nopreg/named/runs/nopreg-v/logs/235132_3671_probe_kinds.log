@@ -1,0 +1,6 @@
+# hrun nopreg-v light 500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/probe_kinds.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  queued 2026-12-23T23:51:32+00:00
+# start 2026-12-23T23:51:32+00:00 on light3
+kinds driven whole 40 not driven []
+BAD 0
+# rc=0  8s (after 0s in the queue)

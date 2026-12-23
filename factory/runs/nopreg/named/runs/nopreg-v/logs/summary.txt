@@ -1,0 +1,6 @@
+nopreg-v test_hollow_nopreg rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234944_2261_test_hollow_nopreg.log
+nopreg-v test_hollow_words rc=1 67s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2463_test_hollow_words.log
+nopreg-v test_hollow_nopreg rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/235055_3238_test_hollow_nopreg.log
+nopreg-v probe_kinds rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/235132_3671_probe_kinds.log
+nopreg-v test_hollow_safety rc=0 201s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2468_test_hollow_safety.log
+nopreg-v mut rc=0 241s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/235140_3814_mut.log

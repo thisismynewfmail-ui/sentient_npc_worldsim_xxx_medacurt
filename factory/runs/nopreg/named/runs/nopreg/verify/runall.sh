@@ -1,0 +1,7 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v light 600 tests/test_hollow_nopreg.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_nopreg.txt 2>&1
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v light 600 tests/test_hollow_words.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_words.txt 2>&1 &
+( /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v heavy 1200 tests/test_hollow_saves.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_saves.txt 2>&1; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v heavy 1500 tests/test_hollow_ufo.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_ufo.txt 2>&1; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v heavy 1500 tests/test_hollow_creative.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_creative.txt 2>&1 ) &
+( /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v heavy 1800 tests/test_hollow_safety.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_safety.txt 2>&1; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun nopreg-v heavy 1800 tests/test_hollow.py > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/s_hollow.txt 2>&1 ) &
+wait
+echo ALLDONE

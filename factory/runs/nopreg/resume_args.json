@@ -5,7 +5,9 @@
    "id": "nopreg",
    "title": "NOPREG The Hollow never takes a pregnant woman (coordinator package)",
    "notes": true,
-   "have": {},
+   "have": {
+    "build": true
+   },
    "resume": true
   }
  ],

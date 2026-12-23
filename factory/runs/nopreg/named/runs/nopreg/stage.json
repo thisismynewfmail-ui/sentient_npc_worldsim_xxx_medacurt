@@ -9,31 +9,24 @@
   }
  },
  "id": "nopreg",
- "run": "wf_952f9b13-c93",
- "started": "2026-12-23T12:53:36.709Z",
+ "run": "wf_cda73ee0-40e",
+ "started": "2026-12-23T23:49:07.886Z",
  "now": "verify",
  "have": {
   "build": true
  },
  "agents": [
   [
-   "build",
-   null,
-   "a0425610b1d103dfb",
-   "done",
-   null
-  ],
-  [
    "verify",
    null,
-   "ab6123ac2fda0bd11",
+   "a8653bae87e7107a8",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/nopreg",
- "head": "6aea47034cc6822520642644ce0020e19c246650",
+ "head": "e75ff6d9d3017332588946f0244eff88dae0150b",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:57Z"
 }

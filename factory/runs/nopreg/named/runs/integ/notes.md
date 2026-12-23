@@ -76,3 +76,12 @@ near 2.00 / 6.49, far 6.25 / 11.73 (all within; WP-22's calm runs: near 2.49 / 5
 ## Reds that are only the clock (load average 30-55; each suite's logic green)
 economy 3 s, logistics 3 s, growth stand-in sections 5 s, panel_math 5 s, registry 3 s and R-11 1.5 s, tools 10 s, cantor2 A12 3.0 ms
 and pure 3 s, panel "a pass <= 0.3 ms", minds2 0.05 ms a tick, factory_client 0.05 ms a frame, decks' build steps.
+
+## Resumed Dec 23, 23:48 UTC (machine restarted, nothing else running)
+- a6a77a1d holds everything of from_main/uncommitted.patch. Merged factory-next be88ae38 -> 4b44e368 (clean, signed).
+- from_wp31s: its four growth points are all in the tree already (HS.lives, K.live in grow_device and W1/W2, U4, U6 under lives()).
+- Light run of 13:03: reds were chores (0.051 m against 0.05, 1 of 4 runs), decks (a build step's ms under load), tools (10.3 s < 10 s), background B6 far max 13.41 ms.
+- liveserver: small hive green; "founded large harvest" failed in 1 s on fp/integ and on the wp30 trial tree: open.
+
+F12. chores suite, "on her side in the Hush Cradle" red since main came in | main's skirt goes round the kneecap; the fixed 0.45 m is less than her own knees reach at
+1.67-1.85 m | the test (WP-26) pinned the old cloth | judged past her own legs (0.08 m); mutant (floor rule on for a turned figure) 0.30 m, red. runs/wp26/from_integ.md.

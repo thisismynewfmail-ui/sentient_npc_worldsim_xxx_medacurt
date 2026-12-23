@@ -1,0 +1,162 @@
+# hrun nopreg-v light 600 :: python3 -B tests/test_hollow_nopreg.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/v-nopreg-mix  root /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/v-nopreg-mix  queued 2026-12-23T23:50:55+00:00
+# start 2026-12-23T23:50:55+00:00 on light6
+
+== ask
+ok   takeable: her body in the world decides
+ok   takeable: an index entry's preg, a record's body
+ok   takeable: nobody target_ok refuses (under 18, a man, the dead)
+ok   takeable: what cannot be read is refused (16 kinds of junk; let through: [])
+ok   takeable_id: out of the world the entry and her record both ([True, False, False, False])
+ok   takeable_id: no record to read, refused
+   (0.1 s of work)
+
+== ships
+ok   a ship's launch: an unpregnant adult is taken (the path is real)
+ok   a ship's launch: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a ship's launch: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a ship's launch at someone in the world: an unpregnant adult is taken (the path is real)
+ok   a ship's launch at someone in the world: a pregnant woman is refused, nothing of hers touched
+ok   a ship on its way to someone in the world: an unpregnant adult is taken (the path is real)
+ok   a ship on its way to someone in the world: a pregnant woman is refused, nothing of hers touched
+ok   a ship on its way: turned from her by the index, out of the world
+ok   a ship's raid on a town out of the world: an unpregnant adult is taken (the path is real)
+ok   a ship's raid on a town out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a ship's raid on a town out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a ship's raid on a town in the world: an unpregnant adult is taken (the path is real)
+ok   a ship's raid on a town in the world: a pregnant woman is refused, nothing of hers touched
+ok   a ship over her head: an unpregnant adult is taken (the path is real)
+ok   a ship over her head: a pregnant woman is refused, nothing of hers touched
+ok   a ship's beam: an unpregnant adult is taken (the path is real)
+ok   a ship's beam: a pregnant woman is refused, nothing of hers touched
+ok   a ship's beam out of the world: an unpregnant adult is taken (the path is real)
+ok   a ship's beam out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a ship's beam out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a ship's crew sent in, unseen: an unpregnant adult is taken (the path is real)
+ok   a ship's crew sent in, unseen: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a ship's crew sent in, unseen: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+   (0.3 s of work)
+
+== cantor
+ok   a raid out of the world: an unpregnant adult is taken (the path is real)
+ok   a raid out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a raid out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a lure out of the world: an unpregnant adult is taken (the path is real)
+ok   a lure out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a lure out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   the pick of a town of eight, six of them refused: only ever the other two (['c0', 'c1']), nobody when they are away
+ok   the pick where nobody is refused: one roll, the choice it always made (200 of 200)
+   (0.8 s of work)
+
+== put
+ok   a device's put (frame) in the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (frame) in the world: a pregnant woman is refused, nothing of hers touched
+ok   a device's put (frame) out of the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (frame) out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a device's put (frame) out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a device's put (berth) in the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (berth) in the world: a pregnant woman is refused, nothing of hers touched
+ok   a device's put (berth) out of the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (berth) out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a device's put (berth) out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   a device's put (cradle) in the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (cradle) in the world: a pregnant woman is refused, nothing of hers touched
+ok   a device's put (cradle) out of the world: an unpregnant adult is taken (the path is real)
+ok   a device's put (cradle) out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a device's put (cradle) out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   the Sorting Maw's intake: an unpregnant adult is taken (the path is real)
+ok   the Sorting Maw's intake: a pregnant woman is refused, nothing of hers touched
+ok   the Sorting Maw refuses one brought to it already ('not one it takes')
+ok   a woman set in from the player's canister: an unpregnant adult is taken (the path is real)
+ok   a woman set in from the player's canister: a pregnant woman is refused, nothing of hers touched (by the index)
+ok   a woman set in from the player's canister: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
+ok   the canister keeps her, and the player is told in a word ("It won't take her.")
+ok   one held already is moved to another device, never let fall between them (None)
+ok   and out of the world (None)
+   (0.3 s of work)
+
+== load
+ok   at a load (frame): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (berth): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (loom): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cradle): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cut short): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (pen): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (loose): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cord): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (crown): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (rack): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (beam): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (pad): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (order): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (move): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (frame, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (berth, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (loom, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cradle, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cut short, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (pen, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (loose, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (cord, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (crown, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (rack, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (beam, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (pad, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (order, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   at a load (move, a factory hive): free, before the gate, put forward the 3.5 days she was held, no alarm, no mark, nobody else touched
+ok   one who is not pregnant is left exactly as she was, held any of those 14 ways ([True, True, True, True, True, True, True, True, True, True, True, True, True, True])
+ok   and the steps that follow a load do bring her in, had she not been let go ({'cord': ['h1:cradle:530'], 'beam': ['u1'], 'pad': ['h1:cradle:550']})
+ok   the dead and the free are left alone; one of a hive that is gone is free
+ok   a damaged record of it lets her go all the same ([True, True, True, True, True, True, True, True, True, True, True])
+ok   a damaged note of whose she is lets her go all the same ({'hive': None, 't': None, 'back': 48000.0, 'why': 'let go'})
+ok   a stay that has moved it already is not counted twice (2.0 days on, 2.0 wanted)
+   (4.5 s of work)
+
+== aliens
+ok   a unit's sting: an unpregnant adult is taken (the path is real)
+ok   a unit's sting: a pregnant woman is refused, nothing of hers touched
+ok   a unit's grab: an unpregnant adult is taken (the path is real)
+ok   a unit's grab: a pregnant woman is refused, nothing of hers touched
+ok   a unit setting about her: an unpregnant adult is taken (the path is real)
+ok   a unit setting about her: a pregnant woman is refused, nothing of hers touched
+ok   a unit's carry: an unpregnant adult is taken (the path is real)
+ok   a unit's carry: a pregnant woman is refused, nothing of hers touched
+ok   a unit's carry: one already the hive's is still led on (never left lying)
+ok   a raid's stalk: an unpregnant adult is taken (the path is real)
+ok   a raid's stalk: a pregnant woman is refused, nothing of hers touched
+ok   a Mask's lure: an unpregnant adult is taken (the path is real)
+ok   a Mask's lure: a pregnant woman is refused, nothing of hers touched
+ok   a lure sprung: an unpregnant adult is taken (the path is real)
+ok   a lure sprung: a pregnant woman is refused, nothing of hers touched
+ok   whom a unit looks for: an unpregnant adult is taken (the path is real)
+ok   whom a unit looks for: a pregnant woman is refused, nothing of hers touched
+ok   a unit's strip reflex on one lying senseless: an unpregnant adult is taken (the path is real)
+ok   a unit's strip reflex on one lying senseless: a pregnant woman is refused, nothing of hers touched
+ok   a sentinel's intruder: an unpregnant adult is taken (the path is real)
+ok   a sentinel's intruder: a pregnant woman is refused, nothing of hers touched
+ok   a sentinel's intruder: she is not fought instead (0)
+ok   a reaper's intruder: an unpregnant adult is taken (the path is real)
+ok   a reaper's intruder: a pregnant woman is refused, nothing of hers touched
+ok   a reaper's intruder: she is not fought instead (0)
+ok   whom a Mask has its eye on: an unpregnant adult is taken (the path is real)
+ok   whom a Mask has its eye on: a pregnant woman is refused, nothing of hers touched
+ok   a Mask she walks after already: an unpregnant adult is taken (the path is real)
+ok   a Mask she walks after already: a pregnant woman is refused, nothing of hers touched
+ok   a ship's crew at her door: an unpregnant adult is taken (the path is real)
+ok   a ship's crew at her door: a pregnant woman is refused, nothing of hers touched
+ok   a unit's cord: an unpregnant adult is taken (the path is real)
+ok   a unit's cord: a pregnant woman is refused, nothing of hers touched
+ok   a crown: an unpregnant adult is taken (the path is real)
+ok   a crown: a pregnant woman is refused, nothing of hers touched
+ok   the manager's taking in the world: an unpregnant adult is taken (the path is real)
+SKIP the manager's taking in the world: a pregnant woman is refused (manager.py does not use hollow.takeable yet: every caller of it in this package's files asks first)
+ok   the manager's taking out of the world: an unpregnant adult is taken (the path is real)
+SKIP the manager's taking out of the world: a pregnant woman is refused (manager.py does not use hollow.takeable yet: every caller of it in this package's files asks first)
+SKIP the manager's taking out of the world: a pregnant woman is refused (manager.py does not use hollow.takeable yet: every caller of it in this package's files asks first)
+   (0.7 s of work)
+ok   nothing went wrong on the way ([])
+
+13.1 s
+3 SKIPPED (another package's files, runs/nopreg/for_wp23.md)
+ALL OK
+# rc=0  15s (after 0s in the queue)
