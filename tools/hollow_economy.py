@@ -4,10 +4,47 @@ game days on the real registry and on the game's own code that runs out of the w
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hollow_economy.py --size large --doctrine labor --days 30 --seed 3 \\
             --out /tmp/.../eco [--scenario steady|decline|surge|blackout:3|no_heart|sabotage:<kind>:<effect>:<day>|all]
-            [--dt 50] [--rule auto|wave|full|short] [--tier far|remote] [--legs estimate|router] [--no-h13] [--strict]
-    ... --matrix --out /tmp/.../eco [--sizes a,b] [--doctrines a,b] [--seeds 1,2,3] [--scenarios steady,decline]
-            [--days 30] [--jobs 1] [--force]
-"""
+            [--dt 50] [--rule auto|wave|full|short] [--as-live KINDS|all] [--tier far|remote] [--legs estimate|router]
+            [--no-h13] [--no-twin] [--strict] [--plain]
+    ... --matrix --out /tmp/.../eco [--sizes a,b] [--doctrines a,b] [--seeds 1,2,3] [--scenarios steady,decline|all]
+            [--days 30] [--h13] [--jobs 1] [--force]
+
+WHAT RUNS.  The plan of a hive as the generator lays it, founded by the manager's own prefill (0.38-0.45 of its places, a
+surge's 0.60) with real women and crew, in a world with nothing in it but four towns of women to take; then a beat every
+--dt clock seconds as the game's loop makes them for a hive nobody is near: beat2.run (the ledger, the Cantor's decisions,
+the moves, growth and wear, the missions, the background's hours) and the logistics after it.  Nothing is stood in for
+but the world, the clock and - with --legs estimate - the router's leg times; what the tool listens to it never changes.
+The dice are seeded: the same arguments make the same run, to the last figure, under any hash seed.
+
+WHAT DECIDES.  Every number of 10.2 is measured and shown; a star marks those that decide under the rule:
+    wave    the rule of a wave (plan 2.0): no dead end, H1's debts, H5 (no deck dark, letting go <= 1 %), H7, H12, H13, the
+            scenario's own cascade - what a factory with half its kinds must already keep
+    full    every target (WP-Z1); auto is this once all 33 kinds are live, a wave's until then
+    short   tests/test_hollow_balance.py's: a run of days, too short for shares of a month
+A line no live kind makes must stand on its founding value and nobody may ask for it (H6.founding); a stock whose later
+user is not live yet is told apart (H2.wait, "who will use it is not live yet").  E0 counts the errors the game's code
+reported, D0 the dead ends of the live kinds' graph.  H13 runs a steady cell again at a 20 s step (twice, with other dice,
+to know what the dice alone move).
+
+THE PAGE.  The hours as small bars (a bank's and a line's worst in each mark, a stock's mean), what was made, used and
+spilled a game hour, the moves and why they were made, the machines wanted that stood empty and the gate that kept the
+women out of each, the missions; then every check that is short with its number, its bound, the first moment it went wrong
+and what stood behind it then; the checks that are met; what went wrong first; and what changed against the run of the
+same cell it replaces in --out - so: change a number, run again, read the last line.
+
+THE FILES, never inside a repository: <out>/eco_<size>_<doctrine>_<seed>_<scenario>.json (everything but the hours: each
+check with its value, bound, pass, first moment and why), .csv (a row a game hour: the banks and bands, every line, stock
+and debt, the women by kind, the moves wanted and made, the orders and their age), .txt (the page).  A matrix adds
+matrix.txt (a line a cell, the worst cell of every check) and matrix.json, and keeps the cells it finds made by the same
+code with the same arguments: a stopped one goes on where it was.
+
+THE SCENARIOS of 10.4 pull their lever on its day through the game's own ways (a verb's effects from the kind's own row,
+cantor.heart_stop, a bank emptied, women gone) and are read for the cascade they must show (S.*), and against a twin: the
+same hive with the same dice and no lever - over the effect's hours neither the hive's planned held hours nor any
+woman's own may rise above the twin's (audit F1(2)).  One whose kind is not live is skipped, and says so.
+
+--as-live KINDS runs kinds that are not live yet on their registry rows alone (what they make and eat, their places,
+entry, power): the balance a wave will leave, before its devices are written.  It is not the game as it is, and says so."""
 import argparse
 import contextlib
 import copy
@@ -582,7 +619,7 @@ class Meter:
         self.n = {k: 0 for k in ("decisions", "ran out", "offered", "made", "short", "landed", "dosed", "undosed", "planned",
                                  "flown")}
         self.most = 0                                   # the most moves under way at once
-        self.trip, self.why, self.seen, self.plans = [0.0, 0, 0.0], {}, {}, set()
+        self.trip, self.why, self.seen, self.plan = [0.0, 0, 0.0], {}, {}, None     # (plan: the launch waited for)
         self.down, self.dorm = {}, None
         self.empty, self.gate, self.t_dec = {}, {}, None    # kind -> [gh wanted with places left, women x gh asked, {why}]
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
@@ -864,8 +901,13 @@ class Meter:
                 e["counted"] = True
                 self.count("flown")
         lp = (eco.get("missions_v2") or {}).get("launch_plan")
-        if isinstance(lp, dict) and lp.get("t") not in self.plans:
-            self.plans.add(lp.get("t"))
+        t = lp.get("t") if isinstance(lp, dict) else None
+        if self.plan is not None and t != self.plan[0] and self.n["flown"] == self.plan[1]:
+            self.wrong("launch", gh, self.why_grounded)
+        if t is None:
+            self.plan = None
+        elif self.plan is None or t != self.plan[0]:
+            self.plan = (t, self.n["flown"])
             self.count("planned")
         if hive.get("dead") and self.dorm is None:
             self.dorm = [round(gh, 2), total, len(hive.get("units") or ())]
@@ -928,6 +970,16 @@ class Meter:
 
     def why_line(self, k):
         return "%s %.2f: %s" % (k, self.w.hive["eco"]["line"][k], self.makers(k))
+
+    def why_grounded(self):
+        """Why the launch planned for tonight did not go."""
+        from sentient.hollow import cantor as CT, economy as ECO
+        v, most = ECO.level(self.w.hive, "charge"), max(ECO.LINE0["charge"], self.mean.get("charge", [0, 0, 0, 0.0])[3])
+        if v >= CT.LAUNCH_CHARGE:
+            return "the spire at %.2f, a launch takes %.2f: no pilot, no ship or no town" % (v, CT.LAUNCH_CHARGE)
+        return "the spire at %.2f, a launch takes %.2f (%s; it has never stood over %.2f)" % (
+            v, CT.LAUNCH_CHARGE, self.makers("charge") if ECO._modelled(self.w.hive, "charge") else
+            "no live maker: its founding value", most)
 
     def why_stock(self, res):
         """made and used a gh so far, and by whom."""
@@ -1323,10 +1375,11 @@ def report(res, run, side=None):
         c("H10.dosed", "no live press: the founding serum, doses left", tot["serum"]["end"], "-", True, basis="fallback", info=True)
     if makes.get("charge"):
         c("H10.flown", "planned launches flown", round(n["flown"] / max(1, n["planned"]), 3), ">= 0.70",
-          not n["planned"] or n["flown"] >= 0.7 * n["planned"])
+          not n["planned"] or n["flown"] >= 0.7 * n["planned"], ["launch"])
     else:
-        c("H10.flown", "no live spire: launches planned and flown", [n["planned"], n["flown"]], "-", True, basis="fallback",
-          info=True)
+        # (a line with no live maker is there for its users on its founding value: a ship has to be able to go on it)
+        c("H10.flown", "no live spire: launches planned and flown", [n["planned"], n["flown"]], "some", not n["planned"] or
+          n["flown"] > 0, ["launch"], basis="fallback", info=True)
     # H11, H12
     v = m.avg("holding")
     c("H11", "the share of the women in the wards and pens", round(v, 3), "0.35-0.65", 0.35 <= v <= 0.65)
@@ -1665,6 +1718,8 @@ def page(res, width=118, plain=False):
     f = res.get("first_wrong")
     out += _wrap("first wrong: %s" % ("nothing" if not f else "%.1f gh (%s), %s%s: %s" % (
         f["gh"], when(f["gh"]), f["key"], "" if f["decides"] else " (it does not decide)", f["why"])), width, 0, 13)
+    if res.get("changed"):
+        out += _wrap(res["changed"], width, 0, 13)
     return "\n".join(_cut(x, width) for x in out)
 
 
@@ -1683,6 +1738,32 @@ def _wrap(t, width, pad, hang=None):
             cur, sep = " " * hang, ""
         cur += sep + w
     return lines + [cur]
+
+
+def changed(res, out):
+    """What is different from the run of the same cell that this one replaces in out: the checks that turned, the means
+    that moved the most (a stock's as a share of its cap).  "" when there is none to compare with."""
+    try:
+        with open(os.path.join(out, cell_name(res) + ".json")) as f:
+            old = json.load(f)
+        if old.get("skipped") or res.get("skipped") or old["days"] != res["days"]:
+            return ""
+        was = {e["key"]: e for e in old["checks"]}
+        turned = ["%s %s (%s -> %s)" % (e["key"], "met" if e["pass"] else "short", _f(was[e["key"]]["value"]), _f(e["value"]))
+                  for e in res["checks"] if e["key"] in was and was[e["key"]]["pass"] != e["pass"]]
+        moved = []
+        for k, (v, _, _) in res["means"].items():
+            v0 = (old["means"].get(k) or (None,))[0]
+            cap = (res["totals"].get(k[2:]) or {}).get("cap") or 1.0 if k.startswith("S:") else 1.0
+            if v0 is not None and abs(v - v0) / cap >= 0.02 and not k.startswith(("ok:", "bank50")):
+                moved.append((abs(v - v0) / cap, "%s %s -> %s" % (k.replace("S:", ""), _f(v0), _f(v))))
+        moved.sort(reverse=True)
+        code = old["cell"].rsplit(" ", 1)[-1]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return ""
+    text = "; ".join(turned + [t for _, t in moved[:10]] + (["%d more" % (len(moved) - 10)] if len(moved) > 10 else []))
+    return "against the run it replaces (%s): %s" % ("the same code" if code == code_hash() else "code " + code,
+                                                     text or "nothing moved by more than 0.02")
 
 
 def cell_name(res):
@@ -1926,6 +2007,7 @@ def main(argv=None):
                 step_check(r, *step_runs(kw))
                 r["first_wrong"] = first_wrong(r["checks"])
             res = [r]
+            r["changed"] = changed(r, args.out)
             path = write_cell(r, args.out)
             print(page(r, plain=plain))
             print("files: %s" % (path if r.get("skipped") else path + " .csv .txt"))
