@@ -1,4 +1,4 @@
-# The Root Bloom (`bloom`)
+# Root Bloom (`bloom`)
 
 A trough-bed of bone ribs under five hanging flasks of living glass, in the Root Hall (a small hive: the warm gallery) on deck 2. It is where a hive
 gets **bloom**, the white coral it grows new machines from: three bloom, plates, silk and a core make one growth. Without a Bloom a hive can hold only two.
@@ -47,7 +47,7 @@ Override: "Spring the trough" (the blood is returned at once). Overload needs an
 
 ## Her mind
 
-Modes `endure`, `ache`, `watch`, `plead`, `struggle`, `despair`. `struggle` sets `tense`, which slows the separator. Events: `tonic`, `ache` (the ribs), `flask`
+Modes `endure`, `ache`, `watch`, `plead`, `struggle`, `despair`. `struggle` sets `tense`, which slows the separator. Events: `tonic`, `ribs` (the ache under them), `flask`
 (one ripened over her). Lines `bloom.*`, and `sight.bloom` for a woman who sees it from another device.
 
 ## State the browser reads

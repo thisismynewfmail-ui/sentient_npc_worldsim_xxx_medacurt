@@ -40,7 +40,11 @@ ROW = dict(
         {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["hive.power", ">", 0.15]], "w": 1.25,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
     ],
-    verbs={}, effects={}, harsh={"on": "up", "col": "up", "sep": "up"},      # (verbs, effects: written by dev_bloom.controls)
+    # (dev_bloom.controls' own, as the panel writes them back here: the registry reads the row before any table is compiled)
+    verbs={"ease": "care", "cancel": "care", "wither": "sabotage", "chill": "sabotage", "flask": "loot", "ret": "release", "withdraw": "release",
+           "free": "release", "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage", "retune": "hive", "restart": "hive"},
+    effects={"wither": "stock_spoil:bloom:flask", "chill": "stop", "flask": "take:bloom_flask:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up", "col": "up", "sep": "up"},
     mind={
         "modes": ("endure", "ache", "watch", "plead", "struggle", "despair"),
         "hm": {"ache": "sag"},
@@ -49,7 +53,7 @@ ROW = dict(
         "scores": "scores", "body_text": "body_text",
         "events": {
             "tonic": ("endure", 3.0, "%s.tonic", [("fear", 0.1, "the needle through my sleeve")], None),
-            "ache": ("ache", 6.0, "%s.ribs", [("discomfort", 0.2, "an ache under my left ribs")],
+            "ribs": ("ache", 6.0, "%s.ribs", [("discomfort", 0.2, "an ache under my left ribs")],
                      ("An ache came up under my ribs, and the machine stopped at once, as if it were the one afraid", -0.35, 0.5)),
             "flask": ("watch", 4.0, "%s.flask", [("disgust", 0.1, "the white thing in the glass")],
                       ("Something grows in the glass out of my blood", -0.5, 0.6)),

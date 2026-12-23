@@ -215,7 +215,7 @@ class Bloom(DV.Kind):
         med["plasma"] = round(clamp(f_(med.get("plasma")) + PLASMA_H * h * v), 6)
         med["hb"] = round(clamp(f_(med.get("hb")) + HB_H * h * v), 6)
         if s["h"] >= s["rib"] - 1e-6 and s["rib"] < COLLECT_H:
-            ev.append("ache")
+            ev.append("ribs")
             self.over(H, hive, dev, s, med, now, bar=True)
             out -= s["ml"]
             s["ml"] = 0.0
@@ -326,7 +326,7 @@ class Bloom(DV.Kind):
         if not nid:
             st["mob"] = st["col"] = st["sep"] = 0.0
             p["want"] = False
-        elif p["want"] and s["who"] == nid and now - f_(s["t"], now) >= PRICK_S:
+        elif p["want"] and s["who"] == nid and not s["ret"] and now - f_(s["t"], now) >= PRICK_S:
             self.prick(H, dev, nid, now)                     # (no Wright came: the bed's own thorn)
         if s["pend"] > 0:
             self.set_cells(H, hive, dev, p, CELLS_H * s["pend"] * ECO._rest_rate(dev) if ECO.is_v2(hive) else CELLS_H * s["pend"])
@@ -375,7 +375,7 @@ class Bloom(DV.Kind):
         n = H.s.npcs.active.get(nid)
         med = self.med_for(H, nid, n)
         s = self.rec(dev, nid, med, now)
-        if s["mode"] != "tonic" or s["given"]:
+        if s["mode"] != "tonic" or s["given"] or s["ret"]:      # (once someone lets her out, nothing more is given)
             return False
         give(med, now)
         if n is not None:
@@ -502,7 +502,9 @@ class Bloom(DV.Kind):
         if s["mode"] == "collect" and s["drawing"] and not s["ret"]:
             h = min(COLLECT_H - s["h"], P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)
         ml = PLASMA_H * 0.55 * bmax / 1.7 * max(0.0, h) * self.drive(hive, dev)
-        return {"plasma_ml": ml, "ache": self.ache_now(s, med, now)}
+        # (the ache at the most this visit can bring: it is the bed's, and climbs with her marrow whatever a hand does)
+        ache = ACHE1 * (EASE_K if s["ease_t"] is not None and now < s["ease_t"] else 1.0) if s["mode"] in ("collect", "tonic") else 0.0
+        return {"plasma_ml": ml, "ache": ache}
 
     def vals(self, H, hive, dev, slot, n, sm):
         med = (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}
