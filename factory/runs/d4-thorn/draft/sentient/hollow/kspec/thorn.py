@@ -17,7 +17,7 @@ ROW = dict(
     draw=0.01, idle=0.0, needs_power=True, shed=3,
     makes={"serum": 1.0, "heat": 0.05, "_how": "press_rate"}, eats={"towndust": 0.25}, stores={"serum": 6.0}, heat=0.0,
     mult=("rhythm", "anatomy"), tray={"serum": 12},
-    st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0},
+    st={"tmp": 0.05, "fan": 0.25, "dose": 0, "press": 0, "fr": 0.05, "vi": 0, "bind": 0, "gall": 0.25, "clue": 0, "line": 0},
 
     # ---- the Cantor: one appointment, a dose (6 gh: the whole fever is watched) or a press (3 gh)
     session={"kind": "appointment", "cap_h": 6.0},
@@ -33,10 +33,11 @@ ROW = dict(
           ([["ah.fin", "==", "pressed"]], ("orchard", "cradle", "berth"), "pressed"),
           ([["med.plasma", ">=", 0.29], ["med.dose.h", ">=", 24.0]], ("orchard", "cradle", "berth"), "pressed"),
           ([["ah.fin", "==", "primed"]], ("shelfward", "berth"), "primed"),
-          ([["med.dose.n", ">=", 1], ["med.dose.h", ">=", 5.2], ["med.dose.h", "<", 24.0]], ("shelfward", "berth"), "primed")],
+          ([["med.dose.n", ">=", 1], ["med.dose.h", ">=", 5.0], ["med.dose.h", "<", 24.0]], ("shelfward", "berth"), "primed")],
     fit={"apt": (("ledger.titre", 1.0), ("calm", 0.2)), "hist": ()},
-    # what the first hour in it moves, from a rested woman (a dose: the fever has only begun); the caps hold always
-    med={"titre": {"in": 0.0017, "cap": 0.95}, "plasma": {"in": 0.0048, "cap": 0.35}, "body.temp": {"in": 0.11, "cap": 38.5}},
+    # moved by events, not by the hour (the first hour is the wait for the boughs): the caps are the promise.  The plasma's rate
+    # is a course's mean - it makes the Thorn a draw in the Cantor's daily budget (alloc.DRAW_RULE, D6)
+    med={"titre": {"in": 0.0, "cap": 0.95}, "plasma": {"in": 0.0048, "cap": 0.35}, "body.temp": {"in": 0.0, "cap": 38.5}},
     stops=[[["med.plasma", ">=", 0.34]], [["med.dose.bar", "is", True]]],
     body={"fed": True, "warmth": 1.0, "exertion": 0.03, "temp_band": (35.9, 38.5),
           "touches": (("l_upper_arm", "prick", 0.3), ("r_upper_arm", "prick", 0.3), ("l_forearm", "pain", 0.15)),
@@ -49,7 +50,7 @@ ROW = dict(
             {"job": "elute", "caste": ("wright",), "when": [["dev.proc.load", ">=", 0.05], ["dev.st.press", "==", 0],
                                                             ["dev.broken", "is", False]],
              "w": 1.0, "dur": 6.0, "anim": "work", "needs": {}, "fn": "elute", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
-            {"job": "unjam", "caste": ("wright",), "when": [{"any": [[["dev.st.clue", ">=", 1]], [["dev.jam", "is", True]]]},
+            {"job": "unjam", "caste": ("wright",), "when": [{"any": [[["dev.proc.lt", ">=", 1]], [["dev.jam", "is", True]]]},
                                                             ["dev.broken", "is", False]],
              "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
             {"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.jam", "is", False],
@@ -63,7 +64,7 @@ ROW = dict(
            "vials": "loot", "restart": "hive", "unjam": "hive", "refill": "hive", "elute": "hive"},
     effects={"latch": "(step)", "pin": "(step)", "glyph": "jam", "drain": "stock_spoil:towndust:2",
              "flood": "stock_spoil:serum:session", "vials": "take:serum_vial:3"},
-    harsh={"on": "up", "press": "up", "tmp": "up", "dose": "up", "fan": "down", "gall": "down"},
+    harsh={"on": "up", "press": "up", "line": "up", "tmp": "up", "dose": "up", "fan": "down", "gall": "down"},
 
     mind={
         "modes": ("endure", "fever", "plead", "watch", "struggle", "despair"),
@@ -82,7 +83,7 @@ ROW = dict(
             "press": ("endure", 3.0, "%s.press", [("disgust", 0.15, "my own blood climbing into a tree")],
                       ("The roots drew my blood up into a window in the trunk and kept the gold of it", -0.7, 0.8)),
             "return": (None, 0.0, "%s.return", [("discomfort", -0.05, "it is giving it back, warm")], None),
-            "reaction": ("panic", 5.0, "%s.reaction", [("fear", 0.3, "my arms came up in welts and it stopped dead")],
+            "reaction": ("panic", 5.0, "%s.reaction", [("fear", 0.3, "my heart began to run and the tree stopped dead")],
                          ("The thorn did not agree with me; it pulled away and never tried me again", -0.4, 0.8)),
         },
         "will": {"struggle": "flinch"},

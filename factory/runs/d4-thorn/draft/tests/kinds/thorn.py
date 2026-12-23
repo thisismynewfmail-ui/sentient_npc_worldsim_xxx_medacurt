@@ -85,11 +85,11 @@ def _fever(ctx):
 
 def _hard(ctx):
     """The worst the numbers can do: no power for the leaves; and a woman who meddles with nothing."""
-    v = dict(TH.NOBODY, mode="dose", w=30.0, td=0.0, lag=TH.ONSET_H, py=TH.CLIMB_H, pk=0.0)
+    v = dict(TH.NOBODY, mode="dose", w=TH.SEAT_S + TH.DOWN_S, td=0.0, lag=TH.ONSET_H, py=TH.CLIMB_H, pk=0.0)
     TH.advance(v, 6.0, {"run": False, "bough": False}, 0.0, 1.0, 0.0)
     ctx.check(37.0 + v["pk"] <= 38.5, "in the dark, the tree stopped, a fever still tops out at %.2f C" % (37.0 + v["pk"]))
     ctx.check(v["f"] == 0.0, "and is over in the visit")
-    a = dict(TH.NOBODY, mode="dose", w=30.0, td=0.0, lag=TH.ONSET_H, py=TH.CLIMB_H, pk=0.0)
+    a = dict(TH.NOBODY, mode="dose", w=TH.SEAT_S + TH.DOWN_S, td=0.0, lag=TH.ONSET_H, py=TH.CLIMB_H, pk=0.0)
     base = dict(a)
     worse = 0
     g = {"run": True, "bough": True}
@@ -128,6 +128,8 @@ def _ways(ctx):
         top = her.body.temp
         for _ in range(100):
             bed.run(1.0)
+            if her.ah is None:                          # (free: her own body, a warm hall)
+                her.body.tick(1.0, {"temp_c": 18.0, "warmth": 0.8, "exertion": 0.03})
             top = max(top, her.body.temp)
         if hot < 37.9 or top > 38.5 or her.body.temp >= 37.5:
             bad.append("%s: %.2f, then %.2f, %.2f" % (way, hot, top, her.body.temp))
@@ -199,7 +201,7 @@ def _hands(ctx):
     r = bed.act("skip", 0)
     bed.run(60.0)
     ctx.check(r.ok and not her.med["dose"].get("n") and her.body.temp < 37.4, "skipped in time, no thorn comes (%s)" % r)
-    ctx.check(her.ah.get("end_t", 1e9) <= bed.now + 30, "and she is not kept for nothing")
+    ctx.check(her.ah is None, "and she is not kept for nothing: the tree let her go within the hour")
     bed = ctx.bed()
     her = bed.put("rested")
     _lucky(bed, her)
