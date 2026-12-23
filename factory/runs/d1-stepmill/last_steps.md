@@ -1,120 +1,7 @@
-# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_3ac565d4-4e3; written 2026-12-23T13:03Z)
+# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_3ac565d4-4e3; written 2026-12-23T13:16Z)
 
 ## agent a876ea5cc9eee5148
 
-- GOT   ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals  / ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals  / ok   OWN  a stall record of [{'still': None, 'still_t': 0.0, 'e': 0. heals  / ok   OWN  a stall record of [{'s
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
-p="sentient/hollow/kspec/stepmill.py"; s=open(p).read()
-a='''    verbs={"free": "release", "stopstall": "care", "jam": "sabotage", "crown": "release", "unjam": "hive", "restart": "hive"},
-    effects={"jam": "jam"},'''
-assert s.count(a)==1
-s=s.replace(a,'''    verbs={"stopstall": "care", "salve": "care", "guide": "care", "speak": "care", "tap": "care", "dial": "care",
-           "crown": "release", "free": "release", "override": "release",
-           "jam": "sabotage", "cover": "sabotage", "slip": "sabotage", "cams": "sabotage", "bolts": "sabotage",
-           "ov_open": "sabotage", "ov_push": 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo; python3 -B $D/client/run.py --help 2>&1 | head -20; J=$PWD/web/js/hollow; python3 -B $D/client/run.py $J/kind_stepmill.js $J/pose_stepmill.js --repo $PWD 2>&1 | tail -40; python3 -B $D/look/check_pose.py $J/pose_stepmill.js --repo $PWD 2>&1 | tail -15; for s in 0 3 5; do echo "== slot $s"; python3 -B $D/look/check_fit.py $J/kind_stepmill.js $J/pose_stepmill.js --repo $PWD --slot $s --modes walk,resist:0.8,slump:0:0.9,despair:0:0.4 2>&1 | cut -c1-230 | head -40; done
-- GOT   signed / 1 /  docs/hollow-kinds/stepmill.md      |  94 ++++-- /  sentient/hollow/dev_stepmill.py    | 621 ++++++++++++++++++++++++++++++++++++- /  sentient/hollow/klines/stepmill.py | 152 ++++++++- /  sentient/hollow/kspec/stepmill.py  |  70 ++++- /  tests/kinds/stepmill.
-- GOT   usage: run.py [-h] [--kind KIND] [--tree TREE] [--suite] /  / options: /   -h, --help   show this help message and exit /   --kind KIND /   --tree TREE /   --suite / usage: run.py [-h] [--kind KIND] [--tree TREE] [--suite] / run.py: error: unrecognized arguments: /home/user/s
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; for f in $S/g_*; do echo "== $f"; grep -a "^FAIL\|MONOTONE\|failed" $f | cut -c1-330 | head -12; done; grep -n "class Skirt" -A75 web/js/player/person.js 2>/dev/null | head -110 || true; grep -rln "class Skirt" web/js; cat $S/look/fit.py; cat /tmp/claude-0/s/157414047693/scratchpad/f_1.txt
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; sed -n 60,150p /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look/check_fit.mjs | cut -c1-330
-- GOT   == /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/g_test_hollow_controls_fuzz.py.txt / == /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/g_test_hollow_kind.py_--kind_s.txt / == /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/g_test_hollow_li
-- GOT   const partOf = (m, o) => { let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?'; /   return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'upper arm' : /elbow|wrist|grip/.test(n) ? 'forearm
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs; for t in kind panel_kind controls_fuzz; do f=$(ls -t $L/*test_hollow_$t.log|head -1); echo "== $f"; grep -a "FAIL\|Error" $f | cut -c1-420 | sort | uniq -c | head -14; tail -2 $f; done
-S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; cp $S/look/check_fit.mjs $S/look/fitall.mjs; sed -n 30,58p $S/look/check_fit.mjs | cut -c1-240; grep -n "LOOKS" $S/look/*.mjs $S/look/check_fit.py | cut -c1-500 | head; cat $S/look/check_fit.py | sed -n 25,80p; grep -n "chestW\|armW" web/js/person.js | head -20; grep -n "class Skirt\|Skirt" web/js/pe
-- GOT   == /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs/124611_30440_test_hollow_kind.log /       1 FAIL OWN  let out by broken: she is off the stair, her crown still the hive's /       1 FAIL OWN  let out by dark: she is off the stair, her crown 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; git log --oneline -8 HEAD^1..HEAD -- sentient/hollow/devices.py sentient/hollow/holds.py | cat; grep -n "def power_fail" -A45 sentient/hollow/devices.py | grep -n "crown" ; grep -n "crown" sentient/hollow/devices.py | head -40; grep -n '"dark"\|"broken"' tests/*.py | head; cat > /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look/wid.mjs <<'E'
-import { CFG, THREE, D, dev, game, M, demo, slot, out, LOOKS, sit, run, nameOf } from './_device.mjs';
-const r=[];for(const h of [1.5,1.67,1.8,1.92])for(const k in LOOKS){const m=sit(slot,h,k).model,B=m.B||m.dims;r.push([h,k,m.s,B.chestW,B.armW,B.legW,B.armD,B.le
-- GOT   bf6ab610 Hollow devices: a husk never stops the import; the floor's guard sees heat and cold; a crown moved out of comes off to the stock / 8b904b50 Hollow: refusals in plain words; the safety suite over 47 kinds / ba39d181 Hollow devices: the crown's line in the 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-S="/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look/"
-s=open(S+"check_fit.mjs").read()
-import re
-i=s.index("if (process.env.DBG &&"); j=s.index("note(hits,",i)
-s=s[:i]+"{ const K=[bx.part==='forearm+hand'?(w.y < -bx.b.s[1] / 2 + 3.4 ? 'hand':'forearm'):bx.part, h, look].join(' ')+(G.xyz[k * 3 + 1] < seat0.y + 0.03||(bx.part==='shin+foot'&&w.y < -bx.b.s[1] / 2 + 0.05 / m.s) ? ' low':''), e=(globalThis.HH || (globalThis.HH = new Map())).get(K); if(!e||d>e[0]) HH.set(K,[d, mode+' '+bx.side+' ph '+(dev.vis.n[slot] + dev.vis.a[slot
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; sed -n 368,470p web/js/person.js | cut -c1-260; grep -n "skirts\b\|\.settle(\|sk\.\(update\|step\|drape\)" web/js/person.js | head -20; git show HEAD:web/js/person.js | sha1sum; git show factory-next:web/js/person.js | sha1sum; sed -n 2803,2835p sentient/hollow/devices.py; git log --oneline -4 factory-next -- tests/test_hollow_kind.py | cat; grep -n "'dark'\|\"dark\"\|power_fail" tests/*.py | head
-- GOT   ok   the kind builds and runs, the pose is registered (no errors) /        sinew | hand (holds on)             11.6 cm at (0.66, 1.14, -2.81)   1.92 m, broad and long-haired, resist ph 1.35; 400834 points /        chitin | upper arm                   6.9 cm at (0.
-- GOT   class Skirt { /   constructor(p, mat, B) { /     this.p = p; this.B = B; /     const segs = p.len - p.topY > B.thighLen + 0.6 ? 2 : 1; /     this.segs = segs; /     this.geo = new THREE.BufferGeometry(); /     const quads = 4 * segs * 2; /     this.pos = new Float32Array(qu
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("""// how high her hips go""","""// the same leg, the foot on its ball: her shin leans over the step, and its foot, as deep as [7]... stands with the front edge on the lip instead of in it
-function ball() {
-  leg();
-  const up = 0.5 * DEEP[0] * Math.abs(Math.sin(FOOT[2] + FOOT[3])) - 0.015;
-  if (up > 0) { FOOT[0] += up; leg(); }
-}
-const DEEP = new Float64Array(1);        // (how deep a leg of hers
-- GOT   ok   the kind builds and runs, the pose is registered (no errors) /        sinew | hand (holds on)             10.8 cm at (0.66, 1.14, -2.81)   1.92 m, broad and long-haired, resist ph 1.49; 397413 points /        chitin | upper arm                   6.4 cm at (1.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("RAIL = Object.freeze({ x: 0.19,","RAIL = Object.freeze({ x: 0.32,")
-r("Math.abs(Math.sin(FOOT[2] + FOOT[3])) - 0.015;","Math.abs(Math.sin(FOOT[2] + FOOT[3])) - 0.027;")
-r("1.9 * wide : 0)","1.75 * wide : 0)")
-open(p,"w").write(s)
-p="web/js/hollow/kind_stepmill.js"; s=open(p).read()
-r("[i + sd * 0.27, 0.03, 0.03], [i + sd * 0.37, 0.005, 0.014], [i + sd * 0.45, -0.022, -0.012]","[i + sd * 0.375, 0.0
-- GOT   ok   the kind builds and runs, the pose is registered (no errors) /        sinew | hand (holds on)             11.3 cm at (0.66, 1.13, -2.68)   1.92 m, broad and long-haired, resist ph 1.35; 377244 points /        chitin | upper arm                   4.6 cm at (1.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("""    // (a stall is a metre wide: a broad woman's elbows, half a metre from her middle, come in to her sides)
-    const wide = (B.chestW / 2 + B.armW) * C.S - 0.41;
-    HAND[3] = 0.08 - (wide > 0 ? 1.75 * wide : 0);
-""","""    HAND[3] = 0.08 - 1.75 * wide;
-""")
-r("""    // 2. the body: leaning""","""    // (a stall is a metre wide: a broad woman, half a metre from her middle to her sleeve, keeps 
-- GOT   == 0 / ok   the kind builds and runs, the pose is registered (no errors) /        sinew | hand (holds on)             10.2 cm at (0.66, 1.13, -6.32)   1.92 m, long skirt, resist ph 1.76; 758748 points /        chitin | upper arm                   4.5 cm at (1.16, 1.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; cp web/js/hollow/pose_stepmill.js $S/pose_before.js; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("  let z = side * HAND[3], y = 0,","  // (HAND[3] < 0, a broad woman: the whole arm slants in to the grip, so that hardly any of it is left to the forearm's turn)\n  let z = HAND[3] < 0 ? Math.atan2(tx, -ty) : side * HAND[3], y = 0,")
-r("const GRIP = 0.055;","const GRIP = 0.06; ")
-open(p,"w").write(s)
-E
-bash $S/tab.sh 3 walk,resist:0.8,slump:0:0.
-- GOT   ok   the kind builds and runs, the pose is registered (no errors) /        sinew | hand (holds on)             10.2 cm at (0.66, 1.14, -3.32)   1.92 m, slim, resist ph 1.85; 518576 points /        chitin | upper arm                   4.2 cm at (0.99, 1.47, -3.50) 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; cp $S/pose_before.js web/js/hollow/pose_stepmill.js; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("const GRIP = 0.055;","const GRIP = 0.066; ")
-r("+ 0.12 * sg - 0.05 * sa","+ (0.12 - 0.7 * wide) * sg - 0.05 * sa")
-open(p,"w").write(s)
-p="web/js/hollow/kind_stepmill.js"; s=open(p).read()
-r("torus(0.05, 0.013, [i + s * RAIL.x","torus(0.046, 0.012, [i + s * RAIL.x")
-open(p,"w").write(s)
-E
-bash $S/tab.sh 3 walk,resist:0.8,slump:0:0.9 8;grep -a "u
-- GOT   ok   the kind builds and runs, the pose is registered (no errors) /        chitin | upper arm                   4.5 cm at (1.13, 1.44, -3.50)   1.92 m, broad and long-haired, resist ph 0.37; 180315 points /        chitin (instanced) | front         about 134 cm2 a
-- DID   Bash:  | cd /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look; cat > ang.mjs <<'E'
-import { CFG, THREE, D, dev, game, M, demo, slot, out, LOOKS, sit, run, nameOf } from './_device.mjs';
-const r=[];for(const k of ['broad and long-haired','slim']){const m=sit(slot,1.92,k).model;for(const md of [['walk',0,0],['resist',.8,0]]){run(md[0],md[1],md[2],44);game.scene.updateMatrixWorld(true);const j=m.j,e=new THREE.Vector3();const f=(n)=>{const q=j[n];q.getWorldPosition(e);const l=D._toLocal(dev,e,new THREE.Vector3());return [n,q.rotation.x,q.rotation.y,q.rotation.z,l.x,l.y,l.z].map(x=>x.toFixed?+x.toFixed(3):x).join(' ')};r.push(k+md[0],f('chest'),f('shoulderL'),f('elbowL'),f('shoulderR'),f('elbowR
-- GOT   broad and long-hairedwalk / chest 0.094 0.056 0 0.996 1.132 -3 / shoulderL 0.144 -0.172 0.099 1.026 1.4 -2.621 / elbowL 1.242 0 0 0.97 1.137 -2.647 / shoulderR -0.005 0.048 -0.099 1.001 1.402 -3.379 / elbowR 1.411 0 0 0.986 1.134 -3.352 / broad and long-hairedresist / chest
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
-p="web/js/hollow/pose_stepmill.js"; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
-r("p.pelvisY = 0.05 * a * Math.sin(u * Math.PI); p.chestY = -0.06 * a * Math.sin(u * Math.PI) + (0.12 - wide) * sg *","const sway = 1 - 8 * wide;\n    p.pelvisY = 0.05 * a * sway * Math.sin(u * Math.PI); p.chestY = -0.06 * a * sway * Math.sin(u * Math.PI) + 0.12 * sway * sg *")
-open(p,"w").write(s)
-E
-python3 $S/look/ang.py | head -10;  bash $S/tab.sh 3 walk,resist:0.8,slump:0:0.9 8 | grep "arm"
-- GOT   broad and long-hairedwalk / chest 0.102 0.01 0 0.996 1.132 -3 / shoulderL 0.081 -0.118 0.099 1.018 1.401 -2.621 / elbowL 1.311 0 0 0.977 1.135 -2.648 / shoulderR 0.054 0.095 -0.099 1.013 1.401 -3.379 / elbowR 1.342 0 0 0.98 1.135 -3.352 / broad and long-hairedresist / chest
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -n "node\b.*\|three.module" tests/test_hollow_devices.py | head -20; grep -ln "node" tests/kinds/*.py | head; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind stepmill --tree $PWD 2>&1 | tail -32; sed -n '/let_out/,/+12p/p' tests/test_hollow_kind.py | grep -n "dark" | head
-- GOT   44:import fs from 'node:fs'; / 456:  // a stand-in for the Web Audio graph: every node remembers whether it was started, stopped, connected / 491:  // walk away: every drone fades and every node is stopped and let go / 746:    node = shutil.which("node") or ("/opt/n
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -n "node" -B3 -A30 tests/kinds/tally.py | sed -n 1,90p; grep -n "node" tests/kinds/__init__.py; grep -n '"dark"\|def let_out' -A8 tests/hollowstand.py tests/test_hollow_kind.py | head -60
-- GOT   603-       "a wrist that will never answer: the vial is emptied, nobody is sought") / 604- / 605-    # ---- the body in the browser: what it shows is what the hive's tile says / 606:    r = ctx.node(CLIENT, {"three": "file://" + os.path.abspath(os.path.join(os.path.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
 p="tests/kinds/stepmill.py"; s=open(p).read()
 def r(a,b):
@@ -143,3 +30,72 @@ s=s[:i]+'''M=[(D,[('or not p["crown"] or (ah','or (ah'),('if not p["crown"] and 
 (D,[('return {"strain": s, "energy": de}','return {"strain": min(s, STRAIN_CAP - f_(((n.d if n is not None else sm).get("med") or {}).get("strain"))), "energy": de}')])]
 for f,L in M:
     s=open(W+"/"+f)
+- GOT   ## or not p["crown"] or (ah => or (ah /    FAIL OWN  crown off on a wedged drum out of the world: no step and no strain once it turns again /    FAIL stepmill (seed 468148516): 79 ok, 1 failed, 0 skipped, 4.2 s (OWN 4.19) / ## return {"strain": s, "energy": de} => r
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; git add tests/kinds/stepmill.py web/js/hollow/kind_stepmill.js web/js/hollow/pose_stepmill.js sentient/hollow/dev_stepmill.py; git commit -q -F - <<'E'
+Endless Stair: her shins clear of the steps, her sleeves of the walls, and its body checked with its rule
+
+- the bearing foot stands on its ball: a leaning shin's front edge stood 5 cm in the lip of the step
+- the loops hang at her shoulders' width and a broad woman keeps her elbows in and her chest straight
+- the kind's own checks build and run the model: the teeth mesh after 1000 m, each segment's pace, the wedge, the cover, the unshipped wheel, the lamp, no 
+- GOT   1 / creature_gallery.mjs / hollow_devices_gallery.mjs / hollow_people_gallery.mjs / hollow_ufo_gallery.mjs / python3: can't open file '/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill/tools/hollow_devices_gallery.py': [Errno 2] No such file
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -l "gallery" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs/*.log | tail -3 | xargs -n1 head -2; sed -n 1,40p tools/hollow_devices_gallery.mjs | cut -c1-200; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill; ls $O/final $O/final/*; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; df -h /tmp | tail -1
+- GOT   # hrun d1-stepmill browser 600 :: node tools/hollow_devices_gallery.mjs --kinds stepmill --size 960x720 --port 8849 --out /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill/out_w / # cwd /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill/st_w  root /tmp/claude
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill; mkdir -p $O/rp; $H d1-stepmill browser 900 node tools/hollow_devices_gallery.mjs --kinds stepmill --sheets all --size 640x480 --port 8849 --out $O/rp/devices 2>&1 | tail -30; $H d1-stepmill browser 900 node tools/hollow_people_gallery.mjs --help 2>&1 | head -5; ls $O/rp/devices
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
+p="docs/hollow-kinds/stepmill.md"; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+r("    climb = running x power x drag dial x (1 - 0.6 resist)      (0 in a stall that stands still)\n","    climb = drag dial x (1 - 0.6 resist)      (0 in a stall that stands still, under a bare head, on a drum that does not run or has no power)\n\nPower is on or off here: with a low bank she climbs as before, and the shaft gets less (the ledger books that, once).\n")
+r("eases to 0.9 rad/s x the climbers' mean climb (3 s; 0.7 s when jammed: it brakes, nobody is
+- GOT   Command running in background with ID: bp57jf760. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tasks/bp57jf760.output. If it exits while you are still working you will be notified,
+- GOT   | the drum's speed `st.w` | the drum's drive: eases to 0.9 x the climbers' mean climb (3 s; 0.7 s when jammed: it brakes, nobody is thrown). It is not the drawn angle's speed: the lips move at 0.2 m/s at 0.9 | / | what the browser shows | her own segment and her
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; ls tests/test_hollow_*.py | tr '\n' ' '; git branch -a | grep -i "wp28\|wp23" ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for t in "test_hollow_kind.py --kind stepmill" "test_hollow_panel_kind.py --kind stepmill" "test_hollow_factory_client.py" "test_hollow_people.py" "test_hollow_standins.py" "test_hollow_devices.py" "test_hollow_safety.py" "test_hollow_captive_mind.py --no-world"; do $H d1-stepmill light 900 tests/$t >/dev/null 2>&1; echo "rc $? $t"; done; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind stepmill 2>&1 | tail -3
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/*/tasks/bp57jf760.output; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs; ls -t $L | head -12; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill/rp/devices
+- GOT   tests/test_hollow_aliens.py tests/test_hollow_background.py tests/test_hollow_biomech.py tests/test_hollow_body_devices.py tests/test_hollow_cantor2.py tests/test_hollow_capsule_place.py tests/test_hollow_captive_mind.py tests/test_hollow_chores.py tests/test_
+- GOT   d1-stepmill node rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs/130530_26610_node.log / hrun: WARNING tracked or new .pyc in the worktree: /  M sentient/__pycache__/__init__.cpython-313.pyc /  M sentient/core/__pycache__/_
+- SAID  Registry, safety, panel pass now. Look at the people failure and pictures; restore the .pyc files.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; git status --short | awk '/\.pyc$/{print $2}' | xargs -r git checkout -- ; git status --short; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs; grep -a "FAIL" $L/130619*people.log | cut -c1-400; tail -5 $L/130530*node.log | cut -c1-300
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill/rp/devices/stepmill.png
+- GOT   M docs/hollow-kinds/stepmill.md / FAIL nothing of stepmill inside her body or through her skirt, at every seat (6; 286471 points of it within her reach) / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill/rp/devices/report.json / /tmp/claude-0/s/700943
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-stepmill/logs; grep -a -A14 "FAIL nothing" $L/130619*people.log | cut -c1-300; grep -n "through her skirt" -B45 tests/test_hollow_people.py | cut -c1-260 | tail -110; git log --oneline -4 -- tests/test_hollow_people.py | cat; grep -n "bare\|socket\|BoxGeometry" tools/hollow_devices_gallery.mjs | head
+- GOT   FAIL nothing of stepmill inside her body or through her skirt, at every seat (6; 286471 points of it within her reach) /        seat 0: chitin | upper arm 4.2 cm at (1.15, 1.43, -6.50) (1.92 m, broad and long-haired, struggle) /        seat 0: through her skirt: c
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; sed -n 1385,1432p web/js/person.js | cut -c1-260; grep -n "skirt" web/js/hollow/poses.js web/js/hollow/pose_*.js | cut -c1-200 | head -30; grep -rn "Skirt\|hem\b" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/{pads,clip,kitc,kitm,hot1}/{READY,interface,needs,needs_routed}.md 2>/dev/null | cut -c1-300 | head -20; for k in dynamo; do :; done; git log --oneline -3 -- web/js/person.js | cat
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; sed -n 2043,2110p tests/test_hollow_people.py | cut -c1-330; for b in $(git branch --list 'fp/d*' --format='%(refname:short)'); do echo "$b $(git log -1 --format=%h\ %cr $b)"; done | head -40; grep -n "kind" <(sed -n 2420,2520p tests/test_hollow_people.py) | grep -i "argv\|--kind" | head
+- GOT   // ---- smoothing towards the targets /     const k = 1 - Math.exp(-dt * 12); /     const c = this.cur; /     for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], k); /     for (const key in c) if (!(key in p) && typeof c[key] === 'number
+- GOT   # No solid part of a machine inside her body or through her skirt, over every kind and every seat of it: the real device / # (devices.js) round real women (person.js, two or three heights, long hair and a broad build, a long skirt, a dress), calm / # and strugglin
+- DID   Bash:  | cd /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; python3 - <<'E'
+p="check_fit.mjs"; s=open(p).read()
+i=s.index("if (d > 0.002) { ")
+s=s[:i]+"if (d > 0.012 && bx.part==='upper arm') { const q=pt(G,k); const A=(globalThis.RR||(globalThis.RR={}))[h+look]||(RR[h+look]=[9,-9,9,-9]); const zz=q[0]-1; A[0]=Math.min(A[0],q[1]);A[1]=Math.max(A[1],q[1]);A[2]=Math.min(A[2],zz);A[3]=Math.max(A[3],zz);} "+s[i:]
+s=s.replace("if (globalThis.HH) require_fs(","if (globalThis.HH) require_fs(JSON.stringify(globalThis.RR)+'\\n'+",1)
+open(p,"w").write(s)
+E
+python3 -B check_fit.py $W/web/js/hollow/kind_stepmill.js $W/
+- GOT   {"1.92broad and long-haired":[1.09,1.52,-0.21999999999999997,0.19999999999999996]} / 1860:export function webbing(a, b, o = {}) { / 1861-  a = solidPath(a); b = solidPath(b); / 1862-  const q = o.q === undefined ? 1 : o.q, nu = qn(cnt(o.nu || 16, 16, 1, 256), q, 4),
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -n "SOFT" tests/test_hollow_people.py /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look/check_fit.mjs | cut -c1-400; grep -n "membF\|membB" web/js/hollow/bmat.js web/js/hollow/devices.js | cut -c1-220 | head -30; grep -n "_memb\b\|_memb(" web/js/hollow/*.js | cut -c1-260 | head -12; grep -n -i "membF\|_memb" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/05_client.md | cut -c1-500 | head -14
+- GOT   tests/test_hollow_people.py:2116:const SOFT = new Set(['glow', 'glowSoft', 'corona', 'haze', 'glyph', 'fluid']); / tests/test_hollow_people.py:2151:    if (SOFT.has(nm)) return; / /tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp/look/check_fit.mjs:8:const SO
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; grep -n "_model(\|f\.occ\b" web/js/hollow/devices.js | cut -c1-200 | head -20; sed -n 2180,2300p tests/test_hollow_people.py | grep -n "sit(\|for (" | cut -c1-240; grep -n "dims" web/js/person.js | head -8; grep -n "sm\b\|merge = \|export function merge(" web/js/hollow/biomech.js | head -5; sed -n 200,232p web/js/hollow/biomech.js
+- GOT   295:    const st = dev.st, e = f.occ[0], on = st.on !== false && st.on !== 0; / 306:    const m = f.full && D._model(e); / 394:    const st = dev.st, sm = dev.sm, e = f.occ[0]; / 416:    const m = D._model(e); / 878:  const m = held ? D._model(e) : null; / 1025:    cons
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; cp web/js/hollow/kind_stepmill.js $S/kind_before_flap.js; grep -n "sinew'\?, \|S.m.sinew\|m.skin\|mv('" web/js/hollow/kind_stepmill.js | head; python3 - <<'E'
+p="web/js/hollow/kind_stepmill.js"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("      for (const flip of far ? [false] : [false, true]) chitin.push(webbing(a, b, { q: far ? 0.45 : 1, nu: 9, nv: 3, sag: 0, ties: 0, flip }));\n      if (far) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip: true }));",
+"""      if
+- GOT   279:    v.lips = D._inst(g.stepLip, S.m.sinew, dev.u, N, near); / 285:    v.works = D._mesh(g.stepWorks, S.m.mv('bone', 'SKIN'), { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uBones: pad24(v.bones) }, near); / 286:    v.cover = D._mesh(g.stepCover, S.m.mv('ch
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; python3 - <<'E'
+p="web/js/hollow/kind_stepmill.js"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("M.elements.set(ONE); M.elements[12] = k - 0.5 + push[k];","M.identity(); M.elements[12] = k - 0.5 + push[k];")
+r("const ONE = new THREE.Matrix4().elements.slice();\n","")
+r("[1.305, -0.01, 0.19, 0.165]","[1.31, 0.0, 0.21, 0.185]")
+r("ring(1.32, 0.004)","ring(1.25, 0.004)")
+r("radial: 3, nseg: 5 }));\n      }\n      if (!far) chitin","radial: 3, nseg: 4 }));\n      }\n      if (!far) chitin")
+r("ra
+- GOT   ok   near: 12 draws (12), 29830 triangles (30000); in demo.st2, its busiest state, 12 and 29830 / ok   the kind builds and runs, the pose is registered (no errors) /        chitin | upper arm                   3.0 cm at (1.17, 1.43, -3.50)   1.92 m, broad and long
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; S=/tmp/claude-0/s/157414047693/scratchpad/d1-stepmill-rp; sed -i 's/\[1.31, 0.0, 0.21, 0.185\]/[1.31, 0.01, 0.22, 0.215]/; s/ring(1.25, 0.004)/ring(1.2, 0.004)/' web/js/hollow/kind_stepmill.js; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H d1-stepmill light 900 tests/test_hollow_people.py --kind stepmill 2>&1 | grep -v "^ok" | cut -c1-200 | head -40
