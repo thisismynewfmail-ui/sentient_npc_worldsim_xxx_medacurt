@@ -217,7 +217,8 @@ const SOUNDING = {
 // the way it faces), as a KIND v2 entry (CLIENT 3.1): today's fields
 //   at      the device's middle (distance, the light it stands in); low: its lowest part (the F6 cutaway)
 //   parts(q) its static geometry by part and material (q 1 near, 0.45 far), built once and shared by every device of the kind
-//   build   its living parts; frame: animating them (f: {dt, t, full, occ: [entities holding here], cam, tier, tend})
+//   build   its living parts; frame: animating them (f: {dt, t, rt, full, occ: [entities holding here], cam, tier, tend}; rt:
+//           the server's seconds - its panels' and locks' - by which a timing lock's clue turns: panel_math timingGlow(f.rt, t0))
 // and the v2 fields: tier and lod (radii), far (a far part: parts(0.45)), batch (its static `base` drawn by its deck's
 // batch), beacons [[x, y, z, size, colour, src]], seats [[x, y, z, yaw]] and pose (the hold.k of each slot), standin
 // (its stand-ins' modes), pick boxes, sound, demo / view / detail / cam (the shown states and the cameras of the gallery
@@ -2622,6 +2623,11 @@ export class DeviceVisuals {
     this._valI = 0;                    // the next device _validate looks at
     this._sndT = 0;
     this._errs = new Map();
+    this._stood = new Map();           // kind -> whether a model of it stands (true) or failed to be built (false)
+    this._sockStand = false;           // something stands on the sockets that is no device (a tank)
+    this._bared = new Set();           // the block ids the world was told not to draw
+    this._bareT = -1;                  // seconds till the world is told what changed (< 0: nothing did)
+    this.sockChunks = new Set();       // the chunks ('cx,cz') that hold sockets
     this.disposed = false;
     this._occ = new Map();             // anchor key -> the people held there (this frame: a list stamped with the frame)
     this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
@@ -2640,7 +2646,7 @@ export class DeviceVisuals {
     this._h = { d: new THREE.Vector3(), m: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() };
     this._hk = { d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Vector3() };
     this._col = new THREE.Color();
-    this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
+    this._f = { dt0: 0, dt: 0, t: 0, rt: 0.5, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
     this._halo = { c: null, r: 0, up: null };
     this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
@@ -2676,19 +2682,47 @@ export class DeviceVisuals {
     this._compile();
   }
 
-  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet
+  // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet, the sockets
   _ids() {
     const reg = (this.game.reg && this.game.reg.blocks) || [];
     this.kindOf = new Map();
     this.cls = new Uint8Array(Math.max(1, reg.length));
-    this.beltId = this.gulletId = -1;
+    this.beltId = this.gulletId = this.socketId = -1;
     reg.forEach((b, i) => {
       if (!b || typeof b.name !== 'string') return;
       if (b.name.startsWith('hdev_') && has(KIND, b.name.slice(5))) { this.kindOf.set(i, b.name.slice(5)); this.cls[i] = 1; }
       else if (b.name === 'hollow_belt') { this.beltId = i; this.cls[i] = 2; }
       else if (b.name === 'hollow_gullet') { this.gulletId = i; this.cls[i] = 3; }
+      else if (b.name === 'hollow_socket') { this.socketId = i; this.cls[i] = 4; }
     });
   }
+
+  // ---- the factory's own blocks under the models (the registry's `bare`: a factory kind's anchor, the sockets of its further
+  // places, consoles and steps, and of a tank's bay). The model is the whole machine there, so the chunk mesher leaves them out
+  // (world.js setBare) - once a model of the kind stands: until its first is built the blocks are drawn, and again when a build
+  // fails; a placeholder never hides its block. A machine is never invisible. (The blocks stay what they are: in the way, to be
+  // picked, outlined and broken.) What changes is told to the world a moment later, all at once
+  _stands(kind, ok) {
+    const K = KIND[kind];
+    if (!K || K.stub || this._stood.get(kind) === ok) return;
+    this._stood.set(kind, ok);
+    if (this._bareT < 0) this._bareT = 0.25;
+  }
+  socketsStand() { if (!this._sockStand) { this._sockStand = true; if (this._bareT < 0) this._bareT = 0.25; } }
+  _bareBlocks(none = false) {
+    this._bareT = -1;
+    const w = this.game.world, reg = (this.game.reg && this.game.reg.blocks) || [], ids = new Set(), keys = new Set();
+    if (!w || typeof w.setBare !== 'function') return;
+    let sock = this._sockStand;
+    if (!none) this.kindOf.forEach((kind, id) => { if (reg[id] && reg[id].bare && this._stood.get(kind)) { ids.add(id); sock = true; } });
+    if (!none && sock && this.socketId > 0 && reg[this.socketId].bare) ids.add(this.socketId);
+    if (ids.size === this._bared.size) { let same = true; for (const id of ids) if (!this._bared.has(id)) same = false; if (same) return; }
+    for (const dev of this._list) { const id = this._anchorId(dev.kind); if (ids.has(id) !== this._bared.has(id)) keys.add(dev.ck); }
+    if (ids.has(this.socketId) !== this._bared.has(this.socketId)) for (const k of this.sockChunks) keys.add(k);
+    this._bared = ids;
+    w.setBare(ids, keys);
+  }
+  _anchorId(kind) { for (const [id, k] of this.kindOf) if (k === kind) return id; return -1; }
 
   // ---------------------------------------------------------------------------------------------- shared assets
   _makeShared() {
@@ -2826,7 +2860,7 @@ export class DeviceVisuals {
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
       lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
-      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
+      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
       kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
       acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
@@ -2952,6 +2986,16 @@ export class DeviceVisuals {
     }
   }
 
+  // light sent out through its deck's conduits from a place of the machine (q: a point of its own frame): what it sends into
+  // its deck, seen (conduits.js wave: speed in m/s, k its strength). A kind calls it once, when that comes to the wall; false
+  // where there is no network to carry it
+  wave(dev, q, speed, k) {
+    const C = this.hub && this.hub.conduits;
+    if (!C || typeof C.wave !== 'function' || !Array.isArray(q)) return false;
+    const w = this._toWorld(dev, new THREE.Vector3(+q[0], +q[1], +q[2]));
+    return C.wave(null, w.x, w.y, w.z, speed, k);
+  }
+
   // the browser's copy of the tile, as a payload would carry it
   _tileOf(dev) {
     const t = { type: 'hdev', kind: dev.kind, dev: dev.id, v: dev.v, f: dev.f, occ: dev.occ.slice(), pw: dev.pw, st: Object.assign({}, dev.st), cfg: Object.assign({}, dev.cfg) };
@@ -2996,6 +3040,7 @@ export class DeviceVisuals {
           if (!dev.fSet) this._place(dev);
         } else if (cl === 2) belts.push([x, y, z, c.meta[i] & 3]);
         else if (cl === 3) { const key = x + ',' + y + ',' + z; if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
+        else if (cl === 4) this.sockChunks.add(c.cx + ',' + c.cz);
       }
       this._setBelts(c.cx, c.cz, belts);
     } catch (err) { this._fail('chunk', err); }
@@ -3007,6 +3052,7 @@ export class DeviceVisuals {
     try {
       const cl = this.cls[id] || 0, co = this.cls[old] || 0, key = x + ',' + y + ',' + z;
       if (cl === 2 || co === 2) this._beltsDirty(x >> 4, z >> 4);
+      if (cl === 4) this.sockChunks.add((x >> 4) + ',' + (z >> 4));
       if (cl === 3) { if (!this.gullets.has(key)) this.gullets.set(key, { key, pos: [x, y, z], vis: null, far: 0, open: 0, hold: 0, item: null, fall: null }); }
       else if (this.gullets.has(key)) this._removeGullet(key);
       if (cl === 1) {
@@ -3211,7 +3257,7 @@ export class DeviceVisuals {
     const cam = camera || (g.admin && g.admin.camOn ? g.admin.camera : g.camera);
     if (!cam) return;
     const f = this._f;
-    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
+    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.rt = this._serverT(); f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
     this._frameRate(f);
     this._shared(cam);
     try { this._signals(f); } catch (err) { this._fail('signals', err); }
@@ -3226,6 +3272,7 @@ export class DeviceVisuals {
     for (let i = 0; i < L.length; i++) { try { this._scan(L[i], f, cam); } catch (err) { this._fail('device ' + L[i].kind, err); } }
     // 2. builds within the budget, nearest first (and one kind merged ahead of need on a fast frame)
     try { this._builds(f); } catch (err) { this._fail('build', err); }
+    if (this._bareT >= 0 && (this._bareT -= f.dt0) < 0) { try { this._bareBlocks(); } catch (err) { this._fail('bare blocks', err); } }
     // 3. each built device
     for (let i = 0; i < L.length; i++) {
       const dev = L[i];
@@ -3242,6 +3289,13 @@ export class DeviceVisuals {
     try { this._lamps(f, cam); } catch (err) { this._fail('lamps', err); }
     try { this._sounds(f, cam); } catch (err) { this._fail('sound', err); }
     try { const w = g.ui && g.ui.find && g.ui.find(PANEL_KIND); if (w && w.obj && w.obj.tick) w.obj.tick(dt); } catch (err) { this._fail('panel', err); }
+  }
+
+  // the server's own seconds (its ticks: the clock of its panels, its locks and the snapshots) at this moment, as the
+  // snapshots' arrivals tell (entities.js serverNow); this browser's before the first
+  _serverT() {
+    const E = this.game.entities, t = E && typeof E.serverNow === 'function' ? E.serverNow(performance.now() / 1000) : this.time;
+    return Number.isFinite(t) ? t : this.time;
   }
 
   // the fallback LOD step (audit 3.4): while frames take over 22 ms (smoothed) the hero kinds' near and far radii shrink,
@@ -3473,7 +3527,8 @@ export class DeviceVisuals {
       if (!this._blockOk(dev)) continue;
       const cold = !this._kgeo[dev.kv];
       if (cold && n > 0) continue;                                         // (next frame: a merge counts double)
-      this._buildVis(dev);
+      try { this._buildVis(dev); } catch (err) { this._stands(dev.kind, false); throw err; }
+      this._stands(dev.kind, true);
       made++;
       n += cold ? 2 : 1;
       if (cold) this._coldBuilt = true;
@@ -3505,7 +3560,7 @@ export class DeviceVisuals {
     let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
     dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const u = dev.u;
-    d = 0.4 * dev.glowK - u.uGlowI;
+    d = (dev.gOff ? 0.1 : 0.4) * dev.glowK - u.uGlowI;
     u.uGlowI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const ll = u.uLL;
     ll.x = dev.light[0]; ll.y = dev.light[1]; ll.z = pw;
@@ -3573,7 +3628,7 @@ export class DeviceVisuals {
     }
     dev.va.visible = full;
     this._power(dev);
-    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff ? 0.2 : 0.8) * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
     if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
@@ -3617,11 +3672,14 @@ export class DeviceVisuals {
     for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
   }
 
-  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent)
+  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent);
+  // stopped (a factory kind's st.on: its seams sink to a quarter, as its kind's own lights do; a v1 kind's `on` is that
+  // someone works at it)
   _stGen(dev) {
     const st = dev.st || NONE, g = st.gr;
     dev.stS = dev.st;
     dev.gBroken = !!st.broken; dev.gDorm = !!st.dorm; dev.gFault = !!st.fault;
+    dev.gOff = (st.on === false || st.on === 0) && !V1_KINDS.includes(dev.kind);
     dev.gGr = typeof g === 'number' ? (g > 1 ? 1 : g > 0 ? g : 0) : -1;
   }
 
@@ -4258,6 +4316,7 @@ export class DeviceVisuals {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    try { this._bareBlocks(true); } catch (e) { /* the world gone with it */ }
     try { if (this._offChunk) this._offChunk(); } catch (e) { /* gone */ }
     const w = this.game.world;
     if (w && w.listeners) { const i = w.listeners.indexOf(this._onBlock); if (i >= 0) w.listeners.splice(i, 1); }

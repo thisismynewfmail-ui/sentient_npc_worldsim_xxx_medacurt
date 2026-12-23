@@ -195,7 +195,10 @@ class SpyMind:
         if self.quiet:
             rt["ev"] = []
             return None
-        return CM.tick(H, n, hive, dev, k, ah, rt, dtc, now, evs)
+        got = CM.tick(H, n, hive, dev, k, ah, rt, dtc, now, evs)
+        f = rt.get("force")
+        self.bed.minds.append((round(now, 2), n.id, rt.get("cm"), rt.get("mode"), bool(f and f[0] == rt.get("cm")), bool(n.body.unconscious)))
+        return got
 
     def __getattr__(self, name):
         if name.startswith("__"):
@@ -468,7 +471,7 @@ class Her:
                 if n is not None:
                     n.tags[key] = float(v)
             elif key in _MED or key in KS.MED_DEFAULTS:
-                self.med[key] = v
+                self.med[key] = copy.deepcopy(v)
             elif key in LM.EMOTIONS or (key.startswith("feel_") and key[5:] in LM.EMOTIONS):
                 if n is not None:
                     n.mind.emotions[key[5:] if key.startswith("feel_") else key] = float(v)
@@ -755,6 +758,7 @@ BAND_MID = {"full": 1.0, "dim": 0.45, "shed": 0.22, "release": 0.1, "failed": 0.
 
 class Bed:
     """A stand-in factory hive with one device of the kind in it (ctx.bed)."""
+    BY = "a1"                               # by whose hand its women are put in
 
     def __init__(self, ctx, kind=None, var=None, others=(), mind=True, near=True, nominal=True, size="small",
                  doctrine="labor", gen=2, slots=None):
@@ -764,7 +768,8 @@ class Bed:
         self.flags = frozenset(will_flags(self.kind))
         self.gen = gen
         self.halted = False
-        self.events = []
+        self.events = []                    # (clock, nid, word): every word that was sent to one of them
+        self.minds = []                     # (clock, nid, her mode, its hold.m, an event forced it, she was unconscious): every tick of a mind
         self.pins = {}                      # nid -> {field: value} held at every tick of the device
         self.holds = {}                     # what the bed holds of the ledger: "line:sap" / "bank:1" / "stock:haem" -> value
         self.women = {}
@@ -942,8 +947,9 @@ class Bed:
         n.mind.remember(self.now - 40 * DAY, "landmark", "the old mill below the weir", None, [TOWN["x"] + 80.0, 63.0, TOWN["z"] + 30.0],
                         0.4, 0.5, tags=["site"], place="mill")
 
-    def try_put(self, who="rested", slot=None, dev=None, out=False, by="a1", how="keeper", end_t=None, **over):
+    def try_put(self, who="rested", slot=None, dev=None, out=False, by=None, how="keeper", end_t=None, **over):
         """put(), giving the refusal's word (None: she is in; .last is she)."""
+        by = by or self.BY
         her = who if isinstance(who, Her) else self.woman(who, **over)
         if isinstance(who, Her) and over:
             her.set(**over)
@@ -951,12 +957,24 @@ class Bed:
         dev = dev or self.dev
         if out:
             self._to_record(her)
-            return self.D.put_record(her.nid, dev["id"], slot, by=by, how=how, end_t=end_t)
-        if her.n is None:
-            self.come(her)
-        return self.D.put(her.n, dev["id"], slot, by=by, how=how, end_t=end_t)
+            why = self.D.put_record(her.nid, dev["id"], slot, by=by, how=how, end_t=end_t)
+        else:
+            if her.n is None:
+                self.come(her)
+            why = self.D.put(her.n, dev["id"], slot, by=by, how=how, end_t=end_t)
+        if why is None:
+            self._on_file(her)
+        return why
 
-    def put(self, who="rested", slot=None, dev=None, out=False, by="a1", how="keeper", end_t=None, **over):
+    def _on_file(self, her):
+        """What a hive knows of a woman it has graded (hive["ledger"], economy_minds.md 1.3): the population's middle, read now."""
+        led = self.hive.get("ledger")
+        if isinstance(led, dict) and her.nid not in led:
+            med = her.med
+            led[her.nid] = dict({k: float(med.get(k, KS.MED_DEFAULTS.get(k)) or 0.0) for k in ("hb", "plt", "plasma", "titre", "tone", "hush")},
+                                bt="O", marrow=1.0, hyg=0.8, g=dict({k: 0.5 for k in KS.GRADES}, c=1.0), t=round(self.now, 1), sus=False)
+
+    def put(self, who="rested", slot=None, dev=None, out=False, by=None, how="keeper", end_t=None, **over):
         """A woman into the device by the framework's own door: Devices.put (out: put_record).  Returns Her."""
         with self._registry():
             why = self.try_put(who, slot, dev, out, by, how, end_t, **over)
@@ -965,11 +983,15 @@ class Bed:
         return self.last
 
     def fill(self, who="rested", n=None, out=False, **over):
-        """Every free place of the device (or n of them): a list of women ([] for a machine that holds nobody)."""
-        if not self.k.holds:
-            return []
-        free = sum(1 for o in self.dev["occ"] if not o)
-        return [self.put(who, out=out, **over) for _ in range(free if n is None else min(n, free))]
+        """Every free place of the device her kind has for her (or n of them): a list of women ([] for a machine that holds nobody).
+        A place it keeps for somebody else (Kind.slot_ok: the healer's stool is not for the hurt) stays free."""
+        hers = []
+        while self.k.holds and (n is None or len(hers) < n):
+            free = [i for i, o in enumerate(self.dev["occ"]) if not o]
+            if not free or hers and not any(D.slot_ok(self.hive, self.dev, i, hers[0].sm) for i in free):
+                break
+            hers.append(self.put(who, out=out, **over))
+        return hers
 
     def _to_record(self, her):
         n = her.n
@@ -1015,8 +1037,8 @@ class Bed:
                 to = next((d for d in hive["devices"].values() if d is not dev and D.KINDS[d["kind"]].holds and
                            self.D.free_slot(d) is not None), None)
                 to = to or self.device("berth" if self.kind != "berth" else "cradle")
-                (self.D.transfer(n, to["id"], None, "a1") if n is not None
-                 else self.D.put_record(her.nid, to["id"], None, by="a1"))
+                (self.D.transfer(n, to["id"], None, self.BY) if n is not None
+                 else self.D.put_record(her.nid, to["id"], None, by=self.BY))
             elif way == "dark":
                 self.D.power_fail(hive, [dev])
             elif way == "broken":
@@ -1069,9 +1091,12 @@ class Bed:
         now = s.clock.t
         for n in self._held_here():
             pin = self.pins.get(n.id)
-            if pin:
-                self.women[n.id].set(**pin)
-            self.D._update_held(n, real, now)
+            if not pin:
+                self.D._update_held(n, real, now)
+                continue
+            self.women[n.id].set(**pin)
+            with _Pinned(self.women[n.id], pin):
+                self.D._update_held(n, real, now)
 
     def _beat(self, dtc, mode):
         H, hive = self.H, self.hive
@@ -1156,6 +1181,7 @@ class Bed:
         for k, v in NOMINAL.items():
             if k not in made:
                 self.line(k, v)
+        self.holds["perfusion"] = 0.5           # (the middle of its factor, x 1.0 - as in a hive with no Orrery; free("perfusion") lets the bank tell)
         for d in (1, 2, 3):
             self.bank(1.0, deck=d)
         eats = {}
@@ -1194,7 +1220,7 @@ class Bed:
             self.hive["power"] = round(sum(eco["power"]["bank"]) / 3.0, 4)      # (as power_settle leaves it for v1's readers)
 
     def free(self, *names):
-        """These are no longer held: lines, "bank", stocks."""
+        """These are no longer held: lines, "bank", stocks, "perfusion"."""
         for key in list(self.holds):
             what, _, name = key.partition(":")
             if name.partition("@")[0] in names or what in names:
@@ -1264,7 +1290,7 @@ class Bed:
         eco, t = self.eco, self.tally
         out = float(ECO.stock_of(self.hive, res)) + t.get(("used", res), 0.0) + t.get(("spill", res), 0.0) + t.get(("lost", res), 0.0)
         out += t.get(("debt", res), 0.0) - float((eco.get("debt") or {}).get(res, 0.0) or 0.0)
-        out += float(LG.pipeline(self.hive).get(res, 0.0) or 0.0)
+        out += float(LG.pipeline(self.hive).get(res, 0.0) or 0.0) + self.racked(res)
         for it in self.items:
             pr = LG.product(it)
             if pr is not None and pr[0] == res:
@@ -1275,8 +1301,15 @@ class Bed:
         """What the hive has gained of a stock since the bed was made, wherever it is now (for a stock that is held: what
         the ledger counted, and the trays)."""
         if "stock:" + res in self.holds:
-            return self.made(res) + self.tally.get(("lost", res), 0.0) + float(LG.pipeline(self.hive).get(res, 0.0) or 0.0)
+            return self.made(res) + self.tally.get(("lost", res), 0.0) + float(LG.pipeline(self.hive).get(res, 0.0) or 0.0) + self.racked(res)
         return self.goods(res) - self._goods0.get(res, 0.0)
+
+    def racked(self, res):
+        """Flasks of a fluid that stand in the machines' own racks: the goods post carries none of them (logistics.pipeline leaves
+        them out), a Wright cuts them."""
+        if res not in getattr(LG, "FLUIDS", ()):
+            return 0.0
+        return sum(float((d.get("tray") or {}).get(res, 0.0) or 0.0) for d in self.hive["devices"].values())
 
     def carry(self, gh=1.0):
         """The goods post for gh game hours (Logistics.beat): trays to the gullets, capsules, crates home."""
@@ -1291,14 +1324,18 @@ class Bed:
         return ECO.rate(self.hive, self.dev)
 
     # -- the panel
+    def window(self, dev=None, slot=None, tab=None):
+        """A panel opened (panel() keeps it in the bed's own list, its changes sent as the bed runs)."""
+        return Panel(self, dev, slot, tab)
+
     def panel(self, slot=None, tab=None, dev=None):
-        p = Panel(self, dev, slot, tab)
+        p = self.window(dev, slot, tab)
         self.panels.append(p)
         return p
 
     def act(self, verb, slot=None, arg=None, dev=None):
         """The player's hand on a verb of the panel (the panel opened for it and closed after)."""
-        p = Panel(self, dev, slot)
+        p = self.window(dev, slot)
         try:
             with self._registry():
                 return p.act(verb, slot, arg)
@@ -1307,7 +1344,7 @@ class Bed:
 
     def offers(self, slot=None, dev=None):
         """{(verb, place): ArgOffer} over every tab of the panel, focused on a place."""
-        p = Panel(self, dev, slot)
+        p = self.window(dev, slot)
         out = {}
         for tab in p.tabs:
             p.focus(slot, tab)
@@ -1328,7 +1365,7 @@ class Bed:
             [sq for sq in C.seqs.values() if sq.cls == "release" and sq.on == "slot"]
         steps = [st.v for sq in seqs for st in sq.steps if st.v and not st.auto]
         first = ["free"] if seq is None else []
-        p = Panel(self, dev, slot)
+        p = self.window(dev, slot)
         out, waited = [], 0.0
         try:
             for _ in range(80):
@@ -1370,7 +1407,7 @@ class Bed:
     # -- effects and chores
     def effect(self, key, arg=None, by="p"):
         """A sabotage or loot effect without the panel: an effect key (integration 3.9) or one of the kind's own verbs."""
-        key = (KS.field(self.kind, "effects", 2) or {}).get(key, key)
+        key = dict(KS.field(self.kind, "effects", 2) or {}, **(getattr(self.k, "effects", None) or {})).get(key, key)
         with self._registry():
             if key.startswith("take:"):
                 return ECO.take_loot(self.H, self.hive, self.dev, key, by, now=self.now)
@@ -1519,28 +1556,64 @@ def together(beds, secs, scale=1.0, step=None, every=None, hive="work", seed=0, 
             b.H.s.clock.scale = w
 
 
+class _Pinned:
+    """While her device is worked its kind finds a pinned woman as she is pinned: the body's own step, just before, has reckoned
+    her pulse, her blood pressure and the like anew."""
+
+    def __init__(self, her, pin):
+        self.her, self.pin = her, pin
+        dev = her.dev
+        self.k = D.KINDS.get(dev["kind"]) if dev is not None else None
+        self.was = {}
+
+    def _first(self, fn):
+        def hook(H, hive, dev, slot, n, *a, **kw):
+            if getattr(n, "id", None) == self.her.nid and n.d.get("ahold"):
+                self.her.set(**self.pin)
+            return fn(H, hive, dev, slot, n, *a, **kw)
+        return hook
+
+    def __enter__(self):
+        for name in ("tick", "ease") if self.k is not None else ():
+            if name in self.k.__dict__:
+                self.was[name] = self.k.__dict__[name]
+            setattr(self.k, name, self._first(getattr(self.k, name)))
+        return self
+
+    def __exit__(self, *a):
+        for name in ("tick", "ease") if self.k is not None else ():
+            self.k.__dict__.pop(name, None)
+        if self.k is not None:
+            self.k.__dict__.update(self.was)
+        return False
+
+
 class _HeldLines:
     """While a bed's ledger is settled, the lines it holds are held where the multipliers read them too (the settle moves
-    heat, calm, rhythm and nerve toward what the hive makes before it reads them)."""
+    heat, calm, rhythm and nerve toward what the hive makes before it reads them), and so is the perfusion."""
     LINES = ("heat", "calm", "rhythm", "nerve")
 
     def __init__(self, bed):
         self.bed = bed
-        self.raw = getattr(ECO, "_mult_raw", None)
+        self.raw, self.perf = getattr(ECO, "_mult_raw", None), getattr(ECO, "_perfusion", None)
 
     def __enter__(self):
-        bed, raw = self.bed, self.raw
+        bed, raw, perf = self.bed, self.raw, self.perf
         if raw is not None:
             def held(hive, *a, **kw):
                 if hive is bed.hive:
                     bed._hold_ledger(self.LINES)
                 return raw(hive, *a, **kw)
             ECO._mult_raw = held
+        if perf is not None and "perfusion" in bed.holds:
+            ECO._perfusion = lambda hive, *a, **kw: bed.holds["perfusion"] if hive is bed.hive else perf(hive, *a, **kw)
         return self
 
     def __exit__(self, *a):
         if self.raw is not None:
             ECO._mult_raw = self.raw
+        if self.perf is not None:
+            ECO._perfusion = self.perf
         return False
 
 
@@ -1653,8 +1726,11 @@ def _meet(bed, path, x, slot):
         elif rest is not None:
             if (name, rest, bool(x)) in (("st", "on", False), ("proc", "stopped", True)):
                 bed.effect("stop")                  # (every mark the engine's own stop leaves, not this one alone)
+            C = P.compiled(dev["kind"]) if name == "p" else None
             d = dev.setdefault(name, {})
-            if isinstance(d, dict):
+            if C is not None and rest in C.dials and C.dials[rest].on == "slot":
+                d[rest] = [x] * int(dev["slots"])   # (a dial of every place)
+            elif isinstance(d, dict):
                 d[rest] = x
         else:
             dev[name] = x
@@ -1691,6 +1767,9 @@ def _meet(bed, path, x, slot):
     nid = dev["occ"][slot] if slot is not None else occ[0] if occ else None
     her = bed.women.get(nid) if nid else (bed.put("rested") if bed.k.holds else None)
     if her is None:
+        return
+    if root == "world":
+        bed.come(her) if x else bed.leave(her)
         return
     med = her.med
     if root == "held_h":
