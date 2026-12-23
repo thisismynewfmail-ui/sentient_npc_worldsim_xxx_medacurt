@@ -1,18 +1,10 @@
 # halls-c: what it was told later, oldest first
 
-## 2026-12-23T09:20Z
-
-<system-reminder>
-Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
-</system-reminder>
-
 ## 2026-12-23T09:27Z
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -142,9 +134,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -270,9 +260,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -398,9 +386,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -537,9 +523,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -688,9 +672,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, ToolSearch, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -840,10 +822,155 @@ The messages after this summary are the most recent messages from before compact
 The coordinator sent a message while you were working:
 The stop at 12:25 is over: please go on exactly where you were (the wards had their ribcage, the landing's edge was seen from several sides, and you were moving the fixture's rails into the test hive to look at the ring: wheels, gap, hatches). The base is factory-next 90af7d5a now. The team's shared notes stay F/runs/halls/shared.md; T, A and B go on at this moment too. The owner has seen pictures and finds them right, and asks above all for a FACTORY: masses of goods moving on racks on upper rails, many ways of transport, extreme complexity. Commit early (signed), and note in F/runs/halls/c/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at.
 
-Address this before completing your current task.
+## 2026-12-23T12:59Z
 
-## 2026-12-23T12:56Z
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
-</system-reminder>
+
+Summary:
+## 1. Primary Request and Intent
+
+I am a **subagent: ART EXPLORER C ("the great spaces")** of work package **WP-33 `halls`** (architecture and light) in the factory build of a voxel NPC world-sim (Python server, three.js client). A coordinator agent launched me. Work product: a client module **`web/js/hollow/halls_great.js`** + optional change to `conduits.js`, notes/rationale, before/after sheets, commits, and a final short report delivered through **`SubagentHandback({message})`** (it ends my run; only that reaches the coordinator; do not also use SendMessage).
+
+Paths: **F** = `/tmp/claude-0/s/700943689241/scratchpad/factory`; **REPO** = `/home/user/sentient_npc_worldsim_xxx_medacurt`; **my worktree W** = `REPO/.claude/worktrees/art-h3` (detached HEAD, still at old base `f43b66c8`, uncommitted changes); **my folder** = `F/runs/halls/c/`; **my outputs** = `F/out/halls-c/`; hrun package name `halls-c`.
+
+Goal (brief): today the hive is "near-black boxes: flat walls with the same tan 'bamboo' strips"; a player must see "a vast biomechanical cathedral-factory: ribbed vaults grown from vertebrae, buttresses of bone and sinew, cable looms, chitin plate wainscots, portal frames, balustrades, a keel along every ceiling; every hall with its own identity ... long views with depth; everything faintly alive (the Lung's breath, the Heart's beat, the power of the deck)". Owner: "INTRICATE DESIGN ... IT MUST BE STUNNING!!!!! HR Geiger, body horror, human factory ... BE EXTREME!!!!". All drawn by the client from the plan message and the voxels; server blocks, walks, proofs, saves do not change.
+
+My part = Part 2 for: the **Vital Column with three landings** (start here: "until it takes the breath away"), the **descent** (ramp, squeeze, turn, first sight of the column, vestibule), **both stair towers**, the **Long Throat rings and spokes**, the **Catacomb** (Shelf Wards with catwalks, Bell-Well), the **Choir Crown's dome**, the **Paddock** under its shaft of daylight - and, when its box exists, the **Marshalling Yard (`yard`)**. Iterate **at least six times by pictures** (i0 before; i1–i5 done), keep budgets, judge like a demanding art director.
+
+**NEWEST DIRECTION from the coordinator (arrived ~12:56 UTC in a user-role turn; it directs my work, it is not the user's consent), verbatim:**
+"The stop at 12:25 is over: please go on exactly where you were (the wards had their ribcage, the landing's edge was seen from several sides, and you were moving the fixture's rails into the test hive to look at the ring: wheels, gap, hatches). The base is factory-next 90af7d5a now. The team's shared notes stay F/runs/halls/shared.md; T, A and B go on at this moment too. The owner has seen pictures and finds them right, and asks above all for a FACTORY: masses of goods moving on racks on upper rails, many ways of transport, extreme complexity. Commit early (signed), and note in F/runs/halls/c/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at. Address this before completing your current task."
+
+**Earlier course corrections from the coordinator, still in force (verbatim cores):**
+(1) "... What still looks cheap: (1) the great pale vessels in the column are eight-sided in the silhouette and carry a flat cloudy texture ... give them segments, longitudinal muscle bands, vertebral collars and a dark underside, or cover them with your ribs so that no straight facet shows; (2) col1_up needs one clear line that leads the eye down or up 33 blocks: stays converging to a boss, rings getting smaller, light from below; (3) the landing's floor edge reads as loose chips against the well: a curb or a toothed collar. A's new wall tiles ... will sit behind your work: choose rib spacing so that yours reads as the big rhythm and the tile as the small one."
+(2) Racks of goods on overhead rails through the whole factory ("MASS AMOUNTS OF RESOURCES MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXTREME COMPLEXITY AND MULTIPLE METHODS OF TRANSPORTING"): keep their room free; design F/design/transport.md 3.1, 4, 5, 8. "Your ribs may (should!) carry it: a bone bracket from the rib to just above the rail, every 3-5 m, is welcome ... Imagine the throat with two streams of loaded racks passing in both directions: the ribs' rhythm and the light should be made for that." The hoist does not run in the column. In the great halls one loop per hall about 1-1.8 m from the walls, 3.4-6.5 m over the floor. "A NEW GREAT SPACE comes: the Marshalling Yard, `yard` (section 5: about x 57-81, z 62-80 in the south-east rock, two decks high, feet -36 to -18, gallery at -25, two bridges, racks on four levels). It is the most industrial room of the hive, and yours to dress when the plan has it ... build it when F/runs/ways1/ has its box."
+(3) "Correction for the Long Throat ...: the two rails run at r 28.55 and r 27.45 round (30, 30), at feet + 5.5 ... Free of everything solid: 0.50 m to each side of each rail, from 2.15 m under it to 0.45 m over it. It is one long loop a deck with a toothed return wheel of bone (r 0.55) at each end of a gap ... your vault may give those two wheels a claw to hang from. ... the ribs' inner line there has to stay over feet + 5.95 between r 26.95 and 29.05, or come down outside it."
+
+## 2. Key Technical Concepts
+
+- three.js/WebGL2, GLSL3; all architecture uses bmat.js's shared programs; ≤ 32 programs for the hollow (31 used), so **no new program form**.
+- B's core (halls_core.js, live and changing): every lit matter of the same places is folded into ONE draw per hall (`join()`), plus glow and `haze`; `vein:<deck>` threads their own draw. `B.module(key, places, fn*, {hold,whole,or,force})`, kits (`B.kit/put`, geometry from `sketch(fn)`) keep vertices once; small ones merged while stored vertices ≤ `vmax`. `B.put` parts need `col`; kit parts in colour looked paler than modules (I moved the throat's parts to modules for their own shade). `B.tie(fn)`; pieces with `split` are mended. Dresses flagged `.free .feet .own .vmax .way .glow`. `.way` dresses of a deck merge into one set (named after the first room: medium `atelier_door` = deck 1's ways, `atelier_hands_door` = deck 2's, `arbour_alcove1` = deck 3's). Options of `loft/skin/add`: `cap, open, closed, flip, hard, gi, col, ao, split, t`. `h.ways` = `[{m, r:[side,under,over], at:[[p,q],...]}]` local metres; `h.lift`; mask reasons `WHY`: HEAD 1, DEVICE 2, DOOR 3, RUN 4, PLAQUE 5, TANK 6, BUD 7, VEIN 8, RAIL 9, ROCK 10, STAND 11, LOOK 12, WAY 13. HEAD = 3 rows over every walked floor; a 0.30 m skin is free only beside a SOLID block in the same row. Glows may cross headroom, doors, ways. B's ROOMS wins over GREAT; `yard` is taken as soon as `GREAT.yard` exists; unknown rooms get a plain dress.
+- **decks.js `cleanPlan` drops the plan's `ways` today** (ways3 must mend): so B's mask only knows the two ring rails all the way round (r 28.55/27.45, feet+5.5) unless `P.ways` is put back on the cleaned plan (in my peek: set `hub.decks.list[0].ways` after `onMsg` - NOT done yet, so hatches/wheels were not in the mask in my fixture preview).
+- Light baked per vertex: lamps `B.lamp(p, r, k)`, `B.amb`, section AO; shader light = pow(iA.y,1.5) × hall colour × hemisphere. A's mood (hall colour, strength, air, power) applied by position in shaders. A (12:08): overhead light at 3.5-6.5 m now 0.12-0.25; asks B to add `mUp = 0.3` so ribs sink back.
+- Everything in the hive's LOCAL frame (layout.md coordinates). Game camera: fov 90 vertical, eye 1.62 m, no antialias.
+- Signing: repo has `commit.gpgsign=true`, `gpg.format=ssh`, user.name Claude: a plain `git commit` signs; check `git cat-file -p HEAD | grep -c '^gpgsig'` = 1 (amend if 0).
+- hrun lanes: slots taken by random polling; earlier ~100 runs waited for `light` (i5 waited 44 min); load was 49 at 12:07, 22 at 12:56.
+- z6 brings **fifteen proved variants of the lower halls** (other sectors, quarter turns, other forms): nothing of mine may stand on a coordinate that is not read from plan/voxels (AXIS (30,30) in the local frame stays).
+
+## 3. Files and Code Sections
+
+### Binding rules (verbatim, must keep applying)
+**Constraints (brief):**
+- "**Content boundaries** (decisions.md; they override this brief): Giger's register pulls toward sexual imagery; this game never goes there. No phallic, yonic, genital or breast forms: doorways are straight-sided portals with a lintel or a pointed arch of vertebrae - never almond-shaped, lipped, folded or puckered; columns are vertebral or fluted with flat capitals; no sphincters, orifices or throats that swallow. No womb, egg, sac or pod forms. No human bodies, faces, skulls or hands in the walls or machinery. No gore, nothing wet dripping on people. The strip of words the tests refuse applies to names, comments and strings (tests/test_hollow_words.py)."
+- "Nothing drawn may hide or cross a device, a console, a doorway, a sign or plaque, a person's place, the capsule line, or the player's eye while walking. Decoration is never picked or aimed at."
+- "**Budgets**: at the high quality level at most 40 draws and 200 k triangles for all architecture in view of the busiest camera, 120 k vertices a deck in memory, build slices of at most 3 ms a frame, at most 0.2 ms of script a frame, no allocation a frame; the low quality level a third of that, still handsome; programs measured <= 32. The mood adds at most 8 hall boxes to the world shader, inside one branch."
+- "Fail soft: a missing or junk plan, a chunk not loaded yet, a block dug out: no error, nothing floating in the air (a bay whose wall is gone loses its dressing)."
+- "Everything eased; flashes never; power loss dims over a second or more." / "WebGL2 and SwiftShader compile everything; no external assets."
+- Files of the package: "web/js/hollow/conduits.js (only to share its built runs with halls.js if needed: wp25 is being verified, keep to a one-line export). Nothing server-side: if the plan message truly lacks something, say so in runs/halls/needs.md with the exact field."
+
+**Rules (explorers.md):**
+- "Python: PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I. Everything that costs more than a few seconds goes through F/plan/bin/hrun <pkg> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args] from the root of your worktree (browser = anything with Chromium: two slots for ~70 agents - render few, well-chosen shots; read every one with the Read tool)."
+- "The machine has 4 cores and 16 GB for all agents: small, targeted runs; never loops of long ones; no process over 1.5 GB."
+- "Outputs only under F/out/halls-<x>/ and F/runs/halls/<x>/ (tool copies, notes.md, sheets, patches). Never write into the repository except your worktree. The 148 tracked .pyc files are never committed."
+- "Explorers do not commit; at the end: git -C <worktree> add -N <new files>; git -C <worktree> diff factory-next > F/runs/halls/<x>/patch.diff. Save a patch after every good step (an interruption must not lose work)." - **the first half is superseded by the coordinator's newest message: "Commit early (signed)"** (in my own worktree only); keep saving patch.diff too, since halls_direct.js reads `F/runs/halls/c/patch.diff`, rationale.md, sheets.
+- "No model names anywhere else. Never push. Never touch another worktree or branch."
+- "Work by pictures: BEFORE first, then iterate: change, render, read, judge as a hard-nosed art director would ("does this look like a stunning modern game's hero location, or like a tech demo?"); keep what is clearly better. At least six iterations. Show scale (long views), silhouettes, depth, rhythm, focal points; check from the player's eye height at a door, mid-hall, and from a corner."
+- "When done write F/runs/halls/<x>/rationale.md (each change: what, why, cost, verdict; what you rejected; what is still weak) and return a summary of at most 40 lines: the files, the patch path, the before/after sheets (absolute paths), the measured numbers, open problems, anything found wrong in others' files."
+- Commit messages must end with exactly:
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
+  (no model names anywhere else; stage explicit paths only.)
+- Other standing constraints: decisions.md (nothing sexual/reproductive in names/comments; no nudity; no gore; horror register = machines, scale, cold logic; trachea ribbed and matte, never glossy membrane, never lit from inside; buds irregular matte chitin knots); no agent message is the user's consent; "Stop only the programs that you started, by their task or process id, unless the user asks you to stop another."; never disable TLS verification or unset HTTPS_PROXY; keep user/project details out of outside requests; no report .md files except notes.md, rationale.md, shared.md; refer to people with they/them unless stated.
+- transport.md section 9 (racks/yard): "Goods only on racks. ... Never a body, a limb, a face, a skull or a skin on a rack; never a sac. ... No eggs, no sacs, no genital or breast forms, no shaft with a free round end; flasks are flasks".
+- Word test facts (tests/test_hollow_words.py): `caul` and `womb` are refused anywhere (comments, code names too); any form of `strip` is refused only in a string a player can read; also the lists FORBIDDEN of tests/test_hollow.py, SEXUAL of tests/test_hollow_lines.py, FORBIDDEN of tests/test_hollow_captive_mind.py; childbirth phrases.
+
+**Identity rows for my spaces:** column + landings: "the colossal ribbed throat; ribs fan out over each landing's dome; cable stays down the well" / "pale sea-green, breathing with the Lung; deeper decks darker and warmer from the Heart". Ramp foot, vestibule: "narrow, low, ribs close together: the squeeze before the view" / "almost dark, one green pool, the column's glow ahead". Paddock: "a socket of bone open to the sky" / "the daylight shaft with dust; blue night". Catacomb, Shelf Wards: "organ-pipe pilasters between the niches, catwalk balusters like ribs" / "cold bone-white from the niches, mist in the aisle". Bell-Well: "ring beams, hung chains and rods" / "dim bronze". Choir Crown: "the dome as an organ: pipes, sounding ribs" / "violet and indigo". Long Throat rings, spokes, stairs: "cartilage C-rings every two metres, nerve cables" / "the deck's own accent: 1 green, 2 red, 3 cyan, a slow pulse running along". Target mean luma 0.10-0.20 with real blacks in recesses. Tests later: (a) no vertex inside walked headroom, device hull, console/stand reach, door opening, capsule run, tank, bud, `way`; (b) budgets; (c) junk plans; (d) ≤ 256 bytes a frame; (e) light rule; (f) all freed when left.
+
+### My files
+- **`W/web/js/hollow/halls_great.js`** (~764 lines, new file, `git add -N` done; re-read before editing). Imports from `./halls_core.js`: `CLS, TAU, WHY, along, clamp, cross, curve, lerp, mat, rail, ringSec, sketch, smooth`. Structure: frames (`spoke, under, due`), sections (`S4,S5,S6,S8,S12,LOBES,RIB`), parts (`clear,on,lenOf,hose,drum,blade,rib,great,lancet,sheet,bead,runs`), column (`octagon, octagonAt, wellCol, WELL, wellLamps, wallR, TIP, landing, well`), ways (`ACC, accentAt, gap, lane, arch, slit, cable, spokes, longThroat, flight, fan, stairs, ramp, foot, corridor, vestibule`), rooms (`reach, PIPE, pipe, shelf, bellWell, choirCrown, paddock, lightShaft`), table `GREAT` + `clasped()` wrapper.
+  **Changed since the last summary (all in patch.diff saved 12:22, 774 lines):**
+  - **longThroat (throat13-16.py)** for the corrected rails: `const RACKS = [0.05, 1.1, 3.3, 5.98];` (metres from the middle line from..to; over the floor from..to) used as `[slot, wide1, under1, high]`; the middle line `R` taken from `h.ways` racks near the ring (`rr`, `(max+min)/2` if > 40 points - make it robust with medians, hatch approaches could pull it); `face(a, g)` finds the block face nearest a bearing standing unbroken from floor to 4 m, so legs stand flat against the blocks (x/z-aligned) instead of radially; places collected in `at = {leg, haunch, saddle, comb}` and drawn as **modules** `leg` (cart, RIB, 3.1 m), `haunch` (web + flange skin, `flip: true`, scaled to the depth there is), `saddle` (cart half from 1.05 m, over high+0.13, to the crown), `comb` (bone blade 3.8 cm half-thick between the streams, `whole: true`) with a glowing foot (`foot = under1-0.02`) + halo; slits at every second leg; chitin cable at foot-0.09 and the `vein:<deck>` thread at foot-0.14 (sag .07); wall cables at R±1.55, y 3.42, r .075; lamps per ring; 56 rings (3.14 m), low 32. throat_d3 20.6 k, throat_d2 19.2 k triangles.
+  - **landing collar (edge17.py)**: slanted (long) sides now have their own beam profile (`sl`, `e = 0.22`: under the floor outside the rail's line, reaching farther into the well because the blocks' corners stand out to o = -0.707), roll in S5, teeth n 2, balustrade ribs start 0.22 farther in. Before, no collar ever stood on the slanted sides (walked cells touch the rail line there: HEAD) - this was the "loose chips" edge. The corner at the trachea (31.5,25.5→34.5,28.5) stays without one (capsules' room, r 1.35).
+  - **shelf catwalk edge (edge17.py + fix)**: fascia swelling between ribs (4 rows a metre), roll of bone on top, one line of cold light at [W+0.17, 0.045] the whole length + soft sheets, lamps every 2 m; module `edge` ribs with feet at [W+0.08, 0.05] (before: 1 cm in the aisle's headroom, so all were refused). Shelf 30.8 k triangles each (was 23.5 k).
+  - Backups: `great_i6a.js` (12:05, before edge17), older great_i3…i5b.js.
+- **`W/web/js/hollow/conduits.js`** (WP-25's file, changed only in my worktree): trachea as ringed cartilage trunk with dark scutes (`backsOf, trunk, trunkCollar, _apart, _trunk`); `_webs()` draws laced sinew strands instead of flat red slabs, **and now their ends sit inside the mains at that height** (`onMain(V, y)`, `vert.push({ run, D, i0, i1, ...})`, end radius 0.55 r; before they ended 25 cm short in the air). Optional separate patch **`F/runs/halls/c/conduits_trunk.diff`** (208 lines, saved 12:22; the coordinator/director decides; wp25 under verification).
+- `F/runs/halls/c/notes.md` (rounds i0-i5, last touched 11:28: must be brought up to date now and after each step); `rationale.md` NOT yet written.
+- Applied patch scripts (do not rerun): col3, ways4, halls4b, col5, slim6, form7, form8, patch_trunk, patch_webs, mod9, lean10, lean11, throat12-16, edge17, peek_mains (.py).
+- Tools in `F/runs/halls/c/`: `mix.sh` (OUT=<web folder>: my web + A's newest `F/out/halls-a/web_s*` + B's live files, falls back to `F/out/halls-c/b_good`; **careful after moving to the new base: A's/B's whole files are based on f43b66c8**); `go.sh <name> '<shots>' [--halls ..] [--size 800x450] [--low] [--hour h] [--frames n] [--racks] [--pick ..]` (env SIZE, LANE, TAIL; true pictures into `F/out/halls-c/<name>/`); `swap.sh <name>`; `judge.sh [medium|small|large] [--do keep,budget,junk,frame,slices] [--samples n] [--low]` (hrun light; `HALLS=all`); **`peek.sh <shots> <halls> [--size WxH] [--racks] [--low]` + new flags: `--mains` (draws the conduits), `--names`, `--pick "x,y;x,y"` (what mesh/where), `--why` / `--log` (what the mask refused), `--nograte`, `--fixture` (ways1's rails moved into T's hive, racks on them), env `TAIL`, `CUT`** (own software preview, 3-10 s CPU; pictures `F/out/halls-c/peek/<shot>.png`); `sheet.py <dir> <out.jpg> <cols> names [cell width]`; `shots.json` (new shots: elbow, elbow2, chips, rim_up, rim_over, wheel2, wheel3, gap3, hatch3). Stand-in racks in look.mjs/peek.mjs corrected to 28.55/27.45, +5.5.
+- **T's sheet tool (TOOL_READY, no Chromium, ~6 s to the first picture, 2 s each more)**: `F/plan/bin/hrun halls-c light 600 node REPO/.claude/worktrees/fp-halls/tools/hollow_halls_gallery.mjs --native F/runs/halls/t/gl --halls <ids|stair_*|deck2|column|all> --size medium --seed 1234 --out F/out/halls-c/<name> --cache F/out/halls-t/cache [--views tour|corner] [--compare <dir>] [--web <mixed web folder>] [--mood low|dead] [--ways F/runs/ways1 (needs js/hollow/ways.js in the web folder; stand-in: F/runs/halls/t/ways_standin.js)] [--quality low]`. T's judge: `node REPO/.claude/worktrees/fp-halls/tests/hollow_halls_judge.mjs --data F/out/halls-t/data/medium --web <web> --report` (also data/small, data/large; **data/ways_medium = with ways1's rails in its plan**, ways_small/ways_large to follow).
+- Pictures: before = `F/out/halls-c/i0/sheet.jpg`, `before1.jpg`, `before2.jpg`, `F/out/halls-a/before/*.png`; after = `i1..i4` sheets, **`i5/*.png` (32 shots at 800x450) + `i5/sheet_a.jpg … sheet_h.jpg`**. i5 log: `F/runs/halls-c/logs/111844_29125_node.log`.
+- Data: `F/out/halls-c/hv_medium|hv_large|hv_small/` (seed 4242); T's `F/out/halls-t/data/medium|small|large` (seed 1234).
+
+### Others' files
+- **shared.md** (240 lines): my section of 11:48 still carries the void ring numbers: add one short correction (|r-28| 0.05..1.05 free, comb < 0.05 thick, haunch from 1.1, light foot at 3.15-3.28 m, 56 rings) + state of C.
+- **ways1** (`F/runs/ways1/`: READY.md, interface.md, fixture_{small,medium,large}.json, from_z6_and_coordinator.md), step 1: ids `d2.ring, d3.ring, d2.sanguine, d2.recovery, d2.warm, d3.loom, d3.coil, d3.well, d1.fold, d1.racks` (**no `wards` loop, no `yard` yet**: steps 2 and 3 bring belts, ropes, small throats, the yard; read the fixture again when READY.md names a new step). Rings: wheels deck 2 (32.994|27.006, −19.5, 57.839), deck 3 (5.999,−30.5,44.421),(2.129,−30.5,27.317), r 0.55, keep 1.1 m round them free; deck-3 gap in the west, bearings 149..185°; lanes duck into the rock at the east (both decks) and north (deck 2) by hatches (`hatch: {s, p, n:[nx,nz], w 1.6, h 2.8, drop 2.25}`; frame free 1.0 each side, 2.6 under, 0.85 over, 1 m out). Between two hatches the ring has no rail or only one. In the plan message `ways[].pts/wheels/hatch.p` are world metres (B's H has `P0`, `frame` for the conversion).
+- **A**: near final (web_s10, web_mix10; mood for the Yard: deep warm lamps, cold blue light rising from below, dense air). **B** (art-h2, live): halls.js, halls_core.js, halls_rooms.js, bmat.js. **T** (fp-halls worktree).
+- **plan/halls_direct.js** (the director's round): merges A, B, C on fp/halls from rationale.md, patch.diff, sheets, worktrees and the explorers' final messages; checks signatures, budgets, three sizes and seeds, day/low/dead moods, both qualities, both verifiers' lists. My final message must say what that round must look at.
+
+### Geometry facts (local coords; feet −14/−25/−36; boxes inclusive cells; bearing 0=+x east, 90=+z south)
+- **Column**: axis (30,30); landing ring to r 7.75, open well; slabs y −15..−14, −26..−25; deck-1 dome −3 over the core, −4 (r<5.1), −5 (to 7.5), −6 outside; ceilings' undersides deck 2 −15, deck 3 −26. Rail = BARS at feet and feet+1; octagon sides 3.0 m (before doors) and 4.24 m (slanted); piers at bearings 18.4, 71.6, 108.4, 161.6, 198.4, 251.6, 288.4, 341.6 (r 4.74). Doors N,E,S,W half-angle ~14°.
+- **Runs (medium, local)**: spine trachea (r .45) 54.5,-2.5,24.5 > 54.5,-8.5,24.5 > 46.5,-5.5,25.5 > 40.5,-5.5,29.5 > 38.5,-9.5,29.5 > 32.83,-9.5,27.17 > down to −31.5; branch_recovery 24.5,-19.5,62.5 > 29.5,-20.5,59.5 > 29.5,-21.5,46.5 > 29.5,-16.5,37.5 > 32.83,-20.5,27.17; branch_hub_blood 43.5,-7.5,55.5 > 48.5,-9.5,42.5 > 38.5,-8.5,36.5 > 38.5,-9.5,29.5 > column; mains climbing at r ~4: nerve (27.17,27.17), line shaft (32.83,32.83; top at −9.5), sap (26,30), water (26.24,31.37; decks 2-3), heat (30,34), power (33.76,31.37), speaking (30,26), haem (30,34; deck 2).
+- **Throat section**: median ceiling 7 m for |r−28| ≤ 0.8–1.0, 6 m to 1.6, 5 m at 1.8, wall at 2.0; only 0.02-0.05 m to spare round the rails.
+- Buds in my halls: (−2|10,−11,44), (−2|10,−11,14), (27|32,−14,40), (27|32,−36,48), (33|36,−25,−17), (44,−25,−7).
+- **Vestibule** [36,-14,32,41,-8,41]: west wall face x 35 for z 36..38, x 36 for z 39..41; open to landing/spoke1_e for z ≤ 35; east wall x 42 with the seal-door z 36..38; ceiling −7. ramp_foot [42,-14,36,43,-11,38]; **ramp** [44,-13,30,55,4,38].
+- Boxes: column_core [25,-36,25,34,-4,34]; landing_d1/2/3 [22,feet,22,37,..,37]; spoke1_e [36,-14,28,41,-9,31], _n [28,-14,17,31,-9,23], _s [28,-14,36,31,-9,43], _w [9,-14,28,23,-9,31]; spoke_d2_*/d3_* 22 long, 5 high; throat_d2 [0,-25,0,59,-19,59], throat_d3 [0,-36,0,59,-30,59] (annulus r 26..30); stair_d1d2_w [13,-25,34,19,-11,45], stair_d2d3_w, stair_d1d2_se [58,-25,48,64,-11,59], stair_d2d3_se, masks_stair [38,-14,4,44,4,17]; tower_w_d2 [13,-25,31,19,-22,34], tower_w_d3 [17,-36,31,19,-33,34], tower_se_d2 [56,-25,44,64,-22,48], tower_se_d3 [50,-36,44,64,-33,48]; shelf_n [-1,-14,0,9,-6,24], shelf_s [-1,-14,36,9,-6,60] (niches at even z, catwalk slab y −12 over x −1..1 and 7..9, bars at x 1 and 7; ceiling −6/−5); bell_well [-1,-14,24,9,-6,36] centre (4.5,30), ceiling −5, balcony slab −12 beyond r 2.6; carillon hull [3,−10,29,5,−7,31]; censers (4,−8,50),(4,−8,14); choir_crown [18,-25,-19,41,-16,1] centre (30,−8.5) r 11, ceiling −15, alcoves z −17, pillars (27|33, −11|−5), dais (30,−25,−8); paddock [22,-14,42,37,-5,57] centre (30,50) r 8, ceiling −4 for r<4, glass x 38..40 z 48..52, bars ring r 5.5..6.5, drover [26,−9,46,33,−6,53]; light_shaft [29,-5,49,30,-1,50], grate at y 0.
+- **Lung** and **Heart**: keep r 3.4-3.6 free round the axis (Heart y −31..−22).
+- **Yard** (transport.md 5): floor feet −36, top −18, gallery 3 wide at −25 with 2-high rails, two bridges, inner stair, Sorting Crown mid floor, Ossuary Stacks along the south wall, hoist at the west wall, girder under the vault, six+ ways on four levels; small hive 18 × 14 × 19. My concept (in shared.md): a dockyard inside a ribcage: seven pairs of great ribs every 3.4 m at 1.7 + 3.4 k m from the west wall, 0.5 m thick, 0.9 m deep, black buttresses forking at the gallery's edge, meeting on one spine = the crane's; Reacher's rails on the ribs' shoulders at gallery + 5..6.5 m; hatches in the open bays; bridges as fish-spines; gallery edge with the landings' toothed collar and balustrade; bells of black chitin on long chains at three heights; ember low, cold rack light above; focal point the hoist portal in the west wall.
+
+## 4. Errors and fixes
+- The throat's parts at first refused all round (`why` 13 = way) because the ring's middle came from the walls, not the rails → R from the rails; legs/haunches refused as HEAD (radial parts against block-stepped walls) → `face()`; kit parts looked pale/flat → modules.
+- Slanted collar and Shelf edge ribs had silently been refused by the mask since the start → found with `--log`; redesigned (see above). Lesson: check `--log/--why` for every hall for parts that never appear.
+- Strands' free ends (conduits `_webs`): aimed at the mean of a run that bends at its top → `onMain`.
+- "White/pale crumbs" at the piers' feet in col1_door = bright mains seen through the grate's holes under the missing collar → collar hides them (still a few at the trachea's corner).
+- The grey plates at the trachea's elbow are WP-25's direction plaques, not a fault of mine; the elbow itself is sound.
+- peek: output lines lost by `tail -14` → env TAIL/CUT; the fixture stands at another world position (shift 2098, −8, 1105) → `--fixture` converts.
+- Earlier ones still valid: ribs cut at pipes → `clasped`; junk "every block dug out" → guards (0 meshes left); spoke1_w frame in the balcony's headroom → `spokes.feet = [-11]`; judge/word test must go through hrun.
+
+## 5. Problem Solving
+**Checks run and results so far:**
+- i5 true pictures (code of ~11:50, before throat13-16/edge17/strands' fix): no halls errors; my halls per view at most 25 draws / 171,142 triangles (col3_door, col3_up), col1_down 22 / 153,410, col2_door 22 / 144,756, col1_door 17 / 86,964; mean luma .064-.181 (col1_door .159, vest_view .17, vest_port .077, stair_foot .064, thr2_a .066, pad_up .064). Verdict: superb/strong: col1_door, col1_side, col1_boss, vest_view, spoke1e, col2_door, col3_door, stair_top, stair_foot, spoke2e, shelf_cat, bell_up, bell_bal, crown_a/b/up, pad_a, pad_up. Weak and since addressed in code (not yet seen in true pictures): black catwalk sides in shelf_a/bell_a, red strands' free ends in col1_ring, crumbs at the landing's edge, old throat form (thr2_a, thr3_a). Still weak: vest_port's dark empty left half, trachea's big black elbow across col1_up, crumbs at the trachea's corner.
+- peek previews after the changes: Shelf Wards read as a nave with ribcage rails and a line of light; rim_over/rim_up show the toothed collar all round; throat with two streams of racks: legs, haunches, combs, light thread draw the curve; wheel2/wheel3/gap3/hatch3 with the fixture look right. Refused there (mask with rings only): throat_d2 haunch door:3 ×3, run:4 ×1, comb plaque:5/run:4 ×2, some cables/veins at doors, capsules, looks (3, 4, 12); throat_d3 leg:3 ×1, haunch:3 ×4, chitin:3 ×8 - all legitimate.
+- `node --check` ok on both files after every step.
+- Older: word test 11:19 0 failures; judge medium (lean11, my halls only): 59 meshes, vertices a deck [5316, 71766, 61180, 50800], busiest landing_d2 26-27 draws / 198,342 triangles / 114,641 vertices, 31 of 32 programs, 0 of 236,322 vertices refused; low (before `vmax=Infinity`): vertices [2404,36496,32308,26222], 26-27 draws / 95 k triangles (limit 13 / 66,667); small `--do junk` quiet, dug-out → 0 meshes. T's judge of my 11:56 ring: 7,090-7,800 vertices refused (`way`) - that code is replaced.
+**Not run yet on the present code:** the judge (medium with `ways_medium`, small, large, `--low`, junk, frame, slices), everybody's halls together, test_hollow_words.py, test_hollow_decks.py (conduits), low-quality/night/power-loss pictures.
+**Budget worry:** my halls alone reached 198 k triangles in landing_d2's busiest view (limit 200 k for ALL halls). A landing ≈ 28-29 k: piers 13.7 k, arcade 8.3 k, collar+balustrade ~4-6 k, ribs over the walk 3.3 k, keel 2.4 k. Thrift ideas: drum `fine` 12→10 sides, pier blades n 3→2, shaft hose fewer rows, fewer spoke frames' cables/knots; one vein in the column at low; far landings/ways sets simpler; target landing view ~120-150 k.
+**Ideas noted:** lamps for the landing's vault ribs (8 at r 6.3, feet + 5.5, k ~.8) so that they read from the door; less floor glow in the Paddock (A's daylight pool is strong now).
+**Findings for the report (others' files):** conduits.js: trachea at q .6 = ~7 sides, two tracheas drawn on top of each other from (38.5,−9.5,29.5), 1.7× boneKnot ball, bulges hid the capsule's swell, `_webs()` flat red slabs with ends in the air, 36-43 draws and ~308 k triangles in the column views, optic sheaths read as straight black sticks, a direction plaque hangs through the trachea at the vestibule; halls.js Throat box (fixed by B); decks.js `cleanPlan` drops `ways` (ways3); the choir_crown name plate hangs in the back stream's room (T found).
+
+## 6. All user messages
+The only task message in a user-role turn (written by the coordinator who launched me), verbatim:
+
+"You are ART EXPLORER C (the great spaces) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md (the package; yours is Part 2 for the great spaces) and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/explorers.md (who does what, the rules, how to run and render things, what to hand over). Binding content boundaries: /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md (they override the brief). Look at the pictures the brief names with the Read tool before anything else; then layout.md sections 3, 4.1, 4.5, 4.7, 4.8, 5.4 and 10.3 (the designed sightlines) in /tmp/claude-0/s/700943689241/scratchpad/factory/design/layout.md.
+
+Your worktree: /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3 (detached at factory-next; do not commit; hand over a patch). hrun package name: halls-c. Your folder: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/.
+
+Build web/js/hollow/halls_great.js: the spaces with height and long views. The Vital Column (33 blocks of open well with three landings: a colossal ribbed throat of fused vertebrae, ribs fanning over each landing's dome, cable stays and mains climbing it - the Choir Lung and the Inmost Heart will hang in its middle, so leave their space (client_arch.md 6.12 and 6.20) free and make the well frame them); the descent from the surface (the squeeze, the turn, the first sight of the column); both stair towers; the Long Throat rings and spokes (cartilage C-rings, nerve cables, a pulse running along, each deck its accent; the curve or the length must read); the Catacomb with its catwalks and the Bell-Well; the Choir Crown's dome; the Paddock under its shaft of daylight. Use the part library (web/js/hollow/biomech.js) and the lit materials (bmat.js); share the profile sampler, bay list, pruning mask and sliced builder with explorer B through runs/halls/shared.md (take B's when it exists; if you need one first, write it to the agreed signature).
+
+Start with the column seen from the deck-1 landing until it takes the breath away, then the others. Judge like a demanding art director; iterate at least six times by pictures; keep the budgets as you go. Your final message goes to the coordinator: at most 40 lines - files, patch path, before/after sheets (absolute paths), draws and triangles per view, script ms, what is still weak, faults found in others' files."
+
+Also in user-role turns: "Tool loaded." (an automatic note), and "[This turn ended before it finished.] The coordinator sent a message while you were working: ..." with the coordinator's newest direction (quoted in full in section 1).
+
+Not user messages, though delivered in user-role turns: the coordinator's course corrections, a context-only background note whose author is not established ("At this point Claude was answered or interrupted in a way not shown here; that may have refused or stopped something Claude proposed."), and automated notifications of background tasks. None of them is the user's consent to anything.
+
+## 7. Pending Tasks
+1. **Move my worktree to the new base and commit early (signed)**: check whether `conduits.js` (and index.js/decks.js/bmat.js) changed between f43b66c8 and 90af7d5a (`git diff --stat f43b66c8 90af7d5a -- web/js/hollow/conduits.js ...`; the 86 changed client files include textures.js, world.js, poses, widgets), then `git -C W checkout --detach 90af7d5a` with my changes carried over (or re-apply patch.diff + conduits_trunk.diff); commit `web/js/hollow/halls_great.js` alone, then `conduits.js` as a second, separate commit (so the director can take or leave it); explicit paths only, no .pyc, messages ending with the two attribution lines; verify `gpgsig`. Never push, never touch another branch.
+2. **notes.md after each step**: where I stand, what is next, how to run things.
+3. **Finish the ring**: put `ways` on the cleaned plan in peek (or use T's `data/ways_medium`), robust middle line, a claw/boss of bone from the crown for each return wheel (ending over feet + 5.95; wheel keep 1.1 m), nothing in the hatches' frames; look at thr*, wheel*, gap3, hatch3; correct my numbers in shared.md; commit.
+4. **Budgets**: check whether the background judge of all halls (bkxcn1xmq → `F/out/halls-c/judge_all.txt`, empty at 12:21, possibly ended by the stop) ran; run judge medium/small/large, `--low`, junk, frame, slices with the present code; thrift in the landings; low level a third (13 draws / 66 k triangles).
+5. **i6 true pictures** (go.sh or T's sheet tool with stand-in racks), read every one, fix, i7…; check the coordinator's three points again (vessels, one clear line of 33 blocks, landing's edge); night, power loss, low quality; three sizes.
+6. **Yard**: dress it when ways1's next step has its box (could be prepared generically on a mock room now); if absent at the end, name it as open. Think FACTORY: masses of goods, many ways of transport, extreme complexity - architecture carries the rails (brackets, saddles) wherever ways run through my halls (later `wards` loop).
+7. Tests through hrun: test_hollow_words.py on the final code, test_hollow_decks.py for the conduits change.
+8. Final: patch.diff + conduits_trunk.diff against the new base, before/after sheets in `F/out/halls-c/`, `rationale.md`, notes.md, then one short message (≤ 40 lines) through SubagentHandback: commits, files, sheets, measured numbers, what the director's round (plan/halls_direct.js) must look at, what is weak, faults in others' files.
+
+## 8. Current Work
+12:57 UTC, Dec 23 2026. After the stop (12:25-12:56) I had just checked the state: my worktree is intact at `f43b66c8` with ` M web/js/hollow/conduits.js` and ` A web/js/hollow/halls_great.js`, nothing committed; factory-next is `90af7d5a`; signing is configured (`commit.gpgsign=true`, ssh). I had read shared.md's new entries (lines 180-240), TOOL_READY, ways1's READY/from_z6_and_coordinator.md and plan/halls_direct.js, and was looking at what changed in `web/` between the two bases (the listing was cut to its last 40 lines; whether conduits.js changed is still unknown). No edit has been made to halls_great.js since patch.diff was saved at 12:22; only peek.mjs and shots.json changed after it. The last preview (wheel2, wheel3, gap3, hatch3 with `--fixture`, 12:24) showed the ring working round the real rails.
+
+## 9. Optional Next Step
+Bring my worktree onto `90af7d5a`, make the first two signed commits (halls_great.js; conduits.js separately), write the present state into `F/runs/halls/c/notes.md`, then finish the ring (ways into the mask, wheel claws, hatch frames) and run the judge and the i6 pictures. Direct quote of the latest instruction: "please go on exactly where you were (the wards had their ribcage, the landing's edge was seen from several sides, and you were moving the fixture's rails into the test hive to look at the ring: wheels, gap, hatches). The base is factory-next 90af7d5a now. ... Commit early (signed), and note in F/runs/halls/c/notes.md where you stand after each step ... When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at."
+
+If specific details from before compaction are needed, the full transcript is at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-ac81c4703a25dcfe7.jsonl
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-ac81c4703a25dcfe7.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

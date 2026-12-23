@@ -1030,3 +1030,167 @@ The messages after this summary are the most recent messages from before compact
 
 The coordinator sent a message while you were working:
 The stop at 12:25 is over: please go on exactly where you were (your racks' commit was in, TOOL_READY updated, one of your queued runs awaited; queued runs were stopped with the machine: start them again). The base is factory-next 90af7d5a now. The browser side of the rails (ways1) is built on machine 5, its fixtures come in under F/farm/ways1/ and F/runs/ways1/ whenever that machine saves; ways0's stubs are being finished here. The team's shared notes stay F/runs/halls/shared.md; A, B and C go on at this moment too. Commit early (signed), and note in F/runs/halls/t/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at.
+
+## 2026-12-23T13:00Z
+
+This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
+
+
+Summary:
+## 1. Primary Request and Intent
+
+I am **agent T (tool) of WP-33 `halls`** in a factory build of a voxel NPC world-sim (Python server, three.js client). A coordinator agent launched me. My tasks:
+
+1. **Read first, in full, and follow** `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/brief.md` (my part: Parts 4 and the data side of 5), `.../runs/halls/explorers.md`, and the binding content boundaries in `.../design/decisions.md`. All read.
+2. **The hall sheet tool** (`tools/hollow_halls_gallery.mjs` + `tools/hollow_halls_dump.py`): **done, committed.** Loads `web/js/hollow/halls.js` / `halls_great.js` when there (fail soft), `--worktree <path>`, keeps the page alive for all shots, caches the dump.
+3. **The intrusion test's data side and skeleton** (`tests/test_hollow_halls.py`) with a full judge (`tests/hollow_halls_judge.mjs`): **done, committed.**
+4. **From the coordinator (11:44), the racks:** (1) the judge gets one more reason `way`; (2) the sheet tool a switch `--ways` that loads web/js/hollow/ways.js when it exists, "so that a hall can be seen with its racks"; (3) "A new hall `yard` comes with the plan later: nothing may throw on an unknown hall name." **All three done, committed (1ad9856).**
+5. **From the coordinator (~12:00), corrected rings** (verbatim in section 6, no. 6): fallback rings r 28.55 / 27.45, feet + 5.5, clearance 0.50 / 2.15 / 0.45, and "is every cell free ...? Write yes or the places into F/runs/halls/shared.md". **Done** (answer YES with margins, written 12:02).
+6. **Newest message from the coordinator (after the machine's stop at 12:25; verbatim in section 6, no. 7):** go on exactly where I was; queued runs were stopped: start them again; "The base is factory-next 90af7d5a now"; ways1's fixtures come in under F/farm/ways1/ and F/runs/ways1/; "Commit early (signed), and note in F/runs/halls/t/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at."
+7. **Final message through the `SubagentHandback` tool as the very last step** (the call ends my run; plain text is not delivered; do not also send it with SendMessage). Now asked for: ONE SHORT message: commits + what the director's round must look at (the earlier request was at most 40 lines: commits, how to call the tool, timings measured, sample sheets as absolute paths, open problems, faults found in others' files).
+
+**brief.md Part 4 (verbatim):** "**The hall sheet tool** (`tools/hollow_halls_gallery.mjs` + a Python dump it calls): renders a v2 hive's halls WITHOUT a game server - hive_gen2's plan and stamped chunks for a seed, size and doctrine, the real registry, mesher, world materials, conduits.js, halls.js and the plan message - `--size --doctrine --seed --halls <names|all> --out <dir> [--mood day|low|dead] [--quality low|high] [--compare <dir>]`; the same standing points as the tour (hollow_tour.mjs deckN_hall_<key>, deckN_throat, deckN_column_in/up/down) plus one corner view a hall; a contact sheet a deck; numbers per shot (draws, triangles, mean and 5/95 percentile luma, build ms). All halls of a large hive in under two minutes on this machine, one hall in under fifteen seconds."
+
+**brief.md Part 5 (verbatim):** "**Tests**: `tests/test_hollow_halls.py` (+ a Node part): (a) for real plans of the three sizes (and any variants), no architecture vertex inside a walked cell's 3-high headroom, a device's footprint and hull (kspec/kindMeta), a console's or stand's reach, a door's opening, a capsule run's clearance, a tank or a bud; (b) budgets; (c) junk plans draw nothing and throw nothing; (d) no allocation a frame; (e) the light rule (no uniform moves the picture's luma by more than 0.25 in a frame, pulses <= 2 Hz); (f) everything is freed when the hive is left."
+
+**The other explorers:** A (surfaces and light; worktree art-h1), B (halls: `halls.js`, `halls_core.js`, `halls_rooms.js`, edits in `bmat.js`, `index.js`; art-h2), C (great spaces, `halls_great.js`; art-h3, mixed web folder `F/out/halls-c/web`). An art director (plan/halls_direct.js) then merges A + B + C on fp/halls, goes past them, tests; two adversarial verifiers check. Other packages: ways0 (stubs), ways1 (rails, yard; branch fp/ways1), ways3 (browser racks, `ways.js`), z6 (sixteen layouts of the lower halls coming, fp/z6).
+
+**Paths:** F = `/tmp/claude-0/s/700943689241/scratchpad/factory`; REPO = `/home/user/sentient_npc_worldsim_xxx_medacurt`; my worktree W = `REPO/.claude/worktrees/fp-halls`, branch `fp/halls`; O = `F/out/halls-t`; hrun package `halls-t`.
+
+### Rules and constraints to keep (verbatim where it matters)
+From explorers.md:
+- "Python: PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I. Everything that costs more than a few seconds goes through F/plan/bin/hrun <pkg> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args] from the root of your worktree (browser = anything with Chromium: two slots for ~70 agents - render few, well-chosen shots; read every one with the Read tool)."
+- "The machine has 4 cores and 16 GB for all agents: small, targeted runs; never loops of long ones; no process over 1.5 GB."
+- "Outputs only under F/out/halls-<x>/ and F/runs/halls/<x>/ (tool copies, notes.md, sheets, patches). Never write into the repository except your worktree. The 148 tracked .pyc files are never committed."
+- "T commits on fp/halls, signed (check git cat-file -p HEAD | grep -c '^gpgsig' = 1), messages ending with exactly:
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx"
+- "No model names anywhere else. Never push. Never touch another worktree or branch."
+
+From brief.md (binding):
+- Content boundaries override the brief. "this game never goes there. No phallic, yonic, genital or breast forms ... No womb, egg, sac or pod forms. No human bodies, faces, skulls or hands in the walls or machinery. No gore, nothing wet dripping on people. The strip of words the tests refuse applies to names, comments and strings (tests/test_hollow_words.py)."
+- "Nothing drawn may hide or cross a device, a console, a doorway, a sign or plaque, a person's place, the capsule line, or the player's eye while walking. Decoration is never picked or aimed at."
+- Budgets: "at the high quality level at most 40 draws and 200 k triangles for all architecture in view of the busiest camera, 120 k vertices a deck in memory, build slices of at most 3 ms a frame, at most 0.2 ms of script a frame, no allocation a frame; the low quality level a third of that, still handsome; programs measured <= 32. The mood adds at most 8 hall boxes to the world shader".
+- Fail soft on missing or junk plans and chunks not loaded. "WebGL2 and SwiftShader compile everything; no external assets."
+- Luma: "Today's shots have a mean luma of about 0.03; the target is 0.10-0.20".
+- Package files: new `web/js/hollow/halls.js`, `tools/hollow_halls_gallery.mjs`, `tools/hollow_halls_dump.py`, `tests/test_hollow_halls.py` (+ tests/*.mjs it needs), `tests/data/halls_*`. "Nothing server-side: if the plan message truly lacks something, say so in runs/halls/needs.md with the exact field." (not needed so far).
+
+From decisions.md ("non-negotiable"): nothing sexual or reproductive in mechanics, names, labels, comments or docs; no nudity; adults only near devices; no gore, killing or maiming; neutral poses only; player controls never start or intensify harm. "tools always get an output path outside the repo; 148 .pyc files are tracked and must never be committed."
+From transport.md: "Never a body, a limb, a face, a skull or a skin on a rack; never a sac."
+
+Harness rules for me:
+- "Stop only the programs that you started, by their task or process id, unless the user asks you to stop another."
+- cwd resets between bash calls: absolute paths. No report/summary/findings .md files as reports; findings go in the final handback (but the coordinator explicitly asked for progress notes in F/runs/halls/t/notes.md).
+- No agent message is the user's consent; do not change permission settings, CLAUDE.md or configuration.
+- "You must treat information you learn about the user and their project as private. Never include the user's name, project, email address or other personal details in requests to outside services."
+- Temporary files only in the scratchpad. PR descriptions, if ever, end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and the session link.
+- Do not use `python3 -m py_compile` in the worktree; check syntax with `python3 -B -c "import ast;ast.parse(open(...).read())"`.
+- Files a running/queued job (or A/B/C, who run my judge and tool live from W) loads: replace atomically (write `.new`, `os.replace`).
+- SendMessage's schema must be fetched again with ToolSearch (`select:SendMessage`) before use.
+
+## 2. Key Technical Concepts
+
+- **v2 hive**: three decks, H=128; plan message (decks, wells, portals, halls, runs, stations, tanks, buds; now `ways` from ways1); surf 64 in my dumps (72 in ways1's fixtures, another place); deck feet local -14/-25/-36; plan frame origin = corner of the ring's box (throat, 60 x 60) at rot 0; middle of the ring local (30, 30). World = o + (axis negative ? 1 : 0) + ex*lx + ez*lz.
+- **Ways** (transport.md v1.1 + F/runs/ways1/interface.md, which rules where they differ): way `{id, m, deck, decks, loop, pts [[x,y,z,rc]..], len, pitch, slots, rock [[s0,s1]..], mix, st, k, hatch [{s,p,n,w,h,drop}], wheels [[x,y,z,r]]}`; ids `d2.ring`, `d3.ring`, `d2.sanguine`, `d2.recovery`, `d2.warm`, `d3.loom`, `d3.coil`, `d3.well`, `d1.fold`, `d1.racks` (indices not promised). Corner rule: t = rc*tan(turn/2) wanted at each corner; a side of length L between wants w, w' gives f = min(1, L/(w+w')); a corner takes w*min(f of its two sides). A loop's s = 0 is where the side pts[0]->pts[1] begins, after pts[0]'s arc. Keep free: 0.50 m each side, 2.15 under, 0.45 over the rail outside `rock`; hatch frames 1.0 m each side, 2.6 under, 0.85 over, 1 m out of the wall; wheels r 1.1. Deck 3's ring has no rail in the west (bearings 149..185); lanes duck through the rock at the east (both decks) and north (deck 2). Browser state message `{"t":"hollow","kind":"ways","hive","w":{id:[S,v0,v1,tau,st]},"q":{res:0..20},"ride":[]}`; class `Ways` in `web/js/hollow/ways.js` (ways3).
+- **New base**: factory-next 90af7d5a has ALL kinds stamped (33 new kind_*.js); what were empty "bays" are now devices with bodies.
+- **Two ways of drawing**: Chromium/Playwright on SwiftShader, and `--native F/runs/halls/t/gl` (same page code in Node over Mesa llvmpipe through A's GLES bridge; not in the repository).
+- **hrun**: after the restart the queues are short (about 15 light jobs, browser lane at once). Logs `F/runs/halls-t/logs/<HHMMSS>_<pid>_<name>.log`. Start from inside W: `(nohup $F/plan/bin/hrun halls-t light 900 <script> > /dev/null 2>&1 &)`.
+
+## 3. Files and Code Sections
+
+### Commits on fp/halls (all signed, exact trailer, only my four files; worktree clean)
+`9c0ccdd` first tool and dump; `6184323` judge, test; `339c8f1` native drawing, ways between halls; `63e2248` why a program is new, `--web`; `e93eb6d` judge on foot, sheets wait for the light; `c5a0ad6` judge and tool written to be read; **`1d947da`** "the light rule by what is on the screen, and a sheet compared with itself refused" (also: a frame timed by work, low level's vertices held to a third, the tool's errors reach the console with the file: `await main();` instead of a catch with console.error); **`1ad9856`** "the racks' room under the rails overhead, and the sheets with the racks in them"; **`ce1806fa`** signed merge of factory-next 90af7d5a (no conflict, two parents). `git diff factory-next HEAD` = exactly my four files (2,607 lines). Note: `git merge -F -` does not read stdin; use a file.
+
+### `tests/hollow_halls_judge.mjs` (racks part, committed)
+`WHY` + `'way'`; `SWEPT = { rack: [0.5, 2.15, 0.45], rope: [0.4, 1.6, 0.45], belt: [0.45, 0.5, 0.5] }` (other methods told, not judged); `rail(pts, loop)` → points `[x, y, z, metres]` by ways1's rule (chords leave arcs by at most 5 mm); `bare(rock, s0, s1)`; `RINGS` fallback (r 28.55 / 27.45, feet + 5.5, all the way round); `railsOf(plan, world)` = the plan message's `ways`, else RINGS; `Keep.rails {from, judged, not, metres, off}` (`off`: ways whose length differs from their `len` by more than 0.01 m), hatches as boxes, wheels as cylinders; see-through air may cross `way`; junk plans added: 'ways of junk', 'a hall of a new name and kind', 'a hall of a new name in the rock, two decks tall'; 49 self-test cases.
+
+### `tests/test_hollow_halls.py`
+Docstring names the racks; check "N m of rails, each as long as the plan says"; two checks on `--compare`; `python3 -B tests/test_hollow_halls.py [--plans small,medium,large] [--web <web folder>]`; `--data <folder outside the repo> --size --doctrine --seed --rot` writes one plan's data.
+
+### `tools/hollow_halls_gallery.mjs`
+New: `--ways [fixture file or folder]` (`waysFor(meta)`: needs js/hollow/ways.js in the web folder; the plan's own `ways`, else a fixture's `local_ways` for harvest 1234 unturned; otherwise says why and draws without); `S.racks`, `racksNow()`, `drawnOf(group)`: racks' draws/triangles told apart; a `ways` state message is sent whenever the plan has ways; `BETWEEN`/`isHall` (a room of an unknown kind is seen like a hall; today's shot lists unchanged); new view along the ring's curve `deckN_corner_throat_dN`; `--halls throat` gives both. Call: `node W/tools/hollow_halls_gallery.mjs [--halls <ids|deckN|column|throat|all|'stair_*'>] [--size ..] [--doctrine ..] [--seed N] [--rot 0..3] --out <dir> [--cache <dir>] [--worktree <path>] [--web <folder>] [--mood day|low|dead] [--quality high|low] [--views tour,corner] [--res ..] [--compare <earlier out dir>] [--no-halls] [--ways [fixture]] [--native F/runs/halls/t/gl] [--dump-only] [--dry-run]`. Exit 0 clean, 1 browser errors, 2 shader error / over budget / refused path.
+
+### Judge by hand
+`node W/tests/hollow_halls_judge.mjs --data <dir>[,<dir>] --web <web> --report [--halls a,b] [--do keep,slices,frame,free,junk,light] [--samples n] [--low] [--self-test] [--only-self] [--light-only]`
+
+### Scratch files of mine
+- `F/runs/halls/t/tools/`: `words.py` (`python3 -B words.py W <files>`: the words test's own scanner + refused words and model names; proves it bites), `with_ways.py` (`<judge data> <fixture_<size>.json> <new folder>`: puts a fixture's ways into a plan message; compares rooms), `ways_free.mjs` (`<judge.mjs> <web> <data>...`: tries the rails themselves), `rings_best/rings_each/band_free/band_margin/one_loop.mjs`, `light_border.mjs`, `in_tanks.mjs`, `yard.mjs`, `rings_free.mjs`, `rings_where.mjs`.
+- `F/runs/halls/t/ways_standin.js` (plain boxes as racks; copy into a scratch web folder as js/hollow/ways.js). `F/runs/halls/t/next/` is obsolete.
+- `F/runs/halls/t/notes.md`: my running notes (newest first; written 12:58).
+- `F/runs/halls/TOOL_READY`: one line, names 1ad9856, mentions `--ways` and data/ways_medium → update to the last commit and to data90.
+- `F/runs/halls/shared.md`: my newer sections 12:02 (the band is free: answer to ways1), 12:08 (the judge knows the racks; points to B and C), 12:15 (the judge reads ways1's rails). Append only.
+- Data of the OLD base f43b66c: `O/data/{small,medium,large,ways_medium}`; of the new base (being made by job m1): `O/data90/{small,medium,large,harvest_small,harvest_large,ways_small,ways_medium,ways_large}`.
+- Scratch web folders: `O/ways_web` (B of 12:04 + stand-in), `O/ways_web_c` (C's mix of 11:56 + stand-in), `O/ways_web90` (merged base + stand-in).
+
+### Sample sheets (absolute, under `/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/`)
+`large_all/sheet_deck1..3.jpg` (all 91 shots of large choir 77, old base); `great_c/sheet_compare_deck1..3.jpg`; `a_day/sheet_deck2.jpg`; `b2/sheet_deck1..3.jpg`; `check_compare/sheet_compare_deck2.jpg` (B before | after; read, good); `ways_try/sheet_deck2.jpg`, `sheet_deck3.jpg` (read); `ways_ring/` (ring along its curve with C's ring and stand-in racks; read); `ways_none/sheet_deck2.jpg` (small, turned; read); **`ways_real/sheet_deck2.jpg`, `sheet_deck3.jpg`** (new base, every machine in place, ways1's real rails; NOT yet read).
+
+## 4. Errors and fixes
+- Tool ended silently in native mode: `nativeView` gathers `console.error`; now errors go to Node itself (`await main();`), proved with a broken web folder (names the file, rc 1).
+- My note said "chord step over 0.2 rad" → corrected in place to 0.08 rad (same length bytes); my judge's own step 0.1 rad was too coarse (3.6 cm) → at most 5 mm. My note's "12:25 UTC" → 12:15.
+- The design's corner rule "clipped to half the shorter side" cannot draw the ring loop with return wheels (strays up to 5.4 m): ways1 had found the same and chose the proportional rule; judge follows it.
+- The first call that wrote ways_standin.js never ran (a coordinator message came first); written again with the new numbers.
+- `git merge -F -` failed ("could not read file '-'"): message from a file.
+- Jobs j7 and d1 (light lane) never started and were stopped with the machine at 12:25; replaced by m1/m2 on the merged tree. What j7/d1 would have shown on **B's halls** (light rule repair on uGlowI, frame, slices, junk, low level; keep with ways_medium) is still unproven.
+- Earlier ones: light rule false alarm of my judge on B's `uGlowI` (mended in 1d947da); walking frame timed by the clock (now by work).
+
+## 5. Problem Solving
+
+**Checks run and results (this stretch)**
+- n10 (browser lane, native): B's recovery and sanguine against b2: rc 0, 47.5 s clock / 7.7 s of work, sheet good.
+- Rings of the old numbers (r 28.85/27.15, +5.75): rock in the racks' room on 87-92 % of each ring in all three sizes; sent to the coordinator by SendMessage ~11:53 → design corrected.
+- Corrected band (r 26.95..29.05, feet + 3.35..5.95): no block of any kind on decks 2 and 3 of small, medium, large (no chunk missing); to spare 0.019 m outside, 0.024 m inside, 0.05 m over; doors end at 2.0 m. Not blocks: capsules' branches (88-93° deck 2 medium/large, 356-360° deck 3 large), name plate `choir_crown` at 270° deck 2 (r 27.8 in medium/large), pipes speaking, conduit, water, haem, heat, sap.
+- Judge self-test: 49 cases, none bad on small, medium, large, ways_medium (old data). All ten rails' lengths agree with `len` within 1 cm. The tool's `waysFor` equals with_ways.py within 1e-12. ways_free on medium (old base): all 10 ways (1,243 m) free; least headroom 2.85 m (`d1.racks` at local (-19, 12)), 3.35 m in the rings.
+- C's ring of 11:56 (medium): with the fallback rings 7,800 vertices refused, with the fixture 7,090 (3,586 throat_d2, 3,504 throat_d3), all `way`: hanging spines `throat_d*:lit:spine` and the thread between the streams (only 10 cm there now), 115 in hatches' frames, 134 round wheels; C otherwise clean (0 of 236,322 at 11:39). B's recovery: 10 vertices in cradle:1-3 as before; B says (11:57): 22 of 679 k refused on medium, being mended.
+- w1, w2, w3 (native, browser lane): rc 0, no browser or shader errors. **w3 on the merged base**: 5 shots 34.3 s clock / 14.1 s of work incl. the dump 7.7 s; mean luma 0.099 (recovery 0.129, sanguine 0.077, throat_d2 0.087, loom_hall 0.139, throat_d3 0.063); 172-255 draws, 470-586 k tris; 62 programs, 17 compiled twice.
+- words.py on my four files: ALL CLEAN (before 1ad9856; files unchanged since).
+- merge-tree with factory-next: no conflict; 0 .pyc changed.
+
+**Timings for the report**: native one hall first picture 5-7 s of work, each further shot 1-2 s; Chromium one shot 11.8 s of work; all 91 shots of a large hive with dump 39.4 s of work / 230 s clock under load 50; whole test 71-76 s without halls.js (old base).
+
+**B's points told in shared.md 12:08** (from its 11:05 state): slices p90 7 ms, p99 13 ms, longest 17 (budget 3); low level 56-57 k vertices a deck of 40 k, 48 draws of 13, 158 k triangles of 66 k.
+
+**Faults found in others' files / for the director**
+1. `web/js/hollow/devices.js` `_compile()`: `r.compileAsync(w.scene, cam)` warms device programs in a scene without lights, so they are compiled again at first drawing (still so on the new base: 17 twice). Fix: `r.compileAsync(w.scene, cam, this.game.scene)` (measured 56 programs with 13 twice → 43 and none; first picture 10.1 → 9.0 s of work).
+2. Tanks: the plan message lists all planned tanks (`manager.py` plan_msg), `conduits.js` draws them, `stamp.py` stamps plinths only for `hive["tanks"]`, which nothing wrote on the old base: people walk through drawn flasks (recheck on the new base).
+3. `decks.js` `cleanPlan` drops `ways`: the halls' mask cannot see the rails until ways3 (or the merge) passes them on.
+4. Luma: "today about 0.03" is another measure: tour shots measure mean 0.080 in screen bytes (Rec. 709), 0.017 in linear light; the 0.10-0.20 target needs one named measure.
+5. `tests/test_hollow_tools.py` has a 10 s wall-clock limit that fails on a loaded machine; `tests/test_hollow_words.py` never scans tools/ and tests/.
+6. The native GL bridge lives only in the scratchpad (F/runs/halls/t/gl): without a place in the repository the tool draws with Chromium.
+7. C's spines/thread in the racks' room; B's slices, low level, last refused vertices; all kinds now stamped: B's and C's architecture must be judged again on the new base (data90).
+8. z6 brings sixteen layouts of the lower halls: the test's seeds should cover variants when it is merged; the Yard (`yard`) comes with ways1 step 3.
+9. A asks B for `mUp = 0.3;` in the BATCH lines (shared.md 12:08 A).
+
+## 6. All user messages
+1. The task (user-role message): "You are agent T (tool) of WP-33 `halls` in the factory build of a voxel NPC world-sim (Python server, three.js client). Read these two files first, in full, and follow them: .../runs/halls/brief.md (the package; your part is Parts 4 and the data side of 5) and .../runs/halls/explorers.md (who does what, the rules, how to run things, how to commit). Binding content boundaries: .../design/decisions.md. Your worktree: .../.claude/worktrees/fp-halls on branch fp/halls. hrun package name: halls-t. Useful starting points ... Three explorers are waiting for the first working version of the tool ..., so get there fast, commit it, write TOOL_READY, and only then widen and polish it. `web/js/hollow/halls.js` and `halls_great.js` do not exist yet: the tool must load them when they are there (fail soft) and take `--worktree <path>` ... Save time per shot: keep the page alive for all shots of a run; cache the Python dump per size, doctrine and seed under the out folder. Then the intrusion test's data side and skeleton (tests/test_hollow_halls.py) as explorers.md describes, committed too. Your final message goes to the coordinator: at most 40 lines - commits, how to call the tool, timings measured, sample sheets (absolute paths), open problems, faults found in others' files." The final report is delivered through SubagentHandback, as the last step, and must not also be sent with SendMessage. (With a system-reminder giving the commit/PR attribution lines.)
+2. Several requests to write summaries (text only, no tools), with the instruction to continue afterwards from where the work left off, without asking further questions and without recapping; the present one is the latest.
+3. Automated image-scale notes in user-role turns earlier (no request in them).
+4. The coordinator's message about the racks (relayed in a user-role turn inside a system reminder, 11:44; verbatim): "News from the owner that touches the judge: racks of goods on overhead rails will run through the whole factory. The owner approved the pictures so far and asked in capitals for "MASS AMOUNTS OF RESOURCES MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXTREME COMPLEXITY AND MULTIPLE METHODS OF TRANSPORTING". The design is F/design/transport.md (3.1 clearance, 8 the browser); built now as packages ways0-ways4 on other machines. For you, when your present list is done: (1) the judge gets one more reason, `way`: nothing of the halls' architecture within 0.55 m to each side of a rail, from 2.15 m under it to 0.45 m over it. The two rings of decks 2 and 3 are fixed now: round (30, 30) in the local frame, radius 28.85 and 27.15, rail at feet + 5.75. The halls' loops come as F/runs/ways1/fixture_<size>.json (`local_ways`: each with `pts` [x, y, z, corner radius], `loop`, `deck`; corners are arcs of that radius) within an hour or two; F/runs/ways1/FIXTURE_READY says when. Read them if they exist, else judge the rings alone. (2) The sheet tool: a switch `--ways` that loads web/js/hollow/ways.js when it exists (package ways3), so that a hall can be seen with its racks. (3) A new hall `yard` comes with the plan later: nothing may throw on an unknown hall name. Finish your present work first." (its ring numbers are superseded by no. 6)
+5. "Tool loaded." (automatic, after the SendMessage schema was fetched.)
+6. The coordinator's message relayed in a user-role system reminder (~12:00; verbatim): "Excellent measurement, exactly what was needed; the design is corrected (F/design/transport.md, version 1.1, section 4). New, fixed: one long loop a deck: out on r 28.55, back on r 27.45, rail at feet + 5.5, a return wheel (r 0.55) at each end of a gap of 4-6 m that lies where the capsules' branch crosses (deck 2 medium and large: local x 29.5, z 57-59.5; deck 3 large: x 57-60.5, z 29.5). Clearance 0.50 m each side, 2.15 m under, 0.45 m over (racks are 0.80 m across). The thin mains that cross go over the ring through the rock (ways1 changes that piece of tubes.py) or pass in the gap. In your judge: the fallback rings take these numbers. If a look costs you little: is every cell free between r 27.45 and 28.55 with 0.50 m each side at that height in your three hives, stair towers' doors and lamps included? Write yes or the places into F/runs/halls/shared.md; ways1 reads it there. Everything else as you planned: your present list first." + "Address this before completing your current task."
+7. The coordinator's newest message (user-role turn after the stop; verbatim): "The stop at 12:25 is over: please go on exactly where you were (your racks' commit was in, TOOL_READY updated, one of your queued runs awaited; queued runs were stopped with the machine: start them again). The base is factory-next 90af7d5a now. The browser side of the rails (ways1) is built on machine 5, its fixtures come in under F/farm/ways1/ and F/runs/ways1/ whenever that machine saves; ways0's stubs are being finished here. The team's shared notes stay F/runs/halls/shared.md; A, B and C go on at this moment too. Commit early (signed), and note in F/runs/halls/t/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at." + "Address this before completing your current task." + a system-reminder: the final report is delivered through SubagentHandback as the last step; do not also send it with SendMessage.
+
+## 7. Pending Tasks
+1. Read the two queued light runs (queued 12:57:36): **m1** (`F/runs/halls/t/jobs/m1.sh`: data90 for eight folders, self-test on six of them, ways_free on ways_small/medium/large) and **m2** (`m2.sh`: the whole test, three plans, on the merged tree); mend whatever the new kinds bring (judge, test or tool), commit signed.
+2. Read the pictures `O/ways_real/sheet_deck2.jpg` and `sheet_deck3.jpg`.
+3. Prove the light-rule repair and get the newest verdict on **B's and C's halls on the new base**: I was about to build a mixed web folder `O/mix90/web` (copy of W/web + A's patch `F/runs/halls/a/patch.diff`, B's `b/patch.diff`, C's `c/patch.diff`, all against f43b66c; possibly `c/conduits_trunk.diff`; or C's `F/runs/halls/c/mix.sh`) and judge it over data90 (keep, slices, frame, light, junk, `--low`) through the light lane; tell B and C the result in shared.md.
+4. Announce `data90` in shared.md (append) and TOOL_READY (last commit); update `F/runs/halls/t/notes.md` after each step.
+5. Rescan my files with words.py before any further commit; no .pyc; check gpgsig = 1.
+6. If ways1 delivers new fixtures (F/farm/ways1, F/runs/ways1): rerun with_ways.py and ways_free.mjs.
+7. Final short message through SubagentHandback: commits and what the director's round must look at (list in section 5), with how to call the tool, timings, sample sheets.
+
+## 8. Current Work
+About 12:59 UTC. I had merged factory-next 90af7d5a into fp/halls (ce1806fa, signed, clean worktree), written notes.md, queued m1 and m2 (light) and run w3 (browser, rc 0). The last commands looked at what A, B and C hold now: art-h1 (still f43b66c8 at 12:56) has changes in tests/test_placement.py, tests/test_weather_v2.py, entities.js, glow.js, hollow/bmat.js, hollow/index.js, hollow/mood.js (new), mesher_worker.js, person.js, textures.js, world.js; art-h2 shows only `M web/js/hollow/halls.js` and art-h3 nothing (they seem to have committed or moved their base meanwhile); patches a 12:58, b 12:21, c 12:22 (A's touches the files above; B's bmat.js, halls.js, halls_core.js, halls_rooms.js, index.js; C's halls_great.js). Nothing I did not create has been changed except the merge into my own branch.
+
+## 9. Optional Next Step
+In line with the coordinator's "please go on exactly where you were ... queued runs were stopped with the machine: start them again ... Commit early (signed), and note in F/runs/halls/t/notes.md where you stand after each step ... When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at":
+1. Look at the logs of m1 and m2 (`ls -t F/runs/halls-t/logs/*m1.sh.log`, `*m2.sh.log`) and read `O/ways_real/sheet_deck2.jpg`, `sheet_deck3.jpg`; mend and commit what the new base needs.
+2. Build `O/mix90/web` from the merged base plus A's, B's and C's newest work, judge it over data90 (light lane), tell B and C in shared.md, update TOOL_READY and notes.md.
+3. Finish with one short report through `SubagentHandback`.
+
+If specific details from before compaction are needed, the full transcript is at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-a654d21a33bf8bd8b.jsonl
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/agent-a654d21a33bf8bd8b.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

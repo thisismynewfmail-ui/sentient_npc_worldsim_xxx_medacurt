@@ -90,3 +90,13 @@ devkit run rc=1 19s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/
 devkit test_hollow_factory_client rc=1 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130226_21368_test_hollow_factory_client.log
 devkit node rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130208_20305_node.log
 devkit test_hollow_factory_client rc=1 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130329_25683_test_hollow_factory_client.log
+devkit test_hollow_factory_client rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130401_27761_test_hollow_factory_client.log
+devkit test_hollow_factory_client rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130401_27763_test_hollow_factory_client.log
+devkit test_hollow_shaders rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130450_11269_test_hollow_shaders.log
+devkit test_hollow_factory_client rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130450_11258_test_hollow_factory_client.log
+devkit heapbase_w rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130450_11256_heapbase_w.log
+devkit run rc=1 12s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130531_20906_run.log
+devkit test_hollow_factory_client rc=1 21s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130619_24168_test_hollow_factory_client.log
+devkit test_hollow_factory_client rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27284_test_hollow_factory_client.log
+devkit test_hollow_factory_client rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27288_test_hollow_factory_client.log
+devkit test_hollow_factory_client rc=0 36s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130643_27291_test_hollow_factory_client.log

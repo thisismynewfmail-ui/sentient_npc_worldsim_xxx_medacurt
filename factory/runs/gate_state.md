@@ -1,9 +1,12 @@
 # The gates run on candidate commits (newest first; written on every backup pass)
 
+## a4d081d5 2026-12-23 13:08:54 +0000 Two suites: a kind judged alone gets the scene's full warm-up; the creative suite says where t
+- not-finished (1): test_creative
+
 ## 90af7d5a 2026-12-23 12:45:47 +0000 Hollow: the crowd's elbow room no longer moves a held woman out of her place
-- not-finished (27): smoke_server test_captivity test_collar test_creative test_display_stand test_explorers test_fast_travel test_hive_gen test_hive_gen2 test_hollow test_hollow_aliens test_hollow_body_devices test_hollow_captive_mind test_hollow_controls_fuzz test_hollow_creative test_hollow_growth test_hollow_holds test_hollow_people+--no-browser test_hollow_plan_msg test_hollow_route test_hollow_safety test_hollow_site2 test_hollow_town_watch test_hollow_ufo test_map_creative test_persistence test_town_safety
-- rc=1 (5): test_admin_inventory_browser test_hollow_background test_hollow_minds2 test_hollow_tools test_hud
-- rc=0 (37): hivetwin+--self-test test_admin_inventory test_client_state test_compat test_hive_v1_pin test_hollow_biomech test_hollow_cantor2 test_hollow_capsule_place test_hollow_captive_mind+--no-world test_hollow_chores test_hollow_devices test_hollow_devices_ground test_hollow_economy test_hollow_factory_client test_hollow_framework2 test_hollow_kept test_hollow_kind+--live test_hollow_lines test_hollow_logistics test_hollow_nopreg test_hollow_panel test_hollow_panel_client test_hollow_panel_ground test_hollow_panel_kind test_hollow_people test_hollow_registry test_hollow_saves test_hollow_seams test_hollow_shaders test_hollow_standins test_hollow_ufo_client test_hollow_words test_hollow_work_devices test_hollow_work_devices+--unit test_hud+--no-browser test_motion_client test_npc_life
+- not-finished (23): smoke_server test_captivity test_collar test_display_stand test_explorers test_fast_travel test_hive_gen test_hive_gen2 test_hollow test_hollow_aliens test_hollow_body_devices test_hollow_captive_mind test_hollow_creative test_hollow_growth test_hollow_holds test_hollow_route test_hollow_safety test_hollow_site2 test_hollow_town_watch test_hollow_ufo test_map_creative test_persistence test_town_safety
+- rc=1 (7): test_admin_inventory_browser test_creative test_creative+777 test_hollow_background test_hollow_minds2 test_hollow_tools test_hud
+- rc=0 (40): hivetwin+--self-test test_admin_inventory test_client_state test_compat test_hive_v1_pin test_hollow_biomech test_hollow_cantor2 test_hollow_capsule_place test_hollow_captive_mind+--no-world test_hollow_chores test_hollow_controls_fuzz test_hollow_devices test_hollow_devices_ground test_hollow_economy test_hollow_factory_client test_hollow_framework2 test_hollow_kept test_hollow_kind+--live test_hollow_lines test_hollow_logistics test_hollow_nopreg test_hollow_panel test_hollow_panel_client test_hollow_panel_ground test_hollow_panel_kind test_hollow_people test_hollow_people+--no-browser test_hollow_plan_msg test_hollow_registry test_hollow_saves test_hollow_seams test_hollow_shaders test_hollow_standins test_hollow_ufo_client test_hollow_words test_hollow_work_devices test_hollow_work_devices+--unit test_hud+--no-browser test_motion_client test_npc_life
 
 ## a12c72c6 2026-12-23 12:42:54 +0000 Trial: the living loop (wp30 at 6108e34a) on the preview
 - rc=1 (8): test_hollow test_hollow_background test_hollow_creative test_hollow_factory_world test_hollow_ground test_hollow_nopreg test_hollow_safety test_hollow_seams
@@ -31,9 +34,3 @@
 - rc=1 (4): test_hollow_background test_hollow_framework2 test_hollow_panel_demo test_hollow_people
 - rc=137 (1): test_hollow_registry
 - rc=0 (5): test_hollow_devices test_hollow_factory_client test_hollow_kind+--live test_hollow_saves test_hollow_ufo_client
-
-## c2a752f 2026-12-23 11:12:21 +0000 Preview: merge kitp at a05883f into factory-next (an act that did not happen leaves nothing be
-- not-finished (1): test_hollow_controls_fuzz
-- rc=124 (2): test_hollow_background test_hollow_safety
-- rc=1 (9): test_hollow_captive_mind test_hollow_economy test_hollow_factory_client test_hollow_framework2 test_hollow_ground test_hollow_minds2 test_hollow_panel test_hollow_panel_demo test_hollow_panel_math
-- rc=0 (7): test_hive_v1_pin test_hollow_chores test_hollow_devices test_hollow_devices_ground test_hollow_kind+--live test_hollow_panel_ground test_hollow_registry

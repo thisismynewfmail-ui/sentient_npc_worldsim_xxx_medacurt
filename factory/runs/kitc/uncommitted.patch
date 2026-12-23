@@ -1,138 +1,56 @@
-diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py
-index 1dd8b6bb..f17be95a 100644
---- a/sentient/hollow/devices.py
-+++ b/sentient/hollow/devices.py
-@@ -491,11 +491,7 @@ SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r
- SPEC_MAP = ("gates",)                   # {name: cell}
- SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
- OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
--# The tile v2's lk and g (integration 3.8) ride on every tile - the chunk's copy, hdev_state, a join's send_states - once
--# chunk.hdev_tile copies them into chunk payloads (sentient/world/chunk.py: no package's file; the hand-off
--# runs/wp13/handoff_chunk_hdev_tile.patch sets this True with it).  Until then every tile is chunk.hdev_tile's fields, so
--# a payload, a push and a join stay field for field the same, and Devices.state() gives the whole tile v2.
--TILE_V2 = False
-+TILE_V2 = True                          # every tile carries the looks (lk) and the layout (g): state(), chunk.hdev_tile
+diff --git a/tests/test_hollow_biomech.py b/tests/test_hollow_biomech.py
+index 56fb94a4..a671afaa 100644
+--- a/tests/test_hollow_biomech.py
++++ b/tests/test_hollow_biomech.py
+@@ -505,6 +505,37 @@ out.alloc = G(() => {
+   for (const v of posArr) if (!Number.isFinite(v)) { finite = false; break; }
+   return { made, arrays, reach: +reach.toFixed(4), lenErr: +lenErr.toExponential(2), far: +far.toFixed(4), farEnd: +end.x.toFixed(3), finite, samePos: flex.geometry.attributes.position.array === posArr };
+ });
++// a ribbon's numbers are no heap numbers either (it took 94 bytes a ribbon a frame), and its strength lies in its colour:
++// 1 as it is made (a kind may write the positions itself), k once set() has laid it
++const v8 = await import('node:v8'), vm = await import('node:vm');
++v8.setFlagsFromString('--expose-gc');
++const collect = vm.runInNewContext('gc');
++out.ribbon = G(() => {
++  const rib = B.ribbonStrips(8, 12), pts = new Float32Array(13 * 3), cam = new THREE.Vector3(3, 2, 5);
++  const start = [Math.min(...rib.color), Math.max(...rib.color)];
++  const round = (i) => {
++    for (let k = 0; k < 8; k++) {
++      for (let j = 0; j <= 12; j++) { pts[j * 3] = Math.sin(i * 0.01 + j + k) * 0.4; pts[j * 3 + 1] = j * 0.1; pts[j * 3 + 2] = Math.cos(i * 0.013 + j * 0.7 + k) * 0.3; }
++      rib.set(k, pts, 0.02 + 0.001 * k, 0.5 + 0.1 * k, k & 1 ? cam : null);
++    }
++    rib.commit();
++  };
++  // (the young generation over a block of frames with no scavenge in it, the least of twelve)
++  const young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
++  for (let i = 0; i < 8000; i++) round(i);
++  let bytes = Infinity;
++  for (let t = 0; t < 12; t++) {
++    collect();
++    const a = young();
++    for (let i = 0; i < 1000; i++) round(i);
++    const b = young();
++    if (b >= a) bytes = Math.min(bytes, (b - a) / 1000);
++  }
++  const n = 13 * 2 * 3, at = (k) => [...new Set(rib.color.subarray(k * n, k * n + n))].map((v) => +v.toFixed(3));
++  rib.hide(3);
++  const gone = rib.geometry.attributes.position.array.subarray(3 * n, 4 * n).every((v) => v === 0);
++  return { bytes: Number.isFinite(bytes) ? +bytes.toFixed(1) : null, start, k0: at(0), k7: at(7), gone };
++});
  
+ // ---------------------------------------------------------------------------------------------- 5. the bio layers
+ out.bio = G(() => {
+@@ -791,6 +822,10 @@ def main():
+           "600 frames of flex tubes, ribbons, spans, reaches and lamps make no THREE object and no typed array (%s)" % al)
+     check(not al.get("err") and al["reach"] == 1 and float(al["lenErr"]) < 1e-4 and al["far"] < 1 and abs(al["farEnd"] - 1.1) < 0.01,
+           "ik2 reaches what it can with its bones' lengths kept, and stretches toward what it cannot (%s)" % al)
++    rb = res["ribbon"]
++    check(not rb.get("err") and rb["bytes"] is not None and rb["bytes"] <= 64 and rb["start"] == [1, 1] and rb["k0"] == [0.5] and rb["k7"] == [1.2] and rb["gone"],
++          "eight ribbons laid anew every frame grow the heap by at most 64 bytes a frame (748 and more once), and each carries its strength in its "
++          "colour: 1 as it is made, what set() was given after (%s)" % rb)
  
- def _is_xyz(v):
-@@ -2067,8 +2063,9 @@ class Devices:
-     # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
-     def geometry(self, hive, dev):
-         """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
--        anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, gut,
--        spire or wheel centre, else the centroid of sc for a kind of many places); var; and CLIENT I-3's fields: the
-+        anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, spire or
-+        wheel centre, else the centroid of sc for a kind of many places; a fold of the gut stands at its own anchor, the
-+        gut's middle is no part of it); var; and CLIENT I-3's fields: the
-         censer's h (hang - a), the carillon's c (peal - a), the lung's land and R (RL: layout.md 4.2), the heart's win
-         (its console's facing), the spark's sp, the palate's seg (and chute: tile()), the lavage's len (its path's
-         cells).  Metres, world axes."""
-@@ -2080,7 +2077,7 @@ class Devices:
-             g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
-                        if isinstance(b, (list, tuple)) and len(b) >= 4]
-         org = None
--        for key in ("hub", "gut", "spire"):
-+        for key in ("hub", "spire"):
-             v = dev.get(key)
-             if _is_xyz(v):
-                 org = [v[0] + 0.5, v[1], v[2] + 0.5]
-@@ -2114,21 +2111,16 @@ class Devices:
- 
-     # ------------------------------------------------------------------ the tile and the browsers
-     def tile(self, hive, dev):
--        """The device's tile as the world's chunk keeps it (what chunk payloads and block edits carry: chunk.hdev_tile's
--        fields): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank - economy.power_at, F-7: the
--        surface reads deck 1's - or 0 while it is off), st (its published state: the row's st keys and the generic ones
--        - a private key an older record left there is not shown - with fault and broken from the record, N-7), cfg}.
--        state() adds lk and g (integration 3.8); every tile carries them once chunk.hdev_tile copies them (TILE_V2)."""
--        t = self.state(hive, dev)
--        if not TILE_V2:
--            t.pop("lk", None)
--            t.pop("g", None)
--        return t
-+        """The device's tile as the world's chunk keeps it and as every browser gets it - a chunk's payload, a block edit
-+        (chunk.hdev_tile copies it), hdev_state, a join: state()."""
-+        return self.state(hive, dev)
- 
-     def state(self, hive, dev):
--        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1: null for a free place - a
--        look a bare write left on one is cleared here) and g (the static geometry: sc, ax, var and CLIENT I-3's
--        fields)."""
-+        """The tile v2 (integration 3.8): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank -
-+        economy.power_at, F-7: the surface reads deck 1's - or 0 while it is off), st (its published state: the row's st
-+        keys and the generic ones - a private key an older record left there is not shown - with fault and broken from the
-+        record, N-7), cfg, lk (a look a place, G-1: null for a free place - a look a bare write left on one is cleared
-+        here), g (the static geometry: sc, ax, var and CLIENT I-3's fields)}."""
-         on = dev.get("on", True)
-         try:
-             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
-@@ -2156,15 +2148,17 @@ class Devices:
-                     lk = dev["looks"]
-             elif not nid and has:
-                 lk[i] = None                                 # (a place freed by a bare write: nobody's look on it)
--        g = dev.get("g")
--        if not isinstance(g, dict):
--            g = self.geometry(hive, dev)
--        if dev.get("kind") == "palate":
--            g = dict(g, chute=self._chute(hive, dev))
-         return {"type": "hdev", "kind": dev["kind"], "dev": dev["id"], "v": int(dev.get("v", 1)), "f": int(dev.get("f", 0)),
-                 "occ": occ, "pw": pw, "st": st, "cfg": dict(dev.get("cfg") or {}),
-                 "lk": [lk[i] if occ[i] and i < len(lk) and isinstance(lk[i], str) else None for i in range(len(occ))],
--                "g": g}
-+                "g": self._layout(hive, dev)}
-+
-+    def _layout(self, hive, dev):
-+        """The tile's g: the record's (an older record has none: worked out), with the palate's chute."""
-+        g = dev.get("g")
-+        if not isinstance(g, dict):
-+            g = self.geometry(hive, dev)
-+        return dict(g, chute=self._chute(hive, dev)) if dev.get("kind") == "palate" else g
- 
-     @staticmethod
-     def _chute(hive, dev):
-@@ -2234,7 +2228,8 @@ class Devices:
-         return k
- 
-     def _on_chunk(self, ch):
--        """A chunk arrived (game thread): the device tiles in it shown as their records say."""
-+        """A chunk arrived (game thread): the device tiles in it shown as their records say - a tile without the layout
-+        (fresh from its hive's stamp, or saved before tiles carried one) or with another gets the device's own."""
-         for did in self.by_chunk.get((ch.cx, ch.cz), ()):
-             hive, dev = self.get(did)
-             if dev is None:
-@@ -2245,7 +2240,7 @@ class Devices:
-             except Exception:
-                 t = None
-             if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or \
--                    list(t.get("occ") or []) != list(dev["occ"])[:OCC_MAX]:
-+                    list(t.get("occ") or []) != list(dev["occ"])[:OCC_MAX] or t.get("g") != self._layout(hive, dev):
-                 self.push(did)
- 
-     # ------------------------------------------------------------------ the looks a place (integration G-1)
-diff --git a/sentient/world/chunk.py b/sentient/world/chunk.py
-index 0b9e5832..abb6b893 100644
---- a/sentient/world/chunk.py
-+++ b/sentient/world/chunk.py
-@@ -70,9 +70,16 @@ def hdev_tile(t):
-         pw = float(t.get("pw", 1.0))
-     except (TypeError, ValueError):
-         f, v, pw = 0, 0, 1.0
--    return {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
--            "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
--            "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
-+    out = {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
-+           "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
-+           "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
-+    # the look of whoever is in each place and where the places are (Devices.state): on a tile a device wrote, not yet on
-+    # the one its hive was stamped with (Devices._on_chunk writes that anew)
-+    if isinstance(t.get("lk"), list):
-+        out["lk"] = [x if isinstance(x, str) else None for x in t["lk"]]
-+    if isinstance(t.get("g"), dict):
-+        out["g"] = {k: cp(x) for k, x in t["g"].items()}
-+    return out
- 
- 
- class Chunk:
+     # 5. the bio layers
+     bio = res["bio"]
 diff --git a/tests/test_hollow_decks.py b/tests/test_hollow_decks.py
 index cd78ac84..5bf1d391 100644
 --- a/tests/test_hollow_decks.py
@@ -168,76 +86,6 @@ index cd78ac84..5bf1d391 100644
          check(abs(t["junk"] - 0.8) < 0.01, "junk levels change nothing (%s)" % t["junk"])
          check(t["shaftTurns"] is not None and t["shaftTurns"] != 0, "the line shafts turn with the line's torque (%s)" % t["shaftTurns"])
      b = res["buds"]
-diff --git a/tests/test_hollow_framework2.py b/tests/test_hollow_framework2.py
-index 5e1466a9..6cf7077e 100644
---- a/tests/test_hollow_framework2.py
-+++ b/tests/test_hollow_framework2.py
-@@ -152,18 +152,43 @@ def looks_written(seed):
-           "put: her look written in the record and published as lk (%s)" % look)
-     check(H.s.npcs.index[n.id].get("hl") == look, "... and cached in her index mirror (sm['hl'])")
-     from sentient.world.chunk import client_tile
--    t = H.devices.tile(hive, frame)
--    check(not D.TILE_V2 and "lk" not in t and "g" not in t and client_tile(t) == t and
--          set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"},
--          "until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); "
--          "state() is the whole tile v2 (%s)" % sorted(t))
--    D.TILE_V2 = True
-+    t, st = H.devices.tile(hive, frame), H.devices.state(hive, frame)
-+    c = client_tile(t)
-+    check(t == st and set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} and t["lk"] == [look] and
-+          isinstance(t["g"].get("sc"), list), "a device's tile is the whole tile v2: the looks and the layout on it (%s)" % sorted(t))
-+    check(c == t and c["g"] is not t["g"] and c["lk"] is not t["lk"], "... and a chunk's payload carries it as a push does, copied")
-+    old = {k: v for k, v in t.items() if k not in ("lk", "g")}
-+    check(client_tile(old) == old and "g" not in client_tile(dict(t, g="x", lk=7)), "... a tile without them (a stamp's, an older save's) goes out as it is")
-+
-+    # a chunk that arrives: a tile without the layout, or with another, gets the device's own; once
-+    class Ch:
-+        cx, cz, tiles = 0, 0, {}
-+
-+        def get_tile(self, x, y, z):
-+            return self.tiles.get((x, y, z))
-+    H.devices.index_hive(hive)
-+    ch, asked, push = Ch(), [], H.devices.push
-+
-+    def pushed(did):
-+        asked.append(did)
-+        d = H.devices.get(did)[1]
-+        ch.tiles[tuple(d["a"])] = json.loads(json.dumps(H.devices.tile(hive, d)))        # (as a save brings it back)
-+    H.devices.push = pushed
-     try:
--        t2 = H.devices.tile(hive, frame)
-+        here = [d for d in hive["devices"].values() if (d["a"][0] >> 4, d["a"][2] >> 4) == (0, 0)]
-+        for d in here:
-+            ch.tiles[tuple(d["a"])] = {"type": "hdev", "kind": d["kind"], "dev": d["id"], "v": int(d.get("v", 1)), "f": d["f"], "occ": list(d["occ"]), "pw": 1.0, "st": {}, "cfg": {}}
-+        rounds = []
-+        for k in range(3):
-+            H.devices._on_chunk(ch)
-+            rounds.append(sorted(asked))
-+            asked.clear()
-+            if k == 1:
-+                ch.tiles[tuple(frame["a"])]["g"]["sc"][0][1] += 0.5
-+        check(rounds == [sorted(d["id"] for d in here), [], [frame["id"]]] and len(here) >= 3,
-+              "a chunk arrives: tiles without the layout, or with another, are written anew, and only once (%s)" % rounds)
-     finally:
--        D.TILE_V2 = False
--    check(t2 == H.devices.state(hive, frame) and t2["lk"] == [look] and isinstance(t2["g"].get("sc"), list),
--          "with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it")
-+        H.devices.push = push
-     why = H.devices.transfer(n, cradle["id"], None, by="a1")
-     check(why is None and frame["looks"][0] is None and cradle["looks"][0] == look and
-           H.devices.state(hive, frame)["lk"] == [None] and H.devices.state(hive, cradle)["lk"] == [look],
-@@ -440,8 +465,9 @@ def geometry():
-         multi = [d for d in recs.values() if d[0]["kind"] in ("galvanic", "galley") and d[0]["g"].get("ax")]
-         check(multi and all(abs(sum(e[0] for e in d[0]["g"]["sc"]) / len(d[0]["g"]["sc"]) - d[0]["g"]["ax"][0]) < 1e-3
-                             for d in multi), "ax for a row kind with no hub: the centroid of its slots")
--        one = [d for d in recs.values() if d[0]["kind"] == "frame"]
--        check(one and all("ax" not in d[0]["g"] for d in one), "ax omitted for a one-slot kind without a hub")
-+        one = [d for d in recs.values() if d[0]["kind"] in ("frame", "palate")]
-+        check(len({d[0]["kind"] for d in one}) == 2 and all("ax" not in d[0]["g"] for d in one),
-+              "ax omitted for a one-slot kind without a hub, a fold of the gut among them (its model stands at its anchor)")
-         check(time.time() - t0 < 20.0, "geometry ran in %.1f s" % (time.time() - t0))
-     finally:
-         for k in made:
 diff --git a/tests/test_hollow_layouts.py b/tests/test_hollow_layouts.py
 new file mode 100644
 index 00000000..24f9e0df
@@ -472,121 +320,38 @@ index 00000000..24f9e0df
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
-diff --git a/tests/test_hollow_saves.py b/tests/test_hollow_saves.py
-index 621b7256..bac32a89 100644
---- a/tests/test_hollow_saves.py
-+++ b/tests/test_hollow_saves.py
-@@ -9,7 +9,7 @@ scratch script and copied in (never written by a tool into the repository).  Loa
-     touch to now plus what is left of her session, never 0 and never in the past; in the first seconds nobody is let go;
-   * the scar reads faded: no glow, no snapshot mark, the record's old word left as it was;
-   * records migrate on their first write: an old device record has no looks, proc, p, locks, sab or g until written;
--    the tile reads it as it is (no private key shown), state() makes its geometry; a put writes its looks;
-+    the tile reads it as it is (no private key shown), with the geometry made from its bodies; a put writes its looks;
-   * a pregnant captive of an older save is let go by the load (decisions.md: the Hollow never holds one): saved in every
-     way the hive holds someone - a loom and its crown, a berth, a frame, a pen, a cord, a stand, a ship's rack, loose,
-     out of the world - and loaded again, each is free before the hive's gate, on the ground, her pregnancy put forward by
-@@ -328,8 +328,8 @@ def main():
-             if keys is None or not set(d.get("st") or {}) <= keys or t["st"] != want:
-                 st_bad.append(d["id"])
-         tiles_ok = all(set(H.devices.tile(H.hives[H.devices.where[d["id"]]], d)) ==
--                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} for d in devs)
--        geo = [H.devices.state(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
-+                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} for d in devs)
-+        geo = [H.devices.tile(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
-         check(not st_bad and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
-                                               for g, d in zip(geo, devs)),
-               "an old record's tile is read as it is - its st whole (every key it keeps is published: %d records), the "
-diff --git a/tests/test_hollow_standins.py b/tests/test_hollow_standins.py
-index c7dcba9c..3c575f0d 100644
---- a/tests/test_hollow_standins.py
-+++ b/tests/test_hollow_standins.py
-@@ -783,6 +783,25 @@ G('moods', () => {
-   return { changesOff, det, counts, N, worstTogether, samePeriodTogether, samePeriods: [...samePeriods], nightDoze, off, junk, periods };
- });
- 
-+// ================================================================== O. on her way to a station in its capsule
-+// the station's tile says that its car is gone with her in it (dock 0, who 1): neither she nor a stand-in sits in the bare
-+// cradle, whether or not this browser was told of her trip; before (who 0), docked (dock 1), open (dock 2) she is there
-+G('awaited', () => {
-+  NOW = 120;
-+  const W = makeWorld({}), { E, hub, cam, addDev, snap, frame } = W, r = [];
-+  const A = addDev('throatway', [0, 60, -5], 0, ['r1']), B = addDev('throatway', [4, 60, -5], 0, ['r2']), C = addDev('frame', [8, 60, -5], 0, ['r3']);
-+  E.onApps({ r1: woman(9) });
-+  cam.position.set(2, 61.5, -1); cam.lookAt(2, 60.5, -5);
-+  const list = [{ id: 'r1', type: 'npc', p: [0.5, 60.1, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'throatway', m: 'calm', at: [0, 60, -5], f: 0, s: 0 }, name: 'Ria' }];
-+  for (const [dock, who] of [[0, 0], [0, 1], [1, 1], [0, 1], [2, 1], [0, 2]]) {
-+    A.st = { dock, who }; B.st = { dock, who }; C.st = { dock, who };
-+    for (let i = 0; i < 24; i++) { if (i % 6 === 0) snap(list); frame(); }
-+    const e = E.map.get('r1');
-+    r.push([dock, who, hub.riding('r1'), !!(e && e.obj.visible !== false), !!hub.standins.drawn.get(B.key + ':0'), !!hub.standins.drawn.get(C.key + ':0')]);
-+  }
-+  return { rows: r };
-+});
-+
- // ================================================================== K. the v1 stand-ins' seats against the server's body_at
- G('seats', () => {
-   const bad = [];
-@@ -1302,6 +1321,14 @@ def main():
-         check(N["crowd"] and N["drawn"] == "crowd" and N["R"] == 20 and N["n"] == 48 and N["shown"] == 48 and N["placed"] == 48,
-               "a captive the crowd draws (a berth at %.1f m: its crowd radius %s m + 4) keeps her speech bubble every frame it is wanted, never "
-               "flickering with her model's 8th-frame update (%d of %d frames shown, %d placed)" % (N["dist"], N["R"], N["shown"], N["n"], N["placed"]))
-+    # O. on her way to a station in its capsule
-+    O = part("awaited")
-+    if O:
-+        there, away = [False, True, True, True], [True, False, False, True]
-+        O = O["rows"]
-+        check(O == [[0, 0] + there, [0, 1] + away, [1, 1] + there, [0, 1] + away, [2, 1] + there, [0, 2] + there],
-+              "a rider whose trip this browser was never told of is not seen in her station's bare cradle while its tile says she is under way (dock 0, who 1), "
-+              "live or a stand-in; she is there once it has docked, and nobody else is hidden ([dock, who, riding, she, a stand-in, one elsewhere]: %s)" % O)
-     # I. allocation, one draw, the cap
-     I = part("alloc")
-     if I:
-diff --git a/tests/test_hollow_ufo_client.py b/tests/test_hollow_ufo_client.py
-index f9a71c9c..2557d466 100644
---- a/tests/test_hollow_ufo_client.py
-+++ b/tests/test_hollow_ufo_client.py
-@@ -665,6 +665,17 @@ try {
-       const ring = (cfg, x = 0) => { devs.set('car', { id: 'car', pos: [x, G, 0], kind: 'carillon', st: {}, cfg }); F.onFx({ kind: 'hollow_peal', pos: [0.5, G + 3, 0.5], seq: [0] }); devs.delete('car'); };
-       ring(undefined); ring({ peal: 0.7 }); ring({ peal: 0.35 }); ring({ peal: 1 }); ring({ peal: 0 }); ring({ peal: 'x' }); ring({ peal: 0 }, 40);
-       g.audio.hollowPeal = f; }
-+    // ... and its strokes fall one by one, 0.45 s apart: a wedge under the striker or a caught spindle ends the peal there; the
-+    // alarm's stillness rings its round out; a stroke gone by while the window was away is not made up for
-+    const strokes = []; { const f = g.audio.hollowPeal; let at = 0, got = [];
-+      F.peals.length = 0;                                                  // (those of the cells above still ringing)
-+      g.audio.hollowPeal = (l, i, d) => { got.push([i, +(at + d).toFixed(2)]); };
-+      const go = (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) { at += dt; F.update(dt, g.camera); } };
-+      const peal = (then) => { got = []; at = 0; const car = { id: 'car', pos: [0, G, 0], kind: 'carillon', st: {}, cfg: {} }; devs.set('car', car);
-+        F.onFx({ kind: 'hollow_peal', pos: [0.5, G + 3, 0.5], seq: [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7] }); then(car.st); go(400); devs.delete('car'); strokes.push(got); };
-+      peal(() => {}); peal((st) => { go(60); st.wedge = 1; }); peal((st) => { go(60); st.still = 1; }); peal((st) => { go(60); st.still = 2; }); peal(() => { go(60); go(1, 2.0); });
-+      strokes.push(F.peals.length);
-+      g.audio.hollowPeal = f; }
-     const gulp = [hears({ kind: 'hollow_gulp' }), heard.hollowIris || 0];     // (a belt's intake: the dry clicks of its blades)
-     // on a deck the camera cannot see (the hub's deck culling): heard 9 dB a boundary quieter, not drawn
-     let hidden = null;
-@@ -689,7 +700,7 @@ try {
-     F.dispose();
-     for (let i = 0; i < 40; i++) tick(0.05);
-     res[on ? 'sound' : 'quiet'] = { errors: fails.slice(before), running, left, maxD, sparksLive, osc: on ? g.audio.ctx.made.osc : 0, nodes: on ? g.audio.ctx.made.nodes : 0,
--      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze, gulp, louds };
-+      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze, gulp, louds, strokes };
-   }
-   out.fx = res;
-   // every new sound alone, with a card and without one
-@@ -902,6 +913,14 @@ def main():
-         lo = res["fx"]["sound"]["louds"]
-         check(len(lo) == 7 and lo[0] > 0 and lo[1] == lo[5] == lo[6] == lo[0] and abs(lo[2] - lo[0] * 0.5) < 2e-3 and abs(lo[3] - lo[0] / 0.7) < 2e-3 and lo[4] == 0,
-               "a carillon rings as loud as its player set it: none, 0.7, 0.35, 1, 0, junk, one 40 m off (%s)" % lo)
-+        sk = res["fx"]["sound"]["strokes"]
-+        want = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8]
-+        in_time = all(abs(t - n * 0.45) <= 0.06 for g in (sk[0], sk[1], sk[2], sk[3]) for n, (_, t) in enumerate(g))
-+        check([i for i, _ in sk[0]] == want and [i for i, _ in sk[3]] == want and in_time and sk[5] == 0,
-+              "a peal's strokes fall one by one, 0.45 s apart, at most twelve - the alarm's stillness rings its round out (%s)" % sk[0])
-+        check([i for i, _ in sk[1]] == want[:3] and [i for i, _ in sk[2]] == want[:3],
-+              "a wedge under the striker, or its spindle caught, ends the peal where it is (%s, %s)" % (sk[1], sk[2]))
-+        check([i for i, _ in sk[4]] == want[:3] + want[6:], "strokes gone by while the window was away are not made up for (%s)" % sk[4])
-         gp = res["fx"]["sound"]["gulp"]
-         check(gp[0] == 1 and gp[1] >= 1, "a belt's intake taking a thing is heard: its blades' clicks (%s)" % gp)
-         hd = res["fx"]["sound"]["hidden"]
+diff --git a/tests/test_hollow_shaders.py b/tests/test_hollow_shaders.py
+index 9115745a..e99e7a16 100644
+--- a/tests/test_hollow_shaders.py
++++ b/tests/test_hollow_shaders.py
+@@ -284,6 +284,16 @@ export async function run(reg, only) {
+     let vDiff = 0;
+     for (let i = 0; i < vMax.copy.length; i++) vDiff = Math.max(vDiff, Math.abs(vMax.copy[i] - vHuge.copy[i]));
+     out.front = { max: vMax.sum, huge: vHuge.sum, none: vNone.sum, diff: vDiff };
++    // a ribbon's own strength (biomech.js ribbonStrips lays it in its colour) is the light it gives; a glow without colours is whole
++    const strip = (k, bare) => {
++      const rb = B.ribbonStrips(1, 8), P = new Float32Array(27);
++      for (let j = 0; j <= 8; j++) { P[j * 3] = j * 0.1; P[j * 3 + 1] = 0.1 * Math.sin(j); }
++      rb.set(0, P, 0.2, k);
++      if (bare) rb.geometry.deleteAttribute('color');
++      const c = cover(one(rb.geometry, 'glow', { uColor: green, uI: 0.6 }), 0, 0);
++      return [c.n, c.sum];
++    };
++    out.strip = { full: strip(1), half: strip(0.5), none: strip(0), bare: strip(1, true) };
+     const face = (k) => { const o = one(crowdGeo(k), 'crowd', {}, 'inst'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); return cover(o, 0, 0).sum; };
+     out.face = { plain: face(-1), afraid: face(3) };
+     // the shared sheen and grade (WP-10b repair, finding 4): one frame of stepSheen / stepTone (0.05) changes a lit part a
+@@ -533,6 +543,10 @@ def main():
+         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
+               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
+               "wide, and it shows (pixel sums %s)" % fr)
++        sp = res.get("strip") or {}
++        check(sp and sp["full"][0] > 200 and sp["none"][1] == 0 and 0.1 < sp["half"][1] / sp["full"][1] < 0.9 and sp["bare"] == sp["full"],
++              "a ribbon glows as strongly as its set() says (strength 1, 0.5, 0), and a glow whose geometry has no colours is whole "
++              "(pixels lit and their sum: %s)" % sp)
+     # 5. the world's terrain shader with the living-hall uniforms (world.js; WP-25)
+     wr = res.get("world")
+     if res.get("worldFatal") or not wr:
 diff --git a/tools/hollow_devices_gallery.mjs b/tools/hollow_devices_gallery.mjs
 index 0edb8d30..52b78a09 100644
 --- a/tools/hollow_devices_gallery.mjs
@@ -2452,131 +2217,6 @@ index 1acb3771..0081b1c9 100644
      if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
      dev.acc = 0; dev.shown = -1;
      this._light(dev);
-diff --git a/web/js/hollow/fx.js b/web/js/hollow/fx.js
-index f63d3a1d..295ae084 100644
---- a/web/js/hollow/fx.js
-+++ b/web/js/hollow/fx.js
-@@ -324,6 +324,7 @@ export class HollowFx {
-     this.game = game;
-     this.hub = hub;
-     this.fx = [];
-+    this.peals = [];
-     this.time = 0;
-     this.S = null;
-     this._errs = new Map();
-@@ -554,18 +555,34 @@ export class HollowFx {
-     }
-     return null;
-   }
--  // how loud a player has set the carillon that rings (its cosmetic `peal`, 0..1; 0.7 is as made): the nearest one within
--  // 12 m of the strike
--  _pealVol(p) {
-+  // the carillon that rings at p: the nearest one within 12 m, or null
-+  _carillon(p) {
-     const D = this.hub && this.hub.devices;
--    if (!Array.isArray(p) || !D || !D.devs || typeof D.devs.values !== 'function') return 1;
--    let bd = 12, v = 1;
-+    if (!Array.isArray(p) || !D || !D.devs || typeof D.devs.values !== 'function') return null;
-+    let bd = 12, best = null;
-     for (const dv of D.devs.values()) {
-       if (!dv || dv.kind !== 'carillon' || !Array.isArray(dv.pos)) continue;
--      const d = Math.hypot(dv.pos[0] + 0.5 - p[0], dv.pos[1] - p[1], dv.pos[2] + 0.5 - p[2]), c = dv.cfg ? dv.cfg.peal : null;
--      if (d < bd) { bd = d; v = typeof c === 'number' && c - c === 0 ? clamp(c) / 0.7 : 1; }
-+      const d = Math.hypot(dv.pos[0] + 0.5 - p[0], dv.pos[1] - p[1], dv.pos[2] + 0.5 - p[2]);
-+      if (d < bd) { bd = d; best = dv; }
-+    }
-+    return best;
-+  }
-+  // a peal's strokes, each when the striker falls (0.45 s apart), asked of the carillon at that moment: as loud as its player
-+  // has set it (its cosmetic `peal`, 0..1; 0.7 is as made) - and none once a wedge holds its striker or its spindle is
-+  // caught (st.wedge; st.still 1 - 2 is the alarm's stillness, whose own round rings out): what the arm does not strike
-+  // does not sound
-+  _peals(dt) {
-+    const au = this.game && this.game.audio;
-+    for (let i = this.peals.length - 1; i >= 0; i--) {
-+      const q = this.peals[i], dv = q.dv, st = (dv && dv.st) || null;
-+      if (!au || !au.ctx || typeof au.hollowPeal !== 'function' || (st && (st.wedge || st.still === 1))) { this.peals.splice(i, 1); continue; }
-+      for (q.t += dt; q.n < q.seq.length && q.n * 0.45 <= q.t + 0.05; q.n++) {
-+        if (q.n * 0.45 < q.t - 0.4) continue;                              // (the window was away: a stroke gone by is not made up for)
-+        const c = dv && dv.cfg ? dv.cfg.peal : null;
-+        au.hollowPeal(q.loud * (typeof c === 'number' && c - c === 0 ? clamp(c) / 0.7 : 1), q.seq[q.n], Math.max(0, q.n * 0.45 - q.t));
-+      }
-+      if (q.n >= q.seq.length) this.peals.splice(i, 1);
-     }
--    return v;
-   }
-   // a factory effect near enough to be seen: what fx.js draws of it, and its sound
-   _factory(k, m, at, loud, snd, au) {
-@@ -605,10 +622,11 @@ export class HollowFx {
-     switch (k) {
-       case 'hollow_arc': call('hollowArc'); break;
-       case 'hollow_peal': {
--        // the striker's sequence: a strike every 0.45 s (at most 12)
--        const seq = Array.isArray(m.seq) ? m.seq : [0], v = loud * this._pealVol(m.pos);
--        let n = 0;
--        for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(v, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
-+        // the striker's sequence: a strike every 0.45 s (at most 12); the first at once, the rest as they fall (_peals)
-+        const seq = (Array.isArray(m.seq) ? m.seq : [0]).slice(0, 12).map((tb) => (Number.isFinite(+tb) ? +tb : 0));
-+        this.peals.push({ dv: this._carillon(m.pos), seq, loud, t: 0, n: 0 });
-+        if (this.peals.length > 8) this.peals.shift();
-+        this._peals(0);
-         break;
-       }
-       case 'hollow_haze': if (m.on !== 0 && m.on !== false) call('hollowExhale'); break;     // (on: 0, the haze gone: no breath)
-@@ -823,6 +841,7 @@ export class HollowFx {
-   update(dt, camera) {
-     if (this.disposed) return;
-     try { this._landmarks(Math.min(0.25, Math.max(0, dt || 0)), camera || camOf(this.game)); } catch (err) { this._fail('landmarks', err); }
-+    if (this.peals.length) { try { this._peals(Math.max(0, dt || 0)); } catch (err) { this.peals.length = 0; this._fail('peal', err); } }
-     if (!this.S) return;
-     this.time += dt;
-     const cam = camera || camOf(this.game);
-@@ -1142,6 +1161,7 @@ export class HollowFx {
-     if (this.disposed) return;
-     this.disposed = true;
-     this._lmQuiet();
-+    this.peals.length = 0;
-     for (const f of [...this.fx]) this._end(f);
-     if (this.group.parent) this.group.parent.remove(this.group);
-     this.group.clear();
-diff --git a/web/js/hollow/index.js b/web/js/hollow/index.js
-index 0daa3d1c..d7ff4851 100644
---- a/web/js/hollow/index.js
-+++ b/web/js/hollow/index.js
-@@ -126,8 +126,18 @@ export class Hollow {
-   deckSteps(x, y, z) { try { return this.decks ? this.decks.deckSteps(+x, +y, +z) : 0; } catch (e) { return 0; } }
-   // the plans of the v2 hives this browser knows (hive id -> clean plan: map.js's per-deck layer)
-   get plans() { return this.decks ? this.decks.plans : new Map(); }
--  // a captive riding a capsule in transit (her own model is hidden meanwhile: entities.js)
--  riding(nid) { try { return !!(this.conduits && this.conduits.riding(nid)); } catch (e) { return false; } }
-+  // a captive riding a capsule in transit (her own model is hidden meanwhile: entities.js): one whose trip this browser was
-+  // told of (the conduits' hollow_capsule), or one held in a station that waits for her car (it came in while she rode)
-+  riding(nid) {
-+    try {
-+      if (this.conduits && this.conduits.riding(nid)) return true;
-+      const E = this.game && this.game.entities, e = E && E.map ? E.map.get(nid) : null, h = e && e.last ? e.last.hold : null;
-+      return !!(h && h.k === 'throatway' && this.awaited(this.devOf(h)));
-+    } catch (e) { return false; }
-+  }
-+  // whether a device waits for whoever has its place: a station whose car is gone with a passenger in it (the Throatway's
-+  // tile: dock 0, who 1). Nobody is in it to be seen, live or a stand-in
-+  awaited(dev) { const st = dev && dev.kind === 'throatway' ? dev.st : null; return !!st && st.who === 1 && st.dock === 0; }
- 
-   // ------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
-   // the anchor of the nearest built device whose body the ray meets within max metres ({pos, kind, dist}), or null - the
-diff --git a/web/js/hollow/standins.js b/web/js/hollow/standins.js
-index 7807a77f..61a45537 100644
---- a/web/js/hollow/standins.js
-+++ b/web/js/hollow/standins.js
-@@ -923,7 +923,7 @@ export class Standins {
-         F.seatDev = null;                                                    // (a stand-in again later: her seat set anew)
-         continue;
-       }
--      if (!shown) continue;                                                  // (the device not drawn: its stand-ins neither)
-+      if (!shown || (hub && hub.awaited && hub.awaited(dev))) continue;      // (the device not drawn: its stand-ins neither; nor one still in a capsule on her way to it)
-       const str = lk ? lk[s] : null;
-       let F = this.figs.get(key);
-       const look = F && F.lkStr === str && F.look ? F.look : parseLook(str, key);
 diff --git a/web/js/hollow/tether.js b/web/js/hollow/tether.js
 index d30306c7..40267d1d 100644
 --- a/web/js/hollow/tether.js

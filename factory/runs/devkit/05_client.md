@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` 90af7d5a (`kitc`'s service points, `layoutOf`, `also`, dark when broken, seams down when off, `f.rt`, `D.wave`, suites with `--kind`, no block drawn under a model): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` a4d081d5 (`kitc`'s service points, `layoutOf`, `also`, dark when broken, seams down when off, `f.rt`, `D.wave`, suites with `--kind`, no block drawn under a model): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)". **CHANGED** = the advice here was another one in an earlier version of this text.
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -11,11 +11,11 @@ Metres, radians, seconds; colours linear. Her pose, the art direction, the pictu
 
 ## 1. The skeleton: the Tide Glass, a complete kind (proven)
 
-    cd $DK/demo/client && $F/plan/bin/hrun devkit light 300 run.py                                          # the demo on the preview: ALL OK, 19-45 s on a busy machine
+    cd $DK/demo/client && $F/plan/bin/hrun devkit light 300 run.py                                          # the demo on the preview: ALL OK, 14-45 s on a busy machine
     cd $W && $F/plan/bin/hrun <your id> light 300 $DK/demo/client/run.py --kind <key> --tree $W             # yours
 
 What it proves of the demo (run): 9 draws near alone and 7 of its own in a batch, 13,844 triangles (declared 14,000); far 4 / 2 draws, 3,888 triangles (28 %); 8,529 static vertices, far 2,766; biggest light step .200; 0 THREE objects,
-0 typed arrays, **0 bytes a frame of its own** in the suite's scene, in its busiest state; still and dark at `pw` 0 and when switched off; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/pictures/demo_client.jpg`.
+0 typed arrays, **0 bytes a frame of its own** in the suite's scene, in its busiest state; still and dark at `pw` 0 and when switched off; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/demo/client/demo.jpg` (CHANGED: with its tray; `DK/pictures/demo_client.jpg` is the machine before it).
 The runner is itself proven: five planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red; eleven more one each (`st.on ? ...`, a motor on `pwK` alone, a light that ignores the power, an eased `uFlow`, an eased `uSpeed`, pieces that pop, an `in` under the wheel, an `out` over her, a hum kept as its voice, a misspelt `au.hollow...`, a `demo.st` key the server never sends).
 
 The shape of the file (shortened; the real one is the pattern):
@@ -112,7 +112,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `batch` | `true`: two or more on a deck share one draw per material of `base` (lit materials and `glow` only) | false | dev:3709 |
 | `build(D, dev, v)` | the device's living parts, once when it comes near (≤ 6 builds or 3 ms a frame, nearest first). Allocate here | no-op | dev:3734 |
 | `frame(D, dev, v, f)` | near (L0) every frame, far (L1) every third with the time gone by (`f.dt` ≤ .3). **Not run** while `st.broken`, while growing (`st.gr` < .95), beyond `any`, on a hidden deck. Allocate nothing | no-op | dev:3663 |
-| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` | false | dev:3613 |
+| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` (off: a quarter of that) | false | dev:3631 |
 | `seats` | `[[x,y,z,yaw], ...]`: `seat(x,y,z,yaw=0)` (0 = facing -z), `rowSeats(n,pitch,y,z,yaw,x0)`, `ringSeats(n,R,y,f0)`. **Count = the row's `slots`**; the tile's `g.sc[s]` wins | [] | stand-ins, gallery, suites |
 | `pose` | the hold name of the slots: a string or one per seat = the row's `pose` | the key | stand-ins, suites |
 | `standin` | the crowd's modes: `{on, off, night, mix: [[mode, share]], crowned, sa(dev,s)}` | on endure, off watch, night doze, mix despair .15, listen .1 | standins 632 |
@@ -336,7 +336,7 @@ Since dd46038 the client, people and shader suites take your kind alone (`--kind
 | near draws, triangles; far draws; far ≤ 40 % of near; static vertices 20k (hero 32k), far 6k | your `budget`, 2.3 | same 1386-1411; `run.py` in `demo.st2` too |
 | `frame()`, the middle of 600 frames | ≤ .05 ms, on a busy machine what a fixed piece of work of .05 ms takes there | same, `run.py` |
 | nothing made in 600 frames | 0 THREE objects, 0 typed arrays | same, `run.py` |
-| heap | ≤ 64 bytes a frame for a device of your kind; yours must be 0 | same; `run.py` names your function and line |
+| heap | ≤ 64 bytes a frame for a device of your kind; yours must be 0 | same (a tree older than a4d081d5: blind with `--kind`, it hides up to 700 bytes); `run.py` names your function and line |
 | light: no watched glow moves more in one frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | .25, aim for .2 | same, `run.py`, `test_hollow_devices.py`, gallery `lightStep` |
 | junk `st`, every fx, dispose, every sound node freed | no error | same, `run.py`, `test_hollow_devices.py` |
 | a tile without `st.on` looks like one with `on: true` (not asked where your row or `st0` sends `on`) | equal | **only `run.py`** (every number the device draws with) |
@@ -349,8 +349,8 @@ Since dd46038 the client, people and shader suites take your kind alone (`--kind
 
 From `$W`; times measured on a busy machine (load 26-53):
 
-    $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 19-53 s. First and often: your numbers, your lines
-    $F/plan/bin/hrun <id> light 300 tests/test_hollow_factory_client.py --kind <key>      # 33 s
+    $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 14-53 s. First and often: your numbers, your lines
+    $F/plan/bin/hrun <id> light 300 tests/test_hollow_factory_client.py --kind <key>      # 19-44 s. "NameError: name 'ONLY'": your tree is older than a4d081d5, merge the preview
     $F/plan/bin/hrun <id> light 300 tests/test_hollow_people.py --kind <key>              # 77 s
     $F/plan/bin/hrun <id> light 400 tests/test_hollow_devices.py                          # 9-17 s
     $F/plan/bin/hrun <id> light 200 tests/test_hollow_words.py                            # 43-46 s

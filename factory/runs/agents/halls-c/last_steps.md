@@ -1,155 +1,106 @@
 # halls-c: its last steps
 
-- DID   Bash: Look at the preview's wrapper | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/halls/c/peek.sh
-- GOT   #!/bin/bash / # peek.sh <shots> <halls> [more peek.mjs args]: a quick look (2-4 s of one core), on a fresh mix; pictures in out/halls-c/peek (OUTD=) / F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/halls-c/web_peek; s=$1; h=$2; shift 2 / OUT=$O $F/runs/halls/c/mix.sh; mkdir -p $F/tmp/halls-c;
-- DID   Bash: Show the whole answer | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/cut -c1-400 | tail -14/cut -c1-${CUT:-400} | tail -${TAIL:-14}/' $F/runs/halls/c/peek.sh; CUT=1500 TAIL=60 $F/runs/halls/c/peek.sh col1_ring column_core --mains --names --size 400x225
-- GOT   ready 3.1 / net h1 built true err null step false true: | true:cart/,flesh/,chitin/,core/,shaft/,/hollow-matte-knot,/,/,/,/,/ | true:cart/,flesh/,chitin/,core/,glassB/,glassF/,shaft/,fluid/,fluid/,fluid/,/hollow-matte-knot,/,/,/,/,/ | true:cart/,flesh/,chitin/,core/,glassB/,glassF/,shaft/,shaft/,fluid
-- DID   Bash: Preview the column with its mains and read the newest shared notes | F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/runs/halls/c/peek.sh col1_ring,col1_side,vest_view,col1_door column_core,landing_d1,landing_d2,vestibule --mains --size 800x450; python3 -B $F/runs/halls/c/sheet.py $F/out/halls-c/peek $F/out/halls-c/peek/s.jpg 2 col1_ring,col1_side,vest_view,col1_door 800; tail -c 5200 $F/runs/halls/shared.md; ls -la $F/runs/ways1; date -u
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   ready 2.8 / col1_ring blocks 10.4 all 21.2 faces 18925 tris 72724 luma 0.200 / col1_side blocks 24.4 all 28.2 faces 13685 tris 72724 luma 0.237 / vest_view blocks 30.4 all 33.1 faces 21213 tris 72724 luma 0.213 / col1_door blocks 35.6 all 38.0 faces 22225 tris 72724 luma 0.182 / cpu s 5.9 / /tmp/claude-0/s/7009
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/wheel3.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/hatch3.png
+- GOT   wheel3 blocks 10.6 all 11.5 faces 21518 tris 20806 luma 0.123 / hatch3 blocks 13.1 all 14.3 faces 19843 tris 20806 luma 0.157 / thr3_a blocks 14.8 all 16.0 faces 13130 tris 20806 luma 0.195 / throat_d2 leg/bone:1 198 56.0,-25.0,32.5 ; 56.0,-25.0,32.5 ; 60.0,-25.0,33.5 ; 60.0,-25.0,33.5 ; 55.0,-25.0,35.5 ;
 - GOT   
-- SAID  The strands end 25 cm short because they aim at the mean of a run that bends at its top. I fix that, and ask what the pale plate at the trachea's elbow is.
-- DID   Bash: Fix the strands' ends and ask what the plate at the elbow is | python3 -B - <<'EOF'
-q="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"
-t=open(q).read()
-def sub(a,b,n=1):
-    global t
-    assert t.count(a)==n,(t.count(a),a[:80]); t=t.replace(a,b)
-sub("const col = new Float32Array(W * H * 3), dep = new Float32Array(W * H),","const TAGS = ['block'], who = new Int32Array(W * H); let tag = 0, triNo = 0; const whoTri = new Int32Array(W * H);\nconst col = new Float32Array(W * H * 3), dep = new Float32Array(W * H),")
-sub("if (mode === 0) { dep[i] = iz;","if (mode === 0) { dep[i] = iz; who[i] = tag; whoTri[i] = triNo;")
-sub("  // the blocks\n","  tag = 0;\n  // the blocks\n")
-sub("      for (let i = 0; i < id.length; i += 3) tri(Z[id[i]], Z[id[i + 1]], Z[id[i + 2]], 0);\n    }\n  });\n  // the mains","      TAGS.push(m.name + (c > 1 ? '#' + k : '')); tag = TAGS.length - 1;\n      for (let i = 0; i < id.length; i += 3) { triNo = i / 3; 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- DID   Bash: Read the rails' fixture and its interface | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/ways1/READY.md $F/runs/ways1/interface.md; python3 -B - <<'EOF'
+- GOT   
+- DID   Bash: Correct the capital's shape and look again | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/halls/c; sed -i 's/UP, \[0, 0, -1\], \[0.22, 0.135\], 0.17, { col: acc, low: true }); yield; });/UP, [0, 0, -1], [0.14, 0.23], 0.17, { col: acc, low: true }); yield; });/' $W/web/js/hollow/halls_great.js; node --check $W/web/js/hollow/halls_great.js && TAIL=30 ./peek.sh hatch3,thr3_a,thr3_m throat_d2,throat_d3 --racks --size 800x450 --log 2>&1 | grep "leg\|tris" | tail -24; cat go.sh | head -4; date -u +%H:%M; uptime; ls $F/plan/bin; $F/plan/bin/hrun --help 2>&1 | head -20
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/thr3_a.png
+- GOT   hatch3 blocks 6.6 all 7.7 faces 19843 tris 27934 luma 0.158 / thr3_a blocks 9.4 all 10.6 faces 13130 tris 27934 luma 0.195 / thr3_m blocks 11.9 all 13.2 faces 13847 tris 27934 luma 0.194 / throat_d2 leg/cart:13 4 59.0,-25.0,36.5 ; 27.5,-25.0,4.0 ; 32.5,-25.0,4.0 ; 59.0,-25.0,23.5 / throat_d2 leg/bone:13 8 5
+- GOT   
+- DID   Bash: Commit the ring, queue the true pictures | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/halls/c; python3 -B - <<'EOF'
+p="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/halls_great.js"; s=open(p).read()
+a="for (const y of low ? [3.04] : [2.86, 3.04]) drum(b, 'bone', [-0.13, y, 0], UP, [0, 0, -1], [0.14, 0.23], 0.17, { col: acc, low: true }); yield; });"
+assert s.count(a)==1
+s=s.replace(a,"drum(b, 'bone', [-0.13, 3, 0], UP, [0, 0, -1], [0.14, 0.24], 0.2, { col: acc, low: true }); yield; });"); open(p,"w").write(s)
+p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/look.mjs"; s=open(p).read()
+a="if (A.racks || names.some((n) => SH[n].racks)) {"; assert s.count(a)==1
+s=s.replace(a,"if (!(data.plan.ways && data.plan.ways.length) && (A.racks || names.some((n) => SH[n].racks))) {"); open(p,"w").wr
+- GOT   25e0d585 WP-33 halls (C): the ring stands round the real rails - its middle line from the metres of rail, cables from haunch to haunch, a bearing over each return wheel / 1 / /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/web_i6a
+- DID   Bash: Bring my notes and the shared notes up to date | F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B - <<'EOF'
+p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/notes.md"; s=open(p).read()
+new='''# Halls C (the great spaces): working notes
+
+**Where I stand (13:08 UTC, newest first)** - worktree `art-h3`, detached, on factory-next 90af7d5a; my commits on it (signed):
+1. `90823e00` halls_great.js (all great spaces) - 2. `4adce052` conduits.js, OPTIONAL (ringed trachea, laced sinew between the climbing mains; WP-25's file) - 3. `25e0d585` the ring round the real rails.
+Done since the stop: the ring reads the plan's rails (`h.ways`): its middle line from the metres of rail at each radius, cables strung from haunch to haunch (`strung`: no loose ends), a bearing over each return wheel.
+Running: true pictures `i6a` (F/out/halls-c/i6a, with the real racks of ways3 and the rails of ways1's step 1).
+Next: read i6a; judge 
+- GOT   mix: both kept in js/hollow/index.js (B) / mix: both kept in js/hollow/index.js (ways3) /  / // ------------------------------------------------------------------------------------------------- a hive's ways / class Net { /   constructor(C, P, raw) { /     this.C = C; this.P = P; this.raw = raw; this.ways = [];
+- DID   Bash: See whether the Yard's box is already being written | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; ls -d $W/*ways* 2>/dev/null; ls $W | tr '\n' ' '; for d in $W/fp-ways1 $W/ways1; do [ -d $d ] && (git -C $d status --short | grep -v pyc | head; git -C $d log --oneline -3; ls $d/sentient/hollow/hive2 | tr '\n' ' '); done; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/notes.md; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_z6_and_coordinator.md
+- GOT   /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 / art-h1 art-h2 art-h3 cand30 d2-orchard-scratch devkit-client factory-gen factory-next factory-trunk fp-clip fp-d1-galley fp-d1-galvanic fp-d1-inmost fp-d1-lung fp-d1-stepmill fp-d1-throatway fp-d2-arbour fp-d2-orchard fp-d2-pal
+- DID   Bash: See how the queue stands | F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -2 $F/out/halls-c/i6a.txt; ls $F/out/halls-c/i6a 2>/dev/null | head; ls /tmp/hrun* $F/plan/locks 2>/dev/null | head; sed -n 1,60p $F/plan/bin/hrun | cut -c1-220; ps aux | grep -c "hrun" ; uptime
+- GOT   mix: both kept in js/hollow/index.js (B) / mix: both kept in js/hollow/index.js (ways3) / #!/bin/bash / # hrun - run one suite or tool the factory's way (plan.md section 5, Appendix C). v2 (Dec 23): more lanes for more agents. / #   hrun <package> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [arg
+- DID   Bash: Judge my halls on the hive with the rails (queued) | F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/runs/halls/c/judge.sh ways_medium --do keep,budget > $F/out/halls-c/judge_ways_medium.txt 2>&1; tail -60 $F/out/halls-c/judge_ways_medium.txt | cut -c1-400
+- DID   Bash: Re-read the landing's and the well's code for thrift | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3; sed -n 122,300p $W/web/js/hollow/halls_great.js
+- GOT   Command running in background with ID: b1cbu9zn9. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b1cbu9zn9.output. You will be notified when it completes. To check interim output, use Read on that file path.
+- GOT   // The rail round the well as it really stands: an octagon through the rail cells' middles, its sides before the doors a from / // the axis and 2b long. null: no rail (a plan of another shape: nothing is dressed) / function octagon(h) { /   const c = h.cells, y = h.feet, x = floor(AXIS[0]), z = floor(AXIS
+- DID   Bash: Put four column pictures of the last round side by side | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/out/halls-c/i5/ | tr '\n' ' '; cat $F/runs/halls/c/sheet.py | head -20; cd $F/out/halls-c && python3 -B $F/runs/halls/c/sheet.py i5 /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i5_look1.jpg 2 col1_door,col1_up,col1_down,col3_up 800
+- GOT   bell_a.png bell_bal.png bell_up.png col1_boss.png col1_door.png col1_down.png col1_ring.png col1_side.png col1_up.png col2_door.png col2_up.png col3_door.png col3_up.png crown_a.png crown_b.png crown_up.png pad_a.png pad_up.png ramp_low.png ramp_top.png ramp_turn.png report.json sheet_a.jpg sheet_b.
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/i5_look1.jpg
+- GOT   
+- DID   Bash: Find out what stands loose in the look up the well | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/halls/c; TAIL=30 CUT=700 ./peek.sh col1_up,col3_up landing_d1,column_core,landing_d2,landing_d3 --size 800x450 --mains --pick "195,200;170,75;250,150;600,90;640,20;780,200" 2>&1 | tail -20; tail -3 $F/out/halls-c/i6a.txt; date -u +%H:%M
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/col1_up.png
+- GOT   mix: both kept in js/hollow/index.js (B) / mix: both kept in js/hollow/index.js (ways3) / ready 2.1 / pick col1_up 195,200 landing_d1:lit tri 4397 at 34.88 -7.79 34.83 far 6.27 / pick col1_up 170,75 landing_d1:lit tri 4220 at 36.97 -6.94 32.79 far 4.71 / pick col1_up 250,150 landing_d1:lit tri 8645 at 34.72 -
+- GOT   
+- DID   Bash: Read the failed picture run and the judge's report | F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -25 $F/out/halls-c/i6a.txt | cut -c1-600; echo ------; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b1cbu9zn9.output | cut -c1-420 | head -80
+- GOT   mix: both kept in js/hollow/index.js (B) / mix: both kept in js/hollow/index.js (ways3) / halls-c node rc=1 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-c/logs/130429_3321_node.log / atlas 696 3.0s / THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported. / open
+- DID   Bash: Compare how the judge and the mask know the devices' bodies | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; grep -n "HULL\|hullOf\|bodies\|DRAWN\|class.*Body" $W/fp-halls/tests/hollow_halls_judge.mjs | cut -c1-260 | head -40; grep -n "bodies\|hulls\|_devs\|DEVICE" $W/art-h2/web/js/hollow/halls.js | cut -c1-300 | head -40
+- DID   Bash: Look for the missing WebGL call in the native drawing tool | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/runs/halls/a/tools/gl $F/runs/halls/t/gl; grep -n "vertexAttrib[0-9]" $F/runs/halls/a/tools/gl/*.mjs $F/runs/halls/t/gl/*.mjs $F/runs/halls/t/gl/*.c 2>/dev/null | cut -c1-240 | head; grep -n "'vertexAttribDivisor\|vertexAttribPointer" $F/runs/halls/a/tools/gl/*.mjs $F/runs/halls/a/tools/gl/*.c 2>/dev/null| cut -c1-300 | head
+- GOT   200:    // the devices: their blocks, the floor plan each books, their drawn bodies / 87:const PICK = new Map(), picks = (kind) => { if (!PICK.has(kind)) { const m = kindMeta(kind); PICK.set(kind, m && Array.isArray(m.pick) ? m.pick : null); } return PICK.get(kind); };     // (and their drawn bodies) / 
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/a/tools/gl: / bridge.cc / bridge.node / consts.mjs / png.mjs / smoke.mjs / three_hook.mjs / webgl2.mjs /  / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl: / bridge.cc / bridge.node / consts.mjs / webgl2.mjs / /tmp/claude-0/s/700943689241/scratchpad/fa
+- DID   Bash: Read the shim's calls and the judge's device bodies | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 60,175p $F/runs/halls/a/tools/gl/webgl2.mjs | cut -c1-260; diff $F/runs/halls/a/tools/gl/webgl2.mjs $F/runs/halls/t/gl/webgl2.mjs | head -40; sed -n 195,250p $W/fp-halls/tests/hollow_halls_judge.mjs | cut -c1-330
+- DID   Bash: Read how the mask lays the devices | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 80,100p $W/art-h2/web/js/hollow/halls.js | cut -c1-400; sed -n 232,262p $W/art-h2/web/js/hollow/halls.js | cut -c1-520; git -C $W/art-h2 log --oneline -4; git -C $W/art-h2 status --short | head; date -u +%H:%M
+- GOT   c('blitFramebuffer', 0, 0, w, h, 0, 0, w, h, 0x4000, 0x2600); fb = this._rf; /     } /     c('bindFramebuffer', 0x8D40, fb); c('pixelStorei', 0x0D05, 1); c('readPixels', 0, 0, w, h, 0x1908, 0x1401, tmp); c('bindFramebuffer', 0x8D40, this._fb); /     for (let y = 0; y < h; y++) out.set(tmp.subarray((h - 1 
+- GOT   orchard: [[-2.5, 0, -5.5, 4.5, 5, 1.5]], orrery: [[-1.5, 1, -1.5, 1.5, 4, 2.5]], palate: [[-0.5, 0, -0.5, 0.5, 3, 0.5]], /   shelfward: [[-8.5, 0, -0.5, 10.5, 2, 1.5], [-10.5, 0, -0.5, 8.5, 2, 1.5]], skinvat: [[-1.5, 0, -1.5, 1.5, 4, 1.5]], /   somnarium: [[-6.5, 0, -1.5, 0.5, 4, 0.5]], spinneret: [[-1.
+- DID   Bash: Read the mask's own questions and the judge's rule for glows | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n "$(grep -n 'class Mask' $W/art-h2/web/js/hollow/halls_core.js | cut -d: -f1),+100p" $W/art-h2/web/js/hollow/halls_core.js | cut -c1-260; grep -n "glow" $W/fp-halls/tests/hollow_halls_judge.mjs | cut -c1-260 | head -20
+- GOT   export class Mask { /   constructor(cells) { /     this.c = cells; /     this.F = new Uint8Array(cells.C.length);          // 1: headroom; 2: shapes to try; 4: an open doorway /     this.S = new Map();                               // cell index -> its shapes /     this.n = 0; /   } /   // every floor cell one ca
+- DID   Bash: Read the judge's rule and where the column's devices stand | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 1,60p $W/fp-halls/tests/hollow_halls_judge.mjs | cut -c1-260; grep -n "AIRY\|airy\|air)" $W/fp-halls/tests/hollow_halls_judge.mjs | cut -c1-260; F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B - <<'EOF'
 import json
-J=json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/fixture_medium.json"))
-print(J.keys())
-for k,v in J.items():
-    if k!="local_ways" and k!="ways": print(k, str(v)[:300])
-for w in J["local_ways"]: print({k:v for k,v in w.items() if k not in("pts","rock","hatch","wheels")}, len(w["pts"]), "rock",str(w.get("rock"))[:80],"hatch",len(w.get("hatch",[])),"wheels",str(w.get("wheels"))[:120])
+K=json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/ways_medium/keep.json")); print(K.keys())
+for d in K["devices"]:
+    if d["kind"] in ("lung","inmost","palate","drover") or d["id"].startswith(("censer:2","throatway:3","throatway:4")): print(d["id"], d["kind"], d.get("live"), d.get("fp"), len(d["cells"]), sorted(set(map(tuple,d["cells"])))[:40])
 EOF
-- GOT   ready 3.7 / pick vest_view 520,60 MAIN deck1   tri 31 at 39.19 -10.33 31.80 far 2.72 / pick vest_view 560,80 MAIN deck1 chitin  tri 23491 at 39.19 -9.99 30.40 far 3.59 / pick vest_view 640,60 block tri 0 at 39.87 -8.95 28.00 far 4.56 / pick vest_view 600,100 MAIN deck1 chitin  tri 36062 at 39.54 -10.21 29.6
-- GOT   
-- GOT   **Builder: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_coordinator.md first (Dec 23 11:57 UTC, binding): the ring's rails are r 28.55 / 27.45 at feet + 5.5, clearance 0.50 m each side, return wheels r 0.55. Bring the fixture to these numbers, or show by measurement here why 
-- DID   Bash: Look at the elbow from below and re-read the trunk's code | python3 -B - <<'EOF'
+- GOT   // The judge of the halls' architecture (WP-33): any web/js/hollow/halls.js is built over real plans in Node - the real hub, its deck / // culling and its messages, on the real voxels - and everything it makes is held against the places nothing may stand in, the budgets / // and the rules of a frame. te
+- DID   Bash: See which great devices already have their models | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; ls $W/art-h3/web/js/hollow/ | tr '\n' ' '; for b in d1-lung d1-inmost d1-throatway d3-drover d5-censer d3-carillon; do echo; echo "== $b"; git -C $W/art-h3 log --format='%h %cd %s' --date=format:'%H:%M' -2 fp/$b 2>/dev/null; git -C $W/art-h3 diff --stat 90af7d5a...fp/$b -- web 2>/dev/null | tail -4; done; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/runs | grep "^d1-" | tr '\n' ' '
+- GOT   alien.js anchors.js biomech.js bmat.js chores.js conduits.js decks.js devices.js devpanel.js fx.js halls_great.js index.js kind_arbour.js kind_bellows.js kind_bloom.js kind_carillon.js kind_carousel.js kind_censer.js kind_consoler.js kind_drover.js kind_galley.js kind_galvanic.js kind_ganglion.js ki
+- DID   Bash: Read the designed shapes of the Lung and the Heart in the well | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; wc -l $W/art-h3/web/js/hollow/kind_{lung,inmost,throatway,drover,censer,carillon,shelfward}.js; cat $W/art-h3/web/js/hollow/kind_lung.js | head -30 | cut -c1-200; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n "$(grep -n '6\.12' $F/design/client_arch.md | head -1 | cut -d: -f1),+14p" $F/design/client_arch.md | cut -c1-900; sed -n "$(grep -n '6\.20' $F/design/client_arch.md | head -1 | cut -d: -f1),+12p" $F/design/client_arch.md | cut -c1-900
+- GOT   5 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/kind_lung.js /     5 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/kind_inmost.js /     5 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/kin
+- DID   Bash: Look at the blocks where the judge found my parts in a device | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/at.py <<'EOF'
+# at.py <T's data folder> x,y,z[:x1,y1,z1] ...: which blocks stand at local cells (medium harvest 1234, not turned)
+import json, struct, sys
+src=sys.argv[1]; meta=json.load(open(src+"/meta.json")); reg=json.load(open(src+"/registry.json")); buf=open(src+"/chunks.bin","rb").read(); C={(c[0],c[1]):c[2] for c in meta["chunks"]}
+names={b["id"]:b["name"] for b in reg["blocks"]}; h=meta["hive"]
+def at(x,y,z):
+    X,Y,Z=h["x"]-30+x, h["y"]+y, h["z"]-30+z; off=C[(X>>4,Z>>4)]+20; i=(((X&15)<<4)|(Z&15))*128+Y
+    return names[struct.unpack_from("<H",buf,off+i*2)[0]], buf[off+32768*2+i]
+for a in sys.argv[2:]:
+    p=[tuple(map(int,q.split(","))) for q in a.split(":")]; q=p[-1]; p=p[0]
+    for y in range(p[1],q[1]+1):
+        print("y",y); 
+        for z in range(p[2],q[2]+1): print("  z",z," ".join("%s/%d"%at(x,y,z) for
+- GOT   y -26 /   z 25 air/0 air/0 hollow_grate/0 hollow_deck/0 hollow_deck/0 /   z 26 air/0 air/0 hollow_deck/0 hollow_grate/0 hollow_deck/0 /   z 27 air/0 air/0 air/0 air/0 hollow_grate/0 /   z 28 air/0 air/0 air/0 air/0 air/0 / y -25 /   z 25 hollow_bars/0 hollow_bars/0 air/0 air/0 air/0 /   z 26 air/0 hollow_bars/0 h
+- DID   Bash: See why the censer's body is not in the mask | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 66,82p $W/art-h2/web/js/hollow/halls.js | cut -c1-420; F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B $F/runs/halls/c/at.py $F/out/halls-t/data/ways_medium 3,-14,13:5,-14,15 3,-9,14:5,-6,14 | head -40; python3 -B - <<'EOF'
 import json
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/shots.json"
-S=json.load(open(p))
-S["elbow"]={"p":[40.6,-12.38,32.6],"t":[38.9,-9.4,29.4],"fov":60}
-S["elbow2"]={"p":[36.4,-12.38,30.6],"t":[38.7,-9.2,29.4],"fov":80}
-json.dump(S,open(p,"w"),indent=0)
+K=json.load(open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/ways_medium/keep.json"))
+for d in K["devices"]:
+    if d["kind"] in ("censer","drover","shelfward","carillon"):
+        L=lambda c:(c[0]-4096+30,c[1]-64,c[2]-4096+30); fp=d.get("fp"); print(d["id"], d.get("live"), fp and (L(fp[:3]),L(fp[3:])), [L(c) for c in d["cells"]][:8])
 EOF
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/runs/halls/c/peek.sh elbow,elbow2 vestibule --mains --size 800x450; python3 -B $F/runs/halls/c/sheet.py $F/out/halls-c/peek $F/out/halls-c/peek/s.jpg 1 elbow,elbow2 1000; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/conduits.js; sed -n 230,312p $W; sed -n "$(grep -n '^  \*_trunk' $W | cut -d: -f1),+30p" $W; sed -n 470,520p $W
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   ready 3.9 / elbow blocks 10.7 all 22.4 faces 5865 tris 1828 luma 0.144 / elbow2 blocks 27.4 all 30.5 faces 6733 tris 1828 luma 0.162 / cpu s 4.8 / /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg (1000, 1124) / const RING = 0.46, OPEN = 0.78, SCUTE = 0.69;        // (metres; radians from
-- GOT   
-- SAID  The trunk itself is sound (ringed cartilage over dark scutes; the grey plates are WP-25's direction signs). Now what shines through the grate at the pier's foot:
-- DID   Bash: Look through the grate at the pier's foot | python3 -B - <<'EOF'
-import json
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/shots.json"
-S=json.load(open(p))
-S["chips"]={"p":[39.4,-12.38,30.0],"t":[34.2,-14.0,32.0],"fov":26}
-json.dump(S,open(p,"w"),indent=0)
-q="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"
-t=open(q).read()
-a="if (open(id) && !bars && nm !== 'hollow_grate') continue;"
-assert t.count(a)==1
-t=t.replace(a,"if (open(id) && !bars && (nm !== 'hollow_grate' || flag('nograte'))) continue;")
-open(q,"w").write(t)
-EOF
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/runs/halls/c/peek.sh chips column_core,landing_d1,landing_d2,landing_d3 --mains --nograte --size 1000x560 --pick "500,330;460,300;520,360;600,300;560,340;640,360;420,330"; cp $F/out/halls-c/peek/chips.png $F/out/halls-c/peek/chips_n.png; $F/runs/halls/c/peek.sh chips column_core,landing_d1,landing_d2,landing_d3 --mains
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/crop.png
-- GOT   ready 4.3 / pick chips 500,330 block tri 0 at 25.00 -17.57 35.53 far 16.26 / pick chips 460,300 MAIN deck1 shaft  tri 21 at 33.10 -14.49 32.67 far 7.16 / pick chips 520,360 landing_d2:lit tri 6872 at 28.27 -16.69 34.05 far 12.58 / pick chips 600,300 landing_d1:lit:pier~0#0 tri 374 at 34.85 -13.84 31.31 far 
-- GOT   
-- GOT   
-- DID   Bash: Ask why the collar is missing on the slanted sides | python3 -B - <<'EOF'
-q="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"
-t=open(q).read()
-a="const cam = game.camera, step"
-assert t.count(a)==1
-t=t.replace(a,"if (flag('log')) part.log = true;\n"+a)
-a="if (part.errors && part.errors.length)"
-assert t.count(a)==1
-t=t.replace(a,"if (flag('log')) for (const H of part.list) for (const h of H.halls) if (h.log && h.log.length) { const m = {}; for (const s of h.log) { const k = s.replace(/@.*/, ''); (m[k] = m[k] || []).push(s.split('@')[1] || ''); } for (const k in m) console.log((h.id || h.recs[0].id), k, m[k].length, m[k].slice(0, 6).join(' ; ')); }\n"+a)
-open(q,"w").write(t)
-p="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/halls_great.js"
-s=open(p).read()
-a="    for (const [u0, u1] of runs(B, (u, q) => S.at(u, f + q[1], q[0]), L, [[[0.1, 0.1], 0.18], [[-0.45, -0.4], 0.3], [[0.1, -
-- GOT   ready 3.3 / DBG -14 34.5,-14.0,31.5 4.2 000 100 100 000 100 000 100 100 000 / DBG -14 31.5,-14.0,34.5 3.0 000 000 000 000 000 000 000 000 000 / DBG -14 28.5,-14.0,34.5 4.2 000 100 100 000 100 000 100 100 000 / DBG -14 25.5,-14.0,31.5 3.0 000 000 000 000 000 000 000 000 000 / DBG -14 25.5,-14.0,28.5 4.2 000 10
-- DID   Bash: New collar on the slanted sides, new catwalk edge; preview | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/edge17.py <<'EOF'
-p = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/halls_great.js"
-s = open(p, encoding="utf-8").read()
-def sub(a, b, n=1):
-    global s
-    assert s.count(a) == n, (s.count(a), a[:110])
-    s = s.replace(a, b)
-# ---- the debugging line out
-i = s.index("    if (globalThis.DBG) {"); j = s.index("\n", i) + 1; s = s[:i] + s[j:]
-# ---- the landing's collar: on the slanted sides the walked cells come up to the rail's line, the blocks' corners stick out into the well
-i = s.index("    // the collar round the slab's edge: a deep dark beam"); j = s.index("    // the balustrade: a slim hand rail over the bars", i)
-s = s[:i] + r'''    // the collar round the slab's edge: a deep dark beam ribbed like the arches, dark treads under the bars, a roll of vertebrae along the
-    // v
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   ready 3.7 / shelf_a blocks 16.1 all 27.1 faces 11201 tris 25152 luma 0.204 / shelf_cat blocks 34.5 all 40.5 faces 11511 tris 25152 luma 0.218 / col1_side blocks 44.3 all 48.9 faces 13685 tris 73954 luma 0.239 / col1_door blocks 52.8 all 56.0 faces 22225 tris 73954 luma 0.182 / column_core chitin:1 5  ;  ;  ; 
-- GOT   
-- DID   Bash: Keep the ribs' feet on the slab's face; preview again | python3 -B - <<'EOF'
-p = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3/web/js/hollow/halls_great.js"
-s = open(p, encoding="utf-8").read()
-def sub(a, b, n=1):
-    global s
-    assert s.count(a) == n, (s.count(a), a[:110])
-    s = s.replace(a, b)
-sub("U.loft('glow', rail([[W + 0.07, -0.035, q], [W + 0.07, -0.035, e]], UP), S4, 0.016, { col, gi: 0.8 }); sheet(U, 'glowSoft', [W + 0.1, -0.06, (q + e) / 2], Tz, UP, 2.6, 0.32, col, 0.34);",
-    "U.loft('glow', rail([[W + 0.17, 0.045, q], [W + 0.17, 0.045, e]], UP), S4, 0.014, { col, gi: 0.8 }); sheet(U, 'glowSoft', [W + 0.19, 0.03, (q + e) / 2], Tz, UP, 2.6, 0.3, col, 0.2);")
-sub("rib(b, 'bone', [[W + 0.05, -0.03, t], [W + 0.17, 0.22, t], [W + 0.21, 0.62, t], [W + 0.21, 0.98, t], [W + 0.38, 1.34, t]", "rib(b, 'bone', [[W + 0.08, 0.05, t], [W + 0.17, 0.24, t], [W + 0.21, 0.62, t], [W + 0.21, 0.98, t], [W + 0.38, 1.34, t
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   ready 3.0 / shelf_a blocks 15.7 all 18.6 faces 11201 tris 30848 luma 0.222 / shelf_cat blocks 30.4 all 34.3 faces 11511 tris 30848 luma 0.227 / shelf_n hood/bone:7 4 -1.0,-11.0,14.5 ; -1.0,-11.0,14.5 ; 10.0,-11.0,14.5 ; 10.0,-11.0,14.5 / shelf_n pillar/metal:7 4 -1.0,0.0,13.5 ; 10.0,0.0,13.5 ; -1.0,0.0,15.5
-- GOT   
-- SAID  The wards have their ribcage now - it had been designed all along, but its feet stood one centimetre in the aisle's headroom and the mask threw it out. Now the landing's edge from several sides:
-- DID   Bash: Preview the landing's edge from below, from above and along it | python3 -B - <<'EOF'
-import json
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/shots.json"
-S=json.load(open(p))
-S["rim_up"]={"p":[35.7,-23.38,34.6],"t":[28.2,-12.6,27.4],"fov":80}
-S["rim_over"]={"p":[34.9,-12.2,33.6],"t":[28.6,-17.5,28.4],"fov":90}
-json.dump(S,open(p,"w"),indent=0)
-EOF
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; TAIL=8 $F/runs/halls/c/peek.sh rim_up,rim_over,col1_ring,col1_door landing_d1,landing_d2,landing_d3,column_core --mains --nograte --size 800x450; python3 -B $F/runs/halls/c/sheet.py $F/out/halls-c/peek $F/out/halls-c/peek/s.jpg 2 rim_up,rim_over,col1_ring,col1_door 800; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bkxcn1xmq.output | head -c 300; date -u
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   ready 4.6 / rim_up blocks 20.1 all 37.3 faces 15512 tris 70930 luma 0.213 / rim_over blocks 43.5 all 49.5 faces 19459 tris 97062 luma 0.230 / col1_ring blocks 57.6 all 62.8 faces 18851 tris 73954 luma 0.199 / col1_door blocks 71.3 all 77.3 faces 22075 tris 73954 luma 0.184 / cpu s 9.9 / /tmp/claude-0/s/70094368
-- GOT   
-- DID   Bash: Look at the ring round the real rails: wheels, gap, hatches | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3; git -C $W diff HEAD -- web/js/hollow/halls_great.js > $F/runs/halls/c/patch.diff; git -C $W diff HEAD -- web/js/hollow/conduits.js > $F/runs/halls/c/conduits_trunk.diff; wc -l $F/runs/halls/c/patch.diff $F/runs/halls/c/conduits_trunk.diff
-python3 -B - <<'EOF'
-q="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"
-t=open(q).read()
-a="const names = String(arg('shots'"
-assert t.count(a)==1
-t=t.replace(a,"if (flag('fixture')) { const sz = path.basename(arg('data', 'medium')); D.meta.plan = JSON.parse(fs.readFileSync(F + '/runs/ways1/fixture_' + sz + '.json', 'utf8')); }\n"+a)
-# racks along the plan's own ways where it has them
-a="    for (const f of [-25, -36]) for (const [r, ph] of [[28.55, 0], [27.45, 0.37]]) for (let i = 0; i < 84; i++) {\n      c
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   774 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/patch.diff /   208 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/conduits_trunk.diff /   982 total / d2.ring [[12.2, -19.5, 56.8, 28.6], [-2.2, -19.5, 30.8, 28.6], [10.9, -19.5, 4.1, 28.6], [26.5, -19.5, 1.6, 0.9], [26.5, -19.
-- GOT   
-- DID   Bash: Move the fixture's rails into the test hive and look again | python3 -B - <<'EOF'
-q="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"
-t=open(q).read()
-i=t.index("if (flag('fixture')) { const sz"); j=t.index("\n",i)
-t=t[:i]+"if (flag('fixture')) { const sz = path.basename(arg('data', 'medium')), J = JSON.parse(fs.readFileSync(F + '/runs/ways1/fixture_' + sz + '.json', 'utf8')), P0 = D.meta.plan, d = [P0.ext[0] - J.ext[0], P0.surf - J.surf, P0.ext[1] - J.ext[1]], mv = (p) => [p[0] + d[0], p[1] + d[1], p[2] + d[2], ...p.slice(3)]; P0.local_ways = J.local_ways; P0.ways = J.ways.map((w) => Object.assign({}, w, { pts: w.pts.map(mv), wheels: (w.wheels || []).map(mv), hatch: (w.hatch || []).map((h) => Object.assign({}, h, { p: mv(h.p) })) })); console.log('shift', d.join(' '), 'rot', P0.rot, J.rot); }"+t[j:]
-open(q,"w").write(t)
-EOF
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; TAIL=30 $F/runs/halls/c/peek.sh wheel2,wheel3,gap3,
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-c/peek/s.jpg
-- GOT   shift 2098 -8 1105 rot 0 0 / ready 4.1 / wheel2 blocks 15.1 all 27.4 faces 13712 tris 19166 luma 0.138 / wheel3 blocks 32.5 all 39.0 faces 21496 tris 20606 luma 0.133 / gap3 blocks 47.4 all 55.8 faces 17728 tris 20606 luma 0.196 / hatch3 blocks 58.7 all 64.8 faces 19839 tris 20606 luma 0.200 / throat_d2 haunch/
-- GOT   
-- SAID  I pick up where I stopped. First the state of things after the break: my worktree, the new base, the shared notes, the queues.
-- DID   Bash: Check the clock, my worktree and the new base | date -u; F=/tmp/claude-0/s/700943689241/scratchpad/factory; REPO=/home/user/sentient_npc_worldsim_xxx_medacurt; W=$REPO/.claude/worktrees/art-h3; git -C $W status --short | head; git -C $W log --oneline -3; git -C $REPO log --oneline -5 90af7d5a; git -C $REPO branch --contains 90af7d5a | head; git -C $REPO worktree list | head -40; git -C $REPO config --get commit.gpgsign; git -C $REPO config --get user.name; git -C $REPO config --get gpg.format; git -C $REPO log -3 --format='%h %G? %an %s' 90af7d5a; ls -la $F/runs/halls | head -40; uptime
-- DID   Bash: See what is new in the shared notes and folders | F=/tmp/claude-0/s/700943689241/scratchpad/factory; wc -l $F/runs/halls/shared.md; grep -n "^\*\*\|^## \|^# " $F/runs/halls/shared.md | cut -c1-200 | tail -60; ls -la $F/plan | head -40; ls -la $F/runs/ways1 $F/runs/halls/c | tail -80
-- GOT   Wed Dec 23 12:56:39 UTC 2026 /  M web/js/hollow/conduits.js /  A web/js/hollow/halls_great.js / f43b66c8 Preview: merge fp/wp27 at a13da2c into factory-next / 524d795b Preview: merge fp/v1img at c2aa647 into factory-next / 05427247 Preview: merge fp/wp26 at 98707d5 into factory-next / 90af7d5a Hollow: the crowd
-- GOT   240 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/shared.md / 1:# halls: what B (halls.js) and C (halls_great.js) share  -  v0, written by B, Dec 23 09:50 / 10:## The frame: everything is built in the hive's LOCAL frame (layout.md's coordinates) / 15:## The dress table / 21:## Cells - the voxel
-- DID   Bash: Read the newest shared notes in full | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 180,240p $F/runs/halls/shared.md
-- DID   Bash: Read the tool note, the rails' news and the director's round | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/halls/TOOL_READY; echo; echo ------; cat $F/runs/ways1/READY.md $F/runs/ways1/from_z6_and_coordinator.md; echo -----; cat $F/plan/halls_direct.js
-- DID   Bash: See what changed in the client between my base and the new one | REPO=/home/user/sentient_npc_worldsim_xxx_medacurt; git -C $REPO diff --stat f43b66c8 90af7d5a -- web/ | tail -40; ls $REPO/.claude/worktrees | tr '\n' ' '; git -C $REPO log --oneline -8 fp/ways0; git -C $REPO branch -a | grep -i "halls\|ways\|art" | head -20
-- GOT   **COORDINATOR -> A, B, C, T, ways1 (12:15): CORRECTED after T's measurement (thank you): the ring's rails are now r 28.55 (out) and r 27.45 (back), rail at feet + 5.5** (one loop a deck with a return wheel at each end of a gap of 4-6 m where the capsules' branch crosses: / deck 2 local x 29.5, z 57-59
-- GOT   1ad9856 on fp/halls. From your own worktree's root: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun halls-<x> light 600 (or browser, when a slot of it is free) node /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-halls/tools/hollow_halls_gallery.mjs --native /tmp/cla
-- GOT   web/js/hollow/pose_bellows.js     |  12 + /  web/js/hollow/pose_bloom.js       |  11 + /  web/js/hollow/pose_carousel.js    |  11 + /  web/js/hollow/pose_consoler.js    |  11 + /  web/js/hollow/pose_drover.js      |  13 + /  web/js/hollow/pose_galley.js      |  11 + /  web/js/hollow/pose_galvanic.js    |  11 + / 
+- GOT   const RING = { r: [28.55, 27.45], y: 5.5 };          // the rails of the rings of decks 2 and 3, where the plan does not lay its ways itself / // the devices' keep-outs in their kinds' own frames (forward -z, the anchor cell's floor centre), as the hive's plan books them: a kind laid out in several / //
+- DID   Bash: Re-read the Paddock, the light shaft and every sheet of light | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h3; sed -n "$(grep -n '^const SKY' $W/web/js/hollow/halls_great.js | cut -d: -f1),\$p" $W/web/js/hollow/halls_great.js; grep -n "sheet(\|bead(" $W/web/js/hollow/halls_great.js | cut -c1-200
+- GOT   const SKY = [0.62, 0.78, 1]; / function* paddock(B, h) { /   const [x0, f, z0, x1, y1, z1] = h.box, c = B.cells, low = B.low, X = (x0 + x1 + 1) / 2, Z = (z0 + z1 + 1) / 2, T = [0, 0, 1], col = SKY, yt = y1 + 1, n = low ? 8 : 16; /   if (!c.solid(floor(X + 2.5), y1 + 1, floor(Z)) || !c.solid(floor(X - 2.5)
+- DID   Bash: Read the core's light shaft | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; grep -n "^  shaft\|^  halo\|^  \*\?[a-zA-Z_]*(.*{$" $W/art-h2/web/js/hollow/halls_core.js | cut -c1-200 | sed -n 1,90p; sed -n "$(grep -n '^  shaft' $W/art-h2/web/js/hollow/halls_core.js | cut -d: -f1),+22p" $W/art-h2/web/js/hollow/halls_core.js | cut -c1-300
+- GOT   78:  constructor(world, table, frame, box, pad = 3) { / 88:  *read() { / 117:  idx(x, y, z) { / 128:  light(px, py, pz) { / 310:  constructor(cells) { / 317:  *walk(feet, seeds) { / 335:  _reg(x0, y0, z0, x1, y1, z1, s) { / 347:  rod(a, b, r, why) { / 355:  lane(a, b, w, dn, up, why) { / 365:  hit(x, y, z, air = fals
+- DID   Bash: Read how the core tests soft light against the mask | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 906,932p $W/art-h2/web/js/hollow/halls_core.js | cut -c1-420; sed -n 432,445p $W/art-h2/web/js/hollow/halls_core.js | cut -c1-300; tail -40 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/shared.md | cut -c1-400
+- GOT   rope(name, pts, r, o = {}) { /     const F = rail(pts, o.side || null), k = o.radial || this.n(6, 4); /     return this.loft(name, F, ringSec(k, o.flat || 1), r, o); /   } /   // ---- light seen: a soft disc in the plane of a and b (unit vectors), ra x rb, of colour col, k strong; v0..v1: the stretch of it 
+- DID   Bash: Teach my tools to list meshes and to draw the racks | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -la $F/out/halls-t/data/ $F/out/halls-t/data/ways_medium $F/out/halls-t/data/ways_small 2>/dev/null | head -40; cd $F/runs/halls/c; grep -n "vertexAttrib2fv" -r $F/runs/halls/a/tools/gl/ | head -3; python3 -B - <<'EOF'
+p="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/c/peek.mjs"; s=open(p).read()
+a="if (flag('why')) for (const H of part.list)"
+assert s.count(a)==1
+s=s.replace(a,"""if (flag('meshes')) { const L = []; part.group.traverse((m) => { if (!m.isMesh) return; const n = m.isInstancedMesh ? m.count : 1; L.push([m.name, n, Math.round(m.geometry.index.count / 3 * n), m.geometry.attributes.position.count]); }); L.sort((a, b) => (a[0] < b[0] ? -1 : 1)); for (const l of L) console.log('mesh', l[0].padEnd(44), 'x' + l[1], l[2], 'tris', l[3], 'verts'); }
+"""+a); open(p,"w").write(s)
+# my look tool: the one call the shim of
+- GOT   lrwxrwxrwx 1 root root   21 Dec 23 13:03 /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/ways_medium -> ../data90/ways_medium / lrwxrwxrwx 1 root root   20 Dec 23 13:03 /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/data/ways_small -> ../data90/ways_small /  / /tmp/claude-0/s
+- DID   Bash: Regenerate my drawing data from the new hives | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "^export\|^const pid\|^const B\b\|^const B =" $F/runs/halls/a/tools/gl/webgl2.mjs | cut -c1-200; cat $F/runs/halls/a/tools/gl/three_hook.mjs | head -20; for s in medium small large; do python3 -B $F/runs/halls/c/from_t.py $F/out/halls-t/data/ways_$s $F/out/halls-c/hv_ways$([ $s = medium ] || echo _$s) | cut -c1-200; done; du -sh $F/out/halls-c/hv_ways*; df -h /tmp | tail -1

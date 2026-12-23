@@ -1,18 +1,10 @@
 # halls-b: what it was told later, oldest first
 
-## 2026-12-23T09:20Z
-
-<system-reminder>
-Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
-</system-reminder>
-
 ## 2026-12-23T09:27Z
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -155,9 +147,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -303,9 +293,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -446,9 +434,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -603,9 +589,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -740,9 +724,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -883,9 +865,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -1026,9 +1006,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -1182,9 +1160,7 @@ The messages after this summary are the most recent messages from before compact
 
 This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.
 
-<system-reminder>
-<tools-used-before-summary>Bash, Read, Write</tools-used-before-summary>
-</system-reminder>
+
 Summary:
 ## 1. Primary Request and Intent
 
@@ -1352,11 +1328,3 @@ The messages after this summary are the most recent messages from before compact
 
 The coordinator sent a message while you were working:
 The stop at 12:25 is over: please go on exactly where you were (you were thinning the lofts' rows by deviation and measuring the saving in vertices a deck). The base is factory-next 90af7d5a now. The team's shared notes stay F/runs/halls/shared.md; T, A and C go on at this moment too. The owner has seen pictures and finds them right, and asks above all for a FACTORY: masses of goods moving on racks on upper rails, many ways of transport, extreme complexity; keep the headroom and the anchors the rails need (F/design/transport.md, F/runs/ways1/). Commit early (signed), and note in F/runs/halls/b/notes.md where you stand after each step, so that whoever goes on after a longer stop needs nothing else. When you are done: one short message with your commits and what the director's round (plan/halls_direct.js) must look at.
-
-Address this before completing your current task.
-
-## 2026-12-23T12:56Z
-
-<system-reminder>
-Your final report is delivered through SubagentHandback: when your work is complete, call SubagentHandback({message: <your full report>}). The call ends your run, so make it your last step. Only a SubagentHandback call reaches your caller as your result; plain text you write at the end is not delivered. Do not also send the report with SendMessage: your caller would get it twice.
-</system-reminder>

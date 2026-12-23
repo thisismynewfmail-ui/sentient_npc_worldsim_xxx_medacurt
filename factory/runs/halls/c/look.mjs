@@ -8,6 +8,7 @@ const data = JSON.parse(fs.readFileSync(path.join(A.hv, 'data.json'), 'utf8')), 
 const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
 const C = await openClient({ web, place: path.join(A.hv, 'world.bin'), data, w, h, log: (...a) => console.log(...a) });
 console.log('open', T());
+{ const g = C.renderer ? C.renderer.getContext() : C.scene && null; const gl = g || (C.game.renderer && C.game.renderer.getContext()); if (gl && !gl.vertexAttrib2fv) for (const k of [1, 2, 3, 4]) Object.getPrototypeOf(gl)['vertexAttrib' + k + 'fv'] = () => {}; }     // (an attribute a mesh lacks: its default, 0 0 0 1, is the state's own)
 const K = await import('file://' + web + '/js/hollow/halls_core.js'), G = await import('file://' + web + '/js/hollow/halls_great.js'), P = [...C.game.hollow.plans.values()][0], CP = C.game.hollow.decks.list[0];
 const D = { P: CP, frame: K.hiveFrame(CP) }, HA = C.game.hollow.halls;
 if (A.low) C.game.settings.graphics.npc_detail = 'low';

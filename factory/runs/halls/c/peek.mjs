@@ -154,6 +154,7 @@ for (const n of names) {
   fs.writeFileSync(path.join(out, n + '.png'), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', h), chunk('IDAT', zlib.deflateSync(raw, { level: 4 })), chunk('IEND', Buffer.alloc(0))]));
   console.log(n, 'blocks', t1, 'all', T(), 'faces', faces, 'tris', Math.round(tris), 'luma', (sum / (W * H * 3 * 255)).toFixed(3));
 }
+if (flag('meshes')) { const L = []; part.group.traverse((m) => { if (!m.isMesh) return; const n = m.isInstancedMesh ? m.count : 1; L.push([m.name, n, Math.round(m.geometry.index.count / 3 * n), m.geometry.attributes.position.count]); }); L.sort((a, b) => (a[0] < b[0] ? -1 : 1)); for (const l of L) console.log('mesh', l[0].padEnd(44), 'x' + l[1], l[2], 'tris', l[3], 'verts'); }
 if (flag('why')) for (const H of part.list) for (const h of H.halls) if (h.meter && h.meter.dropped) console.log(h.id || h.recs[0].id, JSON.stringify(h.meter.why).slice(0, 700));
 if (flag('log')) for (const H of part.list) for (const h of H.halls) if (h.log && h.log.length) { const m = {}; for (const s of h.log) { const k = s.replace(/@.*/, ''); (m[k] = m[k] || []).push(s.split('@')[1] || ''); } for (const k in m) console.log((h.id || h.recs[0].id), k, m[k].length, m[k].slice(0, 6).join(' ; ')); }
 if (part.errors && part.errors.length) console.log('ERRORS', part.errors.join(' | '));

@@ -1,65 +1,101 @@
-# ways0: the last steps of the agent that had not finished (stage: build; run wf_e2d1e48d-0b6; written 2026-12-23T13:00Z)
+# ways0: the last steps of the agent that had not finished (stage: build; run wf_e2d1e48d-0b6; written 2026-12-23T13:08Z)
 
 ## agent aba8d9af63ba98e4e
 
-- DID   Bash: Compare the two registry logs | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0; tail -3 $O/logs/test_hollow_registry.log | cut -c1-300; echo; tail -3 $O/logs_old/test_hollow_registry.log | cut -c1-300; echo "ok lines now: $(grep -c '^ok' $O/logs/test_hollow_registry.log), before: $(grep -c '^ok' $O/logs_old/test_hollow_registry.log)"; diff <(grep -o '^ok *[^(]*' $O/logs_old/test_hollow_registry.log | sort) <(grep -o '^ok *[^(]*' $O/logs/test_hollow_registry.log | sort) | cut -c1-260 | head -40; uptime
-- DID   Bash: Read what the registry suite says of the nine kinds | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0; cat $O/logs/test_hollow_panel_math.log | tail -5 | cut -c1-300; grep -n "Works\|56\|519\|WORKS\|litter\|shunt" $O/logs/test_hollow_registry.log | cut -c1-260 | head -40
-- GOT   0 failure(s)  (5.4 s) / rc=0  6 s /  /  / 0 failure(s)  (33.7 s) / rc=0  37 s / ok lines now: 554, before: 554 / 16c16 / < ok   R-11's fixture hives take under 90 times the fixed work  / --- / > ok   R-11's fixture hives take under 84 times the fixed work  / 515c515 / < ok   the live
-- GOT   ok     the constants and tables (EXPOSURE, BANDS, IN, GLYPHS, the kinds' rates) and FUNCS are the same in both / ok   the two modules export the same names (152; missing in JS [], missing in Python []) / ok   the suite ran in 4.0 s (< 5 s) / all passed / rc=0  4 s / 9:o
-- SAID  Same 554 checks in both runs, so the difference was only machine load. The registry is green on the merged code. While the client suite runs I'll look at the nine sigils with my own eyes.
-- DID   Bash: Look for the stopped agent's icon pictures and the sigil code | ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/icons /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/docs /tmp/claude-0/s/700943689241/scratchpad/factory/tmp | head -40; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; grep -n "HDEV_SIGIL\|HDEV_BODY\|function hdev\|hdev_top\|hdev_side" web/js/textures.js | head -30
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/docs: / total 168 / drwxr-xr-x 2 root root   4096 Dec 23 12:05 . / drwxr-xr-x 6 root root   4096 Dec 23 12:54 .. / -rw-r--r-- 1 root root 136530 Dec 23 12:05 hollow.md / -rw-r--r-- 1 root root  22823 Dec 23 12:05
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/icons/sigils2.png
-- DID   Bash: Read the icon sheet tool and the anchor texture code | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/icons/icons.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/icons/sheet.py; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; sed -n 4269,4275p web/js/textures.js; sed -n 4593,4700p web/js/textures.js
-- GOT   
-- GOT   // node icons.mjs <web/js dir> <registry.json> <out.json> <what: items|tops|icons> [names...] / import fs from 'node:fs'; / import path from 'node:path'; / import { pathToFileURL } from 'node:url'; / const [js, regf, outf, what, ...names] = process.argv.slice(2); / // a
-- SAID  The nine sigils are distinct and legible, and they match the style of the others. Checking the runs.
-- DID   Bash: Check progress of both runs | for f in $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/logs/*.log | head -2); do tail -n +4 "$f"; echo; done; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/logs | tail -n +4; date -u +%T
-- DID   Bash: See whether the dump tool has a check mode | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && python3 -B tools/dump_kindspec.py --help 2>&1 | head -30; sed -n 1,60p tools/dump_kindspec.py | cut -c1-160
-- GOT   12:54:59 test_hollow_registry rc=0 6 s, FAIL lines: 0 / 12:55:03 test_hollow_panel_math rc=0 4 s, FAIL lines: 0 /  /  / -rw-r--r-- 1 root root     0 Dec 23 12:54 test_hollow_factory_client.log / -rw-r--r-- 1 root root  7555 Dec 23 12:55 test_hollow_kind_--live.log / -rw-r
-- GOT   usage: dump_kindspec.py [-h] --out OUT /  / Dump the KindSpec registry to JSON, outside the repository. /  / options: /   -h, --help  show this help message and exit /   --out OUT   the file to write (or a directory: kindspec.json in it) / """Write the KindSpec registry (se
-- DID   Bash: Trace the ways' need from ways2 into growth's memory | git log --oneline -3 fp/ways2 | cat; echo "--- growth on fp/ways2: how the need memory is fed"; git show fp/ways2:sentient/hollow/growth.py | grep -n "\"need\"\|\.needs(\|def _need_for\|def sample\|def _note_need\|_needs\b" | cut -c1-170; echo "--- economy.needs on ways2"; git show fp/ways2:sentient/hollow/economy.py | grep -n "def needs" -A45 | cut -c1-170; echo "--- ways.need"; git show fp/ways2:sentient/hollow/ways.py | grep -n "^def need" -A34 | cut -c1-170; echo "--- who names ways"; git grep -n "\"ways\"" fp/ways2 -- sentient/hollow/cantor.py sentient/hollow/economy.py sentient/hollow/growth.py sentient/hollow/logistics.py sentient/hollow/alloc.py sentient/hollow/manager.py | cut -c1-2
-- DID   Bash: Read growth's need memory, scoring and which kinds may grow | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && grep -n "need\b" sentient/hollow/growth.py | cut -c1-190 | head -60; grep -n "^def _makes" -A14 sentient/hollow/growth.py; grep -n "^def _need_for" -A16 sentient/hollow/growth.py; grep -n "^def _score" -A22 sentient/hollow/growth.py; grep -n "_growable" sentient/hollow/growth.py | head; grep -n "^def _growable" -A16 sentient/hollow/growth.py
-- GOT   4fecd1c2 Merge factory-next into fp/ways2 / 70c8864d The ways' chores carry their own effect names; the suite proves them where chores.py is in the tree / 1607c546 The ways live: racks that carry the hive's goods, wear, jam and are felt / --- growth on fp/ways2: how
-- GOT   38:Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "can" (a plan could follow), "plan" / 103:BOTTLENECK = 0.25               # a persistent need under this is no bottleneck: nothing grows for it / 122:# kinds that make nothing and
-- DID   Bash: Read the Cantor's need vector on ways2 and growth's sampler | git show fp/ways2:sentient/hollow/cantor.py | sed -n 1236,1275p; echo "--- growth._sample_needs (this branch)"; sed -n 1040,1062p .claude/worktrees/fp-ways0/sentient/hollow/growth.py; echo "--- how ways2 touches economy.py / logistics.py"; git diff --stat $(git merge-base fp/ways2 factory-next) fp/ways2 | cat; echo "--- ways2's interface on needs"; grep -n -i "need" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/interface.md | cut -c1-260 | head -20
-- DID   Bash: Check progress of both runs | for f in $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/logs/*.log | head -2); do tail -n +4 "$f"; echo; done; date -u +%T
-- GOT   "lumen": _fnum(stock.get("lumen"), 0.0), "line": line, "now": now, "alarm": _fnum(hive.get("alarm"), 0.0), /             "heart": heart, "launch_h": launch_h, "disquiet": disquiet, "crowned": crowned, /             "newcomers": newcomers, "growth_queued": bool(((e
-- GOT   12:54:59 test_hollow_registry rc=0 6 s, FAIL lines: 0 / 12:55:03 test_hollow_panel_math rc=0 4 s, FAIL lines: 0 / 12:55:37 test_hollow_kind+--live rc=0 34 s, FAIL lines: 0 / 12:55:43 test_hollow_growth+--unit rc=0 6 s, FAIL lines: 0 / 12:55:48 test_hollow_economy rc=0
-- SAID  Everything READY.md needs is green, except one failing line in the decks suite. I'll read exactly what it says.
-- DID   Bash: Read the decks suite's failing line and what of mine it loads | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0; grep -n "FAIL" $O/logs/test_hollow_decks.log | cut -c1-1200; tail -4 $O/logs/test_hollow_decks.log | cut -c1-400; echo "=== before"; grep -n "FAIL" $O/logs_old/test_hollow_decks.log | cut -c1-900; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; echo "=== mine touches of what this suite loads:"; git diff --name-only factory-next HEAD | grep -v "kspec/\|dev_\|kinds/\|docs/\|kind_\|test_"
-- DID   Bash: Compare the failing check with other packages' runs of it | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs; for f in $(ls -t */logs/*.log 2>/dev/null | xargs grep -l "the network is built in small steps" 2>/dev/null | head -20); do r=$(grep -m1 "the network is built in small steps" "$f" | cut -c1-4); echo "$r $(grep -m1 "the network is built in small steps" "$f" | grep -oE "'max': [0-9.]+|median[^,]*,|p90[^,]*," | tr '\n' ' ') $f"; done; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/coord 2>/dev/null | head -5; grep -rn "network is built in small steps\|built in small steps" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/*/report.md /tmp/claude-0/s/700943689241/scratchpad/factory/runs/*/notes.md 2>/dev/null | cut -c1-260 | hea
-- GOT   26:FAIL the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 1.02, 'p90': 6.23, 'max': 58.3} ms) / 94:1 FAILED in 7.8s / ok   the new files pass the word scans and never reach for
-- GOT   FAIL median': 1.08, p90': 39.48, 'max': 318.3  coord/logs/123347_25597_test_hollow_decks.log / FAIL median': 0.76, p90': 30.97, 'max': 298.4  coord/logs/115823_6933_test_hollow_decks.log / FAIL median': 0.66, p90': 62.15, 'max': 528.3  kitc/logs/115941_w_flows_dec
-- DID   Bash: Run the decks suite on factory-next and on this branch by turns | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; B=$F/out/ways0/base_tree; mkdir -p $B && cd $W && git archive factory-next | tar -x -C $B && cat > $F/runs/ways0/ab.sh <<'EOF'
+- GOT   ok   server (sentient/hollow/**/*.py: string literals and comments): no forbidden word (195 files, 41925 strings, 3395 comments) / ok   client (web/js/hollow: string literals): no forbidden word (97 files, 5724 strings, 3526 comments) / ok   textures.js, its Hollo
+- SAID  Not merged yet, so there's time to correct it. factory-next has also just gained a documentation merge that touches `docs/hollow.md`, as I did. I'll put a hold on READY.md first and then fix both.
+- DID   Bash: Put a hold on READY.md and check the merge with the new docs | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $F/runs/ways0/READY.md <<'EOF'
+# READY (ways0): what may be merged
+
+HOLD 460a9451 (13:06): do not take it. test_hollow_words is red on it by a fault of mine (one word on docs/hollow-kinds/litter.md that decisions.md forbids), and factory-next's docs merge (2874c0d0) touches docs/hollow.md too. The corrected commit, merged with factory-next, follows here in minutes. Nothing in the code, the names or the block ids changes: whoever builds on fp/ways0 may go on.
+EOF
+cd /home/user/sentient_npc_worldsim_xxx_medacurt && r=$(git merge-tree --write-tree --name-only fp/ways0 factory-next 2>&1); echo "$r" | tail -n +2 | head; echo ---; git diff -
+- GOT   --- /  docs/README.md  |   4 +- /  docs/client.md  | 275 ++++++++++++++++-- /  docs/hollow.md  | 876 +++++++++++++++++++++++++++++++++++++++++++++++++------- /  docs/testing.md |  55 +++- /  4 files changed, 1076 insertions(+), 134 deletions(-) / def takeable(n_or_rec): /  
+- DID   Bash: Reword the Litter's page, commit signed, and start merging the new docs | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && python3 -B - <<'EOF'
+p = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0/docs/hollow-kinds/litter.md"
+s = open(p, encoding="utf-8").read()
+a = '''She stands, awake, dressed as she came, and nothing holds her but a padded bar across the waist outside her clothes.
+Adults only; never a pregnant woman, nor one who is unconscious, injured, sedated or bleeding: they go by the soft car.
+One to a hanger; never lying, never slung or hooked, never head down. Never faster than 1.2 m/s, never through rock
+without its lamp and never more than 20 s of it. A way that stands lowers her at once, so nobody
+- GOT   docs/hollow-kinds/shunt.md: 39: 245 / docs/hollow-kinds/litter.md: 43: 141 / signed 1f73d21c WAYS0: the Litter's page says whom it takes by the framework's rule / Auto-merging docs/hollow.md / Automatic merge went well; stopped before committing as requested / docs/holl
+- SAID  The prose at line 447 (`panel_math` covers "all 47 kinds") is now false, and the page's generated tables have to match the merged rows. I'll read those places and run the generator.
+- DID   Bash: Regenerate the docs tables and read the prose that counts kinds | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/docs2; mkdir -p $O; python3 -B tools/hollow_docs.py --out $O 2>&1 | tail -5 | cut -c1-300; diff docs/hollow.md $O/hollow.md | cut -c1-260 | head -40; echo "--- line 97, 126, 447, 667, 811, 1803"; sed -n 92,100p docs/hollow.md; sed -n 124,130p docs/hollow.md; sed -n 440,448p docs/hollow.md; sed -n 806,814p docs/hollow.md; sed -n 1796,1812p docs/hollow.md | cut -c1-300
+- DID   Bash: Show exactly what this branch changes on the Hollow's page | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && git diff factory-next -- docs/hollow.md | cut -c1-330
+- GOT   hollow_docs: 5 tables -> /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways0/docs2/hollow.md (changed: kinds (4 lines), state (4 lines), chores (4 lines)) / 316c316 / < | [`tally`](hollow-kinds/tally.md) | `c` 0.05, `sort` 0, `tg` 0, `dimv` 0 | / --- / > | [`tal
+- GOT   diff --git a/docs/hollow.md b/docs/hollow.md / index 26053c87..58cdc2f2 100644 / --- a/docs/hollow.md / +++ b/docs/hollow.md / @@ -127,7 +127,8 @@ Device anchors (one block per device; its tile `hdev` carries what the browser d /  ("The device kinds" lists them all). Al
+- DID   Bash: Correct the count, commit the merge signed, and check the running batches | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && python3 -B - <<'EOF'
+p = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0/docs/hollow.md"
+s = open(p, encoding="utf-8").read()
+a = "breath). All 47 kinds of the factory are in the module, the fourteen that stand today among them.\n"
+b = ("breath). All 56 kinds are in the module, the fourteen that stand today among them; the Works' nine put no load on anyone\n"
+     "(eight hold nobody, a litter is a short ride) until their packages say more.\n")
+assert s.count(a) == 1
+open(p, "w", encoding="utf-8").write(s.replace(a, b))
+EOF
+sed -n 443,449p docs/hollow.md; git add docs/hollow.md; git statu
+- GOT   printable characters, exactly what `str.isprintable` lets through but with one table in both languages). A kind feeds its / load with its dials, its care and stop flags and its rates as its procedure has them now (an eased kind: its rates 0 or / its stop flag); a 
+- SAID  Committed and signed. Next, the Packer's odd line. I need the cause before I can say whose fault it is: does the machine draw 2 lumen an hour, or does the runner count something else?
+- DID   Bash: Find how lumen use is measured and what else drains lumen | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && grep -n "def used" -A14 tests/test_hollow_kind.py tests/kinds/__init__.py tests/kinds/_world.py | cut -c1-200 | head -40; grep -n "lumen" tests/test_hollow_kind.py | cut -c1-200 | head -30; echo "--- economy: lumen drains"; grep -n "\"lumen\"" sentient/hollow/economy.py | cut -c1-190 | head -60
+- DID   Bash: Run the delivery suites again on the corrected commit | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/plan/bin/hrun ways0 light 1500 $F/runs/ways0/batch.sh L5 test_hollow_registry test_hollow_words test_hollow_panel_math test_hollow_kind+--live test_hollow_growth+--unit test_hollow_seams
+- DID   Bash: Run the client suite again on the corrected commit | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/plan/bin/hrun ways0 timed 900 $F/runs/ways0/batch.sh T5 test_hollow_factory_client
+- GOT   tests/kinds/__init__.py:1280:    def used(self, res): / tests/kinds/__init__.py-1281-        return self.tally.get(("used", res), 0.0) / tests/kinds/__init__.py-1282- / tests/kinds/__init__.py-1283-    def learned(self, key, sub=None): / tests/kinds/__init__.py-1284- 
+- GOT   Command running in background with ID: bjc9dlm8v. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bjc9dlm8v.output. If it exits while you are still working you will be notified,
+- GOT   Command running in background with ID: b0rtzurv0. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/b0rtzurv0.output. If it exits while you are still working you will be notified,
+- DID   Bash: Read how the runner makes a bed and lets a machine work | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && sed -n 2380,2400p sentient/hollow/economy.py | cut -c1-180; grep -n "^def full_of_fit" -A22 tests/test_hollow_kind.py | cut -c1-170; grep -n "^def works" -A25 tests/test_hollow_kind.py | cut -c1-170; grep -n "^class Run\|^class Ctx\|def ctx\|def bed(" tests/test_hollow_kind.py tests/kinds/__init__.py | head; grep -n "^def main" -A40 tests/test_hollow_kind.py | cut -c1-160 | head -70
+- GOT   def power_settle(H, hive, occ, h, now, devs=None, beat=None): /     """The decks' banks over the beat being settled (2.5), in closed form within it (_Window: every band crossing, /     a deck going dark or lit, the battery's free cells and every cell running out, 
+- DID   Bash: Measure how much of the Packer's booked lumen is really the power window's | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/lumen_probe.py <<'EOF'
+"""lumen_probe.py <kind>...: what the runner's bed books as used lumen in one game hour, and what of it the power window burnt.
+Two readings a kind: its row as it is, and the same row with nothing in `eats`."""
+import os, sys
+ROOT = os.getcwd()
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
+import test_hollow_kind as T
+from sentient.hollow import economy as ECO, kindspec as KS
+
+def read(kind, eats):
+    row = KS.SPECS[kind]
+    KS.SPECS[kind] = dict(row, eats=eats)
+    
+- GOT   class Run: /     """One kind through the checks: what each said, and what they share.""" /  /     def __init__(self, kind, seed, verbose=True): /         self.kind, self.seed, self.verbose = kind, seed, verbose /         self.sp = KS.SPECS.get(kind) /         self.k = D.K
+- DID   Bash: See how the runner sets a kind up | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && grep -n "Run(" tests/test_hollow_kind.py | head; grep -n "^def run_kind\|^def one_kind\|^def check_kind" -A34 tests/test_hollow_kind.py | cut -c1-150 | head -60; sed -n 114,135p tests/test_hollow_kind.py | cut -c1-150
+- GOT   2523:    r = Run(kind, seed, verbose) / 2635:                r, t = Run(k, seed, full), time.process_time() / 2668:            r = Run(kind, seed, False) / 2520:def run_kind(kind, only=None, verbose=True, prepare=None): / 2521-    """One kind through the checks: its R
+- DID   Bash: Run the corrected lumen probe and check the delivery runs | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && python3 -B - <<'EOF'
+p = "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/lumen_probe.py"
+s = open(p).read()
+s = s.replace('''        r = T.Run(kind)
+        bed = T.full_of_fit(r, "probe")
+        bed.stock("lumen", 20.0)
+        u0, p0 = bed.used("lumen"), power[0]
+        T.works(r, bed, 1.0, {})
+        return bed.used("lumen") - u0, power[0] - p0
+''', '''        r = T.Run(kind, 7, False)
+        r.at = "U-E"
+        with T.K.as_live(kind) as r.lacks:
+            bed = T.full_of_fit(r, "eats")
+            for x in list(bed.holds):
+                if x == "stock:lumen":
+                    bed.stock(
+- GOT   packer    its row {'lumen': 0.02}          booked as used 2.0200, of it the power window 2.0000, the rest 0.0200 / packer    nothing in eats                  booked as used 2.0000, of it the power window 2.0000, the rest 0.0000 / shunt     its row {}              
+- DID   Bash: Read growth's planner and the stores' caps | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && sed -n 1112,1245p sentient/hollow/growth.py | cut -c1-170; grep -n "^def caps\b" -A28 sentient/hollow/economy.py | cut -c1-170; grep -n "^def cap_of" -A10 sentient/hollow/economy.py | cut -c1-150
+- DID   Bash: See what the Stacks and Decanters do in ways2 and what their builders are told | echo "--- ways2: what stacks and decanters do to the caps"; git grep -n "stacks\|decanter" fp/ways2 -- sentient/hollow/ways.py sentient/hollow/economy.py sentient/hollow/logistics.py | cut -c1-230; git show fp/ways2:sentient/hollow/ways.py | grep -n "^def mult" -A40 | cut -c1-170; echo "--- ways2 in economy"; git diff $(git merge-base fp/ways2 factory-next) fp/ways2 -- sentient/hollow/economy.py | cat; echo "--- d7 briefs on growing"; grep -rn -i "grow" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d7-stacks/*.md /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d7-decanter/*.md /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d7-shunt/*.md 2>/dev/null | cut -c1-300 | head -20
+- GOT   def _growable(kind): /     """A kind a hive may grow: live (plan 0.4), a device kind of the game with its block (manager.grow_device's own /     test).""" /     return K.live(kind) and kind in _kinds() and B.HOLLOW_DEVICE.get(kind) is not None /  /  / def _plan_meta(H, hi
+- GOT   --- ways2: what stacks and decanters do to the caps / fp/ways2:sentient/hollow/economy.py:853:    stacks, bottled = tab.kinds.get("stacks", ()), tab.kinds.get("decanter", ())      # (the Works: a factor, ways.cap_mult) / fp/ways2:sentient/hollow/economy.py:854:   
+- DID   Bash: Check the delivery runs on the corrected commit | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for g in $(ls -t $F/runs/ways0/logs/*batch.sh.log | head -3) $(ls -t $F/runs/ways0/logs/*plan_ab.sh.log | head -1); do echo "== $(basename $g)"; tail -n +3 "$g" | tail -16 | cut -c1-200; done; date -u +%T; uptime; grep "^FAIL" $F/out/ways0/logs/test_hollow_words.log | cut -c1-200; ls -la $F/out/ways0/plans
+- DID   Bash: Read which stocks the Works' stores widen and who reads growth's memory | git show fp/ways2:sentient/hollow/ways.py | grep -n "SOLIDS\|BOTTLED\|STACK_CAP\|BOTTLE_CAP" | cut -c1-220 | head; cd .claude/worktrees/fp-ways0; sed -n 145,160p sentient/hollow/economy.py | cut -c1-200; grep -n "\[\"need\"\]\|'need'\|\"need\"" sentient/hollow/growth.py sentient/hollow/manager.py sentient/hollow/devices.py sentient/hollow/cantor.py sentient/hollow/panel.py tests/hivetwin.py | cut -c1-170; grep -n "NEED_TAU\|NEED_EVERY\|^BOTTLENECK\|^CAP_GROW\|^CAP \|^CAP=" sentient/hollow/growth.py | head; sed -n 405,432p sentient/hollow/growth.py | cut -c1-150
+- GOT   == 130616_23880_batch.sh.log / # start 2026-12-23T13:06:16+00:00 on heavy23 / 13:07:43 test_hollow_factory_client rc=0 87 s, FAIL lines: 0 / # rc=0  87s (after 0s in the queue) / == 130616_23873_batch.sh.log / # start 2026-12-23T13:06:16+00:00 on light4 / 13:06:29 test_ho
+- GOT   84:SOLIDS = ("plates", "silk", "gems", "geodes", "crowns", "salt", "resin", "designs", "clotsilk", "tools") / 85:BOTTLED = ("haem", "ichor", "serum", "gel") / 86:STACK_CAP, BOTTLE_CAP = 0.15, 0.20     # what one Ossuary Stack adds to the solids' caps; the Decanter
+- SAID  Registry, words and the client suite are green on the corrected commit. `panel_math` has one red line, so I'll check what it is.
+- DID   Bash: Read the panel maths suite's red line and the heavy lanes' state | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "FAIL" $F/out/ways0/logs/test_hollow_panel_math.log | cut -c1-300; tail -2 $F/out/ways0/logs/test_hollow_panel_math.log; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; grep -n "the suite ran in" -B6 tests/test_hollow_panel_math.py | cut -c1-200; git diff factory-next -- tests/test_hollow_panel_math.py | grep "ran in" ; for l in heavy01 heavy23 heavyX heavyY heavyZ; do flock -n /tmp/claude-0/s/700943689241/scratchpad/$l.lock true && echo -n "$l FREE  " || echo -n "$l busy  "; done; echo; cat $F/runs/ways0/logs/130249_23014_plan_ab.sh.log
+- GOT   56:FAIL the suite ran in 9.3 s (< 5 s) / 57:1 FAILED / 1 FAILED / rc=1  10 s / 1238-    known() / 1239-    stand = stand_values() / 1240-    cases = build_cases(stand) / 1241-    properties(cases) / 1242-    node_part(cases) / 1243-    dt = time.time() - T0 / 1244:    check(dt < 
+- DID   Bash: Rerun the panel maths suite on a timed lane beside factory-next | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $F/runs/ways0/ab_time.sh <<'EOF'
 #!/bin/bash
-# ab.sh <base tree> <my tree> <suite.py> <rounds> [args]: the same suite in both trees, by turns, in one lane
-b=$1; m=$2; s=$3; n=$4; shift 4
+# ab_time.sh <base tree> <my tree> <suite.py> <rounds> <grep pattern>: the suite in both trees by turns; its rc, the lines that match, its CPU seconds
+b=$1; m=$2; s=$3; n=$4; p=$5
 export PYTHONDONTWRITEBYTECODE=1
 for i in $(seq 1 $n); do for t in "$b" "$m"; do
-  l=$(mktemp); (cd "$t" && python3 -B tests/$s "$@" > "$l" 2>&1); rc=$?
-  echo "== round $i $(basename $t) rc=$rc"; grep "FAIL\|built in small steps\|8 stations is joined" "$l" | cut -c1-330; rm -f "$l"
-done; do
-- DID   Bash: Run the ownership check and verify all signatures | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/ways0 --allow /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/allow.txt; for c in $(git rev-list factory-next..fp/ways0); do git cat-file -p $c | grep -q '^gpgsig' && echo "signed $(git log -1 --format='%h %s' $c)" || echo "UNSIGNED $c"; done
-- GOT   ways0 ab.sh rc=0 57s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/logs/125630_6818_ab.sh.log / == round 1 base_tree rc=1 / ok   every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one p
-- GOT   ok   docs/hollow-kinds/decanter.md / ok   docs/hollow-kinds/hoist.md / ok   docs/hollow-kinds/litter.md / ok   docs/hollow-kinds/packer.md / ok   docs/hollow-kinds/press.md / ok   docs/hollow-kinds/reacher.md / ok   docs/hollow-kinds/shunt.md / ok   docs/hollow-kinds/sorter
-- DID   Bash: Read the light batch's results so far | F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -n +4 $F/runs/ways0/logs/125453_31563_batch.sh.log; O=$F/out/ways0/logs; for l in $O/*.log; do echo "== $(basename $l): $(grep -c '^ok\|^ *ok ' $l) ok, $(grep -c '^FAIL\|^ *FAIL' $l) FAIL; $(tail -1 $l)"; done; grep -n "^FAIL\|^ *FAIL" $O/*.log | grep -v decks | cut -c1-500; date -u +%T
-- GOT   12:54:59 test_hollow_registry rc=0 6 s, FAIL lines: 0 / 12:55:03 test_hollow_panel_math rc=0 4 s, FAIL lines: 0 / 12:55:37 test_hollow_kind+--live rc=0 34 s, FAIL lines: 0 / 12:55:43 test_hollow_growth+--unit rc=0 6 s, FAIL lines: 0 / 12:55:48 test_hollow_economy rc=0
-- DID   Bash: Find the pin suite's duration, its options and the READY format | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs; grep -h "hive_gen2\|hive_gen " */logs/summary.txt 2>/dev/null | tail -8; grep -hE "test_hive_gen2? rc|test_hive_gen2?\+?[^ ]* rc" */logs/*.log 2>/dev/null | tail -8; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0; echo "generator files changed by this branch: $(git diff --name-only factory-next HEAD -- sentient/hollow/hive2 sentient/hollow/hive_gen.py sentient/hollow/plan_v1.py | wc -l)"; grep -n "sha\|pin\|digest\|--unit\|argv" tests/test_hive_gen2.py | cut -c1-170 | head -30; cat ../../../.git/worktrees/fp-ways0/HEAD; head -5 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md | cut -c1-400
-- GOT   wp14 test_hive_gen2 rc=0 386s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14/logs/035725_18752_test_hive_gen2.log / wp30 test_hive_gen2 rc=1 266s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/100453_16070_test_
-- DID   Bash: Read how the pins suite builds plans | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways0 && sed -n 725,760p tests/test_hive_gen2.py | cut -c1-190; sed -n 800,850p tests/test_hive_gen2.py | cut -c1-190; grep -n "^def build_hive2\|^def build_hive\b\|^def compile" -A6 sentient/hollow/hive2/__init__.py sentient/hollow/hive_gen.py | cut -c1-180 | head -40; grep -n "^DOCTRINES\|^SIZES" sentient/hollow/__init__.py sentient/hollow/hive2/table.py sentient/hollow/hive_gen.py
-- GOT   rows = [{"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}} for i in range(6000)] /     n = 0 /     for r in range(4): /         for i, d in enumerate(rows): /             d["v"] = d.get("v", 0.0) * 0.5 + (d["st"]["a"] * 7 + r) % 11 /             n += d["v"
-- DID   Bash: Build every plan in both trees and compare them byte for byte | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $F/runs/ways0/plan_ab.py <<'EOF'
-"""plan_ab.py <tree>: sha256 of every blueprint (v2: two seeds x three sizes x five doctrines, cells, tiles and plan; v1: one seed) that a
-tree builds.  Run in two trees and compare: a branch that must change nothing in a built hive prints the same lines."""
-import hashlib, json, os, sys
-root = os.path.abspath(sys.argv[1])
-sys.path.insert(0, root)
-sys.dont_write_bytecode = True
-from sentient.hollow import hive_gen as HG
-from sentient.hollow import hive2 as H2
-from sentient.world import blocks as B
-G2 = H2 if hasattr(H2, "build_hive2") else __import__("sentient.hollow.hive2.gen", fromlist=["x"])
-
-
-def ra
+  l=$(mktemp); cd "$t"; c=$( { /usr/bin/env bash -c "TIMEFORMAT='%U+%S cpu, %R wall'; time python3 -B tests/$s > $l 2>&1; exit \${PIPESTATUS[0]}" ; echo "rc=$?" >&2; } 2>&1 | tr '\n' ' ')
+  echo "== round $i $(basename $t): $c $(grep -E "^FAIL|$p" "$l" | cut -c1-160 | tr '\n' ';')"; rm -f "$l"
+done; done
+EOF
+chmod +x $F/runs/ways0/ab_t

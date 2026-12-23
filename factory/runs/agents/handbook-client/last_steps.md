@@ -1,152 +1,144 @@
 # handbook-client: its last steps
 
-- DID   Bash: Has this red line been seen in other packages' runs? | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs; grep -l "renderer's own at most as much" */logs/*.log 2>/dev/null | wc -l; grep -h "renderer's own at most as much" */logs/*.log 2>/dev/null | sed 's/, every.*//' | sort | uniq -c | sort -rn | head -40; grep -l "^FAIL ... and the renderer's own at most" */logs/*.log 2>/dev/null | head -20
-- GOT   5 /       4 ok   ... and the renderer's own at most as much a device (0.8: 46.1 over 57 devices /       1 FAIL ... and the renderer's own at most as much a device (718.9: 718.9 over 1 devices / devkit/logs/115356_5193_test_hollow_factory_client.log
-- DID   Bash: Measure the suite's base bytes for one kind, window by window | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $D/scratch/client/heapbase.py <<'EOF'
-"""The client suite's `heapBase` with --kind <one>: as it is, and with a longer warm-up after the frames were put still. python3 -B heapbase.py <key> <frames> [<frames> ...]"""
-import os, re, shutil, sys, tempfile, time
-sys.dont_write_bytecode = True
-D = "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit"; sys.path.insert(0, D + "/demo/client"); import run as R
-swap0, WARM = R.swap, [90]
-OLD = "for (let i = 0; i < 90; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }\n    const w1 = [];"
-def swap(s, old, new):
-    s = swap0(s, old, new)
-    if old.startswith("gc: "):
-        assert s.count(OLD) == 1; s = s.replace(OLD, OLD.replace("i < 90;", "i < %d;" % WARM[0]))
-        a = "re
-- GOT   echo warm-up 90: heapBase 718.9, heapKind {'echo': 0}, the whole scene 16.8; windows [[None, [821, 719, 719, 719, 719]], ['echo', [493, 15, 15, 15, 15]]]; 16 s / w10_mut:  / w12_demo:  / w15_A:  / w15_B:  / w15_C:  / w15_D:  / w16_muttray:  / Wed Dec 23 12:17:35 UTC 2026
-- DID   Bash: Queue the longer warm-ups; read the Bellows' frame | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; (nohup $F/plan/bin/hrun devkit light 200 $D/scratch/client/heapbase.py echo 600 2400 > $D/scratch/client/w17_heapbase.txt 2>&1 &); cd $D/scratch/client/newest; for k in bellows; do ./look.sh $k 330 366 420; done
-- DID   Bash: Read how the Bellows copies its state, and the Arbour's frame | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; grep -n "v\.is\b" bellows.js | cut -c1-260 | head; echo; echo "== arbour 195-262"; ./look.sh arbour 195 262 420
-- GOT   const st = dev.st, i = v.is, s = v.s, back = !!st.back; /   v.st = st; i.wv = c01(st.wv); i.pr = c01(st.pr); i.fl = c01(st.fl); i.punct = st.punct ? 1 : 0; i.back = back ? 1 : 0; /   i.on = st.on !== false && st.on !== 0 ? 1 : 0; i.run = i.wv > 0 ? i.on : 0;                // (no `on` yet: never stopped
-- GOT   297:    v.is = { wv: 0.01, pr: 0.01, fl: 0.01, punct: 0.01, back: 0.01, on: 0.99, run: 0.01, far: 1.01 }; / 305:    v.glass.geometry = v.crown[v.is.back ? 2 : v.is.punct ? 1 : 0]; / 330:  const st = dev.st, i = v.is, s = v.s, back = !!st.back; / 338:  const st = v.is, s = v.s, dt = f.dt, own = Number.isFi
-- DID   Bash: Read the flows of Palate, Thorn and Bloom | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; echo "== palate 270-304"; ./look.sh palate 270 304 330; echo "== thorn 196-235"; ./look.sh thorn 196 240 330; echo "== bloom 300-330"; ./look.sh bloom 296 330 330
-- DID   Bash: Check the queued runs | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; for f in w10_mut w12_demo w15_A w15_B w15_C w15_D w16_muttray w17_heapbase; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; date -u
-- GOT   == palate 270-304 /  /   // what her pose reads: how near the cup has come, and whether it tastes of home /   hx(D, dev, v, slot, out) { out.cup = v.s.near; out.u = v.s.home; }, / }; / function roll(dev, v, f) { /   const st = dev.st, s = v.s, dt = f.dt, on = st.on === undefined || st.on ? 1 : 0; /   // 1. the pe
-- GOT   w10_mut:  / w12_demo:  / w15_A:  / w15_B:  / w15_C:  / w15_D:  / w16_muttray:  / w17_heapbase:  / Wed Dec 23 12:17:58 UTC 2026
-- DID   Bash: Let the no-power check see bulges, belts and levels too; list who has them | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/demo/client && python3 -B - <<'EOF'
-p='check.mjs'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("const MOVE = /position|quaternion|scale|instanceMatrix/,","const MOVE = /position|quaternion|scale|instanceMatrix|^dv\\.(uBT2?|uScroll|uGrow|uLevel)$/,")
-open(p,'w',encoding='utf-8').write(s)
-p='run.py'; s=open(p,encoding='utf-8').read()
-i=s.index('def spec_of(tree, kind):'); print(s[i:i+900])
+- GOT   """The client suite's `heapBase` with --kind <one>: as it is, and with a longer warm-up after the frames were put still. python3 -B heapbase.py <key> <frames> [<frames> ...]""" / import os, re, shutil, sys, tempfile, time / sys.dont_write_bytecode = True / D = "/tmp/claude-0/s/700943689241/scratchpad/fact
+- DID   Bash: See who reads the loading points now | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; ls -la $F/runs/RESUME_NOW.md; head -c 2500 $F/runs/RESUME_NOW.md; echo; echo ======; ls $F/runs | grep ways; for i in ways1 ways0 ways2; do [ -f $F/runs/$i/interface.md ] && { echo "--- $i"; wc $F/runs/$i/interface.md; grep -n "out\b.*\[\|\`out\`\|\`in\`\|KIND" $F/runs/$i/interface.md | cut -c1-400 | head -20; }; done; grep -n "^## 8\|^### 8" -A 24 $F/design/transport.md | cut -c1-420 | head -50
+- DID   Bash: Wait for the two remaining lots | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; for i in $(seq 1 60); do [ -s $D/scratch/client/w21_B.txt ] && [ -s $D/scratch/client/w21_C.txt ] && break; sleep 3; done; for f in w21_B w21_C; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; for f in w21_B w21_C; do L=$(sed 's/.*log=//' $D/scratch/client/$f.txt); [ -f "$L" ] && { echo "==== $f"; grep -v "^#" $L | cut -c1-560; }; done; date -u
+- GOT   -rw-r--r-- 1 root root 1865 Dec 23 12:58 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/RESUME_NOW.md / # What the coordinator was doing (Dec 23, 12:58 UTC). Newest state first; read after plan/cloud/recover_main.sh has printed its list /  / The owner's standing orders: work goes on until THEY give 
+- GOT   w21_B: devkit drafts rc=0 61s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11697_drafts.log / w21_C: devkit drafts rc=0 87s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11700_drafts.log / ==== w21_B / carousel     33ad5fcd 12:18
+- DID   Bash: Start the pictures and the shader run of the newest demo; look at the planted faults | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; cmp $D/demo/client/kind_demo.js web/js/hollow/kind_demo.js && echo same; (nohup $F/plan/bin/hrun devkit browser 500 node tools/hollow_devices_gallery.mjs --kinds demo --sheets all --out $D/scratch/client/gal6 > $D/scratch/client/w24_gal6.txt 2>&1 &); (nohup $F/plan/bin/hrun devkit browser 500 tests/test_hollow_shaders.py --kinds demo > $D/scratch/client/w24_shaders.txt 2>&1 &)
+cp $D/demo/client/check.mjs $D/demo/client/run.py $D/scratch/client/mut_on/; cp $D/demo/client/check.mjs $D/demo/client/run.py $D/scratch/client/mut_tray/; diff <(sed 's/ *\/\/.*//' $D/scratch/client/mut_on/kind_demo.js) <(sed 's/ *\/\/.*//' $D/demo/client/kind_demo.js) | grep "^[<>]" | cut -c1-200 | head -40
+- DID   Bash: Run the tray's own proof again with the newest demo | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; T4=$D/scratch/client/tree4; python3 -B - <<EOF
+P="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next"
+s=open("$D/demo/client/kind_demo.js",encoding="utf-8").read(); assert s.count("from 'three'")==1
+open("$T4/js/hollow/kind_demo.js","w",encoding="utf-8").write(s.replace("from 'three'","from 'file://%s/web/lib/three.module.min.js'"%P))
 EOF
-node --check check.mjs && echo parses; cp check.mjs $D/scratch/client/mut_on/; cp check.mjs $D/scratch/client/mut_tray/; grep -n "uScroll\|uBT" $D/scratch/client/newest/[a-z]*.js | grep -v "pose_" | cut -c1-190 | head -60
-- GOT   def spec_of(tree, kind): /     """The server's row (slots, pose, st keys): read in a child, so that this process stays clean.""" /     code = ("import sys, json; sys.path.insert(0, %r)\nfrom sentient.hollow import kindspec as KS\nr = KS.spec(%r)\n" /             "print(json.dumps({'slots': r['slots'], 'po
-- DID   Bash: Judge the missing `on` by what the kind's own server start state sends | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; grep -n "demo: {" *.js | grep -v "^pose_" | cut -c1-210; cd $D/demo/client && python3 -B - <<'EOF'
-p='check.mjs'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
+cd $T4 && timeout 100 node tray.mjs 2>&1 | cut -c1-400 | tail -30
+- GOT   same / >  / > const ELBOW = [0.74, 0.5, 0.1]; / > const TRAY = [0.87, 0.6, 0.4], PIECES = 6; / >   g.demoSalt = latheX([[0, 0], [0.034, 0.002], [0.037, 0.014], [0.013, 0.062], [0, 0.067]], { q: 1, seg: 7 }); / >  / >  / >  / >  / > function tray(dev, v, f) { / >   const at = v.at, dt = f.dt, A = v.salt.instanceMatrix.a
+- GOT   at DeviceVisuals._mergeKind (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/tree4/js/hollow/devices.js:2840:24) /     at DeviceVisuals._kg (file:///tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/tree4/js/hollow/devices.js:2815:31) /     at De
+- DID   Bash: Plant 400 bytes of garbage a frame in my own copy of echo and see which measure finds it | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; grep -n "  frame(" web/js/hollow/kind_echo.js | head -3; python3 -B - <<EOF
+p="$W/web/js/hollow/kind_echo.js"; s=open(p,encoding="utf-8").read(); import re
+m=re.search(r"\n  frame\(D, dev, v, f\) \{", s) or re.search(r"\n  frame\([^)]*\) \{", s)
+print(m.group(0).strip()); s=s[:m.end()]+" v.junk = ["+", ".join("f.t + %d.5"%i for i in range(48))+"];"+s[m.end():]
+open(p,"w",encoding="utf-8").write(s)
+h=open("$D/scratch/client/heapbase.py",encoding="utf-8").read().replace("R.suite(R.PREVIEW,","R.suite('$W',"); open("$D/scratch/client/heapbase_w.py","w",encoding="utf-8").write(h)
+EOF
+git diff --stat; (nohup $F/plan/bin/hrun devkit light 200 $D/scratch/client/heapbase_w.py echo 90 900 > $D/scratch/client/w25_heapjunk.txt 2>&1 &); (nohup $F
+- GOT   grep: web/js/hollow/kind_echo.js: No such file or directory / Traceback (most recent call last): /   File "<stdin>", line 1, in <module> / FileNotFoundError: [Errno 2] No such file or directory: '/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client/web/js/hollow/kind_echo.js' /  sen
+- DID   Bash: Read why the shader run and the suite ended red | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; tail -5 $D/logs/130226_21366_heapbase_w.log | cut -c1-300; echo ==; tail -12 $D/logs/130226_21368_test_hollow_factory_client.log | cut -c1-400; echo ==; tail -8 $D/logs/130208_20310_test_hollow_shaders.log | cut -c1-500; echo ==; grep "FAIL\|note\|FAILED" $D/logs/130226_21374_run.log | cut -c1-330; grep -rn "echo" $W/web/js/hollow/kinds*.js $W/web/js/hollow/kind_*.js | grep -i "import\|collect\|export" | cut -c1-200 | head
+- DID   Bash: Read the gallery's verdict on the newest demo | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; grep -v "^#" $D/logs/130208_20305_node.log | tail -30 | cut -c1-300; ls -la $D/scratch/client/gal6; sed -n 1,60p $D/scratch/client/gal6/review.md | cut -c1-260
+- GOT   # hrun devkit light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/heapbase_w.py echo 90 900 / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-
+- GOT   out: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal6 / 1 kinds: demo; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal6/demo.png / /tmp/claude-0
+- DID   Bash: Find where the undefined name comes from, and the shader suite's list of kinds | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; git log --oneline -1; grep -n "ONLY" tests/test_hollow_factory_client.py | head; git log --oneline -4 -- tests/test_hollow_factory_client.py; git log -1 --format="%h %ad %s" --date=format:%H:%M -S"per <= HEAP_KIND or ONLY" -- tests/test_hollow_factory_client.py; sed -n 1428,1450p tests/test_hollow_factory_client.py | cut -c1-240; grep -n "no such kind" -r tests/*.py | cut -c1-200; grep -n "\-\-kind" tests/test_hollow_shaders.py | cut -c1-260 | head -20
+- DID   Bash: See whether the suite breaks for a real kind on the preview itself | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; (nohup $F/plan/bin/hrun devkit light 300 tests/test_hollow_factory_client.py --kind carillon > $D/scratch/client/w26_carillon.txt 2>&1 &); sed -n 1450,1475p tests/test_hollow_factory_client.py | cut -c1-220; grep -n "kind_args\|def only\|ONLY_\|only =" tests/test_hollow_factory_client.py | cut -c1-200 | head -20; for i in $(seq 1 60); do [ -s $D/scratch/client/w26_carillon.txt ] && break; sleep 3; done; cat $D/scratch/client/w26_carillon.txt; tail -12 $(sed 's/.*log=//' $D/scratch/client/w26_carillon.txt) | cut -c1-300
+- GOT   5a1db4d4 Input: a refused pointer request is no unhandled error; the creative suite finds a free spot on any side / 160:SERVER_ONLY = {} / 347:const ONLY = DATA.only && DATA.only.length ? DATA.only : null; / 348:const ALL = DEVICE_KINDS.filter((k) => !ONLY || ONLY.includes(k)); / 637:if (MODE === 'all' && !
+- GOT   wrong = [] /         for k, r in T.items(): /             if k.startswith("_"): /                 continue /             n = len(r["edges"]) /             want_out = [[i, i + 1] for i in range(n)] /             want_in = [[i + 1, i] for i in reversed(range(n))] /             if r["out"] != want_out or r["in"] != 
+- DID   Bash: Prove the one-word repair of the suite in my own worktree | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; grep -n "^KEYS\|KEYS =\|global KEYS" tests/test_hollow_factory_client.py | head; sed -i 's/per <= HEAP_KIND or ONLY,/per <= HEAP_KIND or KEYS,/' tests/test_hollow_factory_client.py && git diff --stat; (nohup $F/plan/bin/hrun devkit light 300 tests/test_hollow_factory_client.py --kind carillon > $D/scratch/client/w27_carillon.txt 2>&1 &); (nohup $F/plan/bin/hrun devkit light 300 tests/test_hollow_factory_client.py --kind echo > $D/scratch/client/w27_echo.txt 2>&1 &); sed -n 40,80p tests/hollowstand.py | cut -c1-200; for i in $(seq 1 80); do [ -s $D/scratch/client/w27_carillon.txt ] && [ -s $D/scratch/client/w27_echo.txt ] && break; sleep 3; done; for f in w27_carillon w27_echo; do cat $D/scratch/client/$f.txt; L=$(sed 's/.*log=//' $D/
+- DID   ToolSearch:  | {"query": "select:SendMessage"}
+- GOT   1173:KEYS = []                       # --kind <key>[,<key>]: these kinds alone /  sentient/world/blocks.py            | 1 + /  tests/test_hollow_factory_client.py | 2 +- /  web/js/hollow/kinds_fold.js         | 3 ++- /  3 files changed, 4 insertions(+), 2 deletions(-) / ROOT = os.path.dirname(os.path.dirname(
+- GOT   
+- DID   SendMessage:  | {"to": "main", "summary": "Client suite crashes with --kind on the preview; one-word fix proven", "message": "`tests/test_hollow_factory_client.py --kind <key>` ends with a NameError on factory-next (90af7d5a and 5a1db4d4), for every kind: the fix is one word.\n- Where: line 1439, `check(per <= HEAP_KIND or ONLY, ...)`. `ONLY` exists only in the JavaScript part of that file; the Python name is `KEYS` (line 1173). It came in with 2a6ff4c4 (11:47).\n- What is seen: \"NameError: name 'ONLY' is not defined\", rc 1, 20 s in. Everything judged after that line (the light rule, tiers, building, sounds, dispose) is not judged for that kind. The run without the flag does not reach `ONLY` and is not affected.\n- Fix: `or ONLY` -> `or KEYS`. Proven in my own worktree: `--kind carillon` and `--kind echo` both rc 0, ALL OK, 21-22 s. I changed nothing on the preview.\n- Reproduce: `$F/plan/bin/hrun <id
+- DID   Bash: Find how the suites' list of kinds is made and where the old kinds stand | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; grep -n "BLOCK_ORDER" -r sentient/hollow/kindspec.py | head -5; grep -rn "echo" web/js/hollow/kinds_*.js web/js/hollow/devices.js | grep -n "KINDS\|import\|kind_echo\|echo:" | cut -c1-200 | head; grep -n "frame: *(\|echo: {" web/js/hollow/devices.js | head -30; grep -n "BLOCK_ORDER" -r sentient/hollow/*.py | cut -c1-200 | head -8
+- GOT   {"success":true,"message":"Message queued for the main conversation's next turn."}
+- GOT   1308:BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned) / 1352:    globals()["BLOCK_ORDER"] = tuple(order) / 1371:    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"]) / 1451:    CROWNED = tuple(k for k in BLOCK_ORDER if SPECS[k]
+- DID   Bash: Tell the builders at the command itself; plant garbage in my own copy of carillon to test the measures | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; grep -n "^  frame(" web/js/hollow/kind_carillon.js | head -3; python3 -B - <<EOF
+import re
+p="$W/web/js/hollow/kind_carillon.js"; s=open(p,encoding="utf-8").read()
+m=re.search(r"\n  frame\(D, dev, v, f\) \{", s) or re.search(r"\n  frame\([^)]*\) \{", s)
+print(m.group(0).strip()); s=s[:m.end()]+" v.junk = ["+", ".join("f.t + %d.5"%i for i in range(48))+"];"+s[m.end():]
+open(p,"w",encoding="utf-8").write(s)
+h=open("$D/scratch/client/heapbase.py",encoding="utf-8").read(); assert h.count("R.suite(R.PREVIEW,")==1
+open("$D/scratch/client/heapbase_w.py","w",encoding="utf-8").write(h.replace("R.suite(R.PREVIEW,","R.suite('$W',"))
+p="$W/tests/hollowstand.py"; s=open(p,encoding="utf-8").read(); a="if k not in KS.BLOCK_ORDER]"; assert s.count(a
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/scratch/client/gal6/demo.png
+- GOT   438:  frame(D, dev, v, f) { / frame(D, dev, v, f) { /  sentient/world/blocks.py            | 1 + /  tests/hollowstand.py                | 2 +- /  tests/test_hollow_factory_client.py | 2 +- /  web/js/hollow/kind_carillon.js      | 2 +- /  web/js/hollow/kinds_fold.js         | 3 ++- /  5 files changed, 6 insertions
+- GOT   
+- DID   Bash: Put the new picture beside the demo; wait for the heap proof and the shader run | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D && python3 -B - <<'EOF'
+D="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit"
+try:
+    from PIL import Image
+    im = Image.open(D + "/scratch/client/gal6/demo.png").convert("RGB"); im.save(D + "/demo/client/demo.jpg", quality=86); print("jpg", im.size)
+except ImportError:
+    import shutil; shutil.copy(D + "/scratch/client/gal6/demo.png", D + "/demo/client/demo.png"); print("png copied")
+p = D + '/05_client.md'; s = open(p, encoding='utf-8').read()
+def rep(a, b):
     global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("    if (dv) for (const k in dv) put(own + k, typeof dv[k] === 'number' && (k === 'uI' || k === 'uInner') ? dv[k] * s : dv[k]);",
-    "    if (dv) for (const k in dv) put(own + k, typeof dv[k] === 'number' && (k === 'uI' || k === 'uInner') ? dv[k] * s : dv[k], no || /^uBT/.test(k) && Math.abs(dv.uBA === undefined ? 1 : dv.uBA) < 0.002);       // (a bulge without a height is none)")
-open(p,'w',encoding='utf-8').write(s)
-p='run.py'; s=open(p,encoding='utf-8').read()
-rep("""    p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True
-- GOT   arbour.js:103:  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, clue: { set: [[0.3, 0.75], [0.5, 0.5]] } }, occ: 2 }, / bellows.js:250:  demo: { st: { wv: 1, pr: 1, fl: 0.56, punct: 0, back: 0 }, st2: { wv: 0.5, pr: 0.6
-- DID   Bash: Queue a second kind for the base-bytes question; correct the text about `on` | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; (nohup $F/plan/bin/hrun devkit light 200 $D/scratch/client/heapbase.py organ 90 2400 > $D/scratch/client/w18_heapbase.txt 2>&1 &) ; cd $D && python3 -B - <<'EOF'
+    assert s.count(a) == 1, (s.count(a), a[:160]); s = s.replace(a, b)
+import os
+name = "demo.jpg" if os.path.exists(D + "/demo/client/demo.jpg") else "demo.png"
+rep("**Look at the picture first**: `DK/pictures/demo_client.jpg`.", "**Look at the picture first**: `DK/demo/client/%s` (CHANGED: with its tray; `DK/pictures/demo_client.jpg` i
+- GOT   jpg (1536, 1536) / 442 / total 324 / drwxr-xr-x 2 root root   4096 Dec 23 13:04 . / drwxr-xr-x 8 root root   4096 Dec 23 09:42 .. / -rw-r--r-- 1 root root  26319 Dec 23 12:21 check.mjs / -rw-r--r-- 1 root root 249775 Dec 23 13:04 demo.jpg / -rw-r--r-- 1 root root  24026 Dec 23 12:59 kind_demo.js / -rw-r--r-- 1 root
+- DID   Bash: See whether my runner finds the planted garbage the suite misses | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; L=$(sed 's/.*log=//' $D/scratch/client/w28_suitejunk.txt); grep -n "whole scene\|renderer's own" $L | cut -c1-300; cd $W; (nohup $F/plan/bin/hrun devkit light 300 $D/demo/client/run.py --kind carillon --tree $W > $D/scratch/client/w29_run_carillon.txt 2>&1 &); for i in $(seq 1 100); do [ -s $D/scratch/client/w29_run_carillon.txt ] && break; sleep 3; done; cat $D/scratch/client/w29_run_carillon.txt; grep "FAIL\|note\|FAILED\|OK in\|bytes" $(sed 's/.*log=//' $D/scratch/client/w29_run_carillon.txt) | cut -c1-360
+- GOT   Command was moved to the background (ID: bzk5z39tg) so that a message that arrived while it was running can reach you; it was not interrupted. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bzk5z39tg.output. You will
+- DID   Bash: Find the repair's commit and the merged documentation | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; git log --oneline -6; grep -n "or KEYS\|or ONLY" tests/test_hollow_factory_client.py; git log -1 --format="%h %ad %s" --date=format:%H:%M -S"HEAP_KIND or KEYS" -- tests/test_hollow_factory_client.py; ls docs; wc -l docs/client.md docs/hollow.md; grep -n "^#" docs/client.md | head -80
+- DID   Bash: Find what the documentation says about device models | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; grep -n "kind_\|KIND\|device kind\|devices.js\|biomech\|bmat" docs/client.md docs/hollow.md | cut -c1-260 | head -80
+- GOT   2ea5191e tests/test_hollow_factory_client.py --kind: the Python side's name for the kinds asked for is KEYS / 5ba378d4 docs/hollow.md: a make's multiplier is taken over the beat where the kind's row names heat / 2874c0d0 Preview: merge fp/docz at dc0a4d6f (DOCZ, PASS after one repair) into factory-next 
+- GOT   docs/client.md:38:`iconUrl(name)` is the same picture for an SVG `<image>` (the dial uses it) or a canvas. `KIND_ICON` / `kindIcon(kind)` give / docs/client.md:447:an enamel medallion with its own pictogram (`TOWN_KINDS`: metropolis, city, town, village, hamlet, fortress, monastery, / docs/client.md:450
+- DID   Bash: Reduce the note to older trees; read the merged documentation on the machines | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bzk5z39tg.output | cut -c1-400; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D && python3 -B - <<'EOF'
 p='05_client.md'; s=open(p,encoding='utf-8').read()
 def rep(a,b):
     global s
     assert s.count(a)==1,(s.count(a),a[:160]); s=s.replace(a,b)
-rep("**The tile has no `on` until the machine's first stop** (no stub's row declares it): absent = running","**The tile has no `on` until the machine's first stop**, unless your `st0` gives it (6 of 33 do): absent = running")
-rep("The tile carries no `st.on` until the first stop (proven on the server: `DK/scratch/server/st_on.py`): write","The tile carries no `st.on` until the first stop, unless 
-- GOT   441 / w10_mut:  / w12_demo:  / w15_A:  / w15_B:  / w15_C:  / w15_D:  / w16_muttray:  / w17_heapbase:  / Wed Dec 23 12:19:21 UTC 2026 / bloom.py galley.py galvanic.py lexicon.py mindseye.py palate.py bloom.py:160:        return {"on": True, "mob": 0.0, "col": 0.0, "fl": [0.0] * FLASKS, "se / galley.py:292:        return {
-- DID   Bash: Read how Galvanic and Vigil move and shine without power | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; echo "== galvanic: runs(), pwK, glowK, rotation"; grep -n "runs(\|pwK\|glowK\|rotation\|quaternion\|uI +=\|uInner +=\|\.pw\b" galvanic.js | cut -c1-300; echo; echo "== vigil"; grep -n "live\|pwK\|glowK\|rotation\|quaternion\|uI +=\|uInner +=\|\.pw\b" vigil.js | cut -c1-300
-- DID   Bash: Read the same in Yoke, Carousel, Drover, Censer and Ganglion | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; for k in yoke carousel drover censer ganglion; do echo "== $k"; grep -n "live\b\|pwK\|glowK\|rotation\.\|uI +=\|uInner +=\|\.pw\b" $k.js | cut -c1-270 | head -40; done
-- GOT   == galvanic: runs(), pwK, glowK, rotation / 270:  v.arcDv.uI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;                       // (glowStep, written out) / 311:  beacons: [[S * PILE_X, 1.5, 0, 1.1, 'glow', (d) => c01(d.st.pile) * d.glowK], [0, 2.6, 0, 0.7, 'glow', (d) => (runs(d.st) && !d.st.open ? 0.7 * c0
-- GOT   == yoke / 163:  dv.uI += glowStep((w >= 0 && v.word[0] === w ? 1.1 * dev.glowK : 0) - dv.uI); / 212:  beacons: [[0, ORB[1], ORB[2], 0.9, 'glow'], [-4, BY, 0, 0.5, 'glow'], [-2, BY, 0, 0.6, 'glow'], [2, BY, 0, 0.6, 'glow'], [4, BY, 0, 0.5, 'glow'], [0, 1.0, 1.0, 1.4, '#80e0c0', (d) => (0.2 + 0.6 * c01(d.
-- DID   Bash: Which kinds are meant to run without the deck's power; read Drover's daylight | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; cat > np.py <<'EOF'
-import sys, json, os
-sys.dont_write_bytecode = True
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "tree"))
-from sentient.hollow import kindspec as KS
-for k in json.load(open(os.path.join(H, "index.json"))):
-    r = KS.SPECS.get(k) or {}
-    print(k.ljust(12), "needs_power", r.get("needs_power"), "| draw", r.get("draw"), "| idle", r.get("idle"), "| shed", r.get("shed"), "| makes", str(r.get("makes"))[:110], "| eats", str(r.get("eats"))[:90])
-EOF
-timeout 60 python3 -B np.py | cut -c1-330; echo; ./look.sh drover 440 482 330
-- DID   Bash: Check the queued runs | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; for f in w10_mut w12_demo w15_A w15_B w15_C w15_D w16_muttray w17_heapbase w18_heapbase; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; date -u; uptime | cut -c30-90
-- GOT   tally        needs_power True | draw 0.0 | idle 0.005 | shed 2 | makes {'census': 1.0, '_how': 'count'} | eats {} / censer       needs_power True | draw 0.0 | idle 0.005 | shed 2 | makes {'calm': 0.3} | eats {'resin': 0.0} / shelfward    needs_power False | draw 0.001 | idle 0.0 | shed 4 | makes {'mains
-- GOT   w10_mut:  / w12_demo:  / w15_A:  / w15_B:  / w15_C: devkit drafts rc=0 158s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/120918_31906_drafts.log / w15_D:  / w16_muttray:  / w17_heapbase:  / w18_heapbase:  / Wed Dec 23 12:19:48 UTC 2026 /  load average: 55.44, 52.81, 50.77
-- DID   Bash: Read lot C; judge power by the row and at night | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; grep -v "^#" $D/logs/120918_31906_drafts.log | cut -c1-900; cd $D/demo/client && python3 -B - <<'EOF'
-p='check.mjs'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("const d = D.devAt(...p); d.st = st; d.pw = pw; look(g.camera, d.mid, [2.5, 0.8, 3]); steps(D, g.camera, n);",
-    "const d = D.devAt(...p); d.st = st; d.pw = pw; if (D.U.uDaylight) D.U.uDaylight.value = 0;          // (night: the sky's own light through a machine is not its lamp)\n    look(g.camera, d.mid, [2.5, 0.8, 3]); steps(D, g.camera, n);")
-open(p,'w',encoding='utf-8').write(s)
-p='run.py'; s=open(p,encoding='utf-8').read()
-rep("""'live': bool(r['live'])}))" % (tree, kind))""","""'live': bool(r['live']), 'power': r.get('needs_power') is not False}))" % (tree, kind))""")
-rep(""" 
-- GOT   inmost       f1fe990 12:01  clean / lung         419ffa0 11:23  clean / stepmill     e693668 11:38  POPS: 1 x bone there at once, jam 1 1 x bone gone at once, stall 0 / throatway    f350f15 11:32  clean / orchard      7236321 11:38  clean / somnarium    0f97acc 11:58  clean / carillon     fe46b6d 12:03  POPS: 2
-- DID   Bash: Word the popping note fairly; read what moves on the Carousel when it is off | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/demo/client && python3 -B - <<'EOF'
-p='run.py'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("""In view it must be set down and lifted off (`tray` in kind_demo.js); inside something solid it may" % w["pops"])""",
-    """What the machine makes must be set down and lifted off (`tray` in kind_demo.js); what a hand puts there (a wedge), or what begins inside a solid part, may" % w["pops"])""")
-open(p,'w',encoding='utf-8').write(s)
-EOF
-cp run.py $D/scratch/client/mut_on/; cp run.py $D/scratch/client/mut_tray/; cd $D/scratch/client/newest; ./look.sh carousel 186 262 330
-- DID   Bash: Check the queued runs | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; for f in w10_mut w12_demo w15_A w15_B w15_D w16_muttray w17_heapbase w18_heapbase; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; date -u
-- GOT   const t = (s.u - 1) * s.dur; /       if (v.stop === v.stopped) v.stop++; /       settle = 0.022 * Math.exp(-4 * t) * Math.sin(TAU * 1.6 * t); /       if (t > 1.6) { v.mark = 0; s.to %= TAU; s.ang = s.from = s.to; v.stopped = v.stop; } /     } /   } /   s.turn = v.base0 + s.ang + settle; /   v.wheel.rotation.y = -
-- GOT   w10_mut:  / w12_demo:  / w15_A:  / w15_B:  / w15_D:  / w16_muttray:  / w17_heapbase:  / w18_heapbase:  / Wed Dec 23 12:20:23 UTC 2026
-- DID   Bash: Find which job names really reach the browser | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; grep -rn "repair" sentient/hollow/*.py | grep -v "^sentient/hollow/dev_" | cut -c1-170 | head -12; echo ---; grep -rn "'j'\|\"j\"" sentient/hollow/*.py sentient/*.py sentient/life/*.py 2>/dev/null | cut -c1-200 | head -12; echo ---; grep -n "task\[\"job\"\]\|\"job\":" sentient/hollow/alien_actions.py | cut -c1-180 | head -20
-- DID   Bash: Find where a unit's job is published | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; grep -n "class HollowTend\|class HollowPut\|class HollowTake\|class HollowKeep\|class HollowMeet\|class HollowRound\|tend=\|\"tend\"\|'tend'" sentient/hollow/*.py | grep -v "^sentient/hollow/dev_\|drives\|dr.get" | cut -c1-190 | head -30
-- GOT   sentient/hollow/beat2.py:11:      4  growth.step                       wear, faults, repair, growth, decline (WP-16) / sentient/hollow/beat2.py:79:    # 4. growth, repair and decline (it may grow, break or mend devices: the beat's scope reads the device set anew) / sentient/hollow/growth.py:2:chore rows
-- GOT   sentient/hollow/__init__.py:29:DRIVES = ("acquire", "strip", "conceal", "obey", "aggress", "preserve", "explore", "tend") / sentient/hollow/alien_actions.py:2098:class HollowTend(HollowAction):
-- DID   Bash: Confirm that every kind gets the repair and regrow chores | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $P; sed -n 114,150p sentient/hollow/growth.py | cut -c1-230; cd $D/scratch/client/newest; python3 -B - <<'EOF'
-import json
-K=json.load(open("kinds.json"))
-for k,v in K.items():
-    s=v["service"]
-    if "_" not in s: print(k.ljust(12),"lacks", [j for j in ("repair","regrow") if j not in s])
-EOF
-for f in w10_mut w12_demo w15_A w15_B w15_D w16_muttray w17_heapbase w18_heapbase; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; date -u
-- GOT   _HEALED = {}                    # id(eco["growth"]) -> it: a growth record healed already (runtime only) / # the chores (R6 with G-19's wall): game hours open before the hive does one unseen; the materials each takes / UNSEEN_H = {"repair": 1.0, "regrow": 2.0, "grow": 4.0, "wall": 2.0, "apply": 2.0} / DUR
-- DID   Bash: Name the material in the light and motion lines; test on the demo | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/demo/client && python3 -B - <<'EOF'
-p='check.mjs'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:140]); s=s.replace(a,b)
-rep("if (dv) for (const k in dv) put(own + k, typeof dv[k]","if (dv) for (const k in dv) put(own + k + ' of ' + base, typeof dv[k]")
-rep("|^dv\\.(uBT2?|uScroll|uGrow|uLevel)$/, LIT = /^dv\\.(uI|uInner)$/;","|^dv\\.(uBT2?|uScroll|uGrow|uLevel) /, LIT = /^dv\\.(uI|uInner) /;")
-rep("const w = o.name || o.type, dv = o.userData && o.userData.dv, mat = o.material, base =","const dv = o.userData && o.userData.dv, mat = o.material, base =")
-rep("s = shine(o, base === 'glyph');\n","s = shine(o, base === 'glyph'), w = (o.name || o.type) + (base ? ' ' + base : '');\n")
-rep("const n = p.names[i] || q.names[i]; if (!p.hid[i] && !q.hid[i]","const n = p.names[i]
-- GOT   parses / demo {"on": {"watched": 283, "same": true, "absent": [], "inDemo": false, "dark": {"moves": [], "lit": []}, "off": {"moves": [], "lit": []}}} / w12_demo:  / w15_A:  / w15_B:  / w15_D:  / w16_muttray:  / w17_heapbase:  / w18_heapbase:  / Wed Dec 23 12:21:37 UTC 2026
-- DID   Bash: Read what each of nine models says it shows | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest; for k in consoler mimic mindseye mirrorhands palate orchard censer vigil arbour; do echo "== $k"; sed -n 1,40p $k.js | grep "^//" | cut -c1-330 | head -16; done
-- GOT   == consoler / // kind_consoler.js - the Consoler: the hive measured that fear spoils its product, and grew somebody. A low beetle of plates / // crouches along the wall; out of its back a figure of warm cloudy resin has set over a spine, with nothing where a face would / // be. That one spine runs on: up 
-- DID   Bash: Add the repair chore to the handbook, then wait for two of the runs | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D && python3 -B - <<'EOF'
-p='05_client.md'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:160]); s=s.replace(a,b)
-rep("- **No row and no `_`: every unit stands and watches, whatever its job (run).**",
-    "- **No row and no `_`: every unit stands and watches, whatever its job (run).** Every kind gets `repair` (a fault) and `regrow` (broken) besides its own chores (`growth.py` 124): give them a row or a `_`, or the Wright mends your machine by looking at it.")
-rep("The flicker is in them: add none.","The flicker is in them: add none. A row with `needs_power: False` (shelfward, galvanic, vigil, yoke) runs without the deck: there `pw` stops nothing.")
+rep("# 21-33 s. \"NameError: name 'ONLY'\" at line 1439 (since 11:47) is not yours: write `or KEYS` there in your tree until the preview has it, or nothing after it is judged\n",
+    "# 21-33 s. \"NameError: name 'ONLY'\": your tree is older than 2ea5191e (13:05), merge the preview\n")
 open(p,'w',encoding='utf-8').write(s); print(s.count("\n"))
 EOF
-for i in $(seq 1 150); do n=0; for f in w12_demo w15_A w1
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
-- DID   Bash: See where everything stands after the stop | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; date -u; uptime | cut -c30-90; git -C $P log --oneline -1; wc -l $D/05_client.md; grep -c "growth.py" $D/05_client.md; grep -n "needs_power: False" $D/05_client.md | cut -c1-80; for f in w10_mut w12_demo w13_client_echo w13_people_echo w15_A w15_B w15_C w15_D w16_muttray w17_heapbase w18_heapbase; do echo "$f: $(cat $D/scratch/client/$f.txt)"; done; ps -eo pid,etimes,args | grep "hrun devkit" | grep -v grep | cut -c1-170; ls -la $D/client_findings.md $D/demo/client; git -C /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client log --oneline -1
-- DID   Bash: What moved in the preview, the common rules and the lessons since | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; git log --oneline ecde7dd..HEAD | cut -c1-170 | head -40; git diff --stat ecde7dd HEAD -- web tests tools | cat | tail -40; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; tail -40 $D/COMMON.md | cut -c1-260; grep -n "^1[3-9][0-9]\. \|^## " $D/LESSONS.md | tail -16 | cut -c1-330
-- GOT   Wed Dec 23 12:56:36 UTC 2026 /  load average: 21.72, 23.47, 24.89 / 90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place / 441 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/05_client.md / 1 / 146:- **Power and light**: `pw` 0..1 is the deck's. `dev.pwK` = `.25 + 
-- GOT   90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place / d219a82a Hollow suites: four seams of the merges / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at their clock times at every distance; a jun
-- DID   Bash: Read what changed in the manager, the materials and the conduits | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; git diff ecde7dd HEAD -- web/js/hollow/devices.js web/js/hollow/bmat.js web/js/hollow/conduits.js | grep "^[-+@]" | cut -c1-420
-- DID   Bash: Read what changed in poses, crowd, person and the browser suites | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P; git diff ecde7dd HEAD -- web/js/hollow/poses.js web/js/hollow/standins.js web/js/person.js web/js/mesher_worker.js tests/test_hollow_factory_client.py tests/test_hollow_people.py tests/test_hollow_standins.py tests/test_hollow_devices.py | grep "^[-+@]" | cut -c1-360
-- GOT   --- a/web/js/hollow/bmat.js / +++ b/web/js/hollow/bmat.js / @@ -706,11 +706,14 @@ void main() { / -// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory / +// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory. Besides
-- GOT   --- a/tests/test_hollow_devices.py / +++ b/tests/test_hollow_devices.py / @@ -575,6 +575,28 @@ try { / +// ---------------------------------------------------------------------------------------------- 2d. a stopped machine's seams, the server's clock / +try { / +  const R = out.stopped = {}, TK = kindDef('ta
-- DID   Bash: Map every cited line to the newest preview (dry run first) | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $D && cp 05_client.md scratch/client/05_before_90af7d5a.md && sed -n 1,60p scratch/client/remap.py; python3 -B scratch/client/remap.py ecde7dd3 90af7d5a | cut -c1-140
-- GOT   """Move the line numbers 05_client.md cites from one commit to another: python3 -B remap.py <old> <new> [--write]""" / import difflib, re, subprocess, sys / P = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next" / T = "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit
-- DID   Bash: Remap the lines, bring my worktree to the newest preview, start the demo's runs again | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $D && python3 -B scratch/client/remap.py ecde7dd3 90af7d5a --write | tail -2; grep -n "dev.gOff ? 0.2 : 0.8" $P/web/js/hollow/devices.js | cut -c1-60; cd $W && git status --short | head; rm -f web/js/hollow/kind_demo.js && git checkout -q -f --detach factory-next && git log --oneline -1 && git apply $D/scratch/client/W_demo.patch && cp $D/demo/client/kind_demo.js web/js/hollow/kind_demo.js && git status --short; rm -f $D/scratch/client/w1[2-9]_*.txt $D/scratch/client/w10_mut.txt.old; (nohup $F/plan/bin/hrun devkit light 300 $D/demo/client/run.py > $D/scratch/client/w20_demo.txt 2>&1 &); (nohup $F/plan/bin/hrun devk
-- GOT   dev:2699 -> 2700 / written / 3631:    if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff  /  M sentient/world/blocks.py /  M web/js/hollow/kinds_fold.js / ?? web/js/hollow/kind_demo.js / 90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place /  M sentient/world/blocks.py /  M web/js/h
-- DID   Bash: Pull the newest drafts and queue the corrected check over them again | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $D/scratch/client/newest && python3 -B pull.py | awk '{print $1, $3, $4, $6, $7}' | tr -d "',()" | column -c 200 | head -40; cd $W; for lot in "A arbour bloom galley galvanic palate thorn vigil yoke" "B carousel drover orrery consoler ganglion lexicon censer spinneret bellows" "C inmost lung stepmill throatway orchard somnarium carillon lavage" "D shelfward tally ignition murmur lattice mimic mindseye mirrorhands"; do set -- $lot; n=$1; shift; (nohup $F/plan/bin/hrun devkit light 400 $D/scratch/client/drafts.py "$@" > $D/scratch/client/w21_$n.txt 2>&1 &); done; (nohup $F/plan/bin/hrun devkit light 200 $D/scratch/client/heapbase.py echo 90 900 2400 > $D/scratch/client/w22_heapbase.txt 2>&1 &); 
-- DID   Bash: Read the pace key, the server clock and the new wave helper exactly | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; cd $P/web/js/hollow; grep -n "holdSpeedTo" poses.js | head; sed -n 560,596p poses.js | cut -c1-220; grep -n "\.sp\b" ../entities.js ../person.js index.js | cut -c1-200 | head -12; grep -n "timingGlow" kind_*.js panel_math.js | cut -c1-190 | head -12; sed -n 2984,2998p devices.js | cut -c1-200
-- GOT   /bin/bash: line 1: column: command not found / Wed Dec 23 12:57:23 UTC 2026 / w20_demo:  / w20_muttray:
-- GOT   567:// holdSpeedTo writes it into out[0] and says whether she walks (a caller in a frame's hot path gets no number back: / 571:export function holdSpeedTo(hold, m, out) { / 593:export function holdSpeed(hold, m = OF) { return holdSpeedTo(hold, m, SPEED) ? SPEED[0] : null; } /   const T = holdTurn(m, hold,
+P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; sed -n 566,592p $P/docs/client.md; sed -n 643,682p $P/docs/client.md
+- DID   Bash: Read the documentation of the part library and the materials | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; sed -n 683,841p $P/docs/client.md
+- GOT   12:ok   the client half of the word scans over the renderer's own files (strings; 'caul' and 'womb' anywhere) ([]) / 26:ok   ... and the renderer's own at most as much a device (718.9: 718.9 over 1 devices, every machine's frame() still) / 27:     the whole scene: 449.1 B a frame over 10 windows, worst 
+- GOT   * **The part library** (`hollow/biomech.js`; docs/factory-design/design/client_arch.md 1): the vocabulary the new kinds' /   models are to be made of (the fourteen of today use the plain shapes): pure generators in metres in the kind's own /   frame (origin the anchor cell's floor centre, `-z` its facin
+- DID   Bash: Read what the documentation says about a kind's files and its suites | P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; sed -n 1786,1850p $P/docs/hollow.md | cut -c1-600; grep -n "kind_<key>\|--kind\|factory_client\|test_hollow_people\|hollow_shaders" $P/docs/testing.md | cut -c1-300 | head -20
+- DID   Bash: See what moved since my line numbers were taken; restore my copy of carillon | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; P=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $P && git diff --stat 90af7d5a HEAD | tail -30; cd $W && git checkout -q -- web/js/hollow/kind_carillon.js && git status --short; cd $D && python3 -B scratch/client/remap.py 90af7d5a 2ea5191e | head
+- GOT   `PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hive_plans.py SIZE [DOCTRINE] [SEED] [--full] [--out <path>]` draws a v2 / hive's decks as ASCII plans, with a legend: as stamped today (a kind the game has no device for yet is an empty bay) or, / with `--full`, every planned device by a stand-in. It refuses 
+- GOT   docs/README.md                      |   4 +- /  docs/client.md                      | 275 ++++++++++- /  docs/hollow.md                      | 876 +++++++++++++++++++++++++++++++----- /  docs/testing.md                     |  55 ++- /  tests/test_creative.py              |   3 +- /  tests/test_hollow_factory_
+- DID   Bash: Bring my worktree to the newest preview and read the suite's heap measure | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; git checkout -q -- tests/test_hollow_factory_client.py && git checkout -q --detach factory-next && git log --oneline -1; grep -n "i < 90; i++" tests/test_hollow_factory_client.py | cut -c1-200; sed -n 485,520p tests/test_hollow_factory_client.py | cut -c1-230
+- GOT   2ea5191e tests/test_hollow_factory_client.py --kind: the Python side's name for the kinds asked for is KEYS / 461:  for (let r = 0; r < 4; r++) { flip(); for (let i = 0; i < 90; i++) { n++; move(n); advance(1 / 60); D.update(1 / 60, cam); W.sample(); } } / 500:    for (let i = 0; i < 90; i++) { n++; if 
+- DID   Bash: Prove a longer warm-up: red with planted garbage, green without | F=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$F/runs/devkit; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/devkit-client; cd $W; python3 -B - <<EOF
+import re
+p="$W/tests/test_hollow_factory_client.py"; s=open(p,encoding="utf-8").read()
+a="    for (let i = 0; i < 90; i++) { n++; if (i % 90 === 89) flip(false);"; assert s.count(a)==1
+open(p,"w",encoding="utf-8").write(s.replace(a,a.replace("i < 90;","i < (ONLY ? 900 : 90);")))
+p="$W/web/js/hollow/kind_carillon.js"; s=open(p,encoding="utf-8").read()
+m=re.search(r"\n  frame\(D, dev, v, f\) \{", s); s=s[:m.end()]+" v.junk = ["+", ".join("f.t + %d.5"%i for i in range(48))+"];"+s[m.end():]
+open(p,"w",encoding="utf-8").write(s)
+EOF
+(nohup $F/plan/bin/hrun devkit light 300 tests/test_hollow_factory_client.py --kind carillon > $D/scratch/client/w30_a.txt 2>&1 &); for i in $(seq 1 60); do [ -s $D/scratch/client/w30_a.txt
+- GOT   devkit test_hollow_factory_client rc=1 21s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130619_24168_test_hollow_factory_client.log / FAIL the JS heap's new space grows at most 64 bytes a frame for each kind's device in the steady state ({'carillon': 432}; the most: car
+- DID   SendMessage:  | {"to": "main", "summary": "Client suite's heap check is blind with --kind; one-line fix proven", "message": "With `--kind`, the client suite's heap line passes a kind that makes hundreds of bytes of garbage a frame; the fix is one line and proven in my own worktree (at 2ea5191e, nothing changed on the preview).\n- Where: tests/test_hollow_factory_client.py:500, in `heapOf`: 90 frames of warm-up. With one kind alone V8 has not compiled the scene again after its `frame` was put still, so the base comes out at 719 bytes instead of 15, and `max(0, v - heapBase)` swallows up to ~700 bytes of the kind's own.\n- Seen: 432 bytes a frame planted in carillon's `frame` -> \"none over; the most: carillon 0\", ALL OK, rc 0.\n- Fix: `i < 90` -> `i < (ONLY ? 900 : 90)` (here it is the JavaScript part, so `ONLY` is right).\n- Proof: with the planted garbage 1 FAILED, \"carillon 432\"; without it carillo
+- DID   Bash: Say it at the heap row; then go to the 33 drafts | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D && python3 -B - <<'EOF'
+p='05_client.md'; s=open(p,encoding='utf-8').read()
+def rep(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:160]); s=s.replace(a,b)
+rep("Read on `factory-next` 90af7d5a (","Read on `factory-next` 2ea5191e (")
+rep("| same; `run.py` names your function and line |","| same, but **blind with `--kind`**: 432 bytes a frame planted, \"0\", ALL OK (run). Go by `run.py`: it names your function and line |")
+open(p,'w',encoding='utf-8').write(s); print(s.count("\n"))
+EOF
+sed -n 1,60p scratch/client/newest/pull.py; cat scratch/client/newest/look.sh; ls scratch/client/newest | head -120 | tr '\n' ' '
+- GOT   {"success":true,"message":"Message queued for the main conversation's next turn."}
+- GOT   442 / """The newest model of every kind on a branch -> <key>.js here, with commit and time in index.json (reads git only).""" / import json, re, subprocess / REPO = "/home/user/sentient_npc_worldsim_xxx_medacurt" / K = ("tally censer shelfward carillon lavage arbour bellows inmost ignition carousel drover l
+- DID   Bash: See which drafts moved in the last minutes, recall the two row scripts | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; cd $D/scratch/client/newest && cp index.json index_1257.json && python3 -B pull.py > /dev/null; python3 -B - <<'EOF'
+import json
+a,b=json.load(open("index_1257.json")),json.load(open("index.json"))
+for k in b:
+    if a[k]["commit"]!=b[k]["commit"]: print(k, a[k]["commit"][:7], "->", b[k]["commit"][:7], b[k]["at"], "model", b[k]["file"], "changed" if a[k]["file"]!=b[k]["file"] else "same model", b[k]["branch"])
+EOF
+sed -n 1,80p rows.py | cut -c1-200; echo ======; sed -n 1,80p rows.mjs | cut -c1-220; ls tree web | head
+- GOT   shelfward 1ac1a5e -> 3c00103 13:00 model 3c00103d 13:00 changed origin/claude/bold-tesla-5qkxg2-wip/d3-shelfward / lavage e4951a8 -> dc7ce5d 13:02 model 36a3f0ef 13:01 changed origin/claude/bold-tesla-5qkxg2-wip/d3-lavage / arbour fd64804 -> ac52f18 12:52 model ac52f185 12:52 changed origin/claude/bold-
+- DID   Bash: Rebuild the rows and models of the newest drafts and check all 33 again | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; N=$D/scratch/client/newest; cat > $N/setup.py <<'EOF'
+"""tree/ (the preview's server with every branch's own row) and web/ (the preview's browser code with every branch's model and pose), from index.json"""
+import json, os, shutil, subprocess, sys
+REPO = "/home/user/sentient_npc_worldsim_xxx_medacurt"; P = REPO + "/.claude/worktrees/factory-next"; N = os.path.dirname(os.path.abspath(__file__))
+git = lambda *a: subprocess.run(["git", "-C", REPO, *a], capture_output=True, text=True).stdout
+idx = json.load(open(N + "/index.json"))
+shutil.rmtree(N + "/tree", ignore_errors=True); shutil.copytree(P + "/sentient", N + "/tree/sentient", ignore=shutil.ignore_patterns("__pycache__"))
+shutil.rmtree(N + "/web/js", ignore_errors=True); shutil.copytree(P + "/web/js", N + "/web/js")
+THREE = "from 'file://%s/web/lib/three.module.min.js'" % P
+- GOT   67 files with three; done / vigil live 1 | st lt fl rel perch shade hood loop open gd clue | tray {'lumen': 1} | chores water / yoke live 2 | st sr lock car cis vlv bias cell | tray {} | chores restart / [{'dur': 5.0, 'anim': 'work', 'needs': {}, 'unseen_h': 2.0, 'claim': 'dev', 'ttl': 60.0, 'boost': None
+- DID   Bash: Which kinds leave a repair unserved; wait for the four lots | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit; N=$D/scratch/client/newest; cd $N && python3 -B - <<'EOF'
+import json
+K=json.load(open("kinds.json")); idx=json.load(open("index.json")); R=json.load(open("rows.json"))
+for k,v in K.items():
+    s=v["service"]; miss=[j for j in ("repair","regrow") if j not in s and "_" not in s]
+    print(k.ljust(12), idx[k]["file"], "| service:", " ".join(s), "| MISSING" if miss else "|", " ".join(miss), "| st:", " ".join(R[k]["st"]), "| tray", R[k]["tray"])
+EOF
+for i in $(seq 1 130); do n=0; for f in A B C D; do [ -s $D/scratch/client/w31_$f.txt ] && n=$((n+1)); done; [ $n -ge 4 ] && break; sleep 3; done; for f in A B C D; do echo "=== $f $(cut -c1-60 $D/scratch/client/w31_$f.txt)"; L=$(sed 's/.*log=//' $D/scratch/client/w31_$f.txt); [ -f "$L" ] && grep -v "^#" $L | cut -c1-640; done; date -u

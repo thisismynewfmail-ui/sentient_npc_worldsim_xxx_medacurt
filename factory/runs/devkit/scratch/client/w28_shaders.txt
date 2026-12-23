@@ -1,0 +1,1 @@
+devkit test_hollow_shaders rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130450_11269_test_hollow_shaders.log

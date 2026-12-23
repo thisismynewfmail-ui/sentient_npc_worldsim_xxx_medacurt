@@ -1,0 +1,1 @@
+devkit test_hollow_factory_client rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130450_11258_test_hollow_factory_client.log
