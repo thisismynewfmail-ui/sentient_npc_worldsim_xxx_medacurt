@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "wp29",
+   "title": "WP-29 The balance harness (ECON, I-E)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKK4N1zTca92zEzVcDN"
+}

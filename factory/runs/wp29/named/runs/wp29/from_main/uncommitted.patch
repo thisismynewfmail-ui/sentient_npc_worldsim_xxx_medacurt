@@ -1,0 +1,16 @@
+diff --git a/tools/hollow_economy.py b/tools/hollow_economy.py
+index 914197c2..6a951579 100644
+--- a/tools/hollow_economy.py
++++ b/tools/hollow_economy.py
+@@ -650,8 +650,9 @@ class Listening:
+                     me.deep = False
+             m.decided(now, short, out)
+             try:
+-                # (the finished whom no need took go to rest after the needs: they and their movers were there to be asked)
+-                m.unstaffed(D, snap, now, bg, [x for x in moves if x.why != "done"])
++                # (a finished session no need took goes to rest after the needs: she and her mover were there to be asked)
++                m.unstaffed(D, snap, now, bg, [x for x in moves if x.why != "done" or (D.by_nid.get(x.nid) or {}).get(
++                    "st") != "done"])
+             except Exception as e:                      # (it reads the allocator from within: the run goes on, the page says so)
+                 m.blind = m.blind or "%s: %s" % (type(e).__name__, e)
+             return moves

@@ -1,0 +1,4 @@
+wp29 hollow_economy rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125536_2373_hollow_economy.log
+wp29 hollow_economy rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125621_2569_hollow_economy.log
+wp29 hollow_economy rc=1 227s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125647_2708_hollow_economy.log
+wp29 hollow_economy rc=0 304s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/130034_3788_hollow_economy.log

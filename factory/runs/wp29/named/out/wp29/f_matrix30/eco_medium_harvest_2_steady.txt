@@ -1,0 +1,63 @@
+hollow_economy  medium harvest  seed 2  steady  30 days at 50 s, far, legs: estimate
+  rule: wave, 16 of 47 kinds live; founded in 0.4 s, run in 5.7 s, 7.3 ms a beat (the longest 19)
+  women 34 -> 36 of 77 places, crew 35, 110 devices; taken 2, gone 0
+  a mark is 30 gh: a bank's or a line's worst, the others' mean; stocks: now/cap +made -used ~spilled a gh
+  bank 1   █████████▇▂▁▁▁▁▁▁▁▁▁▁▁▁▁ min .05 avg .46 now .05  bank 2   ████████▇█▂▁▁▁▁▁▁▁▁▁▁▁▁▁ min .05 avg .46 now .05
+  bank 3   ██████████▅▂▁▁▁▁▁▁▁▁▁▁▁▁ min .05 avg .48 now .05  heat 1   ▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██ min 0   avg .33 now 1
+  heat 2   ▂▁▁▁▁▁▂▁▁▃██████████████ min .09 avg .82 now 1    heat 3   ▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁██ min 0   avg .33 now 1
+  women    ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄ now 36 of 77             loose    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ now 0; 30 of 30 met
+  wards    ▅▅▅▅▅▅▆▅▅▆▆▇████████████ avg 29 now 36            recovery ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ avg .99 now 0
+  machines ▄▃▃▄▄▄▃▃▃▃▃▂▁▁▁▁▁▁▁▁▁▁▁▁ avg 6.1 now 0            lumen    ▆▆▃▃▄▄▅▅▄▃▁▁▁▁▁▁▁▁▁▁▁▁▁▁ 0/40 +.54 -.54 ~.02
+  clotsilk ████████▄▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ 0/6 +0 -.01              crowns   ▁▂▂▃▄▄▅▅▅▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆ 74/99 +.09 -0
+  food     ▆███████████████████████ 60/60 +.12 -0 ~.05       gel      ████████████████████████ 10/10 +1.1 -.14 ~.96
+  gems     ▄███████████████████████ 99/99 +.54 -0 ~.41       haem     ████████████████████████ 6/6 +0 -0 ~0
+  ichor    ████████████████████████ 300/300 +0 -0 ~.14       plates   ▁▂▂▃▄▅▆▆▅▇██████████████ 99/99 +.17 -.01 ~.04
+  resin    ▇███████████████████████ 6/6 +.02 -0 ~.02         serum    ▇▅▃▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ 0/6 +0 -.01
+  silk     ▁▂▂▃▆▇██████████████████ 99/99 +.26 -0 ~.14       tools    ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁ 2/99 +0 -0
+  towndust ▂▂▂▂▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃▃ 4/12 +0 -0
+  no live maker, on their founding values: torque, sap, water, pneuma, rhythm, flow, temper, charge, brine, nerve,
+      calm
+  stocks nothing touched: bloom 1, designs 0, geodes 2, medicine 0, salt 6, water 30.0
+  moves a gh: .88 wanted of 11.0 the movers could take, .96 landed; a trip 3.5 gh (the longest 48.0), at most 16 under
+      way; why: need 247, done 114, drained 89, needed 76, voiceless 45, rested 30, leached 25
+  frame wanted with places free 236 gh, 17.4 women asked: plasma < 0.12 64 %, draws kept back: few recovery places
+      free 22 %, draw_h >= 24.0 14 %
+  loom wanted with places free 99.0 gh, 18.2 women asked: a poor fit for those who may 72 % (want .2 x .25 at best),
+      strain < 0.25 22 %, enough sent for one decision 6 %
+  missions: lure 13, raid 10, seek 9; 4 towns known; launches planned 13, flown 0; left dosed 6, undosed 0
+SHORT * H5.dark    deck-hours dark, deck by deck: [359 360 354] (0)
+              from 336.4 gh (day 14 06:25): the decks draw 0.17 pu (deck 1 0.00, care 0.00), 0.00 made: dynamo 0/3
+              places; the battery 0.0 cells (0 kept for care)
+SHORT * H5.release hours letting women go for want of power: [.04 .04 .01] (<= 0.01)
+              from 330.3 gh (day 14 00:20): the decks draw 0.39 pu (deck 2 0.08, care 0.00), 0.00 made: dynamo 0/3
+              places; the battery 0.0 cells (16 kept for care)
+SHORT * H12.mend   the longest a machine stood torn with no part to mend it with (gh): 460 (<= 24)
+              from 285.0 gh (day 12 03:00): cradle:3 faulted, unmended since 260.0 gh for want of 1 clotsilk (0 held,
+              made by nobody); 13 machines wait so
+SHORT   H2.spill   spilled of what was made, the worst: silk: .52 (<= 0.25)
+              from 268.0 gh (day 11 10:00): silk at its cap of 99.0; 99.0 held, 0.35 a gh made (loom 4/4 places), 0
+              used
+SHORT   H2.wait    spilled of what was made, the worst: gel: .87 (<= 0.25)
+              from 22.0 gh (day 1 04:00): gel at its cap of 30.0; 30.0 held, 1.41 a gh made (vine 0/5 places), 0.39
+              used
+              (who will use it is not live yet: shelfward, orchard)
+SHORT   H3         the least active maker (echo), a share of the hours: 0 (>= 0.05)
+SHORT   H5.bank    each deck's bank at 0.6 or more, of the hours: [.44 .44 .46] (>= 0.85)
+              from 318.5 gh (day 13 12:31): the decks draw 0.59 pu (deck 2 0.24, care 0.00), 0.00 made: dynamo 0/3
+              places; the battery 1.3 cells (19 kept for care)
+SHORT   H5.half    each deck's bank at 0.5 or more, of the hours: [.45 .45 .47] (>= 0.80)
+              from 318.5 gh (day 13 12:31): the decks draw 0.59 pu (deck 2 0.24, care 0.00), 0.00 made: dynamo 0/3
+              places; the battery 1.3 cells (19 kept for care)
+SHORT   H8.full    hours the recovery places are at most 95 % full: .72 (>= 0.80)
+              (who will use it is not live yet: orchard, arbour, somnarium)
+SHORT   H8.wait    women due out for a body's reason and still waiting after a day: 15.0 (0)
+              from 26.0 gh (day 1 08:00): n47 in cocoon:5 due out (leached) for a day: no place
+              (who will use it is not live yet: orchard, arbour, somnarium)
+SHORT   H10.flown  no live spire: launches planned and flown: [13.0 0] (some)
+              from 13.0 gh (day 0 19:00): the spire at 0.50, a launch takes 0.60 (no live maker: its founding value;
+              it has never stood over 0.50)
+SHORT   H11        the share of the women in the wards and pens: .8 (0.35-0.65)
+ok    *E0 0 (0)  *D0 0 (0)  *H1.debt 0 (<= 24)  *H7 0 (0)  *H12 0 (0)  *H12.loose 4 (<= 24)  H1.fed 1 (>= 0.85)
+        H2.cap 1 (<= 1)  H4 0 (-)  H6.founding 0 (0)  H9.load .08 (<= 0.90)  H9.late 0 (0)  H10.dosed 0 (-)
+first wrong: 285.0 gh (day 12 03:00), H12.mend: cradle:3 faulted, unmended since 260.0 gh for want of 1 clotsilk (0
+             held, made by nobody); 13 machines wait so

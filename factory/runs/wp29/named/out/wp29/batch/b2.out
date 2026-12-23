@@ -1,0 +1,4 @@
+wp29 test_hollow_balance rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125853_3309_test_hollow_balance.log
+wp29 whatif rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125910_3351_whatif.log
+wp29 hollow_economy rc=0 138s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/125956_3402_hollow_economy.log
+wp29 hollow_economy rc=1 328s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/130214_4945_hollow_economy.log
