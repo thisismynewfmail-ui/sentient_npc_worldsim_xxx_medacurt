@@ -30,7 +30,7 @@ women instead. What it learns is her ledger entry; the Cantor sends her on by it
 ## The chain behind it
 
 Climbers on the Endless Stair turn the line shaft; the shaft turns the disc. Under a torque of 0.3 the disc moves at a
-third of the pace, and only with a Keeper leaning on the capstan (chore `turn`); in the player's sight with no Keeper
+third of the pace, and only with a Keeper leaning on the long lever at its edge (chore `turn`); in the player's sight with no Keeper
 there it stands. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
 subject a reflex (only if the bell rang for her) and a line of anatomy (only if the pane was lit).
 

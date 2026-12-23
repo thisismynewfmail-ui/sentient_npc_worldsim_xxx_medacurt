@@ -20,9 +20,9 @@ from . import economy as ECO
 from . import kindspec as KS
 from . import panel as P
 from . import panel_math as PM
+from .devices import Kind, ache, hive_hand, lower_end, register, sense
 from .dev_basic import from_spec
 from .dev_cradle import f_, fx, med_of, sm_med, tell, unseen
-from .devices import Kind, ache, hive_hand, lower_end, register, sense
 from .panel import Alarm, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -57,6 +57,7 @@ GATE_OF = dict([(k, "blood") for k in ("orrery", "spinneret", "thorn", "bellows"
                + [(k, "quiet") for k in ("murmur", "vigil", "mindseye", "lattice", "ganglion", "echo", "memory")]
                + [(k, "atelier") for k in ("mimic", "lexicon", "mirrorhands", "palate")] + [("shelfward", "ward")])
 READS = ("hb", "plt", "plasma", "titre", "tone", "hush")
+NEWCOMER = {"towndust": 0.2, "reflex": 0.04, "anatomy": 0.06}  # what one new subject leaves
 FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False}
 PRESSED = {"stamina": HORN, "voice": HORN, "nerve": BELL}       # what she can falter at, and the station that reads it
 
@@ -394,7 +395,7 @@ class Carousel(Kind):
             return ["bell"]
         if i == PANE:
             return ["pane"]
-        return ["band"] if self._band(H, hive, dev, n.id, n.d, H.s.npcs.index.get(n.id), now) else []
+        return ["bander"] if self._band(H, hive, dev, n.id, n.d, H.s.npcs.index.get(n.id), now) else []
 
     def _band(self, H, hive, dev, nid, d, sm, now):
         """A band closed over her sleeve, a vial lit in the Tally: one from the magazine.  One she wears already is only read."""
@@ -469,12 +470,12 @@ class Carousel(Kind):
                 self._band(H, hive, dev, nid, None, H.s.npcs.index.get(nid), now)
         if old is None:                                         # (a new subject: what the hive learns from her of everyone)
             if p["dw"][LANCET] > 0:
-                ECO.put(hive, "towndust", ROW["makes"]["towndust"], dev)
+                ECO.put(hive, "towndust", NEWCOMER["towndust"], dev)
             if p["q"][BELL] > 0:
-                ECO.learn(hive, "reflex", ROW["makes"]["reflex"] * clamp(p["q"][BELL]))
+                ECO.learn(hive, "reflex", NEWCOMER["reflex"] * clamp(p["q"][BELL]))
             bt = "%d%d" % (int(tru["build"] * 5.0), int(tru["stamina"] * 3.0))
             if p["dw"][PANE] > 0 and bt not in pr["bt"]:
-                ECO.learn(hive, "anatomy", ROW["makes"]["anatomy"] * clamp(p["dw"][PANE]))
+                ECO.learn(hive, "anatomy", NEWCOMER["anatomy"] * clamp(p["dw"][PANE]))
             pr["bt"] = (pr["bt"] + [bt])[-20:]
         gate = self.gate(H, hive, nid)
         day = int(now // DAY)

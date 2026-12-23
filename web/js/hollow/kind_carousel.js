@@ -58,7 +58,7 @@ function plate(q, k, bone, chitin) {
   } };
   for (const [y, r, w] of far ? [[0.5, 0.55, 0.05], [1.06, 0.57, 0.05]] : [[0.42, 0.55, 0.042], [0.74, 0.56, 0.046], [1.04, 0.575, 0.042], [1.3, 0.63, 0.032]]) rib(y, r, w);
   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.59], [0, 0.95, 0.6], [0, 1.36, 0.68], [0, 1.68 + tall, 0.87]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
-  if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.26], [s * 0.575, 0.84, 0.12], [s * 0.54, 0.81, 0.0], [s * 0.465, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
+  if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
   // where she stands: a low ridged lip round the soles' place
   put(bone, sweep(pathArc([0, 0.012, 0], 0.37, 0, TAU, 16), 0.02, { q: 1, closed: true, radial: 4, nseg: far ? 9 : 15 }));
 }
@@ -197,10 +197,13 @@ function swing(dev, v, f) {
 // 2. the state, eased
 function ease(dev, v, f) {
   const st = dev.st, s = v.s, dt = f.dt, jam = st.jam ? 1 : 0, lock = st.lock ? 1 : 0;
+  // (no power, no motion and next to no light: every motor goes by v.run, every light by v.lit)
+  const live = st.on === false || !(dev.pw > 0) ? 0 : dev.pw < 0.2 ? dev.pw * 5 : 1;
+  v.run = live * dev.pwK; v.lit = (0.25 + 0.75 * live) * dev.glowK;
   s.jam += (jam - s.jam) * (1 - Math.exp(-dt * 6)); s.kick *= Math.exp(-dt * 4);
-  s.sag += ((1 - dev.pwK) - s.sag) * (1 - Math.exp(-dt * 0.8));
+  s.sag += ((1 - v.run) - s.sag) * (1 - Math.exp(-dt * 0.8));
   s.wrap += ((st.mute ? 1 : 0) - s.wrap) * (1 - Math.exp(-dt * 5));
-  v.act = v.going || jam ? 0 : st.act | 0;
+  v.act = v.going || jam || live < 0.05 ? 0 : st.act | 0;
   s.fill += (v.act >> LANCET & 1) && v.un[LANCET] > 0.9 ? dt / 8 : -dt * 0.9;
   if (s.fill < 0.001) s.fill = 0.001; else if (s.fill > 0.92) s.fill = 0.92;
   s.ring += ((v.act >> BELL & 1 ? 0.42 : 0.03) - s.ring) * (1 - Math.exp(-dt * 0.9));
@@ -212,8 +215,8 @@ function ease(dev, v, f) {
   s.pawl += ((lock ? -0.12 : 0.02) + ride + 0.3 * s.jam - s.pawl) * (1 - Math.exp(-dt * 30));
   pulseStep(dev, 0.3, f);
   const gd = v.gdv;
-  if (gd) gd.uI += glowStep((0.42 + 0.3 * v.moving + 0.05 * Math.sin(dev.ph)) * (1 - 0.6 * s.jam) * dev.glowK - gd.uI);
-  v.armDv.uGlowI += glowStep(dev.u.uGlowI - v.armDv.uGlowI);
+  if (gd) gd.uI += glowStep((0.42 + 0.3 * v.moving + 0.05 * Math.sin(dev.ph)) * (1 - 0.6 * s.jam) * v.lit - gd.uI);
+  v.armDv.uGlowI += glowStep(dev.u.uGlowI * (0.25 + 0.75 * live) - v.armDv.uGlowI);
 }
 // 3. the arms: base, elbow and tip of each, then its pieces' matrices; the pawl; the bell's wrap
 function limbs(D, dev, v, f) {
@@ -224,14 +227,14 @@ function limbs(D, dev, v, f) {
     v.un[i] = u;
     const e = u * u * (3 - 2 * u), tip = v.tip[i], a = v.rest[i], b = v.work[i], br = Math.sin(f.t * TAU * 0.12 + i * 1.9);
     tip.x = a.x + (b.x - a.x) * e; tip.z = a.z + (b.z - a.z) * e;
-    tip.y = a.y + (b.y - a.y) * e * e + (0.045 * br * dev.pwK + slack) * (1 - e) + 0.006 * br;
+    tip.y = a.y + (b.y - a.y) * e * e + (0.045 * br * v.run + slack) * (1 - e) + 0.006 * br * v.run;
     D._ik(v.sh[i], tip, L1, L2, v.pole[i], v.elb[i]);
     lay(B[i], v.sh[i], v.elb[i], v.out[i]); lay(B[6 + i], v.elb[i], tip, v.out[i]);
     const M = B[12 + i]; M.copy(v.level[i]);
     if (i === BELL) { s.tilt = s.ring * Math.sin(s.bell); tilt(v.tilt, s); M.multiply(v.tilt); }
     const E = M.elements; E[12] = tip.x; E[13] = tip.y; E[14] = tip.z;
   }
-  s.tilt = s.pawl + 0.01 * s.jam * dev.pwK * Math.sin(f.t * 29); tilt(v.tilt, s); B[PAWL].copy(v.pawlM).multiply(v.tilt);
+  s.tilt = s.pawl + 0.01 * s.jam * v.run * Math.sin(f.t * 29); tilt(v.tilt, s); B[PAWL].copy(v.pawlM).multiply(v.tilt);
   const z = v.scl; z.x = z.y = z.z = s.wrap < 0.002 ? 0.0001 : s.wrap; B[WRAP].copy(B[12 + BELL]).scale(z);
 }
 // 4. near: the threads fill, the pane's chart beats
@@ -239,11 +242,11 @@ function lights(dev, v, f) {
   const s = v.s, B = v.bones;
   v.cup.matrix.copy(B[12 + LANCET]); v.cup.matrixWorldNeedsUpdate = true;
   v.pane.matrix.copy(B[12 + PANE]); v.pane.matrixWorldNeedsUpdate = true;
-  v.blood.uLevel = s.fill; v.blood.uI += glowStep(0.35 * dev.glowK - v.blood.uI);
+  v.blood.uLevel = s.fill; v.blood.uI += glowStep(0.35 * v.lit - v.blood.uI);
   v.show = dev.st.pane && v.un[PANE] > 0.6 ? 1 : 0;
   s.heart = (s.heart + f.dt * TAU * 1.1) % TAU;
   const b = Math.sin(s.heart); s.beat = b > 0 ? b * b * b : 0;
-  v.chartDv.uI += glowStep(v.show * (0.85 + 0.1 * s.beat) * dev.glowK - v.chartDv.uI);
+  v.chartDv.uI += glowStep(v.show * (0.85 + 0.1 * s.beat) * v.lit - v.chartDv.uI);
   v.glassDv.uAlpha = 0.42 + 0.2 * v.show;
   // (the hive's light colour, eased: a Looks change is no jump in the beads)
   const g = v.gc, c = dev.u.uGlowC; g.r += (c.r - g.r) * 0.06; g.g += (c.g - g.g) * 0.06; g.b += (c.b - g.b) * 0.06;
@@ -261,7 +264,7 @@ function beads(D, dev, v, f) {
     } else if (i === 12) { p.copy(DISH).applyMatrix4(B[12 + WEIGH]); z.x = z.z = 0.105; z.y = 0.006; want = 0.75 * v.un[WEIGH]; }
     else if (i === 13) { p.copy(HEART).applyMatrix4(B[12 + PANE]); z.x = z.z = 0.019 + 0.006 * s.beat; z.y = z.x * 1.25; want = v.show * (0.7 + 0.3 * s.beat); }
     else { p.copy(v.pawlAt); p.y += 0.13; p.x += i === 14 ? -0.045 : 0.045; want = 0.1 + 0.8 * s.warm; if (s.hot > want) want = s.hot; }
-    bk[i] += glowStep(want * dev.glowK - bk[i]);
+    bk[i] += glowStep(want * v.lit - bk[i]);
     const m = i * 16, c = i * 3, b = bk[i];
     A[m] = z.x; A[m + 5] = z.y; A[m + 10] = z.z; A[m + 12] = p.x; A[m + 13] = p.y; A[m + 14] = p.z; A[m + 15] = 1;
     if (i === 13) { C[c] = b; C[c + 1] = 0.13 * b; C[c + 2] = 0.08 * b; } else {
@@ -317,8 +320,9 @@ const KIND = {
   view: [2.3, 9.5, 0.2, 0.55, 2.4], detail: [-1.45, 1.55, -2.45, 2.9, -0.25, 0.08], cam: [10, 3, -0.15],
   beacons: [[0, 4.8, 0, 1.4, 'glow'], [0, 0.5, 0, 1.0, 'glow']],
   pick: [[-3.05, 0, -3.05, 3.05, 0.35, 3.05], [-0.8, 0.3, -0.8, 0.8, 5.2, 0.8]],
-  service: { receive: ['guide', [0, 0.9, -2.9]], turn: ['crank', [1.2, 1.0, 0]], restart: ['lever', [0.95, 0.7, 0]], unjam: ['lever', [0.95, 0.6, 0]],
-    service: ['probe', [0.4, 1.0, -2.6], 'wand'], collect: ['probe', [0.9, 1.1, -0.2], 'wand'], _: ['probe', [0.95, 0.8, 0], 'wand'] },
+  // (a unit stands five metres before the hub: the lever at the bed's edge is what it can reach)
+  service: { receive: ['guide', [0, 1.0, -3.7]], turn: ['crank', [0.5, 1.1, -4.2]], restart: ['lever', [0.5, 1.1, -4.2]], unjam: ['lever', [0.5, 1.1, -4.2]],
+    service: ['tend', [0.6, 0.7, -4.02]], collect: ['tend', [0.5, 1.1, -4.2]], _: ['tend', [0.5, 1.1, -4.2]] },
   sound: { r: 18 },
 
   parts(q) {
@@ -342,7 +346,7 @@ const KIND = {
     }
     if (!far) {
       // the feed: a bundle of cords up one side of the mast only, bound and clamped
-      for (let j = 0; j < 3; j++) { const d = j * 0.055; chitin.push(sweep([[0.42 - d, 1.0, 0.16 + d], [0.3 - d, 1.6, 0.3 + d], [0.24 - d, 2.5, 0.46 + d * 0.6], [0.2 - d, 3.6, 0.4 + d], [0.2 - d, 4.45, 0.12 + d]], 0.026 - 0.004 * j, { radial: 5, nseg: 14 })); }
+      for (let j = 0; j < 3; j++) { const d = j * 0.055; chitin.push(sweep([[0.42 - d, 1.0, 0.16 + d], [0.3 - d, 1.6, 0.3 + d], [0.24 - d, 2.5, 0.46 + d * 0.6], [0.2 - d, 3.6, 0.4 + d], [0.2 - d, 4.45, 0.12 + d]], 0.026 - 0.004 * j, { radial: 5, nseg: 11 })); }
       for (const y of [1.75, 3.1]) bone.push(ribBand([[-0.02, y - 0.04, 0.3], [0.1, y, 0.54], [0.28, y + 0.02, 0.5], [0.33, y, 0.32], [0.2, y - 0.02, 0.2]], 0.03, { q: 0.7, radial: 6, tip: 0.5, up: [0, 1, 0] }));
     }
     // the bed the disc turns in: a low ring, and the roots that hold it, creeping out over the floor
@@ -353,6 +357,10 @@ const KIND = {
       const at = (r, d, y) => [Math.cos(a + d) * r, y, Math.sin(a + d) * r], w = [0.07, 0.05, 0.09, 0.055][i % 4], s = i % 2 ? 1 : -1;
       chitin.push(sweep([at(3.08, 0, 0.12), at(3.24, 0.03 * s, 0.13), at(3.42, 0.09 * s, 0.06), at(3.56 + 0.05 * (i % 3), 0.18 * s, 0.0)], (t) => w * (1 - 0.8 * t), { radial: 6, segs: 12, cap: true, q: far ? 0.6 : 1 }));
     });
+    // the long lever a unit works the wheel by, at the bed's near edge: out of the ring along the floor, up, and hooked over
+    chitin.push(sweep([[0.3, 0.05, -2.98], [0.44, 0.07, -3.36], [0.6, 0.12, -3.72], [0.665, 0.36, -3.94], [0.655, 0.5, -3.98]], (t) => 0.082 - 0.066 * t * t, { radial: 6, nseg: 6, segs: 6, cap: true, q: 1 }));
+    bone.push(ribBand([[0.665, 0.34, -3.935], [0.65, 0.72, -4.03], [0.58, 1.02, -4.13], [0.44, 1.12, -4.22], [0.31, 1.0, -4.24]], 0.042, { q: far ? 0.5 : 0.7, segs: 10, radial: 6, tip: 0.15, up: [1, 0, 0] }));
+    if (!far) for (const y of [0.62, 0.8]) bone.push(sweep([[0.66, y, -4.0 - 0.12 * (y - 0.6)], [0.74, y + 0.05, -4.03], [0.79, y + 0.15, -4.08]], (t) => 0.024 * (1 - 0.9 * t), { radial: 4, nseg: 2, cap: true, q: 1 }));
     // the line shaft's end, out of the floor and in under the disc: ringed cartilage, dark
     const sh = conduit([[2.4, 0.0, 2.62], [2.55, 0.16, 2.42], [2.35, 0.2, 2.1], [2.05, 0.12, 1.8]], 0.12, { q: far ? 0.3 : 0.45, collarEvery: 0.42, ribs: 8, seed: 3 });
     chitin.push(sh.sheath); bone.push(sh.collars);
@@ -432,7 +440,7 @@ const KIND = {
     v.cuffs = D._inst(S.g.openCyl, S.m.chitin, dev.u, 2 * N, v.att);
     v.cord = D._flex(CORDS, 5, 3, S.m.sinew, dev.u, v.att);
     v.shut = new Float32Array(N).fill(0.01); v.un = new Float32Array(N).fill(0.01); v.pts6 = six(() => ({ pts: null }));
-    v.gc = new THREE.Color().copy(dev.u.uGlowC); v.show = 0; v.act = 0; v.going = 0; v.moving = 0;
+    v.gc = new THREE.Color().copy(dev.u.uGlowC); v.show = 0; v.act = 0; v.run = 0.01; v.lit = 0.01; v.going = 0; v.moving = 0;
     v.s = { ang: 0.01, from: 0.01, to: 0.01, u: 1.01, dur: 1.21, wait: 0.01, fill: 0.01, ring: 0.01, bell: 0.01, pawl: 0.01, jam: 0.01, wrap: 0.01, kick: 0.01, heart: 0.01, sag: 0.01, warm: 0.01, hot: 0.01, tilt: 0.01, turn: 0.01, beat: 0.01 };
     v.s.ang = v.s.from = v.s.to = 1e-9;
     v.k = ((dev.st.k | 0) % 6 + 6) % 6;                        // (first seen already turned: it stands there, it does not swing there)
@@ -481,7 +489,7 @@ export function sound(D, dev, au, k, f) {
     dev.snd = { gain, nodes: [o, o2, lp, gain] };
   }
   const go = v && v.mark && v.s.wait <= 0 && v.s.u < 1 ? 1 : 0;
-  dev.snd.gain.gain.setTargetAtTime((go ? (v.s.dur > 2 ? 0.085 : 0.06) : 0.008 * dev.pwK) * k, c.currentTime, go ? 0.08 : 0.3);
+  dev.snd.gain.gain.setTargetAtTime((go ? (v.s.dur > 2 ? 0.085 : 0.06) : 0.008 * v.run) * k, c.currentTime, go ? 0.08 : 0.3);
   const e = au.vol.effects;
   if (!v || !(e > 0.01)) return;
   if (v.tooth !== v.heard) { v.heard = v.tooth; if (go) au._burst(820, 0.045, 0.09 * k / e, 5); }

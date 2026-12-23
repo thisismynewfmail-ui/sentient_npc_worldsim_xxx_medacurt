@@ -83,7 +83,7 @@ LINES = {
         ("So that's what I look like to you. A lantern with bones in.", "So that's me, to you. A bloody lantern with bones in."),
         ("Nobody's ever seen that. Not {kin}. Not me. Put it out.", "Nobody's ever seen that. Not {kin}. Not me. Put the damned thing out."),
     ],
-    "carousel.band": [
+    "carousel.bander": [
         ("A bracelet. It has a little light in it. The light's me, I suppose.", "A bloody bracelet, with a little light in it. The light's me, I suppose."),
         ("It comes off. I tried. It comes off, and they put it on again.", "It comes off, damn it. I tried. It comes off and they put it back."),
         ("I had a bracelet from {kin}. It was a good deal prettier.", "I had a bracelet from {kin}. A damned sight prettier than this."),
@@ -123,7 +123,7 @@ THOUGHTS = {
     "carousel.horn": ["Breathe like an old woman. Breathe like Gran.", "Cold rim. Smells of other people's fear.", "It would have liked my high C."],
     "carousel.bell": ["Everybody jumps. Everybody.", "It waited till I'd stopped waiting.", "It learned something just then. I wish I knew what."],
     "carousel.pane": ["There you are. You've been in there all this time.", "It beats faster when I look. Don't look.", "Crooked, but it healed."],
-    "carousel.band": ["It's light. It weighs less than the ring they took.", "If it goes out, will they think I'm gone?", "Soft as a cuff. I hate how soft it is."],
+    "carousel.bander": ["It's light. It weighs less than the ring they took.", "If it goes out, will they think I'm gone?", "Soft as a cuff. I hate how soft it is."],
     "carousel.gate": ["Left, I think. The others went left.", "It will never know what I left out.", "Remember her: brown plait, from the ferry, holds on tight."],
     "carousel.still": ["Hold on to this quiet.", "One hand could do that. One hand out there.", "Even it can be made to wait."],
     "sight.carousel": ["None of them can see the arm coming.", "Somebody down there is squeezing back.", "I hope she breathes small."],

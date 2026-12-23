@@ -15,7 +15,8 @@ ROW = dict(
     # (the lantern lit), jam, lock
     st={"k": 0, "tq": 0.1, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0},
     draw=0.01, idle=0.0, needs_power=True, shed=2,
-    makes={"ledger": 1.0, "grade": 1.0, "census": 1.0, "towndust": 0.2, "reflex": 0.04, "anatomy": 0.06, "_how": "graded"},
+    makes={"ledger": 1.0, "grade": 1.0, "census": 1.0, "towndust": 0.0, "reflex": 0.0, "anatomy": 0.0, "_how": "graded"},
+    # (no rate: once from each new subject, by the reading itself - dev_carousel.NEWCOMER has the amounts)
     eats={"torque": 0.3}, stores={}, heat=0.0, mult=("rhythm",), tray={"census": 12},
     session={"kind": "pass", "cap_h": 1.0, "min_h": 0.5},
     exit=[([["ledger.t", ">", 0]], ("@wants", "shelfward", "berth"), "graded")],
@@ -61,7 +62,7 @@ ROW = dict(
             "bell": ("panic", 3.0, "%s.bell", [("fear", 0.2, "the bell behind my head"), ("surprise", 0.4, "the bell behind my head")],
                      ("A bell went off a hand behind my head and it timed how long I shook", -0.5, 0.5)),
             "pane": ("watch", 3.0, "%s.pane", [("curiosity", 0.1, "my own heart, lit on a pane beside me")], None),
-            "band": (None, 0.0, "%s.band", [("sadness", 0.1, "a bracelet with a light that is meant to be me")],
+            "bander": (None, 0.0, "%s.bander", [("sadness", 0.1, "a bracelet with a light that is meant to be me")],
                      ("They closed a bracelet round my wrist and a vial lit up for me", -0.5, 0.6)),
             "gate": ("watch", 3.0, "%s.gate", [("fear", 0.1, "a gate they chose for me by arithmetic")], None),
             "still": ("watch", 3.0, "%s.still", [("hope", 0.05, "the wheel stood still")], None)},
@@ -72,7 +73,7 @@ ROW = dict(
         "context": ("grade", "band"),
         "words": {}, "pains": "carousel", "persona": "carousel",
         "lines": ("enter", "endure", "panic", "plead", "watch", "falter", "whisper", "weigh", "lancet", "horn", "bell", "pane",
-                  "band", "gate", "still")},
+                  "bander", "gate", "still")},
     social={"adjacent": "ring", "range": 3.0, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"transport": 1.3}, "gate": None},
