@@ -83,7 +83,7 @@ registerPose('consoler', {
   },
   head: 0.6,
   gallery: [
-    { seat: 'chair', hold: { m: 'endure', hd: 1 }, label: 'rigid, its hand on hers' },
+    { seat: 'chair', hold: { m: 'endure', hd: 1 }, label: 'rigid, its hand over hers' },
     { seat: 'chair', hold: { m: 'resist', sg: 0.25, hd: 0 }, s: { expr: ['angry', 0.4] }, label: 'turned away' },
     { seat: 'chair', hold: { m: 'calm', sa: 0.45, hd: 1 }, label: 'leaning, and hating it' },
     { seat: 'chair', hold: { m: 'despair', sa: 0.5, hd: 1 }, s: { expr: ['sad', 0.8] }, label: 'weeping beside it' },
