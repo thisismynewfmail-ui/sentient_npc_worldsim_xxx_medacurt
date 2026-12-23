@@ -1,178 +1,314 @@
 // kind_bellows.js - the Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): one long-bodied
-// thing lying on its back under a woman. Its knuckled spine creeps out of the floor at the foot, runs the length of the bed
-// and rears up behind her head into a crest that holds five blown flasks; its ribs stand up open on both sides like the legs
-// of a caterpillar; its back is the bed - black pleats; its bladder heaves between spine and bed; its four sleeves are the
-// same black pleats on bone hoops, laid over her arms and her lower legs, over her clothes.
+// thing lying on its back under a woman. Its vertebrae creep out of the floor at the foot, run the length of the bed and rear
+// up behind her head, where the column splits into claws round the topmost of five blown flasks. Its ribs stand open on both
+// sides like the legs of a caterpillar - arched over her feet, splayed low beside her arms, rearing at her head. Its two
+// halves of pleated hide, slung between the rails and laced over the gap in the middle, are the bed; the hide ends at her
+// shoulders, and her head lies over an open cradle of ribs. Its bladder heaves on the spine under her, and four pleated
+// hoses climb from it over the rails into the sleeves: veined membrane on bone hoops, over her clothes.
 //
 // WHAT EACH PART SHOWS: the wave in the sleeves - st.wv (its rate) and st.pr (how far it presses); the bladder - full while
-// the pump holds her blood, flat when it has gone back; the crown - st.fl, five flasks filled one after another; a cracked
-// flask - st.punct; no flasks at all - st.back; the beads on the threads - ichor drawn now.
+// the pump holds her blood, flat when it has gone back; the crown - st.fl, five flasks filled one after another; one flask
+// split open, run dry, a thread falling from it to the floor - st.punct; five jagged stumps - st.back; the beads on the
+// threads - ichor drawn now; sleeves lying slack on the hide - nobody in it.
 //
-// Every pressing part (24 pleats, 28 hoops, the bladder) is one ring shape drawn once, a matrix each: one breath in one draw.
+// The rings (pleats, hoops, the bladder) are one shape drawn twice: 24 pleats of membrane, 39 of bone, a matrix each.
 import * as THREE from 'three';
-import { c01, rawCol, setHex, mergeX, sweep, latheX, FLAT, rootFlare, boneKnot, tendonWrap, ribBand } from './biomech.js';
+import { c01, rawCol, setHex, mergeX, sweep, latheX, FLAT, rootFlare, tendonWrap, ribBand, webbing } from './biomech.js';
 import { FLUIDS } from './bmat.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 
-// ---- the plan, metres: x to one side, y up, z toward her head (she lies with her head at +z, her feet at -z). The anchor
-// cell is the head's; the bed runs from z 0.5 to -1.5.
+// ---- the plan, metres: x to her right, y up, z toward her head (she lies with her head at +z, her feet at -z; her LEFT is
+// -x). The anchor cell is the head's; the bed runs from z 0.7 to -1.5. Where she can be, at 1.50 to 1.92 m in any build and
+// any mode (tests/kinds/bellows.py proves it clear): her head and hair |x| < 0.43, y > 0.28, z -0.2..0.49; her arms in their
+// sleeves |x| < 0.74 over y 0.62, z -0.9..0.05.
 const HIPS = [0, 0.62, -0.812];                              // a woman of 1.70 m (the server's body_at says it for every height)
-const SPINE = [[0.03, -0.02, -1.42], [0.01, 0.09, -1.2], [-0.02, 0.12, -0.7], [0.02, 0.11, -0.2], [0, 0.15, 0.24], [0, 0.42, 0.5],
-  [-0.02, 0.86, 0.57], [0.02, 1.24, 0.55], [0.03, 1.5, 0.44], [0, 1.6, 0.3]];
-const PORT = [0.535, 0.82, 0.245];                           // the port on the last rib of her left side: her line in, five threads out
-// five flasks: [x, foot, z, radius, height], no two alike; filled in this order
-const FLASK = [[-0.17, 1.0, 0.45, 0.076, 0.3], [0.19, 0.94, 0.46, 0.084, 0.27], [-0.36, 0.84, 0.4, 0.066, 0.25], [0.37, 0.78, 0.38, 0.062, 0.29], [0.05, 1.24, 0.42, 0.07, 0.26]];
-// the ribs: [z, side, tip height, reach]; the third on one side is short, splinted
-const RIBS = [];
-for (const [z, h, w] of [[-1.26, 0.74, 0.5], [-0.93, 0.9, 0.56], [-0.55, 0.98, 0.585], [-0.18, 1.08, 0.58], [0.17, 1.24, 0.5]]) {
-  for (const s of [-1, 1]) RIBS.push([z + s * 0.035, s, h * (s > 0 ? 1 : 0.95), w, s < 0 && z === -0.56]);
-}
-const LIMBS = 4, SEG = 6, BLAD = 6;
-const N_RING = LIMBS * (SEG + SEG + 1) + BLAD * 2 + 1;       // pleats, hoops, the bladder
-const REST = [                                               // the sleeves open on the empty bed: [from, to, radius], wrist to shoulder, ankle to knee
-  [[-0.365, 0.8, -0.56], [-0.3, 0.775, -0.08], 0.105], [[0.365, 0.8, -0.56], [0.3, 0.775, -0.08], 0.105],
-  [[-0.11, 0.79, -1.27], [-0.11, 0.86, -1.0], 0.1], [[0.11, 0.79, -1.27], [0.11, 0.86, -1.0], 0.1]].map((r) => [new THREE.Vector3(...r[0]), new THREE.Vector3(...r[1]), r[2]]);
+const SPINE = [[0.03, -0.02, -1.45], [0.02, 0.1, -1.24], [-0.02, 0.12, -0.7], [0.02, 0.11, -0.2], [0, 0.12, 0.25], [0, 0.17, 0.5], [0, 0.36, 0.63]];
+const CREST = [[0, 0.36, 0.63], [-0.025, 0.62, 0.69], [-0.02, 0.92, 0.7], [0.015, 1.16, 0.655]];        // (it splits here)
+const FOOT = [[0.03, 0.06, -1.43], [0.02, 0.12, -1.24], [0, 0.14, -1.08]];
+const PORT = [-0.6, 0.8, 0.2];                               // the port on the last rib of her left side: her line goes in here ...
+const NODE = [0.02, 0.63, 0.625];                            // ... round behind her head to the knot on the crest the threads fan from
+// five flasks: [x, foot, z, radius, height], no two alike; filled in this order. All of them behind or over her head
+const FLASK = [[-0.18, 0.97, 0.59, 0.076, 0.29], [0.2, 0.92, 0.595, 0.08, 0.27], [-0.37, 0.8, 0.575, 0.064, 0.25], [0.385, 0.72, 0.57, 0.06, 0.29], [0.03, 1.21, 0.555, 0.07, 0.27]];
+const CRACKED = 0;                                           // the one that splits when the tank is holed: the first to fill
+// the ribs: z at the root, side, height of the tip, how far out, the lean of the tip along the bed, its kind: 0 arched, 1 low
+// and splayed (her arms lie beside it), 2 rearing (beside her head), 3 broken off short and splinted
+const RIBS = [[-1.36, -1, 0.7, 0.47, -0.1, 0], [-1.33, 1, 0.8, 0.5, -0.13, 0], [-1.02, -1, 0.95, 0.56, -0.17, 0], [-1.07, 1, 0.66, 0.54, -0.1, 3],
+  [-0.66, -1, 0.72, 0.9, 0.1, 1], [-0.72, 1, 0.8, 0.88, -0.06, 1], [-0.24, -1, 0.82, 0.87, 0.07, 1], [-0.32, 1, 0.7, 0.9, 0.12, 1],
+  [0.13, -1, 1.02, 0.61, 0.17, 2], [0.09, 1, 1.24, 0.6, 0.26, 2]];
+const RAIL = 0.585;                                          // the rails' place: the hide hangs from them
+const LIMBS = 4, SEG = 6, BLAD = 5;
+const N_MEMB = LIMBS * SEG, N_RING = LIMBS * (SEG + 1) + BLAD * 2 + 1;       // pleats of membrane; hoops and the bladder
+const REST = [                                               // the sleeves slack on the empty bed: [from, to, radius], wrist to shoulder, ankle to knee
+  [[-0.35, 0.675, -0.62], [-0.32, 0.67, -0.14], 0.1], [[0.34, 0.675, -0.68], [0.36, 0.67, -0.19], 0.1],
+  [[-0.17, 0.675, -1.36], [-0.13, 0.785, -1.07], 0.095], [[0.12, 0.675, -1.38], [0.16, 0.785, -1.08], 0.095]].map((r) => [new THREE.Vector3(...r[0]), new THREE.Vector3(...r[1]), r[2]]);
 const RADII = Float64Array.from(REST, (r) => r[2]);          // (plain doubles: a number read out of REST is a boxed one)
 const JOINTS = ['elbowL', 'elbowR', 'kneeL', 'kneeR'], UPPER = ['shoulderL', 'shoulderR'];
+// where each hose comes over its rail, beside the pleat it feeds; the hose under the bed runs to here from the bladder
+const CLAMP = [[-0.63, 0.57, -0.44], [0.63, 0.57, -0.52], [-0.6, 0.57, -1.17], [0.6, 0.57, -1.2]].map((p) => new THREE.Vector3(...p));
+const BZ = -1.2, BP = 0.145, BY = 0.3;                       // the bladder: its first pleat, their pitch, its height
 
-// a flask's outline, foot to lip: a broad low belly drawn into a long neck, two rings pressed into the glass
-const PROFILE = [[0.4, 0], [0.88, 0.1], [1, 0.26], [0.86, 0.44], [0.6, 0.62], [0.36, 0.8], [0.26, 1]];
-function blown(f, k, seg, a, b, i) {
+// a flask's outline, foot to lip: a broad low belly drawn into a long neck
+const PROFILE = [[0.4, 0], [0.9, 0.12], [1, 0.27], [0.8, 0.48], [0.44, 0.72], [0.27, 1]];
+const radiusAt = (h) => { for (let n = 1; n < PROFILE.length; n++) if (h <= PROFILE[n][1]) { const a = PROFILE[n - 1], b = PROFILE[n], u = (h - a[1]) / (b[1] - a[1]); return a[0] + (b[0] - a[0]) * u; } return 0.27; };
+// cut: null whole, or (angle, column) -> the height the glass is broken off at
+function blown(f, k, seg, a, b, i, cut = null) {
   const pts = [[0, a * f[4]], ...PROFILE.filter((p) => p[1] >= a && p[1] <= b).map((p) => [p[0] * f[3] * k, p[1] * f[4]]), ...(b < 1 ? [[0, b * f[4]]] : [])];
   const g = latheX(pts, { seg, q: 1 }), P = g.attributes.position;
   for (let n = 0; n < P.count; n++) {                        // (no glass is blown round: three lobes turning up it, and a lean of its own)
-    const x = P.getX(n), y = P.getY(n), z = P.getZ(n), h = y / f[4], m = 1 + 0.13 * Math.cos(3 * Math.atan2(x, z) + h * 2.2 + i) * (1 - h * 0.7);
+    let x = P.getX(n), y = P.getY(n), z = P.getZ(n), h = y / f[4];
+    const an = Math.atan2(x, z), top = cut ? cut(an, Math.round((an / TAU + 1) * seg) % seg) : 1;
+    if (h > top) { const r = f[3] * k * radiusAt(top); x = Math.sin(an) * r; z = Math.cos(an) * r; h = top; y = h * f[4]; }
+    const m = 1 + 0.13 * Math.cos(3 * an + h * 2.2 + i) * (1 - h * 0.7);
     P.setXYZ(n, x * m - Math.sign(f[0]) * 0.05 * h * h, y, z * m + 0.03 * h * h);
   }
   return g.translate(f[0], f[1], f[2]);
 }
+const STUMP = [0.3, 0.52, 0.22, 0.44, 0.2, 0.36, 0.58, 0.26];
+// the crack: a wedge out of the side she cannot see but you can, down into the belly, its edge jagged
+const crack = (a, c) => { const d = Math.abs(Math.atan2(Math.sin(a - 2.5), Math.cos(a - 2.5))); return Math.min(1, 0.16 + d * 0.62 + 0.09 * (c % 2)); };
 
 function shapes(g) {
   if (g.belRing) return;
-  // the ring everything that presses is made of: a rounded band, unit radius, unit height, standing on y
-  g.belRing = latheX([[0.84, -0.5], [1, -0.2], [1, 0.2], [0.84, 0.5]], { seg: 9, q: 1 });
-  g.belGlass = mergeX(FLASK.map((f, i) => blown(f, 1, 9, 0, 1, i)));
+  // the ring everything that presses is made of: a swelling band, unit radius, unit height, standing on y
+  g.belRing = latheX([[0.85, -0.5], [1.05, 0], [0.85, 0.5]], { seg: 9, q: 1 });
+  const glass = (cut) => mergeX(FLASK.map((f, i) => blown(f, 1, 8, 0, 1, i, cut(i))));
+  g.belGlass = glass(() => null);
+  g.belCrack = glass((i) => (i === CRACKED ? crack : null));
+  g.belStumps = glass((i) => (a, c) => STUMP[(c * 3 + i * 5) % 8]);
   // the five fluids in one shape: flask i reads its height as i + 0..1, so one level (0..5) fills them one after another
-  const fluids = (seg) => mergeX(FLASK.map((f, i) => {
-    const m = blown(f, 0.86, seg, 0.05, 0.7, i), t = m.attributes.aT;
+  const fluids = (seg, k) => mergeX(FLASK.map((f, i) => {
+    const m = blown(f, k, seg, 0.05, 0.72, i), t = m.attributes.aT;
     for (let j = 0; j < t.count; j++) t.array[j] += i;
     return m;
   }));
-  g.belFluid = fluids(7); g.belFluidFar = fluids(4);
+  g.belFluid = fluids(7, 0.88); g.belFluidFar = fluids(4, 1.05);
 }
 
-// one ring laid between a and b: Q[0] its radius, Q[1] how much of the way it is long (0: a hoop at a); its matrix is
-// written straight into the instances (numbers handed over in Q: a call makes nothing)
-const Q = new Float64Array(2);
+// one ring laid between a and b: Q[0] its radius, Q[1] how much of the way it is long (0: a hoop at a, square to the way from
+// a to b), Q[2] how round it stands (1; less: slack, flattened from above); its matrix is written straight into the
+// instances (numbers handed over in Q: a call makes nothing)
+const Q = new Float64Array(3);
 function ring(M, n, a, b) {
   const r = Q[0], len = Q[1];
   let x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
-  const L = Math.sqrt(x * x + y * y + z * z) || 1, o = n * 16, H = len > 0 ? L * len : 0.016;
+  const L = Math.sqrt(x * x + y * y + z * z) || 1, o = n * 16, H = len > 0 ? L * len : 0.024;
   x /= L; y /= L; z /= L;
   // a frame round the axis: any side vector square to it
   let sx = Math.abs(y) < 0.9 ? -z : 0, sy = Math.abs(y) < 0.9 ? 0 : z, sz = Math.abs(y) < 0.9 ? x : -y;
-  const q = 1 / (Math.sqrt(sx * sx + sy * sy + sz * sz) || 1); sx *= q; sy *= q; sz *= q;
+  const q = 1 / (Math.sqrt(sx * sx + sy * sy + sz * sz) || 1), f = r * Q[2]; sx *= q; sy *= q; sz *= q;
   const tx = sy * z - sz * y, ty = sz * x - sx * z, tz = sx * y - sy * x;
   M[o] = sx * r; M[o + 1] = sy * r; M[o + 2] = sz * r; M[o + 3] = 0;
   M[o + 4] = x * H; M[o + 5] = y * H; M[o + 6] = z * H; M[o + 7] = 0;
-  M[o + 8] = tx * r; M[o + 9] = ty * r; M[o + 10] = tz * r; M[o + 11] = 0;
+  M[o + 8] = tx * f; M[o + 9] = ty * f; M[o + 10] = tz * f; M[o + 11] = 0;
   M[o + 12] = len > 0 ? (a.x + b.x) / 2 : a.x; M[o + 13] = len > 0 ? (a.y + b.y) / 2 : a.y; M[o + 14] = len > 0 ? (a.z + b.z) / 2 : a.z; M[o + 15] = 1;
 }
 
+// ---- the parts
+// vertebrae along a path, each a waisted body with a keeled process down its back and a pair of short ones to the sides, set
+// by hand: the column is seen at the foot and at the crest only, and every one of them is on show there
+function vertebrae(path, n, r0, r1, spike) {
+  const c = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), out = [], T = new THREE.Vector3(), P = new THREE.Vector3(), m = new THREE.Matrix4(), X = new THREE.Vector3(), Z = new THREE.Vector3();
+  const L = c.getLength() / n;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, r = r0 + (r1 - r0) * t, h = L * 0.56, big = 1 + 0.16 * Math.sin(i * 2.4 + 1);
+    c.getPointAt(t, P); c.getTangentAt(t, T);
+    X.set(1, 0, 0).addScaledVector(T, -T.x).normalize(); Z.crossVectors(X, T);
+    m.makeBasis(X, T, Z).setPosition(P);
+    const parts = [latheX([[r * 0.7, -h], [r * 1.1, -h * 0.45], [r * 1.1, h * 0.45], [r * 0.7, h]], { seg: 5, q: 1 }),
+      sweep([[0, 0, r * 0.6], [0, h * 0.2, r + spike * 0.5 * big], [0, -h * 0.5, r + spike * big]], (s) => r * (0.5 - 0.42 * s), { radial: 3, nseg: 2, q: 1, profile: FLAT(0.45), up: [0, 1, 0], cap: true })];
+    for (const s of [-1, 1]) parts.push(sweep([[s * r * 0.6, 0, r * 0.2], [s * r * 1.9 * big, h * 0.3, r * 0.35]], (u) => r * (0.4 - 0.28 * u), { radial: 3, nseg: 1, q: 1, cap: true }));
+    for (const g of parts) out.push(g.applyMatrix4(m));
+  }
+  return out;
+}
+
+// half of the bed: a hide of cross pleats from the lacing in the middle (x 0.1) to its rail, sagging between the pleats and
+// toward the middle, worn hollow where shoulders and sleeves have lain, thin at every edge; at her shoulders it ends in a horn along the rail, clear of her head
+const PLEATS = 11;
+function hide(s, nu, nv) {
+  const pos = [], uv = [], idx = [], W = nv + 1;
+  const put = (u, v, low) => {
+    const z1 = -0.22 + 0.2 * v * v, z = -1.47 + (z1 + 1.47) * u, pl = Math.abs(((u * PLEATS) % 1) * 2 - 1), edge = Math.min(1, 6 * Math.min(u, 1 - u)) * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.85));
+    const x = 0.1 + 0.012 * pl + (RAIL - 0.115 - 0.05 * (1 - pl)) * v, give = Math.min(1, Math.max(0, (z + 0.56) / 0.26));
+    const top = 0.603 + 0.012 * pl - 0.03 * (1 - Math.min(1, v * 3)) - (v > 0.99 ? 0.045 : 0) - 0.085 * give * give * (3 - 2 * give) * Math.sin(Math.PI * Math.min(0.85, 0.35 + v * 0.65));
+    pos.push(s * x, low ? top - 0.012 - 0.055 * edge : top, z); uv.push(v * 0.5, u * 1.3);
+  };
+  for (const low of [false, true]) for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) put(i / nu, j / nv, low);
+  // (the underside is one plain sheet from edge to edge)
+  const quad = (a, b, c, d, f) => { if (f) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }, B = (nu + 1) * W, up = s > 0;
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) { const a = i * W + j; quad(a, a + 1, a + W, a + W + 1, !up); }
+    quad(B + i * W, B + i * W + nv, B + (i + 1) * W, B + (i + 1) * W + nv, up);
+    quad(i * W, (i + 1) * W, B + i * W, B + (i + 1) * W, !up); quad(i * W + nv, (i + 1) * W + nv, B + i * W + nv, B + (i + 1) * W + nv, up);
+  }
+  quad(0, nv, B, B + nv, up); quad(nu * W, nu * W + nv, B + nu * W, B + nu * W + nv, !up);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// a rib's path from the spine round under the bed and up, by its kind
+function ribPath(r) {
+  const [z, s, h, w, lean, kind] = r;
+  if (kind === 1) return [[s * 0.03, 0.13, z], [s * 0.4, 0.17, z - 0.02], [s * 0.63, 0.4, z], [s * w * 0.93, 0.5, z + lean * 0.4], [s * w, h, z + lean]];
+  if (kind === 2) return [[s * 0.03, 0.14, z], [s * 0.4, 0.16, z + 0.02], [s * 0.6, 0.42, z + 0.02], [s * (w + 0.03), 0.75, z + 0.05], [s * (w - 0.09), h, z + lean]];
+  return [[s * 0.03, 0.12, z], [s * w * 0.66, 0.15, z - 0.03], [s * w * 1.1, 0.42, z - 0.02], [s * w * 1.12, h * 0.8, z + lean * 0.4], [s * w * (kind === 3 ? 1.05 : 0.8), h, z + lean]];
+}
+const collar = (p, r, h, dir) => { const g = latheX([[r * 0.8, -h], [r * 1.35, 0], [r * 0.8, h]], { seg: 5, q: 1 }); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir).normalize())); return g.translate(p[0], p[1], p[2]); };
+
 const KIND = {
-  tier: 'row', at: [0, 0.7, -0.45], far: true, batch: true, lod: { crowd: 20 },
+  tier: 'row', at: [0, 0.7, -0.45], far: true, batch: true, ownGlow: true, lod: { crowd: 20 },
   seats: [seat(HIPS[0], HIPS[1], HIPS[2], Math.PI)], pose: 'bellows',
   standin: { on: 'doze', off: 'doze', night: 'doze', mix: [['endure', 0.25], ['watch', 0.15]] },
   demo: { st: { wv: 1, pr: 1, fl: 0.56, punct: 0, back: 0 }, st2: { wv: 0.5, pr: 0.6, fl: 0.92, punct: 1, back: 0 }, occ: 1 },
   reads: ['wv', 'pr', 'fl', 'punct', 'back'],
   budget: { draws: 6, drawsFar: 3, tris: 8000 },
-  view: [0.7, 3.3, 0.32, 0.75, 2.5], detail: [0.1, 0.95, 0.1, 1.35, 0.9, 0.3], cam: [4, 1.7, -0.2],
-  beacons: [[0, 1.12, 0.45, 0.8, 'ichor', (d) => (d.st.back ? 0.05 : 0.2 + 0.8 * c01(d.st.fl)) * d.glowK]],
-  pick: [[-0.6, 0, -1.5, 0.6, 0.95, 0.3], [-0.45, 0, 0.3, 0.45, 1.65, 0.65]],
+  view: [0.7, 3.3, 0.32, 0.75, 2.5], detail: [0.1, 0.95, 0.15, 1.45, 0.9, 0.3], cam: [4, 1.7, -0.2],
+  beacons: [[0, 1.1, 0.55, 0.9, 'ichor', (d) => (d.st.back ? 0.05 : 0.3 + 0.7 * c01(d.st.fl)) * d.glowK]],
+  pick: [[-0.75, 0, -1.55, 0.75, 0.95, 0.3], [-0.5, 0, 0.3, 0.5, 1.6, 0.8]],
   // hands: on the crest from behind it, on the foot of the spine; never over her
-  service: { collect: ['lift', [0.05, 1.3, 0.62], 'ichor_vial'], restart: ['crank', [0.5, 0.42, -1.4]], _: ['probe', [0.5, 0.5, -1.36], 'wand'] },
+  service: { collect: ['lift', [0.05, 1.2, 0.72], 'ichor_vial'], restart: ['crank', [0.5, 0.42, -1.45]], _: ['probe', [0.5, 0.5, -1.42], 'wand'] },
   sound: { r: 14, fn: 'bellows' },
 
   parts(q) {
-    const far = q < 0.7, k = far ? 0.45 : 0.6, bone = [], chitin = [], sinew = far ? chitin : [];
-    // the spine: one knuckled column, thick under her, thin where it rears
-    bone.push(sweep(SPINE, (t) => (0.075 - 0.04 * t) * (far ? 1 : 1 + 0.3 * Math.pow(Math.abs(Math.cos(t * 21 * Math.PI)), 5)), { radial: far ? 5 : 7, nseg: far ? 12 : 42, q: 1, cap: true }));
-    // the bed: its black pleated back, scalloped at the edges, and the roll under her knees
-    const N = 11;
-    chitin.push(sweep([[0, 0.565, -1.46], [0, 0.575, -0.9], [0, 0.572, -0.3], [0, 0.575, 0.2], [0, 0.6, 0.43]], (t) => (0.475 - 0.07 * Math.pow(2 * t - 1, 4)) * (0.91 + 0.09 * Math.sqrt(Math.abs(Math.sin(t * N * Math.PI)))),
-      { radial: 8, nseg: far ? 6 : N * 3, q: far ? 0.7 : 1, up: [1, 0, 0], profile: FLAT(0.1), cap: true }));
-    chitin.push(sweep([[-0.34, 0.66, -1.05], [0, 0.675, -1.05], [0.34, 0.66, -1.05]], (t) => 0.05 + 0.018 * Math.sin(t * Math.PI), { radial: 7, nseg: far ? 2 : 5, q: 1, cap: true }));
-    // the ribs: out of the spine, round under the bed and up, open
+    const far = q < 0.7, bone = [], dark = [];
+    // the spine under her, knuckled; the vertebrae where it is seen: at the foot and up the crest
+    bone.push(sweep(far ? SPINE.concat(CREST.slice(1)) : SPINE, (t) => (far ? 0.07 - 0.025 * t : 0.066 - 0.022 * t) * (far ? 1 : 0.85 + 0.3 * Math.pow(Math.abs(Math.cos(t * 8 * Math.PI)), 3)), { radial: 5, nseg: far ? 14 : 16, q: 1, cap: true }));
+    if (!far) bone.push(...vertebrae(FOOT, 3, 0.07, 0.058, 0.07), ...vertebrae(CREST, 7, 0.052, 0.034, 0.085));
+    // where the column splits: four uneven claws, broad and keeled, round the topmost flask
+    const top = FLASK[4];
+    for (const [a, h, out, w] of [[2.5, 1.5, 1.5, 0.03], [3.75, 1.44, 1.45, 0.027], [0.75, 1.36, 1.3, 0.024], [5.4, 1.4, 1.35, 0.025]]) {
+      const c = Math.sin(a), d = Math.cos(a), r = top[3] * out;
+      bone.push(ribBand([[0.012, 1.08, 0.675], [top[0] + c * r * 0.5, 1.165, top[2] - d * r * 0.5 + 0.03], [top[0] + c * r, 1.28, top[2] - d * r], [top[0] + c * r * 0.62, h, top[2] - d * r * 0.62 + 0.01]], w, { q: 0.45, segs: 8, tip: 0.12, k: 0.4, up: [c, 0, -d] }));
+    }
+    // the bed: two halves of pleated hide, laced over the gap; the roll under her knees
+    for (const s of [-1, 1]) dark.push(hide(s, far ? 6 : PLEATS * 2, far ? 1 : 3));
+    if (!far) for (let i = 0; i < 7; i++) { const z = -1.36 + i * 0.176, k = i % 2 ? 0.05 : -0.05; dark.push(sweep([[-0.13, 0.592, z - k], [0, 0.46, z], [0.13, 0.592, z + k]], 0.011, { radial: 3, nseg: 2, q: 1 })); }
+    dark.push(sweep([[-0.36, 0.6, -1.05], [0, 0.625, -1.05], [0.36, 0.6, -1.05]], (t) => (0.05 + 0.02 * Math.sin(t * Math.PI)) * (far ? 1 : 1 + 0.1 * Math.cos(t * 8 * Math.PI)), { radial: 5, nseg: far ? 2 : 8, q: 1, cap: true }));
+    // the ribs; the broken one splinted; webs of hide in two of the gaps
     RIBS.forEach((r, i) => {
-      const [z, s, h, w, short] = r, top = short ? 0.74 : h, path = [[s * 0.02, 0.12, z], [s * w * 0.62, 0.16, z - 0.04], [s * w * 1.0, 0.42, z - 0.03], [s * w * 1.09, top * 0.76, z + 0.04], [s * w * 0.9, top, z + 0.16]];
-      bone.push(ribBand(path, 0.066 - 0.0012 * i, { q: k, segs: far ? 6 : 10, tip: 0.22, k: 0.42, twist: 0.9, keelSide: s, up: [0, 0, 1] }));
-      if (short) sinew.push(tendonWrap(path, 0.62, 0.88, 0.058, { q: far ? 0.45 : 0.5, turns: 2.5 }));
+      const p = ribPath(r), s = r[1];
+      bone.push(ribBand(p, 0.058 + 0.007 * Math.sin(i * 1.9), { q: far ? 0.45 : 0.6, segs: far ? 6 : 8, tip: r[5] === 3 ? 0.75 : 0.14, k: 0.42, twist: 0.8, keelSide: s, up: [0, 0, 1] }));
+      if (r[5] === 3) {
+        dark.push(tendonWrap(p, 0.6, 0.86, 0.052, { q: 0.45, turns: far ? 1 : 1.5 }));
+        if (!far) for (const k of [-1, 1]) bone.push(ribBand([[s * 0.61, 0.36, r[0] + k * 0.055], [s * 0.63, 0.55, r[0] - 0.03 + k * 0.06], [s * 0.6, 0.76 - k * 0.04, r[0] - 0.08 + k * 0.05]], 0.017, { q: 0.45, segs: 8, tip: 0.5 }));
+      }
     });
-    // the rails: a cord each side, rib to rib, sagging, and the crest's claws with their dark cups
+    const span = (i, j, hi) => {
+      const cut = (r) => { const p = ribPath(r); return [p[1], [p[2][0] * 0.9, 0.3, p[2][2]], [p[2][0], hi, p[2][2]]]; };
+      dark.push(webbing(cut(RIBS[i]), cut(RIBS[j]), { q: 1, nu: far ? 2 : 4, nv: far ? 2 : 4, sag: 0.05, sagDir: [0, -1, 0], ties: 0 }));
+    };
+    span(0, 2, 0.47); span(7, 9, 0.5);
+    // the rails: a pale cord of bone down each side, rib to rib, dipping between them; the hide hangs from it
     for (const s of [-1, 1]) {
-      const pts = [];
-      for (let i = s < 0 ? 0 : 1; i < RIBS.length; i += 2) { const r = RIBS[i]; pts.push([s * r[3] * 1.0, 0.54, r[0]]); if (i + 2 < RIBS.length) pts.push([s * r[3] * 1.0, 0.505, r[0] + 0.17]); }
-      sinew.push(sweep(pts, 0.017, { radial: 4, nseg: far ? 4 : 14, q: 1 }));
+      const z = RIBS.filter((r) => r[1] === s).map((r) => r[0]), pts = [[s * 0.4, 0.5, -1.5]];
+      z.forEach((a, i) => { pts.push([s * RAIL, 0.565, a]); if (i + 1 < z.length) pts.push([s * RAIL, 0.54, (a + z[i + 1]) / 2]); });
+      pts.push([s * 0.6, 0.5, 0.3], [s * 0.36, 0.42, 0.55], [s * 0.05, 0.4, 0.655]);
+      bone.push(sweep(pts, (t) => (far ? 0.026 : 0.02) * (0.55 + 0.45 * Math.min(1, 10 * Math.min(t, 1 - t))), { radial: 4, nseg: far ? 8 : 16, q: 1, cap: true }));
     }
+    // the open cradle under her head: three ribs like the fingers of a hand, a hide slung low between them
+    const cup = (z, w, h) => [[-w, h, z + 0.03], [-w * 0.86, 0.31, z], [-0.2, 0.215, z], [0.2, 0.215, z], [w * 0.86, 0.31, z], [w, h * 0.92, z + 0.02]];
+    if (!far) for (const [z, w, h] of [[-0.05, 0.52, 0.5], [0.2, 0.5, 0.56], [0.42, 0.47, 0.52]]) bone.push(ribBand(cup(z, w, h), 0.026, { q: 0.45, segs: 9, tip: 0.3, head: 0.4, k: 0.45, up: [0, 0, 1], width: (t) => 0.35 + 0.65 * Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t))) }));
+    dark.push(webbing(cup(-0.05, 0.42, 0.42), cup(0.42, 0.4, 0.42), { q: 1, nu: far ? 3 : 6, nv: far ? 1 : 3, sag: 0.02 }));
+    // the crown: each flask on a finger of bone, in a dark cup; a cap on the neck, a cord from it into the crest
     FLASK.forEach((f, i) => {
-      const s = Math.sign(f[0]) || 1, y = f[1];
-      bone.push(ribBand([[0, y - 0.2 + 0.04 * i, 0.56], [f[0] * 0.55, y - 0.15, 0.56], [f[0] * 0.98, y - 0.07, f[2] + 0.05], [f[0] + s * f[3] * 0.98, y + 0.05, f[2] + 0.02], [f[0] + s * f[3] * 0.8, y + f[4] * 0.62, f[2] + 0.02]], 0.022, { q: k, segs: far ? 5 : 9, tip: 0.3, up: [0, 0, 1] }));
-      if (!far) chitin.push(latheX([[0, -0.03], [f[3] * 0.62, -0.012], [f[3] * 0.9, 0.028]], { seg: 8, q: 1 }).translate(f[0], y, f[2]),
-        sweep([[f[0] - s * 0.045, y + 0.93 * f[4], f[2] + 0.028], [f[0] * 0.8 - s * 0.03, y + 1.13 * f[4], f[2] + 0.05], [f[0] * 0.35, y + 1.2 * f[4], 0.52], [0, y + 1.05 * f[4], 0.55]], (t) => 0.026 - 0.008 * Math.sin(t * Math.PI), { radial: 5, nseg: 7, q: 1, knot: 0.05 }));
+      const s = Math.sign(f[0]), y = f[1];
+      if (i < 4) bone.push(ribBand([[0, y - 0.24 + 0.03 * i, 0.69], [f[0] * 0.5, y - 0.15, 0.69], [f[0] * 1.02, y - 0.075, f[2] + 0.06], [f[0] + s * f[3] * 1.25, y + 0.05, f[2] + 0.02], [f[0] + s * f[3] * 1.05, y + f[4] * (0.7 - 0.06 * i), f[2] + 0.015]], 0.025, { q: 0.45, segs: far ? 6 : 12, tip: 0.14, up: [0, 0, 1] }));
+      if (far) return;
+      dark.push(latheX([[0, -0.04], [f[3] * 0.7, -0.015], [f[3] * 0.98, 0.035]], { seg: 7, q: 1 }).translate(f[0], y, f[2]));
+      const nx = f[0] - s * 0.05, nz = f[2] + 0.03, ny = y + f[4];
+      if (i < 4) dark.push(collar([nx, ny - 0.012, nz], f[3] * 0.36, 0.024, [-s * 0.25, 1, 0.12]));
+      if (i < 4) dark.push(sweep([[nx, ny, nz], [nx * 0.75, ny + 0.05, nz + 0.06], [0.1 * s, ny - 0.02, 0.69]], (t) => 0.015 - 0.005 * Math.sin(t * Math.PI), { radial: 3, nseg: 4, q: 1 }));
     });
-    // rooted at the foot and under the crest; the vein that carries the ichor off into the floor; the drip's thin reed
-    bone.push(rootFlare([0.03, 0, -1.4], [0, 1, 0], 0.085, { q: 0.45, seed: 5, spread: 2.1, h: 0.16, roots: 6 }), boneKnot([0, 1.6, 0.3], 0.04, { q: 0.45, seed: 8 }));
+    // rooted: the foot, and an apron of roots under the crest over the block it grows from; its vein goes down there too
+    bone.push(rootFlare([0.03, 0, -1.43], [0, 1, 0], 0.085, { q: 0.45, seed: 5, spread: 2.1, h: 0.16, roots: 6 }), rootFlare([0, 0, 0.42], [0, 1, 0], 0.15, { q: 0.45, seed: 9, spread: 2.5, h: 0.17, roots: 6 }));
+    for (const [a, l] of far ? [] : [[0.5, 0.5], [2.1, 0.46], [3.6, 0.52], [4.4, 0.42], [5.6, 0.56]]) dark.push(sweep([[0, 0.1, 0.36], [Math.sin(a) * l * 0.5, 0.055, 0.3 + Math.cos(a) * l * 0.35], [Math.sin(a) * l, 0.0, 0.25 + Math.cos(a) * l * 0.7]], (t) => 0.035 * (1 - 0.75 * t), { radial: 4, nseg: 3, q: 1 }));
     if (!far) {
-      chitin.push(latheX([[0, -0.045], [0.032, -0.02], [0.03, 0.02], [0, 0.05]], { seg: 5, q: 1 }).translate(...PORT));
-      chitin.push(sweep([[0, 0.9, 0.58], [0.12, 0.6, 0.64], [0.2, 0.25, 0.56], [0.24, -0.02, 0.44]], (t) => 0.024 + 0.02 * Math.pow(t, 6), { radial: 5, nseg: 14, q: 1, knot: 0.09 }));
-      sinew.push(sweep([[0.02, 1.52, 0.42], [0.17, 1.47, 0.3], [0.2, 1.3, 0.2], [0.14, 1.17, 0.13]], (t) => 0.011 - 0.005 * t, { radial: 4, nseg: 7, q: 1 }));
+      // the port on her left side's last rib; from it, round behind her head, the vein into the knot the threads fan from
+      dark.push(collar(PORT, 0.022, 0.034, [0.3, 1, 0]), sweep([PORT, [-0.64, 0.62, 0.3], [-0.52, 0.5, 0.53], [-0.2, 0.52, 0.64], NODE], 0.013, { radial: 4, nseg: 7, q: 1 }), collar(NODE, 0.034, 0.045, [0, 1, 0.2]));
+      dark.push(sweep([[0.03, 0.6, 0.72], [0.1, 0.32, 0.74], [0.13, 0.12, 0.64], [0.14, -0.02, 0.55]], (t) => 0.022 + 0.022 * Math.pow(t, 4), { radial: 5, nseg: 7, q: 1 }));
+      // the drip: a thin reed out of the topmost flask's neck, bent like a stalk, ending well over her mouth
+      dark.push(sweep([[-0.02, 1.455, 0.58], [0, 1.525, 0.55], [0.07, 1.5, 0.42], [0.1, 1.37, 0.27], [0.09, 1.25, 0.2]], (t) => 0.02 - 0.014 * Math.min(1, t * 2.5), { radial: 4, nseg: 8, q: 1, cap: true }));
+      // the bladder's two ends, closed and bound to the spine; its four hoses out to the rails, each in its clamp
+      for (const [z, s] of [[BZ, -1], [BZ + BLAD * BP, 1]]) dark.push(latheX([[0.09, 0], [0.06, 0.05], [0, 0.075]], { seg: 6, q: 1 }).rotateX(s * Math.PI / 2).translate(0.01, BY, z), sweep([[0.01, BY, z + s * 0.05], [0.01, 0.22, z + s * 0.09], [0.0, 0.12, z + s * 0.07]], (t) => 0.026 + 0.012 * t, { radial: 5, nseg: 3, q: 1 }));
+      CLAMP.forEach((c, i) => {
+        const s = Math.sign(c.x), z0 = i < 2 ? BZ + BP * 4.2 : BZ + BP * 0.8;
+        dark.push(sweep([[s * 0.06, BY, z0], [s * 0.3, 0.27, (z0 + c.z) / 2], [s * 0.56, 0.36, c.z], [c.x, c.y, c.z]], (t) => 0.024 * (1 + 0.22 * Math.cos(t * 6 * TAU)), { radial: 4, nseg: 12, q: 1 }), collar([c.x, c.y - 0.01, c.z], 0.031, 0.022, [s * 0.2, 1, 0]));
+      });
     }
-    return { base: far ? { bone, metal: chitin } : { bone, metal: chitin.concat(sinew) } };
+    return { base: { bone, sinew: dark } };
   },
 
   build(D, dev, v) {
     const S = D.S, near = D._nearGroup(v, v.grp);
     shapes(S.g);
     v.rings = D._inst(S.g.belRing, S.m.bone, dev.u, N_RING, near, true);
+    v.skin = { uLL: dev.u.uLL, uTint: rawCol(0.2, 0.165, 0.21), uAlpha: 0.93, uVeinC: rawCol(0.5, 0.4, 0.38), uVein: 0.75, uInnerC: rawCol(0.3, 0.6, 0.45), uInner: 0, uSeed: dev.seed % 5 };
+    v.memb = D._inst(S.g.belRing, S.m.membF, D._memb(v, v.skin), N_MEMB, near, true); v.memb.renderOrder = 7;
     const w = FLUIDS.ichor;
-    v.fluid = { uLL: dev.u.uLL, uC0: rawCol(w[0][0] * 0.8, w[0][1], w[0][2]), uC1: rawCol(...w[1]), uC2: rawCol(...w[2]), uLevel: 0, uFlow: 0.01, uBub: 0.15, uI: 0, uMode: 0, uSeed: dev.seed % 7, uAlpha: 0.86 };
-    const fm = D._mesh(S.g.belFluid, S.m.fluid, v.fluid, v.grp); fm.renderOrder = 8;
+    v.fluid = { uLL: dev.u.uLL, uC0: rawCol(w[0][0] * 0.8, w[0][1], w[0][2]), uC1: rawCol(...w[1]), uC2: rawCol(...w[2]), uLevel: 0, uFlow: 0.01, uBub: 0.15, uI: 0, uMode: 0, uSeed: dev.seed % 7, uAlpha: 0.9 };
+    // (its own copy: the holed flask's level is written into its aT while the others go on reading the one level)
+    v.juice = S.g.belFluid.clone(); if (D._own) D._own.push(v.juice);
+    const fm = D._mesh(v.juice, S.m.fluid, v.fluid, v.grp); fm.renderOrder = 8;
     D._farGeo(v, fm, S.g.belFluidFar);                       // (the crown is the bed's one light: it stays when the bed is far)
+    const t = v.juice.attributes.aT.array; let n0 = 0, n1 = t.length;
+    for (let i = 0; i < t.length; i++) { if (t[i] < CRACKED) n0 = i + 1; if (t[i] >= CRACKED + 1 && n1 === t.length) n1 = i; }
+    v.hole = { n0, n1, f: Float32Array.from(t.subarray(n0, n1), (x) => x - CRACKED), on: false };
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.05, 0.13, 0.1), uAlpha: 0.26 };
     v.glass = D._mesh(S.g.belGlass, S.m.glassF, v.glassDv, near); v.glass.renderOrder = 9;
-    // six hair-fine threads: her line, and one up to each flask
-    v.vein = { uColor: dev.u.uGlowC, uI: 0, uSpeed: 1.2, uSpacing: 0.8, uWidth: 0.07, uAmp: 0.45, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0 };
-    v.thread = D._flex(6, 6, 3, S.m.vein, v.vein, near);
-    v.end = FLASK.map((f) => new THREE.Vector3(f[0] * 0.98, f[1] + f[4] * 0.12, f[2] + f[3]));
-    v.port = new THREE.Vector3(...PORT); v.elbow = new THREE.Vector3(); v.laid = 0;
-    v.p = new THREE.Vector3(); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.d = new THREE.Vector3();
-    v.s = { wv: 0.01, pr: 0.01, fl: 0.01, crack: 0.01, bl: 0.01, on: 0.01 };
-    v.dark = rawCol(0.085, 0.07, 0.08); v.light = rawCol(0.8, 0.8, 0.78); v.cfg = null;
+    v.crown = [S.g.belGlass, S.g.belCrack, S.g.belStumps];
+    v.hose = D._flex(LIMBS, 6, 4, S.m.sinew, dev.u, near);
+    // seven hair-fine threads: her line, one up to each flask, and what runs out of the cracked one (or out of all five)
+    v.vein = { uColor: dev.u.uGlowC, uI: 0, uSpeed: 0.42, uSpacing: 0.36, uWidth: 0.09, uAmp: 0, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0 };
+    v.thread = D._flex(7, 5, 3, S.m.vein, v.vein, near);
+    v.end = FLASK.map((f) => new THREE.Vector3(f[0] * 0.98, f[1] + f[4] * 0.1, f[2] + f[3] * 0.9));
+    v.fall = FLASK.map((f) => new THREE.Vector3(f[0] * 1.05, 0.02, f[2] + 0.06));
+    v.port = new THREE.Vector3(...PORT); v.node = new THREE.Vector3(...NODE); v.elbow = new THREE.Vector3(); v.laid = -1;
+    v.leak = new THREE.Vector3(FLASK[CRACKED][0] + 0.05, FLASK[CRACKED][1] + 0.05, FLASK[CRACKED][2] - 0.07); v.drain = new THREE.Vector3(FLASK[CRACKED][0] + 0.02, 0.02, 0.54);
+    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.q = new THREE.Vector3(); v.w = new THREE.Vector3(1, 0.4, 0);
+    v.pts = Array.from({ length: SEG + 1 }, () => new THREE.Vector3());
+    v.s = { wv: 0.01, pr: 0.01, fl: 0.01, crack: 0.01, bl: 0.01, on: 0.01, lit: 0.9, kick: 0.01, spill: 0.01, t: 0.01, wide: 0.0022, bead: 0.4 };
+    if (dev.st.back) v.s.spill = 0;
+    v.dark = rawCol(0.085, 0.07, 0.08); v.light = rawCol(0.8, 0.8, 0.78); v.cfg = null; v.was = !!dev.st.back;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, e1 = 1 - Math.exp(-dt * 1.5);
-    s.wv += (c01(st.wv) * dev.pwK - s.wv) * e1; s.pr += (c01(st.pr) * dev.pwK - s.pr) * e1;
-    s.on += ((st.wv > 0 ? dev.pwK : 0) - s.on) * e1;
+    const st = dev.st, s = v.s, dt = f.dt, e1 = 1 - Math.exp(-dt * 1.5), go = st.on === false || st.on === 0 ? 0 : dev.pwK;     // (no `on` yet: never stopped)
+    s.wv += (c01(st.wv) * go - s.wv) * e1; s.pr += (c01(st.pr) * go - s.pr) * e1;
+    s.on += ((st.wv > 0 ? go : 0) - s.on) * e1; s.lit += ((go > 0 ? 1 : 0.25) - s.lit) * e1;
     // the bladder: her hold says how full it stands; with nobody near it follows the pump (fills in 50 s, empties in 20)
-    const ho = f.occ[0] && f.occ[0].last ? f.occ[0].last.hold : null, full = c01(ho && Number.isFinite(ho.bl) ? ho.bl : st.pr), gap = full - s.bl, most = dt * (gap > 0 ? 0.02 : 0.05);
+    const ho = f.occ[0] && f.occ[0].last ? f.occ[0].last.hold : null, full = ho && Number.isFinite(ho.bl) ? c01(ho.bl) : go > 0 ? c01(st.pr) : 0, gap = full - s.bl, most = dt * (gap > 0 ? 0.02 : 0.05);
     s.bl += gap > most ? most : gap < -most ? -most : gap;
     s.fl += (c01(st.fl) - s.fl) * (1 - Math.exp(-dt * 0.8));
-    s.crack += ((st.punct ? 1 : 0) - s.crack) * Math.min(1, dt * 0.15);                                                     // (runs out over about 20 s)
+    // the holed flask runs dry in 20 s; a mended one fills with the rest
+    const dc = (st.punct ? 1 : 0) - s.crack; s.crack += dc > dt * 0.05 ? dt * 0.05 : dc < -dt * 0.1 ? -dt * 0.1 : dc;
+    if (!!st.back !== v.was) { v.was = !!st.back; s.spill = st.back ? 1 : 0; if (st.back) s.kick = 1; }        // the moment it bursts
+    s.spill = Math.max(0, s.spill - dt * 0.14); s.kick = Math.max(0, s.kick - dt * 0.8); s.t += dt; if (s.t > 1e4) s.t = 0.01;
+    dev.u.uGlowI += glowStep(0.4 * dev.glowK * s.lit - dev.u.uGlowI);
     pulseStep(dev, 0.25 * (0.4 + 0.6 * s.wv), f);
-    // the crown: five flasks one after another; a holed one has let its share go, a burst crown is dark
-    v.fluid.uLevel = st.back ? 0 : 5 * s.fl * (1 - 0.35 * s.crack);
-    v.fluid.uI += glowStep((st.back ? 0 : 0.34 + 0.06 * Math.sin(dev.ph)) * dev.glowK - v.fluid.uI);
-    v.glass.visible = !st.back;
-    v.vein.uI += glowStep((0.04 + 0.5 * s.on) * dev.glowK - v.vein.uI);
-    v.vein.uSpeed = 1.2 * (s.on > 0.3 ? 1 : 0);
+    // the crown: five flasks one after another; a burst crown is dark
+    v.fluid.uLevel = st.back ? 0 : 5 * s.fl;
+    v.fluid.uI += glowStep((st.back ? 0 : 0.5 + 0.08 * s.on * Math.sin(dev.ph)) * dev.glowK * s.lit - v.fluid.uI);
+    v.vein.uI += glowStep((0.05 + 0.5 * Math.max(s.on, s.spill, st.punct ? 0.5 : 0)) * dev.glowK * s.lit - v.vein.uI);
+    v.vein.uAmp = s.bead * Math.max(s.on, s.spill);          // (the beads fade in and out with the pump; their pace never changes, so none ever jumps)
+    v.skin.uInner += glowStep(0.05 * s.on * dev.glowK - v.skin.uInner);
     if (!f.full) return;
+    v.glass.geometry = v.crown[st.back ? 2 : st.punct ? 1 : 0];
+    if (s.crack > 0 || v.hole.on) holed(v);
     const m = D._model(f.occ[0]);
     sleeves(D, dev, v, m); bladder(dev, v);
-    v.rings.instanceMatrix.needsUpdate = true;
+    v.rings.instanceMatrix.needsUpdate = true; v.memb.instanceMatrix.needsUpdate = true; v.hose.commit();
     if (v.cfg !== dev.cfg) tint(dev, v);
     threads(D, dev, v, m, ho);
+  },
+
+  // a flask lifted, or the crown burst, or the pump seized: it goes through the whole animal, and dies away in a second
+  onFx(D, dev, v, m) {
+    if (!v || !v.s || !m) return;
+    if (m.kind === 'hollow_jam') v.s.kick = 1;
+    else if (m.kind === 'hollow_flask') v.s.kick = Math.max(v.s.kick, 0.45);
   },
 
   // her arms give with the press (pose_bellows.js reads both)
@@ -180,9 +316,17 @@ const KIND = {
 };
 // frame()'s parts, each a function of its own that takes no number (V8 boxes one it hands to a call it does not inline,
 // and one long frame() has no room left to inline anything)
+// the holed flask's own level: its aT is written so that it reads full, falling, empty, whatever the crown's level is
+function holed(v) {
+  const h = v.hole, t = v.juice.attributes.aT, L = v.fluid.uLevel, own = Math.min(1, Math.max(0, L - CRACKED)) * (1 - v.s.crack) - (v.s.crack > 0.99 ? 0.1 : 0);
+  h.on = v.s.crack > 0;
+  for (let i = h.n0; i < h.n1; i++) t.array[i] = h.on ? L + h.f[i - h.n0] - own : CRACKED + h.f[i - h.n0];
+  t.needsUpdate = true;
+}
+
 function sleeves(D, dev, v, m) {
-  const s = v.s, M = v.rings.instanceMatrix.array;
-  let n = 0;
+  const s = v.s, M = v.rings.instanceMatrix.array, W = v.memb.instanceMatrix.array, P = v.pts, sh = s.kick * s.kick * 0.012 * Math.sin(s.t * 47);
+  let n = 0, k = 0;
   for (let l = 0; l < LIMBS; l++) {
     const arm = l < 2;
     let r = RADII[l], jl = null, ju = null, len = 0, up = 0;
@@ -191,62 +335,75 @@ function sleeves(D, dev, v, m) {
       r = ((arm ? Math.max(B.armW, B.armD) : Math.max(B.shinW, B.shinD)) / 2 + 0.9) * m.s;
       len = arm ? B.lowerArm : B.shinLen; up = arm ? B.upperArm : 0;
     }
+    // the way along the limb first, wrist to shoulder or ankle to knee; round the elbow it goes from the one bone's line to
+    // the other's by halves, so no ring there breaks from its neighbours
     for (let i = 0; i <= SEG; i++) {
-      // the two ends of pleat i (i == SEG: the last hoop alone), wrist to shoulder or ankle to knee
-      for (let h = 0; h < 2; h++) {
-        const u = Math.min(1, (i + h) / SEG), p = h ? v.b : v.a;
-        if (!m || !jl) { const A = REST[l][0], B = REST[l][1]; p.x = A.x + (B.x - A.x) * u; p.y = A.y + (B.y - A.y) * u; p.z = A.z + (B.z - A.z) * u; }
-        else {
-          if (!arm) { p.x = 0; p.y = -len * (0.86 - 0.72 * u); p.z = 0; jl.localToWorld(p); }
-          else if (u < 0.5 || !ju) { p.x = 0; p.y = -len * (0.8 - 1.5 * u); p.z = 0; jl.localToWorld(p); }
-          else { p.x = 0; p.y = -up * (0.92 - 1.3 * (u - 0.5)); p.z = 0; ju.localToWorld(p); }
-          D._toLocal(dev, p, p);
-        }
+      const u = i / SEG, p = P[i];
+      if (!m || !jl) { const A = REST[l][0], B = REST[l][1]; p.x = A.x + (B.x - A.x) * u; p.y = A.y + (B.y - A.y) * u; p.z = A.z + (B.z - A.z) * u; }
+      else {
+        p.x = 0; p.y = arm ? -len * (0.8 - 1.5 * u) : -len * (0.86 - 0.72 * u); p.z = 0; jl.localToWorld(p);
+        if (ju && u > 0.34) { const c = u < 0.66 ? (u - 0.34) / 0.32 : 1; v.q.x = 0; v.q.y = -up * (0.92 - 1.3 * (u - 0.5)); v.q.z = 0; ju.localToWorld(v.q); p.lerp(v.q, c); }
+        D._toLocal(dev, p, p);
       }
-      // the wave: a squeeze that climbs the limb, each sleeve a quarter behind the last
-      const w = Math.sin(dev.ph - i * 0.75 - l * 1.571), k = w > 0 ? w * w : 0, a = r * (1.05 - 0.1 * s.pr * k), taper = arm ? 1 + 0.05 * i : 1 + 0.04 * i;
-      if (i < SEG) { Q[0] = a * taper * (1.06 + 0.02 * ((i * 7 + l * 3) % 3)); Q[1] = 0.98; ring(M, n++, v.a, v.b); }
-      if (i === SEG) v.b.copy(v.a).addScaledVector(v.d, 0.02);
-      Q[0] = a * taper * 1.02; Q[1] = 0; ring(M, n++, v.a, v.b);
+      p.x += sh * ((i & 1) * 2 - 1); p.y += sh;
     }
+    Q[2] = m && jl ? 1 : 0.44;                               // (nobody in it: slack on the hide)
+    for (let i = 0; i <= SEG; i++) {
+      // the wave: a squeeze that climbs the limb, each sleeve a quarter behind the last
+      const w = Math.sin(dev.ph - i * 0.75 - l * 1.571), g = w > 0 ? w * w : 0, a = r * (1.05 - 0.1 * s.pr * g) * (1 + (arm ? 0.02 : 0.035) * i);
+      if (i < SEG) { Q[0] = a * (1.05 + 0.02 * ((i * 7 + l * 3) % 3)); Q[1] = 1.26; ring(W, k++, P[i], P[i + 1]); }
+      // a hoop stands square to the way past it (the one before it to the one after it)
+      v.b.copy(P[i < SEG ? i + 1 : SEG]).sub(P[i > 0 ? i - 1 : 0]).add(P[i]);
+      Q[0] = a * (i === 0 || i === SEG ? 1.02 : 1.05); Q[1] = 0; ring(M, n++, P[i], v.b);
+    }
+    // its hose: from the clamp on the rail into the second pleat's outer side
+    v.a.copy(P[1]).add(P[2]).multiplyScalar(0.5); v.a.x += (l & 1 ? 0.8 : -0.8) * r; v.a.y -= 0.35 * r * Q[2];
+    v.w.x = l & 1 ? -1 : 1; v.w.y = -0.5;
+    v.hose.set(l, CLAMP[l], v.a, 0.05, 0.021, v.w);
   }
 }
 
 function bladder(dev, v) {
   const s = v.s, M = v.rings.instanceMatrix.array;
-  let n = LIMBS * (2 * SEG + 1);
-  // the bladder: the same pleats lying along the spine, heaving a beat behind the arms
+  let n = LIMBS * (SEG + 1);
+  Q[2] = 1;
+  // the bladder: pleats lying along the spine, heaving a beat behind the arms
   for (let i = 0; i <= BLAD; i++) {
-    const w = 0.5 + 0.5 * Math.sin(dev.ph - 2.2 + i * 0.35), end = i === 0 || i === BLAD ? 0.55 : 1, fat = (0.09 + 0.07 * s.bl * (0.85 + 0.15 * w)) * (0.8 + 0.2 * Math.sin((i + 0.5) / BLAD * Math.PI));
-    v.a.set(0.01, 0.35, -1.12 + i * 0.16); v.b.set(0.01, 0.35, -1.12 + (i + 1) * 0.16);
-    if (i < BLAD) { Q[0] = fat; Q[1] = 0.96; ring(M, n++, v.a, v.b); }
-    Q[0] = (0.07 + 0.045 * s.bl) * end; Q[1] = 0; ring(M, n++, v.a, v.b);
+    const w = 0.5 + 0.5 * Math.sin(dev.ph - 2.2 + i * 0.35), end = i === 0 || i === BLAD ? 0.75 : 1, fat = (0.085 + 0.065 * s.bl * (0.85 + 0.15 * w)) * (0.8 + 0.2 * Math.sin((i + 0.5) / BLAD * Math.PI));
+    v.a.set(0.01, BY, BZ + i * BP); v.b.set(0.01, BY, BZ + (i + 1) * BP);
+    if (i < BLAD) { Q[0] = fat; Q[1] = 1.06; ring(M, n++, v.a, v.b); }
+    Q[0] = (0.08 + 0.045 * s.bl) * end; Q[1] = 0; ring(M, n++, v.a, v.b);
   }
 }
 
 // the Looks' own colours: the sleeve, the bone, the light of the drops
 function tint(dev, v) {
-  const R = v.rings;
+  const R = v.rings, C = v.skin.uTint;
   v.cfg = dev.cfg;
   setHex(v.dark, dev.cfg.sleeve, '#2a2430'); setHex(v.light, dev.cfg.bone, '#c9bfa4');
-  v.dark.multiplyScalar(1.15); v.light.multiplyScalar(1.2);
-  v.vein.uAmp = 0.1 + 0.5 * c01(dev.cfg.bead, 0.7);
-  for (let i = 0, k = 0; i < N_RING; i++) {
-    // pleat, hoop, pleat, hoop ... and a hoop alone at the end of each sleeve and of the bladder
-    const per = i < LIMBS * (2 * SEG + 1) ? 2 * SEG + 1 : 2 * BLAD + 1; k = i < LIMBS * (2 * SEG + 1) ? i % per : i - LIMBS * (2 * SEG + 1);
-    const c = k % 2 === 0 && k < per - 1 ? v.dark : v.light, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
+  C.copy(v.dark).multiplyScalar(1.35); v.dark.multiplyScalar(1.15); v.light.multiplyScalar(1.2);
+  v.s.bead = 0.1 + 0.5 * c01(dev.cfg.bead, 0.7);
+  for (let i = 0; i < N_RING; i++) {
+    const k = i - LIMBS * (SEG + 1), c = k >= 0 && k % 2 === 0 && k < BLAD * 2 ? v.dark : v.light, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
     R.instanceColor.array[i * 3] = c.r * g; R.instanceColor.array[i * 3 + 1] = c.g * g; R.instanceColor.array[i * 3 + 2] = c.b * g;
   }
   R.instanceColor.needsUpdate = true;
 }
 
 function threads(D, dev, v, m, ho) {
-  // the threads: to the flasks once; her line where her elbow is
-  const T = v.thread;
-  if (!v.laid) { v.laid = 1; for (let i = 0; i < 5; i++) T.set(i + 1, v.port, v.end[i], 0.05, 0.0022); }
+  // the threads: up to the flasks from the knot on the crest; out of a burst crown to the floor, thinning until it has run
+  // out; out of the cracked flask while the tank is holed; and her line, from the inside of her left elbow to the port at
+  // her left side
+  const T = v.thread, s = v.s, state = v.was ? (s.spill > 0 ? 2 : 3) : 1;
+  if (v.laid !== state || state === 2) {
+    v.laid = state; s.wide = 0.0034 * Math.sqrt(s.spill);
+    for (let i = 0; i < 5; i++) { if (state === 1) T.set(i + 1, v.node, v.end[i], 0.03, 0.0024); else if (state === 2) T.set(i + 1, v.end[i], v.fall[i], 0, s.wide); else T.hide(i + 1); }
+  }
+  if (dev.st.punct && !v.was) T.set(6, v.leak, v.drain, 0, 0.0028); else T.hide(6);
   if (m && m.j.elbowL && !(ho && ho.ln === 0)) {
     v.elbow.x = 0; v.elbow.y = 0.3; v.elbow.z = -m.B.armD * 0.5 - 0.6; m.j.elbowL.localToWorld(v.elbow); D._toLocal(dev, v.elbow, v.elbow);
-    T.set(0, v.elbow, v.port, 0.04, 0.0026);
+    v.w.x = 1; v.w.y = -1.6;                                // (it arches up and outward, clear of her upper arm)
+    T.set(0, v.elbow, v.port, 0.085, 0.0026, v.w);
   } else T.hide(0);
   T.commit();
 }

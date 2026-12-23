@@ -330,8 +330,126 @@ def wounds(ctx):
     ctx.check("bellows" in KS.draw_kinds(), "the Bellows counts in the daily draw budget")
 
 
+# the model with real women in it (Node): the page, a small world with one bed, and her boxes kept on her geometry in a copy of
+# person.js.  DATA: heights, looks, modes.
+MODEL_JS = r"""
+import fs from 'node:fs';
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} }
+const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const src = fs.readFileSync('./js/person.js', 'utf8');
+const boxed = src.replace('  box(c, s, F, opts = {}) {', '  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: !!opts.rot });')
+  .replace('    g.computeBoundingSphere();\n    return g;', '    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;');
+if (!boxed.includes('this.boxes = []') || !boxed.includes('g.userData.boxes')) throw new Error('person.js changed: her boxes are not to be had this way any more');
+fs.writeFileSync('./js/person_boxes.js', boxed);
+const THREE = await import(/from '(file:[^']*three[^']*)'/.exec(src)[1]);
+const P = await import('./js/person_boxes.js');
+const { DeviceVisuals, kindMeta } = await import('./js/hollow/devices.js');
+await import('./js/hollow/poses_all.js');
+const M = kindMeta('bellows'), H = 128, Y = 40, X0 = 8, chunks = new Map(), idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const key = (x, z) => (x >> 4) + ',' + (z >> 4), at = (x, z) => chunks.get(key(x, z));
+for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { if (!at(x, z)) chunks.set(key(x, z), { cx: 0, cz: 0, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); at(x, z).ids[idx(x, Y - 1, z)] = 1; }
+const world = { chunks, listeners: [], chunk: (a, b) => chunks.get(a + ',' + b), get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: () => 0, getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
+const reg = { blocks: ['air', 'hollow_deck', 'hdev_bellows'].map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
+const game = { scene: new THREE.Scene(), world, reg, entities: { map: new Map() }, admin: { cutAt: () => Infinity }, ui: { find: () => null }, player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+const tile = { type: 'hdev', kind: 'bellows', dev: 'h1:bellows:1', v: 1, f: 0, occ: ['w0'], pw: 0.9, st: { wv: 1, pr: 1, fl: 0.56, punct: 0, back: 0 }, cfg: {} };
+{ const c = at(X0, X0), i = idx(X0, Y, X0); c.ids[i] = 2; c.tiles[String(i)] = tile; }
+const D = new DeviceVisuals(game, null), cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
+for (const c of chunks.values()) D.onChunk(c);
+const dev = D.devAt(X0, Y, X0), DT = 1 / 20, W0 = new THREE.Vector3(), HAIR = ['short', 'long_straight', 'twin_tails', 'high_ponytail'];
+cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.mid); cam.updateMatrixWorld();
+let her = null;
+function sit(h, broad, hair) {
+  if (her) { game.scene.remove(her.obj); if (her.model.dispose) her.model.dispose(); }
+  her = { id: 'w0', obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, h };
+  her.model = new P.HumanModel(Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: HAIR[hair] }, face: {}, outfit: {}, seed: 909, form: 'slim' },
+    broad ? { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 } } : {}));
+  her.obj.add(her.model.group); game.scene.add(her.obj); game.entities.map.set('w0', her);
+}
+function run(mode, sg, n, each) {
+  for (let i = 0; i < n; i++) {
+    if (her && game.entities.map.has('w0')) {
+      const y = D.seatOf(dev, 0, W0), raw = { k: 'bellows', m: mode, sg, sa: 0, at: [X0, Y, X0], s: 0, f: 0 };
+      W0.z += -0.7425 * (her.h - 1.7);                       // (as the server's body_at lays her: the top of her head at one place)
+      her.obj.position.copy(W0); her.obj.rotation.y = y; her.last.hold = raw;
+      const hold = Object.assign({}, dev.hx ? dev.hx[0] : null, raw, { kick: null, ka: -1 });
+      her.model.holdPlace(hold, DT); her.model.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: her.em, hold }, { worldPos: her.obj.position, dist: 4 });
+    }
+    D.update(DT, cam); if (each) each(i);
+  }
+}
+const sample = (geo, n) => { const p = geo.attributes.position, ix = geo.index, out = [], g = (i) => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
+  for (let t = 0; t < ix.count; t += 3) { const a = g(ix.getX(t)), b = g(ix.getX(t + 1)), c = g(ix.getX(t + 2)); for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) out.push(a.clone().multiplyScalar(1 - (i + j) / n).addScaledVector(b, i / n).addScaledVector(c, j / n)); } return out; };
+sit(1.67, 0, 0); run('endure', 0, 5);
+const v = dev.vis, hard = [], hide = [], q = new THREE.Vector3(), inv = new THREE.Matrix4(), m4 = new THREE.Matrix4();
+for (const s of v.statics) if (s.part === 'base') (s.mat === 'bone' ? hard : hide).push(...sample(s.mesh.geometry, 4));
+hard.push(...sample(v.glass.geometry, 2));
+const out = { bone: {}, sleeve: 0, hide: {}, line: 0, lineX: -1e4, flat: 0, low: 9 };
+const worst = (o, k, d, w) => { if (!(o[k] && o[k][0] >= d)) o[k] = [Math.round(d), w]; };
+const TH = v.thread.geometry.attributes.position, per = 6 * 4;
+for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DATA.hair) for (const [mode, sg] of DATA.modes) {
+  sit(h, broad, hair);
+  run(mode, sg, 90, (i) => {
+    if (i < 50 || i % 13) return;
+    const m = her.model, tag = [h, broad ? 'broad' : 'slim', HAIR[hair], mode].join(' ');
+    m.group.updateWorldMatrix(true, true); v.grp.updateWorldMatrix(true, true);
+    for (const R of [v.rings, v.memb]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); if (!(Math.abs(m4.determinant()) > 1e-7)) out.flat++; }
+    for (let n = 0; n < 24; n++) { v.memb.getMatrixAt(n, m4); const r = Math.hypot(...m4.elements.slice(0, 3)); inv.copy(m4).invert(); for (const s of hard) { if (s.y < 0.5) continue; q.copy(s).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1.02) out.sleeve = Math.max(out.sleeve, Math.round((1.02 - rr) * r * 1000)); } }
+    for (let k = 0; k < per; k++) out.lineX = Math.max(out.lineX, Math.round(TH.array[k * 3] * 1000));
+    m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let w = o; w; w = w.parent) if (!w.visible) return;
+      let nm = o; while (nm && !m.j[nm.name]) nm = nm.parent; const joint = nm ? nm.name : '?'; inv.copy(o.matrixWorld).invert().multiply(v.grp.matrixWorld);
+      const deep = (bx) => Math.min(bx.s[0] / 2 - Math.abs(q.x - bx.c[0]), bx.s[1] / 2 - Math.abs(q.y - bx.c[1]), bx.s[2] / 2 - Math.abs(q.z - bx.c[2])) * m.s * 1000;
+      for (const bx of o.geometry.userData.boxes) { if (bx.rot || Math.min(...bx.s) < 0.35) continue;
+        for (const s of hard) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.bone, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+        for (const s of hide) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.hide, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+        if (joint === 'elbowL') continue;                     // (it begins on the inside of her elbow, where forearm and upper arm meet)
+        for (let k = joint === 'shoulderL' ? 8 : 0; k < per; k++) { q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]).applyMatrix4(inv); if (deep(bx) > 0) out.line = Math.max(out.line, Math.round(deep(bx))), out.lineAt = tag + ' ' + joint; }
+      } });
+  });
+}
+// her line while it is in, the holed flask, the burst crown, the empty bed
+const levels = () => { const t = v.juice.attributes.aT.array, L = v.fluid.uLevel, n = [0, 0, 0, 0, 0]; const base = D.S.g.belFluid.attributes.aT.array; for (let i = 0; i < t.length; i++) if (t[i] <= L + 0.012) n[Math.min(4, Math.floor(base[i]))]++; return n; };
+const shown = (i) => { let s = 0; for (let k = 0; k < per * 3; k++) s += Math.abs(TH.array[i * per * 3 + k]); return s > 0; };
+tile.st = { ...tile.st, fl: 0.9 }; dev.st = tile.st; run('endure', 0, 200); out.full = levels(); out.leak0 = shown(6);
+dev.st = { ...dev.st, punct: 1 }; run('endure', 0, 200); out.half = levels(); run('endure', 0, 300); out.holed = levels(); out.leak1 = shown(6); out.cracked = v.glass.geometry === D.S.g.belCrack;
+dev.st = { ...dev.st, punct: 0 }; run('endure', 0, 300); out.mended = levels(); out.leak2 = shown(6);
+D.onFx({ t: 'fx', kind: 'hollow_jam', pos: [dev.mid.x, dev.mid.y, dev.mid.z] }); out.kick = v.s.kick;
+dev.st = { ...dev.st, back: 1, wv: 0, pr: 0 }; run('endure', 0, 2); out.spill = shown(1); out.stumps = v.glass.visible && v.glass.geometry === D.S.g.belStumps; run('endure', 0, 200); out.dry = shown(1);
+game.entities.map.clear(); game.scene.remove(her.obj); dev.occ = [null]; tile.occ = [null]; run('', 0, 20);
+v.memb.getMatrixAt(2, m4); const e = m4.elements; out.slack = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]];
+out.top = Math.max(...hard.map((s) => s.y)); out.errs = [...D._errs.keys()];
+console.log(JSON.stringify(out));
+"""
+
+
+def model(ctx):
+    """The machine and the woman in it never pass through each other; her line stays at her own side; what the hive's state says
+    is to be seen on the crown."""
+    r = ctx.node(MODEL_JS, {"heights": [1.5, 1.67, 1.92], "hair": [1, 2], "modes": [["endure", 0], ["struggle", 1], ["panic", 1]]}, timeout=240)
+    if r is None:
+        ctx.check(True, "(Node is not installed: the model is not looked at)")
+        return
+    ctx.check(not r["errs"], "the model runs through every state without an error (%s)" % r["errs"])
+    ctx.check(not r["bone"], "no bone and no glass goes into her, at three heights, slim and broad, calm and fighting (%s)" % r["bone"])
+    ctx.check(r["sleeve"] == 0, "... nor into her sleeves (%d mm)" % r["sleeve"])
+    soft = {k: x for k, x in r["hide"].items() if x[0] > (75 if k == "head" else 45)}
+    ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
+    ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))
+    ctx.check(r["flat"] == 0, "every pleat and hoop is really there (%d with no size)" % r["flat"])
+    ctx.check(r["full"][0] > 0 and not r["leak0"] and 0 < r["half"][0] < r["full"][0] and r["holed"][0] == 0 and r["holed"][1:4] == r["full"][1:4] and r["leak1"]
+              and r["cracked"], "a holed tank: one flask split, run dry in twenty seconds, a thread falling from it; the others stand (%s %s %s)" % (r["full"], r["half"], r["holed"]))
+    ctx.check(r["mended"] == r["full"] and not r["leak2"], "... and mended it fills again (%s)" % r["mended"])
+    ctx.check(r["kick"] == 1 and r["spill"] and r["stumps"] and not r["dry"], "a jam shakes it; a burst crown leaves stumps, spills, and runs out")
+    ctx.check(r["slack"][1] < 0.6 * r["slack"][0] and r["slack"][2] < 0.75, "nobody in it: the sleeves lie slack on the hide (%s)" % r["slack"])
+
+
 def checks(ctx):
-    for part in (numbers, out_of_her, one_rule, marks, drip, dry_mouth, fast, bladder, will, failing, hand, loot, resume, wounds):
+    for part in (numbers, out_of_her, one_rule, marks, drip, dry_mouth, fast, bladder, will, failing, hand, loot, resume, wounds, model):
         part(ctx)
     ctx.check(DV.KINDS["bellows"].stasis is False and not any(t[0] in ("chest", "abdomen", "pelvis") for t in DV.KINDS["bellows"].touches),
               "the sleeves touch her arms and lower legs, nothing else")
