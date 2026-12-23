@@ -1,59 +1,7 @@
-# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_654515f7-806; written 2026-12-23T13:17Z)
+# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_654515f7-806; written 2026-12-23T13:19Z)
 
 ## agent a6386d71777a6e066
 
-- GOT   1 / 3f312d18 WP-D5.5: no bone of the gallery ends in a cut face, and the short horns stand up / == 124831_29180_test_hollow_ground.log / FAIL days: a small labor hive (82 devices, 22 women), nobody near, 4 game days: from the second day on no deck's bank ever falls 
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; git worktree add -q --detach $S/base factory-next && cd $S/base && git log -1 --oneline; sed -n 345,385p tests/test_hollow_panel_kind.py; (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition heavy 2400 tests/test_hollow_ground.py | tail -1 > $S/ground_base.txt) & sleep 1; wait; f=$(sed 's/.*log=//' $S/ground_base.txt); grep FAIL $f | cut -c1-260
-- GOT   90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place /  / def sec_size(k, C, S): /     W = world(pack=PACK) /     H, hive, dev = W.H, W.hive, W.dev /     conn = FZ.Conn("size") /     worst, dash = (0, ""), {} /     for tab in S.tabs: /        
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; git log --oneline HEAD..factory-next | head -30; git merge -q --no-ff factory-next -m "WP-D5.5: factory-next merged before the last gates (repair round 1, the newest preview)
-
-Its newest seams: the runner's scenes, the people's elbow room, the hives' hands.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKHdKN6vpL9YxWHKqxX" 2>&1 | tail -3; git cat-file -p HEAD | grep -c ^gpgsig; git log -1 --oneline; grep -n "seed\|argv" tests/test_hollow_ground.py | head -20; grep "DONE" /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/suites.txt; tail -4 /tmp/c
-- GOT   90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place / 1 / cf3445b0 WP-D5.5: factory-next merged before the last gates (repair round 1, the newest preview) / 18:    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [--
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cat > $S/gr.sh <<'E'
-cd $1; for s in 3 4 5 6 7; do f=$(/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition heavy 900 tests/test_hollow_ground.py --days --seed $s | tail -1 | sed 's/.*log=//'); echo "$2 $s: $(grep -c '^FAIL' $f) fails"; grep '^FAIL' $f | sed 's/, nobody near, 4 game days: / | /; s/from the second day on no deck.s bank ever falls under 0.6/bank/' | cut -c1-150; done
-E
-(bash $S/gr.sh $S/base base > $S/gb.txt) & (bash $S/gr.sh $W mine > $S/gm.txt) & wait; cat $S/gb.txt $S/gm.txt
-- GOT   [1]-  Done                    ( bash $S/gr.sh $S/base base > $S/gb.txt ) / [2]+  Done                    ( bash $S/gr.sh $W mine > $S/gm.txt ) / base 3: 6 fails / FAIL days: a small labor hive (81 devices, 20 women) | bank (lowest 0.57) / FAIL days: a small labor hive
-- SAID  `--seed` never reaches the `days` part, so those five runs were all the same seed. I'll call the function directly with real seeds.
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; sed -n 505,547p $W/tests/test_hollow_ground.py
-cat > $S/gs.py <<'E'
-import sys,os,random,collections
-sys.path[:0]=[os.getcwd(),os.getcwd()+'/tests']
-import test_hollow_ground as G
-for seed in range(3,9):
-    out=[]
-    for doc,size in (("labor","small"),("harvest","medium"),("archive","medium")):
-        H,hive,rows=G.alone(doc,size,seed=seed)
-        out.append((doc,rows))
-    r=[]
-    for doc,rows in out:
-        late=[x for x in rows if x is not rows[0]]
-        r.append((doc,type(rows).__name__,len(rows)))
-        if seed==3: print(rows[5])
-    print(se
-- GOT   def alone(doctrine, size, seed=3, days=4.0, fill=0.45, dt=20.0): /     """A hive as hive_gen2 grows it, nobody near, for `days` game days: every two game hours who is where and the banks.""" /     from sentient.hollow.hive_gen2 import build_hive2 /     random.seed(s
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cat > $S/gs.py <<'E'
-import sys,os
-sys.path[:0]=[os.getcwd(),os.getcwd()+'/tests']
-import test_hollow_ground as G
-for doc,size in (("labor","small"),("harvest","medium"),("archive","medium")):
-    for seed in range(3,9):
-        H,hive,rows=G.alone(doc,size,seed=seed)
-        l=[r for r in rows if r[0]>=24]; m=lambda k: sum(r[1].get(k,0) for r in l)/len(l)
-        print(doc,seed,"low %.2f"%min(min(r[2]) for r in l),"wheel looks %d looms %d of %d"%(sum(1 for r in l if r[1].get("dynamo")),sum(1 for r in l if r[1].get("loom")),len(l)),"mean on: gallery %.2f wh
-- GOT   [1]-  Done                    ( cd $S/base && python3 -B $S/gs.py > $S/b.txt 2> /dev/null ) / [2]+  Done                    ( cd $W && python3 -B $S/gs.py > $S/m.txt 2> /dev/null ) / labor 3 low 0.57 wheel looks 10 looms 23 of 37 mean on: gallery 0.00 wheel 0.51 l
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; grep -n '"charge"\|charge' sentient/hollow/cantor.py | head -40; grep "FAIL" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/*panel_math.log | head -1) | cut -c1-600; cat > /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/why.py <<'E'
-import sys,os,random
-sys.path[:0]=[os.getcwd(),os.getcwd()+'/tests']
-import test_hollow_ground as G, hollowstand as HS
-from sentient.hollow import economy as E
-from sentient.hollow.hive_gen2 import build_hive2
-for doc,size in (("labor","small"),("archive","medium"),("transport","medium")):
-    random.seed(3); H=HS.stand_h(); hive=HS.v2_hive(H,HS.t
-- GOT   28:the charge, a lure's bait, a false sum) and the hive's notes on each woman (never a harsher answer: alloc.ANSWERS). / 733:LAUNCH_CHARGE = 0.6             # a ship's launch spends this much charge (and needs it) / 1248:    in transit and the sessions scheduled l
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition"; for a in "test_hollow_panel_kind.py --kind ignition" test_hollow_panel.py test_hollow_panel_math.py; do l=$($H timed 900 tests/$a | tail -1); echo "$l" | sed 's/log=.*//'; f=${l##*log=}; grep "FAIL\|a pass <=" $f | cut -c1-330; done; uptime; $H light 900 tests/test_hollow_people.py --no-browser | tail -1 | sed 's/log=.*//'; tail -14 /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/suites.txt | sed 's/log=.*//'
 - GOT   d5-ignition test_hollow_panel_kind rc=0 7s fails=0  / ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.218, 4), 'machine': (0.054, 1), 'hive': (0.059, 1), 'tamper': (0.104, 2), 'looks': (0.046, 1)} / d5-ignition test_hollow_panel
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition"
@@ -100,3 +48,43 @@ git merge --abort || git reset -q --hard fp/d5-ignition
 git merge --no-commit --no-ff fp/wp23 2>&1 | tail -4; ls tests/*castes2* sentient/hollow/chores.py; $H light 900 tests/test_hollow_castes2.py --kind ignition --unit > $S/ca.txt; tail -1 $S/ca.txt| sed 's/log=.*//'; grep FA
 - GOT   Automatic merge went well; stopped before committing as requested / tests/test_hollow_floor2.py / d5-ignition test_hollow_floor2 rc=0 7s fails=0  / Automatic merge went well; stopped before committing as requested / sentient/hollow/chores.py / tests/test_hollow_castes2.
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; grep -n "proc\.\|def scene\|def meet\|def need" tests/test_hollow_castes2.py | head -30; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition light 900 tests/test_hollow_kind.py --kind ignition > $S/k2.txt; grep "FAIL\|U-C" $(tail -1 $S/k2.txt | sed 's/.*log=//') | cut -c1-300; tail -1 $S/k2.txt | sed 's/log=.*//'
+- GOT   1217:        def meet(self, H, hive, dev, by=None, **kw): / ok   U-C  chores in a factory hive: regrow, repair, restart, service, spark, unjam / ok   U-C  regrow: not to be done at a machine just made / ok   U-C  regrow: refused to the player, to nobody, to a captiv
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; grep -n "spark\|scene" tests/test_hollow_castes2.py | head -30; sed -n 470,530p tests/kinds/carillon.py; ls $S/m1 $S/m2 | head; cat $S/vt.py | head -60; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py | head -60; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client
+- GOT   362:    # a spark to a dark deck; and unseen, the hive's own hand an hour later / 369:    one("spark", "wright", dark, spent={"charge": 1.0}.items(), deck=2) / 370:    check(pw["failed"][1] is False and pw["bank"][1] >= 0.2, "spark: deck 2 has power again (bank %.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; git merge --abort 2>/dev/null || git reset -q --hard fp/d5-ignition; git status --short; sed -n 395,470p tests/kinds/carillon.py | cut -c1-420; sed -n '/^  build(D, dev/,/^  frame(D/p' web/js/hollow/kind_ignition.js; sed -n '/^import/,/^from/p' tests/kinds/carillon.py; grep -n "^const.*=\|new HollowDevices\|new.*Devices(" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/check.mjs | head -50
+- DID   Bash:  | sed -n 355,382p /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition/tests/test_hollow_castes2.py 2>/dev/null; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show fp/wp23:tests/test_hollow_castes2.py | grep -n "proc\b\|dark\|meet(" | head -20; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/check.mjs | head -120 | cut -c1-260
+- GOT   ?? tools/_i_gallery.mjs / ?? tools/_i_gen.py /     told.append(bed.dev["st"]["still"]) /     bed.hive["alarm"] = 0.1 /     bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now) /     told.append(bed.dev["st"]["still"]) /     ctx.check(told == [DC.CAUGHT, DC.FREE, DC.HUSHED, 
+- GOT   362:    # a spark to a dark deck; and unseen, the hive's own hand an hour later / 365:    def dark(): / 369:    one("spark", "wright", dark, spent={"charge": 1.0}.items(), deck=2) / 371:    dark() / 379:          "it went dark, the hive's own hand has") / 391:    dark()
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; python3 -B - <<'E'
+p='tests/kinds/ignition.py'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r('import json\nimport math\n','import json\nimport math\nimport os\nimport shutil\nimport subprocess\nimport tempfile\n')
+r('def checks(ctx):\n','''ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# the browser's half, run in node on a stand-in manager: the kind's own frames (without the ribbons, which want people)
+SEEN = r"""
+const K = (await import(process.argv[2])).default, THREE = await import(process.argv[3]), out = {};
+cons
+- GOT   ok   OWN  junk in the places (None) heals: True / ok   OWN  junk in the places (7) heals: True / ok   OWN  the belt slipped: nothing gathers / ok   OWN  a wright lays it back / ok   OWN  strain 0.02 a game hour / ok   OWN  a globe glows where the tile says that she gath
+- SAID  The browser half now has a check too. Next I'll prove the guards by mutating a scratch copy, and run the new check against the client files from before the repair.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cat > $S/mut.py <<'E'
+import subprocess,os,shutil
+W=os.environ['W']; T=os.environ['T']
+D,R,K='sentient/hollow/dev_ignition.py','sentient/hollow/kspec/ignition.py','web/js/hollow/kind_ignition.js'
+FILES=[D,R,K,'tests/kinds/ignition.py','web/js/hollow/pose_ignition.js','sentient/hollow/klines/ignition.py']
+def reset():
+    for f in FILES: shutil.copy(W+'/'+f,T+'/'+f)
+def run():
+    p=subprocess.run(['python3','-B','tests/test_hollow_kind.py','--kind','ignition','--only','OWN'],cwd=T,capture_output=True,text=True)
+    fl=[l for l in p.stdout.splitlines() if l.
+- GOT   clean (0, 0, ' drums turn with the belt and stand with it ([1.643, 0, 0, 0])\nok   OWN  the bones come up from under the floor (-0.47 m)\nok   ignition (seed 15541611') / session over still gathers (1, 2, 'FAIL OWN  her field only sinks, and the panel foretells 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; python3 -B - <<'E'
+p='tests/kinds/ignition.py'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r("let low = 9; for (const g of K.parts(1, 'inner13').base.bone) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) low = Math.min(low, P.getY(i)); }\nout.low = +low.toFixed(3);",
+"""// (the three strands' feet: the lowest of the bone round each)
+out.low = [0, 0.18, -0.12].map((o, k) => { const a = k * Math.PI * 2 / 3 + o, x = K.origin[0] + 1.12 * Math.sin(a), z = K.origin[2] - 1.12 * Math.cos
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
