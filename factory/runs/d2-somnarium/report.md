@@ -33,3 +33,57 @@ Nearest thread to a face 0.52 m at full stretch before sway (sway moves tips up 
 
 ## A mistake of mine
 At 09:52 UTC I copied factory-next over scratchpad/tree, which the d6-mimic and d1-lung builders share, and replaced mimic's sync.sh. Mimic's cantor2 and controls_fuzz results of 09:51:56-09:53:00 are void, and its stub registry edits there were reverted. I did not restore it, because lung was editing it; my drafts and scratchpad/m.py may still lie there. Their branches and runs folders were not touched. Reported to main at the time. Also: one gallery run outside the browser lane (--help renders).
+
+# Repair after the verdicts (2026-12-23)
+
+All 20 findings of the two verdicts checked; all are real, two with a wrong remedy (held_h, neckX sign). 19 are repaired on the branch, night legibility only in part; S10 is in shared code and stays open. Five suites still have red lines, traced to shared code or outdated expectations.
+
+Commits: fcb0d2fb 12ebefc5 de0661b8 ec28e267 14fc6967 d3ba0553 7e0bb2fa 34730a59
+
+## Findings
+- **S1 wrong group called**: real. The beds' group in shift n is (n-1)%3, as alloc.rosters has it; due(), the bell, the event and the panel use it. Mutation back to the old rule: red.
+- **S2 no shift-change exit**: real; the proposed held_h >= 8 is wrong (held_h counts from capture: 24.0 measured against 0.22 h in bed). The Keeper's wake chore calls up those whose night ends and leads them to a holding place. The test empties beds only by the kind's own ways, dark canopy included.
+- **S3 rested women sent back into a Somnarium**: real. Exit to shelfward or berth by name. Mutation: red.
+- **S4 endless nightmares at speed**: real. Real-time floors (nightmare 90 s, dreaming 25 s); fear falls alike with and without nightmares at 1x, 20x, 60x. Mutation: red.
+- **S5 dream copies push out memories**: real. One a night, three at most, all different, real memories kept. Mutations of both limits: red.
+- **S6 wake chore fails castes2**: real. castes2 --kind somnarium --unit passes, 40 checks (scratch merge).
+- **S7 'Shift C woke' when nobody did**: real. The log names only groups really woken.
+- **S8 three strings; C10 'sounds so young'**: real, rewritten.
+- **S9 lines that are often false**: real. Said only when true, or reworded; page corrected.
+- **S10 recovery_for**: real, shared code, NOT fixed: needs.md. It must land with or before this merge.
+- **C1 pose modes never run**: real (C.m is the model). The pose reads the hold's mode; seven states, seven bodies, tested in Node. The verifier's 'neckX above .08 for calm' has the sign wrong: positive tips the face up and sinks the crown.
+- **C2 head through the bed**: real. Deep head end, for 1.50, 1.67 and 1.92 m. Mutation: red.
+- **C3 bands clip**: real. Band and claws are sized per sleeper, higher over a skirt. No solid part inside any body (4 beds, 3 heights, 4 outfits, 5 modes). A long skirt's back still lies in the soft hide.
+- **C4 whisperers turn away**: real. They turn to the neighbour who is awake. Mutation: red.
+- **C5 kit of parts**: real. Model rebuilt: one backbone under and over the row, beds grown on it.
+- **C6 illegible at night and 30 m**: real. Improved: bone crest, pale rims. In the last render the row reads at 30 m but is still dark, and the stand-ins in it are faint.
+- **C7 cut clock guessed by a timer**: real. New st key `cut`; the hand drops at once. Mutation: red.
+- **C8 beacon and palette**: real. The beacon follows sleepers, dim, power; palette declared, default #a8c8ff. The hue gate now judges the kind and FAILS (168 against 218): it averages the hive-green lit surfaces, every light of the kind is blue. needs.md.
+- **C9 panel chips, empty curve**: real. Chips by place name and 'energy 100%'; an empty bed draws no curve.
+
+## Results
+| check | result |
+|---|---|
+| ownership (owncheck.py) | clean, 7 files; all commits signed |
+| test_hollow_kind.py --kind somnarium | pass: 3 seeds, and again after the last merge |
+| test_hollow_castes2.py --kind somnarium --unit | pass, 40 checks (scratch merge; the suite is not in factory-next) |
+| test_hollow_floor2.py --kind somnarium | pass, 8 checks (scratch merge with fp/wp28) |
+| panel, lines, words, devices | pass, after the last merge |
+| shaders, saves, creative, captive_mind --no-world, people --no-browser | pass, before the last factory-next merge (edca05be); not rerun after it |
+| check_mind.py, client run.py, check_pose.py | pass (5 draws, 7928 triangles near, 2922 far), before the last merge |
+| test_hollow_controls_fuzz.py --kinds somnarium | 1 FAILED: S4 stops on economy._fail missing (shared, on factory-next already); the rest of S4 is therefore unjudged |
+| test_hollow_minds2.py | 1 FAILED: 'no factory kind is live yet', outdated by any live row; before the last merge |
+| test_hollow_registry.py | 3 FAILED: recovery_for against devices.RECOVERY; dump_kindspec JSON not equal to dump() (panel.py writes the controls' own verbs dial, override, retune into the row when the kind's module loads; the tool loads no modules); kindspec purity: _event imports life.mind as soon as a live row has mind events |
+| test_hollow_factory_client.py | 2 FAILED: the suite does not import poses_all.js (HOLD_KINDS); 0.0553 ms a frame for `memory`, not this kind; before the last merge |
+| test_hollow_cantor2.py, timed | 4 FAILED; factory-next itself 3, the same A12 speed lines and total. The extra one is the life.mind purity line above |
+| real session, heavy | 0 failed, 153 s: four fall asleep, dream, whisper; no errors. It does NOT show a shift change: eco.shift is None in a session on this base, no roster runs |
+| gallery r3 | no browser errors; every gate passes but the hue gate |
+| mutations | all listed guards red, clean tree green |
+
+## Deviations
+held_h exit replaced by the Keeper's chore; chore wake unseen_h 0.25 (was 1); new st key cut; canopy default #a8c8ff. 'One dream a night' means one a shift number.
+
+## Blocked
+Before the row goes live in the shared tree: kindspec.recovery_for must respect gen (S10), and kindspec._event should not import life.mind (purity checks). Both are in kindspec.py, not in my seven files.
+
+NOT PROVEN: a shift change inside a running session (only alloc.rosters driven by the kind's own test, with the test carrying out the orders). The women who are gone from the ward a game hour later in the real session were moved on by the Cantor; two releases traced were the memory's and the dynamo's own 'bound' endings, not this kind's. Machine, hive and looks tabs were not looked at as pictures in the last render.
