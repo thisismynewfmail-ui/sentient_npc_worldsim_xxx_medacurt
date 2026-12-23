@@ -41,13 +41,14 @@ included -, a goal walk with movers, a ten-place ward), so every rule is exercis
     python tests/test_hollow_controls_fuzz.py            (default: < 90 s)
     python tests/test_hollow_controls_fuzz.py --full     (the nightly matrix: FUZZ_N x 5, every verb at every place
                                                           and state in the twin, the full windows, every deck FAILED)
-    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b  --skip S4,S5
+    FUZZ_N=<n>  FUZZ_SEED=<seed>  --kinds a,b (or --kind a; not yet live ones too)  --skip S4,S5
 
 Python: PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing is written into the repository.
 """
 import collections
 import copy
 import datetime
+import itertools
 import json
 import math
 import os
@@ -86,7 +87,7 @@ def _arg(name, default=None):
 FUZZ_N = int(os.environ.get("FUZZ_N") or (300 if FULL else 60))
 STEPS = 30
 SKIP = set((_arg("--skip") or "").split(",")) - {""}
-ONLY = [k for k in (_arg("--kinds") or "").split(",") if k]
+ONLY = [k for k in (_arg("--kinds") or _arg("--kind") or "").split(",") if k]
 
 import hollowstand as HS                                    # noqa: E402
 import hivetwin as HT                                       # noqa: E402
@@ -100,7 +101,8 @@ from sentient.items.inventory import Inventory              # noqa: E402
 
 GH = PM.GAME_HOUR
 EPS = 1e-6
-STANDINS = ("orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
+STANDINS = ("tk_orrery", "tk_lab", "tk_walk", "tk_ward")       # the panel suite's v2 tables (tests/test_hollow_panel.py)
+F8_PROOF = ("tk_lab", "tk_ward")                               # ... and those of them with an up-dial: F-8's own proof
 # the panel suite's verbs written to be refused by the monitor (its proof of audit F3: the walk's quiet sabotage of the
 # movers raises her held_after) - here they must be refused and undone every time, and counted, never a failure
 MONITOR_FIXTURES = {("tk_walk", "tangle")}
@@ -118,7 +120,12 @@ def run_seed(kind):
 
 def stand_ins():
     """The panel suite's stand-in kinds, registered into devices.KINDS for this process (test-only keys)."""
+    global STANDINS
+    real = DV.KINDS.get("orrery")
     import test_hollow_panel as TP                          # (its module registers them: make_kinds at import)
+    if KS.live("orrery") and real is not None:              # (the real Haem Orrery is what a live hive runs: walk that one)
+        DV.KINDS["orrery"] = real
+        STANDINS = tuple(k for k in STANDINS if k != "orrery")
     return TP
 
 
@@ -232,6 +239,11 @@ class Walker:
                 w = H.s.npcs.active.get(nid)
                 if w is not None and (w.d.get("ahold") or {}).get("hive") == self.hive["id"]:
                     H.devices.update_held(w, dt, dt / 50.0, H.now())
+                    if w.d.get("ahold") and (getattr(w, "ahold_rt", None) or {}).get("dt"):
+                        # (her turn is the other tick - Devices.update_held, by her name's hash: she has it now)
+                        H.s.tick_n += 1
+                        H.devices.update_held(w, 0.0, 0.0, H.now())
+                        H.s.tick_n -= 1
         P.tick_live(H.devices, force=True)
 
 
@@ -470,6 +482,35 @@ def act(W, conn, dev, verb, place, ao, arg, rid):
     return go(W, conn, **base)
 
 
+def lock_answer(W, dev, v, pl):
+    """The right answer for a lock's input verb, by the panel's own proof; a timing lock's is the moment: the clock runs
+    on to it, and its argument is None."""
+    k, C = P.kind_of(dev, W.H, W.hive)
+    lk = C.lock_by_verb[v]
+    pat = P.lock_answer(W.hive, dev, lk, c=P.Ctx(W.H, W.hive, dev, k, C, pl, W.H.devices))
+    if lk.ltype == "pins":                                   # (two pins of every row changed, two left on, no two rows alike)
+        pairs = list(itertools.combinations(range(len(pat[0])), 2))
+        for pick in itertools.product(pairs, repeat=len(pat)):
+            got = [[(not x) if j in two else x for j, x in enumerate(row)] for row, two in zip(pat, pick)]
+            if PM.pins_ok(pat, got):
+                return got
+        return None
+    if lk.ltype == "timing":
+        for _ in range(60):
+            if PM.timing_ok(P._real(W.H.devices, W.H), pat):
+                break
+            W.H.s.tick_n += 1
+        return None
+    return pat
+
+
+def right_arg(W, dev, v, pl, ao):
+    """The argument of somebody who means it: a lock's right answer, else any the offer allows."""
+    if v in P.kind_of(dev, W.H, W.hive)[1].lock_by_verb:
+        return lock_answer(W, dev, v, pl)
+    return arg_for(W.rng, ao) if ao.kind != "none" else None
+
+
 # ====================================================================== I-OUT: a way out for every occupied place
 def release_steps(C, place):
     """The verbs of the kind's release sequences on her place, in order (CONTROLS 3.7)."""
@@ -480,10 +521,11 @@ def release_steps(C, place):
     return out
 
 
-def way_out(W, dev, slot, budget=30.0, search=False, override=True):
+def way_out(W, dev, slot, budget=30.0, search=False, override=True, proven=None):
     """I-OUT: free or the override offered for her place at once - else, on a twin of the hive, the offered release
     verbs driven in order with waits of up to `budget` real s (the kind's runs simulated) reach her freedom.  Returns
-    (True, how) or (False, why)."""
+    (True, how) or (False, why).  proven: the moments of a walk already driven out of (the same woman at the same place,
+    the same offers, the same steps ready): not driven again - a device of ten places would copy its hive ten times a step."""
     H = W.H
     k, C = P.kind_of(dev, H, W.hive)
     S = P.struct(C, dev.get("slots", 0), dev.get("var"))
@@ -493,6 +535,10 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
     entries = off.entries if off is not None else {}
     if not search and (("free", slot) in entries or (override and ("override", slot) in entries)):
         return True, "offered"
+    now = (slot, dev["occ"][slot], tuple(sorted(entries, key=str)), str([[x[0] for x in v["st"]] for w, v in sorted(vals.items())
+                                                                        if w.startswith("seq.") and v]))
+    if proven is not None and now in proven:
+        return True, "driven before"
     T = copy.copy(W)
     T.H = HS.clone(H)
     T.H.devices.__dict__.pop("free_slot_by", None)      # (the spy's closure frees in the original world: never in a twin)
@@ -507,7 +553,11 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
     for _ in range(60):
         if tdev["occ"][slot] != nid:
             sm = T.H.s.npcs.index.get(nid) or {}
-            return (True, "driven") if sm.get("alive", True) else (False, "dead")
+            if not sm.get("alive", True):
+                return False, "dead"
+            if proven is not None:
+                proven.add(now)
+            return True, "driven"
         ent = view(T, conn, tdev, slot, "held")
         pick = None
         for v in ["free"] + (["override"] if override else []) + steps:
@@ -519,7 +569,7 @@ def way_out(W, dev, slot, budget=30.0, search=False, override=True):
                 break
         if pick is not None:
             ao = ent[pick]
-            r = act(T, conn, tdev, pick[0], pick[1], ao, arg_for(T.rng, ao) if ao.kind != "none" else None, 1)
+            r = act(T, conn, tdev, pick[0], pick[1], ao, right_arg(T, tdev, pick[0], pick[1], ao), 1)
             if r is not None and r.get("ok"):
                 continue
         if waited >= budget:
@@ -584,7 +634,8 @@ def sec_static():
                   and not i_ms(m0, m1),
                   "F-8: %s's up-dial %s at its cap (%.2f) raises no exposure component (%s, %s)"
                   % (kd, p, d.lim, (r or {}).get("code"), i_ms(m0, m1)[:3]))
-    check(seen >= 1 or not ups, "F-8: the up-dials were set to their caps (%d of %s)" % (seen, ups))
+    check(seen >= 1 or not ups, "F-8: the up-dials were set to their caps (%d of %s)" % (
+        seen, [u for u in ups if not ONLY or u[0] in ONLY]))
 
 
 # ====================================================================== S1: the walks
@@ -602,7 +653,7 @@ def walk(kind, seed, steps=STEPS, stats=None):
     spies = Spies(W)
     conn = Conn("p")
     tabs = tabs_of(W, dev)
-    bad = []
+    bad, proven = [], set()
     mon0 = dict(P.MONOTONE)
     try:
         for step in range(steps):
@@ -717,7 +768,7 @@ def walk(kind, seed, steps=STEPS, stats=None):
             # I-OUT after every step
             for slot, nid in enumerate(dev.get("occ") or ()):
                 if nid:
-                    ok, how = way_out(W, dev, slot)
+                    ok, how = way_out(W, dev, slot, proven=proven)
                     stats["out_" + how.split(" ")[0]] += 1
                     if not ok:
                         bad.append("I-OUT: %s place %d (%s): %s" % (kind, slot, nid, how))
@@ -750,6 +801,29 @@ def sec_walks(kinds):
 
 
 # ====================================================================== S2: I-PREFIX
+def with_tools(W, C):
+    """The player carries what the steps of a release sequence ask for (a bypass laid with metal): the sequence is judged,
+    not the pack - the way out that needs nothing is the override, and the walks judge that one empty-handed."""
+    from sentient.items import items as I
+    for need in sorted({C.verbs[st.v].needs or "" for sq in C.seqs.values() if sq.cls == "release" for st in sq.steps if not st.auto}):
+        key = {"sigil": "hive_sigil", "metal": "iron_knife", "metal_or_plate": "iron_knife", "food": "bread"}.get(need)
+        if key:
+            W.H.s.player.inv.add(I.make(key, 1))
+    return W
+
+
+def step_over(W, sq, i, her):
+    """Is a step of her release sequence behind her without anybody's act: the panel shows it done, or she is out?"""
+    if her is None or W.dev["occ"][0] != her:
+        return True
+    k, C = P.kind_of(W.dev, W.H, W.hive)
+    for tab in P.struct(C, W.dev.get("slots", 0), W.dev.get("var")).tabs:
+        v = P.values(W.H, W.hive, W.dev, 0, tab, W.H.devices).get("seq." + sq.s)
+        if v:
+            return v["st"][i][0] == "done"
+    return False
+
+
 def sec_prefix(kinds):
     print("-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step",
           flush=True)
@@ -762,35 +836,45 @@ def sec_prefix(kinds):
             if sq.cls != "release" or sq.on != "slot":
                 continue
             verbs = [st.v for st in sq.steps if not st.auto]
+            at = [i for i, st in enumerate(sq.steps) if not st.auto]
             for n in range(0, len(verbs) + 1):
-                W = Walker(kd, run_seed(kd) ^ 0x5bd1, witness=True)
+                W = with_tools(Walker(kd, run_seed(kd) ^ 0x5bd1, witness=True), C)
                 conn = Conn("pre")
                 m0 = measure(W)
                 done = 0
-                for v in verbs[:n]:
-                    for _ in range(20):
+                her = W.dev["occ"][0]
+                for vi, v in enumerate(verbs[:n]):
+                    for wait in [2.0] * 20 + [60.0] * 300:      # (a step can wait for a visit of the machine's: up to 5 h)
                         ent = view(W, conn, W.dev, 0, "held")
                         key = (v, 0) if (v, 0) in ent else ((v, None) if (v, None) in ent else None)
                         if key is not None:
                             ao = ent[key]
-                            r = act(W, conn, W.dev, key[0], key[1], ao, arg_for(W.rng, ao), 1)
+                            r = act(W, conn, W.dev, key[0], key[1], ao, right_arg(W, W.dev, key[0], key[1], ao), 1)
                             if r is not None and r.get("ok"):
                                 done += 1
                                 break
-                        W.advance(2.0)
+                        elif step_over(W, sq, at[vi], her):
+                            done += 1                       # (nothing of it to do: the machine is past it, or she is out)
+                            break
+                        W.advance(wait)
                 m1 = measure(W)
                 br = i_ms(m0, m1, bodies=False)                 # (time passed between: bodies age; exposure is forward)
                 seen += 1
                 check(not br and done == n, "I-PREFIX: %s %s after %d of its steps (%s): no worse (%s)"
                       % (kd, sq.s, n, verbs[:n], br[:3]))
-    check(seen >= 1, "I-PREFIX ran on %d prefixes (a table with a release sequence is among the kinds)" % seen)
+    having = [kd for kd in kinds if P.compiled(kd) is not None
+              and any(sq.cls == "release" and sq.on == "slot" for sq in P.compiled(kd).seqs.values())]
+    if having or not ONLY:
+        check(seen >= len(having) >= 1, "I-PREFIX ran on %d prefixes of the %d kinds with a release sequence" % (seen, len(having)))
+    else:
+        print("skip I-PREFIX: none of %s has a release sequence (her way out is one act, S1's I-OUT)" % ",".join(kinds))
     # I-OUT's search itself, on the kinds whose release is a sequence: without the override, from a fresh hive, the
     # offered steps driven in order (waits simulated) reach her freedom
     for kd in kinds:
         C = P.compiled(kd)
         if C is None or not any(sq.cls == "release" and sq.on == "slot" for sq in C.seqs.values()):
             continue
-        W = Walker(kd, run_seed(kd) ^ 0x917, witness=False)
+        W = with_tools(Walker(kd, run_seed(kd) ^ 0x917, witness=False), C)
         ok, how = way_out(W, W.dev, 0, search=True, override=False)
         check(ok and how == "driven", "I-OUT's search: %s's release sequence driven step by step frees her (%s)" % (kd, how))
 
@@ -1040,8 +1124,13 @@ def u_exp(kind, seed):
         return None, []
     k = DV.KINDS[kind]
     ah = n.d["ahold"]
-    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour: the horizon is the hour)
-    exp = {c: v for c, v in P.exposure(H, hive, dev, 0, k).items() if c in EXP_MEASURE and math.isfinite(v)}
+    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour measured here)
+    day, PM.GAME_DAY = PM.GAME_DAY, GH                  # (a kind says what it does up to her projected exit, at most a
+    try:                                                # game day - panel.horizon_s, audit F4 -, or an hour of it: asked
+        exp = P.exposure(H, hive, dev, 0, k)            # for the hour here, both say the same)
+    finally:
+        PM.GAME_DAY = day
+    exp = {c: v for c, v in exp.items() if c in EXP_MEASURE and math.isfinite(v)}
     if not exp:
         return {}, []
     s0 = her_state(n)
@@ -1109,7 +1198,13 @@ def main():
     TP = stand_ins()
     live = [k for k in KS.live_kinds() if k in DV.KINDS]
     kinds = [k for k in live if DV.KINDS[k].holds or P.compiled(k) is not None] + list(STANDINS)
-    kinds = [k for k in kinds if not ONLY or k in ONLY]
+    unknown = [k for k in ONLY if k not in DV.KINDS]
+    if unknown:                                             # (never a run over nothing that says ALL OK)
+        print("FAIL --kinds: no such device kind: %s" % unknown)
+        return 2
+    kinds = [k for k in kinds if not ONLY or k in ONLY] + [k for k in ONLY if k not in kinds]
+    if ONLY:                                                # (S0's F-8 always proves itself on the stand-ins' two up-dials)
+        ONLY.extend(k for k in F8_PROOF if k not in ONLY)
     print("fuzz: FUZZ_N=%d, %d steps a walk, kinds %s%s" % (FUZZ_N, STEPS, kinds, " (--full)" if FULL else ""),
           flush=True)
     print("seeds: %s" % {k: run_seed(k) for k in kinds + ["i-care"]}, flush=True)
