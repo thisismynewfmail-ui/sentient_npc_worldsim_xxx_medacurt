@@ -1,8 +1,8 @@
 # Design: the Tally Spindle
 
-One organism: a lyre. Spine out of the floor (left back), bent over, hooked; two ribs out of the right root to the same knot;
-sail between; in it a swelling spindle of 240 vials turned a tooth at a time against a bone comb; a boss of bone with claws holds
-the anchor cube; a lectern grows from the boss.
+One organism: a lyre. Spine out of the floor (left back), bent over, hooked; two ribs out of the right root, all closing on one collar;
+sail between; in it a swelling spindle of 240 sockets (nine broken) on one thread of bone, turned a tooth at a time against a black comb on
+which the spare bands hang; a folded root of chitin swallows the anchor cube; a lectern of five light columns grows from it.
 
 Causes: a band on a wrist -> read each beat -> colour -> shares on the drum, rows in `find`, rounds. Band off -> quiet time -> dark ->
 missing alarm at the last place -> Keepers converge. Lone band -> answers for the last lost -> Keepers look -> find it -> alarm +0.1,
@@ -19,3 +19,8 @@ Choices where the sources left room
 - `tray` starts with 4 blank bands and buds 0.5 a game hour.
 - A pinched vial (`dim`) relights after 90 s: her band still speaks.
 - No sleeping voices: it holds nobody; five lines and four thoughts for a woman's first sight of it.
+
+Changed by the repair
+- A lone band carried by somebody is found too: a Keeper within reach of the carrier ends the decoy.
+- Creative: the vial goes dark, nobody is told, and nobody is told later (`hush` on the record until her band is heard again).
+- The script does not climb a bound drum: it is a sign of counting, and it keeps the bound state at 10 draws.

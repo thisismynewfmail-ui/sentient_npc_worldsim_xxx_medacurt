@@ -3,3 +3,6 @@ Base factory-next f43b66c (no stubs yet). Nothing committed before the stubs lan
 - [x] plan, decisions, integration rows, designs read
 - [ ] design.md  - [ ] drafts of the seven files  - [ ] stubs -> ff -> commits  - [ ] gates  - [ ] pictures  - [ ] live  - [ ] reports
 - 09:50 the session scratchpad is shared with sibling builders: 'tree'/'gen' there are no longer mine; my private tree is /tmp/claude-0/s/697386624199/scratchpad/d3-tally-private
+## Repair
+- [x] server findings (08d650e) - [x] body (d4a1a18) - [x] page (9ec7177) - [x] factory-next merged (4dee479) - [ ] acceptance - [ ] report
+- Private tools: /tmp/claude-0/s/697386624199/scratchpad/d3-tally-fix (overlay.sh builds the tree with the unmerged runner)
