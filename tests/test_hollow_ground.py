@@ -1,0 +1,319 @@
+"""The holding framework's shared ground (package KITD): the faults the builders of the 33 machines found under them, each
+proved by a check that failed before its repair.  No world: the stand-in H of tests/hollowstand.py.
+
+    blood       what a release gives back out of the world reaches her body (Devices._body_told)
+    absence     however short she was out of the world, what her place did to her is hers (Devices.her_clock, _come_back)
+
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
+"""
+import contextlib
+import copy
+import io
+import json
+import os
+import random
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+
+import hollowstand as HS                            # noqa: E402
+from sentient.core import errors                    # noqa: E402
+from sentient.hollow import devices as D            # noqa: E402
+from sentient.hollow import kindspec as K           # noqa: E402
+
+FAILS = []
+SECTIONS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+def section(fn):
+    """A section of the suite: an exception in it is a failure of its own, never the end of the run."""
+    def run():
+        random.seed(20261223)
+        errors.reset()
+        D.GUARDED.clear()
+        try:
+            fn()
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
+    SECTIONS.append((fn.__name__, run))
+    return fn
+
+
+def said(fn, *a):
+    """(what fn returned, what it wrote to the log)."""
+    out = io.StringIO()
+    with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out):
+        r = fn(*a)
+    return r, out.getvalue()
+
+
+# ====================================================================== the stand-in's world: in, out and back
+def step(H, dt, scale=1.0):
+    """dt real seconds of the server at a clock of `scale`: everyone held in the world updated ten times a second."""
+    H.s.clock.scale = scale
+    for _ in range(int(round(dt * 20))):
+        H.s.tick_n += 1
+        H.s.clock.t += 0.05 * scale
+        for n in list(H.s.npcs.active.values()):
+            if n.d.get("ahold"):
+                H.devices.update_held(n, 0.05, 0.05 * scale / 50.0, H.now())
+
+
+def leave(H, n):
+    """Out of the world as the game does it: her record written, the index brought up to it, the person gone."""
+    H.s.npcs.index[n.id]["med"] = dict(n.d.get("med") or {})
+    H.s.npcs._write(n.to_json())
+    H.s.npcs.active.pop(n.id, None)
+    H.devices.held.discard(n.id)
+
+
+def come(H, nid):
+    from sentient.life.npc import NPC
+    n = NPC(H.s.npcs.load_record(nid))
+    n.state, n.next_perceive = "active", 1e18
+    H.s.npcs.active[nid] = n
+    return n
+
+
+def beat(H, hive, secs, every):
+    """secs clock seconds pass out of the world, the hive's devices worked every `every`."""
+    left = float(secs)
+    while left > 1e-9:
+        d = min(every, left)
+        H.s.clock.t += d
+        H.devices.work(hive, d, H.now())
+        left -= d
+
+
+def place(kind="basin", cls=None, gen=2, slots=2, **row):
+    """(H, hive, a device of a stand-in kind) - forget_kind(kind) when done."""
+    HS.standin_kind(kind, cls, slots=slots, holds=True, capacity=True, pose=kind, gen=(gen,), **row)
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=()) if gen == 2 else HS.v1_hive(H)
+    return H, hive, HS.device(H, hive, kind, slots=slots)
+
+
+def person(H, nid="w", seed=3, world=True, **kw):
+    n = HS.woman(H, nid, seed=seed, **kw)
+    if world:
+        H.s.npcs.active[nid] = n
+    return n
+
+
+# ====================================================================== a machine whose one rate can be read off her
+class Basin(D.Kind):
+    """Holds 300 ml of her blood and gives it back; strain +0.2 a game hour, the same arithmetic in both worlds."""
+    slots = 2
+    warmth = 0.9
+    RATE, CAP, ML = 0.2, 0.9, 300.0
+
+    def st0(self, dev):
+        return {"full": 0.0}
+
+    def _strain(self, med, dtc):
+        med["strain"] = min(self.CAP, float(med.get("strain") or 0.0) + self.RATE * dtc / D.GAME_HOUR)
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        self._strain(n.d.setdefault("med", {}), dtc)
+        return []
+
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        self._strain(sm.setdefault("med", {}), dtc)
+
+    def fill(self, H, dev, slot, n):
+        from sentient.hollow import dev_cradle as DC
+        n.body.blood -= self.ML
+        dev["proc"] = {"ml": {str(slot): self.ML}}
+        DC.mirror(n, DC.med_of(n), H.now())
+
+    def give_back(self, H, hive, dev, slot, nid, n):
+        from sentient.hollow import dev_cradle as DC
+        ml = (dev.get("proc") or {}).get("ml", {}).pop(str(slot), 0.0)
+        if ml and n is not None:
+            n.body.blood = min(n.body.blood_max, n.body.blood + ml)
+        elif ml:
+            med = DC.sm_med(H.s.npcs.index[nid])
+            loss = DC.blood_now(med, H.now())
+            DC.blood_mark(med, max(0.0, loss - ml / med["bmax"]), H.now())
+        return ml
+
+
+@section
+def blood():
+    for how in ("freed", "bound", "power"):
+        H, hive, dev = place("basin", type("Basin1", (Basin,), {}))
+        k = D.KINDS["basin"]
+        n = person(H)
+        H.devices.put(n, dev["id"])
+        n.body.blood = 0.9 * n.body.blood_max
+        k.fill(H, dev, 0, n)
+        step(H, 1.2)
+        was = n.body.blood
+        leave(H, n)
+        beat(H, hive, 10.0, 10.0)
+        H.devices.release_record("w", how, by="p" if how == "freed" else None)
+        w = come(H, "w")
+        check(abs(w.body.blood - was - k.ML) < 0.006 * w.body.blood_max,
+              "let out of the world (%s): the %d ml the machine held are in her body on her return (%.0f -> %.0f ml)"
+              % (how, k.ML, was, w.body.blood))
+        HS.forget_kind("basin")
+    # moved on out of the world: her blood goes with her, and the next place's return does not lose it
+    H, hive, dev = place("basin", type("Basin2", (Basin,), {}))
+    d2 = HS.device(H, hive, "basin", slots=2)
+    k = D.KINDS["basin"]
+    n = person(H)
+    H.devices.put(n, dev["id"])
+    n.body.blood = 0.9 * n.body.blood_max
+    k.fill(H, dev, 0, n)
+    was = n.body.blood
+    leave(H, n)
+    check(H.devices.put_record("w", d2["id"], how="transfer") is None, "moved to the next machine out of the world")
+    w = come(H, "w")
+    check(abs(w.body.blood - was - k.ML) < 0.006 * w.body.blood_max,
+          "moved on out of the world: what the first machine held is in her body (%.0f -> %.0f ml)" % (was, w.body.blood))
+    HS.forget_kind("basin")
+    # what a frame drew of her out of the world is as true of a body let out there as of one that comes back into the world
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    ends = []
+    for i, freed in enumerate((False, True)):
+        fr = HS.device(H, hive, "frame", slots=1)
+        n = person(H, "f%d" % i, seed=5)
+        H.devices.put(n, fr["id"])
+        step(H, 1.2)
+        leave(H, n)
+    beat(H, hive, 100.0, 20.0)
+    H.devices.release_record("f1", "freed", by="p")
+    for i in (0, 1):
+        n = come(H, "f%d" % i)
+        if n.d.get("ahold"):
+            H.devices.update_held(n, 0.05, 0.001, H.now())
+        ends.append(n.body.blood_loss)
+    check(abs(ends[0] - ends[1]) < 0.02 and ends[1] <= 0.33,
+          "a frame's draw out of the world: the same loss whether she is let out there or comes back in it (%.3f, %.3f)"
+          % tuple(ends))
+    check(errors.counts() == {}, "blood: no error in any of it %s" % errors.counts())
+
+
+@section
+def absence():
+    rows = []
+    for scale in (1.0, 20.0):
+        for secs in (0.4, 3.0, 8.0, 17.0, 24.0, 26.0, 90.0):
+            for every in (1.0, 12.0, 1e9):
+                got = []
+                for away in (False, True):
+                    H, hive, dev = place("basin", type("Basin3", (Basin,), {}))
+                    n = person(H)
+                    H.devices.put(n, dev["id"], end_t=None)
+                    step(H, 1.5, scale)
+                    if away:
+                        leave(H, n)
+                        if every > 1e8:
+                            H.s.clock.t += secs          # (back before any beat came round)
+                        else:
+                            beat(H, hive, secs, every)
+                        n = come(H, "w")
+                    else:
+                        step(H, secs / scale, scale)     # (the same time in the world)
+                    step(H, 2.5, scale)
+                    got.append((n.d["med"]["strain"] - Basin.RATE * 0.0, H.now()))
+                    HS.forget_kind("basin")
+                (a, ta), (b, tb) = got
+                # (the clock's own ticks: a real second's work may still wait to be done in either life)
+                slack = Basin.RATE * (abs(ta - tb) + 1.1 * scale) / D.GAME_HOUR
+                rows.append((abs(a - b) <= slack + 1e-6, scale, secs, every, round(a, 4), round(b, 4)))
+    bad = [r[1:] for r in rows if not r[0]]
+    check(not bad, "near and far are one life for every length of absence (%d of them, 0.4 to 90 clock s, beats of 1 and 12 s "
+          "or none at all): %s" % (len(rows), bad[:4] or "ok"))
+    # a real kind whose own tick never looks at the index: the loom
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    dev = HS.device(H, hive, "loom", slots=1)
+    hive["eco"]["power"]["bank"] = [1.0] * 3
+    n = person(H)
+    H.devices.put(n, dev["id"])
+    step(H, 3.0)
+    leave(H, n)
+    beat(H, hive, 24.0, 12.0)
+    far = H.s.npcs.index["w"]["med"]["strain"]
+    w = come(H, "w")
+    step(H, 1.3)
+    check(w.d["med"]["strain"] >= far - 1e-6, "the loom: 24 clock s of work out of the world are still hers a second after "
+          "her return (%.4f, %.4f)" % (far, w.d["med"]["strain"]))
+    # nothing is told twice: a woman just put in, one never away, one whose world never stopped
+    H, hive, dev = place("basin", type("Basin4", (Basin,), {"calls": []}))
+    k = D.KINDS["basin"]
+    k.catch_up = lambda *a, **kw: k.calls.append(a[6])
+    n = person(H)
+    H.devices.put(n, dev["id"])
+    step(H, 3.0, 60.0)
+    check(k.calls == [], "a woman just put in has been nowhere: no catch_up, at 60 x too (%s)" % k.calls)
+    leave(H, n)
+    beat(H, hive, 10.0, 5.0)
+    step(H, 0.0)
+    come(H, "w")
+    step(H, 0.2)
+    check(len(k.calls) == 1 and 9.0 <= k.calls[0] <= 72.0, "back after 10 clock s: told once, how long (%s)" % k.calls)
+    HS.forget_kind("basin")
+    # an older save's hold keeps no clock of hers: nothing of it is worked twice
+    H, hive, dev = place("basin", type("Basin5", (Basin,), {}))
+    n = person(H)
+    H.devices.put(n, dev["id"])
+    step(H, 1.5)
+    leave(H, n)
+    sm = H.s.npcs.index["w"]
+    sm["med"]["strain"] = 0.4
+    for key in ("clk", "inw"):
+        sm["taken"].pop(key, None)
+    H.s.clock.t += 500.0
+    w = come(H, "w")
+    H.devices.update_held(w, 0.05, 0.001, H.now())
+    check(abs(w.d["med"]["strain"] - 0.4) < 1e-6, "an older save: the index is taken over as it stands, nothing added (%.4f)"
+          % w.d["med"]["strain"])
+    HS.forget_kind("basin")
+    # her session's end stops the time worked for her on the way back, and its goal is met once
+    H, hive, dev = place("basin", type("Basin6", (Basin,), {"ends": []}))
+    k = D.KINDS["basin"]
+    k.session_done = lambda *a, **kw: k.ends.append(a[-1])
+    k.session_s = lambda *a, **kw: 10.0
+    n = person(H)
+    H.devices.put(n, dev["id"])
+    step(H, 1.2)
+    leave(H, n)
+    H.s.clock.t += 20.0
+    w = come(H, "w")
+    step(H, 1.2)
+    check(w.d["med"]["strain"] <= Basin.RATE * 10.1 / D.GAME_HOUR and len(k.ends) == 1,
+          "back past her session's end: worked up to it and no further, its end met once (%.4f, %d)"
+          % (w.d["med"]["strain"], len(k.ends)))
+    HS.forget_kind("basin")
+    check(errors.counts() == {}, "absence: no error in any of it %s" % errors.counts())
+
+
+def main():
+    want = [a for a in sys.argv[1:] if not a.lstrip("-").isdigit()]
+    t0 = time.time()
+    for name, run in SECTIONS:
+        if not want or name in want:
+            print("== " + name)
+            run()
+    print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
