@@ -5,10 +5,14 @@
 //   hold.fd  how true she works (0.2..1, the server's): under 0.9 a quiet wrong turn comes into it, more the lower it is
 import { SEATS, c01, seat, flinch, kickEnv, registerPose, TAU } from './poses.js';
 
-// Where her hands are at home, in her seat's frame (x to her right, y up from the seat, z to her back: she faces -z), metres.
-export const HOME = Object.freeze({ x: 0.2, y: 0.5, z: -0.4 });
+// Where a woman of middle size has her hands at home, in her seat's frame (x to her right, y up from the seat, z to her back: she
+// faces -z), metres. Her own body moves it (below): as far apart as her shoulders, so that the sleeves run side by side; clear of
+// her chest by the sleeve's mouth and of her thighs by its half depth, whatever the trade does with them.
+export const HOME = Object.freeze({ x: 0.26, y: 0.48, z: -0.42 });
 // The trades' own beats, Hz (dev_mirrorhands.HZ is the same list: the panel's line moves as her hands do)
 export const BEAT = Object.freeze([1.1, 0.7, 0.6, 1.0, 0.35, 1.4]);
+// how far each trade carries a hand back toward her and down (m): room her home keeps for it
+const BACK = Object.freeze([0.035, 0.07, 0.055, 0.04, 0.034, 0.05]), DOWN = Object.freeze([0.02, 0.03, 0.045, 0.02, 0.008, 0.05]);
 const LAP_X = 0.13, LAP_Y = 0.36, LAP_Z = -0.27;
 
 // ---- a hand on a point (the handbook's closed form for person.js's arm): HAND[0..2] the point for the grip, seat frame, metres;
@@ -57,7 +61,7 @@ registerPose('mirrorhands', {
     seat(p, C.B, o, C.px);
     p.spineX -= 0.04 + 0.04 * sa; p.chestX -= 0.05 + 0.03 * sa;                    // over her work; lower as she tires
     p.chestY = 0.05 * sg * Math.sin(t * 2.3 + ph);
-    p.headX = (p.headX || 0) + 0.1;                                                // she watches her hands
+    p.headX = (p.headX || 0) + 0.1 - 0.16 * sa;                                             // she watches her hands
     // (a fright goes through her back and head; her hands are held by nothing, but the sleeves are where they were)
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
@@ -83,21 +87,24 @@ registerPose('mirrorhands', {
         ly = -0.045 * s; ry = -0.045 * c2; lz = 0.02 - 0.035 * c; rz = 0.02 - 0.035 * Math.cos(w - 0.7);
       } else if (sk === 3) {                                                       // stitch: the left holds the hem, the right draws the thread up
         const up = Math.max(0, s);
-        lx = 0.03; ly = 0.03; lz = 0.02; rx = -0.02 + 0.05 * up; ry = -0.02 + 0.09 * up; rz = 0.04 * up;
+        lx = 0.02; ly = 0.02; lz = 0.02; rx = -0.02 + 0.05 * up; ry = -0.02 + 0.08 * up; rz = 0.04 * up;
       } else if (sk === 4) {                                                       // set a bone: two hands drawing apart, slowly, and listening
         lx = -0.022 * s; rx = 0.022 * s; ly = 0.008 * Math.sin(3 * w); ry = 0.02; lz = 0.02; rz = 0.02 + 0.014 * s;
       } else {                                                                     // strings: the left high on the neck, the right over the hole
-        lx = -0.01 + 0.012 * Math.sin(w * 0.37); ly = 0.065; lz = 0.02 + 0.018 * Math.sin(w * 0.25); rx = -0.02; ry = -0.05 * Math.abs(s); rz = 0.05;
+        lx = -0.01 + 0.012 * Math.sin(w * 0.37); ly = 0.045; lz = 0.02 + 0.018 * Math.sin(w * 0.25); rx = -0.02; ry = -0.05 * Math.abs(s); rz = 0.05;
       }
       // the wrong turn she puts into it: slow, small, never on the beat
       const fd = h.fd, bad = Number.isFinite(fd) ? c01((0.9 - fd) * 1.4) : 0, e = bad * Math.max(0, Math.sin(w * 0.31 + 1.3));
-      lx = lx * k + 0.03 * e; ly = ly * k - 0.02 * sa; lz = lz * k + 0.02 * e; rx = rx * k; ry = ry * k - 0.02 * sa + 0.035 * e; rz = rz * k;
+      lx = lx * k + 0.03 * e; ly = ly * k; lz = lz * k + 0.02 * e; rx = rx * k; ry = ry * k + 0.035 * e; rz = rz * k;
       const off = sg * Math.max(0, s) * 0.015;                                     // (fighting: she draws them back an inch, now and again)
-      // (a tall woman's hands lie further out and higher, a small one's as far as the sleeves need)
-      const big = C.S > 0.056 ? Math.min(1.16, C.S / 0.056) : 1, deep = Math.max(0, C.B.chestD * 0.5 * C.S - 0.11), low = C.S > 0.057 ? 0 : 0.04 * sa;
-      HAND[3] = 0.16;
-      HAND[0] = -HOME.x * big + lx; HAND[1] = HOME.y * big + ly - low; HAND[2] = HOME.z * big - deep + lz + off; reach(p, o, C, -1);
-      HAND[0] = HOME.x * big + rx; HAND[1] = HOME.y * big + ry - low; HAND[2] = HOME.z * big - deep + rz + off; reach(p, o, C, 1);
+      const B = C.B, S = C.S, big = S > 0.056 ? Math.min(1.16, S / 0.056) : 1;
+      const wide = Math.max(0.2, (B.chestW + B.armW) * 0.5 * S);
+      const deep = Math.min(HOME.z * big, -(B.chestD * 0.5 + 0.4) * S - 0.17 - BACK[sk]);
+      const over = (o.hipsY + B.legD * 0.5) * S + (B.armD * 0.5 * S + 0.012) * 1.25 + 0.05 + DOWN[sk];
+      const high = Math.max(HOME.y * big - 0.03 * sa, over);                       // (tired, they sink: to her lap's height and no lower)
+      HAND[3] = 0.04;
+      HAND[0] = -wide + lx; HAND[1] = high + ly; HAND[2] = deep + lz + off; reach(p, o, C, -1);
+      HAND[0] = wide + rx; HAND[1] = high + ry; HAND[2] = deep + rz + off; reach(p, o, C, 1);
     }
   },
   head: 0.8,

@@ -163,7 +163,7 @@ class MirrorHands(Kind):
     alien = ROW["alien"]
 
     def st0(self, dev):
-        return {"sk": 0, "rec": 0.0, "scr": 0, "rest": 0}
+        return {"sk": 0, "rec": 0.0, "scr": 0, "rest": 0, "sp": 0}
 
     def body_at(self, dev, slot, n=None):
         # on the stool's pad, a little toward the reel (the browser's seat: kind_mirrorhands.js SEAT_Y, SEAT_Z)
@@ -315,6 +315,7 @@ class MirrorHands(Kind):
         self._cut_free(H, dev, now, eff)
         # (a rest that is over stays in her record: her own body is integrated over this step only after this, in tick or bg)
         st["rest"] = 1 if any(w["p"].get("off") and w["p"]["off"][1] > now for w in hands) else 0
+        st["sp"] = 1 if f_((dev.get("tray") or {}).get("hands")) >= 1.0 else 0
         return shown(dev, ROW["st"])
 
     def _hands(self, H, hive, dev, slot, nid, now):
@@ -477,6 +478,7 @@ class MirrorHands(Kind):
             if not DV.hive_hand(H, hive, by) or f_((dev.get("tray") or {}).get("hands")) < 1:
                 return False
             dev["tray"]["hands"] = 0
+            dev.setdefault("st", {})["sp"] = 0
             pr = dev.setdefault("proc", {})
             pr["spool"], pr["fresh"] = None, False
             H.devices.touch(dev)
@@ -652,6 +654,7 @@ class MirrorHands(Kind):
         if sp.get("skill") in lib:
             lib[sp["skill"]] = round(max(0.0, f_(lib[sp["skill"]]) - TAKE_H), 6)
         pr["spool"], pr["fresh"] = None, False
+        dev["st"]["sp"] = 0
 
     # ================================================================================================= the table
     controls = P.Controls(

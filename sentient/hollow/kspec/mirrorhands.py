@@ -17,8 +17,9 @@ ROW = dict(
     draw=0.01, idle=0.0, needs_power=True, shed=1,
     makes={"hands": 0.25}, eats={}, stores={}, heat=0.0, mult=(), tray={"hands": 1},
     # sk: whose trade the reel winds (0 weave, 1 carve, 2 knead, 3 stitch, 4 set bone, 5 strings); rec: the reel, 0..1;
-    # scr: the winding is scrambled; rest: the sleeves are drawn back and her hands lie still
-    st={"sk": 0, "rec": 0.05, "scr": 0, "rest": 0},
+    # scr: the winding is scrambled; rest: the sleeves are drawn back and her hands lie still;
+    # sp: a finished spool lies in the cradle (it is there whether or not anybody sits here)
+    st={"sk": 0, "rec": 0.05, "scr": 0, "rest": 0, "sp": 0},
     session={"kind": "session", "cap_h": 3.0, "min_h": 0.5},
     exit=[([["med.strain", ">=", 0.4]], ("shelfward", "berth"), "spent")],
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
