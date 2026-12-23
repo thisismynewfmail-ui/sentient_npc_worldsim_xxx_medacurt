@@ -7,7 +7,7 @@ last three breathe warm air. Newcomers walk it before anything else; so does any
 
 ## Where
 
-Deck 1, one anchor (`hdev_lavage`, block 490, a carpet) at the head of the lane.
+Deck 1, one anchor (`hdev_lavage`, block 568, a carpet) at the head of the lane.
 
 | lane | hall | cells | arches at (metres along) | vapour / warm |
 |---|---|---|---|---|

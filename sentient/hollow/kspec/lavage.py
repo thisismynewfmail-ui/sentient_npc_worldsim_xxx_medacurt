@@ -9,7 +9,7 @@ ROW = dict(
              "the last breathe warm air. Four walk through at a time, just as they are, and come out clean.",
     alien=("Sseithl-Rau", "the cleansing walk"), gen=(2,), tier="B", module="dev_lavage", hooks=(),
     deck=(1,), hall=("lavage_lane", "shelf_s"),
-    block={"id": 490, "label": "Lavage Colonnade", "shape": "carpet", "rgb": (36, 44, 42), "light": 4},
+    block={"id": 568, "label": "Lavage Colonnade", "shape": "carpet", "rgb": (36, 44, 42), "light": 4},
     slots=4, holds=True, capacity=False, pose="lavage", crowned=False, recovery=None, care=False, passage=False,
     free_label="Slip her loop", free_s=2.0, med_drift=False,
     # ---- the economy: a floor on the line shaft, lumen-warmed vapour, arches that want the deck's warmth.  No water

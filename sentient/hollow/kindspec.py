@@ -79,7 +79,7 @@ DOC_MODES = ("struggle", "panic", "plead", "call", "defiant", "endure", "watch",
 # what a recovery kind treats (its recovery row's "treats"): the vital floor's six vitals, then the Cantor's exits' needs
 VITALS = ("blood", "water", "food", "air", "cold", "heat")            # == devices.FLOOR's keys (tested)
 NEEDS = VITALS + ("plasma", "hb", "plt", "strain", "energy", "hoarse", "injury", "bone")
-# the 33 kinds of the factory (selection.md, plan Appendix B, in block order 485-517): a row's exit may name one before
+# the 33 kinds of the factory (selection.md, plan Appendix B, in block order 563-595): a row's exit may name one before
 # its row exists (WP-31 writes the stubs); kspec/__init__.py lists them once they do
 FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
                 "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost",
@@ -89,7 +89,11 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
 # to be touched - this module reads nothing of the game, so test_hollow_kept.py holds the two together
 TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
-FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
+# the anchor blocks' ids (audit 3.2; world/blocks.py), each run in KINDS order: the OLD_KINDS kinds of the first hives from
+# FIRST_ID, the factory's from FACTORY_ID - apart, for the androids' blocks came between and ids never move
+OLD_KINDS = 14
+FIRST_ID = 472                      # berth
+FACTORY_ID = 563                    # carousel
 
 # resources (integration 3.6): the lines, the stocks, the knowledge - every makes / eats / stores / tray key is one
 LINES = ("sap", "pneuma", "water", "charge", "brine", "torque", "rhythm", "flow", "temper", "nerve", "calm", "heat",
@@ -1323,6 +1327,11 @@ def _row(key, raw):
         return _K(**dict({f: v for f, v in raw.items() if f in FIELDS and FIELDS[f][0] is _REQ}, live=False))
 
 
+def block_id(i):
+    """The id of the anchor block of the kind at place i of kspec.KINDS."""
+    return FIRST_ID + i if i < OLD_KINDS else FACTORY_ID + i - OLD_KINDS
+
+
 def _load():
     from .kspec import KINDS as order
     rows = {}
@@ -1334,8 +1343,9 @@ def _load():
         rows[key] = row
     for i, key in enumerate(order):
         bid = rows[key]["block"]["id"]
-        if bid != FIRST_ID + i:
-            _fail(key + ".block.id", "%d, but the kinds take ids in kspec.KINDS order from %d: %d" % (bid, FIRST_ID, FIRST_ID + i))
+        want = block_id(i)
+        if bid != want:
+            _fail(key + ".block.id", "%d, but the kinds take ids in kspec.KINDS order: %d" % (bid, want))
     known = set(rows) | set(FACTORY_KEYS)
     for key, row in rows.items():
         for e in list(row["exit"]) + list(row["v2"].get("exit") or []):
