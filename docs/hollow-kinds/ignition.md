@@ -35,7 +35,7 @@ light, nothing more; the arc's light ramps (no flash).
 
 | | |
 |---|---|
-| block | 495 `hdev_ignition` "Spark Gallery", stool, light 5 |
+| block | 573 `hdev_ignition` "Spark Gallery", stool, light 5 |
 | decks, halls | 1: `flight_works` |
 | tier | A |
 | places | 4, pose `ignition` |
