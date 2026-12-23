@@ -19,7 +19,8 @@ Each arch straddles a pair of the hall's own pillars. Which lane it is comes fro
 ## How it works
 
 One number moves everything: `proc["d"]`, the metres the floor has carried since it last stood empty. Each walker has her
-own zero on it, so she is `d - o` metres along; whoever comes in between two turns of the machine walks from her own moment. Where she stands, which arch breathes on her, how clean she is, when she
+own zero on it, so she is `d - o` metres along;
+whoever comes in between two turns of the machine walks from her own moment. Where she stands, which arch breathes on her, how clean she is, when she
 is out and what the browser draws all follow from that. It is worked out in closed form, so a day in one step and a day
 in seconds are the same walk, in the world or out of it.
 
@@ -33,8 +34,10 @@ in seconds are the same walk, in the world or out of it.
   feels only plain air and says so. She does not count as washed; if her hygiene is under 0.35 she is a candidate again.
 * **Out of the world** she walks it in the same time and no record is opened for it: the machine keeps what she walked
   through (`proc.owe`, by woman) and the background's queue writes it into her record, or her body gets it when she is
-  in the world again. It is kept until one of the two is done.
-* **The end.** Past the last arch she steps aside and is let go: to the Carousel, or to the Shelf Ward ("washed": the note
+  in the world again. It is kept until one of the two is done. Let off between two turns of the floor, she has had what she
+  walked up to that moment.
+* **The end.** Past the last arch she steps aside - to either side of the long lane, to the left of the short one, in a file:
+  the Lull Censer's console is worked on its right - and is let go: to the Carousel, or to the Shelf Ward ("washed": the note
   `washed` on her record with the hive, there once half of the arches' work is done, near and far).
 * **It stops** for anyone unconscious or under consciousness 0.6, for as long as she is down; for a hand on it; for a jam;
   when it is broken. Nobody is dragged: the loop goes slack.
@@ -72,7 +75,7 @@ the shaft, the deck's power, who has walked. Then tamper and looks (vapour hue, 
 
 A Wright or a Keeper restarts it (unseen after 3 game hours, by whichever of the two is there), a Wright frees a jam
 (2 game hours). Their hands go to the
-lever and the lips at the entry and to the ribs of the first arches, never to a walker.
+lip at the entry, to the lever on its right (it stands clear of every way onto the floor) and to the ribs of the first arches, never to a walker.
 
 ## The tile's state
 
@@ -96,7 +99,7 @@ the lane, ten throats with a crown of small teeth, glowing cores in the warm arc
 entry to exit every four seconds, and runs down when the floor stands. Jammed, one scale by the entry stands up on the
 shard wedged under it and trembles. The scales are real plates; their group slides by one pitch, over and over. `laneAt` is
 the server's `stand_at`, checked at every metre by `tests/kinds/lavage.py`; `slotFrame` places live women and stand-ins
-with it. Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
+with it. Her soles are on the scales wherever a foot of hers can still be over them, and on the deck beyond (`height`). Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
 sets the cores and the throats. Near 12 draws (13 jammed) and under 30,000 triangles, far 4 draws. The pillars leave a metre
 between them: nothing of the machine stands nearer the middle than 0.47 m below shoulder height.
 

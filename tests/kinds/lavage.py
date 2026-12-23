@@ -16,6 +16,10 @@ REACH = {
     "whisper": lambda bed, her, t: _beside(bed, her),
 }
 
+# (the runner makes her faint once and lets her come round: from then on the floor may carry her again, and the pass cleans her; for as
+# long as she is down it stands: checks(), "a woman who goes down")
+GOES_ON = {"body.hygiene": "she comes round after a few seconds, the floor runs again and washes her: a good done to her, not a load"}
+
 
 def _beside(bed, her):
     """Somebody walks two metres behind her, and she has seen it."""
@@ -85,6 +89,12 @@ def checks(ctx):
         a.body.consciousness = 0.4
         bed.run(1.0)
     ctx.check(k.along(bed.dev, b.slot) - p0 < 0.6, "a woman who goes down stops it for as long as she is down")
+    bed = ctx.bed(mind=False)
+    a = bed.put("rested")
+    a.pin(consciousness=0.5)
+    bed.run(50)
+    ctx.check(k.along(bed.dev, a.slot) == 0.0 and k.walker(bed.dev, a.slot)["q"] == 0.0, "... down all through her session, she is carried "
+              "nowhere and nothing is breathed on her (%.1f m)" % k.along(bed.dev, a.slot))
     bed = ctx.bed(mind=False)
     a = bed.put("rested")
     bed.free("torque")
