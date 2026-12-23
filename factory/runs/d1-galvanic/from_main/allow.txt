@@ -1,0 +1,7 @@
+sentient/hollow/kspec/galvanic.py
+sentient/hollow/dev_galvanic.py
+sentient/hollow/klines/galvanic.py
+tests/kinds/galvanic.py
+web/js/hollow/kind_galvanic.js
+web/js/hollow/pose_galvanic.js
+docs/hollow-kinds/galvanic.md

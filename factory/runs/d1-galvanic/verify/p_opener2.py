@@ -18,7 +18,7 @@ for name,f in (("as built",real),("control",ctl)):
         bed=c.bed(mind=True); w=bed.fill("rested")
         for x in w:
             if x is not w[5]: x.pin(open=0.0)
-        cur=0;
+        cur=0; me=w[5]; G.opener=lambda ah,me=me: KS.will(ah,'open',G.OPEN_BG)>G.OPEN_AT and ah is me.ah
         for t in range(400):
             w[5].set(anger=1.0,rebellious=1.0,fear=0.0)
             bed.run(1)
@@ -26,6 +26,6 @@ for name,f in (("as built",real),("control",ctl)):
             elif cur: runs.append(cur);cur=0
         if cur: runs.append(cur)
         notes+=((bed.hive.get("notes") or {}).get(w[5].nid) or {}).get("open",0)
-        self_drop+=sum(1 for l in w[5].said if "Whoever you are" in l or "Who did that" in l or "Rest while you can" in l)
+        self_drop+=sum(1 for e in w[5].events if e=="drop")
     runs.sort()
-    print(name,"refusals",len(runs),"median s",runs[len(runs)//2] if runs else None,"mean %.1f"%(sum(runs)/max(1,len(runs))),"notes",notes,"own drop lines she says",self_drop, runs)
+    print(name,"refusals",len(runs),"median s",runs[len(runs)//2] if runs else None,"mean %.1f"%(sum(runs)/max(1,len(runs))),"notes",notes,"drop events to herself",self_drop, runs)
