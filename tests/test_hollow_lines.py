@@ -84,7 +84,7 @@ DEVICE_MODES = device_modes()
 DEVICE_KEYS = ["%s.%s" % (k, m) for k, ms in DEVICE_MODES.items() for m in ms]
 # the factory heard (ambient.py) and the held women's social life (social.py): WP-24's own keys
 AMB_KEYS = ["amb.heart_stop", "amb.dark", "amb.light", "amb.strike", "amb.scream", "amb.bells", "amb.haze", "amb.shift"]
-SOC_KEYS = ["soc.door", "soc.route", "soc.help", "soc.kin", "soc.strike", "soc.count", "plan.form", "plan.go"]
+SOC_KEYS = ["soc.door", "soc.route", "soc.help", "soc.kin", "soc.strike", "soc.count", "plan.form", "plan.go", "plan.push"]
 CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn", "ufo_inside", "first_alien", "hive_arrive",
                  "items_gone",
                  "tether_comply", "tether_plead", "tether_resist", "tether_panic", "tether_fight", "tether_limp_wake",

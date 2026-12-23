@@ -54,6 +54,7 @@ from sentient.hollow import social as SOC                   # noqa: E402
 from sentient.hollow import ambient as AMB                  # noqa: E402
 from sentient.hollow import devices as D                    # noqa: E402
 from sentient.hollow import background as BG                # noqa: E402
+from sentient.hollow import economy as ECO                  # noqa: E402
 from sentient.world import blocks as B                      # noqa: E402
 
 FAILS = []
@@ -1693,7 +1694,10 @@ def sec_together(seed):
         elif how == "device":
             a.d["ahold"] = {"kind": "frame", "dev": "x", "slot": 0}
         elif how == "pen":
-            a.d["taken"]["stage"] = "pen"
+            pen = H.hives["h1"]["pens"][0]                    # (as alien_actions.pen_in and push_in: on its floor, its door shut)
+            a.d["taken"].update({"stage": "pen", "pen": pen["id"]})
+            pen["occ"].append(a.id)
+            a.pos = [pen["cells"][1][0] + 0.5, 64.0, pen["cells"][1][2] + 0.5]
         elif how == "faint":
             a.body.unconscious = True
         else:
@@ -1755,6 +1759,305 @@ def sec_together(seed):
     first = H.s.npcs.brains[n.id].started
     check(first and first[-1].name == with_.name and first[-1].kw.get("target") == a.id, "let out of her device beside the one who "
           "went first: her first steps are after her (%s, %.0f m)" % ([x.name for x in first], math.dist(a.pos, n.pos)))
+
+
+_REAL = {}
+
+
+class PlanBlocks(Blocks):
+    """The blocks of a hive as its generator laid them out (hive2/walk.World over its plan), and what is set since."""
+    def __init__(self, base):
+        super().__init__()
+        self.base = base
+
+    def get(self, x, y, z):
+        v = self.b.get((int(x), int(y), int(z)))
+        return v[0] if v is not None else self.base.get(int(x), int(y), int(z))
+
+    def get_meta(self, x, y, z):
+        v = self.b.get((int(x), int(y), int(z)))
+        return v[1] if v is not None else self.base.get_meta(int(x), int(y), int(z))
+
+
+def factory_hive(seed, hid="h9"):
+    """A small factory as it is generated - its halls, stairs and seal-doors, shut and locked - in the stand-in manager, its
+    plan known to the router (route.py): (H, hive, plan)."""
+    from sentient.hollow import hive_gen2 as G2
+    from sentient.hollow import route as RT
+    from sentient.hollow.hive2 import walk
+    if "plan" not in _REAL:
+        h = G2.build(1234, "labor", "small")
+        plan = _REAL["plan"] = G2._assemble(h, h.reach, True, time.time())
+        _REAL["base"] = walk.World(plan["grid"], plan["columns"], 20, overlay=G2.overlay(plan))
+    plan = _REAL["plan"]
+    H = fresh_cm_world(seed)
+    H.s.world = PlanBlocks(_REAL["base"])
+    g = plan["gate"]
+    hive = H.hives[hid] = {
+        "id": hid, "gen": 2, "name": "the Lattice Works", "x": 30, "z": 30, "y": 0, "rot": 0, "dead": False, "power": 1.0,
+        "captives": [], "pens": [], "devices": {}, "doors": {},
+        "a": {"gate_in": list(g["inside"]), "gate_out": list(g["outside"]), "gate_doors": [list(c) for c in g["doors"]],
+              "doors": [{"id": d["id"], "deck": d["deck"], "cells": [list(c) for c in d["cells"]], "f": d["f"],
+                         "sap": bool(d["sap"]), "role": d["role"]} for d in plan["doors"]]}}
+    ECO.init_eco(hive, plan, now=H.now())
+    H.plans = {hid: plan}
+    H.inside = lambda hv, pos, pad=0.0: bool(RT.inside(H, hv, pos, pad)) if hv.get("gen") == 2 else True
+    return H, hive, plan
+
+
+def sec_doors(seed):
+    """Their doors as they stand (routed: "read a door's lock in HollowEscape"): one that is unlocked, open or broken lets
+    anybody through; one held by the sap goes slack when the sap runs low and gives to her weight (integration.md: "the
+    settle (sap), Sentinels/escapes (forced)"); any other holds.  What she knows of a door is by the door itself."""
+    print("-- M6: their doors - shut, open, broken, and slack for want of sap")
+    from sentient.hollow import route as RT
+    # the gate, two leaves of it: one unlocked, open or gone is a way out; both shut hold her
+    out = {}
+    door = B.bid("hollow_door")
+    for how, state in (("shut", None), ("unlocked", 0), ("open", 4), ("gone", "gone")):
+        H = fresh_cm_world(seed)
+        hive = H.hives["h1"]
+        w = gate_blocks(H, wide=2)
+        for y in (64, 65):
+            if state == "gone":
+                w.set(501, y, 469, 0)
+            elif state is not None:
+                w.set(501, y, 469, door, state)
+            w.set(503, y, 471, door, B.DOOR_LOCKED)            # (a pen's door beside the way out, shut: no way of hers)
+        hive["pens"][0]["door"] = [503, 64, 471]
+        n = loose_in(H, "da", 21, (500.5, 64.0, 478.5))
+        CM._cm(n)["hope"] = 0.6
+        ctx = Doing(H)
+        act = CM.HollowEscape(mode="away")
+        drive(H, n, act, ctx, 40.0)
+        knows = [r for r in SOC.ensure(hive)["rum"].values() if r["k"] == "door"]
+        out[how] = (n.pos[2] < 469.0, len(ctx.pounds) > 0, bool(n.d.get("hollow_gate")), [r["at"] for r in knows])
+        if how == "open":
+            for leaf in (500, 501):
+                for y in (64, 65):
+                    w.set(leaf, y, 469, door, B.DOOR_LOCKED)
+            H.s.clock.t += 30.0
+            SOC._step(H, hive, 5.0, H.now(), "full")
+            shut_again = [r["true"] for r in knows]
+            for y in (64, 65):
+                w.set(501, y, 469, door, 0)
+            SOC._step(H, hive, 5.0, H.now(), "full")
+            unlocked = [r["true"] for r in knows]
+    check(out["shut"] == (False, True, True, []) and all(out[k] == (True, False, False, [[500, 64, 469]])
+                                                         for k in ("unlocked", "open", "gone")),
+          "the gate shut holds her; one leaf of it unlocked, standing open or gone and she is out, not a blow struck - and she "
+          "knows the door by where it stands (%s)" % out)
+    check(shut_again == [False] and unlocked == [True], "... and what she knows is true as long as it lets anybody through: false "
+          "once it is shut again, true when a leaf is unlocked (%s, %s)" % (shut_again, unlocked))
+    # a real factory, three decks down, its sap run out: she forces each door the sap held on her way up, on foot, and the
+    # gate - which it never held - keeps her in
+    H, hive, plan = factory_hive(seed)
+    w = H.s.world
+    sap = {d["id"]: d for d in plan["doors"] if d.get("sap")}
+    st = min((tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 3))
+
+    def climb(nid, state, level):
+        n = loose_in(H, nid, CMT.stable("climb/" + nid), (st[0] + 0.5, float(st[1]), st[2] + 0.5))
+        n.d["taken"]["hive"] = hive["id"]
+        n.stats["strength"] = 0.5
+        CM._cm(n)["hope"] = 0.6
+        hive["doors"] = {i: {"slack": True} for i in sap} if state else {}
+        hive["eco"]["line"]["sap"] = level
+        w.b.clear()
+        RT.doors_changed(H, hive)
+        ctx = Doing(H)
+        q, hop = [None], [0.0, 0.0]
+
+        def each(t):
+            if q[0] is not None:
+                hop[0] = max(hop[0], math.dist((q[0][0], q[0][2]), (n.pos[0], n.pos[2])))
+                hop[1] = max(hop[1], abs(q[0][1] - n.pos[1]))
+            q[0] = list(n.pos)
+        r = drive(H, n, CM.HollowEscape(mode="away"), ctx, 240.0, each=each)
+        H.s.npcs.active.pop(nid, None)
+        gave = sorted(i for i, v in hive["doors"].items() if isinstance(v, dict) and v.get("forced"))
+        return n, ctx, r, hop, gave
+    n, ctx, r, hop, gave = climb("ua", True, 0.1)
+    leaves = {i: [w.get_meta(*c) for c in sap[i]["cells"]] for i in gave}
+    one = all(sum(1 for m in v if m & 4 and not m & B.DOOR_LOCKED) == 1 for v in leaves.values())
+    at_gate = math.dist((n.pos[0], n.pos[2]), (plan["gate"]["inside"][0], plan["gate"]["inside"][2])) < 3.0
+    check(r[1] == "done" and at_gate and RT.deck_of(hive, n.pos) == 0 and len(gave) >= 2 and one and not ctx.tele
+          and hop[0] < 0.6 and hop[1] <= 0.75 and n.d.get("hollow_gate"), "a factory's sap run out: from a stand on deck 3 she climbs "
+          "to the gate in %.0f s, on foot (never more than %.2f m in 0.1 s), forcing the doors the sap held (%s - the leaf she is "
+          "at, and no other) - and the gate, which it never held, does not give" % (r[2], hop[0], ", ".join(gave)))
+    s_ = H.s.npcs.index[n.id]["soc"]
+    knew = {tuple(SOC.ensure(hive)["rum"][i]["at"]) for i in s_["know"]}
+    words = {v for pr in CL.LINES.get("plan.push", ()) for v in pr}
+    forced_said = [x[2] for x in H.s.npcs.said if x[1] == n.id and x[2] in words]
+    check(knew == {tuple(sap[i]["cells"][0]) for i in gave} and forced_said, "she knows them for doors that give - to pass on, if "
+          "they catch her again -, and she has said it aloud (%s; %s)" % (sorted(knew), forced_said[:1]))
+    n, ctx, r, hop, gave = climb("ub", False, 0.1)
+    n2, ctx2, r2, hop2, gave2 = climb("uc", False, 0.6)
+    n3, ctx3, r3, hop3, gave3 = climb("ud", True, 0.1)
+    check(len(gave) >= 2 and RT.deck_of(hive, n.pos) == 0 and not gave2 and RT.deck_of(hive, n2.pos) >= 1 and ctx2.pounds
+          and n2.d.get("hollow_gate"), "the line itself low, no word of the settle's yet: the same (%s); with sap in the lines they "
+          "hold - she beats on the first and it stays shut (deck %d)" % (", ".join(gave), RT.deck_of(hive, n2.pos)))
+    # how long it takes: her strength, what she has left - and whoever is at it with her
+    d = sap["door:1"]
+    row = sorted(tuple(c) for c in d["cells"])
+    took = {}
+    for who, strength, energy, k in (("rested", 0.5, 1.0, 1), ("strong", 1.0, 1.0, 1), ("spent", 0.5, 0.1, 1), ("three", 0.5, 1.0, 3)):
+        w.b.clear()
+        hive["doors"] = {i: {"slack": True} for i in sap}
+        RT.doors_changed(H, hive)
+        ctx = Doing(H)
+        acts = []
+        for i in range(k):
+            n = loose_in(H, "p%s%d" % (who, i), 40 + i, (row[i][0] - 0.5, float(row[i][1]), row[i][2] + 0.5))
+            n.d["taken"]["hive"] = hive["id"]
+            n.stats["strength"], n.body.energy = strength, energy
+            act = CM.HollowEscape(mode="away")
+            act.phase, act.gate, act.t, act.said, act.ct, act.up, act.door = "door", True, 0.0, True, 0.0, False, row[i]
+            acts.append((n, act))
+        t = 0.0
+        while not CM.way_open(w, row) and t < 30.0:
+            t += 0.05
+            H.s.clock.t += 0.05
+            for n, act in acts:
+                if act.door is not None and act._work(n, ctx, act.door, 0.05):
+                    break
+        took[who] = round(t, 1)
+        for n, act in acts:
+            H.s.npcs.active.pop(n.id, None)
+    check(abs(took["rested"] - 3.0) < 0.3 and took["strong"] < 0.8 * took["rested"] and took["spent"] > 1.8 * took["rested"]
+          and abs(took["three"] - 1.0) < 0.3, "a slack door gives by her strength and what she has left in her, and sooner to three "
+          "than to one (%s s)" % took)
+    # the sap fails, and that is the window two of them waited for: the way they planned, together, through the door that gives
+    w.b.clear()
+    hive["doors"] = {}
+    hive["eco"]["line"]["sap"] = 0.6
+    RT.doors_changed(H, hive)
+    at = list(sap["door:1"]["cells"][0])
+    near = min((tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 1
+                and RT.seg_at(H, hive, d["stand"]) is not None and math.dist(d["stand"], at) > 4.0), key=lambda c: math.dist(c, at))
+    a, b = (loose_in(H, i, sd, (near[0] + 0.5 + dx, float(near[1]), near[2] + 0.5)) for i, sd, dx in (("va", 71, 0.0), ("vb", 72, 0.3)))
+    for n in (a, b):
+        n.d["taken"]["hive"] = hive["id"]
+        H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+        hive["captives"].append(n.id)
+        CM._cm(n)["hope"] = 0.6
+        SOC.soc_of(H, n.id)["seed"] = 1.0
+    rid = SOC.learn(H, hive, a.id, "door", at=at, deck=1, s=0.9)
+    SOC._know(SOC.soc_of(H, b.id), rid, 0.8, H.now())
+    pid = "h9.p1"
+    SOC.ensure(hive)["plans"][pid] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": None, "t": H.now(), "deck": 1,
+                                      "open": None, "lead": None, "loose": []}
+    SOC._step(H, hive, 5.0, H.now(), "full")
+    before = SOC.ensure(hive)["plans"][pid].get("open"), SOC.ensure(hive)["rum"][rid]["true"]
+    hive["eco"]["line"]["sap"] = 0.1
+    SOC._step(H, hive, 5.0, H.now(), "full")
+    p = SOC.ensure(hive)["plans"][pid]
+    after = p.get("trig"), SOC.ensure(hive)["rum"][rid]["true"]
+    ctx = Doing(H)
+    first = next(o for o in offers(H, a) if o[2].get("plan") == pid)
+    lead = first[1](**first[2])
+    ctx.brains[a.id].current = lead
+    went = lead.start(a, ctx)
+    second = next(o for o in offers(H, b) if o[2].get("plan") == pid)
+    res = drive_all(H, ctx, [(a, lead), (b, second[1](**second[2]))], 90.0)
+    up = [RT.deck_of(hive, n.pos) for n in (a, b)]
+    gave = [i for i, v in hive["doors"].items() if v.get("forced")]
+    s_ = SOC.soc_of(H, a.id)["know"].get(rid)
+    check(before == (None, False) and after == ("sap", True) and first[1] is CM.HollowEscape and went and second[1] is CM.HollowStayWith
+          and gave == ["door:1"] and up == [0, 0] and not ctx.tele and p.get("lead") == a.id and s_ == 0.9, "the sap in the lines, a plan "
+          "for that door waits, and what they know of it is not so; the sap runs out - the window: one goes first, the other with her, "
+          "the door gives and both are up at the gate on foot (%s -> %s; %s; decks %s)" % (before, after, res, up))
+    # no room at it: nobody beats the air behind those who are
+    H = fresh_cm_world(seed)
+    gate_blocks(H, wide=1)
+    a = loose_in(H, "qa", 51, (500.5, 64.0, 470.5))
+    b = loose_in(H, "qb", 52, (500.5, 64.0, 476.5))
+    a.stats["courage"] = b.stats["courage"] = 0.9
+    ctx = Doing(H)
+    res = drive_all(H, ctx, [(a, CM.HollowEscape(mode="away")), (b, CM.HollowEscape(mode="away"))], 40.0)
+    blows = {i for i, _ in ctx.pounds}
+    far = math.dist((b.pos[0], b.pos[2]), (500.5, 469.5))
+    check(res == {a.id: "done", b.id: "done"} and a.id in blows and (b.id not in blows or far <= 1.6) and b.d.get("hollow_gate"),
+          "one leaf and somebody at it: the one behind her strikes no blow at the air, and sees that it holds (%s, %.1f m off)"
+          % (sorted(blows), far))
+
+
+def sec_open_pen(seed):
+    """A pen whose door has fallen, or stands open, is no pen (routed): she takes the way out, and clear of it she is loose -
+    on record too, for them to look for and to be free when she is far enough."""
+    print("-- M6: a pen that shuts nobody in")
+    door = B.bid("hollow_door")
+    got = {}
+    for how in ("shut", "gone", "unlocked", "open", "kept", "walled"):
+        H = fresh_cm_world(seed)
+        hive = H.hives["h1"]
+        w = gate_blocks(H)
+        pen = hive["pens"][0]
+        pen.update({"cells": [[519 + i, 64, 519 + j] for i in range(3) for j in range(3)], "door": [520, 64, 518],
+                    "outside": [520, 64, 517], "inside": [520, 64, 519]})
+        for x in range(518, 523):
+            for z in range(518, 523):
+                if x in (518, 522) or z in (518, 522):
+                    for y in range(64, 68):
+                        w.set(x, y, z, B.bid("stone"))
+        for y in (64, 65):
+            m = {"shut": B.DOOR_LOCKED, "unlocked": 0, "open": 4, "kept": 4}.get(how)
+            if m is None:
+                w.set(520, y, 518, 0 if how == "gone" else B.bid("stone"))
+            else:
+                w.set(520, y, 518, door, m | (16 if y == 65 else 0))
+        a, b = (loose_in(H, i, sd, p, stage="pen") for i, sd, p in (("oa", 61, (520.5, 64.0, 520.5)), ("ob", 62, (521.5, 64.0, 521.5))))
+        for n in (a, b):
+            n.d["taken"]["pen"] = pen["id"]
+            H.s.npcs.index[n.id]["taken"] = {"hive": "h1", "stage": "pen", "pen": pen["id"]}
+            H.s.npcs.index[n.id]["pinned"] = True
+            pen["occ"].append(n.id)
+            CM._cm(n)["hope"] = 0.6
+        if how == "kept":
+            k = CMT.person(H, "a7", random.Random(5))
+            k.d["species"] = "hollow"
+            k.d["hollow"] = {"caste": "keeper"}
+            k.pos = [520.5, 64.0, 516.5]
+        off = {o[1].__name__ for o in offers(H, a)}
+        text = CM.persona_clause(a, H.s.npcs)
+        got[how] = ("HollowEscape" in off, "HollowPace" in off, "does not hold you" in text)
+        if how != "gone":
+            continue
+        # out through it on her own feet
+        rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+        SOC.ensure(hive)["plans"]["h1.p5"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": None, "t": H.now(), "deck": 1,
+                                              "open": None, "lead": None, "loose": []}
+        ctx = Doing(H)
+        act = CM.HollowEscape(mode="away")
+        ctx.brains[a.id].current = act
+        ok = act.start(a, ctx)
+        track = []
+        for i in range(200):
+            H.s.clock.t += 0.1
+            if act.step(a, ctx, 0.1) != "run":
+                break
+            offers(H, a)
+            dd = math.dist((a.pos[0], a.pos[2]), (520.5, 518.5))
+            track.append((round(dd, 1), H.pen_at(hive, a.pos) is not None, a.d["taken"]["stage"]))
+            if a.d["taken"]["stage"] == "loose":
+                break
+        sm = H.s.npcs.index[a.id]
+        mem = [m for m in a.mind.memories if "pen" in (m.get("tags") or ())]
+        check(ok and not ctx.tele and any(t[1] for t in track) and track[-1][2] == "loose" and track[-1][0] >= 1.5
+              and all(t[2] == "pen" for t in track[:-1]) and sm["taken"] == {"hive": "h1", "stage": "loose"} and not sm.get("pinned")
+              and a.id not in pen["occ"] and b.id in pen["occ"] and len(mem) == 1, "its door fallen: she runs out of it, and a step "
+              "clear of the doorway she is loose on record - off the pen's list, the other still on it (%s ... %s; %s)"
+              % (track[:1], track[-1:], sm["taken"]))
+        p = SOC.ensure(hive)["plans"]["h1.p5"]
+        check(p.get("open") and p.get("trig") == "release" and a.id in p["loose"], "... and that is her plan's window (%s)" % p.get("trig"))
+        offers(H, a)
+        check(len([m for m in a.mind.memories if "pen" in (m.get("tags") or ())]) == 1 and a.d["taken"]["stage"] == "loose",
+              "... once")
+        TEXTS.extend(harvest_texts(H))
+    check(got == {"shut": (False, True, False), "gone": (True, False, True), "unlocked": (True, False, True), "open": (True, False, True),
+                  "kept": (False, True, False), "walled": (False, True, False)}, "shut in it she paces; its door fallen, unlocked or "
+          "open she goes for the way out - not with one of theirs in the doorway, nor where the opening is walled up (runs, paces, "
+          "told so: %s)" % got)
 
 
 def _pen_case(seed, watched, hours=2.0):
@@ -2164,6 +2467,8 @@ def main():
     sec_social(seed)
     sec_plan_life(seed)
     sec_together(seed)
+    sec_doors(seed)
+    sec_open_pen(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)

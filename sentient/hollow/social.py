@@ -42,9 +42,10 @@ random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers to
 watched or not.  A v1 hive has no v2 beat: the minds in the world step it every V1_STEP clock seconds (maybe_step), and
 with nobody in the world it rests.
 
-Rumours are born of what women see: someone from outside (help), a kin among the held (kin), a door standing open on the
-way to the gate (door: true while it stays open, or while sap is low in a factory), the watchers' rounds counted from a
-device (count: true for a game day), the player's fixed words "help is coming" and "your people are looking for you"
+Rumours are born of what women see: someone from outside (help), a kin among the held (kin), a door that stood open to
+her or gave to her weight (door, by the door itself: true while it lets anybody through, or while sap is low in a
+factory), the watchers' rounds counted from a device (count: true for a game day), the player's fixed words "help is
+coming" and "your people are looking for you"
 (help), a tap on the Ganglion's plate passing on along the trunk (strike), and the factory kinds' own sources (route,
 strike) through learn().  A plan forms between two women with a tie of PLAN_TIE or more who both know the same door or
 route rumour at PLAN_KNOW (kin held here join it, up to PLAN_M); ready grows PLAN_RATE a game hour x the members'
@@ -67,6 +68,7 @@ ends when they are all out.
     plan_for(H, hive, nid, now)       (goal cell, the one to follow or None, pid) when her plan's window is open for her
     started(H, hive, pid, nid, now)   she is on her way (the first of them leads)
     shut(H, hive, nid, now, pid, at)  ... and the way was shut to her (a door that held; turned back from it again)
+    proved(H, hive, pid, nid, now)    ... or nothing was shut at the place it goes to; sap_out(hive): the doors go slack
     bg(H, hive, dtc, now), maybe_step(H, hive, now), stats(hive)
 """
 import math
@@ -109,6 +111,7 @@ LEAD_R = 24.0                   # the others follow the one who went first while
 LEAD_DY = 5.0                   # up or down); farther, each goes the way they planned by herself
 SEEN_R = 8.0                    # those of a plan this near the one who found its way shut have seen it too
 PLAN_BOOST = 0.6                # the plan's escape over her own run for the gate (captive_mind)
+SLACK = 0.25                    # a factory's sap under this: the seal-doors it holds go slack (a rumour true, a window open)
 CONTAGION = 0.4                 # a neighbour's stand: + this x tie on the same mode's score ...
 CONTAGION_S = 60.0              # ... for this long (clock s)
 NEIGHBOURS = 9                  # women a whisper reaches at once
@@ -324,28 +327,45 @@ def _alive_rumour(r, now):
     return u is None or _f(u, 0.0) >= now
 
 
-def _truth(H, hive, r, now):
-    """Is a rumour still true?  A door: while it stands open (or while the factory's sap runs low); a count: for its
-    game day; the rest as heard."""
-    if r.get("k") != "door":
-        return True
+def sap_out(hive):
+    """Does the factory's sap run so low that its seal-doors go slack (SLACK)?  Never in a hive of the first kind."""
     try:
         from . import economy as ECO
-        if ECO.is_v2(hive) and ECO.level(hive, "sap") < 0.25:
-            return True                                    # (the doors go slack while the sap is low)
+        return bool(ECO.is_v2(hive) and ECO.level(hive, "sap") < SLACK)
     except Exception:
-        pass
+        return False
+
+
+def _truth(H, hive, r, now):
+    """Is a rumour still true?  A door: while one of its leaves lets anybody through - unlocked, standing open, gone - or
+    while the factory's sap runs low; a count: for its game day; the rest as heard."""
+    if r.get("k") != "door" or sap_out(hive):
+        return True
     c = r.get("at")
     if c is None:
         return bool(r.get("true"))
     try:
-        from . import hooks as HK
+        from . import captive_mind as CM
         w = H.s.world
         if w.get(c[0], c[1], c[2]) is None:
             return bool(r.get("true"))                     # (its chunk is not loaded: as last known)
-        return not (HK.hive_door(w, c[0], c[1], c[2]) or HK.hive_door(w, c[0], c[1] + 1, c[2]))
+        return CM.way_open(w, CM.door_leaves(hive, w, c[0], c[1], c[2]))
     except Exception:
         return bool(r.get("true"))
+
+
+def proved(H, hive, pid, nid, now):
+    """She has been to the place a plan goes and nothing shut her out there: what the plan goes by is as good as seen.
+    False: no such plan."""
+    sh = ensure(hive)
+    p = sh["plans"].get(pid) or {}
+    r = sh["rum"].get(p.get("rid"))
+    me = soc_of(H, nid)
+    if r is None or me is None:
+        return False
+    r["true"] = True
+    _know(me, p["rid"], 0.9, now)
+    return True
 
 
 # ====================================================================== her context and her social second
@@ -653,8 +673,9 @@ def on_enter(H, n, hive, dev):
 
 
 def on_release(H, hive, nid, why, now):
-    """She is out of her device (freed, set down by the floor, let go when the power failed): a plan of hers that is
-    ready finds its window in her - and one that ripens within PLAN_OPEN_S of it still does (her soc record's "out_t")."""
+    """She is out of her device (freed, set down by the floor, let go when the power failed) or out of a pen that stood
+    open: a plan of hers that is ready finds its window in her - and one that ripens within PLAN_OPEN_S of it still does
+    (her soc record's "out_t")."""
     if hive is None or why in ("death", "transfer", "capture", "intake"):
         return                                             # (the Sorting Maw's intake hands her on: nobody is let out)
     s = soc_of(H, nid)
@@ -1029,10 +1050,10 @@ def _window(H, hive, p, r, states, now=None):
     goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a member loose, a member let out
     (loose within PLAN_OPEN_S of her release: economy_minds.md 7.6's "a member released" - by day a member long loose is
     not a window)."""
+    if r.get("k") == "door" and sap_out(hive):
+        return "sap"
     try:
         from . import economy as ECO
-        if r.get("k") == "door" and ECO.is_v2(hive) and ECO.level(hive, "sap") < 0.25:
-            return "sap"
         band = ECO.band(hive, {"deck": p.get("deck") or 1})
         if band in ("release", "failed"):
             return "power"

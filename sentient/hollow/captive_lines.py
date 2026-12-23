@@ -9,7 +9,8 @@ Sorting Maw (maw_search, maw_band, maw_through), every device and mode as "<kind
 "cage.rain"), the people about her (alien_near, kin_seen, rescuer_plea, transfer, freed_*, home_longing ...), her
 talk with the player (greet, reply_*), the factory as she hears it (ambient.py: amb.heart_stop, amb.dark, amb.light,
 amb.strike, amb.scream, amb.bells, amb.haze, amb.shift), and her social life (social.py: a rumour whispered on -
-soc.door, soc.route, soc.help, soc.kin, soc.strike, soc.count - and a plan agreed and begun: plan.form, plan.go).
+soc.door, soc.route, soc.help, soc.kin, soc.strike, soc.count - and a plan agreed and begun: plan.form, plan.go -, a
+seal-door gone slack and her weight against it: plan.push).
 THOUGHTS[key] are her inner thoughts (what the R key shows) for every "<kind>.<mode>", the tether and Maw keys, the
 ambient and social keys (and plan.wait), the player's fixed phrases and taps heard (phrase.<key>, tap.<key>:
 panel_text.PHRASES and TAPS), and "taken", "hive", "hope", "despair": think().
@@ -1032,6 +1033,7 @@ THOUGHTS = {
     "plan.form": ["When it comes, we go together.", "Not alone. Never alone again.", "Two of us. Then more."],
     "plan.wait": ["Wait for the window.", "Not yet. Soon.", "Be ready when it comes."],
     "plan.go": ["Now. Run.", "Don't look back.", "Like we said. Like we said."],
+    "plan.push": ["It gave. One of their doors gave way.", "Their doors can fail too. Remember that.", "My hands did that. Mine."],
     "phrase.help": ["Help is coming. Is it? Please let it be.", "Someone said help is coming.", "Hold on to those words."],
     "phrase.hold": ["Not much longer. Hold on.", "Someone told me to hold on. So I will.", "Hold on. Just hold on."],
     "phrase.name": ["My name. I'm still me.", "They can't take my name.", "Say it to yourself. Your own name."],
@@ -1124,6 +1126,11 @@ LINES.update({
                 ("The door - like we said! Come on!", "The door - like we said! Come ON!"),
                 ("Stay close. Don't look back.", "Stay close and don't you look back."),
                 ("It's now or never. With me!", "It's now or never - with me, gods help us!")],
+    # a seal-door with no sap left in its rams, and her hands on it (HollowEscape)
+    "plan.push": [("It moves - it's gone soft! Push! Push!", "It moves - it's gone bloody soft! Push! PUSH!"),
+                  ("There's no strength left in it. Lean on it. Lean!", "There's no damned strength left in it. Lean on it. LEAN!"),
+                  ("It's giving. I can feel it giving.", "It's giving - gods, I can feel it giving."),
+                  ("It's slack - put your shoulder to it!", "It's gone slack - put your bloody shoulder to it!")],
 })
 
 FALLBACK = [("...", None)]
