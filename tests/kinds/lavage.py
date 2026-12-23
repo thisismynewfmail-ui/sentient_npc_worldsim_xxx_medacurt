@@ -151,7 +151,8 @@ def checks(ctx):
     bed.D.release_record(nid, "bound")
     d = [bed.io[x] - io[x] for x in ("loads", "writes")]
     owed = (bed.dev["proc"].get("owe") or {}).get(nid)
-    ctx.check(d == [1, 1] and owed and abs(owed - 1.0) < 1e-6 and not _exit(bed, o),
+    ctx.check(d == [1, 1] and owed and abs(owed - 1.0) < 1e-6
+              and "washed" not in ((bed.hive.get("notes") or {}).get(nid) or {}),
               "let off out of the world: her release's own read and write and no more (%s), the pass owed her (%s)" % (d, owed))
     bed.far(4 * ctx.DAY, steps=4)
     BG.io_step(bed.H, bed.hive, bed.now)
