@@ -19,7 +19,9 @@ The seed changes with the date (plan 5.6) and is printed first; every failure is
          (again: --kind lung --only F-Z --seed 8812)
 
 What a kind's gate (--kind) asks:
-  F-L  the ladder, from the row: each of its `stops` below its `exit` for the same quantity, both below the floor's soft mark;
+  F-L  the ladder, from the row: each of its `stops` below its `exit` for the same quantity, both below the floor's soft mark
+       (an exit with several conditions at once is how a session went, no mark; and a `med` quantity, which is no vital, may
+       have its stop past the exit where the stop stands at the row's own `cap`: the String's 0.6 and 0.7);
        its `med` rates capped, a session's end before either; its temperature band inside the floor's clear marks
   F-Z  thirteen bodies (from whole to nearly dead) two game days in it, at 40x and at 200x: in the world, and out of it at the
        far beat, the remote one and a game day a step, then back into it.  Nobody dies.  No vital past its hard mark
@@ -215,6 +217,7 @@ def give(n, pr):
         b.blood = b.blood_max * (1.0 - pr["loss"])
     if "sed" in pr:
         b.effects.append(["sedation", pr["sed"], 900.0])
+        b.sedation = pr["sed"]                      # (as her body reckons it from the next tick on)
     if "wound" in pr:
         p = b.parts["l_forearm"]
         p["bleed"], p["hp"] = pr["wound"], p["max"] * 0.8
@@ -261,6 +264,24 @@ def clauses(rule):
     return out
 
 
+def ways(rule):
+    """The rule's alternatives, each a plain list of clauses that must hold together ("any" multiplied out)."""
+    if rule is None:
+        return []
+    if isinstance(rule, dict):
+        return [w for r in rule["any"] for w in ways(r)]
+    out = [[]]
+    for c in rule:
+        out = [w + more for w in out for more in (ways(c) if isinstance(c, dict) else [[c]])]
+    return out
+
+
+def reads(body, path):
+    """A body.* path of a row as the rules read it (the head's pain, her blood loss, her sedation ...)."""
+    v = KS._getter(path)({"body": body})
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
 def holds(rule, n, now):
     """Does a rule on her med record and her body hold now?"""
     return KS.compile_rule(rule)(KS.context(med=n.d.get("med") or {}, body=n.body, ah=n.d.get("ahold"), now=now))
@@ -299,6 +320,23 @@ class AsLive:
 
 
 # ====================================================================== F-L: the ladder, from the registry
+def _in_and_out(ent, ex):
+    """Would one way in let a woman through who is past one way out already?  (path, op, the entry's mark, the exit's) or
+    None: a clause of the entry stands against each such exit, and keeps her out if it leaves no room for one of its marks."""
+    got = None
+    for p, op, v in ex:
+        if op not in ("<", "<=", ">", ">="):
+            continue
+        for q, o2, v2 in ent:
+            if q != p or o2 not in ("<", "<=", ">", ">=") or o2[0] == op[0]:
+                continue
+            if (v2 > v) if op[0] == ">" else (v2 < v):
+                got = got or (p, o2, v2, v)
+            else:
+                return None                             # (this mark of the exit's is out of her reach as she comes in)
+    return got
+
+
 def ladder(kind):
     """F-L for one kind: the faults of its row's ladder in each generator it is built in (integration F-3)."""
     out = []
@@ -316,15 +354,18 @@ def ladder(kind):
             out.append("%s: it keeps a woman awake (body.conscious_floor %s): never (integration F-4)" % (where, body["conscious_floor"]))
         if k is not None and bool(k.recovery) != bool(rec):
             out.append("%s: the Kind's recovery is %s, its row's %s" % (where, k.recovery, bool(rec)))
-        stops, exits = collections.defaultdict(list), collections.defaultdict(list)
+        stops, exits, limits = (collections.defaultdict(list) for _ in range(3))
         for r in f("stops") or ():
             for p, op, v in clauses(r):
                 if op in ("<", "<=", ">", ">="):
                     stops[(p, op[0])].append(float(v))
         for r, to, why in f("exit") or ():
-            for p, op, v in clauses(r):
-                if op in ("<", "<=", ">", ">=") and why not in ("rested", "needed"):
-                    exits[(p, op[0])].append(float(v))
+            for w in ways(r):
+                for p, op, v in w:
+                    if op in ("<", "<=", ">", ">=") and why not in ("rested", "needed"):
+                        exits[(p, op[0])].append(float(v))
+                        if len(w) == 1:                 # (a limit: with other conditions beside it, it is how a session went)
+                            limits[(p, op[0])].append(float(v))
         for name, marks in (("stop", stops), ("exit", exits)):
             for (p, way), vs in marks.items():
                 for v in vs:
@@ -333,9 +374,13 @@ def ladder(kind):
                         out.append("%s: its %s at %s %s %g is not under the floor's soft mark for %s (%g)"
                                    % (where, name, p, way, v, vn[0], D.FLOOR[vn[0]][1]))
         for (p, way), vs in stops.items():
-            es = exits.get((p, way))
+            es = limits.get((p, way))
             if not es or p == "body.energy":            # (energy is no vital: a spent worker stalls after her shift's mark, 8.1)
                 continue
+            cap = ((f("med") or {}).get(p[4:]) or {}).get("cap") if p.startswith("med.") else None
+            if way == ">" and cap is not None and min(vs) == cap:
+                continue                                # (no vital, and her row holds it there: a last line past the exit, as
+                                                        #  8.1 gives the String - moved on at 0.6, shunted out at 0.7)
             s, e = (min(vs), min(es)) if way == ">" else (max(vs), max(es))
             sooner = s < e if way == ">" else s > e
             if not (sooner or (s == e and vital_of(p, s) is None)):
@@ -366,13 +411,14 @@ def ladder(kind):
                     out.append("%s: it exits at %s >= %g, but holds it at %g: she never leaves" % (where, p, v, cap))
         if not rec and not se and not exits and not body.get("stasis") and KS.SPECS[kind]["live"] and f("med"):
             out.append("%s: it does something to her and has neither a session nor an exit" % where)
-        ent = KS.entry_rule(kind, gen)
-        for (p, way), vs in exits.items():
-            for c in clauses(ent):
-                if c[0] == p and c[1] in ("<", "<=", ">", ">=") and c[1][0] != way:
-                    e = min(vs) if way == ">" else max(vs)
-                    if (c[2] > e) if way == ">" else (c[2] < e):
-                        out.append("%s: it takes a woman in at %s %s %g who would leave it at %g" % (where, p, c[1], c[2], e))
+        for r, to, why in f("exit") or ():
+            if why in ("rested", "needed"):
+                continue
+            for w in ways(r):
+                for ent in ways(KS.entry_rule(kind, gen)):
+                    t = _in_and_out(ent, w)
+                    if t:
+                        out.append("%s: it takes a woman in at %s %s %g who would leave it at %g" % ((where,) + t))
     return out
 
 
@@ -422,7 +468,8 @@ class Subject:
     def start(self):
         b = self.n.body
         self.had = {"need": D.vital_needs(b), "med": copy.deepcopy(self.n.d.get("med") or {}),
-                    "stops": set(), "organs": dict(b.organs), "thirst": b.thirst, "hunger": b.hunger}
+                    "stops": set(), "organs": dict(b.organs),
+                    "body": {p: reads(b, p) for g in gens(self.kind) for p in row_caps(self.kind, g) if p.startswith("body.")}}
 
     @property
     def tag(self):
@@ -444,7 +491,10 @@ def row_caps(kind, gen):
     """What the kind may raise, and to where: its row's caps in a factory hive (there the framework holds it to them); in a
     first hive the row's cap is its Cantor's exit mark alone, and the bench wears on her until she is moved."""
     rows = {p: r for p, r in (KS.field(kind, "med", gen) or {}).items() if r.get("cap") is not None and r["in"] >= 0}
-    return {p: r["cap"] if gen == 2 or p.startswith("body.") else 1.0 for p, r in rows.items()}
+    caps = {p: r["cap"] if gen == 2 or p.startswith("body.") else 1.0 for p, r in rows.items()}
+    if "body.temp" in caps:                             # (her core inside the kind's own band is the framework's holding)
+        caps["body.temp"] = max(caps["body.temp"], D.temp_band(kind, gen)[1])
+    return caps
 
 
 FOREIGN = ("med.plasma", "med.hb", "med.plt", "med.strain", "med.hoarse", "body.blood_loss", "body.spo2", "body.temp", "body.dehyd",
@@ -646,7 +696,7 @@ def _came_out(H, hive, kind, w, at, recov, found, where, stats, now):
     stats["out: %s" % td["why"]] += 1
     if w.prof == "normal" and td["why"] == "floor":
         found.add((w.prof, "floor"), "F-Z %s %s: from a normal body the floor let her out (%s)" % (w.tag, where, td.get("v")))
-    if td.get("v") and td["why"] in D.FETCHED_OUT:
+    if td.get("v") and td["why"] in D.FETCHED_OUT and D.failing(H, n):      # (mended on the way: nobody need come)
         o = [o for o in hive["orders"] if o.get("id") == n.id]
         free = H.devices.recovery_places(hive, td["v"], n.id, n.pos, body=n.body)
         if free and not (o and o[0]["prio"] == 3 and str(o[0]["why"]).startswith("failing") and o[0]["to"] in recov):
@@ -662,7 +712,7 @@ def _look(H, kind, gen, w, others, caps, found, where, now):
     if not ah or ah["kind"] != kind:
         return
     for p, cap in caps.items():
-        v, was = (getattr(n.body, p[5:]), w.had.get(p[5:], 0.0)) if p.startswith("body.") else (med.get(p), w.had["med"].get(p))
+        v, was = (reads(n.body, p), w.had["body"].get(p)) if p.startswith("body.") else (med.get(p), w.had["med"].get(p))
         if isinstance(v, (int, float)) and v > max(cap, was or 0.0) + 0.005:
             found.add((w.prof, "cap", p), "F-Z %s %s: %s at %.3g, its row says never past %g" % (w.tag, where, p, v, cap))
     _unnamed(kind, gen, w, med, found, where)
