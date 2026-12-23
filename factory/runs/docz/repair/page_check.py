@@ -9,6 +9,9 @@ process only), each of which must turn a line red - the check sees the rule, not
   M1  the heat target no longer read again inside the beat (_Window._rewant without its re-read)
   M2  the background no longer holding a beaten hive's record after its beat (its queue and budget emptied)
   M3  the heat line left alone where no device makes heat
+  M4  the background keeping the old record when another hive of its id is beaten
+  M5  something in the game clearing the tables and records at an unload ("nothing does yet" then wrong)
+  M6  the temper line moved by who works, whatever the alarm
 Exit 1 when the LAST page has a red line, or a mutation leaves it green.
 """
 import math
@@ -63,8 +66,13 @@ def facts(verbose=True):
     if verbose:
         for how, v in f["drop"].items():
             print("   dropped, %-9s: (its table kept, the background holds it) %s; after forget() %s%s"
-                  % (how, v[0], v[1], "" if v[2] is None else "; tables under its id before and after a reload's first "
-                                                             "beat %s" % (v[2],)))
+                  % (how, v[0], v[1], "" if v[2] is None else "; the same before and after another hive of its id has its "
+                                                             "first beat %s" % (v[2],)))
+    f["temper"] = M.temper()
+    f["callers"] = M.callers()
+    if verbose:
+        print("   temper a game day on, by (alarm, women in the Heart): %s" % f["temper"])
+        print("   what in sentient/ lets the tables or the background's records go: %s" % (f["callers"] or "nothing"))
     return f
 
 
@@ -99,6 +107,10 @@ def claims(path):
     s = squeeze(t)
     c["drop_all"] = bool(re.search(r"dropped hive's table is let go with it", s))
     c["drop_exc"] = bool(re.search(r"hive `beat2` has run on is the exception: [^.]*?still hold its record", s))
+    c["drop_until"] = bool(re.search(r"and so its table stays, until a world's unload clears them \(nothing does yet\) or "
+                                     r"another hive of the same id has its first beat", s))
+    c["heat_ends"] = bool(re.search(r"1\.0 on a deck where nothing needs heat, 0 where something does and none is made", b))
+    c["temper_alarm"] = bool(re.search(r"\(temper follows the alarm\)", b))
     # the parenthesis of time constants: "20-60 s; temper and heat 120 s" or "20-60 s; temper 120 s" with "Heat (120 s)"
     c["tau_ok"] = bool(re.search(r"20-60 s; temper(?: and heat)? 120 s", b)) and (
         "temper and heat 120 s" in b or bool(re.search(r"120 s", b.split("temper 120 s")[-1])))
@@ -133,6 +145,19 @@ def compare(f, c, name):
     say(c["drop_exc"] == d["beat2"][0][0], "... %s for one beat2 has run on (measured: %s; the page %s)"
         % ("but not" if d["beat2"][0][0] else "and so", "kept" if d["beat2"][0][0] else "gone",
            "names the exception" if c["drop_exc"] else "says nothing of it"))
+    w = d["beat2"][2]                                       # (told by its mark: table kept, background holds) before, after
+    until = w is not None and w[0] == (True, True) and w[1] == (False, False) and not f["callers"]
+    say(c["drop_until"] == until, "... until another hive of its id has its first beat (measured: before %s, after %s), and "
+        "nothing in the game clears it at an unload yet (%s); the page: %s"
+        % (w and w[0], w and w[1], f["callers"] or "nothing", c["drop_until"]))
+    h0, h1 = f["unmade"]["empty"]["heat"], f["unmade"]["a cradle in use on deck 2"]["heat"]
+    ends = h0 == [1.0, 1.0, 1.0] and h1 == [1.0, 0.0, 1.0]
+    say(c["heat_ends"] == ends, "heat with none made: 1.0 where nothing needs it, 0 where something does (measured: %s, %s; "
+        "the page: %s)" % (h0, h1, c["heat_ends"]))
+    tm = f["temper"]
+    follows = tm[(0.0, 0)] == tm[(0.0, 1)] and tm[(1.0, 0)] == tm[(1.0, 1)] and tm[(0.0, 0)] < tm[(1.0, 0)] - 0.1
+    say(c["temper_alarm"] == follows, "temper follows the alarm, not who works (measured by (alarm, women): %s; the page: %s)"
+        % (tm, c["temper_alarm"]))
     t = f["tau"]
     say(c["tau_ok"] and all(20.0 <= t[k] <= 60.0 for k in ("torque", "rhythm", "flow", "nerve", "calm"))
         and t["temper"] == 120.0 and t["heat"] == 120.0, "the time constants are the code's")
@@ -198,6 +223,51 @@ def m3():
     return back
 
 
+def m4():
+    old = BG._queue, BG._budget
+
+    def queue(hive):
+        hid = hive.get("id")
+        return BG._IOQ[hid] if hid in BG._IOQ else old[0](hive)
+
+    def budget(hive, now):
+        b = BG._BUD.get(hive.get("id"))
+        if b is not None and b[3] is not hive:
+            return [now, BG.IO_LOADS, BG.IO_WRITES, hive]
+        return old[1](hive, now)
+    BG._queue, BG._budget = queue, budget
+
+    def back():
+        BG._queue, BG._budget = old
+    return back
+
+
+def m5():
+    old = M.callers
+    M.callers = lambda: ["sentient/hollow/manager.py:1"]    # (as if an unload called it: "nothing does yet" is then wrong)
+
+    def back():
+        M.callers = old
+    return back
+
+
+def m6():
+    old = ECO.lines_settle
+
+    def settle(H, hive, occ, h, now, devs=None, win=None):
+        a = hive.get("alarm")
+        hive["alarm"] = 1.0 if any(occ.values()) else 0.0   # (temper by who works, whatever the alarm)
+        try:
+            return old(H, hive, occ, h, now, devs, win)
+        finally:
+            hive["alarm"] = a
+    ECO.lines_settle = settle
+
+    def back():
+        ECO.lines_settle = old
+    return back
+
+
 def main():
     pages = [a for a in sys.argv[1:] if not a.startswith("--")]
     M.setup()
@@ -212,7 +282,10 @@ def main():
         bad = not ok
         if "--mutate" in sys.argv:
             for name, mut in (("M1 heat read as the beat ends", m1), ("M2 the background lets a beaten hive go", m2),
-                              ("M3 heat kept where nothing makes it", m3)):
+                              ("M3 heat kept where nothing makes it", m3),
+                              ("M4 a reload does not take the old record's place", m4),
+                              ("M5 something clears them at an unload", m5),
+                              ("M6 temper by who works", m6)):
                 back = mut()
                 try:
                     print("== mutation %s, against %s" % (name, pages[-1]))

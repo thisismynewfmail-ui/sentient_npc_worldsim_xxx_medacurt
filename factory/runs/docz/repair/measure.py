@@ -153,6 +153,48 @@ def brine(coil):
     return _get(hive, "brine", 0)
 
 
+def temper():
+    """The temper line a game day on: {(alarm held at, women in the Heart): value} - what it follows."""
+    out = {}
+    for alarm in (0.0, 1.0):
+        for n in (0, 1):
+            H, hive, d = Z.bare_hive([("zy_heart", 3, n), ("berth", 1, 0)], lumen=400)
+            with Z.Frozen():
+                for _ in range(60):
+                    hive["alarm"] = alarm
+                    H.s.clock.t += 20.0
+                    ECO.settle(H, hive, 20.0, H.now())
+            out[(alarm, n)] = round(_get(hive, "temper", 0), 3)
+    return out
+
+
+def callers():
+    """Every call in sentient/ that lets the kept tables or the background's records go (none on this trunk): real calls,
+    not the docstrings that speak of them."""
+    import ast
+    out = []
+    for r, _, fs in os.walk(os.path.join(ROOT, "sentient")):
+        for f in fs:
+            if not f.endswith(".py"):
+                continue
+            p = os.path.join(r, f)
+            src = open(p, encoding="utf-8").read()
+            if "forget(" not in src and "_IOQ" not in src and "_BUD" not in src:
+                continue
+            for n in ast.walk(ast.parse(src)):
+                hit = False
+                if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
+                    v = n.func.value
+                    name = v.id if isinstance(v, ast.Name) else v.attr if isinstance(v, ast.Attribute) else ""
+                    hit = (n.func.attr == "forget" and name in ("economy", "ECO", "E", "background", "BG")) or (
+                        n.func.attr in ("clear", "pop", "popitem") and name in ("_IOQ", "_BUD"))
+                elif isinstance(n, ast.Delete):
+                    hit = any(isinstance(x, ast.Name) and x.id in ("_IOQ", "_BUD") for y in n.targets for x in ast.walk(y))
+                if hit:
+                    out.append("%s:%d" % (os.path.relpath(p, ROOT), n.lineno))
+    return sorted(out)
+
+
 def broken():
     """{line: (as it stood, a game day after its only maker broke, a game day with that maker whole and empty)}."""
     out = {}
@@ -231,9 +273,14 @@ def dropped(how):
     b = (_kept("gone"), "gone" in BG._IOQ or "gone" in BG._BUD)
     # as a reload of the same world: the same hive id, a new record beaten once
     ECO.forget()
+    def marked():
+        return (any(ent[0].get("docz") for ent in ECO._TABS.values()),
+                any(bool((e or {}).get("hive", {}).get("docz")) for e in BG._IOQ.values())
+                or any(bool(e[3].get("docz")) for e in BG._BUD.values()))
     if how == "beat2" and (BG._IOQ.get("gone") or {}).get("hive") is not None:
         old = BG._IOQ["gone"]
         rec = old["hive"]
+        rec["docz"] = True
         with ECO.scope(rec):
             ECO._tab(rec)
         del old, rec
@@ -241,11 +288,11 @@ def dropped(how):
         hv2 = HS.v2_hive(H2, hid="gone")
         keep.append(H2)
         H2.s.clock.t += 20.0
-        n0 = sum(1 for ent in ECO._TABS.values() if ent[0].get("id") == "gone")
+        n0 = marked()
         beat2.run(H2, hv2, 20.0, H2.now())
         gc.collect()
         keep.append(other("third"))
-        n1 = sum(1 for ent in ECO._TABS.values() if ent[0].get("id") == "gone")
+        n1 = marked()
         c = (n0, n1)
     else:
         c = None

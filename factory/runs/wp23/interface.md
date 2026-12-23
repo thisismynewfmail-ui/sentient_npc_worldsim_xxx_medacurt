@@ -1,7 +1,7 @@
 # WP-23 castes v2: the interface (for WP-30, wp30b, D1.6 throatway, D3.4 carillon, d5-censer, wp31r, every device package)
 
 Branch `fp/wp23`. `sentient/hollow/chores.py` is committed and stable from bd65394: the names and signatures below do not change
-any more. Section 4 (the actions) is what I am writing now against these names; what it says about hooks a kind may give is fixed.
+any more. **Corrected Dec 23 ~11:25 UTC** (marked [new] or [corrected]): sections 3-5 say what the written actions do; 7-9 are new.
 `C` = `from . import chores as C`. `now` is clock seconds everywhere. Nothing here does anything in a hive of generator 1.
 
 ## 1. For WP-30 / wp30b: what to call, and when
@@ -61,6 +61,14 @@ regrow times are the same field), `dev["svc_t"]` (its last service).
   equalise-and-open runs when `C.reserved_keeper` is None or nobody of the hive stands within 4 m of the station.
 * A kind is a station when its session kind is `transit` (kindspec `session.kind`), exactly as cantor.py reads it. Before yours is live
   nothing rides: `C`'s and the Keeper's code simply finds no station and walks.
+* [new] The hatch is read from your tile's `st.dock`: 0 the car is still in the tube, 1 docked and shut, 2 open. At 1 the Keeper has his
+  hand at it for 1.6 s, then does your chore `meet` (`C.do`: your effect lets the air in and brings `dock` to 2); at 2 he takes her out.
+  A kind without `st.dock` is taken as open when she is in it. Docked and shut for 60 clock s with him there, he takes her out all the same.
+* [new] `AA.riding(order, her, now)`: she is in the tube on that order's leg - not past 120 clock s, and not past 1 game hour when she still
+  sits in the station she went in by (audit F3; for prio < 3 the Cantor thinks again too: `cantor._orders_v2`). After that the order is any
+  Keeper's again.
+* [new] `C.stations(H, hive)`, `C.ride(H, hive, nid, frm, to)` -> (near station, far station) or None, `C.usable(dev)`: a station counts
+  while it is usable, has a `stand`, and the line's pneuma is there.
 * A floor order (prio 3, `why` "failing..."): any free Keeper drops what else he does; after 10 clock s of the order she goes by capsule
   to the station of the recovery wing when there is a live one with pneuma >= 0.3, else on foot. The guard on her
   (WP-28's `tended`) is not touched.
@@ -69,17 +77,23 @@ regrow times are the same field), `dev["svc_t"]` (its last service).
 
 | action | who | kw | what it leaves |
 |---|---|---|---|
-| `HollowTend` | wright, drone, keeper | `chore` (an offer of `C.offer`), or v1's `job, dev, cell, mask` | `tend` set, `C.do` at the end, the goods on its hands |
-| `HollowGoods` | drone | `deck` | a crate from a lower deck's gullet up the stairs: `tend {k: "gullet", j: "goods"}` the whole way, `logistics.arrive` at the Vault Hall |
-| `HollowHandoff` | keeper | `target`, `order` | takes a captive out of a docked capsule and goes on with her order |
-| `HollowCall` | keeper | `dev` (the Carillon) | a round of calls for the orders with a `call` |
-| `HollowCalled` | a captive | `order`, `by` | her walk to the place the call is for; `C.called_of(n) == 1`; `n.anim` drift |
+| `HollowTend` | wright, drone, keeper, cantor | `chore` (an offer of `C.offer`), or v1's `job, dev, cell, mask` | `tend` set, `C.do` at the end, the goods on its hands |
+| `HollowGoods` | drone | `deck` | [corrected] a crate from a lower deck's gullet up the stairs: `tend {k: "gullet", j: "goods"}` while it lifts it and sets it down, `{k: "gullet", j: "haul"}` on the walk; `logistics.arrive` at the Vault Hall |
+| `HollowHandoff` | keeper | `target` | meets a capsule: `tend {k: your key, j: "meet"}` with his hand at the hatch; takes her out and goes on with her order |
+| `HollowCall` | keeper | `dev` (the Carillon) | `tend {k: your key, j: "call"}` for 4 s, then one play: the pattern most of the waiting orders want, up to six women |
+| `HollowCalled` | a captive | `order, to, dev, by` | [corrected] her walk to the place the call is for; `C.called_of(n) == 1`; anim `walk` (`idle` while an alarm stops her); on the index her stage is `taken` while she walks, `loose` when the bells let her go |
+| `HollowSettle` [new] | keeper | `target` | a crown that slipped on a scream: `tend {k: her machine or None, j: "round"}`, 6 s at arm's length; the crown's `g0` - 0.04, never below its first grip |
+| `HollowSeat` [new] | mask | `dev` | the seat behind the Mimic Glass (`dev["mask_seat"]`, a world cell): anim `sit`, facing her, while she sits there |
+| `HollowStill` [new] | all of them | `until` | 3 s of standing still after `cantor.heart_stop` |
 
 ## 5. The Carillon (D3.4)
 
 * The Cantor's order carries `call` (the pattern's name). A Keeper at your `stand` plays it (`HollowCall`, 4 s): then your
   `play(H, hive, dev, pattern, by=None)` if your Kind has one (set `st.call`, send `hollow_peal`); return False when it cannot sound (wedged,
   `lockout`, muffled): then nobody answers and Keepers lead by hand (`st.on` False or `st.wedge` True is read the same way).
+* [new] The pattern is `pattern_of(hive, order)` when your Kind (or your module) has it; else the one the order names if she knows it,
+  else the one worn deepest into her. `st.scr` (the drum scrambled) or a wedge while they walk: they come to themselves where they stand.
+* [new] Her niche lets her go with the reason `"transfer"` (no release reaction: she is not freed, she is called).
 * Who answers is worked out here, in one place: `AA.call_answer(n, pattern) -> 0..1` (nothing under hush 0.35, nothing under
   `calls[pattern]` 0.3, else clamp(1.2 calls (hush - 0.2) - 0.4 resist - 0.3 fear)); above 0.3 she goes.
   Under it she hums: `calls[pattern] -= 0.05`, `hush -= 0.02`, her tier's neighbours' `calls` -0.02.
@@ -90,3 +104,23 @@ regrow times are the same field), `dev["svc_t"]` (its last service).
 `breathe` is your row: caste keeper, `when` `st.dq >= 0.6` (or your ward's), `w` 0.8, `dur` 4, `needs` {}, `fn` "breathe", `unseen_h` 0.5; your
 method spends its own charge and keeps its own limits, and returns True when it breathed. A Keeper who sees a frantic woman with no free
 Consoler asks for the same job at the Censer of her hall with `kw["nid"]` (take `nid=None` if you want it).
+
+## 7. What `C.offer` leaves out, and `ask` [new]
+
+* `C.offer(H, ctx, n, caste, now, top=2, jobs=None, ask=None)`: rows named `meet` and `wall` are not offered as chores of a round (a
+  Keeper meets a capsule through `HollowHandoff`; a hole in a wall is a hive job), `goods` comes as a hive job (`HollowGoods`).
+  `ask=(dev, job, kw)`: one job asked for at one machine although its own rule is not open (the breath over a frantic woman).
+* The generic `collect` is there only for trays whose goods ride the belts or the hands (`logistics.RIDES`); a tray of numbers the ledger
+  books by itself has none.
+* `C.kinds_doing(job, gen=2)`: the live kinds with a chore of that name. `C.role_kinds(role)`: the live kinds of `alloc.ROLES[role]`.
+* `C.table(H, hive, "floor" | "frantic" | "uneasy" | "told" | "slipped")`: the Keepers' notes, {woman: clock time}; never saved.
+
+## 8. Women the floor let out (WP-28's `tended`) [new]
+
+`C.floor_watch` / `C.floor_of(H, hive, keeper)`: who goes to whom. A tended woman is never subdued, stung, lashed, crowned or hunted: she is
+fetched by her order, by the cord or slung. A Keeper called away lets go of the cord he holds (`"holder_gone"`); her order is anyone's again.
+
+## 9. For the kits' readers [new]
+
+`AA.willingness(...)` already adds 0.1 x `study.lexicon` of the town she stands in: do not add it a second time. `study.mimic` (the tell) and
+`study.reflex` (the Reaper) are not read here yet: they come as your hunks.

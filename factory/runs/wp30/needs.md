@@ -51,3 +51,26 @@ The server now marks every `container` message but the opening one with `"refres
     if (!m.refresh) this.audio.open();
   });
   ```
+
+(N1, N2 repaired by kits: 7dcaa31, 2f68811.  N4 repaired by kitc: 0998f52.  All three are in my branch since b6cafe9 / f0a7842.)
+
+## N5 (alloc.py / cantor.py, WP-22; beat2.py, integ) - a woman whose machine is done with her, and no bed free: nobody offers a pen
+The living economy leaked its women into the corridors, near and far: with every berth and cradle taken the Cantor finds no place for a finished session (`via` none, "no free
+place"), pens are never offered, 25 clock s past the end the restraints open (HELD_BOUND), stage "loose" - and out of the world nobody ever fetches the loose.
+* Measured (probe_bound.py, probe_leak.py; small labour hive as hive_gen2 grows it, the 14 live kinds, 2 Keepers + 2 Sentinels, 20 clock s a beat): 17 set down at the bound in the
+  first day; in the real world at 40x with the player inside 12 of 19 loose by hour 36, 0 women in the labour machines, banks falling.
+* Repaired in WP-30's own files, because without it nothing lives: `background.foresee` (the sessions that end before the next decision are told to it as "done" at this one),
+  `background.turned_away` (after the decision whoever still has no place goes to a pen: the nearest lit one with room), `background.catch` (a loose captive out of the world is met
+  on the round of the hive's Keepers and Sentinels), all on `background.to_pen`.
+* What remains for the allocator's owner: (a) the same for a kind's own exit without a session end - the Frame's "drained", integ's F5 (runs/integ/notes.md): `turned_away` reads
+  `cs["ask"]` "replaced"/"parted" and the session ends only; the clean place is one more destination in the plan itself: "pen" when no store or recovery place is free, for the
+  reasons done / drained / replaced / parted; (b) the pens' room in `capacity_left` (they fill first now).
+* For integ (one line, so that the stand-in twins live by the same rule as the game): `background.turned_away(H, hive, now)` in `beat2._run` right after `CANTOR.decide`.  It is
+  idempotent (once per decision); `manager._hive_beat` calls it after `beat2.run` today.
+
+## N6 (background.py, for integ to know at its merge) - the move budget was a tenth of the need out of the world
+`io_moves` = min(6, 4 x beats-per-decision - every pending move): far 3.6 moves a game hour at most, remote 1.7, near 10 - a small / medium / large hive needs 6.5 / 10 / 15
+(plan 5.10).  A large clinic left to itself: 47 women let go for want of power within two days, banks 0.08 / 0.10 / 0.49, gel 0, every labour machine wanted and empty with 34-60 fit
+women waiting (probe_want.py).  Now a move that is due lands in a tick between two beats too (`background.land_between`, called by `manager.step` when no beat ran in the tick; told to
+the next beat's ledger with its time) and `io_moves` allows IO_MOVES for every 30 clock s until the next decision at every tier (`H.lands_between`; stand-ins without it keep the old
+formula).  Same hive after it, three days at 20 and at 120 clock s a beat: every woman held or resting, banks 0.86-1.0.

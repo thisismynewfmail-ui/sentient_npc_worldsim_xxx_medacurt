@@ -1,5 +1,3 @@
-!! 11:16 UTC, COORDINATOR, FIRST: factory-next holds my 1c08bc5, whose hunks git had laid on wrong lines: web/js/hollow/devices.js there DOES NOT PARSE (f8acb99 and later). Merge fp/kitc at fa8aa03 at once: it repairs exactly that (devices.js, tests/test_hollow_devices.py; nothing else in it).
-
 # READY (kitc): what a device builder can rely on, item by item (branch fp/kitc; each its own signed commit)
 
 - **C. haze gone is silent** `cb62450` - send `hollow_haze` with `on: 0` when the haze is gone: nothing is heard; the exhale plays only for a haze that comes.
@@ -23,3 +21,10 @@
   For **throatway** and **halls**: use the same language where a thing leaves the floor (bone collar, chitin blades on pins, a dry dark shaft); no flesh torus, no ring that squeezes. The shapes are module functions of devices.js (`intakeCollar`, `intakeBlade`, `intakeSet`) - say so in your needs.md if you want them exported.
 - **three checks the stubs broke** `b64ab58` + merge `a5717fa` - `test_hollow_people.py` runs again, the Arbour's two poses compare equal (hot1 and wp31s had repaired both meanwhile: factory-next's version is kept), and a kind that goes live no longer turns the N-5b check of `test_hollow_factory_client.py` red
   (`server_geometry` leaves the factory's kinds out; kitm item 12 may replace that by the true rule).
+- **a broken machine goes dark** `1c08bc5` + `fa8aa03` (the first alone does not parse: always take both; factory-next edca05b holds them) - a broken or dormant device gets no `frame()`, so the manager itself now takes down what the kind lit: every `uI`, `uInner` and `uGlowI` on the machine's own
+  meshes, its lamps and its beacons sink to a tenth of what they were (at most 0.06 a frame), its sound source to 0. What it was is kept and given back when the machine is mended; then `frame()` runs again as before. A kind does nothing for it. **Own work-rounds "until devices.js" can go**:
+  `kind_tally.js` `if (dev.gBroken) lights(dev, v, 0)` and `if (dev.gBroken) v.swarmDv.uI *= 0.97` are the only two on the 33 branches; left in, they do no harm.
+- **a walker's pace may ask her model** `f250c0d` - `registerPose('x', { speed: (hold, m) => ... })` is given the model for the live woman too (it was for the crowd's figure only): `m.s` is her size, `m.fear` and the rest as in `apply`. Both walk alike now.
+- **the peal's volume** `f250c0d` - `hollow_peal` sounds at `cfg.peal / 0.7` of its loudness, from the nearest Carillon that stands near the effect's place (its panel's "Peal volume"; no `cfg.peal`: as it was). The kind's file does nothing.
+- **a couch's back follows her** `f250c0d` - the people gallery's couch leans with the pose's own `recline` (it stood at one slope).
+- **a chest's contents sent again** `0998f52` (WP-30 N4) - a `container` message with `refresh` neither opens a window that is shut nor sounds; with the window open it only brings the slots up to date.

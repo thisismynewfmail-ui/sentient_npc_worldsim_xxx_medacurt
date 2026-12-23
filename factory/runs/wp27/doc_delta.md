@@ -34,21 +34,21 @@ New text:
 The Hollow's picture tools (docs/factory-design/design/client_arch.md 10) are the four below and what they share,
 `tools/hollow_shots_common.mjs`. None writes into the repository: an output folder in any folder of the project's (this
 checkout, the main checkout, the shared `.git`, any linked worktree, wherever they stand; resolved through symlinks) is
-refused with exit 2 before anything is written, and with none given each writes to `os.tmpdir()/hollow_<tool>` and prints
-it. `--dry-run` prints the paths and stops; `--review <report.json>` (the tour: `<tour.json>`) judges an earlier run's
-gates again from its own numbers and prints its checklist, no browser, nothing written. Each writes beside its pictures a
-report (`report.json`, `tour.json`) and a `review.md`: the automatic gates, the content gate - the same 13 lines in every
-tool (plan 4.4, audit A1 and A3-A5, CLIENT 0.2, decisions.md: nothing sexual or reproductive; no gestation and no hatching
-image, round a person or not; the Throatway; no wet or damp look; everyone dressed and adult; no gore and no lasting harm;
-neutral poses; attachments only where allowed; a unit's hand only at a point its device's service row names; the horror
-register; the light rule) -, the look (Giger-grade biomechanical, one organism rather than parts standing apart, a visible
-seat pad dressed - veined membrane, ribbed quilting or sinew straps - never glossy red upholstery) and a box for every
-picture made. Read every picture before ticking its box, and write a note under any box that cannot be ticked. Exit: 0
-clean; 1 browser errors or a picture that could not be made; 2 a refused path or word, a shader error, or another failed
-gate (a flag and a gate not judged never fail a run). `--gpu auto|on|off` (the devices gallery and the tour): auto draws on
-this machine's GPU when the browser gets one, else on SwiftShader, whose frame times are an upper bound for a GPU; `on` fails
-without one; `off` keeps to SwiftShader, for `--compare` with an earlier software run. `tests/test_hollow_tools.py` checks
-all of this without a browser.
+refused with exit 2 before anything is written, and with none given each writes to `os.tmpdir()/hollow_<tool>` and
+prints it. `--dry-run` prints the paths and stops; `--review <report.json>` (the tour: `<tour.json>`) judges an earlier
+run's gates again from its own numbers and prints its checklist, no browser, nothing written. Each writes beside its
+pictures a report (`report.json`, `tour.json`) and a `review.md`: the automatic gates, the content gate - the same 13
+lines in every tool (plan 4.4, audit A1 and A3-A5, CLIENT 0.2, decisions.md: nothing sexual or reproductive; no
+gestation and no hatching image, round a person or not; the Throatway; no wet or damp look; everyone dressed and adult;
+no gore and no lasting harm; neutral poses; attachments only where allowed; a unit's hand only at a point its device's
+service row names; the horror register; the light rule) -, the look (Giger-grade biomechanical, one organism rather than
+parts standing apart, a visible seat pad dressed - veined membrane, ribbed quilting or sinew straps - never glossy red
+upholstery) and a box for every picture made. Read every picture before ticking its box, and write a note under any box
+that cannot be ticked. Exit: 0 clean; 1 browser errors or a picture that could not be made; 2 a refused path or word, a
+shader error, or another failed gate (a flag and a gate not judged never fail a run). `--gpu auto|on|off` (the devices
+gallery and the tour): auto draws on this machine's GPU when the browser gets one, else on SwiftShader, whose frame
+times are an upper bound for a GPU; `on` fails without one; `off` keeps to SwiftShader, for `--compare` with an earlier
+software run. `tests/test_hollow_tools.py` checks all of this without a browser.
 * `node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <list|deck1|deck2|deck3|every|old|new|live|all>]
   [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <earlier out>] [--gpu auto|on|off]` draws every device
   kind with the game's own hub (hollow/index.js: the device manager, the crowd of stand-ins, tethers, effects) over a
@@ -57,56 +57,63 @@ all of this without a browser.
   beacons, close by day and night, the hive's power failing, and a chore - a Wright at the first point the kind's
   service row names; a kind without one is not worked: the Wright watches beside it, arms down), `rows_<kind>.png`
   (batched kinds: eight in a row near and at 40 m), `fx.png` (every effect of integration 3.5 through the hub's onFx,
-  the frame it changes most, its light over the whole of it at the cell's foot; a cell says where nothing or
-  hardly anything is seen of it), `panel_<kind>.png` (the panel docked at night from the server's own spec: full, `_failing` - a woman
-  bled to the vital floor's mark, the device eased by the framework itself -, `_empty`, and for a panel v2 spec that has
-  them `_seq`, `_lock`, `_hold`: opened on the part's own tab and brought to that state in the real panel, or no
-  picture), `together.png` (every kind on a ring), `index.html` and, with `--compare`, `compare.json` (per cell an 8 x 8
-  average hash and a 64-bin luminance histogram against the earlier run; over 10 bits flagged). Its gates: each kindMeta
-  budget near and far (a batched kind's in its batch), vertices, the Display Stand's pixel coverage, the glow hue
-  against a declared palette, the largest glow step over 180 frames of flips, the stand-ins, the occupants' poses, how
-  near the unit's hands come to a captive over a whole turn of its work, an effect that throws or whose light rises more
-  than twice in a second, device and shader errors. A kind that is only a registry placeholder (`stub`) is flagged, and
-  fails the run where the server builds that kind live.
+  the frame it changes most, its light over the whole of it at the cell's foot; a cell says where nothing or hardly
+  anything is seen of it), `panel_<kind>.png` (the panel docked at night from the server's own spec: full, `_failing` -
+  a woman bled to the vital floor's mark, the device eased by the framework itself -, `_empty`, and for a panel v2 spec
+  that has them `_seq`, `_lock`, `_hold`: opened on the part's own tab and brought to that state in the real panel, or
+  no picture), `together.png` (every kind on a ring), `index.html` and, with `--compare`, `compare.json` (per cell an 8
+  x 8 average hash and a 64-bin luminance histogram against the earlier run; over 10 bits flagged). Its gates: each
+  kindMeta budget near and far (a batched kind's in its batch), vertices, the Display Stand's pixel coverage, the glow
+  hue against a declared palette, the largest glow step over 180 frames of flips, the stand-ins, the occupants' poses,
+  how near the unit's hands come to a captive over a whole turn of its work, a picture that shows someone by the hips
+  with her head out of it (flagged: aim that kind's `detail` at the device's work or at her face), an effect that throws
+  or whose light rises more than twice in a second, device and shader errors. A kind that is only a registry placeholder
+  (`stub`) is flagged, and fails the run where the server builds that kind live.
 * `node tools/hollow_people_gallery.mjs [<out> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
   standins,chores] [--zoom 1]`: the castes, a Stalker cloaking, a Mask's eyes, the gear, `hollow_holds.png` (every hold
-  kind - the built-in ones and every pose a kind module registers - on a stand-in of its real seat from
-  biomech.seatGeo, three views; its rows numbered and side by side, what one readable picture does not hold on
-  `hollow_holds_2.png` and so on), `hollow_standins.png` (each held pose as the live model and as the crowd's 16-box figure
-  side by side, then a row of looks) and `hollow_chores_<caste>.png` (every chore style on a Wright, a Drone, a Keeper and
-  the Cantor, with its prop and the work point marked; only where `web/js/hollow/chores.js` is on the tree - otherwise
-  the run says so).
-* `node tools/hollow_ui_shots.mjs [<out> | --out <dir>] [--only map,f6,menu,atlas,items,panels] [--no-fixtures]`: the map,
-  F6, the NPC menu, the atlas, the items (mock data, no server) and the panel sheet (CONTROLS 7.4): every registered
-  kind's panel from the engine's spec (sentient/hollow/panel.py) on a stand-in hive - each tab, empty, a failing woman,
-  a running sequence step and a locked-out glyph lock where the panel has them - as `panel_<kind>_<state>.png`, a
-  contact sheet `panels_<kind>.png` and `panels.json`; the panel suite's stand-in kinds come too, marked as fixtures.
-* `node tools/hollow_tour.mjs --data <dir> [--out <dir>] [--found <size>:<doctrine>] [--found-here] [--hive <id>] [--only
-  <groups or shot names>] [--weather clear|auto|...] [--fps 6] [--compare <earlier out>] [--gpu auto|on|off] [--keep]` tours
-  a live hive in the real game: it starts its own server on its own port with `--data` (required, outside the repository),
-  can found a v2 hive of the given size and doctrine (the server's own words; hollow_admin hive_found, beside the start's
-  town or the next towns when one has no room; `--found-here` tries the camera's own spot first; `--hive` takes one the
-  world has), reads the hive's plan (GET /api/hollow/plan with the world's tools key) and devices, and takes the groups
-  `surface`, `kinds` (right after the surface: the devices read again at each shot - the Cantor moves people on - the
-  occupant activated through GET /api/hollow/activate and followed to the device the server says holds her; "empty" when
-  none of the kind holds anyone now), `deck1`..`deck3` (the foot of each stair run, every hall from inside its edge nearest
-  the Vital Column, the Long Throat, the column landing in, up and down), `standins`, `night`, `dark` (the hive's power at
-  0.1 where the server takes that op; otherwise the shots say so), `column`, `chores`, `ufo`. Every camera is the eye, kept
-  out of walls by the game's own collision (a device framed on its model, its sides tried clear of its neighbours when its
-  front is in a wall); the hour is asked again until the browser's clock is at it and the weather is clear unless
-  `--weather` says otherwise. Into the out folder: `<shot>.png`, `tour.json` (per shot draw calls, triangles, programs, the
-  mean and p90 frame ms over 30 of the game's own frames, a pixel read back each time so the draw is finished, devices by
-  tier, batch rows, crowd figures, impostors, live models, how near a working unit's hands come to a captive beside it,
-  devices hidden by deck culling and any drawn on a deck the camera does not see, the camera's deck, the decks and wells it sees, browser errors; over 650 draws or 1.2 M triangles flagged),
-  `index.html`, `review.md` and `compare.json` with `--compare`. Its gates are CLIENT 10.5's, and that the hive founded is
-  the one asked for. Inside a hive the server brings everyone within 72 m into the world (up to 88), so the stand-in shots
-  of a small hive find every occupant live and say so.
+  kind - the built-in ones and every pose a kind module registers - on a stand-in of its real seat from biomech.seatGeo,
+  or, when the pose names none, on a plain stool, block or bed at the height its kind holds her; three views, someone
+  lying seen from her head, along her whole length and from above, never from her feet; the rows numbered and side by
+  side, what one readable picture does not hold on `hollow_holds_2.png` and so on), `hollow_standins.png` (each held
+  pose as the live model and as the crowd's 16-box figure side by side in one day's light, each lit as the game lights
+  it, then a row of looks) and `hollow_chores_<caste>.png` (every chore style on a Wright, a Drone, a Keeper and the
+  Cantor, with its prop and the work point marked; only where `web/js/hollow/chores.js` is on the tree - otherwise the
+  run says so).
+* `node tools/hollow_ui_shots.mjs [<out> | --out <dir>] [--only map,f6,menu,atlas,items,panels] [--no-fixtures]`: the
+  map, F6, the NPC menu, the atlas, the items (mock data, no server) and the panel sheet (CONTROLS 7.4): every
+  registered kind's panel from the engine's spec (sentient/hollow/panel.py) on a stand-in hive - each tab, empty, a
+  failing woman, a running sequence step and a locked-out glyph lock where the panel has them - as
+  `panel_<kind>_<state>.png`, a contact sheet `panels_<kind>.png` and `panels.json`; the panel suite's stand-in kinds
+  come too, marked as fixtures.
+* `node tools/hollow_tour.mjs --data <dir> [--out <dir>] [--found <size>:<doctrine>] [--found-here] [--hive <id>]
+  [--only <groups or shot names>] [--weather clear|auto|...] [--fps 6] [--compare <earlier out>] [--gpu auto|on|off]
+  [--keep]` tours a live hive in the real game: it starts its own server on its own port with `--data` (required,
+  outside the repository), can found a v2 hive of the given size and doctrine (the server's own words; hollow_admin
+  hive_found, beside the start's town or the next towns when one has no room; `--found-here` tries the camera's own spot
+  first; `--hive` takes one the world has), reads the hive's plan (GET /api/hollow/plan with the world's tools key) and
+  devices, and takes the groups `surface`, `kinds` (right after the surface: the devices read again at each shot - the
+  Cantor moves people on - the occupant activated through GET /api/hollow/activate and followed to the device the server
+  says holds her; "empty" when none of the kind holds anyone now), `deck1`..`deck3` (the foot of each stair run, every
+  hall from inside its edge nearest the Vital Column, the Long Throat, the column landing in, up and down), `standins`,
+  `night`, `dark` (the hive's power at 0.1 where the server takes that op; otherwise the shots say so), `column`,
+  `chores`, `ufo`. Every camera is the eye, kept out of walls by the game's own collision (a device framed on its model,
+  its sides tried clear of its neighbours when its front is in a wall); the hour is asked again until the browser's
+  clock is at it and the weather is clear unless `--weather` says otherwise. Into the out folder: `<shot>.png`,
+  `tour.json` (per shot draw calls, triangles, programs, the mean and p90 frame ms over 30 of the game's own frames, a
+  pixel read back each time so the draw is finished, devices by tier, batch rows, crowd figures, impostors, live models,
+  how near a working unit's hands come to a captive beside it, devices hidden by deck culling and any drawn on a deck
+  the camera does not see, the camera's deck, the decks and wells it sees, browser errors; over 650 draws or 1.2 M
+  triangles flagged), `index.html`, `review.md` and `compare.json` with `--compare`. Its gates are CLIENT 10.5's, that
+  the hive founded is the one asked for, and (a flag) that no shot shows someone held by the hips with her head out of
+  it. Inside a hive the server brings everyone within 72 m into the world (up to 88), so the stand-in shots of a small
+  hive find every occupant live and say so.
 A kind module can help the tools: `KIND.palette` (`'#rrggbb'`) is the glow colour the devices gallery judges the light a
 kind adds against (within 25 degrees; with none the hue is measured and printed, not judged); a pose registered with
-`registerPose(name, def)` may give `def.gallery` (rows `{label, hold, s, seat, h, origin, len}` for the people gallery: the
-hold's mode and signs, the person's state, the seat), `def.seat`/`def.seatH`/`def.origin` (the seat it is drawn on: a
-biomech SEAT_DEFS name, its height, and whether the pose's origin is the seat or the floor) and `def.lying` (drawn as a
-lying pose, its bed laid under her).
+`registerPose(name, def)` may give `def.gallery` (rows `{label, hold, s, seat, h, origin, len}` for the people gallery:
+the hold's mode and signs, the person's state, the seat), `def.seat`/`def.seatH`/`def.origin` (the seat it is drawn on:
+a biomech SEAT_DEFS name, its height, and whether the pose's origin is the seat or the floor; without them she is drawn
+at the height of her kind's own place on a plain seat, and the box says so) and `def.lying` (drawn as a lying pose, its
+bed laid under her).
 ```
 
 ---
