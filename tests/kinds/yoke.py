@@ -221,6 +221,9 @@ def _edges(ctx):
     check(a.body.unconscious and max(got) < 0.001, "one of them out cold: the beam stands level, no strain, no water (%.3f %.3f %.3f)" % got)
     check(v["who"] == "out cold" and "fainted" in v["state"], "the panel says so (%s, %s)" % (v["who"], v["state"]))
     t0 = a.body.thirst
+    drink = next(x for x in k.controls.verbs if x.v == "drink")
+    asks = lambda **vals: drink.when(type("C", (), {"v": vals}))
+    check(asks(occ=1, awake=False) and not asks(occ=1, awake=True) and v["awake"] is False, "the offer itself asks whether she is awake")
     check(not bed.act("drink", slot=a.slot).ok and k.do_drink(bed.H, bed.hive, bed.dev, a.slot, None, "p", None) and a.body.thirst >= t0,
           "no water for a woman who cannot swallow it: not offered, and refused behind the offer")
     check(bed.act("drink", slot=b.slot).ok, "the other one, awake, is given hers")
@@ -260,6 +263,23 @@ def _edges(ctx):
         bed.run(7.5 * GH, every=10.0)
         end.append(bed.made("water") - w0)
     near("with the bias eased, a shift out of the world lifts what one in it does", end[1], end[0], rel=0.03)
+    # (small steps mend a wrong forecast of when she is worn by themselves: only one long step shows it)
+    end = []
+    for steps in (1, 400):
+        bed, a, b = _pair(ctx)
+        bed.act("dial", arg=["bias", 0.4])
+        for x in (a, b):
+            x.set(energy=0.72)
+            x.unpin()
+            x.ah["end_t"] = x.sm["taken"]["end_t"] = bed.now + 20 * GH
+        bed.run(1.0)
+        bed.leave(a)
+        bed.leave(b)
+        s0, w0 = a.med["strain"], bed.made("water")
+        bed.far(7.5 * GH, steps=steps)
+        end.append((a.med["strain"] - s0, bed.made("water") - w0))
+    near("the same shift in one step and in 400: her strain", end[0][0], end[1][0], rel=0.01)
+    near("the same shift in one step and in 400: the water", end[0][1], end[1][1], rel=0.01)
     # ---- a partner nobody sees tires all the same
     bed, a, b = _pair(ctx)
     b.unpin()

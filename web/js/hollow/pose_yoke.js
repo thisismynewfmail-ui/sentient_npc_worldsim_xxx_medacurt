@@ -9,8 +9,8 @@ import { c01, stand, flinch, kickEnv, registerPose } from './poses.js';
 export const GRIP_PX = Object.freeze({ y: 1.0, z: -5.2 });
 // how far her shoulders come down over a whole stroke, as a share of her leg's length (kind_yoke.js reads the same numbers for
 // a figure whose joints it cannot see): in step with the end of the beam, which travels as far, so the cords stay as long as they are
-export const DROP = Object.freeze({ own: 0.107, carry: 0.119, rest: 0.075 });
-const LOW = 0.119;                                                         // (deeper than this her knees would come through the front of a long skirt)
+export const DROP = Object.freeze({ own: 0.095, carry: 0.107, rest: 0.067 });
+const LOW = 0.107;                                                         // (deeper than this her knees come through the front of a long skirt: at 0.119 a strip of skin showed, at every height)
 const UP = 0.05;                                                           // (her knees are never quite locked, but when she refuses)
 
 registerPose('yoke', {
