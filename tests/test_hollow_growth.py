@@ -568,6 +568,7 @@ def u6_plan():
 
 def u6_works():
     """The Works' kinds that make nothing (the Ossuary Stacks, the Decanter, the Shunt): what makes a hive grow another."""
+    import importlib
     import types
     import sentient.hollow as HL
     works = tuple(G.ANSWERS)
@@ -579,7 +580,7 @@ def u6_works():
           (odd or ", ".join(kept)))
     rows, stands = {k: K.SPECS[k] for k in works}, [0.0]
     try:                                                    # (the ways themselves, where they are in the tree: their need is set here)
-        from sentient.hollow import ways as WAYS
+        WAYS = importlib.import_module("sentient.hollow.ways")
         own = WAYS.need
     except ImportError:
         WAYS, own = types.ModuleType("sentient.hollow.ways"), None

@@ -65,6 +65,7 @@ A bud is a chitin burl or a crystalline husk over the alcove that thickens as th
 device is there (audit A5) - the browser draws it (WP-25) from the plan message's buds and the bud messages.
 """
 import heapq
+import importlib
 import math
 import random
 
@@ -1054,9 +1055,9 @@ def _answered(hive):
                 full = ECO.stock_of(hive, res) / cap if cap > 0 else 0.0
                 out["room:" + res] = round(_clamp((full - ROOM_FROM) / (1.0 - ROOM_FROM)), 4)
     if K.live("shunt"):
-        try:
-            from . import ways as WAYS
-        except ImportError:                         # (a tree without the ways: none stands)
+        try:                                        # (by its name: a tree may not have the living ways yet)
+            WAYS = importlib.import_module(__package__ + ".ways")
+        except ImportError:
             return out
         out["ways"] = WAYS.need(hive)
     return out
