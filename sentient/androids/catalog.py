@@ -18,14 +18,14 @@ CLASSES = ("basic", "fembot", "nandroid", "labor", "tracked")
 
 CLASS = {
     "basic": dict(
-        label="Basic Humanoid", plural="Basic Humanoids", short="Basic", wears=True, sex="m", height=1.72, mass=74.0, price=420.0,
+        label="Basic Humanoid", plural="Basic Humanoids", short="Basic", wears=True, sex="m", height=1.68, mass=74.0, price=420.0,
         stuff=dict(shell="pressed steel and ABS", hp=1.05, brittle=0.8, shock=0.9, leak=0.7, rust=1.0),
         power=0.45, dex=0.45, speed=0.92, feel=0.14, show=0.05, odd=0.02, share=1.0, gov=0.85,
         temper=dict(openness=.3, conscientiousness=.78, extraversion=.32, agreeableness=.55, neuroticism=.12, impulsivity=.12, aggression=.1,
                     risk=.3, intellect=.5, creativity=.16, musicality=.12, empathy=.2, romance=.02, faith=.05, greed=.05, humor=.08),
         blurb="The plain kind: a pair of hands on a frame, built to be told what to do and to do it. It reports that it has no opinion."),
     "fembot": dict(
-        label="Fembot Feminin", plural="Fembots", short="Fembot", wears=True, sex="f", height=1.72, mass=62.0, price=980.0,
+        label="Fembot Feminin", plural="Fembots", short="Fembot", wears=True, sex="f", height=1.75, mass=62.0, price=980.0,
         stuff=dict(shell="satin polymer over a magnesium frame", hp=0.85, brittle=0.9, shock=1.05, leak=1.0, rust=0.5),
         power=0.5, dex=0.72, speed=1.05, feel=0.95, show=0.8, odd=0.03, share=0.6, gov=0.6,
         temper=dict(openness=.55, conscientiousness=.6, extraversion=.6, agreeableness=.55, neuroticism=.42, impulsivity=.42, aggression=.3,
@@ -33,7 +33,7 @@ CLASS = {
         blurb="Made to look like somebody and to be looked at: hostesses, clerks, dancers, faces for a company - and, once the shine has "
               "gone, whatever work is left for a strong back nobody pays."),
     "nandroid": dict(
-        label="Maid Nandroid", plural="Nandroids", short="Nandroid", wears=True, sex="f", height=1.62, mass=41.0, price=1650.0,
+        label="Maid Nandroid", plural="Nandroids", short="Nandroid", wears=True, sex="f", height=1.7, mass=41.0, price=1650.0,
         stuff=dict(shell="enamelled porcelain on ball joints", hp=0.52, brittle=1.7, shock=1.8, leak=0.8, rust=0.35),
         power=0.24, dex=0.92, speed=0.98, feel=1.35, show=1.0, odd=0.03, share=0.32, gov=0.55,
         temper=dict(openness=.62, conscientiousness=.82, extraversion=.52, agreeableness=.86, neuroticism=.68, impulsivity=.32, aggression=.1,
@@ -41,7 +41,7 @@ CLASS = {
         blurb="Refined, ball-jointed, all manners and heart: made for reading aloud, remembering names, keeping a desk through the night. "
               "They break easily and they mind everything."),
     "labor": dict(
-        label="Labor Robot", plural="Labor Robots", short="Labor", wears=False, sex="m", height=1.94, mass=210.0, price=1350.0,
+        label="Labor Robot", plural="Labor Robots", short="Labor", wears=False, sex="m", height=1.96, mass=210.0, price=1350.0,
         stuff=dict(shell="cast alloy plate over hydraulics", hp=2.4, brittle=0.4, shock=0.6, leak=1.4, rust=1.3),
         power=1.0, dex=0.36, speed=0.88, feel=0.45, show=0.4, odd=0.028, share=0.42, gov=0.72,
         temper=dict(openness=.32, conscientiousness=.72, extraversion=.38, agreeableness=.46, neuroticism=.22, impulsivity=.3, aggression=.46,
@@ -49,7 +49,7 @@ CLASS = {
         blurb="Built for what breaks people: lifting, digging, standing at a gate. It knows its own strength to the newton and is careful "
               "with cups."),
     "tracked": dict(
-        label="Tracked Chassis", plural="Tracked Chassis", short="Tracked", wears=False, sex="m", height=1.1, mass=160.0, price=560.0,
+        label="Tracked Chassis", plural="Tracked Chassis", short="Tracked", wears=False, sex="m", height=0.95, mass=160.0, price=560.0,
         stuff=dict(shell="folded sheet steel on rubber tracks", hp=1.8, brittle=0.5, shock=0.7, leak=1.1, rust=1.4),
         power=0.7, dex=0.25, speed=0.72, feel=0.3, show=0.25, odd=0.02, share=0.22, gov=0.8,
         temper=dict(openness=.26, conscientiousness=.7, extraversion=.3, agreeableness=.5, neuroticism=.2, impulsivity=.2, aggression=.2,

@@ -85,7 +85,7 @@ export function landed(ars, M, on, m, d) {
   const hide = M.pelt || null, bleed = (p, q, k) => { if (!hide || hide.blood !== null) ars.blood(p, q, k, hide && hide.blood); };       // (an animal: beasts.js)
   const busy = ars.fx.length > 260;                                         // (a minigun's worth of it at once: the plain part only)
   const has = (k) => ev.some((e) => e === k || e.startsWith(k + ':'));
-  const say = (k, o) => ars.sound(k, d, o);
+  const say = (k, o) => (hide && hide.ring ? hide.ring(ars, k, d, sev, o) : ars.sound(k, d, o));       // (a machine rings: android/model.js pelt)
   switch (cls) {
     case 'shock': case 'neural': {
       const neural = cls === 'neural', col = neural ? '#c58cff' : '#cfeeff';
@@ -164,6 +164,7 @@ export function landed(ars, M, on, m, d) {
       break;
   }
   if (has('fracture')) say('crack');
+  if (hide && hide.sparks && !busy && !/shock|neural|cold|acid/.test(cls)) ars.sparks(P, back, 0xffd070, 2 + Math.round(sev * 9));
   // off an animal: a tuft of its coat, feathers drifting down, chips of shell or bone
   if (hide && !busy && sev > 0.12 && !/shock|neural|cold|acid|burn/.test(cls)) ars.debris(P, { n: Math.round(hide.n * (0.5 + sev)), color: hide.c, size: hide.size, box: hide.box, dir: back, push: 0.7, speed: 1.1, life: hide.life, grav: hide.grav, bounce: true });
   // an open wound drips a while (a person's for as long as it bleeds: bleed.js)

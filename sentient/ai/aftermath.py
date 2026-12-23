@@ -574,7 +574,7 @@ def won_t(mgr, v, n):
 # ================================================================== hurt inside (life/anatomy.py)
 def sick(n, now):
     """0..1: how much they want a doctor, for something in there, or a broken bone."""
-    if now - getattr(n, "cared_t", -1e9) < 150.0 or n.d.get("species"):
+    if now - getattr(n, "cared_t", -1e9) < 150.0 or n.d.get("species") or n.d.get("android"):         # (a doctor is no use to an android)
         return 0.0
     k = AN.grave(n.body) if n.body.inner else 0.0
     if k < 0.35 and getattr(n, "struck", None) is not None and n.body.pain > 0.12 and any(p["frac"] and not p["dressed"] for p in n.body.parts.values()):
@@ -588,7 +588,7 @@ def doctor(mgr, n):
         return None                                     # (physician, heal thyself)
     best = None
     for o in mgr.active.values():
-        if o is n or o.profession not in MEDIC or o.age < 16 or o.town != n.town or not GP._can(o) or o.sleeping or o.d.get("species"):
+        if o is n or o.profession not in MEDIC or o.age < 16 or o.town != n.town or not GP._can(o) or o.sleeping or o.d.get("species") or getattr(o, "thing", False):
             continue
         if (n.mind.rel.get(o.id) or {}).get("like", 0.0) < -0.4 or getattr(o, "struck", None) is not None and mgr.now() - o.struck[0] < 30.0:
             continue

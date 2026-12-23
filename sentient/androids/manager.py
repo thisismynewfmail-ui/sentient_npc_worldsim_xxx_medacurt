@@ -932,7 +932,7 @@ class AndroidManager:
         if self.timer >= 1.0:
             self.timer = 0.0
             for what, fn in (("where every head is", lambda: self.reconcile(now)), ("bringing androids into the world", self._activate),
-                             ("a town's androids", self._people_towns), ("bins", self._bins_step)):
+                             ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(now))):
                 try:
                     fn()
                 except Exception:
@@ -948,6 +948,14 @@ class AndroidManager:
                 fn()
             except Exception:
                 errors.report("androids: " + what)
+
+    def _drip(self, now):
+        """A line that has been cut: coolant on the floor wherever they go, until it is crimped (sim/stains.py keeps it)."""
+        from ..sim import stains as ST
+        for n in self.mgr.active.values():
+            if is_android(n) and n.body.leak > 0.12 and n.body.coolant > 0.05 and not n.ad.get("carried") and self.mgr.rng.random() < 0.25 + 0.4 * n.body.leak:
+                a = self.mgr.rng.uniform(0.0, 6.28)
+                self.s.stains._put(ST.DROPS, n.pos[0] + math.sin(a) * 0.18, n.pos[1], n.pos[2] + math.cos(a) * 0.18, now, ST.COOLANT, n.id, ml=2.0 + 5.0 * n.body.leak, r=0.12 + 0.05 * n.body.leak, a=a)
 
     def _activate(self):
         p, mgr = self.s.player, self.mgr

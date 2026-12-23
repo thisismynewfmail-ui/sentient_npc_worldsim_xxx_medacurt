@@ -183,6 +183,13 @@ export class AndroidModel extends HumanModel {
   voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
   setPregnancy() {}
 
+  // what flies off when they are struck (weapons/impact.js), and what they ring like: chips of the shell in its own colour, sparks, coolant
+  get pelt() {
+    const p = this.looks && (this.looks.body || this.looks.head), k = p ? this.P[this.looks.body ? 'torso' : 'head'].S.shellHex : '#9a9a9a', c = this.cls;
+    return this._pelt && this._pelt.c === k ? this._pelt : (this._pelt = { c: k || '#9a9a9a', n: 4, size: c === 'labor' ? 0.034 : 0.024, box: true, life: 1.3, grav: 9.8, blood: [0x1c4650, 0x3a7c86], sparks: true,
+      ring(ars, w, d, sev, o) { const au = ars.game.audio, v = 1 / (1 + d * 0.2); if (/shock|zap|sizzle|frost|crack/.test(w) || !au || !au._burst) return ars.sound(w, d, o); if (c === 'nandroid' || c === 'fembot') { au._burst(2900, 0.05, (0.24 + sev * 0.3) * v, 5); au._burst(900, 0.07, 0.3 * v, 1.6); if (c === 'nandroid') au._tone(1900 + Math.random() * 500, 0.11, 0.05 * v, 'triangle', 0.8); } else { au._tone(c === 'labor' ? 120 : 210, 0.24, (0.14 + sev * 0.16) * v, 'triangle', 0.72); au._burst(700, 0.08, (0.3 + sev * 0.4) * v, 2.4); au._burst(3200, 0.03, 0.2 * v, 6); } } });
+  }
+
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {
     const ad = s.ad || {}, u = this.mat.userData; this._ad = ad; this._fdt = dt;

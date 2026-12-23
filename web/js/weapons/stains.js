@@ -227,7 +227,7 @@ precision highp int;
 uniform float uNow, uCut, uHaze, uFogNear, uFogFar, uDaylight, uMinLight;
 uniform vec3 uSunDir, uSunColor, uAmbColor, uTorchColor, uSkyColor;
 uniform float uLife[6];
-uniform vec3 uWetC[3], uDryC[3], uOwn[3];
+uniform vec3 uWetC[4], uDryC[4], uOwn[4];
 in vec2 vG;
 in vec3 vWorld;
 in float vDist;
@@ -266,10 +266,10 @@ void main() {
   fragColor = vec4(mix(mix(vec3(1.0), col, min(1.0, thick * (0.94 - 0.14 * dry))), vec3(1.0), fog), 1.0);
 #endif
 }`;
-const COLOURS = {                                                          // red; the dark stuff in things long dead; the green of bugs
-  wet: [[0.5, 0.035, 0.045], [0.33, 0.11, 0.085], [0.46, 0.58, 0.13]],
-  dry: [[0.4, 0.17, 0.125], [0.3, 0.18, 0.135], [0.4, 0.42, 0.19]],
-  own: [[0.085, 0.002, 0.005], [0.03, 0.01, 0.007], [0.045, 0.075, 0.006]],
+const COLOURS = {                                                          // red; the dark stuff in things long dead; the green of bugs; an android's coolant
+  wet: [[0.5, 0.035, 0.045], [0.33, 0.11, 0.085], [0.46, 0.58, 0.13], [0.12, 0.34, 0.4]],
+  dry: [[0.4, 0.17, 0.125], [0.3, 0.18, 0.135], [0.4, 0.42, 0.19], [0.3, 0.38, 0.4]],
+  own: [[0.085, 0.002, 0.005], [0.03, 0.01, 0.007], [0.045, 0.075, 0.006], [0.004, 0.026, 0.034]],
 };
 const FROM = ['uCut', 'uHaze', 'uFogNear', 'uFogFar', 'uDaylight', 'uMinLight', 'uSunDir', 'uSunColor', 'uAmbColor', 'uTorchColor', 'uSkyColor'];
 
@@ -426,7 +426,7 @@ export class Stains {
     if (d > 30) return;
     if (this.sound) this.sound(this.ars.game.audio, 'scrub', d, { k: 1 });
     if (d > 16 || !this.ars.gore()) return;
-    const tint = [['#c98f8c', '#8a3b38'], ['#8d7f76', '#55443c'], ['#b6bf8e', '#7f8a4a']][m.c || 0], wall = m.s === WALL;
+    const tint = [['#c98f8c', '#8a3b38'], ['#8d7f76', '#55443c'], ['#b6bf8e', '#7f8a4a'], ['#8fb4b8', '#355a62']][m.c || 0], wall = m.s === WALL;
     for (const [n, color] of [[2, tint[0]], [1 + Math.round(2 * (m.k ?? 1)), tint[1]]]) {
       this.ars.debris([p[0] + (Math.random() - 0.5) * 0.3, p[1] + 0.05, p[2] + (Math.random() - 0.5) * 0.3], { n, color, size: 0.02, dir: [0, wall ? 0 : 0.8, 0], push: 0.5, speed: 0.45, life: 0.45 });
     }
