@@ -11,8 +11,8 @@
   }
  },
  "id": "d2-somnarium",
- "run": "wf_a87aabe6-9e6",
- "started": "2026-12-23T09:38:59.611Z",
+ "run": "wf_97ea954a-4dd",
+ "started": "2026-12-23T12:42:54.281Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,51 +26,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a38a4ae6c07f72b67",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "ac0098f2af0cfb04b",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "abba1cb83a4b6fdd6",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a3ff3ab200c414db6",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "aabf0da298b1167b0",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "ae429168eba5b5a71",
+   "a4e04cb936f07a3e6",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-somnarium",
- "head": "c78fe8cdc03b7c9d1f5dc55d26edffa84a4a306b",
- "uncommitted": 1,
- "as_of": "2026-12-23T12:37Z"
+ "head": "db4dcad8359ac07ca31b74a06fda526163e8bb47",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:51Z"
 }
