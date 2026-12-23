@@ -51,7 +51,10 @@ PILE_FULL_AT = 0.6                              # the share of a perfect string'
 TAP_AT, TAP_TAKES = 0.25, 0.25
 SPARK, SELF_H = 0.2, 6.0                        # charge a restart; without it the pile seeds itself after so long
 BRINE_UP = 0.3
+DRY_AT, WET_AT = 0.05, 0.3                      # the share of its water under which the gutters fall dry, and over which they wet again
+REST_E = ENERGY_H * SEATS / 24.0                # energy a woman gets back a game hour once she is out: eight hours' work is a day's debt
 QUIET_H = 1.0                                   # the string stays dark this long after a refuser is bridged or let go
+OWED_MAX = 32                                   # women let out unseen whose tiredness is still to be told to their bodies
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
 FRESH = {"cover": 0, "plate": 0, "bridged": False, "lifted": False, "shunt": False, "away_h": 0.0}
 
@@ -112,9 +115,10 @@ def warm_f(dev):
 class Line:
     """The string as it is now, read once: seats (the ledger's entries by seat), med, kinds (state), live (the cells),
     q (their qualities), who (the seat whose will holds it open), up (it runs), share, help (seat -> whom she
-    helps), ease (what the warm cushions leave of the draw)."""
+    helps), ease (what the warm cushions leave of the draw), wet, dry (the gutters: what the cisterns leave them, and
+    whether that is too little for the string to run at all)."""
     __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "who", "up", "share", "help", "ease",
-                 "loads", "fac")
+                 "loads", "fac", "wet", "dry")
 
     def __init__(self, hive, dev, lst):
         self.hive, self.dev = hive, dev
@@ -128,7 +132,9 @@ class Line:
         self.q = [quality(self.med[i]) if self.kinds[i] == "cell" else 0.0 for i in range(SEATS)]
         self.on = ECO.running(dev)
         self.who = next((i for i in live if seats[i]["world"] and opener(seats[i]["ah"])), None)
-        self.up = self.on and self.who is None and bool(live) and not self.quiet()
+        self.wet = water_f(dev)
+        self.dry = self.wet < (WET_AT if (dev.get("proc") or {}).get("dry") is True else DRY_AT)
+        self.up = self.closed() and not self.dry
         self.share, self.help = [0.0] * SEATS, {}
         for i in live:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
@@ -140,6 +146,10 @@ class Line:
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
         self.ease = 1.0 - WARM_K * warm_f(dev)
         self.loads = self.fac = None                    # (made once, when first asked for)
+
+    def closed(self):
+        """Would it run, had it water?  (The dry string still asks for its water: that is how it gets any again.)"""
+        return self.on and self.who is None and bool(self.live) and not self.quiet()
 
     def quiet(self):
         """Is it still dark after a refusal?  Whoever bridges or frees the woman who holds it open does not close it on the
@@ -161,12 +171,12 @@ class Line:
         return self.load(i) * pace(f_(self.med[i].get("strain")))
 
     def factor(self):
-        """What the current is multiplied by: the relays, the salt, the hive's rhythm - and, with none of them in the
+        """What the current is multiplied by: the relays, the salt, the gutters' water, the hive's rhythm - and, with none of them in the
         world, what their wills cost it on the whole."""
         if self.fac is not None:
             return self.fac
         nerve = max(0.0, min(1.0, f_(ECO.level(self.hive, "nerve", self.dev), 1.0)))
-        f = (0.85 + 0.15 * nerve) * salt_f(self.dev) * f_(self.dev.get("mx"), 1.0)
+        f = (0.85 + 0.15 * nerve) * salt_f(self.dev) * self.wet * f_(self.dev.get("mx"), 1.0)
         if self.live and not any(self.seats[i]["world"] for i in self.live):
             f *= 1.0 - OPEN_BG
         self.fac = f
@@ -214,6 +224,17 @@ def lasts(strain, k):
     w = (SHUNT - TAPER) / TAPER_K
     left = 1.0 - max(0.0, strain - TAPER) / w           # (the taper's pace where she is on it; 1 - TAPER_K at the shunt)
     return max(0.0, TAPER - strain) / r + w / r * math.log(left / (1.0 - TAPER_K))
+
+
+def water_f(dev):
+    """The share of its water the cisterns leave the string (they serve it only over their reserve)."""
+    return max(0.0, min(1.0, f_((dev.get("sat") or {}).get("water"), 1.0)))
+
+
+def catches(hive, dev):
+    """Would the string catch if a Wright threw the switch now?  It takes a spark of the hive's charge, or the six dark
+    hours in which the pile seeds itself (work: proc.seeded).  The row's chore asks the same."""
+    return not ECO.is_v2(hive) or f_(ECO.level(hive, "charge")) >= SPARK or (dev.get("proc") or {}).get("seeded") is True
 
 
 def salt_f(dev):
@@ -266,6 +287,8 @@ class Board:
             return "The knife-switch stands open."
         if ln.who is not None:
             return "%s holds her cell open: the light stops at seat %d." % (self.name(ln.who), ln.who + 1)
+        if ln.dry:
+            return "The gutters are dry. The cisterns keep what they have left for drinking, and the string stands."
         if ln.quiet():
             return "It lies dark after a refusal. It will find itself again within the hour."
         if not ln.live:
@@ -287,7 +310,7 @@ class Board:
 
     def flow(self):
         cur, pile = round(f_(self.st.get("cur")), 2), f_(self.st.get("pile"))
-        return {"e": {"s": round(salt_f(self.dev), 2) if self.ln.up else 0.0, "a": cur, "b": cur,
+        return {"e": {"s": round(self.ln.wet, 2) if self.ln.closed() else 0.0, "a": cur, "b": cur,
                       "c": round(min(1.0, pile), 2), "d": cur},
                 "n": {"shells": 0 if self.ln.up else 2, "switch": 0 if self.ln.on else 2, "pile": 0 if pile >= TAP_AT else 1}}
 
@@ -302,6 +325,9 @@ class Board:
 
     def salt(self):
         return round(salt_f(self.dev), 2)
+
+    def water(self):
+        return round(self.ln.wet, 2)
 
     def relay(self):
         return round(0.85 + 0.15 * f_(ECO.level(self.ln.hive, "nerve", self.dev), 1.0), 2)
@@ -420,6 +446,8 @@ class Galvanic(Kind):
         if res == "power":
             return None
         ln = Line(hive, dev, occ_list)
+        if res == "water":
+            return 1.0 if ln.closed() else 0.0
         if res in ("lumen", "charge") or not ln.up:
             return 0.0
         return len(ln.live) / float(SEATS) * (1.0 - WARM_HEAT * warm_f(dev)) if res == "heat" else 1.0
@@ -455,8 +483,10 @@ class Galvanic(Kind):
             b.energy = max(ENERGY_FLOOR, b.energy - ENERGY_H * worked)
         if self._shunt(H, dev, slot, n.id, spent):
             ev.append("shunt")
-        up, was = ln.on and ln.who is None and not ln.quiet(), ah.get("up")
-        if was is not None and bool(was) != up:
+        up, was = ln.on and ln.who is None and not ln.quiet() and not ln.dry, ah.get("up")
+        if was is not None and bool(was) != up and not (ln.kinds[slot] == "cell" and opener(ah)):
+            # (never a word to a woman who holds it open: the quiet is her own doing, and "drop" would have her look up at
+            #  the dark cord - out of the very mode she refuses in, so that her refusal ended itself a second after it began)
             ev.append("run" if up else "drop")
         ah["up"] = up
         # someone took part of her weight: told once a spell, not every second
@@ -501,10 +531,43 @@ class Galvanic(Kind):
         ah.update(up=None, carry_t=now - GH)
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        if (dev.get("proc") or {}).get("opener") == nid:
-            dev["proc"]["quiet"] = QUIET_H
+        pr = dev.setdefault("proc", {})
+        if pr.get("opener") == nid:
+            pr["quiet"] = QUIET_H
+        worked = f_(place(dev, slot)["away_h"])
+        if worked > 0.0 and nid and how != "death":
+            self._owe(pr, nid, ENERGY_H * worked, H.now())
         seat(dev, slot).update(FRESH)
         self._show(H, hive, dev, 0.0, gone=slot)
+
+    # A woman let out while nobody saw her: her record holds her body as it was when she was last in the world, and no hook
+    # of a release may write it.  What the hours out there cost her is kept here under her name and paid the moment she is
+    # in the world again, wherever that is - less what a rest since has given back.
+    @staticmethod
+    def _owe(pr, nid, e, now):
+        owed = pr.get("owed") if isinstance(pr.get("owed"), dict) else {}
+        old = owed.pop(nid, None)
+        owed[nid] = [round(e + Galvanic._due(old, now), 4), round(now, 1)]
+        while len(owed) > OWED_MAX:
+            owed.pop(next(iter(owed)))
+        pr["owed"] = owed
+
+    @staticmethod
+    def _due(o, now):
+        return max(0.0, f_(o[0]) - REST_E * max(0.0, now - f_(o[1])) / GH) if isinstance(o, (list, tuple)) and len(o) == 2 else 0.0
+
+    def _settle(self, H, pr, now):
+        owed = pr.get("owed")
+        if not owed:
+            return
+        for nid in list(owed) if isinstance(owed, dict) else ():
+            due, n = self._due(owed[nid], now), H.s.npcs.active.get(nid)
+            if n is not None:
+                n.body.energy = max(min(n.body.energy, ENERGY_FLOOR), n.body.energy - due)
+            if n is not None or due <= 0.0:
+                del owed[nid]
+        if not owed or not isinstance(owed, dict):
+            pr.pop("owed", None)
 
     # ------------------------------------------------------------------ the string
     def _show(self, H, hive, dev, h, gone=None):
@@ -515,7 +578,7 @@ class Galvanic(Kind):
         st["cur"] = round(min(1.0, gen / NOMINAL), 4)
         st["cells"] = sum(1 << i for i in ln.live if i != ln.who)
         st["br"] = sum(1 << i for i in range(SEATS) if ln.kinds[i] != "cell")
-        st["open"] = 1 if ln.who is not None or not ln.on or ln.quiet() else 0
+        st["open"] = 1 if ln.who is not None or not ln.on or ln.quiet() or ln.dry else 0
         st["q"] = [round(v, 1) for v in ln.q]
         pr["dl"] = [round(ln.drain(i), 2) for i in range(SEATS)]
         pr["kl"] = ln.kinds
@@ -534,7 +597,9 @@ class Galvanic(Kind):
         pr = dev.setdefault("proc", {})
         if f_(pr.get("quiet")) > 0.0:
             pr["quiet"] = max(0.0, f_(pr["quiet"]) - dtc / GH)
+        self._settle(H, pr, now)
         ln = self._show(H, hive, dev, dtc / GH)
+        pr["dry"] = ln.dry
         who, pr["ld"], pr["ldt"] = ln.who, [round(ln.load(i), 6) for i in range(SEATS)], round(now, 3)
         nid = (dev.get("occ") or [None] * SEATS)[who] if who is not None else None
         if nid != pr.get("opener"):
@@ -542,11 +607,13 @@ class Galvanic(Kind):
             if nid:
                 H.devices.log(dev, "open", 1, n=who + 1)
                 CANTOR.note(hive, nid, "open", now=now)
-                fx(H, {"t": "fx", "kind": "hollow_arc", "p": P._dev_pos(dev), "id": dev["id"]}, dev["a"])
+                fx(H, {"t": "fx", "kind": "hollow_arc", "pos": P._dev_pos(dev), "id": dev["id"]}, dev["a"])
         if ECO.running(dev) or dev.get("broken"):
             pr.pop("halt_t", None)
+            pr.pop("seeded", None)
         else:
             t0 = pr.setdefault("halt_t", round(now - dtc, 1))
+            pr["seeded"] = now - f_(t0) >= SELF_H * GH
             if now - t0 >= UNSEEN_H["restart"] * GH and unseen(H, dev) and has_caste(H, hive, "wright"):
                 self.restart(H, hive, dev, "hive", push=False)
         return self._moved(dev)
@@ -564,13 +631,13 @@ class Galvanic(Kind):
             if not hive_hand(H, hive, by) or dev.get("broken") or ECO.running(dev):
                 return False
             pr = dev.setdefault("proc", {})
-            if ECO.is_v2(hive):
-                if f_(ECO.level(hive, "charge")) >= SPARK:
-                    ECO.draw_line(hive, "charge", SPARK)
-                elif H.now() - f_(pr.get("halt_t"), H.now()) < SELF_H * GH:
-                    return False
+            if not catches(hive, dev):
+                return False
+            if ECO.is_v2(hive) and f_(ECO.level(hive, "charge")) >= SPARK:
+                ECO.draw_line(hive, "charge", SPARK)
             ECO.resume(dev, by, hive=hive)
             pr.pop("halt_t", None)
+            pr.pop("seeded", None)
             H.devices.log(dev, "restart")
             if push:
                 H.devices.touch(dev, now=True)
@@ -650,7 +717,7 @@ class Galvanic(Kind):
     def do_open(self, H, hive, dev, slot, arg, by, conn):
         dev["st"].update(pile=0.0, cur=0.0, open=1)       # (the pile spends itself down its own rod, into the floor)
         H.devices.log(dev, "thrown", 2)
-        fx(H, {"t": "fx", "kind": "hollow_arc", "p": P._dev_pos(dev), "id": dev["id"]}, dev["a"])
+        fx(H, {"t": "fx", "kind": "hollow_arc", "pos": P._dev_pos(dev), "id": dev["id"]}, dev["a"])
 
     def do_tap(self, H, hive, dev, slot, arg, by, conn):
         dev["st"]["pile"] = max(0.0, f_(dev["st"].get("pile")) - TAP_TAKES)
@@ -691,14 +758,14 @@ class Galvanic(Kind):
     controls = P.Controls(
         head=[W.gauge("power", "Power", src=board("power"), lo=0, hi=0.6, dec=3, unit="pu",
                       bands=[(0.0, 0.1, 2), (0.1, 0.25, 1)],
-                      tip="0.075 a closed cell at the weakest cell's quality, times salt, relays and the hive's rhythm.")],
+                      tip="0.075 a closed cell at the weakest cell's quality, times salt, water, relays and the hive's rhythm.")],
         tabs={
             "held": [
                 W.section("cell", "Her cell", [
                     W.meter("drain", "Her strain", src=board("strain"), lo=0, hi=1, scope="slot",
                             marks=[(TAPER, "tapers", 1), (SHUNT, "shunts itself", 2)]),
                     W.bars("cellb", "What it asks, what she is", scope="slot", hi=1.2, items=[
-                        ("d", "Drain", board("drain")), ("q", "Quality", board("quality")), ("h", "She carries", board("carries"))]),
+                        ("d", "Drain", board("drain")), ("q", "Quality", board("quality")), ("h", "Carries", board("carries"))]),
                     W.wave("pull", "The draw on her", src=board("wave"), shape="breath", scope="slot"),
                     W.note("word", "Seen from here", src=board("word"), scope="slot"),
                     W.lamp("contact", "Contact", {"cell": ("On the string", 1), "bridged": ("Bridged", 0),
@@ -738,7 +805,7 @@ class Galvanic(Kind):
                                                      ("s", "Cell")], src=board("sat"))],
             "hive": [
                 W.bars("factors", "What the current is multiplied by", hi=1.4, items=[
-                    ("salt", "Salt", board("salt")), ("relay", "Nerve relays", board("relay")), ("beat", "The hive's rhythm", board("beat"))]),
+                    ("salt", "Salt", board("salt")), ("water", "Water", board("water")), ("relay", "Nerve relays", board("relay")), ("beat", "The hive's rhythm", board("beat"))]),
                 W.meter("bank", "This deck's bank", src="hive.power", lo=0, hi=1,
                         marks=[(0.05, "dark", 2), (0.15, "lets go", 2), (0.3, "sheds", 1), (0.6, "full", 0)]),
                 W.meter("lumen", "Lumen cells banked", src="stock.lumen", lo=0, hi=60, dec=1),

@@ -33,7 +33,8 @@ ROW = dict(
                       ("l_hand", "pressure", 0.15), ("r_hand", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
     # ---- the hive's hands
-    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.broken", "is", False]],
+    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.broken", "is", False],
+                      {"any": [[["hive.line.charge", ">=", 0.2]], [["dev.proc.seeded", "is", True]]]}],
              "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
              "ttl": 60.0},
             {"job": "brine", "caste": ("wright",), "when": [["hive.line.brine", "<", 0.5]], "w": 0.6, "dur": 6.0,

@@ -4,6 +4,7 @@ The power of the string is its weakest cell's, for all of them; the taper over 0
 one who refuses; the pile, and what the battery gains from surplus; a string opened by the player, the band it costs and
 the care that is held through it; the quiet way out against the loud one; and that nothing in the model or the pose shows
 a current in her or a drop on her sleeves."""
+import random
 import re
 
 from sentient.hollow import dev_galvanic as G
@@ -47,11 +48,15 @@ def checks(ctx):
     one_step_or_many(ctx)
     solidarity(ctx)
     refusal(ctx)
+    her_own_no(ctx)
+    tired_all_the_same(ctx)
+    the_water(ctx)
     the_cushions(ctx)
     pile_and_battery(ctx)
     two_ways_out(ctx)
     opened(ctx)
     hands(ctx)
+    the_crack(ctx)
     never_in_her(ctx)
     return ctx.results
 
@@ -143,6 +148,98 @@ def refusal(ctx):
     far, _ = full(ctx, out=True)
     near, _ = full(ctx)
     ctx.near("out of the world the hive loses 3 % to it", power(far) / power(near), 0.97, rel=0.001)
+
+
+def her_own_no(ctx):
+    """Her own mind, no flag pinned: one angry woman (the other seven are never asked, so that every no here is hers).  Her
+    no lasts as long as she means it, is noted once, and nobody tells her that somebody did it."""
+    from sentient.hollow.klines.galvanic import LINES
+    heard = [x.split("{")[0] for pair in LINES["galvanic.drop"] for x in pair]
+    spells, notes, told, others, said, real = [], 0, 0, 0, [], G.opener
+    try:
+        for seed in range(4):
+            bed = ctx.bed(mind=True)
+            random.seed(ctx.seed * 10 + seed)
+            w = bed.fill("rested")
+            her, n = w[5], 0
+            G.opener = lambda ah, her=her: ah is not None and ah is her.ah and real(ah)
+            for _ in range(300):
+                her.set(anger=1.0, rebellious=1.0, fear=0.0)
+                bed.run(1)
+                if bed.dev["proc"].get("opener") == her.nid:
+                    n += 1
+                elif n:
+                    spells.append(n)
+                    n = 0
+            told += her.events.count("drop")
+            others += sum(x.events.count("drop") for x in w if x is not her)
+            notes += ((bed.hive.get("notes") or {}).get(her.nid) or {}).get("open", 0)
+            said += [t for t in her.said if any(str(t).startswith(h) for h in heard if h)]
+            spells += [n] if n else []
+    finally:
+        G.opener = real
+    spells.sort()
+    mid = spells[len(spells) // 2] if spells else 0
+    ctx.check(len(spells) >= 4 and mid >= 6, "a no of her own lasts as long as she means it (%d of them, %s s in the middle)" % (len(spells), mid))
+    ctx.check(told == 0 and others > 0, "the seven others see the light go out (%d times), she is not told of it (%d)" % (others, told))
+    ctx.check(not said, "and she never asks who did that (%s)" % (said[:2] or "nothing"))
+    ctx.check(notes == len(spells), "each no is noted once (%d notes, %d spells)" % (notes, len(spells)))
+
+
+def tired_all_the_same(ctx):
+    """The same shift near and far, let out at its end by every way: in the world again she is as tired either way."""
+    for way in ("freed", "transfer", "rescued"):
+        got = []
+        for out in (False, True):
+            bed, w = full(ctx, out=False)
+            her = w[2]
+            for x in w:
+                x.set(energy=0.95)
+            if out:
+                bed.leave(her)
+            e0 = 0.95
+            bed.far(400, steps=8)
+            if not out:                       # (near: what the string itself takes; the body's own waking hours are not its)
+                got.append(G.ENERGY_H * G.tire(0.0, 1.0, 8.0)[1])
+                continue
+            ctx.check(bed.let_out(her, way), "%s out of the world" % way)
+            bed.come(her)
+            before = her.body.energy
+            bed.far(1, steps=1)               # (the string's next beat finds her in the world)
+            got.append(before - her.body.energy)
+            ctx.check("owed" not in bed.dev["proc"], "... told once, and no more (%s)" % bed.dev["proc"].get("owed"))
+        ctx.near("the string's share of her tiredness, %s far away" % way, got[1], got[0], rel=0.05)
+    now = 1000.0
+    pr = {}
+    G.Galvanic._owe(pr, "x", 0.24, now)
+    ctx.near("a night's rest since gives half of it back", G.Galvanic._due(pr["owed"]["x"], now + 12 * 50.0), 0.12, rel=0.01)
+    ctx.check(G.Galvanic._due(pr["owed"]["x"], now + 1200.0) <= 1e-9, "and a day all of it")
+
+
+def the_water(ctx):
+    bed, w = full(ctx, stamina=1.0)
+    p0, s = power(bed), [x.med["strain"] for x in w]
+    occ = ECO.occ_of(bed.H, bed.dev)[bed.dev["id"]]
+    bed.dev["sat"] = {"water": 0.5}
+    ctx.near("with half its water", power(bed), p0 * 0.5, rel=0.001)
+    bed.dev["sat"] = {"water": 0.0}
+    ctx.check(power(bed) == 0.0, "with dry gutters it stands")
+    ctx.check(bed.k.eco_units(bed.hive, bed.dev, "water", occ) == 1.0 and bed.k.eco_units(bed.hive, bed.dev, "salt", occ) == 0.0,
+              "a dry string asks for its water and eats no salt")
+    bed.run(20, hive=None)
+    ctx.check(all(x.med["strain"] <= y for x, y in zip(w, s)), "and draws on nobody")
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check(bed.dev["st"]["open"] == 1 and bed.dev["proc"]["dry"] is True, "the tile shows it standing")
+    ctx.check("dry" in G.Board(_c(bed)).why(), "the panel says why (%s)" % G.Board(_c(bed)).why())
+    bed.dev["sat"] = {"water": 0.2}
+    ctx.check(power(bed) == 0.0, "a trickle does not start it")
+    bed.dev["sat"] = {"water": 0.4}
+    ctx.check(power(bed) > 0.0, "it wets again with a third of its water")
+
+
+def _c(bed, slot=None):
+    from types import SimpleNamespace
+    return SimpleNamespace(H=bed.H, hive=bed.hive, dev=bed.dev, slot=slot)
 
 
 def the_cushions(ctx):
@@ -249,12 +346,31 @@ def hands(ctx):
     u = bed.unit("wright")
     bed.run(5)
     ctx.check(not bed.k.restart(bed.H, bed.hive, bed.dev, u), "with no charge it will not catch at once")
+    ctx.check("restart" not in bed.open_chores(), "and no Wright is sent to a switch that cannot catch")
     bed.H.s.clock.t += 6.1 * 50.0
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check("restart" in bed.open_chores(), "six hours on, the seeded pile calls one")
     ctx.check(bed.k.restart(bed.H, bed.hive, bed.dev, u), "but six hours' rest seeds the pile: a hive is never stuck")
     bed.free("brine")
     bed.eco["line"]["brine"] = 0.3
     ctx.check(bed.k.brine(bed.H, bed.hive, bed.dev, u) and abs(ECO.level(bed.hive, "brine") - 0.6) < 1e-6, "fresh brine: +0.3 on the line")
     ctx.check(not bed.k.brine(bed.H, bed.hive, bed.dev, u), "and none when there is enough")
+
+
+def the_crack(ctx):
+    """The pile's crack is told with the place it happens at (every browser's effects read `pos`), by a no and by the switch."""
+    for what in ("no", "switch"):
+        bed, w = full(ctx)
+        bed.run(3)
+        if what == "no":
+            w[5].pin(open=1.0)
+        else:
+            bed.act("open")
+        bed.run(3)
+        m = [x for x in bed.fx("hollow_arc")]
+        a = bed.dev["a"]
+        ok = m and all(isinstance(x.get("pos"), list) and [int(v // 1) for v in x["pos"]] == [int(v) for v in a] for x in m)
+        ctx.check(ok, "the crack at the pile (%s) names the anchor's cell (%s)" % (what, m[:1]))
 
 
 def never_in_her(ctx):
