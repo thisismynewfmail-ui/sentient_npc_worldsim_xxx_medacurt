@@ -18,7 +18,7 @@ gates again from a report's own numbers and prints the checklist), and the share
   5. --gpu auto takes a GPU when the browser gets one, else SwiftShader said to be an upper bound; on without one fails.
   6. A chore picture's unit stands outside the device and works at the point a service row names; without a row it watches
      from the side, and window.__hands measures how near its hands come to a captive. What a picture puts under someone
-     lying goes under her body as it is posed (window.__lying), not under her pose's origin.
+     lying goes under her body as it is posed (window.__lying), not under her pose's origin; a couch's back leans with her.
   7. The failing panel's woman is the vital floor's own: bled to its mark and eased by the framework's held-body step.
   8. A panel's sequence under way, its lock half set or seized and its key half held are that in the browser's real panel
      (the page of tests/test_hollow_panel_client.py), on the tab they are on, with the server's values for it; a state it
@@ -473,6 +473,9 @@ o.under = [[1.35, 1.05], [0.6, 0.65], [0.6, 0.11], [0.2, 0.4, true], [1.35, 0]].
   const frame = new T.Group(), lift = new T.Group(), head = new T.Object3D(); lift.position.y = y; head.position.y = neck; lift.add(head); frame.add(lift); frame.position.y = 3;
   return window.__under(T, { j: { head } }, frame, y, { lying, height: 1.7 });
 });
+// ---- the hinged back of a couch (its shape leaning 0.17): her pose's recline, the hold's own first, no further than poses.js leans
+// her, a gallery row's turn before all; upright without any
+o.lean = [{ recline: 0.42 }, { rc: 0.3, recline: 0.42 }, { rc: 2 }, { back: 0.1, rc: 0.3 }, { rc: null, recline: undefined }].map((x) => +window.__lean({ back: 0.17 }, x).toFixed(3));
 // ---- the effects the gallery sends
 o.effects = C.EFFECTS.map(([fx, kind, send, secs, dist]) => ({ fx, kind, send, secs, dist }));
 // ---- whether anything is seen of an effect: pictures of a stage that moves by itself (a ring's glow going up and down over 6 s, a
@@ -562,6 +565,7 @@ def units_checks(o):
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
     check(o["under"] == ["block", "stool", "block", "bed", None], "a pose that names no seat gets a plain one at its kind's height: a block standing or low, a stool sitting, a bed lying (%s)" % o["under"])
+    check(o["lean"] == [0.25, 0.13, 0.48, 0.1, 0], "the back of a couch goes with her as she reclines, the hold's own lean first (%s)" % o["lean"])
     want = effects_contract()
     if want is None:
         print("skipped: the effects' contract (docs/factory-design/design/integration.md 3.5) is not on this tree")

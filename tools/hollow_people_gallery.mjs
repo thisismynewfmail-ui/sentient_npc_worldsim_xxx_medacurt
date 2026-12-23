@@ -311,6 +311,7 @@ async function renderSheet(page, sheet, clothes) {
     const P = await import('/js/person.js');
     const BM = await import('/js/hollow/biomech.js');
     const BMAT = await import('/js/hollow/bmat.js');
+    const { poseDef } = await import('/js/hollow/poses_all.js');
     const { setReg } = await import('/js/reg.js');
     setReg({ clothes, items: {} });
     const CW = Math.round(220 * zoom), CH = Math.round(300 * zoom);
@@ -369,8 +370,9 @@ async function renderSheet(page, sheet, clothes) {
         const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
         const st = new THREE.Group();
         seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st);
-        if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
-        if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
+        const def = hold && poseDef(hold.k), turn = window.__lean(BM.SEAT_DEFS[pr.seat], { back: pr.back, rc: hold && hold.rc, recline: def && def.recline });
+        if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
+        if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = turn; }
         obj.add(st); own.push(...st.children);
         if ((BM.SEAT_DEFS[pr.seat] || {}).lying) bed = st;
         y0 = pr.origin === 'floor' ? 0 : pr.h;

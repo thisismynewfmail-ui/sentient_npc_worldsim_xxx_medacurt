@@ -343,6 +343,8 @@ export function installHands() {
 // And window.__under(T, model, frame, y, {lying, height}) - what goes under someone whose pose names no seat, held y metres over
 // the ground: 'bed' lying; 'stool' sitting (her neck low over where she is held); 'block' standing, or held near the ground;
 // null on the ground itself.
+// And window.__lean(seat, {back, rc, recline}) - how far the hinged back of her couch turns from where its shape stands (the seat's
+// own back) to go with her as poses.js leans her: by the hold's rc, else by her pose's recline; a gallery row's own turn wins.
 export function installLying() {
   window.__lying = (T, model, frame) => {
     frame.updateMatrixWorld(true);
@@ -363,6 +365,11 @@ export function installLying() {
     frame.updateMatrixWorld(true);
     const neck = model.j.head.getWorldPosition(new T.Vector3()).y - frame.getWorldPosition(new T.Vector3()).y - y;
     return neck < 0.6 * height && y >= 0.3 ? 'stool' : 'block';
+  };
+  window.__lean = (seat, { back, rc, recline } = {}) => {
+    if (Number.isFinite(back)) return back;
+    const a = Number.isFinite(rc) ? rc : recline;
+    return Number.isFinite(a) ? Math.max(0, Math.min(0.65, a)) - ((seat && seat.back) || 0) : 0;
   };
 }
 
