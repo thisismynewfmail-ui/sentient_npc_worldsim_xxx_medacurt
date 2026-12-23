@@ -261,6 +261,8 @@ def errs():
 # ====================================================================== U1 registered
 def u1(r):
     k, sp = r.k, r.sp
+    if r.lacks is not None:
+        r.fail("its row is not live: no hive builds one%s" % ("; " + r.lacks.split(": ", 1)[-1] if r.lacks else ""))
     want = sp.get("module") or ""
     got = type(k).__module__.split(".")[-1]
     bones = got in ("devices", "dev_basic") and want not in ("devices", "dev_basic")
@@ -2072,54 +2074,100 @@ def seed_for(kind):
     return zlib.crc32(("%s|%s" % (kind, time.strftime("%Y-%m-%d"))).encode()) & 0x7fffffff
 
 
-def run_kind(kind, only=None, verbose=True):
-    """One kind: its Run, done."""
+def run_kind(kind, only=None, verbose=True, checks=None):
+    """One kind through the checks: its Run, done.  (A kind that is not live yet is run as if it were.)"""
     seed = seed_for(kind)
-    if verbose:
-        print("\n== %s (seed %d)" % (kind, seed), flush=True)
     r = Run(kind, seed, verbose)
-    t0 = time.process_time()
+    r.cpu, r.secs, r.lacks = {}, 0.0, None
+    if verbose:
+        print("\n== %s (seed %d)%s" % (kind, seed, "" if r.sp is None or r.sp["live"] else ": its row is not live; run as if it were"), flush=True)
     if r.sp is None or r.k is None:
         r.at = "U1"
         r.fail("there is no such kind (kindspec row: %s; registered class: %s)" % (r.sp is not None, r.k is not None))
         return r
-    r.cpu = {}
-    for key, (what, fn) in CHECKS.items():
-        if only and key not in only:
-            continue
-        r.at = key
-        t = time.process_time()
-        random.seed(zlib.crc32(("%d|%s|%s" % (seed, kind, key)).encode()))
-        try:
-            fn(r)
-        except K.Refused as e:
-            r.fail("a woman could not be put into it: %s" % e)
-        except Exception:
-            tb = traceback.format_exc().strip().splitlines()
-            r.fail("the check broke: %s" % tb[-1])
-            for line in tb[-9:-1]:
-                print("         " + line, flush=True)
-        r.cpu[key] = round(time.process_time() - t, 3)
+    t0 = time.process_time()
+    with K.as_live(kind) as r.lacks:
+        for key, (_what, fn) in (checks or CHECKS).items():
+            if only and key not in only:
+                continue
+            r.at = key
+            t = time.process_time()
+            random.seed(zlib.crc32(("%d|%s|%s" % (seed, kind, key)).encode()))
+            try:
+                fn(r)
+            except K.Refused as e:
+                r.fail("a woman could not be put into it: %s" % e)
+            except Exception:
+                tb = traceback.format_exc().strip().splitlines()
+                r.fail("the check broke: %s\n%s" % (tb[-1], "\n".join("         " + x for x in tb[-9:-1])))
+            r.cpu[key] = round(time.process_time() - t, 3)
     r.secs = time.process_time() - t0
     return r
 
 
-def last_words(r, only):
-    """How to have a failed run again."""
-    bad = sorted({c for s, c, _ in r.out if s == "FAIL"}, key=list(CHECKS).index)
+def told(r):
+    """A Run as plain data (what a process of the pool gives back)."""
+    return {"kind": r.kind, "seed": r.seed, "out": r.out, "cpu": r.cpu, "secs": r.secs, "lacks": r.lacks}
+
+
+def _one(job):
+    kind, only = job
+    return told(run_kind(kind, only, verbose=False))
+
+
+def runs(keys, only, jobs, verbose):
+    """The kinds' results in their order, over `jobs` processes."""
+    import multiprocessing as mp
+    if jobs > 1 and len(keys) > 1 and "fork" in mp.get_all_start_methods():
+        with mp.get_context("fork").Pool(min(jobs, len(keys)), maxtasksperchild=6) as pool:
+            yield from pool.imap(_one, [(k, only) for k in keys])
+        return
+    for k in keys:
+        yield told(run_kind(k, only, verbose=verbose))
+
+
+def tell(d, full, printed):
+    """One kind's result: every line (full), or what failed, what was skipped and why, and one line of it all."""
+    kind, out = d["kind"], d["out"]
+    n = {st: sum(1 for x in out if x[0] == st) for st in ("ok", "FAIL", "skip")}
+    if not printed:
+        if full:
+            print("\n== %s (seed %d)" % (kind, d["seed"]))
+            for st, c, text in out:
+                print("%-5s%-4s %s" % (st, c, text))
+        else:
+            for st, c, text in out:
+                if st == "FAIL":
+                    print("%-5s%-4s %s: %s" % (st, c, kind, text))
+            why = {}
+            for st, c, text in out:
+                if st == "skip":
+                    why.setdefault(text, []).append(c)
+            for text, cs in why.items():
+                print("skip %s: %s: %s" % (kind, " ".join(dict.fromkeys(cs)), text))
+    slow = ", ".join("%s %.2f" % (c, t) for c, t in sorted(d["cpu"].items(), key=lambda x: -x[1])[:3] if t >= 0.1)
+    print("%-5s%s (seed %d): %d ok, %d failed, %d skipped, %.1f s%s" % (
+        "FAIL" if n["FAIL"] else "ok", kind, d["seed"], n["ok"], n["FAIL"], n["skip"], d["secs"], " (%s)" % slow if slow and full else ""))
+    if d["lacks"] is not None:
+        print("     its row is not live: no hive builds one yet%s" % (
+            "; before it may be: %s" % d["lacks"] if d["lacks"] else "; it has all a live row needs"))
+    bad = sorted({c for st, c, _ in out if st == "FAIL"}, key=list(CHECKS).index)
     if bad:
-        print("     again: FUZZ_SEED=%d python3 -B tests/test_hollow_kind.py --kind %s --only %s" % (r.seed, r.kind, ",".join(bad)))
+        print("     again: FUZZ_SEED=%d python3 -B tests/test_hollow_kind.py --kind %s --only %s" % (d["seed"], kind, ",".join(bad)))
+    sys.stdout.flush()
+    return n
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(add_help=True, description=__doc__.split("\n\n")[0])
-    ap.add_argument("--kind")
-    ap.add_argument("--only")
-    ap.add_argument("--live", action="store_true")
-    ap.add_argument("--all", action="store_true")
-    ap.add_argument("--list", action="store_true")
-    ap.add_argument("--respec", action="store_true")
-    ap.add_argument("-v", action="store_true", dest="verbose")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--kind", metavar="KEY[,KEY]", help="these kinds, every line")
+    ap.add_argument("--only", metavar="U3,U8", help="these checks")
+    ap.add_argument("--live", action="store_true", help="every live kind")
+    ap.add_argument("--all", action="store_true", help="every kind of the registry")
+    ap.add_argument("--list", action="store_true", help="the checks")
+    ap.add_argument("--respec", action="store_true", help="tests/kinds/specs.json written again")
+    ap.add_argument("--jobs", type=int, default=0, metavar="N")
+    ap.add_argument("-v", action="store_true", dest="verbose", help="every line of every kind")
     a = ap.parse_args(argv)
     if a.list:
         for key, (what, _fn) in CHECKS.items():
@@ -2129,20 +2177,33 @@ def main(argv=None):
         got = K.write_specs()
         print("%d kinds, %d specs -> %s" % (len(got), sum(len(v) for v in got.values()), K.SPECS_PATH))
         return 0
-    only = [x.strip().upper() for x in a.only.split(",")] if a.only else None
-    keys = [x.strip() for x in a.kind.split(",")] if a.kind else [k for k in KS.BLOCK_ORDER if a.all or KS.SPECS[k]["live"]]
-    fails = 0
-    for key in keys:
-        r = run_kind(key, only, verbose=bool(a.kind) or a.verbose)
-        n = {s: sum(1 for x in r.out if x[0] == s) for s in ("ok", "FAIL", "skip")}
-        fails += n["FAIL"]
-        if not (a.kind or a.verbose):
-            for s, c, text in r.out:
-                if s != "ok":
-                    print("%-5s%-4s %s: %s" % (s, c, key, text))
-        print("%s: %d ok, %d failed, %d skipped, %.2f s of CPU %s" % (key, n["ok"], n["FAIL"], n["skip"], r.secs, r.cpu))
-        last_words(r, only)
-    return 1 if fails else 0
+    only = [x.strip().upper() for x in a.only.split(",") if x.strip()] if a.only else None
+    if only and set(only) - set(CHECKS):
+        ap.error("no such check: %s (--list has them)" % ", ".join(sorted(set(only) - set(CHECKS))))
+    if not (a.kind or a.live or a.all):
+        ap.error("which kind?  --kind KEY, --live or --all")
+    stubs = []
+    if a.kind:
+        keys = [x.strip() for x in a.kind.split(",") if x.strip()]
+    else:
+        keys = [k for k in KS.BLOCK_ORDER if KS.SPECS[k]["live"]]
+        stubs = [k for k in KS.BLOCK_ORDER if not KS.SPECS[k]["live"]] if a.all else []
+    jobs = a.jobs or (1 if a.kind else min(4, os.cpu_count() or 1))
+    full = bool(a.kind or a.verbose)
+    alone = jobs <= 1 or len(keys) <= 1
+    sums = {"ok": 0, "FAIL": 0, "skip": 0}
+    secs = 0.0
+    for d in runs(keys, only, jobs, full):
+        for st, n in tell(d, full, printed=full and alone).items():
+            sums[st] += n
+        secs += d["secs"]
+    for k in stubs:
+        print("stub %s: its row is not live (sentient/hollow/kspec/%s.py), no hive builds one: not run (--kind %s runs it as if it were)" % (k, k, k))
+    if len(keys) != 1 or stubs:
+        print("%d kind%s: %d ok, %d failed, %d skipped, %.1f s of CPU%s" % (
+            len(keys), "" if len(keys) == 1 else "s", sums["ok"], sums["FAIL"], sums["skip"], secs,
+            "; %d stubs, not run" % len(stubs) if stubs else ""))
+    return 1 if sums["FAIL"] else 0
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ is being built.  Everything is seeded (ctx.seed, FUZZ_SEED): the same seed gives
 Nothing here writes into the repository.
 """
 import copy
+import importlib
 import inspect
 import json
 import math
@@ -59,6 +60,18 @@ CARE = ("vine", "cradle", "berth")      # what feeds and what mends: wanted in a
 WAYS = ("panel", "freed", "rescued", "transfer", "dark", "broken", "floor", "bound", "record")   # every way out
 SPECS_PATH = os.path.join(HERE, "specs.json")
 FRAMEWORK_SNAP = ("k", "m", "sg", "sa", "ey", "at", "f", "s")       # the snapshot's own hold fields (Devices.snap)
+
+
+def _quiet_refusals(was):
+    """errors.note without the panel's refusals (devices._refused): the checks refuse on purpose, by the hundred."""
+    def note(key, *a, **kw):
+        if isinstance(key, tuple) and key and key[0] == "hollow-verb":
+            return False
+        return was(key, *a, **kw)
+    return note
+
+
+errors.note = _quiet_refusals(errors.note)
 
 
 # ====================================================================== the ledger's counts, unrounded
@@ -1486,6 +1499,39 @@ class _Halted:
 
     def __exit__(self, *a):
         D.KINDS[self.kind] = self.was
+        return False
+
+
+class as_live:
+    """`with as_live(kind) as lacks:` - a kind whose row is not live, run as if it were (in this process, until the block ends).
+    lacks: what kindspec would still ask of the row before it may be live ("": nothing; None: it is live)."""
+
+    def __init__(self, kind):
+        self.kind = kind
+        self.row = KS.SPECS.get(kind)
+        self.was = self.row is None or bool(self.row["live"])
+
+    def _set(self, on):
+        self.row["live"] = on
+        KS._derive()
+        ECO._ROWS.clear()
+        CM.load_minds([self.kind])
+
+    def __enter__(self):
+        if self.was:
+            return None
+        lacks = ""
+        try:
+            mod = importlib.import_module("sentient.hollow.kspec." + self.kind)
+            KS._K(**dict(mod.ROW, live=True))
+        except (ValueError, KeyError, TypeError, ImportError) as e:
+            lacks = str(e)
+        self._set(True)
+        return lacks
+
+    def __exit__(self, *a):
+        if not self.was:
+            self._set(False)
         return False
 
 
