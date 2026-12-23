@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "d7-sorter",
+   "title": "WP-D7 `sorter` - Sorting Crown",
+   "device": "sorter",
+   "notes": true,
+   "extra": "There is no plan.md section for this kind: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d7-sorter/coordinator_notes.md and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md sections 6, 8, 9 are your plan section. It holds nobody: every rule of plan 2.0 about an occupant falls away, everything else holds."
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"
+}
