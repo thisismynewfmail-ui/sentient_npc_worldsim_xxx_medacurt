@@ -942,7 +942,7 @@ class DevicePanel {
     if (w) {
       const v = hd.w in this.queued ? this.queued[hd.w] : this.vals[hd.w];
       const t = w.spec && w.spec.type;
-      if (t === 'button' || t === 'toggle' || t === 'phrases') offered = !!(v && v.en === true);
+      if (t === 'button' || t === 'chips' || t === 'toggle' || t === 'phrases') offered = !!(v && v.en === true);
       else if (t === 'seq') {
         const i = (Array.isArray(w.spec.steps) ? w.spec.steps : []).findIndex((x) => x && x.a === hd.a);
         const st = v && Array.isArray(v.st) ? v.st[i] : null;
