@@ -1,0 +1,7 @@
+sentient/hollow/kspec/lung.py
+sentient/hollow/dev_lung.py
+sentient/hollow/klines/lung.py
+tests/kinds/lung.py
+web/js/hollow/kind_lung.js
+web/js/hollow/pose_lung.js
+docs/hollow-kinds/lung.md
