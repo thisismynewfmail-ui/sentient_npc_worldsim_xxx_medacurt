@@ -1,13 +1,13 @@
 """The Consoler (WP-D5.2; docs/hollow-kinds/consoler.md): a faceless effigy of warm resin on a two-seat bench.  It lays a
-long hand over hers and hums - in the voice of somebody she loves, when the Echo Cistern has kept it.
+long hand out over hers and hums - in the voice of somebody she loves, when the Echo Cistern has kept it.
 
     she is seated       a loose cuff on her right wrist; its head turns to her; the reeds wake (st.hum)
-    HAND_S real s       the hand comes down over the back of hers (st.hand 1; the word "hand")
+    HAND_S real s       the hand comes out over the back of hers, and never touches it (st.hand 1; the word "hand")
     a voice is sought   one of her own whose voice this hive keeps, and a reed of it drawn from the bank into the throat
                         (the tray's one `voices`): st.vc 1, the word "voice" - and a `kin` rumour: she is held here
     each game hour      fear -0.15 (to a floor of 0.2) and stress -0.1, all x its comfort; under the hum lies the ward call:
                         hush +0.02 and calls["ward"] +0.02
-    she turns away      it lets go at once, waits WAIT_S real s with the hand in the air, and tries again (will flag `turn`:
+    she turns away      it draws back at once, waits WAIT_S real s with the hand in the air, and tries again (will flag `turn`:
                         comfort x (1 - 0.5 turn), hush x (1 - 0.7 turn))
     fear < 0.25, or 2 game hours: on to the device she was meant for, or home (the row's exit rules)
 
@@ -193,9 +193,10 @@ class Consoler(Kind):
     kind = KIND
 
     def body_at(self, dev, slot, n=None):
-        cx, ay, cz = _c(dev)                                # (the seat's surface, set back toward the wall behind her)
+        cx, ay, cz = _c(dev)                                # (kind_consoler.js SX, SEAT, SZ: over the anchor's stool)
         dx, dz = DIRS[int(dev.get("f", 0)) & 3]
-        return [cx - dx * 0.2, ay + 0.46, cz - dz * 0.2], yaw_of(dev.get("f", 0))
+        x, z = -0.1, -0.12                                  # her right is (-dz, dx), her back (-dx, -dz)
+        return [cx - dz * x - dx * z, ay + 0.64, cz + dx * x - dz * z], yaw_of(dev.get("f", 0))
 
     def st0(self, dev):
         return {"hum": 0.1, "vc": 0, "hand": 0, "ph": 0}
@@ -431,7 +432,7 @@ class Consoler(Kind):
 
     def body_text(self, n, now):
         d = n.d.get("med") or {}
-        s = "A warm resin hand with too many joints lies over the back of yours; it never closes, and it lifts when you pull away."
+        s = "A long hand of pale bone is held over the back of yours, near enough to feel the warmth; it never touches, and it lifts when you turn away."
         if f_(d.get("hush")) > 0.35:
             return s + " Your thoughts come slow and round, and the hum seems to come from inside your own chest."
         return s + " You feel the hum through the bench more than you hear it."
@@ -454,14 +455,13 @@ class Consoler(Kind):
             n = H.s.npcs.active.get(nid) if nid else None
             t = self.exit_t(H, hive, dev, i, n, None) if n is not None else None
             if t is not None:
-                lower_end(H, nid, t)
+                lower_end(H, nid, math.floor(t * 10.0) / 10.0)      # (it rounds to a tenth: never up)
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """What it still leaves in her over the next game hour, or up to her exit if that is sooner."""
         h = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm)) / GH * effort(hive, dev)
         turn = turn_of((n.d.get("ahold") or {}) if n is not None else None)
-        return {"hush": hush_h(dev, turn) * h,
-                "pressure": 0.0 if proc_of(dev).get("lifted") or turn > TURN_HAND else 0.15 * h}
+        return {"hush": hush_h(dev, turn) * h}
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
         """Her time is up, calmer or not: it counts as done.  The hive notes where she did well - not one who turned away."""
@@ -597,7 +597,7 @@ class Consoler(Kind):
             "machine": [
                 W.lamp("hum", "The hum", {"kin": ("A kept voice", 1), "plain": ("Its own hum", 0), "song": ("A song of hers", 0),
                                           "silent": ("Silent", 1)}, src="fn:humword"),
-                W.lamp("hand", "Its hand", {"resting": ("Resting on hers", 0), "lifted": ("Lifted", 1)}, src="fn:handword"),
+                W.lamp("hand", "Its hand", {"resting": ("Over hers", 0), "lifted": ("Lifted", 1)}, src="fn:handword"),
                 W.wave("humw", "The hum in the bench", src="fn:hum_w", shape="breath"),
                 W.wave("breath", "Its breath: grown, not needed", src="fn:breath", shape="breath"),
                 W.ring("crown", "The reed crown", n=7, src="fn:crown"),
@@ -622,7 +622,7 @@ class Consoler(Kind):
                  when=lambda c: "It is broken." if c.v["broken"] else "It is silent." if c.v["silent"] else
                  "It hums plainly already." if c.v["plain"] else None),
             Verb("silence", "care", label="Silence the hum", when=lambda c: "It is silent." if c.v["silent"] else None),
-            Verb("lift", "care", label="Lift its hand from hers", tip="It will not put it back while she sits here.",
+            Verb("lift", "care", label="Lift its hand away", tip="It will not put it back while she sits here.",
                  when=lambda c: "Its hand is lifted." if c.v["lifted"] else None),
             Verb("song", "care", label="Set the seven reeds",
                  when=lambda c: "It is silent." if c.v["silent"] else None),
@@ -654,4 +654,4 @@ class Consoler(Kind):
         looks={"lk_hue": "#ffb060", "lk_hum": 0.6},
         logs={"leaned": "{name} leaned", "turned": "{name} turned away", "spoke": "It spoke to {name}: no order for it is known",
               "heard": "{name} knew the voice", "sung": "Its reeds are {v} parts in 100 off the pattern"},
-        exposure=("hush", "pressure"), procedure=("st.hand",), hive_verbs=("restart", "attune"))
+        exposure=("hush",), procedure=("st.hand",), hive_verbs=("restart", "attune"))

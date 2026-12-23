@@ -21,7 +21,7 @@ LINES = {
     "consoler.turn": [
         ("Keep your hand. I've got one of my own.", "Keep your damned hand. I've got one of my own."),
         ("Don't. Don't be kind to me. Not you.", "Don't you dare be kind to me. Not you, you hollow bastard."),
-        ("It lets go when I pull. Every single time. Why does it let go?", "I pull, it lets go. Every damned time. Where's the trick?"),
+        ("It lifts when I pull away. Every single time. Why does it lift?", "I pull, it lifts. Every damned time. Where's the trick?"),
         ("I was held by better than you, and they had faces.", "I've been held by better than you, and they had bloody faces."),
         ("You can hum at my back, then. I like the wall better.", "Hum at my back, then. The wall's better company, damn you."),
         ("If I let you, they win something. I don't know what. But they do.", "If I let you, those bastards win something. So no."),
@@ -36,8 +36,8 @@ LINES = {
     ],
     "consoler.weep": [
         ("Why did you have to make it gentle?", "Why the hell did you have to make it gentle?"),
-        ("I'd got so good at not crying. And then it held my hand.", "I'd got so good at not crying. Then the damned thing held my hand."),
-        ("Nobody's touched me kindly since {town}. And it's this. It's this.", "Nobody's been kind since {town}, and now it's this. This bloody thing."),
+        ("I'd got so good at not crying. And then it held out its hand.", "I'd got so good at not crying. Then the damned thing held out its hand."),
+        ("Nobody's sat down beside me since {town}. And it's this. It's this.", "Nobody's been kind since {town}, and now it's this. This bloody thing."),
         ("I want my own people. I want {kin}. Not this. Not this.", "I want {kin}, damn you. Not this. Not this."),
         ("Let me shout at something. I can't even shout at this.", "Damn it, I can't even shout at it. Look at it."),
     ],
@@ -52,17 +52,17 @@ LINES = {
         ("What do they call you, then? I'm {first}.", "What do they call you, then? I'm {first}, for all the damned good it does."),
         ("Does anybody sit with you, when it isn't us?", "Who the hell sits with you, when it isn't us?"),
         ("Who had that bench before me? Was she all right, after?", "Who sat here before me? Was she all right? Damn it, was she?"),
-        ("Squeeze once if you understand. No. No, I thought not.", "Squeeze once if you understand. No. Didn't bloody think so."),
+        ("Tap once if you understand. No. No, I thought not.", "Tap once if you understand. No. Didn't bloody think so."),
         ("Do you know you're helping them? Do you know anything at all?", "You're helping those bastards. Do you even know that?"),
         ("I had a dog that sat like you. She was better at it.", "I had a dog that sat like you. She was a damn sight better at it."),
     ],
     # ---- what it does (the row's events)
     "consoler.hand": [
-        ("It's put its hand on mine. It's just - put it there.", "It's put its bloody hand on mine. Just put it there."),
+        ("It's put its hand out over mine. It isn't even touching me.", "It's got its bloody hand out over mine. Not touching. Just there."),
         ("One, two, three, four, five... six. It has six.", "Four, five... six. Gods, it's got six."),
-        ("Oh! It's warm. I thought it would be cold.", "Hell! It's warm. I thought it would be cold."),
+        ("Oh! It's warm. I can feel it from here. I thought it would be cold.", "Hell! I can feel the warmth off it. I thought it would be cold."),
         ("That is not a hand. Somebody described a hand to them.", "That's no hand. Some fool described a hand to them."),
-        ("It isn't holding on. Look. I could slide right out.", "It isn't even holding on. What the hell is it for?"),
+        ("It isn't holding on. Look. There's a finger's width of air.", "It isn't even holding on. What the hell is it waiting for?"),
     ],
     "consoler.voice": [
         ("No. No, I know that voice. Where did you get that voice?", "No. Where the hell did you get that voice?"),
@@ -72,7 +72,7 @@ LINES = {
         ("Don't stop. I hate you. Don't stop.", "Damn you. Damn you. Don't stop."),
     ],
     "consoler.lifted": [
-        ("It let go. I pulled, and it just let go.", "It let go. I pulled, and the damned thing just let go."),
+        ("It moved off. I pulled away, and it just moved off.", "It moved off. I pulled, and the damned thing just moved off."),
         ("Look at it, holding its hand up. Like I'd hurt it.", "Look at it with its hand up, like I'd bloody hurt it."),
         ("There. Mine. My own hand.", "There. Mine. My own damned hand."),
         ("How long will you wait? I can wait longer.", "Wait all you like, you bastard. I can wait longer."),
@@ -98,7 +98,7 @@ LINES = {
     ],
     # ---- a woman held in another machine of the hall, seeing it (the row's amb.sight)
     "sight.consoler": [
-        ("There's a light in that alcove, and it's holding someone's hand.", "There's a light in that alcove, and it's holding a woman's hand. Gods."),
+        ("There's a light in that alcove, and it's sitting with someone.", "There's a light in that alcove, and it's sitting with a woman. Gods."),
         ("They grew a mourner. Who taught them that?", "They grew a damned mourner. Who taught them that?"),
         ("She's leaning on it. Oh, love. Don't look round.", "She's leaning on the damned thing. Don't look round, love."),
         ("I hope it's my turn. Listen to me. I hope it's my turn.", "Gods help me, I hope it's my turn next."),
@@ -109,12 +109,12 @@ LINES = {
 THOUGHTS = {
     "consoler.enter": ["The seat is worn smooth. How many?", "It turned its head. It heard me breathe.", "They only sit you here before something."],
     "consoler.rigid": ["My shoulders hurt. It would be so easy.", "Count the reeds. Seven. Count them again.", "If it had a face I could hate it."],
-    "consoler.turn": ["My hand is cold now.", "It waits like a scolded child. It isn't one.", "I'm the only thing in this place that says no."],
+    "consoler.turn": ["My hand is cold now.", "It waits like a scolded dog. It isn't one.", "I'm the only thing in this place that says no."],
     "consoler.lean": ["Nobody must ever know how good this is.", "I'll hate it tomorrow. I'll hate it properly.", "It doesn't move away. People move away."],
     "consoler.weep": ["It learned this from somebody who meant it.", "Cry now. There won't be time after.", "It would do this for anyone. It would do it for a sack."],
     "consoler.listen": ["The bell under it wants me to stand up and walk.", "Seven notes. Never the same seven.", "I'm breathing along with it. Stop that."],
     "consoler.ask": ["It would be rude not to ask. How mad is that?", "Maybe it's the only one here that isn't cruel.", "Nobody ever asked it anything, I bet."],
-    "consoler.hand": ["Six. Mother would have counted them too.", "It weighs nothing. It's hardly there.", "It did that the way you'd set down a cup."],
+    "consoler.hand": ["Six. I'll count them again when it isn't looking.", "It hasn't touched me. I keep waiting for it to.", "It did that the way you'd set down a cup."],
     "consoler.voice": ["Alive. They'd need her alive for that.", "I will find her. I'll find where they keep her.", "Let me have it one more minute."],
     "consoler.lifted": ["That's one thing that's still mine.", "It'll be back. It always comes back.", "I feel sorry for it. Why do I feel sorry for it?"],
     "consoler.still": ["Somebody turned that off. Somebody's near.", "The bell is gone too.", "I miss it. Don't you dare miss it."],
@@ -124,8 +124,8 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit upright on a bone bench grown out of the wall, in a Consoler: beside you sits a figure of warm clouded resin with no face, an amber "
-           "light moving slowly inside it. Its long hand, six fingers, too many joints, rests over the back of yours. It hums. One loose cuff on your "
-           "other wrist keeps you from walking away; the hand itself never grips, and lifts when you pull. You know what it is: they found that fear "
+           "light moving slowly inside it. Its long hand of pale bone, six fingers, too many joints, is held a finger's width over the back of yours, and never touches. It hums. One loose cuff on your "
+           "other wrist keeps you from walking away; the hand itself never closes, and lifts when you turn away. You know what it is: they found that fear "
            "spoils their work, and they grew something to take yours away. It does not understand comfort. It is warm all the same, and you have not "
            "been warm in a long time. Sometimes its voice is one you know, taken from someone you love. You may lean on it, turn your back on it, "
            "listen, weep, or ask it things it will never answer. None of these is weakness and none of them is asked of you. When you are quiet "
@@ -136,7 +136,7 @@ WORDS = {
     "lean": "leaning on it, eyes half shut", "weep": "weeping beside it", "listen": "listening to it hum",
     "ask": "talking to it, as though it might answer",
 }
-PAINS = "that warm thing that holds my hand as if it knew me"
+PAINS = "that warm thing that holds its hand over mine as if it knew me"
 
 DONE = {
     ("consoler", "plain"): "The borrowed voice drops out of the hum. What is left is only a machine, humming.",
@@ -144,7 +144,7 @@ DONE = {
     ("consoler", "lift"): "The long hand rises and stays in the air, its fingers open.",
     ("consoler", "song"): "The reeds take the tune. It sings a song from her town, and does not know it.",
     ("consoler", "speak"): "Its reeds flare, and your words come out of it in its own soft voice.",
-    ("consoler", "free"): "The loose cuff opens. It lets her go and keeps its hand where hers was.",
+    ("consoler", "free"): "The loose cuff opens. It keeps its hand where hers was.",
     ("consoler", "pith"): "The throat is packed. The hum chokes, thins, and stops.",
     ("consoler", "collar"): "The collar grinds round. No order finds this seat for two hours.",
     ("consoler", "showsigil"): "The collar reads the sigil and turns itself away.",

@@ -1,9 +1,10 @@
-// pose_consoler.js - her pose beside the Consoler (WP-D5.2): upright on the bench, knees together, her left hand open on the
-// front of her left thigh where the long hand comes down over it, her right hand in her lap in its loose cuff. She sits rigid,
-// or lets her shoulder go toward it, or turns away and takes her hand back to her own side.
-//   the kind's side: seats: [[0, SEATS.chair.h, 0.2, 0]], pose: 'consoler'; hx() fills {hd}: how far the hand rests on hers (0..1)
-import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';
+// pose_consoler.js - her pose beside the Consoler (WP-D5.2): upright on the bench, knees together, her left hand open on
+// the front of her left thigh, where the long hand is held over it, her right hand in her lap in its loose cuff. She sits rigid,
+// or lets her shoulder go toward it, or turns away - and, when it has let go of her hand, takes it back to her own side.
+//   the kind's side: seats: [[-0.1, 0.64, -0.12, 0]], pose: 'consoler'; hx() fills {hd}: is its hand over hers (0, 1)
+import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 
+export const SEAT_H = 0.64;                        // (over the anchor's stool; her feet are on the bench's step)
 // Where her hands rest, in HER SEAT'S FRAME, in metres (x to her right, y up from the seat, z to her back: she faces -z).
 export const REST = Object.freeze({ lx: -0.2, ly: 0.272, lz: -0.3, rx: 0.18, ry: 0.268, rz: -0.25, tx: -0.06, ty: 0.31, tz: -0.22 });
 
@@ -52,7 +53,7 @@ const LEAN = new Set(['calm', 'doze', 'drift', 'haze', 'dream']);
 const BOW = new Set(['despair', 'sag', 'slump', 'limp', 'faint']);
 
 registerPose('consoler', {
-  seat: 'chair', seatH: SEATS.chair.h, origin: 'seat',
+  seat: 'chair', seatH: SEAT_H, origin: 'seat',
   pose(p, o, C) {
     const h = C.hold, m = h && h.m;
     const turn = TURN.has(m) ? 1 : 0, lean = LEAN.has(m) ? 1 : 0, bow = BOW.has(m) ? 1 : 0, lis = m === 'listen' ? 1 : 0, talk = m === 'talk' ? 1 : 0;
@@ -68,7 +69,7 @@ registerPose('consoler', {
     // 3. the hands, solved from the torso as it stands: her left on her thigh under its hand - or back at her own side
     const hd = c01(h && h.hd);
     HAND[3] = 0.12;
-    if (turn) { HAND[0] = REST.tx; HAND[1] = REST.ty + 0.012 * Math.sin(C.t * 1.7 + C.ph) * C.sg; HAND[2] = REST.tz; }
+    if (turn && hd < 0.5) { HAND[0] = REST.tx; HAND[1] = REST.ty + 0.012 * Math.sin(C.t * 1.7 + C.ph) * C.sg; HAND[2] = REST.tz; }
     else { HAND[0] = REST.lx; HAND[1] = REST.ly - 0.004 * hd; HAND[2] = REST.lz; }
     reach(p, o, C, -1);
     HAND[3] = 0.1;

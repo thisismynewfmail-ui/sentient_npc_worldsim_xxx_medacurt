@@ -169,6 +169,6 @@ def checks(ctx):
 
     # ---- nothing grips her
     t = ctx.field("body")["touches"]
-    ctx.check(t == (("l_hand", "pressure", 0.15),), "only her hand is touched, and lightly %s" % (t,))
+    ctx.check(t == (("r_forearm", "pressure", 0.1),), "nothing but the loose cuff over her sleeve touches her %s" % (t,))
     ctx.check(DC.where_is(bed.H, bed.hive, "nobody") == "not held here", "a voice whose owner is gone is said to be gone")
     return ctx.results

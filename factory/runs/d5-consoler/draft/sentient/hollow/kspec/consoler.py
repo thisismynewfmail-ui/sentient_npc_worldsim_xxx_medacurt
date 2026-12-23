@@ -1,7 +1,7 @@
 """KindSpec row: the Consoler (WP-D5.2; sentient/hollow/kindspec.py; economy_minds.md R1-R8, integration.md 2.1-2.4,
 CONTROLS 4.1.8).  Plain data; the procedure is dev_consoler.py, which takes its rates from here.
 
-A faceless effigy on a two-seat bench.  It lays its hand over hers and hums, in a voice she knows when the hive has kept one:
+A faceless effigy on a two-seat bench.  It holds its hand over hers and hums, in a voice she knows when the hive has kept one:
 fear -0.15 and stress -0.1 a game hour, and under the hum the ward call: hush +0.02, the call +0.02.  Nothing grips her."""
 
 ROW = dict(
@@ -18,7 +18,7 @@ ROW = dict(
     # reed in its throat (the tray), never used up
     draw=0.005, idle=0.0, needs_power=True, shed=1,
     makes={"calm": 0.05}, eats={"voices": 0.0}, stores={}, heat=0.005, mult=(), tray={"voices": 1},
-    st={"hum": 0.1, "vc": 0, "hand": 0, "ph": 0},      # the hum 0..1; 1 a kept voice; 1 the hand rests; phrases said (#)
+    st={"hum": 0.1, "vc": 0, "hand": 0, "ph": 0},      # the hum 0..1; 1 a kept voice; 1 its hand is over hers; phrases said (#)
 
     # ---- the Cantor (R3): the frantic first; on to her next device (order.after) or home once she is calmer
     session={"kind": "session", "cap_h": 2.0},
@@ -29,7 +29,7 @@ ROW = dict(
     med={"hush": {"in": 0.02, "cap": 1.0}, "calls": {"in": 0.02, "cap": 1.0}},
     stops=[],
     body={"fed": True, "warmth": 1.2, "exertion": 0.03, "temp_band": (35.9, 37.7),
-          "touches": (("l_hand", "pressure", 0.15),),              # its hand over the back of hers; never closed
+          "touches": (("r_forearm", "pressure", 0.1),),           # the loose cuff over her sleeve; its hand touches nothing
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
 
     # ---- the hive's hands (G-8; `seat` is the Keeper's own put)
@@ -58,11 +58,11 @@ ROW = dict(
         "class": {"turn": "resisting"},
         "scores": "scores", "body_text": "body_text",
         "events": {
-            "hand": (None, 0.0, "%s.hand", [("surprise", 0.2, "a warm hand came down over mine, and it was not a hand"),
+            "hand": (None, 0.0, "%s.hand", [("surprise", 0.2, "a warm hand came out over mine, and it was not a hand"),
                                             ("disgust", 0.08, "it has too many fingers")], None),
             "voice": ("listen", 8.0, "%s.voice", [("grief", 0.3, "it hums in the voice of someone I love")],
                       ("It hummed in the voice of someone I love", -0.5, 0.85)),
-            "lifted": (None, 0.0, "%s.lifted", [("pride", 0.1, "I pulled my hand away and it let me")], None),
+            "lifted": (None, 0.0, "%s.lifted", [("pride", 0.1, "I took my hand away and it let me")], None),
             "still": ("listen", 5.0, "%s.still", [("surprise", 0.15, "the humming stopped")], None),
             "song": ("listen", 8.0, "%s.song", [("hope", 0.25, "it sang a song from home, and it was not the hive that taught it"),
                                                 ("affection", 0.1, "a song from home")],
