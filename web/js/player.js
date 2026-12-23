@@ -11,6 +11,7 @@ const EYE = 1.62, EYE_CROUCH = 1.27;
 const FACE_OFF = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 const PLACE_REPEAT = 0.22;   // s between blocks while the use button is held
 const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (a jump clears it in 0.17 s)
+const DEVICE_REACH = 7;      // m: how far off the body of a hive's machine answers the use key (the server's use_block reach)
 // blocks the server lets you place where you stand (sentient/sim/session.py place_block)
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
 const INTERACTIVE_SHAPES = new Set(['door', 'gate', 'floodgate', 'bed', 'chest', 'chair', 'pew', 'sofa', 'stool', 'bench', 'toilet', 'bathtub', 'sign', 'gravestone', 'painting']);
@@ -38,6 +39,7 @@ export class Player {
     this.breaking = null;
     this.target = null;
     this.targetEnt = null;
+    this.devPick = null;     // a hive's machine under the crosshair ({pos: its anchor, kind, dist}) where no block answers
     this.swing = 0;
     this.cooldown = 0;
     this.sitting = null;
@@ -318,6 +320,13 @@ export class Player {
     this.targetEnt = ent && (!hit || ent.t < hit.t) ? ent.e : null;
     this.target = this.targetEnt ? null : hit;
     this.ray = { origin, dir };
+    // a hive's machine under the crosshair where no block answers the use key (its body stands over, beside or under its
+    // anchor block, or hangs from the hall's ceiling): the use key opens it at its anchor
+    this.devPick = null;
+    if (!this.targetEnt && !(this.target && this._interactive(this.target)) && g.hollow && g.hollow.pickDevice) {
+      const pk = g.hollow.pickDevice({ origin, direction: dir }, DEVICE_REACH);      // {pos, kind, dist} or null
+      if (pk && (!hit || pk.dist <= hit.t + 0.5)) this.devPick = pk;
+    }
     // outline the targeted block
     if (this.target && playing) {
       const t = this.target;
@@ -357,7 +366,8 @@ export class Player {
         // (only blocks that take up their cell repeat: a torch, sign or carpet held a moment too long must not put a
         // second one against the side of the first - in the cell you stand in)
         const full = hd && hd.block && T.solid[hd.block] && !NO_BODY_CHECK.has(T.shape[hd.block]);
-        if (held && full && t && !this.targetEnt && (this.crouch || !this._interactive(t)) && !(g.hookOn && g.hookOn(t.x, t.y, t.z))) this._requestPlace(t, hd);
+        const answers = !!t && (this._interactive(t) || !!this.devPick);
+        if (held && full && t && !this.targetEnt && (this.crouch || !answers) && !(g.hookOn && g.hookOn(t.x, t.y, t.z))) this._requestPlace(t, hd);
       }
     }
     this._flushPlace(dt);
@@ -449,6 +459,12 @@ export class Player {
       }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
         g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
+        this.swing = 0.5;
+        return;
+      }
+      if (this.devPick && (!sneaking || onlyInteract)) {
+        const at = this.devPick.pos;                       // (its anchor's cell: the server's own reach is measured from it)
+        g.link.send({ t: 'use_block', x: at[0], y: at[1], z: at[2], face: 1 });
         this.swing = 0.5;
         return;
       }
