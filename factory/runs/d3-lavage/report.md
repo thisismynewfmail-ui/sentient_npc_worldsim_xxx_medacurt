@@ -1,3 +1,5 @@
+> FROM YOUR COORDINATOR, 11:05: read runs/d3-lavage/from_coordinator.md before you go on (binding: the per-kind runner is in factory-next, merge it; LESSONS 60-105; the mind gate). check_mind.py --kind lavage shows 1 FAIL (R-5: each reader's own source must hold the literal will(ah, "<flag>")).
+
 # WP-D3.5 lavage
 
 The Lavage Colonnade is implemented in its seven files on fp/d3-lavage and live=True: the shared moving floor and arches, panel, will and words, chores and sabotage, the rib-cage model with sound, the walking pose, its own checks and its page. All six commits are signed; the worktree is clean; owncheck is CLEAN (7 files). One check of the per-kind runner stays red (U4 'phrase'); I read it as a gap in the unmerged runner, not in the kind.
