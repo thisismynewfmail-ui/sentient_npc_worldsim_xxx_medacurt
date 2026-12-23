@@ -120,5 +120,6 @@ def learn():
 def rider_failing():
     w = TW.Net(ctx); b = w.bed; her = w.put(); her.sm["failing"] = {"t": b.now, "v": "blood"}; t = w.until(60, lambda: w.ph(her) == "fly"); P_("failing: launched after", t, her.sm.get("failing"))
     w = TW.Net(ctx); b = w.bed; her = w.put(); her.set(blood=3000.0) if True else 0; r = w.until(60, lambda: w.ph(her) == "fly" or her.dev is None); P_("low blood", r, w.ph(her), her.body.blood, her.sm.get("failing"))
-for f in (reroute, override, goods_full, far_breaks, steps, leave_mid, two, order_changes, vent, junk, learn, rider_failing, saveload):
-    if len(sys.argv) < 3 or f.__name__ in sys.argv[2].split(","): sect(f)
+if "none" not in sys.argv[2:3]:
+  for f in (reroute, override, goods_full, far_breaks, steps, leave_mid, two, order_changes, vent, junk, learn, rider_failing, saveload):
+      if len(sys.argv) < 3 or f.__name__ in sys.argv[2].split(","): sect(f)
