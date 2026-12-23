@@ -17,7 +17,7 @@ She knows exactly what it is. It is warm all the same. That is the whole horror 
 ## Where and how
 
 * **Place:** alcoves of two by two cells on deck 1 (off the Intake Hub, beside the Choir Lung's landing, along the first
-  spoke) and in Recovery on deck 2; the hive may also grow one in an empty alcove. One place; block 492.
+  spoke) and in Recovery on deck 2; the hive may also grow one in an empty alcove. One place; block 570.
 * **Who is brought:** the frantic (fear 0.6 and over), and a donor, a pacer or the Heart's next woman before their turn:
   her order's `after` says where she goes next, and the panel shows it.
 * **How long:** until her fear is under 0.25, or two game hours.

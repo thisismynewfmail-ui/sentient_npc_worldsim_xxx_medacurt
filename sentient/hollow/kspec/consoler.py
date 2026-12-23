@@ -10,7 +10,7 @@ ROW = dict(
              "in a voice she knows, taken by the Echo Cistern: the hive has measured that fear spoils its work.",
     alien=("Nyrehhl-Nai", "the soft one"), gen=(2,), tier="C", module="dev_consoler", hooks=(),
     deck=(1, 2), hall=("hub", "landing_d1", "spoke1_w", "intake", "recovery"),
-    block={"id": 492, "label": "Consoler", "shape": "stool", "rgb": (196, 132, 64), "light": 5},
+    block={"id": 570, "label": "Consoler", "shape": "stool", "rgb": (196, 132, 64), "light": 5},
     slots=1, holds=True, capacity=False, pose="consoler", crowned=False, recovery=None,
     care=False, passage=False, free_label="Open the cuff", free_s=1.0, med_drift=False,
 

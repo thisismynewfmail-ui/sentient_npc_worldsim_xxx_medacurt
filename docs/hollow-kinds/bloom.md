@@ -37,7 +37,7 @@ and eased; an ache under the left ribs stops it and bars her; never two cycles w
 
 | | |
 |---|---|
-| block | 501 `hdev_bloom` "Root Bloom", carpet, light 5 |
+| block | 579 `hdev_bloom` "Root Bloom", carpet, light 5 |
 | decks, halls | 2: `root_hall`, `warm_gallery` |
 | tier | A |
 | places | 1, pose `bloom` |

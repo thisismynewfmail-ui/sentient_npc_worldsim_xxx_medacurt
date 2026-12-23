@@ -28,6 +28,7 @@ export const SPEC = {
   waist: ['b', false],                      // an energy band at the waist
   cuffs: ['e', ['ring', 'band'], 'ring'],   // cuff style
   shock: ['e', ['0s', '1s', '2s', '3s', '5s', '10s'], '0s'],   // a jolt of current through the occupant on this interval ('0s' off)
+  volt: ['f', 0.10, 1.0, 0.60, 2],          // how strong each of them is
   color: ['c', '#63e6ff'],                  // energy colour: cuffs, tethers, rings, plate glow
   field: ['c', '#63e6ff'],                  // field colour: the column
   glow: ['f', 0.0, 1.0, 0.70, 2],
@@ -316,8 +317,11 @@ export function idPhase(id) {
 }
 
 // ------------------------------------------------------------------------------------------------- the pose
-const OMEGA = { struggle: 6.5, panic: 13, ashamed: 3.2, plead: 2.4, call: 2.0 };                       // rad/s
-const HEAD_X = { endure: 0.15, ashamed: 0.45, despair: 0.4, sag: 0.3, doze: 0.5, defiant: -0.18, plead: -0.05, limp: 0.6 };
+const OMEGA = { struggle: 6.5, panic: 13, ashamed: 3.2, plead: 2.4, call: 2.0,                         // rad/s
+  volt_spent: 1.1, volt_brace: 1.3, volt_beg: 2.8, volt_bargain: 1.9, volt_rage: 7.4, volt_call: 3.2, volt_pray: 1.0, volt_panic: 14, volt_broken: 0.8 };
+const HEAD_X = { endure: 0.15, ashamed: 0.45, despair: 0.4, sag: 0.3, doze: 0.5, defiant: -0.18, plead: -0.05, limp: 0.6,
+  volt_spent: 0.42, volt_brace: 0.3, volt_beg: -0.1, volt_bargain: -0.02, volt_rage: -0.14, volt_call: -0.24, volt_pray: 0.4, volt_broken: 0.5 };
+const THRASH = new Set(['struggle', 'panic', 'volt_rage', 'volt_panic']);
 const pick = (t, k, d) => (Object.prototype.hasOwnProperty.call(t, k) ? t[k] : d);
 
 // the field's current values moved toward the targets at the server's own rates (junk targets are ignored)
@@ -353,7 +357,7 @@ export function displayPose(m, p, s, dt) {
   const t = num(m.t) ?? 0, mode = typeof d.m === 'string' ? d.m : 'watch';
   const sg = c01(d.sg), sa = c01(d.sa), give = 0.25 + 0.75 * c01(num(cfg.slack) ?? DEFAULTS.slack);
   const fl = c01(d.fl);
-  if (fl - (cur.fl || 0) > 0.35) cur.flinch = 0.45;                 // the flare jumped: a flinch
+  if (fl - (cur.fl || 0) > 0.35 && !(c01(d.sj) > 0.4)) cur.flinch = 0.45;         // the flare jumped: a flinch (a jolt is volt.js's)
   cur.fl = fl;
   cur.flinch = Math.max(0, (cur.flinch || 0) - Math.max(0, num(dt) ?? 0));
   const fk = cur.flinch > 0 ? Math.sin((cur.flinch / 0.45) * Math.PI) : 0;
@@ -394,7 +398,7 @@ export function displayPose(m, p, s, dt) {
   // struggle - by roll (headZ) and nod (headX), which person.js applies whether or not a look target is set (headY acts
   // only with no look target, and the struggling are usually looking at someone)
   const hx = pick(HEAD_X, mode, 0);
-  const thrash = (mode === 'struggle' || mode === 'panic') ? pull : 0;
+  const thrash = THRASH.has(mode) ? pull : 0;
   p.headX = (num(p.headX) ?? 0) + sa * 0.5 + hx + fk * 0.3 + thrash * 0.12 * Math.sin(t * om * 0.6 + ph);
   p.headZ = (num(p.headZ) ?? 0) + (mode === 'dizzy' ? Math.sin(t * 0.7) * 0.25 * c01(d.dz) : 0) + (pull * 0.18 + thrash * 0.15) * wK;
   if (thrash) p.headY = (num(p.headY) ?? 0) + thrash * 0.4 * Math.sin(t * om * 0.5 + ph);
@@ -404,20 +408,6 @@ export function displayPose(m, p, s, dt) {
   const stn = c01(d.st);
   const tr = Math.max(fear, stn > 0.5 ? (stn - 0.5) * 1.2 : 0);
   if (tr > 0.05) { const q = Math.sin(t * 57) * 0.035 * tr; p.elL += q; p.elR -= q; p.chestX += q * 0.5; }
-  // the shock jerk (sj): the current goes through them - the head snaps back, the back arches, the limbs clench and
-  // throw, the body jumps. sj is the mind's: 1 at the jolt, gone in half a second; a junk sj reads as 0.
-  const sjv = num(d.sj);
-  const sjk = sjv === null ? 0 : _clamp(sjv);
-  if (sjk > 0.02) {
-    const q2 = Math.sin(t * 75 + ph) * 0.05 * sjk;
-    p.headX -= sjk * 0.5 + q2; p.headZ += sjk * 0.22 * Math.sin(t * 23 + ph);
-    p.spineX += sjk * 0.18; p.chestX -= sjk * 0.06;
-    p.shLZ -= sjk * 0.30; p.shRZ += sjk * 0.30;
-    p.elL = Math.max(0, p.elL - sjk * 0.35 + q2); p.elR = Math.max(0, p.elR - sjk * 0.35 - q2);
-    p.wrL += sjk * 0.3; p.wrR += sjk * 0.3;
-    p.knL -= sjk * 0.15; p.knR -= sjk * 0.15;
-    p.anL += sjk * 0.12; p.anR += sjk * 0.12;
-    p.chestY += sjk * 0.12; p.pelvisY -= sjk * 0.10;
-  }
+  // (a jolt of the current is too quick for a pose that is smoothed: weapons/volt.js lays it over the joints themselves)
   return { hipsY: B.legLen, lean: 0 };
 }
