@@ -34,8 +34,9 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     its static body (voxelised as drawn) stands in front of her middle (no shell round her) or comes within a centimetre
     of her body, her clothes, her hat or her hair, nor of the crowd's figure of her - every mode of hers, with the
     feelings that move her body at their strongest, and with her head following someone who walks round behind her (long
-    hair, the widest brims, a cloak, the fullest dress, every geode grown); nothing of it is inside her head; an empty
-    cocoon draws its bands back into its tracks;
+    hair, the widest brims - sunk back in grief, cold and pain, too - a cloak, the fullest dress, every geode grown);
+    nothing of it is inside her head; her feelings changing while it holds her, the bands go with her, never through her,
+    as close as before, and are fitted anew only as she moves; an empty cocoon draws its bands back into its tracks;
   * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
     (captive_mind.WORDS) for every mode of hers, looked up by the mode her snapshot carries (the echo's rage as 'struggle');
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
@@ -698,11 +699,20 @@ try {
     GC.push({ h, md: pitch < 0 ? 'plead' : 'endure', emo: pitch < 0 ? 'pride' : null, pitch, early: n % 2 === 1, what: item + ' ' + hair, app });
     n++;
   }
+  // (the widest hats again, on a woman who looks up while grief, cold and pain, each alone or all at once, sink her back: her
+  // brim then drops furthest behind her, 0.94 m back and as low as her shoulder blades)
+  for (const [h, item, hair, look, emo, md, hurt] of [[1.5, 'sun_hat', 'long_straight', 'slim', 'grief', 'endure', 1], [1.5, 'sou_wester', 'bob', 'broad', 'sadness', 'despair', 0], [1.67, 'sou_wester', 'braid', 'slim', 'grief', 'plead', 1],
+    [1.67, 'straw_hat', 'twin_tails', 'broad', null, 'call', 1], [1.8, 'sun_hat', 'ponytail', 'slim', 'grief', 'endure', 1], [1.92, 'sou_wester', 'bob', 'broad', 'grief', 'endure', 1], [1.92, 'sun_hat', 'long_waves', 'slim', 'sadness', 'despair', 0],
+    [1.92, 'straw_hat', 'twin_braids', 'slim', 'grief', 'call', 1]]) {
+    GC.push({ h, md, emo, hurt, pitch: -0.5, early: n % 2 === 1, what: item + ' ' + hair, app: Object.assign(dress(woman, h, look, hair), { outfit: { hat: { k: 'clothes:' + item, col: '#5a4a3a' } } }) });
+    n++;
+  }
   GC.forEach((q, k) => {
-    const x = 4 + 4 * (k % 14), z = 53 + 5 * Math.floor(k / 14), f = k % 4, [sg, sa] = SGSA[q.md] || [0, 0];
+    const x = 4 + 4 * (k % 14), z = 53 + 4 * Math.floor(k / 14), f = k % 4, [sg, sa] = SGSA[q.md] || [0, 0];
     const e = place(x, z, f, q.app, q.md, sg, sa, 'cg' + k, null, q.emo ? [q.emo, 1.0] : null, { grow: 1, cr: 9 });
     e.gaze = { h: q.h, pitch: q.pitch, from: k % 4 < 2 ? -1.4 : 1.4, early: q.early };
-    G.push({ e, x, z, f, h: q.h, md: q.md, look: q.what, em: q.emo, inside: 0, deep: -1e9 });
+    if (q.hurt) e.cold = e.pain = 1.0;
+    G.push({ e, x, z, f, h: q.h, md: q.md, look: q.what, em: q.hurt ? (q.emo ? q.emo + ', ' : '') + 'cold and pain' : q.emo, inside: 0, deep: -1e9 });
   });
   // C: what she feels changing after the bands are fitted. Grief, shivering with cold and in pain, all at once, sink her
   // furthest back (her shoulders 10-12 cm); pride throws her chest out furthest forward: from the one to the other in a
@@ -711,7 +721,7 @@ try {
   n = 0;
   for (const h of [1.5, 1.92]) for (const [what, look, hair, wear] of [['slim', 'slim', 'braid', null], ['broadest', '', 'long_straight', null], ['long dress', 'dress', 'twin_tails', null],
     ['hooded cloak', 'broad', 'twin_braids', { jacket: { k: 'clothes:elder_hooded_cloak', col: '#5a4a3a' } }]]) for (const down of [true, false]) {
-    const x = 4 + 4 * (n % 14), z = 73 + 5 * Math.floor(n / 14), f = n % 4, app = dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), [sg, sa] = SGSA.endure || [0, 0];
+    const x = 4 + 4 * (n % 14), z = 73 + 4 * Math.floor(n / 14), f = n % 4, app = dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), [sg, sa] = SGSA.endure || [0, 0];
     if (wear) app.outfit = wear;
     const e = place(x, z, f, app, 'endure', sg, sa, 'cc' + n);
     Object.assign(e, down ? PROUD : SUNK);
@@ -869,10 +879,10 @@ try {
   // is inside one of its closed parts (ray parity along x, part by part: a part counts as closed when it has no open edge
   // but on a level loop, which a level ray never crosses) or if any of its surface passes through it; the grid is then grown
   // by a voxel each way, so a sample of her surface in a marked voxel is inside the cocoon or within about a centimetre of it.
-  // (The window: 0.8 m to each side, the floor to 2.28 m, 0.25 m in front of her middle to 0.93 m behind it - a sample of hers
+  // (The window: 0.8 m to each side, the floor to 2.28 m, 0.25 m in front of her middle to 1.05 m behind it - a sample of hers
   // that leaves it at a side, above or behind is counted, and none may; what is in front of it or under the floor is nowhere
   // near the cocoon)
-  const VS = 0.005, GX0 = -0.8, GY0 = 0, GZ0 = -0.25, NXg = 320, NYg = 456, NZg = 236;
+  const VS = 0.005, GX0 = -0.8, GY0 = 0, GZ0 = -0.25, NXg = 320, NYg = 456, NZg = 260;
   const gid = (ix, iy, iz) => (iy * NZg + iz) * NXg + ix;
   const occ = new Uint8Array(NXg * NYg * NZg);
   const PRT = [], PP = kindDef('cocoon').parts(1).base;
@@ -1534,14 +1544,14 @@ def cocoon_checks(res):
     gname = lambda c: "%.2f m %s, %s %s" % (c["h"], c["look"], c["md"], c["em"] or "")   # noqa: E731
     gbad = body_bad(Gz, gname)
     still = [(gname(c), c["turn"], c["cr"]) for c in Gz if c["turn"][0] > -1.1 or c["turn"][1] < 1.1 or c["cr"] != 36]
-    check(len(Gz) >= 50 and not gbad and not still and min(c["pitch"][0] for c in Gz) < -0.45 and max(c["pitch"][1] for c in Gz) > 0.55,
+    check(len(Gz) >= 58 and sum(1 for c in Gz if "cold and pain" in (c["em"] or "")) >= 6 and not gbad and not still and min(c["pitch"][0] for c in Gz) < -0.45 and max(c["pitch"][1] for c in Gz) > 0.55,
           "... nor wherever she looks: her head following someone who walks round behind her from one side to the other, low at her feet, level "
           "or up on a catwalk (turned %.2f to %.2f rad, bowed %.2f, tipped back %.2f), with braids, tails and long loose hair, the widest hats' "
-          "brims, a hooded cloak and the fullest dress on the broadest build, 1.50 and 1.92 m, every geode grown (%d cases; %d triangles near "
-          "it, %d samples; %s)" % (min((c["turn"][0] for c in Gz), default=0), max((c["turn"][1] for c in Gz), default=0), max((c["pitch"][1] for c in Gz), default=0),
+          "brims - on a woman grief, cold and pain have sunk back, too, looking up from under them - a hooded cloak and the fullest dress on the "
+          "broadest build, 1.50 to 1.92 m, every geode grown (%d cases; %d triangles near it, %d samples; %s)" % (min((c["turn"][0] for c in Gz), default=0), max((c["turn"][1] for c in Gz), default=0), max((c["pitch"][1] for c in Gz), default=0),
                                    -min((c["pitch"][0] for c in Gz), default=0), len(Gz), sum(c["body"]["kept"] for c in Gz), sum(c["body"]["n"] for c in Gz), (gbad + still)[:3]))
     gband = [(gname(c), c["band"]) for c in Gz if c["band"]["inside"] or c["band"].get("reach") != 1 or c["band"]["across"] or c["band"]["deep"] >= 0]
-    check(len(Gz) >= 50 and not gband, "... and no band through her hair as it swings, nor across her chest, while her head turns - fitted as she "
+    check(len(Gz) >= 58 and not gband, "... and no band through her hair as it swings, nor across her chest, while her head turns - fitted as she "
           "looks ahead, or already turned (%d cases, six times each; %s; at the nearest %.1f mm clear)"
           % (len(Gz), gband[:3], abs(1000 * max((c["band"]["deep"] for c in Gz), default=-1))))
     # her state changing while it holds her (the snapshot's em, cold, pain): her shoulders go back or forward with it, the bands with them
@@ -1577,7 +1587,7 @@ def cocoon_checks(res):
     # (not a vertex of it within her head's box at all - the towers' inner walls lean out of a head's way and the spine arches
     # back behind it; the nearest approach is printed, in px of her head)
     hd = [(c["h"], c["md"], c["em"], c["inside"], c["deep"]) for c in B + E + HS + Gz + Cs if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
-    check(len(B) >= 27 and len(Gz) >= 50 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
+    check(len(B) >= 27 and len(Gz) >= 58 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
           "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries "
           "(fear and anxiety throwing her head back as she calls, sadness and shame bowing it), her gaze turned as far as it turns and her feelings "
           "changing (%d cases; %s; at the nearest %.2f px clear of her head's box)"
