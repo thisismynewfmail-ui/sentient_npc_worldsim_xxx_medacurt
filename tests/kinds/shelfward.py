@@ -100,8 +100,9 @@ out.bars = [M.BAR_X, M.BAR_Z, SW.BARS.x, SW.BARS.z, K.seats[0][2]];
   const size = (d) => Math.hypot(d.vis.beads.instanceMatrix.array[12 * 16], 0); out.drop = { hi, lo, x, on: size(d) }; d.st.sp = 0; run(d, 5); out.drop.off = size(d); out.water = [M.SPOUT, M.BASIN]; }
 out.hue = [null, '#ff7a3a', '#e8e0c8'].map((h) => { const d = make({}, h ? { hue: h } : {}); run(d, 1); return [hex(d.vis.lamps.dv.uColor), hex(d.bcol[0]), hex(d.vis.beads.dv.uColor), K.layoutOf(d).beacons[0][4]]; });
 { const d = make({}, { hue: '#ffffff' }); run(d, 1); d.cfg.hue = '#000000'; const c = d.vis.lamps.dv.uColor; let was = c.r, most = 0; for (let i = 0; i < 30; i++) { K.frame(D, d, d.vis, F); most = Math.max(most, was - c.r); was = c.r; } out.ease = [most, hex(c)]; }
-{ const d = make({ sp: 3, dq: 0.9, lamp: 0.5 }); run(d, 6); const on = d.vis.lamps.dv.uI; d.pw = 0; d.pwK = 0.25; run(d, 6); const a = d.vis.bars.instanceMatrix.array.slice(), b = d.vis.beads.instanceMatrix.array.slice(), feed = d.vis.feedDv.uBT;
-  run(d, 1); out.dead = [on, d.vis.lamps.dv.uI, a.every((x, i) => x === d.vis.bars.instanceMatrix.array[i]), b.every((x, i) => x === d.vis.beads.instanceMatrix.array[i]), feed === d.vis.feedDv.uBT]; }
+{ const d = make({ sp: 3, dq: 0.9, lamp: 0.5 }); run(d, 6); const on = d.vis.lamps.dv.uI, bead = d.vis.beadDv.uI; d.pw = 0; d.pwK = 0.25; run(d, 6); const a = d.vis.bars.instanceMatrix.array.slice(), b = d.vis.beads.instanceMatrix.array.slice(), feed = d.vis.feedDv.uBT;
+  run(d, 1); out.dead = [on, d.vis.lamps.dv.uI, a.every((x, i) => x === d.vis.bars.instanceMatrix.array[i]), b.every((x, i) => x === d.vis.beads.instanceMatrix.array[i]), feed === d.vis.feedDv.uBT,
+    Math.max(...Array.from(b.slice(12 * 16)).filter((x, i) => i % 16 === 0).map(Math.abs)), d.vis.beadDv.uI / bead]; }
 { const p = K.parts(1).base; let top = -9; for (const k in p) for (const q of [].concat(p[k])) { q.computeBoundingBox(); top = Math.max(top, q.boundingBox.max.y); } out.top = top; }
 out.service = Object.keys(K.service);
 { const cry = [], node = () => ({ gain: { value: 0, setTargetAtTime() {} }, frequency: {}, connect() {}, start() {}, type: '' }), c = { currentTime: 0, createGain: node, createOscillator: node, createBiquadFilter: node };
@@ -156,8 +157,9 @@ def _model(ctx):
     ctx.check([h[0] for h in R["hue"]] == ["#ffb36b", "#ff7a3a", "#e8e0c8"] and all(h[0] == h[1] == h[3] and h[2] != h[0] for h in R["hue"]),
               "the floor-lamp hue is the lamps' and the beacons' colour, and theirs alone %s" % R["hue"])
     ctx.check(R["ease"][0] <= 0.1001 and R["ease"][1] == "#000000", "a new hue comes in by at most a tenth a frame %s" % R["ease"])
-    on, off, bars, beads, feed = R["dead"]
-    ctx.check(on > 0.4 and off < 0.01 and bars and beads and feed, "without power the lamps are out, nothing trembles, drips or feeds %s" % R["dead"])
+    on, off, bars, beads, feed, drop, dim = R["dead"]
+    ctx.check(on > 0.4 and off < 0.01 and bars and beads and feed and drop < 0.01 and dim < 0.3,
+              "without power the lamps are out, nothing trembles, drips or feeds and no drop hangs %s" % R["dead"])
     ctx.check(R["top"] <= 1.95, "nothing of it rises above 1.95 m (%.3f)" % R["top"])
     ctx.check(set(R["service"]) == {"water", "bowl", "crank", "service"}, "hands go to the four named points only: putting in, taking out and the round are watched %s" % R["service"])
     s = R["sound"]
