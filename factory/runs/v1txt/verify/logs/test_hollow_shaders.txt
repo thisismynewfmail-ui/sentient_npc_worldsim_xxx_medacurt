@@ -1,0 +1,1 @@
+v1txt-v test_hollow_shaders rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130422_9570_test_hollow_shaders.log

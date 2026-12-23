@@ -1,0 +1,1 @@
+v1txt-v test_hollow_standins rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130537_10530_test_hollow_standins.log

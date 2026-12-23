@@ -1,0 +1,1 @@
+v1txt-v test_hollow_registry rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130630_11212_test_hollow_registry.log

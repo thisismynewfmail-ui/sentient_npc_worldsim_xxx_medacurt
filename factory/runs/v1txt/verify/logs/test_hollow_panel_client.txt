@@ -1,0 +1,1 @@
+v1txt-v test_hollow_panel_client rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130453_10256_test_hollow_panel_client.log

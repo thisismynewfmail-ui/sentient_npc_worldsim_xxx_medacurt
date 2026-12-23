@@ -1,0 +1,1 @@
+v1txt-v test_hollow_lines rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130411_9232_test_hollow_lines.log

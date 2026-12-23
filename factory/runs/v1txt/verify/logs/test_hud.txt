@@ -1,0 +1,1 @@
+v1txt-v test_hud rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1txt-v/logs/130557_10712_test_hud.log
