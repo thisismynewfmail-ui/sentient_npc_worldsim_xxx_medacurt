@@ -716,7 +716,7 @@ class Tally(Kind):
 
     def find(self, H, hive, dev, q, by, page):
         """The census as the vials tell it: the framework's rows, each with the hall she was read in and nothing before it
-        (the panel's line holds some thirty letters, the deck among them), and in its note (up to 60, on lines of its own)
+        (the panel's line shows 26 letters whole, the deck among them), and in its note (up to 60, on lines of its own)
         the vial's state, when it was read, and whose kin she is or, else, her town."""
         census(hive)
         rows = P.census_rows(H, hive, q, by, H.devices)

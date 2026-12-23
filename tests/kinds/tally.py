@@ -317,8 +317,8 @@ def checks(ctx):
         p.close()
         from sentient.hollow.hive2 import ROOM_TITLES
         row = [r for r in rows if r["band"] == k][0]
-        long = [w for w in ("%s, deck 3" % T.hall_words({"hall": h, "deck": 3}) for h in ROOM_TITLES) if len(w) > 30 or w.startswith("The ")]
-        ck(not long and not row["town"] and not row["ago"], "... no hall's line is longer than thirty letters with its deck, and nothing stands before it (%s)" % long)
+        long = [w for w in ("%s, deck 3" % T.hall_words({"hall": h, "deck": 3}) for h in ROOM_TITLES) if len(w) > 26 or w.startswith("The ")]
+        ck(not long and not row["town"] and not row["ago"], "... no hall's line is longer than the 26 letters the browser shows whole, its deck among them, and nothing stands before it (%s)" % long)
         c = Row(b, k)
         cf = Row(b, kf)
         V = {v.v: v for v in b.k.controls.verbs}
