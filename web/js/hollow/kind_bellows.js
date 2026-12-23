@@ -33,6 +33,7 @@ const N_RING = LIMBS * (SEG + SEG + 1) + BLAD * 2 + 1;       // pleats, hoops, t
 const REST = [                                               // the sleeves open on the empty bed: [from, to, radius], wrist to shoulder, ankle to knee
   [[-0.365, 0.8, -0.56], [-0.3, 0.775, -0.08], 0.105], [[0.365, 0.8, -0.56], [0.3, 0.775, -0.08], 0.105],
   [[-0.11, 0.79, -1.27], [-0.11, 0.86, -1.0], 0.1], [[0.11, 0.79, -1.27], [0.11, 0.86, -1.0], 0.1]].map((r) => [new THREE.Vector3(...r[0]), new THREE.Vector3(...r[1]), r[2]]);
+const RADII = Float64Array.from(REST, (r) => r[2]);          // (plain doubles: a number read out of REST is a boxed one)
 const JOINTS = ['elbowL', 'elbowR', 'kneeL', 'kneeR'], UPPER = ['shoulderL', 'shoulderR'];
 
 // a flask's outline, foot to lip: a broad low belly drawn into a long neck, two rings pressed into the glass
@@ -167,69 +168,89 @@ const KIND = {
     v.vein.uI += glowStep((0.04 + 0.5 * s.on) * dev.glowK - v.vein.uI);
     v.vein.uSpeed = 1.2 * (s.on > 0.3 ? 1 : 0);
     if (!f.full) return;
-    const m = D._model(f.occ[0]), R = v.rings, M = R.instanceMatrix.array;
-    let n = 0;
-    for (let l = 0; l < LIMBS; l++) {
-      const arm = l < 2;
-      let r = REST[l][2], cut = 0, jl = null, ju = null, len = 0, up = 0;
-      if (m) {
-        const B = m.B; jl = m.j[JOINTS[l]]; ju = arm ? m.j[UPPER[l]] : null;
-        r = ((arm ? Math.max(B.armW, B.armD) : Math.max(B.shinW, B.shinD)) / 2 + 0.9) * m.s;
-        len = arm ? B.lowerArm : B.shinLen; up = arm ? B.upperArm : 0;
-      }
-      for (let i = 0; i <= SEG; i++) {
-        // the two ends of pleat i (i == SEG: the last hoop alone), wrist to shoulder or ankle to knee
-        for (let h = 0; h < 2; h++) {
-          const u = Math.min(1, (i + h) / SEG), p = h ? v.b : v.a;
-          if (!m || !jl) p.copy(REST[l][0]).lerp(REST[l][1], u);
-          else {
-            if (!arm) { p.x = 0; p.y = -len * (0.86 - 0.72 * u); p.z = 0; jl.localToWorld(p); }
-            else if (u < 0.5 || !ju) { p.x = 0; p.y = -len * (0.8 - 1.5 * u); p.z = 0; jl.localToWorld(p); }
-            else { p.x = 0; p.y = -up * (0.92 - 1.3 * (u - 0.5)); p.z = 0; ju.localToWorld(p); }
-            D._toLocal(dev, p, p);
-          }
-        }
-        // the wave: a squeeze that climbs the limb, each sleeve a quarter behind the last
-        const w = Math.sin(dev.ph - i * 0.75 - l * 1.571), k = w > 0 ? w * w : 0, a = r * (1.05 - 0.1 * s.pr * k), taper = arm ? 1 + 0.05 * i : 1 + 0.04 * i;
-        if (i < SEG) { Q[0] = a * taper * (1.06 + 0.02 * ((i * 7 + l * 3) % 3)); Q[1] = 0.98; ring(M, n++, v.a, v.b); }
-        if (i === SEG) v.b.copy(v.a).addScaledVector(v.d, 0.02);
-        Q[0] = a * taper * 1.02; Q[1] = 0; ring(M, n++, v.a, v.b);
-      }
-    }
-    // the bladder: the same pleats lying along the spine, heaving a beat behind the arms
-    for (let i = 0; i <= BLAD; i++) {
-      const w = 0.5 + 0.5 * Math.sin(dev.ph - 2.2 + i * 0.35), end = i === 0 || i === BLAD ? 0.55 : 1, fat = (0.09 + 0.07 * s.bl * (0.85 + 0.15 * w)) * (0.8 + 0.2 * Math.sin((i + 0.5) / BLAD * Math.PI));
-      v.a.set(0.01, 0.35, -1.12 + i * 0.16); v.b.set(0.01, 0.35, -1.12 + (i + 1) * 0.16);
-      if (i < BLAD) { Q[0] = fat; Q[1] = 0.96; ring(M, n++, v.a, v.b); }
-      Q[0] = (0.07 + 0.045 * s.bl) * end; Q[1] = 0; ring(M, n++, v.a, v.b);
-    }
-    R.instanceMatrix.needsUpdate = true;
-    if (v.cfg !== dev.cfg) {                                  // (the Looks' own colours: the sleeve, the bone, the light of the drops)
-      v.cfg = dev.cfg;
-      setHex(v.dark, dev.cfg.sleeve, '#2a2430'); setHex(v.light, dev.cfg.bone, '#c9bfa4');
-      v.dark.multiplyScalar(1.15); v.light.multiplyScalar(1.2);
-      v.vein.uAmp = 0.1 + 0.5 * c01(dev.cfg.bead, 0.7);
-      for (let i = 0, k = 0; i < N_RING; i++) {
-        // pleat, hoop, pleat, hoop ... and a hoop alone at the end of each sleeve and of the bladder
-        const per = i < LIMBS * (2 * SEG + 1) ? 2 * SEG + 1 : 2 * BLAD + 1; k = i < LIMBS * (2 * SEG + 1) ? i % per : i - LIMBS * (2 * SEG + 1);
-        const c = k % 2 === 0 && k < per - 1 ? v.dark : v.light, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
-        R.instanceColor.array[i * 3] = c.r * g; R.instanceColor.array[i * 3 + 1] = c.g * g; R.instanceColor.array[i * 3 + 2] = c.b * g;
-      }
-      R.instanceColor.needsUpdate = true;
-    }
-    // the threads: to the flasks once; her line where her elbow is
-    const T = v.thread;
-    if (!v.laid) { v.laid = 1; for (let i = 0; i < 5; i++) T.set(i + 1, v.port, v.end[i], 0.05, 0.0022); }
-    if (m && m.j.elbowL && !(ho && ho.ln === 0)) {
-      v.elbow.x = 0; v.elbow.y = 0.3; v.elbow.z = -m.B.armD * 0.5 - 0.6; m.j.elbowL.localToWorld(v.elbow); D._toLocal(dev, v.elbow, v.elbow);
-      T.set(0, v.elbow, v.port, 0.04, 0.0026);
-    } else T.hide(0);
-    T.commit();
+    const m = D._model(f.occ[0]);
+    sleeves(D, dev, v, m); bladder(dev, v);
+    v.rings.instanceMatrix.needsUpdate = true;
+    if (v.cfg !== dev.cfg) tint(dev, v);
+    threads(D, dev, v, m, ho);
   },
 
   // her arms give with the press (pose_bellows.js reads both)
   hx(D, dev, v, s, out) { out.pr = v.s.pr; out.wp = dev.ph; out.drn = v.s.fl; },
 };
+// frame()'s parts, each a function of its own that takes no number (V8 boxes one it hands to a call it does not inline,
+// and one long frame() has no room left to inline anything)
+function sleeves(D, dev, v, m) {
+  const s = v.s, M = v.rings.instanceMatrix.array;
+  let n = 0;
+  for (let l = 0; l < LIMBS; l++) {
+    const arm = l < 2;
+    let r = RADII[l], jl = null, ju = null, len = 0, up = 0;
+    if (m) {
+      const B = m.B; jl = m.j[JOINTS[l]]; ju = arm ? m.j[UPPER[l]] : null;
+      r = ((arm ? Math.max(B.armW, B.armD) : Math.max(B.shinW, B.shinD)) / 2 + 0.9) * m.s;
+      len = arm ? B.lowerArm : B.shinLen; up = arm ? B.upperArm : 0;
+    }
+    for (let i = 0; i <= SEG; i++) {
+      // the two ends of pleat i (i == SEG: the last hoop alone), wrist to shoulder or ankle to knee
+      for (let h = 0; h < 2; h++) {
+        const u = Math.min(1, (i + h) / SEG), p = h ? v.b : v.a;
+        if (!m || !jl) { const A = REST[l][0], B = REST[l][1]; p.x = A.x + (B.x - A.x) * u; p.y = A.y + (B.y - A.y) * u; p.z = A.z + (B.z - A.z) * u; }
+        else {
+          if (!arm) { p.x = 0; p.y = -len * (0.86 - 0.72 * u); p.z = 0; jl.localToWorld(p); }
+          else if (u < 0.5 || !ju) { p.x = 0; p.y = -len * (0.8 - 1.5 * u); p.z = 0; jl.localToWorld(p); }
+          else { p.x = 0; p.y = -up * (0.92 - 1.3 * (u - 0.5)); p.z = 0; ju.localToWorld(p); }
+          D._toLocal(dev, p, p);
+        }
+      }
+      // the wave: a squeeze that climbs the limb, each sleeve a quarter behind the last
+      const w = Math.sin(dev.ph - i * 0.75 - l * 1.571), k = w > 0 ? w * w : 0, a = r * (1.05 - 0.1 * s.pr * k), taper = arm ? 1 + 0.05 * i : 1 + 0.04 * i;
+      if (i < SEG) { Q[0] = a * taper * (1.06 + 0.02 * ((i * 7 + l * 3) % 3)); Q[1] = 0.98; ring(M, n++, v.a, v.b); }
+      if (i === SEG) v.b.copy(v.a).addScaledVector(v.d, 0.02);
+      Q[0] = a * taper * 1.02; Q[1] = 0; ring(M, n++, v.a, v.b);
+    }
+  }
+}
+
+function bladder(dev, v) {
+  const s = v.s, M = v.rings.instanceMatrix.array;
+  let n = LIMBS * (2 * SEG + 1);
+  // the bladder: the same pleats lying along the spine, heaving a beat behind the arms
+  for (let i = 0; i <= BLAD; i++) {
+    const w = 0.5 + 0.5 * Math.sin(dev.ph - 2.2 + i * 0.35), end = i === 0 || i === BLAD ? 0.55 : 1, fat = (0.09 + 0.07 * s.bl * (0.85 + 0.15 * w)) * (0.8 + 0.2 * Math.sin((i + 0.5) / BLAD * Math.PI));
+    v.a.set(0.01, 0.35, -1.12 + i * 0.16); v.b.set(0.01, 0.35, -1.12 + (i + 1) * 0.16);
+    if (i < BLAD) { Q[0] = fat; Q[1] = 0.96; ring(M, n++, v.a, v.b); }
+    Q[0] = (0.07 + 0.045 * s.bl) * end; Q[1] = 0; ring(M, n++, v.a, v.b);
+  }
+}
+
+// the Looks' own colours: the sleeve, the bone, the light of the drops
+function tint(dev, v) {
+  const R = v.rings;
+  v.cfg = dev.cfg;
+  setHex(v.dark, dev.cfg.sleeve, '#2a2430'); setHex(v.light, dev.cfg.bone, '#c9bfa4');
+  v.dark.multiplyScalar(1.15); v.light.multiplyScalar(1.2);
+  v.vein.uAmp = 0.1 + 0.5 * c01(dev.cfg.bead, 0.7);
+  for (let i = 0, k = 0; i < N_RING; i++) {
+    // pleat, hoop, pleat, hoop ... and a hoop alone at the end of each sleeve and of the bladder
+    const per = i < LIMBS * (2 * SEG + 1) ? 2 * SEG + 1 : 2 * BLAD + 1; k = i < LIMBS * (2 * SEG + 1) ? i % per : i - LIMBS * (2 * SEG + 1);
+    const c = k % 2 === 0 && k < per - 1 ? v.dark : v.light, g = 0.86 + 0.14 * ((i * 5) % 4) / 3;
+    R.instanceColor.array[i * 3] = c.r * g; R.instanceColor.array[i * 3 + 1] = c.g * g; R.instanceColor.array[i * 3 + 2] = c.b * g;
+  }
+  R.instanceColor.needsUpdate = true;
+}
+
+function threads(D, dev, v, m, ho) {
+  // the threads: to the flasks once; her line where her elbow is
+  const T = v.thread;
+  if (!v.laid) { v.laid = 1; for (let i = 0; i < 5; i++) T.set(i + 1, v.port, v.end[i], 0.05, 0.0022); }
+  if (m && m.j.elbowL && !(ho && ho.ln === 0)) {
+    v.elbow.x = 0; v.elbow.y = 0.3; v.elbow.z = -m.B.armD * 0.5 - 0.6; m.j.elbowL.localToWorld(v.elbow); D._toLocal(dev, v.elbow, v.elbow);
+    T.set(0, v.elbow, v.port, 0.04, 0.0026);
+  } else T.hide(0);
+  T.commit();
+}
+
 export default KIND;
 
 // ---- its voice: a reedy wheeze that swells with each wave (two reeds a little apart through one narrow mouth), the
