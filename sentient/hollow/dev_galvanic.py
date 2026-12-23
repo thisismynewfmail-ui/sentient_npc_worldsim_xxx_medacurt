@@ -363,6 +363,15 @@ def of_seat(key):
     return src
 
 
+def weighs(c):
+    """The load on her: what is drawn from her now, weighed by how tired she already is.  Rested and drawn on in full it
+    is 0.3 (light), at the taper 0.8 (heavy); eased, shunted or on a dead string it is nearly nothing."""
+    d = of_seat("dl")(c)
+    d = 1.0 if d is None else d                         # (just put in: before the string's first beat)
+    med = (c.sm or {}).get("med") if isinstance(c.sm, dict) else None
+    return d * (0.3 + 0.7 * min(1.0, f_((med or {}).get("strain")) / SHUNT))
+
+
 # ====================================================================== the kind
 @register
 @from_spec
@@ -746,9 +755,9 @@ class Galvanic(Kind):
                   Step("lift", done=lambda v: v["lifted"], ready=lambda v: v["bridged"], why="Bridge her cell first."),
                   Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["lifted"], why="Lift her hands first.")])],
         override="Throw her bypass", overload=True, hive_verbs=("restart", "brine", "retune"),
-        toll={"drain": of_seat("dl"), "bridged": lambda c: bool(P._place(c.dev, c.slot).get("bridged"))},
+        toll={"drain": weighs, "bridged": lambda c: bool(P._place(c.dev, c.slot).get("bridged"))},
         slotmap={"layout": "series8", "names": ["Seat %d" % (i + 1) for i in range(SEATS)],
-                 "fields": [("q", "Quality", "", lambda c: ((c.dev.get("st") or {}).get("q") or [0.0] * SEATS)[c.slot]),
+                 "fields": [("q", "Quality", "", lambda c: ((c.dev.get("st") or {}).get("q") or [0.0] * SEATS)[c.slot] if of_seat("dl")(c) is not None else None),
                             ("d", "Drain", "", of_seat("dl")), ("b", "Cushion", "", "p.warm"),
                             ("c", "Cell", "", lambda c: WORD.get(of_seat("kl")(c), "drawn on"))]},
         states={"open": ("Open", 1), "tired": ("A cell shunted", 1)},
