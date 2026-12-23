@@ -11,6 +11,7 @@ before the rule held.  Found by the first readers of the thirty-three device pac
   * locks      a lock per place is one lock a place: its own pattern, clue, tries, lock-out, open state and re-key (an
                old save's count stands); where nobody can work it - nobody held there, its verb's own `when` - it says
                `none` and is not offered; the hive's re-key from a kind's own work();
+  * chosen     what the player picked reaches the verb's lasting effect: the deck whose vein he cut, not the machine's;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -459,6 +460,33 @@ def locks(seed=1):
         D.KINDS.pop("tk_locks", None)
 
 
+@guarded
+def chosen(seed=1):
+    """The player's pick on its way to the verb's lasting effect: the vein he cut is the one that is cut (d5-murmur)."""
+    from sentient.hollow import panel as P
+    V, key = P.Verb, "line_zero:calm@deck:0"
+    table = P.Controls(verbs=[
+        V("cut", "sabotage", label="Cut a vein", arg=P.ArgSpec.pick(lambda c: [1, 2, 3]), effect=key),
+        V("snip", "sabotage", label="Cut the vein here", effect=key),
+        V("tune", "sabotage", label="Turn the pitch down", arg=P.ArgSpec.num(0, 3, 1), effect=key)])
+    try:
+        H, hive, dev, conn, TP = panel_rig(table, women=(), name="tk_veins")
+        ECO.init_eco(hive, now=H.now())
+        dev["deck"] = 2
+        got = []
+        for i, (a, arg) in enumerate((("cut", 3), ("cut", 1), ("snip", None), ("tune", 3), ("cut", 4))):
+            n = len(hive["eco"]["hold"])
+            TP.open_panel(H, conn, dev, tab="tamper")
+            r = TP.go(H, conn, t="hdev_act", pos=list(dev["a"]), a=a, slot=None, arg=arg, rid=20 + i)
+            got.append((a, arg, r["code"], [h.get("deck") for h in hive["eco"]["hold"][n:]]))
+            TP.real_advance(H, 1.0)
+        check([g[2:] for g in got[:4]] == [("ok", [2]), ("ok", [0]), ("ok", [1]), ("ok", [1])] and got[4][3] == [],
+              "chosen: a verb's pick is the deck its effect falls on; with none, or a number that names no deck, the "
+              "machine's own (%r)" % (got,))
+    finally:
+        D.KINDS.pop("tk_veins", None)
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -506,7 +534,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen, locks)
+UNIT = (usable, jam_mask, unseen, locks, chosen)
 DAYS = (days,)
 
 

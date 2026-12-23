@@ -3757,15 +3757,17 @@ def window(key, now):
     return now + h * PM.GAME_HOUR if h > 0 and math.isfinite(h) else None
 
 
-def apply_effect(H, hive, dev, key, by):
+def apply_effect(H, hive, dev, key, by, arg=None):
     """A verb's lasting effect through the economy (ECO.sabotage; the economy raises no alarm: F-5); without it, the
-    device's own part of stop, jam and break.  Returns the economy's answer, or a dict of what was done."""
+    device's own part of stop, jam and break.  arg: what the player picked, for a key that asks for it (`@deck`: the
+    deck, 1..3 - the vein he cut; without one it is the device's own).  Returns the economy's answer, or a dict of what
+    was done."""
     if not isinstance(key, str) or key in ("-", "(step)") or key.startswith("take:"):
         return {"ok": True, "eff": key}
     eco = _eco()
     if eco is not None and callable(getattr(eco, "sabotage", None)):
         try:
-            return eco.sabotage(H, hive, dev, key, by)
+            return eco.sabotage(H, hive, dev, key, by, arg=arg)
         except Exception:
             errors.report("a Hollow device panel: a sabotage effect", who=dev.get("id"))
             return {"ok": False, "eff": key}
@@ -4017,7 +4019,8 @@ def _effect(D, conn, c, vb, a, place, arg):
             return code, why, None
         extra = {"items": got}                         # (handed over by _run once the monitor has passed the act)
     elif vb.effect is not None:
-        apply_effect(H, hive, dev, vb.effect, by)
+        # (only a pick says where: a number or a lock's answer names no deck)
+        apply_effect(H, hive, dev, vb.effect, by, arg if vb.arg is not None and vb.arg.kind == "pick" else None)
     if vb.draws:
         _draw(hive, vb.draws)
     if vb.opens is not None:
