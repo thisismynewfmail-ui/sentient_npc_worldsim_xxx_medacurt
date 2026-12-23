@@ -232,7 +232,7 @@ const KIND = {
     v.crook = new THREE.Vector3(0, -0.5, -2.1); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.r = new THREE.Vector3();
     v.port = [new THREE.Vector3(0.09, SEP[1] - 0.08, SEP[2] - 0.05), new THREE.Vector3(-0.09, SEP[1] - 0.08, SEP[2] - 0.05)];
     v.rest = [new THREE.Vector3(-REST[0], REST[1], REST[2]), new THREE.Vector3(REST[0], REST[1], REST[2])];
-    v.s = { mob: 0.01, col: 0.01, sep: 0.01, chill: 0.01, turn: 0.01, breath: 0.01, weep: 0.01 + (dev.seed % 60) / 10.1, way: 0.99, ln: 0.01, tn: 0.01, jab: 0.01, run: 0.01, live: 0.01, lit: 0.01, ich: 0.99 };
+    v.s = { mob: 0.01, col: 0.01, sep: 0.01, chill: 0.01, turn: 0.01, breath: 0.01, weep: 0.01 + (dev.seed % 60) / 10.1, way: 0.99, ln: 0.01, tn: 0.01, jab: 0.01, run: 0.01, live: 0.01, lit: 0.01, tide: 0.01, ich: 0.99 };
     v.fl = new Float32Array(N).fill(-1); v.sag = new Float32Array(N); v.wth = new Float32Array(N); v.rack = new Float32Array(NRACK).fill(-1); v.which = 0; v.ripe = 0; v.full = 0.01; v.tn = 0;
     v.dirty = true; v.wait = 0.01;
   },
@@ -405,7 +405,10 @@ const KIND = {
     const s = v.s, L = v.lineDv, m = s.ln > 0.02 ? D._model(f.occ[0]) : null, T = v.lines, home = dev.st.ln === 2, k0 = 0.22 + 0.78 * s.ln;
     L.uC0.r = v.b0.r * k0; L.uC0.g = v.b0.g * k0; L.uC0.b = v.b0.b * k0; L.uC1.r = v.b1.r * k0; L.uC1.g = v.b1.g * k0; L.uC1.b = v.b1.b * k0;
     const go = home ? 0.8 : s.col;
-    L.uFlow = go > 0.03 ? 0.3 : 0; L.uBub = go > 0.03 ? 0.2 + 0.6 * go : 0;
+    // (the shader draws the blood at the game's clock x uFlow: the way it has come is summed up here, so a change of speed never makes it jump)
+    s.tide += 0.3 * go * f.dt;
+    const clock = f.t % 3600;
+    L.uFlow = clock > 0.01 ? s.tide / clock : 0; L.uBub = go > 0.03 ? 0.2 + 0.6 * go : 0;
     for (let k = 0; k < 2; k++) {
       const p = D._toWorld(dev, v.b.copy(v.port[k])), r = D._toWorld(dev, v.r.copy(v.rest[k]));
       if (m) { m.j[ELBOW[k]].localToWorld(v.a.copy(v.crook)); const w = s.ln; r.x += (v.a.x - r.x) * w; r.y += (v.a.y - r.y) * w; r.z += (v.a.z - r.z) * w; }
