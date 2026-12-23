@@ -1,0 +1,1 @@
+d5-censer test_hollow_kind rc=1 28s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer/logs/130553_27707_test_hollow_kind.log

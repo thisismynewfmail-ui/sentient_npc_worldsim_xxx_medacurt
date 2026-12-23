@@ -1,0 +1,4 @@
+d5-censer-rv3 test_hollow_words rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125250_11354_test_hollow_words.log
+d5-censer-rv3 test_hollow_safety rc=0 239s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125534_16152_test_hollow_safety.log
+d5-censer-rv3 test_hollow_economy rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125934_20365_test_hollow_economy.log
+d5-censer-rv3 test_hollow_holds rc=0 108s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125944_20465_test_hollow_holds.log

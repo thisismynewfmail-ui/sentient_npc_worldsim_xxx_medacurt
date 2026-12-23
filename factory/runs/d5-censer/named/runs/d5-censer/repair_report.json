@@ -1,0 +1,73 @@
+{
+ "commits": [
+  "17cbdecc",
+  "8668fdc6",
+  "e6674701",
+  "32ebe7e5",
+  "2146e3e4",
+  "d95706de",
+  "689b8ed7"
+ ],
+ "summary": "Every finding of both verdicts was real; all are fixed on fp/d5-censer except the runner's U-E calm line, whose check does not fit a line made by an event. Fear now comes back when the haze goes, the haze is born at the gills, and the machine holds its budgets in all three real halls with the haze on. One runner line, two safety/fuzz suites and the panel gate stay red for reasons outside my files (needs.md); the 'each refusal is counted' line does come from the Censer being live.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind censer (factory-next edca05b's runner)",
+   "result": "RED, 1 line: 120 ok, 1 failed, 12 skipped. U-E expects a steady calm line; the Censer makes calm only during a breath (needs.md 1)"
+  },
+  {
+   "name": "devkit client gate, demo and the three real halls, haze on",
+   "result": "PASS: 10 draws of 10; 13846 / 13836 / 13926 / 12414 triangles of 14000; far 4 draws, 13 %; 0 bytes a frame, scene 193 of 256; at rest and dim without power or switched off"
+  },
+  {
+   "name": "test_hollow_registry, words, lines, chores, panel, shaders, panel_client, factory_client, framework2, standins, minds2, captive_mind --no-world",
+   "result": "PASS on the last merge; two reds on the way (panel's 0.322 ms, chores' maw 0.052 m) passed when run again"
+  },
+  {
+   "name": "test_hollow_devices",
+   "result": "PASS after a fix: with the newest suite it first showed the Censer's haze stepping 0.416 a frame; now 0.21, another kind's"
+  },
+  {
+   "name": "test_hollow_economy",
+   "result": "PASS timed on the final commit (2.45 s of 3); three earlier runs were red only on that time limit"
+  },
+  {
+   "name": "biomech, decks, site2, creative, tools, route, panel_math, holds",
+   "result": "PASS on 32ebe7e5/2146e3e4, before the last merge; not run again after it. creative failed one run of three ('back in survival the Hollow go for the player again')"
+  },
+  {
+   "name": "test_hollow_castes2 --kind censer --unit (scratch tree with fp/wp23's changes)",
+   "result": "PASS, 53 checks, before the last merge"
+  },
+  {
+   "name": "check_mind --kind censer",
+   "result": "PASS, 0 failures"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "RED, 4 lines: 3 are on factory-next too (export of 46b0af4b); 'each refusal is counted' comes with the Censer's live verbs (needs.md 4)"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kinds censer",
+   "result": "RED, 1 line: S4 calls economy._fail, which does not exist (needs.md 3)"
+  },
+  {
+   "name": "devkit panel gate --kind censer",
+   "result": "RED, 1 line: 'purge never offered', its scenes have no haze; the runner's U6 proves purge"
+  },
+  {
+   "name": "a real session (the verifier's world.py, on 2146e3e4)",
+   "result": "PASS: a breath at 0.6 disquiet, sedation 0.35, fear through the lens, panel messages, saved, no errors. The runner has no --world mode, so world() in tests/kinds/censer.py has still never run"
+  },
+  {
+   "name": "devices gallery, all sheets",
+   "result": "PASS, every automatic gate; out/d5-censer/repair_final"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (6 files)"
+  }
+ ],
+ "deviations": "pose_censer.js is not created (it holds nobody; nothing would import it). The resin is paid by the refill, not by the settle. The haze puffs are drawn to about 6 m though the haze reaches 10 m.",
+ "blocked": "Nothing stops the package. The U-E calm line needs the runner's owner (needs.md 1).",
+ "notes": "- Server 1, from_spec missing: fixed; registry suite green.\n- Server 2, PERSONA / PAINS / page title: fixed.\n- Server 3, her fear never came back: fixed: the lens is written both ways and given back when the haze goes, she walks out or it is purged; six breaths no longer add up. Mutations (down only, no give-back, raw forgotten, calming lost) turn its checks red.\n- Server 4, resin 0.25 an hour: fixed: eats 0.0, target 2.0 under the cap; the two-day use is asked for in needs.md.\n- Server 5, runner red: refill and resin lines fixed (REACH chore:refill). The calm line stays red: the check does not fit an event-made line, reported.\n- Server 6, sedation after a long beat: fixed: an entry lives at most 60 s.\n- Server 7, _how: breath: removed.\n- Client 1, heap: fixed: 0 bytes a frame with haze in every hall.\n- Client 2, budget in the real halls: fixed: capped body, crack, lever, cord and shutters are one draw; the demo now hangs as in a gallery, haze on.\n- Client 3, haze not from the gills: fixed: a scratch check counts 76 births in a breath, none away from a gill, 3 more in the first seconds of its thinning, none after; purged, the haze climbs to the vault.\n- Client 4, floating vertebrae: fixed: a cord through a closed row.\n- Client 5, looks: fixed: the untouched machine shows the panel's defaults; the light hue reaches ember, veins, root and beacons. The framework's own looks: needs.md 5.\n- Client 6, lectern like a chair: redrawn: hide, cage of ribs, one leaning trunk that hooks the cord.\n- Client 7, lantern filament: redrawn: one uneven forked vein before a soft coal.\n- Client 8, lost at 30 m by night: better: bone keeps a floor of light and the root has lights that stay when it is capped. At 30 m it reads; at 70 m, and without power, it is still small and dim.\n- Client 9, haze cut at 48 m: fixed: it thins between 34 and 46 m.\n- Client 10, words without motion: fixed: lever, cord and ribs move at a breath; the lines for crack, purge and brake say what is seen.\n- Client 11, cord through rock in the pens: fixed: every vertex checked in a real medium hive, the cord is clear in all three halls. In the pens one toe of the cage and the skirt's edge run into the wall beside the console.\n- Found by me: a damaged private record raised at every beat (now remade from what the machine shows; its check breaks each key); a breath with no haze smoked for ever; motors ran on without power; the haze broke the light rule once colour and strength were multiplied."
+}

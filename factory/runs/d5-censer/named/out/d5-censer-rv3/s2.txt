@@ -1,0 +1,11 @@
+d5-censer-rv3 test_hollow_kind rc=1 12s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125250_11353_test_hollow_kind.log
+d5-censer-rv3 test_hollow_registry rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125525_15791_test_hollow_registry.log
+d5-censer-rv3 test_hollow_words rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125534_16189_test_hollow_words.log
+d5-censer-rv3 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125607_17254_test_hollow_lines.log
+d5-censer-rv3 test_hollow_safety rc=0 256s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/125608_17300_test_hollow_safety.log
+d5-censer-rv3 test_hollow_economy rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130024_20884_test_hollow_economy.log
+d5-censer-rv3 test_hollow_devices rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130031_20956_test_hollow_devices.log
+d5-censer-rv3 test_hollow_panel rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130039_21006_test_hollow_panel.log
+d5-censer-rv3 test_hollow_factory_client rc=1 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130044_21085_test_hollow_factory_client.log
+d5-censer-rv3 test_hollow_controls_fuzz rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130048_21180_test_hollow_controls_fuzz.log
+d5-censer-rv3 test_hollow_panel_kind rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-censer-rv3/logs/130054_21286_test_hollow_panel_kind.log

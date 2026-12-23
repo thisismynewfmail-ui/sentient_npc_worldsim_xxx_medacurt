@@ -1,0 +1,246 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:27:36.984Z",
+ "size": [
+  800,
+  600
+ ],
+ "kinds": {
+  "censer": {
+   "label": "Lull Censer",
+   "live": true,
+   "kind": "censer",
+   "tier": "fixture",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 10,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 72,
+    "full": 48,
+    "any": 90,
+    "free": 100,
+    "imp": 160,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "censer occupied - day",
+     "bad": false
+    },
+    {
+     "label": "censer occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "censer occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "censer empty - night",
+     "bad": false
+    },
+    {
+     "label": "censer working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "censer stand-ins at night (0/0 figures)",
+     "bad": false
+    },
+    {
+     "label": "censer occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "censer occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "censer close look - day",
+     "bad": false
+    },
+    {
+     "label": "censer close look - night",
+     "bad": false
+    },
+    {
+     "label": "censer hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "censer a chore: wright, refill (pour)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [],
+   "pixels": {
+    "coverage": 0.0776,
+    "hue": 272,
+    "n": 37236,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 0,
+    "drawn": [],
+    "figures": 0
+   },
+   "near": {
+    "draws": 11,
+    "tris": 12706,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 11,
+     "tris": 12706
+    }
+   },
+   "staticVerts": 3258,
+   "farVerts": 336,
+   "far": {
+    "draws": 4,
+    "tris": 1734,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 1734
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "refill",
+    "style": "pour",
+    "prop": "hush_resin",
+    "chorePose": true,
+    "tendT": {
+     "style": "pour",
+     "fwd": 0.6,
+     "up": 1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 172,
+    "withKg": true
+   },
+   "mergeMs": 48.5,
+   "gates": [
+    {
+     "ok": false,
+     "what": "near (L0, occupied): 11 draws <= 10, 12706 tris <= 14000 (alone: 11 draws, 12706 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 1734 <= 40 % of near 12706"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 3258 <= 20000, far 336 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 7.76 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 272 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 0 crowd figures for 0 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (none)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 172 ms (with its geometry merge); merges 48.5 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.277,
+  "updateP95": 1.2,
+  "frameMs": 0.282,
+  "crowdFigures": 0,
+  "draws": 4,
+  "tris": 4276,
+  "programs": 44
+ },
+ "layouts": {
+  "censer.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 800,
+   "ch": 600,
+   "labels": [
+    "censer occupied - day",
+    "censer occupied - hive night",
+    "censer occupied - night, another side",
+    "censer empty - night",
+    "censer working state, close (demo.st2)",
+    "censer stand-ins at night (0/0 figures)",
+    "censer occupied - 30 m (tier 0)",
+    "censer occupied - 70 m (tier 1, 1 beacons)",
+    "censer close look - day",
+    "censer close look - night",
+    "censer hive power failing (pw 0.1)",
+    "censer a chore: wright, refill (pour)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 800,
+   "ch": 600,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 44,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}

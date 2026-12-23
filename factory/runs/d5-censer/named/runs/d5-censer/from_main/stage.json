@@ -1,0 +1,48 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-censer",
+   "title": "WP-D5.1 `censer` - Lull Censer",
+   "device": "censer",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d5-censer",
+ "run": "wf_02c435db-8e8",
+ "started": "2026-12-23T09:11:33.699Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "ab4e03df9388cc44b",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "a3e97c884b3c9c503",
+   "open",
+   null
+  ],
+  [
+   "verify",
+   "client",
+   "a3c3a2fa412f00b60",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-censer",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}
