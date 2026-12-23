@@ -549,6 +549,8 @@ class Drover(DV.Kind):
         fx(H, {"t": "fx", "kind": "hollow_jam", "pos": [round(cx, 2), cy + 4.0, round(cz, 2)]}, [cx, cy, cz])
 
     def do_miscount(self, H, hive, dev, slot, arg, by, conn):
+        for i in self.held(dev):
+            self.place(dev, i)["lap"] += 200.0                        # (five kilometres each: the count on the panel, and in the ledger's eyes)
         return P.Done("The lap wheel clicks round. By the hive's own count, they have all walked to the sea.")
 
     # ================================================================================================= the table
@@ -611,7 +613,8 @@ class Drover(DV.Kind):
                  when=lambda c: "Nobody is cuffed here." if c.empty else None if c.v["pin"] else "Pull the clutch pin first."),
             Verb("jam", "sabotage", label="Jam the hub", trap=True, effect="jam", alarm=Alarm(now=0.10, found=0.05, noise=("bang", 0.8)),
                  when=lambda c: "It stands already." if c.v["halted"] else None),
-            Verb("miscount", "sabotage", label="Turn on the lap wheel", hold=2.0, effect="stale:ledger", alarm=Alarm(found=0.05), cd=100.0),
+            Verb("miscount", "sabotage", label="Turn on the lap wheel", hold=2.0, effect="stale:ledger", alarm=Alarm(found=0.05), cd=100.0,
+                 when=lambda c: "Nobody's walk is on the wheel." if c.empty else None),
             Verb("cell", "loot", label="Prise a lumen cell from the kerb", gives=("lumen_cell", 1), hold=1.5)],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
             Step("lock", done=lambda v: v["locked"]),
