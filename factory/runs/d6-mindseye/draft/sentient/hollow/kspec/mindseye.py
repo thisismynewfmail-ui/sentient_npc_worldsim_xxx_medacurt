@@ -63,5 +63,5 @@ ROW = dict(
         "lines": ("enter", "design", "flaw", "strain", "watch", "endure", "panic", "despair", "line", "slate", "rest", "smear",
                   "dark")},
     social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
-    doctrine={"wants": {"archive": 1.3}, "gate": None}, live=False, distressing=True,
+    doctrine={"wants": {"archive": 1.3}, "gate": None}, live=True, distressing=True,
 )

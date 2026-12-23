@@ -4,20 +4,20 @@ Status log (UTC, Dec 23)
 - 09:27 stubs not in factory-next (tip f43b66c). Early start: reading done for kindspec, panel, growth, economy, logistics, captive_mind (to 2110), devices.
 
 ## Checklist
-- [ ] design.md
-- [ ] drafts of the seven files in draft/
-- [ ] stubs landed -> git merge --ff-only factory-next -> drafts laid over
-- [ ] kspec row
-- [ ] dev_mindseye.py (procedure, bg, panel)
-- [ ] klines
-- [ ] tests/kinds/mindseye.py
-- [ ] kind_mindseye.js
-- [ ] pose_mindseye.js
-- [ ] docs page
-- [ ] pictures read, review.md
-- [ ] live=True
-- [ ] gates (plan 2.0, 1-10)
-- [ ] report.md, doc_delta.md, needs.md, builder_report.json, owncheck
+- [x] design.md
+- [x] drafts of the seven files in draft/
+- [x] stubs landed -> git merge --ff-only factory-next -> drafts laid over
+- [x] kspec row
+- [x] dev_mindseye.py (procedure, bg, panel)
+- [x] klines
+- [x] tests/kinds/mindseye.py
+- [x] kind_mindseye.js
+- [x] pose_mindseye.js
+- [x] docs page
+- [x] pictures read, review.md
+- [x] live=True
+- [x] gates (plan 2.0, 1-10)
+- [x] report.md, doc_delta.md, needs.md, builder_report.json, owncheck
 
 ## Facts from the code (base f43b66c)
 - progress of a design: eco["study"]["designs_p"] (ECO.learn / ECO.study); st.des = its stepped display.
@@ -31,3 +31,5 @@ Status log (UTC, Dec 23)
 - numeric eats are drawn by the settle by itself: tools "1 a design" must not be a number the settle also draws.
 - will flag: kindspec.will(ah, "flaw", 0.05), one call site.
 - runner: F/runs/wp31r/interface.md (U1-U9, U-E, U-W, U-C, U-M, G1, G4, G5, OWN).
+
+- 10:25 done: see report.md. Not run: --world, floor2, castes2 (not in the tree).
