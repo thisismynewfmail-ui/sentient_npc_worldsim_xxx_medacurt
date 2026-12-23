@@ -69,7 +69,7 @@ is loaded anywhere else still shows the break until the framework reads `med.inj
 | | |
 |---|---|
 | guide the set | the two rings: a good match halves the ache. The answer says whether they met, came near, or were nowhere near |
-| give the draught | a stolen medicine from the vaults eases her pain |
+| give the draught | a stolen medicine from the vaults eases her pain; not while she is out of her senses, for she would choke |
 | warm the board, speak to her | small kindnesses |
 | ease the cage | the pressure down to half; it only turns down |
 | tap the ribs | hope, together, wait: a word she feels through the bone |

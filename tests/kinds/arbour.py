@@ -377,6 +377,21 @@ def checks(ctx):
     b.run(1)
     ctx.check(st["cg"] <= 0.1 and st["tie"] == 0 and st["fing"] == 0.0, "the override: bands, fingers and cage at once (%s)" % st)
 
+    # ... and nobody pours a draught into a woman who is out of her senses: nothing given, nothing spent
+    b = ctx.bed()
+    plain(b)
+    her = patient(b, "l_shin")
+    b.eco["stock"]["medicine"] = 3.0
+    for p in her.body.parts.values():
+        p["pain"] = 0.5
+    her.body.consciousness, her.body.unconscious = 0.1, True
+    ctx.check(b.k.vals(b.H, b.hive, b.dev, 0, her.n, {})["out"] is True, "the panel knows she is out of her senses")
+    said = b.k.do_draught(b.H, b.hive, b.dev, 0, None, "p", None)
+    ctx.check(said == A.CANNOT_DRINK and b.eco["stock"]["medicine"] == 3.0 and her.body.parts["l_shin"]["pain"] == 0.5, "no draught for her while she is out (%s)" % said)
+    her.body.consciousness, her.body.unconscious = 1.0, False
+    ctx.check(b.k.do_draught(b.H, b.hive, b.dev, 0, None, "p", None) is None and b.eco["stock"]["medicine"] == 2.0
+              and her.body.parts["l_shin"]["pain"] < 0.3, "awake she drinks it, and hurts half as much")
+
     # 13. whatever a damaged save holds, the arbour reads it and goes on
     rnd = random.Random(99)
     junk = [None, [], {}, "x", -1, 1e9, float("nan"), float("inf"), True, [[]], {"a": 1}, [1, 2], {"l_shin": None}, {"l_shin": [1]}, {(1, 2): 3},

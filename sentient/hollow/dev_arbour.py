@@ -53,6 +53,7 @@ GUIDED = {"met": "The light and the ring meet; the fingers move a hair, and slow
           "off": "The rings are nowhere near the light. The fingers take no notice.",
           "held": "Worse than before: the fingers keep to the better line you gave them."}
 CALL_S = GH                     # how often it asks for the injured, and for a healer
+CANNOT_DRINK = "She cannot drink now: she would choke on it."
 HIDE_K, HIDE_BG = 0.7, 0.2      # what a healer who hides her craft keeps from the hive (the row's `reads` and `bg`)
 
 LIMB = {"l_upper_arm": 1, "l_forearm": 1, "l_hand": 1, "r_upper_arm": 2, "r_forearm": 2, "r_hand": 2,
@@ -728,7 +729,7 @@ class Arbour(Kind):
         return {
             # (the cage never presses more than three quarters of what the cap allows; standing open it presses nobody)
             "press": round(0.75 * num(P.dial(dev, "cage", 0), 1.0), 3), "loose": slot == 1 or not (works and r["ph"] in ("feel", "dress", "set", "knit")),
-            "healer": slot == 1, "bands": bool(r["bands"]), "lift": bool(r["lift"]), "phase": r["ph"], "works": works,
+            "healer": slot == 1, "out": bool(getattr(b, "unconscious", False)), "bands": bool(r["bands"]), "lift": bool(r["lift"]), "phase": r["ph"], "works": works,
             "set": r["ph"] in ("feel", "set"), "q": round(num(r["q"]), 2), "wait": bool(works and r["ph"] == "knit" and not r["cast"]),
             "knit": round(clamp((v[4] if v else 0.0)), 3), "knit_u": round(clamp((v[4] if v else 0.0) / KNIT_OK), 3),
             "left": T.held_words((KNIT_OK - v[4]) / rate * GH) if v and rate > 0.0 else "nothing knitting now",
@@ -779,6 +780,8 @@ class Arbour(Kind):
         n = H.s.npcs.active.get(occ_of(dev)[slot])
         if n is None:
             return "She is too far off."
+        if n.body.unconscious:
+            return CANNOT_DRINK
         if ECO.draw(hive, "medicine", 1.0) < 1.0:
             return "The vaults hold nothing for pain."
         for _, p in body_parts(n.body):
@@ -842,7 +845,7 @@ class Arbour(Kind):
             Verb("guide", "care", on="slot", label="Guide the set", tip="Line both rings up with the light on the bone: the set hurts half as much.",
                  when=lambda c: None if c.v["set"] and not c.v["healer"] else "Nothing is being set."),
             Verb("draught", "care", on="slot", label="Give her a draught", cd=GH, tip="One of the hive's stolen medicines: her pain halved.",
-                 when=lambda c: "The vaults hold nothing for pain." if ECO.stock_of(c.hive, "medicine") < 1.0 else
+                 when=lambda c: CANNOT_DRINK if c.v["out"] else "The vaults hold nothing for pain." if ECO.stock_of(c.hive, "medicine") < 1.0 else
                  None if c.v["pain"] > 0.02 else "She has no pain to speak of."),
             Verb("warm", "care", on="slot", label="Warm her", cd=0.2 * GH, when=lambda c: None if c.v["temp"] < WARM_TO else "She is warm."),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look", "breathe")),
