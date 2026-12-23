@@ -123,6 +123,6 @@ ok   a junk record in the chest the player holds open is put right at the next t
 ok   a junk save's shown record keeps only what names an item ([{}, {'{"k":"rope"}': 2}])
 ok   a broken vault whose shown record names no item spills nothing to book and raises nothing (None)
 ok   nothing went wrong ([])
-ok   the suite ran in 1.84 s of the processor (< 3 s on a quiet machine, this one 1.98 times as slow; 1.85 s by the clock on the wall)
+ok   the suite ran in 1.15 s of the processor (< 3 s on a quiet machine, this one 1.00 times as slow; 1.16 s by the clock on the wall)
 
 ALL OK

@@ -1,0 +1,24 @@
+     small/harvest     the queue stamped 56 loaded chunks in 18 steps of 3 ms
+     small/harvest     grid 106 x 99 x 61 = 1.9 MB; compile rot 0 0.035s 56 chunks 14448 runs 4.4 MB, worst chunk 1.47 ms (its runs 0.006 ms, 157 cells); rot 1 0.034s 56 chunks 14448 runs 4.4 MB, worst chunk 1.93 ms (its runs 0.297 ms, 5295 cells)
+     medium/harvest    the queue stamped 56 loaded chunks in 24 steps of 3 ms
+     medium/harvest    grid 124 x 111 x 61 = 2.5 MB; compile rot 0 0.059s 62 chunks 17198 runs 5.1 MB, worst chunk 1.22 ms (its runs 0.012 ms, 689 cells); rot 1 0.055s 56 chunks 17198 runs 5.1 MB, worst chunk 1.76 ms (its runs 0.129 ms, 6041 cells)
+     large/harvest     the queue stamped 56 loaded chunks in 23 steps of 3 ms
+     large/harvest     grid 129 x 111 x 61 = 2.6 MB; compile rot 0 0.042s 62 chunks 17778 runs 5.3 MB, worst chunk 2.05 ms (its runs 0.032 ms, 428 cells); rot 1 0.058s 56 chunks 17778 runs 5.3 MB, worst chunk 1.86 ms (its runs 0.090 ms, 3439 cells); rot 2 0.061s 62 chunks 17778 runs 5.3 MB, worst chunk 1.51 ms (its runs 0.008 ms, 273 cells); rot 3 0.046s 56 chunks 17778 runs 5.3 MB, worst chunk 1.81 ms (its runs 0.279 ms, 5188 cells)
+ok   small/harvest     build 0.86s (43 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14836 full 14665 (nav 0.32s, walkcheck 0.20s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/labor       build 0.86s (43 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14836 full 14665 (nav 0.34s, walkcheck 0.20s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/archive     build 0.86s (42 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14836 full 14665 (nav 0.35s, walkcheck 0.21s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/transport   build 0.80s (39 fixed works)  145 devices (33 of the 33 new kinds)  22 growth slots  capacity 180  walked today 14809 full 14638 (nav 0.38s, walkcheck 0.21s)  per deck [5757, 2744, 2869, 3268]  110284 cells
+ok   small/choir       build 0.93s (41 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14836 full 14665 (nav 0.46s, walkcheck 0.22s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   medium/harvest    build 1.15s (56 fixed works)  194 devices (33 of the 33 new kinds)  48 growth slots  capacity 253  walked today 18146 full 17932 (nav 0.44s, walkcheck 0.27s)  per deck [5737, 3298, 3951, 4946]  148155 cells
+ok   medium/labor      build 1.23s (42 fixed works)  187 devices (33 of the 33 new kinds)  55 growth slots  capacity 261  walked today 18142 full 17907 (nav 0.60s, walkcheck 0.35s)  per deck [5737, 3300, 3966, 4904]  148155 cells
+ok   medium/archive    build 1.22s (47 fixed works)  187 devices (33 of the 33 new kinds)  57 growth slots  capacity 242  walked today 18145 full 17947 (nav 0.68s, walkcheck 0.24s)  per deck [5737, 3297, 3967, 4946]  148155 cells
+ok   medium/transport  build 1.12s (44 fixed works)  191 devices (33 of the 33 new kinds)  57 growth slots  capacity 263  walked today 18136 full 17936 (nav 0.45s, walkcheck 0.26s)  per deck [5737, 3289, 3965, 4945]  148159 cells
+ok   medium/choir      build 1.20s (48 fixed works)  186 devices (33 of the 33 new kinds)  56 growth slots  capacity 241  walked today 18146 full 17945 (nav 0.49s, walkcheck 0.25s)  per deck [5737, 3299, 3964, 4945]  148155 cells
+ok   large/harvest     build 1.28s (45 fixed works)  244 devices (33 of the 33 new kinds)  51 growth slots  capacity 337  walked today 19149 full 18897 (nav 0.54s, walkcheck 0.27s)  per deck [5737, 3674, 4236, 5250]  155683 cells
+ok   large/labor       build 1.20s (38 fixed works)  238 devices (33 of the 33 new kinds)  57 growth slots  capacity 353  walked today 19145 full 18852 (nav 0.48s, walkcheck 0.29s)  per deck [5737, 3675, 4252, 5188]  155683 cells
+ok   large/archive     build 1.31s (42 fixed works)  237 devices (33 of the 33 new kinds)  60 growth slots  capacity 326  walked today 19148 full 18912 (nav 0.48s, walkcheck 0.26s)  per deck [5737, 3672, 4253, 5250]  155683 cells
+ok   large/transport   build 1.23s (59 fixed works)  248 devices (33 of the 33 new kinds)  59 growth slots  capacity 357  walked today 19127 full 18884 (nav 0.51s, walkcheck 0.31s)  per deck [5737, 3647, 4250, 5250]  155691 cells
+ok   large/choir       build 1.21s (41 fixed works)  236 devices (33 of the 33 new kinds)  59 growth slots  capacity 325  walked today 19149 full 18910 (nav 0.50s, walkcheck 0.27s)  per deck [5737, 3673, 4251, 5249]  155683 cells
+ok   PD-1: the table builds every one of the 33 new kinds in every size x doctrine (3 x 5); the plans above each built all 33
+
+all v2 blueprint checks passed (30 plans, 147.4 s)

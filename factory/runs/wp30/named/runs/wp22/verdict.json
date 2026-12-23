@@ -1,0 +1,152 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "F1(6) (audit F1 MUST, the owner's accepted default): cantor.mend draws 10 ml of ichor a mend-hour down to its reserve (0 for ichor), far below the ichor target. Because of the condition f > MEND_SLOW*0.6 it also draws while mending 'short' at x1.0, although ECONOMY 2.3 says a short hive mends at x1.0 instead of using ichor. So wounds empty the stock, the ichor need rises and the Bellows' want rises: audit F1 chain (d), 'combat raises the need for ichor, which brings more Bellows sessions', the chain the default exists to cut. The F1(6) check never calls mend(), so it reports 'no combat link to the women' while the link exists.",
+   "evidence": "P19 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe11.py): hive at its ichor target (100, need 0.000); six wounded units mend 4 gh each (rates 1.6 then 1.0); stock -> 0.0, the Cantor's ichor need 0.000 -> 1.000.",
+   "fix": "Mend at x1.6 only from the surplus above the ichor target (draw at most stock - target); treat 'short' as stock <= target and draw nothing at x1.0 or x0.5. Add a check: N wounded units mending for hours at the target leave the ichor need and the Bellows' want unchanged, compared with the same hive without wounds."
+  },
+  {
+   "kind": "boundary",
+   "problem": "D6 (audit, plan WP-22): the daily draw budget is lost after her next move. The gates hold med.draw_h >= 24, but no live kind stamps med.draw_t (the v1 frame included: no draw_t in devices.py or dev_frame.py). The Cantor's fallback reads cs['mv'][nid], which every later Cantor move of her overwrites. So the frame can draw her, she rests in a cradle (plasma under the frame's 0.12 after about 14 gh) and the frame draws her again inside 24 gh. The claim 'the Cantor's record of her last draw session is her draw clock until a device stamps med.draw_t' is false. The D6 chain test stamps draw_t itself, and w_draw_clock checks only the decision straight after the draw.",
+   "evidence": "P7 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe2.py): drawn at a frame 5 gh ago: draw clock 4750, frame fit 0; then moved to rest 4 gh ago: draw clock None, frame fit 0.396. P7b: no live draw kind mentions draw_t.",
+   "fix": "Keep a dedicated per-woman draw record, cs['draw'][nid] (the start of the last draw session the Cantor put her in), independent of mv and dropped only when she leaves the hive; read the later of it and med.draw_t in _cand. Add a chain test (draw, rest, draw within 24 gh: refused). Hand-off to WP-21: dev_frame stamps med.draw_t (integration 3.7)."
+  },
+  {
+   "kind": "bug",
+   "problem": "alloc.allocate step 0 skips every exit (her own exit rule, 'done') of a woman booked by any appointment at the same or higher priority, not only the Heart's handover, even when step 1 then refuses that appointment (no free place, her gate, min_h, the budget). cantor._plan_after's plan never lapses while she sits at the Consoler. So a frantic woman calmed at a Consoler and booked back to her old device stays there with no limit after her 'calmer' exit fires and after the 2 gh cap, at every decision (the F3 class: time held after end_t).",
+   "evidence": "P1/P1b/P2 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe1.py): booked back to a full frame, not moved in 10 of 10 decisions (unbooked, the same woman goes to the shelf, 'calmer'); booked to a free frame her plasma 0.3 refuses, not moved.",
+   "fix": "Skip an exit only when the booking is carried out: defer booked women's exits and run them after step 1 for those step 1 did not move. Lapse an after plan when its device refuses her (at her session's end, or after N decisions). Test both cases."
+  },
+  {
+   "kind": "bug",
+   "problem": "The Heart: _plan_hearts and _heart_pick_ok choose and keep the next heart by alloc.heart_ok alone, but _appointments also requires the row's entry (_gate_ok/_work_ok). (a) In the world, a woman who passes heart_ok (energy >= 0.6) but not the row (energy > 0.7) stays 'next' for ever while another woman passes both, so the Heart stays vacant. (b) Out of the world the row's body clauses are always False (kindspec _MISSING), so heart_ok's out-of-world branch is never usable and an unwatched hive's Heart is never refilled (ECONOMY 9.5, the same rules watched or not). The builder's HEART_ROW and the model's inmost both have body clauses, and the D1.1 hand-off asks for the full gate in the row. w_heart uses women held in the world only.",
+   "evidence": "P6 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe2.py): vacant for 6 decisions, next stuck on hA (heart_ok True, entry False) while hB passes both. P14 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe7.py): out of the world heart_ok True and the row's gate False; never put in over 6 decisions. P9 (probe3.py): the out-of-world handover is not carried out.",
+   "fix": "Use one predicate in both places: for a Heart appointment judge by heart_ok (both worlds) plus the row's non-body clauses, and have _plan_hearts choose and keep next by exactly that predicate. Drop next when its appointment is refused. Test an in-world mismatch and an out-of-world refill."
+  },
+  {
+   "kind": "bug",
+   "problem": "False heart stops. _carry_out marks the Heart released only for why == 'handover', so _hearts_seen calls heart_stop (every unit frozen 3 s, decisions x1.2 slower for 1 gh, a Sentinel at alarm >= 0.6, the log 'The heart of X stopped.') whenever the Cantor itself moves the Heart's woman out any other way: (a) her own exit rule; (b) the floor's soft ask; (c) her session's end while a tag lasts ('done' is not deferred under a tag, so it runs before the swap); (d) her session's end while the next heart is on her way to the prep seat (no handover planned that decision). The design's stop is for a cut-down without a handover: the player's release, a rescue, the floor's hard mark.",
+   "evidence": "P13 exit and floor (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe5.py): orders 'relieved' / 'failing:energy', then stop_t and the stumble. P12 tag (probe4.py): her order 'done' (prio 2) beside the incoming handover, then stop_t and the stumble. P15 (probe8.py): no appointments; ho moved 'done'.",
+   "fix": "In _carry_out mark the Heart released for any move of its occupant that the Cantor carried out, and keep heart_stop for removals it did not order. Do not let her 'done' exit run before the handover (under a tag too). Add tests for (a)-(d)."
+  },
+  {
+   "kind": "bug",
+   "problem": "Decisions per unit of time (WP-17's finding, routed to WP-22: 'v1's 15 percent a decision moves 4x fewer women remote') is applied only to the missions (_rate_p). The live berth row's exits roll ['roll','<',0.15] once per decision in alloc's exit list, so unwatched hives (40 s decisions, 120 s with fp/econz's remote cadence) move berth women to the memory loom or the frame several times less often per game hour. The report's 'every rate a decision rolls is a rate a clock second' is false here.",
+   "evidence": "P20 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe12.py): over a game hour of decisions the berth's 'needed' exit fires for 27 % of women at 30 s decisions and 9 % at 120 s.",
+   "fix": "Pass the time since the last decision into the snapshot and time-scale a roll clause's draw (for example roll = 1 - (1 - u)^(V2_STEP / dt), so that P(roll < p) = 1 - (1 - p)^(dt / V2_STEP)). Add a check that the share per game hour is the same at 30, 40 and 120 s."
+  },
+  {
+   "kind": "bug",
+   "problem": "The Consoler prep seat (5.7) is planned but never carried out for a calm woman. The prep appointment has no gate of its own, so it uses the Consoler's entry (mind.fear >= 0.6), and the next heart is chosen calm (nerve x calm x rested). a8_heart checks only what is planned, not what is carried out.",
+   "evidence": "P3 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe1.py): planned {'why': 'prep', 'prio': 3, 'after': 'heart1'}; allocate carries out [] (her fear 0.20).",
+   "fix": "Give prep appointments their own gate (as the Bloom tonic has: target_ok and rested). Test the move and that cs['after'] is set; fixing this exposes finding 5(d)."
+  },
+  {
+   "kind": "minor",
+   "problem": "Out of the world the handover's swap cannot land: the outgoing woman's pending move is carried out first, then the incoming woman's background.move to the Heart is refused 'full' (free_slot skips the occupied place until the outgoing move lands). The swap degrades to a vacant refill at a later decision, which finding 4 blocks out of the world.",
+   "evidence": "P21 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe13.py): moved ['hO'] only; background.move for hN -> 'full'.",
+   "fix": "Chain the two moves: reserve the Heart's place for the incoming woman once the outgoing move is pending (for example let background.move reserve a slot whose occupant holds a pending move out)."
+  },
+  {
+   "kind": "minor",
+   "problem": "At a shift change the rosters' out-of-world moves go past background.io_moves. alloc.rosters posts a shift's orders past the budget ('it waits'); cantor._shift turns each into a pending move at once; then allocate spends a fresh io_moves budget, because snap['movers'] is not reduced. The routed requirement is out-of-world moves within background.io_moves.",
+   "evidence": "P18 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe10.py): a bg budget of 1, and the rosters post 5 'to sleep' moves with via='bg', all carried out.",
+   "fix": "Carry out roster moves out of the world only within the bg budget (the rest wait for the next decision), and pass allocate what is left."
+  },
+  {
+   "kind": "minor",
+   "problem": "A lure that waits a day for its dose and is dropped loses its bait and coins: _launch_v2 takes the bait out of the hoard and spends 2-6 coins at planning, and _missions_v2 drops the 'wait' mission with ms.remove(m) without returning either.",
+   "evidence": "P8 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe3.py): \"Ilsa's ring\" gone from the hoard, money 10 -> 7, mission dropped.",
+   "fix": "Return m['bait'] (hoard_add; gems via ECO.put) and m['coins'] when a waiting mission is dropped, or take them at departure (_go)."
+  },
+  {
+   "kind": "minor",
+   "problem": "One junk Heart entry in a saved record (for example eco['cantor']['heart'][dev_id] = 5) makes heart_flow raise AttributeError. That is the device API D1.1 is told to call. It also makes every decide_v2 allocation fail ('the Cantor v2: the allocation' at every decision), so no exits, rotations or orders happen in that hive. _cs checks cs['heart'] but not its entries.",
+   "evidence": "P16d and P17 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe9.py).",
+   "fix": "Drop non-dict entries in _cs (as _plan_after does for after) and guard heart_flow."
+  },
+  {
+   "kind": "minor",
+   "problem": "Merge risk with fp/econz (running in parallel). (a) cantor._scope reads economy._SCOPE, which econz replaces with economy.scope(hive), so on econz it does nothing (dead code; B6 still green). (b) On a scratch merge of fp/wp22 with fp/econz d112e0c, test_hollow_cantor2 w_dispatch_moves fails ('0 pending moves (budget 0 = background.io_moves)'): econz's remote cadence (CANTOR_AT 120 s) leaves io_moves at 0 with the test's 5 queued jobs. The economy, econz and background suites are green on the merge.",
+   "evidence": "Scratch merge (no commit) of fp/wp22 + fp/econz d112e0c: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22-v/logs/092152_17104_test_hollow_cantor2.log (1 FAIL: w_dispatch_moves), /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22-v/logs/092155_17136_test_hollow_background.log (rc 0), /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22-v/logs/092236_17467_test_hollow_economy.log and /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22-v/logs/092238_17498_test_hollow_econz.log (ALL OK); fp/econz economy.py has no _SCOPE (it has class scope / _SCOPES).",
+   "fix": "Whichever merges second should use economy.scope() and make the test queue fewer jobs (or read the tier's budget). Tell the coordinator the order matters."
+  },
+  {
+   "kind": "minor",
+   "problem": "In-world mission returns skip the v2 rules: alien_actions.mission_home removes the mission without calling cantor._home_v2, and the live raid and lure never read m['false']. So towndust, the raid's carts, the unspent bait's return, the undosed blight and the false sum apply only out of the world (the same rules watched or not). This is missing from the report's WP-23 hand-offs.",
+   "evidence": "alien_actions.mission_home (lines ~628-636) removes the mission and deposits; there is no _home_v2 call. cantor._advance_one calls _home_v2 only out of the world.",
+   "fix": "Add to the WP-23 hand-off: call cantor._home_v2 from mission_home for a v2 mission, and honour m['false'] in the live raid and lure."
+  },
+  {
+   "kind": "minor",
+   "problem": "heart_ok fails open on missing or junk fields: a body without energy, hunger or temp keys reads as rested, fed and warm (defaults 1.0 / 0.0 / 37.0), and NaN strain reads as 0. This is unreachable from the live snapshot (which passes a Body object), but the full gate should fail closed.",
+   "evidence": "P4 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe1.py): heart_ok(body={}) True; heart_ok(strain NaN) True.",
+   "fix": "Treat a missing or non-finite body or strain field as failing in heart_ok."
+  },
+  {
+   "kind": "minor",
+   "problem": "A12 times alloc.allocate alone. The decision as decide_v2 runs it (specials + allocate on one _Decision) takes 2.90 ms on the worst case (2.68 ms with a Somnarium), without the snapshot or the carry-out, against the plan's 3 ms bound for a decision: about 3 % headroom, and the acceptance A12 does not measure it.",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/probe6.py: allocate alone 2.115 / 1.986 ms; specials + allocate 2.904 / 2.678 ms (round medians).",
+   "fix": "Time specials + allocate in A12 (and the snapshot on the 267-device stand-in), or make specials cheaper."
+  }
+ ],
+ "checked_ok": [
+  "6 commits on factory 380301b (still the tip: fast-forward); every commit has gpgsig and the attribution lines",
+  "owncheck CLEAN against allow.txt (cantor.py, alloc.py, test_hollow_cantor2.py); no .pyc; worktree clean",
+  "v1 Cantor unchanged in effect: the only v1-path edits are odds (1.0, 1.0), rnd = random.random and a 'wait' state v1 never uses; R-11 identical (12 fixture hives, 828 first_station records, _prefill)",
+  "Heart full gate heart_ok (rested, fed, warm, known ledger nerve >= 0.5, held 48 gh; stale or unconfident nerve, minors and men refused) is never relaxed, never greedy, never an exit's destination (mutations caught); no vacant-Heart refill while a tag lasts (P5)",
+  "F2: alloc.ANSWERS never harsher; notes bounded to 5.11's twelve keys; scream and restless_h go to rest; defy_with parts the pair both ways",
+  "F3: CAPSULE_WAIT_H 1 gh; order dropped and asked 'done' (mutating it to 2 gh is caught)",
+  "O-4: the lure's bait comes out by logistics.take(hive, 'bait', 1, ...) with its identity; WP-15's logistics.pipeline is folded into the needs without double-counting trays",
+  "Missions: per-time rates through _rate_p; takings gap (fill, short rosters, care debt via eco.debt_t); dose at departure, the wait and the undosed rule; launch spends 0.6 charge; false sum consumed; raid food item keys exist",
+  "Content boundaries: every new string read (verdict phrases, log line, error texts); nothing sexual or reproductive, no clothing, adults only (target_ok on every pick, pair and appointment; 'not ours' let go); words suite green",
+  "Save and reload mid-session (JSON round trip) and a one-game-day jump: decisions continue without errors (P16, P16b, P16c)",
+  "B3 and B-EQ cannot XPASS from WP-22: test_hollow_background.py freezes cantor.decide (Frozen, line 172), as reported",
+  "Mutation spot-check 4/4 caught: the Heart gate in appointments, the D6 clause, _dest_ok's greedy flag, CAPSULE_WAIT_H"
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_cantor2.py",
+   "result": "PASS rc 0, 304 ok, 0 FAIL (2.3 s); A12 model 2.167 / 1.992 ms, real registry 0.839 ms"
+  },
+  {
+   "name": "tests/test_hollow_cantor2.py --pure",
+   "result": "PASS rc 0"
+  },
+  {
+   "name": "tests/test_hollow.py (heavy)",
+   "result": "PASS rc 0, ALL OK in 125 s (105 ok)"
+  },
+  {
+   "name": "tests/test_hollow_holds.py (heavy)",
+   "result": "PASS rc 0, ALL OK in 56 s (52 ok); sling 1.06-1.86 m up"
+  },
+  {
+   "name": "tests/test_hollow_registry.py",
+   "result": "PASS rc 0; R-11 identical; 4.5 scan: cantor.py names no kind"
+  },
+  {
+   "name": "tests/test_hollow_words.py",
+   "result": "PASS rc 0"
+  },
+  {
+   "name": "tests/test_hollow_economy.py / test_hollow_logistics.py",
+   "result": "PASS ALL OK / ALL OK"
+  },
+  {
+   "name": "tests/test_hollow_background.py",
+   "result": "4 of 6 branch runs ALL OK (5 XFAIL, no XPASS; B6 near 2.42-2.61 ms); 2 failed only on B6 or suite-time timing under machine load; the base 380301b also failed B6 timing in both of its runs in between (load, not a regression)"
+  },
+  {
+   "name": "scratch merge fp/wp22 + fp/econz d112e0c",
+   "result": "test_hollow_cantor2 1 FAIL (w_dispatch_moves: io_moves 0 on econz's 120 s remote cadence); background, economy, econz ALL OK"
+  },
+  {
+   "name": "verifier probes (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/run_all.sh; output run_all.log)",
+   "result": "22 BAD lines across 21 probes: P1-P4, P6-P9, P12-P21 (P12(exit) superseded by P13); P5 and P16-P16c ok"
+  }
+ ],
+ "notes": "The mechanical gates and every acceptance suite are green, and the v1 Cantor is unchanged (R-11). The FAIL comes from probes of the v2 path, which the suites test in pieces (the plan but not the carry-out, the target but not the consumption, one Cantor move but not the next). Two content-boundary safeguards do not hold: F1(6), where mending drains ichor below its target so wounds raise the Bellows' want, and D6, where the daily draw budget is forgotten after her next move because no live kind stamps med.draw_t. Five bugs: exits suppressed by bookings that are never carried out (held past session end without limit); the Heart chosen by heart_ok but gated by its row too (blocked in the world, never refilled out of it); false heart stops for departures the Cantor arranged; WP-17's routed 'decisions per unit of time' not applied to alloc's per-decision roll clauses (the berth's 15 %); prep seats never carried out. Plus eight minors. Coordinator notes: the econz merge order matters (finding 12), and the WP-23 hand-offs should add mission_home -> _home_v2 and the live false sum (finding 13). Verdict files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verdict.md and verdict.json; probes in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/verify/."
+}

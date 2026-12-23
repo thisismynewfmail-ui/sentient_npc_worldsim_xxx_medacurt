@@ -22,15 +22,18 @@ ok   U3 an older device record has its kind's state keys again (tray), a junk on
 -- u4_people
 ok   U4 a newcomer's first station is the allocator's: berth for a newcomer
 ok   U4 ... and a place of recovery for one whose body fails (cradle, asked failing:air)
+ok   U4 what a factory hive takes from her keeps whose it is and how it came; a v1 hive's things as ever
+ok   U4 ... stored: the v1 hive's vaults as ever, the factory's hoard with her name on it
+[error in writing hollow_admin.key] 2026-12-23 23:49:27
 Traceback (most recent call last):
-  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/tests/test_hollow_factory_world.py", line 1217, in unit
-    fn()
-    ~~^^
-  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/tests/test_hollow_factory_world.py", line 323, in u4_people
-    M._hers(hive, [ring], "w1", "raid")
-    ^
-NameError: name 'M' is not defined
-FAIL u4_people ran to its end
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 116, in _run
+    _write_now(path, data)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 99, in _write_now
+    with open(tmp, "wb") as f:
+         ~~~~^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_ttpunol2/hollow_admin.key.tmp'
+[error] if this happens again it is counted, with a line every 30 s
 -- u5_looks
 ok   U5 an older save's nine held women: their looks worked out two a tick, each shown on her place (9 of 9)
 ok   U5 free again: no look kept, the hive's band off her wrist, no scar written
@@ -47,7 +50,7 @@ ok   U7 ... a browser joining is told how things stand, that browser alone
 ok   U7 a hive that falls silent: its walkers' list ends
 ok   U7 a factory's levels go out when they change, the belts' speed among them: 1.34 blocks a second, still when the line shaft stands ([1.35, 0.0])
 -- u8_walls_power
-ok   U8 a factory hive's broken wall goes to its Wrights' list, a v1 hive's does not ([(3, 40, 3, 454, 'h1')])
+ok   U8 a factory hive's broken wall goes to its Wrights' list, a v1 hive's does not ([(3, 40, 3, 455, 'h1')])
 ok   U8 the admin's power op (nobody else's): every deck's bank held at 0.1 through its beats ([0.1, 0.1, 0.1]), its own again when let go ([0.4, 0.4, 0.4])
 -- u9_minors
 ok   U9 under age: a goal inside a hive's ground refused, a silent hive's too (its zone stands); an adult's not
@@ -58,10 +61,28 @@ ok   U10 the snapshot says what a unit's hands are at and who walks a call, and 
 ok   U11 a world unloaded: nothing of its hives stays in the background's tables (3 there before)
 -- u12_use_key
 ok   U12 the server: a machine whose anchor is past a hand's reach is left to its own panel's reach (it opens, or says to step closer), one far off and any other block are not ([(5, 60, 5), (5, 60, 5)])
-ok   U12 the use key on a machine's body where no block answers: use_block at its anchor, once ([['use_block', 20, 61, 13]]; the ray [1, 61.6, 7])
-ok   U12 ... a block that answers goes first, the machine behind it is not even asked
-ok   U12 ... never through a wall ([]), up against one it does, a person before either
-ok   U12 ... with a block in hand it opens the machine and lays nothing; crouching, the block goes down ([['use_block', 20, 61, 13]], [['place', 8, 61, 9]])
+[error in writing hollow_admin.key] 2026-12-23 23:49:27
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 116, in _run
+    _write_now(path, data)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 101, in _write_now
+    os.replace(tmp, path)
+    ~~~~~~~~~~^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_oqq7mdr6/hollow_admin.key.tmp' -> '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_oqq7mdr6/hollow_admin.key'
+[error] if this happens again it is counted, with a line every 30 s
+FAIL U12 player.js ran in Node (75:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_use_js_n9hj0kdy/weapons/viewmodel.js'
+}
+
+Node.js v22.24.0)
 -- u13_vaults
 ok   U13 a vault's window: the opening message plain, every later one a refresh (2), the window's own browser known
 ok   U13 a click on something that is gone moves nothing else in its place ([])
@@ -93,10 +114,31 @@ ok   U15 a Keeper on his way to her is waited for 90 s past the walk, beside her
 ok   U15 one the hive's own clock let go is met by the clock too when it runs fast - at the common pace, or freed by a hand, she is the world's ([0, 0, 0, 0, 0, 0, 1])
 ok   U15 one hive's move that cannot land yet does not keep the next one's waiting (['h1', 'h2'])
 ok   U15 the Cantor may move as many women an hour in a hive near, far and remote ([10.0, 10.0, 10.0])
+[error in writing hollow_admin.key] 2026-12-23 23:49:28
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 116, in _run
+    _write_now(path, data)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30/sentient/persist/writer.py", line 101, in _write_now
+    os.replace(tmp, path)
+    ~~~~~~~~~~^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_q8n028h0/hollow_admin.key.tmp' -> '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_q8n028h0/hollow_admin.key'
+[error] if this happens again it is counted, with a line every 30 s
 -- u16_faces
 ok   U16 a hive that has learned all there is of faces: its Mask's tell x0.6 to whoever looks at it ({'mask': 0.5}, {'mask': 0.3})
 ok   U16 ... and in the browser (0.57, 0.34)
 ok   U16 a v1 hive's Mask as it always was
-     the unit sections in 2.4 s
-1 FAILED in 2s
-  FAILED: u4_people ran to its end
+     the unit sections in 1.5 s
+1 FAILED in 1s
+  FAILED: U12 player.js ran in Node (75:11)
+    at moduleResolve (node:internal/modules/esm/resolve:865:10)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_use_js_n9hj0kdy/weapons/viewmodel.js'
+}
+
+Node.js v22.24.0)

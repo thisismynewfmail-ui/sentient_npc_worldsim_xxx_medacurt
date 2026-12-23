@@ -6,7 +6,7 @@ ok   takeable: nobody target_ok refuses (under 18, a man, the dead)
 ok   takeable: what cannot be read is refused (16 kinds of junk; let through: [])
 ok   takeable_id: out of the world the entry and her record both ([True, False, False, False])
 ok   takeable_id: no record to read, refused
-   (0.0 s of work)
+   (0.1 s of work)
 
 == ships
 ok   a ship's launch: an unpregnant adult is taken (the path is real)
@@ -32,7 +32,7 @@ ok   a ship's beam out of the world: a pregnant woman is refused, nothing of her
 ok   a ship's crew sent in, unseen: an unpregnant adult is taken (the path is real)
 ok   a ship's crew sent in, unseen: a pregnant woman is refused, nothing of hers touched (by the index)
 ok   a ship's crew sent in, unseen: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
-   (0.3 s of work)
+   (0.2 s of work)
 
 == cantor
 ok   a raid out of the world: an unpregnant adult is taken (the path is real)
@@ -107,7 +107,7 @@ ok   the dead and the free are left alone; one of a hive that is gone is free
 ok   a damaged record of it lets her go all the same ([True, True, True, True, True, True, True, True, True, True, True])
 ok   a damaged note of whose she is lets her go all the same ({'hive': None, 't': None, 'back': 48000.0, 'why': 'let go'})
 ok   a stay that has moved it already is not counted twice (2.0 days on, 2.0 wanted)
-   (3.1 s of work)
+   (2.2 s of work)
 
 == aliens
 ok   a unit's sting: an unpregnant adult is taken (the path is real)
@@ -148,9 +148,9 @@ ok   the manager's taking in the world: a pregnant woman is refused, nothing of 
 ok   the manager's taking out of the world: an unpregnant adult is taken (the path is real)
 ok   the manager's taking out of the world: a pregnant woman is refused, nothing of hers touched (by the index)
 ok   the manager's taking out of the world: a pregnant woman is refused, nothing of hers touched (by her record, the index behind it)
-   (0.6 s of work)
+   (0.3 s of work)
 ok   nothing went wrong on the way ([])
 
-4.6 s
+3.5 s
 14 SKIPPED (another package's files, runs/nopreg/for_wp23.md)
 ALL OK

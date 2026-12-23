@@ -29,10 +29,10 @@ ok   out of the world: let go by the load, before the gate, her clock on by the 
 ok   out of the world, by the index alone: let go by the load, before the gate, her clock on by the 30 s she was held
 ok   everybody else is where she was saved (7 women; 'all')
 ok   no alarm for it (0.000, saved 0.000)
-ok   looking again changes nothing (every captive's record read in 8.8 ms)
-ok   20 s on: 11 of them in the world, on their feet outside the walls, up to 39 blocks from the gate (drink, escape, flee, hide, wander)
+ok   looking again changes nothing (every captive's record read in 1.9 ms)
+ok   20 s on: 11 of them in the world, on their feet outside the walls, up to 56 blocks from the gate (escape, flee, hide)
 SKIP none of them is taken again (alien_mind.py does not use hollow.takeable yet: WP-23's merge; 0 were)
 ok   no birth came of it (11 still carrying of 11)
 ok   nothing went wrong on the way ([])
 
-0 failure(s)  (38.2 s)
+0 failure(s)  (23.2 s)

@@ -1,6 +1,6 @@
 -- names: what one module takes from another is there
-ok   230 files of the Hollow, its suites and its tools: the 7622 names they take from the project's other modules are there, the arguments of 6213 calls fit ([])
-ok   152 browser modules: the 699 names they import are exported where they are imported from ([])
+ok   230 files of the Hollow, its suites and its tools: the 7632 names they take from the project's other modules are there, the arguments of 6226 calls fit ([])
+ok   228 browser modules: the 1341 names they import are exported where they are imported from ([])
 -- stand: the suites' stand-in hive is the hive the game records from the same plan
 ok   the same 80 devices, each with its kind, deck, hall, places and first state (only here: []; only in the game: []; different: [])
 ok   only live kinds: the place of a machine that is not built yet stays an empty bay (31 stubs in the registry)
@@ -9,4 +9,4 @@ ok   the plan's candidate carries what the index knows of her ({'in_berth_read':
 ok   read out, she leaves the Memory Loom at the next decision (200 of 200, ['read'])
 ok   a woman already read is never called from her berth to the Memory Loom again (0 of 31 calls); one who was not is (24 of 24)
 ok   in the world her own record is read too (taken.*), out of it there is none to read ({'hive': 'h1', 'stage': 'held', 'mark': None, 't': 2600.0, 'read': True})
-0 failed; 7.2 s of the processor, 7.2 s by the clock on the wall (this machine 2.03 times as slow as a quiet one)
+0 failed; 5.4 s of the processor, 5.6 s by the clock on the wall (this machine 1.05 times as slow as a quiet one)

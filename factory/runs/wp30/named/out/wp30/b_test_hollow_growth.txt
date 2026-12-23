@@ -1,0 +1,137 @@
+-- U1 wear
+ok   U1 wear a game hour: idle 0.001250 (want 0.001250), held 0.004167 (want 0.004167; rhythm 0.60)
+ok   U1 on a deck dark a game day: x2 (0.002500)
+ok   U1 slices: 4 of 79 devices a 1 s beat, every device looked at, the longest gap 20 s (<= 20)
+ok   U1 one clot-silk, two unseen repairs due seconds apart: the one due first is mended, in one beat of 2 gh and in 1 s beats alike - the materials go by the chores' order, not the slices' (9 cases, differing [])
+ok   U1 closed form: one beat of a game day = 24 x 50 s = 1200 x 1 s - every device's wear, fault, repair and regrowth moments alike (4 repaired, 5 still waiting for clot-silk, 0 differ: []), the materials left {'clotsilk': 0.0, 'plates': 6.0, 'bloom': 0.0, 'gems': 4.0, 'silk': 8.0}
+-- U2 fault
+ok   U2 the frame faults at wear 1, at the moment it crossed (5012.00, want 5012.00)
+ok   U2 shown on the tile: st.fault 1 ({'gem': 0.0, 'gk': None, 'flow': 0.0, 'on': True, 'fault': 1})
+ok   U2 economy.mult x0.5 within its 0.6..1.4 clamp (0.860 -> 0.600)
+ok   U2 a repair chore open from the fault ({'repair': 5012.0})
+ok   U2 no second fault while one stands
+-- U3 repair
+ok   U3 repaired unseen 1 gh after the fault (fault 5000.0, repair 5050.0), the wear back to 0 (0.0015)
+ok   U3 ... clot-silk 1 and a chitin plate 1 taken ({'clotsilk': 6.0, 'plates': 10.0, 'gems': 4.0, 'silk': 8.0} -> {'clotsilk': 5.0, 'plates': 9.0, 'gems': 4.0, 'silk': 8.0})
+ok   U3 the chores' materials (R6): repair + a gem (glass, coil) + neural silk (neural); regrow, wall, apply, grow
+ok   U3 the dynamo's repair takes a gem too (4.0 -> 3.0)
+ok   U3 never in the player's sight (3 gh near on its deck: still faulted); from another deck right above it, done
+ok   U3 no Wright in the hive: no unseen repair
+ok   U3 clot-silk short: the fault waits, nothing taken (plates 10.0 -> 10.0), mended in the beat the clot-silk came (5150.0, at 5150.0)
+ok   U3 repair(): False with no fault, True on one
+-- U4 broken
+ok   U4 a fault left two game days breaks it (fault 5000.0, broken 7400.0), off, st.broken
+ok   U4 its woman let go and placed at once in another frame (h1:frame:4)
+ok   U4 a failing woman to recovery (cradle)
+ok   U4 no place free: a pen (['h1:pen:1'])
+ok   U4 a woman in the world: let go there and a Keeper's order for her ([{'id': 'wi', 'to': 'h1:frame:2', 'why': 'broken', 't': 5010.0, 'prio': 3}])
+-- U5 regrowth
+ok   U5 regrowth started unseen 2 gh after the break (5100.0), bloom 1 + clot-silk 2 taken; st.gr 0.500 half way
+ok   U5 new at 5700.0 (want 5700.0): on, wear 0.0025, up 0, flaw gone, its state fresh (['on', 'tray'])
+ok   U5 its anchor put back through place_blocks, a Wright's cause ([{'cell': [13, 24, -14], 'bid': 475, 'meta': 0, 'tile': None, 'by': 'wr0'}])
+ok   U5 a v1 hive: step touches nothing (broken forever)
+-- U6 the plan
+ok   U6 the bloom cap under three (no Root Bloom): no growth planned - 'next: a fourth Labor Loom - when the bloom can be held'
+ok   U6 with a Root Bloom's store: the bottleneck's kind queued - loom in grow:loom:1 ('next: a fourth Labor Loom, the Loom Hall')
+ok   U6 the queue entry carries the slot and gr manager.plan_msg's buds read (['by', 'design', 'flaw', 'gr', 'gr_t', 'kind', 'paid', 'paid_t', 'slot', 't', 't0'])
+ok   U6 ... and the plan message reads its progress ({'grow:loom:1': 0.35})
+ok   U6 at most two queued (2)
+ok   U6 a non-live kind is never grown (7 shells of factory kinds left alone)
+ok   U6 a factory kind that is live is grown in its alcove by a design (spinneret: {'slot': 'grow:alcove:2:1', 'kind': 'spinneret', 't': 5000.0, 'paid': False, 'paid_t': None, 't0': None, 'gr': 0.0, 'gr_t': None, 'by': None, 'design': True, 'flaw': None})
+ok   U6 the same alcoves with their kinds not live: nothing planned
+ok   U6 the cap: 4 grown in a small hive - nothing more (4/6/8)
+ok   U6 two looms grown already: the next is no loom (frame)
+ok   U6 one loom grown and one queued: the next is no loom (plans ['loom', 'frame', None], queued ['loom', 'frame']; 2 looms grown a day on, cap 2)
+ok   U6 the costs: the hive's own plan {'bloom': 3, 'plates': 9, 'silk': 3, 'core': 1}, with a design {'bloom': 3, 'plates': 6, 'silk': 2, 'core': 1, 'designs': 1}
+ok   U6 needs under the threshold (0.25): no growth
+-- U7 the growth queue
+ok   U7 paid all at once (the hive's own plan): {'bloom': 3.0, 'plates': 9.0, 'silk': 3.0, 'gems': 1.0}
+ok   U7 the grow chore 4 gh after the payment, the hive's Wright (wr0 at 5200.0, paid 5000.0)
+ok   U7 a game day of work later: grown (grow:loom:1, loom) - the record made, the entry gone
+ok   U7 the bud steps reach send_bud: 21 of 21 ([0.0, 0.05] .. [0.95, 1.0])
+ok   U7 the device from the moment it was done (6400.0, want 6400.0), worn from then
+ok   U7 the hollow_grow effect for a browser near ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [45.5, 35.5, -6.5], 'k': 'frame', 'dev': 'h1:grow:frame:1', 'regrow': False}])
+ok   U7 the bud is a chitin burl and a husk that cracks open in the hive's log (audit A5)
+ok   U7 someone standing in the slot: the growth waits (done once it is clear)
+ok   U7 closed form: the grown device's making moment and wear - one-day beats (6400.0, 0.025), 50 s (6400.0, 0.025), 2 s (6400.0, 0.025)
+ok   U7 the bloom short at one beat, there at the next: paid at that beat's end (6200.0; the beat 5600..6200)
+-- U8 upgrades
+ok   U8 an upgrade unseen 2 gh after it was planned: up 1, a design and a plate taken
+ok   U8 the spoiled design's flaw on the device: due 2.14 game days on
+ok   U8 the flaw surfaced as a fault at its time (7667.0, due 7667.0), her note counts it ({'flaw': 1})
+ok   U8 upgrade(): twice, not a third time ([True, True, False])
+ok   U8 two upgrades: x1.2 in economy.mult where the row names the upgrade (1.200)
+ok   U8 no alcove for the bottleneck's kind, a design waiting: its busiest device is upgraded (h1:loom:3)
+-- U9 walls
+ok   U9 remembered: a bone wall, both halves of a seal-door; never a device anchor, the hive's own edit, stone
+ok   U9 mended unseen 2 gh after: through place_blocks, a plate each, a Wright's cause (3 writes)
+ok   U9 someone in the cell: it waits; mended once the cell is clear
+ok   U9 at most 64 remembered, the oldest forgotten (64)
+ok   U9 no plate: the wall waits
+ok   U9 wall(): the chore's effect puts the oldest back
+-- U10 decline
+ok   U10 the crew seen; a Wright and no Cantor or Keeper: leaderless True
+ok   U10 no units an hour after the crew was seen: the hive fails - not silent while its women are in it
+ok   U10 ... every woman let go of what held her - devices in and out of the world, a pen, a gallery stand (s.displays), a crown - each loose in it (stages ['loose']; devices [], pens [], stands [('stood', 'gone')])
+ok   U10 ... out of the world the penned woman stands outside her pen's fallen door ([-13.5, 46.01, 34.5], the door's outside [-14, 46, 34])
+ok   U10 ... its devices off, its growth dropped; its log says why ('falters'), nobody is said to have got away yet and no alarm is raised (['The stand-in hive h1 falters: its crew is dead, its machines go still and let go of everyone they held, and its seal-doors sag and fall from their frames.'])
+ok   U10 ... its Keepers' orders dropped (nobody to carry them out); one put back in a device out of the world (as the old beat's Cantor still does without a crew) is let go again at the next beat, an order made meanwhile dropped (put back None, stage then held)
+ok   U10 ... out of the world each walks out and is free before its gate (7 of 7); the three in the world, inside its walls, are still its loose captives - and it is not silent while they are in it
+ok   U10 ... out of its walls a woman in the world is free (nobody of it is left to bring her back); with the last one gone it falls silent (no units)
+ok   U10 ... each counted lost and said to have got away once, when she did (10 lost, 10 lines), no alarm
+ok   U10 a dormant hive: the beat does nothing more
+ok   U10 its crew back while it fails: it stirs - no longer failing, the seal-doors it let fall walls to mend, only the slack it gave them taken back
+ok   U10 no captives and nothing at work 3 game days: dormant at once (no captives and nothing at work)
+ok   U10 never a crew: never silent (no captives and nothing at work 4 days, or one captive); one captive in 46 places 3 days: the takings speed up (hungry)
+-- U11 junk
+ok   U11 junk healed: the queue [], the walls [], NaN wear 0.0050, junk clocks
+ok   U11 a v1 hive: step, flush and on_block_broken change nothing; view {}
+ok   U11 the chores' specs (R6, G-19): repair, regrow, grow, wall, apply - their effects and materials
+ok   U11 the chores' when clauses compile in the registry's DSL
+ok   the stand-in sections ran in 2.70 s of the processor (< 5 s on a quiet machine, this one 1.22 times as slow; 6.28 s by the clock on the wall)
+ok   a world (29 s)
+ok   a v2 hive founded (h1, 38 s)
+ok   the hive has Wrights (2)
+-- W1 a growth in a loaded chunk
+ok   W1 h1 has growth slots of live kinds (11)
+ok   W1 a growth of a memory into grow:memory:1 (a loaded chunk, the player on the surface over it): paid, started, its record and hive['grown']
+ok   W1 ... its blocks and tile in the world at once (block 476, tile h1:grow:memory:1)
+ok   W1 ... written as a Wright's tracked edit ([('npc', 'n2947')])
+ok   W1 the bud steps to the browser on 0.05 steps: 21 ([0.0, 0.05] .. [0.95, 1.0])
+ok   W1 the hollow_grow effect ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [1292.5, 64.5, 1479.5], 'k': 'memory', 'dev': 'h1:grow:memory:1', 'regrow': False}])
+ok   W1 its tile pushed (hdev_state x1); the slot no longer a bud in the plan message
+-- W2 a growth in a saved chunk
+ok   W2 the slot's chunk (82, 94) saved and not loaded
+FAIL W2 a growth into a saved chunk not loaded: its record, its writes queued in hive['edits'] (0)
+FAIL W2 ... made when the chunk loads: block 0, tile None, nothing left queued (0)
+-- W3 regrowth
+ok   W3 an empty v1 device to break
+ok   W3 h1:cocoon:1's anchor in the world (474)
+FAIL W3 the player broke h1:cocoon:1's anchor: broken; the hive started its regrowth unseen ({})
+ok   W3 regrown: the anchor back as a Wright's tracked edit ([('npc', 'n2947')]), the record new, on
+ok   W3 its tile pushed without st.broken (hdev_state x1)
+ok   W3 the hollow_grow effect of a regrowth ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [1282.5, 42.5, 1537.5], 'k': 'cocoon', 'dev': 'h1:cocoon:1', 'regrow': True}])
+-- W4 a wall
+ok   W4 a wall of the hive by the first slot
+FAIL W4 the wall the player broke at [1286, 64, 1476] mended unseen, a Wright's tracked edit ([('npc', 'n2947')]), a plate
+-- W5 women
+ok   W5 women held in the hive (1)
+ok   W5 h1:frame:2 broke under n2957 in the world: let go there, a Keeper's order for her ([{'id': 'n2957', 'to': 'h1:frame:3', 'why': 'broken', 't': 3938.6, 'prio': 3}]; in the world held True, broken True, held after None)
+-- W6 dormancy in the world
+ok   W6 women held out of the world (3), pens (8), stands (3)
+ok   W6 its crew dead an hour, 31 women in it (one in a pen, one in h1:frame:1 on deck 2, one on a stand - all three in the world): it fails, not silent while they are in it
+ok   W6 ... every woman let go (devices [], pens [], the stand False) and every one of its seal-doors in the world fallen (0 of 88 door cells still standing), their states slack
+ok   W6 ... before its gate, where a woman walked out of the world stands: a place a body can stand, out of its walls ([1274.5, 87.02, 1461.5]: (87.0, 3.0))
+ok   W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the stand at {'pen': 69, 'deck 3': 127, 'stand': 32} s; 31 of 31 women free within 420 s ({'dormant': 31})
+ok   W6 ... none of them died ({})
+ok   W6 ... the rest free to go: each still in it has a way out, a captive's walk to its gate with no door between ({}: doing, a way out, at, from, in a pen) - and the hive is still failing while one is
+ok   W6 ... none of them left standing in a pen whose door fell (an open pen is no pen: she runs for the gate) - []
+ok   W6 ... with the last of them out of its walls (0 set down there) it fell silent - dead True, its devices off, its marker greyed (alive [False]; 1 hive lists sent)
+ok   W6 ... each got away once in its log (31 of 31), after the failing was told (line 0)
+ok   no error in the game loop or growth ({})
+ok   the world sections in 161 s (< 240 s: W6 walks the women out for real)
+4 FAILED in 169s
+  FAILED: W2 a growth into a saved chunk not loaded: its record, its writes queued in hive['edits'] (0)
+  FAILED: W2 ... made when the chunk loads: block 0, tile None, nothing left queued (0)
+  FAILED: W3 the player broke h1:cocoon:1's anchor: broken; the hive started its regrowth unseen ({})
+  FAILED: W4 the wall the player broke at [1286, 64, 1476] mended unseen, a Wright's tracked edit ([('npc', 'n2947')]), a plate

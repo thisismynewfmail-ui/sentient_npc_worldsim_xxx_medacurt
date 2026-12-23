@@ -126,6 +126,6 @@ ok   the v2 record is plain JSON (it saves and loads as it is)
 ok   a saved ledger with NaN and Infinity in it is made sane on the next beat (banks [0.976946, 0.977123, 0.0])
 ok   the hive's own counters (faces) stay its v1 keys; knowledge goes to study (study/learn); a stray key banks nothing
 ok   nothing went wrong ([])
-ok   the suite ran in 3.50 s of the processor (< 3 s on a quiet machine, this one 1.58 times as slow; 3.55 s by the clock on the wall)
+ok   the suite ran in 2.05 s of the processor (< 3 s on a quiet machine, this one 1.00 times as slow; 2.06 s by the clock on the wall)
 
 ALL OK

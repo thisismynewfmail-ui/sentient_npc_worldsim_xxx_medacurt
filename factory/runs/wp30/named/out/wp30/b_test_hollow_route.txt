@@ -23,7 +23,7 @@ ok   small/harvest: a leg failing three times in a row marks its segments' pair 
 ok   small/harvest: ... for 90 clock seconds
 ok   small/harvest: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 50 s (walking 172 s)
 ok   small/harvest: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 172 s at a led pace
-     small/harvest: 4.0 s
+     small/harvest: 2.1 s
 ok   medium/harvest: every walked cell has its segment (18159 cells, 372 segments, 962 portals; 0 unassigned)
 ok   medium/harvest: seg_at agrees with the walk on every cell at every turn of the hive (wrong: {0: 0, 1: 0, 2: 0, 3: 0})
 ok   medium/harvest: no segment below the surface longer than 24 ([])
@@ -49,7 +49,7 @@ ok   medium/harvest: a leg failing three times in a row marks its segments' pair
 ok   medium/harvest: ... for 90 clock seconds
 ok   medium/harvest: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 51 s (walking 173 s)
 ok   medium/harvest: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 173 s at a led pace
-     medium/harvest: 5.5 s
+     medium/harvest: 4.9 s
 ok   large/archive: every walked cell has its segment (19166 cells, 436 segments, 1120 portals; 0 unassigned)
 ok   large/archive: seg_at agrees with the walk on every cell at every turn of the hive (wrong: {0: 0, 1: 0, 2: 0, 3: 0})
 ok   large/archive: no segment below the surface longer than 24 ([])
@@ -75,5 +75,5 @@ ok   large/archive: a leg failing three times in a row marks its segments' pair 
 ok   large/archive: ... for 90 clock seconds
 ok   large/archive: a Keeper who rides: 3 entries (['walk', 'capsule', 'walk']), 51 s (walking 173 s)
 ok   large/archive: legs() - 7 entries (['stair', 'walk']), walks merged per deck [0, 1, 2, 3], 173 s at a led pace
-     large/archive: 5.3 s
-ALL OK in 15s
+     large/archive: 3.6 s
+ALL OK in 11s
