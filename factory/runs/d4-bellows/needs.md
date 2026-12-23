@@ -37,4 +37,7 @@
 13. `tests/test_hollow_registry.py` "kindspec in a clean interpreter loads nothing of the game but its rows": kindspec.py:958 imports `..life.mind` to check emotion names as soon as a live row has a mind.
 14. `web/js/hollow/devices.js` keeps `v.dark` on a kind's own `vis` object (the lights of a broken machine). A kind that has a `v.dark` of its own fails every frame; the handbook should list the names the framework keeps there.
 15. `_power` in devices.js moves `uGlowI` for every kind, `ownGlow` or not; a kind that moves it as well adds its step to that one (0.28 seen, bound 0.25).
-16. The devkit's `check_fit.py bellows` does not finish within 100 s here.
+16. The devkit's `check_fit.py bellows` finishes neither in 100 s nor in 580 s here.
+17. `tests/test_hollow_cantor2.py` "purity: alloc in a clean interpreter" is red for the reason of 13.
+
+**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).

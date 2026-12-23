@@ -19,8 +19,8 @@ confirmed as real; none was refuted. This part replaces the builder's report bel
 | test_hollow_factory_client.py | 1 red: HOLD_KINDS (the suite never imports the pose modules) |
 | test_hollow_chores.py | 2 red: the suite expects no kind to have service rows (needs 9) |
 | test_hollow_castes2.py (scratch merge with fp/wp23) | 2 red, "a small factory hive founded (None)", the same without the Bellows |
-| test_hollow_economy.py, test_hollow_cantor2.py | timing reds on a loaded machine (5.8 s of 3 s; 3.4-3.6 ms of 3.0). NOT rerun in a quiet hour |
-| devkit check_fit.py | NO RESULT: FIT_RESULT |
+| test_hollow_economy.py, test_hollow_cantor2.py | timing reds, rerun once in the timed lane and still red (3.5 s of 3 s; 3.2-3.4 ms of 3.0 ms; 3.6 s of 3 s); the first report found such reds on factory-next too, not compared again here. cantor2 also has a purity red with the cause of needs 13 |
+| devkit check_fit.py | NO RESULT: it did not finish in 100 s nor in 580 s (light lane); the fit is judged by the kind's own model check instead |
 
 ## Still weak
 * At 30 m by night the bed is about 40 pixels wide on the sheet: crest, rails and the green flasks can be made out, not more.

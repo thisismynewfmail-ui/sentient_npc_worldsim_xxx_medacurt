@@ -1,0 +1,87 @@
+{
+ "commits": [
+  "ce5adad72f4a49386ea8c4901dd747e5fc8c05e5 Merge factory-next into fp/d4-bellows: the shared suites over 47 kinds, before the repair",
+  "4fc564b7f1b2823618664c2db25454a513b57134 Ichor Bellows: a dry mouth that can happen, words with a real floor, vials and spoil that add up (WP-D4.4)",
+  "0a7b118318632d51714ff447ab444b6bb4956b9a Ichor Bellows: the machine made again round the woman in it (WP-D4.4)",
+  "c26816f057c051da8d59bad28bc7582d1796c57b Ichor Bellows: hide that is dry and dark, sleeves round a stand-in, no garbage in its busiest frame (WP-D4.4)",
+  "ca74d8391ed94136f395eedd1171fb20cbbcae95 Merge factory-next into fp/d4-bellows: the second half of the per-kind runner and the registry's documents",
+  "007719d3026859b468257b1dbdad6a59bbb74792 Ichor Bellows: its colours no longer take the framework's name for a machine gone dark (WP-D4.4)",
+  "62e9a2fa962d900f3c427bc32a758c5be2e6bcdf Ichor Bellows: at rest without power, its line hangs when it is out, a crown that carries at 30 m (WP-D4.4)",
+  "4332d8d81f5e7b50b8d342206cb1e8b0a680a47f Ichor Bellows: the page tells the machine as it is drawn now; its line and its rest without power are checked (WP-D4.4)",
+  "1c5349d9e452e02e1f8054c23ddd3eff4564dc14 Ichor Bellows: its rim light is left to the framework (WP-D4.4)"
+ ],
+ "summary": "All 21 findings (7 server, 14 client) were confirmed as real and fixed at the root, except that finding C10 (reading at 30 m by night) is only improved. The model was made again; the server half got a dry mouth that can happen, real-time floors for her words, and ichor and vials that add up. The kind's own runner has no failures on current factory-next. Several shared suites are still red; the causes I traced lie in shared code or test tools, and the timing reds were not compared with factory-next again. Branch fp/d4-bellows at 1c5349d9: seven files, owncheck clean, all commits signed, worktree clean, nothing pushed.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind.py --kind bellows",
+   "result": "PASS, 0 failed with seeds 1892529912, 7 and 99; 5 skips the runner explains"
+  },
+  {
+   "name": "test_hollow_kind.py --world",
+   "result": "NOT RUN: the option does not exist yet"
+  },
+  {
+   "name": "Mutations of the new checks",
+   "result": "Ten faults put into the model each turned the kind's model check red; five put into the server half did the same earlier. Not every client fix has a mutation of its own"
+  },
+  {
+   "name": "devkit client run.py",
+   "result": "PASS: 5 draws, 7,892 triangles, no garbage in its busiest state"
+  },
+  {
+   "name": "Gallery round g10 (dev, side, top, tall, short)",
+   "result": "PASS on every automatic gate; pictures read, review.md filled in with open boxes left open"
+  },
+  {
+   "name": "test_hollow_floor2.py (scratch merge with fp/wp28)",
+   "result": "PASS"
+  },
+  {
+   "name": "minds2 --kind, check_mind, lines, words, captive_mind --no-world, framework2, devices, shaders, standins, panel_client, panel_math, people --no-browser, check_pose",
+   "result": "PASS"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py --kind bellows",
+   "result": "RED, 1: economy._fail no longer exists. PASS with a stand-in for it (fuzz_shim.py)"
+  },
+  {
+   "name": "test_hollow_panel_kind.py --kind bellows",
+   "result": "RED: vials never offered in any run (the gate cannot fill a crown); withdraw and free never offered in some runs, by hash seed. The values pass took 0.25 ms in one timed run and 0.35 in another (bound 0.3)"
+  },
+  {
+   "name": "test_hollow_panel.py --kind bellows",
+   "result": "RED with the same lines"
+  },
+  {
+   "name": "test_hollow_registry.py",
+   "result": "RED, 1: kindspec.py itself imports life.mind once a live row has a mind"
+  },
+  {
+   "name": "test_hollow_factory_client.py",
+   "result": "RED, 1: HOLD_KINDS; the suite does not import the pose modules"
+  },
+  {
+   "name": "test_hollow_chores.py",
+   "result": "RED, 2: it expects no kind to have service rows"
+  },
+  {
+   "name": "test_hollow_castes2.py (scratch merge with fp/wp23)",
+   "result": "RED, 2: 'a small factory hive founded'; the same two are red without the Bellows"
+  },
+  {
+   "name": "test_hollow_economy.py, test_hollow_cantor2.py",
+   "result": "RED on time limits, also after one rerun in the timed lane (3.5 s of 3 s; 3.2-3.4 ms of 3.0 ms; 3.6 s of 3 s). cantor2 has one more red with the registry suite's cause"
+  },
+  {
+   "name": "devkit check_fit.py",
+   "result": "NO RESULT: not finished in 100 s or 580 s. The fit is judged by the kind's own model check"
+  },
+  {
+   "name": "owncheck.py",
+   "result": "PASS: CLEAN, 7 files"
+  }
+ ],
+ "deviations": "Near budget is 7 draws (it uses 6 in the gallery, 7 when a single bed is not batched) and 8,000 triangles. The hide is a mesh of its own, tinted dark, because the static sinew material shone like foil. Exit on thirst is at 0.75 while the stop stays at 0.7. The catch-all service job is 'tend', not a wand probe (LESSON 104). The splinted rib stands on her other side than the old code meant. The full suites were not all rerun after the last commit (it removed one light step): the kind runner, devices, shaders, factory_client, controls_fuzz with the stand-in, floor2, castes2, economy, cantor2 and the gallery were.",
+ "blocked": "Nothing blocks this package. Shared faults for other packages are in runs/d4-bellows/needs.md, points 5 and 12 to 17.",
+ "notes": "SERVER\nS1 thirst clamped at 0.45, so 'dry' was dead: fixed. A dry mouth is measured against the clamp and the drip's shortfall; checked, and by mutation.\nS2 no real-time floors: fixed. Every event word has a clock floor and a real floor; checked at 60x and by mutation.\nS3 runner red: fixed. The kind's own two were mended; the other four were the runner's and are gone in the current one.\nS4 back-flushed ichor vanished: fixed. It is booked as spoiled and conserved.\nS5 two vials from one flask: fixed. One vial for each full flask.\nS6 the wounds check proved nothing: fixed. Three real wounded units now mend while the ichor target is watched.\nS7 egg wording: replaced by 'a full thimble'.\nCLIENT\nC1 line through chest and head: the port is on her left side, the line arches outside her; checked for 36 combinations of height, build, hair and mode.\nC2 crest like a shaft with a round end: it splits into claws that hold the flasks.\nC3 head through the bed: the hide ends at her shoulders, her head hangs in an open cradle. The hide still yields by up to about 7 cm under her.\nC4 ribs in sleeves and arms: ribs moved clear; checked at 1.50, 1.67 and 1.92 m.\nC5 loose sleeves and bladder: hoses from the bladder over the rails, slack sleeves on the empty bed, filled ones round a stand-in, closed bladder ends.\nC6 last hoop missing: drawn; checked.\nC7 splinted rib missing: it exists.\nC8 holed tank invisible: one flask is split, runs dry in 20 s, and a thread falls from it; checked.\nC9 look: dry dark hide in two laced halves, uneven ribs, knuckled spine, veined sleeves, a mound of roots over the block. Read in pictures; whether it meets the owner's bar is for the verifier.\nC10 30 m by night: IMPROVED ONLY. The flasks burn brighter with distance; crest, rails and two or three green points can be made out, but it is small and dim. The box is left open.\nC11 no moment for burst and jam: jagged stumps, a spill that runs out, a shudder through the animal.\nC12 break at the elbow: the sleeve bends over from forearm to upper arm.\nC13 drops jumping: constant pace, only their strength fades.\nC14 review.md ticked wrongly: written again for g10; boxes that a still cannot show, and the hold picture that was not made, are open.\nFOUND ON THE WAY AND FIXED: garbage in the busiest frame; the wave ran on without power; the line vanished when drawn out; v.dark clashed with a name of the framework's after the merge; two steps on one light added up to 0.28 a frame.\nThe first picture rounds and the older part of report.md describe the earlier model; the top part of report.md is the current one."
+}

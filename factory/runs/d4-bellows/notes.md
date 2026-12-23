@@ -17,3 +17,5 @@
 
 ## Repair, Dec 23
 21 findings confirmed and fixed; see report.md (top) and needs.md 12-16. Pictures: out/d4-bellows/g10.
+
+**NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).
