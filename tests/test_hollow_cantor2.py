@@ -3367,6 +3367,12 @@ def q_full_line():
     mv, over = serve(ws[:2], 3, q[:2], pool=["a0"], tags=tag)
     check([m[0] for m in mv] == ["a1"] and not over,
           "F1(2) a waiting woman from the pool waits while the tag lasts, the shift's own goes (%r, %r)" % (mv, over))
+    mm = json.loads(json.dumps(MODEL))
+    mm["shelfward"]["exit"] = [[[["med.strain", "<", 0.5]], ["orrery"], "needed"]]
+    orr = [dev("or1", "orrery", free=3)]
+    got = [[m[0] for m in serve(ws[:1], 0, qq, more=orr, kinds=mm)[0]] for qq in ([], q[:1])]
+    check(got == [["a0"], []], "R9 a woman waiting for her seat is the line's: her niche's own exit does not send her "
+          "elsewhere (%r)" % got)
     # a late sleeper, two shifts on: still to bed
     mv, over = serve([ws[8]], 0, [["b0", "somnarium", "to sleep", []]])
     check(mv == [("b0", "som1", "to sleep")], "R9 a sleeper still at the line goes to bed whatever shift it is (%r)" % mv)
@@ -3378,8 +3384,9 @@ def q_full_line():
     mates = {"y0": "y1", "y1": "y0"}
     res = [[m[:2] for m in serve(y, 0, yq, pairs=mates, more=[dev("yk1", "yoke", free=a), dev("yk2", "yoke", free=b)],
                                  movers={"world": 0, "calls": 0, "bg": bg})[0]]
-           for a, b, bg in ((1, 1, 6), (0, 2, 1), (1, 2, 2))]
-    check(res[:2] == [[], []] and sorted(res[2]) == [("y0", "yk2"), ("y1", "yk2")],
+           for a, b, bg in ((1, 1, 6), (0, 2, 1), (1, 2, 2), (2, 1, 2))]
+    check(res[:2] == [[], []] and sorted(res[2]) == [("y0", "yk2"), ("y1", "yk2")]
+          and sorted(res[3]) == [("y0", "yk1"), ("y1", "yk1")],
           "R9 a pair: one seat on each of two beams, or one mover - neither goes; two seats at one beam and two movers - "
           "both to it (%r)" % res)
     g = snap(y, [dev("yk1", "yoke", free=0), ds[1], ds[2]], levels={"line": {"water": 0.1}},
@@ -3403,8 +3410,8 @@ def q_failing_stands():
     ds = [dev("c1", "cradle", free=1), dev("c2", "cradle", free=1), dev("heart1", "inmost", free=1),
           dev("b1", "berth", free=3)]
 
-    def case(to, why, held=False, **c1):
-        w = woman("w", st="sess", kind="loom", dev="lm1", ask="failing:energy", appt=True, appt_p=3, appt_to=to,
+    def case(to, why, held=False, vital="energy", **c1):
+        w = woman("w", st="sess", kind="loom", dev="lm1", ask="failing:" + vital, appt=True, appt_p=3, appt_to=to,
                   appt_why=why, appt_held=held)
         got = _moves(snap([w], [dict(ds[0], **c1)] + ds[1:] + [dev("lm1", "loom", free=0)]), "w")
         return got[0][1] if got else None
@@ -3412,6 +3419,8 @@ def q_failing_stands():
     check(keep == (None, None), "R7 on her way to a cradle that has her place: the move stands (%r)" % (keep,))
     new = [case("heart1", "heart"), case("b1", "dark"), case("c1", "failing:energy", free=0),
            case("c1", "failing:energy", True, broken=True), case("c1", "failing:energy", True, on=False)]
+    new.append(case("b1", "dark", vital="blood"))         # (a berth would do for her blood - when no cradle is free)
+    check(new.pop() in ("c1", "c2"), "R7 a dark deck's order is no answer to the floor, though a berth treats her blood")
     check(new[0] in ("c1", "c2") and new[1] in ("c1", "c2") and new[2:] == ["c2"] * 3,
           "R7 an order to the Heart, a dark deck's to a berth, a cradle that filled, broke or was switched off: another "
           "cradle (%r)" % new)
@@ -3734,7 +3743,9 @@ def w_junk_deeper():
                 put(C._cs(hive), hive["eco"])
                 s = _decide(C, H, hive)
                 n += 1
-                if s is None or len(s["cands"]) != len(hive["captives"]):
+                put(C._cs(hive), hive["eco"])             # (and read before any housekeeping: the floor's ask)
+                s2 = C.snapshot(H, hive, H.now())
+                if s is None or len(s["cands"]) != len(hive["captives"]) or len(s2["cands"]) != len(s["cands"]):
                     lost.append(repr(v))
                 if not isinstance(hive["eco"].get("shift"), dict):
                     hive["eco"]["shift"] = {"n": 0, "t": 0.0, "cut": False, "roster": {}}
