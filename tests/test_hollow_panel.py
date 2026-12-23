@@ -1381,7 +1381,9 @@ def sec_budget():
                 worst = (n, "%s/%s" % (kd, tab))
     check(worst[0] <= P.SPEC_MAX, "spec size: the largest, every place occupied, %d bytes (%s) <= 16 KB" % worst)
     # a values pass for an open panel: <= 0.3 ms (CONTROLS 2.6), every place occupied
-    times = {}
+    # (the processor's time, beside a fixed piece of work of the same moment: a busy machine is not a slow panel)
+    from hollowstand import Pace
+    times, pace = {}, Pace(4)
     for kd in ("tk_orrery", "tk_lab", "tk_ward", "tk_walk"):
         dev = r.dev[kd]
         r.near(dev)
@@ -1389,26 +1391,30 @@ def sec_budget():
         S = P.struct(C, dev["slots"], None)
         for tab in ("held", "machine"):
             P.values(r.H, r.hive, dev, 0, tab, r.D)
-            t0 = time.perf_counter()
+            t0 = time.process_time()
             for _ in range(200):
                 P.values(r.H, r.hive, dev, 0, tab, r.D)
-            times["%s/%s" % (kd, tab)] = (time.perf_counter() - t0) / 200 * 1000.0
+            times["%s/%s" % (kd, tab)] = (time.process_time() - t0) / 200 * 1000.0
+            pace.tick(2)
     w = max(times.items(), key=lambda kv: kv[1])
-    check(w[1] <= 0.3, "values: a pass <= 0.3 ms - the slowest %s at %.3f ms (%s)" % (
-        w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
+    check(w[1] <= pace.bound(0.3), "values: a pass <= 0.3 ms of CPU on a quiet machine, this one %.2f times as slow - the slowest %s at %.3f ms (%s)" % (
+        pace.slow(), w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
     # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
     dev = r.dev["tk_orrery"]
     r.near(dev)
     open_panel(r.H, conn, dev, focus=0, tab="held")
-    ts = []
+    ts, pace = [], Pace(4)
     for i in range(40):
         dev["p"] = {}
-        t0 = time.perf_counter()
+        if i % 4 == 0:
+            pace.tick()
+        t0 = time.process_time()
         P.on_message(r.D, conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "dial", "arg": ["gov", 0.95], "rid": i})
-        ts.append((time.perf_counter() - t0) * 1000.0)
+        ts.append((time.process_time() - t0) * 1000.0)
     ts.sort()
-    check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= 1.1,
-          "act: a dial act end to end, monitor and live update included, median %.3f ms <= 1.1 ms" % ts[len(ts) // 2])
+    check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= pace.bound(1.1),
+          "act: a dial act end to end, monitor and live update included, median %.3f ms of CPU <= 1.1 ms on a quiet machine, this one "
+          "%.2f times as slow" % (ts[len(ts) // 2], pace.slow()))
     # a live message after an act: <= 1.5 KB
     dev = r.dev["tk_ward"]
     r.near(dev)
