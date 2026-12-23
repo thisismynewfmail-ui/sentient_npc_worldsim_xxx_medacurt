@@ -1917,6 +1917,29 @@ def sec_memory(seed):
         got[where] = (great in now_, small, "The greatest thing of all" in now_ and len(now_) == len(before))
     check(got == {"full": (True, True, True), "forty": (True, True, True)}, "ten small things push out nothing that weighs more; "
           "a greater one takes the least one's place (%s)" % got)
+    # ... nor a small thing that keeps happening: its strength grows to 2, its weight stays what it means to her
+    got = {}
+    for free, imp in ((1, 0.95), (0, 0.5)):
+        n, dev, k = held(H, "mr%d" % free, KIND, 9724 + free)
+        ms, great, small = n.mind.memories, "They read my town out of my head", "I dreamed of the ring again"
+        entry = [m for m in ms if "hollow" in (m.get("tags") or ())]
+        for i in range(300):
+            if len(ms) >= n.mind.mem.CAP - free:
+                break
+            n.mind.remember(H.now(), "life", "A day of mine, number %d" % i, None, "home", 0.8, 1.0)
+        if not free:                                          # (the dream takes the place of all she had of them)
+            for m in entry:
+                CM._drop_memory(n.mind.mem, m)
+            entry = []
+        for i in range(8):
+            H.s.clock.t += 600.0
+            CM.remember(H, n, small, -0.3, 0.3, tags=["dream"], kind="dream")
+        strong = [m["n"] for m in ms if m["text"] == small and n.mind.mem.strength(m, H.now()) > 1.5]
+        CM.remember(H, n, great, -0.9, imp)
+        now_ = texts_of(n)
+        got["one place free" if free else "none"] = (strong, great in now_, small in now_, all(m["text"] in now_ for m in entry))
+    check(got == {"one place free": ([8], True, False, True), "none": ([8], True, False, True)},
+          "nor does a small thing that keeps happening: eight dreams give way to a greater memory, and what they did stays (%s)" % got)
     # what a device writes by itself
     n, dev, k = held(H, "mm2", KIND, 9721)
     for i in range(30):

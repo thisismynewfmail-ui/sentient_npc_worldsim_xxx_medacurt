@@ -681,8 +681,8 @@ def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, impor
             return _again(mem, m, now)
     own = [m for m in mem.items if _of_hive(m, since)]
 
-    def weight(m):
-        return mem.strength(m, now) * m.get("imp", 0.3)
+    def weight(m):                                            # (repeating keeps it fresh, it never makes it greater)
+        return min(1.0, mem.strength(m, now)) * m.get("imp", 0.3)
     out = None
     if len(own) >= HELD_MEM:
         out = min(own, key=weight)
