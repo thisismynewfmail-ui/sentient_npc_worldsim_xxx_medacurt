@@ -21,4 +21,4 @@ Gone since the first list: safety, chores, minds2, registry, factory_client, peo
    lure's willingness should gain 0.1 x lexicon (`alien_actions`). Until then the Masks talk no better and no worse for the Well.
 3. **Decay of `study.lexicon`** (0.05 a game day) is done by the Well's own `_fade`. If `kits` adds it centrally, delete `_fade`, or it counts twice.
 4. **`stale:lexicon`** lowers EVERY town by 0.08; the design says the last hour of HER town. Asked: an optional town with the effect.
-5. The panel's load gauge reads 1.00 "at the limit" for the Well at its ordinary pace, from her first second: `panel_math`'s toll of `hoarse_rate` is full at 0.08. True to the design's table, but it looks like an alarm; a look by the panel's owner is asked.
+5. (Settled: the load gauge now reads 0.50 at the ordinary pace.)

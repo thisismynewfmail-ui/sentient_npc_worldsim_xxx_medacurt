@@ -1,0 +1,14 @@
+== light tests/test_hollow_kind.py --kind lexicon: d6-lexicon-rv2 test_hollow_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131406_26062_test_hollow_kind.log
+== light tests/test_hollow_panel_kind.py --kind lexicon: d6-lexicon-rv2 test_hollow_panel_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131416_26599_test_hollow_panel_kind.log
+== light tests/test_hollow_words.py: d6-lexicon-rv2 test_hollow_words rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131421_26681_test_hollow_words.log
+== light tests/test_hollow_lines.py: d6-lexicon-rv2 test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131429_26843_test_hollow_lines.log
+== light tests/test_hollow_registry.py: d6-lexicon-rv2 test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131429_26888_test_hollow_registry.log
+== light tests/test_hollow_captive_mind.py --no-world: d6-lexicon-rv2 test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131434_26989_test_hollow_captive_mind
+== light tests/test_hollow_minds2.py --kind lexicon: d6-lexicon-rv2 test_hollow_minds2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131437_27079_test_hollow_minds2.log
+== light tests/test_hollow_panel.py: d6-lexicon-rv2 test_hollow_panel rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131438_27142_test_hollow_panel.log
+Traceback (most recent call last):
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+ValueError: could not convert string to float: 'boom'
+== light tests/test_hollow_factory_client.py: d6-lexicon-rv2 test_hollow_factory_client rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131442_27236_test_hollow_factory_c
+== light tests/test_hollow_devices.py: d6-lexicon-rv2 test_hollow_devices rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131519_27920_test_hollow_devices.log

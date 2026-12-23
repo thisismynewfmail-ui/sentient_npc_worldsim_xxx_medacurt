@@ -41,3 +41,7 @@ Traceback (most recent call last):
 == tests/test_hollow_logistics.py: d6-lexicon test_hollow_logistics rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchp
 == tests/test_hollow_framework2.py: d6-lexicon test_hollow_framework2 rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratch
 == tests/test_hollow_saves.py: d6-lexicon test_hollow_saves rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/
+== tests/test_hollow_creative.py: d6-lexicon test_hollow_creative rc=0 166s fails=0 log=/tmp/claude-0/s/700943689241/scratch
+== tests/test_hollow_decks.py: d6-lexicon test_hollow_decks rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/f
+== node tools/hollow_devices_gallery.mjs --kinds lexicon --sheets all --port 8894 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon/r4: d6-lexicon node rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/
+DONE

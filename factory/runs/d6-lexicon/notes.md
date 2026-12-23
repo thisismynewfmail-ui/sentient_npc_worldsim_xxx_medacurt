@@ -34,3 +34,4 @@
 ## Where things are
 - the per-kind runner's interface: runs/wp31r/interface.md; demos: runs/devkit/demo/{economy,panel,mind,client,look}
 - the best worked v2 panel: worktree fp-wp21b, sentient/hollow/dev_frame.py
+Repair 1 finished; see report.md, repair_report.json

@@ -13,24 +13,35 @@
  "id": "d6-lexicon",
  "run": "wf_f52fe721-f21",
  "started": "2026-12-23T12:43:32.313Z",
- "now": "repair 1",
+ "now": "re-verify 1",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": []
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
  },
  "agents": [
   [
    "repair",
    null,
    "aff6ded9e1d3ac9f4",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a8d724043d6175210",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-lexicon",
- "head": "4db795f95157c411e8b5bb3d99924e7695714294",
+ "head": "9a7bc1df73e3a6f40a8c87a7c4992998326ca4b3",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:04Z"
+ "as_of": "2026-12-23T13:17Z"
 }

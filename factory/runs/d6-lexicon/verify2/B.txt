@@ -1,0 +1,5 @@
+== heavy tests/test_hollow_chores.py: d6-lexicon-rv2 test_hollow_chores rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131406_26067_test_hollow_chores.log
+== heavy tests/test_hollow_safety.py: d6-lexicon-rv2 test_hollow_safety rc=0 162s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131414_26539_test_hollow_safety.log
+== heavy tests/test_hollow_logistics.py: d6-lexicon-rv2 test_hollow_logistics rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131656_29131_test_hollow_logistics.log
+== heavy tests/test_hollow_framework2.py: d6-lexicon-rv2 test_hollow_framework2 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131700_29216_test_hollow_framework2.log
+== heavy tests/test_hollow_saves.py: d6-lexicon-rv2 test_hollow_saves rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131703_29295_test_hollow_saves.log

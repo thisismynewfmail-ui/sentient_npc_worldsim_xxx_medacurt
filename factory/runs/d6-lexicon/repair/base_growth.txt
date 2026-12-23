@@ -1,0 +1,1 @@
+d6-lexicon test_hollow_growth rc=0 213s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/130358_18560_test_hollow_growth.log
