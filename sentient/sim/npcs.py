@@ -5103,6 +5103,8 @@ class NPCManager:
             return False
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: no small talk (sim/display.py)
+        if ANDROIDS.in_talk(self, a, bb):
+            return False
         if bb.d.get("ahold") or a.d.get("ahold") or HOLLOW.is_hollow(bb) and not HOLLOW.masked(bb):
             return False                          # held in a Hollow device, or one of them in its true form
         br = self.brains.get(bid_)
@@ -5122,6 +5124,8 @@ class NPCManager:
             return False                          # (nor does anyone chat on with somebody lying there out cold)
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: the conversation ends (sim/display.py)
+        if ANDROIDS.in_talk(self, a, bb):
+            return False
         if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None or HD.busy_with(self, q) is not None for q in (a, bb)):
             return False                          # (at blows by now, or with a weapon on them, or seeing to one: no time for small talk)
         speaker, listener = (a, bb) if self.convos.get(a.id, {}).get("turn", 0) % 2 == 0 else (bb, a)

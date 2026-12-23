@@ -576,10 +576,18 @@ def town(h, seed):
     check(got is not None and got[1] is n, "and one of them does not leave it at that")
     c = tuple(n.ad["at"]["p"])
     br, trail = mgr.brains[o.id], []
+
+    def no_watch():
+        """(with one of the watch about, it is another night: that is as it should be, and not what is asked here)"""
+        for q in list(mgr.active.values()):
+            if q.profession in ("guard", "soldier") and q is not o and math.dist(q.pos, o.pos) < 45.0:
+                mgr.active.pop(q.id, None)
+    no_watch()
     trail.append(("switch", br.switch(PE.Release(target=n.id, cell=c), mgr), "guards", mgr.guards_near(o), "arms", o.body.unconscious))
     for i in range(100):
         h.tick(0.5)
         if n.ad.get("at") and (br.current is None or br.current.name != "android_release") and i % 10 == 0:
+            no_watch()
             br.switch(PE.Release(target=n.id, cell=c), mgr)                      # (something came up: they come back for her)
         k = (br.current.name if br.current else None, getattr(br.current, "phase", None))
         if k != trail[-1]:

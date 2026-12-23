@@ -228,8 +228,8 @@ def say(mgr, n, key, /, chance=1.0, force=False, **kw):
     """A line for the moment (garbled by whatever is in the lattice), spoken aloud."""
     if n.body.unconscious or (mgr.rng.random() > chance):
         return ""
-    if not force and n.speech and mgr.now() - n.speech_t < 2.5:
-        return ""
+    if not force and (n.speech and mgr.now() - n.speech_t < 2.5 or mgr.s.androids is not None and mgr.s.androids.kin.talking(n)):
+        return ""                                             # (in the middle of a word with one of its own: kin.py)
     left, at = float(n.ad.get("left", 1.0)), (n.ad.get("at") or {}).get("m")
     if left < 0.14 and at and not force and not key.startswith("m_"):
         key = "x_hollow"                                      # (there is hardly anybody in there to say it: dark.py)
@@ -532,7 +532,7 @@ def reply(rng, n, text, ctx, player):
     flat = X.voice(n) == "flat"
     from . import duty as DU
     from . import errand as ER
-    w = ER.heard(n, ctx, player, text, ctx.now()) or DU.heard(n, ctx, player, text, ctx.now())
+    w = ER.heard(n, ctx, player, text, ctx.now()) or ctx.s.androids.kin.heard(n, player, text, ctx.now()) or DU.heard(n, ctx, player, text, ctx.now())
     if w is None:
         from . import bond as BD
         w = BD.heard(n, ctx, player, text, ctx.now())          # (about whose it is)
@@ -725,6 +725,7 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     if not n.thing:
         body += " " + ER.words(n, ctx) if ER.chassis(n) else ""
     body += " " + DU.words(n, ctx, other_id)
+    body += ctx.s.androids.kin.words(n) if getattr(ctx.s, "androids", None) is not None else ""
     bw = BD.words(n, ctx, other_id)
     if bw:
         body += " " + bw

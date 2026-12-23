@@ -461,6 +461,8 @@ from . import errand_lines as _E                                        # noqa: 
 L.update(_E.ERRAND)
 from .rig_lines import RIG as _RIG                                     # noqa: E402  (... and as something carried on a belt)
 L.update(_RIG)
+from .kin_lines import KIN as _KIN                                     # noqa: E402  (... and among themselves)
+L.update(_KIN)
 for _k, _v in _E.ERR.items():
     L.setdefault(_k, {})["err"] = _v
 for _k, _v in _E.ERR_THOUGHTS.items():

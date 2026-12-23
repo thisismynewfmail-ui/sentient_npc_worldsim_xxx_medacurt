@@ -381,6 +381,12 @@ def chat_act(mgr, n, act, conn):
     return None
 
 
+def in_talk(mgr, *who):
+    """Is one of them in the middle of a word with one of its own (kin.py)?  Then there is no small talk with it."""
+    m = M(mgr)
+    return m is not None and bool(m.kin.talks) and any(is_android(q) and m.kin.talking(q) for q in who)
+
+
 def small_talk(mgr, a, b):
     """A line of an android's own in a chat with somebody (npcs.py conversation_turn), and what the other makes of it.  None: a's
     no android."""
