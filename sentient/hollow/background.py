@@ -91,7 +91,7 @@ import math
 
 from ..core import errors
 from . import kindspec as K
-from . import target_ok
+from . import target_ok, takeable
 
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
@@ -1087,6 +1087,8 @@ def _refuse(H, hive, nid, sm, dev):
         return "dead"
     if not target_ok(sm.get("sex"), sm.get("age")):
         return "not an adult woman"
+    if (sm.get("taken") or {}).get("dev") is None and not takeable(sm):
+        return "not one it takes"               # (as Devices.put: asked of one no device holds yet)
     if not _ours(hive, nid, sm):
         return "not the hive's"
     if sm.get("state") == "capsule":

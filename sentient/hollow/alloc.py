@@ -1226,6 +1226,8 @@ class _Decision(object):
                 if nid is None or not _hashable(nid):
                     continue                        # (junk: no woman a move could name)
                 strs = False
+            if c.get("dev") is None and (c.get("preg") or getattr(c.get("body"), "pregnant", None)):
+                continue                            # (hollow.takeable: no machine takes her, so none is planned for her)
             if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= self.now):
                 c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
             women.append(c)

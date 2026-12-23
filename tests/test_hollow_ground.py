@@ -3,6 +3,7 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
 
     blood       what a release gives back out of the world reaches her body (Devices._body_told)
     absence     however short she was out of the world, what her place did to her is hers (Devices.her_clock, _come_back)
+    doors       no machine takes anyone hollow.takeable refuses (put, put_record, a move, alloc's plan)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
@@ -302,6 +303,59 @@ def absence():
           % (w.d["med"]["strain"], len(k.ends)))
     HS.forget_kind("basin")
     check(errors.counts() == {}, "absence: no error in any of it %s" % errors.counts())
+
+
+@section
+def doors():
+    """No machine takes anyone hollow.takeable refuses: every door of the framework, in the world and out of it, taken
+    already or not - and the same woman without it goes in."""
+    from sentient.hollow import alloc as A
+    from sentient.hollow import background as BG
+    from sentient.hollow import takeable, takeable_id
+    word = "not one it takes"
+    due = {"t0": 0.0, "due": 1e9}
+    kinds = [k for k, v in sorted(D.KINDS.items()) if v.holds and 2 in K.SPECS[k]["gen"]]
+    wrong = []
+    for kind in kinds:
+        for world in (True, False):
+            for taken in (True, False):
+                for barred in (True, False):
+                    H = HS.stand_h()
+                    hive = HS.v2_hive(H, kinds=())
+                    dev = HS.device(H, hive, kind)
+                    n = person(H, world=world)
+                    if taken:
+                        H.mark_taken(n.d, hive, "a1", how="grab", stage="taken")
+                    if barred:
+                        n.body.pregnant = dict(due)
+                    H.s.npcs._write(n.to_json())
+                    if world:
+                        why = H.devices.put(n, dev["id"], None, "a1")
+                    else:
+                        why = H.devices.put_record("w", dev["id"], None, by="a1")
+                    if (why == word) != barred or (barred and any(dev["occ"])):
+                        wrong.append((kind, world, taken, barred, why))
+    check(not wrong, "put and put_record refuse her at each of the %d kinds, taken already or not, and take her otherwise: %s"
+          % (len(kinds), wrong[:4] or "ok"))
+    check(word in D.Devices.REFUSALS, "the refusal has its words for the player")
+    H, hive, dev = place("basin")
+    n = person(H, world=False)
+    sm = H.s.npcs.index["w"]
+    H.mark_taken(sm, hive, "a1", how="grab", stage="taken")
+    sm["ax"] = "captive"
+    check(BG._refuse(H, hive, "w", sm, dev) is None, "a move out of the world is planned for one it may take")
+    sm["preg"] = dict(due)
+    check(BG._refuse(H, hive, "w", sm, dev) == word and BG.move(H, hive, "w", dev["id"], "x", 1, (), H.now()) is not None
+          and not hive.get("moves"), "and none for one it may not")
+    check(not takeable(sm) and not takeable_id(H.s.npcs, "w") and not takeable(None) and not takeable({"sex": "f"}),
+          "takeable: what cannot be read is refused")
+    HS.forget_kind("basin")
+    # the Cantor's plan: she is nobody it plans a machine for; one a machine holds already is still cared for
+    def plan(**kw):
+        c = dict({"nid": "w", "sex": "f", "age": 30.0, "alive": True, "med": {}, "st": "pen"}, **kw)
+        return "w" in A._Decision({"now": 0.0, "cands": [c], "devices": []}, None, random.Random(1)).by_nid
+    check(plan() and not plan(preg=due) and plan(preg=due, dev="d1", st="sess"),
+          "alloc plans nothing for her from a pen, and still cares for one a machine holds")
 
 
 def main():
