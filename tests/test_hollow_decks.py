@@ -35,6 +35,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+from hollowstand import NODE_PACE   # noqa: E402
 FAILS = []
 
 
@@ -161,13 +162,7 @@ const D = hub.devices, DECKS = hub.decks, C = hub.conduits;
 for (const c of w.chunks.values()) D.onChunk(c);
 const cam = game.camera;
 const at = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(x + 1, y, z + 1); cam.updateMatrixWorld(); };
-// the processor's milliseconds, not the wall's; and a fixed piece of arithmetic beside what is measured: a machine other
-// suites run on is slower at both, and a bound goes with it (as hollowstand.Pace does for the server's suites)
-const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
-const YA = new Float64Array(64).map((_, i) => 0.1 + i / 64);
-const yard = () => { const t0 = cpu(); for (let r = 0; r < 12000; r++) YA[r & 63] = 0.5 + Math.sin(YA[(r * 7) & 63] + r) * 0.4; return cpu() - t0; };
-const slowOf = (yt) => { yt.sort((a, b) => a - b); return Math.max(1, +(yt[yt.length >> 1] / DATA_YARD_MS).toFixed(2)); };
-const DATA_YARD_MS = 0.25;                       // the middle of yard()'s times on a quiet machine
+/*NODE_PACE*/
 const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clock.t += dt; env.clockAt = performance.now(); hub.update(dt, cam); if (each) each(i); } };
 const devOf = (k) => { const v = DEVS[k]; return D.devAt(v[1], v[2], v[3]); };
 const seeAll = () => Object.fromEntries(Object.keys(DEVS).map((k) => { const d = devOf(k); return [k, d ? d.see : null]; }));
@@ -724,7 +719,7 @@ def main():
         with open(os.path.join(tmp, "data.json"), "w") as f:
             json.dump(data, f)
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
-            f.write(RUN_JS)
+            f.write(RUN_JS.replace("/*NODE_PACE*/", NODE_PACE))
         url = "file://" + tmp.replace("\\", "/")
         r = subprocess.run([node, "--expose-gc", "--no-concurrent-recompilation", os.path.join(tmp, "run.mjs"), url], capture_output=True, text=True, timeout=240, cwd=tmp)
         try:

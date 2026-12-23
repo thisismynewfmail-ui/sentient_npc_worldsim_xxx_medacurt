@@ -155,6 +155,17 @@ class SuiteClock:
                      "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
 
 
+# the same for what a suite runs in Node: its script has /*NODE_PACE*/ where these belong; cpu() in milliseconds, slowOf([yard(), ...])
+NODE_PACE = r"""// the processor's milliseconds, not the wall's; and a fixed piece of arithmetic beside what is measured: a machine other
+// suites run on is slower at both, and a bound goes with it (as Pace does for the server's suites)
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const YA = new Float64Array(64).map((_, i) => 0.1 + i / 64);
+const yard = () => { const t0 = cpu(); for (let r = 0; r < 12000; r++) YA[r & 63] = 0.5 + Math.sin(YA[(r * 7) & 63] + r) * 0.4; return cpu() - t0; };
+const slowOf = (yt) => { yt.sort((a, b) => a - b); return Math.max(1, +(yt[yt.length >> 1] / YARD_MS).toFixed(2)); };
+const YARD_MS = 0.25;                       // the middle of yard()'s times on a quiet machine
+"""
+
+
 # ====================================================================== the session
 class App:
     def __init__(self):
