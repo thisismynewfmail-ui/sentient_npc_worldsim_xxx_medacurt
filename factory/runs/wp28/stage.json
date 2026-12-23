@@ -5,26 +5,27 @@
   "item": {
    "id": "wp28",
    "title": "WP-28 Med v2, recovery, the floor ladder, the floor fuzz (FRAME, I-E)",
-   "notes": true
+   "notes": true,
+   "extra": "First merge the newest preview into your branch (signed, never rebased): it is now the owner's main plus all merged work (arsenal, androids). Block numbers moved: the 14 first machines 472-485, the factory's 33 kinds 563-595, the socket 596, ways0 597-605. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files. The branch wip/wp28 without -b2 (refs/remotes/wip/wp28) is the owner's unrelated work: never read or merge it; your branch is fp/wp28. Split long suites into independent parts and queue them side by side through hrun (its lanes keep the machine from overloading); skip no check."
   }
  },
  "id": "wp28",
- "run": "wf_47ab6c6f-40d",
- "started": "2026-12-23T12:53:37.571Z",
+ "run": "wf_bb6d6fe8-ce2",
+ "started": "2026-12-23T23:48:41.685Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a4f55548b0e6553a7",
+   "aaa06f37f9682d976",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp28",
- "head": "02d0d9bb0e68094ee24745196057a85db4547006",
+ "head": "0ddcdb8c450076a3402268fba39ce97474e592c0",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:14Z"
+ "as_of": "2026-12-23T23:57Z"
 }
