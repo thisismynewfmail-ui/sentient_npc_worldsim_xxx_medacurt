@@ -221,10 +221,10 @@ def gallery_report():
             "staticVerts": 9000, "farVerts": 900, "pixels": {"coverage": 0.05, "hue": 112, "declared": "#5dff8a", "glow": "#5dff8a", "hueDiff": 12},
             "lightStep": 0.2, "standins": {"places": 1, "drawn": ["standin"]}, "people": [{"k": "organ", "m": "hum"}],
             "chore": {"watch": True, "job": None, "style": None, "caste": "wright", "near": 0.8, "torso": 0.8, "over": 0},
-            "deviceErrors": [], "firstBuild": {"ms": 12.5, "withKg": True}, "mergeMs": 4.0}
+            "batch": True, "own": {"near": near, "far": far}, "deviceErrors": [], "firstBuild": {"ms": 12.5, "withKg": True}, "mergeMs": 4.0}
     lay = {"cols": 3, "rows": 1, "cw": 512, "ch": 384}
     return {"when": "W", "tree": "T", "out": "/o", "asked": {"kinds": ["organ", "maw"], "unknown": []}, "labels": {"organ": "Choir Organ", "maw": "Maw"},
-            "kinds": {"organ": kind}, "rows": {"organ": {"own": {"near": near, "far": far}}},
+            "kinds": {"organ": kind}, "rows": {"organ": {"kind": "organ"}},
             "layouts": {"organ.png": dict(lay, labels=cells), "rows_organ.png": dict(lay, labels=["organ row down the row from 4 m"])},
             "panels": {"organ": {"full": {"ok": True}, "failing": {"ok": True}, "empty": {"ok": True}, "seq": {"ok": False, "why": "no sequence in this panel"}},
                        "maw": {"full": {"ok": True}, "empty": {"ok": True}, "failing": {"ok": False, "why": "the vital floor never eases this kind"}}},
@@ -285,7 +285,13 @@ def gate_cases():
     near = gallery_report()["kinds"]["organ"]["near"]
     return [
         (g, [], 0, None),
-        (g, [("rows", {}), (K + "near", dict(near, draws=10))], 2, "FAIL: near (L0, occupied): 10 draws <= 9"),
+        (g, [(K + "own.near", dict(near, draws=10))], 2, "FAIL: near (L0, occupied, in its batch): 10 draws <= 9"),
+        (g, [(K + "own.far", dict(near, draws=5))], 2, "FAIL: far (L1, tier 0): 5 draws <= 4"),
+        # (a batched kind alone draws its own body too: that is no failure, and with none of its row drawn nothing is judged)
+        (g, [(K + "near", dict(near, draws=12)), ("rows", {})], 0, "pass: near (L0, occupied, in its batch): 7 draws <= 9"),
+        (g, [(K + "own", None), (K + "near", dict(near, draws=12))], 0, "not judged: near and far"),
+        (g, [(K + "own", None), (K + "batch", False), (K + "near", dict(near, draws=10))], 2, "FAIL: near (L0, occupied): 10 draws <= 9"),
+        (g, [(K + "own", None), (K + "batch", False), (K + "near", None)], 2, "FAIL: near: the device was not drawn"),
         (g, [(K + "pixels.coverage", 0.004)], 2, "FAIL: drawn: 0.40 %"),
         (g, [(K + "pixels.hueDiff", 26)], 2, "FAIL: glow hue 112 within 25 degrees"),
         (g, [(K + "pixels.declared", None), (K + "pixels.hueDiff", None)], 0, "not judged: glow hue 112 measured"),
@@ -338,13 +344,20 @@ BOXES = {
     "hollow_people_gallery": (["row 1 - berth doze: lying", "row 2 - echo silence: seated", "row 1 - the Crown"], ["hollow_chores", "hollow_castes"]),
     "hollow_ui_shots": (["`hollow_map.png`", "`panels_berth.png`", "`panel_berth_held.png`", "`panel_berth_empty.png`"], ["failing picture", "hollow_atlas.png"]),
 }
-# what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md)
-MUST = [("sexual", "reproductive", "pregnancy", "birth", "offspring"), ("gestation", "sac or pod", "membrane closing round a person"),
-        ("hatch", "shell", "egg", "ovoid", "matte, ridged knot of chitin", "wider than tall", "never petalled round a ball", "crumbles back into the floor"),
+# what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md): each rule's words with how
+# far it reaches - "round a person or not", "any picture or word", "every person" - since a line that says the right words of
+# fewer pictures than the decision does is the gate narrowed
+MUST = [("nothing sexual or reproductive in any picture or word", "pregnancy", "birth", "offspring"),
+        ("no gestation image", "no person enclosed in a fleshy sac or pod", "no membrane closing round a person"),
+        ("no hatching image, round a person or not", "nothing opens, hatches or splits like a shell, an egg or a pod", "no egg, no egg-like ovoid or smooth dome",
+         "matte, ridged knot of chitin", "wider than tall", "never petalled round a ball", "crumbles back into the floor"),
         ("Throatway", "opaque and ribbed", "one fixed size", "door that slides", "ribbed and matte", "never a sac", "never lit from inside", "nobody riding is seen"),
-        ("wet", "damp", "sheen", "garment, skin or hair"), ("nudity", "undressing", "garment colours, never skin"), ("adults only",),
-        ("no gore", "no lasting harm", "blood only inside", "scar", "burn"), ("neutral poses only", "spread", "bent over", "kneeling", "presented", "Echo seated upright", "head level", "mouth closed"),
-        ("masks over nose and mouth", "inner elbows", "nets on the hair", "outer upper arm over the sleeve", "temples", "never touches", "nothing at the throat, chest, hips or between the legs"),
+        ("no wet or damp look", "on any garment, skin or hair"), ("no nudity and no undressing", "every person dressed", "garment colours, never skin"),
+        ("adults only", "nobody young at or near a device"),
+        ("no gore and no lasting harm", "blood only inside", "no wound, cut, scar or burn mark"),
+        ("neutral poses only", "never spread, bent over, kneeling or presented", "Echo seated upright", "head level", "mouth closed"),
+        ("only where CLIENT 0.2 allows", "masks over nose and mouth", "inner elbows", "nets on the hair", "outer upper arm over the sleeve", "temples", "never touches",
+         "nothing at the throat, chest, hips or between the legs"),
         ("hand or tool only at a point its device's service row names", "never at her chest, abdomen, hips or any intimate part", "inside the space she occupies", "device's middle", "with no row it watches"),
         ("never gore or titillation",), ("no lone specks", "no strobing", "never clipped to white")]
 

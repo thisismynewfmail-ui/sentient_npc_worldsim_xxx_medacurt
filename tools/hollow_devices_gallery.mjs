@@ -69,11 +69,12 @@ function judge(R) {
   for (const [k, r] of Object.entries(R.kinds)) {
     const b = r.budget || {}, g = C.gateList();
     r.gates = g.all;
-    const row = R.rows[k] && R.rows[k].own ? R.rows[k].own : null;
-    const near = row && row.near ? row.near : r.near, far = row && row.far ? row.far : r.far;
-    if (near) {
+    // (a batched kind's budget is what it draws in its batch, r.own: alone it draws its own body, a draw or two more)
+    const near = r.own ? r.own.near : r.near, far = r.own ? r.own.far : r.far;
+    if (r.batch && !r.own) g(null, 'near and far: a batched kind is held to its budget in its batch, and none of its row was drawn');
+    else if (near) {
       const nt = near.tris + (near.batched ? near.batchTris : 0);
-      g(near.draws <= b.draws && nt <= b.tris, `near (L0, occupied${row ? ', in its batch' : ''}): ${near.draws} draws <= ${b.draws}, ${nt} tris <= ${b.tris} (alone: ${near.gpu ? near.gpu.draws + ' draws, ' + near.gpu.tris + ' tris' : '-'})`);
+      g(near.draws <= b.draws && nt <= b.tris, `near (L0, occupied${r.own ? ', in its batch' : ''}): ${near.draws} draws <= ${b.draws}, ${nt} tris <= ${b.tris} (alone: ${near.gpu ? near.gpu.draws + ' draws, ' + near.gpu.tris + ' tris' : '-'})`);
       if (far) {
         const ft = far.tris + (far.batched ? far.batchTris : 0);
         g(far.draws <= b.drawsFar, `far (L1, tier ${far.tier}): ${far.draws} draws <= ${b.drawsFar}`);
@@ -724,6 +725,18 @@ async function pageSetup({ data, opt }) {
     for (const [o, v] of saved) o.visible = v;
     return r;
   };
+  // what one device of a batched kind draws in its batch, near and far (as the factory client test measures it): the first of
+  // its row. null for a kind no batch draws
+  const inBatch = (kind) => {
+    const M = meta[kind], d = rows[kind] ? devAt(rows[kind].list[0]) : null;
+    if (!d) return null;
+    const mid = [d.mid.x, d.mid.y, d.mid.z], own = {};
+    look(mid, M.view[1], M.view[3], M.view[2]); step(60);
+    own.near = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
+    look(mid, (M.lod.full + M.lod.any) / 2, M.view[3], 0.12); step(30);
+    own.far = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
+    return d.bat ? own : null;
+  };
   // the Display Stand's method (map_tests 7.5): the cell drawn with the device and without it - the pixels it changes
   // (any channel by more than 24) and the hue of the light it adds over those no channel clips
   const pixels = (dev) => {
@@ -895,6 +908,7 @@ async function pageSetup({ data, opt }) {
         : kind + ' a chore: ' + caste + ', ' + place.job + ' (' + place.style + (place.prop ? ', ' + place.prop : '') + ')' + (G.chores ? '' : ' - generic work pose (no chores.js)'), !wk);
       info.chore = ch;
     }
+    info.own = M.batch ? inBatch(kind) : null;
     info.deviceErrors = [...D._errs.keys()].slice(errs0);
     info.firstBuild = G.firstBuild[kind] || null;
     info.mergeMs = Object.entries(G.merges).filter(([kv]) => kv === kind || kv.startsWith(kind + ':')).reduce((a, [, v]) => a + v, 0);
@@ -919,18 +933,9 @@ async function pageSetup({ data, opt }) {
     };
     const yT = first[1] + M.view[0];
     const near = one([last[0] + 0.5, yT, last[2] + 0.5], [first[0] - 3.5, yT + 1.2, first[2] + 2.2], 'down the row from 4 m');
-    // (a batched kind's own draws, measured in its batch: near and far, as the factory client test does)
-    const d = devAt(first);
-    const own = {};
-    if (d) {
-      look([d.mid.x, d.mid.y, d.mid.z], M.view[1], M.view[3], M.view[2]); step(30);
-      own.near = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
-      look([d.mid.x, d.mid.y, d.mid.z], (M.lod.full + M.lod.any) / 2, M.view[3], 0.12); step(30);
-      own.far = Object.assign(D._drawStats(d), { tier: d.tierN, gpu: alone(d) });
-    }
     const far = one([(first[0] + last[0]) / 2 + 0.5, yT, first[2] + 0.5], [(first[0] + last[0]) / 2 - 18, yT + 12, first[2] - 34], 'from 40 m');
     hideAll(false);
-    return { png: sheet(cells, 2), info: { kind, near, far, own }, cols: 2, rows: 1, cw: W, ch: Hh, labels };
+    return { png: sheet(cells, 2), info: { kind, near, far }, cols: 2, rows: 1, cw: W, ch: Hh, labels };
   };
 
   // ---------------------------------------------------------------------------------------------- every kind together
