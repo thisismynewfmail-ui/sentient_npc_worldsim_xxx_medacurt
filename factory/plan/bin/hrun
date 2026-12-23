@@ -4,9 +4,9 @@
 # Runs from the current directory (a package worktree's root). Logs go to
 #   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/<package>/logs/<HHMMSS>_<name>.log
 # light   : nice 12, one of 6 slots, any core; packages named in plan/bin/prio.txt (the critical path): nice 2 and 2 more slots
-# heavy   : lane 01 (cores 0,1), lane 23 (cores 2,3), else lane X (any core, nice 5)
-# timed   : as heavy, but only the pinned lanes 01/23 (suites with timing checks)
-# browser : one of 2 browser slots, plus a pinned lane 01/23
+# heavy   : lanes X, Y, Z (any core, nice 5; the critical path nice 1)
+# timed   : the pinned lanes 01 (cores 0,1) and 23 (cores 2,3), nice 0: only suites with timing checks
+# browser : one of 3 browser slots (any core, nice 4; the critical path nice 1) - no longer behind the heavy lanes
 # Waits its turn (the timeout covers the run only); waits too while the machine is short of memory.
 # Python is always PYTHONDONTWRITEBYTECODE=1 python3 -B (a .py first argument is run that way); TMPDIR is per package.
 set -u
@@ -24,7 +24,7 @@ if [[ "$1" == *.py ]]; then cmd=(python3 -B "$@"); else cmd=("$@"); fi
 mem_ok() { local kb; kb=$(awk '/MemAvailable/{print $2}' /proc/meminfo); [ "${kb:-0}" -ge "$1" ]; }
 PRIO=0; for p in $(cat "$S/factory/plan/bin/prio.txt" 2>/dev/null); do case "$pkg" in "$p"|"$p"-*) PRIO=1;; esac; done
 # the waves in their order: an earlier wave's runs get more of the machine than a later one's (nice), so wave 1 is done first
-DN=12; case "$pkg" in d1-*) DN=6;; d2-*) DN=9;; d3-*) DN=11;; d4-*) DN=13;; d5-*) DN=14;; d6-*) DN=15;; esac
+DN=12; case "$pkg" in d1-*) DN=6;; d2-*) DN=9;; d3-*) DN=11;; d4-*) DN=13;; d5-*) DN=14;; d6-*) DN=15;; z6*) DN=17;; halls*) DN=5;; esac
 FD=; GOT=
 acquire() {   # acquire <min_kb> <lock names...> - waits for a free one; sets GOT (its name) and FD (held till exit)
   local min=$1; shift
@@ -52,14 +52,12 @@ start=$(date +%s)
   case $mode in
     light) if [ $PRIO = 1 ]; then acquire 700000 light1 light2 light3 light4 light5 light6 lightP1 lightP2; ln=2; else acquire 900000 light1 light2 light3 light4 light5 light6; ln=$DN; fi; f1=$FD
       echo "# start $(date -Is) on $GOT"; t0=$(date +%s); run $ln 0-3 $f1 -- "${cmd[@]}"; rc=$?;;
-    heavy|timed)
-      if [ "$mode" = timed ]; then acquire 2500000 heavy01 heavy23; else acquire 2500000 heavy01 heavy23 heavyX; fi
-      f1=$FD; case $GOT in heavy01) c=0,1; n=0;; heavy23) c=2,3; n=0;; *) c=0-3; n=5; [ $PRIO = 1 ] && n=1;; esac
-      echo "# start $(date -Is) on $GOT"; t0=$(date +%s); run $n $c $f1 -- "${cmd[@]}"; rc=$?;;
-    browser)
-      acquire 4000000 browser1 browser2; f1=$FD; b=$GOT
-      acquire 3500000 heavy01 heavy23; f2=$FD; case $GOT in heavy01) c=0,1;; *) c=2,3;; esac
-      echo "# start $(date -Is) on $b $GOT"; t0=$(date +%s); run 0 $c $f1 $f2 -- "${cmd[@]}"; rc=$?;;
+    heavy) acquire 2300000 heavyX heavyY heavyZ; f1=$FD; n=5; [ $PRIO = 1 ] && n=1
+      echo "# start $(date -Is) on $GOT"; t0=$(date +%s); run $n 0-3 $f1 -- "${cmd[@]}"; rc=$?;;
+    timed) acquire 2300000 heavy01 heavy23; f1=$FD; case $GOT in heavy01) c=0,1;; *) c=2,3;; esac
+      echo "# start $(date -Is) on $GOT"; t0=$(date +%s); run 0 $c $f1 -- "${cmd[@]}"; rc=$?;;
+    browser) acquire 3300000 browser1 browser2 browser3; f1=$FD; n=4; [ $PRIO = 1 ] && n=1
+      echo "# start $(date -Is) on $GOT"; t0=$(date +%s); run $n 0-3 $f1 -- "${cmd[@]}"; rc=$?;;
     *) echo "hrun: mode must be light, heavy, timed or browser" >&2; rc=2; t0=$start;;
   esac
   echo "# rc=$rc  $(( $(date +%s) - t0 ))s (after $(( t0 - start ))s in the queue)"

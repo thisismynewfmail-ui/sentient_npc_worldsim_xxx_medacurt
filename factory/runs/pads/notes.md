@@ -25,3 +25,11 @@
 - FORM: a membrane stretched over transverse ribs (scalloped edge between the rib ends like a bat's wing, ribs' horn ends showing, laced
   to the rails with tendon), no pillows, no headrest pillow (the hide rises over a neck rib), irregular rib spacing, no central ridge/cleft.
 - Not mine, to report: `flesh` itself is glossy pink-red by day wherever else it is used (loom sleeve roots, cradle cords, rest wall, maw).
+- A3 (audit): "a rigid ribbed bone couch ... no sac closing round her", the hammock is gone: a pad is a TAUT hide on RIGID ribs, flat across
+  or falling away at its edges - it never curves up round her (no sling), trough included (its own cross ribs carry the hide).
+- COST rule I set myself: no seat costs more than today in total (frame + pads, near and far): throne and seatN sit exactly on WP10_COST's
+  caps already. Paid for by re-laying the hidden tray ribs and back slats as the ribs the hide is stretched over (style 'v1' untouched).
+  Today's totals (v/t near | far): chair 2382/3592 | 874/1094, throne 9446/12558 | 5290/5816, stool 953/1376 | 370/436, bench 1423/2018 |
+  516/604, seatN 5622/7702 | 2938/3302, couch 2414/3648 | 874/1094, deep 2514/3742 | 904/1124, bed & board 1446/2092 | 478/566,
+  trough 7219/9916 | 3131/3324, capsule 950/1320 | 310/326; the car's whole frame 1809/2428, its pad 374/640.
+- dev harness (scratch): out/pads/dev/{reg.mjs,measure.mjs} (Node, counts), out/pads/dev/layers.png (the bio layers).

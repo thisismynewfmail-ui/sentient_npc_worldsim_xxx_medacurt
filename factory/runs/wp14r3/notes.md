@@ -15,3 +15,6 @@
   devices._body -> b.tick for every non-stasis kind; VD: released from a frame with due 583.3 <= now 590.3
 - test: mom of sec_birth_clear picked from young_folk (age >= 12) and aged to 28 if under 18 -> evidence run v_tw_ages.py (HS=3 line)
 - base game (not this branch): sync_record rebuilds index preg from the stale n.d["body"] (nopreg's notes) -> v_birth_probe3 S1-S3, branch and BASE_r2
+- v_birth_probe2 P4, P3 ok (P3: after a save+load the waiting pregnancy is on her body, index preg None)
+- v_birth_probe3 on the branch (091414_23627): S1-S3 ok -> NO double birth (_birth writes her full record: d["body"] fresh). S4 FAIL x2: a waiting
+  mother who leaves the world: index preg gone (sync_record from stale d["body"]), record has it, 6 town jobs of 10 min bring no child.

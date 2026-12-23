@@ -97,6 +97,60 @@ def one(B, case):
     (mgr.index.get(nid) or {})["preg"] = None
 
 
+def s4(B, how):
+    """She waited in the pad with a birth put back on her (npcs._birth_held: "her pregnancy goes back on her ... and into
+    the index"), the player goes away and she leaves the world there: does the child come in her town's life (she is home,
+    clear), or only when the player is near again?  how: "held at the queue" / "held at the look" (due on her body)."""
+    s, H, mgr, p = X.s, X.H, X.s.npcs, X.s.player
+    from sentient.sim import background as BG
+    hive = X.minor_hive
+    qp, qc = X.places
+    load_around(s.world, hive["x"], hive["z"], 5)
+    p.pos = [qc[0] + 6.0, qc[1], qc[2]]
+    n = V.bring_woman(qc, exclude=X.used)
+    if not check(n is not None, "S4 (%s): a woman in the world" % how):
+        return
+    X.used.add(n.id)
+    nid, town = n.id, s.town_by_id.get(n.town)
+    V.until_look_soon(8, 60)
+    V.stand(n, qp)
+    n.body.pregnant = None
+    k0 = len(B.of(nid))
+    if how.startswith("held at the queue"):
+        mgr.birth_q.append({"mother": nid, "father": None, "t": s.clock.t})
+    else:
+        V.make_due(n)
+    ticks(1)
+    idx0 = bool((mgr.index.get(nid) or {}).get("preg"))
+    V.through_look(n, qp)
+    waited = not B.of(nid)[k0:] and bool(n.body.pregnant)
+    if "saved" in how:
+        full_save(n)                                    # (an autosave while she waits there, a tick before she leaves)
+        V.stand(n, qp)
+        ticks(1)
+        V.stand(n, qp)
+    mgr.release(nid)
+    idx1 = (mgr.index.get(nid) or {}).get("preg")
+    rec = ((mgr.load_record(nid) or {}).get("body") or {}).get("pregnant")
+    evs = 0
+    for _ in range(6):                                  # (six background jobs of her town: ten game minutes each)
+        job = mgr._bg_job(town, 600.0, s.clock.t)
+        mine = [m for m in job["npcs"] if m["id"] == nid]
+        res = BG.simulate_town(job)
+        evs += len([e for e in res.get("events", ()) if e.get("kind") == "birth" and e.get("mother") == nid])
+        mgr._merge_bg(res)
+        ticks(2)
+        if nid in mgr.active:
+            break
+    n_bg = len(B.of(nid)[k0:])
+    note("S4 (%s): waited in the pad %s; the index's preg while she waits %s, after she left the world %s; her record's %s; in "
+         "her town's jobs %s; births in six jobs of ten minutes: %d" % (how, waited, idx0, bool(idx1), bool(rec), bool(mine),
+                                                                     n_bg))
+    check(waited and n_bg == 1, "S4 (%s): a birth that waited in the pad comes once she is clear - in her town's life too, "
+          "when she left the world (births %d; the index knew %s, her record %s)" % (how, n_bg, bool(idx1), bool(rec)))
+    (mgr.index.get(nid) or {})["preg"] = None
+
+
 SCEN = ["S1 clear ground", "S2 saved while waiting in the pad", "S3 taken after her child came"]
 
 
@@ -147,6 +201,13 @@ def main():
             except Exception:
                 traceback.print_exc()
                 check(False, "%s: ran to the end" % case)
+        for how in ("held at the queue", "held at the look", "held at the look, saved while she waits"):
+            print("-- S4 left the world while waiting: " + how, flush=True)
+            try:
+                s4(B, how)
+            except Exception:
+                traceback.print_exc()
+                check(False, "S4 (%s): ran to the end" % how)
         check(not errors.counts(), "no error in the game loop (%s)" % (errors.counts(),))
     finally:
         if B is not None:

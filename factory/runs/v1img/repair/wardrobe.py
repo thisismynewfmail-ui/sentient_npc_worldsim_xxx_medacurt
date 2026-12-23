@@ -6,7 +6,8 @@ Usage: python3 -B wardrobe.py <worktree> <out.json> <height> [slot ...]"""
 import atexit, importlib.util, json, os, shutil, sys, tempfile
 
 wt, outp, H = sys.argv[1], sys.argv[2], float(sys.argv[3])
-slots = sys.argv[4:] or ["jacket", "hat", "outer_top", "outer_bottom"]
+slots = [a for a in sys.argv[4:] if not a.startswith("--")] or ["jacket", "hat", "outer_top", "outer_bottom"]
+BUILDS = "--builds" in sys.argv                  # every build, one gaze (hems, tails and cloaks), instead of one build and nine gazes
 sys.path.insert(0, wt)
 spec = importlib.util.spec_from_file_location("tp", os.path.join(wt, "tests", "test_hollow_people.py"))
 tp = importlib.util.module_from_spec(spec)
@@ -33,12 +34,19 @@ BODY = BODY.replace(old, "  out.figs = CASES.map((c) => { const r = []; for (let
 BROAD = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": 0}}
 GZ = [[0, 0.6], [1.22, 0.6], [0.7, 0.3], [-0.7, 0.3], [-1.22, 0.0], [-0.6, -0.5], [0, -0.5], [0.6, -0.5], [1.22, -0.5]]
 figs, grid = [], None
+BROADEST = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": -1.2, "thighs": 1.5, "leg_ratio": -1.5}}
 names = [(s, k) for s in slots for k, v in T.items() if v.get("slot") == s]
 cases = []
 for i, (s, k) in enumerate(names):
+    o = {s: {"k": "clothes:" + k, "col": "#5a4a3a"}}
+    if BUILDS:
+        for bn, b in (("slim", {}), ("broad", BROAD), ("broadest", BROADEST)):
+            cases.append({"label": "%s:%s %s %.2f" % (s, k, bn, H), "em": ["pride", 1.0], "app": dict(b, h=H, hairstyle={"style": "bob"}, outfit=o)})
+        continue
     for em in (None, ["pride", 1.0]):
-        o = {s: {"k": "clothes:" + k, "col": "#5a4a3a"}}
         cases.append({"label": "%s:%s %.2f %s" % (s, k, H, em and em[0]), "em": em, "app": dict(BROAD if i % 2 else {}, h=H, hairstyle={"style": "bob"}, outfit=o)})
+if BUILDS:
+    GZ = [[0, 0.0]]
 for i in range(0, len(cases), 16):
     js = HEAD.replace("/*CLOTHES*/{}", json.dumps(T)) + BODY.replace("/*CASES*/[]", json.dumps(cases[i:i + 16])).replace("/*GZ*/[]", json.dumps(GZ))
     r = tp.node_run(node, TMP, "wardrobe.mjs", js)

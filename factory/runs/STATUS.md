@@ -105,6 +105,11 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wl51ailks / wf_92875862-9e0 | d6-lexicon | build (early start) |
 | wiwb4v3mz / wf_a273a53c-248 | d6-mindseye | build (early start) |
 | wu5btjxwj / wf_83c4d53f-c6b | d6-mirrorhands | build (early start) |
+| w20p2r21v / wf_b7ac4c5b-0ff | z6 (layout variants; ships only if proved; lowest priority) | build |
+| Agent tool: a654d21a33bf8bd8b T, aa42f6c484a59bb93 A, ac4c1e563befc21a0 B, ac81c4703a25dcfe7 C | halls (WP-33, NEW, not in plan.md: runs/halls/brief.md + explorers.md): each hall's own architecture and light | explore; then an art director merges on fp/halls -> verify -> repair |
+- 09:16 the coordinator looked at the empty halls (out/coord/halls1.jpg, halls2.jpg): near-black, all alike -> package `halls`.
+- hrun v4 (09:24): heavy = lanes X, Y, Z (any core); timed = pinned 01/23 only; browser = 3 slots, no longer behind the heavy lanes. plan/gate.sh = the wave gate (4.3), all suites queued at once.
+- plan/push_coord.sh "<message>" pushes this state to wip/coord (run it in the background).
 - All 33 device packages started 09:05-09:13 in "early start" mode (read, design, draft outside the repository until the stubs land). Their args: runs/launch/dev_<key>.json
   (+ the EARLY START line). The run queue favours the critical path (prio.txt), then wave 1, 2, 3 ... (nice). LESSONS for all builders: runs/devkit/LESSONS.md.
 - NEXT for the coordinator: STUBS_READY -> merge that commit into factory-next (trunk_suites light) -> builders continue; collect runs/*/needs.md -> LESSONS.md and a `kit` package;
