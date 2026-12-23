@@ -25,7 +25,7 @@ registerPose('carousel', {
     // the plate leans back two degrees, and she with it; worn out, she lets it carry her and her head comes forward
     p.spineX = (p.spineX || 0) + 0.03 - 0.05 * C.sa;
     p.chestX = (p.chestX || 0) - 0.05 * C.sa;
-    p.headX = (p.headX || 0) + 0.16 * C.sa;
+    p.headX = (p.headX || 0) + 0.07 * C.sa;
     // pulling at the bracelets: the shoulders turn, the arms draw in and up as far as a bracelet lets them, by turns
     if (C.sg > 0) {
       const a = Math.sin(C.t * 2.3 + C.ph), b = Math.sin(C.t * 1.7 + C.ph + 1.1);

@@ -160,7 +160,7 @@ class Carousel(Kind):
             x, z = sc[slot][0] + 0.5 - w[0], sc[slot][2] + 0.5 - w[2]
             a, r = math.atan2(z, x), math.hypot(x, z)
         else:
-            a, r = slot * math.pi / 3.0, 2.6
+            a, r = slot * math.pi / 3.0 + (int(f_(dev.get("f"))) & 3) * math.pi / 2.0, 2.6      # (turned with the anchor)
         if n is not None:
             a += int(f_((dev.get("st") or {}).get("k"))) * math.pi / 3.0
         c, s = math.cos(a), math.sin(a)
@@ -248,7 +248,7 @@ class Carousel(Kind):
             pr["pt"] = now
             turning = pr["ph"] > p0
             if int(pr["ph"]) != int(p0):
-                pr["sw_t"] = stop - (pr["ph"] - int(pr["ph"])) / r * GH
+                pr["sw_t"] = stop - ((pr["ph"] - int(pr["ph"])) / r * GH if r > 0 else 0.0)     # (a halt met by a rounding)
         pr["rate"], pr["why"] = r, why
         pr["run"] = bool(turning or (r > 0 and any(o and not self.look(dev, i)["done"] for i, o in enumerate(dev.get("occ") or ()))))
         k = int(pr["ph"]) % 6

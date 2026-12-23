@@ -136,6 +136,17 @@ def checks(ctx):
     near("one far step and forty agree on the phase", fa.dev["proc"]["ph"], fb.dev["proc"]["ph"], tol=1e-6)
     near("and on what her hand did", next(iter(fa.women.values())).med["strain"], next(iter(fb.women.values())).med["strain"], tol=1e-6)
 
-    c(CM.MODES_OF["carousel"] if hasattr(CM, "MODES_OF") else True, "her modes are registered")
+    # fixed case (the fuzz, seed 3): halted a rounding short of the station with the ratchet locked - the phase is set on the tooth
+    # while the wheel has no pace
+    b8 = ctx.bed()
+    h8 = b8.put("rested")
+    b8.run(10.0)
+    pr = b8.dev["proc"]
+    pr.update(ph=1.0 - 1e-12, halt=True, halt_ph=1)
+    b8.dev["st"]["lock"] = 1
+    b8.run(3.0)
+    c(b8.dev["proc"]["ph"] == 1.0 and h8.held, "a halt met by a rounding, the ratchet locked: it stands on the tooth (%r)" % (b8.dev["proc"]["ph"],))
+
+    c(len(CM._modes("carousel")) >= 6, "her modes are registered (%d)" % len(CM._modes("carousel")))
     c(CAR.gate_of("orrery") == "blood" and CAR.gate_of("shelfward") == "ward", "the gates lead where the halls lie")
     return ctx.results
