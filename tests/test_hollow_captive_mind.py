@@ -22,10 +22,17 @@ then in a real one:
     rest on her hair (no needles) and the names it takes come back within days (gaps_now, bounded); a hive glyph from an
     older save glows while she is theirs and fades within three game days of her release, and an old "scar" reads as
     faded - she is never told of a scar;
+  * the Lithic Cocoon since its redraw (audit A3): in her persona, her pains, what she is seen doing, the crack of a
+    crystal and the kind's own describe she stands in the open before a back-shell and is held by four bands (hips, shins,
+    upper arms), her face and her front free - nothing round her, nothing she is inside; it touches her where the bands
+    are and nowhere else; and whatever happens to her there - put there, fainting, moved on, the days, let go - she
+    remembers its bands, never being "in the cocoon";
   * a captive loose in a hive or in a pen: the gel refused, then eaten; comfort for the woman beside her; the gate;
-  * a smoke world near a hive: 600 ticks, every held captive changes modes, no errors, the cost per held person.
+  * a smoke world near a hive: 600 ticks, every held captive's mind chooses within them and every one changes modes (in
+    the 30 s, or within 90 s more for a mode her mind kept choosing - a crowned walker may walk on), no errors, the cost
+    per held person.
 
-    python tests/test_hollow_captive_mind.py [--no-world] [seed]
+    python tests/test_hollow_captive_mind.py [--no-world] [--kind <key>[,<key>]] [seed]
 """
 import json
 import math
@@ -42,6 +49,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 FAILS = []
+ONLY = []                       # --kind <key>[,<key>]: these kinds' modes and nothing else
 
 
 def stable(text):
@@ -164,7 +172,15 @@ class Session:
 
 
 class Devices:
-    """devices.Devices as the mind sees it: the runtime dict of a hold."""
+    """devices.Devices as the mind sees it: the runtime dict of a hold, and the machine she is in (get: a kind's feel or
+    scores hook reads its own state and its other places there)."""
+
+    def __init__(self, H):
+        self.H, self.known = H, {}
+
+    def get(self, dev_id):
+        dev = self.known.get(dev_id)
+        return (self.H.hives["h1"], dev) if dev is not None else (None, None)
 
     def _rt(self, n, now):
         rt = getattr(n, "ahold_rt", None)
@@ -179,7 +195,7 @@ class FakeH:
     def __init__(self):
         self.s = Session()
         self.s.hollow = self
-        self.devices = Devices()
+        self.devices = Devices(self)
         self.towns = {"t1": {"id": "t1", "name": "Ashbrook", "x": 300, "z": 300}}
         self.hives = {"h1": {"id": "h1", "name": "the Ribbed Mound", "power": 1.0, "x": 500, "z": 500, "dead": False,
                              "a": {"gate_in": [500, 64, 470], "gate_doors": [[500, 64, 469]]},
@@ -252,6 +268,7 @@ def put(H, n, kd, days=1.0, by="a1", st=None):
     now = H.now()
     dev = device(kd, st)
     dev["occ"][0] = n.id
+    H.devices.known[dev["id"]] = dev
     n.d["taken"] = {"hive": "h1", "by": by, "t": now - days * 1200.0, "how": "grab", "town": n.d.get("town"), "stage": "held",
                     "items": 0, "known": {}}
     n.d.setdefault("med", {"plasma": 0.0, "bone": 1.0, "hush": 0.0, "strain": 0.0, "hoarse": 0.0, "memgap": [], "mark": True})
@@ -438,17 +455,75 @@ def scen(n, H, kd, mode):
     return setup, ev
 
 
+# ====================================================================== a factory kind's modes
+# what a machine's own process brings about cannot be guessed here (a fever, an ache behind the eyes, the woman under the other
+# beam).  For a kind with a MindSpec row a mode is looked for in this order: the scene of its name; its machine's word that
+# forces it (the row's events); the scene of the hold.m it is shown as; the cause its own test module gives; and at last the
+# per-kind runner's stage - the real machine with its places filled - which also plays the module's REACH.  A new kind never
+# has to touch this file: it writes, in tests/kinds/<key>.py,
+#     SCENE = {"<mode>": fn}      fn(n, dev, i): called before each of 90 seconds; changes what the cause would change (her body,
+#                                 her med, dev["st"], n.hollow_cm), never the mode
+HM_SCENE = {"sag": "slump", "limp": "slump", "talk": "whisper", "defiant": "struggle", "engaged": "watch", "struggle": "struggle"}
+
+
+def scenes_of(kd):
+    """The SCENE table of tests/kinds/<kd>.py ({} when it has none)."""
+    import importlib
+    here = os.path.join(ROOT, "tests")
+    if not os.path.exists(os.path.join(here, "kinds", "%s.py" % kd)):
+        return {}
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    return dict(getattr(importlib.import_module("kinds." + kd), "SCENE", None) or {})
+
+
+def ways_to(kd, mode):
+    """(how, the scene's name, {second: [words]}, the module's own cause) - every way to try for a mode, in order."""
+    from sentient.hollow import captive_mind as CM
+    ways = [("her", mode, {}, None)] * 3
+    if kd not in CM.MINDS:
+        return ways
+    ways += [("the machine's own word", mode, {3: [e[1]]}, None) for e in sorted(CM.KEVENTS) if e[0] == kd and CM.KEVENTS[e][0] == mode]
+    h = CM._hm(kd, mode)
+    if h != mode:
+        ways.append(("the scene of its hold.m", HM_SCENE.get(h, h), {}, None))
+    fn = scenes_of(kd).get(mode)
+    if fn is not None:
+        ways.append(("its module's SCENE", mode, {}, fn))
+    return ways
+
+
+def on_the_machine(left):
+    """What is still missing, tried on the per-kind runner's stage (tests/test_hollow_kind.py, its U-M): the kinds' real
+    machines, their places filled, their REACH.  ({kind: [modes]} never reached there either, a note.)"""
+    if not os.path.exists(os.path.join(ROOT, "tests", "kinds", "__init__.py")) or \
+            not os.path.exists(os.path.join(ROOT, "tests", "test_hollow_kind.py")):
+        return left, "the per-kind runner is not on this tree: give each a SCENE in tests/kinds/<key>.py"
+    import test_hollow_kind as TK
+    out = {}
+    for kd, modes in sorted(left.items()):
+        r = TK.run_kind(kd, only=("U-M",), verbose=False)
+        stage = r.memo.get("stage")
+        no = [m for m in modes if stage is None or m in stage.no_modes()]
+        if no:
+            out[kd] = no
+    return out, "tried on the machine itself too (test_hollow_kind.py --kind <key> --only U-M)"
+
+
 # ====================================================================== the unit checks
 def sec_modes(H, rng):
     from sentient.hollow import captive_mind as CM
     print("-- every kind's modes, reachable; the signs within 0..1; hold.m one of the documented modes")
     signs = []
     hms = set()
-    missing = []
+    left, how, n_modes = {}, {}, 0
     for kd, modes in sorted(CM.KIND_MODES.items()) + [("strange", CM.NEUTRAL)]:
+        if ONLY and kd not in ONLY:
+            continue
         for mode in modes:
-            got = False
-            for attempt in range(3):
+            got = None
+            n_modes += 1
+            for attempt, (way, scene, words, cause) in enumerate(ways_to(kd, mode)):
                 n = person(H, "m-%s-%s-%d" % (kd, mode, attempt), random.Random(stable("%s/%s/%d" % (kd, mode, attempt))))
                 dev, k = put(H, n, kd if kd != "strange" else "frame")
                 if kd == "strange":
@@ -456,18 +531,35 @@ def sec_modes(H, rng):
                     k = None
                 if kd == "berth" and mode == "wake":
                     H.hives["h1"]["power"] = 0.0           # the stasis failed: she wakes in it
-                setup, ev = scen(n, H, kd, mode)
+                setup, ev = scen(n, H, kd, scene)
+                if cause is not None:
+                    def setup(i, base=setup, fn=cause):
+                        base(i)
+                        fn(n, dev, i)
                 seen = []
-                run(H, n, dev, k, 90, setup=setup, events=ev, modes=seen, signs=signs)
+                run(H, n, dev, k, 90, setup=setup, events=words or ev, modes=seen, signs=signs)
                 H.hives["h1"]["power"] = 1.0
                 H.s.npcs.night = False
                 hms.update(m for _, m in seen)
                 if any(c == mode for c, _ in seen):
-                    got = True
+                    got = way
                     break
-            if not got:
-                missing.append("%s.%s" % (kd, mode))
-    check(not missing, "every device kind's every mode is reached (%s)" % (missing or "all %d" % sum(len(v) for v in CM.KIND_MODES.values())))
+            if got is None:
+                left.setdefault(kd, []).append(mode)
+            elif got != "her":
+                how.setdefault(got, []).append("%s.%s" % (kd, mode))
+    for way, which in sorted(how.items()):
+        print("     by %s: %s" % (way, ", ".join(which)))
+    note = ""
+    if left:
+        fac = {kd: m for kd, m in left.items() if kd in CM.MINDS}
+        if fac:
+            print("     for the machine itself: %s" % ", ".join("%s.%s" % (kd, m) for kd in sorted(fac) for m in fac[kd]))
+            still, note = on_the_machine(fac)
+            left = dict({kd: m for kd, m in left.items() if kd not in CM.MINDS}, **still)
+    missing = ["%s.%s" % (kd, m) for kd in sorted(left) for m in left[kd]]
+    check(not missing, "every device kind's every mode is reached (%s)" % (
+        "%s; %s" % (missing, note) if missing else "all %d of %d kinds" % (n_modes, len(ONLY) or len(CM.KIND_MODES))))
     bad = [s for s in signs if not all(isinstance(x, (int, float)) and 0.0 <= x <= 1.0 for x in s)]
     check(signs and not bad, "struggle, sag and eyes stay within 0..1 (%d samples, %d outside)" % (len(signs), len(bad)))
     hm = {m for m in hms if m}
@@ -934,6 +1026,69 @@ def sec_v1_fixes(H, rng):
     return texts
 
 
+# what would put a shell round the woman the Lithic Cocoon holds, or a band where it has none; and being "in" it
+POD = re.compile(r"\b(?:inside|sealed?|pods?|husks?|lids?|encas\w*|enclos\w*|entomb\w*|buried|swallow\w*|openings?|holes?|only your face|"
+                 r"(?:round|around|over) (?:you|her|me)|clos(?:es|ed|ing)|thighs?|neck|throat|chest)\b", re.I)
+IN_IT = re.compile(r"\b(?:in|inside|into|out of) the cocoon\b(?!'s bands)", re.I)
+
+
+def sec_cocoon(H, rng):
+    """The Lithic Cocoon since its redraw (audit A3): an open back-shell behind her and four bands of its resin."""
+    from sentient.hollow import captive_mind as CM
+    from sentient.hollow import devices as DV
+    print("-- the Lithic Cocoon: before an open back-shell, in its bands")
+    mgr = H.s.npcs
+    ck = DV.KINDS.get("cocoon")
+    n = person(H, "co-1", random.Random(stable("co-1")))
+    dev, k = put(H, n, "cocoon", days=1.0)
+    run(H, n, dev, k, 4)
+    told = CM.persona_clause(n, mgr)
+    crack = CM.EVENTS["crack"]
+    own = {"her persona": CM.P_DEVICE["cocoon"], "the kind's describe": str(ck.describe), "her pains": CM.PAINS["cocoon"],
+           "the crack": " / ".join([crack[4][0]] + [f[2] for f in crack[3]])}
+    own.update(("doing: " + m_, CM.WORDS[("cocoon", m_)]) for m_ in CM.KIND_MODES["cocoon"])
+    own["doing, in plain words"] = CM.PLAIN_WORDS["claustro"]
+    bad = ["%s: %r" % (what, POD.search(t).group(0)) for what, t in own.items() if POD.search(t)]
+    check(CM.P_DEVICE["cocoon"] in told and not bad, "the Lithic Cocoon: no word of hers or of the device's puts a shell round her, seals her or "
+          "gives her an opening for her face (%d texts)%s" % (len(own), (" - %s" % bad) if bad else ""))
+    check("back-shell of ribbed amber resin" in told and "behind you" in told and "spine of bone" in told and "crown of chitin" in told
+          and re.search(r"[Cc]old bands\b.{0,60}\blow round your hips, round your shins and round each upper arm\b", told)
+          and "your face and your front are free" in told and "creaks" in told and "crystals" in told,
+          "... she is told of the back-shell behind her, its spine and crown, the four cold bands and where they hold her, the creak, the "
+          "crystals - and that her face and her front are free: %r" % CM.P_DEVICE["cocoon"][:150])
+    check(re.search(r"\bback-shell\b.*\bamber resin\b.*\bbands hold her\b.*\bbefore it\b.*\bgeodes\b", ck.describe) is not None
+          and all(w in CM.PAINS["cocoon"] for w in ("cold bands", "arms", "hips", "shins"))
+          and "at my back" in crack[4][0] and "behind me" in crack[3][0][2],
+          "... the kind's describe has it behind her and its bands holding her; her pains are the bands; a crystal is cracked off the thing "
+          "behind her: %r" % ck.describe)
+    touches = tuple(ck.touches)
+    parts = {t[0] for t in touches}
+    check(parts == {"l_upper_arm", "r_upper_arm", "l_shin", "r_shin", "abdomen"} and all(DV.touchable(p) for p in parts)
+          and all(len(t) == 3 and t[1] in ("pressure", "cold") and 0.0 < float(t[2]) <= 0.5 for t in touches)
+          and [t[1] for t in touches if t[0] == "abdomen"] == ["cold"],
+          "... it touches her where its bands are - the upper arms, the shins, the cold of the low band at her belt - and nowhere else: no "
+          "neck, no back, no thighs (%s)" % (touches,))
+    # everything that happens to her there, as she remembers it
+    run(H, n, dev, k, 2, events={0: ["faint"], 1: ["crack"]})
+    CM.on_return(H, n, H.hives["h1"], dev, k, n.d["ahold"], 3000.0)
+    CM.on_transfer(H, n, {"kind": "frame"}, {"kind": "cocoon"}, "a1")
+    CM.on_transfer(H, n, {"kind": "cocoon"}, {"kind": "cradle"}, "a1")
+    CM.on_release(H, n, n.d.pop("ahold"), "freed", "player")
+    texts = [m_.get("text", "") for m_ in n.mind.memories]
+    for why, by in (("rescued", "x9"), ("power", None)):
+        rec = {"id": "co-far-" + why, "pos": [500, 64, 500], "mind": {"memories": [], "rel": {}, "needs": {}}, "taken": {"hive": "h1", "t": H.now() - 3000}}
+        CM.on_release_record(H, rec, {"kind": "cocoon", "hive": "h1", "t": H.now() - 2000, "by": "a1"}, why, by)
+        texts += [m_.get("text", "") for m_ in rec["mind"]["memories"]]
+    want = ("They put me in the cocoon's bands", "I fainted in the cocoon's bands", "in the cocoon's bands, and nobody came",
+            "out of the harvest frame and put me in the cocoon's bands", "out of the cocoon's bands and put me in", "The Hollow held me in the cocoon's bands",
+            "got me out of the cocoon's bands", "the cocoon's bands let go of me", "a crystal off the amber at my back")
+    lost = [w for w in want if not any(w in t for t in texts)]
+    wrong = [t for t in texts + [told] if IN_IT.search(t)]
+    check(not lost and not wrong, "... and she remembers its bands - put there, fainting, the days that went by, moved on, let go, here and out of the "
+          "world - and never being in it (%d memories)%s%s" % (len(texts), (" - missing %s" % lost) if lost else "", (" - %s" % wrong) if wrong else ""))
+    return texts + [told] + list(own.values())
+
+
 def sec_loose(H, rng):
     from sentient.hollow import captive_mind as CM
     from sentient.ai import actions as A
@@ -1087,22 +1242,49 @@ def sec_world(seed):
                     cost["t"] += time.perf_counter() - t0
             setattr(CM, name, timed)
         modes = {n.id: set() for n in held}
+        chose = {n.id: 0 for n in held}                 # her mind's choices: each new mode, and each one kept (re-chosen)
+        last = {n.id: None for n in held}
         hms = set()
         e0 = dict(errors.counts())
+
+        def look(group):
+            for n in group:
+                rt = getattr(n, "ahold_rt", None) or {}
+                if n.d.get("ahold") and rt.get("cm"):
+                    modes[n.id].add(rt["cm"])
+                    hms.add(rt.get("mode"))
+                    key = (rt.get("cm"), rt.get("re"))
+                    if last[n.id] is not None and key != last[n.id]:
+                        chose[n.id] += 1
+                    last[n.id] = key
         try:
             for i in range(600):
                 s._tick(0.05)
-                for n in held:
-                    rt = getattr(n, "ahold_rt", None) or {}
-                    if n.d.get("ahold") and rt.get("cm"):
-                        modes[n.id].add(rt["cm"])
-                        hms.add(rt.get("mode"))
+                look(held)
         finally:
             for name, f in orig.items():
                 setattr(CM, name, f)
         awake = [n for n in held if n.d.get("ahold") and not n.body.unconscious and n.alive]
-        stuck = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in awake if len(modes[n.id]) < 2]
-        check(awake and not stuck, "every held captive changes modes in 30 s (%d awake; unchanged: %s)" % (len(awake), stuck[:4]))
+        # (a mind that runs chooses within 30 s - a new mode, or the one she is in chosen again when its time is up; a
+        #  mode holds 6-20 s and may be kept while it clearly leads, each time with a wider lead needed: so a crowned
+        #  walker whose crown grips may walk on past 30 s, by her own choosing.  Every held captive must show her mind
+        #  choosing in 30 s, and every one must change modes - in the 30 s, or within 90 s more for one whose mode her
+        #  mind kept choosing: the design's own horizon, never a frozen mind)
+        dead = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in awake if chose[n.id] == 0 and len(modes[n.id]) < 2]
+        check(awake and not dead, "every held captive's mind chooses within 30 s (%d awake; none chose: %s)" % (len(awake), dead[:4]))
+        late = [n for n in awake if len(modes[n.id]) < 2]
+        slow = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in late]
+        extra = 0
+        while late and extra < 1800:
+            s._tick(0.05)
+            extra += 1
+            look(late)
+            late = [n for n in late if len(modes[n.id]) < 2 and n.d.get("ahold") and n.alive and not n.body.unconscious]
+        stuck = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in late]
+        if slow:
+            print("     kept a mode past 30 s by her own choosing: %s (changed within %.0f s more)" % (slow[:4], extra * 0.05))
+        check(awake and not stuck, "every held captive changes modes - in 30 s, or within 90 s more for a mode her mind kept "
+              "choosing (%d awake; %d past 30 s; unchanged: %s)" % (len(awake), len(slow), stuck[:4]))
         check({m for m in hms if m} <= DOC_MODES, "every hold.m sent is one of the documented modes (%s)" % sorted(hms - DOC_MODES - {None}))
         ms = cost["t"] / max(1, len(held)) / 600.0 * 1000.0
         print("     the captive mind: %.4f ms per held person per tick (%d held)" % (ms, len(held)))
@@ -1137,13 +1319,27 @@ def sec_world(seed):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    for i, a in enumerate(argv):
+        if a == "--kind" or a.startswith("--kind="):
+            ONLY.extend(k for k in (a.split("=", 1)[1] if "=" in a else "".join(argv[i + 1:i + 2])).split(",") if k)
+            del argv[i:i + (1 if "=" in a else 2)]
+            break
+    args = [a for a in argv if not a.startswith("--")]
     seed = int(args[0]) if args else 777
     t0 = time.time()
     random.seed(seed)
     rng = random.Random(seed)
     H = FakeH()
     texts = []
+    if ONLY:
+        from sentient.hollow import captive_mind as CM
+        no = [k for k in ONLY if k not in CM.KIND_MODES]
+        check(not no, "--kind: each has modes of its own on this tree (none: %s - a stub, a fixture or no kind)" % no if no else
+              "--kind %s: her modes alone" % ",".join(ONLY))
+        sec_modes(H, rng)
+        print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+        return 1 if FAILS else 0
     sec_modes(H, rng)
     texts += sec_lines(H, rng)
     sec_events(H, rng)
@@ -1155,6 +1351,7 @@ def main():
     texts += sec_talk(H, rng)
     sec_scar(H, rng)
     texts += sec_v1_fixes(H, rng)
+    texts += sec_cocoon(H, rng)
     sec_loose(H, rng)
     # everything she said, thought and remembered, and what the language model is told
     mgr = H.s.npcs

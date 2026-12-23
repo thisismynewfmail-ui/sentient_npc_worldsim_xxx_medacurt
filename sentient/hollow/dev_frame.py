@@ -62,7 +62,7 @@ from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import HOLLOW_GREEN
-from .devices import register, hive_hand
+from .devices import register, hive_hand, raise_alarm
 from . import dev_basic
 from .dev_cradle import (OUT, OUT_BODY, STOP_LOSS, BMAX0, REGEN, f_, med_of, sm_med, drift, blood_now, blood_mark, mirror,
                          settle, fresher, since, stamp, unseen, has_caste, fx, shown, tell, every, sedate, dev_on, power_of,
@@ -446,7 +446,10 @@ class Frame(dev_basic.Frame):
         st["on"] = False
         st["flow"] = 0.0
         self.proc(dev, None, now)["halt_t"] = round(now, 1)
-        hive["alarm"] = round(clamp(f_(hive.get("alarm")) + 0.05), 4)       # (the gland's chord falters: the hive feels it)
+        a = dev.get("a") or (0, 0, 0)
+        # (the gland's chord falters: the hive feels it - through the one alarm door, integration F-5: nothing at all for
+        #  the player in creative mode, F-6)
+        raise_alarm(H, hive, "noise", 0.05, by, pos=(a[0] + 0.5, a[1] + 0.5, a[2] + 0.5))
         try:
             H.devices.touch(dev, now=True)
             if conn is not None:

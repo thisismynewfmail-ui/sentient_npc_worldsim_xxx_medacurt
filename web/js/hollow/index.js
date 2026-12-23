@@ -4,9 +4,16 @@
 // filaments on the chain physics (tether.js), and the effects and sounds (fx.js). The true form of an alien and the
 // device poses are person.js's (alien.js, poses.js; every kind's own pose module through poses_all.js).
 //
+// The v2 hives' decks (decks.js: their plans, the deck culling every part honours) and the living hall (conduits.js: the
+// plans' veins, the breath and the beat, capsules in transit, sparks, live tanks, growth buds, the doorway plaques,
+// pending moves walking) are the hub's too - the four messages of integration P-1/P-2 and audit 2 #5 come here: the
+// plan, the levels, a bud's progress and the pending moves.
+//
 // game.js calls: update(dt, camera) every frame after the people are posed, onDeviceState(m) for 'hdev_state',
 // openPanel(m) for 'hdev_open', closePanel(m) for 'hdev_close', rejoin() after a reconnect, onFx(m) for every 'hollow_*'
-// fx, onMsg(m) for 'hollow' messages, dispose() on stop.
+// fx, onMsg(m) for 'hollow' messages, dispose() on stop; player.js may ask pickDevice(ray, max) for a device's body under
+// the crosshair (CLIENT 3.12). map.js reads the plans (decks.plans); entities.js asks hides(x, y, z) (a person on a deck
+// the camera does not see is neither drawn nor animated) and riding(nid) (a captive in a capsule in transit).
 // entities.js asks: kick routing (kick, kickAt), the device's extras for a hold (holdExtras), where a carried hold's slot
 // is (carriedFrame), whether the crowd would draw a hold and a kind's crowd radius (crowdDraws, crowdRadius), where and
 // how an alien works at a device (serviceTarget).
@@ -19,27 +26,41 @@ import { Tethers } from './tether.js';
 import { HollowFx } from './fx.js';
 import { Standins, standinSpec, CROWD_R } from './standins.js';
 import { KICKS, KICK_S, holdLying } from './poses_all.js';
+import { Decks } from './decks.js';
+import { Conduits } from './conduits.js';
+import { stepSheen, stepTone } from './bmat.js';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const okAt = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(+a[0]) && Number.isFinite(+a[1]) && Number.isFinite(+a[2]);
 const H = 128;                                               // chunk height (world.js)
 // the effects that move the people they reach (integration 3.5's kick column): by the device at `pos` (every slot, or the
-// slot named), by a person (`nid`), or the hushed within hearing (the Carillon's peal)
+// slot named) and those at its further anchors `also` (devices.js fxPlaces: one arc, two galleries round one spire), by a
+// person (`nid`), or the hushed within hearing (the Carillon's peal)
 const FX_KICK = { hollow_arc: 'jolt', hollow_startle: 'start', hollow_strike: 'stutter', hollow_scream: 'scream' };
 const HEAR_BELL = 120;
 const TRIP_MIN = 4, TRIP_MAX = 25;                           // a capsule's trip, as the conduits draw it (CLIENT 3.9: dur clamped 4..25 s)
+// the shared look of every device surface (bmat.js: the hall's grade uTone, the cheap level uSheen 0), moved only by
+// bmat's steppers (at most 0.05 a frame): the factory's grade always; the cheap level while the device manager's frame-time
+// fallback has held its smallest step (audit 3.4) for SHEEN_LOW s, back once frames are fast again for SHEEN_BACK s
+const TONE = 0.4, SHEEN_LOW = 3, SHEEN_BACK = 5;
 
 export class Hollow {
   constructor(game) {
     this.game = game;
     this._errs = new Set();
     this.devices = this._make(() => new DV.DeviceVisuals(game, this));
+    // the deck culling: the device manager's hook (D.decks: visible, deckOf, wellOf, deckSeen, update) and the hub's own
+    this.decks = this._make(() => new Decks(game, this));
+    if (this.devices && this.decks && 'decks' in this.devices) this.devices.decks = this.decks;
     this.standins = this._make(() => new Standins(game, this, { uniforms: this.devices && this.devices.U }));
     this._wireStandins();
+    this.conduits = this._make(() => new Conduits(game, this));
     this.ufos = this._make(() => new UfoView(game, this));
     this.tethers = this._make(() => new Tethers(game, this));
     this.fx = this._make(() => new HollowFx(game, this));
-    this.parts = [this.devices, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+    // (the conduits after the device manager: they read its signals and the deck culling it has just updated)
+    this.parts = [this.devices, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+    this._sheenT = 0; this._sheenLow = false;
     // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
     // own records (CLIENT 3.2): it rewrites a chunk's tile without them
     this._tiles = new Map();
@@ -66,12 +87,54 @@ export class Hollow {
     // the hub's clock: a capsule's passenger is kicked 'dock' when her trip ends (_fxKicks)
     this._clock = (this._clock || 0) + (dt > 0 ? dt : 0);
     if (this._docks && this._docks.size) { try { this._docks.forEach(this._dockDue); } catch (e) { this._fail('dock', e); } }
+    // (the device manager updates the deck culling at the start of its frame; without one, the hub does)
+    if (!this.devices && this.decks) {
+      try { this.decks.update(camera || (this.game.admin && this.game.admin.camOn ? this.game.admin.camera : this.game.camera)); } catch (e) { this._fail('decks', e); }
+    }
     const parts = this.parts;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
       if (!p.update) continue;
       try { p.update(dt, camera); } catch (e) { this._fail('update ' + (p.constructor && p.constructor.name), e); }
     }
+    try { this._surfaces(dt); } catch (e) { this._fail('surfaces', e); }
+  }
+
+  // the shared grade and the cheap level of every device surface, through bmat's steppers only (WP-10b: a whole change
+  // spread over 20 frames, never a switch)
+  _surfaces(dt) {
+    const D = this.devices, U = D && D.U;
+    if (!U) return;
+    const low = typeof D.lodScale === 'number' && D.lodScale <= 0.61, fast = typeof D.lodScale === 'number' && D.lodScale >= 0.95;
+    if (this._sheenLow ? fast : low) this._sheenT += dt > 0 ? dt : 0; else this._sheenT = 0;
+    if (this._sheenT >= (this._sheenLow ? SHEEN_BACK : SHEEN_LOW)) { this._sheenLow = !this._sheenLow; this._sheenT = 0; }
+    stepTone(U, TONE);
+    stepSheen(U, this._sheenLow ? 0 : 1);
+  }
+
+  // ------------------------------------------------------------------------------------------- the decks (decks.js)
+  // a person (her feet at x, y, z) on a deck the camera does not see - not drawn, not animated (entities.js)
+  hides(x, y, z) {
+    if (Array.isArray(x)) { z = x[2]; y = x[1]; x = x[0]; }
+    try { return !!(this.decks && this.decks.hides(+x, +y, +z)); } catch (e) { this._fail('hides', e); return false; }
+  }
+  // the opposite: whether something at (x, y, z) is drawn (effects, ropes: fx.js, tether.js may ask)
+  visibleAt(x, y, z) { return !this.hides(x, y, z); }
+  // whether a deck's things are drawn (the camera's hive; -1 a thing of no planned hive: always)
+  deckSeen(deck) { try { return !this.decks || this.decks.deckSeen(deck) !== false; } catch (e) { return true; } }
+  // how many deck boundaries lie between the camera and a point (an effect's sound: -9 dB each)
+  deckSteps(x, y, z) { try { return this.decks ? this.decks.deckSteps(+x, +y, +z) : 0; } catch (e) { return 0; } }
+  // the plans of the v2 hives this browser knows (hive id -> clean plan: map.js's per-deck layer)
+  get plans() { return this.decks ? this.decks.plans : new Map(); }
+  // a captive riding a capsule in transit (her own model is hidden meanwhile: entities.js)
+  riding(nid) { try { return !!(this.conduits && this.conduits.riding(nid)); } catch (e) { return false; } }
+
+  // ------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
+  // the anchor of the nearest built device whose body the ray meets within max metres ({pos, kind, dist}), or null - the
+  // device manager's pick boxes (big, high or hanging devices open their panel from their body; the server checks the
+  // distance from the anchor)
+  pickDevice(ray, max = 7) {
+    try { return this.devices && this.devices.pickDevice ? this.devices.pickDevice(ray, max) : null; } catch (e) { this._fail('pick', e); return null; }
   }
 
   onDeviceState(m) {
@@ -133,6 +196,12 @@ export class Hollow {
     if (m && m.kind === 'hives') {
       this.game.hives = Array.isArray(m.list) ? m.list : [];
       try { const w = this.game.ui.find('map'); if (w && w.obj && w.obj.refresh) w.obj.refresh(); } catch (e) { this._fail('hives', e); }
+    }
+    // a v2 hive's plan (integration 3.3): read by the decks first (the parts that draw from it read the clean plan), the
+    // map drawn again (its per-deck layer); the levels, a bud's progress and the pending moves go to the parts below
+    if (m && m.kind === 'plan') {
+      try { if (this.decks) this.decks.onPlan(m); } catch (e) { this._fail('plan', e); }
+      try { const w = this.game.ui && this.game.ui.find ? this.game.ui.find('map') : null; if (w && w.obj && w.obj.draw) w.obj.draw(); } catch (e) { this._fail('plan map', e); }
     }
     for (const p of this.parts) {
       if (!p.onMsg) continue;
@@ -214,25 +283,32 @@ export class Hollow {
     const K = dev ? this.kindDef(dev.kind) : null;
     return K && K.crown && typeof K.crown === 'object' ? K.crown : null;
   }
-  // where and how an alien works at a device (CLIENT 7.1): KIND[k].service[job] (else its `_`, else the tend style at the
-  // device's middle) - its point turned into the world by the device's frame, then into the alien's own (out.fwd, out.up
-  // from her feet, out.side to her right, metres), with the style and the prop; null when the device is unknown
+  // where and how an alien works at a device (CLIENT 7.1): the kind's service row for the job (else its `_`, else the tend
+  // style at the device's middle) - [style, [x, y, z], prop, frame] - its point turned into the world by the device's frame,
+  // then into the alien's own (out.fwd, out.up from her feet, out.side to her right, metres), with the style, the prop and
+  // whether a row named the point (out.row: chores.js reaches for no other); null when the device is unknown. The point is
+  // in the model's own frame, as the kind's pick boxes and beacons are - where the layout puts the model (tile.g.ax) -, or
+  // with frame 'a' in the anchor cell's (its floor's centre, -z the way the device faces: a console beside the stand). The
+  // table is the kind's `service`, or the one its layoutOf gives for this device's layout (devices.js)
   serviceTarget(tend, e, out) {
     if (!tend || typeof tend !== 'object' || !okAt(tend.at) || !e || !e.pos) return null;
     const dev = this.devOf(tend);
     if (!dev) return null;
     const K = this.kindDef(typeof tend.k === 'string' ? tend.k : dev.kind);
-    const svc = K && K.service && typeof K.service === 'object' ? K.service : null;
+    const svc = dev.service && K === dev.K ? dev.service : K && K.service && typeof K.service === 'object' ? K.service : null;
     const row = svc ? (typeof tend.j === 'string' && Object.prototype.hasOwnProperty.call(svc, tend.j) ? svc[tend.j] : svc._) : null;
     const w = this._sv, o = out || {};
     if (Array.isArray(row) && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(Number.isFinite)) {
       const yaw = -(((+dev.f | 0) % 4) + 4) % 4 * Math.PI / 2, c = Math.cos(yaw), s = Math.sin(yaw), q = row[1];
-      w.set(dev.pos[0] + 0.5 + q[0] * c + q[2] * s, dev.pos[1] + q[1], dev.pos[2] + 0.5 - q[0] * s + q[2] * c);
+      const own = row[3] !== 'a' && Number.isFinite(dev.ox) && Number.isFinite(dev.oy) && Number.isFinite(dev.oz);
+      const ox = own ? dev.ox : dev.pos[0] + 0.5, oy = own ? dev.oy : dev.pos[1], oz = own ? dev.oz : dev.pos[2] + 0.5;
+      w.set(ox + q[0] * c + q[2] * s, oy + q[1], oz - q[0] * s + q[2] * c);
       o.style = typeof row[0] === 'string' ? row[0] : 'tend';
       o.prop = typeof row[2] === 'string' ? row[2] : null;
+      o.row = true;
     } else {
       if (dev.mid && Number.isFinite(dev.mid.x)) w.copy(dev.mid); else w.set(dev.pos[0] + 0.5, dev.pos[1] + 1, dev.pos[2] + 0.5);
-      o.style = 'tend'; o.prop = null;
+      o.style = 'tend'; o.prop = null; o.row = false;
     }
     const ay = e.obj && Number.isFinite(e.obj.rotation.y) ? e.obj.rotation.y : 0;
     const dx = w.x - e.pos[0], dy = w.y - e.pos[1], dz = w.z - e.pos[2];
@@ -274,7 +350,8 @@ export class Hollow {
   _fxKicks(m) {
     if (!m || typeof m.kind !== 'string') return;
     if (Object.prototype.hasOwnProperty.call(FX_KICK, m.kind) && okAt(m.pos)) {
-      this.kickAt(m.pos, m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null, FX_KICK[m.kind]);
+      const slot = m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null;
+      for (const p of DV.fxPlaces(m)) this.kickAt(p, slot, FX_KICK[m.kind]);
     } else if (m.kind === 'hollow_heart' && m.what === 'shock' && okAt(m.pos)) this.kickAt(m.pos, null, 'beat');
     else if (m.kind === 'hollow_capsule' && m.nid !== undefined && m.nid !== null) {
       // a capsule with her in it (integration 3.5: `launch`, `dock`): 'launch' as it leaves its station - a reroute re-sends
@@ -327,6 +404,7 @@ export class Hollow {
       try { if (p.dispose) p.dispose(); } catch (e) { this._fail('dispose', e); }
     }
     this.parts = [];
+    try { if (this.decks) this.decks.dispose(); } catch (e) { this._fail('dispose decks', e); }
     try { if (this._offChunk) this._offChunk(); } catch (e) { this._fail('dispose tiles', e); }
     this._tiles.clear();
     if (this._docks) this._docks.clear();

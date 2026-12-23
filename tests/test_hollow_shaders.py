@@ -1,7 +1,7 @@
 """The Hollow devices' shaders in a real browser (CLIENT 11.2; plan WP-10): headless Chromium on SwiftShader, the page
 serving web/ as the galleries do, every device program compiled and drawn:
 
-  * the 14 kinds of today through DeviceVisuals on materials v2 (occupied, near and far), the warm-up scene of every
+  * every kind of the tree through DeviceVisuals on materials v2 (occupied, near and far), the warm-up scene of every
     program form compiled with renderer.compileAsync, and every part of the library drawn with the material it is
     made for (lit, the BREATHE / PERI / SKIN / SWAY / GROW / BATCH variants, glass and membranes in both passes, fluids,
     veins, glyph bands and plaques, haze, corona, filaments, the crowd's boxes, points);
@@ -11,9 +11,14 @@ serving web/ as the galleries do, every device program compiled and drawn:
     pixels where it is drawn; a glyph plaque draws its own token (two tokens, two pictures); a vessel's fluid shows
     nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front; a vein's
     travelling front keeps the light rule whatever it is asked (its strength and width clamped in the shader);
-  * the world's terrain shader with the living-hall uniforms is WP-25's (world.js): skipped here by name.
+  * the world's terrain shader with the living-hall uniforms (world.js, CLIENT 3.9: WP-25): a lit face of chunk geometry
+    on the chunk material compiles with them; inside the hive's box a deck's failing power darkens its block light - each
+    deck by its own power (the bounds in uHiveY choose it) - the beat brightens the flesh layers' veins and leaves stone
+    alone, the lamps breathe with the Lung (+/-5 %), nothing changes above the surface's band or with the effect off,
+    and one frame's step of the effect (0.02) changes a pixel by at most a few levels.
 
-    python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
+    python tests/test_hollow_shaders.py [--kinds <key>[,<key>]]     (these kinds alone: near, far, compiled, covering pixels)
+    (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
 """
 import json
 import os
@@ -39,10 +44,11 @@ PAGE_JS = r"""
 import * as THREE from 'three';
 import * as B from '/js/hollow/biomech.js';
 import * as M from '/js/hollow/bmat.js';
-import { DeviceVisuals, DEVICE_KINDS } from '/js/hollow/devices.js';
+import { DeviceVisuals, DEVICE_KINDS, V1_KINDS, kindMeta } from '/js/hollow/devices.js';
 import { glyphLine } from '/js/hollow/panel_math.js';
+import { makeChunkMaterials } from '/js/world.js';
 
-export async function run(reg) {
+export async function run(reg, only) {
   const out = { errs: [], gl: [] };
   const canvas = document.getElementById('g');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
@@ -52,7 +58,7 @@ export async function run(reg) {
   const gl = renderer.getContext();
   const glErr = (phase) => { const e = gl.getError(); if (e) out.gl.push([phase, e]); };
 
-  // ---------------------------------------------------------------- 1. the 14 kinds of today through DeviceVisuals
+  // ---------------------------------------------------------------- 1. every kind of the tree through DeviceVisuals
   const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const world = { chunks, listeners: [],
@@ -69,12 +75,16 @@ export async function run(reg) {
   const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
   const ST = { berth: { fog: 0.7, on: 1 }, frame: { gem: 0.6, gk: 'gem_emerald', flow: 0.8, on: 1 }, cocoon: { grow: 0.7, cr: 7 }, cradle: { on: 1 }, organ: { hum: 0.75, n: 3 },
     dynamo: { spin: 0.6, n: 3 }, maw: { busy: 1 }, echo: { on: 1 }, memory: { on: 1, img: ['town', 'face'] }, vine: { pods: 0.8 }, skinvat: { grow: 0.6 }, loom: { on: 1 } };
-  const placed = [];
-  DEVICE_KINDS.forEach((k, i) => {
-    const x = 2 + i * 4, z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
+  const placed = [], made = new Map();                       // (made: program -> the kind that first drew with it)
+  // (the 14 of v1 4 m apart as ever; every other kind on the tree - a machine may be 20 m long - 40 m from the next, in its
+  // own demo state; with --kinds those named and nothing else)
+  let nx = 2;
+  DEVICE_KINDS.filter((k) => !only || only.includes(k)).forEach((k) => {
+    const M = kindMeta(k), old = V1_KINDS.includes(k), x = nx + (old ? 0 : 20), z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) world.put(x + dx, 39, z + dz, idOf('hollow_deck'));
-    world.put(x, y, z, idOf('hdev_' + k), 1, { type: 'hdev', kind: k, dev: 'h1:' + k + ':1', v: 1, f: 1, occ: ['n_' + k], pw: 0.9, st: ST[k] || {}, cfg: { glow: '#5dff8a', fog: 0.5 } });
+    world.put(x, y, z, idOf('hdev_' + k), 1, { type: 'hdev', kind: k, dev: 'h1:' + k + ':1', v: 1, f: 1, occ: old ? ['n_' + k] : M.seats.map((_, s) => 'n_' + k + s), pw: 0.9, st: ST[k] || (old ? {} : (M.demo || {}).st || {}), g: old ? undefined : (M.demo || {}).g, cfg: { glow: '#5dff8a', fog: 0.5 } });
     placed.push([k, x, y, z]);
+    nx += old ? 4 : 40;
   });
   let D = null;
   try {
@@ -84,9 +94,14 @@ export async function run(reg) {
     const kinds = {}, kpix = {}, pa = new Uint8Array(320 * 240 * 4), pb = new Uint8Array(320 * 240 * 4);
     for (const [k, x, y, z] of placed) {
       kinds[k] = 0;
+      // (a big machine's middle is not its anchor: the camera on what it is, back as far as its pick boxes reach)
+      const d0 = D.devAt(x, y, z), old = V1_KINDS.includes(k), M = kindMeta(k);
+      const mx = old || !d0 ? x + 0.5 : d0.mid.x, my = old || !d0 ? y : d0.mid.y - 1, mz = old || !d0 ? z : d0.mid.z;
+      const back = old ? 0 : Math.max(0, ...(M.pick || []).map((b) => Math.max(...b.map(Math.abs)))) * 0.8;
       for (const [dist, el] of [[4, 1.6], [40, 6]]) {
-        camera.position.set(x + 0.5 + dist * 0.5, y + el, z + dist); camera.lookAt(x + 0.5, y + 1, z + 0.5); camera.updateMatrixWorld();
+        camera.position.set(mx + dist * 0.5, my + el, mz + dist + back); camera.lookAt(mx, my + 1, mz + (old ? 0.5 : 0)); camera.updateMatrixWorld();
         for (let f = 0; f < 4; f++) { D.update(1 / 30, camera); renderer.render(scene, camera); }
+        for (const p of renderer.info.programs) if (!made.has(p)) made.set(p, k);
         if (dist !== 4) continue;
         const d = D.devAt(x, y, z);
         kinds[k] = d && d.vis ? d.vis.grp.children.length : 0;
@@ -105,10 +120,15 @@ export async function run(reg) {
       }
     }
     out.kinds = kinds;
+    out.stubs = DEVICE_KINDS.filter((k) => kindMeta(k).stub);
     out.kindPix = kpix;
     out.kindErrs = [...D._errs.keys()];
+    // (what a factory kind draws with that no v1 kind does: [its key, the program's own words])
+    out.added = [...made].filter(([, k]) => !V1_KINDS.includes(k)).map(([p, k]) => [k, String(p.cacheKey).split(',').filter((w) => /[A-Za-z]/.test(w) && !/^(false|true|srgb|highp|onBefore.*)$/.test(w)).join(' ') + ' #' + String(p.cacheKey).split(',').slice(-4, -2).join(' ')]);
   } catch (e) { out.kindsFatal = String(e.stack || e).slice(0, 900); }
   glErr('kinds');
+
+  if (only) { out.only = only; out.programs = renderer.info.programs.length; out.finalGl = gl.getError(); return out; }
 
   // ---------------------------------------------------------------- 2. the warm-up scene: every program form, compiled
   const m = D ? D.S.m : M.makeMaterials(M.makeUniforms(), M.deviceTextures());
@@ -297,6 +317,81 @@ export async function run(reg) {
   glErr('behaviour');
   out.programs = renderer.info.programs.length;
   out.programNames = renderer.info.programs.map((p) => (p.name || '') + ':' + p.usedTimes);
+
+  // ---------------------------------------------------------------- 5. the world's terrain shader: the living hall
+  try {
+    // an atlas of 40 layers: 2 stone grey, 31 flesh (dark red with bright vein texels), 33 a lamp
+    const L = 40, S2 = 16, px = new Uint8Array(S2 * S2 * 4 * L);
+    for (let l = 0; l < L; l++) for (let i = 0; i < S2 * S2; i++) {
+      const o = (l * S2 * S2 + i) * 4, vein = (i % 16) === 7 || Math.floor(i / 16) === 9;
+      const c = l === 31 ? (vein ? [230, 120, 120] : [90, 30, 40]) : l === 33 ? [120, 255, 160] : [128, 128, 128];
+      px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+    }
+    const atlas = new THREE.DataArrayTexture(px, S2, S2, L); atlas.needsUpdate = true;
+    const mats = makeChunkMaterials(atlas), sh = mats.shared;
+    sh.uDaylight.value = 0; sh.uMinLight.value = 0.0; sh.uFogNear.value = 900; sh.uFogFar.value = 1000; sh.uHaze.value = 0;
+    // a face of chunk geometry toward the camera (the mesher's attributes: aNor, aUv in texels, aLayer, aTint, aLight)
+    const face = (layer, x0) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([x0, -1, 0, x0 + 2, -1, 0, x0 + 2, 1, 0, x0, 1, 0], 3));
+      g.setAttribute('aNor', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], 4));
+      g.setAttribute('aUv', new THREE.Float32BufferAttribute([0, 16, 16, 16, 16, 0, 0, 0], 2));
+      g.setAttribute('aLayer', new THREE.Float32BufferAttribute([layer, layer, layer, layer], 1));
+      g.setAttribute('aTint', new THREE.Float32BufferAttribute([128, 128, 128, 0, 128, 128, 128, 0, 128, 128, 128, 0, 128, 128, 128, 0], 4));
+      g.setAttribute('aLight', new THREE.Float32BufferAttribute([0, 210, 3, 0, 0, 210, 3, 0, 0, 210, 3, 0, 0, 210, 3, 0], 4));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new THREE.Mesh(g, mats.opaque); m.frustumCulled = false;
+      return m;
+    };
+    const wsc = new THREE.Scene();
+    wsc.add(face(31, -2.2), face(2, 0.2));
+    const wcam = new THREE.PerspectiveCamera(50, 1, 0.1, 50); wcam.position.set(0, 0, 4); wcam.lookAt(0, 0, 0); wcam.updateMatrixWorld();
+    const wpix = new Uint8Array(96 * 96 * 4);
+    const shotW = () => {
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, 96, 96); renderer.setScissor(0, 0, 96, 96);
+      renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(wsc, wcam);
+      gl.readPixels(0, 0, 96, 96, gl.RGBA, gl.UNSIGNED_BYTE, wpix); renderer.setScissorTest(false);
+      // the left half (flesh) and the right half (stone): their sums
+      let a = 0, b = 0;
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const o = (y * 96 + x) * 4, v = wpix[o] + wpix[o + 1] + wpix[o + 2]; if (x < 48) a += v; else b += v; }
+      return { flesh: a, stone: b, copy: Uint8Array.from(wpix) };
+    };
+    const set = (on, breath, beat, pw) => {
+      sh.uHiveBox.value.set(-10, -10, 10, 10); sh.uHiveY.value.set(-10, 10, 5, -5);
+      sh.uHiveLive.value.set(breath, beat, pw, on); sh.uHivePw.value.set(pw, pw, pw);
+      sh.uLive.value.set([31, 32, 33, 34, 35, 36, 37, -1]);
+    };
+    const maxDiff = (x, y) => { let m = 0; for (let i = 0; i < x.length; i++) if ((i & 3) !== 3) m = Math.max(m, Math.abs(x[i] - y[i])); return m; };
+    set(1, 0, 0, 1); const full = shotW();
+    set(1, 0, 0, 0.05); const dark = shotW();
+    set(0, 0, 0, 1); const offFull = shotW();
+    set(0, 0, 0, 0.05); const offDark = shotW();
+    set(1, 0, 1, 1); const beat = shotW();
+    set(0.5, 0, 0, 0.3); const half = shotW();
+    set(0.52, 0, 0, 0.3); const step = shotW();
+    out.world = { full: [full.flesh, full.stone], dark: [dark.flesh, dark.stone], offSame: maxDiff(offFull.copy, offDark.copy), beat: [beat.flesh, beat.stone],
+      step: maxDiff(half.copy, step.copy), frag: mats.opaque.fragmentShader.includes('uniform vec4 uHiveLive') };
+    // each deck its own power: the faces (y -1..1) stand between the bounds of decks 1/2 (y 5) and 2/3 (y -5), on deck 2 -
+    // deck 2's failing power darkens them, the others' does not
+    set(1, 0, 0, 1); sh.uHivePw.value.set(1, 0.05, 1); const deck2Dark = shotW();
+    set(1, 0, 0, 1); sh.uHivePw.value.set(0.05, 1, 0.05); const othersDark = shotW();
+    // the surface band: above it (the faces over uHiveY.y) the living hall changes nothing, whatever its power
+    set(1, 0, 0, 0.05); sh.uHiveY.value.set(-10, -2, -3, -6); const aboveBand = shotW();
+    set(0, 0, 0, 0.05); sh.uHiveY.value.set(-10, -2, -3, -6); const aboveOff = shotW();
+    // the lamps breathe with the Lung: +/-5 % of their light (the lamp layer, 33, alone in the view)
+    const lsc = new THREE.Scene(); lsc.add(face(33, -1));
+    const shotL = () => {
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, 96, 96); renderer.setScissor(0, 0, 96, 96);
+      renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(lsc, wcam);
+      gl.readPixels(0, 0, 96, 96, gl.RGBA, gl.UNSIGNED_BYTE, wpix); renderer.setScissorTest(false);
+      let a = 0; for (let i = 0; i < wpix.length; i += 4) a += wpix[i] + wpix[i + 1] + wpix[i + 2];
+      return a;
+    };
+    set(1, 0, 0, 1); const lamp0 = shotL(); set(1, 1, 0, 1); const lamp1 = shotL(); set(0, 1, 0, 1); const lampOff = shotL(); set(0, 0, 0, 1); const lampOff0 = shotL();
+    out.world2 = { deck2Dark: [deck2Dark.flesh, deck2Dark.stone], othersDark: [othersDark.flesh, othersDark.stone], aboveSame: maxDiff(aboveBand.copy, aboveOff.copy),
+      lamp: [lamp0, lamp1, lampOff, lampOff0] };
+  } catch (e) { out.worldFatal = String(e.stack || e).slice(0, 900); }
+  glErr('world');
   out.finalGl = gl.getError();
   return out;
 }
@@ -307,7 +402,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-const [ROOT, PORT, REGFILE] = process.argv.slice(2);
+const [ROOT, PORT, REGFILE, ONLY] = process.argv.slice(2);
 let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { console.log(JSON.stringify({ skip: 'Playwright is not installed for Node' })); process.exit(0); }
 const PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script></head>'
@@ -333,7 +428,7 @@ try {
   page.on('pageerror', (e) => out.console.push('pageerror: ' + String(e.message).slice(0, 400)));
   await page.goto('http://127.0.0.1:' + PORT + '/');
   const reg = JSON.parse(fs.readFileSync(REGFILE, 'utf8'));
-  out.res = await page.evaluate(async (r) => { const mod = await import('/__shaders.mjs'); return mod.run(r); }, reg);
+  out.res = await page.evaluate(async ([r, only]) => { const mod = await import('/__shaders.mjs'); return mod.run(r, only); }, [reg, ONLY ? ONLY.split(',') : null]);
 } catch (e) { out.fatal = String(e.stack || e).slice(0, 1500); }
 if (browser) await browser.close();
 srv.close();
@@ -363,6 +458,8 @@ def free_port():
 
 def main():
     t0 = time.time()
+    from hollowstand import kinds_asked
+    keys = kinds_asked()
     node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
     if not node:
         print("skipped: Node.js is not installed")
@@ -377,7 +474,8 @@ def main():
             f.write('{"type": "module"}')
         with open(os.path.join(tmp, "reg.json"), "w") as f:
             json.dump(registry(), f)
-        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), ROOT, str(free_port()), os.path.join(tmp, "reg.json")],
+        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), ROOT, str(free_port()), os.path.join(tmp, "reg.json")]
+                           + ([",".join(keys)] if keys else []),
                            capture_output=True, text=True, timeout=600, cwd=ROOT)
         try:
             out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -400,20 +498,28 @@ def main():
     shader_console = [l for l in out["console"] if ("shader" in l.lower() or "program" in l.lower() or "glsl" in l.lower())
                       and "KHR_parallel_shader_compile" not in l]                  # (SwiftShader compiles in turn: a note, no fault)
     check(not shader_console, "nothing about a shader or a program in the console (%s)" % shader_console[:3])
-    check(res["programs"] <= 32, "every device material and variant makes at most 32 programs (%d, over the 14 kinds, the warm-up scene and every part)"
-          % res["programs"])
+    check(res["programs"] <= 32, "every device material and variant makes at most 32 programs (%d, over %s)"
+          % (res["programs"], ", ".join(keys) if keys else "every kind of the tree, the warm-up scene and every part"))
+    if res.get("added"):
+        print("     programs first drawn by a factory kind: %s" % ", ".join("%s (%s)" % tuple(x) for x in res["added"]))
     print("     programs: %s" % ", ".join(res.get("programNames") or []))
 
-    # 2. the 14 kinds of today on materials v2
+    # 2. every kind on materials v2 (the 14 of v1 and the factory's 33; a client stub draws its placeholder)
     kinds = res.get("kinds") or {}
-    check(not res.get("kindsFatal") and len(kinds) >= 14 and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
-          "the 14 kinds of today build and draw through materials v2, near and far (%s)" % (res.get("kindsFatal") or res.get("kindErrs") or kinds))
+    least = len(keys) if keys else 14
+    check(not res.get("kindsFatal") and len(kinds) >= least and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
+          "%s build and draw through materials v2, near and far (%s)" % (", ".join(keys) if keys else "the %d kinds of the tree" % len(kinds), res.get("kindsFatal") or res.get("kindErrs") or kinds))
     kp = res.get("kindPix") or {}
     dark = {k: v for k, v in kp.items() if v["px"] < 200 or v["draws"] <= 0 or v["tris"] <= 0}
-    check(len(kp) >= 14 and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
+    check(len(kp) >= least and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
           % (dark or "least %d px" % min(v["px"] for v in kp.values())))
     print("     per kind near (pixels covered of 320 x 240, draws, triangles): %s"
           % ", ".join("%s %d/%d/%d" % (k, v["px"], v["draws"], v["tris"]) for k, v in sorted(kp.items())))
+    if [k for k in kinds if k in (res.get("stubs") or [])]:
+        print("     (still a client stub, its placeholder drawn: %s)" % ", ".join(k for k in kinds if k in res["stubs"]))
+    if keys:
+        print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs (--kinds: these kinds alone)" % (time.time() - t0))
+        return 1 if FAILS else 0
     check(not res.get("warmFatal") and res.get("warm", 0) >= 28, "the warm-up scene of every program form compiles with compileAsync (%s objects%s)"
           % (res.get("warm"), "; " + res["warmFatal"] if res.get("warmFatal") else ""))
 
@@ -447,7 +553,27 @@ def main():
         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
               "wide, and it shows (pixel sums %s)" % fr)
-    print("     (skipped by name: the world's terrain shader with the living-hall uniforms - WP-25's world.js)")
+    # 5. the world's terrain shader with the living-hall uniforms (world.js; WP-25)
+    wr = res.get("world")
+    if res.get("worldFatal") or not wr:
+        check(False, "the world's terrain shader with the living-hall uniforms ran (%s)" % (res.get("worldFatal") or "no result"))
+    else:
+        check(wr["frag"] and not res["errs"], "the world's terrain shader compiles with the living-hall uniforms (no shader error)")
+        check(wr["dark"][0] < wr["full"][0] * 0.7 and wr["dark"][1] < wr["full"][1] * 0.7 and wr["dark"][1] > 0,
+              "inside the hive's box a deck's failing power darkens its block light (sums full %s, power 0.05 %s)" % (wr["full"], wr["dark"]))
+        check(wr["offSame"] == 0, "the living hall off: the power changes nothing (max channel change %s)" % wr["offSame"])
+        check(wr["beat"][0] > wr["full"][0] and abs(wr["beat"][1] - wr["full"][1]) <= wr["full"][1] * 0.002,
+              "the beat brightens the flesh layer's veins and leaves stone alone (flesh %s -> %s, stone %s -> %s)" % (wr["full"][0], wr["beat"][0], wr["full"][1], wr["beat"][1]))
+        check(wr["step"] <= 6, "one frame's step of the living hall (0.02) changes a pixel by at most a few levels (%s of 255)" % wr["step"])
+        w2 = res.get("world2") or {}
+        near = lambda a, b: abs(a - b) <= max(1, b) * 0.02
+        d2, od = w2.get("deck2Dark", [0, 0]), w2.get("othersDark", [0, 0])
+        check(near(d2[0], wr["dark"][0]) and near(d2[1], wr["dark"][1]) and near(od[0], wr["full"][0]) and near(od[1], wr["full"][1]),
+              "each deck its own power: deck 2's failing power darkens a face on deck 2, the other decks' does not (deck 2 at 0.05: %s; decks 1 and 3 at 0.05: %s)" % (d2, od))
+        check(w2.get("aboveSame") == 0, "above the surface's band the living hall changes nothing (max channel change %s)" % w2.get("aboveSame"))
+        lp = w2.get("lamp") or [0, 0, 0, 0]
+        check(lp[0] > 0 and 1.04 <= lp[1] / lp[0] <= 1.2 and lp[2] == lp[3],
+              "the lamps breathe with the Lung (+/-5 %%: exhaled %s, inhaled %s), and not with the living hall off (%s, %s)" % (lp[0], lp[1], lp[2], lp[3]))
     print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 

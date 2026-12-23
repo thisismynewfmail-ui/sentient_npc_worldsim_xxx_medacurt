@@ -831,11 +831,12 @@ def t_world(seed):
               % (made, gem_count() - g_before))
         check(cn.body.bone < bone0 - 0.1 and abs(cn.d["med"]["bone"] - cn.body.bone) < 0.002,
               "the cocoon takes her bone down (%.3f -> %.3f)" % (bone0, cn.body.bone))
-        # the panel, through the framework: the halt
+        # the panel, through the framework (panel v2: the v1 frame through the legacy adapter, CONTROLS 2.16) - the halt
         spec = H.devices.panel_spec(hive, fdev, p.id)
-        acts = [x["a"] for x in spec["actions"]]
-        vit = (spec["occ"][0] or {}).get("vit") or {}
-        check(acts == ["free", "halt"] and {"plasma_ml", "deficit", "flow"} <= set(vit), "the panel: %s, vitals %s" % (acts, sorted(vit)))
+        acts = sorted(w["a"] for t in spec.get("tabs") or () for w in t.get("kids") or () if w.get("a"))
+        vit = sorted(r.get("k") for r in (spec.get("vals") or {}).get("legacy.vit") or () if isinstance(r, dict))
+        check(spec.get("pv") == 2 and acts == ["free", "halt"] and {"plasma_ml", "deficit", "flow"} <= set(vit),
+              "the panel (v2): %s, vitals %s" % (acts, vit))
         p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 1.5]
         fdev["st"]["on"] = True
         fp = fdev.get("proc") or {}
@@ -843,8 +844,9 @@ def t_world(seed):
         fn.d["med"]["plasma"] = 0.0
         for _ in range(60):
             s._tick(0.05)
-        H.devices.on_message(conn, {"t": "hdev_open", "pos": list(a)})      # (an act is taken only from a panel that offered it)
-        H.devices.on_message(conn, {"t": "hdev_act", "pos": list(a), "a": "halt", "slot": 0})
+        # (an act is taken only from a panel that offered it: the halt sits on its Tamper tab, a device-level verb)
+        H.devices.on_message(conn, {"t": "hdev_open", "pos": list(a), "tab": "tamper"})
+        H.devices.on_message(conn, {"t": "hdev_act", "pos": list(a), "a": "halt", "slot": None})
         ml0 = fdev["proc"]["ml"]
         for _ in range(100):
             s._tick(0.05)
