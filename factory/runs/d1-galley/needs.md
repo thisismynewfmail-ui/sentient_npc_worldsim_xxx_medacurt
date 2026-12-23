@@ -7,6 +7,9 @@ FOR EVERYONE
 - Import `sentient.hollow.devices` before any `dev_*` module (else a circular import). `mind.readers` must name "Class.method". `withAttr` does not replace an attribute that is there.
 - Numbers read from a frozen object inside `pose()` are boxed: copy them to module constants.
 
+0. MOST IMPORTANT, sentient/hollow/economy.py (or whoever owns the sap's consequences): LOW SAP MAKES NO DOOR SLACK. route.py `slack()` and manager.py's warden read `hive["doors"][id]["slack"]`, but only
+   growth.py writes it (a dying hive). Reproduce from a tree's root: `python3 -B F/runs/d1-galley/from_main/repro_slack.py`: 600 s at sap 0.0, ten sap doors, `hive["doors"]` stays empty. So the Galley's
+   valve empties the line and spreads the rumour, but the doors it promises cannot be forced yet. Proposed: in the economy's beat, sap < 0.25 sets `slack` on every sap door, sap >= 0.25 takes it off (not where `fell`).
 1. kits / panel.py, `_v_slotmap` + `_values`: with `vals` replaced by a ready dict, a pass of the Galley's held tab still costs about 0.22 ms (eight contexts, `tollx`, `q`). Limit 0.3. The kind's own part is
    now about 0.14 ms (it was 1.2). Reproduce: `python3 -B tests/test_hollow_panel.py --kind galley`. Proposed: reckon the eight tolls and names once a second, or let the limit grow with the places.
 2. wp31s / tests/test_hollow_registry.py, "cantor._rested's limits == rested(med, CROWNED)": CROWNED now holds the Galley with an entry gate of its own (strain < 0.25, energy > 0.7, integration 2.3); the

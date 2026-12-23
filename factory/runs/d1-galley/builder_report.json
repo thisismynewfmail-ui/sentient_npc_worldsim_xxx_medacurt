@@ -19,7 +19,7 @@
   "a1be5f3d52f04f0b26cb32258e66034d1ccf3e87 Galley: what the rowers say",
   "5c4e7c84eaf2e271d1a4f6e61d862db7a957166e Galley: the row, the stroke and the panel (WP-D1.5)"
  ],
- "summary": "The Galley is built in its seven files, live on fp/d1-galley and merged with factory-next edca05be. Its own runner, client, people, mind and gallery gates pass. Seven suites still have reds: one is partly the Galley's own (panel CPU 0.36 ms against 0.3), the rest are base reds, timings, or expectations that assume no factory kind is live.",
+ "summary": "The Galley is built in its seven files, live on fp/d1-galley and merged with factory-next edca05be. Its own runner, client, people, mind and gallery gates pass, but the panel suite and six shared suites still have reds. Its main payoff is not complete in the game: the relief valve empties the sap and starts the rumour, but no code makes the sap doors slack, so they cannot be forced yet.",
  "acceptance": [
   {
    "name": "test_hollow_kind --kind galley",
@@ -39,7 +39,7 @@
   },
   {
    "name": "test_hollow_registry",
-   "result": "FAIL 2: v1 equality of the crowned gate; kindspec imports life.mind for a live row's events. Base passes: both show once a factory kind is live"
+   "result": "FAIL 2, bare base passes: v1 equality of the crowned gate, and kindspec imports life.mind for a live row with events; both appear once a factory kind is live"
   },
   {
    "name": "test_hollow_controls_fuzz --kind galley",
@@ -47,27 +47,27 @@
   },
   {
    "name": "test_hollow_cantor2 --kind galley (timed)",
-   "result": "FAIL 4: same life.mind import; three timings, 3.6/3.3 ms against 3.0 (base slower the same hour)"
+   "result": "FAIL 4: purity (same life.mind import, not on the base) and three timings, 3.6/3.3 ms against 3.0 (red and slower on the base)"
   },
   {
    "name": "test_hollow_safety",
-   "result": "FAIL 5: three on the base; two only with the Galley live (st.clue written when a panel opens; refusals count)"
+   "result": "FAIL 5: three also on the base; two only with the Galley live (st.clue written when a panel opens; refusals count)"
   },
   {
    "name": "test_hive_gen2",
-   "result": "FAIL 8 groups, the same groups on the base; run before the last merges"
+   "result": "FAIL 1: build_hive2 too slow, 5 plans (3 on the base)"
   },
   {
    "name": "test_hollow_economy",
-   "result": "FAIL 1: its own run time 3.04 s against 3; run before the last merges"
+   "result": "FAIL 1: its own run time 3.62 s against 3; the base passes"
   },
   {
    "name": "real session",
-   "result": "PASS in a scratch script on fp/wp30's tree (runner has no --world): 3 hives grew it, women rowed, crack and openv took sap 0.734 to 0.20 with the true door rumour, no errors; on v1's beat the sap line does not move"
+   "result": "Partly: scratch script on fp/wp30's tree (runner has no --world): 3 hives grew it, women rowed, crack and openv took sap 0.734 to 0.20 with the door rumour, no errors. The doors themselves do not go slack: nothing in the game does that for low sap. On v1's beat the sap line does not move either"
   },
   {
    "name": "devices gallery, people gallery",
-   "result": "PASS, every sheet read, review.md ticked (one box has no picture: no hold-to-confirm verb)"
+   "result": "PASS on the final tree; all device sheets read, and of the people sheets the Galley's holds, the stand-ins and the Wright's chores (other castes' sheets not read). One review box has no picture (no hold-to-confirm verb)"
   },
   {
    "name": "check_fit.py",
@@ -79,6 +79,6 @@
   }
  ],
  "deviations": "Seats as the hall builds them (x +-2, facing the drum), not +-1.3; oar swing 0.185 rad, not 0.55; crank wheel at the stern driven by rack and rod; crown leads to the spine overhead; budget 12/4/30000 instead of the plan row's 9/4/20000; Load on her weighs the stroke by what she has left (0.5 fresh to 1.0 at shift end); look 'Breath of the hull' instead of 'wet'; a resting oar gives a little strength back; slot map without the crown's grip; one lever at the stern for all chores, no valve chore; the crown's burn is the event 'white', not 'pulse'.",
- "blocked": "Nothing blocks the package. Open for others (runs/d1-galley/needs.md): the panel's cost for eight places, the registry's and cantor2's checks once a kind is live, the safety suite's wave 0 tables, controls_fuzz S4. The relief valve only moves the sap once WP-30's beat lands.",
- "notes": "needs.md begins with lessons for everyone. live=True was set before factory-next brought the new panel CPU check, which the Galley misses by about 0.06 ms on a quiet run. The final merge's client files were re-shot and read; the people sheets are from two merges earlier, with the same pose file. fp/wp28 carries a merge of a trunk commit named The Breeder that conflicts with the content boundaries; not touched."
+ "blocked": "Needs other owners (runs/d1-galley/needs.md): low sap must set slack on the sap doors (item 0; reproduced); WP-30's beat for the sap line to move; the panel's cost with eight places; registry, cantor2 and safety expectations once a kind is live; controls_fuzz S4.",
+ "notes": "live=True was set before factory-next brought the new panel CPU check, which the Galley misses by about 0.06 ms on a quiet run (more under load); decide whether that should hold it back. The page docs/hollow-kinds/galley.md describes the forced doors as designed, not as they work today. fp/wp28 carries a merge of a trunk commit named The Breeder that conflicts with the content boundaries; not touched. needs.md begins with lessons for everyone."
 }
