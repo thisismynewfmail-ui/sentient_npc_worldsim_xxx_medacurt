@@ -1,69 +1,7 @@
-# d3-lavage: the last steps of the agent that had not finished (stage: repair 2; run wf_81bfd45a-ba9; written 2026-12-23T13:03Z)
+# d3-lavage: the last steps of the agent that had not finished (stage: repair 2; run wf_81bfd45a-ba9; written 2026-12-23T13:16Z)
 
 ## agent ad6375b913634d50b
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2
-python3 -B - <<'E'
-def sub(p,*ab):
-    s=open(p).read()
-    for a,b in ab:
-        assert s.count(a)==1,(p,a); s=s.replace(a,b)
-    open(p,"w").write(s)
-sub("web/js/hollow/kind_lavage.js",
-("// how high her soles are, x off the middle and `back` behind the entry: the scales' height while a foot is over them, the deck's beyond its edge\nfunction height(x, back, step) {",
- "// how high her soles are, x off the middle and `back` behind the entry: the scales' height, and off their edge a stride down to the deck's\nfunction height(x, back) {"),
-("k 
-- GOT   usage: owncheck.py [-h] --repo REPO --base BASE --head HEAD --allow ALLOW /  / options: /   -h, --help     show this help message and exit /   --repo REPO / [1]+  Done                    ( PYTHONDONTWRITEBYTECODE=1 timeout 1500 python3 -B -W ignore $O/fit.py 1.5,1.67,1.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2
-sed -i 's/carapace(\[\[-0.49, 0.035, z\], \[-0.2, 0.042, z + 0.02\], \[0.2, 0.042, z + 0.02\], \[0.49, 0.035, z\]\]/carapace([[-0.455, 0.035, z], [-0.2, 0.042, z + 0.02], [0.2, 0.042, z + 0.02], [0.455, 0.035, z]]/; s/boneKnot(\[-0.5, 0.03, z\], 0.05/boneKnot([-0.465, 0.03, z], 0.05/; s/boneKnot(\[0.5, 0.03, z\], 0.05/boneKnot([0.465, 0.03, z], 0.05/' web/js/hollow/kind_lavage.js; grep -n "0.455\|0.465" web/js/hollow/kind_lavage.js | cut -c1-200
-(PYTHONDONTWRITEBYTECODE=1 timeout 1500 python3 -B -W ignore $O/fit.py 1.5,1.67,1.92 "sh_on[01]" > $
-- GOT   289:      chitin.push(carapace([[-0.455, 0.035, z], [-0.2, 0.042, z + 0.02], [0.2, 0.042, z + 0.02], [0.455, 0.035, z]], r, { q: far ? 0.3 : 0.6, n: 7, radial: 8, flare: 0.2 })); / 290:      bone.push(boneKnot([-0.465, 0.03, z], 0.05, { q: 0.4, seed: 81 }), bone
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2
-cat > $O/map2.py <<'E'
-import os,sys
-sys.path[:0]=[os.getcwd(),os.getcwd()+"/tests"]
-from sentient.hollow import hive_gen2 as G
-xs,y=range(-3,12),-14
-h=G.build(77,"harvest","large")
-for z in range(35,54): print(z," ".join("%4s"%(h.bid(x,y,z)) for x in xs),"|"," ".join("s" if h.standable(x,y,z) else "." for x in xs),"|"," ".join("R" if (x,y,z) in h.reserved else "." for x in xs),"| up"," ".join("%d"%sum(1 for q in range(1,4) if h.bid(x,y+q,z)) for x in xs),"| under"," ".join("%d"%(1 if h.bid(x,y-1,z) else 0) for x in xs))
-p=G.build_hive2(77,"har
-- GOT   35  453  453    0    0    0    0    0    0    0    0    0    0    0  453  453 | . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . | up 3 3 1 1 1 1 1 1 1 1 1 1 1 3 3 | under 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 / 36    0    0    0    0    0    0    0    0   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage
-python3 -B - <<'E'
-def sub(p,*ab):
-    s=open(p).read()
-    for a,b in ab:
-        assert s.count(a)==1,(p,a); s=s.replace(a,b)
-    open(p,"w").write(s)
-sub("tests/kinds/lavage.py",
-("for (const p of [-3, 40]) {","for (const p of [-3, -0.9, -0.6, -0.3, 40]) {"),
-('"%s: nor within arm\'s reach of the places she waits and steps aside at (%s)"','"%s: nor within arm\'s reach of the places she waits and steps aside at, nor of her way onto the floor (%s)"'),
-("for p in (-3.0, -1.2, -0.9, -0.5, 0.0, 0.4, 5.0, 8.3, 8.9, 9.8, 18.2, 19.0, 19.9, 30.0):",
- "for p in (-3.0, -1.2, -0.9, -0.7, -0.5, -0.2, 0.0, 0.4, 5.0, 8.3, 8.
-- GOT   [{'cell': [36, -14, 33], 'dev': 'lung:1', 'stand': [35, -14, 33]}, {'cell': [30, -14, 37], 'dev': 'lung:1', 'stand': [30, -14, 36]}] / {'id': 'lavage:2', 'kind': 'lavage', 'deck': 1, 'a': [4, -14, 37], 'f': 2, 'slots': 4, 'stand': [2, -14, 37], 'room': 'shelf_s'
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs; tail -30 125836_19475_test_hollow_kind.log | cut -c1-600; grep -n "^FAIL\|let off\|open deck\|stepping on\|nor within\|Traceback" 125836_19475_test_hollow_kind.log | cut -c1-500
-- GOT   ok   U-M  each of its 6 modes is reached by her own scores: walk (fights + panics + bears it + drifts), stop (fights + panics + bears it + drifts), count (counts + looks about + is worn out + faints), whisper (pleads + calls out + despairs + whispers), endure 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage
-python3 -B - <<'E'
-p="tests/kinds/lavage.py"; s=open(p).read()
-s=s.replace("""bed.put("rested", out=True)
-        t0 = bed.now
-        if worked:""","""bed.put("rested", out=True)
-        t0, slot = bed.now, o.slot
-        if worked:""").replace('p["w"][o.slot] is None','p["w"][slot] is None')
-open(p,"w").write(s)
-E
-H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H d3-lavage light 900 tests/test_hollow_kind.py --kind lavage --only OWN | tail -1; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/*kind.log | head -1); grep "^FAIL\|let off\|open deck\|stepping on\|nor wi
-- GOT   d3-lavage test_hollow_kind rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/125848_19633_test_hollow_kind.log / ok   OWN  halted it stands, and she is let off no later than before / ok   OWN  let off out of the world: her re
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage
-python3 -B - <<'E'
-import sys,inspect;sys.path[:0]=[".","tests"]
-from sentient.hollow import hive_gen2 as G
-h=G.build(77,"harvest","large")
-print(inspect.getsource(h.standable))
-for z in range(32,40): print(z,[[h.bid(x,y,z) for y in range(-15,-8)] for x in (2,3,4,5,6)])
-print({k:v for k,v in h.rooms.items() if k.startswith("shelf")} )
-E
 - GOT   def standable(self, x, y, z): /         f = self.bid(x, y - 1, z) /         if f is None or not f or not B.SOLID[f] or B.SHAPE[f] != "cube": /             return False /         for yy in (y, y + 1, y + 2): /             v = self.bid(x, yy, z) /             if v is None o
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage
 python3 -B - <<'E'
@@ -165,3 +103,33 @@ r("  v.haze.quaternion.identity();\n","""  v.haze.quaternion.identity();
   for (let a = 0; a < v.lane.vap; a++) {
  
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/r7/lavage.png
+- GOT   d3-lavage run rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/130337_23661_run.log / ok   near: 12 draws (13), 29864 triangles (30000); in demo.st2, its busiest state, 13 and 29932 / ok   the light rule: the biggest step of 
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage; python3 -B - <<'E'
+p="web/js/hollow/kind_lavage.js"; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r("o: [0, 4.2, 8.4, 16.4], vap: 1","o: [0, 4.4, 11.4, 15], vap: 1")
+r("st2: { d: 9.6, v: 0, o: [0, 6.2, 8.2, -99]","st2: { d: 12.6, v: 0, o: [0, 6.2, 9.6, -99]")
+open(p,"w").write(s)
+E
+sed -n 455,470p web/js/hollow/kind_lavage.js
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; H=$F/plan/bin/hrun; O=$F/out/d3-lavage
+for i in 1 2 3 4; do $H d3-lavage light 900 $F/runs/devkit/demo/client/run.py --kind lavage --tree $PWD >/dev/null; grep "kind_lavage.js makes" $(
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/r7/lavage.png
+- GOT   } /   v.haze.instanceMatrix.needsUpdate = true; v.haze.instanceColor.needsUpdate = true; / } / // the loops: round each walker's right wrist from her first scale to her last; a free one hangs at the rail's start / function loops(D, dev, v, f, slack) { /   const L = v.la
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-lavage; T=$'\n\nCo-Authored-By: Claude Opus 5.6 <<address>>\nClaude-Session: https://claude.ai/code/session_01LFebKKwT4ttPuLwQENziDB'
+git add web/js/hollow/kind_lavage.js docs/hollow-kinds/lavage.md && git commit -qm "Lavage Colonnade: each arch thickens its vapour for the woman under it; no number made a frame
+
+Where they step aside is worked out once a machine, not every frame. The gallery's walkers no longer stand before the camera.$T"; git cat-file -p HEAD | grep -c ^gpgsig
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; H=$F/plan/bin/hrun; O=$F/out/d3-lavage/rep2
+cat > $O/suites.sh <<E
+cd "\$1"; H=$H
+- DID   ToolSearch:  | {"query": "select:Monitor"}
+- GOT   1 / 90af7d5a
+- GOT   
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2; for i in $(seq 57); do grep -q shaders $O/suites_mine.txt && [ $(grep -c "^==" $O/fit_e.txt) = 64 ] && break; sleep 10; done; cut -c1-70 $O/suites_mine.txt; grep -c "^==" $O/fit_e.txt
+- GOT   d3-lavage test_hollow_words rc=0 9s fails=0 log=/tmp/claude-0/s/700943 / d3-lavage test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943 / d3-lavage test_hollow_holds rc=0 322s fails=0 log=/tmp/claude-0/s/7009 / d3-lavage test_hollow_standins rc=0 10s fails=0
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2; grep -A3 "FAIL no solid\|FAIL nothing\|NO RES" $O/fit_e.txt|cut -c1-140; for i in $(seq 56); do grep -q shaders $O/suites_mine.txt && break; sleep 10; done; tail -n +15 $O/suites_mine.txt
