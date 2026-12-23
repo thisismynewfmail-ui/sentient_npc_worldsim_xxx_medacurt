@@ -8,7 +8,7 @@ export const LEAN = 0.42;                              // how far the fork leans
 
 // Where her hands lie on the two rib rests, in HER SEAT'S FRAME (metres; x to her right, y up from the seat, z to her back):
 // kind_thorn.js grows its ribs through the same points, so a short woman's hand and a tall one's come to the same bone.
-export const REST = Object.freeze({ x: 0.45, y: 0.225, z: -0.2 });
+export const REST = Object.freeze({ x: 0.45, y: 0.24, z: -0.1 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
@@ -60,11 +60,11 @@ registerPose('thorn', {
   pose(p, o, C) {
     const h = C.hold, f = c01(h.tmp), t = C.t, ph = C.ph;
     recline(p, C.B, o, C.px, LEAN, 0.2, 0.75);
-    p.spineX -= 0.08 * C.sa; p.chestX -= 0.05 * C.sa;                    // worn out: she sinks forward a little
-    p.chestY = 0.12 * C.sg * Math.sin(t * 2.6 + ph);                     // fighting the thorns: shoulder after shoulder
+    p.spineX -= 0.08 * C.sa + 0.1 * C.sg; p.chestX -= 0.05 * C.sa;       // worn out: she sinks forward a little; fighting: her back comes off the scutes
+    p.chestY = 0.1 * C.sg * Math.sin(t * 2.6 + ph);                     // fighting the thorns: shoulder after shoulder
     // the forearms along the rests; pulling away, one arm and then the other lifts off its rest and comes back
     const l = C.sg * Math.max(0, Math.sin(t * 2.6 + ph)), r = C.sg * Math.max(0, Math.sin(t * 2.6 + ph + 2.6));
-    const top = REST.y + (C.B.armD * 0.5 + PALM) * C.S;
+    const top = REST.y + (C.B.armD * 0.5 + PALM) * C.S - (C.S < 0.052 ? (0.052 - C.S) * 2.8 : 0);   // (a short arm comes down on the rib more steeply)
     HAND[3] = 0.16;
     HAND[0] = -REST.x + 0.03 * l; HAND[1] = top + 0.12 * l; HAND[2] = REST.z + 0.08 * l; reach(p, o, C, -1);
     HAND[0] = REST.x - 0.03 * r; HAND[1] = top + 0.12 * r; HAND[2] = REST.z + 0.08 * r; reach(p, o, C, 1);
