@@ -9,7 +9,7 @@ ROW = dict(
              "when she is afraid the whole hive stirs.",
     alien=("Ithouveth-Ohm", "the heart within the heart"), gen=(2,), tier="A", module="dev_inmost", hooks=(),
     deck=(2,), hall=("landing_d2",),
-    block={"id": 504, "label": "Inmost Heart", "shape": "cube", "rgb": (110, 30, 40), "light": 6},
+    block={"id": 582, "label": "Inmost Heart", "shape": "cube", "rgb": (110, 30, 40), "light": 6},
     slots=1, holds=True, capacity=True, pose="inmost", crowned=False, care=False,
     free_label="Lift her out of the heart",
     draw=0.02, idle=0.0, shed=4,

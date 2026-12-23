@@ -119,5 +119,5 @@ with light for three seconds. Sound: a deep hum, and a dry crackle that thickens
 The threads rest on her hair and pierce nothing. She is never kept awake, and she can faint. A shift is at most 8 game hours. The
 grounding runs through the knot's own rod after the plates have gone dark, never through her.
 
-Block 517 `hdev_ganglion`. Power 0.01 a place, let go third. Files: `sentient/hollow/kspec/ganglion.py`, `dev_ganglion.py`,
+Block 595 `hdev_ganglion`. Power 0.01 a place, let go third. Files: `sentient/hollow/kspec/ganglion.py`, `dev_ganglion.py`,
 `klines/ganglion.py`, `web/js/hollow/kind_ganglion.js`, `pose_ganglion.js`. Tests: `tests/kinds/ganglion.py`.

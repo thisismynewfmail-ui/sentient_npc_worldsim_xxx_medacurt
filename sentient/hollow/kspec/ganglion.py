@@ -7,7 +7,7 @@ ROW = dict(
              "in it, her palms on two glowing plates: she hears the hive think, and the crowns hold by her.",
     alien=("Sseitesh-Esk", "where the will passes"), gen=(2,), tier="B", module="dev_ganglion", hooks=(),
     deck=(1, 2, 3), hall=("landing_d1", "shelf_s", "landing_d2", "sanguine", "landing_d3", "galley_hall", "coil_hall"),
-    block={"id": 517, "label": "Ganglion", "shape": "stool", "rgb": (200, 200, 210), "light": 5},
+    block={"id": 595, "label": "Ganglion", "shape": "stool", "rgb": (200, 200, 210), "light": 5},
     slots=1, holds=True, capacity=True, pose="ganglion", crowned=False, recovery=None, care=False, passage=False,
     free_label="Free her palms", free_s=2.0, med_drift=False,
     # ---- the economy: nerve[d] = the mean over a deck's relays of alert x (1 - noise); 0.5 with nobody at the plates --------

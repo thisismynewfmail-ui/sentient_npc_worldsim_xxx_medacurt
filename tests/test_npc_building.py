@@ -361,6 +361,7 @@ def live(seed):
             return orig_set_down(n_, tid_, proj_, avoid)
         reg._set_down = watched_set_down
         min_health = {}
+        well0 = {}                                    # (how well each was to begin with: an android on the crew has the wear it came with)
         A.Build.interruptible = False
         for n in people:
             n.d["profession"] = "builder"
@@ -381,7 +382,8 @@ def live(seed):
             if k % 200 == 0:
                 for n in people:
                     if n.alive and n.d.get("bld"):
-                        min_health[n.name] = min(min_health.get(n.name, 1.0), n.body.health())
+                        h0 = max(0.05, well0.setdefault(n.name, n.body.health() if n.d.get("android") else 1.0))
+                        min_health[n.name] = min(min_health.get(n.name, 1.0), n.body.health() / h0)
                 for kk in st["stock"]:                     # (materials and making do are checked on their own below)
                     st["stock"][kk] = max(st["stock"][kk], 300.0)
                 if s.clock.hour > 17.0:
@@ -522,7 +524,7 @@ def live(seed):
             stuck = [n.name for n in people if n.alive and nav.embedded(w, n.pos)]
             check(not stuck, "no builder is stuck inside the building (%s)" % stuck)
             ticks(s, 100)
-            check(all(n.body.health() > 0.95 for n in people if n.alive), "nobody got hurt (health %s)" % [round(n.body.health(), 2) for n in people])
+            check(all(n.body.health() / max(0.05, well0.get(n.name, n.body.health() if n.d.get("android") else 1.0)) > 0.95 for n in people if n.alive), "nobody got hurt (health %s)" % [round(n.body.health(), 2) for n in people])
         reg._set_down = orig_set_down
 
         # ---- waiting for a material, then making do
