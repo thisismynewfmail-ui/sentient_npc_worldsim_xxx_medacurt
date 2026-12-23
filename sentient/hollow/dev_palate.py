@@ -152,14 +152,18 @@ class Palate(Kind):
             ask = (dev.get("pend") or {}).get("food")
             came = (FOOD_H if held else 0.0) if ask is None else f_(ask)
             came *= clamp(f_((dev.get("sat") or {}).get("food"), 1.0)) * h
-        ate = min(max(0.0, f_(p["q"])) + came, FOOD_H * pace * h)
+        # (thin stores: it turns as slowly as they feed it, and keeps what lies in it; a hand's gift over that goes down at once)
+        thin = 1.0 if f_(p["q"]) > Q_REST + 0.01 else clamp(f_((dev.get("sat") or {}).get("food"), 1.0))
+        ate = min(max(0.0, f_(p["q"])) + came, FOOD_H * pace * thin * h)
         self.swallow(dev, came, pts, foul, ate)         # (it comes in while it is digested: one long step is many short ones)
         p["run"] = clamp(ate / (FOOD_H * h), 0.0, 1.4)
         belts = clamp(f_((hive["eco"].get("line") or {}).get("torque"), 1.0) / 0.3)    # (slow belts: the Drones carry the rest)
         room = clamp((Q_MAX - p["q"]) / 2.0)
         dev["pend"] = {"food": round(pace * (FOOD_H * (0.4 + 0.6 * belts) * room + REFILL * belts * max(0.0, Q_REST - p["q"])), 6)}
-        for res, n in sorted((p.pop("owe", None) or {}).items()):       # what her hours in the fold added (taste, bg)
+        owe = p.pop("owe", None) or {}
+        for res, n in sorted(owe.items()) if pace > 0 else ():       # what her hours in the fold added (taste, bg)
             LG.put(hive, res, f_(n), dev)
+        P.ensure_clues(H, hive, dev)                    # (the crop's toggles light in their order whether or not a panel was ever open)
         p["last"] = [round(h, 6), round(ate / h * p["pts"], 6)]
         if ate > 0:
             q = ECO.study(hive, "gel_q")
@@ -219,7 +223,7 @@ class Palate(Kind):
     def taste(self, H, hive, dev, med, h, refuse, feign, now):
         """THE rule of the cup over h game hours, for the watched and the unwatched alike."""
         p, st = self.pr(dev), dev["st"]
-        run, nau = min(1.0, p["run"]), f_(p["nau"])
+        run, nau = min(1.0, p["run"]) if self.pace(hive, dev) > 0 else 0.0, f_(p["nau"])
         self.owe(p, "salt", SALT_H * h * run * (1.0 - NO_TASTER))
         on = self.offers(dev, now) and run > 0
         if on:
@@ -259,6 +263,7 @@ class Palate(Kind):
         p = self.pr(dev)
         p.update(nau=f_(getattr(n.body, "nausea", 0.0)) if n is not None else 0.0, sick=False, away=False, ez=None, ev=[])
         ah.update(b=p["b"], real=0.0, lied=0.0)
+        P.ensure_clues(H, hive, dev)
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         p = self.pr(dev)
@@ -331,13 +336,14 @@ class Palate(Kind):
         pts, foul, _ = larder(hive)
         return self.swallow(dev, 2.0, pts, foul) > 0
 
-    def service(self, H, hive, dev, by=None):
-        """A Wright at the crop: the valve open, the three taps back as they were."""
+    def retune(self, H, hive, dev, by):
+        """A Wright's round (the generic service): its dials, and the crop - the valve open, the three taps as they were."""
         if not hive_hand(H, hive, by):
             return False
+        moved = bool(super().retune(H, hive, dev, by)) or self.look(dev)["shut"] or bool(dev["st"].get("sour"))
         self.pr(dev)["shut"] = False
         dev["st"]["sour"] = 0
-        return True
+        return moved
 
     # ------------------------------------------------------------------------------------------------ her mind
     def scores(self, c, d, cm, now):
@@ -351,11 +357,11 @@ class Palate(Kind):
                 "remember": 0.3 + 0.5 * c["S"] + 0.2 * c["hush"] if st.get("home") else -1.0}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        nau, w = f_(n.body.nausea), n.d.get("hollow_where")
+        nau = f_(n.body.nausea)
         cm["pal_vile"], cm["pal_hungry"] = f_(n.mind.emotions.get("disgust")), f_(n.body.hunger)     # (for scores)
         cm["pal_nau"] = nau
         if nau > 0.12:
-            n.mind.approach("disgust", 0.15 + nau, 0.03, None, "my stomach turns over at every spoon", w, now)
+            n.mind.approach("disgust", 0.15 + nau, 0.03, None, "my stomach turns over at every spoon", None, now)
         if rt.get("cm") == "feign":
             cm["hope"] = clamp(f_(cm.get("hope")) + 0.002 * dt)
 

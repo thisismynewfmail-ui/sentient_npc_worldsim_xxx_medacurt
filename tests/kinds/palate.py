@@ -40,7 +40,29 @@ def _foul(bed, her, t):
         bed.dev["proc"]["foul"] = 0.6
 
 
-REACH = {"home": _home, "remember": _home, "nausea": _queasy, "foul": _foul}
+def _fed(bed, her, t):
+    if t == 1:
+        bed.H.s.player.inv.add({"k": "bread", "n": 1})
+        bed.act("feed")
+
+
+def _sour(bed, her, t):
+    if t == 1:
+        bed.act("crop")
+        bed.act("valves", arg=list((bed.dev["st"].get("clue") or {}).get("sour") or ()))
+
+
+def _homegel(bed, her, t):
+    _home(bed, her, t)
+    bed.stock("gel", 60.0)
+    if t == 3:
+        bed.act("homegel")
+
+
+REACH = {"home": _home, "remember": _home, "nausea": _queasy, "foul": _foul, "fed": _fed, "sour": _sour,
+         "verb:homegel": _homegel}
+GOES_ON = {"gel": "the gut digests with nobody in the fold; her stop only sends the cup away (gel_q and home stop with it)",
+           "salt": "the same: half the crust comes with no taster at all"}
 
 
 def checks(ctx):
@@ -130,6 +152,16 @@ def checks(ctx):
                 rt = getattr(her.n, "ahold_rt", None) or {}
                 seen.add(rt.get("cm"))
     ctx.check({"nausea", "remember"} <= seen, "a queasy woman's stomach and a spoon of home each take her mind (%s)" % sorted(want & seen))
+
+    # ---- the player's words reach her by the mind's own door (captive_mind._heard, not the device's event list)
+    bed = ctx.bed()
+    her = bed.put("rested")
+    bed.run(3.0)
+    got = bed.act("speak", slot=her.slot, arg="help")
+    was = her.feel("hope")
+    bed.run(2.0)
+    ctx.check(got.ok and her.mode == "watch" and her.feel("hope") > was, "a voice at the fold: she looks up from the cup (%s), hope %.2f -> %.2f" % (
+        her.mode, was, her.feel("hope")))
 
     # ---- she sits where the model has its seat
     js = ctx.js("kind")
