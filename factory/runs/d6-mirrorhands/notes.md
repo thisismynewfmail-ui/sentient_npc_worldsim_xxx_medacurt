@@ -13,3 +13,10 @@
 - [x] merge factory-next if moved, acceptance, owncheck, report.md, doc_delta.md, needs.md, builder_report.json, worktree clean
 
 ## Facts found while reading
+
+## Repair round: my mistakes in the shared scratch folder (for the coordinator)
+- 11:59 I copied my own changed check_fit.*, _device.mjs, sketch.*, _mods.py over a `look/` folder that was not mine. 12:07 the handbook's versions are back there. Whoever owns it (it also holds wind.py, probe.py, count.py):
+  results from `look/check_fit.py` or `look/sketch.py` between 11:59 and 12:07 are not to be trusted, and private changes to those six files before 11:59 are lost.
+- 11:56 I wrote over somebody's `k.sh`; its text is lost, a line there says so. My `fit.sh` of 11:59 probably went over somebody's too.
+- 12:06 I ran d3-carousel's `fit.sh` twice by mistake (it had replaced mine). It stopped on its arguments; it left two usage errors in runs/d3-carousel/logs (120615_*). Nothing else of theirs changed.
+- Mine is now all under <scratchpad>/d6-mirrorhands/rep/.

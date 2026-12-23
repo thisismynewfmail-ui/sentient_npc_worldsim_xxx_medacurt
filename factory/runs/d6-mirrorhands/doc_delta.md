@@ -8,7 +8,7 @@
 
 **Economy**: item `hand_spool` in the tray (key `hands`); reads `study.hands`; decay of the library is the central one.
 
-**st keys**: `sk rec scr rest`. **hold keys**: `fd wm wk sp`.
+**st keys**: `sk rec scr rest sp` (`sp`: a finished spool in the cradle, true with nobody seated). **hold keys**: `fd wm wk sp`.
 
 **Modes**: perform, spoil, tire, watch, despair. **Verbs**: rest, warm (care); sleeves, free (release); scramble (sabotage); spool (loot); the overload pair.
 
