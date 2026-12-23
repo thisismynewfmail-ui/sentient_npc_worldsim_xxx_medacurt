@@ -96,7 +96,9 @@ const CANOPY = '#90a8ff';                                                  // (t
 const HEX = /^#[0-9a-f]{6}$/i, M = new THREE.Matrix4();
 
 const KIND = {
-  tier: 'row', deck: 3, at: [-3, 1.2, -0.4], low: 0, far: true, batch: true, ownGlow: true,
+  tier: 'row', deck: 3, at: [-3, 1.2, -0.4],
+  origin: [-3, BED_Y, HIP_Z],                                              // (the tile's g.ax names the middle of the four sleepers: N-5b)
+  low: 0, far: true, batch: true, ownGlow: true,
   seats: [0, 1, 2, 3].map((i) => [bedX(i), BED_Y, HIP_Z, Math.PI]), pose: 'somnarium',
   standin: { on: 'doze', off: 'doze', night: 'doze', mix: [['dream', 0.3]] },
   demo: { st: { stage: '2131', dim: 0, warm: 0.6, sh: 0.35, wake: 0 }, st2: { stage: '2302', dim: 0.4, warm: 1, sh: 0.8, wake: 4 }, occ: 4 },

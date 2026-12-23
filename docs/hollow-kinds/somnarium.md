@@ -30,7 +30,7 @@ Sleep is a function of the clock seconds she has slept (`stage_at`), so a night 
 * 12 clock seconds to drop off, sooner under a dimmed canopy; then cycles of 75 seconds (an hour and a half of game time): light
   sleep, deep sleep, a dream. Through the night deep sleep shrinks (0.55 of a cycle to 0.15) and dreams lengthen (0.15 to 0.5).
 * A dream is made of one of her own memories: the best of them, or, when her fear is over the mark, the worst. Then she
-  starts up awake, and a neighbour in light sleep stirs; one in deep sleep does not.
+  starts up awake (a hand laid on her rail before it keeps that one dream from turning), and a neighbour in light sleep stirs; one in deep sleep does not.
 * A worried woman lies awake. Awake she gets six tenths of the energy, can hear a voice or a tap, and can whisper to the next bed.
 * Woken, she takes 20 clock seconds to come up. The bands lift only for a woman who is awake.
 

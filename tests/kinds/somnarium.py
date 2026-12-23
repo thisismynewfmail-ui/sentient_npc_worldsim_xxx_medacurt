@@ -49,7 +49,11 @@ def _bell(bed, her, t):
         her.ah["sn"] = n - 1
 
 
-REACH = {"woken": _woken, "shift": _bell, "dreaming": _deep_dream(0.0), "nightmare": _deep_dream(0.9), "stirred": _stirred,
+def _phrase(bed, her, t):
+    her.ah["phrase_ev"] = "name"
+
+
+REACH = {"phrase": _phrase, "woken": _woken, "shift": _bell, "dreaming": _deep_dream(0.0), "nightmare": _deep_dream(0.9), "stirred": _stirred,
          "lie_awake": _worried, "dream": _deep_dream(0.0), "sleep": _calm, "drift": _calm, "wake": _woken}
 
 
@@ -218,6 +222,25 @@ def checks(ctx):
     ctx.check("nightmare" in said[1], "a frightened woman's dream turns on her (%s)" % sorted(said[1]))
     ctx.check("stirred" in said[0] and "stirred" not in said[2], "the light sleeper beside her stirs, the deep one sleeps on (%s, %s)"
               % (sorted(said[0]), sorted(said[2])))
+
+    # a hand on the rail keeps the next dream, and only the next, from turning
+    bed = ctx.bed()
+    her = bed.put("rested")
+    _asleep(bed, her, 60.0)
+    ctx.check(bed.act("hush", her.slot).ok, "a hand can be laid on the rail")
+    for i in range(6):
+        her.set(fear=0.95)
+        bed.run(1.0)
+    ctx.check("dreaming" in her.events and "nightmare" not in her.events, "a hand on the rail: she dreams well for all her fear (%s)" % sorted(set(her.events)))
+    ctx.check(not bed.k.look(bed.dev, her.slot)["kept"], "and it is spent")
+
+    # a voice reaches a woman lying awake: the row's own "phrase"
+    bed = ctx.bed()
+    her = bed.put("rested")
+    her.set(trust=0.0)
+    said = bed.act("speak", her.slot, "name")
+    bed.run(2)
+    ctx.check(said.ok and her.n.mind.emotions.get("trust", 0.0) > 0.02, "a kind voice in the dark is trusted a little (%.3f)" % her.n.mind.emotions.get("trust", 0.0))
 
     # waking her takes its twenty seconds, and the bands wait for it
     bed = ctx.bed()
