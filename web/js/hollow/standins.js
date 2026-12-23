@@ -923,7 +923,7 @@ export class Standins {
         F.seatDev = null;                                                    // (a stand-in again later: her seat set anew)
         continue;
       }
-      if (!shown) continue;                                                  // (the device not drawn: its stand-ins neither)
+      if (!shown || (hub && hub.awaited && hub.awaited(dev))) continue;      // (the device not drawn: its stand-ins neither; nor one still in a capsule on her way to it)
       const str = lk ? lk[s] : null;
       let F = this.figs.get(key);
       const look = F && F.lkStr === str && F.look ? F.look : parseLook(str, key);

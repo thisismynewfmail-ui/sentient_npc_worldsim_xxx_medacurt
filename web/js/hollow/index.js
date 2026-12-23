@@ -126,8 +126,18 @@ export class Hollow {
   deckSteps(x, y, z) { try { return this.decks ? this.decks.deckSteps(+x, +y, +z) : 0; } catch (e) { return 0; } }
   // the plans of the v2 hives this browser knows (hive id -> clean plan: map.js's per-deck layer)
   get plans() { return this.decks ? this.decks.plans : new Map(); }
-  // a captive riding a capsule in transit (her own model is hidden meanwhile: entities.js)
-  riding(nid) { try { return !!(this.conduits && this.conduits.riding(nid)); } catch (e) { return false; } }
+  // a captive riding a capsule in transit (her own model is hidden meanwhile: entities.js): one whose trip this browser was
+  // told of (the conduits' hollow_capsule), or one held in a station that waits for her car (it came in while she rode)
+  riding(nid) {
+    try {
+      if (this.conduits && this.conduits.riding(nid)) return true;
+      const E = this.game && this.game.entities, e = E && E.map ? E.map.get(nid) : null, h = e && e.last ? e.last.hold : null;
+      return !!(h && h.k === 'throatway' && this.awaited(this.devOf(h)));
+    } catch (e) { return false; }
+  }
+  // whether a device waits for whoever has its place: a station whose car is gone with a passenger in it (the Throatway's
+  // tile: dock 0, who 1). Nobody is in it to be seen, live or a stand-in
+  awaited(dev) { const st = dev && dev.kind === 'throatway' ? dev.st : null; return !!st && st.who === 1 && st.dock === 0; }
 
   // ------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
   // the anchor of the nearest built device whose body the ray meets within max metres ({pos, kind, dist}), or null - the

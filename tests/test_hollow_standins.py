@@ -783,6 +783,25 @@ G('moods', () => {
   return { changesOff, det, counts, N, worstTogether, samePeriodTogether, samePeriods: [...samePeriods], nightDoze, off, junk, periods };
 });
 
+// ================================================================== O. on her way to a station in its capsule
+// the station's tile says that its car is gone with her in it (dock 0, who 1): neither she nor a stand-in sits in the bare
+// cradle, whether or not this browser was told of her trip; before (who 0), docked (dock 1), open (dock 2) she is there
+G('awaited', () => {
+  NOW = 120;
+  const W = makeWorld({}), { E, hub, cam, addDev, snap, frame } = W, r = [];
+  const A = addDev('throatway', [0, 60, -5], 0, ['r1']), B = addDev('throatway', [4, 60, -5], 0, ['r2']), C = addDev('frame', [8, 60, -5], 0, ['r3']);
+  E.onApps({ r1: woman(9) });
+  cam.position.set(2, 61.5, -1); cam.lookAt(2, 60.5, -5);
+  const list = [{ id: 'r1', type: 'npc', p: [0.5, 60.1, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'throatway', m: 'calm', at: [0, 60, -5], f: 0, s: 0 }, name: 'Ria' }];
+  for (const [dock, who] of [[0, 0], [0, 1], [1, 1], [0, 1], [2, 1], [0, 2]]) {
+    A.st = { dock, who }; B.st = { dock, who }; C.st = { dock, who };
+    for (let i = 0; i < 24; i++) { if (i % 6 === 0) snap(list); frame(); }
+    const e = E.map.get('r1');
+    r.push([dock, who, hub.riding('r1'), !!(e && e.obj.visible !== false), !!hub.standins.drawn.get(B.key + ':0'), !!hub.standins.drawn.get(C.key + ':0')]);
+  }
+  return { rows: r };
+});
+
 // ================================================================== K. the v1 stand-ins' seats against the server's body_at
 G('seats', () => {
   const bad = [];
@@ -1302,6 +1321,14 @@ def main():
         check(N["crowd"] and N["drawn"] == "crowd" and N["R"] == 20 and N["n"] == 48 and N["shown"] == 48 and N["placed"] == 48,
               "a captive the crowd draws (a berth at %.1f m: its crowd radius %s m + 4) keeps her speech bubble every frame it is wanted, never "
               "flickering with her model's 8th-frame update (%d of %d frames shown, %d placed)" % (N["dist"], N["R"], N["shown"], N["n"], N["placed"]))
+    # O. on her way to a station in its capsule
+    O = part("awaited")
+    if O:
+        there, away = [False, True, True, True], [True, False, False, True]
+        O = O["rows"]
+        check(O == [[0, 0] + there, [0, 1] + away, [1, 1] + there, [0, 1] + away, [2, 1] + there, [0, 2] + there],
+              "a rider whose trip this browser was never told of is not seen in her station's bare cradle while its tile says she is under way (dock 0, who 1), "
+              "live or a stand-in; she is there once it has docked, and nobody else is hidden ([dock, who, riding, she, a stand-in, one elsewhere]: %s)" % O)
     # I. allocation, one draw, the cap
     I = part("alloc")
     if I:
