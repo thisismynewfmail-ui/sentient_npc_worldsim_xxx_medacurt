@@ -202,7 +202,7 @@ class Vigil(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         s = self.seat(dev, n.id, now - dtc)
         st, evs = dev["st"], []
-        avert, guide = KS.will(ah, "avert", AVERT_BG), KS.will(ah, "guide", GUIDE_BG)
+        avert, guide = clamp(num(ah.get("avert"), 0.0)), clamp(num(ah.get("guide"), 0.0))
         if s["at"] < now - dtc - 1.0:
             self.advance(H, dev, s, now - dtc)
         was_dark, t0 = s["dark"] is not None, now - dtc

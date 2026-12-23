@@ -104,7 +104,7 @@ THOUGHTS = {
 
 PERSONA = ("You stand, clothed, in a tall cylinder of dark green glass where two of the hive's halls meet. A net of fine filaments lies over your "
            "sleeves and shoulders and glows with whatever you feel: calm is steady, hope is bright, despair is dim, and you cannot hide it. Behind your "
-           "head is a rest of bone, above you a ring of small wet lenses that looks where you look, and sends it to the thing that rules this place, a few "
+           "head is a rest of bone, above you a ring of small lenses that looks where you look, and sends it to the thing that rules this place, a few "
            "seconds late. It strains your eyes; now and then a hood comes down and lets them be. What is yours is where you look: you can keep watch, "
            "you can turn your eyes away from somebody and leave the hive blind, or slide them toward the safe way for someone who is hiding. They cannot "
            "see that you meant it.")
@@ -113,7 +113,7 @@ WORDS = {
     "watch": "keeping watch over the hall", "avert": "looking away on purpose", "guide": "pointing with her eyes",
     "flare": "blazing with a hope she cannot hide", "doze": "asleep on her feet, the light low", "despair": "letting the hall go dim",
 }
-PAINS = "the light that shows everybody what I feel, and those wet little lenses looking where I look"
+PAINS = "the light that shows everybody what I feel, and those cold little lenses looking where I look"
 
 DONE = {
     ("vigil", "perch"): "The perch swings down behind her. She sits.",
