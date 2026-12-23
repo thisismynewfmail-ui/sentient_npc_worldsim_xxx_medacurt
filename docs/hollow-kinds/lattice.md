@@ -81,7 +81,10 @@ sums (`read`). All are done from behind the throne by the door; nobody touches a
 ## The model
 
 Six claws of bone and chitin grow out of one root in the floor and close overhead without touching; each carries a
-throne on its inner side. Over the middle hangs a ball of script round a dark kernel, tied by a thread to the bud over
+throne on its inner side. In the back of every throne, looking out at whoever comes in, sits the skull of a woman who counted there
+until she had nothing left, and on a cord under it hang the scratched tags of the others: five, three, seven, two, six and
+four. (They were grown women, like everybody the hive takes. Nobody dies in the ring: what is spent goes on to the Harrow, and
+this much came back.) Over the middle hangs a ball of script round a dark kernel, tied by a thread to the bud over
 each head. From the bud twelve filaments hang to the posts of a small crown of bone, which stands on her hair by three claws
 and turns with her head: nothing ends on her. When her filaments are lifted the crown goes up with them. A steady ball is a ring that agrees; when it
 agrees on a sum its three shells close into one for two seconds; a sagging, trembling thread is a woman who does not. The seats stand

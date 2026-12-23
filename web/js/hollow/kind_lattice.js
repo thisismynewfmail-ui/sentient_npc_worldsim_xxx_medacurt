@@ -108,6 +108,32 @@ const scuteGeo = () => skin([[0, 0.2, 0.03], [0.16, 0.31, 0.055], [0.42, 0.35, 0
 // a slate: a tablet with its corners struck off, one a little deeper, and four strokes standing up out of the face it turns to the door
 const slateGeo = () => mergeX([strokes([[-0.06, 0.2, 0.05, 0.215], [-0.055, 0.16, 0.0, 0.1], [0.055, 0.17, 0.045, 0.06], [-0.06, 0.06, 0.015, 0.045]], 0.011), skin([0.011, -0.011].map((z) => [[-0.07, 0], [0.075, 0], [0.105, 0.035], [0.105, 0.215], [0.07, 0.26], [-0.055, 0.255], [-0.105, 0.2], [-0.105, 0.03]].map(([x, y]) => [x, y, z])))]);
 
+// flat dark polygons facing +z: [[x, y, z], ...] each
+function flat(polys) {
+  const P = [], U = [], I = [];
+  for (const poly of polys) { const o = P.length / 3; for (const p of poly) { P.push(p[0], p[1], p[2]); U.push(0, 0); } for (let i = 1; i + 1 < poly.length; i++) I.push(o, o + i, o + i + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  return g;
+}
+// THOSE BEFORE HER.  In the back of every throne, looking out at whoever comes in: the skull of somebody who counted here until
+// she had nothing left to count with (a grown woman's, no two set alike), and on a cord under it a tag for each of the others.
+// rows of the skull from the chin up: [y, half its breadth, how far forward, how far back], metres
+const SKULL = [[-0.175, 0.036, 0.115, -0.07], [-0.13, 0.062, 0.13, -0.02], [-0.09, 0.078, 0.128, 0.02], [-0.05, 0.108, 0.126, 0.06], [-0.008, 0.112, 0.125, 0.11],
+  [0.036, 0.12, 0.142, 0.14], [0.09, 0.122, 0.125, 0.15], [0.14, 0.09, 0.08, 0.11], [0.165, 0.03, 0.02, 0.03]];
+const skullGeo = () => skin(SKULL.map(([y, w, zf, zb], j) => {
+  const row = [[-w * 0.6, y, -zb], [w * 0.6, y, -zb]];
+  for (const s of [1, 0.76, 0.45, 0.17, 0, -0.17, -0.45, -0.76, -1]) {
+    const dent = j === 4 && Math.abs(s) === 0.45 ? 0.055 : j === 3 && s === 0 ? 0.04 : j === 2 && Math.abs(s) === 0.76 ? 0.02 : 0;
+    row.push([s * w, y, zf * Math.sqrt(1 - 0.9 * s * s) - dent]);
+  }
+  return row;
+}));
+const orbit = (x, y, z, rx, ry) => [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i / 7 * TAU + 0.2; return [x + rx * Math.cos(a), y + ry * Math.sin(a), z]; });
+const skullDark = () => flat([orbit(-0.05, -0.008, 0.1, 0.029, 0.026), orbit(0.05, -0.008, 0.1, 0.029, 0.026), [[-0.016, -0.066, 0.118], [0.016, -0.066, 0.118], [0, -0.03, 0.118]]]
+  .concat([-0.036, -0.018, 0, 0.018, 0.036].map((x) => { const z = 0.1335 - 5 * x * x; return [[x - 0.0025, -0.122, z], [x + 0.0025, -0.122, z], [x + 0.0025, -0.094, z], [x - 0.0025, -0.094, z]]; })));
+const BEFORE = [5, 3, 7, 2, 6, 4];                          // the tags at each throne
+
 // ---- shapes a shader reads by aT / aW (merge() drops those), and the light ones: made once for the kind
 function shapes(g) {
   if (g.latticeOuter) return;
@@ -151,13 +177,13 @@ function throne(k, q, out) {
   if (far) bone.push(sweep(SPINE, (t) => 0.1 - 0.035 * t, { radial: 5, segs: 4, knot: 0.5, q: 1 }));
   else {
     bone.push(vertebralArch(SPINE.slice(1), { q: 0.3, pitch: 0.49, scale: (t) => 1.3 - 0.35 * t, vert: { r: 0.075, h: 0.14, proc: 0.14, trans: 0.09 }, back: [0, 0, 1] }));
-    chitin.push(sweep(SPINE, 0.06, { radial: 6, segs: 5 }));
+    chitin.push(sweep(SPINE, 0.06, { radial: 4, segs: 4 }));
   }
   chitin.push(rootFlare([0, 0, 0.34], [0, 1, 0], 0.13, { q: far ? 0.3 : 0.6, seed: 5 + k, spread: 2.1, h: 0.3, roots: 4 }));
   // the seat: a low dark growth gripped by ribs, a neck of it up to the pan (all of it inside a long skirt or under its hem),
   // a scalloped rim of bone, a hide pad
-  chitin.push(flute(sac({ r: [0.43, 0.2, 0.41], sq: [0.4, 0.4], seg: far ? 8 : 16, ring: far ? 4 : 5, stalk: 0, q: 1 }), far ? 4 : 8, 0.16).translate(0, 0.16, 0.18));
-  chitin.push(sac({ r: [0.26, 0.16, 0.165], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.8 }).translate(0, 0.46, 0.05));
+  chitin.push(flute(sac({ r: [0.43, 0.2, 0.41], sq: [0.4, 0.4], seg: far ? 8 : 14, ring: far ? 4 : 5, stalk: 0, q: 1 }), far ? 4 : 7, 0.16).translate(0, 0.16, 0.18));
+  chitin.push(sac({ r: [0.26, 0.16, 0.165], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.55 }).translate(0, 0.46, 0.05));
   if (!far) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -0.02 + 0.2 * i; bone.push(ribBand([[sx * 0.36, 0.02, z + 0.12], [sx * 0.47, 0.18, z + 0.06], [sx * 0.4, 0.34, z], [sx * 0.24, 0.42 - 0.03 * i, z - 0.02]], 0.042 - 0.004 * i, { q: 0.45, segs: 8, tip: 0.35, keelSide: sx, up: [0, 0, 1] })); }
   const seat = seatGeo('stool', { h: SEAT, w: 0.5, d: 0.5, q: far ? 0.25 : 0.4 });
   sinew.push(seat.pad.scale(1, 1, 0.7).translate(0, 0, 0.03)); seat.frame.dispose();
@@ -179,8 +205,8 @@ function throne(k, q, out) {
   for (const s of [-1, 1]) {
     const px = s * PALM.x, py = SEAT + PALM.y - 0.16;                          // (a hand is a box: its grip lies so far over what it rests on)
     if (far) continue;
-    bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.02, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.62, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
-    chitin.push(latheX([[0, 0.012], [0.055, 0.01], [0.075, -0.004], [0.062, -0.022], [0, -0.028]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px, py, PALM.z)));
+    bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.02, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.5, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
+    chitin.push(latheX([[0, 0.012], [0.055, 0.01], [0.075, -0.004], [0, -0.028]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px, py, PALM.z)));
     // a padded band over the wrist: from the stalk's crown over and down on the inner side
     const z = PALM.z - 0.02, y = SEAT + PALM.y;
     sinew.push(ribBand([[px + s * 0.14, y - 0.15, z - 0.02], [px + s * 0.145, y + 0.04, z], [px, y + 0.15, z], [px - s * 0.12, y + 0.06, z], [px - s * 0.125, y - 0.03, z]], 0.026, { q: 0.5, k: 0.3, tip: 0.8, head: 1, twist: 0, up: [0, 0, 1], keel: 0 }));
@@ -195,16 +221,29 @@ function throne(k, q, out) {
     else bone.push(sweep([a, [(a[0] * 2 + b[0]) / 3, a[1] + 0.2, a[2] - 0.52], [(a[0] + b[0] * 2) / 3, b[1] + 0.09, a[2] - 1.08], b], (t) => 0.082 * Math.pow(1 - t, 0.7) + 0.006, { q: far ? 0.5 : 0.8, radial: 7, segs: 8, cap: true }));
     const mid = (t, dy) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + dy, a[2] + (b[2] - a[2]) * t + (i === 2 ? 0 : 0.03)];
     if (i < 2 && far) chitin.push(sweep([mid(0.15, 0.02), mid(0.5, 0.05), mid(0.85, 0.02)], (t) => rr[i] * (1.7 - 0.35 * t), { q: 1, nseg: 3, radial: 5 }));
-    else if (i < 2) chitin.push(carapace([mid(0.2, 0.02), mid(0.5, 0.05), mid(0.82, 0.02)], (t) => rr[i] * (1.5 - 0.35 * t), { q: 0.4, n: 3 - i, keel: 0.4, flare: 0.25 }));
-    if (!far || i) chitin.push(boneKnot(a, rr[i] * 1.55, { q: far ? 0.3 : 0.5, seed: k * 5 + i, sx: 0.9 }));
+    else if (i < 2) chitin.push(carapace([mid(0.2, 0.02), mid(0.5, 0.05), mid(0.82, 0.02)], (t) => rr[i] * (1.5 - 0.35 * t), { q: 0.34, n: 3 - i, keel: 0.4, flare: 0.25 }));
+    if (!far || i) chitin.push(boneKnot(a, rr[i] * 1.55, { q: far ? 0.3 : 0.4, seed: k * 5 + i, sx: 0.9 }));
     if (!far && i === 1) sinew.push(tendonWrap([mid(0.02, 0), mid(0.18, 0)], 0, 1, rr[i] * 1.2, { q: 0.3, turns: 1.2, a0: k + i }));
   }
   if (!far) {
-    sinew.push(sweep([[0, 1.95, 0.5], [J[1][0], J[1][1] - 0.2, J[1][2] - 0.1], [J[2][0], J[2][1] - 0.2, J[2][2] + 0.06], [J[2][0], J[2][1] - 0.02, J[2][2] - 0.7]], 0.016, { radial: 4, segs: 6 }));
+    sinew.push(sweep([[0, 1.95, 0.5], [J[1][0], J[1][1] - 0.2, J[1][2] - 0.1], [J[2][0], J[2][1] - 0.2, J[2][2] + 0.06], [J[2][0], J[2][1] - 0.02, J[2][2] - 0.7]], 0.016, { radial: 3, segs: 5 }));
     // the feed: a cord up the outer side into the first knuckle
-    chitin.push(sweep([[0.16, 0.04, 0.5], [0.2, 0.7, 0.68], [0.14, 1.5, 0.72], [0.02, 2.08, 0.72]], 0.03, { radial: 5, segs: 5, knot: 0.3 }));
+    chitin.push(sweep([[0.16, 0.04, 0.5], [0.2, 0.7, 0.68], [0.21, 1.5, 0.66], [0.17, 1.9, 0.68], [0.03, 2.1, 0.7]], 0.03, { radial: 4, segs: 5, knot: 0.3 }));
     // a seam of light in the first two knuckles
-    for (let i = 1; i < 3; i++) glow.push(sweep([[J[i][0] - 0.075, J[i][1] - 0.05, J[i][2] - 0.09], [J[i][0], J[i][1] - 0.08, J[i][2] - 0.1], [J[i][0] + 0.075, J[i][1] - 0.05, J[i][2] - 0.09]], 0.007, { radial: 3, segs: 14, cap: true }));
+    for (let i = 1; i < 3; i++) glow.push(sweep([[J[i][0] - 0.075, J[i][1] - 0.05, J[i][2] - 0.09], [J[i][0], J[i][1] - 0.08, J[i][2] - 0.1], [J[i][0] + 0.075, J[i][1] - 0.05, J[i][2] - 0.09]], 0.007, { radial: 3, segs: 9, cap: true }));
+  }
+  if (!far) {
+    const u = UNEVEN[k], set = M4.clone().makeRotationFromEuler(new THREE.Euler(0.12 + u[1], u[0] * 2.4, u[1] * 2)).scale(new THREE.Vector3(1.22, 1.22, 1.22)).setPosition(0.4 * u[0], 1.76, 0.8);
+    bone.push(skullGeo().applyMatrix4(set)); chitin.push(skullDark().applyMatrix4(set));
+    // the cord, from rib to rib across the back, and the tags: a scratch in each where a name was
+    const n = BEFORE[k], cord = (t) => [-0.25 + 0.5 * t, 1.42 - 0.24 * t * (1 - t) + 0.06 * u[0] * t, 0.735 + 0.12 * t * (1 - t)];
+    sinew.push(sweep([[-0.3, 1.45, 0.52], cord(0), cord(0.5), cord(1), [0.3, 1.45, 0.52]], 0.007, { radial: 3, segs: 7 }));
+    for (let i = 0; i < n; i++) {
+      const c = cord((i + 1) / (n + 1)), l = 0.1 + 0.018 * ((i * 3 + k) % 4), a = 0.1 * (((i * 5 + k) % 5) - 2), T = new THREE.Matrix4().makeRotationZ(a).setPosition(c[0], c[1], c[2] + 0.008);
+      bone.push(skin([0.006, -0.006].map((z) => [[-0.026, -l], [0.026, -l + 0.008], [0.024, 0.008], [-0.022, 0.01]].map(([x, y]) => [x, y, z]))).applyMatrix4(T));
+      chitin.push(flat([[[-0.013, -0.03, 0.0075], [-0.009, -0.03, 0.0075], [0.013, -l + 0.02, 0.0075], [0.008, -l + 0.018, 0.0075]], [[0.004, -0.028, 0.0075], [0.008, -0.028, 0.0075], [-0.006, -l * 0.62, 0.0075], [-0.011, -l * 0.62, 0.0075]]]
+        .map((q4) => (i % 3 ? q4 : q4.map(([x, y, z]) => [-x, y, z]).reverse()))).applyMatrix4(T));
+    }
   }
   // the bud her net hangs from: a dark cap on a bent rib out of the first length
   const jm = [J[0][0] + (J[1][0] - J[0][0]) * 0.72, J[0][1] + (J[1][1] - J[0][1]) * 0.72, J[0][2] + (J[1][2] - J[0][2]) * 0.72];

@@ -1,6 +1,6 @@
 """Her words in the Reckoning Lattice: a miller's book-keeper who has met false weights before, a grandmother who counts
 stitches, a schoolmistress, a card player, a shepherd who counts in the old hill words.  The machine only wants their
-arithmetic.  (plain, strong): the strong one swears or says what she would not say aloud, and is a line of its own."""
+arithmetic, and keeps the skulls of the ones who gave it all of theirs.  (plain, strong): the strong one swears or says what she would not say aloud, and is a line of its own."""
 
 LINES = {
     "lattice.enter": [
@@ -8,6 +8,7 @@ LINES = {
         ("What is it putting on my hair? It weighs nothing. That's worse.", "What the devil is it putting on my hair? It weighs nothing. That's worse."),
         ("I kept books for a miller. Is that why? Because I can add?", "I kept books for a miller. Is that bloody why? Because I can add?"),
         ("Don't look at the ball of light. Look at the women. Good evening, all.", "Don't look at the damned light. Look at the women. Evening, all."),
+        ("There's a skull set in the back of my chair. I saw it, coming in. And tags.", "There's a bloody skull in the back of my chair. And tags. With names on."),
         ("A chair with arms, like a judge's. Which of us is being judged?", "A chair like a judge's. Fine. I find the lot of you guilty, damn you."),
     ],
     "lattice.reckon": [
@@ -52,6 +53,7 @@ LINES = {
     "lattice.despair": [
         ("I counted a road for them. Somebody walks home on that road.", "I counted a road for the bastards. Somebody walks home on that road."),
         ("It never needed to frighten me. It only needed me to be good at sums.", "It didn't need to scare me. It just needed me to be good at bloody sums."),
+        ("There's room on the cord behind me for one more tag. I counted. Of course I did.", "One more tag fits on that cord. I bloody counted. Of course I did."),
         ("What's {town} to them? A number. I gave them the number.", "What's {town} to them? A damned number. And I gave it to them."),
         ("I used to like it. The quiet, the ink, the column coming out right.", "I used to love it when a column came out right. Damn them for that."),
     ],
@@ -107,6 +109,7 @@ LINES = {
     # ---- said by a woman in ANOTHER device who sees it
     "sight.lattice": [
         ("They're only sitting there. Six of them, looking at a light.", "They're only sitting there. Why the hell is that the worst one?"),
+        ("There's a skull in the back of every chair. She sat there first, that one.", "A skull in every damned chair. She sat there first, that one."),
         ("Look up. It's a hand. They're sitting in its palm.", "Look up. Gods, it's a hand. They're sitting in its palm."),
         ("Their lips are moving, all six. All the same word.", "Their lips are moving. Hell, it's all the same word."),
         ("One of them shook her head. Did you see? She told it no.", "One of them shook her head. She told the bastard no."),
@@ -115,7 +118,7 @@ LINES = {
 
 # what she does NOT say: shorter, truer, often at odds with the line she just spoke
 THOUGHTS = {
-    "lattice.enter": ["Five faces. Learn them left to right.", "It didn't even ask me my name.", "The cuffs are padded. Somebody thought about that."],
+    "lattice.enter": ["Five faces. Learn them left to right.", "It didn't even ask me my name.", "The cuffs are padded. Somebody thought about that.", "Seven tags on the next chair. Two on mine. Why only two?"],
     "lattice.reckon": ["If I'm quick, it hurts less. That's how it gets you.", "I wonder what I'm adding up. No. Don't wonder.", "Thirteen carts. Thursday. The bridge."],
     "lattice.collude": ["The one on my left just did it too. She did.", "Wrong by a little. A little is what nobody checks.", "Lord, I haven't had this much fun in weeks. What is wrong with me?"],
     "lattice.dissent": ["It aches more when I fight it. Good. Then it's working.", "Somebody has to be the bad pupil.", "I can hear it going round me like water round a stone."],
@@ -135,7 +138,7 @@ THOUGHTS = {
 }
 
 PERSONA = ("You sit upright on a tall throne of bone, one of six in a ring, your forearms in padded cuffs, under great jointed fingers that close "
-           "overhead. A light ring of bone stands on your hair, and filaments as fine as frost run up from it. In the middle a sphere of glyphs turns, and numbers go through your "
+           "overhead. In the back of every throne, facing out, is set the skull of a woman who counted here before, and under it hang tags with the names of others. A light ring of bone stands on your hair, and filaments as fine as frost run up from it. In the middle a sphere of glyphs turns, and numbers go through your "
            "head that you did not put there: carts, lamps, watchmen, an hour, a road. Nothing gives you orders. It only listens while six of you "
            "do its sums, and by the sums it chooses where to take people. Your head aches the longer it goes on; when it has had enough of your "
            "strength it lets you go to rest. You can count for it. You can argue with every figure, which it hears, and which makes your own "
