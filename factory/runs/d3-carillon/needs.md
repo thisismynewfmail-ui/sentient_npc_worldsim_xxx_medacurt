@@ -26,3 +26,10 @@
 ## For the owner of fx.js (WP-26 / integ)
 - `fx.js _factorySound('hollow_peal')` sounds every stroke at the distance's loudness only. CONTROLS 4.1.5's cosmetic `peal` ("Peal volume (what you hear)") cannot reach it from my file. Proposed: in the
   `hollow_peal` case multiply `loud` by the nearest carillon's `cfg.peal / 0.7`. Until then my `sound()` lets `peal` set the ring-on the tubes keep after a peal.
+
+## For WP-31 (tests/kinds/__init__.py, tests/test_hollow_kind.py)
+- `Pan.answer(lk)` hands a `pins` lock its ORIGINAL rows (`P.lock_answer` returns those for `pins`), which `panel_math.pins_ok` refuses by definition (every row must differ in >= 2 pins). So U6 reports "pins (sabotage) is offered and refused:
+  wrong" for the Carillon, the only kind with such a lock. Reproduce: `python3 -B tests/test_hollow_kind.py --kind carillon --only U6`. Fix: when `lk.ltype == "pins"`, search a grid with `PM.pins_ok(pat, grid)` (tests/kinds/carillon.py `_scramble` does it).
+- Every kind that goes live turns `test_hollow_registry.py`'s "live_kinds(): the 14" and "dump_kindspec ... (14 live)" red: both pin the v1 number.
+## For everyone
+- `st.clue` is written only when a panel opens (`panel.ensure_clues`): a device whose model draws its lock's clue must call it from `work` once, or the clue is missing until somebody opens the panel.
