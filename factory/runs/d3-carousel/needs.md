@@ -11,12 +11,12 @@
 4. A division by the machine's own rate is met at rate 0 by a locked or halted machine through rounding; only the fuzz found ours (`controls_fuzz --unit --kinds <key>` with FUZZ_SEED 1..7 is cheap: run several seeds).
 
 ## Tests (their owners')
-5. `test_hollow_factory_client.py` N-5b: `server_geometry` works `ax` out as the centroid of the seats and never gives the spec's `wheel`. The server's own `Devices.geometry` gives the carousel ax [0, 0, 0] (asserted by
-   `test_hollow_framework2.py:404`); the client test's 0.32 (the plate's height) moves the model. Fix: take `g` from `Devices.geometry` with the spec, or exclude kinds with a `wheel`.
-6. `test_hollow_controls_fuzz.py` S4: `economy` has no `_fail`. F-8 needs tk_lab and tk_ward, which `--kinds` leaves out.
+5. (closed by b64ab589: the client suite's N-5b and the wheel's centre.)
 7. `test_hollow_factory_client.py` imports poses.js but not poses_all.js, so a live kind's pose reads "not in HOLD_KINDS" (with `await import(JS + "/hollow/poses_all.js")` after line 182 the line for carousel goes away). `test_hollow_framework2.py`: "a stand-in kind's bodies" finds 0 bodies, on factory-next 66dabc8 without this package too.
 8. `tests/test_hollow_kind.py` (fp/wp31r 7f61f73): its docstring names `--world`, its parser does not have it, so no real-session run of this kind was possible.
 
 ## Economy
 9. Nothing consumes the study `reflex` yet (the bell teaches it).
 10. G4: `hollow.takeable` is not in the game yet: the runner skips the rule of who may never be taken.
+11. **wp31r's runner , U-E**: it refills the places with the SAME women and reads towndust, reflex and anatomy as an hourly rate. They come once from each newcomer (`makes._how` "graded"), so the later hours bring none and
+   three lines read 0. The first hour brings exactly what the row says: 1.2 towndust and 0.24 reflex for six women (measured). Fix: for a row with `_how`, count the first session, or put new women in.
