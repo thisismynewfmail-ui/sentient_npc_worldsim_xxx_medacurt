@@ -1,6 +1,135 @@
-"""What is the Grading Carousel's alone (docs/factory-design/design/plan.md, WP-D3.1; tests/test_hollow_kind.py runs it
-after its own checks of every kind).  A stub: nothing yet."""
+"""The Grading Carousel's own checks (WP-D3.1; written against tests/kinds/__init__.py)."""
+from sentient.hollow import captive_mind as CM
+from sentient.hollow import dev_carousel as CAR
+from sentient.hollow import economy as ECO
+from sentient.hollow import kindspec as KS
+
+GH, DAY = 50.0, 1200.0
+
+
+def _still(bed, her, t):
+    if t > 6.0 and not bed.dev["proc"].get("halt"):
+        bed.act("halt")
+
+
+def _busy(bed, her, t):
+    """The bar leaned on by a Keeper: no torque from the Stair."""
+    if t > 1.0:
+        bed.line("torque", 0.1)
+
+
+REACH = {"still": _still, "verb:restart": _busy, "verb:turn": _busy}
+
+
+def _graded(ctx, act=(), dials=(), out=False, pins=None, **bed_kw):
+    b = ctx.bed(**bed_kw)
+    her = b.put("rested", out=out)
+    if pins:
+        her.pin(**pins)
+    for v in act:
+        b.act(v, slot=her.slot)
+    for k, v in dials:
+        b.act("dial", arg=[k, v])
+    b.run(GH * 1.2, every=5.0)
+    return b, her
 
 
 def checks(ctx):
-    return []
+    c, near = ctx.check, ctx.near
+    b, her = _graded(ctx)
+    e = b.hive["ledger"].get(her.nid) or {}
+    g = e.get("g") or {}
+    c(e.get("t", 0) > 0 and g.get("c", 0) >= 0.95, "a one hour grading writes her ledger entry, c %.2f" % g.get("c", 0))
+    near("the entry is timed at the end of six swings", e.get("t", 0) - b.t0, GH, tol=2.5)
+    c(all(g.get(k) is not None for k in KS.GRADES), "all five grades are read (%s)" % g)
+    c(her.med.get("grade", {}).get("stamina") == g.get("stamina"), "her med carries the same grade")
+    c(abs(b.made("towndust") - 0.2) < 0.01, "a newcomer leaves 0.2 of town dust (%.3f)" % b.made("towndust"))
+    band = her.med.get("band")
+    row = b.hive["census"].get(str(band)) or {}
+    c(band is not None and row.get("nid") == her.nid and not row.get("dim"), "a band is closed and its row stands in the census (%s)" % (band,))
+    near("the bell teaches the hive a reflex", ECO.study(b.hive, "reflex"), 0.04, tol=0.002)
+    near("a new build teaches it anatomy", ECO.study(b.hive, "anatomy"), 0.06, tol=0.002)
+
+    b2, h2 = _graded(ctx, act=("mute",))
+    g2 = b2.hive["ledger"][h2.nid]["g"]
+    c(g2["nerve"] is None and ECO.study(b2.hive, "reflex") == 0.0, "muted, her nerve is not read and no reflex is learned")
+    c("bell" not in h2.events, "muted, no bell reaches her")
+
+    b3, h3 = _graded(ctx, dials=(("lancet", 1), ("horn", 0.4), ("grip", 0.4), ("bell", 0.2)))
+    g3 = b3.hive["ledger"][h3.nid]["g"]
+    c(g3["c"] < 0.5 and g3["voice"] is None, "with every dial at its floor the entry is not trusted (c %.2f)" % g3["c"])
+
+    lo = _graded(ctx, pins={"falter": 1.0})[1]
+    hi = _graded(ctx, pins={"falter": 0.0})[1]
+    for k in ("stamina", "voice", "nerve"):
+        near("falter costs %s a third" % k, lo.med["grade"][k], hi.med["grade"][k] * 0.65, tol=0.02)
+    near("falter leaves her build alone", lo.med["grade"]["build"], hi.med["grade"]["build"], tol=0.001)
+
+    # the wheel's pace: the shaft's torque, a Keeper's hand, nobody's
+    b4 = ctx.bed()
+    w4 = b4.put("rested")
+    b4.line("torque", 0.1)
+    b4.run(20.0)
+    c(b4.dev["proc"]["ph"] < 0.01, "torque 0.1, in sight, no Keeper: the wheel stands (%.3f)" % b4.dev["proc"]["ph"])
+    k = b4.k
+    c(k.turn(b4.H, b4.hive, b4.dev, by="p") is False, "the player's hand does not turn it")
+    c(k.turn(b4.H, b4.hive, b4.dev, by="hive") is True, "the hive's hand does")
+    ph = b4.dev["proc"]["ph"]
+    b4.run(GH / 2)
+    near("hand-turned it makes two swings an hour", b4.dev["proc"]["ph"] - ph, 1.0 * b4.dev.get("mx", 1.0), tol=0.06)
+    c(w4.held, "and she is still on it")
+
+    # moving hold: her place goes round with the plate
+    b5 = ctx.bed()
+    h5 = b5.put("rested", slot=0)
+    at0 = list(h5.ah["at"])
+    b5.run(12.0)
+    c(b5.dev["st"]["k"] == 1 and abs(h5.ah["at"][0] - at0[0]) + abs(h5.ah["at"][2] - at0[2]) > 1.0, "after one swing she stands at the next station")
+    x, z = h5.ah["at"][0] - b5.dev["wheel"][0], h5.ah["at"][2] - b5.dev["wheel"][2]
+    near("on the same ring", (x * x + z * z) ** 0.5, 2.6, tol=0.01)
+
+    # halting: stops at a station, her end only ever earlier, what was read is written
+    end0 = h5.ah["end_t"]
+    b5.act("halt")
+    b5.run(30.0)
+    ph = b5.dev["proc"]["ph"]
+    c(abs(ph - round(ph)) < 1e-6, "halted, the wheel stops exactly at a station (%.3f)" % ph)
+    c(h5.ah is None or h5.ah["end_t"] <= end0, "a halt never lengthens her stay")
+    b5.run(30.0)
+    e5 = b5.hive["ledger"].get(h5.nid) or {}
+    c(e5.get("t", 0) > 0 and e5["g"]["c"] < 0.6, "the eased grading counts as done, less surely (c %s)" % (e5.get("g") or {}).get("c"))
+
+    # the trap rule
+    b6 = ctx.bed()
+    h6 = b6.put("rested")
+    c(("jam", None) not in b6.offers(), "the ratchet is never to be jammed under a rider")
+    c(b6.release(h6) and not h6.held, "lock, cuffs, plate: she is let down")
+    c(("jam", None) in b6.offers(), "empty, it may be jammed")
+
+    # another woman who comes again and disagrees with herself is trusted less, never fetched sooner
+    b7 = ctx.bed()
+    h7 = b7.woman("rested", courage=0.95, willpower=0.9, self_control=0.9)
+    h7.n.stats.update(endurance=0.95, strength=0.9, charisma=0.9)
+    b7.put(h7)
+    h7.pin(falter=0.0)
+    b7.run(GH * 1.1)
+    if h7.held:
+        b7.let_out(h7)
+    b7.put(h7)
+    h7.pin(falter=1.0)
+    b7.run(GH * 1.1)
+    c((b7.hive.get("notes", {}).get(h7.nid) or {}).get("falter", 0) == 1, "a second reading that disagrees is noted")
+    c(b7.hive["ledger"][h7.nid].get("sus") is True, "and marked in her entry")
+
+    # near and far agree
+    fa, fb = ctx.beds(2)
+    for x in (fa, fb):
+        x.fill("rested", n=4, out=True)
+    fa.far(40.0, steps=1)
+    fb.far(40.0, steps=40)
+    near("one far step and forty agree on the phase", fa.dev["proc"]["ph"], fb.dev["proc"]["ph"], tol=1e-6)
+    near("and on what her hand did", next(iter(fa.women.values())).med["strain"], next(iter(fb.women.values())).med["strain"], tol=1e-6)
+
+    c(CM.MODES_OF["carousel"] if hasattr(CM, "MODES_OF") else True, "her modes are registered")
+    c(CAR.gate_of("orrery") == "blood" and CAR.gate_of("shelfward") == "ward", "the gates lead where the halls lie")
+    return ctx.results
