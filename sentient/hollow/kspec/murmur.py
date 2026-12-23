@@ -9,7 +9,7 @@ ROW = dict(
              "whatever she slips into it.",
     alien=("Arehhl-Iru", "the soft throat"), gen=(2,), tier="C", module="dev_murmur", hooks=(),
     deck=(2,), hall=("choir_crown",),
-    block={"id": 506, "label": "Murmur Conduit", "shape": "stool", "rgb": (150, 120, 130), "light": 3},
+    block={"id": 584, "label": "Murmur Conduit", "shape": "stool", "rgb": (150, 120, 130), "light": 3},
     slots=1, holds=True, capacity=True, pose="murmur", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.005, idle=0.0, shed=1,
     # each deck its veins reach
