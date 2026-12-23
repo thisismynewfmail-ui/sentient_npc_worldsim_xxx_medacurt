@@ -18,7 +18,8 @@ const SEAT_Y = 1.0, SEAT_Z = 1.15;                 // her seat: dev_inmost.SEAT 
 const COUCH_H = 0.55;                              // SEATS.couch.h
 const WIN = [0, 1.55, 0];                          // the middle the window is cut from: every wall point is a direction from here
 const VALVE = [0, 2.72, 0.3], VALVE_R = 0.62;
-const COCK = [-1.42, 3.0, 1.72];                   // the air cock, at a hand's height over the landing
+const COCK = [-1.42, 3.0, 1.72];                   // where the main's branch leaves the muscle for the console
+const POST = [0.5, 2, 5.5];                        // the console's foot: the anchor cell on the landing (deck2.heart: hub 5 in, 2 down)
 const SULCUS = 2.76;                               // the groove between the ventricles and the atria: the coronary trunks lie in it
 
 // ---- the muscle: one skin over six masses (a smooth union of ellipsoids); [centre, radii, lean about z]
@@ -125,7 +126,7 @@ function muscle(q) {
   }
   const beat = (p) => { const az = Math.atan2(p[0], p[2]); let w = 1; for (const b of BANDS) w *= 1 - 0.8 * Math.exp(-(((p[1] - bandY(b, az)) / (b[3] * 1.6)) ** 2)); return w; };
   list.push(grid(rows, (p) => { const t = Math.max(0, Math.min(1, (p[1] - 2.5) / 0.7)); return t * t * (3 - 2 * t); }, (p, u) => beat(p) * Math.min(1, Math.max(0, (u - 0.03) * 7)), 9));
-  for (const v of VESSELS) list.push(still(tubeGrid(v[0], vesselR(v, q), { nseg: far ? 8 : 16, radial: far ? 7 : 12, minRadial: 6, q: 1, aW: () => 0 }), 1));
+  for (const v of VESSELS) list.push(still(tubeGrid(v[0], vesselR(v, q), { nseg: far ? 8 : 15, radial: far ? 7 : 12, minRadial: 6, q: 1, aW: () => 0 }), 1));
   list.push(still(tubeGrid(ROOT, (t, a) => (0.62 - 0.2 * t + 0.2 * Math.exp(-t * 6)) * (1 + (far ? 0 : 0.06 * Math.cos(a * 5 + t * 4))), { nseg: far ? 4 : 12, radial: far ? 7 : 14, minRadial: 6, q: 1 }), 0));
   // the two ears of the atria, laid forward over the groove: a crimped fold each
   for (const [pts, r, sd] of EARS) list.push(still(tubeGrid(pts, (t, a) => r * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.6) * (1 + (far ? 0 : 0.13 * Math.cos(t * 30 + sd) + 0.07 * Math.cos(a * 4 + t * 8))) * (0.55 + 0.45 * Math.abs(Math.cos(a))), { nseg: far ? 5 : 15, radial: far ? 6 : 9, minRadial: 6, cap: true, q: 1 }), 1));
@@ -217,16 +218,20 @@ const KIND = {
   far: true, carried: true,
   seats: [seat(0, SEAT_Y, SEAT_Z, Math.PI)], pose: 'inmost',
   standin: { on: 'calm', off: 'calm', mix: [['endure', 0.2]] },
-  demo: { st: { bpm: 62, fl: 0.82, tp: 0.25, ho: 0, stop: 0, bleed: 0 }, st2: { bpm: 104, fl: 0.45, tp: 0.6, ho: 0, stop: 0, bleed: 1 }, occ: 1 },
+  demo: { st: { bpm: 62, fl: 0.82, tp: 0.25, ho: 0, stop: 0, bleed: 0 }, st2: { bpm: 104, fl: 0.45, tp: 0.6, ho: 0, stop: 0, bleed: 1 }, occ: 1, g: { ax: [-1, -2, -5] } },
   reads: ['bpm', 'fl', 'tp', 'ho', 'stop', 'bleed'],
   budget: { draws: 14, drawsFar: 4, tris: 30000, verts: 32000, vertsFar: 6000 },
   low: -4.1,
   view: [1.25, 13.4, 0.08, Math.PI + 0.12, 0.75], detail: [0, 1.7, 1.5, 3.2, Math.PI, 0.18], cam: [9.5, 3.4, -0.18],
   beacons: [[0, 1.7, 2.2, 4.5, '#6dff9a', (d) => (d.vis ? d.vis.s.lit : c01(d.st.fl)) * d.glowK]],
-  pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.2], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9]],
-  service: { bleed: ['valve', [COCK[0], COCK[1], COCK[2] + 0.12]], restart: ['brace', [1.32, 2.55, 1.86]], keep: ['wipe', [-1.34, 2.3, 1.84], 'cloth'], _: ['probe', [1.34, 2.3, 1.84], 'wand'] },
+  pick: [[-2.2, 0.1, -2.0, 2.2, 3.2, 2.2], [-2.2, 3.2, -1.7, 2.2, 4.8, 1.4], [-1.6, -2.7, -1.8, 2.1, 0.1, 1.9], [0, 2, 5.1, 1, 3.4, 5.9]],
+  // (points are measured from the anchor cell: all the work is done from the landing, at the console, never at her)
+  service: { bleed: ['valve', [0, 1.15, 0.1]], restart: ['brace', [0, 1.25, 0.16]], keep: ['tend', [0.28, 1.1, 0.1]], _: ['probe', [-0.2, 1.1, 0.1], 'wand'] },
 
-  parts(q) {
+  // (hung in the hive the tile names the column's axis, and the console stands out on the landing; without that there is no landing)
+  variant: (dev) => (dev.g && Array.isArray(dev.g.ax) ? 'landing' : ''),
+
+  parts(q, variant) {
     const far = q < 0.7, bone = [], chitin = [], sinew = [], qb = far ? q : 0.75;
     // ---- the six bands, each grown out of the keel behind, thickest at the sides; the window's rim takes the ends of two
     BANDS.forEach((b, i) => {
@@ -234,7 +239,7 @@ const KIND = {
       for (let k = 0; k <= n; k++) { const az = a0 + (a1 - a0) * k / n; pts.push(on(az, bandY(b, az), 0.035)); }
       // (a plated band: broad across the muscle, a ridge along its middle, notched a scale at a time)
       const w = (t) => b[3] * (cut ? 0.75 + 0.35 * Math.sin(Math.PI * t) : 1) * (far ? 1.2 : 1.12 + 0.34 * ((t * (cut ? 12 : 15)) % 1));
-      chitin.push(sweep(pts, w, { closed: !cut, nseg: far ? 18 : cut ? 36 : 46, radial: far ? 4 : 5, cap: cut, up: [0, 1, 0], q: 1,
+      chitin.push(sweep(pts, w, { closed: !cut, nseg: far ? 18 : cut ? 36 : 40, radial: far ? 4 : 5, cap: cut, up: [0, 1, 0], q: 1,
         profile: far ? undefined : (a) => [Math.cos(a), 0.3 * Math.sin(a) * (1 + 0.5 * Math.pow(Math.abs(Math.sin(a)), 5))] }));
       if (far) return;
       // clasps of bone where a band crosses the great grooves, and at the rim
@@ -252,16 +257,16 @@ const KIND = {
     }
     // ---- the window's rim: a ring of bone grown out of the muscle, its knuckles, and the buttress ribs that carry it
     const rim = []; for (let k = 0; k < 48; k++) rim.push(rimAt(k / 48 * TAU, 0.06));
-    bone.push(sweep(rim.concat([rim[0]]), (t) => 0.09 * (far ? 1 : 0.72 + 0.5 * Math.pow(Math.abs(Math.sin(t * TAU * 11)), 0.6)), { closed: true, nseg: far ? 22 : 80, radial: far ? 4 : 7, q: 1 }));
+    bone.push(sweep(rim.concat([rim[0]]), (t) => 0.09 * (far ? 1 : 0.72 + 0.5 * Math.pow(Math.abs(Math.sin(t * TAU * 11)), 0.6)), { closed: true, nseg: far ? 22 : 70, radial: far ? 4 : 6, q: 1 }));
     if (!far) {
       const blade = []; for (let k = 0; k < 36; k++) blade.push(rimAt(k / 36 * TAU, -0.06, -0.055));
-      chitin.push(sweep(blade.concat([blade[0]]), 0.062, { closed: true, nseg: 54, radial: 6, q: 1 }));                       // (the dark lip inside it)
+      chitin.push(sweep(blade.concat([blade[0]]), 0.062, { closed: true, nseg: 44, radial: 6, q: 1 }));                       // (the dark lip inside it)
     }
     const nb = far ? 6 : 13;
     for (let k = 0; k < nb; k++) {
       const phi = (k + 0.5) / nb * TAU, lean = 0.16 * Math.sin(k * 2.3), L = 0.36 + 0.14 * Math.sin(k * 1.9), pts = [rimAt(phi, 0.06, -0.06), rimAt(phi + lean * 0.3, 0.17, 0.09), rimAt(phi + lean * 0.7, 0.14, L * 0.62), rimAt(phi + lean, -0.02, L)];
       const d = winDir(phi, winA(phi));
-      bone.push(ribBand(pts, 0.066, { q: far ? 0.4 : 0.6, segs: 15, tip: 0.2, radial: 6, up: [d[1], -d[0], 0], keelSide: k % 2 ? 1 : -1, head: 1.5 }));
+      bone.push(ribBand(pts, 0.066, { q: far ? 0.4 : 0.6, segs: 13, tip: 0.2, radial: 5, up: [d[1], -d[0], 0], keelSide: k % 2 ? 1 : -1, head: 1.5 }));
     }
     // ---- in the chamber: the couch on its plinth
     const couch = seatGeo('couch', { q: far ? 0.3 : 0.52, seed: 21 }), turn = (g) => g.rotateY(Math.PI).translate(0, SEAT_Y - COUCH_H, SEAT_Z);
@@ -285,10 +290,10 @@ const KIND = {
         if (k % 2 && k < 10) { const b1 = pts[2], c = din(a + 0.4, 0.35); bone.push(ribBand([b1, din(a + 0.16, -0.05), c], 0.032, { q: 0.55, segs: 9, radial: 6, tip: 0.5, up: [-Math.cos(a), 0, Math.sin(a)] })); }
       }
       // the valve: a ring of bone overhead, three leaflets drawn down from it, and the cables that hold them to two pillars
-      bone.push(sweep(pathArc(VALVE, VALVE_R, 0, TAU, 28), (t) => 0.06 * (1 + 0.25 * Math.pow(Math.abs(Math.sin(t * TAU * 6)), 4)), { closed: true, nseg: 48, radial: 7, q: 1 }));
+      bone.push(sweep(pathArc(VALVE, VALVE_R, 0, TAU, 28), (t) => 0.06 * (1 + 0.25 * Math.pow(Math.abs(Math.sin(t * TAU * 6)), 4)), { closed: true, nseg: 38, radial: 6, q: 1 }));
       for (const s of [-1, 1]) {
         const foot = [s * 0.98, 0.36, 0.16];
-        bone.push(tubeGrid([foot, [s * 0.95, 0.75, 0.12], [s * PILLAR[0], PILLAR[1], PILLAR[2]]], (t, a) => (0.17 - 0.1 * t + 0.03 * Math.exp(-(((t - 0.96) / 0.06) ** 2))) * (1 + 0.14 * Math.cos(a * 4 + t * 3)), { nseg: 11, radial: 12, q: 1, cap: true }));
+        bone.push(tubeGrid([foot, [s * 0.95, 0.75, 0.12], [s * PILLAR[0], PILLAR[1], PILLAR[2]]], (t, a) => (0.17 - 0.1 * t + 0.03 * Math.exp(-(((t - 0.96) / 0.06) ** 2))) * (1 + 0.14 * Math.cos(a * 4 + t * 3)), { nseg: 9, radial: 10, q: 1, cap: true }));
       }
       LEAVES.forEach((rows) => {
         const n = rows.length - 1, m = rows[0].length - 1;
@@ -312,10 +317,16 @@ const KIND = {
       bone.push(boneKnot(p, 0.13, { q: 0.4, seed: 30 + k }), boneKnot(e, 0.12, { q: 0.4, seed: 40 + k }));
       if (far) chitin.push(sweep([p, m, e], 0.07, { radial: 3, nseg: 3, q: 1 }));
     }
-    // ---- the air cock on the landing's side: a stalk off the sulcus, its body, its lever
-    if (!far) {
-      const st = conduit([on(-0.95, SULCUS - 0.1, -0.02), [COCK[0] - 0.12, COCK[1] - 0.22, COCK[2] - 0.12], COCK], 0.055, { q: 0.45, collarEvery: 0.28, flare: [1.2, 0.4], seed: 6 });
-      sinew.push(st.sheath); bone.push(st.collars, boneKnot(COCK, 0.09, { q: 0.7, seed: 12 }), longBone([COCK[0], COCK[1] + 0.05, COCK[2] + 0.06], [COCK[0] - 0.16, COCK[1] + 0.2, COCK[2] + 0.12], { r: 0.02, q: 0.6, seed: 3 }));
+    // ---- the console on the landing: on the block of the anchor cell itself, two horns to brace against and the air cock's
+    //      wheel; the main's branch comes to it from the sulcus, over the gap and over the heads of whoever looks in
+    if (!far && variant === 'landing') {
+      const at = (x, y, z) => [POST[0] + x, POST[1] + y, POST[2] + z], top = at(0, 0.98, -0.06);
+      const st = conduit([on(-0.95, SULCUS - 0.1, -0.02), COCK, [-1.0, 4.5, 3.0], [0.0, 4.75, 4.6], at(-0.02, 1.9, -0.42), at(0, 1.0, -0.2)], 0.06, { q: 0.3, ribs: 5, collarEvery: 0.8, flare: [1.2, 1.3], seed: 6 });
+      sinew.push(st.sheath); bone.push(st.collars, boneKnot(COCK, 0.11, { q: 0.5, seed: 12 }));
+      for (const sx of [-1, 1]) bone.push(ribBand([at(sx * 0.3, 0.97, 0.3), at(sx * 0.41, 1.06, 0.36), at(sx * 0.4, 1.22, 0.38), at(sx * 0.3, 1.33, 0.33)], 0.055, { q: 0.6, segs: 8, radial: 6, tip: 0.35, up: [0, 0, 1], keelSide: sx }));
+      const w = at(0, 1.13, 0.02);
+      chitin.push(sweep(pathArc(w, 0.17, 0, TAU, 16), 0.022, { closed: true, nseg: 20, radial: 5, q: 1 }), sweep([top, w], 0.04, { radial: 6, nseg: 2, q: 1 }));
+      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + 0.3; chitin.push(sweep([w, [w[0] + 0.17 * Math.sin(a), w[1], w[2] + 0.17 * Math.cos(a)]], 0.014, { radial: 4, nseg: 1, q: 1 })); }
     }
     return { base: far ? { bone, chitin } : { bone, chitin, sinew } };
   },
