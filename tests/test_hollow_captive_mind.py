@@ -1145,7 +1145,7 @@ def sec_world(seed):
             H.devices.free_slot_by(h2, dev, n.d["ahold"]["slot"], p.id, conn)
             br = mgr.brains.get(n.id)
             cur = br.current.name if br and br.current else None
-            check(not n.d.get("ahold") and cur in ("hollow_escape", "disoriented", "hollow_flee", "emote"),
+            check(not n.d.get("ahold") and cur in ("hollow_escape", "hollow_stay_with", "disoriented", "hollow_flee", "emote"),
                   "freed by the player, she starts %s at once" % cur)
             for i in range(200):
                 s._tick(0.05)

@@ -276,6 +276,7 @@ class Doing:
     the doors she beats on, the tries that fail her)."""
     def __init__(self, H):
         self.H, self.s, self.world, self.active = H, H.s, H.s.world, H.s.npcs.active
+        self.brains = H.s.npcs.brains
         self.said, self.pounds, self.tries, self.tele, self.doors, self.dmg = [], [], [], [], [], {}
 
     def now(self):
@@ -330,10 +331,15 @@ class Doing:
         return {}
 
 
-def gate_blocks(H, meta=None):
-    """The stand-in v1 hive's gate in a block world: its seal-door (both halves) standing at gate_doors, shut and locked
-    (or as meta says).  Returns the world."""
+def gate_blocks(H, meta=None, wide=1):
+    """The stand-in v1 hive's gate in a block world: its seal-door (both halves; `wide` leaves) standing at gate_doors in
+    the hive's wall, shut and locked (or as meta says).  Returns the world."""
     w = H.s.world = Blocks()
+    x0, y0, z0 = H.hives["h1"]["a"]["gate_doors"][0]
+    H.hives["h1"]["a"]["gate_doors"] = [[x0 + i, y0, z0] for i in range(wide)]
+    for x in range(x0 - 30, x0 + 31):
+        for y in range(y0, y0 + 4):
+            w.set(x, y, z0, B.bid("stone"))
     for c in H.hives["h1"]["a"]["gate_doors"]:
         for y in (c[1], c[1] + 1):
             w.set(c[0], y, c[2], B.bid("hollow_door"), B.DOOR_LOCKED if meta is None else meta)
@@ -373,11 +379,35 @@ def drive(H, n, act, ctx, secs, dt=0.1, each=None):
     return True, r, round(t, 1)
 
 
-def offers(H, n, br=None):
-    """What her mind offers her now (captive_mind.candidates): [(score, action class, its kw)], best first."""
-    out = []
-    CM.candidates(br or CMT.Brain(n), H.s.npcs, n, [], lambda s_, c, w, **kw: out.append((s_, c, kw)), None)
-    return sorted(out, key=lambda o: -o[0])
+def drive_all(H, ctx, acts, secs, dt=0.1, each=None):
+    """Several women's actions run side by side for secs seconds ([(her, action)], each her brain's current one):
+    {id: how it ended or "run"}."""
+    res = {}
+    for n, act in acts:
+        ctx.brains[n.id].current = act
+        res[n.id] = "run" if act.start(n, ctx) else "no start"
+    t = 0.0
+    while t < secs and "run" in res.values():
+        H.s.clock.t += dt
+        t += dt
+        for n, act in acts:
+            if res[n.id] != "run":
+                continue
+            res[n.id] = act.step(n, ctx, dt)
+            if res[n.id] != "run":
+                act.stop(n, ctx)
+                ctx.brains[n.id].current = None
+        if each is not None:
+            each(t)
+    return res
+
+
+def offers(H, n, br=None, first=()):
+    """What her mind offers her now (captive_mind.candidates; first: what the brain had before it): [(score, action class,
+    its kw)], best first."""
+    out = [[s_, c, "", {}] for s_, c in first]
+    CM.candidates(br or CMT.Brain(n), H.s.npcs, n, out, lambda s_, c, w, **kw: out.append([s_, c, w, kw]), None)
+    return sorted(((o[0], o[1], o[3]) for o in out), key=lambda o: -o[0])
 
 
 def harvest_texts(H):
@@ -1569,6 +1599,164 @@ def sec_plan_life(seed):
           "%.3f)" % (h_ or -1.0, CM._cm(n)["hope"]))
 
 
+def walled(w, x0, x1, z0, z1, y=64, h=4):
+    """A room in the block world: walls of stone round x0..x1, z0..z1."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if x in (x0, x1) or z in (z0, z1):
+                for yy in range(y, y + h):
+                    w.set(x, yy, z, B.bid("stone"))
+
+
+def sec_together(seed):
+    """The others follow the one who went first (economy_minds.md 7.6): on their own feet - nobody is set down beside
+    anybody -, at the door that will not open beside her, and never through what is shut between them."""
+    print("-- M6: she keeps with the one who went first, on her own feet")
+    from sentient.ai import actions as A
+    from sentient.ai import situation as SIT
+    from sentient.ai.brain import Brain
+    # to the gate, one behind the other; both beat on it, each at a leaf of her own; both know it holds
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    gate_blocks(H, wide=2)
+    a = loose_in(H, "ta", 11, (500.5, 64.0, 484.5))
+    b = loose_in(H, "tb", 12, (501.5, 64.0, 491.5))
+    rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+    p = SOC.ensure(hive)["plans"]["h1.p8"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(),
+                                              "deck": 1, "open": H.now(), "lead": None, "loose": []}
+    H.s.npcs.is_night = lambda: True
+    for n in (a, b):
+        CM._cm(n)["hope"] = 0.6
+    ctx = Doing(H)
+    last, hop, gap = {}, [0.0], []
+
+    def each(t):
+        for n in (a, b):
+            q = last.get(n.id)
+            if q is not None:
+                hop[0] = max(hop[0], math.dist(q, n.pos))
+            last[n.id] = list(n.pos)
+        gap.append(math.dist(a.pos, b.pos))
+    lead = CM.HollowEscape(mode="plan", goal=[500, 64, 469], plan="h1.p8")
+    ctx.brains[a.id].current = lead
+    lead.start(a, ctx)
+    offer = [o for o in offers(H, b) if o[2].get("target") == a.id]
+    own = [o for o in offers(H, b) if o[1] is CM.HollowEscape and o[2].get("mode") == "plan"]
+    with_ = getattr(CM, "HollowStayWith", None)
+    check(offer and offer[0][1] is with_ and own and own[0][0] < offer[0][0], "one of their plan on her way beside her: she is "
+          "offered to keep with her on her own feet - before the same way by herself (%s, %s)"
+          % (offer and (round(offer[0][0], 2), offer[0][1].name), own and round(own[0][0], 2)))
+    if with_ is None:
+        return
+    res = drive_all(H, ctx, [(a, lead), (b, offer[0][1](**offer[0][2]))], 60.0, each=each)
+    cells = {n.id: (int(math.floor(n.pos[0])), int(math.floor(n.pos[2]))) for n in (a, b)}
+    arm = {n.id: round(min(math.dist((n.pos[0], n.pos[2]), (x + 0.5, 469.5)) for x in (500, 501)), 2) for n in (a, b)}
+    blows = {n.id: sorted({q for i, q in ctx.pounds if i == n.id}) for n in (a, b)}
+    check(res == {a.id: "done", b.id: "done"} and not ctx.tele and hop[0] < 0.6 and max(gap) < 12.0, "she runs after her step by "
+          "step, never set down beside her (%s; the longest step %.2f m in 0.1 s; never more than %.1f m apart)"
+          % (res, hop[0], max(gap)))
+    check(cells[a.id] != cells[b.id] and all(v <= 1.3 for v in arm.values()) and blows[a.id] and blows[b.id]
+          and blows[a.id] != blows[b.id], "at the gate that will not open each stands at a leaf of her own, within arm's reach, "
+          "and beats on it (%s m; %s)" % (arm, blows))
+    check(all(n.d.get("hollow_gate") and CM._cm(n)["hope"] < 0.55 for n in (a, b)) and SOC.plan_for(H, hive, b.id, H.now()) is None
+          and SOC.plan_for(H, hive, a.id, H.now()) is None, "and both know now that it holds: hope down, the plan's way not run "
+          "again at once (%s)" % {n.id: round(CM._cm(n)["hope"], 2) for n in (a, b)})
+    # a wall between them: she loses her, and nobody is set down beyond it (the game's own Follow does that)
+    out = {}
+    for cls in (with_, A.Follow):
+        H = fresh_cm_world(seed)
+        w = H.s.world = Blocks()
+        walled(w, 490, 511, 460, 500)
+        for x in range(490, 512):
+            for yy in range(64, 68):
+                w.set(x, yy, 484, B.bid("stone"))
+        a = loose_in(H, "wa", 13, (500.5, 64.0, 466.5))
+        b = loose_in(H, "wb", 14, (500.5, 64.0, 494.5))
+        ctx = Doing(H)
+        r = drive(H, b, cls(target=a.id, until=40.0), ctx, 30.0)
+        out[cls.name] = (r[1], r[2], len(ctx.tele), b.pos[2] > 484.0)
+    mine, game = out[with_.name], out[A.Follow.name]
+    check(mine[0] == "fail" and mine[1] < 15.0 and mine[2] == 0 and mine[3] and game[2] > 0, "a wall between them: she gives it "
+          "up on her own side of it after %.0f s (the game's own Follow sets her down beyond it: %d time(s))" % (mine[1], game[2]))
+    # the one she kept with is caught, or falls: she is on her own
+    out = {}
+    for how in ("cord", "device", "pen", "faint", "gone"):
+        H = fresh_cm_world(seed)
+        gate_blocks(H)
+        a = loose_in(H, "ca", 15, (500.5, 64.0, 484.5))
+        b = loose_in(H, "cb", 16, (500.5, 64.0, 487.5))
+        ctx = Doing(H)
+        act = with_(target=a.id, until=40.0)
+        r0 = drive(H, b, act, ctx, 1.0)[1]
+        if how == "cord":
+            a.d["tether"] = {"by": "a1"}
+        elif how == "device":
+            a.d["ahold"] = {"kind": "frame", "dev": "x", "slot": 0}
+        elif how == "pen":
+            a.d["taken"]["stage"] = "pen"
+        elif how == "faint":
+            a.body.unconscious = True
+        else:
+            H.s.npcs.active.pop(a.id)
+        out[how] = (r0, act.step(b, ctx, 0.1), with_(target=a.id).start(b, ctx))
+    check(all(v == ("run", "done", False) for v in out.values()), "taken again, in a pen, down, gone: nobody to keep with (%s)" % out)
+    # another captive making her escape beside her, no plan of theirs: the timid keep with her, the bold go their own way -
+    # and the game's Follow, which sets people down, is put off inside the walls (but not the party's)
+    H = fresh_cm_world(seed)
+    gate_blocks(H)
+    a = loose_in(H, "fa", 17, (500.5, 64.0, 484.5))
+    b = loose_in(H, "fb", 18, (502.5, 64.0, 486.5))
+    H.s.npcs.escape_leader = lambda n: (a.id, None) if n is b else None
+    st = SIT.state(b)
+    st["b"], st["frantic"] = 0.95, 0.3
+    got = {}
+    for who, cour in (("timid", 0.3), ("bold", 0.8)):
+        b.stats["courage"] = cour
+        br = Brain(b, random.Random(seed))
+        mine = [[o[0], o[1]] for o in offers(H, b, br)]
+        rest = []
+        br._captive(H.s.npcs, b, st, lambda s_, c, w, **kw: rest.append([s_, c]), 0.4)
+        every = mine + rest
+        for c in every:                                       # (Brain.decide's own rule for what is put off)
+            cd = br.cooldown.get(c[1].name)
+            if cd and H.now() < cd:
+                c[0] *= 0.25
+        top = {c[1].name: round(c[0], 2) for c in sorted(every, key=lambda c: c[0])}
+        got[who] = (top.get(with_.name), top.get("follow"), top.get("hollow_escape"))
+    check(got["timid"][0] and got["timid"][1] and got["timid"][0] > 3 * got["timid"][1] and got["bold"][0] is None
+          and not got["bold"][1], "the timid keep with the one who runs - on their own feet: the game's Follow is put off inside the "
+          "walls (keeping with her, Follow, her own run: %s)" % got)
+    b.stats["courage"] = 0.3
+    br = Brain(b, random.Random(seed))
+    offers(H, b, br)
+    put_off = br.cooldown.get("follow", 0.0) > H.now()
+    offers(H, b, br, first=[(2.0, A.Follow)])
+    check(put_off and not br.cooldown.get("follow"), "... but never her following somebody who took her along")
+    # she runs with her: that holds against the game's away-escape as her own run does (R2)
+    br = Brain(b, random.Random(seed))
+    br.current = with_(target=a.id, until=30.0)
+    top = max(o[0] for o in offers(H, b, br) if o[1] is with_)
+    away = 0.95 + 0.8 * st["b"] + 0.4 * st["frantic"]
+    check(top >= away + CM.ESC_HOLD - 1e-9, "under way with her, that holds over the game's own away-escape (%.2f, %.2f)" % (top, away))
+    # let out of her device beside the one who has gone first: after her
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    gate_blocks(H)
+    H.s.npcs.is_night = lambda: True
+    n, dev, k = held(H, "rb", "frame", 20)
+    n.body.energy = 1.0
+    a = loose_in(H, "ra", 19, (n.pos[0], 64.0, n.pos[2] - 6.0))
+    rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+    SOC.ensure(hive)["plans"]["h1.p7"] = {"m": [a.id, n.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(), "deck": 1,
+                                          "open": H.now(), "lead": a.id, "loose": [a.id]}
+    H.s.npcs.index[n.id]["taken"] = {"hive": "h1", "stage": "loose"}
+    n.d["taken"]["stage"] = "loose"
+    CM.on_release(H, n, n.d.pop("ahold"), "freed", "a9")
+    first = H.s.npcs.brains[n.id].started
+    check(first and first[-1].name == with_.name and first[-1].kw.get("target") == a.id, "let out of her device beside the one who "
+          "went first: her first steps are after her (%s, %.0f m)" % ([x.name for x in first], math.dist(a.pos, n.pos)))
+
+
 def _pen_case(seed, watched, hours=2.0):
     """Two women shut in one pen (tie 0.6), one knowing a door rumour, for `hours` game hours: watched (both in the world,
     their minds' choices each second - captive_mind.candidates, the real path) or not (out of the world; the hive's step
@@ -1975,6 +2163,7 @@ def main():
     sec_ambient(seed)
     sec_social(seed)
     sec_plan_life(seed)
+    sec_together(seed)
     sec_escape(seed)
     sec_after(seed)
     sec_cost(seed)
