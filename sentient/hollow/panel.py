@@ -2749,6 +2749,22 @@ def lock_open(D, dev, lk, place=None):
         r["open"], r["tries"], r["until"] = True, 0, 0.0
 
 
+def lock_is_open(H, dev, lid, place=None):
+    """Does a lock stand open now - its riddle solved or a sigil shown, not re-keyed since?  A kind's own reader (a key bar
+    that creeps back, a grille that may rise).  lid: the lock's id or a lock_key ("grille:3"); a lock per place by its id
+    alone, without `place`: does any stand open."""
+    name = str(lid)
+    keys = [name]
+    if ":" not in name:
+        keys += ["%s:%d" % (name, i) for i in ([place] if isinstance(place, int) else range(int(dev.get("slots") or 0)))]
+    lr = getattr(getattr(H, "devices", None), "lockrt", None) or {}
+    for key in keys:
+        r = lr.get((dev.get("id"), key))
+        if isinstance(r, dict) and r.get("open") and r.get("ep") == lock_epoch(dev, key):
+            return True
+    return False
+
+
 def lock_state(c, lk):
     """The lock widget's value: {st, tries, until (real s left), clue, t0}.  st: shut (its input is offered), open, out
     (locked out), none - shut, but nobody can work it now (a place's lock while nobody is held there, or its verb's own

@@ -395,6 +395,11 @@ def locks(seed=1):
               and states == ["out", "open"], "locks: three wrong shut one place's lock, the right answer opens another's "
               "(%r, then %s: %r)" % (codes, ok1, states))
         check(rec.get("lk") == ["grille:1"], "locks: the record names the place's lock that was forced (%r)" % (rec,))
+        opens = [P.lock_is_open(H, dev, "grille", i) for i in range(3)] + [P.lock_is_open(H, dev, "grille:1"),
+                                                                         P.lock_is_open(H, dev, "grille"),
+                                                                         P.lock_is_open(H, dev, "bolt")]
+        check(opens == [False, True, False, True, True, False],
+              "locks: a kind may ask whether a place's lock stands open (%r)" % (opens,))
         # a sigil past a lock that will not turn: open at once, no lock-out left
         at(0)
         TP.go(H, conn, t="hdev_act", pos=pos, a="sig", slot=0, ph="down", rid=5)
@@ -408,6 +413,7 @@ def locks(seed=1):
         v1, v0 = at(1)["lk.grille"], at(0)["lk.grille"]
         new1 = PM.lock_pattern(7741, dev["id"], "grille:1", 1, "match")
         check(dev["locks"] == {"grille:1": 1} and v1["st"] == "shut" and v1["clue"] == new1 == dev["st"]["clue"]["grille"][1]
+              and not P.lock_is_open(H, dev, "grille", 1) and P.lock_is_open(H, dev, "grille", 0)
               and v0["st"] == "open" and v0["clue"] == pats[0],
               "locks: the hive finds it: that lock re-keyed (epoch %r), its new clue on the panel and the device, the other "
               "place's untouched (%s)" % (dev["locks"], v0["st"]))
