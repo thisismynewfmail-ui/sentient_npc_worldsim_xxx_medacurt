@@ -37,6 +37,8 @@ at any prod) afterwards.
 | `sentient/ai/chase.py` | one runs, another runs after them: how long it is worth it (`pursuit`, `patience`), where to with somebody behind them (`flight`, `_places`), what somebody does who is gone for (`way`: stand, back away, run), enough of a brawl, and keeping out of each other's way afterwards (actions `Breather`, `GiveGround`, `KeepOff`) |
 | `sentient/ai/traces.py` | what people make of blood on the ground: who sees it (`sees`), a look at it, down on a knee by it, after it to where it stops (action `Trace`), telling somebody (`TellBlood`), scrubbing it off their own floor (`Scrub`) |
 | `sentient/ai/law.py` | what a guard does about a theft, a brawl, somebody with a weapon out: `answer`, `took`, `struck`, the action `Arrest`; somebody who got away, and is seen again (`cold`, `after`) |
+| `sentient/sim/voltage.py` | the current of an NPC Display Stand, the Shock Stick's own through the cuffs: the way it takes (`way`), a jolt before it comes (`plan`) and as it comes (`jolt`), what piles up and ebbs (`ebb`), the snapshot's `disp.el` (`state`), what stays (`n.d["volts"]`, `fade`) |
+| `sentient/ai/shocked.py`, `shocked_lines.py` | what it does to a mind: the held one's modes and words, those who see it, a rescuer's hands on the plate, the days after |
 | `sentient/ai/actions.py` | `Fight` (keeps range with a gun, aims, reloads; asks `melee.py` up close), `Brandish` (a weapon held on someone) |
 | `sentient/ai/brain.py` | the candidates: looting a weapon, buying one, a guard covering whoever walks the streets with one out |
 | `sentient/sim/npcs.py` | `draw_weapon`, `attack` (the whole pipeline for NPCs and the player's blows), `armed_stranger`, reloads, `witness`, the snapshot fields (`_snap_arms`), `wspec`, the admin op `arm` |
@@ -58,6 +60,7 @@ In the browser, all in `web/js/weapons/`:
 | `index.js` | `Arsenal`: the spec cache (asks the server `wspec`), projectiles, beams, arcs, flashes, smoke, casings, blood, sparks; `weaponSound` |
 | `viewmodel.js` | the first-person weapon: holds, sway, aim down sights, kick, slide, reloads, swings, the prod's arc |
 | `reload.js` | a reload by how the weapon feeds: one account of it for your hands and for everyone else's |
+| `volt.js`, `current.js` | the stand's current: the body it goes through (`VoltBody`: numbers only), and what is to be seen and heard of it (`Current`: strands, bones, sparks, smoke, a heart) |
 | `npcweapon.js` | people's weapons: which hold, act, blow or reload is on, one easing into the next, both arms solved onto the weapon (`ik.js`), drawing and putting away, holsters |
 | `holds.js` | where each kind of weapon is on somebody as they stand, walk, run, keep it ready, aim it - or hold it wrong |
 | `strikes.js` | the blows: 31 of them, drawn back, driven in to the place they land, and what the weapon does then |
@@ -373,6 +376,30 @@ comes back a few steps. Nobody calls the keeping a theft; and whoever has someth
 
 A person told to hold still (F6's **Hold still**, the harnesses: `Stay`) stays where they stand facing the player for
 half a minute - pinned: nothing they decide, nor a blow, takes them out of it - so a reaction or a mark can be watched.
+
+### The current in a Display Stand
+
+The panel's Shock is the Shock Stick's own current (`sim/voltage.py`; the panel: an interval of 1 to 10 s, a Power of 10 to 100 %, and
+"Jolt now"). The field charges - up to .6 s, less at short intervals - and says where it will go in and out (`display_charge`); then it
+goes in at one cuff and out at another (`way`: the easiest way that it has not just burnt dry; near full power now and then in at both
+wrists and out at both ankles), and does at each of them what the prod does: `Body.hit(..., "shock", shk=)`. No part goes below 35 % of
+what it can take by it (`KEEP`), and nobody dies of it - the field shocks a stopped heart back. What goes on while it lasts is `rt["el"]`:
+
+| | |
+|---|---|
+| the dose `k` | what piles up with every jolt, by its power, how long it runs and how hardy they are, and ebbs with a time constant of 22 s: from about .45 they may pass out, from .65 or so a fit comes (rigid, then beaten by it, 7-17 s), past .65 with the current through the chest at full power the heart may stop: `display_heart`, and the field charges and shocks it back 3.4 s later |
+| the dread `d` | they learn how often it comes (`_beat`) and brace for the next one; one that comes early finds them open |
+| breath, tremble, sweat | `b`, `t`, `s`: torn, shaking, and a wet skin that lets more of it in |
+| what it does to them | a heart that stumbles, a nose that bleeds, a tongue bitten, wet clothes, hair singed, the skin under each cuff burnt deeper every time (`volts["cuff"]`, a ring of it on the skin), hands and feet gone numb (`body.nerves`) |
+
+A jolt is told once (`display_jolt`: in, out, power, how long they are locked and jerk, a seed; a fit, a faint, a stopped heart), and the
+snapshot's `disp.el.j` lets somebody who comes into view of it in the middle see the rest of it. In the browser every muscle on the way
+locks within a few hundredths of a second - the head thrown back, the back arched, the toes pointed, shaking at 14-22 Hz -, lets go in
+blows that weaken, and they hang from the wrists, heaving; between two of them each mode moves in its own way (`volt.js MANNER`).
+`current.js` strings it from the cuffs along the limbs and through the trunk as beads of light in one buffer, with streamers to the wall of
+the column, bolts from the toes over the plate, the bones standing white in a flesh gone blue and the heart red between them, hair on
+end, sparks that fall and bounce, smoke, sweat, drips. Let go, their legs don't hold them; what stays fades by the day (persistence.md).
+A stand of the Hollow's never shocks whoever it holds.
 
 ### The player
 

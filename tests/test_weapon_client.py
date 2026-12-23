@@ -37,6 +37,11 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
   stains    blood on the ground: the same numbers give the same stain, as big as there is of it, in rectangles that cover its texels and
             nothing else; it lies on whatever is there - a step up or down, a carpet, a table, a wall with a hole in it - and in
             nothing; the page keeps it, washes it, lets go of it, and lays it anew when a block goes from under it
+  current   the Shock Stick's current through somebody held in a Display Stand: nothing of it on a body nobody shocks; every muscle
+            locked, the head thrown back, the legs straight and the toes pointed, then the jerks, and hanging from the cuffs; a fit
+            that beats, a heart that stands still and nothing moves; every way they are between two of them moves in a way of its own;
+            the thighs and the legs within the stand's envelope all the while; strands, bones and sparks while it runs and nothing of them
+            left after, and how bright it is swells and fades; wet cloth and singed hair, on cloth and in hair and nowhere else
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -661,6 +666,8 @@ def run(sections, verbose=False):
     data["left"] = left_over()
     data["inside"] = hits_inside()
     data["blow"], data["butt"] = OOR.BLOW, OOR.BUTT
+    from sentient.ai import shocked as SHK
+    data["volt"] = {k: [v[1], v[2]] for k, v in SHK.MODES.items()}
     from sentient.world import blocks as BK
     data["blocks"] = [{k: b.get(k) for k in ("name", "shape", "solid", "opaque", "pass", "tags", "furniture", "light")} for b in BK.BLOCKS]
     data["kind"] = {w["a"]: ML.kind_of({"k": "wpn_" + w["a"], "n": 1, "w": w}) for w in data["weapons"]}
@@ -726,6 +733,63 @@ def left_over():
                 break
         out[name] = [bd, key]
     return out
+
+
+# ------------------------------------------------------------------------------------------------ the current in a Display Stand
+SECTIONS["current"] = r"""
+const DP = await import('./display_pose.mjs'), DD = await import('./display.mjs'), AR = await import('./weapons/index.mjs'), SK = await import('./skin.mjs'), std = IN.blocks.findIndex((b) => b.name === 'display_stand'), R = out;
+(await import('./shapes.mjs')).setup(IN.blocks);
+let clk = 1000; performance.now = () => clk * 1000; Math.random = (() => { let q = 11; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+// somebody held in a stand, with everything the page has round them
+const held = (app, o = {}) => {
+  const scene = new THREE.Scene(), m = body(app), obj = new THREE.Group(), cam = new THREE.PerspectiveCamera(); cam.position.set(0.5, 1.6, -4); obj.add(m.group); scene.add(obj);
+  const cfg = DP.cleanCfg(o.cfg || {}).cfg, el = {}, disp = { at: [0, 0, 0], m: 'endure', st: 0.3, sg: 0, sa: 0.05, fl: 0, dz: 0, ey: 1, w: 0, v: 1, cur: [cfg.arm, cfg.leg, cfg.hip, cfg.tilt], fr: 0.4, sj: 0 };
+  const s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', disp, expr: ['neutral', 0] }, e = { id: 'x', model: m, pos: [0.5, DP.PLATE_H + cfg.height, 0.5], last: s, obj, snaps: [] };
+  const game = { reg: { blocks: IN.blocks }, scene, entities: { map: new Map([['x', e]]), rt: 0, get: (id) => (id === 'x' ? e : null) }, camera: cam, env: { clock: { t: 1000, scale: 1 }, clockAt: 0 }, audio: null, player: { pos: [0.5, 0, -4], camera: cam }, settings: { gameplay: {} }, link: { send() {} },
+    world: { get: (x, y, z) => (x === 0 && y === 0 && z === 0 ? std : y < 0 ? 1 : 0), getMeta: () => 0, getTile: () => null, lightAt: () => [15, 0], listeners: [], chunks: new Map(), chunk: () => null } };
+  const ars = new AR.Arsenal(game); ars.init(scene); game.arsenal = ars; const D = game.displays = new DD.DisplayFields(game);
+  D.onState({ pos: [0, 0, 0], v: 1, occ: 'x', name: 'x', since: 990, cfg, cool: 0, lim: null });
+  const H = { m, s, el, disp, cfg, D, ars, scene, e, t: 0, step(secs, each) { for (let k = Math.round(secs * 60); k > 0; k--) { clk += 1 / 60; H.t += 1 / 60; if (Object.keys(el).length) disp.el = el; else delete disp.el;
+    const st = { s, pos: [0.5, DP.PLATE_H + cfg.height, 0.5], yaw: 0 }; D.place(e, st, 1 / 60); e.pos = st.pos; obj.position.set(...st.pos); obj.rotation.y = st.yaw; m.update(1 / 60, s, { worldPos: obj.position, dist: 4 }); D.update(1 / 60); ars.update(1 / 60); if (each) each(H); } },
+    fx: (q) => D.onFx({ t: 'fx', id: 'x', at: [0, 0, 0], ...q }), vis: () => D.stands.get('0,0,0').vis, look() { m.group.updateMatrixWorld(true); return places(m); } };
+  H.step(1); return H;
+};
+const jolt = (H, o = {}) => { const q = { kind: 'display_jolt', q: (H.el.q || 0) + 1, a: [0], z: [2], p: 0.8, d: 1.2, c: 0.8, k: 0.3, sd: 77, ...o }; H.fx({ kind: 'display_charge', s: 0.3, p: q.p, a: q.a, z: q.z, sd: q.sd }); H.step(0.3); Object.assign(H.el, { q: q.q, k: q.k }); H.fx(q); return q; };
+const X = (m, k) => m.j[k].rotation.x, back = (m) => X(m, 'head') + X(m, 'neck');
+// ---- the envelope of the pose, whatever goes through them: every body, every way they are, jolts of every kind on end
+const MODES = Object.keys(IN.volt), fine = (H, at) => { const m = H.m, env = DP.envelope(m.dispCur || { arm: 0.35, leg: 0.25, hip: 10, tilt: 0 }), lim = env.legEff * DP.LEG_RAD;
+  for (const k of ['hipL', 'hipR']) { worst(R, 'thigh', X(m, k), at); worst(R, 'wide', Math.abs(m.j[k].rotation.z) - lim, at); } worst(R, 'knee', Math.max(X(m, 'kneeL'), X(m, 'kneeR')), at); worst(R, 'elbow', Math.max(-X(m, 'elbowL'), -X(m, 'elbowR'), X(m, 'elbowL') - 2.6, X(m, 'elbowR') - 2.6), at);
+  for (const k in m.j) { const r = m.j[k].rotation; if (!Number.isFinite(r.x + r.y + r.z + m.j[k].position.y)) worst(R, 'junk', 1, `${at} ${k}`); } R.n = (R.n || 0) + 1; };
+for (const [i, app] of IN.apps.slice(0, 4).entries()) for (const [c, cfg] of [{}, { arm: 1, leg: 1, hip: 45 }, { arm: 0, leg: 0.4, hip: -20, tilt: 20 }].entries()) {
+  const H = held(app, { cfg }); let k = 0;
+  for (const mode of MODES) { H.disp.m = mode; H.disp.sg = IN.volt[mode][0]; H.disp.sa = IN.volt[mode][1]; Object.assign(H.el, { b: 0.7, t: 0.8, d: (k % 3) / 2 }); const q = jolt(H, { a: [[0], [1], [2], [0, 1], [4]][k % 5], z: [[2], [3], [0], [2, 3], [1]][k % 5], p: [1, 0.3, 0.8][k % 3], sd: k * 7 + i, k: k / 9, ...(k === 7 ? { back: 1 } : {}) }); k++;
+    H.step(1.4, (h) => fine(h, `body ${i} cfg ${c} ${mode}`)); }
+  H.el.z = [0, 6]; H.s.uncon = true; H.step(3, (h) => { H.el.z = [H.el.z[0] + 1 / 60, 6]; fine(h, `body ${i} cfg ${c} fit`); }); if (H.D._errs.size) R.errs = [...H.D._errs.entries()].slice(0, 3).map(String);
+}
+// ---- nobody shocks them: nothing of it on them.  What it has left - singed hair, burnt skin - is no pose
+{ const H = held(IN.apps[0]), I = held(IN.apps[0]); I.el.r = 0.5; I.el.c = [0.6, 0.6, 0, 0, 0]; H.m.t = I.m.t = 9; H.step(2); I.step(2); H.m.t = I.m.t = 9; H.step(1 / 60); I.step(1 / 60); R.none = H.m.volt === null && !H.vis().cur; R.stays = apart(H.look(), I.look())[0]; }
+// ---- one jolt, by its parts
+for (const [i, app] of IN.apps.slice(0, 4).entries()) {
+  const H = held(app), twin = held(app), m = H.m, was = { back: back(m), knee: X(m, 'kneeL'), toe: X(m, 'ankleL'), arm: X(m, 'elbowL') }, at = `body ${i}`; H.disp.m = 'seized'; let light = 0, prev = 0, most = 0, step = 0, moved = 0, low = 0; const J = {};
+  const each = () => { const c = H.vis().cur; if (c) { most = Math.max(most, c.n); step = Math.max(step, Math.abs(c.light - prev)); prev = c.light; light = Math.max(light, c.light); } };
+  jolt(H, { p: 1, d: 1.5, c: 1 }); H.step(0.6, each); J.back = back(m) - was.back; J.knee = -X(m, 'kneeL'); J.toe = was.toe - X(m, 'ankleL'); J.arm = X(m, 'elbowL') - was.arm; J.bones = H.vis().cur.bones ? 1 : 0; let p0 = H.look(); H.step(0.3, () => { const p1 = H.look(); moved = Math.max(moved, apart(p0, p1)[0]); p0 = p1; each(); }); J.shake = moved;
+  Object.assign(H.el, { b: 0.9, t: 0.9 }); H.step(0.6, each); let jerk = 0; p0 = H.look(); H.step(0.9, () => { const p1 = H.look(); jerk = Math.max(jerk, apart(p0, p1)[0]); p0 = p1; each(); }); J.jerk = jerk; H.disp.m = 'volt_spent'; H.disp.sa = 0.85; H.step(2, each); J.hang = was.back - back(m); H.step(0.1);
+  H.disp.m = 'endure'; H.disp.sa = 0.05; for (const k in H.el) delete H.el[k]; H.step(25, each); const c = H.vis().cur; J.left = c && (!c.idle || c.n || c.busy) ? 1 : 0; twin.step(2); twin.m.t = m.t = 60; H.step(1.5); twin.step(1.5); J.still = 0; for (const q in m.j) for (const a of ['x', 'y', 'z']) J.still = Math.max(J.still, Math.abs(m.j[q].rotation[a] - twin.m.j[q].rotation[a]), Math.abs(m.j[q].position[a] - twin.m.j[q].position[a]) * m.s); J.beads = most; J.light = light; J.jump = step; J.after = prev;
+  for (const k in J) { const v0 = R[k + '-'], v1 = R[k + '+']; if (!(v0 && v0[0] <= J[k])) R[k + '-'] = [+J[k].toFixed(3), at]; if (!(v1 && v1[0] >= J[k])) R[k + '+'] = [+J[k].toFixed(3), at]; }
+}
+// ---- a fit beats them, slower and slower; a heart that stands still: nothing moves
+{ const H = held(IN.apps[0]), beats = []; H.el.q = 9; H.el.k = 1; H.s.uncon = true; H.disp.m = 'limp'; H.el.z = [0, 10]; H.step(10, () => { H.el.z = [H.el.z[0] + 1 / 60, 10]; for (const w of H.m.volt.said) if (w[0] === 'beat') { beats.push(H.t); } H.m.volt.said.length = 0; }); R.beats = beats.length; R.first = beats[0] - 1; const g = beats.slice(1).map((t, i) => t - beats[i]); R.quick = g[1]; R.slow = g[g.length - 2]; }
+{ const H = held(IN.apps[0]); H.el.q = 9; H.el.k = 1; H.el.t = 0.8; H.el.b = 0.9; jolt(H, { q: 10, stop: 1, d: 0.6, c: 0.4 }); H.el.h = 2; H.s.uncon = true; H.disp.m = 'limp'; H.disp.sa = 0.85; H.step(2.2); let a = H.look(), most = 0; H.step(1, () => { const b = H.look(); most = Math.max(most, apart(a, b)[0]); a = b; }); R.dead = most; R.redheart = !!(H.vis().cur && H.vis().cur.bones && H.vis().cur.bones.heart.visible); }
+// ---- between two of them everybody moves in the way of what they are doing
+{ const T = {}; for (const mode of MODES) { const H = held(IN.apps[0]); H.disp.m = mode; Object.assign(H.el, { q: 5, k: 0.3, b: 0.3, t: 0.3 }); H.step(2); const base = H.look(), tr = []; let most = 0; H.step(5, () => { const p = H.look(); tr.push(p); most = Math.max(most, apart(p, base)[0]); }); T[mode] = tr; (R.moves = R.moves || {})[mode] = +most.toFixed(3); }
+  R.alike = []; for (let i = 0; i < MODES.length; i++) for (let k = i + 1; k < MODES.length; k++) { const a = T[MODES[i]], b = T[MODES[k]]; let d = 0; for (let t = 0; t < a.length; t++) d = Math.max(d, apart(a[t], b[t])[0]); if (d < 0.05) R.alike.push([MODES[i], MODES[k], +d.toFixed(3)]); } }
+// ---- wet cloth, singed hair: on cloth, in hair, and nowhere else
+for (const [i, app] of IN.apps.slice(0, 4).entries()) {
+  const m = body(app), g = m.skin.canvas.getContext('2d'), W = m.skin.canvas.width, all = () => g.getImageData(0, 0, W, W).data.slice(), c0 = all(), U = SK.U, diff = (a, b, f) => { for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const q = (y * W + x) * 4; if (a[q] !== b[q] || a[q + 1] !== b[q + 1] || a[q + 2] !== b[q + 2] || a[q + 3] !== b[q + 3]) f(x / U, y / U, q); } };
+  m.setStain(0.9, 0.3, 0); let n = 0, out = 0, holes = 0; const c1 = all(); diff(c0, c1, (x, y, q) => { n++; if (y < 16) out++; if (c1[q + 3] < c0[q + 3]) holes++; }); (R.wet = R.wet || []).push([n, out, holes]);
+  m.setStain(0, 0, 0); let again = 0; diff(c0, all(), () => again++); m.setStain(0, 0, 0.8); let hair = 0, off = 0; const o = m.skin.layout; diff(c0, all(), (x, y) => { hair++; if (y < 16 && x < 32) off++; if (y >= 16 && y < 32) off++; }); (R.singed = R.singed || []).push([hair, off, again]);
+}
+"""
 
 
 # ------------------------------------------------------------------------------------------------ animals
@@ -1160,6 +1224,31 @@ def c_wounds(d):
     check(b["bound"] == [0, 0] and b["none"] == [0, 0], "... until it is bound; and none of it for whoever wants no blood")
     check(b["drip"][1] >= 4 and b["dressed"] == [0, 0] and b["off"] == [0, 0], "an open wound drips, a dressed one does not, and far off nobody troubles with it (%s)" % b["drip"])
     check(b["left"] == [0, 0] and not b["errs"], "nothing of it is left behind %s" % (b["errs"][:2] or b["left"]))
+
+
+def c_current(d):
+    never(d, "junk", "a current through every body in every way they are held: every joint a number")
+    check(not d.get("errs"), "... and nothing of the stand's own drawing goes wrong (%s)" % (d.get("errs"),))
+    under(d, "thigh", 0.88, "the thighs never swing further forward than the stand's envelope, whatever goes through them")
+    under(d, "wide", 0.002, "... and the legs no further apart than it")
+    under(d, "knee", 0.05, "... no knee bends the wrong way")
+    under(d, "elbow", 0.02, "... nor an elbow")
+    check(d["none"], "nobody shocks them: nothing of it on them, and nothing of it drawn")
+    check(d["stays"] < 0.012, "what it has left on them - singed hair, burnt skin - is no pose of its own (%.3f m)" % d["stays"])
+    lo, hi = (lambda k: d[k + "-"][0]), (lambda k: d[k + "+"][0])
+    check(lo("back") > 0.5 and hi("knee") < 0.2 and lo("toe") > 0.3 and lo("arm") > 0.15, "while it runs: the head thrown back (%.2f rad at least), the legs driven straight (%.2f), the toes pointed (%.2f), the arms drawn in (%.2f)" % (lo("back"), hi("knee"), lo("toe"), lo("arm")))
+    check(lo("shake") > 0.004 and lo("jerk") > 0.012, "... and all of them shaking (%.3f m from one frame to the next), then the jerks (%.3f m)" % (lo("shake"), lo("jerk")))
+    check(lo("hang") > 0.12, "after it they hang from the cuffs, the chin on the chest (%.2f rad)" % lo("hang"))
+    check(lo("beads") > 700 and lo("bones") == 1, "strands of it all along them (%d beads of light at the least), their bones standing in it" % lo("beads"))
+    check(lo("light") > 0.4 and hi("jump") < 0.2, "how bright it is swells and fades: %.2f at the most, and never by more than %.2f from one frame to the next" % (hi("light"), hi("jump")))
+    check(hi("left") == 0 and hi("after") < 0.01 and hi("still") < 0.03, "half a minute after it nothing of it is left, and they are held as they were (%.3f rad)" % hi("still"))
+    check(d["first"] > 1.5 and d["beats"] >= 10 and d["slow"] > d["quick"] * 1.3, "a fit: rigid for %.1f s, then %d beats, every %.2f s at first and every %.2f s in the end" % (d["first"], d["beats"], d["quick"], d["slow"]))
+    check(d["dead"] < 0.002 and d["redheart"], "a heart that stands still: nothing of them moves (%.4f m), and it is to be seen in them" % d["dead"])
+    quiet = {k: v for k, v in d["moves"].items() if v < 0.02 and k not in ("seized",)}
+    check(not quiet, "between two of them everybody is in motion (the least: %s)" % (min(d["moves"].items(), key=lambda q: q[1]),))
+    check(not d["alike"], "... and each in a way of their own: begging, bargaining, raging, screaming for help, praying, out of their mind, broken (%s)" % (d["alike"][:4],))
+    check(sum(n > 60 for n, _, _ in d["wet"]) >= 3 and all(up == 0 and holes == 0 for _, up, holes in d["wet"]), "wet through: the cloth over the thighs darkens (%s texels; a dress that leaves them bare: none), and nothing above the shoulders" % [q[0] for q in d["wet"]])
+    check(all(n > 10 and off == 0 and again == 0 for n, off, again in d["singed"]), "singed: hair, and only hair (%s texels); dried, the cloth is as it was" % [q[0] for q in d["singed"]])
 
 
 def c_stains(d):

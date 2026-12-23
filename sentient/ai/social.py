@@ -13,6 +13,7 @@ from ..items import items as I
 from .llm import extract_json
 from . import display_mind as DM          # a person held in an NPC Display Stand's field answers from it (sim/display.py)
 from . import trauma as TR                # ... and someone who was held in one carries it (ai/trauma.py)
+from . import shocked as SK               # ... or has had its current through them (ai/shocked.py)
 from . import rating as RATING            # the 18+ helpers (mature language for the stand's people only)
 
 TOPICS = ["greeting", "weather", "work", "gossip", "compliment", "complaint", "joke", "news", "flirt", "philosophy", "faith",
@@ -275,6 +276,8 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
         out += DM.persona_clause(npc, ctx) + RATING.persona_rule(ctx)
     if npc.d.get("trauma"):
         out += TR.persona(npc, ctx)
+    if npc.d.get("volts"):
+        out += SK.persona(npc, ctx)
     # the Hollow (sentient/hollow/): one of them - the truth and how it hides it - or someone they hold or once held.
     # (No rating rule is appended for any of these: hollow/captive_mind.py, docs/hollow.md "Hard rules".)
     if npc.d.get("species") or npc.d.get("taken") or npc.d.get("was_taken") or npc.d.get("ahold"):

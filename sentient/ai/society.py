@@ -362,11 +362,11 @@ def known_place(mgr, n, kind, min_w=0.22):
 # ------------------------------------------------------------------ crimes and reports
 THREAT, ROBBERY, DRAWN = "an armed threat", "robbery", "a weapon out in the street"
 FINES = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0, THREAT: 45.0, ROBBERY: 90.0, DRAWN: 15.0, "vandalism": 40.0,
-         "cruelty": 12.0}
+         "cruelty": 12.0, "torture": 220.0}
 # what somebody saw them do
 DEEDS = {"theft": "steal something", "assault": "attack %s", "murder": "kill %s", "kidnapping": "drag %s off", THREAT: "hold a weapon on %s", ROBBERY: "rob %s",
-         DRAWN: "wave a weapon about", "vandalism": "take %s to pieces", "cruelty": "pull parts off %s"}
-ONCE = (THREAT, ROBBERY, DRAWN)          # (seen by a whole street at once: it is one crime however many tell of it)
+         DRAWN: "wave a weapon about", "vandalism": "take %s to pieces", "cruelty": "pull parts off %s", "torture": "run a current through %s"}
+ONCE = (THREAT, ROBBERY, DRAWN, "torture")          # (seen by a whole street at once: it is one crime however many tell of it)
 
 
 def deed(mgr, crime, victim=None, teller=None):

@@ -22,7 +22,7 @@ const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const _n = new THREE.Vector3();
 
 // the parts beside a part, along which a current runs on
-const NEXT = { head: ['neck', 'chest'], neck: ['head', 'chest'], chest: ['neck', 'abdomen', 'l_upper_arm', 'r_upper_arm'], back: ['neck', 'buttocks', 'l_upper_arm', 'r_upper_arm'],
+export const NEXT = { head: ['neck', 'chest'], neck: ['head', 'chest'], chest: ['neck', 'abdomen', 'l_upper_arm', 'r_upper_arm'], back: ['neck', 'buttocks', 'l_upper_arm', 'r_upper_arm'],
   abdomen: ['chest', 'pelvis'], pelvis: ['abdomen', 'l_thigh', 'r_thigh'], buttocks: ['back', 'l_thigh', 'r_thigh'] };
 for (const s of ['l_', 'r_']) Object.assign(NEXT, { [s + 'hand']: [s + 'forearm'], [s + 'forearm']: [s + 'hand', s + 'upper_arm'], [s + 'upper_arm']: [s + 'forearm', 'chest'],
   [s + 'thigh']: [s + 'shin', 'pelvis'], [s + 'shin']: [s + 'thigh', s + 'foot'], [s + 'foot']: [s + 'shin'] });
