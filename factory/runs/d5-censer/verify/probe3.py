@@ -11,7 +11,7 @@ def life(bed,secs,mind=False):
             if h.n is None: continue
             h.n.body.tick(1.0,{"temp_c":20.0,"exertion":0.0,"warmth":0.4})
             if mind:
-                try: h.n.mind.tick(1.0)
+                try: h.n.mind.decay(1.0)
                 except TypeError as e: P("mind.tick",e); return
         bed.far(1)
 # A fear with the real mind's decay, with and without a breath
