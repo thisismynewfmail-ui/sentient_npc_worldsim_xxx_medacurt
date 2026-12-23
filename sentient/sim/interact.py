@@ -541,7 +541,7 @@ class Interact:
         if tile is None:
             return
         p.open = {"kind": "container", "pos": [x, y, z], "conn": conn.get("id") if isinstance(conn, dict) else None}
-        self._vault(tile, "offer")                          # (a hive's vault: what it offers is there to take, now)
+        self._vault("offer")                                # (a hive's vault: what it offers is there to take, now)
         self._send_container(conn, refresh=False)
         self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.15, "rummage", p.id)
 
@@ -555,25 +555,28 @@ class Interact:
             return None
         return self._container(x, y, z)
 
-    def _vault(self, tile, what):
-        """The hive's own books round a hand in one of its vault chests (a tile whose plot is "hive:<id>"; anything else:
-        nothing).  "offer", before the hand: the chest offers what is there now, not what stood in it a tick ago;
-        "take", right after it: what was taken is booked at once (logistics.reconcile) - so a thing with a name on it is
-        never taken twice in one batch of messages, by a chest and by a machine that offers it too."""
+    def _vault(self, what):
+        """A factory hive's own books round a hand in the vault chest of it the player holds open (any other container:
+        False, nothing done).  "offer", before the hand: the chest offers what is there now, not what stood in it a tick
+        ago; "take", right after it: what was taken is booked at once - so a thing with a name on it is never handed out
+        twice, whoever else of the hive reaches for it before the next tick (hollow/logistics.py: such a thing cannot be
+        owed)."""
         H = getattr(self.s, "hollow", None)
-        plot = (tile or {}).get("plot")
-        if H is None or getattr(H, "logi", None) is None or not (isinstance(plot, str) and plot.startswith("hive:")):
-            return
-        hive = H.hives.get(plot[5:])
-        if hive is None:
-            return
+        logi = getattr(H, "logi", None)
+        if logi is None or not isinstance(self.s.player.open, dict):
+            return False
         try:
+            hive = next((h for h in H.hives.values() if int(h.get("gen", 1) or 1) >= 2 and logi._held(h) is not None), None)
+            if hive is None:
+                return False
             if what == "offer":
-                H.logi.after_beat(hive)
+                logi.after_beat(hive)
             else:
-                H.logi.reconcile(hive)
+                logi.reconcile(hive)
+            return True
         except Exception:
-            errors.report("the Hollow: a hand in a vault", who=plot)
+            errors.report("the Hollow: a hand in a vault")
+            return False
 
     def _send_container(self, conn, refresh=True):
         """The open container's window: opened (refresh False), or an open one's contents again ("refresh": 1 - a window the
@@ -796,15 +799,14 @@ class Interact:
     def inv_op(self, conn, msg):
         op = msg.get("op")
         tile = self._open_tile() if op in ("xfer", "quick", "drop_ref") else None
-        vault = tile is not None and str(tile.get("plot") or "").startswith("hive:")
-        was = [dict(it) if it else None for it in tile["inv"]] if vault else None
+        was = [dict(it) if it else None for it in tile["inv"]] if tile is not None else None
+        vault = tile is not None and self._vault("offer")
         if vault:
-            self._vault(tile, "offer")
             tile = self._open_tile()
         if not vault or (tile is not None and all(self._cell_as(tile, was, msg.get(k)) for k in ("a", "b"))):
-            self._inv_op(op, msg)                           # (else what she reached for is gone: her window shows what is there)
+            self._inv_op(op, msg)                           # (else what was reached for is gone: the window shows what is there)
         if vault:
-            self._vault(tile, "take")
+            self._vault("take")
         self.s.push_inventory(conn)
         if self.s.player.open and self.s.player.open.get("kind") == "container":
             self._send_container(conn)

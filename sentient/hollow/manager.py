@@ -2976,6 +2976,11 @@ class HollowManager:
         if bid in B.DEVICE_KIND:
             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
         hive = self.hive_at((x, y, z), pad=8.0)
+        if hive is not None and bid == B.HOLLOW_VAULT and self.logi is not None:
+            try:
+                self.logi.mirror(hive)                  # (a factory hive's vault: what it showed is spilled - booked as it breaks)
+            except Exception:
+                errors.report("the Hollow: a vault broken open", who=hive.get("id"))
         if hive is not None and bid == B.HOLLOW_DOOR and int(hive.get("gen", 1) or 1) >= 2:
             # a seal-door broken: no door to anyone now (route.door_open reads the world for every keyless walker's
             # plan); the routes kept for the doors as they were go (layout.md 19.2)
