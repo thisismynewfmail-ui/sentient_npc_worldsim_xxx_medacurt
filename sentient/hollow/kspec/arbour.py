@@ -1,5 +1,5 @@
 """KindSpec row: the Mending Arbour (sentient/hollow/kindspec.py; economy_minds.md 8.2 and R1-R8, integration.md row 19).
-Plain data.  Slot 0 is the patient's board, slot 1 the healer's stool: what each does is dev_arbour.py's."""
+Plain data.  Slot 0 is the patient's board, slot 1 the healer's step: what each does is dev_arbour.py's."""
 
 ROW = dict(
     key="arbour", name="Mending Arbour", label="Mending Arbour", noun="the mending arbour",
@@ -15,15 +15,17 @@ ROW = dict(
     care=True, passage=False, free_label="Open the cage", free_s=3.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=5,
     # nothing here is made for the stores or eaten by the hour (0.0: the settle draws nothing).  Medicine is the hive's knowledge, 0.02 a
-    # game hour with a healer at work (Arbour.teach: ECO.learn); the eats come by the event: a geode's dust and ichor in a
-    # cast (the `resin` chore's needs), clot-silk in a dressing, a stolen medicine on a break (ECO.draw)
+    # game hour with a healer at work (Arbour.advance: ECO.learn); the eats come by the event: a geode's dust and ichor in a
+    # cast (the `resin` chore's needs), clot-silk in a dressing, a splint (a stolen medicine) on a break: the tray, or ECO.draw
     makes={}, eats={"geodes": 0.0, "clotsilk": 0.0, "ichor": 0.0, "medicine": 0.0}, stores={},
     heat=0.01, mult=("hands",), tray={"medicine": 2, "clotsilk": 4},
     # lim: the limb in the cage (0 none, 1 left forearm, 2 right forearm, 3 left shin, 4 right shin); knit: her worst break;
-    # cg: how far the cage has closed; fing: how busy the fingers are
-    st={"lim": 0, "knit": 0.05, "cg": 0.25, "fing": 0.25, "clue": 0},
+    # cg: how far the cage has closed; fing: how busy the fingers are; tie: the cage's bands drawn (1) or hanging (0); silk: the
+    # limb last bound in clot-silk (as lim)
+    st={"lim": 0, "knit": 0.05, "cg": 0.25, "fing": 0.25, "clue": 0, "tie": 0, "silk": 0},
     session={"kind": "stay"},
     exit=[([["ah.slot", "==", 0], ["ah.mended", "==", 1]], ("rest", "berth"), "mended"),
+          ([["ah.slot", "==", 0], ["ah.trunk", "==", 1]], ("cradle",), "not the limbs"),
           ([["ah.slot", "==", 1], ["ah.hurt", "==", 1]], ("cradle",), "no board free"),
           ([["ah.slot", "==", 1], ["ah.spell", ">=", 4.0]], ("rest", "berth"), "her hands are tired"),
           ([["ah.slot", "==", 1], ["med.strain", ">=", 0.4]], ("rest", "berth"), "her hands are tired")],
@@ -38,7 +40,9 @@ ROW = dict(
     chores=[{"job": "resin", "caste": ("wright",), "when": [["dev.proc.wait", "is", True]], "w": 1.2, "dur": 6.0,
              "anim": "work", "needs": {"geodes": 1, "ichor": 10}, "fn": "cast", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
             {"job": "carry", "caste": ("drone",), "when": [["dev.tray.clotsilk", "<", 2]], "w": 0.8, "dur": 4.0,
-             "anim": "work", "needs": {"clotsilk": 1}, "fn": "stock_silk", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],
+             "anim": "work", "needs": {"clotsilk": 1}, "fn": "stock_silk", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
+            {"job": "splint", "caste": ("drone",), "when": [["dev.tray.medicine", "<", 1]], "w": 0.5, "dur": 4.0,
+             "anim": "work", "needs": {"medicine": 1}, "fn": "stock_splint", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0}],
     verbs={"free": "release"}, effects={}, harsh={"cg": "up"},
     mind={
         "modes": ("endure", "pain", "calm", "watch", "plead", "tend", "hide", "chat"),
