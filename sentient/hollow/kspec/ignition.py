@@ -3,7 +3,7 @@ data."""
 
 ROW = dict(
     key="ignition", name="Spark Gallery", label="Spark Gallery", noun="the spark gallery",
-    describe="Four pedestals of resin round a spire of bone and glass, a globe at each. A belt hums through the columns "
+    describe="Four pedestals of resin round a spire of bone and glass, a globe at each. A belt hums up the column "
              "and the charge gathers on whoever stands there; the bolt goes up the spire, never through her, and lights a "
              "harrow-ship's drive.",
     alien=("Azaesh-Kael", "the raised field"), gen=(2,), tier="A", module="dev_ignition",
@@ -17,7 +17,7 @@ ROW = dict(
     makes={"charge": 0.125},                 # a woman a game hour, x (0.6 + 0.4 calm) x (1 - 0.5 unrest): Ignition.eco_units
     eats={"torque": 0.3},                    # (a line read as a threshold: under it the belt drags and gathers nothing)
     stores={}, heat=0.0, mult=("rhythm",), tray={},
-    st={"ch": 0.02, "bs": 0.1, "gnd": 0, "slip": 0, "bleed": 0},
+    st={"ch": 0.02, "bs": 0.1, "gat": 0, "gnd": 0, "slip": 0, "bleed": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0, "min_h": 1.0},
     entry=[["med.strain", "<", 0.25], ["body.energy", ">=", 0.6]],
@@ -32,7 +32,8 @@ ROW = dict(
     chores=[{"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0, "anim": "work",
              "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
             {"job": "restart", "caste": ("wright",),
-             "when": [["dev.st.slip", ">=", 1], ["dev.jam", "is", False], ["dev.broken", "is", False]], "w": 1.25, "dur": 4.0,
+             "when": {"any": [[["dev.st.slip", ">=", 1], ["dev.jam", "is", False], ["dev.broken", "is", False]],
+                              [["dev.proc.stopped", "is", True], ["dev.jam", "is", False], ["dev.broken", "is", False]]]}, "w": 1.25, "dur": 4.0,
              "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
             {"job": "spark", "caste": ("wright",), "when": [["dev.proc.dark", ">", 0], ["hive.line.charge", ">=", 1.0]],
              "w": 2.0, "dur": 8.0, "anim": "work", "needs": {}, "fn": "spark", "unseen_h": 1.0, "claim": "hive:spark",
@@ -54,13 +55,13 @@ ROW = dict(
         "scores": "scores", "body_text": "body_text",
         "events": {
             "arc": ("struggle", 2.0, "%s.arc", [("fear", 0.1, "the crack, and the light going up"), ("surprise", 0.15, "the crack, and the light going up")],
-                    ("Lightning climbed the spire an arm's length from my face, and not one spark of it touched me", -0.45, 0.6)),
+                    ("Lightning climbed the spire a few steps from my face, and not one spark of it touched me", -0.45, 0.6)),
             "tingle": (None, 0.0, "%s.tingle", [("anxiety", 0.05, "every hair on my arms standing up")], None),
             "grounded": (None, 0.0, "%s.grounded", [("contentment", 0.15, "the prickle ran out of my hands and was gone")], None),
         },
         "will": {"unrest": "unrest"},
         "reads": {"unrest": "her charge x (1 - 0.5 unrest)"},
-        "readers": {"unrest": "Ignition.eco_units"},
+        "readers": {"unrest": "Ignition.share"},
         "bg": {"unrest": 0.1},
         "context": ("strain",),
         "words": {"struggle": "starting back from the crack of the arc"},

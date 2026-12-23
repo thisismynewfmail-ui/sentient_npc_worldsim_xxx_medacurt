@@ -1,10 +1,10 @@
-"""The Spark Gallery (key `ignition`): four women stand on pedestals of resin round a spire of bone and glass, a hand of each
-on a globe.  A belt off the hive's torque hums through the columns; what gathers on the four is the hive's `charge`: a
+"""The Spark Gallery (key `ignition`): four women stand on pedestals of resin round a spire of bone and glass, both hands
+on a globe.  A belt off the hive's torque hums up the column; what gathers on the four is the hive's `charge`: a
 launch spends 0.6 of it, a dark deck's black start 1.0.  The bolt goes up the spire, never through anybody.
 
 What it does to her: her hair lifts, her fingers prickle, it tires her (med.strain +0.02 a working game hour).  What stops
 it: a globe grounded (its pedestal gathers nothing), the belt slipped off, a heart over 130 (hers gathers nothing, and the
-spire holds its bolt while anyone's is), the hive's torque under 0.3.
+spire holds its bolt while anyone's is), a failing body, the end of her session, the hive's torque under 0.3.
 
 Two numbers a watcher reads: the hive's line `charge` (the economy's: economy.lines_settle puts it, from the row's rate x
 eco_units) and each place's field, 0..1 - in dev["proc"]["s"][slot] its value f at the clock time t, on its way to tgt at r
@@ -38,8 +38,8 @@ RISE_S, FADE_S, GROUND_S = 0.05, 0.02, 0.2      # the field's pace a clock secon
 LOW = 0.05                                      # a field under this is gone: the straps may be lifted
 PED_H = 0.64                                    # her soles above the cell's floor (the pedestal block's top is at 0.625)
 CHAINS = 4
+SHARE_LO, SHARE_STEPS = CALM_BASE * (1.0 - UNREST_K), 3      # the least a gathering woman gives; st["gat"] tells her share in thirds
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
-ORD = ("first", "second", "third", "fourth")
 NOTHING = {"f": 0.0, "t": 0.0, "tgt": 0.0, "r": FADE_S, "calm": CALM_BG}
 
 
@@ -61,21 +61,39 @@ class Ignition(Kind):
 
     # ------------------------------------------------------------------------------------------------- its state
     # st["on"]            False once the belt was stopped (the economy's mark, ECO.resume clears it; never in the row's `st`)
+    # st["gat"]           two bits a pedestal: 0 it gathers nothing, 1..3 how well (share()): the globes, the hair, the floor's veins
     # st["gnd"]           a bit a pedestal: its globe grounded (by the player, or by a ground chain)
-    # proc["s"][slot]     the place: its field's ramp, calm (hers, 0..1), ev (the words her mind is owed)
+    # proc["s"][slot]     the place: its field's ramp, calm (hers, 0..1), ev (the words her mind is owed), done (her
+    #                     session is over: nothing more is asked of her until somebody else stands here)
     # proc: c0 (the pile as last seen), arc_t, arc (a bolt waiting: why), dark (a failed deck, 1..3; 0 none), halt_t, jam_t, dark_t
     def st0(self, dev):
-        return {"ch": 0.0, "bs": 0.0, "gnd": 0, "slip": 0, "bleed": 0}
+        return {"ch": 0.0, "bs": 0.0, "gat": 0, "gnd": 0, "slip": 0, "bleed": 0}
 
     def look(self, dev, slot):
         """The place's record for reading (a copy with defaults: vals, exposure and `when` never write)."""
         return dict(NOTHING, **(P._place(dev, slot) or {}))
 
     def place(self, dev, slot):
-        s = dev.setdefault("proc", {}).setdefault("s", [])
+        """The place's record for writing.  What is no record (junk in a save) is a fresh one from here on."""
+        pr = self.proc(dev)
+        if not isinstance(pr.get("s"), list):
+            pr["s"] = []
+        s = pr["s"]
         while len(s) <= slot:
             s.append(dict(NOTHING))
+        if not isinstance(s[slot], dict):
+            s[slot] = dict(NOTHING)
         return s[slot]
+
+    def tile(self, dev):
+        if not isinstance(dev.get("st"), dict):
+            dev["st"] = self.st0(dev)
+        return dev["st"]
+
+    def proc(self, dev):
+        if not isinstance(dev.get("proc"), dict):
+            dev["proc"] = {}
+        return dev["proc"]
 
     def body_at(self, dev, slot, n=None):
         """On her pedestal, her face to the spire (the middle of the four)."""
@@ -103,13 +121,21 @@ class Ignition(Kind):
         a = dev["a"]
         return [a[0] + 0.5, float(a[1]), a[2] + 0.5]
 
-    def rings(self, hive, dev):
-        """The galleries round this one's spire, itself among them; the first is the one the bolt belongs to (the inner
-        ring, whose body the spire is)."""
+    def around(self, hive, dev):
+        """Every gallery round this one's spire, broken or not, itself among them: the inner ring's first."""
         at = self.spire(dev)
-        out = [d for d in (hive.get("devices") or {}).values() if d.get("kind") == self.kind and (d is dev or (
-            not d.get("broken") and self.spire(d) == at))]
+        out = [d for d in (hive.get("devices") or {}).values() if d.get("kind") == self.kind and (d is dev or self.spire(d) == at)]
         return sorted(out, key=lambda d: (d.get("var") == "outer", str(d.get("id")))) or [dev]
+
+    def rings(self, hive, dev):
+        """Those of them that stand, itself in any case; the first is the one the bolt belongs to (the inner ring, whose
+        body the spire is)."""
+        return [d for d in self.around(hive, dev) if d is dev or not d.get("broken")]
+
+    def spire_up(self, hive, dev):
+        """Does the spire stand?  It is the inner ring's body: with that one broken no bolt goes up, whoever gathered."""
+        first = self.around(hive, dev)[0]
+        return first.get("var") == "outer" or not first.get("broken")
 
     # ------------------------------------------------------------------------------------------------- the one rule
     def grounded(self, dev, slot):
@@ -119,22 +145,34 @@ class Ignition(Kind):
         """The belt turns hard enough to gather: not stopped, not jammed, not a dark or shed deck, torque enough."""
         return ECO.running(dev) and ECO.power_factor(hive, dev) > 0.0 and ECO.level(hive, "torque", dev) >= TORQUE_MIN
 
+    def racing(self, n):
+        """Her heart is over 130, or was and has not come down to 124 yet: one that hovers at the mark is racing, not a flicker."""
+        hr = f_(getattr(n.body, "hr", 0.0))
+        return hr > HOT or (bool((n.d.get("ahold") or {}).get("over")) and hr >= COOL)
+
     def spared(self, n, sm=None):
-        """Why nothing is asked of whoever stands there, whatever the belt does: "hot" (a heart over 130), "eased" (her body
-        is failing), else None.  The field, the strain, the charge and the panel all go by it."""
+        """Why nothing is asked of whoever stands there, whatever the belt does: "eased" (her body is failing), "done" (her
+        session is over and she waits to be fetched), "hot" (her heart races), else None.  The field, the strain, the charge,
+        the globe and the panel all go by it."""
         if n is None:
-            return "eased" if (sm or {}).get("failing") else None
-        if ((n.d.get("ahold") or {}).get("ease")):
+            return "eased" if (sm or {}).get("failing") else "done" if ((sm or {}).get("taken") or {}).get("sdone") is not None else None
+        ah = n.d.get("ahold") or {}
+        if ah.get("ease"):
             return "eased"
-        return "hot" if f_(getattr(n.body, "hr", 0.0)) > HOT else None
+        return "done" if ah.get("sdone") is not None else "hot" if self.racing(n) else None
+
+    def share(self, dev, slot, ah):
+        """What a gathering woman gives of a whole share: a calm one 1, a frightened one 0.6, one who fights it half of that."""
+        calm = clamp(f_(self.look(dev, slot).get("calm"), CALM_BG))
+        return (CALM_BASE + CALM_K * calm) * (1.0 - UNREST_K * KS.will(ah, "unrest", UNREST_BG))
 
     def gathers(self, hive, dev, slot, hot=False):
         """Does this pedestal gather now (it is what the field, the strain and the charge all go by)?"""
         return not hot and not self.grounded(dev, slot) and self.turning(hive, dev)
 
     def eco_units(self, hive, dev, res, lst):
-        """The ledger's working units for the charge: a calm woman 1, a frightened one 0.6, one who fights it half of
-        that; none for a grounded globe, a racing heart, a failing body, a belt that does not turn."""
+        """The ledger's working units for the charge: each woman's share(); none for a grounded globe, a racing heart, a
+        failing body, a session that is over, a belt that does not turn."""
         if res != "charge":
             return None
         if not ECO.running(dev) or ECO.level(hive, "torque", dev) < TORQUE_MIN:
@@ -142,10 +180,10 @@ class Ignition(Kind):
         u = 0.0
         for o in lst:
             ah = o.get("ah")
-            if o.get("failing") or self.grounded(dev, o["slot"]) or (ah or {}).get("over"):
+            if (o.get("failing") or self.grounded(dev, o["slot"]) or (ah or {}).get("over") or (ah or {}).get("sdone") is not None
+                    or self.look(dev, o["slot"]).get("done")):
                 continue
-            calm = clamp(f_(self.look(dev, o["slot"]).get("calm"), CALM_BG))
-            u += (CALM_BASE + CALM_K * calm) * (1.0 - UNREST_K * KS.will(ah, "unrest", UNREST_BG))
+            u += self.share(dev, o["slot"], ah)
         return u
 
     def on_her(self, med, h):
@@ -167,20 +205,17 @@ class Ignition(Kind):
 
     # ------------------------------------------------------------------------------------------------- her
     def on_enter(self, H, hive, dev, slot, n, ah, now):
-        ah.update(hot=0, over=False, hot_arm=True)
-        st = dev.setdefault("st", {})
+        ah.update(hot=0, over=False)
+        st = self.tile(dev)
         st["gnd"] = int(f_(st.get("gnd"))) & ~(1 << slot)          # (her own globe's chain is up when the hive stands her here)
         self.place(dev, slot).clear()
         self.place(dev, slot).update(NOTHING, t=now, calm=round(clamp(1.0 - fear_of(n)), 3) if n is not None else CALM_BG)
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         """Once a real second for a woman in the world: her heart read, her strain, the words her mind is owed."""
-        hr = f_(getattr(n.body, "hr", 0.0))
-        ah["over"] = hr > HOT
-        if ah["over"] and ah.get("hot_arm", True):
-            ah["hot"], ah["hot_arm"] = int(f_(ah.get("hot"))) + 1, False      # (twice: the hive takes her down)
-        elif hr < COOL:
-            ah["hot_arm"] = True
+        was, ah["over"] = ah.get("over"), self.racing(n)
+        if ah["over"] and not was:
+            ah["hot"] = int(f_(ah.get("hot"))) + 1                  # (twice: the hive takes her down)
         p = self.place(dev, slot)
         p["calm"] = round(clamp(1.0 - fear_of(n)), 3)
         p = self.steer(hive, dev, slot, now, ah["over"])
@@ -194,8 +229,8 @@ class Ignition(Kind):
         return ev
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
-        """Her body is failing: nothing gathers on her (eco_units leaves her out) and her field fades."""
-        ah["over"] = False
+        """Her body is failing, or her session is over: nothing gathers on her (eco_units leaves her out), her field fades."""
+        ah["over"] = self.racing(n)
         self.place(dev, slot).pop("ev", None)
         self.steer(hive, dev, slot, now, True)
         ah["field"] = round(ramp(self.look(dev, slot), now), 2)
@@ -214,26 +249,29 @@ class Ignition(Kind):
         self.place(dev, slot).update(NOTHING, t=H.now())
 
     def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+        if isinstance(slot, int):
+            self.place(dev, slot)["done"] = True
+            self.steer(hive, dev, slot, now, True)
         CANTOR.note(hive, nid, "best", kind=self.kind, now=now)
 
     # ------------------------------------------------------------------------------------------------- the device
     def hot_now(self, H, dev):
-        """Is anyone's heart on the gallery over 130 (in the world: a mirror keeps no heart rate)?"""
+        """Does anyone's heart on the gallery race (in the world: a mirror keeps no heart rate)?"""
         for nid in dev.get("occ") or ():
             n = H.s.npcs.active.get(nid) if nid else None
-            if n is not None and f_(getattr(n.body, "hr", 0.0)) > HOT:
+            if n is not None and self.racing(n):
                 return True
         return False
 
     def may_arc(self, H, hive, dev, now):
         """The spire's own two rules: ninety seconds since the last bolt, and nobody's heart racing (at either ring)."""
-        return all(now - f_((d.get("proc") or {}).get("arc_t"), -1e9) >= ARC_GAP and not self.hot_now(H, d)
-                   for d in self.rings(hive, dev))
+        return self.spire_up(hive, dev) and all(now - f_((d.get("proc") or {}).get("arc_t"), -1e9) >= ARC_GAP and not self.hot_now(H, d)
+                                              for d in self.rings(hive, dev))
 
     def seen(self, hive, dev):
         """The pile as it is now, noted by every ring of this spire: what has just gone from it raises no (second) bolt."""
         for d in self.rings(hive, dev):
-            pr = d.setdefault("proc", {})
+            pr = self.proc(d)
             pr["c0"] = round(ECO.level(hive, "charge", d), 5)
             pr.pop("arc", None)
 
@@ -260,7 +298,7 @@ class Ignition(Kind):
         fx(H, msg, at[0])
         H.devices.log(dev, "arc", 1, why=why)
         for d in rings:
-            pr = d.setdefault("proc", {})
+            pr = self.proc(d)
             pr["arc_t"] = round(now, 1)
             pr.pop("arc", None)
             for i, nid in enumerate(d.get("occ") or ()):
@@ -270,7 +308,7 @@ class Ignition(Kind):
                 p["f"], p["t"] = ramp(p, now) * 0.3, now            # (what hung about them went up with it)
 
     def work(self, H, hive, dev, dtc, now):
-        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
+        st, pr = self.tile(dev), self.proc(dev)
         v2 = ECO.is_v2(hive)
         ch = ECO.level(hive, "charge", dev)
         # 1. the pile spent since the last look (by a launch, a black start, a restart): the spire's bolt, by its own rules
@@ -280,16 +318,28 @@ class Ignition(Kind):
         pr["c0"] = round(ch, 5)
         if self.rings(hive, dev)[0] is not dev:
             pr.pop("arc", None)                                     # (an outer ring: the bolt is the inner one's to send)
+        elif pr.get("arc") and not self.spire_up(hive, dev):
+            H.devices.log(dev, "spent", 1, why=pr.pop("arc"))       # (nothing stands for a bolt to climb: it only went)
         elif pr.get("arc") and self.may_arc(H, hive, dev, now):
             self.arc(H, hive, dev, pr["arc"], now)
-        # 2. every place's field pointed where it goes (an empty one too: it fades)
+        # 2. every place's field pointed where it goes (an empty one too: it fades), and what the tile tells of it
+        gat = 0
         for i in range(int(dev.get("slots") or ROW["slots"])):
             nid = (dev.get("occ") or [None] * 8)[i]
             n = H.s.npcs.active.get(nid) if nid else None
-            self.steer(hive, dev, i, now, bool(self.spared(n)))
+            why = self.spared(n, H.s.npcs.index.get(nid)) if nid else None
+            p = self.steer(hive, dev, i, now, bool(why))
+            if why == "done":
+                p["done"] = True
+            else:
+                p.pop("done", None)
+            if nid and self.gathers(hive, dev, i, bool(why)):
+                part = (self.share(dev, i, (n.d.get("ahold") or {}) if n is not None else None) - SHARE_LO) / (1.0 - SHARE_LO)
+                gat |= 1 + min(SHARE_STEPS - 1, int(clamp(part) * SHARE_STEPS)) << 2 * i
+        st["gat"] = gat
         # 3. a dark deck to light, for the `spark` chore; the chores' unseen fallback
         failed = ((hive.get("eco") or {}).get("power") or {}).get("failed") if v2 else None
-        pr["dark"] = next((i + 1 for i, x in enumerate(failed or ()) if x), 0)
+        pr["dark"] = next((i + 1 for i, x in enumerate(failed or ()) if x), 0) if self.spire_up(hive, dev) else 0
         self._unseen(H, hive, dev, dtc, now)
         # 4. what the tile shows
         tq = ECO.level(hive, "torque", dev)
@@ -322,7 +372,7 @@ class Ignition(Kind):
         try:
             if not hive_hand(H, hive, by) or dev.get("broken"):
                 return False
-            st = dev.setdefault("st", {})
+            st = self.tile(dev)
             if ECO.running(dev) and not st.get("slip"):
                 return False
             ECO.resume(dev, by, hive=hive)
@@ -350,7 +400,7 @@ class Ignition(Kind):
             d = next((i + 1 for i, x in enumerate(failed) if x), 0)
             if not d or not ECO.black_start(hive, d, now, by=by, H=H):
                 return False
-            pr = dev.setdefault("proc", {})
+            pr = self.proc(dev)
             self.seen(hive, dev)
             pr["dark"] = 0
             pr.pop("dark_t", None)
@@ -369,7 +419,7 @@ class Ignition(Kind):
         if not hive_hand(H, hive, by):
             return False
         now = f_(now, None) if now is not None else H.now()
-        st = dev.setdefault("st", {})
+        st = self.tile(dev)
         st["gnd"], st["bleed"] = 0, 0
         ECO.mend(hive, dev, now)
         self.retune(H, hive, dev, by)
@@ -403,9 +453,10 @@ class Ignition(Kind):
         p = self.look(dev, slot) if own else dict(NOTHING)
         gnd = self.grounded(dev, slot) if own else False
         spare = self.spared(n, sm) if own and occ[slot] else None
-        gword = ("grounded" if gnd else {"eased": "sparing her", "hot": "waiting for her heart"}[spare] if spare
+        gword = ("grounded" if gnd else {"eased": "sparing her", "done": "her time is up", "hot": "waiting for her heart"}[spare] if spare
                  else "gathering" if own and occ[slot] and self.gathers(hive, dev, slot) else "still")
-        rings = self.rings(hive, dev)
+        near = self.around(hive, dev)
+        rings, stands = [d for d in near if d is dev or not d.get("broken")], near[0].get("var") == "outer" or not near[0].get("broken")
         pend = any((d.get("proc") or {}).get("arc") for d in rings)
         wait = ARC_GAP - (now - f_((dev.get("proc") or {}).get("arc_t"), -1e9))
         plan = (((hive.get("eco") or {}).get("missions_v2") or {}).get("launch_plan")) or None
@@ -420,13 +471,14 @@ class Ignition(Kind):
             "bits": int(f_(st.get("gnd"))), "slip": bool(st.get("slip")), "off": not ECO.running(dev), "bleed": bool(st.get("bleed")),
             "chains": {"cells": [1.0 if self.grounded(dev, i) else 0.0 for i in range(CHAINS)]},
             "globes": {"cells": [round(ramp(self.look(dev, i), now), 2) for i in range(CHAINS)]},
-            "hold": "held" if any(self.hot_now(H, d) for d in rings) else "rest" if wait > 0 else "clear", "pend": pend,
+            "hold": "gone" if not stands else "held" if any(self.hot_now(H, d) for d in rings) else "rest" if wait > 0 else "clear", "pend": pend,
             "town": town, "when": when, "enough": "yes" if ch >= 0.6 else "not yet"}
 
     # ------------------------------------------------------------------------------------------------- the player's verbs
     def _ground(self, dev, slot, now):
-        st = dev.setdefault("st", {})
+        st = self.tile(dev)
         st["gnd"] = int(f_(st.get("gnd"))) | (1 << slot)
+        st["gat"] = int(f_(st.get("gat"))) & ~(3 << 2 * slot)
         p = self.place(dev, slot)
         p.update(f=ramp(p, now), t=now, tgt=0.0, r=GROUND_S)
         if (dev.get("occ") or [None] * CHAINS)[slot]:
@@ -437,7 +489,7 @@ class Ignition(Kind):
         H.devices.log(dev, "grounded", n=slot + 1)
 
     def do_slip(self, H, hive, dev, slot, arg, by, conn):
-        dev["st"]["slip"] = 1                                       # (its effect `stop` switches the belt off)
+        self.tile(dev)["slip"] = 1                                       # (its effect `stop` switches the belt off)
 
     def _chain(self, H, dev, k):
         self._ground(dev, k, H.now())
@@ -455,9 +507,9 @@ class Ignition(Kind):
     def do_chain4(self, H, hive, dev, slot, arg, by, conn):
         """The last chain: the pile runs to the ground (the effect empties the line; no bolt follows it)."""
         self._chain(H, dev, 3)
-        dev["st"]["bleed"] = 1
+        self.tile(dev)["bleed"] = 1
         for d in self.rings(hive, dev):
-            pr = d.setdefault("proc", {})
+            pr = self.proc(d)
             pr["c0"] = 0.0
             pr.pop("arc", None)
 
@@ -501,7 +553,7 @@ class Ignition(Kind):
                         W.meter("torque", "Torque to the drums", src="fn:torque", lo=0, hi=1, marks=[(TORQUE_MIN, "enough to gather", 1)]),
                         W.strip("globes", "The four globes", n=CHAINS, src="fn:globes"),
                         W.lamp("hold", "The spire", {"clear": ("Free to strike", 1), "rest": ("Gathering itself", 0),
-                                                     "held": ("Held: a heart races", 0)}, src="fn:hold",
+                                                     "held": ("Held: a heart races", 0), "gone": ("Broken: no bolt", 0)}, src="fn:hold",
                                tip="It never strikes while anyone here has a heart over 130, nor twice in ninety seconds.")],
             "hive": [W.readout("launch", "The next launch", rows=[("town", "Bound for", "fn:town"), ("when", "Leaves in", "fn:when"),
                                                                   ("enough", "Charge enough", "fn:enough")])],
@@ -541,6 +593,6 @@ class Ignition(Kind):
         cos=[Cos("corona", "color", "Corona hue", "#b8d8ff"), Cos("horn", "range", "Horn glow", 0.5, lo=0, hi=1, step=0.05)],
         presets={"Hive": {}, "Violet": {"corona": "#c8a8ff", "horn": 0.6}, "Dim": {"corona": "#a0b8c8", "horn": 0.2}},
         looks={"lk_hue": "#b8d8ff"},
-        logs={"arc": "The spire arced: {why}", "grounded": "Pedestal {n} grounded", "start": "Deck {deck} black-started"},
+        logs={"arc": "The spire arced: {why}", "spent": "The pile was spent and no bolt went up: {why}", "grounded": "Pedestal {n} grounded", "start": "Deck {deck} black-started"},
         toll={"field": "fn:field", "grounded": "fn:grounded"},
         exposure=("field", "strain"), procedure=("st.bs",))

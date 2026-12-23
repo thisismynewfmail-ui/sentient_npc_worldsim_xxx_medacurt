@@ -28,7 +28,16 @@ def _dark(bed, deck):
     pw["band"][deck - 1] = "failed"
 
 
+def _calm(bed):
+    """The row's 0.125 is a calm woman's: the runner's rate (U-E, its bed `rates`) is measured on women who are; every other
+    scene of the runner keeps the women it makes, with the fear they bring."""
+    if getattr(bed.ctx, "tag", None) == "rates":
+        for i in range(40):
+            bed.pins.setdefault("w%d" % i, {})["fear"] = 0.0
+
+
 REACH = {
+    "bed": _calm,
     "chore:spark": lambda bed, her, t: (bed.line("charge", 1.0), _dark(bed, 2)),
     "arc": _spend,
     "hollow_arc": _spend,
@@ -38,6 +47,11 @@ REACH = {
     "fear": lambda bed, her, t: her.set(fear=1.0, anxiety=0.8),
     "unrest": lambda bed, her, t: her.set(anger=1.0, fear=0.1),
 }
+
+
+# (the runner sets her heart to 132.6 and her body has it at 119 before the machine looks once a second: what it reads is not
+# racing.  That a heart which does race gathers nothing, down to 124, is checked below on the reading itself.)
+GOES_ON = {"charge": "her body brings the runner's 132.6 down to 119 before the machine's next look; the stop is checked in OWN"}
 
 
 def _units(bed):
@@ -112,6 +126,57 @@ def checks(ctx):
     ctx.check(p["tgt"] == 0.0 and e["strain"] == 0.0 and _units(bed) == 0.0,
               "a failing woman: her field sinks, no strain, no charge from her")
     ctx.check(bed.k.vals(bed.H, bed.hive, bed.dev, 1, her.n, her.sm)["gword"] == "sparing her", "her globe reads: sparing her")
+
+    # ---- her session over, she waits to be fetched: nothing more is asked of her, in the world and out of it, and all of it says so
+    bed = ctx.bed(mind=False)
+    her = bed.put("calm", slot=0)
+    bed.free("charge")
+    bed.eco["line"]["charge"] = 0.2
+    bed.run(40)
+    k, gat = bed.k, lambda i: bed.dev["st"]["gat"] >> 2 * i & 3
+    ctx.check(gat(0) > 0 and _units(bed) > 0, "while her session runs she gathers, and the tile says so")
+    her.ah["end_t"] = bed.now + 1.0
+    bed.run(4)
+    c0, s0 = bed.eco["line"]["charge"], her.med["strain"]
+    f0 = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)["field"]
+    bed.run(8)
+    v, e = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm), k.exposure(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(her.held and _units(bed) == 0.0 and bed.eco["line"]["charge"] <= c0 and her.med["strain"] == s0,
+              "past its end: no working unit, no charge, no strain")
+    ctx.check(v["field"] < f0 and k.place(bed.dev, 0)["tgt"] == 0.0 and e["strain"] == 0.0 and e["field"] <= v["field"] + 0.001,
+              "her field only sinks, and the panel foretells no more of it")
+    ctx.check(v["gword"] == "her time is up" and gat(0) == 0, "her globe reads: %s, and goes out" % v["gword"])
+    bed = ctx.bed(mind=False)
+    her = bed.put("calm", slot=0, out=True)
+    her.sm["taken"]["end_t"] = bed.now + 2.0
+    bed.far(10, steps=10)
+    ctx.check(her.sm["taken"].get("sdone") is not None and _units(bed) == 0.0 and k.place(bed.dev, 0)["tgt"] == 0.0 and gat(0) == 0,
+              "out of the world the same")
+    her.sm["taken"].pop("sdone")
+    her.sm["taken"]["end_t"] = bed.now + 500.0
+    her.sm["failing"] = True
+    k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check(k.place(bed.dev, 0)["tgt"] == 0.0 and gat(0) == 0, "a failing woman out of the world is spared by every beat")
+
+    # ---- a heart that hovers at the mark is a racing one until it is down to 124: no flicker, and one count
+    bed = ctx.bed(mind=False)
+    her = bed.put("calm", slot=0)
+    bed.run(3)
+    for hr, over in ((131.0, True), (127.0, True), (131.0, True), (123.0, False), (127.0, False)):
+        her.body.hr = hr
+        k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, bed.now)
+        ctx.check(her.ah["over"] is over and (_units(bed) == 0.0) is over, "a heart at %.0f: her pedestal %s" % (hr, "waits" if over else "gathers"))
+    ctx.check(her.ah["hot"] == 1, "and it was one racing heart, counted once")
+
+    # ---- the tile tells how well each gathers
+    bed = ctx.bed(mind=False)
+    four = bed.fill("rested")
+    for i, (c, u) in enumerate(((1.0, 0.0), (0.0, 0.0), (0.0, 1.0), (1.0, 0.0))):
+        bed.k.place(bed.dev, i)["calm"] = c
+        four[i].ah["unrest"] = u
+    four[3].body.hr = 140.0
+    bed.k.work(bed.H, bed.hive, bed.dev, 1.0, bed.now)
+    ctx.check([gat(i) for i in range(4)] == [3, 2, 1, 0], "calm 3, frightened 2, fighting it 1, a racing heart 0: %s" % [gat(i) for i in range(4)])
 
     # ---- the spire's rules: a launch's 0.6 is a bolt; none while a heart races; ninety seconds between two
     bed = ctx.bed()
@@ -204,6 +269,50 @@ def checks(ctx):
     bed.eco["line"]["charge"] = 0.0
     both()
     ctx.check(len(bed.fx("hollow_arc")) == 1, "the pile bled by the outer ring's chains raises no bolt from the inner one")
+
+    # ---- the inner ring broken: the spire is its body, so no bolt goes up from the outer one, and no spark is sent
+    for d in (inner, outer):
+        d["proc"].pop("arc_t", None)
+        d["st"]["gnd"] = 0
+    inner["broken"] = True
+    bed.eco["line"]["charge"] = 1.0
+    both()
+    ECO.draw_line(bed.hive, "charge", 0.6)
+    both()
+    _dark(bed, 3)
+    bed.eco["line"]["charge"] = 1.0
+    k.work(bed.H, bed.hive, outer, 1.0, bed.now)
+    ctx.check(len(bed.fx("hollow_arc")) == 1 and "arc" not in outer["proc"] and outer["proc"]["dark"] == 0
+              and not k.spark(bed.H, bed.hive, outer, by=bed.unit("wright"), now=bed.now)
+              and k.vals(bed.H, bed.hive, outer, 0, None, None)["hold"] == "gone", "the spire broken: no bolt, no spark, and the panel says so")
+
+    # ---- the override stops the belt: a Wright has a restart to do, and does it with everybody watching
+    bed = ctx.bed()
+    bed.fill("calm")
+    bed.run(5)
+    was = "restart" in bed.open_chores()
+    a = bed.act("override", slot=1)
+    ctx.check(a.ok and not was and not ECO.running(bed.dev) and "restart" in bed.open_chores(), "the override stops the belt, and that is a restart to do")
+    ctx.check(bed.do("restart") and ECO.running(bed.dev) and "restart" not in bed.open_chores(), "a wright does it: it runs, and the chore is closed")
+
+    # ---- junk in a save heals: every call goes through, and the record is a record again
+    for junk in ("abc", {}, [None, 3, {"f": "nan", "tgt": []}], None, 7):
+        bed = ctx.bed(mind=False)
+        her = bed.put("calm", slot=2)
+        bed.dev["proc"] = {"s": junk, "arc_t": "q", "c0": "z"} if junk != 7 else 7
+        if junk is None:
+            bed.dev["st"] = None
+        n, sm, now = her.n, her.sm, bed.now
+        try:
+            bed.k.work(bed.H, bed.hive, bed.dev, 1.0, now)
+            bed.k.tick(bed.H, bed.hive, bed.dev, 2, n, her.ah, 1.0, now)
+            bed.k.bg(bed.H, bed.hive, bed.dev, 2, her.nid, sm, 1.0, now)
+            bed.k.vals(bed.H, bed.hive, bed.dev, 2, n, sm)
+            bed.k.on_free(bed.H, bed.hive, bed.dev, 2, her.nid, n, "p", "freed")
+            got = all(isinstance(p, dict) for p in bed.dev["proc"]["s"][:3])
+        except Exception as e:
+            got = repr(e)
+        ctx.check(got is True, "junk in the places (%r) heals: %s" % (junk, got))
 
     # ---- the belt slipped, and laid back
     bed = ctx.bed()
