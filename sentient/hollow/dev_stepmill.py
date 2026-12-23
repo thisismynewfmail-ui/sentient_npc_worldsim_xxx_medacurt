@@ -318,14 +318,15 @@ class Stepmill(Kind):
     def restart(self, H, hive, dev, by=None, push=True):
         """Stalls a hand had stopped, let go again - under women who wear their crowns.  And a stopped drum, not a jammed one."""
         def fn():
-            did = False
+            pr = dev.setdefault("proc", {})
+            did = f_(pr.get("idle_n")) > 0                      # (an errand that finds nobody left on a stopped stall is done too)
             if not ECO.running(dev) and not dev.get("jam") and not (dev.get("st") or {}).get("jam"):
-                did = bool(ECO.resume(dev, by, hive=hive))
+                did = bool(ECO.resume(dev, by, hive=hive)) or did
             for i, nid in enumerate(dev.get("occ") or ()):
                 if nid and self.look(dev, i)["crown"] and self.look(dev, i)["still"] == "hand":
                     self.place(dev, i)["still"] = None
                     did = True
-            dev.setdefault("proc", {})["idle_n"] = 0
+            pr["idle_n"] = 0
             return did
         return self._lever(H, hive, dev, by, push, "restarted", fn)
 
