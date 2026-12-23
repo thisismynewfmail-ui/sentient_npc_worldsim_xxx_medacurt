@@ -11,8 +11,8 @@
   }
  },
  "id": "d3-lavage",
- "run": "wf_56d5b482-e3c",
- "started": "2026-12-23T09:39:11.384Z",
+ "run": "wf_81bfd45a-ba9",
+ "started": "2026-12-23T12:43:14.678Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,44 +26,9 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a78a28a21ad004fde",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a1315ee20eddf25af",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "af5f438a017606128",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a3130e5c0026233cc",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "a9941077a8dc2064e",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "a26610a2fe25aa42c",
+   "ad6375b913634d50b",
    "open",
    null
   ]
@@ -72,5 +37,5 @@
  "branch": "fp/d3-lavage",
  "head": "e4951a836a521e5b2b76ec90575b1bc1a7d0facb",
  "uncommitted": 3,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:50Z"
 }

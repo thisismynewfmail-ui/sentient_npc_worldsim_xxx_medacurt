@@ -1,5 +1,5 @@
 diff --git a/sentient/hollow/dev_lavage.py b/sentient/hollow/dev_lavage.py
-index 7b266129..23f02e2b 100644
+index 7b266129..e1101248 100644
 --- a/sentient/hollow/dev_lavage.py
 +++ b/sentient/hollow/dev_lavage.py
 @@ -38,9 +38,10 @@ FOOT = 0.35                 # with the line shaft slack they walk it on foot, no
@@ -7,7 +7,7 @@ index 7b266129..23f02e2b 100644
  GAP = 2.0                   # the least between two walkers
  FLOOR = 0.085                     # m the moving floor's upper side lies over the deck
 -STEP = 0.06                       # ... and how much higher she lifts herself over its bank, stepping on
-+STEP = 0.025                      # ... and how much higher she lifts herself over its edge, stepping on
++EDGE = 0.4, 0.25                  # ... and off its edge a stride down to the deck: this far out she stands on it, over this much
 +BED_X, BED_Z = 0.5, 0.45          # the floor's own edges: half its width, and how far behind the entry its lip lies
  OUT_X = 1.1                       # m off the lane's middle: where they stand aside
 -CLEAR = 1.6                 # metres past the last pillars where the nearer row steps off (its ribs stand 0.6 past them)
@@ -34,18 +34,17 @@ index 7b266129..23f02e2b 100644
  
      @classmethod
      def through(cls, dev, p):
-@@ -124,23 +131,35 @@ class Lavage(Kind):
+@@ -124,23 +131,34 @@ class Lavage(Kind):
      def side(slot):
          return -1.0 if int(slot) % 2 == 0 else 1.0
  
 +    @staticmethod
-+    def height(x, back, step=0.0):
++    def height(x, back):
 +        """How high her soles are at a place: x metres off the lane's middle, `back` behind its entry.  The moving floor's
-+        height as long as either foot is still over it, the deck's beyond its edge, and `step` more over the edge itself."""
++        height as long as either foot of a broad woman can still be over it, and from there a stride down to the deck's."""
 +        d = max(abs(x) - BED_X, back - BED_Z)
-+        k = clamp((0.3 - d) / 0.2)
-+        u = (d - 0.06) / 0.18
-+        return FLOOR * k * k * (3.0 - 2.0 * k) + step * max(0.0, 1.0 - u * u)
++        k = clamp((EDGE[0] - d) / EDGE[1])
++        return FLOOR * k * k * (3.0 - 2.0 * k)
 +
      @classmethod
      def stand_at(cls, dev, slot, p):
@@ -67,7 +66,7 @@ index 7b266129..23f02e2b 100644
 -            return s * WAIT_X["short" if short else "long"] * k, -row * k - (ROUND * 4.0 * k * (1.0 - k) if short else 0.0), 0.0, FLOOR * (1.0 - k) + STEP * 4.0 * k * (1.0 - k)
 +            x = WAIT_X["short" if short else "long"] * (k * k if row else k)
 +            back = k if row else ROUND * 4.0 * k * (1.0 - k) if short else 0.0
-+            return s * x, -back, 0.0, cls.height(x, back, STEP)
++            return s * x, -back, 0.0, cls.height(x, back)
          if p <= off:
              return 0.0, p, 0.0, FLOOR
          k = min(1.0, (p - off) / ASIDE)
@@ -77,7 +76,7 @@ index 7b266129..23f02e2b 100644
  
      def body_at(self, dev, slot, n=None):
          """Where she is now on the floor (a free place: beside the entry, where its next walker waits)."""
-@@ -601,6 +620,18 @@ class Lavage(Kind):
+@@ -601,6 +619,18 @@ class Lavage(Kind):
          H.s.npcs._write(rec)
          return 1, 1
  
@@ -96,7 +95,7 @@ index 7b266129..23f02e2b 100644
      def on_free(self, H, hive, dev, slot, nid, n, by, how):
          """She is off the floor by whatever way: her loop slides back along the rail.  Out of the world, what she had walked
          through is owed her (her record is in other hands just now)."""
-@@ -608,6 +639,8 @@ class Lavage(Kind):
+@@ -608,6 +638,8 @@ class Lavage(Kind):
          ws = (dev.get("proc") or {}).get("w")
          if not isinstance(ws, list) or not (0 <= slot < len(ws)):
              return
@@ -124,7 +123,7 @@ index 3236baa1..927245a7 100644
      mind={
          "modes": ("walk", "stop", "count", "whisper", "endure", "panic"),
 diff --git a/web/js/hollow/kind_lavage.js b/web/js/hollow/kind_lavage.js
-index 9726a171..293f0cb8 100644
+index 9726a171..b633cf23 100644
 --- a/web/js/hollow/kind_lavage.js
 +++ b/web/js/hollow/kind_lavage.js
 @@ -21,11 +21,21 @@ const laneOf = (short) => (short ? SHORT : LONG);
@@ -133,10 +132,10 @@ index 9726a171..293f0cb8 100644
  const lastOf = (L) => L.pil[L.pil.length - 1];
 +const offOf = (short, slot) => lastOf(short ? SHORT : LONG) + CLEAR + (short ? 3 - (slot & 3) : 1 - ((slot >> 1) & 1));      // (the short lane: a file, all to the left)
 +const endOf = (L) => lastOf(L) + CLEAR + (L === SHORT ? 3 : 1) + 0.4;                                                 // (where the scales go under)
-+// how high her soles are, x off the middle and `back` behind the entry: the scales' height while a foot is over them, the deck's beyond its edge
-+function height(x, back, step) {
-+  const d = Math.max(Math.abs(x) - 0.5, back - 0.45), k = c01((0.3 - d) / 0.2), u = (d - 0.06) / 0.18;
-+  return FLOOR_Y * k * k * (3 - 2 * k) + step * Math.max(0, 1 - u * u);
++// how high her soles are, x off the middle and `back` behind the entry: the scales' height, and off their edge a stride down to the deck's
++function height(x, back) {
++  const d = Math.max(Math.abs(x) - 0.5, back - 0.45), k = c01((0.4 - d) / 0.25);
++  return FLOOR_Y * k * k * (3 - 2 * k);
 +}
  export function laneAt(short, slot, p, out) {
 -  const s = slot % 2 === 0 ? -1 : 1, row = (slot >> 1) & 1, off = lastOf(short ? SHORT : LONG) + CLEAR + (1 - row);
@@ -147,9 +146,9 @@ index 9726a171..293f0cb8 100644
 +  let s = slot % 2 === 0 ? -1 : 1;
 +  if (p < 0) {
 +    const k = Math.min(1, -p / 1.2), x = (short ? 1.5 : 1.1) * (row ? k * k : k), back = row ? k : short ? ROUND * 4 * k * (1 - k) : 0;
-+    out[0] = s * x; out[1] = -back; out[2] = 0; out[3] = height(x, back, 0.025);
++    out[0] = s * x; out[1] = -back; out[2] = 0; out[3] = height(x, back);
 +  } else if (p <= off) { out[0] = 0; out[1] = p; out[2] = 0; out[3] = FLOOR_Y; }
-+  else { const k = Math.min(1, (p - off) / ASIDE); if (short) s = -1; out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = height(1.1 * k, -off, 0); }
++  else { const k = Math.min(1, (p - off) / ASIDE); if (short) s = -1; out[0] = s * 1.1 * k; out[1] = off; out[2] = s * 0.5 * Math.PI * k; out[3] = height(1.1 * k, -off); }
    return out;
  }
  const HAZE_MAX = 0.12;                                    // a thin, dry haze: her clothes and her face are always plain to see
