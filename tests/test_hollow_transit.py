@@ -1,7 +1,7 @@
 """The living ways (sentient/hollow/ways.py; transport.md 3.2-3.7) on the stand-in hive and a small plan of four ways laid
 here: a ring on deck 1, a hall loop on deck 2 (a Drone's hand station) and on deck 3 (two looms), one hoist.
 
-  W1  the line: length, points, tangents; the slot rule; the motion's closed form (a day in one step = in a thousand)
+  W1  the line: length, points, tangents, and the slot rule, by the shared numbers of ways_path.py; the motion's closed form (a day in one step = in a thousand)
   W2  a v1 hive, a hive without ways and junk (plans, saves, arguments): neutral answers, nothing raised or written
   W3  rides: a tray's goods up at the station, home at the gullet, counted once in between; the halt that holds them
   W4  conservation: a random year of jams, halts, cuts, loot, tipped racks, saves, power failures, near and far
@@ -15,11 +15,15 @@ here: a ring on deck 1, a hall loop on deck 2 (a Drone's hand station) and on de
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_transit.py
 """
+import ast
 import copy
+import importlib
+import importlib.util
 import json
 import math
 import os
 import random
+import re
 import sys
 import time
 
@@ -87,9 +91,42 @@ ROOMS = {"west_gallery": {"box": [5, -14, 5, 25, -4, 55], "deck": 1}, "east_gall
          "loom_gallery": {"box": [2, -36, -22, 34, -28, -6], "deck": 3}}
 
 
+# numbers of the shared rule (ways1's tests/ways_vectors.json; the whole file is read too where it is in the tree)
+PATHS = [
+    (True,  [[0, 5, 0, 1.6], [4, 5, 0, 1.2], [9, 7.5, 0, 1.2], [14, 7.5, 0, 1.6], [14, 7.5, 9, 1.6], [0, 5, 9, 1.6]],
+     44.04435705816765, [[1.914972046, 3.514972046, 5.0, 0.0, 1.0, 0.0, 0.0], [11.489832276, 12.519921798, 7.5, 0.004500466, 0.997187209, 0.0, 0.074951124],
+      [21.064692506, 13.448360342, 7.401492918, 8.616207617, -0.748292697, -0.133623696, 0.649771304],
+      [30.639552736, 4.113190499, 5.734498303, 9.0, -0.984427576, -0.175790638, 0.0],
+      [40.214412966, 0.0, 5.0, 2.916669969, 0.0, 0.0, -1.0]]),
+    (True, [[0, 0, 0, 9], [6, 0, 0, 2], [6, 0, 4, 5], [-3, 0, 8, 1]],
+     23.664627408758548, [[1.028896844, 5.488630233, 0.0, 0.348477054, 0.76079942, 0.0, 0.64898709], [6.173381063, 4.241954215, 0.0, 4.734216263, -0.842581563, 0.0, 0.53856876],
+      [11.317865282, -0.439664242, 0.0, 6.862072996, -0.913811549, 0.0, 0.406138466],
+      [16.462349502, -1.295276021, 0.0, 3.57401357, 0.454830281, 0.0, -0.890578136],
+      [21.606833721, 2.518991228, 0.0, 0.320317344, 0.951139716, 0.0, -0.308760813]]),
+]
+MIX32 = [[0, 0, 3222942338], [0, 1, 360995440], [1, 0, 2161894513], [3, 84, 1323228369], [17, 164, 2075947060], [255, 65535, 1627972692]]
+SLOT_MIX = [["haem", 5], ["gel", 2], ["serum", 1]]
+SLOTS = [(0, 0, 0, 8, False, False, 'haem', 0.750396728515625, 0),
+         (0, 0, 20, 8, False, False, 'haem', 0.750396728515625, 8),
+         (0, 1, 0, 8, False, False, 'gel', 0.08404541015625, 2),
+         (0, 1, 20, 8, False, False, 'gel', 0.08404541015625, 8),
+         (0, 6, 20, 8, False, False, 'haem', 0.14263916015625, 8),
+         (0, 12, 7, 8, True, False, None, 0.8462982177734375, 0),
+         (3, 0, 20, 8, False, False, 'serum', 0.5511474609375, 8),
+         (3, 4, 7, 8, False, False, 'haem', 0.3891754150390625, 4),
+         (3, 9, 20, 8, False, True, 'haem', 0.6204376220703125, 0),
+         (3, 14, 0, 8, False, False, 'haem', 0.1124267578125, 1),
+         (11, 4, 20, 8, False, False, 'gel', 0.0477447509765625, 8),
+         (11, 15, 20, 8, True, False, None, 0.524444580078125, 0)]          # way, slot, q, N -> gap, empties, res, u, n
+
+
+# the fourteen, whose trays the ways here serve, and the Spinneret (its racks give the hive room for more clotsilk)
+KINDS = HS.first_kinds() + ("arbour", "censer", "spinneret")
+
+
 def rig(player=FAR, ways=WAYS, torque=0.6, units=("wright", "drone"), pneuma=0.0):
     """The stand-in hive with the plan's ways, no belts, a set of lines held where they are."""
-    H, hive = TL.rig(player=player)
+    H, hive = TL.rig(kinds=KINDS, player=player)
     hive["a"]["belts"], hive["a"]["belt_lines"] = [], []
     plan = HS.load_plan()
     plan["ways"], plan["rooms"] = copy.deepcopy(ways), ROOMS
@@ -149,6 +186,24 @@ def w1():
             d = [(b[i] - a[i]) / 1e-4 for i in range(3)]
             bad = max(bad, math.dist(d, a[3:]))
     check(bad < 1e-2, "W1 no step and no kink on any way; the tangent is the line's own (%.1e)" % bad)
+    vec = {"paths": [{"loop": a, "pts": b, "len": c, "at": d} for a, b, c, d in PATHS], "mix32": MIX32, "slot": SLOTS, "slot_mix": SLOT_MIX}
+    many = [vec]
+    f = os.path.join(ROOT, "tests", "ways_vectors.json")
+    if os.path.exists(f):
+        many.append(json.load(open(f)))
+    off = [0.0, 0.0, 0, 0]
+    for x in many:
+        for p in x["paths"]:
+            path = W.Way(0, {"id": "v", "m": "rack", "loop": p["loop"], "pts": p["pts"]})
+            off[0] = max(off[0], abs(path.len - p["len"]))
+            off[1] = max([off[1]] + [math.dist(path.at(a[0])[:3], a[1:4]) for a in p["at"] if p["loop"] or a[0] < p["len"]])
+        off[2] += sum(W.mix32(i, k) != h for i, k, h in x["mix32"])
+        for i, k, q, N, gap, empties, res, u, n in x["slot"]:
+            rule = W.slot_rule(i, k, [tuple(m) for m in x["slot_mix"]])
+            want = None if gap else ("", 0.0) if empties else (res, u)
+            off[3] += rule != want or (want is not None and want[0] != "" and W.shown(N, q / 20.0, rule[1]) != n)
+    check(off[0] < 1e-6 and off[1] < 1e-3 and off[2:] == [0, 0],
+          "W1 the shared numbers (%d sets): lengths within %.1e, points within %.1e m, %d hashes and %d slots wrong" % (len(many), *off))
     gaps = sum(x is None for x in r.rule) / len(r.rule)
     many = [W.slot_rule(3, k, [("haem", 3), ("silk", 1)]) for k in range(20000)]
     g = sum(x is None for x in many) / 20000.0
@@ -157,7 +212,7 @@ def w1():
     check(abs(g - 1 / 9) < 0.01 and abs(e - 8 / 63) < 0.012 and abs(h - 0.75) < 0.015 and 0 <= gaps < 0.4,
           "W1 the slot rule: %.3f gaps, %.3f empties, %.3f of the weight 3 of 4" % (g, e, h))
     seq = [W.shown(8, q / 20.0, 0.5) for q in range(21)]
-    check(seq == sorted(seq) and seq[0] == 0 and seq[-1] == 8, "W1 a rack fills with the store: %s" % seq)
+    check(seq == sorted(seq) and seq[0] == 0 and seq[-1] == 8 and W.VESSELS["haem"] == 9 and W.VESSELS["lumen"] == 12, "W1 a rack fills with the store: %s" % seq)
     a, b = W._rec(0.0), None
     a.update(v0=0.0, v1=0.9, tau=2.5)
     num, v, dt = 0.0, 0.0, 0.001
@@ -260,6 +315,45 @@ def w3():
     before = total(hive, "plates")
     W.cut(H, hive, "loop3", "someone")
     check(all(x["w"] == "lift" for x in hive["ways"]["ride"]) and abs(total(hive, "plates") - before) < 1e-6, "W3 cut, its goods lie in the deck's gullet")
+    # a parcel on a way that is cut, and on one the plan no longer has, comes to nobody
+    # (deck 1's gullet is the Vault Hall's own: what falls there lies among the things of the hoard)
+    for how, wid, hall in (("cut", "loop3", "loom_gallery"), ("gone", "loop3", "loom_gallery"), ("cut", "ring1", "west_gallery")):
+        H, hive = rig(player=(48.5, 47.0, 30.5))
+        go(H, hive, 5)
+        f0, v0 = ECO.stock_of(hive, "food"), len(hive.get("vault_q") or ())
+        sent = next(filter(None, (W.send(H, hive, wid, k, [I.make("bread", 5)], hall, H.s.player.id) for k in range(60))), None)
+        if how == "cut":
+            W.cut(H, hive, wid, H.s.player.id)
+        else:
+            H.plans[hive["id"]] = dict(H.plans[hive["id"]], ways=[d for d in WAYS if d["id"] != wid])
+            W.advance(H, hive)
+        lies = L._st(hive)["gullet"][2]["q"] if wid == "loop3" else hive["vault_q"][v0:]
+        check(sent and not hive["ways"]["ride"] and not hive["ways"]["sent"] and ECO.stock_of(hive, "food") == f0 and [(it["k"], it["n"]) for it in lies] == [("bread", 5)],
+              "W3 a parcel whose way (%s) is %s lies in its deck's gullet and has come to nobody" % (wid, how))
+    # the hoist's crate: on its bucket when that has come to the station, no moment sooner
+    H, hive = rig(player=LOOMS)
+    go(H, hive, 5)
+    L.gullet_put(hive, 3, {"n": {"plates": 6.0}, "q": []})
+    p0, w = total(hive, "plates"), W._net(hive).ways["lift"]
+    early, late, seen, whole = [], [], [], True
+    for j in range(400):
+        H.s.clock.t += 0.25
+        H.logi.beat(hive)
+        S = W.metres(hive["ways"]["w"]["lift"], H.now())
+        whole = whole and abs(total(hive, "plates") - p0) < 1e-6
+        for x in hive["ways"]["ride"]:
+            row = next(r for r in W.msg(hive)["ride"] if r[:2] == ["lift", x["k"]])
+            ld = W.load_of(hive, "lift", x["k"])
+            (early if S < x["S0"] - 1e-6 else late).append((row[4], ld["ride"], len(W.take(H, hive, "lift", x["k"], 1, None)) if S < x["S0"] - 1e-6 else 0))
+            if S >= x["S0"] and not seen:
+                seen.append(w.at((x["k"] * w.pitch + S) % w.len)[1])
+    check(whole and early and late and all(a > 0 and b is None and c == 0 for a, b, c in early) and all(a == 0 and b for a, b, _ in late)
+          and abs(seen[0] + 32.0) < 0.3, "W3 a crate is aboard when its bucket stands at the station (y %.2f), not sooner: told %.1f m ahead" % (seen[0], early[0][0]))
+    L.gullet_put(hive, 3, {"n": {"plates": 6.0}, "q": []})
+    H.logi.beat(hive)
+    had = len(hive["ways"]["ride"])
+    W.cut(H, hive, "lift", "someone")
+    check(had and not hive["ways"]["ride"] and L._st(hive)["gullet"][2]["n"].get("plates") == 6.0, "W3 the hoist cut, its crates lie on the deck they came from")
     # the hand station: a Drone hangs them; without one the rail takes them after an hour
     H, hive = rig(player=(10.5, 36.0, 68.5))
     W._CASTES = True
@@ -379,6 +473,38 @@ def w5():
     check(ok and res[0][2] >= 3, "W5 thirty days in one step, in 97 s and in 1000 s steps: the same metres, wear and jams %s" % res)
 
 
+    # a day it stood through is over: no jam of those days waits for the moment it goes again
+    again = jams = most = 0
+    for seed in range(60):
+        H, hive = rig(player=LOOMS, units=())
+        hive["seed"] = seed
+        W.forget()
+        W.advance(H, hive)
+        r = hive["ways"]["w"]["loop3"]
+        r["wear"] = 1.3
+        if seed % 2:
+            W.jam(H, hive, "loop3", 3, "u")
+        else:
+            lines(hive, torque=0.0)
+            W.advance(H, hive)
+        H.s.clock.t += 5 * DAY
+        W.advance(H, hive)
+        lines(hive, torque=0.6)
+        days = {}
+        for j in range(480):
+            if r["st"] == "jam":
+                if j:
+                    d = int(r["ts"] // DAY)
+                    days[d] = days.get(d, 0) + 1
+                W.clear(H, hive, "loop3", "hive")
+            H.s.clock.t += 5.0
+            W.advance(H, hive)
+            again += j == 0 and r["st"] == "jam"
+        jams += sum(days.values())
+        most = max([most] + list(days.values()))
+    check(again <= 2 and most == 1 and jams > 20, "W5 five days jammed or without the shaft, then two days worn through: %d of 60 jam at once, %d jams in all, never more than %d a day" % (again, jams, most))
+
+
 @guarded
 def w6():
     H, hive = rig(player=LOOMS)
@@ -447,6 +573,50 @@ def w7():
                 check(stood and not calls and taken == 0 and hive["ways"]["w"]["loop3"]["by"] is None, "W7 creative: no alarm, no count, no name")
     finally:
         AL.raise_alarm = keep
+    H, hive = rig(player=LOOMS)
+    go(H, hive, 5)
+
+    def st_of():
+        return W.state(hive, "loop3")["st"]
+    W.halt(H, hive, "loop3", "unit1")
+    check(not W.start(H, hive, "loop3", pid) and not W.slow(H, hive, "loop3", pid) and st_of() == "halt" and W.slow(H, hive, "loop3", "unit1"),
+          "W7 what the hive halted the player sets going by no verb; one of the hive may")
+    W.halt(H, hive, "loop3", pid)
+    ok = st_of() == "halt" and W.start(H, hive, "loop3", pid) and st_of() == "slow" and hive["ways"]["w"]["loop3"]["by"] == "unit1"
+    check(ok and not W.start(H, hive, "loop3", pid), "W7 his own halt undone, it goes as slowly as the hive had it")
+    W.clear(H, hive, "loop3", "hive")
+    W.cut(H, hive, "loop3", pid)
+    check(not any(f(H, hive, "loop3", *a) for f, a in ((W.jam, (3, pid)), (W.halt, (pid,)), (W.slow, (pid,)), (W.start, (pid,)))) and st_of() == "cut",
+          "W7 a cut way is cut, whatever else is done to it")
+    W.clear(H, hive, "loop3", "hive")
+    calls, keep = [], AL.raise_alarm
+    AL.raise_alarm = lambda H, hive, why, lv, by, **k: calls.append((why, round(lv, 3), by))
+    try:
+        W.missort(H, hive, "loop3", pid)
+        W.halt(H, hive, "loop3", pid), W.start(H, hive, "loop3", pid)
+        W.clear(H, hive, "loop3", "hive")
+        r = hive["ways"]["w"]["loop3"]
+        found = calls[:] == [("sabotage", 0.04, pid)] and r["mis"] is None and r["mby"] is None
+        W.missort(H, hive, "loop3", pid)
+        go(H, hive, 7 * GH, 25)
+        W.halt(H, hive, "loop3", "unit1"), W.clear(H, hive, "loop3", "hive")
+        check(found and len(calls) == 1 and (r["mby"], r["mlv"], r["lv"]) == (None, 0.0, 0.0),
+              "W7 points set wrong are found though he halted and started it since; once over, nothing is left of it: %s" % calls)
+    finally:
+        AL.raise_alarm = keep
+    ways = copy.deepcopy(WAYS)
+    ways[1]["mix"] = [["tools", 1]]
+    H, hive = rig(player=LOOMS, ways=ways)
+    ECO.put(hive, "tools", 30)
+    go(H, hive, 5)
+    t0 = ECO.stock_of(hive, "tools")
+    k = next(k for k in range(40) if W.load_of(hive, "loop3", k)["n"] >= 5)
+    ld, it = W.load_of(hive, "loop3", k), W.take(H, hive, "loop3", k, 2, pid)
+    n = W.tip(H, hive, "loop3", k, pid)
+    check(ld["free"] == ld["n"] and [(x["k"], x["n"]) for x in it] == [("copper_hammer", 1)] * 2 and n == ld["n"] - 2
+          and ECO.stock_of(hive, "tools") == t0 - ld["n"], "W7 tools off a rack, one by one, and the rest of it tipped: %s, %d" % (it, n))
+    ECO.draw(hive, "tools", 1e9)
+    check(all(W.load_of(hive, "loop3", k)["free"] == 0 for k in range(40)), "W7 a store used up offers nothing to a hand")
     H, hive = rig(player=(48.5, 47.0, 30.5))
     go(H, hive, 5)
     check(set(W.hall_of(hive, "ring1")) == {"west_gallery", "east_gallery"}, "W7 the ring's halls: %s" % W.hall_of(hive, "ring1"))
@@ -520,6 +690,13 @@ def w9():
     texts = [x for _, _, a, b in flat for x in (a, b) if x] + [x for v in KW.THOUGHTS.values() for x in v]
     words = [w for x in texts for w in TLN.WORD.findall(x.lower())]
     bad = [w for w in words if w in TLN.SEXUAL + TLN.NOT_GIRLS + TLN.MODERN]
+    import test_hollow_minds2 as TM2
+    src = ast.parse(open(os.path.join(ROOT, "tests", "test_hollow_registry.py"), encoding="utf-8").read())
+    heads = next(ast.literal_eval(x.value) for x in ast.walk(src) if isinstance(x, ast.Assign) and getattr(x.targets[0], "id", "") == "heads")
+    forb = re.compile(r"\b(?:%s)" % "|".join(heads))
+    told = [x for v in W.TOLD.values() for x in v] + list(W.WORD.values())
+    for scan in (TM2.SEXUAL, TM2.GIRLS, TM2.STRIP, TM2.BIRTH, TM2.WET, TM2.GENERATION, forb):
+        bad += [x for x in texts + told if scan.search(x.lower())]
     bad += [x for x in texts if TLN.BIRTH.search(x) or TLN.STRIP.search(x) or TLN.NO_MARK.search(x) or len(x) > 110 or "*" in x]
     plain = [a for _, _, a, _ in flat]
     check(not bad and len(set(plain)) == len(plain) and set(KW.LINES) == set(KW.THOUGHTS),
@@ -531,24 +708,46 @@ def w9():
     n.pos = [16.5, 26.0, -10.5]
     cm = {}
     r = [W.notice(H, n, hive, cm, H.now(), "count", 0.0, False)]
-    spoke, true = [], True
+    spoke, wrong, counted, again, holes = [], [], 0, 0, 0
     rec = hive["ways"]["w"]["loop3"]
-    s_first = W.metres(rec, H.now())
     w = W._net(hive).ways["loop3"]
     nums = {W.number(k): k for k in range(1, 200)}
-    for j in range(4000):
+    s_her = next(e["s"] for e in W.near(H, n.pos, hive=hive) if e["way"] == "loop3")
+    # by hand: every rack followed along the line, counted as it goes by her; the gaps kept in their order
+    here = [(k * w.pitch + W.metres(rec, H.now())) % w.len for k in range(w.slots)]
+    racks, after, mark = 0, None, cm["way"][2]
+    for j in range(8000):
+        S0 = W.metres(rec, H.now())
         H.s.clock.t += 1.0
         W.advance(H, hive)
+        if rec["st"] != "run":
+            W.clear(H, hive, "loop3", "hive")
+        dS = W.metres(rec, H.now()) - S0
+        by = sorted((((s_her - p) % w.len, k) for k, p in enumerate(here) if 0 < (s_her - p) % w.len <= dS))
+        for _, k in by:
+            if w.rule[k] is None:
+                after = racks
+            else:
+                racks += 1
+        here = [(p + dS) % w.len for p in here]
         g = W.notice(H, n, hive, cm, H.now(), "count", 0.0, False)
+        if cm["way"][2] != mark:                            # (she begins again, here)
+            mark, racks, after, again = cm["way"][2], 0, None, again + 1
         if g and g[2]:
             spoke.append((H.now(), g[2]))
-            a = g[2].split(".")[0].split(",")[0].lower()
-            if a in nums and cm:
-                c = int((W.metres(rec, H.now()) - s_first) / w.pitch)
-                true = true and nums[a] == 12 + c % 80
+            said = [nums[x] for x in re.findall(r"[a-z]+(?:-[a-z]+)?", g[2].lower()) if x in nums and x != "one"]
+            gap = [k for k in range(1, 120) if re.search(r"after the %s\b" % W.ordinal(k), g[2])]
+            holes += len(gap)
+            if gap and gap[0] != after:
+                wrong.append((g[2], after))
+            if len(said) >= 2 and said[1] == said[0] + 1:
+                counted += 1
+                if said[0] != racks:
+                    wrong.append((g[2], racks))
     gaps = [b[0] - a[0] for a, b in zip(spoke, spoke[1:])]
-    check(r == [None] and len(spoke) > 10 and min(gaps) >= W.SAY_H * GH and true,
-          "W9 she speaks of it at most once in two hours, her numbers follow the racks: %s" % [s[1] for s in spoke[:4]])
+    check(r == [None] and len(spoke) > 10 and min(gaps) >= W.SAY_H * GH and not wrong and counted > 8 and again > 2,
+          "W9 she speaks of it at most once in two hours; %d counts (%d with a gap) are the racks that went by, gaps left out, begun again %d times %s: %s"
+          % (counted, holes, again, wrong[:3], [x[1] for x in spoke[:4]]))
     W.clear(H, hive, "loop3", "hive")
     H.s.clock.t += 2
     W.notice(H, n, hive, cm, H.now(), "endure", 0.0, False)
@@ -558,7 +757,17 @@ def w9():
     b = W.notice(H, n, hive, dict(cm), H.now(), "endure", 0.9, False)
     check(a[1] == 0.02 and ("calm", 0.02) == a[0][1][:2] and b[1] == 0 and b[0][1][0] == "anxiety", "W9 the silence: calm and hope, or unease in the conditioned")
     t = W.tell(H, hive, n)
-    check("stopped" in t and "silk" in t, "W9 what she can tell of it:%s" % t)
+    check("stopped" in t and "silk" in t and "racks" in t, "W9 what she can tell of it:%s" % t)
+    m = HS.woman(H, "n2")
+    ok = set(W.TOLD) == set(W.KINDS)
+    for wid, word in (("loop2", "belt"), ("lift", "chain")):
+        m.pos = list(W._net(hive).world(W._net(hive).ways[wid].at(3.0)[:3]))
+        t, cm = W.tell(H, hive, m), {}
+        W.notice(H, m, hive, cm, H.now(), "count", 0.0, False)
+        W.halt(H, hive, wid, "someone")
+        H.s.clock.t += 5
+        ok = ok and word in t and "rack" not in t and W.notice(H, m, hive, cm, H.now(), "count", 0.0, False) is None
+    check(ok, "W9 a belt is told as a belt and a hoist as a hoist, and nobody counts racks on them:%s" % t)
     H, hive = rig(player=LOOMS)
     hive["vault_q"] = [dict(I.make("bread", 1), owner="n1")]
     check(W.number(41) == "forty-one" and W.ordinal(20) == "twentieth" and W.ordinal(33) == "thirty-third", "W9 number words")
@@ -602,11 +811,10 @@ def w10():
 
 @guarded
 def w11():
-    try:
-        from sentient.hollow import chores as CH
-    except ImportError:
+    if importlib.util.find_spec("sentient.hollow.chores") is None:
         print("     W11 the castes' chores are not in this tree yet")
         return
+    CH = importlib.import_module("sentient.hollow.chores")
     if "rack" not in CH.HIVE_JOBS:
         print("     W11 chores.py does not take the ways' work yet (its seam: runs/ways2/chores_seam.patch)")
         return

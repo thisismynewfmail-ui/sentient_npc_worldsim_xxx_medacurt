@@ -7,7 +7,7 @@ Three things are true of every one, and everything here follows from them:
   time since the last change of speed (metres()), so a long absence, a save or a skipped night cost one evaluation.  The
   speed it runs up to is k * (0.35 + 0.9 torque) * (0.9 + 0.1 rhythm) m a clock second while the shaft turns (torque >=
   0.3) and nothing holds it: "slow" x 0.4; "halt" (somebody's hand), "jam" and "cut" stand.
-* What hangs on it is the hive's own store: a slot belongs to a resource by a fixed rule (slot_rule) and shows as many
+* What hangs on it is the hive's own store: a slot belongs to a resource by a fixed rule (ways_path.slot) and shows as many
   vessels as the stock of it fills.  Taking one takes it from the stock.  A machine's product rides on a named slot from
   the machine's station to the gullet (a "ride"): goods in transit, counted by logistics.pipeline, nobody's to draw.
 * It wears by the metres it runs under load, and a worn one may jam, at a real station or bend.  It then stands until a
@@ -15,12 +15,14 @@ Three things are true of every one, and everything here follows from them:
 
 The state is hive["ways"] = {"w": {id: rec}, "ride": [...], "gone": [...], "sent": [...], "seq"} - saved with the hive, made
 sane once a run.  rec: S, v0, v1, t0, tau (the motion since t0), st, why, by, wear, t (lived to), and: at (where it jammed,
-metres), ts (since when it stands or is slowed), gt (since when it
-is dry enough for grease, or was last tried), day (the last game day a jam was drawn for), lv (what finding a player's
-hand raises), mis (until when its points are set wrong), lift {deck: when the hoist's last crate went up}.
-A ride: {"id", "w", "k", "S0", "S1", "d", "res", "n", "dev"} booked (the goods still in the machine's tray) and, from the
-moment S reaches S0, with "goods" (a logistics bundle) aboard; at S1 they are set down: "d" 1..3 a deck's gullet, 0 home (a
-hoist's crate, a parcel).
+metres), ts (since when it stands or is slowed), gt (since when it is dry enough for grease, or was last tried), day (the last
+game day whose chance of a jam is over: drawn, or stood through), lv (what finding a player's hand raises), mis (until when
+its points are set wrong), mby and mlv (whose hand set them so, what finding that raises), held ([st, why, by]: what the hive
+wanted of it before a player's hand stopped it), lift {deck: when the hoist's last crate went up}.
+A ride: {"id", "w", "k", "S0", "S1", "d", "fl", "res", "n", "dev"} booked, and from the moment S reaches S0 aboard, with "goods"
+(a logistics bundle; until then a machine's lie in its tray, a crate for the hoist holds them at the foot of the chain:
+_aboard); at S1 they are set down: "d" 1..3 a deck's gullet, 0 home (a hoist's crate, a parcel).  "fl": the deck in whose
+gullet they end if the way is cut or taken away under them.
 
 Chance is the hive's own: whether and when a way jams on a game day is drawn from its seed, the way and the day, so a day
 lived in one step and a day lived in a thousand have the same jam at the same moment (_run goes from event to event).
@@ -28,10 +30,12 @@ lived in one step and a day lived in a thousand have the same jam at the same mo
 A v1 hive is never touched and never written to.  A hive whose plan is not here yet, or has no ways, keeps today's paths.
 No door raises: a fault is reported and the neutral answer given.
 """
-import bisect
 import functools
+import importlib
+import importlib.util
 import json
 import math
+import re
 import zlib
 
 from ..core import errors
@@ -69,18 +73,22 @@ MSG_EVERY = 0.5                 # real s between two messages of a hive at least
 RESYNC = 15.0                   # ... and at most, near the player
 MSG_BYTES = 1480
 MSG_R = 120.0                   # m beyond its extent a hive's ways are told of
+COUNT_MIN, COUNT_MAX = 5, 99     # racks a woman has counted before she says so; past the last she begins again
 HEAR_R = 14.0                   # m a woman hears and sees a way over her
 SAY_H = 2.0                     # game hours between two words of one woman about the ways
 
-VESSELS = {"haem": 8, "ichor": 8, "gel": 6, "serum": 12, "clotsilk": 10, "silk": 6, "plates": 8, "lumen": 6, "gems": 12,
-           "geodes": 6, "salt": 6, "resin": 8, "bloom": 8, "designs": 10, "tools": 6, "medicine": 8, "food": 6, "crowns": 6,
-           "hoard": 6}
+# the vessels of a full rack (vessels.js draws just so many: that table and this one are one)
+VESSELS = {"haem": 9, "ichor": 9, "serum": 9, "clotsilk": 9, "silk": 6, "plates": 6, "lumen": 12, "gems": 6, "geodes": 6,
+           "salt": 9, "resin": 9, "gel": 9, "bloom": 9, "designs": 6, "tools": 6, "medicine": 6, "food": 6, "water": 9,
+           "crowns": 6, "hoard": 6}
+VESSELS_ANY = 9                 # ... of anything else
 # what one vessel of a resource is in the hand and how much of the stock it holds (economy.LOOT's units); gems, geodes and
 # the hoard by what they are
 ITEM = {"haem": ("haem_flask", 1.0), "ichor": ("ichor_vial", 50.0), "gel": ("hollow_gel", 0.2), "serum": ("serum_vial", 1.0),
         "clotsilk": ("clot_silk", 1.0), "silk": ("neural_silk", 1.0), "plates": ("chitin_plate", 1.0),
         "lumen": ("lumen_cell", 1.0), "salt": ("salt", 1.0), "resin": ("hush_resin", 1.0), "bloom": ("bloom_flask", 1.0),
-        "designs": ("design_slate", 1.0), "medicine": ("splint", 1.0), "food": ("bread", 1.0), "crowns": ("thrall_crown", 1.0)}
+        "designs": ("design_slate", 1.0), "medicine": ("splint", 1.0),
+        "tools": ("copper_hammer", 1.0), "food": ("bread", 1.0), "crowns": ("thrall_crown", 1.0)}
 SOLIDS = ("plates", "silk", "gems", "geodes", "crowns", "salt", "resin", "designs", "clotsilk", "tools")
 BOTTLED = ("haem", "ichor", "serum", "gel")
 STACK_CAP, BOTTLE_CAP = 0.15, 0.20     # what one Ossuary Stack adds to the solids' caps; the Decanters to a fluid's
@@ -145,43 +153,151 @@ def _LG():
 
 
 # ====================================================================== the pure rules (as the browser has them)
+# ways_path.py (the geometry package's) is the one rule of server, browser and generator.  Until that module is in the tree
+# the port below stands in for it: the same rule, the same order of operations (tests/test_hollow_transit.py W1 holds
+# whichever is used to its numbers).
 M32 = 0xFFFFFFFF
 
 
 def _mix32(i, k):
-    h = ((int(i) * 0x9E3779B1) & M32) ^ (((int(k) + 1) * 0x85EBCA6B) & M32)
+    h = (((int(i) + 1) * 0x9E3779B1) & M32) ^ (((int(k) + 1) * 0x85EBCA77) & M32)
     h ^= h >> 16
-    h = (h * 0xC2B2AE35) & M32
+    h = (h * 0x85EBCA6B) & M32
     h ^= h >> 13
-    h = (h * 0x27D4EB2F) & M32
+    h = (h * 0xC2B2AE35) & M32
     return h ^ (h >> 16)
 
 
-try:                                    # (the shared maths of server and browser, once the geometry package has it)
-    from .ways_path import mix32
-except ImportError:
-    mix32 = _mix32
+def _slot(i, k, mix, q, N):
+    """What hangs on slot k of way i, at a stock of q twentieths of its cap and N vessels to a full rack."""
+    h = _mix32(i, k)
+    out = {"gap": h % 9 == 0, "empties": False, "res": None, "u": (h >> 16) / 65536.0, "n": 0}
+    tot = sum(int(w) for _, w in mix)
+    if out["gap"]:
+        return out
+    if tot <= 0:
+        out["empties"] = True
+        return out
+    r = ((h & 0xFFF) * tot) >> 12
+    for res, w in mix:
+        r -= int(w)
+        if r < 0:
+            out["res"] = res
+            break
+    out["empties"] = (h >> 8) % 7 == 0
+    if not out["empties"]:
+        out["n"] = shown(N, q / 20.0, out["u"])
+    return out
+
+
+def _slots(length, pitch):
+    n = max(1, int(math.floor(float(length) / float(pitch) + 1e-9)))
+    return n, float(length) / n
+
+
+def _fillet(pts, loop):
+    """The polygon with its corners rounded.  An arc wants rc tan(turn / 2) off each side beside it; two that want more of a
+    side than it has share it in proportion."""
+    n = len(pts)
+    P = [(float(p[0]), float(p[1]), float(p[2])) for p in pts]
+    if n < 2:
+        return {"loop": bool(loop), "len": 0.0, "seg": []}
+    m = n if loop else n - 1
+    D, L = [], []
+    for i in range(m):
+        d = [P[(i + 1) % n][c] - P[i][c] for c in range(3)]
+        ln = math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])
+        L.append(ln)
+        D.append((d[0] / ln, d[1] / ln, d[2] / ln) if ln > 1e-9 else (0.0, 0.0, 0.0))
+    want, turn = [0.0] * n, [None] * n
+    for i in range(n):
+        rc = float(pts[i][3]) if len(pts[i]) > 3 else 0.0
+        if (not loop and i in (0, n - 1)) or rc <= 0.0:
+            continue
+        d0, d1 = D[(i - 1) % m], D[i % m]
+        c = max(-1.0, min(1.0, d0[0] * d1[0] + d0[1] * d1[1] + d0[2] * d1[2]))
+        th = math.acos(c)
+        if th < 1e-6 or math.pi - th < 1e-6:
+            continue
+        turn[i] = (d0, d1, c, th, math.tan(th / 2.0))
+        want[i] = rc * turn[i][4]
+    f = []
+    for i in range(m):                                  # (how much of what is wanted a side can give)
+        w = want[i] + want[(i + 1) % n]
+        f.append(L[i] / w if w > L[i] else 1.0)
+    cut, arc = [0.0] * n, [None] * n
+    for i in range(n):
+        if turn[i] is None:
+            continue
+        d0, d1, c, th, k = turn[i]
+        t = want[i] * min(f[(i - 1) % m], f[i % m])
+        if t < 1e-9:
+            continue
+        r, sn = t / k, math.sin(th)
+        a = tuple(P[i][j] - d0[j] * t for j in range(3))
+        w = tuple((d1[j] - d0[j] * c) / sn for j in range(3))       # (towards the arc's centre)
+        cut[i] = t
+        arc[i] = {"r": r, "L": r * th, "c": tuple(a[j] + w[j] * r for j in range(3)), "u": tuple(-v for v in w), "v": d0}
+    seg, s0 = [], 0.0
+    for i in range(m):
+        j = (i + 1) % n
+        ln = L[i] - cut[i] - cut[j]
+        if ln > 1e-9:
+            seg.append({"s0": s0, "L": ln, "r": 0.0, "d": D[i], "a": tuple(P[i][c] + D[i][c] * cut[i] for c in range(3))})
+            s0 += ln
+        if arc[j] is not None:
+            seg.append(dict(arc[j], s0=s0))
+            s0 += arc[j]["L"]
+    return {"loop": bool(loop), "len": s0, "seg": seg}
+
+
+def _at(path, s):
+    """(x, y, z, tx, ty, tz) s metres along (a loop wraps, an open path is held to its ends)."""
+    seg, ln = path["seg"], path["len"]
+    if not seg:
+        return 0.0, 0.0, 0.0, 1.0, 0.0, 0.0
+    s = float(s) % ln if path["loop"] else max(0.0, min(ln, float(s)))
+    lo, hi = 0, len(seg) - 1
+    while lo < hi:
+        mid = (lo + hi + 1) >> 1
+        if seg[mid]["s0"] <= s:
+            lo = mid
+        else:
+            hi = mid - 1
+    g = seg[lo]
+    t = s - g["s0"]
+    if g["r"] == 0.0:
+        return tuple(g["a"][c] + g["d"][c] * t for c in range(3)) + tuple(g["d"])
+    r, c, u, v = g["r"], g["c"], g["u"], g["v"]
+    co, si = math.cos(t / r), math.sin(t / r)
+    return tuple(c[j] + r * (co * u[j] + si * v[j]) for j in range(3)) + tuple(co * v[j] - si * u[j] for j in range(3))
+
+
+def _shared():
+    """ways_path.py's (mix32, slot, slots, fillet, at), or the port's while it is not in the tree."""
+    name = __package__ + ".ways_path"
+    if importlib.util.find_spec(name) is None:
+        return _mix32, _slot, _slots, _fillet, _at
+    m = importlib.import_module(name)
+    return m.mix32, m.slot, m.slots, m.fillet, m.at
+
+
+mix32, slot_of, slots_of, fillet, path_at = _shared()
 
 
 def slot_rule(i, k, mix):
     """What slot k of way i is for: (resource, its threshold u 0..1), ("", 0) a rack of empties, None a gap."""
-    h = mix32(i, k)
-    if h % 9 == 0:
-        return None
-    tot = sum(w for _, w in mix)
-    if ((h >> 12) & 0xFF) % 7 == 0 or tot <= 0:
-        return "", 0.0
-    r = (h & 0xFFF) % tot
-    for res, w in mix:
-        if r < w:
-            break
-        r -= w
-    return res, (h >> 20) / 4096.0
+    x = slot_of(i, k, mix, 0, 1)
+    return None if x["gap"] else ("", 0.0) if x["empties"] or x["res"] is None else (x["res"], x["u"])
 
 
 def shown(N, q, u):
-    """Vessels a rack of N shows at stock / cap q (0..1) and threshold u."""
-    return 0 if q <= 0 else int(math.floor(N * _clamp((q * 1.15 - u) * 3.0 + 0.5) + 0.5))
+    """Vessels a rack of N shows at stock / cap q (0..1) and threshold u (the shared rule's n)."""
+    return int(math.floor(N * _clamp((q * 1.15 - u) * 3.0 + 0.5) + 0.5))
+
+
+def _full(res):
+    return VESSELS.get(res, VESSELS_ANY)
 
 
 def target(k, torque, rhythm, st="run"):
@@ -204,8 +320,8 @@ def metres(r, t):
 # ====================================================================== a way of the plan, made ready
 class Way:
     """One entry of plan["ways"]: its rounded line, its stations, what it carries (local coordinates, metres)."""
-    __slots__ = ("i", "id", "m", "deck", "loop", "segs", "starts", "len", "slots", "pitch", "rock", "mix", "st", "k",
-                 "spots", "rule", "need", "halls")
+    __slots__ = ("i", "id", "m", "deck", "loop", "path", "len", "slots", "pitch", "rock", "mix", "st", "k",
+                 "spots", "rule", "racks", "halls")
 
     def __init__(self, i, d):
         self.i, self.id, self.m = i, str(d["id"]), str(d["m"])
@@ -214,12 +330,13 @@ class Way:
         self.deck = int(_clamp(_fin(d.get("deck"), 1), 0, 3))
         self.loop = bool(d.get("loop"))
         pts = [tuple(_num(v) for v in p[:3]) + (max(0.0, _fin(p[3]) if len(p) > 3 else 0.0),) for p in d["pts"]]
-        self.segs = _fillet(pts, self.loop)
-        self.starts = [s[0] for s in self.segs]
-        self.len = self.segs[-1][0] + self.segs[-1][1]
+        if not 2 <= len(pts) <= 512:
+            raise ValueError("a way needs 2 to 512 points")
+        self.path = fillet(pts, self.loop)
+        self.len = self.path["len"]
         if self.len < 1.0:
             raise ValueError("way %r has no length" % self.id)
-        self.slots = int(_clamp(_fin(d.get("slots"), self.len / max(0.5, _fin(d.get("pitch"), 2.0))), 1, 4000))
+        self.slots = int(_clamp(_fin(d.get("slots"), 0) or slots_of(self.len, max(0.5, _fin(d.get("pitch"), 2.0)))[0], 1, 4000))
         self.pitch = self.len / self.slots
         self.k = _clamp(_fin(d.get("k"), 1.0), 0.05, 2.0)
         self.rock = []
@@ -246,9 +363,10 @@ class Way:
         self.st.sort(key=lambda s: (s["s"], s["id"]))
         # where it binds when it binds: a station or a bend, in the open
         self.spots = sorted({round(s["s"], 3) for s in self.st if not self.hidden(s["s"])}
-                            | {round(g[0] + g[1] / 2.0, 3) for g in self.segs if g[2] == "arc"
-                               and not self.hidden(g[0] + g[1] / 2.0)}) or [0.0]
+                            | {round(g["s0"] + g["L"] / 2.0, 3) for g in self.path["seg"] if g["r"]
+                               and not self.hidden(g["s0"] + g["L"] / 2.0)}) or [0.0]
         self.rule = [slot_rule(i, k, self.mix) for k in range(self.slots)]
+        self.racks = sum(x is not None for x in self.rule)
         self.halls = None
 
     def hidden(self, s):
@@ -257,30 +375,34 @@ class Way:
 
     def at(self, s):
         """(x, y, z, tx, ty, tz): the point and the unit tangent at metre s."""
-        s = s % self.len if self.loop or s > self.len or s < 0 else s
-        g = self.segs[max(0, bisect.bisect_right(self.starts, s) - 1)]
-        d = min(g[1], s - g[0])
-        if g[2] == "line":
-            p, u = g[3], g[4]
-            return (p[0] + u[0] * d, p[1] + u[1] * d, p[2] + u[2] * d) + u
-        c, r, a, u = g[3], g[4], g[5], g[6]               # (centre, radius, the unit vectors centre -> start and along)
-        f = d / r
-        cs, sn = math.cos(f), math.sin(f)
-        return tuple(c[i] + r * (a[i] * cs + u[i] * sn) for i in range(3)) + tuple(u[i] * cs - a[i] * sn for i in range(3))
+        return path_at(self.path, s % self.len if s > self.len or s < 0 else s)
 
     def nearest(self, p, step=0.5):
         """(distance, metre) of the open point of the line nearest to p (local)."""
         best = (1e9, 0.0)
-        for g in self.segs:
-            n = max(1, int(math.ceil(g[1] / step))) if g[2] == "arc" else 1
+        for g in self.path["seg"]:
+            n = max(1, int(math.ceil(g["L"] / step))) if g["r"] else 1
             for j in range(n):
-                s0, L = g[0] + g[1] * j / n, g[1] / n
+                s0, L = g["s0"] + g["L"] * j / n, g["L"] / n
                 q = self.at(s0 + 1e-9)
                 f = _clamp(sum((p[i] - q[i]) * q[3 + i] for i in range(3)), 0.0, L)
                 d2 = sum((q[i] + q[3 + i] * f - p[i]) ** 2 for i in range(3))
                 if d2 < best[0] and not self.hidden(s0 + f):
                     best = (d2, s0 + f)
         return math.sqrt(best[0]), best[1]
+
+    def passed(self, s, S0, S1):
+        """(the racks that went by metre s while the way travelled from S0 to S1, how many of them before the last gap that
+        went by or None): slot k is at s whenever S is s - k pitches, a lap more or less; a gap is no rack."""
+        a, b = int(math.floor((S0 - s) / self.pitch + 1e-9)), int(math.floor((S1 - s) / self.pitch + 1e-9))
+        laps, rest = divmod(max(0, b - a), self.slots)
+        c = laps * self.racks + sum(self.rule[-j % self.slots] is not None for j in range(b - rest + 1, b + 1))
+        since = 0
+        for j in range(b, max(a, b - self.slots), -1):
+            if self.rule[-j % self.slots] is None:
+                return c, c - since
+            since += 1
+        return c, None
 
     def ahead(self, a, b):
         """Metres from a on to b along the way (an open way: a slot past its end comes in again at its beginning)."""
@@ -299,52 +421,6 @@ def _pt(p):
         return None
     q = tuple(_fin(v, None) for v in p[:3])
     return None if any(v is None or abs(v) > 1e4 for v in q) else q
-
-
-def _fillet(pts, loop):
-    """The polygon with its corners rounded: [(start, length, "line", p, unit) | (start, length, "arc", centre, radius,
-    unit centre -> start, unit along)].  An arc's tangent length is at most half the shorter side beside it."""
-    pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p[:3], pts[i - 1][:3]) > 1e-6]
-    if loop and len(pts) > 1 and math.dist(pts[0][:3], pts[-1][:3]) <= 1e-6:
-        pts = pts[:-1]
-    n = len(pts)
-    if n < 2 or n > 512:
-        raise ValueError("a way needs 2 to 512 points")
-    m = n if loop and n > 2 else n - 1
-    side = [math.dist(pts[i][:3], pts[(i + 1) % n][:3]) for i in range(m)]
-    unit = [tuple((pts[(i + 1) % n][c] - pts[i][c]) / side[i] for c in range(3)) for i in range(m)]
-    cut = [0.0] * n                                     # tangent length at each corner
-    arc = [None] * n
-    for i in range(n):
-        if m == n:
-            a, b = (i - 1) % n, i
-        elif 0 < i < n - 1:
-            a, b = i - 1, i
-        else:
-            continue
-        ua, ub = unit[a], unit[b]
-        th = math.acos(_clamp(sum(ua[c] * ub[c] for c in range(3)), -1.0, 1.0))
-        if pts[i][3] <= 0 or th < 1e-6 or th > math.pi - 1e-3:
-            continue
-        t = min(pts[i][3] * math.tan(th / 2.0), side[a] / 2.0, side[b] / 2.0)
-        r = t / math.tan(th / 2.0)
-        p0 = tuple(pts[i][c] - ua[c] * t for c in range(3))
-        nrm = tuple((ub[c] - ua[c] * math.cos(th)) / math.sin(th) for c in range(3))     # (towards the centre)
-        cut[i] = t
-        arc[i] = (r * th, tuple(p0[c] + nrm[c] * r for c in range(3)), r, tuple(-v for v in nrm), ua)
-    out, s = [], 0.0
-    for i in range(m):
-        j = (i + 1) % n
-        L = side[i] - cut[i] - cut[j]
-        if L > 1e-9:
-            out.append((s, L, "line", tuple(pts[i][c] + unit[i][c] * cut[i] for c in range(3)), unit[i]))
-            s += L
-        if arc[j] is not None:
-            out.append((s, arc[j][0], "arc") + arc[j][1:])
-            s += arc[j][0]
-    if not out:
-        raise ValueError("a way without a line")
-    return out
 
 
 class Net:
@@ -448,7 +524,8 @@ _CLEAN = {}                             # id(state) -> the state: made sane once
 
 def _rec(now, wear=0.0):
     return {"S": 0.0, "v0": 0.0, "v1": 0.0, "t0": round(now, 3), "tau": TAU_UP, "st": "run", "why": None, "by": None,
-            "wear": wear, "t": round(now, 3), "at": None, "ts": None, "gt": None, "day": None, "lv": 0.0, "mis": None, "lift": {}}
+            "wear": wear, "t": round(now, 3), "at": None, "ts": None, "gt": None, "day": None, "lv": 0.0, "mis": None,
+            "mby": None, "mlv": 0.0, "held": None, "lift": {}}
 
 
 def _rec_ok(r):
@@ -456,15 +533,18 @@ def _rec_ok(r):
         return None
     out = _rec(0.0)
     for k, hi in (("S", 1e12), ("v0", 5.0), ("v1", 5.0), ("t0", 1e12), ("tau", 60.0), ("wear", WEAR_MAX), ("t", 1e12),
-                  ("lv", 1.0)):
+                  ("lv", 1.0), ("mlv", 1.0)):
         out[k] = _clamp(_fin(r.get(k), out[k]), 0.0, hi)
     out["tau"] = max(0.05, out["tau"])
     out["st"] = r["st"] if isinstance(r.get("st"), str) and r["st"] in STATES else "run"
-    for k in ("why", "by"):
+    for k in ("why", "by", "mby"):
         out[k] = r[k] if isinstance(r.get(k), str) else None
     for k in ("at", "ts", "gt", "mis"):
         out[k] = _fin(r.get(k), None)
     out["day"] = None if _fin(r.get("day"), None) is None else int(_clamp(_fin(r["day"]), -1.0, 1e9))
+    h = r.get("held")
+    if isinstance(h, list) and len(h) == 3 and h[0] in ("halt", "slow"):
+        out["held"] = [h[0]] + [v if isinstance(v, str) else None for v in h[1:]]
     if isinstance(r.get("lift"), dict):
         out["lift"] = {k: _fin(v) for k, v in r["lift"].items() if k in ("1", "2", "3") and _fin(v, None) is not None}
     return out
@@ -478,7 +558,8 @@ def _ride_ok(x):
     if s0 is None or s1 is None or s1 < s0:
         return None
     out = {"id": int(_clamp(_fin(x.get("id")), 0, 1e12)), "w": x["w"], "k": int(_clamp(_fin(x.get("k")), 0, 4000)), "S0": s0,
-           "S1": s1, "d": int(_clamp(_fin(x.get("d")), 0, 3)), "res": x["res"] if isinstance(x.get("res"), str) else "hoard",
+           "S1": s1, "d": int(_clamp(_fin(x.get("d")), 0, 3)), "fl": int(_clamp(_fin(x.get("fl"), 2), 1, 3)),
+           "res": x["res"] if isinstance(x.get("res"), str) else "hoard",
            "n": int(_clamp(_fin(x.get("n")), 0, 1e6)), "dev": x["dev"] if isinstance(x.get("dev"), str) else None}
     for k in ("hall", "from"):
         if isinstance(x.get(k), str):
@@ -568,6 +649,16 @@ def _draw(net, w, day, salt):
     return mix32(seed, day) / 4294967296.0
 
 
+def _past(net, w, t):
+    """The last game day whose hour for a jam is behind clock time t."""
+    d = int(math.floor(t / GAME_DAY))
+    return d if (d + _draw(net, w, d, "when")) * GAME_DAY <= t else d - 1
+
+
+def _unmis(r):
+    r["mis"], r["mby"], r["mlv"] = None, None, 0.0
+
+
 def _wear_rate(w, load):
     """Wear a metre."""
     return (0.5 + load) / (V_REF * w.k * WEAR_DAYS * GAME_DAY)
@@ -613,7 +704,8 @@ def _run(net, w, r, now, env):
     if now < r["t"]:                                    # (the world's clock set back: it goes on from where it is)
         r["S"], r["v0"] = metres(r, r["t"]), speed(r, r["t"])
         r["t"] = r["t0"] = round(now, 3)
-        r["ts"], r["gt"], r["mis"] = None if r["ts"] is None else min(r["ts"], round(now, 3)), None, None
+        r["ts"], r["gt"] = None if r["ts"] is None else min(r["ts"], round(now, 3)), None
+        _unmis(r)
         r["day"] = None
         r["lift"] = {}
         return
@@ -625,8 +717,7 @@ def _run(net, w, r, now, env):
     hand = env.wrights > 0
     t = r["t"]
     if r["day"] is None:
-        r["day"] = int(math.floor(t / GAME_DAY)) - (0 if _draw(net, w, int(math.floor(t / GAME_DAY)), "when") * GAME_DAY
-                                                    + math.floor(t / GAME_DAY) * GAME_DAY <= t else 1)
+        r["day"] = _past(net, w, t)
     for _ in range(20000):
         ev, te = None, now
         if r["st"] != "run" and hand:
@@ -653,6 +744,8 @@ def _run(net, w, r, now, env):
         if te > t:
             r["wear"] = min(WEAR_MAX, r["wear"] + max(0.0, metres(r, te) - metres(r, t)) * rate)
             t = te
+            if r["v1"] <= 0.0:
+                r["day"] = max(r["day"], _past(net, w, t))      # (a day it stood through has had its chance)
         if ev is None:
             break
         if ev == "mend":
@@ -676,18 +769,20 @@ def _run(net, w, r, now, env):
     r["t"] = round(now, 3)
     r["wear"] = round(r["wear"], 6)
     if r["mis"] is not None and r["mis"] <= now:
-        r["mis"] = None
+        _unmis(r)
     if now - r["t0"] > REBASE:
         r["S"], r["v0"], r["t0"] = round(metres(r, now), 4), round(speed(r, now), 5), round(now, 3)
 
 
 def _mended(net, w, r, t, env, by=None):
     """A Wright was there: it runs again.  A player's hand on it is found now, and answered (the one alarm door)."""
-    lv, who, at = r["lv"], r["by"], r["at"]
+    at = r["at"]
+    lv, who = max((r["lv"], r["by"]), (r["mlv"], r["mby"]), key=lambda x: x[0] if x[1] is not None else -1.0)
     if r["st"] in ("jam", "cut"):
         r["wear"] = round(r["wear"] * 0.7, 6)           # (he clears the joints as he frees them)
     _set(w, r, t, "run", env.tq, env.rh)
-    r["lv"], r["mis"] = 0.0, None
+    r["lv"], r["held"] = 0.0, None
+    _unmis(r)
     _stat(net.hive, "mended")
     if lv > 0 and who is not None:
         _alarm(net, "sabotage", lv, who, w, at or 0.0)
@@ -731,9 +826,20 @@ def advance(H, hive, now=None):
 
 
 # ====================================================================== goods riding on named slots
+def _aboard(x, S):
+    """Do the ride's goods hang on its slot (S: the way's metres now)?  Until the slot has come to the loading station they
+    are still in the machine's tray, or - a crate for the hoist - at the foot of the chain, promised to that bucket."""
+    return "goods" in x and S >= x["S0"] - 1e-6
+
+
+def _hung(st, w, slot, S):
+    """The ride whose goods hang on a slot now, or None."""
+    return next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and _aboard(x, S)), None)
+
+
 def _rides(net, st):
     """What the way's metres have done to the rides: up at S0, down at S1.  A way cut, or gone, lays its goods on the floor
-    of its deck's gullet; one that only stands holds them."""
+    of a gullet (never home, and a parcel has not arrived); one that only stands holds them."""
     LG, hive = _LG(), net.hive
     keep, down = [], []
     for x in st["ride"]:
@@ -746,20 +852,23 @@ def _rides(net, st):
             if S >= x["S0"] - 1e-6 and not _take_up(hive, x):
                 continue                                # (somebody emptied the tray first)
         if "goods" in x and (lost or S >= x["S1"] - 1e-6):
-            down.append(x)
+            down.append((x, lost))
             continue
         keep.append(x)
     st["ride"] = keep                                   # (off the way before they are put down: never counted twice)
-    for x in down:
+    for x, lost in down:
+        if lost:
+            LG.gullet_put(hive, x["fl"], x["goods"])
+            continue
         if x.get("hall"):
             LG._receive(hive, x["goods"]["q"], "parcel", gut=True)
             LG.arrive(hive, {"n": x["goods"]["n"], "q": []}, "parcel")
             st["sent"] = (st["sent"] + [{"t": round(float(net.H.now()), 1), "hall": x["hall"], "n": x["n"],
                                          "from": x.get("from")}])[-8:]
-        elif x["d"] == 0 and x["w"] in net.ways and st["w"][x["w"]]["st"] != "cut":
+        elif x["d"] == 0:
             LG.arrive(hive, x["goods"], "hoist")
         else:
-            LG.gullet_put(hive, x["d"] or (net.ways[x["w"]].deck if x["w"] in net.ways else 2) or 1, x["goods"])
+            LG.gullet_put(hive, x["d"], x["goods"])
         _stat(hive, "rode", x["n"])
 
 
@@ -826,7 +935,7 @@ def _next_slot(net, st, w, r, s, now, res):
         if rule is None or k in busy:
             continue
         at = S + first + j * w.pitch
-        if not rule[0] or shown(VESSELS.get(rule[0], 8), _q(net.hive, rule[0]) / 20.0, rule[1]) == 0:
+        if not rule[0] or shown(_full(rule[0]), _q(net.hive, rule[0]) / 20.0, rule[1]) == 0:
             return k, at
         if rule[0] == res and same is None:
             same = (k, at)
@@ -844,8 +953,8 @@ def _book(net, st, w, r, s, res, n, metres_on, d, now, **kw):
     if _astray(net, r, st["seq"], now):
         metres_on += w.len                              # (hung wrong: it goes round once more)
     st["seq"] += 1
-    x = {"id": st["seq"], "w": w.id, "k": k, "S0": round(at, 4), "S1": round(at + metres_on, 4), "d": d, "res": res,
-         "n": int(n), "dev": None}
+    x = {"id": st["seq"], "w": w.id, "k": k, "S0": round(at, 4), "S1": round(at + metres_on, 4), "d": d, "fl": d or 1,
+         "res": res, "n": int(n), "dev": None}
     x.update(kw)
     st["ride"].append(x)
     return x
@@ -879,7 +988,7 @@ def load_tray(H, hive, dev, now=None, hand=False):
         if not _moving(net, w) or (s["arm"] == "hand" and not hand and _drones(H, hive)):
             continue
         while whole.get(res, 0) > 0:
-            n = min(whole[res], VESSELS.get(res, 8))
+            n = min(whole[res], _full(res))
             if _book(net, st, w, st["w"][w.id], s, res, n, on, net.deck_at(d["p"][1]), now, dev=dev["id"]) is None:
                 return "wait"
             whole[res] -= n
@@ -987,7 +1096,7 @@ def lift(H, hive, deck, b, now, t0, watched, out=None, post=True):
         load = LG._split(bulk, LG.CRATE_N)
         if watched:
             res, n = _main(load)
-            if _book(net, st, w, r, s, res, n, up, 0, now, goods=load) is None:
+            if _book(net, st, w, r, s, res, n, up, 0, now, goods=load, fl=deck) is None:
                 LG._merge(bulk, load)
                 break
         else:
@@ -1060,15 +1169,15 @@ def slot_at(hive, way_id, s):
 
 
 def _shows(net, st, w, r, slot, now):
-    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
+    x = _hung(st, w, slot, metres(r, now))
     if x is not None:
-        return {"res": x["res"], "n": x["n"], "N": max(x["n"], VESSELS.get(x["res"], 8)), "ride": x["goods"]}
+        return {"res": x["res"], "n": x["n"], "N": max(x["n"], _full(x["res"])), "ride": x["goods"]}
     rule = w.rule[slot]
     if rule is None:
         return {"res": None, "n": 0, "N": 0, "ride": None}
     if not rule[0]:
-        return {"res": None, "n": 0, "N": 8, "ride": None}
-    N = VESSELS.get(rule[0], 8)
+        return {"res": None, "n": 0, "N": VESSELS_ANY, "ride": None}
+    N = _full(rule[0])
     n = shown(N, _q(net.hive, rule[0]) / 20.0, rule[1])
     if st["gone"] and n:
         S = metres(r, now)
@@ -1076,14 +1185,41 @@ def _shows(net, st, w, r, slot, now):
     return {"res": rule[0], "n": n, "N": N, "ride": None}
 
 
-@_door(lambda: {"res": None, "n": 0, "N": 0, "ride": None})
+@_door(lambda: {"res": None, "n": 0, "N": 0, "ride": None, "free": 0})
 def load_of(hive, way_id, slot):
-    """{"res", "n", "N", "ride"}: what hangs on a slot now - n of N vessels of res (None: empties, or, with N 0, no rack);
-    ride: the goods in transit it carries instead of the store."""
+    """{"res", "n", "N", "ride", "free"}: what hangs on a slot now - n of N vessels of res (None: empties, or, with N 0, no
+    rack); ride: the goods in transit it carries instead of the store; free: how many of the n a hand may take (the hive
+    keeps a reserve for the care of the women, and a store may be used up while its last racks still go round)."""
     net, w, r = _way(hive, way_id)
     if w is None:
-        return {"res": None, "n": 0, "N": 0, "ride": None}
-    return _shows(net, _state(hive), w, r, int(slot) % w.slots, float(net.H.now()))
+        return {"res": None, "n": 0, "N": 0, "ride": None, "free": 0}
+    ld = _shows(net, _state(hive), w, r, int(slot) % w.slots, float(net.H.now()))
+    ld["free"] = min(ld["n"], _rideable(ld["ride"]) if ld["ride"] else _loose(hive, ld["res"]))
+    return ld
+
+
+def _loose(hive, res):
+    """Vessels of a store that a hand which is not care's may take."""
+    LG = _LG()
+    if res == "hoard":
+        return LG.stock_items(hive, "hoard")
+    if res in ("gems", "geodes"):
+        return min(int(LG._free(hive, res) + 1e-9), sum(LG._mix(hive, res).values())) if ECO.is_v2(hive) else 0
+    if res not in ITEM or I.get(ITEM[res][0]) is None or not ECO.is_v2(hive):
+        return 0
+    return int(math.floor(LG._free(hive, res) / ITEM[res][1] + 1e-9))
+
+
+def _rideable(goods):
+    """Vessels of goods in transit that are something in the hand."""
+    return sum(int(_fin(it.get("n"), 1)) for it in goods["q"]) + sum(
+        int(_fin(v) / ITEM.get(r, (None, 1.0))[1] + 1e-9) for r, v in goods["n"].items() if r in ("gems", "geodes") or r in ITEM)
+
+
+def _stacks(key, n, **kw):
+    """n of an item in stacks no bigger than it allows (a tool is one by one)."""
+    top = max(1, int(I.stack_size(key)))
+    return [I.make(key, min(top, n - j), **kw) for j in range(0, n, top)]
 
 
 def _items(hive, res, n):
@@ -1106,7 +1242,7 @@ def _items(hive, res, n):
         if k > 0:
             ECO.draw(hive, res, k * unit)
             LG._st(hive)["dirty"] = True
-            out.append(I.make(key, k))
+            out += _stacks(key, k)
     return out
 
 
@@ -1131,7 +1267,7 @@ def _off_ride(st, x, n):
         x["goods"]["n"][r] = round(x["goods"]["n"][r] - k * unit[r], 6)
         if x["goods"]["n"][r] <= 1e-9:
             del x["goods"]["n"][r]
-        out.append(I.make(key, k, geode=1) if r == "geodes" else I.make(key, k))
+        out += _stacks(key, k, geode=1) if r == "geodes" else _stacks(key, k)
         n -= k
     if LG._empty(x["goods"]):
         st["ride"].remove(x)
@@ -1155,7 +1291,7 @@ def take(H, hive, way_id, slot, n, by):
     if w is None or n <= 0 or not ECO.is_v2(hive):
         return []
     st, slot, now = _state(hive), int(slot) % w.slots, float(net.H.now())
-    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
+    x = _hung(st, w, slot, metres(r, now))
     s = (slot * w.pitch + metres(r, now)) % w.len
     if x is not None:
         out, res, before = _off_ride(st, x, n), None, 0.0
@@ -1171,7 +1307,7 @@ def take(H, hive, way_id, slot, n, by):
         _stat(hive, "taken", sum(int(it.get("n", 1)) for it in out))
         if res:
             _LG()._tag_loot(hive, res, by, before, now)
-        if by == getattr(getattr(H.s, "player", None), "id", None):
+        if _players(H, by):
             _alarm(net, "loot", TAKE_LV, by, w, s)
     return out
 
@@ -1184,7 +1320,7 @@ def tip(H, hive, way_id, slot, by):
         return 0
     st, slot, now = _state(hive), int(slot) % w.slots, float(net.H.now())
     s = (slot * w.pitch + metres(r, now)) % w.len
-    x = next((x for x in st["ride"] if x["w"] == w.id and x["k"] == slot and "goods" in x), None)
+    x = _hung(st, w, slot, metres(r, now))
     if x is not None:
         lost = x["n"]
         st["ride"].remove(x)
@@ -1209,13 +1345,21 @@ def _act(H, hive, way_id, st, by, why, s=None):
     """A hand on a way: the player's is found when a Wright comes to it (and then answered); creative mode leaves no trace
     of whose it was."""
     net, w, r = _way(hive, way_id)
-    if w is None or r["st"] == st or (r["st"] in ("jam", "cut") and st in ("halt", "slow")):
+    if w is None:
         return False
     now = float(net.H.now())
     env = _Env(net)
     _run(net, w, r, now, env)
+    if r["st"] == st or r["st"] == "cut" or (r["st"] == "jam" and st in ("halt", "slow")):
+        return False
+    if st == "slow" and r["st"] == "halt" and not _may_start(H, r, by):
+        return False                                    # (it would go again)
     lv, noise = ACT[st]
-    mine = by is not None and by == getattr(getattr(H.s, "player", None), "id", None)
+    mine = _players(H, by)
+    if not mine:
+        r["held"] = None
+    elif r["st"] in ("halt", "slow") and not _may_start(H, r, by):
+        r["held"] = [r["st"], r["why"], r["by"]]        # (what the hive wants of it, for when the hand lets go)
     _set(w, r, now, st, env.tq, env.rh, why if isinstance(why, str) else "hand", None if _hidden(H, by) else by)
     r["at"] = _clamp(_fin(s), 0.0, w.len) if s is not None else (_near_open(net, w, env.eye) if mine else w.spots[0])
     r["lv"] = max(r["lv"], lv) if mine and r["by"] is not None else 0.0
@@ -1223,6 +1367,15 @@ def _act(H, hive, way_id, st, by, why, s=None):
         from . import alarm as AL
         AL.noise(H, net.world(w.at(r["at"])), noise[1], noise[0], by)
     return True
+
+
+def _players(H, by):
+    return by is not None and by == getattr(getattr(H.s, "player", None), "id", None)
+
+
+def _may_start(H, r, by):
+    """May this hand set a halted or slowed way going?  One of the hive any; the player only what a hand like his stopped."""
+    return not _players(H, by) or r["by"] in (None, by)
 
 
 def _near_open(net, w, eye):
@@ -1263,12 +1416,15 @@ def start(H, hive, way_id, by):
     net, w, r = _way(hive, way_id)
     if w is None or r["st"] not in ("halt", "slow"):
         return False
-    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and r["by"] not in (None, by):
+    if not _may_start(H, r, by):
         return False
     now, env = float(net.H.now()), _Env(net)
     _run(net, w, r, now, env)
-    _set(w, r, now, "run", env.tq, env.rh)
-    r["lv"] = 0.0
+    if r["st"] not in ("halt", "slow"):
+        return r["st"] == "run"                         # (somebody was there before; or it has jammed)
+    to = r["held"] if _players(H, by) and r["held"] else ["run", None, None]
+    _set(w, r, now, to[0], env.tq, env.rh, to[1], to[2])
+    r["lv"], r["held"] = 0.0, None
     return True
 
 
@@ -1293,8 +1449,8 @@ def missort(H, hive, way_id, by, hours=6.0):
         return False
     now = float(net.H.now())
     r["mis"] = round(now + _clamp(_fin(hours, 6.0), 0.1, 24.0) * GAME_HOUR, 1)
-    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and not _hidden(H, by):
-        r["by"], r["lv"] = by, max(r["lv"], ACT["missort"][0])
+    if _players(H, by) and not _hidden(H, by):
+        r["mby"], r["mlv"] = by, ACT["missort"][0]
     return True
 
 
@@ -1319,6 +1475,7 @@ def send(H, hive, way_id, slot, items, to_hall, by):
     st["seq"] += 1
     n = sum(int(it["n"]) for it in goods["q"])
     x = {"id": st["seq"], "w": w.id, "k": slot, "S0": round(S, 4), "S1": round(S + min(ons), 4), "d": 0,
+         "fl": net.deck_at(w.at(here)[1]),
          "res": klass_of(goods["q"][0]), "n": n, "dev": None, "goods": goods, "hall": str(to_hall)}
     if isinstance(by, str) and not _hidden(H, by):
         x["from"] = by
@@ -1563,7 +1720,7 @@ def _ride_list(net, st, now):
         S = metres(st["w"][w.id], now)
         p = w.at((x["k"] * w.pitch + S) % w.len)
         rows.append((math.dist(p[:3], eye) if eye else 0.0, x["id"],
-                     [w.id, x["k"], x["res"], x["n"], round(max(0.0, x["S0"] - S), 1) if "goods" not in x else 0,
+                     [w.id, x["k"], x["res"], x["n"], 0 if _aboard(x, S) else round(max(0.1, x["S0"] - S), 1),
                       round(max(0.0, x["S1"] - S), 1)]))
     for g in st["gone"]:                                # (a rack somebody took from shows what is left on it)
         w = net.ways.get(g["w"])
@@ -1630,8 +1787,9 @@ def _tell(H, hive, net, t):
         key = (r["st"], r["v1"], r["tau"])
         if net.sent.get(i) != key:
             net.todo.add(i)
+    now = float(H.now())
     q = {r: _q(hive, r) for r in {r for w in net.ways.values() for r, _ in w.mix}}
-    sig = (tuple(sorted(q.items())), tuple((x["id"], x["n"], "goods" in x) for x in st["ride"]),
+    sig = (tuple(sorted(q.items())), tuple((x["id"], x["n"], x["w"] in net.ways and _aboard(x, metres(st["w"][x["w"]], now))) for x in st["ride"]),
            tuple((g["w"], g["k"], g["n"]) for g in st["gone"]))
     if not net.todo and sig == net.sig:
         return
@@ -1640,7 +1798,6 @@ def _tell(H, hive, net, t):
     while size > MSG_BYTES and m["ride"]:
         m["ride"].pop()
         size = _size(m)
-    now = float(H.now())
     for i in sorted(net.todo, key=lambda i: (net.sent.get(i, ("",))[0] == st["w"][i]["st"], net.ways[i].i)):
         e = _entry(net.ways[i], st["w"][i], now, scale)
         k = _size({i: e})
@@ -1682,24 +1839,25 @@ def _notice(H, n, hive, cm, now, mode, hush, dim):
     if _net(hive) is None or now - _fin(cm.get("way_l"), -1e9) < 1.0:
         return None
     cm["way_l"] = round(now, 1)
-    got = near(H, n.pos, hive=hive)
+    got = [e for e in near(H, n.pos, hive=hive) if e["m"] == "rack"]        # (the words are for racks)
     if not got:
         return None
     e = got[0]
     net, w, r = _way(hive, e["way"])
     going = r["v1"] > 0.0
     was = cm.get("way")
-    was = was if isinstance(was, list) and len(was) == 3 else None
+    was = was if isinstance(was, list) and len(was) == 4 else None
     S = metres(r, now)
-    if was is None or was[0] != w.id:
-        cm["way"] = [w.id, going, round(S, 1)]
+    here = [w.id, going, round(S, 4), round(e["s"], 4)]     # (which, does it go, and from what metre on she counts, where)
+    if was is None or was[0] != w.id or abs(_fin(was[3], 1e9) - e["s"]) > 1.0:
+        cm["way"] = here
         return None                                     # (new to her: she has nothing to compare it with yet)
     since = now - _fin(cm.get("way_t"), -1e9)
     told = since >= SAY_H * GAME_HOUR and not dim
     own = hush >= 0.5                                   # (one who lives by the beat of the place)
     key, feels, hope, fmt = None, [], 0.0, {}
     if was[1] != going:
-        cm["way"] = [w.id, going, round(S, 1)]
+        cm["way"] = here
         if going:
             key = "start.own" if own else "start"
             feels = [("calm", 0.03, "the racks go again")] if own else [("sadness", 0.04, "the racks go again")]
@@ -1713,7 +1871,9 @@ def _notice(H, n, hive, cm, now, mode, hush, dim):
         key, hope = "parcel", 0.05
         feels = [("surprise", 0.1, "something came on the racks for us"), ("joy", 0.05, "something came on the racks for us")]
     elif told and mode in QUIET:
-        key, fmt = _sees(net, hive, n, w, r, e, S - _fin(was[2]), now, mode)
+        key, fmt = _sees(net, hive, n, w, r, e, w.passed(was[3], _fin(was[2], S), S), now, mode)
+        if key == "count.new":
+            cm["way"], key = here, "count.idle"         # (too many: she begins again)
         if key in ("own", "kin"):
             feels = [("sadness", 0.1, "our things on their racks"), ("anger", 0.08, "our things on their racks")]
     if key is None:
@@ -1726,8 +1886,8 @@ def _notice(H, n, hive, cm, now, mode, hush, dim):
 
 
 def _sees(net, hive, n, w, r, e, went, now, mode):
-    """What there is to say of a way that does what it did: (key of klines/ways.py, what fills it)."""
-    LG = _LG()
+    """What there is to say of a way that does what it did: (key of klines/ways.py, what fills it).  went: the racks
+    that have gone by since she began to count, and how many of them before the last gap (Way.passed)."""
     if r["v1"] <= 0.0:
         return ("still", {})
     st = _state(hive)
@@ -1756,15 +1916,14 @@ def _sees(net, hive, n, w, r, e, went, now, mode):
         return "hoard", {}
     if r["st"] == "slow":
         return "slow", {}
-    count = int(went / w.pitch)
     if mode in ("listen", "silence", "hum", "muffled", "drift") and roll > 0.45:
         return "listen", {}
-    if roll < (0.8 if mode == "count" else 0.45) and count >= 12:
-        # the count is what has really gone by since she first looked, and the gaps in it are real
-        c = 12 + count % 80
-        back = next((j for j in range(1, 11) if w.rule[(k0 + j) % w.slots] is None), None)
-        if back is not None and roll < 0.25:
-            return "count.gap", {"a": number(c).capitalize(), "b": number(c + 1), "gap": ordinal(c - back)}
+    c, gap = went
+    if c > COUNT_MAX:
+        return "count.new", {}
+    if c >= COUNT_MIN and roll < (0.8 if mode == "count" else 0.45):
+        if gap and c - gap < 10 and roll < 0.25:
+            return "count.gap", {"a": number(c).capitalize(), "b": number(c + 1), "gap": ordinal(gap)}
         return "count", {"a": number(c).capitalize(), "b": number(c + 1), "c": number(c + 2)}
     full = [x for x in row if x["res"] and x["n"] >= x["N"] * 0.6]
     if not any(x["n"] for x in row):
@@ -1812,6 +1971,8 @@ def _words(H, n, key, fmt):
     from . import captive_lines as CL
     from .klines import ways as W
     line = CL.fill(CL.choose_line(W.LINES, H.s.npcs, key, n), n, CL.NAMES, fmt) if key in W.LINES else None
+    if line and "a" in fmt:                             # ("{a}. {b}." - each number begins a sentence of its own)
+        line = re.sub(r"(?<=[^.]\. )[a-z]", lambda m: m.group().upper(), line)
     th = W.THOUGHTS.get(key)
     thought = CL.fill(CL.random.choice(th), n, CL.NAMES, fmt) if th else None
     return line, thought
@@ -1850,21 +2011,39 @@ def tell(H, hive, n):
     halls = list(dict.fromkeys(h for _, h in _hall_marks(net, w)))
     here = min(_hall_marks(net, w), key=lambda x: abs(x[0] - e["s"]), default=(0, None))[1]
     others = [h for h in halls if h != here]
-    out = " Over you an endless line of racks hangs from a rail like a spine"
+    first, bare, still, slow = TOLD.get(w.m) or TOLD["rack"]
+    out = " " + first
     if others:
         i = halls.index(here) if here in halls else 0
         ring = halls[i + 1:] + halls[:i]
         out += "; it comes from %s and goes on to %s" % (_hall_name(ring[-1]), _hall_name(ring[0])) if len(ring) > 1 \
             else "; it goes to %s and back" % _hall_name(ring[0])
     carries = [WORD[x] for x, _ in w.mix if x in WORD and _q(hive, x) > 0][:3]
-    out += ", carrying %s." % " and ".join(carries) if carries else ", and its racks hang nearly bare."
-    if r["v1"] <= 0.0:
-        out += " It has stopped, and it is very quiet."
-    elif r["st"] == "slow":
-        out += " It goes slower than it did."
-    return out
+    out += ", carrying %s." % " and ".join(carries) if carries else ", %s." % bare if w.mix else "."
+    return out + (" " + still if r["v1"] <= 0.0 else " " + slow if r["st"] == "slow" else "")
 
 
+# how each method of carrying looks to somebody held beside it: (what it is, with little on it, standing, slowed)
+TOLD = {
+    "rack": ("Over you an endless line of racks hangs from a rail like a spine", "and its racks hang nearly bare",
+             "It has stopped, and it is very quiet.", "It goes slower than it did."),
+    "hoist": ("Near you a chain as thick as an arm runs up through the decks and lifts crates on its hooks", "and most of its hooks are bare",
+              "It has stopped, and its hooks hang still in the shaft.", "It climbs slower than it did."),
+    "belt": ("Near you a raised belt runs past on ribs of bone", "and there is little on it",
+             "It has stopped, and what lies on it lies still.", "It creeps slower than it did."),
+    "rope": ("Over you buckets go by, one after the other, on a long rope", "and most of the buckets are empty",
+             "It has stopped, and the buckets sway where they hang.", "It goes slower than it did."),
+    "post": ("Along the wall near you runs a thin pipe, and something small rushes through it now and then", "and it is mostly silent",
+             "Nothing goes through it now.", "What goes through it goes slower than it did."),
+    "auger": ("Near you a great screw turns in its trough and pushes things uphill", "and its trough is nearly empty",
+              "It has stopped turning.", "It turns slower than it did."),
+    "lane": ("A worn groove in the floor near you is the road the crates are walked along", "and few come by",
+             "Nothing walks there now.", "They walk slower than they did."),
+    "bridge": ("Over you a girder spans the hall, with a grab that travels along it", "and the grab mostly hangs empty",
+               "It stands still now.", "It moves slower than it did."),
+    "stack": ("Near you a wall of bays holds what the hive has put by", "and most of its bays are empty",
+              "Nothing is put in or taken out now.", "It is served slower than it was."),
+}
 WORD = {"haem": "flasks of blood", "ichor": "gold-green flasks", "gel": "canisters of the gel they feed you", "serum": "pale vials",
         "clotsilk": "bobbins", "silk": "reels of black silk", "plates": "shell plates", "lumen": "cells of cold light",
         "gems": "cut gems", "geodes": "raw stones", "salt": "salt", "resin": "lumps of amber", "bloom": "dark flasks",

@@ -669,25 +669,28 @@ hive whose plan has none, is never touched: every door gives the neutral answer 
   to `k * (0.35 + 0.9 torque) * (0.9 + 0.1 rhythm)` m a clock second while torque is 0.3 or more, x 0.4 when slowed, 0 when
   halted, jammed or cut; `S(t) = S0 + v1 dt + (v0 - v1) tau (1 - exp(-dt / tau))`. One step over a month gives what a
   thousand steps give.
+* **The line.** Path, slot rule and hash are `ways_path.py`'s, the one rule of generator, server and browser; `ways.py` holds a
+  port of it for a tree without that module.
 * **State.** `hive["ways"]`: `w` (a record a way), `ride` (goods on named slots, at most 64), `gone` (racks somebody took
   from, one lap long), `sent` (the last parcels), `seq`. Made sane at the first use after a load.
-* **The store hangs on them.** A slot belongs to a resource by a fixed hash (`mix32`), and shows as many vessels as the stock
-  fills. `take()` off a rack takes from the stock, never under a care reserve.
+* **The store hangs on them.** A slot belongs to a resource by a fixed hash (`ways_path.slot`), and shows as many vessels as
+  the stock fills (`load_of`: `n` of `N`, of which a hand may take `free`). `take()` off a rack takes from the stock, never under a care reserve.
 * **Trays ride.** With the player near and no belt beside the machine, `logistics.beat` books a tray's whole units on the next
   free slot (`load_tray`); they leave the tray when the slot passes the machine and reach the deck's gullet when it passes
   the drop station. Out of sight they go the old closed way. `serves(hive, dev)` says whether anything fetches them; while
-  its way stands a tray waits, fills and spills. `logistics.pipeline` counts what is aboard; nothing is made or lost.
+  its way stands a tray waits, fills and spills. `logistics.pipeline` counts what is aboard; nothing is made or lost. A way cut or
+  taken away lays its goods in a gullet (`fl`), a crate of the hoist and a parcel on the deck they came from.
 * **Two ways up.** While the hoist runs it takes the bulk goods, a crate every 6 clock seconds; the capsules take haem, serum,
   medicine, gel and clotsilk - and everything while it stands. Neither: the Drones' stairs.
 * **Wear and jams.** Six game days half loaded wear a way through. From 0.6 it may jam, at most once a game day, at a real
-  station or bend; the chance is drawn from the hive's seed, the way and the day. A Wright frees it (`unjam`) or greases it
+  station or bend; the chance is drawn from the hive's seed, the way and the day, and a day it stood through is over. A Wright frees it (`unjam`) or greases it
   (`grease`, 0.2 resin); out of sight the hive's hand does, after one game hour. In sight it stands until somebody comes.
 * **The hive notices.** The Cantor's need `ways` (0 to 1) rises with goods waiting on a way that stands. What a player did is
   found when it is mended (`sabotage`), what he took at once (`loot`), through `alarm.raise_alarm`; in creative mode nothing
   is found and nothing counted.
 * **The women.** `notice()` (from `captive_mind._ambient`): a way that stops or starts in her hearing is felt once - calm and a
   little hope, or unease in one far gone in hush; she says a word about the racks at most once in two game hours, and only of
-  what is there: her numbers are the racks that have passed. The words: `klines/ways.py`.
+  what is there: her numbers are the racks that have passed since she began (gaps not counted; past 99 she begins again). The words: `klines/ways.py`.
 * **Message.** `{"t": "hollow", "kind": "ways", "hive", "w": {id: [S, v0, v1, tau, st]}, "q": {res: 0..20}, "ride": [[way, slot,
   res, n, load, drop], ..]}`: what changed, at most twice a second, everything every 15 s, at most 1.5 KB. Speeds are in real
   seconds.

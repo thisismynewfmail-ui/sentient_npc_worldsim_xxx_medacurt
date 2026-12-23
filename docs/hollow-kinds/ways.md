@@ -27,9 +27,9 @@ the shaft turns, the faster the racks go. The Marrow Hoist lifts crates from dec
 |---|---|
 | take vessels off a rack | they are gone from the store; the hive finds goods missing |
 | tip a rack | what hung there is lost, and it is loud |
-| halt or slow a way | trays fill, goods hang; found when a Wright comes |
-| start it | only what a hand has halted or slowed; never faster than the shaft runs it |
-| jam or cut it | only a Wright can mend it; a cut way lays its goods on the gullet's floor |
+| halt or slow a way | trays fill, goods hang; found when a Wright comes. One the hive halted itself cannot be slowed: that would set it going |
+| start it | only what a hand has halted or slowed, and then as the hive had it before; never faster than the shaft runs it |
+| jam or cut it | only a Wright can mend it; a cut way lays its goods on a gullet's floor, a parcel too: then nobody thanks you for it |
 | set its points wrong | goods go round once more before they come home |
 | hang a parcel | food or medicine rides to the hall you choose, and the women there know somebody thought of them |
 
@@ -37,7 +37,7 @@ In creative mode the hive never learns whose hand it was. No act on a way harms 
 
 ## What the women make of them
 
-They count the racks, name them and bet on them, know the gaps, and see their own things go by: "That is mine. That coat is
+They count the racks (truly: a gap is no rack, and past ninety-nine they begin again), name them and bet on them, know the gaps, and see their own things go by: "That is mine. That coat is
 mine. They kept it." The words are in `sentient/hollow/klines/ways.py`; each is said only when it is true.
 
 ## Where the code is

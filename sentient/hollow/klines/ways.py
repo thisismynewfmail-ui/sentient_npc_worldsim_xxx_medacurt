@@ -8,7 +8,7 @@ are no kind, so klines.KINDS does not name it and captive_lines merges nothing o
     still, slow            they stand; they creep
     listen                 only the sound of them
     count, count.gap       she counts them: {a} {b} {c} follow on each other and are the racks that have really passed her;
-                           {gap} is the number of a hook that really hangs bare
+                           {gap} is the last rack before the gap that went by last
     count.idle             a word on the counting itself, a bet, a name for one
     bare                   nothing on the racks now
     load.<stock>           what is hanging there now, as she would name it who was never told
@@ -144,10 +144,10 @@ LINES = {
                 ("{a}. {b}. {c}. Am I being too loud?", None),
                 ("{a} went by while you all slept.", None)],
     },
-    "count.gap": [("{a}, {b}. The gap was the {gap}. Now you know.", None),
-                  ("{a}. {b}. Nothing hung on the {gap}. Where did that one go?", None),
-                  ("The {gap} was missing. {a}, {b}. Something took it off.", None),
-                  ("{a}, {b}. I make a wish on every gap. The {gap} was the last.", None)],
+    "count.gap": [("{a}, {b}. There was a gap after the {gap}. Now you know.", None),
+                  ("{a}. {b}. After the {gap} there was only a hook. Where did that one go?", None),
+                  ("One is missing after the {gap}. {a}, {b}. Something took it off.", None),
+                  ("{a}, {b}. I make a wish on every gap. The last came after the {gap}.", None)],
     "count.idle": {
         "afraid": [("If the next one squeaks, somebody is coming for us. If it does not, nobody is.", None),
                    ("I lost count. I must begin again. I must.", None),
@@ -188,7 +188,7 @@ LINES = {
                  ("It is only blood. We make more. Drink when they let you.", None),
                  ("Some of that is mine. I hope it does somebody good.", None),
                  ("Red ones today. Better to look at your hands.", None)],
-        "curious": [("Red flasks, eight to a rack. They are careful with those.", None),
+        "curious": [("Red flasks, nine to a rack. They are careful with those.", None),
                     ("They keep it warm. See, the glass is misted.", None),
                     ("The fuller the red racks, the less they will want of us. Watch them.", None),
                     ("Where does it all go? Nobody could need so much.", None)],
@@ -207,8 +207,8 @@ LINES = {
                  ("I would give the whole rack for one crust of bread.", None)],
     "load.serum": [("The pale vials, there. They keep those higher than the rest.", None),
                    ("I would like to know what is in the little white ones.", None),
-                   ("A dozen to a rack, and not one ever clinks.", None),
-                   ("Whatever that pale stuff is, they carry it like eggs.", None)],
+                   ("Nine to a rack, and not one ever clinks.", None),
+                   ("Whatever that pale stuff is, they carry it as if it could wake.", None)],
     "load.silk": [("Black thread, miles of it. What are they sewing?", None),
                   ("I was a week making one skirt. They have thread there for a town.", None),
                   ("Those reels are never the same twice. Somebody winds them by hand.", None),
@@ -293,7 +293,7 @@ LINES = {
                 ("I only want my {thing}. I would not ask for anything else.", None)],
     },
     "kin": {
-        "afraid": [("That {thing}. {kin} had one. It is hers. It is {kin}'s.", None),
+        "afraid": [("That {thing}. {kin} had one. It is {kin}'s. I know it is.", None),
                    ("That is {kin}'s {thing}. Where is {kin}?", None),
                    ("No. No, that is {kin}'s. I would know that {thing} anywhere.", None)],
         "angry": [("That is {kin}'s {thing}! What have you done with {kin}?", None),
