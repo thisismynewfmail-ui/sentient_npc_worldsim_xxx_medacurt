@@ -101,6 +101,35 @@ def checks(ctx):
         k4.tick(b4.H, b4.hive, b4.dev, 0, h4.n, h4.ah, 1.0, b4.now)
     ctx.check(_rec(b4)["stop"] == "hr", "a minute of it ends the draw for good")
 
+    # and while any of the five stops holds, as the machine reads her, no haem comes of her (a draw going on makes some)
+    def makes(name):
+        b5 = ctx.bed(mind=False)
+        h5 = b5.put("rested")
+        b5.run(10.0)
+        k5, b = b5.k, h5.body
+        for i in range(90):
+            if name == "loss":
+                b.blood = b.blood_max * (1.0 - 0.125)
+            elif name == "hb":
+                h5.med["hb"] = 0.25
+            elif name == "con":
+                b.consciousness = 0.55
+            elif name == "hr":
+                b.hr = 140.0
+            elif name == "ml":
+                _rec(b5)["ml"] = 290.0
+            if i == 61:
+                k5.bank(b5.H, b5.hive, b5.dev)
+                t0 = b5.tray("haem")
+            k5.tick(b5.H, b5.hive, b5.dev, 0, h5.n, h5.ah, 1.0, b5.now)
+        k5.bank(b5.H, b5.hive, b5.dev)
+        return b5.tray("haem") - t0
+    free = makes("")
+    ctx.check(free > 0.1, "a draw that nothing stops goes on making haem (%.3f)" % free)
+    for name in ("hb", "loss", "con", "hr", "ml"):
+        got = makes(name)
+        ctx.check(got == 0.0, "stopped by %s, no haem comes of her (%.4f)" % (name, got))
+
     # every way out gives the bowl back
     for way in ctx.WAYS:
         b = ctx.bed(mind=False)
