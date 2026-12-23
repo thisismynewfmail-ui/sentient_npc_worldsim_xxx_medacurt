@@ -505,6 +505,37 @@ out.alloc = G(() => {
   for (const v of posArr) if (!Number.isFinite(v)) { finite = false; break; }
   return { made, arrays, reach: +reach.toFixed(4), lenErr: +lenErr.toExponential(2), far: +far.toFixed(4), farEnd: +end.x.toFixed(3), finite, samePos: flex.geometry.attributes.position.array === posArr };
 });
+// a ribbon's numbers are no heap numbers either (it took 94 bytes a ribbon a frame), and its strength lies in its colour:
+// 1 as it is made (a kind may write the positions itself), k once set() has laid it
+const v8 = await import('node:v8'), vm = await import('node:vm');
+v8.setFlagsFromString('--expose-gc');
+const collect = vm.runInNewContext('gc');
+out.ribbon = G(() => {
+  const rib = B.ribbonStrips(8, 12), pts = new Float32Array(13 * 3), cam = new THREE.Vector3(3, 2, 5);
+  const start = [Math.min(...rib.color), Math.max(...rib.color)];
+  const round = (i) => {
+    for (let k = 0; k < 8; k++) {
+      for (let j = 0; j <= 12; j++) { pts[j * 3] = Math.sin(i * 0.01 + j + k) * 0.4; pts[j * 3 + 1] = j * 0.1; pts[j * 3 + 2] = Math.cos(i * 0.013 + j * 0.7 + k) * 0.3; }
+      rib.set(k, pts, 0.02 + 0.001 * k, 0.5 + 0.1 * k, k & 1 ? cam : null);
+    }
+    rib.commit();
+  };
+  // (the young generation over a block of frames with no scavenge in it, the least of twelve)
+  const young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
+  for (let i = 0; i < 8000; i++) round(i);
+  let bytes = Infinity;
+  for (let t = 0; t < 12; t++) {
+    collect();
+    const a = young();
+    for (let i = 0; i < 1000; i++) round(i);
+    const b = young();
+    if (b >= a) bytes = Math.min(bytes, (b - a) / 1000);
+  }
+  const n = 13 * 2 * 3, at = (k) => [...new Set(rib.color.subarray(k * n, k * n + n))].map((v) => +v.toFixed(3));
+  rib.hide(3);
+  const gone = rib.geometry.attributes.position.array.subarray(3 * n, 4 * n).every((v) => v === 0);
+  return { bytes: Number.isFinite(bytes) ? +bytes.toFixed(1) : null, start, k0: at(0), k7: at(7), gone };
+});
 
 // ---------------------------------------------------------------------------------------------- 5. the bio layers
 out.bio = G(() => {
@@ -791,6 +822,10 @@ def main():
           "600 frames of flex tubes, ribbons, spans, reaches and lamps make no THREE object and no typed array (%s)" % al)
     check(not al.get("err") and al["reach"] == 1 and float(al["lenErr"]) < 1e-4 and al["far"] < 1 and abs(al["farEnd"] - 1.1) < 0.01,
           "ik2 reaches what it can with its bones' lengths kept, and stretches toward what it cannot (%s)" % al)
+    rb = res["ribbon"]
+    check(not rb.get("err") and rb["bytes"] is not None and rb["bytes"] <= 64 and rb["start"] == [1, 1] and rb["k0"] == [0.5] and rb["k7"] == [1.2] and rb["gone"],
+          "eight ribbons laid anew every frame grow the heap by at most 64 bytes a frame (748 and more once), and each carries its strength in its "
+          "colour: 1 as it is made, what set() was given after (%s)" % rb)
 
     # 5. the bio layers
     bio = res["bio"]

@@ -18,7 +18,9 @@ sound and onFx; a landmark; a carried kind):
      THREE object and no typed array made, and the JS heap's new space growing at most HEAP_KIND bytes a frame for each kind;
   5. the light rule: every watched glow (uI, uGlowI, uInner, additive instance colours, the batches' glow columns, the
      six lamps, the impostor beacons) changes at most 0.25 a frame through four rounds of power, state and Looks flips -
-     the kinds on a grid by their widths;
+     the kinds on a grid by their widths; and what the shaders move by the clock - a liquid's cells (uFlow, uWay), a vein's
+     beads (uSpeed, uWay) - half an hour into the game: never further in a frame than such a thing runs, whatever changes, and
+     not at all in a machine that is broken;
   6. tiers at each kind's radii with 2 m of hysteresis, beacons only toward and in the beacon tier, the fallback LOD step
      (lodScale) shrinking the hero kinds' radii while frames are slow and growing them back;
   7. building: 47 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
@@ -77,7 +79,7 @@ export const InstancedBufferAttribute = wrap(T.InstancedBufferAttribute, 'Instan
 SYNTH_KINDS = r"""
 import * as THREE from 'three';
 import { box, cyl, tube, torus } from './biomech.js';
-import { glowTo, pulsePhase, rowSeats, stubKind } from './kinds_common.js';
+import { glowTo, pulsePhase, pulseStep, rowSeats, stubKind } from './kinds_common.js';
 // a batched far kind: a body of chitin, bone and a glow seam; a lamp, beacons, a sound and an effect of its own; a geometry
 // variant from its tile's g.seg (CLIENT 3.1: the palate's segments) - the arch of a 'seg2' stands higher
 export const batchy = {
@@ -97,8 +99,10 @@ export const batchy = {
     v.lamp = D._mesh(D.S.g.quad, D.S.m.glowSoft, v.lampDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp);
     v.lamp.position.set(0, 1.25, 0);
     v.lampOn = 1;
+    v.dark = 'its own';                                                    // (what a kind keeps on v is its own: the manager's lists lie on dev)
   },
   frame(D, dev, v, f) {
+    if (v.dark !== 'its own') throw new Error('the manager wrote over v.dark');
     dev.ph = pulsePhase(dev, 0.4 + dev.sm.kick, f.dt);
     dev.sm.kick = Math.max(0, dev.sm.kick - f.dt);
     v.lampDv.uI = glowTo(v.lampDv.uI, (0.5 + 0.4 * dev.sm.kick) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
@@ -111,10 +115,24 @@ export function batchySound(D, d, au, k) {
   d.snd.gain.gain.setTargetAtTime(0.01 * k, au.ctx.currentTime, 0.2);
 }
 // a hero kind whose sound is a landmark (heard past the nearest three); its middle from its tile's g.h when it has one (atOf,
-// world: the censer's swing, the carillon's ring), and the hub signals when its g asks (sig: the Lung's and the Heart's)
+// world: the censer's swing, the carillon's ring), and the hub signals when its g asks (sig: the Lung's and the Heart's); two
+// liquids and a vein - one that runs faster and slower (its way summed up in uWay), two at one speed
 export const landmark = Object.assign(stubKind('landmark', { shape: 'cube', tier: 'hero', slots: 0 }), { stub: false, sound: { r: 60, landmark: true },
   atOf(dev, out) { const h = dev.g && dev.g.h; if (Array.isArray(h)) out.set(dev.pos[0] + 0.5 + h[0], dev.pos[1] + h[1], dev.pos[2] + 0.5 + h[2]); },
-  sig(D, dev, out) { const g = dev.g; if (g && g.sig) { out.breath = 0.9; out.beat = 0.3; } } });
+  sig(D, dev, out) { const g = dev.g; if (g && g.sig) { out.breath = 0.9; out.beat = 0.3; } },
+  build(D, dev, v) {
+    const LL = dev.u.uLL, q = D.S.g.quad;
+    D._mesh(q, D.S.m.fluid, v.sap = { uLL: LL, uMode: 2, uFlow: 0, uWay: 0, uBub: 0.4, uI: 0.1 }, v.grp).position.set(0, 2.2, 0);
+    D._mesh(q, D.S.m.fluid, { uLL: LL, uMode: 2, uFlow: 0.3, uI: 0.1 }, v.grp).position.set(0.6, 2.2, 0);
+    D._mesh(q, D.S.m.vein, { uColor: dev.u.uGlowC, uI: 0.1, uSpeed: 0.7, uSpacing: 0.9 }, v.grp).position.set(-0.6, 2.2, 0);
+    v.run = 1;
+  },
+  frame(D, dev, v, f) {
+    pulseStep(dev, 0.2, f);
+    v.gdv.uI = glowTo(v.gdv.uI, 0.5 * dev.glowK * (0.89 + 0.11 * Math.sin(dev.ph)));
+    v.run += ((dev.st.on === 0 ? 0 : 1) - v.run) * Math.min(1, f.dt * 2);
+    v.sap.uWay += (0.05 + 0.6 * v.run) * f.dt;
+  } });
 // a kind whose lamp hangs where its tile's g.h says (layoutOf: its pick box, its beacons and its service point there); its own
 // fields for a tile without one, and for a layoutOf that throws or gives another form
 export const fitted = Object.assign(stubKind('fitted', { shape: 'cube', tier: 'standard', slots: 1, pose: 'frame' }), { stub: false,
@@ -342,6 +360,41 @@ function watcher(D, U) {
   };
 }
 
+// where a liquid's cells and a vein's beads are drawn: the shader's clock times their speed, plus uWay (bmat.js FLUID_FRAG,
+// VEIN_FRAG). An eased speed is a jump of metres once the clock has run: the most any of them moves in a frame, in units of
+// its aT a second (a far kind's frame comes every third: three frames' way at once), a vein's measured from bead to bead
+function flowsOf(D) {
+  const list = [], seen = new Set();
+  for (const d of D.devs.values()) if (d.vis) for (const root of [d.vis.grp, d.vis.att]) root.traverse((o) => {
+    const dv = o.userData && o.userData.dv, fluid = !!dv && typeof dv.uFlow === 'number';
+    if (!dv || seen.has(dv) || dv.uTyped || typeof dv.uSwirl === 'number' || (!fluid && typeof dv.uSpeed !== 'number')) return;
+    seen.add(dv); list.push({ d, dv, fluid, was: null, moved: 0 });
+  });
+  const T = D.U.uTime, at = (q) => { const dv = q.dv, m = 2 * Math.max(0.05, dv.uSpacing ?? 2.5); return T.value * (q.fluid ? dv.uFlow : Math.max(-m, Math.min(m, dv.uSpeed))) + (dv.uWay || 0); };
+  const r = { n: list.length, fast: [], still: [], kinds: new Set(list.map((q) => q.d.kind)).size };
+  let broken = -1;
+  return {
+    // (every frame; whether the machines are broken: from the second such frame on nothing may move)
+    sample(dead) {
+      broken = dead ? broken + 1 : -1;
+      for (const q of list) {
+        if (!q.d.vis || !q.d.vis.grp.visible) { q.was = null; continue; }
+        const x = at(q), sp = Math.max(0.05, q.dv.uSpacing ?? 2.5);
+        let d = q.was === null ? 0 : x - q.was;
+        if (!q.fluid) d -= sp * Math.round(d / sp);
+        q.was = x;
+        const most = (q.fluid ? 2.5 : 2 * sp) / 60 * (q.d.tierN === 0 ? 1 : 3) + 1e-6, name = q.d.kind + (q.fluid ? '.uFlow' : '.uSpeed');
+        if (broken > 0) { if (Math.abs(d) > 1e-6 && r.still.length < 8) r.still.push([name, +d.toFixed(5)]); } else {
+          q.moved += Math.abs(d);
+          if (!(Math.abs(d) <= most) && r.fast.length < 8) r.fast.push([name, +d.toFixed(3)]);
+        }
+      }
+    },
+    moved: () => list.map((q) => { const m = q.moved; q.moved = 0; return m; }),
+    result: (before, after) => Object.assign(r, { run: before.filter((m) => m > 1e-3).length, stuck: list.filter((q, i) => before[i] > 0.02 && !(after[i] > 1e-3)).map((q) => q.d.kind) }),
+  };
+}
+
 // (--kind: the named kinds alone, the synthetic ones with them for the harness's own checks; the sections about one fixed
 // machine - the batches, the cradle, the halo, N-5b, the KIND contract - are then left out)
 const ONLY = DATA.only && DATA.only.length ? DATA.only : null;
@@ -470,9 +523,27 @@ if (MODE !== 'people') out.steady = G(() => {
     for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(); move(n); advance(1 / 60); D.update(1 / 60, cam); }
     const by = {};
     for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== (by0[k] || 0)) by[k] = THREE.COUNT.by[k] - (by0[k] || 0);
-    const errs = [...D._errs.keys()], batches = D._batchList.length;
+    const alloc = { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches: D._batchList.length };
+    // 5b. half an hour into the game: the flips again, a break, a mending
+    D.time += 1800;
+    frames(D, cam, 90);
+    const F = flowsOf(D), run = (k, dead) => { for (let i = 0; i < k; i++) { n++; move(n); advance(1 / 60); D.update(1 / 60, cam); F.sample(dead); } };
+    for (let r = 0; r < 3; r++) { flip(); run(90, false); }
+    const before = F.moved();
+    for (let i = 0; i < devs.length; i++) { devs[i].pw = 1; devs[i].st = Object.assign({}, stA[i], { broken: 1 }); }
+    run(90, true);
+    F.moved();
+    for (let i = 0; i < devs.length; i++) devs[i].st = stA[i];
+    run(120, false);
+    const flow = F.result(before, F.moved()), errs = [...D._errs.keys()];
+    { // (the watch's own check: a speed eased under that clock by two thousandths a frame is caught)
+      const dv = { uFlow: 0.1 }, root = { visible: true, traverse(fn) { fn({ userData: { dv } }); } }, clock = { value: 1800 };
+      const E = flowsOf({ U: { uTime: clock }, devs: new Map([['x', { kind: 'eased', tierN: 0, vis: { grp: root, att: { traverse() {} } } }]]) });
+      for (let i = 0; i < 6; i++) { clock.value += 1 / 60; if (i > 2) dv.uFlow += 0.002; E.sample(false); }
+      flow.caught = E.result([0], [0]).fast;
+    }
     D.dispose();
-    return { light, alloc: { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches }, errs };
+    return { light, alloc, flow, errs };
   }
   for (let i = 0; i < WARM; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
   globalThis.gc && globalThis.gc();
@@ -988,6 +1059,17 @@ if (MODE === 'all' && !ONLY) out.contract = G(() => {
     res.layout = r;
   }
   {
+    // an effect at the far end of a row is the row's: the nearest of a device's places counts, not its middle and its anchor alone
+    const g = makeGame(), cam = g.camera, sc = Array.from({ length: 8 }, (_, i) => [i * 2, 0.6, 0, 0]);
+    const p = place(g, 'fitted', 8, 8, { empty: true, tile: { g: { sc, ax: [7, 0, 0] } } }), q = place(g, 'fitted', 27, 8, { empty: true });
+    const D = new DeviceVisuals(g, null);
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    const A = D.devAt(p[0], p[1], p[2]), B = D.devAt(q[0], q[1], q[2]), heard = (x) => { A.heard = B.heard = 0; D.onFx({ t: 'fx', kind: 'hollow_arc', pos: [x, 41, 8] }); return [A.heard, B.heard]; };
+    look(cam, A.mid); frames(D, cam, 10);
+    res.row = { mid: +(A.mid.x - p[0]).toFixed(1), anchor: heard(8), end: heard(22), next: heard(26), past: heard(36), errs: [...D._errs.keys()] };
+    D.dispose();
+  }
+  {
     const g = makeGame(), cam = g.camera;
     const p = place(g, 'landmark', 8, 8, { empty: true, tile: { g: { sig: 1 } } });
     const D = new DeviceVisuals(g, null);
@@ -1442,6 +1524,10 @@ def judge(res):
                   % (h["heapPerFrame"], h["windows"], h["worstWindow"], h["raw"], h["harness"], h["total"]))
         L = S["light"]
         check(L["watched"] > (0 if KEYS else 300) and L["maxDelta"] <= 0.25, "no watched glow changes by more than 0.25 a frame (glows, instance colours, batch columns, lamps, beacons) (%s)" % L)
+        FL = S["flow"]
+        check(not FL["fast"] and FL["n"] >= 3 and FL["run"] >= 3 and len(FL["caught"]) == 3, "half an hour into the game no liquid and no vein's beads (%d, in %d kinds; %d of them run) jump in a frame, whatever changes: a speed "
+              "that changes is summed up in uWay, never eased under the clock (%s)" % (FL["n"], FL["kinds"], FL["run"], FL["fast"] or "none"))
+        check(not FL["still"] and not FL["stuck"], "... in a broken machine they stand still, and mended they run on from there (moved while broken: %s; stuck after: %s)" % (FL["still"] or "none", FL["stuck"] or "none"))
         check(not S["errs"], "... without an error (%s)" % S["errs"][:4])
 
     # 6. tiers
@@ -1600,6 +1686,9 @@ def judge(res):
               "a push with an equal g places nothing again and one without a g takes nothing away; another g (or another device) is another place (%s)" % Ly["push"])
         check(Ly["heard"] == [1, 1, None] and Ly["places"] == [[[1, 2, 3]], 8, [], []] and len(Ly["errs"]) == 1 and Ly["errs"][0].startswith("layoutOf fitted"),
               "an effect with further anchors (also) is heard by the device at each, once; at most 8 places (%s; %s; %s)" % (Ly["heard"], Ly["places"][1:], Ly["errs"]))
+        Rw = Cn["row"]
+        check(Rw["anchor"] == [1, 0] and Rw["end"] == [1, 0] and Rw["next"] == [0, 1] and Rw["past"] == [0, 0] and not Rw["errs"],
+              "an effect at a row's far end (14 m from its anchor, 7 m from its middle) is heard by the row: the nearest of its places counts (%s)" % Rw)
         Sg = Cn["sig"]
         check(abs(Sg["breath"] - 0.9) < 1e-6 and abs(Sg["beat"] - 0.3) < 1e-6 and Sg["maxStep"] <= 0.05 + 1e-9 and Sg["shock0"] == 1 and Sg["shockAfter"] == 0
               and not Sg["errs"], "the hub signals (CLIENT 3.3): breath and beat from the nearest kind that gives them, moved at most 0.05 a frame; the "

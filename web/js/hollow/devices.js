@@ -60,7 +60,10 @@ const HIDDEN_T = 20;           // seconds hidden by deck culling before they go 
 const BATCH_MIN = 2;           // rows of one batch before a batched kind leaves its own meshes for it
 const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0)
 const DARK_DV = 0.06;          // ... reached by this much a frame (instances have colours above 2, and may be moving themselves)
-const DARK_KEYS = ['uI', 'uInner', 'uGlowI'];  // ... and what a mesh's values call them
+const DARK_KEYS = ['uI', 'uInner', 'uGlowI', 'uBub'];  // ... and what a mesh's values call them (a liquid's gas besides: none rises any more)
+// how fast a liquid's cells or a vein's beads run under the clock, as their shaders take it (bmat.js FLUID_FRAG's uFlow;
+// VEIN_FRAG's uSpeed, at most two beads a second past a point)
+const paceOf = (dv) => { if (typeof dv.uFlow === 'number') return dv.uFlow; const m = 2 * Math.max(0.05, fin(dv.uSpacing, 2.5)); return cl(dv.uSpeed, -m, m); };
 const IMP_MAX = 1024;          // impostor beacons in their one draw (CLIENT 3.6)
 const IMP_DT = 0.25;           // ... listed every quarter second
 const IMP_FADE = 18;           // metres inside `any` over which a far device's beacons come up (no popping at the edge)
@@ -367,7 +370,7 @@ KIND.frame = {
     v.gland.position.set(GLAND_C[0], GLAND_C[1], GLAND_C[2]);
     v.grp.add(v.gland);
     const near = D._nearGroup(v, v.gland);
-    v.coreDv = { uFlow: 0, uI: 1 };
+    v.coreDv = { uFlow: 0, uSwirl: 0, uI: 1 };
     const core = D._mesh(S.g.sphere, S.m.gland, v.coreDv, v.gland);
     core.scale.set(GLAND_R[0] * 0.9, GLAND_R[1] * 0.9, GLAND_R[2] * 0.9);
     core.renderOrder = 7;
@@ -400,7 +403,7 @@ KIND.frame = {
     dev.ph = (dev.ph + TAU * Math.min(2, Math.max(0, (0.3 + 0.35 * sm.flow) * dev.look.pulseK)) * f.dt) % (TAU * 1000);
     const pw = (0.78 + 0.22 * Math.sin(dev.ph));
     v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph) + 0.04 * sm.kick);
-    v.coreDv.uFlow = sm.flow;
+    v.coreDv.uFlow = sm.flow; v.coreDv.uSwirl = (v.coreDv.uSwirl + f.dt * (0.22 + 0.8 * sm.flow)) % 36000;   // (the way summed up)
     v.coreDv.uI += glowStep(((0.5 + 0.6 * sm.flow + 0.15 * (e ? 1 : 0) + 0.4 * sm.kick) * pw * dev.glowK) - v.coreDv.uI);
     v.skinDv.uInner += glowStep((0.08 + 0.18 * sm.flow * dev.glowK) - v.skinDv.uInner);
     if (!f.full) return;
@@ -2860,7 +2863,7 @@ export class DeviceVisuals {
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
       lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
-      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
+      vg: null, va: null, vgd: null, vem: null, vemd: null, dks: null, hw: null, stS: null, gBroken: false, gDorm: false, gFault: false, gOff: false, gGr: -1,
       kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
       acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
@@ -3193,22 +3196,25 @@ export class DeviceVisuals {
 
   // ---------------------------------------------------------------------------------------------- effects
   // an effect at a place (game.js hands every hollow_* fx to the hub, the hub to each part): the device it happened at
-  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept) -
-  // and so does the one at each further anchor it names (fxPlaces), each device once
+  // (the nearest within 4 m of its pos - to its middle, its anchor or any of its places: a row's far end is as much the row -
+  // whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept) - and so does the one at each further
+  // anchor it names (fxPlaces), each device once
   onFx(m) {
     if (this.disposed || !m || typeof m.kind !== 'string') return;
     const at = fxPlaces(m);
     if (!at.length) return;
     if (m.kind === 'hollow_heart') this.sig.shock = 1;                    // (the hub signal: the Heart's shock, CLIENT 3.3)
     else if (m.kind === 'hollow_gulp') this._gulletGulp(at[0]);           // (an intake has taken what a belt brought)
-    const told = [];
+    const told = [], P = this._v[11];
     for (const [x, y, z] of at) {
       let best = null, bd = 16;
       const L = this._list;
       for (let i = 0; i < L.length; i++) {
         const d = L[i];
         if (typeof d.K.onFx !== 'function') continue;
-        const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
+        let dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
+        const n = Math.max(d.K.seats.length, d.g && Array.isArray(d.g.sc) ? Math.min(SLOTS_MAX, d.g.sc.length) : 0);
+        for (let s = 0; s < n; s++) if (this.seatOf(d, s, P) !== null) dd = Math.min(dd, (P.x - x) ** 2 + (P.y + 0.5 - y) ** 2 + (P.z - z) ** 2);
         if (dd < bd) { bd = dd; best = d; }
       }
       if (!best || told.includes(best)) continue;
@@ -3545,7 +3551,9 @@ export class DeviceVisuals {
   }
 
   // the power a device draws on: everything dims as the hive fails and a failing hive's light falters (flickerAt);
-  // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame
+  // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame. dev.u.uGlowI, the glow in a
+  // machine's own chitin and bone, is the manager's alone: a kind with `ownGlow` moves v.gdv.uI (parts()' glow) and nothing
+  // here - a second hand on uGlowI adds its step to this one, past the light rule
   // (written out, no helpers: this runs for every device every frame, and a number passed to or returned from a call that
   // is not inlined is a new heap number)
   _power(dev) {
@@ -3568,11 +3576,12 @@ export class DeviceVisuals {
 
   // broken or dormant, a machine is dark (CLIENT 6.0) - and it gets no frame, so what its kind lit would burn on as it was
   // left: every light its meshes carry (DARK_KEYS) is put out here, down to a tenth, well inside the light rule; one that was
-  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that something else moves - its kind's frame, or a render hook of its own -
-  // is left to that (hence the few frames of watching first: far kinds move theirs every third). now: at once (built when it
-  // was dead already). The list is made when it breaks, nothing after
+  // dimmer stays so. Mended, those nobody else moves (a kind's constant lights) are given back what they had. A light that
+  // something else moves - its kind's frame, or a render hook of its own - is left to that (hence the few frames of watching
+  // first: far kinds move theirs every third). now: at once (built when it was dead already). The list is made when it breaks,
+  // nothing after
   _dark(dev, v, dark, now = false) {
-    let L = v.dark;
+    let L = dev.dks;
     if (!L) {
       const of = [], key = [], seen = new Set([dev.u]);
       if (!dev.kog && v.gdv) seen.add(v.gdv);                               // (these two follow dev.glowK: _power, _updateDev)
@@ -3583,7 +3592,7 @@ export class DeviceVisuals {
       };
       const see = (o) => add(o.userData.dv);
       add(v.gdv); v.grp.traverse(see); v.att.traverse(see);
-      L = v.dark = { of, key, on: dark, from: Float64Array.from(of, (dv, i) => dv[key[i]]), was: Float64Array.from(of, (dv, i) => dv[key[i]]), idle: new Uint8Array(of.length) };
+      L = dev.dks = { of, key, on: dark, from: Float64Array.from(of, (dv, i) => dv[key[i]]), was: Float64Array.from(of, (dv, i) => dv[key[i]]), idle: new Uint8Array(of.length) };
     }
     if (L.on !== dark) { L.on = dark; L.idle.fill(0); }
     if (dark) dev.acc = 0;                                                  // (mended, it goes on from where it stood)
@@ -3591,16 +3600,31 @@ export class DeviceVisuals {
     const of = L.of, key = L.key, was = L.was, from = L.from, idle = L.idle;
     let left = dark;
     for (let i = 0; i < of.length; i++) {
-      const dv = of[i], k = key[i], x = dv[k];
-      if (now) { if (x > DARK) dv[k] = DARK; }
+      const dv = of[i], k = key[i], x = dv[k], lo = k === 'uBub' ? 0 : DARK, step = k === 'uBub' ? 0.01 : DARK_DV;
+      if (now) { if (x > lo) dv[k] = lo; }
       else if (x !== was[i]) { idle[i] = 0; if (!dark) from[i] = 0; }
       else if (idle[i] < 4) idle[i]++;
-      else if (dark) { if (x > DARK) dv[k] = x - Math.min(DARK_DV, x - DARK); }
-      else if (x < from[i]) dv[k] = x + Math.min(DARK_DV, from[i] - x);
+      else if (dark) { if (x > lo) dv[k] = x - Math.min(step, x - lo); }
+      else if (x < from[i]) dv[k] = x + Math.min(step, from[i] - x);
       was[i] = dv[k];
       if (was[i] < from[i]) left = true;
     }
-    if (!left) v.dark = null;
+    if (!left) dev.dks = null;
+  }
+
+  // ... and it stands still: what the clock moves in its shaders - a liquid's cells (uFlow), a vein's beads (uSpeed) - would
+  // run on with no frame to stop it. How far each has come is held in uWay from the break to the first frame its kind runs
+  // again, and goes on from there at whatever speed that frame gives it
+  _hold(dev, v) {
+    const clk = this.U.uTime.value;
+    let H = dev.hw;
+    if (!H) {
+      const of = [], see = (o) => { const dv = o.userData.dv; if (dv && !dv.uTyped && !of.includes(dv) && (typeof dv.uFlow === 'number' || typeof dv.uSpeed === 'number')) of.push(dv); };
+      v.grp.traverse(see); v.att.traverse(see);
+      H = dev.hw = { of, at: Float64Array.from(of, (dv) => fin(dv.uWay, 0) + clk * paceOf(dv)) };
+    }
+    const of = H.of, at = H.at;
+    for (let i = 0; i < of.length; i++) of[i].uWay = at[i] - clk * paceOf(of[i]);
   }
 
   // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
@@ -3629,7 +3653,8 @@ export class DeviceVisuals {
     dev.va.visible = full;
     this._power(dev);
     if (!dev.kog) { const gv = dev.vgd, gd = (dev.gOff ? 0.2 : 0.8) * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
-    if (dev.gBroken || dev.gDorm || v.dark) this._dark(dev, v, dev.gBroken || dev.gDorm);
+    if (dev.gBroken || dev.gDorm || dev.dks) this._dark(dev, v, dev.gBroken || dev.gDorm);
+    if (dev.gBroken || dev.gDorm || dev.hw) this._hold(dev, v);
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
     const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
@@ -3661,6 +3686,7 @@ export class DeviceVisuals {
     for (let s = 0; s < SLOTS_MAX; s++) slots[s] = null;
     for (let i = 0; i < f.occ.length; i++) { const e = f.occ[i], s = Math.floor(fin(e.last.hold.s, 0)); if (s >= 0 && s < SLOTS_MAX && !slots[s]) slots[s] = e; }
     dev.K.frame(this, dev, v, f);
+    if (dev.hw && !dev.gBroken && !dev.gDorm) { this._hold(dev, v); dev.hw = null; }      // (mended: from where they stood)
     if (dev.khx) this._hx(dev, v, f);
     if (dev.bat) dev.bat.set(dev);
     if (this.standins && this.standins.device) this.standins.device(this, dev, f);
@@ -3740,8 +3766,8 @@ export class DeviceVisuals {
     const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
-    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null, dark: null };
-    dev.vg = g; dev.va = att; dev.vgd = v.gdv;
+    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    dev.vg = g; dev.va = att; dev.vgd = v.gdv; dev.dks = null; dev.hw = null;
     if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
     dev.acc = 0; dev.shown = -1;
     this._light(dev);
@@ -4190,7 +4216,11 @@ export class DeviceVisuals {
     this._lampT -= f.dt0;
     if (this._lampT <= 0) {
       this._lampT = 0.25;
-      for (let i = 0; i < LAMPS; i++) sel[i] = null;
+      for (let i = 0; i < LAMPS; i++) {
+        sel[i] = null;
+        const v = U.uLamps.value[i];                                       // (a slot somebody left without a number: dark)
+        if (v && !(v.x - v.x + v.y - v.y + v.z - v.z + v.w - v.w === 0)) { v.x = 0; v.y = -1e4; v.z = 0; v.w = 0; }
+      }
       const L = this._list;
       for (let i = 0; i < L.length; i++) {
         const d = L[i];
@@ -4214,11 +4244,11 @@ export class DeviceVisuals {
     }
   }
   // bmat.stepLamp for a lit lamp, step for step, its place and strength read from the kind's out object (six a frame: a
-  // number handed to a call that is not inlined would be a new heap number each)
+  // number handed to a call that is not inlined would be a new heap number each - so is one read from o here, unless this is
+  // short enough to be inlined itself: 16 bytes a lamp a frame)
   _lampStep(i, id, o) {
     const U = this.U, L = U.uLamps, v = L.value[i];
     if (!v || !v.isVector4) return;
-    if (!Number.isFinite(v.w) || !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) { v.x = 0; v.y = -1e4; v.z = 0; v.w = 0; }
     const ok = Number.isFinite(o.x) && Number.isFinite(o.y) && Number.isFinite(o.z);
     const key = ok ? id : null;
     if (L.ids[i] !== key) {

@@ -476,8 +476,8 @@ class HiveNet {
       A.chitin.push(withAttr(rootFlare([p0[0], ceil - 0.05, p0[2]], [0, -1, 0], R * 0.22, { q: 0.6, seed: hashStr(t.id) + 2, roots: 4 }), 'aR', 0));
     }
     const fl = fluidOf(t.kind), dv = { uLL: new THREE.Vector3(0, 0.7, 1), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 0, uSep: 0.35,
-      uFlow: 0.25, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
-    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false });
+      uFlow: 0, uWay: 0, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
+    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false, sp: 0.12 });
     yield;
   }
 
@@ -1395,7 +1395,8 @@ export class Conduits {
   }
 
   // the tanks: each fluid eased toward the hive's level of its stock (0.08 a second; unknown until a levels message
-  // names it: drawn three quarters full, still)
+  // names it: drawn three quarters full, still); its stir livelier while it rises or falls (the speed eased and its way summed
+  // up in uWay: a changed speed times ten minutes of play would throw it all about)
   _tanks(net) {
     const dt = this._dt;
     const L = this.levels.get(net.P.id);
@@ -1404,7 +1405,8 @@ export class Conduits {
       const was = tk.level;
       tk.level += Math.max(-0.08 * dt, Math.min(0.08 * dt, tk.want - tk.level));
       tk.dv.uLevel = 0.04 + 0.92 * tk.level;
-      tk.dv.uFlow = 0.12 + 0.5 * Math.min(1, Math.abs(tk.level - was) / Math.max(1e-6, dt) * 12);
+      tk.sp += (0.12 + 0.5 * Math.min(1, Math.abs(tk.level - was) / Math.max(1e-6, dt) * 12) - tk.sp) * Math.min(1, dt * 2);
+      tk.dv.uWay = (tk.dv.uWay + tk.sp * dt) % 3600;
     }
   }
 

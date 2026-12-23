@@ -284,6 +284,16 @@ export async function run(reg, only) {
     let vDiff = 0;
     for (let i = 0; i < vMax.copy.length; i++) vDiff = Math.max(vDiff, Math.abs(vMax.copy[i] - vHuge.copy[i]));
     out.front = { max: vMax.sum, huge: vHuge.sum, none: vNone.sum, diff: vDiff };
+    // a ribbon's own strength (biomech.js ribbonStrips lays it in its colour) is the light it gives; a glow without colours is whole
+    const strip = (k, bare) => {
+      const rb = B.ribbonStrips(1, 8), P = new Float32Array(27);
+      for (let j = 0; j <= 8; j++) { P[j * 3] = j * 0.1; P[j * 3 + 1] = 0.1 * Math.sin(j); }
+      rb.set(0, P, 0.2, k);
+      if (bare) rb.geometry.deleteAttribute('color');
+      const c = cover(one(rb.geometry, 'glow', { uColor: green, uI: 0.6 }), 0, 0);
+      return [c.n, c.sum];
+    };
+    out.strip = { full: strip(1), half: strip(0.5), none: strip(0), bare: strip(1, true) };
     const face = (k) => { const o = one(crowdGeo(k), 'crowd', {}, 'inst'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); return cover(o, 0, 0).sum; };
     out.face = { plain: face(-1), afraid: face(3) };
     // the shared sheen and grade (WP-10b repair, finding 4): one frame of stepSheen / stepTone (0.05) changes a lit part a
@@ -533,6 +543,10 @@ def main():
         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
               "wide, and it shows (pixel sums %s)" % fr)
+        sp = res.get("strip") or {}
+        check(sp and sp["full"][0] > 60 and sp["none"][1] == 0 and abs(sp["half"][1] / sp["full"][1] - 0.5) < 0.05 and sp["bare"] == sp["full"],
+              "a ribbon glows as strongly as its set() says (strength 1, 0.5, 0), and a glow whose geometry has no colours is whole "
+              "(pixels lit and their sum: %s)" % sp)
     # 5. the world's terrain shader with the living-hall uniforms (world.js; WP-25)
     wr = res.get("world")
     if res.get("worldFatal") or not wr:

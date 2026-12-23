@@ -363,6 +363,20 @@ out.tanks = G(() => {
   prev = tk('cistern').level;
   frames(30 * 12, 1 / 30, () => { const l = tk('cistern').level; if (l < prev - 1e-9) mono = false; maxStep = Math.max(maxStep, Math.abs(l - prev)); prev = l; });
   r.rise = { level: +tk('cistern').level.toFixed(3), mono, maxStep: +maxStep.toFixed(7) };
+  // their stir after an hour's half of play: where the shader draws it (its clock times uFlow, plus uWay) goes on at most as fast as it
+  // ever stirs, whatever the level does (a speed eased under a clock of 1800 s would throw it hundreds of metres about)
+  {
+    const U = C.U, t0 = D.time, dv = tk('cistern').dv, way = () => U.uTime.value * dv.uFlow + (dv.uWay || 0);
+    D.time += 1800; frames(2);
+    let was = way(), fast = 0, back = 0;
+    const from = was;
+    const see = () => { const w = way(); fast = Math.max(fast, w - was); back = Math.max(back, was - w); was = w; };
+    hub.onMsg({ t: 'hollow', kind: 'levels', hive: 'hs', water: 0.3 }); frames(30 * 4, 1 / 30, see);
+    const busy = was - from;
+    frames(30 * 10, 1 / 30, see);
+    r.stir = { fast: +(fast * 30).toFixed(3), back: +(back * 30).toFixed(3), busy: +(busy / 4).toFixed(3), clock: Math.round(U.uTime.value) };
+    D.time = t0; hub.onMsg({ t: 'hollow', kind: 'levels', hive: 'hs', water: 0.8 }); frames(30 * 10);
+  }
   // junk levels change nothing
   for (const j of [{ t: 'hollow', kind: 'levels', hive: 'hs', water: 'x', pw: ['a', null, NaN] }, { t: 'hollow', kind: 'levels' }, { t: 'hollow', kind: 'levels', hive: 'hs', water: Infinity }]) hub.onMsg(j);
   frames(10);
@@ -829,6 +843,9 @@ def judge(res):
               "tanks follow the levels message (cistern water 0.2, haem 0.9: %s, uLevel %s)" % (t["after"], t["uLevel"]))
         check(abs(t["rise"]["level"] - 0.8) < 0.01 and t["rise"]["mono"] and t["rise"]["maxStep"] <= 0.08 / 30 + 1e-6,
               "a level change eased: monotone, at most 0.08 a second (%s)" % t["rise"])
+        st = t["stir"]
+        check(st["clock"] > 1700 and st["fast"] <= 0.63 and st["back"] <= 0.001 and 0.3 < st["busy"] <= 0.63,
+              "half an hour into the game a tank whose level moves stirs faster, and never jumps: its pattern at most %s m/s on, %s back (%s on the way down)" % (st["fast"], st["back"], st["busy"]))
         check(abs(t["junk"] - 0.8) < 0.01, "junk levels change nothing (%s)" % t["junk"])
         check(t["shaftTurns"] is not None and t["shaftTurns"] != 0, "the line shafts turn with the line's torque (%s)" % t["shaftTurns"])
     b = res["buds"]

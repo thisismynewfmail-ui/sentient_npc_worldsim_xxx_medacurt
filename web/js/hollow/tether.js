@@ -343,16 +343,17 @@ export class Tethers {
       }
       it.flowT = 0;
     }
-    // the flow: the frame's own (its tile, looked at now and then), stopped when it is halted
+    // the flow: the frame's own (its tile, looked at now and then), stopped when it is halted, broken or asleep; the boluses'
+    // way so far summed up (a changed flow times the clock would throw them about), 0.55 of a tube's length for each second of it
     it.flowT -= dt;
     if (it.flowT <= 0) {
       it.flowT = 0.5;
       const t = this._tile(dev.A);
       const st = t && t.st;
-      it.flow = st ? (st.on === false || st.on === 0 ? 0 : clamp(num(st.flow, 0.6))) : 0.6;
+      it.flow = st ? (st.on === false || st.on === 0 || st.broken || st.dorm ? 0 : clamp(num(st.flow, 0.6))) : 0.6;
     }
     it.fu.uFlow.value += ((it.flow ?? 0.6) - it.fu.uFlow.value) * Math.min(1, dt * 2);
-    it.fu.uTime.value = this.time * (0.35 + 0.9 * it.fu.uFlow.value);
+    it.fu.uTime.value = (it.fu.uTime.value + dt * (0.35 + 0.9 * it.fu.uFlow.value)) % (1000 / 0.55);
     const solids = this._body(it, m, 'tubes');
     it.chains.forEach((ch, i) => {
       const [a, b, w] = ends[i];

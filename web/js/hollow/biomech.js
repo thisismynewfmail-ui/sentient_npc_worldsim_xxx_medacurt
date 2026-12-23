@@ -1092,12 +1092,14 @@ export function flexTubes(n, seg = 10, radial = 6) {
   return flex;
 }
 // n camera-facing ribbons of `seg` segments in one owned geometry (two vertices a point, widened square to the line and
-// the view in JS): set(i, pts, width, k, cam) - pts a reused Float32Array of (seg + 1) * 3 numbers, k the ribbon's
-// strength written into its colour (an additive channel, watched by the light rule), cam the camera's position; hide(i);
-// commit(). The Spark's bolt and fingertip sparks, the Galvanic pile's crawling arcs, a Ganglion's scream.
+// the view in JS): set(i, pts, width, k, cam) - pts a reused Float32Array of (seg + 1) * 3 numbers, k the ribbon's own
+// strength (written into its colour, by which every glow material multiplies its light: 1 as the material's uI has it, and
+// k * uI together keep the light rule), cam the camera's position; hide(i); commit(). A kind that writes the positions
+// itself has every ribbon at 1. The Spark's bolt and fingertip sparks, the Galvanic pile's crawling arcs, a Ganglion's
+// scream.
 export function ribbonStrips(n, seg = 12) {
   const per = (seg + 1) * 2, nv = n * per;
-  const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), aT = new Float32Array(nv), aK = new Float32Array(nv);
+  const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3).fill(1), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), aT = new Float32Array(nv), aK = new Float32Array(nv);
   const idx = new (nv > 65535 ? Uint32Array : Uint16Array)(n * seg * 6);
   let ii = 0;
   for (let t = 0; t < n; t++) for (let i = 0; i <= seg; i++) for (let s = 0; s < 2; s++) {
@@ -1112,32 +1114,33 @@ export function ribbonStrips(n, seg = 12) {
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   let dirty = false;
+  // (every frame, ribbon by ribbon: nothing is made. A number handed to a call that is not inlined - Math.hypot among
+  // them - is a new heap number: the width and the strength go through wk, and set() is small enough to be inlined where
+  // it is called)
+  const wk = new Float64Array(2);
+  const lay = (i, pts, cam) => {
+    const o = i * per, width = wk[0], k = wk[1];
+    for (let p = 0; p <= seg; p++) {
+      const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
+      const tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
+      const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
+      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.sqrt(sx * sx + sy * sy + sz * sz);
+      if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
+        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+        if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
+        l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
+      }
+      const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1) / l, v = (o + p * 2) * 3;
+      sx *= ww; sy *= ww; sz *= ww;
+      pos[v] = x - sx; pos[v + 1] = y - sy; pos[v + 2] = z - sz; pos[v + 3] = x + sx; pos[v + 4] = y + sy; pos[v + 5] = z + sz;
+      col[v] = k; col[v + 1] = k; col[v + 2] = k; col[v + 3] = k; col[v + 4] = k; col[v + 5] = k;
+    }
+    dirty = true;
+  };
   const rib = {
     geometry: g, n, seg, color: col,
-    set(i, pts, width, k, cam) {
-      if (i < 0 || i >= n) return;
-      const o = i * per;
-      for (let p = 0; p <= seg; p++) {
-        const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
-        let tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
-        const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
-        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.hypot(sx, sy, sz);
-        if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
-          const tl = Math.hypot(tx, ty, tz);
-          if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
-          l = Math.hypot(sx, sy, sz) || 1;
-        }
-        const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
-        sx = sx / l * ww; sy = sy / l * ww; sz = sz / l * ww; void tx;
-        for (let s = 0; s < 2; s++) {
-          const v = (o + p * 2 + s) * 3, sg = s ? 1 : -1;
-          pos[v] = x + sx * sg; pos[v + 1] = y + sy * sg; pos[v + 2] = z + sz * sg;
-          col[v] = k; col[v + 1] = k; col[v + 2] = k;
-        }
-      }
-      dirty = true;
-    },
-    hide(i) { if (i < 0 || i >= n) return; pos.fill(0, i * per * 3, (i + 1) * per * 3); col.fill(0, i * per * 3, (i + 1) * per * 3); dirty = true; },
+    set(i, pts, width, k, cam) { if (i >= 0 && i < n) { wk[0] = width; wk[1] = k; lay(i, pts, cam); } },
+    hide(i) { if (i < 0 || i >= n) return; pos.fill(0, i * per * 3, (i + 1) * per * 3); dirty = true; },
     commit() { if (!dirty) return; P.needsUpdate = true; C.needsUpdate = true; dirty = false; },
   };
   return rib;

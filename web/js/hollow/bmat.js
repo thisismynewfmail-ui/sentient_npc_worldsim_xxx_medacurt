@@ -156,6 +156,9 @@ uniform float uPh, uAmp, uK, uBT, uBT2, uBA, uBW, uSw;
 in float aR;
 out float vR;
 #endif
+#ifdef VCOL
+in vec3 color;                      // a ribbon's own strength (biomech.js ribbonStrips); white where a geometry has none
+#endif
 #ifdef BATCH
 in vec4 iA;
 in vec3 iC;
@@ -206,6 +209,9 @@ void main() {
 #else
   vCol = vec3(1.0);
   vIC = 0.0;
+#endif
+#ifdef VCOL
+  vCol *= color;
 #endif
 #ifdef BATCH
   vA = iA;
@@ -398,7 +404,7 @@ void main() {
   fragColor = vec4(col, 1.0);
 }`;
 // light that adds itself (additive): flat (uSoft 0), a soft disc on a quad (1), a corona of soft streaks (2), a slow swell
-// travelling along filaments (3: aT along them), a noisy haze puff (4)
+// travelling along filaments (3: aT along them), a noisy haze puff (4); times an instance's colour and a ribbon's strength
 export const GLOW_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 uniform vec3 uColor;
@@ -513,16 +519,16 @@ void main() {
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, a);
 }`;
-// the Lumen Gland's fluid: blood swirling, gold plasma separating upward (faster while it draws), glowing of itself
+// the Lumen Gland's fluid: blood swirling, gold plasma separating upward (more of it while it draws), glowing of itself.
+// uSwirl: how far it has turned, summed up by its kind (an eased speed times the clock would throw every point of it about)
 export const GLAND_FRAG = /* glsl */`${FRAG_IN}
-uniform float uFlow, uI;
+uniform float uFlow, uSwirl, uI;
 void main() {
   if (vWorld.y > uCut) discard;
   vec3 p = normalize(vObj);
   float ang = atan(p.z, p.x);
-  float sp = 0.22 + 0.8 * uFlow;
-  float sw = cNoise(vec2(ang * 2.5 + uTime * sp + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
-           + cNoise(vec2(ang * 5.0 - uTime * sp * 1.3, p.y * 6.0 + 2.0)) * 0.4;
+  float sw = cNoise(vec2(ang * 2.5 + uSwirl + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
+           + cNoise(vec2(ang * 5.0 - uSwirl * 1.3, p.y * 6.0 + 2.0)) * 0.4;
   float sep = smoothstep(-0.05, 0.45, p.y + (sw - 0.5) * 0.9);
   vec3 blood = vec3(0.4, 0.015, 0.04) * (0.5 + 1.0 * sw);
   vec3 gold = vec3(1.0, 0.8, 0.32) * (0.8 + 0.7 * sw);
@@ -657,15 +663,18 @@ void main() {
 }`;
 // FLUID_FRAG (CLIENT 2.4): fluid in glass. uMode 0 a vessel (nothing above uLevel, a meniscus catching the light, the
 // lighter fraction floating up as uSep rises), 1 a tube's two bands (red outside, gold inside as uSep rises: aR across
-// the section), 2 a cloudy swirl (sacs, fruits, the gut); flow noise and bubbles travelling with uFlow; deeper where it is
-// seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
+// the section), 2 a cloudy swirl (sacs, fruits, the gut); flow noise and bubbles travelling with it; deeper where it is
+// seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw.
+// How far it has come is the clock times uFlow, plus uWay. A speed that CHANGES under the clock throws every point of it
+// metres about, so a caller sets uFlow once - or leaves it 0 and sums the way up in uWay (uWay += speed * dt: conduits.js
+// _tanks). Where a machine stands still, broken or asleep, its manager holds uWay so that nothing moves (devices.js _hold)
 export const FLUID_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 ${GL_BIO}
 ${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uLL, uC0, uC1, uC2;
-uniform float uLevel, uSep, uFlow, uBub, uI, uMode, uSeed, uAlpha;
+uniform float uLevel, uSep, uFlow, uWay, uBub, uI, uMode, uSeed, uAlpha;
 void main() {
   if (vWorld.y > uCut) discard;
   float T = 0.0, R = 0.0;
@@ -678,15 +687,15 @@ void main() {
   if (uMode < 0.5 && T > uLevel + 0.012) discard;
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(cameraPosition - vWorld);
   float nv = abs(dot(N, V)), fres = pow(1.0 - nv, 2.4);
-  float a = atan(vObj.z, vObj.x);
+  float a = atan(vObj.z, vObj.x), way = uTime * uFlow + uWay;
   float s;
   if (uMode < 0.5) s = smoothstep(uLevel - 0.3 * uSep - 0.06, uLevel - 0.3 * uSep + 0.06, T);
   else if (uMode < 1.5) s = 1.0 - smoothstep(-0.2, 0.2, R * (0.15 + 1.6 * uSep));
-  else s = cNoise(vec2(a * 2.0 + uSeed, T * 5.0 - uTime * uFlow)) * uSep;
+  else s = cNoise(vec2(a * 2.0 + uSeed, T * 5.0 - way)) * uSep;
   vec3 c = mix(uC0, uC1, s);
-  float sw = cNoise(vec2(T * 22.0 - uTime * uFlow * 22.0, a * 3.0 + uSeed)) * 0.65 + cNoise(vec2(T * 61.0 - uTime * uFlow * 61.0, a * 7.0 - uSeed)) * 0.35;
+  float sw = cNoise(vec2((T - way) * 22.0, a * 3.0 + uSeed)) * 0.65 + cNoise(vec2((T - way) * 61.0, a * 7.0 - uSeed)) * 0.35;
   c *= 0.76 + 0.48 * sw;
-  vec2 q = uMode > 0.5 && uMode < 1.5 ? vec2(T * 230.0 - uTime * uFlow * 230.0, R * 2.2 + uSeed) : vec2(T * 64.0 - uTime * (uMode < 0.5 ? 0.9 : uFlow * 64.0), a * 4.0 + uSeed);
+  vec2 q = uMode > 0.5 && uMode < 1.5 ? vec2((T - way) * 230.0, R * 2.2 + uSeed) : vec2(T * 64.0 - (uMode < 0.5 ? uTime * 0.9 : way * 64.0), a * 4.0 + uSeed);
   float bub = step(1.0 - 0.07 * uBub, cHash(floor(q))) * smoothstep(0.45, 0.1, length(fract(q) - 0.5));
   c = mix(c, uC2, bub * 0.75);
   float men = uMode < 0.5 ? smoothstep(uLevel - 0.012, uLevel, T) : 0.0;
@@ -704,7 +713,8 @@ void main() {
 // in metres) and one travelling front (the Heart's beat, a phrase, a relay's scream) at uFront metres, uFrontW wide, of
 // strength uInner. A conduit's core (uTyped 1) takes its type's colour and beads from uTp/uTq by aK. The light rule is kept
 // here whatever a caller asks: beads at most 0.4 m wide, passing a point at most twice a second, swelling at most 45 % of
-// the base; the front a soft bead too - at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
+// the base (how far they have come: the clock times uSpeed, plus uWay, as a fluid's: FLUID_FRAG); the front a soft bead too -
+// at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
 // (CLIENT 0.2 #2 watches uI, uGlowI and uInner: the front's is named uInner so the light-rule test sees it - CLIENT
 // 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory. Besides, a wave from a
 // point (conduits.js wave): uWave its place and how far it has come, uWaveI its strength (moved like uInner), 0.6 m wide;
@@ -712,7 +722,7 @@ void main() {
 export const VEIN_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 uniform vec3 uColor;
-uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped, uWaveI;
+uniform float uI, uSpeed, uWay, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped, uWaveI;
 uniform vec4 uWave;
 uniform vec4 uTp[12];
 uniform vec4 uTq[12];
@@ -733,7 +743,7 @@ void main() {
   amp = clamp(amp, 0.0, 0.45);
   spd = clamp(spd, -2.0 * sp, 2.0 * sp);
   fi = clamp(fi, 0.0, 1.0);
-  float x = T - uTime * spd;
+  float x = T - uTime * spd - uWay;
   float ph = x - sp * floor(x / sp);
   float d = min(ph, sp - ph) / (wd * 0.5);
   float bead = exp(-d * d);
@@ -1033,7 +1043,7 @@ export function makeMaterials(U, tex) {
   }
   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
   const glow = (soft) => mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 },
-    Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
+    Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '', VCOL: '' } }, add));
   m.glow = glow(0); m.glowSoft = glow(1); m.corona = glow(2); m.filament = glow(3); m.haze = glow(4);
   const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0, uEtch: 0 });
   m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
@@ -1041,7 +1051,7 @@ export function makeMaterials(U, tex) {
   const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
   m.membB = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
   m.membF = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.DoubleSide });
-  m.gland = mk(GLAND_FRAG, { uFlow: 0, uI: 1 }, { transparent: true });
+  m.gland = mk(GLAND_FRAG, { uFlow: 0, uSwirl: 0, uI: 1 }, { transparent: true });
   const resinPer = () => ({ uLL: ll(), uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.16, 0.12), uGrow: 0, uSeed: 0, uI: 1,
     uVeinC: rawCol(0.8, 1, 0.85) });
   m.resinB = mk(RESIN_FRAG, resinPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
@@ -1053,11 +1063,11 @@ export function makeMaterials(U, tex) {
   m.pts = mk(PTS_FRAG, { uColor: rawCol(1, 1, 1), uI: 0, uSize: 0.05 }, Object.assign({ vert: PTS_VERT, fixed: { uMinPx: { value: 1 } } }, add));
   m.imp = mk(PTS_FRAG, { uColor: rawCol(1, 1, 1), uI: 1, uSize: 1 }, Object.assign({ vert: PTS_VERT, fixed: { uMinPx: { value: 1.5 } } }, add));
   const fl = FLUIDS.blood;
-  m.fluid = mk(FLUID_FRAG, { uLL: ll(), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 1, uSep: 0, uFlow: 0.2, uBub: 0.5,
+  m.fluid = mk(FLUID_FRAG, { uLL: ll(), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 1, uSep: 0, uFlow: 0.2, uWay: 0, uBub: 0.5,
     uI: 0, uMode: 0, uSeed: 0, uAlpha: 0.78 }, { family: 'fluid', transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { USE_T: '', USE_R: '' } });
   const tp = [], tq = [];
   for (const k of CONDUIT_TYPES) { const c = CONDUITS[k], col = hexCol(c[0]); tp.push(new THREE.Vector4(col.r, col.g, col.b, c[1])); tq.push(new THREE.Vector4(c[2], c[3], c[4], c[5])); }
-  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0,
+  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uWay: 0, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0,
     uWave: new THREE.Vector4(0, 0, 0, -1e3), uWaveI: 0 }, Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
   const word = [];
   for (let i = 0; i < 6; i++) word.push(new THREE.Vector4());
