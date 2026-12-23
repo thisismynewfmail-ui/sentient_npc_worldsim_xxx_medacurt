@@ -573,6 +573,9 @@ out.swallow = G(() => {
       off = Math.max(off, Math.hypot(path.pts[0] - a.x, path.pts[1] - a.y, path.pts[2] - a.z), Math.hypot(path.pts[z] - b.x, path.pts[z + 1] - b.y, path.pts[z + 2] - b.z));
     }
     r.off = +off.toFixed(4); }
+  // where a tube passes from one deck's mesh to the next's a collar holds the seam: of the seams, those with none near
+  r.seams = [0, 0];
+  for (const x of tubes) for (let k = 1; k < x.pieces.length; k++) { const p = x.pieces[k].pts[0]; r.seams[0]++; if (!net.grips.some((q) => q.run === x.id && q.r < 2 && Math.hypot(q.mid.x - p[0], q.mid.y - p[1], q.mid.z - p[2]) < 0.35)) r.seams[1]++; }
   r.errs = C2.errors;
   // what it made is given back
   let made = 0, freed = 0;
@@ -1083,6 +1086,7 @@ def judge(res):
               and ow["branch_recovery"][0] == ow["branch_recovery"][1] and q["along"] <= 2.5,
               "a branch the plan lays along another run's line ends where it comes to it: one tube, never two in one place (metres drawn and planned: %s; at most %s m along another)" % (ow, q["along"]))
         check(q["joins"][1]["len"] < 40 and q["off"] < 0.002, "trips turn at the join, not at the branch's far end (the hub's two stations %s m apart by tube), and begin and end exactly at their stations (%s m off)" % (q["joins"][1]["len"], q["off"]))
+        check(q["seams"][0] >= 2 and q["seams"][1] == 0, "a collar holds every seam where a tube passes from deck to deck (seams, bare ones: %s)" % q["seams"])
         check(not q["errs"] and q["freed"][0] == q["freed"][1] > 0, "nothing failed, and what it made is given back (%s, %s)" % (q["errs"], q["freed"]))
     # 3. tanks, buds
     t = res["tanks"]

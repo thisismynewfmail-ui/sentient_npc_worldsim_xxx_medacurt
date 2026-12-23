@@ -355,7 +355,7 @@ class HiveNet {
         for (let i = 0; i < subs.length; i++) {
           const rS = tr ? trachR(P, subs[i].pts) : rad;
           if (tr) run.rads.push(subs[i].s0, subs[i].s1, rS);
-          yield* this._piece(run, subs[i], T, i > 0, rS, prev);
+          yield* this._piece(run, subs[i], T, i > 0 || pc !== run.pieces[0], rS, prev);   // (joined to the stretch before it, the last deck's too)
           prev = rS;
         }
       }
