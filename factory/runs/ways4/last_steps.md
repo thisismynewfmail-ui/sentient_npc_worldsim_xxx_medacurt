@@ -1,10 +1,7 @@
-# ways4: the last steps of the agent that had not finished (stage: build; run wf_07e00d28-aeb; written 2026-12-23T13:17Z)
+# ways4: the last steps of the agent that had not finished (stage: verify; run wf_07e00d28-aeb; written 2026-12-23T13:19Z)
 
 ## agent a2a2820dc2362297f
 
-- GOT   31c31 / < import { Ways } from './ways.js'; / --- / > import { makeMovers } from './ways_movers.js'; / 59d58 / <     this.ways = this._make(() => new Ways(game, this));      // (the racks overhead: ways.js) / 64c63,67 / <     this.parts = [this.devices, this.conduits, this.
-- GOT   (Bash completed with no output)
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; git show fp/ways3:web/js/hollow/ways.js > $S/w3_ways.js; sed -n 25,110p $S/w3_ways.js | cut -c1-260; sed -n 398,430p $S/w3_ways.js | cut -c1-260; grep -n "\.use\[" $S/w3_ways.js | cut -c1-200 | head; grep -n "twin" .claude/worktrees/fp-ways4/web/js/hollow/ways_movers.js | cut -c1-330; cat $S/suites.out
 - GOT   const NEAR_R = 160, FREE_R = 230, BUILD_MS = 2.5, BIN = 2, INSIDE = 0.72;         // (INSIDE: a rack this far past a hatch is all in the rock) / const WAVE = 12;                                                                  // m/s: how fast a lurch runs down 
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; S=/tmp/claude-0/s/066931837401/scratchpad/ways4; W=.claude/worktrees/fp-ways4
 mkdir -p $S/int/web $S/int/tools; cp -r $W/web/js $W/web/lib $S/int/web/; cp $W/tools/ways_scenes_movers.mjs $S/int/tools/
@@ -86,3 +83,14 @@ Co-Authored-By: Claude Opus 5.6 <<address>>
 Claude-Session: https://claude.ai/code/session_01LFebKLg2Qt8rtaEfsLsQH1" factory-next; for c in $(git rev-list factory-next..HEAD); do git cat-file -p $c | grep -q '^gpgsig' || echo UNSIGNED $c; done
 $F/plan/bin/hrun ways4 timed 600 tests/test_hollow_movers_client.py | tail -1 | cut -c1-80
 for t in words lines devices chores; do $F/plan/bin/hrun ways4 light 600 test
+- GOT   ways4 test_hollow_movers_client rc=0 33s fails=0 log=/tmp/claude-0/s/70094368924 / ways4 test_hollow_words rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratc / ways4 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratch / ways4 test_hollow
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/ways4/final
+sed -i 's/^\[ \] suites/[x] suites/' $F/notes.md
+echo "477ca58d  fp/ways4: the other movers and the loading arms, whole; suites green, signed, factory-next a4d081d5 merged in (index.js: keep ways3's hunk and mine, see interface.md)" > $F/READY.md
+python3 -B - <<E
+import json
+F='$F/';O='$O'
+r={
+"commits":"53631270 00066365 929b5b9e e6b866f9 85f72328 fb3d93de b25f9c04 62621ba2 c6214374 477ca58d".split(),
+"summary":"The Ways' raised belts, small throats, bucket ropes, screws, main pumps, Drones' back-racks and the loading arms are finished on fp/ways4. On resuming, fou
+- GOT   { /  "commits": [ /   "53631270", /   "00066365", /   "929b5b9e", /   "e6b866f9", /   "85f72328", /   "fb3d93de", /   "b25f9c04", /   "62621ba2", /   "c6214374", /   "477ca58d" /  ], /  "summary": "The Ways' raised belts, small throats, bucket ropes, screws, main pumps, Drones' back-ra

@@ -12,14 +12,16 @@
  "id": "ways4",
  "run": "wf_07e00d28-aeb",
  "started": "2026-12-23T12:43:30.101Z",
- "now": "build",
- "have": {},
+ "now": "verify",
+ "have": {
+  "build": true
+ },
  "agents": [
   [
    "build",
    null,
    "a2a2820dc2362297f",
-   "open",
+   "done",
    null
   ]
  ],
@@ -27,5 +29,5 @@
  "branch": "fp/ways4",
  "head": "477ca58dc29bf5095cd214d1d6673b5c75cdb9ca",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T13:19Z"
 }
