@@ -1,133 +1,97 @@
-# kitd: the last steps of the agent that had not finished (stage: repair 1; run wf_2d46f8a3-9ed; written 2026-12-23T12:38Z)
+# kitd: the last steps of the agent that had not finished (stage: repair 1; run wf_e8e47e31-be3; written 2026-12-23T12:51Z)
 
-## agent abb6e179cf2c8d230
+## agent ab3cc26a5a9d5924a
 
-- GOT   # ------------------------------------------------------------------ /     def tick(self, dt, env=None, game_hours=None): /         """Advance physiology by dt real seconds.  env: dict(temp_c, wet, exertion, submerged, sheltered, warmth, near_fire).""" /         if 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; P=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1; sed -i 's/r=o(self,dt,\*a,\*\*k); steps/before=(self.temp,self.adrenaline,self.wet); r=o(self,dt,*a,**k); (dt>100) and print(dt,before,a,k,self.temp); steps/' $P/scene.py; cd $P/old;  python3 -B $P/scene.py | head -5; grep -n "def woman" -A30 tests/hollowstand.py | head -50
-- GOT   476.0 (37.2, 0, 0.0) ({'temp_c': 19.0, 'sheltered': True, 'wet': 0.0, 'raining': False, 'warmth': 1.94, 'exertion': 0.08}, 9.52) {} 37.04314207650273 / 0.08 1.37 0 step max 476 hottest 37.04 alive True held True / 476.0 (37.2, 0.05, 0.0) ({'temp_c': 19.0, 'shelter
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; cat > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/edit.py <<'E'
-import re
-p="sentient/hollow/devices.py"; s=open(p).read()
-def sub(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
-# 1 husks
-sub('''    lost = KS.dials_read(KS.SPECS[kind]) - set(C.dials if C is not None else ()) if kind in KS.SPECS else ()
-    if lost:''','''    row = KS.SPECS.get(kind)
-    husk = bool(getattr(cls, "husk", False))            # (it stands for a class that did not load: the row's word on that
-    #                                                      class - its dials, its session - cannot
-- GOT   Exit code 1 /  sentient/hollow/devices.py  | 55 +++++++++++++++++++++++++++++++++++---------- /  sentient/hollow/kindspec.py |  5 ++++- /  2 files changed, 47 insertions(+), 13 deletions(-) /       1 1042 /       1 1043 /       1 1044 /       1 1045 /       1 1242 /       1 124
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; cat > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/edit2.py <<'E'
-p="tests/test_hollow_safety.py"; s=open(p).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
-sub('''def sec_acts():
-    from sentient.hollow import devices as D
-''','''def sec_acts():
-    from sentient.hollow import devices as D
-    from sentient.hollow import panel as P
-''')
-sub('''    harm_word = getattr(D, "harm_word", lambda v: False)
-    decl =''','''    decl =''')
-sub('''    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or h
-- GOT   kitd test_hollow_kept rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/121012_30179_test_hollow_kept.log
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/; cut -c1-900 121012_30179_test_hollow_kept.log | grep -v "^ok   .*parity"
-- GOT   # hrun kitd light 300 :: python3 -B tests/test_hollow_kept.py husk crown core long_step last_word / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd  queue
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; python3 -B - <<'E'
-p="sentient/hollow/devices.py"; s=open(p).read()
-a='''    if t - 37.0 + up >= FLOOR["heat"][3] - 0.1:
-        return "heat"
-    if 37.0 - t + down >= FLOOR["cold"][3] - 0.1:
-        return "cold"
-    return None
-'''
-assert s.count(a)==1
-s=s.replace(a,'''    past = {"heat": t - 37.0 + up - FLOOR["heat"][3] + 0.1, "cold": 37.0 - t + down - FLOOR["cold"][3] + 0.1}
-    worst = max(past, key=past.get)                 # (a step long enough could end either way: the one it could pass by more)
-    return worst if past[worst] >= 0.0 else None
-''')
-open(p,"w").write(s)
-p="tests/test_hollow_kept.py"; s=open(p
-- GOT   2297:def on_transfer(H, n, old_ah, dev, by): / 2298-    """Moved from one device to another (a Keeper's rotation): dread, a line about where now, a memory of it.  The new / 2299-    device's on_enter follows at once (its first words a moment later).""" / 2300-    tr
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; python3 -B - <<'E'
-p="sentient/hollow/devices.py"; s=open(p).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub('''            HOLDS._let_belief_go(n if n is not None else rec)
-''','''            if why != "moved":                              # (moved on she is held still, and knows it)
-                HOLDS._let_belief_go(n if n is not None else rec)
-''')
-sub('''        already leaves nothing to do here."""''','''        already leaves nothing to do here.  Moved on to a kind that is not crowned work ("moved"): the same, but for her
-        belief - she is held still."""''')
-open(p,"w
-- GOT   kitd test_hollow_kept rc=1 23s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/121041_30431_test_hollow_kept.log / FAIL moved on to a kind that needs none, in the world and out of it, it comes off into the hive's stock, once, and a fac
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; python3 -B - <<'E'
-p="tests/test_hollow_kept.py"; s=open(p).read()
-def sub(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-sub('''ECO.stock_of(hive, "crowns") == stock + 1 and "crown"''','''ECO.stock_of(hive, "crowns") == stock + (gen == 2) and "crown"''')
-sub('''it comes off into the hive's stock, once, and a "
-          "factory hive's log says so; that''','''it comes off, into a factory hive's stock, "
-          "once, and its log says so (the first hives count none); that''')
-sub('''    short, lo, hi = [], 99.0, 0.0
-''','''    short, lo, hi = [], 99.0, 0.0
-    drift = getattr(D, "temp_drift", lamb
-- GOT   [hollow] oven's tick went past what a device may do to a body (heat - w): put back - the kind's bug (and any more like it, counted in devices.GUARDED) / [hollow] oven's catch_up went past what a device may do to a body (heat - w): put back - the kind's bug (and 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-T=$'\n\nCo-Authored-By: Claude Opus 5.6 <<address>>\nClaude-Session: https://claude.ai/code/session_01LFebKKjYTpshxeWXmi2kvw'
-for t in framework2 devices registry words minds2; do $H kitd light 400 tests/test_hollow_$t.py; done; $H kitd light 400 tests/test_hollow_safety.py --unit; $H kitd light 400 tests/test_hive_v1_pin.py
-git add tests/test_hollow_safety.py && git commit -qm "Hollow safety suite: a verb's name is judged by the rule register() goes by
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd; for f in report.md doc_delta.md stage.json allow.txt; do echo "=== $f"; cat $f; done; cat ../devkit/scratch/economy/v_kitd2.py; ls verify logs | tail -40; ls /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun | head -40
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; git merge --no-ff -m "Merge factory-next (d219a82a: integ, kitp, wp21a, the Carillon and the Tally) into fp/kitd
 
-The suite judged factory kinds by the bare harm_word, so it would turn red with the first
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; P=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1; rm -rf $P/m $P/four; 
-lay(){ b=fp/$1; mb=$(git merge-base $b factory-next); git diff --name-only $mb $b | grep -v '\.pyc$' | grep "sentient/hollow/\(kspec/\|dev_\|controls\)" | while read f; do mkdir -p $2/$(dirname $f); git show $b:$f > $2/$f; done; }
-mkdir -p $P/bel $P/four; for d in bel four; do git archive HEAD sentient tests tools docs web | tar xf - -C $P/$d; done
-lay d4-bellows $P/bel; echo 'raise RuntimeError("broken on purpose")' > $P/bel/sentient/hollow/dev_bellows.py
-echo "-- broken bellows"; (cd $P/bel; python3 -B -c "
-from sentient.hollow import 
-- GOT   kitd test_hollow_framework2 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/121152_30978_test_hollow_framework2.log / kitd test_hollow_devices rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/1
-- GOT   -- broken bellows / RuntimeError: broken on purpose / [error] if this happens again it is counted, with a line every 30 s / [hollow] Ichor Bellows IS A DEAD HUSK: its module sentient/hollow/dev_bellows.py did not load (the error is above). It takes nobody and none w
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; grep -n "^HARM" -A8 tests/test_hollow_safety.py; python3 -B -c "
-from sentient.hollow import panel as P
-for v,c in (('clamp','release'),('drain','sabotage'),('clamp','care'),('drain','loot'),('lock','sabotage'),('bleed','release'),('drain_her','sabotage'),('harvest','care'),('draw_more','care')): print(v,c,P.harm_name(v,c))"; sed -n 1215,1240p sentient/hollow/panel.py
-- GOT   577:HARM = ("start", "restart", "resume", "unjam", "increase", "more", "faster", "harder", "tighten", "intensify", "pulse", / 578-        "punish", "draw", "drain", "on", "go", "", "FREE", "free ", " halt", "Halt", "jam\n", "__proto__", "constructor", / 579-      
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; sed -i 's/("drain_her", "sabotage"), ("harvest", "care"))),/("draw_more", "care"), ("tighten", "sabotage"))),/' tests/test_hollow_safety.py; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H kitd light 400 tests/test_hollow_safety.py --unit; git commit -q -m "Hollow safety suite: the harm-name check asks words the rule does name
-
-Two of the examples it was given (drain_her as sabotage, harvest) are names panel.harm_name lets pass by design.
+The ground the last checks of this package are run on.
 
 Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKKjYTpshxeWXmi2kvw" tests/test_hollow_safety.py; gi
-- DID   Bash:  | bash /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/acc.sh > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/acc.out 2>&1
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; P=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1; B=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B $B/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/kitd --allow $B/runs/kitd/allow.txt | tail -5
-# all 33 packages laid over: every module loads, no husk, no stub; runner on the kinds concerned by band/crown/temp
-rm -rf $P/all; mkdir $P/all; git archive HEAD sentient tests tools docs web | tar xf - -C $P/all
-for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -E '^fp/d[1-6]-'); do mb=$(git merge-base $b factory-next); git
-- GOT   kitd test_hollow_safety rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/121414_32309_test_hollow_safety.log / 1 / test_hollow_aliens.py test_hollow_background.py test_hollow_biomech.py test_hollow_body_devices.py test_hollow_can
-- GOT   Command running in background with ID: b7jzs4w96. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tasks/b7jzs4w96.output. If it exits while you are still working you will be notified,
-- GOT   ok   sentient/hollow/devices.py / ok   sentient/hollow/kindspec.py / ok   tests/test_hollow_kept.py / ok   tests/test_hollow_safety.py / CLEAN (4 files) / 47 husks [] live 45 not ['mimic', 'arbour'] / == thorn / FAIL U-M  endure speaks and has no lines (thorn.endure); fever
-- DID   Bash:  | cd /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/all; G=/home/user/sentient_npc_worldsim_xxx_medacurt; mkdir -p ../keep; cp sentient/hollow/{devices,kindspec}.py ../keep/
-for v in base mine; do if [ $v = base ]; then for f in devices kindspec; do git -C $G show factory-next:sentient/hollow/$f.py > sentient/hollow/$f.py; done; else cp ../keep/*.py sentient/hollow/; fi
-for k in bloom stepmill arbour thorn galley orchard; do nice -n 12 timeout 200 python3 -B tests/test_hollow_kind.py --kind $k 2>&1 | grep "FAIL" | cut -c1-90 | sed 's/, [0-9.]* s (.*//' > ../k_$v.$k; done; done
-for k in bloom stepmill arbour thorn galley orchard; do echo "== $k"; diff ../k_base.$k ../k_mine.$k && echo 
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/builder_report.json | head -c 300; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ | head -5; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd | grep -i "need\|from"
-- GOT   == bloom / same / == stepmill / same / == arbour / same / == thorn / same / == galley / same / == orchard / same / kitd test_hollow_kept rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/121426_32397_test_hollow_kept.log / kitd test_hollow_kept rc=0 10
-- GOT   { /  "package": "kitd", /  "branch": "fp/kitd", /  "head": "8b904b50", /  "commits": [ /   "a48d7753 Hollow devices: her time out of the world is hers, blood and all, however short", /   "5b468841 Hollow devices: the doors ask hollow.takeable, and so does the plan", /   "6b
-- SAID  Same results per kind with and without my change. Meanwhile, the notes and READY lines, while the heavy suites run.
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd; grep FAIL logs/121714*panel.log | cut -c1-300; (cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun kitd timed 600 tests/test_hollow_panel.py)
-python3 - <<'E'
-p="READY.md"; s=open(p).read()
-s=s.rstrip("\n")+'''
+Claude-Session: https://claude.ai/code/session_01LFebKKjYTpshxeWXmi2kvw" factory-next | tail -2; git cat-file -p HEAD | grep -c '^gpgsig'; git diff --stat factory-next HEAD; grep -n "check_open\|check_rule(\|_of_bare\|def _\?stops\|def validate\|st0\|st_keys" -r sentient/hollow/*.py | grep -v '^\S*dev_' | head -60; ls sentient/hollow/kspec; git branch -a | grep -E 'fp/(d|w)|wip/d' | head -80
+- GOT   hpad/kitd-private/r1; B=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B $B/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/kitd --allow $B/runs/kitd/allow.txt | tail -5 / # all 33 packages laid 
+- GOT   === report.md / # kitd: report /  / Every numbered item but 7 and 8 (kitw's) and the four added at 11:00 and 11:03 are repaired on fp/kitd, each with a check that failed first. What a builder can rely on: READY.md. What others must do: needs.md. /  / ## Commits / - a48d77
+- GOT   create mode 100644 tests/kinds/_world.py /  create mode 100644 tests/test_hollow_seams.py / 1 / sentient/hollow/alloc.py:719:        K.check_rule(rule, "alloc " + where) / sentient/hollow/alloc.py:779:            K.check_rule(rule, "alloc %s.exit" % key) / sentient/holl
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; sed -n 60,290p sentient/hollow/devices.py; sed -n 1595,1625p sentient/hollow/devices.py; sed -n 1990,2030p sentient/hollow/devices.py; grep -n "GENERIC_ST\|_PATH = \|def path_default\|def _getter" -A14 sentient/hollow/kindspec.py | head -170
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; grep -n "\"exit\"\|\.exit\|'exit'\|\"entry\"\|\.get(\"entry\|appointment" sentient/hollow/{alloc,cantor,devices,background,chores,captive_mind,logistics,economy,panel,__init__}.py | head -60; sed -n 700,800p sentient/hollow/alloc.py; sed -n 875,895p sentient/hollow/kindspec.py; sed -n 1190,1420p sentient/hollow/kindspec.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -E '^fp/d[1-6]-'); do k=${b#fp/d?-}; echo "$k $(git log -1 --format=%h\ %cI $b)"; git show $b:sentient/hollow/kspec/$k.py 2>/dev/null | grep -nE '"(dev\.(proc|st|tray|wear|p)[^"]*)"' ; done; grep -n "^## \|^### \|140" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | tail -60 | cut -c1-900
+- GOT   FED_MAX = 0.45                # a feeding device keeps hunger and thirst below this / try: /     from ..life.body import PARTS as _BODY_PARTS /     _INTIMATE = {k: bool(v[5]) for k, v in _BODY_PARTS.items()} / except Exception:                                       # 
+- GOT   sentient/hollow/alloc.py:18:    allocate(snap, now, rng)   one decision (5.5): the floor's asks and the exit rules, the appointments, the needs (a / sentient/hollow/alloc.py:39:    take a light pass: a grading, a wash, a walk - never a draw), no appointment, not
+- GOT   galley 3d1d0238 2026-12-23T12:13:28+00:00 / 30:    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.cpl", "is", False], ["dev.broken", "is", False]], / galvanic 842bd993 2026-12-23T12:02:30+00:00 / 36:    chores=[{"job": "restart", "caste": ("wrigh
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; sed -n 251p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md; grep -n '"free":\|"fault"' sentient/hollow/{cantor,alloc}.py | head -20; grep -n "context(\|\"dev\":\|dev=" sentient/hollow/{alloc,cantor,hall,chores,captive_mind}.py | head -60; sed -n 90,176p sentient/hollow/kindspec.py; sed -n 265,440p sentient/hollow/kindspec.py; grep -n "\"dev\.\|exit=\|entry=\|stops=" sentient/hollow/kspec/*.py | cut -c1-220
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; grep -n "^def \|^SECTIONS\|^# ---" tests/test_hollow_kept.py; grep -n "check_open\|dials_read" -B4 -A14 tests/test_hollow_kept.py | head -230; for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -E '^fp/d[1-6]-'); do k=${b#fp/d?-}; echo "$k"; git show $b:sentient/hollow/dev_$k.py 2>/dev/null | grep -nA12 'def st0' ; done | cut -c1-200
+- GOT   140. **An `exit` or `entry` may ask `med.*`, `notes.*`, `held_h`, `hive.*` - nothing of your machine's own state.** The Cantor's picture of a machine holds only `id kind deck hall slots free on jam fault broken`. A rule on `dev.proc.*`, `dev.st.*`, `dev.tray`,
+- GOT   47:SECTIONS = [] / 50:def check(ok, what): / 57:def section(fn): / 73:def said(fn, *a): / 82:def step(H, dt, scale=1.0): / 93:def leave(H, n): / 101:def come(H, nid): / 109:def beat(H, hive, secs, every): / 119:def place(kind="basin", cls=None, gen=2, slots=2, **row): / 127:def
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; sed -n 251,256p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md; sed -n 1300,1325p sentient/hollow/alloc.py; grep -n "stops_fn\|\.stops\b\|entry_fn\|unseen_fn\|\.ctx(" sentient/hollow/*.py; sed -n 205,262p sentient/hollow/cantor.py; sed -n 925,945p sentient/hollow/cantor.py; sed -n 2010,2030p sentient/hollow/alloc.py; grep -n "exit_rules(\|entry_rule(" -r sentient/hollow/*.py; sed -n 726,790p tests/test_hollow_kept.py; sed -n 1040,1060p tests/test_hollow_kept.py; sed -n 1,80p tests/test_hollow_kept.py; for k in murmur mimic; do b=$(git for-each-ref --format='%(refname:short)' refs/heads|grep --
+- GOT   140. **An `exit` or `entry` may ask `med.*`, `notes.*`, `held_h`, `hive.*` - nothing of your machine's own state.** The Cantor's picture of a machine holds only `id kind deck hall slots free on jam fault broken`. A rule on `dev.proc.*`, `dev.st.*`, `dev.tray`,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; cat > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/e.py <<'E'
+import re
+def sub(p, pairs):
+    s=open(p).read()
+    for a,b in pairs:
+        assert s.count(a)==1,(p,s.count(a),a[:70]); s=s.replace(a,b)
+    open(p,"w").write(s)
+sub("sentient/hollow/kindspec.py",[
+('''def _of_bare(rule):
+    """(does the rule hold of a machine that has only just been made, does it hold there by a key nobody has written yet)
+    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change."""
+    if isinstance(rule, dict):
+        got = [_of_bare(r) for r in rule["any"]]
+''','''
+- GOT   563:def standin_kind(key, cls=None, **row): / 564-    """A test kind for this process: its KindSpec row through kindspec._K (live False: validated leniently; the economy / 565-    reads any row a device names) and a Kind in devices.KINDS (cls, or a plain one with 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; cat > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/e2.py <<'E'
+p="tests/test_hollow_kept.py"; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
+r('''            HS.standin_kind("ruled", slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
+''','''            HS.standin_kind("ruled", type("Ruled", (D.Kind,), {"st0": lambda self, dev: {"w": 0.1}}),
+                            slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
+''')
+r("CA._devices(","CA._devices_snap(")
+r('''    row = dict(slots=1, holds=True, pose="blind", st={"rec": 0.0}, live=True)
 
-## After the first verdict (12:05 UTC)
-3 bf6ab610 a woman moved from a crowned kind to one that is not (put, transfer, put_record, the floor's own move) leaves the crown to a factory hive's stock, and the log says so; she still knows she is held. On to another crowned kind she wears it still.
-5 bf6ab610 a broken module stands as a dead hu
+- GOT   == rules / == sight / FAIL a live kind's exit or entry on what the Cantor cannot see is said, by name: {'proc': '[hollow] blind: exit[0] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* inst
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; python3 - <<'E'
+p="tests/test_hollow_kept.py"; s=open(p).read()
+i=s.index("def sight():"); j=s.index("@section",i); t=s[i:j]
+t=t.replace('def grown(**kw):    ','def grown(name, **kw):').replace('HS.standin_kind("blind", cls, **kw)','HS.standin_kind(name, cls, **kw)').replace('K.SPECS["blind"]','K.SPECS[name]')
+t=t.replace('pose="blind", ','pose="stand", ').replace('grown(**dict(row, **kw))','grown("blind_" + name, **dict(row, **kw))').replace('HS.forget_kind("blind")','HS.forget_kind("blind_" + name)').replace('"blind: " + w','"blind_%s: %s" % (k, w)')
+t=t.replace("        errors.reset()\n","")
+s=s[:i]+t+s[j:]
+open(p
+- GOT   == sight / ok   the Cantor's record holds what kindspec says it does (['broken', 'deck', 'fault', 'jam', 'on', 'slots']) / ok   a live kind's exit or entry on what the Cantor cannot see is said, by name: {'proc': '[hollow] blind_proc: exit[0] asks dev.proc.restles
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; export PYTHONDONTWRITEBYTECODE=1
+P=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2; rm -rf $P; mkdir -p $P/all; git archive HEAD sentient tests tools docs web | tar xf - -C $P/all; cp sentient/hollow/{devices,kindspec}.py $P/all/sentient/hollow/
+for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -E '^fp/d[1-6]-'); do k=${b#fp/d?-}; for f in sentient/hollow/kspec/$k.py sentient/hollow/dev_$k.py; do git show $b:$f > $P/all/$f 2>/dev/null || echo missing $b $f; done; mkdir -p $P/all/tests/kinds; git show $b:tests/kinds/$k.py > $P/all/tests/kinds/$k.py 2>/dev/null; for f in $(git diff --nam
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/verify; for f in husk_dial husk_dial2 temp vigil vigil_nostep stubrow; do echo "== $f"; PYTHONPATH=$PWD:$PWD/tests PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B $V/$f.py 2>&1 | tail -8 | cut -c1-300; done
+git add sentient/hollow/devices.py sentient/hollow/kindspec.py tests/test_hollow_kept.py; git commit -q -m "Hollow rows: a rule true by a tile key st0 leaves out is refused; what the Cantor cannot see is said
+
+- The check that nothing is open at birth knew dev.proc only: a dev.st key the row names and the kind's st0 never sets is
+  as missing on a new ma
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / 47 husks [] not live ['mimic', 'arbour'] / ref: refs/heads/fp/kitd / /tmp/claude-0/s/700943689241/scratchpad
+- GOT   == husk_dial / [hollow] Stand-in zzz IS A DEAD HUSK: its module sentient/hollow/dev_zzz.py did not load (the error is above). It takes nobody and none will be built until it does. / plain -> husk Husk_zzz / volume alone -> husk Husk_zzz / row kindspec zzz.chores[0]: a
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; tail -45 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/summary.txt; ls tests/test_hollow*.py tests/test_hive* tools/*hivetwin* 2>/dev/null; cat > /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/acc.sh <<'E'
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd
+H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun kitd"
+(for t in kept framework2 devices registry words nopreg lines captive_mind body_devices work_devices creative controls_fuzz; do $H light 900 tests/test_hollow_$t.py; done; $H light 900 tests/test_hive_v1_pin.py) &
+(for t in safety holds backgroun
+- DID   Bash:  | cd /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd; mkdir -p mut; (cd $W; git archive HEAD sentient tests | tar xf - -C /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/mut); cd mut; grep -n "husk\b" sentient/hollow/devices.py | head -20; grep -n "temp_drift" -A14 sentient/hollow/devices.py | head -60; grep -n '"moved"' sentient/hollow/devices.py; grep -n "TEMP_LIMITS" sentient/hollow/kindspec.py
 - DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   FAIL values: a pass <= 0.3 ms - the slowest tk_lab/held at 0.303 ms (tk_lab/held 0.303, tk_lab/machine 0.145, tk_orrery/held 0.154, tk_orrery/machine 0.119, tk_walk/held 0.055, tk_walk/machine 0.019, tk_ward/held 0.215, tk_ward/machine 0.024) / kitd test_hollow_
+- GOT   kitd test_hollow_ground rc=1 101s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/112526_24400_test_hollow_ground.log / kitd test_hollow_economy rc=1 34s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitd/logs/112707
+- GOT   156:    husk = bool(getattr(cls, "husk", False))            # (it stands for a class that did not load: the row's word on that / 158:    lost = KS.dials_read(row) - set(C.dials if C is not None else ()) if row is not None and not husk else () / 161:    if row is n
 - GOT   
-- DID   Monitor: kitd acceptance suites finished | f=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/acc.out; until [ $(grep -c "rc=" $f) -ge 21 ] || ! pgrep -f r1/acc.sh >/dev/null; do sleep 5; done; echo done; tail -11 $f
-- GOT   Monitor started (task bzofj1az1, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
-- DID   Bash:  | f=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r1/acc.out; timeout 580 bash -c "until [ \$(grep -c rc= $f) -ge 21 ]; do sleep 3; done"; tail -11 $f | cut -c1-70
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+- DID   Monitor: kitd acceptance suites all finished | f=/tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/acc.out; until grep -q ALLDONE $f || ! pgrep -f r2/acc.sh >/dev/null; do sleep 5; done; grep "rc=" $f | cut -c1-70
+- DID   Bash:  | cd /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/mut; export PYTHONDONTWRITEBYTECODE=1; cp sentient/hollow/devices.py ../dev.keep; cp sentient/hollow/kindspec.py ../ks.keep
+t(){ python3 -B tests/test_hollow_kept.py $1 2>&1 | grep ^FAIL | cut -c1-140 | head -4; cp ../dev.keep sentient/hollow/devices.py; cp ../ks.keep sentient/hollow/kindspec.py; }
+F=sentient/hollow/devices.py
+echo clean; t "husk core crown"
+echo M-husk; sed -i '156s/bool(getattr(cls, "husk", False))/False/' $F; t husk
+echo M-temp; sed -i '1191s/return .*/return None/' $F; t core
+echo M-band; sed -i '848s/.*/TEMP_LIMITS = (30.0, 42.0)/' sentient/hollow/kindspec.py; t core
+echo M-crown-far; sed -i '2518s/self._crown_o
+- GOT   Monitor started (task bqb24t70z, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- GOT   clean / M-husk / FAIL a live kind with a chore that reads a dial, its module broken: a husk, and the import goes on / FAIL a live kind with both, its module broken: a husk, and the import goes on / M-temp / FAIL a step from the lethal line of heat or cold is seen, a sou
+- DID   Bash:  | cd /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/all; export PYTHONDONTWRITEBYTECODE=1; cp /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kitd/tests/*.py tests/; nice -n 12 timeout 300 python3 -B tests/test_hollow_safety.py --unit 2>&1 | grep -E "^FAIL|failure" | cut -c1-500; for k in murmur thorn orrery; do nice -n 12 timeout 200 python3 -B tests/test_hollow_kind.py --kind $k 2>&1 | grep -E "FAIL|failure|^[0-9]+ ok" | cut -c1-160|tail -4; done
+- DID   Bash:  | timeout 590 bash -c 'until grep -q ALLDONE /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/acc.out; do sleep 3; done'; grep rc= /tmp/claude-0/s/520430061618/scratchpad/kitd-private/r2/acc.out | cut -d' ' -f2-5
+- GOT   FAIL MIND no line 'sight.murmur': nobody who sees it work says a word of it (amb.sight) / FAIL MIND in the mode 'speak' she is 'made to speak', which is said of another machine: klines/murmur.py WORDS has nothing for it / FAIL OWN  the check broke: Node.js v22.24.

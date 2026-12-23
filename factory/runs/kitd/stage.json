@@ -10,8 +10,8 @@
   }
  },
  "id": "kitd",
- "run": "wf_2d46f8a3-9ed",
- "started": "2026-12-23T10:39:11.425Z",
+ "run": "wf_e8e47e31-be3",
+ "started": "2026-12-23T12:42:54.287Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -20,30 +20,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "af535b39ce8a0c885",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   null,
-   "a32f1dbf4773a486e",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "abb6e179cf2c8d230",
+   "ab3cc26a5a9d5924a",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/kitd",
- "head": "d002df7454123cfc6c38a584f2aadf652749b8aa",
+ "head": "b3b318afa95da7ff76b10f47a52e9bb20485d600",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:51Z"
 }
