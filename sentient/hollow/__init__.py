@@ -81,6 +81,35 @@ def target_ok(sex, age, alive=True):
         return False
 
 
+def takeable(n_or_rec):
+    """May the Hollow take this person now?  target_ok, and nobody the base game's `preg` is set for: on her body in the
+    world (an NPC), in the index's entry or in her record's body out of it (a dict; the entry can be behind the record, so
+    someone out of the world is asked for by takeable_id, which reads both).  Every moment of taking asks this, at that
+    moment, and so does every choice of whom to set out for; what is done with a woman already held asks target_ok alone.
+    Anything that cannot be read is refused."""
+    try:
+        if isinstance(n_or_rec, dict):
+            body = n_or_rec.get("body")
+            body = {} if body is None else body
+            sex, age = n_or_rec.get("sex"), n_or_rec.get("age")
+            alive = n_or_rec.get("alive", True) and n_or_rec.get("state") != "dead" and body.get("alive", True)
+            preg = n_or_rec.get("preg") or body.get("pregnant")
+        else:
+            sex, age, alive, preg = n_or_rec.sex, n_or_rec.age, n_or_rec.alive, n_or_rec.body.pregnant
+    except (AttributeError, KeyError, TypeError):
+        return False
+    return not preg and target_ok(sex, age, alive)
+
+
+def takeable_id(npcs, nid):
+    """takeable() by id, as she is now (npcs: the session's NPC manager): herself in the world; out of it the index's
+    entry and her written record both.  Reads her record from the disk: for the one chosen, not for a whole town."""
+    n = npcs.active.get(nid)
+    if n is not None:
+        return takeable(n)
+    return takeable(npcs.index.get(nid)) and takeable(npcs.load_record(nid))
+
+
 def held_kind(n):
     """What holds this captive right now: a device kind, 'crown', 'tether', 'ufo', or None."""
     d = n if isinstance(n, dict) else getattr(n, "d", None) or {}
