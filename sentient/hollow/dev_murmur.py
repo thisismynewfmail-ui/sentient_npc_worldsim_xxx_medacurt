@@ -1,5 +1,5 @@
-"""The Murmur Conduit (`murmur`, "the soft throat"): one woman sits in a narrow alcove off the Choir Crown, her forearms cuffed
-loosely on the rests of a bone seat, a ribbed cowl behind her head - open at the face - and a horn of bone before her mouth.
+"""The Murmur Conduit (`murmur`, "the soft throat"): one woman sits in a narrow alcove off the Choir Crown, two claws
+arched loosely over her wrists, a ribbed cowl behind her head - open at the face - and a horn of bone low by her left hand.
 What she says into it runs along the speaking-veins to every deck of the hive.  (docs/hollow-kinds/murmur.md)
 
 The chain, each link a number the next one reads:
@@ -526,7 +526,7 @@ class Murmur(Kind):
             return "Your voice is a scrape of air; each word has to be swallowed for first."
         if h > 0.2:
             return "Your throat is raw and dry, and your voice cracks on the long words."
-        return "Your throat is a little dry. The cuffs lie loose on your forearms."
+        return "Your throat is a little dry. The claws lie loose about your wrists."
 
     def snap(self, H, dev, slot, n, ah):
         p = P._place(dev, 0)
@@ -650,11 +650,9 @@ class Murmur(Kind):
     def do_cut(self, H, hive, dev, slot, arg, by, conn):
         if isinstance(arg, bool) or arg not in (1, 2, 3) or cut_bits(hive, dev) >> (arg - 1) & 1:
             return "That vein is cut already."
-        # (the argument is the deck: panel.apply_effect passes none, so the verb's lasting effect is applied here)
-        r = ECO.sabotage(H, hive, dev, KEY_CUT, by, now=H.now(), arg=arg)
-        if not r.get("ok"):
-            return False
-        dev["st"]["cut"] = cut_bits(hive, dev)
+        # (the hold on that deck's share is the verb's own lasting effect, KEY_CUT with the player's pick for its deck: the panel puts
+        # it on right after this; what the model shows goes dark at once, and work() reads the truth of it from then on)
+        dev["st"]["cut"] = cut_bits(hive, dev) | 1 << (arg - 1)
         self.say_log(H, dev, "cut", 1, hall=HALLS[arg - 1])
 
     def do_cowl(self, H, hive, dev, slot, arg, by, conn):
@@ -717,7 +715,7 @@ class Murmur(Kind):
                  tip="She drinks, and her voice wears more slowly for two game hours."),
             Verb("rest", "care", label="Rest her voice", when=lambda c: None if c.k.speaking(c.H, c.hive, c.dev, c.now) else "She is silent.",
                  tip="The horn draws back for a game hour. The halls will hear nothing from her."),
-            Verb("cut", "sabotage", label="Cut a vein", arg=ArgSpec.pick(lambda c: [d + 1 for d in reached(c.hive, c.dev)]),
+            Verb("cut", "sabotage", label="Cut a vein", arg=ArgSpec.pick(lambda c: [d + 1 for d in reached(c.hive, c.dev)]), effect=KEY_CUT,
                  alarm=Alarm(now=0.0, found=0.03, why="noise", noise=("snap", 0.2)), when=lambda c: "Every vein is cut." if cut_bits(c.hive, c.dev) == 7 else None,
                  tip="That deck hears neither the script nor her hope until a Wright mends it."),
             Verb("cowl", "release", on="slot", label="Lift the cowl", when=lambda c: "The cowl is up." if c.v["cowl"] else None),
@@ -739,8 +737,3 @@ class Murmur(Kind):
 def _mood(fear):
     return "quiet" if fear < 0.25 else "uneasy" if fear < 0.5 else "frightened" if fear < 0.75 else "in terror"
 
-
-# the row says what the verb leaves behind (its deck is the verb's argument: do_cut applies it); the panel's compiler has just
-# written the row's effects from the table, which cannot name it
-Murmur.effects = dict(getattr(Murmur, "effects", None) or {}, cut=KEY_CUT)
-ROW["effects"] = dict(ROW.get("effects") or {}, cut=KEY_CUT)

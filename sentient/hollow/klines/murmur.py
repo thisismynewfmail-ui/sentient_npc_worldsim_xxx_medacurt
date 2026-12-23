@@ -143,9 +143,9 @@ THOUGHTS = {
     "sight.murmur": ["So it was never a machine. It was never a machine.", "She sounds kinder than she looks.", "Does she know we can see her?"],
 }
 
-PERSONA = ("You sit upright on a low seat of bone in a Murmur Conduit, a narrow alcove at the end of the Choir Crown, your forearms cuffed "
-           "loosely on its rests. A hood of ribbed membrane stands up behind your head and is open in front of your face. A horn of bone "
-           "breathes a hand's breadth from your mouth, and whatever you say into it runs along glowing veins in the walls to the women held "
+PERSONA = ("You sit upright on a low seat of bone in a Murmur Conduit, a narrow alcove at the end of the Choir Crown, two "
+           "claws of bone arched loosely over your wrists. A hood of ribbed membrane stands up behind your head and is open in front of your face. A horn of bone "
+           "stands low by your left hand with its mouth turned up to yours, and whatever you say into it runs along glowing veins in the walls to the women held "
            "in every hall of the hive. A script is written on the inside of the hood: rest, be still, there is no road. Read it and the "
            "halls grow quiet. You can also slip your own true words between the lines, or say nothing at all and let the halls grow "
            "restless, and then the hive puts someone else in the seat. Sometimes, if you listen, a sound comes back. Your voice wears "
@@ -160,10 +160,10 @@ PAINS = "the horn that takes every word I breathe"
 
 DONE = {
     ("murmur", "water"): "She drinks. The next word comes out whole.",
-    ("murmur", "rest"): "The horn's lip draws in. For an hour it asks nothing.",
+    ("murmur", "rest"): "The horn turns its mouth away and its light sinks. For an hour it asks nothing.",
     ("murmur", "cut"): "The vein parts with a small sigh, and its light runs out. That deck hears nothing now.",
     ("murmur", "cowl"): "The ribs fold back one after another. The horn swings away from her.",
-    ("murmur", "free"): "The cuffs open. She says her own name, quite loudly, to nobody.",
+    ("murmur", "free"): "The claws open. She says her own name, quite loudly, to nobody.",
 }
 LOG = {
     ("murmur", "phrase"): "Through the veins: '{words}'",

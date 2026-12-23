@@ -245,8 +245,8 @@ const KIND = {
   beacons: [[PIPE[0][0], PIPE[0][1], PIPE[0][2], 0.45, VIOLET, (d) => (d.vis && d.vis.s ? 0.15 + 0.55 * d.vis.s.talk : 0.7) * d.glowK],
     [CROWN[0], CROWN[1], CROWN[2], 0.55, VIOLET, (d) => (d.vis && d.vis.s ? 0.12 + 0.4 * d.vis.s.talk : 0.5) * d.glowK]],
   pick: [[-1.4, 0, -1.2, 0.5, 2.9, 0.5]],
-  // a unit's hands: on the pipe, at the horn's far side (her side of the machine is never theirs)
-  service: { service: ['probe', [-0.9, 1.04, -0.92], 'wand'], _: ['probe', [-0.9, 1.04, -0.92], 'wand'] },
+  // a unit's hands: on the horn's bend, the point nearest where it stands (her side of the machine is never theirs)
+  service: { service: ['probe', [-0.6, 0.93, -1.06], 'wand'], _: ['tend', [-0.6, 0.93, -1.06]] },
   sound: { r: 12, fn: 'murmur' },
 
   parts(q) {

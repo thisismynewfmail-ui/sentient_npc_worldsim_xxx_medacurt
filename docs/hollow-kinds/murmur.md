@@ -3,9 +3,9 @@
 *Arehhl-Iru, "the soft throat". Choir Crown, a narrow alcove. One place, seated.*
 
 ## What it is
-A spine of bone climbs the alcove wall and bends over like a shepherd's crook. From its tip hangs a cowl of violet membrane on five pointed ribs, open at the face. The hive's script crawls along
-the inside of the cowl, where only the woman under it can read it. At her left hand a horn of ribbed bone waits a little below her mouth. A pipe carries what the horn takes up to a knot in the wall, and
-there it parts into three speaking-veins: one to the upper halls, one to the crown halls, one to the lower halls.
+One grown thing, root to crown. A spine of bone climbs beside the seat and bends over like a shepherd's crook; from its tip two tendons hold a cowl of dark membrane on five pointed ribs, open at the face.
+The hive's script crawls along the inside of the cowl's lip. A second limb of the same root runs under her into the banded plinth and the narrow neck she sits on. Low by her left hand a horn of ribbed
+bone turns its mouth up to hers, clear of her face. A ringed pipe carries what the horn takes up the crook to a knot of bone, and there it parts into three speaking-veins: one to the upper halls, one to the crown halls, one to the lower halls.
 
 The hive has found that a kind human voice keeps a hall quieter than any wire. So it seats a woman here and gives her words. What she does with them is hers.
 
@@ -19,12 +19,15 @@ The hive has found that a kind human voice keeps a hall quieter than any wire. S
 | the women | every phrase takes 0.02 of a listener's fear (never under 0.15); with hope in it, it gives hope instead (never over 0.85), and now and then a rumour of help |
 | back to her | a hall that heard her true words knocks on the vein. A woman she has quieted goes silent, and she hears that too |
 
-Nothing here touches her but two loose cuffs on her forearms. Her voice comes back with rest.
+Nothing here holds her but two claws of bone arched loosely over her wrists. Her voice comes back with rest.
 
 ## Coming and going
 The Cantor seats women who are not badly frightened (out of the world, where nobody's fear can be read: a steady nerve and a day in the hive) and whose voice is whole; the grades of voice and
 nerve choose among them. A session is three game hours. She goes to the shelfward sooner when her voice is worn to 0.6, or when the halls she reaches have been restless (calm under 0.2) for a game
-hour, the first hour in the seat not counted. The Cantor notes that, and does not hurry to seat her again. Nothing harsher follows.
+hour. The Cantor notes that, and does not hurry to seat her again. Nothing harsher follows.
+
+**She answers only for her own silence.** One rule (`bars()`) says what keeps the horn from her voice: an empty seat, the power gone, a woman asleep or unconscious, the cowl up, a rest, her body let be. While any of
+these holds, or every vein is cut, the halls' unrest is not hers and no hour of it is counted. The count starts a game hour after the horn last began to take her voice.
 
 ## What she does with it
 | mode | what it is | the halls |
@@ -42,22 +45,27 @@ Hope and silence are will flags (`mind.will`), read in one place, `Murmur.voice`
 * **Held**: whose words they are and what they say, the horn's breath, her hoarseness and where it goes from here, what it costs her, how well she soothes.
 * **Machine**: the speaking-veins with what each carries, who hears her and how they are, the words on their way, hope in the last twelve lines, the calm of the last minute.
 * **Hive**: how long the halls have been restless; how the calm runs out if she falls silent.
-* **Care**: give her water; rest her voice for a game hour (the halls hear nothing meanwhile).
+* **Care**: give her water (never to a woman who is not awake); rest her voice for a game hour (the halls hear nothing meanwhile).
 * **Sabotage**: cut a vein - upper, crown or lower. That deck hears neither the script nor her hope until a unit's service knits it. Break the governor of an empty one.
 * **Release**: lift the cowl, then open the cuffs. A cowl left up is folded down again when nobody is there to see.
-* **Looks**: the glow of the veins, the glow of her own words, the sheen of the cowl, the loudness of the whisper. Presets: Hive, Pale, Rose, Ember.
+* **Looks**: the light of the cowl and its script, the glow of the veins and rings, the glow of her own words, the sheen of the cowl, the loudness of the whisper. Presets: Hive, Pale, Rose, Ember.
 
 The player never speaks through it. Its veins reach crowned women too; hope raised there from outside would be answered with pain, and a lever for that has no place on a panel.
 
 ## What to watch for
-Violet rings climb the horn and the pipe with every phrase: she is speaking. The rings turn gold: the words are her own. No rings: she is silent, at rest, or the cowl is up. A vein dark behind its
-cage of bone: that hall is cut off. The script in the cowl moves as she reads and stands still when she stops. Light and script sink together as the hive's power fails.
+* **The light** is her voice. Violet rings run from the horn up the pipe with every phrase; the fuller her voice, the brighter. Gold: the words are her own. Only an ember: she is silent, at rest, asleep, let be, or the
+  cowl is up. No light at all: the machine is switched off. It sinks with the hive's power.
+* **The horn** leans a little closer when she keeps silent or whispers, draws back while she rests, swings aside when the cowl is up.
+* **The cowl** glows while she speaks. Lifted, its ribs fold back one after another, the lip first.
+* **The script** moves as she reads, stands still when she stops, pales when she leaves it for words of her own.
+* **A vein** dark behind its cage of bone: that hall is cut off.
+* **The claws** stand open over an empty seat.
 
 ## A unit at it
-The Wright works at the pipe on the horn's far side, never at her: the generic service, which also knits a cut vein.
+The Wright works at the bend of the horn, never at her: the generic service, which also knits a cut vein.
 
 ## What it never does
-Voice only, nothing on her body but the cuffs. Never more than three game hours, and never past a hoarse throat. She may keep silent as long as she likes: the Cantor only replaces her.
+Voice only, nothing on her body but the two loose claws. Never more than three game hours, and never past a hoarse throat. She may keep silent as long as she likes: the Cantor only replaces her.
 
 ## The row
 
@@ -82,6 +90,7 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `ph` | 0 | phrases (a counter) |
 | `hope` | 0.25 | hope slipped into it, 0..1 |
 | `cut` | 0 | veins cut (3 bits: decks 1-3) |
+| `say` | 0 | how much voice is in the horn, in quarters 0..4 (0: none) |
 
 ## Files
 `kspec/murmur.py` the row - `dev_murmur.py` the chain, the panel - `klines/murmur.py` her words - `kind_murmur.js`, `pose_murmur.js` the model and her pose - `tests/kinds/murmur.py` its own checks.

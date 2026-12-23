@@ -95,6 +95,7 @@ def veins(ctx):
     ctx.check(max(c) - min(c) < 1e-6 and abs(c[0] - want) < 0.04 * want,
               "one voice out of the world gives every deck 0.4 x (1 - 0.625 x 0.1) x (1 - 0.1) = %.4f of calm (%s)" % (want, c))
     did = bed.act("cut", arg=1)
+    ctx.check(bed.dev["st"]["cut"] == 1, "its light goes out as the vein parts, before the machine has worked again")
     _anew(bed, her)
     bed.run(145.0)
     c = _calm(bed)
