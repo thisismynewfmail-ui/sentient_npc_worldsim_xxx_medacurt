@@ -642,8 +642,9 @@ try {
   };
   const dress = (base, h, look, hair) => { const a = Object.assign({}, base, { h }, LOOKS[look] || {}); if (hair) a.hairstyle = { style: hair }; return a; };
   // A: every height and look, four facings; B: every height in every mode; E: the body language in its modes; H: more
-  // hairstyles bowed in despair; G: her gaze turned to the side, long hair and wide hats; an empty cocoon; S: stand-ins
-  const A = [], B = [], E = [], HS = [], G = [];
+  // hairstyles bowed in despair; G: her gaze turned to the side, long hair and wide hats; C: her state changing after the
+  // bands are fitted; an empty cocoon; S: stand-ins
+  const A = [], B = [], E = [], HS = [], G = [], C = [];
   let n = 0;
   for (const h of [1.5, 1.67, 1.92]) for (const look of Object.keys(LOOKS)) {
     const x = 4 + 4 * (n % 14), z = 8, f = n % 4, app = Object.assign({}, woman, { h }, LOOKS[look]);
@@ -703,6 +704,20 @@ try {
     e.gaze = { h: q.h, pitch: q.pitch, from: k % 4 < 2 ? -1.4 : 1.4, early: q.early };
     G.push({ e, x, z, f, h: q.h, md: q.md, look: q.what, em: q.emo, inside: 0, deep: -1e9 });
   });
+  // C: what she feels changing after the bands are fitted. Grief, shivering with cold and in pain, all at once, sink her
+  // furthest back (her shoulders 10-12 cm); pride throws her chest out furthest forward: from the one to the other in a
+  // quarter of a second, each way, the slightest and the broadest, 1.50 and 1.92 m, in a dress, a cloak and with bare arms
+  const SUNK = { em: ['grief', 1.0], cold: 1.0, pain: 1.0 }, PROUD = { em: ['pride', 1.0], cold: 0, pain: 0 };
+  n = 0;
+  for (const h of [1.5, 1.92]) for (const [what, look, hair, wear] of [['slim', 'slim', 'braid', null], ['broadest', '', 'long_straight', null], ['long dress', 'dress', 'twin_tails', null],
+    ['hooded cloak', 'broad', 'twin_braids', { jacket: { k: 'clothes:elder_hooded_cloak', col: '#5a4a3a' } }]]) for (const down of [true, false]) {
+    const x = 4 + 4 * (n % 14), z = 73 + 5 * Math.floor(n / 14), f = n % 4, app = dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), [sg, sa] = SGSA.endure || [0, 0];
+    if (wear) app.outfit = wear;
+    const e = place(x, z, f, app, 'endure', sg, sa, 'cc' + n);
+    Object.assign(e, down ? PROUD : SUNK);
+    C.push({ e, x, z, f, h, md: 'endure', look: what + ' ' + hair, em: down ? 'proud, then grief, cold and pain' : 'grief, cold and pain, then proud', then: down ? SUNK : PROUD, inside: 0, deep: -1e9 });
+    n++;
+  }
   place(4, 48, 0, null);
   // S: stand-ins (a tile's look and no live woman: the crowd draws her) of three heights, the slightest and the broadest build
   const S = [];
@@ -715,7 +730,7 @@ try {
   const D = new DeviceVisuals(game, null);
   for (const c of chunks.values()) D.onChunk(c);
   const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
-  cam.position.set(30, Y + 6, 38); cam.lookAt(30, Y + 1, 28); cam.updateMatrixWorld();      // (every cocoon within 42 m: built near)
+  cam.position.set(30, Y + 6, 43); cam.lookAt(30, Y + 1, 33); cam.updateMatrixWorld();      // (every cocoon within 45 m: built near)
   // the point she looks at after `tk` frames: two metres off, turned from her own facing - in front of her until the bands are
   // fitted (or already beside her), then beside her, then walking round behind her to her other side - and high or low enough
   // for the pitch (her eyes 0.9 of her height up)
@@ -727,7 +742,7 @@ try {
   const step = (k) => {
     for (let i = 0; i < k; i++) {
       tick++;
-      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em || undefined, yaw: e.obj.rotation.y,
+      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em || undefined, cold: e.cold || undefined, pain: e.pain || undefined, yaw: e.obj.rotation.y,
         look: e.gaze ? lookAt(e, tick) : undefined, hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
       D.update(1 / 30, cam);
     }
@@ -780,7 +795,7 @@ try {
     for (const sg of near) {
       if (p[0] < sg.lo[0] - 0.03 || p[0] > sg.hi[0] + 0.03 || p[1] < sg.lo[1] - 0.03 || p[1] > sg.hi[1] + 0.03 || p[2] < sg.lo[2] - 0.03 || p[2] > sg.hi[2] + 0.03) continue;
       let d = 1e9;
-      for (const q of sg.pl) d = Math.min(d, q[3] - (q[0] * p[0] + q[1] * p[1] + q[2] * p[2]));
+      for (const q of sg.pl) { d = Math.min(d, q[3] - (q[0] * p[0] + q[1] * p[1] + q[2] * p[2])); if (d <= best) break; }
       best = Math.max(best, d);
     }
     return best;
@@ -1018,19 +1033,21 @@ try {
     const d = Math.min(4 - Math.abs(V.x), V.y, 8 - V.y, 4 - Math.abs(V.z)); if (d > 0.6) k++; deep = Math.max(deep, d); } return [k, deep]; };
   const worldOf = (dev, arr) => { const o = []; for (let i = 0; i < arr.length; i += 3) { V.set(arr[i], arr[i + 1], arr[i + 2]); D._toWorld(dev, V); o.push(V.x, V.y, V.z); } return o; };
   const Mi = new THREE.Matrix4(), Mw = new THREE.Matrix4();
-  const ROUNDS = B.concat(E, HS, G);
+  const headAgainst = (c) => {
+    const dev = D.devAt(c.x, Y, c.z), pts = worldOf(dev, cocoonBands(dev).pos), cr = dev.vis.crystals, cp = cr.geometry.attributes.position;
+    if (!c.sw) c.sw = Float64Array.from(worldOf(dev, statics));                   // (it stands still)
+    for (let k = 0; k < cr.count; k++) { cr.getMatrixAt(k, Mi); Mw.multiplyMatrices(cr.matrixWorld, Mi); for (let i = 0; i < cp.count; i++) { V.fromBufferAttribute(cp, i).applyMatrix4(Mw); pts.push(V.x, V.y, V.z); } }
+    const [k, deep] = inHead(c.e, [c.sw, pts]);
+    c.inside = Math.max(c.inside, k); c.deep = Math.max(c.deep, deep); c.n = (c.sw.length + pts.length) / 3;
+  };
+  const ROUNDS = B.concat(E, HS, G, C);
   for (const c of ROUNDS) c.body = acc0();
+  for (const c of A.concat(B, E, HS)) c.fits0 = cocoonBands(D.devAt(c.x, Y, c.z)).fits;
   for (const c of G) { c.turn = [9, -9]; c.pitch = [9, -9]; c.band = { inside: 0, deep: -1e9, ex: [] }; }
   for (let r = 0; r < 12; r++) {
     if (r) step(5);
     for (const c of ROUNDS) {
-      const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev);
-      if (!c.sw) c.sw = Float64Array.from(worldOf(dev, statics));                 // (it stands still)
-      const pts = worldOf(dev, cb.pos);
-      const cr = dev.vis.crystals, cp = cr.geometry.attributes.position;
-      for (let k = 0; k < cr.count; k++) { cr.getMatrixAt(k, Mi); Mw.multiplyMatrices(cr.matrixWorld, Mi); for (let i = 0; i < cp.count; i++) { V.fromBufferAttribute(cp, i).applyMatrix4(Mw); pts.push(V.x, V.y, V.z); } }
-      const [k, deep] = inHead(c.e, [c.sw, pts]);
-      c.inside = Math.max(c.inside, k); c.deep = Math.max(c.deep, deep); c.n = (c.sw.length + pts.length) / 3;
+      headAgainst(c);
       if (r % 2 === 0) bodyAgainst(c, c.body);
       if (c.band && r % 2 === 0) {
         // (her whole surface at the end, before that her head and her hair, which are what turns)
@@ -1042,8 +1059,24 @@ try {
     }
     if (r % 4 === 3) for (const c of A) bodyAgainst(c, c.body);
   }
+  // C: her state changes: the bands against her whole surface as she sinks or straightens (every frame of the first fifth of
+  // a second, when she moves fastest, then every third), then through two seconds of the new one (her body and her head
+  // against the cocoon too), and how many fits those took
+  const fitsOf = (c) => cocoonBands(D.devAt(c.x, Y, c.z)).fits;
+  const seen = (c, i) => { const q = bandsAgainst(c); (q.bands || []).forEach((x, b) => { c.band.inside += x.inside; c.band.deep = Math.max(c.band.deep, x.deep); if (x.inside && c.band.ex.length < 4) c.band.ex.push([i, b, x.inside, x.deep]); });
+    c.band.n++; c.band.across += q.across || 0; c.band.last = q; };
+  const shoulderZ = (c) => local(D.devAt(c.x, Y, c.z), c.e.model.j.shoulderL).z;
+  for (const c of C) { c.band = { inside: 0, deep: -1e9, ex: [], n: 0, across: 0 }; seen(c, 0); c.z0 = shoulderZ(c); c.fits = [fitsOf(c)]; Object.assign(c.e, c.then); }
+  for (let i = 1; i <= 15; i++) { step(1); if (i <= 6 || i % 3 === 0) for (const c of C) seen(c, i); }
+  step(30);
+  for (const c of C) c.fits.push(fitsOf(c));
+  for (let r = 0; r < 6; r++) { step(10); for (const c of C) { headAgainst(c); if (r % 2) { seen(c, 45 + 10 * (r + 1)); bodyAgainst(c, c.body); } } }
+  for (const c of C) { c.fits.push(fitsOf(c)); c.dz = shoulderZ(c) - c.z0; }
+  // (and what the bands of everyone else cost while nothing of her changed: her fits in the rounds and since)
+  out.fits = [...new Set(A.concat(B, E, HS))].map((c) => [c.h, c.md || 'endure', c.look || 'slim braid', c.em || null, fitsOf(c) - c.fits0]);
   const summ = (c) => ({ h: c.h, md: c.md, look: c.look || 'slim braid', em: c.em || null, inside: c.inside, deep: +c.deep.toFixed(3), n: c.n, body: c.body });
   out.B = B.map(summ); out.E = E.map(summ); out.HS = HS.map(summ);
+  out.C = C.map((c) => Object.assign(summ(c), { band: c.band, fits: c.fits, dz: +c.dz.toFixed(3) }));
   out.G = G.map((c) => Object.assign(summ(c), { turn: c.turn, pitch: c.pitch, band: c.band, cr: D.devAt(c.x, Y, c.z).vis.crystals.count }));
   out.Abody = A.map((c) => ({ h: c.h, look: c.look, f: c.f, body: c.body }));
   out.EB2 = E.map((c) => bandsAgainst(c));
@@ -1511,6 +1544,30 @@ def cocoon_checks(res):
     check(len(Gz) >= 50 and not gband, "... and no band through her hair as it swings, nor across her chest, while her head turns - fitted as she "
           "looks ahead, or already turned (%d cases, six times each; %s; at the nearest %.1f mm clear)"
           % (len(Gz), gband[:3], abs(1000 * max((c["band"]["deep"] for c in Gz), default=-1))))
+    # her state changing while it holds her (the snapshot's em, cold, pain): her shoulders go back or forward with it, the bands with them
+    Cs = res.get("C") or []
+    cname = lambda c: "%.2f m %s: %s" % (c["h"], c["look"], c["em"])   # noqa: E731
+    cbad = body_bad(Cs, cname)
+    check(len(Cs) == 16 and not cbad, "... nor when what she feels changes while it holds her: from pride to grief, shivering with cold and in pain, all "
+          "at once, or back - her shoulders %s cm toward the shell or away from it - slim, the broadest build, a long dress, a hooded cloak, 1.50 and "
+          "1.92 m, through two seconds before and after (%d cases; %d triangles near it, %d samples; %s)"
+          % ("/".join("%.0f" % (100 * v) for v in (min((c["dz"] for c in Cs), default=0), max((c["dz"] for c in Cs), default=0))), len(Cs),
+             sum(c["body"]["kept"] for c in Cs), sum(c["body"]["n"] for c in Cs), cbad[:3]))
+    still = [(cname(c), c["dz"]) for c in Cs if not (c["dz"] > 0.07 if c["em"].startswith("proud") else c["dz"] < -0.07)]
+    cband = [(cname(c), {k: c["band"][k] for k in ("inside", "deep", "across", "ex")}) for c in Cs
+             if c["band"]["inside"] or c["band"]["deep"] >= 0 or c["band"]["across"] or c["band"]["n"] < 12 or c["band"]["last"].get("reach") != 1]
+    check(len(Cs) == 16 and not still and not cband, "... and the bands go with her: none of them inside her in the half second in which she "
+          "sinks or straightens - every frame while she moves fastest - nor in the two seconds after (%d cases, %d moments each; %s; at the nearest %.1f mm clear)"
+          % (len(Cs), min((c["band"]["n"] for c in Cs), default=0), (still + cband)[:3], abs(1000 * max((c["band"]["deep"] for c in Cs), default=-1))))
+    slack = [(cname(c), b, x["herFront"], x["bandFront"]) for c in Cs for b, x in enumerate(c["band"]["last"].get("bands") or [])
+             if not (0.004 < x["herFront"] - x["bandFront"] < 0.05)]
+    # (a fit scans her whole figure: made when she moves, never frame after frame while she only breathes, trembles or shivers)
+    busy = [(cname(c), c["fits"]) for c in Cs if not (1 <= c["fits"][1] - c["fits"][0] <= 40 and c["fits"][2] - c["fits"][1] <= 6)] + [c for c in res.get("fits") or [] if c[4] > 6]
+    check(len(Cs) == 16 and not slack and len(res.get("fits") or []) >= 80 and not busy, "... holding her again as close as before (each band's front 4-50 mm "
+          "in front of hers), fitted anew only as she moves: %s fits in the second and a half of a change, at most %d in the two seconds after it, and "
+          "at most %d in five seconds of any mode and feeling that does not change - breathing, trembling (%s)"
+          % ("-".join(str(f([c["fits"][1] - c["fits"][0] for c in Cs] or [0])) for f in (min, max)), max((c["fits"][2] - c["fits"][1] for c in Cs), default=0),
+             max((c[4] for c in res.get("fits") or []), default=-1), (slack + busy)[:4]))
     St = res.get("S") or []
     sbad = [(c["h"], c["b"], c["body"]["near"], c["body"]["cryst"], c["body"]["off"], c["body"]["ex"][:2]) for c in St
             if c["body"]["near"] or c["body"]["cryst"] or c["body"]["off"] or c["body"]["tri"] < 400]
@@ -1519,11 +1576,12 @@ def cocoon_checks(res):
           "of each (%d box faces, %d near it, %d samples; %s)" % (sum(c["body"]["tri"] for c in St), sum(c["body"]["kept"] for c in St), sum(c["body"]["n"] for c in St), sbad[:3]))
     # (not a vertex of it within her head's box at all - the towers' inner walls lean out of a head's way and the spine arches
     # back behind it; the nearest approach is printed, in px of her head)
-    hd = [(c["h"], c["md"], c["em"], c["inside"], c["deep"]) for c in B + E + HS + Gz if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
+    hd = [(c["h"], c["md"], c["em"], c["inside"], c["deep"]) for c in B + E + HS + Gz + Cs if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
     check(len(B) >= 27 and len(Gz) >= 50 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
           "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m, and with the body language her snapshot carries "
-          "(fear and anxiety throwing her head back as she calls, sadness and shame bowing it) and her gaze turned as far as it turns (%d cases; "
-          "%s; at the nearest %.2f px clear of her head's box)" % (len(B) + len(E) + len(HS) + len(Gz), hd[:4], -max((c["deep"] for c in B + E + HS + Gz), default=0)))
+          "(fear and anxiety throwing her head back as she calls, sadness and shame bowing it), her gaze turned as far as it turns and her feelings "
+          "changing (%d cases; %s; at the nearest %.2f px clear of her head's box)"
+          % (len(B) + len(E) + len(HS) + len(Gz) + len(Cs), hd[:4], -max((c["deep"] for c in B + E + HS + Gz + Cs), default=0)))
     check(len(St) == 5 and all(c["reach"] == 1 and c.get("inside") == 0 and c.get("deep", 0) < 0 for c in St),
           "... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest "
           "and the broadest build), its bands reach round the figure and never into its boxes (%s)"

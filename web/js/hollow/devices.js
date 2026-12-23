@@ -619,8 +619,11 @@ const CO_SLAB = [[1.0, 2.3], [-3.8, -2.6], [-3.3, -2.2], [-3.3, -2.2]];
 // where a clamp's tip ends, as a share of the way from her chest's side to her arm's outside: a claw hooked over the
 // front of her upper arm, outside the locks that hang there when she looks up or aside
 const CO_CLASP = 0.64;
-// scratch for the fit (made once: a fit runs when her figure changes, never in steady state)
-const CO_Q = new THREE.Vector3(), CO_M4 = new THREE.Matrix4();
+// how far a point of hers goes before the bands are fitted again (metres), and how far she may sway - a breath, a shiver, a
+// frightened tremble - inside one fit, its bands left round the whole of the sway
+const CO_STIR = 0.004, CO_SWAY = 0.022;
+// scratch for the fit (made once: a fit runs when her figure or her carriage changes, never in steady state)
+const CO_Q = new THREE.Vector3(), CO_PT = new Float64Array(9);
 const CO_CA = new Float64Array(36), CO_CB = new Float64Array(36);     // a clipped polygon (12 points)
 let CO_VB = new Float32Array(3 * 4096);                               // a mesh's vertices in the device's frame
 const CO_BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
@@ -704,6 +707,18 @@ function coScanMesh(o) {
   for (let t = 0; t < nt; t++) {
     const a = ix ? ix.getX(t * 3) : t * 3, b = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, c = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
     coTri(CO_SBD, P, a * 3, b * 3, c * 3, 15);
+  }
+}
+// what tells how she carries herself (world, metres, into P): her hips, and each upper arm where its clamp holds it, two
+// thirds of the way down to the elbow. Every bend of hers reaches one of them - what she feels, the cold and pain move
+// her shoulders up to 12 cm
+function coPoints(m, P) {
+  const j = m.j, h = j.hips.matrixWorld.elements;
+  P[0] = h[12]; P[1] = h[13]; P[2] = h[14];
+  for (let k = 3; k < 9; k += 3) {
+    const s = k === 3 ? j.shoulderL : j.shoulderR, l = k === 3 ? j.elbowL : j.elbowR;
+    const a = s ? s.matrixWorld.elements : h, b = l ? l.matrixWorld.elements : a;
+    P[k] = 0.35 * a[12] + 0.65 * b[12]; P[k + 1] = 0.35 * a[13] + 0.65 * b[13]; P[k + 2] = 0.35 * a[14] + 0.65 * b[14];
   }
 }
 // a stand-in's boxes (standins.js's Figure, posed in the cocoon at the seat) into the slabs in `only` (a bit a band)
@@ -800,30 +815,15 @@ function coPath(Bd, b) {
 }
 // the fit: who the bands hold - her live model (its own triangles, every piece she wears), or a stand-in's boxes (the
 // tile's look: standins.js's Figure in the cocoon pose), or (empty, never fitted) the default woman - her joints for the
-// bands' heights, her section in each band's slab, the four paths
-function coFit(D, dev, v, m, lk) {
+// bands' heights, her section in each band's slab, the four paths. (wider: the fit she has, its bands at their heights,
+// let out round where she is now as well)
+function coFit(D, dev, v, m, lk, wider) {
   const Bd = v.bands;
-  let s, hipsY, kneeY, shY, chestW;
   if (m) {
-    const j = m.j;
-    s = m.s; chestW = m.B.chestW;
-    hipsY = D._toLocal(dev, j.hips.getWorldPosition(CO_Q), CO_Q).y;
-    kneeY = j.kneeL ? D._toLocal(dev, j.kneeL.getWorldPosition(CO_Q), CO_Q).y : hipsY - m.B.thighLen * s;
-    shY = j.shoulderL ? D._toLocal(dev, j.shoulderL.getWorldPosition(CO_Q), CO_Q).y : hipsY + (m.B.hipsH + m.B.waistH + m.B.chestH - 1.5) * s;
-    Bd.hx = j.hips.matrixWorld.elements[12]; Bd.hy = j.hips.matrixWorld.elements[13]; Bd.hz = j.hips.matrixWorld.elements[14];
-  } else {
-    const F = coPose(Bd, dev, typeof lk === 'string' ? lk : null);
-    s = F.M.s; chestW = F.M.B.chestW;
-    hipsY = F.J[1].elements[13]; kneeY = F.J[12].elements[13]; shY = (F.J[6].elements[13] + F.J[7].elements[13]) / 2;
+    coPoints(m, CO_PT);
+    for (let k = 0; k < 9; k++) { const p = CO_PT[k]; Bd.lo[k] = wider ? Math.min(Bd.lo[k], p) : p; Bd.hi[k] = wider ? Math.max(Bd.hi[k], p) : p; }
   }
-  for (let b = 0; b < CO_NB; b++) {
-    const hy = b === 0 ? hipsY : b === 1 ? kneeY : shY;
-    Bd.sy0[b] = hy + CO_SLAB[b][0] * s; Bd.sy1[b] = hy + CO_SLAB[b][1] * s;
-    Bd.y[b] = (Bd.sy0[b] + Bd.sy1[b]) / 2; Bd.hb[b] = (Bd.sy1[b] - Bd.sy0[b]) / 2;
-    Bd.ext[b * 4] = Infinity; Bd.ext[b * 4 + 1] = -Infinity; Bd.ext[b * 4 + 2] = Infinity; Bd.ext[b * 4 + 3] = -Infinity;
-    Bd.cnt[b] = 0;
-  }
-  Bd.xin = (chestW / 2 + 0.6) * s;                                       // her chest's side and its clothes, and a little more
+  if (!wider) coSlabs(D, dev, Bd, m, lk);
   if (m && m.group) {
     CO_SD = D; CO_SDEV = dev; CO_SBD = Bd;
     m.group.traverse(coScanMesh);
@@ -844,7 +844,31 @@ function coFit(D, dev, v, m, lk) {
     coPath(Bd, b);
   }
   Bd.fitted = true;
+  Bd.fits++;
   Bd.wrote = -1;
+}
+// the slabs a fresh fit measures her in: the bands' heights from her joints (a stand-in's from its figure's)
+function coSlabs(D, dev, Bd, m, lk) {
+  let s, hipsY, kneeY, shY, chestW;
+  if (m) {
+    const j = m.j;
+    s = m.s; chestW = m.B.chestW;
+    hipsY = D._toLocal(dev, j.hips.getWorldPosition(CO_Q), CO_Q).y;
+    kneeY = j.kneeL ? D._toLocal(dev, j.kneeL.getWorldPosition(CO_Q), CO_Q).y : hipsY - m.B.thighLen * s;
+    shY = j.shoulderL ? D._toLocal(dev, j.shoulderL.getWorldPosition(CO_Q), CO_Q).y : hipsY + (m.B.hipsH + m.B.waistH + m.B.chestH - 1.5) * s;
+  } else {
+    const F = coPose(Bd, dev, typeof lk === 'string' ? lk : null);
+    s = F.M.s; chestW = F.M.B.chestW;
+    hipsY = F.J[1].elements[13]; kneeY = F.J[12].elements[13]; shY = (F.J[6].elements[13] + F.J[7].elements[13]) / 2;
+  }
+  for (let b = 0; b < CO_NB; b++) {
+    const hy = b === 0 ? hipsY : b === 1 ? kneeY : shY;
+    Bd.sy0[b] = hy + CO_SLAB[b][0] * s; Bd.sy1[b] = hy + CO_SLAB[b][1] * s;
+    Bd.y[b] = (Bd.sy0[b] + Bd.sy1[b]) / 2; Bd.hb[b] = (Bd.sy1[b] - Bd.sy0[b]) / 2;
+    Bd.ext[b * 4] = Infinity; Bd.ext[b * 4 + 1] = -Infinity; Bd.ext[b * 4 + 2] = Infinity; Bd.ext[b * 4 + 3] = -Infinity;
+    Bd.cnt[b] = 0;
+  }
+  Bd.xin = (chestW / 2 + 0.6) * s;                                       // her chest's side and its clothes, and a little more
 }
 // the four ribbons written along their paths as far as they reach (ext 0: retracted, a stub at the track; 1: round her)
 function coWrite(Bd, ext) {
@@ -897,27 +921,41 @@ function coWrite(Bd, ext) {
 }
 // is the cocoon holding someone (a live woman, or the tile's stand-in)?
 const coHeld = (dev, e) => !!e || (dev.occ.length > 0 && dev.occ[0] !== null && dev.occ[0] !== undefined && dev.occ[0] !== false);
-// the bands' frame: whom they hold (a fit when that changes, again as her pose settles, and when she has moved), how far
-// they reach (growing round her as she is put in, drawing back into the tracks when she is gone), rewritten as they move
+// her live model held: the bands stay with her however she carries herself. A fit when she is someone else (or dressed
+// otherwise), again as her pose settles (half a second and 1.2 s on), and whenever a point of hers has gone CO_STIR beyond
+// where the bands were fitted to: a sway of up to CO_SWAY lets them out round the whole of it, once (the next breath or
+// shiver then stays inside); more is a new carriage - she slumps, or straightens - followed as it goes, and settled into
+function coFollow(D, dev, v, m, dt) {
+  const Bd = v.bands;
+  Bd.settle += dt;
+  if (Bd.src !== m || Bd.srcB !== m.B) { Bd.src = m; Bd.srcB = m.B; Bd.srcLk = null; Bd.settle = 0; Bd.n = 0; coFit(D, dev, v, m, null, false); return; }
+  if (Bd.n < 2 && Bd.settle > (Bd.n ? 1.2 : 0.5)) { Bd.n++; coFit(D, dev, v, m, null, false); return; }
+  coPoints(m, CO_PT);
+  let out = false, far = false;
+  for (let k = 0; k < 9; k++) {
+    const p = CO_PT[k], lo = Bd.lo[k], hi = Bd.hi[k];
+    if (p < lo - CO_STIR || p > hi + CO_STIR) { out = true; if (hi - p > CO_SWAY || p - lo > CO_SWAY) far = true; }
+  }
+  if (!out) return;
+  if (far) { Bd.settle = 0; Bd.n = 0; }
+  coFit(D, dev, v, m, null, Bd.n > 0);
+}
+// the bands' frame: whom they hold (coFollow; a stand-in's fit when it changes), how far they reach (growing round her as
+// she is put in, drawing back into the tracks when she is gone), rewritten as they move
 function coBands(D, dev, v, f, e) {
   const Bd = v.bands, held = coHeld(dev, e);
   const m = held ? D._model(e) : null;
-  if (m) {
-    const mw = m.j.hips.matrixWorld.elements;
-    Bd.settle += f.dt;
-    const moved = Math.abs(mw[12] - Bd.hx) + Math.abs(mw[13] - Bd.hy) + Math.abs(mw[14] - Bd.hz) > 0.03;
-    if (Bd.src !== m || Bd.srcB !== m.B) { Bd.src = m; Bd.srcB = m.B; Bd.srcLk = null; Bd.settle = 0; Bd.n = 0; coFit(D, dev, v, m, null); }
-    else if ((Bd.n === 0 && Bd.settle > 0.5) || (Bd.n === 1 && Bd.settle > 1.2) || moved) { Bd.n++; coFit(D, dev, v, m, null); }
-  } else if (held) {
+  if (m) { if (f.full || !Bd.fitted) coFollow(D, dev, v, m, f.dt); }                  // (far away the bands are not drawn: not followed)
+  else if (held) {
     const lk = dev.lk.length && typeof dev.lk[0] === 'string' ? dev.lk[0] : '';
-    if (Bd.src !== null || Bd.srcLk !== lk || Bd.srcF !== dev.f || !Bd.fitted) { Bd.src = null; Bd.srcB = null; Bd.srcLk = lk; Bd.srcF = dev.f; coFit(D, dev, v, null, lk || null); }
-  } else if (!Bd.fitted) coFit(D, dev, v, null, null);
+    if (Bd.src !== null || Bd.srcLk !== lk || Bd.srcF !== dev.f || !Bd.fitted) { Bd.src = null; Bd.srcB = null; Bd.srcLk = lk; Bd.srcF = dev.f; coFit(D, dev, v, null, lk || null, false); }
+  } else if (!Bd.fitted) coFit(D, dev, v, null, null, false);
   // how far they reach: eased both ways (seconds CO_REACH), the first frame of a device built round her already there
   const want = held ? 1 : 0;
   if (Bd.first) { Bd.first = false; Bd.ph = want; }
   else if (Bd.ph !== want) Bd.ph = want > Bd.ph ? Math.min(1, Bd.ph + f.dt / CO_REACH[0]) : Math.max(0, Bd.ph - f.dt / CO_REACH[1]);
   const ext = coSS(0, 1, Bd.ph);
-  if (Bd.wrote !== ext) coWrite(Bd, ext);
+  if (Bd.wrote !== ext && (f.full || Bd.wrote < 0)) coWrite(Bd, ext);
   return m;
 }
 KIND.cocoon = {
@@ -1037,7 +1075,8 @@ KIND.cocoon = {
       dense: new Float32Array(CO_NB * CO_DENSE * 3), cum: new Float32Array(CO_NB * CO_DENSE), wcum: new Float32Array(CO_NB * CO_DENSE), len: new Float32Array(CO_NB),
       ext: new Float64Array(CO_NB * 4), cnt: new Int32Array(CO_NB), sy0: new Float64Array(CO_NB), sy1: new Float64Array(CO_NB),
       y: new Float64Array(CO_NB), hb: new Float64Array(CO_NB), xin: 0.22,
-      fig: new Figure(), src: null, srcB: null, srcLk: null, srcF: -1, settle: 0, n: 0, hx: 0, hy: 0, hz: 0, fitted: false, first: true, ph: 0, wrote: -1 };
+      fig: new Figure(), src: null, srcB: null, srcLk: null, srcF: -1, settle: 0, n: 0, lo: new Float64Array(9), hi: new Float64Array(9), fitted: false, fits: 0,
+      first: true, ph: 0, wrote: -1 };
     // the veins of drawn mineral, revealed up the shell as the geodes grow (their geometry shared by every cocoon)
     if (!S.g.cocoonVeins) S.g.cocoonVeins = mergeX(CO_VEINS.map((p, k) => sweep(p, (t) => 0.011 * (1 - 0.55 * t), { radial: 5, segs: 14, cap: true, aK: k })));
     v.veinDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.2, uGrow: 0 };
@@ -1100,7 +1139,8 @@ KIND.cocoon = {
 };
 // the bands of a cocoon device as drawn (for the tests): each band's height, half-height, length, slab and fitted extents
 // [x0, x1, z0, z1] in the device's frame and its path's points; how far they reach; and the ribbons as written (pos: the
-// device-frame vertices, band after band, `rings` rings of np + 1 points each - the last a copy of the first)
+// device-frame vertices, band after band, `rings` rings of np + 1 points each - the last a copy of the first), and how many
+// times they have been fitted
 export function cocoonBands(dev) {
   const Bd = dev && dev.vis && dev.vis.bands;
   if (!Bd) return null;
@@ -1110,7 +1150,7 @@ export function cocoonBands(dev) {
     for (let k = 0; k < CO_DENSE; k++) { const o = (b * CO_DENSE + k) * 3; pts.push([Bd.dense[o], Bd.dense[o + 1], Bd.dense[o + 2]]); }
     out.push({ y: Bd.y[b], hb: Bd.hb[b], len: Bd.len[b], ext: Array.from(Bd.ext.slice(b * 4, b * 4 + 4)), slab: [Bd.sy0[b], Bd.sy1[b]], pts });
   }
-  return { bands: out, reach: Bd.wrote, xin: Bd.xin, fitted: Bd.fitted, rings: CO_RINGS.slice(), np: CO_NP, pos: Bd.pos };
+  return { bands: out, reach: Bd.wrote, xin: Bd.xin, fitted: Bd.fitted, fits: Bd.fits, rings: CO_RINGS.slice(), np: CO_NP, pos: Bd.pos };
 }
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
