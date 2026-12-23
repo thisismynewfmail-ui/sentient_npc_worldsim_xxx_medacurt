@@ -2588,6 +2588,47 @@ def w_missions():
     m5 = C._launch_plan(H, hive, cs, H.now())
     check(plan2 and m5 is None and len(H.ships.launched) == 1 and abs(ECO.level(hive, "charge") - 0.5) < 1e-6,
           "A10 charge 0.5 at dusk: no launch tonight, nothing spent")
+    # a herald's word (sentient/androids/dark.py: "there is nobody up there") holds as in the first hives: while the hive
+    # believes it no ship, raid or lure leaves, nor one that waited for its dose; its seekers go
+    hive["eco"]["line"]["charge"] = 0.7
+    cs.pop("plan_day", None)
+    H.s.clock.t = (day0 + 60.2) * GH
+    C._launch_plan(H, hive, cs, H.now())
+    plan3 = hive["eco"]["missions_v2"].get("launch_plan")
+    H.s.clock.t = plan3["t"] + 1.0 if plan3 else H.s.clock.t
+    known0, ships0 = hive["known"], H.ships
+    H.s.clock.hour, H.ships = 23, None
+    _unit(H, hive, "uR5", "reaper")
+
+    def nights(lulled):                                  # (kinds sent in 60 nights' decisions; a raid that waited leaves?)
+        hive["lulled"] = H.now() + 24 * GH if lulled else 0.0
+        kinds = []
+        for i in range(60):
+            hive["missions"], hive["next_take"] = [], 0.0
+            hive["eco"]["stock"]["serum"] = 5.0
+            C._missions_v2(H, hive, cs, H.now(), random.Random(i), 30.0)
+            kinds += [m_["kind"] for m_ in hive["missions"]]
+        w = {"id": "mw", "kind": "raid", "unit": "uR5", "tid": "t1", "state": "wait", "t0": H.now(), "t": H.now(),
+             "cargo": [], "until": H.now() + 9 * GH, "v2": True}
+        hive["missions"], hive["next_take"] = [w], H.now() + 24 * GH
+        C._missions_v2(H, hive, cs, H.now(), random.Random(1), 30.0)
+        return kinds, w["state"]
+    k_on, w_on = nights(True)
+    hive["missions"], hive["known"] = [], {}
+    _unit(H, hive, "uS5", "seeker")
+    C._missions_v2(H, hive, cs, H.now(), random.Random(1), 30.0)
+    seeks = [m_["kind"] for m_ in hive["missions"]]
+    hive["known"], H.ships = known0, ships0
+    m7 = C._launch_plan(H, hive, cs, H.now())            # (dusk, the charge there: but nobody is up there)
+    H.ships = None
+    k_off, w_off = nights(False)
+    del H.s.clock.hour
+    H.ships = ships0
+    hive["missions"] = []
+    check(plan3 and m7 is None and len(H.ships.launched) == 1 and not [k for k in k_on if k != "seek"] and w_on == "wait"
+          and seeks == ["seek"] and "raid" in k_off and w_off == "out",
+          "A10 lulled by a herald: no launch, no raid or lure in 60 nights' decisions (%r), one waiting stays (%s), a seeker "
+          "goes (%r); once it wears off they go again (%d, %s)" % (k_on[:3], w_on, seeks, len(k_off), w_off))
     # a false sum fails the next mission: the raid takes nobody, comes home empty; the flag spent
     hive["missions"] = []
     hive["eco"]["missions_v2"]["false_sum"] = True

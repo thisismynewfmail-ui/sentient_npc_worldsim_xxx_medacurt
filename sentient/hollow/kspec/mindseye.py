@@ -8,7 +8,7 @@ ROW = dict(
              "resting at her temples draw what her mind completes, line by line, into plans they will build.",
     alien=("Vesisk-Ithe", "the slate that imagines for us"), gen=(2,), tier="C", module="dev_mindseye", hooks=(),
     deck=(3,), hall=("wright_studio",),
-    block={"id": 513, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
+    block={"id": 591, "label": "Mind's-Eye Lathe", "shape": "chair", "rgb": (210, 200, 180), "light": 5},
     slots=1, holds=True, capacity=True, pose="mindseye", crowned=False, care=False, free_label="Open the cuffs",
     draw=0.02, idle=0.0, shed=1,
     # a tool a design

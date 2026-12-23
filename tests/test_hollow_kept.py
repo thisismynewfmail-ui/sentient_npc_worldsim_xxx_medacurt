@@ -366,6 +366,16 @@ def doors():
           and not hive.get("moves"), "and none for one it may not")
     check(not takeable(sm) and not takeable_id(H.s.npcs, "w") and not takeable(None) and not takeable({"sex": "f"}),
           "takeable: what cannot be read is refused")
+    # nor anyone who is not dressed: whoever a hive holds wears her clothes (it never touches them)
+    sm.pop("preg", None)
+    rec = H.s.npcs.load_record("w")
+    rec.setdefault("body", {}).pop("pregnant", None)
+    worn, got = rec["outfit"], []
+    for wears in (worn, {k: v for k, v in worn.items() if k in ("hat", "feet_inner", "feet_outer")}, {}, worn):
+        rec["outfit"] = wears
+        H.s.npcs._write(rec)
+        got.append(takeable_id(H.s.npcs, "w"))
+    check(got == [True, False, False, True], "takeable: a woman in her clothes, never one without them (%r)" % got)
     HS.forget_kind("basin")
     # the Cantor's plan: she is nobody it plans a machine for; one a machine holds already is still cared for
     def plan(**kw):
