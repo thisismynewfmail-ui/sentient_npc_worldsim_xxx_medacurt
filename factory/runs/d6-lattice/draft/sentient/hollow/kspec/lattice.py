@@ -26,7 +26,8 @@ ROW = dict(
     entry=[["body.energy", ">=", 0.5], ["body.head_pain", "<", 0.2]],
     fit={"apt": (("med.grade.mind", 1.0), ("intellectual", 0.3), ("curious", 0.1)), "hist": ("collude",)},
     # her strength, and an ache behind the eyes that eases by itself in a few hours: never past 0.4
-    med={"body.energy": {"in": -0.06}, "body.head_pain": {"in": 0.08, "cap": 0.4}},
+    # (body.pain is the body's own sum of its parts' pain: a third of what the head feels)
+    med={"body.energy": {"in": -0.06}, "body.head_pain": {"in": 0.08, "cap": 0.4}, "body.pain": {"in": 0.026}},
     stops=[[["body.energy", "<", 0.15]], [["body.head_pain", ">=", 0.4]]],
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7),
           # filaments on her hair, her forearms along the rests, the padded cuffs that keep her in the seat

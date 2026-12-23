@@ -73,9 +73,10 @@ PLACE_AT = ("ahead", "ahead right", "behind right", "the door side", "behind lef
 # a place's own record.  net: the filaments rest on her hair; out: why she is out of the ring (None, "ache", "energy",
 # "done", "lifted"); hp: the ache the ring has put in her head (0..0.4); e: her strength as the ring reads it (None: not
 # yet); owe: strength taken and not yet handed to her body; col / dis: collusion and dissent x hours over this sum; h: hours
-# counted on it; mh: over her session; cl, di: her wills as last read (the panel's); ev: event words waiting for her
+# counted on it; mh: over her session; cl, di: her wills as last read; give, tr: what
+# her thread carries now and how it trembles (the panel's place map); ev: event words waiting for her
 PLACE = {"nid": None, "t": 0.0, "net": True, "out": None, "hp": 0.0, "e": None, "owe": 0.0, "col": 0.0, "dis": 0.0, "h": 0.0,
-         "mh": 0.0, "cl": 0.0, "di": 0.0, "home_t": None}
+         "mh": 0.0, "cl": 0.0, "di": 0.0, "give": 0.0, "tr": 0.0, "home_t": None}
 EV_MAX = 6
 
 
@@ -160,6 +161,14 @@ def energy_rate(dev, slot, eff):
     return ENERGY_H * bright_of(dev, slot) * turn_of(dev) * eff
 
 
+def strength(c):
+    """Her strength as the panel's load reads it: her body in the world, the ring's own reckoning of it out of it."""
+    if c.n is not None:
+        return f_(c.n.body.energy, 0.8)
+    e = look(c.dev, c.slot)["e"] if c.slot is not None else None
+    return 0.85 if e is None else e
+
+
 @register
 @from_spec
 class Lattice(Kind):
@@ -187,7 +196,7 @@ class Lattice(Kind):
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         r = look(dev, slot)
         if n is not None and r["nid"] == nid:
-            self._hand(dev, slot, n)                               # (the last minutes' strength, and the ache she leaves with)
+            self._hand(dev, slot, n, ache=False)                   # (the last minutes' strength; her head is let alone)
         self._fresh(H, dev, slot, None, 0.0)
         self._count_lifted(dev)
 
@@ -200,7 +209,7 @@ class Lattice(Kind):
         proc_of(dev)["lifted"] = sum(1 for i, o in enumerate(occ) if o and not look(dev, i)["net"] and look(dev, i)["out"] is None)
 
     # ------------------------------------------------------------------------------------------------ her share of it
-    def _hand(self, dev, slot, n):
+    def _hand(self, dev, slot, n, ache=True):
         """What the ring took since she was last seen to, onto her body: her strength, and the ache held at its level."""
         r = place(dev, slot)
         owe = f_(r["owe"])
@@ -209,7 +218,7 @@ class Lattice(Kind):
             b.energy = max(min(b.energy, ENERGY_OUT - 0.02), b.energy - owe)
             r["owe"] = 0.0
         r["e"] = round(f_(n.body.energy, 0.5), 6)
-        if r["hp"] > 0.0:
+        if ache and r["hp"] > 0.0:
             DV.ache(n.body, "head", min(ACHE_OUT, r["hp"]))
 
     def _mine(self, H, hive, dev, slot, n, ah, now):
@@ -498,10 +507,13 @@ class Lattice(Kind):
         for i, o in enumerate((dev.get("occ") or ())[:N]):
             if not o:
                 continue
-            r = look(dev, i)
+            r = place(dev, i)
+            r["give"] = r["tr"] = 0.0
             if run and r["net"] and r["out"] is None:
                 bits |= 1 << i
                 ring += r["cl"]
+                r["give"] = round((1.0 - DISSENT_K * r["di"]) * bright_of(dev, i), 2)
+                r["tr"] = round(max(0.0, r["cl"] - COLLUDE_BG), 2)
         st["mind"] = bits
         fal = 1 if ring >= COLLUDE_RING else 0
         if pr.get("fed") and not ((hive.get("eco") or {}).get("missions_v2") or {}).get("false_sum"):
@@ -581,7 +593,7 @@ class Lattice(Kind):
         whis = 0.3 * c["courage"] + 0.15 if f_(cm.get("lat_whis"), -1e9) > now else 0.0
         push = f_(cm.get("lat_dis"))                               # (another already argues with it: one is enough)
         head = clamp(f_(cm.get("lat_hp")) / ACHE_OUT)
-        worn = clamp(c["tired"] * 0.8 + 0.7 * head - 0.15)
+        worn = clamp(c["tired"] * 0.8 + 0.7 * head - 0.25)
         return {"reckon": 0.42 + 0.3 * c["disciplined"] + 0.25 * c["intellectual"] + 0.2 * c["calm"] + 0.1 * c["F"]
                           - 0.2 * c["Ag"] - 0.25 * head,
                 "collude": 0.5 * d["resist"] + 0.4 * c["kind"] + 0.35 * nb + 0.15 * c["selfc"] + home + whis
@@ -589,7 +601,7 @@ class Lattice(Kind):
                 "dissent": 0.55 * d["resist"] + 0.45 * c["stub"] + 0.25 * c["Ag"] + 0.4 * home - 0.35 * push - 0.35 * nb
                            - 0.3 * c["selfc"] - 0.45 * head,
                 "strain": worn + 0.25 * d["weak"],
-                "drift": d["numb"] + 0.3 * head + (0.2 if c["night"] else 0.0)}
+                "drift": d["numb"] + 0.25 * head + 0.13 * min(4.0, c["held_d"] / GH) + 0.15 * c["calm"] + (0.15 if c["night"] else 0.0)}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """Each real second: what the counting is like, and what the ring round her is doing (read by scores the next second)."""
@@ -639,11 +651,11 @@ class Lattice(Kind):
         return {}
 
     def ahead(self, hive, dev, slot, r, now, secs):
-        """(ache, energy) the machine will still cost her over the next secs, at the rates tick and _run use - for a mind that only
-        counts: what arguing adds is hers, and the panel shows it apart (dhp)."""
+        """(ache, energy) the machine will still cost her over its next hour within secs, at the rates tick and _run use - for a
+        mind that only counts: what arguing adds is hers, and the panel shows it apart (dhp)."""
         if not r["net"] or r["out"] is not None:
             return 0.0, 0.0
-        s = max(0.0, secs - max(0.0, f_((dev.get("proc") or {}).get("pause_t")) - now))
+        s = min(GH, max(0.0, secs - max(0.0, f_((dev.get("proc") or {}).get("pause_t")) - now)))      # (an hour of counting)
         eff = effort(hive, dev)
         dhp, de = ache_rate(dev, slot, 0.0, eff) / GH, energy_rate(dev, slot, eff) / GH
         if dhp > 0:
@@ -772,6 +784,7 @@ class Lattice(Kind):
     def do_lift(self, H, hive, dev, slot, arg, by, conn):
         self.keep_ends(H, hive, dev, slot)
         place(dev, slot)["net"] = False
+        place(dev, slot).update(give=0.0, tr=0.0)
         self._count_lifted(dev)
         dev["st"]["mind"] = int(f_(dev["st"].get("mind"))) & ~(1 << slot)
 
@@ -897,23 +910,21 @@ class Lattice(Kind):
                     ok_text="Three rings fall into line, and the sphere hesitates.", bad_text="The rings slip back.")],
         override="Lift every net", overload=True, hive_verbs=("restart", "retune", "rekey"),
         slotmap={"layout": "ring6", "names": list(PLACE_AT),
-                 "fields": [("share", "Gives", "", lambda c: c.v["shares"][c.slot] if c.slot is not None else None),
-                            ("ache", "Ache", "", lambda c: c.v["aches"][c.slot] if c.slot is not None else None),
-                            ("jit", "Trembles", "", lambda c: c.v["jit"][c.slot] if c.slot is not None else None)]},
+                 "fields": [("share", "Gives", "", "s.give"), ("ache", "Ache", "", "s.hp"), ("jit", "Trembles", "", "s.tr")]},
         vit=("hr", "stress", "energy", "con", "pain"), states={"resting": ("Resting", 1)},
-        cos=[Cos("sphere", "color", "Sphere hue", "#c0e8ff"),
+        cos=[Cos("sphere", "color", "Sphere hue", "#ffe0a0"),
              Cos("nets", "range", "Frost on the nets", 0.5, lo=0, hi=1, step=0.05),
              Cos("beads", "range", "Beads in the threads", 0.6, lo=0, hi=1, step=0.05),
-             Cos("script", "swatch", "Script on the floor", "#8fd0c0", choices=["#8fd0c0", "#c0e8ff", "#ffe0a0", "#d0b0ff"]),
+             Cos("script", "swatch", "Script on the floor", "#e8c98a", choices=["#e8c98a", "#c0e8ff", "#8fd0c0", "#d0b0ff"]),
              Cos("motes", "check", "Motes round the sphere", True),
              Cos("glass", "range", "The glass note (what you hear)", 0.6, lo=0, hi=1, step=0.05),
              Cos("whisp", "range", "The whispering (what you hear)", 0.6, lo=0, hi=1, step=0.05)],
-        presets={"Hive": {"sphere": "#c0e8ff"}, "Gold": {"sphere": "#ffe0a0", "script": "#ffe0a0"},
+        presets={"Hive": {"sphere": "#ffe0a0", "script": "#e8c98a"}, "Ice": {"sphere": "#c0e8ff", "script": "#c0e8ff"},
                  "Deep": {"sphere": "#8fd0c0", "script": "#8fd0c0", "nets": 0.3, "beads": 0.4}, "Frost": {"nets": 1.0, "script": "#c0e8ff"}},
         looks={"lk_hue": "#c0e8ff", "lk_hum": 0.5},
         logs={"sum": "A sum: {words}", "collusion": "The cross-check failed", "spent": "{name} is out of the ring", "relay": "Filaments let down again: {n}",
               "read": "The Cantor heard the sums", "restart": "The hood is off", "pause": "The ring rests"},
-        exposure=("head", "energy"), procedure=("st.mind",))
+        toll={"head": "s.hp", "energy": strength}, exposure=("head", "energy"), procedure=("st.mind",))
 
 
 def head_of(b):

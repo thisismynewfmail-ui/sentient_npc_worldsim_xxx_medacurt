@@ -26,10 +26,10 @@ LINES = {
     ],
     "lattice.dissent": [
         ("No. Seven nines are sixty-three, and that was never a road at dusk.", "No, damn you. Seven nines are sixty-three, and people are not figures."),
-        ("I taught children for twenty years. I know when I'm being led.", "I taught children twenty years. I know when some bastard is leading me."),
+        ("I taught school for twenty years. I know when I'm being led.", "I taught school twenty years. I know when some bastard is leading me."),
         ("Do it again. I don't agree. Do it again. I still don't agree.", "Do it again. I don't agree. Go on, all bloody night, I don't agree."),
         ("The rest of you may nod. My head is my own and it says no.", "Nod if you like. My head's my own, and it says go to hell."),
-        ("Whose mother lives on that road? Did you put that in your sum?", "Whose mother lives on that road? Put that in your damned sum."),
+        ("Who lives on that road? Did you put that in your sum?", "Who lives on that road? Put their names in your damned sum."),
     ],
     "lattice.strain": [
         ("There's a nail behind each eye. Somebody turn that light down.", "There's a nail behind each eye. Turn that bloody light down."),
