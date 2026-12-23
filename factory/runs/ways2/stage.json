@@ -10,24 +10,17 @@
   }
  },
  "id": "ways2",
- "run": "wf_b48ded39-88b",
- "started": "2026-12-23T11:44:02.483Z",
+ "run": "wf_96684354-4f6",
+ "started": "2026-12-23T12:42:54.858Z",
  "now": "verify",
  "have": {
   "build": true
  },
  "agents": [
   [
-   "build",
-   null,
-   "ac7675a693891b60d",
-   "done",
-   null
-  ],
-  [
    "verify",
    null,
-   "a0ded59162fc417ef",
+   "ac61467773e71121f",
    "open",
    null
   ]
@@ -36,5 +29,5 @@
  "branch": "fp/ways2",
  "head": "529691dcb390ebcd71b5d5f15ea72c21df30a84b",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }
