@@ -31,6 +31,38 @@ kind and for the captives the devices are not holding:
 
 Nothing here is ever sexual: the horror is restraint, machines, needles, loss and fear.  The lasting harm is the
 Hollow's own (hollow_scar), not ai/trauma.py's, which belongs to the Display Stand alone.
+
+The factory's minds (economy_minds.md 7; plan.md WP-24):
+  MindSpec   every kind whose KindSpec row carries a mind has its tables built from it at import (load_minds): its modes,
+             its own modes' SPEC rows (each shown as one of the 32 documented hold.m - no new hold.m), their classes,
+             its events, its will flags, its panel words, and the names of its Kind's hooks - scores(c, d, cm, now) ->
+             {mode: score} (else each mode is scored from the drives by its hold.m), feel(H, n, ah, rt, cm, c, now,
+             dt) and the body text.  The ten kinds of the first hives keep their own branches below (their rows say
+             branch "v1" and agree with these tables: tests/test_hollow_minds2.py).  The factory kinds' words live in
+             klines/<key>.py (load_klines: PERSONA -> P_DEVICE, WORDS, PAINS; captive_lines merges LINES, THOUGHTS).
+  context v2 her new med fields (tone, hb, plt, titre, the fever, the strongest pattern she was conditioned to), the
+             ambient record of her deck (ambient.py) and her social life (social.py: her ties near, what she knows, a
+             kin held here, her neighbours' stands) move her drives a little (7.3): weak, tired, resist - the share of
+             her neighbours standing against the machine and a door or route to wait for -, despair (help on its way or
+             a kin near holds it off) and numb (the conditioning).
+  will       a resisting mode writes its flag into her hold (the row's will table; one formula for every kind) and the
+             device reads it through kindspec.will(ah, flag, bg) - always to lower the hive's yield, never as a harm.
+  ambient    once a real second, the factory as she hears it (ambient.word: the heart stopped, the dark, a strike, a
+             scream, the bells, the haze, the shift, a first sight): one word at most every 20 real seconds, only in the
+             world; on_return reads a stopped heart she slept through.
+  social     her social second (social.held_tick): ties grow with the women beside her, a whispering mode may pass
+             what she knows, a stand she takes steadies her neighbours (the same mode's score + 0.4 x tie for 60 s);
+             loose, a plan's window open, she is offered the plan's escape (HollowEscape mode "plan") or follows the
+             one who went first.  Social life never moves a body by itself and never reaches the hive's answers (F2).
+  phrases    the player's fixed words and taps (panel_text.PHRASES, TAPS; integration G-11): heard on her next tick
+             as the event word phrase or tap, their effect by key from PHRASE_FX and TAP_FX, each key's force halved
+             for every time it was heard in the last HEARD_H game hours; "help is coming" is a help rumour, a tap may pass on
+             along the trunk as a strike's sign.
+  after      the lasting harm counts only the distressing kinds she was held in (the row's distressing flag: never the
+             Lavage, the Drover, the Orchard, the Somnarium or the Consoler - audit D8) and fades by half every
+             SCAR_HALF (five game days) once she is out: from its worst (about 0.9) to under 0.1 in about sixteen days.
+             The Memory Loom's gaps are read only through dev_memory.gaps_now (each name back within 1-3 game days,
+             never past 5 - audit D4): she is never told of a gap that has closed.
 """
 import math
 import random
@@ -51,18 +83,50 @@ _CL = None
 
 
 def _cl():
-    """captive_lines, if it is there (a plain line stands in for any key it lacks)."""
+    """captive_lines, if it is there (a plain line stands in for any key it lacks).  A faulty text module of one kind
+    costs that kind its own words, never everybody theirs (_lines_kind_by_kind)."""
     global _CL
     if _CL is None:
         try:
             from . import captive_lines as CL
             _CL = CL
-        except ImportError:
-            _CL = False
         except Exception:
-            errors.report("the Hollow: the captives' lines")
-            _CL = False
+            _CL = _lines_kind_by_kind() or False
     return _CL or None
+
+
+def _lines_kind_by_kind():
+    """captive_lines when its import failed: loaded without the factory kinds' text modules (klines/<key>.py), then each
+    of those merged on its own - a faulty one left out and named in the log.  None when captive_lines itself is broken."""
+    try:
+        from . import klines
+        names, klines.KINDS = klines.KINDS, ()
+        try:
+            from . import captive_lines as CL
+        finally:
+            klines.KINDS = names
+    except Exception:
+        errors.report("the Hollow: the captives' lines")
+        return None
+    _each_kind(CL.load_klines)
+    return CL
+
+
+def _each_kind(load):
+    """load(kinds=(key,)) for every text module of klines: a faulty one costs its own kind its words, said once in the
+    log with the kind and the reason (the suites call the loaders themselves, and there it is an error)."""
+    try:
+        from . import klines
+        names = tuple(klines.KINDS)
+    except Exception:
+        errors.report("the Hollow: the factory kinds' words")
+        return
+    for key in names:
+        try:
+            load(kinds=(key,))
+        except Exception as e:
+            why = "%s: %s" % (type(e).__name__, e)
+            errors.note(("klines", key, why), "[hollow] the kind %r goes without its own words (klines/%s.py): %s" % (key, key, why))
 
 
 # plain stand-ins: by line key, then by the mode part of "<kind>.<mode>", then "_"
@@ -207,10 +271,15 @@ LINE_GAP_URGENT = 5.0                           # ... unless she is panicking
 EVENT_GAP = 2.5                                 # what a device just did may be said this soon after another line
 VOICE_GAP = 1.2                                 # a hall full of captives is a murmur, not a chorus: one routine line at a time
 SCAR_HALF = GAME_DAY * 5.0                      # the lasting harm halves in five game days
+TALK_GAP = 60.0                                 # clock seconds of silence that end a conversation
+FLINCH_SG = 0.2                                 # a mode struggling this much can be a flinch
+FLAGS_LOOSE = 24                                # once-a-hold flags of no table kept (the kin seen ...)
+HELD_MEM = 40                                   # memories one captivity leaves her at most (of her memory's 220)
+FADED = 0.1                                     # a memory's strength under this: all but forgotten
 FLASH_GAP = 120.0                               # one flashback at most every this many clock seconds
 
 # event -> (mode it forces, seconds, line key, feelings [(emotion, amount, why)], memory (text, valence, importance) once
-# per hold).  %(noun)s, %(town)s, %(kin)s are filled in.
+# per hold).  %(noun)s (what she is held in: _held_in), %(town)s, %(kin)s are filled in.
 EVENTS = {
     "gem": ("watch_gems", 8.0, "frame.gem", [("fear", 0.06, "another gem of my own blood"), ("disgust", 0.12, "my blood, set into a jewel")],
             ("My blood was drawn up into the swollen gland above me and set into a jewel", -0.8, 0.85)),
@@ -220,8 +289,9 @@ EVENTS = {
     "tingle": (None, 0.0, "frame.tingle", [("anxiety", 0.1, "my lips and fingers are fizzing")], None),
     "wake": ("wake", 14.0, "%s.wake", [("fear", 0.35, "I woke up inside it"), ("surprise", 0.5, "I woke up inside it")],
              ("I woke inside %(noun)s - the thing that held me had failed", -0.7, 0.8)),
-    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the shell"), ("discomfort", 0.15, "my bones ache")],
-              ("They cracked a crystal off the shell that grew out of my bones", -0.7, 0.75)),
+    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the thing behind me"),
+                                          ("discomfort", 0.15, "my bones ache")],
+              ("They cracked a crystal off the amber at my back, grown out of my own bones", -0.7, 0.75)),
     "taken_home": ("relive", 10.0, "memory.taken_home", [("guilt", 0.5, "it read my town out of my head"),
                                                           ("fear", 0.25, "now they know the way to my town")],
                    ("The filaments read my town out of my head - now they know the way to %(town)s", -0.9, 0.95)),
@@ -261,10 +331,10 @@ WORDS = {
     ("frame", "plead"): "begging to be unclamped", ("frame", "call"): "calling for help",
     ("frame", "watch_gems"): "watching her blood set into a gem", ("frame", "dizzy"): "dizzy from the draw",
     ("frame", "faint"): "fainting in the frame", ("frame", "cold"): "shivering, drained", ("frame", "despair"): "sagging in despair",
-    ("cocoon", "claustro"): "panicking in the shell", ("cocoon", "endure"): "enduring the shell",
-    ("cocoon", "muffled"): "calling through the resin", ("cocoon", "plead"): "begging to be cut out",
-    ("cocoon", "listen"): "listening to the crystals grow", ("cocoon", "numb"): "gone numb and far away",
-    ("cocoon", "despair"): "weeping in the resin",
+    ("cocoon", "claustro"): "panicking in the bands", ("cocoon", "endure"): "holding still in the bands",
+    ("cocoon", "muffled"): "calling to anyone who can hear", ("cocoon", "plead"): "begging to be cut loose",
+    ("cocoon", "listen"): "listening to the crystals grow behind her", ("cocoon", "numb"): "gone numb and far away",
+    ("cocoon", "despair"): "weeping in the bands",
     ("loom", "work"): "working under the crown", ("loom", "resist"): "slowing her own hands", ("loom", "weep"): "weeping as she works",
     ("loom", "whisper"): "whispering to the worker at her side", ("loom", "slump"): "slumped over the bench",
     ("memory", "shield"): "shielding her home from the filaments", ("memory", "panic"): "panicking under the filaments",
@@ -285,7 +355,7 @@ PLAIN_WORDS = {
     "struggle": "fighting the restraints", "panic": "panicking", "plead": "pleading", "call": "calling for help", "defiant": "defiant",
     "endure": "enduring it", "watch": "watching", "talk": "talking", "sag": "sagging", "despair": "in despair", "doze": "asleep",
     "limp": "unconscious", "engaged": "talking", "dream": "dreaming in stasis", "faint": "fainting", "count": "counting",
-    "claustro": "panicking in the tight space", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
+    "claustro": "panicking, held too tight", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
     "relive": "reliving her memories", "haze": "fighting the haze", "calm": "drugged and calm", "hum": "humming against her will",
     "break": "fighting the chord", "speak": "made to speak", "silence": "holding her voice back", "work": "working under the crown",
     "resist": "resisting", "walk": "walking the wheel", "slump": "slumped", "terror": "terrified", "muffled": "calling out, muffled",
@@ -293,6 +363,215 @@ PLAIN_WORDS = {
     "weep": "weeping", "whisper": "whispering", "wake_panic": "waking in a panic", "breathless": "out of breath",
     "stumble": "stumbling", "collapse": "collapsed", "rage": "raging", "enter": "just put in", "far": "beyond your sight",
 }
+
+# ====================================================================== v2: the MindSpec tables (economy_minds.md 7.1)
+# The ten kinds of the first hives keep the tables above: their KindSpec rows say branch "v1" and name the same modes,
+# hold.m, will flags, line prefix, pains and persona (tests/test_hollow_minds2.py M4 proves that they agree).  Every
+# other kind with a MindSpec has its tables built from it by load_minds() - at import, and again when a test registers a
+# stand-in kind - as overlays keyed by (kind, mode), so no kind's own mode ever changes another kind's.
+V1_KIND_MODES = dict(KIND_MODES)        # the v1 kinds' modes as this module has them
+KSPEC = {}                              # (kind, mode) -> a SPEC row of a MindSpec kind's own mode (its hold.m documented)
+KCLASS = {}                             # (kind, mode) -> "resisting" | "urgent" | "quiet" (the row's class)
+KEVENTS = {}                            # (kind, event) -> an EVENTS row of a MindSpec kind (its own words before EVENTS')
+EV_MODES = {}                           # kind -> the modes its events force that are not its own (the Consoler's phrase ->
+                                        # watch): shown by their documented hold.m for the event's seconds, then hers again
+# (flag, mode, kind): what a resisting mode writes into her hold for the device to read - the v1 kinds' five first
+_WILL = [("resist", "resist", "loom"), ("shield", "shield", "memory"), ("break", "break", "organ"),
+         ("silence", "silence", "echo"), ("resist", "resist", "dynamo")]
+WILL_OF = {}                            # kind -> {flag: (modes that write it)}
+SCORERS = {}                            # kind -> the name of its Kind's scores hook (mind.scores)
+BODY_TEXT = {}                          # kind -> the name of its Kind's body-text hook (mind.body_text)
+PAIN_KEY = {}                           # kind -> its PAINS key (mind.pains)
+PERSONA_KEY = {}                        # kind -> its P_DEVICE key (mind.persona)
+WALKS = {}                              # kind -> her body walks in it (the row's posture: the browser's walk)
+MINDS = ()                              # the kinds whose tables were built from their MindSpec (not a v1 branch)
+# the documented hold.m -> the drive a MindSpec mode with no score of its own is scored by
+_HM_DRIVE = {"struggle": "resist", "resist": "resist", "break": "resist", "defiant": "resist", "silence": "resist",
+             "shield": "resist", "panic": "panic", "claustro": "panic", "terror": "panic", "plead": "plead", "call": "call",
+             "despair": "despair", "relive": "despair", "watch": "watch", "count": "watch", "listen": "watch",
+             "engaged": "watch", "endure": "endure", "work": "endure", "walk": "endure", "hum": "endure", "sag": "weak",
+             "slump": "weak", "faint": "faint", "drift": "numb", "calm": "numb", "doze": "numb", "dream": "numb",
+             "haze": "numb", "talk": "talk", "speak": "talk", "limp": None}
+
+# ====================================================================== the player's words and taps (integration G-11)
+# panel_text.PHRASES / TAPS: the verb sets ah["phrase_ev"] / ah["tap_ev"] = key, read on her next tick as the event word
+# "phrase" / "tap".  CONTROLS 2.14's numbers.  The mind's own caps: each key's force halves for every time she heard it
+# in the last HEARD_H game hours (the same words again and again carry less), a phrase's will is a while's courage (at most
+# WILL_BOOST, fading WILL_FADE a game hour), the calm the Heart's "breathe" lends lasts CALM_S, and nothing passes its
+# bounds (hope and feelings 0..1).
+PHRASE_FX = {"help": {"hope": 0.15}, "hold": {"fear": -0.10}, "name": {"will": 0.05}, "look": {"hope": 0.15},
+             "breathe": {"fear": -0.10, "calm": 0.10}}
+TAP_FX = {"hope": {"hope": 0.10}, "together": {"hope": 0.10}, "wait": {"hope": 0.10}}
+HELP_WORDS = ("help", "look")           # the phrases that are a help rumour (economy_minds.md 7.6)
+TAP_STRIKE_P = 0.3                      # a tap passes on along the trunk as a strike's sign with this chance (G-11)
+HEARD_H = 4.0                           # game hours a phrase or a tap she heard still dulls the next of the same
+WILL_BOOST = 0.15
+WILL_FADE = 0.05
+CALM_S = 60.0
+ESC_HOLD = 0.45                         # her run for the gate holds this far over the game's own away-escape (below)
+
+
+def _cls(kd, m):
+    """A mode's class for this kind: the row's (a MindSpec kind), else the v1 tuples by its name, else by its hold.m."""
+    c = KCLASS.get((kd, m))
+    if c is not None:
+        return c
+    for name, tup in (("resisting", RESISTING), ("urgent", URGENT), ("quiet", QUIET)):
+        if m in tup:
+            return name
+    if (kd, m) in KSPEC:
+        h = KSPEC[(kd, m)][0]
+        for name, tup in (("resisting", RESISTING), ("urgent", URGENT), ("quiet", QUIET)):
+            if h in tup:
+                return name
+    return None
+
+
+def _resisting(kd, m):
+    return _cls(kd, m) == "resisting"
+
+
+def _urgent(kd, m):
+    return _cls(kd, m) == "urgent"
+
+
+def _quiet(kd, m):
+    return _cls(kd, m) == "quiet"
+
+
+def _spec(kd, m):
+    """The SPEC row of a mode in this kind: a MindSpec kind's own, else the shared one (endure's for an unknown)."""
+    return KSPEC.get((kd, m)) or SPEC.get(m) or SPEC["endure"]
+
+
+def load_minds(kinds=None):
+    """(Re)build the tables of every kind whose KindSpec row has a MindSpec (economy_minds.md 7.1), or of `kinds`.  A
+    v1 kind (branch "v1", one of V1_KIND_MODES) keeps its branch; for the others: KIND_MODES[k] = its modes, KSPEC its
+    own modes' rows (a mode it does not row keeps the shared SPEC row shown as its hm, or endure's signs when nothing
+    names it), KCLASS, KEVENTS, the will flags, WORDS, the line prefix and the hook names.  Returns the kinds built."""
+    global MINDS
+    from . import kindspec as KS
+    built = []
+    for k in (list(kinds) if kinds is not None else list(KS.SPECS)):
+        row = KS.SPECS.get(k)
+        m = (row or {}).get("mind") if isinstance(row, dict) else None
+        if not m:
+            continue
+        WALKS[k] = ((row.get("body") or {}).get("posture") == "walking")
+        PAIN_KEY[k] = m.get("pains") or k
+        PERSONA_KEY[k] = m.get("persona") or k
+        if m.get("branch") == "v1" and k in V1_KIND_MODES:
+            continue
+        modes = tuple(m["modes"])
+        KIND_MODES[k] = modes
+        hm = m.get("hm") or {}
+        rows = m.get("spec") or {}
+        evs = m.get("events") or {}
+        ev_modes = tuple(sorted({e[0] for e in evs.values() if e and e[0] and e[0] not in modes}))
+        EV_MODES[k] = ev_modes
+        for mode in modes + ev_modes:
+            base = SPEC.get(mode)
+            # a mode named as one of the 32 documented modes (the design's event rows: "fever (sag 10)") is shown as
+            # itself unless the row's hm says otherwise; a mode of no documented name, as endure
+            h = hm.get(mode) or (base[0] if base else (mode if mode in KS.DOC_MODES else "endure"))
+            if mode in rows:
+                KSPEC[(k, mode)] = (h,) + tuple(rows[mode])
+            elif base is None:
+                like = next((r for r in SPEC.values() if r[0] == h), SPEC["endure"])     # (the signs of its hold.m)
+                KSPEC[(k, mode)] = (h,) + tuple(like[1:])
+            else:
+                KSPEC.pop((k, mode), None)
+                if hm.get(mode):
+                    HM_OVER[(k, mode)] = h
+        for mode, cls in (m.get("class") or {}).items():
+            KCLASS[(k, mode)] = cls
+        for ev, er in evs.items():
+            KEVENTS[(k, ev)] = tuple(er)
+        for mode, flag in (m.get("will") or {}).items():
+            if (flag, mode, k) not in _WILL:
+                _WILL.append((flag, mode, k))
+        for mode, w in (m.get("words") or {}).items():
+            WORDS[(k, mode)] = w
+        if m.get("line_kind"):
+            LINE_KIND[k] = m["line_kind"]
+        if m.get("scores"):
+            SCORERS[k] = m["scores"]
+        if m.get("body_text"):
+            BODY_TEXT[k] = m["body_text"]
+        built.append(k)
+    WILL_OF.clear()
+    for flag, mode, k in _WILL:
+        WILL_OF.setdefault(k, {}).setdefault(flag, [])
+        if mode not in WILL_OF[k][flag]:
+            WILL_OF[k][flag].append(mode)
+    MINDS = tuple(sorted(set(MINDS) | set(built)))
+    return tuple(built)
+
+
+def unload_mind(k):
+    """A stand-in kind's tables removed (tests: hollowstand.forget_kind's partner)."""
+    global MINDS
+    if k in V1_KIND_MODES:
+        return
+    KIND_MODES.pop(k, None)
+    for t in (KSPEC, KCLASS, KEVENTS, HM_OVER):
+        for key in [x for x in t if isinstance(x, tuple) and x and x[0] == k]:
+            t.pop(key, None)
+    for key in [x for x in WORDS if isinstance(x, tuple) and x[0] == k]:
+        WORDS.pop(key, None)
+    _WILL[:] = [w for w in _WILL if w[2] != k]
+    WILL_OF.pop(k, None)
+    for t in (SCORERS, BODY_TEXT, PAIN_KEY, PERSONA_KEY, WALKS, LINE_KIND, EV_MODES):
+        t.pop(k, None)
+    MINDS = tuple(x for x in MINDS if x != k)
+
+
+KLINES = ()                             # the kinds whose PERSONA, WORDS and PAINS were merged
+
+
+def load_klines(package=None, kinds=None):
+    """Merge PERSONA (-> P_DEVICE[its mind.persona key]), WORDS ({mode: words} -> WORDS[(kind, mode)]) and PAINS (->
+    PAINS[its mind.pains key]) of every per-kind text module named in klines/__init__.py (plan.md 0.3; captive_lines
+    merges their LINES and THOUGHTS).  A module that breaks the rules - a persona not one plain paragraph, words for a
+    mode its kind does not have, pains not one line - is a ValueError naming it.  Returns the kinds merged."""
+    global KLINES
+    import importlib
+    pkg = package or (__package__ + ".klines")
+    try:
+        root = importlib.import_module(pkg)
+    except ImportError:
+        return ()
+    names = kinds if kinds is not None else getattr(root, "KINDS", ())
+    if not isinstance(names, (tuple, list)):
+        raise ValueError("klines/__init__.py: KINDS must be a tuple of kind keys")
+    persona, words, pains = {}, {}, {}
+    for key in names:
+        mod = importlib.import_module("%s.%s" % (pkg, key))
+        p = getattr(mod, "PERSONA", None)
+        if p is not None:
+            if not (isinstance(p, str) and p.strip() and "\n" not in p and len(p) <= 1200):
+                raise ValueError("klines/%s.py: PERSONA must be one plain paragraph of at most 1200 characters" % key)
+            persona[PERSONA_KEY.get(key, key)] = p
+        w = getattr(mod, "WORDS", None)
+        if w is not None:
+            if not isinstance(w, dict):
+                raise ValueError("klines/%s.py: WORDS must be a dict of mode -> words" % key)
+            for mode, text in w.items():
+                if mode not in KIND_MODES.get(key, ()):
+                    raise ValueError("klines/%s.py: WORDS names %r, not one of the kind's modes" % (key, mode))
+                if not (isinstance(text, str) and text.strip() and "\n" not in text and len(text) <= 80):
+                    raise ValueError("klines/%s.py: WORDS[%r] must be one short line" % (key, mode))
+                words[(key, mode)] = text
+        pn = getattr(mod, "PAINS", None)
+        if pn is not None:
+            if not (isinstance(pn, str) and pn.strip() and "\n" not in pn and len(pn) <= 110):
+                raise ValueError("klines/%s.py: PAINS must be one line of at most 110 characters" % key)
+            pains[PAIN_KEY.get(key, key)] = pn
+    P_DEVICE.update(persona)
+    WORDS.update(words)
+    PAINS.update(pains)
+    KLINES = tuple(KLINES) + tuple(k for k in names if k not in KLINES)
+    return tuple(names)
 
 
 # ====================================================================== small helpers
@@ -334,16 +613,120 @@ def _now(H):
 
 
 def _flag(ah, key):
-    """A once-per-hold flag (kept in the hold record, so a reload does not repeat a memory): True the first time."""
+    """A once-per-hold flag (kept in the hold record, so a reload does not repeat a memory): True the first time.  Those
+    of a table ("ev:" an event's row, "sight:" a kind, "hive") all stay for the hold: there are no more of them than rows;
+    of the rest (a kin seen, a stopped heart slept through) the last FLAGS_LOOSE."""
     fl = ah.get("fl")
     if not isinstance(fl, list):
         fl = ah["fl"] = []
     if key in fl:
         return False
     fl.append(key)
-    if len(fl) > 24:
-        del fl[:len(fl) - 24]
+    loose = [x for x in fl if not str(x).startswith(("ev:", "sight:", "hive"))]
+    if len(loose) > FLAGS_LOOSE:
+        fl.remove(loose[0])
     return True
+
+
+# ---------------------------------------------------------------- what she remembers of it
+def _fill(text, **kw):
+    """A memory's text with its %(noun)s, %(town)s, %(kin)s filled in; any other % stands as it is written."""
+    for k, v in kw.items():
+        text = text.replace("%%(%s)s" % k, str(v))
+    return text.replace("%%", "%")
+
+
+def _held_since(d, ah=None):
+    """(when this hold began, when they took her): from d (n.d or a record) and her hold."""
+    now = float("inf")
+    try:
+        tk = float((d.get("taken") or {}).get("t"))
+    except (TypeError, ValueError):
+        tk = now
+    try:
+        t = float((ah or d.get("ahold") or {}).get("t"))
+    except (TypeError, ValueError):
+        t = tk
+    return t, min(t, tk)
+
+
+def _of_hive(m, since):
+    return m.get("t", 0.0) >= since - 0.1 and "hollow" in (m.get("tags") or ())
+
+
+def _drop_memory(mem, m):
+    mem._unindex(m)
+    mem.items[:] = [x for x in mem.items if x is not m]
+
+
+def _again(mem, m, now, n=1):
+    """It happened again: the memory she has of it counts one more and is fresh - never a second copy."""
+    m["n"] = int(m.get("n", 1)) + n
+    m["s"] = round(min(2.0, mem.strength(m, now) + 0.3), 3)
+    m["rt"] = round(max(now, m.get("rt", 0.0)), 1)
+    return m
+
+
+def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, importance=0.3, tags=(), ah=None):
+    """A memory the hive makes in a held woman (every writer here; a device's: remember).  The same one of the same hold
+    is joined (its count and its last time) instead of copied; HELD_MEM at most of one captivity, the faintest giving
+    way; and with her memory full one she has all but forgotten makes room, or one of the hive's own - never a memory of
+    her life that still means something to her.  A memory of theirs gives way only to one that weighs as much or more: a
+    fainter newcomer is not kept (None), so no small thing takes the place of what they did to her."""
+    mem = mind.mem
+    hold, since = _held_since(d, ah)
+    for m in reversed(mem.items):
+        if m.get("t", 0.0) < hold - 0.1:
+            break
+        if m.get("text") == text and m.get("kind") == kind:
+            return _again(mem, m, now)
+    own = [m for m in mem.items if _of_hive(m, since)]
+
+    def weight(m):                                            # (repeating keeps it fresh, it never makes it greater)
+        return min(1.0, mem.strength(m, now)) * m.get("imp", 0.3)
+    out = None
+    if len(own) >= HELD_MEM:
+        out = min(own, key=weight)
+    elif len(mem.items) >= mem.CAP:
+        out = min(mem.items, key=lambda m: mem.strength(m, now))
+        if mem.strength(out, now) > FADED:
+            out = min(own, key=weight) if own else None
+    if out is not None:
+        if mem.strength(out, now) > FADED and weight(out) > importance:      # (a new one's strength is 1)
+            return None
+        _drop_memory(mem, out)
+    mem.CAP = max(type(mem).CAP, len(mem.items) + 1)          # (this one drops nothing more: MemoryStore._forget)
+    try:
+        return mind.remember(now, kind, text, who, where, valence, importance, tags=tags)
+    finally:
+        del mem.CAP
+
+
+def remember(H, n, text, valence, importance, tags=(), kind="hollow", who=None):
+    """For the devices: a memory of what they did, by the same rules (_remember; tags: the event's word)."""
+    try:
+        ah = n.d.get("ahold") or {}
+        return _remember(n.mind, n.d, _now(H), kind, text, who, _where(n), valence, importance,
+                         tags=["hollow", ah.get("kind") or "device"] + list(tags), ah=ah)
+    except Exception:
+        errors.report("the Hollow: a captive's memory", who=getattr(n, "id", None))
+        return None
+
+
+def _fold_memories(mind, d, now, ah=None):
+    """Whatever a device wrote into her memory by itself: equal ones of this hold become one, with their count."""
+    mem = mind.mem
+    hold = _held_since(d, ah)[0]
+    first, gone = {}, []
+    for m in mem.items:
+        if _of_hive(m, hold):
+            a = first.setdefault((m.get("kind"), m.get("text")), m)
+            if a is not m:
+                gone.append(m)
+                _again(mem, a, m.get("rt", m.get("t", now)), int(m.get("n", 1)))
+    for m in gone:
+        _drop_memory(mem, m)
+    return len(gone)
 
 
 def _where(n):
@@ -360,13 +743,22 @@ def _noun(kd):
     return getattr(k, "noun", None) or "their machine"
 
 
+# what she is held in, where a sentence has her "in" it or "out of" it: the machine - but one that stands open behind her
+# has her only by its bands
+HELD_IN = {"cocoon": "the cocoon's bands"}
+
+
+def _held_in(kd, kind=None):
+    return HELD_IN.get(kd) or getattr(kind, "noun", None) or _noun(kd)
+
+
 def _device_word(kd):
     w = _noun(kd)
     return w[4:] if w.startswith("the ") else w
 
 
 def _hm(kd, m):
-    return HM_OVER.get((kd, m)) or SPEC.get(m, SPEC["endure"])[0]
+    return HM_OVER.get((kd, m)) or _spec(kd, m)[0]
 
 
 def _modes(kd):
@@ -427,7 +819,44 @@ def _think(H, n, key, now, **fmt):
 
 
 def _can_say(cm, now, gap):
+    vh = cm.get("vhold")
+    if isinstance(vh, list) and len(vh) == 2 and vh[0] <= now < vh[1]:
+        return False                                      # (the plate is about to speak for her: one voice)
     return now - cm.get("line_t", -1e9) >= gap
+
+
+def may_speak(H, n, now=None, gap=None):
+    """May a device that speaks for her (the Echo Cistern's plate) draw a line out of her now - one voice: nothing of
+    her own said within EVENT_GAP (devices call this before their line, and spoke() after it)."""
+    try:
+        now = _now(H) if now is None else now
+        return now - _cm(n).get("line_t", -1e9) >= (EVENT_GAP if gap is None else gap)
+    except Exception:
+        return True
+
+
+def _voice_hold(n, kd, hive, dev, ah, now):
+    """While the device that speaks for her is about to (the Echo Cistern's plate: its next forced line due within
+    EVENT_GAP, its session on the device record), her own words wait - the one-voice rule from her side too (a line of
+    hers two seconds before the plate's was two voices).  [from, until] or None."""
+    if kd != "echo" or not isinstance(dev, dict):
+        return None
+    try:
+        from . import dev_echo as DE
+        if not dev.get("on", True) or dev.get("broken") or float((hive or {}).get("power", 1.0)) <= 0.0:
+            return None
+        ss = dev.get("sess")
+        slot = int(ah.get("slot", 0) or 0)
+        sess = ss[slot] if isinstance(ss, list) and 0 <= slot < len(ss) else None
+        if not isinstance(sess, dict) or sess.get("nid") != n.id:
+            return None
+        silence = clamp(float(ah.get("silence", 0.0) or 0.0))
+        t0 = float(sess.get("say_t", now))
+        # (the earliest the plate can speak - her held voice ebbs, so it may come sooner than her will now says - until
+        #  the latest, when it speaks or lets her hold it in and the session's clock starts again)
+        return [round(t0 + DE.SPEAK_EVERY - EVENT_GAP - 0.5, 2), round(t0 + DE.SPEAK_EVERY * (1.0 + silence) + 1.0, 2)]
+    except Exception:
+        return None
 
 
 def _say(H, n, text, shout=None, now=None, cm=None):
@@ -698,6 +1127,7 @@ def _context(H, n, hive, dev, kind, kd, ah, rt, cm, now):
     temp = float(getattr(b, "temp", 37.0) or 37.0)
     c["cold"] = clamp((36.6 - temp) / 1.4) + clamp(float(getattr(b, "cold_stress", 0.0) or 0.0)) * 0.5
     c["courage"], c["will"], c["selfc"] = s.get("courage", 0.5), s.get("willpower", 0.5), s.get("self_control", 0.5)
+    c["will"] = clamp(c["will"] + _will_boost(cm, now))      # ("remember your name": a while's courage, G-11)
     for k in ("kind", "shy", "anxious", "calm", "curious", "intellectual", "disciplined", "pious", "outgoing", "cheerful", "aggressive",
               "proud"):
         c[k] = g(k, 0.0)
@@ -713,7 +1143,14 @@ def _context(H, n, hive, dev, kind, kd, ah, rt, cm, now):
     c["new"] = c["held_d"] < 90.0
     c["quell"] = clamp(c["hush"] * 0.8 + c["sed"])
     c["ex"] = cm.get("ex", 0.0)
-    c["tired"] = clamp((1.0 - c["energy"]) * 0.6 + c["ex"] * 0.5 + c["loss"] * 1.0 + c["plasma"] * 0.5 + c["strain"] * 0.4)
+    # v2 (economy_minds.md 7.3): the new med fields - tone (default 0.8), the haem and platelet debts, the titre - and
+    # the fever; the strongest pattern she was conditioned to (med.calls: the Carillon's)
+    c["tone"] = mf("tone", 0.8)
+    c["hb"], c["plt"], c["titre"] = mf("hb", 0.0), mf("plt", 0.0), mf("titre", 0.0)
+    c["fever"] = max(0.0, temp - 37.2)
+    c["calls"] = _calls(med.get("calls"))
+    c["tired"] = clamp((1.0 - c["energy"]) * 0.6 + c["ex"] * 0.5 + c["loss"] * 1.0 + c["plasma"] * 0.5 + c["strain"] * 0.4
+                       + 0.3 * c["hb"] + 0.2 * (1.0 - c["tone"]))
     cm["tired"], cm["sed"] = c["tired"], c["sed"]
     c["night"] = _night(H)
     cr = n.d.get("crown")
@@ -731,7 +1168,55 @@ def _context(H, n, hive, dev, kind, kd, ah, rt, cm, now):
     rt["al"], rt["hu"] = al, hu
     rt["fe"] = fel[0][0] if fel else None
     c["hope"] = _hope(cm, c, now)
+    # v2 (7.3): the factory as heard on her deck (ambient.py) and her social life (social.py): her ties near, what she
+    # knows, a kin of hers held here, the share of her neighbours standing against the machine and what each stand of
+    # theirs adds to the same mode of hers (boost)
+    try:
+        from . import ambient as AMB
+        c["amb"] = AMB.record(H, hive, dev, now=now) if hive is not None else {}
+    except Exception:
+        errors.report("the Hollow: a captive hearing the factory", who=getattr(n, "id", None))
+        c["amb"] = {}
+    soc = {}
+    try:
+        from . import social as SOC
+        soc = SOC.context(H, n, hive, dev, kd, c, now) if hive is not None else {}
+    except Exception:
+        errors.report("the Hollow: a captive's social life (context)", who=getattr(n, "id", None))
+    c["ties"] = soc.get("ties", (0, 0.0))
+    c["know"] = soc.get("know", (0.0, None))
+    c["kin_here"] = bool(soc.get("kin_here")) or any(k.startswith("k:") for k in cm.get("seen", {}))
+    c["nres"] = soc.get("nres", 0.0)
+    c["door"], c["help"] = bool(soc.get("door")), bool(soc.get("help"))
+    boost = dict(soc.get("boost") or {})
+    cb = cm.get("calm_b")
+    if isinstance(cb, list) and len(cb) == 2 and now < cb[1]:
+        for mode in _modes(kd):
+            if _hm(kd, mode) == "calm":
+                boost[mode] = boost.get(mode, 0.0) + cb[0]    # ("breathe slowly": the calm held more easily)
+    c["boost"] = boost
     return c
+
+
+def _calls(v):
+    """The strongest pattern she was conditioned to (med.calls: {pattern: strength}, or one number), 0..1."""
+    if isinstance(v, dict):
+        best = 0.0
+        for x in v.values():
+            if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x):
+                best = max(best, float(x))
+        return clamp(best)
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+        return clamp(float(v))
+    return 0.0
+
+
+def _will_boost(cm, now):
+    """What the player's "remember your name" still lends her will (at most WILL_BOOST, fading WILL_FADE a game hour)."""
+    wb = cm.get("will_b")
+    if not (isinstance(wb, list) and len(wb) == 2):
+        return 0.0
+    return max(0.0, min(WILL_BOOST, float(wb[0]) - WILL_FADE * max(0.0, now - float(wb[1])) / GAME_HOUR))
 
 
 def _hope_base(c):
@@ -774,11 +1259,72 @@ def _drives(c):
                     - (0.35 if hu is not None and hu[1] < 20.0 else 0.0)) if hope < 0.5 else -1.0
     d["weak"] = c["loss"] * 1.6 + c["plasma"] * 0.9 + (1.0 - c["energy"]) * 0.4 + (1.0 - c["con"]) * 0.8
     d["numb"] = c["hush"] * 0.6 + c["sed"] * 0.9 + min(0.3, c["days"] * 0.05) - F * 0.3
+    # v2 (economy_minds.md 7.3), all small: the new med fields weaken her; her neighbours' stand (tie-weighted) and a
+    # door or a route to wait for stiffen her; help on its way or a kin near holds despair off; the conditioning numbs
+    d["weak"] += 1.0 * c.get("hb", 0.0) + 0.5 * c.get("plt", 0.0) + 0.6 * c.get("fever", 0.0)
+    d["resist"] += 0.2 * c.get("nres", 0.0) + (0.15 if c.get("door") else 0.0)
+    if d["despair"] > -1.0 and (c.get("help") or c.get("kin_here")):
+        d["despair"] -= 0.25
+    d["numb"] += 0.5 * c.get("calls", 0.0)
     return d
+
+
+def _generic_scores(kd, c, d):
+    """A MindSpec kind's modes scored from the drives by each one's hold.m (_HM_DRIVE) - what stands for a mode its
+    Kind's scores hook does not score: a fight from resist, a panic from panic, a talk only with a woman near."""
+    out = {}
+    for mode in _modes(kd):
+        h = _hm(kd, mode)
+        dr = _HM_DRIVE.get(h, "endure")
+        if dr is None:
+            v = -1.0
+        elif dr == "faint":
+            v = (d["weak"] - 0.9) if c["con"] < 0.5 else -1.0
+        elif dr == "weak":
+            v = d["weak"] + c["tired"] * 0.8 - 0.45          # (worn out: weak, or tired to the bone)
+        elif dr == "talk":
+            rng = 3.0
+            try:
+                from . import social as SOC
+                rng = max(rng, SOC.range_of(kd))
+            except Exception:
+                pass
+            near = [f for f in c["fel"] if f[1] <= rng]
+            v = (0.25 + c["outgoing"] * 0.3 + c["kind"] * 0.2 + (0.2 if any(f[2] for f in near) else 0.0)
+                 - c["quell"] * 0.3) if near else -1.0
+        elif dr == "numb":
+            v = d["numb"] + (0.25 if h in ("doze", "dream") and c["night"] else 0.0)
+        else:
+            v = d[dr]
+        out[mode] = v
+    return out
+
+
+def _mind_scores(kd, c, d, cm, now):
+    """A MindSpec kind's modes: its Kind's scores hook (the row's mind.scores: kind.<name>(c, d, cm, now) -> {mode:
+    score}) for what it scores, the drives by hold.m for the rest; a score that is no finite number is not taken."""
+    out = _generic_scores(kd, c, d)
+    name = SCORERS.get(kd)
+    k = _kinds().get(kd) if name else None
+    fn = getattr(k, name, None) if k is not None else None
+    if callable(fn):
+        try:
+            got = fn(c, d, cm, now)
+        except Exception:
+            errors.report("the Hollow: a kind's mode scores (%s)" % kd)
+            got = None
+        if isinstance(got, dict):
+            for mode in out:
+                v = got.get(mode)
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+                    out[mode] = float(v)
+    return out
 
 
 def _kind_scores(kd, c, d, cm, now):
     """Each of the device's modes, scored from the drives and what this device is doing to her."""
+    if kd in MINDS:
+        return _mind_scores(kd, c, d, cm, now)
     F, Ag, S = c["F"], c["Ag"], c["S"]
     q, tired = c["quell"], c["tired"]
     st = c["st"] if isinstance(c["st"], dict) else {}
@@ -856,6 +1402,9 @@ def _choose(kd, c, rt, cm, now, due=True):
     strong-willed hold on to a fight longer."""
     d = _drives(c)
     sc = _kind_scores(kd, c, d, cm, now)
+    for k, b in (c.get("boost") or {}).items():
+        if k in sc and sc[k] > -1.0:
+            sc[k] += b                                    # (a neighbour's stand, the calm a phrase lends: social.py)
     cur = rt.get("cm")
     did = cm.setdefault("did", {})
     for k in list(sc):
@@ -866,7 +1415,7 @@ def _choose(kd, c, rt, cm, now, due=True):
             continue
         sc[k] += random.uniform(0.0, 0.15)
         if k == cur:
-            grip = c["will"] * 0.2 if k in RESISTING else 0.0
+            grip = c["will"] * 0.2 if _resisting(kd, k) else 0.0
             sc[k] += (grip - 0.3 - 0.2 * rt.get("ext", 0)) if due else (0.15 + grip)
         else:
             age = now - did.get(k, -1e9)
@@ -890,16 +1439,23 @@ def _set_mode(H, n, kd, ah, rt, cm, m, now, think=True):
     rt["mode"] = _hm(kd, m)
     rt["mode_t"] = now
     ah["m"] = m
-    spec = SPEC.get(m) or SPEC["endure"]
+    spec = _spec(kd, m)
     if spec[4]:
         rt["next_line"] = min(rt.get("next_line", now + 4.0), now + random.uniform(1.5, 4.0))
     if think and random.random() < 0.6:
         _think(H, n, "despair" if m == "despair" and random.random() < 0.3 else _mode_key(kd, m), now, **_fmt(H, n, cm, ah))
 
 
+def _forceable(kd, m):
+    """May an event force mode m on her in this kind?  One of the kind's own modes, talk or limp - or a mode one of a
+    MindSpec kind's own events names (EV_MODES: the Consoler's phrase -> watch, the Thorn's reaction -> panic), shown by
+    its documented hold.m (KSPEC, HM_OVER or the shared SPEC) for the event's seconds."""
+    return m in _modes(kd) or m in ("talk", "limp") or m in EV_MODES.get(kd, ())
+
+
 def _force(rt, kd, m, secs, now):
-    """An event forces a mode for a while (when the device has it)."""
-    if m in _modes(kd) or m in ("talk", "limp"):
+    """An event forces a mode for a while (when the device has it, or its own event row names it)."""
+    if _forceable(kd, m):
         rt["force"] = [m, now + secs]
         return True
     return False
@@ -914,7 +1470,8 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
     w = n.d.get("hollow_where")
     # the restraint, and what the device does to her body
     if c["pain"] > 0.1 or kd in ("frame", "cocoon", "maw"):
-        m.approach("discomfort", 0.2 + c["pain"] * 0.5, 0.05, by, PAINS.get(kd, "it holds me fast and won't let go"), w, now)
+        m.approach("discomfort", 0.2 + c["pain"] * 0.5, 0.05, by, PAINS.get(PAIN_KEY.get(kd, kd), "it holds me fast and won't let go"),
+                   w, now)
     if kd == "frame" and (c["plasma"] > 0.25 or c["loss"] > 0.12):
         m.approach("fear", 0.25 + c["plasma"] * 0.4, 0.04, by, "they're draining me", w, now)
     elif kd == "cocoon" and c["bone"] < 0.9:
@@ -926,6 +1483,14 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
                    else "my feet are raw and my legs won't stop", w, now)
     elif kd == "memory":
         m.approach("anxiety", 0.35, 0.05, None, "something is in my head, reading", w, now)
+    elif kd in MINDS:
+        k = _kinds().get(kd)
+        fn = getattr(k, "feel", None) if k is not None else None
+        if callable(fn):
+            try:
+                fn(H, n, ah, rt, cm, c, now, dt)          # (what this kind's procedure does to her body and mind)
+            except Exception:
+                errors.report("the Hollow: a kind's feelings (%s)" % kd, who=getattr(n, "id", None))
     # one of them close
     if c["al_d"] < 6.0:
         lvl = (0.3 + 0.35 * (1.0 - c["courage"])) * (1.0 - c["al_d"] / 6.0) * (1.0 - c["quell"] * 0.6) * c["al_w"]
@@ -956,9 +1521,9 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
             m.adjust("hive:" + hid, like=-0.02, fear=0.01)
     # winded by struggling and panic; it passes once she stops
     mode = rt.get("cm")
-    if mode in RESISTING or mode in ("claustro", "wake", "wake_panic", "stumble"):
+    if _resisting(kd, mode) or mode in ("claustro", "wake", "wake_panic", "stumble"):
         cm["ex"] = min(1.0, cm.get("ex", 0.0) + dt / 25.0)
-    elif mode in ("panic", "terror"):
+    elif mode in ("panic", "terror") or (kd in MINDS and _hm(kd, mode) in ("panic", "terror", "claustro")):
         cm["ex"] = min(1.0, cm.get("ex", 0.0) + dt / 15.0)
     else:
         cm["ex"] = max(0.0, cm.get("ex", 0.0) - dt / 40.0)
@@ -967,7 +1532,8 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
         sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), e.get("fear", 0.0)), 3)
 
 
-PAINS = {"frame": "the barbs in my arms", "cocoon": "the resin presses on every part of me", "maw": "the arch round me, the band at my wrist",
+PAINS = {"frame": "the barbs in my arms", "cocoon": "the cold bands at my arms, my hips and my shins",
+         "maw": "the arch round me, the band at my wrist",
          "loom": "the sleeves move my fingers for me", "dynamo": "it walks my legs for me", "organ": "the plate on my back, the sac at my throat",
          "echo": "the plate against my jaw", "berth": "the bands and the mask", "cradle": "the membrane and the sweet air",
          "memory": "the filaments on my hair"}
@@ -1008,10 +1574,11 @@ def _people(H, n, kd, ah, rt, cm, c, now):
             for k in sorted(hs, key=hs.get)[:4]:
                 hs.pop(k, None)
         if first:
-            # someone from outside: hope flares (it was low; it is not now)
+            # someone from outside: hope flares (it was low; it is not now) - and it is news to whisper (a help rumour)
             cm["hope"] = min(1.0, _hopev(cm) + 0.35)
             m.feel("hope", 0.45, hid, "someone from outside is here", w, now)
             m.feel("surprise", 0.3, hid, "a person - not one of them", w, now)
+            _learn(H, n, ah, "help", s=0.9)
             rt["re"] = 0.0                                     # (whatever she was doing is over: someone is here)
             rt["hope_t"] = now
             if not said and _can_say(cm, now, EVENT_GAP):
@@ -1040,8 +1607,9 @@ def _people(H, n, kd, ah, rt, cm, c, now):
                 m.feel("anger", 0.2 + c["stub"] * 0.3, ah.get("by"), "they have %s too" % nm, w, now)
                 m.feel("fear", 0.15, fid, "what are they doing to %s?" % nm, w, now)
                 if _flag(ah, "kin:" + fid):
-                    m.remember(now, "hollow", "The Hollow have %s too - I saw %s held in their hive" % (nm, nm), fid, _where(n), -0.85, 0.9,
-                               tags=["hollow", "captive", "kin"])
+                    _remember(m, n.d, now, "hollow", "The Hollow have %s too - I saw %s held in their hive" % (nm, nm), fid, _where(n), -0.85, 0.9,
+                              tags=["hollow", "captive", "kin"], ah=ah)
+                    _learn(H, n, ah, "kin", s=0.9, who=(n.id, fid))
                 f2 = dict(fmt)
                 f2["kin"] = nm
                 said = _say(H, n, _line(H, "kin_seen", n, rel=_rel_word(n, fid, nm), **f2), shout=("help" if fdist > 6.0 else None),
@@ -1063,6 +1631,17 @@ def _people(H, n, kd, ah, rt, cm, c, now):
     return said
 
 
+def _learn(H, n, ah, k, **kw):
+    """Something she saw is news among the held (social.learn): a rumour born of it, known to her."""
+    try:
+        from . import social as SOC
+        hive = _hive(H, n, ah)
+        if hive is not None:
+            SOC.learn(H, hive, n.id, k, **kw)
+    except Exception:
+        errors.report("the Hollow: a rumour born", who=getattr(n, "id", None))
+
+
 def _name(H, oid):
     try:
         if oid == H.s.player.id:
@@ -1078,8 +1657,15 @@ def _name(H, oid):
 
 # ====================================================================== what the device did
 def _event(H, n, kd, ah, rt, cm, c, ev, now):
-    """A word from the device (Kind.tick): a forced mode, a line, feelings, a memory that matters.  True when she spoke."""
-    spec = EVENTS.get(ev)
+    """A word from the device (Kind.tick): a forced mode, a line, feelings, a memory that matters.  True when she spoke.
+    A MindSpec kind's own words (KEVENTS) come before the shared ones; ("phrase", key) and ("tap", key) are the
+    player's fixed words and taps reaching her (_heard)."""
+    if isinstance(ev, tuple) and len(ev) == 2 and ev[0] in ("phrase", "tap"):
+        return _heard(H, n, kd, ah, rt, cm, c, ev[0], ev[1], now)
+    if not isinstance(ev, str):
+        return False
+    own = KEVENTS.get((kd, ev))
+    spec = own or EVENTS.get(ev)
     if spec is None:
         if ev == "work" and random.random() < 0.1:
             _think(H, n, "loom.work", now)
@@ -1089,10 +1675,14 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
     by = ah.get("by")
     fmt = _fmt(H, n, cm, ah)
     w = n.d.get("hollow_where")
-    for emo, amt, why in feels:
+    for f in feels:
+        emo, amt = f[0], f[1]
+        why = f[2] if len(f) > 2 else "what %s did" % _noun(kd)
         m.feel(emo, amt * (1.0 - c["quell"] * 0.5), by if emo in ("fear", "anger") else None, why, w, now)
     hope = _hopev(cm)
-    if ev == "gem":
+    if own:
+        pass                                                  # (a kind's own word does what its row says, whatever its name)
+    elif ev == "gem":
         cm["gems"] = cm.get("gems", 0) + 1
         hope -= 0.02
     elif ev == "pulse":
@@ -1114,16 +1704,17 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
             m.adjust(by, like=-0.15, fear=0.1)
     cm["hope"] = clamp(hope)
     if mem and _flag(ah, "ev:" + ev):
-        txt = mem[0] % {"noun": _noun(kd), "town": fmt.get("town") or "my town", "kin": fmt.get("kin") or "my mother"}
-        m.remember(now, "hollow", txt, by, _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev])
+        txt = _fill(mem[0], noun=_held_in(kd), town=fmt.get("town") or "my town", kin=fmt.get("kin") or "my mother")
+        _remember(m, n.d, now, "hollow", txt, by, _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev], ah=ah)
     m_ = EV_MODE.get((kd, ev), mode)
+    key = EV_KEY.get((kd, ev), key)
+    if key and "%s" in key:
+        key = (key.replace("%s", LINE_KIND.get(kd, kd or "frame")), key.replace("%s", "frame"))
+    thought = _event_thought(H, n, kd, key, cm, now, fmt)
     if m_ and _force(rt, kd, m_, secs, now):
-        _set_mode(H, n, kd, ah, rt, cm, m_, now, think=True)
+        _set_mode(H, n, kd, ah, rt, cm, m_, now, think=not thought)
     if not key:
         return False
-    key = EV_KEY.get((kd, ev), key)
-    if "%s" in key:
-        key = (key % LINE_KIND.get(kd, kd or "frame"), key % "frame")
     if c["fog"] and ev != "wake":
         return False                                          # (the pod's fog: nothing she says reaches anyone)
     if _can_say(cm, now, EVENT_GAP):
@@ -1133,20 +1724,140 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
     return False
 
 
+def _event_thought(H, n, kd, key, cm, now, fmt):
+    """The thought written for an event's own word (THOUGHTS under its line key), in place of its mode's - as rarely as an
+    event's line may be said (EVENT_GAP).  True when she thought it."""
+    k = key[0] if isinstance(key, tuple) else key
+    if not k or not (k.startswith(LINE_KIND.get(kd, kd or "frame") + ".") or "." not in k):
+        return False                                          # (none written, or another machine's)
+    if k not in (getattr(_cl(), "THOUGHTS", None) or {}) or 0.0 <= now - cm.get("ev_think_t", -1e9) < EVENT_GAP:
+        return False
+    cm["ev_think_t"] = now
+    _think(H, n, k, now, **fmt)
+    return True
+
+
+def _heard(H, n, kd, ah, rt, cm, c, ev, key, now):
+    """The player's fixed words (ev "phrase") or a tap on the plate (ev "tap") reaching her on her tick (integration
+    G-11; panel_text.PHRASES, TAPS): the effect by key from PHRASE_FX / TAP_FX, halved for each time she heard the same
+    key in the last HEARD_H game hours, softened by the haze; the kind's own event row for the word, when it has one (its forced
+    mode, its line - consoler.phrase, inmost.phrase, ganglion.tap -, its feelings, a memory once), else a thought.  The
+    words "help is coming" and "your people are looking for you" are a help rumour to her; a tap may pass on along the
+    trunk as a strike's sign (social.py).  True when she spoke."""
+    fx = (PHRASE_FX if ev == "phrase" else TAP_FX).get(key)
+    if not fx:
+        return False
+    heard = cm.get("heard")
+    if not isinstance(heard, list):
+        heard = cm["heard"] = []
+    heard[:] = [h for h in heard if isinstance(h, list) and len(h) == 3 and now - h[0] < HEARD_H * GAME_HOUR][-12:]
+    rep = sum(1 for h in heard if h[1] == ev and h[2] == key)
+    heard.append([now, ev, key])
+    f = 0.5 ** rep * (1.0 - c["quell"] * 0.5)
+    m = n.mind
+    e = m.emotions
+    w = n.d.get("hollow_where")
+    hope = _hopev(cm)
+    for k, v in fx.items():
+        x = v * f
+        if k == "hope":
+            hope = clamp(hope + x)
+            m.feel("hope", clamp(x * 2.0), None, "a voice from outside reached me" if ev == "phrase" else "someone out there tapped",
+                   w, now)
+        elif k == "fear":
+            if "fear" in e:
+                e["fear"] = clamp(e["fear"] + x)
+        elif k == "will":
+            cm["will_b"] = [round(min(WILL_BOOST, _will_boost(cm, now) + x), 4), round(now, 1)]
+        elif k == "calm":
+            cm["calm_b"] = [round(x, 4), round(now + CALM_S, 1)]
+    cm["hope"] = hope
+    rt["re"] = min(rt.get("re", now), now + 1.0)
+    said = thought = False
+    spec = KEVENTS.get((kd, ev))
+    if spec:
+        mode, secs, lkey, feels, mem = spec
+        for fe in feels:
+            m.feel(fe[0], fe[1] * f, None, fe[2] if len(fe) > 2 else "the words from outside", w, now)
+        if mem and _flag(ah, "ev:" + ev):
+            _remember(m, n.d, now, "hollow", _fill(mem[0], noun=_noun(kd), town="my town", kin="my mother"), None, _where(n),
+                      mem[1], mem[2], tags=["hollow", kd or "device", ev], ah=ah)
+        if mode and _force(rt, kd, mode, secs, now):
+            _set_mode(H, n, kd, ah, rt, cm, mode, now, think=False)
+        if lkey and "%s" in lkey:
+            lkey = (lkey.replace("%s", LINE_KIND.get(kd, kd or "frame")), lkey.replace("%s", "frame"))   # (as _event)
+        thought = random.random() < 0.5 and _event_thought(H, n, kd, lkey, cm, now, _fmt(H, n, cm, ah))
+        if lkey and not c["fog"] and _can_say(cm, now, EVENT_GAP):
+            said = _say(H, n, _line(H, lkey, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+    if not thought:
+        _think(H, n, "%s.%s" % (ev, key), now)                # (half the time these very words, half what they are to her here)
+    try:
+        from . import social as SOC
+        hive = _hive(H, n, ah)
+        dev = None
+        try:
+            dev = H.devices.get(ah.get("dev"))[1]
+        except Exception:
+            dev = None
+        deck = None
+        if dev is not None:
+            from . import kindspec as KS
+            deck = KS.deck_index(dev) + 1
+        if ev == "phrase" and key in HELP_WORDS:
+            SOC.learn(H, hive, n.id, "help", s=0.8, now=now, src="player")
+        elif ev == "tap" and random.random() < TAP_STRIKE_P:
+            SOC.learn(H, hive, n.id, "strike", deck=deck, s=0.7, sign=key, now=now, src="player")
+    except Exception:
+        errors.report("the Hollow: words from outside (social)", who=getattr(n, "id", None))
+    return said
+
+
+def _limp_will(kd, ah):
+    """Unconscious she wills nothing: every flag of hers the device reads (kindspec.will) is 0 - and stays 0 in her
+    record should she leave the world so."""
+    for flag in WILL_OF.get(kd, ()):
+        if ah.get(flag):
+            ah[flag] = 0.0
+
+
+# what is left of what reached her while she was out: the most human thing of it, once (_dim)
+DIM = {"phrase": ("Somebody spoke to me while I was gone, and I could not come up far enough to answer", 0.1),
+       "tap": ("Something knocked while I was gone, slow, the way a person knocks", 0.1),
+       "done": ("The machine went on without me while I was gone, and all I kept of it is the noise", -0.2)}
+
+
 def _out_cold(H, n, kd, ah, rt, cm, evs, now):
-    """Unconscious: nothing reaches her; what the device did still happened (a memory of fainting, a gem she never saw)."""
+    """Unconscious: nothing reaches her whole; what the device did still happened (a memory of fainting, a gem she never
+    saw), and the best of what was said or done meanwhile waits in her hold (ah["dim"]) for the moment she wakes."""
     rt["cm"] = "limp"
     rt["mode"] = "limp"
     ah["m"] = "limp"
     rt.pop("force", None)
     cm["uncon"] = True
+    _limp_will(kd, ah)
     for ev in evs:
-        if ev in ("faint", "collapse") and _flag(ah, "ev:" + ev):
-            spec = EVENTS[ev]
-            n.mind.remember(now, "hollow", spec[4][0] % {"noun": _noun(kd), "town": "", "kin": ""}, ah.get("by"), _where(n),
-                            spec[4][1], spec[4][2], tags=["hollow", kd or "device", ev])
-        elif ev == "gem":
+        word = ev[0] if isinstance(ev, tuple) else ev
+        spec = KEVENTS.get((kd, word)) or EVENTS.get(word)
+        mem = spec[4] if spec else None
+        if ev in ("faint", "collapse"):
+            if mem and _flag(ah, "ev:" + ev):
+                _remember(n.mind, n.d, now, "hollow", _fill(mem[0], noun=_held_in(kd), town=_town_name(H, n) or "my town",
+                                                            kin=_kin(H, n)[1] or "my mother"),
+                          ah.get("by"), _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev], ah=ah)
+        elif word in ("phrase", "tap"):
+            if ah.get("dim") != "phrase":
+                ah["dim"] = word
+        elif mem and not ah.get("dim"):
+            ah["dim"] = "done"
+        if ev == "gem" and (kd, ev) not in KEVENTS:
             cm["gems"] = cm.get("gems", 0) + 1
+
+
+def _dim(mind, d, now, where, kd, ah):
+    """She has come round (or is let go before she has): one dim memory of what reached her while she was out."""
+    got = DIM.get((ah or {}).pop("dim", None))
+    if got:
+        _remember(mind, d, now, "hollow", got[0], None, where, got[1], 0.35, tags=["hollow", kd or "device", "dim"], ah=ah)
 
 
 # ====================================================================== once a second, in a device
@@ -1167,16 +1878,23 @@ def _tick(H, n, hive, dev, kind, ah, rt, dtc, now, events):
     if rt.get("ev"):
         evs.extend(rt["ev"])
         rt["ev"] = []
+    for k, ev in (("phrase_ev", "phrase"), ("tap_ev", "tap")):
+        key = ah.pop(k, None)                                 # (the player's fixed words or a tap: heard now - G-11)
+        if isinstance(key, str):
+            evs.append((ev, key))
     dt = min(5.0, max(0.0, now - rt.get("tk", now - 1.0)))
     rt["tk"] = now
     if n.body.unconscious:
         _out_cold(H, n, kd, ah, rt, cm, evs, now)
         return
+    cm["vhold"] = _voice_hold(n, kd, hive, dev, ah, now)
     if cm.get("uncon") or rt.get("cm") == "limp":
         cm["uncon"] = False                                   # come round: a fresh look at once
         rt["re"] = 0.0
         rt.pop("force", None)
         rt["cm"] = None
+    if ah.get("dim"):                                         # (awake again, here or while she was out of the world)
+        _dim(n.mind, n.d, now, _where(n), kd, ah)
     if hive is not None and not n.d.get("hollow_where"):
         n.d["hollow_where"] = hive.get("name")
     c = _context(H, n, hive, dev, kind, kd, ah, rt, cm, now)
@@ -1184,15 +1902,81 @@ def _tick(H, n, hive, dev, kind, ah, rt, dtc, now, events):
     said = _people(H, n, kd, ah, rt, cm, c, now)
     for ev in evs:
         said = _event(H, n, kd, ah, rt, cm, c, ev, now) or said
+    said = _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now) or said
     _pick_mode(H, n, kd, ah, rt, cm, c, now)
     _will(kd, ah, rt, c)
+    wk = None
+    try:
+        from . import social as SOC
+        wk = SOC.held_tick(H, n, hive, dev, kd, ah, rt, cm, c, now)
+    except Exception:
+        errors.report("the Hollow: a captive's social life", who=getattr(n, "id", None))
     if not said:
         said = _flush(H, n, cm, now, fog=c["fog"])
+    if not said and wk and _can_say(cm, now, LINE_GAP) and not 0.0 <= now - _VOICE["t"] < VOICE_GAP:
+        _VOICE["t"] = now                                     # (a rumour passed: what she whispered, low)
+        said = _say(H, n, _line(H, wk, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
     if not said:
         _mode_line(H, n, kd, ah, rt, cm, c, now)
     if now - cm.get("scar_t", -1e9) > 30.0:
         cm["scar_t"] = now
         _scar_note(n.d, hive, kd, now)
+        _fold_memories(n.mind, n.d, now, ah)
+
+
+def _ambient(H, n, hive, dev, kd, ah, rt, cm, c, now):
+    """The factory as she hears it (economy_minds.md 7.5): the one ambient word due for her now (ambient.word) - its
+    feelings and hope, its forced mode when her kind has it (the dark watched, not panicked at, by the brave), a first
+    sight remembered once, its line when one is written for it.  True when she spoke."""
+    try:
+        from . import ambient as AMB
+        got = AMB.word(H, n, hive, dev, kd, ah, cm, c, now)
+    except Exception:
+        errors.report("the Hollow: a captive hearing the factory", who=getattr(n, "id", None))
+        return False
+    if not got:
+        return False
+    name, row, extra = got
+    win, mode, secs, feels, dh, lkey, mem = row
+    m = n.mind
+    w = n.d.get("hollow_where")
+    knows = name == "strike" and _knows(H, n, hive, "strike")
+    for f in feels:
+        if name == "strike" and knows:
+            continue                                          # (those who know it is theirs feel hope, not fear)
+        m.feel(f[0], f[1] * (1.0 - c["quell"] * 0.5), None, f[2], w, now)
+    hope = _hopev(cm) + dh + (0.1 if knows else 0.0)
+    cm["hope"] = clamp(hope)
+    if name == "scream":
+        cm["scream_heard"] = round(now, 1)                    # (a crowned woman's crown may slip once: holds.py reads it)
+    if name == "sight" and extra:
+        _flag(ah, "sight:%s" % extra)
+        lkey = lkey % extra
+        if mem:
+            _remember(m, n.d, now, "hollow", _fill(mem[0], noun=_noun(extra)), None, _where(n), mem[1], mem[2],
+                      tags=["hollow", "sight", extra], ah=ah)
+    if mode == "panic" and c["courage"] >= 0.6:
+        mode = "watch"                                        # (the brave watch the dark)
+    if mode and _force(rt, kd, mode, secs, now):
+        _set_mode(H, n, kd, ah, rt, cm, mode, now, think=False)
+    _think(H, n, lkey, now)
+    if c["fog"] or not lkey:
+        return False
+    CL = _cl()
+    if CL is None or lkey not in (getattr(CL, "LINES", None) or {}):
+        return False
+    if not _can_say(cm, now, EVENT_GAP):
+        _queue(cm, lkey, now, now + 5.0, _fmt(H, n, cm, ah))
+        return False
+    return _say(H, n, _line(H, lkey, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
+
+
+def _knows(H, n, hive, k, smin=0.3):
+    try:
+        from . import social as SOC
+        return SOC.knows(H, n.id, k, smin, hive) > 0.0
+    except Exception:
+        return False
 
 
 def _pick_mode(H, n, kd, ah, rt, cm, c, now):
@@ -1203,7 +1987,7 @@ def _pick_mode(H, n, kd, ah, rt, cm, c, now):
     rt["F0"] = c["F"]
     f = rt.get("force")
     if f:
-        if now < f[1] and f[0] in _modes(kd):
+        if now < f[1] and _forceable(kd, f[0]):
             if rt.get("cm") != f[0]:
                 _set_mode(H, n, kd, ah, rt, cm, f[0], now)
             return
@@ -1211,11 +1995,12 @@ def _pick_mode(H, n, kd, ah, rt, cm, c, now):
         rt["re"] = 0.0
     eng = mgr is not None and (getattr(mgr, "engaged", None) or {}).get(n.id, 0) > now
     if eng and not (c["fog"] or kd == "maw"):
-        if rt.get("cm") != "talk":
+        if not rt.get("engaged") or rt.get("cm") != "talk":
+            rt["engaged"] = True                              # (the framework's own talk: known by this, never by its name)
             _set_mode(H, n, kd, ah, rt, cm, "talk", now, think=False)
             rt["re"] = now + 3.0
         return
-    if rt.get("cm") == "talk" and not eng:
+    if rt.pop("engaged", None) and not eng:
         rt["re"] = 0.0
     cur = rt.get("cm")
     if cur in _modes(kd) and now < rt.get("re", 0.0) and not sharp:
@@ -1224,7 +2009,7 @@ def _pick_mode(H, n, kd, ah, rt, cm, c, now):
     best, _ = _choose(kd, c, rt, cm, now, due=due)
     if best != cur:
         rt["ext"] = 0
-        rt["re"] = now + random.uniform(6.0, 20.0) * (1.0 + (0.3 * c["will"] if best in RESISTING else 0.0))
+        rt["re"] = now + random.uniform(6.0, 20.0) * (1.0 + (0.3 * c["will"] if _resisting(kd, best) else 0.0))
     elif due:
         rt["ext"] = rt.get("ext", 0) + 1
         rt["re"] = now + random.uniform(6.0, 14.0)
@@ -1232,17 +2017,19 @@ def _pick_mode(H, n, kd, ah, rt, cm, c, now):
 
 
 def _will(kd, ah, rt, c):
-    """What her will does against the device, for the device to read (0..1): the loom's hands slowed, the memory loom
-    shielded, the chord broken, the voice held back.  It eases off when she stops."""
+    """What her will does against the device, for the device to read (0..1; economy_minds.md 7.4): the loom's hands
+    slowed, the memory loom shielded, the chord broken, the voice held back - and each factory kind's flags (its row's
+    will table: mode -> flag; the device reads them through kindspec.will, always to lower the hive's yield).  One
+    formula for every kind (v1's); it eases off (x0.6 a tick) when she stops."""
     m = rt.get("cm")
-    for k, mode, kind_ in (("resist", "resist", "loom"), ("shield", "shield", "memory"), ("break", "break", "organ"),
-                           ("silence", "silence", "echo"), ("resist", "resist", "dynamo")):
-        if kd != kind_:
-            continue
-        if m == mode:
+    for k, modes in WILL_OF.get(kd, {}).items():
+        if m in modes:
             v = clamp(0.25 + c["will"] * 0.4 + c["courage"] * 0.15 + c["stub"] * 0.2 - c["quell"] * 0.4 - c["tired"] * 0.3 - c["ex"] * 0.2)
         else:
-            v = float(ah.get(k, 0.0) or 0.0) * 0.6
+            try:
+                v = float(ah.get(k, 0.0) or 0.0) * 0.6
+            except (TypeError, ValueError):
+                v = 0.0
         ah[k] = round(clamp(v), 2) if v > 0.02 else 0.0
 
 
@@ -1251,16 +2038,18 @@ _VOICE = {"t": -1e9}                            # the last routine line said by 
 
 def _mode_line(H, n, kd, ah, rt, cm, c, now):
     m = rt.get("cm")
-    spec = SPEC.get(m)
+    spec = KSPEC.get((kd, m)) or SPEC.get(m)
     if spec is None or not spec[4] or now < rt.get("next_line", 0.0):
         return False
+    if m in EV_MODES.get(kd, ()):
+        return False                                          # (an event's mode for its seconds: the event's line speaks)
     if c["fog"] and m != "muffled":
         rt["next_line"] = now + 3.0
         return False
-    if not _can_say(cm, now, LINE_GAP_URGENT if m in URGENT else LINE_GAP):
+    if not _can_say(cm, now, LINE_GAP_URGENT if _urgent(kd, m) else LINE_GAP):
         rt["next_line"] = now + 1.0
         return False
-    if 0.0 <= now - _VOICE["t"] < VOICE_GAP and m not in URGENT:
+    if 0.0 <= now - _VOICE["t"] < VOICE_GAP and not _urgent(kd, m):
         rt["next_line"] = now + random.uniform(1.0, 3.0)
         return False
     lo, hi = spec[4]
@@ -1288,9 +2077,9 @@ def step(H, n, ah, rt, dt):
 
 def _step(H, n, ah, rt, dt):
     m = rt.get("cm") or "endure"
-    spec = SPEC.get(m) or SPEC["endure"]
     kd = ah.get("kind")
-    n.anim = "walk" if kd == "dynamo" and m not in QUIET else "idle"
+    spec = _spec(kd, m)
+    n.anim = "walk" if (kd == "dynamo" or WALKS.get(kd)) and not _quiet(kd, m) else "idle"
     cm = getattr(n, "hollow_cm", None) or {}
     tired, sed = cm.get("tired", 0.0), cm.get("sed", 0.0)
     now = _now(H)
@@ -1298,9 +2087,9 @@ def _step(H, n, ah, rt, dt):
     if ph is None:
         ph = rt["ph"] = random.uniform(0.0, math.tau)
     burst = 1.0
-    if m in RESISTING or m in ("claustro", "wake", "wake_panic", "terror", "stumble"):
+    if _resisting(kd, m) or m in ("claustro", "wake", "wake_panic", "terror", "stumble"):
         burst = 1.0 if math.sin(now * 1.7 + ph) > -0.2 else 0.3
-    elif m == "panic":
+    elif m == "panic" or (kd in MINDS and spec[0] == "panic"):
         burst = 0.75 + 0.25 * math.sin(now * 6.0 + ph)
     elif m == "cold":
         burst = 0.6 + 0.4 * math.sin(now * 9.0 + ph)          # shivering
@@ -1313,7 +2102,7 @@ def _step(H, n, ah, rt, dt):
     sg = _toward(sg, sgt, (6.0 if sgt > sg else 2.0) * dt)
     sat = min(1.0, spec[2] + tired * 0.4 + sed * 0.3)
     eyt = spec[3] * (1.0 - sed * 0.5) * (1.0 - tired * 0.3)
-    if m in URGENT:
+    if _urgent(kd, m):
         eyt = 1.0                                             # wide
     if kd == "memory":
         eyt = max(eyt, 0.9)                                   # the lens ring holds them open
@@ -1328,6 +2117,8 @@ def _step(H, n, ah, rt, dt):
 
 
 def _gaze(H, n, kd, rt, m, spec, now):
+    """Where her eyes go: whoever she is talking to, someone from outside (for a while after they came), then her
+    mode's gaze (SPEC: alien, human, dart, down, up, fellow, player)."""
     mgr = _mgr(H)
     try:
         pid = H.s.player.id
@@ -1338,7 +2129,7 @@ def _gaze(H, n, kd, rt, m, spec, now):
         return
     pol = spec[5]
     al, hu = rt.get("al"), rt.get("hu")
-    if hu and pol is not None and m not in QUIET and now - rt.get("hope_t", -1e9) < 30.0:
+    if hu and pol is not None and not _quiet(kd, m) and now - rt.get("hope_t", -1e9) < 30.0:
         n.look = ("ent", hu[0])                               # someone from outside: her eyes go to them
         return
     if pol is None:
@@ -1381,9 +2172,14 @@ def face(H, n, ah, rt):
 
 def _face(n, ah, rt):
     if n.body.unconscious:
+        if ah:
+            _limp_will(ah.get("kind"), ah)                    # (at once: before her device's next second reads it)
         return                                                # (the browser closes the eyes)
     m = (rt or {}).get("cm")
     kd = (ah or {}).get("kind")
+    if kd in MINDS and m:
+        h = _hm(kd, m)                                        # (a factory kind's own mode: its documented hold.m's face)
+        m = {"defiant": "struggle", "sag": "slump", "engaged": "talk"}.get(h, h)
     e = n.mind.emotions
     F, Ag = e.get("fear", 0.0), e.get("anger", 0.0)
     pain = float(getattr(n.body, "pain", 0.0) or 0.0)
@@ -1439,24 +2235,24 @@ def _on_enter(H, n, hive, dev, kind, by, how):
     cm = _cm(n)
     m = n.mind
     courage = n.stats.get("courage", 0.5)
-    noun = getattr(kind, "noun", None) or _noun(kd)
+    noun, held = getattr(kind, "noun", None) or _noun(kd), _held_in(kd, kind)
     hid = (hive or {}).get("id")
     if hive is not None:
         n.d["hollow_where"] = hive.get("name")
     w = n.d.get("hollow_where")
-    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % noun, w, now)
+    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % held, w, now)
     m.feel("anxiety", 0.35, None, "what is it going to do to me?", w, now)
     m.feel("disgust", 0.2, None, "%s - it's grown, not built" % noun, w, now)
     if n.tags.get("proud", 0.0) + n.tags.get("aggressive", 0.0) > 0.5:
-        m.feel("anger", 0.35, by, "they put me in %s" % noun, w, now)
+        m.feel("anger", 0.35, by, "they put me in %s" % held, w, now)
     if by:
         m.adjust(by, like=-0.25, trust=-0.3, fear=0.2)
     if hid:
         m.adjust("hive:" + hid, like=-0.2, fear=0.15)
     sc = n.d.get("hollow_scar") or {}
     again = kd in (sc.get("kinds") or ())
-    m.remember(now, "hollow", "They put me in %s%s%s" % (noun, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
-               -0.85 if not again else -0.7, 0.9 if not again else 0.6, tags=["hollow", "captive", kd or "device"])
+    _remember(m, n.d, now, "hollow", "They put me in %s%s%s" % (held, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
+              -0.85 if not again else -0.7, 0.9 if not again else 0.6, tags=["hollow", "captive", kd or "device"], ah=ah)
     cap = SIT.record(n)
     cap["b"] = max(float(cap.get("b", 0.0) or 0.0), 0.9)
     cap["kind"] = "captive"
@@ -1469,6 +2265,11 @@ def _on_enter(H, n, hive, dev, kind, by, how):
     except Exception:
         pass
     _scar_note(n.d, hive, kd, now)
+    try:
+        from . import social as SOC
+        SOC.on_enter(H, n, hive, dev)                         # (her ties: kin, friends and townswomen held here)
+    except Exception:
+        errors.report("the Hollow: a captive's ties", who=getattr(n, "id", None))
     # the first words: at once, or a moment later if she was only just moved or stripped (she is still taking it in)
     fmt = _fmt(H, n, cm, {"by": by, "kind": kd})
     if kd != "maw":
@@ -1501,13 +2302,15 @@ def on_transfer(H, n, old_ah, dev, by):
         cm = _cm(n)
         m = n.mind
         old = (old_ah or {}).get("kind")
+        if isinstance(old_ah, dict) and old_ah.get("dim"):
+            _dim(m, n.d, now, _where(n), old, old_ah)
         new = (dev or {}).get("kind")
         w = n.d.get("hollow_where")
         m.feel("fear", 0.25, by, "they're taking me somewhere else", w, now)
         m.feel("anxiety", 0.3, None, "where now?", w, now)
         if old != new:
-            m.remember(now, "hollow", "They took me out of %s and put me in %s" % (_noun(old), _noun(new)), by, _where(n), -0.6, 0.55,
-                       tags=["hollow", "transfer", new or "device"])
+            _remember(m, n.d, now, "hollow", "They took me out of %s and put me in %s" % (_held_in(old), _held_in(new)), by, _where(n), -0.6, 0.55,
+                      tags=["hollow", "transfer", new or "device"], ah=old_ah)
         fmt = _fmt(H, n, cm, {"by": by, "kind": new})
         if _can_say(cm, now, EVENT_GAP):
             _say(H, n, _line(H, "transfer", n, **fmt), now=now, cm=cm)
@@ -1524,18 +2327,24 @@ def on_return(H, n, hive, dev, kind, ah, away):
         cm = _cm(n)
         m = n.mind
         kd = getattr(kind, "kind", None) or (ah or {}).get("kind")
-        noun = getattr(kind, "noun", None) or _noun(kd)
+        held = _held_in(kd, kind)
         stasis = bool(getattr(kind, "stasis", False))
         cm["hope"] = clamp(_hopev(cm) - min(0.3, away / GAME_DAY * 0.15))
         if stasis:
             m.feel("surprise", 0.3, None, "time went by without me", None, now)
-            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (noun, _span(away))
+            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (held, _span(away))
         else:
             m.approach("sadness", min(0.6, 0.2 + away / GAME_DAY * 0.2), 0.5, None, "so long, and nobody came", None, now)
             m.approach("loneliness", min(0.5, away / 1200.0 * 0.3), 0.5, None, "nobody came for so long", None, now)
-            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], noun)
+            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], held)
         if away > GAME_HOUR * 2:
-            m.remember(now, "hollow", txt, (ah or {}).get("by"), _where(n), -0.6, 0.6, tags=["hollow", "time", kd or "device"])
+            _remember(m, n.d, now, "hollow", txt, (ah or {}).get("by"), _where(n), -0.6, 0.6, tags=["hollow", "time", kd or "device"], ah=ah)
+        _fold_memories(m, n.d, now, ah)
+        try:
+            from . import ambient as AMB
+            AMB.on_return(H, n, hive, dev, away, now)         # (a heart that stopped while she was away: a memory)
+        except Exception:
+            errors.report("the Hollow: a captive back in the world (what she slept through)", who=getattr(n, "id", None))
         _think(H, n, "despair" if _hopev(cm) < 0.35 else "hive", now)
         rt = getattr(n, "ahold_rt", None)
         if rt is not None:
@@ -1571,8 +2380,8 @@ def on_stripped(H, n, by, k, money):
         last = n.d.get("hollow_stripped")
         if not isinstance(last, (int, float)) or now - last > GAME_DAY:
             n.d["hollow_stripped"] = round(now, 1)
-            m.remember(now, "hollow", "They took everything I carried%s - every pocket emptied in a moment" % (" and my purse" if money else ""),
-                       by, _where(n), -0.6, 0.6, tags=["hollow", "stripped"])
+            _remember(m, n.d, now, "hollow", "They took everything I carried%s - every pocket emptied in a moment"
+                      % (" and my purse" if money else ""), by, _where(n), -0.6, 0.6, tags=["hollow", "stripped"])
         _queue(cm, "items_gone", now + random.uniform(6.0, 14.0), now + 60.0, _fmt(H, n, cm))
         _think(H, n, "items_gone", now)
     except Exception:
@@ -1586,6 +2395,23 @@ def on_touch(H, n, ev, ah, rt):
         _on_touch(H, n, ev, ah, rt)
     except Exception:
         errors.report("the Hollow: a captive touched", who=getattr(n, "id", None))
+
+
+def _flinch(kd, afraid):
+    """The mode one of their hands throws her into: panic for the frightened, a struggle for the brave.  A kind with modes
+    of its own is asked what they are, not what they are called: their class (the row's), then their struggle (sg)."""
+    modes = _modes(kd)
+    mode = "panic" if afraid else "struggle"
+    if mode in modes:
+        return mode
+    if kd not in MINDS:
+        return next((x for x in ("struggle", "resist", "claustro", "terror", "break") if x in modes), None)
+    for cls in (("urgent", "resisting") if afraid else ("resisting", "urgent")):
+        got = [x for x in modes if _cls(kd, x) == cls]
+        if got:
+            return max(got, key=lambda x: _spec(kd, x)[1])
+    best = max(modes, key=lambda x: _spec(kd, x)[1])
+    return best if _spec(kd, best)[1] >= FLINCH_SG else None
 
 
 def _on_touch(H, n, ev, ah, rt):
@@ -1614,8 +2440,7 @@ def _on_touch(H, n, ev, ah, rt):
         m.feel("disgust", 0.35, src, "its cold hand on me", w, now)
         m.adjust(src, fear=0.05, like=-0.05)
         F = e.get("fear", 0.0)
-        mode = "panic" if F > n.stats.get("courage", 0.5) else "struggle"
-        mode = mode if mode in _modes(kd) else next((x for x in ("struggle", "resist", "claustro", "terror", "break") if x in _modes(kd)), None)
+        mode = _flinch(kd, F > n.stats.get("courage", 0.5))
         if mode and _force(rt, kd, mode, 4.0, now):
             rt["re"] = 0.0
         if _can_say(cm, now, 5.0) and random.random() < 0.5 and not (kd == "berth"):
@@ -1658,7 +2483,7 @@ def _on_release(H, n, ah, why, by):
     m = n.mind
     e = m.emotions
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hive = _hive(H, n, ah)
     captor = ah.get("by")
     held = max(0.0, now - float(ah.get("t", now) or now))
@@ -1670,6 +2495,11 @@ def _on_release(H, n, ah, why, by):
     if why == "capture":
         cap["b"] = min(float(cap.get("b", 0.0) or 0.0), 0.3)
         return                                                # (drawn into a capsule: nothing more happens here)
+    try:
+        from . import social as SOC
+        SOC.on_release(H, hive, n.id, why, now)               # (out of her device: a plan of hers may find its window)
+    except Exception:
+        errors.report("the Hollow: a captive let go (her plans)", who=getattr(n, "id", None))
     cap["b"] = clamp(float(cap.get("b", 0.0) or 0.0), 0.45, 0.6)   # out of the machine - not out of their hive
     w = n.d.get("hollow_where")
     pid = getattr(getattr(H.s, "player", None), "id", None)
@@ -1715,8 +2545,10 @@ def _on_release(H, n, ah, why, by):
     else:
         line = _line(H, "freed_" + how, n, **fmt)
     _say(H, n, line, now=now, cm=cm)
-    m.remember(now, "hollow", "The Hollow held me in %s%s %s" % (noun, (" in " + w) if w else "", _held_words(held)), captor, _where(n),
-               -0.85, 0.9, tags=["hollow", "captive", kd or "device"])
+    _fold_memories(m, n.d, now, ah)
+    _dim(m, n.d, now, _where(n), kd, ah)                      # (let go before she came round: what reached her under it)
+    _remember(m, n.d, now, "hollow", "The Hollow held me in %s%s %s" % (noun, (" in " + w) if w else "", _held_words(held)), captor, _where(n),
+              -0.85, 0.9, tags=["hollow", "captive", kd or "device"], ah=ah)
     if rescuer:
         m.remember(now, "escape", "%s got me out of %s" % (rname or "Someone", noun), rescuer, _where(n), 0.6, 0.85, tags=["hollow", "escape"])
         ro = (getattr(_mgr(H), "active", None) or {}).get(rescuer)
@@ -1743,6 +2575,18 @@ def _after_release(H, n, why, how, rescuer, al, weak, now):
         return
     from . import hooks as HK
     acts = []
+    pl = None
+    if why not in ("admin",) and weak <= 0.55:
+        try:
+            from . import social as SOC
+            pl = SOC.plan_for(H, _hive(H, n), n.id, now)
+        except Exception:
+            pl = None
+    if pl is not None:
+        goal, lead, pid = pl                                  # (the moment they waited for: the way they planned)
+        if lead:
+            acts.append(A.Follow(target=lead, until=40.0))
+        acts.append(HollowEscape(mode="plan", goal=goal, plan=pid))
     if why in ("gone", "admin") or weak > 0.55:
         acts.append(A.Disoriented(dur=random.uniform(4.0, 8.0)))
     elif how == "flee" or why in ("power", "escape"):
@@ -1785,7 +2629,7 @@ def _on_release_record(H, rec, ah, why, by):
     ah = ah or {}
     now = _now(H)
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hid = ah.get("hive") or (rec.get("taken") or {}).get("hive")
     hive = H.hives.get(hid) if hid and getattr(H, "hives", None) is not None else None
     held = max(0.0, now - float(ah.get("t", now) or now))
@@ -1794,14 +2638,17 @@ def _on_release_record(H, rec, ah, why, by):
     w = (hive or {}).get("name")
     where = [round(v) for v in (rec.get("pos") or [0, 0, 0])]
     rescuer = by if why in ("freed", "rescued") and by and not _is_alien(H, by) else None
-    mind.remember(now, "hollow", "The Hollow held me in %s%s %s" % (noun, (" in " + w) if w else "", _held_words(held)), ah.get("by"),
-                  where, -0.85, 0.9, tags=["hollow", "captive", kd or "device"])
+    _fold_memories(mind, rec, now, ah)
+    _dim(mind, rec, now, where, kd, ah)
+    _remember(mind, rec, now, "hollow", "The Hollow held me in %s%s %s" % (noun, (" in " + w) if w else "", _held_words(held)), ah.get("by"),
+              where, -0.85, 0.9, tags=["hollow", "captive", kd or "device"], ah=ah)
     if rescuer:
         mind.remember(now, "escape", "%s got me out of %s" % (_name(H, rescuer) or "Someone", noun), rescuer, where, 0.6, 0.85,
                       tags=["hollow", "escape"])
         mind.adjust(rescuer, like=0.35, trust=0.3)
     elif why == "power":
-        mind.remember(now, "hollow", "The light went out and %s let go of me" % noun, None, where, -0.3, 0.7, tags=["hollow", "power"])
+        _remember(mind, rec, now, "hollow", "The light went out and %s let go of me" % noun, None, where, -0.3, 0.7,
+                  tags=["hollow", "power"], ah=ah)
     out = mind.to_json()
     mj.update(out)
     rec["mind"] = mj
@@ -1847,9 +2694,21 @@ def scar_level(n_or_d, now):
     return clamp(sev * 0.5 ** (max(0.0, now - t) / SCAR_HALF))
 
 
+def _distressing(k):
+    """Does a kind count toward the lasting harm (audit D8)?  Its KindSpec row's distressing flag - never the Lavage,
+    the Drover, the Orchard, the Somnarium or the Consoler, nor the hive's own furniture; a kind with no row counts."""
+    try:
+        from . import kindspec as KS
+        row = KS.SPECS.get(k)
+    except Exception:
+        row = None
+    return True if row is None else bool(row.get("distressing"))
+
+
 def _scar_note(d, hive, kd, now):
-    """While she is held (and as she leaves): the harm the hive does her - from the time held, the devices, the worst of
-    her fear.  Kept fresh while held, it fades once she is out."""
+    """While she is held (and as she leaves): the harm the hive does her - from the time held, the distressing devices
+    she was held in (audit D8: a pass through the Lavage or a night in the Somnarium is no procedure on her) and the
+    worst of her fear.  Kept fresh while held, it fades by half every SCAR_HALF (five game days) once she is out."""
     if not isinstance(d, dict):
         return
     sc = d.get("hollow_scar")
@@ -1870,7 +2729,7 @@ def _scar_note(d, hive, kd, now):
     sc["since"] = round(min(t0, now), 1)
     held = max(0.0, now - sc["since"])
     pk = clamp(float(sc.get("pk", 0.0) or 0.0))
-    target = clamp(0.2 + min(0.35, held / (GAME_DAY * 4.0) * 0.35) + 0.06 * len(kinds) + pk * 0.25)
+    target = clamp(0.2 + min(0.35, held / (GAME_DAY * 4.0) * 0.35) + 0.06 * sum(1 for k in kinds if _distressing(k)) + pk * 0.25)
     sc["sev"] = round(max(scar_level(sc, now), target), 3)
     sc["t"] = round(now, 1)
     if hive is not None:
@@ -1959,8 +2818,11 @@ P_DEVICE = {
     "frame": ("You stand clamped upright in a Harvest Frame, black chitin ribs opened round you like a ribcage, cuffs at your wrists"
               " and ankles. Two barbed lines sit in the veins of your inner forearms: they draw your blood up into the Lumen Gland"
               " above you, where the plasma is separated and slowly sets into a gem, and the rest flows back into you."),
-    "cocoon": ("You are sealed upright inside a Lithic Cocoon, a man-high shell of amber resin rooted to the floor; only your face"
-               " is free, through an oval opening. The resin leaches the minerals out of your bones and grows crystals on its skin."),
+    "cocoon": ("You stand held before a Lithic Cocoon, an upright back-shell of ribbed amber resin rooted to the floor behind you,"
+               " its spine of bone arching up behind your head to a crown of chitin spurs. Cold bands of its resin hold you still, low"
+               " round your hips, round your shins and round each upper arm, your arms crossed; your face and your front are free, and"
+               " you can speak. The resin creaks as it leaches the minerals out of your bones and grows them into crystals on its"
+               " flanks and crown."),
     "loom": ("You sit at a Labor Loom with a Thrall Crown gripping your skull. Your forearms are sunk to the elbows in graft sleeves"
              " of tendrils that move your fingers for you, making parts for the hive; when your hands slow, the crown punishes you"
              " with a white pulse of pain. You can only whisper."),
@@ -2024,7 +2886,8 @@ def _persona(n, ctx):
         return " Right now you are a prisoner of the Hollow and out cold: you cannot answer - reply only with \"...\"."
     if ah:
         kd = ah.get("kind")
-        out.append(P_DEVICE.get(kd) or ("You are held fast in one of the Hollow's machines (%s); you cannot move." % _noun(kd)))
+        out.append(P_DEVICE.get(PERSONA_KEY.get(kd, kd)) or ("You are held fast in one of the Hollow's machines (%s); you cannot move."
+                                                             % _noun(kd)))
         out.append(_p_body(n, kd, now))
         rt = getattr(n, "ahold_rt", None) or {}
         if rt.get("cm") and rt.get("cm") not in ("talk", "limp"):
@@ -2091,6 +2954,8 @@ def _persona(n, ctx):
                    % ((" (%s)" % ", ".join(kinds)) if kinds else "", ago))
         if _glyph(d, now):
             out.append("The glyph they set on the back of your hand still glows faintly; it is fading, and will soon be gone.")
+        if _gaps_now(d.get("med") or {}, now):
+            out.append("A few names the Memory Loom took are still lost to you; they are coming back, one by one.")
         if lvl > 0.4:
             out.append("It still haunts you: you wake from it at night, and a green light, a low hum or a faceless black shape"
                        " brings it all back.")
@@ -2179,10 +3044,21 @@ def _p_body(n, kd, now=None):
         out.append("Your arms ache and your hands are numb." if kd == "loom" else "Your feet are raw and your legs shake; you are exhausted.")
     elif kd == "organ" and mf("hoarse", 0.0) > 0.35:
         out.append("Your throat is raw and you are short of breath between the notes.")
-    elif kd == "memory" and (_gaps_now(med, now) if now is not None else med.get("memgap")):
+    elif kd == "memory" and now is not None and _gaps_now(med, now):
         out.append("There are gaps in your memory now - names you reach for and cannot find.")
     elif kd == "berth":
         out.append("Nothing changes in the pod: no hunger, no thirst, no tiredness - only the fog and your own thoughts.")
+    elif kd in BODY_TEXT:
+        k = _kinds().get(kd)
+        fn = getattr(k, BODY_TEXT[kd], None) if k is not None else None
+        if callable(fn):
+            try:
+                txt = fn(n, now)
+            except Exception:
+                errors.report("the Hollow: a kind's body text (%s)" % kd, who=getattr(n, "id", None))
+                txt = None
+            if isinstance(txt, str) and txt.strip():
+                out.append(txt.strip())
     if float(getattr(b, "sedation", 0.0) or 0.0) > 0.4 or mf("hush", 0.0) > 0.5:
         out.append("You are drugged and slow; it is hard to be as afraid as you know you should be.")
     return " ".join(out)
@@ -2255,6 +3131,25 @@ def reply(rng, n, text, ctx, player):
         return {"say": "Please... get me out of here.", "emotion": "fear", "action": "none", "like": 0.0}
 
 
+def _spoken_to(cm, now):
+    """Somebody says something to her, whatever it is: the conversation goes on, or after TALK_GAP of silence a new one
+    begins (in which no help has been promised yet)."""
+    p = cm.setdefault("promise", {"n": 0, "t": -1e9, "said": False})
+    if not 0.0 <= now - p["t"] < TALK_GAP:
+        p["said"] = False
+    p["t"] = now
+
+
+def _promise(cm):
+    """What a promise of help is worth to her: once a conversation (_spoken_to), half as much each time."""
+    p = cm["promise"]
+    if p["said"]:
+        return 0.0
+    p["said"] = True
+    p["n"] += 1
+    return 0.5 ** (p["n"] - 1)
+
+
 def _reply(rng, n, text, ctx, player):
     d = n.d
     if is_hollow(n):
@@ -2273,6 +3168,7 @@ def _reply(rng, n, text, ctx, player):
         now = float(ctx.now())
     except Exception:
         now = 0.0
+    _spoken_to(cm, now)
     fmt = _fmt(H, n, cm, ah) if H is not None else {}
     pname = getattr(player, "name", None)
     if pname:
@@ -2320,8 +3216,10 @@ def _reply(rng, n, text, ctx, player):
             out["say"] = _line(H, "reply_help", n, **fmt)
             out["emotion"] = "trust"
             out["like"] = 0.04
-            cm["hope"] = min(1.0, hope + 0.2)
-            n.mind.feel("hope", 0.3, pid, "someone said they'd get me out", None, now)
+            f = _promise(cm)
+            cm["hope"] = min(1.0, hope + 0.2 * f)
+            if f:
+                n.mind.feel("hope", 0.3 * f, pid, "someone said they'd get me out", None, now)
             if rt:
                 rt["hope_t"] = now
     elif intent == "greet":
@@ -2479,6 +3377,7 @@ def _candidates(br, ctx, n, out, add, sch):
     if hive.get("name") and not d.get("hollow_where"):
         d["hollow_where"] = hive["name"]
     _flush(H, n, cm, now)
+    _loose_ambient(H, n, hive, cm, now)
     for c_ in out:
         if c_[1] in _town_bound():
             c_[0] *= 0.08                                     # (her bed, her work, her well are a long way from here)
@@ -2552,12 +3451,41 @@ def _candidates(br, ctx, n, out, add, sch):
             "Curl up and keep warm", rain=rain)
     if hope < 0.4:
         add(0.45 + (0.4 - hope) * 1.5 + S * 0.4, HollowGrieve, "Nobody is coming", pen=pen is not None)
+    # social life: her ties with the women about her; a plan of hers whose window is open
+    try:
+        from . import social as SOC
+        SOC.loose_tick(H, n, hive, cm, fel, now, pen=pen)
+        pl = SOC.plan_for(H, hive, n.id, now) if pen is None else None
+    except Exception:
+        errors.report("the Hollow: a loose captive's social life", who=getattr(n, "id", None))
+        pl = None
     # loose in their halls: the gate (she cannot know until she tries), away from them, to anyone from outside
     if pen is None:
         tried = now - float(d.get("hollow_gate", -1e9) or -1e9)
         if (hive.get("a") or {}).get("gate_in"):
-            add(1.25 + b_ * 0.4 + F * 0.3 - (0.9 if tried < 300.0 else 0.0) - (0.5 if al and al[1] < 6.0 else 0.0), HollowEscape,
-                "The gate - I have to get out", mode="away")
+            sc = 1.25 + b_ * 0.4 + F * 0.3 - (0.9 if tried < 300.0 else 0.0)
+            near = 0.5 if al and al[1] < 6.0 else 0.0         # (one of them close: not the moment to break for the gate)
+            cur = getattr(br, "current", None)
+            if isinstance(cur, HollowEscape) and getattr(cur, "gate", False) and not getattr(cur, "tried", False):
+                # (routed from WP-02, finding G) her run for the gate is under way.  Brain._captive offers the game's own
+                # away-escape as well - the same wish, by a plain search that cannot find its way through a hive's decks
+                # - and an interrupt's forced decision (a cry, a noise, one of them coming close) could swap it in for
+                # hers.  While she runs inside the walls her own run holds against it: offered at no less than that
+                # escape scores, plus the margin a forced decision's noise needs (ESC_HOLD) - one of them close included,
+                # for the plain search takes nothing off for it: the closeness lowers her run's own score only, before
+                # the hold (a run not yet begun takes it as ever).
+                st_ = SIT.state(n)
+                sc = max(sc - near, 0.95 + b_ * 0.8 + float(st_.get("frantic", 0.0) or 0.0) * 0.4 + ESC_HOLD)
+            else:
+                sc -= near
+            add(sc, HollowEscape, "The gate - I have to get out", mode="away")
+        if pl is not None:
+            goal, lead, pid = pl                              # (the moment they waited for: the way they planned)
+            base = 1.25 + b_ * 0.4 + F * 0.3 + SOC.PLAN_BOOST
+            if lead:
+                add(base, A.Follow, "Stay with her - like we planned", target=lead, until=40.0)
+            else:
+                add(base, HollowEscape, "Now - the way we planned", mode="plan", goal=goal, plan=pid)
         cur = getattr(br, "current", None)
         hiding = getattr(cur, "name", None) in ("cower", "hollow_flee", "hide")
         if al is not None and (al[1] < 10.0 or (hiding and al[1] < 16.0)):
@@ -2578,6 +3506,37 @@ def _candidates(br, ctx, n, out, add, sch):
         sc = d.get("hollow_scar")
         if isinstance(sc, dict):
             sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), F), 3)
+
+
+def _loose_ambient(H, n, hive, cm, now):
+    """The factory as a loose or penned woman hears it (economy_minds.md 7.5: the same record as the held, "for hope and
+    fear only"): the one word due (ambient.loose_word - a stopped heart, the dark, the light back, a strike, a scream, the
+    bells near her) moves her fear and her hope - those who know of a strike feel hope, not fear - and a thought; no
+    forced mode and no line."""
+    try:
+        from . import ambient as AMB
+        got = AMB.loose_word(H, n, hive, cm, now)
+    except Exception:
+        errors.report("the Hollow: a loose captive hearing the factory", who=getattr(n, "id", None))
+        return
+    if not got:
+        return
+    name, row, extra = got
+    win, mode, secs, feels, dh, lkey, mem = row
+    knows = name == "strike" and _knows(H, n, hive, "strike")
+    med = n.d.get("med") or {}
+    try:
+        quell = clamp(float(med.get("hush", 0.0) or 0.0) * 0.8 + float(getattr(n.body, "sedation", 0.0) or 0.0))
+    except (TypeError, ValueError):
+        quell = 0.0
+    w = n.d.get("hollow_where")
+    for f in feels:
+        if f[0] not in ("fear", "anxiety") or knows:
+            continue                                          # (hope and fear only; those who know of it, hope)
+        n.mind.feel(f[0], f[1] * (1.0 - quell * 0.5), None, f[2], w, now)
+    cm["hope"] = clamp(_hopev(cm) + dh + (0.1 if knows else 0.0))
+    if lkey and "%" not in lkey:
+        _think(H, n, lkey, now)
 
 
 def _loose_hope(n, cm, tk, now):
@@ -2674,8 +3633,8 @@ class HollowEatGel(ROUTE.LegWalk, A.Action):
         m.feel("disgust", 0.3 if first else 0.12, None, "grey gel that tastes of copper", None, now)
         m.feel("shame", 0.15 if first else 0.05, None, "I swore I wouldn't eat their food", None, now)
         if first:
-            m.remember(now, "hollow", "I gave in and ate their grey gel off the floor of the cage", None, _where(npc), -0.5, 0.55,
-                       tags=["hollow", "gel"])
+            _remember(m, npc.d, now, "hollow", "I gave in and ate their grey gel off the floor of the cage", None, _where(npc), -0.5, 0.55,
+                      tags=["hollow", "gel"])
         H = _H(ctx)
         cm = _cm(npc)
         if H is not None and _can_say(cm, now, EVENT_GAP):
@@ -2792,6 +3751,11 @@ class HollowComfort(ROUTE.LegWalk, A.Action):
         ocm["hope"] = min(1.0, _hopev(ocm, 0.4) + 0.05)
         npc.mind.feel("hope", 0.06, o.id, "if I'm brave for her, I'm brave", None, now)
         npc.mind.adjust(o.id, like=0.05, familiarity=0.05)
+        try:
+            from . import social as SOC
+            SOC.comforted(H, npc, o, now)                     # (their tie grows; comfort is a whisper too)
+        except Exception:
+            errors.report("the Hollow: a comfort given (social)", who=npc.id)
         if not o.body.unconscious and random.random() < 0.6 and _can_say(ocm, now, EVENT_GAP) \
                 and not ((o.d.get("ahold") or {}).get("kind") == "berth"):
             _say(H, o, random.choice(COMFORT_REPLY), now=now, cm=ocm)
@@ -2949,23 +3913,40 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
     tries them - then she pounds on them, shouts, and her hope falls (the gate is not a way out today).  Outside the
     walls, as anyone escaping: home, or anywhere away from them.  In a v2 hive's decks the way to the gate goes leg by
     leg (route.py) through any seal-door gone slack; with them all shut she runs to the first one between her and the
-    gate - the ramp's foot, the Masks' Stair, a tower's door - and pounds on that instead."""
+    gate - the ramp's foot, the Masks' Stair, a tower's door - and pounds on that instead.
+
+    mode "plan" (social.py): the moment a plan waited for - first to the plan's place (the door the rumour named), then on
+    for the gate as above; the others of the plan follow the one who went first.  Finding a door standing open on the
+    way, she knows it (a door rumour, for the women she will whisper to if she is caught again)."""
     name = "hollow_escape"
     label = "running for the gate"
     group = "safety"
 
     def _away(self, npc, ctx):
-        goal = _gate_goal(ctx, npc)
+        pgoal = self.kw.get("goal") if self.kw.get("mode") == "plan" and not getattr(self, "plan_done", False) else None
+        pgoal = [int(v) for v in pgoal] if isinstance(pgoal, (list, tuple)) and len(pgoal) == 3 else None
+        goal = pgoal or _gate_goal(ctx, npc)
         self.gate = goal is not None
         if not self.gate:
             return A.Escape._away(self, npc, ctx)
+        self.at_plan = bool(pgoal)
         self.mode = "away"
-        self.label = "running for the gate"
+        self.label = "running for the door they planned" if pgoal else "running for the gate"
         self.run = True
         self.phase = "go"
         self.cur = None
         self.mover = self.search = None
         self.said = False
+        ok = self._go_for(npc, ctx, goal)
+        if ok and pgoal and not getattr(self, "plan_on", False):
+            # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window
+            #  closes again after PLAN_OPEN_S for the next to wait for)
+            self.plan_on = True
+            self._plan_started(npc, ctx)
+        return ok
+
+    def _go_for(self, npc, ctx, goal):
+        """On her way to goal (the plan's door or the gate): leg by leg through a v2 hive's decks, else a plain walk."""
         H = _H(ctx)
         hive = _hive(H, npc) if H is not None else None
         if hive is not None and int(hive.get("gen", 1) or 1) >= 2:
@@ -2999,8 +3980,16 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
                 self.ct = 0.0
                 npc.vel[0] = npc.vel[2] = 0.0
                 self.door = self._door(npc, ctx)
+                if getattr(self, "at_plan", False) and r == "arrived":
+                    # (the plan's place reached: through it if it gave, then on for the gate - or pound on it)
+                    self.plan_done = True
+                    if self.door is None:
+                        self._saw_door(npc, ctx)
+                        self.phase = "go"
+                        return "run" if self._away(npc, ctx) else "done"
                 if self.door is None and not self._sealed(npc, ctx):
-                    # the gate stands open: out, then on as anyone escaping does
+                    # the gate stands open: out, then on as anyone escaping does - and she knows it stood open
+                    self._saw_door(npc, ctx)
                     self.gate = False
                     return "run" if A.Escape._away(self, npc, ctx) else "done"
             return "run" if self.t < 240.0 else "done"
@@ -3041,6 +4030,35 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
                 npc.d["hollow_gate"] = round(ctx.now(), 1)
                 npc.mind.think(ctx.now(), "They guard the gate. There has to be another way out.")
         super().stop(npc, ctx)
+
+    def _plan_started(self, npc, ctx):
+        """She goes first (or with them): the plan's leader if nobody went before her, and the words of it."""
+        H = _H(ctx)
+        if H is None:
+            return
+        try:
+            from . import social as SOC
+            SOC.started(H, _hive(H, npc), self.kw.get("plan"), npc.id, ctx.now())
+        except Exception:
+            errors.report("the Hollow: a plan begun", who=npc.id)
+        cm = _cm(npc)
+        now = ctx.now()
+        if _can_say(cm, now, EVENT_GAP):
+            _say(H, npc, _line(H, "plan.go", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
+        _think(H, npc, "plan.go", now)
+
+    def _saw_door(self, npc, ctx):
+        """A way out she saw standing open (the gate's doors, or the plan's door that gave): a door rumour she carries."""
+        H = _H(ctx)
+        if H is None:
+            return
+        try:
+            from . import social as SOC
+            hive = _hive(H, npc)
+            if hive is not None:
+                SOC.learn(H, hive, npc.id, "door", at=_cell(npc.pos), s=0.9, now=ctx.now())
+        except Exception:
+            errors.report("the Hollow: a door seen open", who=npc.id)
 
     def _door(self, npc, ctx):
         """The nearest seal-door within reach (the gate's, or any on the way she could not pass)."""
@@ -3095,8 +4113,8 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
             cm["hope"] = max(0.05, _hopev(cm) - 0.1)
             if not npc.d.get("hollow_gate_m"):
                 npc.d["hollow_gate_m"] = True
-                npc.mind.remember(now, "hollow", "I got to their gate and it would not open - their doors open only for them", None,
-                                  _where(npc), -0.6, 0.6, tags=["hollow", "escape", "gate"])
+                _remember(npc.mind, npc.d, now, "hollow", "I got to their gate and it would not open - their doors open only for them",
+                          None, _where(npc), -0.6, 0.6, tags=["hollow", "escape", "gate"])
             return "done"
         return "run"
 
@@ -3194,3 +4212,20 @@ class HollowHail(ROUTE.LegWalk, A.Action):
                 _say(H, npc, _line(H, key, npc, **fmt), shout=("help" if dd > 6.0 else None), now=now, cm=cm)
                 npc.mind.feel("hope", 0.15, self.who, "someone from outside is here", None, now)
         return "done" if self.t > self.d else "run"
+
+
+# ====================================================================== at import: the factory kinds' tables and words
+def _load_all():
+    """Each kind's tables on their own: one that fails costs only itself."""
+    from . import kindspec as KS
+    for k in KS.SPECS:
+        try:
+            load_minds((k,))
+        except Exception as e:
+            why = "%s: %s" % (type(e).__name__, e)
+            errors.note(("mind", k, why), "[hollow] the kind %r goes without its own mind (its row's MindSpec): %s" % (k, why))
+    _cl()                                                     # (here, so that every later import finds the lines loaded)
+    _each_kind(load_klines)
+
+
+_load_all()

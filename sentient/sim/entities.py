@@ -42,8 +42,11 @@ def _top(world, x, y, z):
     return t
 
 
+SKID = 5.0          # what a thing sent along the ground loses of its speed (m/s in a second)
+
+
 class ItemEntity:
-    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest")
+    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead", "skid")
 
     def __init__(self, item, pos, vel=None, owner=None, pickup_delay=0.6, thrown_by=None):
         self.id = "i%d" % next(_ids)
@@ -55,6 +58,8 @@ class ItemEntity:
         self.pickup_delay = pickup_delay
         self.thrown_by = thrown_by
         self.rest = False
+        self.dead = None             # (what somebody had on them when they died: who - ai/spoils.py)
+        self.skid = False            # (sent along the ground with a boot: it slides, instead of stopping where it comes down)
 
     def step(self, world, dt):
         self.age += dt
@@ -79,8 +84,13 @@ class ItemEntity:
                 # dropping again in little hops)
                 self.pos[1] = land
                 self.vel[1] = 0.0
-                self.vel[0] *= 0.5
-                self.vel[2] *= 0.5
+                f = 0.5
+                if self.skid:
+                    v = math.hypot(self.vel[0], self.vel[2])
+                    f = max(0.0, v - SKID * dt) / v if v > 0.3 else 0.0
+                    self.skid = f > 0.0
+                self.vel[0] *= f
+                self.vel[2] *= f
                 if abs(self.vel[0]) + abs(self.vel[2]) < 0.05:
                     self.vel[0] = self.vel[2] = 0.0
                     self.rest = True
@@ -90,8 +100,9 @@ class ItemEntity:
             self.vel[1] *= -0.25                     # up against a ceiling
         else:
             self.pos[1] = ny
-        self.vel[0] *= (1 - 2.0 * dt)
-        self.vel[2] *= (1 - 2.0 * dt)
+        if not self.skid:
+            self.vel[0] *= (1 - 2.0 * dt)
+            self.vel[2] *= (1 - 2.0 * dt)
         if self.pos[1] < -5:
             self.pos[1] = -5
             self.rest = True
@@ -115,6 +126,11 @@ class ItemEntity:
     def snapshot(self):
         d = {"id": self.id, "type": "item", "k": self.item["k"], "n": self.item["n"], "p": [round(c, 2) for c in self.pos],
              "col": self.item.get("col"), "q": self.item.get("q")}
+        if isinstance(self.item.get("w"), dict):
+            from ..items import weapongen as WG
+            d["wid"] = WG.remember(self.item)          # a dropped weapon: the browser draws its own model (and asks its spec)
+        if self.item.get("look"):
+            d["look"] = self.item["look"]              # a part of an android: drawn as it is (sentient/androids/parts.py look)
         if not self.rest:
             # in flight or sliding: its velocity (blocks/s; gravity GRAV pulls vy down) so the browser can carry it
             # smoothly between snapshots instead of drawing straight chords and holding it in the air
@@ -129,6 +145,10 @@ class EntityManager:
 
     def drop(self, item, pos, vel=None, owner=None, delay=0.6, thrown_by=None):
         e = ItemEntity(item, pos, vel, owner, delay, thrown_by)
+        if item.get("k") == "android_head" and getattr(self.s, "androids", None) is not None:
+            # no thing on the ground: whoever is in it is in the world again, wherever they landed (androids/manager.py)
+            if self.s.androids.dropped(item, pos, e.vel, owner, thrown_by) is not None:
+                return e
         self.items[e.id] = e
         return e
 

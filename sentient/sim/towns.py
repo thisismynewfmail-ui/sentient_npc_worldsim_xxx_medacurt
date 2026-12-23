@@ -66,7 +66,7 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
         if key in a:
             out[short] = tw(a[key])
     for key in ("station", "slot", "room", "text", "unit", "main", "stall", "throne", "worship", "loot", "undead", "open_air",
-                "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit", "natural"):
+                "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit", "natural", "mk"):
         if key in a:
             out[key] = a[key]
     return out
