@@ -1293,8 +1293,8 @@ export function seatGeo(type, o = {}) {
       if (def.hinge) backs.push(backGeo, backPad);
       else { frame.push(backGeo.translate(0, hingeY, bz)); pad.push(backPad.translate(0, hingeY, bz)); }
       if (arm) for (const sx of [-1, 1]) {
-        frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], Object.assign({ r: 0.026, ends: 1.6, knobs: 1, q }, v1 ? {} : { segs: 9 })));
-        frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], Object.assign({ r: 0.02, ends: 1.4, q }, v1 ? {} : { segs: 8 })));
+        frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], Object.assign({ r: 0.026, ends: 1.6, knobs: 1, q }, v1 ? {} : { segs: type === 'seatN' ? 6 : 9 })));
+        frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], Object.assign({ r: 0.02, ends: 1.4, q }, v1 ? {} : { segs: type === 'seatN' ? 5 : 8 })));
       }
     }
   }
