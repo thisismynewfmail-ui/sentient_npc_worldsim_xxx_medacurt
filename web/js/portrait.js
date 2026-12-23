@@ -116,8 +116,10 @@ export class Portrait {
       // (the figure aims its eyes from a standing height: seated or stooped, where they look is moved to match)
       return { ty: f[1], dist, x: f[0], eyeFix: H * 0.9 - hv.y };
     }
+    if (this.model.dims.frame && !bust) { const [a, b] = this.model.dims.frame, d = (b - a) * 2.3; this.camera.position.set(0, (a + b) / 2, d); this.camera.lookAt(0, (a + b) / 2, 0); return { ty: (a + b) / 2, dist: d, x: 0 }; }     // (one of the small robots: some of them are mostly air, or legs)
+    const far = this.model.dims.view || 1;                   // (an android that is only a head: room round it)
     const ty = bust ? H * 0.85 : H * 0.53;
-    const dist = bust ? H * 1.6 : H * 2.55;
+    const dist = (bust ? H * 1.6 : H * 2.55) * far;
     this.camera.position.set(0, ty + (bust ? 0.02 : 0.05), dist);
     this.camera.lookAt(0, ty, 0);
     return { ty, dist, x: 0 };
@@ -129,7 +131,8 @@ export class Portrait {
     if (!this.canvas.isConnected) { this.last = t; return; }
     if (this.opts.active && !this.opts.active()) { this.last = t; return; }       // (hidden: nothing drawn, no time spent)
     if (this.opts.fps && t - this.last < 1000 / this.opts.fps - 4) return;
-    const dt = Math.min(0.1, (t - this.last) / 1000);
+    // (a frame's own time can lie before the moment this was made, after a long one: time never runs backwards in here)
+    const dt = Math.max(0, Math.min(0.1, (t - this.last) / 1000));
     this.last = t;
     const pr = Math.min(2, window.devicePixelRatio || 1);
     let cw = this.canvas.clientWidth, ch = this.canvas.clientHeight;
@@ -177,3 +180,28 @@ export class Portrait {
   }
 }
 
+// One picture of a thing - a group - lit as the portraits are (an item's icon: android/icons.js).  o: w, h (pixels), span (how many
+// metres of it fit across the smaller side) and mid ([x, y, z] of its own middle) - or fit (as large as it goes, times that: 0.92 leaves a
+// margin); yaw, pitch, roll.  A canvas of its own.
+export function still(group, o = {}) {
+  const w = o.w || 96, hgt = o.h || w, fov = 16, span = o.span || 0.5;
+  const scene = new THREE.Scene(), turn = new THREE.Group(), mid = new THREE.Group(), cam = new THREE.PerspectiveCamera(fov, w / hgt, 0.01, 50);
+  const m = o.mid || [0, 0, 0], parent = group.parent;
+  group.position.set(-m[0], -m[1], -m[2]);
+  mid.add(group); mid.rotation.set(0, o.yaw || 0, 0); turn.add(mid); turn.rotation.set(o.pitch || 0, 0, o.roll || 0); scene.add(turn);
+  const lens = 2 * Math.tan((fov * Math.PI) / 360); let d = (span * Math.max(1, hgt / w)) / lens + span * 0.4, cx = 0, cy = 0;      // (a lens is so wide up and down)
+  if (o.fit) {
+    scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(turn, true);
+    if (!b.isEmpty()) { cx = (b.min.x + b.max.x) / 2; cy = (b.min.y + b.max.y) / 2; d = Math.max(b.max.y - b.min.y, ((b.max.x - b.min.x) * hgt) / w) / o.fit / lens + b.max.z; }
+  }
+  cam.position.set(cx, cy, d); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
+  const { renderer, canvas, H: SH } = sharedRenderer(w, hgt);
+  renderer.setViewport(0, 0, w, hgt); renderer.setScissor(0, 0, w, hgt); renderer.setScissorTest(true);
+  studioOn();
+  try { renderer.render(scene, cam); } finally { studioOff(); }
+  renderer.setScissorTest(false);
+  const out = document.createElement('canvas'); out.width = w; out.height = hgt;
+  out.getContext('2d').drawImage(canvas, 0, SH - hgt, w, hgt, 0, 0, w, hgt);
+  mid.remove(group); if (parent) parent.add(group);
+  return out;
+}

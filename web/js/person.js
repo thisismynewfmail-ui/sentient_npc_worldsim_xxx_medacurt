@@ -22,6 +22,18 @@
 // pose 'hold' and hold: hollow/poses.js) is posed by the device; the Thrall Crown (snapshot crown), the hive mark (mark)
 // and the tow tether's throat clamp (lead) are drawn on her (setCrown, setMark, setClamp; crownPoint, collarPoint and
 // gripPoint give tether.js its ends).
+//
+// The Hollow at work (CLIENT 7, hollow/chores.js): a unit whose snapshot says it tends a device (tend {k, j, at}, anim
+// 'work') is posed by its chore - the hub's service target (s.tendT, entities.js: where on the device and how) or, for a
+// place no device answers for (a gullet, a vault), a point at the chore's anchor - in the job's own style, with its prop
+// (an item, or one of the hive's tools: setTool), the legs together; the caste's hunch is added after. Its chore's state
+// (this.chore: the style, the cycle) is what a device's frame times its reaction to. A hushed woman walking a Carillon
+// call (s.called) walks dazed: shorter steps, arms close, the head bowed, the eyes half-lidded.
+//
+// An android (app.android: docs/androids.md) is one of these too, with another body: `new HumanModel(app)` makes the
+// AndroidModel of android/model.js (it registers itself here: this file knows nothing of it), which keeps this skeleton
+// and everything update() does with it, and says through `this.andr` what a machine does otherwise (android/moves.js: its
+// own work and gaits, how its servos move).
 import * as THREE from 'three';
 import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
 import { FaceRig, AlienFace } from './face.js';
@@ -29,8 +41,17 @@ import { makeItemMesh } from './itemmesh.js';
 import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
-import { holdPose, holdGroup, holdOf, holdSpeed } from './hollow/poses.js';
+import { holdPose, holdGroup, holdOf, holdSpeed, holdLying, poseOf } from './hollow/poses.js';
+import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
+import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
+import { BodyReact, skinAt, limbAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
+import { Fall, rayJoints } from './weapons/fall.js';                    // going down, lying there, getting up again
+import { ablazePose, weaponPose, pronePose } from './weapons/poses.js';            // what else a body does about weapons
+import { paintMarks, soak, singe, PARTS as MARKED } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin, what clothes have soaked up
+import { VoltBody } from './weapons/volt.js';                // a Display Stand's current through them
+import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
+const BLOODY_NOSE = Object.freeze({ f: 'n' }), BLOODY_MOUTH = Object.freeze({ f: 'm' });
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 // display options from Settings
@@ -240,6 +261,46 @@ function haloTexture() {
   t.isShared = true;
   return (GEAR.halo = t);
 }
+// The hive's tools a unit holds at its work (hollow/chores.js CHORE_TOOLS; CLIENT 7.1), each two shared geometries in
+// metres in the right grip's frame (the forearm runs down -y from it): its body and its glowing part. A bone rod 0.35 m
+// long with a glowing tip (the wand), a curved bone hook, a flat chitin blade on a short haft (the scraper), a ribbed
+// chitin canister 0.25 m long held upright across the fist, a ribbed crate of goods held before the body in both hands.
+const TOOL_SET = new Set(CHORE_TOOLS);
+const TOOL_COL = { wand: 0xd6cbb0, hook: 0xcfc3a6, scraper: 0x2b2731, canister: 0x2a2630, crate: 0x302a2c };
+const GLOW_TOOL = 0.9;          // a tool's glowing part at full light
+function toolGeometry(name) {
+  const k = 'tool:' + name;
+  if (GEAR[k]) return GEAR[k];
+  const body = [], light = [];
+  const rot = (x, y, z, ax, ay = 0, az = 0) => at(x, y, z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(ax, ay, az)));
+  if (name === 'wand') {
+    body.push({ s: [0.022, 0.36, 0.022], m: at(0, -0.14, 0) });
+    for (const y of [0.02, -0.1, -0.22]) body.push({ s: [0.032, 0.014, 0.032], m: at(0, y, 0) });           // knuckles of bone
+    light.push({ s: [0.03, 0.035, 0.03], m: at(0, -0.335, 0) }, { s: [0.012, 0.2, 0.012], m: at(0, -0.2, -0.012) });
+  } else if (name === 'hook') {
+    body.push({ s: [0.024, 0.3, 0.024], m: at(0, -0.12, 0) });
+    // the hook: three segments curling forward and back up
+    body.push({ s: [0.022, 0.07, 0.022], m: rot(0, -0.285, -0.022, -0.9) });
+    body.push({ s: [0.02, 0.07, 0.02], m: rot(0, -0.3, -0.075, Math.PI / 2) });
+    body.push({ s: [0.018, 0.06, 0.018], m: rot(0, -0.27, -0.11, 0.9 + Math.PI / 2) });
+    light.push({ s: [0.012, 0.012, 0.012], m: at(0, -0.245, -0.125) });
+  } else if (name === 'scraper') {
+    body.push({ s: [0.024, 0.13, 0.024], m: at(0, -0.04, 0) });
+    body.push({ s: [0.1, 0.15, 0.008], m: at(0, -0.18, -0.006) });
+    for (const y of [-0.13, -0.18, -0.23]) body.push({ s: [0.104, 0.008, 0.012], m: at(0, y, -0.006) });     // its ribs
+    light.push({ s: [0.104, 0.006, 0.01], m: at(0, -0.257, -0.006) });                                      // the honed edge
+  } else if (name === 'canister') {
+    body.push({ s: [0.085, 0.085, 0.25], m: at(0, -0.01, -0.04) });
+    for (const z of [-0.14, -0.06, 0.02, 0.07]) body.push({ s: [0.1, 0.1, 0.016], m: at(0, -0.01, z) });    // ribs round it
+    body.push({ s: [0.05, 0.05, 0.03], m: at(0, -0.01, -0.18) });                                           // its stopper
+    light.push({ s: [0.09, 0.09, 0.006], m: at(0, -0.01, -0.163) });                                        // a seam of the hive's light
+  } else {                                                                                                  // crate
+    body.push({ s: [0.36, 0.25, 0.27], m: at(-0.13, -0.04, -0.08) });
+    for (const x of [-0.27, -0.13, 0.01]) body.push({ s: [0.03, 0.27, 0.29], m: at(x, -0.04, -0.08) });
+    light.push({ s: [0.37, 0.006, 0.28], m: at(-0.13, 0.087, -0.08) });
+  }
+  return (GEAR[k] = [mergeBoxes(body), light.length ? mergeBoxes(light) : null]);
+}
 
 // ----------------------------------------------------------------------------- geometry
 const EPS = 0.004;     // keep UVs a hair inside their texels so nearest sampling never bleeds
@@ -316,11 +377,13 @@ function segFaces(part, layer, r0, r1) {
 }
 
 // ----------------------------------------------------------------------------- skirts
-// A tapered tube in three rings (waist, thigh, hem) whose lower rings follow the legs.
+// A tapered tube whose lower rings follow the legs: waist and hem, and for a long one two more, above the knees and below
+// them, so that the cloth makes a lap over bent thighs and falls from the knees (it used to run straight from the waist to
+// a point under the knee, and seated or crouched the knees stood out through it).
 class Skirt {
   constructor(p, mat, B) {
     this.p = p; this.B = B;
-    const segs = p.len - p.topY > B.thighLen + 0.6 ? 2 : 1;
+    const segs = p.len - p.topY > B.thighLen + 0.6 ? 3 : 1;
     this.segs = segs;
     this.geo = new THREE.BufferGeometry();
     const quads = 4 * segs * 2;
@@ -331,8 +394,8 @@ class Skirt {
     // uv layout: strip right | front | left | back, rows split at the thigh ring
     const X = p.o[0], Y = p.o[1], sw = p.sw, sd = p.sd;
     const cols = [[X, sd], [X + sd, sw], [X + sd + sw, sd], [X + 2 * sd + sw, sw]];
-    const r1 = segs === 2 ? clamp(p.topY + B.thighLen, 1, p.len - 0.5) : p.len;
-    const rows = segs === 2 ? [[0, r1], [r1, p.len]] : [[0, p.len]];
+    const r1 = segs === 3 ? clamp(p.topY + B.thighLen, 1, p.len - 0.5) : p.len, kr = this.kr = Math.min(0.5, (p.len - r1) / 2);
+    const rows = segs === 3 ? [[0, r1 - kr], [r1 - kr, r1 + kr], [r1 + kr, p.len]] : [[0, p.len]];
     let q = 0;
     for (let s = 0; s < segs; s++) {
       for (let f = 0; f < 4; f++) {
@@ -355,7 +418,7 @@ class Skirt {
     this.mesh.frustumCulled = false;
     this.update({});
   }
-  // a: { fwd, back, spread } leg angles (radians), sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the
+  // a: { fwd, back, spread } leg angles (radians), lap: whether bent thighs carry it, sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the
   // legs rather than flaring down through the bed)
   update(a) {
     const p = this.p, B = this.B;
@@ -368,21 +431,50 @@ class Skirt {
     const [w0, d0] = flare(0);
     rings.push({ y: [p.topY, p.topY], zf: -d0 + p.z, zb: d0 + p.z, w: w0 });
     // ring 1 at the hem (short skirts) or at the knees; front pushed by the forward leg, back by the back leg
-    const k1 = this.segs === 2 ? (p.topY + thigh) / total : 1;
+    const k1 = this.segs === 3 ? (p.topY + thigh) / total : 1;
     const [w1, d1] = flare(k1);
     const legHalf = B.legD / 2 + 0.45;
-    const fz = -Math.max(d1 - p.z, thigh * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
+    // (round the front of the knee, not the thigh's end: bent, the kneecap stands out past it)
+    const fz = -Math.max(d1 - p.z, (thigh + (thigh < below + 0.01 && thigh >= B.thighLen ? legHalf * 0.8 : 0)) * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
     const fy = -thigh * Math.cos(fwd) + (p.tight ? 0 : 0);
     const flat = clamp(a.lie || 0);
     const bz = lerp(Math.max(d1 + p.z, thigh * Math.sin(back) + legHalf + 0.2 + p.z), Math.max(d0, legHalf + 0.2) + p.z, flat);
     let by = -thigh * Math.cos(back);
     if (fwd > 1.0) by = lerp(by, -legHalf * 0.6, clamp((fwd - 1.0) / 0.4));      // seated: the back rests on the seat
     rings.push({ y: [fy - (fwd > 0.9 ? legHalf * 0.8 : 0), by], zf: fz, zb: bz, w: w1 + spread * thigh * 0.6 });
-    if (this.segs === 2) {
+    if (this.segs === 3) {
       const rest = below - thigh;
       const [w2, d2] = flare(1);
       const shinF = clamp(a.shin || 0, -1.6, 1.6);
-      rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 });
+      const R0 = rings[0], K = rings.pop();
+      const H = { y: [K.y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 };
+      const mix = (A, C, k) => ({ y: [lerp(A.y[0], C.y[0], k), lerp(A.y[1], C.y[1], k)], zf: lerp(A.zf, C.zf, k), zb: lerp(A.zb, C.zb, k), w: lerp(A.w, C.w, k) });
+      const over = mix(R0, K, 1 - this.kr / (p.topY + thigh)), under = mix(K, H, this.kr / Math.max(this.kr, rest));
+      // the thighs up: over the top of them, round the front of the knees, and down (as much of it as there is left)
+      const th = clamp(a.fwd || 0, 0, 2.5), bent = a.lap ? smooth01((th - 0.7) / 0.45) * (1 - flat) : 0;
+      if (bent > 0) {
+        const sg = clamp(a.shin || 0, -2.2, 1.2), sT = Math.sin(th), cT = Math.cos(th), sS = Math.sin(sg), cS = Math.cos(sg), g = legHalf + 0.15;
+        const ay = -(thigh + g * 0.8) * cT + g * sT, az = -(thigh + g * 0.8) * sT - g * cT;       // (past the end of the thigh)
+        const cy = -thigh * cT + g * sS + g * 0.4 * cS, cz = -thigh * sT - g * cS + g * 0.4 * sS;    // (before the shin, a little above the joint)
+        R0.y = [lerp(R0.y[0], Math.max(R0.y[0], g * sT - cT * (-g * cT - R0.zf) / sT + 0.1), bent), R0.y[1]];      // (gathered up where thighs meet belly)
+        const left = clamp(total - Math.hypot(ay - R0.y[0], az - R0.zf) - Math.hypot(cy - ay, cz - az), 0.6, rest + 3), out = Math.max(0, sg);
+        over.y[0] = lerp(over.y[0], ay, bent); over.zf = lerp(over.zf, az, bent);
+        under.y[0] = lerp(under.y[0], cy, bent); under.zf = lerp(under.zf, cz, bent);
+        H.y[0] = lerp(H.y[0], cy - left * Math.cos(out), bent); H.zf = lerp(H.zf, cz - left * Math.sin(out), bent);
+      }
+      rings.push(over, under, H);
+    }
+    // the floor under her (a.floor: in the hips' frame, skin px - person.update passes her soles' plane): no ring passes
+    // through it - what would hang below lies on it, the cloth carried out along the floor instead (front forward, back
+    // behind), never through it; the hips' roll (a.roll) dips one side of a ring toward the floor, so a ring keeps that
+    // much more above it
+    if (Number.isFinite(a.floor)) {
+      const sr = Math.abs(Math.sin(Number.isFinite(a.roll) ? a.roll : 0));
+      for (const R of rings) {
+        const fl = a.floor + 0.3 + R.w * sr;
+        if (R.y[0] < fl) { R.zf -= fl - R.y[0]; R.y[0] = fl; }
+        if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
+      }
     }
     // write the quads: faces right (+x), front (-z), left (-x), back (+z)
     const P = this.pos, N = this.nor;
@@ -418,19 +510,46 @@ class Skirt {
   }
 }
 
+// what the server calls the ways of being on the ground
+const DOWN_ANIMS = new Set(['knockdown', 'faint', 'unconscious', 'dead', 'down']);
+const ABLAZE = ['scream', 1];
+// the legs' joints, as the pose targets name them (the walk is laid over them after the smoothing)
+const LEG_KEYS = ['hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR'], LEG_OUT = [0, 0, 0], LEG_SET = new Set(LEG_KEYS);
+// how far below the hip joint a leg bent so (thigh h, knee kn) reaches: its foot, or its knee (d: half as thick as it is,
+// for a shin or a thigh that lies along the ground)
+const legLow = (B, h, kn, d = 0) => {
+  const ky = -B.thighLen * Math.cos(h), t = d * Math.abs(Math.sin(h + kn)), q = Math.min(ky, ky - B.shinLen * Math.cos(h + kn));
+  return d ? Math.min(q - t * smooth01((t / d - 0.5) * 2), -d * smooth01((Math.sin(h) - 0.6) * 4)) : q;
+};
+const smooth01 = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+// (at none of these are their hands at work: a weapon on them has the whole of them; and the poses one gets up from slowly)
+const IDLE_ANIMS = new Set(['idle', 'talk', 'stand_guard', 'walk', 'run', 'look_around', 'look_down', 'nod', 'sit', 'crouch', 'sneak', 'wave', 'dizzy']);
+const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'helpup', 'holdhand', 'pulse', 'takeup', 'scoop', 'trace', 'scrub']);
+
 // a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
 function seedPhase(app, salt = 0) {
   const sd = Math.abs(Number(app && app.seed)) || 7;
   return (((sd * 0.6180339887 + salt) % 1) + 1) % 1 * Math.PI * 2;
 }
 
+// a mesh of the body (by joint) and the body part it is, for aimed shots (partAt) - and back (partPoint)
+const SKULL = new THREE.Box3(new THREE.Vector3(-4.2, 0, -4.2), new THREE.Vector3(4.2, 8, 4.2));      // (reactions.js skinAt)
+const JOINT_PART = { head: 'head', chest: 'chest', spine: 'abdomen', hips: 'pelvis', shoulderL: 'l_upper_arm', shoulderR: 'r_upper_arm',
+  elbowL: 'l_forearm', elbowR: 'r_forearm', hipL: 'l_thigh', hipR: 'r_thigh', kneeL: 'l_shin', kneeR: 'r_shin' };
+const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', abdomen: 'spine', pelvis: 'hips', buttocks: 'hips',
+  l_upper_arm: 'shoulderL', r_upper_arm: 'shoulderR', l_forearm: 'elbowL', r_forearm: 'elbowR', l_hand: 'elbowL', r_hand: 'elbowR',
+  l_thigh: 'hipL', r_thigh: 'hipR', l_shin: 'kneeL', r_shin: 'kneeR', l_foot: 'kneeL', r_foot: 'kneeR' };
+
 // ----------------------------------------------------------------------------- the person
 export class HumanModel {
   constructor(app, opts = {}) {
+    if (app && app.android && new.target === HumanModel && HumanModel.Android) return new HumanModel.Android(app, opts);   // (made, not born: android/model.js)
     this.group = new THREE.Group();
     this.opts = opts;
     this.t = Math.random() * 10;
     this.phase = 0;
+    this.gait = new Gait(); this._gaitO = { f: 0, r: 0, drop: 0, short: 1, limpL: 0, limpR: 0, fem: 0, turn: 0, weary: 0 };
+    this.dropS = 0; this.yawV = 0; this._yaw = undefined; this.legC = null;
     this.blinkT = 1.5 + Math.random() * 3;
     this.blink = 0;
     this.cur = {};
@@ -439,6 +558,17 @@ export class HumanModel {
     this.eyeYaw = 0; this.eyePitch = 0;
     this.lightF = 1;
     this.heldKey = null; this.heldMesh = null;
+    this.toolKey = null; this.toolMesh = null;
+    this.arms = null;                 // the arsenal: the weapon in their hands, those holstered
+    this.wpS = { on: false, name: null, t: 0, f: 0, s: 1, prone: 0, turn: 0, quick: 1, prop: null, low: 0, down: false, dy: 0, fol: 0, o: {} };   // ... what they do with one on them (weapons/poses.js)
+    this.rx = null;                   // ... and how they take a blow (weapons/reactions.js)
+    this.fall = null;                 // ... and go down, and get up (weapons/fall.js)
+    this.volt = null;                 // ... and take the current, held in a Display Stand (weapons/volt.js)
+    // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
+    // the point at a chore's anchor where no device answers for it
+    this._co = {}; this.chore = null; this._choreOn = false;
+    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
+    this._tA = { fwd: NaN, side: NaN };
     this.build(app);
   }
 
@@ -498,6 +628,9 @@ export class HumanModel {
   }
 
   dispose() {
+    if (this.arms) { this.arms.dispose(); this.arms = null; }
+    this._dropTools();                              // (every tool made, the ones put down too: they are not in the group)
+    this.toolMesh = null; this.toolKey = null;
     this.group.traverse((o) => {
       if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
       if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map && !m.map.isShared) m.map.dispose(); m.dispose(); } }
@@ -508,6 +641,8 @@ export class HumanModel {
   }
 
   build(app) {
+    this._dropTools();                              // (a tool's materials are the model's own; its scale this build's)
+    this.toolMesh = null; this.toolKey = null;
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
     const B = this.B = this._measure(app);
@@ -682,12 +817,115 @@ export class HumanModel {
     this._applyLight();
     this.heldKey = null;
     if (this.heldMesh) this.heldMesh = null;
+    // the arsenal's state is rebuilt with the body (the weapon finds its new hands next frame); marks are painted again
+    if (this.arms) this.arms.dispose();
+    this.arms = new NpcArms(this);
+    if (!this.rx) this.rx = new BodyReact(this);         // (a change of clothes doesn't cut short what a blow has started)
+    if (!this.fall) this.fall = new Fall(this);
+    this._drawn = false;
+    this._marksKey = null; this._stainKey = null; this.stain = null;
+  }
+
+  // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate), or none. A tool is made
+  // once a model, the first time it is wanted (its geometry shared, its materials the model's own, lit as the body is), and
+  // kept when put down: a chore that takes a thing up and sets it down every few seconds makes nothing (CLIENT 0.2 #3).
+  // Its glowing part comes up from dark (_propShow eases it: the light rule)
+  setTool(name) {
+    const k = name && TOOL_SET.has(name) ? name : null;
+    if (k === this.toolKey) return;
+    this.toolKey = k;
+    if (this.toolMesh) { if (this.toolMesh.parent) this.toolMesh.parent.remove(this.toolMesh); this.toolMesh = null; }
+    if (!k) return;
+    const T = this._tools || (this._tools = {});
+    let g = T[k];
+    if (!g) {
+      const [body, glow] = toolGeometry(k);
+      g = new THREE.Group();
+      g.name = 'tool_' + k;
+      const mat = shadedMaterial({ color: TOOL_COL[k] });
+      this.gearMats.push(mat);
+      g.add(new THREE.Mesh(body, mat));
+      if (glow) { const gm = new THREE.Mesh(glow, glowMaterial(HOLLOW_GREEN, 0)); gm.name = 'tool_glow'; g.add(gm); g.userData.glow = gm; }
+      g.scale.setScalar(1 / this.s);
+      T[k] = g;
+      this._applyLight();
+    }
+    const gl = g.userData.glow;
+    if (gl) { gl.material.opacity = 0; gl.visible = false; }
+    g.visible = true;
+    this.j.gripR.add(g);
+    this.toolMesh = g;
+  }
+  // every tool the model made, let go (the model rebuilt or disposed)
+  _dropTools() {
+    const T = this._tools;
+    this._tools = null;
+    if (!T) return;
+    if (!this.gearMats) this.gearMats = [];
+    for (const k in T) this._dropGear(T[k]);
+  }
+  // the chore's prop shown from the grasp to the setting down (CLIENT 7.1) - in place: nothing made or freed - and a tool's
+  // glowing part eased up and down, never more than 0.2 a frame (its body stays in the hand until the light is out)
+  _propShow(show, dt) {
+    if (this.heldMesh) this.heldMesh.visible = show;
+    const g = this.toolMesh;
+    if (!g) return;
+    const gl = g.userData.glow;
+    if (!gl) { g.visible = show; return; }
+    const m = gl.material, step = Math.min(0.2, Math.max(0, dt) * 4.5);
+    const want = show ? GLOW_TOOL : 0, op = m.opacity;
+    m.opacity = op < want ? Math.min(want, op + step) : Math.max(want, op - step);
+    gl.visible = m.opacity > 0.002;
+    g.visible = show || gl.visible;
+  }
+
+  // where a chore's hands go, in the unit's own frame (metres: fwd, up, side): the hub's service target (entities.js
+  // s.tendT), else - a place no device answers for (a gullet, a vault: the logistics' hands), or a device not loaded - the
+  // middle of the chore's anchor cell, a point no service row names (row false: chores.js works it at arm's length in
+  // front of the cell's near face, half a block short of it - face NEAR_FACE -, never inside it: the cell may be a
+  // device's with a woman held in it)
+  _tendTarget(s, ctx) {
+    const T = s.tendT;
+    if (T && typeof T === 'object' && Number.isFinite(T.fwd) && Number.isFinite(T.up) && Number.isFinite(T.side)) return T;
+    const td = s.tend, at = td && typeof td === 'object' ? td.at : null, wp = ctx && ctx.worldPos;
+    if (!Array.isArray(at) || at.length < 3 || !wp) return null;
+    const ax = Number(at[0]), ay = Number(at[1]), az = Number(at[2]);
+    if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az)) return null;
+    const yaw = Number.isFinite(s.yaw) ? s.yaw : 0, o = this._tT;
+    const dx = Math.floor(ax) + 0.5 - wp.x, dz = Math.floor(az) + 0.5 - wp.z;
+    o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
+    o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    o.up = Math.floor(ay) + 0.5 - wp.y;
+    o.style = null; o.prop = null; o.row = false; o.face = NEAR_FACE;
+    return o;
+  }
+
+  // the middle of the chore's anchor cell in the unit's own frame (metres; NaN without one): where a woman held in a v1
+  // device sits - chores.js keeps a point no service row names as clear of it as of the point itself
+  _anchorOf(s, ctx) {
+    const o = this._tA;
+    o.fwd = NaN; o.side = NaN;
+    const td = s.tend, at = td && typeof td === 'object' ? td.at : null, wp = ctx && ctx.worldPos;
+    if (!Array.isArray(at) || at.length < 3 || !wp) return o;
+    const ax = Number(at[0]), az = Number(at[2]);
+    if (!Number.isFinite(ax) || !Number.isFinite(az)) return o;
+    const yaw = Number.isFinite(s.yaw) ? s.yaw : 0;
+    const dx = Math.floor(ax) + 0.5 - wp.x, dz = Math.floor(az) + 0.5 - wp.z;
+    o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
+    o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    return o;
   }
 
   setHeld(k) {
     if (k === this.heldKey) return;
     this.heldKey = k;
-    if (this.heldMesh) { this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh); this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.heldMesh = null; }
+    // (its geometries and its material are its own; the texture is the item's shared one)
+    if (this.heldMesh) {
+      this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh);
+      if (this.heldMesh.userData.free) this.heldMesh.userData.free();
+      else this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      this.heldMesh = null;
+    }
     if (!k) return;
     const m = makeItemMesh({ k, n: 1 }, this.dims.H * 0.26);
     m.scale.setScalar(1 / this.s);
@@ -704,7 +942,7 @@ export class HumanModel {
   }
   _applyLight() {
     for (const m of this.gearMats ? this.materials.concat(this.gearMats) : this.materials) {
-      m.userData.uLight.value = this.lightF;
+      m.userData.uLight.value = this.lightF + (this.flickF || 0);
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
     }
   }
@@ -962,17 +1200,47 @@ export class HumanModel {
   // and, held by the Hollow: hold {k, m, sg, sa, ey, sp...} (hollow/poses.js); their gear: crown, mark, lead; cloak
   update(dt, s, ctx = {}) {
     this.t += dt;
+    poseOf(this);                                    // (whose hold is asked about below: a pose's pace may go by her own measures)
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
-    const anim = s.dead || s.uncon ? 'down' : (s.anim || 'idle');
     // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a
     // beam, a sling or a belt never walks on air
     const hold = s.disp ? null : holdOf(s);
+    // knocked down, out cold, dead: the body falls and lies as it falls (weapons/fall.js; nobody held, nobody in a bed). The
+    // pose below is then the one they get up into
+    const F = this.fall, fd = !!F && (F.on || !!s.dn) && !hold && !s.disp ? F.update(dt, s, ctx) : (F && F.stop(), false);
+    const anim = fd ? (s.dead || s.uncon || !s.anim || DOWN_ANIMS.has(s.anim) ? 'idle' : s.anim) : s.dead || s.uncon ? 'down' : (s.anim || 'idle');
     const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
-    const stride = this.dims.legLen * 1.15;
-    this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
+    // a hushed woman walking a Carillon call (s.called, audit 2 #5): the dazed, obedient walk - shorter steps
+    const called = !!s.called && !hold && !s.disp && !s.dead && !s.uncon;
+    const stride = this.dims.legLen * 1.15 * (called ? 0.7 : 1);
+    // the walk (gait.js): the feet planted under them whichever way they go - ahead, back or to the side (s.mv, metres a
+    // second in their own frame) - at its own pace; held in a device, the step in place as before
+    const G = this.gait, mv = s.mv;
+    const andr = this.andr || null;                  // (an android's own ways: android/moves.js)
+    const walks = !hold && !s.disp && !s.sit && anim !== 'down' && anim !== 'sleep' && anim !== 'jump' && !s.fall && !(andr && andr.gait);
+    if (!walks) this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
+    if (Number.isFinite(s.yaw)) {
+      const dy = this._yaw === undefined ? 0 : angleDiff(this._yaw, s.yaw) / Math.max(dt, 1e-3);
+      this._yaw = s.yaw;
+      this.yawV = (this.yawV || 0) + (clamp(dy, -12, 12) - (this.yawV || 0)) * (1 - Math.exp(-dt * 9));
+    }
+    const turns = walks && !moving && Math.abs(this.yawV || 0) > 0.5;
+    if (walks) {
+      G.ph = (this.phase - Math.PI / 2) / (Math.PI * 2);
+      const o = this._gaitO;
+      o.f = !moving ? 0 : mv ? mv[0] : speed; o.r = moving && mv ? mv[1] : 0; o.drop = this.dropS || 0; o.short = called ? 0.7 : 1;
+      o.fem = fem; o.turn = turns ? this.yawV : 0;
+      if (andr && andr.style) andr.style(o);
+      if (this.rx) { o.limpL = this.rx.af.limpL; o.limpR = this.rx.af.limpR; o.weary = this.rx.af.wind; }
+      G.step(dt, B, S, o);
+      this.phase = G.ph * Math.PI * 2 + Math.PI / 2;
+    }
+    // at work at a device (hollow/chores.js): where its hands go - the hub's service target, or the chore's anchor
+    const tendT = anim === 'work' && !hold && !s.disp && !s.dead && !s.sit && (s.tendT || s.tend) ? this._tendTarget(s, ctx) : null;
+    let choreOn = false;
     const p = {};
     const w = Math.sin(this.phase), wc = Math.cos(this.phase);
     let hipsY = B.legLen, lean = 0, bob = 0, spin = 0;
@@ -986,7 +1254,7 @@ export class HumanModel {
     p.shLY = 0; p.shRY = 0;
     p.hipLX = 0; p.hipRX = 0; p.knL = 0; p.knR = 0; p.anL = 0; p.anR = 0; p.hipLZ = 0; p.hipRZ = 0;
     p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0;
-    const still = !hold && !moving && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
+    const still = !hold && !moving && !called && !s.sit && !s.sleep && !s.dead && !s.uncon && !(andr && andr.flat) && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
     // ---- standing at rest: weight shifts (more hip for women), breathing, idle variety and small fidgets
     if (still) {
       const w8 = Math.sin(this.t * 0.35 + B.legLen * 3);
@@ -996,22 +1264,25 @@ export class HumanModel {
       p.shLZ -= breathe * 0.6; p.shRZ += breathe * 0.6;
       this.fidgetT = (this.fidgetT ?? 4 + Math.random() * 6) - dt;
       if (this.fidgetT <= 0) {
-        const kinds = ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
-        if (fem > 0.5) kinds.push('hair', 'tilt', 'sway');
+        // (with a weapon in the right hand it is the left that goes to the face, and nobody stretches with it)
+        // (nor for a while after a blow: whoever is hurt looks about them and shifts their weight)
+        const R = this.rx, sore = !!s.bd || (R && (R.live || this.t - (R.hits[R.hits.length - 1] ?? -99) < 25));
+        const kinds = sore ? ['look', 'shift', 'look'] : s.hw ? ['look', 'face', 'shift', 'tilt', 'look'] : ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
+        if (fem > 0.5 && !sore) kinds.push('hair', 'tilt', 'sway');
         this.fidget = { kind: kinds[Math.floor(Math.random() * kinds.length)], t: 0 };
         this.fidgetT = 6 + Math.random() * 9;
       }
       const f = this.fidget;
-      if (f && !s.pose) {
+      if (f && !s.pose && !s.wp && !s.wa) {
         f.t += dt;
         const k = Math.sin(Math.min(1, f.t / 1.8) * Math.PI);
         if (f.kind === 'look') p.headY = Math.sin(f.t * 2.2) * 0.7 * k;
-        else if (f.kind === 'face') { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; }
+        else if (f.kind === 'face') { if (s.hw) { p.shLX = 0.03 + 1.0 * k; p.shLY = -0.6 * k; p.elL = 0.18 + 2.0 * k; } else { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; } }
         else if (f.kind === 'clothes') { p.shLX = 0.03 + 0.35 * k; p.shRX = 0.03 + 0.35 * k; p.shLY = -0.9 * k; p.shRY = 0.9 * k; p.elL = 0.18 + 1.3 * k; p.elR = 0.18 + 1.3 * k; p.headX = 0.3 * k; }
         else if (f.kind === 'stretch') { p.shLZ = -0.05 - 2.6 * k; p.shRZ = 0.05 + 2.6 * k; p.elL = 0.3 * k; p.elR = 0.3 * k; p.chestX = -0.12 * k; p.headX = -0.2 * k; }
         else if (f.kind === 'shift') p.pelvisZ += 0.06 * k;
         else if (f.kind === 'tilt') { p.headZ = 0.22 * k; p.headX = -0.05 * k; }
-        else if (f.kind === 'hair') { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; }
+        else if (f.kind === 'hair') { if (s.hw) { p.shLX = 0.9 * k; p.shLZ = -0.05 - 0.75 * k; p.shLY = -0.6 * k; p.elL = 0.2 + 2.2 * k; p.headZ = 0.12 * k; } else { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; } }
         else if (f.kind === 'sway') { p.pelvisZ += Math.sin(f.t * 3) * 0.06 * k; p.pelvisY = Math.sin(f.t * 3) * 0.08 * k; p.headZ = Math.sin(f.t * 3 + 1) * 0.06 * k; }
         if (f.t > 1.8) this.fidget = null;
       }
@@ -1020,26 +1291,37 @@ export class HumanModel {
     if (anim !== 'despair') this.despT = 0;
     // ---- gaits
     if (moving && !s.sit && anim !== 'down' && anim !== 'sleep') {
-      const run = speed > 3.2;
-      const A = run ? 0.78 : clamp(speed / 3, 0.22, 0.5);
-      p.hipLX = w * A; p.hipRX = -w * A;
-      p.knL = -Math.max(0, -wc) * (run ? 1.3 : 0.8) - 0.05; p.knR = -Math.max(0, wc) * (run ? 1.3 : 0.8) - 0.05;
-      p.anL = Math.max(0, w) * 0.2; p.anR = Math.max(0, -w) * 0.2;
-      const armA = A * (0.85 - fem * 0.3 + kid * 0.2);
+      // (the legs themselves come after the smoothing, planted; what the rest of the body does with each step is here)
+      const run = walks ? G.run > 0.5 : speed > 3.2;
+      const ahead = mv ? clamp(mv[0] / Math.max(0.2, speed), -1, 1) : 1;
+      const A = (run ? 0.78 : clamp(speed / 3, 0.22, 0.5)) * (called ? 0.7 : 1) * (ahead < 0.3 ? 0.55 : 1);
+      if (!walks) {
+        p.hipLX = w * A; p.hipRX = -w * A;
+        p.knL = -Math.max(0, -wc) * (run ? 1.3 : 0.8) - 0.05; p.knR = -Math.max(0, wc) * (run ? 1.3 : 0.8) - 0.05;
+        p.anL = Math.max(0, w) * 0.2; p.anR = Math.max(0, -w) * 0.2;
+      }
+      const armA = A * (0.85 - fem * 0.3 + kid * 0.2) * (called ? 0.45 : 1);
       p.shLX = -w * armA; p.shRX = w * armA;
       p.elL = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, -w) * 0.3; p.elR = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, w) * 0.3;
-      bob = Math.abs(wc) * px(run ? 0.04 : kid * 0.02);         // walking rises and falls through the planted legs
-      lean = run ? 0.18 : 0.04;
+      if (!walks) bob = Math.abs(wc) * px(run ? 0.04 : kid * 0.02);         // walking rises and falls through the planted legs
+      lean = (run ? 0.2 : 0.045) * (ahead < 0 ? ahead * 0.6 : ahead);
       p.chestY = w * 0.06;
       if (fem > 0 && !run) {
         // a softer walk: feet placed toward the midline, hips sway and roll with the stride
-        p.hipLZ = 0.035 * fem; p.hipRZ = -0.035 * fem;
+        if (!walks) { p.hipLZ = 0.035 * fem; p.hipRZ = -0.035 * fem; }
         p.pelvisY = w * 0.13 * fem; p.pelvisZ = -wc * 0.06 * fem;
         p.chestY = -w * 0.07 * fem;
         p.shLZ -= 0.1 * fem; p.shRZ += 0.1 * fem;
         p.wrL = 0.25 * fem; p.wrR = 0.25 * fem;
       }
       if (B.masc > 0.5 && !run) { p.shLZ -= 0.04; p.shRZ += 0.04; }
+    }
+    // ---- the called walk (CLIENT 4.6): the arms hanging close to the sides, barely swinging, the head bowed, the gaze
+    // unfocused (the lids below) - walking or stopped, never a word on screen
+    if (called) {
+      p.shLZ = -0.03; p.shRZ = 0.03; p.wrL = 0; p.wrR = 0;
+      p.elL = Math.min(p.elL, 0.3); p.elR = Math.min(p.elR, 0.3);
+      p.headX = 0.25; p.pelvisY *= 0.5; p.chestY *= 0.5;
     }
     const swing = (fq, a) => Math.sin(this.t * fq) * a;
     // ---- activities
@@ -1062,6 +1344,13 @@ export class HumanModel {
       }
       case 'bend': lean = 1.1; p.shLX = 1.2; p.shRX = 1.2; p.elL = 0.3; p.elR = 0.3; p.knL = -0.15; p.knR = -0.15; break;
       case 'work': {
+        if (tendT) {
+          // at a device's service point, in its chore's own style (hollow/chores.js): the hands at the work, the legs
+          // together, the prop in the hand; the caste's hunch is added below as for every true form
+          const co = chorePose(this, p, s, tendT, dt, this._co, this._anchorOf(s, ctx));
+          lean = co.lean; choreOn = true;
+          break;
+        }
         // at work on a machine or at a bench (the Hollow tending a device, a rescuer working a captive free, a job with no
         // station of its own): standing, legs together, both hands forward at the work and busy in turn - a reach, a turn
         // of the wrist, never a sweep - the head bent to it
@@ -1127,7 +1416,7 @@ export class HumanModel {
         p.hipLX = 1.35 * k - 0.2 * f; p.hipRX = 1.35 * k - 0.2 * f; p.knL = -2.6 * k; p.knR = -2.6 * k; p.anL = 1.2 * k; p.anR = 1.2 * k;
         lean = 0.25 * k + 0.85 * f;
         // arms: first to the face, then down to the floor in front of the knees (palms on the ground)
-        p.shLX = lerp(1.5, -1.25, f) + sob * 0.05 * (1 - f); p.shRX = lerp(1.5, -1.25, f); p.elL = lerp(2.3, 0.1, f); p.elR = lerp(2.3, 0.1, f);
+        p.shLX = lerp(1.5, 1.35, f) + sob * 0.05 * (1 - f); p.shRX = lerp(1.5, 1.35, f); p.elL = lerp(2.3, 0.1, f); p.elR = lerp(2.3, 0.1, f);
         p.shLY = -0.5 * (1 - f); p.shRY = 0.5 * (1 - f); p.shLZ = -0.1 * f; p.shRZ = 0.1 * f;
         p.headX = 0.5 + sob * 0.08; p.chestX = 0.1 + sob * 0.06;
         break;
@@ -1141,26 +1430,51 @@ export class HumanModel {
       case 'sulk': p.shLX = 0.42; p.shRX = 0.42; p.shLY = -1.25; p.shRY = 1.25; p.elL = 1.95; p.elR = 1.85; p.headX = 0.25; p.headZ = 0.12;
         p.pelvisZ = 0.06; p.knR = -0.3; p.anR = 0.2; break;
       case 'phone': p.shRX = 1.0; p.shRY = 0.9; p.shRZ = 0.35; p.elR = 2.5; p.headZ = 0.12; p.shLX = 0.15; p.elL = 0.5; break;
-      case 'faint': case 'down': case 'unconscious': case 'dead': lieDown = 1; break;
+      case 'faint': case 'down': case 'unconscious': case 'dead': case 'knockdown': lieDown = 1; break;
       case 'sleep': lieDown = s.sit ? 0 : 1; break;
       case 'crouch': case 'sneak': p.hipLX += 0.9; p.hipRX += 0.9; p.knL -= 1.5; p.knR -= 1.5; p.anL += 0.6; p.anR += 0.6; lean += 0.35; break;
       default: break;
     }
+    if (andr) { const o = andr.work(p, anim, s, dt, moving, w); if (o) { lean += o.lean; hipsY += o.dy; if (o.lie) lieDown = o.lie; if (o.spin) spin = o.spin; } }
+    this._choreOn = choreOn;                        // (the feelings below leave a chore's hands at the work)
     // ---- held in one of the Hollow's devices: the device decides (out cold in a frame, she hangs in it - never lies down
     // but in a berth)
     if (hold) lieDown = 0;
     // ---- poses (server-chosen or idle) - never on the dead, who lie straight and still
     if (!s.dead) this._pose(p, s.pose, B);
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
+    if (s.fi && !s.dead && !hold && !s.disp && !fd && !lieDown) lean += ablazePose(p, this.t, seedPhase(this.app, 0.37));
+    // ---- a weapon on them, or on someone else, or heard: what the body says to that (weapons/poses.js; which, and how
+    // frightened: ai/gunpoint.py)
+    const wp = s.wp && !s.dead && !s.uncon && !s.sleep && !s.fi && !hold && !s.disp && !fd && !lieDown && !this.alien ? s.wp : null;
+    const W = this.wpS;
+    W.on = !!wp;
+    if (wp || W.prone > 0) {
+      const o = this._weaponPose(p, wp, s, dt, lean, moving, choreOn || !IDLE_ANIMS.has(anim), fd || !!hold || !!s.disp || !!s.dead);
+      lean = o.lean; hipsY += o.dy;
+    } else { W.name = null; W.turn = 0; W.quick = 1; W.prop = null; W.down = false; W.low = Math.max(0, W.low - dt); }
+    // ---- everything up to here speaks of the torso as people do: a positive lean, spineX or chestX bows it forward. The
+    // joints turn the other way about (positive tips the torso back - the sense the Hollow's poses, the chores and the
+    // Display Stand's are written in), so it is turned over here, once; the feelings and the flinch below, written the
+    // same way, are turned over round their own additions
+    const tip = () => { lean = -lean; p.chestX = -p.chestX; p.spineX = -p.spineX; };
+    if (!choreOn && !hold && !s.disp) tip();
     // ---- the true form's stance (hollow/alien.js): bent forward by its caste's hunch, the head raised, arms held off
     if (this.alien && !s.dead && !s.disp && !hold && !lieDown && !s.sit) alienPosture(p, this.alien, this.t);
     // ---- the body shows the feeling: posture, tension and tremble layered over whatever they are doing
     const busyAnim = ['cheer', 'giddy', 'cry', 'despair', 'rage', 'sulk', 'dance', 'sleep', 'down', 'dead', 'faint', 'unconscious', 'fight_stance'].includes(anim);
-    if (!lieDown && !busyAnim) this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
+    // (someone held in a device keeps the posture her device was fitted to)
+    if (andr) { if (!choreOn && !hold && !s.disp) tip(); lean += andr.stance(p, s, moving, busyAnim); if (!choreOn && !hold && !s.disp) tip(); }
+    if (!lieDown && !busyAnim && !(andr && andr.flat)) {
+      const own = !hold && !s.disp;
+      if (own) tip();
+      this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
+      if (own) tip();
+    }
     // ---- a flinch (a blow, a fright): the head jerks back, the shoulders come up and in
     if (s.flinch > 0.01 && !lieDown) {
       const f = clamp(s.flinch);
-      p.headX = (p.headX || 0) - 0.3 * f; p.headZ = (p.headZ || 0) + 0.1 * f; p.chestX -= 0.12 * f;
+      p.headX = (p.headX || 0) - 0.3 * f; p.headZ = (p.headZ || 0) + 0.1 * f; p.chestX += (hold || s.disp ? -0.12 : 0.12) * f;
       p.shLZ += 0.14 * f; p.shRZ -= 0.14 * f; p.elL = Math.max(p.elL, 0.6 * f); p.elR = Math.max(p.elR, 0.6 * f);
     }
     // ---- held in a Display Stand's field (display_pose.js): the cuffs pose the floating body, the person's own state
@@ -1171,15 +1485,18 @@ export class HumanModel {
     if (s.disp) { const o = displayPose(this, p, s, dt); lieDown = 0; hipsY = o.hipsY; lean = o.lean; }
     else if (hold) { ho = holdPose(this, p, s, hold, dt); lieDown = ho.lie ? 1 : 0; hipsY = ho.hipsY; lean = ho.lean; if (ho.spin) spin = ho.spin; }
     const fixed = !!(s.disp || hold);      // (held: never crouching, sitting, holding something or planting the feet)
-    if ((s.crouch || s.duck) && !fixed) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean += s.duck ? 0.45 : 0.3; }
+    if ((s.crouch || s.duck) && !fixed) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean -= s.duck ? 0.45 : 0.3; }
     if (s.sit && !lieDown && !fixed) {
       hipsY = px(0.04) + B.legD * 0.3; p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0;
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
-      if (anim === 'idle' || anim === 'sit') { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
+      if ((anim === 'idle' || anim === 'sit') && !W.on) { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
     }
-    if (s.held && !s.dead && !fixed && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
+    if (s.held && !s.hw && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose && !W.on) {
       p.elR = Math.max(p.elR, 0.7); p.shRX = Math.max(p.shRX, 0.25);
     }
+    // (a head, a body, a limb, an armful of something: both arms before them, or the one it hangs from - android/held.js)
+    if ((s.hh || s.ad && s.ad.ar) && !fixed && !choreOn && HumanModel.armsFor) HumanModel.armsFor(p, s);
+    this._lf = false; if (s.rg && !fixed && !choreOn && HumanModel.armFor) HumanModel.armFor(this, p, s);      // (somebody in a lantern, on their arm: android/worn.js)
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
     if (!moving && !lieDown && !s.sit && !fixed && ctx.ground && anim !== 'farm' && anim !== 'pickup' && anim !== 'squat' && anim !== 'kneel') {
       const gl = px(ctx.ground(-1)), gr = px(ctx.ground(1));
@@ -1195,72 +1512,151 @@ export class HumanModel {
     }
     // ---- keep the feet (or a kneeling knee) on the ground: the pelvis height follows the lowest point of the legs
     // (a device's standing and kneeling poses too: a frame's sag, the wheel's step, the echo's knees)
+    let follow = null;
     if (!s.sit && !lieDown && (!fixed || (ho && ho.follow)) && anim !== 'jump') {
-      const low = (h, kn) => { const ky = -B.thighLen * Math.cos(h); return Math.min(ky, ky - B.shinLen * Math.cos(h + kn)); };
-      const lowest = Math.min(low(p.hipLX, p.knL), low(p.hipRX, p.knR));
+      const thick = W.on || W.low > 0 ? B.legD / 2 : 0;
+      const lowest = Math.min(legLow(B, p.hipLX, p.knL, thick), legLow(B, p.hipRX, p.knR, thick));
+      follow = hipsY - B.legLen;
+      // (how much lower than upright the pose stands: the walk goes that much lower too)
+      this.dropS = lerp(this.dropS || 0, Math.max(0, B.legLen + lowest), 1 - Math.exp(-dt * 10));
       hipsY = -lowest + (hipsY - B.legLen);           // keep extra offsets (dance bounce, stance) on top
-    }
-    // ---- smoothing towards the targets
-    const k = 1 - Math.exp(-dt * 12);
+    } else this.dropS = 0;
+    // ---- smoothing towards the targets (a fright is quicker than that; and nobody springs up off their knees)
+    const k = 1 - Math.exp(-dt * (andr ? andr.servo : 12) * W.quick), kl = W.low > 0 && !W.down && !moving ? 1 - Math.exp(-dt * 4.5) : k;
     const c = this.cur;
-    for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], k);
+    // (the legs' own targets are smoothed apart: c holds them as drawn, the walk's steps in them)
+    const legC = this.legC || (this.legC = {});
+    for (const key of LEG_KEYS) if (legC[key] !== undefined) c[key] = legC[key];
+    for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], kl !== k && LEG_SET.has(key) ? kl : k);
     for (const key in c) if (!(key in p) && typeof c[key] === 'number' && !['lie', 'hipsY', 'lean', 'spin'].includes(key)) c[key] = lerp(c[key], 0, k);
     const j = this.j;
     c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4));
-    c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, k);
-    c.lean = lerp(c.lean || 0, lean, k);
-    j.hips.position.y = lerp(c.hipsY, px(this.dims.H * 0.09), c.lie);
+    c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, kl);
+    if (follow !== null && !fixed && (W.on || W.low > 0)) {
+      // (down on their knees and up again: the height goes with the legs as they are on the way, not as they are to be)
+      W.dy += (follow - W.dy) * k;
+      const at = -Math.min(legLow(B, c.hipLX, c.knL, B.legD / 2), legLow(B, c.hipRX, c.knR, B.legD / 2)) + W.dy;
+      W.fol = Math.min(1, W.fol + dt * 6); c.hipsY = lerp(c.hipsY, at, W.fol);
+    } else { W.dy = 0; W.fol = 0; }
+    c.lean = lerp(c.lean || 0, lean, kl);
+    for (const key of LEG_KEYS) legC[key] = c[key] || 0;
+    // the walk takes the legs as they set off and gives them back as they stop
+    const walkOn = walks && (moving || turns) && !lieDown;
+    G.w = clamp(G.w + (walkOn ? 1 : -1) * dt * (walkOn ? 8 : 5));
+    const gw = walks ? G.w * G.w * (3 - 2 * G.w) : 0;
+    j.hips.position.set(G.sway * gw, lerp(lerp(c.hipsY, G.h + (c.hipsY - B.legLen + (this.dropS || 0)) * 0.5, gw), px(this.dims.H * 0.09), c.lie), 0);
     this.spinA = spin ? ((this.spinA || 0) + spin * dt) % (Math.PI * 2) : (this.spinA || 0) + angleDiff(this.spinA || 0, 0) * k;
     // lying down (sleep, fainting, death): turn over and lie back, head toward the facing (the pillow), face up,
     // resting on the back rather than sinking into the bed or the ground
     this.root.rotation.set(-c.lie * Math.PI / 2, this.spinA + c.lie * Math.PI, 0);
     this.root.position.y = c.lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S;
+    this.root.position.z = 0;
     j.hips.rotation.set(0, c.pelvisY || 0, c.pelvisZ || 0);
+    if (gw > 0.001 && c.lie < 0.5) {
+      const Q = j.hips.quaternion, O = LEG_OUT;
+      for (let sd = -1; sd < 2; sd += 2) {
+        const f = sd < 0 ? G.footL : G.footR, P = sd < 0 ? G.L : G.R, n = sd < 0 ? 'L' : 'R';
+        legTo(B, j.hips.position, Q, sd, f[0], f[1], f[2], O);
+        // the sole flat while it is down, the heel up as it pushes off, the toes up as it comes through
+        const flat = -(O[0] + O[2]);
+        const an = P[2] < 1 ? flat - Math.max(0, P[2] - 0.72) * 1.3 * (mv && mv[0] < 0 ? 0 : 1) : lerp(flat, 0.12, 0.7);
+        c['hip' + n + 'X'] = lerp(c['hip' + n + 'X'], O[0], gw); c['hip' + n + 'Z'] = lerp(c['hip' + n + 'Z'] || 0, O[1], gw);
+        c['kn' + n] = lerp(c['kn' + n], O[2], gw); c['an' + n] = lerp(c['an' + n], clamp(an, -0.6, 0.55), gw);
+      }
+    }
     j.spine.rotation.set(c.lean * 0.6 + (c.spineX || 0), -(c.pelvisY || 0) * 0.5, c.spineZ || 0);
     j.chest.rotation.set(c.lean * 0.4 + (c.chestX || 0), c.chestY || 0, c.chestZ || 0);
+    if (W.turn > 0) {
+      // face down (weapons/poses.js pronePose): the whole of them turned over about the knees, the pelvis where it was (never
+      // further than the back has straightened by then: the face would go through the floor)
+      const th = Math.min(W.turn * Math.PI / 2, Math.max(0, 1.56 + Math.min(0, j.spine.rotation.x + j.chest.rotation.x))), h = j.hips.position.y;
+      const w8 = clamp(th * 5), flat = Math.max(B.hipsD / 2 - B.hipsZ, B.chestD / 2 + B.bust * 0.7) + 0.3;
+      this.root.rotation.x -= th;
+      this.root.position.y += w8 * (flat * (1 - Math.cos(th)) + (B.thighLen + 2 - h) * Math.cos(th)) * S;
+      this.root.position.z = h * Math.sin(th) * S;
+    }
     j.shoulderL.rotation.set(c.shLX, c.shLY || 0, c.shLZ); j.shoulderR.rotation.set(c.shRX, c.shRY || 0, c.shRZ);
     j.elbowL.rotation.x = c.elL; j.elbowR.rotation.x = c.elR;
     j.hipL.rotation.set(c.hipLX, 0, c.hipLZ || 0); j.hipR.rotation.set(c.hipRX, 0, c.hipRZ || 0);
     j.kneeL.rotation.x = c.knL; j.kneeR.rotation.x = c.knR;
     j.ankleL.rotation.x = c.anL; j.ankleR.rotation.x = c.anR;
+    // ---- a blow, and what is left of one: the back, the pelvis, the legs under it (weapons/reactions.js; the head, the
+    // face and the hands further down). Held in a device, lying or dead, a body only jerks
+    const rx = this.rx && (this.rx.live || s.bd) ? this.rx : null;
+    const own = !fixed && !fd && c.lie < 0.35 && !s.dead && !s.uncon && !s.sleep;
+    // (a weapon in their hands first: how they stand to use it, the weight behind a blow - weapons/npcweapon.js)
+    const arms = this.arms, armed = !!arms && !fd && !fixed && (s.hw || arms.w || arms.swing || arms.ref);
+    if (armed) arms.body(dt, s, c, gw, own && !s.sit && anim !== 'jump' && !W.on);
+    if (rx) { rx.step(dt, s, own); if (!fd) rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
+    else if (this.rx) this.rx.rest();
+    if (fd) F.body(c);
+    // (held in a Display Stand, and its current through them: over the pose, nothing of it slowed down)
+    const el = s.disp ? s.disp.el || null : null, out = !!s.uncon || (!!s.disp && s.disp.m === 'limp');
+    if (!s.disp) this.volt = null;
+    else if (!this.volt && el) this.volt = new VoltBody(this);
+    const volt = this.volt;
+    if (volt) { volt.step(dt, el, s.disp, out); if (volt.live) volt.body(); }
     // ---- skirts follow the legs
     if (this.skirts.length) {
-      const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
+      // (a current through the legs is not in the pose: where it has thrown them)
+      const jl = volt && volt.live, hl = jl ? j.hipL.rotation.x : c.hipLX, hr = jl ? j.hipR.rotation.x : c.hipRX, kl = jl ? j.kneeL.rotation.x : c.knL, kr = jl ? j.kneeR.rotation.x : c.knR;
+      const fwd = Math.max(0, hl, hr), back = Math.max(0, -Math.min(hl, hr));
       const spread = Math.max(0, -(c.hipLZ || 0), c.hipRZ || 0);
-      const shin = Math.max(c.hipLX + c.knL, c.hipRX + c.knR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie });
+      const shin = Math.max(hl + kl, hr + kr);
+      // the floor she stands or sits over, in the hips' frame (skin px): her lower ankle's plane (where the feet-on-the-
+      // floor rule and the seated poses put it) - a long hem rests on it, never through it (on the transit car's 0.11 m
+      // seat a gown's back hem hung 12-22 cm through the floor; WP-19's measure and fix)
+      const soleL = -B.thighLen * Math.cos(hl) - B.shinLen * Math.cos(hl + kl);
+      const soleR = -B.thighLen * Math.cos(hr) - B.shinLen * Math.cos(hr + kr);
+      // (no floor in her hips' frame when she lies, or a device turns the whole of her - on her side in the Hush Cradle,
+      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
+      const ht = this.holdTurn;
+      const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
+      const flat = fd ? F.flat : Math.max(c.lie, W.turn), floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0, lap: !turned });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
     // plate, the chrysalis) ignores a look target; lying in a berth the head may still turn from side to side.
+    // (a torso bowed forward - running, crouched, bent to something - and the head raised again by as much to look ahead;
+    // what a device, a chore or a true form's hunch does with the head is reckoned in their own poses)
     let tyaw = 0, tpitch = c.headX || 0;
-    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look)) {
-      const eye = ctx.worldPos.clone(); eye.y += this.dims.H * 0.9;
+    const upright = !fixed && !choreOn && !this.alien, bowed = -(j.spine.rotation.x + j.chest.rotation.x);
+    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look) && !(W.prone > 0.3)) {
+      const eye = ctx.worldPos.clone(); eye.y += this.dims.eye || this.dims.H * 0.9;
       const dx = s.look[0] - eye.x, dy = s.look[1] - eye.y, dz = s.look[2] - eye.z;
       const yawTo = Math.atan2(-dx, -dz);
       tyaw = angleDiff((s.yaw || 0) + (this.spinA || 0), yawTo);
       tpitch = -Math.atan2(dy, Math.hypot(dx, dz)) + (c.headX || 0) * 0.5;
-    } else if (c.headY) tyaw = c.headY;
+      if (upright) tpitch -= bowed;
+    } else {
+      if (c.headY) tyaw = c.headY;
+      if (upright && (moving || s.crouch || s.duck || anim === 'crouch' || anim === 'sneak' || anim === 'fight_stance')) tpitch -= bowed * 0.85;
+    }
     if (c.lie > 0.3) { tpitch = 0; if (!(ho && ho.headLying)) tyaw = 0; }     // lying down: the head rests
     const lim = 1.22;  // ~70 degrees
-    const hy = clamp(tyaw, -lim, lim), hp = clamp(tpitch, -0.5, 0.6);
+    const hy = clamp(tyaw, -lim, lim), hp = clamp(tpitch, upright && bowed > 0 ? -0.5 - Math.min(0.45, bowed * 0.6) : -0.5, 0.6);
     this.headYaw = lerp(this.headYaw, hy, 1 - Math.exp(-dt * 6));
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
     j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
+    if (armed) arms.head();
+    if (fd) F.head(); else if (rx) rx.head();
+    if (volt && volt.live) volt.head();
     // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
     const gz = ho && ho.gaze;
     this.eyeYaw = lerp(this.eyeYaw, (gz ? gz[0] * 0.22 : ey) + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
     this.eyePitch = lerp(this.eyePitch, gz ? gz[1] * 0.22 : ep, 1 - Math.exp(-dt * 18));
     // ---- face: blinking, expression, talking
-    const [en, ei] = (ho && ho.expr) || s.expr || ['neutral', 0];
+    const vf = volt && volt.live && !s.dead ? volt.face(out) : null;                 // (the current's own faces: even out cold)
+    const [en, ei] = vf || (ho && ho.expr) || (fd && F.face()) || (rx && own && rx.face()) || (s.fi && !hold && !s.dead && !s.uncon ? ABLAZE : s.expr) || ['neutral', 0];
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
     // (held in a device: the lids the server sends, or the mode's)
-    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : 1;
-    const shut = lids < 0.3 && !(s.sleep || s.dead || s.uncon);
-    const closed = !!(s.sleep || s.dead || s.uncon || lids < 0.3);
+    const lids = vf && vf[2] !== null ? vf[2] : Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : called ? 0.6 : 1;
+    const under = !vf && !!(s.sleep || s.dead || s.uncon), shut = lids < 0.3 && !under;
+    const closed = under || lids < 0.3;
     // blinking: a person's every few seconds; a Mask's (and a true form's) its own way - long stares, then a slow blink or
     // a flutter of three (hollow/alien.js MaskTells); none while a device holds the eyes open
     let lid = 1;
@@ -1274,7 +1670,7 @@ export class HumanModel {
     if (ho && ho.noBlink) lid = 1;
     const open = closed ? 0 : Math.min(lids, lid);
     let talk = 0;
-    const talking = s.speech ? 1 : ho ? ho.talk || 0 : 0;
+    const talking = vf && volt.J ? 0 : s.speech ? 1 : ho ? ho.talk || 0 : 0;         // (not with that going through them)
     if (talking && (!closed || shut)) {
       this.talkT += dt;
       talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05) * talking;
@@ -1283,34 +1679,237 @@ export class HumanModel {
     if (!ctx.far) {
       const g = [clamp(this.eyeYaw / 0.22, -1, 1), clamp(this.eyePitch / 0.22, -1, 1)];
       // (eyes shut in the field keep the face's feeling - a pained squeeze reads as shut - rather than a sleepy face)
-      this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead });
+      if (s.bd || !s.dead) this.hurtF = s.bd || (el && (el.n || el.m) ? el.n ? BLOODY_NOSE : BLOODY_MOUTH : null);     // (the dead keep the face they died with)
+      this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead, hurt: this.hurtF });
     }
     // ---- hair, tails and capes sway with movement (a true form's dorsal tubes drift on their own, slowly)
+    // (they stream out behind someone running, hang straight down from a back that is bent - lying on it, never through it -
+    // and swing on as the head or the shoulders are jerked)
+    const back = j.spine.rotation.x + j.chest.rotation.x, ahead = mv ? clamp(mv[0] / Math.max(0.2, speed), -1, 1) : 1;
+    const nape = back + j.neck.rotation.x + j.head.rotation.x;
     for (const h of this.hinges) {
-      const tgt = h.cape ? 0.2 + clamp(speed * 0.12, 0, 0.7) : clamp(speed * 0.07, 0, 0.35) * h.sway;
       const wob = Math.sin(this.t * (moving ? 6 : 1.6) + h.k) * (moving ? 0.07 : 0.025) * h.sway + (h.drift ? Math.sin(this.t * 0.8 + h.k) * h.drift : 0);
-      h.piv.rotation.x = lerp(h.piv.rotation.x, tgt + wob - (c.lean || 0) * 0.5, 1 - Math.exp(-dt * 6));
+      let at;
+      if (fixed) at = (h.cape ? 0.2 : 0) + wob - (c.lean || 0) * 0.5;               // (held: as her device was fitted)
+      else if (fd) at = F.hang(h.piv.parent === j.head, h.side);                      // (down on the ground: whichever way that is)
+      else {
+        const stream = (h.cape ? 0.1 + clamp(speed * 0.12, 0, 0.7) * Math.max(0, ahead) : clamp(speed * 0.07, 0, 0.35) * h.sway * Math.max(0, ahead));
+        at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9 + W.turn * 1.5, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
+      }
+      const onEnd = volt ? volt.hairK : 0;                                          // (a charge on them: it stands up)
+      if (onEnd > 0.02) at = volt.hang(h, at);
+      h.piv.rotation.x = lerp(h.piv.rotation.x, at, 1 - Math.exp(-dt * (onEnd > 0.05 ? 18 : 6)));
       if (h.swing) h.piv.rotation.z = lerp(h.piv.rotation.z, Math.sin(this.t * 1.3 + h.k) * 0.06 + (c.pelvisY || 0) * 0.3 * h.side, 1 - Math.exp(-dt * 5));
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
     }
-    this.setHeld(fixed ? null : s.held || null);
+    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item) - put in the hand when the chore's prop
+    // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
+    // it holds; never anything while held in a device or a field
+    const co = choreOn ? this._co : null;
+    const inHand = co && co.prop ? co.prop : (fixed || s.hw || HumanModel.hands && HumanModel.hands(this, s, dt) ? null : s.held || W.prop);
+    if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
+    this._propShow(co && co.prop ? !!co.show : true, dt);
+    if ((s.rg || this._rg) && HumanModel.worn && !ctx.far) HumanModel.worn(this, s, dt);
+    this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
+    // ---- the arsenal: the weapon in their hands (the arms solved onto it), those holstered; then a blow's word for the
+    // hands: to where it hurts
+    try {
+      const A = this.arms, up = A && (s.hw || s.hol || A.w || A.hol.size || A.swing || A.stow);
+      if (up) A.update(dt, s);
+      if (fd) { F.arms(); if (A && A.w) A.loose(F.w); } else if (rx) rx.hands(!!(A && A.w));
+      if (up) A.finish();
+    } catch (e) { if (!this._armsErr) { this._armsErr = 1; console.warn('weapon pose', e); } }
+    this._drawn = true;
+    // ---- marks on the skin (repainted only when they changed)
+    if (s.mkv !== undefined && s.mk) this.setMarks(s.mk, s.mkv);
+    else if (s.mkv === undefined && this._marksKey) this.setMarks([], null);
+    if (!s.dead) { const u = s.bd && s.bd.u; this.setStain(el ? el.w : u ? u[0] : 0, u ? u[1] : 0, el ? el.r : s.bd ? s.bd.h : 0); }
+  }
+
+  // ------------------------------------------------------------------ the arsenal's hooks (weapons/)
+  // a blow: what the body did (r), where, which way it went (the world's x and z), how hard, what kind of harm (dt), what
+  // came of it (ev); o: {f, u, v (where on the part), g (how well they bear it), a (with what), n (how many at once)}
+  // - where on their skin it landed: {part, f, u, v}
+  react(r, part, dir, sev, dt, ev, o) {
+    if (!this.rx) return null;
+    const at = this.rx.hit({ ...o, r, part, dir, sev, dt, ev });
+    if (at && this.fall) this.fall.hit({ ...at, dir, sev, dt, a: o && o.a, g: o && o.g });      // (if it puts them down: weapons/fall.js)
+    return at;
+  }
+  // such a place as a point in the world (and which way is out of the skin there)
+  skinPoint(q, out = new THREE.Vector3(), n = null) {
+    if (!this.j) return null;
+    const S = skinAt(this.B, q.part, q.f, q.u, q.v), o = this.j[S.j];
+    if (!o) return null;
+    o.updateWorldMatrix(true, false);
+    out.copy(S.p).applyMatrix4(o.matrixWorld);
+    if (n) n.copy(S.n).transformDirection(o.matrixWorld);
+    return out;
+  }
+  // lit for an instant by something on them (a current's flashes: weapons/impact.js): that much more light than there is
+  flicker(k) { if (k !== (this.flickF || 0)) { this.flickF = k; this._applyLight(); } }
+  // the voice they cry out in: its pitch by sex, size and who they are
+  voice() {
+    const a = this.app || {}, r = ((a.seed || 7) % 97) / 97, grow = this.B.grow ?? 1, fem = this.B.fem > 0.5;
+    const f = grow < 0.8 ? 330 - grow * 60 + r * 50 : fem ? 200 + r * 60 : 105 + r * 50;
+    return { f: this.alien ? f * 0.7 : f, kid: grow < 0.8 };
+  }
+  weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
+  weaponSwing(a, dt, o) { return this.arms ? this.arms.startSwing(a, dt, o) : 0; }
+  // a blow seen coming at them, in so many seconds (df: 'catch' | 'arms' | 'cower' | 'slip'): p where it is going, over: from above,
+  // side: which side of them it comes to
+  weaponBrace(df, secs, p, over, side) {
+    if (df === 'catch' && this.arms && this.arms.brace(secs, p, over)) return;
+    if (this.rx) { if (df === 'slip') { this.rx.kick('hy', -1.4); this.rx.kick('bow', 0.16); } else this.rx.ward(df === 'cower' ? 'cower' : 'arms', secs, side); }
+  }
+  weaponReload(time, n, sound) { if (this.arms) this.arms.startReload(time, n, sound); }
+  weaponDrop() { if (this.arms) this.arms.dropped(); }
+  weaponAnchor(name) { return this.arms ? this.arms.anchor(name) : null; }
+
+  // marks on the skin: painted over the clean skin (kept the first time), on bare skin only
+  setMarks(list, v) {
+    const key = v === null ? null : JSON.stringify(list);
+    if (key === this._marksKey) return;
+    this._marksKey = key;
+    this.marks = list; this.marksV = v;                                  // (for the portrait of them: panels.js)
+    this.open = (list || []).filter((m) => m[8] && !m[9]).map((m) => ({ part: MARKED[m[0]], f: m[3], u: m[4], v: m[5], k: m[2] }));       // (still bleeding: bleed.js)
+    this._dye();
+    const sk = this.skin;
+    if (!sk || !sk.canvas) return;
+    if (!sk.brow && sk.under) { sk.brow = new Uint8ClampedArray(1024); for (let y = 0; y < 16; y++) sk.brow.set(sk.under.subarray(((y + 16) * sk.canvas.width + 16) * 4, ((y + 16) * sk.canvas.width + 32) * 4), y * 64); }
+    if (this.face && this.face.setMarks) this.face.setMarks(list, sk.brow);
+  }
+  // what their clothes have soaked up below the belt (0..1, and how much of it is blood), and how far their hair is singed
+  setStain(wet, blood, burnt) {
+    const st = (v) => (v > 0.04 ? Math.ceil(clamp(v) * 7) / 7 : 0), w = st(wet), h = st(burnt), b = w ? Math.round(clamp(blood || 0) * 5) / 5 : 0;
+    const key = w || h ? w + '|' + b + '|' + h : null;
+    if (key === this._stainKey) return;
+    this._stainKey = key;
+    this.stain = key ? [w, b, h] : null;
+    this._dye();
+  }
+  // both of them, over the skin as it was painted (kept the first time)
+  _dye() {
+    const list = this.marks, sk = this.skin;
+    if (!sk || !sk.canvas || !sk.texture) return;
+    const g = sk.canvas.getContext('2d');
+    if (!sk.clean) sk.clean = g.getImageData(0, 0, sk.canvas.width, sk.canvas.height);
+    const img = new ImageData(new Uint8ClampedArray(sk.clean.data), sk.canvas.width, sk.canvas.height);
+    const W = sk.canvas.width, seed = (this.app && this.app.seed) || 1, st = this.stain;
+    try {
+      if (st && st[2]) singe(img.data, W, st[2], sk, seed);
+      paintMarks(img.data, sk.under, W, list || [], this.B.slimTex, seed);
+      if (st && st[0]) soak(img.data, W, st[0], st[1], this.B.slimTex, sk, seed);
+    } catch (e) { console.warn('marks', e); }
+    g.putImageData(img, 0, 0);
+    sk.texture.needsUpdate = true;
+  }
+
+  // the body part under a ray from the eye (an aimed shot, a prod): {part, face, u, v} or null
+  // how far along a ray their own limbs are, however bent (somebody down on the ground: entities.js pick), or null
+  rayBody(origin, dir, max) { return rayJoints(this, origin, dir, max); }
+
+  partAt(origin, dir) {
+    if (!this.meshes) return null;
+    const rc = this._rc || (this._rc = new THREE.Raycaster());
+    rc.set(origin, dir);
+    rc.far = 300;
+    this.group.updateMatrixWorld(true);
+    const list = Object.entries(this.meshes).filter(([k]) => JOINT_PART[k]).map(([, m]) => m);
+    const hit = rc.intersectObjects(list, false)[0];
+    if (!hit) return null;
+    const joint = Object.keys(this.meshes).find((k) => this.meshes[k] === hit.object);
+    let part = JOINT_PART[joint];
+    let loc = hit.object.worldToLocal(hit.point.clone());
+    let bb = hit.object.geometry.boundingBox || (hit.object.geometry.computeBoundingBox(), hit.object.geometry.boundingBox);
+    let n = hit.face ? hit.face.normal : new THREE.Vector3(0, 0, -1);
+    if (joint === 'head') {
+      // (the head itself, not the hair or the hat on it: where the line comes into the skull)
+      bb = SKULL;
+      const o = hit.object.worldToLocal(origin.clone()), d = hit.object.worldToLocal(origin.clone().add(dir)).sub(o);
+      let near = -Infinity, far = Infinity, ax = 'z';
+      for (const k of ['x', 'y', 'z']) {
+        const a = (bb.min[k] - o[k]) / (d[k] || 1e-9), b = (bb.max[k] - o[k]) / (d[k] || 1e-9);
+        if (Math.min(a, b) > near) { near = Math.min(a, b); ax = k; }
+        far = Math.min(far, Math.max(a, b));
+      }
+      if (near > 0 && near < far) { loc = o.addScaledVector(d, near); n = new THREE.Vector3(); n[ax] = d[ax] > 0 ? -1 : 1; }
+      if (ax === 'y' || Math.abs(n.y) > 0.5) n = Math.abs(d.x) > Math.abs(d.z) ? new THREE.Vector3(d.x > 0 ? -1 : 1, 0, 0) : new THREE.Vector3(0, 0, d.z > 0 ? -1 : 1);
+    }
+    const face = n.z < -0.5 ? 0 : n.z > 0.5 ? 1 : n.x > 0.5 ? 3 : n.x < -0.5 ? 2 : 0;
+    let v = (bb.max.y - loc.y) / Math.max(0.01, bb.max.y - bb.min.y);
+    let u = face === 0 ? (bb.max.x - loc.x) / (bb.max.x - bb.min.x) : face === 1 ? (loc.x - bb.min.x) / (bb.max.x - bb.min.x)
+      : face === 3 ? (bb.max.z - loc.z) / (bb.max.z - bb.min.z) : (loc.z - bb.min.z) / (bb.max.z - bb.min.z);
+    if (joint === 'chest' && (face === 2 || face === 3)) u = 0.5 + (face === 3 ? -loc.z : loc.z) / this.B.chestD;     // (its depth without the bust)
+    if (/^(shoulder|elbow|hip|knee)[LR]$/.test(joint)) {
+      const [end, w] = limbAt(this.B, joint, loc.y);
+      if (end) part = (joint.endsWith('L') ? 'l_' : 'r_') + (joint.startsWith('elbow') ? 'hand' : 'foot');
+      v = w;
+    }
+    if (joint === 'head' && loc.y < (face === 0 ? 0.5 : 1.3)) {
+      // (what there is to be seen of the neck: under the chin, and behind the jaw)
+      part = 'neck'; v = (1.1 - loc.y) / 1.6;
+      const w = 2.5, e = this.B.chestD / 2;
+      u = face === 0 ? (w - loc.x) / (2 * w) : face === 1 ? (loc.x + w) / (2 * w) : face === 3 ? (e - loc.z) / (2 * e) : (loc.z + e) / (2 * e);
+    }
+    // (the back is both: the chest's six tenths of it, then the waist's - life/anatomy.py, sim/combat.py faced)
+    if (face === 1 && (joint === 'chest' || joint === 'spine')) { part = 'back'; v = joint === 'chest' ? clamp(v) * 0.6 : 0.6 + clamp(v) * 0.4; }
+    if (face === 1 && joint === 'hips') part = 'buttocks';
+    return { part, face, u: Math.round(clamp(u) * 100) / 100, v: Math.round(clamp(v) * 100) / 100 };
+  }
+
+  // the middle of a body part, in the world (where a blow's effects go)
+  partPoint(part) {
+    const jn = PART_JOINT[part] || 'chest';
+    const m = this.meshes && this.meshes[jn];
+    if (!m) return null;
+    this.group.updateMatrixWorld(true);
+    const bb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
+    const c = bb.getCenter(new THREE.Vector3());
+    if (part.endsWith('hand')) c.y = bb.min.y + 1; else if (part.endsWith('foot')) c.y = bb.min.y + 0.5;
+    return c.applyMatrix4(m.matrixWorld);
   }
 
   // emotional body language. s.em = [strongest feeling, intensity], s.cold = cold stress, s.pain = pain
+  // the pose for a weapon (wp: [which, how long already, how frightened, which side leads], from the server; null: getting up
+  // again): laid over p; returns {lean, dy, ...}
+  _weaponPose(p, wp, s, dt, lean, moving, busy, off) {
+    const W = this.wpS;
+    if (wp) {
+      if (W.name !== wp[0] || wp[1] < W.t - 0.35 || wp[1] > W.t + 0.8) { W.t = wp[1] || 0; W.name = wp[0]; } else W.t += dt;
+      W.f += ((wp[2] || 0) - W.f) * (1 - Math.exp(-dt * 5)); W.s = wp[3] < 0 ? -1 : 1;
+    } else W.name = null;
+    const o = W.o, age = (this.app && this.app.age) ?? 30;
+    o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0;
+    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null; o.face = (wp && wp[6]) || 0;
+    // face down on the ground: a way to go, and the way back
+    const down = !!wp && (wp[0] === 'flat' || wp[0] === 'dive') && !moving && !s.sit && !off;
+    o.dive = down ? wp[0] === 'dive' : o.dive;
+    W.prone = off || s.sit ? 0 : clamp(W.prone + (down ? dt * (o.dive ? 2.5 : 0.85) : -dt * (moving ? 2.6 : 1.05)));
+    if (wp && !down) lean += weaponPose(p, wp[0], o);
+    W.turn = 0;
+    if (W.prone > 0) { const r = pronePose(p, W.prone, o, lean); lean = r[0]; W.turn = r[1]; }
+    W.quick = o.quick; W.prop = o.prop;
+    W.down = W.prone > 0 || LOW_POSES.has(W.name) || o.low;
+    W.low = W.down ? 0.9 : Math.max(0, W.low - dt);
+    o.lean = lean;
+    return o;
+  }
+
   _emotionLayer(p, s, B, moving, set) {
     const [emo, xi] = s.em || [null, 0];
     const k = clamp(xi);
-    const free = !s.pose && !s.sit;                  // arms are free unless a pose or a seat already uses them
+    const free = !s.pose && !s.sit && !this._choreOn && !this.wpS.on;   // arms are free unless a pose, a seat or a chore already uses them
     const t = this.t;
     if (s.cold > 0.4) {                               // shivering: a fast fine tremble, arms in when standing
       const sh = Math.sin(t * 34) * 0.03 * s.cold;
       p.chestX += 0.06 * s.cold + sh; p.headX = (p.headX || 0) + 0.12 * s.cold;
       if (free && !moving) { p.shLX = 0.7; p.shRX = 0.7; p.shLY = -1.05; p.shRY = 1.05; p.elL = 2.0; p.elR = 2.0; p.shLZ = 0.18 + sh; p.shRZ = -0.18 - sh; }
     }
-    if (s.pain > 0.45) { p.chestX += 0.1 * s.pain; set({ lean: 0.08 * s.pain }); if (free && !moving) { p.shRX = 0.9; p.elR = 1.4; } }
+    if (s.pain > 0.45 && !s.bd) { p.chestX += 0.1 * s.pain; set({ lean: 0.08 * s.pain }); if (free && !moving) { p.shRX = 0.9; p.elR = 1.4; } }
     if (!emo || k < 0.15) return;
     switch (emo) {
       case 'joy': case 'contentment': case 'gratitude': case 'hope': {
