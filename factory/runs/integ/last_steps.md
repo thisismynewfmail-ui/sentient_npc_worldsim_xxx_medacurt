@@ -1,141 +1,7 @@
-# integ: the last steps of the agent that had not finished (stage: build; run wf_10feb818-667; written 2026-12-23T13:01Z)
+# integ: the last steps of the agent that had not finished (stage: build; run wf_10feb818-667; written 2026-12-23T13:14Z)
 
 ## agent ad3b1caf7c39cf601
 
-- GOT   7 / 87 /  web/js/mesher_worker.js             |   2 +- /  web/js/person.js                    |   5 +- /  54 files changed, 7233 insertions(+), 539 deletions(-) /  12:53:45 up 1 min,  0 user,  load average: 0.05, 0.01, 0.00 /                total        used        free  
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; head -20 runs/PAUSE runs/PAUSE2 runs/PAUSE3 runs/mainline_after_pause.txt; tail -25 runs/STATUS.md | cut -c1-700; cat plan/bin/hrun; ls out | head; ps aux --sort=-%cpu | head -8
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ && git merge --no-ff factory-next -m "Merge factory-next (f2536099: the first of the new machines) into fp/integ
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy" 2>&1 | tail -5; git cat-file -p HEAD | grep -c '^gpgsig'; git apply --3way --check /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/uncommitted.patch 2>&1 | tail; git log --oneline 90422b2b..HEAD --no-merges --format='%h %an %ad %s' | head -60
-- GOT   ==> runs/PAUSE <== / head: error reading 'runs/PAUSE': Is a directory /  / ==> runs/PAUSE2 <== / head: error reading 'runs/PAUSE2': Is a directory /  / ==> runs/PAUSE3 <== / head: error reading 'runs/PAUSE3': Is a directory /  / ==> runs/mainline_after_pause.txt <== / mainline te
-- GOT   web/js/mesher_worker.js             |   2 +- /  web/js/person.js                    |   5 +- /  54 files changed, 7233 insertions(+), 539 deletions(-) /  create mode 100644 tests/kinds/_mind.py /  create mode 100644 tests/kinds/_world.py / 1 / Applied patch to 'tests/test
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ && git status --short | head; git apply --3way /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/uncommitted.patch 2>&1 | tail; git diff --name-only --diff-filter=U; git diff | head -330; git show --stat d219a82a | cat; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/ /tmp/claude-0/s/700943689241/scratchpad | head -60
-- GOT   Applied patch to 'tests/test_hollow_background.py' with conflicts. / Applied patch to 'tests/test_hollow_econz.py' cleanly. / Applied patch to 'tests/test_hollow_growth.py' with conflicts. / Applied patch to 'tests/test_hollow_logistics.py' with conflicts. / Applied p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ && sed -n 1,215p tests/hollowstand.py; grep -n "def lives" -A40 tests/hollowstand.py; grep -ln "SuiteClock\|HS.Pace\|Pace(" tests/*.py tests/kinds/*.py; git log --oneline -6 -- tests/hollowstand.py; for f in test_hollow_{econz,minds2,panel_math,background}.py; do echo $f; git log --oneline -3 -- tests/$f;done
-- GOT   """The stand-in Hollow (plan.md WP-05): a session with no world, the real Devices and their index, a clock, a logger, the / real Logistics (trays and the hoard, no chunks loaded), people made by life/npc.make_npc, and a v2 hive grown from a / build_hive2 plan meta
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ && git checkout --ours tests/test_hollow_growth.py tests/test_hollow_logistics.py && grep -n "^def clone" tests/hollowstand.py; cat > /tmp/r.py <<'EOF'
-import re
-def ed(p, subs):
-    s=open(p).read()
-    for a,b in subs:
-        assert s.count(a)==1,(p,s.count(a),a[:90]); s=s.replace(a,b)
-    open(p,"w").write(s)
-ed("tests/test_hollow_background.py",[
-('''<<<<<<< ours
-        # (the hives''','''        # (the hives'''),
-('''                sec()
-=======
-        for sec in SECTIONS:
-            sec()
-            pace.tick()
->>>>>>> theirs
-''','''                sec()
-                clock.pace.tick()
-'''),
-('    t0, c
-- GOT   Updated 2 paths from the index / 638:def clone(H): / 1766:            ms.append(1000 * (CPU() - t0)) / 1807:    t0 = time.perf_counter() / 1809:    built = time.perf_counter() - t0 / 1907:            t0 = CPU() / 1909:            ms = 1000 * (CPU() - t0) /  tests/test_hollo
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs; grep -n "^FAIL\|B6\|ran in\|Trace\|Error" *test_hollow_background.log | cut -c1-600 | head -40; grep -h "ran in\|sections ran" *.log | cut -c1-200
-- GOT   72:-- B6 the near beat of a large stand-in hive, and the far beat / 73:ok   B6: the large stand-in hive: 267 devices, 110 women held, its decks lit throughout (['full', 'full', 'full']), the player inside it (near), 400 blocks off (far) and 3,000 (remote); built
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; uptime; mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/beatdist.py <<'EOF'
-import os, sys, random, cProfile, pstats
-ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.dont_write_bytecode=True
-import test_hollow_background as T, hollowstand as HS
-from sentient.hollow import beat2, background as BG
-T.register()
-with HS.lives():
-    H,hive,ids=T.large_hive(n=110)
-    x0,z0,x1,z1=hive["bounds"]
-    for name,p,b,dt,w in (("near",((x0+x1)/2.,hive["y"]-13.,(z0+z1)/2.),120,1.,30),("far",(x1+400
-- GOT   12:56:29 up 3 min,  0 user,  load average: 8.86, 3.66, 1.37 / integ beatdist rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/125629_4417_beatdist.log / # hrun integ timed 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpa
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; cat > $O/gcspike.py <<'EOF'
-import os, sys, random, gc, time
-ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.dont_write_bytecode=True
-import test_hollow_background as T, hollowstand as HS
-from sentient.hollow import beat2, background as BG
-T.register()
-ev=[]; t=[0]
-def cb(ph,info):
-    if ph=="start": t[0]=time.thread_time()
-    else: ev.append((info["generation"],round(1000*(time.thread_time()-t[0]),1),info["collected"]))
-gc.callbacks.append(cb)
-print(sys.version, gc.get_threshold())
-with HS.lives():
-    H,hiv
-- GOT   integ gcspike rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/125659_4562_gcspike.log / # hrun integ timed 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/gcspike.py / # cwd /home/user/sentient_npc_wo
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; cat > $O/spikeprof.py <<'EOF'
-import os, sys, random, gc, time, cProfile, pstats
-ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.dont_write_bytecode=True
-import test_hollow_background as T, hollowstand as HS
-from sentient.hollow import beat2, background as BG
-T.register()
-with HS.lives():
-    H,hive,ids=T.large_hive(n=110)
-    x0,z0,x1,z1=hive["bounds"]
-    for name,p,b,dt,w,at in (("near",((x0+x1)/2.,hive["y"]-13.,(z0+z1)/2.),45,1.,30,44),("far",(x1+400.,61.,(z0+z1)/2.),19,20.,4,17),("remote",(x1+3000.,61.,(z0
-- GOT   integ spikeprof rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/125710_4620_spikeprof.log / # hrun integ timed 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/spikeprof.py / # cwd /home/user/sentient_
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; sed -e 's/^import test_hollow_background/import builtins, traceback\nimport test_hollow_background/' $O/spikeprof.py > $O/impwho.py; python3 - <<'EOF'
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/impwho.py"
-s=open(p).read()
-i=s.index("            if i==at:")
-s=s[:i]+'''            before=set(sys.modules); real=builtins.compile
-            beat2.run(G,G.hives["h1"],dt,G.now())
-            new=set(sys.modules)-before
-            if new: print(name,i,"new modules",sorted(new)[:12])
-'''
-s=s.replace("with HS.lives():",'''import importlib._bootst
-- GOT   File "<frozen importlib._bootstrap_external>", line 1161, in get_code /  / COMPILE /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ/sentient/hollow/social.py /   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ/s
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; sed -n 2745,2830p sentient/hollow/devices.py; grep -n "json\.\(loads\|dumps\)" sentient/hollow/{devices,background,economy,beat2,growth,cantor,alloc,captive_mind}.py | head -30; python3 - <<'EOF'
-p="/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/spikeprof.py"
-s=open(p).read()
-s=s.replace("G=HS.clone(H); random","\n        for rep in (0,1):\n         G=HS.clone(H); random").replace("        for i in range(b):","         for i in range(b):").replace('.print_stats(9); pstats.Stats(pr).sort_stats("cumtime").print_stats(16)','.print_stats(6); pstats.
-- GOT   self.s.app.broadcast({"t": "fx", "kind": "hollow_free", "id": n.id, "why": why, /                               "pos": [round(v, 2) for v in (ah.get("at") or n.pos)]}) /         if why in ("freed", "rescued") and conn is not None: /             self.s.send(conn, {"t
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; grep -n "def large_hive" -A34 tests/test_hollow_background.py; grep -n "def fill" -A22 tests/hollowstand.py; sed -n 205,232p tests/hollowstand.py; cat > $O/spread.py <<'EOF'
-import os, sys, random, time
-ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.dont_write_bytecode=True
-import test_hollow_background as T, hollowstand as HS
-from sentient.hollow import beat2, background as BG
-T.register()
-with HS.lives():
-    H,hive,ids=T.large_hive(n=110)
-    x0,z0,x1,z1=hive["bounds"]
-    N=type(H.s.npcs); w=[0]; o=N._writ
-- GOT   269:def large_hive(n=110, seed=9, presses=24, gens=6, H=None, hid="h1", at=(0, 60, 0)): / 270-    """A large stand-in hive (the small plan's devices x3 - 237 of the v1 kinds -, `presses` stand-in factory kinds and / 271-    `gens` stand-in generators two a deck, s
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 296,325p tests/test_hollow_background.py; grep -n '"end_t"\|"clk"' sentient/hollow/*.py | head -40; sed -n 1800,1835p tests/test_hollow_background.py; sed -n 1852,1870p tests/test_hollow_background.py
-- GOT   def outlast(H, secs): /     """Every session out of the world made to outlast the next `secs` clock s.  The session clock (integration F-1, /     audit F3: WP-21) eases a woman at her session's end and, nobody moving her - the Cantor is held off here - sets her /   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; python3 - <<'EOF'
-p="tests/test_hollow_background.py"
-s=open(p).read()
-def sub(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-sub('''# ====================================================================== snapshots and comparisons
-''','''def lived_in(H, seed=6):
-    """The sessions as a hive that has lived has them: each begun at a time of her own, any part of it behind her.  fill()
-    hangs everyone within one second, so a quarter of a stand-in hive would come to its sessions' ends in one beat (29
-    women of 110 in one far beat, 0 to 5 in every other) - which no beat of a
-- GOT   tests/test_hollow_background.py:269:def large_hive(n=110, seed=9, presses=24, gens=6, H=None, hid="h1", at=(0, 60, 0)): / tests/test_hollow_background.py:888:    H, hive, ids = large_hive(n=60) / tests/test_hollow_background.py:972:    H2, hive2, ids2 = large_hive
-- DID   Bash:  | uptime; top -b -n1 | head -20; cat /proc/pressure/cpu; grep '^cpu ' /proc/stat; ls -d /tmp/claude-0/*/ ; ps aux | grep -c "python3"
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; cat > /tmp/pace.py <<'EOF'
-import sys,time; sys.path.insert(0,"tests"); import hollowstand as HS
-for i in range(6):
-    w=time.time(); p=HS.Pace(100); print(round(p.slow(),2), "wall/cpu", round((time.time()-w)*1000/sum(p.ms),2), "min",round(min(p.ms),2))
-EOF
-python3 -B /tmp/pace.py; nproc; uptime
-- GOT   12:58:57 up 6 min,  0 user,  load average: 6.62, 5.22, 2.35 / top - 12:58:57 up 6 min,  0 user,  load average: 6.62, 5.22, 2.35 / Tasks: 114 total,   5 running, 109 sleeping,   0 stopped,   0 zombie / %Cpu(s):  0.0 us,  2.3 sy, 95.5 ni,  0.0 id,  0.0 wa,  0.0 hi,  0
-- GOT   1.0 wall/cpu 1.41 min 1.16 / 1.0 wall/cpu 1.03 min 1.15 / 1.0 wall/cpu 1.05 min 0.99 / 1.0 wall/cpu 1.06 min 1.15 / 1.13 wall/cpu 1.02 min 1.36 / 1.26 wall/cpu 1.01 min 1.17 / 4 /  12:58:59 up 6 min,  0 user,  load average: 6.62, 5.22, 2.35
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; ps -eo pid,etime,args | grep python3 | grep -v grep | cut -c1-200 | head; python3 - <<'EOF'
-p="tests/test_hollow_background.py"
-s=open(p).read()
-def sub(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:100]); s=s.replace(a,b)
-i=s.index("def replayed("); j=s.index("@guarded\ndef sec_b6():")
-s=s[:i]+'''def replayed(H, beats, dt, player, warm, within, n=3, most=6):
-    """`beats` beats of the hive h1, after `warm` that build its tables and take the first decision, lived n times over
-    from H as it stands (H itself does not live them), and again, up to `most` times, until within(result) holds: (mean,
-   
-- GOT   2196       05:00 timeout -k 30 2400 python3 -B tests/test_hollow.py /  2197       05:00 python3 -B tests/test_hollow.py /  2414       04:52 /usr/local/bin/python3 -B -c from multiprocessing.resource_tracker import main;main(7) /  4380       02:51 /usr/local/bin/pyth
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; git show HEAD:tests/test_hollow_background.py > $O/old_bg.py; cat > $O/oldb6.py <<'EOF'
 import os, sys
 ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.path.insert(0,os.path.dirname(__file__))
@@ -172,3 +38,77 @@ s=s[:i]+'''def lived_in(H, seed=6, beats=12):
     """H's hives as hives that have lived: each session begun at a time of her own, any part of it behind her, then
     `beats` far beats.  fill() hangs everyone within one second, so a quarter of a stand-in hive would come to its
     sessions' ends in one beat (29 women
+- GOT   def _b6_three(H): /     """240 clock s of the three hives' beats after 40 that build their tables: each beat's ms by hive, each second's /     ("tick"), and the pace.""" /     hives = [H.hives[hid] for hid in ("h1", "h2", "h3")] /     last = {"h1": None, "h2": H.now()
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ; ls -la --time-sort=yes 2>/dev/null | head -12 || ls -lat | head; ls -lat | head -8; diff <(git -C /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ diff HEAD) uncommitted.patch | head -30; cat uncommitted_base.txt
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H integ timed 600 tests/test_hollow_background.py; grep "^FAIL\|ran in\|passed" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/*background*|head -1) | cut -c1-300; git status --short
+- GOT   total 112 / drwxr-xr-x   2 root root  4096 Dec 23 13:02 logs / -rw-r--r--   1 root root    41 Dec 23 13:01 uncommitted_base.txt / drwxr-xr-x   4 root root  4096 Dec 23 13:01 . / -rw-r--r--   1 root root 22198 Dec 23 13:01 uncommitted.patch / -rw-r--r--   1 root root 169
+- GOT   integ test_hollow_background rc=1 38s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/130218_8169_test_hollow_background.log / FAIL B6: its far beat (every device's turn, 20 clock s) 7.48 ms mean, 13.41 ms max of CPU (<= 8 / <= 12: EC
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git add -u tests; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; cat > $O/farprof.py <<'EOF'
+import os, sys, random, time, cProfile, pstats
+ROOT=os.getcwd(); sys.path.insert(0,os.path.join(ROOT,"tests")); sys.path.insert(0,ROOT); sys.dont_write_bytecode=True
+import test_hollow_background as T, hollowstand as HS
+from sentient.hollow import beat2
+T.register()
+with HS.lives():
+    H,hive,ids=T.large_hive(n=110); T.lived_in(H); x0,z0,x1,z1=hive["bounds"]; H.s.player.pos=[x1+400.,61.,(z0+z1)/2.]
+    G=HS.clone(H); random.seed(6); hv=G.hives["h1"]
+    pr=cProfile.Profile(time.thread_time)
+    for i in range(
+- GOT   3369515 function calls (3369437 primitive calls) in 3.134 seconds /    Ordered by: cumulative time /    List reduced from 715 to 45 due to restriction <45> /    ncalls  tottime  percall  cumtime  percall filename:lineno(function) /        40    0.001    0.000    3.134
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; cat > /tmp/m1 <<'EOF'
+Hollow suites: a beat is timed at its least over the same beats lived again, on a hive that has lived
+
+B6 took the best of three different runs, so a costly beat could hide in the runs it dropped, and a stray pause of
+a shared machine could fail it. The same beats are now lived again on copies of one world, with the same luck, and
+each counts at its least against the fixed piece of work. That showed fill()'s artifact: everyone hung in one
+second, 29 of 110 sessions ending in one far beat; the timed hive now has its sessions spread and has lived twelve
+far beats. The background, econz, panel-mat
+- GOT   1 /   `3b15a18`, `6473044`, `2d241bc`, `cac23fd`, `d822fae`); the panel's rebuild on every refresh (7.3 #3) is retired by /   panel v2 (WP-12, WP-21). / * **The audit is applied** (3 BLOCKER, 11 MUST, 11 SHOULD, 6 NIT): the v1 boundary fixes and every framework rule
+- SAID  Run all light suites as a batch (hrun queues itself), and read the wp31s growth patch meanwhile.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+grep -n "^### 4.3" -A45 /tmp/claude-0/s/700943689241/scratchpad/factory/design/plan.md | cut -c1-420
+(for t in biomech cantor2 captive_mind chores compat decks devices economy factory_client framework2 holds kind lines logistics nopreg panel panel_client panel_demo panel_kind plan_msg registry safety saves seams shaders standins tools ufo_client words work_devices econz controls_fuzz; do f=tests/test_hollow_$t.py; [ $t = compat ] && f=tests/test_compat.py; echo $f; done; echo tests/test_hive_v1_pin.py; echo tests/hivetwin.py) | (xargs -P5 -I{} sh -c 'a=
+- GOT   1890:### 4.3 The wave gate (every infrastructure phase and every device wave; the wave verifier runs it on the `factory` tip) / 1891- / 1892-Light (each < 30 s, unlocked): `test_hollow_registry.py`, `test_hollow_words.py`, `test_hollow_panel_math.py`, / 1893-`test_h
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -n "K.live\|HS.lives\|d is not a" tests/test_hollow_growth.py | head; sed -n 1,200p tests/smoke_server.py; ls tools | tr '\n' ' '; grep -n "found\b\|def found\|F6" sentient/hollow/manager.py sentient/hollow/messages.py sentient/**/admin*.py 2>/dev/null | head -40; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/light.txt | cut -c1-90
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -n "INTEG\|hollow_found\|found_hive\|found:" -r tools/hollow*.mjs tools/hollow*.py sentient/net sentient/app* sentient/hollow/manager.py tests/smoke_server.py tests/wsclient.py 2>/dev/null | cut -c1-190 | head -40; cat tests/wsclient.py | head -60; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/ ; git log --oneline -5 fp/wp30 2>&1; git branch -a | wc -l
+- GOT   147:    if kind not in KINDS or not K.live(kind) or B.HOLLOW_DEVICE.get(kind) is None: / 413:        if d is not a: / 481:    check(e is not None and al is not None and e["kind"] in ("loom", "frame") and K.live(e["kind"]) and g["can"], / 496:    check(shells and all
+- GOT   tools/hollow_ui_shots.mjs:191:  places: [...HIVES, { id: 'site:p1', kind: 'site', site: 'stone_circle', name: 'The Nine Maidens', x: 1080, z: 1150, found: true, builder: 'the old ones' }] }; / tools/hollow_ui_shots.mjs:199:  tid: 't1', pos: [1110, 1040], to: 'th
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/report.md | cut -c1-900 | head -90; sed -n 2425,2490p sentient/hollow/manager.py; sed -n 693,735p sentient/hollow/manager.py; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/light.txt | cut -c1-90
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git merge-tree --write-tree --name-only fp/integ fp/wp30 | tail -6; git diff --stat fp/integ...fp/wp30 | tail -30; for b in $(git branch --list 'fp/*' --format='%(refname:short)'); do n=$(git rev-list --count factory-next..$b); [ $n -gt 0 ] && echo "$b $n"; done
+- GOT   # WP-30 part one: the wiring (builder's report) /  / STATUS: IN WORK - rows marked (open) are still running. Branch `fp/wp30`, worktree `.claude/worktrees/fp-wp30`. /  / The factory is live: every hive of generator 2 founded in the real game, or loaded from an old sav
+- GOT   4a85bc8d973918e1fe308d9a188ae8fe585581c6 /  sentient/hollow/background.py      |  549 +++++++++++- /  sentient/hollow/hooks.py           |   52 +- /  sentient/hollow/manager.py         |  736 ++++++++++++++- /  sentient/hollow/route.py           |   16 +- /  sentient/si
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -n '"t": "hollow\|t == "hollow\|t == "dev' -r sentient/hollow/*.py sentient/net sentient/sim/session.py | cut -c1-170 | head -40; grep -n "def admin_ok" -A14 sentient/hollow/manager.py; grep -n "def on_message" -A50 sentient/hollow/devices.py | head -90; grep -n "hollow_admin\|teleport\|noclip" tools/hollow_tour.mjs sentient/sim/session.py sentient/sim/interact.py| head -20; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/light.txt | cut -c1-90
+- GOT   sentient/hollow/background.py:1457:    return {"t": "hollow", "kind": "moves", "hive": hive.get("id"), "list": out} / sentient/hollow/economy.py:3124:    return {"t": "hollow", "kind": "levels", "hive": hive.get("id"), / sentient/hollow/kindspec.py:324:    if root
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep "^FAIL" -A3 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/*chores*.log|cut -c1-400; grep -n "def on_message" -A60 sentient/hollow/panel.py | head -110; sed -n 650,690p sentient/sim/session.py; sed -n 318,420p tools/hollow_tour.mjs | cut -c1-200; grep -n '"/api/' sentient/net/server.py | head -40; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs 2>/dev/null | head
+- GOT   FAIL given the device's near face, a job is worked at arm's length in front of it (241 of 486 cases) - no hand nor tool tip over the device's footprint (at most 0.051 m over an edge met slantwise; 0.05 allowed) - or watched ([['maw', 0, 'collect', 'lift', 1.3,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; for b in wp26 kits kitd nopreg v1txt wp25 kitp kitm wp31s v1img wp15r3; do echo "== $b"; git log --format='%h %ad %s' --date=format:%H:%M factory-next..fp/$b | head -6; done; cd .claude/worktrees/fp-integ; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; cat > $O/liveserver.py <<'EOF'
+"""The real server on a scratch world: found a small and a large v2 hive through F6's message, live near and far, open every
+kind's panel, save, reload.  usage: liveserver.py [near_s far_s]"""
+import json, os, shutil, sys, tempfile, time, collections, traceback
+ROOT=os.getcwd(); sys.path.insert(0,ROOT); sys.path.insert(0,os.path.join(ROOT,"tests"))
+f
+- GOT   == wp26 / 93024496 13:01 The Hollow's hands go to their work by a way of their own, a tool leaves the hand dark / 1b61c3d0 12:54 fx.js: a landmark sounds the rest under a kind that sounds its own / == kits / d3bcd131 12:00 Merge factory-next (ecde7dd: session_done's l
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git diff --stat factory-next...fp/kitm | tail; for b in kitm kitd kitp wp26 wp25 wp30 wp31s; do echo "$b: $(git merge-tree --write-tree --name-only fp/integ fp/$b | grep CONFLICT)"; done; git diff factory-next...fp/kitm -- tests/test_hollow_background.py | head -150; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs; grep "^FAIL" $L/*decks*.log | cut -c1-300; tail -4 $L/*hollow_kind*.log; grep -n "def _m_" .claude/worktrees/fp-integ/sentient/sim/session.py | head -30
+- GOT   tests/hollowstand.py                | 13 ++++++-- /  tests/test_hollow_background.py     | 64 ++++++++++++++++++++----------------- /  tests/test_hollow_decks.py          | 25 ++++++++++----- /  tests/test_hollow_econz.py          |  5 ++- /  tests/test_hollow_factory
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 568,582p sentient/sim/session.py; grep -n "^SIZES\|^DOCTRINES" -A3 sentient/hollow/*.py | head; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ
+cat > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/from_integ.md <<'EOF'
+# From INTEG to kitm (and the coordinator who merges)
+
+`tests/test_hollow_background.py` B6: your 78803e90 and my newest commit on fp/integ both put the beats against the pace. Take
+fp/integ's side when they meet: it lives the same beats again on copies of one world (same luck) and counts each at its least,
+so a costly beat cannot hide in a dropped run; and the timed hive
+- GOT   def _m_creative(self, conn, msg): /         p = self.player /         on = bool(msg.get("on", p.gamemode != "creative")) /         if on and p.gamemode != "creative": /             p.god_before = p.body.god /             p.gamemode = "creative" /             p.hold_full()
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ
+P=$(pgrep -f "python3 -B $O/liveserver.py" | head -5); echo $P; ps -o pid,args -p $(echo $P | tr ' ' ,) | cut -c1-120; kill $P
+python3 - <<'EOF'
+p="/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/liveserver.py"
+s=open(p).read()
+s=s.replace('''while time.time()-t<400 and set(H.hives)==before:''','''mine=lambda: [i for i in set(H.hives)-before if H.hives[i]["size"]==size and H.hives[i]["doctrine"]==doc]
+                while time.time()-t<400 and not mine():''').replace('''new=set(H.hives)-before
+''','''new=mine()
+''')
+s=s.replace('("large","harvest")',"(\"large\",sys.argv[3]
+- GOT   9409 9410 /   PID COMMAND /  9409 timeout -k 30 2400 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/liveserver.py /  9410 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/liveserver.py /  7 files changed, 3065 insertions(+), 1
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; cd $O/wt30 && git commit --amend --no-edit -q -S && git cat-file -p HEAD | grep -c ^gpgsig; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for i in 1 2 3; do $H integ light 200 tests/test_hollow_chores.py | cut -c1-60; done; grep -h "^FAIL" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/*chores*|head -3) | cut -c1-330; cut -c1-70 $O/tmp/light.txt | tail -n +19
+- GOT   1 / integ test_hollow_chores rc=0 15s fails=0 log=/tmp/claude-0/ / integ test_hollow_chores rc=0 15s fails=0 log=/tmp/claude-0/ / integ test_hollow_chores rc=0 14s fails=0 log=/tmp/claude-0/ / integ test_hollow_plan_msg rc=0 135s fails=0 log=/tmp/claude-0/s/70094
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/integ; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs; for i in $(seq 54); do [ "$(grep -c rc= $O/tmp/live.txt $O/tmp/live30.txt | grep -c ':1')" = 2 ] && break; sleep 10; done; for f in $(ls -t $L/*liveserver*|head -2); do echo "== $f"; tail -n +4 $f | cut -c1-900; done; cut -c1-70 $O/tmp/light.txt | tail -n +19
