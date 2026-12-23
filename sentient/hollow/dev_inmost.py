@@ -90,6 +90,12 @@ def _reading(pr):
             "easy": easy if easy in ("tired", "failing") else ""}
 
 
+def _socket(dev):
+    """1 when a whole light cell stands in the console's socket (the conduit's tray), else 0."""
+    tray = dev.get("tray")
+    return int(clamp(f_(tray.get("lumen") if isinstance(tray, dict) else 0.0) + 1e-9, 0.0, 1.0))
+
+
 def _floored(n, now):
     """The vital floor is letting her out of this Heart at this moment (Devices._let_out stamps her, then moves her on to a free
     cradle with the same word a Keeper's carrying has)."""
@@ -306,7 +312,7 @@ class Inmost(Kind):
         hr = her["hr"] if there and her and not pr.get("halt") else IDLE_BPM
         st["bpm"] = 0 if st["stop"] else int(2 * round(clamp(hr, 40.0, 140.0) / 2.0))
         fl = ECO.level(hive, "flow") if ECO.is_v2(hive) else pr["flow"]
-        st["cell"] = int(clamp(f_((dev.get("tray") or {}).get("lumen")) + 1e-9, 0.0, 1.0))       # (a whole one stands in the socket)
+        st["cell"] = _socket(dev)
         st["fl"], st["tp"] = round(fl, 3), round(clamp(pr["temper"]), 3)
 
     def amb(self, H, hive, dev, rec, now):
@@ -456,14 +462,10 @@ class Inmost(Kind):
                 "It beats when she does." if bpm <= CALM_HI else "Her heart is racing, and the whole hive hears it.")
         fear, rest, hold = f_(her.get("fear")), f_(her.get("rest"), 1.0), f_(her.get("hold"))
         tapped = now - f_(pr.get("tap_t"), -1e18) < DAY
-        try:
-            cell = bool(ECO.take_loot(H, hive, dev, "take:lumen_cell:1", None, now=now, dry=True).get("ok"))
-        except Exception:
-            cell = False
         ah = (n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}
         t0 = ah.get("t")
         return {
-            "there": there, "bleed": int(clamp(f_(st.get("bleed")), 0, 2)), "froth": round(froth, 2), "tapped": tapped, "cell": cell,
+            "there": there, "bleed": int(clamp(f_(st.get("bleed")), 0, 2)), "froth": round(froth, 2), "tapped": tapped,
             "head": [round(flow, 2), round(temper, 2)],
             "wave": {"hz": round(bpm / 60.0, 2) if beat else 0.0, "amp": round(0.35 + 0.5 * flow, 2) if beat else 0.0, "ph0": 0.0},
             "bpm": "%d a minute" % bpm if beat else "none",
@@ -505,7 +507,15 @@ class Inmost(Kind):
         pr["cock_t"] = round(H.now(), 2)
 
     def do_tap(self, H, hive, dev, slot, arg, by, conn):
+        """The cell that stands in the console's socket, when a whole one does: the conduit's own tray gives it and the battery
+        keeps what it has.  With the socket empty the act's effect draws one up out of the hive's battery.  Either way the
+        panel offers it only while the battery stands over care's reserve (panel.reserve_ok: it says so itself)."""
         dev.setdefault("proc", {})["tap_t"] = round(H.now(), 1)
+        if not _socket(dev):
+            return None
+        got = ECO.take_loot(H, hive, dev, "take:tray", by, now=H.now())
+        dev["st"]["cell"] = _socket(dev)
+        return P.Done("You lift the green cell out of its socket, warm.", items=got["items"])
 
     controls = P.Controls(
         head=[W.gauge("flow", "Flow", src="fn:head", lo=0, hi=1, dec=2, needles=2, bands=[(0.0, 0.25, 2), (0.25, 0.6, 1), (0.6, 1.0, 0)],
@@ -562,7 +572,7 @@ class Inmost(Kind):
                  when=lambda c: None if c.v["bleed"] == 1 and c.v["froth"] >= 1.0 else "Open the air cock first." if not c.v["bleed"] else
                  "The main is bled already." if c.v["bleed"] == 2 else "Wait for the sap to froth."),
             Verb("tap", "loot", label="Tap the conduit", effect="take:lumen_cell:1", tab="machine",
-                 when=lambda c: "Tapped already today." if c.v["tapped"] else None if c.v["cell"] else "No cell to spare in the conduit.")],
+                 when=lambda c: "Tapped already today." if c.v["tapped"] else None)],
         seqs=[Seq("bleed", "sabotage", on="device", label="Bleed the main", steps=[
             Step("cock", done=lambda v: bool(v["bleed"])),
             Step(None, done=lambda v: v["froth"] >= 1.0, run=lambda v: v["bleed"] == 1 and v["froth"] < 1.0, prog=lambda v: v["froth"], label="The sap froths"),

@@ -7,6 +7,7 @@ from sentient.hollow import cantor as CANTOR
 from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
+from sentient.hollow import panel_text as T
 from sentient.hollow.klines.inmost import LINES
 
 REACH = {
@@ -366,6 +367,44 @@ def checks(ctx):
     bed.run(5)
     seen.append(bed.tile()["st"]["cell"])
     ctx.check(seen == [0, 0, 1, 0], "the cell in the console's socket is the one in the tray (%s)" % seen)
+
+    # ---- the player's tap takes the cell he sees; with the socket empty one comes up out of the battery; care's last ones stay
+    def tapped(tray, over, room=True):
+        bed = ctx.bed(mind=False)
+        bed.put("rested")
+        bed.run(2)
+        ECO._set_lumen(bed.hive, max(0.0, math.ceil(ECO.care_reserve(bed.hive)) + over))
+        bed.dev["tray"] = {"lumen": tray} if tray else {}
+        bed.k.work(bed.H, bed.hive, bed.dev, 0.0, bed.now)
+        was, cell, can_add = ECO.lumen_total(bed.hive), bed.tile()["st"]["cell"], P._can_add
+        if not room:
+            P._can_add = lambda *a: False
+        try:
+            did = bed.act("tap")
+        finally:
+            P._can_add = can_add
+        return bed, did, (cell, bed.tile()["st"]["cell"]), float(bed.dev["tray"].get("lumen", 0.0)), ECO.lumen_total(bed.hive) - was
+
+    def why(bed):
+        """What the panel's machine tab says beside the verb it does not offer."""
+        words = bed.panel(tab="machine").labels
+        return [w for w in words if "cell" in w or "Tapped" in w or w == T.WHY["reserve"]]
+
+    bed, did, seen, tray, bank = tapped(1.0, 5)
+    ctx.check(did.ok and seen == (1, 0) and tray == 0 and bank == 0 and "socket" in did.text,
+              "a tap takes the cell out of the socket and leaves the battery alone (%r, socket %s, tray %.2f, battery %+.2f)" % (did, seen, tray, bank))
+    again = bed.act("tap")
+    ctx.check(not again.ok and "Tapped already today." in why(bed), "and once a day only (%r)" % why(bed))
+    bed, did, seen, tray, bank = tapped(0.4, 5)
+    ctx.check(did.ok and seen == (0, 0) and tray == 0.4 and bank == -1 and "socket" not in did.text,
+              "with none standing there it is drawn out of the battery (%r, tray %.2f, battery %+.2f)" % (did, tray, bank))
+    for full in (1.0, 0.4):
+        bed, did, seen, tray, bank = tapped(full, 0)
+        ctx.check(not did.ok and seen[0] == seen[1] == int(full) and tray == full and bank == 0 and why(bed) == [T.WHY["reserve"]],
+                  "at care's reserve it is refused, in words that hold beside a cell in the socket and without one (%r, socket %s)" % (why(bed), seen))
+    bed, did, seen, tray, bank = tapped(1.0, 5, room=False)
+    ctx.check(did.code == "full" and seen == (1, 1) and tray == 1 and bank == 0 and "tap_t" not in bed.dev["proc"],
+              "a full pack leaves it standing (%r, socket %s)" % (did, seen))
 
     # ---- the player's words reach her, and she answers them with the kind's own lines
     bed = ctx.bed()

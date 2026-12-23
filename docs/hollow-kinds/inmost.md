@@ -73,7 +73,7 @@ A unit's hand works at these points of the machine, never on her.
 | `cut` | release | "Lift her out of the heart", a 3 s hold: the heart stops with her |
 | `free` | release | the framework's way out, the same and at the same cost |
 | `cock`, `closecock` | sabotage | bleed the main: open the air cock, wait 8 s for the froth, close it: flow 0.2 at most for 2 game hours, or until a Wright mends it |
-| `tap` | loot | one light cell from the conduit, once a day |
+| `tap` | loot | one light cell, once a day: the one standing in the console's socket, else one drawn up out of the hive's battery; refused while the battery is down to what the care of the wards needs |
 | dial `warm` | care | the couch 36.6 to 36.9 C, up only: her fear and her stress ebb a little sooner |
 
 Looks: the artery glow, how loud its beat is, and three presets (Hive, Deep, Quiet). There is no lock.
