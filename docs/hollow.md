@@ -718,11 +718,12 @@ body outside a recovery kind, a free place, the panel's reach); a refusal says s
 `transfer` moves her between devices without a release reaction; `release(n, why, by)` / `release_record` let her go
 (set down at the device's stand) and hand her mind its reaction (`captive_mind.on_release`); freed or rescued from the
 loom or the wheel the crown is prised off with her, in the world (`holds.crown_off`) and out of it
-(`holds.crown_off_record`: the inert crown into the player's pack, its scar in her record). `update_held` (npcs.py
-hands every held person to it) pins her, runs the body (frozen in stasis; otherwise the body ticks in the hive's still
-air with the warm dead-band clamped away and feeding devices holding hunger and thirst down), the senses (slower: she is
-held still), the mind (`captive_mind.tick` once a second with the kind's events) and the brain; ten times a second, half
-the held on each tick. `power_fail` opens every device that needs power. The panel protocol is above.
+(`holds.crown_off_record`: the inert crown into the player's pack, what it leaves on her mind - `hollow_scar`, "The
+captive's mind" - in her record). `update_held` (npcs.py hands every held person to it) pins her, runs the body (frozen
+in stasis; otherwise the body ticks in the hive's still air with the warm dead-band clamped away and feeding devices
+holding hunger and thirst down), the senses (slower: she is held still), the mind (`captive_mind.tick` once a second
+with the kind's events) and the brain; ten times a second, half the held on each tick. `power_fail` opens every device
+that needs power. The panel protocol is above.
 
 The framework's kind-naming sites read the registry: `devices.CROWNED` is the rows' `crowned`; the held woman's
 `sitting`/`working` flags and a faint's rest come from the row's `body.posture` (`kindspec.flags`: the seated Echo
@@ -1717,9 +1718,10 @@ captive_lines.py, spaced (a full hall murmurs, it does not shout), muffled in th
 feelings, never a second line in the same breath. Released, she reacts by why she was let out (relief and thanks to a rescuer, flight for the gate, rage at an
 alien near, dazed after the Memory Loom). Loose in a hive or shut in a pen she has candidates of her own (`hollow_eat_gel` -
 refused at first, eaten when hunger wins -, `hollow_comfort`, `hollow_pace`, `hollow_lie_down`, `hollow_grieve`,
-`hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is `n.d["hollow_scar"]` (`sev` halving every
-5 game days, `kinds`, `pk`): `flashback(H, n, trigger)` (alien, mask, green, chord, ship, hive) - the town watch fires it
-when she sees one of them again; `ai/trauma.py` is not used (its test keeps it the Display Stand's).
+`hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is to her mind, never her skin:
+`n.d["hollow_scar"]` (`sev` halving every 5 game days, `kinds`, `pk`): `flashback(H, n, trigger)` (alien, mask, green,
+chord, ship, hive) - the town watch fires it when she sees one of them again; `ai/trauma.py` is not used (its test keeps
+it the Display Stand's).
 
 ### The tow tether and the thrall crown (holds.py)
 
