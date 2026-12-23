@@ -6,7 +6,7 @@ ROW = dict(
     describe="A ribbed niche where one of the Hollow stands still and mends.",
     alien=None, gen=(1, 2), tier="old", module="dev_fixtures", hooks=("rest",),
     deck=(0, 1, 2, 3), hall=("quarters", "keepers_hall", "mending_hall", "quarters_d3"),
-    block={"id": 483, "label": "Rest Niche", "shape": "carpet", "rgb": (30, 36, 32), "light": 3},
+    block={"id": 484, "label": "Rest Niche", "shape": "carpet", "rgb": (30, 36, 32), "light": 3},
     slots=0, holds=False, capacity=False, pose="rest", crowned=False, care=False,
     draw=0.0, idle=0.0, needs_power=True, shed=None,
     # the Hollow's own mending (x1.6 with ichor in a v2 hive: 10 ml a mend-hour)
