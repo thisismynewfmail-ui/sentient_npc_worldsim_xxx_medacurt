@@ -76,3 +76,6 @@ the builders before you found out; read it before you code and again before your
 - Read F/runs/devkit/LESSONS.md items 60-88 and run the one-second mind gate: F/runs/devkit/demo/mind/check_mind.py --kind orrery
 
 - NEW (10:55, binding): read F/runs/d4-orrery/from_coordinator.md.
+
+- NEW (11:45, binding, verifiers too): the last section of F/runs/d4-orrery/from_coordinator.md (the factory demand, LESSONS 110-138, in/out points).
+- Orrery, boundary: no release verb may switch off the machine's own safety return: clamp, then every stop, ease and session end, and the bowl is home. The flask tray shows its true number of pieces.

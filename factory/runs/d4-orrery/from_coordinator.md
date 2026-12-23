@@ -6,3 +6,10 @@
 
 ## 11:08 UTC
 LESSONS.md now ends at 127. 110-127 = the faults of the eight newest checks: stops while she sits, eased, "taken" time, one long step = many short ones, lines drawn from the state the panel shows, things standing inside her, dead Looks, texts naming what is not drawn. Go through them too.
+
+## 11:45 UTC: the owner's new demand (binding; a verifier reports what is missing here as a finding, so that the next repair round does it)
+The owner: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!! A FACTORY MEANS FACTORY! MASS AMOUNTS OF RESOURCES MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXTREME COMPLEXITY AND MULTIPLE METHODS OF TRANSPORTING THE PRODUCT". The transport itself is built by others (F/design/transport.md); your part:
+- LESSONS 110-138. 137: a machine that has a person in it, not a seat with ornaments: what goes in, the making in stages and the piece that leaves are all SEEN.
+- 138: the client KIND gives `out: [x,y,z]` and `in: [x,y,z]` for the coming loading arms; a tray shows its true number of pieces.
+- Merge factory-next edca05be or later (tips 4d83f02, b7de72e, f8acb99 did not parse); LESSONS 128-136 name the shared repairs: take out work-rounds they make needless.
+- Boundary findings are cured at the root, in every place of that sort, not worded away.
