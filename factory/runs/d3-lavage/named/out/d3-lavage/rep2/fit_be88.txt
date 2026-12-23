@@ -1,0 +1,42 @@
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-lavage/rep2/fit2b.py:20: DeprecationWarning: 'count' is passed as positional argument
+  t2=re.sub(r"  demo: \{ st: .*?occ: 4 \},","  demo: { st: { d: 0, v: 0, o: [3, 3, 3, 3], vap: 1, ht: 1, vw: 0, jam: 0, n: 4 }, occ: 4%s },"%(", g: { var: 'short' }" if v=="sh" else ""),t,1); assert t2!=t
+== lo_on1 slot 1 p -0.90 [0.83, 0.02, 0.0, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin (moving) | side             about 19 cm2 at a time, e.g. (0.48, 0.07, 0.00)   1.50 m, long skirt, walk
+       chitin (moving) | front            about 3 cm2 at a time, e.g. (0.47, 0.07, -0.23)   1.50 m, long skirt, walk
+       chitin (moving) | back             about 3 cm2 at a time, e.g. (0.47, 0.08, 0.26)   1.50 m, long skirt, walk
+== lo_on1 slot 1 p -0.60 [0.55, 0.09, 0.0, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.09 m; 1.67 m: +0.09 m; 1.92 m: +0.09 m
+== lo_on1 slot 1 p -0.45 [0.41, 0.09, 0.0, 0.0] 
+
+== lo_on1 slot 1 p -0.30 [0.28, 0.09, 0.0, 0.0] 
+
+== lo_on3 slot 3 p -0.90 [0.62, 0.03, 0.75, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | front                     about 13 cm2 at a time, e.g. (0.18, 0.10, 0.45)   1.92 m, long skirt, walk
+== lo_on3 slot 3 p -0.60 [0.28, 0.09, 0.5, 0.0] 
+
+== lo_on3 slot 3 p -0.45 [0.15, 0.09, 0.38, 0.0] 
+
+== lo_on3 slot 3 p -0.30 [0.07, 0.09, 0.25, 0.0] 
+
+== sh_on1 slot 1 p -0.90 [1.12, 0.0, 0.3, 0.0] 
+
+== sh_on1 slot 1 p -0.60 [0.75, 0.06, 0.4, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.06 m; 1.67 m: +0.06 m; 1.92 m: +0.06 m
+== sh_on1 slot 1 p -0.45 [0.56, 0.09, 0.38, 0.0] 
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: +0.09 m; 1.67 m: +0.09 m; 1.92 m: +0.09 m
+== sh_on1 slot 1 p -0.30 [0.38, 0.09, 0.3, 0.0] 
+
+== sh_on3 slot 3 p -0.90 [0.84, 0.01, 0.75, 0.0] 
+FAIL nothing stands through her skirt's cloth
+       chitin | front                     about 5 cm2 at a time, e.g. (0.39, 0.08, 0.45)   1.92 m, long skirt, walk
+       chitin (moving) | front            about 3 cm2 at a time, e.g. (0.45, 0.07, 0.49)   1.67 m, long skirt, walk
+       bone | front                       about 2 cm2 at a time, e.g. (0.45, 0.07, 0.45)   1.92 m, long skirt, walk
+       chitin (moving) | side             about 1 cm2 at a time, e.g. (0.46, 0.06, 0.51)   1.67 m, long skirt, walk
+== sh_on3 slot 3 p -0.60 [0.38, 0.09, 0.5, 0.0] 
+
+== sh_on3 slot 3 p -0.45 [0.21, 0.09, 0.38, 0.0] 
+
+== sh_on3 slot 3 p -0.30 [0.09, 0.09, 0.25, 0.0] 
+

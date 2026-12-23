@@ -1,0 +1,13 @@
+d3-lavage test_hollow_words rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235157_7424_test_hollow_words.log
+d3-lavage test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235209_8277_test_hollow_lines.log
+d3-lavage test_hollow_holds rc=0 141s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235210_8393_test_hollow_holds.log
+d3-lavage test_hollow_standins rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235431_11181_test_hollow_standins.log
+d3-lavage test_hollow_captive_mind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235437_11292_test_hollow_captive_mind.log
+d3-lavage test_hollow_devices rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235444_11391_test_hollow_devices.log
+d3-lavage test_hollow_econz rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235453_11533_test_hollow_econz.log
+d3-lavage test_hollow_panel_client rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235503_11677_test_hollow_panel_client.log
+d3-lavage test_hollow_panel rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235511_11721_test_hollow_panel.log
+d3-lavage test_hollow_saves rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235516_11837_test_hollow_saves.log
+d3-lavage test_hollow_registry rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235556_12294_test_hollow_registry.log
+d3-lavage test_hollow_minds2 rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235602_12342_test_hollow_minds2.log
+d3-lavage test_hollow_minds2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-lavage/logs/235705_13174_test_hollow_minds2.log

@@ -7,12 +7,12 @@
    "title": "WP-D3.5 `lavage` - Lavage Colonnade",
    "device": "lavage",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. FIRST merge the newest factory-next into your branch (signed, never a rebase); block numbers moved with it (the factory's kinds 563-595). Your KindSpec row must hold every entry of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/patches/rows_missing.txt for lavage. The Lavage stays entirely dry and clothed. This machine keeps its stock alive: the vital floor, the safe verbs and all seven NEVER rules of dark.md stand."
   }
  },
  "id": "d3-lavage",
- "run": "wf_81bfd45a-ba9",
- "started": "2026-12-23T12:43:14.678Z",
+ "run": "wf_3d2daede-9f0",
+ "started": "2026-12-23T23:48:56.818Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "ad6375b913634d50b",
+   "a8d9675355ed68bf4",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-lavage",
- "head": "53b21c4b7ce3f5490cec40fe2714f6488c4ab238",
+ "head": "dadee441bacc4c805c55fae9ef3650fea9594486",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:16Z"
+ "as_of": "2026-12-23T23:57Z"
 }
