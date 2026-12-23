@@ -1,4 +1,4 @@
-# d5-ganglion: the last steps of the agent that had not finished (stage: re-verify 1; run wf_8683bcce-efe; written 2026-12-23T13:17Z)
+# d5-ganglion: the last steps of the agent that had not finished (stage: re-verify 1; run wf_8683bcce-efe; written 2026-12-23T13:19Z)
 
 ## agent a7c46a3e5020d50bd
 
@@ -35,3 +35,10 @@ git diff --stat factory-next fp/d5-ganglion; python3 -B $R/plan/bin/owncheck.py 
 - GOT   // kind_ganglion.js - the Ganglion: one organism that has grown into the corner of a landing. Two roots of nerve come up out of / // the floor on either side of a narrow seat and swell, over it, into a knot nearly two metres through: a translucent sac wound / // a
 - GOT   const k = v.brk * v.brk * (3 - 2 * v.brk), foot = 2.02; /   v.sk.scale.set(1 + 0.05 * k, 1 - 0.36 * k, 1 + 0.03 * k); v.sk.position.y = foot * 0.36 * k; /   v.inn.visible = v.core.visible = k < 0.5; /   for (let i = 0; i < 4; i++) { /     const sc = i < 2, b = v.bones
 - GOT   import sys, os, json, copy, random / sys.path[:0]=[os.getcwd()+"/tests", os.getcwd()] / sys.dont_write_bytecode=True / import kinds as K / from kinds import Ctx, GH / from sentient.hollow import economy as ECO, kindspec as KS, social as SOC, dev_ganglion as G / from senti
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d5-ganglion; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify; HR=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/066931837401/scratchpad/d5-ganglion-v-rv2
+ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/from_main; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/from_main/* | tail -30
+grep -n "kickAt" -r web/js/hollow | head; tail -25 $HR
+(for s in p4.py "p3.py screams60 broken_line text chain hidden" "p1.py junk farnear grip reload midleave" niches.py junk_msgs.py; do $HR d5-ganglion-rv2 light 900 $V/$s; done > $O/probes.tx
+- DID   Bash:  | ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/ /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verify/mkrig2.py; grep -n "test_hollow\|rig\|gallery" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ganglion/verdict_client.md | head -40; tail -60 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | cut -c1-600
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+- GOT   [Tool call skipped: your task was stopped before this call ran. Run it only if a later message tells you to continue.]
