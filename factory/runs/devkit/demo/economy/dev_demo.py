@@ -81,8 +81,14 @@ def on_her(med, h):
     """THE rule on her body over h working game hours, in closed form: tick and bg both call it, so a watched and an
     unwatched woman live the same life.  Never rounded (a 1 s step adds 0.0004: rounding to 1e-4 loses part of it)."""
     v = f_(med.get("strain"))
-    if v < STRAIN["cap"]:
+    if not at_stop(med):
         med["strain"] = min(STRAIN["cap"], v + STRAIN["in"] * h)
+
+
+def at_stop(med):
+    """The row's `stops`: from here on she only sits.  The Cantor alone reads that rule - what she makes, and what is made
+    of her, stops because the kind asks here."""
+    return f_(med.get("strain")) >= STRAIN["cap"]
 
 
 # in the game: @register and @from_spec stand here
@@ -106,14 +112,20 @@ class Demo(Kind):
 
     # ---- the ledger's one question --------------------------------------------------------------------------------------
     def eco_units(self, hive, dev, res, occ):
-        """Out of reeds, or the spool still for want of torque: nothing made, no salt and no water taken (the settle would
-        go on taking them: a short line stops what it makes, not what it eats).  None: the engine's own count."""
-        turns = reeds(dev) > 0.0 and ECO.level(hive, "torque", dev) >= ROW["eats"]["torque"]
-        return None if turns else 0.0
+        """How many work for `res`: each thing it makes, each thing it eats, the warmth it asks.  None: the engine's own
+        count (tone, grip, nobody who fails).  That count goes on for a woman at her stop, and a bench that stands for
+        want of torque goes on eating salt and water: both are the kind's to say."""
+        if reeds(dev) <= 0.0 or ECO.level(hive, "torque", dev) < ROW["eats"]["torque"]:
+            return 0.0
+        on = [o for o in occ if not at_stop(o["med"])]
+        if len(on) == len(occ):
+            return None
+        return ECO.workers(None, hive, dev, ECO.row(self.kind), res, {dev["id"]: on})      # (its own count of the others)
 
     # ---- the device: once a turn, whoever sits there ------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):
         st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
+        q = 0.0
         if ECO.is_v2(hive):
             # the STOCKS it makes are the kind's to put; lines (pneuma, heat) the settle takes from the row
             left = reeds(dev)                               # (the turn is cut where the reeds give out: one 1200 s step
@@ -123,7 +135,7 @@ class Demo(Kind):
                 pr["reed"] = max(0.0, left - q / REED_N)
         st["tray"] = int(f_((dev.get("tray") or {}).get("silk")))
         st["reed"] = round(reeds(dev) * 4.0) / 4.0
-        st["run"] = round(effort(hive, dev), 2) if any(dev.get("occ") or ()) else 0.0
+        st["run"] = round(effort(hive, dev), 2) if q > 0 else 0.0
         return shown(dev, ROW["st"])                        # (True: tell the browsers)
 
     # ---- the hive's hand: only the chore that is this machine's own ------------------------------------------------------

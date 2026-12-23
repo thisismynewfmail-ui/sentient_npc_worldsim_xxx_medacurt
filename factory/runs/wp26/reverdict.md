@@ -34,7 +34,7 @@ where the hand ends up. Every frame counted from the first, each case from a sta
 | `guide` to a point 6 cm outside her shoulder or forearm - the one use of a hand on her the rule allows (Keeper and Drone, 0.6-1.1 m from her, 1,236 cases) | the hand crosses in front of her trunk in 351, comes within 0.15 m of her hips-chest line in 267, nearest **0.005 m** (at her hips) | 0.24 m in that same case |
 | the same, only units on the point's own side that do reach it (506) | 64 cross, 57 within 0.15 m; a Drone's hand 0.011 m from the line, just under her chest | 0.50 m |
 | CLIENT 7.3's own row: vigil `stalk`, `reach_up` at [0, 2.2, -0.45], wand, the glass at z -0.65 (360) | the wand goes 0.28-0.83 m **through the glass in every case**, to 0.059 m from her chest-neck line, within 0.15 m in 44 | 0.83 m |
-| no device record (person.js's anchor fallback), units as the server faces them (27,830) | 57 within 0.15 m, 459 within 0.3 m; a hook's tip 0.022 m | 0.254 m |
+| no device record (person.js's anchor fallback), units as the server faces them (27,830) | 57 within 0.15 m (55 `cut`, 2 `inspect` at the dynamo: 0.113 and 0.144 m), 459 within 0.3 m; a hook's tip 0.022 m | 0.254 m |
 | any `reach_up` with the hook, all nine castes | the tip 0.21-0.73 m past the point, up to 6 frames at 30 a second | 0.00-0.01 m |
 
 Seen in pictures: `out/wp26-rv2/sheets/rv2_swing.png` (rows 2 and 3: a Drone's hand comes out behind her back on its way
@@ -45,8 +45,8 @@ every case without a word, while its check says "no hand nor tool tip **ever** c
 each case begun from a standing unit the same section is red twice: 0.460 m over the device's footprint, 0.092 m and
 0.080 m from her body (`inspect`, a job the first verdict names, 0.111-0.142 m over the footprint).
 
-Reach today: the hub's fallback is watched, so nothing shows until a row exists - but rows are what every device wave is
-about to write, and this is the path they use.
+Reach today: at a device the hub knows, a rowless chore is watched, so little shows yet (only a chore at a device the browser
+has no record of). But rows are what every device wave is about to write, and this is the path they use.
 
 **Fix** (chores.js, person.js): move the hand's target, not only the joints. When a chore begins, or its point or tool
 changes, take the hand from where it hangs up close to the unit's own body to the point's height, then straight out
@@ -139,12 +139,14 @@ She stays covered. Picture: `rv2_display_head.png` beside `rv2_display_base.png`
 
 **Fix**: no floor while `s.disp` is set (`const turned = ... || !!s.disp`), and a case in the hem check.
 
-### 8. MINOR - the suite claims things it does not check, and one check is close to its limit
+### 8. MINOR - the suite claims things it does not check, and about one run in a hundred fails by chance
 
 * `dispose frees ... the tools it put down too` (`:989`): with that freeing taken out of `build()` and `dispose()` the
   suite stays green (71 ok); each case makes one tool, still in the hand. `setHeld` freeing an item's material: not
   checked either.
-* the footprint check allows 0.05 m and `Math.random` is not seeded (a unit's clock starts anywhere): @SEEDS@
+* the footprint check allows 0.05 m and `Math.random` is not seeded, so where a unit's cycle starts differs from run to
+  run. Section K on the unchanged head with 120 seeds: 34 above 0.04 m and one red (seed 73: maw, `collect`, 1.3 m,
+  0.051 m); it was also red once in a mutation run that cannot move a hand.
 * section K runs every seat of every built kind: 12 seats today, 94 more slots in the 33 new kinds, and it is already a
   third of the suite's time.
 
@@ -158,7 +160,7 @@ watched"; the testing row's "no hand nor tool tip within 0.3 m of her body".
 ## What holds
 
 * All 13 commits signed, attribution right (older wording, allowed); owncheck clean (6 files of the list, nothing else);
-  merges cleanly with `factory` and nine open branches; no `.pyc`.
+  merges cleanly with `factory` and eight open branches (wp14r3, wp16, wp21a, wp22, wp24, wp25, wp27, v1img); no `.pyc`.
 * Every added line, the commit messages, the report, the doc delta and the marker diff read for content: clean. Every
   sheet read (the repair's and mine): women dressed, adult, neutral. No model name outside the attribution line.
 * No test was made weaker by the repair apart from what is said above (the changed lines read one by one).
@@ -178,9 +180,10 @@ watched"; the testing row's "no hand nor tool tip within 0.3 m of her body".
 | test_hollow_people.py | with its browser half rc=0, 122 ok; `--no-browser` rc=0, 120 ok |
 | test_hollow_factory_client.py | light lane under load: 1 red (the timing check, 0.05 ms a device); rerun once `timed`: rc=0, 59 ok |
 | standins, devices, biomech, client_state, words, motion_client, labels, panel_client, hud `--no-browser` | rc=0: 69, 57, 41, 15, 19, 27, 17, 122, 29 ok |
-| test_placement.py / test_culture_clothing.py (heavy) | rc=0, 53 ok / rc=0, 67 ok |
+| test_placement.py (light) / test_culture_clothing.py (heavy) | rc=0, 53 ok / rc=0, 67 ok |
 | the suite with `index_row_marker.diff` | rc=0, 71 ok |
 | section K without its 20-frame skip / the same from a standing unit | 2 red / 2 red (finding 1) |
+| section K, 120 seeds of `Math.random` | 1 red, 119 green (finding 8) |
 | the suite with a service table on the frame, two versions | rc=1, 3 red / rc=1, 5 red (finding 4) |
 
 ## Notes (nothing to change in this package)

@@ -59,7 +59,7 @@ class Demo(Kind):
             if self._in_step(dev, slot, H):
                 ev.append("step")
         if err < 0.5 <= st["err"] and _ready(H, n, "catch_r", 30.0):
-            ev.append("catch")
+            self._all(H, dev, "catch")                            # (the DEVICE's number: it crosses in whichever woman's second it is)
         a0 = ah.get("ache", 0.0)
         ah["ache"] = round(a0 + med["strain"] * h, 5)
         if int(ah["ache"] * 4.0) > int(a0 * 4.0) and _ready(H, n, "cramp_r", 25.0):
@@ -67,6 +67,13 @@ class Demo(Kind):
         if falter > 0.5 and _ready(H, n, "lull_r", 40.0):
             ev.append("lull")
         return ev
+
+    def _all(self, H, dev, word):
+        """A word for every seat, her own too: her mind reads rt["ev"] right after this tick, the others' in their next second."""
+        for nid in dev.get("occ") or ():
+            rt = getattr(H.s.npcs.active.get(nid) if nid else None, "ahold_rt", None)
+            if isinstance(rt, dict):
+                rt.setdefault("ev", []).append(word)
 
     def _in_step(self, dev, slot, H):
         """Is the woman on the next seat giving the true beat too (neither of them spoils it)?"""

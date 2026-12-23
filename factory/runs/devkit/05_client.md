@@ -4,7 +4,7 @@ Read on `factory-next` 4bf2378 (the 33 stubs are in; the shared browser files ar
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
-**The ten-minute path.** (1) Read `DK/demo/client/kind_demo.js` once, 232 lines, every choice commented. (2) Write yours into your stub, with the stub's `tier`, `slots`, `pose` (they equal your server row; both suites compare them).
+**The ten-minute path.** (1) Read `DK/demo/client/kind_demo.js` once, 234 lines, every choice commented. (2) Write yours into your stub, with the stub's `tier`, `slots`, `pose` (they equal your server row; both suites compare them).
 **Take the demo's METHOD, never its silhouette**: 33 machines, 33 silhouettes. (3) `run.py --kind <key> --tree $W` until green: half a minute, no browser. (4) `06_look.md`'s `sketch.py` and `check_fit.py`, then the gallery. (5) The suites of section 3 once, at the end.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -300,7 +300,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 |---|---|---|
 | `match` | `[g0, g1, g2]`, each 0..5 | one sign: `setWord(dv, [g0*36 + g1*6 + g2])`, `uCells: 1`, on `S.g.quad` |
 | `order` | the toggles' numbers in the order to press | their signs one after another, .8 s each, then 1.6 s dark. The sign of toggle i is the panel's: `glyphWord('order:' + lockId + ':' + i)[0]` (panel_math), or `GLYPH_NUM0 + (i+1) % 6` for all when two are alike (widgets 1404). **`showClue` in the demo is this, proven** |
-| `timing` | `t0` in 0..2.4 s | a ring lit by `PM.timingGlow(now, t0)` (1.0 down to .56, its dimmest the moment to press) with the server's clock (`D.game.entities.serverNow(...)`; in the suites' stand-in it is missing: fall back to `D.time`) (unverified) |
+| `timing` | `t0` in 0..2.4 s | a ring lit by `PM.timingGlow(rt, t0)`: a press is right while it is at most .73 bright, wrong from .75 up (run). `rt` = `D.game.entities.serverNow(performance.now() / 1000)`, the very clock the server judges by (`tick_n * .05`: entities.js 121, 188; `devices.py` 1563); `undefined` before the first snapshot; the suites' stand-in has no `serverNow`: `D.time` there |
 | `pins` | rows of true / false | a grid of studs in and out |
 | `align` | targets .15..85 | marks at that fraction of a turn on rings |
 

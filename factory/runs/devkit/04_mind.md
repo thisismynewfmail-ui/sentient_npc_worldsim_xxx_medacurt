@@ -32,7 +32,7 @@ without writing into it; `run_demo.py` proves every mode reached by her own scor
             "chime":  ("watch", 4.0, "%s.chime", [("surprise", 0.15, "the chime over the bench")], None),        # watch, sag: event-only modes
             "cramp":  ("sag", 6.0, "%s.cramp", [("discomfort", 0.2, "a cramp from wrist to elbow")], None),
             "catch":  ("panic", 3.0, "%s.catch", [("fear", 0.2, "the plates stopped dead under my hands")],
-                       ("I pressed a false beat for a machine and it stopped dead and listened", -0.55, 0.6)),
+                       ("The plates stopped dead under my hands and the machine listened for whoever had pressed false", -0.55, 0.6)),
             "step":   (None, 0.0, "%s.step", [("affection", 0.08, "a stranger's hands in step with mine")],
                        ("A stranger sat down beside me and our hands fell into step", 0.45, 0.5)),
             "lull":   (None, 0.0, None, [("contentment", 0.05, "the plates lay still a while")], None),          # feelings alone
@@ -59,7 +59,7 @@ without writing into it; `run_demo.py` proves every mode reached by her own scor
         ev = []
         if now - ah.get("chime_t", now) >= CHIME_S and _ready(H, n, "chime_r", 20.0):                     # a clock AND a floor in real seconds
             ah["chime_t"] = round(now, 1); ev.append("chime")
-        if err < 0.5 <= dev["st"]["err"] and _ready(H, n, "catch_r", 30.0): ev.append("catch")            # a crossing, never a state
+        if err < 0.5 <= dev["st"]["err"] and _ready(H, n, "catch_r", 30.0): self._all(H, dev, "catch")    # a crossing, never a state; a DEVICE's number crosses in one woman's second: tell every seat
         return ev
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):          # out of the world no mind runs: each flag is its constant
         falter = KS.will(None, "falter", FALTER_BG)
@@ -236,7 +236,7 @@ A key may also hold `{temper: [pairs]}` (`CL.CATEGORIES`) for a line that differ
 - **Without a model** `CM.reply` (2897-3025) answers from shared keys (help, who, where, how long, alien, "how are you": "How do you think? I'm <WORDS>, and I can't stop any of it."). Your WORDS are heard there too.
 - **The panel** shows WORDS after "she is", DONE after a verb, LOG in the log.
 - **Home**: her memories travel. What a kind leaves: "They put me in <noun> in <hive>" (-.85, .9), your events' memories, "The Hollow held me in <noun> for hours". One with |valence| ≥ .45 and importance ≥ .45 becomes an urge to tell (`life/mind.py:289`); another retells it with I/me/my turned into her name (`ai/society.py:490`). So write memories in the
-  first person, past tense, **one clause a neighbour could repeat over a fence, no full stop at the end**: "I pressed a false beat for a machine and it stopped dead and listened". Later she has flashbacks and the persona lists your noun ("held you in their hive (metronome stall)"). All of it free.
+  first person, past tense, **one clause a neighbour could repeat over a fence, no full stop at the end**: "The plates stopped dead under my hands and the machine listened for whoever had pressed false". Later she has flashbacks and the persona lists your noun ("held you in their hive (metronome stall)"). All of it free.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -341,7 +341,7 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 | 3 | A `[defiant]` mode spreads to nobody, tires nobody, ends soon | `"class": {"<mode>": "resisting"}`. Mimic, Lexicon, Lattice, Murmur, Yoke, Mind's-Eye, Mirror Hands, Vigil. The same for any will mode with another `hold.m` |
 | 4 | "Hope +.1" of the design changes nothing: she despairs as before | an event row moves the emotion; `cm["hope"]` in `feel()` or at the event's cause (2.7) |
 | 5 | A memory with "5 % of" loses her whole second: no mode, no line, `TypeError: %o format` in the log; "5 % and" writes a Python dict into her memory (run) | no `%` in memory texts: "a twentieth" |
-| 6 | An event every second: she never leaves its mode, says nothing of her own | crossings and clocks, plus a floor of 20-40 real seconds kept in `n.ahold_rt` (`_ready`): the clock may run 60 times as fast |
+| 6 | An event every second: she never leaves its mode, says nothing of her own | crossings and clocks, plus a floor of 20-40 real seconds kept in `n.ahold_rt` (`_ready`): the clock may run 60 times as fast. And a number of the DEVICE crosses its line in whichever woman's second it is: her neighbour got the word that was meant for her (run) - send it to every seat (`_all`) |
 | 7 | She faints while refusing and the device goes on reading a will of .69 for as long as she is out; the events you send meanwhile, and the player's words, are lost (run) | the mind stops at `limp` before the flags (1684-1702). In `tick`: `if n.body.unconscious:` flags count 0, and hold back a memory that matters until she wakes. Your own `faint` / `collapse` row's memory is not used either (1652 takes the shared one) |
 | 8 | Neighbours never tie, no stand spreads | `range` without `adjacent` is 0 m; `row` pairs different devices only; `range` smaller than the real distance of the places (2.9) |
 | 9 | `ValueError: WORDS names 'watch'` at import | event-only modes: `mind.words` of the row |

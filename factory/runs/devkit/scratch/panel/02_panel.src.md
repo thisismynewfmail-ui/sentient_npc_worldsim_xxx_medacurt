@@ -103,7 +103,7 @@ drain pump bleed leach squeeze crush on go load lock clamp seal put insert (whol
 
 ### 2.6 What a verb does, in order (`act` 3440, `_run` 3774, `_effect` 3886)
 1. Refused, counted, your kind never reached: not declared (`refused`), panel not open, not offered in this view or changed since (`stale`: "The panel had changed: look again."), bad argument (`bad`).
-2. `why_not` (2626), first that applies: empty place, broken (care and sabotage), `trap` with someone on it, `needs="empty"`, `"safe_circuit"`, lock already open, care reserve, `cap_gh`, then your `when`. Then the item (`need_item`), the cooldown, the lock's answer.
+2. `why_not` (2626), first that applies: empty place, broken (care and sabotage), `trap` with someone on it, `needs="empty"`, `"safe_circuit"`, "She is beyond your sight." (a phrase or a tap while she is out of the world), lock already open, care reserve, `cap_gh`, then your `when`. Then the item (`need_item`), the cooldown, the lock's answer.
 3. `do=` or `do_<verb>(self, H, hive, dev, slot, arg, by, conn)`: None, True or `Done(text)` = done; a string = not now, and why; `False` = nothing happened; the last two put everything back.
 4. `fx`: `free` one, `free_all` everybody; `phrase` and `tap` only set `ah["phrase_ev"]` / `["tap_ev"]` for your `tick` and skip step 3 (kits is changing that).
 5. Loot, or `effect` through the economy; `draws={"gel": .2}` from the hive's stock; `opens` marks a lock open (that lock's own verb does NOT run).
@@ -236,7 +236,7 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 9. **A step out of its order**: a sequence's verb placed as a button too is not held to the order. Place the `Seq` only.
 10. **One lock for all places**: `Lock(on="slot")` shares pattern, tries and open state over the whole device (panel.py:2702); being fixed (`kits` A). Until then remember in `do_` which place was opened, and let `free`'s `when` read that.
 11. **An item gone, nothing done**: what `do_` takes from the pack is not given back when the monitor undoes the act. Use `needs=`, or take it last.
-12. **The lock will not open twice**: right, until the hive re-keys it. Re-key in `work()` when a new round begins (`kits` K confirms it).
+12. **The lock will not open twice**: right, until the hive re-keys it. Re-key in `work()` when a new round begins (`kits` K confirms it). A re-key draws again from the seed: a lock of 3 toggles keeps its old order about 1 time in 6 (measured), so never tell the player that it has changed.
 13. **"It is done." and the machine runs on**: `stop` and `jam` only set marks (`proc["stopped"]`): read them. A `line_zero` holds the line, not you.
 14. **The alarm twice**: from `Alarm(...)` and from your `do_`; or `free` with an `Alarm` on top of its own .35.
 15. **Her place remembers the last woman**: reset it in `on_free`. `on_enter` does not run for a woman put in out of the world, by the prefill or by a load (`01_server.md`).
@@ -268,11 +268,12 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 - [ ] no promise the machine does not keep: every label and tip is true in the code
 - [ ] spec under 16 KB with every place full; live message under 1.5 KB
 - [ ] the head gauge has its unit, its marks and, with dials, `proj="<key>"`; `toll` fills every input that is not a dial
-- [ ] panels opened once in the browser gallery, both widths, read by eye
+- [ ] pictures read by eye: `hrun <your id> browser 300 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets panel --port <yours> --out <a folder outside the repo>`: at most six (full, failing, empty, the first sequence, lock and hold), 1280 x 860. It
+      opens Held and the tabs of those three only; every tab of EVERY registered kind (some forty: once, not in a loop) is `node tools/hollow_ui_shots.mjs --only panels --no-fixtures --out <folder>`
 
-## 6. What is still moving (10:25 UTC; none of it in `factory-next` 4bf2378 yet)
+## 6. What is still moving (10:30 UTC; none of it in `factory-next` 4bf2378 yet)
 
 - **`kits`** (`$F/runs/kits/READY.md` when it exists; `coordinator_notes.md`, `more_from_coordinator.md`): the player's argument reaches the effect; `do_<verb>` also for taps and phrases; a lock per place, `"none"` when empty; `lower_end` floors; `rekey` from `work()`; `chips` (with `kitc`). Mark work-rounds `# until kits`. Two commits so far, none of them the panel's.
 - **WP-21a** (`fp/wp21a` ac41147, 3 commits past the preview): the monitor also holds hunger, thirst, nausea, energy, stamina; repairs the fuzz's S4, which crashes on the preview (`ECO._fail`). **WP-21b** (`fp/wp21b`): `panel.span_s` (a horizon for kinds without a clock), `panel.logged`, `first_name`; the v1 kinds' tables.
-- **WP-23** (`fp/wp23` `chores.py`): the Wright's round that finds sabotage (`alarm.found`) and turns dials back: on the preview nobody calls either. **WP-31r** (`fp/wp31r` 7f61f73): `tests/test_hollow_kind.py --kind <key>` (`$F/runs/wp31r/interface.md`), the kind's final judge; its U6 looks at your verbs again.
+- **WP-23** (`fp/wp23` `chores.py`): the Wright's round that finds sabotage (`alarm.found`) and turns dials back: on the preview nobody calls either. **WP-31r** (`fp/wp31r` 0173aa1): `tests/test_hollow_kind.py --kind <key>` (`$F/runs/wp31r/interface.md`), the kind's final judge; its U6 looks at your verbs again.
 - Re-check then: `panel.py` 2684-2720 (locks), 3886-3950 (effects), `widgets.js` 1432 (locks) and 2216 (the makers).

@@ -1,6 +1,6 @@
 # 06 Her pose, the pictures, the art direction
 
-For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two galleries. Read on `factory-next` f43b66c, the stubs' merge 4bf2378 looked at after it; every number below was read (`file:line`) or run.
+For `web/js/hollow/pose_<key>.js`, the look of `kind_<key>.js`, and the two galleries. Read on `factory-next` f43b66c, the stubs' merges 4bf2378 and 66dabc8 looked at after it; every number below was read (`file:line`) or run.
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree. Metres and radians; px = her skin pixels (she is 32 px tall, `C.S` metres a px, .052 at 1.67 m).
 Everyone in a picture is an adult, fully and drily clothed, in a neutral pose, unhurt, never inside a sac or pod. That rule beats every line of design text, and every idea in here.
 
@@ -47,7 +47,7 @@ Proven: 834,960 swept targets inside the envelope; palm within 16 mm of the plat
 
 ### 1.1 Where it is registered
 `poses_all.js` lists every pose module; the hub and the suites import that file. The stubs (in `factory-next` since 4bf2378) already hold your line, a bare `import './pose_<key>.js';`: leave the file alone, fill `pose_<key>.js`.
-**Known red, not yours**: `test_hollow_people.py`'s module copier rewrites only `from '...js'` (77-90), so that form stops it with `ERR_MODULE_NOT_FOUND ... pose_carousel.js` (reproduced at 4bf2378 with the suite's own `copy_modules`; the browser is fine).
+**Known red, not yours**: `test_hollow_people.py`'s module copier rewrites only `from '...js'` (77-90), so that form stops it with `ERR_MODULE_NOT_FOUND ... pose_carousel.js` (reproduced at 4bf2378 and 66dabc8 with the suite's own `copy_modules`; the browser is fine).
 Until the copier is mended, prove your pose with `check_pose.py`, which reads both forms.
 
 ### 1.2 From the design's `case` to your module
@@ -341,13 +341,13 @@ What was judged strong: the `cocoon` (one back shell and spine, she stands free 
 8. **Root it**: 5-9 roots over the floor to 1.3-1.6 × the base radius; an apron hides the anchor block; nothing stands on a slab.
 9. **Seat her in it**: her backrest is the machine's rib cage opened, at her back only; her hands rest on what she works; the machine leans over her and does not touch.
 
-**Worked example, all nine moves in 160 lines: `DK/demo/look/kind_look.js`**, "the Brooding Press", a beetle crouched behind her whose forelimbs carry the plates under her palms. Draw it with `sketch.py kind_look.js pose_demo.js --out x.png`; in the real gallery: `DK/sheets/look1/mirrorhands.png` (under a stub's key).
-* mass: `carapace(BACK, R, {n: 12, keel: .22, flare: .17})`, an arch from floor to floor, .15 m thick at the feet, .56 at a hump off the middle; under it a second `carapace` in `sinew`, turned to her: the belly. That one part brought the middle values from 0 to 20 %.
+**Worked example, all nine moves in 131 lines: `DK/demo/look/kind_look.js`**, "the Brooding Press", a beetle crouched behind her whose forelimbs carry the plates under her palms. Draw it with `sketch.py kind_look.js pose_demo.js --out x.png`; in the real gallery: `DK/sheets/look1/mirrorhands.png` (under a stub's key).
+* mass: `carapace(BACK, R, {n: 12, keel: .22, flare: .17})`, an arch from floor to floor, .15 m thick at the feet, .56 at a hump off the middle; under it a second `carapace` in `sinew`, turned to her: the belly. It makes most of the machine's middle values (63 % dark, 20 middle, 17 bone; the bone is still a little much).
 * `on(t, a, d)` / `skin(...)` give a point ON the mass; ribs, spine, light and feet are all written with them, so nothing can stand apart. Write that helper first.
 * spine: `spineColumn` along the ridge, thickest at the hump; seven `ribBand`s of seven lengths from it round to the belly, none behind her head, the sixth broken and bound with `tendonWrap`; `rootFlare` at both feet, one with seven roots, one with five.
 * feeds: two `conduit`s from the feet round her at floor level to a `boneKnot` each; there the uprights of the plates slide in sleeves. Seat: a tail of the same spine under the pan, then up behind her; its vertebrae are threaded on a `sinew` cord (without it they hung in the air).
 * one clock, `dev.ph`: plates and light from the same number, her hands from it through `hx`. **`on` is on the tile only after the first stop: missing means running. Write `st.on !== false`, never `st.on ? ...`.**
-* cost 7 draws, 13,750 triangles near, 4 and 4,440 far; `check_fit.py` 0 failures; every gate of the sheet green. It took five sketches (25 s each) and one render. What went wrong on the way: ribs led to the floor read as stilts, flat webs between them as boards, two ribs closing to a point as a shape to avoid.
+* cost 7 draws, 13,750 triangles near, 4 and 4,440 far; `check_fit.py` 0 failures; every gate of the sheet green. It took six sketches (20-25 s each) and one render that counts. What went wrong on the way: ribs led to the floor read as stilts, flat webs between them as boards, two ribs closing to a point as a shape to avoid.
 * still weak, do better: the seams of light can hardly be seen at 30 m; the plates' uprights stand before her knees from `view`; the spine's side processes look like twigs.
 
 ### 6.3 Value, material, light

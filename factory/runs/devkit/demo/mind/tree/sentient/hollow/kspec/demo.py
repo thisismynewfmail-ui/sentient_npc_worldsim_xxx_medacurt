@@ -29,7 +29,7 @@ ROW = dict(
             "chime": ("watch", 4.0, "%s.chime", [("surprise", 0.15, "the chime over the bench")], None),    # watch: event-only
             "cramp": ("sag", 6.0, "%s.cramp", [("discomfort", 0.2, "a cramp from wrist to elbow")], None),    # sag: event-only
             "catch": ("panic", 3.0, "%s.catch", [("fear", 0.2, "the plates stopped dead under my hands")],
-                      ("I pressed a false beat for a machine and it stopped dead and listened", -0.55, 0.6)),
+                      ("The plates stopped dead under my hands and the machine listened for whoever had pressed false", -0.55, 0.6)),
             "step": (None, 0.0, "%s.step", [("affection", 0.08, "a stranger's hands in step with mine")],
                      ("A stranger sat down beside me and our hands fell into step", 0.45, 0.5)),
             "lull": (None, 0.0, None, [("contentment", 0.05, "the plates lay still a while")], None),        # feelings alone

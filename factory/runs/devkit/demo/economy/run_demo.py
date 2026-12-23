@@ -298,6 +298,16 @@ def starve():
         ECO.resume(dv, "a1", hive=hive)
     go(H, hive, 2.0)
     check(near(made_in(H, hive), full, 0.05), "started again: silk back to %.3f a gh within 2 gh" % full)
+    # one of the two at her `stops` rule: nobody but the Cantor reads it, the settle would count her on
+    med = [H.s.npcs.index[o]["med"] for o in dev["occ"]]
+    med[0]["strain"], med[1]["strain"] = 0.75, 0.1          # (far enough past .6 to stay there for the hours measured)
+    go(H, hive, 0.4)
+    salt, v0 = eco["stock"]["salt"], med[0]["strain"]
+    half, both = made_in(H, hive, 2.0), ROW["eats"]["salt"] * 1.88 * 2.0
+    eaten = salt - eco["stock"]["salt"]
+    check(near(half, full / 2.0, 0.05) and near(eaten, both / 2.0, 0.05) and med[0]["strain"] <= v0,
+          "one woman at her stop: silk %.3f a gh of %.3f, salt %.4f eaten of %.4f, her strain %.4f -> %.4f"
+          % (half, full, eaten, both, v0, med[0]["strain"]))
 
 
 def power():
@@ -516,13 +526,16 @@ def own():
         check(ok, what)
 
 
+JUDGES = ("U1", "U2", "U3", "U5", "U8", "U9", "U-E", "U-C")
+
+
 def runner():
     """The per-kind runner's checks that judge the economy side: tests/test_hollow_kind.py --kind demo --only U1,U2,..."""
     print("== runner: test_hollow_kind.py's checks of the row and the class")
     if borrowed("kinds", "tests/kinds/__init__.py", "fp/wp31r", need="Ctx") is None:
         return print("  skipped: no runner in this tree nor in fp/wp31r")
     T = borrowed("test_hollow_kind", "tests/test_hollow_kind.py", "fp/wp31r")
-    r = T.run_kind("demo", only=("U1", "U2", "U3", "U5", "U8", "U9"))
+    r = T.run_kind("demo", only=JUDGES)
     check(not [x for x in r.out if x[0] == "FAIL"], "%d of the runner's lines ok, %d failed, %d skipped" % tuple(
         sum(1 for x in r.out if x[0] == s) for s in ("ok", "FAIL", "skip")))
 

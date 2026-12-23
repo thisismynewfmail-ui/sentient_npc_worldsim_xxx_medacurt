@@ -38,3 +38,5 @@ devkit node rc=0 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory
 devkit run rc=1 80s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/101935_19693_run.log
 devkit gate rc=0 69s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095950_30711_gate.log
 devkit node rc=0 53s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102249_22500_node.log
+devkit node rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102626_2467_node.log
+devkit python3 rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102222_18193_python3.log
