@@ -470,11 +470,6 @@ def _guard_spot(hive, n):
     return list(spots[rnd.randrange(len(spots))])
 
 
-def _of_kind(H, hive, kind):
-    """The hive's devices of a kind: a factory's from its table, never by a look through them all."""
-    return AA.CH().of_kind(H, hive, kind) if AA.factory(hive) else H.devices.devices_of(hive, kind)
-
-
 def _dest2(H, hive, o):
     """Where a captive taken back goes in a factory hive: one who got away before - its notes say so - to a berth, if one
     is free (6.5); a failing body to the healing halls; else a lit pen with room, else the place her body asks for."""
@@ -599,7 +594,7 @@ def _best_order(H, ctx, n, hive, now, mine=None, bells=False):
         if her is None or not her.alive or nid in theirs or C.called_of(her):
             continue
         if o.get("via"):
-            if now - float(o.get("ride") or 0.0) < AA.RIDE_S:
+            if AA.riding(o, her, now):
                 continue                            # (in the tube: whoever was promised for her opens it)
             for k in ("via", "ride", "legs", "far"):
                 o.pop(k, None)                      # (that ride went wrong: an order like any other)
@@ -794,7 +789,7 @@ def _cantor(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     if pc is not None and _screech_ok(rt, now, hive) and float(hive.get("alarm", 0.0)) < 0.6 and pc.get("dist", 99.0) < 20.0:
         add(1.9, AA.HollowScreech, "An intruder before the Choir.", by=pc["id"], at=list(pc["pos"]))
     a = hive.get("a") or {}
-    devs = H.devices.devices_of(hive, "nexus")
+    devs = AA.of_kind(H, hive, "nexus")
     spot = (devs[0].get("stand") if devs else None) or a.get("nexus")
     if spot:
         add(0.8, AA.HollowPost, AA.thought_text(n, ctx) or "The chord.", spot=list(spot), post="dais", dur=random.uniform(30.0, 70.0))
@@ -912,7 +907,7 @@ def _mask(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     if sm is not None and sm.get("mask_i") != mi:
         sm["mask_i"] = mi                           # (the face as bg_hive will find it: worn, torn, or new from the vat)
     if _worn(h) and inside:
-        vats = _of_kind(H, hive, "skinvat")
+        vats = AA.of_kind(H, hive, "skinvat")
         if AA.skin_start() is not None:
             # the vat grows the face itself: wait by it only to start it where no Wright of the hive is about to
             vat = AA.vat_for(H, hive)
@@ -1080,7 +1075,7 @@ def _keeper2(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     _distress(H, ctx, n, hive, see, now, add)
     # a capsule on its way with somebody in it: he who is promised for it - or, nobody left to keep that promise, any of the deck
     for o in hive.get("orders") or ():
-        if not isinstance(o, dict) or not o.get("via") or now - float(o.get("ride") or 0.0) >= AA.RIDE_S:
+        if not isinstance(o, dict) or not AA.riding(o, ctx.active.get(o.get("id")), now):
             continue
         by = C.reserved_keeper(H, hive, o.get("id"), now)
         st = (hive.get("devices") or {}).get(o["via"])

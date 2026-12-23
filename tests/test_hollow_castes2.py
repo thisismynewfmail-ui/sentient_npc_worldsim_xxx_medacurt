@@ -4,7 +4,9 @@ orders first, and what all of it costs.
 
     python3 -B tests/test_hollow_castes2.py [seed]          all of it: the stand-in sections, then a small world (~60 s)
     python3 -B tests/test_hollow_castes2.py --unit          the stand-in sections alone (seconds)
-    python3 -B tests/test_hollow_castes2.py --only C2,C7    some of them (C1..C8, D1, U)
+    python3 -B tests/test_hollow_castes2.py --only C2,C7    some of them (U the kinds' chores (C2, C3), C1, C4..C8, D1 the
+                                                            vital floor's orders, H the crowns, W a Mask's words, K the
+                                                            rest of what is theirs to do)
     python3 -B tests/test_hollow_castes2.py --kind KEY --unit
             one kind's chores on the stand-in hive - any kind registered: each opens when its rule comes true and closes
             when it is done, is refused to the player, a stranger and nobody, takes its materials all or not at all, and
@@ -12,10 +14,16 @@ orders first, and what all of it costs.
 
 Worlds are made in a temporary folder; no language model; seeded.
 """
+import contextlib
+import copy
+import math
 import os
 import random
+import shutil
 import sys
+import tempfile
 import time
+import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -305,6 +313,111 @@ def every_kind(seed):
         kind_chores(key)
 
 
+# ====================================================================== the index, and the crews of the decks
+def worker(H, hive, uid, caste, deck, tend=0.5):
+    """One of the hive's own as chores.offer sees it in the world: (the unit, the context it thinks in)."""
+    from types import SimpleNamespace as NS
+    unit(H, hive, uid, caste, deck)
+    at = list(H.s.npcs.index[uid]["pos"])
+    n = NS(id=uid, pos=at, alive=True, hv_rt=None,
+           d={"hollow": {"caste": caste, "hive": hive["id"], "deck": deck, "home": [int(v) for v in at], "drives": {"tend": tend}}})
+    return n, NS(now=H.now, active={}, index=H.s.npcs.index)
+
+
+def due(H, dev):
+    """A machine nobody has had a hand on for days: its service is open."""
+    dev["svc_t"] = H.now() - 30.0 * KS.GAME_DAY
+    return dev
+
+
+def index_(seed):
+    """C1, the index's half: it follows a touch at once and a quiet change by its own turn, and what is done leaves it."""
+    H, hive = stand(kinds=())
+    wheels = [HS.device(H, hive, "dynamo", deck=1) for _ in range(12)]
+    far(H)
+    C.beat(H, hive, 20.0, H.now(), False)
+
+    def open_():
+        return {d["id"] for d, sp in C.chores_open(H, hive, "wright") if sp["job"] == "unjam"}
+    was = open_()
+    wheels[3].setdefault("st", {})["jam"] = True
+    H.devices.touch(wheels[3])
+    C.on_touch(H, wheels[3])
+    check(not was and open_() == {wheels[3]["id"]}, "C1 a wheel jams and is touched: the index has it before anyone reads it (%s)"
+          % sorted(open_()))
+    wheels[7].setdefault("st", {})["jam"] = True             # (nobody says a word of it)
+    near(H, wheels[7])
+    hidden = wheels[7]["id"] not in open_()
+    t, n = H.now(), 0
+    while wheels[7]["id"] not in open_() and n < 200:
+        n += 1
+        t += 1.0
+        H.s.clock.t = t
+        C.beat(H, hive, 1.0, t, True)
+    check(hidden and n * 1.0 <= C.LOOK_FULL + 1.0, "... one that jams without a word is found by the index's own round, the player "
+          "beside it: after %d s of beats (a full round takes %.0f)" % (n, C.LOOK_FULL))
+    did = C.do(H, hive, wheels[3], "unjam", "a1")
+    check(did is True and wheels[3]["id"] not in open_() and wheels[3]["id"] not in C.index(H).get("unjam", ()),
+          "... and what is done is gone from it at once (%s)" % sorted(open_()))
+
+
+def crews(seed):
+    """C7: a crew to every deck of a factory hive, each with a home there; what its own deck needs comes first."""
+    import collections
+    H, hive = stand(crew=())
+    # (the stand-in's plan lists no niches in hive["a"] as the generator's does: they are its rest devices)
+    niches = [[], [], [], []]
+    for d in H.devices.devices_of(hive, "rest"):
+        niches[C.deck_of(hive, d)].append([int(v) for v in d.get("stand") or d["a"]])
+    hive["a"]["rest_by_deck"] = niches
+    rest = [len(p) for p in niches]
+    check(all(rest), "a niche or more on every deck of the stand-in hive (%s)" % rest)
+    for size, total in (("small", 24), ("medium", 35), ("large", 46)):
+        hive["size"] = size
+        crew = C.crews_v2(H, hive)
+        by = collections.Counter(c["caste"] for c in crew)
+        decks = {k: collections.Counter(c["deck"] for c in crew if c["caste"] == k) for k in by}
+        check(len(crew) == total and all(decks[k][d] >= 1 for k in ("keeper", "wright", "drone") for d in (1, 2, 3))
+              and all(set(decks[k]) == {0} for k in C.SURFACE) and decks["sentinel"][0] >= 1 and len(decks["sentinel"]) >= 3,
+              "C7 %s: %d people, Keepers, Wrights and a Drone on every deck (Keepers %s, Wrights %s, Drones %s, Sentinels %s)"
+              % (size, len(crew), dict(decks["keeper"]), dict(decks["wright"]), dict(decks["drone"]), dict(decks["sentinel"])))
+        off = [(c["caste"], c["deck"], C.deck_at(hive, c["home"])) for c in crew if C.deck_at(hive, c["home"]) != c["deck"]]
+        check(not off, "... everyone's home is on the deck it works (%s)" % off[:4])
+        lone = []
+        for d in (1, 2, 3):
+            homes = [tuple(c["home"]) for c in crew if c["deck"] == d and c["caste"] != "sentinel"]
+            if len(set(homes)) < min(len(homes), rest[d] if d < len(rest) else 0):
+                lone.append((d, len(homes), len(set(homes)), rest[d]))
+        check(not lone, "... a niche to each while there are any (%s of %s niches a deck)" % (lone or "all apart", rest))
+        check(crew == C.crews_v2(H, hive), "... the same crew again for the same hive")
+    # who works which deck
+    hive["size"] = "small"
+    w = {d: worker(H, hive, "w%d" % d, "wright", d) for d in (1, 2, 3)}
+    for dev in list(hive["devices"].values()):
+        dev["svc_t"] = H.now()
+    one = due(H, HS.device(H, hive, "frame", deck=1))
+    two = due(H, HS.device(H, hive, "frame", deck=2))
+    C.look(H, hive, H.now())
+
+    def jobs(d, top=0):
+        n, ctx = w[d]
+        return [(o["dev"], o["job"]) for o in C.offer(H, ctx, n, "wright", top=top)]
+    got = {d: [x for x, j in jobs(d) if j == "service"] for d in w}
+    check(got == {1: [one["id"]], 2: [two["id"]], 3: []},
+          "C7 a service due on decks 1 and 2: each deck's Wright is offered its own and no other's (%s)" % got)
+    jam = HS.device(H, hive, "dynamo", deck=1)
+    jam.setdefault("st", {})["jam"] = True
+    H.devices.touch(jam)
+    C.on_touch(H, jam)
+    sc = {d: [round(o["score"], 3) for o in C.offer(H, w[d][1], w[d][0], "wright", top=0) if o["job"] == "unjam"] for d in w}
+    check(all(sc[d] for d in w) and sc[1][0] > max(sc[2][0], sc[3][0]),
+          "... a wheel at a standstill calls them all, its own deck's Wright first (%s)" % sc)
+    hive["units"].remove("w3")
+    H.s.npcs.index["w3"]["alive"] = False
+    alone = {d: sorted(C.decks_of(H, hive, w[d][0], "wright")) for d in (1, 2)}
+    check(3 in alone[2] and 3 not in alone[1], "... deck 3's Wright gone: the one on deck 2 works it too (%s)" % alone)
+
+
 # ====================================================================== the crowns: the nerve line, a scream
 def crowned(H, hive, nid, deck, seed=3, will=0.1, task=None):
     """A crowned woman standing on a deck, in the stand-in world."""
@@ -429,6 +542,941 @@ def words(seed):
     check(ask(H1, old) == base, "a hive of generator 1 has no Lexicon: its Masks as before (%.3f)" % ask(H1, old))
 
 
+# ====================================================================== the small world (C1, C4-C6, C8, D1)
+class FakeWS:
+    def __init__(self):
+        self.sent = []
+
+    def send_json(self, m):
+        self.sent.append(m)
+
+    def send_text(self, t):
+        if len(self.sent) > 4000:
+            del self.sent[:2000]
+
+
+class X:
+    """A session with one factory hive in it."""
+
+    def __init__(self, s, H, h, ws):
+        self.s, self.H, self.h, self.ws, self.mgr = s, H, h, ws, s.npcs
+
+
+def ticks(x, n, fn=None, every=5):
+    """n ticks of the world - or until fn(i), asked every few, says so: then the tick it did (else None)."""
+    for i in range(n):
+        x.s._tick(0.05)
+        if fn is not None and i % every == 0 and fn(i):
+            return i
+    return None
+
+
+def load_round(s, x, z, r):
+    w = s.world
+    cx, cz = int(x) >> 4, int(z) >> 4
+    cs = [(cx + i, cz + j) for i in range(-r, r + 1) for j in range(-r, r + 1)]
+    for c in cs:
+        w.request(*c)
+    for c in cs:
+        w.wait_chunk(c[0], c[1], 60)
+
+
+def put(x, n, pos):
+    br = x.mgr.brains.get(n.id)
+    if br is not None and br.current is not None:
+        br.finish(x.mgr, interrupted=True)
+    n.pos = [float(v) for v in pos]
+    n.vel = [0.0, 0.0, 0.0]
+    n.fall_start = None
+
+
+def mid(c):
+    return [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
+
+
+def settle(x, seed):
+    """The crew a factory hive is founded with (chores.crews_v2), living where it says - what manager._people does with it
+    (WP-30): who is there of a caste already moves to the home given, the others are made."""
+    from sentient.hollow import units as U
+    H, h, mgr = x.H, x.h, x.mgr
+    rng = random.Random(seed)
+    left = {}
+    for u in h["units"]:
+        left.setdefault((mgr.index.get(u) or {}).get("hcaste"), []).append(u)
+    town = min(x.s.towns, key=lambda t: (t["x"] - h["x"]) ** 2 + (t["z"] - h["z"]) ** 2, default={})
+    crew = C.crews_v2(H, h)
+    for c in crew:
+        at, here = mid(c["home"]), left.get(c["caste"]) or []
+        if here:
+            uid = here.pop(0)
+        else:
+            uid = mgr.new_id()
+            d = U.make_alien(rng, uid, h, c["caste"], town.get("culture") or "hearth", getattr(x.s, "hist", None), x.s.seed)
+            d["pos"], d["state"] = list(at), "background"
+            d["hollow"]["home"] = list(c["home"])
+            mgr._register(d)
+            mgr.index[uid].update({"ax": "unit", "pos": list(at), "pos_valid": True, "hcaste": c["caste"],
+                                   "loc": {"kind": "street", "key": None}})
+            mgr._write(d)
+            h["units"].append(uid)
+            mgr._note_loose(uid, at)
+        sm, n = mgr.index[uid], mgr.active.get(uid)
+        sm["hdeck"], sm["hhome"] = c["deck"], list(c["home"])
+        rec = n.d if n is not None else mgr.load_record(uid)
+        rec["hollow"]["home"], rec["hollow"]["deck"] = list(c["home"]), c["deck"]
+        if n is not None:
+            put(x, n, at)
+        else:
+            rec["pos"] = list(at)
+            mgr._write(rec)
+            sm["pos"], sm["pos_valid"] = list(at), True
+            H.activate(uid, at)
+    C.forget(H, h)
+    return crew
+
+
+@contextlib.contextmanager
+def alone(x):
+    """The Cantor's decisions and the gallery's orders held off: a section's own orders are the only ones there are."""
+    from sentient.hollow import cantor as CT
+    from sentient.hollow import gallery as GAL
+    keep = (CT.decide, CT.decide_v2, GAL.stock)
+    CT.decide = CT.decide_v2 = GAL.stock = lambda *a, **k: None
+    was, x.h["orders"] = x.h.get("orders") or [], []
+    try:
+        yield
+    finally:
+        CT.decide, CT.decide_v2, GAL.stock = keep
+        x.h["orders"] = [o for o in was if (o.get("id") in x.mgr.active)]
+
+
+@contextlib.contextmanager
+def standins(x, *rows):
+    """Stand-in kinds made live for a section: (key, class, row).  Afterwards everything is as it was."""
+    keys = []
+    try:
+        for key, cls, row in rows:
+            HS.standin_kind(key, cls=cls, **row)
+            KS.SPECS[key]["live"] = True
+            keys.append(key)
+        C.forget(x.H, x.h)
+        yield
+    finally:
+        for key in keys:
+            HS.forget_kind(key)
+            C._SPECS.pop((key, 2), None)
+        C.forget(x.H, x.h)
+
+
+@contextlib.contextmanager
+def turned(x, *devs):
+    """Machines of the hive turned into others for a section: (device, kind, slots, st).  They are themselves again after."""
+    was = [(d, copy.deepcopy(d)) for d, _k, _n, _s in devs]
+    try:
+        for d, kind, slots, st in devs:
+            d.update({"kind": kind, "slots": slots, "occ": [None] * slots, "st": dict(st), "on": True, "broken": False,
+                      "tray": {}, "ch": [], "ch_t": {}})
+        C.forget(x.H, x.h)
+        yield
+    finally:
+        for d, old in was:
+            for nid in [o for o in d.get("occ") or () if o]:
+                n = x.mgr.active.get(nid)
+                if n is not None and (n.d.get("ahold") or {}).get("dev") == d["id"]:
+                    x.H.devices.release(n, "transfer")
+            occ = d["occ"]
+            d.clear()
+            d.update(old)
+            d["occ"] = [None] * len(old["occ"]) if occ is not old["occ"] else occ
+        C.forget(x.H, x.h)
+
+
+def free_dev(x, kinds, deck, not_in=()):
+    """An empty machine of these kinds on the deck with a stand, the nearest to the hive's middle first - or None."""
+    ds = [d for d in x.h["devices"].values() if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand")
+          and not d.get("broken") and not any(d.get("occ") or ()) and d["id"] not in not_in]
+    return min(ds, key=lambda d: (abs(d["stand"][0] - x.h["x"]) + abs(d["stand"][2] - x.h["z"]), d["id"]), default=None)
+
+
+def captive(x, dev, taken=()):
+    """One of the hive's captives in the world, put into this machine - awake, whole, nothing on her mind yet."""
+    H, h, mgr = x.H, x.h, x.mgr
+    for nid in h.get("captives") or ():
+        n = mgr.active.get(nid) or H.activate(nid, mid(dev["stand"]))
+        if n is None or nid in taken or n.d.get("tether") or n.d.get("crown") or \
+                D.KINDS[(n.d.get("ahold") or {}).get("kind", dev["kind"])].slots == 0:
+            continue
+        mend(n)
+        if H.devices.put(n, dev["id"], None, by=h.get("cantor")) is None:
+            n.d.pop("failing", None)
+            return n
+    return None
+
+
+def mend(n):
+    b = n.body
+    b.blood, b.dehyd, b.starve, b.temp = b.blood_max, 0.0, 0.0, 37.0
+    b.energy, b.hunger, b.thirst = 0.8, 0.1, 0.1
+    b.effects[:] = []
+    for p in b.parts.values():
+        p["bleed"] = 0.0
+        p["hp"] = p.get("max", p["hp"])
+    n.mind.emotions["fear"] = 0.0
+
+
+def order_to(x, her, to, prio=1, why="need", call=None):
+    now = round(x.s.clock.t, 1)
+    o = {"id": her.id, "to": to, "why": why, "t": now, "t0": now, "prio": prio, "fb": [], "after": None, "call": call, "legs": None}
+    x.h["orders"].append(o)
+    return o
+
+
+def act(x, uid):
+    br = x.mgr.brains.get(uid)
+    return br.current if br is not None else None
+
+
+def stage(x, nid):
+    return ((x.mgr.index.get(nid) or {}).get("taken") or {}).get("stage")
+
+
+def w_index(x, seed):
+    """C1's other half: no caste looks through the hive's machines, and what the index has is what they are offered."""
+    from sentient.hollow import alien_mind as AM
+
+    class Counted(dict):
+        n = 0
+
+        def __iter__(self):
+            Counted.n += 1
+            return dict.__iter__(self)
+
+        def keys(self):
+            Counted.n += 1
+            return dict.keys(self)
+
+        def values(self):
+            Counted.n += 1
+            return dict.values(self)
+
+        def items(self):
+            Counted.n += 1
+            return dict.items(self)
+    H, h = x.H, x.h
+    wheel = next(d for d in h["devices"].values() if d["kind"] == "dynamo")
+    st0 = copy.deepcopy(wheel.get("st"))
+    wheel.setdefault("st", {})["jam"] = True
+    H.devices.touch(wheel)
+    C.on_touch(H, wheel)
+    C.beat(H, h, 1.0, H.now(), True)
+    real, per, offered = h["devices"], {}, set()
+    h["devices"] = Counted(real)
+    try:
+        for uid in h["units"]:
+            n, br = x.mgr.active.get(uid), x.mgr.brains.get(uid)
+            if n is None or br is None:
+                continue
+            out = []
+            Counted.n = 0
+            AM.candidates(br, x.mgr, n, out, lambda sc, cls, why, **kw: out.append([sc, cls, why, kw]), {})
+            c = n.d["hollow"]["caste"]
+            per[c] = max(per.get(c, 0), Counted.n)
+            offered |= {c for o in out if isinstance(o[3].get("chore"), dict) and o[3]["chore"]["job"] == "unjam"}
+    finally:
+        h["devices"] = real
+        wheel["st"] = st0
+        H.devices.touch(wheel)
+        C.on_touch(H, wheel)
+    check(len(per) == 9 and not any(per.values()), "C1 all nine castes think without a look through the hive's %d machines "
+          "(times each went through the table: %s)" % (len(real), per))
+    check(offered == {"wright"}, "... and a wheel at a standstill is offered to its Wrights (%s)" % sorted(offered))
+
+
+def w_cost(x, seed):
+    """C8, and the castes at work: what a crew of 24 does in a while, and what its minds cost."""
+    from sentient.ai import brain as BR
+    h, mgr = x.h, x.mgr
+    cost, tally = [0.0], {}
+    keep = BR.Brain.decide, BR.Brain.step
+
+    def timed(fn):
+        def run(self, ctx, *a, **k):
+            if self.npc.d.get("species") != "hollow":
+                return fn(self, ctx, *a, **k)
+            t = time.thread_time()                 # (the processor's time of this thread: the machine is shared)
+            try:
+                return fn(self, ctx, *a, **k)
+            finally:
+                cost[0] += time.thread_time() - t
+        return run
+    BR.Brain.decide, BR.Brain.step = timed(keep[0]), timed(keep[1])
+    n = [0]
+
+    def look(i):
+        us = [mgr.active[u] for u in h["units"] if u in mgr.active]
+        n[0] += 5 * len(us)
+        for u in us:
+            cur = act(x, u.id)
+            t = tally.setdefault(u.d["hollow"]["caste"], {})
+            t[cur.name if cur else None] = t.get(cur.name if cur else None, 0) + 1
+    try:
+        ticks(x, 800, look)
+    finally:
+        BR.Brain.decide, BR.Brain.step = keep
+    ms = cost[0] * 1000.0 / max(1, n[0])
+    for c in sorted(tally):
+        print("     %-9s %s" % (c, ", ".join("%s %d" % kv for kv in sorted(tally[c].items(), key=lambda kv: -kv[1]))))
+    check(ms <= 1.0, "C8 a mind of theirs costs %.3f ms of CPU a tick (%d alien ticks, %d people)" % (ms, n[0], len(h["units"])))
+    own = {"wright": ("hollow_tend",), "drone": ("hollow_post", "hollow_tend", "hollow_haul", "hollow_deposit", "hollow_goods"),
+           "keeper": ("hollow_post", "hollow_order", "hollow_feed", "hollow_tend", "hollow_call", "hollow_handoff"),
+           "sentinel": ("hollow_patrol", "hollow_post")}
+    for c, names in own.items():
+        t = tally.get(c) or {}
+        k, tot = sum(t.get(a, 0) for a in names), max(1, sum(t.values()))
+        check(k >= 0.6 * tot, "the %ss are at their caste's work (%d of %d looks)" % (c, k, tot))
+
+
+# ---------------------------------------------------------------------- the tube, the bells, a seat, a breath: stand-ins that
+# keep the contracts their packages keep (runs of D1.6, D3.4, D5.1, D5.2): what is tested is the castes' side of each
+FLIGHT = 8.0
+
+
+def tube_kind():
+    class Tube(D.Kind):
+        """A station: it sends whoever sits in it to another, when the far deck's Keeper is promised; the car docks after
+        FLIGHT, shut; `meet` lets the air in."""
+        kind, slots, holds, capacity, pose = "tt_tube", 1, True, False, "berth"
+        needs_power, draw, passage, stasis = False, 0.0, True, False
+        verbs = {"free": "release"}
+        stuck, sent = False, []
+
+        def send(self, H, hive, dev, slot, to, by=None):
+            nid = dev["occ"][slot]
+            ok = C.launch_ok(H, hive, nid)
+            Tube.sent.append({"id": nid, "from": dev["id"], "to": to, "by": by, "t": H.now(), "ok": ok,
+                              "far": C.reserved_keeper(H, hive, nid)})
+            if not ok or Tube.stuck:
+                return ok                           # (stuck: it will go when there is breath again)
+            st = H.devices.get(to)[1]
+            if H.devices.transfer(H.s.npcs.active[nid], to, None, by) is not None:
+                return False
+            st["st"].update({"dock": 0, "eta": H.now() + FLIGHT})
+            return True
+
+        def meet(self, H, hive, dev, by=None, **kw):
+            dev["st"]["dock"] = 2
+            return True
+    return Tube
+
+
+TUBE = dict(slots=1, holds=True, session={"kind": "transit", "cap_h": 2.0, "min_h": 0.0}, st={"dock": 2, "eta": 0.0},
+            chores=[{"job": "meet", "caste": ("keeper",), "when": [["dev.st.dock", "==", 1]], "w": 1.2, "dur": 1.6,
+                     "anim": "work", "needs": {}, "fn": "meet", "unseen_h": None, "claim": "dev", "ttl": 60.0}])
+
+
+def dock(x, st):
+    """The car in the tube comes in when its time is up (the Throatway's own step)."""
+    if st["st"].get("dock") == 0 and x.H.now() >= float(st["st"].get("eta") or 0.0):
+        st["st"]["dock"] = 1
+
+
+def room(x, kinds, deck, not_in=()):
+    """free_dev - or, all of them taken, one whose occupant is let go to a berth first."""
+    d = free_dev(x, kinds, deck, not_in)
+    if d is not None:
+        return d
+    for d in sorted(x.h["devices"].values(), key=lambda d: d["id"]):
+        if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand") and not d.get("broken") and d["id"] not in not_in:
+            for nid in [o for o in d["occ"] if o]:
+                n = x.mgr.active.get(nid)
+                b = free_dev(x, ("berth",), 1, not_in)
+                if n is None or b is None or x.H.devices.put(n, b["id"], None, by=x.h.get("cantor")) is not None:
+                    break
+            if not any(d["occ"]):
+                return d
+    return None
+
+
+def keepers(x):
+    return [u for u in x.H.units_of(x.h, "keeper") if u in x.mgr.active]
+
+
+def w_capsule(x, seed):
+    """C4: an order across the decks goes by the tube - the near Keeper brings her to the station and she leaves only once a
+    Keeper of the far deck is promised; he meets the car, opens it, takes her by the cord and brings her where the order
+    says.  A capsule that has not left within a game hour re-opens the decision (audit F3)."""
+    from sentient.hollow import alien_actions as AA
+    from sentient.hollow import cantor as CT
+    H, h = x.H, x.h
+    Tube = tube_kind()
+    works = ("cocoon", "loom")
+    s3 = room(x, works, 3)
+    s1 = room(x, ("berth",), 1, (s3["id"],))
+    to = room(x, ("berth",), 1, (s1["id"], s3["id"]))
+    frm = room(x, works, 3, (s3["id"],))
+    with alone(x), standins(x, ("tt_tube", Tube, TUBE)), \
+            turned(x, (s3, "tt_tube", 1, {"dock": 2, "eta": 0.0}), (s1, "tt_tube", 1, {"dock": 2, "eta": 0.0})):
+        her = captive(x, frm)
+        if not check(her is not None and len(C.stations(H, h)) == 2, "C4 a captive in %s, stations on decks 3 and 1" % frm["id"]):
+            return
+        o = order_to(x, her, to["id"], why="need:berth")
+        ev = {"loose": 0, "tend": set(), "cords": []}
+        t0 = H.now()
+
+        def look(i):
+            now = H.now()
+            dock(x, s1)
+            ah, by = her.d.get("ahold") or {}, (her.d.get("tether") or {}).get("by")
+            if by and (not ev["cords"] or ev["cords"][-1] != by):
+                ev["cords"].append(by)
+            ev["loose"] += stage(x, her.id) == "loose"
+            for u in keepers(x):
+                cur = act(x, u)
+                if cur is not None and cur.name == "hollow_handoff" and cur.kw.get("target") == her.id:
+                    ev.setdefault("meets", (u, round(now - t0)))
+                    t = C.tend_of(x.mgr.active[u])
+                    if t:
+                        ev["tend"].add((t["k"], t["j"]))
+            if s1["st"]["dock"] == 2 and Tube.sent and "open" not in ev:
+                ev["open"] = round(now - t0)
+            return ah.get("dev") == to["id"]
+        done = ticks(x, 7000, look)
+        sent = Tube.sent[:]
+        near_ = ev["cords"][0] if ev["cords"] else None
+        check(len(sent) == 1 and sent[0]["from"] == s3["id"] and sent[0]["to"] == s1["id"] and sent[0]["by"] == near_ and sent[0]["ok"],
+              "C4 the near Keeper (%s) brought her to the station, and the capsule left with her: %s" % (near_, sent[:2]))
+        far_ = sent[0]["far"] if sent else None
+        check(far_ is not None and far_ != near_, "... only once a Keeper of the far deck was promised to her (%s, home deck %s)"
+              % (far_, C.home_deck(H, h, far_) if far_ else None))
+        check((ev.get("meets") or (None,))[0] == far_ and ("tt_tube", "meet") in ev["tend"] and "open" in ev,
+              "... he met the car with his hand at its hatch, and opened it (%s; tend %s; open after %s s)"
+              % (ev.get("meets"), sorted(ev["tend"]), ev.get("open")))
+        check(done is not None and ev["cords"][-1:] == [far_] and len(ev["cords"]) == 2,
+              "... took her by his own cord and she is where the order said (%s after %.0f s; cords %s)"
+              % ((her.d.get("ahold") or {}).get("dev"), H.now() - t0, ev["cords"]))
+        check(ev["loose"] == 0 and AA.order_of(h, her.id) is None, "... never loose on the way, and the order is done with")
+
+        # a capsule that does not leave
+        Tube.stuck, Tube.sent[:] = True, []
+        o = order_to(x, her, frm["id"], why="need:%s" % frm["kind"])
+        s1["st"]["dock"] = 2
+        got = ticks(x, 5000, lambda i: (her.d.get("ahold") or {}).get("dev") == s1["id"])
+        now = H.now()
+        cs = CT._cs(h)
+        kept = AA.riding(o, her, now + 40.0)
+        x.s.clock.t = float(o.get("ride") or now) + 1.0 * GH + 1.0
+        CT._orders_v2(H, h, cs, H.now())
+        check(got is not None and kept and not AA.riding(o, her, H.now()) and AA.order_of(h, her.id) is None,
+              "C4 a capsule that stays at the station: her ride holds for 40 s and is none after a game hour, and the Cantor "
+              "thinks again (boarded %s, order now %s)" % (got is not None, AA.order_of(h, her.id)))
+        o = order_to(x, her, frm["id"], why="need:%s" % frm["kind"])
+        Tube.stuck = False
+        s3["on"] = s1["on"] = False                  # (no breath in the tube at all: by the stairs)
+        got = ticks(x, 3000, lambda i: bool((her.d.get("tether") or {}).get("by")))
+        check(got is not None and not her.d.get("ahold"), "... and a Keeper takes her out of it by the cord (%s)"
+              % ((her.d.get("tether") or {}).get("by"),))
+
+
+def bell_kind():
+    class Bell(D.Kind):
+        kind, slots, holds, capacity = "tt_bell", 0, False, False
+        verbs = {}
+        rung = []
+
+        def pattern_of(self, hive, order):
+            return "arches"
+
+        def play(self, H, hive, dev, pattern, by=None):
+            Bell.rung.append((pattern, by))
+            return True
+    return Bell
+
+
+def w_bells(x, seed):
+    """C5: at the Carillon's call a hushed woman who was taught the pattern gets up and walks there by herself; one who is
+    her own does not, and is led by hand; and a wedged striker calls nobody."""
+    from sentient.hollow import alloc as AL
+    H, h = x.H, x.h
+    Bell = bell_kind()
+    ds = []
+    for _ in range(6):
+        ds.append(room(x, ("berth",), 1, [d["id"] for d in ds]))
+    bell, a, b, ga, gb, gc = ds
+    roles = AL.ROLES["call"]
+    AL.ROLES["call"] = ("tt_bell",)
+    try:
+        with alone(x), standins(x, ("tt_bell", Bell, dict(slots=0, holds=False, st={"wedge": False}))), \
+                turned(x, (bell, "tt_bell", 0, {"wedge": False})):
+            hushed = captive(x, a)
+            own = captive(x, b, (hushed.id,))
+            minds = {hushed.id: (0.85, 0.9), own.id: (0.1, 0.9)}
+
+            def keep():
+                for n in (hushed, own):
+                    m = n.d.setdefault("med", {})
+                    m["hush"], m["calls"] = minds[n.id][0], {"arches": minds[n.id][1]}
+                    n.mind.emotions["fear"] = 0.05
+                    if n.d.get("ahold"):
+                        n.d["ahold"]["resist"] = 0.0
+            keep()
+            order_to(x, hushed, ga["id"], call="arches")
+            oo = order_to(x, own, gb["id"], call="arches")
+            ev = {"cord": set(), "called": 0, "loose": 0, "tend": set(), "act": set()}
+
+            def look(i):
+                keep()
+                for n in (hushed, own):
+                    if (n.d.get("tether") or {}).get("by"):
+                        ev["cord"].add(n.id)
+                if C.called_of(hushed):
+                    ev["called"] += 1
+                    ev["act"].add((getattr(act(x, hushed.id), "name", None), hushed.anim))
+                    ev["loose"] += stage(x, hushed.id) == "loose"
+                for u in keepers(x):
+                    t = C.tend_of(x.mgr.active[u])
+                    if t and t["k"] == "tt_bell":
+                        ev["tend"].add(t["j"])
+                return (hushed.d.get("ahold") or {}).get("dev") == ga["id"] and own.id in ev["cord"]
+            done = ticks(x, 6000, look)
+            check(Bell.rung and Bell.rung[0][0] == "arches" and Bell.rung[0][1] in keepers(x) and ev["tend"] == {"call"},
+                  "C5 a Keeper at the bells rings the arches' pattern (%s; tend %s)" % (Bell.rung[:2], sorted(ev["tend"])))
+            check((hushed.d.get("ahold") or {}).get("dev") == ga["id"] and hushed.id not in ev["cord"] and ev["called"] > 3
+                  and ev["loose"] == 0 and ev["act"] <= {("hollow_called", "walk"), ("hollow_called", "idle")},
+                  "... the hushed one gets up and walks there by herself: %s, nobody's cord on her, nobody hunting her (%s)"
+                  % ((hushed.d.get("ahold") or {}).get("dev"), sorted(ev["act"], key=str)))
+            check(done is not None and own.id in ev["cord"] and oo.get("call") is None,
+                  "... the other hums over it and stays: a Keeper leads her by hand")
+            # the striker wedged
+            n0 = len(Bell.rung)
+            bell["st"]["wedge"] = True
+            H.devices.touch(bell)
+            C.on_touch(H, bell)
+            order_to(x, hushed, gc["id"], call="arches")
+            ev["called"] = 0
+            ev["cord"].clear()
+            got = ticks(x, 4000, lambda i: (look(i), hushed.id in ev["cord"])[1])
+            check(got is not None and ev["called"] == 0 and len(Bell.rung) == n0,
+                  "C5 its striker wedged: nobody is called, a Keeper leads her (cord %s, rung %d)" % (sorted(ev["cord"]), len(Bell.rung) - n0))
+    finally:
+        AL.ROLES["call"] = roles
+
+
+def seat_kind():
+    class Seat(D.Kind):
+        kind, slots, holds, capacity, pose = "tt_calm", 1, True, False, "berth"
+        needs_power, draw = False, 0.0
+        verbs = {"free": "release"}
+    return Seat
+
+
+def breath_kind():
+    class Breath(D.Kind):
+        kind, slots, holds, capacity = "tt_breath", 0, False, False
+        verbs = {}
+        out = []
+
+        def breathe(self, H, hive, dev, by=None, nid=None, **kw):
+            Breath.out.append((by, nid))
+            return True
+    return Breath
+
+
+BREATH = dict(slots=0, holds=False, st={"dq": 0.0},
+              chores=[{"job": "breathe", "caste": ("keeper",), "when": [["dev.st.dq", ">=", 0.6]], "w": 0.8, "dur": 4.0,
+                       "anim": "work", "needs": {}, "fn": "breathe", "unseen_h": None, "claim": "dev", "ttl": 60.0}])
+
+
+def w_distress(x, seed):
+    """C6: a terror that does not pass, seen by a Keeper, brings her a seat at a Consoler - and with none to be had a breath
+    over her hall; a ward's own disquiet brings the breath too."""
+    from sentient.hollow import alien_actions as AA
+    from sentient.hollow import alloc as AL
+    from sentient.hollow import captive_mind as CM
+    H, h, mgr = x.H, x.h, x.mgr
+    Breath = breath_kind()
+    ds = []
+    for _ in range(3):
+        ds.append(room(x, ("berth",), 1, [d["id"] for d in ds]))
+    bed, seat, cen = ds
+    roles = AL.ROLES["calm"]
+    AL.ROLES["calm"] = ("tt_calm",)
+    try:
+        with alone(x), standins(x, ("tt_calm", seat_kind(), dict(slots=1, holds=True)), ("tt_breath", Breath, BREATH)), \
+                turned(x, (seat, "tt_calm", 1, {}), (cen, "tt_breath", 0, {"dq": 0.0})):
+            her = captive(x, bed)
+            k = min((mgr.active[u] for u in keepers(x)), key=lambda n: AA.way(h, n.pos, her.pos))
+            for u in keepers(x):                    # (one Keeper by her: whoever sees is whoever is told)
+                n = mgr.active[u]
+                put(x, n, mid(bed["stand"]) if n is k else mid(n.d["hollow"]["home"]))
+            ev = {"t": None, "told": None}
+
+            def scared(i):
+                rt = H.devices._rt(her, H.now())
+                CM._force(rt, "berth", "panic", 5.0, H.now())
+                rt["cm"] = "panic"
+                her.mind.emotions["fear"] = 0.9
+                if AA.hd(k.pos, her.pos) > 3.0 and act(x, k.id) is not None and act(x, k.id).name != "hollow_order":
+                    put(x, k, mid(bed["stand"]))
+                k.yaw = math.atan2(-(her.pos[0] - k.pos[0]), -(her.pos[2] - k.pos[2]))
+                if ev["t"] is None and any(pc.get("id") == her.id for pc in k.percepts or ()):
+                    ev["t"] = H.now()               # (first seen)
+                o = AA.order_of(h, her.id)
+                if o is not None:
+                    ev["told"] = (o["why"], o["to"], o["after"], o["prio"], round(H.now() - (ev["t"] or H.now())))
+                return o is not None
+            got = ticks(x, 2400, scared)
+            t = ev["told"] or (None,) * 5
+            check(got is not None and t[:3] == ("frantic", seat["id"], bed["id"]) and t[4] >= 18,
+                  "C6 a terror that goes on under a Keeper's eyes: after %s s of it an order to the calm seat, and back to her "
+                  "machine after (%s)" % (t[4], t[:4]))
+            check((((h["eco"].get("cantor") or {}).get("after") or {}).get(her.id) or {}).get("dev") == bed["id"],
+                  "... the Cantor remembers where she goes back to")
+            h["orders"] = []
+            put(x, k, mid(bed["stand"]))
+            if (her.d.get("ahold") or {}).get("dev") != bed["id"]:
+                captive_back = H.devices.put(her, bed["id"], None, by=h.get("cantor"))
+                check(captive_back is None, "(back in her machine for the next: %s)" % captive_back)
+            # no seat to be had
+            seat["on"] = False
+            C.table(H, h, "told").clear()
+            C.table(H, h, "frantic").clear()
+            ev.update(t=None)
+            asked = ticks(x, 3000, lambda i: (scared(i), bool(Breath.out))[1])
+            check(asked is not None and Breath.out[0] == (k.id, her.id) and AA.order_of(h, her.id) is None,
+                  "C6 no seat free: he breathes the Censer over her hall instead (%s), and no move is ordered" % Breath.out[:2])
+            check(not her.d.get("crown") and (her.d.get("ahold") or {}).get("dev") == bed["id"],
+                  "... a breath, and nothing harder: she is where she was, no crown on her")
+            # a ward's disquiet by itself
+            Breath.out[:] = []
+            CM._force(H.devices._rt(her, H.now()), "berth", "watch", 1.0, H.now())
+            her.ahold_rt["cm"] = "watch"
+            her.mind.emotions["fear"] = 0.1
+            cen["st"]["dq"] = 0.9
+            H.devices.touch(cen)
+            C.on_touch(H, cen)
+            calm = ticks(x, 3000, lambda i: bool(Breath.out))
+            check(calm is not None and Breath.out[0][1] is None, "C6 a ward's disquiet: a Keeper breathes the Censer (%s)" % Breath.out[:2])
+    finally:
+        AL.ROLES["calm"] = roles
+
+
+def w_floor(x, seed):
+    """Audit D1(b) and (d): on each deck, every Keeper with somebody on his cord and the decks in SHED, a woman the vital
+    floor let out: a Keeper lets go of what he does and comes, whatever deck he is on; nobody dies, and no vital of hers
+    goes on from where the floor let her go."""
+    from sentient.hollow import alien_actions as AA
+    from sentient.hollow import cantor as CT
+    from sentient.hollow import devices as DV
+    H, h, mgr = x.H, x.h, x.mgr
+    pw = h["eco"]["power"]
+    was = copy.deepcopy({k: pw[k] for k in ("bank", "band", "failed")})
+    kinds = {1: ("berth", "memory", "echo"), 2: ("frame", "organ"), 3: ("cocoon", "loom")}
+    try:
+        with alone(x):
+            for deck in (1, 2, 3):
+                pw["bank"], pw["band"], pw["failed"] = [0.2] * 3, ["shed"] * 3, [False] * 3
+                h["orders"] = []
+                C.table(H, h, "floor").clear()
+                dev = room(x, kinds[deck], deck)
+                her = captive(x, dev)
+                if not check(her is not None, "D1 a captive for deck %d" % deck):
+                    continue
+                busy, used = 0, {her.id}
+                for u in keepers(x):                # each with one of the captives on his cord, on an errand
+                    n = mgr.active[u]
+                    put(x, n, mid(n.d["hollow"]["home"]))
+                    o = next((mgr.active[c] for c in h["captives"] if c in mgr.active and c not in used
+                              and not mgr.active[c].d.get("crown")), None)
+                    if o is None:
+                        continue
+                    used.add(o.id)
+                    mend(o)
+                    if o.d.get("ahold"):
+                        H.devices.release(o, "transfer", by=u)
+                    put(x, o, [n.pos[0] + 0.6, n.pos[1], n.pos[2]])
+                    AA.tether(H, o, u, sling=None)
+                    if mgr.brains[u].switch(AA.HollowLead(target=o.id, to="pen"), mgr):
+                        busy += 1
+                her.body.dehyd = 0.51               # (past the hard mark: 0.5)
+                her.body.thirst = 1.0
+                DV.mark_failing(H, her, "water", H.now())
+                t0 = H.now()
+                H.devices.release(her, "floor")
+                asked = CT.ask(H, h, dev, her.id, "failing:water")
+                o = AA.order_of(h, her.id) or {}
+                at = {"v": her.body.dehyd, "worst": her.body.dehyd, "cord": None, "by": None, "there": None}
+
+                def look(i):
+                    at["worst"] = max(at["worst"], her.body.dehyd)
+                    by = (her.d.get("tether") or {}).get("by")
+                    if by and at["cord"] is None:
+                        at["cord"], at["by"] = H.now() - t0, by
+                    ah = her.d.get("ahold")
+                    if ah and at["there"] is None:
+                        at["there"] = H.now() - t0
+                    return bool(ah) or not her.alive
+                ticks(x, 9000, look)
+                kd = (her.d.get("ahold") or {}).get("kind")
+                check(asked and o.get("prio") == 3 and str(o.get("why")).startswith("failing") and busy >= 5,
+                      "D1 deck %d in SHED, %d of %d Keepers with somebody on the cord: the floor's order stands (%s to %s)"
+                      % (deck, busy, len(keepers(x)), o.get("why"), o.get("to")))
+                check(her.alive and at["cord"] is not None and at["cord"] <= 1.0 * GH,
+                      "... a Keeper (home deck %s) let go of his errand and had her in %s s (<= 1 game hour)"
+                      % (C.home_deck(H, h, at["by"]) if at["by"] else None, at["cord"] and round(at["cord"])))
+                check(her.alive and at["there"] is not None and kd is not None and D.KINDS[kd].recovery,
+                      "... she is in a place of recovery after %s s (%s)" % (at["there"] and round(at["there"]), kd))
+                check(at["worst"] <= at["v"] + 0.05 and at["worst"] < DV.FLOOR["water"][3],
+                      "... and her body went no further than %.3f (let out at %.3f; lethal %.1f)"
+                      % (at["worst"], at["v"], DV.FLOOR["water"][3]))
+    finally:
+        pw.update(was)
+
+
+def w_hands(x, seed):
+    """The rest of what is theirs to do, each seen through: a fault in view mended by the Wright who comes for it; a crate
+    carried up the stairs while the tube has no breath; a crown that slipped, settled; a Mask at its glass; the hive's
+    people standing still when its rhythm stops, and one of them at the column after; an order out of the world for a woman
+    who was let go meanwhile."""
+    from sentient.ai import nav
+    from sentient.hollow import alien_actions as AA
+    from sentient.hollow import alien_mind as AM
+    from sentient.hollow import background as BG
+    from sentient.hollow import cantor as CT
+    from sentient.hollow import growth as GR
+    from sentient.hollow import holds as HOLDS
+    from sentient.hollow import logistics as LG
+    H, h, mgr = x.H, x.h, x.mgr
+
+    def doing(name, caste):
+        """(unit, action) of the first of that caste at this."""
+        for u in H.units_of(h, caste):
+            cur = act(x, u)
+            if cur is not None and cur.name == name:
+                return u, cur
+        return None, None
+    with alone(x):
+        # ---- a fault in view
+        dev = free_dev(x, ("frame", "organ", "cradle"), 2) or room(x, ("frame",), 2)
+        GR._fault(H, h, dev, H.now())
+        C.refresh(H, h, dev, H.now())
+        need = {k: v for k, v in C.needs_of("repair", dev).items() if v}
+        had = {k: ECO.stock_of(h, k) for k in need}
+        ev = {"by": None}
+
+        def mending(i):
+            u, cur = doing("hollow_tend", "wright")
+            for u in H.units_of(h, "wright"):
+                n = mgr.active.get(u)
+                t = C.tend_of(n) if n is not None else None
+                if t and t["j"] == "repair" and t["k"] == dev["kind"]:
+                    ev["by"], ev["d"] = u, AA.hd(n.pos, AA.centre(dev["stand"]))
+            return not dev.get("fault")
+        got = ticks(x, 6000, mending)
+        check(got is not None and ev["by"] is not None and ev["d"] <= 2.0 and C.home_deck(H, h, ev["by"]) == 2,
+              "K a fault in view (%s): a Wright of its deck comes and mends it with its own hands (%s after %s ticks, %.1f m from its stand)"
+              % (dev["id"], ev["by"], got, ev.get("d", -1.0)))
+        check(bool(need) and all(ECO.stock_of(h, k) <= had[k] - v + 1e-6 for k, v in need.items()) and dev.get("wear") == 0.0,
+              "... out of the hive's stores: %s" % {k: (round(had[k], 2), round(ECO.stock_of(h, k), 2)) for k in need})
+        # ---- a crate up the stairs
+        h["eco"]["line"]["pneuma"] = 0.0
+        had = {k: ECO.stock_of(h, k) for k in ("plates", "silk")}
+        LG.gullet_put(h, 3, {"n": {"plates": 4, "silk": 3}, "q": []})
+        ev = {"tend": set(), "decks": set()}
+
+        def crate(i):
+            h["eco"]["line"]["pneuma"] = 0.0
+            for u in H.units_of(h, "drone"):
+                n = mgr.active.get(u)
+                if n is not None and n.d["hollow"].get("crate"):
+                    ev["decks"].add(C.deck_at(h, n.pos))
+                    ev["by"] = u
+                    t = C.tend_of(n)
+                    if t:
+                        ev["tend"].add((t["k"], t["j"]))
+            return ECO.stock_of(h, "plates") >= had["plates"] + 4 and ECO.stock_of(h, "silk") >= had["silk"] + 3
+        got = ticks(x, 9000, crate)
+        check(got is not None and ("gullet", "haul") in ev["tend"] and ev["decks"] >= {1, 2, 3},
+              "K the tube without breath: a Drone (%s) carries the crate from deck 3 up to the Vault Hall in its arms (decks %s, tend %s, "
+              "%s ticks)" % (ev.get("by"), sorted(ev["decks"]), sorted(ev["tend"]), got))
+        h["eco"]["line"]["pneuma"] = 1.0
+        # ---- a crown that slipped
+        loom = room(x, ("loom",), 3)
+        her = captive(x, loom)
+        cr = (her.d.get("crown") if her is not None else None) or {}
+        if check(bool(cr), "K a woman at a loom under a crown"):
+            cr["g0"] = HOLDS.GRIP0 + 0.1
+            C.table(H, h, "slipped")[her.id] = H.now()
+            ev = {"d": 99.0, "tend": set()}
+
+            def settling(i):
+                u, cur = doing("hollow_settle", "keeper")
+                if u is not None and cur.kw.get("target") == her.id:
+                    n = mgr.active[u]
+                    ev["by"] = u
+                    ev["d"] = min(ev["d"], math.dist(n.pos, her.pos))
+                    t = C.tend_of(n)
+                    if t:
+                        ev["tend"].add((t["k"], t["j"]))
+                return her.id not in C.table(H, h, "slipped")
+            ticks(x, 2400, settling)
+            check(ev.get("by") and C.home_deck(H, h, ev["by"]) == 3 and ev["tend"] == {("loom", "round")},
+                  "... a Keeper of her deck comes to her (%s; tend %s)" % (ev.get("by"), sorted(ev["tend"])))
+            check(abs(cr["g0"] - (HOLDS.GRIP0 + 0.06)) < 1e-6 and her.d.get("crown") and not her.d.get("tether")
+                  and (her.d.get("ahold") or {}).get("dev") == loom["id"] and ev["d"] > 0.7,
+                  "... it is the crown he eases (%.2f), at arm's length (%.1f m): she stays where she was, no cord, nothing harder"
+                  % (cr["g0"], ev["d"]))
+        # ---- a Mask at its glass
+        glass = room(x, ("berth",), 1)
+        seat = nav.nearest_standable(x.s.world, glass["stand"][0] + 1, glass["stand"][1], glass["stand"][2] + 1, 2)
+
+        class Glass(D.Kind):
+            kind, slots, holds, capacity, pose, needs_power, draw = "mimic", 1, True, False, "berth", False, 0.0
+            verbs = {"free": "release"}
+        keep = copy.deepcopy({k: h.get(k) for k in ("known", "next_take", "missions")})
+        with standins(x, ("mimic", Glass, dict(slots=1, holds=True))), turned(x, (glass, "mimic", 1, {})):
+            glass["mask_seat"] = list(seat)
+            her = captive(x, glass)
+            h["known"] = h.get("known") or {str(x.s.towns[0]["id"]): {"how": "seeker", "t": H.now()}}
+            h["next_take"], h["missions"] = H.now(), []
+            for u in H.units_of(h, "mask"):
+                m = mgr.active[u].d["hollow"]
+                m["form"], m["mask"]["integrity"], m["task"] = "mask", 0.9, None
+            ev = {}
+
+            def looks(i):
+                h["missions"] = []
+                u, cur = doing("hollow_seat", "mask")
+                if u is not None and cur.phase == "sit":
+                    n = mgr.active[u]
+                    ev.update(by=u, d=AA.hd(n.pos, mid(seat)), anim=n.anim, look=n.look)
+                return bool(ev)
+            got = ticks(x, 4000, looks)
+            check(got is not None and ev["d"] < 1.0 and ev["anim"] == "sit" and ev["look"] == ("ent", her.id),
+                  "K a Mask sits at the glass and watches her (%s)" % ev)
+            if ev:
+                H.devices.release(her, "transfer")
+                gone = ticks(x, 200, lambda i: getattr(act(x, ev["by"]), "name", None) != "hollow_seat")
+                check(gone is not None, "... and gets up when the chair before it is empty")
+        h.update(keep)
+        # ---- the rhythm stops
+        heart = next(d for d in h["devices"].values() if d["kind"] == "frame" and d.get("stand"))
+        ticks(x, 20)
+        h["alarm"] = 0.7
+        up = [mgr.active[u] for u in h["units"] if u in mgr.active]
+        CT.heart_stop(H, h, heart)
+        ticks(x, 10)
+        at = {n.id: list(n.pos) for n in up}
+        still = [n.id for n in up if getattr(act(x, n.id), "name", None) == "hollow_still"]
+        ticks(x, 40)
+        moved = max(math.dist(n.pos, at[n.id]) for n in up)
+        check(len(still) == len(up) and moved < 0.05, "K the rhythm of the hive stops: all %d of them stand still where they are (%d of "
+              "them; %.2f m moved in 2 s)" % (len(up), len(still), moved))
+
+        def column(i):
+            h["alarm"] = 0.7
+            u, cur = doing("hollow_post", "sentinel")
+            ev["posts"] = [u for u in H.units_of(h, "sentinel") if getattr(act(x, u), "name", None) == "hollow_post"
+                           and list(act(x, u).spot) == list(heart["stand"])]
+            return bool(ev["posts"])
+        got = ticks(x, 1200, column)
+        again = [n.id for n in up if getattr(act(x, n.id), "name", None) == "hollow_still"]
+        check(got is not None and len(ev["posts"]) == 1 and not again,
+              "... then they go on, and one Sentinel goes to stand before the column (%s)" % ev["posts"])
+        h["alarm"] = 0.0
+        ((h["eco"].get("cantor") or {}).pop("guard", None))
+        # ---- out of the world: let go after the order was given
+        two = []
+        for _ in range(2):
+            n = captive(x, room(x, ("berth",), 1, [t[1]["id"] for t in two]), [t[0] for t in two])
+            two.append((n.id, h["devices"][n.d["ahold"]["dev"]]))
+        away = x.s.player.pos[:]
+        x.s.player.pos = [away[0] + 900.0, away[1], away[2]]
+        for nid, _d in two:
+            mgr.release(nid)
+        out = all(nid not in mgr.active for nid, _d in two)
+        pen = min(h["pens"], key=lambda p: (len(p.get("occ") or ()), p["id"]))
+        now = H.now()
+        h["orders"] = [{"id": nid, "to": "pen:" + pen["id"], "why": "need", "t": now, "prio": 1, "fb": [], "after": None, "call": None,
+                        "legs": None} for nid, _d in two]
+        H.devices.release_record(two[0][0], "freed", by="p")
+        for _ in range(3):
+            AM.bg_hive(H, h, 5.0, H.now(), False)
+            BG.io_step(H, h)
+        st = [stage(x, nid) for nid, _d in two]
+        check(out and st == ["loose", "pen"] and two[0][0] not in pen["occ"] and two[1][0] in pen["occ"] and not h["orders"],
+              "K out of the world too: the order for her who was let go meanwhile is not carried out, the other is in the pen (%s)" % st)
+        x.s.player.pos = away
+
+
+WORLD = [("C1", "no caste looks through the machines", w_index), ("C8", "the crew at work, and its cost", w_cost),
+         ("C4", "across the decks by the tube", w_capsule), ("C5", "the Carillon's call", w_bells),
+         ("C6", "a terror seen, a ward's disquiet", w_distress), ("D1", "the vital floor's order first", w_floor),
+         ("K", "the rest of what is theirs to do", w_hands)]
+
+
+def castes(x, seed, only=None):
+    """The world sections on an open session (the kept world of a development run as well as a fresh one)."""
+    p, g = x.s.player, x.h["a"]["gate_out"]
+    p.pos = mid(g)
+    p.body.immortal = True
+    load_round(x.s, x.h["x"], x.h["z"], 4)
+    crew = settle(x, seed)
+    ticks(x, 40)
+    up = [u for u in x.h["units"] if u in x.mgr.active]
+    check(len(crew) == 24 and len(up) == len(x.h["units"]) == 24, "a small factory hive's crew of 24 in the world (%d of %d)"
+          % (len(up), len(x.h["units"])))
+    off = [(c["caste"], c["deck"]) for c in crew if C.deck_at(x.h, c["home"]) != c["deck"]]
+    check(not off, "C7 in the generator's own hive too, everyone's home is on the deck it works (%s)" % off)
+    for key, name, fn in WORLD:
+        if only is None or key in only:
+            section("%s. %s" % (key, name))
+            try:
+                fn(x, seed)
+            except Exception:
+                traceback.print_exc()
+                check(False, "%s: the checks ran to the end" % key)
+
+
+def world(seed, only=None):
+    """A fresh small world with one factory hive, its ledger open, and the world sections on it."""
+    from sentient.app import App
+    from sentient.persist import writer
+    data, app = tempfile.mkdtemp(prefix="hollow_castes2_"), None
+    t0 = time.time()
+    try:
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        app.settings["gameplay"]["autosave_minutes"] = 0
+        ok, _ = app.new_world({"name": "Castes", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "off"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        if not check(ok and not app.job.get("error"), "a small world (%s)" % (app.job.get("error") or "made")):
+            return
+        s = app.session
+        s.stop()
+        ws = FakeWS()
+        s._handle(app.connect(ws), {"t": "join", "mature": True})
+        ticks(X(s, s.hollow, {}, ws), 30)
+        p = s.player
+        near_ = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: (t["x"] - p.pos[0]) ** 2 + (t["z"] - p.pos[2]) ** 2)
+        h = next((h for h in (s.hollow.found_hive(t, random.Random(seed + i), "labor", "small") for i, t in enumerate(near_[:12]))
+                  if h is not None), None)
+        if not check(h is not None and C.gen_of(h) == 2, "a small factory hive founded (%s)" % ((h or {}).get("id"),)):
+            return
+        ECO.init_eco(h, s.hollow.plans[h["id"]], s.clock.t)
+        h["eco"]["stock"].update({"plates": 60.0, "silk": 30.0, "gems": 8.0, "clotsilk": 12.0, "bloom": 8.0})
+        print("     made in %.0f s" % (time.time() - t0), flush=True)
+        castes(X(s, s.hollow, h, ws), seed, only)
+    finally:
+        try:
+            if app is not None:
+                app.unload()
+        except Exception:
+            traceback.print_exc()
+        writer.flush()
+        shutil.rmtree(data, ignore_errors=True)
+
+
 # ====================================================================== the run
 def errors_mine():
     return [e for e in sorted(errors._seen) if "Hollow" in str(e) or "hollow" in str(e)]
@@ -457,12 +1505,16 @@ def main(argv):
         section("%s: its chores on the stand-in hive" % kind)
         kind_chores(kind)
     else:
-        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("H", "the crowns: the nerve line, a scream", crowns),
+        parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("C1", "the index", index_),
+                 ("C7", "the crews of the decks", crews), ("H", "the crowns: the nerve line, a scream", crowns),
                  ("W", "a Mask's words", words)]
         for key, name, fn in parts:
             if only is None or key in only:
                 section("%s. %s" % (key, name))
                 fn(seed)
+        if not unit_only and (only is None or only & {w[0] for w in WORLD}):
+            section("a small world with a factory hive")
+            world(seed, only)
     bad = errors_mine()
     check(not bad, "no errors: %s" % (bad[:3],))
     print("\n%d checks, %d failed, %.1f s" % (N[0], len(FAILS), time.time() - t0))
@@ -473,5 +1525,7 @@ def main(argv):
     print("ALL OK")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":                 # (required: the world's process pools import this file again)
+    import multiprocessing
+    multiprocessing.freeze_support()
     main(sys.argv[1:])

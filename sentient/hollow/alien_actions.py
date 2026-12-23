@@ -222,9 +222,17 @@ def factory(hive):
 
 
 def way(hive, p, q):
-    """How far it is from one place in the hive to another, as its people reckon: across the floor, and the stairs."""
+    """How far it is from one place in the hive to another, as its people reckon: across the floor, and the stairs (a
+    hive of generator 1 has the one deck below: across the floor)."""
+    if not factory(hive):
+        return hd(p, q)
     C = CH()
     return hd(p, q) + 30.0 * abs(C.deck_at(hive, p) - C.deck_at(hive, q))
+
+
+def of_kind(H, hive, kind):
+    """The hive's devices of a kind: a factory's from its table, never by a look through them all."""
+    return CH().of_kind(H, hive, kind) if factory(hive) else H.devices.devices_of(hive, kind)
 
 
 # ---------------------------------------------------------------------- words and thoughts
@@ -675,7 +683,7 @@ def skin_start():
 
 def vat_for(H, hive, nid=None):
     """The hive's skin vat growing nid's face (nid given), or an idle one (None given); None if there is none such."""
-    for dev in CH().of_kind(H, hive, "skinvat") if factory(hive) else H.devices.devices_of(hive, "skinvat"):
+    for dev in of_kind(H, hive, "skinvat"):
         if dev.get("broken"):
             continue
         if (nid and dev.get("mask") == nid) or (not nid and not dev.get("mask")):
@@ -1248,7 +1256,7 @@ class HollowPost(HollowAction):
             if fn is not None:
                 call(fn, self.H, self.hive, dev, False, what="the Hollow: the dais")
             return
-        devs = self.H.devices.devices_of(self.hive, "nexus")
+        devs = of_kind(self.H, self.hive, "nexus")
         if fn is not None and devs:
             ok, _ = call(fn, self.H, self.hive, devs[0], True, what="the Hollow: the dais")
             if ok:
@@ -1857,7 +1865,7 @@ class HollowLead(HollowAction):
             g = (hive.get("a") or {}).get("gate_in") or [hive["x"], hive["y"] + 1, hive["z"]]
             return self.far_go(npc, ctx, g, near=2.0, run=bool(her.body.unconscious)) and True
         if to == "maw":
-            devs = H.devices.devices_of(hive, "maw")
+            devs = of_kind(H, hive, "maw")
             if not devs:
                 self.to = "pen"
                 return self._route(npc, ctx, her)
@@ -2819,6 +2827,22 @@ class HollowHandoff(HollowOrder):
         return self.route(npc, ctx, dev["stand"], near=1.2, max_nodes=4000)
 
 
+def riding(o, her, now):
+    """Is she in the tube on this order's leg?  Not one whose ride is older than RIDE_S, nor one whose capsule has not left
+    the station she went in by within a game hour (audit F3): that order is any Keeper's again.  (Under prio 3 the Cantor
+    has thought again by then: cantor._orders_v2; a failing body has only this.)"""
+    if not o.get("via") or her is None:
+        return False
+    try:
+        t = now - float(o.get("ride") or 0.0)
+    except (TypeError, ValueError):
+        return False
+    if t >= RIDE_S:
+        return False
+    frm = next((lg.get("from") for lg in o.get("legs") or () if isinstance(lg, dict)), None)
+    return not (t >= GAME_HOUR and frm is not None and (her.d.get("ahold") or {}).get("dev") == frm)
+
+
 def hatch(dev):
     """A station's hatch by what it shows (its row's st.dock: 0, 1, 2): "away" - the car is still in the tube -, "shut",
     "open"; None: this kind shows none, there is nothing to wait for."""
@@ -2990,14 +3014,14 @@ class HollowFeed(HollowAction):
 
     def begin(self, npc, ctx):
         self.pen = self.H.pen_of(self.hive, self.kw.get("pen"))
-        vines = self.H.devices.devices_of(self.hive, "vine")
+        vines = of_kind(self.H, self.hive, "vine")
         if self.pen is None or not vines or not (self.pen.get("outside") and self.pen.get("inside")):
             return False
         self.key = "feed:" + self.pen["id"]
         if claimed(self.H, self.key, npc.id, ctx.now(), ttl=120.0):
             return False                            # (another Keeper is already bringing them a bowl)
         claim(self.H, self.key, npc.id, ctx.now())
-        self.vine = min(vines, key=lambda v: hd(npc.pos, centre(v.get("stand") or v["a"])))
+        self.vine = min(vines, key=lambda v: way(self.hive, npc.pos, centre(v.get("stand") or v["a"])))
         self.bowl = None
         self.phase = "vine"
         self.work = 0.0
@@ -3567,9 +3591,9 @@ class HollowRest(HollowAction):
     def begin(self, npc, ctx):
         rest = [c for c in (self.hive.get("a") or {}).get("rest") or () if c]
         home = home_cell(self.hive, npc)
-        spot = home if home in rest or not rest else min(rest, key=lambda c: hd(npc.pos, centre(c)))
+        spot = home if home in rest or not rest else min(rest, key=lambda c: way(self.hive, npc.pos, centre(c)))
         self.spot = spot
-        devs = [d for d in self.H.devices.devices_of(self.hive, "rest") if list(d["a"]) == list(spot)]
+        devs = [d for d in of_kind(self.H, self.hive, "rest") if list(d["a"]) == list(spot)]
         self.dev = devs[0] if devs else None
         self.acc = 0.0
         if hd(npc.pos, centre(spot)) < 1.2:

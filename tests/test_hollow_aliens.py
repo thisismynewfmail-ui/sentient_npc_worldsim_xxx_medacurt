@@ -114,8 +114,13 @@ def main():
         set_hour(s, 11.0)
 
         kept = []                                       # (person, spot): kept standing there (the test's extras)
+        aside = []                                      # [a spot]: who else of a town comes near them is put there
 
         def keep_still():
+            for o in list(mgr.active.values()) if aside and kept else ():
+                if o.alive and not o.d.get("species") and not o.d.get("taken") and all(o is not k for k, _ in kept) \
+                        and any(math.dist(o.pos, k.pos) < 16.0 for k, _ in kept):
+                    put_npc(o, [aside[0][0] + (hash(o.id) % 7), aside[0][1], aside[0][2]])
             for o, spot in list(kept):
                 if o.id not in mgr.active:              # (gone from the world: brought back where she stood)
                     o2 = mgr.activate(o.id, at=list(spot))
@@ -267,20 +272,20 @@ def main():
 
         def decide(self, ctx, force=False):
             if self.npc.d.get("species") == "hollow":
-                t0 = time.perf_counter()
+                t0 = time.thread_time()                 # (the processor's time, not the wall's: the machine is shared)
                 try:
                     return _dec(self, ctx, force)
                 finally:
-                    cost["t"] += time.perf_counter() - t0
+                    cost["t"] += time.thread_time() - t0
             return _dec(self, ctx, force)
 
         def step(self, ctx, dt):
             if self.npc.d.get("species") == "hollow":
-                t0 = time.perf_counter()
+                t0 = time.thread_time()
                 try:
                     return _stp(self, ctx, dt)
                 finally:
-                    cost["t"] += time.perf_counter() - t0
+                    cost["t"] += time.thread_time() - t0
             return _stp(self, ctx, dt)
         BR.Brain.decide, BR.Brain.step = decide, step
 
@@ -314,10 +319,12 @@ def main():
               % (wall, wall / 1200 * 1000, per_alien, alien_ticks))
         for c in sorted(tally):
             print("     %-9s %s" % (c, ", ".join("%s %d" % (k, v) for k, v in sorted(tally[c].items(), key=lambda kv: -kv[1]))))
-        want = {"sentinel": ("hollow_patrol", "hollow_post"), "keeper": ("hollow_post", "hollow_order", "hollow_feed", "hollow_lead"),
-                "wright": ("hollow_tend",), "drone": ("hollow_post", "hollow_haul", "hollow_deposit", "hollow_tend"),
-                "cantor": ("hollow_post",), "pilot": ("hollow_post",), "seeker": ("hollow_seek", "hollow_post"),
-                "reaper": ("hollow_patrol", "hollow_post"), "mask": ("hollow_post",)}
+        want = {"sentinel": ("hollow_patrol", "hollow_post"),
+                "keeper": ("hollow_post", "hollow_order", "hollow_feed", "hollow_lead", "hollow_tend", "hollow_handoff",
+                           "hollow_call", "hollow_settle"),
+                "wright": ("hollow_tend",), "drone": ("hollow_post", "hollow_haul", "hollow_deposit", "hollow_tend", "hollow_goods"),
+                "cantor": ("hollow_post", "hollow_tend"), "pilot": ("hollow_post",), "seeker": ("hollow_seek", "hollow_post"),
+                "reaper": ("hollow_patrol", "hollow_post"), "mask": ("hollow_post", "hollow_seat")}
         for c, names in want.items():
             if c not in tally:
                 check(False, "a %s came into the world" % c)
@@ -447,6 +454,7 @@ def main():
             print("     (no dynamo with a Wright in this hive: the jammed axle is not tried)")
 
         # ================================================================ 5. a Sentinel and the player inside the walls
+        set_hour(s, 11.0)                                       # (by day: what its eyes miss at dusk is another matter)
         sent = None
         for k in H.units_of(hive, "sentinel"):
             u = active(k)
@@ -690,6 +698,8 @@ def main():
             no, yes = people[0], people[1]
             no = hold(no, open_at([start[0] + px_ * 3.0, start[1], start[2] + pz_ * 3.0]), face=mask.pos)
             kept[:] = [(no, list(no.pos))]
+            aside[:] = [[away[0] + 0.5, away[1] + 0.01, away[2] + 0.5]]     # (a friend who keeps her company all evening
+            #                                                                  is a witness: the Mask would never have her alone)
             yes = hold(yes, [away[0] + 0.5, away[1] + 0.01, away[2] + 6.5])
             mask.yaw = math.atan2(-(no.pos[0] - mask.pos[0]), -(no.pos[2] - mask.pos[2]))
             real = AA.willingness
@@ -734,6 +744,7 @@ def main():
             ok = ticks(6000, 5, watch3)
             AA.willingness = real
             kept[:] = []
+            aside[:] = []
             yes = seen["her"] or yes
             said = [m_.get("text") for m_ in ws.sent if m_.get("t") == "say" and m_.get("id") == mask.id]
             her_said = [m_.get("text") for m_ in ws.sent if m_.get("t") == "say" and m_.get("id") == yes.id]

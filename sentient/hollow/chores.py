@@ -1416,11 +1416,13 @@ def crews_v2(H, hive, rng=None):
     for caste in ORDER_OF_FOUNDING:
         for i in range(int(crew.get(caste, 0))):
             d = 0 if caste in SURFACE else decks[caste][i % len(decks[caste])] if decks.get(caste) else 1
-            pts = (posts.get(d) or spawn[d]) if caste == "sentinel" else (rest[d] or spawn[d])
-            key = ("p" if caste == "sentinel" else "r", d)
+            own = (posts.get(d) or spawn[d] or rest[d][::-1]) if caste == "sentinel" else None
+            pts = own or rest[d] or spawn[d]
+            key = ("p" if own else "r", d)              # (a Sentinel of a deck without a post: a place in its halls, or the
+            #                                              last of its niches - the others' come first)
             j = used[key]
             used[key] += 1
-            if caste != "sentinel" and j >= len(pts) and spawn[d]:
+            if not own and j >= len(pts) and spawn[d]:
                 pts, j = spawn[d], j - len(rest[d])     # (more of them than niches on their deck: a place in its halls)
             if not pts:
                 pts, j = flat_s, rng.randrange(len(flat_s))
@@ -1559,7 +1561,7 @@ def floor_watch(H, hive, now):
         her = act.get(o.get("id"))
         if her is None or not her.alive:
             continue                                    # (out of the world: the background's, at once)
-        if o.get("via") and now - _fin(o.get("ride"), -1e18) < AA.RIDE_S:
+        if AA.riding(o, her, now):
             continue                                    # (in the tube, and somebody waits for her at the other end)
         by = act.get(o.get("by"))
         if by is not None and by.alive and not by.body.unconscious and now - _fin(o.get("bt"), -1e18) < HOLD_R:
