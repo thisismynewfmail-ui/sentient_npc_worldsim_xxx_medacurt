@@ -4,7 +4,7 @@
 // the worktree has them, the halls' architecture (hollow/halls.js, hollow/halls_great.js).
 //
 //   node tools/hollow_halls_gallery.mjs [--halls <names|deckN|column|all>] [--size small|medium|large] [--doctrine harvest|
-//        labor|archive|transport|choir] [--seed N] [--rot 0..3] [--out <dir>] [--cache <dir>] [--worktree <path>]
+//        labor|archive|transport|choir] [--seed N] [--rot 0..3] [--out <dir>] [--cache <dir>] [--worktree <path>] [--web <folder>]
 //        [--mood day|low|dead] [--quality high|low] [--views tour,corner] [--res 1280x720] [--compare <previous out dir>]
 //        [--no-halls] [--native <dir>] [--dump-only] [--dry-run]
 //
@@ -13,6 +13,7 @@
 //               ramp, spokes, shafts) by name only, seen from end to end and back. Default: sanguine
 //   --worktree  whose code is drawn (its web/ and its sentient/): default the folder it is run from when that is a checkout
 //               of the game, else the tool's own
+//   --web       another web folder than that checkout's (its generator still makes the hive)
 //   --cache     where the generator's dump is kept, by size, doctrine, seed and a hash of the generator's sources: default
 //               <out>/cache. Several runs (and worktrees with the same generator) may share one
 //   --mood      day: the hive's power whole; low: 0.1 (the tour's dark shots); dead: no power, nothing running
@@ -182,6 +183,7 @@ import { Environment } from '/js/env.js';
 import { setReg } from '/js/reg.js';
 import * as PH from '/js/physics.js';
 import * as HUB from '/js/hollow/index.js';
+import { kindMeta } from '/js/hollow/devices.js';
 
 const EYE = 1.62, DT = 1 / 60, CH = 128;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -236,7 +238,7 @@ window.__init = async (o) => {
   const pw = { day: 1, low: 0.1, dead: 0 }[o.mood];
   game.on('chunk', (c) => { for (const k in c.tiles) if (c.tiles[k].type === 'hdev') c.tiles[k].pw = pw; });
   const hub = S.hub = game.hollow = new HUB.Hollow(game);
-  S.warm = new Set((renderer.info.programs || []).map((p) => p.cacheKey));   // (the devices' own programs: the hub warms them all at its start)
+  S.warm = new Set((renderer.info.programs || []).map((p) => unlit(p.cacheKey)));   // (the devices' own programs: the hub warms them all at its start)
   S.warmForms = new Set();
   if (hub.devices && hub.devices._warmScene) hub.devices._warmScene.traverse((x) => { if (x.material) S.warmForms.add(formKey(x, x.material)); });
   lap('world');
@@ -290,11 +292,26 @@ window.__init = async (o) => {
 };
 
 // ------------------------------------------------------------------------------------------------- the camera
+// what is drawn where a body could stand (the devices' own pick boxes, the tanks' flasks): no view of this
+// tool's own looks out of one
+function bodies() {
+  const L = [];
+  for (const d of S.meta.devices) {
+    const m = kindMeta(d.kind), a = -(d.f & 3) * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    for (const b of (m && m.pick) || []) {
+      const xs = [b[0] * c + b[2] * s, b[3] * c + b[5] * s], zs = [-b[0] * s + b[2] * c, -b[3] * s + b[5] * c], X = d.a[0] + 0.5, Y = d.a[1], Z = d.a[2] + 0.5;
+      L.push([X + Math.min(...xs), Y + b[1], Z + Math.min(...zs), X + Math.max(...xs), Y + b[4], Z + Math.max(...zs)]);
+    }
+  }
+  for (const t of S.meta.plan.tanks || []) L.push([t.box[0], t.box[1], t.box[2], t.box[3] + 1, t.box[4] + 1, t.box[5] + 1]);
+  return L;
+}
+const inBody = (x, y, z) => (S.bodies = S.bodies || bodies()).some((b) => x > b[0] - 0.5 && x < b[3] + 0.5 && y > b[1] - 0.2 && y < b[4] + 0.2 && z > b[2] - 0.5 && z < b[5] + 0.5);
 const solid = (x, y, z) => PH.blockBoxes(S.world, Math.floor(x), y, Math.floor(z)).length > 0;
 const free = (x, y, z) => !PH.collides(S.world, x, y - 1.0, z, 0.2, 1.2);
 const aim = (c, t) => ({ pos: c, yaw: Math.atan2(c[0] - t[0], c[2] - t[2]), pitch: Math.atan2(t[1] - c[1], Math.hypot(t[0] - c[0], t[2] - c[2]) || 1e-6), look: t });
-// a clear spot for the camera, exactly as tools/hollow_tour.mjs finds it (__clear)
-function clear(p, t, ground, inward) {
+// a clear spot for the camera, exactly as tools/hollow_tour.mjs finds it (__clear); own: a view of this tool's, out of every body
+function clear(p, t, ground, inward, own) {
   const dx = t[0] - p[0], dz = t[2] - p[2], L = Math.hypot(dx, dz), ux = L > 1e-6 ? dx / L : 0, uz = L > 1e-6 ? dz / L : 0;
   const steps = [];
   for (let d = 0; d <= L * inward + 1e-9; d += 0.5) steps.push(d);
@@ -309,7 +326,7 @@ function clear(p, t, ground, inward) {
         if (solid(x, by, z) && !solid(x, by + 1, z) && !solid(x, by + 2, z)) { y = by + 1 + EYE; break; }
       }
     }
-    if (free(x, y, z)) return { pos: [x, y, z], moved: Math.hypot(x - p[0], y - p[1], z - p[2]) };
+    if (free(x, y, z) && !(own && inBody(x, y, z))) return { pos: [x, y, z], moved: Math.hypot(x - p[0], y - p[1], z - p[2]) };
   }
   return null;
 }
@@ -328,7 +345,7 @@ function corner(b, y) {
   const xs = [b[0] + inset, b[3] + 1 - inset], zs = [b[2] + inset, b[5] + 1 - inset];
   let best = null, bs = -1;
   for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-    const look = [xs[1 - i], y - 0.3, zs[1 - j]], fix = clear([xs[i], y, zs[j]], look, true, 0.45);
+    const look = [xs[1 - i], y - 0.3, zs[1 - j]], fix = clear([xs[i], y, zs[j]], look, true, 0.45, true);
     if (!fix) continue;
     const s = sight(fix.pos, look) - fix.moved;
     if (s > bs + 0.5) { bs = s; best = Object.assign(aim(fix.pos, [look[0], fix.pos[1] - 0.3, look[2]]), { moved: fix.moved }); }
@@ -340,7 +357,7 @@ function corner(b, y) {
 // stand in, from one to the other and back - most of all where the look climbs with the way
 function through(b) {
   const spots = [];
-  for (let y = b[1]; y <= b[4]; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) if (solid(x + 0.5, y - 1, z + 0.5) && free(x + 0.5, y + EYE, z + 0.5)) spots.push([x + 0.5, y + EYE, z + 0.5]);
+  for (let y = b[1]; y <= b[4]; y++) for (let x = b[0]; x <= b[3]; x++) for (let z = b[2]; z <= b[5]; z++) if (solid(x + 0.5, y - 1, z + 0.5) && free(x + 0.5, y + EYE, z + 0.5) && !inBody(x + 0.5, y + EYE, z + 0.5)) spots.push([x + 0.5, y + EYE, z + 0.5]);
   if (spots.length < 2) return null;
   const far = (from) => spots.map((q) => [Math.hypot(q[0] - from[0], 1.6 * (q[1] - from[1]), q[2] - from[2]), q]).sort((a, c) => c[0] - a[0]);
   const ends = [far(spots[0])[0][1]];
@@ -419,6 +436,31 @@ const srcId = (t) => { if (!SRC.has(t)) SRC.set(t, SRC.size); return SRC.get(t);
 // what makes three compile a program of its own: the material's sources and defines, and how it is drawn
 const formKey = (x, m) => [srcId(m.vertexShader), srcId(m.fragmentShader), JSON.stringify(m.defines || {}), !!x.isInstancedMesh, !!(x.isInstancedMesh && x.instanceColor), !!m.vertexColors, m.side,
   m.transparent === false && m.blending === THREE.NormalBlending && !m.alphaToCoverage, !!m.premultipliedAlpha, !!x.isPoints, String(m.customProgramCacheKey ? m.customProgramCacheKey() : '')].join('|');
+// how a program's key (three r170: getProgramCacheKey) differs from the nearest one the devices have, in words
+const KEYS = ('precision outputColorSpace envMapMode envMapCubeUVHeight mapUv alphaMapUv lightMapUv aoMapUv bumpMapUv normalMapUv displacementMapUv emissiveMapUv metalnessMapUv roughnessMapUv anisotropyMapUv clearcoatMapUv ' +
+  'clearcoatNormalMapUv clearcoatRoughnessMapUv iridescenceMapUv iridescenceThicknessMapUv sheenColorMapUv sheenRoughnessMapUv specularMapUv specularColorMapUv specularIntensityMapUv transmissionMapUv thicknessMapUv combine fogExp2 ' +
+  'sizeAttenuation morphTargetsCount morphAttributeCount numDirLights numPointLights numSpotLights numSpotLightMaps numHemiLights numRectAreaLights numDirLightShadows numPointLightShadows numSpotLightShadows ' +
+  'numSpotLightShadowsWithMaps numLightProbes shadowMapType toneMapping numClippingPlanes numClipIntersection depthPacking').split(' ');
+const BITS = [{ 1: 'instanced', 2: 'a colour an instance', 3: 'a morph an instance', 11: 'vertex colours', 12: 'vertex alphas', 13: 'uv1', 14: 'uv2', 15: 'uv3', 16: 'tangents', 19: 'batched', 21: 'batch colours' },
+  { 0: 'scene fog', 1: 'fog', 2: 'flat', 5: 'skinned', 6: 'morphs', 9: 'premultiplied', 10: 'shadows', 11: 'both sides', 12: 'the far side', 14: 'dithered', 17: 'opaque', 21: 'alpha to coverage' }];
+// (the number of the scene's lights is in a program's key, though none of the devices' reads three's lights: a form is the same in any light)
+const LIGHTS = [KEYS.indexOf('numDirLights'), KEYS.indexOf('numLightProbes')];
+const unlit = (k) => { const t = k.split(','), n = t.length - 4 - KEYS.length; for (let i = LIGHTS[0]; i <= LIGHTS[1]; i++) if (n + i >= 0) t[n + i] = '*'; return t.join(); };
+function whyNew(key) {
+  const cut = (k) => { const t = k.split(','), n = t.length - 4 - KEYS.length; return { src: t.slice(0, 2).join(), def: t.slice(2, Math.max(2, n)).join(' '), par: t.slice(n, n + KEYS.length), bits: [+t[t.length - 4], +t[t.length - 3]], own: t[t.length - 1] }; };
+  const a = cut(key); let best = null;
+  for (const w of S.warm) {
+    const b = cut(w), L = [];
+    if (a.src !== b.src) L.push('sources of its own');
+    if (a.def !== b.def) L.push('defines [' + a.def + '] for [' + b.def + ']');
+    a.par.forEach((v, i) => { if (v !== b.par[i]) L.push(KEYS[i] + ' ' + (v || '-') + ' for ' + (b.par[i] || '-')); });
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 32; j++) if ((a.bits[i] ^ b.bits[i]) >>> j & 1) L.push((a.bits[i] >>> j & 1 ? 'with ' : 'without ') + (BITS[i][j] || 'bit ' + i + '.' + j));
+    if (a.own !== b.own) L.push('a key of its own');
+    const n = L.length + (a.src !== b.src ? 20 : 0);
+    if (!best || n < best.n) best = { n, L };
+  }
+  return best ? best.L.join(', ') || 'the same key' : 'no device program known';
+}
 function archStats() {
   const o = { draws: 0, tris: 0, verts: 0, deckVerts: 0, meshes: 0, programs: 0, fresh: 0 }, decks = {}, keys = new Set(), forms = new Map();
   const D = S.hub.decks, P0 = D && D.plan ? D.plan(S.meta.hive.id) : null, deckOf = new Map(((P0 && P0.halls) || []).map((h) => ['hall:' + h.id, h.deck]));
@@ -434,7 +476,7 @@ function archStats() {
       if (!GEO.has(g)) { const v = g.attributes.position ? g.attributes.position.count : 0; GEO.add(g); o.verts += v; decks[deck] = (decks[deck] || 0) + v; }
       for (const m of Array.isArray(x.material) ? x.material : [x.material]) {
         const q = m && S.renderer.properties.get(m).programs; if (!q) continue;
-        for (const k of q.keys()) keys.add(k);
+        for (const k of q.keys()) keys.add(unlit(k));
         const f = formKey(x, m); if (!S.warmForms.has(f) && !forms.has(f)) forms.set(f, (x.name || x.type) + (x.isInstancedMesh ? (x.instanceColor ? ' (instanced, a colour each' : ' (instanced') : x.isPoints ? ' (points' : ' (a mesh') + Object.keys(m.defines || {}).map((d) => ', ' + d).join('') + (m.transparent ? ', see-through' : '') + (m.side === THREE.DoubleSide ? ', both sides' : m.side === THREE.BackSide ? ', the far side' : '') + ')');
       }
       if (vis && (!x.frustumCulled || frustum.intersectsObject(x))) {
@@ -447,7 +489,8 @@ function archStats() {
   for (const P of S.parts) { const g = P.part.group || P.part.root; if (g && g.isObject3D) walk(g, true, 0); }
   o.tris = Math.round(o.tris); o.deckVerts = Math.max(0, ...Object.values(decks));
   o.programs = keys.size; for (const k of keys) if (!S.warm.has(k)) o.fresh++;
-  o.all = S.warm.size + o.fresh; if (o.fresh) o.forms = [...forms.values()].slice(0, 12);
+  o.all = S.warm.size + o.fresh;
+  if (o.fresh) { o.forms = [...forms.values()].slice(0, 12); o.why = [...keys].filter((k) => !S.warm.has(k)).map(whyNew); }
   return o;
 }
 let PX = null;
@@ -492,6 +535,7 @@ window.__shot = async (s) => {
   S.renderer.info.autoReset = true;
   S.renderer.render(S.scene, S.camera);
   const info = S.renderer.info;
+  { const n = new Map(); for (const p of info.programs || []) { const k = unlit(p.cacheKey); n.set(k, (n.get(k) || 0) + 1); } rec.twice = [...n.values()].filter((v) => v > 1).length; }
   rec.draws = info.render.calls; rec.tris = info.render.triangles; rec.programs = info.programs ? info.programs.length : 0;
   rec.luma = luma();
   const t3 = now();
@@ -764,7 +808,8 @@ async function nativeView(dumpDir, errors) {
 }
 
 // ---------------------------------------------------------------------------------------------- the run
-const WEB = path.join(ROOT, 'web');
+const WEB = typeof args.web === 'string' ? path.resolve(args.web) : path.join(ROOT, 'web');
+if (!fs.existsSync(path.join(WEB, 'js', 'hollow', 'index.js'))) fail(`${WEB} is no web folder of the game`);
 async function main() {
   let t = Date.now();
   const dump = hiveDump();
@@ -797,9 +842,9 @@ async function main() {
         if (rec.arch.draws > BUDGET.draws) rec.over.push(`${rec.arch.draws} draws of ${BUDGET.draws}`);
         if (rec.arch.tris > BUDGET.tris) rec.over.push(`${Math.round(rec.arch.tris / 1000)}k triangles of ${Math.round(BUDGET.tris / 1000)}k`);
         if (rec.arch.deckVerts > BUDGET.deckVerts) rec.over.push(`${Math.round(rec.arch.deckVerts / 1000)}k vertices a deck of ${Math.round(BUDGET.deckVerts / 1000)}k`);
-        if (rec.arch.fresh > 0 && rec.arch.all > BUDGET.programs) rec.over.push(`${rec.arch.all} programs of ${BUDGET.programs} (no device has: ${(rec.arch.forms || []).join('; ') || rec.arch.fresh})`);
+        if (rec.arch.fresh > 0 && rec.arch.all > BUDGET.programs) rec.over.push(`${rec.arch.all} programs of ${BUDGET.programs} (no device has ${rec.arch.fresh}: ${[...(rec.arch.forms || []), ...(rec.arch.why || []).map((q) => 'as a device\'s but ' + q)].join('; ')})`);
         console.log(`${s.name}  ${rec.seconds}s  luma ${rec.luma.mean.toFixed(3)} (${rec.luma.p5.toFixed(2)}..${rec.luma.p95.toFixed(2)})  ${rec.draws} draws ${Math.round(rec.tris / 1000)}k tris` +
-          `${init.parts.length ? `  halls ${rec.arch.draws} draws ${Math.round(rec.arch.tris / 1000)}k tris` : ''}${rec.over.length ? '  OVER BUDGET: ' + rec.over.join(', ') : ''}${rec.notes.length ? '  (' + rec.notes.join('; ') + ')' : ''}`);
+          `${init.parts.length ? `  halls ${rec.arch.draws} draws ${Math.round(rec.arch.tris / 1000)}k tris${rec.ms.build > 1 ? ` built in ${rec.ms.build} ms` : ''}` : ''}${rec.over.length ? '  OVER BUDGET: ' + rec.over.join(', ') : ''}${rec.notes.length ? '  (' + rec.notes.join('; ') + ')' : ''}`);
       } catch (e) {
         rec.error = String(e && e.message || e).slice(0, 600);
         console.log(`${s.name}: ${rec.error}`);
@@ -815,7 +860,7 @@ async function main() {
     const before = COMPARE && fs.existsSync(path.join(COMPARE, 'report.json')) ? JSON.parse(fs.readFileSync(path.join(COMPARE, 'report.json'), 'utf8')) : null;
     const old = new Map(((before && before.shots) || []).map((r) => [r.name, r]));
     report.sheets = [];
-    const line = (r) => (r.error ? r.error : `luma ${r.luma.mean.toFixed(3)} (${r.luma.p5.toFixed(2)}..${r.luma.p95.toFixed(2)})  ${r.draws} draws ${Math.round(r.tris / 1000)}k${init.parts.length ? `, halls ${r.arch.draws} / ${Math.round(r.arch.tris / 1000)}k` : ''}`);
+    const line = (r) => (r.error ? r.error : `luma ${r.luma.mean.toFixed(3)} (${r.luma.p5.toFixed(2)}..${r.luma.p95.toFixed(2)})  ${r.draws} draws ${Math.round(r.tris / 1000)}k${init.parts.length ? `, halls ${r.arch.draws} / ${Math.round(r.arch.tris / 1000)}k${r.ms && r.ms.build > 1 ? `, built in ${r.ms.build} ms` : ''}` : ''}`);
     const head = `${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`;
     for (const d of [1, 2, 3]) {
       const list = report.shots.filter((r) => r.deck === d);
@@ -838,6 +883,7 @@ async function main() {
   const ok = report.shots.filter((r) => r.luma), mean = ok.length ? ok.reduce((a, r) => a + r.luma.mean, 0) / ok.length : 0;
   report.verts = ok.length ? Math.max(...ok.map((r) => r.arch.verts)) : 0;
   report.programs = ok.length ? Math.max(...ok.map((r) => r.programs)) : 0;
+  report.twice = ok.length ? Math.max(...ok.map((r) => r.twice)) : 0;        // (forms compiled more than once, for another number of lights in the scene)
   report.hubPrograms = ok.length ? Math.max(...ok.map((r) => r.arch.all)) : 0; report.newPrograms = ok.length ? Math.max(...ok.map((r) => r.arch.fresh)) : 0;
   report.meanLuma = +mean.toFixed(4);
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
@@ -846,7 +892,7 @@ async function main() {
 <h1>${esc(`${SIZE} ${DOCTRINE} ${SEED}, ${MOOD}, ${QUALITY}`)}</h1><p>mean luma ${report.meanLuma}; ${report.errors.length} browser errors; ${esc(JSON.stringify(timing))}</p>
 ${report.errors.map((e) => `<pre class="bad">${esc(e)}</pre>`).join('')}${report.shots.map((r) => `<figure><img src="${r.name}.png" loading="lazy"><figcaption${(r.over || []).length || r.error ? ' class="bad"' : ''}>${esc(r.name)} - ${esc(r.title)}<br>${esc(r.error || `luma ${r.luma.mean} (${r.luma.p5}..${r.luma.p95}), ${r.draws} draws, ${r.tris} triangles, halls ${r.arch.draws} / ${r.arch.tris}; ${(r.over || []).join(', ')} ${r.notes.join('; ')}`)}</figcaption></figure>`).join('\n')}`);
   const over = report.shots.some((r) => (r.over || []).length);
-  console.log(`${ok.length} of ${shots.length} shots, mean luma ${mean.toFixed(3)}, ${init && init.parts.length ? `${report.hubPrograms} hub programs of ${BUDGET.programs} (${report.newPrograms} new), ` : ''}${report.programs} in all, ${report.errors.length} browser errors, ${(report.shaderErrors || []).length} shader errors; ${timing.all} s, ${timing.cpu} s of work (the first shot at ${timing.first} / ${timing.cpuFirst}): ${JSON.stringify(timing)}`);
+  console.log(`${ok.length} of ${shots.length} shots, mean luma ${mean.toFixed(3)}, ${init && init.parts.length ? `${report.hubPrograms} hub programs of ${BUDGET.programs} (${report.newPrograms} new), ` : ''}${report.programs} in all${report.twice ? ` (${report.twice} compiled twice)` : ''}, ${report.errors.length} browser errors, ${(report.shaderErrors || []).length} shader errors; ${timing.all} s, ${timing.cpu} s of work (the first shot at ${timing.first} / ${timing.cpuFirst}): ${JSON.stringify(timing)}`);
   for (const s of report.sheets || []) console.log('sheet: ' + path.join(out, s));
   for (const e of report.errors.slice(0, 12)) console.log('FAIL browser: ' + e.split('\n')[0]);
   for (const e of (report.shaderErrors || []).slice(0, 4)) console.log('FAIL shader: ' + e.slice(0, 400));
