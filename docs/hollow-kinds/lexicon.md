@@ -102,6 +102,8 @@ The overload is the framework's. Nothing on the panel can raise the asking above
   she speaks, turns away and goes dark when her voice is rested or she is eased, and goes grey when its record is salted.
 * A unit works only at the hopper's tendrils and on the outer throat (its lid's hinge, its neck), out before her knees;
   never on her.
+* For the overhead racks' loading arms the client kind gives two points, both open from above and out before her knees: `in`,
+  where the Drones hold a load out to the tendrils, and `out`, over the lip of the outer throat.
 
 The tile's state (`tile.st`):
 
