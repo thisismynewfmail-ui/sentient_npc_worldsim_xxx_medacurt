@@ -214,7 +214,28 @@ def main():
             check(got2 + left2 == 20 + had2 and got2 == 36 and left2 == 8,
                   "a full pack: what fits comes, the rest stays with them, nothing is lost (%d in pack, %d stayed)" % (got2, left2))
 
-        # 10. errors
+        # 10. whose clothes the panel leaves on: a child's, and those of a woman the Hollow holds (their pockets it empties)
+        for who, age, held in (("a child", 9.0, False), ("a girl of seventeen", 17.0, False), ("a woman a hive holds", 28.0, True)):
+            n3 = person("f", age)
+            if n3 is None:
+                continue
+            n3.outfit = {"hat": C.garment("straw_hat", rng)}
+            n3.inv.slots[:] = [None] * n3.inv.size
+            n3.inv.slots[0] = I.make("apple", 2)
+            p.inv.slots[:] = [None] * 36
+            if held:
+                n3.d["ahold"] = {"hive": "x"}
+            ws.sent.clear()
+            s._handle(conn, {"t": "npc_admin", "id": n3.id, "op": "take_everything"})
+            told = [m.get("text") for m in ws.sent if m.get("t") == "notify"]
+            s._handle(conn, {"t": "npc_admin", "id": n3.id, "op": "toggle_slot", "slot": "hat"})
+            drag("p:%s:hat" % n3.id, "i:5")
+            s._handle(conn, {"t": "inv", "op": "quick", "a": "p:%s:hat" % n3.id})
+            n3.d.pop("ahold", None)
+            check(n3.outfit.get("hat") and not n3.inv.slots[0] and [x["k"] for x in p.inv.slots if x] == ["apple"] and told,
+                  "%s keeps her clothes on, whichever button is pressed and wherever they are dragged (it says: %r)" % (who, told[:1]))
+
+        # 11. errors
         for sig in errors._seen:
             print("     error:", sig)
         check(not errors._seen, "no errors anywhere")

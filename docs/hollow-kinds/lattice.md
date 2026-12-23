@@ -94,7 +94,7 @@ it goes out.
 
 | | |
 |---|---|
-| block | 505 `hdev_lattice` "Reckoning Lattice", chair, light 6 |
+| block | 583 `hdev_lattice` "Reckoning Lattice", chair, light 6 |
 | decks, halls | 2: `cognition_vault` |
 | tier | C |
 | places | 6, pose `lattice` |

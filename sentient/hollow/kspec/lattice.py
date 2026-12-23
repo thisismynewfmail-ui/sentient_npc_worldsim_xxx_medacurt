@@ -10,7 +10,7 @@ ROW = dict(
              "turns through the hive's sums: which road is empty at dusk, how thin a town's watch is.",
     alien=("Kaeyrek-Tesh", "the ring that counts"), gen=(2,), tier="C", module="dev_lattice", hooks=(),
     deck=(2,), hall=("cognition_vault",),
-    block={"id": 505, "label": "Reckoning Lattice", "shape": "chair", "rgb": (190, 184, 164), "light": 6},
+    block={"id": 583, "label": "Reckoning Lattice", "shape": "chair", "rgb": (190, 184, 164), "light": 6},
     slots=6, holds=True, capacity=True, pose="lattice", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the cuffs", free_s=2.0, med_drift=False,
     # ---- the economy: knowledge (dev_lattice.work learns it), for two towns' names and a trickle of power

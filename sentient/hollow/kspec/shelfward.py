@@ -9,7 +9,7 @@ ROW = dict(
              "grilles shut.",
     alien=("Azoul-Oss", "the shelving of the stock"), gen=(2,), tier="A", module="dev_shelfward", hooks=(),
     deck=(1,), hall=("shelf_s", "shelf_n"),
-    block={"id": 487, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
+    block={"id": 565, "label": "Shelf Ward Tier", "shape": "carpet", "rgb": (40, 34, 32), "light": 3},
     slots=10, holds=True, capacity=True, pose="shelfward", crowned=False, care=False, free_label="Raise the grille",
     draw=0.001, idle=0.0, shed=4,
     # the springs' wind a woman moving; sap a grille lift. Her gel and water are the wards' care draw, not the tier's
