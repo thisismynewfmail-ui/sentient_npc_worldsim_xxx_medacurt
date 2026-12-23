@@ -1,50 +1,7 @@
-# d2-vigil: the last steps of the agent that had not finished (stage: re-verification of what is merged; run wf_5a40d6e2-f29; written 2026-12-23T12:50Z)
+# d2-vigil: the last steps of the agent that had not finished (stage: re-verification of what is merged; run wf_5a40d6e2-f29; written 2026-12-23T13:03Z)
 
 ## agent a0cbbe7ca590baf15
 
-- GOT   d2-vigil-rv2 check_fit rc=1 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124507 / # hrun d2-vigil-rv2 light 100 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py kind_vigil.j
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; sed -n 2095,2150p rv2n-d2-vigil/sentient/hollow/devices.py; grep -n "ensure_clues" rv2-d2-vigil/sentient/hollow/*.py; grep -rn "ensure_clues" rv2n-d2-vigil/tests | head; git log --oneline -3 -S"ensure_clues(self.H" factory-next -- sentient/hollow/devices.py; sed -n 2955,2971p rv2n-d2-vigil/sentient/hollow/panel.py; sed -n 179p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md; sed -n 193p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; export PYTHONDONTWRITEBYTECODE=1; H=$S/plan/bin/hrun
-for t in rv2 rv2n; do cd $W/$t-d2-vigil; for m in watch,endure,struggle:1,panic:1,despair:0:1 doze,silence,defiant,engaged,call,plead,defiant:1:1; do timeout 110 $H d2-vigil-rv2 light 100 $S/runs/devkit/demo/look/check_fit.py web/js/hollow/kind_vigil.js web/js/hollow/pose_vigil.js --repo $PWD --modes $m --heights 1.45,1.5,1.58,1.75,1.85,1.92,1.98 | cut -c1-120; tail -25 $(ls -t $S/runs/d2-vigil-rv2/logs/*check_fit.log|head -1) | cut -c1-300; done; done
-- GOT   elif kind == "ignition" and isinstance(dev.get("sp"), (int, float)): /             g["sp"] = dev["sp"] /         elif kind == "palate" and isinstance(dev.get("var"), int): /             g["seg"] = dev["var"] /         elif kind == "lavage" and isinstance(dev.get("path
-- GOT   Terminated / # hrun d2-vigil-rv2 light 100 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py web/js/hollow/kind_vigil.js web/js/hollow/pose_vigil.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/workt
-- SAID  The clue needs a closer look: `st0` publishes `clue: 0`, while the framework only writes the clue when the key is `None`. I'll prove or disprove that directly.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; export PYTHONDONTWRITEBYTECODE=1; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil
-sed -n 193,194p $S/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | cut -c380-1600
-cat > $R/reverify2/clue.py <<'E'
-import sys,os
-sys.path.insert(0,os.getcwd())
-from tests import kinds as K
-from tests.kinds import vigil as TV
-from sentient.hollow import panel as P
-for tag in ("as built","st0 without the key"):
-    b=K.Ctx("vigil",5).bed(); TV._at(b,7.)
-    if tag!="as built":
-        b.dev["st"].pop("clue",None)
-    b.put("calm"); b.run(30)
-    t=b.D.state(b.hive,b.dev); t2=b.D.tile(b.hive,b.dev)
-    print
-- GOT   rv2 / as built | st in the record: 0 | tile: 0 0 /    much later: 0 /    a verb used, panel message: True {'loop': 1.457} / st0 without the key | st in the record: {'loop': 1.457} | tile: {'loop': 1.457} {'loop': 1.457} /    much later: {'loop': 1.457} / rv2n / as built | s
-- SAID  Confirmed: `st0` sets the clue to 0, so the framework never writes the real one and the machine shows nothing until a panel is opened. On to the fit results and the renders.
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cat $R/verify/client/mk.py | tail -5; grep -n "zz_v" -r $S/runs/d2-vigil/logs $S/runs/d2-vigil-rv2/logs -l | tail -3; L=$(grep -l "zz_v" $S/runs/d2-vigil-rv2/logs/*.log | tail -1); head -3 $L; ls -la $S/out/d2-vigil-rv2 | head -20; cd $W/rv2n-d2-vigil; diff <(cd ../rv2-d2-vigil; cat tools/hollow_devices_gallery.mjs) tools/hollow_devices_gallery.mjs | head -20; for i in 1 2 3 4; do python3 -B $R/verify/client/mk.py $R/reverify/s$i.js; mv tools/zz_v.mjs tools/zz_v$i.mjs; done; ls tools/zz*; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8
-- GOT   } / ''' / sc=open(sys.argv[1]).read() / src=src.replace(anchor,inj.replace('__SC__',sc)+anchor) / open('tools/zz_v.mjs','w').write(src) / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/114419_4326_node.log / /tmp/claude-0/s/700943689241/scratchpad/fact
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; H=$S/plan/bin/hrun; L=$(ls $R/logs/*node.log | tail -1); head -1 $L; grep -h "zz_v" $R/last_steps.md | head -3 | cut -c1-300; O=$S/out/d2-vigil-rv3; mkdir -p $O; cd $W/rv2n-d2-vigil
-cat > $R/reverify2/fit.sh <<E
-cd $W/rv2n-d2-vigil
-$H d2-vigil-rv2 heavy 1500 $S/runs/devkit/demo/look/check_fit.py web/js/hollow/kind_vigil.js web/js/hollow/pose_vigil.js --repo $W/rv2n-d2-vigil --modes watch,endure,struggle:1,panic:1,despair:0:1,doze,silence,defiant,engaged,plead --heights 1.5,1.6,1.75,1.85,1.92 > $R/reverify2/fit.txt
-E
-nohup bash $R/reverify2/fit.sh >/dev/nul
-- GOT   # hrun d2-vigil browser 900 :: node tools/hollow_people_gallery.mjs --only holds,standins --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/final_rp/people / 7://   node tools/hollow_devices_gallery.mjs [--out <dir>] [--kinds <kinds|deck1|deck2|
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil; O=$S/out/d2-vigil-rv3; sed -i "s#--kinds vigil --out $O/s#--kinds vigil --sheets device --size 480x400 --port 8974 --out $O/s#" $R/reverify2/sheets.sh; grep -c 8974 $R/reverify2/sheets.sh; nohup bash $R/reverify2/sheets.sh >/dev/null 2>&1 & 
-S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil; for i in $(seq 55); do [ -f $S/out/d2-vigil-rv3/s4.txt ] && break; python3 -c "import time;time.sleep(2)"; done; ls $S/out/d2-vigil-rv3/*; cat $S/out/d2-vigil-rv3/*.txt; cat $R/reverify2/*.txt | grep -v rc=0 | cut -c1-90; tail -2 $R/reverify2/head.txt | cut -c1-60;tail -2 $R/reverify2/merged.txt | cut -c1-60
-- GOT   1 / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s1.txt / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s2.txt / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s3.txt / /tmp/claude-0/s/700943689241/scratchpad/fa
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s1/vigil.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s2/vigil.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/s3/vigil.png
-- GOT   
-- GOT   
-- GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil; grep -n -i "niche" sentient/hollow/hive2/*.py | cut -c1-220 | head -40; grep -n '"vigil"' sentient/hollow/hive2/*.py | cut -c1-240 | head -20; grep -n -i niche $R/report.md $R/design.md $S/design/client_arch.md | cut -c1-400 | grep -i "vigil\|0\.5\|bell" | head; grep -n "shoulderL\|armW\|upperArm" web/js/models/person.js web/js/*.js 2>/dev/null | head -20; ls $S/out/d2-vigil-rv2/s4 $S/out/d2-vigil-rv3; cat $R/reverify2/fit.txt
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv2/s4/vigil.png
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil-rv3/dev/vigil.png
 - GOT   sentient/hollow/hive2/__init__.py:8:    common    the skeleton shared by decks 2 and 3 (the Long Throat ring, the spokes, niches, the Spine's stations) / sentient/hollow/hive2/build.py:338:        """v1's quarters without the Skin Vat (it moves to the Atelier of
@@ -72,3 +29,47 @@ cat > $R/reverify2/s5.js <<'E'
 - GOT   
 - SAID  The pictures confirm both points. The fit check and the last suites are still running, so I'm waiting on those.
 - DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/reverify2; timeout 580 bash -c "until grep -q DONE $R/head.txt && grep -q DONE $R/merged.txt && grep -q rc= $R/fit.txt; do sleep 5; done"; cut -c1-70 $R/head.txt $R/merged.txt $R/fit.txt; for l in $(grep -h -v "rc=0" $R/head.txt $R/merged.txt $R/fit.txt | grep -o '/tmp[^ ]*log'); do echo "## $l" | sed 's#.*/##'; grep -h "^FAIL\|^ *FAIL" $l | cut -c1-260 | head -8; done
+- GOT   head kind_3 | d2-vigil-rv2 test_hollow_kind rc=0 5s fails=0 log=/tmp/c / head kind_808 | d2-vigil-rv2 test_hollow_kind rc=0 6s fails=0 log=/tmp / head kind_60606 | d2-vigil-rv2 test_hollow_kind rc=0 6s fails=0 log=/t / head registry | d2-vigil-rv2 test_hollow_regist
+- SAID  Fit passes. The fuzz run with a new seed fails its harm invariant (I-MS) on both trees, which matters more than anything else here.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil; L=$(ls -t $S/runs/d2-vigil-rv2/logs/*controls_fuzz.log | head -1); grep "I-MS" $L | head -1 | cut -c1-3000; grep -n "I-MS" tests/test_hollow_controls_fuzz.py | cut -c1-260 | head -20; tail -4 $(ls -t $S/runs/d2-vigil-rv2/logs/*check_fit.log|sed -n 1,3p) | cut -c1-200; grep -h FAIL $(ls -t $S/runs/d2-vigil-rv2/logs/*factory_client.log | head -1) | cut -c1-250
+- GOT   -- S1 the walks: 100 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT) / 20:       I-MS   every occupant of the hive (not only the device acted on): no exposure component higher (her held_s up / 181:    world, the others out of it), a witness 
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil; for L in $(ls -t $S/runs/d2-vigil-rv2/logs/*controls_fuzz.log | head -2); do echo "## $L"; grep "^FAIL vigil" $L | sed 's/.*first: //' | cut -c1-1500; done; sed -n 311,375p tests/test_hollow_controls_fuzz.py; sed -n 725,765p tests/test_hollow_controls_fuzz.py; for f in $(ls -t $S/runs/d2-vigil-rv2/logs/*check_fit.log|head -3); do tail -3 $f | cut -c1-220; done
+- GOT   ## /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125619_17649_test_hollow_controls_fuzz.log / ["I-MS: vigil 'junction' at None -> ok: h1:vigil:901 vigil_w0: eye rose 0 -> 0.075"] / ## /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil; export PYTHONDONTWRITEBYTECODE=1; sed "s/^if __name__/import atexit\nif __name__/" tests/test_hollow_controls_fuzz.py > /dev/null
+python3 - <<E
+s=open('tests/test_hollow_controls_fuzz.py').read()
+a="                for b_ in i_ms(m0, m1, freed):\n"
+assert s.count(a)==1
+s=s.replace("                m0 = measure(W)\n                rel = None\n","                m0 = measure(W)\n                T0_ = H.now(); H0_ = (dev.get('proc') or {}).get('hood_t')\n                rel = None\n")
+s=s.replace(a,a+"                    print('PROBE'
+- GOT   def act(W, conn, dev, verb, place, ao, arg, rid): /     """One act as the browser sends it: a tap, or down - the hold's time - up.""" /     H = W.H /     base = {"t": "hdev_act", "pos": list(dev["a"]), "a": verb, "slot": place, "rid": rid} /     if arg is not None: /   
+- SAID  The fuzz red comes from the player's hood reaching its natural hour during a 2 s hold, so no verb caused harm. I'll check whether the repair introduced it, and save the remaining proofs.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cd $W/rv2n-d2-vigil; export PYTHONDONTWRITEBYTECODE=1
+git show 5932d9ae:sentient/hollow/dev_vigil.py | grep -n "def exposure" -A12
+cp tests/zz_fuzz.py $R/fuzz_probe.py; cp sentient/hollow/dev_vigil.py /tmp/dv_new.py; git show 5932d9ae:sentient/hollow/dev_vigil.py > sentient/hollow/dev_vigil.py
+FUZZ_N=100 FUZZ_SEED=2468 timeout 60 python3 -B tests/test_hollow_controls_fuzz.py --kinds vigil 2>&1 | grep "vigil: 100 walks" | head -1 | cut -c1-150
+cp /tmp/dv_new.py sentient/hollow/dev_vigil.py; rm /tmp/dv_new.py; git diff --quiet fp/d2-vigil -- sentie
+- GOT   559:    def exposure(self, H, hive, dev, slot, n, sm): / 560-        s = self.look(H, dev) / 561-        now = H.now() / 562-        secs = min(GH, P.horizon_s(H, hive, dev, slot, self, n, sm)) / 563-        if s.get("nid") is None or s.get("dark") is not None or secs
+- SAID  The repair introduced it: the old code passes the same walk. `factory-next` has moved meanwhile, so I'll re-check the remaining reds and the clue on its newest head.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cd $W/rv2n-d2-vigil; export PYTHONDONTWRITEBYTECODE=1; rm -f tools/zz_*.mjs tests/zz_fuzz.py; git merge --abort; git status --short | head -3; git merge --no-commit --no-ff factory-next 2>&1 | tail -1; git log -1 --oneline factory-next
+r(){ $S/plan/bin/hrun d2-vigil-rv2 light 115 "$@" | cut -c1-70; }
+r tests/test_hollow_kind.py --kind vigil; r tests/test_hollow_factory_client.py --kind vigil;  python3 -B $R/clue.py | head -3; (r tests/test_hollow_plan_msg.py)
+for t in kind factory_client plan_msg; do grep -h "^FAIL" $(ls -t $S/runs/d2-vigil-rv2/l
+- GOT   Automatic merge went well; stopped before committing as requested / 90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place / d2-vigil-rv2 test_hollow_kind rc=0 6s fails=0 log=/tmp/claude-0/s/7009 / d2-vigil-rv2 test_hollow_factory_clie
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cd $W/rv2n-d2-vigil
+nohup $S/plan/bin/hrun d2-vigil-rv2 heavy 1500 tests/test_hollow_kind.py --kind vigil --world > $R/world.txt 2>&1 &
+S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; tail -12 $(ls -t $S/runs/d2-vigil-rv2/logs/*factory_client.log | head -1) | cut -c1-400; (cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; $S/plan/bin/hrun d2-vigil-rv2 light 60 tests/test_hollow_factory_client.py --kind lung | cut -c1-70; tail -4 $(ls -t $S/runs/d2-vigil-rv2/logs/*factory_client.log |
+- GOT   Traceback (most recent call last): /   File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2n-d2-vigil/tests/test_hollow_factory_client.py", line 1633, in <module> /     sys.exit(main()) /              ~~~~^^ /   File "/home/user/sentient_npc_world
+- SAID  The factory_client crash is the suite's own (`ONLY` undefined, on the base too). The world run has one red, so I'm checking what that line measures and rerunning it.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cd $W/rv2n-d2-vigil; grep -rn "the hive counts" -B32 tests/kinds/*.py tests/test_hollow_kind.py | cut -c1-210 | tail -48; grep "^ok   W\|^FAIL" $(ls -t $S/runs/d2-vigil-rv2/logs/*test_hollow_kind.log | head -1) | cut -c1-260
+for i in 1 2; do timeout 200 $S/plan/bin/hrun d2-vigil-rv2 heavy 180 tests/test_hollow_kind.py --kind vigil --world | cut -c1-60;  grep "^FAIL W" $(ls -t $S/runs/d2-vigil-rv2/logs/*test_hollow_kind.log | head -1); done
+cd $W/factory-next; timeout 200 $S/plan/bin/hrun d2-vigil-rv2 heavy 180 tests/test_hollow_kind.py --kind cra
+- GOT   tests/kinds/_world.py-590-    w.ticks(20) / tests/kinds/_world.py-591-    if was and not her.held: / tests/kinds/_world.py-592-        r.ok(her.alive, "her session ended while the player was away: she is out of it, alive") / tests/kinds/_world.py-593-        return / 
+- SAID  It is persistent on the vigil and green on the cradle, so I need the magnitude and cause.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$S/runs/d2-vigil/reverify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees; cd $W/rv2n-d2-vigil; export PYTHONDONTWRITEBYTECODE=1
+grep -n "^def body_worse" -A34 sentient/hollow/devices.py; grep -n "^def body_mark" -A14 sentient/hollow/devices.py; grep -n "def _sequence" -A45 tests/kinds/_world.py; grep -n "Verb(\"free\"" sentient/hollow/dev_*.py | cut -c1-200
+cp tests/kinds/_world.py $R/_world.orig
+python3 - <<'E'
+p='tests/kinds/_world.py'; s=open(p).read()
+s=s.replace("            mark[0] = D.body_mark(her.n.body)\n        return gone\n","            mark[0] = D.body_mark(her.n.body); T_ = mark.append((w.H.now(), her.n.
+- GOT   1219:def body_worse(m, b): / 1220-    """What is worse in body b than in its mark m (body_mark, taken before) on a release's and a player's verb's scale / 1221-    (audit D4's extended I-RX: no body field worse after a release than before it): a floor vital's need

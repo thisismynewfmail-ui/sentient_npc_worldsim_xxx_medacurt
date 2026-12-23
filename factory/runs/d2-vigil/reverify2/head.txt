@@ -12,3 +12,13 @@ head safety | d2-vigil-rv2 test_hollow_safety rc=1 114s fails=5 log=/tmp/claude-
 head chores | d2-vigil-rv2 test_hollow_chores rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124822_2624_test_hollow_chores.log
 head plan_msg | d2-vigil-rv2 test_hollow_plan_msg rc=1 95s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124834_3056_test_hollow_plan_msg.log
 head panel | d2-vigil-rv2 test_hollow_panel rc=1 40s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125010_5794_test_hollow_panel.log
+head panel_kind | d2-vigil-rv2 test_hollow_panel_kind rc=1 35s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125051_7242_test_hollow_panel_kind.log
+head minds2 | d2-vigil-rv2 test_hollow_minds2 rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125126_9007_test_hollow_minds2.log
+head captive_mind | d2-vigil-rv2 test_hollow_captive_mind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125131_9182_test_hollow_captive_mind.log
+head mind | d2-vigil-rv2 check_mind rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125142_9470_check_mind.log
+head fclient | d2-vigil-rv2 test_hollow_factory_client rc=1 13s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125144_9554_test_hollow_factory_client.log
+head shaders | d2-vigil-rv2 test_hollow_shaders rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125253_11446_test_hollow_shaders.log
+head people | d2-vigil-rv2 test_hollow_people rc=0 53s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125306_11915_test_hollow_people.log
+head economy | d2-vigil-rv2 test_hollow_economy rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125400_13460_test_hollow_economy.log
+head fuzz | d2-vigil-rv2 test_hollow_controls_fuzz rc=1 73s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125406_13593_test_hollow_controls_fuzz.log
+DONE
