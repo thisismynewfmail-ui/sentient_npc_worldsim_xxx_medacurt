@@ -37,8 +37,11 @@ world.  Nothing here knows which of the 33 are live today: every check holds wha
   * the accessors (recovery_for, rested with F-11's waiver, doctrine_wants, chores_for, will, flags, ...), D8's
     `distressing`, the shared numbers kindspec copies (GAME_HOUR, the doctrines, the verb classes, the castes, the
     vitals, the 32 documented modes) and the content words of every row's text;
+  * R-9: docs/hollow.md's tables that name every kind, between the marks of tools/hollow_docs.py that writes them from the
+    rows: every kind has its line, in the registry's order, and the hold.k section names every pose a held body takes. The
+    numbers in them are the tool's own --check, for whoever closes a wave: a table behind the rows is told here, not failed;
   * R-12: tools/dump_kindspec.py --out <scratch> writes valid JSON equal to kindspec.dump(), which round-trips; a path
-    inside the repository is refused;
+    inside the repository is refused, as hollow_docs.py's is;
   * the 13 things the factory's machines give a hand that reaches into them (integration.md 3.6): each an item with a
     drawn sprite, what it is good for in life.body's own effects, and Hush Resin good for nothing on a person;
   * kindspec imported in a clean interpreter loads nothing of the game but its own rows.
@@ -1567,6 +1570,84 @@ def factory_items():
           "item (%s)" % (off or "%d kinds of loot" % len(EC.LOOT)))
 
 
+# ====================================================================== the tools that write from the registry
+def _tool(name):
+    """tools/<name>.py as a module (tools is no package); its main(argv) is what the command line calls."""
+    spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, "tools", name + ".py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+
+    def run(*argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = tool.main(list(argv))
+        return rc, buf.getvalue().strip()
+    return tool, run
+
+
+# ====================================================================== R-9: the tables of docs/hollow.md that name every kind
+@guarded
+def docs_index():
+    tool, run = _tool("hollow_docs")
+    page = _text("docs", "hollow.md")
+    there, now = tool.found(page), tool.tables()        # (ValueError, and so a failure, if a table's marks are not there once)
+    lines = {n: t.split("\n") for n, t in there.items()}
+    wrong = [n for n in tool.NAMES if lines[n][:2] != now[n].split("\n")[:2]]
+    check(not wrong and len(there) == 5, "docs/hollow.md holds the registry's five tables, each with this tool's columns%s"
+          % (": not %s" % ", ".join(wrong) if wrong else ""))
+
+    def named(n, column=0):
+        """The kinds (or poses) a table's lines are for: the code word in that column, linked to its page or not."""
+        cells = [re.split(r"(?<!\\)\|", ln)[1 + column].strip() for ln in lines[n][2:]]
+        got = [re.match(r"\[?`(\w+)`(?:\]\((\S+)\))?$", c) for c in cells]
+        return [m.group(1) if m else c for m, c in zip(got, cells)], [m.group(2) for m in got if m and m.group(2)]
+    for n in ("kinds", "state", "economy"):
+        keys, links = named(n)
+        check(keys == list(K.SPECS), "R-9: the page's %s table has every kind's line, once, in the registry's order (%d)%s"
+              % (n, len(keys), "" if keys == list(K.SPECS) else
+                 "; missing %s, unknown %s" % (sorted(set(K.SPECS) - set(keys)), sorted(set(keys) - set(K.SPECS)))))
+        lost = [x for x in links if not os.path.isfile(os.path.join(ROOT, "docs", *x.split("/")))]
+        check(not lost and len(links) >= len(FACTORY), "its links lead to the kinds' own pages (%d%s)"
+              % (len(links), "; no page: %s" % lost if lost else ""))
+    keys = named("chores")[0]
+    check(set(keys) <= set(K.SPECS) and keys, "the chores table names kinds of the registry alone (%d lines)" % len(keys))
+    m = re.search(r"^### `hold\.k` kinds and poses\n(.*?)^## ", page, re.S | re.M)
+    said = set(re.findall(r"^\| `(\w+)` \|", m.group(1), re.M)) if m else set()
+    poses = {p for r in K.SPECS.values() if r["holds"] for p in ((r["pose"],) if isinstance(r["pose"], str) else r["pose"])}
+    check(poses and poses <= said, "R-9: the hold.k section has a line for every pose a held body takes (%d)%s"
+          % (len(poses), "; not %s" % sorted(poses - said) if poses - said else ""))
+    late = tool.behind(page, now)
+    print("     the tables' numbers: %s" % (", ".join("%s is behind the rows in %d line(s)" % x for x in late) +
+                                            " (tools/hollow_docs.py --out writes the page anew)" if late else "the rows'"))
+    rc, told = run("--check")
+    check(rc == (1 if late else 0) and all(n in told for n, _ in late), "tools/hollow_docs.py --check says the same (exit %d)" % rc)
+
+    def outside(text):
+        for n in tool.NAMES:
+            a, b = tool.marks(n)
+            text = text[:text.index(a) + len(a)] + text[text.index(b):]
+        return text
+    new = tool.written(page, now)
+    check(not tool.behind(new, now) and outside(new) == outside(page) and tool.written(new, now) == new,
+          "the page it writes has the rows' tables, and not a letter changed around them")
+    with tempfile.TemporaryDirectory(prefix="wp31_docs_") as scratch:
+        out = os.path.join(scratch, "fresh")
+        rc, told = run("--out", out)
+        wrote = {n: open(os.path.join(out, n), encoding="utf-8").read() for n in os.listdir(out)} if os.path.isdir(out) else {}
+    check(rc == 0 and set(wrote) == {"hollow.md", "hollow_tables.md"} and wrote["hollow.md"] == new and
+          tool.found(wrote["hollow_tables.md"]) == now, "tools/hollow_docs.py --out <scratch> writes that page, and its tables alone")
+    for where in (os.path.join(ROOT, "docs", "should_not_exist"), ROOT):
+        rc, told = run("--out", where)
+        check(rc == 2 and "refused" in told and not os.path.exists(os.path.join(where, "hollow_tables.md")),
+              "it writes nothing inside the repository (%s: exit %d)" % (os.path.relpath(where, ROOT), rc))
+    broken = page.replace(tool.marks("poses")[1], "", 1)
+    try:
+        tool.written(broken, now)
+        check(False, "a page that lost a mark is refused - it was written")
+    except ValueError as e:
+        check("poses" in str(e), "a page that lost a mark is refused (%s)" % str(e)[:60])
+
+
 # ====================================================================== R-12: the dump
 @guarded
 def dump_roundtrip():
@@ -1575,7 +1656,8 @@ def dump_roundtrip():
     check(d["frame"]["exit"][0] == [[["med.plasma", ">=", 0.55]], ["cradle", "berth"], "drained"]
           and d["loom"]["v2"]["session"] == {"kind": "shift"} and d["frame"]["block"]["rgb"] == [34, 40, 36],
           "dump(): tuples as lists, the v2 overrides kept")
-    out_dir = tempfile.mkdtemp(prefix="wp03_dump_")
+    scratch = tempfile.TemporaryDirectory(prefix="wp03_dump_")      # (gone with the section, whatever fails in it)
+    out_dir = scratch.name
     out = os.path.join(out_dir, "kindspec.json")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", out],
@@ -1585,29 +1667,21 @@ def dump_roundtrip():
     check(ok and got == d, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)"
           % (p.stdout.strip() or p.stderr.strip()[-200:]))
     # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
-    spec = importlib.util.spec_from_file_location("dump_kindspec", os.path.join(ROOT, "tools", "dump_kindspec.py"))
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
-
-    def run(target):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            rc = tool.main(["--out", target])
-        return rc, buf.getvalue()
+    _, run = _tool("dump_kindspec")
     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
-    rc, said = run(inside)
+    rc, said = run("--out", inside)
     check(rc == 2 and not os.path.exists(inside) and "refused" in said,
           "a path inside the repository is refused (exit 2, nothing written)")
-    rc, said = run(ROOT)
+    rc, said = run("--out", ROOT)
     check(rc == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
           "the repository's root as the out directory is refused too")
     other = os.path.join(out_dir, "other_checkout")
     os.makedirs(os.path.join(other, ".git"))
-    rc, said = run(os.path.join(other, "sub", "dir") + os.sep)
+    rc, said = run("--out", os.path.join(other, "sub", "dir") + os.sep)
     check(rc == 2 and not os.path.exists(os.path.join(other, "sub")),
           "a path inside any other git working tree (a checkout above a worktree) is refused, nothing written")
     target = os.path.join(out_dir, "fresh", "nested") + os.sep
-    rc, said = run(target)
+    rc, said = run("--out", target)
     check(rc == 0 and json.load(open(os.path.join(target, "kindspec.json"), encoding="utf-8")) == d,
           "an out path ending in a separator is a directory (made, kindspec.json in it)")
 
@@ -1652,6 +1726,7 @@ def main():
         strings()
         factory_shared()
         factory_items()
+        docs_index()
         dump_roundtrip()
         clean_import()
     dt, share = processor(suite)
