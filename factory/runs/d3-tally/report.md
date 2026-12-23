@@ -1,5 +1,36 @@
 # WP-D3.2 tally
 
+## Repair round 2
+All three findings were real. Findings 2 and 3 are fixed. Finding 1 is fixed for a tangled drum, a dark deck and a dropped band, but one case remains: a player who goes creative, frees a woman and is back in survival before the hive's next beat (1 clock second near, 20 far) is still cried out. That needs a call in session.py (needs.md 15), and the page says so. The kind also makes no heap per frame in its busy state now, and rests when switched off. The work-round for broken lights is removed because factory-next does it. The per-kind runner passes unpatched. Six other suites still fail: five on the same checks as factory-next, and the new test_hollow_panel_kind, which I read as a fault in its scene for fixtures.
+
+Commits: 8f012638 (merge of factory-next 46b0af4b), c5bb0eda, ed92764e, 5b97c223 (merge of factory-next edca05be), 503b3510
+
+- **test_hollow_kind --kind tally (factory-next edca05be merged, unpatched)**: pass on the day's seed and seeds 1, 2, 3: 142 ok, 0 failed, 12 skipped
+- **the same and test_hollow_castes2 --unit, private tree with fp/wp23's files**: pass, seeds 1, 2, 3 (148 ok); castes2 40 checks, 0 failed
+- **verifier's attack.py**: A1 silent for tangle, dark and plain-beat; no-beat still raises 'missing' (the remaining gap); A11 clean
+- **verifier's world2.py seed 5 (heavy, real session)**: pass: PLAIN and TANGLED raise nothing, no error logged
+- **world_scene.py seed 5 (heavy)**: pass, no error
+- **panel --unit, words, lines, devices, chores, minds2, captive_mind --no-world, registry, standins, people, factory_client, panel_client, shaders --kinds tally, creative, saves**: pass on the final commit
+- **devkit client gate run.py --kind tally**: ALL OK: 9 draws, 13558 triangles near (10 and 13694 busy); 4 and 2650 far; light step 0.200; before this round it failed on heap (about 1460 bytes a frame, now under its limit of 8) and on 'switched off'
+- **gallery (out/d3-tally/fix2, fix2_broken)**: rc 0; read: finder with seven rows, day, night, close, failing power, broken. fix2 was drawn before the last merge and commit
+- **test_hollow_panel_kind --kind tally (new suite)**: FAIL: 3 (dim and silence never offered, I-CARE 0 verbs): its scene gives a fixture a census row of nobody. With my patch to a private copy of the suite: all ok
+- **test_hollow_economy**: FAIL: only its 3 s limit (3.44 s); factory-next 9.65 s
+- **test_hollow_safety --unit**: FAIL: 2, the same two on factory-next
+- **test_hollow_controls_fuzz --kinds tally**: FAIL: 1 (S4 calls a missing ECO._fail), the same on factory-next with berth; S4 did not run for tally
+- **test_hollow_cantor2 (timed)**: FAIL: 3, timing only (A12 4.67 and 4.36 ms, pure sections 4.15 s); the same three on factory-next (4.32, 3.56 ms, 7.83 s, run outside the timed lane)
+- **test_hollow_ground**: FAIL: 2 (deck banks), the same two with the same numbers on factory-next
+- **owncheck, signatures, worktree**: CLEAN (6 files); every new commit signed; worktree clean
+
+Deviations: Her town moved from the finder's place line to the note under it. Beyond the findings: frame() was split so the tile is read in one place, for the heap rule. The check that a broken drum's lights sink left with the work-round (devices.js does it; seen in a picture); a switched-off check took its place.
+
+Blocked: Nothing stops the package. The remaining creative case waits on session.py (needs.md 15), the panel_kind failures on that suite's owner (needs.md 17, patch panel_kind_fixture.patch.py). Items 9 (dot tones), 11 (+0.2 alarm in manager.escaped) and 14 (nobody reads the amber rounds) stay open; 8, 10 and 12 are settled by factory-next.
+
+1. Creative hush (bug): confirmed. The drum now keeps when the player was last hidden (proc.hid_t) and where lone bands lay then (proc.hid_b) on every beat, turning or not, and hushes any vial last read before that. Checked: tangled, dark deck, tangled and saved, a band dropped under a tangle, a woman lost later; each has a survival twin that is told, and a true loss after she was heard again is told. Side effect: a real loss at the time the player was hidden is hushed too, since no band can say which it was. Not closed: hidden and back between two beats; dev_tally.note_hidden() is there for session.py to call.
+2. Finder line (minor): confirmed. The line is now hall (no 'The', no deck in brackets) and deck alone; the longest named hall is 26 letters and shows whole in the picture, as does the berth row. Colour, reason, time and town or kin stand below.
+3. Junk census rows (minor): confirmed. stray, dev, kind and hall that are not text are emptied; both reported rows are in the junk check, now with a lone band lying there. eco.freeze as a string no longer raises either.
+Proof: nine mutations of these guards (stamp only while turning, no time, no place, place never forgotten, stray, kind/dev, town, brackets, off gate) each turn the kind's checks red.
+Not changed: one carried band beside a Keeper is still found once for each lost woman (the verifier called it taste). Not run: test_hollow_kind --world, the machine inside a real count-room.
+
 (The first build's report is below, under "First build"; the repair comes first.)
 
 ## Repair
