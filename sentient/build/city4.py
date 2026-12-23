@@ -1360,9 +1360,10 @@ class TownPlanner4(TownPlanner3):
         for pl in self.plots:
             sp = pl.get("spec")
             a = CAT.ARCHETYPES.get((sp or {}).get("arch"))
-            if not sp or not pl.get("dense") or sp.get("kind") not in ("garden", "graveyard", "field") and not (a is not None and a.builder):
+            open_ = (sp or {}).get("kind") in ("garden", "graveyard", "field")
+            if not sp or not pl.get("dense") or sp.get("kind") == "plaza" or not open_ and a is not None and not a.builder:
                 continue
-            least = a.min_size[0] if a is not None else 7
+            least = a.min_size[0] if a is not None else 7 if open_ else 99
             along = pl["rot"] in (N_, S_)
             lo, hi = ("x0", "x1") if along else ("z0", "z1")
             for o in self.plots:
