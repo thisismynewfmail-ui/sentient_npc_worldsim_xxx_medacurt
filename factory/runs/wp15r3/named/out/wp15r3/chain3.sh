@@ -1,0 +1,4 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp15r3; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp15r3 heavy 1500 tests/test_hollow.py; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp15r3 heavy 900 tests/test_hollow_creative.py
+for s in 1 77 4242; do PYTHONHASHSEED=$s /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp15r3 light 60 tests/test_hollow_logistics.py; done
+for d in next nextp; do cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp15r3/$d; echo "== $d"; for t in logistics economy econz words; do /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp15r3 light 90 tests/test_hollow_$t.py; done; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp15r3 heavy 1500 tests/test_hollow.py; done
+echo CHAIN3 DONE

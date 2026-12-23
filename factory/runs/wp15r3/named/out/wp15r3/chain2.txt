@@ -1,0 +1,2 @@
+wp15r3 r3b_fuzz rc=0 257s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125654_3966_r3b_fuzz.log
+wp15r3 r3b_fuzz rc=0 260s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125654_3965_r3b_fuzz.log

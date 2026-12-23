@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp15r3",
+   "title": "WP15R3 Logistics: the third post-merge fix (coordinator package)",
+   "notes": true
+  }
+ },
+ "id": "wp15r3",
+ "run": "wf_0b44a7fb-c97",
+ "started": "2026-12-23T08:54:56.395Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "ac53ceb97759c2f71",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp15r3",
+ "head": "1ae1e25a46ab0dbd78757d591b39a581867d47ee",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

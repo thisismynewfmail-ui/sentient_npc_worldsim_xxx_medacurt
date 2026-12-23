@@ -1,0 +1,4 @@
+wp15r3 test_hollow_logistics rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125351_1666_test_hollow_logistics.log
+wp15r3 test_hollow_economy rc=1 5s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125353_1739_test_hollow_economy.log
+wp15r3 test_hollow_background rc=1 45s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125358_1829_test_hollow_background.log
+wp15r3 test_hollow_econz rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/125443_2418_test_hollow_econz.log
