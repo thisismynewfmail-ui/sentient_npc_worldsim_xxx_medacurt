@@ -1,0 +1,6 @@
+wp28 test_hollow_economy rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130602_8204_test_hollow_economy.log
+wp28 test_hollow_growth rc=0 215s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130651_8511_test_hollow_growth.log
+wp28 test_hollow_logistics rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131026_9950_test_hollow_logistics.log
+wp28 test_hollow_creative rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131028_9984_test_hollow_creative.log
+wp28 test_hollow_panel rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131128_10227_test_hollow_panel.log
+wp28 test_hollow_aliens rc=1 244s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131132_10267_test_hollow_aliens.log

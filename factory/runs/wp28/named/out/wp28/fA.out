@@ -1,0 +1,11 @@
+wp28 test_hollow_floor2 rc=0 49s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130602_8195_test_hollow_floor2.log
+wp28 test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130651_8479_test_hollow_registry.log
+wp28 test_hollow_safety rc=0 147s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130656_8563_test_hollow_safety.log
+wp28 test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130923_9231_test_hollow_devices.log
+wp28 test_hollow_framework2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130925_9271_test_hollow_framework2.log
+wp28 test_hollow_kept rc=1 17s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130927_9303_test_hollow_kept.log
+wp28 test_hollow_nopreg rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130944_9409_test_hollow_nopreg.log
+wp28 test_hollow_seams rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130951_9443_test_hollow_seams.log
+wp28 test_hollow_words rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/130958_9522_test_hollow_words.log
+wp28 test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131004_9803_test_hollow_lines.log
+wp28 test_hollow_controls_fuzz rc=1 80s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/131004_9835_test_hollow_controls_fuzz.log

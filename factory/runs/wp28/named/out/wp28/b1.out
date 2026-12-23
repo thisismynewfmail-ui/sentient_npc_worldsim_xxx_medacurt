@@ -1,0 +1,5 @@
+wp28 test_hollow_floor2 rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125420_1961_test_hollow_floor2.log
+wp28 test_hollow_registry rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125500_2196_test_hollow_registry.log
+wp28 test_hollow_safety rc=0 124s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125513_2413_test_hollow_safety.log
+wp28 test_hollow_seams rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125717_4290_test_hollow_seams.log
+wp28 test_hollow_devices rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125727_4366_test_hollow_devices.log

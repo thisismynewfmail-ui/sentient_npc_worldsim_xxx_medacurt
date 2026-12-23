@@ -1,0 +1,13 @@
+seed 8812 (again: --seed 8812); the floor gate of carousel
+-- F-L: the ladder from the registry - stop, session end, exit, soft, hard, lethal
+ok   the floor's marks for blood rise: clear 0.33, soft 0.36, hard 0.4, lethal 0.5 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for water rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for food rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for air rise: clear 10, soft 13, hard 23, lethal 48 (a let-out woman held 2 short of it)
+ok   the floor's marks for cold rise: clear 1.5, soft 2, hard 3, lethal 9 (a let-out woman held 2 short of it)
+ok   the floor's marks for heat rise: clear 2, soft 2.5, hard 3.5, lethal 6 (a let-out woman held 1.5 short of it)
+ok   F-L carousel: 2 stop(s), 1 exit(s), its session and caps in the ladder's order
+-- F-Z: 13 bodies, two game days, 40x and 200x, in the world and out of it (seed 8812)
+ok   F-Z carousel: back in 162, back: out 39, beats 142, eased 52, fetched 2, held 7724, loose 10996, moved on 2, out: bound 172, out: floor 2, set down 174 (1.4 s)
+
+all 8 checks pass (seed 8812), 1 s of CPU, 1 s by the clock

@@ -1,0 +1,2 @@
+wp28 test_hollow_body_devices rc=0 51s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125420_1960_test_hollow_body_devices.log
+wp28 test_hollow_work_devices rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/125511_2379_test_hollow_work_devices.log

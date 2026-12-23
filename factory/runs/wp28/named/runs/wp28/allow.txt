@@ -1,0 +1,5 @@
+# WP-28 (plan.md section "### WP-28"): the complete file list
+sentient/hollow/devices.py
+sentient/hollow/dev_cradle.py
+sentient/hollow/kindspec.py
+tests/test_hollow_floor2.py
