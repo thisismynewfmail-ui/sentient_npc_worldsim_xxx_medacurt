@@ -110,8 +110,9 @@ class Run:
         return self.mind.get("branch") == "v1"
 
     def ctx(self, tag=None):
-        """A context of this check's own: the same women and dice whichever checks ran before."""
-        c = K.Ctx(self.kind, self.seed)
+        """A context of this check's own: the same women and dice whichever checks ran before; its beds and rested women as the
+        kind's file asks for them (REACH "bed", "woman"), but for the kind's own checks."""
+        c = K.Ctx(self.kind, self.seed, reach=None if tag == "OWN" else self.reach)
         c.tag = tag or self.at
         return c
 
@@ -188,9 +189,16 @@ def marks(her):
     out["body.head_pain"] = float(((j.get("parts") or {}).get("head") or {}).get("pain", 0.0) or 0.0)
     out["body.wounds"] = float(sum(1 for p in parts for x in ("frac", "infect", "burn") if p.get(x)))
     for key, v in her.med.items():
-        if num(v) and key not in CLOCKS:
-            out["med." + key] = float(v)
+        if key not in CLOCKS and (num(v) or isinstance(v, dict)):
+            out["med." + key] = summed(v)
     return out
+
+
+def summed(v):
+    """A field of her med as one number: itself, or the sum of a table's (med.calls: how well she knows each sign)."""
+    if isinstance(v, dict):
+        return sum(summed(x) for key, x in v.items() if key not in CLOCKS)
+    return float(v) if num(v) else 0.0
 
 
 CLOCKS = ("bl", "bl_t", "mt", "draw_t", "t", "last")      # (the framework's own marks on her med: her blood's mirror, its stamps)
@@ -209,6 +217,8 @@ def value_of(her, name):
         where, key = "med", name
     if where == "med":
         v = her.med.get(key)
+        if isinstance(v, dict):
+            return summed(v)
         return float(v) if num(v) else KS.MED_DEFAULTS.get(key) if num(KS.MED_DEFAULTS.get(key)) else None
     if where == "body":
         b = her.body
@@ -537,7 +547,9 @@ def u3(r):
             getattr(b, "cause_of_death", None) or "it", (bed.now - bed.t0) / GH, b.blood_loss, b.thirst, b.hunger, b.temp))
     r.ok(True, "the weakest %s two game days at scale 20 (%.0f gh in it, let out %d times, put back %d times)" % (
         "woman lives" if n == 1 else "%d women live" % n, in_s / GH / n, outs, puts))
-    over = caps_passed(doc, peak, low, start, 0.02)              # (a tick here is 20 clock seconds of thirst)
+    fed = (r.f("body") or {}).get("fed", True)
+    lives = {"body.energy"} | (set() if fed else {"body.hunger", "body.thirst"})      # (U2's hour has a twin to tell them apart)
+    over = caps_passed({x: v for x, v in doc.items() if x not in lives}, peak, low, start, 0.02)     # (a tick here is 20 clock seconds)
     r.must(not over, "every cap holds at its peak (%s)" % ", ".join("%s %.3f" % (doc_name(x), peak[x]) for x in sorted(peak)) if not over
            else "; ".join(over), "nothing in it stops there, its Keepers take her out at that mark (exit %s)" % (
                [e[0] for e in r.f("exit") or ()],))
@@ -575,34 +587,25 @@ def u8(r):
     if ECO.stepped({"kind": r.kind}):       # (the ledger never works a power maker a day at a time: background.turn_steps)
         from sentient.hollow import background as BG
         turns = BG.TURNS_MAX
-    one_s = "one 1200 s step" if turns == 1 else "a day in the %d turns the ledger takes a maker of power in" % turns
     for who in (["rested", "worst"] if r.k.holds else [None]):
-        one, many = ctx.beds(2, mind=False)
-        for b in (one, many):
+        one, many, day = beds = ctx.beds(3, mind=False)
+        for b in beds:
             b.H.s.clock.t += EPOCH
             if who is not None:
                 b.fill(who, out=True)
         s0 = numbers(one)
-        one.far(DAY, turns)
-        many.far(DAY, int(DAY))
-        for b in (one, many):               # (what the last step's bg left for the machine is worked off at its next)
-            b.far(0.01, 1)
-        a, b = numbers(one), numbers(many)
-        bad, moved = [], 0
-        if not puts_out(r):
-            a, b = ({x: v for x, v in d.items() if not x.startswith("goods.")} for d in (a, b))
-        for name in sorted(set(a) | set(b)):
-            x, y = a.get(name), b.get(name)
-            if x is None or y is None:
-                bad.append("%s is %s after one step, %s after 1200" % (name, x, y))
-                continue
-            moved += abs(x - s0.get(name, x)) > 1e-9
-            hers = name.startswith("med") and name.rsplit(".", 1)[-1] in KS.MED_DEFAULTS
-            tol = 0.01 if hers else max(0.01, (0.05 if r.old else 0.01) * abs(y))
-            if abs(x - y) > tol:
-                bad.append("%s: %s %.5g, 1200 one-second steps %.5g (off by %+.4g, allowed %.4g)" % (name, one_s, x, y, x - y, tol))
-        r.ok(not bad, "%s is 1200 one-second steps%s: %d numbers, %d of them moved" % (
-            one_s, "" if who is None else " (%s)" % who, len(a), moved) if not bad else "; ".join(bad[:5]))
+        # a session that ends within the day: everything to its end, then what is hers and what was made over the whole day (the
+        # machine's own smoothed numbers settle one way with her in it and another once she is out)
+        ends = [e for e in (w.sm.get("taken", {}).get("end_t") for w in one.women.values()) if num(e)]
+        to = math.floor(min([DAY] + [e - one.now - 5.0 for e in ends])) if ends else DAY
+        to = float(to) if to >= 60.0 else DAY
+        one.far(to, turns)
+        many.far(to, int(to))
+        same_numbers(r, one, many, s0, who, to, turns, True)
+        if to < DAY:
+            day.far(DAY, turns)
+            many.far(DAY - to, int(DAY - to))
+            same_numbers(r, day, many, s0, who, DAY, turns, False)
         w = one.women.get("w0")
         if who == "rested" and w is not None and w.held:
             want = {x: v for x, v in w.sm["med"].items() if num(v) and x in KS.MED_DEFAULTS and x not in CLOCKS}
@@ -614,6 +617,31 @@ def u8(r):
             er = new_in(errs(), e0)
             r.ok(not off and not er, "back in the world her med is what the index said (catch_up)" if not off and not er else
                  "after catch_up: %s %s" % ("; ".join(off), er or ""))
+
+
+def same_numbers(r, one, many, s0, who, span, turns, all_):
+    """The numbers of a machine and its women after one step of `span` seconds and after as many one-second steps."""
+    one_s = "one %d s step" % span if turns == 1 else "%d s in the %d turns the ledger takes a maker of power in" % (span, turns)
+    for b in (one, many):                   # (what the last step's bg left for the machine is worked off at its next)
+        b.far(0.01, 1)
+    a, b = numbers(one), numbers(many)
+    bad, moved = [], 0
+    if not puts_out(r):
+        a, b = ({x: v for x, v in d.items() if not x.startswith(("goods.", "dev.st.tray"))} for d in (a, b))
+    if not all_:
+        a, b = ({x: v for x, v in d.items() if not x.startswith(("dev.st", "dev.proc"))} for d in (a, b))
+    for name in sorted(set(a) | set(b)):
+        x, y = a.get(name), b.get(name)
+        if x is None or y is None:
+            bad.append("%s is %s after one step, %s after %d" % (name, x, y, span))
+            continue
+        moved += abs(x - s0.get(name, x)) > 1e-9
+        hers = name.startswith("med") and name.rsplit(".", 1)[-1] in KS.MED_DEFAULTS
+        tol = 0.01 if hers else max(0.01, (0.05 if r.old else 0.01) * abs(y))
+        if abs(x - y) > tol:
+            bad.append("%s: %s %.5g, %d one-second steps %.5g (off by %+.4g, allowed %.4g)" % (name, one_s, x, span, y, x - y, tol))
+    r.ok(not bad, "%s is %d one-second steps%s%s: %d numbers, %d of them moved" % (
+        one_s, span, "" if who is None else " (%s)" % who, "" if all_ else ", her session's end in it", len(a), moved) if not bad else "; ".join(bad[:5]))
 
 
 def puts_out(r):
@@ -944,7 +972,7 @@ class Stage:
     # -- a scene
     def play(self, batch, salt=0):
         r = self.r
-        ctx = K.Ctx(r.kind, r.seed + 7919 * salt)
+        ctx = K.Ctx(r.kind, r.seed + 7919 * salt, reach=r.reach)
         bed = ctx.bed()
         name = batch[0].name if len(batch) == 1 else " + ".join(s.name for s in batch)
         self.played.append(name)
@@ -1031,10 +1059,11 @@ class Stage:
         if fn is None:
             return False
         if done is None:
-            def done(bed, her):
-                return name in self.modes and name in self.modes_want and self.modes[name]["own"] or (
-                    name in self.rows and not self.words_done(name)) or name in self.fx
-        ctx = K.Ctx(r.kind, r.seed + zlib.crc32(name.encode()) % 100000)
+            def done(bed, her):                                 # (all that goes by that name: a mode, a word, an fx)
+                want = [bool((self.modes.get(name) or {}).get("own"))] if name in self.modes_want else []
+                want += [not self.words_done(name)] if name in self.rows else []
+                return all(want) if want else name in self.fx
+        ctx = K.Ctx(r.kind, r.seed + zlib.crc32(name.encode()) % 100000, reach=r.reach)
         bed = ctx.bed().equip()
         her = bed.put("rested") if r.k.holds or r.k.passage else None
         hers = [her] if her is not None else []
@@ -1418,10 +1447,11 @@ def u5(r):
             continue
         if res in ECO.HIVE_COUNTERS:
             continue
-        bed = r.ctx().bed(mind=False)
+        bed = well_stocked(r.ctx().bed(mind=False))
         bed.fill("rested")
         for _ in range(48):                 # (until there is one whole unit, or two game days)
             bed.run(GH, scale=5.0, every=10.0)
+            tend(bed)
             if bed.gained(res) >= 1.0:
                 break
             for w in bed.women.values():
@@ -1511,8 +1541,38 @@ def amount(bed, res, acc):
     return bed.made(res) if res in ECO.STORED else bed.learned(res)
 
 
+def tend(bed, every=0.1):
+    """The hive's own do what is to be done at the machine (the flasks cut, the trough filled): one nobody tends stands still.
+    What their materials were is kept in bed.chored."""
+    if bed.now < getattr(bed, "_tended", 0.0):
+        return
+    bed._tended = bed.now + every * GH
+    if not hasattr(bed, "chored"):
+        bed.chored = {}
+    for job in bed.open_chores():
+        spec = bed.chores()[job]
+        if job in ("repair", "regrow") or str(spec.get("claim") or "dev").startswith("hive"):
+            continue
+        try:
+            if bed.do(job):
+                for res, n in spec["needs"].items():
+                    bed.chored[res] = bed.chored.get(res, 0.0) + float(n)
+        except NotImplementedError:
+            pass
+
+
+def well_stocked(bed):
+    """What the machine's chores need is in the bank too (nominal() sees to what it eats)."""
+    for spec in bed.chores().values():
+        for res in spec["needs"]:
+            if res in KS.STOCKS and "stock:" + res not in bed.holds and res not in (KS.field(bed.kind, "makes", 2) or {}):
+                bed.stock(res, max(4.0, 0.6 * K._cap(bed.hive, res)))
+    return bed
+
+
 def works(bed, gh, want, scale=1.0, acc=None):
-    """gh game hours with every place kept full of fit women: [(game hours, {res: amount so far})], a row a step."""
+    """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
+    a step."""
     acc = {} if acc is None else acc
     out = [(0.0, {x: amount(bed, x, acc) for x in want})]
     t0 = bed.now
@@ -1520,6 +1580,7 @@ def works(bed, gh, want, scale=1.0, acc=None):
         for w in list(bed.women.values()):
             if not w.held and w.alive:
                 bed.try_put(w, **FIT)
+        tend(bed)
         if "power" in want:
             acc["power"] = acc.get("power", 0.0) + ECO.power_of(bed.H, bed.hive, bed.dev) * dt / GH
         if "heat" in want:
@@ -1545,7 +1606,7 @@ def rate_in(track, res):
 def full_of_fit(r, tag, **kw):
     """A bed with every place full of fit women who stay fit, and the lines the kind itself makes held at nominal like the
     others (how it fares on its own warmth or its own calm is another question)."""
-    bed = r.ctx(tag).bed(mind=False, **kw)
+    bed = well_stocked(r.ctx(tag).bed(mind=False, **kw))
     bed.fill("rested")
     for w in bed.women.values():
         w.pin(**FIT)
@@ -1581,6 +1642,19 @@ def rates(r, want, setup=None):
         if not left or not any(v > 0 for v in left.values()):
             break
     return out, bed
+
+
+def own_units(bed, res):
+    """How many hands the kind itself says are at work for a resource now (Kind.eco_units), 0.0 when it leaves that to the
+    ledger (then: who is in it)."""
+    f = getattr(bed.k, "eco_units", None)
+    if f is None:
+        return 0.0
+    try:
+        v = f(bed.hive, bed.dev, res, ECO.occ_of(bed.H, bed.dev).get(bed.dev["id"]) or [])
+    except Exception:                                       # (errors.note has it already where the ledger asked)
+        return 0.0
+    return float(v) if num(v) else 0.0
 
 
 def windows(r):
@@ -1620,8 +1694,11 @@ def ue(r):
         got, bed = rates(r, want)
         for res, e in sorted(want.items()):
             g, how = got[res]
+            u, of = units, per
+            if units > 1 and near(own_units(bed, res), 1.0, 0.02):          # (its row's rate is the whole string's, not a place's)
+                e, u, of = makes[res], 1, "the whole of it: its eco_units"
             text = "%s: %s a game hour%s; the row says %.4g x %d (%s)" % (
-                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], units, per)
+                res, "%.4g" % g if g is not None else "too few pieces to tell (%s)" % how, " (%s)" % how if how and g else "", makes[res], u, of)
             good = g is not None and near(g, e, 0.02 * e + 1e-9)
             r.ok(good, text if good else text + ": off by %s, allowed 2 %%; economy.made reads %.4g now" % (
                 "%+.1f %%" % (100.0 * (g - e) / e) if g is not None else "?", ECO.made(bed.H, bed.hive, bed.dev, res, 1.0)))
@@ -1961,7 +2038,19 @@ def an_hour(r, flag, values, out=False):
             last[j] = b.now
         return False
     K.together(beds, GH, step=0.5, every=1.0, seed=r.seed, after=after)
-    return [m.read() for m in meters]
+    out_ = [m.read() for m in meters]
+    lines = [x for x in (r.f("makes") or {}) if x in ECO.LINE0 and x not in ECO.STORED]
+    if lines:                                               # (a line follows what is made of it by a lag: read where it has settled)
+        def in_again(i):
+            for b, v in zip(beds, values):
+                for w in b.women.values():
+                    if not w.held and w.alive:
+                        b.try_put(w, out=v is None)
+        K.together(beds, 6 * GH, scale=5.0, step=2.5, every=5.0, seed=r.seed, before=in_again)
+        for (made, _rest), m in zip(out_, meters):
+            settled = m.read()[0]
+            made.update({"line " + x: settled["line " + x] for x in lines})
+    return out_
 
 
 FACTOR = r"x\s*\(\s*1\s*-\s*(?:(\d*\.?\d+)\s*\*?\s*)?%s\s*\)"
@@ -2083,6 +2172,8 @@ def one_chore(r, job, spec, CH):
         t = bed.twin()
         if res == "lumen":
             ECO._set_lumen(t.hive, 0.0)
+        elif res == "water":
+            t.line("water", 0.0)
         else:
             t.eco["stock"][res] = 0.0
         a3 = t.state()

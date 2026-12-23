@@ -214,7 +214,7 @@ CASES = [
     ("U5", "cradle", "it sends an fx no browser draws", r"names hollow_broken_copy", {"methods": tick(_nobody_draws_it), "says": "hollow_broken_copy"}),
     ("U6", "frame", "its verbs are answered and nothing happens", r"halt .*answered, and changes nothing", {
         "methods": lambda base: {"act": lambda self, *a, **kw: True}, "patch": [(ECO, "sabotage", lambda old: lambda *a, **kw: True)]}),
-    ("U6", "cradle", "looking at it writes on its record", r"changed|changes|refus", {"methods": _vals_write}),
+    ("U6", "cradle", "looking at it writes on its record", r"proc\.looked", {"methods": _vals_write}),
     ("U7", "loom", "the snapshot has a key only while she is worn", r"snap gives", {"methods": _snap(
         lambda n: {"zz": 1} if n.body.energy < 0.4 else {})}),
     ("U7", "loom", "the snapshot has a number that is none", r"nan|finite", {"methods": _snap(lambda n: {"zz": float("nan")})}),
