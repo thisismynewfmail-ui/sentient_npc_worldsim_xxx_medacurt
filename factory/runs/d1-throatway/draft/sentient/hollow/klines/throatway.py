@@ -1,5 +1,5 @@
 """Her words in the Throatway Station: a dark, ribbed car, a hatch that shuts, and the feeling of floors going by.  A carter who
-counts turnings, a midwife who will not be hurried, a girl from the quarries who puts her boot in every door - each knows
+counts turnings, a dairywoman who will not be hurried, a girl from the quarries who puts her boot in every door - each knows
 something about being carried.  (plain, strong): the strong line is its own, or says what she would not say aloud."""
 
 LINES = {

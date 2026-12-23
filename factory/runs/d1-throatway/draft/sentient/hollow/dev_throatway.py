@@ -763,9 +763,10 @@ class Throatway(Kind):
         """What a shut car asks of her that her drives alone would not order: a foot in the hatch is only worth it while the
         hatch still moves; counting is for a cool head."""
         fear = c["F"]
-        closing = f_((c.get("st") or {}).get("dock")) == 2
+        dock = f_((c.get("st") or {}).get("dock"))
+        closing, riding = dock == 2, dock == 0
         return {"curl": 0.45 + 0.25 * fear + 0.2 * c["disciplined"],
-                "count": 0.3 + 0.45 * c["disciplined"] + 0.35 * c["intellectual"] - 0.5 * fear,
+                "count": 0.35 + 0.25 * riding + 0.45 * c["disciplined"] + 0.35 * c["intellectual"] - 0.5 * fear,
                 "wedge": (0.7 * d["resist"] + 0.3 * c["will"] + 0.2 * c["Ag"] - 0.05) if closing else -1.0}
 
     def body_text(self, n, now):
