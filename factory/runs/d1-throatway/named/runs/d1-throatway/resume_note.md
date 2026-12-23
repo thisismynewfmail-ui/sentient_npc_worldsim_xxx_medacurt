@@ -1,11 +1,12 @@
 # d1-throatway: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **verify** (state of 2026-12-23T12:38Z).
-- Branch fp/d1-throatway: f350f157 WP-D1.6 throatway: the far station's tile says that she is on her way. Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T13:19Z).
+- Branch fp/d1-throatway: bd4a54c6 Merge factory-next (a4d081d5) before the repairs. Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.
+- Edits in trees that are no package's own (trial trees, scratch copies) were saved too; whose they are is not always known. Yours only if the tree's name or your notes say so: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/other_trees/live.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/other_trees/v-d1-throatway-merge.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/other_trees/v-d1-throatway-wp23.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h3.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/d2-orchard-scratch.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/devkit-client.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/off_head.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/wf_3c0f16bc-054-1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/other_trees/live.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/other_trees/v-d1-throatway-merge.patch
+- Notes for this package from others and from the coordinator: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/from_main/. Read them now and again before your report.
 - factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
 - If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d1-throatway/verify*/ and may be used, its judgement may not.
 
-An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/resume_note_before.md.

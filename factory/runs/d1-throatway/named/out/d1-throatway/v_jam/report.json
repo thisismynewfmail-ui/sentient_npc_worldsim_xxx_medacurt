@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:32:13.421Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "throatway": {
+   "label": "Throatway Station",
+   "live": true,
+   "kind": "throatway",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "throatway occupied - day",
+     "bad": false
+    },
+    {
+     "label": "throatway occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "throatway occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "throatway empty - night",
+     "bad": false
+    },
+    {
+     "label": "throatway working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "throatway stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "throatway occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "throatway occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "throatway close look - day",
+     "bad": false
+    },
+    {
+     "label": "throatway close look - night",
+     "bad": false
+    },
+    {
+     "label": "throatway hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "throatway a chore: wright, meet (valve)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "throatway_p0",
+     "k": "throatway",
+     "m": "despair",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1196,
+    "hue": 70,
+    "n": 23507,
+    "declared": null,
+    "glow": "#ffd890",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 5,
+    "tris": 10556,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 5,
+     "tris": 10556
+    }
+   },
+   "staticVerts": 7047,
+   "farVerts": 2335,
+   "far": {
+    "draws": 2,
+    "tris": 2638,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 2,
+     "tris": 2638
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "meet",
+    "style": "valve",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "valve",
+     "fwd": 0.6,
+     "up": 1.2
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 376.6,
+    "withKg": true
+   },
+   "mergeMs": 360.2,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 5 draws <= 9, 10556 tris <= 14000 (alone: 5 draws, 10556 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2638 <= 40 % of near 10556"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7047 <= 20000, far 2335 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 11.96 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 70 measured (the light it adds at night; its glow colour #ffd890) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (throatway/despair)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 376.6 ms (with its geometry merge); merges 360.2 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.069,
+  "updateP95": 0.1,
+  "frameMs": 0.072,
+  "crowdFigures": 1,
+  "draws": 3,
+  "tris": 1188,
+  "programs": 42
+ },
+ "layouts": {
+  "throatway.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "throatway occupied - day",
+    "throatway occupied - hive night",
+    "throatway occupied - night, another side",
+    "throatway empty - night",
+    "throatway working state, close (demo.st2)",
+    "throatway stand-ins at night (1/1 figures)",
+    "throatway occupied - 30 m (tier 0)",
+    "throatway occupied - 70 m (tier 1, 1 beacons)",
+    "throatway close look - day",
+    "throatway close look - night",
+    "throatway hive power failing (pw 0.1)",
+    "throatway a chore: wright, meet (valve)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 42,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 10
+ }
+}

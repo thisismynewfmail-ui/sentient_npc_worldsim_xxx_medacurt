@@ -1,0 +1,20 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     337257 points of the machine within her reach, 1296 moments; seat at (0.00, 0.42, 0.22)
+ok   no solid part of the machine deeper than 20 mm inside her body
+     touching her (allowed): car.chitin | hair 5.8 cm; car.chitin | thigh (sat on) 2.1 cm; car.bone | shin+foot (stood on) 1.9 cm; car.chitin | head 0.7 cm; car.chitin | shin+foot (stood on) 0.5 cm
+FAIL nothing stands through her skirt's cloth
+       car.chitin | back                  about 60 cm2 at a time, e.g. (-0.34, 0.32, 0.58)   1.50 m, long skirt, endure
+       car.bone | back                    about 44 cm2 at a time, e.g. (-0.25, 0.34, 0.55)   1.50 m, long skirt, endure
+       car.chitin | side                  about 13 cm2 at a time, e.g. (-0.36, 0.31, 0.50)   1.67 m, dress, endure
+       car.chitin | front                 about 8 cm2 at a time, e.g. (-0.36, 0.33, -0.28)   1.67 m, long skirt, endure
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.218 car.chitin         hand R 0.211 car.chitin         back 0.098 car.chitin         soles 0.01 / 0.01 over car.bone
+  1.50 m, state 2   hand L 0.218 car.chitin         hand R 0.209 car.chitin         back 0.098 car.chitin         soles 0.01 / 0.01 over car.bone
+  1.67 m, state 1   hand L 0.230 car.chitin         hand R 0.227 car.bone           back 0.103 car.chitin         soles 0.01 / 0.01 over car.bone
+  1.67 m, state 2   hand L 0.231 car.chitin         hand R 0.221 car.chitin         back 0.103 car.chitin         soles 0.01 / 0.01 over car.bone
+  1.92 m, state 1   hand L 0.262 car.chitin         hand R 0.250 car.bone           back 0.111 car.chitin         soles 0.01 / 0.01 over car.bone
+  1.92 m, state 2   hand L 0.262 car.chitin         hand R 0.250 car.chitin         back 0.111 car.chitin         soles 0.01 / 0.01 over car.bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)

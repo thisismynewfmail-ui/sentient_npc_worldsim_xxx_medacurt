@@ -1,0 +1,29 @@
+ok   tier standard, 1 seat(s), pose throatway
+ok   its seats and pose are the server row's (1 slots, throatway)
+ok   every published st key is in `reads`, every read key is published (unread [], unpublished [])
+ok   demo.st and demo.st2 hold only keys the server sends ([])
+ok   its pose is registered
+ok   the declared budget is inside its class ({'draws': 9, 'drawsFar': 4, 'tris': 14000, 'verts': 20000, 'farVerts': 6000}; (9, 4, 14000, 20000))
+ok   near: 5 draws (9), 13662 triangles (14000), its base the batch's; in demo.st2, its busiest state, 5 and 13662
+ok   far: 2 draws (4; 2 of its own in a batch), 3340 triangles = 24 % of the near ones (40 %)
+ok   static vertices 7047 (20000), far 2335 (6000)
+     static parts near [triangles, vertices]: {'base.bone': [6648, 5008], 'base.chitin': [2448, 1655], 'base.glow': [486, 384], 'car.chitin': [1158, 716], 'car.bone': [1570, 1320], 'hatch.chitin': [378, 285], 'goods.resin': [144, 288]}
+     static parts far  [triangles, vertices]: {'base.bone': [2224, 1598], 'base.chitin': [414, 290], 'car.chitin': [568, 351], 'hatch.chitin': [134, 96]}
+     its base fills [-1.34, -0.11, -0.79] .. [1.47, 2.52, 2.26]
+ok   no NaN in its geometry ([])
+ok   it shows beacons in the beacon tier ([0.91])
+ok   every state, junk value and effect without an error ([])
+ok   onFx survives a device that is not built (v null) (None)
+ok   its currents run on evenly whatever changes: 0 uFlow / uSpeed followed (even)
+ok   a tile without `st.on` (every machine never stopped yet) runs like `on: true` (348 numbers alike)
+FAIL without power (pw 0) it is at rest and its lights are down (moves: ['Mesh.scale.x', 'Mesh.scale.y', 'Mesh.scale.z', 'Mesh.quaternion.w']; shines on: []; pwK and glowK have a floor of .25: motors x `live * pwK`, lights x `(.25 + .75 * live) * glowK`)
+ok   switched off it is at rest and its lights are down
+ok   the light rule: the biggest step of 32 watched glows in one frame is 0.200 (0.25; aim for 0.2) by the batch glow 
+ok   its sound lets go of every node (radius 18, 2 one-shots in 10 s, 0 nodes left)
+ok   every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) ([])
+ok   no THREE object and no typed array in 600 frames (0, 0 {})
+ok   its own bytes were sampled
+ok   kind_throatway.js makes 0.0 bytes a frame in the suite's scene, in demo.st2 (0) []
+ok   that scene, every kind in it: 191.8 bytes a frame (256)
+ok   frame() 0.0007 ms a device, the fastest of six rounds of 100 frames (0.05)
+1 FAILED in 15.6 s

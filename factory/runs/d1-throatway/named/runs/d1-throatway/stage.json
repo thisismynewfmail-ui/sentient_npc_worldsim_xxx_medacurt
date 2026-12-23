@@ -7,12 +7,12 @@
    "title": "WP-D1.6 `throatway` - Throatway Station",
    "device": "throatway",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). GOING ON AFTER THE PAUSE: read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt. Before anything else merge the newest local factory-next into the package's branch (a signed merge, never a rebase): it now holds the owner's main (arsenal, androids); block numbers moved (the 33 kinds: 563-595, the socket 596); hollow.takeable refuses whoever is not dressed; suites that copy web/js also take the folders weapons and android. Never touch the owner's own Breeder files. Open findings whose only ground was the old 'no gore, no lasting harm, no skulls' are void. Throatway only: runs/d1-throatway/interface.md is still owed (which functions put a person into transit, move them and let them out, and what the browser draws)."
   }
  },
  "id": "d1-throatway",
- "run": "wf_7e98f87b-678",
- "started": "2026-12-23T12:42:46.058Z",
+ "run": "wf_6a513704-47a",
+ "started": "2026-12-23T23:49:06.321Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,30 +21,16 @@
  },
  "agents": [
   [
-   "verify",
-   "server",
-   "a348df704e5530be8",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "acf4a595e19b1ea45",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "aee488f31e9d2f606",
+   "addbfaaf176f03072",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d1-throatway",
- "head": "bd4a54c6e2a0a087f5e6941257191fc1d6f6f0dd",
+ "head": "28fa8e7febbbe5927704358356a3d7d5e6269b9b",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:57Z"
 }
