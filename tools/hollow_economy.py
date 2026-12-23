@@ -9,12 +9,14 @@ game days on the real registry and on the game's own code that runs out of the w
             [--days 30] [--jobs 1] [--force]
 """
 import argparse
+import contextlib
 import copy
 import csv
 import hashlib
 import json
 import math
 import os
+import pickle
 import random
 import sys
 import time
@@ -109,6 +111,60 @@ def quick_plan(size, doctrine, seed):
     return G._assemble(h, cells, False, t0), "build_hive2 up to the sealed halls"
 
 
+_PLANS = {}
+
+
+def plan_of(size, doctrine, seed, legs="estimate"):
+    """A cell's plan, its own copy: (plan, where it came from).  The last few are kept - H13's runs, the scenarios of a
+    cell and its other seeds of dice stand on the same one, and making it is a third of a short run."""
+    from sentient.hollow import hive_gen2 as G, kindspec as KS
+    key = (size, doctrine, seed, legs == "router", KS.live_kinds())
+    if key not in _PLANS:
+        got = ((G.build_hive2(seed, doctrine, size, blocks=False), "build_hive2 (its graph routes the legs)")
+               if legs == "router" else quick_plan(size, doctrine, seed))
+        while len(_PLANS) >= 8:
+            del _PLANS[next(iter(_PLANS))]
+        _PLANS[key] = pickle.dumps(got, pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(_PLANS[key])
+
+
+def _row_work(H, hive, dev, dtc, now):
+    """A stub at work by its row alone: what it makes for the bank, put there as every kind's own work() will (economy.
+    made's contract; the lines, the cisterns and the power are the settle's, read from the row already)."""
+    from sentient.hollow import economy as ECO, logistics as LG
+    if ECO.running(dev):
+        for res in (ECO.row(dev["kind"]) or {}).get("makes") or ():
+            if res not in ECO.LINE0 and res not in ("power", "water"):
+                q = ECO.made(H, hive, dev, res, dtc / GH)
+                if q > 0:
+                    LG.put(hive, res, q, dev)
+    return False
+
+
+@contextlib.contextmanager
+def as_live(kinds):
+    """These kinds live while it lasts.  A stub's row has the design's own numbers already - what it makes and eats, its
+    places, its entry, its power - though its class does nothing yet: so the balance a wave will leave can be read, and
+    its rows tuned, before its devices are written.  A run under it is no run of the game as it is: its result, its
+    files' names and its page say which kinds were only taken as live."""
+    from sentient.hollow import devices as DV, kindspec as KS
+    was = {k: KS.SPECS[k]["live"] for k in kinds}
+    if was:
+        DV.load_kinds()
+    bare = [DV.KINDS[k] for k in was if not was[k] and k in DV.KINDS and type(DV.KINDS[k]).work is DV.Kind.work]
+    try:
+        for k in was:
+            KS.SPECS[k]["live"] = True
+        for k in bare:
+            k.work = _row_work
+        yield tuple(k for k in KS.BLOCK_ORDER if k in was and not was[k])
+    finally:
+        for k in bare:
+            del k.work
+        for k, v in was.items():
+            KS.SPECS[k]["live"] = v
+
+
 # ====================================================================== the hive's world
 class _NoDisk:
     """core.writer as the manager's constructor sees it here: there is no world folder to keep the tools API's key in."""
@@ -165,6 +221,7 @@ def _classes():
         """Everyone's index, kept by the game's own code (new_id, the summary, the register, who is away from home); the
         records in memory as the JSON the game writes: what a save loses is lost here too."""
         new_id, _summary, _register, _note_loose = N.new_id, N._summary, N._register, N._note_loose
+        now, is_night, entity_pos, entity_alive = N.now, N.is_night, N.entity_pos, N.entity_alive
 
         def __init__(self, s):
             super().__init__()
@@ -196,7 +253,7 @@ def _classes():
             self.clock = Clock(0.0)
             self.npcs = Registry(self)
             self.world.chunks, self.world.listeners = {}, []
-            self.towns, self.town_by_id = [], {}
+            self.towns, self.town_by_id, self.creatures = [], {}, {}
             self.director, self.hist, self.explorers, self.wm = Director(), None, None, None
             self.meta = {"world_options": {"hollow": "sometimes"}}
             self.player.party, self.player.favorite_npc, self.player.leash = [], None, None
@@ -438,7 +495,8 @@ class Listening:
             moves = allocate(snap, now, rng, D=D)
             short = 0
             bg = int(((snap or {}).get("movers") or {}).get("bg", 0) or 0)
-            if me.wide and sum(1 for x in moves if x.via == "bg" and x.prio < 3) >= bg:
+            out = sum(1 for x in moves if x.via == "bg" and x.prio < 3) >= bg
+            if me.wide and out:
                 # (the movers ran out: what would she have asked for with enough of them?  Her own dice, a new decision)
                 me.deep = True
                 try:
@@ -446,8 +504,8 @@ class Listening:
                     short = max(0, len(allocate(big, now, dice, D=AL._Decision(big, now, dice))) - len(moves))
                 finally:
                     me.deep = False
-            m.decided(now, moves, short)
-            m.unstaffed(D, snap, now)
+            m.decided(now, short, out)
+            m.unstaffed(D, snap, now, bg - sum(1 for x in moves if x.via == "bg"))
             return moves
 
         def exit_move_(D, budget, moves, moved, prio, nid, to, why, c):
@@ -510,21 +568,25 @@ def _short(w, nid):
 class Meter:
     """What a run measured: a row a game hour (the CSV), means over the time, counts, and the first moment each thing
     went wrong with what stood behind it then."""
+    WORDS = ("nobody free to go", "no mover left", "a poor fit for those who may", "barred, or together no one passes")
 
     def __init__(self, w, dt):
         from sentient.hollow import economy as ECO
         self.w, self.dt, self.T, self.cpu, self.worst = w, dt, 0.0, 0.0, 0.0
         self.rows, self.hour, self.first, self.mean = [], {}, {}, {}
         self.band = [{b: 0.0 for b in BANDS} for _ in range(3)]
-        self.active, self.sat, self.full = {}, {}, {}   # kind -> gh at work; (kind, res) -> [sat x gh, gh]; res -> level/cap
+        self.active, self.sat, self.full = {}, {}, {}   # kind -> gh at work; (kind, res) -> [sat x gh, gh]; res -> level / cap
         self.debt = {}                                  # res -> [oldest age seen (gh), most owed, gh owed]
         self.floor, self.failing, self.asks = [], set(), {}
         self.refused, self.offer, self.wait, self.late, self.long = {}, 0, {}, {}, {}
-        self.n = {k: 0 for k in ("decisions", "offered", "made", "short", "landed", "dosed", "undosed", "planned", "flown")}
+        self.n = {k: 0 for k in ("decisions", "ran out", "offered", "made", "short", "landed", "dosed", "undosed", "planned",
+                                 "flown")}
+        self.most = 0                                   # the most moves under way at once
         self.trip, self.why, self.seen, self.plans = [0.0, 0, 0.0], {}, {}, set()
         self.down, self.dorm = {}, None
         self.empty, self.gate, self.t_dec = {}, {}, None    # kind -> [gh wanted with places left, women x gh asked, {why}]
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
+        self.stock0 = {k: ECO.stock_of(w.hive, k) for k in ECO.caps(w.hive)}
         self.taken0, self.lost0 = w.hive["stats"].get("taken", 0), w.hive["stats"].get("lost", 0)
         self.modelled = {k: ECO._modelled(w.hive, k) for k in ECO.LINE0}
         self.cls = {}
@@ -573,10 +635,12 @@ class Meter:
                     if b in ("failed", "release"):
                         self.wrong("%s:%d" % (b, d + 1), t / GH, lambda: self.why_power(d))
 
-    def decided(self, now, moves, short):
+    def decided(self, now, short, out):
+        """A decision made: short - the moves more movers would have been sent to do; out - it used every one it had."""
         gh = now / GH
         q = ((self.w.hive["eco"].get("cantor") or {}).get("shq") or {}).get("q") or ()
         self.n["decisions"] += 1
+        self.n["ran out"] += 1 if out else 0
         self.count("offered", self.offer)
         self.count("short", short + len(q))
         for nid in [x for x in self.wait if x not in self.refused]:
@@ -585,7 +649,7 @@ class Meter:
             e = self.wait.setdefault(nid, [gh, prio, why, to, what])
             e[1:] = [prio, why, to, what]
 
-    def unstaffed(self, D, snap, now):
+    def unstaffed(self, D, snap, now, left):
         """The kinds wanted that still have places after a decision, and what kept the women who could have gone: the
         game's own gates, clause by clause (alloc._Need) - so that who tunes sees why a machine stands empty."""
         from sentient.hollow import alloc as AL
@@ -608,9 +672,9 @@ class Meter:
             m, _ = N.gate_mask(kd)
             no = {}
             if not who:
-                no["nobody free to go"] = 1.0
+                no[self.WORDS[0]] = 1.0
             elif m:
-                no["a poor fit, or no mover"] = 1.0
+                no[self.WORDS[1 if left <= 0 else 2]] = 1.0
             else:
                 items = kd.entry[1] if kd.entry and kd.entry[0] == "all" else (kd.entry,) if kd.entry else ()
                 for it in items:
@@ -626,7 +690,7 @@ class Meter:
                 if kd.stops and N.elig & N.ev.mask(kd.stops):
                     no["past its own stops"] = bin(N.elig & N.ev.mask(kd.stops)).count("1") / float(who)
                 if not no:
-                    no["barred, or together no one passes"] = 1.0
+                    no[self.WORDS[3]] = 1.0
             self.gate[k] = (who, no)
             e = self.empty.setdefault(k, [0.0, 0.0, {}])
             e[0] += h
@@ -640,8 +704,7 @@ class Meter:
         if not no:
             return ""
         t, v = max(no.items(), key=lambda x: x[1])
-        return "nobody sent: %s" % (t if not who or v >= 1.0 and " " in t and t[0] in "anbp" else "%s refused %d of %d" % (
-            t, round(v * who), who))
+        return "nobody sent: %s" % (t if not who or t in self.WORDS else "%s refused %d of %d" % (t, round(v * who), who))
 
     def posted(self, r):
         self.count("made")
@@ -768,6 +831,7 @@ class Meter:
         # the movers: what waits, how long
         rec = BG.LAST.get(hive["id"]) or {}
         self.count("landed", int(rec.get("landed", 0) or 0))
+        self.most = max(self.most, len(hive.get("moves") or ()))
         for nid, (since, prio, why, to, what) in self.wait.items():
             age = gh - since
             if what == "no mover" and prio >= 2 and age > 2.0 and (nid, since) not in self.late:
@@ -925,14 +989,17 @@ class Trace:
                 d = ECO.deck_index(dev)
                 dark[d] += len(here)
                 works[d] += len(here) if ECO.running(dev) and ECO.power_factor(hive, dev, sp) > 0.0 else 0
+        due = {}
         for m in hive.get("moves") or ():
-            sp = ECO.row((hive["devices"].get(m.get("to")) or {}).get("kind"))
+            k = (hive["devices"].get(m.get("to")) or {}).get("kind")
+            sp = ECO.row(k)
+            due[k] = due.get(k, 0) + 1
             if sp is not None and not sp["recovery"]:
                 planned += cap_h(sp)
         pw = eco["power"]
         self.t.append({"gh": w.now() / GH, "planned": planned, "bank": list(pw["bank"]), "band": list(pw["band"]),
                        "line": {k: list(v) if isinstance(v, list) else v for k, v in eco["line"].items()},
-                       "powered": dark, "works": works, "rate": rate, "runs": runs, "occ": occ, "fb": sorted(eco["fb"]),
+                       "powered": dark, "works": works, "rate": rate, "runs": runs, "occ": occ, "due": due, "fb": sorted(eco["fb"]),
                        "lumen": ECO.lumen_total(hive), "needs": ECO.needs(w.H, hive), "landed": landed,
                        "women": len(hive["captives"]), "work": sum(works)})
         if self.stop is not None and self.then is None and w.now() / GH >= self.stop - 1e-6:
@@ -968,9 +1035,12 @@ class Run:
         now = s.clock.t
         c0 = time.process_time()
         if not hive.get("dead"):
-            beat2.run(H, hive, dt, now)
-            H.logi.beat(hive, now)                      # (WP-15: right after the beat; WP-30's after_beat with it)
-            H.logi.after_beat(hive)
+            if hasattr(H, "_hive_beat_v1"):             # (the manager's own beat of a factory hive: WP-30's loop)
+                H._hive_beat(hive, dt, now, None)
+            else:
+                beat2.run(H, hive, dt, now)
+                H.logi.after_beat(hive)
+            H.logi.beat(hive, now)                      # (the tick's logistics after it: the belts, the capsules, the trays)
         H.ships.step(dt)
         H.watch.step(dt)
         cpu = time.process_time() - c0
@@ -991,30 +1061,28 @@ class Side:
 
 
 def run_cell(size, doctrine, seed, days, scenario="steady", dt=GH, tier="far", legs="estimate", rule="auto", twin=True,
-             plan=None, wide=True, keep=False, dice=0):
+             wide=True, keep=False, dice=0, live=()):
     """One cell: a hive founded, run through its days, read against the targets.  Returns its result (plain data):
-    {"skipped": why} when its scenario's kind is not live yet.  plan: the generator's, made before; wide: ask the
-    allocator what more movers would have been given to do; keep: leave the Run in it ("_run"); dice: other dice for
-    the days of the same hive and women."""
+    {"skipped": why} when its scenario's kind is not live yet.  wide: ask the allocator what more movers would have been
+    given to do; keep: leave the Run in it ("_run"); dice: other dice for the days of the same hive and women; live: kinds
+    taken as live (as_live)."""
+    with as_live(live) as taken:
+        return _cell(size, doctrine, seed, days, scenario, dt, tier, legs, rule, twin, wide, keep, dice, taken)
+
+
+def _cell(size, doctrine, seed, days, scenario, dt, tier, legs, rule, twin, wide, keep, dice, taken):
     from sentient.core import errors
     from sentient.hollow import background as BG, kindspec as KS
     sc = Scenario(scenario, days)
     res = {"size": size, "doctrine": doctrine, "seed": seed, "days": days, "dt": dt, "scenario": sc.text, "tier": tier,
-           "legs": legs, "rule": rule_of(rule), "live": sorted(KS.live_kinds())}
+           "legs": legs, "rule": rule_of(rule), "live": sorted(KS.live_kinds()), "as_live": list(taken)}
     why = sc.skip()
     if sc.bad:
         raise ValueError("%s: %s" % (sc.text, sc.bad))
     if why:
         return dict(res, skipped=why)
     c0 = time.process_time()
-    if plan is None:
-        if legs == "router":
-            from sentient.hollow import hive_gen2 as G
-            plan, src = G.build_hive2(seed, doctrine, size, blocks=False), "build_hive2 (its graph routes the legs)"
-        else:
-            plan, src = quick_plan(size, doctrine, seed)
-    else:
-        plan, src = copy.deepcopy(plan), "given"
+    plan, src = plan_of(size, doctrine, seed, legs)
     c1 = time.process_time()
     share = SURGE if sc.kind == "surge" else random.Random(seed).uniform(*FILL)
     nerr = dict((k, v["total"]) for k, v in errors._seen.items())
@@ -1043,7 +1111,7 @@ def run_cell(size, doctrine, seed, days, scenario="steady", dt=GH, tier="far", l
     c3 = time.process_time()
     err = ["%s in %s (x%d)" % (k[0], errors._where(k), v["total"] - nerr.get(k, 0)) for k, v in errors._seen.items()
            if v["total"] > nerr.get(k, 0)]
-    res.update(plan=src, women0=len(w.women0), women=len(w.hive["captives"]), capacity=w.cap, share=round(share, 4),
+    res.update(plan=src, kinds=len(KS.BLOCK_ORDER), women0=len(w.women0), women=len(w.hive["captives"]), capacity=w.cap, share=round(share, 4),
                crew=len(w.hive["units"]), beats=n, errors=err, dead=bool(w.hive.get("dead")),
                devices=len(w.hive["devices"]), blocks=w.H.blocks,
                secs={"plan": round(c1 - c0, 3), "found": round(c2 - c1, 3), "run": round(c3 - c2, 3),
@@ -1131,9 +1199,13 @@ def report(res, run, side=None):
     def d_(key, r):
         return (eco["stats"].get(key) or {}).get(r, 0.0) - (m.stats0.get(key) or {}).get(r, 0.0)
     caps = ECO.caps(hive)
-    tot = {r: {"made": round(d_("made", r), 3), "used": round(d_("used", r), 3), "spill": round(d_("spill", r), 3),
-               "end": round(ECO.stock_of(hive, r), 3), "cap": round(caps[r], 2), "mean": round(m.avg("S:" + r), 3)}
-           for r in caps}
+    # (made: by the balance, end - start + used + spilled - some of the older kinds bank a cell or a part without booking
+    # it as made, and what a stock was founded with over its cap is spilled at the first settle and was never made)
+    tot = {r: {"booked": round(d_("made", r), 3), "used": round(d_("used", r), 3), "spill": round(d_("spill", r), 3),
+               "start": round(m.stock0.get(r, 0.0), 3), "end": round(ECO.stock_of(hive, r), 3), "cap": round(caps[r], 2),
+               "mean": round(m.avg("S:" + r), 3)} for r in caps}
+    for t in tot.values():
+        t["made"] = round(max(0.0, t["booked"], t["end"] - t["start"] + t["used"] + t["spill"]), 3)
     res["totals"] = tot
     # E0, D0: the code sound, the graph whole
     c("E0", "errors reported by the game's code", len(res["errors"]), "0", not res["errors"], why="; ".join(res["errors"][:3]))
@@ -1162,7 +1234,7 @@ def report(res, run, side=None):
             r = max(rs, key=lambda r: sp[r] - (0.60 if r in wants else 0.25))
             most = 0.60 if r in wants else 0.25
             c(key, "spilled of what was made, the worst: %s%s" % (r, " (its doctrine's own)" if r in wants else ""), round(
-                sp[r], 3), "<= %.2f" % most, sp[r] <= most, ["spill:" + r], later=later[r],
+                sp[r], 3), "<= %.2f" % most, sp[r] <= most + 1e-9, ["spill:" + r], later=later[r],
               spill={k: round(sp[k], 3) for k in rs if sp[k] > 0})
     # H3, H4: every maker at work, everything used
     act = sorted((m.active.get(k, 0.0) / T, k) for k in built if (ECO.row(k) or {}).get("makes"))
@@ -1175,12 +1247,15 @@ def report(res, run, side=None):
     for r in tot:
         if makes.get(r) and tot[r]["made"] > 1e-6:
             steady = bool(eats.get(r)) or r in USED
-            v = tot[r]["used"] / tot[r]["made"]
+            # (the short form, ECONOMY 11: what only fills its stock for the first time is not lost - of the rest)
+            laid = max(0.0, tot[r]["end"] - tot[r]["start"]) if rule == "short" else 0.0
+            v = tot[r]["used"] / max(1e-9, tot[r]["made"] - laid) if tot[r]["made"] - laid > 1e-6 else 1.0
             need = 0.30 if steady and not later[r] else 0.0
             use.append((v >= need if need else tot[r]["used"] > 0.0 or not steady or bool(later[r]), v, r, need, steady))
     if use:
         ok, v, r, need, steady = min(use, key=lambda x: (x[0], x[1] - x[3]))
-        c("H4", "used of what was made, the least: %s%s" % (r, "" if steady else " (%s)" % SOMETIMES.get(r, "nobody yet")),
+        c("H4", "used of what was made%s, the least: %s%s" % (" and not laid up" if rule == "short" else "", r, "" if steady else
+                                                             " (%s)" % SOMETIMES.get(r, "nobody yet")),
           round(v, 3), ">= 0.30" if need else "> 0" if steady else "-", ok, use={x[2]: round(x[1], 3) for x in use},
           waits={x[2]: later[x[2]] for x in use if later[x[2]]})
     # H5: the decks' power
@@ -1211,8 +1286,8 @@ def report(res, run, side=None):
     need = ECO.needs(w.H, hive)
     off, idle = [], []
     for k, v0 in ECO.LINE0.items():
-        if ECO._modelled(hive, k) or m.modelled.get(k):
-            continue
+        if ECO._modelled(hive, k) or m.modelled.get(k) or k == "brine" and ECO._strings(hive):
+            continue                                    # (a live maker - or the brine, once a string of cells stands in it)
         idle.append(k)
         for d, x in enumerate(v0) if isinstance(v0, list) else ((None, v0),):
             e = m.mean.get(k if d is None else "%s%d" % (k, d + 1))
@@ -1264,7 +1339,8 @@ def report(res, run, side=None):
         signature(run, side, c)
     res["checks"] = out
     res["means"] = {k: [round(e[0] / e[1], 4), round(e[2], 4), round(e[3], 4)] for k, e in sorted(m.mean.items()) if e[1] > 0}
-    res["moves"] = dict({k: n[k] for k in ("decisions", "offered", "made", "short", "landed")}, why=m.why, late=len(m.late),
+    res["moves"] = dict({k: n[k] for k in ("decisions", "ran out", "offered", "made", "short", "landed")}, why=m.why,
+                        late=len(m.late), most=m.most,
                         trip_gh=[round(m.trip[0] / max(1, m.trip[1]), 2), round(m.trip[2], 2)])
     res["missions"] = dict({k: n[k] for k in ("dosed", "undosed", "planned", "flown")}, taken=hive["stats"].get(
         "taken", 0) - m.taken0, lost=hive["stats"].get("lost", 0) - m.lost0, known=len(hive.get("known") or {}),
@@ -1360,8 +1436,10 @@ def signature(run, side, c):
         c("S.flow", "the flow in the next hour", round(min(x["line"]["flow"] for x in post if x["gh"] <= t0 + 1.0 + 1e-6), 3),
           "<= 0.25", min(x["line"]["flow"] for x in post if x["gh"] <= t0 + 1.0 + 1e-6) <= 0.25)
         st = float(hive["eco"].get("stumble_t") or 0.0) / GH - t0
-        c("S.stumble", "the Choir's decisions slowed (gh)", round(st, 2), "1", 0.0 < st <= 1.5)
-        back(lambda x: x["occ"].get("inmost", 0) > 0, t0, "a new heart (gh)", 2.0)
+        c("S.stumble", "the Choir's decisions slowed (gh)", round(st, 2), "1 and a beat", 0.0 < st <= 1.0 + run.dt / GH + 1e-6)
+        back(lambda x: x["occ"].get("inmost", 0) + x["due"].get("inmost", 0) > 0, t0, "a new heart chosen (gh)",
+             CT.V2_STEP * CT.STUMBLE_X / GH + 2.0 * run.dt / GH)     # ("within the next decision")
+        back(lambda x: x["occ"].get("inmost", 0) > 0, t0, "a new heart in her place (gh)", 6.0)
         back(lambda x: x["line"]["flow"] >= 0.5, t0, "the flow back at 0.5 (gh)")
     else:
         made = [r for r in (ECO.row(sc.dev) or {}).get("makes") or () if r in ECO.LINE0]
@@ -1480,6 +1558,12 @@ def _f(v):
     return t[1:] if t.startswith("0.") else "-" + t[2:] if t.startswith("-0.") else t
 
 
+def _s(v):
+    """A stock's or a rate's number in two figures."""
+    v = float(v)
+    return "%.0f" % v if abs(v) >= 9.95 else _f(round(v, 1) if abs(v) >= 1 else round(v, 2))
+
+
 def when(gh):
     """A moment of the run on the hive's clock: day 1 23:12 (day 0 begins at 06:00)."""
     m = int(round((gh + 6.0) * 60.0))
@@ -1496,22 +1580,23 @@ def page(res, width=118, plain=False):
     rows, tot, means = res["rows"], res["totals"], res["means"]
     n = 24
     step = max(1.0, len(rows) / float(n))
-    out = ["%s  %g days at %g s  rule: %s (%d of 47 kinds live)  %s, legs: %s" % (
-        name, res["days"], res["dt"], res["rule"], len(res["live"]), res["tier"], res["legs"])]
     ms, mv, H = res["missions"], res["moves"], max(1e-9, res["days"] * 24.0)
-    out.append("  women %d -> %d of %d places, crew %d, %d devices; taken %d, gone %d; founded in %.1f s, run in %.1f s (%.1f ms "
-               "a beat, %.0f the longest)" % (res["women0"], res["women"], res["capacity"], res["crew"], res["devices"],
-                                              ms["taken"], ms["lost"], res["secs"]["plan"] + res["secs"]["found"],
-                                              res["secs"]["run"], res["secs"]["beat_ms"], res["secs"]["beat_max_ms"]))
+    out = ["%s  %g days at %g s, %s, legs: %s" % (name, res["days"], res["dt"], res["tier"], res["legs"]),
+           "  rule: %s, %d of %d kinds live; founded in %.1f s, run in %.1f s, %.1f ms a beat (the longest %.0f)" % (
+               res["rule"], len(res["live"]) - len(res["as_live"]), res["kinds"], res["secs"]["plan"] + res["secs"]["found"],
+               res["secs"]["run"], res["secs"]["beat_ms"], res["secs"]["beat_max_ms"])]
+    if res["as_live"]:
+        out += _wrap("NOT THE GAME AS IT IS - taken as live by their rows alone: %s" % ", ".join(res["as_live"]), width, 2, 4)
+    out.append("  women %d -> %d of %d places, crew %d, %d devices; taken %d, gone %d" % (
+        res["women0"], res["women"], res["capacity"], res["crew"], res["devices"], ms["taken"], ms["lost"]))
     if res.get("lever"):
         out.append("  the lever at %.1f gh (%s): %s" % (res["lever"]["gh"], when(res["lever"]["gh"]), res["lever"]["what"]))
-    out.append("  %.3g gh a mark - banks and lines: the worst of its hours; the rest: their mean; stocks: now/cap, + made - "
-               "used ~ spilled a gh" % step)
+    out.append("  a mark is %.3g gh: a bank's or a line's worst, the others' mean; stocks: now/cap +made -used ~spilled a gh" % step)
     cells = []
 
     def line(label, key, m):
-        cells.append("%-9s %s low %-4s mean %-4s now %s" % (label[:9], spark([r.get(key) for r in rows], n, marks=marks),
-                                                            _f(m[1]), _f(m[0]), _f(rows[-1].get(key, 0.0)) if rows else "-"))
+        cells.append("%-8s %s min %-3s avg %-3s now %s" % (label[:8], spark([r.get(key) for r in rows], n, marks=marks),
+                                                           _f(m[1]), _f(m[0]), _f(rows[-1].get(key, 0.0)) if rows else "-"))
     for d in (1, 2, 3):
         line("bank %d" % d, "bank%d" % d, means["bank%d" % d])
     founding = next((e["lines"] for e in res["checks"] if e["key"] == "H6.founding"), [])
@@ -1524,41 +1609,41 @@ def page(res, width=118, plain=False):
             if m and k not in founding and m[2] - m[1] > 0.02:
                 line("%s %d" % (k, d), "%s%d" % (k, d), m)
 
-    def group(label, key, top):
-        cells.append("%-9s %s mean %-5s now %s" % (label, spark([r[key] / max(1.0, float(r["women"])) for r in rows], n,
-                                                               pick=_mean, marks=marks), _f(_mean([r[key] for r in rows])),
-                                                   _f(rows[-1][key]) if rows else "-"))
+    def group(label, key):
+        cells.append("%-8s %s avg %s now %s" % (label, spark([r[key] / max(1.0, float(r["women"])) for r in rows], n, pick=_mean,
+                                                            marks=marks), _s(_mean([r[key] for r in rows])), _s(rows[-1][key])))
     if rows:
-        cells.append("%-9s %s now %d of %d" % ("women", spark([r["women"] for r in rows], n, 0, res["capacity"], _mean, marks),
+        cells.append("%-8s %s now %d of %d" % ("women", spark([r["women"] for r in rows], n, 0, res["capacity"], _mean, marks),
                                                rows[-1]["women"], res["capacity"]))
-        group("wards", "holding", 1)
-        group("recovery", "recovery", 1)
-        group("machines", "working", 1)
+        group("wards", "holding")
+        group("recovery", "recovery")
+        group("machines", "working")
     quiet = []
     for r in sorted(tot, key=lambda r: (r != "lumen", r)):
         t = tot[r]
         if t["made"] + t["used"] + t["spill"] <= 1e-6:
             quiet.append("%s %s" % (r, _f(t["end"])))
             continue
-        cells.append("%-9s %s %s/%s +%s -%s%s" % (r[:9], spark([x["S_" + r] for x in rows], n, 0, t["cap"], _mean, marks), _f(
-            t["end"]), _f(t["cap"]), _f(t["made"] / H), _f(t["used"] / H), " ~" + _f(t["spill"] / H) if t["spill"] > 0 else ""))
-    half = (width - 3) // 2
+        cells.append("%-8s %s %s/%s +%s -%s%s" % (r[:8], spark([x["S_" + r] for x in rows], n, 0, t["cap"], _mean, marks), _s(
+            t["end"]), _s(t["cap"]), _s(t["made"] / H), _s(t["used"] / H), " ~" + _s(t["spill"] / H) if t["spill"] > 0 else ""))
+    half = (width - 4) // 2
     for a in range(0, len(cells), 2):
-        out.append(("  " + cells[a].ljust(half) + (" " + cells[a + 1] if a + 1 < len(cells) else "")).rstrip()[:width])
+        out.append(("  " + cells[a].ljust(half) + ("  " + cells[a + 1] if a + 1 < len(cells) else "")).rstrip())
     if founding:
-        out.append(_cut("  no live maker, on their founding values: %s" % ", ".join(founding), width))
+        out += _wrap("no live maker, on their founding values: %s" % ", ".join(founding), width, 2, 6)
     if quiet:
-        out.append(_cut("  stocks nothing touched: %s" % ", ".join(quiet), width))
-    out.append(_cut("  moves a gh: %s wanted of %s the movers could take, %s landed; a trip %s gh (the longest %s); %s" % (
-        _f((mv["made"] + mv["short"]) / H), _f(mv["offered"] / H), _f(mv["landed"] / H), _f(mv["trip_gh"][0]), _f(
-            mv["trip_gh"][1]), ", ".join("%s %d" % (k, v) for k, v in sorted(mv["why"].items(), key=lambda x: -x[1])[:7])), width))
+        out += _wrap("stocks nothing touched: %s" % ", ".join(quiet), width, 2, 6)
+    out += _wrap("moves a gh: %s wanted of %s the movers could take, %s landed; a trip %s gh (the longest %s), at most %d under way; "
+                 "why: %s" % (_f((mv["made"] + mv["short"]) / H), _f(mv["offered"] / H), _f(mv["landed"] / H), _f(
+                     mv["trip_gh"][0]), _f(mv["trip_gh"][1]), mv["most"], ", ".join("%s %d" % (k, v) for k, v in sorted(
+                         mv["why"].items(), key=lambda x: -x[1])[:7]) or "-"), width, 2, 6)
     for k, e in list(res["empty"].items())[:4]:
         if e["gh"] >= 0.1 * H:
-            out.append(_cut("  %s wanted with places free %s gh, %s women asked: %s" % (k, _f(e["gh"]), _f(e["asked"]), ", ".join(
-                "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width))
-    out.append(_cut("  missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
+            out += _wrap("%s wanted with places free %s gh, %s women asked: %s" % (k, _f(e["gh"]), _f(e["asked"]), ", ".join(
+                "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width, 2, 6)
+    out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
         ", ".join("%s %d" % x for x in sorted(ms["kinds"].items())) or "none", ms["known"], ms["planned"], ms["flown"],
-        ms["dosed"], ms["undosed"]), width))
+        ms["dosed"], ms["undosed"]), width, 2, 6)
     good = []
     for e in sorted(res["checks"], key=lambda e: not e["decides"]):
         star = "*" if e["decides"] else " "
@@ -1580,7 +1665,7 @@ def page(res, width=118, plain=False):
     f = res.get("first_wrong")
     out += _wrap("first wrong: %s" % ("nothing" if not f else "%.1f gh (%s), %s%s: %s" % (
         f["gh"], when(f["gh"]), f["key"], "" if f["decides"] else " (it does not decide)", f["why"])), width, 0, 13)
-    return "\n".join(out)
+    return "\n".join(_cut(x, width) for x in out)
 
 
 def _cut(t, width):
@@ -1602,7 +1687,13 @@ def _wrap(t, width, pad, hang=None):
 
 def cell_name(res):
     t = "eco_%s_%s_%d_%s" % (res["size"], res["doctrine"], res["seed"], res["scenario"].replace(":", "-"))
-    return t + ("" if res["dt"] == GH else "_dt%g" % res["dt"]) + ("" if res["tier"] == "far" else "_" + res["tier"])
+    t += ("" if res["dt"] == GH else "_dt%g" % res["dt"]) + ("" if res["tier"] == "far" else "_" + res["tier"])
+    ks = res.get("as_live") or ()
+    if ks:
+        from sentient.hollow import kindspec as KS
+        t += "_as-live-" + ("all" if all(k in ks or KS.live(k) for k in KS.BLOCK_ORDER) else "+".join(ks) if len(ks) <= 6 else
+                            "%d-%s" % (len(ks), hashlib.sha1(" ".join(ks).encode()).hexdigest()[:6]))
+    return t
 
 
 _CODE = []
@@ -1690,14 +1781,19 @@ def _job(kw, out, h13):
 
 
 def matrix(cells, out, force=False, jobs=1, h13=False, say=print):
-    """Every cell of the list ({size, doctrine, seed, days, scenario, dt, tier, legs, rule}) - one made before by the
+    """Every cell of the list ({size, doctrine, seed, days, scenario, dt, tier, legs, rule, live}) - one made before by the
     same code with the same arguments is kept (its JSON says so), so a stopped matrix goes on where it was.  Prints a
     line a cell; writes matrix.txt and matrix.json.  Returns the results."""
     out_t = [HEAD]
-    say(HEAD)
+    if any(kw.get("live") for kw in cells):
+        out_t.insert(0, "NOT THE GAME AS IT IS - taken as live by their rows alone: %s" % ", ".join(sorted({
+            k for kw in cells for k in kw.get("live") or ()})))
+    for t in out_t:
+        say(t)
     done, todo = {}, []
     for i, kw in enumerate(cells):
-        probe = dict(kw, scenario=Scenario(kw["scenario"], kw["days"]).text, rule=rule_of(kw["rule"]))
+        with as_live(kw.get("live") or ()) as taken:
+            probe = dict(kw, scenario=Scenario(kw["scenario"], kw["days"]).text, rule=rule_of(kw["rule"]), as_live=list(taken))
         try:
             with open(os.path.join(out, cell_name(probe) + ".json")) as f:
                 old = json.load(f)
@@ -1784,6 +1880,9 @@ def main(argv=None):
     ap.add_argument("--tier", default="far", choices=("far", "remote"), help="how far away the player is")
     ap.add_argument("--legs", default="estimate", choices=("estimate", "router"),
                     help="the moves' ways: the hive's estimate, or the plan's own graph (a whole build)")
+    ap.add_argument("--as-live", default="", metavar="KINDS",
+                    help="kinds not live yet taken as live by their registry rows alone (a,b,c or all): the balance a wave "
+                         "will leave, before its devices are written")
     ap.add_argument("--no-h13", action="store_true", help="skip the runs at a 20 s step (steady runs)")
     ap.add_argument("--no-twin", action="store_true", help="skip a lever's twin run (F1(2))")
     ap.add_argument("--strict", action="store_true", help="exit 1 when a check that decides is short")
@@ -1806,9 +1905,11 @@ def main(argv=None):
         return 2
     enc = (getattr(sys.stdout, "encoding", None) or "ascii").lower()
     plain = args.plain or "utf" not in enc
-    base = dict(days=args.days, dt=args.dt, tier=args.tier, legs=args.legs, rule=args.rule)
-    os.makedirs(args.out, exist_ok=True)
+    from sentient.hollow import kindspec as KS
     try:
+        live = [k for k in _names(args.as_live, KS.FACTORY_KEYS, "kind") if not KS.live(k)] if args.as_live else []
+        base = dict(days=args.days, dt=args.dt, tier=args.tier, legs=args.legs, rule=args.rule, live=tuple(live))
+        os.makedirs(args.out, exist_ok=True)
         if args.matrix or args.scenario == "all" or "," in args.scenario:
             if args.matrix:
                 sizes, docs = _names(args.sizes, SIZES, "size"), _names(args.doctrines, DOCTRINES, "doctrine")
