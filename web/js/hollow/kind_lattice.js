@@ -78,7 +78,7 @@ function shapes(g) {
 function throne(k, q, out) {
   const far = q < 0.7, qq = far ? 0.45 : 0.62, { bone, chitin, sinew, glow } = out, J = [0, 1, 2, 3].map((i) => joint(k, i));
   // the rib along the floor, from the root out to the foot of the back
-  chitin.push(ribBand([[0, 0.02, -2.3], [0.03 * (k % 2 ? 1 : -1), 0.1, -1.5], [0, 0.09, -0.8], [0, 0.05, 0.28]], 0.15, { q: qq, k: 0.5, tip: 0.9, head: 0.8, segs: 6, up: [0, 1, 0], twist: 0 }));
+  chitin.push(ribBand([[0, 0.02, -2.3], [0.03 * (k % 2 ? 1 : -1), 0.1, -1.5], [0, 0.09, -0.8], [0, 0.05, 0.28]], 0.15, { q: qq, k: 0.5, tip: 0.9, head: 0.8, segs: 5, up: [0, 1, 0], twist: 0 }));
   if (!far) bone.push(ribBand([[0, 0.13, -2.0], [0.03 * (k % 2 ? 1 : -1), 0.185, -1.45], [0, 0.17, -0.85], [0, 0.1, -0.6]], 0.035, { q: 0.6, segs: 7, tip: 0.5, up: [0, 1, 0], twist: 0 }));
   // the back: vertebrae (one smooth cord far off) on a dark one, flared into the floor
   if (far) bone.push(sweep(SPINE, (t) => 0.1 - 0.035 * t, { radial: 5, segs: 4, knot: 0.5, q: 1 }));
@@ -87,42 +87,39 @@ function throne(k, q, out) {
     chitin.push(sweep(SPINE, 0.06, { radial: 6, segs: 5 }));
   }
   chitin.push(rootFlare([0, 0, 0.34], [0, 1, 0], 0.13, { q: far ? 0.3 : 0.6, seed: 5 + k, spread: 2.1, h: 0.3, roots: 4 }));
-  // the seat: a dark growth over the socket block in the floor, gripped by ribs, a scalloped rim of bone, a hide pad
-  chitin.push(sac({ r: [0.46, 0.38, 0.42], sq: [0.25, 0.25], seg: 16, ring: 9, stalk: 0, q: far ? 0.5 : 0.8 }).translate(0, 0.265, 0.22));
-  if (k === 0 || k === 3) {                                  // (these two stand off their cells: the block is swallowed by a shoulder)
-    const x = k ? 0.5 : -0.5;
-    sinew.push(sac({ r: k ? [0.62, 0.42, 0.62] : [0.45, 0.44, 0.45], sq: [0.45, 0.45], seg: 14, ring: 8, stalk: 0, q: far ? 0.4 : 0.8 }).translate(x, k ? 0.16 : 0.24, 0.78));
-    if (k) sinew.push(sac({ r: [0.62, 0.36, 0.17], sq: [0.45, 0.45], seg: 14, ring: 8, stalk: 0, q: far ? 0.4 : 0.8 }).translate(x, 0.74, 1.19));      // (the console: its block has a back)
-    if (!far) for (let i = 0; i < 5; i++) { const u = x + (i - 2) * 0.23 + 0.03 * ((i * 3) % 4 - 1.5); bone.push(ribBand(k ? [[u, 0.02, 1.42], [u * 0.98 + 0.01, 0.7, 1.4], [u, 1.12, 1.24], [u, 0.86, 0.98], [u, 0.6, 0.62]] : [[u, 0.02, 1.26], [u, 0.45, 1.27], [u, 0.7, 1.0], [u, 0.7, 0.6]], 0.055 - 0.008 * (i % 2), { q: 0.6, segs: 7, tip: 0.3, up: [1, 0, 0], twist: 0 })); }
-  }
-  if (!far) for (const sx of [-1, 1]) for (let i = 0; i < 2; i++) { const z = 0.04 + 0.3 * i; bone.push(ribBand([[sx * 0.3, 0.02, z + 0.1], [sx * 0.49, 0.2, z + 0.04], [sx * 0.47, 0.5, z - 0.02], [sx * 0.34, 0.655, z - 0.05]], 0.04, { q: 0.55, segs: 10, tip: 0.4, keelSide: sx, up: [0, 0, 1] })); }
-  const seat = seatGeo('stool', { h: SEAT, w: 0.54, d: 0.5, q: far ? 0.25 : 0.4 });
-  sinew.push(seat.pad); seat.frame.dispose();
-  if (!far) bone.push(ribBand([[0.3, 0.63, 0.26], [0.325, 0.615, -0.04], [0.21, 0.605, -0.225], [0, 0.6, -0.25], [-0.21, 0.605, -0.225], [-0.325, 0.615, -0.04], [-0.3, 0.63, 0.26]], 0.036, { q: qq, segs: 12, tip: 1, head: 1, twist: 0, up: [0, 1, 0] }));
+  // the seat: a low dark growth gripped by ribs, a neck of it up to the pan (all of it inside a long skirt or under its hem),
+  // a scalloped rim of bone, a hide pad
+  chitin.push(sac({ r: [0.42, 0.21, 0.4], sq: [0.4, 0.4], seg: 16, ring: 8, stalk: 0, q: far ? 0.5 : 0.8 }).translate(0, 0.17, 0.18));
+  chitin.push(sac({ r: [0.27, 0.17, 0.19], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.8 }).translate(0, 0.46, 0.05));
+  if (!far) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -0.02 + 0.2 * i; bone.push(ribBand([[sx * 0.36, 0.02, z + 0.12], [sx * 0.47, 0.18, z + 0.06], [sx * 0.4, 0.34, z], [sx * 0.24, 0.42 - 0.03 * i, z - 0.02]], 0.042 - 0.004 * i, { q: 0.55, segs: 9, tip: 0.35, keelSide: sx, up: [0, 0, 1] })); }
+  const seat = seatGeo('stool', { h: SEAT, w: 0.5, d: 0.5, q: far ? 0.25 : 0.4 });
+  sinew.push(seat.pad.scale(1, 1, 0.7).translate(0, 0, 0.03)); seat.frame.dispose();
+  if (!far) bone.push(ribBand([[0.25, 0.615, 0.18], [0.265, 0.605, 0.0], [0.18, 0.595, -0.115], [0, 0.59, -0.125], [-0.18, 0.595, -0.115], [-0.265, 0.605, 0.0], [-0.25, 0.615, 0.18]], 0.032, { q: qq, segs: 12, tip: 1, head: 1, twist: 0, up: [0, 1, 0] }));
   // ribs from the back round behind her, open toward the middle; one of the thrones has a short one, bound with tendon
   const ribs = far ? [0.45] : [0.24, 0.5, 0.78];
   ribs.forEach((t, i) => {
     const y = 0.66 + t * 1.5, z = 0.5 + 0.04 * t, w = (0.42 - 0.1 * t) * (1 + 0.05 * UNEVEN[(k + i) % N][0] * 10);
     for (const s of [-1, 1]) {
-      const short = k === 4 && i === 1 && s > 0 ? 0.62 : 1, z1 = 0.24 - 0.05 * (i % 2);
+      const short = k === 4 && i === 1 && s > 0 ? 0.62 : 1, z1 = 0.33 - 0.03 * (i % 2);
       const path = [[s * 0.03, y, z], [s * w * 0.62, y + 0.05, z + 0.02], [s * w * short, y + 0.02, z1 + (1 - short) * 0.3 + 0.08], [s * w * 0.98 * short, y - 0.05, z1 + (1 - short) * 0.3]];
-      bone.push(ribBand(path, 0.036 - 0.006 * t, { q: far ? 0.3 : 0.5, segs: 12, tip: 0.3, keelSide: s, up: [0, 1, 0], aK: i }));
+      bone.push(ribBand(path, 0.036 - 0.006 * t, { q: far ? 0.3 : 0.5, segs: 10, tip: 0.3, keelSide: s, up: [0, 1, 0], aK: i }));
       if (short < 1 && !far) sinew.push(tendonWrap(path, 0.55, 0.95, 0.036, { q: 0.5, turns: 3 }));
     }
   });
   // a dark hide behind her head and back: her face reads against it
-  chitin.push(ribBand([[0, 0.86, 0.44], [0, 1.4, 0.42], [0, 2.0, 0.5]], 0.25, { q: qq, k: 0.12, segs: 7, tip: 0.55, head: 0.7, keel: 0, twist: 0, up: [1, 0, 0] }));
+  chitin.push(ribBand([[0, 0.86, 0.44], [0, 1.4, 0.44], [0, 2.0, 0.54]], 0.25, { q: qq, k: 0.12, segs: 7, tip: 0.55, head: 0.7, keel: 0, twist: 0, up: [1, 0, 0] }));
   // the palm plates on their stalks, the padded bands over her wrists, the rail under her feet
   for (const s of [-1, 1]) {
-    const px = s * PALM.x, py = SEAT + PALM.y - 0.035;
+    const px = s * PALM.x, py = SEAT + PALM.y - 0.16;                          // (a hand is a box: its grip lies so far over what it rests on)
     if (far) continue;
-    bone.push(ribBand([[s * 0.36, 0.3, 0.1], [s * 0.54, 0.5, 0.0], [s * 0.57, 0.76, -0.15], [s * 0.46, py - 0.05, PALM.z], [px - s * 0.05, py - 0.012, PALM.z]], 0.034, { q: 0.62, tip: 1, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
+    bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.02, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.62, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
     chitin.push(latheX([[0, 0.012], [0.055, 0.01], [0.075, -0.004], [0.062, -0.022], [0, -0.028]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px, py, PALM.z)));
-    const z = PALM.z + 0.115, y = SEAT + PALM.y + 0.01;
-    sinew.push(ribBand([[px + s * 0.1, y - 0.07, z], [px + s * 0.1, y + 0.05, z], [px, y + 0.115, z], [px - s * 0.09, y + 0.05, z], [px - s * 0.095, y - 0.02, z]], 0.03, { q: 0.5, k: 0.3, tip: 0.8, head: 1, twist: 0, up: [0, 0, 1], keel: 0 }));
+    // a padded band over the wrist: from the stalk's crown over and down on the inner side
+    const z = PALM.z - 0.02, y = SEAT + PALM.y;
+    sinew.push(ribBand([[px + s * 0.14, y - 0.15, z - 0.02], [px + s * 0.145, y + 0.04, z], [px, y + 0.15, z], [px - s * 0.12, y + 0.06, z], [px - s * 0.125, y - 0.03, z]], 0.026, { q: 0.5, k: 0.3, tip: 0.8, head: 1, twist: 0, up: [0, 0, 1], keel: 0 }));
   }
-  if (!far) bone.push(ribBand([[-0.26, 0.35, -0.44], [0, 0.375, -0.47], [0.26, 0.35, -0.44]], 0.045, { q: qq, k: 0.4, tip: 0.8, head: 1, twist: 0, up: [0, 1, 0], keel: 0 }));
-  if (!far) for (const s of [-1, 1]) bone.push(ribBand([[s * 0.04, 0.1, -0.6], [s * 0.13, 0.2, -0.56], [s * 0.2, 0.35, -0.455]], 0.024, { q: 0.5, k: 0.7, tip: 0.8, up: [0, 0, 1], twist: 0 }));
+  if (!far) for (const [z, r] of [[-0.31, 0.032], [-0.415, 0.04]]) bone.push(ribBand([[-0.25, 0.363, z], [0, 0.378, z - 0.015], [0.25, 0.363, z]], r, { q: qq, k: 0.6, tip: 0.8, head: 1, twist: 0, up: [0, 1, 0], keel: 0 }));
+  if (!far) for (const s of [-1, 1]) bone.push(ribBand([[s * 0.06, 0.1, -0.55], [s * 0.2, 0.22, -0.5], [s * 0.22, 0.355, -0.41], [s * 0.2, 0.35, -0.28]], 0.024, { q: 0.5, k: 0.7, tip: 0.8, up: [0, 0, 1], twist: 0 }));
   // the claw: three lengths, a knuckle where they meet, dark scales over each, a tendon down the inner side
   const rr = [0.095, 0.08, 0.066];
   for (let i = 0; i < 3; i++) {
@@ -133,7 +130,7 @@ function throne(k, q, out) {
     if (i < 2 && far) chitin.push(sweep([mid(0.15, 0.02), mid(0.5, 0.05), mid(0.85, 0.02)], (t) => rr[i] * (1.7 - 0.35 * t), { q: 1, nseg: 3, radial: 5 }));
     else if (i < 2) chitin.push(carapace([mid(0.2, 0.02), mid(0.5, 0.05), mid(0.82, 0.02)], (t) => rr[i] * (1.5 - 0.35 * t), { q: 0.4, n: 3 - i, keel: 0.4, flare: 0.25 }));
     if (!far || i) chitin.push(boneKnot(a, rr[i] * 1.55, { q: far ? 0.3 : 0.5, seed: k * 5 + i, sx: 0.9 }));
-    if (!far && i) sinew.push(tendonWrap([mid(0.02, 0), mid(0.18, 0)], 0, 1, rr[i] * 1.2, { q: 0.4, turns: 1.8, a0: k + i }));
+    if (!far && i) sinew.push(tendonWrap([mid(0.02, 0), mid(0.18, 0)], 0, 1, rr[i] * 1.2, { q: 0.35, turns: 1.5, a0: k + i }));
   }
   if (!far) {
     sinew.push(sweep([[0, 1.95, 0.5], [J[1][0], J[1][1] - 0.2, J[1][2] - 0.1], [J[2][0], J[2][1] - 0.2, J[2][2] + 0.06], [J[2][0], J[2][1] - 0.02, J[2][2] - 0.7]], 0.016, { radial: 4, segs: 6 }));
@@ -150,19 +147,23 @@ function throne(k, q, out) {
 
 const HAIR = new THREE.Vector3(0, 8.25, 0.2);                // the crown of her hair in her head joint's frame (skin pixels)
 
+// 1: it runs; 0: hooded, or no power (pwK and glowK never fall under a quarter by themselves)
+function liveOf(dev) { return dev.st.on === false || dev.st.on === 0 ? 0 : dev.pw >= 0.2 ? 1 : dev.pw * 5; }
+
 // the threads and the nets, near only (a function of its own: V8 inlines the small helpers of a short one, and nothing is made)
 function threads(D, dev, v, f, mind, fal) {
-  const s = v.s, cfg = dev.cfg, dt = f.dt, on = dev.st.on === false || dev.st.on === 0 ? 0 : 1, rest = dev.st.pause ? 1 : 0;
-  const glow = dev.glowK * (on ? 1 : 0.18) * (rest ? 0.6 : 1);
+  const s = v.s, cfg = dev.cfg, dt = f.dt, on = liveOf(dev), rest = dev.st.pause ? 1 : 0;
+  const glow = dev.glowK * (0.25 + 0.75 * on) * (rest ? 0.6 : 1);
   const beads = cfg && Number.isFinite(cfg.beads) ? cfg.beads : 0.6, frost = cfg && Number.isFinite(cfg.nets) ? cfg.nets : 0.5;
   v.thDv.uAmp = 0.25 + 0.6 * beads;
   v.thDv.uI += glowStep((0.62 * glow) - v.thDv.uI);
-  v.netDv.uI += glowStep((0.12 + 0.36 * frost) * Math.max(0.35, glow) - v.netDv.uI);
+  v.thDv.uInner += glowStep(0.25 * glow - v.thDv.uInner);
+  v.netDv.uI += glowStep((0.12 + 0.36 * frost) * glow - v.netDv.uI);
   s.tr += ((fal & 1 ? 1 : 0) - s.tr) * (1 - Math.exp(-dt * 2));
   const liar = Math.floor(f.t / 3.7 + dev.seed) % N, k1 = 1 - Math.exp(-dt * 2.2);
   for (let k = 0; k < N; k++) {
     const bit = (mind >> k) & 1, e = f.occ[k] || null, m = e ? D._model(e) : null, who = m || (dev.occ[k] !== null && dev.occ[k] !== undefined && dev.occ[k] !== false);
-    const hold = e && e.last ? e.last.hold : null, down = who && (hold && hold.nt !== undefined ? hold.nt : bit || rest || !on) ? 1 : 0;
+    const hold = e && e.last ? e.last.hold : null, down = who && (hold && hold.nt !== undefined ? hold.nt : bit || rest || on < 0.5) ? 1 : 0;
     v.lit[k] += (bit * (rest ? 0.4 : 1) - v.lit[k]) * k1; v.net[k] += (down - v.net[k]) * k1;
     // a thread: taut and thick where a mind is in it, a slack hair where none is; one that lies trembles
     const L = v.lit[k], sway = 0.05 * Math.sin(f.t * 1.3 + k * 1.7) * (fal & 8 ? 1 : 0.25), tr = k === liar || k === (liar + 2) % N ? s.tr : 0;
@@ -188,6 +189,7 @@ function threads(D, dev, v, f, mind, fal) {
 }
 
 const KIND = {
+  ownGlow: true,
   tier: 'hero', at: [0, 2.2, 0], far: true, batch: false,
   origin: [0, SEAT, 0],                                       // (g.ax lies in the seats' middle: y 0 is the floor under it)
   seats: ringSeats(N, R, SEAT, 0), pose: 'lattice',
@@ -197,7 +199,7 @@ const KIND = {
   reads: ['on', 'sum', 'cons', 'cnt', 'mind', 'pause', 'fal', 'clue'],
   budget: { draws: 14, drawsFar: 4, tris: 30000 },
   view: [1.9, 9.2, 0.1, 0.5, 2.4], detail: [0, 2.1, -2.3, 2.7, 0.55, 0.04], cam: [10, 2.6, -0.06],
-  beacons: [[0, BALL_Y, 0, 1.8, GOLD, (d) => (d.st.on === false ? 0.15 : 0.45 + 0.5 * c01(d.st.cons)) * d.glowK]],
+  beacons: [[0, BALL_Y, 0, 1.8, GOLD, (d) => (d.st.on === false ? 0.12 : 0.45 + 0.5 * c01(d.st.cons)) * d.glowK]],
   // where a unit's hands go (the anchor throne is slot 3, its back to the door side): never on a woman, always behind a throne
   // or at the root
   pick: [[-0.95, 0, -0.95, 0.95, 1.1, 0.95], [-0.8, 2.3, -0.8, 0.8, 3.9, 0.8]].concat(ringSeats(N, R + 0.15, 0, 0).map(([x, , z]) => [x - 0.6, 0, z - 0.6, x + 0.6, 2.2, z + 0.6])),
@@ -212,14 +214,14 @@ const KIND = {
       for (const m in own) for (const g of own[m]) if (g) out[m].push(g.applyMatrix4(PLACES[k]));
     }
     // the root: a low knuckled boss the six ribs grow from, with the falsifier's housing in its crown
-    out.chitin.push(latheX([[0.78, 0], [0.68, 0.14], [0.62, 0.36], [0.5, 0.5], [0.3, 0.57], [0.0, 0.59]], { q, seg: 18 }), latheX([[0.56, 0], [0.48, 0.2], [0.465, 0.6], [0.4, 0.68], [0.24, 0.7], [0.22, 0.735], [0, 0.735]], { q, seg: 16 }).applyMatrix4(M4.makeTranslation(HOUSE[0], 0, HOUSE[1])));
+    out.chitin.push(latheX([[0.78, 0], [0.68, 0.14], [0.62, 0.36], [0.5, 0.5], [0.3, 0.57], [0.0, 0.59]], { q, seg: 15 }), latheX([[0.56, 0], [0.48, 0.2], [0.465, 0.6], [0.4, 0.68], [0.24, 0.7], [0.22, 0.735], [0, 0.735]], { q, seg: 16 }).applyMatrix4(M4.makeTranslation(HOUSE[0], 0, HOUSE[1])));
     for (let k = 0; k < N; k++) { const f = (k + 0.5) * TAU / N; const n = Math.sin(f), c = -Math.cos(f), h = 1 + 0.08 * ((k * 5) % 3); out.bone.push(ribBand([[0.92 * n * h, 0.0, 0.92 * c * h], [0.72 * n, 0.24, 0.72 * c], [0.56 * n, 0.52, 0.56 * c], [0.2 * n, 0.64 * h, 0.2 * c]], 0.06, { q: far ? 0.3 : 0.6, segs: 9, tip: 0.3, up: [c, 0, -n], keelSide: k % 2 ? 1 : -1 })); }
     // the kernel in the middle of the ball, held taut by the six threads
     out.chitin.push(boneKnot([0, BALL_Y, 0], 0.15, { q: far ? 0.3 : 0.7, seed: 77 }));
     const base = { bone: out.bone, chitin: out.chitin, sinew: out.sinew };
     if (!far) base.glow = out.glow;
     if (far) { base.chitin = base.chitin.concat(base.sinew); delete base.sinew; }
-    const lid = [latheX([[0, 0.12], [0.1, 0.105], [0.2, 0.06], [0.262, -0.01], [0.24, -0.02], [0, -0.005]], { q, seg: 18 })];
+    const lid = [latheX([[0, 0.12], [0.1, 0.105], [0.2, 0.06], [0.262, -0.01], [0.24, -0.02], [0, -0.005]], { q, seg: 15 })];
     if (!far) for (let i = 0; i < 5; i++) { const a = i * TAU / 5, s = Math.sin(a), c = Math.cos(a); lid.push(ribBand([[0.03 * s, 0.125, 0.03 * c], [0.15 * s, 0.1, 0.15 * c], [0.27 * s, -0.01, 0.27 * c]], 0.02, { q: 0.5, up: [0, 1, 0], twist: 0 })); }
     return far ? { base } : { base, lid: { chitin: lid } };
   },
@@ -254,14 +256,14 @@ const KIND = {
     v.netDv = { uColor: v.gold, uI: 0.01 };
     v.nets = D._inst(S.g.latticeNet, S.m.glow, v.netDv, N, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.m = new THREE.Matrix4();
-    v.s = { wA: 0.01, wB: 0.01, halt: 0.01, swell: 0.01, up: 0.01, open: 0.01, on: 0.01, tr: 0.01 };
+    v.s = { wA: 0.01, wB: 0.01, halt: 0.01, swell: 0.01, up: 0.01, open: 0.01, on: 0.01, tr: 0.01, gi: 0.11, fn: 0.5 };
     v.net = new Float32Array(N).fill(0.01);                 // how far each net is let down (1: on her hair)
     v.lit = new Float32Array(N).fill(0.01);
     v.cnt = -1; v.toneN = 0; v.toned = 0;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, on = st.on === false || st.on === 0 ? 0 : 1, run = on * dev.pwK, cfg = dev.cfg;
+    const st = dev.st, s = v.s, dt = f.dt, on = liveOf(dev), run = on * dev.pwK, cfg = dev.cfg;
     const mind = st.mind | 0, fal = st.fal | 0, rest = st.pause ? 1 : 0, cons = c01(st.cons), sum = c01(st.sum);
     // the looks of its own
     if (cfg && cfg.sphere !== v.cfgA) { v.cfgA = cfg.sphere; v.gold.set(HEX.test(cfg.sphere) ? cfg.sphere : GOLD); }
@@ -282,15 +284,21 @@ const KIND = {
     s.wB += (s.wA * 1.4 * slip - s.wB) * (1 - Math.exp(-dt * 3));
     v.shC.rotation.y = (v.shC.rotation.y + s.wB * dt) % TAU;
     // the light: agreement
-    const glow = dev.glowK * (on ? 1 : 0.18) * (rest ? 0.6 : 1), I = (0.5 + 0.6 * cons + 0.15 * s.swell) * glow;
+    const glow = dev.glowK * (0.25 + 0.75 * on) * (rest ? 0.6 : 1), I = (0.5 + 0.6 * cons + 0.15 * s.swell) * glow;
     v.dvA.uI += glowStep(I - v.dvA.uI);
+    v.gdv.uI += glowStep(0.8 * glow - v.gdv.uI);
     v.dvB.uI += glowStep(0.7 * I - v.dvB.uI);
     pulseStep(dev, 0.1, f);
     if (!f.full) return;
+    // (hooded or dark, the seams in its hide go down too. The manager eases the same light: after a gap - broken, far off - it is
+    // taken as the manager left it, so that no step adds to another)
+    if (D.frameN - s.fn > 1.5) s.gi = dev.u.uGlowI;
+    else { const gd = (0.1 + 0.3 * on) * dev.glowK - s.gi; s.gi += gd > 0.18 ? 0.18 : gd < -0.18 ? -0.18 : gd; dev.u.uGlowI = s.gi; }
+    s.fn = D.frameN;
     v.dvC.uI += glowStep((0.35 + 0.65 * cons) * glow - v.dvC.uI);
     v.dvF.uI += glowStep((0.26 + 0.62 * s.swell) * glow - v.dvF.uI);
     v.dvF.uScroll = (v.dvF.uScroll + 0.02 * s.wA * dt) % 1;
-    v.webDv.uPh = dev.ph; v.webDv.uAmp = 0.012 + 0.03 * s.on;
+    v.webDv.uPh = dev.ph; v.webDv.uAmp = 0.004 + 0.038 * s.on;
     v.webDv.uInner += glowStep(0.22 * glow - v.webDv.uInner);
     // the housing
     s.open += ((fal & 4 ? 1 : 0) - s.open) * (1 - Math.exp(-dt * 5));

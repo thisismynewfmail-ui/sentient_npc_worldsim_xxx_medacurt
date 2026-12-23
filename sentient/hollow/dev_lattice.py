@@ -74,9 +74,9 @@ PLACE_AT = ("ahead", "ahead right", "behind right", "the door side", "behind lef
 # "done", "lifted"); hp: the ache the ring has put in her head (0..0.4); e: her strength as the ring reads it (None: not
 # yet); owe: strength taken and not yet handed to her body; col / dis: collusion and dissent x hours over this sum; h: hours
 # counted on it; mh: over her session; cl, di: her wills as last read; give, tr: what
-# her thread carries now and how it trembles (the panel's place map); ev: event words waiting for her
+# her thread carries now and how it trembles (the panel's place map); ez: the machine has eased her (failing); ev: event words waiting for her
 PLACE = {"nid": None, "t": 0.0, "net": True, "out": None, "hp": 0.0, "e": None, "owe": 0.0, "col": 0.0, "dis": 0.0, "h": 0.0,
-         "mh": 0.0, "cl": 0.0, "di": 0.0, "give": 0.0, "tr": 0.0, "home_t": None}
+         "mh": 0.0, "cl": 0.0, "di": 0.0, "give": 0.0, "tr": 0.0, "home_t": None, "ez": 0}
 EV_MAX = 6
 
 
@@ -336,7 +336,7 @@ class Lattice(Kind):
             if r["e"] is None:
                 r["e"] = 0.85
             col, dis = self.wills(ah)
-            r["cl"], r["di"] = round(col, 3), round(dis, 3)
+            r["cl"], r["di"], r["ez"] = round(col, 3), round(dis, 3), 1 if o["failing"] else 0
             out.append({"slot": slot, "nid": nid, "r": r, "in": ah is not None, "col": col, "dis": dis, "end": end, "ok": not o["failing"]})
         return out
 
@@ -755,7 +755,9 @@ class Lattice(Kind):
         there = isinstance(slot, int) and 0 <= slot < N
         r = rows[slot] if there else dict(PLACE)
         held = there and bool(occ[slot])
-        on = [bool(run and o and q["net"] and q["out"] is None) for o, q in zip(occ, rows)]
+        if held and n is not None and (n.d.get("ahold") or {}).get("ease"):
+            r["ez"] = 1                                            # (the machine has eased her: it asks nothing of her)
+        on = [bool(run and o and q["net"] and q["out"] is None and not q["ez"]) for o, q in zip(occ, rows)]
         mine = held and on[slot]
         ring = sum(q["cl"] for q, k in zip(rows, on) if k)
         prog, cons = clamp(f_(pr.get("prog"))), f_(st.get("cons"))
@@ -1004,6 +1006,6 @@ def her_word(r, held, rest, hood):
         return "out: time is up"
     if not r["net"]:
         return "nets lifted"
-    if hood or rest:
+    if hood or rest or r["ez"]:
         return "resting"
     return "arguing" if r["di"] >= 0.5 else "counting"

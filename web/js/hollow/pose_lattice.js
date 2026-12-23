@@ -4,7 +4,7 @@ import { SEATS, c01, seat, flinch, kickEnv, gaze, registerPose } from './poses.j
 
 // the palm plates in HER SEAT'S frame, metres (x to her right, y from the seat's surface, z to her back): kind_lattice.js draws
 // them, and the padded bands over her wrists, from these numbers
-export const PALM = Object.freeze({ x: 0.27, y: 0.335, z: -0.25 });
+export const PALM = Object.freeze({ x: 0.27, y: 0.48, z: -0.3 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
@@ -60,9 +60,9 @@ registerPose('lattice', {
     const c = Math.sin(t * 1.7 + ph), lift = c > 0.6 ? (c - 0.6) * 0.03 : 0;
     const wL = Math.sin(t * 1.9 + ph), wR = Math.sin(t * 1.6 + ph + 2.1);
     HAND[3] = 0.1;
-    HAND[0] = -PALM.x; HAND[1] = PALM.y + lift + (wL > 0 ? 0.05 * sg * wL : 0); HAND[2] = PALM.z;
+    HAND[0] = -PALM.x; HAND[1] = PALM.y + lift + (wL > 0 ? 0.02 * sg * wL : 0); HAND[2] = PALM.z;
     reach(p, o, C, -1);
-    HAND[0] = PALM.x; HAND[1] = PALM.y + (wR > 0 ? 0.05 * sg * wR : 0); HAND[2] = PALM.z;
+    HAND[0] = PALM.x; HAND[1] = PALM.y + (wR > 0 ? 0.02 * sg * wR : 0); HAND[2] = PALM.z;
     reach(p, o, C, 1);
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));

@@ -42,9 +42,10 @@ ROW = dict(
              "needs": {}, "fn": "read_sum", "unseen_h": 1.0, "claim": "dev", "ttl": 90.0}],
     verbs={"pause": "care", "lift": "care", "easeseat": "care", "soothe": "care", "speak": "care", "tap": "care",
            "housing": "sabotage", "rings": "sabotage", "closeh": "sabotage", "hood": "sabotage", "whisper": "sabotage",
-           "cell": "loot", "free": "release", "restart": "hive", "relay": "hive", "retune": "hive", "rekey": "hive"},
+           "cell": "loot", "free": "release", "dial": "care", "override": "release", "ov_open": "sabotage",
+           "ov_push": "sabotage", "restart": "hive", "retune": "hive", "rekey": "hive"},
     effects={"housing": "(step)", "rings": "(step)", "whisper": "(step)", "closeh": "false_sum", "hood": "stop",
-             "cell": "take:lumen_cell:1"},
+             "cell": "take:lumen_cell:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={},
     mind={
         "modes": ("reckon", "collude", "dissent", "strain", "drift", "panic", "despair"),
