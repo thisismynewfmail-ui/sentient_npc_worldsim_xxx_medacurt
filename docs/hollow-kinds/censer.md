@@ -35,7 +35,7 @@ never usable on a person as an item.
 
 | | |
 |---|---|
-| block | 488 `hdev_censer` "Lull Censer", cube, light 4 |
+| block | 566 `hdev_censer` "Lull Censer", cube, light 4 |
 | decks, halls | 1: `shelf_s`, `shelf_n`, `pens_d1` |
 | tier | A |
 | places | none: a fixture |

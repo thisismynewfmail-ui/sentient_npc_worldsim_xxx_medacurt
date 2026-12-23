@@ -353,10 +353,17 @@ body) on the plate, more than 16 m. The body is the field's, the mind goes on:
   acrophobic, a new colour, glare, a stronger pulse, the waist band, a lifted or lowered veil each have their feeling and
   line; the Shock interval has its own (raised: fear and anger and a line - the current is coming and they know who set
   it; lowered: relief). A change nobody was seen making is uncanny ("the light changed by itself").
-* **The current** (the panel's Shock setting, `display_cfg.SHOCK_S`): while it is raised, a jolt lands on the interval
-  (`sim/display.py`, real seconds, the first one an interval after the setting is raised) - a `pain` sensation the mind
-  feels like any other (`on_touch`: the jerk `sj` 1, a cry, the captor blamed hard when they saw them at the controls, a
-  bump to the trauma ledger); the browser poses the jump (`sj` in the snapshot) and throws sparks at every cuff.
+* **The current** (the panel's Shock interval, its Power, and "Jolt now"): the Shock Stick's own, through the cuffs -
+  `sim/voltage.py` is the current, `ai/shocked.py` what it does to the mind (arsenal.md, "The current in a Display
+  Stand"). Every jolt reaches the mind as one `pain` sensation (`on_touch` -> `SK.jolted`), whatever it did at the cuffs:
+  the word they were saying is broken off, the fear grows, the anger wears thin; ten modes of its own while it goes on
+  (`SK.MODES`: rigid with it, hanging from the cuffs, bracing for the next one, begging, bargaining, spitting at whoever
+  does it, screaming for help, praying, out of their mind, past speaking), each with its lines, its gaze and its own
+  way of moving. They learn the beat of it (`el["beat"]`) and dread the next one as it comes near; one that comes early
+  is worse. Onlookers (`SK.onlookers`) scream at whoever is at the controls, shout for the guard, turn away sick, cry;
+  it is a crime ("torture": `LAW`, `SOCIETY`); other captives wait for their turn; a rescuer with their hands on the
+  plate gets some of it (`bitten`). Afterwards (`SK.let_go`, `after`, `persona`): on the ground, shaking; for days a
+  stammer, a startle in the beat of it, hands that open by themselves, fear of the crackle of a prod.
 * **Captivity** (`ai/situation.py`): the field is a cue of its own (0.6 + 0.1 x felt strain, constant while held), the
   time held wears hope down, the strain and spin add to how frantic they are (`n.disp_press`), and the realisation is the
   field's ("I'm a prisoner... on display like some kind of trophy!"; memory "I was imprisoned in a column of light and put

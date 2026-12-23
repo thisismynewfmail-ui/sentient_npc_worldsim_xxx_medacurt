@@ -9,7 +9,7 @@ ROW = dict(
              "her.",
     alien=("Sseitesh-Esk", "where the will passes"), gen=(2,), tier="B", module="dev_ganglion", hooks=(),
     deck=(1, 2, 3), hall=("landing_d1", "shelf_s", "landing_d2", "sanguine", "landing_d3", "galley_hall", "coil_hall"),
-    block={"id": 517, "label": "Ganglion", "shape": "stool", "rgb": (200, 200, 210), "light": 5},
+    block={"id": 595, "label": "Ganglion", "shape": "stool", "rgb": (200, 200, 210), "light": 5},
     slots=1, holds=True, capacity=True, pose="ganglion", crowned=False, care=False, free_label="Free her palms",
     draw=0.01, idle=0.0, shed=3,
     makes={"nerve": 1.0}, eats={}, stores={}, heat=0.0,
