@@ -301,6 +301,7 @@ def check_message(plan, tag):
         m = message(plan, rot)
         check(len(m["ways"]) == len(plan["ways"]), "ways missing from the message", tag)
         for a, w in zip(m["ways"], plan["ways"]):
+            check(a.get("span") == w.get("span"), "a crane's span missing from the message", "%s %s" % (tag, w["id"]))
             p, q = WP.fillet(a["pts"], a["loop"]), WP.fillet(w["pts"], w["loop"])
             check(abs(p["len"] - w["len"]) < 1e-6, "a way's length changed by the turn of its hive", "%s rot %d %s" % (tag, rot, w["id"]))
             for i in range(9):

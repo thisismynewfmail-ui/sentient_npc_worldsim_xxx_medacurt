@@ -818,6 +818,7 @@ def world_msg(ways, to_pt, dev_id, k3):
     o = to_pt((0.0, 0.0, 0.0))
     for w in ways or ():
         e = {k: w[k] for k in ("id", "m", "deck", "decks", "loop", "len", "pitch", "slots", "rock", "mix", "k")}
+        e.update((k, w[k]) for k in ("span", "silent") if w.get(k))
         e["pts"] = [pt(p) + [p[3]] for p in w["pts"]]
         e["wheels"] = [pt(q) + [q[3]] for q in w.get("wheels") or ()]
         e["hatch"] = []
