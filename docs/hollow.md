@@ -67,9 +67,10 @@ Server, `sentient/hollow/`:
 | `route.py` | runtime routing in a v2 hive: the plan's portal graph, routes as legs each with its own budget (`plan_route`), `LegWalk` for walkers outside the castes' actions, the minors' rule, `inside()` by the rooms' boxes |
 | `units.py` | alien NPC records (`make_alien`, `remask`), traveller captives, `strip_items` |
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
-| `devices.py` | the device framework and registry; `dev_*.py` the fourteen device kinds |
+| `devices.py` | the device framework and registry; `dev_*.py` the device kinds, one a module |
 | `kindspec.py` | the per-kind contract (the KindSpec registry): every kind's row validated at import, the predicate DSL (`test`, `compile_rule`), the accessors the sites that name kinds read (`spec`, `live_kinds`, `field`, `exit_rules`, `recovery_for`, `rested`, `fallback_for`, `kinds_with_hook`, `store_kinds`, `chores_for`, ...), the v1 tables kept exactly (`V1`), `dump()`; imports nothing of the game |
 | `kspec/` | one row a kind (`ROW = dict(...)`, plain data); `kspec/__init__.py` lists the kinds in block order (`KINDS`: the kind at index i owns anchor block 471 + i) |
+| `klines/` | one module a kind of the factory: her lines, thoughts and persona in it, the panel's words; `klines/__init__.py` lists them |
 | `panel_math.py` | the device panel's shared pure maths, twinned bit for bit by `web/js/hollow/panel_math.js` (imports nothing of the game): the Display Stand's rounding and junk rules, the vitals bands and load words, every kind's load on her (`load(kind, x)`, the panel's toll) and projection (`proj_<kind>`), the one-way dial rule, the glyph locks and script, the cosmetics' cleaning and the preset rules |
 | `panel.py` | the device panel v2's engine (docs/factory-design/design/controls.md 2-3): the declarations a kind's `controls` table is written in (`Wd`, `Dial`, `Verb`, `Seq`, `Step`, `Lock`, `Cos`, `Controls`), `compile_controls` (a bad table refused at registration; `Kind.verbs` and the KindSpec row's verbs and effects derived from it), the spec and its signature, the live values, the offers and the guard's order of refusal, holds, sequences, glyph locks, find, cosmetics and presets (with `LOOKS_COMMON`, the Looks every kind gets), the monotone-safety monitor, the overload and override, items and the care reserve, logs; the legacy adapter for a kind without a table. Not wired into the game yet ("The device panel") |
 | `panel_text.py` | every player-facing string the panel engine sends (results, reasons, phrases and taps, labels, the Looks, telemetry templates), and the loader of the kinds' own panel lines (`klines/<key>.py` `DONE` and `LOG`; no kind has any yet) |
@@ -94,9 +95,9 @@ person.js and skin.js), `poses.js` (device poses; used by person.js), `poses_all
 pose module; the browser and the Node tests import it), `standins.js` (tile looks, the stand-ins and the crowd: every
 far or unseen woman in a device, all in one draw), `devices.js` (device visuals from `hdev` tiles: the fourteen kinds,
 the renderer manager, the sounds), `kinds_fold.js`, `kinds_works.js`, `kinds_engine.js` and `kinds_every.js` (the new
-kinds by deck, merged with the fourteen - a v1 kind is never replaced; empty until they are built) with
-`kinds_common.js` (tiers, LOD radii and budgets, `stubKind`, the seat, glow and pulse helpers, `collect`), all built
-from `biomech.js` (the geometry kit and the part library: parts in metres, merged per material; the value and colour
+kinds by deck, merged with the fourteen - a v1 kind is never replaced; each lists its kinds' own modules,
+`kind_<key>.js`, a stub until the kind is built) with `kinds_common.js` (tiers, LOD radii and budgets, `stubKind`, the
+seat, glow and pulse helpers, `collect`), all built from `biomech.js` (the geometry kit and the part library: parts in metres, merged per material; the value and colour
 helpers), `bmat.js` (the device shaders, the shared materials and uniforms, the canvas pictures) and `anchors.js`
 (import-free constants: the hive's glow, gem and geode colours, the memory panes, each kind's anchors and profiles, the
 glyph script's strokes), `devpanel.js` (the device panel) with `widgets.js` (panel v2's 30 widget types), `ufo.js` (the
@@ -433,7 +434,7 @@ printable characters, exactly what `str.isprintable` lets through but with one t
 load with its dials, its care and stop flags and its rates as its procedure has them now (an eased kind: its rates 0 or
 its stop flag); a time held is `held_for` (since she was put in), never the exposure component `held_s`. The Memory Loom's
 dial is `filaments`; the Choir Lung's load is the share of its 8 game hour session she has been held (it never paces her
-breath). All 47 kinds of the factory are in the module, the fourteen that stand today among them.
+breath). All 47 kinds of the factory are in the module, the fourteen of the first hives among them.
 
 **Panel v2's engine** (`sentient/hollow/panel.py`; docs/factory-design/design/controls.md 2-3). **It is not wired into
 the game yet**: `Devices.on_message` still builds and answers the v1 panel above, `HollowManager.on_message` hands it
@@ -655,7 +656,7 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
 list of devices grown since its founding: `{"slot", "kind", "t"}`), `edits` (block writes waiting for a saved chunk to
 load) and `consoles` (`"x,y,z"` -> device id). Every v2 hive's plan places every one of the 33 new kinds at least once,
 in every size and doctrine (size and doctrine change the counts, never which kinds there are; a small hive's Wrights'
-Studio takes its extent to z -19); a device is made only for a kind the game has (`devices.KINDS`, the fourteen today),
+Studio takes its extent to z -19); a device is made only for a live kind (`kindspec.live`),
 so the others' places stand empty until they are built.
 
 * **Founding** is a job (`found.FoundJob`), stepped by `HollowManager._jobs_step` within 4 ms a tick: the plan's meta and
@@ -807,7 +808,7 @@ as the path's documented default; a clause on her body or feelings is false out 
 answer as `test(rule, ctx)` from cached closures.
 
 `PYTHONDONTWRITEBYTECODE=1 python3 -B tools/dump_kindspec.py --out <path outside the repository>` writes every row as
-JSON.
+JSON; `tools/hollow_docs.py` writes this page's tables from them ("The device kinds").
 
 ### The device framework (devices.py)
 
@@ -1784,7 +1785,7 @@ and each device's clocks and reservations (`wt`, `ws`, `res`); the background's 
 them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`, `GET /api/hollow/ufos`.
 
 `PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hive_plans.py SIZE [DOCTRINE] [SEED] [--full] [--out <path>]` draws a v2
-hive's decks as ASCII plans, with a legend: as stamped today (a kind the game has no device for yet is an empty bay) or,
+hive's decks as ASCII plans, with a legend: as stamped today (a kind that is not live yet is an empty bay) or,
 with `--full`, every planned device by a stand-in. It refuses a path inside any git working tree (exit 2).
 
 ### The device kinds (dev_*.py)
