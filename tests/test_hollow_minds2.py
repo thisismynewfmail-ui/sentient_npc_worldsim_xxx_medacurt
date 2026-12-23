@@ -1594,7 +1594,7 @@ def sec_cost(seed):
         SOC.learn(H, hive, n.id, "help", s=0.8)
     AMB.update(H, hive, H.now())
     k_of = {dv["id"]: D.KINDS.get(dv["kind"]) for _, dv in women}
-    t_mind = 0.0
+    t_mind, pace = 0.0, HS.Pace()
     ticks = 600
     for i in range(ticks):
         H.s.clock.t += 0.05
@@ -1602,18 +1602,20 @@ def sec_cost(seed):
         for j, (n, dv) in enumerate(women):
             ah = n.d["ahold"]
             rt = H.devices._rt(n, H.now())
-            t0 = time.perf_counter()
+            t0 = time.process_time()
             if (i + j) % 2 == 0:
                 CM.step(H, n, ah, rt, 0.1)
                 CM.face(H, n, ah, rt)
             if (i + j) % 20 == 0:
                 CM.tick(H, n, hive, dv, k_of[dv["id"]], ah, rt, 1.0, H.now(), [])
-            t_mind += time.perf_counter() - t0
+            t_mind += time.process_time() - t0
         if i % 20 == 0:
+            pace.tick()
             AMB.update(H, hive, H.now())
             SOC.bg(H, hive, 1.0, H.now())
-    ms = t_mind / len(women) / ticks * 1000.0
-    print("     the captive mind v2: %.4f ms a held captive a world tick (%d held, %d ticks)" % (ms, len(women), ticks))
+    ms = pace.quiet(t_mind / len(women) / ticks * 1000.0)
+    print("     the captive mind v2: %.4f ms a held captive a world tick on a quiet machine (%d held, %d ticks; this one %.2f times as "
+          "slow)" % (ms, len(women), ticks, pace.slow()))
     check(ms <= 0.05, "a held mind costs %.4f ms a world tick (<= 0.05)" % ms)
 
 

@@ -1105,7 +1105,7 @@ def sec_logi():
 
 # ====================================================================== main
 def main():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     from sentient.core import errors
     nerr = len(errors._seen)
     register()
@@ -1113,11 +1113,11 @@ def main():
         for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_orders, sec_reserve, sec_demand,
                     sec_makes, sec_logi):
             sec()
+            clock.pace.tick()
     finally:
         forget()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
-    dt = time.time() - t0
-    check(dt < 20.0, "the suite ran in %.2f s (< 20 s)" % dt)
+    clock.judge(check, 20.0)
     if FAILS:
         print("\n%d FAILED" % len(FAILS))
         for f in FAILS:
