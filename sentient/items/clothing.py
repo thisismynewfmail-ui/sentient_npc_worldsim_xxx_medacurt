@@ -799,7 +799,7 @@ CLOTHES = {
 # out of every person's outfit, shop and wardrobe; androids/maker.py dress() hands it out, web/js/android/clothes.js cuts it for them
 # ("nan": which of the nandroids' dresses) - and it is an ordinary garment to anybody else who puts it on
 PALETTES.update({
-    "nan_blue": ["#6f86e8", "#5f7ae0", "#7a94ee", "#5a72cc"],
+    "nan_blue": ["#7083cc", "#6577c4", "#7e90d6", "#5a6cb4"],
     "nan_navy": ["#1c2246", "#20243c", "#181a2c"],
     "nan_plum": ["#5a2a4e", "#2f4a3c", "#5a3a28", "#33406a"],
     "nan_mint": ["#8fd0b4", "#e8a0b4", "#f0c878", "#9cc4e4"],
