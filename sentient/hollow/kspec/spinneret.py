@@ -19,13 +19,13 @@ ROW = dict(
     st={"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0, "rk": 0, "rest": 0, "clue": 0},
     # ---- the Cantor
     session={"kind": "session", "cap_h": 4.0, "min_h": 0.5},
-    exit=[({"any": [[["med.plt", ">=", 0.35]], [["body.blood_loss", ">=", 0.1]], [["body.consciousness", "<", 0.7]]]},
+    exit=[({"any": [[["med.plt", ">=", 0.35]], [["body.blood_loss", ">=", 0.12]], [["body.consciousness", "<", 0.7]]]},
            ("orchard", "cradle"), "spun")],
     entry=[["med.plt", "<", 0.08], ["med.plasma", "<", 0.25], ["med.hb", "<", 0.15]],
     fit={"apt": (("ledger.plt", 1.0),), "hist": ("spun",)},
     # the platelets it keeps; the 200 ml of her blood in the circuit are lent, not taken (in 0: only the cap is a promise)
     med={"plt": {"in": 0.08, "cap": 0.35}, "body.blood_loss": {"in": 0.0, "cap": 0.1}},
-    stops=[[["med.plt", ">=", 0.35]], [["body.bleeding", ">", 0]], [["body.blood_loss", ">=", 0.1]],
+    stops=[[["med.plt", ">=", 0.35]], [["body.bleeding", ">", 0]], [["body.blood_loss", ">", 0.1]],
            [["body.consciousness", "<", 0.7]]],
     body={"fed": True, "warmth": 1.0, "exertion": 0.06, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pain", 0.2), ("r_forearm", "pain", 0.2), ("back", "pressure", 0.15)),

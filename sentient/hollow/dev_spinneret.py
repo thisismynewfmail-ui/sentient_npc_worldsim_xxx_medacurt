@@ -163,7 +163,7 @@ class Spinneret(Kind):
         h = p.get("hold")
         if bleeding > 0:
             h = "bleed"
-        elif con < CON_STOP or (h == "faint" and con < CON_STOP + 0.05):
+        elif con < CON_STOP + (0.1 if h == "faint" else 0.05):    # (a second early: it never draws a beat under the mark)
             h = "faint"
         elif loss >= LOSS_STOP or (h == "blood" and loss >= LOSS_AGAIN):
             h = "blood"
