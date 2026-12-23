@@ -34,12 +34,12 @@ const at = (th, r) => [AY + Math.sin(th) * r, AZ + Math.cos(th) * r];          /
 // a rib over partition k: rooted behind the stalls, over the climbers, its tip in the floor beyond the drum
 const ribPath = (x, k) => { const b = 0.05 * Math.sin(k * 2.3); return [[x, -0.05, 0.48], [x, 0.75, 0.56 + b * 0.5], [x, 1.65, 0.5], [x, 2.42, 0.1 + b], [x, 2.85, -0.75], [x, 2.86, -1.75],
   [x, 2.35, -2.7], [x, 1.25, -3.14 + b * 0.6], [x, -0.05, -3.2]]; };
-const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.42, -0.78], [x, 1.95, -1.12], [x, 2.7, -1.15]];
-const SPINE = [[6.45, 2.62, -1.2], [6.0, 2.92, -1.16], [5, 3.0, -1.14], [2.5, 3.06, -1.14], [0, 3.0, -1.14], [-0.8, 2.92, -1.12], [-1.4, 2.45, -1.04], [-1.62, 1.75, -0.98], [-1.5, 1.2, -0.98], [-1.2, 0.95, -0.98]];
+const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.42, -0.78], [x, 1.95, -1.12], [x, 2.88, -1.15]];
+const SPINE = [[6.36, 2.6, -1.93], [6.42, 2.8, -1.55], [6.1, 2.95, -1.22], [5, 3.0, -1.14], [2.5, 3.06, -1.14], [0, 3.0, -1.14], [-0.8, 2.92, -1.12], [-1.4, 2.45, -1.04], [-1.62, 1.75, -0.98], [-1.5, 1.2, -0.98], [-1.2, 0.95, -0.98]];
 
 // a wheel of bone about the x axis at the origin: hub, spokes, rim, n teeth on radius r (a0: where the first stands)
 function toothed(r, n, w, q, spokes, a0 = 0) {
-  const out = [torus(r - 0.075, 0.04, [0, 0, 0], [0, Math.PI / 2, 0], q < 0.7 ? 4 : 6, Math.max(12, n * 2)), cyl(0.09, 0.09, w * 1.7, 8, [0, 0, 0], [0, 0, Math.PI / 2])];
+  const out = [torus(r - 0.075, 0.04, [0, 0, 0], [0, Math.PI / 2, 0], q < 0.7 ? 4 : 6, Math.max(12, n * 2)), boneKnot([0, 0, 0], 0.1, { q: 0.5, seed: n, sx: 1.25 })];
   for (let i = 0; i < n; i++) out.push(tooth(r, w).rotateX(-(a0 + i / n * TAU)));
   for (let i = 0; i < spokes; i++) {
     const a = i / spokes * TAU, p = (rr, d) => [0, Math.sin(a + d) * rr, Math.cos(a + d) * rr];
@@ -80,12 +80,13 @@ function shapes(g) {
   // the line shaft: fluted and twisted, so its turning shows, with its wheel of teeth and a knuckle at every clamp
   const L = SHAFT_X - GX;
   const sh = [toothed(SR, ST, 0.13, 1, 0), sweep([[0, 0, 0], [L / 2, 0, 0], [L, 0, 0]], 0.062, { profile: RIBBED(3, 0.5), radial: 9, nseg: 32, twist: 2.4, cap: true })];
-  for (const x of [1.4, 2.9, 4.6, 5.9]) sh.push(torus(0.07, 0.026, [x - GX, 0, 0], [0, Math.PI / 2, 0], 5, 10));
+  sh.push(boneKnot([L - 0.02, 0, 0], 0.105, { q: 0.55, seed: 61 }));                  // (its far end: a joint for the shaft in the column)
+  for (const x of [1.4, 2.9, 4.6]) sh.push(torus(0.07, 0.026, [x - GX, 0, 0], [0, Math.PI / 2, 0], 5, 10));
   g.stepShaft = merge(sh);
-  // the wedge: a split shin of bone driven between the two wheels
+  // the wedge: a broken claw of bone driven between the two wheels
   // the inlay of the rail: a thread of light along its near side, a stall each
   g.stepInlay = merge([0, 1, 2, 3, 4, 5].map((i) => sweep([[i - 0.42, 0, 0], [i, 0.052, 0.012], [i + 0.42, 0, 0]], 0.006, { radial: 3, nseg: 3 }).translate(0, FEET + RAIL.y + 0.012, RAIL.z - 0.075)));
-  g.stepWedge = merge([longBone([0, 0.42, 0.06], [0, -0.1, 0], { r: 0.045, seed: 9, q: 0.7 }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])]);
+  g.stepWedge = merge([ribBand([[0, -0.12, 0], [0, 0.12, 0.02], [0, 0.32, 0.09], [0, 0.44, 0.2]], 0.062, { q: 0.6, radial: 6, segs: 8, tip: 0.35, up: [1, 0, 0] }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])]);
 }
 
 const KIND = {
@@ -109,7 +110,7 @@ const KIND = {
     // the spine: up out of the axle's block, along over the ribs, thinning to the shaft's end
     if (far) bone.push(sweep(SPINE, 0.12, { radial: 5, nseg: 14 }));
     else {
-      bone.push(vertebralArch(SPINE, { q: 0.5, pitch: 0.37, scale: (t) => 0.8 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)), vert: { r: 0.09, h: 0.16, proc: 0.2, trans: 0.1, artic: true }, back: [0, 1, 0.15] }));
+      bone.push(vertebralArch(SPINE, { q: 0.5, pitch: 0.4, scale: (t) => 0.8 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)), vert: { r: 0.09, h: 0.16, proc: 0.2, trans: 0.1, artic: true }, back: [0, 1, 0.15] }));
       chitin.push(sweep(SPINE, 0.075, { radial: 5, nseg: 24 }));
       bone.push(rootFlare([-1.2, 1.0, -0.98], [0, 1, 0], 0.12, { q: 0.5, seed: 4, spread: 2.6, h: 0.22 }));
     }
@@ -162,9 +163,11 @@ const KIND = {
     }
     // the brake: a long bone behind the stalls, where the Wright's place is, its tendon up the rib to the shaft
     if (!far) {
-      bone.push(longBone([1.54, 0.3, 0.56], [1.72, 1.2, 0.72], { q: 0.62, r: 0.034, seed: 41 }), boneKnot([1.52, 0.28, 0.54], 0.085, { q: 0.55, seed: 42 }));
+      bone.push(longBone([1.54, 0.3, 0.56], [1.72, 1.2, 0.72], { q: 0.62, r: 0.034, seed: 41 }), boneKnot([1.52, 0.28, 0.54], 0.085, { q: 0.55, seed: 42 }),
+        ribBand([[1.7, 1.12, 0.71], [1.74, 1.24, 0.76], [1.68, 1.33, 0.7], [1.58, 1.33, 0.6]], 0.05, { q: 0.6, radial: 6, segs: 7, tip: 0.3 }));
       sinew.push(sweep([[1.6, 0.62, 0.63], [1.56, 1.6, 0.6], [1.54, 2.5, 0.12], [1.52, 2.72, -0.9], [1.52, SH[0], SH[1]]], 0.017, { radial: 4, nseg: 14 }));
     }
+    if (!far) for (const x of [-0.5, 5.5]) bone.push(boneKnot([x, ry - 0.03, rz - 0.05], 0.06, { q: 0.45, seed: 90 }));      // (the rail's two ends)
     // the axle's end: two claws out of the spine's tail hold the wheels; bone grips the block they stand on
     if (!far) {
       const X = GX - 0.27;
