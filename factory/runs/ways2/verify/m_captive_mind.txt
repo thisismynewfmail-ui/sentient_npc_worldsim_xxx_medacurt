@@ -1,0 +1,1 @@
+ways2-v test_hollow_captive_mind rc=0 332s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs/124322_19429_test_hollow_captive_mind.log

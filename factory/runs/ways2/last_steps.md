@@ -1,89 +1,114 @@
-# ways2: the last steps of the agent that had not finished (stage: verify; run wf_96684354-4f6; written 2026-12-23T12:51Z)
+# ways2: the last steps of the agent that had not finished (stage: repair 1; run wf_96684354-4f6; written 2026-12-23T13:04Z)
 
-## agent ac61467773e71121f
+## agent a027ac411addf0110
 
-- GOT   HEAD is now at 529691dc docs: the living ways, how they work and how a player meets them / HEAD is now at d219a82a Hollow suites: four seams of the merges / 529691dcb390ebcd71b5d5f15ea72c21df30a84b 1 /  / Co-Authored-By: Claude Opus 5.6 <<address>> / Claude-
-- GOT   29454 /tmp/claude-0/s/532679847384/scratchpad/w1.txt / """The Ways: the living server of the factory's transport (docs/factory design: transport.md 3.2-3.7 and 10). /  / A way (plan["ways"], laid by hive2/ways.py) is a rail, a chain, a belt or a rope with places ("s
-- GOT   diff --git a/docs/hollow-kinds/ways.md b/docs/hollow-kinds/ways.md / new file mode 100644 / index 00000000..529b8438 / --- /dev/null / +++ b/docs/hollow-kinds/ways.md / @@ -0,0 +1,45 @@ / +# The ways (`ways`) / + / +Not a device: the rails, chains, belts and ropes that join t
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; sed -n 330,620p /tmp/claude-0/s/532679847384/scratchpad/w1.txt
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/ways2:sentient/hollow/ways.py | sed -n 621,1000p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/ways2:sentient/hollow/ways.py | sed -n 1001,1420p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/ways2:sentient/hollow/ways.py | sed -n 1421,1872p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; R=/tmp/claude-0/s/700943689241/scratchpad/factory; git -c user.name=v -c user.email=v@v merge --no-commit --no-ff factory-next 2>&1 | tail -2
-for t in transit logistics economy cantor2 captive_mind minds2 lines seams plan_msg; do [ -f tests/test_hollow_$t.py ] && (nohup $R/plan/bin/hrun ways2-v light 900 tests/test_hollow_$t.py > $R/runs/ways2/verify/m_$t.txt 2>&1 &); done
-(nohup $R/plan/bin/hrun ways2-v light 600 tests/test_hive_v1_pin.py > $R/runs/ways2/verify/m_pin.txt 2>&1 &)
-(nohup $R/plan/bin/hrun ways2-v heavy 1500 tests/test_hollow.py > $R/runs/ways2/verify/m_hollow.txt 2>&1 &)
-cd ../v-ways2-base; for t in lo
-- GOT   r = t / math.tan(th / 2.0) /         p0 = tuple(pts[i][c] - ua[c] * t for c in range(3)) /         nrm = tuple((ub[c] - ua[c] * math.cos(th)) / math.sin(th) for c in range(3))     # (towards the centre) /         cut[i] = t /         arc[i] = (r * th, tuple(p0[c] + nr
-- GOT   if abs(v1 - r["v1"]) > RETARGET or (v1 == 0.0) != (r["v1"] == 0.0): /         _set(w, r, r["t"], r["st"], tq, rh, r["why"], r["by"]) /     load = _load_of(net.hive, w) /     rate = _wear_rate(w, load) /     hand = env.wrights > 0 /     t = r["t"] /     if r["day"] is None
-- GOT   out["lifted"] = out.get("lifted", 0) + crates /     return bulk /  /  / def _main(goods): /     """(resource, vessels) a crate shows: what there is most of; people's things as "hoard".""" /     n = {r: v / ITEM.get(r, (None, 1.0))[1] for r, v in goods["n"].items()} /     q 
-- GOT   k = int(round((s - metres(rec, now)) / w.pitch)) % w.slots /             ld = _shows(net, st, w, rec, k, now) /             out.append({"hive": h.get("id"), "way": w.id, "m": w.m, "d": d, "s": s, "v": speed(rec, now), "st": rec["st"], /                         "why"
-- GOT   Auto-merging sentient/hollow/manager.py / Automatic merge went well; stopped before committing as requested /  12:43:22 up  3:05,  0 user,  load average: 0.42, 0.31, 2.61
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; git log --oneline -4 fp/ways1 2>&1|head; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3 2>&1 | head -40; grep -n "^def collect" -A45 sentient/hollow/logistics.py; grep -n "^RIDES\|^ITEM_OF\|^GEM0" -A8 sentient/hollow/logistics.py; grep -n "^def _whole\|^def _row_tray\|^def _receive\|^def arrive\|^def gullet_put\|^def take(\|^def _tag_loot\|^def _free\|^def _split" -A32 sentient/hollow/logistics.py; sed -n 1,130p sentient/hollow/alarm.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; cat sentient/hollow/klines/ways.py
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; cat probe.py real.py halls.py seeds.py; for f in m_*.txt mb_*.txt; do echo "$f: $(tail -1 $f)"; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; cat tests/test_hollow_transit.py
-- GOT   6e26e0ca Merge factory-next into fp/ways1 (the generator timed against a fixed piece of work, live kinds) / 0813fd90 Hollow ways: the rails of the rings and one loop a hall, proved clear, in the plan and its message / ecde7dd3 Hollow rows: the feelings a row may n
+- GOT   <persisted-output> / Output too large (31.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/boiqogsjb.txt /  / Preview (start and end): / # The Ways: the factory's transpo
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; sed -n 22,340p sentient/hollow/ways.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; sed -n 340,642p sentient/hollow/ways.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; sed -n 36,330p tests/test_hollow_transit.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; sed -n 330,643p tests/test_hollow_transit.py
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 60,310p design/transport.md | cut -c1-900 | head -c 29000
+- GOT   out.append((s, L, "line", tuple(pts[i][c] + unit[i][c] * cut[i] for c in range(3)), unit[i])) /             s += L /         if arc[j] is not None: /             out.append((s, arc[j][0], "arc") + arc[j][1:]) /             s += arc[j][0] /     if not out: /         raise 
+- GOT   "pts": [[x, y, z, rc], ...],      # the polygon of the rail (the line the trolley runs on); every corner rounded by an arc /                                    # of radius rc (0 = sharp; clipped to half the shorter side) /  "len": 170.59,                    # its 
+- GOT   from sentient.items import items as I                       # noqa: E402 /  / FAILS = [] / GH, DAY = ECO.GAME_HOUR, W.GAME_DAY / FAR = (4000.5, 61.0, 4000.5) / LOOMS = (16.5, 25.0, -9.5)                  # beside the looms on deck 3 (the hive stands at 0, 60, 0) /  /  / def c
+- GOT   moment S reaches S0, with "goods" (a logistics bundle) aboard; at S1 they are set down: "d" 1..3 a deck's gullet, 0 home (a / hoist's crate, a parcel). /  / Chance is the hive's own: whether and when a way jams on a game day is drawn from its seed, the way and the d
+- GOT   for it in W.take(H, hive, wid, slot, rng.randint(1, 5), player): /                 if it["k"] in inv: /                     out[inv[it["k"]]] += it["n"] * W.ITEM[inv[it["k"]]][1] /         elif k < 0.47: /             was = json.loads(json.dumps(hive["eco"]["stats"].g
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; git merge --no-ff factory-next -m "Merge factory-next into fp/ways2 (live kinds of the stand-in, the integration seams, the crowd's elbow room)
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKHdKN6vpL9YxWHKqxX" 2>&1 | tail -3; git cat-file -p HEAD | grep -c '^gpgsig'; git log --oneline -1; git status --short | head; ls sentient/hollow/ | tr '\n' ' '; ls tests | grep -i -E "way|seam|chores"; cat tests/test_hollow_seams.py | head -120; cat sentient/hollow/klines/ways.py; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun | head -60
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify/{fix,p2,p3,probe,halls}.py; grep -n "^def rig" -A40 tests/test_hollow_logistics.py; grep -n "SEXUAL\b" -A6 tests/test_hollow_minds2.py | head -40; sed -n 1450,1490p tests/test_hollow_registry.py; grep -n "ways\|WAYS" sentient/hollow/{logistics,economy,cantor,captive_mind,manager}.py; grep -n -i "food\|tools\|medicine" sentient/hollow/logistics.py | head -60
+- GOT   <persisted-output> / Output too large (39.2KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/bmzt2cuvh.txt /  / Preview (start and end): /  create mode 100644 tests/kinds/_
+- GOT   import sys,os,json,math,types; ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True / from sentient.hollow import ways as W / import subprocess / src=subprocess.check_output(["git","show","fp/ways1:sentient/hollow/ways_path.py"],text=Tru
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; ls tests/*seams* ; ls sentient/hollow/ways_path.py sentient/hollow/chores.py; sed -n 1,140p tests/test_hollow_seams.py; grep -n "def first_kinds" -A15 tests/hollowstand.py; sed -n 660,712p sentient/hollow/logistics.py; sed -n 795,935p sentient/hollow/logistics.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cut -c1-260 sentient/hollow/klines/ways.py | sed -n 1,230p; sed -n 372,400p sentient/hollow/logistics.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cut -c1-260 sentient/hollow/klines/ways.py | sed -n 230,400p; sed -n 1355,1470p sentient/hollow/logistics.py; sed -n 1970,2000p sentient/hollow/captive_mind.py; git diff HEAD~1 HEAD --stat | tail -1; cat docs/hollow-kinds/ways.md; grep -n "## The ways" -A40 docs/hollow.md; git show fp/ways1:tests/ways_vectors.json | head -c 1500
 - GOT   """What the held women say and think of the ways over them (sentient/hollow/ways.py: notice and tell use this table; the ways / are no kind, so klines.KINDS does not name it and captive_lines merges nothing of it). /  /     LINES     {key: {temper: [(plain, strong),
-- GOT   import sys,os,json,math,random,copy / ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True / import test_hollow_transit as T / from sentient.hollow import ways as W, logistics as L, economy as ECO / from sentient.items import items as I / GH
-- GOT   <persisted-output> / Output too large (30.7KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/btqwlc3xd.txt /  / Preview (first 2KB): / """The living ways (sentient/hollow/w
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs; grep -h "^FAIL\|Traceback\|Error" 1243*transit.log 1243*seams.log 1244*.log| cut -c1-600; tail -5 1243*transit.log | cut -c1-300; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; grep -n "egg" tests/test_hollow*.py | head; for t in transit; do grep -n "WORDS\|scan" tests/test_hollow_transit.py|head; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; timeout 110 python3 -B $V/probe.py 2>&1 | cut -c1-900
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; timeout 110 python3 -B $V/real.py 2>&1 | cut -c1-900;  timeout 60 python3 -B $V/halls.py 2>&1 | cut -c1-900; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/interface.md /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/interface.md | cut -c1-600; git show fp/ways1:sentient/hollow/ways_path.py
-- GOT   grep: 1244*.log: No such file or directory / Traceback (most recent call last): / KeyError: 'h1:arbour:1' / FAIL w3 ran (KeyError: 'h1:arbour:1') / Traceback (most recent call last): / KeyError: 'h1:arbour:1' / FAIL w4 ran (KeyError: 'h1:arbour:1') / FAIL W10 the hoist brin
-- GOT   GH 50.0 DAY 1200.0 /  / == parcel on a way that is cut / sent 1 food 6.0 / ride [] sent list [{'t': 5020.0, 'hall': 'west_gallery', 'n': 5, 'from': 'p'}] food 11.0 /  / == parcel arriving normally: where does it go / food 6.0 -> 11.0 medicine 0.0 -> 0.0 vault 0 1 sent [{'t'
-- GOT   small decks [{'id': 1, 'name': 'The Fold', 'floor': -15, 'feet': -14, 'top': -4, 'band': [-15, -3]}, {'id': 2, 'name': 'The Sanguine Works', 'floor': -26, 'feet': -25, 'top': -16, 'band': [-26, -15]}, {'id': 3, 'name': 'The Engine Deck', 'floor': -37, 'feet': 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; grep -n "arbour\|def rig\|def w10" -A3 tests/test_hollow_transit.py | head -80; sed -n '/^def rig/,/^def /p' tests/test_hollow_transit.py; sed -n '/^def w10/,/^def /p' tests/test_hollow_transit.py; git diff fp/ways2 factory-next -- sentient/hollow/logistics.py tests/test_hollow_logistics.py tests/hollowstand.py | head -260
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; grep -B14 "arbour" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs/1243*transit.log | head -40; R=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $R/runs/ways2/verify/fix.py <<'E'
-import sys,os,json,math,types; ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True
-from sentient.hollow import ways as W
-import subprocess
-src=subprocess.check_output(["git","show","fp/ways1:sentient/hollow/ways_path.py"],text=True)
-P=types.ModuleType("P"); exec(src,P.__dict__)
-R="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/"
-for z in ("small","medium","large"):
-    f=jso
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; cat > $V/p2.py <<'E'
-import sys,os,json,math,copy; ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True
-import test_hollow_transit as T
-from sentient.hollow import ways as W, logistics as L, economy as ECO
-GH=T.GH; DAY=T.DAY
-H,h=T.rig(player=T.LOOMS); T.go(H,h,5); p=H.s.player.id
-print("== player slows a way one of the hive halted: ", end="")
-W.halt(H,h,"loop3","unit1"); H.s.clock.t+=20; W.advance(H,h); print("start by player",W.start(H,h,"loop3",p),"v",W.state(h,"loop3")["v"],end=" ")
-print("slow by player",W.slow(H,h,"
-- GOT   80:     "st": [st("arb", 30.0, "load", [10, -25, 72], "arbour:1", ["clotsilk", "medicine"], [11, -25, 71], "hand"), / 81-            st("g2", 60.0, "drop", [6, -25, 62])]}, / 82-    {"id": "lift", "m": "hoist", "deck": 0, "decks": [1, 2, 3], "loop": True, "k": 0.5
-- GOT   [hollow] way 1 of h1 is left out: a way needs 2 to 512 points / [hollow] way 0 of h1 is left out: not a number: None / ok   W2 300 spoilt saves and plans: nothing raised, the state always plain and finite [] / ok   W3 booked: the goods are still in the tray till the
-- GOT   == player slows a way one of the hive halted: start by player False v 3.949206667993366e-08 slow by player True /    then slow 0.273 / == cut then jam shortens the mend True jam / == hoist crate before its loading station /   aboard 3.05 m before loading; slot is at [
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; R=/tmp/claude-0/s/700943689241/scratchpad/factory; V=$R/runs/ways2/verify
-cat > $V/w_all.py <<'E'
-import sys,os; ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True
-import hollowstand as HS, test_hollow_logistics as TL, test_hollow_transit as T
-from sentient.hollow import kindspec as KS
-o=TL.rig; T.TL.rig=lambda kinds=None,player=TL.FAR: o(kinds=kinds or tuple(KS.SPECS),player=player)
-T.w3(); T.w4(); T.w10()
+- GOT   tests/test_hollow_seams.py / ls: cannot access 'sentient/hollow/ways_path.py': No such file or directory / ls: cannot access 'sentient/hollow/chores.py': No such file or directory / """The seams between the Hollow's packages (INTEG): what one package hands another, 
+- GOT   ("All that wealth, and not one honest shop to spend it in.", None), /                   ("The green stone in the third row. I would have worn that.", None)], /     "load.geodes": [("Rocks. They hang up rocks. And treat them better than us.", None), /                
+- DID   Bash:  | date -u; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -t $F/runs/ways3 $F/runs/ways1 | head -8; tail -30 $F/runs/ways3/resume_note.md; tail -12 $F/runs/ways1/resume_note.md; ls $F/runs/ways1/from_main $F/runs/ways3/from_main; diff $F/runs/ways2/from_main/interface.md $F/runs/ways2/interface.md && echo same; tail -5 $F/runs/ways2/from_main/coordinator_notes.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show ed2188f1:web/js/hollow/vessels.js 2>/dev/null | grep -n "VESSELS" -A34 | head -60; python3 -B - <<'E'
+import json,subprocess
+v=json.loads(subprocess.check_output(["git","show","fp/ways1:tests/ways_vectors.json"]))
+for k in v:
+    x=v[k]; print(k,type(x).__name__,len(x)
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; grep -n "^ITEM_OF" -A22 sentient/hollow/logistics.py; grep -n "^LOOT" -A25 sentient/hollow/economy.py | head -50; sed -n 926,985p sentient/hollow/logistics.py; grep -n "^def _hoard_pop" -A25 sentient/hollow/logistics.py; grep -n "^def _free" -A14 sentient/hollow/logistics.py; python3 -B - <<'E'
+from sentient.items import items as I
+D=getattr(I,"ITEMS",None) or getattr(I,"DEFS",None)
+print([ (k,d.get("name"),d.get("value")) for k,d in D.items() if d.get("cat")=="tool"][:60] if D else dir(I))
 E
-python3 -B $V/w_all.py 2>&1 | grep -v "^ok" | cut -c1-500; echo ---; python3 -B $V/w_all.py 2>&1 | grep "W4\|W10"| cut -c1-300
-python3 - <<'E'
-import json
-for z in ("small","medium
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways2; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify
-cat > $V/p3.py <<'E'
-import sys,os,copy; ROOT=os.getcwd(); sys.path[:0]=[ROOT,ROOT+"/tests"]; sys.dont_write_bytecode=True
+grep -n "_NAMES\|def fill\|def choose_line" -A12 sentient/hollow/captive_lines.py | head -60; grep -n "\"family\"" -r sentien
+- GOT   Wed Dec 23 12:58:34 UTC 2026 / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1: / FIXTURE_READY / READY.md / allow.txt / coordinator_notes.md / fixture_large.json / fixture_medium.json / fixture_small.json / # CORRECTION (read first; newer than the text below) / The br
+- GOT   134:ITEM_OF = {"plates": ("chitin_plate", 1.0), "silk": ("neural_silk", 1.0), "lumen": ("lumen_cell", 1.0), / 135-           "serum": ("serum_vial", 1.0), "ichor": ("ichor_vial", 50.0), "haem": ("haem_flask", 1.0), / 136-           "bloom": ("bloom_flask", 1.0), "
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2 && python3 -B - <<'E'
+p="interface.md"; s=open(p).read()
+top='''# WAYS2: what the living server fixes (read this first; changes are written at the TOP)
+
+## 0. Dec 23, 13:0x UTC: ways2's repair. What it settles; this stands over everything below
+1. **The path, mix32 and the slot rule are ways1's `ways_path.py`, whole.** ways2's own proposals are withdrawn. `ways.py` uses that module as soon as it is in
+   the tree; until then it holds a port of it (checked against ways1's vectors and fixtures).
+2. **Vessels a full rack holds (N): ways3's table** (its geometry is what the player sees). ways2 gave up its own numbers; ways3 please kee
+- GOT   ['towndust', 'faces', 'reach', 'money'] ['towndust', 'gems', 'geodes', 'tools', 'faces', 'reach', 'money', 'hoard'] / 1 {'k': 'copper_hammer', 'n': 1, 'd': 140} 64 16 / 166:                    ("I scratched nothing on them, I cannot reach. But I know six of them b
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cat > /tmp/claude-0/s/532679847384/scratchpad/edit1.py <<'E'
+p="sentient/hollow/ways.py"; s=open(p).read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+# --- header
+R("import bisect\nimport functools\nimport json\n","import functools\nimport importlib\nimport importlib.util\nimport json\n")
+R("vessels as the stock of it fills.  Taking one","vessels as the stock of it fills.  Taking one")
+R("(slot_rule) and shows","(ways_path.slot) and shows")
+R('''hand raises), mis''' if 'hand raises), mis' in s else "hand raises, mis (until when its points are set wrong)","hand raises)
+- GOT   sentient/hollow/klines/ways.py |  18 +- /  sentient/hollow/ways.py        | 498 +++++++++++++++++++++++++++-------------- /  2 files changed, 345 insertions(+), 171 deletions(-) /   Wright has been there.  Meanwhile the trays along it fill, spill, and the Cantor's n
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cat > /tmp/claude-0/s/532679847384/scratchpad/edit2.py <<'E'
+import re
+p="sentient/hollow/ways.py"; s=open(p).read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+R('''metres), ts (since when it stands or is slowed), gt (since when it
+is dry enough for grease, or was last tried), day (the last game day a jam was drawn for), lv (what finding a player's
+hand raises), mis (until when its points are set wrong), lift {deck: when the hoist's last crate went up}.
+A ride: {"id", "w", "k", "S0", "S1", "d", "res", "n", "dev"} booked (the goods still in the machine's tray) and, fro
+- GOT   35:import json / 36:import math / 37:import os / 38:import random / 39:import re / 40:import shutil / 41:import subprocess / 42:import sys / 43:import tempfile / 44:import time / 51:import hollowstand as HS                                    # noqa: E402 / 52:import test_hollow_cap
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; cat > /tmp/claude-0/s/532679847384/scratchpad/edit3.py <<'E'
+import json,subprocess
+v=json.loads(subprocess.check_output(["git","show","fp/ways1:tests/ways_vectors.json"]))
+rows=[]
+for p in v["paths"]:
+    if p["name"] in ("greedy","climb"):
+        rows.append('    (%r, %s,\n     %r, %s),' % (p["loop"], json.dumps(p["pts"]), p["len"], json.dumps([[round(x,9) for x in a] for a in p["at"][1::5]])))
+sl=[v["slot"][i] for i in (0,2,3,5,20,37,50,61,77,90,110,143)]
+VEC='''# numbers of the shared rule (ways1's tests/ways_vectors.json; the whole file is read too where it is in the tree)
+PATHS = [
+%s
+]
+MIX32 = %s
+SLOT_MIX = 
+- GOT   ROOMS = {"west_gallery": {"box": [5, -14, 5, 25, -4, 55], "deck": 1}, "east_gallery": {"box": [35, -14, 5, 55, -4, 55], "deck": 1}, /          "loom_gallery": {"box": [2, -36, -22, 34, -28, -6], "deck": 3}} /  /  / # numbers of the shared rule (ways1's tests/ways_vect
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/logs; cut -c1-520 130257*
+- GOT   # hrun ways2 light 110 :: python3 -B tests/test_hollow_transit.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2  queued 2026-12-23T13:02:57+00:00 / # 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; grep -n "^def gullet_put" -A32 sentient/hollow/logistics.py; grep -n "clotsilk" sentient/hollow/economy.py | head -20; python3 -B - <<'E' 2>&1 | grep -v "^ok"
+import sys; sys.path[:0]=[".","tests"]
 import test_hollow_transit as T
-from sentient.hollow import ways as W, logistics as L, economy as ECO, alarm as AL
-GH=T.GH; DAY=T.DAY
-al=[]; o=AL.raise_alarm
-def spy(*a,**k): al.append((a[2],a[3],a[4])); return o(*a,**k)
-AL.raise_alarm=spy
-print("== a ride with k beyond slots / RIDES cap from junk"); 
-H,h=T.rig(player=T.LOOMS); T.go(H,h,5); p=H.s.player.id
-print("== count said vs racks really passed")
-class N: pass
-seen=[]
-import
-- GOT   --- / ok   W4 a random year (1005 steps): made - used - spilt - taken = there, always within 0.0007 units; {'lifted': 275.0, 'mended': 80.0, 'rode': 1033.0, 'taken': 105.0, 'greased': 102.0, 'jams': 11.0} / ok   W4 and much happened in it / ok   W10 two stacks 1.3, 
-- GOT   == a ride with k beyond slots / RIDES cap from junk / == count said vs racks really passed /  slots gone by 12 she says ('count', {'a': 'Twenty-four', 'b': 'twenty-five', 'c': 'twenty-six'}) racks among them 10 /  slots gone by 20 she says ('count', {'a': 'Thirty-tw
-- DID   Bash:  | V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; timeout 590 bash -c "until [ -s $V/m_hollow.txt ] && [ -s $V/m_captive_mind.txt ] && [ -s $V/m_minds2.txt ] && [ -s $V/m_cantor2.txt ] && [ -s $V/m_pin.txt ] && [ -s $V/m_plan_msg.txt ] && [ -s $V/mb_seams.txt ] && [ -s $V/mb_economy.txt ] && [ -s $V/w23_transit.txt ] && [ -s $V/w23_chores.txt ]; do sleep 4; done"; for f in $V/m*_*.txt $V/w23*.txt; do echo "$(basename $f): $(tail -1 $f)"; done; uptime
-- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: bwmnruruh). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks/bwmnruruh.output. If it exits w
-- DID   Bash:  | V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; timeout 580 bash -c "until [ -s $V/m_hollow.txt ] && [ -s $V/m_captive_mind.txt ] && [ -s $V/m_minds2.txt ] && [ -s $V/m_cantor2.txt ] && [ -s $V/m_pin.txt ] && [ -s $V/w23_chores.txt ] && [ -s $V/m_plan_msg.txt ]; do sleep 4; done"; for f in $V/m*_*.txt $V/w23*.txt; do echo "$(basename $f): $(tail -1 $f | cut -c1-90)"; done; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs; grep -H "^FAIL" $L/12[4-9]*.log $L/13*.log 2>/dev/null | sed 's/.*logs.//' | cut -c1-330; grep "W11" $L/*transit.log | tail -4 | cut -c1-300; uptime
+from sentient.hollow import economy as E, kindspec as KS
+import hollowstand as HS
+print(HS.first_kinds())
+for K in (T.KINDS,tuple(KS.SPECS)):
+    T.KINDS=K; H,h=T.rig(); print(E.cap_of(h,"clotsilk"),E.stock_of(h,"clotsilk"),E.cap_of(h,"plates"), (h["eco"].get("debt")))
+for k in KS.SPECS:
+    if k in HS.first_kinds(): continue
+    T.KINDS=HS.first_kinds()+("arbour","loom","censer",k); H,h=T.
+- GOT   762:def gullet_put(hive, deck, goods): / 763-    """Goods put into deck `deck`'s gullet (1..3): deck 1's is in the Vault Hall - home at once; the others wait for / 764-    a capsule or a Drone.""" / 765-    if not is_v2(hive) or not isinstance(goods, dict): / 766-    
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; python3 -B - <<'E'
+p="tests/test_hollow_transit.py"; s=open(p).read()
+def R(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+R('''KINDS = HS.first_kinds() + tuple(k for k in ("arbour", "loom", "censer") if k not in HS.first_kinds())      # (whose trays the ways here serve)
+''','''# the fourteen, whose trays the ways here serve, and the Spinneret (its racks give the hive room for more clotsilk)
+KINDS = HS.first_kinds() + ("arbour", "censer", "spinneret")
+''')
+R('''    for how in ("cut", "gone"):
+        H, hive = rig(player=(48.5, 47.0, 30.5))''','''    # (deck 1's gullet is the V
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways2; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/verify; timeout 115 python3 -B $V/probe.py 2>&1 | cut -c1-600; timeout 60 python3 -B $V/halls.py 2>&1 | tail -4 | cut -c1-500; HR=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $HR ways2 light 300 tests/test_hollow_seams.py | tail -1
+- GOT   ways2 test_hollow_transit rc=1 20s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2/logs/130343_10287_test_hollow_transit.log / ok   W3 a halted way holds what hangs on it / ok   W3 a parcel whose way (loop3) is cut lies in its deck's gullet 
