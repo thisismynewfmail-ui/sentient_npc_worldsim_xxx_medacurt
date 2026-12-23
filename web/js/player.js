@@ -797,12 +797,12 @@ export class Player {
       this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
         ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
     }
-    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') : '') : null;
+    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
       if (this.heldOwn) { this.heldOwn.dispose(); this.heldOwn = null; }
       for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); if (ch.userData.free) ch.userData.free(); else ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-      const own = held && held.look && this.game.androids ? this.game.androids.inHand(held) : null;      // (a head, a limb: the very one - android/held.js)
+      const own = held && this.game.androids && this.game.androids.lookOf(held) ? this.game.androids.inHand(held) : null;      // (a head, a limb: the very one - android/held.js)
       if (own) { this.heldOwn = own; this.heldRoot.add(own.group); }
       else if (held) {
         const m = makeItemMesh(held, 0.22);

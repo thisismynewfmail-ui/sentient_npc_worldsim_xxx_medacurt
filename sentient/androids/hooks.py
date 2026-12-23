@@ -154,6 +154,8 @@ def snapshot(mgr, n, o):
         a["r"] = [round(n.tilt[0], 2), round(n.tilt[1], 2)]
         if not n.on_ground or abs(n.vel[0]) + abs(n.vel[2]) > 0.05:
             a["v"] = [round(v, 2) for v in n.vel]
+    if ad.get("rig"):
+        a["rs"] = {k: 1 for k, on in (("hood", ad.get("hood")), ("lit", (ad.get("lit") or 0) > mgr.now()), ("set", ad.get("set")), ("sprung", ad.get("sprung"))) if on}
     if b.heat > 0.5:
         a["h"] = round(b.heat, 2)
     if ad.get("wired"):
@@ -175,6 +177,29 @@ def snapshot(mgr, n, o):
         o["sit"] = o["sleep"] = False
     if o.get("uncon") and not n.thing:
         o["anim"] = "unconscious"
+
+
+def worn_rig(mgr, n, o):
+    """Somebody with a head in something about them - a lantern, a frame on their back (rig_folk.py): what, for the browser to hang on them."""
+    m = M(mgr)
+    w = m.rigs.wearers.get(n.id) if m is not None else None
+    if w:
+        o["rg"] = w
+
+
+def open_rig(mgr, conn, n):
+    m = M(mgr)
+    return m is not None and m.rigs.window(conn, n)
+
+
+def rig_item(mgr, n):
+    """What the player can turn to besides whoever is wearing it: the words on the button, or None."""
+    m = M(mgr)
+    w = m.rigs.wearers.get(n.id) if m is not None else None
+    if not w:
+        return None
+    from .rig_table import RIGS
+    return "Talk to the %s" % RIGS[w[2]]["label"].lower()
 
 
 def held_look(mgr, n, o):
@@ -243,6 +268,33 @@ def overseen(mgr, n):
     """How much more gets made with a lamp over the bench that counts (dark.py: the Overseer)."""
     m = M(mgr)
     return m.devices.overseen(n) if m is not None and m.devices.watch else 1.0
+
+
+def cover(mgr):
+    """What the player is holding between themselves and a blow (rigs.py), or None: nothing."""
+    m = M(mgr)
+    return m.rigs.cover if m is not None and (m.rigs.belt.get("shield") or m.rigs.belt.get("frame")) else None
+
+
+def cover_of(mgr, n):
+    m = M(mgr)
+    return m.rigs.theirs(n) if m is not None and n.id in m.rigs.wearers else None
+
+
+def spares(mgr, an, now):
+    m = M(mgr)
+    return m is not None and "shield" in m.rigs.belt and m.rigs.spares(an, now)
+
+
+def loud(mgr, src):
+    m = M(mgr)
+    return m.rigs.loud() if m is not None and src == mgr.s.player.id else 1.0
+
+
+def till(s, way, key=None, aloud=False):
+    """What a reckoner on the player's belt, or the shopkeeper's, does to a price (econ/market.py): way 1 buying, -1 selling."""
+    m = getattr(s, "androids", None)
+    return m.rigs.till(way, key, aloud) if m is not None else 1.0
 
 
 def held(mgr, n):

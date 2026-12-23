@@ -1492,6 +1492,7 @@ export class HumanModel {
     }
     // (a head, a body, a limb, an armful of something: both arms before them, or the one it hangs from - android/held.js)
     if ((s.hh || s.ad && s.ad.ar) && !fixed && !choreOn && HumanModel.armsFor) HumanModel.armsFor(p, s);
+    this._lf = false; if (s.rg && !fixed && !choreOn && HumanModel.armFor) HumanModel.armFor(this, p, s);      // (somebody in a lantern, on their arm: android/worn.js)
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
     if (!moving && !lieDown && !s.sit && !fixed && ctx.ground && anim !== 'farm' && anim !== 'pickup' && anim !== 'squat' && anim !== 'kneel') {
       const gl = px(ctx.ground(-1)), gr = px(ctx.ground(1));
@@ -1693,6 +1694,7 @@ export class HumanModel {
     const inHand = co && co.prop ? co.prop : (fixed || s.hw || HumanModel.hands && HumanModel.hands(this, s, dt) ? null : s.held || W.prop);
     if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
     this._propShow(co && co.prop ? !!co.show : true, dt);
+    if ((s.rg || this._rg) && HumanModel.worn && !ctx.far) HumanModel.worn(this, s, dt);
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);

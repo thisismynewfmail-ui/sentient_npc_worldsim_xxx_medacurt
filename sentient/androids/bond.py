@@ -192,6 +192,8 @@ def use_now(n):
     at = ad.get("at")
     if at:
         return ST.felt(n, "m:" + at["m"])[0], "m:" + at["m"]
+    if ad.get("rig"):
+        return ST.felt(n, "r:" + ad["rig"])[0], "r:" + ad["rig"]
     t = n.part("torso")
     if t is not None and t["c"] in ("tracked", "errand") and (t["c"] != ad["cls"] or t["m"] != ad["mdl"]):
         k = ST.body_use(n)

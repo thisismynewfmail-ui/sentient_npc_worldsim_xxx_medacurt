@@ -688,13 +688,13 @@ export class NPCMenu {
       release: 'Release from the field', field: 'Field settings' };
     const ic = { trade: 'scales', give: 'gift', compliment: 'laurel', insult: 'brand', flirt: 'hearts', ask_follow: 'party', dismiss: 'door', hug: 'hearts',
       touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings',
-      free: 'unlock', device: 'hive' };
+      free: 'unlock', device: 'hive', their_rig: 'lantern' };
     // the server may name an entry itself (m.labels): someone held by the Hollow - "Open the pod", "Unclamp her", "Device"
     const own = m.labels && typeof m.labels === 'object' ? m.labels : {};
     for (const a of m.menu) {
       if (a === 'talk') continue;
       const named = typeof own[a] === 'string' && own[a], text = named ? own[a] : label[a] || titleCase(a);
-      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : named || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
+      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : (named && a !== 'their_rig') || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
         ic[a] ? icon(ic[a]) : null, text));
     }
     b.appendChild(acts);
@@ -741,6 +741,7 @@ export class NPCMenu {
     const g = this.game, m = this.msg;
     if (a === 'trade') { if (m.store) g.link.send({ t: 'shop_open', key: m.store }); return; }
     if (a === 'inventory') { g.link.send({ t: 'npc_inspect', id: m.id }); return; }
+    if (a === 'their_rig') { g.link.send({ t: 'npc_action', id: m.id, a }); const w = g.ui.windows.find((q) => q.obj === this); if (w) g.ui.close(w); return; }      // (its own window opens: android/panel.js)
     if (['compliment', 'insult', 'flirt', 'ask_follow', 'dismiss'].includes(a)) this.thinking = true;
     g.link.send({ t: 'npc_action', id: m.id, a, slot: g.inv.hotbar });
     // (an entry the server named: "you open the pod", "you unclamp her"; the device's panel opens from the server's answer)

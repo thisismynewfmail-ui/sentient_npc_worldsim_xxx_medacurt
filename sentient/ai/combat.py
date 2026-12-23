@@ -259,6 +259,8 @@ def _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng):
             if w["type"] == "pellet" or w.get("pellets", 1) > 1:
                 dmg *= max(0.3, 1.0 - dist / (rng_eff * 1.8))
             arm = armor_for(target.get("outfit"), part)
+            if target.get("cover"):
+                arm = min(0.94, arm + (1.0 - arm) * target["cover"](attacker, part))      # (something held up between them: androids/rigs.py)
             ev = body.hit(part, dmg, w["type"], attacker.get("id"), rng, armor=arm, now=now, face=fface, u=fu, v=fv,
                           bleed_k=st.get("bleed", 1.0), stun=st.get("stun", 0.0), pen=st.get("pen", 0.4))
             events += [e for e in ev if e not in events]
@@ -380,6 +382,8 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
     part, fv = faced(target, part, face, fv)
     res["face"] = face
     arm = armor_for(target.get("outfit"), part)
+    if target.get("cover"):
+        arm = min(0.94, arm + (1.0 - arm) * target["cover"](attacker, part))
     ang = None
     if dt in ("whip", "cut", "chop"):
         ang = rng.uniform(0.2, 1.2) if rng.random() < 0.5 else rng.uniform(1.9, 2.9)   # the stroke's line across the skin

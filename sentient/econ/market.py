@@ -104,10 +104,11 @@ STORE_GOODS = {
     # and the mending of them: androids/works.py, its own window at the desk and the cradle)
     "android_factory": ["power_cell", "power_cell", "coolant", "shell_polish", "servo_core", "b:charge_dock", "b:android_rack", "b:cortex_terminal",
                         "b:head_plinth", "b:head_jukebox", "wire", "gear", "b:head_clock", "b:head_mirror", "b:head_switch", "b:head_examiner", "b:head_safe", "b:head_appraiser", "b:head_tutor",
-                        "b:head_organ", "b:head_cradle", "b:head_chess", "b:head_range", "b:head_press", "b:head_mender"],
+                        "b:head_organ", "b:head_cradle", "b:head_chess", "b:head_range", "b:head_press", "b:head_mender", "rig_lantern", "rig_staff", "rig_ledger", "rig_horn", "rig_drip"],
     "android_recycler": ["scrap_metal", "scrap_metal", "servo_core", "gear", "wire", "power_cell", "b:limb_bin", "b:body_stand", "b:head_harness",
                          "b:head_lamp", "b:iron_post", "b:head_sign", "b:head_scarecrow", "persona_lattice", "b:head_toaster", "b:head_fountain", "b:head_boiler", "b:head_striker", "b:head_teller",
-                         "b:head_arcade", "b:head_hatstand", "b:head_planter", "b:head_vane", "b:head_siren", "b:head_beer", "b:head_tank", "b:head_confessor"],
+                         "b:head_arcade", "b:head_hatstand", "b:head_planter", "b:head_vane", "b:head_siren", "b:head_beer", "b:head_tank", "b:head_confessor", "rig_lantern", "rig_frame", "rig_fork", "rig_kite",
+                         "rig_censer", "rig_whisper", "rig_shield", "rig_trap", "rig_puppet"],
 }
 # what else is on the shelves where people know how to make it: a modern town's armoury sells guns too (a gunsmith of its own
 # is a thing of the big cities), a village store keeps cartridges for the farms' shotguns - {store: (technology, goods)}
@@ -126,6 +127,12 @@ SECTOR = {"bakery": "food", "butchery": "food", "greengrocer": "food", "fish_mar
           "coffee_shop": "food", "noodle_bar": "food", "convenience_store": "trade", "arcade": "leisure", "museum": "media",
           "explorers_lodge": "trade", "android_factory": "industry", "android_recycler": "industry"}
 TIER_MARKUP = [0.8, 0.92, 1.0, 1.25, 1.55]
+
+
+def _till(s, way, key=None, aloud=False):
+    """What somebody on the player's belt who can count does to a price, and somebody on the shopkeeper's (androids/rigs.py)."""
+    from ..androids import hooks
+    return hooks.till(s, way, key, aloud)
 
 
 class Economy:
@@ -428,17 +435,17 @@ class Economy:
         disc = min(0.15, p.intimacy.get(tid, 0.0) / 400.0)
         standing = p.standing(tid)
         refuse = standing == "hunted"
-        markup = TIER_MARKUP[min(4, max(0, st["tier"]))] * (1.15 - disc) * (1.5 if standing == "hated" else 1.0)
+        markup = TIER_MARKUP[min(4, max(0, st["tier"]))] * (1.15 - disc) * (1.5 if standing == "hated" else 1.0) * _till(self.s, 1, key)
         items = []
         for i, inst in enumerate(st["inv"]):
             items.append({"i": i, "item": inst, "price": round(self.price(tid, inst) * markup, 2)})
         accepts = self.accepts(st)
         # what they would give for each thing in your pack: [slot] -> [item, price] (a weapon's own worth, a coat's quality)
-        rate = self.sell_rate(st)
+        rate = self.sell_rate(st) * _till(self.s, -1, key)
         offers = [[x["k"], round(self.price(tid, x) * rate, 2)] if x else None for x in p.inv.slots]
         return {"key": key, "offers": offers, "name": st["name"], "type": st["type"], "tier": st["tier"], "cash": round(st["cash"], 2), "items": items,
                 "refuse": refuse, "standing": standing, "intimacy": round(p.intimacy.get(tid, 0.0), 1), "accepts": accepts,
-                "vendor": st.get("vendor"), "sell_rate": round(self.sell_rate(st), 2)}
+                "vendor": st.get("vendor"), "sell_rate": round(rate, 2)}
 
     def accepts(self, st):
         if st["type"] == "pawnshop":
@@ -476,6 +483,7 @@ class Economy:
             return False, "The shopkeeper refuses to deal with you."
         inst = st["inv"][idx]
         price = view["items"][idx]["price"]
+        _till(self.s, 1, key, aloud=True)
         n = max(1, min(int(n), inst["n"]))
         cost = round(price * n, 2)
         if p.wallet < cost:
@@ -518,7 +526,7 @@ class Economy:
         if "*" not in acc and cat not in acc and not (cat == "block" and "block" in acc):
             return False, "They don't trade in that here."
         n = max(1, min(int(n), inst["n"]))
-        unit = self.price(st["tid"], inst) * self.sell_rate(st)
+        unit = self.price(st["tid"], inst) * self.sell_rate(st) * _till(self.s, -1, key, aloud=True)
         gain = round(unit * n, 2)
         if st["cash"] < gain:
             return False, "The shop can't afford it right now (%.2f in the till)." % st["cash"]

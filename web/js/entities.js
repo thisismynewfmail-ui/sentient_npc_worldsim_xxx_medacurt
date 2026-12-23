@@ -365,9 +365,9 @@ export class Entities {
       e.model = this.game.arsenal.dropped(spec, e.id);
       if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);        // (in the air already: letFall, predictDrop)
       e.obj.add(e.model.group);
-    } else if (s.type === 'item' && s.look && this.game.androids) {
+    } else if (s.type === 'item' && this.game.androids && this.game.androids.lookOf(s)) {
       // a limb of somebody's, lying where it fell (android/held.js)
-      e.model = this.game.androids.lying(s.look, s.body, e.id);
+      e.model = this.game.androids.lying(this.game.androids.lookOf(s), s.body, e.id);
       if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);
       e.obj.add(e.model.group);
     } else if (s.type === 'item') {
@@ -546,7 +546,7 @@ export class Entities {
       if (inst.w && inst.w.st && this.game.arsenal && this.game.arsenal.dropped) {
         // (a weapon as it is, the way you held it)
         lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
-      } else if (inst.look && this.game.androids) { lie = this.game.androids.lying(inst.look, inst.body, inst.look); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), v); }
+      } else if (this.game.androids && this.game.androids.lookOf(inst)) { lie = this.game.androids.lying(this.game.androids.lookOf(inst), inst.body, inst.look || inst.k); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), v); }
       else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
     } catch (err) { return; }
     const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
@@ -774,7 +774,7 @@ export class Entities {
     const daylight = this.game.env ? this.game.env.daylight : 1;
     const bright = this.game.env && this.game.env.clock && this.game.env.clock.bright_night;
     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
-    const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
+    const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.max(Math.pow(L[1] / 15, 1.5), this.game.androids && this.game.androids.lamps ? this.game.androids.lamps.at(st.pos[0], st.pos[1] + 1.0, st.pos[2]) : 0);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
     // (on fire, they light themselves)
     const fire = st.s && st.s.fi && this.game.arsenal ? this.game.arsenal.ablaze.glow(st.s.fi) : 0;

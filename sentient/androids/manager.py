@@ -74,6 +74,8 @@ class AndroidManager:
         self.devices = Devices(self)          # what the machines do, each with the mind that is in it
         from .errand import Errands
         self.errands = Errands(self)          # ... and the small ones that go about: on stilts, on eight cups, under a balloon
+        from .rigs import Rigs
+        self.rigs = Rigs(self)                # ... and what one carries: a lantern, a shield, something on the shoulder
         session.chunk_hooks.append(self.on_chunk)
 
     # ------------------------------------------------------------------ small helpers
@@ -301,6 +303,10 @@ class AndroidManager:
             return "There is nothing there to fasten a head into."
         if n.form() != "head":
             return "Only a head goes in there. Take the rest off first."
+        if n.ad.get("rig"):
+            if by == self.s.player.id:
+                return "Take %s out of the %s first." % (n.d["first"], self.rigs.label(n))
+            self.rigs.fall_out(n)
         if t.get("occ") and t["occ"] != n.id and self.mgr.index.get(t["occ"], {}).get("alive"):
             return "%s is in there already." % self.mgr.name_of(t["occ"])
         now = self.now()
@@ -501,6 +507,13 @@ class AndroidManager:
         it = P.item(n.part("head"), n.id, "%s (%s)" % (n.d["first"], "head" if n.part("torso") is None else "head and body"))
         t = n.part("torso")
         it["value"] = round(P.value(n.part("head")) + (P.value(t) if t else 0.0), 1)
+        rig = n.ad.get("rig")
+        if rig and t is None:
+            from .rigs import RIGS, art
+            it["rig"], it["name"], it["value"] = rig, "%s, %s" % (n.d["first"], art(rig)), round(it["value"] + RIGS[rig]["value"], 1)
+            st = {k: 1 for k, on in (("hood", n.ad.get("hood")), ("lit", (n.ad.get("lit") or 0) > self.now()), ("up", n.ad.get("up")), ("set", n.ad.get("set")), ("sprung", n.ad.get("sprung"))) if on}
+            if st:
+                it["rs"] = st
         if t:
             it["body"] = P.look(t)
         if n.body.unconscious:
@@ -516,9 +529,9 @@ class AndroidManager:
             for i, it in enumerate(lst):
                 if it and it.get("k") == HEAD and it.get("aid") == n.id:
                     new = self.item_of(n)
-                    if any(it.get(k) != new.get(k) for k in ("look", "body", "name", "value", "dark")):
-                        it.pop("dark", None)
-                        it.pop("body", None)
+                    if any(it.get(k) != new.get(k) for k in ("look", "body", "name", "value", "dark", "rig", "rs")):
+                        for k in ("dark", "body", "rig", "rs"):
+                            it.pop(k, None)
                         it.update(new)
                         self.s.push_inventory()
                     return
@@ -697,7 +710,7 @@ class AndroidManager:
         if n is None:
             return
         k = MC.KIND_OF.get(self.s.world.get(*c) or 0)
-        if k is not None:
+        if k is not None and not n.ad.get("rig"):
             own = (self.machine_at(*c)[1] or {}).get("own")
             why = self.mount(n, c, k, by=p.id, willing=k in ("android_rack",) and AP.trusts(n, p.id))
             if why:
@@ -763,7 +776,7 @@ class AndroidManager:
                 elif o is None and not (mgr.index.get(who) or {}).get("alive"):
                     self.put(n, n.pos, how="dropped")
         # ...and what the people near the player have about them
-        for o in mgr.active.values():
+        for o in list(mgr.active.values()):
             if o.inv is None or is_android(o) and o.thing:
                 continue
             for i, it in enumerate(o.inv.slots):
@@ -820,7 +833,7 @@ class AndroidManager:
                 fx, fz = -math.sin(p.yaw), -math.cos(p.yaw)
                 n.pos = [p.pos[0] + fx * 0.45, p.pos[1] + 1.05, p.pos[2] + fz * 0.45]
                 n.yaw = p.yaw
-                dark = not (hand and hand.get("aid") == n.id)
+                dark = not (hand and hand.get("aid") == n.id or n.ad.get("rig") and any(it and it.get("aid") == n.id for it in p.inv.slots[:9]))      # (a lantern is as good on the belt)
                 was = bool(n.ad.get("dark"))
                 if dark != was:
                     n.ad["dark"] = dark
@@ -873,6 +886,8 @@ class AndroidManager:
         if n is None or not n.thing or n.ad.get("at") or n.ad.get("carried") or math.dist(n.pos, p.pos) > 3.2:
             return False
         own = n.ad.get("own")
+        if n.ad.get("rig") and self.rigs.kicked(n, now):
+            return True
         self.kick(p.id, n, 0.95 if p.sprint else 0.7 if not p.crouch else 0.3)
         if own not in (None, p.id) or K.CLASS[n.ad["cls"]]["feel"] > 0.8:
             self.mgr.witness(n.pos, "cruelty", p.id, n.id)
@@ -881,7 +896,7 @@ class AndroidManager:
     def _roll(self, n, dt, now):
         """A head is a ball that would rather not be: it bounces, rolls, slows and comes to rest on some side of its face."""
         sp = math.hypot(n.vel[0], n.vel[2])
-        head = n.form() == "head"
+        head = n.form() == "head" and not n.ad.get("rig")              # (in a lantern it does not roll)
         if n.on_ground and sp < 0.02 and getattr(n, "_still", None) is not None:
             if int(now * 2) % 4 == 0:                    # (the ground may have been taken away)
                 p, v, og, _ = nav.move_entity(self.s.world, n.pos, [0.0, -0.5, 0.0], dt, w=R, h=2 * R)
@@ -921,7 +936,7 @@ class AndroidManager:
                     n.tilt = [0.0, 0.0] if r < 0.24 else [0.0, self.rng.choice((-1.5, 1.5))] if r < 0.66 else [-1.35, self.rng.uniform(-.3, .3)] if r < 0.9 \
                         else [1.35, self.rng.uniform(-.3, .3)]
                     n.yaw += self.rng.uniform(-math.pi, math.pi)
-                elif not head and n._roll_d > 0.2:
+                elif not head and n._roll_d > 0.2 and not n.ad.get("rig"):
                     n.tilt = [self.rng.choice((-1.45, 1.45)), 0.0]
                 n._roll_d = 0.0
                 n.retune()
@@ -966,6 +981,9 @@ class AndroidManager:
             if d > 0.52 or (dx * vx + dz * vz) <= 0 or now < getattr(n, "_nudge_t", 0.0):
                 continue
             n._nudge_t = now + 0.35
+            if n.ad.get("rig"):
+                self.rigs.trodden(n, now)
+                continue
             run = p.sprint and sp > 4.5
             if run:
                 self.kick(p.id, n, 0.45, math.atan2(-vx, -vz))
@@ -1001,7 +1019,8 @@ class AndroidManager:
             except Exception:
                 errors.report("androids: the open window")
         for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
-                         ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the small ones", lambda: self.errands.step(dt, now))):
+                         ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the small ones", lambda: self.errands.step(dt, now)),
+                         ("what is carried", lambda: self.rigs.step(dt, now))):
             try:
                 fn()
             except Exception:
@@ -1361,6 +1380,8 @@ class AndroidManager:
             return "That doesn't go there."
         if part["q"] <= 0:
             return "It is broken: a factory has to mend it before it will hold."
+        if n.ad.get("rig"):
+            return "Take %s out of the %s first." % (n.d["first"], self.rigs.label(n))
         t = n.part("torso")
         if slot == "torso":
             if t is not None:

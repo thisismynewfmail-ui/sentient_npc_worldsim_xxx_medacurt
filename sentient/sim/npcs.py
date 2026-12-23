@@ -1913,7 +1913,7 @@ class NPCManager:
             self.noises = self.noises[-120:]
 
     def hear_speech(self, src, pos, text):
-        self.hear_noise(pos, 1.0, "voice", src)
+        self.hear_noise(pos, ANDROIDS.loud(self, src), "voice", src)
         best = None
         for n in self.active.values():
             d = math.dist(n.pos, pos)
@@ -5595,7 +5595,7 @@ class NPCManager:
             held = p.held()
             return {"id": p.id, "skills": p.skills, "stats": {"agility": 0.55, "strength": 0.55}, "body": p.body, "outfit": p.outfit,
                     "held": held, "pos": p.pos, "name": p.name, "yaw": p.yaw, "crouch": p.crouch, "height": 1.78,
-                    "comp": self.player_comp(held), "moving": math.hypot(p.vel[0], p.vel[2]) > 1.0, "vel": p.vel, "aiming": bool(getattr(p, "aiming", False))}
+                    "comp": self.player_comp(held), "moving": math.hypot(p.vel[0], p.vel[2]) > 1.0, "vel": p.vel, "aiming": bool(getattr(p, "aiming", False)), "cover": ANDROIDS.cover(self)}
         n = self.active.get(eid)
         if n:
             inst = self._held_inst(n)
@@ -5605,7 +5605,7 @@ class NPCManager:
                     "pos": n.pos, "name": n.d["first"], "unconscious": n.body.unconscious, "asleep": n.sleeping, "yaw": n.yaw,
                     "crouch": n.crouch, "height": (n.phen or {}).get("height", 1.7), "comp": comp,
                     "moving": math.hypot(n.vel[0], n.vel[2]) > 0.8, "vel": n.vel, "aiming": getattr(n, "aim_t", 0.0) > 0.6,
-                    "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8, "wob": WM.wobble(n, inst, comp, fear)}
+                    "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8, "wob": WM.wobble(n, inst, comp, fear), "cover": ANDROIDS.cover_of(self, n)}
         c = self.s.creatures.get(eid)
         if c:
             return c.combatant()
@@ -5623,6 +5623,8 @@ class NPCManager:
             return 1.0
         now = self.now()
         an = self.active.get(a["id"])
+        if target_id == self.s.player.id and an is not None and ANDROIDS.spares(self, an, now):
+            return 1.6                                       # (there is a face on the front of that shield)
         inst = a.get("held")
         spec = WG.spec(inst)
         st = spec["st"] if spec else {}
@@ -6422,6 +6424,7 @@ class NPCManager:
                     ANDROIDS.snapshot(self, n, out[-1])        # its shape, charge, machine, how it lies (androids/hooks.py)
                 if n.held in ("android_head", "android_part"):
                     ANDROIDS.held_look(self, n, out[-1])
+                ANDROIDS.worn_rig(self, n, out[-1])            # (a lantern with somebody in it, on somebody's arm)
             except Exception:
                 errors.report("the androids: a snapshot", who=n.id)
             if self.debug_all and d < 48:
@@ -6773,6 +6776,10 @@ class NPCManager:
             hl = HOLLOW.menu(self, n)
             if hl is not None and hl[1]:
                 mm["labels"] = hl[1]                    # the menu's own words for "free" and "device" (hollow/hooks.py)
+            rig = ANDROIDS.rig_item(self, n)
+            if rig:
+                mm["menu"].insert(1, "their_rig")       # (whoever is in the lantern they carry: androids/rig_folk.py)
+                mm["labels"] = dict(mm.get("labels") or {}, their_rig=rig)
             self.s.send(conn, mm)
             return True
         if t == "npc_action":
@@ -6839,6 +6846,9 @@ class NPCManager:
             return
         a = msg.get("a")
         now = self.now()
+        if a == "their_rig":
+            ANDROIDS.open_rig(self, conn, n)
+            return
         hid = HOLLOW.player_hidden(self.s, n)
         if hid and a not in self.UNAWARE_ACTS:
             return                                  # creative mode: nothing the player says or does reaches one of the Hollow

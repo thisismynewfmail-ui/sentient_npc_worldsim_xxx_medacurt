@@ -23,6 +23,7 @@ from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, is_android
 from . import catalog as K
 from . import duty as DU
 from . import errand as ER
+from . import rigs as RG
 from . import lines as X
 from . import livery as AL
 from . import machines as MC
@@ -129,6 +130,8 @@ class Menu:
 
     def place(self, n):
         at = n.ad.get("at")
+        if n.ad.get("rig"):
+            return RG.RIGS[n.ad["rig"]]["label"].lower()
         return MC.KINDS.get(at["m"], {}).get("label", "machine").lower() if at else self.mgr.place_desc(n)
 
     def push(self, n):
@@ -208,6 +211,7 @@ class Menu:
         out["jobs"] = BD.jobs(n) if give else []
         out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
+        out["rig"] = self.m.rigs.view(n)
         # one of the small ones: how its work stands, and what it can be asked for (errand.py)
         note, asks = self.m.errands.view(n)
         out["trade"] = {"k": small, "name": K.model("errand", n.part("torso")["m"])["name"], "does": ER.JOBS[small].du.label, "on": K.CHASSIS[small][4], "note": note, "asks": asks,
@@ -227,6 +231,8 @@ class Menu:
             return "in your bag" if n.ad.get("dark") else "in your hands"
         if n.ad.get("at"):
             return "fastened into %s" % MC.art(n.ad["at"]["m"])
+        if n.ad.get("rig"):
+            return "being %s" % RG.RIGS[n.ad["rig"]]["words"]
         if n.form() == "head":
             return "lying there"
         return "unable to move" if n.thing else n.d.get("activity") or "standing by"
@@ -247,6 +253,8 @@ class Menu:
         mine, near = ad.get("own") == p.id, True
         out = []
         carried = ad.get("carried") == p.id
+        if ad.get("rig") and self.m.rigs.wearer(n) is not None:
+            return self.m.rigs.acts(n)                         # (it is on somebody: there is only talking to it, and having it off them)
         if carried:
             out.append(["putdown", "Put Down", "main"])
         elif n.carryable():
@@ -273,6 +281,7 @@ class Menu:
             c = p.inv.count(k)
             if c:
                 out.append(["tend:" + k, "%s (%d)" % (words, c), "tend"])
+        out += self.m.rigs.acts(n)
         if ad.get("at") and not dark:
             out += [["use:" + b[0], b[1], "use"] + b[2:] for b in self.m.devices.buttons(n)]
         return out
@@ -320,6 +329,12 @@ class Menu:
             self.do(conn, n, op[3:], now)
         elif op.startswith("ask:"):
             self.m.errands.ask(conn, n, op[4:], now)
+        elif op.startswith("rig:"):
+            self.m.rigs.fit(conn, n, op[4:])
+        elif op == "unrig":
+            self.m.rigs.unfit(conn, n)
+        elif op.startswith("rigdo:"):
+            self.m.rigs.do(conn, n, op[6:], now)
         elif op == "free":
             if n.ad.get("own") == p.id:
                 self.m.set_owner(n, None)
