@@ -814,13 +814,13 @@ def workers(H, hive, dev, sp, res, occ):
     """The device's working units for a resource it makes or eats, each weighed by the per-worker factors its mult
     names (tone, grip: 2.7, inside the output sum) and by the share of the span her session ran.  A fixture (no slots)
     counts 1 while it runs; a kind module may answer itself (Kind.eco_units(hive, dev, res, occ_list) -> a number, None
-    for this default; it weighs each entry's "stop" and "w" as it likes) - asked only while the machine runs: a stopped
-    or jammed one makes nothing, whatever it holds, unless its kind says it answers for that too (Kind.eco_idle True)."""
+    for this default; occ_list: the women who work - _own_count) - asked only while the machine runs: a stopped or
+    jammed one makes nothing, whatever it holds, unless its kind says it answers for that too (Kind.eco_idle True)."""
     lst = occ.get(dev["id"]) or ()
     k = _kind(dev.get("kind"))
     runs = running(dev)
     if runs or getattr(k, "eco_idle", False):
-        v = _asked(k, "eco_units", dev, hive, dev, res, lst)
+        v = _own_count(k, "eco_units", dev, lst, hive, dev, res)
         if v is not None:
             return max(0.0, _fin(v))
     if not runs:
@@ -857,6 +857,24 @@ def _asked(k, hook, dev, *args):
     except Exception:
         errors.report("the Hollow (economy): %s.%s" % ((dev or {}).get("kind") or "?", hook), who=(dev or {}).get("id"))
         return None
+
+
+def _own_count(k, hook, dev, lst, *args):
+    """What a kind that counts its women itself (eco_units, eco_power: their last argument) says for the span: asked with
+    those who work in it - nobody past one of its row's stops, nobody whose session is over; the failing are in the list,
+    marked - and, where a session ends within the span, asked again without her for the rest of it, each answer weighed
+    by its share.  So no kind has to know of either rule, and its own count says the same at every cadence."""
+    if getattr(k, hook, None) is None:
+        return None
+    on = [o for o in lst if not o.get("stop") and o.get("w", 1.0) > 0.0]
+    x, total = 0.0, 0.0
+    for w in sorted({o["w"] for o in on if o.get("w", 1.0) < 1.0}) + [1.0]:
+        v = _asked(k, hook, dev, *args, [o for o in on if o.get("w", 1.0) > x] if x > 0.0 else on)
+        if v is None:
+            return None
+        total += max(0.0, _fin(v)) * (w - x)
+        x = w
+    return total
 
 
 _KINDS_REF = []
@@ -1553,7 +1571,7 @@ def power_of(H, hive, dev, occ=None):
     if occ is None:                                     # (as its last turn left it)
         occ = occ_of(H, dev, hive, _fin(dev.get("wt"), _clock(H)))
     k = _kind(dev.get("kind"))
-    g = _asked(k, "eco_power", dev, hive, dev, occ.get(dev["id"]) or ()) \
+    g = _own_count(k, "eco_power", dev, occ.get(dev["id"]) or (), hive, dev) \
         if running(dev) or getattr(k, "eco_idle", False) else None
     if g is None:
         g = _fin(sp["makes"]["power"]) * workers(H, hive, dev, sp, "power", occ) * _fin(dev.get("mx"), 1.0)
@@ -1696,17 +1714,18 @@ class _Window:
                 eta, frm, to, nid, fl = _fin(e[0]), e[1], e[2], e[3], bool(e[4])
             except (TypeError, IndexError):
                 continue
+            slot = e[6] if len(e) > 6 and isinstance(e[6], int) else None
             if self.t0 < eta <= self.t1 + T_EPS and isinstance(nid, str) and (isinstance(to, str) or isinstance(frm, str)):
                 self.land.append((eta, frm if isinstance(frm, str) else None, to if isinstance(to, str) else None, nid,
-                                  fl))                 # (to None: she left her place for none - the session clock's bound)
+                                  fl, slot))           # (to None: she left her place for none - the session clock's bound)
         self.land.sort(key=lambda x: x[0])
         self.li = 0
         self.pin, self.pout = {}, {}
-        for eta, frm, to, nid, fl in self.land:
+        for eta, frm, to, nid, fl, slot in self.land:
             if to:
                 self.pin.setdefault(to, {})[nid] = eta
             if frm:
-                self.pout.setdefault(frm, {})[nid] = fl
+                self.pout.setdefault(frm, {})[nid] = (fl, slot)
         devices = hive.get("devices") or {}
         for did in set(self.pin) | set(self.pout):     # (the occupants the heat target and RELEASE's order read: as
             dev = devices.get(did)                     #  the draws count them, each in her old place until her ETA)
@@ -1774,7 +1793,7 @@ class _Window:
                 nw += 1
         pout = self.pout.get(dev["id"])
         if pout:
-            for nid, fl in pout.items():
+            for nid, (fl, _slot) in pout.items():
                 n += 1
                 nw += 0 if fl else 1
         return n, nw
@@ -1807,17 +1826,18 @@ class _Window:
 
     def _set_occ(self, dev):
         """dev's occupants at the loop's clock into self.occ, as _occ_list reads them: the arrivals still ahead taken
-        out, the departures still ahead put back (each counts in her old place until her ETA - as _n counts them)."""
+        out, the departures still ahead put back (each counts in her old place, the very seat she had, until her ETA - as
+        _n counts them)."""
         lst = _occ_list(self.mgr, dev, self.hive, self.t1, self.dtc)
         pin, pout = self.pin.get(dev.get("id")), self.pout.get(dev.get("id"))
         if pin:
             lst = [o for o in lst if o["nid"] not in pin]
         if pout:
             mgr = self.mgr
-            for nid, fl in pout.items():
+            for nid, (fl, slot) in pout.items():
                 sm = (mgr.index.get(nid) or {}) if mgr is not None else {}
-                lst.append({"slot": None, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
-                            "failing": bool(fl)})
+                lst.append({"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
+                            "failing": bool(fl), "stop": False, "w": 1.0})
         if lst:
             self.occ[dev["id"]] = lst
         else:
@@ -2400,7 +2420,7 @@ class _Window:
         t = self.t
         touched = []
         while self.li < len(self.land) and self.land[self.li][0] <= t + T_EPS:
-            eta, frm, to, nid, fl = self.land[self.li]
+            eta, frm, to, nid, fl, _slot = self.land[self.li]
             self.li += 1
             self.pin.get(to, {}).pop(nid, None)
             if frm:

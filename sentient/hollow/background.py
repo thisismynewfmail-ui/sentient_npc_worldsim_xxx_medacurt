@@ -565,9 +565,10 @@ def ready(H, hive, dtc, now):
     (economy_minds.md 2.4.1 in closed form within the beat; plan WP-ECONZ (a)): the orders of women who left the world
     adopted as pending moves, and the moves due by now landed at their ETAs (each place worked to its ETA: the cursor's
     own landing, done first).  Returns the record economy.settle reads: {"t0", "land": [(eta, from device id or None,
-    to device id or None, nid, failing, her session's end there or None)], "turns": True} - its window counts each woman in her old place until her ETA and in
-    the new one after it, and takes the turns of the power makers and the makers of cells at their times (turn_steps;
-    this beat's cursor then passes over them).  A v1 hive, or a beat of no time: None."""
+    to device id or None, nid, failing, her session's end there or None, the seat she left or None)], "turns": True} -
+    its window counts each woman in her old place until her ETA and in the new one after it, and takes the turns of the
+    power makers and the makers of cells at their times (turn_steps; this beat's cursor then passes over them).  A v1
+    hive, or a beat of no time: None."""
     if not _v2(hive):
         return None
     dtc = _clip(dtc)
@@ -602,8 +603,8 @@ def _bounds(H, hive, now):
     """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
     under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
     bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
-    failing, her session's end) - the window counts her in her place until t, her work until its end).  So the bound falls at its clock time at every cadence, as
-    a landing does at its ETA.  Returns how many were set down."""
+    failing, her session's end, her seat) - the window counts her in her place until t, her work until its end).  So the
+    bound falls at its clock time at every cadence, as a landing does at its ETA.  Returns how many were set down."""
     from . import devices as D
     fn = getattr(H.devices, "bounds_due", None)
     if not callable(fn):
@@ -616,11 +617,12 @@ def _bounds(H, hive, now):
         if dev is None or hv is not hive or did in stepped:
             continue
         fl = bool(D.failing(H, nid))
-        end = _num(((H.s.npcs.index.get(nid) or {}).get("taken") or {}).get("end_t"), None)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        end, slot = _num(tk.get("end_t"), None), tk.get("slot")
         work_to(H, hive, dev, t)
         tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
         if tk.get("dev") != did:
-            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl, end))      # (end: as _complete notes it)
+            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl, end, slot))    # (as _complete notes it)
             n += 1
     return n
 
@@ -1363,8 +1365,8 @@ def _complete(H, hive, nid, now):
     rec = LAST.setdefault(hive.get("id"), {})
     rec["landed"] = rec.get("landed", 0) + 1
     rec.setdefault("land", []).append((round(min(now, t_sw), 3), d0.get("id") if d0 is not None else None, d2["id"],
-                                       nid, bool(D.failing(H, nid)), end))      # (end: her session's there - over before
-    return 1, 1                                     #  her Keeper came, the ledger counts her work up to it)
+                                       nid, bool(D.failing(H, nid)), end, s0))  # (end: her session's there - over before
+    return 1, 1                                     #  her Keeper came, the ledger counts her work up to it; s0: her seat)
 
 
 def _land(H, hive, now):

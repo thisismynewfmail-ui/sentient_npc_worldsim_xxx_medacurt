@@ -703,8 +703,65 @@ def hooks(seed=1):
               and "tk_hum.eco_reach" in text,
               "hooks: eco_reach: calm on the decks it names %s; raising, on its own deck alone %s (as a kind without it: %s), "
               "said and counted (%d)" % (a, b, c, n1 - n0))
+        unbench("tk_hum")
+
+        # who sits where: a kind that weighs its seats is told the seat of a woman who has left within the beat, too
+        from sentient.hollow import background as BG
+        heard = []
+
+        def seats(self, hive, dev, res, occ):
+            heard.extend(o for o in occ)
+            return float(sum(3.0 if o["slot"] == 1 else 1.0 for o in occ))
+        for how in ("fetched", "set down"):
+            out = {}
+            for dt in (1.0, 20.0, 120.0):
+                H, hive, dev = bench("tk_seats", 1, hooks={"eco_units": seats}, slots=2, makes={"charge": 0.2}, st={"on": 0})
+                HS.standin_kind("tk_seat", slots=1, deck=(1,), shed=None, needs_power=False)
+                seat = HS.device(H, hive, "tk_seat", deck=1, i=95, slots=1)
+                dev["occ"] = [None, "b0"]                       # (the seat that counts three times)
+                tk = H.s.npcs.index["b0"]["taken"]
+                tk["slot"] = 1
+                t0 = H.now()
+                hive["eco"]["line"]["charge"] = 0.0
+                hive["eco"]["cantor_t"] = t0 + 1e6
+                if how == "fetched":
+                    m = BG.move(H, hive, "b0", seat["id"], why="needed", now=t0)
+                    m["eta"] = round(t0 + 200.0, 1)
+                else:
+                    tk["end_t"] = round(t0 + 200.0 - D.HELD_BOUND, 1)
+                m0 = hive["eco"]["stats"]["made"].get("charge", 0.0)
+                HS.run(H, hive, 240.0, dt=dt)
+                out[dt] = round(hive["eco"]["stats"]["made"].get("charge", 0.0) - m0, 4)
+                if any(dev["occ"]) or (how == "fetched" and seat["occ"][0] != "b0"):
+                    out[dt] = "she never left"
+                unbench("tk_seats", "tk_seat")
+            ok = all(isinstance(v, float) for v in out.values()) and max(out.values()) - min(out.values()) <= 2e-3 * max(out.values())
+            per = 3.0 * 0.2 * (200.0 if how == "fetched" else 200.0 - D.HELD_BOUND) / GH
+            check(ok and abs(out[1.0] / per - 1.0) <= 0.02, "hooks: a woman in the seat that counts three times, %s after 200 s of "
+                  "240%s: %s at beats of 1, 20 and 120 s (%.3f)" % (how, "" if how == "fetched" else ", her session over %d s before"
+                                                                    % D.HELD_BOUND, out, per))
+        odd = [o for o in heard if o["slot"] != 1 or not {"slot", "nid", "med", "ah", "world", "failing", "stop", "w"} <= set(o)]
+        check(heard and not odd, "hooks: every occupant a kind's eco_units is given has her seat and the other keys (%d looks, %s)"
+              % (len(heard), odd[:1] or "all whole"))
+
+        # a kind that knows neither of its row's stops nor of a session's end is asked with the women who work alone
+        count = lambda self, hive, dev, *a: 0.5 * len(a[-1])                                      # noqa: E731
+        for what, mk, read in (("eco_units", {"salt": 1.0}, lambda: ECO.made(H, hive, dev, "salt", 1.0)),
+                               ("eco_power", {"power": 0.3}, lambda: ECO.power_of(H, hive, dev))):
+            H, hive, dev = bench("tk_seats", 3, hooks={what: count}, makes=mk, st={"on": 0}, stops=((("med.strain", ">=", 0.8),),))
+            idx = H.s.npcs.index
+            a = read()
+            idx["b0"]["med"] = dict(idx["b0"].get("med") or {}, strain=0.9)
+            b = read()
+            idx["b1"]["taken"]["end_t"] = round(H.now() - 60.0, 1)     # (before the hour asked for began)
+            dev["wt"] = round(H.now(), 3)
+            c = read()
+            check(a > 0 and abs(b / a - 2.0 / 3.0) < 1e-9 and abs(c / a - 1.0 / 3.0) < 1e-9,
+                  "hooks: %s of a kind that counts everyone it is given: %.3f with three women, %.3f with one past the row's stop, "
+                  "%.3f with another's session over" % (what, a, b, c))
+            unbench("tk_seats")
     finally:
-        unbench("tk_salter", "tk_strides", "tk_hum")
+        unbench("tk_salter", "tk_strides", "tk_hum", "tk_seats", "tk_seat")
 
 
 @guarded
