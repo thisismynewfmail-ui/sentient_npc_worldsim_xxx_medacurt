@@ -1,14 +1,7 @@
-# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T13:17Z)
+# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_97ea954a-4dd; written 2026-12-23T13:20Z)
 
 ## agent a4e04cb936f07a3e6
 
-- GOT   
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium; cat report.md; cat allow.txt; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --oneline -1 factory-next
-- GOT   # WP-D2.2 somnarium: report /  / Branch fp/d2-somnarium on factory-next 4bf2378. Commits: 1c67598 e0c445e 594c722 (all signed). The row is live. /  / ## Results / | check | tree | result | / |---|---|---| / | ownership | branch | clean, 7 files | / | test_hollow_kind.py --kin
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-git branch -a | grep -E "wp23|wp28|wp29" ; for b in $(git branch --format='%(refname:short)' | grep -E "^fp/wp2[389]"); do echo "$b $(git log -1 --format='%h %ci' $b) $(git ls-tree --name-only $b tests/ | grep -E 'castes2|floor2|balance' | tr '\n' ' ')"; done
-head -60 $F/out/d2-somnarium/realworld_mine.py; ls $F/runs/d2-somnarium/logs | grep -E "castes2|floor2|real" | tail; cat /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/realworld.py | head -5
-- DID   Monitor: somnarium acceptance suites | f=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc3.txt; until grep -q "hollow_shaders" $f; do sleep 5; done; sed 's/log=.*//' $f | tail -n +4
 - GOT   fp/wp23 /   fp/wp28 /   fp/wp28-b2 /   fp/wp29 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp23 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp28 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp28-b2 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp29 /   remotes/wi
 - GOT   Monitor started (task bb314bihp, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; H="$F/plan/bin/hrun d2-somnarium"; export PYTHONDONTWRITEBYTECODE=1
@@ -96,3 +89,19 @@ timeout 300 bash -c 'until [ $(cut -d. -f1 /proc/loadavg) -lt 5 ]; do sleep 5; d
 $H timed 600 tests/test_hollow_panel_kind.py --kind somnarium; grep -h "values: a pass" $(ls -t $L/*panel_kind.log|head -1)|head -1|cut -c1-200
 $H light 300 tests/test_hollow_words.py; $H light 300 tests/test_hollow_lines.py
 $H browser 900 node tools/hollow_devices_gallery.mjs --kinds somnarium --sheets all --size 900x675 --port 8843 --out $F/out/d2-somnar
+- GOT   8.06 10.11 9.92 10/326 13635 / d2-somnarium test_hollow_panel_kind rc=1 16s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/131646_13636_test_hollow_panel_kind.log / FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -n "fnv()" -B1 -A2 sentient/hollow/*.py | cut -c1-170; grep -n "\.vals(" -r sentient tests | cut -c1-170; sed -n 2443,2476p sentient/hollow/panel.py
+- GOT   sentient/hollow/panel.py-866-            _fail(kind, where, "fn:%s is not a name" % name) / sentient/hollow/panel.py:867:        return lambda c: c.fnv().get(name) / sentient/hollow/panel.py-868-    if s.startswith("pm:"): / sentient/hollow/panel.py-869-        m = 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; L=$F/runs/d2-somnarium/logs
+sed -n 425,445p tests/test_hollow_panel_kind.py | cut -c1-200
+python3 -B - <<'E'
+p="sentient/hollow/dev_somnarium.py"; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r('''@register
+@from_spec
+class Somnarium(Kind):''','''class Reads(dict):
+    """A place's values: what the chips of the row show at once, the rest worked out when one of it is asked for (three of
+    the four places a pass looks at are asked fo
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
