@@ -1335,11 +1335,11 @@ def recovery_for(need=None, gen=1, bleeding=False):
     """Where a failing woman (or a Cantor exit for `need`) goes: the live kinds whose recovery row treats it, best
     first (prio, then block order; RECOVERY_RANK's exceptions in a factory hive - bleeding: a part of her bleeds).  need
     None: every recovery kind; "vital": every one that treats one of the floor's vitals (a failing body whose vital
-    nobody names: never a place that only rests the tired).  In a v1 hive this is wave 0's RECOVERY, the Hush Cradle then
-    the Transport Rack, for every vital."""
+    nobody names: never a place that only rests the tired).  Only kinds a hive of generator `gen` has: in a v1 hive this
+    is wave 0's RECOVERY, the Hush Cradle then the Transport Rack, for every vital."""
     out = []
     for k in BLOCK_ORDER:
-        if not SPECS[k]["live"]:
+        if not SPECS[k]["live"] or gen not in SPECS[k]["gen"]:
             continue
         r = field(k, "recovery", gen)
         if not r or not (need is None or need in r["treats"] or (need == "vital" and set(r["treats"]) & set(VITALS))):

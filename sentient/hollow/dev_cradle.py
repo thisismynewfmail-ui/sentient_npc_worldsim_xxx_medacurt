@@ -40,7 +40,8 @@ Outside a cradle or a pod, drift(med, hours) moves med at the outside rates (OUT
 plasma -0.25, strain -0.2, hoarse -0.2, bone +0.05, hb -0.06, plt -0.25; what the hive taught her - the hush and each
 learned call - -0.35, so that it is gone within three game days of her release (audit D7); her muscle tone falls at the
 rate of the place that holds her (tone_r, which the framework keeps there: devices._place) or -0.05 in a niche; the
-Fever Thorn's titre runs its course (_titre).  The frame and the cocoon call it themselves.  A kind with
+Fever Thorn's titre runs its course (_titre) - the Thorn's own to write while her dose keeps its times.  The frame and
+the cocoon call it themselves.  A kind with
 `med_drift = True` (the four here) needs nobody else to apply it.  Free again she is brought up to date in closed form
 (fade: FREE's rates, her tone coming back too), whether the world saw the days between or not; taken again, up to that
 moment (retaken).  Nothing the hive's machines left in a body lasts.
@@ -55,6 +56,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR, GAME_DAY
+from . import panel_math as PM
 
 # ---------------------------------------------------------------------------------------------------------- shared
 REGEN = 0.02               # of the full blood volume a game hour: the body makes it back (Body.tick, nothing bleeding)
@@ -170,24 +172,39 @@ def _calls(med, days, per_day):
     med["calls"] = out
 
 
-def _titre(med, days, per_day):
-    """The Fever Thorn's titre on its course, wherever she is: from a dose it climbs straight from where it stood to the
-    dose's top (TITRE: the first 0.5 in 5 days, a booster 0.9 in 3; to med.dose.peak when the Thorn set one), and past
-    its peak falls per_day a day - panel_math.thorn_titre's curve, but by the days her body lived (a drift knows no
-    clock, and none run in stasis): med.dose keeps them ("days", of the dose given at "of").  The Thorn only writes the
-    dose ({n, t, peak, ...}): a new "t" starts the course again."""
+def _dose(med):
+    """The Fever Thorn's last dose on her med record, as the course reads it: (the dose, its clock time, its top, the
+    days to it, the days of it reckoned so far, every dose's time or None) - or None without one."""
     dose = med.get("dose")
-    t = f_(dose.get("t"), None) if isinstance(dose, dict) else None
-    v = clamp(f_(med.get("titre")))
+    if not isinstance(dose, dict):
+        return None
+    ts = dose.get("ts") if isinstance(dose.get("ts"), (list, tuple)) and dose.get("ts") else None
+    t = f_(dose.get("t"), f_(ts[-1], None) if ts else None)
     if t is None:
-        if med.get("titre") is not None:
-            med["titre"] = round(max(0.0, v + per_day * days), FINE)
-        return
-    top, rise = TITRE[0 if f_(dose.get("n"), 1.0) <= 1 else 1]
+        return None
+    top, rise = TITRE[0 if f_(dose.get("n"), len(ts) if ts else 1.0) <= 1 else 1]
     peak = f_(dose.get("peak"), None)
     if peak is not None and peak > t:
         rise = (peak - t) / GAME_DAY
-    age = max(0.0, f_(dose.get("days"))) if dose.get("of") == dose.get("t") else 0.0
+    return dose, t, top, rise, max(0.0, f_(dose.get("days"))) if dose.get("of") == t else 0.0, ts
+
+
+def _titre(med, days, per_day):
+    """The Fever Thorn's titre on its course.  While her dose keeps its times (med.dose.ts) it is a closed form of them
+    (panel_math.thorn_titre), and the Thorn's to write for every woman of its hive: a drift, which knows no clock,
+    leaves it alone, and _freed reckons it once she is free.  A dose without them runs by the days her body lived: from
+    the dose it climbs straight from where it stood to the dose's top (TITRE: the first 0.5 in 5 days, a booster 0.9 in
+    3; to med.dose.peak when one is set) and past its peak falls per_day a day - the same curve; med.dose keeps the days
+    ("days", of the dose given at "of"), and a new "t" starts the course again.  A titre nobody dosed only falls."""
+    d = _dose(med)
+    v = clamp(f_(med.get("titre")))
+    if d is None:
+        if med.get("titre") is not None:
+            med["titre"] = round(max(0.0, v + per_day * days), FINE)
+        return
+    dose, t, top, rise, age, ts = d
+    if ts:
+        return
     left = days
     if age < rise:
         up = min(left, rise - age)
@@ -195,7 +212,7 @@ def _titre(med, days, per_day):
         left -= up
     if left > 0:
         v = max(0.0, v + per_day * left)
-    med["dose"] = dict(dose, of=dose.get("t"), days=round(age + days, FINE))
+    med["dose"] = dict(dose, of=t, days=round(age + days, FINE))
     med["titre"] = round(clamp(v), FINE)
 
 
@@ -208,15 +225,23 @@ def lingers(med):
         return True
     if med.get("calls") or (med.get("tone") is not None and abs(f_(med["tone"], TONE0) - TONE0) > 1e-9):
         return True
+    d = _dose(med)
+    if d is not None and d[4] < d[3]:
+        return True                                  # (a dose still climbing: her titre may read nothing yet)
     mob = med.get("mob")
     return isinstance(mob, dict) and mob.get("t") is not None
 
 
 def _freed(med, s, now):
-    """med over s clock seconds of her own freedom, up to clock time `now`: FREE's rates, and a marrow nobody collected
+    """med over s clock seconds of her own freedom, up to clock time `now`: FREE's rates, the titre of a dose that keeps
+    its times (no Thorn writes it for her now: up to its peak, then 0.05 a day down), and a marrow nobody collected
     settled again."""
     if s > 0:
         drift(med, s / GAME_HOUR, FREE)
+    d = _dose(med)
+    if d is not None and d[5]:
+        med["titre"] = round(PM.thorn_titre(d[5], now), FINE)
+        med["dose"] = dict(d[0], of=d[1], days=round(max(0.0, f_(now) - d[1]) / GAME_DAY, FINE))
     mob = med.get("mob")
     if isinstance(mob, dict) and mob.get("t") is not None and f_(now) - f_(mob["t"], f_(now)) >= MARROW_D * GAME_DAY:
         med["mob"] = {k: v for k, v in mob.items() if k != "t"}
