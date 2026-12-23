@@ -4215,15 +4215,16 @@ P.hollow_belt_front = (t) => { // the end it carries to: the belt rolling over i
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; rivet(t, Math.round(16 + Math.cos(a) * 6.4), Math.round(18 + Math.sin(a) * 6.4), CHITIN); }
   return t;
 };
-P.hollow_gullet_top = (t) => { // the gullet's mouth: an iris of chitin blades closing in a spiral round a throat lit green deep down
+P.hollow_gullet_top = (t) => { // the belts' intake from above: a bone rim let into the deck, the plates its blades lie on, a dry shaft of chitin rings stepping down into the dark, a green glint at the bottom (near by, devices.js closes it with an iris of blades)
   hiveDeck(t, { v: 0.22 });
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const dx = x + 0.5 - 16, dy = y + 0.5 - 16, d = Math.hypot(dx, dy);
-    if (d > 15.4) continue;
-    if (d > 13.4) { t.px(x, y, HBONE[Math.max(1, Math.min(7, Math.round(4.5 + (-dx - dy) / 8 + dith(x, y) * 0.5)))]); continue; }
-    if (d < 3.8) { t.px(x, y, mixc(C('#a8ffc4'), C('#0a2414'), clamp(d / 3.8) ** 0.7)); continue; }
-    const a = Math.atan2(dy, dx), blade = (((a + d * 0.22) / (Math.PI * 2)) * 8 % 1 + 1) % 1;
-    t.px(x, y, blade > 0.92 ? HDARK : gloss(CHITIN, 0.14 + blade * 0.34 + (13.4 - d) / 13.4 * 0.06));
+    if (d > 14.8) continue;                                                      // (the drawn rim, 0.42-0.48 m out, covers the painted one)
+    const plate = ((Math.atan2(dy, dx) / (Math.PI * 2) * 9) % 1 + 1) % 1, far = (dx + dy) / (d * 1.415);   // (far: the shaft's wall away from the light, which it falls on)
+    if (d > 14) { t.px(x, y, HBONE[Math.max(0, Math.min(4, Math.round(1.8 - 1.6 * far + dith(x, y) * 0.5)))]); continue; }
+    if (d > 8.2) { t.px(x, y, plate > 0.9 ? HDARK : gloss(CHITIN, 0.13 + (d > 12 ? 0.1 : 0) + (plate < 0.12 ? 0.08 : 0))); continue; }
+    const k = d / 8.2, step = (k * 3.4) % 1;
+    t.px(x, y, d < 1.9 ? mixc(C('#1f6a3c'), HDARK, clamp(d / 1.9) ** 1.5) : gloss(CHITIN, clamp(k * k * (0.17 + 0.16 * far) + (step > 0.68 ? 0.2 * k * (0.6 + 0.4 * far) : 0))));
   }
   return t;
 };
