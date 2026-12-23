@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import { CFG, THREE, D, dev, game, M, demo, out, sit, run, nameOf, shown, Y } from './_device.mjs';
 const { LIT } = await import('./hollow/bmat.mjs');
 const W = CFG.w, HH = CFG.h, SS = 2, night = { a: [0.2, 0.31, 0.235], b: [0.05, 0.075, 0.06], sun: [0.02, 0.03, 0.025], sky: [0.085, 0.115, 0.11] }, day = { a: [0.62, 0.65, 0.7], b: [0.4, 0.42, 0.45], sun: [0.5, 0.47, 0.42], sky: [0.77, 0.84, 0.92] };
-const SUN = new THREE.Vector3(0.3, 0.75, -0.55).normalize(), CLS = { chitin: 0, metal: 0, throat: 0, sinew: 0, flesh: 1, cart: 1, resin: 1, membF: 1, membB: 1, bone: 2 };
+const SUN = new THREE.Vector3(0.3, 0.75, -0.55).normalize(), CLS = { chitin: 0, metal: 0, throat: 0, flesh: 0, sinew: 1, cart: 1, resin: 1, membF: 1, membB: 1, bone: 2 };      // (LIT's colours: under 0.2, up to 0.7, over)
 
 // ---- everything to draw as triangles in world space: {p: 9 numbers, n: 9, c: colour, gloss, alpha, glow, cls (0 dark, 1 middle, 2 bone, 3 light, -1 not the machine)}
 const v = new THREE.Vector3(), nm = new THREE.Matrix3(), I4 = new THREE.Matrix4(), M4 = new THREE.Matrix4();

@@ -52,10 +52,18 @@ def note(ok, what, bad=()):
 
 # ==================================================================== 1. the loaders take it
 err = io.StringIO()
-with redirect_stderr(err):
-    M = mount(KEY, TREE, A.draft)
+try:
+    with redirect_stderr(err):
+        M = mount(KEY, TREE, A.draft)
+except Exception as e:                                              # (what would stop the whole game at import: said in one line)
+    import traceback
+    at = [f for f in traceback.extract_tb(e.__traceback__) if KEY in os.path.basename(f.filename)]
+    print("FAIL refused at import: %s: %s%s" % (type(e).__name__, e, "\n       at %s:%d  %s" % (at[-1].filename, at[-1].lineno, at[-1].line) if at else ""))
+    sys.exit("\n%s: refused at import; nothing else was looked at" % KEY)
 KS, CL, CM, D, PT, SOC, KL = (M[k] for k in ("kindspec", "captive_lines", "captive_mind", "devices", "panel_text", "social", "klines"))
-check(CM._cl() and not err.getvalue().strip(), "the row and the text module load without an error", err.getvalue().strip().split("\n")[-3:])
+told = [x for x in err.getvalue().strip().split("\n") if x.strip()]
+note(not [x for x in told if x.startswith("[hollow]")], "said at import (not the mind's; section 02 has the panel's rules)", [x for x in told if x.startswith("[hollow]")])
+check(CM._cl() and not [x for x in told if not x.startswith("[hollow]")], "the row and the text module load without an error", told[-3:])
 row = KS.SPECS[KEY]
 mind = row["mind"]
 V1 = bool(mind and mind["branch"] == "v1")
@@ -101,8 +109,17 @@ named = ["%s.%s" % (LK, x) for x in mind["lines"]]
 check(set(named) == {k for k in LINES if not k.startswith("sight.")} or V1, "mind.lines names every line key, and no other (the lines suite asks for what it names)",
       ["only in the row: %s" % sorted(set(named) - set(LINES)), "only in klines: %s" % sorted({k for k in LINES if not k.startswith("sight.")} - set(named))])
 words = {m: CM.WORDS.get((KEY, m)) for m in MODES + EVM}
-check(all(words.values()) or V1, "the kind's own words for every mode, event-only ones too (else she is '%s')" % (
-    next((CM.mode_words(None, m) for m in words if not words[m] and m in CM.PLAIN_WORDS), "held")), [m for m in words if not words[m]])
+# without words of its own a mode falls to captive_mind.PLAIN_WORDS: right for some, another machine's for others
+STRANGE = ("work", "walk", "hum", "break", "shield", "relive", "watch_gems", "silence", "speak", "calm", "claustro", "haze", "doze", "dream", "far", "enter")
+none_ = [m for m in words if not words[m]]
+check(V1 or not [m for m in none_ if m not in CM.PLAIN_WORDS or m in STRANGE], "words of its own for every mode whose plain words are missing or another machine's",
+      ["%s: she is '%s'" % (m, CM.PLAIN_WORDS.get(m, m)) for m in none_ if m not in CM.PLAIN_WORDS or m in STRANGE])
+note(V1 or not [m for m in none_ if m in CM.PLAIN_WORDS and m not in STRANGE], "modes with the plain words only: a line of this machine's own reads better",
+     ["%s: she is '%s'" % (m, CM.PLAIN_WORDS[m]) for m in none_ if m in CM.PLAIN_WORDS and m not in STRANGE])
+MAGIC = {"wake": "hope +0.20", "gem": "hope -0.02", "pulse": "hope -0.04, and ah['resist'] = 0", "band": "hope -0.05, hatred of her captor", "taken_home": "hope -0.08, hatred of the hive",
+         "taken_kin": "hope -0.08, hatred of the hive", "taken_face": "hope -0.08, hatred of the hive", "taken_map": "hope -0.08, hatred of the hive"}
+note(V1 or not set(mind["events"]) & set(MAGIC), "event words whose NAME does something besides the row (captive_mind.py:1530-1549): take another word unless you want it",
+     ["%s: %s" % (w, MAGIC[w]) for w in mind["events"] if w in MAGIC])
 if mind["scores"] or mind["body_text"]:
     k = D.KINDS.get(KEY)
     check(k is not None and all(callable(getattr(k, h, None)) for h in (mind["scores"], mind["body_text"]) if h), "the Kind has the hooks the row names (%s)" % (
@@ -113,11 +130,12 @@ note(not set(flags) & set(EMOTIONS), "a will flag named like a feeling: her.set 
      sorted(set(flags) & set(EMOTIONS)))
 check(V1 or set(mind["bg"]) == set(flags), "a background constant for every will flag (mind.bg)", sorted(set(flags) - set(mind["bg"])))
 fac = re.compile(r"x \(1 [-+] \d*\.?\d+ (\w+)\)")
-check(V1 or all((fac.search(mind["reads"].get(f, "")) or [None, None])[1] == f for f in flags), "mind.reads says the factor as the runner reads it: 'x (1 - 0.35 %s)'" % (
-    flags[0] if flags else "flag"), ["%s: %r" % (f, mind["reads"].get(f)) for f in flags])
+odd = [f for f in flags if (fac.search(mind["reads"].get(f, "")) or [None, None])[1] != f]
+check(V1 or not [f for f in flags if not mind["reads"].get(f)], "mind.reads says of every will flag what it does", [f for f in flags if not mind["reads"].get(f)])
+note(V1 or not odd, "mind.reads without a factor 'x (1 - 0.35 flag)' (a full one: 1.0): the kinds' runner cannot measure it, so your own checks(ctx) must", ["%s: %r" % (f, mind["reads"].get(f)) for f in odd])
 src = inspect.getsource(M["dev"]) if M["dev"] else ""
 bad = [f for f in flags if not re.search(r'(?:will\(ah,|will\(None,|ah\.get\()\s*"%s"' % f, src)]
-check(not src or not bad, "the device module reads every will flag in her hold (kindspec.will(ah, \"<flag>\", bg))", bad)
+(note if V1 else check)(not src or not bad, "the device module reads every will flag in her hold (kindspec.will(ah, \"<flag>\", bg))", bad)
 calls = {f: len(re.findall(r'will\(ah,\s*"%s"' % f, src)) for f in flags}
 note(all(n <= 1 for n in calls.values()), "one call site a flag is the rule (economy_minds 7.4): read it once, pass the number on", ["%s: %d" % kv for kv in calls.items() if kv[1] > 1])
 note(V1 or not mind["readers"] or all('ah.get("%s"' % f in src for f in mind["readers"]), "R-5 (tests/test_hollow_registry.py:587) looks for the literal ah.get(\"<flag>\" in the "
@@ -137,8 +155,9 @@ bad = ["%s: %r" % (k, type(v).__name__) for k, v in LINES.items() if not isinsta
       ["%s: %r" % (k, p) for k, v in LINES.items() if isinstance(v, list) for p in v
        if not (isinstance(p, tuple) and len(p) == 2 and all(isinstance(x, str) and x.strip() for x in p))]
 check(not bad, "%d line keys: lists of (plain, strong) tuples" % len(LINES), bad)
-short = ["%s: %d" % (k, len(v)) for k, v in LINES.items() if len(v) < 4] + ["%s: %d thoughts" % (k, len(THOUGHTS.get(k) or ())) for k in LINES if len(THOUGHTS.get(k) or ()) < 3]
-check(not short, "4 pairs and 3 thoughts a key, or more", short)
+short = ["%s: %d" % (k, len(v)) for k, v in LINES.items() if len(v) < 4] + ["%s: %d thoughts" % (k, len(THOUGHTS.get(k) or ())) for k in named if k in LINES and len(THOUGHTS.get(k) or ()) < 3] + \
+        ["%s: %d thoughts" % (k, len(v)) for k, v in THOUGHTS.items() if k not in named and len(v) < 3]
+check(not short, "4 pairs a key; 3 thoughts for every key mind.lines names (sight.%s may do without)" % KEY, short)
 dup = []
 for k, v in LINES.items():
     seen = {}

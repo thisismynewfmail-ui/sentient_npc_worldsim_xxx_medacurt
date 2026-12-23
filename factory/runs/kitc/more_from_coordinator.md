@@ -14,3 +14,16 @@ E. **Alcove kinds**: an alcove kind's free cells in ITS OWN frame are what a bui
 - **An empty place's lock** (`kits` item Q, hot): `lock_state` will answer `st: "none"` at an on-slot lock with nobody there: draw a dash, no live control (widgets.js / the lock widget); I-GUARD's browser half must agree with the offers.
 - **`chips`** (`kits` item S): a widget for a verb whose argument is chosen live: value `[[value, label, on], ...]`, at most 12, keyboard reachable, the chosen value goes with the verb; dimmed when not offered; look and size like the phrase buttons.
 - Service points: d1-lung, d2-orchard, d3-carousel, d4-spinneret and d4-bloom all met the anchor-frame trouble; when the model's frame (`dev.ox/oy/oz`, `g.ax`) lands, say in READY.md how a kind writes its table (one example each for a one-place kind and a kind with `sc`).
+
+## 10:14 UTC
+- **`conduits` cannot send a wave** (farm/d5-murmur/needs.md 3): CLIENT asks the Murmur's horn to send a front down its deck's conduits; `conduits.front` is only a number per deck. Proposed: `conduits.wave(deck, x, y, z, speed)`, called by a kind once per new `st.ph`; also of
+  use to the Lung (its stutter), the Heart (its beat), the Junction and the Carillon. One uniform per deck is enough if several waves may replace each other; keep the light rule (<= 0.25 a frame). If it is more than an hour's work, say no in READY.md and leave it to `halls`.
+- `webbing` with a membrane is drawn from one side (farm/d3-tally): `flip: true` turns it. Worth one line in the handbook's client part, no code.
+
+## 10:20 UTC: HOT, a content matter: the belts' gullet
+wp10b's re-check (runs/wp10b/postverdict.md, finding 2; pictures out/wp10b-rv/pics/gullet/gullet_day.png and gullet_hall.png) found that the gullet at a belt's end (`web/js/hollow/devices.js` ~2112-2113 and ~3326-3348: a glossy red flesh torus round a dark
+throat that squeezes every 4.2 s) reads as a wet orifice. It must go. Redraw it as what it is, a machine's intake: a ring of bone and chitin set into the floor (a toothed collar, spokes), closed by an iris of overlapping chitin blades (`iris` in biomech.js) or
+two counter-turning toothed rollers under a grate, dry and dark, opening mechanically only when something drops in; no flesh, no pink, no squeezing ring. Same footprint, same draws, light rule. A check in the suites that no flesh material and no pulsing scale is on it.
+Do this before your next item, commit it alone, tell it in READY.md (it also concerns `throatway`'s station and `halls`).
+- `fx.js _factorySound('hollow_peal')` (d3-carillon): multiply `loud` by the nearest carillon's `cfg.peal / 0.7` (its "Peal volume (what you hear)" cosmetic cannot reach the sound otherwise).
+- Beacons (d5-censer 3): it proposes `K.beaconAt(dev, i, out)`, read once when the device is made (your item 4 / B).

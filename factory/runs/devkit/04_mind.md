@@ -105,12 +105,12 @@ LOG = {("demo", "skew"): "Beat false at place {slot}: {v} in 100. Gears inspecte
 | `spec` | {mode: (sg, sa, ey, (lo, hi) \| None, gaze \| None, shout \| None)} | sg, sa, ey 0..1; the gap in clock s (`None`: a mode without routine lines). Gaze `alien human dart down up fellow player`, shout `call help`: **any other word is accepted and does nothing**. Left out: the signs of the shared mode of that name, else of the first shared mode with that `hold.m` |
 | `class` | {mode: `resisting` \| `urgent` \| `quiet`} | see 2.4. Without it the class comes from the mode's name, then from its `hold.m` (376-389): `resist struggle break silence shield haze` count as resisting, **`defiant` never does** |
 | `scores` | the hook's name | 2.5. Without it every mode has its generic score |
-| `events` | {word: (mode, secs, line key, feelings, memory)} | 2.6. The line key as `"%s.word"`. Emotion names are not checked (a wrong one is a feeling nobody reads): the 23 of `life/mind.py:19` |
+| `events` | {word: (mode, secs, line key, feelings, memory)} | 2.6. The line key as `"%s.word"`. Emotion names are not checked, a wrong one is a feeling nobody reads: the 23 of `life/mind.py:19` (joy sadness anger fear disgust surprise shame affection trust boredom curiosity pride guilt loneliness contentment discomfort anxiety grief gratitude hope ...). **There is no `relief`** (two drafts use it): `contentment`, or `("fear", -0.1, why)` |
 | `will` | {mode: flag} | 2.8. Keys must be own modes |
-| `reads` | {flag: text} | write the factor as `x (1 - 0.35 falter)`: the kinds' runner measures it within 5 % (`U-W`) |
+| `reads` | {flag: text} | write the factor as `x (1 - 0.35 falter)`, also a full one (`x (1 - 1.0 silence)`): the kinds' runner measures it within 5 % (`U-W`, announced; section 8) |
 | `readers` | {flag: "Class.method"} | optional; only `tests/test_hollow_registry.py` R-5 reads it, and it fails on the right code today: **leave it out** (trap 2) |
 | `bg` | {flag: 0..1} | the constant your `bg()` passes: `KS.will(None, flag, bg)` |
-| `context` | med field names of `KS.MED_DEFAULTS` | documentation: every field of 2.5 is read whatever you write here |
+| `context` | names of `KS.MED_DEFAULTS` only: `plasma bone hush strain hoarse voice mark memgap tone hb plt titre dose mob draw_t grade band calls` | documentation: every field of 2.5 is there whatever you write. `loss`, `fear` are not med fields: the import refuses them |
 | `words` | {own or event-only mode: words} | panel words; `WORDS` of klines wins over it, but klines refuses event-only modes (522): theirs belong here |
 | `pains`, `persona` | a key, your kind's | the name under which klines' `PAINS`, `PERSONA` are kept |
 | `body_text` | the hook's name | 2.12 |
@@ -140,9 +140,9 @@ An exception in `scores`, `feel`, `body_text` is reported and only that hook is 
 
 ### 2.4 How the mode is chosen (`_pick_mode` 1775, `_choose` 1247)
 
-- A chosen mode stands 6-20 s (resisting: x (1 + .3 will)); then it is weighed again with -.3 (and -.2 more for every time it was kept): nothing lasts for ever. What she left less than 40 s ago counts up to -.3 less. Every score gets 0-.15 of chance:
+- A chosen mode stands 6-20 s (resisting: x (1 + .3 will)); then it is weighed again with -.3, and -.2 more for every time it was kept (6-14 s each): nothing lasts for ever. What she left less than 40 s ago counts up to -.3 less. Every score gets 0-.15 of chance:
   **differences under .15 are a coin toss, differences over .5 are a law**. `despair` stays shut for 60 s after it ended.
-- It is weighed at once when fear jumps by .2, one of them comes within 4.5 m, a human appears, an event's hold ends, she comes round.
+- It is weighed at once when fear jumps by .2 in a second, one of them comes within 4.5 m, a human from outside appears or touches her, an event's hold ends, she comes round (then the mode she is in has +.15).
 - Score **-1.0 or less = out**. Anything finite is taken; `None`, `nan`, `True` and unknown modes are ignored (1165-1169).
 - A neighbour's stand adds up to +.4 to the mode **of the same name** (x their tie, for 60 s; `social.py:394-397`).
 - Forced (an event's `mode, secs`): shown at once, nothing is weighed; the next force replaces it. A mode only events name (`watch`, `sag` above) says no routine lines (1836).
@@ -170,7 +170,8 @@ strongest pattern), `fever` °C over 37.2 · character `courage will selfc stub`
 | `ah["phrase_ev"]`, `ah["tap_ev"]` | written by the panel for `fx="phrase"` / `"tap"` verbs. The framework applies the key's fixed effect (`PHRASE_FX`, `TAP_FX`: help/look hope +.15, hold fear -.1, breathe fear -.1 and calm, name will +.05, taps hope +.1; halved for each repeat within 4 game hours), then your event row **`phrase`** / **`tap`** if there is one: its mode, line, feelings, memory. Read them in `tick`, never pop them (1678-1681) |
 | `ambient.event(hive, "strike_t" \| "scream_t" \| "stop_t", now, deck)` | everyone awake on the deck, 2.10. Nobody else calls it: a kind that can strike or scream does |
 
-- Your own row wins over a shared word of the same name (1515). Shared words you may send without a row: `faint dizzy cold tingle wake slump pulse stumble collapse speak` ... (`CM.EVENTS`, 246-280), but their lines are written for the v1 machines: a `"%s.x"` line you have not written falls back to the Harvest Frame's (1561). Give your own row.
+- Your own row wins over a shared word of the same name (1515). Shared words you may send without a row: `faint dizzy cold tingle slump stumble collapse` ... (`CM.EVENTS`, 246-280), but their lines are written for the v1 machines: a `"%s.x"` line you have not written falls back to the Harvest Frame's (1561). Give your own row.
+- **Eight names do something whatever your row says** (1530-1549, run): `wake` hope +.20, `gem` -.02, `pulse` -.04 and a flag called `resist` set to 0, `band` -.05 and hatred of her captor, `taken_home`/`_kin`/`_face`/`_map` -.08 and hatred of the hive. The Somnarium's gentle waking wants another word (`surface`).
 - A word nobody knows is dropped in silence (1516-1519). An event reaches the woman it was sent to; for all of a device, send it to each.
 - Feelings are dealt x (1 - .5 quell), the memory **once a hold**, the line at once or within 5 s (else lost). Put `why` in the first person or as a bare noun: the persona quotes it ("You feel afraid - the plates stopped dead under my hands").
 - Good feelings are swallowed by fear (`life/mind.py` `OPPOSE`, `_balance`): +.05 contentment is a grace note, .2-.3 is a moment she notices.
@@ -184,13 +185,14 @@ strongest pattern), `fever` °C over 37.2 · character `courage will selfc stub`
 - **Learned helplessness** is the sum of `days` and `ex`: resist falls .08 a day, hope .1 a day, sadness follows hope. **Recovery**: `ex` drains in 40 s of not fighting; company, news of help and seeing a neighbour stand lift it at once. A kind that gives something back (daylight, a song, a true answer) does it through `cm["hope"]`.
 - **Trust**: her captor and the hive lose it at entry and once a minute; the player gains `like .4, trust .35` by freeing her (2285). Your `phrase` event may add `("trust", .1, ...)`, a feeling, not a bond.
 - **Fear**: `n.mind.approach("fear", level, .02-.05, None, why, where, now)` in `feel`; never `emotions["fear"] = x`. Within 6 m of an alien the frame does it.
+- **Hush and calls** (crowned halls, the haze): `quell` = .8 hush + sedation takes up to .8 of her resistance, half of every event's force, .4 of a will flag and .35 of her hope; `hush` and `calls` push the numb modes (+.6, +.5). A kind for quiet women needs a `drift` / `calm` / `haze` mode, or they sit in `endure`.
 - **Lasting harm** `hollow_scar` (2474-2502): days held (≤ .35), .06 a distressing kind, .25 of her worst fear; half gone every 5 days. Your row's `distressing=False` keeps a mild kind out of it. Nothing else of a kind may last.
 - **Far from any player** no mind runs: `bg()` with the flags' constants, ties and rumours in closed form (near "full", far "bg", remote nothing: `background.social_mode`), no lines, no memories but those of the framework's return note (2110-2139). Decide nothing by feelings there.
 
 ### 2.8 Will flags
 
 `v = .25 + .4 will + .15 courage + .2 stub - .4 quell - .3 tired - .2 ex` while she is in the flag's mode, else x .6 a second to 0 (1811-1825): 0..~.9, typically .5-.7. Written into `ah[<flag>]` after your tick. Read it as `KS.will(ah, "<flag>", BG)` once and pass the number on. Its effect: the hive's yield falls, never her harm rises.
-Names: **not a feeling** (`hope`, `fear`, `trust` ...: `her.pin(hope=1)` of the runner sets the feeling; Murmur and Consoler: the runner is being taught, a name of its own is safer), **not a key of the hold record** (`dev kind slot by hive t last how at yaw m end_t ease ease_t fl phrase_ev tap_ev`, and your own `ah` keys).
+Names: **not a feeling** (`hope`, `fear`, `trust` ...). The Murmur's and the Consoler's flag is called `hope`, like her feeling of hope and like `cm["hope"]`: three things of one name. In the runner (`fp/wp31r` 7f61f73) `her.set/pin(hope=1)` now means the FLAG where the kind has one, `feel_hope=` the feeling; everywhere else the reader is lost, so a new flag gets a name of its own (`slip`, `plant`). **Not a key of the hold record** (`dev kind slot by hive t last how at yaw m end_t ease ease_t fl phrase_ev tap_ev`, and your own `ah` keys).
 
 ### 2.9 Neighbours (`social`; `social.py`)
 
@@ -203,7 +205,7 @@ Names: **not a feeling** (`hope`, `fear`, `trust` ...: `her.pin(hope=1)` of the 
 | `None` | nobody, whatever `range` says | nobody |
 
 `channel`: `whisper` 1.0, `knock` .3, `trunk` (every device of the kind, whole hive) and others: `social.RATE` (115). Free with an `adjacent`: ties grow (.02 a game hour together, kin .8 and townswomen .3 from the start), the stand's contagion, rumours (door, route, help, kin, strike, count) passed on **in her own modes named
-`talk whisper knock sing comfort tap`** (112), plans when two know a way out, `kin_here`. You call: `SOC.bond(H, a, b, .2, now)` for a shared stand (a strike, a stillness kept together), `SOC.learn(H, hive, nid, "strike", deck=d, now=now)` when she learns of one, `SOC.knows(H, nid, "strike", .3, hive)`.
+`talk whisper knock sing comfort tap`** (112), plans when two know a way out, `kin_here`. You call (`from . import social as SOC`; ids, not NPCs): `SOC.bond(H, a, b, SOC.TIE_SHARED, now)` for a shared stand (a strike, a stillness kept together; nobody calls it yet), `SOC.learn(H, hive, nid, "strike", deck=d, now=now)` when she learns of one, `SOC.knows(H, nid, "strike", .3, hive)` (her strength, 0 if none).
 Outside: her kin search and her town grieves by the kidnapping system; the kind has no part in it.
 
 ### 2.10 The factory heard (`ambient.py`): a record a deck, read by her mind; you never "tell" it
@@ -216,14 +218,15 @@ Its forced `watch` / `panic` happen only if your kind has that mode (own or even
 | table | keys | limits | refused at import | left to the tests |
 |---|---|---|---|---|
 | `LINES` | `<key>.<mode or event>`, `<key>.enter`, `sight.<key>` | pairs of 1-line strings ≤ 110 | another kind's key, a longer line, not a pair | ≥ 4 pairs, tuples in a list, no repeats, names, words |
-| `THOUGHTS` | the same keys | ≤ 110 | an empty list | ≥ 3 a key, no repeats |
+| `THOUGHTS` | the same keys | ≤ 110 | an empty list | ≥ 3 for every key `mind.lines` names, no repeats. Drawn: a mode's when it begins (6 in 10), `enter`, `sight.<key>` (optional). **An event word's thoughts are demanded and never drawn** (`_event` thinks its MODE's; run, reported): three plain ones, no polish |
 | `PERSONA` | - | one paragraph ≤ 1200, no line break | both | words; begins "You ..." |
 | `WORDS` | own modes only | ≤ 80 | an event-only or unknown mode | reads after "she is", "you are", "I'm" |
 | `PAINS` | - | one line ≤ 110 | both | words. Used by the frame only while body pain > .1 (1321) |
 | `DONE` | `(<key>, verb)` | ≤ 140, 1 line | both | words. None written: the framework's, then the class's ("It eases.") |
 | `LOG` | `(<key>, log key)` | ≤ 140, plain `{name}` fields | `{x:.2f}`, `{0}` | a field you do not send prints a dash, one longer than 60 is cut |
 
-**Placeholders** in lines and thoughts, and nothing else in braces: `{first} {name} {rel} {full} {job}` · `{town}` (else "my town") · `{kin}` her closest (else "Mother") · `{captor}` (else "that thing") · `{device}` = your noun without "the ". `{job}` after "a": write round it ("a innkeeper"). `{name}` is the rescuer's: not in a mode's line.
+**Placeholders** in lines and thoughts, and nothing else in braces: her own `{first} {full} {job}` · `{town}` (else "my town") · `{kin}` her closest: husband or wife, child, parent, sister, friend (else "Mother") · `{captor}` (else "that thing") · `{device}` = your noun without "the ". `{job}` after "a": write round it ("a innkeeper"). `{name}`, `{rel}` belong to the rescuer's and the searchers' shared lines: in yours they read "friend", "love".
+A key may also hold `{temper: [pairs]}` (`CL.CATEGORIES`) for a line that differs by character; four pairs each.
 `strong` is said three times in four when the player accepted the notice and strong language is on (`ai/rating.py`), else `plain`: both must stand alone.
 
 ### 2.12 What she tells: persona, answers, home
@@ -231,7 +234,7 @@ Its forced `watch` / `panic` happen only if your kind has that mode (own or even
 - **Persona** (language model; `_persona` 2632): `PERSONA` + `body_text()` + "Right now you are <WORDS>." + who took her, town, the others, her two strongest feelings with their `why`, what she can do. So `PERSONA` holds only the place, what grips her, what it makes her do, and what is hers to refuse. No rating rule, no "mature themes", no feelings (they change), no numbers.
 - **Without a model** `CM.reply` (2897-3025) answers from shared keys (help, who, where, how long, alien, "how are you": "How do you think? I'm <WORDS>, and I can't stop any of it."). Your WORDS are heard there too.
 - **The panel** shows WORDS after "she is", DONE after a verb, LOG in the log.
-- **Home**: her memories travel. What a kind leaves: "They put me in <noun> in <hive>" (-.85, .9), your events' memories, "The Hollow held me in <noun> for hours". One with |valence| ≥ .45 and importance ≥ .45 becomes an urge to tell (`life/mind.py:285`); another retells it with I/me/my turned into her name (`ai/society.py:490`). So write memories in the
+- **Home**: her memories travel. What a kind leaves: "They put me in <noun> in <hive>" (-.85, .9), your events' memories, "The Hollow held me in <noun> for hours". One with |valence| ≥ .45 and importance ≥ .45 becomes an urge to tell (`life/mind.py:289`); another retells it with I/me/my turned into her name (`ai/society.py:490`). So write memories in the
   first person, past tense, **one clause a neighbour could repeat over a fence, no full stop at the end**: "I pressed a false beat for a machine and it stopped dead and listened". Later she has flashbacks and the persona lists your noun ("held you in their hive (metronome stall)"). All of it free.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -284,7 +287,7 @@ Its forced `watch` / `panic` happen only if your kind has that mode (own or even
 
 | list | docstring, comment, `errors.report` text | string anyone may read | key-like string (`"choir_strip"`) | name in code | js string | js comment | docs |
 |---|---|---|---|---|---|---|---|
-| **rules**: prefixes `arous(ed,al) breast breed erotic fertil fondl genital grope intercourse lewd lingerie lust molest naked nipple nude nudity orgasm ovar panties pregnan rape seduc sex "strip her" thong undress womb`; whole words `bosom buttock(s) caress crotch flirt(s,ed,ing) groin kiss(ed,es,ing) sexy slut thigh(s) unclothed whore ...`; `intimate lover(s) virgin sensual bedroom` | **hit** | **hit** | - | - | **hit** | - | **hit** |
+| **rules**: words that BEGIN with `arous breast breed caress erotic fertil flirt fondl genital grop intercourse intimate kiss lewd lingerie lust molest naked nipple nude nudity orgasm ovar panties pregnan rape seduc sensual sex thong undress virgin womb`, and "strip her"; the words `bedroom bosom brothel buttock(s) crotch groin harlot lover(s) slut thigh(s) unclothed whore` and the common oath with f | **hit** | **hit** | - | - | **hit** | - | **hit** |
 | **birth**: childbirth, gave/giving birth, birthing, bore a child, midwife | **hit** | **hit** | - | - | **hit** | - | **hit** |
 | **caul, womb** inside any word (not cauldron, caulk, wombat) | **hit** | **hit** | **hit** | **hit** | **hit** | **hit** | **hit** |
 | **strip** strips stripped stripping | - (but "strip her..." is a rule: "strip here" is a hit) | **hit** | - | - | **hit** | - | - |
@@ -317,12 +320,12 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 |---|---|---|
 | row well-formed: keys, ranges, modes named in `will/hm/spec/class/words` exist | `kindspec._mind`, at **import** (`_Bad`, the whole game stops) | any run; `check_mind.py` prints it |
 | klines limits and own keys (2.11) | three loaders, at import (`ValueError: klines/<key>.py: ...`) | the same |
-| ≥ 4 pairs, ≥ 3 thoughts, tuples, no repeats, ≤ 110, names, slang, girls, strip, mark, birth, sexual | `test_hollow_lines.py` (0.4 s of CPU, all kinds) | `check_mind.py` part 3, by the suite's own lists |
+| ≥ 4 pairs, ≥ 3 thoughts, tuples, no repeats, ≤ 110, names, slang, girls, strip, mark, birth, sexual | `test_hollow_lines.py` (1.3 s, all kinds) | `check_mind.py` part 3, by the suite's own lists |
 | `sight.*`, WORDS, PAINS: sexual, girls, strip, birth, wet, generation | `test_hollow_minds2.py` M7 (`--no-world`) | `check_mind.py` part 3 |
 | words of 4 | `test_hollow_words.py` (8 s of CPU; `--list` shows what is let through) | `check_mind.py` part 5 (your six files) |
-| every mode reached by her own scores, documented, with words | kinds' runner `U-M` | `tests/test_hollow_kind.py --kind <key> --only U4,U-W,U-M` (04's demo cannot run there: it is not a kind) |
+| every mode reached by her own scores, documented, with words | kinds' runner `U-M` | `tests/test_hollow_kind.py --kind <key> --only U4,U-M,OWN` (`fp/wp31r`) |
 | every event word once, with its mode, feelings, memory; every word you emit is in the table | `U4` | the same; a rare word: `REACH = {"catch": lambda bed, her, t: her.pin(skew=1.0)}` in `tests/kinds/<key>.py` |
-| each flag 1.0 against 0.0 changes what the device does by the factor in `reads` ± 5 %; `bg` the same out of the world | `U-W` | the same |
+| each flag 1.0 against 0.0 changes what the device does by the factor in `reads` ± 5 %; `bg` the same out of the world | `U-W` (announced, not in the runner at 7f61f73) | until then: `run_demo.py`'s way, two beds, `her.pin(falter=1.0)` / `0.0`, in your `checks(ctx)` |
 | mind ≤ .05 ms a held woman a tick | `test_hollow_minds2.py` M8 | keep `scores` and `feel` free of loops over the hive |
 | every `readers` method holds the literal `ah.get("<flag>"` | `test_hollow_registry.py` R-5 | trap 2 |
 
@@ -377,7 +380,7 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 - [ ] DONE for every verb of yours, LOG for every key you log: cold, a measure, no reason
 - [ ] comments, docstrings, docs page, js strings: section 4's right column
 - [ ] `--share`: no mode over 60 %, none at 0 that needs no company; `--read` once, slowly
-- [ ] `tests/kinds/<key>.py`: `REACH` for rare events; `--only U4,U-W,U-M` green
+- [ ] `tests/kinds/<key>.py`: `REACH` for rare events, your own check of each flag's factor; `--only U4,U-M,OWN` green
 - [ ] the content boundaries once more: adults, clothed, unhurt afterwards, nothing on children, birth or desire; the player only ever eases
 
 ## 8. What is still moving, and still to come in this section

@@ -124,7 +124,8 @@ def before(C, want):
     while True:
         more = {st.v for sq in C.seqs.values() for i, sp in enumerate(sq.steps) if sp.v in want | out for st in sq.steps[:i] if st.v and not st.auto}
         if more <= out:
-            return (out | set(C.lock_by_verb)) - want
+            own = {C.locks[C.verbs[v].opens].verb for v in want if v in C.verbs and C.verbs[v].opens}     # (a sigil needs its lock still shut)
+            return (out | set(C.lock_by_verb) - own) - want
         out |= more
 
 

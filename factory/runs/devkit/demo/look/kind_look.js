@@ -1,10 +1,10 @@
 // kind_look.js - the COMPOSITION demo of handbook section 06: "the Brooding Press". Verb: it PRESSES - two plates rise and fall
-// under her palms, now one, now the other, and a great black back crouched behind her breathes with them. One organism in the
-// nine moves of 6.2: one mass (a beetle's back on two rooted feet), one spine along its ridge (the pale contour that reads at
-// 30 m), seven ribs that grip the mass, two forelimbs that carry the plates, a tail that carries the seat, one seam of light.
-// Her pose is pose_demo.js (PLATE: the plates' top surface). Registered nowhere: draft it with check_fit.py, see 06_look.md 6.2.
+// under her palms, and a great black back crouched behind her breathes with them. One organism in the nine moves of 6.2:
+// one mass (a beetle: black plates over an olive belly, on two rooted feet), one spine along its ridge (the pale contour that
+// reads at 30 m), seven ribs that grip it, two forelimbs that carry the plates, a tail that carries her seat and rises to a spoon at her shoulder blades,
+// one seam of light. Her pose is pose_demo.js (PLATE: the plates' top surface). Registered nowhere: draw it with sketch.py.
 import * as THREE from 'three';
-import { c01, sweep, ribBand, longBone, boneKnot, rootFlare, tendonWrap, webbing, conduit, carapace, spineColumn, plateX, knuckles, seatGeo } from './biomech.js';
+import { c01, sweep, ribBand, longBone, boneKnot, rootFlare, tendonWrap, conduit, carapace, spineColumn, plateX, knuckles, seatGeo } from './biomech.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { SEATS } from './poses.js';
 import { PLATE } from './pose_demo.js';
@@ -23,17 +23,14 @@ function on(t, a, d = 0) {
   return [P.x + r * (Math.cos(a) * out.x + Math.sin(a) * fr.x), P.y + r * (Math.cos(a) * out.y + Math.sin(a) * fr.y), P.z + r * (Math.cos(a) * out.z + Math.sin(a) * fr.z)];
 }
 const axis = (t) => C.getTangentAt(t).toArray();
+// the belly under the plates, turned toward her and down (2.3 rad from the ridge): sinew, the middle value between lacquer and bone
+const BA = 2.3, belly = (n) => Array.from({ length: n + 1 }, (_, k) => { const t = 0.07 + 0.86 * k / n; return on(t, BA, -0.45 * R(t)); });
+const skin = (t, a, d) => { const r = R(t), b = Math.abs(a - BA), k = 0.55 * r * Math.sin(b), B = b < 1.3 && k < 0.72 * r ? 0.55 * r * Math.cos(b) + Math.sqrt(0.5184 * r * r - k * k) : 0; return on(t, a, Math.max(r * 1.05, B) - r + d); };
 
-// ---- MOVE 4 and 7, the ribs: [t, how far round the front (rad), breadth, foot]. Uneven steps, seven lengths; none behind her
-// head (x -0.4..0.35 stays a calm dark plate). Four leave the armour under the hump and stand in the floor behind her (foot),
-// apart from each other: a straight-sided frame, never two lines that close to a point. The sixth broke once and is bound
-const RIBS = [[0.17, 2.3, 0.05], [0.25, 2.1, 0.058, [-0.82, -0.02, 0.66]], [0.335, 1.95, 0.068, [-0.47, -0.02, 0.56]], [0.415, 1.35, 0.05], [0.63, 1.9, 0.064, [0.5, -0.02, 0.6]], [0.71, 1.1, 0.054], [0.79, 2.1, 0.05, [0.84, -0.02, 0.72]]];
-function rib([t, a1, , foot]) {
-  const L = [];
-  for (let k = 0; k <= 6; k++) { const u = k / 6; L.push(on(t + 0.014 * Math.sin(u * 3), -0.12 + (a1 + 0.12) * u, 0.055 - 0.02 * u)); }
-  if (foot) { const e = L[6]; L.push([e[0] * 0.5 + foot[0] * 0.5, e[1] * 0.5 + foot[1] * 0.5, e[2] * 0.6 + foot[2] * 0.4 - 0.03], foot); }
-  return L;
-}
+// ---- MOVE 4 and 7, the ribs: [t, how far round (rad), breadth]. Uneven steps, seven lengths, each from the ridge over the black
+// plates and closed on the belly; none behind her head (x -0.4..0.35 stays a calm dark plate). The sixth broke once and is bound
+const RIBS = [[0.165, 2.35, 0.05], [0.245, 2.0, 0.062], [0.325, 2.75, 0.074], [0.4, 1.3, 0.052], [0.625, 2.6, 0.07], [0.705, 1.15, 0.056], [0.785, 2.2, 0.052]];
+const rib = ([t, a1]) => { const L = []; for (let k = 0; k <= 7; k++) { const u = k / 7; L.push(skin(t + 0.016 * Math.sin(u * 3), -0.12 + (a1 + 0.12) * u, 0.034 - 0.022 * u * u)); } return L; };
 
 // ---- MOVE 5, the forelimbs: a hose from each foot of the arch round her at floor level to a knuckle before her, and the
 // upright the plate stands on. Never nearer than 6 cm to her skirt's front (-0.52) or her knees
@@ -44,7 +41,7 @@ const KIND = {
   tier: 'standard', at: [0, 1.1, 0.4], far: true, batch: false,
   seats: [seat(0, SEAT_Y, 0)], pose: 'demo', standin: { on: 'work', off: 'watch', night: 'doze' },
   demo: { st: { on: 1, load: 0.4 }, st2: { on: 1, load: 1 }, occ: 1 }, reads: ['on', 'load'],
-  budget: { draws: 9, drawsFar: 4, tris: 14000 },
+  budget: { draws: 7, drawsFar: 4, tris: 14000 },
   view: [1.0, 4.6, 0.1, 0.5, 2.5], detail: [0.05, 0.95, -0.3, 1.9, 0.55, 0.14], cam: [4.8, 1.7, -0.1],
   beacons: [[-0.5, 1.5, 0.75, 0.9, 'glow', (d) => (0.3 + 0.5 * c01(d.st.load)) * d.glowK]],
   pick: [[-1.6, 0, 0.55, 1.6, 2.1, 1.85], [-0.55, 0, -0.85, 0.55, 0.9, -0.55]],
@@ -53,14 +50,14 @@ const KIND = {
   hx(D, dev, v, s, out) { out.pu = v.s.up; },
 
   parts(q) {
-    const far = q < 0.7, bone = [], chitin = [], sinew = far ? chitin : [], cart = [], glow = [];
+    const far = q < 0.7, bone = [], chitin = [], sinew = [], cart = far ? bone : [], glow = [];
     // the mass: bands of armour, a dark body inside so that no seam looks through
     chitin.push(carapace(BACK, R, { n: far ? 8 : 12, keel: 0.22, flare: 0.17, q: far ? 0.4 : 0.8 }), sweep(BACK, (t) => R(t) * 0.94, { radial: far ? 7 : 9, segs: 3, q: 1 }));
     // MOVE 2, the spine: on the ridge from foot to foot, thickest at the hump; its lower edge sunk in the armour
     const ridge = []; for (let k = 0; k <= 14; k++) ridge.push(on(0.05 + 0.9 * k / 14, -0.22, 0.012));
     if (far) bone.push(sweep(ridge, (t) => 0.05 + 0.05 * Math.sin(Math.PI * t), { radial: 5, segs: 5, knot: 0.3, q: 1 }));
     else {
-      const sp = spineColumn(ridge, { q: 0.5, pitch: 0.31, scale: (t) => 0.75 + 0.8 * Math.sin(Math.PI * Math.pow(t, 0.86)), vert: { r: 0.092, h: 0.13, proc: 0.13, trans: 0.1 }, back: [0, 0.25, 1], discs: 0, seed: 4 });
+      const sp = spineColumn(ridge, { q: 0.45, pitch: 0.33, scale: (t) => 0.75 + 0.85 * Math.sin(Math.PI * Math.pow(t, 0.86)), vert: { r: 0.1, h: 0.15, proc: 0.1, trans: 0.09 }, back: [0, 0.25, 1], discs: 0, seed: 4 });
       bone.push(sp.bone); sinew.push(sp.ligament);
     }
     // the ribs, every one from the ridge round the armour, its tip against it; the broken one splinted
@@ -69,14 +66,13 @@ const KIND = {
     if (!far) sinew.push(tendonWrap(br, 0.7, 0.93, 0.05, { q: 0.6, turns: 4 }));
     // MOVE 6, fused: a ridge of knuckles along ONE edge of the hump, knots where the ribs leave the spine
     if (!far) { const e = []; for (let k = 0; k <= 8; k++) e.push(on(0.4 + 0.2 * k / 8, 0.42, 0.012)); bone.push(knuckles(e, { r: 0.042, out: [0, 1, -0.4], q: 0.4, seed: 6 })); }
-    // the middle value: gristle between the ribs under the hump (pale against the armour, dark against the bone)
-    const W = RIBS.map(rib), low = (p) => p.slice(3);
-    for (const [i, k] of [[1, 2], [4, 6]]) cart.push(webbing(low(W[i]), low(W[k]), { nu: far ? 5 : 12, nv: far ? 2 : 5, sag: 0.05, sagDir: [0, 0, 1], ties: far ? 0 : 3, q: 1, flip: i === 4 }));
+    // the belly: one segment for every plate, sunk between them
+    const nb = far ? 8 : 12; sinew.push(carapace(belly(nb), (t) => 0.72 * R(0.07 + 0.86 * t), { n: nb, keel: 0, flare: 0.1, overlap: 0.15, radial: 12, q: far ? 0.4 : 0.6 }));
     // the feet: the arch grows out of the floor
-    for (const s of [-1, 1]) chitin.push(rootFlare([s * 1.36, 0, s < 0 ? 0.98 : 0.94], [0, 1, 0], 0.16, { q: far ? 0.4 : 0.75, h: 0.3, spread: 2.3, roots: s < 0 ? 7 : 5, seed: 3 + s }));
+    for (const s of [-1, 1]) chitin.push(rootFlare([s * 1.36, 0, s < 0 ? 0.98 : 0.94], [0, 1, 0], 0.16, { q: far ? 0.4 : 0.55, h: 0.3, spread: 2.3, roots: s < 0 ? 7 : 5, seed: 3 + s }));
     // the forelimbs: hose, knuckle, the sleeve its upright slides in
     for (const s of [-1, 1]) {
-      const h = conduit(limb(s), (t) => (s < 0 ? 0.085 : 0.066) * (1 - 0.3 * t), { q: far ? 0.3 : 0.42, collarEvery: far ? 9 : s < 0 ? 0.62 : 0.5, flare: [1.1, 0.4], seed: 5 + s });
+      const h = conduit(limb(s), (t) => (s < 0 ? 0.085 : 0.066) * (1 - 0.3 * t), { q: far ? 0.3 : 0.42, collarEvery: far ? 9 : s < 0 ? 0.8 : 0.6, flare: [1.1, 0.4], seed: 5 + s });
       chitin.push(h.sheath); if (h.collars) cart.push(h.collars);
       bone.push(boneKnot(KNEE(s), 0.1, { q: far ? 0.4 : 0.8, seed: 9 + s, sx: 1.15, sy: 1.2 }));
       chitin.push(carapace([KNEE(s), [s * 0.335, 0.36, -0.67], [s * 0.32, 0.52, -0.64]], (t) => 0.06 - 0.012 * t, { n: 4, keel: 0.1, q: far ? 0.4 : 0.5 }));
@@ -86,13 +82,20 @@ const KIND = {
     pan.frame.dispose();
     sinew.push(pan.pad.scale(1.0, 1, 0.76).translate(0, 0, 0.022));             // z -0.155 .. +0.20: her calves before it, a long skirt behind it
     if (far) bone.push(sweep(tail, 0.07, { radial: 5, segs: 5, q: 1 }));
-    else bone.push(spineColumn(tail, { q: 0.35, pitch: 0.19, scale: (t) => 1.15 - 0.4 * t, vert: { r: 0.07, h: 0.08, proc: 0.05, trans: 0.08 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
+    else bone.push(spineColumn(tail, { q: 0.35, pitch: 0.24, scale: (t) => 1.15 - 0.4 * t, vert: { r: 0.07, h: 0.08, proc: 0.05, trans: 0.08 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
     for (const [z, w, d] of [[-0.12, 0.21, 0.03], [-0.02, 0.25, 0.045], [0.09, 0.24, 0.04], [0.17, 0.19, 0.02]]) bone.push(ribBand([[-w, SEAT_Y - 0.045, z], [-w * 0.6, SEAT_Y - 0.06 - d, z + 0.01], [0, SEAT_Y - 0.075 - d, z + 0.02], [w * 0.6, SEAT_Y - 0.06 - d, z + 0.01], [w, SEAT_Y - 0.045, z]], 0.02, { q: far ? 0.4 : 0.7, up: [0, 0, 1], tip: 0.7, head: 1.0 }));
-    // her soles rest on three ribs grown out of the tail's root (top 0.235 under the seat)
-    for (const [z, w] of [[-0.27, 0.22], [-0.34, 0.24], [-0.41, 0.21]]) bone.push(ribBand([[-w, SEAT_Y - 0.262, z + 0.02], [0, SEAT_Y - 0.25, z], [w, SEAT_Y - 0.262, z + 0.02]], 0.026, { q: far ? 0.4 : 0.7, up: [0, 1, 0], tip: 0.8, head: 1.0 }));
-    for (const s of [-1, 1]) chitin.push(sweep([[s * 0.1, 0.1, 0.55], [s * 0.2, 0.06, 0.1], [s * 0.17, 0.1, -0.2], [s * 0.15, SEAT_Y - 0.285, -0.34], [s * 0.13, SEAT_Y - 0.29, -0.43]], (t) => 0.042 - 0.014 * t, { radial: far ? 4 : 7, segs: far ? 4 : 10, cap: true, q: 1 }));
+    // the same tail rises behind her, outside a long skirt (z >= 0.42 below y 0.84), to a spoon at her shoulder blades: her back
+    // and nothing else (x +-0.17, y 0.375 .. 0.575 over the seat, its face at z 0.2)
+    const neck = [[0, 0.08, 0.7], [0.03, 0.42, 0.56], [0, 0.78, 0.47], [0, 0.945, 0.36], [0, 0.96, 0.245]];
+    if (far) bone.push(sweep(neck, 0.05, { radial: 5, segs: 5, q: 1 }));
+    else bone.push(spineColumn(neck, { q: 0.35, pitch: 0.2, scale: (t) => 1.05 - 0.4 * t, vert: { r: 0.062, h: 0.08, proc: 0.06, trans: 0.07 }, back: [0, 0.4, 1], discs: 0, seed: 12 }).bone);
+    chitin.push(plateX(0.33, 0.2, { q: far ? 0.4 : 0.8, th: 0.028, dome: -0.012, seams: [2, 1] }).plate.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.06)).translate(0, 0.955, 0.228));
+    if (!far) for (const [y, w] of [[0.06, 0.15], [0, 0.175], [-0.06, 0.14]]) bone.push(ribBand([[-w, 0.955 + y, 0.226], [-w * 0.6, 0.955 + y * 1.05, 0.262], [0, 0.95 + y * 0.9, 0.28], [w * 0.6, 0.955 + y * 1.05, 0.262], [w, 0.955 + y, 0.226]], 0.018, { q: 0.6, up: [0, 1, 0], tip: 0.7, head: 1.0 }));
+    // her soles rest on three ribs grown out of the tail's root (top 0.245 under the seat)
+    for (const [z, w] of [[-0.27, 0.22], [-0.34, 0.24], [-0.41, 0.21]]) bone.push(ribBand([[-w, SEAT_Y - 0.275, z + 0.02], [0, SEAT_Y - 0.263, z], [w, SEAT_Y - 0.275, z + 0.02]], 0.026, { q: far ? 0.4 : 0.7, up: [0, 1, 0], tip: 0.8, head: 1.0 }));
+    for (const s of [-1, 1]) chitin.push(sweep([[s * 0.1, 0.1, 0.55], [s * 0.2, 0.06, 0.1], [s * 0.17, 0.1, -0.2], [s * 0.15, SEAT_Y - 0.3, -0.34], [s * 0.13, SEAT_Y - 0.305, -0.43]], (t) => 0.042 - 0.014 * t, { radial: far ? 4 : 7, segs: far ? 4 : 10, cap: true, q: 1 }));
     // MOVE 6.3, one light: the seam under three of the hump's bands, where the breath opens them (never a tube in plain view)
-    for (const [t, a0, a1] of [[0.292, 0.7, 2.3], [0.375, 0.5, 2.5], [0.672, 0.8, 2.3]]) { const p = []; for (let k = 0; k <= 10; k++) p.push(on(t, a0 + (a1 - a0) * k / 10, 0.004)); glow.push(sweep(p, (u) => 0.024 * Math.sin(Math.PI * (0.06 + 0.88 * u)), { radial: 4, segs: far ? 4 : 9, q: 1 })); }
+    for (const [t, a0, a1] of [[0.29, 1.55, 2.9], [0.372, 1.5, 3.0], [0.668, 1.55, 2.9]]) { const p = []; for (let k = 0; k <= 10; k++) p.push(skin(t, a0 + (a1 - a0) * k / 10, 0.004)); glow.push(sweep(p, (u) => 0.024 * Math.sin(Math.PI * (0.06 + 0.88 * u)), { radial: 4, segs: far ? 4 : 9, q: 1 })); }
     // the plates and their uprights: they move (build puts them in groups), drawn round x 0 for one side and mirrored by position
     const plate = (s) => {
       // (its studs are left out: a plate's bone studs cost 1,900 triangles)
@@ -100,16 +103,15 @@ const KIND = {
       return { chitin: [g.plate.applyMatrix4(M)], bone: [longBone([s * 0.325, 0.34, -0.665], [s * 0.315, PY - 0.06, -0.6], { q: far ? 0.4 : 0.8, r: 0.024, seed: 3 + s }),
         ribBand([[s * 0.315, PY - 0.07, -0.61], [s * 0.3, PY - 0.045, -0.5], [s * PX, PY - 0.045, PZ - 0.1], [s * PX * 0.98, PY - 0.044, PZ - 0.01]], 0.032, { q: far ? 0.4 : 0.8, up: [0, 1, 0], tip: 0.45 }) ] };
     };
-    if (far) { for (const s of [-1, 1]) { const p = plate(s); chitin.push(...p.chitin); bone.push(...p.bone); } return { base: { bone, chitin, cart, glow } }; }      // (far they rest: no draw of their own)
-    return { base: { bone, chitin, sinew, cart, glow }, plateL: plate(-1), plateR: plate(1) };
+    const L = plate(-1), Rr = plate(1), plates = { chitin: [...L.chitin, ...Rr.chitin], bone: [...L.bone, ...Rr.bone] };
+    if (far) { chitin.push(...plates.chitin); bone.push(...plates.bone); return { base: { bone, chitin, sinew, glow } }; }      // (far they rest: no draw of their own)
+    return { base: { bone, chitin, sinew, cart, glow }, plates };
   },
 
   build(D, dev, v) {
-    v.pl = [new THREE.Group(), new THREE.Group()];
-    v.grp.add(v.pl[0], v.pl[1]);
-    D._static(dev, v, 'plateL', v.pl[0]); D._static(dev, v, 'plateR', v.pl[1]);
+    v.pl = new THREE.Group(); v.grp.add(v.pl); D._static(dev, v, 'plates', v.pl);                    // (one group: they rise together)
     v.gdv.uI = 0;
-    v.s = { load: 0.4, up: 0.01, run: 0.01, };
+    v.s = { load: 0.4, up: 0.01, run: 0.01 };
   },
 
   frame(D, dev, v, f) {
@@ -120,7 +122,7 @@ const KIND = {
     // the press: up quick, held, down slow (muscle, not a sine)
     const w = 0.5 - 0.5 * Math.cos(dev.ph), k = w * w * (3 - 2 * w);
     s.up = k * s.run;
-    v.pl[0].position.y = v.pl[1].position.y = PLATE.rise * s.up;
+    v.pl.position.y = PLATE.rise * s.up;
     v.gdv.uI += glowStep((0.22 + 0.5 * s.load * k) * dev.glowK * (0.25 + 0.75 * s.run) - v.gdv.uI);
   },
 };

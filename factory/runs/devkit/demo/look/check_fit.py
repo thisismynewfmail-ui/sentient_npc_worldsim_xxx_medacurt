@@ -45,8 +45,10 @@ if not r or r.get("err"):
     sys.exit("FAIL " + (r or {}).get("err", "no result"))
 check(not r["errors"], "the kind builds and runs, the pose is registered (%s)" % ("; ".join(r["errors"][:3]) or "no errors"))
 print("     %d points of the machine within her reach, %d moments; seat at (%.2f, %.2f, %.2f)%s" % (r["points"], r["moments"], *r["seat"], "  " + str({k: round(v) for k, v in r["ms"].items()}) if a.ms else ""))
-SAT = 0.055                                           # her thighs sink about 4 cm into a pad whose top is the seat's height (poses.js seat()); one foot rail serves
-limit = lambda k: SAT if k.endswith(" on)") else a.allow   # soles 0.20-0.27 m under the seat: 4 cm into the tallest woman's, 4 cm under the shortest's
+# allowed: her thighs sink about 4 cm into a pad whose top is the seat's height (poses.js seat()); one foot rail serves soles 0.20-0.27 m
+# under the seat; hair gives way to a rest; a hand (a box 0.16-0.2 m thick) closes round a bar
+LIMIT = {"hand (holds on)": 0.1, "hair": 0.1}
+limit = lambda k: LIMIT.get(k.split(" | ")[-1], 0.055 if k.endswith(" on)") else a.allow)
 bad = [(k, v) for k, v in r["hits"] if not k.startswith("att:") and v["v"] > limit(k)]
 check(not bad, "no solid part of the machine deeper than %.0f mm inside her body%s" % (a.allow * 1000, "".join(
     "\n       %-34s %5.1f cm at (%.2f, %.2f, %.2f)   %.2f m, %s, %s; %d points" % (k, v["v"] * 100, *v["at"], *v["where"], v["n"]) for k, v in bad[:14])))

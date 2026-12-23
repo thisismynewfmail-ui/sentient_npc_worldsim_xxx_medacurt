@@ -136,7 +136,7 @@ for (const h of CFG.heights) for (const look in LOOKS) {
       const G2 = grid(); lay(G2, dev.vis.att, false, 'att:'); tick('lay', t0); t0 = performance.now();
       moments++;
       const where = [h, look, mode], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
-      for (const G of [G0, G1, G2]) for (const bx of boxes) near(G, m, bx, 0, (k, d, w) => { if (d > 0.002) note(hits, names[G.who[k]] + ' | ' + bx.part + (G.xyz[k * 3 + 1] < seat0.y + 0.03 && (bx.part === 'thigh' || bx.part === 'torso') ? ' (sat on)' : bx.part === 'shin+foot' && w.y < -bx.b.s[1] / 2 + 0.05 / m.s ? ' (stood on)' : ''), d, { at: pt(G, k), where }); });
+      for (const G of [G0, G1, G2]) for (const bx of boxes) near(G, m, bx, 0, (k, d, w) => { if (d > 0.002) note(hits, names[G.who[k]] + ' | ' + (bx.part === 'forearm+hand' ? (w.y < -bx.b.s[1] / 2 + 3.4 ? 'hand (holds on)' : 'forearm') : bx.part) + (G.xyz[k * 3 + 1] < seat0.y + 0.03 && (bx.part === 'thigh' || bx.part === 'torso') ? ' (sat on)' : bx.part === 'shin+foot' && w.y < -bx.b.s[1] / 2 + 0.05 / m.s ? ' (stood on)' : ''), d, { at: pt(G, k), where }); });
       for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
       tick('test', t0);
       // what she rests on, calm: from each hand, the soles and the back to the nearest solid thing

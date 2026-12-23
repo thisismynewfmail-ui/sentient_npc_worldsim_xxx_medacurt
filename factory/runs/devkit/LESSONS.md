@@ -77,3 +77,23 @@ Words
 35. An order's `call` in the Cantor's records is the hall she is in (or "call"), not the name of a pattern: the Carillon's `pattern_of(hive, order)` gives the pattern.
 36. The registry stubs of all 33 kinds land in `factory-next` at about 10:10 UTC (block ids 485-517, one row, bones module, words module, kind and pose module, test module and page each). Your loop fast-forwards `factory-next`; merge it into your branch
     (`git merge --no-ff factory-next`, signed) and write your kind INTO the stub files. A later small commit will correct test expectations of the registry suite: merge again before your acceptance run.
+
+## 10:25 UTC (from the first kinds whose code is up: yoke, tally, thorn, censer, carillon, murmur; and from the part library's re-check)
+37. **The stubs are in `factory-next`** (4bf2378): merge it now if you have not. The handbook's `02_panel.md`, `04_mind.md`, `06_look.md` are there too; `runs/wp28/interface.md` (recovery, `tended`, med drift, injuries, `tests/test_hollow_floor2.py --kind <key>`: your floor
+    gate) and `runs/wp23/interface.md` (chores: what a `fn` returns, what is done for you; `tests/test_hollow_castes2.py --kind <key> --unit`) are stable: read the sections for device packages.
+38. **BINDING, the look.** (a) No shaft with a free round end, ever: `longBone`, `spar`, a `lathe` rod, a lamp stalk that ends in the open gets a `boneKnot`, a claw, a hook or a `rootFlare` on it (the library's own longBone head is being given two real condyles). (b) No
+    ring or tube of FLESH round an opening, nothing that squeezes or gapes: an intake is a toothed collar with an iris of chitin blades, rollers under a grate, a jaw of bone. (c) Flesh and cartilage are becoming matte and dry in the library (their gloss was a mistake):
+    do not lay highlights on them and do not tune your colours to today's gloss. (d) A skull, if your design has one, is a beast's that never lived on this world (more than two sockets, a crest, a muzzle, wrong proportions, larger than a person's body): nobody may take
+    it for a human one, from any side, at 30 m either.
+39. `st["clue"]` belongs to the panel engine as soon as the kind has a Lock (`panel.ensure_clues` writes `{lock id: pattern}`): never write your own value there, or the player loses the clue.
+40. A release `Seq` whose steps are only offered on SOME visits (a press line, a mask that is sometimes on) turns `I-PREFIX` red: every step must be offered within 40 clock s of a rested woman sitting down.
+41. `devices.hold_marks(hard=False)` at a release puts back a temperature ABOVE the one she had before, never one below: `give_back` may cool her.
+42. A KindSpec rule on a path that is not there yet is False (`dev.st.on` does not exist until the machine was first stopped): ask a key you publish.
+43. `test_hollow_controls_fuzz.py --kinds <one kind>`: "I-PREFIX ran on 0 prefixes" (a kind without a release sequence), F-8 (its two stand-in dials are not in the run) and S4's `ECO._fail` AttributeError are the suite's, not yours (repair under way). `test_hollow_minds2.py` M4 is red
+    for every live kind until `kits` item U. `test_hollow_captive_mind.py`: a mode only your machine's own process brings about (a fever) is never reached by its scene: say so in needs.md, `kits` adds the cause.
+44. The client manager owns `v.ember` and `v.emberDv`: a kind that uses those names loses its own part without a word.
+45. Heap gate in `frame()`: a `let` number merged from several branches in a loop, `Math.hypot` and `Euler.set` box their values; keep them in a `Float64Array` on `v`, prepare quaternions once.
+46. A kind whose shapes come from `S.g` / `tile.g` is registered `@register @from_spec` on the server: without `from_spec` a fixture keeps Kind's default place. `webbing` with a membrane is drawn from one side: `flip: true` turns it.
+47. `limp`, like `talk`, is the framework's own mode name. A game hour is 50 clock seconds, a game day 1200.
+48. The far branch of an entry rule: `["ah.t","==",0.0]` is true for a woman out of the world AND for one loose in it. If that matters, wait for `world` (asked of `kits`).
+49. Two things worth copying: the Yoke states ONE rule for its machine (`_going`) that her body, the yield, the panel and the picture all read; the Tally's knowledge comes only from what its bands report. That is what "emergent" means here: one cause, many readers, no scripted scene.

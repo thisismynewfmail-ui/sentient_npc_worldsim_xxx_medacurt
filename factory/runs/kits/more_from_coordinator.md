@@ -30,3 +30,13 @@ T. `cantor.py` (`c["call"]`, ~line 1011) is True for any non-empty `med.calls`: 
 U. `tests/test_hollow_minds2.py` M4 asserts that NO factory kind is live: the first live kind turns it red (d4-thorn). Let it check the live kinds' rows the way it checks v1's (hold.m of every live kind among the documented modes), the stubs' only for emptiness.
 V. The Lavage promises "a ward's miasma down" and the Shelf Ward makes miasma (`pr.mia`, integration 2.2 / 2.4 of `shelfward`): nothing reads or lowers it. Give it one home: `hive["eco"]`'s ward value (`eco_signal`, your item) that the Shelf Ward's kind raises by foul
    occupants and a Lavage pass or a Censer's haze lowers; read by the Cantor's lavage appointments (M). Write the two calls down in READY.md for d3-shelfward, d3-lavage and d5-censer.
+
+## 10:14 UTC: the next finds (farm/d2-yoke/needs.md, farm/d5-murmur/needs.md, farm/d3-tally/needs.md)
+W. **The verb's argument never reaches the economy** (d5-murmur 2): `panel.apply_effect` calls `ECO.sabotage` without `arg`, so `...@deck:0` cuts the device's OWN deck, not the deck the player chose. `apply_effect(..., arg=arg)` -> `eco.sabotage(..., arg=arg)`
+   (the economy's function takes it already). The Murmur works round it (no `effect=` on its `cut`, its own call, its row patched after registration): say in READY.md when it can take the workaround out.
+X. **`talk` AND `limp`** are the framework's mode names (d2-yoke 3, same as L): `kindspec` refuses both in `mind.modes`, with a message that says why.
+Y. **"In the world, held by nothing" and "out of the world" look the same to an entry rule** (d5-murmur 4: `["ah.t","==",0.0]`): a DSL path `world` (0/1), if it is one line; else say no.
+Z. `tests/test_hollow_captive_mind.py` `scen()` (d4-thorn): a mode that only the machine's own process brings about is never reached: beside its `dizzy/faint/cold` branch add `elif mode == "fever": b.temp = 38.5`; better, let a kind's module give the cause (`scene = {"fever": fn}`) so
+   that no later kind has to touch the suite. The suite asks for every live kind's every mode.
+AA. `tests/test_hollow_controls_fuzz.py --kinds <key>` (d4-thorn, d5-censer): F-8's two stand-in dials (`tk_lab`, `tk_ward`) must be in the run whatever the filter; "I-PREFIX ran on 0 prefixes" must not be red for a kind that has no release sequence. (S4's `ECO._fail`: repaired on fp/wp21a.)
+BB. A chore's `when` cannot read the player's dial (`dev.p.<dial>`, d5-censer 4): a Keeper walks to a lectern that refuses him. Let the DSL read `dev.p.*`.

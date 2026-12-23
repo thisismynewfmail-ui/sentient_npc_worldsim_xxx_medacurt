@@ -12,9 +12,25 @@ Branch `fp/docz`, made from `factory` at 3756b6c, which has not moved since. Fil
 
 ## 1. The commits
 
-@@COMMITS@@
+Thirteen, all signed, all with the two attribution lines:
 
-`docs/hollow.md` went from 1,108 to @@HLINES@@ lines, `docs/client.md` from 817 to 1,056. `docs/testing.md` has 20 new rows and
+| commit | subject |
+|---|---|
+| cff2924 | docs: the registry, the panel's maths, the v2 economy and the decided v1 kinds (deltas of WP-03 to WP-09, WP-15, WP-17 and the economy closer) |
+| ed66190 | docs: the panel engine and its browser half, framework v2, the factory's plan message, the renderer manager and the crowd (deltas of WP-10 to WP-14, WP-18 to WP-20) |
+| d9b3b77 | docs: every Hollow suite has its row (deltas of WP-10 to WP-14, WP-18, WP-19, WP-20 and the harrow-ship suite's hand-off) |
+| 08d3878 | docs: the kinds table has one row a kind; the index names the Hollow's factory and its design set |
+| 1b267d3 | docs: two small slips in the Hollow page |
+| 17a9ecc | docs: the hive plan tool and the two shared test helpers |
+| 05fa2d0 | docs: the browser file list opens as it did, and the panel suite's count is its own |
+| 958feb7 | docs: what a hive's beat and a player's take can still do to each other |
+| 83ef321 | docs: a hold's lasting harm is to her mind, never her skin |
+| 86216be | docs: the safety suite's row says the same of the crown's harm |
+| a1bce12 | docs: the lasting harm's sentence keeps the words a pending delta quotes |
+| 8fdab6e | docs: the files table names every module of the Hollow |
+| 31b4939 | docs: the allocator's time is judged on seven rounds, as its suite does |
+
+`docs/hollow.md` went from 1,108 to 1,776 lines, `docs/client.md` from 817 to 1,056. `docs/testing.md` has 20 new rows and
 13 changed ones.
 
 I left out of the docs what says nothing to a reader: package ids, "[repair]" marks, patch paths, and most audit and design
@@ -22,16 +38,36 @@ section numbers. A pointer to the design chapter stays where a section rests on 
 
 ## 2. Checks
 
-@@CHECKS@@
+All on this branch, with a load average of 28 to 47 on 4 cores. The words and registry suites ran on 8fdab6e, the last
+commit that touches `docs/hollow.md`. The one after it corrects a number in `docs/testing.md`, which neither suite reads.
+
+| check | on | result |
+|---|---|---|
+| `tests/test_hollow_words.py` | 8fdab6e | rc=0, 0 failures, 37 s |
+| `tests/test_hollow_registry.py` (timed lane) | 8fdab6e | rc=1: 358 checks pass, among them R-9's ("the 32 documented hold.m modes are docs/hollow.md's (32)"); **2 wall-clock limits red**: R-11's fixtures 9.50 s (limit 1.5 s), the suite 17.67 s (limit 3 s) |
+| R-9's other two conditions, by script (`out/docz/r9.py`) | a1bce12 | both hold |
+| `tests/test_hollow_panel.py --unit` | 17a9ecc | rc=1: **1 timing limit red**; everything else passes |
+| `tests/test_hollow_panel_client.py` | 05fa2d0 | rc=0 |
+| `tests/test_hollow_factory_client.py` | 958feb7 | rc=0 |
+| `tests/test_hollow_standins.py` | 958feb7 | rc=0 |
+| `tests/test_hollow_biomech.py` | 08d3878 | rc=0 |
+| `tests/test_hollow_logistics.py`, `test_hollow_econz.py`, `test_hollow_framework2.py`, `test_hollow_saves.py`, `tools/hivetwin.py --self-test` | cff2924 | rc=0 |
+| `tests/test_hollow_economy.py`, `test_hollow_cantor2.py`, `test_hollow_background.py`, `test_hollow_panel_math.py` | cff2924 | rc=1, **only on timing limits**: each suite's own running time, and in `cantor2` also the two on the processor time of one decision |
+| `owncheck.py` | 31b4939 | CLEAN, 4 files |
+
+The branch changes no code, so the suites of the lower rows say whether the docs' rows are true, not whether the branch
+broke something.
 
 **The registry suite's two red lines** are "R-11's fixture hives run in under 1.5 s" and "the suite runs in under 3 s". My
-last run measured both clocks: 17.1 s on the wall for 3.1 s of processor time, so it spent most of its time waiting for a
-processor (load 29 to 31 on 4 cores). On a quiet machine the same code passed in 2.2 s
+last run measured both clocks: 19.1 s on the wall for 3.6 s of processor time, so it spent most of its time waiting for a
+processor (load 42 on 4 cores). On a quiet machine the same code passed in 2.2 s
 (`runs/trunk/logs/105324_29706_test_hollow_registry.log`) and 2.0 s
 (`runs/mainline/logs/054537_11749_test_hollow_registry.log`). Today the same two lines are red in the other packages' runs I
 looked at (`integ`, `wp18-rv`, `wp22-rv2`, `wp21b`). One run on a quiet machine should still confirm it on this branch.
 
-**The panel suite's red line** is of the same kind: a values pass took 0.853 ms against a limit of 0.3 ms.
+**The other timing reds**: a values pass of the panel engine took 0.853 ms (limit 0.3 ms). One decision of the Cantor v2's
+allocator took 3.5 and 3.2 ms of processor time (limit 3.0 ms). That second limit is red in most of today's runs of every
+package, and passed with 2.0 to 2.8 ms in the runs of 19 December that I looked at, when the machine was quiet.
 
 How the text itself was checked (scripts in `out/docz/`, none in the repository):
 
@@ -42,7 +78,14 @@ How the text itself was checked (scripts in `out/docz/`, none in the repository)
   as fields or style rules. The four pages have no broken link, and every table row has its header's number of cells.
 * The vertex table in `docs/client.md` equals what `tests/test_hollow_biomech.py` prints. Two pairs it does not print
   (`vertebralArch 'v1'`, `ribArch 'v1'`) I derived from the printed ones.
-* @@ROWS@@
+* The numbers in all 33 rows of `docs/testing.md` that this branch wrote or changed were compared with what the suites print
+  or with their code. Two were wrong and are corrected: the panel suite refuses 59 bad tables (the row said two dozen), and
+  the allocator's time is judged on 7 rounds (the row said 5). For the suites I did not run I read the trunk's own logs, all
+  newer than the last change of the test file.
+* The constants the added text names with a value (`consts.py`), and the numbers of the ledger, allocator, logistics,
+  background and panel sections, agree with the modules.
+* Runs of mine that never started: `test_hollow_people.py`, `test_hollow_devices.py`, `test_hollow_ufo_client.py` and
+  `test_hollow_lines.py` were still queued behind other packages after 35 minutes, so I stopped them.
 * `lint.py` runs the words suite's own scan over all four pages, since the suite itself reads only `docs/hollow.md`. In
   the text I added to the other three it flags one word: "wetness" in the words suite's own row, which says that the
   suite looks for it.
@@ -117,7 +160,7 @@ The later package's text stands.
    kinds (`docs/hollow-kinds/`) are on its own branch since this morning (`fp/wp31s`, 162b2b1), not on this trunk. The
    hand-written kinds table already meets what R-9 will compare for the fourteen kinds of today.
 2. **R-9 runs only in part.** Its two table checks come with WP-31. I checked them by script instead (section 2).
-3. **@@NCOMMITS@@ commits, where the brief says "one or a few".** The first two carry the text of the deltas, the third the
+3. **Thirteen commits, where the brief says "one or a few".** The first two carry the text of the deltas, the third the
    testing rows; the others are small follow-ups. I did not squash them: a copy of the branch at 08d3878 is already on the
    remote. I did not push it.
 4. **Text beyond the deltas** (section 4).

@@ -26,3 +26,4 @@
 - runs/docz/doc_delta.md (what must change when things are wired, texts for other files, stale words_allow entries), every runs/*/doc_delta.md not applied yet.
 - Corrections of the committed designs found by builders: layout.md censer z 37 -> 33; CLIENT frames (6.17 bloom's body yaw against layout's blocks, others: grep "CLIENT" in farm/*/needs.md); CONTROLS 4.1.5 names a tab `hearing` the engine does not have; CLIENT 6.5 strikes every 0.6 s, fx.js sounds every 0.45 s.
 - A page for the owner: how to see and test every device in ten minutes each (F6: found a hive, where each kind stands, what to try, what to expect), with pictures; README's kinds count; PAUSED.md removed.
+- (farm/d3-tally) CLIENT 6.2: the Tally's drum at z 1.1, r 0.85 stands 0.45 m in the count-room's wall (`tally_room` ends 1.5 m behind the anchor): built at z 0.42.
