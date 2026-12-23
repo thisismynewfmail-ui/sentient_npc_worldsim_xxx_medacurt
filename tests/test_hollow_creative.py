@@ -15,7 +15,10 @@ for, avoids or fights the player; people still do.  Back in survival the Hollow 
   6. a blow lands (damage is physical) but is not answered: no fight, no foe, no grudge, no fear of the player;
   7. the Cantor at its dais says nothing to a creative player (survival: it speaks);
   8. the Maw's feelers do not twitch; music leaves an alien cold; it witnesses no crime (survival controls for each);
-  9. the hive's alarm: a captive freed and a hive block broken by the creative player alarm no unit;
+  9. the hive's alarm: a captive freed and a hive block broken by the creative player alarm no unit; the I-ALARM pair
+     (CONTROLS 7.1, integration F-5/F-6): a sabotage and a free through a device's own panel - in survival recorded,
+     the alarm raised (0.35 for the free), the minds told, the noise heard; in creative mode the same acts work and
+     raise no level, tell no mind, leave no record and make no noise;
  10. a capsule: an alien set down never knows who set it down; the Display Stand still takes one of the Hollow (held,
      its menu unaware keeps the stand's own controls, and Release from the field lets it down); held until it dawns on it,
      it blames nobody, and let down in a rage it neither answers nor turns on the player - no word, no fight or flight,
@@ -635,6 +638,187 @@ def main():
             got = [o.id for o in aliens() if AA.rt_of(o).get("alarm") and (AA.rt_of(o).get("alarm") or {}).get("t") != was.get(o.id)]
             check(not got and float(hive.get("alarm", 0.0)) <= al0 + 1e-9,
                   "creative: a hive block broken by the player raises no alarm (%s; %.3f -> %.3f)" % (got[:3], al0, hive.get("alarm", 0.0)))
+
+        # ================================================================ 9b. the I-ALARM pair (CONTROLS 7.1, F-5/F-6)
+        # a sabotage and a free through a device's own panel (the real door: hdev_open / hdev_act): in survival the
+        # hive's alarm rises, its minds are told (alien_mind.on_alarm), the sabotage is recorded on the device (its
+        # "sab", audit F1(1)) and the device's noise is heard; in creative mode none of it - no level, no mind, no record,
+        # no noise - while the acts themselves still work
+        from sentient.hollow import panel as PNL
+        from sentient.hollow import devices as DVC
+        from kinds import an_arg
+        told, heard = [], []
+        real_on_alarm = AM.on_alarm
+        real_hear = mgr.hear_noise
+
+        def on_alarm_spy(*a_, **kw_):
+            told.append(a_[2] if len(a_) > 2 else kw_.get("why"))
+            return real_on_alarm(*a_, **kw_)
+
+        def hear_spy(pos_, loud_, kind_, src_, *a_, **kw_):
+            if src_ == p.id:
+                heard.append(kind_)
+            return real_hear(pos_, loud_, kind_, src_, *a_, **kw_)
+
+        def sab_of(d_):
+            return json.dumps(d_.get("sab"), sort_keys=True, default=str)
+
+        def cell_of(d_):
+            """The cell of a device the player opens its panel at from where they stand: its anchor, or - a long machine, whose
+            anchor may be 8 m from its stand - the nearest of its consoles and parts."""
+            c0 = tuple(d_["a"])
+            if math.dist([c0[0] + 0.5, c0[1] + 0.5, c0[2] + 0.5], p.pos) <= 6.0:
+                return list(c0)
+            x_, y_, z_ = (int(math.floor(v_)) for v_ in p.pos)
+            near_ = [(x_ + i_, y_ + j_, z_ + k_) for i_ in range(-6, 7) for j_ in range(-2, 4) for k_ in range(-6, 7)]
+            mine_ = [c_ for c_ in near_ if H.devices.at(c_)[1] is d_]
+            return list(min(mine_, key=lambda c_: math.dist(c_, p.pos))) if mine_ else list(c0)
+
+        def panel_act(d_, verb, place, ao):
+            m_ = {"t": "hdev_act", "pos": cell_of(d_), "a": verb, "slot": place, "rid": len(ws.sent) + 1}
+            arg_ = an_arg(ao) if ao is not None and ao.kind else None      # (a verb that asks for one: the first it accepts)
+            if arg_ is not None:
+                m_["arg"] = arg_
+            if ao is not None and ao.hold > 0:
+                s._handle(conn, dict(m_, ph="down"))
+                ticks(int(math.ceil(ao.hold / 0.05)) + 2)
+                m_["ph"] = "up"
+            s._handle(conn, m_)
+            res_ = [x for x in ws.sent[-40:] if isinstance(x, dict) and x.get("t") == "hdev_result"]
+            return res_[-1] if res_ else None
+
+        def panel_free(d_, slot_, C_):
+            """Her release as the panel offers it: free, or its sequence's steps in order, each when it is offered."""
+            nid_, r_ = d_["occ"][slot_], None
+            steps_ = [st_.v for sq_ in C_.seqs.values() if sq_.cls == "release" for st_ in sq_.steps if st_.v and not st_.auto]
+            for _ in range(60):
+                off_ = offers_now()
+                v_, pl_ = next(((v_, pl_) for v_ in ["free"] + steps_ for pl_ in (slot_, None) if (v_, pl_) in off_), (None, None))
+                if v_ is None:
+                    ticks(20)                                   # (an automatic step: a wait)
+                    s._handle(conn, {"t": "hdev_focus", "pos": cell_of(d_), "slot": slot_, "tab": "held"})
+                    continue
+                r_ = panel_act(d_, v_, pl_, off_[(v_, pl_)])
+                if d_["occ"][slot_] != nid_:
+                    break
+                ticks(4)
+            return r_
+
+        def offers_now():
+            off_ = H.devices.offers.get(id(conn))
+            return off_.entries if isinstance(off_, PNL.Offer) else {}
+        AM.on_alarm = on_alarm_spy
+        mgr.hear_noise = hear_spy
+        used, pair = set(), {}
+        try:
+            for mode in ("survival", "creative"):
+                creative(mode == "creative")
+                got = None
+                # (survival: the Dynamo first - its jam is heard; creative: a device whose free prises no crown first -
+                #  a crowned worker's free is judged on its own below)
+                order = ((lambda d: (d["kind"] != "dynamo", d["kind"] != "frame", d["id"])) if mode == "survival" else
+                         (lambda d: (d["kind"] in DVC.CROWNED, d["kind"] != "frame", d["id"])))
+                for d_ in sorted(H.devices.devices_of(hive), key=order):
+                    if d_["id"] in used or not any(d_.get("occ") or ()) or not d_.get("stand") or d_.get("broken"):
+                        continue
+                    p.pos = stand_at(d_["stand"])
+                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "tab": "tamper"})
+                    _k, C_ = PNL.kind_of(d_, H, hive)
+                    # (a lock's verb asks for the lock worked first: tests/test_hollow_panel.py works them - here the plain ones)
+                    sab = sorted([key for key in offers_now() if C_.classes.get(key[0]) == "sabotage" and key[0] not in C_.lock_by_verb], key=str)
+                    if sab:
+                        got = (d_, sab[0], offers_now()[sab[0]])
+                        break
+                check(got is not None, "%s: a device of the hive whose panel offers a sabotage" % mode)
+                if got is None:
+                    continue
+                d_, (verb, place), ao = got
+                used.add(d_["id"])
+                row = {}
+                hive["alarm"] = 0.0
+                sab0 = sab_of(d_)
+                del told[:], heard[:]
+                r_ = panel_act(d_, verb, place, ao)
+                ticks(2)
+                row["sabotage"] = {"ok": bool((r_ or {}).get("ok")), "alarm": round(float(hive.get("alarm", 0.0)), 3),
+                                   "told": list(told), "heard": list(heard), "record": sab_of(d_) != sab0}
+                slot_ = next((i for i, o in enumerate(d_["occ"]) if o), None)
+                if slot_ is not None:
+                    nid_ = d_["occ"][slot_]
+                    s._handle(conn, {"t": "hdev_open", "pos": cell_of(d_), "focus": slot_, "tab": "held"})
+                    hive["alarm"] = 0.0
+                    del told[:], heard[:]
+                    r_ = panel_free(d_, slot_, C_)
+                    ticks(2)
+                    row["free"] = {"ok": bool((r_ or {}).get("ok")), "out": d_["occ"][slot_] != nid_,
+                                   "alarm": round(float(hive.get("alarm", 0.0)), 3), "told": list(told),
+                                   "heard": list(heard)}
+                s._handle(conn, {"t": "hdev_close", "pos": cell_of(d_)})
+                pair[mode] = ("%s %s" % (d_["kind"], verb), row)
+        finally:
+            AM.on_alarm = real_on_alarm
+            mgr.hear_noise = real_hear
+            creative(True)
+        sv, cr = (pair.get("survival") or ("?", {}))[1], (pair.get("creative") or ("?", {}))[1]
+        ss, sf, cs, cf = sv.get("sabotage") or {}, sv.get("free") or {}, cr.get("sabotage") or {}, cr.get("free") or {}
+        check(ss.get("ok") and ss.get("record") and (ss.get("alarm", 0) > 0 or ss.get("heard")) and sf.get("ok")
+              and sf.get("out") and abs(sf.get("alarm", 0) - 0.35) <= 0.005 and (sf.get("told") or []).count("freed") == 1,
+              "I-ALARM survival control: a sabotage through the panel is recorded and raises the alarm or is heard; a free "
+              "through it raises the hive's alarm 0.35 once for one woman and tells its minds once - a crowned worker's "
+              "crown comes off with her release raising nothing of its own (%s: %s)" % (pair.get("survival", ("?",))[0], sv))
+        check(cs.get("ok") and not cs.get("record") and cs.get("alarm") == 0.0 and not cs.get("told")
+              and not cs.get("heard") and cf.get("ok") and cf.get("out") and cf.get("alarm") == 0.0
+              and not cf.get("told") and not cf.get("heard"),
+              "I-ALARM creative: the same sabotage and free work - and raise no level, tell no mind, leave no record, make "
+              "no noise (%s: %s)" % (pair.get("creative", ("?",))[0], cr))
+        # a crowned worker freed through her device's panel in creative mode: the crown comes off with her release,
+        # quietly (devices._release -> holds.crown_off "released": inert, her belief gone, no prise and no alarm of its
+        # own) - nothing raised, counted or told, her body no worse (audit D4's extended I-RX)
+        crowned = next((d_ for d_ in sorted(H.devices.devices_of(hive), key=lambda d: d["id"])
+                        if d_["kind"] in DVC.CROWNED and d_["id"] not in used and d_.get("stand")
+                        and any(d_.get("occ") or ())), None)
+        check(crowned is not None, "creative: a loom or a wheel of the hive with a crowned worker on it")
+        if crowned is not None:
+            slot_ = next(i for i, o in enumerate(crowned["occ"]) if o)
+            nid_ = crowned["occ"][slot_]
+            n_ = mgr.active.get(nid_)
+            if n_ is not None and not n_.d.get("crown"):
+                from sentient.hollow import holds as HLD
+                HLD.crown_on(H, n_, hive, "a1")
+            had_ = bool(n_ is not None and n_.d.get("crown"))
+            p.pos = stand_at(crowned["stand"])
+            s._handle(conn, {"t": "hdev_open", "pos": cell_of(crowned), "focus": slot_, "tab": "held"})
+            hive["alarm"] = 0.0
+            f0 = int((hive.get("stats") or {}).get("freed", 0))
+            AM.on_alarm = on_alarm_spy
+            del told[:]
+            real_rel_, worse_ = H.devices.release, ["no release"]
+
+            def rel_(n2, why2, *a2, **kw2):
+                # (her body as the release finds it and as it leaves her: the rule is about the release itself - the
+                #  device's own work while the free is held down, and the world after, are not the release's)
+                m2 = DVC.body_mark(n2.body) if n2 is n_ else None
+                out2 = real_rel_(n2, why2, *a2, **kw2)
+                if m2 is not None:
+                    worse_[:] = DVC.body_worse(m2, n2.body)
+                return out2
+            H.devices.release = rel_
+            try:
+                r_ = panel_free(crowned, slot_, PNL.kind_of(crowned, H, hive)[1])
+                ticks(2)
+            finally:
+                AM.on_alarm = real_on_alarm
+                H.devices.__dict__.pop("release", None)
+            s._handle(conn, {"t": "hdev_close", "pos": cell_of(crowned)})
+            lv_ = round(float(hive.get("alarm", 0.0)), 3)
+            df_ = int((hive.get("stats") or {}).get("freed", 0)) - f0
+            if n_ is None:
+                worse_ = ["not in the world"]
+            check(had_ and (r_ or {}).get("ok") and crowned["occ"][slot_] != nid_ and not n_.d.get("crown")
+                  and lv_ == 0.0 and df_ == 0 and not told and not worse_,
+                  "I-ALARM creative, a crowned worker freed through the %s's panel (%s): the crown off with her quietly - "
+                  "the hive's alarm %.2f, its freed count %+d, minds told %s, her body worse in %s"
+                  % (crowned["kind"], (r_ or {}).get("code"), lv_, df_, told, worse_))
 
         # ================================================================ 10. capsules, and the Display Stand (it still takes one)
         def doing(o):
