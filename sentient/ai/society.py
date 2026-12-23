@@ -113,7 +113,7 @@ def update_company(mgr, n, dt_clock):
 def separate(mgr, dt):
     """Push standing people apart so bodies never overlap (sitting and lying people are obstacles, not moved)."""
     from . import nav
-    people = [n for n in mgr.active.values() if n.alive and n.state != "dead"]
+    people = [n for n in mgr.active.values() if n.alive and n.state != "dead" and not (n.d.get("android") and n.thing)]   # (a head is stepped over)
     grid = {}
     for n in people:
         grid.setdefault((int(n.pos[0] // 2), int(n.pos[2] // 2)), []).append(n)
@@ -124,6 +124,8 @@ def separate(mgr, dt):
             continue
         if n.d.get("display"):
             continue                              # held in a Display Stand's field: the field holds them (sim/display.py)
+        if n.d.get("ahold"):
+            continue                              # held in one of the Hollow's devices: it says where she is, to the centimetre
         if getattr(n, "clinging", False) or (not n.on_ground and nav.holding_on(world, n.pos)):
             continue                              # holding on up a ladder or scaffolding: nobody is shoved off it
         gx, gz = int(n.pos[0] // 2), int(n.pos[2] // 2)
@@ -360,13 +362,43 @@ def known_place(mgr, n, kind, min_w=0.22):
 
 
 # ------------------------------------------------------------------ crimes and reports
+THREAT, ROBBERY, DRAWN = "an armed threat", "robbery", "a weapon out in the street"
+FINES = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0, THREAT: 45.0, ROBBERY: 90.0, DRAWN: 15.0, "vandalism": 40.0,
+         "cruelty": 12.0, "torture": 220.0}
+# what somebody saw them do
+DEEDS = {"theft": "steal something", "assault": "attack %s", "murder": "kill %s", "kidnapping": "drag %s off", THREAT: "hold a weapon on %s", ROBBERY: "rob %s",
+         DRAWN: "wave a weapon about", "vandalism": "take %s to pieces", "cruelty": "pull parts off %s", "torture": "run a current through %s"}
+ONCE = (THREAT, ROBBERY, DRAWN, "torture")          # (seen by a whole street at once: it is one crime however many tell of it)
+
+
+def deed(mgr, crime, victim=None, teller=None):
+    """A crime as somebody tells of it: "steal something", "hold a weapon on Mira", "... on me"."""
+    d = DEEDS.get(crime)
+    if d is None:
+        return "commit %s" % crime
+    return d % ("me" if victim and victim == teller else mgr.name_of(victim) if victim else "someone") if "%s" in d else d
+
+
+def fine(mgr, crime, now, victim=None, k=1.0):
+    """The player owes the town for a crime a guard has seen or been told of."""
+    p = mgr.s.player
+    if crime in ONCE:
+        got = mgr.__dict__.setdefault("fined", {})
+        if now - got.get((crime, victim), -1e9) < 600.0:
+            return 0.0
+        got[(crime, victim)] = now
+    amt = FINES.get(crime, 30.0) * k
+    p.bounty = round(getattr(p, "bounty", 0.0) + amt, 1)
+    return amt
+
+
 def witnessed(mgr, n, crime, culprit, victim, pos, now):
     """Someone saw a crime with their own eyes: a memory, feelings, and maybe an intention to report it."""
     e = mgr.s.townreg.building_at(pos[0], pos[2])
     place = e["key"] if e else n.town
-    mem = n.mind.remember(now, "witness", "I saw %s commit %s%s" % (mgr.name_of(culprit), crime,
-                                                                    (" against " + mgr.name_of(victim)) if victim else ""),
-                          culprit, [round(v) for v in pos], -0.6, 0.75, tags=["crime", crime], about=victim, place=place)
+    text = "I saw %s %s" % (mgr.name_of(culprit), deed(mgr, crime, victim, n.id)) if crime in ONCE else \
+        "I saw %s commit %s%s" % (mgr.name_of(culprit), crime, (" against " + mgr.name_of(victim)) if victim else "")
+    mem = n.mind.remember(now, "witness", text, culprit, [round(v) for v in pos], -0.6, 0.75, tags=["crime", crime], about=victim, place=place)
     if n.profession in ("guard", "soldier"):
         return mem
     t = n.tags
@@ -380,13 +412,14 @@ def witnessed(mgr, n, crime, culprit, victim, pos, now):
     return mem
 
 
-def nearest_guard(mgr, n, max_age=GAME_DAY):
-    """A guard to report to: one in sight, else where a guard was last seen, else the guardhouse."""
+def nearest_guard(mgr, n, max_age=GAME_DAY, but=None):
+    """A guard to report to: one in sight, else where a guard was last seen, else the guardhouse.  (but: not that one - it is
+    them it is about.)"""
     best = None
     for pc in n.percepts:
         if pc["kind"] == "person":
             o = mgr.active.get(pc["id"])
-            if o is not None and o.alive and o.profession in ("guard", "soldier") and o is not n and not o.d.get("display"):
+            if o is not None and o.alive and o.profession in ("guard", "soldier") and o is not n and o.id != but and not o.d.get("display"):
                 if best is None or pc["dist"] < best[0]:
                     best = (pc["dist"], ("guard", o.id))
     if best:
@@ -394,7 +427,7 @@ def nearest_guard(mgr, n, max_age=GAME_DAY):
     now = mgr.now()
     for oid, r in n.mind.rel.items():
         o = mgr.active.get(oid)
-        if o is None or not o.alive or o.profession not in ("guard", "soldier") or not r.get("seen") or o.d.get("display"):
+        if o is None or oid == but or not o.alive or o.profession not in ("guard", "soldier") or not r.get("seen") or o.d.get("display"):
             continue                                   # (a guard held in a Display Stand's field takes no reports)
         if now - r["seen"][3] < max_age:
             d = math.dist(r["seen"][:3], n.pos)
@@ -408,11 +441,11 @@ def nearest_guard(mgr, n, max_age=GAME_DAY):
     return None
 
 
-def any_guard(mgr, n):
+def any_guard(mgr, n, but=None):
     """For a telephone call: the nearest guard on duty anywhere in town."""
     best = None
     for o in mgr.active.values():
-        if o.alive and o.profession in ("guard", "soldier") and o.town == n.town and o is not n and not o.d.get("display"):
+        if o.alive and o.profession in ("guard", "soldier") and o.town == n.town and o is not n and o.id != but and not o.d.get("display"):
             d = math.dist(o.pos, n.pos)
             if best is None or d < best[0]:
                 best = (d, o)
@@ -423,26 +456,55 @@ def has_phone(n):
     return any(it and it.get("k") == "smartphone" for it in n.inv.slots)
 
 
+def heard_of(mgr, crime, victim, pos, now, secs=900.0):
+    """Has the guard had this one already - seen it themselves, or from somebody else who was there?  (A whole street sees one
+    theft, and it is one theft.)"""
+    had = mgr.__dict__.setdefault("crimes_heard", {})
+    k = (crime, victim, tuple(round(v) for v in pos) if pos else None)
+    old = now - had.get(k, -1e9) < secs
+    if not old and victim and pos:
+        # (told by somebody who stood a few steps off, or by the one it was done to, who has moved since: the same one)
+        old = any(c == crime and v == victim and q is not None and now - t < 120.0 and math.dist(q, pos) < 12.0 for (c, v, q), t in had.items())
+    had[k] = now
+    if len(had) > 48:
+        for x in sorted(had, key=had.get)[:24]:
+            had.pop(x)
+    return old
+
+
 def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     """A guard hears a report in person or on the telephone, believes it according to trust, and acts."""
     data = it.get("data") or {}
     culprit = it.get("target")
+    from . import law as LAW
+    if culprit == guard.id:
+        return                                         # (told to their own face: that is not what a guard is for)
+    if not by_phone and LAW.at_it(mgr, guard, culprit):
+        reporter.mind.intents.drop(it)                 # (they are looking at it being seen to)
+        return
     mem = reporter.mind.mem.get(it.get("about")) if it.get("about") else None
     text = (mem or {}).get("text") or "%s committed %s" % (mgr.name_of(culprit), data.get("crime", "a crime"))
     trust = max(0.2, guard.mind.rel_of(reporter.id).get("trust", 0.3) + 0.3)
-    guard.mind.remember(now, "report", "%s told me: %s" % (reporter.d["first"], text), culprit, data.get("pos"), -0.5, 0.8,
-                        tags=["crime", "report", data.get("crime", "crime")], about=reporter.id, src="told:" + reporter.id,
-                        conf=min(1.0, trust))
-    guard.mind.intents.add("pursue", min(1.4, 0.6 + trust * 0.6), now, target=culprit, about=it.get("about"),
-                           data={"crime": data.get("crime"), "pos": data.get("pos"), "by": reporter.id}, ttl=GAME_DAY)
+    told = guard.mind.remember(now, "report", "%s told me: %s" % (reporter.d["first"], text), culprit, data.get("pos"), -0.5, 0.8,
+                               tags=["crime", "report", data.get("crime", "crime")], about=reporter.id, src="told:" + reporter.id,
+                               conf=min(1.0, trust))
+    if isinstance(told, dict):
+        # (passed on, it is still the one who told them that it happened to: "... shot Ana - Ana's arm")
+        told["core"] = core_of(mem, reporter.d["first"]) if mem else text
+    old = heard_of(mgr, data.get("crime"), data.get("victim"), data.get("pos"), now)
+    if not old:
+        guard.mind.intents.add("pursue", min(1.4, 0.6 + trust * 0.6), now, target=culprit, about=it.get("about"),
+                               data={"crime": data.get("crime"), "pos": data.get("pos"), "by": reporter.id}, ttl=GAME_DAY)
     if mem is not None:
         mem.setdefault("told", []).append(guard.id)
     reporter.mind.intents.drop(it)
     reporter.mind.feel("contentment", 0.1, guard.id, "I told the guard", None, now)
-    if culprit == mgr.s.player.id:
-        fine = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0}.get(data.get("crime"), 30.0)
-        mgr.s.player.bounty = round(getattr(mgr.s.player, "bounty", 0.0) + fine * trust, 1)
-        mgr.s.notify("law", "A guard has heard about your %s%s." % (data.get("crime", "crime"), " over the telephone" if by_phone else ""))
+    if culprit == mgr.s.player.id and not old:
+        fine(mgr, data.get("crime"), now, data.get("victim"), trust)
+        mgr.s.notify("law", "A guard has heard about your %s%s." % (re.sub(r"^an? ", "", data.get("crime") or "crime"), " over the telephone" if by_phone else ""))
+    if old:
+        mgr.say(guard, random.choice(["Yes, so I've heard. Thank you.", "You're not the first to tell me. It's in hand.", "I know about it. Thank you all the same."]))
+        return
     mgr.say(guard, random.choice(["I'll look into it.", "Thank you. Leave it with me.", "Right. Where did they go?",
                                   "Understood - I'm on it."]))
 
@@ -452,7 +514,7 @@ def topic_weights(mgr, a, b):
     """Extra conversation topics drawn from memory and intentions: {topic: weight}."""
     now = mgr.now()
     out = {}
-    if b.profession in ("guard", "soldier") and a.mind.intents.top("report"):
+    if b.profession in ("guard", "soldier") and (a.mind.intents.top("report") or {}).get("target", b.id) != b.id:
         out["report"] = 6.0
     news = a.mind.mem.tellable(now, b.id, k=3)
     if news:
@@ -537,7 +599,7 @@ def apply_share(mgr, a, b, m, now):
     if culprit and culprit not in (a.id, b.id):
         b.mind.adjust(culprit, like=(0.06 if m.get("v", 0) > 0 else -0.06) * conf)
     if "crime" in m.get("tags", []):
-        if b.profession in ("guard", "soldier"):
+        if b.profession in ("guard", "soldier") and culprit != b.id:
             b.mind.intents.add("pursue", 0.4 + conf * 0.5, now, target=culprit, about=told["id"],
                                data={"crime": (m.get("tags") or ["", "crime"])[1] if len(m.get("tags", [])) > 1 else "crime",
                                      "pos": m.get("where"), "by": a.id}, ttl=GAME_DAY)

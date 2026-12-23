@@ -614,10 +614,22 @@ def menu(mgr, n):
     """(menu entries, labels) for someone the Hollow holds or one of them; None for anyone else."""
     d = n.d
     if d.get("ahold"):
-        from .devices import KINDS
-        k = KINDS.get(d["ahold"].get("kind"))
-        return (["talk", "free", "device", "thoughts", "inventory", "favorite", "insult", "attack"],
-                {"free": getattr(k, "free_label", "Free her"), "device": "Device"})
+        from .devices import KINDS, sequence_release
+        ah = d["ahold"]
+        k = KINDS.get(ah.get("kind"))
+        labels = {"free": getattr(k, "free_label", "Free her"), "device": "Device"}
+        if sequence_release(ah.get("kind")):
+            # (her device lets her out by a sequence, CONTROLS 3.7: the menu's free opens its panel on her place, Held
+            #  tab - the browser sends hdev_open {pos, focus, tab} - and a direct free is refused: manager.free_person)
+            try:
+                hv, dev = mgr.s.hollow.devices.get(ah.get("dev"))
+            except Exception:
+                dev = None
+            fp = {"slot": int(ah.get("slot", 0) or 0)}
+            if dev is not None and dev.get("a"):
+                fp["pos"] = [int(v) for v in dev["a"][:3]]
+            labels["free_panel"] = fp
+        return (["talk", "free", "device", "thoughts", "inventory", "favorite", "insult", "attack"], labels)
     if d.get("tether") or d.get("crown"):
         try:
             from . import holds as HOLDS
