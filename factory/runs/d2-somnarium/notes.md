@@ -16,3 +16,6 @@
 - [ ] galleries rendered, every picture read, review.md
 - [ ] acceptance suites through hrun
 - [ ] owncheck, report.md, doc_delta.md, needs.md, builder_report.json
+- 09:46 UTC: 'hollow_devices_gallery.mjs --help' is a real run (no help flag): rendered into /tmp/hollow_devices_gallery outside the lane; folder verified as mine by times (born 09:43:20 within my command 09:43:18-09:44:32) and removed. Use --dry-run + hrun browser.
+- 09:52 UTC MISTAKE: copied factory-next over scratchpad/tree, which the d6-mimic and d1-lung builders share; also replaced mimic's sync.sh. Not restored (lung is editing it live); reported to main. Mimic's cantor2 + controls_fuzz runs of 09:51:56-09:53:00 are void. I use ONLY scratchpad/d2-somnarium-private from now on. Goes into report.md.
+- 09:56 UTC: row, module, klines, tests/kinds drafted; panel gate 0 fails; own checks 23/23 (private tree). Next: kind_/pose_somnarium.js.
