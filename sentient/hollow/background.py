@@ -48,6 +48,7 @@ except through a kind's own bg hook.
     pending(hive, nid), cancel(H, hive, nid)   her pending move / dropped with its reservation
     io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
     io_step(H, hive, now)   the queue's work this beat, within what the beat's budget has left
+    forget(hid=None)        what is kept in memory of a hive (or of every one) let go: its queue, its budget, its order
     io_moves(H, hive)       the allocator's bg budget a decision (5.10): what the beats can land, at most IO_MOVES
     legs(H, hive, frm, to)  LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate (BLOCK_S a
                             block walked, DECK_S a deck crossed at the hive's column)
@@ -367,7 +368,7 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     stepped device's turn in one: turn_steps).  Returns True when the device was worked."""
     mgr = H.s.npcs
     wt = dev.get("wt")
-    wt = wt if type(wt) is float or type(wt) is int else _num(wt, now)
+    wt = wt if type(wt) is float and -math.inf < wt < math.inf else _num(wt, now)      # (NaN compares false: junk)
     dtc = now - wt
     dtc = 0.0 if dtc < 0.0 else GAME_DAY if dtc > GAME_DAY else dtc
     start = now - dtc
@@ -420,6 +421,8 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
         except Exception:
             errors.report("a Hollow device at work", who=dev.get("id"))
         for slot, nid, sm, s0, e in out:
+            if i and not (slot < len(dev.get("occ") or ()) and dev["occ"][slot] == nid):
+                continue                            # (let go in an earlier step of this turn: no more of it for her)
             lo = s0 if i == 0 else max(t0, s0)      # (a clock behind the device's runs from its own time)
             hi = min(t1, e)
             if hi - lo > 1e-9:
@@ -584,10 +587,40 @@ def ready(H, hive, dtc, now):
             _land(H, hive, now)
         except Exception:
             errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
+        try:
+            _bounds(H, hive, now)
+        except Exception:
+            errors.report("the Hollow (background): the session clock's bounds", who=hive.get("id"))
         last = LAST.setdefault(hive.get("id"), {})
         rec["land"] = list(last.get("land") or ())
         last["turns"] = _t(now)                     # (this beat's window takes the stepped devices' turns: the
     return rec                                      #  cursor passes over them)
+
+
+def _bounds(H, hive, now):
+    """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
+    under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
+    bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
+    failing) - the window counts her in her place until t).  So the bound falls at its clock time at every cadence, as
+    a landing does at its ETA.  Returns how many were set down."""
+    from . import devices as D
+    fn = getattr(H.devices, "bounds_due", None)
+    if not callable(fn):
+        return 0
+    rec = LAST.setdefault(hive.get("id"), {})
+    stepped = set(_turned(hive))                    # (a power maker or a maker of cells takes its turns in the
+    n = 0                                           #  ledger's window at fixed clock times at every cadence: its own
+    for t, nid, did in fn(hive, now):               #  turn sets her down there, never one taken ahead of the ledger)
+        hv, dev = H.devices.get(did)
+        if dev is None or hv is not hive or did in stepped:
+            continue
+        fl = bool(D.failing(H, nid))
+        work_to(H, hive, dev, t)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        if tk.get("dev") != did:
+            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl))
+            n += 1
+    return n
 
 
 def _held_at(H, nid, sm=None):
@@ -687,8 +720,10 @@ def unreserve(dev, slot=None, nid=None):
     return n
 
 
-def free_slot(dev, nid=None):
-    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+def free_slot(dev, nid=None, hive=None, sm=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first), and hers to have (the kind's
+    slot_ok, devices.slot_ok: hive and sm - her index entry - are what it is asked with)."""
+    from .devices import slot_ok
     occ = dev.get("occ") or ()
     res = dev.get("res") if isinstance(dev.get("res"), list) else ()
     mine = None
@@ -700,7 +735,7 @@ def free_slot(dev, nid=None):
         if r is not None and r == nid:
             mine = i
             break
-        if r is None and first is None:
+        if r is None and first is None and slot_ok(hive, dev, i, sm):
             first = i
     return mine if mine is not None else first
 
@@ -824,6 +859,19 @@ def queued(hive, key=None):
     if e is None or e["hive"] is not hive:
         return False if key is not None else 0
     return key in e["k"] if key is not None else len(e["q"])
+
+
+def forget(hid=None):
+    """What this module keeps in memory of the hive `hid` - or, None, of the whole world - let go: the cursor's order, the
+    I/O queue, the beat's budget and the last beat's count.  Each holds the hive's record, so a world unloaded or a hive
+    gone stays in memory until this is called.  Operations still queued are dropped with the queue (their hive is not
+    there to work on; a caller tries again).  Nothing of the record itself changes, and a hive forgotten while it lives
+    begins these afresh at its next beat.  Any number of times."""
+    for kept in (_ORD, _IOQ, _BUD, LAST):
+        if hid is None:
+            kept.clear()
+        else:
+            kept.pop(hid, None)
 
 
 def io_step(H, hive, now=None):
@@ -1153,7 +1201,7 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
-    slot = free_slot(dev, nid)
+    slot = free_slot(dev, nid, hive, sm)
     if slot is None:
         return "full"
     frm, frm_id = _place_pos(H, hive, nid, sm)
@@ -1246,7 +1294,7 @@ def _landing(H, hive, m, sm, dev):
     if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
         if isinstance(slot, int) and _usable(hive, dev, slot, nid):
             return dev, slot
-        s2 = free_slot(dev, nid)
+        s2 = free_slot(dev, nid, hive, sm)
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
@@ -1254,7 +1302,7 @@ def _landing(H, hive, m, sm, dev):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
-            s3 = free_slot(d2, nid)
+            s3 = free_slot(d2, nid, hive, sm)
             if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
                 return d2, s3
     return None
