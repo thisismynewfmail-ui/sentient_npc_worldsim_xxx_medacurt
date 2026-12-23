@@ -1,0 +1,59 @@
+# hrun d4-bellows-v light 600 :: python3 -B tests/test_hollow_panel_math.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server  queued 2026-12-23T10:34:58+00:00
+# start 2026-12-23T10:35:16+00:00 on light5
+the panel's shared maths: panel_math.py and panel_math.js
+ok   panel_math.py imports nothing of the game (['math', 're'])
+ok   imported in a clean interpreter it loads nothing else of the game (['sentient', 'sentient.hollow', 'sentient.hollow.panel_math'])
+ok   panel_math.js imports nothing (the Node tests and the browser read it as it is)
+ok   GAME_HOUR is the game's (50.0; the sim says [50.0, 50.0])
+ok   the design's worked examples: glyph words and numbers, the lock key, its hash and the match / order / timing patterns, hb 13.8 / 11.0 g/dL, platelets 300 / 195, the governor at 0.6 drawing 35 ml/h, the F-8 cap 0.89 at 40 C, throughput x0.85-x1.10, the eased lung's rhythm x0.9, a shunted cell left out of the string (26; wrong: [])
+ok   nothing a device stops for reads 'ok' (SpO2 under 94, heart rate 130, systolic under 95, 39.5 C)
+ok   a load for each of the 47 kinds, in CONTROLS' order (47)
+ok   a projection (proj and proj_<kind>) for each of the 41 kinds that hold someone (40) or have a dial (27), in CONTROLS' order (41 proj_<kind>)
+ok   NO_EXPOSURE names exactly the kinds CONTROLS 4.x says hold nobody, each with its reason, none with a state flag (tally, censer, carillon, vine, skinvat, rest, nexus)
+ok   every one of the 47 kinds is covered: a projection, or NO_EXPOSURE (the censer, a fixture with a dial, in both; uncovered [], a projection for a fixture without a dial [])
+ok   a kind of NO_EXPOSURE without a dial reads no input at all ([])
+ok   every dial is an input of its kind, its default the hive's setting and its range the safe sweep (34 dials; wrong: [])
+ok   D-6: the Memory Loom's dial is `filaments`, nothing of it named for needles (inputs ['filaments', 'rate', 'still'])
+ok   a time held is `held_for` (since she was put in), never the exposure component `held_s` (time still to hold her) as an input ([])
+ok   F5: no `paced` exposure, no pacing or following input for the Choir Lung (inputs ['ease', 'held_for', 'rhythm0', 'unmasked'])
+ok   F5: easing the lung slows only the factory (its throughput needle falls), never her load
+ok   F3: `held_after` (time held past end_t) is an exposure component; no component twice (31)
+ok   every rate reads the hive's own rate when missing or junk (the Organ's hoarseness 0.06 a game hour, the Lexicon's and the Murmur's 0.08, the Consoler's hush 0.02, relative rates 1): a toll never under-reported ([])
+ok   every vitals row has its band, LOAD_WORDS are Idle / Light / Steady / Heavy / At the limit, presets 8 a kind and 64 in all ([])
+ok   every kind's load is its CONTROLS 4.x line worked by hand: 168 values over the 47 kinds, each term, divisor and stop flag counting at one of them (wrong: [])
+ok   the projections' notes are their values worked by hand: 107 values (the Orrery's 290 ml session at the hive's rate and at the governor's 0.6, stopped at her hb floor or the cap; the Spinneret's plt stop, the Bellows' cap, the Cocoon's floor, the Maw's seconds, the eased Lung's rhythm; wrong: [])
+ok   each projection gives the toll and exactly its notes (18 kinds with notes, the rest the toll alone; wrong: [])
+ok   every input of every kind is moved off its default (a flag set) in at least one of those rows, so each one's part in the formula is pinned (124 inputs; unpinned: [])
+ok   the Stand's junk list read from test_display_stand.clean_cases (115 values)
+ok   every load and projection is a number in 0..1 whatever the junk, None for an unknown kind ([])
+ok   a kind of NO_EXPOSURE loads nobody: 0 on every one of 687 grid, random and junk inputs ([])
+ok   every projection's toll is the kind's load, and proj_<kind>(x) is proj(kind, x) (18080 projections; [])
+ok   no load rises while any of the 34 dials moves its safe way, step by step from the hive's setting to its limit (60 random contexts each; [])
+ok   no care state or stop raises her load: each of the 30 flags (all but the hive's own procedure states [('bloom', 'collecting'), ('thorn', 'dose_due'), ('thorn', 'pressing')]) set in 40 random contexts ([])
+ok   dial_take never leaves the safe sweep, refuses a value past the limit and holds one on the wrong side of the current setting at it (20 000 random tries; [])
+ok   clean_cos returns exactly the declared keys (unknown ones never kept) and a message of more than 32 keys changes nothing ({'a': '#ffffff', 'b': 0.5} ['a'] / {'a': '#445566', 'b': 0.5} [])
+ok   lock patterns are well formed and their own answers open them (500 keys: match glyphs 0-5, order a permutation, timing origin in 0..2.4 s, align targets in 0.15..0.85)
+ok   the timing ring is dimmest at phase 0.5, the centre of the window a press is judged right in, every phase in the window dimmer than any outside it; brightest at 0, 0.78 +- 0.22, smooth (largest step 0.0027 a 1/480 period)
+ok   preset_name refuses every one of the 139769 control, format, separator, surrogate and private-use code points str.isprintable refuses, inside a name, lets every name of printable characters through, and trims only whitespace (let in []; refused printable []; trimmed [])
+ok   glyph words are 2-4 composite glyphs (2000 keys); a composite splits into its three zone glyphs
+ok   the glyph strokes keep to their zones (top rows 0-1, middle between them, bottom rows 3-4: none outside); a numeral is a ring with 0-5 dots on the grid; the gap draws nothing
+ok   every band table rises to an open top, tones 0-3 with a word; bp is banded on its systolic; junk is None
+ok   junk: a display conversion is None (a dash, never a made-up number); a rate is a finite number ([None, None, None, None, None] [58.0, 0.85, 1.0, 0.0, 0.0, 0.0, 0.0, 0.4, 27.0])
+ok   panel_math.py and panel_math.js answer the same, bit for bit: 53833 calls over 90 functions and tables (605 ms in Node) - 0 differ
+ok     round_d, num, c01, clamp: 2061 calls, 0 differ
+ok     band, load_word, dia_of, hb_gdl, plt_count: 1684 calls, 0 differ
+ok     load, proj: 18117 calls, 0 differ
+ok     dial_range, dial_take, hold_ok: 7144 calls, 0 differ
+ok     fnv1a32, #rng, #util_strhash, #util_rng: 776 calls, 0 differ
+ok     lock_key, lock_pattern, lock_ok, pins_ok, timing_phase, timing_ok, timing_glow, align_quality: 7981 calls, 0 differ
+ok     glyph_word, glyph_num, glyph_line, glyph_parts, glyph_strokes: 1263 calls, 0 differ
+ok     clean_cos, cos_default, cos_dec, preset_name: 2467 calls, 0 differ
+ok     orrery_rate, orrery_proj, thorn_titre, titre_curve, bloom_mob, bloom_curve, galvanic_q, galvanic_power, throughput, lung_rhythm, lavage_air_c, power_f: 3213 calls, 0 differ
+ok     proj_<kind> for the 41 kinds that hold someone or have a dial: 9063 calls, 0 differ
+ok     mulberry32's first 1000 values for 50 seeds (0, 2**32 - 1, negatives, floats, NaN, strings among them) and util.js's rng and strHash themselves agree
+ok     the constants and tables (EXPOSURE, BANDS, IN, GLYPHS, the kinds' rates) and FUNCS are the same in both
+ok   the two modules export the same names (150; missing in JS [], missing in Python [])
+ok   the suite ran in 3.9 s (< 5 s)
+all passed
+# rc=0  4s (after 18s in the queue)

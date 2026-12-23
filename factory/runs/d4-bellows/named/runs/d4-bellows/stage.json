@@ -1,0 +1,41 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-bellows",
+   "title": "WP-D4.4 `bellows` - Ichor Bellows",
+   "device": "bellows",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d4-bellows",
+ "run": "wf_c71aaf5b-733",
+ "started": "2026-12-23T12:42:55.391Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair2",
+   null,
+   "aa00237741b4e84da",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-bellows",
+ "head": "693c46fa539cd3a49e6a7dbcd36fe9f992c5da9a",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T13:17Z"
+}

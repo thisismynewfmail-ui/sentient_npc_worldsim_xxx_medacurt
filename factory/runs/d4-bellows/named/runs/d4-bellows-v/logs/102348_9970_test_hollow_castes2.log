@@ -1,0 +1,49 @@
+# hrun d4-bellows-v light 600 :: python3 -B tests/test_hollow_castes2.py --kind bellows --unit
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  queued 2026-12-23T10:23:48+00:00
+# start 2026-12-23T10:23:48+00:00 on light4
+
+== bellows: its chores on the stand-in hive
+ok   bellows: the kind is registered (devices.KINDS and kindspec)
+ok   bellows: has chores in a factory hive: ['restart', 'collect', 'repair', 'regrow', 'service']
+ok   bellows/restart: opens when its rule comes true (open for a wright: [('h1:bellows:1', 'restart')])
+ok   bellows/restart: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   bellows/restart: done by a wright of the hive (True)
+ok   bellows/restart: its materials spent, all of them: {} of {}
+ok   bellows/restart: closed when it is done (open: None)
+ok   bellows/restart: with the player beside it nobody does it unseen
+ok   bellows/restart: out of sight 3.0 game hours, the hive's own hand has done it (open: None)
+ok   bellows/collect: opens when its rule comes true (open for a drone: [('h1:bellows:2', 'collect')])
+ok   bellows/collect: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   bellows/collect: done by a drone of the hive (True)
+ok   bellows/collect: its materials spent, all of them: {} of {}
+ok   bellows/collect: closed when it is done (open: None)
+ok   bellows/collect: with the player beside it nobody does it unseen
+ok   bellows/collect: out of sight 2.0 game hours, the hive's own hand has done it (open: None)
+ok   bellows/repair: opens when its rule comes true (open for a wright: [('h1:bellows:3', 'repair')])
+ok   bellows/repair: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   bellows/repair: without its clotsilk nothing is done and nothing spent (False; {})
+ok   bellows/repair: without its plates nothing is done and nothing spent (False; {})
+ok   bellows/repair: done by a wright of the hive (True)
+ok   bellows/repair: its materials spent, all of them: {'clotsilk': 1.0, 'plates': 1.0} of {'clotsilk': 1, 'plates': 1}
+ok   bellows/repair: closed when it is done (open: None)
+ok   bellows/repair: in sight or out of it, left to growth's own hand
+ok   bellows/regrow: opens when its rule comes true (open for a wright: [('h1:bellows:4', 'regrow')])
+ok   bellows/regrow: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   bellows/regrow: without its bloom nothing is done and nothing spent (False; {})
+ok   bellows/regrow: without its clotsilk nothing is done and nothing spent (False; {})
+ok   bellows/regrow: done by a wright of the hive (True)
+ok   bellows/regrow: its materials spent, all of them: {'clotsilk': 2.0, 'bloom': 1.0} of {'bloom': 1, 'clotsilk': 2}
+ok   bellows/regrow: closed when it is done (open: None)
+ok   bellows/regrow: in sight or out of it, left to growth's own hand
+ok   bellows/service: opens when its rule comes true (open for a wright: [('h1:bellows:5', 'service')])
+ok   bellows/service: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   bellows/service: done by a wright of the hive (True)
+ok   bellows/service: its materials spent, all of them: {} of {}
+ok   bellows/service: closed when it is done (open: None)
+ok   bellows/service: with the player beside it nobody does it unseen
+ok   bellows/service: out of sight 4.0 game hours, the hive's own hand has done it (open: None)
+ok   no errors: []
+
+40 checks, 0 failed, 1.2 s
+ALL OK
+# rc=0  6s (after 0s in the queue)

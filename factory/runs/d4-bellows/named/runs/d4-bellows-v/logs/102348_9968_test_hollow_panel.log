@@ -1,0 +1,5 @@
+# hrun d4-bellows-v light 600 :: python3 -B tests/test_hollow_panel.py --kind bellows
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  queued 2026-12-23T10:23:48+00:00
+# start 2026-12-23T10:23:48+00:00 on light2
+all checks passed in 3.4 s
+# rc=0  4s (after 0s in the queue)

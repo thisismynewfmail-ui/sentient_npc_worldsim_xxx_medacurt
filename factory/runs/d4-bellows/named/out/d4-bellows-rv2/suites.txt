@@ -1,0 +1,14 @@
+d4-bellows-rv2 env rc=2 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115507_14198_env.log
+d4-bellows-rv2 env rc=2 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115509_14276_env.log
+d4-bellows-rv2 env rc=2 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115511_14336_env.log
+d4-bellows-rv2 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115512_14423_test_hollow_lines.log
+d4-bellows-rv2 test_hollow_words rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115513_14468_test_hollow_words.log
+d4-bellows-rv2 test_hollow_devices rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115525_14729_test_hollow_devices.log
+d4-bellows-rv2 test_hollow_shaders rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115531_14865_test_hollow_shaders.log
+d4-bellows-rv2 test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115553_15360_test_hollow_standins.log
+d4-bellows-rv2 test_hollow_panel_math rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115557_15557_test_hollow_panel_math.log
+d4-bellows-rv2 test_hollow_factory_client rc=1 15s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115601_15638_test_hollow_factory_client.log
+d4-bellows-rv2 test_hollow_registry rc=1 5s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115616_15823_test_hollow_registry.log
+d4-bellows-rv2 test_hollow_chores rc=1 8s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115621_15940_test_hollow_chores.log
+d4-bellows-rv2 test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115629_16059_test_hollow_captive_mind.log
+d4-bellows-rv2 test_hollow_minds2 rc=0 86s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115632_14196_test_hollow_minds2.log

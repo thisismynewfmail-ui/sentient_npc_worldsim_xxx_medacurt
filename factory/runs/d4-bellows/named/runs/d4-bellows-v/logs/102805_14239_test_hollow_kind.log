@@ -1,0 +1,155 @@
+# hrun d4-bellows-v light 600 :: python3 -B tests/test_hollow_kind.py --kind bellows
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  queued 2026-12-23T10:28:06+00:00
+# start 2026-12-23T10:29:54+00:00 on light3
+
+== bellows (seed 202)
+ok   U1   its own class is registered: dev_bellows.Bellows (the row's module: dev_bellows)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['back', 'fl', 'pr', 'punct', 'wv']
+ok   U2   body.blood_loss moved +0.0043 in 1.00 gh (moved by events: only its cap 0.08 is promised)
+ok   U2   body.thirst moved +0.0000 in 1.00 gh (moved by events: only its cap 0.7 is promised)
+ok   U2   med.plasma moved +0.0240 a gh; the row says +0.0240 (off by +0.0000, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (40 gh in it, let out 40 times, put back 40 times)
+ok   U3   every cap holds at its peak (body.blood_loss 0.286, body.thirst 0.450, med.plasma 0.500)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+[hollow] a panel verb refused on bellows (not offered): 'drip' - and any more like it, counted in devices.REFUSED
+FAIL U4   'dry' of mind.events never reached anyone in 19 scenes, nor in 90 s of REACH['dry']
+ok   U4   'flask' reached her 4 times (first in a day of it): feel:disgust, memory
+ok   U4   'still' reached her 4 times (first in faints): feel:hope, feel:surprise, memory, mode
+ok   U4   'warm' reached her 5 times (first in faints): feel:contentment
+ok   U4   'wave' reached her 36 times (first in fights): feel:discomfort, mode
+ok   U4   every word it sends is in the table
+ok   U5   it makes ichor: 35.000 in 1 game hours
+ok   U5   its tray holds 0.000 of ichor (at most None)
+ok   U5   ichor goes out as 'ichor_vial', a thing of the game
+ok   U5   and nothing of it is lost or made on the way home: 435.0000 before, 435.0000 after; the bank 435.000 -> 435.000
+ok   U5   it makes lumen: 1.167 in 5 game hours
+ok   U5   its tray holds 0.000 of lumen (at most None)
+ok   U5   lumen goes out as 'lumen_cell', a thing of the game
+ok   U5   and nothing of it is lost or made on the way home: 13.1667 before, 13.1667 after; the bank 3.167 -> 3.167
+ok   U5   fx hollow_flask is sent (empty: backflush)
+FAIL U5   fx hollow_where is named in its module and never sent in 19 scenes
+FAIL U5   no file under web/js names hollow_where: nobody will see it
+ok   U6   dial (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:bellows:1.p.press (new) 0.3; hive.devices.h1:bellows:1.p_low (new) true
+ok   U6   drip (care) is offered in 6 states (a woman in it) and does what it says: hive.eco.stats.used.water (new) 0.03; hive.eco.water_u 40 -> 39.97; women.w0.body.thirst 0.15408 -> 0.03408
+ok   U6   retlast (care) is offered in 3 states (a woman in it) and does what it says: hive.devices.h1:bellows:1.proc.s[0].short false -> true
+ok   U6   seat (care) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:bellows:1.proc.s[0].snug 0 -> 1; hive.devices.h1:bellows:1.sab.seat (new) {"t": 5005.0, "by": "p", "lv": 0.03, "fx": null, "until":...
+ok   U6   speak (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "help"
+ok   U6   tap (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"
+FAIL U6   vials (loot) is declared and offered in no state
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   override (release) is offered in 6 states (a woman in it) and does what it says: hive.alarm 0 -> 0.4; hive.devices.h1:bellows:1.occ[0] "w0" -> null; hive.devices.h1:bellows:1.proc.s[0].bladder_ml 10 -> 0
+ok   U6   sigil (release) is offered in 9 states (empty) and does what it says: hive.devices.h1:bellows:1.sab.sigil (new) {"t": 5000.0, "by": "p", "lv": 0.03, "fx": null, "until":...; hive.eco.lock.h1:bellows:1 (new) 5150.0; hive.eco.sab.deck:2 (new) {"until": 5175.0, "by": "p", "dev": "h1:bellows:1", "eff"...
+ok   U6   valve (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:bellows:1.proc.s[0].valve false -> true; hive.devices.h1:bellows:1.proc.stopped (new) true; hive.devices.h1:bellows:1.proc.valve (new) true
+ok   U6   withdraw (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   backflush (sabotage) is offered in 2 states (empty) and does what it says: hive.alarm 0 -> 0.05; hive.devices.h1:bellows:1.proc.crown (new) 0.0; hive.devices.h1:bellows:1.proc.stopped (new) true
+ok   U6   cam (sabotage) is offered in 6 states (empty) and does what it says: hive.alarm 0 -> 0.05; hive.devices.h1:bellows:1.jam (new) true; hive.devices.h1:bellows:1.proc.stopped (new) true
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:bellows:1.ov (new) {"open": true, "t": 5000.0}; hive.devices.h1:bellows:1.sab.ov_open (new) {"t": 5000.0, "by": "p", "lv": 0.05, "fx": "(step)", "unt...
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   puncture (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:bellows:1.sab.puncture (new) {"t": 5000.0, "by": "p", "lv": 0.05, "fx": "stock_spoil:i...; hive.devices.h1:bellows:1.st.punct 0 -> 1; hive.eco.sab.deck:2 (new) {"until": 5025.0, "by": "p", "dev": "h1:bellows:1", "eff"...
+ok   U6   rings (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:bellows:1.sab.rings (new) {"t": 5000.0, "by": "p", "lv": 0.03, "fx": "lockout:3", "...; hive.eco.lock.h1:bellows:1 (new) 5150.0; hive.eco.sab.deck:2 (new) {"until": 5175.0, "by": "p", "dev": "h1:bellows:1", "eff"...
+ok   U6   a verb that is not offered is refused, and changes nothing
+[hollow] a panel verb refused on bellows (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on bellows (bad arg): 'drip' - and any more like it, counted in devices.REFUSED
+FAIL U6   a woman in it:  ['hive.devices.h1:bellows:1.st.clue (new) {"line": [0.76, 0.48], "cam": 1.761, "plate": [4, 4, 2]}']
+FAIL U6   stopped:  ['hive.devices.h1:bellows:1.st.clue (new) {"line": [0.76, 0.48], "cam": 1.761, "plate": [4, 4, 2]}']
+ok   U6   its 14 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['bl', 'ln', 'pr', 'wv']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 3 keys in the world and out of it
+ok   U7   vals: the same 40 keys in the world and out of it
+ok   U7   vals of nobody: the same 40 keys for an empty focus
+ok   U8   a day in the 12 turns the ledger takes a maker of power in is 1200 one-second steps (rested): 24 numbers, 5 of them moved
+ok   U8   a day in the 12 turns the ledger takes a maker of power in is 1200 one-second steps (worst): 25 numbers, 1 of them moved
+ok   U9   8.2 game hours out of the world: 0 record reads, 0 writes
+ok   U9   at the end of 1 session: 1 reads, 1 writes (1 out)
+ok   U-M  each of its 6 modes is reached by her own scores: endure (fights), drift (drifts), plead (pleads), struggle (fights), despair (despairs), watch (counts)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   7 places it touches her, none of them intimate: ['l_forearm', 'l_shin', 'l_upper_arm', 'r_forearm', 'r_shin', 'r_upper_arm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  ichor in four game hours at the hive's pace: got 140, want 140 (off by +1.705e-13, allowed 4.2)
+ok   OWN  a cell of lumen per 150 ml of it: got 0.933333, want 0.933333 (off by +1.554e-15, allowed 0.01867)
+ok   OWN  her plasma deficit by what was drawn: got 0.096, want 0.096 (off by -4.025e-16, allowed 0.00192)
+ok   OWN  with full cisterns the drip gives back all the draw takes: her thirst is that of a woman who only lies there: got 0.1632, want 0.1632 (off by +0, allowed 0.02)
+ok   OWN  med.draw_t is stamped while it draws (audit D6)
+ok   OWN  the crown shows what stands in it: got 0.467, want 0.466667 (off by +0.0003333, allowed 0.01)
+ok   OWN  90 ml of her blood in the bladder, counted in her blood loss (0.0039, under 0.08)
+ok   OWN  at half the pressure half of it: got 50, want 50 (off by +0, allowed 1)
+ok   OWN  a game day in one step or in 1200 (ichor made): got 288.019, want 288.019 (off by -2.842e-13, allowed 5.76)
+ok   OWN  a game day in one step or in 1200 (plasma): got 0.197499, want 0.197499 (off by -1.249e-15, allowed 0.00395)
+ok   OWN  a game day in one step or in 1200 (the crown): got 288.019, want 288.019 (off by -2.842e-13, allowed 5.76)
+ok   OWN  a game day in one step or in 1200 (her blood): got 0, want 0 (off by +0, allowed 0.002)
+ok   OWN  a session draws 300 ml at most (288.0: her will held a little back)
+ok   OWN  past the mark (thirst) nothing more is drawn: thirst
+ok   OWN  ... and her session is over at once (thirst)
+ok   OWN  past the mark (plasma) nothing more is drawn: plasma
+ok   OWN  ... and her session is over at once (plasma)
+ok   OWN  a systolic pressure of 90 stops the draw
+ok   OWN  with full cisterns an hour of the draw costs her no water
+ok   OWN  half-dry cisterns slow the draw by half: got 17.5, want 17.5 (off by +0, allowed 0.0175)
+ok   OWN  ... and leave her half of its thirst: got 0.01, want 0.01 (off by +0, allowed 1e-05)
+ok   OWN  out by 'panel' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'freed' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'rescued' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'transfer' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'dark' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'broken' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'floor' she has her 60 ml back (blood loss 0.4100 -> 0.3956)
+ok   OWN  out by 'bound' she has her 60 ml back (blood loss 0.0028 -> 0.0000)
+ok   OWN  out by 'record' she has her 60 ml back (blood loss 0.0034 -> 0.0000)
+ok   OWN  arms held stiff cost the hive 0.4 of its ichor: got 0.6, want 0.6 (off by +3.331e-16, allowed 0.018)
+ok   OWN  a woman low on blood is eased (blood)
+ok   OWN  ... and the panel shows no draw (Her body is failing. The sleeves have gone slack until she is steadier, and her blood runs back.)
+ok   OWN  ... for none is made
+ok   OWN  with the line in, only the valve is offered
+ok   OWN  slower waves never make her session longer
+ok   OWN  half the waves, half the draw: got 17.5, want 17.5 (off by +6.75e-14, allowed 1.05)
+ok   OWN  the last draw is returned
+ok   OWN  ... in 20 clock seconds
+ok   OWN  ... and the bladder stays empty while the pump runs on
+ok   OWN  the valve stops the sleeves, her end no later
+ok   OWN  nothing is drawn with the valve open
+ok   OWN  no back-flush with her line in
+ok   OWN  the bladder empty, the line comes out
+ok   OWN  with the line out the pump can be back-flushed
+ok   OWN  ... what stood in the crown is gone from the bank: got 140, want 140 (off by +0, allowed 2.8)
+ok   OWN  ... and the crown is burst and empty
+ok   OWN  the tank can be holed
+ok   OWN  a holed tank loses 150 ml: got 150, want 150 (off by +0, allowed 3)
+ok   OWN  once: it is holed already
+ok   OWN  the four latches, and she is out
+ok   OWN  the player cannot start it again
+ok   OWN  a Wright can, with new flasks on the crown
+ok   OWN  ... and his service closes the tank and turns the dials back
+ok   OWN  no full flask, no vial
+ok   OWN  full flasks can be taken
+ok   OWN  two vials are 100 ml of the bank: got 100, want 100 (off by +0, allowed 2)
+ok   OWN  ... and two flasks off the crown: got 70, want 70 (off by +0, allowed 1.4)
+ok   OWN  ... with the clink of glass
+ok   OWN  a Drone carries the last full one away
+ok   OWN  when the wounded have bathed the bank down to 80 ml the crown sinks with it: got 80, want 80 (off by +0, allowed 1.6)
+ok   OWN  a Wright closes the valve on a woman still latched in
+ok   OWN  the sleeves go on, and her session ends no later for it
+ok   OWN  twelve wounded units leave the hive's ichor target where it was (100.0)
+ok   OWN  the Bellows counts in the daily draw budget
+ok   OWN  the sleeves touch her arms and lower legs, nothing else
+bellows: 138 ok, 6 failed, 0 skipped, 3.36 s of CPU {'U1': 0.096, 'U2': 0.138, 'U3': 0.28, 'U4': 1.012, 'U5': 0.169, 'U6': 0.047, 'U7': 0.014, 'U8': 0.106, 'U9': 0.029, 'U-M': 0.0, 'G1': 0.0, 'G4': 0.034, 'G5': 0.032, 'OWN': 1.402}
+     again: FUZZ_SEED=202 python3 -B tests/test_hollow_kind.py --kind bellows --only U4,U5,U6
+# rc=1  23s (after 108s in the queue)

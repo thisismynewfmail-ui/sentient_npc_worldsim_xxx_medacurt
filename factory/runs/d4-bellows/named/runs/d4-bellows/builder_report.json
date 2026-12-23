@@ -1,0 +1,22 @@
+{
+ "commits": ["c50b7f3fb76a2c67ec0119745705e28d281d5a97","32b691fde0f0fbae19ff2172daeceeeb908c8e1a","ca0f525c91ef493108f6780cd215e5592e275de8","bc9a44641a6d270aa3dc5e4031a1bd34088c3d62","ffd0a78c14fab848cddb740a0f1678aee039bd1c","60a3396b6b3773ed2919a35de60b9006388d77ab","98ccc3dd9a22e91ee8567195114f2e0f8c670018","e3fc1058fa4cb50d0114eac28a829a09c31048af"],
+ "summary": "The Ichor Bellows is built and its row is live on fp/d4-bellows: 8 signed commits on factory-next 4bf2378, exactly the seven files, worktree clean, nothing pushed. Every red left in the suites was traced to a suite's own expectation, to timing, or to factory-next itself; three gates could not run because no suite exists yet (kind --world, floor2, balance).",
+ "acceptance": [
+  {"name": "test_hollow_kind --kind bellows", "result": "97 ok, 0 failed, in a scratch merge of factory-next + fp/wp31r + fp/wp23 + fp/nopreg; without fp/nopreg one G4 line is red, for the v1 frame too"},
+  {"name": "test_hollow_kind --world, test_hollow_floor2, test_hollow_balance", "result": "NOT RUN: no such suite yet; caps, draw budget and numbers are covered in the kind runner and tests/kinds/bellows.py"},
+  {"name": "panel, lines, words, captive_mind --no-world, devices, shaders, standins, panel_client, panel_math", "result": "green"},
+  {"name": "test_hollow_controls_fuzz --kinds bellows", "result": "1 red: F-8, which is red for any one-kind run. S4's dark-deck half crashes on the missing economy._fail in every tree; it is green with a stand-in for that function"},
+  {"name": "test_hollow_registry", "result": "16 red: 12 are red on factory-next too, 4 more (live_kinds, draw_kinds, doctrine_wants, prefill_fav) hold the tables to the 14 v1 kinds"},
+  {"name": "test_hollow_minds2", "result": "1 red: 'no factory kind is live yet'"},
+  {"name": "test_hollow_cantor2, economy, framework2", "result": "3, 1 and 1 red (timing, timing, stand-in bodies); the same on factory-next"},
+  {"name": "test_hollow_factory_client", "result": "2 red: the suite never imports the pose modules; N-5b expects a fixed 40 cases and now gets 44. Heap 224 B a frame of 256"},
+  {"name": "test_hollow_people --no-browser", "result": "red on factory-next too (import form in poses_all.js); green in a scratch tree with that form changed"},
+  {"name": "test_hollow_castes2, test_hollow_chores (scratch)", "result": "castes2 green; chores 2 red because it expects no kind to have service points; no hand comes nearer than 0.448 m to her (bound 0.3)"},
+  {"name": "devkit panel gate", "result": "vials never offered (the fixture cannot fill the crown); two of four runs did not reach withdraw; values pass 0.23 ms quiet, 0.31-0.33 ms on the busy machine (bound 0.3)"},
+  {"name": "pictures", "result": "device sheet, rows, panel states and people sheets rendered and read; all automatic gallery gates pass; review.md ticked in out/d4-bellows/v9"},
+  {"name": "owncheck", "result": "CLEAN (7 files)"}
+ ],
+ "deviations": "Far draws 3 instead of CLIENT's 2 (the crown stays lit) and 8,000 triangles instead of 7,000 (the class bound). Her hips lie further toward the foot so that head and feet stay inside the bed at every height. Sleeves, hoops and bladder are one instanced ring shape in dark matte bone material, not breathing membrane; no glow seams and no drop at the drip. Ichor goes straight into the bank and the crown of flasks is a view of it, so the row's tray is empty where the stub had 6. The row repeats the panel's verbs and effects.",
+ "blocked": "",
+ "notes": "needs.md lists 11 points for shared code; the first ones matter to all 33 builders: poses_all.js's import form, factory_client not importing the pose modules, the missing economy._fail, and vals() having to respect ah['ease']. Small flaws left in the picture: a hair lock can touch the top pleat of the left sleeve, and a finger of forearm shows at the elbow between two pleats. My scratch worktree is removed."
+}

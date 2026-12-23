@@ -1,0 +1,6 @@
+d4-bellows-rv2 test_hollow_kind rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115527_14764_test_hollow_kind.log
+d4-bellows-rv2 test_hollow_kind rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115555_15500_test_hollow_kind.log
+d4-bellows-rv2 test_hollow_kind rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115616_15856_test_hollow_kind.log
+d4-bellows-rv2 test_hollow_panel_kind rc=1 9s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115638_16411_test_hollow_panel_kind.log
+d4-bellows-rv2 test_hollow_panel_kind rc=1 10s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115647_16583_test_hollow_panel_kind.log
+d4-bellows-rv2 fuzz_shim rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-rv2/logs/115657_14761_fuzz_shim.log

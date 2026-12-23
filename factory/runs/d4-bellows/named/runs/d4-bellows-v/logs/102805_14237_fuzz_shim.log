@@ -1,0 +1,43 @@
+# hrun d4-bellows-v light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/fuzz_shim.py --kinds bellows
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d4-bellows-server-merge  queued 2026-12-23T10:28:06+00:00
+# start 2026-12-23T10:28:49+00:00 on light6
+fuzz: FUZZ_N=250, 30 steps a walk, kinds ['bellows']
+seeds: {'bellows': 926438081, 'i-care': 2143299992}
+-- S0 the static rules: F-4, every live kind's table, F-8
+ok   F-4: every live row's body.conscious_floor is 0 (15 live kinds; [])
+ok   F-4: the validator refuses a conscious_floor above 0 (no device keeps a woman awake)
+ok   every live kind compiles (its table, or the legacy adapter's from its v1 hooks): [('bellows', 'table'), ('berth', 'legacy'), ('cocoon', 'legacy'), ('cradle', 'legacy'), ('dynamo', 'legacy'), ('echo', 'legacy'), ('frame', 'legacy'), ('loom', 'legacy'), ('maw', 'legacy'), ('memory', 'legacy'), ('nexus', 'legacy'), ('organ', 'legacy'), ('rest', 'legacy'), ('skinvat', 'legacy'), ('vine', 'legacy')]
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+     [S0 0.1 s]
+-- S1 the walks: 250 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on bellows (not a declared player's verb): 'rekey' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on bellows (hold out of order): 'vials' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on bellows (bad arg): 'seat' - and any more like it, counted in devices.REFUSED
+ok   bellows: 250 walks (seed 926438081): no harm started or intensified - {'fill': 739, 'junk': 872, 'lever': 339, 'ok': 2109, 'out_offered': 6622, 'quiet': 570, 'refused': 1311, 'verb': 3420, 'work': 1560} (164.5 s)
+     [S1 164.5 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: bellows out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: bellows out after 1 of its steps (['valve']): no worse ([])
+ok   I-PREFIX: bellows out after 2 of its steps (['valve', 'withdraw']): no worse ([])
+ok   I-PREFIX: bellows out after 3 of its steps (['valve', 'withdraw', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes (a table with a release sequence is among the kinds)
+ok   I-OUT's search: bellows's release sequence driven step by step frees her (driven)
+     [S2 0.3 s]
+skip S3 (asked)
+-- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too
+ok   the twin world offers verbs to judge (7: ['bellows dial@None', 'bellows backflush@None', 'bellows cam@None', 'bellows ov_open@None', 'bellows puncture@None', 'bellows rings@None', 'bellows sigil@None'])
+ok   I-CARE (the verb's own effect, the hive's decisions held): 7 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (11.3 s)
+ok   I-CARE (the hive's answer, the Cantor deciding): no captive anywhere worse
+ok   I-CARE with deck 2 FAILED (dark from the start): 6 verbs on its devices against their twins, the hive's decisions held - no captive worse ([])
+     [S4 24.3 s]
+-- S5 U-EXP: a game hour of the procedure against what exposure projected (10 %% or 0.01)
+ok   U-EXP: bellows's exposure is honest over a game hour (['thirst'])
+     live kinds: [('bellows', ['thirst'])]
+ok   U-EXP's own proof: the honest drawer passes ({'draw_ml': 100.0})
+ok   U-EXP's own proof: the lying drawer is caught ([('draw_ml', 30.0, 100.0)])
+     [S5 0.1 s]
+ok   no error reported in the fuzz ({})
+1 FAILED in 193.5 s
+note: over the default budget of 90 s
+  FAILED: F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+# rc=1  196s (after 43s in the queue)
