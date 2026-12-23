@@ -55,9 +55,9 @@ The factory's minds (economy_minds.md 7; plan.md WP-24):
   social     her social second (social.held_tick): ties grow with the women beside her, a whispering mode may pass
              what she knows, a stand she takes steadies her neighbours (the same mode's score + 0.4 x tie for 60 s);
              loose, a plan's window open, she is offered the plan's escape (HollowEscape mode "plan"), or to keep with the
-             one who went first (HollowStayWith: after her on her own feet, beside her at a door that holds - nobody is
-             ever set down beside anybody).  Social life never moves a body by itself and never reaches the hive's
-             answers (F2).
+             one who went first (HollowStayWith: on her own feet along the way she has seen her go, beside her at a door
+             that holds, by herself at one that has shut between them - nobody is ever set down beside anybody).  Social
+             life never moves a body by itself and never reaches the hive's answers (F2).
   phrases    the player's fixed words and taps (panel_text.PHRASES, TAPS; integration G-11): heard on her next tick
              as the event word phrase or tap, their effect by key from PHRASE_FX and TAP_FX, each key's force halved
              for every time it was heard in the last HEARD_H game hours; "help is coming" is a help rumour, a tap may pass on
@@ -379,6 +379,9 @@ ESC_HOLD = 0.45                         # her run for the gate holds this far ov
 STAY_R = 2.6                            # m: beside the one she keeps with (HollowStayWith)
 STAY_LOST = 40.0                        # ... and past this she has lost her
 STAY_TRIES = 3                          # ways looked for that took her nowhere before she gives up following
+STAY_S = 240.0                          # clock s: at most this long after her at a time (her own run for the gate: the same)
+TRAIL_STEP = 8                          # cells of the way the other went, walked at a time ...
+TRAIL_MAX = 240                         # ... and kept
 PEN_KEPT = 4.0                          # m: one of theirs this near an open pen's door: it is still their pen
 
 
@@ -2374,7 +2377,7 @@ def _after_release(H, n, why, how, rescuer, al, weak, now):
     if pl is not None:
         goal, lead, pid = pl                                  # (the moment they waited for: the way they planned)
         if lead:
-            acts.append(HollowStayWith(target=lead, until=40.0, plan=pid))
+            acts.append(HollowStayWith(target=lead, until=STAY_S, plan=pid))
         acts.append(HollowEscape(mode="plan", goal=goal, plan=pid))
     if why in ("gone", "admin") or weak > 0.55:
         acts.append(A.Disoriented(dur=random.uniform(4.0, 8.0)))
@@ -3220,8 +3223,10 @@ def _candidates(br, ctx, n, out, add, sch):
     # social life: her ties with the women about her; a plan of hers whose window is open
     try:
         from . import social as SOC
-        SOC.loose_tick(H, n, hive, cm, fel, now, pen=H.pen_at(hive, n.pos))    # (its women's own pass, shut or not)
-        pl = SOC.plan_for(H, hive, n.id, now) if pen is None else None
+        SOC.loose_tick(H, n, hive, cm, fel, now, pen=_pen_at(H, hive, n))    # (its women's own pass, shut or not)
+        cur = getattr(br, "current", None)
+        pl = SOC.plan_for(H, hive, n.id, now, beside=cur.kw.get("target") if isinstance(cur, HollowStayWith) else None) \
+            if pen is None else None
     except Exception:
         errors.report("the Hollow: a loose captive's social life", who=getattr(n, "id", None))
         pl = None
@@ -3251,7 +3256,7 @@ def _candidates(br, ctx, n, out, add, sch):
             base = 1.25 + b_ * 0.4 + F * 0.3 + SOC.PLAN_BOOST
             if lead:
                 add(max(base, _hold_over(n)) if with_her else base, HollowStayWith, "Stay with her - like we planned",
-                    target=lead, until=40.0, plan=pid)
+                    target=lead, until=STAY_S, plan=pid)
             # (by herself when nobody went first - or when she cannot keep up with the one who did)
             add(base - (0.3 if lead else 0.0), HollowEscape, "Now - the way we planned", mode="plan", goal=goal, plan=pid)
         _own_feet(br, out, now)
@@ -3262,7 +3267,7 @@ def _candidates(br, ctx, n, out, add, sch):
             got = fn(n) if fn is not None else None
             if got and got[1] is None and got[0] != n.id:
                 sc = 1.05 + b_ * 0.6
-                add(max(sc, _hold_over(n)) if with_her else sc, HollowStayWith, "Stay with her", target=got[0], until=30.0)
+                add(max(sc, _hold_over(n)) if with_her else sc, HollowStayWith, "Stay with her", target=got[0], until=STAY_S)
         cur = getattr(br, "current", None)
         hiding = getattr(cur, "name", None) in ("cower", "hollow_flee", "hide")
         if al is not None and (al[1] < 10.0 or (hiding and al[1] < 16.0)):
@@ -3711,12 +3716,24 @@ class HollowGrieve(A.Action):
 
 
 def _pen(H, hive, n):
-    """The pen she is shut in (H.pen_at), or None: out of one, or in one that shuts nobody in (_pen_open)."""
+    """The pen she is shut in (_pen_at), or None: out of one, or in one that shuts nobody in (_pen_open)."""
     try:
-        pen = H.pen_at(hive, n.pos)
+        pen = _pen_at(H, hive, n)
     except Exception:
         return None
     return None if pen is not None and _pen_open(H, pen) else pen
+
+
+def _pen_at(H, hive, n):
+    """The pen she stands in: H.pen_at - or, pressed to its bars, the one she is in on record (her feet are in the bars' own
+    cell then, a hand's breadth past the pen's floor; whoever stands outside at them is a body's width farther off)."""
+    pen = H.pen_at(hive, n.pos)
+    if pen is None:
+        was = _her_pen(hive, n)
+        if was is not None and any(c and abs(c[1] - n.pos[1]) <= 1.0 and abs(c[0] + 0.5 - n.pos[0]) <= 0.75
+                                   and abs(c[2] + 0.5 - n.pos[2]) <= 0.75 for c in was.get("cells") or ()):
+            pen = was
+    return pen
 
 
 def _pen_open(H, pen):
@@ -3925,6 +3942,7 @@ class AtDoor(ROUTE.LegWalk):
     FORCE_MAX = 25.0                # s: this long against it at most
     slack = False                   # its rams have no strength left in them ...
     pushed = False                  # ... and she has had her hands on it
+    said = False                    # she has called out at it
 
     def _door(self, npc, ctx):
         """The seal-door shut to her that she has come to - the one her route says is hers to force, else the nearest within
@@ -3940,7 +3958,7 @@ class AtDoor(ROUTE.LegWalk):
             if g is not None:
                 near = g.dcells.get(leg.pair[1][len(ROUTE.DOOR_SEG):]) or ()
             else:
-                mine = H.pen_at(hive, npc.pos) if hive is not None else None
+                mine = _pen_at(H, hive, npc) if hive is not None else None
                 pens = {(p["door"][0], p["door"][1] + k, p["door"][2]) for p in (hive or {}).get("pens") or ()
                         if p.get("door") and p is not mine for k in (0, 1)}
                 near = [c for c in ((x0 + dx, y0 + dy, z0 + dz) for dx in range(-3, 4) for dz in range(-3, 4) for dy in (0, 1))
@@ -4007,6 +4025,41 @@ class AtDoor(ROUTE.LegWalk):
             ctx.pound(npc, door[0], door[1], door[2], 1.0)
         return False
 
+    def _words(self, npc, ctx, door):
+        """At it for half a moment: what she calls out, once."""
+        if self.said or self.ct <= 0.5:
+            return
+        self.said = True
+        if door is not None and self.slack:
+            H, cm, now = _H(ctx), _cm(npc), ctx.now()
+            if H is not None and _can_say(cm, now, EVENT_GAP):
+                _say(H, npc, _line(H, "plan.push", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
+        elif door is not None:
+            ctx.shout(npc, random.choice(("It won't open! There's no handle - nothing!", "Open! OPEN! Why won't it open?!",
+                                          "It's sealed - it only opens for them!", "Somebody - the door won't open!")), "help")
+        else:
+            ctx.say(npc, random.choice(("There's no way through... there has to be a way out!", "Which way? Which way is out?",
+                                        "Walls. Bone and walls. Where's the way out?")))
+
+    def _long_enough(self, door):
+        """Has she been at it as long as she will - her fists on it, or her weight against a slack one?"""
+        return self.ct > (self.FORCE_MAX if door is not None and self.slack else 3.5)
+
+    def _saw_door(self, npc, ctx, door):
+        """A door she found standing open (the gate's, one of theirs that gave to her): a door rumour she carries, by the
+        door itself - true for as long as it lets anybody through."""
+        H = _H(ctx)
+        hive = _hive(H, npc) if H is not None else None
+        if hive is None or door is None:
+            return
+        try:
+            from . import social as SOC
+            at = door_leaves(hive, ctx.world, *(int(v) for v in door))[0]
+            deck = ROUTE.deck_of(hive, at) if int(hive.get("gen", 1) or 1) >= 2 else 1
+            SOC.learn(H, hive, npc.id, "door", at=at, deck=deck, s=0.9, now=ctx.now())
+        except Exception:
+            errors.report("the Hollow: a door seen open", who=npc.id)
+
     def _push(self, npc, ctx, hive, d, leaf, dt):
         """Both hands and her weight against a slack door: by her strength, her fear and what she has left in her
         (situation.break_time's measure), and by everyone who is at it with her (the damage is the door's).  True: it has
@@ -4038,16 +4091,19 @@ class HollowEscape(AtDoor, A.Escape):
     instead.
 
     mode "plan" (social.py): the moment a plan waited for - first to the plan's place (the door the rumour named), then on
-    for the gate as above; the others of the plan keep with the one who went first (HollowStayWith).  A door she finds
-    standing open, or that gives to her, she knows (a door rumour, for the women she will whisper to if she is caught
-    again)."""
+    for the gate as above (straight for the gate when their place lies behind her already: _behind); the others of the plan
+    keep with the one who went first (HollowStayWith).  A door she finds standing open, or that gives to her, she knows (a
+    door rumour, for the women she will whisper to if she is caught again)."""
     name = "hollow_escape"
     label = "running for the gate"
     group = "safety"
 
     def _away(self, npc, ctx):
-        pgoal = self.kw.get("goal") if self.kw.get("mode") == "plan" and not getattr(self, "plan_done", False) else None
+        plan = self.kw.get("mode") == "plan"
+        pgoal = self.kw.get("goal") if plan and not getattr(self, "plan_done", False) else None
         pgoal = [int(v) for v in pgoal] if isinstance(pgoal, (list, tuple)) and len(pgoal) == 3 else None
+        if pgoal and self._behind(npc, ctx, pgoal):
+            pgoal, self.plan_done = None, True
         goal = pgoal or _gate_goal(ctx, npc)
         self.gate = goal is not None
         if not self.gate:
@@ -4061,12 +4117,33 @@ class HollowEscape(AtDoor, A.Escape):
         self.mover = self.search = None
         self.said = False
         ok = self._go_for(npc, ctx, goal)
-        if ok and pgoal and not getattr(self, "plan_on", False):
+        if ok and plan and not getattr(self, "plan_on", False):
             # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window closes
             #  with its cause)
             self.plan_on = True
-            self._plan_started(npc, ctx)
+            self._plan_started(npc, ctx, bool(pgoal))
         return ok
+
+    def _behind(self, npc, ctx, place):
+        """Does the place they planned lie behind her - does the way from it to the gate lead past where she stands (she has
+        come through it already, or was let out beyond it)?  Then it is straight on.  (A v2 hive's decks, by the lengths of
+        the halls between, doors or no doors.)"""
+        H = _H(ctx)
+        hive = _hive(H, npc) if H is not None else None
+        gate = _gate_goal(ctx, npc)
+        if hive is None or gate is None or int(hive.get("gen", 1) or 1) < 2:
+            return False
+        try:
+            def far(a, b):
+                t = ROUTE.route_time(H, hive, a, b, who=ROUTE.KEEPER)
+                if t is None and not ROUTE.deck_of(hive, a) and not ROUTE.deck_of(hive, b):
+                    t = math.dist(a, b) * 1.1 / ROUTE.WALK_MPS    # (both on the surface: no route of the decks')
+                return t
+            back, on, whole = far(place, npc.pos), far(npc.pos, gate), far(place, gate)
+            return None not in (back, on, whole) and back > 3.0 and back + on <= whole * 1.15 + 2.0
+        except Exception:
+            errors.report("the Hollow: a captive's way out", who=npc.id)
+            return False
 
     def _go_for(self, npc, ctx, goal):
         """On her way to goal (the plan's door or the gate): leg by leg through a v2 hive's decks, else a plain walk."""
@@ -4158,8 +4235,9 @@ class HollowEscape(AtDoor, A.Escape):
                 _plan_shut(npc, ctx, self.kw.get("plan"), _gate_goal(ctx, npc))
         super().stop(npc, ctx)
 
-    def _plan_started(self, npc, ctx):
-        """She goes first (or with them): the plan's leader if nobody went before her, and the words of it."""
+    def _plan_started(self, npc, ctx, words=True):
+        """She goes first (or with them): the plan's leader if nobody went before her, and the words of it (not when she is
+        under way already, their door behind her)."""
         H = _H(ctx)
         if H is None:
             return
@@ -4168,26 +4246,13 @@ class HollowEscape(AtDoor, A.Escape):
             SOC.started(H, _hive(H, npc), self.kw.get("plan"), npc.id, ctx.now())
         except Exception:
             errors.report("the Hollow: a plan begun", who=npc.id)
+        if not words:
+            return
         cm = _cm(npc)
         now = ctx.now()
         if _can_say(cm, now, EVENT_GAP):
             _say(H, npc, _line(H, "plan.go", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
         _think(H, npc, "plan.go", now)
-
-    def _saw_door(self, npc, ctx, door):
-        """A door she found standing open (the gate's, one of theirs that gave to her): a door rumour she carries, by the
-        door itself - true for as long as it lets anybody through."""
-        H = _H(ctx)
-        hive = _hive(H, npc) if H is not None else None
-        if hive is None or door is None:
-            return
-        try:
-            from . import social as SOC
-            at = door_leaves(hive, ctx.world, *(int(v) for v in door))[0]
-            deck = ROUTE.deck_of(hive, at) if int(hive.get("gen", 1) or 1) >= 2 else 1
-            SOC.learn(H, hive, npc.id, "door", at=at, deck=deck, s=0.9, now=ctx.now())
-        except Exception:
-            errors.report("the Hollow: a door seen open", who=npc.id)
 
     def _saw_place(self, npc, ctx):
         """The place their plan named, and nothing shut there: what they went by was true."""
@@ -4224,19 +4289,8 @@ class HollowEscape(AtDoor, A.Escape):
             npc.anim = "look_around"
         elif self._work(npc, ctx, door, dt):
             return "run" if self._through(npc, ctx) else "done"
-        if not self.said and self.ct > 0.5:
-            self.said = True
-            if door is not None and self.slack:
-                H, cm, now = _H(ctx), _cm(npc), ctx.now()
-                if H is not None and _can_say(cm, now, EVENT_GAP):
-                    _say(H, npc, _line(H, "plan.push", npc, **_fmt(H, npc, cm)), shout="help", now=now, cm=cm)
-            elif door is not None:
-                ctx.shout(npc, random.choice(("It won't open! There's no handle - nothing!", "Open! OPEN! Why won't it open?!",
-                                              "It's sealed - it only opens for them!", "Somebody - the door won't open!")), "help")
-            else:
-                ctx.say(npc, random.choice(("There's no way through... there has to be a way out!", "Which way? Which way is out?",
-                                            "Walls. Bone and walls. Where's the way out?")))
-        if self.ct > (self.FORCE_MAX if door is not None and self.slack else 3.5):
+        self._words(npc, ctx, door)
+        if self._long_enough(door):
             self.tried = True
             _door_held(npc, ctx, door, self.kw.get("plan"))
             return "done"
@@ -4246,21 +4300,26 @@ class HollowEscape(AtDoor, A.Escape):
 @A.register
 class HollowStayWith(AtDoor, A.Action):
     """With the one who went first - the leader of their plan, or another captive making her escape: after her on her own
-    feet, running while she runs, close beside her when she stops; at a door shut to them she is at it with her, her fists
-    beside hers, or her weight.  She loses her (nobody is ever set down beside anybody) when the way between them is shut
-    or she is too far off, and then goes her own way."""
+    feet, along the way she has seen her go, running while she runs, close beside her when she stops; at a door shut to them
+    she is at it with her, her fists beside hers, or her weight - and at one that has shut between them, by herself.  She
+    loses her (nobody is ever set down beside anybody) when there is no way after her or she is too far off, and then goes
+    her own way."""
     name = "hollow_stay_with"
     label = "keeping with her"
     group = "safety"
 
     def start(self, npc, ctx):
-        if _held(npc) or self._other(npc, ctx) is None:
+        o = None if _held(npc) else self._other(npc, ctx)
+        if o is None:
             return False
-        self.repath = 0.0
+        self.trail = [_cell(o.pos)]                           # (the way the other goes, cell by cell, from where she is now)
+        self.along = False                                    # (she is on it - else on her way to where it begins)
+        self.cell = None                                      # (hers when she last looked for it)
         self.nowhere = 0                                      # (ways looked for that took her nowhere, one after another)
-        self.from_ = None                                     # (where she stood when the way she is on was looked for)
-        self.wait = False
+        self.from_ = None                                     # (where she stood when the bit of the way she is on began)
+        self.wait = 0.0
         self.door = None
+        self.alone = False                                    # (at a door that has shut between them)
         self.up = False
         self.ct = 0.0
         return True
@@ -4281,71 +4340,150 @@ class HollowStayWith(AtDoor, A.Action):
     def step(self, npc, ctx, dt):
         self.t += dt
         o = None if _held(npc) else self._other(npc, ctx)
-        if o is None or self.t > float(self.kw.get("until") or 40.0):
+        if o is None or self.t > float(self.kw.get("until") or STAY_S):
             return "done"
         d = math.dist(o.pos, npc.pos)
         if d > STAY_LOST:
             return "fail"
         npc.look = ("ent", o.id)
+        at = _cell(o.pos)
+        if at != self.trail[-1]:
+            self.trail.append(at)
+            del self.trail[:-TRAIL_MAX]
         r = self._at_door(npc, ctx, dt, o)
         if r is not None:
             return r
         going = _on_way(self)
         if d <= STAY_R + (0.0 if going else 0.8) and abs(o.pos[1] - npc.pos[1]) <= 1.6:
             _halt(self)
+            k = self._upon(npc)
+            self.trail = self.trail[k:] if k is not None else [at]    # (what is left of it lies between them)
             self.nowhere = 0
-            self.wait = False
-            npc.vel[0] = npc.vel[2] = 0.0
-            npc.anim = "idle"
-            return "run"
-        self.repath -= dt
-        if self.repath <= 0 or not (going or self.wait):
-            self.repath = 1.5
-            self.from_ = list(npc.pos)
-            self.wait = False
-            hurry = d > 4.0 or math.hypot(o.vel[0], o.vel[2]) > 1.8
-            if not self.go_short(npc, ctx, _cell(o.pos), near=2.0, run=hurry, max_nodes=3000, who=ROUTE.CAPTIVE):
+            self.wait = 0.0
+            return self._stand(npc)
+        if self.wait > 0.0:                                   # (she looks after her a moment before she tries again)
+            self.wait -= dt
+            return self._stand(npc)
+        hurry = d > 4.0 or math.hypot(o.vel[0], o.vel[2]) > 1.8
+        r = self.move(npc, ctx, dt) if going else "arrived"
+        if r == "moving":
+            c = _cell(npc.pos)
+            if c != self.cell:
+                self.cell = c
+                if self._upon(npc) if not self.along else self._nearly(ctx):
+                    self._on(npc, ctx, hurry)                 # (come upon the way she went, or near the end of a bit of it: on)
+        elif r == "arrived" and (not going or math.dist(self.from_, npc.pos) >= 0.7
+                                 or (not self.along and self._upon(npc) is not None)):
+            self.nowhere = 0 if going else self.nowhere
+            if not self._on(npc, ctx, hurry):
                 self._lost_way()
-        r = "arrived" if self.wait else self.move(npc, ctx, dt)      # (a leg's end she stands at already: on to the next)
-        if r in ("stuck", "door", "capsule") or (r == "arrived" and not self.wait and self.from_ is not None
-                                                 and math.dist(self.from_, npc.pos) < 0.7):
+        elif r == "door":
+            self._go_at(npc, ctx, self._door(npc, ctx))       # (slack, on the way to where she saw her: hers to force)
+        else:
             self._lost_way()                                  # (as near as the way goes, or none at all)
-        elif r == "arrived" and not self.wait:
-            self.nowhere = 0                                  # (where she was a moment ago: on after her)
-        npc.anim = ("run" if self.run else "walk") if self.mover is not None else "idle"
-        if self.mover is None:
-            npc.vel[0] = npc.vel[2] = 0.0
-        return "fail" if self.nowhere >= STAY_TRIES else "run"
+        if self.nowhere >= STAY_TRIES:
+            return "fail"
+        if self.mover is None and self.door is None:
+            return self._stand(npc)
+        npc.anim = "run" if self.run else "walk"
+        return "run"
+
+    def _stand(self, npc):
+        npc.vel[0] = npc.vel[2] = 0.0
+        npc.anim = "idle"
+        return "run"
 
     def _lost_way(self):
         self.nowhere += 1
-        self.wait = True                                      # (she stands and looks after her a moment before she tries again)
-        self.repath = 1.0
+        self.wait = 1.0
         _halt(self)
+
+    def _upon(self, npc):
+        """The last cell of the way the other went that she stands by (its place in self.trail), or None."""
+        x, y, z = npc.pos
+        return next((k for k in range(len(self.trail) - 1, -1, -1) if abs(self.trail[k][0] + 0.5 - x) <= 1.3
+                     and abs(self.trail[k][2] + 0.5 - z) <= 1.3 and abs(self.trail[k][1] - y) <= 1.1), None)
+
+    def _nearly(self, ctx):
+        """Is she near the end of the bit she is on, the other gone on from there?  (The next one is looked for while she
+        still walks: she does not stop at every few steps.)"""
+        m = self.mover
+        return m is not None and self.search is None and len(m.path) - m.i <= 3 and self.goal != self.trail[-1]
+
+    def _on(self, npc, ctx, hurry):
+        """The next bit of her way: along the way the other went, once she is by it - she has just seen her walk it -, a few
+        cells at a time; until then to where it begins, as the halls go.  Where a door of theirs has shut across it, up to
+        that.  False: no way."""
+        self.from_ = list(npc.pos)
+        k = self._upon(npc)
+        self.along = k is not None
+        if k is None:
+            return self.go_short(npc, ctx, self.trail[0], near=1.0, run=hurry, max_nodes=3000, who=ROUTE.CAPTIVE)
+        del self.trail[:k]
+        bit = self.trail[:TRAIL_STEP + 1]
+        w = ctx.world
+        H = _H(ctx)
+        hive = _hive(H, npc) if H is not None else None
+        for c in bit:
+            if _leaf_shut(w, c) and not way_open(w, door_leaves(hive, w, *c)):
+                self._go_at(npc, ctx, c)
+                return True
+        return self.go(npc, ctx, bit[-1], near=1.2 if len(bit) == len(self.trail) else 0.6, run=hurry, max_nodes=400)
+
+    def _go_at(self, npc, ctx, door):
+        """A door shut between them: up to it, by herself."""
+        _halt(self)
+        self.said = False
+        self.alone = door is not None
+        self.door = self._go_up(npc, ctx, door) if door is not None else None
+        if door is None:
+            self._lost_way()
 
     def _at_door(self, npc, ctx, dt, o):
         """The one she is with stands at a door that will not open: up to it beside her, her own fists on it too - and when
-        the other gives it up, she knows as much of it as she does.  None: nothing of the kind."""
-        her = getattr((getattr(ctx, "brains", None) or {}).get(o.id), "current", None)
-        door = getattr(her, "door", None) if isinstance(her, HollowEscape) and her.phase == "door" else None
-        if door is None:
-            was, self.door = self.door, None
-            if was is None:
-                return None
-            self.up = False
-            H = _H(ctx)
-            if self.ct < 1.5 or way_open(ctx.world, door_leaves(_hive(H, npc) if H is not None else None, ctx.world, *was)):
-                return None                                   # (it gave - or she had hardly laid a hand on it: on with her)
-            _door_held(npc, ctx, was, self.kw.get("plan"))
-            return "done"
-        if self.door is None:
-            if math.hypot(door[0] + 0.5 - npc.pos[0], door[2] + 0.5 - npc.pos[2]) > 4.5 or abs(door[1] - npc.pos[1]) > 2.0:
-                return None                                   # (not there yet: after her)
-            _halt(self)
-            self.door = self._go_up(npc, ctx, door)
-        if not self._going_up(npc, ctx, dt):
-            self._work(npc, ctx, self.door, dt)               # (it gives to one of them: the other is through it first)
+        the other gives it up, she knows as much of it as she does.  Or one has shut between them: at it by herself, until
+        it gives, or holds.  None: nothing of the kind."""
+        if not self.alone:
+            her = getattr((getattr(ctx, "brains", None) or {}).get(o.id), "current", None)
+            door = getattr(her, "door", None) if isinstance(her, HollowEscape) and her.phase == "door" else None
+            if door is None:
+                return self._left_door(npc, ctx, o) if self.door is not None else None
+            if self.door is None:
+                if math.hypot(door[0] + 0.5 - npc.pos[0], door[2] + 0.5 - npc.pos[2]) > 4.5 or abs(door[1] - npc.pos[1]) > 2.0:
+                    return None                               # (not there yet: after her)
+                _halt(self)
+                self.door = self._go_up(npc, ctx, door)
+        if self._going_up(npc, ctx, dt):
+            return "run"
+        gave = self._work(npc, ctx, self.door, dt)
+        if not self.alone:
+            return "run"                                      # (it gives to one of them: the other is through it first)
+        door = self.door
+        if gave:
+            if self.pushed:
+                self._saw_door(npc, ctx, door)
+            self.alone, self.door = False, None               # (through it, and on the way she went)
+            return "run"
+        self._words(npc, ctx, door)
+        if self._long_enough(door):
+            self.alone, self.door = False, None
+            _door_held(npc, ctx, door, self.kw.get("plan"))
+            return "fail"
         return "run"
+
+    def _left_door(self, npc, ctx, o):
+        """The other is at their door no longer.  None: on after her."""
+        was, self.door, self.up = self.door, None, False
+        _halt(self)
+        H = _H(ctx)
+        if way_open(ctx.world, door_leaves(_hive(H, npc) if H is not None else None, ctx.world, *was)):
+            return None                                       # (it gave: on with her)
+        saw = ctx.now() - float(o.d.get("hollow_gate", -1e9) or -1e9) < 3.0
+        if self.ct < 1.5 and not saw:
+            return None                                       # (she had hardly laid a hand on it, and something else drew the
+            #                                                   other off: on with her)
+        _door_held(npc, ctx, was, self.kw.get("plan"))        # (it held under her own fists, or she saw her give it up)
+        return "done"
 
 
 @A.register

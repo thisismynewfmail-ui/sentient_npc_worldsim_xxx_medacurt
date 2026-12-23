@@ -55,11 +55,11 @@ A plan forms between two women with a tie of PLAN_TIE or more who both know the 
 when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window - low sap at a door in a
 factory (it goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a member loose, a member
 let out (within PLAN_OPEN_S of her release) - and then each loose member is offered the plan's escape, the others
-following the one who went first while she is near.  The window stands as long as its cause lasts, or until the one who
-went first is off her way (shut()).  Those who ran it and found it shut do not run it again for PLAN_AGAIN_S - unless a
-better cause has come since (RANK: the sap, the power).  The plan dissolves when a member is moved off the deck (one who
-is loose runs where she likes) or one who was out is caught again - a device, a pen, a cord -, and ends when they are
-all out.
+following the one who went first while she is near - and, once with her, for as long as they keep up.  The window stands
+as long as its cause lasts, or until the one who went first is off her way (shut()).  Those who ran it and found it shut
+do not run it again for PLAN_AGAIN_S, by themselves or behind another - unless a better cause has come since (RANK: the
+sap, the power).  The plan dissolves when a member is moved off the deck (one who is loose runs where she likes) or one
+who was out is caught again - a device, a pen, a cord -, and ends when they are all out.
 
     ensure(hive), soc_of(H, nid), social_of(kind), range_of(kind), tie(H, a, b, now)
     learn(H, hive, nid, k, ...)       a rumour born (or refreshed) and known to her; knows(H, nid, k)
@@ -68,7 +68,8 @@ all out.
                                       whispers when a rumour passed, or None
     loose_tick(H, n, hive, cm, fel, now, pen=None)   a loose or penned woman's ties with the women about her
     comforted(H, a, b, now), on_enter(H, n, hive, dev), on_release(H, hive, nid, why, now)
-    plan_for(H, hive, nid, now)       (goal cell, the one to follow or None, pid) when her plan's window is open for her
+    plan_for(H, hive, nid, now, beside=None)   (goal cell, the one to follow or None, pid) when her plan's window is
+                                      open for her (beside: the one she keeps with already)
     started(H, hive, pid, nid, now)   she is on her way (the first of them leads)
     shut(H, hive, nid, now, pid, at)  ... and the way was shut to her (a door that held; turned back from it again)
     proved(H, hive, pid, nid, now)    ... or nothing was shut at the place it goes to; sap_out(hive): the doors go slack
@@ -725,24 +726,24 @@ def _tried(p, nid, now):
     return t is not None and now - t < PLAN_AGAIN_S
 
 
-def _leads(H, p, now, nid=None):
+def _leads(H, p, now, nid=None, beside=None):
     """Is the one who went first still on her way - in the world, loose, on her feet, the way not found shut - and, for
-    nid, near enough to go with?"""
+    nid, near enough to go with (beside: the one she keeps with already: how far off she loses her is for her own walk)?"""
     lead = p.get("lead")
     o = _active(H).get(lead) if lead else None
     if o is None or lead == nid or lead not in p.get("m", ()) or not _awake_npc(o) or o.d.get("ahold") \
             or (o.d.get("taken") or {}).get("stage") != "loose" or _tried(p, lead, now):
         return False
-    if nid is None:
+    if nid is None or lead == beside:
         return True
     me = _active(H).get(nid)
     return me is not None and abs(me.pos[1] - o.pos[1]) <= LEAD_DY and math.dist(me.pos, o.pos) <= LEAD_R
 
 
-def plan_for(H, hive, nid, now):
+def plan_for(H, hive, nid, now, beside=None):
     """(goal cell, the member to follow or None, pid) when a plan of hers has its window open and the way is still hers to
-    try: with the one who went first while she is near and on her way, else by herself - but not again at once where she
-    found it shut.  None otherwise."""
+    try: with the one who went first while she is near and on her way (beside: the one she keeps with already, up a flight
+    of stairs or not), else by herself - but not again at once where she found it shut.  None otherwise."""
     if hive is None:
         return None
     sh = ensure(hive)
@@ -752,10 +753,9 @@ def plan_for(H, hive, nid, now):
         goal = (sh["rum"].get(p.get("rid")) or {}).get("at")
         if goal is None:
             continue
-        lead = p.get("lead") if _leads(H, p, now, nid) else None
-        if lead is None and _tried(p, nid, now):
-            continue
-        return list(goal), lead, pid
+        if _tried(p, nid, now):
+            continue                                       # (behind somebody else no more than by herself)
+        return list(goal), p.get("lead") if _leads(H, p, now, nid, beside) else None, pid
     return None
 
 

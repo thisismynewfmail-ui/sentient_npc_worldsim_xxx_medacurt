@@ -1082,11 +1082,11 @@ def sec_world(seed):
             orig[name] = f
 
             def timed(*a, _f=f, **k):
-                t0 = time.perf_counter()
+                t0 = time.thread_time()                       # (what it costs, not how busy the machine is)
                 try:
                     return _f(*a, **k)
                 finally:
-                    cost["t"] += time.perf_counter() - t0
+                    cost["t"] += time.thread_time() - t0
             setattr(CM, name, timed)
         modes = {n.id: set() for n in held}
         chose = {n.id: 0 for n in held}                 # her mind's choices: each new mode, and each one kept (re-chosen)

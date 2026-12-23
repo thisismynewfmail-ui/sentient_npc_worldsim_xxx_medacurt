@@ -1589,6 +1589,18 @@ def sec_plan_life(seed):
         got = SOC.plan_for(H, hive, a.id, H.now()) is not None
         check(got == want, "her own run finds the gate shut: a plan for %s is %s hers to run" %
               ("the gate" if not want else "another door", "still" if want else "no longer"))
+    # a place they planned that is not the gate, only heard of - and nothing is shut there: seen for herself now, and on from it
+    sh["rum"][rid].update({"at": [520, 64, 490], "true": False})
+    p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
+    know = SOC.soc_of(H, a.id)["know"]
+    know[rid] = 0.4
+    a.pos, a.vel, near_it = [500.5, 64.0, 484.5], [0.0, 0.0, 0.0], [99.0]
+    ctx = Doing(H)
+    r = drive(H, a, CM.HollowEscape(mode="plan", goal=[520, 64, 490], plan="h1.p9"), ctx, 60.0,
+              each=lambda t: near_it.append(math.dist((a.pos[0], a.pos[2]), (520.5, 490.5))))
+    check(r[1] == "done" and min(near_it) < 1.6 and know[rid] == 0.9 and sh["rum"][rid]["true"] and {q for _, q in ctx.pounds} == {(500, 64, 469)},
+          "to the place they planned first (%.1f m), nothing shut there: what she had only heard she has seen (0.4 -> %.1f) - and on to the "
+          "gate" % (min(near_it), know[rid]))
     sh["rum"][rid]["at"] = [500, 64, 469]
     # no way there: nobody leads, and three such starts are enough
     p.update({"open": H.now(), "trig": "night", "lead": None, "tried": {}})
@@ -1635,7 +1647,7 @@ def sec_together(seed):
     hive = H.hives["h1"]
     gate_blocks(H, wide=2)
     a = loose_in(H, "ta", 11, (500.5, 64.0, 484.5))
-    b = loose_in(H, "tb", 12, (501.5, 64.0, 491.5))
+    b = loose_in(H, "tb", 12, (500.5, 64.0, 491.5))            # (right behind her: the same leaf is the nearest to both)
     rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
     p = SOC.ensure(hive)["plans"]["h1.p8"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(),
                                               "deck": 1, "open": H.now(), "lead": None, "loose": []}
@@ -1718,6 +1730,49 @@ def sec_together(seed):
             H.s.npcs.active.pop(a.id)
         out[how] = (r0, act.step(b, ctx, 0.1), with_(target=a.id).start(b, ctx))
     check(all(v == ("run", "done", False) for v in out.values()), "taken again, in a pen, down, gone: nobody to keep with (%s)" % out)
+    H = fresh_cm_world(seed)
+    gate_blocks(H)
+    a = loose_in(H, "cc", 15, (500.5, 64.0, 484.5))
+    b = loose_in(H, "cd", 16, (500.5, 64.0, 487.5))
+    act, off = with_(target=a.id, until=40.0), []
+    for z in (487.5 + CM.STAY_LOST - 3.0, 487.5 + CM.STAY_LOST + 3.0):
+        a.pos = [500.5, 64.0, z]
+        off.append(drive(H, b, act, Doing(H), 0.2)[1])
+        b.pos = [500.5, 64.0, 487.5]
+    check(off == ["run", "fail"], "too far off to keep up with: she has lost her (%.0f m: %s)" % (CM.STAY_LOST, off))
+    # a door shuts between them, the sap in its rams: her own fists on it, and it holds - she has lost her
+    H = fresh_cm_world(seed)
+    w = gate_blocks(H, wide=2)
+    hive = H.hives["h1"]
+    for x in range(480, 521):
+        for yy in range(64, 68):
+            w.set(x, yy, 480, 0 if x == 500 and yy < 66 else B.bid("stone"))
+    for yy in (64, 65):
+        w.set(500, yy, 480, B.bid("hollow_door"), 16 if yy == 65 else 0)       # (unlocked: the first is through it, it shuts behind her)
+    a = loose_in(H, "sa", 23, (500.5, 64.0, 483.5))
+    b = loose_in(H, "sb", 24, (500.5, 64.0, 489.5))
+    CM._cm(b)["hope"] = 0.6
+    ctx = Doing(H)
+    act, run = with_(target=a.id, until=60.0), CM.HollowEscape(mode="away")
+    ctx.brains[a.id].current = run
+    ok = run.start(a, ctx) and act.start(b, ctx)
+    locked, r, t = None, "run", 0.0
+    while r == "run" and t < 30.0:
+        t += 0.05
+        H.s.clock.t += 0.05
+        if ctx.brains[a.id].current is not None and run.step(a, ctx, 0.05) != "run":
+            ctx.brains[a.id].current = None
+        r = act.step(b, ctx, 0.05)
+        if locked is None and a.pos[2] < 478.4:
+            locked = t
+            for yy in (64, 65):
+                w.set(500, yy, 480, B.bid("hollow_door"), B.DOOR_LOCKED | (16 if yy == 65 else 0))
+    blows = {q for i, q in ctx.pounds if i == b.id}
+    said = [x for x in H.s.npcs.said if x[1] == b.id] + [x for x in getattr(ctx, "shouts", ()) if b.id in x]
+    check(ok and locked and r == "fail" and b.pos[2] > 480.9 and blows == {(500, 64, 480)} and CM._cm(b)["hope"] < 0.55 and not ctx.tele
+          and b.d.get("hollow_gate"), "a door of theirs shut and locked between them: up to it, her own fists on it, and it holds - she "
+          "has lost her, and knows whom it opens for (%s, %s, hope %.2f, %.1f s after it shut)"
+          % (r, sorted(blows), CM._cm(b)["hope"], t - (locked or 0.0)))
     # another captive making her escape beside her, no plan of theirs: the timid keep with her, the bold go their own way -
     # and the game's Follow, which sets people down, is put off inside the walls (but not the party's)
     H = fresh_cm_world(seed)
@@ -1756,6 +1811,21 @@ def sec_together(seed):
     top = max(o[0] for o in offers(H, b, br) if o[1] is with_)
     away = 0.95 + 0.8 * st["b"] + 0.4 * st["frantic"]
     check(top >= away + CM.ESC_HOLD - 1e-9, "under way with her, that holds over the game's own away-escape (%.2f, %.2f)" % (top, away))
+    hive = H.hives["h1"]
+    H.s.npcs.is_night = lambda: True
+    rid = SOC.learn(H, hive, a.id, "door", at=[500, 64, 469], s=0.9)
+    SOC.ensure(hive)["plans"]["h1.p6"] = {"m": [a.id, b.id], "rid": rid, "ready": 0.9, "trig": "night", "t": H.now(), "deck": 1,
+                                          "open": H.now(), "lead": a.id, "loose": [a.id, b.id]}
+    st["b"], st["frantic"] = 0.95, 0.9
+    run = H.s.npcs.brains[a.id] = CMT.Brain(a)
+    run.current = CM.HollowEscape(mode="plan", goal=[500, 64, 469], plan="h1.p6")
+    b.mind.emotions["fear"] = 0.0
+    away, top = 0.95 + 0.8 * st["b"] + 0.4 * st["frantic"], {}
+    for how in ("before", "under way"):
+        br.current = with_(target=a.id, until=40.0, plan="h1.p6") if how == "under way" else None
+        top[how] = max([o[0] for o in offers(H, b, br) if o[1] is with_ and o[2].get("plan") == "h1.p6"] or [0.0])
+    check(0.0 < top["before"] < away + 0.25 and top["under way"] >= away + CM.ESC_HOLD - 1e-9, "one of their plan as well, at the end "
+          "of her nerves (%s against %.2f)" % ({k: round(v, 2) for k, v in top.items()}, away))
     # let out of her device beside the one who has gone first: after her
     H = fresh_cm_world(seed)
     hive = H.hives["h1"]
@@ -1889,7 +1959,13 @@ def sec_doors(seed):
                 hop[0] = max(hop[0], math.dist((q[0][0], q[0][2]), (n.pos[0], n.pos[2])))
                 hop[1] = max(hop[1], abs(q[0][1] - n.pos[1]))
             q[0] = list(n.pos)
-        r = drive(H, n, CM.HollowEscape(mode="away"), ctx, 240.0, each=each)
+        told, changed = [], RT.doors_changed
+        RT.doors_changed = lambda H_, hv: (told.append(hv["id"]), changed(H_, hv))
+        try:
+            r = drive(H, n, CM.HollowEscape(mode="away"), ctx, 240.0, each=each)
+        finally:
+            RT.doors_changed = changed
+        hop.append(len(told))
         H.s.npcs.active.pop(nid, None)
         gave = sorted(i for i, v in hive["doors"].items() if isinstance(v, dict) and v.get("forced"))
         return n, ctx, r, hop, gave
@@ -1897,7 +1973,7 @@ def sec_doors(seed):
     leaves = {i: [w.get_meta(*c) for c in sap[i]["cells"]] for i in gave}
     one = all(sum(1 for m in v if m & 4 and not m & B.DOOR_LOCKED) == 1 for v in leaves.values())
     at_gate = math.dist((n.pos[0], n.pos[2]), (plan["gate"]["inside"][0], plan["gate"]["inside"][2])) < 3.0
-    check(r[1] == "done" and at_gate and RT.deck_of(hive, n.pos) == 0 and len(gave) >= 2 and one and not ctx.tele
+    check(r[1] == "done" and at_gate and RT.deck_of(hive, n.pos) == 0 and len(gave) >= 2 and one and hop[2] == len(gave) and not ctx.tele
           and hop[0] < 0.6 and hop[1] <= 0.75 and n.d.get("hollow_gate"), "a factory's sap run out: from a stand on deck 3 she climbs "
           "to the gate in %.0f s, on foot (never more than %.2f m in 0.1 s), forcing the doors the sap held (%s - the leaf she is "
           "at, and no other) - and the gate, which it never held, does not give" % (r[2], hop[0], ", ".join(gave)))
@@ -1909,10 +1985,26 @@ def sec_doors(seed):
           "they catch her again -, and she has said it aloud (%s; %s)" % (sorted(knew), forced_said[:1]))
     n, ctx, r, hop, gave = climb("ub", False, 0.1)
     n2, ctx2, r2, hop2, gave2 = climb("uc", False, 0.6)
-    n3, ctx3, r3, hop3, gave3 = climb("ud", True, 0.1)
+    n3, ctx3, r3, hop3, gave3 = climb("ud", True, 0.6)
     check(len(gave) >= 2 and RT.deck_of(hive, n.pos) == 0 and not gave2 and RT.deck_of(hive, n2.pos) >= 1 and ctx2.pounds
-          and n2.d.get("hollow_gate"), "the line itself low, no word of the settle's yet: the same (%s); with sap in the lines they "
-          "hold - she beats on the first and it stays shut (deck %d)" % (", ".join(gave), RT.deck_of(hive, n2.pos)))
+          and n2.d.get("hollow_gate") and gave3 == gave, "the line itself low, no word of the settle's yet: the same (%s), and by its "
+          "word alone, the line filling again (%s); with sap in the lines they hold - she beats on the first and it stays shut (deck %d)"
+          % (", ".join(gave), ", ".join(gave3), RT.deck_of(hive, n2.pos)))
+    # two of their doors side by side on a landing, and she has come to a stop between them: the one on her way, not the first at hand
+    twins = [(i, j) for i in sap for j in sap if i != j and sap[i]["deck"] == sap[j]["deck"]
+             and min(abs(p[0] - q[0]) + abs(p[2] - q[2]) for p in sap[i]["cells"] for q in sap[j]["cells"]) == 2]
+    w.b.clear()
+    at_it = {}
+    for i, j in twins:
+        p, q = min(((p, q) for p in sap[i]["cells"] for q in sap[j]["cells"]), key=lambda c: abs(c[0][0] - c[1][0]) + abs(c[0][2] - c[1][2]))
+        n = loose_in(H, "ue", 45, ((p[0] + q[0]) / 2 + 0.5, float(p[1]), (p[2] + q[2]) / 2 + 1.5))
+        n.d["taken"]["hive"] = hive["id"]
+        act = CM.HollowEscape(mode="away")
+        act.leg_cur = RT.Leg(tuple(p), 1.0, 60, "door", ("the landing", RT.DOOR_SEG + i))
+        at_it[i] = act._door(n, Doing(H))
+        H.s.npcs.active.pop(n.id, None)
+    check(len(twins) == 2 and all(list(c) in [list(x) for x in sap[i]["cells"]] for i, c in at_it.items()), "two of their doors side by side "
+          "on a landing, and she has stopped between them: she takes the one on her way (%s)" % at_it)
     # how long it takes: her strength, what she has left - and whoever is at it with her
     d = sap["door:1"]
     row = sorted(tuple(c) for c in d["cells"])
@@ -2013,13 +2105,59 @@ class Crowded(Doing):
         return k
 
 
+def choosing(H, hive, ctx, ns, secs, round_s=5.0, each=None, dt=0.05):
+    """Each does what her own mind offers her most of all - her run, or keeping with the one who went first -, asked once a
+    second, and the hive's own round shuts and locks what they leave open with nobody by it (manager._doors_warden: every
+    round_s).  Until they have both tried the gate.  {nid: [what she began, in turn]}."""
+    door = B.bid("hollow_door")
+    w = H.s.world
+    did, cur, t, last = {n.id: [] for n in ns}, {}, 0.0, 0.0
+    while t < secs:
+        t += dt
+        H.s.clock.t += dt
+        ctx.tick()
+        if t - last >= round_s:
+            last = t
+            for d in hive["a"]["doors"]:
+                for c in d["cells"]:
+                    if d["role"] == "pen" or w.get(*c) != door or w.get_meta(*c) & B.DOOR_LOCKED and not w.get_meta(*c) & 4 \
+                            or any(abs(n.pos[1] - c[1]) < 2.0 and math.dist((n.pos[0], n.pos[2]), (c[0] + 0.5, c[2] + 0.5)) < 1.1 for n in ns):
+                        continue
+                    for y in (c[1], c[1] + 1):
+                        w.set(c[0], y, c[2], door, (w.get_meta(c[0], y, c[2]) & ~4) | B.DOOR_LOCKED)
+        for i, n in enumerate(ns):
+            act = cur.get(n.id)
+            if int((t + i * 0.3) / 1.0) != int((t + i * 0.3 - dt) / 1.0) or t <= dt:
+                top = next((o for o in offers(H, n, ctx.brains[n.id]) if o[1] in (CM.HollowEscape, CM.HollowStayWith)), None)
+                if top is not None and (act is None or type(act) is not top[1]) and not n.d.get("hollow_gate"):
+                    if act is not None:
+                        act.stop(n, ctx)
+                    act = top[1](**top[2])
+                    ctx.brains[n.id].current = cur[n.id] = act if act.start(n, ctx) else None
+                    did[n.id].append((act.name if cur[n.id] is not None else "no " + act.name, RT_deck(hive, n.pos)))
+                    act = cur[n.id]
+            if act is not None and act.step(n, ctx, dt) != "run":
+                act.stop(n, ctx)
+                ctx.brains[n.id].current = cur[n.id] = None
+        if each is not None:
+            each(t)
+        if all(n.d.get("hollow_gate") for n in ns) and not any(cur.values()):
+            break
+    return did, round(t)
+
+
+def RT_deck(hive, pos):
+    from sentient.hollow import route as RT
+    return RT.deck_of(hive, pos)
+
+
 def sec_decks(seed):
     """Up a factory's stairs on a route of many short legs (found in a real world: the one who followed stood on a landing
     for good, planning her way anew every step, while the other climbed away)."""
     print("-- M6: up a factory's decks - the one who keeps with her, and to someone from outside")
     from sentient.hollow import route as RT
     H, hive, plan = factory_hive(seed)
-    sap = {d["id"] for d in plan["doors"] if d.get("sap")}
+    sap = {d["id"]: d for d in plan["doors"] if d.get("sap")}
     stands = sorted(tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 3)
     pairs = [(p, q) for p in stands for q in stands if 8.0 < math.dist(p, q) < 13.0]
     got, tight = [], None
@@ -2061,6 +2199,71 @@ def sec_decks(seed):
               and r[6] < 0.6 and not r[7] and r[8] for r in got), "from deck 3 to the gate behind the one who went first: she never stands "
           "about while the other gets away, is beside her at the gate, on foot, and knows as well as she that it holds (apart at first, "
           "how it ended, decks, seconds stood still while 4 m off, farthest, apart at the gate, longest step, ...: %s)" % got)
+    # as their own minds have it: the sap run out (no word of it from the settle yet), a plan for the first door on their way,
+    # and the hive shutting the doors behind them - in its rounds, or at once, before the second is through
+    p, q = pairs[len(pairs) // 2]
+    ran = {}
+    for how, round_s in (("in its rounds", 5.0), ("at once", 0.0)):
+        H, hive, plan = factory_hive(seed)
+        hive["eco"]["line"]["sap"] = 0.05
+        H.s.npcs.is_night = lambda: True
+        ns = [loose_in(H, i, sd, (c[0] + 0.5, float(c[1]), c[2] + 0.5)) for i, sd, c in (("xa", 87, p), ("xb", 88, q))]
+        for n in ns:
+            n.d["taken"]["hive"] = hive["id"]
+            H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+            CM._cm(n)["hope"] = 0.6
+        nd = RT.nearest_door(H, hive, ns[0].pos, RT.CAPTIVE)
+        at = list(sap[nd[1]]["cells"][0])
+        rid = SOC.learn(H, hive, "xa", "door", at=at, deck=3, s=0.9)
+        SOC._know(SOC.soc_of(H, "xb"), rid, 0.8, H.now())
+        SOC.ensure(hive)["plans"]["h9.p1"] = {"m": ["xa", "xb"], "rid": rid, "ready": 0.9, "trig": "sap", "t": H.now(), "deck": 3,
+                                              "open": H.now(), "lead": None, "loose": ["xa", "xb"]}
+        ctx = Crowded(H)
+        way = {n.id: [0.0, list(n.pos), 0.0, 0.0] for n in ns}
+
+        def each(t):
+            for n in ns:
+                v = way[n.id]
+                hop = math.dist(v[1], n.pos)
+                v[0], v[1], v[2] = v[0] + hop, list(n.pos), max(v[2], hop)
+            way["xb"][3] = max(way["xb"][3], math.dist(ns[0].pos, ns[1].pos))
+        did, took = choosing(H, hive, ctx, ns, 200.0, round_s, each=each)
+        ran[how] = {"did": did, "s": took, "decks": [RT.deck_of(hive, n.pos) for n in ns], "walked": [round(way[n.id][0]) for n in ns],
+                    "hop": round(max(way[n.id][2] for n in ns), 2), "far": round(way["xb"][3]), "tele": len(ctx.tele),
+                    "knows": sorted(sum(1 for i in SOC.soc_of(H, n.id)["know"] if SOC.ensure(hive)["rum"][i]["k"] == "door") for n in ns)}
+    one = ran["in its rounds"]
+    check(one["did"] == {"xa": [("hollow_escape", 3)], "xb": [("hollow_stay_with", 3)]} and one["decks"] == [0, 0] and not one["tele"]
+          and one["hop"] < 0.6 and one["walked"][1] < one["walked"][0] + math.dist(p, q) + 8.0 and one["far"] < math.dist(p, q) + 4.0,
+          "as their own minds have it, a plan and the sap run out: one goes, the other keeps with her in one go, from deck 3 to the gate - "
+          "no way round, nothing walked twice, the stairs between them or not (%s)" % one)
+    two = ran["at once"]
+    check(two["decks"] == [0, 0] and not two["tele"] and two["hop"] < 0.6 and two["did"]["xb"][0] == ("hollow_stay_with", 3)
+          and all(x[0] == "hollow_stay_with" or x[1] < 3 for x in two["did"]["xb"]) and min(two["knows"]) >= 2
+          and two["walked"][1] < two["walked"][0] + math.dist(p, q) + 12.0,
+          "every door shut again before the second is through: she forces each by herself, on the way the other went, and is at the gate "
+          "too - and knows them for doors that give (%s)" % two)
+    # their door behind her: straight on.  Before it: to it first
+    went = {}
+    for where, c in (("below it", p), ("above it", next(c for c in her["way"] if RT.deck_of(hive, c) == 1))):
+        H, hive, plan = factory_hive(seed)
+        hive["doors"] = {i: {"slack": True} for i in sap}
+        RT.doors_changed(H, hive)
+        n = loose_in(H, "xc", 89, (c[0] + (0.5 if where == "below it" else 0.0), float(c[1]), c[2] + (0.5 if where == "below it" else 0.0)))
+        n.d["taken"]["hive"] = hive["id"]
+        CM._cm(n)["hope"] = 0.6
+        rid = SOC.learn(H, hive, n.id, "door", at=at, deck=3, s=0.9)
+        pl = SOC.ensure(hive)["plans"]["h9.p1"] = {"m": [n.id, "xz"], "rid": rid, "ready": 0.9, "trig": "sap", "t": H.now(), "deck": 3,
+                                                   "open": H.now(), "lead": None, "loose": [n.id]}
+        ctx = Doing(H)
+        act = CM.HollowEscape(mode="plan", goal=at, plan="h9.p1")
+        ok = act.start(n, ctx)
+        goes_to = act.label
+        low = [n.pos[1]]
+        r = drive(H, n, act, ctx, 120.0, each=lambda t: low.append(n.pos[1])) if ok else None
+        went[where] = (goes_to, r and r[1], RT.deck_of(hive, n.pos), round(min(low) - low[0], 1), pl["lead"] == n.id)
+    check(went == {"below it": ("running for the door they planned", "done", 0, 0.0, True),
+                   "above it": ("running for the gate", "done", 0, went["above it"][3], True)} and went["above it"][3] > -1.0,
+          "the door they planned behind her already, she does not go back down to it: straight on for the gate (%s)" % went)
     # beside her she stands, and does not shuffle after her every step: the way she came by is behind her
     H, hive, plan = factory_hive(seed)
     hive["doors"] = {i: {"slack": True} for i in sap}
@@ -2079,14 +2282,15 @@ def sec_decks(seed):
         H.s.clock.t += 0.05
         act.step(b, ctx, 0.05)
         by_legs = by_legs or getattr(act, "leg_cur", None) is not None
-    stood, d1 = list(b.pos), math.dist(a.pos, b.pos)
+    stood, d1, still = list(b.pos), math.dist(a.pos, b.pos), not CM._on_way(act)
     k = 3.1 / max(d1, 0.1)
     a.pos = [b.pos[0] + (a.pos[0] - b.pos[0]) * k, a.pos[1], b.pos[2] + (a.pos[2] - b.pos[2]) * k]
     for _ in range(60):
         H.s.clock.t += 0.05
         act.step(b, ctx, 0.05)
-    check(by_legs and d0 > 4.0 and d1 <= CM.STAY_R + 0.1 and math.dist(stood, b.pos) < 0.05, "beside her she stands, and does not shuffle "
-          "after her every step (%.1f m -> %.1f m; the other half a step on, she has moved %.2f m)" % (d0, d1, math.dist(stood, b.pos)))
+    check(by_legs and still and d0 > 4.0 and d1 <= CM.STAY_R + 0.1 and math.dist(stood, b.pos) < 0.05, "beside her she stands, the rest "
+          "of the way she came by given up, and does not shuffle after her every step (%.1f m -> %.1f m; the other half a step on, she "
+          "has moved %.2f m)" % (d0, d1, math.dist(stood, b.pos)))
     # to someone from outside, up on another deck, from just such a place
     H, hive, plan = factory_hive(seed)
     hive["doors"] = {i: {"slack": True} for i in sap}
@@ -2206,6 +2410,34 @@ def sec_open_pen(seed):
         offers(H, c)
         check(c.d["taken"]["stage"] == "loose" and "pen" not in c.d["taken"], "... and nobody stays penned by a pen that is no more")
         TEXTS.extend(harvest_texts(H))
+    # at its bars her feet are past the last of its floor's cells (the pane stands in the middle of the next): she is in it all the same
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    w = gate_blocks(H)
+    pen = hive["pens"][0]
+    pen.update({"cells": [[519 + i, 64, 519 + j] for i in range(3) for j in range(3)], "door": [520, 64, 518],
+                "outside": [520, 64, 517], "inside": [520, 64, 519]})
+    for x in range(518, 523):
+        for z in range(518, 523):
+            if x in (518, 522) or z in (518, 522):
+                for y in range(64, 67):
+                    w.set(x, y, z, B.bid("hollow_bars"))
+    for y in (64, 65):
+        w.set(520, y, 518, door, B.DOOR_LOCKED | (16 if y == 65 else 0))
+    at_bars = {}
+    for who, stage, pos, push in (("inside", "pen", (521.5, 64.0, 520.5), 2.0), ("outside", "loose", (523.5, 64.0, 520.5), -2.0)):
+        n = loose_in(H, "ba" + who, 64, pos, stage=stage)
+        if stage == "pen":
+            n.d["taken"]["pen"] = pen["id"]
+            pen["occ"].append(n.id)
+        for _ in range(40):
+            n.pos = list(CM.A.nav.move_entity(w, n.pos, [push, 0.0, 0.0], 0.05)[0])
+        off = {o[1].__name__ for o in offers(H, n)}
+        at_bars[who] = (round(n.pos[0], 2), H.pen_at(hive, n.pos) is None, "HollowEscape" in off, "HollowPace" in off, n.d["taken"]["stage"])
+    check(at_bars["inside"][1:] == (True, False, True, "pen") and at_bars["outside"][1:] == (True, True, False, "loose")
+          and 522.0 < at_bars["inside"][0] < 522.3 and 522.7 < at_bars["outside"][0] < 523.0, "pressed to the bars she is in her pen "
+          "still, a hand's breadth past its floor - and one outside at the same bars is loose (x, off the floor's cells, offered the run, "
+          "paces, on record: %s)" % at_bars)
     check(got == {"shut": (False, True, False), "gone": (True, False, True), "unlocked": (True, False, True), "open": (True, False, True),
                   "kept": (False, True, False), "walled": (False, True, False)}, "shut in it she paces; its door fallen, unlocked or "
           "open she goes for the way out - not with one of theirs in the doorway, nor where the opening is walled up (runs, paces, "
@@ -2479,13 +2711,13 @@ def sec_cost(seed):
         for j, (n, dv) in enumerate(women):
             ah = n.d["ahold"]
             rt = H.devices._rt(n, H.now())
-            t0 = time.perf_counter()
+            t0 = time.thread_time()                           # (what it costs, not how busy the machine is)
             if (i + j) % 2 == 0:
                 CM.step(H, n, ah, rt, 0.1)
                 CM.face(H, n, ah, rt)
             if (i + j) % 20 == 0:
                 CM.tick(H, n, hive, dv, k_of[dv["id"]], ah, rt, 1.0, H.now(), [])
-            t_mind += time.perf_counter() - t0
+            t_mind += time.thread_time() - t0
         if i % 20 == 0:
             AMB.update(H, hive, H.now())
             SOC.bg(H, hive, 1.0, H.now())
