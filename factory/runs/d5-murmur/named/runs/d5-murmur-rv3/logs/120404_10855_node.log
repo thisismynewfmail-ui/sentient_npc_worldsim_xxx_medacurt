@@ -1,0 +1,12 @@
+# hrun d5-murmur-rv3 browser 400 :: node /tmp/claude-0/s/584272172897/scratchpad/mut/tools/p_far.mjs --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far --kinds murmur --sheets device --port 8972
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:04+00:00
+# start 2026-12-23T12:04:05+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far
+1 kinds: murmur; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far/murmur.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far/together.png  {"kinds":1,"built":1,"updateMs":0.049,"updateP95":0.1,"frameMs":0.054,"crowdFigures":1,"draws":8,"tris":12982,"programs":40}
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far/report.json
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur-rv3/far/review.md
+no browser errors
+done in 5 s
+# rc=0  5s (after 1s in the queue)

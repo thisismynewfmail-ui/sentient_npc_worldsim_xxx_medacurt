@@ -1,0 +1,14 @@
+d5-murmur-v test_hollow_devices rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103448_21594_test_hollow_devices.log
+d5-murmur-v test_hollow_factory_client rc=1 6s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103449_21711_test_hollow_factory_client.log
+d5-murmur-v test_hollow_words rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103456_22127_test_hollow_words.log
+d5-murmur-v test_hollow_standins rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103502_22205_test_hollow_standins.log
+d5-murmur-v test_hollow_people rc=1 18s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103505_22338_test_hollow_people.log
+d5-murmur-v test_hollow_shaders rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur-v/logs/103523_22504_test_hollow_shaders.log
+ok   docs/hollow-kinds/murmur.md
+ok   sentient/hollow/dev_murmur.py
+ok   sentient/hollow/klines/murmur.py
+ok   sentient/hollow/kspec/murmur.py
+ok   tests/kinds/murmur.py
+ok   web/js/hollow/kind_murmur.js
+ok   web/js/hollow/pose_murmur.js
+CLEAN (7 files)

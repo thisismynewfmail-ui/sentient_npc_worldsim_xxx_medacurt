@@ -1,0 +1,117 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:04:07.869Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "murmur": {
+   "label": "Murmur Conduit",
+   "live": true,
+   "kind": "murmur",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "speaking 96 m, tier 2, far lights 0.74 0.55",
+     "bad": false
+    },
+    {
+     "label": "half a voice 96 m, tier 2, far lights 0.63 0.48",
+     "bad": false
+    },
+    {
+     "label": "SILENT 96 m, tier 2, far lights 0.11 0.09",
+     "bad": false
+    },
+    {
+     "label": "SWITCHED OFF 96 m, tier 2, far lights 0.00 0.00",
+     "bad": false
+    },
+    {
+     "label": "EMPTY 96 m, tier 2, far lights 0.11 0.09",
+     "bad": false
+    },
+    {
+     "label": "speaking 66 m, tier 1, far lights 0.48 0.36",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.049,
+  "updateP95": 0.1,
+  "frameMs": 0.054,
+  "crowdFigures": 1,
+  "draws": 8,
+  "tris": 12982,
+  "programs": 40
+ },
+ "layouts": {
+  "murmur.png": {
+   "cols": 3,
+   "rows": 2,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "speaking 96 m, tier 2, far lights 0.74 0.55",
+    "half a voice 96 m, tier 2, far lights 0.63 0.48",
+    "SILENT 96 m, tier 2, far lights 0.11 0.09",
+    "SWITCHED OFF 96 m, tier 2, far lights 0.00 0.00",
+    "EMPTY 96 m, tier 2, far lights 0.11 0.09",
+    "speaking 66 m, tier 1, far lights 0.48 0.36"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}

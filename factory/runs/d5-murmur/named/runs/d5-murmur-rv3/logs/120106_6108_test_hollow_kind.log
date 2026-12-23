@@ -1,0 +1,164 @@
+# hrun d5-murmur-rv3 light 900 :: python3 -B tests/test_hollow_kind.py --kind murmur
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:01:06+00:00
+# start 2026-12-23T12:01:06+00:00 on light5
+
+== murmur (seed 1)
+ok   U1   its own class is registered: dev_murmur.Murmur (the row's module: dev_murmur)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['cut', 'hope', 'ph', 'say']
+ok   U2   med.hoarse moved +0.0800 a gh; the row says +0.0800 (off by +0.0000, allowed 0.0080)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 35 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (45 gh in it, let out 13 times, put back 13 times)
+ok   U3   every cap holds at its peak (med.hoarse 0.800)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'answer' reached her 1 times (first in REACH['answer']): feel:loneliness, feel:trust, memory, mode
+ok   U4   'crack' reached her 1 times (first in REACH['crack']): feel:discomfort, mode
+ok   U4   'drink' reached her 1 times (first in a woman in it: water): feel:contentment, feel:trust, memory
+ok   U4   'hold' reached her 1 times (first in a woman in it: rest): feel:contentment
+ok   U4   'hush' reached her 1 times (first in REACH['hush']): feel:surprise, memory, mode
+ok   U4   'soothe' reached her 1 times (first in REACH['soothe']): feel:affection, feel:guilt, memory
+ok   U4   every word it sends is in the table
+FAIL U5   fx hollow_cm is named in its module and never sent in 19 scenes
+FAIL U5   no file under web/js names hollow_cm: nobody will see it
+ok   U6   rest (care) is offered in 4 states (a woman in it) and does what it says: hive.devices.h1:murmur:1.proc.s[0].on 1 -> 0; hive.devices.h1:murmur:1.proc.s[0].rest_t null -> 5055.0; hive.devices.h1:murmur:1.st.hope 0.64 -> 0
+ok   U6   water (care) is offered in 5 states (a woman in it) and does what it says: hive.devices.h1:murmur:1.proc.s[0].wet_t null -> 5105.0; women.w0.body.thirst 0.15412 -> 0; women.w0.hold.drink (new) 1
+ok   U6   cowl (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:murmur:1.proc.s[0].cowl 0 -> 1; hive.devices.h1:murmur:1.proc.s[0].cowl_t null -> 5005.0; hive.devices.h1:murmur:1.proc.s[0].on 1 -> 0
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   cut (sabotage) is offered in 8 states (empty) and does what it says: hive.devices.h1:murmur:1.st.cut 0 -> 1; hive.eco.hold [] -> [{"line": "calm", "dev": "h1:murmur:1", "src": "h1:murmur...
+ok   U6   ov_open (sabotage) is offered in 3 states (empty) and does what it says: hive.devices.h1:murmur:1.ov (new) {"open": true, "t": 5000.0}
+ok   U6   ov_push (sabotage) is offered in 1 states (empty, in the sequence overload) and does what it says: a step of overload
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 13 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['cw', 'rs']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 30 keys in the world and out of it
+ok   U7   vals of nobody: the same 30 keys for an empty focus
+ok   U8   one 145 s step is 145 one-second steps (rested): 22 numbers, 4 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 9 numbers, 2 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 145 s step is 145 one-second steps (worst): 24 numbers, 0 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 11 numbers, 1 of them moved
+ok   U9   2.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (1 out; with the framework's 1 and 1)
+ok   U-E  calm stands at 0.397; the row says 0.4 x 1, at most 1
+ok   U-E  stopped at med.hoarse >= 0.6, it takes her no further
+ok   U-W  hope 1.0 against 0.0: line calm 0.1092 against 0.2898, x 0.377; reads says x (1 - 0.625 hope), x 0.375
+FAIL U-W  out of the world hope is mind.bg's 0.10: line calm 0.2893, and 0.2718 in it at that will
+ok   U-W  silence 1.0 against 0.0: line calm 0.000878 against 0.2898, x 0.003; reads says x (1 - 1 silence), x 0
+ok   U-W  out of the world silence is mind.bg's 0.10: line calm 0.2893, and 0.2823 in it at that will
+ok   U-C  chores in a factory hive: regrow, repair, service
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:murmur:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:murmur:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:murmur:1.fault true -> false; hive.devices.h1:murmur:1.fault_t (gone) 5000.0; hive.devices.h1:murmur:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:murmur:1.p_low true -> false
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 7 modes is reached by her own scores: speak (panics), hope (fights), silent (fights), listen (drifts), hoarse (is worn out), panic (panics), despair (despairs)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   2 places it touches her, none of them intimate: ['l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  one voice out of the world gives every deck 0.4 x (1 - 0.625 x 0.1) x (1 - 0.1) = 0.3375 of calm ([0.334155, 0.334155, 0.334155])
+ok   OWN  its light goes out as the vein parts, before the machine has worked again
+ok   OWN  the vein to deck 1 cut: that deck's calm runs out (0.030), the others keep theirs (0.337, 0.337); st.cut 1
+ok   OWN  a cut vein leaves its record, and opens a Wright's service
+ok   OWN  a Wright's service at it is done
+ok   OWN  the service found and mended the vein: deck 1 hears her again (0.310)
+ok   OWN  every vein cut: st.cut 7, no more to offer
+ok   OWN  the script read whole gives a deck: got 0.4, want 0.4 (off by +0, allowed 0.008)
+ok   OWN  hope slipped in whole costs the hive 0.25 of it: got 0.25, want 0.25 (off by +0, allowed 0.005)
+ok   OWN  half a hope costs half of that: got 0.125, want 0.125 (off by +0, allowed 0.0025)
+ok   OWN  her silence gives nothing
+ok   OWN  a voice soothes by its grade, whole up to hoarse 0.3 and half as well at 0.6
+ok   OWN  a game hour of reading aloud: hoarse: got 0.08, want 0.08 (off by +0, allowed 0.0024)
+ok   OWN  phrases in it (one every 8 clock s): got 6, want 6 (off by +0, allowed 1)
+ok   OWN  water: her thirst down 0.30, the hour ahead wears her 0.048, not 0.080
+ok   OWN  with a wet throat an hour wears it: got 0.048, want 0.048 (off by +8.327e-17, allowed 0.0024)
+ok   OWN  at rest nothing is asked of her
+ok   OWN  an hour's rest gives some of it back (0.128 -> 0.090), and not a word
+ok   OWN  a voice at rest is not rested again (not offered)
+ok   OWN  then the horn draws again
+ok   OWN  the wear stops at 0.6 (0.6000)
+ok   OWN  her reading takes the fear off a listener on deck 1: 0.14 from 0.81, against 0.35 when she keeps silent
+ok   OWN  the deck whose vein is cut hears nothing (0.35 and 0.35)
+ok   OWN  the script alone gives no hope
+ok   OWN  her own words do: 0.69 on deck 1, 0.40 behind the cut vein
+ok   OWN  a rumour of help is loose in the halls (1), and somebody answered her
+ok   OWN  silence: halls restless a game hour - noted once (1.0 h), and she is ['replaced']
+ok   OWN  hope alone: halls restless a game hour - noted once (1.0 h), and she is ['replaced']
+ok   OWN  a session of the script: the halls rest (nothing noted)
+ok   OWN  in the world, into halls that were restless: her settling hour runs from the seat (0 s off), and reading she is not noted (0.08 gh)
+ok   OWN  out of the world, into halls that were restless: her settling hour runs from the seat (0 s off), and reading she is not noted (0.06 gh)
+ok   OWN  a deck short of power: the halls are restless (calm 0.04) and none of it is hers
+ok   OWN  the cowl up: the halls are restless (calm 0.04) and none of it is hers
+ok   OWN  every vein cut: the halls are restless (calm 0.04) and none of it is hers
+ok   OWN  a voice at rest: the halls are restless (calm 0.14) and none of it is hers
+ok   OWN  she reads: all three decks' records carry her, the empty second horn hushes none ([{'calm': 1.0, 'hope': 0.0}, {'calm': 1.0, 'hope': 0.0}, {'calm': 1.0, 'hope': 0.0}])
+ok   OWN  a cut vein: deck 1's record is empty ([{'calm': 0.0, 'hope': 0.0}, {'calm': 1.0, 'hope': 0.0}, {'calm': 1.0, 'hope': 0.0}])
+ok   OWN  her own words: hope 1.00, less calm (0.38)
+ok   OWN  silent, the records are silent on every deck
+ok   OWN  speaking again they carry her; the cowl up, nothing
+ok   OWN  an empty seat leaves nothing in them
+ok   OWN  reading, the panel, st.say and the ledger agree (('script', '0.08 a game hour', 4, True))
+ok   OWN  let be for her body's sake: no load, no light, no calm (('eased', '0.00 a game hour', 0, False))
+ok   OWN  asleep: nothing taken (('mute', '0.00 a game hour', 0, False)), and no water for one who cannot swallow (not offered)
+ok   OWN  in the world, her body failing: no wear, no phrase, no blame ((0.2, 0, 0.0, 0.0))
+ok   OWN  ... and the panel, st.say and the ledger say so (('eased', '0.00 a game hour', 0, False))
+ok   OWN  ... a rest given to her goes on giving (0.1968)
+ok   OWN  ... well again she reads, and halls still restless have an hour to settle (0.00)
+ok   OWN  out of the world, her body failing: no wear, no phrase, no blame ((0.2, 0, 0.0, 0.0))
+ok   OWN  ... and the panel, st.say and the ledger say so (('eased', '0.00 a game hour', 0, False))
+ok   OWN  ... a rest given to her goes on giving (0.1968)
+ok   OWN  ... well again she reads, and halls still restless have an hour to settle (0.00)
+ok   OWN  past her session's end the horn is done with her: panel and light say so till she is moved (('done', '0.00 a game hour', 0, True))
+ok   OWN  in the world, her voice at its stop: ('worn', '0.00 a game hour', 0, False), not a phrase
+ok   OWN  ... the halls hear nothing (0.04) and none of it is hers
+ok   OWN  ... a worn voice can be rested, and mends (0.584)
+ok   OWN  out of the world, her voice at its stop: ('worn', '0.00 a game hour', 0, False), not a phrase
+ok   OWN  ... the halls hear nothing (0.03) and none of it is hers
+ok   OWN  far off, silent or empty, two embers - a sleeping model's last word is not believed ([0.12, 0.1], [0.12, 0.1], [0.12, 0.1])
+ok   OWN  ... the fuller her voice the brighter ([0.832, 0.625], half [0.714, 0.537]), switched off none ([0, 0])
+ok   OWN  ... and near by they follow the model's own swell ([0.975, 0.73])
+ok   OWN  the panel says what she says: {'now': 'There is no road.', 'n': '2', 'own': '0'}
+ok   OWN  ... and whose words they are, when they are hers (['own'])
+ok   OWN  a shut mouth reads as one
+ok   OWN  a silent woman's voice is not rested: 'She is silent.'
+ok   OWN  the cowl lifts
+ok   OWN  under a lifted cowl her words stay in the alcove
+ok   OWN  the cuffs open, she is out, the seat is as it was
+ok   OWN  an empty seat says nothing
+FAIL murmur (seed 1): 152 ok, 3 failed, 1 skipped, 3.0 s (OWN 1.56, U4 0.46, U-W 0.38)
+     again: FUZZ_SEED=1 python3 -B tests/test_hollow_kind.py --kind murmur --only U5,U-W
+# rc=1  7s (after 0s in the queue)

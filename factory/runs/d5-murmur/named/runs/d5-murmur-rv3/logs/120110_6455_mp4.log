@@ -1,0 +1,6 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/verify_rv2/mp4.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:01:10+00:00
+# start 2026-12-23T12:01:10+00:00 on light4
+50.0 [(0.3212, 0.072, 5), (0.3212, 0.072, 5)]
+145.0 [(0.3342, 0.2088, 16), (0.3342, 0.2088, 16)]
+# rc=0  2s (after 0s in the queue)

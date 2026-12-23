@@ -1,0 +1,6 @@
+# hrun d5-murmur-rv3 light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind murmur --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:30+00:00
+# start 2026-12-23T12:04:30+00:00 on light6
+usage: run.py [-h] [--kind KIND] [--tree TREE] [--suite]
+run.py: error: unrecognized arguments: --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur
+# rc=2  0s (after 0s in the queue)

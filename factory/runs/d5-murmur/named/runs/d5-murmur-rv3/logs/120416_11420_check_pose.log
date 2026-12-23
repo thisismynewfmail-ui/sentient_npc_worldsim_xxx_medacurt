@@ -1,0 +1,9 @@
+# hrun d5-murmur-rv3 light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_pose.py murmur --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:16+00:00
+# start 2026-12-23T12:04:16+00:00 on light2
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_pose.py", line 38, in <module>
+    src = open(a.pose, encoding="utf-8").read()
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'murmur'
+# rc=1  0s (after 0s in the queue)

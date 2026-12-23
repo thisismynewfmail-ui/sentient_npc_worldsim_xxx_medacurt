@@ -1,0 +1,46 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d5-murmur",
+   "title": "WP-D5.3 `murmur` - Murmur Conduit",
+   "device": "murmur",
+   "notes": true,
+   "rounds": 4,
+   "extra": "READ FIRST: runs/d5-murmur/from_coordinator.md, everything in runs/d5-murmur/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d5-murmur",
+ "run": "wf_33854f93-9c3",
+ "started": "2026-12-23T12:42:43.815Z",
+ "now": "repair 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair3",
+   null,
+   "a5bbd4f23e3a5d81d",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d5-murmur",
+ "head": "bede6e33547a58757abef99e2296bb7b1a6f90b3",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:19Z"
+}

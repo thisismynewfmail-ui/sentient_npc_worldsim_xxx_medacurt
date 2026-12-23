@@ -1,0 +1,22 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/verify_rv3/end.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:01:52+00:00
+# start 2026-12-23T12:01:52+00:00 on light2
+== past her session's end, near and far, 24 s
+step 1.0 near (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 0) held True st {'ph': 1, 'hope': 0.0, 'cut': 0, 'say': 0} whose done rate 0.00 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+step 1.0 far  (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 1) held True st {'ph': 1, 'hope': 0.1, 'cut': 0, 'say': 4} whose script rate 0.07 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+step 8.0 near (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 0) held True st {'ph': 1, 'hope': 0.0, 'cut': 0, 'say': 0} whose done rate 0.00 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+step 8.0 far  (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 1) held True st {'ph': 1, 'hope': 0.1, 'cut': 0, 'say': 4} whose script rate 0.07 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+step 24.0 near (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 0) held True st {'ph': 1, 'hope': 0.0, 'cut': 0, 'say': 0} whose done rate 0.00 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+step 24.0 far  (0.0144, 1, 9.0, 1) -> (0.0144, 1, 9.0, 1) held True st {'ph': 1, 'hope': 0.1, 'cut': 0, 'say': 4} whose script rate 0.07 a game hour ["Through the veins: 'Nobody is coming. Nobody need come.'"]
+== the end inside one step of 40 s (end 10 s in)
+near (0.0058, 0, 3.6, 1) -> (0.0202, 1, 12.6, 0)
+far  (0.0058, 0, 3.6, 1) -> (0.0202, 1, 12.6, 1)
+== failing, far, with a second far Conduit well: ambient; then healed
+[None, None, None] {'ph': 1, 'hope': 0.0, 'cut': 0, 'say': 0} {'ph': 3, 'hope': 0.1, 'cut': 0, 'say': 4}
+== worn far, long steps: hoarse from 0.55, 200 s
+1.0 (0.6, 4, 33.1, 0) {'ph': 4, 'hope': 0.0, 'cut': 0, 'say': 0} 0 None True
+20.0 (0.6, 4, 33.0, 0) {'ph': 4, 'hope': 0.0, 'cut': 0, 'say': 0} 0 None True
+200.0 (0.6, 4, 33.0, 1) {'ph': 4, 'hope': 0.1, 'cut': 0, 'say': 0} 0 None True
+== saved record without the new key `end`, and a restored one
+{'s': [{'who': 'w0', 't0': 5000.0, 'cowl': 0, 'cowl_t': None, 'rest_t': None, 'wet_t': None, 'said': 23.0, 'hoped': 0.0, 'mute': 0, 'fear': 0.31, 'on': 1, 'end': 5150.0}], 'restless': 0.0, 'spoken': 23.0} {'ph': 2, 'hope': 0.0, 'cut': 0, 'say': 4} script
+# rc=0  0s (after 0s in the queue)

@@ -1,0 +1,11 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --help
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:17+00:00
+# start 2026-12-23T12:04:17+00:00 on light2
+usage: run.py [-h] [--kind KIND] [--tree TREE] [--suite]
+
+options:
+  -h, --help   show this help message and exit
+  --kind KIND
+  --tree TREE
+  --suite
+# rc=0  0s (after 0s in the queue)

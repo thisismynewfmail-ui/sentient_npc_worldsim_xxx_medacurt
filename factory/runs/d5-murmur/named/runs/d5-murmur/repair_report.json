@@ -1,0 +1,73 @@
+{
+ "commits": [
+  "dac14dc6",
+  "7015bdce",
+  "dae4926f",
+  "9588c6b3",
+  "ca23a6da",
+  "89e2d807",
+  "ff6dba68"
+ ],
+ "summary": "All 17 findings of the two verdicts were confirmed and repaired; none was wrong. Server: one rule (bars()) says what keeps the horn from her voice, and the ledger, wear, panel, blame and ambient record all read it. A new state key st.say says how much voice is in the horn. Client: a new body built round her measured envelope, with one skinned draw for hood ribs, bell, claws and tendons, and light driven by st.say. The branch has factory-next edca05be merged in, every commit is signed and owncheck is CLEAN. The kind runner, registry, cantor2, growth, chores, creative, ground and controls_fuzz are still red; the causes I found are in shared code or in the suites (needs.md 6 to 9). No session of the real game has been played with this kind.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind murmur",
+   "result": "RED: 135 ok, 3 failed, 1 skipped, the same on 5 seeds. All own checks ok. U5 twice takes the field name hollow_cm for an effect; U-W once compares two will flags far with one near (needs 8, 9)"
+  },
+  {
+   "name": "verify/mutate.py",
+   "result": "9 guards turned off one by one: all 9 turn the kind's own checks red (run before the last merge of factory-next)"
+  },
+  {
+   "name": "check_fit (6 modes, 1.50/1.67/1.92 m, 4 outfits)",
+   "result": "0 failures; before: 12.6 cm deep in her shins, up to 226 cm2 through the skirt"
+  },
+  {
+   "name": "check_pose, check_mind, client run.py",
+   "result": "0 failures; 13,886 of 14,000 triangles, no allocation of its own"
+  },
+  {
+   "name": "panel, panel_kind, lines, words, economy, econz, devices, shaders, biomech, decks, holds, standins, saves, site2, panel_client, body_devices, work_devices, factory_client, minds2, captive_mind, people --no-browser",
+   "result": "PASS on the final head (holds had 1 failure, a sling's distance, in one run before the last merge)"
+  },
+  {
+   "name": "test_hollow_registry",
+   "result": "RED 1: kindspec imports life.mind for any row with mind events; shared code, needs 7"
+  },
+  {
+   "name": "test_hollow_cantor2",
+   "result": "RED 2: the same import, and F2 expects no lone live kind; both green on factory-next"
+  },
+  {
+   "name": "test_hollow_growth",
+   "result": "RED 9: 8 the same on factory-next, 1 because the kind is live"
+  },
+  {
+   "name": "test_hollow_chores section K, creative I-ALARM",
+   "result": "RED 2 and 1: the suites do not reckon with this live kind (needs 6); green on factory-next"
+  },
+  {
+   "name": "test_hollow_ground days",
+   "result": "RED 2, the same two on factory-next"
+  },
+  {
+   "name": "controls_fuzz --kinds murmur",
+   "result": "RED 3: S4 stops at the missing economy._fail (also on factory-next), I-CARE then has nothing to judge"
+  },
+  {
+   "name": "castes2 --kind murmur --unit (fp/wp23 merged in an export)",
+   "result": "PASS, before the last merge of factory-next"
+  },
+  {
+   "name": "devices gallery (all sheets), people gallery (holds, standins)",
+   "result": "rc 0, no gate failed in the final devices run; pictures read, review.md ticked with notes in out/d5-murmur/rep_gal2"
+  },
+  {
+   "name": "test_hollow_kind --world, floor2, balance",
+   "result": "NOT RUN: --world is in the help but the parser refuses it; floor2 and balance are on no branch I could find"
+  }
+ ],
+ "deviations": "st has a new key `say` (0..4). The claws are arched over her wrists, not closed on them, so that the widest forearm clears them in a struggle. The cut's work-round is gone, because factory-next now hands the picked deck to the effect. Bone covers about 27 % of the machine's pixels in the sketch (aim 10 to 15). While she speaks her back is 8 to 10 cm off the shell, because she leans to the horn.",
+ "blocked": "Nothing blocks the package. Outside its files: the pale anchor block under the seat stays visible until kitc's `bare` flag lands, and needs.md 6 to 9 wait on shared code and suites.",
+ "notes": "SERVER. 1 settling hour: her own seat time (who, t0) is kept in the place's record, near and far alike. 2 row: the overload verbs and effects are declared in the row; dump equality is green. 3 ambient: all three decks are worked out from the present over every Conduit, strongest voice wins. 4 blame: restless hours count only while the horn could take her voice, from a game hour after it began. 5 words: the machine now makes the movements, and her persona, lines and page were reworded to the model. 6 water is refused to a woman who is not awake. CLIENT. 1 legs and skirt: seat moved to z -0.22, narrow neck under it, plinth pulled back. 2 hood hinges behind the shoulders, shell scooped, arms lowered, less head turn when listening. 3 and 4: switched off means no light; silence, rest, cowl up, eased or asleep leave an ember, from st.say. 5 eased is a bar: load 0, no wear, no veins. The gallery's eased panel still shows a lit machine because its stand-in tile keeps demo.st. 6 light hue colours hood and script, vein colour the rings and veins; without a chosen hue the row's violet, not the hive's green. 7 ribs fold one after another, the horn swings aside, draws back, leans closer. 8 the bell is low at her left, clear of her face from the front. 9 claws are hinged on the arm ends and lie open on the empty seat. 10 look: one root from crook to plinth, laced sinew seat, ridged and chipped bell, keel and tendons down the back. 11 review.md is ticked with notes. STILL WEAK: beacons faint at 70 m; the plinth is lost at 30 m by night; a Wright stands about 1.8 m from the horn, so its service is watched rather than worked; 'Load 1.00 AT THE LIMIT' for ordinary speech is the shared load formula."
+}

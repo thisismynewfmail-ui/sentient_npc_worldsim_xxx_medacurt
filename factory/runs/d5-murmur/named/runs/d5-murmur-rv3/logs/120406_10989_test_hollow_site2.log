@@ -1,0 +1,39 @@
+# hrun d5-murmur-rv3 light 1500 :: python3 -B tests/test_hollow_site2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:06+00:00
+# start 2026-12-23T12:04:06+00:00 on light6
+ok   the size's extent box holds the plan's extent (plan (-28, -21, 87, 81) in (-29, -22, 88, 82); half 58 <= 59)
+ok   the cover map: 3567 columns outside the compound, 288 under deck 1's wings (top lining -8)
+ok   flat land at 64: a site ((1226, 968, 64, 1); 6 candidates, 0.06 s)
+ok   spaced from the town as a v1 compound (210 >= 130), its halls clear of the town's ground, its floor the land's (64)
+ok   its gate turned away from the town (rot 1)
+ok   the same land and seed give the same site
+ok   the land at 50: no spot (the decks would reach the lava)
+ok   F6 at 50: refused 'height'
+ok   F6 at 106: refused 'height'
+ok   the bare spot passes the exact checks and the cover sweep
+ok   a river 10 blocks past the compound, across a deep wing: 'water'
+ok   F6 there: refused 'water'
+ok   a river clear of the extent (+ 8 + its width + 14): accepted
+ok   a road over a deep wing only: accepted (the rock over the wing is checked, not the road)
+ok   a road over the compound: 'road'
+ok   a valley under a deck-1 wing (the land at 58, the wing's lining at 56 + 3 wanted): 'cover'
+ok   F6 there: refused 'cover'
+ok   the land 5 down over the same wing: enough rock
+ok   the cover sweep turns with the hive (the same wing's valley found at rot 1, 2, 3: 3)
+ok   a town site within r * 1.65 + 8 of the extent: 'site'
+ok   F6 there: refused 'site'
+ok   the same site r * 1.65 + 10 from the extent + 8: accepted
+ok   an ancient site 10 past the extent + 8: 'site'
+ok   a lake within its radius + 8 of the extent: 'water'
+ok   a v2 map's lake cell meeting the extent + 8: 'water'
+ok   no candidate's centre within max(320, half + half + 64) = 320 of another hive (6 candidates)
+ok   extents 10 apart: 'hive'
+ok   F6 there: refused 'hive'
+ok   extents 20 apart: accepted
+ok   a v1 hive counts with its skirt (its bounds + 6)
+ok   F6 over a chunk somebody has edited: 'changed'
+ok   F6 over a saved chunk: 'changed'
+ok   F6 110 blocks from a town (a rolled hive keeps 130 away): accepted - the admin's choice (None)
+ok   every refusal has its words for the F6 panel
+ALL OK in 4.1s
+# rc=0  4s (after 0s in the queue)

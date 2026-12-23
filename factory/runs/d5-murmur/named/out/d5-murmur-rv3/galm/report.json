@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:21:27.365Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "murmur": {
+   "label": "Murmur Conduit",
+   "live": true,
+   "kind": "murmur",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "murmur occupied - day",
+     "bad": false
+    },
+    {
+     "label": "murmur occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "murmur occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "murmur empty - night",
+     "bad": false
+    },
+    {
+     "label": "murmur working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "murmur stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "murmur occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "murmur occupied - 70 m (tier 1, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "murmur close look - day",
+     "bad": false
+    },
+    {
+     "label": "murmur close look - night",
+     "bad": false
+    },
+    {
+     "label": "murmur hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "murmur a chore: wright, service (probe)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "murmur_p0",
+     "k": "murmur",
+     "m": "speak",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0549,
+    "hue": 257,
+    "n": 10788,
+    "declared": "#b69cff",
+    "glow": "#5dff8a",
+    "hueDiff": 1,
+    "coverageOk": true,
+    "hueOk": true
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13886,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13886
+    }
+   },
+   "staticVerts": 7131,
+   "farVerts": 2811,
+   "far": {
+    "draws": 4,
+    "tris": 4396,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 4396
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "service",
+    "style": "probe",
+    "prop": "wand",
+    "chorePose": true,
+    "tendT": {
+     "style": "probe",
+     "fwd": 0.6,
+     "up": 0.93
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 122.8,
+    "withKg": true
+   },
+   "mergeMs": 80.7,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13886 tris <= 14000 (alone: 9 draws, 13886 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 4396 <= 40 % of near 13886"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 7131 <= 20000, far 2811 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 5.49 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 257 within 25 degrees of its declared palette #b69cff (off by 1)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (murmur/speak)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 122.8 ms (with its geometry merge); merges 80.7 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.037,
+  "updateP95": 0.1,
+  "frameMs": 0.04,
+  "crowdFigures": 1,
+  "draws": 8,
+  "tris": 12982,
+  "programs": 45
+ },
+ "layouts": {
+  "murmur.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "murmur occupied - day",
+    "murmur occupied - hive night",
+    "murmur occupied - night, another side",
+    "murmur empty - night",
+    "murmur working state, close (demo.st2)",
+    "murmur stand-ins at night (1/1 figures)",
+    "murmur occupied - 30 m (tier 0)",
+    "murmur occupied - 70 m (tier 1, 2 beacons)",
+    "murmur close look - day",
+    "murmur close look - night",
+    "murmur hive power failing (pw 0.1)",
+    "murmur a chore: wright, service (probe)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 4
+ }
+}

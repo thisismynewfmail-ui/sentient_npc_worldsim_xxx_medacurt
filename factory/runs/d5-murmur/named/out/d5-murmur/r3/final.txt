@@ -1,0 +1,16 @@
+d5-murmur test_hollow_econz rc=0 4s fails=0 131534_14060_test_hollow_econz.log
+d5-murmur test_hollow_saves rc=0 17s fails=0 131538_14281_test_hollow_saves.log
+d5-murmur test_hollow_site2 rc=0 1s fails=0 131555_14711_test_hollow_site2.log
+d5-murmur test_hollow_holds rc=0 45s fails=0 131556_14746_test_hollow_holds.log
+d5-murmur test_hollow_captive_mind rc=0 25s fails=0 131641_15702_test_hollow_captive_mind.log
+d5-murmur test_hollow_minds2 rc=0 24s fails=0 131706_15874_test_hollow_minds2.log
+d5-murmur test_hollow_body_devices rc=0 27s fails=0 131730_16177_test_hollow_body_devices.log
+d5-murmur test_hollow_work_devices rc=0 18s fails=0 131757_16494_test_hollow_work_devices.log
+d5-murmur test_hollow_standins rc=0 2s fails=0 131815_16736_test_hollow_standins.log
+d5-murmur test_hollow_devices rc=0 2s fails=0 131817_16788_test_hollow_devices.log
+d5-murmur test_hollow_shaders rc=0 5s fails=0 131819_16831_test_hollow_shaders.log
+d5-murmur test_hollow_words rc=0 4s fails=0 131824_17027_test_hollow_words.log
+d5-murmur test_hollow_lines rc=0 0s fails=0 131828_17090_test_hollow_lines.log
+d5-murmur test_hollow_economy rc=0 3s fails=0 131828_17124_test_hollow_economy.log
+d5-murmur test_hollow_decks rc=0 1s fails=0 131831_17160_test_hollow_decks.log
+d5-murmur test_hollow_chores rc=0 3s fails=0 131946_18278_test_hollow_chores.log

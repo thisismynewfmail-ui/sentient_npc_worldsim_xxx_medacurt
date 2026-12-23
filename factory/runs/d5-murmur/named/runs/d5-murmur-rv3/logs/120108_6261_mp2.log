@@ -1,0 +1,9 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/verify_rv2/mp2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:01:08+00:00
+# start 2026-12-23T12:01:08+00:00 on light4
+== let be (failing) out of the world: wear, phrases, blame, listeners
+well    (0.007, 0) -> (0.209, 16) st {'ph': 16, 'hope': 0.1, 'cut': 0, 'say': 4} whose script cost {'rate': '0.07 a game hour', 'left': '5.4 game hours', 'good': '100 in 100'} calm [0.334, 0.334, 0.334] restless 0 notes None held True ask None listener {'h': 0.4135} log ["Through the veins: 'There is a road. It begins behind the bone arch.'", "Through the veins: 'You are kept. You are kept well.'", "Through the veins: 'The hall is your house now.'"]
+failing (0.007, 0) -> (0.007, 0) st {'ph': 0, 'hope': 0.0, 'cut': 0, 'say': 0} whose eased cost {'rate': '0.00 a game hour', 'left': 'as long as she likes', 'good': '100 in 100'} calm [0.029, 0.029, 0.029] restless 0 notes None held True ask None listener {'h': 0.4} log []
+== in the world eased the same time
+(0.007200000000000001, 0) (0.20879999999999962, 16) {'ph': 16, 'hope': 0.1, 'cut': 0, 'say': 4} None 0.0
+# rc=0  1s (after 0s in the queue)

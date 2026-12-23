@@ -1,0 +1,19 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/verify_rv2/mp3.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:01:09+00:00
+# start 2026-12-23T12:01:09+00:00 on light4
+== in the world: ease() for 140 s against bg() of a failing woman
+(0.007200000000000001, 0, 0.0) (0.007200000000000001, 0, 0.0)
+== sleep clock (40x) and fast clock, calm 0, script, step .5 s real, hive beat every 1/2/5 s real
+20.0 1.0 0.2 None
+20.0 2.0 0.6 None
+20.0 5.0 1.0 {'restless_h': 1.0}
+40.0 1.0 0.6 None
+40.0 2.0 0.6 None
+40.0 5.0 1.4 {'restless_h': 1.0}
+100.0 1.0 1.0 {'restless_h': 1.0}
+100.0 2.0 1.0 {'restless_h': 1.0}
+100.0 5.0 1.0 {'restless_h': 1.0}
+200.0 1.0 0.0 None
+200.0 2.0 0.0 None
+200.0 5.0 0.0 None
+# rc=0  1s (after 0s in the queue)

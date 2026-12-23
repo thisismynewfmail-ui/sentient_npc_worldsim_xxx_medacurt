@@ -1,0 +1,50 @@
+# hrun d5-murmur-rv3 light 200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind murmur
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:04:30+00:00
+# start 2026-12-23T12:04:30+00:00 on light5
+ok   the row and the text module load without an error
+ok   every mode shows a documented hold.m: speak, hope [defiant], silent [silence], listen, hoarse [sag], panic, despair, watch, sag
+ok   every mode has signs: a name of captive_mind.SPEC, or a hold.m in mind.hm
+ok   every gaze is one of ['alien', 'dart', 'down', 'fellow', 'human', 'player', 'up'], every shout one of ['call', 'help']
+ok   every feeling of an event is one the mind has (life/mind.py EMOTIONS)
+ok   every event that forces a mode holds it for some seconds
+ok   no bare % in an event's memory (it is a %-format: %(noun)s, %(town)s, %(kin)s only)
+ok   a line for entering, for every mode with a line gap, for every event that names one, for the sight of it
+ok   mind.lines names every line key, and no other (the lines suite asks for what it names)
+ok   words of its own for every mode whose plain words are missing or another machine's
+ok   the Kind has the hooks the row names (scores, body_text)
+ok   no will flag takes a name of the framework's in her hold record
+note a will flag named like a feeling: in the kinds' runner her.set / her.pin(<name>=...) is the FLAG and feel_<name>= the feeling; a new flag gets a name of its own
+       hope
+ok   a background constant for every will flag (mind.bg)
+ok   mind.reads says of every will flag what it does
+ok   the device module reads every will flag in her hold (kindspec.will(ah, "<flag>", bg))
+ok   mind.readers names the function that reads each will flag (test_hollow_registry.py asks it of a live kind)
+ok   each reader's own source holds the literal will(ah, "<flag>" or ah.get("<flag>" (R-5; not her.ah, not a constant for the name, not a helper it calls)
+ok   15 line keys: lists of (plain, strong) tuples
+ok   4 pairs a key; 3 thoughts for every key mind.lines names (sight.murmur may do without)
+ok   nothing repeats within its key
+ok   179 texts of at most 110 characters
+ok   in her lines and thoughts: no word of the sexual vocabulary
+ok   in her lines and thoughts: no girls, lasses, maidens
+ok   in her lines and thoughts: no modern slang
+ok   in her lines and thoughts: no *actions*
+ok   in her lines and thoughts: no childbirth
+ok   in her lines and thoughts: no 'strip'
+ok   in her lines and thoughts: no brand, scar or mark on her
+ok   in her lines and thoughts: no word of test_hollow_captive_mind's list
+ok   in her lines and thoughts: no {name} but name, rel, full, first, town, captor, kin, device, job
+ok   M7, over sight.murmur, WORDS and PAINS: no sexual or reproductive word
+ok   M7, over sight.murmur, WORDS and PAINS: no girl
+ok   M7, over sight.murmur, WORDS and PAINS: no strip
+ok   M7, over sight.murmur, WORDS and PAINS: no wet, damp, clinging
+ok   M7, over sight.murmur, WORDS and PAINS: no daughter, son, child, mother
+ok   PERSONA is there (the language model is told where she is)
+ok   PERSONA: one paragraph, 'You ...', 824 of 1200 characters
+ok   PERSONA: no word of the lists, no rating rule
+ok   PAINS and WORDS are written (the registry suite asks both of a live kind, with the persona)
+ok   DONE: 5 texts of at most 140 characters
+ok   LOG: 7 texts of at most 140 characters
+ok   the words suite over 6 files of the kind (0 hits let through by the allow list)
+
+murmur: 0 failure(s), 1 note(s)
+# rc=0  1s (after 0s in the queue)

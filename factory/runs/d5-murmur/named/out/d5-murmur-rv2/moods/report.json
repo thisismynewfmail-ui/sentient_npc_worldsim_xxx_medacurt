@@ -1,0 +1,147 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:44:00.704Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "murmur": {
+   "label": "Murmur Conduit",
+   "live": true,
+   "kind": "murmur",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "panic / scared",
+     "bad": false
+    },
+    {
+     "label": "despair / sad",
+     "bad": false
+    },
+    {
+     "label": "silence / angry",
+     "bad": false
+    },
+    {
+     "label": "defiant / neutral",
+     "bad": false
+    },
+    {
+     "label": "listen / neutral",
+     "bad": false
+    },
+    {
+     "label": "sag / sad",
+     "bad": false
+    },
+    {
+     "label": "watch / surprised",
+     "bad": false
+    },
+    {
+     "label": "struggle / scared",
+     "bad": false
+    },
+    {
+     "label": "from behind, day",
+     "bad": false
+    },
+    {
+     "label": "from her left, day",
+     "bad": false
+    },
+    {
+     "label": "from above, day",
+     "bad": false
+    },
+    {
+     "label": "straight front, day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.096,
+  "updateP95": 0.1,
+  "frameMs": 0.142,
+  "crowdFigures": 1,
+  "draws": 8,
+  "tris": 12982,
+  "programs": 40
+ },
+ "layouts": {
+  "murmur.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "panic / scared",
+    "despair / sad",
+    "silence / angry",
+    "defiant / neutral",
+    "listen / neutral",
+    "sag / sad",
+    "watch / surprised",
+    "struggle / scared",
+    "from behind, day",
+    "from her left, day",
+    "from above, day",
+    "straight front, day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 8
+ }
+}

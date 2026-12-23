@@ -1,0 +1,8 @@
+# hrun d5-murmur-rv3 light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/verify_rv3/end3.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv3-d5-murmur  queued 2026-12-23T12:02:27+00:00
+# start 2026-12-23T12:02:27+00:00 on light4
+far, end at 20 s, after 24.0 0.0288 {'ph': 2, 'hope': 0.0, 'cut': 0, 'say': 0} done 0.00 a game hour held True on 1
+far, end at 20 s, after 30.0 0.0288 {'ph': 2, 'hope': 0.0, 'cut': 0, 'say': 0} done 0.00 a game hour held True on 1
+far, end at 20 s, after 44.0 0.0288 {'ph': 2, 'hope': 0.0, 'cut': 0, 'say': 0} done 0.00 a game hour held True on 1
+far, end at 20 s, after 46.0 0.0288 {'ph': 2, 'hope': 0.0, 'cut': 0, 'say': 0} None None held False on 0
+# rc=0  0s (after 0s in the queue)

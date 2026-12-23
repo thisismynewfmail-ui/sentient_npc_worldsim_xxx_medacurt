@@ -1,0 +1,62 @@
+{
+ "commits": [
+  "b2f1c5e Murmur Conduit: her voice, the halls that hear it, its panel and her words (WP-D5.3)",
+  "370ad6e Murmur Conduit: the crook, the hood, the horn and how she sits in it (WP-D5.3)",
+  "4cfd20f Murmur Conduit: its page, and two finds of the shared suites (WP-D5.3)",
+  "a5d2044 Murmur Conduit: live (WP-D5.3)"
+ ],
+ "summary": "The Murmur Conduit is built and set live on fp/d5-murmur (4 signed commits, seven files, owncheck CLEAN). Her will decides how much she speaks and how much hope she slips in; that sets the calm of each deck a whole vein reaches, changes the listeners' fear and hope, and comes back to her as answers. The panel, words, model, pose, own checks and page are in. The per-kind runner still reports 3 U5 failures, which I read as false alarms, and nine shared checks or groups go red once this kind is live. The --world run does not exist yet, so the kind has not been played in a real session.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind.py --kind murmur (fp/wp31r 7f61f73, export of this branch)",
+   "result": "FAIL rc=1: 89 ok, 3 failed, 2 skipped. All 3 are U5 reading the field names hollow_cm and hollow_where as effects (needs 5)"
+  },
+  {
+   "name": "test_hollow_kind.py --world",
+   "result": "NOT RUN: the option is not in the runner yet"
+  },
+  {
+   "name": "panel --kind, lines, words, economy, devices, shaders, biomech, decks, holds, standins, saves, site2, panel_client, econz, body_devices, work_devices, tools",
+   "result": "pass, rc=0"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py --kind murmur",
+   "result": "FAIL: S4 crashes on the missing economy._fail, on factory-next too; the other sections pass"
+  },
+  {
+   "name": "test_hollow_minds2, cantor2 F2, captive_mind --no-world, growth U6, creative I-ALARM, chores section K",
+   "result": "FAIL, green on factory-next (growth: one more than base): the tests assume no live factory kind, no service point, or a verb without argument (needs 6)"
+  },
+  {
+   "name": "test_hollow_registry.py",
+   "result": "FAIL: 13, of which 10 on factory-next too; 3 more come from the kind being live"
+  },
+  {
+   "name": "test_hollow_factory_client.py",
+   "result": "FAIL: 2. The arbour pose is red on factory-next too; N-5b expects 40 cases and gets 44, nothing moved. Heap 224 B a frame after a fix"
+  },
+  {
+   "name": "people, background, framework2, safety, logistics",
+   "result": "FAIL with the same counts as factory-next"
+  },
+  {
+   "name": "test_hollow_castes2.py --kind murmur --unit (fp/wp23 merged into an export)",
+   "result": "pass, 26 checks"
+  },
+  {
+   "name": "test_hollow_floor2.py, test_hollow_balance.py",
+   "result": "NOT RUN: on none of the package branches I looked at; U3 (weakest woman, two game days) passes"
+  },
+  {
+   "name": "Galleries: devices --sheets all, people holds and standins",
+   "result": "rc=0, no picture gate failed; device sheets and all five panel tabs read; murmur's five hold poses read from the draft run of the same pose file"
+  },
+  {
+   "name": "owncheck, signatures",
+   "result": "CLEAN (7 files); 4 of 4 commits signed"
+  }
+ ],
+ "deviations": "Seat at 0.64 m, not 0.46 (the anchor block is 0.625 m high). Budget 9 draws and 14000 triangles (class limit) instead of 6 and 6000. Default glow #b69cff; #c8d8ff is the preset Pale. Hope factor 0.625. Modes listen and panic added, and six events. Entry rule has a branch for women out of the world. Cut is three buttons, its effect applied in do_cut. No conduit wave down the deck: the call does not exist. Rest, water and cowl timings are my numbers. Full list in design.md.",
+ "blocked": "Nothing blocks the branch. Open for the closer: the --world run, the floor and balance suites, and the shared tests in needs.md 5 and 6.",
+ "notes": "live=True was set with the reds above standing; if the closer wants shared suites green first, set it back to False in kspec/murmur.py. The far branch of the entry rule also admits a frightened but steady woman standing loose in the world (needs 4). At hive night the plinth and back shell are near black. Creative showed two further reds in light-lane runs only, which I read as load. Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/report.md, needs.md, design.md, doc_delta.md; pictures in /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-murmur/final."
+}

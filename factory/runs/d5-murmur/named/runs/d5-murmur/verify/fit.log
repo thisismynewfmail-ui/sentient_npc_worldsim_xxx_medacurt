@@ -1,0 +1,33 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     149601 points of the machine within her reach, 1008 moments; seat at (-0.08, 0.64, -0.06)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | shin+foot                    12.6 cm at (0.05, 0.49, -0.42)   1.92 m, broad and long-haired, speak; 856128 points
+       chitin | shin+foot                  11.8 cm at (-0.20, 0.60, -0.38)   1.67 m, broad and long-haired, speak; 4284000 points
+       hood.bone | upper arm                8.9 cm at (-0.53, 1.41, 0.01)   1.92 m, broad and long-haired, struggle; 80530 points
+       chitin | head                        8.5 cm at (-0.17, 1.80, 0.37)   1.92 m, broad and long-haired, listen; 36238 points
+       bone | head                          7.9 cm at (-0.25, 1.82, 0.33)   1.92 m, broad and long-haired, listen; 15742 points
+       membB (moving) | upper arm           5.3 cm at (-0.54, 1.44, 0.06)   1.92 m, broad and long-haired, panic; 4961 points
+       membF (moving) | upper arm           5.3 cm at (-0.54, 1.44, 0.06)   1.92 m, broad and long-haired, panic; 4961 points
+       chitin | forearm                     5.0 cm at (0.24, 0.96, -0.27)   1.50 m, broad and long-haired, sag; 268659 points
+       hood.bone | head                     4.0 cm at (-0.49, 1.86, 0.05)   1.92 m, long skirt, listen; 2377 points
+       chitin | upper arm                   3.7 cm at (0.29, 0.95, -0.09)   1.50 m, broad and long-haired, sag; 83779 points
+       membB (moving) | head                3.5 cm at (-0.50, 1.86, 0.08)   1.92 m, slim, listen; 3604 points
+       membF (moving) | head                3.5 cm at (-0.50, 1.86, 0.08)   1.92 m, slim, listen; 3604 points
+     touching her (allowed): chitin | hand (holds on) 9.3 cm; att:chitin (instanced) | hand (holds on) 5.2 cm; chitin | shin+foot (stood on) 5.0 cm; bone | shin+foot (stood on) 5.0 cm; att:chitin (instanced) | thigh 4.9 cm; chitin | thigh (sat on) 4.6 cm; att:chitin (instanced) | torso 4.2 cm; bone | hair 4.1 cm; chitin | hair 4.0 cm; att:chitin (instanced) | hair 3.6 cm
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 226 cm2 at a time, e.g. (-0.40, 0.46, -0.15)   1.50 m, long skirt, speak
+       chitin | back                      about 145 cm2 at a time, e.g. (-0.40, 0.48, 0.21)   1.50 m, long skirt, speak
+       chitin | front                     about 77 cm2 at a time, e.g. (-0.26, 0.61, -0.37)   1.50 m, long skirt, speak
+       bone | side                        about 31 cm2 at a time, e.g. (-0.41, 0.46, -0.40)   1.50 m, long skirt, speak
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.000 chitin             hand R 0.000 chitin             back 0.085 chitin             soles -0.05 / -0.05 over bone
+  1.50 m, state 2   hand L 0.000 chitin             hand R 0.000 chitin             back 0.085 chitin             soles -0.05 / -0.05 over bone
+  1.67 m, state 1   hand L 0.000 chitin             hand R 0.000 chitin             back 0.091 chitin             soles -0.05 / -0.05 over chitin
+  1.67 m, state 2   hand L 0.000 chitin             hand R 0.000 chitin             back 0.091 chitin             soles -0.05 / -0.05 over chitin
+  1.92 m, state 1   hand L 0.000 chitin             hand R 0.000 chitin             back 0.098 chitin             soles -0.05 / -0.05 over chitin
+  1.92 m, state 2   hand L 0.000 chitin             hand R 0.000 chitin             back 0.098 chitin             soles -0.05 / -0.05 over chitin
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: -0.05 m; 1.67 m: -0.05 m; 1.92 m: -0.05 m
+
+3 failure(s)
+rc=1
