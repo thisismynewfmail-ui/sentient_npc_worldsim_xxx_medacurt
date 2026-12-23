@@ -1088,6 +1088,8 @@ class Session:
         if not d:
             return
         p = self.player
+        if msg and msg.get("sneak") and msg.get("x") is not None and self.interact.use_item(conn, inst, msg):
+            return                                          # (crouching: it is set down on what they point at, not eaten)
         if d.get("food") or d.get("potion"):
             ev = p.body.consume(d.get("food"), d.get("potion"))
             inst["n"] -= 1

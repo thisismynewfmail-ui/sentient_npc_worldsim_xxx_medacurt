@@ -32,6 +32,8 @@ from ..items import items as I
 from ..items import clothing as C
 from ..items import crafting as K
 from ..items.inventory import same_kind
+from ..world import kit as KIT
+from .kituse import KitUse, STATIONS as KIT_STATIONS
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
@@ -71,6 +73,7 @@ class Interact:
         self.grow_timer = 0.0
         self.fluid_timer = 0.0
         self.sleep_restore_scale = None
+        self.kit = KitUse(self)
         session.world.listeners.append(self._on_block_change)
 
     # ================================================================== persistence
@@ -283,6 +286,8 @@ class Interact:
             return
         meta = w.get_meta(x, y, z)
         sh = SHAPE[bid]
+        if sh == "kit" and self.kit.use(conn, x, y, z, bid, meta, msg):
+            return                                      # a furnishing of the kit (sim/kituse.py)
         name = B.BLOCKS[bid]["name"]
         furn = B.FURNITURE[bid]
         close_use = B.IS_STATION[bid] or B.CONTAINER[bid] or sh == "bed" or furn in ("seat", "water_source", "sink", "toilet", "bath", "keg",
@@ -821,6 +826,9 @@ class Interact:
         w = self.s.world
         tile = w.get_tile(x, y, z)
         st = B.BLOCKS[bid]["name"]
+        kd = B.BLOCKS[bid].get("kit")
+        if kd:                                          # (a kitchen range, a workbench, a spinning wheel of the kit)
+            st = KIT_STATIONS.get(KIT.BY_KIND[kd]["use"], st)
         if tile is None or tile.get("type") != "station":
             tile = {"type": "station", "station": st, "tier": 1, "owner": None, "inv": []}
             w.set_tile(x, y, z, tile)
@@ -920,7 +928,8 @@ class Interact:
                 return
             x, y, z = (int(v) for v in pos)
             bid = self.s.world.get(x, y, z)
-            if not bid or not B.IS_STATION[bid] or not self._reach(x, y, z, 7.0):
+            kd = B.BLOCKS[bid].get("kit") if bid else None
+            if not bid or not (B.IS_STATION[bid] or kd and KIT.BY_KIND[kd]["use"] in KIT_STATIONS) or not self._reach(x, y, z, 7.0):
                 return self._notify(conn, "craft", "You need to stand at the %s." % r["station"].replace("_", " "))
             info = self._station_info(x, y, z, bid)
             if info["station"] != r["station"]:
@@ -1062,7 +1071,8 @@ class Interact:
         p = self.s.player
         sh = SHAPE[bid]
         name = B.BLOCKS[bid]["name"]
-        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5))
+        kd = B.BLOCKS[bid].get("kit")
+        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5)) if not kd else KIT.BY_KIND[kd]["seat"] or 0.5
         if self.s.npcs.occupies(x, y, z):
             return self._notify(conn, "world", "Someone is sitting there.")
         if self.s.world.get(x, y + 1, z) not in (0, None) and B.SOLID[self.s.world.get(x, y + 1, z)]:
@@ -1183,6 +1193,8 @@ class Interact:
         tb = w.get(*tgt)
         if tb is None:
             return False
+        if msg.get("sneak") and self.kit.set_down(conn, inst, tgt[0], tgt[1], tgt[2], face):
+            return True
         ax, ay, az = tgt[0] + fx, tgt[1] + fy, tgt[2] + fz
         # buckets
         if k == "bucket":
@@ -1391,6 +1403,10 @@ class Interact:
             if bid is None:
                 continue  # unloaded: catches up when loaded again
             kind = g["kind"]
+            if kind == "kit":
+                if self.kit.restock(key, g):
+                    dead.append(key)
+                continue
             age_h = (now - g["t"]) / 50.0 * rate
             if kind == "crop":
                 if not bid or SHAPE[bid] != "crop":

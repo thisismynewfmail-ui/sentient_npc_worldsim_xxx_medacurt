@@ -473,7 +473,7 @@ export class Player {
       // a head in your hands: set down where you point (into the machine you point at) - or, at nothing, its window
       if (!onlyInteract && g.androids && g.androids.useHeld(this, held, t)) { this.swing = 0.5; return; }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
-        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
+        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point, sneak: sneaking });
         this.swing = 0.5;
         return;
       }
@@ -485,7 +485,7 @@ export class Player {
         return;
       }
       if (held) {
-        const m = { t: 'use' };
+        const m = { t: 'use', sneak: sneaking };
         if (t) Object.assign(m, { x: t.x, y: t.y, z: t.z, face: t.face });
         g.link.send(m);
         this.swing = 0.5;
@@ -693,7 +693,7 @@ export class Player {
   _interactive(t) {
     const b = this.game.reg.blocks[t.id];
     if (!b) return false;
-    if (b.station || b.container) return true;
+    if (b.station || b.container || b.use) return true;            // (use: a furnishing of the kit, sentient/sim/kituse.py)
     if (INTERACTIVE_SHAPES.has(b.shape)) return true;
     if (b.furniture && INTERACTIVE_FURN.has(b.furniture)) return true;
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;

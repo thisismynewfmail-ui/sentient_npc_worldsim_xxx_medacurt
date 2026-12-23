@@ -182,7 +182,7 @@ K("low_table", "Low Table", [(0, 0, 1, 16, 6, 15)], conn="x", value=8, **TAB, **
 K("cloth_table", "Laid Table", [(0, 0, 0, 16, 13, 16)], conn="xz", value=14, **TAB, **_CLOTH)
 K("desk", "Desk", [(0, 0, 1, 16, 13, 15)], conn="x", furniture="desk", use="write", container=9, value=16, tags=("furniture", "work"), **_WOOD)
 K("counter", "Worktop", [(0, 0, 1, 16, 14, 16)], conn="x", furniture="counter", container=9, use="open", value=12, tags=("furniture", "cook"), **_WOOD)
-K("shop_bar", "Shop Counter", [(0, 0, 2, 16, 16, 15)], conn="x", furniture="counter", value=16, tags=("furniture", "shop"), **_WOOD)
+K("shop_bar", "Shop Counter", [(0, 0, 2, 16, 16, 15)], conn="x", furniture="counter", use="buy", value=16, tags=("furniture", "shop"), **_WOOD)
 K("workbench", "Workbench", [(0, 0, 1, 16, 14, 15)], conn="x", furniture="table", use="tinker", value=14, tags=("furniture", "work"), **_WOOD)
 K("vanity", "Dressing Table", [(1, 0, 6, 15, 12, 16), (3, 12, 14, 13, 25, 16)], tall=1, top=12, furniture="mirror", use="mirror", container=6, value=22, tags=("furniture", "clothing", "beauty"), **_WOOD)
 K("parasol_table", "Parasol Table", [(1, 0, 1, 15, 13, 15)], tall=1, value=14, furniture="table", tags=("furniture", "table", "cafe", "street"), **_WOOD)
@@ -311,7 +311,7 @@ K("vendor", "Vending Cabinet", [(1, 0, 3, 15, 30, 16)], tall=1, light=8, furnitu
 K("play_cabinet", "Game Cabinet", [(2, 0, 2, 14, 29, 16)], tall=1, light=7, furniture="game", use="play_game", value=60, tags=("game", "modern", "mechanical"), **_WOOD)
 
 # ================================================================================================ the street
-pair("street_light", "Street Light", [(6, 0, 6, 10, 16, 10)], 15, conn="y", value=12, furniture="light", tags=("light", "road", "street"), **_MET)
+pair("street_light", "Street Light", [(6, 0, 6, 10, 16, 10)], 15, conn="y", value=12, furniture="light", use="switch", tags=("light", "road", "street"), **_MET)
 K("bollard", "Bollard", [(5, 0, 5, 11, 12, 11)], value=3, tags=("road", "street"), **_STONE)
 K("hydrant", "Hydrant", [(4, 0, 4, 12, 13, 12)], use="drink_water", value=9, tags=("street", "water"), **_MET)
 K("post_box", "Post Box", [(3, 0, 3, 13, 22, 13)], tall=1, furniture="post", use="post", value=16, tags=("street",), **_MET)

@@ -32,6 +32,21 @@ import { freePanel } from './hollow/devpanel.js';
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
 const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'cough', 'bash', 'scoop', 'thrown', 'scrub']);
 
+// what a furnishing of the kit is for (its "use": sentient/sim/kituse.py): pressing E, and pressing it crouched
+const USE_WORDS = {
+  drink: ['pick up (crouch: drink it here)', 'drink it here'], eat: ['pick up (crouch: eat it here)', 'eat it here'], take_fruit: ['take one', 'eat one here'], clear: ['clear away'], sit: ['sit'], write: ['write'],
+  mirror: ['look at yourself'], switch: ['switch'], cook: ['cook'], wash_hands: ['wash'], brew: ['make tea'], brew_coffee: ['make coffee'], chop: ['cook'], tea: ['pour a cup'], pour: ['take a bottle'], relieve: ['use'],
+  bathe: ['wash'], dry: ['dry off'], drink_water: ['drink'], play_music: ['play'], play_game: ['play a round'], throw_darts: ['throw'], paint: ['paint'], stargaze: ['look through it'], globe: ['turn it'],
+  watch_fish: ['watch'], watch_bird: ['listen'], read: ['read'], news: ['read'], phone: ['ring somebody'], time: ['what time is it?'], smell: ['smell'], bin: ['look through it (crouch: throw away what you hold)', 'throw away what you hold'],
+  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'],
+  car: ['try the door'], grave: ['read'], warm: ['warm yourself'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
+};
+function kitName(reg, b, meta) {
+  const v = (meta || 0) >> 2, K = reg.kit || {}, L = b.vt === 'drink' ? K.drinks : b.vt === 'food' ? K.foods : null;
+  const n = L && L[v] ? L[v][0].replace(/_/g, ' ') : b.label;
+  return n[0].toUpperCase() + n.slice(1);
+}
+
 export class Game extends Emitter {
   constructor(boot) {
     super();
@@ -289,6 +304,8 @@ export class Game extends Emitter {
     on('container_close', () => { const w = this.ui.find('container'); if (w) this.ui.close(w); });
     on('station', (m) => { const w = this.ui.find('station'); if (w) w.obj.refresh(m); else this.openWin(new P.StationWindow(this, m)); });
     on('read', (m) => this.openRead(m.title, m.text));
+    on('write_open', (m) => { const it = this.inv && this.inv.slots[m.slot]; if (it) this.openWrite(m.slot, it); });
+    on('travel_open', () => this.openMap());
     on('sign_edit', (m) => this.openWin(signEditor(this, m), { sticky: true }));
     // the NPC Display Stand: its settings panel (docked on the right, the world still seen), its live state, the presets
     on('display_open', (m) => {
@@ -907,7 +924,10 @@ export class Game extends Emitter {
       else this.ui.setTarget('', '', '');
       return;
     }
-    this.ui.setTarget('', '', '');            // blocks and things on the ground are not labelled under the crosshair
+    // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
+    const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
+    if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
+    else this.ui.setTarget('', '', '');
   }
 }
 
