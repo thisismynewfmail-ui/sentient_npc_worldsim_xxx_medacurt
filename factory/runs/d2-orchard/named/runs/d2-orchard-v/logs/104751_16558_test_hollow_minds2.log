@@ -1,0 +1,12 @@
+# hrun d2-orchard-v light 600 :: python3 -B tests/test_hollow_minds2.py --kind cradle
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T10:47:51+00:00
+# start 2026-12-23T10:47:51+00:00 on light1
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/test_hollow_minds2.py", line 1673, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/test_hollow_minds2.py", line 1652, in main
+    seed = int(args[0]) if args else 777
+           ~~~^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'cradle'
+# rc=1  0s (after 0s in the queue)

@@ -1,0 +1,44 @@
+# hrun d2-orchard-v light 900 :: python3 -B tests/test_hollow_castes2.py --kind orchard --unit
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  queued 2026-12-23T10:46:50+00:00
+# start 2026-12-23T10:46:50+00:00 on light3
+
+== orchard: its chores on the stand-in hive
+ok   orchard: the kind is registered (devices.KINDS and kindspec)
+ok   orchard: has chores in a factory hive: ['carry', 'repair', 'regrow', 'service']
+ok   orchard/carry: opens when its rule comes true (open for a drone: [('h1:orchard:1', 'carry')])
+ok   orchard/carry: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   orchard/carry: without its gel nothing is done and nothing spent (False; {})
+ok   orchard/carry: without its salt nothing is done and nothing spent (False; {})
+ok   orchard/carry: done by a drone of the hive (True)
+ok   orchard/carry: its materials spent, all of them: {'salt': 0.1, 'gel': 1.0} of {'gel': 1, 'salt': 0.1}
+ok   orchard/carry: closed when it is done (open: None)
+ok   orchard/carry: with the player beside it nobody does it unseen
+ok   orchard/carry: out of sight 1.0 game hours, the hive's own hand has done it (open: None)
+ok   orchard/repair: opens when its rule comes true (open for a wright: [('h1:orchard:2', 'repair')])
+ok   orchard/repair: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   orchard/repair: without its clotsilk nothing is done and nothing spent (False; {})
+ok   orchard/repair: without its plates nothing is done and nothing spent (False; {})
+ok   orchard/repair: done by a wright of the hive (True)
+ok   orchard/repair: its materials spent, all of them: {'clotsilk': 1.0, 'plates': 1.0} of {'clotsilk': 1, 'plates': 1}
+ok   orchard/repair: closed when it is done (open: None)
+ok   orchard/repair: in sight or out of it, left to growth's own hand
+ok   orchard/regrow: opens when its rule comes true (open for a wright: [('h1:orchard:3', 'regrow')])
+ok   orchard/regrow: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   orchard/regrow: without its bloom nothing is done and nothing spent (False; {})
+ok   orchard/regrow: without its clotsilk nothing is done and nothing spent (False; {})
+ok   orchard/regrow: done by a wright of the hive (True)
+ok   orchard/regrow: its materials spent, all of them: {'clotsilk': 2.0, 'bloom': 1.0} of {'bloom': 1, 'clotsilk': 2}
+ok   orchard/regrow: closed when it is done (open: None)
+ok   orchard/regrow: in sight or out of it, left to growth's own hand
+ok   orchard/service: opens when its rule comes true (open for a wright: [('h1:orchard:4', 'service')])
+ok   orchard/service: the player, nobody, a woman and a stranger are refused, and it stays open: [('p', False), (None, False), ('w9', False), ('nobody', False)]
+ok   orchard/service: done by a wright of the hive (True)
+ok   orchard/service: its materials spent, all of them: {} of {}
+ok   orchard/service: closed when it is done (open: None)
+ok   orchard/service: with the player beside it nobody does it unseen
+ok   orchard/service: out of sight 4.0 game hours, the hive's own hand has done it (open: None)
+ok   no errors: []
+
+35 checks, 0 failed, 0.2 s
+ALL OK
+# rc=0  1s (after 0s in the queue)

@@ -1,0 +1,3 @@
+H=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/orchard-scratch; cd $W
+$H/plan/bin/hrun d2-orchard light 300 $H/runs/devkit/demo/client/run.py --kind orchard --tree $W >/dev/null 2>&1; grep -E "FAIL|static parts|triangles" $(ls -t $H/runs/d2-orchard/logs/*run.log|head -1)|cut -c1-300
+if [ "$1" ]; then $H/plan/bin/hrun d2-orchard browser 600 node tools/hollow_devices_gallery.mjs --kinds orchard --sheets device --size ${2:-480x360} --port 8943 --out $H/out/d2-orchard/$1 >/dev/null 2>&1; grep -A9 "gates failed\|rror" $(ls -t $H/runs/d2-orchard/logs/*node.log|head -1); fi

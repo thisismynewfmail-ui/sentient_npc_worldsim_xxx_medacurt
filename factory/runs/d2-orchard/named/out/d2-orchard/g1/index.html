@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
+<h1>The devices gallery</h1><p>2026-12-23T10:01:16.325Z - f43b66c - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h2 id="orchard">orchard - Replenishment Orchard</h2><table>
+<tr><td class="bad">FAIL</td><td>near (L0, occupied): 13 draws &lt;= 14, 52560 tris &lt;= 30000 (alone: 13 draws, 52560 tris)</td></tr>
+<tr><td class="ok">PASS</td><td>far (L1, tier 2): 0 draws &lt;= 4</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 0 &lt;= 40 % of near 52560</td></tr>
+<tr><td class="bad">FAIL</td><td>static vertices 24408 &lt;= 32000, far 6088 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 8.32 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="ok">PASS</td><td>glow hue 42 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.18 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 6 crowd figures for 6 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (orchard/doze, orchard/doze, orchard/doze, orchard/doze, orchard/doze, orchard/doze)</td></tr>
+<tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 172.3 ms (with its geometry merge); merges 155.4 ms</td></tr>
+</table>
+<img src="orchard.png" loading="lazy">
+<h2>every kind together</h2><img src="together.png" loading="lazy">
+</body></html>

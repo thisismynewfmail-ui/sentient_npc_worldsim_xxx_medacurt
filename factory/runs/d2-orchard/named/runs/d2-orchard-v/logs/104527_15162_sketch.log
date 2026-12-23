@@ -1,0 +1,15 @@
+# hrun d2-orchard-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/sketch.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client/web/js/hollow/kind_orchard.js /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client/web/js/hollow/pose_orchard.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/sk.png --size 640x480
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  queued 2026-12-23T10:45:27+00:00
+# start 2026-12-23T10:45:27+00:00 on light3
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/sk.png
+  1 view, day
+  2 view, hive night
+  3 the other side, night
+  4 from her right, level
+  5 from behind
+  6 from above
+  7 30 m by night, x4
+  8 value map: black, middle, bone, light (blue: not the machine)
+  9 detail, demo.st2, day
+the machine's pixels in cell 1: dark 42 %, middle 40 %, bone 13 %, light 3.8 %   (6.3: 60-70, 20-30, <= 10-15, <= 3)
+# rc=0  7s (after 0s in the queue)

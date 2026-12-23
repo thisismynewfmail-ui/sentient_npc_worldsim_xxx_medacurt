@@ -1,0 +1,50 @@
+# hrun d2-orchard-v light 900 :: python3 -B tests/test_hollow_controls_fuzz.py --kinds orchard
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  queued 2026-12-23T10:46:41+00:00
+# start 2026-12-23T10:46:41+00:00 on light3
+fuzz: FUZZ_N=60, 30 steps a walk, kinds ['orchard']
+seeds: {'orchard': 916034612, 'i-care': 85816614}
+-- S0 the static rules: F-4, every live kind's table, F-8
+ok   F-4: every live row's body.conscious_floor is 0 (15 live kinds; [])
+ok   F-4: the validator refuses a conscious_floor above 0 (no device keeps a woman awake)
+ok   every live kind compiles (its table, or the legacy adapter's from its v1 hooks): [('berth', 'legacy'), ('cocoon', 'legacy'), ('cradle', 'legacy'), ('dynamo', 'legacy'), ('echo', 'legacy'), ('frame', 'legacy'), ('loom', 'legacy'), ('maw', 'legacy'), ('memory', 'legacy'), ('nexus', 'legacy'), ('orchard', 'table'), ('organ', 'legacy'), ('rest', 'legacy'), ('skinvat', 'legacy'), ('vine', 'legacy')]
+ok   F-8: orchard's up-dial warm at its cap (36.90) raises no exposure component (ok, [])
+ok   F-8: the up-dials were set to their caps (1 of [('orchard', 'warm'), ('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+     [S0 0.2 s]
+-- S1 the walks: 60 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on orchard (bad arg): 'dripflask' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on orchard (not a declared player's verb): '7' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on orchard (hold out of order): 'salt' - and any more like it, counted in devices.REFUSED
+ok   orchard: 60 walks (seed 916034612): no harm started or intensified - {'fill': 55, 'junk': 197, 'lever': 86, 'ok': 786, 'out_offered': 9425, 'quiet': 152, 'refused': 124, 'verb': 910, 'work': 400} (6.8 s)
+     [S1 6.8 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: orchard out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: orchard out after 1 of its steps (['close']): no worse ([])
+ok   I-PREFIX: orchard out after 2 of its steps (['close', 'easeout']): no worse ([])
+ok   I-PREFIX: orchard out after 3 of its steps (['close', 'easeout', 'free']): no worse ([])
+ok   I-PREFIX ran on 4 prefixes (a table with a release sequence is among the kinds)
+ok   I-OUT's search: orchard's release sequence driven step by step frees her (driven)
+     [S2 0.1 s]
+skip S3 (asked)
+-- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too
+ok   the twin world offers verbs to judge (2: ['orchard dripflask@None', 'orchard salt@None'])
+ok   I-CARE (the verb's own effect, the hive's decisions held): 2 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.5 s)
+ok   I-CARE (the hive's answer, the Cantor deciding): no captive anywhere worse
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch/tests/test_hollow_controls_fuzz.py", line 1124, in main
+    fn(*args)
+    ~~^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch/tests/test_hollow_controls_fuzz.py", line 994, in sec_care
+    ECO._fail(Hd, hd, d - 1, Hd.now())
+    ^^^^^^^^^
+AttributeError: module 'sentient.hollow.economy' has no attribute '_fail'. Did you mean: '_fin'?
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+     [S4 0.7 s]
+-- S5 U-EXP: a game hour of the procedure against what exposure projected (10 %% or 0.01)
+     live kinds: [('orchard', 'no components declared')]
+ok   U-EXP's own proof: the honest drawer passes ({'draw_ml': 100.0})
+ok   U-EXP's own proof: the lying drawer is caught ([('draw_ml', 30.0, 100.0)])
+     [S5 0.0 s]
+ok   no error reported in the fuzz ({})
+1 FAILED in 8.3 s
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+# rc=1  8s (after 0s in the queue)

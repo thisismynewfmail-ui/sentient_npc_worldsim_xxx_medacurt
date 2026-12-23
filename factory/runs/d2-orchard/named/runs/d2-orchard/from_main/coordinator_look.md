@@ -1,0 +1,7 @@
+# Coordinator's look at the Orchard in its real hall (trial tree, Dec 23, 11:07 UTC; six pictures)
+**Verdict: one of the best pictures of the whole factory: the tree of bone, its leathery canopy, the ring of women looking inward, warm fruit in a green dark. Keep the composition, the scale and the colours exactly.** For the repair round, together with the verdict's findings:
+1. **The fruit reads as pumpkins**: give them the life they are meant to have: a skin that is thin at the lower half and shows the broth's level and sediment, veins that branch from the stalk (not six equal ribs), each a little different in size and lean, a slow swelling as they fill, a drop gathering at the glass below. One light inside, not an even orange.
+2. **The burls and the buttress are smooth black pedestals** (pictures `side`, `back`: the big black cone in front is the worst part): roots that split, knuckled bone where they carry weight, moss-like gel at the seams; the couch grows out of the root.
+3. The drip glasses hang in the air: a cord from the fruit's stalk to each glass, and from the glass the line to her arm (dark when out).
+4. The canopy from below is wonderful: let it breathe very slightly and let the light of the fruit show through it.
+5. The console and stand cells stand as dark boxes with a green squiggle in front of it: `kitc` takes the anchors out of the drawing; make sure nothing of yours leans on them.

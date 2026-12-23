@@ -1,0 +1,30 @@
+# hrun d2-orchard-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/run.py --kind orchard --tree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  queued 2026-12-23T10:45:27+00:00
+# start 2026-12-23T10:45:27+00:00 on light4
+ok   tier hero, 6 seat(s), pose orchard
+ok   its seats and pose are the server row's (6 slots, orchard)
+ok   every published st key is in `reads`, every read key is published (unread [], unpublished [])
+ok   demo.st and demo.st2 hold only keys the server sends ([])
+ok   its pose is registered
+ok   the declared budget is inside its class ({'draws': 14, 'drawsFar': 4, 'tris': 30000, 'verts': 32000, 'farVerts': 6000}; (14, 4, 30000, 32000))
+ok   near: 10 draws (14), 29820 triangles (30000), its base the batch's
+ok   far: 2 draws (4; 2 of its own in a batch), 7512 triangles = 25 % of the near ones (40 %)
+ok   static vertices 15231 (32000), far 4806 (6000)
+     static parts near [triangles, vertices]: {'base.bone': [11426, 8937], 'base.chitin': [5980, 4072], 'base.sinew': [3132, 2222]}
+     static parts far  [triangles, vertices]: {'base.bone': [3828, 3034], 'base.chitin': [1404, 1184], 'base.sinew': [588, 588]}
+     its base fills [-3.6, -0.51, -2.91] .. [3.55, 4.72, 2.74]
+ok   no NaN in its geometry ([])
+ok   it shows beacons in the beacon tier ([0.6, 0.6, 0.6, 0.6, 0.6, 0.6])
+ok   every state, junk value and effect without an error ([])
+ok   onFx survives a device that is not built (v null) (None)
+ok   a tile without `st.on` (every machine never stopped yet) runs like `on: true` (591 numbers alike)
+     switched off it changes 0 of them
+ok   the light rule: the biggest step of 82 watched glows in one frame is 0.200 (0.25; aim for 0.2) by uI of glowSoft 
+ok   its sound lets go of every node (radius 16, 106 one-shots in 10 s, 0 nodes left)
+ok   every au.hollow* it calls is in audio.js (a wrong name behind its guard is silent for ever) ([])
+ok   no THREE object and no typed array in 600 frames (0, 0 {})
+ok   kind_orchard.js makes 0.0 bytes a frame in the suite's scene (0) []
+ok   that scene, every kind in it: 191.8 bytes a frame (256)
+ok   frame() 0.0414 ms a device, the mean over 600 frames (0.05; a busy machine reads high: again in hrun's timed lane)
+ALL OK in 5.4 s
+# rc=0  5s (after 0s in the queue)

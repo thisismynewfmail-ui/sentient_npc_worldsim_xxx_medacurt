@@ -1,0 +1,7224 @@
+{
+ "arbour": {
+  "alien": [
+   "Thovaul-Ulm",
+   "the knitting lattice"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 503,
+   "label": "Mending Arbour",
+   "light": 5,
+   "rgb": [
+    200,
+    170,
+    110
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "lying",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": true,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "An arbour grown from a ribcage over a sloped board. Its jointed fingers of bone set a broken limb, close a splint of amber resin round it and dress wounds in clot-silk, while a captive with healing hands stands by to help.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.005,
+  "eats": {
+   "clotsilk": 1.0,
+   "geodes": 1.0,
+   "ichor": 10.0,
+   "medicine": 1.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cage",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "recovery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.01,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "arbour",
+  "label": "Mending Arbour",
+  "live": false,
+  "makes": {
+   "medicine": 0.02
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_arbour",
+  "mult": [
+   "hands"
+  ],
+  "name": "Mending Arbour",
+  "needs_power": true,
+  "noun": "the mending arbour",
+  "passage": false,
+  "pose": [
+   "arbour",
+   "healer"
+  ],
+  "recovery": null,
+  "session": null,
+  "shed": 5,
+  "slots": 2,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "cg": 0.25,
+   "clue": 0,
+   "fing": 0.25,
+   "knit": 0.05,
+   "lim": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "clotsilk": 4,
+   "medicine": 2
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "bellows": {
+  "alien": [
+   "Uloura-Seth",
+   "the breathing sleeves"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 500,
+   "label": "Ichor Bellows",
+   "light": 4,
+   "rgb": [
+    60,
+    80,
+    60
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "lying",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "An open ribbed bed. Dark sleeves over bone hoops press her arms and lower legs in slow waves, over her clothes; a fine line draws plasma, the hive's ichor is filtered from it, and the rest goes back.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "water": 0.04
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the four limb latches",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "lower_ward",
+   "sanguine"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.005,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "bellows",
+  "label": "Ichor Bellows",
+  "live": false,
+  "makes": {
+   "ichor": 35.0,
+   "lumen": 0.23
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_bellows",
+  "mult": [
+   "rhythm",
+   "perfusion",
+   "anatomy"
+  ],
+  "name": "Ichor Bellows",
+  "needs_power": true,
+  "noun": "the ichor bellows",
+  "passage": false,
+  "pose": "bellows",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "back": 0,
+   "fl": 0.05,
+   "pr": 0.1,
+   "punct": 0,
+   "wv": 0.1
+  },
+  "stops": [],
+  "stores": {
+   "ichor": 300.0
+  },
+  "tier": "A",
+  "tray": {
+   "ichor": 6
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "berth": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 471,
+   "label": "Transport Rack Berth",
+   "light": 4,
+   "rgb": [
+    40,
+    70,
+    56
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "lying",
+   "stasis": true,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_forearm",
+     "pressure",
+     0.3
+    ],
+    [
+     "r_forearm",
+     "pressure",
+     0.3
+    ],
+    [
+     "l_shin",
+     "pressure",
+     0.25
+    ],
+    [
+     "r_shin",
+     "pressure",
+     0.25
+    ],
+    [
+     "head",
+     "pressure",
+     0.2
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": true,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A coffin pod of ribbed resin under a fogged green lid: the hive's store. Nothing in it ages, heals or wears.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "transport": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "idx.read",
+      "is",
+      false
+     ],
+     [
+      "roll",
+      "<",
+      0.15
+     ]
+    ],
+    [
+     "memory"
+    ],
+    "needed"
+   ],
+   [
+    [
+     [
+      "idx.read",
+      "is",
+      true
+     ],
+     [
+      "roll",
+      "<",
+      0.15
+     ]
+    ],
+    [
+     "@wants",
+     "frame"
+    ],
+    "needed"
+   ]
+  ],
+  "fit": {},
+  "free_label": "Open the pod",
+  "free_s": 3.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "racks"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "berth",
+  "label": "Transport Rack - stasis berth",
+  "live": true,
+  "makes": {},
+  "med": {},
+  "med_drift": true,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "muffled": "call",
+    "wake": "panic"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "struggle",
+    "panic",
+    "muffled",
+    "plead",
+    "endure",
+    "watch",
+    "dream",
+    "despair",
+    "wake"
+   ],
+   "modes": [
+    "struggle",
+    "panic",
+    "muffled",
+    "plead",
+    "endure",
+    "watch",
+    "dream",
+    "despair",
+    "wake"
+   ],
+   "pains": "berth",
+   "persona": "berth",
+   "readers": {},
+   "reads": {},
+   "scores": null,
+   "spec": {},
+   "will": {},
+   "words": {}
+  },
+  "module": "dev_berth",
+  "mult": [],
+  "name": "Transport Rack Berth",
+  "needs_power": true,
+  "noun": "the stasis pod",
+  "passage": false,
+  "pose": "berth",
+  "recovery": {
+   "prio": 3,
+   "rates": {},
+   "treats": [
+    "blood",
+    "water",
+    "food",
+    "air",
+    "cold",
+    "heat",
+    "plasma",
+    "hb",
+    "plt"
+   ]
+  },
+  "session": {
+   "kind": "hold"
+  },
+  "shed": 5,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "fog": 0.05,
+   "on": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 4.0,
+     "fn": "restart",
+     "job": "restart",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 3.0,
+     "w": 1.25,
+     "when": [
+      [
+       "dev.st.on",
+       "==",
+       false
+      ],
+      [
+       "dev.proc.stopped",
+       "is",
+       true
+      ],
+      [
+       "hive.band",
+       "<=",
+       1
+      ]
+     ]
+    }
+   ],
+   "recovery": {
+    "prio": 3,
+    "rates": {},
+    "treats": [
+     "blood",
+     "water",
+     "food",
+     "cold",
+     "heat",
+     "plasma",
+     "hb",
+     "plt"
+    ]
+   }
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "bloom": {
+  "alien": [
+   "Oruiranx-Arath",
+   "the root of the hive"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 501,
+   "label": "Root Bloom",
+   "light": 5,
+   "rgb": [
+    120,
+    140,
+    110
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "lying",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A trough-bed of bone ribs under five hanging flasks of living glass. The young cells in her blood grow white coral there, and from three ripe flasks the hive grows itself a new machine.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.02,
+  "eats": {
+   "ichor": 60.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Release her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "root_hall",
+   "warm_gallery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.02,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "bloom",
+  "label": "Root Bloom",
+  "live": false,
+  "makes": {
+   "bloom": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_bloom",
+  "mult": [
+   "perfusion",
+   "heat",
+   "anatomy"
+  ],
+  "name": "Root Bloom",
+  "needs_power": true,
+  "noun": "the root bloom",
+  "passage": false,
+  "pose": "bloom",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "chill": 0,
+   "col": 0.05,
+   "fl": 0.1,
+   "mob": 0.05,
+   "sep": 0.1,
+   "wth": 0
+  },
+  "stops": [],
+  "stores": {
+   "bloom": 3.0
+  },
+  "tier": "A",
+  "tray": {
+   "bloom": 3
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "carillon": {
+  "alien": [
+   "Vesirn-Ohm",
+   "the bells that move them"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 489,
+   "label": "Calling Carillon",
+   "light": 4,
+   "rgb": [
+    190,
+    180,
+    160
+   ],
+   "shape": "cube"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A peal of bone tubes on a ring of vertebrae, struck from a pinned drum. Each pattern was taught in the Hush Cradles; those who learned it too well get up and walk where it calls.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "sap": 0.002
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "bell_well"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": false,
+  "hooks": [],
+  "idle": 0.005,
+  "key": "carillon",
+  "label": "Calling Carillon",
+  "live": false,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_carillon",
+  "mult": [],
+  "name": "Calling Carillon",
+  "needs_power": true,
+  "noun": "the calling carillon",
+  "passage": false,
+  "pose": null,
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "call": 0,
+   "clue": 0,
+   "muf": 0,
+   "scr": 0,
+   "wedge": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "B",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "carousel": {
+  "alien": [
+   "Ithaerek-Varr",
+   "the turning that weighs"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 485,
+   "label": "Grading Carousel",
+   "light": 6,
+   "rgb": [
+    40,
+    46,
+    42
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A wheel of six ribbed cradle-plates turning in heavy swings past six stations: weight, blood, breath, nerve, bone, band. What it learns of a woman decides which hall she goes to.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "transport": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "torque": 0.3
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Lower her plate",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "hub"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "carousel",
+  "label": "Grading Carousel",
+  "live": false,
+  "makes": {
+   "anatomy": 0.06,
+   "census": 1.0,
+   "grade": 1.0,
+   "ledger": 1.0,
+   "reflex": 0.04,
+   "towndust": 0.2
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_carousel",
+  "mult": [
+   "rhythm"
+  ],
+  "name": "Grading Carousel",
+  "needs_power": true,
+  "noun": "the grading carousel",
+  "passage": false,
+  "pose": "carousel",
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 6,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "act": 0,
+   "jam": 0,
+   "k": 0,
+   "lock": 0,
+   "mute": 0,
+   "pane": 0,
+   "tq": 0.1
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "census": 12
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "censer": {
+  "alien": [
+   "Vohra-Iru",
+   "the slow breath"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 488,
+   "label": "Lull Censer",
+   "light": 4,
+   "rgb": [
+    60,
+    50,
+    70
+   ],
+   "shape": "cube"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A thurible-organ of chitin and smoked glass on a chain of vertebrae. Its bone tines quiver with the ward's unrest, and when they quiver hard enough it breathes a pale haze that dulls fear.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "resin": 0.25
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "shelf_s",
+   "shelf_n",
+   "pens_d1"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": false,
+  "hooks": [],
+  "idle": 0.005,
+  "key": "censer",
+  "label": "Lull Censer",
+  "live": false,
+  "makes": {
+   "calm": 0.3
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_censer",
+  "mult": [],
+  "name": "Lull Censer",
+  "needs_power": true,
+  "noun": "the lull censer",
+  "passage": false,
+  "pose": null,
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "br": 0,
+   "cap": 0,
+   "ch": 0.1,
+   "crack": 0,
+   "dq": 0.1,
+   "hz": 0.25
+  },
+  "stops": [],
+  "stores": {
+   "resin": 6.0
+  },
+  "tier": "A",
+  "tray": {
+   "resin": 4
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "cocoon": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 473,
+   "label": "Lithic Cocoon Root",
+   "light": 4,
+   "rgb": [
+    150,
+    100,
+    40
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "back",
+     "pressure",
+     0.5
+    ],
+    [
+     "l_upper_arm",
+     "pressure",
+     0.4
+    ],
+    [
+     "r_upper_arm",
+     "pressure",
+     0.4
+    ],
+    [
+     "l_thigh",
+     "pressure",
+     0.4
+    ],
+    [
+     "r_thigh",
+     "pressure",
+     0.4
+    ],
+    [
+     "neck",
+     "pressure",
+     0.35
+    ],
+    [
+     "abdomen",
+     "cold",
+     0.3
+    ]
+   ],
+   "warmth": 1.2
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "wright"
+    ],
+    "claim": "dev",
+    "dur": 6.0,
+    "fn": "crack",
+    "job": "crack",
+    "needs": {},
+    "score": null,
+    "ttl": 60.0,
+    "unseen_h": 2.0,
+    "w": 1.0,
+    "when": [
+     [
+      "dev.st.grow",
+      ">=",
+      0.95
+     ]
+    ]
+   }
+  ],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "A shell of amber resin rooted by tendrils; it leaches minerals from her bones and grows geodes on its skin.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.bone",
+      "<=",
+      0.72
+     ]
+    ],
+    [
+     "cradle",
+     "berth"
+    ],
+    "leached"
+   ]
+  ],
+  "fit": {
+   "apt": [
+    [
+     "med.grade.stamina",
+     1.0
+    ]
+   ],
+   "hist": [
+    "leached"
+   ]
+  },
+  "free_label": "Cut her out",
+  "free_s": 8.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "deep_rock"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.02,
+  "holds": true,
+  "hooks": [
+   "crack",
+   "ripe"
+  ],
+  "idle": 0.0,
+  "key": "cocoon",
+  "label": "Lithic Cocoon",
+  "live": true,
+  "makes": {
+   "_how": "crack",
+   "geodes": 0.05
+  },
+  "med": {
+   "bone": {
+    "cap": 0.6,
+    "in": -0.03
+   }
+  },
+  "med_drift": true,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "muffled": "call",
+    "numb": "drift"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "claustro",
+    "endure",
+    "muffled",
+    "plead",
+    "listen",
+    "numb",
+    "despair",
+    "crack"
+   ],
+   "modes": [
+    "claustro",
+    "endure",
+    "muffled",
+    "plead",
+    "listen",
+    "numb",
+    "despair"
+   ],
+   "pains": "cocoon",
+   "persona": "cocoon",
+   "readers": {},
+   "reads": {},
+   "scores": null,
+   "spec": {},
+   "will": {},
+   "words": {}
+  },
+  "module": "dev_cocoon",
+  "mult": [
+   "perfusion",
+   "heat"
+  ],
+  "name": "Lithic Cocoon",
+  "needs_power": false,
+  "noun": "the cocoon",
+  "passage": false,
+  "pose": "cocoon",
+  "recovery": null,
+  "session": {
+   "cap_h": 48.0,
+   "kind": "session"
+  },
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "cr": 0,
+   "grow": 0.02
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 6.0,
+     "fn": "crack",
+     "job": "crack",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 1.0,
+     "when": [
+      [
+       "dev.st.grow",
+       ">=",
+       0.95
+      ]
+     ]
+    },
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 4.0,
+     "fn": "restart",
+     "job": "restart",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 3.0,
+     "w": 1.25,
+     "when": [
+      [
+       "dev.st.on",
+       "==",
+       false
+      ],
+      [
+       "dev.proc.stopped",
+       "is",
+       true
+      ],
+      [
+       "hive.band",
+       "<=",
+       1
+      ]
+     ]
+    }
+   ],
+   "entry": [
+    [
+     "med.bone",
+     ">=",
+     0.9
+    ]
+   ],
+   "exit": [
+    [
+     [
+      [
+       "med.bone",
+       "<=",
+       0.72
+      ]
+     ],
+     [
+      "orchard",
+      "cradle"
+     ],
+     "leached"
+    ]
+   ]
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "consoler": {
+  "alien": [
+   "Nyrehhl-Nai",
+   "the soft one"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 492,
+   "label": "Consoler",
+   "light": 5,
+   "rgb": [
+    196,
+    132,
+    64
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1,
+   2
+  ],
+  "describe": "A faceless figure of warm, clouded resin on a bench grown from the wall. It lays its hand over hers and hums in a voice she knows, taken by the Echo Cistern: the hive has measured that fear spoils its work.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "voices": 0.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuff",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "hub",
+   "landing_d1",
+   "spoke1_w",
+   "intake",
+   "recovery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.005,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "consoler",
+  "label": "Consoler",
+  "live": false,
+  "makes": {
+   "calm": 0.05
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_consoler",
+  "mult": [],
+  "name": "Consoler",
+  "needs_power": true,
+  "noun": "the consoler",
+  "passage": false,
+  "pose": "consoler",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "hand": 0,
+   "hum": 0.1,
+   "ph": 0,
+   "vc": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {
+   "voices": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "cradle": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 476,
+   "label": "Hush Cradle Cord",
+   "light": 6,
+   "rgb": [
+    110,
+    80,
+    120
+   ],
+   "shape": "chain"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.03,
+   "fed": true,
+   "posture": "curled",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "back",
+     "pressure",
+     0.2
+    ],
+    [
+     "l_upper_arm",
+     "cold",
+     0.2
+    ],
+    [
+     "l_thigh",
+     "pressure",
+     0.2
+    ]
+   ],
+   "warmth": 1.3
+  },
+  "capacity": true,
+  "care": true,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A membrane chrysalis hanging on fleshy cords; its sweet vapour sedates, and the drained and the hurt recover in it.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.005,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.plasma",
+      "<",
+      0.12
+     ],
+     [
+      "med.bone",
+      ">",
+      0.85
+     ],
+     [
+      "med.strain",
+      "<",
+      0.2
+     ],
+     [
+      "med.hoarse",
+      "<",
+      0.3
+     ],
+     [
+      "med.hush",
+      ">=",
+      0.35
+     ]
+    ],
+    [
+     "@wants",
+     "berth"
+    ],
+    "rested"
+   ]
+  ],
+  "fit": {},
+  "free_label": "Cut her down",
+  "free_s": 3.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "recovery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.004,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "cradle",
+  "label": "Hush Cradle",
+  "live": true,
+  "makes": {
+   "resin": 0.02
+  },
+  "med": {
+   "hush": {
+    "cap": 1.0,
+    "in": 0.04
+   }
+  },
+  "med_drift": true,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "wake_panic": "panic"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "drift",
+    "haze",
+    "calm",
+    "wake_panic",
+    "despair"
+   ],
+   "modes": [
+    "drift",
+    "haze",
+    "calm",
+    "wake_panic",
+    "despair",
+    "doze"
+   ],
+   "pains": "cradle",
+   "persona": "cradle",
+   "readers": {},
+   "reads": {},
+   "scores": null,
+   "spec": {},
+   "will": {},
+   "words": {}
+  },
+  "module": "dev_cradle",
+  "mult": [
+   "perfusion",
+   "hands"
+  ],
+  "name": "Hush Cradle",
+  "needs_power": true,
+  "noun": "the hush cradle",
+  "passage": false,
+  "pose": "cradle",
+  "recovery": {
+   "prio": 2,
+   "rates": {
+    "bone": 0.012083,
+    "hoarse": -0.025,
+    "hush": 0.04,
+    "plasma": -0.03125,
+    "strain": -0.025
+   },
+   "treats": [
+    "blood",
+    "water",
+    "food",
+    "air",
+    "cold",
+    "heat",
+    "plasma",
+    "hb",
+    "plt",
+    "strain",
+    "energy",
+    "hoarse",
+    "injury",
+    "bone"
+   ]
+  },
+  "session": {
+   "kind": "stay"
+  },
+  "shed": 5,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "on": 0,
+   "pulse": 0.1
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {
+   "resin": 4
+  },
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 4.0,
+     "fn": "collect",
+     "job": "scrape",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 0.5,
+     "when": [
+      [
+       "dev.tray.resin",
+       ">=",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "drover": {
+  "alien": [
+   "Zhouveth-Kael",
+   "the round"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 491,
+   "label": "Drover's Ring",
+   "light": 4,
+   "rgb": [
+    180,
+    170,
+    150
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "walking",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "Six chitin arms swing from a bone hub at the foot of the only shaft of daylight in the hive; a soft cord runs from each to a wrist. Bodies kept still too long are walked here until their strength comes back.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.002,
+  "eats": {
+   "torque": 0.3
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open her cuff",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "paddock"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "drover",
+  "label": "Drover's Ring",
+  "live": false,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_drover",
+  "mult": [],
+  "name": "Drover's Ring",
+  "needs_power": true,
+  "noun": "the drover's ring",
+  "passage": false,
+  "pose": "drover",
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 6,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "a": 0.01,
+   "jam": 0,
+   "sat": 0,
+   "slip": 0,
+   "sup": 0,
+   "w": 0.01
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "B",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "dynamo": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 478,
+   "label": "Lumen Dynamo Axle",
+   "light": 8,
+   "rgb": [
+    30,
+    40,
+    34
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.55,
+   "fed": false,
+   "posture": "walking",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_foot",
+     "pain",
+     0.35
+    ],
+    [
+     "r_foot",
+     "pain",
+     0.35
+    ],
+    [
+     "l_shin",
+     "pressure",
+     0.3
+    ],
+    [
+     "r_shin",
+     "pressure",
+     0.3
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "wright"
+    ],
+    "claim": "dev",
+    "dur": 5.0,
+    "fn": "unjam",
+    "job": "unjam",
+    "needs": {},
+    "score": null,
+    "ttl": 60.0,
+    "unseen_h": 2.0,
+    "w": 1.6,
+    "when": [
+     [
+      "dev.st.jam",
+      "is",
+      true
+     ]
+    ]
+   }
+  ],
+  "crowned": true,
+  "deck": [
+   3
+  ],
+  "describe": "A great wheel of ribs and membrane; crowned walkers turn it step after step, and its coil powers the hive. Jam the axle and the wheel stops - and the hive's power with it.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.0,
+  "eats": {
+   "crowns": 0.0
+  },
+  "effects": {
+   "jam": "jam"
+  },
+  "entry": [
+   [
+    "med.plasma",
+    "<=",
+    0.25
+   ],
+   [
+    "med.strain",
+    "<=",
+    0.3
+   ],
+   [
+    "med.bone",
+    ">=",
+    0.8
+   ]
+  ],
+  "exit": [
+   [
+    [
+     [
+      "med.strain",
+      ">=",
+      0.85
+     ]
+    ],
+    [
+     "cradle",
+     "berth"
+    ],
+    "spent"
+   ]
+  ],
+  "fit": {
+   "apt": [
+    [
+     "med.grade.stamina",
+     1.0
+    ],
+    [
+     "med.tone",
+     1.0
+    ]
+   ],
+   "hist": [
+    "spent"
+   ]
+  },
+  "free_label": "Step her off the wheel",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "coil_hall"
+  ],
+  "harsh": {
+   "jam": "down",
+   "on": "up",
+   "spin": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [
+   "unjam",
+   "jam"
+  ],
+  "idle": 0.0,
+  "key": "dynamo",
+  "label": "Lumen Dynamo",
+  "live": true,
+  "makes": {
+   "heat": 0.04,
+   "power": 0.35
+  },
+  "med": {
+   "strain": {
+    "cap": 0.85,
+    "in": 0.07
+   }
+  },
+  "med_drift": false,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "collapse": "faint",
+    "stumble": "resist"
+   },
+   "line_kind": "wheel",
+   "lines": [
+    "enter",
+    "walk",
+    "resist",
+    "stumble",
+    "despair",
+    "collapse"
+   ],
+   "modes": [
+    "walk",
+    "resist",
+    "stumble",
+    "despair",
+    "collapse"
+   ],
+   "pains": "dynamo",
+   "persona": "dynamo",
+   "readers": {},
+   "reads": {
+    "resist": "her own legs fought (her gait; no rate reads it in v1)"
+   },
+   "scores": null,
+   "spec": {},
+   "will": {
+    "resist": "resist"
+   },
+   "words": {}
+  },
+  "module": "dev_dynamo",
+  "mult": [
+   "tone",
+   "grip"
+  ],
+  "name": "Lumen Dynamo",
+  "needs_power": true,
+  "noun": "the dynamo wheel",
+  "passage": false,
+  "pose": "wheel",
+  "recovery": null,
+  "session": {
+   "kind": "session"
+  },
+  "shed": null,
+  "slots": 3,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "jam": 0,
+   "n": 0,
+   "spin": 0.01
+  },
+  "stops": [
+   [
+    [
+     "body.energy",
+     "<",
+     0.08
+    ]
+   ]
+  ],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "entry": [
+    [
+     "med.strain",
+     "<",
+     0.25
+    ],
+    [
+     "body.energy",
+     ">",
+     0.7
+    ]
+   ],
+   "exit": [
+    [
+     {
+      "any": [
+       [
+        [
+         "med.strain",
+         ">=",
+         0.6
+        ]
+       ],
+       [
+        [
+         "body.energy",
+         "<",
+         0.12
+        ]
+       ]
+      ]
+     },
+     [
+      "somnarium"
+     ],
+     "spent"
+    ]
+   ],
+   "session": {
+    "kind": "shift"
+   }
+  },
+  "verbs": {
+   "free": "release",
+   "jam": "sabotage",
+   "unjam": "hive"
+  }
+ },
+ "echo": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 481,
+   "label": "Echo Cistern",
+   "light": 5,
+   "rgb": [
+    40,
+    60,
+    70
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "head",
+     "pressure",
+     0.1
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A bell of dark glass over a woman seated upright on a low bone seat; a resonator plate rests at the side of her jaw: it makes her speak, and keeps her voice.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.voice",
+      "is",
+      true
+     ]
+    ],
+    [
+     "@wants",
+     "berth"
+    ],
+    "voice kept"
+   ]
+  ],
+  "fit": {},
+  "free_label": "Lift the bell",
+  "free_s": 2.5,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "atelier"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "echo",
+  "label": "Echo Cistern",
+  "live": true,
+  "makes": {
+   "voices": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": {
+   "bg": {
+    "silence": 0.25
+   },
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "rage": "struggle"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "speak",
+    "silence",
+    "rage",
+    "despair"
+   ],
+   "modes": [
+    "speak",
+    "silence",
+    "rage",
+    "despair"
+   ],
+   "pains": "echo",
+   "persona": "echo",
+   "readers": {
+    "silence": "Echo.tick"
+   },
+   "reads": {
+    "silence": "her voice held back: it learns it more slowly"
+   },
+   "scores": null,
+   "spec": {},
+   "will": {
+    "silence": "silence"
+   },
+   "words": {}
+  },
+  "module": "dev_echo",
+  "mult": [],
+  "name": "Echo Cistern",
+  "needs_power": true,
+  "noun": "the echo cistern",
+  "passage": false,
+  "pose": "echo",
+  "recovery": null,
+  "session": {
+   "cap_h": 1.0,
+   "kind": "session"
+  },
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "on": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {},
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "frame": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 472,
+   "label": "Harvest Frame",
+   "light": 5,
+   "rgb": [
+    34,
+    40,
+    36
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_forearm",
+     "pain",
+     0.35
+    ],
+    [
+     "r_forearm",
+     "pain",
+     0.35
+    ],
+    [
+     "l_hand",
+     "pressure",
+     0.4
+    ],
+    [
+     "r_hand",
+     "pressure",
+     0.4
+    ],
+    [
+     "back",
+     "pressure",
+     0.3
+    ],
+    [
+     "l_foot",
+     "pressure",
+     0.3
+    ],
+    [
+     "r_foot",
+     "pressure",
+     0.3
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "wright"
+    ],
+    "claim": "dev",
+    "dur": 4.0,
+    "fn": "restart",
+    "job": "restart",
+    "needs": {},
+    "score": null,
+    "ttl": 60.0,
+    "unseen_h": 3.0,
+    "w": 1.25,
+    "when": [
+     [
+      "dev.st.on",
+      "==",
+      false
+     ],
+     [
+      "dev.occ",
+      ">=",
+      1
+     ],
+     [
+      "hive.power",
+      ">",
+      0.15
+     ],
+     [
+      "med.plasma",
+      "<",
+      0.5
+     ]
+    ]
+   }
+  ],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "An upright ribcage of black chitin; two barbed lines draw plasma up into the Lumen Gland, where it sets into gems.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.02,
+  "eats": {},
+  "effects": {
+   "halt": "stop"
+  },
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.plasma",
+      ">=",
+      0.55
+     ]
+    ],
+    [
+     "cradle",
+     "berth"
+    ],
+    "drained"
+   ]
+  ],
+  "fit": {
+   "apt": [
+    [
+     "ledger.plasma",
+     1.0
+    ],
+    [
+     "calm",
+     0.2
+    ]
+   ],
+   "hist": [
+    "faint",
+    "drained"
+   ]
+  },
+  "free_label": "Unclamp her",
+  "free_s": 2.5,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "sanguine"
+  ],
+  "harsh": {
+   "flow": "up",
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [
+   "restart",
+   "rate"
+  ],
+  "idle": 0.0,
+  "key": "frame",
+  "label": "Harvest Frame",
+  "live": true,
+  "makes": {
+   "_how": "rate",
+   "gems": 1.0,
+   "lumen": 1.0
+  },
+  "med": {
+   "body.thirst": {
+    "cap": 0.45,
+    "in": 0.05
+   },
+   "plasma": {
+    "cap": 0.6,
+    "in": 0.19
+   }
+  },
+  "med_drift": true,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "cold": "endure",
+    "dizzy": "sag",
+    "watch_gems": "watch"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "struggle",
+    "endure",
+    "count",
+    "plead",
+    "call",
+    "watch_gems",
+    "dizzy",
+    "faint",
+    "cold",
+    "despair",
+    "gem",
+    "tingle"
+   ],
+   "modes": [
+    "struggle",
+    "endure",
+    "count",
+    "plead",
+    "call",
+    "watch_gems",
+    "dizzy",
+    "faint",
+    "cold",
+    "despair"
+   ],
+   "pains": "frame",
+   "persona": "frame",
+   "readers": {},
+   "reads": {},
+   "scores": null,
+   "spec": {},
+   "will": {},
+   "words": {}
+  },
+  "module": "dev_frame",
+  "mult": [
+   "rhythm",
+   "perfusion",
+   "calm",
+   "anatomy"
+  ],
+  "name": "Harvest Frame",
+  "needs_power": true,
+  "noun": "the harvest frame",
+  "passage": false,
+  "pose": "frame",
+  "recovery": null,
+  "session": {
+   "cap_vol": {
+    "ml": 800.0
+   },
+   "kind": "session"
+  },
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "flow": 0.1,
+   "gem": 0.05,
+   "gk": 0,
+   "on": 0
+  },
+  "stops": [
+   [
+    [
+     "body.blood_loss",
+     ">=",
+     0.32
+    ]
+   ],
+   [
+    [
+     "body.consciousness",
+     "<",
+     0.3
+    ]
+   ]
+  ],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "entry": [
+    [
+     "med.plasma",
+     "<",
+     0.12
+    ],
+    [
+     "med.hb",
+     "<",
+     0.15
+    ]
+   ],
+   "exit": [
+    [
+     [
+      [
+       "med.plasma",
+       ">=",
+       0.55
+      ]
+     ],
+     [
+      "orchard",
+      "cradle",
+      "berth"
+     ],
+     "drained"
+    ]
+   ]
+  },
+  "verbs": {
+   "free": "release",
+   "halt": "sabotage"
+  }
+ },
+ "galley": {
+  "alien": [
+   "Kaeirax-Rau",
+   "the rowing dark"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 509,
+   "label": "Galley",
+   "light": 4,
+   "rgb": [
+    60,
+    44,
+    36
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "working",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": true,
+  "deck": [
+   3
+  ],
+  "describe": "A hull turned inside out. Crowned rowers pull eight bone oars through gaskets of flesh, and the crank between them pumps the sap that holds every door and grille in the hive shut.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "crowns": 0.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Slip the loops",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "galley_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "galley",
+  "label": "Galley",
+  "live": false,
+  "makes": {
+   "heat": 0.04,
+   "sap": 0.055
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_galley",
+  "mult": [
+   "rhythm",
+   "tone",
+   "grip"
+  ],
+  "name": "Galley",
+  "needs_power": true,
+  "noun": "the galley",
+  "passage": false,
+  "pose": "galley",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 8,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "cpl": 0,
+   "rel": 0.25,
+   "sap": 0.05,
+   "ship": 0,
+   "sr": 1
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "galvanic": {
+  "alien": [
+   "Khaessa-Iru",
+   "the strung"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 507,
+   "label": "Galvanic String",
+   "light": 5,
+   "rgb": [
+    40,
+    60,
+    50
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "Eight stools in eight ribbed shells, wired one to the next. Forearms on warm sealed cushions, palms on resin plates: each woman is a cell, too faint a current to feel, and one empty shell drops the whole string.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.0,
+  "eats": {
+   "charge": 0.2,
+   "salt": 0.02,
+   "water": 0.1
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unstrap her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "coil_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "galvanic",
+  "label": "Galvanic String",
+  "live": false,
+  "makes": {
+   "heat": 0.05,
+   "lumen": 0.0,
+   "power": 0.075
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_galvanic",
+  "mult": [
+   "rhythm",
+   "grip"
+  ],
+  "name": "Galvanic String",
+  "needs_power": true,
+  "noun": "the galvanic string",
+  "passage": false,
+  "pose": "galvanic",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 8,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "br": 0,
+   "cells": 0,
+   "cur": 0.05,
+   "open": 0,
+   "pile": 0.1,
+   "q": 0.1
+  },
+  "stops": [],
+  "stores": {
+   "lumen": 20.0
+  },
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "ganglion": {
+  "alien": [
+   "Sseitesh-Esk",
+   "where the will passes"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 517,
+   "label": "Ganglion",
+   "light": 5,
+   "rgb": [
+    200,
+    200,
+    210
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1,
+   2,
+   3
+  ],
+  "describe": "A narrow seat of bone grown into a knot of the hive's nerve-trunk. Every order passes through the mind of the woman in it, her palms on two glowing plates: she hears the hive think, and the crowns hold by her.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Free her palms",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "landing_d1",
+   "shelf_s",
+   "landing_d2",
+   "sanguine",
+   "landing_d3",
+   "galley_hall",
+   "coil_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "ganglion",
+  "label": "Ganglion",
+  "live": false,
+  "makes": {
+   "nerve": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_ganglion",
+  "mult": [],
+  "name": "Ganglion",
+  "needs_power": true,
+  "noun": "the ganglion",
+  "passage": false,
+  "pose": "ganglion",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "damp": 0,
+   "fe": 0,
+   "fid": 0.1,
+   "gnd": 0,
+   "nv": 0.05,
+   "sh": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "B",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "ignition": {
+  "alien": [
+   "Azaesh-Kael",
+   "the raised field"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 495,
+   "label": "Spark Gallery",
+   "light": 5,
+   "rgb": [
+    196,
+    150,
+    70
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "Four pedestals of resin round a spire of bone and glass, a globe at each. A belt hums through the columns and the charge gathers on whoever stands there; the bolt goes up the spire, never through her, and lights a harrow-ship's drive.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "transport": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "torque": 0.3
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Lift the straps",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "flight_works"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "ignition",
+  "label": "Spark Gallery",
+  "live": false,
+  "makes": {
+   "charge": 0.125
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_ignition",
+  "mult": [
+   "rhythm"
+  ],
+  "name": "Spark Gallery",
+  "needs_power": true,
+  "noun": "the spark gallery",
+  "passage": false,
+  "pose": "ignition",
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 4,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bleed": 0,
+   "bs": 0.1,
+   "ch": 0.02,
+   "gnd": 0,
+   "slip": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "inmost": {
+  "alien": [
+   "Ithouveth-Ohm",
+   "the heart within the heart"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 504,
+   "label": "Inmost Heart",
+   "light": 6,
+   "rgb": [
+    110,
+    30,
+    40
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "The hive's great heart, beating in the middle of the deck. A woman reclines on a ribbed bone couch at the root of its chamber, and it keeps her pulse: while she is calm it pumps warmth to every hall, and when she is afraid the whole hive stirs.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3
+   }
+  },
+  "draw": 0.02,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Lift her out of the heart",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "landing_d2"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "inmost",
+  "label": "Inmost Heart",
+  "live": false,
+  "makes": {
+   "flow": 1.0,
+   "lumen": 0.125,
+   "temper": 0.5
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_inmost",
+  "mult": [
+   "perfusion",
+   "calm"
+  ],
+  "name": "Inmost Heart",
+  "needs_power": true,
+  "noun": "the inmost heart",
+  "passage": false,
+  "pose": "inmost",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bleed": 0,
+   "bpm": 2,
+   "fl": 0.05,
+   "ho": 0,
+   "stop": 0,
+   "tp": 0.05
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "lumen": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "lattice": {
+  "alien": [
+   "Kaeyrek-Tesh",
+   "the ring that counts"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 505,
+   "label": "Reckoning Lattice",
+   "light": 6,
+   "rgb": [
+    190,
+    184,
+    164
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "Six tall thrones of bone in a ring, filaments fine as frost resting on the hair. Between them a sphere of glyphs turns through the hive's sums: which road is empty at dusk, how thin a town's watch is.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "known": 0.0,
+   "known_places": 0.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "cognition_vault"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.005,
+  "key": "lattice",
+  "label": "Reckoning Lattice",
+  "live": false,
+  "makes": {
+   "reckon": 0.05
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_lattice",
+  "mult": [
+   "rhythm"
+  ],
+  "name": "Reckoning Lattice",
+  "needs_power": true,
+  "noun": "the reckoning lattice",
+  "passage": false,
+  "pose": "lattice",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 6,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "clue": 0,
+   "cnt": 0,
+   "cons": 0.05,
+   "fal": 0,
+   "mind": 0,
+   "pause": 0,
+   "sum": 0.05
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "lavage": {
+  "alien": [
+   "Sseithl-Rau",
+   "the cleansing walk"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 490,
+   "label": "Lavage Colonnade",
+   "light": 4,
+   "rgb": [
+    36,
+    44,
+    42
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "walking",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A moving floor of black scales under eight ribbed arches: five breathe a warm, dry antiseptic vapour, three breathe warm air. Four walk through at a time, just as they are, and come out clean.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.004,
+  "eats": {
+   "torque": 0.3
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Slip her loop",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "lavage_lane",
+   "shelf_s"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.01,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "lavage",
+  "label": "Lavage Colonnade",
+  "live": false,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_lavage",
+  "mult": [],
+  "name": "Lavage Colonnade",
+  "needs_power": true,
+  "noun": "the lavage colonnade",
+  "passage": false,
+  "pose": "lavage",
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 4,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "d": 0.1,
+   "ht": 0.25,
+   "jam": 0,
+   "n": 0,
+   "v": 0.02,
+   "vap": 0.25
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "B",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "lexicon": {
+  "alien": [
+   "Ithaex-Venn",
+   "the well of words"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 494,
+   "label": "Lexicon Well",
+   "light": 4,
+   "rgb": [
+    170,
+    160,
+    140
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A lectern-chair under a horn of bone. Stolen things are set before her one at a time and the horn keeps what she calls them: streets, mills, tools, the greeting at the baker's - so that a Mask can talk like her neighbours.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "hoard": 10.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "atelier"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "lexicon",
+  "label": "Lexicon Well",
+  "live": false,
+  "makes": {
+   "food": 0.0,
+   "lexicon": 0.08,
+   "medicine": 0.0,
+   "money": 0.0,
+   "tools": 0.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_lexicon",
+  "mult": [],
+  "name": "Lexicon Well",
+  "needs_power": true,
+  "noun": "the lexicon well",
+  "passage": false,
+  "pose": "lexicon",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "it": 0,
+   "q": 0,
+   "rt": 0,
+   "salt": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "loom": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 474,
+   "label": "Labor Loom Seat",
+   "light": 3,
+   "rgb": [
+    40,
+    36,
+    40
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.3,
+   "fed": false,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_forearm",
+     "grab",
+     0.45
+    ],
+    [
+     "r_forearm",
+     "grab",
+     0.45
+    ],
+    [
+     "l_hand",
+     "grab",
+     0.5
+    ],
+    [
+     "r_hand",
+     "grab",
+     0.5
+    ],
+    [
+     "neck",
+     "pain",
+     0.25
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "wright",
+     "drone"
+    ],
+    "claim": "dev",
+    "dur": 4.0,
+    "fn": "collect",
+    "job": "collect",
+    "needs": {},
+    "score": {
+     "drone": [
+      0.8,
+      0.3
+     ]
+    },
+    "ttl": 60.0,
+    "unseen_h": 3.0,
+    "w": 0.9,
+    "when": [
+     [
+      "dev.st.tray",
+      ">",
+      0
+     ]
+    ]
+   }
+  ],
+  "crowned": true,
+  "deck": [
+   3
+  ],
+  "describe": "A bench of fused bone; graft sleeves of tendrils move a crowned worker's hands to make the hive's parts. Drawn free of the sleeves she is still crowned, until the crown is prised off.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "crowns": 0.0
+  },
+  "effects": {},
+  "entry": [
+   [
+    "med.plasma",
+    "<=",
+    0.25
+   ],
+   [
+    "med.strain",
+    "<=",
+    0.3
+   ],
+   [
+    "med.bone",
+    ">=",
+    0.8
+   ]
+  ],
+  "exit": [
+   [
+    [
+     [
+      "med.strain",
+      ">=",
+      0.85
+     ]
+    ],
+    [
+     "cradle",
+     "berth"
+    ],
+    "spent"
+   ]
+  ],
+  "fit": {
+   "apt": [
+    [
+     "med.grade.stamina",
+     1.0
+    ],
+    [
+     "med.tone",
+     1.0
+    ],
+    [
+     "hands.crafting",
+     0.3
+    ]
+   ],
+   "hist": [
+    "spent"
+   ]
+  },
+  "free_label": "Draw her arms free",
+  "free_s": 3.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "loom_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [
+   "collect"
+  ],
+  "idle": 0.0,
+  "key": "loom",
+  "label": "Labor Loom",
+  "live": true,
+  "makes": {
+   "lumen": 0.2,
+   "plates": 0.35,
+   "silk": 0.45
+  },
+  "med": {
+   "strain": {
+    "cap": 0.85,
+    "in": 0.05
+   }
+  },
+  "med_drift": false,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "weep": "despair",
+    "whisper": "talk"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "work",
+    "resist",
+    "weep",
+    "whisper",
+    "slump",
+    "pulse"
+   ],
+   "modes": [
+    "work",
+    "resist",
+    "weep",
+    "whisper",
+    "slump"
+   ],
+   "pains": "loom",
+   "persona": "loom",
+   "readers": {
+    "resist": "Loom.tick"
+   },
+   "reads": {
+    "resist": "her hands slowed - and the crown's pulse for it"
+   },
+   "scores": null,
+   "spec": {},
+   "will": {
+    "resist": "resist"
+   },
+   "words": {}
+  },
+  "module": "dev_loom",
+  "mult": [
+   "rhythm",
+   "tone",
+   "hands",
+   "grip"
+  ],
+  "name": "Labor Loom",
+  "needs_power": true,
+  "noun": "the labour loom",
+  "passage": false,
+  "pose": "loom",
+  "recovery": null,
+  "session": {
+   "kind": "session"
+  },
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "on": 0,
+   "tray": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {
+   "lumen": 4,
+   "plates": 4,
+   "silk": 4
+  },
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright",
+      "drone"
+     ],
+     "claim": "dev",
+     "dur": 4.0,
+     "fn": "collect",
+     "job": "collect",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 3.0,
+     "w": 0.9,
+     "when": [
+      [
+       "dev.st.tray",
+       ">",
+       0
+      ]
+     ]
+    },
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "hive:crown",
+     "dur": 10.0,
+     "fn": "crown",
+     "job": "crown",
+     "needs": {
+      "lumen": 1,
+      "silk": 3
+     },
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 1.0,
+     "when": [
+      [
+       "hive.stock.crowns",
+       "<",
+       2
+      ]
+     ]
+    },
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 5.0,
+     "fn": "unjam",
+     "job": "unjam",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 1.6,
+     "when": [
+      [
+       "dev.jam",
+       "is",
+       true
+      ]
+     ]
+    }
+   ],
+   "entry": [
+    [
+     "med.strain",
+     "<",
+     0.25
+    ],
+    [
+     "body.energy",
+     ">",
+     0.7
+    ]
+   ],
+   "exit": [
+    [
+     {
+      "any": [
+       [
+        [
+         "med.strain",
+         ">=",
+         0.6
+        ]
+       ],
+       [
+        [
+         "body.energy",
+         "<",
+         0.12
+        ]
+       ]
+      ]
+     },
+     [
+      "somnarium"
+     ],
+     "spent"
+    ]
+   ],
+   "makes": {
+    "lumen": 0.2,
+    "plates": 0.5,
+    "silk": 0.3
+   },
+   "session": {
+    "kind": "shift"
+   }
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "lung": {
+  "alien": [
+   "Azuul-Ohm",
+   "the lung of the choir"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 496,
+   "label": "Choir Lung",
+   "light": 5,
+   "rgb": [
+    120,
+    110,
+    110
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "Two huge sacs of grey membrane in a cage of black ribs, breathing in the middle of the hive. Six pacers recline round its foot, and the hive's belts and pumps keep time with their breath.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3,
+    "transport": 1.3
+   }
+  },
+  "draw": 0.004,
+  "eats": {
+   "water": 0.05
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open her cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "landing_d1"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.004,
+  "key": "lung",
+  "label": "Choir Lung",
+  "live": false,
+  "makes": {
+   "pneuma": 0.042,
+   "rhythm": 0.1
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_lung",
+  "mult": [
+   "perfusion"
+  ],
+  "name": "Choir Lung",
+  "needs_power": true,
+  "noun": "the choir lung",
+  "passage": false,
+  "pose": "lung",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 6,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "ease": 0,
+   "mask": 0,
+   "per": 0.5,
+   "ph": 0.05,
+   "pn": 0.05,
+   "rh": 0.05,
+   "still": 0,
+   "stut": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "maw": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 479,
+   "label": "Sorting Maw",
+   "light": 5,
+   "rgb": [
+    200,
+    190,
+    170
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_hand",
+     "pressure",
+     0.2
+    ],
+    [
+     "r_hand",
+     "pressure",
+     0.15
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   0
+  ],
+  "describe": "An arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a band of black chitin closes round her left wrist - the hive's tally of her.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.01,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Pull her out",
+  "free_s": 1.5,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "maw"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [
+   "intake"
+  ],
+  "idle": 0.0,
+  "key": "maw",
+  "label": "Sorting Maw",
+  "live": true,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {},
+   "line_kind": null,
+   "lines": [],
+   "modes": [
+    "terror",
+    "struggle"
+   ],
+   "pains": "maw",
+   "persona": "maw",
+   "readers": {},
+   "reads": {},
+   "scores": null,
+   "spec": {},
+   "will": {},
+   "words": {}
+  },
+  "module": "dev_maw",
+  "mult": [],
+  "name": "Sorting Maw",
+  "needs_power": true,
+  "noun": "the sorting maw",
+  "passage": true,
+  "pose": "maw",
+  "recovery": null,
+  "session": {
+   "kind": "pass"
+  },
+  "shed": 2,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "busy": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 5.0,
+     "fn": "unjam",
+     "job": "unjam",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 1.6,
+     "when": [
+      [
+       "dev.jam",
+       "is",
+       true
+      ]
+     ]
+    }
+   ]
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "memory": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 475,
+   "label": "Memory Loom",
+   "light": 5,
+   "rgb": [
+    190,
+    184,
+    164
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "head",
+     "pressure",
+     0.1
+    ],
+    [
+     "l_forearm",
+     "pressure",
+     0.1
+    ],
+    [
+     "r_forearm",
+     "pressure",
+     0.1
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A reclined chair of bone under a halo of fine contact filaments resting on her hair: it reads out what she knows - her town, her roads, her people.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.03,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    {
+     "any": [
+      [
+       [
+        "idx.read",
+        "is",
+        true
+       ]
+      ],
+      [
+       [
+        "taken.read",
+        "is",
+        true
+       ]
+      ]
+     ]
+    },
+    [
+     "@wants",
+     "berth"
+    ],
+    "read"
+   ]
+  ],
+  "fit": {},
+  "free_label": "Lift the halo",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "atelier"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "memory",
+  "label": "Memory Loom",
+  "live": true,
+  "makes": {
+   "faces": 1.0,
+   "known": 1.0,
+   "known_places": 1.0,
+   "lures": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": {
+   "bg": {
+    "shield": 0.25
+   },
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {},
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "shield",
+    "panic",
+    "plead",
+    "relive",
+    "drift",
+    "despair",
+    "taken_home",
+    "taken_kin",
+    "taken_map"
+   ],
+   "modes": [
+    "shield",
+    "panic",
+    "plead",
+    "relive",
+    "drift",
+    "despair"
+   ],
+   "pains": "memory",
+   "persona": "memory",
+   "readers": {
+    "shield": "Memory.tick"
+   },
+   "reads": {
+    "shield": "the reading slowed (x (1 - 0.7 shield))"
+   },
+   "scores": null,
+   "spec": {},
+   "will": {
+    "shield": "shield"
+   },
+   "words": {}
+  },
+  "module": "dev_memory",
+  "mult": [],
+  "name": "Memory Loom",
+  "needs_power": true,
+  "noun": "the memory loom",
+  "passage": false,
+  "pose": "memory",
+  "recovery": null,
+  "session": {
+   "cap_h": 1.0,
+   "kind": "session"
+  },
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "img": 0,
+   "on": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {},
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "mimic": {
+  "alien": [
+   "Zheisk-Esk",
+   "the glass that learns faces"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 493,
+   "label": "Mimic Glass",
+   "light": 4,
+   "rgb": [
+    40,
+    60,
+    58
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A tall oval of dark glass with a Mask seated behind it. It talks with her in her own town's words while a veil of filaments, a hand's breadth from her face, records how a living face moves.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "lexicon": 0.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "atelier"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "mimic",
+  "label": "Mimic Glass",
+  "live": false,
+  "makes": {
+   "mimic": 0.06
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_mimic",
+  "mult": [],
+  "name": "Mimic Glass",
+  "needs_power": true,
+  "noun": "the mimic glass",
+  "passage": false,
+  "pose": "mimic",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "clue": 0,
+   "cov": 0,
+   "dim": 0.25,
+   "mask": 0,
+   "rec": 0.05,
+   "spoil": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {
+   "mimic": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "mindseye": {
+  "alien": [
+   "Vesisk-Ithe",
+   "the slate that imagines for us"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 513,
+   "label": "Mind's-Eye Lathe",
+   "light": 5,
+   "rgb": [
+    210,
+    200,
+    180
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "A tall slab of clouded resin where fragments of a machine glow. The Hollow cannot imagine; whiskers resting at her temples draw what her mind completes, line by line, into plans they will build.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "archive": 1.3
+   }
+  },
+  "draw": 0.02,
+  "eats": {
+   "tools": 1.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "wright_studio"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "mindseye",
+  "label": "Mind's-Eye Lathe",
+  "live": false,
+  "makes": {
+   "designs": 0.15
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_mindseye",
+  "mult": [
+   "rhythm"
+  ],
+  "name": "Mind's-Eye Lathe",
+  "needs_power": true,
+  "noun": "the mind's-eye lathe",
+  "passage": false,
+  "pose": "mindseye",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "des": 0.05,
+   "kind": 0,
+   "rest": 0,
+   "smear": 0,
+   "tools": 0
+  },
+  "stops": [],
+  "stores": {
+   "designs": 3.0
+  },
+  "tier": "C",
+  "tray": {
+   "designs": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "mirrorhands": {
+  "alien": [
+   "Thaesk-Venn",
+   "the kept hands"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 514,
+   "label": "Mirror Hands",
+   "light": 4,
+   "rgb": [
+    50,
+    60,
+    70
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "working",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "Two long sleeves of glass lined with fine filaments. A woman good at a trade works it here on nothing, and every motion of her hands is kept and given to the looms.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.01,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Free her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "atelier_hands"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "mirrorhands",
+  "label": "Mirror Hands",
+  "live": false,
+  "makes": {
+   "hands": 0.25
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_mirrorhands",
+  "mult": [],
+  "name": "Mirror Hands",
+  "needs_power": true,
+  "noun": "the mirror hands",
+  "passage": false,
+  "pose": "mirrorhands",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "rec": 0.05,
+   "rest": 0,
+   "scr": 0,
+   "sk": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {
+   "hands": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "murmur": {
+  "alien": [
+   "Arehhl-Iru",
+   "the soft throat"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 506,
+   "label": "Murmur Conduit",
+   "light": 3,
+   "rgb": [
+    150,
+    120,
+    130
+   ],
+   "shape": "stool"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A narrow alcove with a cowl of ribbed membrane, open at the face, and a horn of bone before her mouth. The words she speaks into it run through veins in the walls to quiet the halls - the hive's script, or whatever she slips into it.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "choir_crown"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "murmur",
+  "label": "Murmur Conduit",
+  "live": false,
+  "makes": {
+   "calm": 0.4
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_murmur",
+  "mult": [],
+  "name": "Murmur Conduit",
+  "needs_power": true,
+  "noun": "the murmur conduit",
+  "passage": false,
+  "pose": "murmur",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "cut": 0,
+   "hope": 0.25,
+   "ph": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "C",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "nexus": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 484,
+   "label": "Cantor's Dais",
+   "light": 9,
+   "rgb": [
+    93,
+    255,
+    138
+   ],
+   "shape": "carpet"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A ring of glyphs that glow when the Cantor speaks for the hive.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "choir_crown"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": false,
+  "hooks": [
+   "speak"
+  ],
+  "idle": 0.0,
+  "key": "nexus",
+  "label": "The Cantor's Dais",
+  "live": true,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_fixtures",
+  "mult": [],
+  "name": "Cantor's Dais",
+  "needs_power": true,
+  "noun": "the dais",
+  "passage": false,
+  "pose": "nexus",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "glyphs": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "hive:wall",
+     "dur": 8.0,
+     "fn": "wall",
+     "job": "wall",
+     "needs": {
+      "plates": 1
+     },
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 0.6,
+     "when": [
+      [
+       "hive.walls",
+       ">",
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  "verbs": {}
+ },
+ "orchard": {
+  "alien": [
+   "Kaeul-Nai",
+   "the refilling grove"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": true
+  },
+  "block": {
+   "id": 502,
+   "label": "Replenishment Orchard",
+   "light": 4,
+   "rgb": [
+    160,
+    150,
+    130
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.02,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    36.6,
+    37.7
+   ],
+   "touches": [
+    [
+     "l_forearm",
+     "pain",
+     0.1
+    ],
+    [
+     "back",
+     "pressure",
+     0.15
+    ],
+    [
+     "r_forearm",
+     "pressure",
+     0.1
+    ]
+   ],
+   "warmth": 1.3
+  },
+  "capacity": false,
+  "care": true,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "drone"
+    ],
+    "claim": "dev",
+    "dur": 4.0,
+    "fn": "pour",
+    "job": "carry",
+    "needs": {
+     "gel": 1,
+     "salt": 0.1
+    },
+    "score": null,
+    "ttl": 60.0,
+    "unseen_h": 1.0,
+    "w": 1.4,
+    "when": [
+     [
+      "dev.st.fr",
+      "<",
+      0.34
+     ],
+     [
+      "dev.broken",
+      "is",
+      false
+     ]
+    ]
+   }
+  ],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A tree of twisted vertebrae over six couches, hung with swollen fruit of grey broth. Each drips through a fine line into a forearm: here the drained and the starved are filled again, so that they can give again.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.005,
+  "eats": {
+   "gel": 0.05,
+   "haem": 0.0,
+   "salt": 0.005,
+   "water": 0.1
+  },
+  "effects": {
+   "dripflask": "take:drip_flask:1",
+   "salt": "take:salt:1"
+  },
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.plasma",
+      "<",
+      0.12
+     ],
+     [
+      "med.hb",
+      "<",
+      0.08
+     ],
+     [
+      "med.plt",
+      "<",
+      0.1
+     ],
+     [
+      "body.hunger",
+      "<",
+      0.3
+     ],
+     [
+      "body.thirst",
+      "<",
+      0.3
+     ],
+     [
+      "body.energy",
+      ">",
+      0.6
+     ]
+    ],
+    [
+     "shelfward",
+     "berth"
+    ],
+    "replenished"
+   ]
+  ],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "recovery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.004,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.004,
+  "key": "orchard",
+  "label": "Replenishment Orchard",
+  "live": false,
+  "makes": {},
+  "med": {
+   "body.blood_loss": {
+    "in": 0.0
+   },
+   "body.dehyd": {
+    "in": 0.0
+   },
+   "body.energy": {
+    "in": 0.095
+   },
+   "body.hunger": {
+    "in": 0.0
+   },
+   "body.starve": {
+    "in": 0.0
+   },
+   "body.temp": {
+    "in": 0.0
+   },
+   "body.thirst": {
+    "in": 0.0
+   },
+   "tone": {
+    "in": -0.004166666666666667
+   }
+  },
+  "med_drift": true,
+  "mind": {
+   "bg": {
+    "refuse": 0.1
+   },
+   "body_text": "body_text",
+   "branch": null,
+   "class": {
+    "doze": "quiet",
+    "refuse": "resisting"
+   },
+   "context": [
+    "plasma",
+    "hb",
+    "plt"
+   ],
+   "events": {
+    "drip": [
+     null,
+     0.0,
+     "%s.drip",
+     [
+      [
+       "contentment",
+       0.03,
+       "the drip keeps its own slow time"
+      ]
+     ],
+     null
+    ],
+    "mended": [
+     "watch",
+     4.0,
+     "%s.mended",
+     [
+      [
+       "anxiety",
+       0.15,
+       "I am nearly well, and I know what well is for"
+      ]
+     ],
+     [
+      "The tree made me strong again and I lay there working out what for",
+      -0.45,
+      0.65
+     ]
+    ],
+    "sealed": [
+     null,
+     0.0,
+     "%s.sealed",
+     [
+      [
+       "pride",
+       0.08,
+       "I pulled their line and it had to stop"
+      ]
+     ],
+     null
+    ],
+    "transfusion": [
+     "watch",
+     4.0,
+     "%s.transfusion",
+     [
+      [
+       "disgust",
+       0.1,
+       "somebody's blood is coming down the line to me"
+      ]
+     ],
+     [
+      "A fruit went red over my couch and a stranger's blood came down the line into my arm",
+      -0.35,
+      0.6
+     ]
+    ],
+    "warm": [
+     null,
+     0.0,
+     "%s.warm",
+     [
+      [
+       "contentment",
+       0.05,
+       "the couch is warm all the way through"
+      ]
+     ],
+     null
+    ]
+   },
+   "hm": {
+    "answer": "talk",
+    "eat": "endure",
+    "refuse": "resist",
+    "rest": "drift"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "rest",
+    "answer",
+    "eat",
+    "refuse",
+    "despair",
+    "doze",
+    "drip",
+    "transfusion",
+    "warm",
+    "sealed",
+    "mended"
+   ],
+   "modes": [
+    "rest",
+    "answer",
+    "eat",
+    "refuse",
+    "despair",
+    "doze"
+   ],
+   "pains": "orchard",
+   "persona": "orchard",
+   "readers": {
+    "refuse": "Orchard.tick"
+   },
+   "reads": {
+    "refuse": "her drip x (1 - 0.5 refuse)"
+   },
+   "scores": "scores",
+   "spec": {
+    "answer": [
+     0.05,
+     0.05,
+     1.0,
+     [
+      9.0,
+      15.0
+     ],
+     "fellow",
+     null
+    ],
+    "eat": [
+     0.03,
+     0.2,
+     0.7,
+     [
+      14.0,
+      22.0
+     ],
+     "up",
+     null
+    ],
+    "refuse": [
+     0.45,
+     0.05,
+     1.0,
+     [
+      9.0,
+      15.0
+     ],
+     "down",
+     null
+    ],
+    "rest": [
+     0.0,
+     0.4,
+     0.5,
+     [
+      18.0,
+      25.0
+     ],
+     null,
+     null
+    ]
+   },
+   "will": {
+    "refuse": "refuse"
+   },
+   "words": {
+    "watch": "watching the fruit over her"
+   }
+  },
+  "module": "dev_orchard",
+  "mult": [],
+  "name": "Replenishment Orchard",
+  "needs_power": true,
+  "noun": "the replenishment orchard",
+  "passage": false,
+  "pose": "orchard",
+  "recovery": {
+   "prio": 1,
+   "rates": {
+    "hb": -0.0075,
+    "hoarse": -0.008333333333333333,
+    "plasma": -0.03125,
+    "plt": -0.020833333333333332,
+    "strain": -0.008333333333333333,
+    "tone": -0.004166666666666667
+   },
+   "treats": [
+    "water",
+    "food",
+    "blood",
+    "cold",
+    "heat",
+    "plasma",
+    "hb",
+    "plt"
+   ]
+  },
+  "session": {
+   "cap_h": 20.0,
+   "kind": "stay"
+  },
+  "shed": 5,
+  "slots": 6,
+  "social": {
+   "adjacent": "ring",
+   "channel": null,
+   "range": 3.0
+  },
+  "st": {
+   "dr": 0.25,
+   "fr": 0.1,
+   "tx": 0,
+   "warm": 0.25
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "gel": 6
+  },
+  "v2": {},
+  "verbs": {
+   "close": "release",
+   "dripflask": "loot",
+   "easeout": "release",
+   "free": "release",
+   "full": "care",
+   "pour": "care",
+   "salt": "loot",
+   "speak": "care",
+   "tap": "care",
+   "transfuse": "care"
+  }
+ },
+ "organ": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 477,
+   "label": "Choir Organ Alcove",
+   "light": 6,
+   "rgb": [
+    190,
+    180,
+    160
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [
+    [
+     "back",
+     "pressure",
+     0.5
+    ],
+    [
+     "neck",
+     "pressure",
+     0.45
+    ],
+    [
+     "neck",
+     "pain",
+     0.3
+    ]
+   ],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "An alcove fused to pipes of bone; a resonator at her throat makes her hum, and her voice carries the hive's will.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "choir": 1.3
+   }
+  },
+  "draw": 0.0,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [
+   [
+    [
+     [
+      "med.hoarse",
+      ">=",
+      0.85
+     ]
+    ],
+    [
+     "cradle",
+     "berth"
+    ],
+    "voiceless"
+   ]
+  ],
+  "fit": {
+   "apt": [
+    [
+     "med.grade.voice",
+     1.0
+    ],
+    [
+     "calm",
+     0.2
+    ]
+   ],
+   "hist": [
+    "voiceless"
+   ]
+  },
+  "free_label": "Unfasten her",
+  "free_s": 4.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "choir_crown"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "organ",
+  "label": "Choir Organ - alcove",
+  "live": true,
+  "makes": {
+   "reach": 0.15
+  },
+  "med": {
+   "hoarse": {
+    "cap": 0.85,
+    "in": 0.06
+   }
+  },
+  "med_drift": false,
+  "mind": {
+   "bg": {},
+   "body_text": null,
+   "branch": "v1",
+   "class": {},
+   "context": [],
+   "events": {},
+   "hm": {
+    "breathless": "sag",
+    "weep": "hum"
+   },
+   "line_kind": null,
+   "lines": [
+    "enter",
+    "hum",
+    "break",
+    "weep",
+    "breathless",
+    "endure",
+    "despair"
+   ],
+   "modes": [
+    "hum",
+    "break",
+    "weep",
+    "breathless",
+    "endure",
+    "despair",
+    "faint"
+   ],
+   "pains": "organ",
+   "persona": "organ",
+   "readers": {
+    "break": "Organ.tick"
+   },
+   "reads": {
+    "break": "the chord breaks (st.brk, a dissonance the halls hear)"
+   },
+   "scores": null,
+   "spec": {},
+   "will": {
+    "break": "break"
+   },
+   "words": {}
+  },
+  "module": "dev_organ",
+  "mult": [
+   "perfusion"
+  ],
+  "name": "Choir Organ alcove",
+  "needs_power": true,
+  "noun": "the choir organ",
+  "passage": false,
+  "pose": "organ",
+  "recovery": null,
+  "session": {
+   "kind": "session"
+  },
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "brk": 0.05,
+   "hum": 0.05,
+   "n": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 5.0,
+     "fn": "unjam",
+     "job": "unjam",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 2.0,
+     "w": 1.6,
+     "when": [
+      [
+       "dev.jam",
+       "is",
+       true
+      ]
+     ]
+    }
+   ],
+   "entry": [
+    [
+     "med.hoarse",
+     "<",
+     0.2
+    ]
+   ]
+  },
+  "verbs": {
+   "free": "release"
+  }
+ },
+ "orrery": {
+  "alien": [
+   "Morauveth-Ulm",
+   "the turning red"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 497,
+   "label": "Haem Orrery",
+   "light": 5,
+   "rgb": [
+    46,
+    70,
+    56
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "Three rings of dark glass turn over a reclined woman; her blood separates in them, the cells are kept, the rest goes back.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.02,
+  "eats": {
+   "salt": 0.01
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the bands",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "sanguine"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.01,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "orrery",
+  "label": "Haem Orrery",
+  "live": false,
+  "makes": {
+   "haem": 0.58
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_orrery",
+  "mult": [
+   "rhythm",
+   "perfusion",
+   "calm",
+   "anatomy"
+  ],
+  "name": "Haem Orrery",
+  "needs_power": true,
+  "noun": "the haem orrery",
+  "passage": false,
+  "pose": "orrery",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bowl": 0.05,
+   "cw": 0,
+   "fl": 1,
+   "sp": 0.05,
+   "tilt": 0.1
+  },
+  "stops": [],
+  "stores": {
+   "haem": 6.0
+  },
+  "tier": "A",
+  "tray": {
+   "haem": 3
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "palate": {
+  "alien": [
+   "Ulehhssa-Oss",
+   "the tasting fold"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 511,
+   "label": "Palate",
+   "light": 4,
+   "rgb": [
+    110,
+    90,
+    80
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "A seat grown into the wall of the hive's gut. A small bone cup is offered, a spoonful she may refuse, and her face teaches the hive what people can stomach - in time, what her own home tastes like.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.005,
+  "eats": {
+   "food": 4.0,
+   "water": 0.05
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the cuffs",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "landing_d3"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "palate",
+  "label": "Palate",
+  "live": false,
+  "makes": {
+   "gel": 0.16,
+   "gel_q": 0.02,
+   "home": 0.05,
+   "salt": 0.03
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_palate",
+  "mult": [
+   "heat"
+  ],
+  "name": "Palate",
+  "needs_power": true,
+  "noun": "the palate",
+  "passage": false,
+  "pose": "palate",
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bt": 0.1,
+   "clue": 0,
+   "cup": 0,
+   "gel": 0.1,
+   "home": 0,
+   "sour": 0
+  },
+  "stops": [],
+  "stores": {
+   "gel": 10.0,
+   "salt": 6.0
+  },
+  "tier": "A",
+  "tray": {
+   "gel": 4,
+   "salt": 10
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "rest": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 483,
+   "label": "Rest Niche",
+   "light": 3,
+   "rgb": [
+    30,
+    36,
+    32
+   ],
+   "shape": "carpet"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "describe": "A ribbed niche where one of the Hollow stands still and mends.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "ichor": 10.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "quarters",
+   "keepers_hall",
+   "mending_hall",
+   "quarters_d3"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.01,
+  "holds": false,
+  "hooks": [
+   "rest"
+  ],
+  "idle": 0.0,
+  "key": "rest",
+  "label": "Rest Niche",
+  "live": true,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_fixtures",
+  "mult": [
+   "heat"
+  ],
+  "name": "Rest Niche",
+  "needs_power": true,
+  "noun": "the rest niche",
+  "passage": false,
+  "pose": "rest",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {},
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {
+   "chores": [
+    {
+     "anim": "work",
+     "boost": null,
+     "caste": [
+      "wright"
+     ],
+     "claim": "dev",
+     "dur": 4.0,
+     "fn": "restart",
+     "job": "restart",
+     "needs": {},
+     "score": null,
+     "ttl": 60.0,
+     "unseen_h": 3.0,
+     "w": 1.25,
+     "when": [
+      [
+       "dev.st.on",
+       "==",
+       false
+      ],
+      [
+       "dev.proc.stopped",
+       "is",
+       true
+      ],
+      [
+       "hive.band",
+       "<=",
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  "verbs": {}
+ },
+ "shelfward": {
+  "alien": [
+   "Azoul-Oss",
+   "the shelving of the stock"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 487,
+   "label": "Shelf Ward Tier",
+   "light": 3,
+   "rgb": [
+    40,
+    34,
+    32
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "free",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "One tier of the ward: ten niches cut into ribbed bone, each long enough to lie down in, shut by a black grille that slides up on sap. Every step taken on the sprung floors winds the springs that hold the grilles shut.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "transport": 1.3
+   }
+  },
+  "draw": 0.001,
+  "eats": {
+   "sap": 0.002
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Raise the grille",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "shelf_s",
+   "shelf_n"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.002,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "shelfward",
+  "label": "Shelf Ward",
+  "live": false,
+  "makes": {
+   "mainspring": 0.004
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_shelfward",
+  "mult": [],
+  "name": "Shelf Ward",
+  "needs_power": true,
+  "noun": "the shelf ward",
+  "passage": false,
+  "pose": "shelfward",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 10,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bled": 0,
+   "clue": 0,
+   "dq": 0.1,
+   "g": 0,
+   "jam": 0,
+   "lamp": 0.25,
+   "sp": 0,
+   "w": 0.1
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "skinvat": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 482,
+   "label": "Skin Vat",
+   "light": 7,
+   "rgb": [
+    120,
+    90,
+    80
+   ],
+   "shape": "cube"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [
+   {
+    "anim": "work",
+    "boost": null,
+    "caste": [
+     "wright"
+    ],
+    "claim": "dev",
+    "dur": 10.0,
+    "fn": "start",
+    "job": "skin",
+    "needs": {},
+    "score": null,
+    "ttl": 60.0,
+    "unseen_h": null,
+    "w": 1.1,
+    "when": [
+     [
+      "hive.faces",
+      ">",
+      0
+     ],
+     [
+      "dev.mask",
+      "is",
+      false
+     ]
+    ]
+   }
+  ],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A vat of cloudy fluid where a human face is grown for a Mask.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "faces": 0.04,
+   "lumen": 0.04
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "atelier"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.02,
+  "holds": false,
+  "hooks": [
+   "start",
+   "finish"
+  ],
+  "idle": 0.01,
+  "key": "skinvat",
+  "label": "Skin Vat",
+  "live": true,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_fixtures",
+  "mult": [
+   "heat"
+  ],
+  "name": "Skin Vat",
+  "needs_power": true,
+  "noun": "the skin vat",
+  "passage": false,
+  "pose": "skinvat",
+  "recovery": null,
+  "session": null,
+  "shed": 1,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "grow": 0.01
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "old",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "somnarium": {
+  "alien": [
+   "Morahnn-Ithe",
+   "the shut eye"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 512,
+   "label": "Somnarium",
+   "light": 4,
+   "rgb": [
+    50,
+    50,
+    70
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "lying",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": true,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "Four beds under a canopy of glass filaments pulsing at the pace of sleep. Workers off their shift lie here and sleep naturally, and are woken gently, on the hive's own clock.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.005,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Lift the bands",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "night_ward"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.004,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "somnarium",
+  "label": "Somnarium",
+  "live": false,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_somnarium",
+  "mult": [],
+  "name": "Somnarium",
+  "needs_power": true,
+  "noun": "the somnarium",
+  "passage": false,
+  "pose": "somnarium",
+  "recovery": null,
+  "session": null,
+  "shed": 5,
+  "slots": 4,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "dim": 0.25,
+   "sh": 0.05,
+   "stage": 0,
+   "wake": 0,
+   "warm": 0.25
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "spinneret": {
+  "alien": [
+   "Thyssa-Kael",
+   "the binding thread"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 498,
+   "label": "Clot Spinneret",
+   "light": 4,
+   "rgb": [
+    150,
+    110,
+    100
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "Two great spindles whirl in a frame of bone, spinning a thread of clot-silk out of her blood; what they do not need goes back to her. Wrights mend the hive's machines and walls with it.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "ichor": 13.3
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Release the spars",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "mill_gallery",
+   "sanguine"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "spinneret",
+  "label": "Clot Spinneret",
+  "live": false,
+  "makes": {
+   "clotsilk": 0.667
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_spinneret",
+  "mult": [
+   "rhythm",
+   "anatomy"
+  ],
+  "name": "Clot Spinneret",
+  "needs_power": true,
+  "noun": "the clot spinneret",
+  "passage": false,
+  "pose": "spinneret",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bob": 0.05,
+   "clue": 0,
+   "drip": 0.1,
+   "rest": 0,
+   "rk": 0,
+   "seal": 0,
+   "snarl": 0,
+   "sp": 0.1,
+   "ten": 0.1
+  },
+  "stops": [],
+  "stores": {
+   "clotsilk": 8.0
+  },
+  "tier": "A",
+  "tray": {
+   "clotsilk": 6
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "stepmill": {
+  "alien": [
+   "Voira-Esk",
+   "the climb without end"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 508,
+   "label": "Endless Stair",
+   "light": 4,
+   "rgb": [
+    50,
+    46,
+    44
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "walking",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": true,
+  "deck": [
+   3
+  ],
+  "describe": "A long drum of paddle-steps in six narrow stalls, climbed by crowned women who hear but cannot see each other. Its axle is the hive's line shaft: when they stop, every belt in the factory stops.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.005,
+  "eats": {
+   "crowns": 0.0
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the stall",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "mill_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "stepmill",
+  "label": "Endless Stair",
+  "live": false,
+  "makes": {
+   "heat": 0.04,
+   "torque": 0.15
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_stepmill",
+  "mult": [
+   "rhythm",
+   "tone",
+   "grip"
+  ],
+  "name": "Endless Stair",
+  "needs_power": true,
+  "noun": "the endless stair",
+  "passage": false,
+  "pose": "stepmill",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 6,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "jam": 0,
+   "n": 0,
+   "stall": 0,
+   "w": 0.05
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "tally": {
+  "alien": [
+   "Nyrouss-Esk",
+   "the count that does not sleep"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 486,
+   "label": "Tally Spindle",
+   "light": 7,
+   "rgb": [
+    70,
+    90,
+    80
+   ],
+   "shape": "cube"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   1
+  ],
+  "describe": "A tall drum of glass vials on a bone spindle, each the twin of a band on someone's wrist and glowing with how she fares: green well, amber hungry or cold, red hurt or drained, violet asleep, dim out of reach.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "tally_room"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": false,
+  "hooks": [],
+  "idle": 0.005,
+  "key": "tally",
+  "label": "Tally Spindle",
+  "live": false,
+  "makes": {
+   "census": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_tally",
+  "mult": [],
+  "name": "Tally Spindle",
+  "needs_power": true,
+  "noun": "the tally spindle",
+  "passage": false,
+  "pose": null,
+  "recovery": null,
+  "session": null,
+  "shed": 2,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "c": 0.05,
+   "dimv": 0,
+   "sort": 0,
+   "tg": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "census": 12
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "thorn": {
+  "alien": [
+   "Iraeth-Nai",
+   "the kindling tree"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 499,
+   "label": "Fever Thorn",
+   "light": 5,
+   "rgb": [
+    40,
+    34,
+    30
+   ],
+   "shape": "chair"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "reclined",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   2
+  ],
+  "describe": "A tree of black chitin in a warm hall. A prick through the sleeve, a mild fever, and in five days her blood has learned a town's sicknesses; the trunk presses out a serum that keeps the Hollow well above ground.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "harvest": 1.3
+   }
+  },
+  "draw": 0.01,
+  "eats": {
+   "towndust": 0.25
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unbind her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "warm_gallery"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "thorn",
+  "label": "Fever Thorn",
+  "live": false,
+  "makes": {
+   "heat": 0.05,
+   "serum": 1.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_thorn",
+  "mult": [
+   "rhythm",
+   "anatomy"
+  ],
+  "name": "Fever Thorn",
+  "needs_power": true,
+  "noun": "the fever thorn",
+  "passage": false,
+  "pose": "thorn",
+  "recovery": null,
+  "session": null,
+  "shed": 3,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bind": 0,
+   "clue": 0,
+   "dose": 0,
+   "fan": 0.25,
+   "fr": 0.05,
+   "gall": 0.25,
+   "press": 0,
+   "tmp": 0.05,
+   "vi": 0
+  },
+  "stops": [],
+  "stores": {
+   "serum": 6.0
+  },
+  "tier": "A",
+  "tray": {
+   "serum": 12
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "throatway": {
+  "alien": [
+   "Kheissa-Tesh",
+   "the swallowing ways"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 515,
+   "label": "Throatway Station",
+   "light": 5,
+   "rgb": [
+    196,
+    132,
+    44
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "seated",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "describe": "A station on the tubes that run through every deck. An opaque, ribbed, padded car carries one seated captive or a crate of goods, swallowed along by a slow bulge of the wall; without pressure it coasts to the nearest station and opens.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "plates": 0.025,
+   "pneuma": 0.02,
+   "sap": 0.001
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the hatch",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "courtyard",
+   "intake",
+   "hub",
+   "bell_well",
+   "landing_d2",
+   "recovery",
+   "sanguine",
+   "landing_d3",
+   "coil_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.002,
+  "key": "throatway",
+  "label": "Throatway Station",
+  "live": false,
+  "makes": {},
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_throatway",
+  "mult": [],
+  "name": "Throatway Station",
+  "needs_power": true,
+  "noun": "the throatway station",
+  "passage": false,
+  "pose": "throatway",
+  "recovery": null,
+  "session": null,
+  "shed": 4,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bleed": 0,
+   "clue": 0,
+   "dock": 0,
+   "ir": 0.25,
+   "lock": 0,
+   "pn": 0.1,
+   "who": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "vigil": {
+  "alien": [
+   "Ithirn-Esk",
+   "the lamp that sees"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 516,
+   "label": "Vigil Lantern",
+   "light": 6,
+   "rgb": [
+    46,
+    96,
+    66
+   ],
+   "shape": "carpet"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "describe": "A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves turns her into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "water": 0.005
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Open the glass",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "courtyard",
+   "vestibule",
+   "spoke1_w",
+   "spoke1_s",
+   "spoke_d2_n",
+   "spoke_d2_e",
+   "spoke_d2_s",
+   "spoke_d2_w",
+   "spoke_d3_n",
+   "spoke_d3_e",
+   "spoke_d3_s",
+   "spoke_d3_w"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.002,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "vigil",
+  "label": "Vigil Lantern",
+  "live": false,
+  "makes": {
+   "light": 1.0,
+   "lumen": 0.125,
+   "seen": 0.1
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_vigil",
+  "mult": [],
+  "name": "Vigil Lantern",
+  "needs_power": true,
+  "noun": "the vigil lantern",
+  "passage": false,
+  "pose": "vigil",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 1,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "clue": 0,
+   "fl": 0.1,
+   "gd": 0,
+   "hood": 0,
+   "loop": 0,
+   "lt": 0.5,
+   "open": 0,
+   "perch": 0,
+   "rel": 0,
+   "shade": 0
+  },
+  "stops": [],
+  "stores": {},
+  "tier": "A",
+  "tray": {
+   "lumen": 1
+  },
+  "v2": {},
+  "verbs": {}
+ },
+ "vine": {
+  "alien": null,
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 480,
+   "label": "Nutrient Vine",
+   "light": 5,
+   "rgb": [
+    80,
+    120,
+    70
+   ],
+   "shape": "chain"
+  },
+  "body": null,
+  "capacity": false,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   0,
+   1,
+   3
+  ],
+  "describe": "A glistening vine weeping grey-green gel over a chitin basin: what the hive's captives eat.",
+  "distressing": false,
+  "doctrine": {
+   "gate": null,
+   "wants": {}
+  },
+  "draw": 0.0,
+  "eats": {
+   "water": 0.05
+  },
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unfasten her",
+  "free_s": 2.0,
+  "gen": [
+   1,
+   2
+  ],
+  "hall": [
+   "courtyard",
+   "landing_d1",
+   "gut_annex"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.01,
+  "holds": false,
+  "hooks": [
+   "bowl",
+   "serve"
+  ],
+  "idle": 0.0,
+  "key": "vine",
+  "label": "Nutrient Vine",
+  "live": true,
+  "makes": {
+   "gel": 0.35
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_vine",
+  "mult": [
+   "perfusion",
+   "heat"
+  ],
+  "name": "Nutrient Vine",
+  "needs_power": true,
+  "noun": "the nutrient vine",
+  "passage": false,
+  "pose": "vine",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 0,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "pods": 0
+  },
+  "stops": [],
+  "stores": {
+   "gel": 4.0
+  },
+  "tier": "old",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ },
+ "yoke": {
+  "alien": [
+   "Eshoul-Kael",
+   "the two who lift"
+  ],
+  "amb": {
+   "adds": [],
+   "sight": false
+  },
+  "block": {
+   "id": 510,
+   "label": "Twin Yoke",
+   "light": 4,
+   "rgb": [
+    190,
+    180,
+    160
+   ],
+   "shape": "cube"
+  },
+  "body": {
+   "conscious_floor": 0.0,
+   "exertion": 0.08,
+   "fed": true,
+   "posture": "standing",
+   "stasis": false,
+   "temp_band": [
+    35.9,
+    37.7
+   ],
+   "touches": [],
+   "warmth": 0.9
+  },
+  "capacity": true,
+  "care": false,
+  "chores": [],
+  "crowned": false,
+  "deck": [
+   3
+  ],
+  "describe": "A beam of black bone rocking on a pivot like a skull, with a yoke at each end. Two women who care for each other work it, one down as the other rises, and lift the hive's water from the rock.",
+  "distressing": true,
+  "doctrine": {
+   "gate": null,
+   "wants": {
+    "labor": 1.3
+   }
+  },
+  "draw": 0.0,
+  "eats": {},
+  "effects": {},
+  "entry": null,
+  "exit": [],
+  "fit": {},
+  "free_label": "Unyoke her",
+  "free_s": 2.0,
+  "gen": [
+   2
+  ],
+  "hall": [
+   "well_hall"
+  ],
+  "harsh": {
+   "on": "up"
+  },
+  "heat": 0.0,
+  "holds": true,
+  "hooks": [],
+  "idle": 0.0,
+  "key": "yoke",
+  "label": "Twin Yoke",
+  "live": false,
+  "makes": {
+   "heat": 0.08,
+   "water": 8.0
+  },
+  "med": {},
+  "med_drift": false,
+  "mind": null,
+  "module": "dev_yoke",
+  "mult": [
+   "rhythm"
+  ],
+  "name": "Twin Yoke",
+  "needs_power": true,
+  "noun": "the twin yoke",
+  "passage": false,
+  "pose": "yoke",
+  "recovery": null,
+  "session": null,
+  "shed": null,
+  "slots": 2,
+  "social": {
+   "adjacent": null,
+   "channel": null,
+   "range": 0.0
+  },
+  "st": {
+   "bias": 0.25,
+   "car": 0,
+   "cis": 0.05,
+   "lock": 0,
+   "sr": 1,
+   "vlv": 0
+  },
+  "stops": [],
+  "stores": {
+   "water": 20.0
+  },
+  "tier": "A",
+  "tray": {},
+  "v2": {},
+  "verbs": {}
+ }
+}

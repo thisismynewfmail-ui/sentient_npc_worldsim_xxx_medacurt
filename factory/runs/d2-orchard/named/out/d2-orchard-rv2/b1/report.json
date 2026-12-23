@@ -1,0 +1,296 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T12:01:02.737Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "orchard": {
+   "label": "Replenishment Orchard",
+   "live": true,
+   "kind": "orchard",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "orchard occupied - day",
+     "bad": false
+    },
+    {
+     "label": "orchard occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "orchard occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "orchard empty - night",
+     "bad": false
+    },
+    {
+     "label": "orchard working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "orchard stand-ins at night (6/6 figures)",
+     "bad": false
+    },
+    {
+     "label": "orchard occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "orchard occupied - 70 m (tier 2, 6 beacons)",
+     "bad": false
+    },
+    {
+     "label": "orchard close look - day",
+     "bad": false
+    },
+    {
+     "label": "orchard close look - night",
+     "bad": false
+    },
+    {
+     "label": "orchard hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "orchard a chore: wright, carry (pour)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "orchard_p0",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "orchard_p1",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "orchard_p2",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "orchard_p3",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "orchard_p4",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "orchard_p5",
+     "k": "orchard",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.1597,
+    "hue": 64,
+    "n": 49045,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 6,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 6
+   },
+   "near": {
+    "draws": 14,
+    "tris": 29992,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 14,
+     "tris": 29992
+    }
+   },
+   "staticVerts": 16389,
+   "farVerts": 5011,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "carry",
+    "style": "pour",
+    "prop": "canister",
+    "chorePose": true,
+    "tendT": {
+     "style": "pour",
+     "fwd": 0.6,
+     "up": 0.92
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 121.6,
+    "withKg": true
+   },
+   "mergeMs": 102.1,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 14 draws <= 14, 29992 tris <= 30000 (alone: 14 draws, 29992 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 29992"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 16389 <= 32000, far 5011 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 15.97 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 64 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 6 crowd figures for 6 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (orchard/doze, orchard/doze, orchard/doze, orchard/doze, orchard/doze, orchard/doze)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 121.6 ms (with its geometry merge); merges 102.1 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.072,
+  "updateP95": 0.2,
+  "frameMs": 0.077,
+  "crowdFigures": 6,
+  "draws": 15,
+  "tris": 30508,
+  "programs": 48
+ },
+ "layouts": {
+  "orchard.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "orchard occupied - day",
+    "orchard occupied - hive night",
+    "orchard occupied - night, another side",
+    "orchard empty - night",
+    "orchard working state, close (demo.st2)",
+    "orchard stand-ins at night (6/6 figures)",
+    "orchard occupied - 30 m (tier 0)",
+    "orchard occupied - 70 m (tier 2, 6 beacons)",
+    "orchard close look - day",
+    "orchard close look - night",
+    "orchard hive power failing (pw 0.1)",
+    "orchard a chore: wright, carry (pour)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 48,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 6
+ }
+}

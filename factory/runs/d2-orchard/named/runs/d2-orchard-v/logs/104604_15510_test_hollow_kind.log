@@ -1,0 +1,150 @@
+# hrun d2-orchard-v light 600 :: python3 -B tests/test_hollow_kind.py --kind orchard
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  queued 2026-12-23T10:46:04+00:00
+# start 2026-12-23T10:46:04+00:00 on light3
+
+== orchard (seed 101)
+ok   U1   its own class is registered: dev_orchard.Orchard (the row's module: dev_orchard)
+ok   U1   made by Devices.make from the layout's own specs (1), st = ['dr', 'fr', 'tx', 'warm']
+ok   U2   body.blood_loss moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   body.dehyd moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   body.energy moved +0.0957 a gh (the mean of 6 women); the row says +0.0950 (off by +0.0007, allowed 0.0095)
+ok   U2   body.hunger moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   body.starve moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   body.temp moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   body.thirst moved +0.0000 in 1.00 gh (moved by events: only its cap None is promised)
+ok   U2   med.tone moved +0.0000 a gh (the mean of 6 women); the row says -0.0042 (off by +0.0042, allowed 0.0050)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 36 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U2   med.hb mended -0.0075 a gh (worst); recovery.rates says -0.0075 (off by -0.0000, allowed 0.0050)
+ok   U2   med.hoarse mended -0.0084 a gh (worst); recovery.rates says -0.0083 (off by -0.0000, allowed 0.0050)
+ok   U2   med.plasma mended -0.0312 a gh (worst); recovery.rates says -0.0312 (off by +0.0000, allowed 0.0050)
+ok   U2   med.plt mended -0.0208 a gh (worst); recovery.rates says -0.0208 (off by -0.0000, allowed 0.0050)
+ok   U2   med.strain mended -0.0084 a gh (worst); recovery.rates says -0.0083 (off by -0.0000, allowed 0.0050)
+ok   U2   med.tone mended +0.0000 a gh (worst); recovery.rates says -0.0042 (off by +0.0042, allowed 0.0050)
+ok   U2   no other field of her body or med moves (worst, 1.00 gh, 38 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest 3 women live two game days at scale 20 (48 gh in it, let out 0 times, put back 0 times)
+ok   U3   every cap holds at its peak (body.blood_loss 0.286, body.dehyd 0.000, body.energy 1.000, body.hunger 0.446, body.starve 0.000, body.temp 37.000, body.thirst 0.448, med.hb 0.220, med.hoarse 0.800, med.plasma 0.500, med.plt 0.300, med.strain 0.800, med.tone 0.200)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'drip' reached her 31 times (first in fights + panics + bears it + drifts): feel:contentment
+ok   U4   'mended' reached her 1 times (first in a day of it): feel:anxiety, memory, mode
+ok   U4   'sealed' reached her 35 times (first in fights + panics + bears it + drifts): feel:pride
+ok   U4   'transfusion' reached her 1 times (first in REACH['transfusion']): feel:disgust, memory, mode
+ok   U4   'warm' reached her 30 times (first in fights + panics + bears it + drifts): feel:contentment
+ok   U4   every word it sends is in the table
+skip U5   its module names no fx of its own
+ok   U6   dial (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:orchard:1.p.warm (new) [36.9, 36.6, 36.6, 36.6, 36.6, 36.6]; hive.devices.h1:orchard:1.p_low (new) true
+ok   U6   full (care) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:orchard:1.proc.s[0].full false -> true
+ok   U6   pour (care) is offered in 9 states (empty) and does what it says: hive.devices.h1:orchard:1.proc.fr (new) 4.7
+ok   U6   speak (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"
+ok   U6   tap (care) is offered in 6 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"
+ok   U6   transfuse (care) is offered in 1 states (REACH) and does what it says: hive.devices.h1:orchard:1.proc.s[0].tx 0 -> 1; hive.devices.h1:orchard:1.proc.s[0].txh 0 -> 1; hive.eco.stats.used.haem (new) 1.0
+ok   U6   dripflask (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:orchard:1.tray (new) {}; hive.eco.sab.line:water (new) {"until": 6200.0, "by": "p", "dev": "h1:orchard:1", "eff"...; hive.eco.sab.stock:gel (new) {"until": 6200.0, "by": "p", "dev": "h1:orchard:1", "eff"...
+ok   U6   salt (loot) is offered in 10 states (empty) and does what it says: hive.devices.h1:orchard:1.tray (new) {}; hive.eco.sab.stock:salt (new) {"until": 6200.0, "by": "p", "dev": "h1:orchard:1", "eff"...; hive.eco.stats.looted.salt (new) 1.0
+ok   U6   close (release) is offered in 8 states (a woman in it) and does what it says: hive.devices.h1:orchard:1.proc.s[0].seal_t null -> 5005.0; hive.devices.h1:orchard:1.proc.s[0].shut false -> true
+ok   U6   easeout (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   override (release) is offered in 7 states (a woman in it) and does what it says: hive.alarm 0 -> 0.4; hive.devices.h1:orchard:1.occ[0] "w0" -> null; hive.devices.h1:orchard:1.proc.s[0].dr 0.68 -> 0
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 11 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: ['drip']
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 1 keys in the world and out of it
+ok   U7   vals: the same 42 keys in the world and out of it
+ok   U7   vals of nobody: the same 42 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 136 numbers, 8 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 148 numbers, 38 of them moved
+ok   U9   19.6 game hours out of the world: 0 record reads, 0 writes
+ok   U9   at the end of 5 sessions: 0 reads, 0 writes (0 out)
+ok   U-E  it eats 0.45 of gel a game hour; the row says 0.05 x 6 and 0.025 of gel for each it feeds
+ok   U-E  it eats 0.03 of salt a game hour; the row says 0.005 x 6
+ok   U-E  it takes 0.6 of water a game hour (what the women drink left out); the row says 0.1 x 6
+skip U-E  haem: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+ok   U-W  refuse 1.0 against 0.0: change of dev.proc.s[0].dr 0.5 against 1, x 0.500; reads says x (1 - 0.5 refuse), x 0.5
+ok   U-W  out of the world refuse is mind.bg's 0.10: change of dev.proc.s[0].dr 0.95, and 0.95 in it at that will
+ok   U-C  chores in a factory hive: carry, regrow, repair, service
+ok   U-C  carry: not to be done at a machine just made
+ok   U-C  carry: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  carry: not without its 1 of gel, and nothing is spent
+ok   U-C  carry: not without its 0.1 of salt, and nothing is spent
+ok   U-C  carry: done by a drone: hive.devices.h1:orchard:1.proc.fr (new) 5.2; hive.devices.h1:orchard:1.st.fr 0.33 -> 0.867; hive.eco.stats.chores (new) {"carry": 1}
+ok   U-C  carry: spends exactly 1 gel, 0.1 salt
+ok   U-C  carry: closed when it is done
+ok   U-C  carry: out of sight the hive does it itself after 1 game hours
+ok   U-C  carry: left to the caste while somebody could see it
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:orchard:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:orchard:1.st.gr (new) 0.0; hive.eco.logi.dirty (new) true
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:orchard:1.fault true -> false; hive.devices.h1:orchard:1.fault_t (gone) 5000.0; hive.devices.h1:orchard:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:orchard:1.p_low true -> false; hive.eco.stats.chores (new) {"service": 1}
+ok   U-C  service: closed when it is done
+ok   U-C  service: out of sight the hive does it itself after 4 game hours
+ok   U-C  service: left to the caste while somebody could see it
+ok   U-M  each of its 6 modes is reached by her own scores: rest (fights + panics + bears it + drifts), whisper (pleads + calls out + despairs + whispers), eat (fights + panics + bears it + drifts), refuse (fights + panics + bears it + drifts), despair (pleads + calls out + despairs + whispers), doze (counts + looks about + is worn out + faints)
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   G1   3 places it touches her, none of them intimate: ['back', 'l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+FAIL G4   a pregnant woman is refused by put: None
+FAIL G4   a pregnant woman is refused by put_record: None
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  hb falls 0.18 a day at the hive's drip: got 0.18, want 0.18 (off by +1.665e-16, allowed 0.0036)
+ok   OWN  plt falls 0.50 a day at the hive's drip: got 0.5, want 0.5 (off by +4e-07, allowed 0.01)
+ok   OWN  plasma falls 0.75 a day at the hive's drip: got 0.75, want 0.75 (off by +0, allowed 0.015)
+FAIL OWN  tone falls 0.10 a day at the hive's drip: got 0, want 0.1 (off by -0.1, allowed 0.002)
+ok   OWN  a woman with hb 0.30 is given her unit, once (tx 1, 0.00 h left)
+ok   OWN  the unit takes 0.07 off hb on top of the drip: got 0.0925, want 0.0925 (off by +0, allowed 0.002775)
+ok   OWN  and 0.03 off plasma: got 0.12375, want 0.12375 (off by +0, allowed 0.003712)
+ok   OWN  her blood rises and never past her full volume
+ok   OWN  nobody is given blood from a bank under 5 units
+ok   OWN  nor a woman with hb 0.10 and plasma 0.30
+ok   OWN  nor by the player's hand, while she has lost no blood
+ok   OWN  the line seals when she refuses: half the drip: got 0.5, want 0.5 (off by +0, allowed 0.01)
+ok   OWN  and half the mending of her plasma: got 0.500368, want 0.5 (off by +0.000368, allowed 0.01)
+ok   OWN  she is still never hungry past the fed clamp (0.32, 0.33)
+ok   OWN  the fruit of a woman who refuses swells
+ok   OWN  a crown under a third calls a Drone (fr 0.17)
+ok   OWN  the player's hand is not the hive's
+ok   OWN  its canister goes up the trunk at once
+ok   OWN  dripflask is refused at the reserve of gel (2.70 units)
+ok   OWN  and given above it
+ok   OWN  salt is refused at the reserve of salt (0.18 units)
+ok   OWN  and given above it
+ok   OWN  18 hours in one step or in 900: the same litre and a half: got 1500, want 1500 (off by +0, allowed 7.5)
+ok   OWN  and the same plasma: got 0.140149, want 0.140293 (off by -0.000144, allowed 0.005)
+ok   OWN  the browser's ring, seat height and pose are the server's, and the tree stands on the floor
+ok   OWN  six couches on a ring of 2.1 m, every one facing the trunk
+ok   OWN  the valve shuts, then the line comes out
+ok   OWN  with somebody by, it stays out
+ok   OWN  and the cuffs open
+FAIL orchard (seed 101): 137 ok, 3 failed, 2 skipped, 4.2 s (U4 0.69, OWN 0.68, U2 0.60)
+     again: FUZZ_SEED=101 python3 -B tests/test_hollow_kind.py --kind orchard --only G4,OWN
+# rc=1  5s (after 0s in the queue)

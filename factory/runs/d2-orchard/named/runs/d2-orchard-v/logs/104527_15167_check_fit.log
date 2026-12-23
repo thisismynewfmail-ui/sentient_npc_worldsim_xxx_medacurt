@@ -1,0 +1,32 @@
+# hrun d2-orchard-v light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py orchard --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client --modes rest,refuse:1,struggle:1,panic,despair:0:1,doze:0:1
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  queued 2026-12-23T10:45:27+00:00
+# start 2026-12-23T10:45:27+00:00 on light1
+ok   the kind builds and runs, the pose is registered (no errors)
+     230006 points of the machine within her reach, 864 moments; seat at (-1.05, 0.68, 1.82)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone | upper arm                     4.0 cm at (-1.65, 0.93, 1.98)   1.92 m, broad and long-haired, refuse; 11288 points
+       sinew | torso                        2.3 cm at (-1.17, 0.79, 2.02)   1.92 m, broad and long-haired, struggle; 50592 points
+       sinew | upper arm                    2.1 cm at (-1.40, 0.90, 2.03)   1.67 m, long skirt, refuse; 636 points
+       chitin | shin+foot                   2.0 cm at (-0.75, 0.57, 1.39)   1.92 m, broad and long-haired, rest; 19831 points
+     touching her (allowed): att:sinew (instanced) | torso 7.6 cm; att:sinew (instanced) | hand (holds on) 6.7 cm; att:resin (moving) | hand (holds on) 6.6 cm; sinew | hair 6.0 cm; chitin | hair 5.9 cm; att:resin (moving) | upper arm 5.2 cm; att:sinew (instanced) | thigh 3.8 cm; sinew | hand (holds on) 3.7 cm; att:sinew (instanced) | hair 3.6 cm; chitin | shin+foot (stood on) 3.3 cm
+FAIL nothing stands through her skirt's cloth
+       chitin | back                      about 339 cm2 at a time, e.g. (-1.36, 0.52, 1.75)   1.50 m, long skirt, rest
+       bone | back                        about 237 cm2 at a time, e.g. (-1.35, 0.56, 1.78)   1.50 m, long skirt, rest
+       chitin | side                      about 201 cm2 at a time, e.g. (-1.35, 0.53, 1.72)   1.50 m, long skirt, rest
+       sinew | back                       about 187 cm2 at a time, e.g. (-1.30, 0.61, 1.81)   1.50 m, long skirt, rest
+       bone | front                       about 35 cm2 at a time, e.g. (-0.95, 0.56, 1.13)   1.92 m, long skirt, rest
+       chitin | front                     about 18 cm2 at a time, e.g. (-0.85, 0.57, 1.27)   1.67 m, long skirt, rest
+       sinew | front                      about 3 cm2 at a time, e.g. (-1.23, 0.95, 1.49)   1.92 m, dress, rest
+       bone | side                        about 1 cm2 at a time, e.g. (-1.41, 0.59, 1.76)   1.92 m, dress, rest
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.012 sinew              hand R 0.012 sinew              back 0.050 sinew              soles 0.04 / 0.04 over sinew
+  1.50 m, state 2   hand L 0.012 sinew              hand R 0.014 sinew              back 0.050 sinew              soles 0.04 / 0.04 over sinew
+  1.67 m, state 1   hand L 0.013 sinew              hand R 0.013 sinew              back 0.042 sinew              soles 0.04 / 0.04 over bone
+  1.67 m, state 2   hand L 0.013 sinew              hand R 0.106 sinew              back 0.042 sinew              soles 0.04 / 0.04 over bone
+  1.92 m, state 1   hand L 0.000 sinew              hand R 0.000 sinew              back 0.030 sinew              soles 0.02 / 0.02 over bone
+  1.92 m, state 2   hand L 0.000 sinew              hand R 0.025 sinew              back 0.030 sinew              soles 0.02 / 0.02 over bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+2 failure(s)
+# rc=1  107s (after 0s in the queue)

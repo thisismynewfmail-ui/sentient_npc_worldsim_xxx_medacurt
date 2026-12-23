@@ -1,0 +1,12 @@
+# hrun d2-orchard-v light 900 :: python3 -B tests/test_hollow_minds2.py --kind orchard
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch  queued 2026-12-23T10:46:49+00:00
+# start 2026-12-23T10:46:49+00:00 on light3
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch/tests/test_hollow_minds2.py", line 1673, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-server-scratch/tests/test_hollow_minds2.py", line 1652, in main
+    seed = int(args[0]) if args else 777
+           ~~~^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'orchard'
+# rc=1  1s (after 0s in the queue)

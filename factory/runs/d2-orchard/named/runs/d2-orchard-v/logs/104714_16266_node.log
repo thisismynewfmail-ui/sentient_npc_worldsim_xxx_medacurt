@@ -1,0 +1,18 @@
+# hrun d2-orchard-v browser 900 :: node tools/hollow_devices_gallery.mjs --kinds orchard --sheets all --size 640x480 --port 8951 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-orchard-client  queued 2026-12-23T10:47:14+00:00
+# start 2026-12-23T10:47:14+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all
+1 kinds: orchard; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/orchard.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/rows_orchard.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/together.png  {"kinds":1,"built":1,"updateMs":0.073,"updateP95":0.2,"frameMs":0.079,"crowdFigures":6,"draws":14,"tris":38904,"programs":49}
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/fx.png  drawn: hollow_vent hollow_gem hollow_chord hollow_crack
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/panel_orchard.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/panel_orchard_failing.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/panel_orchard_empty.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/panel_orchard_seq.png
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/report.json
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard-v/all/review.md
+no browser errors
+done in 13 s
+# rc=0  13s (after 0s in the queue)
