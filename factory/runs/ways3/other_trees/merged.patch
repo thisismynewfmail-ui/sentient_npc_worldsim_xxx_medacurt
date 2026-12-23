@@ -1,4 +1,92 @@
 # worktree merged on f500f70ed8e6c904222d3b922e01309ea9c4e895
+diff --git a/docs/hollow-kinds/ways.md b/docs/hollow-kinds/ways.md
+index 95ce1f92..c5ce655f 100644
+--- a/docs/hollow-kinds/ways.md
++++ b/docs/hollow-kinds/ways.md
+@@ -19,39 +19,45 @@ A hub part of its own (`hub.ways`, beside the conduits) draws a v2 hive's `rack`
+ **Where a rack is.** Slot `k` hangs at `(k * pitch + S) mod len` metres of its way. `S` is a closed form of time since the last
+ `ways` message, `S0 + v1 t + (v0 - v1) tau (1 - e^(-t / tau))`, so a frame costs the same after a second or an hour and a tab that
+ slept is right at once. When a new message says something else, the difference is eased away over about a second (more than one
+-and a half pitches: taken at once).
++and a half pitches: taken at once). No line ever runs backwards: one drawn too far on runs slower until it is right, and one that is
++halted then stays where it is until nobody sees it.
+ 
+-**The path.** Every corner of the polygon is rounded by an arc of its radius, cut at `t = rc tan(turn / 2)` from the corner, at most half
+-the shorter side. A loop's metre 0 is where the arc of its first point ends.
++**The path.** Every corner of the polygon is rounded by an arc of its radius, which takes `t = rc tan(turn / 2)` of both its sides. Two arcs
++that want more of a side than it has share it in proportion. A loop's metre 0 is where the arc of its first point ends.
++The rule is `ways_path.py`'s, number for number; `tests/ways_vectors.json` holds both to it.
+ 
+ **What hangs on it.** `mix32(way, slot)` decides for ever whether a slot is a gap (one in nine), carries empties (one in seven of the
+ rest) or one of the way's resources by weight; the stock `q` decides how many vessels it shows; a `ride` puts named goods on a named slot.
++(`ways_math.js` `slot`, `ways_path.py` `slot`: one rule in two languages.) Goods still on their way to their loading station are not shown yet.
+ A load changes only where nobody sees it: inside the rock, behind a wall, outside the picture. An arm that loads in sight calls
+-`hub.ways.setLoad(hive, way, slot, res, n)`.
++`hub.ways.setLoad(hive, way, slot, res, n)`; its light then comes up over about a second.
+ 
+ **What it looks like.** Twin beams of bone carried in ribs that spring from a line of vertebrae, a tendon chain running between them
+ at the way's own speed, two sinews to the vault every metre and a half, a dim green seam. A trolley is a low black carapace in lapping plates, four
+ hooked legs over the beams, one slit of lamplight: green running, amber slow, ember halted, red jammed. Under it, on its sinews, a
+-rib cage of seven ribs a side with three slatted shelves. Where a line meets a wall: a mouth square in its shoulders, ribs hooked over its
++rib cage of seven ribs a side with three slatted shelves, 0.80 m across, 1.0 along and 1.65 high, 0.4 under the rail. Where a line meets a wall: a mouth square in its shoulders, ribs hooked over its
+ rim, nine leaves of baleen that every rack pushes aside. A hoist's chain runs beside its racks over toothed wheels of bone.
++A deck's ring is one loop, out on one side of the gallery and back on the other. At each end of its gap the plan's `wheels` place a return
++wheel: it lies flat, a ribbed crown of bone held from the vault by a claw of five tendons, turns with the line and carries the trolleys round on its rim.
+ 
+ | load | look | in a rack |
+ |---|---|---|
+-| haem | blood-dark flasks, two reds winding, turning slowly in their claws | 9 |
+-| ichor | gold-green flasks, turning the other way | 9 |
+-| serum | combs of five pale vials | 9 |
+-| clotsilk, silk | bobbins of rust and ivory; violet-black reels on their axles | 9, 6 |
+-| plates | stacks of seven glossy plates, tied | 6 |
+-| lumen | blue-white cells in six black ribs | 12 |
+-| gems, geodes | trays of cut stones; split stones in slatted crates | 6 |
+-| salt, resin, gel | grooved cones; amber blocks; milky canisters in hoops | 9 |
+-| bloom | black flasks with one red thread | 9 |
+-| designs | slates in a row, lines of light cut in them | 6 |
+-| tools, medicine, food, water | an open case of hafts; pale cases with a green band; crocks; hooped casks | 6, 6, 6, 9 |
++| haem | blood-dark flasks, two reds winding, turning slowly in their claws | 8 |
++| ichor | gold-green flasks, turning the other way | 8 |
++| serum | combs of five pale vials | 12 |
++| clotsilk, silk | bobbins of rust and ivory; violet-black reels on their axles | 10, 6 |
++| plates | stacks of seven glossy plates, tied | 8 |
++| lumen | blue-white cells in six black ribs | 6 |
++| gems, geodes | trays of cut stones; split stones in slatted crates | 12, 6 |
++| salt, resin, gel | grooved cones; amber blocks; milky canisters in hoops | 6, 8, 6 |
++| bloom | black flasks with one red thread | 8 |
++| designs | slates in a row, lines of light cut in them | 10 |
++| tools, medicine, food, water | an open case of hafts; pale cases with a green band; crocks; hooped casks | 6, 8, 6, 8 |
+ | crowns | bone crowns on pegs, their tips awake | 6 |
+ | hoard | books, a bag, a fiddle, whole and clean, tagged, under a net | 6 |
+-| empties | the same glass, dark | 9 |
++| empties | the same glass, dark | 8 |
+ 
++The counts are the server's (`VESSELS` in `sentient/hollow/ways.py`: what `load_of` and `take` answer for); the test compares the two tables.
+ Only goods hang on a rack. To add a load: a shape in `make`, a row in `VESSELS` (vessels, middle shape, colour, glow).
+ 
+ **How it moves.** A rack is a damped pendulum on its sinews, thrown back by the line's gain, out by its bends, stirred by a breath of
+@@ -62,15 +68,16 @@ a jam (tau 0.25 s) throws every rack hard. Vessels tremble with the swing.
+ glows moves at most 0.05 a frame.
+ 
+ **What is drawn.** The decks the camera sees (decks.js), within 72 m, in the picture, and not behind a wall: each 2 m of a way is
+-tested by a ray over the deck's floor plan of walls (cells solid at 2, 3 and 4 m). Near (12 m, closer when more than 18 racks are near):
++tested by a ray over the deck's floor plan of walls (cells solid at 2, 3 and 4 m). Where `hub.halls.sight` has `sees(deck, x, y, z)`, a `false`
++from it hides more; it can never show more. Near (12 m, closer when more than 18 racks are near):
+ the whole rack and its true vessels. To 28 m: a plain rack, three-coloured shapes. Beyond: a dark shape, the body of its load and its
+ light. When the device manager is at its cheapest, racks show half their vessels.
+ 
+-**Budgets** (`tests/test_hollow_ways_client.py`): racks and loads 14 draws and 160,000 triangles, rails and hatches 4 draws (a hoist's wheels one
+-more), 1.2 ms of script with 220 racks in view, nothing made on the heap in a frame. No shader program of its own: bone and chitin are
++**Budgets** (`tests/test_hollow_ways_client.py`): racks and loads 14 draws and 160,000 triangles, rails and hatches 4 draws (the wheels of a hoist or a
++ring one more), 1.2 ms of script with 220 racks in view, nothing made on the heap in a frame. No shader program of its own: bone and chitin are
+ the lit materials' batch form, a vessel is the cut crystals' form with its colours on the vertices.
+ 
+ **Failing soft.** A way without a proper path, junk in a message, an unknown resource (empties hang there), no world: nothing thrown.
+ 
+-**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,loads,film,time]`
++**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,wheel,loads,film,time]`
+ stands the part in a real hive without a server; a plan without ways gets the tool's own lines. `--synth` forces those.
 diff --git a/sentient/hollow/hive2/__init__.py b/sentient/hollow/hive2/__init__.py
 index c37a0aa8..7c07bd5c 100644
 --- a/sentient/hollow/hive2/__init__.py
@@ -6671,7 +6759,7 @@ index 00000000..6dc5cfac
 +]
 +}
 diff --git a/tools/hollow_ways_gallery.mjs b/tools/hollow_ways_gallery.mjs
-index e699d8f0..b143642d 100644
+index e699d8f0..740c9484 100644
 --- a/tools/hollow_ways_gallery.mjs
 +++ b/tools/hollow_ways_gallery.mjs
 @@ -9,9 +9,10 @@
@@ -6759,7 +6847,7 @@ index e699d8f0..b143642d 100644
        night: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], halt: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], jam: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], film: [ringP(0.6, 27.9, 2.4), ringP(0.98, 28.15, 4.3)], time: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], loads: [ringP(0.6, 28, 4), ringP(1, 28, 4)],
 -      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], hatch: hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
 +      hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], wheel: wh && [ringP(wa + wd * 0.09, 27.8, 4.9), ringP(wa, 28, 5.6)],
-+      hatch: ha ? [[ha.p[0] + ha.n[0] * 3.4 + ha.n[1] * 1.5, ha.p[1] - 1.9, ha.p[2] + ha.n[1] * 3.4 - ha.n[0] * 1.5], [ha.p[0], ha.p[1] - 1.0, ha.p[2]]] : hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
++      hatch: ha ? [[ha.p[0] + ha.n[0] * 3.4 + ha.n[1] * 1.5, ha.p[1] - 1.9, ha.p[2] + ha.n[1] * 3.4 - ha.n[0] * 1.5], [ha.p[0], ha.p[1] - 1.0, ha.p[2]]] : hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && ways.some((w) => w.m === 'hoist') && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
      };
      for (const v of VIEWS) {
        if (!V[v]) { console.log(v + ': no place for it in this hive'); continue; }
