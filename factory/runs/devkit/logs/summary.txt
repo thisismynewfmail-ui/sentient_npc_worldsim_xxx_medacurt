@@ -65,3 +65,5 @@ devkit drafts rc=0 186s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/fact
 devkit run rc=1 49s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/105351_10193_run.log
 devkit bash rc=0 186s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/110329_24013_bash.log
 devkit run rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/110831_22235_run.log
+devkit drafts rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/110831_22237_drafts.log
+devkit bash rc=0 75s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/111241_18945_bash.log

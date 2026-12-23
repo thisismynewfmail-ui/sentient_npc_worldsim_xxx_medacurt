@@ -12,8 +12,8 @@ import subprocess
 import sys
 import time
 
-TREE = os.environ.get("HOLLOW_TREE",
-                      "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next")
+PREVIEW = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next"
+TREE = os.environ.get("HOLLOW_TREE", PREVIEW)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [TREE, os.path.join(TREE, "tests"), HERE]
 sys.dont_write_bytecode = True
@@ -40,8 +40,11 @@ def borrowed(name, path, branch="fp/wp23", need=None):
             return m
     except ImportError:
         pass
-    r = subprocess.run(["git", "-C", TREE, "show", "%s:%s" % (branch, path)], capture_output=True, text=True)
-    if r.returncode:
+    for repo in (TREE, PREVIEW):                            # (a tree that is no worktree: the preview's repository)
+        r = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (branch, path)], capture_output=True, text=True)
+        if r.returncode == 0:
+            break
+    else:
         return None
     m = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, None))
     m.__file__ = os.path.join(TREE, path)

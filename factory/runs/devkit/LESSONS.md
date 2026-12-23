@@ -222,7 +222,7 @@ Words
      scutes or seams at two scales, a fluid with a level and sediment, an end that dives into something.
 127. Doors, grilles and lids go somewhere when they open (into a slot, up behind a lip), they are not squashed flat; drops start at a spout and end in a cup; a stopped drip has no drop hanging in the air. Things that move are heard (`onFx` with an event your kind really sends).
 
-## 11:13 UTC: NEW IN factory-next (4d83f02): merge it before you go on; every repair below was one builders had worked round: take the work-round out
+## 11:13 UTC: NEW IN factory-next (edca05b; NOT 4d83f02, b7de72e or f8acb99: their devices.js does not parse): merge it before you go on; every repair below was one builders had worked round: take the work-round out
 128. **The doors refuse a pregnant woman** (kitd): `put`, `put_record`, the canister, a move out of the world and the Cantor's plan ask `hollow.takeable`; the runner's G4 can be green now: a red G4 is yours. Her time out of the world is hers however short, and blood given back out there reaches her body.
 129. **The panel** (kitp): an effect the economy refuses is no act (nothing taken, no alarm, no "It is done."); what a `do_<verb>` took from the pack is given back when the act fails; `vals()` runs once a place in a pass (budgets: LESSON 32 stands); a lock shows its own number of tries;
      **chips**: a verb with `ArgSpec.pick/num/pair/keys` is a row of chips the player chooses from, at most twelve (Bloom's `wither`, Murmur's `cut`, Drover, Carillon). Refused by name at load: `Verb.take`, `Controls.variant`, a lock's answer without a lock.

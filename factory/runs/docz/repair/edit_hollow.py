@@ -19,10 +19,12 @@ new1 = ("launch, a black start) are drawn when they happen. Instantaneous (torqu
         "heat per deck) follow who works now (temper follows the alarm). All but heat read their targets as the beat ends "
         "and move toward them from its start, a transient within their own time constants (20-60 s; temper 120 s). Heat "
         "(120 s) reads its target again inside the beat, whenever someone comes to or goes from a device that makes heat "
-        "or needs it and at each turn of the wheel. The target is what labour and fevers make, delivered by the Heart's "
-        "flow and shared by need: 1.0 on a deck where nothing needs heat, 0 where something does and none is made. Each "
+        "or needs it, and at each turn of a power maker that makes heat too (the wheel). The target is what labour and "
+        "fevers make, delivered by the Heart's flow and shared by need: 1.0 on a deck where nothing needs heat, 0 where "
+        "something does and none is made. Each "
         "deck's heat moves toward it within the beat in closed form (the comfort lamps switched at the crossing of 0.7). "
-        "Any line but heat that no built device makes keeps its founding value. The cisterns: drinking first and never "
+        "Any line but heat that no built device makes keeps its founding value (brine leaks once a String is built). The "
+        "cisterns: drinking first and never "
         "stopped (a debt when dry), the processes down to a 15 % reserve, the vines first to stop.")
 
 # ---- 2. the kept device tables
@@ -35,8 +37,8 @@ long beat the cursor works it after the ledger, at the beat's end.
 new2 = ("next read check it whole. Outside a scope every read checks the kept table whole (one pass over the device set). A "
         "dropped hive's table is let go with it, two hives held at once each keep theirs, and `economy.forget()` lets every "
         "kept table go (a world unloaded). A hive `beat2` has run on is the exception: the background's I/O queue and "
-        "budget still hold its record after it is dropped, so it stays in memory, its table with it, until a world's unload "
-        "clears those two as well (nothing does yet) or a hive of the same id has its first beat. A kind's work passes "
+        "budget still hold its record after it is dropped, and so its table stays, until a world's unload clears them "
+        "(nothing does yet) or another hive of the same id has its first beat. A kind's work passes "
         "its own occupancy to `economy.made` (`background.occ_of`), or `made` reads the device's own; a make in a kind's "
         "`work()` reads its deck's power as it stands when it is worked - within a long beat the cursor works it after the "
         "ledger, at the beat's end.")

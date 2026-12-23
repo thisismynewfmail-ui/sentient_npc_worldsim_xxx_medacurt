@@ -31,6 +31,7 @@ finds them.
 | WP-21a | testing.md | the panel row: "before the framework routes the panel to it" |
 | WP-22 | hollow.md | the allocator: "not called yet: `cantor.decide` staffs every hive by v1's rules" |
 | WP-30 | hollow.md | "The factory's ledger": "None of it runs in the game yet" and the two sentences after it; "Logistics v2": "every one in the game today" |
+| WP-30 | hollow.md | The paragraph on the economy's per-beat scope, near the end of the ledger: "A hive `beat2` has run on is the exception: the background's I/O queue and budget still hold its record after it is dropped, and so its table stays, until a world's unload clears them (nothing does yet) or another hive of the same id has its first beat." On `fp/wp30`, `manager.shutdown` calls `economy.forget()` and `background.forget(hives)`, so "(nothing does yet)" is wrong the moment it merges. The sentence can then end "... until the world is unloaded: `manager.shutdown` lets go of both (`economy.forget()`, `background.forget(hives)`)." |
 | WP-16, WP-24 | hollow.md | "Files": the row of the stubs `growth.py`, `ambient.py`, `social.py` ("to be filled") |
 | WP-25 | hollow.md | the plan message: "No browser code reads it yet" |
 | WP-25 | client.md | "Two doors wait for their callers" (`decks`; WP-30 adds the other's, `pickDevice`, for the use key); `uFloorY`: "nothing sets it yet"; `uTone` / `uSheen`: "nothing moves them yet" |
@@ -38,6 +39,7 @@ finds them.
 | WP-25 with WP-26 | hollow.md | the effects: "the browser does not draw them yet" (goods capsules: WP-25 the trip, WP-26 the sound and the irises) |
 | WP-31's stubs (`fp/wp31s`) | hollow.md | "Blocks": the heading's "ids 452-484" and the list of anchors (485-517 and the console socket 518 are new); "Items" (13 new ones); "The factory below": which kinds a device is made for is `kindspec.live` there, no longer `devices.KINDS`; the kinds table (47 rows of the registry) |
 | WP-31 and the waves | hollow.md | "The factory below": "the fourteen today"; the consoles map: "stays empty until those kinds are built"; `tools/hive_plans.py`: "a kind the game has no device for yet" |
+| the Galvanic Coil (wave 1) | hollow.md | The ledger's "Lines": "at each turn of a power maker that makes heat too (the wheel)". The Coil's row on `fp/hot1` makes power and heat as well: name it beside the wheel |
 | WP-31 and the waves | client.md | `poses_all.js`: "none is listed yet"; the kinds' modules: "all four empty today"; the part library: "the fourteen of today use the plain shapes" |
 
 I looked in the branches of WP-16, WP-21a, WP-22, WP-24, WP-25, WP-26 and WP-30 for the code that does it (WP-30's is in
@@ -60,6 +62,7 @@ I looked up each delta's quoted old text, and the headings and rows it names as 
 | wp24 1 | "the Echo Cistern's probe" already reads "plate" |
 | wp25 8 | the sentence reads "The terrain's living-hall uniforms do not exist yet (skipped by name)" |
 | wp26 8 | the snapshot table's last row (`mark`) is WP-08's text now, with a `band` row before it: append after it |
+| wp26 3 | the phrase it extends stands word for word ("every `hollow_*` effect, with sounds in audio.js"), but "every" says more than the browser does, before and after WP-26: `hollow_hold`, `hollow_free`, `hollow_gulp`, `hollow_maw`, `hollow_crown` and `hollow_tether` are sent by the server and have no handler in `web/js`, on the trunk or on `fp/wp26` (98707d5). Its new text should say "the `hollow_*` effects it knows", or name these six |
 | wp27 3 | the client page's "Checks" bullet lists nine suites now: add to it rather than replace it |
 | any that name the client page's "Devices" bullet | it is several bullets now: "Devices", "A frame of the devices", "The kinds' modules", "The part library", "Materials v2", "The materials' shared uniforms", "The device programs", "The device panel", "The glyph script" |
 

@@ -29,6 +29,8 @@ MUT = {
     "M1": ("the towers' inner faces 10 cm forward", one("d = a - 0.39; return 0.5 * (a + 0.39 +", "d = a - 0.29; return 0.5 * (a + 0.29 +")),
     "M2": ("the spine not arched back (the first builder's path above the notch)", lambda s: re.sub(r"const CO_SPINE = \[.*?\]\];", "const CO_SPINE = [[0, 0.24, 0.6], [0, 0.55, 0.555], [0, 0.8, 0.5], [0, 1.0, 0.45], [0, 1.15, 0.47], [0, 1.4, 0.505], [0, 1.65, 0.52], [0, 1.86, 0.53], [0, 2.0, 0.535]];", s, count=1, flags=re.S)),
     "M3": ("the notch's walls 6 cm nearer the middle", lambda s: wall(s, fx=lambda x, y: x - 0.06 * (0.2 < x < 0.58) * min(1.0, (0.62 - x) / 0.2))),
+    "M13": ("the notch's walls 12 cm nearer the middle (a brim's corner; 6 cm nearer - M3 - still clears every measured figure: walls.py)",
+            lambda s: wall(s, fx=lambda x, y: x - 0.12 * (0.2 < x < 0.58) * min(1.0, (0.62 - x) / 0.2))),
     "M4": ("the shell 7 cm forward low behind her legs (a hem's flare)", one("const coZin = (x, y) => { const b = coBack(y) + coDish(x, y);", "const coZin = (x, y) => { const b = coBack(y) + coDish(x, y) - 0.07 * (1 - coSS(0.5, 0.8, y));")),
     "M5": ("the whole inner face 8.5 cm forward (the verifier's mutation, on this shape)", one("const coZin = (x, y) => { const b = coBack(y) + coDish(x, y);", "const coZin = (x, y) => { const b = coBack(y) + coDish(x, y) - 0.085;")),
     "M6": ("the lips turning forward 9 cm further in (a hem, the arms)", one("const coClearW = (y) => 0.56 - 0.15", "const coClearW = (y) => 0.47 - 0.15")),

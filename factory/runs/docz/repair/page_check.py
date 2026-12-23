@@ -48,6 +48,13 @@ def facts(verbose=True):
         if verbose:
             print("   nobody makes anything, a game day on (%s): heat %s; every other line at its founding value: %s"
                   % (name, L["heat"], all((L[k] == v) for k, v in ECO.LINE0.items() if k != "heat")))
+    bare, coil = M.brine(False), M.brine(True)
+    f["brine"] = (bare, abs(bare - ECO.LINE0["brine"]) < 1e-9 and coil < bare - 1e-3, coil)
+    if verbose:
+        print("   brine a game day on, no maker of it: %.4f with no String, %.4f with one (founding %.2f)"
+              % (bare, coil, ECO.LINE0["brine"]))
+        print("   a line whose only maker is broken, a game day on (before, after; the same maker idle instead): %s"
+              % (M.broken(),))
     f["reads"] = M.reads()
     if verbose:
         print("   the heat target read at %s s of one 120 s beat (the wheel at work; one lands where heat is needed at 30 "
@@ -85,9 +92,10 @@ def claims(path):
     c["inside"] = bool(re.search(r"(heat|target)[^.]{0,220}\bread again\b[^.]{0,60}|[Hh]eat[^.]{0,80}reads its target again "
                                  r"(?:inside|within) the beat", b))
     c["inside_on"] = bool(re.search(r"whenever someone comes to or goes from a device that makes heat or needs it", b))
-    c["turns"] = bool(re.search(r"at (?:each|every) turn of the wheel|at the wheel's turns", b))
+    c["turns"] = bool(re.search(r"at each turn of a power maker that makes heat too", b))
     c["keeps"] = bool(re.search(r"no built device makes keeps its founding value", b))
     c["keeps_but_heat"] = bool(re.search(r"line but heat that no built device makes keeps its founding value", b))
+    c["brine_leaks"] = bool(re.search(r"\(brine leaks once a String is built\)", b))
     s = squeeze(t)
     c["drop_all"] = bool(re.search(r"dropped hive's table is let go with it", s))
     c["drop_exc"] = bool(re.search(r"hive `beat2` has run on is the exception: [^.]*?still hold its record", s))
@@ -116,6 +124,8 @@ def compare(f, c, name):
     say(c["keeps"] and c["keeps_but_heat"] == ("heat" in f["moves"]) and f["moves"] <= {"heat"},
         "a line no built device makes keeps its founding value%s (measured to move: %s)"
         % (" but heat" if c["keeps_but_heat"] else "", ", ".join(sorted(f["moves"])) or "none"))
+    say(c["brine_leaks"] == f["brine"][1], "... and brine leaks once a String is built, no maker of it there (measured: "
+        "%.4f without, %.4f with; the page: %s)" % (f["brine"][0], f["brine"][2], c["brine_leaks"]))
     d = f["drop"]
     say(c["drop_all"] and not d["read only"][0][0] and not d["settle"][0][0],
         "a dropped hive's table is let go with it (read only: %s, settled alone: %s)"

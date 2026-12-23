@@ -53,7 +53,7 @@ ROW = dict(
     verbs={"free": "release", "halt": "sabotage", "wedge": "sabotage", "pinch": "sabotage", "take_cord": "loot"},
     effects={"halt": "stop", "wedge": "jam", "pinch": "line_zero:pneuma@dev:4", "take_cord": "take:tray"},
     harsh={"run": "up"},
-    mind={"modes": ("work", "answer"), "hm": {}, "spec": {}, "class": {}, "events": {}, "will": {}, "reads": {},
+    mind={"modes": ("work", "answer"), "hm": {"answer": "talk"}, "spec": {}, "class": {}, "events": {}, "will": {}, "reads": {},
           "readers": {}, "bg": {}, "context": ("strain",), "words": {}, "lines": ("enter", "work", "answer")},
     social={"adjacent": "row", "range": 0.0, "channel": None}, amb={"sight": False, "adds": ()},
     doctrine={"wants": {"labor": 1.3}, "gate": None}, live=True, distressing=False,

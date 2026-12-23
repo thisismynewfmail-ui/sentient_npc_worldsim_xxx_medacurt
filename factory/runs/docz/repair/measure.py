@@ -31,6 +31,9 @@ KINDS = {
     "zy_nerve": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"nerve": 1.0}),
     "zy_calm": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"calm": 0.9}),
 }
+# (the economy suite's own stand-in of the String, tests/test_hollow_economy.py)
+KINDS["galvanic"] = dict(slots=4, deck=(3,), shed=None, draw=0.0, makes={"power": 0.075, "heat": 0.05},
+                         eats={"salt": 0.02, "water": 0.1}, stores={"lumen": 20.0}, mult=("rhythm", "grip"))
 LINES = ("torque", "rhythm", "flow", "temper", "nerve", "calm", "heat")
 
 
@@ -142,6 +145,30 @@ def unmade():
     return out
 
 
+def brine(coil):
+    """The brine line a game day on where no device makes it, with and without a String built (nobody in it)."""
+    H, hive, d = Z.bare_hive([("berth", 1, 0), ("berth", 3, 0)] + ([("galvanic", 3, 0)] if coil else []), lumen=400)
+    with Z.Frozen():
+        _beats(H, hive, ECO.GAME_DAY, 20.0)
+    return _get(hive, "brine", 0)
+
+
+def broken():
+    """{line: (as it stood, a game day after its only maker broke, a game day with that maker whole and empty)}."""
+    out = {}
+    for line, kind in (("torque", "zy_torque"), ("flow", "zy_heart"), ("sap", "zx_sapper"), ("charge", "zx_charger")):
+        got = []
+        for brk in (True, False):
+            H, hive, d = Z.bare_hive([(kind, 3, 0), ("berth", 1, 0)], lumen=400)
+            d[0]["broken"] = brk
+            x0 = _get(hive, line, 0)
+            with Z.Frozen():
+                _beats(H, hive, ECO.GAME_DAY, 20.0)
+            got.append(round(_get(hive, line, 0), 4))
+        out[line] = (round(x0, 4), got[0], got[1])
+    return out
+
+
 def reads(kind="dynamo", walkers=3):
     """The clock times (s into one 120 s beat) at which the window reads the heat target: a wheel at work (its turns), a
     woman landing in a kind that needs heat at 30 s, one landing in a kind that has nothing to do with heat at 50 s."""
@@ -235,6 +262,8 @@ if __name__ == "__main__":
         print("no device makes it, a game day on (founding values %s)" % ECO.LINE0)
         for k, v in unmade().items():
             print("  %s: %s" % (k, v))
+        print("brine a game day on, no maker: %.4f; a String built: %.4f" % (brine(False), brine(True)))
+        print("a line whose only maker is broken (before, a day after, with it whole and empty):", broken())
         print("the heat target read at (s into one 120 s beat):", reads())
         print("a dropped hive's kept table: (still kept, still held by the background) after another table is built; "
               "after forget(); a reload under the same id: tables of that id before / after its first beat")
