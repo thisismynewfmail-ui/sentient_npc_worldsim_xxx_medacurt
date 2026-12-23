@@ -134,6 +134,120 @@ const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M0 = new THREE.Matrix4(), PURE = new THREE.Vector3(0, 1, 0);
 const TINT = new THREE.Color();
 
+// ---- the frame's parts, near her: small functions that take only objects (nothing they work out is boxed on the way)
+function boughs(D, dev, v, f) {
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, run = st.on !== false ? dev.pwK : 0;
+  // 3. the boughs: high, stirring; a new dose brings them down in ten seconds to the outside of each upper arm, over the
+  // sleeve; two seconds; up again in six.  Bound, they hang where the pin holds them
+  const dose = st.dose | 0, m = D._model(f.occ[0]);
+  if (n.dose < 0 || dose < n.dose) n.dose = dose;
+  if (dose > n.dose) { n.dose = dose; if (m) s.down = 0.001; }
+  s.bind += ((st.bind ? 1 : 0) - s.bind) * (1 - Math.exp(-dt * 3));
+  if (s.down >= 0) { s.down += dt * (0.25 + 0.75 * run); if (s.down > 18) s.down = -1.01; }
+  const k = s.down < 0 ? 0 : s.down < 10 ? smooth(s.down / 10) : s.down < 12 ? 1 : 1 - smooth((s.down - 12) / 6);
+  const free = run * (1 - s.bind);
+  for (let i = 0; i < 2; i++) {
+    const sg = i ? 1 : -1, w = v.wrist[i], h = v.high[i], a = v.arm[i];
+    if (m && k > 0) {
+      const j = i ? m.j.shoulderR : m.j.shoulderL;
+      V0.x = sg * (m.B.armW * 0.5 + 0.4); V0.y = -3; V0.z = 0; j.localToWorld(V0); D._toLocal(dev, V0, a);
+    }
+    const t = f.t * (i ? 0.31 : 0.27) + dev.seed;
+    const hx = h.x + Math.sin(t * TAU * 0.5) * 0.05 * free, hy = h.y + Math.sin(t * 2.3 + i) * 0.045 * free + 0.12 * s.bind, hz = h.z + Math.cos(t * 1.9) * 0.05 * free;
+    // (the claw's root stops a thorn's length outside her sleeve and a little over it: the glass alone goes on)
+    w.x = hx + (a.x + sg * 0.225 - hx) * k; w.y = hy + (a.y + 0.2 - hy) * k + 0.1 * Math.sin(Math.PI * k); w.z = hz + (a.z - 0.02 - hz) * k;
+    D._ik(v.shoulder[i], w, L1, L2, v.pole[i], v.elbow[i]);
+    const p = v.tip[i], q = 1 - k;
+    let dx = -sg * 0.75 * k - sg * 0.28 * q, dy = -0.66 * k - 0.94 * q, dz = 0.06 * k - 0.18 * q;
+    const l = L3 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+    p.x = w.x + dx * l; p.y = w.y + dy * l; p.z = w.z + dz * l;
+    const B = v.limbDv.uBones, o = i * 3;
+    D._spanM(B[o], v.shoulder[i], v.elbow[i], 1); D._spanM(B[o + 1], v.elbow[i], w, 1); D._spanM(B[o + 2], w, p, 1);
+    // the thorn itself: from inside the claw to its point
+    V1.x = w.x + dx * l * 0.42; V1.y = w.y + dy * l * 0.42; V1.z = w.z + dz * l * 0.42;
+    D._spanM(M0, V1, p, 0.034); v.gems.setMatrixAt(FRONDS + VIALS + i, M0);
+  }
+}
+
+function wheel(D, dev, v, f) {
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt;
+  // 4. the wheel: one tick a vial, a tooth's kick at its end; the vials ride it, black with an amber heart
+  const vi = Math.min(VIALS, Math.max(0, st.vi | 0));
+  if (vi !== n.vi) { if (n.vi >= 0) v.tick++; n.vi = vi; n.turn = 9; }
+  const want = -vi * TAU / VIALS; s.turn += (want - s.turn) * (1 - Math.exp(-dt * 5));
+  if (Math.abs(s.turn - n.turn) > 1e-3) {
+    n.turn = s.turn;
+    const c = Math.cos(s.turn), q = Math.sin(s.turn), e = v.limbDv.uBones[6].elements;
+    e[0] = c; e[1] = q; e[4] = -q; e[5] = c; e[12] = HUB[0]; e[13] = HUB[1]; e[14] = HUB[2];
+    for (let i = 0; i < VIALS; i++) {
+      const a = s.turn + i / VIALS * TAU, x = Math.cos(a), y = Math.sin(a), has = i < vi;
+      V0.x = HUB[0] + x * 0.05; V0.y = HUB[1] + y * 0.05; V0.z = HUB[2] - 0.015; V1.x = HUB[0] + x * (has ? 0.2 : 0.052); V1.y = HUB[1] + y * (has ? 0.2 : 0.052); V1.z = V0.z;
+      if (has) D._spanM(M0, V0, V1, 0.05); else D._spanM(M0, V0, V1, 0.002);
+      v.gems.setMatrixAt(FRONDS + i, M0);
+    }
+  }
+  v.gems.instanceMatrix.needsUpdate = true;
+  // 5. the galls, slack when spent; the pin, home when bound
+  s.gall += (c01(st.gall) - s.gall) * (1 - Math.exp(-dt * 1.5));
+  if (Math.abs(s.gall - n.gall) > 2e-3) {
+    n.gall = s.gall;
+    for (let i = 0; i < 3; i++) {
+      const e = v.limbDv.uBones[7 + i].elements, g = 0.7 + 0.5 * s.gall, y = g * (0.55 + 0.45 * s.gall);
+      e[0] = g; e[5] = y; e[10] = g; e[12] = GALLS[i][0]; e[13] = GALLS[i][1]; e[14] = GALLS[i][2];
+    }
+  }
+  if (Math.abs(s.bind - n.pin) > 2e-3) { n.pin = s.bind; const e = v.limbDv.uBones[10].elements; e[12] = PIN[0] - 0.42 * (1 - s.bind); e[13] = PIN[1] + 0.1 * (1 - s.bind); e[14] = PIN[2]; }
+}
+
+function bole(D, dev, v, f) {
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, run = st.on !== false ? dev.pwK : 0;
+  // 6. the press: the column climbs with what the fronds hold and stirs in strokes; the coral goes gold twig by twig
+  s.press += ((st.press ? 1 : 0) * run - s.press) * (1 - Math.exp(-dt * 1.2));
+  s.fr += (c01(st.fr) - s.fr) * (1 - Math.exp(-dt * 0.9));
+  s.stroke += dt * TAU * 0.5 * s.press; if (s.stroke > 6283) s.stroke -= 6283.185307179586;
+  v.col.uLevel = 0.12 + 0.72 * Math.max(s.press * (0.9 + 0.04 * Math.sin(s.stroke)), 0.75 * s.fr);
+  v.col.uFlow = 0.05 + 0.5 * s.press; v.col.uBub = 0.1 + 0.5 * s.press;
+  v.col.uI += glowStep((0.08 + 0.34 * s.press + 0.22 * s.fr) * dev.glowK - v.col.uI);
+  v.gem.uI += glowStep((0.25 + 0.4 * s.press + 0.25 * s.fr) * dev.glowK - v.gem.uI);
+  if (Math.abs(s.fr - n.gold) > 4e-3 || n.tip !== (s.down >= 12 ? 1 : 0)) {
+    n.gold = s.fr; n.tip = s.down >= 12 ? 1 : 0;
+    const C = v.gems.instanceColor.array;
+    for (let i = 0; i < FRONDS; i++) { const g = c01(s.fr * FRONDS - i), o = i * 3; C[o] = COLD[0] + (GOLD[0] - COLD[0]) * g; C[o + 1] = COLD[1] + (GOLD[1] - COLD[1]) * g; C[o + 2] = COLD[2] + (GOLD[2] - COLD[2]) * g; }
+    for (let i = FRONDS; i < FRONDS + VIALS; i++) { const o = i * 3; C[o] = BLACK[0]; C[o + 1] = BLACK[1]; C[o + 2] = BLACK[2]; }
+    const T = n.tip ? CLEAR : AMBER;                                // (the drop is spent: clear glass till they are up again)
+    for (let i = FRONDS + VIALS; i < FRONDS + VIALS + 2; i++) { const o = i * 3; C[o] = T[0]; C[o + 1] = T[1]; C[o + 2] = T[2]; }
+    v.gems.instanceColor.needsUpdate = true;
+  }
+}
+
+function ties(D, dev, v, f) {
+  const st = dev.st, s = v.s, m = D._model(f.occ[0]);
+  // 7. the glyph: cut and all but dark until the boughs are bound
+  const cl = st.clue ? st.clue.bind : null, tok = Array.isArray(cl) && cl.length === 3 ? (cl[0] | 0) * 36 + (cl[1] | 0) * 6 + (cl[2] | 0) : -1;
+  if (tok !== v.wordN && v.mark.uI < 0.03) { v.wordN = tok; v.word[0] = tok < 0 ? 222 : tok; setWord(v.mark, v.word); }
+  v.mark.uI += glowStep((tok === v.wordN && tok >= 0 ? 0.42 + 0.5 * s.bind : 0) * dev.glowK - v.mark.uI);
+  // 8. what lies on her: a tendon over each wrist, and the line
+  const T = v.ties;
+  if (m) {
+    const cu = D._cuffPoints(m, v);
+    for (let i = 0; i < 2; i++) {
+      // (a hoop of tendon: up from the rest's outer edge, over her sleeve's end, down to its inner edge)
+      const c = cu[i], a = v.a, b = v.b, w = v.c;
+      w.x = c.pos.x; w.y = c.pos.y; w.z = c.pos.z; D._toLocal(dev, w, w);
+      a.x = w.x - c.r - 0.035; b.x = w.x + c.r + 0.035; a.y = b.y = Math.min(0.83, w.y - 0.02); a.z = b.z = w.z;
+      v.rise.y = w.y + c.r * 1.35 - a.y; D._toWorld(dev, a); D._toWorld(dev, b);   // (the hoop's height as a vector)
+      T.set(i, a, b, -1, 0.011, v.rise);
+    }
+    if (st.line) {
+      V2.x = 0; V2.y = -m.B.lowerArm * 0.12; V2.z = -m.B.armD * 0.5; m.j.elbowL.localToWorld(V2);
+      v.a.x = LINE_AT[0]; v.a.y = LINE_AT[1]; v.a.z = LINE_AT[2]; D._toWorld(dev, v.a);
+      T.set(2, v.a, V2, 0.1, 0.008);
+    } else T.hide(2);
+    if (s.tmp > 0.2) D._raise(m, 0.45);
+  } else { T.hide(0); T.hide(1); T.hide(2); }
+  T.commit();
+}
+
 const KIND = {
   tier: 'standard', at: [0, 1.4, 0.4], low: -0.1, far: true, batch: true, ownGlow: true,
   seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'thorn',
@@ -261,7 +375,7 @@ const KIND = {
     v.pole = [new THREE.Vector3(-0.8, 0.7, 0.15), new THREE.Vector3(0.8, 0.62, 0.15)];
     v.wrist = [new THREE.Vector3(...HIGH[0]), new THREE.Vector3(...HIGH[1])]; v.arm = [new THREE.Vector3(-0.42, 1.1, 0.1), new THREE.Vector3(0.42, 1.1, 0.1)];
     v.elbow = [new THREE.Vector3(), new THREE.Vector3()]; v.tip = [new THREE.Vector3(), new THREE.Vector3()];
-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3();
+    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0);
     v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01 };
     v.n = { dose: -1, vi: -1, gold: -1, gall: -1, turn: 9, pin: -1, tip: -1 };
     v.hue = null; v.tick = 0; v.heard = 0; v.leaf = 0;
@@ -282,103 +396,7 @@ const KIND = {
     s.beat += dt * TAU * (0.09 + 0.55 * s.fan); if (s.beat > 6283) s.beat -= 6283.185307179586;
     v.fanDv.uPh = s.beat; v.fanDv.uAmp = (0.018 + 0.1 * s.fan) * (0.3 + 0.7 * run);
     if (!f.full) return;
-    // 3. the boughs: high, stirring; a new dose brings them down in ten seconds to the outside of each upper arm, over the
-    // sleeve; two seconds; up again in six.  Bound, they hang where the pin holds them
-    const dose = st.dose | 0, m = D._model(f.occ[0]);
-    if (n.dose < 0 || dose < n.dose) n.dose = dose;
-    if (dose > n.dose) { n.dose = dose; if (m) s.down = 0.001; }
-    s.bind += ((st.bind ? 1 : 0) - s.bind) * (1 - Math.exp(-dt * 3));
-    if (s.down >= 0) { s.down += dt * (0.25 + 0.75 * run); if (s.down > 18) s.down = -1.01; }
-    const k = s.down < 0 ? 0 : s.down < 10 ? smooth(s.down / 10) : s.down < 12 ? 1 : 1 - smooth((s.down - 12) / 6);
-    const free = run * (1 - s.bind);
-    for (let i = 0; i < 2; i++) {
-      const sg = i ? 1 : -1, w = v.wrist[i], h = v.high[i], a = v.arm[i];
-      if (m && k > 0) {
-        const j = i ? m.j.shoulderR : m.j.shoulderL;
-        V0.x = sg * (m.B.armW * 0.5 + 0.4); V0.y = -3; V0.z = 0; j.localToWorld(V0); D._toLocal(dev, V0, a);
-      }
-      const t = f.t * (i ? 0.31 : 0.27) + dev.seed;
-      const hx = h.x + Math.sin(t * TAU * 0.5) * 0.05 * free, hy = h.y + Math.sin(t * 2.3 + i) * 0.045 * free + 0.12 * s.bind, hz = h.z + Math.cos(t * 1.9) * 0.05 * free;
-      // (the claw's root stops a thorn's length outside her sleeve and a little over it: the glass alone goes on)
-      w.x = hx + (a.x + sg * 0.225 - hx) * k; w.y = hy + (a.y + 0.2 - hy) * k + 0.1 * Math.sin(Math.PI * k); w.z = hz + (a.z - 0.02 - hz) * k;
-      D._ik(v.shoulder[i], w, L1, L2, v.pole[i], v.elbow[i]);
-      const p = v.tip[i], q = 1 - k;
-      let dx = -sg * 0.75 * k - sg * 0.28 * q, dy = -0.66 * k - 0.94 * q, dz = 0.06 * k - 0.18 * q;
-      const l = L3 / Math.sqrt(dx * dx + dy * dy + dz * dz);
-      p.x = w.x + dx * l; p.y = w.y + dy * l; p.z = w.z + dz * l;
-      const B = v.limbDv.uBones, o = i * 3;
-      D._spanM(B[o], v.shoulder[i], v.elbow[i], 1); D._spanM(B[o + 1], v.elbow[i], w, 1); D._spanM(B[o + 2], w, p, 1);
-      // the thorn itself: from inside the claw to its point
-      V1.x = w.x + dx * l * 0.42; V1.y = w.y + dy * l * 0.42; V1.z = w.z + dz * l * 0.42;
-      D._spanM(M0, V1, p, 0.034); v.gems.setMatrixAt(FRONDS + VIALS + i, M0);
-    }
-    // 4. the wheel: one tick a vial, a tooth's kick at its end; the vials ride it, black with an amber heart
-    const vi = Math.min(VIALS, Math.max(0, st.vi | 0));
-    if (vi !== n.vi) { if (n.vi >= 0) v.tick++; n.vi = vi; n.turn = 9; }
-    const want = -vi * TAU / VIALS; s.turn += (want - s.turn) * (1 - Math.exp(-dt * 5));
-    if (Math.abs(s.turn - n.turn) > 1e-3) {
-      n.turn = s.turn;
-      const c = Math.cos(s.turn), q = Math.sin(s.turn), e = v.limbDv.uBones[6].elements;
-      e[0] = c; e[1] = q; e[4] = -q; e[5] = c; e[12] = HUB[0]; e[13] = HUB[1]; e[14] = HUB[2];
-      for (let i = 0; i < VIALS; i++) {
-        const a = s.turn + i / VIALS * TAU, x = Math.cos(a), y = Math.sin(a), has = i < vi;
-        V0.x = HUB[0] + x * 0.05; V0.y = HUB[1] + y * 0.05; V0.z = HUB[2] - 0.015; V1.x = HUB[0] + x * (has ? 0.2 : 0.052); V1.y = HUB[1] + y * (has ? 0.2 : 0.052); V1.z = V0.z;
-        if (has) D._spanM(M0, V0, V1, 0.05); else D._spanM(M0, V0, V1, 0.002);
-        v.gems.setMatrixAt(FRONDS + i, M0);
-      }
-    }
-    v.gems.instanceMatrix.needsUpdate = true;
-    // 5. the galls, slack when spent; the pin, home when bound
-    s.gall += (c01(st.gall) - s.gall) * (1 - Math.exp(-dt * 1.5));
-    if (Math.abs(s.gall - n.gall) > 2e-3) {
-      n.gall = s.gall;
-      for (let i = 0; i < 3; i++) {
-        const e = v.limbDv.uBones[7 + i].elements, g = 0.7 + 0.5 * s.gall, y = g * (0.55 + 0.45 * s.gall);
-        e[0] = g; e[5] = y; e[10] = g; e[12] = GALLS[i][0]; e[13] = GALLS[i][1]; e[14] = GALLS[i][2];
-      }
-    }
-    if (Math.abs(s.bind - n.pin) > 2e-3) { n.pin = s.bind; const e = v.limbDv.uBones[10].elements; e[12] = PIN[0] - 0.42 * (1 - s.bind); e[13] = PIN[1] + 0.1 * (1 - s.bind); e[14] = PIN[2]; }
-    // 6. the press: the column climbs with what the fronds hold and stirs in strokes; the coral goes gold twig by twig
-    s.press += ((st.press ? 1 : 0) * run - s.press) * (1 - Math.exp(-dt * 1.2));
-    s.fr += (c01(st.fr) - s.fr) * (1 - Math.exp(-dt * 0.9));
-    s.stroke += dt * TAU * 0.5 * s.press; if (s.stroke > 6283) s.stroke -= 6283.185307179586;
-    v.col.uLevel = 0.12 + 0.72 * Math.max(s.press * (0.9 + 0.04 * Math.sin(s.stroke)), 0.75 * s.fr);
-    v.col.uFlow = 0.05 + 0.5 * s.press; v.col.uBub = 0.1 + 0.5 * s.press;
-    v.col.uI += glowStep((0.08 + 0.34 * s.press + 0.22 * s.fr) * dev.glowK - v.col.uI);
-    v.gem.uI += glowStep((0.25 + 0.4 * s.press + 0.25 * s.fr) * dev.glowK - v.gem.uI);
-    if (Math.abs(s.fr - n.gold) > 4e-3 || n.tip !== (s.down >= 12 ? 1 : 0)) {
-      n.gold = s.fr; n.tip = s.down >= 12 ? 1 : 0;
-      const C = v.gems.instanceColor.array;
-      for (let i = 0; i < FRONDS; i++) { const g = c01(s.fr * FRONDS - i), o = i * 3; C[o] = COLD[0] + (GOLD[0] - COLD[0]) * g; C[o + 1] = COLD[1] + (GOLD[1] - COLD[1]) * g; C[o + 2] = COLD[2] + (GOLD[2] - COLD[2]) * g; }
-      for (let i = FRONDS; i < FRONDS + VIALS; i++) { const o = i * 3; C[o] = BLACK[0]; C[o + 1] = BLACK[1]; C[o + 2] = BLACK[2]; }
-      const T = n.tip ? CLEAR : AMBER;                                // (the drop is spent: clear glass till they are up again)
-      for (let i = FRONDS + VIALS; i < FRONDS + VIALS + 2; i++) { const o = i * 3; C[o] = T[0]; C[o + 1] = T[1]; C[o + 2] = T[2]; }
-      v.gems.instanceColor.needsUpdate = true;
-    }
-    // 7. the glyph: cut and all but dark until the boughs are bound
-    const cl = st.clue ? st.clue.bind : null, tok = Array.isArray(cl) && cl.length === 3 ? (cl[0] | 0) * 36 + (cl[1] | 0) * 6 + (cl[2] | 0) : -1;
-    if (tok !== v.wordN && v.mark.uI < 0.03) { v.wordN = tok; v.word[0] = tok < 0 ? 222 : tok; setWord(v.mark, v.word); }
-    v.mark.uI += glowStep((tok === v.wordN && tok >= 0 ? 0.42 + 0.5 * s.bind : 0) * dev.glowK - v.mark.uI);
-    // 8. what lies on her: a tendon over each wrist, and the line
-    const T = v.ties;
-    if (m) {
-      const cu = D._cuffPoints(m, v);
-      for (let i = 0; i < 2; i++) {
-        // (a hoop of tendon: up from the rest's outer edge, over her sleeve's end, down to its inner edge)
-        const c = cu[i], a = v.a, b = v.b, w = v.c;
-        w.x = c.pos.x; w.y = c.pos.y; w.z = c.pos.z; D._toLocal(dev, w, w);
-        a.x = w.x - c.r - 0.035; b.x = w.x + c.r + 0.035; a.y = b.y = Math.min(0.83, w.y - 0.02); a.z = b.z = w.z;
-        const up = w.y + c.r * 1.35 - a.y; D._toWorld(dev, a); D._toWorld(dev, b);
-        T.set(i, a, b, -up, 0.011);
-      }
-      if (st.line) {
-        V2.x = 0; V2.y = -m.B.lowerArm * 0.12; V2.z = -m.B.armD * 0.5; m.j.elbowL.localToWorld(V2);
-        v.a.x = LINE_AT[0]; v.a.y = LINE_AT[1]; v.a.z = LINE_AT[2]; D._toWorld(dev, v.a);
-        T.set(2, v.a, V2, 0.1, 0.008);
-      } else T.hide(2);
-      if (s.tmp > 0.2) D._raise(m, 0.35 + 0.2 * s.tmp);
-    } else { T.hide(0); T.hide(1); T.hide(2); }
-    T.commit();
+    boughs(D, dev, v, f); wheel(D, dev, v, f); bole(D, dev, v, f); ties(D, dev, v, f);
   },
 };
 export default KIND;
