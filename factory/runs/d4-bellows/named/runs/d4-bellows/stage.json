@@ -7,12 +7,12 @@
    "title": "WP-D4.4 `bellows` - Ichor Bellows",
    "device": "bellows",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ the last part (After the pause) of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md first. EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d4-bellows",
- "run": "wf_c71aaf5b-733",
- "started": "2026-12-23T12:42:55.391Z",
+ "run": "wf_94b0fb3a-bd1",
+ "started": "2026-12-23T23:50:35.623Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,7 +28,7 @@
   [
    "repair2",
    null,
-   "aa00237741b4e84da",
+   "a70d7f7dcf333e190",
    "open",
    null
   ]
@@ -36,6 +36,6 @@
  "post": false,
  "branch": "fp/d4-bellows",
  "head": "693c46fa539cd3a49e6a7dbcd36fe9f992c5da9a",
- "uncommitted": 4,
- "as_of": "2026-12-23T13:17Z"
+ "uncommitted": 5,
+ "as_of": "2026-12-23T23:59Z"
 }

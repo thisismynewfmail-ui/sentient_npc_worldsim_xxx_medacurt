@@ -1,8 +1,35 @@
+diff --git a/docs/hollow-kinds/bellows.md b/docs/hollow-kinds/bellows.md
+index 0f3fc270..33750784 100644
+--- a/docs/hollow-kinds/bellows.md
++++ b/docs/hollow-kinds/bellows.md
+@@ -100,7 +100,8 @@ bone lids, hung on one beam that rocks across the crest. As the one is pressed f
+ from each along the floor into the bladder that feeds the sleeves. Every stroke is one wave through the sleeves and one large
+ drop on its way. When the pump stops, both sink level and everything stands with them.
+ 
+-The four sleeves are veined skin over bone hoops, bent with her elbow; each is fed by a black hose that comes from the bladder
++The four sleeves are veined skin over bone hoops: one round each arm, bent with her elbow, and two wide ones round both her
++lower legs together, at the ankles and below the knees; each is fed by a black hose that comes from the bladder
+ under the bed and over the rail. The wave is a squeeze that climbs each limb a quarter behind the last. With nobody in them the
+ sleeves lie slack on the hide. Nothing ever goes under a hem or round it: where cloth hides her calves the two leg sleeves hang
+ over the rails by their hoses like shed skins, the roll sinks away under the cloth, and the sleeves on her arms begin where the
 diff --git a/sentient/hollow/dev_bellows.py b/sentient/hollow/dev_bellows.py
-index d2c19684..88b9df26 100644
+index d2c19684..eb927826 100644
 --- a/sentient/hollow/dev_bellows.py
 +++ b/sentient/hollow/dev_bellows.py
-@@ -65,7 +65,7 @@ VIALS = 2                          # a player's hands are quick, not that quick
+@@ -1,8 +1,9 @@
+ """The Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): block 500, deck 2.
+ 
+-An open ribbed bed.  Four sleeves of dark membrane on bone hoops, two for her arms and two for her lower legs, press in
+-slow waves over her clothes; where long cloth lies over her calves the leg sleeves hang slack over the rails.  One fine line in the inner elbow draws her blood through a membrane; the clear fraction it
+-keeps is the hive's ichor, and the rest goes back.
++An open ribbed bed.  Four sleeves of dark membrane on bone hoops, one round each arm and two round both her lower
++legs together (at the ankles, below the knees), press in slow waves over her clothes; where long cloth lies over her calves
++the leg sleeves hang slack over the rails.  One fine line in the inner elbow draws her blood through a membrane; the clear
++fraction it keeps is the hive's ichor, and the rest goes back.
+ 
+ One rule moves her body, the ledger and the panel: Bellows.ahead(), in closed form, so a second, a background beat and the
+ panel's own promise (exposure) agree.  Rates are a game hour's (GH = 50 clock seconds).
+@@ -65,7 +66,7 @@ VIALS = 2                          # a player's hands are quick, not that quick
  MEND_H = 6.0                       # an unseen Wright patches a holed tank and a burst crown by then
  FRESH = {"who": None, "ichor_ml": 0.0, "bladder_ml": 0.0, "valve": False, "out": False, "short": False, "why": None,
           "snug": 0.0, "bare": None}          # bare: no cloth over her calves (None: nobody has looked yet)
@@ -34,18 +61,22 @@ index 6f14c7c1..74b66771 100644
      ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
      ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))
 diff --git a/web/js/hollow/kind_bellows.js b/web/js/hollow/kind_bellows.js
-index 915894b8..157c3ddf 100644
+index 915894b8..8a6a64f4 100644
 --- a/web/js/hollow/kind_bellows.js
 +++ b/web/js/hollow/kind_bellows.js
-@@ -4,7 +4,7 @@
+@@ -4,9 +4,9 @@
  // sides like the legs of a caterpillar - arched over her feet, splayed low beside her arms, rearing at her head. Its two
  // halves of pleated hide, slung between the rails and laced over the gap in the middle, are the bed; the hide ends at her
  // shoulders, and her head lies over an open cradle of ribs. Its bladder heaves on the spine under her, and four pleated
 -// hoses climb from it over the rails into the sleeves: veined membrane on bone hoops, over her clothes.  Where cloth hides her
-+// hoses climb from it over the rails into the sleeves: veined membrane on bone hoops, over her clothes, one round each arm and two round both her lower legs.  Where cloth hides her
- // calves nothing goes under it and nothing goes round it: the two leg sleeves hang over the rails like shed skins, and those
- // on her arms begin where the cloth ends.
+-// calves nothing goes under it and nothing goes round it: the two leg sleeves hang over the rails like shed skins, and those
+-// on her arms begin where the cloth ends.
++// hoses climb from it over the rails into the sleeves: veined membrane on bone hoops, over her clothes, one round each arm and
++// two round both her lower legs together.  Where cloth hides her calves nothing goes under it and nothing goes round it: the
++// two leg sleeves hang over the rails like shed skins, and those on her arms begin where the cloth ends.
  //
+ // The pump that drives it all stands behind her head: two great bellows under one rocking beam, their wind led along the spine
+ // into the bladder. One stroke, one wave through the sleeves, one large drop up the threads and one down the vein.
 @@ -49,18 +49,18 @@ const N_MEMB = LIMBS * SEG, N_HOSE = LIMBS * (SEG + 1) + BLAD, N_ROLL = N_HOSE +
  // THE PUMP: two great pleated bellows standing on the roots at both sides of the crest, under bone lids, hung on one beam that
  // rocks across the crest: as one is pressed flat the other draws, a stroke of each to a wave. Behind her head, clear of it (z > 0.49)

@@ -31,3 +31,13 @@ A verifier: points 2 and 3 are the owner's demand of today; judge the package by
 These findings of the first check touch the content boundaries or the bar and must be really cured, not hidden, before this package can pass. Check each one by itself, in pictures, at 1.50 / 1.67 / 1.92 m and with long skirts:
 the leg sleeves under a long skirt; the crest that ends free in a rounded knob; the line that runs through her chest; the egg wording in her thoughts.
 A new preview of factory-next follows within the hour: merge it before the last tests.
+
+# After the pause, Dec 23, 23:50 UTC (binding; where it differs from anything above, this wins)
+1. **`/tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md`** is the owner's newest direction. Content rules v2: death, wounds, grafts, remains, human bone and faces in the architecture are allowed and wanted. UNCHANGED: nothing sexual or reproductive, no egg or phallic, yonic or breast forms,
+   nobody undressed, adults only, neutral poses, no player control that starts or worsens harm to a living captive, nobody in a fleshy sac. This machine is one of the 33 working ones: its vital floor stays, nobody dies in it.
+   A finding whose ONLY ground was "no gore, no lasting harm, no skulls" is void: strike it, say so. Everything else stands.
+2. **Speed (dark.md 4)**: only findings of kind bug or boundary are repaired and cause a round. Minors: one line each in `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/later.md`. Do not restyle or rebuild for the dark direction.
+3. **Base**: factory-next is be88ae3 or newer (the owner's main with the merged hive work). Block numbers moved (the 33 kinds: 563-595, the socket 596). A repairer first saves and judges the unfinished edits in the worktree, commits what is good, then merges
+   `factory-next` (`--no-ff`, signed, never rebased). Expect a conflict in kspec: keep the package's row, take the new block number from factory-next. (Already merged for drover and ways2.)
+4. `hollow.takeable` refuses whoever is not dressed: a stand-in in a test needs an outfit (make_npc gives one). Suites that copy web/js take the folders weapons and android along.
+5. The base now contains the owner's own files `sentient/sim/breeder*.py`, `web/js/breeder*.js`, `tests/breeder_mirror_probe.*`. Never edit, extend, import, illustrate or refer to them; nothing of them touches the Hollow.
