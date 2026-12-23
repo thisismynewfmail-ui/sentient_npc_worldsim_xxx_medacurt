@@ -765,18 +765,25 @@ class Kin:
             yield 1.6
 
     # ------------------------------------------------------------------ asked, by a person
-    TELL = re.compile(r"\b(?i:tell|say to|let)\s+([A-Z][\w'-]+)\s*(?:know\s+)?(?:that\s+|to\s+say\s+|,\s*|:\s*)?[\"\u201c]?(.{3,160}?)[\"\u201d]?\s*$")
-    GO = re.compile(r"\b(?i:visit|go and see|go see|look in on)\s+([A-Z][\w'-]+)")
+    TELL = re.compile(r"\b(?i:tell|say to|let)\s+(\x00)\s*(?:know\s+)?(?:that\s+|to\s+say\s+|,\s*|:\s*)?[\"\u201c]?(.{3,160}?)[\"\u201d]?\s*$")
+    GO = re.compile(r"\b(?i:visit|go and see|go see|look in on)\s+(\x00)(?!\w)")
 
     def heard(self, n, who, text, now):
         """"Tell Dorothea I'm coming back", "go and see Tess": {"say", ...} or None (it was not that)."""
         if not able(n):
             return None
-        m1, m2 = self.TELL.search(text or ""), self.GO.search(text or "")
-        nm = (m1 or m2).group(1) if (m1 or m2) else None
-        if not nm:
-            return None
-        o = next((q for q in sorted(self.mgr.active.values(), key=lambda q: math.dist(q.pos, n.pos)) if q is not n and q.alive and q.d["first"].lower() == nm.lower()), None)
+        # (by name, and a name can be two words: "Nova 56", "Edith and Others".  The longest that fits, then the nearest of that name)
+        m1 = m2 = o = None
+        for q in sorted(self.mgr.active.values(), key=lambda q: (-len(q.d["first"]), math.dist(q.pos, n.pos))):
+            nm = q.d["first"]
+            i = (text or "").lower().find(nm.lower()) if q is not n and q.alive and nm else -1
+            if i < 0:
+                continue
+            t = text[:i] + "\x00" + text[i + len(nm):]
+            m1, m2 = self.TELL.search(t) if not t[i + 1:i + 2].isalnum() else None, self.GO.search(t)
+            if m1 or m2:
+                o = q
+                break
         if o is None:
             return None
         if m1:

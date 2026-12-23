@@ -283,7 +283,8 @@ def go(h, seed):
     lamp.d["called"] = {}
     t = None
     for i in range(12):                                        # (it has a life of its own: back past the sign it comes)
-        f.stand(soft, 4, 1)
+        KN.seen(lamp, soft)["t"] = KN.seen(soft, lamp)["t"] = -1e9    # (and one that went by once is called to again)
+        f.stand(soft, 2, -5)                                   # (in front of it: a head that is fastened down has no eyes behind)
         t = f.until(lambda: kin.talking(lamp), 8, 0.25)
         if t is not None:
             t += 8 * i
@@ -308,7 +309,7 @@ def go(h, seed):
         c = mgr.brains[soft.id].current
         print("     (it does not come: %s %s, %s, due %s of %s, fear %s, %.0f m)" % (c and c.name, getattr(c, "phase", None), "able" if KN.able(soft) else "not able", k.get("due"), mgr.now(), soft.mind.emotions.get("fear"), math.dist(soft.pos, lamp.pos)))
     f.until(lambda: not kin.talking(lamp), 60, 0.25)
-    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any("as they had said" in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
+    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any(" had said " in x["text"] and "came to see me" in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
     # ---- and one that is not
     k["due"], w["wait"] = None, mgr.now() - 0.6 * DAY
     trust0 = lamp.mind.rel_of(soft.id)["trust"]

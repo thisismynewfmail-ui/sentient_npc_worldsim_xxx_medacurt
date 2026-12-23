@@ -451,6 +451,9 @@ def care(h, seed):
     # ---- and there are heads that will not do that, whatever the frame is for
     n = f.robot("knacker", -4, 3, head=("nandroid", 3))
     n.phen["temper"]["empathy"], n.ad["gov"] = 0.85, 0.3
+    for q in list(mgr.active.values()):                                          # (what the others left lying about is not to be done first)
+        if q is not n and q.d.get("android") and q.body.unconscious:
+            q.pos = [f.at[0] + 19.5, float(f.at[1]), f.at[2] + 19.5]
     o = unit("basic", -7, 5, own=p.id, sd=17)
     for q in LIMBS:
         m.take_off(o, q, by=p.id)
