@@ -744,6 +744,32 @@ def sec_ambient(seed):
     AMB.update(H, hive, H.now())
     check(KIND not in (eco["amb"][deck - 1].get("sights") or {}).get(hall, ()), "standing idle, within a few seconds it is out "
           "of the record's sights again (%s)" % (eco["amb"][deck - 1].get("sights"),))
+    # a machine that holds nobody (its row's slots 0) is a sight while it is on, with a memory that speaks of no one in it
+    fix = dict(KS.SPECS[KIND], key="spool", noun="the great spool", slots=0, holds=False)
+    KS.SPECS["spool"] = fix
+    try:
+        sp = {"id": "h1:spool:1", "kind": "spool", "a": list(dev["a"]), "f": 0, "slots": 0, "occ": [], "st": {}, "on": True,
+              "deck": deck, "hall": hall, "room": hall}
+        hive["devices"][sp["id"]] = sp
+        H.devices.index_hive(hive)
+        seen = []
+        for on in (True, False, True):
+            sp["on"] = on
+            AMB._DECKS.clear()
+            H.s.clock.t += 6.0
+            AMB.update(H, hive, H.now())
+            seen.append("spool" in (eco["amb"][deck - 1].get("sights") or {}).get(hall, ()))
+        n.hollow_cm["amb_t"] = None
+        mem0 = len(n.mind.memories)
+        mind_ticks(H, hive, n, dev, 45)
+        got = [x["text"] for x in n.mind.memories[mem0:] if "spool" in (x.get("tags") or ())]
+        check(seen == [True, False, True] and "sight:spool" in n.d["ahold"]["fl"] and len(got) == 1
+              and "held in it" not in got[0] and "women" not in got[0],
+              "a machine without places is a sight while it is on, remembered as what it is (%s, %s)" % (seen, got))
+    finally:
+        KS.SPECS.pop("spool", None)
+        hive["devices"].pop("h1:spool:1", None)
+        H.devices.index_hive(hive)
     # a v1 hive's record: its power as a band
     Hc = fresh_cm_world(seed)
     v1 = Hc.hives["h1"]
