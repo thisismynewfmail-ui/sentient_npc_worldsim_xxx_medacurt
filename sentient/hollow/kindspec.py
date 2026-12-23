@@ -85,7 +85,7 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
 # the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but the intimate ones
-# (chest, pelvis, buttocks) - this module reads nothing of the game, so test_hollow_ground.py holds the two together
+# (chest, pelvis, buttocks) - this module reads nothing of the game, so test_hollow_kept.py holds the two together
 TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 FIRST_ID = 471                      # the first device block's id (berth); kinds take ids in KINDS order (audit 3.2)
@@ -915,7 +915,7 @@ def _medrow(where, v):
 
 
 # what an aptitude term may name (the Cantor's allocator reads them: alloc.py's own list is held to this one by
-# test_hollow_ground.py), each also as low.<name>
+# test_hollow_kept.py), each also as low.<name>
 APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.")
 APT_NAMES = ("calm", "rested", "stale.ledger")
 
@@ -991,6 +991,32 @@ _MIND_KEYS = ("modes", "hm", "spec", "class", "scores", "events", "will", "reads
               "pains", "persona", "body_text", "lines", "branch", "line_kind")
 
 
+# the names a mind's row may use (captive_mind.SPEC, its _gaze, NPCManager.shout and life/mind.EMOTIONS read them: anything else
+# would be accepted and do nothing - tests/test_hollow_registry.py keeps these and theirs the same)
+MIND_SIGNS = {"struggle": "struggle", "panic": "panic", "plead": "plead", "call": "call", "muffled": "call", "endure": "endure",
+              "watch": "watch", "count": "count", "watch_gems": "watch", "dizzy": "sag", "faint": "faint", "cold": "endure",
+              "despair": "despair", "dream": "dream", "wake": "panic", "claustro": "claustro", "listen": "listen", "numb": "drift",
+              "work": "work", "resist": "resist", "weep": "despair", "whisper": "talk", "slump": "slump", "shield": "shield",
+              "relive": "relive", "drift": "drift", "haze": "haze", "calm": "calm", "wake_panic": "panic", "doze": "doze", "hum": "hum",
+              "break": "break", "breathless": "sag", "walk": "walk", "stumble": "resist", "collapse": "faint", "terror": "terror",
+              "speak": "speak", "silence": "silence", "rage": "struggle"}      # a shared mode -> the hold.m its signs show
+MIND_OWN = {"talk": "the player speaking to her", "limp": "her unconscious"}   # the framework's own modes, never a kind's
+MIND_GAZES = ("alien", "human", "dart", "down", "up", "fellow", "player")
+MIND_SHOUTS = ("call", "help")
+MIND_FILL = ("noun", "town", "kin")                # what a memory's text may ask for: %(noun)s, %(town)s, %(kin)s
+
+
+def _no_percent(where, text, fills=()):
+    """A text that is filled with %: every % is one of the fills or a doubled one (a bare one would cost her the second)."""
+    rest = text.replace("%%", "")
+    for f in fills:
+        rest = rest.replace(f, "")
+    if "%" in rest:
+        _fail(where, "a bare %% in %r: write it out ('a twentieth') or double it; only %s may stand there"
+              % (text, " ".join(fills) or "%%"))
+    return text
+
+
 def _spec_row(where, r):
     if not isinstance(r, (list, tuple)) or len(r) != 6:
         _fail(where, "a SPEC row is (sg, sa, ey, (gap low, high) or None, gaze or None, shout or None), not %r" % (r,))
@@ -998,8 +1024,8 @@ def _spec_row(where, r):
     gap = None if r[3] is None else _tup(where + ".gap", r[3], lambda w, x: _num(w, x, 0.0))
     if gap is not None and len(gap) != 2:
         _fail(where, "a line gap is (low, high)")
-    gaze = None if r[4] is None else _name(where + ".gaze", r[4])
-    shout = None if r[5] is None else _name(where + ".shout", r[5])
+    gaze = None if r[4] is None else _one_of(MIND_GAZES)(where + ".gaze", r[4])
+    shout = None if r[5] is None else _one_of(MIND_SHOUTS)(where + ".shout", r[5])
     return (sg, sa, ey, gap, gaze, shout)
 
 
@@ -1009,17 +1035,21 @@ def _event(where, e):
     mode = None if e[0] is None else _name(where + ".mode", e[0])
     secs = _num(where + ".secs", e[1], 0.0)
     line = None if e[2] is None else _str(where + ".line", e[2])
+    if line is not None and (line.count("%s") > 1 or "%" in line.replace("%s", "")):
+        _fail(where + ".line", "a line key holds one %%s at most (her kind), not %r" % (line,))
+    from ..life.mind import EMOTIONS
 
     def feel(w, f):
         if not isinstance(f, (list, tuple)) or len(f) not in (2, 3):
             _fail(w, "a feeling is (emotion, amount[, why]), not %r" % (f,))
-        return tuple([_name(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
+        return tuple([_one_of(tuple(EMOTIONS))(w, f[0]), _num(w, f[1], -1.0, 1.0)] + ([_str(w, f[2])] if len(f) == 3 else []))
     feels = _tup(where + ".feel", e[3], feel)
     mem = None
     if e[4] is not None:
         if not isinstance(e[4], (list, tuple)) or len(e[4]) != 3:
             _fail(where + ".memory", "a memory is (text, valence, importance)")
-        mem = (_str(where, e[4][0]), _num(where, e[4][1], -1.0, 1.0), _num(where, e[4][2], 0.0, 1.0))
+        text = _no_percent(where + ".memory", _str(where, e[4][0]), tuple("%%(%s)s" % f for f in MIND_FILL))
+        mem = (text, _num(where, e[4][1], -1.0, 1.0), _num(where, e[4][2], 0.0, 1.0))
     return (mode, secs, line, feels, mem)
 
 
@@ -1060,6 +1090,17 @@ def _mind(where, v):
         for k in out[t]:
             if k not in modes and k not in ev_modes:
                 _fail(where + "." + t, "%r is not one of the kind's modes" % (k,))
+    for mode in out["modes"] + tuple(sorted(ev_modes - modes)):
+        what = where + (".modes" if mode in modes else ".events")
+        if mode in MIND_OWN:
+            _fail(what, "the mode name %r is the framework's own (%s): %s" % (
+                mode, MIND_OWN[mode], "call it 'whisper', or 'answer' with hm 'talk'" if mode == "talk" else "a kind never sets it"))
+        h = out["hm"].get(mode) or MIND_SIGNS.get(mode) or (mode if mode in DOC_MODES else None)
+        if mode not in out["spec"] and h not in MIND_SIGNS.values():
+            _fail(what, "the mode %r has no signs%s: give it a row in spec%s" % (
+                mode, "" if h is None else " (no shared mode shows hold.m %r)" % h, " and an hm" if h is None else ""))
+        if h is None:
+            _fail(what, "the mode %r is shown as nothing: name its hold.m in hm" % (mode,))
     if out["branch"] not in (None, "v1"):
         _fail(where + ".branch", "None or 'v1'")
     return out

@@ -37,6 +37,9 @@ The rules this module applies (each also where it is applied):
     ANDs - the same answer as kindspec.test (tests/test_hollow_cantor2.py proves it on seeded rules and women);
   * a gate is the kind's entry rule, her body past none of the kind's own stops, no bar, no roster (the off group may
     take a light pass: a grading, a wash, a walk - never a draw), no appointment, not moved for a need within 2 gh;
+  * the same gate watched or not (9.5): the entry rule of a woman out of the world reads her body and her feelings -
+    nobody sees them - as a body at rest (the DSL's defaults: _unseen), the care-critical relaxation's energy too;
+    what the hive knows of her (med, ledger, notes) as ever.  Never an exit, never a stop;
   * F-10: a graded aptitude or a ledger reading (a blood deficit, a titre, a marrow) whose entry's confidence is under
     0.5, or whose entry is stale (3 game days; 2 in an archive hive), or any after a stale:alloc effect, reads as the
     population mean - the gentlest default, no noise (integration F-10 over ECONOMY 5.4's "mean +- noise"; CONTROLS
@@ -595,6 +598,38 @@ def _world_paths(rule):
     return out
 
 
+_REST_CTX = {"body": {}, "mind": {}}   # a body at rest: every path reads its documented default (kindspec)
+
+
+def _unseen(rule):
+    """An entry rule as it reads a woman out of the world, where nobody sees her body or her feelings: as a body at rest
+    (the DSL's documented defaults, as every missing value reads) - what asks her fit (rested, fed, no fever, not afraid)
+    holds, what asks a complaint (foul, frantic) does not: nobody is taken for either whom nobody saw.  What the hive
+    does know of her (her med, her ledger, the notes) is asked as ever.  For an entry only, never an exit or a stop (a
+    clause that held unseen would end every session out of the world).  Returns the rule without its body and mind
+    clauses; None when it can never hold for her."""
+    if isinstance(rule, dict):
+        subs = [r for r in (_unseen(x) for x in rule.get("any") or ()) if r is not None]
+        return None if not subs else [] if [] in subs else {"any": subs}
+    out = []
+    for c in rule or ():
+        if isinstance(c, dict):
+            c = _unseen(c)
+            if c is None:
+                return None
+            if c:
+                out.append(c)
+        elif _world_paths([c]):
+            if not K.test([c], _REST_CTX):
+                return None
+        else:
+            out.append(c)
+    return out
+
+
+_RESTED_UNSEEN_FN = K.compile_rule(_unseen(RESTED_LITE))
+
+
 class _TimedRng(object):
     """The decision's random numbers as a rule's roll clause draws them, scaled to the time since the last decision
     (WP-17's finding, routed to WP-22: decisions per unit of time, not per decision).  A row's roll is a chance a
@@ -631,7 +666,7 @@ class _Kind(object):
                  "skind", "cap_h", "min_h", "entry", "stops", "exits", "exit_rules", "apt", "hist", "makes", "main",
                  "dw", "draw", "distressing", "profile", "wantable", "shift", "light", "work", "answers", "bars",
                  "idx", "entry_fn", "stops_fn", "note_keys", "makes_set", "flow", "pair", "greedy", "fed", "warmth",
-                 "entry_rule", "world_paths")
+                 "entry_rule", "world_paths", "unseen", "unseen_fn")
 
 
 class _Plan(object):
@@ -648,6 +683,7 @@ class _Plan(object):
             self.kinds[key] = kd
             self.order.append(key)
         self.rested_lite = self.ast(RESTED_LITE, "rested-lite")
+        self.rested_unseen = self.ast(_unseen(RESTED_LITE), "rested-lite (unseen)")
         self.note_keys = frozenset(nk for k in self.order for nk in self.kinds[k].note_keys)
         self.draw_kinds = tuple(k for k in self.order if self.kinds[k].draw)
         self.hearts = tuple(k for k in self.order if self.kinds[k].flow and self.kinds[k].holds and self.kinds[k].slots > 0)
@@ -728,6 +764,11 @@ class _Plan(object):
         kd.entry = self.ast(entry, key + ".entry")
         kd.entry_fn = K.compile_rule(entry)
         kd.world_paths = tuple(sorted(_world_paths(entry)))    # (her body's and feelings' clauses: unseen out of it)
+        kd.unseen, kd.unseen_fn = kd.entry, kd.entry_fn        # (the gate of a woman nobody sees: _unseen)
+        if kd.world_paths:
+            u = _unseen(entry)
+            kd.unseen = self.ast(u, key + ".entry (unseen)") if u is not None else ("any", ())
+            kd.unseen_fn = K.compile_rule(u) if u is not None else (lambda ctx: False)
         stop_rules = [_roll_lt(r) for r in (g("stops") or ())]
         stops = [self.ast(r, key + ".stops") for r in stop_rules]
         kd.stops = ("any", tuple(stops)) if stops else None
@@ -1674,25 +1715,36 @@ class _Need(object):
                     self.sleep |= b
                 continue
             self.elig |= b
+        self.dim = 0                                # the women nobody sees (out of the world: no live body)
+        for i, c in enumerate(cands):
+            if c.get("body") is None:
+                self.dim |= 1 << i
         self._vals = {}
         self._cols = {}
         self._root = {}
         self._led = None
         self._rl = None
 
+    def _by_sight(self, seen, unseen):
+        """The women a gate lets in, each by the rule she can be read by: as seen, or as nobody sees her."""
+        m = self.ev.mask(seen)
+        if self.dim and unseen is not seen:
+            m = m & ~self.dim | self.ev.mask(unseen) & self.dim
+        return m
+
     def gate_mask(self, kd):
         """The women this kind's gate passes, and whether the kind is relaxed for a care-critical drought (5.4 with
-        the audit's F1(1), F1(3), F1(4))."""
+        the audit's F1(1), F1(3), F1(4)) - the same rules watched or not (9.5: _unseen)."""
         D, ev = self.D, self.ev
         base = self.elig | (self.off if kd.light and not kd.draw else 0)
         if not base:
             return 0, False
         stops = ev.mask(kd.stops) if kd.stops else 0
-        m = base & ev.mask(kd.entry) & ~stops
+        m = base & self._by_sight(kd.entry, kd.unseen) & ~stops
         relax = bool(D.crit) and not kd.flow and not kd.makes_set.isdisjoint(D.crit)
         if relax:
             if self._rl is None:
-                self._rl = ev.mask(D.plan.rested_lite)
+                self._rl = self._by_sight(D.plan.rested_lite, D.plan.rested_unseen)
             m |= base & ~stops & self._rl & ~self.sleep
         if m and kd.bars:
             for i in _bits(m):
@@ -1918,9 +1970,10 @@ def _with(snap, c):
 
 # ====================================================================== exits (5.5 step 0; 8.2, 8.4)
 def _work_ok(D, kd, c, ctx):
-    """May she enter this kind now (an exit's, appointment's or roster's working destination): the full gate - entry,
-    her body past none of its stops, no bar (never relaxed: an exit is not a drought's)."""
-    if not kd.entry_fn(ctx):
+    """May she enter this kind now (an exit's, appointment's or roster's working destination): the full gate - entry
+    (out of the world as nobody sees her: _unseen), her body past none of its stops, no bar (never relaxed: an exit is
+    not a drought's)."""
+    if not (kd.entry_fn if ctx.get("body") is not None else kd.unseen_fn)(ctx):
         return False
     if kd.stops_fn is not None and kd.stops_fn(ctx):
         return False
@@ -2908,7 +2961,8 @@ def _rested_for(D, c, kd):
         return True
     if D.crit and set(kd.makes) & D.crit and "flow" not in kd.makes and c.get("group") != "sleep":
         stops_hit = kd.stops_fn is not None and kd.stops_fn(ctx)
-        return not stops_hit and _RESTED_LITE_FN(ctx) and not D.barred(c, kd)
+        lite = _RESTED_LITE_FN if ctx.get("body") is not None else _RESTED_UNSEEN_FN
+        return not stops_hit and lite(ctx) and not D.barred(c, kd)
     return False
 
 

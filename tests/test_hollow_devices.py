@@ -111,7 +111,7 @@ globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => 
 
 const ROOTDIR = process.argv[2];
 const THREE = await import(process.argv[3]);
-const { DeviceVisuals, DEVICE_KINDS, kindMeta, cocoonBands } = await import(ROOTDIR + '/js/hollow/devices.js');
+const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, cocoonBands } = await import(ROOTDIR + '/js/hollow/devices.js');
 const { devicePanel } = await import(ROOTDIR + '/js/hollow/devpanel.js');
 const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
@@ -276,10 +276,11 @@ try {
       if (o.isInstancedMesh && o.instanceColor && o.material.blending === THREE.AdditiveBlending) watch.push([d.kind + '.instances', o.instanceColor.array, null]);
     }
   }
-  const prev = watch.map(([, ref, key]) => (key ? ref[key] : Float32Array.from(ref)));
-  const sample = () => watch.forEach(([name, ref, key], i) => {
-    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; }
-    else { for (let k = 0; k < ref.length; k++) { const dd = Math.abs(ref[k] - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } } prev[i].set(ref); }
+  const prev = watch.map(([, ref, key, , dv]) => (key ? ref[key] : Float32Array.from(ref, (v) => v * (dv && typeof dv.uI === 'number' ? dv.uI : 1))));
+  const sample = () => watch.forEach(([name, ref, key, , dv], i) => {
+    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
+    const I = dv && typeof dv.uI === 'number' ? dv.uI : 1;                 // (an instance's light: its colour times its mesh's strength)
+    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
   });
   const gx = placed.reduce((a, p) => a + p[1], 0) / placed.length, gz = placed.reduce((a, p) => a + p[3], 0) / placed.length;
   cam.position.set(gx, 44, gz + 8); cam.lookAt(gx, 40, gz); cam.updateMatrixWorld();
@@ -287,10 +288,44 @@ try {
     for (const d of D.devs.values()) { d.pw = r % 2 ? 1 : 0.05; d.st = Object.assign({}, d.st, { hum: r % 2, flow: r % 2, busy: r % 2, on: r % 2, grow: r % 2 }); }
     frames(D, cam, 90, 1 / 60, sample);
   }
+  // broken, a machine goes dark - what its frame lit, what it always lights, its far lights, its lamps, whatever its kind says
+  // they should be - and has it all back when it is mended; one that is come upon broken was never lit
+  {
+    const set = (st) => { for (const d of D.devs.values()) { d.pw = 1; d.st = Object.assign({}, d.st, st); } };
+    const NK = kindDef('nexus');
+    NK.lamp = (D_, d, o) => { o.x = d.mid.x; o.y = d.mid.y; o.z = d.mid.z; o.want = 0.9; };
+    set({ hum: 1, flow: 1, busy: 1, on: 1, grow: 1 });
+    frames(D, cam, 150, 1 / 60, sample);
+    const base = watch.filter(([, , key, d]) => key && d.vis && d.vis.grp.visible), v0 = base.map(([, ref, key]) => ref[key]);
+    const lamps = () => +Math.max(...D.U.uLamps.value.map((v) => v.w)).toFixed(3);
+    const R = out.dark = { n: base.length, lit: v0.filter((v) => v > 0.15).length, lamps: lamps() };
+    set({ broken: 1 });
+    frames(D, cam, 90, 1 / 60, sample);
+    R.left = base.filter(([, ref, key]) => ref[key] > 0.1001).map((v) => v[0]); R.lampsBroken = lamps();
+    set({ broken: 0 });
+    const top = v0.map(() => 0);                                          // (some rise and fall with a voice: the most each shows)
+    frames(D, cam, 200, 1 / 60, () => { sample(); base.forEach(([, ref, key], i) => { top[i] = Math.max(top[i], ref[key]); }); });
+    R.lost = base.filter((b, i) => v0[i] > 0.15 && top[i] < 0.7 * v0[i]).map((v) => v[0]);
+    // (far off, by its beacons: one that says it is always lit)
+    const nx = D.devAt(GRID2.nexus[0], 40, GRID2.nexus[1]), L = kindMeta('nexus').lod, far = (st) => {
+      nx.st = Object.assign({}, nx.st, st); frames(D, cam, 240); return +nx.bk[0].toFixed(3); };
+    nx.beacons = [[0, 1, 0, 1, 'glow', () => 1]]; nx.bcol = [null]; nx.bk = new Float32Array(1);
+    cam.position.set(GRID2.nexus[0] + 0.5, 41.6, GRID2.nexus[1] + (L.any + L.imp) / 2); cam.updateMatrixWorld();
+    R.beacon = far({ broken: 0 }); R.beaconBroken = far({ broken: 1 });
+    // (come upon broken: the most any of its lights ever shows)
+    const fx = GRID2.nexus[0], fz = GRID2.nexus[1] + 200;
+    w.set(fx, 40, fz, idOf('hdev_memory'), 0, tileFor('memory', 1, { occ: [null], st: Object.assign({}, ST.memory, { broken: 1 }) }));
+    const dead = D.devAt(fx, 40, fz);
+    let most = 0;
+    cam.position.set(fx + 0.5, 41.6, fz + 5); cam.updateMatrixWorld();
+    frames(D, cam, 90, 1 / 60, () => { if (dead.vis) for (const o of [dead.vis.grp, dead.vis.att]) o.traverse((q) => { const dv = q.userData.dv; if (dv) for (const k of ['uI', 'uInner', 'uGlowI']) if (dv[k] > most) most = dv[k]; }); });
+    R.dead = { built: !!dead.vis, most: +most.toFixed(3) };
+  }
   out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length };
   // and disposed: nothing left in the scene from the devices, every device forgotten
   const before = g.scene.children.length;
   D.dispose();
+  delete kindDef('nexus').lamp;                                           // (the dark check's own)
   out.dispose = { before, groupGone: !g.scene.children.includes(D.group), devs: D.devs.size, errors: [...D._errs.keys()] };
 } catch (e) { out.err1 = String(e.stack || e); }
 
@@ -362,6 +397,43 @@ try {
   for (let x = 1; x <= 4; x++) w.set(x, 40, 12, idOf('hollow_belt'), 1);
   w.set(5, 40, 12, idOf('hollow_gullet'), 0);
   frames(D, cam, 30);
+  // the intake at its end: what it is drawn from, that nothing of it ever changes its size, that it stands shut and still,
+  // opens for a thing riding in, takes it down through the open blades once the server has it, and shuts again
+  {
+    const gu = D.gullets.get('5,40,12'), gv = gu.vis, M4 = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S3 = new THREE.Vector3();
+    const mats = [], pos = gv.blades.geometry.attributes.position;
+    gv.grp.traverse((o) => { if (o.isMesh) mats.push(Object.keys(D.S.m).find((k) => D.S.m[k] === o.material) || '?'); });
+    const set = () => Array.from(gv.blades.instanceMatrix.array).map((v) => v.toFixed(5)).join();
+    const size = () => { let w1 = 0; gv.grp.traverse((o) => { for (const v of [o.scale.x, o.scale.y, o.scale.z]) w1 = Math.max(w1, Math.abs(v - 1)); });
+      for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); M4.decompose(P, Q, S3); w1 = Math.max(w1, Math.abs(S3.x - 1), Math.abs(S3.y - 1), Math.abs(S3.z - 1)); } return w1; };
+    // the widest circle about its middle no blade reaches into, and the farthest any part reaches from it
+    const hole = () => { let r = 9; for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); for (let j = 0; j < pos.count; j++) { P.fromBufferAttribute(pos, j).applyMatrix4(M4); r = Math.min(r, Math.hypot(P.x, P.z)); } } return +r.toFixed(3); };
+    const reach = () => { let r = 0; const c = gv.collar.geometry.attributes.position; for (let j = 0; j < c.count; j++) r = Math.max(r, Math.abs(c.getX(j)), Math.abs(c.getZ(j)));
+      for (let i = 0; i < gv.blades.count; i++) { gv.blades.getMatrixAt(i, M4); for (let j = 0; j < pos.count; j++) { P.fromBufferAttribute(pos, j).applyMatrix4(M4); r = Math.max(r, Math.abs(P.x), Math.abs(P.z)); } } return +r.toFixed(3); };
+    const R = out.intake = { mats, glow: gv.dv.uGlowI, shut: hole(), reach: reach(), far: gv.far };
+    const still = set();
+    let worst = 0, stirred = 0;
+    const watch = (n, each) => frames(D, cam, n, 1 / 60, (i) => { worst = Math.max(worst, size()); if (each) each(i); });
+    watch(600, () => { if (set() !== still) stirred++; });
+    R.stirred = stirred;
+    // a thing lying beside it opens nothing; one riding toward it does, before it is there
+    const thing = (id, x, v) => { const e = { id, last: { type: 'item', v }, pos: [x, 41, 12.5], obj: new THREE.Group(), model: { group: new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.05), new THREE.MeshBasicMaterial()) } };
+      e.obj.position.set(x, 41.3, 12.5); e.obj.add(e.model.group); g.entities.map.set(id, e); return e; };
+    thing('lies', 4.6, undefined); watch(60); R.beside = hole(); g.entities.map.delete('lies');
+    const e = thing('rides', 3.6, [1.5, 0, 0]);
+    let at = null;
+    watch(56, () => { e.pos[0] += 1.5 / 60; e.obj.position.x = e.pos[0]; if (at === null && hole() > 0.24) at = +(5.5 - e.pos[0]).toFixed(2); });
+    R.openAt = at; R.open = hole(); R.reachOpen = reach();
+    D.onFx({ kind: 'hollow_gulp', pos: [5.5, 41, 12.5] });
+    const seen = []; let twice = 0;
+    watch(6, () => { if (gu.fall && gu.fall.o.visible) twice++; });       // (the entity is still drawn: nothing of ours beside it)
+    g.entities.map.delete('rides');
+    watch(120, () => { if (gu.fall && gu.fall.o.visible) seen.push([gu.fall.o.position.x - 5.5, gu.fall.o.position.y - 41, hole()]); });
+    const thru = seen.filter((q) => q[1] < 0.1);
+    R.drop = { twice, n: seen.length, from: seen.length ? +seen[0][0].toFixed(2) : null, low: seen.length ? +Math.min(...seen.map((q) => q[1])).toFixed(2) : null,
+      off: thru.length ? +Math.max(...thru.map((q) => Math.abs(q[0]))).toFixed(3) : null, gap: thru.length ? Math.min(...thru.map((q) => q[2])) : null, left: !!gu.fall };
+    R.after = hole(); R.again = set() === still; R.size = +worst.toFixed(6);
+  }
   const bc = D.beltChunks.get('0,0');
   const n0 = bc && bc.vis ? bc.vis.mesh.count : 0;
   const sc0 = bc ? bc.scroll : 0;
@@ -408,6 +480,11 @@ try {
   const sounding = [...(D._loud || [])].map((d) => d.kind);
   const gain = organ.snd ? organ.snd.gain.gain.value : 0;
   const shotsA = Object.assign({}, shots);
+  const st0 = organ.st;
+  organ.st = Object.assign({}, st0, { broken: 1 });
+  frames(D, cam, 30, 1 / 60, () => { ctx.currentTime = NOW; });
+  const brokenGain = organ.snd ? organ.snd.gain.gain.value : 0;
+  organ.st = st0;
   cam.position.set(8.5, 41.6, 11); cam.updateMatrixWorld();             // (beside the cocoon: it creaks now and then)
   frames(D, cam, 60 * 14, 1 / 60, () => { ctx.currentTime = NOW; });
   const creaks = shots.creak - shotsA.creak;
@@ -420,7 +497,7 @@ try {
   const backAgain = [...D.devs.values()].filter((d) => d.snd).length;
   D.dispose();
   advance(1);
-  out.sound = { voices, sounding: sounding.sort(), nearest: byDist.slice(0, 3).sort(), gain: +gain.toFixed(4), shots: shotsA, creaks, leftAfterWalk, stoppedAll, backAgain,
+  out.sound = { voices, sounding: sounding.sort(), nearest: byDist.slice(0, 3).sort(), gain: +gain.toFixed(4), brokenGain, shots: shotsA, creaks, leftAfterWalk, stoppedAll, backAgain,
     leftAfterDispose: live.size, errors: [...D._errs.keys()] };
 } catch (e) { out.err2b = String(e.stack || e); }
 
@@ -541,6 +618,16 @@ try {
   Hollow.prototype.rejoin.call(hub);                     // nothing open: nothing asked
   Hollow.prototype.closePanel.call(hub, { t: 'hdev_close', pos: [10, 40, 10] });
   out.hub.idle = g.sent.slice();
+  // game.js's own handler for an open chest's contents: the first opens the window and sounds; a refresh changes the one
+  // that is open, and when the player has closed it meanwhile it opens and sounds nothing
+  {
+    const src = /on\('container', (\(m\) => \{[\s\S]*?\n    \})\);/.exec(fs.readFileSync(new URL(ROOTDIR + '/js/game.js'), 'utf8'));
+    const did = [], game = { win: null, ui: { find: () => game.win }, audio: { open: () => did.push('sound') }, openWin: (w) => { did.push('window'); game.win = { obj: w }; } };
+    const P = { ContainerWindow: class { constructor(gm, m) { this.m = m; } refresh(m) { did.push('contents'); this.m = m; } } };
+    const bound = src ? new Function('P', 'return function () { return ' + src[1] + '; }')(P).call(game) : null;
+    const go = (m) => { did.length = 0; bound(m); return did.join(' '); };
+    out.hub.chest = bound ? [go({ inv: [] }), go({ inv: [1], refresh: 1 }), (game.win = null, go({ inv: [2], refresh: 1 })), go({ inv: [3] }), go({ inv: [4] })] : null;
+  }
   out.hub.fails2 = fails.slice();
 } catch (e) { out.err4 = String(e.stack || e); }
 console.log(JSON.stringify(out));
@@ -652,6 +739,15 @@ def main():
         check(bl["n0"] == 4 and bl["n1"] == 3, "a chunk's belts are one tread, read again when one is broken (%s)" % bl)
         check(bl["moved"] > 1.0 and abs(bl["stopped"]) < 0.01, "the tread runs at the belts' pace with power and stops without it (%s)" % bl)
         check(bl["gullet"] == 1 and bl["gulletBuilt"], "the gullet is drawn (%s)" % bl)
+        gi = res["intake"]
+        check(sorted(gi["mats"]) == ["bone", "chitin"] and gi["glow"] == 0, "the belts' intake is bone and chitin in two draws - no flesh, no throat, no glow (%s)" % gi["mats"])
+        check(gi["size"] < 1e-5 and gi["stirred"] == 0 and gi["shut"] < 0.02 and gi["reach"] <= 0.5 and gi["reachOpen"] <= 0.5,
+              "... nothing on it pulses or changes size; shut and still for ten seconds with nothing coming, inside its block shut and open (%s)" % gi)
+        check(gi["beside"] == gi["shut"] and gi["open"] >= 0.24 and gi["openAt"] is not None and gi["openAt"] >= 0.55,
+              "... what lies beside it opens nothing; a thing riding in finds it open before it is at the rim (%.3f m wide of its middle, at %s m)" % (gi["open"], gi["openAt"]))
+        dr = gi["drop"]
+        check(dr["twice"] == 0 and dr["n"] > 10 and dr["low"] < -0.3 and dr["off"] is not None and dr["off"] < 0.15 and dr["gap"] >= 0.24 and not dr["left"] and gi["again"],
+              "... and what the server took goes on over the rim and down through the open blades, once, and it shuts as it was (%s, then %s)" % (dr, gi["after"]))
         check(not res["errors2"], "... all without an error (%s)" % res["errors2"][:3])
 
     # 2b. sound
@@ -688,6 +784,13 @@ def main():
         check(a["expired"] == {"label": "Unclamp her", "sent": 0}, "... a first click forgotten after 3 s (%s)" % a["expired"])
         check(a["jamSent"] == 0, "a disabled action sends nothing")
         c = res["panelCfg"]
+        dk = res["dark"]
+        check(dk["n"] > 40 and dk["lit"] > 20 and not dk["left"] and dk["lamps"] > 0.2 and dk["lampsBroken"] <= 0.1,
+              "broken, a machine goes dark: none of the %d lights its meshes carry (%d lit) is left above a tenth, nor its lamps (%s, then %s; left %s)"
+              % (dk["n"], dk["lit"], dk["lamps"], dk["lampsBroken"], dk["left"][:4]))
+        check(not dk["lost"], "... mended, it has them all back (%s)" % dk["lost"][:4])
+        check(dk["beacon"] > 0.8 and dk["beaconBroken"] <= 0.1, "... so do its far lights, whatever its kind says they should be (%s, then %s)" % (dk["beacon"], dk["beaconBroken"]))
+        check(dk["dead"]["built"] and dk["dead"]["most"] <= 0.1, "... and one that is come upon broken was never lit (%s)" % dk["dead"])
         msgs = c["msgs"]
         check(2 <= c["times"] <= 4 and msgs[0] == [0.55, False, "10,40,10"] and msgs[-1] == [0.85, True, "10,40,10"] and all(not m[1] for m in msgs[:-1]),
               "a dragged setting: sent at once, then at most every 160 ms, and a final one on release (%s)" % msgs)
@@ -716,6 +819,8 @@ def main():
         check(hb["keptForOther"] and hb["closed"] and hb["win"] is None and hb["told"] == [{"t": "hdev_close", "pos": [10, 40, 10]}],
               "the server's hdev_close for this device closes the panel (another device's does not) and the panel says so (%s)" % hb["told"])
         check(hb["idle"] == [] and not hb["fails2"], "with no panel open nothing is asked and nothing fails (%s %s)" % (hb["idle"], hb["fails2"]))
+        check(hb["chest"] == ["window sound", "contents", "", "window sound", "contents sound"],
+              "a chest's contents sent again change the open window and nothing else: closed meanwhile, it stays closed and silent (%s)" % hb["chest"])
         with open(os.path.join(ROOT, "web", "js", "game.js"), encoding="utf-8") as f:
             gjs = f.read()
         check("on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });" in gjs
@@ -727,3 +832,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+        check(so["brokenGain"] == 0, "... and falls silent when it is broken (gain %s)" % so["brokenGain"])
