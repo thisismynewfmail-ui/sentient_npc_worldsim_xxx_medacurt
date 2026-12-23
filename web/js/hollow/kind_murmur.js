@@ -242,8 +242,8 @@ const KIND = {
   reads: ['ph', 'hope', 'cut', 'say'], palette: VIOLET,
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.35, 4.3, 0.06, 0.62, 2.5], detail: [-0.35, 1.3, -0.55, 1.75, 0.75, 0.1], cam: [4.2, 1.7, -0.12],
-  beacons: [[PIPE[0][0], PIPE[0][1], PIPE[0][2], 0.45, VIOLET, (d) => (d.vis && d.vis.s ? 0.15 + 0.55 * d.vis.s.talk : 0.7) * d.glowK],
-    [CROWN[0], CROWN[1], CROWN[2], 0.55, VIOLET, (d) => (d.vis && d.vis.s ? 0.12 + 0.4 * d.vis.s.talk : 0.5) * d.glowK]],
+  beacons: [[PIPE[0][0], PIPE[0][1], PIPE[0][2], 0.45, VIOLET, (d) => (d.vis && d.vis.s ? 0.12 + 0.95 * d.vis.s.talk : 0.9) * d.glowK],
+    [CROWN[0], CROWN[1], CROWN[2], 0.55, VIOLET, (d) => (d.vis && d.vis.s ? 0.1 + 0.7 * d.vis.s.talk : 0.7) * d.glowK]],
   pick: [[-1.4, 0, -1.2, 0.5, 2.9, 0.5]],
   // a unit's hands: on the horn's bend, the point nearest where it stands (her side of the machine is never theirs)
   service: { service: ['probe', [-0.6, 0.93, -1.06], 'wand'], _: ['tend', [-0.6, 0.93, -1.06]] },
@@ -332,8 +332,8 @@ const KIND = {
   build(D, dev, v) {
     const S = D.S, G = S.g;
     shapes(G);
-    v.voiceC = new THREE.Color(); v.warmC = new THREE.Color(); v.col = new THREE.Color(); v.colH = new THREE.Color();
-    setHex(v.voiceC, dev.cfg && dev.cfg.vein, VIOLET); setHex(v.warmC, dev.cfg && dev.cfg.warm, GOLD); v.col.copy(v.voiceC); v.colH.copy(dev.u.uGlowC); v.cv = v.cw = null;
+    v.voiceC = new THREE.Color(); v.hueC = rawCol(0, 0, 0); setHex(v.hueC, VIOLET, VIOLET); v.warmC = new THREE.Color(); v.col = new THREE.Color(); v.colH = new THREE.Color();
+    setHex(v.voiceC, dev.cfg && dev.cfg.vein, VIOLET); setHex(v.warmC, dev.cfg && dev.cfg.warm, GOLD); v.col.copy(v.voiceC); v.colH.copy(v.hueC); v.cv = v.cw = null;
     const near = D._nearGroup(v, v.grp);
     // every bone that moves, in one draw
     v.bones = []; for (let i = 0; i < 24; i++) v.bones.push(new THREE.Matrix4());
@@ -400,13 +400,14 @@ const KIND = {
   },
 
   // whose words: the hive's hue or gold, her own (the player reads it; the hive only hears that there is a voice). The veins'
-  // colour is the Looks' `vein`; the hood's inner light and the script take the machine's own light hue
+  // colour is the Looks' `vein`; the hood's inner light and the script take the Looks' light hue (its default, till a player
+  // sets one: the hive's own glow is not this machine's)
   _colour(dev, v, f) {
     const s = v.s, cfg = dev.cfg, hope = k01(dev.st.hope);
     if (cfg && cfg.vein !== v.cv) { v.cv = cfg.vein; setHex(v.voiceC, v.cv, VIOLET); }
     if (cfg && cfg.warm !== v.cw) { v.cw = cfg.warm; setHex(v.warmC, v.cw, GOLD); }
     s.warm += ((hope >= 0.5 ? 1 : 0.25 * hope) - s.warm) * (1 - Math.exp(-f.dt * 1.1));
-    const c = v.col, h = v.colH, a = v.voiceC, g = dev.u.uGlowC, b = v.warmC, w = s.warm;
+    const c = v.col, h = v.colH, a = v.voiceC, g = cfg && cfg.lk_hue ? dev.u.uGlowC : v.hueC, b = v.warmC, w = s.warm;
     c.r = a.r + (b.r - a.r) * w; c.g = a.g + (b.g - a.g) * w; c.b = a.b + (b.b - a.b) * w;
     h.r = g.r + (b.r - g.r) * w; h.g = g.g + (b.g - g.g) * w; h.b = g.b + (b.b - g.b) * w;
   },
@@ -418,7 +419,7 @@ const KIND = {
     s.vis += ((cut === v.cut ? 1 : 0) - s.vis) * (1 - Math.exp(-dt * 7));
     if (cut !== v.cut && s.vis < 0.06) { v.cut = cut; v.light.geometry = D.S.g['murVoice' + cut]; }
     const L = v.lightDv, M = v.bellDv, k = 0.4 + 0.6 * run, br = (0.94 + 0.06 * Math.sin(dev.ph)) * dev.glowK;
-    const lit = (0.13 * s.live + (1.5 * s.talk + 0.6 * s.swell) * k) * br, fr = s.front > -1 && run > 0 ? 0.7 * dev.glowK : 0;
+    const lit = (0.13 * s.live + (2.1 * s.talk + 0.8 * s.swell) * k) * br, fr = s.front > -1 && run > 0 ? 0.7 * dev.glowK : 0;
     L.uI += glowStep(lit * s.vis - L.uI); L.uFront = s.front; L.uInner += glowStep(fr * s.vis - L.uInner);
     M.uI += glowStep(lit - M.uI); M.uFront = s.front; M.uInner += glowStep(fr - M.uInner);
     s.breath += (0.004 + 0.008 * run + 0.006 * s.swell - s.breath) * (1 - Math.exp(-dt * 2));
