@@ -438,6 +438,13 @@ def hold(H, hive, nid, how):
         why = H.devices.put_record(nid, dev["id"], None, by="a_reaper")
         assert why is None, why
         return
+    if how == "cut short":                          # (a save cut short: her record is from after she was let out, the hive's
+        hold(H, hive, nid, "frame")                 #  file from before - the device alone still has her, manager._heal)
+        rec = mgr.load_record(nid)
+        rec.pop("ahold")
+        rec["taken"]["stage"] = "loose"
+        mgr._write(rec)
+        return
     rec = mgr.load_record(nid)
     H.mark_taken(rec, hive, "a_reaper", how="raid", stage="taken")
     mgr._write(rec)
@@ -474,7 +481,8 @@ def hold(H, hive, nid, how):
     mgr._write(rec)
 
 
-HOLDS_OF = ("frame", "berth", "loom", "cradle", "pen", "loose", "cord", "crown", "rack", "beam", "pad", "order", "move")
+HOLDS_OF = ("frame", "berth", "loom", "cradle", "cut short", "pen", "loose", "cord", "crown", "rack", "beam", "pad", "order",
+            "move")
 HELD_D = 3.5                                        # game days she is held before the load
 
 
@@ -608,6 +616,16 @@ def sec_load():
         H._heal_let_go()
         res.append(not of_hive(H, hive, "w1") and bool(H.s.npcs.records["w1"]["body"]["pregnant"]))
     check(all(res) and len(errors._seen) == seen, "a damaged record of it lets her go all the same (%r)" % res)
+    H, hive = stand()                               # (and a damaged note of whose she is: the hive's own list still has her)
+    adult(H, "record", "w1")
+    hold(H, hive, "w1", "pen")
+    rec = H.s.npcs.load_record("w1")
+    rec["taken"] = H.s.npcs.index["w1"]["taken"] = "x"
+    H.s.npcs._write(rec)
+    H._heal_let_go()
+    back = H.s.npcs.records["w1"].get("was_taken") or {}
+    check(not of_hive(H, hive, "w1") and back.get("why") == "let go" and len(errors._seen) == seen,
+          "a damaged note of whose she is lets her go all the same (%r)" % back)
     # what moved her clock already is not counted again: out of a berth two days ago, in a pen since
     H, hive = stand()
     adult(H, None, "w1")
