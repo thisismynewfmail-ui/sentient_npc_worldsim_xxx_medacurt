@@ -1008,10 +1008,11 @@ def body_worse(m, b):
 def hold_marks(b, m, hard=True):
     """Hold a body to its mark m (body_mark, taken before a kind's code ran): put back whatever that code did past what it
     may.  hard=True (a kind's hook): each vital's need (FLOOR's scales) no higher than its hard mark, or than it was if it
-    was past it already; hard=False (a player's verb): no need higher than it was.  Either way never a wound - no bleeding
-    opened or worsened, no part's hit points lost, no bone broken, no burn, no infection, no organ harmed, no poison, no
-    drink - and a body the code killed is alive again (what killed it put back with the rest).  Returns what was put
-    back ([]: nothing)."""
+    was past it already; hard=False (a release, a player's verb): no need higher than it was, and none of the rest of
+    her worse either - no part's pain, no harmful timed effect (FX_WORSE), her condition (COND_WORSE), her consciousness.
+    Either way never a wound - no bleeding opened or worsened, no part's hit points lost, no bone broken, no burn, no
+    infection, no organ harmed, no poison, no drink - and a body the code killed is alive again (what killed it put back
+    with the rest).  Returns what was put back ([]: nothing)."""
     if m is None or b is None:
         return []
     eps = 1e-9
