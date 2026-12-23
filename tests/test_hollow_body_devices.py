@@ -677,15 +677,51 @@ def t_berth():
     hive["power"] = 0.6
     held(H, hive, dev, n, ah, 3)
     check(dev["st"]["on"] is True and abs(b.consciousness - 0.55) < 1e-6, "power back, the mist thickens again")
-    vit = k.vitals(H, dev, 0, n, {})
-    hours = (H.now() - ah["t"]) / 50.0
-    vit2 = k.vitals(H, dev, 0, None, {"med": n.d["med"]})
-    check(vit["stasis"] is True and abs(vit["since"] - hours) < 0.1 and abs(vit2["since"] - hours) < 0.1,
-          "vitals %s (%.1f game hours in the pod; out of the world too: %s)" % (vit, hours, vit2))
-    flds = k.fields(None, None, {"cfg": {"fog": 0.3}})
-    check([f["k"] for f in flds] == ["fog", "glow"] and flds[0]["value"] == 0.3 and flds[1]["value"] == "#5dff8a",
-          "fields: fog %.1f (range), glow %s (colour)" % (flds[0]["value"], flds[1]["value"]))
-    check(k.clean_cfg({"fog": 7, "glow": "red"}, {"glow": "#112233"}) == {"fog": 1.0, "glow": "#112233"}, "settings are cleaned")
+    from sentient.hollow import panel as P
+    v1, v2 = k.vals(H, hive, dev, 0, n, {}), k.vals(H, hive, dev, 0, None, {"med": n.d["med"]})
+    check(v1["still"] and v1["mist"] == 1.0 and v1["since"] == v2["since"]
+          and v1["since"].startswith("2 days") and "for 2 days" in v1["frozen"],
+          "the panel: held still for %s (out of the world too: %s); \"%s\"" % (v1["since"], v2["since"], v1["frozen"]))
+    # woken gently from the panel: the mist of her pod alone thins, she comes up over twenty clock seconds and keeps the
+    # body she was laid in with; left in it, the mist rises again a game hour later
+    H.s.clock.scale = 1.0
+    body0 = {kk: vv for kk, vv in b.to_json().items() if kk != "consciousness"}
+    check(act(H, hive, dev, "wake") is None and act(H, hive, dev, "wake") == "She is waking.", "wake her: once")
+    st1 = P.seq_states(P.compiled(k).seqs["out"], P.Ctx(H, hive, dev, k, P.compiled(k), 0, None, "p", None).v)
+    held(H, hive, dev, n, ah, 10)
+    half = (round(b.consciousness, 2), k.vals(H, hive, dev, 0, n, {})["mist"])
+    held(H, hive, dev, n, ah, 11)
+    st2 = P.seq_states(P.compiled(k).seqs["out"], P.Ctx(H, hive, dev, k, P.compiled(k), 0, None, "p", None).v)
+    check(0.7 < half[0] < 0.8 and 0.4 <= half[1] <= 0.6 and b.consciousness >= 0.94 and dev["st"]["fog"] == 0.0
+          and [x[0] for x in st1] == ["run", "locked"] and [x[0] for x in st2] == ["done", "ready"]
+          and act(H, hive, dev, "wake") == "She is awake.",
+          "woken: half way after 10 s %s, wide awake after 21 (%.2f), the lid clear; the way out %s -> %s"
+          % (half, b.consciousness, [x[0] for x in st1], [x[0] for x in st2]))
+    check(body0 == {kk: vv for kk, vv in b.to_json().items() if kk != "consciousness"}, "her body is as it was laid in")
+    H.s.clock.scale = 20.0
+    held(H, hive, dev, n, ah, 5)
+    check(dev["st"]["on"] is True and k.vals(H, hive, dev, 0, n, {})["still"] and [x[1] for x in H.devices.said][-2:] == ["wake", "mist"],
+          "left in the pod, the mist rises again after a game hour (the log: %s)" % [x[1] for x in H.devices.said])
+    # the charge: only an empty pod's, and no mist until a Wright charges it again
+    k2 = P.why_not(P.Ctx(H, hive, dev, k, P.compiled(k), 0, None, "p", None), P.compiled(k).verbs["drain"], None)
+    dev["occ"][0] = None
+    k.on_free(H, hive, dev, 0, n.id, n, "p", "freed")
+    drained = act(H, hive, dev, "drain", None)
+    k.work(H, hive, dev, 1.0, H.now())
+    check(k2 == "Only with nobody in it." and drained is None and dev["on"] is False and dev["st"]["on"] is False and dev["st"]["fog"] == 0.0
+          and dev["proc"]["stopped"] is True and act(H, hive, dev, "drain", None) == "It has no charge left."
+          and k.vals(H, hive, dev, None, None, None)["field"] == "drained",
+          "drained: only when empty (%s), no mist, off" % k2)
+    check(not k.restart(H, hive, dev, "p") and k.restart(H, hive, dev, "hive") and dev["on"] is True and dev["st"] == {"fog": 0.6, "on": True}
+          and not dev["proc"].get("stopped"), "never recharged by the player; a Wright's round charges it again")
+    dev["cfg"] = {"fog": 0.3}
+    k.field(hive, dev, H.now())
+    C = P.compiled(k)
+    check(k.fog(dev) == 0.3 and dev["st"]["fog"] == 0.3
+          and [P.clean_cfg(C, {"fog": 7, "glow": "red"}, {"glow": "#112233"})[kk] for kk in ("fog", "glow")] == [1.0, "#112233"],
+          "looks: the lid's fog 0-1, the underside's glow, cleaned")
+    dev["cfg"] = {}
+    k.field(hive, dev, H.now())
     check(k.stasis and k.needs_power and k.snap(H, dev, 0, n, ah) == {"fog": 0.6}, "stasis, needs power, snap {fog}")
 
 

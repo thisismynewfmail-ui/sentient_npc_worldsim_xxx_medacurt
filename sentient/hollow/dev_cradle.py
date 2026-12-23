@@ -245,6 +245,21 @@ def has_caste(H, hive, caste):
         return False
 
 
+WRIGHT_S = 3.0 * GAME_HOUR     # a stopped or jammed machine nobody watches: the hive's Wright has come round after this
+
+
+def wright_round(H, hive, dev, now, wait=WRIGHT_S):
+    """Has the hive's Wright had the time to come round, unseen, to a machine a verb stopped or jammed (its proc.halt_t; a
+    record that never said when counts from now)?  The kind's work() then puts it right by its own restart or unjam, by
+    "hive".  In the world a Wright walks to it (alien_mind, the kinds' chores)."""
+    p = dev.setdefault("proc", {})
+    t0 = f_(p.get("halt_t"), None)
+    if t0 is None:
+        p["halt_t"] = round(f_(now), 1)
+        return False
+    return not dev.get("broken") and f_(now) - t0 >= wait and unseen(H, dev) and has_caste(H, hive, "wright")
+
+
 def near_player(H, pos, r=128.0):
     try:
         p = H.s.player.pos

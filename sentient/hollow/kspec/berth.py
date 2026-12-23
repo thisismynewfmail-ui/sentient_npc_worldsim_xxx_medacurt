@@ -27,7 +27,9 @@ ROW = dict(
                       ("r_shin", "pressure", 0.25), ("head", "pressure", 0.2)),
           "stasis": True, "conscious_floor": 0.0, "posture": "lying"},
     chores=[],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"wake": "release", "free": "release", "drain": "sabotage", "restart": "hive"},
+    effects={"drain": "stop"},
+    harsh={"on": "up"},
     mind={"modes": ("struggle", "panic", "muffled", "plead", "endure", "watch", "dream", "despair", "wake"),
           "hm": {"muffled": "call", "wake": "panic"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "berth", "persona": "berth",

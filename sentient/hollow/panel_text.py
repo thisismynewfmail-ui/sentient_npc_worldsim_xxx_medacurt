@@ -219,6 +219,10 @@ DONE = {
     ("frame", "choke"): "Its feed is pinched shut. Nothing will set here until a Wright clears it.",
     ("frame", "gem"): "It comes away from the gland half grown, still warm.",
     ("frame", "override"): "The clamps spring; the gland gives back what it held and she is out.",
+    # the Transport Rack
+    ("berth", "wake"): "The mist thins. Behind the glass her eyes begin to move.",
+    ("berth", "free"): "The lid sighs up; cold mist rolls out over the rail, and her with it.",
+    ("berth", "drain"): "Its charge runs out into the rack. No mist will rise in it now.",
 }
 DONE_CLASS = {
     "care": "It eases.",

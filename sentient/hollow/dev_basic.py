@@ -13,7 +13,7 @@ import copy
 import math
 
 from . import kindspec as KS
-from .devices import Kind, register, yaw_of, DIRS
+from .devices import Kind, register, harm_word, yaw_of, DIRS
 
 # the class attributes a row gives (economy_minds.md 4.1's list, with passage and harsh): the row's own field ...
 ROW_ATTRS = ("label", "noun", "describe", "pose", "slots", "free_label", "free_s", "draw", "holds", "capacity",
@@ -24,10 +24,13 @@ BODY_ATTRS = ("touches", "warmth", "exertion", "fed", "stasis", "conscious_floor
 
 def from_spec(cls):
     """Class decorator: the kind's attributes copied from its KindSpec row (kindspec.spec(cls.kind): a KeyError for a
-    kind without one - never silently the defaults).  Copies, so a class attribute changed later never moves the row."""
+    kind without one - never silently the defaults).  Copies, so a class attribute changed later never moves the row.  A
+    row's verb that only a panel table may carry (a machine's part named for harm: the berth's `drain`, panel.harm_name)
+    is its module's class's alone: the bones have no table."""
     row = KS.spec(cls.kind)
     for a in ROW_ATTRS:
         setattr(cls, a, copy.deepcopy(row[a]))
+    cls.verbs = {v: c for v, c in cls.verbs.items() if c == "hive" or not harm_word(v)}
     body = row["body"]
     if body is not None:
         for a in BODY_ATTRS:

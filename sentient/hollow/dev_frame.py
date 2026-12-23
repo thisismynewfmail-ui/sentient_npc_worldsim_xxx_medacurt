@@ -75,8 +75,8 @@ from .devices import register, hive_hand
 from . import dev_basic
 from .panel import Wd as W
 from .dev_cradle import (OUT, OUT_BODY, STOP_LOSS, BMAX0, REGEN, f_, med_of, sm_med, drift, blood_now, blood_mark, mirror,
-                         settle, fresher, since, stamp, unseen, has_caste, fx, shown, tell, every, sedate, dev_on, power_of,
-                         occupied)
+                         settle, fresher, since, stamp, wright_round, WRIGHT_S, fx, shown, tell, every, sedate, dev_on,
+                         power_of, occupied)
 
 RATE = 5.0                 # ml of plasma a clock second at full flow ...
 DOCTRINE = {"harvest": 1.2}    # ... times this by the hive's doctrine (a harvest hive drives its frames hardest)
@@ -104,7 +104,7 @@ VASOVAGAL = 0.3            # faints a game hour at the stop (none below SLOW_LOS
 VV_GAP = 2.0 * GAME_HOUR   # ... at most one every two hours
 VV_SED = (0.97, 25.0)      # (out cold for about half a minute)
 TINGLE_P = 1.0 / 60.0      # a clock second, while drawing
-HALT_WAIT = 3.0 * GAME_HOUR    # an unseen hive's Wright restarts a halted frame after this
+HALT_WAIT = WRIGHT_S       # an unseen hive's Wright restarts a halted frame after this (three game hours)
 SUB = 10.0                 # clock seconds: the largest step of one integration
 # (item key, weight at quality 0, more weight per unit of quality): quartz commonly, diamond rarely
 GEMS = (("gem_quartz", 60.0, -25.0), ("gem_amethyst", 12.0, 4.0), ("gem_topaz", 12.0, 4.0), ("gem_ruby", 5.0, 5.0),
@@ -576,8 +576,7 @@ class Frame(dev_basic.Frame):
                 st["gk"] = self._choose(H, dev, occ) if st["gem"] > 1e-6 else None
             st["gem"] = round(st["gem"], 5)
         # nobody watching: the hive's Wright comes round to a halted frame and starts it again
-        if not st.get("on", True) and dev_on(dev) and now - f_(p.get("halt_t"), now) >= HALT_WAIT and unseen(H, dev) \
-                and has_caste(H, hive, "wright"):
+        if not st.get("on", True) and dev_on(dev) and wright_round(H, hive, dev, now, HALT_WAIT):
             self.restart(H, hive, dev, "hive", push=False)
         return shown(dev, {"gem": 0.05, "gk": 0, "flow": 0.1, "on": 0})
 
