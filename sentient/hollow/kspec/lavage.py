@@ -8,7 +8,7 @@ ROW = dict(
              "three breathe warm air. Four walk through at a time, just as they are, and come out clean.",
     alien=("Sseithl-Rau", "the cleansing walk"), gen=(2,), tier="B", module="dev_lavage", hooks=(),
     deck=(1,), hall=("lavage_lane", "shelf_s"),
-    block={"id": 490, "label": "Lavage Colonnade", "shape": "carpet", "rgb": (36, 44, 42), "light": 4},
+    block={"id": 568, "label": "Lavage Colonnade", "shape": "carpet", "rgb": (36, 44, 42), "light": 4},
     slots=4, holds=True, capacity=False, pose="lavage", crowned=False, care=False, free_label="Slip her loop",
     draw=0.004, idle=0.0, shed=2,
     # the floor; its vapour and its air are dry, and it draws no water

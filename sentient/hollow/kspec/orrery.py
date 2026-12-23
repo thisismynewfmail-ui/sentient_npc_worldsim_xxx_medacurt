@@ -11,7 +11,7 @@ ROW = dict(
            "scale_session", "exit_t", "lamp", "eco_units", "do_ret", "do_warm", "do_clamp", "do_withdraw", "do_weight", "do_unseat",
            "do_flask"),
     deck=(2,), hall=("sanguine",),
-    block={"id": 497, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},
+    block={"id": 575, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},
     slots=1, holds=True, capacity=True, pose="orrery", crowned=False, recovery=None, care=False, passage=False,
     free_label="Open the bands", free_s=2.5, med_drift=False,
     draw=0.02, idle=0.0, needs_power=True, shed=3,
