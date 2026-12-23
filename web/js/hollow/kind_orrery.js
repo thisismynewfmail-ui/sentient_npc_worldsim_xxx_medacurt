@@ -267,6 +267,9 @@ const KIND = {
     pf.y += (fy - 0.043 - pf.y) * kf; pf.z += (fz - 0.042 - pf.z) * kf;
   },
 
+  // a flask let go (the glint and the sound are fx.js's): the newest one falls into its petals
+  onFx(D, dev, v, m) { if (m.kind === 'hollow_flask' && v.s.drop >= 1) v.s.drop = 0.001; },
+
   // what her pose reads: the couch's lean; her eyes on the outer ring's bead; how full the bowl is
   hx(D, dev, v, s, out, f) {
     if (s && s.dead) return;
