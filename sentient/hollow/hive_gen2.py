@@ -3,6 +3,7 @@
     build_hive2(seed, doctrine="harvest", size="medium", grown=(), blocks=True) -> plan     (pure: the same arguments, the
                                                                                          same plan)
     build_meta_and_cover(seed, doctrine, size) -> {"meta", "cover", "extent", "half"}     (for siting, in a worker)
+    variant_of(seed) -> the layout variant a hive of this seed is (variants.py; `variant=` of the two builds overrides it)
     overlay(plan, present, standins=False) -> {cell: (bid, meta)}                         (devices' parts)
 
 v1 (hive_gen.py) is frozen: a hive record without "gen" (or gen 1) keeps v1's plan; new hives are gen 2.  A v2 plan keeps
@@ -29,6 +30,7 @@ from .hive2 import table as T
 from .hive2 import build as HB
 from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk
 from .hive2.grid import UNDEF, AIR
+from .hive2.variants import variant_of
 
 SIZES = T.SIZES
 KIND_SHAPE = T.KIND_SHAPE
@@ -197,6 +199,7 @@ def _assemble(h, R, blocks, t0):
     radius = max(math.hypot(c[0] + 0.5 - HB.AX[0], c[2] + 0.5 - HB.AX[1]) for c in R if c[1] < 0)
     plan = {
         "gen": 2, "w": V1.W, "d": V1.D, "skirt": V1.SKIRT, "seed": h.seed, "doctrine": h.doctrine, "size": h.size,
+        "variant": h.variant,
         "box": list(g.box), "grid": g if blocks else None, "columns": h.columns(), "tiles": tiles, "y_max": Y_MAX2,
         "extent": extent, "half": max(30 - extent[0], extent[2] + 1 - 30, 30 - extent[1], extent[3] + 1 - 30),
         "radius": round(radius + 4.0, 1),
@@ -221,9 +224,9 @@ def _assemble(h, R, blocks, t0):
     return plan
 
 
-def build(seed, doctrine="harvest", size="medium", grown=(), strict=False):
+def build(seed, doctrine="harvest", size="medium", grown=(), strict=False, variant=None):
     """The builder after every pass (tests look at it; build_hive2 returns its plan)."""
-    h = HB.Hive2(int(seed), doctrine, size, strict=strict)
+    h = HB.Hive2(int(seed), doctrine, size, strict=strict, variant=variant_of(seed) if variant is None else variant)
     h.surface_floor()                       # v1
     h.ramp2()                               # the surface's ways down, before any hall (their linings first)
     h.masks_stair()
@@ -259,16 +262,18 @@ def build(seed, doctrine="harvest", size="medium", grown=(), strict=False):
     return h
 
 
-def build_hive2(seed, doctrine="harvest", size="medium", grown=(), blocks=True, strict=False):
-    """One v2 hive's plan in local coordinates (layout.md 15).  Deterministic: seeded by `seed` alone (the lining's
-    flesh, the gallery's taste, the spawn points); the doctrine and size choose the halls and how many devices fill
-    them.  grown: hive["grown"] (devices grown in growth slots since).  blocks=False: the meta alone (no grid)."""
+def build_hive2(seed, doctrine="harvest", size="medium", grown=(), blocks=True, strict=False, variant=None):
+    """One v2 hive's plan in local coordinates (layout.md 15).  Deterministic: seeded by `seed` alone (the layout variant -
+    which hall stands where, in which form -, the lining's flesh, the gallery's taste, the spawn points); the doctrine and
+    size choose the halls and how many devices fill them.  grown: hive["grown"] (devices grown in growth slots since).
+    blocks=False: the meta alone (no grid).  variant: tests and tools ask for one by its number (a hive never does: its
+    record holds the seed alone, and every rebuild must give the plan it was founded with)."""
     if doctrine not in DOCTRINES:
         doctrine = "harvest"
     if size not in SIZES:
         size = "medium"
     t0 = time.time()
-    h = build(seed, doctrine, size, grown=grown, strict=strict)
+    h = build(seed, doctrine, size, grown=grown, strict=strict, variant=variant)
     return _assemble(h, h.reach, blocks, t0)
 
 
@@ -294,10 +299,10 @@ def cover_map(plan):
     return out
 
 
-def build_meta_and_cover(seed, doctrine="harvest", size="medium", grown=()):
+def build_meta_and_cover(seed, doctrine="harvest", size="medium", grown=(), variant=None):
     """What siting needs (pure, picklable: for a worker): the plan's meta (no grid), the cover map, the extent and the
     largest offset of the extent from the core's centre."""
-    plan = build_hive2(seed, doctrine, size, grown=grown)
+    plan = build_hive2(seed, doctrine, size, grown=grown, variant=variant)
     cover = cover_map(plan)
     plan["grid"] = None
     return {"meta": plan, "cover": cover, "extent": plan["extent"], "half": plan["half"]}
