@@ -604,8 +604,8 @@ class Orchard(Kind):
             "waterh": round(clamp(have["water"] / cap["water"]), 2),
             "bank": round(bank, 1),
             "ring": [{"who": P._txt(H.name_of(o)), "drip": "%d%%" % round(100 * drips[i]),
-                      "had": "%d ml" % self.look(dev, i)["ml"], "unit": "yes" if self.look(dev, i)["tx"] else "no"}
-                     for i, o in enumerate(occ) if o][:6],
+                      "had": "%d ml" % its["ml"], "unit": "yes" if its["tx"] else "no"}
+                     for i, o, its in [(i, o, s if i == slot else self.look(dev, i)) for i, o in enumerate(occ[:6]) if o]],
             "canister": "wanted" if fr < 1 / 3 else "not wanted",
         }
 
@@ -681,8 +681,7 @@ class Orchard(Kind):
         head=[W.gauge("bank", "Haem bank", src="stock.haem", lo=0, hi=18, unit="u", dec=1, marks=[(BANK_MIN, "none given under this", 1)],
                       bands=[(0.0, BANK_MIN, 1)], tip="Transfusions are drawn from this, one unit a stay.")],
         slotmap={"layout": "ring6", "names": ["root", "second", "third", "far", "fifth", "sixth"],
-                 "fields": [("drip", "Drip", "%", "s.dr"), ("hunger", "Hunger", "", "vit.hunger"), ("thirst", "Thirst", "", "vit.thirst"),
-                            ("temp", "Warmth", "C", "vit.temp"), ("plasma", "Plasma lost", "", "med.plasma")]},
+                 "fields": [("drip", "Drip", "%", "s.dr"), ("temp", "Warmth", "C", "vit.temp"), ("plasma", "Plasma lost", "", "med.plasma")]},
         tabs={
             "held": [
                 W.note("why", "What is happening to her", src="fn:why", scope="slot"),
