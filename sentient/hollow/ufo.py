@@ -9,7 +9,7 @@ the ship does the rest from what it finds when it gets there:
 * It lifts off the pad and cruises at CRUISE blocks a second at ALT above the land (the world map's height, looked
   ahead along the way: never into a hill), slowing to seek its target - a woman in the world where she is now, one out
   of it where her record has her, else her town.  It hovers 12-16 blocks over her head.
-* The beam lifts only an alive adult woman (target_ok, checked again at the moment of the beam): anyone else and the
+* The beam lifts only an alive adult woman (hollow.takeable, checked again at the moment of the beam): anyone else and the
   mission fails and the ship turns home.  In the world the beam is the moment she is taken (manager.take: the record,
   her items gone - never her clothes); her body rises at LIFT_V into the belly, where she leaves the world as cargo -
   her record rides with the ship (index position following it, pos_valid off so nothing activates her in mid-air).
@@ -46,7 +46,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..ai import nav
 from ..ai import perception as P
-from . import target_ok, is_hollow
+from . import takeable, takeable_id, is_hollow
 
 CRUISE = 14.0            # blocks per clock second, out and home
 SEEK_V = 7.0             # the last stretch toward her, and over her
@@ -341,9 +341,7 @@ class Ships:
         if sm is None or not sm.get("alive") or sm.get("hcaste"):
             return False
         n = mgr.active.get(nid)
-        sex = n.sex if n is not None else sm.get("sex")
-        age = n.age if n is not None else sm.get("age")
-        if not target_ok(sex, age, n.alive if n is not None else True):
+        if not takeable_id(mgr, nid):                   # (out of the world her record too: the entry can be behind it)
             return False
         if sm.get("ax") or sm.get("state") == "capsule" or sm.get("display"):
             return False
@@ -361,9 +359,7 @@ class Ships:
         if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("display"):
             return False
         n = mgr.active.get(nid)
-        sex = n.sex if n is not None else sm.get("sex")
-        age = n.age if n is not None else sm.get("age")
-        if not target_ok(sex, age, n.alive if n is not None else True):
+        if not takeable(n if n is not None else sm):    # (asked every step; the taking itself reads her record)
             return False
         d = n.d if n is not None else {}
         b = d.get("beam") or {}
@@ -681,7 +677,7 @@ class Ships:
             m["roll"] = True                            # (she left the world: the rest is reckoned)
             self._set(u, "beam")
             return dtc
-        if not target_ok(n.sex, n.age, n.alive):
+        if not takeable(n):
             self._fail(u, "not a woman they take")      # (the hard rule, at the last moment too)
             return dtc
         self._fly(u, n.pos[0], n.pos[2], SEEK_V, dtc, True, want_y=self._hover_y(u, n))
@@ -880,7 +876,7 @@ class Ships:
 
     def _beam_start(self, u, n):
         hive = self._hive(u)
-        if not target_ok(n.sex, n.age, n.alive) or is_hollow(n):
+        if not takeable(n) or is_hollow(n):
             self._fail(u, "not a woman they take")
             return
         mgr = self.s.npcs
@@ -1000,8 +996,7 @@ class Ships:
         mgr = self.s.npcs
         sm = mgr.index.get(nid) if nid else None
         took = False
-        if sm is not None and nid not in mgr.active and self._still_ok(u, nid) and \
-                target_ok(sm.get("sex"), sm.get("age"), sm.get("alive")):
+        if sm is not None and nid not in mgr.active and self._still_ok(u, nid) and takeable_id(mgr, nid):
             p = BEAM_P
             if ((sm.get("loc") or {}).get("kind")) in ("home", "work", "visit"):
                 p *= 0.3                                # (under a roof: the ship waits for her to step out, mostly in vain)
@@ -1102,7 +1097,7 @@ class Ships:
         people = [o for o in mgr.active.values() if o.alive and not is_hollow(o)]
         best = None
         for o in people:
-            if not target_ok(o.sex, o.age, o.alive):
+            if not takeable(o):
                 continue
             d = o.d
             if d.get("taken") or d.get("ahold") or d.get("display") or d.get("tether") or d.get("crown") or d.get("beam"):
@@ -1191,7 +1186,7 @@ class Ships:
             # the player went away while the crew was out: the rest is reckoned
             if nid and nid not in u["cargo"] and nid not in mgr.active and self._still_ok(u, nid) and random.random() < 0.4:
                 hive = self._hive(u)
-                if self.H.abduct_record(hive, nid, how="ufo", by=fid or self._pilot(u)):
+                if takeable_id(mgr, nid) and self.H.abduct_record(hive, nid, how="ufo", by=fid or self._pilot(u)):
                     m["took"] = nid
             for x in list(u.get("out") or ()):
                 self._board(u, x)
