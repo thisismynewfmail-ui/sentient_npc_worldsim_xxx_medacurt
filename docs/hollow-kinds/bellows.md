@@ -49,7 +49,8 @@ a game hour's (50 clock seconds).
   pressure dial), counted in her blood loss. It is hers. When the pump stops for any reason it runs back within 20 clock
   seconds, and on every way out of the bed whatever is left is given back at once.
 * **The crown.** Ichor goes by vein into the hive's bank as it is drawn. The five flasks at the bed's head (60 ml each) are
-  a view of the last of it: a Drone lifts the full ones and carries them to the Mending Hall, and nothing is counted twice.
+  a view of the last of it: a Drone lifts the full ones and carries them to the Mending Hall, and nothing is counted twice. When
+  the bank runs low (the wounded bathe, the tank is holed) the crown sinks with it.
 
 ## What a hand can do
 

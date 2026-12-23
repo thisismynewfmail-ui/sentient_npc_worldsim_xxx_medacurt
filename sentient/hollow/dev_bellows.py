@@ -306,6 +306,8 @@ class Bellows(Kind):
                 self.patch(dev)
         else:
             pr.pop("hurt_t", None)
+        if ECO.is_v2(hive) and f_(pr.get("crown")) > ECO.stock_of(hive, "ichor"):
+            pr["crown"] = max(0.0, f_(ECO.stock_of(hive, "ichor")))     # (the flasks empty as the wounded bathe)
         self.show(hive, dev)
         return shown(dev, ST)
 
@@ -546,7 +548,8 @@ class Bellows(Kind):
         thirst = f_(getattr(getattr(n, "body", None), "thirst", None), 0.15)
         tense = self.tense(ah) if nid else 0.0
         a = self.ahead(hive, dev, s, plasma, thirst, tense, 0.0)
-        rate = a["rate"] * GH if nid else 0.0
+        eased = (ah or {}).get("ease")                           # (her body failing: Bellows.ease draws nothing)
+        rate = a["rate"] * GH if nid and not eased else 0.0
         wave, press = f_(P.dial(dev, "wave"), 1.0), f_(P.dial(dev, "press"), 1.0)
         on = rate > 0.0
         pace = clamp(self.pace(hive, dev))
@@ -566,6 +569,8 @@ class Bellows(Kind):
             keeps = "The line is out of her arm. Only the latches hold her."
         elif s["valve"]:
             keeps = "The valve is open. Her blood is running back." if bl > 1.0 else "The valve is open and the bladder empty."
+        elif eased:
+            keeps = "Her body is failing. The sleeves have gone slack until she is steadier, and her blood runs back."
         elif not on:
             keeps = "The pump stands still." if not ECO.running(dev) else "The deck gives it no power."
         elif tense > 0.3:

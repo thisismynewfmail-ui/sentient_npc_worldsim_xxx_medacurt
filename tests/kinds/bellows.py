@@ -143,6 +143,25 @@ def will(ctx):
     ctx.near("arms held stiff cost the hive 0.4 of its ichor", b.made("ichor") / max(1e-9, a.made("ichor")), 0.6, rel=0.03)
 
 
+def failing(ctx):
+    """Her body failing eases the bed: nothing is drawn, and the panel says so."""
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.run(GH)
+    her.body.blood = her.body.blood_max * 0.62
+    ml = 0.0
+    for _ in range(12):
+        bed.run(1.0)
+        if her.ah and her.ah.get("ease"):
+            ml = ml or her.ah["ichor_ml"]
+            break
+    ctx.check(bool(her.ah and her.ah.get("ease")), "a woman low on blood is eased (%s)" % (her.ah and her.ah.get("ease"),))
+    v = bed.dev and DV.KINDS["bellows"].vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    ctx.check(v["stopped"] and v["rate"] == "nothing" and "failing" in v["keeps"], "... and the panel shows no draw (%s)" % v["keeps"])
+    bed.run(5.0)
+    ctx.check(not her.ah or her.ah["ichor_ml"] <= ml + 1e-6, "... for none is made")
+
+
 def hand(ctx):
     bed = ctx.bed(mind=False)
     her = bed.put("rested")
@@ -195,6 +214,10 @@ def loot(ctx):
     ctx.near("... and two flasks off the crown", bed.dev["proc"]["crown"], 70.0, tol=0.01)
     ctx.check(bool(bed.fx("hollow_flask")), "... with the clink of glass")
     ctx.check(bed.do("collect") and bed.dev["proc"]["crown"] < 60.0, "a Drone carries the last full one away")
+    bed.dev["proc"]["crown"] = 200.0
+    bed.hive["eco"]["stock"]["ichor"] = 80.0
+    bed.run(2.0)
+    ctx.near("when the wounded have bathed the bank down to 80 ml the crown sinks with it", bed.dev["proc"]["crown"], 80.0, tol=0.5)
 
 
 def resume(ctx):
@@ -229,7 +252,7 @@ def wounds(ctx):
 
 
 def checks(ctx):
-    for part in (numbers, out_of_her, one_rule, marks, drip, bladder, will, hand, loot, resume, wounds):
+    for part in (numbers, out_of_her, one_rule, marks, drip, bladder, will, failing, hand, loot, resume, wounds):
         part(ctx)
     ctx.check(DV.KINDS["bellows"].stasis is False and not any(t[0] in ("chest", "abdomen", "pelvis") for t in DV.KINDS["bellows"].touches),
               "the sleeves touch her arms and lower legs, nothing else")
