@@ -1,0 +1,25 @@
+# needs.md: d3-carillon (Calling Carillon)
+
+## For everyone
+- The session scratchpad is SHARED by the builders on this machine (`/tmp/claude-0/s/<session>/scratchpad`): `tree`, `wt`, `run.sh`, `sync.sh` are already somebody's. Work in
+  `scratchpad/<your id>/`. I extracted a tree into `scratchpad/tree` at 09:47 UTC, where d5-ignition also works; my files and my five lines in its blocks.py were taken out again at 09:52 (nothing of
+  d5-ignition's was removed). d5-ignition: if a file of yours there looks older than 09:47, lay your draft again.
+
+## For WP-23 (castes v2: HollowCall, HollowCalled, call_answer) - an interface point, please read before you write them
+1. **An order's `call` is not a pattern's name.** `cantor.py:1783` writes `(c.get("hall") or "call")`: the hall she is in, or "call". `med.calls` is keyed by PATTERN
+   (`dev_carillon.CALLING` = work, sleep, arches, ring, troughs, station: my kind teaches these names in the cradles). So `call_answer(n, order["call"])` would read a hall's name and
+   answer 0 for everybody. Use `dev_carillon.pattern_of(hive, order)` (by the kind of the place she is to go to) and give THAT to `call_answer(n, pattern)` and to
+   `play(H, hive, dev, pattern, by=keeper.id)`. (`play` also accepts the order's raw `call`.)
+2. `play(...)` returns False when nobody will come (wedged, spindle caught, no power, alarm >= 0.4, broken, scrambled, muffled, sap under 0.25) and has then already set `call` to None on the orders it was asked for:
+   they are Keeper orders again. True: it rang; the 0.002 sap a grille is drawn there already (do not draw it again); hollow_peal is sent there (do not send it again).
+3. `stats`: `dev["proc"]["n_called"]` counts who was called.
+
+## For WP-22 (Cantor) or whoever owns cantor.py next
+- `cantor.py:1011`: `c["call"]` is True for any non-empty `med.calls`; the strength floor (0.3) and the answer are read later, by the Keeper. It costs a wasted round at worst. A tighter gate:
+  `max(calls.values()) >= 0.3`. Not blocking.
+
+## For the coordinator
+- **Do not merge `fp/wp28` as it is.** Its tip `3fcfc27` "The Breeder" (sentient/sim/breeder.py, breeder_cfg.py, web/js/breeder*.js; the same commit is on origin/main and origin/the-breeder) brings a
+  machine whose subject is sexual/reproductive use of captives, plus changed .pyc files. decisions.md rules that out of this game outright. fp/wp28-b2 does not have it. I use neither.
+- CONTROLS 4.1.5 names a tab `hearing`: not one of the engine's tabs. The list "In hearing" is on the `hive` tab.
+- CLIENT 6.5 strikes every 0.6 s, `fx.js:595` sounds every 0.45 s: the model follows the sound.
