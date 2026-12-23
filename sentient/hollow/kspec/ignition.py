@@ -38,9 +38,10 @@ ROW = dict(
              "w": 2.0, "dur": 8.0, "anim": "work", "needs": {}, "fn": "spark", "unseen_h": 1.0, "claim": "hive:spark",
              "ttl": 60.0}],
     verbs={"ground": "care", "slip": "sabotage", "chain1": "sabotage", "chain2": "sabotage", "chain3": "sabotage",
-           "chain4": "sabotage", "free": "release", "ov_open": "sabotage", "ov_push": "sabotage",
+           "chain4": "sabotage", "free": "release", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage",
            "restart": "hive", "unjam": "hive", "spark": "hive", "service": "hive"},
-    effects={"slip": "stop", "chain1": "(step)", "chain2": "(step)", "chain3": "(step)", "chain4": "line_zero:charge:0"},
+    effects={"slip": "stop", "chain1": "(step)", "chain2": "(step)", "chain3": "(step)", "chain4": "line_zero:charge:0",
+             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "gnd": "down"},
     mind={
         "modes": ("endure", "calm", "fear", "unrest", "watch"),
