@@ -885,7 +885,7 @@ def table_organ():
     H, hive, dev, K = t.H, t.hive, t.dev, t.k
     n = t.her()
     med = n.d.setdefault("med", {})
-    med["hoarse"] = 0.1
+    med["hoarse"] = 0.05
     organs = [d for d in hive["devices"].values() if d["kind"] == "organ"]
     t.run(60.0)
     v = t.vals()
