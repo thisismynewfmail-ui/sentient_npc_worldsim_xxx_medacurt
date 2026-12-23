@@ -1,0 +1,68 @@
+d3-drover test_hollow_kind rc=0 8s fails=0
+   ^ tests/test_hollow_kind.py --kind drover
+d3-drover test_hollow_kind rc=0 10s fails=0
+   ^ tests/test_hollow_kind.py --kind drover
+d3-drover test_hollow_kind rc=0 13s fails=0
+   ^ tests/test_hollow_kind.py --kind drover
+d3-drover test_hollow_kind rc=0 13s fails=0
+   ^ tests/test_hollow_kind.py --kind drover
+d3-drover test_hollow_registry rc=0 5s fails=0
+   ^ tests/test_hollow_registry.py
+d3-drover test_hollow_panel rc=1 13s fails=3
+   ^ tests/test_hollow_panel.py --kind drover
+  FAILED: I-CARE: 10 offered verbs against their twins over their windows: [('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0', ['ok'], [('care1', 'end:tone', 0.8486, 0.8), ('care2', 'end:tone', 0.8486, 0.8)])]
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.456, 7), 'machine': (0.348, 2), 'hive': (0.076, 1), 'tamper': (0.101, 2), 'looks': (0.057, 1)}
+FAIL I-CARE: 10 offered verbs against their twins over their windows: [('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0', ['ok'], [('care1', 'end:tone', 0.8486, 0.8), ('care2', 'end:tone', 0.8486, 0.8)])]
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.456, 7), 'machine': (0.348, 2), 'hive': (0.076, 1), 'tamper': (0.101, 2), 'looks': (0.057, 1)}
+FAILED ['drover']: 1 kinds in 11.3 s (drover)
+d3-drover test_hollow_lines rc=0 1s fails=0
+   ^ tests/test_hollow_lines.py
+d3-drover test_hollow_words rc=0 11s fails=0
+   ^ tests/test_hollow_words.py
+d3-drover test_hollow_captive_mind rc=0 5s fails=0
+   ^ tests/test_hollow_captive_mind.py --no-world
+d3-drover test_hollow_minds2 rc=0 1s fails=0
+   ^ tests/test_hollow_minds2.py --kind drover
+d3-drover test_hollow_devices rc=0 6s fails=0
+   ^ tests/test_hollow_devices.py
+d3-drover test_hollow_controls_fuzz rc=0 18s fails=0
+   ^ tests/test_hollow_controls_fuzz.py --kind drover
+d3-drover test_hollow_economy rc=0 5s fails=0
+   ^ tests/test_hollow_economy.py
+d3-drover test_hollow_nopreg rc=0 7s fails=0
+   ^ tests/test_hollow_nopreg.py
+d3-drover test_hollow_framework2 rc=0 3s fails=0
+   ^ tests/test_hollow_framework2.py
+d3-drover test_hollow_safety rc=0 182s fails=0
+   ^ tests/test_hollow_safety.py
+d3-drover test_hollow_saves rc=0 56s fails=0
+   ^ tests/test_hollow_saves.py
+d3-drover test_hollow_factory_client rc=1 13s fails=0
+   ^ tests/test_hollow_factory_client.py --kind drover
+d3-drover test_hollow_people rc=1 166s fails=1
+   ^ tests/test_hollow_people.py --kind drover
+FAIL nothing of drover inside her body or through her skirt, at every seat (6; 714872 points of it within her reach)
+d3-drover test_hollow_standins rc=0 8s fails=0
+   ^ tests/test_hollow_standins.py
+d3-drover test_hollow_biomech rc=0 8s fails=0
+   ^ tests/test_hollow_biomech.py
+d3-drover test_hollow_panel_client rc=0 7s fails=0
+   ^ tests/test_hollow_panel_client.py
+d3-drover test_hollow_panel_kind rc=1 14s fails=5
+   ^ tests/test_hollow_panel_kind.py --kind drover
+  FAILED: I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care0', 'worst:tone', 0.8486, 0.8)]), ('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0'
+  FAILED: I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1799544326: ["MONOTONE: the monitor undid {('drover', 'miscount'): 2} - a kind's bug", "MONOTONE: the monitor undid {('drover', 'bar'): 1} - a kind's bug", "MONOTONE: the monitor undid {('drover', 'bar'): 1, ('drov
+  FAILED: the monitor undid nothing (panel.MONOTONE {('drover', 'bar'): 5, ('drover', 'pad'): 7, ('drover', 'miscount'): 16, ('drover', 'salve'): 4})
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.432, 7), 'machine': (0.287, 2), 'hive': (0.062, 1), 'tamper': (0.091, 2), 'looks': (0.051, 1)}
+FAIL I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care0', 'worst:tone', 0.8486, 0.8)]), ('drover lock@0', ['ok'], [('care0', 'end:tone', 0.8486, 0.8), ('care1', 'end:tone', 0.8486, 0.8)]), ('drover override@0', ['o
+FAIL I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1799544326: ["MONOTONE: the monitor undid {('drover', 'miscount'): 2} - a kind's bug", "MONOTONE: the monitor undid {('drover', 'bar'): 1} - a kind's bug", "MONOTONE: the monitor undid {('drover', 'bar'): 1, ('drover', 
+FAIL the monitor undid nothing (panel.MONOTONE {('drover', 'bar'): 5, ('drover', 'pad'): 7, ('drover', 'miscount'): 16, ('drover', 'salve'): 4})
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.432, 7), 'machine': (0.287, 2), 'hive': (0.062, 1), 'tamper': (0.091, 2), 'looks': (0.051, 1)}
+FAILED ['drover']: 1 kinds in 12.4 s (drover)
+d3-drover test_hollow_cantor2 rc=0 12s fails=0
+   ^ tests/test_hollow_cantor2.py --kind drover
+d3-drover test_hollow_shaders rc=0 7s fails=0
+   ^ tests/test_hollow_shaders.py --kinds drover
+d3-drover test_hollow_kind rc=0 69s fails=0
+   ^ tests/test_hollow_kind.py --kind drover --world
+DONE

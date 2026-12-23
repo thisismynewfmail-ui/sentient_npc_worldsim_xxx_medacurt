@@ -1,0 +1,41 @@
+d3-drover test_hollow_registry rc=0 4s fails=0 
+d3-drover test_hollow_panel rc=0 1s fails=0 
+d3-drover test_hollow_lines rc=0 0s fails=0 
+d3-drover test_hollow_words rc=0 9s fails=0 
+d3-drover test_hollow_devices rc=0 5s fails=0 
+d3-drover test_hollow_captive_mind rc=0 4s fails=0 
+d3-drover test_hollow_minds2 rc=1 9s fails=1 
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('drover',))
+d3-drover test_hollow_cantor2 rc=1 7s fails=3 
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 5.152 ms <= 3.0 ms (the median of 7 rounds' medians: 5.152, 5.222, 5.298, 3.498, 5.225, 3.497, 3.357; wall 5.287 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 4.798 ms <= 3.0 ms (the median of 7 rounds' medians: 4.798, 4.651, 4.810, 3.161, 4.858, 3.047, 4.868; wall 4.815 ms)
+FAIL the pure sections run in under 3 s (4.98 s)
+d3-drover test_hollow_controls_fuzz rc=1 11s fails=2 
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d3-drover test_hollow_factory_client rc=1 20s fails=3 
+FAIL every holding kind's pose is in HOLD_KINDS and is the server's hold.k (['drover: drover'])
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['loom 0.0736 ms', 'memory 0.1300 ms', 'organ 0.0536 ms'])
+FAIL N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g the server makes (sc its body frames; ax by integration 3.8's rule, for ['dynamo', 'drover']) - its origin and middle from the anchor unchanged (44 cases; moved ['d
+d3-drover test_hollow_people rc=0 44s fails=0 
+d3-drover test_hollow_standins rc=0 10s fails=0 
+d3-drover test_hollow_shaders rc=0 31s fails=0 
+-- gate tree
+FAIL U4   'phrase' of mind.events never reached anyone in 7 scenes
+FAIL U6   a woman in it:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL U6   stopped:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL G4   a pregnant woman is refused by put: None
+FAIL G4   a pregnant woman is refused by put_record: None
+FAIL drover (seed 1): 127 ok, 5 failed, 0 skipped, 4.1 s (U4 1.04, U2 0.55, U3 0.55)
+FAIL U4   'phrase' of mind.events never reached anyone in 7 scenes
+FAIL U6   a woman in it:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL U6   stopped:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL G4   a pregnant woman is refused by put: None
+FAIL G4   a pregnant woman is refused by put_record: None
+FAIL drover (seed 2): 127 ok, 5 failed, 0 skipped, 4.0 s (U4 0.95, U-W 0.66, OWN 0.50)
+FAIL U4   'phrase' of mind.events never reached anyone in 7 scenes
+FAIL U6   a woman in it:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL U6   stopped:  ['hive.devices.h1:drover:1.st.clue (new) {"shutter": 1.241, "cuff": [0.75, 0.2]}']
+FAIL G4   a pregnant woman is refused by put: None
+FAIL G4   a pregnant woman is refused by put_record: None
+FAIL drover (seed 12345): 127 ok, 5 failed, 0 skipped, 4.4 s (U4 1.01, U-W 0.68, U2 0.56)

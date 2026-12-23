@@ -11,8 +11,8 @@
   }
  },
  "id": "d3-drover",
- "run": "wf_76558a85-ae4",
- "started": "2026-12-23T12:42:54.625Z",
+ "run": "wf_fac67020-109",
+ "started": "2026-12-23T23:50:34.880Z",
  "now": "re-verify 1",
  "have": {
   "build": true,
@@ -25,23 +25,16 @@
  },
  "agents": [
   [
-   "repair",
-   null,
-   "aa2c84d146a48cbca",
-   "done",
-   null
-  ],
-  [
    "re-verify",
    null,
-   "a8e9e27f45a56bdb4",
+   "ab98444b687283712",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-drover",
- "head": "5d1160068596a68011f5be3eae72cf5c707b1b19",
+ "head": "5828155717b055eb7ab53bbd9d836c2461058865",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:17Z"
+ "as_of": "2026-12-23T23:59Z"
 }

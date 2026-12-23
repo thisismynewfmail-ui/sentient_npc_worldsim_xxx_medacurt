@@ -1,0 +1,284 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:21:04.970Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "drover": {
+   "label": "Drover's Ring",
+   "live": true,
+   "kind": "drover",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 11,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 90,
+    "full": 56,
+    "any": 100,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "drover occupied - day",
+     "bad": false
+    },
+    {
+     "label": "drover occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "drover occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "drover empty - night",
+     "bad": false
+    },
+    {
+     "label": "drover working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "drover stand-ins at night (6/6 figures)",
+     "bad": false
+    },
+    {
+     "label": "drover occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "drover occupied - 70 m (tier 2, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "drover close look - day",
+     "bad": false
+    },
+    {
+     "label": "drover close look - night",
+     "bad": false
+    },
+    {
+     "label": "walker, front right",
+     "bad": false
+    },
+    {
+     "label": "walker, behind",
+     "bad": false
+    },
+    {
+     "label": "cuff",
+     "bad": false
+    },
+    {
+     "label": "bar, front",
+     "bad": false
+    },
+    {
+     "label": "bar, side",
+     "bad": false
+    },
+    {
+     "label": "bar, whole limb",
+     "bad": false
+    },
+    {
+     "label": "sitter",
+     "bad": false
+    },
+    {
+     "label": "sitter side",
+     "bad": false
+    },
+    {
+     "label": "sitter and leg",
+     "bad": false
+    },
+    {
+     "label": "hub",
+     "bad": false
+    },
+    {
+     "label": "console",
+     "bad": false
+    },
+    {
+     "label": "from above",
+     "bad": false
+    },
+    {
+     "label": "hub night",
+     "bad": false
+    },
+    {
+     "label": "jam night",
+     "bad": false
+    },
+    {
+     "label": "30 m day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "drover_p0",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "drover_p1",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "drover_p2",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "drover_p3",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "drover_p4",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "drover_p5",
+     "k": "drover",
+     "m": "walk",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.049,
+    "hue": 93,
+    "n": 15056,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 6,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 6
+   },
+   "gates": [
+    {
+     "ok": true,
+     "what": "drawn: 4.90 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 93 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 6 crowd figures for 6 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (drover/walk, drover/walk, drover/walk, drover/walk, drover/walk, drover/walk)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.112,
+  "updateP95": 0.2,
+  "frameMs": 0.123,
+  "crowdFigures": 6,
+  "draws": 12,
+  "tris": 31162,
+  "programs": 41
+ },
+ "layouts": {
+  "drover.png": {
+   "cols": 3,
+   "rows": 5,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "walker, front right",
+    "walker, behind",
+    "cuff",
+    "bar, front",
+    "bar, side",
+    "bar, whole limb",
+    "sitter",
+    "sitter side",
+    "sitter and leg",
+    "hub",
+    "console",
+    "from above",
+    "hub night",
+    "jam night",
+    "30 m day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 41,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 7
+ }
+}

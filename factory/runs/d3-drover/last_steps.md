@@ -1,86 +1,103 @@
-# d3-drover: the last steps of the agent that had not finished (stage: re-verify 1; run wf_76558a85-ae4; written 2026-12-23T13:19Z)
+# d3-drover: the last steps of the agent that had not finished (stage: re-verify 1; run wf_fac67020-109; written 2026-12-23T23:59Z)
 
-## agent a8e9e27f45a56bdb4
+## agent ab98444b687283712
 
-- GOT   } /   }; /   const look = (tgt, dist, az, el) => { /     cam.position.set(tgt[0] + Math.sin(az) * Math.cos(el) * dist, tgt[1] + Math.sin(el) * dist, tgt[2] - Math.cos(az) * Math.cos(el) * dist); /     cam.lookAt(tgt[0], tgt[1], tgt[2]); /     cam.updateMatrixWorld(); /   
+- GOT   #!/bin/bash / # look.sh <out name> [gallery args] / F=/tmp/claude-0/s/700943689241/scratchpad/factory;  cd $F/out/d3-drover/tree; o=$F/out/d3-drover/$1; shift; mkdir -p $o / PYTHONDONTWRITEBYTECODE=1 timeout 60 python3 -B $F/runs/devkit/demo/client/run.py --kind dro
+- DID   Bash:  | T=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks; cat $T/bamiprfi2.output $T/bn35qx5tq.output $T/bpm3ipqeg.output | sed 's/log=.*logs/ /'; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/out/d3-drover-rv2; ls -la --time-style=full-iso */drover.png | cut -c30-; cd /home/user/sentient_npc_worldsim_xxx_medacurt; git status --short -- .claude 2>/dev/null | head; ls .claude/worktrees/old-rv2-d3-drover/tools/*rv2* ; cat $F/runs/d3-drover/other_trees/rv2-d3-drover.patch | head -400 | cut -c1-260; diff <(git show 5d116006:web/js/hollow/devices.js) <(git show fp/d3-drover:web/js/hollow/devices.js) | head -60; git diff --stat 5d116006 fp
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; cut -c1-330 web/js/hollow/kind_drover.js
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/verify/look; head -60 bar.mjs; echo; echo =======; cat go.py | head -60; echo ====; head -50 head.mjs; cat ../fit_carried.py; cat ../../../../out/d3-drover/close.sh; cat /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/web/js/hollow/pose_drover.js
+- GOT   d3-drover-rv2 test_hollow_registry rc=0 10s fails=0  /235105_2637_test_hollow_registry.log / d3-drover-rv2 test_hollow_kind rc=0 24s fails=0  /235115_2828_test_hollow_kind.log / d3-drover-rv2 test_hollow_kind rc=0 32s fails=0  /235140_3046_test_hollow_kind.log / d3-
+- GOT   // how high the padded bar hangs over the walk, slot by slot, and where her forearms are / import { CFG, THREE, D, dev, game, demo, sit, run, out, cam } from './_device.mjs'; / const N = [null, null, null, null, null, null]; / dev.st = { a: 0, w: 0.17, sup: 63, sat:
+- GOT   <persisted-output> / Output too large (45.7KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/bwa86cefm.txt /  / Preview (start and end): / // kind_drover.js - the Drover's 
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H=$F/plan/bin/hrun; O=/tmp/claude-0/s/532679847384/scratchpad/drv; cd $W
+(cd $F/runs/d3-drover/verify/look; for s in bar head; do timeout 280 python3 -B go.py $W $s.mjs > $O/$s.txt 2>&1; echo $s rc=$?; done)
+python3 -B - <<E
+import json
+for f in ("bar","head"):
+    t=open("$O/%s.txt"%f).read(); 
+    try:
+        d=json.loads(t.strip().splitlines()[-1]); r=d.get("r") or d
+        for x in r: print(x)
+    except Exception as e: print(f,e,t[-1500:])
+E
+mkdir -p $O/std; $H d3-drover-rv2 browser 400 node tools/hollow_devices_gallery.mjs --kinds drover --sheets device,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/old-rv2-d3-drover; diff tools/hollow_devices_gallery.mjs tools/vg_rv2.mjs; grep -n "carried\|slotFrame" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/tests/test_hollow_people.py | head
+- GOT   bar rc=0 / head rc=0 / bar 'NoneType' object has no attribute 'get' FAIL Node: node:internal/modules/esm/resolve:275 /     throw new ERR_MODULE_NOT_FOUND( /           ^ /  / Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/v_9naxbxso/weapons/npcweapon.js' imported f
+- GOT   626a627,643 / >  / >     if (kind === 'drover') { / >       const N = [null,null,null,null,null,null], base = () => JSON.parse(JSON.stringify(M.demo.st)); / >       const S = (x, y, z, D0, az, el, n, l) => add(shot([so.x + x, so.y + y, so.z + z], D0, az, el, n), l); / >
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/std/drover.png
+- DID   Bash:  | O=/tmp/claude-0/s/532679847384/scratchpad/drv; cp -r /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/verify/look $O/look; cat $O/look/_mods.py | head -60; cat $O/look/go.py | head -4; python3 -c "
+import json;d=json.load(open('$O/std/report.json'));print(json.dumps(d)[:2500])"
 - GOT   
-- GOT   
-- SAID  The repairer's sheets look sound, except for two things: the light seams on the broken leg, and the vertebrae hanging loose under the hub. I'll render my own cells from the branch head.
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; cd $W; python3 -B - <<'E'
-p='tools/hollow_devices_gallery.mjs'; s=open(p).read()
-a="    const cells = [];\n    const add ="
-i=s.index("    // 1-3 occupied: day, night, another side at night")
-new='''
+- GOT   """Shared by check_pose.py, check_fit.py and sketch.py: the browser's modules copied out of a checkout as .mjs (three.js from its / web/lib), a pose module of your own laid over them, and Node run on a script beside them. Reads the checkout, never writes it.""" / 
+- DID   Bash:  | O=/tmp/claude-0/s/532679847384/scratchpad/drv; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; cd $O/look
+python3 - <<'E'
+p='_mods.py'; s=open(p).read()
+s=s.replace('for sub in ("", "hollow"):','for sub in ("", "hollow", "weapons", "android"):').replace('os.makedirs(os.path.join(tmp, "hollow"), exist_ok=True)','[os.makedirs(os.path.join(tmp, q), exist_ok=True) for q in ("hollow","weapons","android")]')
+s=s.replace("(?:hollow/)?[a-z_0-9]+","(?:[a-z]+/)?[A-Za-z_0-9]+")
+open(p,'w').write(s)
+E
+for s in bar head; do timeout 280 python3 -B go.py $W $s.mjs > $O/$s.txt 2>&1; done
+python3 -B - <<E
+import json
+for f in ("bar","head"):
+    t=open("$O/%s.txt"%f).read(); 
+- DID   Bash:  | T=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks; cat $T/bamiprfi2.output $T/bn35qx5tq.output $T/bpm3ipqeg.output | sed 's/log=.*logs/ /'; cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs; grep -h "FAIL\|values: a pass" 2351*panel_kind.log 2352*.log 2353*.log 2354*.log 2355*.log 2>/dev/null | cut -c1-700 | head -30
+- GOT   {'h': 1.5, 'bar': [0.771, 0.771], 'arm': [0.892, 0.931], 'gap': [-0.16, -0.121]} / {'h': 1.67, 'bar': [0.864, 0.864], 'arm': [0.986, 1.033], 'gap': [-0.169, -0.121]} / {'h': 1.92, 'bar': [1.002, 1.002], 'arm': [1.129, 1.182], 'gap': [-0.18, -0.127]} / {'h': 1.5, 'ba
+- GOT   d3-drover-rv2 test_hollow_registry rc=0 10s fails=0  /235105_2637_test_hollow_registry.log / d3-drover-rv2 test_hollow_kind rc=0 24s fails=0  /235115_2828_test_hollow_kind.log / d3-drover-rv2 test_hollow_kind rc=0 32s fails=0  /235140_3046_test_hollow_kind.log / d3-
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=/tmp/claude-0/s/532679847384/scratchpad/drv; cd $W
+sed -n 626,632p tools/hollow_devices_gallery.mjs | cut -c1-200
+grep -n "setLight = \|const personLight" tools/hollow_devices_gallery.mjs | head
+python3 - <<'E'
+s=open('tools/hollow_devices_gallery.mjs').read().split('\n')
+ins='''
     if (kind === 'drover') {
       const N = [null,null,null,null,null,null], base = () => JSON.parse(JSON.stringify(M.demo.st));
-      const S = (x, y, z, D0, az, el, n, l) => add(shot([so.x + x, so.y + y, so.z + z], D0, az, el, n), l);
-      const T = (o, r) => setTile(ao, Object.assign({ st: Object.assign(base(), { w: 0, a: 0 }, o) }, r || {}));
-      const seat = (i, r, y) => [r * Math.sin(i * Math.PI / 3), y, -
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2; timeout 590 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d3-drover-rv2 browser 280 node tools/hollow_devices_gallery.mjs --kinds drover --sheets all --size 512x384 --port 18632 --out $O/std 2>&1 | tail -4; ls $O/*
-- GOT   d3-drover-rv2 node rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs/131007_17696_node.log / d3-drover-rv2 test_hollow_registry rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/log
-- GOT   d3-drover-rv2 node rc=0 48s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs/131031_17996_node.log / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2/close: / drover.png / index.html / report.json / review.md / together.
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2/close/drover.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2/std/panel_drover.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2/std/drover.png
-- DID   Bash:  | cat /tmp/claude-0/s/532679847384/scratchpad/rv2/acc*.log; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs; for f in $L/*panel_kind.log; do grep -E "^FAIL|^ok   values" $f | cut -c1-900; done; grep -o '"gb[^,]*\|"errors[^]]*]\|"maxStep[^,]*' /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover-rv2/*/report.json
+      const S = (x, y, z, D0, az, el, n, l) => add(shot([so.x + .5 + x, so.y + y, so.z + .5 + z], D0, az, el, n), l);
+      const T = (o, r) => setTile(ao,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git branch -a | grep -E "wp28|wp23" ; git log --oneline -3 fp/wp28 2>/dev/null; git log --oneline -3 fp/wp23 2>/dev/null; git ls-tree -r --name-only fp/wp28 2>/dev/null| grep floor2; git merge-base --is-ancestor fp/wp28 factory-next && echo wp28in
+- GOT   const errs0 = D._errs.size; /     // 1-3 occupied: day, night, another side at night /     setLight(false); step(30); /     add(shot(midOf(so, up), dist, az, el, 40), kind + ' occupied - day'); /     setLight(true); /     add(shot(midOf(so, up), dist, az, el, 30), kind 
+- GOT   Exit code 1 /   fp/wp23 /   fp/wp28 /   fp/wp28-b2 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp23 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp23-notes /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp28 /   remotes/origin/claude/bold-tesla-5qkxg2-wip/wp28-b2 /   
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/close/drover.png
+- GOT   
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=/tmp/claude-0/s/532679847384/scratchpad/drv; cd $W
+grep -n "gBroken" web/js/hollow/devices.js web/js/hollow/kind_drover.js web/js/hollow/kinds_common.js | cut -c1-240; sed -n '/generic states (CLIENT 6.0)/,/^  }/p' web/js/hollow/devices.js | cut -c1-240 | head -30; grep -n '"broken"' sentient/hollow/devices.py | head -20; grep -n "gBroken\|broken\|pw\b" web/js/hollow/kind_drover.js | cut -c1-260
+python3 - <<'E'
+p='tools/vg_rv2b.mjs'; s=open(p).read()
+s=s.replace("['broken', { on: false }, { broken: true }]","['broken', { on: false, broken: true }]").replace("c
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/close/drover.png
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/std/panel_drover.png
+- DID   Bash:  | T=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks; cat $T/bamiprfi2.output $T/bn35qx5tq.output $T/bpm3ipqeg.output | sed 's/log=.*logs/ /' | grep -v "rc=0"; cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs; ls -t | head -30; grep -H "^FAIL" 23[5]*.log 00*.log 2>/dev/null | cut -c1-900 | head -20
+- GOT   web/js/hollow/devices.js:2496:        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, dev.gBroken || dev.gDorm ? DARK : 1.6); } / web/js/hollow/devices.js:2863:      vg: null, va: null, vgd: null, vem: n
 - GOT   
 - GOT   
+- GOT   d3-drover-rv2 test_hollow_floor2 rc=2 0s fails=0  /235341_4663_test_hollow_floor2.log / d3-drover-rv2 test_hollow_castes2 rc=2 0s fails=0  /235341_4698_test_hollow_castes2.log / DONE2 /  / [exited with code 0] / d3-drover-rv2 test_hollow_people rc=1 215s fails=1  /23511
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; cd $W; sed -n 135,300p web/js/hollow/kind_drover.js | cut -c1-300; echo ........; sed -n 395,520p web/js/hollow/kind_drover.js | cut -c1-300
+cd /tmp/claude-0/s/532679847384/scratchpad/drv; python3 -c "
+from PIL import Image
+im=Image.open('close/drover.png'); print(im.size)
+im.crop((2240,420,2800,840)).resize((1680,1260)).save('brk.png')"; sed -n 3800,3850p $W/sentient/hollow/devices.py; sed -n '/^  _dark(/,/^  }/p' $W/web/js/hollow/devices.js | cut -c1-220
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/brk.png
+- GOT   } /  / function shapes(g) { /   if (g.drovLegs) return; /   const n = legs(1), f = legs(0.45); /   g.drovLegs = n.bone; g.drovLegsC = n.chitin; g.drovLegsF = f.bone; g.drovLegsCF = f.chitin; /   // a thread of light down each side of a shank: the arms' own colour, to be r
 - GOT   
-- GOT   d3-drover-rv2 test_hollow_registry rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs/130936_17240_test_hollow_registry.log / d3-drover-rv2 test_hollow_panel_kind rc=1 33s fails=3 log=/tmp/claude-0/s/700943689241/scratch
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; cd $W; grep -n "gBroken" web/js/hollow/devices.js | head -5; ls -la --time-sort=yes /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/m*/drover.png 2>/dev/null; git log -4 --format='%h %ci %s' -- web/js/hollow/kind_drover.js
-grep -n "0.3\b\|TIME\|clock\|process_time" tests/test_hollow_panel_kind.py | head -20
-S=/tmp/claude-0/s/532679847384/scratchpad/rv2; mkdir -p $S/old $S/new; for p in "78db1f0e old" "HEAD new"; do set -- $p; git archive $1 sentient tests web tools docs 2>/dev/null | tar x -C $S/$2; done; ls $S/old
-# same framework, only the kind's server file differs
-cp $S/old/sentient/hollow/dev_
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-drover/prof.py | head -40; cat /tmp/claude-0/s/532679847384/scratchpad/rv2/acc*.log; grep -n "def sec_values\|values: a pass" -A3 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover/tests/test_hollow_panel_kind.py | head -40
-- GOT   2496:        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, dev.gBroken || dev.gDorm ? DARK : 1.6); } / 2863:      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm:
-- GOT   import sys,os,cProfile,pstats / T=os.getcwd(); sys.path[:0]=[T,T+"/tests",os.environ["GD"]] / sys.argv=["gate.py","--kind","drover","--tree",T] / import gate as G, test_hollow_controls_fuzz as FZ / from sentient.hollow import panel as P / k=G.load(); W=G.world(pack=G.PA
-- DID   Bash:  | cd /tmp/claude-0/s/532679847384/scratchpad/rv2; sed -n 335,383p new/tests/test_hollow_panel_kind.py; grep -n "gBroken =\|gBroken=" new/web/js/hollow/devices.js; grep -n "def main\|argparse\|--only\|--skip\|--sections" new/tests/test_hollow_panel_kind.py | head; grep -n "^def \|^    def sec" new/tests/test_hollow_panel_kind.py | head -60
-- GOT   import test_hollow_lines as TL /     rx = [("prefix", re.compile(r"\b(?:%s)\w*" % "|".join(re.escape(w) for w in sorted(TH.FORBIDDEN, key=len, reverse=True)), re.I)), /           ("whole word", re.compile(r"\b(?:%s)\b" % "|".join(re.escape(w) for w in sorted(TL.SE
-- DID   Bash:  | S=/tmp/claude-0/s/532679847384/scratchpad/rv2; cd $S; cp -r new mix; cp dev_old.py mix/sentient/hollow/dev_drover.py; sed -n 3672,3681p new/web/js/hollow/devices.js
-q(){ (cd $S/$1; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_panel_kind.py --kind $2 --only size 2>&1 | grep "values:" | sed "s/^/$1 $2 /" | cut -c1-260); }
-for i in 1 2 3; do q new drover; q mix drover; q new tally; q new loom; q new cradle; done; uptime
-cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; sed -i "s/T({ on: false }, { broken: true })/T({ on: false, broken: true })/; s/T({ on: false }, { broken: false })/T({ on: false, broken: false })/" tools/vg_rv2.mjs
-timeout 400 /tmp/cla
-- GOT   for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } } /   } /  /   // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent); /  
-- DID   Bash:  | S=/tmp/claude-0/s/532679847384/scratchpad/rv2; cd $S; for t in mix new; do (cd $t; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_panel_kind.py --kind drover --only care 2>&1 | grep "I-CARE" | head -1 | cut -c1-420); done; grep -n "MED_DOWN" -B3 -A22 new/tests/hivetwin.py | sed -n 1,110p; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --format='%h %ci %an %s' -5 factory-next -- tests/hivetwin.py
-- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/rv2/row.png
-- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/rv2/tail.png
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs; tail -15 $L/*factory_client.log | cut -c1-500; cd /tmp/claude-0/s/532679847384/scratchpad/rv2/new; grep -n "ONLY" tests/test_hollow_factory_client.py | tail -4; cd ../; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show factory-next:tests/test_hollow_factory_client.py | grep -n "ONLY" | tail -2; cat /tmp/claude-0/s/532679847384/scratchpad/rv2/acc*.log | cut -c1-120
-- GOT   FAIL I-CARE: 10 offered verbs against their twins over their windows: [('drover ease@0', ['ok'], [('care0', 'end:tone', 0.868, 0.8), ('care0', 'worst:tone', 0.868, 0.8)]), ('drover lock@0', ['ok'], [('care0', 'end:tone', 0.868, 0.8), ('care1', 'end:tone', 0.86
-- GOT   
-- GOT   
-- GOT   ok   the steady scene: 1 of 1 devices built, 0 batches / ok   no THREE object and no typed array made in 600 frames with power, states and Looks flipping ({'three': 0, 'typed': 0, 'by': {}, 'builtAll': 1, 'total': 1, 'batches': 0}) / ok   the JS heap's new space g
-- DID   Bash:  | cd /tmp/claude-0/s/532679847384/scratchpad/rv2/new; grep -n "skirt" tests/test_hollow_people.py | head -40; cat ../acc2.log; sed -n '/_dark(dev, v/,/^  }/p' web/js/hollow/devices.js | head -40; sed -n 3620,3636p web/js/hollow/devices.js; git -C /home/user/sentient_npc_worldsim_xxx_medacurt show 78db1f0e:web/js/hollow/kind_drover.js | grep -n "spineColumn(tail\|tail" | cut -c1-260
-sed "s#/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-drover#$PWD#g" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/verify/fit_carried.py > ../fit.py; cd ..; timeout 595 python3 -B fit.py 2>&1 | cut -c1-300 | tail -30
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs; grep -n "FAIL" $L/*people.log | cut -c1-900 | head; python3 -B - <<'E'
-p='tools/vg_rv2.mjs'; s=open(p).read()
-i=s.index("      setLight(false); step(20);\n      T({}); step(60);"); j=s.index("      return { png: sheet(cells, 4)")
-s=s[:i]+'''
-      const L = (n) => { const v = dev0().vis; info.notes.push(n + ' gBroken ' + dev0().gBroken + ' light ' + v.lightDv.uI.toFixed(3) + ' motes ' + v.moteDv.uI.toFixed(3) + ' web ' + v.web.uInner.toFixed(3) + ' day ' + D.U.uDaylight.value.toFixed(2)); };
-      const run = (n) => { for (let i = 0; i <
-- GOT   31:    broad, in a long skirt, in a long dress - at every facing, its resin bands (hips, shins, both upper arms) reach round / 53:  * the machine and her body: no solid part of any kind inside her or through her skirt, at every seat of it. / 583:# never through he
-- GOT   10:FAIL nothing of drover inside her body or through her skirt, at every seat (6; 714872 points of it within her reach) / d3-drover-rv2 node rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover-rv2/logs/131743_22905_node.log / "day r
-- DID   Bash:  | cd /tmp/claude-0/s/532679847384/scratchpad/rv2; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log -p --format='## %h' 78db1f0e..fp/d3-drover -- web/js/hollow/kind_drover.js | grep -n "^##\|spineColumn(tail" | cut -c1-230; grep -n "export function spineColumn" -A32 new/web/js/hollow/biomech.js | cut -c1-220
-cat > a.py <<'E'
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d3-drover; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=/tmp/claude-0/s/532679847384/scratchpad/drv; cd $W
+python3 - <<'E'
+p='tools/vg_rv2b.mjs'; s=open(p).read()
+a=s.index("      { const t = [Math.sin(0)"); b=s.index("      return { png: sheet(cells, 5), info, cols: 5")
+s=s[:a]+'''      const run = (n) => { for (let i = 0; i < n; i++) { step(1); renderer.render(scene, cam); } };
+      T({ on: false, broken: true }, { occ: [null,null,null,null,null,null], lk: [null,null,null,null,null,null] }); for (const e of people) { e.obj.visible = false; } hideAll(true);
+      S(0, 4.4, 0, 14, 2.6, 0.02, 1, 'broken frame 1'); 
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/drv/close/drover.png
+- DID   Bash:  | cat > /tmp/claude-0/s/532679847384/scratchpad/drv/a.py <<'E'
 import sys
 sys.path[:0]=[sys.argv[1]+"/tests",sys.argv[1]]
 import kinds as K
-from sentient.hollow import dev_drover as DR
+from sentient.core import errors
+from sentient.hollow import dev_drover as DR, economy as ECO
 GH=50.0
+errs=[]; _r=errors.report
+errors.report=lambda *a,**k:(errs.append(a),_r(*a,**k))
 ctx=K.Ctx("drover",11)
-print("out of the world, broken shin known to the index (med.inj)")
-b=ctx.bed(mind=False); b.away()
-x=b.put("rested",out=True,tone=.4,frac="l_shin"); print("inj",(x.sm.get("med") or {}).get("inj")); x.sm["med"]["inj
-- DID   Bash:  | cd /tmp/claude-0/s/532679847384/scratchpad/rv2; cat > mut.sh <<'E'
-m(){ rm -rf mt; cp -r new mt; python3 -B - "$1" "$2" "$3" <<'P'
-import sys
-p="mt/sentient/hollow/dev_drover.py"; s=open(p).read(); assert s.count(sys.argv[2])>=1, sys.argv[1]; open(p,"w").write(s.replace(sys.argv[2],sys.argv[3],1))
-P
-(cd mt; echo "$1: $(python3 -B tests/test_hollow_kind.py --kind drover 2>&1 | grep -c '^FAIL') red"); }
-m "vmax from w" "self.hold_pace(dev, slot) " "dev['proc']['vmax'] = round(dev['st']['w'] * 4, 4) "
-m "unconscious" '"out" if b.unconscious or b.collapsed else ' ''
-m "leg" ' else "leg" if legs_of(b)[1] else None' ' else None'
-m "far tiring" "self.step(dev, slot, med, v, h, BG_WILL) + TIRE_H * h
-- GOT   1:## 2bf58033 / 16:## 2e1df686 / 34:## b8aa99c1 / 155:-  bone.push(key(far ? sweep(tail, (t) => 0.13 - 0.12 * t, { radial: 4, nseg: 4, q: 1 }) : spineColumn(tail, { q: 0.45, pitch: 0.24, scale: (t) => 1.15 - 0.95 * t, vert: { r: 0.1, proc: 0.2, trans: 0.12 } }).bone
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+boom=lambda b:b.dev["st"]["w"]*4
+print("1 broken shin only in the index (med.inj), put unseen")
+b=ctx.bed(mind=False); b.away(); x=b.put("rested",out=True,tone=.4,frac="l_shin"); x.sm.setdefault("med",{}); print(" inj",x.sm["med"].get("inj")); x.sm["med"]["inj"]={"l_shin":0.2}; b.far(GH); print(" tone",x.sm["med"]["tone"],b.k.look(b.dev,x.slot))
+print("

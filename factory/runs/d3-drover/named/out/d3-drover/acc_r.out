@@ -1,0 +1,42 @@
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+FAIL server (sentient/hollow/**/*.py: string literals and comments): no forbidden word (176 files, 41383 strings, 3319 comments) - 4 hits:
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+sed: -e expression #1, char 26: unknown option to `s'
+FAIL E11: manager._hive_beat on a v1 hive = the recording, field for field (8 beats: power, lumen, reach, alarm, the calls in order; the drift, the escape, the power failure and its releases)
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+FAIL drover: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['free'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon': ['free'], 'consoler': ['free'], 'cradle': ['free'], 'drover': ['all', '
+FAIL no Hollow code touches a body part, a sensation or a blow but through that door (['dev_drover.py:84 (legs_of)', 'dev_drover.py:868 (_legs)'])
+FAIL no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) ([('drover', 'lock')])
+FAIL sec_world ran (ValueError: min() iterable argument is empty)
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+FAIL ... and the renderer's own at most as much a device (734.9: 734.9 over 1 devices, every machine's frame() still)
+sed: -e expression #1, char 26: unknown option to `s'
+FAIL nothing of drover inside her body or through her skirt, at every seat (6; 714872 points of it within her reach)
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+  FAILED: values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.44, 7), 'machine': (0.319, 2), 'hive': (0.069, 1), 'tamper': (0.097, 2), 'looks': (0.061, 1)}
+FAIL values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.44, 7), 'machine': (0.319, 2), 'hive': (0.069, 1), 'tamper': (0.097, 2), 'looks': (0.061, 1)}
+FAILED ['drover']: 1 kinds in 12.2 s (drover)
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+sed: -e expression #1, char 26: unknown option to `s'
+DONE

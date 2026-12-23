@@ -1,0 +1,33 @@
+d3-drover test_hollow_registry rc=0 5s fails=0 
+d3-drover test_hollow_panel rc=0 1s fails=0 
+d3-drover test_hollow_lines rc=0 0s fails=0 
+d3-drover test_hollow_words rc=0 9s fails=0 
+d3-drover test_hollow_devices rc=0 2s fails=0 
+d3-drover test_hollow_captive_mind rc=0 3s fails=0 
+d3-drover test_hollow_minds2 rc=1 9s fails=1 
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('drover',))
+d3-drover test_hollow_cantor2 rc=1 6s fails=5 
+FAIL A6 never below rested-lite: out of the world refused
+FAIL finding 4: out of the world the row's body clauses give way to heart_ok's reading - the Heart refilled in an unwatched hive ([('hN', 'heart1', 'bg')])
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 4.026 ms <= 3.0 ms (the median of 7 rounds' medians: 4.026, 5.634, 5.354, 3.401, 3.931, 4.681, 3.387; wall 4.048 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 3.415 ms <= 3.0 ms (the median of 7 rounds' medians: 4.247, 4.987, 3.399, 3.482, 3.166, 3.415, 3.110; wall 3.416 ms)
+FAIL the pure sections run in under 3 s (3.73 s)
+d3-drover test_hollow_controls_fuzz rc=1 13s fails=2 
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d3-drover test_hollow_factory_client rc=1 11s fails=1 
+FAIL every holding kind's pose is in HOLD_KINDS and is the server's hold.k (['drover: drover'])
+d3-drover test_hollow_people rc=0 30s fails=0 
+d3-drover test_hollow_standins rc=0 4s fails=0 
+d3-drover test_hollow_shaders rc=0 11s fails=0 
+d3-drover test_hollow_kind rc=1 5s fails=2 
+FAIL U6   miscount (sabotage) is offered (empty), answered, and changes nothing but its record
+FAIL drover (seed 1): 124 ok, 1 failed, 2 skipped, 4.2 s (U4 1.08, U-W 0.65, U3 0.50)
+d3-drover test_hollow_kind rc=1 5s fails=2 
+FAIL U6   miscount (sabotage) is offered (empty), answered, and changes nothing but its record
+FAIL drover (seed 2): 124 ok, 1 failed, 2 skipped, 3.8 s (U4 1.10, U2 0.53, U3 0.51)
+d3-drover test_hollow_kind rc=1 5s fails=2 
+FAIL U6   miscount (sabotage) is offered (empty), answered, and changes nothing but its record
+FAIL drover (seed 12345): 124 ok, 1 failed, 2 skipped, 3.3 s (U4 0.90, U-W 0.49, U3 0.44)
+ls: cannot access 'tests/test_hollow_castes2.py': No such file or directory
+ls: cannot access 'tests/test_hollow_floor2.py': No such file or directory
