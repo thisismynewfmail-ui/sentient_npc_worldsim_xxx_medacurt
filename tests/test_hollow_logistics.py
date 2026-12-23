@@ -1144,6 +1144,30 @@ def sec_stale():
           and len(H.s.world.writes) > nw and len(ia.sent) == ns,
           "a stock that rose waits for the 5-second pass (%d, then %d plates shown); one that fell is written at the "
           "next tick: the hive uses 20 of 30, chest 1 shows 10 (no window to send: none is open)" % (still, w30))
+    # ... every stock any chest shows, one at a time: the hive uses one item's worth between two passes and its chest
+    # offers one fewer at the next tick - the stones and geodes of chest 0, the parts of chest 1, the salt of chest 3
+    H, hive = rig()
+
+    def offered(i, res):
+        return sum(int(s["n"]) for s in tile_of(H, v[i])["inv"] if s and (L.product(s) or ("",))[0] == res)
+    hall(H, hive)
+    H.s.tick_n = 10000
+    one = {}
+    for i, keys in enumerate(L.VAULT_LAYOUT):
+        for res in keys:
+            unit = L.ITEM_OF.get(res, (None, 1.0))[1]
+            ECO.put(hive, res, 3.0 * unit)
+            H.s.tick_n += 100
+            H.logi.step(0.05)                             # (the pass: the chest offers what may be taken of it)
+            n0 = offered(i, res)
+            if n0:                                        # (an item the game does not have yet is not shown)
+                ECO.draw(hive, res, unit)
+                tick(H)
+                one[res] = (i, n0, offered(i, res))
+    check({"gems", "geodes", "plates", "silk", "lumen", "salt"} <= set(one) and one["salt"][0] == 3
+          and all(b == a - 1 for i, a, b in one.values()),
+          "every stock the chests show, one at a time: the hive uses one item's worth and at the next tick its chest "
+          "offers one fewer - %s" % ", ".join("%s %d -> %d (chest %d)" % (r, a, b, i) for r, (i, a, b) in one.items()))
     # a gift is not shown twice (in the chest it was put into and in the hoard's chest it joined)
     H, hive = rig()
     hive["vault_q"] = []
@@ -1392,6 +1416,25 @@ def sec_reserve_rise():
     check(inv_count(tile_of(H, v[1]), "lumen_cell") == int(math.floor(ECO.lumen_total(hive) - res0 + 1e-9)) == 3,
           "care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the "
           "reserve as it stood at the last pass, no pass over the devices)")
+    # the reserve rises in the hive's beat, no chest held open: after_beat right after it works the reserves out and
+    # writes chest 1 over before the next tick's messages can take from it
+    H, hive, eco, ia, res0 = setup()
+    shown0 = inv_count(tile_of(H, v[1]), "lumen_cell")
+    HS.fill(H, hive, 2, kinds=("berth", "cradle"), prefix="x")
+    res1, bat = ECO.care_reserve(hive), ECO.lumen_total(hive)
+    ran = H.logi.after_beat(hive)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}      # (the next tick's messages: open, take all, shut)
+    got = take_all(tile_of(H, v[1]), "lumen_cell")
+    H.s.player.open = None
+    with Alarms():
+        H.logi.mirror(hive)
+    after = ECO.lumen_total(hive)
+    check(ran is True and res1 > res0 + 1.0 and shown0 > got == int(math.floor(bat - res1 + 1e-9)) > 0
+          and near(bat - after, got) and after >= res1 - 1e-9 and not eco["stats"].get("looted_short")
+          and lg_of(hive)["owed"] == {},
+          "the reserve rises %.2f -> %.2f in the hive's beat, every chest shut: after_beat writes chest 1 over at once "
+          "(%d cells -> the %d above the new reserve); the next tick's messages take them, debited in full (battery "
+          "%.2f -> %.2f), nothing owed" % (res0, res1, shown0, got, bat, after))
 
 
 @guarded
@@ -1442,6 +1485,64 @@ def sec_owed():
           and inv_count(tile_of(H, v[1]), "chitin_plate") == 7,
           "what is owed comes first: 4 plates made - nobody can take them (take 0, stock_items 0) and the beat pays "
           "them (5 still owed); 12 more - the 5 paid, chest 1 offers the 7 left: 10 + 16 made - 9 used - 10 taken = 7")
+    # a race on two kinds of stone in one chest: each kind's shortfall is booked by itself and the gems owe the sum
+    H, hive = rig()
+    eco = hive["eco"]
+    eco["stock"]["gems"], eco["stock"]["geodes"] = 10.0, 0.0
+    lg_of(hive)["gems_q"] = {"gem_ruby": 5, "gem_sapphire": 5}
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)                                      # (the pass: chest 0 offers 5 rubies and 5 sapphires)
+    ECO.draw(hive, "gems", 8.0)                            # (the beat after it)
+    got = {k: take_all(tile_of(H, v[0]), k) for k in ("gem_ruby", "gem_sapphire")}
+    with Alarms():
+        tick(H)
+    lg, st = lg_of(hive), eco["stats"]
+    owed1, left = dict(lg["owed"]), ECO.stock_of(hive, "gems")
+    ECO.put(hive, "gems", 11.0)
+    H.logi.beat(hive, H.now() + 1.0)
+    H.s.tick_n += 100
+    H.logi.step(0.05)
+    row = [(s["k"], int(s["n"])) for s in tile_of(H, v[0])["inv"] if s]
+    check(got == {"gem_ruby": 5, "gem_sapphire": 5} and owed1 == {"gems": 8.0} and near(left, 0.0)
+          and near(st["looted"]["gems"], 10.0) and near(st["looted_short"]["gems"], 8.0) and lg["owed"] == {}
+          and near(st["looted_paid"]["gems"], 8.0) and near(ECO.stock_of(hive, "gems"), 3.0)
+          and sum(n for k, n in row) == 3,
+          "a race on two kinds of stone: 5 rubies and 5 sapphires taken, the beat having used 8 of the 10 - 2 debited, "
+          "the 3 and the 5 they outran both owed (%s); 11 stones made: 8 pay it, chest 0 offers 3 (%s) - 10 + 11 made "
+          "- 8 used - 10 taken = 3, nothing from nothing" % (owed1, row))
+    # three stocks owed at once, the middle one stuck: the cells wait for the care reserve, the stones and the plates
+    # are paid as they are made and offered again
+    H, hive = rig()
+    eco = hive["eco"]
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 40, 0.0
+    eco["stock"]["gems"], eco["stock"]["geodes"], eco["stock"]["plates"] = 10.0, 0.0, 10.0
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    ECO.draw(hive, "lumen", ECO.lumen_total(hive) - (res - 0.5), care=True)
+    ECO.draw(hive, "gems", 9.0)
+    ECO.draw(hive, "plates", 9.0)
+    got = (take_all(tile_of(H, v[0])), take_all(tile_of(H, v[1]), "chitin_plate"),
+           take_all(tile_of(H, v[1]), "lumen_cell"))
+    with Alarms():
+        tick(H)
+    owed1 = dict(lg_of(hive)["owed"])
+    ECO.put(hive, "gems", 9.0)
+    ECO.put(hive, "plates", 12.0)
+    H.logi.beat(hive, H.now() + 1.0)
+    owed2, bat = dict(lg_of(hive)["owed"]), ECO.lumen_total(hive)
+    H.s.tick_n += 100
+    H.logi.step(0.05)
+    again = (inv_count(tile_of(H, v[1]), "chitin_plate"), inv_count(tile_of(H, v[1]), "lumen_cell"))
+    check(got == (10, 10, 32) and owed1 == {"gems": 9.0, "lumen": 32.0, "plates": 9.0} and owed2 == {"lumen": 32.0}
+          and near(ECO.stock_of(hive, "gems"), 0.0) and near(ECO.stock_of(hive, "plates"), 3.0) and near(bat, res - 0.5)
+          and again == (3, 0),
+          "stones, cells and plates owed in one race (%s), the battery under its care reserve: 9 stones and 12 plates "
+          "made pay theirs in one beat and chest 1 offers the 3 plates left, while the 32 cells stay owed and the "
+          "battery stands untouched at %.2f under the reserve's %.2f" % (owed1, bat, res))
     # the hand-off's tick order: Logistics.after_beat right after the beat writes the chest over before the next take
     H, hive, eco, v = setup()
     ECO.draw(hive, "plates", 9.0)
