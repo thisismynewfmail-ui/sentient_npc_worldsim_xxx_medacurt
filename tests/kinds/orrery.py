@@ -117,7 +117,7 @@ def checks(ctx):
             elif name == "hr":
                 b.hr = 140.0
             elif name == "ml":
-                _rec(b5)["ml"] = 290.0
+                k5.place(b5.dev, 0, h5.nid)["ml"] = 290.0
             if i == 61:
                 k5.bank(b5.H, b5.hive, b5.dev)
                 t0 = b5.tray("haem")
