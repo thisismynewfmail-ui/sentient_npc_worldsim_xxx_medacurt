@@ -1,5 +1,7 @@
 """The Replenishment Orchard (WP-D2.4): what is the Orchard's alone (plan.md section 2, wave D2)."""
+import copy
 import math
+import re
 
 from sentient.hollow import dev_orchard as O
 from sentient.hollow import economy as ECO
@@ -17,7 +19,7 @@ def _drained(bed, her, t):
 
 
 def _well(bed, her, t):
-    her.set(plasma=0.0, hb=0.0, plt=0.0)
+    her.set(plasma=0.0, hb=0.0, plt=0.0, hunger=0.2, thirst=0.2, energy=0.8)
     if t > 5:
         bed.dev["proc"]["s"][her.slot]["h"] = 2.0
 
@@ -36,7 +38,7 @@ def _bleeding(bed, her, t):
 REACH = {
     "drip": lambda bed, her, t: None,
     "transfusion": _drained,
-    "warm": lambda bed, her, t: her.set(temp=37.1),
+    "warm": lambda bed, her, t: her.set(temp=35.5) if t == 5 else None,     # (a chill: the couch does the rest)
     "sealed": _pull,
     "mended": _well,
     "whisper": _company,
@@ -152,5 +154,191 @@ def checks(ctx):
     ctx.check(bed.act("close", her.slot).ok and bed.act("easeout", her.slot).ok, "the valve shuts, then the line comes out")
     bed.run(1.5 * O.GH)
     ctx.check(bed.dev["proc"]["s"][her.slot]["out"], "with somebody by, it stays out")
+    a0 = bed.hive.get("alarm", 0.0)
     ctx.check(bed.release(her), "and the cuffs open")
+    ctx.near("a woman freed raises the hive's alarm by 0.35, as at any machine", bed.hive.get("alarm", 0.0) - a0, 0.35, tol=1e-6)
+    for unit in (True, False):
+        bed = ctx.bed(mind=False)
+        her = bed.put("drained")
+        if unit:
+            bed.unit("drone")
+        bed.act("close", her.slot)
+        bed.act("easeout", her.slot)
+        bed.run(5)
+        ln = bed.dev["st"]["ln"]
+        bed.away()
+        bed.run(1.3 * O.GH)
+        s = bed.dev["proc"]["s"][her.slot]
+        ctx.check((s["shut"], s["out"]) == ((False, False) if unit else (True, True)) and ln == 1 << her.slot
+                  and bed.dev["st"]["ln"] == (0 if unit else 1 << her.slot),
+                  "left alone %s: the line is %s (shut %s, out %s; the tile's mask %d, then %d)"
+                  % ("with a Drone in the hive" if unit else "with no Drone", "set again" if unit else "left out", s["shut"], s["out"],
+                     ln, bed.dev["st"]["ln"]))
+
+    _far_and_near(ctx)
+    _warm(ctx)
+    _whole(ctx)
+    _floors(ctx)
+    _junk(ctx)
+    _pour(ctx)
+    _owed(ctx)
+    _reach(ctx)
     return ctx.results
+
+
+def _far_and_near(ctx):
+    """A leached woman (the cocoon sends them here) mends alike, seen or not."""
+    got = []
+    for out in (False, True):
+        bed = ctx.bed(mind=False)
+        bed.stock("haem", 0.0)
+        her = bed.put("rested", out=out, bone=0.7, plasma=0.5)
+        her.med["bone"] = 0.7
+        if not out:
+            her.body.bone = 0.7
+        bed.run(18 * O.GH, scale=10)
+        got.append((her.med["bone"], her.med["plasma"]))
+    ctx.near("18 hours: a leached woman's bone grows back out of the world as in it", got[1][0], got[0][0], tol=0.002)
+    ctx.near("by what a body makes in 18 hours", got[1][0], 0.7 + 0.75 * O.OUT["bone"], tol=0.002)
+    ctx.near("and her plasma too", got[1][1], got[0][1], tol=0.01)
+
+
+def _count(bed, word):
+    return sum(1 for e in bed.events if e[2] == word)
+
+
+def _warm(ctx):
+    got = {}
+    for name, temp in (("cold", 34.5), ("warm", 37.0), ("feverish", 38.9)):
+        bed = ctx.bed(mind=False)
+        her = bed.put("rested", temp=temp)
+        bed.run(8 * O.GH)
+        got[name] = (_count(bed, "warm"), her.body.temp)
+        if name == "warm":
+            n0 = _count(bed, "warm")
+            ok = bed.act("dial", her.slot, ["warm", 36.8]).ok
+            bed.run(4)
+            ctx.check(ok and _count(bed, "warm") == n0 + 1, "the dial turned up over her: she feels it (%d word)" % (_count(bed, "warm") - n0))
+    ctx.check(got["cold"][0] == 1, "a woman put in cold feels the couch warm her, once (%d; %.1f C)" % got["cold"])
+    ctx.check(got["warm"][0] == 0, "one who was warm already has nothing to say of it (%d)" % got["warm"][0])
+    ctx.check(got["feverish"][0] == 0, "nor has one who is cooling from a fever (%d; %.1f C)" % got["feverish"])
+
+
+def _whole(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested", hunger=0.44, thirst=0.44, temp=34.0, energy=0.05, plasma=0.0, hb=0.0, plt=0.0)
+    bed.run(1.2 * O.GH)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, her.slot, her.n, None)
+    ctx.check(not _count(bed, "mended") and v["whole"] not in ("now", "-") and "worn out" in v["why"],
+              "a woman worn to nothing is not whole at one hour (energy %.2f; %s; %s)" % (her.body.energy, v["whole"], v["why"]))
+    ctx.check("worn out" in bed.k.body_text(her.n, bed.now), "nor does her own body tell her so (%s)" % bed.k.body_text(her.n, bed.now)[:40])
+    said, t0 = bed.k.left_h(bed.hive, bed.dev, her.slot, her.med, her.body), bed.now
+    bed.run(20 * O.GH, until=lambda *_: _count(bed, "mended") > 0)
+    took = (bed.now - t0) / O.GH
+    ctx.near("the panel's hours are the hours it takes", took, said, tol=0.15)
+    ctx.check(her.body.energy > O.STRONG and her.body.hunger < O.HUNGRY and her.body.thirst < O.THIRSTY,
+              "whole is all the exit asks (energy %.2f, hunger %.2f, thirst %.2f)" % (her.body.energy, her.body.hunger, her.body.thirst))
+    ctx.check(O.WHOLE == {"plasma": 0.12, "hb": 0.08, "plt": 0.1}, "the marks are read from the row's exit (%s)" % O.WHOLE)
+
+
+def _floors(ctx):
+    bed = ctx.bed()
+    women = bed.fill("drained")
+    for w in women:
+        bed.dev["proc"]["s"][w.slot]["full"] = True
+        w.pin(refuse=0.0)
+    for i in range(20):                                 # (20 real seconds at 60x, every woman pulling and letting go)
+        for w in women:
+            w.pin(refuse=float(i % 2))
+        bed.run(60, scale=60)
+    most = {k: _count(bed, k) / len(women) for k in O.WORD}
+    ctx.check(all(v <= 1.0 for v in most.values()), "at 60x no event comes twice in 20 real seconds (a woman: %s)" % most)
+    ctx.check(most["drip"] > 0 and most["sealed"] > 0, "and each still comes once")
+
+
+JUNK = [("proc", {"s": [None] * 6}), ("proc", {"s": "x"}), ("proc", "x"), ("proc", None), ("proc", {"fr": "x"}), ("proc", {"fr": float("nan")}),
+        ("proc", {"s": [{"h": "x", "ml": None, "r": "q", "txh": "z", "tx": None, "seal_t": "y", "out": "no", "dial": "x"}] * 6}),
+        ("proc", {"s": [{"h": float("nan"), "ml": float("nan"), "r": float("nan"), "txh": float("inf"), "tx": 7}] * 6}), ("proc", {"s": [{}] * 6}),
+        ("pend", "x"), ("shown", "x"), ("shown", {"dr": ["x"] * 6}), ("shown", {"dr": [None] * 6}), ("st", {"dr": "x"}), ("st", {})]
+
+
+def _junk(ctx):
+    from sentient.core import errors
+    count = lambda: sum(errors.counts().values())
+    bad = []
+    for key, v in JUNK:
+        bed = ctx.bed(mind=False)
+        her, far = bed.put("drained", plasma=0.5), bed.put("drained", out=True, plasma=0.5)
+        bed.run(5)
+        v = copy.deepcopy(v)
+        if isinstance(v, dict) and isinstance(v.get("s"), list) and isinstance(v["s"][0], dict):
+            v["s"] = [dict(e, nid=(bed.dev["occ"] + [None] * 6)[i]) for i, e in enumerate(v["s"])]
+        e0, p0 = count(), (her.med["plasma"], far.med["plasma"])
+        bed.dev[key] = v
+        bed.k.look(bed.dev, her.slot)
+        bed.run(2 * O.GH)
+        bed.panel(her.slot)
+        fell = [p - w.med["plasma"] for p, w in zip(p0, (her, far))]
+        s = bed.dev["proc"]["s"][her.slot]
+        if count() != e0 or min(fell) < 0.05 or not 0 <= s["ml"] <= O.CAP_ML or s["out"]:
+            bad.append("%s %.40r: %d errors, plasma fell %s" % (key, v, count() - e0, [round(x, 3) for x in fell]))
+    ctx.check(not bad, "junk in a save heals: no hook raises and both women still mend (%d cases)" % len(JUNK) if not bad else "; ".join(bad))
+
+
+def _pour(ctx):
+    bed = ctx.bed(mind=False)
+    bed.put("drained")
+    inv = bed.H.s.player.inv
+    for slot in range(len(inv.slots)):
+        inv.slots[slot] = None
+    for key, n in (("raw_beef", 1), ("ale", 1), ("salt", 1)):
+        inv.add({"k": key, "n": n})
+    bed.dev["proc"]["fr"] = 2.0
+    bed.run(1)
+    r = bed.act("pour")
+    ctx.check(not r.ok, "raw meat, ale and salt are not poured into sick women (%s)" % r.text)
+    inv.add({"k": "cake", "n": 1})
+    inv.add({"k": "bread", "n": 1})
+    for key, name, gel in (("bread", "bread", 0.24), ("cake", "cake", 0.56), ("drip_flask", "drip flask", 0.2)):
+        if key == "drip_flask":
+            inv.add({"k": key, "n": 1})
+        a = bed.dev["proc"]["fr"]
+        r = bed.act("pour")
+        ctx.near("the plainest first: %s gives what is in it" % name, bed.dev["proc"]["fr"] - a, gel, tol=1e-6)
+        ctx.check(name in r.text, "and the answer names it (%s)" % r.text)
+        bed.wait(5)
+
+
+def _owed(ctx):
+    bed = ctx.bed(mind=False)
+    her = bed.fill("drained")[0]
+    bed.run(5)
+    ctx.check(bed.dev["st"]["up"] == 1, "a trunk with women under it lifts")
+    bed.dev["proc"]["fr"] = 0.0
+    bed.stock("gel", 0.0)
+    bed.eco["debt"]["gel"] = 50.0
+    bed.run(20)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, her.slot, her.n, None)
+    ctx.check(bed.dev["st"]["up"] == 0 and v["trunk"] == "dry" and v["rate"] > 0 and "past the tree" in v["why"],
+              "with gel owed nothing climbs, she is still fed, and the panel says from where (%s)" % v["why"])
+
+
+def _reach(ctx):
+    """The hive's own stand, in halls it really built: the cup and the tap are within an arm of it."""
+    from sentient.hollow import hive_gen2 as G2
+    js = ctx.js("kind")
+    pt = {k: [float(x) for x in re.search(r"const %s = \[([-\d., ]+)\]" % k, js).group(1).split(",")] for k in ("CUP", "TAP")}
+    worst, n = 0.0, 0
+    for size, doc in (("small", "labor"), ("medium", "archive")):
+        plan = G2.build_hive2(1234, doc, size)
+        for d in [d for d in plan["devices"] if d["kind"] == "orchard"]:
+            c = [O.Orchard().body_at({"a": d["a"], "sc": d["sc"], "f": d["f"]}, i)[0] for i in range(6)]
+            cx, cz = sum(p[0] for p in c) / 6, sum(p[2] for p in c) / 6
+            yaw = -(d["f"] % 4) * math.pi / 2
+            X, Z = d["stand"][0] + 0.5 - cx, d["stand"][2] + 0.5 - cz
+            x, z = X * math.cos(yaw) - Z * math.sin(yaw), X * math.sin(yaw) + Z * math.cos(yaw)
+            n += 1
+            worst = max([worst] + [math.hypot(x - p[0], z - p[2]) for p in pt.values()])
+            near = min(math.hypot(x - p[0], z - p[2]) for p in pt.values())
+            ctx.check(near > 0.45, "%s: the unit does not stand in the cup (%.2f m)" % (size, near))
+    ctx.check(n > 0 and worst <= 0.95, "the root's cup and tap are within a unit's arm of the hive's own stand (%d trees, at most %.2f m)" % (n, worst))

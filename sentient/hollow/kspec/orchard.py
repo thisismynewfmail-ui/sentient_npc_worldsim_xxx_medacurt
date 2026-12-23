@@ -20,7 +20,7 @@ ROW = dict(
     draw=0.005, idle=0.004, needs_power=True, shed=5,
     makes={}, eats={"gel": 0.05, "salt": 0.005, "water": 0.1, "haem": 0.0}, stores={}, heat=0.004,
     mult=(), tray={"gel": 6},
-    st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25, "ln": 0, "up": 0},
+    st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25, "ln": 0, "up": 0, "po": 0},
     session={"kind": "stay", "cap_h": 20.0},
     # (its own class's ease never runs: it is care.  She is moved on when she is whole enough to be used)
     exit=[([["med.plasma", "<", 0.12], ["med.hb", "<", 0.08], ["med.plt", "<", 0.1], ["body.hunger", "<", 0.3],

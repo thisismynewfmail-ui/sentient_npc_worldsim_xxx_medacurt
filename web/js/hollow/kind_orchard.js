@@ -2,10 +2,14 @@
 // umbrella over them, its fruit the lamps they lie under: amber, ribbed, sepalled, each with a drip glass below and a line
 // down into a left forearm. Every half minute the trunk swallows a mouthful of broth and lifts it to the crown.
 //
-// WHAT EACH PART SHOWS: the fruit's size and light - st.fr; the drops in a glass - st.dr[k]; a fruit gone red - bit k of
-// st.tx; the seam of embers under the couches - st.warm; the swell climbing the trunk - it is fed (power, somebody here).
+// One more root runs out between the last couch and the first, under scutes, and comes up beside the hive's stand: the cup a
+// Drone pours into, its valve, the rack of flasks and the salt that has crusted there.
+//
+// WHAT EACH PART SHOWS: the fruit's size and light - st.fr; the drops in a glass - st.dr[k]; a fruit, and the line under it,
+// gone red - bit k of st.tx; a line hanging at the couch, out of her arm - bit k of st.ln; the seam of embers under the
+// couches - st.warm; the swell climbing the trunk - st.up; a second one from the root - somebody poured (st.po).
 import * as THREE from 'three';
-import { c01, rawCol, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, spineColumn, conduit,
+import { c01, rawCol, mergeX, sweep, latheX, pathArc, boneKnot, tendonWrap, webbing, ribBand, longBone, spineColumn, conduit,
   frameAt, RIBBED, FLAT } from './biomech.js';
 import { TAU } from './anchors.js';
 import { ringSeats, glowStep, pulseStep } from './kinds_common.js';
@@ -18,13 +22,13 @@ const SEATS = ringSeats(N, R, SEAT_Y, F0);
 const GROW = [[1.0, 4.45, 3.5, 2.72, 1.0], [0.86, 4.2, 3.55, 2.5, 0.93], [1.1, 4.6, 3.35, 2.84, 1.08], [0.92, 4.3, 3.62, 2.58, 0.96],
   [1.06, 4.5, 3.4, 2.66, 1.05], [0.82, 4.16, 3.5, 2.46, 0.9]];
 const FX = -0.74, FZ = -0.8;                                   // a fruit in its couch's frame: over her left knee's outside
-const FRUIT_R = 0.235, FRUIT_H = 0.36, GLASS_H = 0.17, GLASS_DROP = 0.5;       // the drip glass hangs this far under the stalk's end
+const FRUIT_R = 0.215, FRUIT_H = 0.4, GLASS_H = 0.17, GLASS_DROP = 0.5;       // the drip glass hangs this far under the stalk's end
 const LIFT = SEAT_Y - 0.55;                                     // (the couch is drawn for a seat at 0.55 and stands on its burl)
 const REST = [-0.34, 0.885 + LIFT, -0.12];                      // the left armrest's top, where her forearm lies
-const CUP = [0.05, 0.8, 0.95];                                  // the root's cup, by the hive's stand (between the last couch and the first)
-// the blocks the hive sets under us, where they lie: a socket 0.625 high under each couch, the anchor's chair under the first
-const CELLS = [[-1, 2], [-3, 0], [-1, -2], [1, -2], [3, 0], [1, 2]];
-const TAP = [CUP[0], 1.05, CUP[2] - 0.2];                       // (over it: where a Wright's wand reads the root)
+const HANG = [-0.5, 0.8, -0.24];                                // outside it: where a line out of her arm (or of an empty couch) hangs
+// the hive's stand is at (0, 4.0) in every hall: the root's cup and its valve an arm in front of it
+const CUP = [0.05, 0.92, 3.22];
+const TAP = [0.3, 0.98, 3.3];
 const TILT = 0.52, HINGE = [0, 0.5, 0.2], BACK = 0.86;          // the couch's back (pose_orchard.js: recline)
 
 // a point of couch k's frame (x to her right, z to her back) in the device's
@@ -42,21 +46,23 @@ const STALK = GROW.map((g, k) => {
   return [[top.x, top.y, top.z], [top.x * 0.75 + end[0] * 0.25, top.y - 0.35, top.z * 0.75 + end[2] * 0.25], [end[0], end[1] + 0.42, end[2]], end];
 });
 
-const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.42, -0.02), [CELLS[k][0], 0.5, CELLS[k][1]]]; });
+const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3, 0], at(k, w * 0.5, 0.17, -1.75), at(k, w, 0.1, -1.05), at(k, w * 0.3, 0.2, -0.45), at(k, 0, 0.36, -0.04), at(k, 0, 0.46, 0.14)]; });
+// the feed root: from the trunk's foot out along the floor between two couches, up into the cup
+const FEED = [[0, 0.3, 0.4], [0.1, 0.13, 1.0], [-0.08, 0.1, 1.7], [0.1, 0.1, 2.4], [0.02, 0.2, 2.95], [0.07, 0.5, 3.2], [CUP[0], CUP[1] - 0.09, CUP[2]]];
 
 // one couch in its own frame, grown out of its root: a shell of chitin plates on ribs, a sinew pad, two rests, a foot rail
 function couch(k, q, far, bone, chitin, sinew) {
   const B = [], C = [], S = [], qb = 0.3;
-  const line = [[0, 0.4, -0.76], [0, 0.4, -0.45], [0, 0.42, -0.05], [0, 0.425, 0.17], onBack(0.26, 0, -0.13), onBack(0.62, 0, -0.15), onBack(0.98, 0, -0.31)];
-  C.push(sweep(line, (t) => 0.3 * (0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.15))) , { radial: far ? 6 : 9, nseg: far ? 5 : 13, cap: true, q: 1, profile: FLAT(0.17), up: [1, 0, 0] }));
-  S.push(sweep([[0, 0.45, -0.36], [0, 0.475, -0.05], [0, 0.48, 0.13], onBack(0.18, 0, 0.008), onBack(0.36, 0, -0.01), onBack(0.6, 0, -0.14)],
+  const line = [[0, 0.385, -0.76], [0, 0.385, -0.45], [0, 0.42, -0.05], [0, 0.425, 0.17], onBack(0.26, 0, -0.13), onBack(0.62, 0, -0.15), onBack(0.98, 0, -0.31)];
+  C.push(sweep(line, (t) => 0.235 * (0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.15))) , { radial: far ? 6 : 9, nseg: far ? 5 : 13, cap: true, q: 1, profile: FLAT(0.17), up: [1, 0, 0] }));
+  S.push(sweep([[0, 0.45, -0.36], [0, 0.475, -0.05], [0, 0.475, 0.13], onBack(0.18, 0, -0.008), onBack(0.36, 0, -0.026), onBack(0.6, 0, -0.15)],
     (t) => 0.215 * (0.86 + 0.2 * Math.sin(Math.PI * t)) * (1 + (far ? 0 : 0.045 * Math.sin(t * 30))), { radial: far ? 5 : 8, nseg: far ? 4 : 16, cap: true, q: 1, profile: FLAT(0.2), up: [1, 0, 0] }));
   for (const s of [-1, 1]) {
     // the ribs that hold it: from under the seat out, up beside the back, in at the head
-    B.push(ribBand([[s * 0.05, 0.3, 0.1], [s * 0.27, 0.36, 0.0], [s * 0.42, 0.52, 0.24], [s * 0.43, 0.86, 0.5], [s * 0.22, 1.1, 0.78]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
+    B.push(ribBand([[s * 0.05, 0.27, 0.1], [s * 0.3, 0.24, 0.02], [s * 0.47, 0.36, 0.2], [s * 0.51, 0.6, 0.42], [s * 0.5, 0.84, 0.6], [s * 0.22, 1.1, 0.8]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
     // the armrest: a rib that comes down over its end like a claw, on a post, its top wrapped where the wrist lies
-    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.4, 0.66, 0.42], [s * 0.45, y - 0.05, 0.2], [s * 0.4, y, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.01, -0.4], [s * 0.345, y - 0.075, -0.46]];
-    B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.92 * Math.pow(t, 4)), { radial: far ? 4 : 6, nseg: far ? 4 : 11, cap: true, q: 1 }), longBone([s * 0.41, 0.5, 0.2], [s * 0.4, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
+    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.47, 0.64, 0.42], [s * 0.5, y - 0.06, 0.2], [s * 0.42, y - 0.005, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.01, -0.4], [s * 0.345, y - 0.075, -0.46]];
+    B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.92 * Math.pow(t, 4)), { radial: far ? 4 : 6, nseg: far ? 4 : 11, cap: true, q: 1 }), longBone([s * 0.46, 0.48, 0.2], [s * 0.43, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
     S.push(sweep([[s * 0.385, y + 0.002, 0.03], [s * 0.365, y + 0.02, -0.1], [s * 0.35, y + 0.016, -0.28]], (t) => 0.05 * (0.8 + 0.3 * Math.sin(Math.PI * t)), { radial: far ? 4 : 6, nseg: far ? 2 : 4, cap: true, q: 1, profile: FLAT(0.45), up: [1, 0, 0] }));
   }
   // the foot rail, and the two struts it grows on
@@ -65,12 +71,41 @@ function couch(k, q, far, bone, chitin, sinew) {
   for (const [from, to] of [[B, bone], [C, chitin], [S, sinew]]) to.push(place(k, mergeX(from)));
 }
 
+// the rack by the cup: three flasks in a crook of bone, the salt crusted at the root's foot
+const FLASKS = [[-0.2, 0.62, 3.16], [-0.33, 0.6, 3.2], [-0.46, 0.55, 3.23]];
+function feeding(far, bone, chitin, sinew) {
+  chitin.push(sweep(FEED, (t) => (0.15 - 0.09 * t) * (1 + (far ? 0 : 0.1 * Math.sin(t * 46))), { radial: far ? 4 : 7, nseg: far ? 6 : 18, cap: true, q: 1, profile: RIBBED(3, 0.18) }));
+  // the scutes that roof it: pairs of pointed plates, each over the next one's root, leaning now left, now right
+  for (let i = 0; i < (far ? 3 : 7); i++) {
+    const t = far ? 0.12 + i * 0.24 : 0.1 + i * 0.104, F = frameAt(FEED, t), G = frameAt(FEED, Math.min(0.9, t + 0.17)), s = i % 2 ? 1 : -1, h = 0.15 - 0.075 * t, w = 0.13 - 0.05 * t;
+    chitin.push(ribBand([[F.P.x + s * 0.02, F.P.y + h * 0.7, F.P.z], [(F.P.x + G.P.x) / 2 + s * 0.05, (F.P.y + G.P.y) / 2 + h + 0.05, (F.P.z + G.P.z) / 2], [G.P.x + s * 0.1, G.P.y + h + 0.09 + 0.02 * (i % 3), G.P.z]], w, { q: far ? 0.3 : 0.5, tip: 0.1, head: 0.9, segs: 9, radial: 6, up: [s * 0.35, 1, 0], keelSide: 1, twist: 0.2 * s }));
+  }
+  // toes of the root, gripping the floor round the cup's foot
+  if (!far) for (let i = 0; i < 4; i++) { const a = 0.5 + i * 1.75, c = Math.cos(a), n = Math.sin(a); chitin.push(ribBand([[0.05, 0.3, 3.1], [0.05 + c * 0.14, 0.17, 3.1 + n * 0.12], [0.05 + c * (0.27 + 0.05 * (i % 2)), 0.02, 3.1 + n * 0.26]], 0.05, { q: 0.4, tip: 0.12, segs: 10, radial: 5, up: [0, 1, 0] })); }
+  // the cup: a bone funnel held in two hooked ribs, and beside it the valve: a knuckle with a hooked key
+  bone.push(latheX([[0.03, -0.1], [0.06, -0.06], [0.13, 0.02], [0.165, 0.045], [0.15, 0.05], [0.11, 0.015], [0.04, -0.05], [0, -0.055]], { seg: 14, q: far ? 0.4 : 1 }).translate(...CUP));
+  if (far) return;
+  for (const s of [-1, 1]) bone.push(ribBand([[CUP[0], 0.42, CUP[2] - 0.03], [CUP[0] + s * 0.15, 0.6, CUP[2] - 0.02], [CUP[0] + s * 0.2, 0.86, CUP[2] - 0.05], [CUP[0] + s * 0.13, 1.02, CUP[2] - 0.13]], 0.028, { q: 0.4, tip: 0.12, segs: 9, radial: 5, up: [s, 0, 0] }));
+  bone.push(sweep([[0.1, 0.62, 3.21], [0.24, 0.72, 3.27], [TAP[0], TAP[1] - 0.03, TAP[2]]], (t) => 0.034 - 0.012 * t, { radial: 5, nseg: 5, cap: true, q: 1 }), boneKnot(TAP, 0.05, { q: 0.4, seed: 9 }),
+    ribBand([[TAP[0] - 0.02, TAP[1], TAP[2]], [TAP[0] + 0.07, TAP[1] + 0.07, TAP[2] + 0.02], [TAP[0] + 0.03, TAP[1] + 0.15, TAP[2] + 0.02]], 0.02, { q: 0.4, tip: 0.12, segs: 20, radial: 5, up: [0, 0, 1] }));
+  sinew.push(tendonWrap(FEED, 0.88, 0.95, 0.075, { q: 0.4, turns: 1.6 }));
+  // the rack: two crooks out of the root, the flasks sitting in them, a cord across their necks
+  for (const y of [0, 0.11]) bone.push(ribBand([[0.0, 0.5 + y, 3.17], [-0.18, 0.6 + y, 3.22 + y], [-0.36, 0.57 + y, 3.27 + y], [-0.56, 0.52 + y, 3.24], [-0.6, 0.62 + y, 3.17]], 0.03, { q: 0.45, tip: 0.12, segs: 12, radial: 5, up: [0, 0, 1] }));
+  for (const [x, y, z] of FLASKS) chitin.push(latheX([[0, 0.2], [0.02, 0.19], [0.022, 0.155], [0, 0.15]], { seg: 6, q: 1 }).translate(x, y, z), latheX([[0, 0.07], [0.042, 0.066], [0.046, 0.035], [0.03, 0.004], [0, 0]], { seg: 6, q: 1 }).translate(x, y, z));
+  // the salt: a crust of blunt-cut crystals grown out of the root's foot
+  for (let i = 0; i < 7; i++) { const a = 0.3 + i * 0.42, d = 0.13 + 0.035 * (i % 3), x = 0.12 + Math.cos(a) * d, z = 3.2 + Math.sin(a) * d * 0.7, l = 0.1 + 0.05 * (i * 5 % 4); bone.push(sweep([[x, 0.04, z], [x + Math.cos(a) * l * 0.6, 0.04 + l, z + Math.sin(a) * l * 0.4]], (t) => 0.034 * (1 - 0.55 * t), { radial: 4, nseg: 1, cap: true, q: 1 })); }
+}
+
 // ---- shapes a shader animates, or drawn many times over: made once for the kind, under D.S.g
 function shapes(g) {
   if (g.orchFruit) return;
-  const body = (rad, seg) => sweep([[0, 0, 0], [0, -0.33, 0], [0, -0.66, 0], [0, -1, 0]], (t) => 0.2 + 0.8 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + 0.86 * Math.pow(t, 0.85))), 0.75),
-    { radial: rad, nseg: seg, cap: true, q: 1, profile: RIBBED(6, 0.34) });
-  g.orchFruit = body(18, 6); g.orchFruitFar = body(12, 4);
+  // a pod: flat shoulders, five uneven ribs that turn as they go down, drawn out below into a furrowed point
+  const pod = (t) => (0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(0.5, 0.1 + t * 1.5)), 1.2)) * (1 - 0.9 * Math.pow(Math.max(0, (t - 0.3) / 0.7), 1.7));
+  const ribs = (a) => { const m = 1 - 0.2 * Math.pow(0.5 + 0.5 * Math.cos(5 * a), 3) + 0.07 * Math.cos(2 * a + 0.8) + 0.04 * Math.cos(3 * a); return [m * Math.cos(a), m * Math.sin(a)]; };
+  const body = (rad, seg, y0 = 0, k = 1) => { const n = [0, 1, 2, 3].map((i) => [0.05 * Math.sin(3 * (y0 + (1 - y0) * i / 3)), -(y0 + (1 - y0) * i / 3), 0]);
+    return sweep(n, (t) => k * pod(y0 + (1 - y0) * t), { radial: rad, nseg: seg, cap: true, q: 1, profile: ribs, twist: 0.7, roll: 0.7 * y0 }); };
+  g.orchFruit = body(15, 6); g.orchFruitFar = body(10, 4);
+  g.orchSilt = body(15, 3, 0.56, 1.05);                         // the amber settled in its lower third: what shines
   // the webs between the boughs, their free rim drawn far in between the tips, as skin dries on a frame
   const webs = (nu, nv, ties) => mergeX(BOUGH.map((b, k) => {
     const w = webbing(b, BOUGH[(k + 1) % N], { nu, nv, sag: 0.2, sagDir: [0, -1, 0], ties, aK: k }), p = w.attributes.position, T = w.attributes.aT, A = w.attributes.aR;
@@ -88,48 +123,60 @@ function shapes(g) {
   g.orchGullet = sweep(up, (t) => (0.062 - 0.02 * t) * (1 + 0.14 * Math.sin(t * 118)), { radial: 7, nseg: 38, cap: true, q: 1, aW: (t) => Math.min(1, t * 12, (1 - t) * 12) });
   // the glasses: six drip chambers; the embers: a seam along the back of each couch's root
   const pane = (k) => { const p = at(k, FX, GROW[k][3] - GLASS_DROP, FZ); return latheX([[0.012, 0], [0.03, -0.02], [0.034, -GLASS_H * 0.5], [0.028, -GLASS_H + 0.02], [0.01, -GLASS_H]], { seg: 10, q: 1 }).translate(...p); };
-  g.orchGlass = mergeX(GROW.map((_, k) => pane(k)));
+  g.orchGlass = mergeX([...GROW.map((_, k) => pane(k)), ...FLASKS.map((p) => latheX([[0.012, 0.17], [0.018, 0.13], [0.05, 0.09], [0.058, 0.04], [0.035, 0]], { seg: 7, q: 1 }).translate(...p))]);
   g.orchEmber = mergeX(GROW.map((_, k) => sweep(ROOT[k].slice(1, 4).map((p, i) => [p[0], p[1] + [0.155, 0.14, 0.15][i], p[2]]), (t) => 0.021 * Math.sin(Math.PI * (0.06 + 0.88 * t)), { radial: 4, nseg: 14, cap: true, q: 1, profile: FLAT(0.6) })));
   g.orchCuff = sweep(pathArc([0, 0, 0], 1, 0, TAU, 12), 0.13, { closed: true, radial: 5, nseg: 12, q: 1, profile: (a) => [0.8 * Math.cos(a), 2.2 * Math.sin(a)] });
 }
 
-const AMBER = rawCol(0.95, 0.56, 0.16), RED = rawCol(0.5, 0.03, 0.05), DROP_A = rawCol(1, 0.72, 0.3), DROP_R = rawCol(0.9, 0.08, 0.08);
+const RED = rawCol(0.5, 0.03, 0.05);
+// the Looks: the light in the fruit and the trunk's veins (dev_orchard's Cos: the same defaults), read when they change
+const LOOK = { fruit: '#f28f29', veins: 0.5 };
+const HEX = /^#[0-9a-f]{6}$/i;
+function looks(dev, v) {
+  const c = dev.cfg || LOOK;
+  if (c.fruit !== v.cf) { v.cf = c.fruit; const n = parseInt((typeof c.fruit === 'string' && HEX.test(c.fruit) ? c.fruit : LOOK.fruit).slice(1), 16); v.want[0] = (n >> 16) / 255; v.want[1] = (n >> 8 & 255) / 255; v.want[2] = (n & 255) / 255; }
+  if (c.veins !== v.cv) { v.cv = c.veins; v.want[3] = Number.isFinite(c.veins) ? c01(c.veins) : LOOK.veins; }
+}
 
 // ---- the frame's three loops, each a function of its own (small enough for the optimiser to keep every number unboxed; the
 // frame's time and eased values reach them in v.s)
 function fruits(dev, v, f) {
   const s = v.s, dr = dev.st.dr, tx = dev.st.tx | 0, slow = 1 - Math.exp(-s.dt * 0.5), quick = 1 - Math.exp(-s.dt * 1.5);
   const fm = v.fruit.instanceMatrix.array, fc = v.fruit.instanceColor.array, lm = v.light.instanceMatrix.array, lc = v.light.instanceColor.array;
-  v.busy = 0;
+  const tn = v.tint, rot = v.rot;
   // the fruit: swelling and sagging with the broth in them; the one that gives blood goes dark red
   for (let k = 0; k < N; k++) {
     let d = Array.isArray(dr) ? dr[k] : 0;
-    if (!(d > 0)) d = 0; else { v.busy = 1; if (d > 1) d = 1; }
+    if (!(d > 0)) d = 0; else if (d > 1) d = 1;
     v.dr[k] += (d - v.dr[k]) * quick;
     v.red[k] += ((tx >> k & 1) - v.red[k]) * slow;
     const size = GROW[k][4] * (0.62 + 0.38 * s.fr) * (1 + 0.012 * Math.sin(dev.ph + k * 1.7)), tall = FRUIT_H * (0.78 + 0.22 * s.fr);
-    const o = k * 16, c = k * 3;                              // (written straight into the instances: a vector's own fields box what they are given)
-    fm[o] = fm[o + 10] = FRUIT_R * size; fm[o + 5] = tall;
-    const u = v.red[k];
-    fc[c] = 1.15 * (AMBER.r + (RED.r - AMBER.r) * u); fc[c + 1] = 1.15 * (AMBER.g + (RED.g - AMBER.g) * u); fc[c + 2] = 1.15 * (AMBER.b + (RED.b - AMBER.b) * u);
+    const o = k * 16, c = k * 3, w = FRUIT_R * size;           // (written straight into the instances: a vector's own fields box what they are given)
+    for (let j = 0; j < 3; j++) { fm[o + j] = rot[k * 9 + j] * w; fm[o + 4 + j] = rot[k * 9 + 3 + j] * tall; fm[o + 8 + j] = rot[k * 9 + 6 + j] * w; }
+    // the broth over the sediment: greyer and darker than the light under it
+    const u = v.red[k], R0 = tn[0] + (RED.r - tn[0]) * u, G0 = tn[1] + (RED.g - tn[1]) * u, B0 = tn[2] + (RED.b - tn[2]) * u, m = 0.16 * (R0 + G0 + B0) * (1 - u);
+    fc[c] = 0.62 * R0 + m; fc[c + 1] = 0.62 * G0 + m; fc[c + 2] = 0.62 * B0 + m;
     if (f.full) {
-      lm[o] = lm[o + 10] = FRUIT_R * size * 1.035; lm[o + 5] = tall * 1.025;
-      const e = 0.55 + 0.45 * v.dr[k];
-      lc[c] = fc[c] * e; lc[c + 1] = fc[c + 1] * e; lc[c + 2] = fc[c + 2] * e;
+      for (let j = 0; j < 11; j++) lm[o + j] = fm[o + j];
+      const e = 0.6 + 0.5 * v.dr[k];
+      lc[c] = R0 * e; lc[c + 1] = G0 * e; lc[c + 2] = B0 * e;
     }
   }
   v.fruit.instanceMatrix.needsUpdate = v.fruit.instanceColor.needsUpdate = true;
 }
 function drops(v) {
-  const s = v.s, dt = s.dt;
-  // the drops: each gathers under its cap and lets go, the oftener the wider her valve
+  const s = v.s, dt = s.dt, tn = v.tint;
+  // the drops: each gathers under its cap and lets go, the oftener the wider her valve; a valve shut, the one that is falling
+  // falls to the end and the next only gathers, and hangs
   const P = v.drops.geometry.attributes.position, C = v.drops.geometry.attributes.color, pa = P.array, ca = C.array;
   for (let k = 0; k < N; k++) {
     const d = v.dr[k], p = v.pt[k], was = v.ph[k];
     if (d > 0.02) v.ph[k] = (was + dt * (0.3 + 0.9 * d)) % 1;
+    else if (was > 0.7) v.ph[k] = was + dt * 0.8 < 1 ? was + dt * 0.8 : 0;
+    else if (was < 0.6) v.ph[k] = was + dt * 0.06;
     if (v.ph[k] < was) v.fell++;
-    const u = v.ph[k], fall = u > 0.7 ? (u - 0.7) / 0.3 : 0, top = p.y - GLASS_DROP - 0.016, lit = d > 0.02 ? 1 : 0.25;
-    const cr = DROP_A.r + (DROP_R.r - DROP_A.r) * v.red[k], cg = DROP_A.g + (DROP_R.g - DROP_A.g) * v.red[k], cb = DROP_A.b + (DROP_R.b - DROP_A.b) * v.red[k];
+    const u = v.ph[k], fall = u > 0.7 ? (u - 0.7) / 0.3 : 0, top = p.y - GLASS_DROP - 0.016, lit = d < 0.1 ? 0.25 + 7.5 * d : 1;
+    const u1 = v.red[k], cr = 1.05 * (tn[0] + (0.86 - tn[0]) * u1), cg = 1.25 * (tn[1] + (0.06 - tn[1]) * u1), cb = 1.6 * (tn[2] + (0.05 - tn[2]) * u1);
     for (let i = 0; i < 2; i++) {                             // (the drop, and the little pool it lands in)
       const o = (k * 2 + i) * 3, a = i ? 0.45 * lit : lit * (u > 0.7 ? 1 : 0.35 + 0.65 * u / 0.7);
       pa[o] = p.x; pa[o + 1] = i ? top - GLASS_H + 0.035 : top - fall * fall * (GLASS_H - 0.05); pa[o + 2] = p.z;
@@ -140,26 +187,45 @@ function drops(v) {
   }
   P.needsUpdate = true; C.needsUpdate = true;
 }
-function lines(D, dev, v, f) {
-  // the lines, each to its own forearm (an empty couch's lies over the rest); the cuffs at her wrists
-  const cm = v.cuffs.instanceMatrix.array;
+// the red in the lines: each a whole line's tube, the rings outside t0..t1 drawn in to its two ends (no rare branch and no
+// number handed on: either would make numbers every frame)
+function reds(v, tx) {
+  const F = v.reds, seg = F.seg, pos = F.pos, w = F.ring * 3, step = v.s.dt * 0.3;
   for (let k = 0; k < N; k++) {
-    const m = D._model(f.occ[k]), a = D._toWorld(dev, v.a.copy(v.tap[k]));
+    const on = tx >> k & 1, o = k * F.per * 3, n1 = Math.min(1, v.r1[k] + on * step), n0 = (v.r0[k] + step) * (1 - on), alive = n0 < n1 ? 1 : 0;
+    v.r0[k] = n0 * alive; v.r1[k] = n1 * alive;
+    const u0 = v.r0[k] * seg, u1 = v.r1[k] * seg, i0 = Math.min(seg - 1, u0 | 0), i1 = Math.min(seg - 1, u1 | 0), f0 = u0 - i0, f1 = u1 - i1;
+    for (let c = 0; c < w; c++) {
+      const A = pos[o + i0 * w + c] * (1 - f0) + pos[o + i0 * w + w + c] * f0, B = pos[o + i1 * w + c] * (1 - f1) + pos[o + i1 * w + w + c] * f1;
+      for (let i = 0; i <= seg; i++) { const q = o + i * w + c, V = pos[q]; pos[q] = i < u0 ? A : i > u1 ? B : V; }
+    }
+  }
+}
+function lines(D, dev, v, f) {
+  // the lines, each to its own forearm; one drawn out of her arm (st.ln), or an empty couch's, hangs outside the rest; and
+  // the red of a unit going down one, from the glass to her arm, the last of it following
+  const cm = v.cuffs.instanceMatrix.array, ln = dev.st.ln | 0, quick = 1 - Math.exp(-v.s.dt * 2.2);
+  for (let k = 0; k < N; k++) {
+    const m = D._model(f.occ[k]), a = D._toWorld(dev, v.a.copy(v.tap[k])), h = D._toWorld(dev, v.h.copy(v.rest[k]));
     if (m) {
       const c = D._cuffPoints(m, v);
+      v.out[k] += ((ln >> k & 1) - v.out[k]) * quick;
       m.j.elbowL.localToWorld(v.b.copy(v.vein));
-      v.lines.set(k, a, v.b, 0.16, 0.0085);
+      const u = v.out[k], b = v.b; b.x += (h.x - b.x) * u; b.y += (h.y - b.y) * u; b.z += (h.z - b.z) * u;   // (written out: a number handed to lerp here is boxed)
       for (let i = 0; i < 2; i++) {
         const e = v.m4.compose(c[i].pos, c[i].quat, v.one).elements, o = (k * 2 + i) * 16, r = c[i].r * 0.98;
         for (let j = 0; j < 12; j++) cm[o + j] = e[j] * r;
         for (let j = 12; j < 16; j++) cm[o + j] = e[j];
       }
     } else {
-      v.lines.set(k, a, D._toWorld(dev, v.b.copy(v.rest[k])), 0.2, 0.0085);
+      v.out[k] = 1; v.b.copy(h);
       for (let j = 0; j < 32; j++) cm[k * 32 + j] = 0;
     }
+    v.lines.set(k, a, v.b, 0.16, 0.0085);
+    v.reds.set(k, a, v.b, 0.16, 0.0115);
   }
-  v.lines.commit(); v.cuffs.instanceMatrix.needsUpdate = true;
+  reds(v, dev.st.tx | 0);
+  v.lines.commit(); v.reds.commit(); v.cuffs.instanceMatrix.needsUpdate = true;
 }
 
 const KIND = {
@@ -167,15 +233,15 @@ const KIND = {
   seats: SEATS, pose: 'orchard',
   origin: [0, SEAT_Y, 0],                                       // (what the tile's g.ax names: the middle of six bodies, at their height)
   standin: { on: 'doze', off: 'doze', mix: [['talk', 0.25], ['watch', 0.15], ['endure', 0.1]] },
-  demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 0, warm: 0.4 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 8, warm: 1 }, occ: 6 },
-  reads: ['dr', 'fr', 'tx', 'warm'],
+  demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 0, warm: 0.4, ln: 0, up: 1, po: 0 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 8, warm: 1, ln: 2, up: 0, po: 0 }, occ: 6 },
+  reads: ['dr', 'fr', 'tx', 'warm', 'ln', 'up', 'po'],
   budget: { draws: 14, drawsFar: 4, tris: 30000 },
   view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],
   beacons: GROW.map((g, k) => { const p = at(k, FX, g[3] - 0.18, FZ); return [p[0], p[1], p[2], 0.55, '#e8a040', (d) => (0.25 + 0.6 * c01(d.st.fr)) * d.glowK]; }),
-  pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
+  pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], [-0.62, 0, 2.9, 0.45, 1.15, 3.45], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
   // (everything is done at the root's cup, by the stand; whoever only brings, fetches or looks after a woman has no point here
   // and keeps the hands off: the hub has such a unit watch)
-  service: { carry: ['pour', CUP, 'canister'], inspect: ['probe', TAP, 'wand'], repair: ['probe', TAP, 'wand'], service: ['probe', TAP, 'wand'], unjam: ['probe', TAP, 'wand'], restart: ['probe', TAP, 'wand'] },
+  service: { carry: ['pour', CUP, 'canister'], inspect: ['probe', TAP, 'wand'], repair: ['tend', TAP], service: ['tend', TAP], unjam: ['tend', TAP], restart: ['tend', TAP] },
   sound: { r: 16, fn: 'orchard' },
   lod: { crowd: 20 },
 
@@ -195,38 +261,36 @@ const KIND = {
       const [, , , fy, size] = GROW[k];
       // its root: along the floor from the trunk, up into the couch's underside
       const root = ROOT[k];
-      chitin.push(sweep(root, (t) => (0.19 - 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.05))) * (1 - 0.3 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.08 * Math.sin(t * 40 + k))), { radial: far ? 4 : 6, nseg: far ? 4 : 14, cap: true, q: 1, profile: FLAT(0.75) }));
+      chitin.push(sweep(root, (t) => (0.19 - 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.05))) * (1 - 0.3 * Math.pow(t, 6)) * (1 + (far ? 0 : 0.08 * Math.sin(t * 40 + k))), { radial: far ? 4 : 6, nseg: far ? 4 : 12, cap: true, q: 1, profile: FLAT(0.75) }));
       couch(k, q, far, bone, chitin, sinew);
-      // the burl it stands on: the root thickened round the block under it (square in the plan, as the block is)
-      const [bx, bz] = CELLS[k], u = k ? 1 : 1.3, tall = k ? 0.64 : 0.56;
-      const knee = k % 3 === 1;                                // (two couches lie well inside their block: there the root comes up in a thorn behind them)
-      chitin.push(sweep([[bx, 0, bz], [bx, tall * 0.5, bz], [bx, tall, bz], ...(knee ? [[bx * 0.93, tall + 0.12, bz], [bx * 0.84, tall + 0.36, bz]] : [])],
-        (t) => { const s = knee ? Math.min(1, t / 0.6) : t, over = knee ? Math.max(0, (t - 0.6) / 0.4) : 0; return u * (0.4 - 0.02 * s + 0.03 * Math.sin(s * 9 + k) + 0.17 * Math.pow(1 - s, 3)) * (1 - 0.94 * Math.pow(over, 0.6)); }, { radial: far ? 4 : 8, nseg: far ? 1 : 4, cap: true, q: 1, up: [0, 0, 1],
-        profile: (a) => { const c = Math.cos(a), s = Math.sin(a), m = Math.pow(c ** 6 + s ** 6, -1 / 6); return [c * m, s * m]; } }));
+      // the stem it stands on: the root coming up under her, furrowed and turned like the trunk, no two alike; two or three
+      // of its toes hold the floor
+      const w = k % 2 ? 1 : -1, z0 = 0.16 + 0.05 * (k % 3), lean = 0.07 + 0.03 * (k * 2 % 3);
+      chitin.push(sweep([at(k, w * lean, 0, z0 + 0.08), at(k, w * lean * 0.6, 0.18, z0), at(k, -w * 0.03, 0.36, z0 - 0.06), at(k, 0, LIFT + 0.41, z0 - 0.04)],
+        (t) => 0.155 + 0.2 * Math.pow(1 - t, 2.6) + 0.07 * Math.pow(t, 3), { radial: far ? 5 : 15, nseg: far ? 2 : 5, q: 1, profile: RIBBED(5, 0.3), twist: w * (1.6 + 0.4 * (k % 3)) }));
+      for (let i = 0; i < (far ? 0 : 2 + k % 2); i++) {
+        const a = 0.5 + i * (4.2 / (2 + k % 2)) + k * 0.37, c = Math.cos(a), n = Math.sin(a), l = 0.44 + 0.06 * ((k + i) % 3), x = w * lean, z = z0 + 0.06;
+        chitin.push(ribBand([at(k, x + c * 0.1, 0.27, z + n * 0.1), at(k, x + c * 0.25, 0.15, z + n * 0.25), at(k, x + c * l, 0.015, z + n * l + 0.03 * w)], 0.075, { q: 0.4, tip: 0.1, head: 0.9, segs: 9, radial: 5, up: [0, 1, 0] }));
+      }
       // its bough, bound to the crown; its stalk, with the fruit's sepals and the cap of the glass
       bone.push(ribBand(BOUGH[k], 0.125, { q: far ? 0.3 : 0.6, segs: far ? 2 : 5, tip: 0.12, up: [0, 1, 0], keelSide: 1 }));
       if (!far) sinew.push(tendonWrap(BOUGH[k], 0.05, 0.14, 0.09, { q: 0.4, turns: 1.4, a0: k * 2 }));
-      chitin.push(sweep(STALK[k], (t) => 0.034 - 0.012 * t + 0.03 * Math.exp(-((t / 0.06) ** 2)) + 0.02 * Math.exp(-(((t - 1) / 0.05) ** 2)), { radial: far ? 3 : 5, nseg: far ? 4 : 10, cap: true, q: 1 }));
+      chitin.push(sweep(STALK[k], (t) => 0.034 - 0.012 * t + 0.03 * Math.exp(-((t / 0.06) ** 2)) + 0.02 * Math.exp(-(((t - 1) / 0.05) ** 2)), { radial: far ? 3 : 5, nseg: far ? 4 : 8, cap: true, q: 1 }));
       const e = at(k, FX, fy, FZ), r = FRUIT_R * size;
-      for (let i = 0; i < (far ? 3 : 6); i++) {                 // (six sepals, one over each furrow, curling out at their tips)
+      // (six sepals over its shoulders: three curl out at their tips, three run on round it as sinews and carry the glass)
+      for (let i = 0; i < (far ? 3 : 6); i++) {
         const a = (i + 0.5) / (far ? 3 : 6) * TAU, p = (rr, y) => [e[0] + Math.cos(a) * rr * r, e[1] + y, e[2] + Math.sin(a) * rr * r];
-        bone.push(sweep([p(0.08, 0.035), p(0.72, 0.005), p(1.06, -0.12), p(1.02, -0.23 - 0.02 * (i % 3)), p(1.2, -0.3)], (t) => 0.034 * (1.05 - 0.92 * t) * (0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.6))) + 0.003, { radial: far ? 3 : 5, nseg: far ? 3 : 5, cap: true, q: 1, profile: FLAT(0.5), up: [Math.cos(a), 0.3, Math.sin(a)] }));
+        if (!far && i % 2) { sinew.push(sweep([p(0.08, 0.035), p(0.8, 0.005), p(1.22, -0.14), p(0.98, -0.3), p(0.16, -GLASS_DROP + 0.04), p(0.1, -GLASS_DROP)], (t) => 0.016 - 0.009 * t, { radial: 4, nseg: 7, q: 1 })); continue; }
+        bone.push(sweep([p(0.08, 0.035), p(0.72, 0.005), p(1.06, -0.12), p(1.02, -0.23 - 0.02 * (i % 3)), p(1.2, -0.3)], (t) => 0.034 * (1.05 - 0.92 * t) * (0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.6))) + 0.003, { radial: far ? 3 : 4, nseg: far ? 3 : 5, cap: true, q: 1, profile: FLAT(0.5), up: [Math.cos(a), 0.3, Math.sin(a)] }));
       }
       if (!far) {
         const g0 = [e[0], fy - GLASS_DROP, e[2]];
         chitin.push(latheX([[0, 0.05], [0.02, 0.045], [0.038, 0.01], [0.036, -0.012], [0, -0.012]], { seg: 9, q: 1 }).translate(...g0),
           latheX([[0, 0.012], [0.034, 0.01], [0.026, -0.03], [0.008, -0.06], [0, -0.06]], { seg: 9, q: 1 }).translate(g0[0], g0[1] - GLASS_H, g0[2]));
-        for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + k; bone.push(sweep([[g0[0] + Math.cos(a) * 0.03, g0[1] + 0.03, g0[2] + Math.sin(a) * 0.03], [g0[0] + Math.cos(a) * 0.056, g0[1] - GLASS_H * 0.5, g0[2] + Math.sin(a) * 0.056], [g0[0] + Math.cos(a) * 0.024, g0[1] - GLASS_H - 0.02, g0[2] + Math.sin(a) * 0.024]], 0.006, { radial: 3, nseg: 4, cap: true, q: 1 })); }
+        for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + k; bone.push(sweep([[g0[0] + Math.cos(a) * 0.03, g0[1] + 0.03, g0[2] + Math.sin(a) * 0.03], [g0[0] + Math.cos(a) * 0.056, g0[1] - GLASS_H * 0.5, g0[2] + Math.sin(a) * 0.056], [g0[0] + Math.cos(a) * 0.024, g0[1] - GLASS_H - 0.02, g0[2] + Math.sin(a) * 0.024]], 0.006, { radial: 3, nseg: 3, cap: true, q: 1 })); }
       }
     }
-    // the first couch grew against a buttress of the root: a blade of chitin with a bone crest, round behind her right side
-    const fin = [[-0.26, 0.68, 2.46], [-0.7, 0.71, 2.47], [-1.05, 0.72, 2.47], [-1.45, 0.71, 2.47], [-1.72, 0.56, 2.45]];
-    chitin.push(sweep(fin, (t) => 0.34 * (1 - 0.35 * Math.pow(Math.abs(2 * t - 0.95), 3)), { radial: far ? 5 : 8, nseg: far ? 3 : 9, cap: true, q: 1, profile: FLAT(0.42), up: [0, 1, 0] }));
-    // the root's cup, where a Drone (or a stranger) pours: a bone funnel on a hose into the trunk
-    const neck = [[CUP[0], CUP[1] - 0.08, CUP[2]], [CUP[0] * 1.4, 0.5, CUP[2] * 1.03], [CUP[0], 0.3, CUP[2] * 0.85], [0, 0.36, CUP[2] * 0.4]];
-    const hose = conduit(neck, 0.055, { q: far ? 0.3 : 0.55, collarEvery: far ? 9 : 0.3, flare: [1, 1.5], seed: 7 });
-    chitin.push(hose.sheath); if (hose.collars) bone.push(hose.collars);
-    bone.push(latheX([[0.03, -0.1], [0.06, -0.06], [0.13, 0.02], [0.165, 0.045], [0.15, 0.05], [0.11, 0.015], [0.04, -0.05], [0, -0.055]], { seg: 14, q: far ? 0.4 : 1 }).translate(...CUP));
+    feeding(far, bone, chitin, sinew);
     return { base: { bone, chitin, sinew } };
   },
 
@@ -242,9 +306,9 @@ const KIND = {
     v.fruitDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.01, uFloorY: -1e4 };
     v.fruit = D._inst(S.g.orchFruit, S.m.resin, v.fruitDv, N, v.grp, true); D._farGeo(v, v.fruit, S.g.orchFruitFar);
     v.lit = { uColor: rawCol(1, 1, 1), uI: 0.01 };
-    v.light = D._inst(S.g.orchFruit, S.m.glow, v.lit, N, near, true); v.light.renderOrder = 10;
+    v.light = D._inst(S.g.orchSilt, S.m.glow, v.lit, N, near, true); v.light.renderOrder = 10;
     // the vessel up the trunk, the glasses, the embers, the drops
-    v.gulp = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0.01, uFloorY: -1e4, uBT: -0.5, uBT2: -1, uBA: 0.05, uBW: 0.05 };
+    v.gulp = { uLL: dev.u.uLL, uGlowC: rawCol(0.95, 0.56, 0.16), uGlowI: 0.01, uFloorY: -1e4, uBT: -0.5, uBT2: -1, uBA: 0.05, uBW: 0.05 };
     D._mesh(S.g.orchGullet, S.m.mv('resin', 'PERI'), v.gulp, near);
     D._mesh(S.g.orchGlass, S.m.glassF, { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.13, 0.07), uAlpha: 0.3 }, near).renderOrder = 9;
     v.seam = { uColor: rawCol(1, 0.34, 0.08), uI: 0.01 };
@@ -254,15 +318,21 @@ const KIND = {
     { const z = v.drops.geometry.attributes.size; for (let i = 0; i < N * 3; i++) z.array[i] = i < N * 2 ? 1 : 26; z.needsUpdate = true; }
     // the lines (world space) and the soft cuffs
     v.lines = D._flex(N, 12, 5, S.m.resin, dev.u, v.att);
+    v.redDv = { uLL: dev.u.uLL, uGlowC: rawCol(0.75, 0.02, 0.04), uGlowI: 0.01, uFloorY: -1e4 };
+    v.reds = D._flex(N, 10, 5, S.m.flesh, v.redDv, v.att);
     v.cuffs = D._inst(S.g.orchCuff, S.m.sinew, dev.u, N * 2, v.att);
     v.pt = GROW.map((g, k) => { const p = at(k, FX, g[3], FZ); return new THREE.Vector3(p[0], p[1], p[2]); });
-    v.rest = GROW.map((_, k) => { const p = at(k, ...REST); return new THREE.Vector3(p[0], p[1], p[2]); });
+    v.rest = GROW.map((_, k) => { const p = at(k, ...HANG); return new THREE.Vector3(p[0], p[1], p[2]); });
     v.tap = v.pt.map((p) => new THREE.Vector3(p.x, p.y - GLASS_DROP - GLASS_H - 0.05, p.z));
     v.vein = new THREE.Vector3(0, -2.7, -2.1);              // (the left forearm's upper face, in the elbow's frame)
-    v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1); v.m4 = new THREE.Matrix4();
+    v.a = new THREE.Vector3(); v.h = new THREE.Vector3(); v.b = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1); v.m4 = new THREE.Matrix4();
     for (let k = 0; k < N; k++) for (const i of [v.fruit, v.light]) i.setMatrixAt(k, v.m4.makeTranslation(v.pt[k].x, v.pt[k].y, v.pt[k].z));
-    v.s = { dt: 0.01, fr: 0.5, warm: 0.3, gulp: 0.01, run: 0.01, web: 0.01 };
-    v.dr = new Float32Array(N); v.red = new Float32Array(N); v.ph = new Float32Array(N); v.busy = 0; v.fell = 0; v.swal = new Float32Array(1);
+    // no two hang alike: each turned and leaning its own way (columns of a rotation)
+    v.rot = new Float64Array(N * 9);
+    for (let k = 0; k < N; k++) { const e = v.m4.makeRotationFromEuler(new THREE.Euler(0.09 * Math.sin(k * 2.3), k * 1.9, 0.1 * Math.cos(k * 1.7))).elements; for (let c = 0; c < 3; c++) for (let j = 0; j < 3; j++) v.rot[k * 9 + c * 3 + j] = e[c * 4 + j]; }
+    v.want = new Float64Array(4); v.cf = v.cv = null; looks(dev, v); v.tint = Float64Array.from(v.want);
+    v.s = { dt: 0.01, fr: 0.5, warm: 0.3, gulp: 0.01, run: 0.01, pour: 2.01 };
+    v.dr = new Float32Array(N); v.red = new Float32Array(N); v.ph = new Float32Array(N); v.out = new Float64Array(N); v.r0 = new Float64Array(N); v.r1 = new Float64Array(N); v.po = -1; v.fell = 0; v.swal = new Float32Array(1);
     for (let k = 0; k < N; k++) v.ph[k] = (k * 0.37) % 1;
   },
 
@@ -274,19 +344,31 @@ const KIND = {
     if (!(wm > 0)) wm = 0; else if (wm > 1) wm = 1;
     s.fr += (fr - s.fr) * slow;
     s.warm += (wm - s.warm) * slow;
+    // (dev.pwK and dev.glowK never fall under a quarter: what has no power stands still and goes nearly dark)
+    const live = st.on === false ? 0 : dev.pw >= 0.2 ? 1 : dev.pw > 0 ? dev.pw * 5 : 0, glow = (0.25 + 0.75 * live) * dev.glowK;
+    looks(dev, v);
+    for (let i = 0; i < 4; i++) v.tint[i] += (v.want[i] - v.tint[i]) * slow;
     fruits(dev, v, f);
-    v.fruitDv.uGlowI += glowStep((0.15 + 0.4 * s.fr) * dev.glowK - v.fruitDv.uGlowI);
-    v.web.uPh = dev.ph; v.web.uInner += glowStep((0.06 + 0.3 * s.fr) * dev.glowK - v.web.uInner);
-    // the swallow: once in half a minute, twelve seconds from the floor to the crown
-    s.run += (v.busy * dev.pwK - s.run) * slow;
+    v.fruitDv.uGlowI += glowStep((0.1 + 0.25 * s.fr) * glow - v.fruitDv.uGlowI);
+    v.web.uPh = dev.ph; v.web.uInner += glowStep((0.06 + 0.3 * s.fr) * glow - v.web.uInner);
+    v.web.uVein = 0.1 + v.tint[3]; v.web.uInnerC.setRGB(0.8 * v.tint[0], 0.75 * v.tint[1], 0.85 * v.tint[2]);
+    v.gulp.uGlowC.setRGB(v.tint[0], v.tint[1], v.tint[2]); v.gulp.uGlowI += glowStep(0.9 * v.tint[3] * glow - v.gulp.uGlowI);
+    // the swallow: once in half a minute while the trunk lifts, twelve seconds from the floor to the crown
+    s.run += ((st.up > 0 ? 1 : 0) * live - s.run) * slow;
     const g = s.gulp + dt / 30 * Math.min(1, s.run * 4), w = Math.floor(g);      // (no rare branch: one would throw the frame out of the optimiser)
     s.gulp = g - w; v.swal[0] += w;
-    v.gulp.uBT = s.gulp * 2.5 * 1.1 - 0.05; v.gulp.uBA = 0.055 * s.run;
+    v.gulp.uBT = s.gulp * 2.5 * 1.1 - 0.05; v.gulp.uBA = 0.055 * Math.max(s.run, s.pour < 1.2 ? 1 : 0);
+    // and one of its own for what somebody pours into the root (st.po counts them)
+    const po = st.po | 0;
+    if (po !== v.po) { if (v.po >= 0) { s.pour = -0.05; v.swal[0]++; } v.po = po; }
+    if (s.pour < 1.2) s.pour += dt / 9;
+    v.gulp.uBT2 = s.pour < 1.2 ? s.pour : -1;
     if (!f.full) return;
     v.light.instanceMatrix.needsUpdate = v.light.instanceColor.needsUpdate = true;
-    v.lit.uI += glowStep((0.2 + 0.5 * s.fr) * dev.glowK - v.lit.uI);
-    v.seam.uI += glowStep((0.15 + 0.85 * s.warm) * dev.glowK - v.seam.uI);
-    v.dropDv.uI += glowStep(0.9 * dev.glowK - v.dropDv.uI);
+    v.lit.uI += glowStep((0.35 + 0.6 * s.fr) * glow - v.lit.uI);
+    v.seam.uI += glowStep((0.15 + 0.85 * s.warm) * glow - v.seam.uI);
+    v.dropDv.uI += glowStep(0.9 * glow - v.dropDv.uI);
+    v.redDv.uGlowI += glowStep(0.5 * glow - v.redDv.uGlowI);
     drops(v);
     lines(D, dev, v, f);
   },

@@ -122,7 +122,7 @@ DONE = {
     ("orchard", "easeout"): "The line comes away clean and closes behind itself.",
     ("orchard", "free"): "The cuffs open. She sits up slowly, holding her arm.",
     ("orchard", "dripflask"): "You unhook a flask from the rack.",
-    ("orchard", "salt"): "You take a cake of salt from the port.",
+    ("orchard", "salt"): "You break a cake of salt from the crust at the root's foot.",
 }
 
 LOG = {

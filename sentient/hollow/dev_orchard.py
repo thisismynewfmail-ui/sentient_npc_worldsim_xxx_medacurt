@@ -190,7 +190,7 @@ class Orchard(Kind):
         return [cx + RING * dx, c[1] + SEAT_Y, cz + RING * dz], math.atan2(dx, dz)
 
     def st0(self, dev):
-        return {"dr": [0.0] * 6, "fr": round(FRUIT0 / FRUIT, 2), "tx": 0, "warm": 0.25, "ln": 0, "up": 0}
+        return {"dr": [0.0] * 6, "fr": round(FRUIT0 / FRUIT, 2), "tx": 0, "warm": 0.25, "ln": 0, "up": 0, "po": 0}
 
     # -------------------------------------------------------------------------------------------------- its record
     def look(self, dev, slot):
@@ -477,15 +477,17 @@ class Orchard(Kind):
             s.update(shut=False, out=False, seal_t=None)
 
     def pour(self, H, hive, dev, by=None):
-        """The chore `carry`: a canister of gel and salt into the port at the root; the trunk swallows it at once."""
+        """The chore `carry`: a canister of gel and salt into the cup at the root; the trunk swallows it at once."""
         if not hive_hand(H, hive, by) or dev.get("broken"):
             return False
         self.top_up(dev, 1.0)
         return True
 
     def top_up(self, dev, units):
+        """Broth into the root, by whosever hand: the trunk swallows it (st.po counts the mouthfuls: the browser sees each climb)."""
         fr = self.part(dev, "proc")["fr"] = min(FRUIT, self.fruit(dev) + units)
-        self.part(dev, "st")["fr"] = round(fr / FRUIT, 3)
+        st = self.part(dev, "st")
+        st["fr"], st["po"] = round(fr / FRUIT, 3), int(f_(st.get("po")) + 1) % 100
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         s = self.place(dev, slot)
@@ -630,7 +632,7 @@ class Orchard(Kind):
             return NO_FOOD
         _, name, key, gel = have[0]
         H.s.player.inv.remove(key, 1)
-        self.part(dev, "proc")["fr"] = min(FRUIT, self.fruit(dev) + gel)     # (the tile shows it at the next beat)
+        self.top_up(dev, gel)
         H.s.push_inventory(conn)
         H.devices.log(dev, "poured")
         return P.Done("The root takes it: %s. A swell starts up the trunk." % name.lower())
@@ -754,7 +756,7 @@ class Orchard(Kind):
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: not v["line"], why="Ease the line out first.", label="Open the cuffs")])],
         override="Trip the cuffs", exposure=("held_s",), states={"slack": ("fruit hangs slack", 1)},
         vit=("hr", "bp", "temp", "pain", "energy", "con"),
-        cos=[Cos("fruit", "color", "Fruit glow", "#d8c890"), Cos("veins", "range", "Trunk veins", 0.5, lo=0, hi=1, step=0.05)],
-        presets={"Hive": {"fruit": "#d8c890", "veins": 0.5}, "Moon": {"fruit": "#e8e8f8", "veins": 0.3}},
+        cos=[Cos("fruit", "color", "Fruit glow", "#f28f29"), Cos("veins", "range", "Trunk veins", 0.5, lo=0, hi=1, step=0.05)],
+        presets={"Hive": {"fruit": "#f28f29", "veins": 0.5}, "Moon": {"fruit": "#e8e8f8", "veins": 0.3}},
         logs={"refilled": "{name} refilled", "transfusion": "A unit returned to {name}", "full": "{name}'s drip opened to full",
               "poured": "A stranger fed the root"})
