@@ -277,6 +277,22 @@ export async function run(reg) {
       Us.uSheen.value = 1; Us.uTone.value = 0.4;
       out.sheen = { step1: dd(s1, s95), step0: dd(s05, s0), full: dd(s1, s0), tone: dd(s1, t35) };
     }
+    // the paintings on a wall (WP-10b): 240 x 240 pixels of its brightness, seen square on, so many tiles across (v up it)
+    const WP = 240, wpx = new Uint8Array(WP * WP * 4), wcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    const wall = (k, tiles) => {
+      const w = tiles / M.LIT[k][5], g = new THREE.PlaneGeometry(w, w), uv = g.attributes.uv, sc = new THREE.Scene(), L = new Float32Array(WP * WP);
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * w);
+      sc.add(one(g, k, lit())); wcam.left = wcam.bottom = -w / 2; wcam.right = wcam.top = w / 2; wcam.position.set(0, 0, 2); wcam.updateProjectionMatrix(); wcam.updateMatrixWorld();
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, WP, WP); renderer.setScissor(0, 0, WP, WP); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(sc, wcam);
+      gl.readPixels(0, 0, WP, WP, gl.RGBA, gl.UNSIGNED_BYTE, wpx); renderer.setScissorTest(false); g.dispose();
+      for (let i = 0; i < L.length; i++) L[i] = wpx[i * 4] * 0.299 + wpx[i * 4 + 1] * 0.587 + wpx[i * 4 + 2] * 0.114;
+      return L;
+    };
+    // how much a wall repeats: its slopes against its slopes one tile (120 of its pixels) on, across it and up it (1: the same
+    // picture again)
+    const again = (L, dx, dy) => { let ab = 0, aa = 0, bb = 0; for (let y = 3; y < WP - 3 - dy; y++) for (let x = 3; x < WP - 3 - dx; x++) for (const d of [3, 3 * WP]) { const i = y * WP + x, j = i + dy * WP + dx, a = L[i + d] - L[i - d], b = L[j + d] - L[j - d]; ab += a * b; aa += a * a; bb += b * b; } return +(ab / Math.sqrt(aa * bb || 1)).toFixed(3); };
+    const repeats = (k) => { const L = wall(k, 2); return [again(L, 120, 0), again(L, 0, 120)]; };
+    out.again = { flesh: repeats('flesh') };
   } catch (e) { out.behaviourFatal = String(e.stack || e).slice(0, 900); }
   glErr('behaviour');
   out.programs = renderer.info.programs.length;
@@ -423,6 +439,10 @@ def main():
         check(sh and sh["full"][1] > 4 * max(sh["step1"][1], sh["step0"][1], 0.05) and sh["step1"][0] <= 24 and sh["step0"][0] <= 24 and sh["tone"][0] <= 24,
               "the shared sheen and grade never switch a lit surface: one stepper frame (0.05) changes a bone sac by at most 24 of 255 a "
               "channel - the step down to the cheap level too - while the whole way changes it far more (max, mean: %s)" % sh)
+        ag = res.get("again") or {}
+        check(max(ag.get("flesh") or [1]) <= 0.78,
+              "a wall of flesh does not stand in rows: one tile of its painting on, across it or up it, it is not the same picture again (likeness %s; "
+              "1 is a stamp, a second, larger, shifted reading of the painting keeps it under 0.78)" % ag.get("flesh"))
         fr = res.get("front") or {}
         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "

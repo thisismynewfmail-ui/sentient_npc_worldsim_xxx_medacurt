@@ -273,7 +273,13 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 base = uBase * vCol;
   // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
-  vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
+  vec2 at = vUv * uTexS;
+  vec4 tx = texture(uBio, vec3(at, uLayer));
+  // (flesh's is read twice, the second time larger, shifted and leaning over the first: a painting of 32 texels comes back
+  // every tile, and alone it stood on a wall in rows)
+  vec2 at2 = vec2(at.x * 0.57 + at.y * 0.11 + 0.37, at.y * 0.43 + 0.61);
+  bool twice = uPat > 1.5 && uPat < 2.5;
+  if (twice) tx = mix(tx, texture(uBio, vec3(at2, uLayer)), 0.45);
   float hgt = tx.a;
   base = mix(base, base * tx.rgb * 2.2, uTexK);
   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
@@ -905,7 +911,7 @@ export const CONDUIT_TYPES = Object.freeze(Object.keys(CONDUITS));
 export const LIT = Object.freeze({
   chitin: [0, [0.06, 0.07, 0.065], 9, 1.0, 0, 2.0, 0.35, 0.6, 0, 0.12],          // CHITIN[2]
   bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.5, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
-  flesh: [2, [0.38, 0.12, 0.17], 6, 0.28, 2, 1.5, 0.4, 0.35, 0.5, 0],           // FLESH[6] (dry tissue, never wet: uGloss 0.28)
+  flesh: [2, [0.38, 0.12, 0.17], 6, 0.28, 2, 1.5, 0.45, 0.45, 0.5, 0],          // FLESH[6] (dry tissue, never wet: uGloss 0.28)
   metal: [3, [0.085, 0.095, 0.1], 4, 0.6, 18, 2.0, 0.3, 0.4, 0, 0.04],          // CHITIN[1], cooled
   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
   throat: [5, [0.32, 0.1, 0.13], 1, 0.6, 2, 1.5, 0.25, 0.2, 0.4, 0],            // FLESH[5]

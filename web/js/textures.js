@@ -4622,26 +4622,27 @@ function bioChitin(t) {
   t.h = h;
   return t;
 }
-// flesh as the devices wear it: living tissue in long swollen bundles along the part (v), fibres running with them, veins
-// over them and soft creases between - never a pavement of round lobes (WP-10b repair: on a large wall those read as
-// cobbles) - without the glints the wall paints in (the shader lights it dry and matte), with the bundles' own height
+// flesh as the devices wear it: dry fibrous tissue - long strands of unequal width running on along the part (v) from tile
+// to tile, wandering a little, rising and sinking, their furrows never ending, fine fibres in them, a dark vein or two
+// crossing - never a pavement of lobes: whatever ends inside a tile stands on a wall in rows of equal scales - without the
+// glints the wall paints in (the shader lights it matte), with the strands' own height
 function bioFlesh(t) {
-  const r = t.r, w = worley(r, 4, 1.0, 1, 0.42, 2), w2 = worley(r, 7, 1.0, 1, 0.55, 4), f = fbm(r, 3, 4), fine = vnoise(r, 16), fib = vnoise(r, 16, 1, 0.25);
-  const h = new Float32Array(N), v = new Float32Array(N);
-  for (let k = 0; k < N; k++) h[k] = Math.max(1 - smooth(w.f1[k] / 8), 0.7 * (1 - smooth(w2.f1[k] / 4.5))) * 0.6 + f[k] * 0.3 + (fib[k] - 0.5) * 0.3;   // bundles of two sizes, fibred
-  const lit = relief(h, { light: 1.8, shadow: 0.35, cavity: 0.9, len: 2 });
-  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.45 + (fine[k] - 0.5) * 0.04 + (fib[k] - 0.5) * 0.08 - (w.f2[k] - w.f1[k] < 1.1 ? 0.12 : 0);
-  t.mapc(v, FLESH, 0.35);
-  const vein = branches(r, { n: 3, len: 24, wiggle: 0.55, fork: 0.1 });
+  const r = t.r, bend = fbm(r, 2, 2), f = fbm(r, 3, 3), swell = vnoise(r, 6, 1, 0.34), fib = vnoise(r, 16, 1, 0.13), fine = vnoise(r, 16);
+  const h = new Float32Array(N), v = new Float32Array(N), T = Math.PI * 2;
   for (let k = 0; k < N; k++) {
-    if (!vein.m[k]) continue;
-    const x = k & W, y = k >> 5;
-    t.px(x, y, mixc(C('#1a0c2a'), C('#3a1c4c'), fine[k]));
-    h[k] += 0.12;
+    const x = ((k & W) + (bend[k] - 0.5) * 8) / S, p = x * 6 + 0.34 * Math.sin(T * x + 1) + 0.16 * Math.sin(2 * T * x + 2.4), q = (((p % 1) + 1) % 1) * 2 - 1;
+    const cleft = Math.exp(-(((1 - Math.abs(q)) / 0.3) ** 2)), round = 1 - q * q;                                     // the furrow between two strands; a strand's rounded back
+    h[k] = clamp(0.44 + round * 0.24 - cleft * 0.3 + (swell[k] - 0.5) * 0.3 + (f[k] - 0.5) * 0.14 + (fib[k] - 0.5) * 0.22 + (fine[k] - 0.5) * 0.05);
+    v[k] = 0.5 + round * 0.12 - cleft * 0.34 + (swell[k] - 0.5) * 0.22 + (f[k] - 0.5) * 0.24 + (fib[k] - 0.5) * 0.3 + (fine[k] - 0.5) * 0.05;
   }
-  let lo = 1e9, hi = -1e9;
-  for (let k = 0; k < N; k++) { if (w.f2[k] - w.f1[k] < 1.1) h[k] -= 0.1; lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); }
-  for (let k = 0; k < N; k++) h[k] = (h[k] - lo) / Math.max(1e-6, hi - lo);
+  t.mapc(v, FLESH, 0.35);
+  const vein = branches(r, { n: 2, len: 26, wiggle: 0.5, fork: 0.12 }), soft = blur(Float32Array.from(vein.m, (m) => (m ? 1 : 0)), 1);
+  for (let k = 0; k < N; k++) {
+    if (soft[k] <= 0) continue;
+    const i = k * 4, a = clamp(soft[k] * 1.5) * 0.45;
+    t.px(k & W, k >> 5, mixc([t.d[i], t.d[i + 1], t.d[i + 2]], C('#2a1430'), a));
+    h[k] = clamp(h[k] + soft[k] * 0.14);
+  }
   t.h = h;
   return t;
 }

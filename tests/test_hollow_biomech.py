@@ -910,6 +910,10 @@ def main():
     gr = bio.get("grain") or {}
     cg = gr.get("bio_cart") or [1, 0, 0]
     check(cg[1] >= 1.8 * cg[0], "cartilage is painted ribbed: its relief is rings round the part, not streaks along it (mean step round and along: %s)" % cg[:2])
+    fg = gr.get("bio_flesh") or [1, 1, 255]
+    check(fg[1] <= 0.4 * fg[0] and fg[2] <= 40,
+          "flesh is painted as strands that run on along it, tile after tile: nothing in it ends, so no row of equal scales stands on a wall (mean step "
+          "round and along, its rows' means apart: %s)" % fg)
     env = bio.get("env") or [1, 0]
     check(not bio.get("err") and env[0] < 0.2 and env[1] > 0.4, "the hall the glossy surfaces mirror is dark but for its lamps (mean %s, brightest %s)" % tuple(env))
     far = {k: v for k, v in (bio.get("detail") or {}).items() if not 0.38 <= v <= 0.5}
