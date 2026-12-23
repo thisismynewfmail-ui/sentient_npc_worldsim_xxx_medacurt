@@ -1,0 +1,32 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-mimic",
+   "title": "WP-D6.2 `mimic` - Mimic Glass",
+   "device": "mimic",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d6-mimic",
+ "run": "wf_33be1029-3dc",
+ "started": "2026-12-23T09:38:59.613Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a9cf8226136de7af4",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-mimic",
+ "head": "ae92f27f9ea07d5a08dfbc4027cffff032f09d8e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:37Z"
+}
