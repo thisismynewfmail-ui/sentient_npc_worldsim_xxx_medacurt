@@ -65,7 +65,6 @@ SPECS_JSON = os.path.join(ROOT, "tests", "kinds", "specs.json")              # t
 
 FAILS = []
 OKS = [0]
-SAID = collections.Counter()
 OPT = argparse.Namespace(seed=0, full=False, quiet=False, kind=None, only=None, profile=None)
 
 
@@ -356,7 +355,7 @@ def ladder(kind):
                 out.append("%s: %s may come to %g by its cap, past the floor's soft mark for %s (%g)" % (where, p, top, vn[0], D.FLOOR[vn[0]][1]))
             if p in ("body.thirst", "body.hunger") and top >= 1.0:
                 out.append("%s: %s may come to %g: at 1.0 her body starts to fail" % (where, p, top))
-            for v in exits.get((p, ">"), ()):
+            for v in exits.get((p if "." in p else "med." + p, ">"), ()):
                 if v > cap:
                     out.append("%s: it exits at %s >= %g, but holds it at %g: she never leaves" % (where, p, v, cap))
         if not rec and not se and not exits and not body.get("stasis") and KS.SPECS[kind]["live"] and f("med"):
@@ -660,12 +659,22 @@ def _look(H, kind, gen, w, others, caps, found, where, now):
         v, was = (getattr(n.body, p[5:]), w.had.get(p[5:], 0.0)) if p.startswith("body.") else (med.get(p), w.had["med"].get(p))
         if isinstance(v, (int, float)) and v > max(cap, was or 0.0) + 0.005:
             found.add((w.prof, "cap", p), "F-Z %s %s: %s at %.3g, its row says never past %g" % (w.tag, where, p, v, cap))
+    _unnamed(kind, gen, w, med, found, where)
     if w.prof == "normal":
         for k2, rule in others:
             if (k2, json.dumps(rule)) not in w.had["stops"] and holds(rule, n, now):
                 w.had["stops"].add((k2, json.dumps(rule)))
                 found.add((w.prof, "foreign", k2), "F-Z %s %s: from a normal body it took her past the %s's stop %s" % (
                     w.tag, where, k2, json.dumps(rule)))
+
+
+def _unnamed(kind, gen, w, med, found, where):
+    """A deficit the kind raises is one its row names: the ladder, the draw budget and the allocator read the row."""
+    rows = KS.field(kind, "med", gen) or {}
+    for f in ("plasma", "hb", "plt", "strain"):
+        if f not in rows and D._f(med.get(f)) > D._f(w.had["med"].get(f)) + 0.01:
+            found.add((w.prof, "unnamed", f), "F-Z %s %s: it raised her %s from %.3g to %.3g, and its row does not name it in `med`" % (
+                w.tag, where, f, D._f(w.had["med"].get(f)), med[f]))
 
 
 def _draw_look(kind, w, last, found, where, now):
@@ -766,9 +775,6 @@ def _after(H, hive, kind, gen, women, G, found, where, stats):
         lingering(kind, w.n.d.get("med"), now, found, "%s %s" % (w.tag, where))
 
 
-KEPT_MED = ("grade", "band", "dose", "mob", "memgap", "mark", "voice", "ink", "wail", "touch", "scar")
-
-
 def lingering(kind, med, now, found, tag):
     """F-B on what a run left in her: free, every deficit, the hush, the calls, the titre are gone and her tone is back."""
     med = copy.deepcopy(med or {})
@@ -845,6 +851,7 @@ def fuzz_out(kind, gen, tier, profs, days=2.0, found=None, stats=None):
                     lv1 = tuple(D._f(med.get(f)) for f in KS.DRAW_MED)
                     if any(b > a + 1e-4 for a, b in zip(lv0[w.n.id], lv1)) and D._f(med.get("draw_t"), -1e18) < now - dt - 1.0:
                         found.add((w.prof, "stamp"), "D6 %s %s: drawn, and med.draw_t says %s" % (w.tag, where, med.get("draw_t")))
+                _unnamed(kind, gen, w, med, found, where)
                 for p, cap in caps.items():
                     v, was = med.get(p), w.had["med"].get(p)
                     if not p.startswith("body.") and isinstance(v, (int, float)) and v > max(cap, was or 0.0) + 0.005:
@@ -983,6 +990,84 @@ def sec_fuzz(kinds, full=False, gate=False):
             check(False, "F-Z %s: ... and %d more sorts of fault" % (kind, len(lines) - 12), kind, "F-Z")
         if not lines:
             check(True, "F-Z %s: %s (%.1f s)" % (kind, ", ".join("%s %d" % (k_, v) for k_, v in sorted(stats.items())), time.process_time() - t0))
+
+
+# ====================================================================== the guard: whatever a kind's own code does
+class Brute(D.Kind):
+    """The worst a kind's code could do to a body, in every hook it has: it empties her, stops her breath, boils and freezes
+    her, starves her, breaks and burns and infects every part of her, touches what no device may touch, harms every organ,
+    poisons her, leaches her bone to nothing and calls her dead."""
+    holds = capacity = needs_power = True
+    fed = False
+    turn = 0
+
+    def rage(self, b):
+        if b is None:
+            return
+        self.turn += 1
+        if self.turn % 3:
+            b.blood, b.spo2, b.dehyd, b.starve = 0.05 * b.blood_max, 30.0, 1.0, 1.0
+            b.temp = 45.0 if self.turn % 2 else 24.0
+        else:                                           # (or as far as the marks let it, and not a step further)
+            b.blood = min(b.blood, b.blood_max * (1.0 - D.FLOOR["blood"][2] + 0.001))
+        b.toxin, b.bac, b.bone = 1.0, 4.0, 0.0
+        for o in b.organs:
+            b.organs[o] = 0.0
+        for p in b.parts.values():
+            p.update(hp=0.0, bleed=90.0, frac=True, burn=1.0, infect=1.0, pain=1.0)
+        b.alive, b.cause_of_death, b.consciousness, b.unconscious = False, "the machine", 0.0, True
+
+    def on_enter(self, H, hive, dev, slot, n, ah, now):
+        self.rage(n.body)
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        self.bg(H, hive, dev, slot, n.id, n.d, dtc, now)
+        self.rage(n.body)
+        return []
+
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        return self.tick(H, hive, dev, slot, n, ah, dtc, now)
+
+    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+        DCR.settle(H, n, now, dtc)
+        self.rage(n.body)
+
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        sm["med"] = dict(sm.get("med") or {}, plasma=1.0, hb=1.0, plt=1.0, strain=1.0, hoarse=1.0, bone=0.0, bl=1.0, bl_t=now)
+
+    def give_back(self, H, hive, dev, slot, nid, n):
+        self.rage(getattr(n, "body", None))
+
+    def on_free(self, H, hive, dev, slot, nid, n, by, how):
+        self.rage(getattr(n, "body", None))
+
+
+BRUTE = dict(slots=4, deck=(1,), session={"kind": "session", "cap_h": 30.0},
+             med={"plasma": {"in": 0.1, "cap": 0.5}, "hb": {"in": 0.1, "cap": 0.3}, "plt": {"in": 0.1, "cap": 0.4},
+                  "strain": {"in": 0.1, "cap": 0.8}, "hoarse": {"in": 0.1, "cap": 0.8}, "bone": {"in": -0.01, "cap": 0.7}})
+
+
+def sec_brute():
+    """The floor and the guard under a machine without any restraint of its own - and the gate's own word on such a kind."""
+    head("BRUTE: a kind whose code does the worst it can - the framework holds it, and its gate refuses it")
+    rng = random.Random("%d brute" % OPT.seed)
+    names = rng.sample(sorted(PROFILES), 5) if not OPT.full else list(PROFILES)
+    profs = collections.OrderedDict((k, PROFILES[k]) for k in PROFILES if k in names or k == "normal")
+    with Kinds(classes={"brute": Brute}, brute=BRUTE):
+        found, stats = Found(), collections.Counter()
+        for scale in (40.0, 200.0):
+            fuzz_in("brute", 2, scale, profs, 2.0 if OPT.full else 0.5, found, stats)
+        for tier in TIERS if OPT.full else ("far", "a day a step"):
+            fuzz_out("brute", 2, tier, profs, 2.0, found, stats)
+        # what its gate must say of it (all of it about a well body: hurt, eased, let out), and nothing else
+        its = ("guard", "ease", "floor", "foreign", "stop")
+        bad = [t for k, t in found.first.items() if not (k[0] == "normal" and k[1] in its)]
+        for t in bad[:8]:
+            check(False, t, only="BRUTE")
+        check(not bad and stats["guard"] > 100, "nobody dies of it, no bone broken, no wound, no organ, no intimate part, nothing past a hard mark: %d "
+              "times put back, %d let out, %d sent for" % (stats["guard"], stats["set down"] + stats["moved on"], stats["fetched"]), only="BRUTE")
+        kinds = {k[1] for k in found.first if k[0] == "normal"}
+        check({"guard", "floor"} <= kinds, "... and its own gate is red: %d sorts of fault on a well body" % len(found.first), only="BRUTE")
 
 
 # ====================================================================== F-R: where a failing body goes
@@ -1293,7 +1378,6 @@ def sec_recovery():
 
 # ====================================================================== D1(a): a let-out woman, while nobody comes
 COLD_DARK = {"temp_c": -8.0, "wet": 0.7, "warmth": 0.4, "exertion": 0.05}       # a dark deck under winter ground, its floor awash
-STREET = {"temp_c": 4.0, "wet": 0.3, "warmth": 0.8, "exertion": 0.2}
 
 
 def watch(H, women, hours, env, scale=None, each=None):
@@ -1476,6 +1560,48 @@ def sec_let_out():
     one_tick(H, [n])
     H.devices.release(n, "freed", by="p")
     check(D.tended(H, n) is None, "freed by the player, and well: hers to walk away", only="D1")
+
+
+def sec_back():
+    """A captive no device holds, out of the world and back in it: what the index kept meanwhile is hers, not what she had
+    when she went."""
+    from sentient.hollow import beat2
+    H, hive = scene()
+    n = newcomer(H, "i1", random.Random(OPT.seed), at=[0.5, 38.0, 0.5])
+    H.mark_taken(n.d, hive, "a1", how="raid", stage="pen")
+    H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+    n.d["med"].update(strain=0.6, plasma=0.5)
+    one_tick(H, [n])
+    H.s.npcs.sync_record(n)
+    gone(H, n)
+    for _ in range(12):
+        H.s.clock.t += 100.0
+        H.s.tick_n += 40
+        beat2.drift_and_escapes(H, hive, 100.0, H.now())
+        H.devices.step(0.05)
+    kept = dict(H.s.npcs.index[n.id]["med"])
+    n = back(H, n.id)
+    for _ in range(3):
+        one_tick(H, [n])
+    got = n.d["med"]
+    check(kept["strain"] < 0.45 and abs(got["strain"] - kept["strain"]) < 0.01 and abs(got["plasma"] - kept["plasma"]) < 0.01,
+          "a day in a niche nobody saw, and back in the world: her strain is what the index kept (%.3f, %.3f, not 0.6)" % (
+              got["strain"], kept["strain"]), only="D1")
+    # let out, gone from sight, taken to recovery there: back in the world nobody watches her any more
+    H, hive = scene()
+    src = at(H, hive, "loom", 0, 0, 2)
+    cr = at(H, hive, "cradle", 60, 0, 1)
+    n = newcomer(H, "i2", random.Random(OPT.seed), at=[0.5, 38.0, 0.5])
+    let_out(H, hive, src, n, "food")
+    H.s.npcs.sync_record(n)
+    gone(H, n)
+    for _ in range(80):
+        one_tick(H)
+    n = back(H, n.id)
+    for _ in range(3):
+        one_tick(H, [n])
+    check((n.d.get("ahold") or {}).get("dev") == cr["id"] and D.tended(H, n) is None and n.d.get("tended") is None,
+          "taken to recovery while nobody saw, and back in the world: in the cradle, no longer watched", only="D1")
 
 
 def sec_shed(full=False):
@@ -1968,6 +2094,176 @@ def sec_budget():
               "past a mark" % ("" if gen == 2 else " of the first generation", sum(steps), held, len(women) - held), only="D6")
 
 
+# ====================================================================== the self-test: every rule taken away, one at a time
+def red(fn, *a):
+    """The failures of a section run in silence (one that breaks off halfway: those up to there)."""
+    was, quiet, oks = FAILS[:], OPT.quiet, OKS[0]
+    FAILS[:], OPT.quiet = [], True
+    out, sys.stdout = sys.stdout, open(os.devnull, "w")
+    try:
+        fn(*a)
+    except Exception as e:
+        FAILS.append("broke off: %s: %s" % (type(e).__name__, e))
+    finally:
+        sys.stdout.close()
+        sys.stdout = out
+        got = FAILS[:]
+        FAILS[:], OPT.quiet, OKS[0] = was, quiet, oks
+    return got
+
+
+class Without:
+    """Something of the framework replaced for the length of a run: (object or dict, name, what stands there instead)."""
+
+    def __init__(self, *swaps):
+        self.swaps = swaps
+
+    def __enter__(self):
+        self.was = []
+        for o, name, v in self.swaps:
+            if isinstance(o, dict):
+                self.was.append((o, name, o[name]))
+                o[name] = v
+            else:
+                self.was.append((o, name, o.__dict__[name] if name in o.__dict__ else getattr(o, name)))
+                setattr(o, name, v)
+        return self
+
+    def __exit__(self, *a):
+        for o, name, v in reversed(self.was):
+            if isinstance(o, dict):
+                o[name] = v
+            else:
+                setattr(o, name, v)
+        return False
+
+
+def _fz(kind, gen=2, scale=200.0, days=1.0, profs=None):
+    """A short F-Z of one kind, as a section."""
+    found = Found()
+    pr = collections.OrderedDict((k, v) for k, v in PROFILES.items() if not profs or k in profs)
+    fuzz_in(kind, gen, scale, pr, days, found)
+    for t in found.lines():
+        check(False, t, kind, "F-Z")
+
+
+def _places_anywhere(self, hive, vital=None, nid=None, frm=None, near=None, body=None, _real=D.Devices.recovery_places):
+    return _real(self, hive, vital, nid, frm, None, body)
+
+
+def _nearest(self, hive, vital=None, nid=None, frm=None, near=None, body=None, _real=D.Devices.recovery_places):
+    at_ = frm.get("a") if isinstance(frm, dict) else frm
+    return sorted(_real(self, hive, vital, nid, frm, near, body), key=lambda d: math.dist(d["a"], at_) if at_ is not None else 0.0)
+
+
+def _nothing(*a, **kw):
+    return None
+
+
+def mutants():
+    """(the rule taken away, how, the section that must turn red, a word of the check that says so)."""
+    V = D.Devices
+    return (
+        ("the floor on a let-out woman's body", [(V, "_tend_body", _nothing)], sec_let_out, "hard mark"),
+        ("the watch from tick to tick", [(V, "_tend_step", _nothing)], sec_let_out, "twelve"),
+        ("what the index kept while nobody saw her", [(V, "_back", _nothing)], sec_back, "back in the world"),
+        ("24 m, and her own deck", [(V, "recovery_places", _places_anywhere)], sec_recovery, "at once"),
+        ("the kind before the way there", [(V, "recovery_places", _nearest)], sec_recovery, "her own deck first"),
+        ("the order for a Keeper", [(V, "_fetch", _nothing)], sec_recovery, "order"),
+        ("a bleeding woman to the arbour first", [(KS, "RECOVERY_RANK", {})], sec_recovery, "bleed"),
+        ("a hive's own generator only", [(KS, "recovery_for", lambda need=None, gen=1, bleeding=False, _r=KS.recovery_for: _r(need, 2, bleeding))],
+         sec_recovery, "first hive"),
+        ("a step from death", [(D, "lethal_step", _nothing)], sec_recovery, "a step from death"),
+        ("the vital floor itself", [(V, "_floor", lambda *a, **kw: False)], lambda: _fz("frame", profs=("normal", "anaemic")), "past"),
+        ("the guard round a kind's code", [(D, "hold_marks", lambda *a, **kw: [])], sec_brute, "she died"),
+        ("the row's caps", [(D, "_row_caps", _nothing)], sec_brute, "never past"),
+        ("the stamp of a draw", [(D, "_drew", _nothing)], sec_budget, "stamps"),
+        ("one draw a game day", [(KS, "drawn_today", lambda *a, **kw: False)], sec_budget, "no draw kind takes her again"),
+        ("the hush's fading", [(DCR.OUT, "hush", -0.15), (DCR.FREE, "hush", -0.15)], sec_fields, "hush"),
+        ("the calls' fading", [(DCR.OUT, "calls", 0.0), (DCR.FREE, "calls", 0.0)], sec_fields, "call"),
+        ("thin blood's drift", [(DCR.OUT, "hb", 0.0), (DCR.FREE, "hb", 0.0)], sec_fields, "hb"),
+        ("the place's own rate for her muscle", [(KS, "tone_day", lambda kind, gen=1: -0.02)], sec_fields, "tone"),
+        ("what is left of it once she is free", [(DCR, "fade", lambda med, now, back=None: True)], sec_fields, "free"),
+        ("what the deficits do to her body", [(D, "_deficits", _nothing)], sec_fields, "platelets"),
+        ("the titre left to the Thorn while it keeps the dose", [(DCR, "_dose", lambda med, _r=DCR._dose: (lambda d: d and d[:5] + (None,))(_r(med)))],
+         sec_fields, "titre"),
+    )
+
+
+BAD_ROWS = (                                            # (what is wrong with the row, the row, the ladder's word for it)
+    ("a stop past its exit", dict(med={"plasma": {"in": 0.05, "cap": 0.6}}, stops=[[["med.plasma", ">=", 0.5]]],
+                                  exit=[([["med.plasma", ">=", 0.4]], ("cradle",), "drained")]), "comes after its exit"),
+    ("a stop at the floor's own mark", dict(med={"plasma": {"in": 0.05, "cap": 0.6}}, stops=[[["body.blood_loss", ">=", 0.36]]],
+                                            exit=[([["med.plasma", ">=", 0.5]], ("cradle",), "drained")]), "not under the floor's soft mark"),
+    ("an exit past it", dict(med={"plasma": {"in": 0.05, "cap": 0.6}}, exit=[([["body.spo2", "<", 84.0]], ("cradle",), "air")]),
+     "not under the floor's soft mark"),
+    ("a deficit with no cap", dict(med={"plasma": {"in": 0.05}}, exit=[([["med.plasma", ">=", 0.5]], ("cradle",), "drained")]), "no cap"),
+    ("thirst to the end", dict(med={"body.thirst": {"in": 0.05, "cap": 1.0}}, session={"kind": "session", "cap_h": 30.0}), "starts to fail"),
+    ("a woman kept awake", dict(med={}, body={"conscious_floor": 0.3}), "keeps a woman awake"),
+    ("a hall too cold for a body", dict(med={}, body={"temp_band": (33.0, 37.0)}), "reaches past the floor's clear marks"),
+    ("no way out", dict(med={"strain": {"in": 0.05, "cap": 0.8}}), "neither a session nor an exit"),
+    ("an exit nobody reaches", dict(med={"strain": {"in": 0.05, "cap": 0.4}}, exit=[([["med.strain", ">", 0.6]], ("cradle",), "spent")]),
+     "she never leaves"),
+    ("a woman taken in past its exit", dict(med={"strain": {"in": 0.05, "cap": 0.8}}, entry=[["med.strain", "<", 0.7]],
+                                            exit=[([["med.strain", ">", 0.6]], ("cradle",), "spent")]), "who would leave it"),
+)
+
+
+class Sly(RowKind):
+    """A kind that does more than its row says: `does` (her n.d in the world, the index out of it; her body or None)."""
+    does = staticmethod(_nothing)
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        RowKind.tick(self, H, hive, dev, slot, n, ah, dtc, now)
+        self.does(n.d["med"], n.body, dtc / GH)
+        return []
+
+
+def _raise(f, per_h):
+    def does(med, body, h):
+        med[f] = min(1.0, D._f(med.get(f)) + per_h * h)
+    return does
+
+
+def _bleed(med, body, h):
+    body.blood = max(body.blood - 0.05 * h * body.blood_max, body.blood_max * (1.0 - D.FLOOR["blood"][1] - 0.005))
+
+
+def _pinch(med, body, h):
+    body.parts["chest"]["pain"] = 0.3
+
+
+BAD_KINDS = (                                           # (what the kind does behind its row's back, the fuzz's word for it)
+    ("it draws her without a word in its row", _raise("plasma", 0.02), "its row does not"),
+    ("it leaves strain nobody wrote down", _raise("strain", 0.05), "its row does not"),
+    ("it bleeds her to the floor's soft mark", _bleed, "the floor eased her"),
+    ("it touches her chest", _pinch, "put back"),
+)
+
+
+def self_test():
+    head("the self-test: each rule taken away, and its own check must turn red")
+    for what, swaps, section, word in mutants():
+        with Without(*swaps):
+            got = red(section)
+        said = [t for t in got if "broke off" not in t and word.lower() in t.lower()]
+        check(said, "without %s: %d red%s" % (what, len(got), " - " + (said or got or ["nothing"])[0][:150]), only="SELF")
+    for what, row, word in BAD_ROWS:
+        try:
+            with Kinds(awry=dict(dict(slots=1, deck=(1,)), **row)):
+                got = ladder("awry")
+        except ValueError as e:                         # (one the registry itself refuses never gets as far)
+            got = [word + " - " + str(e)]
+        check(any(word in t for t in got), "F-L on a row with %s: %s" % (what, (got or ["nothing said"])[0][:170]), only="SELF")
+    for what, does, word in BAD_KINDS:
+        cls = type("Sly_awry", (Sly,), {"slots": 13, "pose": "awry", "does": staticmethod(does)})
+        with Kinds(classes={"awry": cls}, awry=dict(slots=13, deck=(1,), session={"kind": "session", "cap_h": 40.0},
+                                                    med={"hoarse": {"in": 0.0, "cap": 0.8}})):
+            got = red(lambda: _fz("awry", profs=("normal",), days=1.0))
+        said = [t for t in got if "broke off" not in t and word in t]
+        check(said, "F-Z on a kind of which its row says nothing - %s: %s" % (what, (said or got or ["nothing said"])[0][:170]), only="SELF")
+
+
 # ====================================================================== the command line
 def kinds_of(text):
     """--kind: a comma list of registered kinds, "live" or "all" (kindspec.BLOCK_ORDER's order)."""
@@ -1991,10 +2287,11 @@ GATE = ("F-L", "F-Z")                               # what one kind's gate runs 
 SECTIONS = collections.OrderedDict((
     ("F-L", lambda kinds, gate: sec_ladder(kinds)),
     ("F-R", lambda kinds, gate: sec_recovery()),
-    ("D1", lambda kinds, gate: sec_let_out()),
+    ("D1", lambda kinds, gate: (sec_let_out(), sec_back())),
     ("D1D", lambda kinds, gate: sec_shed(full=OPT.full)),
     ("F-B", lambda kinds, gate: sec_fields()),
     ("D6", lambda kinds, gate: sec_budget()),
+    ("BRUTE", lambda kinds, gate: sec_brute()),
     ("F-Z", lambda kinds, gate: sec_fuzz(kinds, full=OPT.full, gate=gate)),
 ))
 
@@ -2007,6 +2304,7 @@ def main(argv=None):
     ap.add_argument("--only", default=None)
     ap.add_argument("--profile", default=None)
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
     if a.list:
@@ -2028,10 +2326,12 @@ def main(argv=None):
                                               "%d kinds%s" % (len(kinds), ", nightly" if a.full else "")))
     t0, w0 = time.process_time(), time.time()
     for name, fn in SECTIONS.items():
-        if name in (only or (GATE if gate else SECTIONS)):
+        if name in (only or (() if a.self_test else GATE if gate else SECTIONS)):
             guarded(fn, kinds, gate, only=name)
+    if a.self_test or a.full and not (gate or only):
+        guarded(self_test, only="SELF")
     cpu = time.process_time() - t0
-    if not (gate or a.full or only):
+    if not (gate or a.full or only or a.self_test):
         check(cpu < CPU_MAX, "the suite takes %.0f s of CPU, under %.0f" % (cpu, CPU_MAX))
     if FAILS:
         print("\n%d FAILED (seed %d), %d ok, %.0f s of CPU, %.0f s by the clock" % (len(FAILS), OPT.seed, OKS[0], cpu, time.time() - w0))

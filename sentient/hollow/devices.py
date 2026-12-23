@@ -1034,8 +1034,9 @@ def lethal_step(b, step, exertion=0.0):
 # body before each such call and holds it to the marks after (hold_marks): a kind's hook may take a vital toward its hard
 # mark but never past it (nor, past it already, any further) - the floor then lets her go to recovery as for anything
 # else; a player's verb may not make any vital worse at all; and neither may ever wound (open or worsen a bleeding, harm a
-# part or an organ, poison her, make her drunk) or kill: whatever it did past that is put back at once, counted in GUARDED
-# and said once per kind and hook (errors.note: the kind's bug).
+# part or an organ, poison her, make her drunk), take her bone under its floor (dev_cradle.BONE_FLOOR), touch an intimate
+# part or kill: whatever it did past that is put back at once, counted in GUARDED and said once per kind and hook
+# (errors.note: the kind's bug).
 FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
 
 
@@ -1058,6 +1059,7 @@ def body_mark(b):
         parts = getattr(b, "parts", None) or {}
         return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
                 "temp": _f(b.temp, 37.0), "toxin": _f(getattr(b, "toxin", 0.0)), "bac": _f(getattr(b, "bac", 0.0)),
+                "bone": _f(getattr(b, "bone", 1.0), 1.0),
                 "organs": {k: _f(v, 1.0) for k, v in (getattr(b, "organs", None) or {}).items()},
                 "parts": {k: (_f(p.get("hp")), _f(p.get("bleed")), bool(p.get("frac")), _f(p.get("burn")), _f(p.get("infect")))
                           for k, p in parts.items() if isinstance(p, dict)},
@@ -1122,9 +1124,9 @@ def hold_marks(b, m, hard=True):
     """Hold a body to its mark m (body_mark, taken before a kind's code ran): put back whatever that code did past what it
     may.  hard=True (a kind's hook): each vital's need (FLOOR's scales) no higher than its hard mark, or than it was if it
     was past it already; hard=False (a player's verb): no need higher than it was.  Either way never a wound - no bleeding
-    opened or worsened, no part's hit points lost, no bone broken, no burn, no infection, no organ harmed, no poison, no
-    drink - and a body the code killed is alive again (what killed it put back with the rest).  Returns what was put
-    back ([]: nothing)."""
+    opened or worsened, no part's hit points lost, no bone broken nor leached under its floor, no burn, no infection, no
+    organ harmed, no poison, no drink - nor any pain in a part no device may touch, and a body the code killed is alive
+    again (what killed it put back with the rest).  Returns what was put back ([]: nothing)."""
     if m is None or b is None:
         return []
     eps = 1e-9
@@ -1160,6 +1162,11 @@ def hold_marks(b, m, hard=True):
             if _f(getattr(b, k, 0.0)) > m[k] + eps:
                 setattr(b, k, m[k])
                 out.append(k)
+        from .dev_cradle import BONE_FLOOR
+        low = min(BONE_FLOOR, _f(m.get("bone"), 1.0))
+        if _f(getattr(b, "bone", 1.0), 1.0) < low - 1e-6:
+            b.bone = low
+            out.append("bone")
         organs = getattr(b, "organs", None) or {}
         for k, v in m["organs"].items():
             if _f(organs.get(k), 1.0) < v - eps:
@@ -1188,6 +1195,12 @@ def hold_marks(b, m, hard=True):
                 p["bleed"] = bleed
                 if "bleeding" not in out:
                     out.append("bleeding")
+            if not touchable(k):
+                was = _f((m.get("pain") or {}).get(k))
+                if _f(p.get("pain")) > was + eps:
+                    p["pain"] = was                 # (the boundary itself: no device touches an intimate part)
+                    if "intimate" not in out:
+                        out.append("intimate")
         if not hard:
             # a release and a player's verb (audit D4's extended I-RX): no part's pain raised, no harmful timed effect
             # stronger than it ran (a new one taken off), her consciousness not lowered - a kind's own hooks keep the
@@ -3446,17 +3459,21 @@ class Devices:
         return bool(fn(hive, pos, 1.0))
 
     def _tend_step(self, dt):
-        """Every tick, after the bodies of the world have had their step: the floor on every let-out woman in it - once a
-        clock second for one at rest, each tick while she bleeds."""
+        """Every tick, after the bodies of the world have had their step: whoever came back into it told what the hive did
+        meanwhile (_back), and the floor on every let-out woman - once a clock second for one at rest, each tick while she
+        bleeds."""
         now = self._now()
         step = max(0.0, _f(dt)) * _f(self.s.clock.scale, 1.0)
         # (by the records themselves: one back in the world this very tick - or after a load - is watched from its first
         #  step on.  Out of the world her body stands still: _round has her)
-        for n in [n for n in self.s.npcs.active.values() if n.d.get("tended") is not None]:
+        out = self._out
+        for n in [n for n in self.s.npcs.active.values() if n.d.get("tended") is not None or n.id in out]:
             nid = n.id
             try:
                 self._back(n)
                 td = n.d.get("tended")
+                if td is None:
+                    continue
                 if not isinstance(td, dict) or self._tend_over(n, td):
                     self._tend_end(nid, n)
                     continue
