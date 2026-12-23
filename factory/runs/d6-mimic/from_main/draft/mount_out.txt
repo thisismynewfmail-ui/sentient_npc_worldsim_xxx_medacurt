@@ -1,0 +1,3 @@
+row loaded: True modes: ('answer', 'blank', 'spoil', 'watch', 'endure')
+dev module: <module 'sentient.hollow.dev_mimic' from '/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mimic/draft/sentient/hollow/dev_mimic.py'> klines keys: 11 11
+lines over 110: [] persona 658 words {'answer': 39, 'blank': 28, 'spoil': 38, 'watch': 35, 'endure': 25}

@@ -11,22 +11,22 @@
   }
  },
  "id": "d6-mimic",
- "run": "wf_33be1029-3dc",
- "started": "2026-12-23T09:38:59.613Z",
+ "run": "wf_6c643167-014",
+ "started": "2026-12-23T12:42:54.285Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a9cf8226136de7af4",
+   "a83cf3280d9c20f72",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-mimic",
- "head": "ae92f27f9ea07d5a08dfbc4027cffff032f09d8e",
+ "head": "9f3b04a49080383af1f8cd6c38659b607a7c9e9b",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:51Z"
 }
