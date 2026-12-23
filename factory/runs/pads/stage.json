@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "pads",
+   "title": "PADS The seat pads as living material (coordinator art package)",
+   "notes": true
+  }
+ },
+ "id": "pads",
+ "run": "wf_8fe4a450-30e",
+ "started": "2026-12-23T12:53:35.912Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a8472960808044317",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/pads",
+ "head": "32fa24d6f6276c1101f834eb79289981d2fe9054",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:01Z"
+}

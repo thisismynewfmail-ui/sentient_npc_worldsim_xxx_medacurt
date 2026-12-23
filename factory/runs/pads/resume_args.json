@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "pads",
+   "title": "PADS The seat pads as living material (coordinator art package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKL2zwgEEegmmDdj7sV"
+}
