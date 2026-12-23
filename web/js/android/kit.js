@@ -29,7 +29,7 @@ const whole = (w) => Math.max(grain, Math.round(w / grain) * grain);
 // what a surface is made of: how it wears and how it takes the light (mat.js)
 export const KIND = { poly: 0, paint: 1, porc: 2, chrome: 3, rubber: 4, cloth: 5, hair: 6, glass: 7, wood: 8 };
 export const PAT = { none: 0, seam: 1, rib: 2, vent: 3, perf: 4, hazard: 5, brush: 6, strand: 7, plate: 8, belt: 9, rivet: 10, weave: 11, stripe: 12,
-  dots: 13, plaid: 14, floral: 15, knit: 16, denim: 17, leather: 18, grain: 19, face: 20, quilt: 21, fur: 22, scales: 23, bands: 24, mesh: 25, lace: 26, round: 27 };
+  dots: 13, plaid: 14, floral: 15, knit: 16, denim: 17, leather: 18, grain: 19, face: 20, quilt: 21, fur: 22, scales: 23, bands: 24, mesh: 25, lace: 26, round: 27, camo: 28, checker: 29, chevron: 30, tartan: 31 };
 // how much brushwork each of them takes (mat.js): cloth and hair are all paint, glass is none
 const PAINT = [0.72, 0.7, 0.62, 0.3, 0.6, 1, 1, 0, 0.6];
 

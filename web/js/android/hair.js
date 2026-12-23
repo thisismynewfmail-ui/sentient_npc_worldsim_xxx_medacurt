@@ -78,8 +78,10 @@ export function strand(K, pts, size, f, o = {}) {
   const P = pts.map((p) => new THREE.Vector3(...p)), n = P.length, up = new THREE.Vector3(...(o.up || [0, 0, -1])), L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
   const E = ENDS[o.end ?? 1] || null, cut = E ? o.cut ?? 0.9 : 0, all = L[n - 1] + cut, H = Math.max(0.5, Math.round(all * 4) / 4), id = K.qid, dir = (i) => P[Math.min(n - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(), R = [];
   if (id === null) K.qid = K.qn % 61; let W0 = 0; for (let i = 0; i < n; i++) W0 = Math.max(W0, size(i / (n - 1), i)[0]); const W = Math.max(0.5, Math.round(W0 * 4) / 4);
+  let N0 = up;
   for (let i = 0; i < n; i++) {
-    const d = dir(i); let N = up.clone().addScaledVector(d, -up.dot(d)); if (N.lengthSq() < 1e-5) N = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x); N.normalize(); const X = d.clone().cross(N), [a, b] = size(i / (n - 1), i), hw = a / 2, ht = b / 2, bv = Math.min(0.22, ht * 0.5, hw * 0.4);
+    // (which way is out is carried along from the last bend, so a lock that turns right over does not twist)
+    const d = dir(i); let N = N0.clone().addScaledVector(d, -N0.dot(d)); if (N.lengthSq() < 1e-5) N = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x); N.normalize(); N0 = N; const X = d.clone().cross(N), [a, b] = size(i / (n - 1), i), hw = a / 2, ht = b / 2, bv = Math.min(0.22, ht * 0.5, hw * 0.4);
     // (opened out at a bend, so the lock keeps its thickness through it)
     let m = 1; if (i && i < n - 1) { const c = P[i].clone().sub(P[i - 1]).normalize().dot(P[i + 1].clone().sub(P[i]).normalize()); m = Math.min(1.35, 1 / Math.sqrt(Math.max(0.3, (1 + c) / 2))); }
     R.push({ d, N, X, hw, ht, bv, m, at: (r, t) => [P[i].x + X.x * r + N.x * t * m, P[i].y + X.y * r + N.y * t * m, P[i].z + X.z * r + N.z * t * m], poly: [[hw - bv, ht], [-hw + bv, ht], [-hw, ht - bv], [-hw, -ht], [hw, -ht], [hw, ht - bv]], v: L[i] / all * H - H / 2 });
@@ -155,9 +157,6 @@ export function buildHair(S, H, style) {
   const swing = (name, at, sway, side2, parent) => { const n = S.J(name); if (!H.swing.find((h) => h.j === name)) { n.push(-at[0], -at[1], -at[2]); H.swing.push({ j: name, at, sway, side: side2, on: parent }); } return n; };
   const Cu = (i, x, y, z, s, r, fl = 1, K2 = K) => { if (!gone(i)) curl(K2, x * k, y * k, z * k, s * k, i % 3 === 1 ? lt : i % 3 === 2 ? dk : f, lt, dk, r, fl); };
   const one = (i) => [f, lt, f, dk][((i % 4) + 4) % 4];
-  // (the fembots' own: a slab hung flat)
-  const front = (i, x, y, wd, l, rz, o = {}) => { if (!gone(i)) slab(K, [x * k, y * k, -(D + (o.z ?? 0.95) * k)], [wd * k, l * k, (o.t ?? 0.95) * k], o.f || f, { r: [o.rx ?? 0.04, o.ry || 0, rz], end: o.end ?? (rz > 0 ? 2 : 1) }); };
-  const sideLock = (i, s, z, y, wd, l, o = {}) => { if (!gone(i)) slab(K, [s * (W + (o.x ?? 0.95) * k), y * k, z * k], [wd * k, l * k, (o.t ?? 1.0) * k], o.f || f, { r: [o.rx || 0, -s * Math.PI / 2, 0], end: o.end ?? 1 + (((i % 4) + 4) % 4) % 3 }); };
   switch (style) {
     case 'none': return;
     // ------------------------------------------------------------------------------------- nandroids
@@ -300,21 +299,50 @@ export function buildHair(S, H, style) {
       break;
     }
     // ------------------------------------------------------------------------------------- fembots
-    case 'crest': shell(hemOf(L / k + 0.9, 4.4, 2.6, { rag: 0 }), { e: 0.25, f: q.s2 }); for (let i = 0; i < 3; i++) { if (gone(i)) continue; const x = (i - 1) * 2.0; K.hexa([[-0.3, 0, -3.6], [0.3, 0, -3.6], [-0.3, 0.7, -3.4], [0.3, 0.7, -3.4], [-0.4, -2.6, 4.4], [0.4, -2.6, 4.4], [-0.3, i === 1 ? 2.2 : 1.1, 5.2], [0.3, i === 1 ? 2.2 : 1.1, 5.2]].map((p) => [(p[0] + x) * k, p[1] * k + T + 0.1, p[2] * k]), i === 1 ? { ...q.a, glow: 0.2 } : q.s2, { ch: 0 }); } break;
-    case 'wave': shell(hemOf(L / k + 0.5, 1.2, 1.2, { slant: 0.5 }), { e: (a, t, y) => 0.5 + 0.3 * Math.sin(y * 1.4 + a) * (Math.abs(a) > 0.75 ? 1 : 0.2) + 0.3 * t }); front(30, F * 2.2, 9.0, 2.9, 7.2, -F * 1.02, { z: 1.2, f: lt }); front(31, F * 1.8, 8.6, 2.5, 5.4, -F * 0.7, { z: 0.8 }); front(32, F * 2.4, 8.8, 2.3, 3.8, F * 0.8, { z: 1.0 }); for (const s of [-1, 1]) lock(K, V([[s * (W / k + 0.8), 7.4, -2.6], [s * (W / k + 1.4), 5.2, -2.8], [s * (W / k + 0.8), 3.0, -2.6], [s * (W / k + 1.5), 0.9, -2.8]]), () => [2.7 * k, 1.3 * k], 0, f, { up: [s, 0, 0], n: 3, f: (t, i) => lit(i % 2 ? lt : f, -t * 0.1) }); if (!gone(3)) roll(K, 0, 1.4 * k, (D + 1.0 * k), 1.2 * k, 6.4 * k, f, lt, dk, 'x'); break;
-    case 'swept': case 'wet': case 'short': case 'crop': {
-      const sw = style === 'swept' || style === 'wet'; shell(hemOf(L / k + 0.6, sw ? 3.4 : 3.8, style === 'wet' ? 0.6 : 2.0), { e: 0.38 });
-      if (sw) for (let i = 0; i < 4; i++) { if (gone(i)) continue; const x = (i - 1.5) * 1.9; lock(K, V([[x * 0.92, L / k + 1.0, -(D / k) - 0.5], [x, 8.9, -2.2], [x, 9.1, 1.6], [x * 1.05, 6.4, D / k + 1.0], [x, style === 'wet' ? 0.2 : 2.4, D / k + (style === 'wet' ? 0.9 : 1.7)]]), (u, j) => [1.86, j === 0 ? 0.9 : 1.05], 0, i % 2 ? lt : f, { up: [0, 1, 0.2], n: 4 }); }
-      else { for (let i = 0; i < 4; i++) front(30 + i, (i - 1.5) * 1.9 + F * 0.4, 8.7, 2.0, 2.6 + (i % 2) * 0.7, F * 0.34, { z: 0.95 - (i % 2) * 0.2, f: i % 2 ? lt : f }); for (let i = 0; i < 5; i++) if (!gone(10 + i)) K.box((i - 2) * 1.5 * k, 8.6 * k, (i % 2 ? 0.8 : -1.4) * k, 2.0, 0.9, 3.2, i % 2 ? f : lt, { ch: 0, r: [0.16, i * 0.5, 0.1 * (i - 2)] }); }
-      for (const s of [-1, 1]) sideLock(20 + s, s, -2.6, 7.4, 2.4, sw ? 3.6 : 3.0, { x: 0.7, t: 0.8 });
-      if (style === 'wet') for (const s of [-1, 1]) K.hexa([[-0.1, -1.2, -0.7], [0.1, -1.2, -0.7], [-0.06, 1.0, -0.5], [0.06, 1.0, -0.5], [-0.1, -0.9, 0.9], [0.1, -0.9, 0.9], [-0.04, 1.7, 1.8], [0.04, 1.7, 1.8]].map((p) => [p[0] + s * (W + 0.6) + s * (p[2] > 0 ? 0.6 : 0), p[1] + E + 0.4, p[2]]), { ...q.s2, k: KIND.glass, gloss: 0.8 });
+    case 'crest': {
+      // no hair: a cap of plates with three fins laid back over it
+      shell(hemOf(L / k + 0.9, 4.6, 2.6, { rag: 0 }), { e: 0.3, f: q.s2, step: 2 });
+      for (let i = 0; i < 3; i++) { if (gone(i)) continue; const x = (i - 1) * 2.3, m = i === 1 ? 1 : 0; strand(K, V([[x, 7.2, -4.6], [x, 9.1 + m * 0.4, -3.8], [x * 1.05, 9.7 + m * 1.0, -0.4], [x * 1.1, 9.2 + m * 1.3, 3.0], [x * 1.15, 8.0 + m * 1.4, 5.6]]), (t) => [0.8 * k * (1 - t * 0.4), (0.7 + m * 0.5) * k], m ? { ...q.a, glow: 0.25 } : q.s, { up: [0, 1, -0.3], end: -1 }); }
       break;
     }
-    case 'helm': shell(hemOf(L / k + 0.3, 0.8, 0.8, { rag: 0 }), { e: (a, t) => 0.5 + 0.25 * (Math.round(a * 6) % 2 ? 1 : 0) + 0.25 * t }); for (const s of [-1, 1]) if (!gone(4 + s)) for (let i = 0; i < 4; i++) K.hexa([[-0.12, 0, 0], [0.12, 0, 0], [-0.12, 0.6, 0], [0.12, 0.6, 0], [-0.08, 0.6 + i * 0.5, 2.8 + i * 0.4], [0.08, 0.6 + i * 0.5, 2.8 + i * 0.4], [-0.08, 1.2 + i * 0.6, 3.0 + i * 0.4], [0.08, 1.2 + i * 0.6, 3.0 + i * 0.4]].map((p) => [p[0] + s * (W + 1.0 + p[2] * 0.16), p[1] + E + 0.6 + i * 0.5, p[2] - 0.8]), q.a, { ch: 0 }); break;
+    case 'wave': {
+      // set for the evening: one deep wave over the brow, two at the cheek, a roll at the nape
+      shell(hemOf(L / k + 0.6, 1.8, 1.6, { slant: 0.4 }), { e: 0.45, vol: 0.2 });
+      sweep(31, F * 1.8, [[F * 0.2, 8.0], [-F * 2.0, 7.3], [-F * 4.0, 5.6]], 1.9, { f: dk }); sweep(30, F * 2.0, [[F * 0.4, 8.9], [-F * 1.8, 8.4], [-F * 3.9, 7.0], [-F * 4.9, 5.2], [-F * 4.6, 3.5]], 2.8, { f: lt, z: 0.5, up: 0.5, end: -1, tip: 0.6 }); sweep(32, F * 2.2, [[F * 3.3, 8.3], [F * 4.4, 6.8], [F * 4.7, 5.0]], 2.2, { z: 0.25 });
+      for (const s of [-1, 1]) for (const [i, z] of [[0, -2.7], [1, 0], [2, 2.7]]) side(i + (s > 0 ? 5 : 0), s, z, [[0.45, 8.2], [0.95, 6.4], [0.6, 4.6], [1.15, 2.9], [0.8, 1.3]], 2.7, { f: one(i + (s > 0 ? 1 : 0)), end: -1, tip: 0.8 });
+      for (const [i, x] of [[0, -2.7], [1, 0], [2, 2.7]]) rear(12 + i, x, [[0.45, 8.2], [0.9, 6.2], [0.7, 4.2], [0.9, 2.8]], 2.7, { f: one(i), end: -1 }); if (!gone(3)) roll(K, 0, 1.6 * k, 5.1 * k, 1.15 * k, 8.4 * k, f, lt, dk, 'x');
+      break;
+    }
+    case 'swept': case 'wet': {
+      // straight back off the forehead, in ridges a comb left
+      const wet = style === 'wet'; shell(hemOf(L / k + 0.7, 3.2, wet ? 1.0 : 2.2, { rag: 0.2 }), { e: 0.4 });
+      for (let i = 0; i < 5; i++) { if (gone(i)) continue; const x = (i - 2) * 1.62; strand(K, V([[x * 0.95, 6.9, -4.3], [x, 8.4, -4.7], [x * 1.02, 9.2 - Math.abs(i - 2) * 0.14, -2.6], [x * 1.02, 9.1 - Math.abs(i - 2) * 0.14, 1.6], [x * 1.04, 7.8, 4.7], [x, wet ? 3.6 : 4.6, 5.3], [x * (wet ? 0.8 : 1.0), wet ? 0.4 : 2.6, wet ? 4.9 : 5.9]]), (t) => [1.66 * k * (t > 0.95 && wet ? 0.7 : 1), 0.8 * k], i % 2 ? lt : f, { up: [0, 1, 0.1], end: wet ? 3 : -1, f: tone(i % 2 ? lt : f, 0.1, 0.24) }); }
+      for (const s of [-1, 1]) side(20 + s, s, 0, [[0.4, 7.2, -3.6], [0.8, 6.0, -1.4], [0.8, 4.8, 1.4], [0.6, 3.8, 3.8]], 3.4, { t: 0.7, end: -1, f: s === F ? f : lt });
+      if (wet) for (const s of [-1, 1]) K.hexa([[0, -1.4, -0.7], [0.3, -1.4, -0.7], [0, 1.2, -0.5], [0.3, 1.2, -0.5], [0.8, -1.0, 1.2], [1.1, -1.0, 1.2], [0.8, 2.0, 2.2], [1.1, 2.0, 2.2]].map((p) => [s * (4.8 + p[0]) * k, (4.0 + p[1]) * k, p[2] * k]).reduce((a, p, n) => { a[s > 0 ? n : n ^ 1] = p; return a; }, []), q.a, { ch: 0 });
+      break;
+    }
+    case 'short': case 'crop': {
+      // cut close at the sides, longer on top and pushed to one side in thick pieces
+      const cr = style === 'crop'; shell(hemOf(L / k + 0.6, 3.6, 2.4), { e: 0.4 });
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.9; sweep(30 + i, x, [[x - F * 0.5, 8.4], [x - F * 1.1, 7.5], [x - F * 1.6, 6.6 + (i % 2) * 0.4]], 2.05, { f: one(i), z: (i % 2) * 0.35, up: 0.2 + (i % 2) * 0.3, cut: 0.6, end: 1 + (i % 4) }); }
+      for (let i = 0; i < 3; i++) if (!gone(10 + i)) strand(K, V([[(i - 1) * 2.4, 8.9, -1.6], [(i - 1) * 2.5, 9.7 + (cr ? 0.5 : 0), 0.4], [(i - 1) * 2.5, 9.2, 2.6], [(i - 1) * 2.4, 7.6, 4.7]]), () => [2.5 * k, 0.9 * k], one(i + 1), { up: [0, 1, 0.2], end: 1 + i });
+      for (const s of [-1, 1]) for (const [i, z] of [[0, -2.7], [1, 0], [2, 2.7]]) side(14 + i + (s > 0 ? 5 : 0), s, z, [[0.45, 8.2], [0.8, 6.8], [0.75, 5.4 - (cr ? 0 : 0.5)]], 2.6, { f: one(i), t: 0.8, cut: 0.7 });
+      for (const [i, x] of [[0, -2.6], [1, 0], [2, 2.6]]) rear(24 + i, x, [[0.45, 8.0], [0.8, 6.0], [0.7, 3.6]], 2.6, { f: one(i + 1), t: 0.8, cut: 0.8 });
+      break;
+    }
+    case 'helm': {
+      // beaten to look like hair: a helmet with wings
+      shell(hemOf(L / k + 0.5, 1.2, 1.2, { rag: 0 }), { e: (a, t) => 0.5 + 0.22 * (Math.round(a * 5) % 2 ? 1 : 0) + 0.3 * t }); strand(K, V([[0, 7.0, -4.9], [0, 9.0, -4.4], [0, 9.6, -1.0], [0, 9.2, 2.6], [0, 6.8, 5.4]]), () => [1.3 * k, 0.9 * k], lt, { up: [0, 1, -0.2], end: -1 }); sweep(6, 0, [[-1.6, 8.2], [-3.4, 7.2], [-4.6, 5.0]], 1.8, { end: -1 }); sweep(7, 0, [[1.6, 8.2], [3.4, 7.2], [4.6, 5.0]], 1.8, { end: -1 });
+      break;
+    }
     case 'fiber': case 'veil': {
-      // spun glass: lit from the root
-      const v = style === 'veil', gf = (t) => ({ ...f, k: KIND.glass, gloss: 0.7, glow: (v ? 0.16 : 0.3) + 0.55 * t * t, pat: null }); shell(hemOf(L / k + 0.6, 3.0, 2.4), { e: 0.25, f: { ...dk } });
-      for (let i = 0; i < 18; i++) { if (gone(i)) continue; const a = -2.9 + i * 0.341, fr = Math.abs(a) < 0.8, y1 = fr ? L / k + 0.5 : (v ? -3.2 : 1.0) + Math.sin(i * 1.9) * 0.5, p = on(H, a, T * 0.8, 0.5 * k), r = on(H, a, T * 0.4, 0.9 * k); K.chain([[p[0] * 0.8, T + 0.3, p[2] * 0.8], p, [r[0], lerp(T * 0.7, y1 * k, fr ? 1 : 0.6), r[2]], ...(fr ? [] : [[r[0] * 1.03, y1 * k, r[2] * 1.03]])], [1.1, 0.4], f, { up: [Math.sin(a), 0.1, -Math.cos(a)], f: (t) => gf(t) }); } break;
+      // spun glass: lit from the root, flat bands of it
+      const v = style === 'veil', gf = (t) => ({ ...f, k: KIND.glass, gloss: 0.6, glow: (v ? 0.14 : 0.24) + 0.5 * t * t, pat: null, paint: 0.4 }), lo = v ? -3.6 : 0.8; shell(hemOf(L / k + 0.7, 3.2, 2.8), { e: 0.25, f: { ...dk } });
+      const band2 = (pts, wd, up, i) => { if (!gone(i)) strand(K, V(pts), () => [wd * k, 0.4 * k], f, { up, end: 1 + i % 4, f: gf }); };
+      for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = -2.9 + i * 1.95; band2([[s * 3.2, 8.5, z * 0.8], [s * 4.5, 8.0, z], [s * 4.75, 5.4, z], [s * (4.7 + (i % 2) * 0.3), 2.8, z], [s * (4.9 + (i % 2) * 0.3), lo + (i % 2) * 0.7, z]], 1.8, [s, 0.2, 0], 40 + i + s * 5); }
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 2.0; band2([[x * 0.8, 8.5, 3.0], [x, 7.9, 4.5], [x, 5.2, 4.75], [x, 2.4, 4.7], [x * 1.05, lo + (i % 2) * 0.6, 4.95]], 1.85, [0, 0.2, 1], 52 + i); }
+      for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.95; band2([[x * 0.8, 8.55, -1.0], [x, 8.8, -3.4], [x * 1.05, 8.2, -4.9], [x * 1.1, 6.9 - Math.abs(i - 1.5) * 0.7, -5.05]], 1.8, [0, 0.6, -0.8], 60 + i); }
+      break;
     }
     default: shell(hemOf(L / k + 0.4, 2.0, 1.4), { e: 0.5 }); break;
   }

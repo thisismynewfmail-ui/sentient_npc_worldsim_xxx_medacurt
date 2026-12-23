@@ -345,7 +345,7 @@ class App:
         from .sim.creatures import SPECIES
         from .sim.player import SKILLS, REP_TAGS
         from .sim.clock import MONTHS, SEASONS
-        from .androids import catalog as AK, machines as AM
+        from .androids import catalog as AK, livery as AL, machines as AM
         stations = [{"key": k, "label": lab, "prof": prof, "store": store, "color": "#%02x%02x%02x" % tuple(col), "motif": motif}
                     for (k, lab, prof, store, col, motif) in B.STATION_DEFS]
         species = {k: {"w": v[0], "h": v[1], "speed": v[2], "temper": v[5], "model": v[6], "color": "#%02x%02x%02x" % tuple(v[7])}
@@ -356,7 +356,7 @@ class App:
                 "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION,
                 "weapon_demos": WG.demo_specs(),
                 # the androids: their classes and models by name, the machines a head can be put into (sentient/androids/)
-                "androids": {**AK.client_catalog(), "machines": AM.client()}}
+                "androids": {**AK.client_catalog(), "machines": AM.client(), **AL.client()}}
 
     # ------------------------------------------------------------------ favourite NPC on the menu
     def profile_view(self):

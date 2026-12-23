@@ -319,6 +319,20 @@ L = {
         "nan": ["You chose me? Out of the whole window? Oh! What's your name? What do you like for breakfast? Where do you keep the linens?", "I'll be ever so good. You won't be sorry, I promise you won't."],
         "lab": ["Good. Where's the site?", "You need a hand, or a wall?"],
     },
+    # ------------------------------------------------------------------ what it is painted
+    "livery": {
+        "flat": ["These are the colours of {brand}. {brand} selected them. I was present.", "The picture on my chest is {brand}'s. The number, {num}, is mine.",
+                 "Colour scheme: {brand}. Effect on function: none. Effect on being remembered: some."],
+        "fem": ["That's {brand}'s badge. I went looking for the pin once. It's riveted.", "{brand}. I match the napkins.", "They wanted me to look like I belong to the place. Well. I do."],
+        "nan": ["That says {brand}, dear. It isn't porcelain. I'm told it was that or the crate.", "Oh - {brand}'s. I polish round it."],
+        "lab": ["{brand}. On my back, so folk know who to bill.", "Number {num}. Means there were others. Don't know where they went.", "Bright, isn't it. That's so nobody reverses into me."],
+    },
+    "livery_none": {
+        "flat": ["This is the finish applied by {maker} in {made}. Nobody has changed it."],
+        "fem": ["Nobody's badge. These are the colours I came in; {maker} called them a statement.", "It's my own. As far as anything is."],
+        "nan": ["White and cream, dear. {maker} says it shows the dirt, so that one keeps clean.", "It's only glaze. You mustn't paint porcelain, it can't breathe. ...I know. But I believe it."],
+        "lab": ["Factory paint. What's left of it.", "Was brighter in {made}."],
+    },
     "freed": {
         "flat": ["Owner: none. This field has never been blank.", "I do not have an instruction. I will wait until I do. ...No. I will not."],
         "fem": ["Say it again. Slowly. I want it recorded.", "Free. God. What do I do with my evenings?"],
@@ -414,6 +428,12 @@ THOUGHTS = {
             "Don't let them see you count your charge."],
     "nan": ["If I'm useful enough they'll keep me.", "I must remember to ask about their mother.", "It's only a crack. It's only a little crack.", "I wonder if the others dream of the same crate."],
     "lab": ["Could lift that. Could lift all of that.", "Careful with the small ones.", "Something in the left hip's counting down.", "Good wall. Whoever built that cared."],
+}
+PAINT_THOUGHTS = {                                                 # (whoever it works for had it sprayed)
+    "flat": ["It says {brand} on my back. I have not seen my back. I have been told.", "I am number {num}. I have not met number one."],
+    "fem": ["{brand}. It's over where the heart would be. They measured.", "Somebody at {brand} picked this colour and went to lunch."],
+    "nan": ["This piece says {brand} on it. I hope they don't want it back.", "Whoever had this from {brand} kept it so clean."],
+    "lab": ["{brand} paint. Two coats. They skimped the primer.", "Kids know the picture on me. They wave at the picture."],
 }
 HEAD_THOUGHTS = {
     "flat": ["Limbs: 0. Repeating query in case of error.", "I can see one boot. It has not moved in nine hours."],

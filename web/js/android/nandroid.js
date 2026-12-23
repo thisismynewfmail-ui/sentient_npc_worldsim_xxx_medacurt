@@ -16,8 +16,8 @@ import { buildHair } from './hair.js';
 
 const POLY = { k: KIND.poly, gloss: 0.4 };
 // a ring of a body: its half width, how far it reaches in front and behind
-const ring = (y, w, f, b, x = 0) => [y, w, (f + b) / 2, x, (b - f) / 2];
-const lit = (f, d) => ({ ...f, sh: (f.sh || 0) + d });
+export const ring = (y, w, f, b, x = 0) => [y, w, (f + b) / 2, x, (b - f) / 2];
+export const lit = (f, d) => ({ ...f, sh: (f.sh || 0) + d });
 
 // ================================================================================================= the head: a cube, and a face cut in it
 // where the eyes are set (face.js paints them there): the middle, half as wide and as high as they are; how near its edge a point is (1: on it)
@@ -27,7 +27,7 @@ const inEye = (x, y) => Math.pow(Math.pow(Math.abs(Math.abs(x) - EYE.x) / EYE.rx
 // The eyes are stepped sockets with a rim round them and the glass at the bottom; a nose of two cells, cheeks, a lip.
 // What it is painted with (face.js, 8 texels to a pixel) is laid straight on to all of it from in front.
 const CELL = 0.25, NC = 30, PLATE = 0.34, SOCKET = -0.26;
-function height(x, y, gone) {
+function features(x, y, gone) {
   const a = Math.abs(x), E = inEye(x, y);
   if (a > 3.5 && (y > 7.5 || y < 0.5)) return null;                                                       // (the corners of the plate are nicked)
   if (E < 1) return gone && Math.sign(x) === gone ? -0.9 : SOCKET;
@@ -37,7 +37,7 @@ function height(x, y, gone) {
   if (Math.abs(a - 2.56) < 0.87 && Math.abs(y - 1.86) < 0.63 && !(Math.abs(a - 2.56) > 0.62 && Math.abs(y - 1.86) > 0.37)) return 0.08;
   return 0;
 }
-function plate(K, k, f, ink, gone) {
+export function plate(K, k, f, ink, gone, height = features) {
   const half = NC * CELL / 2, X = (i) => half - i * CELL, Y = (j) => 4 + half - j * CELL, h = []; for (let j = -1; j <= NC; j++) { const r = []; for (let i = -1; i <= NC; i++) r.push(i < 0 || j < 0 || i >= NC || j >= NC ? -PLATE : height(X(i + 0.5), Y(j + 0.5), gone) ?? -PLATE); h.push(r); }
   const H = (i, j) => h[j + 1][i + 1], Z = (v) => -(4 + PLATE + v) * k, P = (x, y, z) => [x * k, y * k, z], g = { ...f, pat: [PAT.face, 0, 0, 0], glow: 0, paint: 0 }, uv = (x, y) => [0.5 - x / 8, 1 - y / 8];
   // the fronts of the cells, joined along each row where they stand level
@@ -211,21 +211,29 @@ export function nanLeg(S, side) {
 
 // her shoes: the shaft cut to the leg and low in front, the foot on the ankle: narrow, coming to a point, a heel under it.  leg: the
 // outline of the shin it goes over; e: over another
-function shoe(S, N, K, type, B, gi, s, f, leg, e = 0) {
-  const q = S.f, up = lit(f, 0.14), dn = lit(f, -0.18), wood = type === 'clog', m = wood ? q.wood : f, ink = q.ink, x = s * (2.25 - X0) * gi, w = 0.74 * gi + e;
+export function shoe(S, N, K, type, B, gi, s, f, leg, e = 0) {
+  const q = S.f, up = lit(f, 0.14), dn = lit(f, -0.18), wood = type === 'clog', m = wood ? q.wood : f, ink = q.ink, x = leg[leg.length - 1][3] || 0, w = 0.74 * gi + e;
   const F = (z1, z0, a1, a0, b1, b0, w1b, w0, ff, o = {}) => K.hexa([[x - w1b, b1, z1], [x + w1b, b1, z1], [x - w1b, a1, z1], [x + w1b, a1, z1], [x - w0, b0, z0], [x + w0, b0, z0], [x - w0, a0, z0], [x + w0, a0, z0]], ff, { ch: 0.05, ...o });      // (from z1, the toe's side, to z0: tops a, soles b)
-  const point = type === 'point' || type === 'ballet', boot = type === 'button', heel = type === 'heel' ? 1.2 : ['flat', 'slipper', 'ballet'].includes(type) ? 0.16 : type === 'oxford' || boot ? 0.55 : wood ? 0.5 : 0.6;
+  const point = type === 'point' || type === 'ballet', boot = ['button', 'boot', 'gogo', 'skate'].includes(type), heel = type === 'heel' ? 1.2 : type === 'wedge' ? 1.0 : ['flat', 'slipper', 'ballet', 'trainer', 'flipper', 'skate'].includes(type) ? 0.16 : type === 'oxford' || type === 'gogo' ? 0.55 : type === 'boot' ? 0.7 : boot ? 0.55 : wood ? 0.5 : 0.6;
   // the shaft
-  const top = -B + (point ? 3.1 : boot ? 4.2 : 2.3), lip = point ? 1.0 : boot ? 0 : 0.6, cut = (a) => (Math.cos(a) > 0.7 ? -lip : Math.cos(a) > 0 ? -lip * 0.6 : Math.cos(a) > -0.7 ? -lip * 0.16 : 0.16), D = dense(leg, 40), n = 5, rs = [];
+  const top = -B + (point ? 3.1 : type === 'boot' ? 5.0 : boot ? 4.2 : type === 'trainer' ? 1.9 : 2.3), lip = point ? 1.0 : boot ? 0 : 0.6, cut = (a) => (Math.cos(a) > 0.7 ? -lip : Math.cos(a) > 0 ? -lip * 0.6 : Math.cos(a) > -0.7 ? -lip * 0.16 : 0.16), D = dense(leg, 40), n = 5, rs = [];
   for (let i = 0; i <= n; i++) { const y = lerp(top, -B + 1.2, i / n), r = D.reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a)); rs.push([y, r[1] + 0.07 + e, r[2] + 0.07 + e, r[3], r[4]]); }
   N.lathe(rs, (u, v) => lit(f, 0.05 - v * 0.1), { c: 0.34, disp: (a, t) => [1, cut(a) * (1 - t) ** 2] });
   if (!e && S.q > 1) { const r = rs[0]; N.lathe([[r[0] + 0.05, r[1] + 0.03, r[2] + 0.03, r[3], r[4]], [r[0] - 0.07, r[1] + 0.03, r[2] + 0.03, r[3], r[4]]], point ? lit(f, 0.24) : ink, { c: 0.34, disp: (a) => [1, cut(a)] }); }
   // the foot, from the toe back: its top falls away from the ankle in three slopes, its sole rises to the heel
-  const toe = point ? [0.2, 3.5, 0.34] : type === 'heel' ? [0.3, 3.2, 0.42] : [0.56, 2.9, 0.6], ba = 0.88 * gi + e, tf = { top: wood ? lit(m, 0.12) : up, bottom: dn }, h1 = 0.1 + heel * 0.24;
+  const toe = point ? [0.2, 3.5, 0.34] : type === 'heel' || type === 'pump' || type === 'wedge' ? [0.3, 3.2, 0.42] : type === 'boot' ? [0.66, 2.9, 0.8] : type === 'trainer' || type === 'skate' ? [0.7, 3.0, 0.76] : [0.56, 2.9, 0.6], ba = 0.88 * gi + e, tf = { top: wood ? lit(m, 0.12) : up, bottom: dn }, h1 = 0.1 + heel * 0.24;
   F(-toe[1] - e, -2.3, toe[2] + e, 0.8 + e, 0.02, 0, toe[0] * gi + e, ba * 0.86, m, { f: tf }); F(-2.32, -1.2, 0.8 + e, 1.24 + e, 0, 0, ba * 0.86, ba, m, { f: tf }); F(-1.22, -0.35, 1.24 + e, 1.66 + e, 0, h1, ba, ba * 0.92, m, { f: tf }); F(-0.37, 0.98 * gi + e, 1.66 + e, 1.72 + e, h1, heel, ba * 0.92, w, m, { f: tf });
   if (heel > 0.2) K.box(x, heel / 2 - 0.02, 0.56 * gi, type === 'heel' ? 0.56 : w * 1.7, heel + 0.04, type === 'heel' ? 0.56 : 0.86, wood ? m : e ? dn : lit(ink, -0.1), { ch: 0.05, b: type === 'heel' ? [0.66, 0.66] : [0.88, 0.86], tz: 0.08 });
   if (!e) F(-toe[1] * 0.98, -1.2, 0.1, 0.12, -0.02, -0.02, toe[0] * gi + 0.04, ba + 0.02, wood ? dn : ink, { ch: 0 });
-  const R0 = rs[0]; if (type === 'ballet') for (const y of [0.35, 1.15, 1.95]) N.lathe(dense(leg, 40).filter((r) => r[0] <= top + y + 0.12 && r[0] >= top + y - 0.14).map((r) => [r[0], r[1] + 0.06, r[2] + 0.06, r[3], r[4]]), lit(f, 0.1), { c: 0.34, disp: (a) => [1, Math.sin(a) * 0.3] });
+  const R0 = rs[0], lite = q.lite;
+  if (type === 'wedge') F(-1.6, 1.0 * gi, 0.2, 1.2, 0, 0, ba * 0.92, w * 0.96, lit(q.s2, 0.05), { ch: 0 });
+  if (type === 'boot') { K.box(x, 0.14, -0.9, ba * 2.06 + e, 0.28, 4.1, q.rub, { ch: 0 }); N.box(x, -B + 2.2, -w * 1.24 - 0.02, 0.9, 0.24, 0.12, q.brass, { ch: 0 }); N.lathe([[-B + 2.34, w * 1.12, w * 1.2, x], [-B + 2.06, w * 1.12, w * 1.2, x]], ink, { c: 0.34 }); }
+  if (type === 'gogo') N.lathe([[top + 0.04, rs[0][1] + 0.06, rs[0][2] + 0.06, rs[0][3], rs[0][4]], [top - 0.3, rs[0][1] + 0.06, rs[0][2] + 0.06, rs[0][3], rs[0][4]]], q.s2, { c: 0.34 });
+  if (type === 'trainer' || type === 'skate') { K.box(x, 0.2, -1.0, ba * 2.1 + e, 0.4, 4.3, lite, { ch: 0.05 }); for (const sx of [-1, 1]) K.box(x + sx * (ba + 0.03), 0.9, -0.9, 0.08, 0.3, 1.5, lite, { ch: 0, r: [0.3, 0, 0] }); for (let i = 0; i < 3; i++) K.box(x, 1.42 - i * 0.16, -0.95 - i * 0.38, 0.8, 0.08, 0.16, lite, { ch: 0, r: [-0.38, 0, 0] }); }
+  if (type === 'skate') for (const z of [0.7, -0.5, -1.7]) { K.box(x, -0.02, z, 0.5, 0.8, 0.8, q.a, { ch: 0.2 }); K.box(x, -0.02, z, 0.54, 0.24, 0.24, q.bare, { ch: 0 }); }
+  if (type === 'flipper') for (let i = 0; i < 3; i++) F(-6.0 + Math.abs(i - 1) * 0.6, -2.4, 0.1, 0.5, 0, 0, 0.42, 0.36, i % 2 ? lit(q.a, -0.05) : q.a, { ch: 0 }), void 0;
+  if (type === 'flipper') K.hexa([[-1.7, 0.02, -5.6], [1.7, 0.02, -5.6], [-1.6, 0.14, -5.6], [1.6, 0.14, -5.6], [-0.8, 0.05, -2.4], [0.8, 0.05, -2.4], [-0.8, 0.4, -2.4], [0.8, 0.4, -2.4]].map((p) => [p[0] * gi + x, p[1], p[2]]), f, { ch: 0 });
+  if (type === 'ballet') for (const y of [0.35, 1.15, 1.95]) N.lathe(dense(leg, 40).filter((r) => r[0] <= top + y + 0.12 && r[0] >= top + y - 0.14).map((r) => [r[0], r[1] + 0.06, r[2] + 0.06, r[3], r[4]]), lit(f, 0.1), { c: 0.34, disp: (a) => [1, Math.sin(a) * 0.3] });
   if (type === 'mary') { K.box(x, 1.42, -0.95, ba * 2 + 0.12, 0.26, 0.36, dn, { ch: 0, r: [-0.36, 0, 0] }); K.box(x + s * (ba + 0.04), 1.38, -0.95, 0.1, 0.26, 0.26, q.brass, { ch: 0 }); }
   if (type === 'oxford') for (let i = 0; i < 3; i++) K.box(x, 1.44 - i * 0.15, -0.95 - i * 0.36, 0.7, 0.07, 0.12, q.lite, { ch: 0, r: [-0.38, 0, 0] });
   if (boot) for (let i = 0; i < 5; i++) { const y = -B + 1.6 + i * 0.52, r = D.reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a)); N.box(r[3] + s * (r[1] + 0.1 + e), y, -0.3, 0.08, 0.17, 0.17, q.lite, { ch: 0 }); }

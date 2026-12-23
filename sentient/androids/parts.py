@@ -3,7 +3,8 @@
 A part is a small dict - on an android, in a pack, on a heap - always the same one:
 
     {"c": class, "m": model index, "s": slot, "q": 5..0, "hp": 1..0, "g": pattern digits, "u": the unit it was made for,
-     "y": the year it was made, "on": {limb slot: part} (a torso: the limbs still on it), "col": {...} (a repaint)}
+     "y": the year it was made, "on": {limb slot: part} (a torso: the limbs still on it), "col": {...} (a repaint),
+     "of": whose colours those are (livery.py)}
 
 **Quality** runs from 5 (pristine) to 1 (visibly wrecked, more machine than shell); at 0 it is broken: it holds nobody up, cannot
 be put on, and only a factory can bring it back.  A part loses one whenever it is taken off (off the torso for a limb, off the

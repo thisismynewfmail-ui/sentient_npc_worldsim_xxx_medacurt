@@ -133,6 +133,9 @@ vec3 andPattern(vec3 col, float seed, inout float glow, inout float gloss, inout
     if (d < 0.0) cut = 1.0;
     return B > 0.0 && abs(d - B - 0.5) < 0.5 ? col * 0.86 : col;
   }
+  if (id == 28) { float p = A > 0.0 ? A : 2.4, a = aN(vec3(floor(t * 2.0) * 0.5 / p, seed + 2.0)), b = aN(vec3(floor(t * 2.0) * 0.5 / p + 9.0, seed + 7.0)); return a > 0.56 ? c2 : b > 0.6 ? mix(col, c2, 0.5) * 0.55 : col; }      // camouflage
+  if (id == 29) { float p = A > 0.0 ? A : 1.0; return mod(floor(t.x / p + 64.0) + floor(t.y / p + 64.0), 2.0) < 0.5 ? c2 : col; }                                                                         // checks
+  if (id == 30) { float p = A > 0.0 ? A : 2.0; return fract((t.y + abs(t.x)) / p) < 0.5 ? c2 : col; }                                                                                                       // chevrons
   return col;
 }
 
@@ -298,6 +301,6 @@ vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 vLP = position; vCol = aCol; vTx = uv; vFx = aFx; vPat = aPat; vSh = aPt.x; vPt = aPt.yzw;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY);
   };
-  m.customProgramCacheKey = () => 'android-v2';
+  m.customProgramCacheKey = () => 'android-v3';
   return m;
 }

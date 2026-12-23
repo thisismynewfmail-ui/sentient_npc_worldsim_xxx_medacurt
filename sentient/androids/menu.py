@@ -17,6 +17,7 @@ from ..world import blocks as B
 from . import HEAD, PART, LIMBS, SLOTS, SLOT_NAMES, is_android
 from . import catalog as K
 from . import lines as X
+from . import livery as AL
 from . import machines as MC
 from . import parts as P
 from . import persona as AP
@@ -107,7 +108,7 @@ class Menu:
             v, why = AP.opinion(n, s)
             mm = K.model(q["c"], q["m"])
             parts[s] = {"name": P.name(q), "model": mm["name"], "maker": mm["maker"], "cls": K.CLASS[q["c"]]["label"], "q": q["q"], "hp": round(q.get("hp", 1.0), 2),
-                        "look": P.look(dict(q, on={})), "own": q.get("u") == ad.get("serial"), "why": why, "v": round(v, 2), "value": P.value(dict(q, on={})), "y": q.get("y")}
+                        "look": P.look(dict(q, on={})), "own": q.get("u") == ad.get("serial"), "why": why, "v": round(v, 2), "value": P.value(dict(q, on={})), "y": q.get("y"), "of": q.get("of")}
         v, slot, why = AP.body_view(n)
         at = ad.get("at")
         out = {"id": n.id, "name": n.name, "first": n.d["first"], "app": n.appearance(), "cls": ad["cls"], "label": K.CLASS[ad["cls"]]["label"],
@@ -120,7 +121,7 @@ class Menu:
                "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-30:], "parts": parts,
                "inv": n.inv.to_json(), "room": n.inv.size if n.part("torso") else 2, "outfit": n.outfit if n.can_wear() else n._hat_only(), "wears": n.can_wear(),
                "hist": [h[1] for h in (ad.get("hist") or [])[-6:]], "value": round(sum(P.value(x) for x in (n.part("head"), n.part("torso")) if x)),
-               "traits": self.traits(n), "story": n.d.get("backstory"), "acts": self.acts(n), "at": None}
+               "livery": AL.worn_by(ad)[0], "num": AL.worn_by(ad)[1], "traits": self.traits(n), "story": n.d.get("backstory"), "acts": self.acts(n), "at": None}
         if at:
             f = self.m.fix.get(tuple(at["p"])) or {}
             out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "days": int(AP.days_since(mgr, at.get("t"), now)),

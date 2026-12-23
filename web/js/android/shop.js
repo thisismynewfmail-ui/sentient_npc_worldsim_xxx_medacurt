@@ -6,6 +6,7 @@
 // frame at 1 - and what was under it: the bone, pistons and looms of the frame, hanging wires, a joint gone slack.
 import { Kit, KIND, PAT, fin, tintHex, shadeHex, mixHex, strSeed, clamp, lerp, TAU } from './kit.js';
 import { genes, Q_WEAR } from './designs.js';
+import { liveryOf } from './livery.js';
 
 const CLASS_KIND = { basic: KIND.paint, fembot: KIND.poly, nandroid: KIND.porc, labor: KIND.paint, tracked: KIND.paint };
 const CLASS_GLOSS = { basic: 0.3, fembot: 0.6, nandroid: 0.62, labor: 0.34, tracked: 0.28 };
@@ -26,6 +27,7 @@ export class Shop {
     this.k = {};
     const t = part.d.pal, r = part.col || {}, P = this.P = { ...t };
     if (r.s) P.s = r.s; if (r.a) { P.a = r.a; P.s2 = r.a; } if (r.h) P.h = r.h; if (r.e) P.e = r.e; if (r.g) P.g = r.g;
+    this.lv = liveryOf(part);
     const nan = part.c === 'nandroid', dh = this.g.hue * (nan ? 0.008 : 0.016), dl = this.g.light * (nan ? 0.022 : 0.04);
     const T = (hex, k = 1) => tintHex(hex || '#808080', dh * k, 0, dl * k);
     const kind = part.d.k ? KINDS[part.d.k] : CLASS_KIND[part.c], gloss = part.d.gloss ?? (part.d.matte ? 0.12 : CLASS_GLOSS[part.c]);

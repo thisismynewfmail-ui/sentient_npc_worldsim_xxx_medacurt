@@ -14,6 +14,7 @@ from ..life.npc import YEAR
 from . import LIMBS, SLOTS, SLOT_NAMES, Q_NAMES, YEAR0
 from . import catalog as K
 from . import genome as AG
+from . import livery as AL
 from . import parts as P
 from . import persona as AP
 
@@ -112,6 +113,7 @@ def unit(rng, nid, town, hist, cls, mdl=None, role="shop", made=None, own=None, 
           "gov": round(clamp(K.CLASS[cls]["gov"] + rng.uniform(-0.12, 0.12) if gov is None else gov), 3),
           "parts": {"head": P.make(cls, mdl, "head", q, gen, ser, made), "torso": torso}, "at": None, "carried": None, "off": False,
           "home": ser, "hist": [], "role": role}
+    AL.dress(rng, ad, town, role)                                  # (whoever put it to work may have had it done in their colours)
     d = {"id": nid, "first": first, "last": ser.split("-")[1], "name": "%s %s" % (first, ser), "sex": "n", "age": 30.0, "culture": culture,
          "civ": (town or {}).get("civ"), "town": (town or {}).get("id"), "family": {"children": [], "siblings": []}, "genome": g.to_json(),
          "phen": phen, "profession": prof, "job": None, "home": None, "wallet": 0.0, "wealth_tier": 1, "state": "background",
@@ -290,7 +292,7 @@ def scrounged(rng, cls, slot, wealth, year=YEAR0):
     made = rng.randint(m["year"], max(m["year"], year))
     g = AG.pattern(AG.cast(rng, c, i))
     q = 1 + int(rng.random() * (1.6 + wealth * 2.2))
-    return P.make(c, i, slot, min(4, q), g, "%s%02d-%04d" % (initials(m["maker"]), made % 100, rng.randint(1, 9999)), made, hp=rng.uniform(0.3, 1.0))
+    return AL.second_hand(rng, P.make(c, i, slot, min(4, q), g, "%s%02d-%04d" % (initials(m["maker"]), made % 100, rng.randint(1, 9999)), made, hp=rng.uniform(0.3, 1.0)))
 
 
 def loose_part(rng, slot=None, cls=None, wealth=0.4, year=YEAR0):
@@ -304,6 +306,9 @@ def loose_part(rng, slot=None, cls=None, wealth=0.4, year=YEAR0):
         for s in LIMBS:
             if P.takes(p, s) and rng.random() < 0.16:
                 p["on"][s] = P.make(cls, i, s, rng.randint(1, 3), p["g"], p["u"], p.get("y"), hp=rng.uniform(.3, 1.0))
+        AL.second_hand(rng, p)
+        for q in p["on"].values() if p.get("col") else ():
+            q.update({k: dict(v) if isinstance(v, dict) else v for k, v in p.items() if k in ("col", "of")})
     if rng.random() < 0.12:
         p["q"] = 0
     return p

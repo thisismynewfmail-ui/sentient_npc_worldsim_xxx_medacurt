@@ -1,6 +1,6 @@
 // Heads: the one part that is somebody.  The neck's collar at y = 0, the face to -z, and on the front of it a patch that takes
-// the face texture (face.js) - a fashion plate, a monitor, a boiler's door, a strip of black glass; a nandroid's (nandroid.js) is
-// the whole front of a cube.
+// the face texture (face.js) - a monitor, a boiler's door, a strip of black glass; a nandroid's (nandroid.js) and a fembot's
+// (fembot.js) are cut in cells on the front of a cube.
 //
 // build -> {S, h (its height), w (how wide it is at the temples), r(y) (the skull's half width and depth: what hair, hats and
 // headbands are fitted to), top, line, ear, swing (hair that hangs), jaw (a hinged one: {j, at}), hat {y, r} (where a hat sits)}
@@ -8,6 +8,7 @@ import { Shop, KIND, PAT, fin, shadeHex, mixHex, clamp, lerp, TAU, dense } from 
 import { at } from './limbs.js';
 import { buildHair, bow } from './hair.js';
 import { nanHead } from './nandroid.js';
+import { femHead } from './fembot.js';
 
 const POLY = { k: KIND.poly, gloss: 0.4 };
 const FACE = (f) => ({ ...f, pat: [PAT.face, 0, 0, 0], glow: 0 });
@@ -19,7 +20,7 @@ function mapFace(K, n0, W, y1, y0, cx = 0) {
 
 export function buildHead(part) {
   const S = new Shop(part), c = part.c, H = { S, swing: [] };
-  if (c === 'nandroid') nanHead(S, H); else if (c === 'fembot') fembot(S, H); else if (c === 'labor') labor(S, H); else if (c === 'tracked') tracked(S, H); else basic(S, H);
+  if (c === 'nandroid') nanHead(S, H); else if (c === 'fembot') femHead(S, H); else if (c === 'labor') labor(S, H); else if (c === 'tracked') tracked(S, H); else basic(S, H);
   const K = S.J('head'), r = H.neck || (c === 'labor' ? 0.95 * (S.d.size || 1) : c === 'nandroid' ? 0.44 : c === 'fembot' ? 0.56 : 0.78);
   // the plug that goes into a collar (and what hangs out of it, when it has been pulled about)
   K.lathe([[0.3, r * 0.94], [-0.12, r], [-0.3, r * 0.92]], S.f.j, { seg: 12, bot: S.f.dk });
@@ -33,29 +34,6 @@ function skull(rings, k) {
   return (y) => [at(X, y), at(Z, y)];
 }
 
-// ================================================================================================= a fembot's: a fashion plate
-function fembot(S, H) {
-  const K = S.J('head'), g = S.g, q = S.f, d = S.d, k = 1 + g.head * 0.04, w = S.q > 1;
-  const base = [[7.92, 0.02, 0.02], [7.8, 0.92, 1.02], [7.42, 1.86, 2.14], [6.7, 2.62, 2.92], [5.7, 3.04, 3.26], [4.6, 3.1, 3.24], [3.6, 2.96, 3.06, 0, -0.03], [2.6, 2.66, 2.8, 0, -0.08], [1.75, 2.22, 2.44, 0, -0.16], [1.0, 1.66, 2.02, 0, -0.26], [0.45, 1.1, 1.5, 0, -0.32], [0.08, 0.62, 0.95, 0, -0.24]];
-  const rings = base.map((r) => [r[0] * k, r[1] * k, r[2] * k, 0, (r[4] || 0) * k]);
-  Object.assign(H, { h: 7.9 * k, w: 3.1 * k, r: skull(base, k), top: 7.8 * k, line: 6.15 * k, ear: 3.9 * k, k, hat: { y: 6.8 * k, r: 2.95 * k } });
-  const n0 = K.n, hole = S.hole(5, 4, 1, (u, v) => (Math.abs(u - 0.5) < 0.31 && v > 0.14 && v < 0.98 ? -1 : 0));
-  K.lathe(rings, FACE(q.s), { seg: 28, hole }); mapFace(K, n0, 6.66 * k, 7.95 * k, 0.0);
-  if (S.open) { K.lathe([[6.8, 0.3], [6.2, 1.7], [4.0, 2.2], [1.8, 1.5], [0.8, 0.8]].map((r) => [r[0] * k, r[1] * k, r[1] * k]), q.d, { seg: 12 }); K.box(0, 4.8 * k, 0.6, 2.9 * k, 0.24, 2.8 * k, fin('#2f6a45', { k: KIND.paint, gloss: 0.4 }), { ch: 0.03 }); K.box(0, 5.15 * k, 0.3, 1.4 * k, 0.5, 1.4 * k, q.brass, { ch: 0.06 }); }
-  // the nose: a ridge with a tip to it
-  if (S.q > 0 && !['visor', 'dots'].includes(d.face)) K.hexa([[-0.4, 2.62, -2.86], [0.4, 2.62, -2.86], [-0.13, 4.1, -3.2], [0.13, 4.1, -3.2], [-0.52, 2.55, -2.6], [0.52, 2.55, -2.6], [-0.2, 4.2, -2.9], [0.2, 4.2, -2.9]].map((p, i) => [p[0] * k, p[1] * k, (p[2] - (i < 2 ? 0.52 : 0.05)) * k]), q.s, { ch: 0.13 });
-  const e = d.ear, ex = 3.08 * k;
-  if (e !== 'none' && w) for (const s of [-1, 1]) {
-    if (e === 'phone') { if (s < 0) { K.disc(s * ex, 3.9 * k, 0.1, 0.8 * k, q.s2, { r: [0, -s * Math.PI / 2, 0], th: 0.4 }); K.disc(s * (ex + 0.3), 3.9 * k, 0.1, 0.5 * k, { ...q.d, pat: [PAT.perf, 0.4, 0.2, 0] }, { r: [0, -s * Math.PI / 2, 0], th: 0.2 }); K.tube([[s * ex, 3.4 * k, -0.4], [s * 3.0 * k, 1.9 * k, -2.0], [s * 1.7 * k, 1.35 * k, -3.0]], 0.08, q.bare, { seg: 4 }); K.ball(s * 1.6 * k, 1.35 * k, -3.05, 0.2, q.dk, { seg: 6, n: 4 }); } else K.disc(s * ex, 3.9 * k, 0.1, 0.5 * k, q.s2, { r: [0, -s * Math.PI / 2, 0] }); }
-    else if (e === 'fin') { for (let i = 0; i < 3; i++) K.hexa([[-0.06, 0, 0], [0.06, 0, 0], [-0.03, 0.6, 0], [0.03, 0.6, 0], [-0.05, 0.4 + i * 0.3, 1.9 - i * 0.2], [0.05, 0.4 + i * 0.3, 1.9 - i * 0.2], [-0.02, 0.9 + i * 0.4, 1.9 - i * 0.2], [0.02, 0.9 + i * 0.4, 1.9 - i * 0.2]].map((p) => [p[0] + s * (ex + p[2] * 0.24), p[1] + (3.2 + i * 0.62) * k, p[2] - 0.4]), i === 1 ? q.a : q.s2); }
-    else if (e === 'wing') { for (let i = 0; i < 3; i++) K.hexa([[-0.08, 0, 0], [0.08, 0, 0], [-0.06, 0.55, 0], [0.06, 0.55, 0], [-0.05, 0.9 + i * 0.5, 2.0], [0.05, 0.9 + i * 0.5, 2.0], [-0.03, 1.4 + i * 0.6, 2.0], [0.03, 1.4 + i * 0.6, 2.0]].map((p) => [p[0] + s * (ex + 0.36 + p[2] * 0.2), p[1] + (3.3 + i * 0.5) * k, p[2]]), q.s2, { ch: 0.03 }); }
-    else if (e === 'pearl') { K.ball(s * (ex + 0.06), 3.2 * k, 0.1, 0.28, fin('#f6f0f2', { k: KIND.porc, gloss: 0.95 }), { seg: 8, n: 5 }); }
-    else if (e === 'ring') K.ring(s * (ex + 0.1), 2.75 * k, 0.1, 0.55, 0.07, q.a, { r: [0, 0, Math.PI / 2], n: 14, seg: 5 });
-    else { K.disc(s * ex, 3.9 * k, 0.1, 0.66 * k, q.s2, { r: [0, -s * Math.PI / 2, 0], th: 0.24 }); K.disc(s * (ex + 0.14), 3.9 * k, 0.1, 0.3 * k, { ...q.g, glow: 0.7 }, { r: [0, -s * Math.PI / 2, 0], th: 0.1 }); }
-  }
-  buildHair(S, H, d.hair);
-}
-
 // ================================================================================================= a basic's: whatever was in the storeroom
 function basic(S, H) {
   const K = S.J('head'), g = S.g, q = S.f, d = S.d, k = 1 + g.head * 0.05, w = S.q > 1, form = d.head, scr = { ...q.glass, pat: [PAT.face, 0, 0, 0] };
@@ -67,7 +45,7 @@ function basic(S, H) {
   const quad = (cy, ww, hh, z, o = {}) => { K.push((o.x || 0) * k, cy * k, z * k, o.rx || 0, 0, 0); const a = ww / 2 * k, b = hh / 2 * k; K.quad([a, b, 0], [-a, b, 0], [-a, -b, 0], [a, -b, 0], scr, [0, 0, 1, 0, 1, 1, 0, 1]); K.pop(); };
   // a tube's face: bulging a little, on a grid
   const tube = (cy, ww, hh, z, bulge, rx = 0, o = {}) => { K.push(0, cy * k, z * k, rx, 0, 0); const n = 8, base = K.n; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, v = j / n * 2 - 1, r = o.round ? Math.max(0, 1 - Math.pow(Math.abs(u), 4) - Math.pow(Math.abs(v), 4)) : 1, sx = o.round ? u * Math.sqrt(1 - v * v * 0.34) : u, sy = o.round ? v * Math.sqrt(1 - u * u * 0.34) : v, e = bulge * (1 - u * u * 0.7) * (1 - v * v * 0.7); void r; const nx = -u * bulge * 0.9, ny = -v * bulge * 0.9, l = Math.hypot(nx, ny, 1); K.vert(-sx * ww / 2 * k, -sy * hh / 2 * k, -e * k, nx / l, ny / l, -1 / l, scr, i / n, j / n); } for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, e = c + 1; K.tri(a, c, b); K.tri(b, c, e); } K.pop(); };
-  const smoothHead = (R, f, seg = 24, sq = 0) => { rr = R; const n0 = K.n; K.lathe(R.map((r) => [r[0] * k, r[1] * k, (r[2] ?? r[1]) * k, 0, (r[4] || 0) * k, sq]), f, { seg, hole: S.hole(5, 3, 1, (u) => (Math.abs(u - 0.5) < 0.28 ? -1 : 0)) }); if (S.open) K.lathe(R.map((r) => [r[0] * k * 0.94 + 0.2, r[1] * k * 0.78, (r[2] ?? r[1]) * k * 0.78]), q.d, { seg: 12 }); return n0; };
+  const smoothHead = (R, f, seg = 24, sq = 0) => { rr = R; const n0 = K.n; K.lathe(R.map((r) => [r[0] * k, r[1] * k, (r[2] ?? r[1]) * k, 0, (r[4] || 0) * k]), f, { seg, c: sq === 0 ? 0.26 : 0.2, top: true, bot: true, hole: S.hole(5, 3, 1, (u) => (Math.abs(u - 0.5) < 0.28 ? -1 : 0)) }); if (S.open) K.lathe(R.map((r) => [r[0] * k * 0.94 + 0.2, r[1] * k * 0.78, (r[2] ?? r[1]) * k * 0.78]), q.d, { seg: 12 }); return n0; };
   switch (form) {
     case 'crt': post(1.4); guts(4.3, 6.6, 5.4, 5.2); box(4.2, 6.9, 5.6, 4.4, q.s, lid({ t: [0.98, 0.96] })); box(4.1, 5.0, 4.4, 2.2, q.s2, { z: 2.8, t: [0.8, 0.7] }); box(4.55, 5.7, 4.3, 0.36, q.s2, { z: -2.26, ch: 0.12 }); tube(4.55, 4.9, 3.6, -2.42, 0.26); if (w) { box(1.75, 3.4, 0.5, 0.22, q.s2, { z: -2.24, ch: 0.04 }); box(1.78, 2.9, 0.13, 0.1, q.dk, { z: -2.38, ch: 0 }); box(1.75, 0.34, 0.24, 0.2, { ...q.g, glow: 0.9 }, { x: -2.6, z: -2.24, ch: 0.02 }); K.text(d.text, 2.5 * k, 1.75 * k, -2.24 * k, 0.09 * k, q.ink); for (let i = 0; i < 6; i++) box(7.02, 3.6, 0.06, 0.2, q.dk, { z: -1.3 + i * 0.5, ch: 0 }); } h = 7.0; W = 3.45; hatY = 7.0; break;
     case 'wedge': post(1.5); guts(4.3, 6.8, 5.2, 4.6); K.hexa([[-3.5, 1.4, -3.4], [3.5, 1.4, -3.4], [-3.4, 7.0, -1.2], [3.4, 7.0, -1.2], [-3.5, 1.4, 2.6], [3.5, 1.4, 2.6], [-3.2, 7.0, 2.2], [3.2, 7.0, 2.2]].map((p) => p.map((v) => v * k)), q.s, { ch: 0.3, ...lid({}) }); tube(4.4, 5.6, 4.0, -2.36, 0.12, 0.374); if (w) { K.box(0, 1.8 * k, -3.42 * k, 5.6 * k, 0.24, 0.12, q.s2, { ch: 0.03 }); K.text(d.text, -2.2 * k, 1.85 * k, -3.5 * k, 0.08 * k, q.ink); } h = 7.0; W = 3.5; hatY = 7.0; break;
@@ -79,14 +57,14 @@ function basic(S, H) {
     case 'oval': post(1.3); guts(4.3, 6, 5, 4.2); smoothHead([[7.2, 0.5], [7.0, 2.2], [6.3, 3.3], [4.2, 3.7], [2.2, 3.3], [1.4, 2.2], [1.2, 0.8]].map((r) => [r[0], r[1], r[1] * 0.72]), q.s, 24, 0.3); K.ring(0, 4.2 * k, -2.42 * k, 2.6 * k, 0.24, q.s2, { r: [Math.PI / 2, 0, 0], n: 26, Rz: 2.1 * k }); tube(4.2, 5.0, 4.1, -2.4, 0.3, 0, { round: 1 }); if (w) { for (const s of [-1, 1]) { K.rod([s * 0.3 * k, 7.0 * k, 0.6], [s * 2.6 * k, 11.2 * k, 1.0], 0.07, q.bare, { seg: 4 }); K.ball(s * 2.6 * k, 11.2 * k, 1.0, 0.16, q.a, { seg: 6, n: 4 }); K.disc(s * 3.55 * k, 3.2 * k, -0.6 * k, 0.45 * k, q.s2, { r: [0, -s * 1.3, 0], th: 0.3 }); } K.ball(0, 7.1 * k, 0.6, 0.6, q.s2, { seg: 9, n: 5 }); } h = 7.2; W = 3.7; hatY = 7.0; break;
     case 'cone': smoothHead([[3.6, 2.7], [3.4, 2.9], [1.0, 2.9], [0.6, 2.4], [0.3, 1.2]], q.s2, 20, 0.35); K.lathe([[10.0, 0.42], [9.7, 0.6], [4.2, 2.55], [4.0, 3.5], [3.5, 3.6]].map((r) => [r[0] * k, r[1] * k]), q.s, { seg: 20, top: true, hole: S.hole(5, 4, 3) }); if (w) for (const [y0, y1] of [[8.3, 7.2], [6.2, 5.1]]) K.lathe([[y0, 0], [y1, 0]].map((r) => { const R = lerp(2.55, 0.6, (r[0] - 4.2) / 5.5) + 0.05; return [r[0] * k, R * k]; }), { ...q.lite, gloss: 0.7 }, { seg: 20 }); K.push(0, 2.2 * k, -2.62 * k); { const a = 1.5 * k; K.disc(0, 0, 0.1, 1.55 * k, q.dk, { th: 0.5, n: 20 }); K.quad([a, a, -0.2], [-a, a, -0.2], [-a, -a, -0.2], [a, -a, -0.2], scr, [0.06, 0.06, 0.94, 0.06, 0.94, 0.94, 0.06, 0.94]); } K.pop(); h = 10.0; W = 2.9; hatY = 9.0; break;
     case 'blank': case 'ring': case 'glass': case 'dots': case 'dummy': case 'bust': {
-      const R = { blank: [[7.4, 0.02], [7.25, 1.1], [6.7, 2.2], [5.6, 2.9], [4.2, 3.05], [2.8, 2.75], [1.6, 2.1], [0.7, 1.35], [0.15, 0.8]], ring: [[7.4, 0.02], [7.25, 1.2], [6.6, 2.5], [5.4, 3.15], [4.0, 3.2], [2.6, 2.8], [1.4, 2.0], [0.6, 1.2], [0.15, 0.8]], glass: [[7.4, 0.02], [7.25, 1.2], [6.7, 2.3], [5.6, 3.0], [4.2, 3.1], [2.8, 2.8], [1.6, 2.2], [0.7, 1.5], [0.15, 0.9]], dots: [[7.2, 0.02], [7.0, 1.5], [6.2, 2.9], [4.8, 3.5], [3.4, 3.5], [2.0, 2.9], [1.0, 2.0], [0.3, 1.1]], dummy: [[7.3, 0.02], [7.15, 1.1], [6.6, 2.1], [5.4, 2.75], [4.0, 2.8], [2.6, 2.4], [1.4, 1.75], [0.6, 1.15], [0.1, 0.9]], bust: [[7.3, 0.02], [7.15, 1.1], [6.6, 2.1], [5.4, 2.8], [4.0, 2.9], [2.7, 2.6], [1.6, 2.1], [0.8, 1.5], [0.15, 0.9]] }[form];
+      const R = { blank: [[7.5, 2.1], [7.3, 2.75], [6.8, 3.1], [5.4, 3.24], [2.6, 3.24], [1.5, 2.95], [0.8, 2.3], [0.2, 1.3]], ring: [[7.4, 2.2], [7.2, 2.85], [6.6, 3.2], [5.2, 3.32], [2.4, 3.32], [1.3, 2.9], [0.6, 2.1], [0.15, 1.1]], glass: [[7.4, 2.2], [7.2, 2.85], [6.6, 3.2], [5.2, 3.32], [2.4, 3.3], [1.3, 2.9], [0.6, 2.1], [0.15, 1.1]], dots: [[7.2, 2.3], [7.0, 3.0], [6.3, 3.5], [5.0, 3.66], [2.2, 3.66], [1.2, 3.2], [0.4, 2.2], [0.1, 1.2]], dummy: [[7.4, 1.9], [7.2, 2.5], [6.6, 2.85], [5.2, 2.98], [2.8, 2.9], [1.6, 2.5], [0.8, 1.9], [0.15, 1.1]], bust: [[7.4, 1.9], [7.2, 2.6], [6.6, 2.95], [5.2, 3.08], [2.8, 3.0], [1.6, 2.6], [0.8, 2.0], [0.15, 1.1]] }[form];
       const R2 = R.map((r, i) => [r[0], r[1], r[1] * (form === 'dots' ? 0.86 : 1.02), 0, i > R.length - 5 ? -0.16 : 0]), n0 = smoothHead(R2, FACE(form === 'dots' || form === 'ring' || form === 'glass' ? { ...q.s } : q.s));
       if (form === 'blank' || form === 'dummy' || form === 'bust') mapFace(K, n0, 6.4 * k, 7.5 * k, -0.05);
       else {
         // (the shell plain, and a plate let into the front of it)
         for (let i = n0; i < K.n; i++) { K.T[i * 4] = 0; }
         const X = R2.filter((r) => r[0] < 6.7 && r[0] > 1.2), e = form === 'dots' ? 0.03 : 0.07, n1 = K.n, spread = form === 'dots' ? 1.05 : form === 'glass' ? 1.24 : 0.94;
-        K.lathe(dense(X, 8).map((r) => [r[0] * k, (r[1] + e) * k, (r[2] + e) * k, 0, r[4] * k]), FACE(form === 'dots' ? q.s2 : q.glass), { seg: 14, a0: -spread, a1: spread }); mapFace(K, n1, 6.0 * k, 6.6 * k, 1.3 * k); if (form !== 'dots' && w) K.tube((() => { const p = []; for (const [s, rev] of [[1, 0], [-1, 1]]) { const m = dense(X, 8).map((r) => [s * Math.sin(spread) * (r[1] + e + 0.02) * k, r[0] * k, -Math.cos(spread) * (r[2] + e + 0.02) * k + r[4] * k]); p.push(...(rev ? m.reverse() : m)); } return p; })(), 0.08, q.s2, { seg: 4, closed: true });
+        K.lathe(dense(X, 8).map((r) => [r[0] * k, (r[1] + e) * k, (r[2] + e) * k, 0, r[4] * k]), FACE(form === 'dots' ? q.s2 : q.glass), { seg: 14, c: 0.26, a0: -spread, a1: spread }); mapFace(K, n1, 6.0 * k, 6.6 * k, 1.3 * k); if (form !== 'dots' && w) K.tube((() => { const p = []; for (const [s, rev] of [[1, 0], [-1, 1]]) { const m = dense(X, 8).map((r) => [s * Math.sin(spread) * (r[1] + e + 0.02) * k, r[0] * k, -Math.cos(spread) * (r[2] + e + 0.02) * k + r[4] * k]); p.push(...(rev ? m.reverse() : m)); } return p; })(), 0.08, q.s2, { seg: 4, closed: true });
       }
       if (form === 'dots' && w) { for (const s of [-1, 1]) { K.disc(s * 3.4 * k, 4.0 * k, 0.2, 0.95 * k, q.s, { r: [0, -s * Math.PI / 2, 0], th: 0.5, n: 16 }); K.disc(s * 3.66 * k, 4.0 * k, 0.2, 0.5 * k, q.a, { r: [0, -s * Math.PI / 2, 0], th: 0.1 }); } K.ball(0, 7.2 * k, 0.2, [0.8, 0.34, 0.8], q.s2, { seg: 10, n: 5 }); }
       if ((form === 'ring' || form === 'glass') && w) for (const s of [-1, 1]) K.disc(s * 3.02 * k, 4.0 * k, 0.4, 0.6 * k, q.s2, { r: [0, -s * Math.PI / 2, 0], th: 0.24 });

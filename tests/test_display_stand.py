@@ -514,7 +514,7 @@ def adults(k=18, exclude=(), want=3):
     ex = set(exclude) | X.used
     out = []
     for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-        if o.alive and o.age >= k and not o.d.get("party") and not o.d.get("display") and o.id not in ex and o.id not in busy_ids() \
+        if o.alive and o.age >= k and not o.d.get("android") and not o.d.get("party") and not o.d.get("display") and o.id not in ex and o.id not in busy_ids() \
                 and o.body.health() > 0.8 and not o.d.get("collar") and not o.d.get("exp") and o.id in mgr.brains and not o.body.unconscious:
             out.append(o)
     if len(out) < want:
@@ -522,7 +522,7 @@ def adults(k=18, exclude=(), want=3):
             if len(out) >= want + 2:
                 break
             if nid in mgr.active or nid in ex or not sm.get("alive") or sm.get("state") != "background" \
-                    or sm.get("age", 0) < k or sm.get("display") or sm.get("pinned") or sm.get("exp"):
+                    or sm.get("age", 0) < k or sm.get("display") or sm.get("pinned") or sm.get("exp") or sm.get("andr"):
                 continue
             o = mgr.activate(nid, at=[p.pos[0] + 2.0, p.pos[1], p.pos[2] + 2.0])
             if o is not None and o.body.health() > 0.8:
@@ -1891,7 +1891,7 @@ def sec_witnesses():
         thaw(O)
         O.pos = [p.pos[0] + 40.0, p.pos[1], p.pos[2]]
     # ---- a guard
-    guard = next((o for o in mgr.active.values() if o.alive and o.profession in ("guard", "soldier") and not o.d.get("display")
+    guard = next((o for o in mgr.active.values() if o.alive and o.profession in ("guard", "soldier") and not o.d.get("display") and not o.d.get("android")
                   and o.id not in busy_ids() and o.id not in X.used and math.dist(o.pos, p.pos) < 140 and not o.body.unconscious), None)
     if guard is None:
         note("no guard about: the guard check is skipped")
@@ -2161,7 +2161,7 @@ def sec_conversation():
     app.settings["gameplay"]["strong_language"] = False
     check("Mature themes" not in SOC.persona_prompt(An, mgr, p.name, p.id), "Strong language off: no mature rule")
     app.settings["gameplay"]["strong_language"] = True
-    other = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("trauma") and o.age >= 18), None)
+    other = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("trauma") and not o.d.get("android") and o.age >= 18), None)
     if other is not None:
         po = SOC.persona_prompt(other, mgr, p.name, p.id)
         check("captive in an alien device" not in po and "Mature themes" not in po and "Something terrible" not in po,
@@ -2745,7 +2745,7 @@ def sec_hollow_stands():
 def sec_nobody_else():
     mgr, w = X.mgr, X.w
     M1 = X.M1
-    far = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("display_seen")
+    far = next((o for o in mgr.active.values() if o.alive and not o.d.get("android") and not o.d.get("display") and not o.d.get("display_seen")
                 and not o.d.get("device_nudge") and not o.d.get("trauma") and math.dist(o.pos, (M1[0], X.gy, M1[2])) > 60 and o.id in mgr.brains), None)
     if far is None:
         note("nobody far from it all: that check is skipped")

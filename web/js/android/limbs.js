@@ -6,6 +6,8 @@
 // The palm faces the body and the thumb goes in front; fingers close toward the palm, about z.
 import { Shop, KIND, PAT, fin, shadeHex, mixHex, TAU } from './shop.js';
 import { nanArm, nanLeg } from './nandroid.js';
+import { femArm, femLeg } from './fembot.js';
+import * as LV from './livery.js';
 
 const REACH = { fembot: [5.0, 4.75], basic: [4.9, 4.7], labor: [6.2, 5.9], tracked: [4.6, 4.6] };
 const STRIDE = { fembot: [7.2, 7.4], basic: [6.5, 7.0], labor: [7.9, 8.4], tracked: [6.0, 6.0] };
@@ -129,14 +131,13 @@ function hand(S, type, s, f) {
 // ================================================================================================= arms
 export function buildArm(part, side) {
   if (part.c === 'nandroid') return nanArm(new Shop(part, { side }), side);
+  if (part.c === 'fembot') return femArm(new Shop(part, { side }), side);
   const S = new Shop(part, { side }), g = S.g, d = S.d, q = S.f, c = part.c, U0 = REACH[c][0], L0 = REACH[c][1];
   const size = d.size || 1, ln = (1 + g.len * 0.035) * size, gi = 1 + g.girth * 0.07, U = U0 * ln, L = L0 * ln * (d.arm === 'long' ? 1.16 : 1);
   const A = S.J('upper'), F = S.J('fore'), out = { S, U, L, inset: 0, w: 2, d: 2 };
   const up = (r) => scale(stretch(r, ln), gi * size), lo = (r) => scale(stretch(r, L / L0), gi * size);
   let H, prof;
-  if (c === 'fembot') {
-    ({ H, prof } = femArm(S, A, F, up, lo, U, L, ln, gi)); out.inset = 0.72; out.w = 1.95 * gi; out.d = out.w;
-  } else if (c === 'basic') {
+  if (c === 'basic') {
     ({ H, prof } = basicArm(S, A, F, up, lo, U, L, gi)); out.inset = 0.95; out.w = 2.2 * gi; out.d = out.w;
   } else if (c === 'labor') {
     ({ H, prof } = laborArm(S, A, F, U, L, gi * size, size)); out.inset = 2.0 * size * gi; out.w = 3.9 * gi * size; out.d = 3.9 * gi * size;
@@ -144,6 +145,7 @@ export function buildArm(part, side) {
     ({ H, prof } = trackArm(S, A, F, U, L, gi)); out.inset = 0.8; out.w = 1.8; out.d = 1.8;
   }
   out.H = H[0]; out.knuckle = H[1]; out.prof = prof;
+  if (c !== 'tracked' && !['strut', 'lattice', 'shield'].includes(d.arm)) { const big = c === 'labor', y = -U * (big ? 0.42 : 0.4), w2 = prof && prof.u ? at(prof.u, y) : out.w / 2; void w2; LV.markLimb(S, A, { side, y, w: (big ? 1.9 : 1.05) * gi * size, num: big ? [y - 2.0 * size, 0.7 * size] : null }); if (S.lv.brand && S.q > 1 && prof && prof.f && !big) F.lathe(band(prof.f, -L * 0.62, -L * 0.8, 0.07, 1).map((r) => [r[0], r[1], r[1]]), LV.trimOf(S), { c: prof.sq ? 0.12 : 0.5 }); }
   return out;
 }
 
@@ -165,47 +167,6 @@ export function band(rings, y0, y1, grow = 0.06, n = 5) {
   const out = []; for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, r = at(rings, y) + grow; out.push([y, r]); } return out;
 }
 
-function femArm(S, A, F, up, lo, U, L, ln, gi) {
-  const q = S.f, d = S.d, side = S.side || 1, form = d.arm, seam = S.seams(0, 0, 0.4);
-  let u = up([[0.42, 0.5], [0.2, 0.86], [-0.5, 1.0], [-1.6, 0.95], [-3.4, 0.76], [-4.5, 0.66], [-4.75, 0.5]]), f = lo([[-0.2, 0.52], [-0.6, 0.74], [-1.6, 0.85], [-2.8, 0.72], [-4.0, 0.52], [-4.55, 0.42]]);
-  let uf = q.s, ff = q.s, hf = q.s, kind = d.hand;
-  if (form === 'glove') { ff = q.s2; hf = q.s2; }
-  if (form === 'gauntlet') f = lo([[-0.1, 0.6], [-0.4, 1.12], [-1.2, 1.16], [-2.8, 0.92], [-4.1, 0.72], [-4.5, 0.5]]);
-  if (form === 'bell') f = lo([[-0.2, 0.5], [-0.6, 0.7], [-1.6, 0.74], [-2.8, 0.7], [-3.7, 0.84], [-4.45, 1.14]]);
-  if (form === 'turned') { u = up([[0.4, 0.4], [0.1, 0.9], [-0.5, 0.92], [-1.0, 0.66], [-1.35, 0.8], [-3.0, 0.72], [-3.9, 0.56], [-4.3, 0.7], [-4.7, 0.5]]); f = lo([[-0.2, 0.5], [-0.6, 0.76], [-1.1, 0.62], [-2.4, 0.7], [-3.5, 0.52], [-3.9, 0.62], [-4.5, 0.42]]); }
-  if (form === 'glow') { uf = { ...q.s, k: KIND.glass, glow: 0.16 }; ff = uf; hf = uf; }
-  A.ball(0, 0, 0, 0.86 * gi, form === 'turned' ? q.wood : q.j, { seg: 14, n: 8 });
-  const bone = form === 'turned' ? 0 : 0.3;
-  if (form === 'patch') {
-    // a stunt double: whatever panel was in the bin that morning
-    for (let i = 0; i < 6; i++) { const y = i < 3, a = (i % 3) * TAU / 3 + 0.4, fs = [q.s, q.s2, q.a, q.lite][Math.floor(S.n2(i + 0.5, 0.5, 4) * 3.99)], K = y ? A : F, rs = y ? u : f; if (S.lost(i)) continue; K.lathe(rs, fs, { a0: a + 0.03, a1: a + TAU / 3 - 0.03, seg: 6, hole: S.hole(3, 3, i) }); }
-    A.lathe(u.map((r) => [r[0], r[1] * 0.9]), q.d, { seg: 10 }); F.lathe(f.map((r) => [r[0], r[1] * 0.9]), q.d, { seg: 10 });
-  } else {
-    S.shell(A, u, seam ? { ...uf, pat: seam } : uf, { bone, salt: 1 }); S.shell(F, f, form === 'stitch' ? { ...ff } : ff, { bone: bone && 0.26, salt: 2 });
-  }
-  F.ball(0, 0, 0, 0.6 * gi, form === 'turned' ? q.wood : q.j, { seg: 12, n: 7 });
-  const w = S.q > 1;
-  switch (form) {
-    case 'sleek': if (w) { A.lathe(band(u, -1.45 * ln, -1.75 * ln, 0.05, 2), q.s2, { seg: 14 }); F.lathe(band(f, -3.7 * ln, -3.95 * ln, 0.05, 2), q.s2, { seg: 14 }); } break;
-    case 'bell': F.ring(0, f[5][0], 0, f[5][1], 0.08, q.s2, { n: 20 }); if (w) A.lathe(band(u, 0.1, -0.5 * ln, 0.12, 3), q.s2, { seg: 14 }); break;
-    case 'glove': A.lathe(band(u, -3.0 * ln, U * -0.95, 0.07, 4), q.s2, { seg: 14, hole: S.hole(4, 2, 7) }); A.ring(0, -3.0 * ln, 0, at(u, -3.0 * ln) + 0.09, 0.07, q.s2); break;
-    case 'lined': case 'glow': if (w) { for (const [K, r] of [[A, u], [F, f]]) { const p = [], y0 = r[2][0], y1 = r[r.length - 2][0]; for (let i = 0; i <= 5; i++) { const y = y0 + (y1 - y0) * i / 5; p.push([side * (at(r, y) + 0.01), y, 0]); } K.tube(p, 0.075, q.g, { seg: 4 }); } } break;
-    case 'ring': if (w) { for (const y of [-1.2, -2.1, -3.0]) F.ring(0, y * ln, 0, at(f, y * ln) + 0.05, 0.075, y === -2.1 && S.q < 4 ? q.dk : q.g, { n: 16 }); A.ring(0, -2.6 * ln, 0, at(u, -2.6 * ln) + 0.05, 0.075, q.g, { n: 16 }); } break;
-    case 'gauntlet':
-      if (!S.lost(1)) A.lathe([[0.85, 0.2], [0.75, 0.9], [0.25, 1.35], [-0.6, 1.45], [-1.1, 1.34]], q.s2, { seg: 14, a0: -2.2, a1: 2.2, hole: S.hole(4, 2, 9) });
-      F.ring(0, f[1][0], 0, f[1][1] + 0.03, 0.1, q.s2, { n: 18 }); F.ring(0, -3.9 * ln, 0, at(f, -3.9 * ln) + 0.03, 0.08, q.s2, { n: 16 });
-      if (w) { F.push(side * 0.95, -1.4 * ln, 0.35, 0, 0, side * 0.12); F.box(0, 0, 0, 0.14, 2.2, 0.8, q.s2, { ch: 0.05, t: [1, 0.4], tz: 0.7 }); F.pop(); } break;
-    case 'filigree': if (w) { scroll(A, u, q.s2, 0.055, 1.3); scroll(F, f, q.s2, 0.05, 1.7, 1); F.ring(0, -4.1 * ln, 0, at(f, -4.1 * ln) + 0.05, 0.1, q.s2, { n: 16 }); } break;
-    case 'cuff': F.lathe([[-3.3 * ln, 0.78], [-3.4 * ln, 0.86], [-4.45 * ln, 0.74]], q.a, { seg: 14 }); F.ring(0, -3.32 * ln, 0, 0.82, 0.05, q.s2); A.lathe(band(u, 0.2, -3.0 * ln, 0.08, 5), q.s2, { seg: 14, hole: S.hole(4, 3, 7) }); break;
-    case 'fin': if (w) { F.push(side * 0.55, -1.8 * ln, 0.55, 0.12, side * 0.7, 0); F.hexa([[-0.05, -1.3, 0], [0.05, -1.3, 0], [-0.03, 1.2, 0], [0.03, 1.2, 0], [-0.05, -1.5, 0.5], [0.05, -1.5, 0.5], [-0.02, 0.4, 1.5], [0.02, 0.4, 1.5]], q.s2); F.pop(); } break;
-    case 'stitch': if (w) { for (const [K, r, a] of [[A, u, 0.9], [F, f, -0.6]]) for (let i = 0; i < 7; i++) { const y = r[2][0] + (r[r.length - 2][0] - r[2][0]) * i / 6, R = at(r, y) + 0.02; K.box(Math.sin(a) * R, y, -Math.cos(a) * R, 0.3, 0.07, 0.07, q.lite, { ch: 0, r: [0, -a, 0] }); } studs(F, f, -0.8 * ln, q.brass, 8); studs(F, f, -3.9 * ln, q.brass, 6); } break;
-    case 'rivet': A.lathe([[0.75, 0.2], [0.62, 0.8], [0.1, 1.2], [-0.7, 1.24]], q.s2, { seg: 14, hole: S.hole(4, 2, 9) }); studs(A, [[0.1, 1.2], [-0.7, 1.24]], -0.5, q.a, 9); F.lathe(band(f, -0.7 * ln, -3.9 * ln, 0.08, 5), q.s2, { seg: 14, hole: S.hole(4, 3, 8) }); studs(F, f, -1.0 * ln, q.a, 9, 0.12); studs(F, f, -3.6 * ln, q.a, 7, 0.12); hf = q.s2; break;
-    default: break;
-  }
-  if (S.q > 2 && !['turned', 'filigree', 'patch'].includes(form)) { A.push(side * at(u, -2.3 * ln) * 0.99, -2.35 * ln, 0, 0, -side * Math.PI / 2, 0); S.decal(A, 0, 0, -0.06, 0.9); A.pop(); }
-  F.ball(0, -L, 0, 0.38 * gi, form === 'turned' ? q.wood : q.j, { seg: 10, n: 6 });
-  return { H: hand(S, kind, 1.0, hf), prof: { u, f } };
-}
 function studs(K, rings, y, f, n, r = 0.1) { const R = at(rings, y) + 0.02; for (let i = 0; i < n; i++) { const a = i / n * TAU; K.ball(Math.sin(a) * R, y, -Math.cos(a) * R, r, f, { seg: 5, n: 3 }); } }
 
 function basicArm(S, A, F, up, lo, U, L, gi) {
@@ -409,48 +370,14 @@ const d5 = (S) => S.q > 1;
 // ================================================================================================= legs
 export function buildLeg(part, side) {
   if (part.c === 'nandroid') return nanLeg(new Shop(part, { side }), side);
+  if (part.c === 'fembot') return femLeg(new Shop(part, { side }), side);
   const S = new Shop(part, { side }), g = S.g, d = S.d, q = S.f, c = part.c, size = d.size || 1, ln = (1 + g.len * 0.035) * size, gi = (1 + g.girth * 0.07) * size;
   const A = STRIDE[c][0] * ln, B = STRIDE[c][1] * ln, T = S.J('thigh'), N = S.J('shin'), out = { S, A, B, w: 2, shin: 1.6 };
   const up = (r) => scale(stretch(r, ln), gi), lo = (r) => scale(stretch(r, B / STRIDE[c][1]), gi);
-  if (c === 'fembot') return femLeg(S, T, N, up, lo, A, B, ln, gi, out);
   if (c === 'labor') return laborLeg(S, T, N, A, B, gi, out);
   return basicLeg(S, T, N, up, lo, A, B, gi, out);
 }
 
-function femLeg(S, T, N, up, lo, A, B, ln, gi, out) {
-  const q = S.f, d = S.d, side = S.side || 1, form = d.leg, fg = S.g.figure * 0.05;
-  let u = up([[0.35, 0.7, 0.8], [0.0, 1.35 + fg, 1.4], [-1.2, 1.6 + fg, 1.62], [-2.8, 1.45, 1.48], [-4.8, 1.12, 1.15], [-6.4, 0.94, 0.98], [-6.95, 0.7, 0.74]]), f = lo([[-0.25, 0.66], [-0.6, 0.92, 0.94], [-1.8, 1.06, 1.12, 0, 0.12], [-3.2, 0.92, 0.98, 0, 0.1], [-4.6, 0.68, 0.7, 0, 0.03], [-5.3, 0.6], [-5.8, 0.56]]);
-  let tf = q.s, nf = q.s, shoe = q.s2;
-  if (form === 'glow') { tf = { ...q.s, k: KIND.glass, glow: 0.16 }; nf = tf; }
-  if (form === 'stocking') { nf = q.s2; }
-  if (form === 'turned') { u = up([[0.3, 0.6], [0, 1.3], [-0.9, 1.4], [-1.5, 1.02], [-2.0, 1.3], [-4.4, 1.05], [-5.7, 0.8], [-6.2, 1.0], [-6.9, 0.72]]); f = lo([[-0.2, 0.6], [-0.6, 0.98], [-1.2, 0.8], [-2.6, 1.0], [-4.4, 0.64], [-4.9, 0.8], [-5.8, 0.54]]); }
-  if (form === 'boot') { nf = q.s2; shoe = q.s2; f = lo([[-0.25, 0.66], [-0.55, 0.98], [-0.7, 1.12], [-2.0, 1.14, 1.2, 0, 0.1], [-3.8, 0.86], [-5.0, 0.7], [-5.8, 0.68]]); }
-  const wood = form === 'turned';
-  T.ball(0, 0, 0, 1.15 * gi, wood ? q.wood : q.j, { seg: 14, n: 8 }); N.ball(0, 0, 0, 0.84 * gi, wood ? q.wood : q.j, { seg: 14, n: 8 });
-  if (form === 'patch') {
-    for (let i = 0; i < 6; i++) { const y = i < 3, a = (i % 3) * TAU / 3 + 0.2, fs = [q.s, q.s2, q.a, q.lite][Math.floor(S.n2(i + 3.5, 0.5, 4) * 3.99)], K = y ? T : N, rs = y ? u : f; if (S.lost(i)) continue; K.lathe(rs, fs, { a0: a + 0.03, a1: a + TAU / 3 - 0.03, seg: 6, hole: S.hole(3, 3, i) }); }
-    T.lathe(u.map((r) => [r[0], r[1] * 0.92, r[2] * 0.92, r[3], r[4]]), q.d, { seg: 12 }); N.lathe(f.map((r) => [r[0], r[1] * 0.92, r[2] * 0.92, r[3], r[4]]), q.d, { seg: 12 });
-  } else {
-    const seam = S.seams(0, 0, 0.4);
-    S.shell(T, u, seam ? { ...tf, pat: seam } : tf, { seg: 16, bone: wood ? 0 : 0.42, salt: 1 }); S.shell(N, f, nf, { seg: 16, bone: wood ? 0 : 0.34, salt: 2 });
-  }
-  const w = S.q > 1;
-  switch (form) {
-    case 'sleek': if (w) { T.lathe(band(u, -4.6 * ln, -4.95 * ln, 0.05, 2), q.s2, { seg: 16 }); N.lathe([[-0.35, 0.6], [-0.5, 0.98 * gi], [-1.2, 1.1 * gi], [-1.3, 1.02 * gi]], q.s2, { seg: 14, a0: -1.0, a1: 1.0 }); } break;
-    case 'greave': if (!S.lost(1)) { N.lathe([[0.6, 0.5, 0.7], [0.4, 0.95, 1.05], [-0.5, 1.2, 1.25], [-2.2, 1.24, 1.32, 0, 0.05], [-4.2, 0.92, 0.95], [-5.4, 0.78, 0.8]].map((r) => [r[0] * ln, r[1] * gi, r[2] * gi, 0, r[4] || 0]), q.s2, { seg: 14, a0: -1.9, a1: 1.9, hole: S.hole(4, 3, 6) }); N.ring(0, -5.3 * ln, 0, 0.78 * gi, 0.08, q.a, { n: 16 }); } if (w) T.lathe(band(u, -0.9 * ln, -2.6 * ln, 0.1, 4), q.s2, { seg: 10, a0: side > 0 ? 0.3 : -2.6, a1: side > 0 ? 2.6 : -0.3, hole: S.hole(4, 3, 9) }); break;
-    case 'stocking': T.lathe(band(u, -2.9 * ln, A * -0.96, 0.05, 6).map((r) => [r[0], r[1], r[1] + 0.03]), q.s2, { seg: 16, hole: S.hole(4, 3, 7) }); T.lathe(band(u, -2.5 * ln, -3.0 * ln, 0.08, 2).map((r) => [r[0], r[1], r[1] + 0.03]), { ...q.s2, pat: [PAT.dots, 0.6, 0, 0x5a5058] }, { seg: 16 }); if (w) N.tube(f.slice(1).map((r) => [0, r[0], (r[2] ?? r[1]) + (r[4] || 0) + 0.01]), 0.05, q.a, { seg: 3 }); break;
-    case 'lined': case 'glow': if (w) for (const [K, r] of [[T, u], [N, f]]) { const p = [], y0 = r[1][0], y1 = r[r.length - 1][0]; for (let i = 0; i <= 6; i++) { const y = y0 + (y1 - y0) * i / 6; p.push([side * (at(r, y) + 0.015), y, 0.05]); } K.tube(p, 0.085, q.g, { seg: 4 }); } break;
-    case 'boot': N.ring(0, f[2][0], 0, f[2][1] + 0.02, 0.1, S.d.leather ? q.a : q.g, { n: 20 }); if (S.d.leather && w) for (let i = 0; i < 6; i++) N.box(0, (-1.2 - i * 0.62) * ln, -at(f, (-1.2 - i * 0.62) * ln) - 0.05, 0.6, 0.08, 0.08, q.lite, { ch: 0, r: [0, 0, i % 2 ? 0.35 : -0.35] }); if (!S.d.leather && w) T.ring(0, -3.0 * ln, 0, at(u, -3.0 * ln) + 0.04, 0.08, q.g, { n: 18 }); break;
-    case 'filigree': if (w) { scroll(T, u, q.s2, 0.06, 1.2); scroll(N, f, q.s2, 0.055, 1.8, 1.5); T.ring(0, -2.4 * ln, 0, at(u, -2.4 * ln) + 0.05, 0.1, q.s2, { n: 18 }); } break;
-    case 'fin': if (w) { N.push(0, -2.2 * ln, 1.0, -0.1, 0, 0); N.hexa([[-0.05, -1.8, 0], [0.05, -1.8, 0], [-0.03, 1.4, 0], [0.03, 1.4, 0], [-0.04, -2.4, 0.9], [0.04, -2.4, 0.9], [-0.02, 0.2, 1.7], [0.02, 0.2, 1.7]], q.s2); N.pop(); T.lathe(band(u, -0.6 * ln, -3.4 * ln, 0.04, 5).map((r) => [r[0], r[1], r[1] + 0.02]), { ...q.s2, pat: [PAT.scales, 0, 0, 0] }, { seg: 10, a0: side > 0 ? 0.5 : -2.6, a1: side > 0 ? 2.6 : -0.5 }); } break;
-    case 'rivet': T.lathe(band(u, -0.2, -3.0 * ln, 0.08, 5).map((r) => [r[0], r[1], r[1] + 0.03]), q.s2, { seg: 16, hole: S.hole(4, 3, 7) }); studs(T, u, -2.8 * ln, q.a, 12, 0.13); N.lathe(band(f, -1.0 * ln, -5.6 * ln, 0.07, 6), q.s2, { seg: 16, hole: S.hole(4, 3, 8) }); studs(N, f, -1.2 * ln, q.a, 10, 0.13); break;
-    default: break;
-  }
-  if (S.q > 2 && !['turned', 'filigree', 'patch', 'fin'].includes(form)) { T.push(side * at(u, -1.6 * ln) * 1.0, -1.6 * ln, 0, 0, -side * Math.PI / 2, 0); S.decal(T, 0, 0, -0.07, 1.3); T.pop(); }
-  foot(S, d.foot, 0.94 * gi, { f: d.foot === 'gogo' || form === 'boot' || form === 'stocking' ? q.s2 : form === 'rivet' ? q.s2 : shoe, leg: 0.56 * gi, skin: nf });
-  out.w = 3.1 * gi; out.shin = 2.1 * gi; out.prof = { u, f };
-  return out;
-}
 
 function basicLeg(S, T, N, up, lo, A, B, gi, out) {
   const q = S.f, d = S.d, side = S.side || 1, form = d.leg || 'box', fy = -B + 1.9;

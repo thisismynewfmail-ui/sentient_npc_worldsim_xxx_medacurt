@@ -7,14 +7,16 @@
 // sockets, hip [x, z] the leg sockets, prof {chest, spine, hips}: the outline a garment is cut to}
 import { Shop, dense, KIND, PAT, fin, shadeHex, TAU, lerp } from './shop.js';
 import { at, band } from './limbs.js';
+import * as LV from './livery.js';
 import { nanTorso } from './nandroid.js';
+import { femTorso } from './fembot.js';
 
 const VENT = (f, n = 5, w = 0.6) => ({ ...f, pat: [PAT.vent, n, w, 0] });
 const POLY = { k: KIND.poly, gloss: 0.4 };
 
 export function buildTorso(part) {
   const S = new Shop(part), c = part.c;
-  const o = c === 'nandroid' ? nanTorso(S) : c === 'fembot' ? fembot(S) : c === 'labor' ? labor(S) : c === 'tracked' ? tracked(S) : basic(S);
+  const o = c === 'nandroid' ? nanTorso(S) : c === 'fembot' ? femTorso(S) : c === 'labor' ? labor(S) : c === 'tracked' ? tracked(S) : basic(S);
   o.S = S;
   const K = S.J('chest'), y = o.chestH;
   // the collar: the socket itself, on everybody
@@ -40,53 +42,6 @@ function turned(S, prof, H, o = {}) {
   }
   const n = S.open ? 9 : 0, put = (K, r, salt, extra) => K.lathe(n ? dense(r, n) : r, f, { seg, hole: S.hole(5, 3, salt), ...extra });
   put(C, prof.chest, 1, { disp: o.disp }); put(P, prof.spine, 2); put(I, prof.hips, 3, { disp: o.disp2 });
-}
-
-// ================================================================================================= a fembot's
-function fembot(S) {
-  const g = S.g, q = S.f, d = S.d, k = 1 + g.girth * 0.05, l = 1 + g.len * 0.03, fg = g.figure, H = [3.2 * l, 1.9 * l, 4.4 * l], w = S.q > 1, form = d.torso;
-  const R = (y, rx, rz, z = 0) => [y * l, rx * k, rz * k, 0, z], ws = 1 - fg * 0.05, hp = 1 + fg * 0.045;
-  const prof = {
-    chest: [R(4.42, 0.62, 0.58), R(4.24, 1.3, 0.92), R(3.9, 2.4, 1.2), R(3.4, 2.84, 1.42), R(2.6, 2.74, 1.56, -0.04), R(1.7, 2.38, 1.44, -0.02), R(0.8, 2.02, 1.24), R(-0.02, 1.72 * ws, 1.12)],
-    spine: [R(1.92, 1.72 * ws, 1.12), R(1.25, 1.52 * ws, 1.04), R(0.55, 1.6 * ws, 1.08), R(-0.02, 1.92, 1.22)],
-    hips: [R(3.22, 1.9, 1.22), R(2.5, 2.46 * hp, 1.5, 0.08), R(1.6, 2.94 * hp, 1.78, 0.2), R(0.7, 3.04 * hp, 1.84, 0.24), R(-0.1, 2.5, 1.6, 0.18), R(-0.6, 1.7, 1.15, 0.08), R(-0.85, 0.5, 0.5)] };
-  // the bodice's own shape: one smooth plate that swells at the bust line and is drawn in under it
-  const amp = 0.34 + fg * 0.05;
-  const disp = (a, t, y) => { const yy = (y / l - 2.75) / 0.95, m = Math.abs(a); if (m > 1.35) return 1; const b = Math.exp(-yy * yy) * Math.exp(-(((m - 0.46) / 0.46) ** 2)); return 1 + amp * b * (0.55 + 0.45 * Math.min(1, Math.cos(a) * 1.4)); };
-  const fs = form === 'glow' ? { ...q.s, k: KIND.glass, glow: 0.14 } : form === 'cuirass' ? q.bare : q.s;
-  if (form === 'patch') {
-    const list = [q.s, q.s2, q.a, q.lite, q.s];
-    turned(S, prof, H, { f: q.d, disp });
-    const C = S.J('chest'), I = S.J('hips'), P = S.J('spine'), grow = (r, e) => r.map((x) => [x[0], x[1] + e, x[2] + e, x[3], x[4]]);
-    for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - 0.6; for (const [K, r, n, D] of [[C, prof.chest, 0, disp], [I, prof.hips, 5, null], [P, prof.spine, 10, null]]) if (!S.lost(i + n)) K.lathe(grow(r, 0.06), list[Math.floor(S.n2(i + n + 0.5, 0.5, 6) * 4.99)], { a0: a + 0.03, a1: a + TAU / 5 - 0.03, seg: 6, disp: D, hole: S.hole(3, 3, i + n) }); }
-  } else turned(S, prof, H, { f: fs, disp, inside: form === 'glow' });
-  const C = S.J('chest'), P = S.J('spine'), I = S.J('hips');
-  const over = (K, r, y0, y1, e, f, o = {}) => { const s = dense(r, 12).filter((x) => x[0] <= y0 * l + 1e-3 && x[0] >= y1 * l - 1e-3).map((x) => [x[0], x[1] + e, x[2] + e, x[3], x[4]]); if (s.length > 1) K.lathe(s, f, { seg: 20, hole: S.hole(5, 3, o.salt || 7), ...o }); };
-  for (const s of [-1, 1]) { C.push(s * 2.62 * k, 3.35 * l, 0, 0, 0, -s * Math.PI / 2); C.lathe([[0.25, 0.8], [0, 1.0], [-0.25, 1.02]], form === 'viol' ? q.wood : q.d, { seg: 16 }); C.pop(); }
-  const ringAt = (K, r, y, f, rr = 0.09) => { const e = dense(r, 24).reduce((a, b) => (Math.abs(b[0] - y * l) < Math.abs(a[0] - y * l) ? b : a)); K.ring(0, e[0], e[4] || 0, e[1] + 0.02, rr, f, { Rz: e[2] + 0.02, n: 24 }); };
-  const front = (y) => { const e = dense(prof.chest, 24).reduce((a, b) => (Math.abs(b[0] - y * l) < Math.abs(a[0] - y * l) ? b : a)); return -(e[2] * disp(0, 0, e[0])) + (e[4] || 0); };
-  if (w) switch (form) {
-    case 'bodice': ringAt(P, prof.spine, 1.86, q.s2); ringAt(I, prof.hips, 3.1, q.s2); C.tube([[-1.5, 4.0, -0.95], [-0.7, 3.4, front(3.4) - 0.02], [0, 3.05, front(3.05) - 0.03], [0.7, 3.4, front(3.4) - 0.02], [1.5, 4.0, -0.95]].map((p) => [p[0] * k, p[1] * l, p[2]]), 0.07, q.s2, { seg: 5 }); break;
-    case 'pearl': ringAt(P, prof.spine, 1.25, q.a, 0.1); C.ball(0, 3.5 * l, front(3.5) + 0.05, 0.2, q.g, { seg: 8, n: 5 }); break;
-    case 'corset': over(C, prof.chest, 2.2, -0.1, 0.07, q.s2, { disp }); over(P, prof.spine, 2, -0.1, 0.07, q.s2); over(I, prof.hips, 3.3, 1.9, 0.07, q.s2); for (let i = 0; i < 5; i++) P.box(0, i * 0.4 * l, 1.2 * k, 0.8, 0.06, 0.06, q.lite, { ch: 0, r: [0, 0, i % 2 ? 0.3 : -0.3] }); ringAt(C, prof.chest, 2.2, q.a, 0.06); break;
-    case 'lined': for (const s of [-1, 1]) { C.tube([[s * 2.2, 4.0, -0.7], [s * 1.7, 2.8, -1.5], [s * 1.3, 1.4, -1.32], [s * 1.0, 0, -1.02]].map((p) => [p[0] * k, p[1] * l, p[2] * k]), 0.075, q.g, { seg: 5 }); I.tube([[s * 1.1, 3.2, -1.0], [s * 1.8, 2.2, -1.24], [s * 2.5, 1.0, -0.86]].map((p) => [p[0] * k, p[1] * l, p[2] * k]), 0.075, q.g, { seg: 5 }); P.tube([[s * 1.0, 1.9, -0.98], [s * 0.86, 1.1, -0.92], [s * 1.1, 0, -1.02]].map((p) => [p[0] * k, p[1] * l, p[2] * k]), 0.075, q.g, { seg: 5 }); } break;
-    case 'cuirass':
-      over(C, prof.chest, 4.0, 0.9, 0.14, q.s, { disp, salt: 8 }); C.lathe([[4.75, 0.9], [4.4, 1.05], [4.05, 1.7, 1.25]].map((r) => [r[0] * l, r[1] * k, (r[2] || r[1]) * k]), q.s2, { seg: 18 }); C.bits(['#.....#', '##.#.##', '.#####.', '..###..', '...#...'], 0, 3.25 * l, front(3.25) - 0.2, 0.2, { '#': q.s2 }); ringAt(C, prof.chest, 0.9, q.s2, 0.12);
-      for (let i = 0; i < 6; i++) { if (S.lost(i + 20)) continue; const a = (i + 0.5) * TAU / 6; I.push(Math.sin(a) * 2.5 * k, 1.9 * l, -Math.cos(a) * 1.65 * k + 0.15, 0, -a, 0); I.box(0, 0, 0, 2.3 * k, 1.9, 0.16, i % 2 ? q.s : q.s2, { ch: 0.05, r: [-0.16, 0, 0] }); I.pop(); } break;
-    case 'desk': over(C, prof.chest, 3.95, -0.1, 0.07, q.s2, { disp, a0: 0.34, a1: TAU - 0.34 }); over(P, prof.spine, 2, -0.1, 0.07, q.s2, { a0: 0.24, a1: TAU - 0.24 }); over(I, prof.hips, 3.3, 1.5, 0.08, q.s2); for (let i = 0; i < 3; i++) C.disc(0, (2.4 - i * 0.75) * l, front(2.4 - i * 0.75) - 0.06, 0.12, q.a); C.box(-1.35 * k, 3.2 * l, -1.9 * k, 0.95, 0.42, 0.06, q.lite, { ch: 0.02, r: [0, 0.35, 0] }); C.text('ROSA', -1.37 * k, 3.2 * l, -1.96 * k, 0.05, q.ink, { r: [0, 0.35, 0] }); break;
-    case 'viol': over(P, prof.spine, 2, -0.1, 0.08, q.wood); over(I, prof.hips, 3.3, 1.2, 0.08, q.wood); for (const s of [-1, 1]) C.tube([[s * 0.95, 2.3, -1.66], [s * 0.72, 2.0, -1.62], [s * 0.95, 1.4, -1.5], [s * 0.7, 1.1, -1.4]].map((p) => [p[0] * k, p[1] * l, p[2] * k - 0.12]), 0.09, q.ink, { seg: 5 }); for (let i = 0; i < 4; i++) C.rod([(i - 1.5) * 0.2, 3.7 * l, front(3.7) - 0.05], [(i - 1.5) * 0.16, 0.3 * l, front(1.0) - 0.05], 0.025, q.brass, { seg: 3 }); C.disc(0, 4.15 * l, -0.98 * k, 0.42, { ...q.d, pat: [PAT.perf, 0.4, 0.24, 0] }, { r: [-0.5, 0, 0] }); break;
-    case 'filigree': for (const s of [-1, 1]) for (let j = 0; j < 2; j++) { const p = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = s * (0.15 + t * 1.6 + j * 0.5), y = (3.9 - t * 3.4 - j * 0.25) * l, r = at(prof.chest, y), z = at(prof.chest.map((x) => [x[0], x[2]]), y), n = disp(a, 0, y); p.push([Math.sin(a) * r * n * 1.02, y, -Math.cos(a) * z * n * 1.03]); } C.tube(p, 0.055, q.s2, { seg: 4 }); } ringAt(C, prof.chest, 4.1, q.s2, 0.09); ringAt(P, prof.spine, 1.2, q.s2, 0.12); I.bits(['..#..', '.###.', '#.#.#', '.###.', '..#..'], 0, 2.3 * l, -1.55 * k, 0.2, { '#': q.s2 }); break;
-    case 'steward': over(C, prof.chest, 4.05, -0.1, 0.07, q.s2, { disp }); over(P, prof.spine, 2, -0.1, 0.07, q.s2); over(I, prof.hips, 3.3, 1.2, 0.08, q.s2); C.lathe([[4.5, 0.8, 0.76], [4.2, 1.3, 1.0]].map((r) => [r[0] * l, r[1] * k, r[2] * k]), q.a, { seg: 16 }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) C.disc(s * 0.55 * k, (2.7 - i * 0.8) * l, front(2.7 - i * 0.8) - 0.08, 0.13, q.a); C.bits(['#..#..#', '.#####.', '...#...'], 1.35 * k, 3.35 * l, -1.86 * k, 0.13, { '#': q.brass }, { r: [0, -0.35, 0] }); ringAt(P, prof.spine, 0.6, q.a, 0.13); break;
-    case 'scale': over(I, prof.hips, 3.3, -0.5, 0.05, { ...q.s2, pat: [PAT.scales, 0, 0, 0] }); over(P, prof.spine, 1.4, -0.1, 0.05, { ...q.s2, pat: [PAT.scales, 0, 0, 0] }); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) C.box(s * 2.2 * k, (2.0 - i * 0.4) * l, -0.7, 0.7, 0.1, 0.3, q.ink, { ch: 0, r: [0, s * 0.9, 0.1 * s] }); break;
-    case 'glow': C.ball(0, 2.6 * l, 0, [0.9, 1.2, 0.6], { ...q.g, glow: 0.7 }, { seg: 10, n: 6 }); P.rod([0, 0, 0], [0, 1.9 * l, 0], 0.4, { ...q.g, glow: 0.6 }); I.ball(0, 1.6 * l, 0.1, [1.0, 0.8, 0.6], { ...q.s2, k: KIND.glass, glow: 0.55 }, { seg: 10, n: 6 }); ringAt(P, prof.spine, 1.2, q.bare, 0.07); break;
-    case 'studded': for (const y of [3.9, 0.2]) { const n = 16; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = at(prof.chest, y * l), z = at(prof.chest.map((x) => [x[0], x[2]]), y * l), e = disp(a, 0, y * l); C.ball(Math.sin(a) * r * e, y * l, -Math.cos(a) * z * e, 0.1, q.a, { seg: 5, n: 3 }); } } over(P, prof.spine, 1.7, 1.05, 0.12, q.s2); P.box(0, 1.35 * l, -1.2 * k, 0.8, 0.62, 0.16, q.a, { ch: 0.05 }); C.tube([[0, 4.1, -1.0], [0, 3.0, front(3.0) + 0.0], [0, 1.4, front(1.4)], [0, 0, -1.12]].map((p) => [p[0], p[1] * l, p[2] - 0.02]), 0.05, q.lite, { seg: 4 }); break;
-    case 'rivet': over(C, prof.chest, 3.7, -0.1, 0.08, q.s2, { disp }); over(P, prof.spine, 2, -0.1, 0.08, q.s2); over(I, prof.hips, 3.3, 0.4, 0.08, q.s2); for (const [K, r, y, D] of [[C, prof.chest, 3.6, disp], [C, prof.chest, 0.2, null], [I, prof.hips, 0.6, null]]) for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, x = at(r, y * l) + 0.08, z = at(r.map((e) => [e[0], e[2]]), y * l) + 0.08, e = D ? D(a, 0, y * l) : 1; K.ball(Math.sin(a) * x * e, y * l, -Math.cos(a) * z * e + (K === I ? 0.2 : 0), 0.12, q.a, { seg: 5, n: 3 }); } break;
-    case 'gown': over(C, prof.chest, 3.35, -0.1, 0.07, { ...q.s2, k: KIND.cloth, gloss: 0.7 }, { disp }); over(P, prof.spine, 2, -0.1, 0.07, { ...q.s2, k: KIND.cloth, gloss: 0.7 }); over(I, prof.hips, 3.3, 0.6, 0.09, { ...q.s2, k: KIND.cloth, gloss: 0.7 }); ringAt(P, prof.spine, 1.2, q.a, 0.1); C.bits(['#.#.#', '.###.', '..#..'], 0, 2.9 * l, front(2.9) - 0.12, 0.14, { '#': q.a }); break;
-    case 'plain': if (d.text) C.text(d.text + String(100 + S.seed % 900), 1.2 * k, 3.5 * l, -1.9 * k, 0.07, q.ink, { r: [0, -0.35, 0] }); ringAt(P, prof.spine, 1.2, q.s2, 0.12); break;
-    default: break;
-  }
-  return { hipsH: H[0], waistH: H[1], chestH: H[2], neckH: 1.15, neckR: 0.56 * k, collar: 0.66, chestW: 5.5 * k, chestD: 3.0 * k, waistW: 3.1 * k, waistD: 2.1 * k, hipsW: 6.0 * k, hipsD: 3.6 * k, hipsZ: 0.2, bust: 0.7,
-    sh: [2.74 * k, 3.35 * l, 0], hip: [1.52 * k, 0.12], prof, disp };
 }
 
 // ================================================================================================= a basic's
@@ -118,6 +73,9 @@ function basic(S) {
     }
     out.prof = { chest: [[H[2], W * 0.54, D * 0.56], [0, W * 0.54, D * 0.56]], spine: [[H[1], 2.6 * k, 1.9 * k], [0, 2.6 * k, 1.9 * k]], hips: [[H[0], 2.9 * k, 2.0 * k], [0, 2.7 * k, 1.9 * k], [-0.4, 1.4 * k, 1.2 * k]], sq: 0.7 };
     out.sh = [W / 2 + 0.02, 4.6 * l, 0];
+    const spot = { cabinet: [2.5, 3.2, 1.3], keys: null, radio: null, arcade: null, filing: null, screen: null }[form]; if (S.q > 1) for (const [x, yy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) S.screw(C, x * (W / 2 - 0.4), y + yy * (hh / 2 - 0.4), D / 2 + 0.03, 0.17, { r: [0, Math.PI, 0] });
+    LV.markBody(S, C, { w: W, d: D, y: [4.6 * l, 4.2 * l], back: form === 'box' && !S.lv.brand ? 0 : 1, band: S.lv.brand ? [0.55 * l, 0.8] : form === 'cabinet' ? null : null, spot: S.lv.brand && form === 'box' ? [2.4, 5.0, z - 0.1, 1.3] : spot ? [spot[0], spot[1], z - 0.06, spot[2]] : null });
+    if (form === 'cabinet' && w && !S.lv.brand) ['#58a845', '#f2b52c', '#ea6a22', '#cf3038', '#2f86c8'].forEach((h, i) => C.box(0, (3.35 - i * 0.12) * l, 0, W + 0.1, 0.12, D + 0.1, fin(h, { k: KIND.paint, gloss: 0.4 }), { ch: 0, skip: ['top', 'bottom'] }));
   } else if (form === 'frame' || form === 'loom') {
     // open to look at: ribs, a drum, the things that turn
     const loom = form === 'loom', W = 5.8 * k;
@@ -149,9 +107,9 @@ function basic(S) {
       case 'fridge': C.box(0, 3.9 * l, zf(3.9) - 0.0, 5.6 * k, 0.12, 0.1, q.ink, { ch: 0 }); C.rod([2.2, 4.4, zf(4.4) - 0.2], [2.2, 5.2, zf(5) - 0.2], 0.13, q.bare); C.rod([2.2, 1.8, zf(2.6) - 0.2], [2.2, 3.5, zf(3) - 0.2], 0.13, q.bare); C.bits(['#..#', '####', '.##.', '####', '#..#'], -1.6, 4.9 * l, zf(4.9) - 0.03, 0.2, { '#': q.a }); C.text(d.text, -1.4, 1.2 * l, zf(1.2) - 0.03, 0.15, q.s2); rim(0.5 * l, q.s2, 0.13); break;
       case 'conical': C.lathe(band(c, 4.2 * l, 3.0 * l, 0.05, 2).map((r) => [r[0], r[1], at(c.map((e) => [e[0], e[2]]), r[0]) + 0.05]), { ...q.s2, gloss: 0.7 }, { seg: 20 }); C.lathe(band(c, 1.9 * l, 0.9 * l, 0.05, 2).map((r) => [r[0], r[1], at(c.map((e) => [e[0], e[2]]), r[0]) + 0.05]), { ...q.s2, gloss: 0.7 }, { seg: 20 }); break;
       case 'form': for (const s of [-1, 1]) C.tube([[s * 1.4, 5.4, -1.2], [s * 1.3, 4.2, -1.75], [s * 1.0, 2.0, -1.62], [s * 0.9, 0, -1.26]].map((p) => [p[0] * k, p[1] * l, p[2] * k]), 0.04, q.ink, { seg: 3 }); C.tube([[0, 5.7, -0.9], [0, 4.4, -1.93], [0, 2, -1.72], [0, 0, -1.4]].map((p) => [p[0], p[1] * l, p[2] * k]), 0.05, q.brass, { seg: 4 }); for (const y of [4.4, 1.2]) C.disc(0, y * l, zf(y * l) - 0.02, 0.26, q.brass, { th: 0.24 }); C.text('9', -1.7, 4.9 * l, -1.55, 0.16, q.ink, { r: [0, 0.5, 0] }); break;
-      case 'smooth': if (d.line) { C.ring(0, 4.3 * l, zf(4.3 * l) + 0.02, 0.6, 0.09, q.g, { r: [Math.PI / 2, 0, 0], n: 20 }); } if (d.seam) { rim(3.0 * l, q.ink, 0.03); C.tube([[0, 5.8, -1.2], [0, 4.4, -1.86], [0, 3.0, -1.88]].map((p) => [p[0], p[1] * l, p[2] * k]), 0.03, q.ink, { seg: 3 }); } if (!d.line) S.decal(C, 1.5, 4.7 * l, -1.66 * k, 1.3, { r: [0, -0.42, 0] }); break;
+      case 'smooth': if (d.text) LV.text(C, d.text, 1.45 * k, 4.4 * l, zf(4.4 * l) - 0.03, 0.95 * k, LV.inkOn(S.shellHex)); if (d.line) { C.ring(0, 4.3 * l, zf(4.3 * l) + 0.02, 0.6, 0.09, q.g, { r: [Math.PI / 2, 0, 0], n: 20 }); } if (d.seam) { rim(3.0 * l, q.ink, 0.03); C.tube([[0, 5.8, -1.2], [0, 4.4, -1.86], [0, 3.0, -1.88]].map((p) => [p[0], p[1] * l, p[2] * k]), 0.03, q.ink, { seg: 3 }); } if (!d.line) S.decal(C, 1.5, 4.7 * l, -1.66 * k, 1.3, { r: [0, -0.42, 0] }); break;
       case 'facet': C.box(0, 4.2 * l, zf(4.2 * l) - 0.02, 2.2, 0.12, 0.08, q.g, { ch: 0 }); for (const s of [-1, 1]) C.box(s * 1.9, 2.6 * l, zf(2.6) + 0.3, 1.0, 1.6, 0.14, VENT(q.a, 4, 0.8), { ch: 0.04, r: [0, -s * 0.5, 0] }); break;
-      case 'egg': C.disc(0, 3.2 * l, zf(3.2 * l) - 0.0, 1.35, q.s2, { th: 0.2, n: 20 }); C.text(d.text || 'K', 0, 3.2 * l, zf(3.2 * l) - 0.13, 0.32, q.s); for (const s of [-1, 1]) C.disc(s * 1.5, 1.2 * l, zf(1.2 * l) + 0.2, 0.22, q.a, { r: [0, -s * 0.4, 0] }); break;
+      case 'egg': C.disc(0, 3.2 * l, zf(3.2 * l) - 0.0, 1.35, q.s2, { th: 0.2, n: 20 }); if (S.lv.brand) LV.logo(C, S, S.lv.logo, 0, 3.2 * l, zf(3.2 * l) - 0.13, 1.9, { on: S.P.s2 }); else C.text(d.text || 'K', 0, 3.2 * l, zf(3.2 * l) - 0.13, 0.32, q.s); for (const s of [-1, 1]) C.disc(s * 1.5, 1.2 * l, zf(1.2 * l) + 0.2, 0.22, q.a, { r: [0, -s * 0.4, 0] }); break;
       case 'waistcoat': { const v = dense(c, 14).filter((r) => r[0] < 5.4 * l).map((r) => [r[0], r[1] + 0.07, r[2] + 0.07]); C.lathe(v, q.s2, { seg: 20, a0: 0.3, a1: TAU - 0.3, hole: S.hole(5, 3, 4) }); for (let i = 0; i < 4; i++) C.disc(0, (4.2 - i * 0.95) * l, zf((4.2 - i * 0.95) * l) - 0.03, 0.14, q.brass); C.lathe([[6.7, 1.0, 0.95], [6.2, 1.25, 1.1], [5.7, 2.0, 1.35]].map((r) => [r[0] * l, r[1] * k, r[2] * k]), q.brass, { seg: 18 }); C.tube([[-0.4, 3.0, -2.06], [-1.0, 2.5, -2.02], [-1.7, 3.1, -1.8]].map((p) => [p[0] * k, p[1] * l, p[2] * k]), 0.05, q.brass, { seg: 4 }); break; }
       default: break;
     }
@@ -159,6 +117,9 @@ function basic(S) {
     out.sh = [xf(4.7 * l) + (sm ? -0.05 : 0.12), 4.75 * l, 0]; if (form === 'conical') out.sh = [xf(4.9 * l) + 0.35, 4.9 * l, 0];
     if (sm) { out.neckR = 0.66; out.waistW = wr[1] * 2; out.waistD = wr[2] * 2; }
     for (const s of [-1, 1]) { C.push(s * (out.sh[0] - 0.24), out.sh[1], 0, 0, 0, -s * Math.PI / 2); C.lathe([[0.3, 0.86], [0, 1.02], [-0.4, 1.04]], sm ? q.s2 : q.d, { seg: 14 }); C.pop(); }
+    const zb = at(c.map((r) => [r[0], r[2]]), 3.9 * l) * 2, wide = at(c, 3.9 * l) * 2, ringsAt = (y1, y0, e) => dense(c, 22).filter((r) => r[0] <= y1 * l && r[0] >= y0 * l).map((r) => [r[0], r[1] + e, r[2] + e]);
+    LV.markBody(S, C, { w: wide, d: zb, y: [4.6 * l, 4.0 * l], rings: ringsAt, band: S.lv.brand || ['smooth', 'form'].includes(form) && !d.line ? [2.0, S.lv.brand ? 1.0 : 0.5] : null, spot: form !== 'egg' && (sm && form !== 'waistcoat' || S.lv.brand) ? [form === 'barrel' ? 0 : -1.5 * k, (form === 'barrel' ? 3.0 : 4.45) * l, zf(4.45 * l) - (form === 'smooth' || form === 'form' ? 0.02 : 0.06), form === 'smooth' ? 1.7 : 1.3] : null });
+    if (sm && w) for (const s of [-1, 1]) C.chain([[2.2, 5.3], [2.45, 3.4], [2.0, 1.2]].map(([x, y]) => [s * x * k, y * l, zf(y * l) + (x > 2.1 ? 0.42 : 0.24)]), [0.16, 0.06], q.ink, { up: [0, 0, -1] });
   }
   return out;
 }
@@ -220,6 +181,8 @@ function labor(S) {
     case 'apron': slab(2, q.s, { ch: 0.4 }); S.plate(C, 3, 0, 3.6 * l, -D / 2 - 0.15, 6.4 * k, 6.4 * l, 0.3, { ...q.s2, k: KIND.cloth, pat: [PAT.leather, 0, 0, 0], gloss: 0.3 }, { ch: 0.08, b: [1.1, 1] }); S.plate(I, 6, 0, 0.8 * l, -D * 0.48, 7.0 * k, 4.6 * l, 0.26, { ...q.s2, k: KIND.cloth, pat: [PAT.leather, 0, 0, 0], gloss: 0.3 }, { ch: 0.08 }); if (w) { for (const s of [-1, 1]) C.tube([[s * 2.6 * k, 6.7 * l, -D / 2 - 0.2], [s * 2.2 * k, 8.0 * l, -1.2], [s * 1.8 * k, 8.1 * l, 1.2]], 0.2, q.a, { seg: 5 }); C.disc(2.0 * k, 5.4 * l, -D / 2 - 0.36, 0.5 * k, q.a, { th: 0.2 }); } pel(q.s); break;
     default: slab(2, q.s); pel(q.s2); break;
   }
+  // whose it is: on whatever is on its back, on its hip
+  if (w) { const on = { box: [4.6, 3.32], tall: [6.2, 3.32], radio: [4.8, 2.0], hopper: [5.4, 3.1] }[d.pack], zb = D / 2 + 0.1 + (on ? on[1] * k : -0.02); LV.logo(C, S, S.lv.logo, 0, (on ? on[0] : 5.0) * l, zb + 0.06, 3.0 * k, { r: [0, Math.PI, 0], on: S.P.s2 && on ? S.P.s2 : S.shellHex }); LV.text(C, d.text || S.lv.num || String(100 + S.seed % 900), 0, (on ? on[0] : 5.0) * l - 2.1 * k, zb + 0.06, 0.7 * k, LV.inkOn(S.P.s2 && on ? S.P.s2 : S.shellHex), { r: [0, Math.PI, 0] }); LV.plate(I, S, 0, H[0] * 0.6, D * 0.4 + 0.06, 1.3 * k, { r: [0, Math.PI, 0] }); if (S.lv.brand) { const f = LV.trimOf(S); I.box(0, H[0] * 0.86, 0, 6.8 * k, 0.6 * l, D * 0.84, f, { ch: 0 }); } }
   // on its back
   const pk = d.pack, bz = D / 2 + 0.1;
   if (pk === 'box' || pk === 'tall') { const h = pk === 'tall' ? 9.4 : 7.0; S.plate(C, 30, 0, (pk === 'tall' ? 4.9 : 4.3) * l, bz + 1.5 * k, W * 0.68, h * l, 3.2 * k, q.s2, { ch: 0.5, f: { back: VENT(q.s2, 8, 0.6), right: VENT(q.s2, 5, 0.5), left: VENT(q.s2, 5, 0.5) } }); }

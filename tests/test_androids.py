@@ -69,6 +69,58 @@ def catalogue():
     check(set(MC.BLOCK) == set(MC.KINDS) and all(B.FURNITURE[b] == "amount" for b in MC.BLOCK.values()), "every machine a head goes in is a block")
 
 
+def livery():
+    """Whose colours: the pictures are the browser's, a town's brand is one brand, porcelain stays white."""
+    from sentient.androids import catalog as K, livery as AL, maker as MK, parts as P, persona as AP
+    p = os.path.join(ROOT, "web", "js", "android", "livery.js")
+    src = open(p, encoding="utf-8").read()
+    keys = re.findall(r"^  ([a-z]+): (?:\{|\[|')", src[src.index("LOGOS = {"):src.index("LOGO_KEYS")], re.M)
+    check(tuple(keys) == AL.LOGOS, "the browser has the same %d pictures in the same order (%d)" % (len(AL.LOGOS), len(keys)))
+    hexa = re.compile(r"^#[0-9a-f]{6}$")
+    bs = [b for x in AL.BRANDS.values() for b in x]
+    check(all(b[3] in AL.LOGOS and hexa.match(b[1]) and hexa.match(b[2]) and 0 <= b[4] < 6 for b in bs) and len(bs) >= 55, "%d brands, every one with colours, a pattern and a picture" % len(bs))
+    des = open(os.path.join(ROOT, "web", "js", "android", "designs.js"), encoding="utf-8").read()
+    used = re.findall(r"logo: '([a-z]+)'", des)
+    check(len(used) >= 80 and all(k in AL.LOGOS for k in used), "%d models carry their maker's mark" % len(used))
+    check(all(r in MK.ROLES for r in AL.BRANDS), "every brand is in a line of work there is")
+    rng = random.Random(5)
+    a, b = {"id": "ashmere", "name": "Ashmere"}, {"id": "quell", "name": "Quell"}
+    check(all(AL.brand(a, r) is AL.brand(dict(a), r) for r in AL.BRANDS), "a town's burger bar is one brand, always the same one")
+    check(any(AL.brand(a, r) is not AL.brand(b, r) for r in AL.BRANDS), "...and another town has others")
+    kinds = {}
+    for i in range(240):
+        cls = K.CLASSES[i % 5]
+        d = MK.unit(rng, "a%d" % i, a, None, cls, role={"nandroid": "library", "fembot": "tavern", "basic": "shop", "labor": "builder", "tracked": "sweep"}[cls])
+        ps = [d["android"]["parts"]["head"], d["android"]["parts"]["torso"]] + list(d["android"]["parts"]["torso"]["on"].values())
+        cols = {json.dumps(q.get("col"), sort_keys=True) for q in ps}
+        kinds.setdefault(cls, []).append((len(cols), ps[0].get("of"), "s" in (ps[0].get("col") or {}), P.look(ps[1])))
+    check(all(n == 1 for v in kinds.values() for n, _, _, _ in v), "every part of a unit is painted alike")
+    check(not any(of for _, of, _, _ in kinds["nandroid"]), "nobody paints over porcelain")
+    check(any(of for _, of, _, _ in kinds["fembot"]) and not any(s for _, _, s, _ in kinds["fembot"]), "a fembot wears the badge and keeps her own colours")
+    for c in ("basic", "labor", "tracked"):
+        k = sum(1 for _, of, _, _ in kinds[c] if of)
+        check(5 < k < len(kinds[c]) and len({of for _, of, _, _ in kinds[c] if of}) == 1, "%s: %d of %d in the employer's colours, one employer" % (c, k, len(kinds[c])))
+    look = next(l for _, of, _, l in kinds["basic"] if of)
+    check(re.match(r"^b\.\d+\.t\.5\.[0-9a-f]{12}\.a[0-9a-f]{6}-l[0-9a-f]{6}-s[0-9a-f]{6}(\+|$)", look), "the look says it in one string: %s" % look.split("+")[0])
+    heap = [MK.loose_part(rng) for _ in range(300)]
+    of = [q for q in heap if q.get("of")]
+    check(40 < len(of) < 160 and not any(q["c"] == "nandroid" for q in of), "%d of 300 parts off a heap are still in somebody's colours" % len(of))
+
+    class N:                                                       # (just enough of a unit to have an opinion)
+        ad = None
+        phen = {"temper": {}}
+
+        def part(self, s):
+            t = self.ad["parts"]["torso"]
+            return self.ad["parts"].get(s) if s in ("head", "torso") else t["on"].get(s)
+    n = N()
+    n.ad = MK.unit(rng, "z", a, None, "basic", role="sale")["android"]
+    q = P.make("basic", 4, "l_arm")
+    AL.coat(q, AL.BRANDS["kitchen"][0], 12)
+    n.ad["parts"]["torso"]["on"]["l_arm"] = q
+    check("Burger Duke" in AP.opinion(n, "l_arm")[1] and "Burger Duke" in AP.parts_text(n), "it knows whose colours its new arm is in: %s" % AP.opinion(n, "l_arm")[1])
+
+
 def genes():
     from sentient.androids import catalog as K, genome as AG
     from sentient.life.genome import Genome
@@ -648,7 +700,7 @@ def saved(h, app, n):
 def main():
     quick = len(sys.argv) > 1 and sys.argv[1] == "quick"
     t0 = time.time()
-    for fn in (catalogue, genes, parts, wear, body, mind):
+    for fn in (catalogue, livery, genes, parts, wear, body, mind):
         print("---- " + fn.__name__)
         fn()
     if not quick:

@@ -13,6 +13,7 @@ from ..core.rng import clamp
 from ..life import persona as LP
 from . import SLOTS, LIMBS, SLOT_NAMES, Q_NAMES
 from . import catalog as K
+from . import livery as AL
 from . import parts as P
 from . import lines as X
 
@@ -99,6 +100,10 @@ def opinion(n, slot):
             why = "a %s on tracks where my body should be, %s" % (m["name"].lower(), P.words(p, 1))
             v -= 0.45 * (0.3 + vain * 0.7)
         v += 0.18 * (tp.get("openness", .5) - 0.4)
+    if not own and p.get("of") and p["of"] != AL.worn_by(me)[0]:
+        # it came off somebody who worked somewhere, and still says where
+        why += ", still in the colours of %s" % p["of"]
+        v -= 0.05 * vain
     if q <= 1:
         why += ", barely attached"
     return (max(-1.0, min(1.0, v)), why)
@@ -131,8 +136,9 @@ def parts_text(n):
             out.append("%s: none" % SLOT_NAMES[s])
             continue
         m = K.model(p["c"], p["m"])
-        out.append("%s: %s %s, quality %d of 5 (%s)%s" % (SLOT_NAMES[s], K.CLASS[p["c"]]["label"], m["name"], p["q"], Q_NAMES[p["q"]].lower(),
-                                                         "" if p.get("u") == n.ad.get("serial") else ", taken from another unit"))
+        out.append("%s: %s %s, quality %d of 5 (%s)%s%s" % (SLOT_NAMES[s], K.CLASS[p["c"]]["label"], m["name"], p["q"], Q_NAMES[p["q"]].lower(),
+                                                           "" if p.get("u") == n.ad.get("serial") else ", taken from another unit",
+                                                           ", painted for %s" % p["of"] if p.get("of") else ""))
     return "; ".join(out) if out else "you have no body at all: you are a head"
 
 
@@ -181,6 +187,8 @@ def muse(mgr, n, rng, now):
     elif slot and b < 0.1 and r < 0.75:
         t = "%s." % why[0].upper() + why[1:] if v != "flat" else "Self-check: %s." % why
         t = t if t.endswith(".") else t + "."
+    elif AL.worn_by(n.ad)[0] and r > 0.86:
+        t = rng.choice(X.PAINT_THOUGHTS[v]).format(brand=AL.worn_by(n.ad)[0], num=AL.worn_by(n.ad)[1])
     else:
         t = rng.choice(X.THOUGHTS[v])
     n.mind.think(now, t)
@@ -420,6 +428,7 @@ ASKS = [
     ("happened", ("what happened", "who did this", "how did you", "how long have you", "why are you here", "why are you in", "how did you end up", "your story", "your life", "remember")),
     ("free", ("you're free", "you are free", "set you free", "do what you like", "nobody owns", "no owner")),
     ("whoowns", ("who owns", "your owner", "belong to")),
+    ("paint", ("painted", "your paint", "your colour", "your color", "that logo", "your logo", "that badge", "your badge", "your number", "the number on", "livery")),
     ("charge", ("charge", "battery", "your cell", "low power")),
     ("what", ("what are you", "are you a robot", "are you a machine", "are you an android", "are you alive", "model", "serial", "who made you")),
     ("want", ("what do you want", "do you need", "need anything", "can i help", "help you", "what would you like")),
@@ -450,6 +459,9 @@ def reply(rng, n, text, ctx, player):
     if ask == "free" and n.ad.get("own") in (player, None):
         out["say"], out["emotion"], out["like"] = ln("freed"), "joy", 0.15
         ctx.s.androids.set_owner(n, None)
+    elif ask == "paint":
+        b, num = AL.worn_by(n.ad)
+        out["say"], out["emotion"] = ln("livery" if b else "livery_none", brand=b, num=num), "contentment" if not b else None
     elif ask == "parts":
         # the one they mean, if they said; else the one that is on its mind
         v, slot, why = body_view(n)
@@ -600,6 +612,9 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
         body = "You are only a head, lying on the ground at %s. You cannot move; people step round you or kick you." % where
     else:
         body = "You are at %s. Your body, part by part - %s. You know exactly what each part is, whose it was and what its state means for what you can do." % (where, parts_text(n))
+        b, num = AL.worn_by(n.ad)
+        if b:
+            body += " You are %s %s%s." % ("wearing the badge of" if n.ad["cls"] == "fembot" else "painted in the colours of", b, ", number %d" % num if num else "")
         g = n.body.gait()
         if g != "walk":
             body += {"hop": " You get about by hopping on one leg.", "crawl": " You have no legs: you drag yourself along on your hands.",

@@ -72,7 +72,7 @@ export class AndroidFace {
     this.t = (S.seed % 1000) / 37; this.last = 0; this.key = ''; this.gx = 0; this.gy = 0; this.talk = 0; this.word = null; this.wordT = 0;
     this.r = seeded(S.seed + 5); this.stat = 0;
     const P = S.P, rgb = (h) => rgbOf(h);
-    this.c = { shell: rgb(S.shellHex), eye: rgb(P.e || P.g || '#ffffff'), iris: rgb(P.i || shadeHex(P.e || '#8090ff', 0.5)), lip: rgb(P.lip || '#6a3a34'), ink: rgb('#1d1a20'), lid: rgb(P.lid || mixHex(S.shellHex, '#9a8a78', 0.34)), blush: rgb(P.blush || '#e8868a'),
+    this.c = { shell: rgb(d.faceOf || S.shellHex), eye: rgb(P.e || P.g || '#ffffff'), iris: rgb(P.i || shadeHex(P.e || '#8090ff', 0.5)), lip: rgb(P.lip || '#6a3a34'), ink: rgb('#1d1a20'), lid: rgb(P.lid || mixHex(S.shellHex, '#9a8a78', 0.34)), blush: rgb(P.blush || '#e8868a'),
       g: rgb(P.g || '#ffffff'), hair: rgb(P.h || '#40302a'), dark: rgb('#0c0d11'), white: [250, 250, 252], brow: rgb(mixHex(P.h || '#40302a', '#1d1a20', 0.72)) };
     this.kind = cls === 'nandroid' ? 'doll' : cls === 'fembot' ? 'fem_' + d.face : (cls === 'tracked' ? 't_lens' : (cls === 'labor' ? 'l_' : 'b_') + d.head);
     this.draw();
@@ -208,23 +208,23 @@ const KINDS = {
     }
   },
 
-  // ---- fembots
-  fem_mask(P, c, e) { fem(P, this, c, e, { seams: 1 }); },
-  fem_manneq(P, c, e) { fem(P, this, c, e, { painted: 1, seams: 0 }); },
+  // ---- fembots: a person's face, cut in cells (fembot.js FACES, 8 texels to a pixel, the eyes where FEYE is)
+  fem_mask(P, c, e) { fem(P, this, c, e, { lit: 1, seams: 1 }); },
+  fem_manneq(P, c, e) { fem(P, this, c, e, { painted: 1 }); },
   fem_lens(P, c, e) { fem(P, this, c, e, { lens: 1, seams: 1 }); },
-  fem_opal(P, c, e) { fem(P, this, c, e, { opal: 1, seams: 0 }); },
-  fem_chrome(P, c, e) { fem(P, this, c, e, { blank: 1, seams: 0 }); },
+  fem_opal(P, c, e) { fem(P, this, c, e, { opal: 1, lit: 1 }); },
+  fem_chrome(P, c, e) { fem(P, this, c, e, { blank: 1 }); },
   fem_visor(P, c, e) {
-    fem(P, this, c, e, { noeyes: 1, seams: 1 });
-    const on = this.lampOn() * (1 - this.shut * 0.9), h = 6.4 * (1 - e.lt * 0.5), cy = 31;
-    P.each(2, cy - 9, 61, cy + 9, (x, y) => { const u = (x + 0.5 - 32) / 30, v = (y + 0.5 - cy - Math.abs(u) * 2) / 8; if (u * u * u * u + v * v > 1) return; P.px(x, y, [14, 12, 24], 1, 0); });
-    P.each(4, cy - h, 59, cy + h, (x, y) => { const u = (x + 0.5 - 32) / 27, v = (y + 0.5 - cy - Math.abs(u) * 2 - e.bi * (1 - Math.abs(u)) * -0.8) / h; if (Math.abs(u) > 1 || Math.abs(v) > 0.55) return; const near = Math.exp(-(((x - 32 - this.gx * 15) / 8) ** 2)); const k = (0.34 + 0.66 * near) * on * (y % 2 ? 0.86 : 1); P.px(x, y, mix([22, 14, 34], c.eye, k), 1, k); });
+    fem(P, this, c, e, { noeyes: 1, seams: 1 }); const on = this.lampOn() * (1 - this.shut * 0.9), y0 = 22, h = 14;
+    P.rect(0, y0 - 2, 64, 2, mix(c.shell, [10, 10, 20], 0.7)); P.rect(0, y0, 64, h, [13, 12, 22], 1, 0); P.each(0, y0, 63, y0 + h - 1, (x, y) => { const k = clamp(1 - Math.abs(x - 10 - (y - y0) * 0.9) / 5) * 0.2 + clamp(1 - Math.abs(x - 22 - (y - y0) * 0.9) / 2) * 0.12; if (k > 0) P.px(x, y, [150, 170, 220], k); });
+    // (what looks out of it: two bars, that lean and narrow as eyes would)
+    const cy = y0 + 6.5 + this.gy * 2, hh = Math.max(1, Math.round(5 * (1 - e.lt * 0.75) * e.ew)); for (const s of [-1, 1]) for (let i = 0; i < 13; i++) { const x = 32 + s * (7 + i) + this.gx * 4, d = Math.round(-s * 0 + (e.bi > 0.5 ? (6 - i) * 0.24 * -Math.min(2, e.bi) : e.bi < -0.5 ? (6 - i) * 0.3 : 0)), k = on * (i === 0 || i === 12 ? 0.6 : 1); P.rect(Math.round(x), Math.round(cy - hh / 2 + d), 1, hh, mix([24, 14, 34], c.eye, k), 1, k); P.px(Math.round(x), Math.round(cy - hh / 2 + d), [255, 255, 255], 0.35 * k, k); }
   },
   fem_dots(P, c, e) {
-    P.fill(c.shell); const on = this.lampOn() * (1 - this.shut);
-    for (const s of [-1, 1]) { const y = 30 + this.gy * 4 - e.by * 0.5, x = 32 + s * 11 + this.gx * 6, h = 3.4 * e.ew * (1 - e.lt * 0.8); if (on > 0.03) { P.oval(x, y, 6, 6, c.eye, 0.12 * on, 0.1); P.oval(x, y + s * 0, 3.4 * e.ew, Math.max(0.8, h), c.eye, 1, on); } else P.oval(x, y, 2.6, 0.9, [60, 60, 68], 1, 0); }
-    if (this.speaking && on > 0.2) for (let i = 0; i < 11; i++) { const h = 1 + Math.abs(Math.sin(this.t * 17 + i * 1.7)) * 5 * this.talk; P.rect(21 + i * 2, Math.round(50 - h / 2), 1, Math.max(1, Math.round(h)), c.eye, 0.85, 0.8 * on); }
-    this.live = this.speaking ? 14 : 0;
+    // two square lights in a black plane
+    P.fill(c.shell); const on = this.lampOn() * (1 - this.shut), g = mix(c.shell, [255, 255, 255], 0.05); P.each(0, 0, 63, 63, (x, y) => { if (Math.abs(x - y * 0.6 - 6) < 5) P.px(x, y, g, 0.8); });
+    for (const s of [-1, 1]) { const x = Math.round(32 + s * 13.3 + this.gx * 5) - 3, h = Math.max(1, Math.round(6 * (1 - e.lt * 0.8) * e.ew)), y = Math.round(29 + this.gy * 3 - e.by * 0.6 - h / 2), t = e.bi > 1 ? 1 : e.bi < -1 ? -1 : 0; if (on > 0.03) { P.rect(x - 1, y - 1, 8, h + 2, c.eye, 0.14 * on, 0.14 * on); P.rect(x, y, 6, h, c.eye, on, on); if (t && h > 2) P.rect(s * t > 0 ? x : x + 4, y, 2, 1, c.shell, 1, 0); } else P.rect(x, y + 2, 6, 1, [58, 58, 66], 1, 0); }
+    if (this.speaking && on > 0.2) for (let i = 0; i < 9; i++) { const h = 1 + Math.round(Math.abs(Math.sin(this.t * 17 + i * 1.7)) * 4 * this.talk); P.rect(23 + i * 2, Math.round(50 - h / 2), 1, h, c.eye, 0.85, 0.8 * on); } this.live = this.speaking ? 14 : 0;
   },
 
   // ---- Basics: what they have instead of a face
@@ -320,53 +320,62 @@ function mouth(P, F, cx, cy, c, e, k, o = {}) {
   if (mc > 0.5 && mo < 0.8) for (const s of [-1, 1]) P.px(cx + s * mw, top(s) - 0.8, lip, 0.6, 0);
 }
 
-// a fembot's face: finer than a doll's, a fashion plate with somebody in it
+// a fembot's face: a person's, in texels - tones laid on in blocks of two, eyes the size eyes are, nothing drawn round
+const FX = 13.28, FY = 29.2;
 function fem(P, F, c, e, o) {
-  const on = F.lampOn(), S = F.S, q = F.q, sh = c.shell, dk = shade(sh, 0.72);
+  const on = F.lampOn(), S = F.S, d = F.d, q = F.q, sh = c.shell, t = F.t, L = c.lip, ink = c.ink, dk = mix(sh, [58, 34, 44], 0.42), hi = mix(sh, [255, 250, 236], 0.4), warm = mix(sh, [226, 110, 96], 0.34), br = c.brow, H = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + S.seed) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   P.fill(sh);
-  if (o.opal) { P.oval(32, 34, 26, 30, mix(sh, rgbOf(S.P.g), 0.24), 0.8, 0.16 * on); }
-  // the planes of it: under the cheekbone, beside the nose, below the lip
-  for (const s of [-1, 1]) { P.arc([32 + s * 26, 40], [32 + s * 21, 48], [32 + s * 12, 52], 2.4, dk, 0.14); P.oval(32 + s * 19, 43, 6, 3.4, mix(sh, c.blush, 0.6 + e.bl * 0.4), 0.3 + e.bl * 0.35); }
-  P.line(30, 36, 29.4, 42, 1, dk, 0.24); P.rect(29, 43, 2, 1, dk, 0.5); P.rect(33, 43, 2, 1, dk, 0.5);
-  if (o.seams && q > 0) { const g = rgbOf(S.P.s2); for (const s of [-1, 1]) { P.line(32 + s * 27, 24, 32 + s * 24, 46, 1, g, 0.85); P.line(32 + s * 24, 46, 32 + s * 9, 61, 1, g, 0.85); } P.line(32, 58, 32, 63, 1, g, 0.7); }
-  const wreck = q <= 1 ? (S.seed % 2 ? 1 : -1) : 0, base = 30.6;
-  if (!o.noeyes) for (const s of [-1, 1]) {
-    const cx = 32 + s * 12.6, cy = base, rx = 6.8 * (1 + S.g.eye * 0.06) * Math.sqrt(e.ew), ry = 4.5 * e.ew, wink = e.as > 0.5 && s > 0 ? 0.6 : e.as < -0.5 && s < 0 ? 0.8 : 0, droop = q === 2 && s === (S.seed % 2 ? 1 : -1) ? 0.4 : 0;
-    const lt = clamp(Math.max(e.lt + wink + droop, F.shut)), lb = clamp(e.lb + wink * 0.3, 0, 0.5);
-    if (o.lens || s === wreck) {
-      const w = s === wreck; P.oval(cx, cy, 7.4, 7.4, [18, 18, 22]); P.hoop(cx, cy, 7, 7, 1.6, w ? [96, 98, 104] : rgbOf(S.P.s2)); const k = w ? on * (0.5 + 0.5 * Math.sin(F.t * 2.2)) : on * (1 - lt), col = w ? [255, 90, 60] : c.eye;
-      P.hoop(cx + F.gx * 1.6, cy + F.gy * 1.4, 4 * e.ps, 4 * e.ps, 1.5, col, k, k); P.oval(cx + F.gx * 1.6, cy + F.gy * 1.4, 1.5, 1.5, [255, 255, 255], k, k); if (w) { P.line(cx - 2, cy + 6, cx - 4, cy + 14, 1.2, [176, 58, 44]); P.line(cx + 2, cy + 6, cx + 1, cy + 12, 1.2, [60, 96, 170]); }
-      if (!w) femBrow(P, F, c, e, cx, s); continue;
-    }
-    const slant = -s * 0.9;
-    // the shadow on the lid
-    if (o.painted || o.opal) P.oval(cx, cy - 1.6, rx + 0.8, ry + 1.4, mix(sh, o.opal ? rgbOf(S.P.a) : mix(c.lip, rgbOf(S.P.s2), 0.5), 0.55), 0.6);
-    P.each(cx - rx - 1, cy - ry - 2, cx + rx + 1, cy + ry + 2, (x, y) => {
-      const u = (x + 0.5 - cx) / rx, yy = y + 0.5 - cy - slant * u, up = -ry * (1 - Math.pow(Math.abs(u), 2.1)), dn = ry * 0.72 * (1 - u * u); if (Math.abs(u) > 1 || yy < up || yy > dn) return;
-      const edge = lerp(up, dn, clamp(lt)), low = lerp(dn, up, lb);
-      if (yy < edge) { P.px(x, y, mix(sh, dk, 0.35), 1, 0); return; } if (yy > low) { P.px(x, y, sh, 1, 0); return; }
-      const ix = cx + F.gx * rx * 0.44, iy = cy + F.gy * 1.7 - 0.3, r = Math.hypot(x + 0.5 - ix, y + 0.5 - iy), ir = 3.6 * e.ps;
-      if (o.blank) { P.px(x, y, c.eye, 1, 0.9 * on); return; }
-      if (o.painted) P.px(x, y, r < 1.4 ? [16, 14, 20] : r < ir ? mix(c.eye, [0, 0, 0], yy < up * 0.3 ? 0.3 : 0) : [246, 244, 240], 1, r < ir ? 0.2 * on : 0);
-      else { const k = r < 1.2 ? 1 : r < ir ? (r > ir - 1.3 ? 1 : 0.5) : 0.06; P.px(x, y, r < 1.2 ? mix(c.eye, [255, 255, 255], 0.7) : mix([20, 18, 26], c.eye, k * Math.max(0.15, on)), 1, k * on); }
-    });
-    if (o.painted && lt < 0.6) P.px(cx + F.gx * rx * 0.44 - 1, cy + F.gy * 1.7 - 2, [255, 255, 255], 1, 0.3);
-    // the line, with its flick at the outer end
-    for (let u = -1; u <= 1.001; u += 0.06) { const up = -ry * (1 - Math.pow(Math.abs(u), 2.1)), dn = ry * 0.72 * (1 - u * u), y = cy + slant * u + lerp(up, dn, clamp(lt)); P.rect(Math.round(cx + u * rx - 0.5), Math.round(y - 1), 1, o.blank ? 1 : 2, o.blank ? dk : c.ink, 1, 0); }
-    if (!o.blank) { P.line(cx + s * rx, cy - 0.8, cx + s * (rx + 3), cy - 3.4 + lt * 3, 1.3, c.ink); if (o.painted) P.line(cx + s * (rx - 1.6), cy - 2, cx + s * (rx + 1.2), cy - 5.2 + lt * 4, 1, c.ink); P.arc([cx - rx * 0.8, cy + ry * 0.5], [cx, cy + ry * 0.95], [cx + rx * 0.8, cy + ry * 0.5], 1, c.ink, 0.35, 0); }
-    femBrow(P, F, c, e, cx, s);
-    if (lt < 0.5) F.hl.push([Math.round(cx / 4), Math.round(cy / 4)]);
-    if (e.te > 0.4) { const y = cy + 6 + ((F.t * 8 + s * 3) % 10); P.oval(cx + s, y, 1.1, 1.9, mix(c.g, [190, 214, 250], 0.7), 0.9, 0.3); }
+  // ---- the skin: light from above on the brow, the nose and the cheekbones; shade at the temples, under the cheekbone, below the lip, along the jaw - in four tones, two texels at a time
+  for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) {
+    const u = x + 1 - 32, a = Math.abs(u), v = y + 1; let k = 0;
+    k += 0.55 * Math.exp(-((a / 13) ** 2) - ((v - 15) / 7) ** 2) + 0.7 * Math.exp(-(((a - 18) / 6) ** 2) - ((v - 39) / 3) ** 2) + 0.35 * Math.exp(-((a / 5) ** 2) - ((v - 59) / 3) ** 2);
+    k -= clamp((a - 25) / 7) * 0.8 + 0.7 * Math.exp(-(((a - 19) / 5) ** 2) - ((v - 47) / 4) ** 2) + 0.5 * Math.exp(-((a / 7) ** 2) - ((v - 57) / 1.6) ** 2) + clamp((v - 60) / 4) * 0.5 + clamp((11 - v) / 8) * 0.5 + 0.5 * Math.exp(-(((a - 6) / 2.4) ** 2) - ((v - 34) / 6) ** 2);
+    k += (H(x >> 1, y >> 1) - 0.5) * 0.34; const n = Math.round(k * 3) / 3; if (n) P.rect(x, y, 2, 2, n > 0 ? hi : dk, Math.min(0.62, Math.abs(n) * 0.44));
   }
-  if (S.d.spot && q > 1) P.oval(46.5, 47, 1.1, 1.1, [46, 28, 28]);
-  // the lips
-  const x = { ...e, mw: e.mw * 1.12 + 1.6, mc: e.mc * 0.72 }; const closed = e.mo < 0.8 && !F.speaking;
-  if (closed) {
-    const lw = x.mw, y = 51.2, lp = c.lip, hi = mix(lp, [255, 255, 255], 0.22);
-    for (let i = -Math.ceil(lw); i <= Math.ceil(lw); i++) { const u = i / lw; if (Math.abs(u) > 1) continue; const b = y - x.mc * 3 * u * u + x.mc * 1.2 + e.sk * u, a = b - 1.9 * (1 - u * u) + (Math.abs(u) < 0.14 ? 0.8 : 0), d2 = b + 2.6 * (1 - Math.pow(Math.abs(u), 1.7)); for (let yy = Math.round(a); yy <= Math.round(d2); yy++) P.px(32 + i, yy, yy < b ? lp : yy > b + 0.6 && Math.abs(u) < 0.4 ? hi : lp, 1, 0); P.px(32 + i, Math.round(b), shade(lp, 0.6), 1, 0); }
-  } else mouth(P, F, 32, 51.6, c, x, 1, { fat: 1 });
+  if (o.opal) P.each(0, 0, 63, 63, (x, y) => P.px(x, y, mix(sh, rgbOf(S.P.g), 0.5), 0.18 + 0.1 * Math.sin(t * 0.7 + y * 0.12), 0.18 * on));
+  const bl = 0.26 + e.bl * 0.6; for (const s of [-1, 1]) for (let y = 40; y < 46; y += 2) for (let x = 0; x < 10; x += 2) if ((x > 0 && x < 8) || y === 42) P.rect(32 + s * (15 + x) - (s < 0 ? 2 : 0), y, 2, 2, warm, bl * (0.7 + 0.3 * H(x, y)));
+  if (o.seams && q > 0) { const g = mix(sh, [20, 18, 26], 0.62), g2 = mix(sh, [255, 255, 255], 0.35); for (const s of [-1, 1]) { P.rect(32 + s * 27 - 0.5, 14, 1, 20, g, 0.85); P.line(32 + s * 26.5, 34, 32 + s * 21, 52, 1, g, 0.85); P.line(32 + s * 21, 52, 32 + s * 13, 60, 1, g, 0.85); P.rect(32 + s * 27 - 0.5 + s, 14, 1, 20, g2, 0.4); } P.rect(31, 6, 1, 8, g, 0.7); }
+  // ---- the nose
+  P.rect(29, 41, 1, 3, dk, 0.5); P.rect(34, 41, 1, 3, dk, 0.62); P.rect(30, 44, 1, 1, mix(sh, ink, 0.7), 0.85); P.rect(33, 44, 1, 1, mix(sh, ink, 0.7), 0.85); P.rect(31, 40, 2, 2, hi, 0.7); P.rect(31, 28, 1, 11, hi, 0.4);
+  // ---- the eyes
+  const wreck = q <= 1 ? (S.seed % 2 ? 1 : -1) : 0, RX = 8.4 * Math.sqrt(e.ew), RY = 5.0 * e.ew;
+  if (!o.noeyes) for (const s of [-1, 1]) {
+    const cx = 32 + s * FX, cy = FY + 0.3, wink = e.as > 0.5 && s > 0 ? 0.6 : e.as < -0.5 && s < 0 ? 0.8 : 0, droop = q === 2 && s === (S.seed % 2 ? 1 : -1) ? 0.4 : 0, lt = clamp(Math.max(e.lt + wink + droop, F.shut)), lb = clamp(e.lb + wink * 0.3, 0, 0.5);
+    // the brow: hairs in a line, thicker toward the nose; up at its inner end for worry, down for temper
+    const by = 17.4 - e.by * 1.1, inn = e.bi * 1.1, up = e.as * (s > 0 ? 1.8 : 0); for (let i = 0; i < 16; i++) { const f = i / 15, y = by - inn * (1 - f) - Math.sin(Math.min(1, f * 1.25) * Math.PI * 0.62) * 3 + f * f * 4.4 - up, h = f < 0.7 ? 2 : 1; P.rect(Math.round(cx - s * 8.4 + s * i * 1.16), Math.round(y), 1, h, br, f > 0.9 ? 0.6 : 0.92); if (f < 0.12) P.rect(Math.round(cx - s * 8.4 + s * i * 1.16), Math.round(y) - 1, 1, 1, br, 0.4); }
+    if (s === wreck || o.lens) {
+      const w = s === wreck, k = w ? on * (0.5 + 0.5 * Math.sin(t * 2.2)) : on * (1 - lt), col = w ? [255, 84, 54] : c.eye, X = Math.round(cx), Y = Math.round(cy); P.rect(X - 8, Y - 7, 16, 14, [15, 15, 20], 1, 0); P.rect(X - 6, Y - 5, 12, 10, w ? [34, 34, 40] : mix([18, 20, 28], c.eye, 0.12 * k), 1, 0.1 * k);
+      const gx = Math.round(F.gx * 2.4), gy = Math.round(F.gy * 1.8), r = Math.max(2, Math.round(4 * e.ps)); P.hoop(X + gx, Y + gy, r, r, 1.7, col, k, k); P.hoop(X, Y, 5.6, 5.6, 0.9, col, 0.3 * k, 0.3 * k); P.rect(X + gx - 1, Y + gy - 1, 2, 2, [255, 255, 255], k, k); P.rect(X - 5, Y - 4, 2, 1, [210, 224, 244], 0.7, 0.2); if (!w && lt > 0.1) P.rect(X - 8, Y - 7, 16, Math.round(14 * lt), mix(sh, dk, 0.4), 1, 0); if (w) { P.line(X - 2, Y + 6, X - 4, Y + 14, 1.2, [176, 58, 44]); P.line(X + 2, Y + 6, X + 1, Y + 12, 1.2, [60, 96, 170]); } continue;
+    }
+    // the shape: fuller toward the outer side, a little lifted there
+    const top = (u) => cy - RY * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.4)), 0.7) - u * s * 0.9 - (e.bi > 1.4 ? -u * s * 1 : 0) + (e.bi < -1 ? -u * s * 1.6 : 0), bot = (u) => cy + RY * 0.8 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.2)), 0.8) - u * s * 0.9;
+    if (o.painted || o.opal) for (let y = Math.round(cy - RY - 5); y < cy; y++) for (let x = Math.round(cx - RX); x < cx + RX + 2 * (s > 0); x++) { const u = (x + 0.5 - cx) / RX, yy = y + 0.5; if (Math.abs(u) < 1.05 && yy < top(clamp(u, -0.99, 0.99)) && yy > top(clamp(u, -0.99, 0.99)) - 3.4 - u * s * 1.2) P.px(x, y, o.opal ? rgbOf(S.P.a) : mix(L, rgbOf(S.P.s2), 0.45), 0.42 * ((x + y) % 2 && yy < top(clamp(u, -0.99, 0.99)) - 2 ? 0.4 : 1)); }
+    const ix = cx + F.gx * RX * 0.42, iy = cy + F.gy * 1.6, ir = 4.1 * e.ps, scl = o.painted ? [240, 236, 230] : o.blank ? c.eye : [20, 20, 27], iris = o.painted ? c.eye : mix([34, 32, 42], c.eye, Math.max(0.12, on));
+    P.each(cx - RX - 1, cy - RY - 2, cx + RX + 1, cy + RY + 2, (x, y) => {
+      const u = (x + 0.5 - cx) / RX, Y = y + 0.5; if (Math.abs(u) >= 1) return; const a = top(u), b = bot(u); if (Y < a || Y > b) return; const lid = lerp(a, b, lt * (lt > 0.9 ? 1 : 0.94)), low = lerp(b, a, lb);
+      if (Y < lid) { P.px(x, y, mix(sh, o.painted ? mix(L, rgbOf(S.P.s2), 0.5) : dk, clamp(0.5 - (Y - a) * 0.05)), 1, 0); return; } if (Y > low) { P.px(x, y, mix(sh, dk, 0.2), 1, 0); return; }
+      if (o.blank) { P.px(x, y, c.eye, 1, 0.9 * on); return; }
+      const r = Math.max(Math.abs(x + 0.5 - ix), Math.abs(Y - iy) * 0.86) * 0.55 + Math.hypot(x + 0.5 - ix, Y - iy) * 0.45, sd = Y - lid < 1.6 ? 0.34 : 0;
+      if (o.painted) P.px(x, y, r < 1.5 ? [14, 13, 18] : r < ir - 1 ? mix(iris, [255, 255, 255], clamp((Y - iy) * 0.12)) : r < ir ? mix(iris, [10, 10, 20], 0.55) : mix(scl, [96, 80, 96], sd + Math.abs(u) * 0.14), 1, r < ir ? 0.16 * on : 0);
+      else { const k = r < 1.4 ? 1 : r < ir ? (r > ir - 1.4 ? 0.95 : 0.36) : 0.05; P.px(x, y, r < 1.4 ? mix(c.eye, [255, 255, 255], 0.66 * on) : mix(scl, iris, k), 1, k * on); }
+    });
+    if (lt < 0.6 && !o.blank) { P.rect(Math.round(ix) - 3, Math.round(iy) - 3, 2, 2, [255, 255, 255], o.painted ? 0.95 : 0.6 * on, o.painted ? 0.25 : 0.7 * on); P.px(Math.round(ix) + 1, Math.round(iy) + 1, [255, 255, 255], 0.5, 0.2); F.hl.push([Math.round(cx / 4), Math.round(cy / 4)]); }
+    // the lash line, heavier outward, its flick; the lower rim, and the wet corner by the nose
+    for (let x = Math.round(cx - RX); x < Math.round(cx + RX); x++) { const u = clamp((x + 0.5 - cx) / RX, -0.98, 0.98), y = lerp(top(u), bot(u), lt * (lt > 0.9 ? 1 : 0.94)), out = u * s; P.rect(x, Math.round(y - 1.2), 1, o.blank ? 1 : out > 0.1 ? 2 : 1, o.blank ? dk : ink, 1, 0); if (lt < 0.9 && Math.abs(u) < 0.92) P.px(x, Math.round(bot(u) - 0.3), mix(sh, ink, 0.6), 0.55 + 0.3 * clamp(out), 0); }
+    if (!o.blank) { const X = Math.round(cx + s * RX), Y = Math.round(lerp(top(0.98 * s), bot(0.98 * s), lt)); P.px(X - (s < 0 ? 1 : 0), Y - 1, ink, 1, 0); P.px(X + s - (s < 0 ? 1 : 0), Y - 2, ink, o.painted ? 1 : 0.7, 0); if (o.painted) P.px(X + s * 2 - (s < 0 ? 1 : 0), Y - 3, ink, 0.8, 0); P.px(Math.round(cx - s * RX) - (s > 0 ? 0 : 1), Math.round(cy + 0.6), mix(warm, [150, 60, 60], 0.3), 0.8, 0); }
+    if (e.te > 0.4) { const y = cy + RY + ((t * 9 + s * 3) % 9); P.rect(Math.round(cx + s), Math.round(cy + RY - 1), 1, Math.max(1, Math.round(y - cy - RY)), [186, 214, 250], 0.6, 0.12); P.rect(Math.round(cx + s) - 1, Math.round(y), 2, 3, [190, 220, 252], 0.9, 0.25); }
+  }
+  // ---- the mouth: two lips and the line between; open, teeth and the dark
+  const talk = F.speaking ? F.talk : 0, mo = F.off ? 0 : Math.max(e.mo * (F.speaking ? 0.45 : 0.8), talk * 4), mc = F.off ? 0 : e.mc, w = Math.round(clamp(5.4 + e.mw * 0.12 + mc * 1.1 - (mo > 2 && mc < 0.3 ? 1.6 : 0), 3.6, 8)), my = 51.6, lip = o.blank ? mix(sh, dk, 0.8) : L, up = mix(lip, [40, 14, 24], 0.24), lo = mix(lip, [255, 214, 206], 0.12), yl = (u) => my - mc * 1.9 * (u * u - 0.3) + e.sk * u, open = Math.round(mo);
+  for (let x = -w; x < w; x++) {
+    const u = (x + 0.5) / w, a = Math.abs(u), y = Math.round(yl(u)), g = open ? Math.round(open * Math.sqrt(Math.max(0, 1 - a * a))) : 0; const bowed = a < 0.16 ? 0 : a < 0.62 ? 1 : 0;
+    P.px(32 + x, y - 1, up, a > 0.86 ? 0.5 : 1, 0); if (bowed) P.px(32 + x, y - 2, up, 0.92, 0);
+    if (g > 0) for (let i = 0; i < g; i++) P.px(32 + x, y + i, i === 0 && e.th < 2 && a < 0.8 && g > 1 ? [240, 236, 228] : i > g * 0.6 && g > 3 ? [176, 74, 84] : [44, 16, 24], 1, 0); else P.px(32 + x, y, mix(lip, [24, 8, 16], 0.72), 1, 0);
+    const b = y + Math.max(1, g); P.px(32 + x, b, lo, a > 0.8 ? 0.55 : 1, 0); if (a < 0.7) P.px(32 + x, b + 1, lo, 1, 0); if (a < 0.4) P.px(32 + x, b + 2, mix(lo, dk, 0.3), 0.8, 0); if (x === 1 || x === 2) P.px(32 + x, b, [255, 240, 234], o.painted ? 0.6 : 0.3, 0);
+  }
+  if (d.spot) P.rect(32 + 11, 49, 1, 1, [44, 26, 26], 1); if (d.leather) for (let i = 0; i < 5; i++) { P.rect(32 - 20 + i * 2, 47 + i, 1, 2, mix(sh, [240, 214, 170], 0.5), 0.8); }
+  if (o.opal) for (let i = 0; i < 4; i++) P.rect(8 + i * 14, 8 + (i % 2) * 40, 4, 2, rgbOf(S.P.a), 0.25, 0.2 * on);
 }
-function femBrow(P, F, c, e, cx, s) { const y = 21.6 - e.by, inn = e.bi * 1.0; P.arc([cx - s * 7, y - inn + 1.4], [cx + s * 2, y - 3.6 - (e.as > 0.3 && s > 0 ? 1.6 : 0)], [cx + s * 9, y + 1.4 + inn * 0.2], 1.7, c.brow, 0.95, 0, 0.8); }
 
 // a tube with a face in it, as far as the tube goes
 function screen(P, F, c, kind) {
