@@ -279,6 +279,9 @@ for (let k = 0; k < 400; k++) { run(0.1); let best = 0, x = -1; for (let l = 0; 
 let fwd = 0, back = 0; for (let k = 1; k < along.length; k++) if (along[k][0] === along[k - 1][0] + 1) { if (along[k][1] > along[k - 1][1]) fwd++; else if (along[k][1] < along[k - 1][1]) back++; }
 out.pass = { fwd, back, got: Math.max(...got), low: Math.min(...got), skipped: Math.max(v.got[1], v.got[2]) };
 let foot = 0; for (let k = 0; k < 400; k++) { run(0.1); foot = Math.max(foot, v.run[v.run.length - 1]); } out.foot = foot;
+// the Looks' two: the threads' colour, their sway (metres a tip moves in 20 s)
+const width = (sway) => { dev.cfg = { sway, canopy: '#ff8040' }; run(8); let lo = 9, hi = -9; for (let k = 0; k < 200; k++) { run(0.1); dev.ph += 0.05; const x = v.mat[12]; lo = Math.min(lo, x); hi = Math.max(hi, x); } return hi - lo; };
+out.sway = [width(0), width(1)]; out.hue = v.fr.uColor.getHexString(); dev.cfg = {}; run(8); out.hue0 = v.fr.uColor.getHexString();
 lay('0000', 0, [null, null, null, null]); run(40); out.still = Math.max(...v.run);
 dev.st = { stage: '2222', dim: 0, warm: 0.5, sh: 0.25, wake: 0, cut: 0 }; lay('2222', 0, ['a', 'b', 'c', 'd']);
 const hx = {}; dev.st = { stage: '0220' }; KIND.hx(D, dev, v, 3, hx); out.nb3 = hx.nb; dev.st = { stage: '0020' }; KIND.hx(D, dev, v, 0, hx); out.nb0 = hx.nb;
@@ -345,6 +348,8 @@ def _browser(ctx):
     q = o["pass"]
     ctx.check(q["fwd"] > 10 and q["back"] == 0 and q["got"] > 0.2 and q["low"] < 0.1 and q["skipped"] < 0.05,
               "a dream runs along the spine one way, past the empty beds, and the next sleeper's crown takes it up (%s)" % q)
+    ctx.check(o["hue"] == "ff8040" and o["hue0"] == "a8c8ff" and o["sway"][0] < 1e-6 and o["sway"][1] > 0.05,
+              "Looks: the threads take their colour, and sway as far as they are set to (%s, %s)" % (o["hue"], o["sway"]))
     ctx.check(o["foot"] > 0.2 and o["still"] < 1e-3, "the last sleeper's runs into the floor; with nobody there nothing runs (%.2f, %.4f)" % (o["foot"], o["still"]))
     ctx.check(o["inside"] == 0, "no part of a bed stands where the tallest woman's head lies, nor over it (%d points, e.g. %s; %d triangles)" % (o["inside"], o.get("pt"), o["tris"]))
 
