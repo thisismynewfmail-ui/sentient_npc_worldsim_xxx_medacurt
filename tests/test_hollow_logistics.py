@@ -1159,8 +1159,10 @@ def sec_stale():
     one = {}
     for i, keys in enumerate(L.VAULT_LAYOUT):
         for res in keys:
-            unit = L.ITEM_OF.get(res, (None, 1.0))[1]
-            ECO.put(hive, res, 3.0 * unit)
+            key, unit = L.ITEM_OF.get(res, (None, 1.0))
+            # (never more than one stack: a design slate lies alone in its slot, and of three the chest would offer one
+            # before and after)
+            ECO.put(hive, res, unit * min(3, I.stack_size(key) if key in I.ITEMS else 3))
             H.s.tick_n += 100
             H.logi.step(0.05)                             # (the pass: the chest offers what may be taken of it)
             n0 = offered(i, res)
@@ -1168,7 +1170,7 @@ def sec_stale():
                 ECO.draw(hive, res, unit)
                 tick(H)
                 one[res] = (i, n0, offered(i, res))
-    check({"gems", "geodes", "plates", "silk", "lumen", "salt"} <= set(one) and one["salt"][0] == 3
+    check({"gems", "geodes", "plates", "silk", "lumen", "salt", "designs"} <= set(one) and one["salt"][0] == 3
           and all(b == a - 1 for i, a, b in one.values()),
           "every stock the chests show, one at a time: the hive uses one item's worth and at the next tick its chest "
           "offers one fewer - %s" % ", ".join("%s %d -> %d (chest %d)" % (r, a, b, i) for r, (i, a, b) in one.items()))
