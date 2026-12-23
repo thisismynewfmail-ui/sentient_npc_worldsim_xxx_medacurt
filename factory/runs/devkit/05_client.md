@@ -16,7 +16,7 @@ Metres, radians, seconds; colours linear. Her pose, the art direction, the pictu
     ... run.py --suite --kind <key> --tree $W                                                               # the whole client suite with YOUR budget in its table (45-75 s)
 
 What it proves of the demo (run): 9 draws near alone and 6 of its own in a batch, 13,854 triangles (declared 14,000); far 4 / 2 draws, 3,576 triangles (26 %); 8,879 static vertices, far 2,530; biggest light step .200; 0 THREE objects,
-0 typed arrays, **0 bytes a frame of its own** in the suite's scene; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/scratch/client/gal4/demo.png`.
+0 typed arrays, **0 bytes a frame of its own** in the suite's scene; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/pictures/demo_client.jpg`.
 The runner is itself proven: five planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red.
 
 The shape of the file (shortened; the real one is the pattern):
@@ -37,8 +37,8 @@ const KIND = {
   tier: 'standard', at: [0, 1.1, 0], far: true, batch: true,
   seats: [seat(0, 0.48, 0)], pose: 'loom', standin: { on: 'work', off: 'watch', night: 'doze', mix: [['sag', 0.15]] },
   crown: { at: [0, 2.26, -0.2], n: 1, slack: 1.05 },
-  demo: { st: { on: 1, level: 0.62, flow: 0.6, jam: 0 }, st2: { on: 1, level: 0.9, flow: 1, jam: 0 }, occ: 1 },
-  reads: ['on', 'level', 'flow', 'jam'], budget: { draws: 9, drawsFar: 4, tris: 14000 },
+  demo: { st: { level: 0.62, flow: 0.6, jam: 0 }, st2: { level: 0.9, flow: 1, jam: 0 }, occ: 1 },       // no `on`: a new machine's tile has none
+  reads: ['level', 'flow', 'jam'], budget: { draws: 9, drawsFar: 4, tris: 14000 },
   beacons: [[0, 1.97, -0.68, 0.5, 'glow'], [-0.62, 0.9, -0.34, 0.6, '#5fc7cf', (d) => k01(d.st.level) * 0.8 * d.glowK]],
   pick: [[-0.75, 0, -0.72, 0.78, 1.5, 0.95]],
   service: { refill: ['pour', [-0.62, 1.12, -0.42], 'canister'], unjam: ['lever', [0.72, 0.98, -0.5]], _: ['probe', [0.6, 0.8, -0.44], 'wand'] },
@@ -59,7 +59,7 @@ const KIND = {
     v.s = { level: 0.5, spin: 0.01, turn: 0.01, breath: 0.01 };    // what is eased, all made as FRACTIONS
   },
   frame(D, dev, v, f) {                                            // every frame near, every third far; ease toward what the server says; make nothing
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, jam = k01(st.jam);
+    const st = dev.st, s = v.s, dt = f.dt, run = st.on !== false ? dev.pwK : 0, jam = k01(st.jam);                    // `on` ABSENT = RUNNING (trap 0)
     s.spin += (k01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));               // weight; a jam stops it at once
     s.turn += s.spin * 1.6 * dt; v.wheel.rotation.z = -s.turn;
     v.water.uI += glowStep(0.9 * dev.glowK - v.water.uI);                                                             // THE LIGHT RULE
@@ -252,7 +252,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 
 | state | what arrives | what you show |
 |---|---|---|
-| running / off | `st.on` | motors ease to rest (never stop dead), breath shallow, glow .3 |
+| running / off | `st.on !== false`. **The tile has no `on` until the machine's first stop** (no stub's row declares it): absent = running | off: motors ease to rest (never stop dead), breath shallow, glow .3 |
 | your `st` keys | a new value now and then: it JUMPS | ease with `x += (want - x) * (1 - Math.exp(-dt * rate))`, rate .5-2 for levels, 8-14 for a stop |
 | power failing | `dev.pw` < .3 | `pwK`, `glowK` flicker by themselves: multiply |
 | a fault | `st.fault` | the manager stutters `f.dt` and shows an amber ember at `at`; you show WHERE it is (a slack cord, a dry glass) |
@@ -346,6 +346,8 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 4. Traps
+
+**0. *The new machine stands still in every hive, and runs in your gallery*: `st.on ? ... : 0`.** The tile carries no `st.on` until the first stop (proven on the server: `DK/scratch/server/st_on.py`): write `st.on !== false`, as the old kinds do, and leave `on` out of `demo.st`, or the picture hides the fault.
 
 **Bytes, errors, fail soft**
 1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,

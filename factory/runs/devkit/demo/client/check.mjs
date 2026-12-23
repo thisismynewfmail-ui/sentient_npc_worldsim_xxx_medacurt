@@ -147,6 +147,30 @@ const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 
     return r;
   });
 }
+// ---------------------------------------------------------------- the tile of a new machine has no `st.on` (it comes with the first stop): absent must
+// look exactly like `on: true`. Three runs of 240 frames from the same start; every number the device draws with is compared
+out.on = G(() => {
+  const shot = (st) => {
+    const g = makeGame(), D = new DeviceVisuals(g, null), p = place(g, 8, 8), a = [], names = [], rnd = Math.random;
+    let r = 1; Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;          // (the same dice for each run)
+    try {
+      for (const c of g.world.chunks.values()) D.onChunk(c);
+      const d = D.devAt(...p); d.st = st; look(g.camera, d.mid, [2.5, 0.8, 3]); steps(D, g.camera, 240);
+      const put = (n, v) => { if (typeof v === 'number') { a.push(v); names.push(n); } };
+      for (const root of d.vis ? [d.vis.grp, d.vis.att] : []) root.traverse((o) => {
+        const w = o.name || o.type;
+        for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, o.position[k]); put(w + '.scale.' + k, o.scale[k]); }
+        for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, o.quaternion[k]);
+        const dv = o.userData && o.userData.dv; if (dv) for (const k in dv) put('dv.' + k, dv[k]);
+        if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', x);
+      });
+    } finally { Math.random = rnd; D.dispose(); }
+    return { a, names };
+  };
+  const { on: _, ...bare } = st0, A = shot({ ...bare, on: true }), B = shot({ ...bare, on: true }), C = shot(bare), Z = shot({ ...bare, on: false });
+  const diff = (p, q) => { const o = new Set(); for (let i = 0; i < Math.max(p.a.length, q.a.length); i++) if (!(Math.abs(p.a[i] - q.a[i]) <= 1e-4)) o.add(p.names[i] || q.names[i]); return [...o]; };
+  return { watched: A.a.length, same: diff(A, B).length === 0, absent: diff(A, C).slice(0, 6), off: diff(A, Z).length, inDemo: 'on' in st0 || 'on' in (M.demo.st2 || {}) };
+});
 // ---------------------------------------------------------------- nothing made while it runs: THREE objects and typed arrays counted
 out.steady = G(() => {
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;

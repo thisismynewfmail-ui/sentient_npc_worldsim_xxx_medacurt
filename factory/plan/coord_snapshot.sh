@@ -5,7 +5,7 @@ set -eu
 S=${HRUN_S:-/tmp/claude-0/s/700943689241/scratchpad}; F=$S/factory; OUT=$1
 WJ=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/workflows
 rm -rf "$OUT"; mkdir -p "$OUT/factory"
-EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv)$'
+EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv)$|^runs/devkit/(scratch/[a-z]+/[^/]+\.log|pictures/[^/]+\.jpg)$'
 cd "$F"
 {
   find runs -maxdepth 1 -type f
@@ -17,6 +17,7 @@ cd "$F"
   [ -d runs/PAUSE3 ] && find runs/PAUSE3 -type f
   [ -d runs/launch ] && find runs/launch -type f
   find runs/devkit -type f ! -path '*/scratch/*'
+  find runs/devkit/scratch -mindepth 2 -maxdepth 2 -type f -size -200k      # the small proofs the handbook and LESSONS.md name (no staged trees)
   find runs -mindepth 3 -maxdepth 7 -type f -path 'runs/d[1-6]-*/draft/*'
   find plan -type f ! -path 'plan/plan_gen/*'
   find . -maxdepth 1 -type f \( -name 'architecture_brief.md' -o -name 'map_*.md' \) -printf '%P\n'

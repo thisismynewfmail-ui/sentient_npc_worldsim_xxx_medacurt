@@ -290,6 +290,10 @@ def starve():
     check(tq < 0.3 and stand < 1e-6 and dev["sat"]["torque"] == 0.0,
           "both Stairs stopped: torque %.3f < 0.3 -> sat.torque %s, silk %.3f a gh; the fallback flags %s"
           % (tq, dev["sat"]["torque"], stand, sorted(eco["fb"])))
+    salt = eco["stock"]["salt"]
+    go(H, hive, 1.2)
+    check(abs(eco["stock"]["salt"] - salt) < 1e-6, "the spool stands: no salt is eaten either (eco_units gives 0; by the "
+          "row alone the settle would take on: %.3f in 1.2 gh)" % (ROW["eats"]["salt"] * 1.88 * 1.2))
     for dv in hive["devices"].values():
         ECO.resume(dv, "a1", hive=hive)
     go(H, hive, 2.0)

@@ -15,7 +15,7 @@ PREVIEW = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/facto
 CLASS = {"hero": (14, 4, 30000, 32000), "standard": (9, 4, 14000, 20000), "row": (7, 4, 8000, 20000), "fixture": (10, 4, 14000, 20000)}
 FX = ["arc", "peal", "haze", "startle", "capsule", "bobbin", "flask", "heart", "strike", "scream", "seen", "missing", "vent", "jam", "grow",
       "overload", "hold_noise"]
-DEMO_SPEC = {"slots": 1, "pose": "loom", "st": ["on", "level", "flow", "jam", "clue"], "live": False}      # (what its KindSpec row would say)
+DEMO_SPEC = {"slots": 1, "pose": "loom", "st": ["level", "flow", "jam", "clue"], "live": False}      # (what its KindSpec row would say)
 NODE = shutil.which("node") or "/opt/node22/bin/node"
 fails = []
 
@@ -156,6 +156,13 @@ def judge(a, heap, kind):
     errs = sorted(set(S["errs"] + R["errs"] + T["errs"]))
     say(not errs, "every state, junk value and effect without an error (%s)" % errs[:3])
     say(not R.get("fxNull"), "onFx survives a device that is not built (v null) (%s)" % R.get("fxNull"))
+    o = a["on"]
+    if o.get("err"):
+        say(False, "on: %s" % o["err"])
+    else:
+        say(not o["same"] or not o["absent"], "a tile without `st.on` (every machine never stopped yet) runs like `on: true` (%s)" % (
+            ("differs in %s: write `st.on !== false`" % o["absent"] if o["absent"] else "%d numbers alike" % o["watched"]) if o["same"] else "not judged: two equal runs differ"))
+        print("     switched off it changes %d of them%s" % (o["off"], "; take `on` out of demo.st: a gallery state with it hides this fault" if o["inDemo"] else ""))
     L = R["light"]
     say(L["max"] <= 0.25 and not L["bad"], "the light rule: the biggest step of %d watched glows in one frame is %.3f (0.25; aim for 0.2) by %s %s" % (L["watched"], L["max"], L["worst"], L["bad"]))
     s = R["sound"]

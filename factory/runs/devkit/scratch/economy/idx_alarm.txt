@@ -1,0 +1,10 @@
+32:LEVEL_MAX = 1.0
+35:def _player_id(H):
+42:def hidden(H, by):
+50:def _level(v):
+59:def _noise(nz):
+72:def _pos(pos):
+80:def noise(H, pos, loud, kind, by):
+95:def raise_alarm(H, hive, why, level, by, nid=None, pos=None, noise=None):
+127:def record(H, hive, dev, verb, by, lv=0.0, fx=None, until=None, lk=()):
+152:def found(H, hive, dev, verb, by_unit):

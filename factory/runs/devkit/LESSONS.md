@@ -107,3 +107,5 @@ Words
 51. Known faults of shared code it found (repair: `kits`): blood given back out of the world does not reach her body (`release_record`); an absence of 25 clock s or less loses what the background did to her (`_update_held`); a kind whose module fails to import is not registered at
     all (its device stands there and "holds nobody"): if your machine refuses everybody, import your module by hand first; a literal `%` in an event's memory text loses the event.
 52. The registry suite's word scan matches inside words ("Grading", "cluster", "scraper", "drapes"): not your fault; repair under way. Its 12 failures at 4bf2378 are the baseline (runs/devkit/scratch/server/registry_4bf2378.log).
+53. **`05_client.md` is there** (10:36), with a working demo model (`demo/client/kind_demo.js`, `check.mjs`, `run.py`; picture: `pictures/demo_client.jpg`). Its trap 0: `st.on !== false`. Still being written: `03_economy.md`. The small proofs the chapters and this list name travel to your
+    machine too (`runs/devkit/scratch/<chapter>/`).

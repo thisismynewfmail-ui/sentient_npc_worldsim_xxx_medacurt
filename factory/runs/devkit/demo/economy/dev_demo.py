@@ -106,8 +106,10 @@ class Demo(Kind):
 
     # ---- the ledger's one question --------------------------------------------------------------------------------------
     def eco_units(self, hive, dev, res, occ):
-        """No reeds: nothing made, no salt and no water taken.  None: the engine's own count (economy.workers)."""
-        return None if reeds(dev) > 0.0 else 0.0
+        """Out of reeds, or the spool still for want of torque: nothing made, no salt and no water taken (the settle would
+        go on taking them: a short line stops what it makes, not what it eats).  None: the engine's own count."""
+        turns = reeds(dev) > 0.0 and ECO.level(hive, "torque", dev) >= ROW["eats"]["torque"]
+        return None if turns else 0.0
 
     # ---- the device: once a turn, whoever sits there ------------------------------------------------------------------
     def work(self, H, hive, dev, dtc, now):

@@ -26,14 +26,14 @@ def _talks(bed, her, t):
 
 
 def _in_time(bed, her, t):
-    _beside(bed, her, t, disciplined=0.95, outgoing=0.0, kind=0.0)
-    if t == 5:                                      # (a word that comes by a clock longer than REACH's 90 s: the clock is moved)
-        her.ah["chime_t"] = bed.now - 90.0
+    _beside(bed, her, t, disciplined=1.0, calm=0.0, pious=0.0, willpower=0.1, self_control=0.1, outgoing=0.0, kind=0.0, strain=0.9)
+    if t % 21 == 5:                                 # (a word that comes by a clock longer than REACH's 90 s: the clock is moved)
+        her.ah["chime_t"] = bed.now - 101.0
 
 
 def _heard(bed, her, t):
-    if t == 3:                                      # (a kind with the panel's verb: bed.act("phrase", slot=her.slot, arg="help"))
-        her.ah["phrase_ev"] = "help"
+    if t == 3:                                      # (the panel's way is ah["phrase_ev"] = "help"; the runner of 0173aa1 does not see that one)
+        her.n.ahold_rt.setdefault("ev", []).append("phrase")
 
 
 # an event word, a mode, an fx or "verb:<verb>": fn(bed, her, real seconds she has been in), called before every second of 90

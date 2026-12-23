@@ -1,0 +1,483 @@
+13
+// ------------------------------------------------------------------------------------------------- values and colours
+// world up (read only: what spans and turns are measured from)
+export const UP = new THREE.Vector3(0, 1, 0);
+
+15
+// a number from a tile or a state (d when it is not a finite one), and the same clamped to 0..1
+export const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+16
+
+export const c01 = (v, d = 0) => clamp(num(v, d));
+
+19
+// a value moved toward its target by at most `max` (a glow never jumps)
+export const toward = (cur, want, max) => (Math.abs(want - cur) <= max ? want : cur + Math.sign(want - cur) * max);
+
+22
+// '#rrggbb' as written straight to the screen (these shaders draw sRGB values, like the terrain's)
+export function setHex(col, hex, fb = HIVE_GLOW) {
+
+27
+
+export const rawCol = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
+
+28
+
+export const hexCol = (hex) => setHex(new THREE.Color(), hex);
+
+30
+// a small seeded random source (a device looks the same in every browser)
+export function seeded(seed) {
+
+34
+
+export function hashKey(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+
+37
+// ------------------------------------------------------------------------------------------------- geometry kit (metres)
+export const V3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
+
+38
+
+export function xf(g, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) {
+
+43
+// texture coordinates in metres (the rib patterns keep one pitch on every part)
+export function uvm(g, su, sv) {
+
+48
+
+export function box(w, h, d, pos, rot) {
+
+54
+
+export const cyl = (rt, rb, h, seg, pos, rot, open = false, ts = 0, tl = TAU) =>
+
+56
+
+export const sph = (r, pos, scl, ws = 12, hs = 9) => xf(uvm(new THREE.SphereGeometry(r, ws, hs), TAU * r, Math.PI * r), pos, [0, 0, 0], scl);
+
+57
+
+export const torus = (r, t, pos, rot, rs = 6, ts = 24, arc = TAU) => xf(uvm(new THREE.TorusGeometry(r, t, rs, ts, arc), r * arc, TAU * t), pos, rot);
+
+58
+
+export function lathe(profile, seg = 20) {
+
+66
+// a tube along a smooth path: r0 -> r1 (or r(t)), knuckles every `knot` metres (bone), caps to close the ends
+export function tube(pts, r0, r1 = r0, o = {}) {
+
+117
+// one geometry from many (position, normal, uv; the parts disposed)
+export function merge(list) {
+
+143
+// a mirrored pair (x -> -x): ribs on both sides
+export const pair = (fn) => [fn(1), fn(-1)];
+
+145
+// a point on an upright ellipsoid (polar angle from the top, azimuth from +x toward +z)
+export const ell = (c, r, pol, az) => [c[0] + r[0] * Math.sin(pol) * Math.cos(az), c[1] + r[1] * Math.cos(pol), c[2] + r[2] * Math.sin(pol) * Math.sin(az)];
+
+195
+// every vertex of a geometry given a custom attribute's constant value (when it has none)
+export function withAttr(g, name, value) {
+
+201
+// one geometry from many, keeping each of aT aW aR aK that any of them has (0 where one lacks it); the parts disposed
+export function mergeX(list) {
+
+234
+// ------------------------------------------------------------------------------------------------- paths and profiles
+// an arc round `axis` ('x', 'y' or 'z') through c, radius r, from angle a0 to a1 (n + 1 points; angle 0 on +x for 'y'
+// and 'z', +y for 'x')
+export function pathArc(c, r, a0, a1, n = 16, axis = 'y') {
+
+243
+// a helix rising h about the vertical through c
+export function pathHelix(c, r, h, turns = 1, n = 32) {
+
+249
+// a hanging line from a to b, sagging `sag` metres at its middle (a parabola: a catenary's look at these spans)
+export function pathCatenary(a, b, sag = 0.2, n = 12) {
+
+255
+// n points on a level circle of radius r at height y (angle 0 on +x, turning toward +z)
+export function ringPoints(n, r, y = 0) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; out.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return out; }
+
+257
+// section profiles for sweep (functions of the angle round the section): flattened to an ellipse, or ridged lengthwise
+export const FLAT = (k) => (a) => [Math.cos(a), k * Math.sin(a)];
+
+258
+
+export function RIBBED(n, amp) {
+
+264
+// n copies of a part, each turned about y by i/n of a turn (fn(i, angle) makes the part at angle 0)
+export function around(n, fn) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; const g = fn(i, a); if (g) out.push(g.rotateY(-a)); } return out; }
+
+277
+
+export function frames(path, ts, o = {}) {
+
+311
+// The sweep (CLIENT 1.1): a tube along a smooth path, radius r (a number, or r(t) with t 0..1 along its length).
+// o: segs (per metre, 12; 4..96 in all unless nseg, or ts: the fractions to put rings at), radial (7), cap (close both
+// ends), closed (a ring), twist (radians a metre), profile (FLAT(k), RIBBED(n, a), a function of the angle, or an array of
+// [x, y] points round the section), knot (a knuckle every `knot` metres), up, roll, aT ('frac' | 'metres'), aW ((t, f)
+// => weight; 1 on the sides, 0 on caps), aR (true: the section's x, -1..1), aK (a constant). Normals lean with the
+// radius's change along the path, so cones and bulbs light right. Vertices: (rings) x (radial + 1), + caps.
+export function sweep(path, r, o = {}) {
+
+374
+// a lathe (a profile [[r, y], ...] turned round y) with smooth normals from the profile itself (a repeated point makes a
+// crease), uv in metres (u round, v along the profile), aT the height fraction (o.aT 'arc': along the profile), aW (f)
+// => weight along the profile (default 1); o.seg (20), o.arc (a full turn), o.a0 (where the turn starts)
+export function latheX(profile, o = {}) {
+
+403
+// ------------------------------------------------------------------------------------------------- the generators (CLIENT 1.2)
+// a trachea or a ribbed hose: rings of cartilage (r * (1 + ribAmp * cos^ribSharp) at `ribs` a metre, a whole number of
+// them so a ring closes each end), aW 0 on the rings and 1 between (a breath bulges the soft walls, never the rings)
+export function ribTube(path, r, o = {}) {
+
+414
+// one vertebra standing on +y: a waisted body, the neural ring behind it (the foramen along y), the spinous process
+// reaching back (+z) and down, two transverse processes to the sides; aK 0. (WP-10b: the default is vertebraX's - rims,
+// a bladed spinous process, tubercles, articular processes; o.style 'v1' makes WP-10's)
+export function vertebra(o = {}) {
+
+428
+// vertebrae along a path, each turned to the path's frame (its +y the path's way, its back - +z - toward o.back's side),
+// scaled by scale(t), aK its index; aT its place along the path. o.vert: options for each vertebra (vertebra's); o.style
+// 'v1' (WP-10b): WP-10's vertebrae (the same as vert: {style: 'v1'})
+export function vertebralArch(path, o = {}) {
+
+458
+// a ribcage: n pairs of ribs swept from a spine round an elliptical section w x d, each leaving a front gap of `open`
+// radians and flaring outward toward its tip; barrel-shaped (the middle ribs widest), each sloping down toward the front;
+// axis 'z' lays it on its back (the spine along z on the floor's side, the ribs rising round a trough or over a bed).
+// Bone: one geometry (ribs aK = rib index, the spine's vertebrae after them). WP-10b: each rib is a ribBand - broad, flat,
+// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no heavier than WP-10's cage at
+// either quality (a band's rings follow its shape, not its length). o.style 'tube' (or 'v1') makes WP-10's cage exactly:
+// round-sectioned ribs on WP-10's vertebrae; o.vert: options for the spine's vertebrae (vertebra's)
+export function ribCage(o = {}) {
+
+493
+// a membrane sac: an ellipsoid with lobes [[polar, azimuth, amp, width], ...] and pinches [[height fraction, depth], ...];
+// aT the height fraction (0 bottom), aW 1 free and 0 at a pinch or the top stalk, aR the distance from the axis over the
+// widest radius. With o.veins > 0 it returns {sac, veins}: thin tubes wandering over it (seeded), for a lit overlay
+export function sac(o = {}) {
+
+547
+// a piston: {body (a ribbed cylinder from y 0 to len, collared), rod (y 0 .. stroke + 0.1: a moving group lifts it), gasket
+// (a soft ring where the rod goes in, at the body's top)}. (WP-10's plain machine: the factory's kinds use spinePiston)
+export function piston(o = {}) {
+
+561
+// a bellows: an accordion of `folds` soft folds (radius between r0 and r1) from y 0 to h; aT the height fraction, aW 1 on
+// the folds' outer crests (squash it by scaling its group; BREATHE ripples it). (The factory's kinds use ribBellows)
+export function bellowsGeo(o = {}) {
+
+571
+// a glass vessel from a profile [[r, y], ...] (bottom to top, open at the top): {glass, fluid (the same, inset by the wall
+// and closed: aT its height fraction - the fluid shader keeps what is under its level), cap (a ring at the neck, or null)}.
+// (A plain bottle: the factory's kinds use flask, or give vessel a lobed profile and grow it into bone)
+export function vessel(o = {}) {
+
+589
+// a ring of glass tube round y (radius R, tube r): aT the angle round it (0..1), aR the cosine of the section's angle
+// measured outward (-1 the inner side, +1 the outer) - the fluid's two bands part across it
+export function ringTube(R, r, o = {}) {
+
+603
+// a gland: {bulb (a lumpy sac, aW 1 on it, 0 at its stalk), duct (a ribbed tube from its top along o.duct)}
+export function gland(o = {}) {
+
+611
+// one tapering tendril on +y (instance it and bend it by the matrix, or sway it: aW grows to the tip)
+export function tendril(o = {}) {
+
+617
+// static tendrils from one root out to many tips, each curling (a seeded sideways swing and a twist toward its end);
+// aK each tendril's index, aT along, aW to the tip
+export function tendrilBundle(root, tips, o = {}) {
+
+633
+// overlapping chitin plates (scales) along a path, each a curved slab - domed across, lifting toward its end so the next
+// one's root tucks under it; o: n, w (width), len, overlap (0..1 of a plate's length shared), curl, th (thickness), up;
+// aK the plate's index, aT its place along the path
+export function plates(path, o = {}) {
+
+684
+// a long bone from a to b: radius r swelling to r * ends in rounded heads at both ends, `knobs` small seeded bumps along
+// the shaft and the faint bow of a real bone; aT along it. (A plain tube of bone: the factory's kinds use longBone)
+export function spar(a, b, o = {}) {
+
+706
+// a nerve cable: `strands` strands braided round the path (one turn every `pitch` metres), aT in metres along it; with
+// o.sheath > 0 it returns {strands, sheath} - a translucent sleeve that much wider than the braid
+export function cable(path, o = {}) {
+
+726
+// a band for glyphs: an open cylinder of radius R and height h round y (or, flat, a ring on the floor from R - h/2 to
+// R + h/2), u counting glyph cells round it (0..cells) and v 0..1 across; aT the angle fraction
+export function glyphBand(R, h, o = {}) {
+
+741
+// a lumen lamp: {bulb (a glass teardrop), core (its glowing heart), cage (bone ribs gripping it from a collar)}; with
+// o.stalk > 0 the cage's collar rises on a stalk that long
+export function lamp(o = {}) {
+
+767
+// The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
+// round in section so its hatch can slide round it, blunt at both ends with a thick sealing ring near each (a pneumatic
+// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low padded seat where she sits
+// upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
+// figures, measured): the tallest captive (1.85 m) sitting upright reaches 1.30 m above the seat, 1.46 m with a top bun,
+// her hanging arms 0.45 m to each side - the cabin keeps 3 cm round every captive of 1.50 - 1.85 m (the test seats them).
+// Frame: along z, the nose at -z; x 0 and y dims.axis[1] its axis; y 0 its belly line (the runners and ribs dip 3 cm
+// under it). Returns {shell (the hull, its right side (+x) open where the hatch closes), hatch (the panel over the
+// opening, built round the car's axis: put it at dims.axis and turn its rotation.z from 0 to dims.slide to open - it
+// slides up round the hull over the roof), pad (the seat's cushions), frame (bone: the opening's frame, the hatch's two
+// rails, the floor, the runners, the seat's tray and struts), dims {R (the cabin's radius), len, axis, seat ([x, y, z,
+// yaw]: her origin, facing -z), floor (the floor's top), opening {z: [z0, z1], y: [y0, y1]}, slide, passR (the farthest
+// any part reaches from the axis, the hatch slid open too: w
+export const CAR = Object.freeze({ R: 0.85, len: 2.3, seatZ: 0.12, hatchZ: [-0.52, 0.48], hatchA: 0.98, floorHalf: 0.33 });
+
+768
+
+export function capsule(o = {}) {
+
+859
+// an iris: {blade (one curved blade from the ring toward the middle: instance it `blades` times and turn each to dilate),
+// ring (the frame it closes in)}; o.style 'scale' (WP-10b): irisScales' overlapping chitin scales in a knuckled ring
+export function iris(o = {}) {
+
+884
+// The seats of the holding kinds, shaped so the seat's surface is exactly where the pose puts her origin (CLIENT 5.2's
+// SEATS: o.h the surface's height, o.back the back's angle from vertical, o.arm [height, x] the rests; the defaults are
+// that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone/chitin),
+// pad (the soft cushions), back (when the back tilts - the couch's: its bone, hinged at the hip line, its origin on the
+// hinge - or null), backPad (that back's cushion, on the same hinge, for the pad's material - or null), hinge}. The membrane sling is never a seat
+// (audit A3: the heart's chamber seats her on a couch). The transit car's seat is low (audit A4, errata 5.3): its surface
+// 0.11 m above the car's floor, so she sits upright with her knees up, her feet on the floor. o.style 'v1' (WP-10b): WP-10's
+// frames exactly (its vertebrae in the spined backs, its round ribs in the trough; the art pass's are the default).
+export const SEAT_DEFS = Object.freeze({
+
+891
+
+export function seatGeo(type, o = {}) {
+
+976
+// fine threads: camera-agnostic crossed ribbons (two quads a segment, square to each other) along each path; aT along
+// it, aW to its end (sway), aK the path's index
+export function filaments(paths, o = {}) {
+
+996
+// a branching coral (recursive seeded sweeps): aT is the growth order 0..1 (the root first, the last twigs at 1 - the
+// shader shows what is under uGrow), aK the depth
+export function coral(o = {}) {
+
+1019
+// a flaring horn along a path: radius r0 at its start growing toward r1 at the bell (exponentially, `flare`), the bell's
+// lip rolled outward; open at the bell (draw it two-sided)
+export function horn(path, o = {}) {
+
+1030
+// ------------------------------------------------------------------------------------------------- flex tubes and ribbons (CLIENT 1.4)
+// n tubes of fixed topology in one owned geometry, rewritten in place when the ends move (no allocation after making
+// it): set(i, a, b, sag, r, up) lays tube i from a to b sagging `sag` metres along -up (default world down), radius r;
+// hide(i) folds it to nothing; commit() marks what changed for upload. aT along each tube (0..1), aK the tube's index.
+// devices.js wraps it in one mesh a device (D._flex): needle lines to the inner elbows, the Lung's hoses, cords, threads.
+export function flexTubes(n, seg = 10, radial = 6) {
+
+1098
+// n camera-facing ribbons of `seg` segments in one owned geometry (two vertices a point, widened square to the line and
+// the view in JS): set(i, pts, width, k, cam) - pts a reused Float32Array of (seg + 1) * 3 numbers, k the ribbon's
+// strength written into its colour (an additive channel, watched by the light rule), cam the camera's position; hide(i);
+// commit(). The Spark's bolt and fingertip sparks, the Galvanic pile's crawling arcs, a Ganglion's scream.
+export function ribbonStrips(n, seg = 12) {
+
+1149
+
+export function spanMatrix(a, b, w, out) {
+
+1158
+
+export function ik2(root, target, l1, l2, pole, outElbow, outEnd = null) {
+
+1173
+// an arm of bone: {seg (one unit bone standing on +y, 0..1 - instance it nSeg times with spanMatrix between the joints
+// ik2 finds), knuckle (a joint's ball), lens (each segment's length, summing to len)}
+export function armChain(nSeg = 2, len = 1, o = {}) {
+
+1180
+// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
+// a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
+export function seatRow(type, n, pitch, o = {}) {
+
+1193
+// a ribbed arch over a way (a door, a hull, a canopy): `depth` deep along z, `span` across x, `rise` high - ribs curving
+// up from the floor on both sides to meet under a spine of vertebrae along the top (the keystone); bone, aK the rib.
+// o.style 'band' (WP-10b): band ribs on rooted feet; 'v1': WP-10's arch exactly (its vertebrae in the keystone)
+export function ribArch(span, rise, depth, o = {}) {
+
+1237
+// the length of a smooth path (as the sweep measures it)
+export function pathLength(path, closed = false) { return new THREE.CatmullRomCurve3(openClosed(solidPath(path), closed).map(V3), !!closed, 'centripetal').getLength(); }
+
+1245
+// A tube whose radius changes round its section as well as along it: rad(t, a, s) is the radius at the length fraction t
+// (s the same in metres) and the angle a round the section (0..2PI from the frame's normal toward its binormal). Normals
+// come from the surface itself (central differences over the grid), so crests, flutes, heads and pinches light as they
+// are shaped. o: ts | nseg | segs (rings a metre, 12), radial (8), minRadial, cap, closed, up, roll, twist (radians a
+// metre), aT ('frac' | 'metres'), aW ((t, a) => weight, 1), aK, grain ('along': u runs along the part and v round it -
+// the texture turned a quarter; by default u runs round and v along, as the sweep's, which the bio layers are painted
+// for: bone's lamellae and fibres run along v)
+export function tubeGrid(path, rad, o = {}) {
+
+1305
+// a point, tangent and frame at the length fraction t of a path ({P, T, N, B} as THREE vectors)
+export function frameAt(path, t, o = {}) { const F = frames(solidPath(path), [clamp(num(t, 0.5))], o); return { P: F.P[0], T: F.T[0], N: F.N[0], B: F.B[0], len: F.len }; }
+
+1312
+// A long bone of the Hollow's own (never a human's): a bowed shaft whose section is a rounded triangle with a crest that
+// turns along it, swelling at each end into a pair of condyles (the head wide across, a notch between its two knobs),
+// tuberosities on the shaft; uv as the sweep's (v along it, the way bone's grain runs in bio_bone). o: r (0.035), ends
+// (1.7: the heads over the shaft), crest (0.16), twist (0.7 rad end to end), condyles (0.32), knobs (2), bow (0.025),
+// seed, aK, grain (tubeGrid's)
+export function longBone(a, b, o = {}) {
+
+1347
+// A conduit or hose that reads as grown: cartilage rings (o.ribs a metre), the soft wall between them swelling in segments
+// between vertebral collars and pinched where a collar grips it, flutes along it (o.flutes, near only), and flares at
+// its ends where it grows into what it meets (o.flare: [start, end], how much wider; over o.flareLen metres). Returns
+// {sheath, collars}: the sheath (any lit or membrane material; aT in metres along it, aW 1 on the soft wall and 0 on the
+// rings, the pinches and the flares), the collars (bone, or null with o.collarEvery 0): a vertebral ring round the hose
+// every o.collarEvery metres, with o.spines processes (near only). r a number or r(t). Seeded (o.seed) and uneven by o.jitter
+// (0.35; 0 is regular): the collars' places, each segment's swell and a slow wander of the radius.
+export function conduit(path, r, o = {}) {
+
+1388
+// A vertebral collar round a tube at the length fraction t of its path (r the tube's radius there): a thick ring of bone,
+// flattened along the tube, with a ridge round it and o.spines processes (near only: 3 - a spinous and two transverse -
+// angled back along the tube), and knobs where they leave it. aK o.aK. o.w (its width along the tube, r * 0.7)
+export function collarAt(path, t, r, o = {}) {
+
+1415
+// Where a tube grows into a surface: a flared fillet from the tube's radius r (at height o.h over the surface) to
+// r * o.spread at its foot, its lip splitting into o.roots roots that crawl out over the surface (near only), tapering,
+// seeded. at: the point on the surface under the tube's centre line; n: the surface's normal (the tube leaves along it).
+// One geometry for the tube's own material (aW 0: it never breathes). o: h (r * 3), spread (2.2), roots (5), seg (20), nv (9)
+export function rootFlare(at, n, r, o = {}) {
+
+1437
+// A tendon bound round a tube: a flat band wound o.turns times round the path between the fractions t0 and t1, over a
+// tube of radius r (sinew); aK o.aK
+export function tendonWrap(path, t0, t1, r, o = {}) {
+
+1448
+// A clamp of bone round a tube at the length fraction t (r the tube's radius): a thick band, two lugs on its sides with a
+// pin through them; o.to: a point it is braced to (a strut of bone from its lug). aK o.aK
+export function boneClamp(path, t, r, o = {}) {
+
+1463
+// A knot of bone where parts meet (a lumpy growth that fuses them): a sac of radius r with seeded lobes, at `at`
+export function boneKnot(at, r, o = {}) {
+
+1491
+// A spine as a column or a stalk: vertebralArch's vertebrae (same path and options), discs between them (o.discs: their
+// radius over the vertebra's body, 0.86) and a ligament down their backs binding the spinous processes:
+// {bone, discs (cartilage or flesh; aK the disc's index), ligament (sinew)}
+export function spineColumn(path, o = {}) {
+
+1525
+// A rib, or any band of bone that should read as one: a flattened section (its broad face square to o.up's side, thin
+// across it), a knob of a head at its start, broadest a third along, tapering to its tip, a keel along its outer face,
+// a slight twist; uv as the sweep's (v along it). path as sweep's; w its broadest half-width. o: k (thickness over width, 0.34), head
+// (1.3), tip (its width over w at the tip, 0.3), keel (0.25), keelSide (+1 or -1: which face carries it), twist (rad end
+// to end, 0.35), up, radial (8; 4 at the far quality: the band's edges and faces), segs (rings a metre, 14) up to maxSegs
+// rings in all (24: the band's shape is smooth, so a long rib needs no more rings than a short one), packed toward the
+// head near (its knob), aK, width ((t) => its width over w along it, instead of a rib's)
+export function ribBand(path, w, o = {}) {
+
+1550
+// A vessel that is not a bottle: a lobed, leaning glass body blown long into a tapering neck, standing in a socket of
+// bone, gripped by knuckled claws that climb its belly and close on a bone ferrule round the neck, the neck rising into a
+// banded chitin sleeve (a valve housing: no dome, no stem, no cross-bar), a ribbed feed tube grown out of the sleeve's top
+// and curling down along the body into the socket's roots (an alembic grown into its stand, never a bottle, a lantern or
+// a grenade): {glass (one sheet, open at its neck: draw both passes), fluid (inset by the wall and closed; aT its height
+// fraction - the fluid shader's level), cap (chitin: the sleeve and its lip), claws (bone: the socket, the claws and the
+// ferrule), tubes (cartilage: the feed tubes, or null), dims {h (the sleeve's top), r, top [x, y, z] (the sleeve's top,
+// where a hanging flask hangs from), feeds [[x, y, z]...] (where each tube ends)}}.
+// o: h (0.5: the glass's height), r (0.13), neck (0.26: its radius over r), lean (0.07 m at the top), lobes (3), lobeAmp
+// (0.12), rings (3 faint glass ribs), ringAmp (0.035), twist (1.1 rad: the lobes turn up the body), claws (3), tubes (1;
+// 0 none), drop (a number: the tubes fall away that far below the neck instead - to a floor or a manifold), reach (0.45 m:
+// how far out a falling tube lands), wall (0.008), fill (0.86), seed
+export function flask(o = {}) {
+
+1629
+// A piston of the Hollow's: a cylinder of overlapping chitin bands (a carapace, lipped, on a stepped foot, a collar at its
+// mouth) held by two clamps of bone with lugs and gripped by a few ribs that grow from a spine down its back (+z) and
+// curl round it - the bands showing between them - its rod a stack of vertebrae (waisted bodies with rims, transverse
+// processes and a spinous blade toward the back: it slides as one group - lift it by its group) entering through a
+// gasket of chitin scales, and a ribbed feed hose grown out of its foot along the floor and down into it (+x):
+// {body (chitin: the bands, the foot, the collar), sleeve (bone: the spine, the ribs, the clamps, the hose's collars),
+// rod (bone: y 0 .. stroke + 0.1), gasket (chitin), feed (cartilage: the hose's sheath, or null with o.feed false)}.
+// o as piston's: r (0.12), len (0.6), stroke (0.3); ribs (pairs, 2), bands (one per 8 cm), feed, reach (0.55 m: where
+// the hose dives)
+export function spinePiston(o = {}) {
+
+1676
+// Bellows bound by ribs and strapped: soft pleats of flesh folded like an accordion between two plates of chitin (crisp
+// crests and valleys; aT the height fraction, aW 1 on the pleats and less under the straps - BREATHE ripples them,
+// scaling the group squashes them), lashed by flat straps of sinew running over the pleats from plate to plate - each
+// strap draws the crests in toward their valleys, so the folds swell between the straps like quilting - a rib in each
+// valley growing from a spine up its back (+z) and curling round it to the front, knuckles round the plates' rims:
+// {pleats (flesh), ribs (bone), caps (chitin), straps (sinew, or null with o.straps 0)}. o: r0 (0.3: the valleys), r1
+// (0.42: the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front),
+// pinch (0.4: how far a strap draws a crest toward its valley)
+export function ribBellows(o = {}) {
+
+1720
+// A strip of knuckles along a path (a greeble that thickens an edge, a seam or a rim): bony knobs grown out of the surface
+// toward o.out's side - never a row of identical pegs: seeded, each a squat waisted lump of its own size (o.jitter, 0.45:
+// how much sizes and spacing wander), sunk into the surface to a different depth, leaning a little, some of them fused
+// with the next into one long ridge-knot (o.fuse, 0.22: the share fused), the large ones (near only) raking a short
+// process back; aK the knob's index. o: r (0.03), pitch (r * 2.3), out ([0, 1, 0]), seg (9), seed
+export function knuckles(path, o = {}) {
+
+1753
+// A plate of chitin (a panel w x h in the xy plane, its face toward +z, its back at z = -th): a raised rim with a bevel,
+// seams across it (o.seams [nx, ny]), a low dome, a slab under it: {plate, studs (bone knuckles at its corners and along
+// its edges, near only - or null)}. o: th (0.03), bevel (0.04), seams ([2, 1]), dome (0.012)
+export function plateX(w, h, o = {}) {
+
+1788
+// A bundle of cords laid together along a path, turning slowly round each other, bound by tendon wraps every o.bindEvery
+// metres and clamped in bone every o.clampEvery metres (o.to(t) -> a point to brace that clamp to, or null): {strands
+// (sinew; aT metres along, aK the cord), binds (sinew, or null), clamps (bone, or null)}. o: n (5), r (the bundle's radius,
+// 0.07), twist (turns a metre, 0.2), bindEvery (0.6), clampEvery (1.5)
+export function cableBundle(path, o = {}) {
+
+1860
+// A web of membrane stretched between two paths (between ribs, from a conduit to a wall, across a claw): rows from path a
+// to path b, sagging o.sag metres toward o.sagDir ([0, -1, 0]) at its middle, its span scalloped where it is drawn tight
+// between o.tie points (o.ties: how many along it, 0); aT along the paths (0..1), aW 1 in the middle of the span and 0 at
+// both edges (BREATHE billows it), aR the place across the span (-1 at a .. 1 at b). Draw it with a membrane material
+// (both passes) or flesh. o: nu (16), nv (6), flip (its front the other side: by default a web from a toward b, both
+// running left to right as seen from above, faces up)
+export function webbing(a, b, o = {}) {
+
+1892
+// A carapace of chitin bands along a path (an insect's armoured segments, a tail, a housing): o.n bands, each a short
+// ring flaring toward its back edge so it rides over the next, a ridge round its lip and a keel down its back (o.keel);
+// r a number or r(t). Open at the ends: give it a body or a part to close. aK the band's index, aT along the path
+export function carapace(path, r, o = {}) {
+

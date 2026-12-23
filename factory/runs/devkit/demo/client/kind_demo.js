@@ -88,8 +88,8 @@ const KIND = {
   seats: [seat(0, 0.48, 0)], pose: 'loom',         // a stool's height (poses.SEATS.stool); an own pose: pose_<key>.js
   standin: { on: 'work', off: 'watch', night: 'doze', mix: [['sag', 0.15]] },
   crown: { at: [0, 2.26, -0.2], n: 1, slack: 1.05 },
-  demo: { st: { on: 1, level: 0.62, flow: 0.6, jam: 0, clue: { seal: [2, 0, 3, 1] } }, st2: { on: 1, level: 0.9, flow: 1, jam: 0, clue: { seal: [2, 0, 3, 1] } }, occ: 1 },
-  reads: ['on', 'level', 'flow', 'jam'],           // the st keys this file reads: exactly what the server publishes
+  demo: { st: { level: 0.62, flow: 0.6, jam: 0, clue: { seal: [2, 0, 3, 1] } }, st2: { level: 0.9, flow: 1, jam: 0, clue: { seal: [2, 0, 3, 1] } }, occ: 1 },
+  reads: ['level', 'flow', 'jam'],                 // the st keys this file reads: exactly what the server publishes (on, fault, broken, gr, clue are every kind's)
   budget: { draws: 9, drawsFar: 4, tris: 14000 },     // (far: base 2 + wheel + water = 4 when it stands alone, 2 of its own in a batch)
   view: [1.15, 3.9, 0.1, 0.5, 2.4], detail: [0.2, 1.1, -0.3, 1.7, 0.6, 0.1], cam: [4.2, 1.7, -0.12],
   beacons: [[FACE[0], FACE[1], FACE[2], 0.5, 'glow'], [GLASS[0], GLASS[1] + 0.2, GLASS[2], 0.6, '#5fc7cf', (d) => k01(d.st.level) * 0.8 * d.glowK]],
@@ -184,7 +184,8 @@ const KIND = {
   // ---- every frame near, every third frame far (f.dt is the time since the last call); not run while broken or growing.
   // Everything eased toward what the server says; nothing made: no literals of objects or arrays, no closures, no strings.
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, jam = k01(st.jam);
+    // `on` is in the tile only once the machine has been stopped: absent means RUNNING. Never `st.on ? ...`
+    const st = dev.st, s = v.s, dt = f.dt, on = st.on !== false, run = on ? dev.pwK : 0, jam = k01(st.jam);
     // 1. the state, eased: a level never jumps, a wheel has weight; a jam stops it at once
     s.level += (k01(st.level) - s.level) * (1 - Math.exp(-dt * 0.8));
     s.spin += (k01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));
@@ -203,7 +204,7 @@ const KIND = {
     pulseStep(dev, 0.22, f);
     s.breath += ((0.004 + 0.016 * run) * (1 - 0.8 * jam) - s.breath) * (1 - Math.exp(-dt * 1.5));
     v.hoodDv.uPh = dev.ph; v.hoodDv.uAmp = s.breath;
-    v.hoodDv.uInner += glowStep(0.4 * dev.glowK * (st.on ? 1 : 0.3) - v.hoodDv.uInner);
+    v.hoodDv.uInner += glowStep(0.4 * dev.glowK * (on ? 1 : 0.3) - v.hoodDv.uInner);
     if (!f.full) return;                                    // (what follows is drawn near only)
     showClue(dev, v, f);
     lay(D, dev, v, f);
