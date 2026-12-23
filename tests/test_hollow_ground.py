@@ -24,6 +24,7 @@ before the rule held.  Found by the first readers of the thirty-three device pac
                the kind's own, and every live kind's collect finds something to carry;
   * hoard      the hoard's unsorted things: counted by the ledger and the rules, fetched (never the Masks' bait first),
                taken in hand by identity and put where the router would;
+  * called     the Cantor counts on the Carillon only for a woman who knows a pattern well enough to answer it;
   * days       a small, a medium and an archive hive, nobody near, four game days: the wheel and the looms staffed, the
                power never failing (--days, or by name; several minutes on a busy machine).
 
@@ -1005,6 +1006,25 @@ def hoard(seed=1):
           "hoard: a thing kept as it is counts as sorted, and the next is the oldest then")
 
 
+@guarded
+def called(seed=1):
+    """Whom a round of the bells can move: hushed, and a pattern known to 0.3."""
+    H, hive, _ = world(0)
+    dev = one(H, hive, "berth")
+    n = HS.woman(H, "w0", seed=3)
+    HS.hold_in(H, hive, dev, n)
+
+    def seen(hush, calls):
+        n.d.setdefault("med", {}).update(hush=hush, calls=calls)
+        return next(c for c in C._snapshot(H, hive, H.now())["cands"] if c["nid"] == "w0")["call"]
+    got = {k: seen(*v) for k, v in {
+        "none": (0.6, {}), "barely": (0.6, {"work": 0.04, "sleep": 0.29}), "one": (0.6, {"work": 0.04, "sleep": 0.3}),
+        "awake": (0.2, {"work": 0.9}), "junk": (0.6, {"work": None}), "list": (0.6, ["work"])}.items()}
+    check(got == {"none": False, "barely": False, "one": True, "awake": False, "junk": False, "list": False},
+          "called: a woman is the Carillon's to call when she is hushed and knows one pattern to %.1f, never for having heard "
+          "them once (%s)" % (C.CALL_MIN, got))
+
+
 # ====================================================================== four days alone
 def occ_by_kind(hive):
     out = {}
@@ -1054,7 +1074,7 @@ def days(seed=3):
         check(n1 == n0, "%s: no error reported (%d; %.0f s)" % (name, n1 - n0, time.time() - t0))
 
 
-UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray, trays, hoard)
+UNIT = (usable, jam_mask, unseen, locks, chosen, standing, hooks, spent, undone, stray, trays, hoard, called)
 DAYS = (days,)
 
 

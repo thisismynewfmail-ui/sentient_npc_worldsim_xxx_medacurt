@@ -726,7 +726,8 @@ MOB_H = 48.0                    # ... marrow ready 48 gh after it (the collectio
 BLOOM_HORIZON_D = 3.0           # the tonic plan looks at the bed cycles of the next 3 days
 BLOOM_CYCLE_H = 52.0            # a bed's cycle: 48 gh mobilising + 4 gh collecting
 FRANTIC = 0.6                   # a woman in the world this afraid near an alcove: a Consoler order (5.7, 6.5)
-HUSH_CALL = 0.35                # hushed at least this and knowing a call: the Carillon calls her (5.8)
+HUSH_CALL = 0.35                # hushed at least this and knowing a call: the Carillon calls her (5.8) ...
+CALL_MIN = 0.3                  # ... knowing it: a pattern learned less than this moves nobody's feet (integration 2.4)
 TAKE_FILL = (0.3, 1.5)          # 5.9: the takings gap x (0.5 + 0.5 fill), fill clamped to these
 ROSTER_SHORT = 0.8              # a roster short by 20 % ...
 ROSTER_SHORT_H = 24.0           # ... for a game day: the takings come x0.7 sooner
@@ -965,6 +966,12 @@ def _session_end(kd, since, ah, tk):
     return None
 
 
+def _best_call(med):
+    """How well she knows the pattern of the bells she knows best, 0..1 (med.calls: {pattern: strength})."""
+    known = med.get("calls")
+    return max([_fnum(v, 0.0) for v in known.values()] or [0.0]) if isinstance(known, dict) else 0.0
+
+
 def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, standing_to=None):
     """One woman as alloc reads her (alloc.py's snapshot contract; appt_p / appt_to: the priority and the device of
     the move standing for her)."""
@@ -1009,7 +1016,7 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, stan
          "ties": ((sm.get("soc") or {}).get("ties") if isinstance(sm.get("soc"), dict) else None),
          "kin": [k for k in (sm.get("kin_held") or ()) if isinstance(k, str)]}
     hush = _fnum(med.get("hush"), 0.0)
-    c["call"] = bool(world and hush >= HUSH_CALL and med.get("calls"))
+    c["call"] = bool(world and hush >= HUSH_CALL and _best_call(med) >= CALL_MIN)
     if dev is not None:
         c.update({"dev": dev["id"], "kind": kind, "deck": int(_fnum(dev.get("deck"), 1.0)),
                   "hall": dev.get("hall") or dev.get("room"), "since": since})
