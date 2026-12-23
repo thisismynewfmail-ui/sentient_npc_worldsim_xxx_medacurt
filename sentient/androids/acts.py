@@ -538,7 +538,7 @@ def candidates(br, ctx, n, out, add, sch):
         if n.profession == "guard" and random.random() < 0.3:
             add(0.86 + gov * 0.2, A.Patrol, "My round", town=n.town)
     if t is None or t["c"] != "errand" or not ER.chassis(n):
-        DU.candidates(br, ctx, n, out, add, sch)                  # (one of the small ones has its own trade, and no hands for anybody else's)
+        DU.candidates(br, ctx, n, out, add, sch)                  # (a yard machine has its own trade, and no hands for anybody else's)
     M(ctx).wits.candidates(br, n, add, now)
     KN.candidates(n, ctx, add, now, sch)                          # (the others: kin.py)
     # --- nobody's, and not well

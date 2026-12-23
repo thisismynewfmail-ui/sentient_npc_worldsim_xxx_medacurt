@@ -20,7 +20,7 @@ export class Shop {
   constructor(part, o = {}) {
     this.p = part; this.d = part.d; this.q = part.q; this.c = part.c;
     this.g = genes(part.g);
-    this.wear = Q_WEAR[part.q] ?? 0;
+    this.wear = Q_WEAR[part.q] ?? 0; if (part.c === 'errand') this.wear = 0.27 + this.wear * 0.7;                 // (a yard machine: nobody ever made one new)
     // (the same pattern of wear on the same part whatever its quality: what is worn at 3 is worse at 2)
     this.seed = strSeed(part.c + part.m + part.s + part.g);
     this.side = o.side || 0;

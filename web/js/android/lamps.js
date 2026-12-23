@@ -1,9 +1,9 @@
-// Lights that go about: a storm lantern on somebody's belt, a hound with a flame in its ribs, a lamplighter, a bier with four lamps lit.
+// Lights that go about: a storm lantern on somebody's belt, a courser with a cold fire in its ribs, a gibbet with a warm one, a bearer with four lamps lit.
 // The nearest four of them, handed to the ground (world.js uLamps) and to whoever is standing near (entities.js: at).
 import * as THREE from 'three';
 
 // how high up it hangs, how bright, how far ahead of whoever has it - by what they go about on (catalog.CHASSIS)
-const ON = { stork: [2.1, 0.8, 0.2], moth: [2.1, 0.95, 1.2], hound: [0.9, 1.0, 0.3], pallbearer: [1.4, 0.8, 0], samovar: [0.5, 0.35, 0.3], flue: [1, 0, 0], cobbler: [0.5, 0.5, 0.7], bintoad: [0.7, 0.4, 0.5] };
+const ON = { gibbet: [2.4, 0.9, 0.5], vigil: [2.1, 0.95, 1.2], courser: [0.9, 1.0, 0.1], bearer: [1.5, 0.75, 0], feeder: [0.4, 0.45, 0.4], clinker: [0.3, 0.6, 0.2], paviour: [0.6, 0.4, -0.4] };
 
 const P = new THREE.Vector3();
 

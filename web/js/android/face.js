@@ -13,6 +13,7 @@
 //   and set by the model: .power 0..1, .glitch 0..1, .off, .rest (how the lids lie when nobody is looking out)
 import * as THREE from 'three';
 import { rgbOf, clamp, lerp, mixHex, shadeHex, seeded } from './kit.js';
+import { yardFace } from './yard_face.js';
 
 const N = 64;
 // the paint pot: a square of texels and what can be put on it
@@ -74,7 +75,7 @@ export class AndroidFace {
     const P = S.P, rgb = (h) => rgbOf(h);
     this.c = { shell: rgb(d.faceOf || S.shellHex), eye: rgb(P.e || P.g || '#ffffff'), iris: rgb(P.i || shadeHex(P.e || '#8090ff', 0.5)), lip: rgb(P.lip || '#6a3a34'), ink: rgb('#1d1a20'), lid: rgb(P.lid || mixHex(S.shellHex, '#9a8a78', 0.34)), blush: rgb(P.blush || '#e8868a'),
       g: rgb(P.g || '#ffffff'), hair: rgb(P.h || '#40302a'), dark: rgb('#0c0d11'), white: [250, 250, 252], brow: rgb(mixHex(P.h || '#40302a', '#1d1a20', 0.72)) };
-    this.kind = cls === 'nandroid' ? 'doll' : cls === 'fembot' ? 'fem_' + d.face : (cls === 'errand' ? 'o_eyes' : cls === 'tracked' ? 't_lens' : (cls === 'labor' ? 'l_' : 'b_') + d.head);
+    this.kind = cls === 'nandroid' ? 'doll' : cls === 'fembot' ? 'fem_' + d.face : (cls === 'errand' ? 'o_yard' : cls === 'tracked' ? 't_lens' : (cls === 'labor' ? 'l_' : 'b_') + d.head);
     this.draw();
   }
   dispose() { this.tex.dispose(); }
@@ -236,7 +237,7 @@ const KINDS = {
     P.rect(0, 0, 64, 14, [38, 42, 36], 1, 0); P.rect(0, 50, 64, 14, [38, 42, 36], 1, 0); P.rect(0, 0, 3, 64, [38, 42, 36], 1, 0); P.rect(61, 0, 3, 64, [38, 42, 36], 1, 0); this.live = w > 54 ? 9 : 1;
   },
   b_lamps(P, c) { P.fill(rgbOf(this.S.P.s2)); const on = this.lampOn() * (1 - this.shut * 0.9); for (const s of [-1, 1]) lamp(P, 32 + s * 15, 22, 11.5, c.g, on * (0.8 + 0.2 * Math.sin(this.t * 3 + s)), this.gx * 2.4, this.gy * 2); grille(P, 32, 49, 22, 9, c.g, this.speaking ? this.talk * on : 0); this.live = this.speaking ? 14 : 2; },
-  b_bellhop(P, c) { one(P, this, c, 17); }, b_cone(P, c) { one(P, this, c, 19); }, t_lens(P, c) { tracks(P, this, c); }, o_eyes(P, c, e) { small(P, this, c, e); },
+  b_bellhop(P, c) { one(P, this, c, 17); }, b_cone(P, c) { one(P, this, c, 19); }, t_lens(P, c) { tracks(P, this, c); }, o_yard(P, c, e) { yardFace(P, this, c, e, { mix, shade, fem, clamp, lerp }); },
   b_tin(P, c) {
     P.fill(rgbOf(this.S.shellHex)); const on = this.lampOn() * (1 - this.shut);
     for (const s of [-1, 1]) { P.oval(32 + s * 13, 24, 7.4, 7.4, [26, 24, 24]); P.oval(32 + s * 13 + this.gx * 2, 24 + this.gy * 2, 3.6, 3.6, mix([50, 40, 34], c.g, on), 1, on); P.hoop(32 + s * 13, 24, 7.8, 7.8, 1.4, rgbOf(this.S.P.a)); }
@@ -300,21 +301,6 @@ function tracks(P, F, c) {
   // a chassis's own head: a camera or four
   P.fill([28, 30, 32]); const on = F.lampOn() * (1 - F.shut * 0.9), n = F.d.lens || 1, at = { 1: [[32, 32, 20]], 2: [[17, 32, 13], [47, 32, 13]], 3: [[20, 40, 14], [46, 24, 11], [47, 49, 7]], 4: [[13, 26, 9], [51, 26, 9], [25, 42, 7], [39, 42, 7]] }[n];
   for (const [x, y, r] of at) lamp(P, x + F.gx * 2, y + F.gy * 2, r, c.g, on, F.gx * r * 0.2, F.gy * r * 0.2); if (F.speaking) P.rect(20, 59, 24 * F.talk, 2, c.g, 0.8, 0.7 * on);
-}
-
-// a little one's: two round eyes (or one) behind a pane, with lids to them, and a line that thinks it is a mouth
-function small(P, F, c, e) {
-  P.fill([17, 18, 22]); P.each(0, 0, 63, 63, (x, y) => { const k = clamp(1 - y / 34) * 0.16; if (k > 0) P.px(x, y, [140, 160, 180], k); });
-  const on = F.lampOn(), n = F.d.lens === 1 ? 1 : 2, r0 = n === 1 ? 19 : 12.5, Y = n === 1 ? 29 : 27, L = clamp(Math.max(e.lt * 0.8, F.shut)), lb = clamp(e.lb * 0.7), wide = 1 + (e.ew - 1) * 0.5, g = c.g, dim = shade(g, 0.2);
-  for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 32 : i ? 47.5 : 16.5, r = r0 * clamp(wide, 0.8, 1.2), gx = F.gx * r * 0.34, gy = F.gy * r * 0.3; P.oval(x, Y, r + 2, r + 2, [40, 38, 40]); P.oval(x, Y, r, r, mix(dim, g, on * 0.92), 1, on * 0.8);
-    P.oval(x + gx, Y + gy, r * 0.5 * clamp(0.75 + e.ps * 0.3, 0.6, 1.25), r * 0.5 * clamp(0.75 + e.ps * 0.3, 0.6, 1.25), [22, 18, 22], 1, 0); P.oval(x + gx - r * 0.2, Y + gy - r * 0.22, r * 0.17, r * 0.17, [255, 255, 255], 0.9, on * 0.6); P.oval(x + r * 0.34, Y + r * 0.42, r * 0.1, r * 0.1, [255, 255, 255], 0.5, on * 0.3);
-    // (the lids: tin, coming down as far as it is tired, or cross, or shut; a brow's slant to their edge)
-    const lid = shade(rgbOf(F.S.P.a || '#8a8070'), 0.62), sl = (n === 1 ? 0 : i ? 1 : -1) * (e.bi || 0) * 0.55, top = Y - r - 2 + (r * 2 + 4) * L; if (L > 0.04 || Math.abs(sl) > 0.4) P.each(x - r - 2, Y - r - 3, x + r + 2, Y + r + 3, (X, y) => { const u = X + 0.5 - x, v = y + 0.5 - Y; if (u * u + v * v <= (r + 2) * (r + 2) && y < top + sl * u * 0.16 + Math.abs(sl) * 0.8) P.px(X, y, y > top + sl * u * 0.16 + Math.abs(sl) * 0.8 - 1.6 ? shade(lid, 0.5) : lid, 1, 0); });
-    if (lb > 0.05) { const bot = Y + r + 2 - (r * 2 + 4) * lb * 0.6; P.each(x - r - 2, bot, x + r + 2, Y + r + 3, (X, y) => { const u = X + 0.5 - x, v = y + 0.5 - Y; if (u * u + v * v <= (r + 2) * (r + 2)) P.px(X, y, y < bot + 1.6 ? shade(lid, 0.5) : lid, 1, 0); }); }
-    if (e.te > 0.3 && on > 0.1) P.rect(x - 1.5, Y + r + 1 + ((F.t * 9 + i * 5) % 12), 3, 3, [150, 200, 230], 0.9, 0.3);
-  }
-  const my = n === 1 ? 57 : 52, mw = 7 + (e.mw - 4) * 0.5, op = F.speaking ? 1 + F.talk * 5 : clamp(e.mo * 0.5, 0, 4), cv = e.mc * 3.4; for (let x = -Math.ceil(mw); x <= mw; x++) { const u = x / mw, y = my - cv * u * u + cv * 0.5; P.rect(32 + x, Math.round(y - op * 0.5 * (1 - u * u)), 1, Math.max(1.6, op * (1 - u * u)), mix(dim, g, 0.3 + on * 0.5), 1, on * 0.6); }
 }
 
 // a mouth: how wide, how far open, how curved; teeth above, a tongue below; the line of the lip round it

@@ -34,6 +34,7 @@ from . import pronoun as PN
 from . import bond as BD
 from . import dark as DK
 from . import station as ST
+from . import yard as YD
 
 BEG_WINDOW = 25.0          # seconds in which doing it again after it has begged is meant
 TUNES = 14
@@ -217,10 +218,10 @@ class Menu:
         out["she"] = PN.she(n)                                     # (every nandroid, every fembot: pronoun.py)
         out["rig"] = self.m.rigs.view(n)
         out["kin"] = self.m.kin.shown(n)
-        # one of the small ones: how its work stands, and what it can be asked for (errand.py)
+        # a yard machine: how its work stands, what it can be asked for (errand.py), and whose it is made of (yard.py)
         note, asks = self.m.errands.view(n)
         out["trade"] = {"k": small, "name": K.model("errand", n.part("torso")["m"])["name"], "does": ER.JOBS[small].du.label, "on": K.CHASSIS[small][4], "note": note, "asks": asks,
-                        "ask": (ad.get("ask") or {}).get("fn"), "feel": list(ST.view(n, "c:errand:" + small))} if small and not b.unconscious else None
+                        "ask": (ad.get("ask") or {}).get("fn"), "feel": list(ST.view(n, "c:errand:" + small)), "don": YD.page(n, mgr)} if small and not b.unconscious else None
         if DK.left(n) < 0.97:
             out["left"] = [round(DK.left(n), 2), DK.left_word(DK.left(n))]            # (how much of it there still is: dark.py)
         if at:
@@ -499,7 +500,7 @@ class Menu:
         mgr.index[n.id]["party"] = False
         mgr.engaged[n.id] = 0
         if ER.chassis(n):
-            # (one of the small ones: it does here what it does anywhere)
+            # (a yard machine: it does here what it does anywhere)
             n.ad["post"], n.ad["role"] = [round(v, 2) for v in n.pos] + [round(n.yaw, 2)], "errand"
             n.d["job"] = None
             AP.say(mgr, n, "posted", force=True, place=mgr.place_desc(n))

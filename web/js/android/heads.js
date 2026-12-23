@@ -9,7 +9,7 @@ import { at } from './limbs.js';
 import { buildHair, bow } from './hair.js';
 import { nanHead } from './nandroid.js';
 import { femHead } from './fembot.js';
-import { errandHead } from './errands.js';
+import { errandHead } from './errand_heads.js';
 
 const POLY = { k: KIND.poly, gloss: 0.4 };
 const FACE = (f) => ({ ...f, pat: [PAT.face, 0, 0, 0], glow: 0 });

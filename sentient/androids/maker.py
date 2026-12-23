@@ -31,8 +31,9 @@ NAMES = {
     "labor": ["Big Ron", "Tonk", "Bruno", "Moss", "Thirty-One", "Brick", "Ox", "Mungo", "Hod", "Anvil", "Boris", "Clank", "Drum", "Hector", "Iggy",
               "Knuckle", "Lug", "Magnus", "Otto", "Pike", "Rivet", "Samson", "Tug", "Ulf", "Vulcan", "Walter", "Yorick", "Bertha", "Hilda", "Gert"],
     "tracked": ["Crumb", "Rattle", "Old Scoop", "Tread", "Bumper", "Skip", "Dusty", "Trundle", "Puddle", "Snuffle", "Mudge", "Burr", "Cinders"],
-    "errand": ["Tuppence", "Mr. Pym", "Button", "Wick", "Thimble", "Fidget", "Pennyworth", "Toggle", "Nubbin", "Crumpet", "Whistle", "Bodkin", "Smudge", "Tansy", "Mr. Oddy", "Gimlet",
-               "Fern", "Pocket", "Twill", "Bobbin", "Hob", "Kettle", "Teasel", "Wimple", "Jackdaw", "Quill", "Spindle", "Cobweb", "Little Ada", "Barnaby", "Trivet", "Dibber", "Perkin", "Nettle"],
+    # (whatever was chalked on the crate; or as near as anybody could get to who it is)
+    "errand": ["Mostly Joan", "Was Edith", "Not Agnes", "Some of Ruth", "Edith and Others", "Clara's Rest", "Part Rosemary", "Lot Forty", "Tare", "Dross", "Selvage", "Offcut", "Forfeit", "Remnant", "Ullage", "Culm",
+               "Slough", "Marrow", "Tallow", "Rind", "Husk", "Gall", "Thrum", "Unclaimed", "Held", "Sundry", "Spall", "Nineteen", "Lath", "Shive", "Chaff", "Bone Meg", "Old Wrists", "Quire"],
 }
 # work -> (profession the rest of the game knows it by, what it is called, how fast it wears a body: arms, legs, torso, head)
 ROLES = {
@@ -55,7 +56,7 @@ ROLES = {
     "dock": ("laborer", "dock hand", (1.6, 1.4, 1.1, 0.7)),
     "forge": ("blacksmith", "forge hand", (1.7, 0.9, 1.1, 0.9)),
     "sweep": ("laborer", "street sweeper", (0.4, 1.0, 1.1, 0.9)),
-    "errand": ("laborer", "errand robot", (0.4, 0.8, 0.9, 0.5)),
+    "errand": ("laborer", "yard machine", (0.4, 0.8, 0.9, 0.5)),
     "sale": (None, "stock", (0.0, 0.0, 0.0, 0.0)),
     "scrap": (None, "salvage", (1.3, 1.3, 1.1, 0.8)),
     "stray": (None, "stray", (1.0, 1.2, 0.9, 0.7)),
@@ -103,7 +104,7 @@ def unit(rng, nid, town, hist, cls, mdl=None, role="shop", made=None, own=None, 
     ser = "%s%02d-%04d" % (initials(m["maker"]), made % 100, rng.randint(1, 9999))
     prof, label, _ = ROLES[role]
     first = m["name"].split(" ")[0] if cls in ("nandroid", "fembot") and rng.random() < 0.4 else rng.choice(NAMES[cls]) if rng.random() < 0.7 else \
-        "%s %d" % (m["name"].split(" ")[0], rng.randint(2, 98))
+        "%s %d" % (m["name"].split(" ")[-1 if cls == "errand" else 0], rng.randint(2, 98))
     culture = (town or {}).get("culture") or "meridian"
     phen = AG.phenotype(g, cls, mdl)
     limbs = {s: P.make(cls, mdl, s, q, gen, ser, made) for s in LIMBS if cls not in P.NO_LEGS or s.endswith("_arm")}
@@ -350,7 +351,8 @@ FIRST_OWNER = {
     "basic": ["an insurance office", "the county records", "a bus depot", "a bank's back room", "a school that needed something to hold the chalk"],
     "labor": ["a dam that was never finished", "a coal pier", "the tower on the hill", "a quarry", "a prison gate", "a fire station"],
     "tracked": ["a warehouse", "the parks department", "a road gang", "a hospital's basement"],
-    "errand": ["a street of eleven houses", "a grand hotel's back stairs", "a widower who talked to it", "the parish", "a seaside town, in season", "a school with a bell", "an arcade under a railway"],
+    "errand": ["the yard that made it", "a workhouse, which sent it back", "a street where nobody would say good morning to it", "the parish, who were ashamed of it", "a hospital's back stairs", "a man who bought it for one of the hands",
+               "a factory that made it out of its own returns"],
 }
 TURNS = {
     "library": ["The {town} library bought {it} for the night desk. {It} has not had a night off since.", "{It} was put behind the library counter in {town} and found that {it} liked it there."],
@@ -372,8 +374,8 @@ TURNS = {
     "dock": ["{It} loads and unloads at {town} and has never been asked where it all goes."],
     "forge": ["{It} holds hot things in {town}."],
     "sweep": ["To save on the steering gear, somebody in the {town} works yard took {it} apart and bolted the head to a street sweeper."],
-    "errand": ["{town} has {it} out in all weathers, and sets its clocks by {it}.", "Everybody in {town} knows {it}, and nobody has ever asked {it} in.",
-               "{It} does the same few streets of {town} over and over, and each time as if they were new."],
+    "errand": ["{town} has {it} out in all weathers. The curtains go across when {it} passes.", "Everybody in {town} knows what {it} does, and a few of them know a piece of {it}.",
+               "{It} does the same few streets of {town} over and over, and people have got into the way of not looking at the hands."],
     "scrap": ["{It} was brought in on a cart to be weighed."],
     "stray": ["One day the order to go back did not come, and {it} walked, and nobody has asked since."],
     "sale": ["{It} has never been anywhere. {It} is waiting to be."],

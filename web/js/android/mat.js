@@ -194,6 +194,7 @@ const FRAG_BODY = /* glsl */`
   }
   v = normalize(cameraPosition - wpt); nv = max(dot(n, v), nv);
   vec3 col = andPattern(vCol, seed, glow, gloss, cut);
+  col *= 1.0 - 0.78 * (1.0 - uPower) * smoothstep(0.4, 0.8, vFx.x);      // (a lamp that is out, a fire that is out: only what it was made of)
   if (cut > 0.5) discard;
   if (paint > 0.01) {
     float t = andStroke(kind, seed, qid, sht); t = floor(t * 5.5 + 0.5) / 5.5;
@@ -301,6 +302,6 @@ vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 vLP = position; vCol = aCol; vTx = uv; vFx = aFx; vPat = aPat; vSh = aPt.x; vPt = aPt.yzw;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY);
   };
-  m.customProgramCacheKey = () => 'android-v3';
+  m.customProgramCacheKey = () => 'android-v4';
   return m;
 }

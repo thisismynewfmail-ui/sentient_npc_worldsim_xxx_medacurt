@@ -180,9 +180,9 @@ def see(h, seed):
     a, b = f.sees(c1, c2), f.sees(c2, c1)
     check(a.get("rival", 0) > a.get("trade", 0) and b.get("trade", 0) > b.get("rival", 0), "two clerks: one is measuring (%s), one wants to talk about it (%s)" % (a.get("rival"), b.get("trade")))
     # ---- the little ones; the large ones
-    lamp_, eel = f.robot("stork", 10, 0, own=False), f.robot("eel", 12, 0, own=False, head=("nandroid", 11))
+    lamp_, eel = f.robot("gibbet", 10, 0, own=False), f.robot("gullet", 12, 0, own=False, head=("nandroid", 11))
     a, b = f.sees(kind, lamp_), f.sees(kind, eel)
-    check("small" in a and b.get("small_other", 0) > 0.8, "a small robot is a dear (%s); somebody's head on one is not (%s)" % (a.get("small"), b.get("small_other")))
+    check("small" in a and b.get("small_other", 0) > 0.8, "a yard machine is said good day to (%s); somebody's head on one is another matter (%s)" % (a.get("small"), b.get("small_other")))
     from sentient.androids import catalog as K
     sentry = f.one("labor", K.INDEX["labor"]["sentry"], 12, 4, "town", role="guard")
     timid, bold = f.one("nandroid", 13, 13, 6, "town", neuroticism=0.95), f.one("nandroid", 14, 14, 6, "town", neuroticism=0.1)

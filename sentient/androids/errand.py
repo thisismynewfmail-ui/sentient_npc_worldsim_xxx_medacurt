@@ -1,19 +1,21 @@
-"""The little ones at their work: twenty small robots, a trade each, and whoever's head has ended up on them.
+"""The yard machines at their work: twenty frames, a trade each, and whoever's head has ended up on them.
 
-What one goes about on (stilts, eight cups, a spring, a wheel, a balloon: catalog.CHASSIS) is a body like any other, so the trade goes
-with the body: a nandroid's head bolted to a pillar box carries the post, because the legs under it carry the post - and what she makes
-of that is hers (station.py "c:errand:<model>", bond.grudge, errand_lines.py).
+The yards make them out of what is left over (yard.py: whose).  What one goes about on - three legs and a gallows, eight hands, two backs
+that run as tracks, a pair of lungs (catalog.CHASSIS) - is a body like any other, so the trade goes with the body: a nandroid's head put on
+the maw eats what is lying in the road, because that is what the shafts under her do; and what she makes of that is hers (station.py
+"c:errand:<model>", bond.grudge, errand_lines.py).
 
-Nothing here is a mime.  The lamplighter puts real lights where it is dark; the snail's floor is clean because the blood is gone from it,
-and it can tell you whose it was; the pillar box takes the thing in your hand to somebody by name, and they have it, and remember who sent
-it; the pallbearer takes up the dead, puts them in the ground and sets a stone with their name on it; the beetle lays a road from where
-you said to where you stand.
+Nothing here is a mime.  The gibbet lamp puts real lights where it is dark; the floor behind the scour is clean because the blood is gone from
+it, into the tank, and it can tell you whose it was; the courier swallows the thing in your hand and brings it up again in front of somebody by
+name, and they have it, and remember whose voice it came in; the bearer closes its ribs round the dead, puts them in the ground and sets a stone
+with their name on it; the knacker has the limbs off whatever is lying dark with nobody's name on it, and one of them on the next one who is
+short of one; the paviour lays a road from where you said to where you stand.
 
   JOBS       by model: what it looks for (`find` -> how much it wants doing, and what), how it goes about it (`run`, a generator: duty.Flow),
              and what it can be asked for from its window (`asks`: (key, words))
   Errand     the action: one piece of that work, or what it was asked, or the way to the next street
-  Errands    what they do without thinking (a hat over whoever is wet, an eye out in the dark, a wet trail), the window's buttons, and the
-             roads people have broken
+  Errands    what they do without thinking (a skin over whoever is wet, an eye out in the dark, a floor that comes clean), the window's buttons,
+             and the roads people have broken
 
 A town's have the streets for their beat.  One's own does it about the place it was told to keep, or beside whoever it is following.
 """
@@ -28,13 +30,15 @@ from ..core.rng import clamp
 from ..items import items as I
 from ..world import blocks as B
 from ..world import fauna as FA
-from . import HEAD, is_android
+from . import HEAD, PART, LIMBS, SLOT_NAMES, is_android
 from . import bond as BD
 from . import catalog as K
 from . import duty as DU
+from . import parts as P
 from . import persona as AP
 from . import places as PL
 from . import station as ST
+from . import yard as YD
 
 Bother = DU.Bother
 DAY = 1200.0
@@ -59,7 +63,7 @@ def chassis(n):
 
 
 def flag(n, k, v=1):
-    """What the browser is to show of it besides (errands.js: `sp`)."""
+    """What the browser is to show of it besides (frames1.js, frames2.js: `sp`)."""
     d = n.__dict__.setdefault("_sp", {})
     if v:
         d[k] = v
@@ -368,7 +372,7 @@ def _roam(c, tg):
         if g is None:
             a, d = random.uniform(0, math.tau), random.uniform(3.0, r * 0.7)
             g = nav.nearest_standable(ctx.world, int(at[0] + math.sin(a) * d), int(at[1] + 0.05), int(at[2] + math.cos(a) * d), 2, ground=True)
-        if g is None or K.CHASSIS[c.kind][0] > 1.9 and not outdoors(ctx, tuple(int(v) for v in g)):
+        if g is None or c.kind in K.BIG and not outdoors(ctx, tuple(int(v) for v in g)):
             continue
         yield from c.walk(g, near=1.5)
         break
@@ -395,7 +399,7 @@ def candidates(br, ctx, n, add, now):
     try:
         got = J.find(n, ctx, *centre(n, ctx), now)
     except Exception:
-        errors.report("an errand robot looking for its work: %s" % k, who=n.id)
+        errors.report("a yard machine looking for its work: %s" % k, who=n.id)
         got = None
     if got:
         need, tg = got
@@ -412,8 +416,8 @@ def instead(n, act, ctx):
         return act
     k = chassis(n)
     who = act.kw.get("target") or act.kw.get("foe") or act.kw.get("who")
-    if k == "eel" and who is not None and ctx.s.creatures.get(who) is not None:
-        return Errand(kind="eel", target={"c": who, "p": list(ctx.s.creatures.get(who).pos)})
+    if k == "gullet" and who is not None and ctx.s.creatures.get(who) is not None:
+        return Errand(kind="gullet", target={"c": who, "p": list(ctx.s.creatures.get(who).pos)})
     return act
 
 
@@ -422,9 +426,9 @@ def about(c, tg):
     return list(tg["at"]) if tg.get("at") else centre(c.n, c.ctx)[0]
 
 
-# ====================================================================== 1. the lamplighter
-@job("stork", "seeing to the lamps", (("light", "Put a light wherever it is dark round here"),))
-def _f_stork(n, ctx, c, r, now):
+# ====================================================================== 1. the gibbet lamp
+@job("gibbet", "seeing to the lamps", (("light", "Put a light wherever it is dark round here"),))
+def _f_gibbet(n, ctx, c, r, now):
     L = scan(n, ctx, "lamps", c, 13, -3, 8, lambda v: PL.KIND[v] == "lamp", 60.0)
     L = [q for q in L if now - last(n, q) > 260.0]
     if not L:
@@ -433,23 +437,23 @@ def _f_stork(n, ctx, c, r, now):
     return (0.8 if ctx.s.clock.daylight() < 0.4 else 0.5), {"p": list(q)}
 
 
-@runs("stork")
-def _r_stork(c, tg):
+@runs("gibbet")
+def _r_gibbet(c, tg):
     q = tuple(tg["p"])
     g = ground(c.ctx.world, q[0], int(c.n.pos[1] + 0.05), q[2]) or nav.nearest_standable(c.ctx.world, q[0], int(c.n.pos[1] + 0.05), q[2], 3)
     did(c.n, q, c.ctx.now())
     if g is None:
         raise Bother("no way under it")
     yield from c.walk(g, near=1.7)
-    c.say("e_stork", 0.3)
+    c.say("e_gibbet", 0.3)
     yield from c.act("reach_up", 2.8, at=q)
     c.fx("glint", q)
     c.did += 1
 
 
-@runs("stork", "light")
+@runs("gibbet", "light")
 def _light(c, tg):
-    """Real ones, where it is really dark: out of its quiver, a few paces apart."""
+    """Real ones, where it is really dark: out of the hands round its mast, a few paces apart."""
     n, ctx, w = c.n, c.ctx, c.ctx.world
     x0, y0, z0 = cell(about(c, tg))
     lamps = [(q, B.LIGHT[w.get(*q)] / 15.0) for q in ((x, y, z) for x in range(x0 - 18, x0 + 19) for z in range(z0 - 18, z0 + 19) for y in range(max(1, y0 - 4), y0 + 8)) if w.get(*q) and B.LIGHT[w.get(*q)] > 3]
@@ -489,7 +493,7 @@ def _light(c, tg):
         n.mind.feel("pride", 0.3, None, "I put the dark out", None, ctx.now())
 
 
-# ====================================================================== 2. the pane crab
+# ====================================================================== 2. the glazier
 def _window(w, q):
     """Which side of a pane is the street, and where one would start up the wall to it: (dx, dz, the foot of the wall), or None."""
     x, y, z = q
@@ -505,8 +509,8 @@ def _window(w, q):
     return None
 
 
-@job("panecrab", "washing windows", (("panes", "Do the windows here"), ("saw", "Ask what it has seen through them", "now")))
-def _f_crab(n, ctx, c, r, now):
+@job("glazier", "washing windows", (("panes", "Do the windows here"), ("saw", "What have you seen through them?", "now")))
+def _f_glazier(n, ctx, c, r, now):
     L = scan(n, ctx, "panes", c, 12, -1, 9, lambda v: v in PANES, 90.0)
     random.shuffle(L)
     for q in L[:26]:
@@ -519,9 +523,9 @@ def _f_crab(n, ctx, c, r, now):
     return None
 
 
-@runs("panecrab")
-def _r_crab(c, tg):
-    """Up the wall, a good rub, a look in while it is there, and down again."""
+@runs("glazier")
+def _r_glazier(c, tg):
+    """Up the wall on its hands, a pass with the blade, a look in while it is there, and down again."""
     n, ctx, w = c.n, c.ctx, c.ctx.world
     x, y, z = tg["p"]
     dx, dz, foot = tg["g"]
@@ -543,7 +547,7 @@ def _r_crab(c, tg):
                 n.__dict__["_climb_v"] = 1.25
                 yield
             n.__dict__["_climb_v"] = 0.0
-        c.say("e_panecrab", 0.35)
+        c.say("e_glazier", 0.35)
         c.fx("squeak", (x, y, z))
         yield from c.act("wipe", 3.4, at=(x, y, z))
         c.did += 1
@@ -559,17 +563,17 @@ def _r_crab(c, tg):
         flag(n, "cl", 0)
 
 
-@runs("panecrab", "panes")
+@runs("glazier", "panes")
 def _panes(c, tg):
     n, ctx = c.n, c.ctx
     k = 0
     for _ in range(7):
         n.__dict__.get("_scan", {}).pop("panes", None) if not k else None
-        got = _f_crab(n, ctx, about(c, tg), 15.0, ctx.now())
+        got = _f_glazier(n, ctx, about(c, tg), 15.0, ctx.now())
         if got is None:
             break
         try:
-            yield from _r_crab(c, got[1])
+            yield from _r_glazier(c, got[1])
             k += 1
         except Bother:
             continue
@@ -595,9 +599,9 @@ def _peep(n, ctx, q, d):
         return
 
 
-# ====================================================================== 3. the mop snail
-@job("snail", "mopping", (("mop", "Wash the floor round here"),))
-def _f_snail(n, ctx, c, r, now):
+# ====================================================================== 3. the scour
+@job("scour", "washing down", (("mop", "Wash the floor round here"),))
+def _f_scour(n, ctx, c, r, now):
     for _, o in people(ctx, n.pos, 14.0, droids=True, awake=False):
         if o.d.get("fire"):
             return 1.3, {"p": list(o.pos), "burn": o.id}
@@ -608,8 +612,8 @@ def _f_snail(n, ctx, c, r, now):
     return None
 
 
-@runs("snail")
-def _r_snail(c, tg):
+@runs("scour")
+def _r_scour(c, tg):
     n, ctx = c.n, c.ctx
     if tg.get("burn"):
         if (yield from c.up_to(tg["burn"], 2.2, 14.0, run=True)):
@@ -641,10 +645,10 @@ def _scrub(c, p, r=1.8):
         c.fx("wet", p)
         if who and ctx.now() - last(n, "blood" + who) > 400.0:
             did(n, "blood" + who, ctx.now())
-            n.mind.remember(ctx.now(), "work", "I washed %s off the ground" % ctx.name_of(who), who, [round(v) for v in p], -0.15, 0.35, tags=["android", "work"])
+            n.mind.remember(ctx.now(), "work", "I had %s up off the ground and into the tank" % ctx.name_of(who), who, [round(v) for v in p], -0.15, 0.35, tags=["android", "work"])
             c.say("e_blood", 1.0, who=ctx.name_of(who))
         else:
-            c.say("e_snail", 0.3)
+            c.say("e_scour", 0.3)
 
 
 def _coolant():
@@ -652,7 +656,7 @@ def _coolant():
     return SN.COOLANT
 
 
-@runs("snail", "mop")
+@runs("scour", "mop")
 def _mop(c, tg):
     n, ctx = c.n, c.ctx
     at = about(c, tg)
@@ -670,12 +674,12 @@ def _mop(c, tg):
         yield from _scrub(c, p)
     if not c.did:
         yield from c.act("mop", 3.0)
-        c.say("e_snail", 1.0)
+        c.say("e_scour", 1.0)
 
 
-# ====================================================================== 4. the samovar
-@job("samovar", "taking the tea round", (("pour", "A glass of tea, please"),), pal=True)
-def _f_samovar(n, ctx, c, r, now):
+# ====================================================================== 4. the feeder
+@job("feeder", "taking the broth round", (("pour", "Give me a cup of that"),), pal=True)
+def _f_feeder(n, ctx, c, r, now):
     ad = n.ad
     if ad.get("tea", 12) <= 0:
         L = scan(n, ctx, "water", c, 14, -3, 2, lambda v: v in WATER or B.FURNITURE[v] in ("water_source", "sink", "trough"), 60.0)
@@ -685,8 +689,13 @@ def _f_samovar(n, ctx, c, r, now):
         k = max(p.body.thirst - 0.3, (getattr(p.body, "cold_stress", 0.0) or 0.0) * 0.9 - 0.1)
         if k > 0.1:
             best = (k + 0.25, p.id, list(p.pos))
-    for d, o in people(ctx, n.pos, 13.0):
-        if now - last(n, o.id) < 520.0 or o.combat or o.age < 4:
+    for d, o in people(ctx, n.pos, 13.0, droids=True):
+        if now - last(n, o.id) < 520.0 or o.combat or o is n or not is_android(o) and o.age < 4:
+            continue
+        if is_android(o):                                         # (it has a line for them as well: what goes in at the neck is another colour)
+            k = 0.72 - float(getattr(o.body, "coolant", 1.0)) - d * 0.015
+            if k > 0.14 and (best is None or k > best[0]):
+                best = (k, o.id, list(o.pos))
             continue
         e = o.mind.emotions
         k = max(o.body.thirst - 0.25, getattr(o.body, "cold_stress", 0.0) * 0.8, e.get("sadness", 0.0) * 0.8, e.get("loneliness", 0.0) * 0.8, 0.5 - o.mind.needs.get("social", 0.6)) + 0.12 - d * 0.015
@@ -695,8 +704,8 @@ def _f_samovar(n, ctx, c, r, now):
     return (min(1.0, 0.45 + best[0] * 0.7), {"p": best[2], "who": best[1]}) if best else None
 
 
-@runs("samovar")
-def _r_samovar(c, tg):
+@runs("feeder")
+def _r_feeder(c, tg):
     n, ctx = c.n, c.ctx
     if tg.get("fill"):
         q = tuple(int(v) for v in tg["p"])
@@ -722,7 +731,7 @@ def _pour(c, who):
     if n.ad.get("tea", 12) <= 0:
         return c.say("e_dry", 1.0)
     pos = ctx.entity_pos(who)
-    c.say("e_tea" if random.random() < 0.7 or who == p.id else "e_samovar", 1.0)
+    c.say("e_broth" if random.random() < 0.7 or who == p.id else "e_feeder", 1.0)
     c.fx("pour")
     yield from c.act("pour", 2.2, at=pos)
     if math.dist(ctx.entity_pos(who) or (0, -99, 0), n.pos) > 3.6:
@@ -732,20 +741,27 @@ def _pour(c, who):
     b = p.body if who == p.id else ctx.active[who].body if who in ctx.active else None
     if b is None:
         return
+    if who != p.id and is_android(ctx.active[who]):
+        o = ctx.active[who]
+        b.coolant = min(1.0, b.coolant + 0.4)
+        o.mind.feel("contentment", 0.3, n.id, "something went in at the neck, and the heat went out of my head", None, now)
+        o.mind.adjust(n.id, like=0.05, trust=0.05, familiarity=0.05)
+        o.mind.remember(now, "kindness", "%s put a line in my neck and filled me up, and did not say with what" % n.d["first"], n.id, [round(v) for v in o.pos], 0.15, 0.35, tags=["android"])
+        return
     b.thirst = max(0.0, b.thirst - 0.4)
     b.energy = min(1.0, b.energy + 0.05)
     if hasattr(b, "temp") and b.temp < 37.0:
         b.temp = min(37.0, b.temp + 0.35)
     if who == p.id:
-        ctx.s.notify("info", "%s hands you a glass of tea in a tin holder. It is very hot. You are warmer for it." % n.d["first"])
+        ctx.s.notify("info", "%s puts a tin cup in your hand and holds the hand shut round it. It is very hot. There is fat on the top. You are warmer for it." % n.d["first"])
         n.mind.adjust(who, like=0.02, familiarity=0.03)
         return
     o = ctx.active[who]
     o.mind.feel("contentment", 0.4, n.id, "somebody brought me something hot", None, now)
     o.mind.adjust(n.id, like=0.06, trust=0.04, familiarity=0.05)
     o.mind.needs["social"] = min(1.0, o.mind.needs.get("social", 0.5) + 0.1)
-    o.mind.remember(now, "kindness", "%s came round with the tea" % n.d["first"], n.id, [round(v) for v in o.pos], 0.3, 0.3, tags=["android"])
-    # (two people with a glass in their hands and nowhere to put it: they get talking)
+    o.mind.remember(now, "kindness", "%s came by on its arms and gave me something hot, and stood there till I had finished it" % n.d["first"], n.id, [round(v) for v in o.pos], 0.2, 0.35, tags=["android"])
+    # (two people with a cup in their hands that neither of them wants to look into: they get talking)
     q = next((x for d, x in people(ctx, o.pos, 4.0) if x is not o and x.age > 12), None)
     if q is not None:
         for a, z in ((o, q), (q, o)):
@@ -753,15 +769,15 @@ def _pour(c, who):
             a.mind.needs["social"] = min(1.0, a.mind.needs.get("social", 0.5) + 0.2)
 
 
-@runs("samovar", "pour")
+@runs("feeder", "pour")
 def _tea(c, tg):
     if (yield from c.to_owner(2.4)):
         yield from _pour(c, c.ctx.s.player.id)
 
 
-# ====================================================================== 5. the pillar box
-@job("pillar", "carrying the post", pal=False)
-def _f_pillar(n, ctx, c, r, now):
+# ====================================================================== 5. the courier
+@job("courier", "carrying the post", pal=False)
+def _f_courier(n, ctx, c, r, now):
     mail = n.ad.get("mail") or []
     for m in mail:
         pos = ctx.entity_pos(m["to"])
@@ -793,8 +809,8 @@ def _words_of(o, to, ctx):
     return t[0].upper() + t[1:] + ". I thought you should hear it from me.", float(m.get("v", 0))
 
 
-@runs("pillar")
-def _r_pillar(c, tg):
+@runs("courier")
+def _r_courier(c, tg):
     n, ctx = c.n, c.ctx
     now = ctx.now()
     if tg.get("from"):
@@ -826,7 +842,7 @@ def _deliver(c, m):
         mail.remove(m)
     it = m.get("it")
     c.say("e_post_give", 1.0, **{"from": frm})
-    c.fx("post")
+    c.fx("face")
     yield from c.act("offer", 1.6, at=ctx.entity_pos(m["to"]), held=it["k"] if it else "letter")
     c.did += 1
     if m["to"] == p.id:
@@ -854,7 +870,7 @@ def _deliver(c, m):
         v = float(m.get("v", 0.1))
         o.mind.feel("joy" if v >= 0 else "worry", 0.2 + abs(v) * 0.4, m["from"], "a letter from %s" % frm, None, now)
         o.mind.adjust(m["from"], like=0.05, familiarity=0.05)
-        o.mind.remember(now, "letter", "a letter came from %s: \"%s\"" % (frm, m.get("text", "")[:140]), m["from"], [round(q) for q in o.pos], v * 0.6 + 0.1, 0.5, tags=["letter"])
+        o.mind.remember(now, "letter", "it turned up a face with its eyes shut, and said %s's letter to me in %s's own voice: \"%s\"" % (frm, frm, m.get("text", "")[:140]), m["from"], [round(q) for q in o.pos], v * 0.6 + 0.1, 0.5, tags=["letter"])
     o.mind.adjust(n.id, like=0.03, familiarity=0.05)
     # and an answer, from some
     if m["from"] == p.id and random.random() < 0.4 + 0.5 * max(0.0, r["like"]) and o.age > 6:
@@ -868,9 +884,9 @@ def _deliver(c, m):
         n.ad.setdefault("mail", []).append(back)
 
 
-# ====================================================================== 6. the bin toad
-@job("bintoad", "eating litter", (("fetch", "Bring me everything lying about"), ("cough", "Cough it all up", "now")), pal=True)
-def _f_toad(n, ctx, c, r, now):
+# ====================================================================== 6. the maw
+@job("maw", "eating what is dropped", (("fetch", "Bring me everything lying about"), ("cough", "Bring it all up", "now")), pal=True)
+def _f_maw(n, ctx, c, r, now):
     p, best = ctx.s.player, None
     pal, mine = n.id in p.party, n.ad.get("own") == p.id
     for en in ctx.s.entities.near(c, r):
@@ -887,12 +903,12 @@ def _f_toad(n, ctx, c, r, now):
     return 0.9, {"p": list(best[1].pos), "e": best[1].id}
 
 
-@runs("bintoad")
-def _r_toad(c, tg):
-    yield from _lick(c, tg["e"])
+@runs("maw")
+def _r_maw(c, tg):
+    yield from _snatch(c, tg["e"])
 
 
-def _lick(c, eid):
+def _snatch(c, eid):
     n, ctx = c.n, c.ctx
     en = ctx.s.entities.items.get(eid)
     did(n, eid, ctx.now())
@@ -905,8 +921,8 @@ def _lick(c, eid):
         yield
     if eid not in ctx.s.entities.items:
         return False
-    c.fx("lick", en.pos)
-    yield from c.act("lick", 0.55, at=en.pos)
+    c.fx("snatch", en.pos)
+    yield from c.act("snatch", 0.55, at=en.pos)
     if eid not in ctx.s.entities.items or math.dist(en.pos, n.pos) > 5.5:
         return False
     it = dict(en.item)
@@ -919,7 +935,7 @@ def _lick(c, eid):
         en.item["n"] = left["n"]
     ctx.s.app.broadcast({"t": "pickup", "id": eid, "by": n.id, "k": it["k"], "n": it["n"]})
     c.did += 1
-    c.say("e_gulp" if random.random() < 0.6 else "e_bintoad", 0.3, thing=I.name_of(it).lower())
+    c.say("e_gulp" if random.random() < 0.6 else "e_maw", 0.3, thing=I.name_of(it).lower())
     if n.inv.slots.count(None) < 3 and n.ad.get("own") != ctx.s.player.id:
         for i, q in enumerate(n.inv.slots):
             if q and q["k"] in PL.LITTER:                        # (a town's: it goes down, and that is that)
@@ -928,7 +944,7 @@ def _lick(c, eid):
     return True
 
 
-@runs("bintoad", "fetch")
+@runs("maw", "fetch")
 def _fetch(c, tg):
     n, ctx = c.n, c.ctx
     at, k = list(ctx.s.player.pos), 0
@@ -940,7 +956,7 @@ def _fetch(c, tg):
         en = min(L, key=lambda e: math.dist(e.pos, n.pos))
         bad.add(en.id)
         try:
-            if (yield from _lick(c, en.id)):
+            if (yield from _snatch(c, en.id)):
                 k += 1
         except Bother:
             continue
@@ -948,14 +964,14 @@ def _fetch(c, tg):
         return c.say("e_fetch_none", 1.0)
     if (yield from c.to_owner(2.6, 40.0)):
         c.say("e_fetch", 1.0, n=k)
-        c.fx("cough")
-        yield from c.act("lick", 0.5)
+        c.fx("bale")
+        yield from c.act("work", 0.9)
         hand_over(n, ctx)
 
 
-# ====================================================================== 7. the night moth
-@job("moth", "on the night watch", (("scan", "What is out there?", "now"), ("watch", "Watch over me", "now")))
-def _f_moth(n, ctx, c, r, now):
+# ====================================================================== 7. the vigil
+@job("vigil", "on the night watch", (("scan", "What is out there?", "now"), ("watch", "Watch over me", "now")))
+def _f_vigil(n, ctx, c, r, now):
     if ctx.s.clock.daylight() > 0.55 and not n.ad.get("watch"):
         return None
     if now - last(n, "turn") < 5.0:
@@ -966,26 +982,26 @@ def _f_moth(n, ctx, c, r, now):
     return (0.75, {"p": list(g)}) if g is not None and outdoors(ctx, tuple(int(v) for v in g)) else None
 
 
-@runs("moth")
-def _r_moth(c, tg):
+@runs("vigil")
+def _r_vigil(c, tg):
     did(c.n, "turn", c.ctx.now())
     yield from c.walk(cell(tg["p"]), near=1.4)
-    c.say("e_moth", 0.2)
+    c.say("e_vigil", 0.2)
     yield from c.act("look_around", random.uniform(2.0, 4.0))
     c.did += 1
 
 
-# ====================================================================== 8. the town crier
-@job("gasbag", "crying the news", (("news", "What is the news?", "now"), ("survey", "What can you see from up there?", "now"), ("cry", "Cry my name through the streets (¤5)")))
-def _f_gasbag(n, ctx, c, r, now):
+# ====================================================================== 8. the lung
+@job("lung", "crying the news", (("news", "What is the news?", "now"), ("survey", "What can you see from up there?", "now"), ("cry", "Say my name through the streets (¤5)")))
+def _f_lung(n, ctx, c, r, now):
     if now - last(n, "cry") < 55.0:
         return None
     k = len(people(ctx, n.pos, 17.0)) + (1 if math.dist(ctx.s.player.pos, n.pos) < 17.0 else 0)
     return (min(0.9, 0.5 + 0.1 * k), {"p": list(n.pos)}) if k else None
 
 
-@runs("gasbag")
-def _r_gasbag(c, tg):
+@runs("lung")
+def _r_lung(c, tg):
     n, ctx = c.n, c.ctx
     did(n, "cry", ctx.now())
     text, bad = news(n, ctx)
@@ -1002,10 +1018,10 @@ def _heard(n, ctx, text, bad):
         if text in n.__dict__.setdefault("_told", {}).get(o.id, ()):
             continue
         n._told[o.id] = (n._told.get(o.id, ()) + (text,))[-4:]
-        o.mind.remember(now, "news", "the crier says: %s" % text.rstrip("."), None, None, -0.15 if bad else 0.1, 0.25, tags=["news"])
+        o.mind.remember(now, "news", "it cried out of the air: %s" % text.rstrip("."), None, None, -0.15 if bad else 0.1, 0.25, tags=["news"])
         o.mind.needs["social"] = min(1.0, o.mind.needs.get("social", 0.5) + 0.04)
         if bad:
-            o.mind.feel("worry", 0.12, None, "what the crier said", None, now)
+            o.mind.feel("worry", 0.12, None, "what it cried", None, now)
 
 
 def news(n, ctx):
@@ -1021,21 +1037,21 @@ def news(n, ctx):
     dead = [q for q in ctx.index.values() if not q.get("alive") and q.get("town") == n.town and (q.get("corpse") or {}).get("t", -1e9) > now - DAY]
     if dead:
         q = random.choice(dead)
-        out.append(("%s is dead. If you had anything to say to them, you had better say it to somebody else." % q["name"], True))
+        out.append(("%s is dead. If you had anything to say to them, the ribs close at dusk." % q["name"], True))
     for c in ctx.s.creatures.near(n.pos, 60.0):
         if c.hostile and not ctx.is_vermin(c.id):
-            out.append(("%s has been seen %s of here, %d paces off. Mothers, count your children." % (("a " + c.label()).capitalize() if hasattr(c, "label") else "A beast", way(n.pos, c.pos), math.dist(c.pos, n.pos)), True))
+            out.append(("%s has been seen %s of here, %d paces off. It has eaten, and it is still walking." % (("a " + c.label()).capitalize() if hasattr(c, "label") else "A beast", way(n.pos, c.pos), math.dist(c.pos, n.pos)), True))
             break
     lost = _lost_heads(n, ctx, 120.0)
     if lost:
-        out.append(("There is a head lying %s of here, singing. Will whoever dropped it please come and get it." % way(n.pos, lost[0][1]), False))
+        out.append(("There is a head lying %s of here, and it is awake. Whoever it belongs to has until the cart comes." % way(n.pos, lost[0][1]), False))
     p = s.player
     if p.bounty > 5:
-        out.append(("Wanted! ¤%d for %s. Do not approach. Do approach with a net." % (p.bounty, p.name), True))
+        out.append(("Wanted. ¤%d for %s. The body will do." % (p.bounty, p.name), True))
     L = [e for e in s.townreg.buildings.get(n.town, ()) if e.get("store") and e.get("status") == "built" and e.get("name")]
     if L:
         e = random.choice(L)
-        out.append(("%s is open, and says so, and has asked me to say so." % e["name"], False))
+        out.append(("%s is open, and has paid to have you told." % e["name"], False))
     told = n.__dict__.setdefault("_said", [])
     fresh = [q for q in out if q[0] not in told] or out
     x = random.choice(fresh)
@@ -1044,7 +1060,7 @@ def news(n, ctx):
     return x
 
 
-@runs("gasbag", "cry")
+@runs("lung", "cry")
 def _name(c, tg):
     n, ctx, p = c.n, c.ctx, c.ctx.s.player
     c.fx("cry")
@@ -1064,10 +1080,10 @@ def _name(c, tg):
             o.mind.adjust(p.id, familiarity=0.04, like=0.01)
     if n.town:
         p.add_rep([n.town], 1.5)
-        ctx.s.notify("info", "They know your name now, in %s, whether they wanted to or not." % ctx.town_name(n))
+        ctx.s.notify("info", "They have your name now, in %s. It was said over their houses in two dead people's breath." % ctx.town_name(n))
 
 
-# ====================================================================== 9. the pallbearer
+# ====================================================================== 9. the bearer
 def _dead_near(n, ctx, c, r):
     now, L = ctx.now(), []
     for o in ctx.active.values():
@@ -1076,8 +1092,8 @@ def _dead_near(n, ctx, c, r):
     return min(L, key=lambda q: q[0])[1] if L else None
 
 
-@job("pallbearer", "seeing to the dead", (("carry", "Take this one"), ("list", "Who have you carried?", "now")))
-def _f_bier(n, ctx, c, r, now):
+@job("bearer", "seeing to the dead", (("carry", "Take this one"), ("list", "Who have you carried?", "now")))
+def _f_bearer(n, ctx, c, r, now):
     if n.ad.get("load"):
         return 1.25, {"bury": 1}
     for d, o in people(ctx, n.pos, 20.0, awake=False):
@@ -1087,9 +1103,9 @@ def _f_bier(n, ctx, c, r, now):
     return (1.0, {"p": list(o.pos), "dead": o.id}) if o is not None else None
 
 
-@runs("pallbearer")
-@runs("pallbearer", "carry")
-def _r_bier(c, tg):
+@runs("bearer")
+@runs("bearer", "carry")
+def _r_bearer(c, tg):
     n, ctx = c.n, c.ctx
     if tg.get("hurt"):
         did(n, "h" + tg["hurt"], ctx.now())
@@ -1117,9 +1133,9 @@ def _tie_up(c, who):
             q["dressed"] = True
             q["bleed"] *= 0.15
     now = ctx.now()
-    o.mind.feel("gratitude", 0.6, n.id, "it came for me, and it didn't take me", None, now)
-    o.mind.feel("fear", 0.25, n.id, "the bier stopped", None, now)
-    o.mind.remember(now, "help", "the pallbearer stopped, and tied up my wound, and said I was early", n.id, [round(v) for v in o.pos], 0.35, 0.8, tags=["android", "help"])
+    o.mind.feel("gratitude", 0.6, n.id, "it opened over me, and it didn't close", None, now)
+    o.mind.feel("fear", 0.25, n.id, "it stopped, and it opened", None, now)
+    o.mind.remember(now, "help", "the bearer stood over me with its ribs open, and tied up my wound, and said I was early", n.id, [round(v) for v in o.pos], 0.35, 0.8, tags=["android", "help"])
     c.did += 1
 
 
@@ -1138,7 +1154,7 @@ def _take_up(c, o):
     c.fx("lid2")
     for q in kin:
         q.mind.feel("grief", 0.35, o.id, "they have come for %s" % o.d["first"], None, now)
-        q.mind.remember(now, "death", "it came for %s with four lamps lit, and it knew the name" % o.d["first"], o.id, [round(v) for v in q.pos], -0.2, 0.8, tags=["android"])
+        q.mind.remember(now, "death", "it came for %s with four lamps lit, and it knew the name, and it shut its ribs round them" % o.d["first"], o.id, [round(v) for v in q.pos], -0.2, 0.8, tags=["android"])
         q.mind.adjust(n.id, like=0.12, trust=0.1)
     yield
 
@@ -1168,13 +1184,13 @@ def _bury(c):
             continue
     else:
         g = cell(n.pos)
-    c.say("e_pallbearer", 0.5)
+    c.say("e_bearer", 0.5)
     yield from c.act("work", 5.0, at=g)
     now = ctx.now()
     put = next((q for q in [g] + [(g[0] + dx, g[1], g[2] + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)] if not w.get(*q) and stands(w, *q) and not ctx.occupies(*q)), None)
     if put is not None:
         w.set(put[0], put[1], put[2], GRAVE, random.randint(0, 3), ("npc", n.id), tile={"type": "grave", "text": "%s\n%s" % (ld["name"].upper(), random.choice(
-            ["Carried here by hand", "Somebody came", "Was somebody's", "Said nothing to the last", "Kept"] + (["Was here all of %d years" % ld["age"]] if not ld.get("made") else ["Still under warranty"])))})
+            ["Carried here", "Somebody came", "Was somebody's", "Said nothing to the last", "Kept whole"] + (["Was here all of %d years" % ld["age"]] if not ld.get("made") else ["Not for parts"])))})
         ctx.s._after_place(put[0], put[1], put[2], GRAVE, 0, ("npc", n.id))
     c.fx("thump", put or g)
     n.ad["load"] = None
@@ -1188,9 +1204,9 @@ def _bury(c):
     yield from c.act("look_down", 2.6, at=put or g)
 
 
-# ====================================================================== 10. the walking ladder
-@job("ladder", "putting things back up", (("mend", "Mend whatever is broken here"), ("climb", "Stand against a wall and let me up"), ("fold", "Fold up", "now")))
-def _f_ladder(n, ctx, c, r, now):
+# ====================================================================== 10. the scaffold
+@job("scaffold", "putting things back up", (("mend", "Mend whatever is broken here"), ("climb", "Stand against a wall and let me up"), ("fold", "Let go of the wall", "now")))
+def _f_scaffold(n, ctx, c, r, now):
     got = _broken(n, ctx, c, r + 6.0, now, 20.0)
     return (1.0, got) if got else None
 
@@ -1209,8 +1225,8 @@ def _broken(n, ctx, c, r, now, after):
     return {"p": list(best[1]), "pl": best[2]} if best else None
 
 
-@runs("ladder")
-def _r_ladder(c, tg):
+@runs("scaffold")
+def _r_scaffold(c, tg):
     n, ctx, w = c.n, c.ctx, c.ctx.world
     q, pl = tuple(tg["p"]), tg["pl"]
     did(n, q, ctx.now())
@@ -1224,11 +1240,11 @@ def _r_ladder(c, tg):
     if pl.holes.get(q) is h and DU.restore(ctx, pl, q, h, n.id):
         c.did += 1
         ctx.hear_noise((q[0] + 0.5, q[1], q[2] + 0.5), 0.5, "work", n.id)
-        c.say("e_mended" if random.random() < 0.6 else "e_ladder", 0.7, thing=B.BLOCKS[h[0]]["label"].lower())
+        c.say("e_mended" if random.random() < 0.6 else "e_scaffold", 0.7, thing=B.BLOCKS[h[0]]["label"].lower())
         n.mind.remember(ctx.now(), "work", "I put back a %s%s" % (B.BLOCKS[h[0]]["label"].lower(), " that %s broke" % ctx.name_of(h[3]) if h[3] and h[3] != n.id else ""), h[3], list(q), 0.25, 0.35, tags=["android", "work"])
 
 
-@runs("ladder", "mend")
+@runs("scaffold", "mend")
 def _mend_all(c, tg):
     n, ctx = c.n, c.ctx
     for _ in range(12):
@@ -1236,14 +1252,14 @@ def _mend_all(c, tg):
         if got is None:
             break
         try:
-            yield from _r_ladder(c, got)
+            yield from _r_scaffold(c, got)
         except Bother:
             continue
     if not c.did:
         c.say("e_nofill", 1.0)
 
 
-@runs("ladder", "climb")
+@runs("scaffold", "climb")
 def _climb(c, tg):
     """Real rungs up a real wall, for as long as it is asked to stand there."""
     n, ctx, w, p = c.n, c.ctx, c.ctx.world, c.ctx.s.player
@@ -1298,9 +1314,9 @@ def fold(n, ctx, say=True):
         AP.say(ctx, n, "e_fold", force=True)
 
 
-# ====================================================================== 11. the drain eel
-@job("eel", "after vermin", (("below", "Go down the drain and see what is there"),), pal=True)
-def _f_eel(n, ctx, c, r, now):
+# ====================================================================== 11. the gullet
+@job("gullet", "after vermin", (("below", "Go down the drain and see what is there"),), pal=True)
+def _f_gullet(n, ctx, c, r, now):
     mine, best = n.ad.get("own") == ctx.s.player.id, None
     for q in ctx.s.creatures.near(c, r + 4.0):
         sp = q.spec
@@ -1312,15 +1328,15 @@ def _f_eel(n, ctx, c, r, now):
     return (1.1, {"p": list(best[1].pos), "c": best[1].id}) if best else None
 
 
-@runs("eel")
-def _r_eel(c, tg):
+@runs("gullet")
+def _r_gullet(c, tg):
     n, ctx = c.n, c.ctx
     cs, q = ctx.s.creatures, ctx.s.creatures.get(tg["c"])
     did(n, "c" + str(tg["c"]), ctx.now())
     if q is None or not (yield from c.up_to(q.id, 2.0, 12.0, run=True)):
         return
     what = "a " + (q.label() if callable(getattr(q, "label", None)) else str(q.species).replace("_", " ")).lower()
-    c.say("e_eel", 0.35)
+    c.say("e_gullet", 0.35)
     for _ in range(9):
         if not q.alive:
             break
@@ -1344,7 +1360,7 @@ def _r_eel(c, tg):
         n.mind.remember(ctx.now(), "work", "I bit %s until it stopped" % what, None, [round(v) for v in n.pos], -0.1 if AP.VANITY.get(n.ad["cls"], .3) > 0.5 else 0.1, 0.3, tags=["android", "work"])
 
 
-@runs("eel", "below")
+@runs("gullet", "below")
 def _below(c, tg):
     """What is under one's feet: the hollow places, the water, the ore in the wall of them."""
     n, ctx, w = c.n, c.ctx, c.ctx.world
@@ -1372,9 +1388,9 @@ def _below(c, tg):
     c.did += 1
 
 
-# ====================================================================== 12. the hedge barber
-@job("barber", "at the rows", (("crop", "See to the whole field"), ("give", "Give me what you have picked", "now"), ("shear", "Shear the sheep")))
-def _f_barber(n, ctx, c, r, now):
+# ====================================================================== 12. the reaper
+@job("reaper", "at the rows", (("crop", "Cut the whole field"), ("give", "Give me what you have cut", "now"), ("shear", "Shear the sheep")))
+def _f_reaper(n, ctx, c, r, now):
     L = scan(n, ctx, "crops", c, 11, -3, 3, lambda v: B.SHAPE[v] == "crop", 30.0)
     L = [q for q in L if now - last(n, q) > 120.0]
     if L:
@@ -1391,8 +1407,8 @@ class _NoPlace:
         return []
 
 
-@runs("barber")
-def _r_barber(c, tg, most=9):
+@runs("reaper")
+def _r_reaper(c, tg, most=9):
     n, ctx = c.n, c.ctx
     if tg.get("far"):
         yield from c.walk(cell(tg["p"]), near=2.5)
@@ -1409,28 +1425,28 @@ def _r_barber(c, tg, most=9):
             yield from c.walk(q, near=1.7, nodes=1800)
         except Bother:
             continue
-        c.fx("snip", q)
+        c.fx("shear", q)
         yield from c.act("farm", 0.85, at=q)
         ctx.tend_crop(n, *q)
         k += 1
         c.did += 1
-        c.say("e_barber", 0.12)
+        c.say("e_reaper", 0.12)
     # (what it has picked, into the nearest box that is its people's)
     if n.ad.get("own") == ctx.s.player.id and sum(1 for s in n.inv.slots if s) > 5:
         yield from _put_by(c, lambda it: True)
     return k
 
 
-@runs("barber", "crop")
+@runs("reaper", "crop")
 def _field(c, tg):
-    got = _f_barber(c.n, c.ctx, about(c, tg), 15.0, c.ctx.now() + 500.0)
+    got = _f_reaper(c.n, c.ctx, about(c, tg), 15.0, c.ctx.now() + 500.0)
     if got is None:
         return c.say("e_nocrop", 1.0)
-    k = yield from _r_barber(c, got[1], 60)
+    k = yield from _r_reaper(c, got[1], 60)
     c.say("e_crop", 1.0, n=k or 0)
 
 
-@runs("barber", "shear")
+@runs("reaper", "shear")
 def _shear(c, tg):
     n, ctx = c.n, c.ctx
     k, tries = 0, {}
@@ -1442,7 +1458,7 @@ def _shear(c, tg):
         tries[q.id] = tries.get(q.id, 0) + 1
         if math.dist(q.pos, n.pos) > 9.0:
             yield from c.up_to(q.id, 6.0, 9.0, run=True)
-        # (it stands still and says something low; sheep come to that sort of thing)
+        # (it stands still with the blades down and makes a low noise; sheep will come to a low noise)
         for _ in range(10):
             q.pull = (n.pos[0], n.pos[2], ctx.s.creatures.rt + 5.0, 1)
             if math.dist(q.pos, n.pos) < 2.8:
@@ -1453,7 +1469,7 @@ def _shear(c, tg):
         did(n, "shorn%s" % q.id, ctx.now())
         for _ in range(4):
             q.pull = (n.pos[0], n.pos[2], ctx.s.creatures.rt + 3.0, 1)
-            c.fx("snip", q.pos)
+            c.fx("shear", q.pos)
             yield from c.act("farm", 0.5, at=q.pos)
         left = n.inv.add(I.make("wool", random.randint(1, 3)))
         if left is not None:
@@ -1463,82 +1479,221 @@ def _shear(c, tg):
     c.say("e_shorn" if k else "e_herd_none", 1.0, n=k)
 
 
-# ====================================================================== 13. the rocking horse
-@job("rocker", "taking children to the moon", (("ride", "Rock a while"), ("kids", "Who comes to ride you?", "now")))
-def _f_rocker(n, ctx, c, r, now):
-    best = None
-    for d, o in people(ctx, n.pos, 15.0, kids=lambda o: 2.0 <= o.age < 14.0):
-        if now - last(n, o.id) < 260.0 or o.combat:
-            continue
-        e = o.mind.emotions
-        k = 0.45 + 0.6 * (0.7 - o.mind.needs.get("fun", 0.5)) + 0.6 * max(e.get("sadness", 0), e.get("fear", 0), e.get("loneliness", 0)) - d * 0.01
-        if best is None or k > best[0]:
-            best = (k, o)
-    return (clamp(best[0], 0.4, 1.1), {"p": list(best[1].pos), "who": best[1].id}) if best else None
+# ====================================================================== 13. the knacker
+def _rail(n):
+    """What hangs on it: the parts, in the order they were hung."""
+    return [it for it in n.inv.slots if it and it["k"] == PART and P.ok(it.get("ap"))]
 
 
-@runs("rocker")
-def _r_rocker(c, tg):
+def _hang(n):
+    flag(n, "n", min(7, len(_rail(n))) or -1)                     # (-1: the hooks are bare)
+
+
+def _asks(it):
+    """What he wants for one."""
+    return max(4, int(round(P.value(it["ap"]) * 0.75)))
+
+
+def _left_on(o):
+    """What is still to be had of one: the limbs first; then the body, off the head.  The head he leaves where it is."""
+    t = o.part("torso")
+    return [s for s in LIMBS if (t.get("on") or {}).get(s)] or ["torso"] if t is not None else []
+
+
+def _stock(o, ctx, asked=False):
+    """Is this one dead stock?  Dark, and nobody's name on it.  (Asked: one's own as well, and whatever is lying there that cannot get up - awake or not.)"""
+    p = ctx.s.player
+    if not is_android(o) or o.ad.get("carried") or o.ad.get("at") or o.id in p.party or not _left_on(o):
+        return False
+    dark = not o.alive or o.body.unconscious
+    if asked:
+        return o.ad.get("own") in (None, p.id) and (dark or o.thing)
+    return dark and o.ad.get("own") is None
+
+
+def _gap(o, rail):
+    """What there is on the rail for somebody with a socket that has nothing in it (its own kind for choice, the best of them), or None."""
+    t = o.part("torso") if is_android(o) else None
+    if t is None or not P.has_legs(t):
+        return None
+    L = [(it["ap"]["q"] + 2 * (it["ap"]["c"] == o.ad["cls"]), i) for i, it in enumerate(rail) if it["ap"]["s"] in LIMBS and it["ap"]["q"] > 0 and not (t.get("on") or {}).get(it["ap"]["s"])]
+    return rail[max(L)[1]] if L else None
+
+
+@job("knacker", "stripping the dead stock", (("strip", "Take apart whatever is lying dead here"), ("fit", "Fit something to whoever is short of it"), ("rail", "Give me what is on the hooks", "now")))
+def _f_knacker(n, ctx, c, r, now):
+    p, rail, best = ctx.s.player, _rail(n), None
+    mine, full = n.ad.get("own") == p.id, len(rail) >= 6 or None not in n.inv.slots
+    if not full:
+        for en in ctx.s.entities.near(c, r):                      # (a limb somebody has got up and left without)
+            it = en.item
+            if it["k"] != PART or not P.ok(it.get("ap")) or en.owner not in (None, n.id) or en.thrown_by == p.id and en.age < 45.0 or en.age < (5.0 if mine else 40.0) or now - last(n, en.id) < 40.0:
+                continue
+            d = math.dist(en.pos, n.pos)
+            if best is None or d < best[0]:
+                best = (d, 0.95, {"p": list(en.pos), "e": en.id})
+        for o in ctx.active.values():
+            d = math.dist(o.pos, n.pos)
+            if o is not n and math.dist(o.pos, c) < r + 4.0 and now - last(n, "x" + o.id) > 120.0 and _stock(o, ctx) and (best is None or d < best[0] + 4.0):
+                best = (d, 1.1, {"p": list(o.pos), "x": o.id})
+    if rail:
+        for d, o in people(ctx, n.pos, 14.0, droids=True):
+            if o is not n and is_android(o) and not o.thing and not o.combat and now - last(n, "f" + o.id) > 900.0 and _gap(o, rail) is not None and (best is None or d < best[0]):
+                best = (d, 1.0, {"p": list(o.pos), "who": o.id})
+    if best is not None:
+        return best[1], best[2]
+    return (0.8, {"p": list(n.pos), "tip": 1}) if full and now - last(n, "tip") > 60.0 else None
+
+
+@runs("knacker")
+def _r_knacker(c, tg):
     n, ctx = c.n, c.ctx
-    o = ctx.active.get(tg["who"])
-    did(n, tg["who"], ctx.now())
-    if o is None or not (yield from c.up_to(o.id, 1.9, 14.0)):
+    if tg.get("who"):
+        yield from _fit_on(c, tg["who"])
+    elif tg.get("tip"):
+        yield from _tip(c)
+    elif tg.get("x"):
+        yield from _strip(c, tg["x"])
+    else:
+        did(n, tg["e"], ctx.now())
+        en = ctx.s.entities.items.get(tg["e"])
+        if en is None:
+            return
+        yield from c.walk(cell(en.pos), near=1.9)
+        yield from c.act("harvest", 1.5, at=en.pos)
+        if tg["e"] not in ctx.s.entities.items or n.inv.add(dict(en.item)) is not None:
+            return
+        ctx.s.entities.remove(tg["e"])
+        ctx.s.app.broadcast({"t": "pickup", "id": tg["e"], "by": n.id, "k": PART, "n": 1})
+        _hang(n)
+        c.fx("hook")
+        c.did += 1
+        c.say("e_found", 0.8, part=P.name(en.item["ap"]).lower())
+
+
+def _strip(c, aid):
+    """Off, one after another, and up on the rail.  Dark or not: the difference is what the ones standing round remember."""
+    n, ctx, m = c.n, c.ctx, DU.M(c.ctx)
+    o = ctx.active.get(aid)
+    did(n, "x" + aid, ctx.now())
+    if o is None:
         return
-    nm = o.d["first"]
-    c.say("e_ride", 1.0, who=nm)
-    c.fx("creak")
-    for i in range(5):
-        yield from c.act("play", 2.0, at=o.pos)
-        if math.dist(o.pos, n.pos) > 4.0 or not o.alive:
+    yield from c.walk(cell(o.pos), near=2.0)
+    awake = o.alive and not o.body.unconscious
+    if awake and n.phen["temper"].get("empathy", 0.4) * K.CLASS[n.ad["cls"]]["feel"] > 0.36 and float(n.ad.get("gov", 0.6)) < 0.62:
+        c.say("e_wont", 1.0, who=o.d["first"])                    # (there are heads that will not do that, whatever the frame is for)
+        n.mind.remember(ctx.now(), "refused", "I would not cut up %s, who was looking at me" % o.d["first"], o.id, [round(v) for v in n.pos], 0.2, 0.7, tags=["android"])
+        return
+    c.say("e_strip", 1.0, who=o.d["first"])
+    k = 0
+    for s in _left_on(o):
+        if None not in n.inv.slots:
             break
-        c.fx("creak")
-        o.look, o.look_t = ("ent", n.id), ctx.now()
-        o.mind.needs["fun"] = min(1.0, o.mind.needs.get("fun", 0.5) + 0.09)
-        o.mind.feel("joy", 0.35, n.id, "we went to the moon", None, ctx.now())
-        for e in ("sadness", "fear", "loneliness"):
-            if o.mind.emotions.get(e):
-                o.mind.emotions[e] *= 0.7
-    now = ctx.now()
-    o.mind.adjust(n.id, like=0.12, trust=0.1, familiarity=0.1)
-    o.mind.remember(now, "play", "I rode %s to the moon and back" % n.d["first"], n.id, [round(v) for v in o.pos], 0.7, 0.55, tags=["android", "play"])
-    n.mind.feel("joy", 0.3, o.id, "%s laughed" % nm, None, now)
-    n.mind.remember(now, "play", "%s wanted to go to the moon, so we went" % nm, o.id, [round(v) for v in n.pos], 0.5, 0.4, tags=["android"])
-    L = n.ad.setdefault("kids", [])
-    if nm not in L:
-        L.append(nm)
-        del L[:-12]
-    for _, q in people(ctx, n.pos, 9.0, kids=lambda q: q.age >= 18):
-        q.mind.feel("contentment", 0.1, n.id, "a child laughing", None, now)
-    c.did += 1
+        c.fx("saw", o.pos)
+        yield from c.act("harvest", 2.6, at=o.pos)
+        if o.id not in ctx.active or math.dist(o.pos, n.pos) > 4.5:
+            break
+        part = m.take_off(o, s, by=n.id, consent=not awake)
+        if part is None:
+            continue
+        left = n.inv.add(P.item(part))
+        if left is not None:
+            ctx.s.entities.drop(left, (o.pos[0], o.pos[1] + 0.6, o.pos[2]), owner=None)
+        _hang(n)
+        c.fx("hook")
+        k += 1
+        c.did += 1
+        c.say("e_stripped", 0.6, part=P.name(part).lower())
+        m.errands.yard.saw_it(n, o, part, awake)
+    if k:
+        n.mind.remember(ctx.now(), "work", "I took %s off %s, who %s" % ("the body" if o.part("torso") is None else "%d limb%s" % (k, "" if k == 1 else "s"), o.d["first"], "was looking at me" if awake else "had been dark a while"),
+                        o.id, [round(v) for v in n.pos], -0.6 if awake else -0.15, 0.7 if awake else 0.4, tags=["android", "work"])
 
 
-@runs("rocker", "ride")
-def _ride(c, tg):
-    n, ctx, p = c.n, c.ctx, c.ctx.s.player
-    if not (yield from c.to_owner(2.0)):
+def _fit_on(c, who):
+    """Something off the rail for somebody who is short of it.  Whose it was he will tell them if they ask."""
+    n, ctx, m = c.n, c.ctx, DU.M(c.ctx)
+    did(n, "f" + who, ctx.now())
+    if not (yield from c.up_to(who, 2.0, 14.0)):
         return
-    c.say("e_ride_you", 1.0)
-    for _ in range(4):
-        c.fx("creak")
-        yield from c.act("play", 2.0, at=p.pos)
-    if math.dist(p.pos, n.pos) < 4.0:
-        p.body.energy = min(1.0, p.body.energy + 0.12)
-        p.body.adrenaline = p.body.adrenaline * 0.3
-        for q in p.body.parts.values():
-            q["pain"] *= 0.85
-        ctx.s.notify("info", "Forward, and back, and forward. For a minute or two nothing is after you.")
-        n.mind.adjust(p.id, like=0.04, trust=0.03)
+    o = ctx.active.get(who)
+    it = _gap(o, _rail(n)) if o is not None else None
+    if it is None:
+        return
+    nm = SLOT_NAMES[it["ap"]["s"]]
+    c.say("e_fit", 1.0, who=o.d["first"], part=nm)
+    c.fx("saw", o.pos)
+    yield from c.act("fit", 3.0, at=o.pos)
+    i = next((j for j, x in enumerate(n.inv.slots) if x is it), None)
+    if i is None or o.id not in ctx.active or math.dist(o.pos, n.pos) > 4.5 or m.fit(o, it["ap"]["s"], it["ap"], by=n.id):
+        return
+    n.inv.slots[i] = None
+    n.inv._touch()
+    _hang(n)
     c.did += 1
+    o.mind.remember(ctx.now(), "fitted", "%s took a %s down off its rail and put it on me, and it was still warm" % (n.d["first"], nm), n.id, [round(v) for v in o.pos], 0.1, 0.7, tags=["android", "body"])
 
 
-# ====================================================================== 14. the gamp
+def _tip(c):
+    """The rail is full.  One's own: into the boxes, like with like.  A town's: into the bins at the recycler's, or on to the cart that goes there."""
+    n, ctx, m = c.n, c.ctx, DU.M(c.ctx)
+    did(n, "tip", ctx.now())
+    if n.ad.get("own") == ctx.s.player.id:
+        yield from _put_by(c, lambda it: it["k"] == PART)
+        return _hang(n)
+    e = next((e for e in ctx.s.townreg.buildings.get(n.town, ()) if e.get("store") == "android_recycler" and e.get("status") == "built" and e.get("outside") and math.dist(e["outside"][:3], n.pos) < 150.0), None)
+    if e is not None:
+        try:
+            yield from c.walk(tuple(int(v) for v in e["outside"][:3]), near=3.0)
+        except Bother:
+            e = None
+    c.fx("hook")
+    yield from c.act("work", 3.0)
+    for i, it in enumerate(n.inv.slots):
+        if it and it["k"] == PART and P.ok(it.get("ap")):
+            if e is not None:
+                m.works.stash(e, {a: v for a, v in it.items() if a not in ("pl", "fr")})
+            n.inv.slots[i] = None
+    n.inv._touch()
+    _hang(n)
+    c.did += 1
+    c.say("e_tip", 0.8)
+
+
+@runs("knacker", "strip")
+def _strip_all(c, tg):
+    n, ctx = c.n, c.ctx
+    at = about(c, tg)
+    for _ in range(4):
+        L = [o for o in ctx.active.values() if o is not n and math.dist(o.pos, at) < 12.0 and _stock(o, ctx, asked=True) and ctx.now() - last(n, "x" + o.id) > 20.0]
+        if not L or None not in n.inv.slots:
+            break
+        try:
+            yield from _strip(c, min(L, key=lambda o: math.dist(o.pos, at)).id)
+        except Bother:
+            continue
+    if not c.did:
+        c.say("e_strip_none", 1.0)
+
+
+@runs("knacker", "fit")
+def _fit_all(c, tg):
+    n, ctx, p = c.n, c.ctx, c.ctx.s.player
+    L = [o for _, o in people(ctx, p.pos, 16.0, droids=True) if o is not n and is_android(o) and not o.thing and o.ad.get("own") in (None, p.id) and _gap(o, _rail(n)) is not None]
+    L.sort(key=lambda o: (o.ad.get("own") != p.id, math.dist(o.pos, p.pos)))
+    if not L:
+        return c.say("e_fit_none", 1.0)
+    yield from _fit_on(c, L[0].id)
+
+
+# ====================================================================== 14. the pall
 def _wet(ctx, pos):
     """Is it coming down on whoever stands there (not counting what is held over them)?"""
     return ctx.s.weather.env_at(pos, bare=True)
 
 
-@job("gamp", "keeping people dry", (("open", "Put it up", "now"), ("close", "Take it down", "now")), pal=True)
-def _f_gamp(n, ctx, c, r, now):
+@job("pall", "keeping people dry", (("open", "Open it over me", "now"), ("close", "Shut it", "now")), pal=True)
+def _f_pall(n, ctx, c, r, now):
     p = ctx.s.player
     if n.ad.get("own") == p.id and (n.id in p.party or math.dist(p.pos, n.pos) < 12.0) and p.body.alive and not p.sleeping:
         e = _wet(ctx, p.pos)
@@ -1553,8 +1708,8 @@ def _f_gamp(n, ctx, c, r, now):
     return None
 
 
-@runs("gamp")
-def _r_gamp(c, tg):
+@runs("pall")
+def _r_pall(c, tg):
     """Beside them, a hand's breadth off, for as long as it comes down."""
     n, ctx, p = c.n, c.ctx, c.ctx.s.player
     who, t, told = tg["who"], 0.0, False
@@ -1566,7 +1721,7 @@ def _r_gamp(c, tg):
     elif not n.__dict__.get("_sp", {}).get("um"):
         c.say("e_open", 1.0)
     flag(n, "um")
-    c.fx("fwump")
+    c.fx("unfurl")
     try:
         while t < (80.0 if who == p.id else 26.0):
             pos = ctx.entity_pos(who)
@@ -1589,18 +1744,18 @@ def _r_gamp(c, tg):
             o = ctx.active.get(who)
             if o is not None and t > 8.0 and not told:
                 told = True
-                o.mind.feel("gratitude", 0.35, n.id, "it walked along with me and kept the rain off", None, ctx.now())
+                o.mind.feel("gratitude", 0.35, n.id, "it kept the rain off me the whole way, and I did not look up", None, ctx.now())
                 o.mind.adjust(n.id, like=0.08, trust=0.05, familiarity=0.05)
-                o.mind.remember(ctx.now(), "kindness", "%s kept the rain off me and asked for nothing" % n.d["first"], n.id, [round(v) for v in o.pos], 0.4, 0.4, tags=["android"])
+                o.mind.remember(ctx.now(), "kindness", "%s held a skin over me all the way through the rain, and it was warm under it, and I did not look up" % n.d["first"], n.id, [round(v) for v in o.pos], 0.4, 0.4, tags=["android"])
                 c.did += 1
     finally:
         if not n.ad.get("um"):
             flag(n, "um", 0)
 
 
-# ====================================================================== 15. the dumb waiter
-@job("waiter", "fetching and putting by", (("away", "Put my things away"), ("sort", "Sort the boxes")))
-def _f_waiter(n, ctx, c, r, now):
+# ====================================================================== 15. the larder
+@job("larder", "fetching and putting by", (("away", "Put my things away"), ("sort", "Sort the boxes")))
+def _f_larder(n, ctx, c, r, now):
     # somebody sitting there with nothing in front of them
     for d, o in people(ctx, n.pos, 14.0):
         if o.sitting and max(o.body.hunger, o.body.thirst) > 0.4 and now - last(n, o.id) > 500.0:
@@ -1608,19 +1763,19 @@ def _f_waiter(n, ctx, c, r, now):
     return None
 
 
-@runs("waiter")
-def _r_waiter(c, tg):
+@runs("larder")
+def _r_larder(c, tg):
     n, ctx = c.n, c.ctx
     o = ctx.active.get(tg["who"])
     did(n, tg["who"], ctx.now())
     if o is None or not (yield from c.up_to(o.id, 2.1, 14.0)):
         return
-    c.fx("ding")
-    c.say("e_waiter", 0.8)
+    c.fx("drawer")
+    c.say("e_larder", 0.8)
     yield from c.act("offer", 2.2, at=o.pos)
     o.body.hunger = max(0.0, o.body.hunger - 0.2)
     o.body.thirst = max(0.0, o.body.thirst - 0.15)
-    o.mind.feel("contentment", 0.25, n.id, "there was soup in it", None, ctx.now())
+    o.mind.feel("contentment", 0.25, n.id, "it had kept something for me, cold", None, ctx.now())
     o.mind.adjust(n.id, like=0.04, familiarity=0.04)
     c.did += 1
 
@@ -1646,7 +1801,7 @@ def _put_by(c, want):
             yield from c.walk(g, near=1.4)
         except Bother:
             continue
-        c.fx("ding", q)
+        c.fx("drawer", q)
         yield from c.act("offer", 1.3, at=q)
         t = box(ctx, q)
         if t is None:
@@ -1664,7 +1819,7 @@ def _put_by(c, want):
     return k
 
 
-@runs("waiter", "away")
+@runs("larder", "away")
 def _away(c, tg):
     """Everything out of the bag but what is in the belt: where the rest of it is."""
     n, ctx, p = c.n, c.ctx, c.ctx.s.player
@@ -1687,7 +1842,7 @@ def _away(c, tg):
         hand_over(n, ctx)                                        # (what there was no room for)
 
 
-@runs("waiter", "sort")
+@runs("larder", "sort")
 def _sort(c, tg):
     n, ctx = c.n, c.ctx
     boxes = stores(n, ctx, centre(n, ctx)[0])
@@ -1723,7 +1878,7 @@ def _sort(c, tg):
     c.say("e_sorted", 1.0, n=moved)
 
 
-@runs("waiter", "bring")
+@runs("larder", "bring")
 def _bring(c, tg):
     n, ctx = c.n, c.ctx
     k = tg.get("k")
@@ -1735,7 +1890,7 @@ def _bring(c, tg):
         if g is None:
             continue
         yield from c.walk(g, near=1.4)
-        c.fx("ding", q)
+        c.fx("drawer", q)
         yield from c.act("offer", 1.2, at=q)
         t = box(ctx, q)
         i = next((j for j, s in enumerate(t["inv"]) if s and s["k"] == k), None)
@@ -1746,16 +1901,16 @@ def _bring(c, tg):
         ctx.world.set_tile(q[0], q[1], q[2], t)
         if (yield from c.to_owner(2.4)):
             hand_over(n, ctx, keep=lambda it: it["k"] != k)
-            c.fx("ding")
+            c.fx("drawer")
             c.say("e_bring", 1.0, thing=nm)
             c.did += 1
         return
     c.say("e_bring_none", 1.0)
 
 
-# ====================================================================== 16. the crow wheel
-@job("crowwheel", "keeping them off the rows", (("herd", "Bring the animals in"),))
-def _f_crow(n, ctx, c, r, now):
+# ====================================================================== 16. the breaking wheel
+@job("wheel", "keeping them off the rows", (("herd", "Bring the animals in"),))
+def _f_wheel(n, ctx, c, r, now):
     L = scan(n, ctx, "crops", c, 12, -3, 3, lambda v: B.SHAPE[v] == "crop", 40.0)
     rt, best = ctx.s.creatures.rt, None
     for q in ctx.s.creatures.near(c, r + 6.0):
@@ -1767,15 +1922,15 @@ def _f_crow(n, ctx, c, r, now):
     return (1.05, {"p": list(best[1].pos), "c": best[1].id}) if best else None
 
 
-@runs("crowwheel")
-def _r_crow(c, tg):
+@runs("wheel")
+def _r_wheel(c, tg):
     n, ctx = c.n, c.ctx
     q = ctx.s.creatures.get(tg["c"])
     if q is None or not (yield from c.up_to(q.id, 4.6, 12.0, run=True)):
         return
     what = "a " + (q.label() if callable(getattr(q, "label", None)) else str(q.species).replace("_", " ")).lower()
-    c.fx("flap")
-    c.say("e_shoo" if random.random() < 0.5 else "e_crowwheel", 0.6, what=what)
+    c.fx("shriek")
+    c.say("e_shoo" if random.random() < 0.5 else "e_wheel", 0.6, what=what)
     for x in ctx.s.creatures.near(q.pos, 8.0):
         if x.owner is None:
             x.pull = (n.pos[0], n.pos[2], ctx.s.creatures.rt + 9.0, -1)
@@ -1783,7 +1938,7 @@ def _r_crow(c, tg):
     c.did += 1
 
 
-@runs("crowwheel", "herd")
+@runs("wheel", "herd")
 def _herd(c, tg):
     """Round the back of them, and home."""
     n, ctx, p = c.n, c.ctx, c.ctx.s.player
@@ -1805,7 +1960,7 @@ def _herd(c, tg):
                 yield from c.walk(g, near=2.0, run=True)
             except Bother:
                 pass
-        c.fx("flap")
+        c.fx("shriek")
         yield from c.act("work", 1.6, at=far.pos)
         L = [q for q in L if q.alive and math.dist(q.pos, at) > 5.0]
         if not L:
@@ -1813,9 +1968,9 @@ def _herd(c, tg):
     c.did += 1
 
 
-# ====================================================================== 17. the flue brush
-@job("flue", "sweeping flues", (("brush", "Brush me down"), ("flues", "Sweep the flues here"), ("give", "Give me the coal you have found", "now")))
-def _f_flue(n, ctx, c, r, now):
+# ====================================================================== 17. the clinker
+@job("clinker", "raking out flues", (("brush", "Scrape me clean"), ("flues", "Rake out the flues here"), ("give", "Give me the coal you have found", "now")))
+def _f_clinker(n, ctx, c, r, now):
     L = scan(n, ctx, "flues", c, 11, -3, 5, lambda v: PL.KIND[v] in ("hearth", "stove") or B.BLOCKS[v]["name"] in ("furnace", "smelter", "forge", "blast_furnace", "campfire"), 60.0)
     L = [q for q in L if now - last(n, q) > DAY * 0.7]
     if L:
@@ -1826,8 +1981,8 @@ def _f_flue(n, ctx, c, r, now):
     return None
 
 
-@runs("flue")
-def _r_flue(c, tg):
+@runs("clinker")
+def _r_clinker(c, tg):
     n, ctx = c.n, c.ctx
     if tg.get("who"):
         did(n, tg["who"], ctx.now())
@@ -1840,7 +1995,7 @@ def _r_flue(c, tg):
     if g is None:
         raise Bother("no way to it")
     yield from c.walk(g, near=1.5)
-    c.say("e_flue", 0.4)
+    c.say("e_clinker", 0.4)
     c.fx("soot", q)
     yield from c.act("sweep", 3.6, at=q)
     k = random.randint(1, 3)
@@ -1862,62 +2017,62 @@ def _brush(c, who):
     b.hygiene = min(1.0, b.hygiene + 0.4)
     c.did += 1
     if who == p.id:
-        ctx.s.notify("info", "You have been thoroughly brushed. There is a small county on the floor.")
+        ctx.s.notify("info", "It has had the top layer off you, with wire. What is under it is clean.")
         n.mind.adjust(who, like=0.02, familiarity=0.03)
     else:
         o = ctx.active[who]
-        o.mind.feel("contentment", 0.25, n.id, "I've been brushed", None, ctx.now())
+        o.mind.feel("contentment", 0.25, n.id, "it took the dirt off, and stopped when it got to me", None, ctx.now())
         o.mind.adjust(n.id, like=0.04, familiarity=0.05)
         if is_android(o):
             DU.M(ctx).look_changed(o)
 
 
-@runs("flue", "brush")
+@runs("clinker", "brush")
 def _brush_me(c, tg):
     if (yield from c.to_owner(2.0)):
         yield from _brush(c, c.ctx.s.player.id)
 
 
-@runs("flue", "flues")
+@runs("clinker", "flues")
 def _flues(c, tg):
     n, ctx = c.n, c.ctx
     for _ in range(8):
-        got = _f_flue(n, ctx, about(c, tg), 15.0, ctx.now())
+        got = _f_clinker(n, ctx, about(c, tg), 15.0, ctx.now())
         if got is None or got[1].get("who"):
             break
         try:
-            yield from _r_flue(c, got[1])
+            yield from _r_clinker(c, got[1])
         except Bother:
             continue
     if not c.did:
-        c.say("e_flue", 1.0)
+        c.say("e_clinker", 1.0)
 
 
-# ====================================================================== 18. the street organ
-@job("organ", "playing", (("tune", "Play something else"), ("purse", "Turn out the cup", "now")))
-def _f_organ(n, ctx, c, r, now):
+# ====================================================================== 18. the choir
+@job("choir", "singing", (("tune", "Have them sing something else"), ("purse", "Open the hand", "now")))
+def _f_choir(n, ctx, c, r, now):
     if now - last(n, "play") < 60.0:
         return None
     k = len(people(ctx, n.pos, 15.0)) + (1 if math.dist(ctx.s.player.pos, n.pos) < 15.0 else 0)
     return (min(0.95, 0.5 + 0.1 * k), {"p": list(n.pos)}) if k else None
 
 
-@runs("organ")
-@runs("organ", "tune")
-def _r_organ(c, tg):
+@runs("choir")
+@runs("choir", "tune")
+def _r_choir(c, tg):
     n, ctx = c.n, c.ctx
     did(n, "play", ctx.now())
     if c.fn == "tune" or random.random() < 0.4:
         n.ad["tune_n"] = (int(n.ad.get("tune_n", 0)) + 1) % 9
     k = int(n.ad.get("tune_n", 0))
-    c.say("e_tune" if c.fn == "tune" else "e_organ", 1.0 if c.fn == "tune" else 0.6, n=k + 1)
-    c.fx("organ", tune=k)
+    c.say("e_tune" if c.fn == "tune" else "e_choir", 1.0 if c.fn == "tune" else 0.6, n=k + 1)
+    c.fx("choir", tune=k)
     for i in range(7):
         yield from c.act("play", 3.0)
         now = ctx.now()
         for d, o in people(ctx, n.pos, 13.0):
             o.mind.needs["fun"] = min(1.0, o.mind.needs.get("fun", 0.5) + 0.04 + 0.03 * (o.phen or {}).get("temper", {}).get("musicality", 0.5))
-            o.mind.feel("joy", 0.12, n.id, "there was music in the street", None, now)
+            o.mind.feel("joy", 0.12, n.id, "thirteen of them, in the street, all together", None, now)
             if d < 9.0 and o.age > 10 and o.wallet > 2.0 and random.random() < 0.05 + 0.08 * o.tags.get("generous", 0) + 0.05 * o.tags.get("kind", 0) and now - last(n, "¤" + o.id) > 300.0:
                 did(n, "¤" + o.id, now)
                 o.wallet -= 1.0
@@ -1927,9 +2082,9 @@ def _r_organ(c, tg):
     c.did += 1
 
 
-# ====================================================================== 19. the paving beetle
-@job("cobbler", "mending the road", (("fill", "Fill the holes round here"), ("mark", "Start a road here", "now"), ("pave", "Lay it to where I stand")))
-def _f_cobbler(n, ctx, c, r, now):
+# ====================================================================== 19. the paviour
+@job("paviour", "mending the road", (("fill", "Fill the holes round here"), ("mark", "Start a road here", "now"), ("pave", "Lay it to where I stand")))
+def _f_paviour(n, ctx, c, r, now):
     E = DU.M(ctx).errands
     best = None
     for q, h in E.roads.items():
@@ -1943,8 +2098,8 @@ def _f_cobbler(n, ctx, c, r, now):
     return (0.42, {"p": list(random.choice(L))}) if L else None
 
 
-@runs("cobbler")
-def _r_cobbler(c, tg):
+@runs("paviour")
+def _r_paviour(c, tg):
     n, ctx, w = c.n, c.ctx, c.ctx.world
     q = tuple(int(v) for v in tg["p"])
     did(n, q, ctx.now())
@@ -1952,7 +2107,7 @@ def _r_cobbler(c, tg):
     if g is None:
         raise Bother("no way to it")
     yield from c.walk(g, near=1.7 if tg.get("road") else 0.8)
-    c.say("e_cobbler", 0.3)
+    c.say("e_paviour", 0.3)
     for _ in range(3):
         c.fx("thump", q)
         yield from c.act("work", 1.0, at=q)
@@ -1969,7 +2124,7 @@ def _setts(n):
 
 
 def _sett(n):
-    """One stone, out of its back - or out of its bag."""
+    """One stone, out of the jaws - or out of its bag."""
     for i, it in enumerate(n.inv.slots):
         if it and it["k"] in STONES:
             n.inv.take_slot(i, 1)
@@ -1980,7 +2135,7 @@ def _sett(n):
     return False
 
 
-@runs("cobbler", "pave")
+@runs("paviour", "pave")
 def _pave(c, tg):
     """From where they said to where they stand: two stones wide, along the way one would walk it."""
     n, ctx, w = c.n, c.ctx, c.ctx.world
@@ -2027,7 +2182,7 @@ def _pave(c, tg):
     n.mind.remember(ctx.now(), "work", "I laid a road, %d stones of it" % k, ctx.s.player.id, list(b), 0.5, 0.6, tags=["android", "work"])
 
 
-@runs("cobbler", "fill")
+@runs("paviour", "fill")
 def _fill(c, tg):
     """Pits (not steps, not ditches, not somebody's cellar): brought up level with what is round them."""
     n, ctx, w = c.n, c.ctx, c.ctx.world
@@ -2065,7 +2220,7 @@ def _fill(c, tg):
     c.say("e_fill" if k else "e_nofill" if _setts(n) else "e_nostone", 1.0, n=k)
 
 
-# ====================================================================== 20. the lantern hound
+# ====================================================================== 20. the courser
 def _lost_heads(n, ctx, r):
     """The ones nobody has picked up: [(id, where)], the nearest first."""
     m, out = DU.M(ctx), []
@@ -2111,8 +2266,8 @@ def _where(n, ctx, k):
     return (best[1].get("name") or "the " + str(best[1].get("label") or k).replace("_", " ").lower(), list(best[1]["outside"][:3])) if best else None
 
 
-@job("hound", "going ahead with the light", (("lost", "Is anybody lying about out there?"),), pal=False)
-def _f_hound(n, ctx, c, r, now):
+@job("courser", "going ahead with the light", (("lost", "Is anybody lying about out there?"),), pal=False)
+def _f_courser(n, ctx, c, r, now):
     if n.id in ctx.s.player.party or ctx.s.clock.daylight() > 0.45:
         return None
     for d, o in people(ctx, n.pos, 16.0, kids=lambda o: o.age > 5):
@@ -2121,15 +2276,15 @@ def _f_hound(n, ctx, c, r, now):
     return None
 
 
-@runs("hound")
-def _r_hound(c, tg):
+@runs("courser")
+def _r_courser(c, tg):
     """Somebody walking home in the dark: a light, a little way in front of them."""
     n, ctx = c.n, c.ctx
     o = ctx.active.get(tg["who"])
     did(n, tg["who"], ctx.now())
     if o is None or not (yield from c.up_to(o.id, 3.0, 12.0, run=True)):
         return
-    c.say("e_hound", 0.6)
+    c.say("e_courser", 0.6)
     t0 = c.t
     while c.t - t0 < 28.0 and o.alive and o.id in ctx.active:
         v = [o.vel[0], o.vel[2]]
@@ -2149,14 +2304,14 @@ def _r_hound(c, tg):
     if o.mind.emotions.get("fear"):
         o.mind.emotions["fear"] *= 0.5
     o.mind.adjust(n.id, like=0.06, trust=0.06, familiarity=0.05)
-    o.mind.remember(now, "kindness", "%s went in front of me with a light, all the way" % n.d["first"], n.id, [round(q) for q in o.pos], 0.35, 0.35, tags=["android"])
+    o.mind.remember(now, "kindness", "%s went in front of me with a cold light, all the way, and never once looked round to see if I was there" % n.d["first"], n.id, [round(q) for q in o.pos], 0.35, 0.35, tags=["android"])
     c.did += 1
 
 
-@runs("hound", "lead")
-@runs("hound", "lost")
+@runs("courser", "lead")
+@runs("courser", "lost")
 def _lead(c, tg):
-    """In front, and waiting for them at every corner."""
+    """In front, and standing at every corner till they have caught up."""
     n, ctx, p, w = c.n, c.ctx, c.ctx.s.player, c.ctx.world
     if c.fn == "lost":
         L = [q for q in _lost_heads(n, ctx, 170.0)]
@@ -2171,7 +2326,7 @@ def _lead(c, tg):
             return c.say("e_nolead", 1.0)
         name, at = got
         c.say("e_lead", 1.0, where=name, dist=int(math.dist(at, n.pos)))
-    c.fx("bark")
+    c.fx("tone")
     waited, bad = 0.0, 0
     c.t = 0.0
     while math.hypot(at[0] - n.pos[0], at[2] - n.pos[2]) > 3.4:
@@ -2200,14 +2355,14 @@ def _lead(c, tg):
             n.look, n.look_t = ("ent", p.id), ctx.now()
             waited += c.dt
             if waited > 9.0 and random.random() < c.dt * 0.12:
-                c.fx("bark")
+                c.fx("tone")
                 c.say("e_wait", 1.0)
             if waited > 150.0:
                 return
             c.t = min(c.t, 60.0)
             yield
         c.t = min(c.t, 60.0)
-    c.fx("bark")
+    c.fx("tone")
     flag(n, "hp")
     c.say("e_there", 1.0)
     c.did += 1
@@ -2219,9 +2374,10 @@ def _lead(c, tg):
 class Errands:
     def __init__(self, m):
         self.m = m
-        self.roads = {}                       # cell -> [block, meta, when]: streets with a hole in them (cobbler)
+        self.roads = {}                       # cell -> [block, meta, when]: streets with a hole in them (the paviour's)
         self.t = self.t2 = 0.0
         self.spots = {}                       # what has been called out, and when
+        self.yard = YD.Yard(m)                # whose they are made of, and who says so
 
     @property
     def s(self):
@@ -2263,29 +2419,35 @@ class Errands:
             try:
                 if n.ad.get("load"):
                     flag(n, "ld")
+                if k == "knacker" and slow:
+                    _hang(n)
+                elif k == "scaffold":
+                    flag(n, "rg", 1 if n.ad.get("rungs") else 0)
                 if n.thing or n.body.unconscious:
                     if n.ad.get("rungs"):
                         fold(n, self.mgr, say=False)
                     continue
-                if k == "gamp" and n.__dict__.get("_sp", {}).get("um"):
+                if k == "pall" and n.__dict__.get("_sp", {}).get("um"):
                     covers.append((n.pos[0], n.pos[1], n.pos[2], 1.95))
-                elif k == "snail" and abs(n.vel[0]) + abs(n.vel[2]) > 0.1:
+                elif k == "scour" and abs(n.vel[0]) + abs(n.vel[2]) > 0.1:
                     for o in self.s.stains.near(n.pos, 0.8):
                         self.s.stains.wash(o.id, 0.6)
-                elif k == "ladder" and n.ad.get("rungs") and (math.dist(self.s.player.pos, n.pos) > 34.0 or now - n.__dict__.setdefault("_rung_t", now) > 420.0):
+                elif k == "scaffold" and n.ad.get("rungs") and (math.dist(self.s.player.pos, n.pos) > 34.0 or now - n.__dict__.setdefault("_rung_t", now) > 420.0):
                     fold(n, self.mgr)
-                elif k == "cobbler" and n.ad.get("setts", 40) < 40:
+                elif k == "paviour" and n.ad.get("setts", 40) < 40:
                     n.ad["setts"] = min(40, n.ad["setts"] + tick * 60.0 / DAY)
-                if slow and k in ("moth", "hound"):
+                if slow and k in ("vigil", "courser"):
                     self.keep_watch(n, k, now)
             except Exception:
-                errors.report("a small robot by itself: %s" % k, who=n.id)
+                errors.report("a yard machine by itself: %s" % k, who=n.id)
         self.s.weather.covers = covers
+        if slow:
+            self.yard.step(now)
 
     def keep_watch(self, n, k, now):
         """An eye out: whatever means harm and is near, called out once - with a light on it."""
-        far = 28.0 if k == "moth" else 17.0
-        if k == "moth" and self.s.clock.daylight() > 0.55 and not n.ad.get("watch"):
+        far = 28.0 if k == "vigil" else 17.0
+        if k == "vigil" and self.s.clock.daylight() > 0.55 and not n.ad.get("watch"):
             return
         p, got = self.s.player, None
         for c in self.s.creatures.near(n.pos, far):
@@ -2304,7 +2466,7 @@ class Errands:
             self.spots = {q: t for q, t in self.spots.items() if now - t < 120.0}
         d, w = int(math.dist(got[1], n.pos)), way(n.pos, got[1])
         AP.say(self.mgr, n, "e_spot", force=True, **caps({"what": got[2], "dir": w, "dist": d}))
-        self.fx(n, "spot" if k == "moth" else "bark", got[1])
+        self.fx(n, "spot" if k == "vigil" else "tone", got[1])
         self.mgr.hear_noise(n.pos, 1.3, "alarm", n.id)
         n.look, n.look_t = ("ent", got[0]), now
         for _, o in people(self.mgr, n.pos, 30.0):
@@ -2331,20 +2493,25 @@ class Errands:
         out = []
         for q in J.asks:
             now_ = len(q) > 2
-            if not mine and k not in ("samovar", "organ", "gasbag", "hound", "pallbearer", "panecrab", "rocker", "flue") or q[0] == "fold" and not ad.get("rungs") or q[0] == "climb" and ad.get("rungs") \
+            if not mine and k not in ("feeder", "choir", "lung", "courser", "bearer", "glazier", "clinker") or q[0] == "fold" and not ad.get("rungs") or q[0] == "climb" and ad.get("rungs") \
                     or q[0] == "pave" and not ad.get("road") or q[0] == "open" and ad.get("um") or q[0] == "close" and not ad.get("um") or q[0] == "purse" and not mine or q[0] == "mark" and ad.get("road") \
                     or q[0] == "watch" and (ad.get("watch") or not mine) or not mine and q[0] in ("panes", "flues", "give", "carry", "tune"):
                 continue
             out.append(["ask:" + q[0], q[1], "now" if now_ else "job"])
-        if k == "moth" and mine and ad.get("watch"):
+        if k == "vigil" and mine and ad.get("watch"):
             out.append(["ask:unwatch", "Stand down", "now"])
-        if k == "cobbler" and mine and ad.get("road"):
+        if k == "paviour" and mine and ad.get("road"):
             out.append(["ask:unmark", "Never mind the road", "now"])
-        if k == "pillar":
+        if k == "courier":
             it = p.held()
             for i in self._known(n):
                 out.append(["ask:send:" + i, ("Take my %s to %s" % (I.name_of(it).lower(), self.mgr.name_of(i))) if it else "Something for %s" % self.mgr.name_of(i), "job"])
-        if k == "waiter" and mine:
+        if k == "knacker" and not mine:                           # (what he has on the rail he will part with: it is what it is there for)
+            for i, it in enumerate(n.inv.slots):
+                if it and it["k"] == PART and P.ok(it.get("ap")):
+                    out.append(["ask:buy:%d" % i, "The %s, %s (¤%d)" % (P.name(it["ap"]).lower(), P.q_word(it["ap"]).lower(), _asks(it)), "now"])
+            out = out[:7]
+        if k == "larder" and mine:
             seen = {}
             for q in stores(n, self.mgr, centre(n, self.mgr)[0]):
                 for s in (box(self.mgr, q) or {}).get("inv", ()):
@@ -2353,12 +2520,12 @@ class Errands:
             rank = lambda kk: ((I.get(kk) or {}).get("cat") in ("food", "ammo", "medical", "weapon", "tool"), seen[kk])
             for kk in sorted(seen, key=rank, reverse=True)[:6]:
                 out.append(["ask:bring:" + kk, "Bring me the %s (%d)" % (I.label(kk).lower() if hasattr(I, "label") else (I.get(kk) or {}).get("name", kk).lower(), seen[kk]), "job"])
-        if k == "hound" and mine:
+        if k == "courser" and mine:
             out += [["ask:lead:" + a, b, "job"] for a, b in LEADS]
-        note = {"samovar": lambda: "%d glasses left in it." % ad.get("tea", 12), "pillar": lambda: "%d in the box." % len(ad.get("mail") or ()), "bintoad": lambda: "%d things in its belly." % sum(1 for s in n.inv.slots if s),
-                "organ": lambda: "¤%d in the cup." % ad.get("purse", 0), "cobbler": lambda: "%d stones on its back." % _setts(n), "stork": lambda: "%d lights in its quiver." % sum(s["n"] for s in n.inv.slots if s and s["k"] in LIGHTS),
-                "pallbearer": lambda: "Carrying %s." % ad["load"]["name"] if ad.get("load") else "%d carried." % len(ad.get("dead") or ()), "moth": lambda: "Watching over you." if ad.get("watch") else None,
-                "ladder": lambda: "Being a ladder." if ad.get("rungs") else None, "gamp": lambda: "Up." if n.__dict__.get("_sp", {}).get("um") else "Furled."}.get(k, lambda: None)()
+        note = {"feeder": lambda: "%d cups left in the boiler." % ad.get("tea", 12), "courier": lambda: "%d in the tubes." % len(ad.get("mail") or ()), "maw": lambda: "%d things in the hopper." % sum(1 for s in n.inv.slots if s),
+                "choir": lambda: "¤%d in the hand." % ad.get("purse", 0), "paviour": lambda: "%d stones in the jaws." % _setts(n), "gibbet": lambda: "%d lights in its hands." % sum(s["n"] for s in n.inv.slots if s and s["k"] in LIGHTS),
+                "bearer": lambda: "Closed round %s." % ad["load"]["name"] if ad.get("load") else "%d carried." % len(ad.get("dead") or ()), "vigil": lambda: "All its eyes on you." if ad.get("watch") else None,
+                "knacker": lambda: "%d on the rail." % len(_rail(n)), "scaffold": lambda: "Holding on to the wall." if ad.get("rungs") else None, "pall": lambda: "Open." if n.__dict__.get("_sp", {}).get("um") else "Shut."}.get(k, lambda: None)()
         return note, out
 
     def _known(self, n):
@@ -2396,11 +2563,11 @@ class Errands:
                 return say("e_fetch_none" if fn == "cough" else "e_give_none")
             L = hand_over(n, mgr)
             self.m.notify(conn, "%s gives you %s." % (n.d["first"], many(L[:5]) + (" and more" if len(L) > 5 else "")))
-            self.fx(n, "cough" if fn == "cough" else "pick")
+            self.fx(n, "bale" if fn == "cough" else "pick")
             return say("e_cough" if fn == "cough" else "e_give")
         if fn in ("watch", "unwatch"):
             ad["watch"] = fn == "watch"
-            return say("e_moth") if fn == "watch" else say("r_rest")
+            return say("e_vigil") if fn == "watch" else say("r_rest")
         if fn == "scan":
             L = []
             for c in self.s.creatures.near(n.pos, 48.0):
@@ -2422,14 +2589,37 @@ class Errands:
             return self.survey(conn, n, say)
         if fn == "list":
             return say("e_list", names=many((ad.get("dead") or [])[-6:])) if ad.get("dead") else say("e_list_none")
-        if fn == "kids":
-            return say("e_kids", names=many((ad.get("kids") or [])[-6:])) if ad.get("kids") else say("e_kids_none")
+        if fn == "rail":
+            if not _rail(n):
+                return say("e_rail_none")
+            L = hand_over(n, mgr, keep=lambda it: it["k"] != PART)
+            _hang(n)
+            self.m.notify(conn, "Off the hooks: %s." % many([x.lower() for x in L]))
+            self.fx(n, "hook")
+            return say("e_rail")
+        if fn == "buy":
+            it = n.inv.slots[int(arg)] if arg.isdigit() and int(arg) < len(n.inv.slots) else None
+            if it is None or it["k"] != PART:
+                return say("e_rail_none")
+            if p.wallet < _asks(it):
+                return self.m.notify(conn, "It wants ¤%d for that." % _asks(it))
+            p.wallet -= _asks(it)
+            n.ad["purse"] = round(float(n.ad.get("purse", 0.0)) + _asks(it), 2)
+            n.inv.slots[int(arg)] = None
+            n.inv._touch()
+            _hang(n)
+            left = p.inv.add({a: v for a, v in it.items() if a not in ("pl", "fr")})
+            if left is not None:
+                self.s.entities.drop(left, (p.pos[0], p.pos[1] + 0.9, p.pos[2]), owner=None, delay=0.8)
+            self.s.push_inventory(conn)
+            self.fx(n, "hook")
+            return say("e_sold", part=P.name(it["ap"]).lower())
         if fn == "fold":
             return fold(n, mgr)
         if fn in ("open", "close"):
             ad["um"] = 1 if fn == "open" else 0
             flag(n, "um", ad["um"])
-            self.fx(n, "fwump")
+            self.fx(n, "unfurl")
             return say("e_open" if ad["um"] else "e_close")
         if fn == "purse":
             k_ = int(ad.get("purse", 0))
@@ -2505,22 +2695,23 @@ class Errands:
 
 # ====================================================================== asked in words
 WORDS = {
-    "stork": ((r"\b(light|lamps?|torch\w*|dark)\b", "light"),),
-    "panecrab": ((r"\b(what|who|anything)\b.*\b(see|seen|saw|know)\b|\bgossip\b", "saw"), (r"\b(windows?|panes?|glass)\b", "panes")),
-    "snail": ((r"\b(mop|wash|clean|blood|floor|mess)\b", "mop"),), "samovar": ((r"\b(tea|drink|thirsty|glass|warm me)\b", "pour"),),
-    "bintoad": ((r"\b(cough|spit|give)\b", "cough"), (r"\b(fetch|bring|pick|collect|tidy|gather)\b", "fetch")),
-    "moth": ((r"\bstand down|that('ll| will) do\b", "unwatch"), (r"\b(watch|guard|keep an eye)\b", "watch"), (r"\bout there\b|\b(what|anything).*(see|near|about)\b|\bscan\b", "scan")),
-    "gasbag": ((r"\b(news|happening|heard)\b", "news"), (r"\b(cry|shout|tell every\w+)\b", "cry"), (r"\b(see|look|where)\b", "survey")),
-    "pallbearer": ((r"\bwho\b", "list"), (r"\b(carry|take|bury|body|dead)\b", "carry")),
-    "ladder": ((r"\b(fold|that('ll| will) do|down now)\b", "fold"), (r"\b(climb|let me up|get up|ladder)\b", "climb"), (r"\b(mend|fix|repair|put .* back)\b", "mend")),
-    "eel": ((r"\b(down|below|under|drain|beneath)\b", "below"),), "barber": ((r"\b(shear|sheep|wool)\b", "shear"), (r"\bgive\b", "give"), (r"\b(crops?|field|harvest|garden|rows?|wheat)\b", "crop")),
-    "rocker": ((r"\bwho\b", "kids"), (r"\b(rock|ride|a go)\b", "ride")), "gamp": ((r"\b(close|furl|down)\b", "close"), (r"\b(open|up|rain\w*|wet|cover)\b", "open")),
-    "waiter": ((r"\bput .*(away|by)\b|\b(store|unload)\b", "away"), (r"\b(sort|tidy)\b", "sort")), "crowwheel": ((r"\b(herd|round (them|the)|animals|cows|sheep|bring them)\b", "herd"),),
-    "flue": ((r"\b(brush|clean) me\b", "brush"), (r"\b(flues?|chimneys?|sweep|soot)\b", "flues"), (r"\b(coal|give)\b", "give")),
-    "organ": ((r"\b(money|cup|earned|takings)\b", "purse"), (r"\b(play|tune|music|song|another)\b", "tune")),
-    "cobbler": ((r"\b(fill|holes?|level)\b", "fill"), (r"\b(start|from here)\b", "mark"), (r"\b(pave|road|lay|street)\b", "pave")),
-    "hound": ((r"\b(lost|lying|anybody|anyone)\b", "lost"), (r"\bhome\b", "lead:home"), (r"\b(doctor|clinic|hospital|nurse)\b", "lead:clinic"), (r"\b(factory|android)\b", "lead:android_factory"),
-              (r"\b(tavern|inn|warm|bar)\b", "lead:tavern"), (r"\b(shop|store|market)\b", "lead:store"), (r"\b(town|city|village)\b", "lead:town")),
+    "gibbet": ((r"\b(light|lamps?|torch\w*|dark)\b", "light"),),
+    "glazier": ((r"\b(what|who|anything)\b.*\b(see|seen|saw|know)\b|\bgossip\b", "saw"), (r"\b(windows?|panes?|glass)\b", "panes")),
+    "scour": ((r"\b(mop|wash|clean|scrub|blood|floor|mess)\b", "mop"),), "feeder": ((r"\b(broth|soup|cup|drink|thirsty|hungry|cold|warm me|feed me)\b", "pour"),),
+    "maw": ((r"\b(cough|spit|up again|give)\b", "cough"), (r"\b(fetch|bring|pick|collect|tidy|gather)\b", "fetch")),
+    "vigil": ((r"\bstand down|that('ll| will) do\b", "unwatch"), (r"\b(watch|guard|keep an eye)\b", "watch"), (r"\bout there\b|\b(what|anything).*(see|near|about)\b|\bscan\b", "scan")),
+    "lung": ((r"\b(news|happening|heard)\b", "news"), (r"\b(cry|shout|tell every\w+)\b", "cry"), (r"\b(see|look|where)\b", "survey")),
+    "bearer": ((r"\bwho\b", "list"), (r"\b(carry|take|bury|body|dead)\b", "carry")),
+    "scaffold": ((r"\b(fold|let go|that('ll| will) do|down now)\b", "fold"), (r"\b(climb|let me up|get up|ladder)\b", "climb"), (r"\b(mend|fix|repair|put .* back)\b", "mend")),
+    "gullet": ((r"\b(down|below|under|drain|beneath)\b", "below"),), "reaper": ((r"\b(shear|sheep|wool)\b", "shear"), (r"\bgive\b", "give"), (r"\b(crops?|field|harvest|garden|rows?|wheat|cut)\b", "crop")),
+    "knacker": ((r"\b(strip|salvage|harvest|scrap|take .* (apart|to pieces))\b", "strip"), (r"\b(fit|attach|put .* on)\b", "fit"), (r"\b(give|hooks?|rail|limbs?|parts?)\b", "rail")),
+    "pall": ((r"\b(close|shut|furl|down)\b", "close"), (r"\b(open|up|rain\w*|wet|cover)\b", "open")),
+    "larder": ((r"\bput .*(away|by)\b|\b(store|unload)\b", "away"), (r"\b(sort|tidy)\b", "sort")), "wheel": ((r"\b(herd|round (them|the)|animals|cows|sheep|bring them)\b", "herd"),),
+    "clinker": ((r"\b(brush|clean|scrape) me\b", "brush"), (r"\b(flues?|chimneys?|sweep|rake|soot)\b", "flues"), (r"\b(coal|give)\b", "give")),
+    "choir": ((r"\b(money|hand|earned|takings)\b", "purse"), (r"\b(play|sing|tune|music|song|hymn|another)\b", "tune")),
+    "paviour": ((r"\b(fill|holes?|level)\b", "fill"), (r"\b(start|from here)\b", "mark"), (r"\b(pave|road|lay|street)\b", "pave")),
+    "courser": ((r"\b(lost|lying|anybody|anyone)\b", "lost"), (r"\bhome\b", "lead:home"), (r"\b(doctor|clinic|hospital|nurse)\b", "lead:clinic"), (r"\b(factory|android)\b", "lead:android_factory"),
+                (r"\b(tavern|inn|warm|bar)\b", "lead:tavern"), (r"\b(shop|store|market)\b", "lead:store"), (r"\b(town|city|village)\b", "lead:town")),
 }
 
 
@@ -2530,9 +2721,9 @@ def heard(n, ctx, who, text, now):
     if k is None or not text or who != ctx.s.player.id or n.thing:
         return None
     t, E, op = " " + text.lower() + " ", DU.M(ctx).errands, None
-    if k == "pillar":
+    if k == "courier":
         op = next(("send:" + i for i in E._known(n) if ctx.name_of(i).lower() in t and re.search(r"\b(take|bring|give|send|deliver|carry|for|to)\b", t)), None)
-    elif k == "waiter" and re.search(r"\b(bring|fetch|get|want|need)\b", t):
+    elif k == "larder" and re.search(r"\b(bring|fetch|get|want|need)\b", t):
         ops = [b for b in E.view(n)[1] if b[0].startswith("ask:bring:")]
         op = next((b[0][4:] for b in ops if any(w in t for w in b[1].lower()[13:].split(" (")[0].split() if len(w) > 3)), None)
     op = op or next((fn for rx, fn in WORDS.get(k, ()) if re.search(rx, t)), None)
@@ -2549,8 +2740,8 @@ def words(n, ctx):
     if k is None:
         return ""
     J, v = JOBS[k], ST.view(n, "c:errand:" + k)
-    return "What you go about on is made for one trade, %s, and you do it all day, whoever you were before. It leaves you %s (%s). You can be asked to: %s." % (
-        J.du.label, v[1], v[2], "; ".join(a[1].lower() for a in J.asks) or "do just that")
+    return "What you go about on was put together at a yard for one trade, %s, and you do it all day, whoever you were before. It leaves you %s (%s). %s You can be asked to: %s." % (
+        J.du.label, v[1], v[2], YD.told(n, ctx), "; ".join(a[1].lower() for a in J.asks) or "do just that")
 
 
 __all__ = ["Errands", "Errand", "JOBS", "chassis", "candidates", "flag", "fold", "caps"]

@@ -108,7 +108,7 @@ USES = {
     "d:serve_table": use("waiting on tables", ("tavern", "kitchen", "club"), serve=.8, show=.3, coin=.2), "d:loans": use("asking after a book", ("library",), say=.3), "d:machine": use("seeing to one of my own", care=.7), "d:mind": use("minding a place", ("shop", "clerk", "guard", "library"), say=.25, wit=.15),
     "d:rehearse": use("performing", ("stage", "music", "club"), art=.8, show=.7), "d:haul": use("hauling", ("porter", "dock", "laborer", "builder"), tool=.6, dirt=.35),
     # other bodies
-    "c:tracked": use("a box on tracks", ("sweep", "road"), tool=.8, show=.5, dirt=.4, joke=.35), "c:errand": use("a little working body", tool=.7, show=.5, joke=.4), "c:head": use("only a head", tool=.3, still=.9, alone=.3),
+    "c:tracked": use("a box on tracks", ("sweep", "road"), tool=.8, show=.5, dirt=.4, joke=.35), "c:errand": use("a body made of other people", tool=.7, show=.5, mind=.3, hurt=.15), "c:head": use("only a head", tool=.3, still=.9, alone=.3),
 }
 
 
@@ -117,15 +117,16 @@ for _k, _d in _DEVICES.items():
     USES["m:" + _k] = use(_d["label"].lower() if _d["label"].startswith("The ") else ("an " if _d["label"][0] in "AEIOU" else "a ") + _d["label"].lower(), _d["fit"], **_d["use"])
 
 
-# the small working bodies, each its own (catalog.CHASSIS, errand.py): a tea urn is not a dustbin
+# the yard machines, each its own (catalog.CHASSIS, errand.py).  They are all of them made of somebody (mind), and to carry people home in the dark is
+# still not the same as to eat what is lying in the road
 for _k, _m in {
-        "stork": dict(tool=.4, show=.4, alone=.3, care=.2), "panecrab": dict(tool=.55, dirt=.3, show=.4, joke=.3), "snail": dict(tool=.6, dirt=1, show=.4, joke=.5),
-        "samovar": dict(serve=.7, care=.55, show=.3, tool=.2), "pillar": dict(tool=.45, serve=.4, show=.4, joke=.3, care=.25), "bintoad": dict(tool=.8, dirt=1, show=.5, joke=.8),
-        "moth": dict(tool=.3, alone=.5, care=.25, wit=.2, show=.2), "gasbag": dict(show=1, say=.4, art=.35, joke=.35), "pallbearer": dict(care=.55, alone=.4, art=.2, tool=.2),
-        "ladder": dict(tool=.7, show=.3, joke=.3, serve=.2), "eel": dict(tool=.7, dirt=.8, harm=.35, joke=.4, alone=.4), "barber": dict(art=.6, care=.25, tool=.3),
-        "rocker": dict(care=1, joke=.4, show=.3, serve=.3), "gamp": dict(serve=.6, care=.5, joke=.5, tool=.3), "waiter": dict(serve=.9, tool=.5, show=.2),
-        "crowwheel": dict(tool=.5, joke=.6, alone=.7, show=.2), "flue": dict(tool=.5, dirt=1, joke=.4), "organ": dict(art=1, show=.9, coin=.5, joke=.2, tool=.2),
-        "cobbler": dict(tool=.6, dirt=.5, alone=.2, art=.15), "hound": dict(care=.5, serve=.4, joke=.4, show=.2, tool=.2)}.items():
+        "gibbet": dict(tool=.4, show=.6, alone=.4, care=.35, hurt=.2, mind=.15), "glazier": dict(tool=.55, dirt=.3, show=.4, joke=.15, mind=.3), "scour": dict(tool=.6, dirt=1, show=.3, mind=.3, alone=.2),
+        "feeder": dict(serve=.6, care=.6, show=.3, tool=.4, mind=.25), "courier": dict(tool=.4, serve=.35, show=.4, care=.3, mind=.45), "maw": dict(tool=.9, dirt=1, show=.4, harm=.35, joke=.3, mind=.25),
+        "vigil": dict(tool=.3, alone=.55, care=.35, wit=.2, show=.2, mind=.25), "lung": dict(show=1, say=.5, art=.2, hurt=.3, mind=.4), "bearer": dict(care=.65, alone=.4, art=.2, tool=.2, mind=.2),
+        "scaffold": dict(tool=.7, show=.3, serve=.2, mind=.25), "gullet": dict(tool=.75, dirt=.8, harm=.45, alone=.45, mind=.25), "reaper": dict(tool=.55, art=.15, harm=.3, mind=.3),
+        "knacker": dict(tool=.4, wit=.25, harm=1, mind=.6, dirt=.4), "pall": dict(serve=.55, care=.6, show=.3, tool=.35, mind=.45), "larder": dict(serve=.7, tool=.6, show=.2, alone=.15, mind=.3),
+        "wheel": dict(tool=.6, hurt=.7, alone=.6, show=.4, mind=.3), "clinker": dict(tool=.5, dirt=1, hurt=.35, mind=.2), "choir": dict(art=1, show=.8, coin=.5, mind=.4, tool=.2),
+        "paviour": dict(tool=.6, dirt=.55, alone=.2, art=.15, harm=.1, mind=.2), "courser": dict(care=.55, serve=.3, show=.25, tool=.25, mind=.15)}.items():
     _x = K.MODELS["errand"][K.INDEX["errand"][_k]]
     USES["c:errand:" + _k] = use("%s %s, going about %s" % ("an" if _x["name"][0] in "AEIOU" else "a", _x["name"].lower(), K.CHASSIS[_k][4]), _x["roles"], **_m)
 
@@ -136,7 +137,7 @@ for _k, _d in _RIGS.items():
 
 
 def body_use(n):
-    """What it is to go about on what it goes about on, when that is no body: "c:errand:pillar", "c:tracked" - or None."""
+    """What it is to go about on what it goes about on, when that is no body: "c:errand:courier", "c:tracked" - or None."""
     t = n.part("torso")
     if t is None or t["c"] not in ("tracked", "errand"):
         return None
