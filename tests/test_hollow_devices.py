@@ -117,7 +117,7 @@ const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 // ---- a stand-in world
-const H = 128;
+const H = 192;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
   const chunks = new Map();

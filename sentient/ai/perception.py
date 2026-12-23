@@ -18,6 +18,7 @@ Hearing
 import math
 
 from ..world import blocks as B
+from ..world.chunk import H
 
 FOLIAGE = {B.bid(n): d for n, d in (("tall_grass", 0.25), ("fern", 0.25), ("leaves_oak", 0.45), ("leaves_birch", 0.45),
                                       ("leaves_pine", 0.5), ("leaves_jungle", 0.55), ("leaves_acacia", 0.4), ("leaves_dark", 0.55),
@@ -97,7 +98,7 @@ def light_at(world, pos, daylight, cache=None):
     if cache is not None and key in cache:
         return cache[key]
     sky = 1.0
-    for yy in range(y + 1, min(127, y + 30)):
+    for yy in range(y + 1, min(H - 1, y + 30)):
         v = world.get(x, yy, z)
         if v and B.OPAQUE[v]:
             sky = 0.25  # indoors / under cover: indirect light only

@@ -445,7 +445,7 @@ try {
   // ---- a stand-in world: a deck floor, the three anchors with their tiles
   const NAMES = ['air', 'hollow_deck', 'hdev_echo', 'hdev_maw', 'hdev_memory'];
   const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: name === 'hdev_memory' ? 'chair' : 'carpet' })) };
-  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const H = 192, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
   const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
@@ -617,7 +617,7 @@ try {
     dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } } } };
   const NAMES = ['air', 'hollow_deck', 'hdev_cocoon'];
   const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
-  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const H = 192, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
   const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
@@ -2067,7 +2067,7 @@ if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KEY + ' in devices.js' 
 if (M.stub) { console.log(JSON.stringify({ stub: true })); process.exit(0); }
 
 // ---- a small world with the device in it
-const H = 128, Y = 40, X0 = 8;
+const H = 192, Y = 40, X0 = 8;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
 const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); return chunks.get(k); };
 const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));

@@ -11,7 +11,7 @@ import random
 from ..core.noise import Perlin
 from ..core.rng import hash64, smoothstep, clamp, seg_dist
 
-H = 128              # world height in blocks
+H = 128              # the height of the world for generations 1 to 3 (chunk.OLD_H); generation 4: WorldMap2.top
 SEA = 48             # first land level
 WATER = 47           # top y of sea water blocks
 LATTICE = 8          # lattice spacing for slowly varying fields

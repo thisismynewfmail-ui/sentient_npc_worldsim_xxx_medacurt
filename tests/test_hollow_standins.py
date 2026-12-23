@@ -844,8 +844,8 @@ G('tiles', () => {
   const b = hub.tileLooks('1,2,3');
   hub.onDeviceState({ pos: [1, 2, 3], gone: true });
   const c = hub.tileLooks('1,2,3');
-  // a chunk payload: tile index i = ((x & 15) << 4 | (z & 15)) * 128 + y
-  const tiles = {}; tiles[String(((5 << 4) | 9) * 128 + 61)] = { type: 'hdev', kind: 'frame', v: 2, lk: ['C'] };
+  // a chunk payload: tile index i = ((x & 15) << 4 | (z & 15)) * 192 + y
+  const tiles = {}; tiles[String(((5 << 4) | 9) * 192 + 61)] = { type: 'hdev', kind: 'frame', v: 2, lk: ['C'] };
   hub._chunkTiles({ cx: 2, cz: -1, tiles });
   // the manager v2 (devices.js) offers its live KIND entries: a known kind gives its definition, an unknown one nothing
   const kd = HUB.Hollow.prototype.kindDef.call(hub, 'frame');

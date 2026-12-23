@@ -159,7 +159,7 @@ class Place:
     def read(self, world, now):
         """What there is here, off the blocks: [{"id", "k", "p", "n"}]; where to stand for each is found when it is wanted."""
         x0, y0, z0, x1, y1, z1 = self.box
-        y0, y1 = max(1, y0), min(126, y1)
+        y0, y1 = max(1, y0), min(H - 2, y1)
         spots, floors, whole = [], [], True
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):

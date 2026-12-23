@@ -28,7 +28,7 @@ from ..core.rng import hash64, clamp
 from ..world import names as N
 from .city_engine import TownPlanner, STORES, ERA_NO_STORES, FIELD_CROPS, N_, E_, S_, W_
 from .structures import catalogue as CAT
-from ..world.chunk import H
+from ..world.chunk import OLD_H as H        # (generation 3 builds under the sky worlds had then)
 
 GEN3 = 3
 

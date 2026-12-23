@@ -3,6 +3,7 @@
 // first-person controller collides like the server and NPCs do.
 
 export const N = 0, E = 1, S = 2, W = 3;
+export const WORLD_H = 192;            // the height of the world in blocks (sentient/world/chunk.py H)
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const PANEL = 3 / 16;
 

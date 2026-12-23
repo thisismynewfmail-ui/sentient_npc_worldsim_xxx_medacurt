@@ -131,7 +131,7 @@ function stoneWorld() {
     'SWC1'.split('').forEach((ch, i) => dv.setUint8(i, ch.charCodeAt(0)));
     dv.setInt32(4, cx, true); dv.setInt32(8, cz, true); dv.setUint32(12, 1, true); dv.setUint32(16, 0, true);
     const ids = new Uint16Array(buf, 20, VOL);
-    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * 128 + y] = id.stone;
+    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * 192 + y] = id.stone;
     w._ingest(cx, cz, buf);
   }
   return w;

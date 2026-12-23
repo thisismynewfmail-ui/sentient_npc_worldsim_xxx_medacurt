@@ -40,6 +40,7 @@
 import { h, panel, clear, titleCase, clamp } from './util.js';
 import { deckLayer, deckAtY, markerY, DECK_NAMES } from './hollow/decks.js';
 import { apiGet } from './net.js';
+import { WORLD_H } from './shapes.js';
 import { icon } from './icons.js';
 import {
   TOWN_KINDS, SITE_KINDS, ROAD_KINDS, LIFE_KINDS, EXP_KINDS, EXP_STATES, EXP_COL, townRadius, drawTown, drawWaystone, drawSelection,
@@ -1394,7 +1395,7 @@ export class MapWindow {
         if (!ch.ids) continue;
         for (let lx = 0; lx < 16; lx++) for (let lz = 0; lz < 16; lz++) {
           const y = Math.max(0, ch.height[(lz << 4) | lx] - 1);
-          const id = ch.ids[((lx << 4) | lz) * 128 + y];
+          const id = ch.ids[((lx << 4) | lz) * WORLD_H + y];
           if (!id) continue;
           const b = reg.blocks[id];
           const tn = b.tex.top || b.tex.all || b.tex.side;

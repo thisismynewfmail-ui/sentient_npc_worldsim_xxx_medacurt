@@ -129,6 +129,7 @@ def _field_rows(seed, size, opts, gz0, gz1):
 class WorldMap2(WorldMap):
     version = 2
     worldgen = 2              # the generation the world was created in (3: the world revamp; kept in the features from 3 on)
+    top = H                   # the top of its world (generation 4: chunk.H, worldmap4.py)
 
     def __init__(self, seed, size_blocks=4096, opts=None):
         super().__init__(seed, size_blocks)
@@ -554,8 +555,8 @@ class WorldMap2(WorldMap):
         hi = int(math.floor(h))
         if hi < 2:
             hi = 2
-        if hi > H - 6:
-            hi = H - 6
+        if hi > self.top - 6:
+            hi = self.top - 6
         if water_level is not None and hi >= water_level:
             water_level = None                          # (a town lifted the ground over it)
             river = False

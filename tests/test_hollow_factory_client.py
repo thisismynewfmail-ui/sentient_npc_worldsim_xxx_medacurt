@@ -204,7 +204,7 @@ const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 // ---- a stand-in world (as world.js keeps it: chunks by 'cx,cz' with their ids, meta, tiles and light - sky << 4 | block -
 // and a lightAt that makes a key string and an array every call, as world.lightAt does: a renderer calling it in a frame
 // shows in the heap)
-const H = 128;
+const H = 192;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
   const chunks = new Map();

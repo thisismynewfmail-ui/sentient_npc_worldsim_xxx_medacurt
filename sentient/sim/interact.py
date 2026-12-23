@@ -27,6 +27,7 @@ import random
 
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
+from ..world.chunk import H
 from ..items import items as I
 from ..items import clothing as C
 from ..items import crafting as K
@@ -1459,14 +1460,14 @@ class Interact:
             fk = {"oak": "oak_wide3" if rng.random() < 0.2 else "oak3", "birch": "birch3", "pine": "pine3", "jungle": "jungle3",
                   "acacia": "acacia3", "dark": "dark3", "maple": "oak3", "cherry": "cherry3", "palm": "palm3", "spruce": "spruce3",
                   "willow": "willow3", "redwood": "redwood3"}.get(kind, "oak3")
-            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), 120 - y)))
+            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), H - 8 - y)))
         elif getattr(self.s.wm, "version", 1) >= 2:
             # a world of generation 2 grows the trees of its own forests
             from ..world import flora
             fk = {"oak": "oak_big" if rng.random() < 0.25 else "oak", "birch": "birch", "pine": "spruce", "jungle": "jungle",
                   "acacia": "acacia", "dark": "dark", "maple": "maple_red", "cherry": "cherry", "palm": "palm", "spruce": "spruce",
                   "willow": "willow", "redwood": "redwood"}.get(kind, "oak")
-            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), 120 - y)))
+            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), H - 8 - y)))
         else:
             from ..world.terrain import _tree_blocks
             blocks = _tree_blocks(kind if kind in ("oak", "birch", "pine", "jungle", "acacia", "dark") else "oak", rng, 0)

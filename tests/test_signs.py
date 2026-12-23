@@ -130,7 +130,7 @@ globalThis.self = { postMessage: (m) => { res = m; } };
 await import('./mesher.mjs');
 const faces = new Uint16Array(blocks.length * 6), front = new Int32Array(blocks.length).fill(-1), colors = blocks.map((b) => b.color);
 self.onmessage({ data: { type: 'init', blocks, faces, front, colors } });
-const W = 32, H = 128, P = 8;
+const W = 32, H = 192, P = 8;
 const ids = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H), bio = new Uint8Array(W * W).fill(4);
 const at = (lx, y, lz) => ((lx + P) * W + (lz + P)) * H + y;
 for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) for (let y = 0; y <= 10; y++) ids[(x * W + z) * H + y] = B.stone;
@@ -232,12 +232,12 @@ def node_part():
 # ------------------------------------------------------------------------------------------------- 2. the server
 def payload_tiles(data):
     magic, cx, cz, ver, tl = struct.unpack_from("<4siiII", data, 0)
-    off = struct.calcsize("<4siiII") + 16 * 16 * 128 * 3
+    off = struct.calcsize("<4siiII") + 16 * 16 * 192 * 3
     return json.loads(data[off:off + tl].decode("utf-8")), ver
 
 
 def tile_key(x, y, z):
-    return str((((x & 15) << 4) | (z & 15)) * 128 + y)
+    return str((((x & 15) << 4) | (z & 15)) * 192 + y)
 
 
 def edits_at(ws, pos):
@@ -308,7 +308,7 @@ def server_part(seed, data):
             c = w.get_chunk(cx + dx, cz + dz)
             for i, t in (c.tiles.items() if c else ()):
                 if t.get("type") == "sign" and (t.get("text") or "").strip() and ":" in str(t.get("plot") or "") and B.SHAPE[c.ids[i]] == "sign":
-                    x, y, z = c.cx * 16 + ((i // 128) >> 4), i % 128, c.cz * 16 + ((i // 128) & 15)
+                    x, y, z = c.cx * 16 + ((i // 192) >> 4), i % 192, c.cz * 16 + ((i // 192) & 15)
                     if B.BLOCKS[c.ids[i]]["name"] == "sign":
                         fx, fz = B.DIRS[c.meta[i] & 3]
                         clear = all(w.get(x + fx * k, y, z + fz * k) == 0 for k in (1, 2, 3))
@@ -586,7 +586,7 @@ try {
       if (!c || !c.ids || !c.meshes.length || c.dirty || c.meshing || w.signs.queue.length) return false;
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const n = w.chunk((x >> 4) + dx, (z >> 4) + dz); if (!n || !n.meshes.length || n.dirty || n.meshing) return false; }
       const m = w.signs.byChunk.get((x >> 4) + ',' + (z >> 4));
-      const e = m && m.get(((((x & 15) << 4) | (z & 15)) * 128) + y);
+      const e = m && m.get(((((x & 15) << 4) | (z & 15)) * 192) + y);
       return !!(e && e.layer >= 0 && !e.queued && e.text === t.text.trim());
     }, t, { timeout: 420000, polling: 500 }).then(() => true, () => false);
     await sleep(1200);

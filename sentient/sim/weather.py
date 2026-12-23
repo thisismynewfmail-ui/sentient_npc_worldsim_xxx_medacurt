@@ -593,7 +593,7 @@ class Weather:
         x, y, z = int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2]))
         sheltered = False
         w = self.s.world
-        for yy in range(y + 2, min(127, y + 24)):
+        for yy in range(y + 2, min(H - 1, y + 24)):
             v = w.get(x, yy, z)
             if v and ROOF[v]:
                 sheltered = True

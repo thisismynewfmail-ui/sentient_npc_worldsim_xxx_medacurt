@@ -4,11 +4,11 @@
 // Vertices also carry the biome look of their spot (grass, foliage and water tints blended across biome borders,
 // how strongly the seasons shift them, how snow lies there) and whether the sky reaches them (no snow, wetness or
 // rain look under a roof); and each chunk reports what in it gives off ambient particles or glows (emitters).
-import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts } from './shapes.js';
+import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
 import { EK } from './emitters.js';
 
-const H = 128;
+const H = WORLD_H;
 let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, south, west, east]
 let FRONT = null;     // Int32Array(n): front layer or -1
 let COLOR = null;     // block base colours (for flowers)

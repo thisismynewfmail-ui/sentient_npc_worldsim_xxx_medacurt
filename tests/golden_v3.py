@@ -20,29 +20,16 @@ from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from oldworld import old_layers              # noqa: E402
+
 GOLDEN = os.path.join(HERE, "golden_v3.json")
-OLD_H = 128
 CASES = [("default", 4242, 2048, None, 14), ("canyon_future", 777, 2048, {"terrain": "canyonlands", "era": "future"}, 9),
          ("medieval", 1234, 2048, {"era": "medieval"}, 12), ("modern_fjords", 99, 2048, {"terrain": "fjords", "era": "modern"}, 9)]
 
 
 def _h(obj):
     return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode("utf-8")).hexdigest()
-
-
-def old_layers(ch):
-    """(ids, meta, tiles) of a chunk as it was when worlds were 128 blocks high, whatever the height is now."""
-    from sentient.world.chunk import H
-    if H == OLD_H:
-        return ch.ids.tobytes(), bytes(ch.meta), ch.tiles
-    ids, meta = [], []
-    for c in range(256):
-        base = c * H
-        if any(ch.ids[base + OLD_H:base + H]):
-            raise AssertionError("a block above the old top of the world in chunk %d,%d" % (ch.cx, ch.cz))
-        ids.append(ch.ids[base:base + OLD_H].tobytes())
-        meta.append(bytes(ch.meta[base:base + OLD_H]))
-    return b"".join(ids), b"".join(meta), {(i // H) * OLD_H + i % H: t for i, t in ch.tiles.items()}
 
 
 def chunk_hash(ch):

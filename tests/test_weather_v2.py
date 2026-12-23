@@ -44,6 +44,8 @@ import types
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from sentient.world.chunk import H          # noqa: E402  (the height of a chunk column)
+
 FAILS = []
 
 
@@ -192,8 +194,8 @@ def main():
         cover_plants = {}
         for c, col, x, z in cols:
             y = c.heightmap[col]
-            if y != 255 and c.ids[col * 128 + y] in W._COVER:
-                cover_plants[(x, z)] = (y, c.ids[col * 128 + y], c.meta[col * 128 + y], c.tiles.get(col * 128 + y))
+            if y != 255 and c.ids[col * H + y] in W._COVER:
+                cover_plants[(x, z)] = (y, c.ids[col * H + y], c.meta[col * H + y], c.tiles.get(col * H + y))
         wx.snow = [0.0] * n
         sync_all(s)
         stages = {}
@@ -339,8 +341,8 @@ def main():
             check(fl_back == len(flowers), "flowers came back with their genes (%d of %d)" % (fl_back, len(flowers)))
 
         # ---- ice on still water
-        water = [(c, col, x, z) for c, col, x, z in cols if c.heightmap[col] != 255 and c.ids[col * 128 + c.heightmap[col]] == W.WATER
-                 and (c.meta[col * 128 + c.heightmap[col]] & 15) == 0 and W.ICE_F[c.biomes[col]] > 0.5]
+        water = [(c, col, x, z) for c, col, x, z in cols if c.heightmap[col] != 255 and c.ids[col * H + c.heightmap[col]] == W.WATER
+                 and (c.meta[col * H + c.heightmap[col]] & 15) == 0 and W.ICE_F[c.biomes[col]] > 0.5]
         if not water and spot:
             # no pond near: dig one where the roof stood
             x0, y0, z0 = spot
@@ -352,10 +354,10 @@ def main():
         if water:
             wx.frost = [3.0] * n
             sync_all(s)
-            frozen = sum(1 for c, col, x, z in water if c.ids[col * 128 + c.heightmap[col]] == W.ICE)
+            frozen = sum(1 for c, col, x, z in water if c.ids[col * H + c.heightmap[col]] == W.ICE)
             wx.frost = [0.0] * n
             sync_all(s)
-            thawed = sum(1 for c, col, x, z in water if c.ids[col * 128 + c.heightmap[col]] == W.WATER)
+            thawed = sum(1 for c, col, x, z in water if c.ids[col * H + c.heightmap[col]] == W.WATER)
             check(frozen == len(water) and thawed == len(water), "still water freezes in a long frost and thaws again (%d of %d, then %d)"
                   % (frozen, len(water), thawed))
         else:
@@ -377,8 +379,8 @@ def main():
         wx.wet = [round(0.11 * (i % 9), 3) for i in range(n)]
         wx.frost = [round(0.2 * (i % 5), 3) for i in range(n)]
         sync_all(s)
-        snow_blocks = {(c.cx, c.cz, col): c.meta[col * 128 + c.heightmap[col]] for c, col, x, z in cols
-                       if c.heightmap[col] != 255 and c.ids[col * 128 + c.heightmap[col]] == W.SNOW}
+        snow_blocks = {(c.cx, c.cz, col): c.meta[col * H + c.heightmap[col]] for c, col, x, z in cols
+                       if c.heightmap[col] != 255 and c.ids[col * H + c.heightmap[col]] == W.SNOW}
         before = json.loads(json.dumps(wx.to_json()))
         rnd_next = wx.rng.random()
         wx.rng.setstate((before["rng"][0], tuple(before["rng"][1]), before["rng"][2]))
@@ -404,7 +406,7 @@ def main():
         check(not diff, "the weather state comes back exactly (%s)" % (", ".join(diff) if diff else "fields, air masses, cyclones, snow, wet, frost, override, timers"))
         check(wx.rng.random() == rnd_next, "the weather's random generator carries on where it was")
         kept = sum(1 for (cx, cz, col), m in snow_blocks.items()
-                   if (lambda c: c is not None and c.ids[col * 128 + c.heightmap[col]] == W.SNOW and c.meta[col * 128 + c.heightmap[col]] == m)(s.world.chunks.get((cx, cz))))
+                   if (lambda c: c is not None and c.ids[col * H + c.heightmap[col]] == W.SNOW and c.meta[col * H + c.heightmap[col]] == m)(s.world.chunks.get((cx, cz))))
         check(kept == len(snow_blocks), "the snow lying in the world is still there (%d of %d columns)" % (kept, len(snow_blocks)))
         st = s.weather.state(s.player.pos)
         check(st["kind"] == "rain", "an admin override still holds after the reload (%s)" % st["kind"])
@@ -578,7 +580,7 @@ def fixes(app, conn, data):
         for k in fresh:
             c = w.chunks[k]
             snap[k] = (bytes(c.ids.tobytes()), bytes(c.meta), json.dumps({str(i): t for i, t in sorted(c.tiles.items())}, sort_keys=True))
-        laid = sum(1 for k in fresh for col in range(256) if (lambda c: c.heightmap[col] != 255 and c.ids[col * 128 + c.heightmap[col]] in (W.SNOW, W.ICE))(w.chunks[k]))
+        laid = sum(1 for k in fresh for col in range(256) if (lambda c: c.heightmap[col] != 255 and c.ids[col * H + c.heightmap[col]] in (W.SNOW, W.ICE))(w.chunks[k]))
         buried = sum(1 for k in fresh for t in w.chunks[k].tiles.values() if t.get("type") == "buried")
         unload_all(s)
         keys = load_area(s, area[0], area[1], 2)
@@ -782,7 +784,7 @@ def fixes(app, conn, data):
                 c = w.chunks.get((xx >> 4, zz >> 4))
                 if c is None:
                     continue
-                base = (((xx & 15) << 4) | (zz & 15)) * 128
+                base = (((xx & 15) << 4) | (zz & 15)) * H
                 for yy in range(40, 110):
                     b_ = c.ids[base + yy]
                     if b_ == W.WATER:
@@ -1017,7 +1019,7 @@ globalThis.self = { postMessage: (m) => { out = m; } };
 await import('./mesher.mjs');
 const faces = new Uint16Array(blocks.length * 6), front = new Int32Array(blocks.length).fill(-1), colors = blocks.map((b) => b.color);
 self.onmessage({ data: { type: 'init', blocks, faces, front, colors } });
-const W = 32, H = 128, P = 8;
+const W = 32, H = 192, P = 8;
 const ids = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H), bio = new Uint8Array(W * W);
 // grass ground at y 10 everywhere; a stone roof at y 14 over chunk-local x 4..9, z 4..9; west half desert, east half jungle
 for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) {
@@ -1114,7 +1116,7 @@ setup(blocks);
 const { World, VOL } = await import('./world.mjs');
 const id = Object.fromEntries(blocks.map((b) => [b.name, b.id]));
 const w = new World({});
-const at = (c, x, y, z) => c.ids[((((x & 15) << 4) | (z & 15)) * 128) + y];
+const at = (c, x, y, z) => c.ids[((((x & 15) << 4) | (z & 15)) * 192) + y];
 w.loading.set('0,0', {});
 w.set(3, 70, 5, id.snow_layer, 1, null);          // arrives first: the chunk is still loading
 w.set(4, 70, 5, id.snow_layer, 1, null);

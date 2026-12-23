@@ -30,6 +30,7 @@ from ..core.rng import clamp
 from ..items import items as I
 from ..world import blocks as B
 from ..world import fauna as FA
+from ..world.chunk import H
 from . import HEAD, PART, LIMBS, SLOT_NAMES, is_android
 from . import bond as BD
 from . import catalog as K
@@ -134,7 +135,7 @@ def scan(n, ctx, key, c, r, lo, hi, test, every=40.0):
     x0, y0, z0 = cell(c)
     for x in range(x0 - r, x0 + r + 1):
         for z in range(z0 - r, z0 + r + 1):
-            for y in range(max(1, y0 + lo), min(126, y0 + hi) + 1):
+            for y in range(max(1, y0 + lo), min(H - 2, y0 + hi) + 1):
                 v = w.get(x, y, z)
                 if v and test(v):
                     out.append((x, y, z))

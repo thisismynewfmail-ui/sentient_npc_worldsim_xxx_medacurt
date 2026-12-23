@@ -62,7 +62,7 @@ const reg = { blocks: DATA.blocks };
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 const out = {};
 const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 1500) }; } };
-const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const H = 192, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 // ---- a stand-in world (chunks by 'cx,cz': ids, meta, tiles, light), with the chunk materials' shared uniforms
 function makeWorld() {
   const chunks = new Map();

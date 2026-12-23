@@ -3,11 +3,11 @@
 // raycasting.
 import * as THREE from 'three';
 import { fetchChunk } from './net.js';
-import { T, collisionBoxes, visualBoxes } from './shapes.js';
+import { T, collisionBoxes, visualBoxes, WORLD_H } from './shapes.js';
 import { hexToRgb } from './util.js';
 import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
 
-export const CS = 16, H = 128, VOL = CS * CS * H;
+export const CS = 16, H = WORLD_H, VOL = CS * CS * H;
 const PAD = 8;
 const W = CS + 2 * PAD;
 
@@ -857,8 +857,8 @@ export class World {
       g.setAttribute('aTint', new THREE.BufferAttribute(d.tint, 4));
       g.setAttribute('aLight', new THREE.BufferAttribute(d.light, 4));
       g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(128, 1024, 128), 1100);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(256, 2048, 256));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(128, H * 8, 128), H * 8 + 80);
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(256, H * 16, 256));
       const mesh = new THREE.Mesh(g, this.materials[pass]);
       mesh.position.set(c.cx * 16, 0, c.cz * 16);
       mesh.scale.set(1 / 16, 1 / 16, 1 / 16);
