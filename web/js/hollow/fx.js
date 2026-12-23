@@ -324,6 +324,7 @@ export class HollowFx {
     this.game = game;
     this.hub = hub;
     this.fx = [];
+    this.peals = [];
     this.time = 0;
     this.S = null;
     this._errs = new Map();
@@ -554,18 +555,34 @@ export class HollowFx {
     }
     return null;
   }
-  // how loud a player has set the carillon that rings (its cosmetic `peal`, 0..1; 0.7 is as made): the nearest one within
-  // 12 m of the strike
-  _pealVol(p) {
+  // the carillon that rings at p: the nearest one within 12 m, or null
+  _carillon(p) {
     const D = this.hub && this.hub.devices;
-    if (!Array.isArray(p) || !D || !D.devs || typeof D.devs.values !== 'function') return 1;
-    let bd = 12, v = 1;
+    if (!Array.isArray(p) || !D || !D.devs || typeof D.devs.values !== 'function') return null;
+    let bd = 12, best = null;
     for (const dv of D.devs.values()) {
       if (!dv || dv.kind !== 'carillon' || !Array.isArray(dv.pos)) continue;
-      const d = Math.hypot(dv.pos[0] + 0.5 - p[0], dv.pos[1] - p[1], dv.pos[2] + 0.5 - p[2]), c = dv.cfg ? dv.cfg.peal : null;
-      if (d < bd) { bd = d; v = typeof c === 'number' && c - c === 0 ? clamp(c) / 0.7 : 1; }
+      const d = Math.hypot(dv.pos[0] + 0.5 - p[0], dv.pos[1] - p[1], dv.pos[2] + 0.5 - p[2]);
+      if (d < bd) { bd = d; best = dv; }
     }
-    return v;
+    return best;
+  }
+  // a peal's strokes, each when the striker falls (0.45 s apart), asked of the carillon at that moment: as loud as its player
+  // has set it (its cosmetic `peal`, 0..1; 0.7 is as made) - and none once a wedge holds its striker or its spindle is
+  // caught (st.wedge; st.still 1 - 2 is the alarm's stillness, whose own round rings out): what the arm does not strike
+  // does not sound
+  _peals(dt) {
+    const au = this.game && this.game.audio;
+    for (let i = this.peals.length - 1; i >= 0; i--) {
+      const q = this.peals[i], dv = q.dv, st = (dv && dv.st) || null;
+      if (!au || !au.ctx || typeof au.hollowPeal !== 'function' || (st && (st.wedge || st.still === 1))) { this.peals.splice(i, 1); continue; }
+      for (q.t += dt; q.n < q.seq.length && q.n * 0.45 <= q.t + 0.05; q.n++) {
+        if (q.n * 0.45 < q.t - 0.4) continue;                              // (the window was away: a stroke gone by is not made up for)
+        const c = dv && dv.cfg ? dv.cfg.peal : null;
+        au.hollowPeal(q.loud * (typeof c === 'number' && c - c === 0 ? clamp(c) / 0.7 : 1), q.seq[q.n], Math.max(0, q.n * 0.45 - q.t));
+      }
+      if (q.n >= q.seq.length) this.peals.splice(i, 1);
+    }
   }
   // a factory effect near enough to be seen: what fx.js draws of it, and its sound
   _factory(k, m, at, loud, snd, au) {
@@ -605,10 +622,11 @@ export class HollowFx {
     switch (k) {
       case 'hollow_arc': call('hollowArc'); break;
       case 'hollow_peal': {
-        // the striker's sequence: a strike every 0.45 s (at most 12)
-        const seq = Array.isArray(m.seq) ? m.seq : [0], v = loud * this._pealVol(m.pos);
-        let n = 0;
-        for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(v, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
+        // the striker's sequence: a strike every 0.45 s (at most 12); the first at once, the rest as they fall (_peals)
+        const seq = (Array.isArray(m.seq) ? m.seq : [0]).slice(0, 12).map((tb) => (Number.isFinite(+tb) ? +tb : 0));
+        this.peals.push({ dv: this._carillon(m.pos), seq, loud, t: 0, n: 0 });
+        if (this.peals.length > 8) this.peals.shift();
+        this._peals(0);
         break;
       }
       case 'hollow_haze': if (m.on !== 0 && m.on !== false) call('hollowExhale'); break;     // (on: 0, the haze gone: no breath)
@@ -823,6 +841,7 @@ export class HollowFx {
   update(dt, camera) {
     if (this.disposed) return;
     try { this._landmarks(Math.min(0.25, Math.max(0, dt || 0)), camera || camOf(this.game)); } catch (err) { this._fail('landmarks', err); }
+    if (this.peals.length) { try { this._peals(Math.max(0, dt || 0)); } catch (err) { this.peals.length = 0; this._fail('peal', err); } }
     if (!this.S) return;
     this.time += dt;
     const cam = camera || camOf(this.game);
@@ -1142,6 +1161,7 @@ export class HollowFx {
     if (this.disposed) return;
     this.disposed = true;
     this._lmQuiet();
+    this.peals.length = 0;
     for (const f of [...this.fx]) this._end(f);
     if (this.group.parent) this.group.parent.remove(this.group);
     this.group.clear();

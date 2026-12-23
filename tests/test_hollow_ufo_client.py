@@ -665,6 +665,17 @@ try {
       const ring = (cfg, x = 0) => { devs.set('car', { id: 'car', pos: [x, G, 0], kind: 'carillon', st: {}, cfg }); F.onFx({ kind: 'hollow_peal', pos: [0.5, G + 3, 0.5], seq: [0] }); devs.delete('car'); };
       ring(undefined); ring({ peal: 0.7 }); ring({ peal: 0.35 }); ring({ peal: 1 }); ring({ peal: 0 }); ring({ peal: 'x' }); ring({ peal: 0 }, 40);
       g.audio.hollowPeal = f; }
+    // ... and its strokes fall one by one, 0.45 s apart: a wedge under the striker or a caught spindle ends the peal there; the
+    // alarm's stillness rings its round out; a stroke gone by while the window was away is not made up for
+    const strokes = []; { const f = g.audio.hollowPeal; let at = 0, got = [];
+      F.peals.length = 0;                                                  // (those of the cells above still ringing)
+      g.audio.hollowPeal = (l, i, d) => { got.push([i, +(at + d).toFixed(2)]); };
+      const go = (frames, dt = 1 / 60) => { for (let i = 0; i < frames; i++) { at += dt; F.update(dt, g.camera); } };
+      const peal = (then) => { got = []; at = 0; const car = { id: 'car', pos: [0, G, 0], kind: 'carillon', st: {}, cfg: {} }; devs.set('car', car);
+        F.onFx({ kind: 'hollow_peal', pos: [0.5, G + 3, 0.5], seq: [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7] }); then(car.st); go(400); devs.delete('car'); strokes.push(got); };
+      peal(() => {}); peal((st) => { go(60); st.wedge = 1; }); peal((st) => { go(60); st.still = 1; }); peal((st) => { go(60); st.still = 2; }); peal(() => { go(60); go(1, 2.0); });
+      strokes.push(F.peals.length);
+      g.audio.hollowPeal = f; }
     const gulp = [hears({ kind: 'hollow_gulp' }), heard.hollowIris || 0];     // (a belt's intake: the dry clicks of its blades)
     // on a deck the camera cannot see (the hub's deck culling): heard 9 dB a boundary quieter, not drawn
     let hidden = null;
@@ -689,7 +700,7 @@ try {
     F.dispose();
     for (let i = 0; i < 40; i++) tick(0.05);
     res[on ? 'sound' : 'quiet'] = { errors: fails.slice(before), running, left, maxD, sparksLive, osc: on ? g.audio.ctx.made.osc : 0, nodes: on ? g.audio.ctx.made.nodes : 0,
-      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze, gulp, louds };
+      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze, gulp, louds, strokes };
   }
   out.fx = res;
   // every new sound alone, with a card and without one
@@ -902,6 +913,14 @@ def main():
         lo = res["fx"]["sound"]["louds"]
         check(len(lo) == 7 and lo[0] > 0 and lo[1] == lo[5] == lo[6] == lo[0] and abs(lo[2] - lo[0] * 0.5) < 2e-3 and abs(lo[3] - lo[0] / 0.7) < 2e-3 and lo[4] == 0,
               "a carillon rings as loud as its player set it: none, 0.7, 0.35, 1, 0, junk, one 40 m off (%s)" % lo)
+        sk = res["fx"]["sound"]["strokes"]
+        want = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8]
+        in_time = all(abs(t - n * 0.45) <= 0.06 for g in (sk[0], sk[1], sk[2], sk[3]) for n, (_, t) in enumerate(g))
+        check([i for i, _ in sk[0]] == want and [i for i, _ in sk[3]] == want and in_time and sk[5] == 0,
+              "a peal's strokes fall one by one, 0.45 s apart, at most twelve - the alarm's stillness rings its round out (%s)" % sk[0])
+        check([i for i, _ in sk[1]] == want[:3] and [i for i, _ in sk[2]] == want[:3],
+              "a wedge under the striker, or its spindle caught, ends the peal where it is (%s, %s)" % (sk[1], sk[2]))
+        check([i for i, _ in sk[4]] == want[:3] + want[6:], "strokes gone by while the window was away are not made up for (%s)" % sk[4])
         gp = res["fx"]["sound"]["gulp"]
         check(gp[0] == 1 and gp[1] >= 1, "a belt's intake taking a thing is heard: its blades' clicks (%s)" % gp)
         hd = res["fx"]["sound"]["hidden"]
