@@ -1,5 +1,11 @@
-# Resume note: d1-lung (Dec 23)
+# d1-lung: you go on where another agent was stopped
 
-A first builder read and began to design this package on the main coordinator's machine for about half an hour (from ~09:10 UTC); then the owner approved more machines and the package moved to one of them. Nothing is
-committed on fp/d1-lung. What it left is in this folder: `notes.md` (its reading list, findings, traps: useful, check what you rely on), and `design.md` / `draft/` if they are there. You are the builder now: take over, keep
-what is good, improve what is not.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T12:37Z).
+- Branch fp/d1-lung: 66d894db Choir Lung: a breath strike has a cause, and its books and its panel say the same. Everything committed there is its work: keep it, do nothing twice.
+- Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/last_steps.md (read them first: they end in the middle of something).
+- Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
+- UNFINISHED EDITS are still in its worktree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-lung (1 files: eb/js/hollow/kind_lung.js): `git -C /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-lung diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.
+- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
+- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d1-lung/verify*/ and may be used, its judgement may not.
+
+An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-lung/resume_note_before.md.

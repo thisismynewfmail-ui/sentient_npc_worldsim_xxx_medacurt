@@ -11,8 +11,8 @@
   }
  },
  "id": "d1-lung",
- "run": "wf_8f9e8008-dcf",
- "started": "2026-12-23T09:38:58.908Z",
+ "run": "wf_5e4a0809-8fd",
+ "started": "2026-12-23T12:42:53.692Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -21,37 +21,16 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "af36e40a7a7abfcca",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a42d063e5dcc507a9",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "a10ff5065f745268d",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair",
    null,
-   "ae16cb3a62cc54643",
+   "aea2e17db9691b6ea",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d1-lung",
- "head": "66d894db719b0ab9a06b2e003c2d99ae92893665",
+ "head": "14d2c68af1fbef3aa96bc4139f8656504bfe42ac",
  "uncommitted": 1,
- "as_of": "2026-12-23T12:37Z"
+ "as_of": "2026-12-23T12:51Z"
 }
