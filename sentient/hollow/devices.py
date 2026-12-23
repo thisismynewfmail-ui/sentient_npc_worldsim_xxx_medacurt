@@ -150,7 +150,7 @@ def register(cls):
     kind = getattr(cls, "kind", "?")
     for t in getattr(cls, "touches", None) or ():
         if not touchable(t[0]):                         # (the hard rule, said at once: at run time it is only never done)
-            raise ValueError("%s touches %r: no device touches an intimate part, and an unknown one counts as one" % (kind, t[0]))
+            raise ValueError("%s touches %r: no device touches a part outside kindspec.TOUCHABLE" % (kind, t[0]))
     C = PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
     lost = KS.dials_read(KS.SPECS[kind]) - set(C.dials if C is not None else ()) if kind in KS.SPECS else ()
     if lost:
