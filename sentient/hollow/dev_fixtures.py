@@ -594,14 +594,16 @@ class Nexus(_Nexus):
     _cache = (None, -1e9, {})                            # (hive id, clock s, its needs): one reading for every eye on it
 
     def _needs(self, H, hive, now):
-        """The hive's needs {resource: 0..1}: the ledger's own vector in a factory hive (economy.needs - nothing before its
+        """The hive's needs {resource: 0..1}: the ledger's own vector in a factory hive (economy.needs - None before its
         carriers' first round, whose record that call would start: a panel only reads); in a v1 hive what its few counters
         say."""
         hid, t, v = self._cache
         if hid == hive.get("id") and 0.0 <= now - t < NEEDS_S:
             return v
         if ECO.is_v2(hive):
-            v = {k: f_(x) for k, x in ECO.needs(H, hive).items()} if isinstance(hive["eco"].get("logi"), dict) else {}
+            if not isinstance(hive["eco"].get("logi"), dict):
+                return None
+            v = {k: f_(x) for k, x in ECO.needs(H, hive).items()}
         else:
             v = {"power": clamp((0.95 - f_(hive.get("power"), 1.0)) / 0.95), "lumen": clamp((8.0 - f_(hive.get("lumen"))) / 8.0),
                  "reach": clamp((0.7 - f_(hive.get("reach"), 0.5)) / 0.7), "faces": 0.0 if f_(hive.get("faces")) > 0 else 0.3}
@@ -611,9 +613,11 @@ class Nexus(_Nexus):
     def vals(self, H, hive, dev, slot, n, sm):
         now, idx = H.now(), H.s.npcs.index
         need = self._needs(H, hive, now)
+        counted, need = need is not None, need or {}
         top = sorted((e for e in need.items() if e[1] >= 0.02), key=lambda e: (-e[1], e[0]))
         out = {"smear": smeared(dev, now), "lacks": [{"res": _res_words(k), "how": self._how(x)} for k, x in top[:6]],
-               "wants": "nothing: every store is full" if not top else "%s, %s" % (_res_words(top[0][0]), self._how(top[0][1])),
+               "wants": "%s, %s" % (_res_words(top[0][0]), self._how(top[0][1])) if top else
+               "nothing: every store is full" if counted else "its stores are not counted yet",
                "doctrine": WILL.get(hive.get("doctrine"), "its own"), "alloc": self._planned(H, hive, now), "decks": [], "short": None,
                "watch": "it keeps no watches", "out": None}
         for k, _, fam in FAMILIES:

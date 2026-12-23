@@ -463,10 +463,16 @@ def table_nexus():
     fam = [r for r in F.RES if r not in ("money", "hoard") and not any(r in f for _, _, f in F.FAMILIES)]
     check(not left and not fam, "nexus: everything the hive can lack has a plain name and a place among its needs %s %s" % (left, fam))
     # a whole factory's dais (the plan's hive): its needs, its decks, what stands short of hands
+    # ... which a panel only reads: before the carriers' first round there is no count of its stores, and it starts none
     H2 = t.FZ.HS.stand_h()
     h2 = t.FZ.HS.v2_hive(H2)
-    v = K.vals(H2, h2, H2.devices.devices_of(h2, "nexus")[0], None, None, None)
+    d2 = H2.devices.devices_of(h2, "nexus")[0]
+    had = sorted(h2["eco"])
+    v = K.vals(H2, h2, d2, None, None, None)
+    check(v["wants"] == "its stores are not counted yet" and v["lacks"] == [] and sorted(h2["eco"]) == had and "logi" not in had,
+          "nexus's panel, before a hive's first round: %s" % v["wants"])
     need = ECO.needs(H2, h2)
+    v = K.vals(H2, h2, d2, None, None, None)
     check(v["wants"].endswith("desperately") and len(v["lacks"]) == 6 and v["b_calm"] == round(max(need[r] for r in need if r.split(":")[0] in F.FAMILIES[5][2]), 3)
           and len(v["decks"]) >= 2 and all(r["held"].startswith("0 of ") and r["power"] == "full" for r in v["decks"]) and v["doctrine"].startswith("labour")
           and v["short"].startswith("Labor Loom"),
