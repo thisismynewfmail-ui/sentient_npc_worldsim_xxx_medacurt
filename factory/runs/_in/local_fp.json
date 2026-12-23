@@ -1,0 +1,32 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "ways0",
+   "title": "WAYS0 The works' stubs",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver by READY.md the moment it is green: nine builders on eight machines wait for these stubs right now, so that comes before everything else. FIRST read runs/ways0/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "have": {},
+   "resume": true,
+   "rounds": 2
+  },
+  {
+   "id": "kits",
+   "title": "KITS The devices' shared ground, server side",
+   "notes": true,
+   "extra": "Commit and list each finished item in runs/kits/READY.md as soon as it is green: the coordinator merges item by item. The packages integ (machine 14) and wp30 (machine 13) work beside you: read runs/kits/from_integ.md and runs/kits/needs_routed.md where they exist. FIRST read runs/kits/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "have": {},
+   "resume": true,
+   "rounds": 2
+  },
+  {
+   "id": "kitc",
+   "title": "KITC The devices' shared ground, browser side",
+   "notes": true,
+   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges item by item. Read runs/kitc/needs_routed.md where it exists. FIRST read runs/kitc/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "have": {},
+   "resume": true,
+   "rounds": 2
+  }
+ ]
+}

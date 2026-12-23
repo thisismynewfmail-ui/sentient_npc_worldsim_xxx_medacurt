@@ -1,0 +1,49 @@
+{
+ "base": "factory-next",
+ "items": [
+  {
+   "id": "wp10b",
+   "title": "WP-10b Biomech parts (CLIENT, I-B)",
+   "branch": "fp/wp10b",
+   "merge": "see git log --merges factory",
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/focus.md.",
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  },
+  {
+   "id": "wp13",
+   "title": "WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)",
+   "branch": "fp/wp13",
+   "merge": "f5c259a",
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/focus.md.",
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  },
+  {
+   "id": "wp18",
+   "title": "WP-18 Renderer manager v2 (CLIENT, I-C)",
+   "branch": "fp/wp18",
+   "merge": "48f0ae0",
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/focus.md.",
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  },
+  {
+   "id": "wp19",
+   "title": "WP-19 People v2: looks, stand-ins, crowd, poses v2, carried holds, kicks (CLIENT, I-C)",
+   "branch": "fp/wp19",
+   "merge": "29d15fa",
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/focus.md.",
+   "have": {
+    "rv": "FAIL"
+   },
+   "resume": true
+  }
+ ]
+}

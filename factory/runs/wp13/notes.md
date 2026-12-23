@@ -13,3 +13,7 @@ Work list: postverdict.json (4 findings) + from_coordinator_dec23.md (binding):
 - [ ] acceptance suites through hrun
 - [ ] merge-tree with kitc into factory-next
 - [ ] report.md section 'Post-merge fix', postfix_report.json, doc_delta
+
+# Resumed 2026-12-23/24 (third agent of the 'fix' stage)
+- Read: resume_note, last_steps, from_coordinator_dec24 (binding: merge factory-next first; only bug/boundary findings; minor ones go to later.md, one line each; do not polish), focus, postverdict, dark.md, decisions.md, plan 0-0.4/4/5/WP-13/WP-20.
+- State found: fp/wp13-r2 at 3756b6cc, no commit of its own, clean; factory-next be88ae38 is 519 commits ahead, 0 behind.
