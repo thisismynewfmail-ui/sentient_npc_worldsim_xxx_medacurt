@@ -12,11 +12,16 @@ dev_memory.py, dev_organ.py, dev_dynamo.py, dev_maw.py, dev_echo.py, dev_vine.py
      (the player jams, only the hive restarts); the Echo Cistern's forced lines and the voice it keeps for the lures; the
      Nutrient Vine's meals and bowls; the Skin Vat remasking a Mask; the rest niche and the dais; the gallery's taste
      within the stand's own ranges and a still, neutral pose;
-  2. a smoke world (a 2048 world with hives): a captive walked through the Sorting Maw - her pockets emptied, banded,
+  2. their tables (CONTROLS 4.4.5-4.4.14): each kind's own panel in a stand-in factory hive, every verb pressed through
+     the real guard as the player presses it (the fuzz suite's walker): what it does to the machine and to her, the
+     reason it gives when it is not offered, its dials, its way out step by step, and the hive's own hand setting it
+     right again;
+  3. a smoke world (a 2048 world with hives): a captive walked through the Sorting Maw - her pockets emptied, banded,
      sent on to her first station; a rested captive set on a gallery stand through the stand's own enter_active; the
      devices at work near the player without an error from these modules.
 
-    python tests/test_hollow_work_devices.py [seed] [--unit]       (about a minute; --unit: the unit checks only)
+    python tests/test_hollow_work_devices.py [seed] [--unit] [--only loom,...]
+                                                  (about a minute; --unit: the unit checks and the tables only)
 """
 import json
 import os
@@ -28,6 +33,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
 sys.dont_write_bytecode = True
 
 FAILS = []
@@ -302,8 +308,189 @@ def test_loom():
     n.body.energy = 0.1
     evs = run_ticks(H, K, hive, dev2, n, ah, 5.0)
     check("slump" in evs and ah["eff"] <= 0.5, "loom: spent, she slumps and her hands slow (eff %.2f)" % ah["eff"])
-    v = K.vitals(H, dev2, 0, n, None)
-    check(set(v) == {"strain", "made"}, "loom: panel vitals {strain, made} %s" % v)
+
+
+# ====================================================================== 2. the tables
+class Table:
+    """One work kind's panel in the fuzz suite's stand-in factory hive (tests/test_hollow_controls_fuzz.py Walker: a real
+    Devices manager behind the real guard, the player beside the machine, its first place filled in the world)."""
+
+    def __init__(self, kind, seed=11, crown=True):
+        import test_hollow_controls_fuzz as FZ
+        from sentient.hollow import devices as D
+        from sentient.hollow import panel as P
+        self.FZ, self.D, self.P = FZ, D, P
+        self.W = FZ.Walker(kind, seed, witness=False)
+        self.H, self.hive, self.dev, self.k = self.W.H, self.W.hive, self.W.dev, D.KINDS[kind]
+        self.C = P.compiled(self.k)
+        self.conn = FZ.Conn("table")
+        self.rid = 0
+        if crown and kind in D.CROWNED:
+            for nid in self.dev["occ"]:
+                n = self.H.s.npcs.active.get(nid)
+                if n is not None:
+                    n.d["crown"] = {"hive": self.hive["id"], "by": "a1", "t": self.H.now(), "grip": 0.85, "g0": 0.85,
+                                    "will": 0.0, "pulse": 0.0, "n": 0}
+
+    def long(self, hours=1000.0):
+        """Her session's end far off (its clock is the framework's own suite's: tests/test_hollow_panel.py)."""
+        for nid in self.dev["occ"]:
+            n = self.H.s.npcs.active.get(nid)
+            end = self.H.now() + hours * 50.0
+            if n is not None:
+                n.d["ahold"]["end_t"] = end
+            if nid:
+                self.H.s.npcs.index[nid]["taken"]["end_t"] = end
+        return self
+
+    def her(self, slot=0):
+        return self.H.s.npcs.active.get(self.dev["occ"][slot])
+
+    def why(self, a, slot=0):
+        """The reason the panel gives for not offering it now (None: it offers it)."""
+        vb = self.C.verbs[a]
+        c = self.P.Ctx(self.H, self.hive, self.dev, self.k, self.C, slot, self.H.devices)
+        return self.P.why_not(c, vb, slot)
+
+    def press(self, a, slot=0, arg=None):
+        """The player's press, through every tab until the verb is offered: the engine's answer ("ok", or its code), or
+        the reason it is not offered."""
+        for tab in self.FZ.tabs_of(self.W, self.dev):
+            ent = self.FZ.view(self.W, self.conn, self.dev, slot, tab)
+            key = (a, slot) if (a, slot) in ent else (a, None) if (a, None) in ent else None
+            if key is not None:
+                self.rid += 1
+                r = self.FZ.act(self.W, self.conn, self.dev, a, key[1], ent[key], arg, self.rid)
+                self.said = (r or {}).get("text")
+                return (r or {}).get("code")
+        return self.why(a, slot) if a in self.C.verbs else "never offered"
+
+    def dial(self, p, v, slot=0):
+        return self.press("dial", slot, [p, v])
+
+    def run(self, secs):
+        self.W.advance(secs)
+
+    def vals(self, slot=0):
+        n = self.her(slot)
+        nid = self.dev["occ"][slot] if self.dev["occ"] else None
+        return self.k.vals(self.H, self.hive, self.dev, slot, n, self.H.s.npcs.index.get(nid) if nid and n is None else None)
+
+    def pack(self):
+        return {it["k"]: it.get("n", 1) for it in (x for x in self.H.s.player.inv.slots if x)}
+
+    def empty(self, slot=0):
+        """Whoever is in the place set down (the hive's own hand), the machine left as it is."""
+        n = self.her(slot)
+        self.H.devices.free(self.dev["occ"][slot], None, "transfer")
+        return n
+
+    def steps(self, seq="out", slot=0):
+        c = self.P.Ctx(self.H, self.hive, self.dev, self.k, self.C, slot, self.H.devices)
+        return [x[0] for x in self.P.seq_states(self.C.seqs[seq], c.v)]
+
+
+def table_loom():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_loom as L
+    from sentient.hollow import economy as ECO
+    from sentient.life.memory import GAME_HOUR
+    t = Table("loom").long()
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    n = t.her()
+    n.body.energy = 0.9
+    med = n.d["med"]
+    v = t.vals()
+    check(v["crowned"] and v["moving"] and v["hands"] == "worked by the sleeves" and v["next"] in L.NOUN.values(),
+          "loom's panel: a crowned woman worked by the sleeves, %s in her hands" % v["next"])
+    check(t.why("crown") == "Still the sleeves first." and t.why("free") == "Still the sleeves first."
+          and t.why("snap") == "Still the sleeves first." and t.why("tray") == "The tray is empty.",
+          "loom's panel: the crown, her arms and the shuttle wait for the sleeves to be still")
+    # the factory's makes: into the bench's tray by the row's mix, at the ledger's rate, nothing to the v1 stores
+    s0 = med["strain"]
+    t.run(GAME_HOUR)
+    up = med["strain"] - s0
+    t.run(9 * GAME_HOUR)
+    tray = {r: q for r, q in (dev.get("tray") or {}).items() if q}
+    made = dev["made"]
+    check(made >= 4 and sum(tray.values()) == dev["st"]["tray"] and set(tray) <= {"plates", "silk", "lumen"}
+          and sum(tray.values()) + ((hive["eco"]["stats"].get("spill") or {}).get("plates", 0)) >= 1,
+          "loom, factory: %d parts in ten hours, in its own tray (%s; st.tray %d)" % (made, tray, dev["st"]["tray"]))
+    check(dev["st"]["on"] is True and abs(up - L.STRAIN_H) < 0.01, "loom: an hour at the hive's pace strains her %.3f" % up)
+    # the dial: slower hands, strain and strength alike - and only ever down
+    check(t.dial("pace", 0.4) == "ok" and D.KINDS["loom"].exposure(H, hive, dev, 0, n, None)["strain"] <= 0.4 * L.STRAIN_H + 1e-6,
+          "loom's dial: the shuttle slowed to 0.4")
+    s0 = med["strain"]
+    n.body.energy = 0.9
+    t.run(GAME_HOUR)
+    check(abs(med["strain"] - s0 - 0.4 * L.STRAIN_H) < 0.004, "loom's dial: her strain slows with it (%.4f in an hour)" % (med["strain"] - s0))
+    check(t.dial("pace", 0.9) != "ok" and t.P.dial(dev, "pace") == 0.4, "loom's dial: never back up by the player's hand")
+    # her hands rested: nothing for an hour, then the sleeves take up again
+    check(t.press("rest") == "ok" and t.why("rest") == "Her hands rest." and not t.vals()["moving"], "loom: her hands rested")
+    s0, m0 = med["strain"], dev["made"]
+    t.run(0.9 * GAME_HOUR)
+    check(med["strain"] <= s0 + 1e-6 and dev["made"] == m0 and dev["st"]["on"], "loom: at rest nothing strains her, nothing is made")
+    t.run(0.6 * GAME_HOUR)
+    check(t.vals()["moving"] and med["strain"] > s0, "loom: after the hour the sleeves take up again by themselves")
+    # the tray emptied into the pack
+    if t.why("tray") is None:
+        want = dev["st"]["tray"]
+        check(t.press("tray") == "ok" and sum(t.pack().values()) == want and dev["st"]["tray"] == 0
+              and set(t.pack()) <= {"chitin_plate", "neural_silk", "lumen_cell"}, "loom: the tray emptied into the pack %s" % t.pack())
+    # stilled, a Wright's service sets it going; the crown off, it crowns her again
+    check(t.press("still") == "ok" and t.steps() == ["done", "ready", "locked"] and t.why("still") == "They are still.",
+          "loom's way out: the sleeves stilled")
+    s0 = med["strain"]
+    t.run(2 * GAME_HOUR)
+    check(med["strain"] <= s0 + 1e-6, "loom: stilled they stay still, the player beside them")
+    head0 = n.body.parts["head"]["pain"]
+    m0 = D.body_mark(n.body)
+    check(t.press("crown") == "ok" and not n.d.get("crown") and t.pack().get("thrall_crown") == 1
+          and n.body.parts["head"]["pain"] <= head0 + 1e-9 and not D.body_worse(m0, n.body),
+          "loom's way out: the crown prised off with the sleeves still - inert, in the pack, no pain (%s)" % t.pack())
+    check(t.steps() == ["done", "done", "ready"] and t.why("crown") == "Her head is bare.", "loom's way out: only her arms left")
+    dev["p"]["pace"] = 0.4
+    check(K.retune(H, hive, dev, "p") is False and t.vals()["still"], "loom: the player's hand is no Wright's")
+    check(K.retune(H, hive, dev, "hive") and t.P.dial(dev, "pace") == 1.0 and t.vals()["moving"] and n.d.get("crown"),
+          "loom: a Wright's service puts the shuttle back to the hive's pace, crowns her again and sets the sleeves going")
+    # out: still, crown, free
+    for a in ("still", "crown", "free"):
+        check(t.press(a) == "ok", "loom's way out: %s (%s)" % (a, t.said))
+    check(dev["occ"][0] is None and not n.d.get("ahold") and not n.d.get("crown") and not L.stay(dev, n.id)
+          and not D.body_worse(m0, n.body), "loom's way out: she is out, her head bare, her body no worse")
+    # the shuttle snapped: nothing made, nobody's hands worked, until a Wright mends it
+    check(t.press("snap") == "ok" and dev["jam"] is True and dev["st"]["on"] is False and t.why("snap") == "It is snapped already.",
+          "loom: the shuttle snapped")
+    n2 = t.FZ.HS.woman(H, "loom_two", seed=9, age=33.0)
+    t.FZ.hold_with_clock(H, hive, dev, n2, 0)
+    n2.d["med"]["strain"], m0 = 0.0, dev["made"]
+    t.run(GAME_HOUR)
+    check(n2.d["med"]["strain"] == 0.0 and dev["made"] == m0, "loom: a snapped shuttle works nobody's hands")
+    check(K.unjam(H, hive, dev, "p") is False and K.unjam(H, hive, dev, hive["units"][0] if hive["units"] else "hive") is True
+          and not dev.get("jam") and dev["st"]["on"] is True and ECO.running(dev), "loom: only the hive's own hand mends it")
+    # the override: sleeves and crown at once, the bench stopped until a Wright comes
+    n2.d["crown"] = {"hive": hive["id"], "by": "a1", "t": H.now(), "grip": 0.85, "g0": 0.85, "will": 0.0, "pulse": 0.0, "n": 0}
+    m0 = D.body_mark(n2.body)
+    check(t.press("override") == "ok" and dev["occ"][0] is None and not n2.d.get("crown") and not D.body_worse(m0, n2.body)
+          and L.halted(dev), "loom: her sleeves sprung - out, bareheaded, no worse, the bench stopped")
+    check(K.restart(H, hive, dev, "hive") and not L.halted(dev), "loom: a Wright sets the stopped bench going")
+    # out of the world: her session's end stops her hands within a long beat
+    n3 = t.FZ.HS.woman(H, "loom_far", seed=10, age=33.0)
+    t.FZ.hold_with_clock(H, hive, dev, n3, 0, in_world=False)
+    sm = H.s.npcs.index["loom_far"]
+    sm["taken"]["end_t"] = H.now() + 2.0 * GAME_HOUR
+    dev["prog"], m0 = [0.0], dev["made"]
+    H.s.clock.t += 12.0 * GAME_HOUR
+    K.work(H, hive, dev, 12.0 * GAME_HOUR, H.now())
+    check(dev["made"] - m0 <= 2, "loom, out of the world: nothing made past her session's end (%d in twelve hours)" % (dev["made"] - m0))
+    # the racks: a new worker wears a crown off them
+    c0 = ECO.stock_of(hive, "crowns")
+    dev["occ"][0] = None
+    K.work(H, hive, dev, 1.0, H.now())
+    dev["occ"][0] = "loom_far"
+    K.work(H, hive, dev, 1.0, H.now())
+    check(0.99 <= c0 - ECO.stock_of(hive, "crowns") <= 1.01, "loom: a new worker wears a crown off the hive's racks (%.2f left)"
+          % ECO.stock_of(hive, "crowns"))
 
 
 def test_memory():
@@ -1081,10 +1268,15 @@ def smoke(seed):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    seed = int(args[0]) if args else 777
     t0 = time.time()
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+    args = [a for a in args if only is None or a != ",".join(only)]
+    seed = int(args[0]) if args else 777
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
-                     ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg)):
+                     ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
+                     ("loom's table", table_loom)):
+        if only is not None and name.split("'")[0] not in only:
+            continue
         t = time.time()
         try:
             fn()
@@ -1094,7 +1286,7 @@ def main():
             check(False, "%s: ran without an exception" % name)
         section(name, t)
     section("unit checks", t0)
-    if "--unit" not in sys.argv:
+    if "--unit" not in sys.argv and only is None:
         smoke(seed)
     section("all", t0)
     print("ALL OK" if not FAILS else "%d FAILED" % len(FAILS))

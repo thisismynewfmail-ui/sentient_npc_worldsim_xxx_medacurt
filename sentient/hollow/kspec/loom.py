@@ -33,7 +33,11 @@ ROW = dict(
     chores=[{"job": "collect", "caste": ("wright", "drone"), "when": [["dev.st.tray", ">", 0]], "w": 0.9, "dur": 4.0,
              "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0,
              "score": {"drone": (0.8, 0.3)}}],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"rest": "care", "still": "release", "crown": "release", "free": "release", "snap": "sabotage", "tray": "loot",
+           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage", "restart": "hive",
+           "unjam": "hive", "retune": "hive"},
+    effects={"snap": "jam", "tray": "take:tray", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up"},
     mind={"modes": ("work", "resist", "weep", "whisper", "slump"),
           "hm": {"weep": "despair", "whisper": "talk"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "loom", "persona": "loom",
@@ -58,6 +62,12 @@ ROW = dict(
                     "claim": "hive:crown", "ttl": 60.0},
                    # a snapped warp (CONTROLS 4.4.5 `snap`): a Wright unjams it
                    {"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0,
-                    "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
+                    "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
+                   # its sleeves sprung (the override left it stopped)
+                   {"job": "restart", "caste": ("wright",),
+                    "when": [["dev.st.on", "==", False], ["dev.proc.stopped", "is", True], ["dev.jam", "is", False],
+                             ["hive.band", "<=", 1]],
+                    "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev",
+                    "ttl": 60.0}],
     },
 )
