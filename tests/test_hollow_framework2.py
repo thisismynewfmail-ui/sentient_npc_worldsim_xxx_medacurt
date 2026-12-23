@@ -152,18 +152,43 @@ def looks_written(seed):
           "put: her look written in the record and published as lk (%s)" % look)
     check(H.s.npcs.index[n.id].get("hl") == look, "... and cached in her index mirror (sm['hl'])")
     from sentient.world.chunk import client_tile
-    t = H.devices.tile(hive, frame)
-    check(not D.TILE_V2 and "lk" not in t and "g" not in t and client_tile(t) == t and
-          set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"},
-          "until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); "
-          "state() is the whole tile v2 (%s)" % sorted(t))
-    D.TILE_V2 = True
+    t, st = H.devices.tile(hive, frame), H.devices.state(hive, frame)
+    c = client_tile(t)
+    check(t == st and set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} and t["lk"] == [look] and
+          isinstance(t["g"].get("sc"), list), "a device's tile is the whole tile v2: the looks and the layout on it (%s)" % sorted(t))
+    check(c == t and c["g"] is not t["g"] and c["lk"] is not t["lk"], "... and a chunk's payload carries it as a push does, copied")
+    old = {k: v for k, v in t.items() if k not in ("lk", "g")}
+    check(client_tile(old) == old and "g" not in client_tile(dict(t, g="x", lk=7)), "... a tile without them (a stamp's, an older save's) goes out as it is")
+
+    # a chunk that arrives: a tile without the layout, or with another, gets the device's own; once
+    class Ch:
+        cx, cz, tiles = 0, 0, {}
+
+        def get_tile(self, x, y, z):
+            return self.tiles.get((x, y, z))
+    H.devices.index_hive(hive)
+    ch, asked, push = Ch(), [], H.devices.push
+
+    def pushed(did):
+        asked.append(did)
+        d = H.devices.get(did)[1]
+        ch.tiles[tuple(d["a"])] = json.loads(json.dumps(H.devices.tile(hive, d)))        # (as a save brings it back)
+    H.devices.push = pushed
     try:
-        t2 = H.devices.tile(hive, frame)
+        here = [d for d in hive["devices"].values() if (d["a"][0] >> 4, d["a"][2] >> 4) == (0, 0)]
+        for d in here:
+            ch.tiles[tuple(d["a"])] = {"type": "hdev", "kind": d["kind"], "dev": d["id"], "v": int(d.get("v", 1)), "f": d["f"], "occ": list(d["occ"]), "pw": 1.0, "st": {}, "cfg": {}}
+        rounds = []
+        for k in range(3):
+            H.devices._on_chunk(ch)
+            rounds.append(sorted(asked))
+            asked.clear()
+            if k == 1:
+                ch.tiles[tuple(frame["a"])]["g"]["sc"][0][1] += 0.5
+        check(rounds == [sorted(d["id"] for d in here), [], [frame["id"]]] and len(here) >= 3,
+              "a chunk arrives: tiles without the layout, or with another, are written anew, and only once (%s)" % rounds)
     finally:
-        D.TILE_V2 = False
-    check(t2 == H.devices.state(hive, frame) and t2["lk"] == [look] and isinstance(t2["g"].get("sc"), list),
-          "with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it")
+        H.devices.push = push
     why = H.devices.transfer(n, cradle["id"], None, by="a1")
     check(why is None and frame["looks"][0] is None and cradle["looks"][0] == look and
           H.devices.state(hive, frame)["lk"] == [None] and H.devices.state(hive, cradle)["lk"] == [look],
@@ -440,8 +465,9 @@ def geometry():
         multi = [d for d in recs.values() if d[0]["kind"] in ("galvanic", "galley") and d[0]["g"].get("ax")]
         check(multi and all(abs(sum(e[0] for e in d[0]["g"]["sc"]) / len(d[0]["g"]["sc"]) - d[0]["g"]["ax"][0]) < 1e-3
                             for d in multi), "ax for a row kind with no hub: the centroid of its slots")
-        one = [d for d in recs.values() if d[0]["kind"] == "frame"]
-        check(one and all("ax" not in d[0]["g"] for d in one), "ax omitted for a one-slot kind without a hub")
+        one = [d for d in recs.values() if d[0]["kind"] in ("frame", "palate")]
+        check(len({d[0]["kind"] for d in one}) == 2 and all("ax" not in d[0]["g"] for d in one),
+              "ax omitted for a one-slot kind without a hub, a fold of the gut among them (its model stands at its anchor)")
         check(time.time() - t0 < 20.0, "geometry ran in %.1f s" % (time.time() - t0))
     finally:
         for k in made:

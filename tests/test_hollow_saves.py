@@ -9,7 +9,7 @@ scratch script and copied in (never written by a tool into the repository).  Loa
     touch to now plus what is left of her session, never 0 and never in the past; in the first seconds nobody is let go;
   * the scar reads faded: no glow, no snapshot mark, the record's old word left as it was;
   * records migrate on their first write: an old device record has no looks, proc, p, locks, sab or g until written;
-    the tile reads it as it is (no private key shown), state() makes its geometry; a put writes its looks;
+    the tile reads it as it is (no private key shown), with the geometry made from its bodies; a put writes its looks;
   * a pregnant captive of an older save is let go by the load (decisions.md: the Hollow never holds one): saved in every
     way the hive holds someone - a loom and its crown, a berth, a frame, a pen, a cord, a stand, a ship's rack, loose,
     out of the world - and loaded again, each is free before the hive's gate, on the ground, her pregnancy put forward by
@@ -328,8 +328,8 @@ def main():
             if keys is None or not set(d.get("st") or {}) <= keys or t["st"] != want:
                 st_bad.append(d["id"])
         tiles_ok = all(set(H.devices.tile(H.hives[H.devices.where[d["id"]]], d)) ==
-                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} for d in devs)
-        geo = [H.devices.state(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
+                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} for d in devs)
+        geo = [H.devices.tile(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
         check(not st_bad and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
                                               for g, d in zip(geo, devs)),
               "an old record's tile is read as it is - its st whole (every key it keeps is published: %d records), the "

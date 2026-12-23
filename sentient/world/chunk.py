@@ -70,9 +70,16 @@ def hdev_tile(t):
         pw = float(t.get("pw", 1.0))
     except (TypeError, ValueError):
         f, v, pw = 0, 0, 1.0
-    return {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
-            "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
-            "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
+    out = {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
+           "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
+           "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
+    # the look of whoever is in each place and where the places are (Devices.state): on a tile a device wrote, not yet on
+    # the one its hive was stamped with (Devices._on_chunk writes that anew)
+    if isinstance(t.get("lk"), list):
+        out["lk"] = [x if isinstance(x, str) else None for x in t["lk"]]
+    if isinstance(t.get("g"), dict):
+        out["g"] = {k: cp(x) for k, x in t["g"].items()}
+    return out
 
 
 class Chunk:

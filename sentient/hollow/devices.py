@@ -491,11 +491,7 @@ SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r 
 SPEC_MAP = ("gates",)                   # {name: cell}
 SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
 OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
-# The tile v2's lk and g (integration 3.8) ride on every tile - the chunk's copy, hdev_state, a join's send_states - once
-# chunk.hdev_tile copies them into chunk payloads (sentient/world/chunk.py: no package's file; the hand-off
-# runs/wp13/handoff_chunk_hdev_tile.patch sets this True with it).  Until then every tile is chunk.hdev_tile's fields, so
-# a payload, a push and a join stay field for field the same, and Devices.state() gives the whole tile v2.
-TILE_V2 = False
+TILE_V2 = True                          # every tile carries the looks (lk) and the layout (g): state(), chunk.hdev_tile
 
 
 def _is_xyz(v):
@@ -2067,8 +2063,9 @@ class Devices:
     # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
     def geometry(self, hive, dev):
         """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
-        anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, gut,
-        spire or wheel centre, else the centroid of sc for a kind of many places); var; and CLIENT I-3's fields: the
+        anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, spire or
+        wheel centre, else the centroid of sc for a kind of many places; a fold of the gut stands at its own anchor, the
+        gut's middle is no part of it); var; and CLIENT I-3's fields: the
         censer's h (hang - a), the carillon's c (peal - a), the lung's land and R (RL: layout.md 4.2), the heart's win
         (its console's facing), the spark's sp, the palate's seg (and chute: tile()), the lavage's len (its path's
         cells).  Metres, world axes."""
@@ -2080,7 +2077,7 @@ class Devices:
             g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
                        if isinstance(b, (list, tuple)) and len(b) >= 4]
         org = None
-        for key in ("hub", "gut", "spire"):
+        for key in ("hub", "spire"):
             v = dev.get(key)
             if _is_xyz(v):
                 org = [v[0] + 0.5, v[1], v[2] + 0.5]
@@ -2114,21 +2111,16 @@ class Devices:
 
     # ------------------------------------------------------------------ the tile and the browsers
     def tile(self, hive, dev):
-        """The device's tile as the world's chunk keeps it (what chunk payloads and block edits carry: chunk.hdev_tile's
-        fields): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank - economy.power_at, F-7: the
-        surface reads deck 1's - or 0 while it is off), st (its published state: the row's st keys and the generic ones
-        - a private key an older record left there is not shown - with fault and broken from the record, N-7), cfg}.
-        state() adds lk and g (integration 3.8); every tile carries them once chunk.hdev_tile copies them (TILE_V2)."""
-        t = self.state(hive, dev)
-        if not TILE_V2:
-            t.pop("lk", None)
-            t.pop("g", None)
-        return t
+        """The device's tile as the world's chunk keeps it and as every browser gets it - a chunk's payload, a block edit
+        (chunk.hdev_tile copies it), hdev_state, a join: state()."""
+        return self.state(hive, dev)
 
     def state(self, hive, dev):
-        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1: null for a free place - a
-        look a bare write left on one is cleared here) and g (the static geometry: sc, ax, var and CLIENT I-3's
-        fields)."""
+        """The tile v2 (integration 3.8): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank -
+        economy.power_at, F-7: the surface reads deck 1's - or 0 while it is off), st (its published state: the row's st
+        keys and the generic ones - a private key an older record left there is not shown - with fault and broken from the
+        record, N-7), cfg, lk (a look a place, G-1: null for a free place - a look a bare write left on one is cleared
+        here), g (the static geometry: sc, ax, var and CLIENT I-3's fields)}."""
         on = dev.get("on", True)
         try:
             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
@@ -2156,15 +2148,17 @@ class Devices:
                     lk = dev["looks"]
             elif not nid and has:
                 lk[i] = None                                 # (a place freed by a bare write: nobody's look on it)
-        g = dev.get("g")
-        if not isinstance(g, dict):
-            g = self.geometry(hive, dev)
-        if dev.get("kind") == "palate":
-            g = dict(g, chute=self._chute(hive, dev))
         return {"type": "hdev", "kind": dev["kind"], "dev": dev["id"], "v": int(dev.get("v", 1)), "f": int(dev.get("f", 0)),
                 "occ": occ, "pw": pw, "st": st, "cfg": dict(dev.get("cfg") or {}),
                 "lk": [lk[i] if occ[i] and i < len(lk) and isinstance(lk[i], str) else None for i in range(len(occ))],
-                "g": g}
+                "g": self._layout(hive, dev)}
+
+    def _layout(self, hive, dev):
+        """The tile's g: the record's (an older record has none: worked out), with the palate's chute."""
+        g = dev.get("g")
+        if not isinstance(g, dict):
+            g = self.geometry(hive, dev)
+        return dict(g, chute=self._chute(hive, dev)) if dev.get("kind") == "palate" else g
 
     @staticmethod
     def _chute(hive, dev):
@@ -2234,7 +2228,8 @@ class Devices:
         return k
 
     def _on_chunk(self, ch):
-        """A chunk arrived (game thread): the device tiles in it shown as their records say."""
+        """A chunk arrived (game thread): the device tiles in it shown as their records say - a tile without the layout
+        (fresh from its hive's stamp, or saved before tiles carried one) or with another gets the device's own."""
         for did in self.by_chunk.get((ch.cx, ch.cz), ()):
             hive, dev = self.get(did)
             if dev is None:
@@ -2245,7 +2240,7 @@ class Devices:
             except Exception:
                 t = None
             if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or \
-                    list(t.get("occ") or []) != list(dev["occ"])[:OCC_MAX]:
+                    list(t.get("occ") or []) != list(dev["occ"])[:OCC_MAX] or t.get("g") != self._layout(hive, dev):
                 self.push(did)
 
     # ------------------------------------------------------------------ the looks a place (integration G-1)
