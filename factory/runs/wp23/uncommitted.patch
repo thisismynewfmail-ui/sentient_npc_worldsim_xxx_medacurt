@@ -1,8 +1,32 @@
 diff --git a/tests/test_hollow_castes2.py b/tests/test_hollow_castes2.py
-index 1ecc2d76..e63114f2 100644
+index 1ecc2d76..99acc3ba 100644
 --- a/tests/test_hollow_castes2.py
 +++ b/tests/test_hollow_castes2.py
-@@ -1814,7 +1814,7 @@ def world(seed, only=None):
+@@ -973,6 +973,23 @@ def alone(x):
+     from sentient.hollow import gallery as GAL
+     keep = (CT.decide, CT.decide_v2, GAL.stock)
+     CT.decide = CT.decide_v2 = GAL.stock = lambda *a, **k: None
++
++    def led():
++        """Whom a Keeper has on his cord, or has set out for."""
++        got = set()
++        for u in keepers(x):
++            got.add((x.mgr.active[u].d["hollow"].get("lead") or {}).get("id"))
++            cur = act(x, u)
++            if cur is not None and cur.name in ("hollow_order", "hollow_lead", "hollow_subdue"):
++                got.add(cur.kw.get("target"))
++        return got - {None}
++
++    def settled(i):
++        """(who is on a cord already comes to where she was going first: she would sit down in the section's own machine)"""
++        going = led()
++        x.h["orders"] = [o for o in x.h.get("orders") or [] if o.get("id") in going]
++        return not going
++    ticks(x, 6000, settled)
+     was, x.h["orders"] = x.h.get("orders") or [], []
+     try:
+         yield
+@@ -1814,7 +1831,7 @@ def world(seed, only=None):
          ticks(X(s, s.hollow, {}, ws), 30)
          p = s.player
          near_ = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: (t["x"] - p.pos[0]) ** 2 + (t["z"] - p.pos[2]) ** 2)
