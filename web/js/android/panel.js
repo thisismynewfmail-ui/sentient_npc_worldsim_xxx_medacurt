@@ -141,7 +141,7 @@ export class AndroidWindow {
     this.acts = h('div', { class: 'and-acts' }); this.ask = h('div', { class: 'and-ask' });
     this.tabs = h('div', { class: 'tabs' }); this.low = h('div', { class: 'and-low' });
     this.el.body.appendChild(h('div', { class: 'and-top' }, h('div', { class: 'and-l' }, this.canvas, this.chip, this.bars, this.keeps), h('div', { class: 'and-m' }, this.who, this.board.el), talk));
-    this.el.body.appendChild(this.acts); this.el.body.appendChild(this.ask); this.el.body.appendChild(this.tabs); this.el.body.appendChild(this.low);
+    this.dev = h('div', { class: 'and-dev' }); this.el.body.appendChild(this.acts); this.el.body.appendChild(this.dev); this.el.body.appendChild(this.ask); this.el.body.appendChild(this.tabs); this.el.body.appendChild(this.low);
     this.refresh(st);
     this.live = setInterval(() => this._mirror(), 100);
     setTimeout(() => { if (this.input.isConnected && !st.dark) this.input.focus(); }, 40);
@@ -186,12 +186,13 @@ export class AndroidWindow {
         h('div', { class: 'and-sub' }, h('span', { class: 'tag' + (st.mine ? ' good' : st.stolen ? ' bad' : '') }, st.owner === 'nobody' ? 'Nobody\'s' : st.mine ? 'Yours' : 'Belongs to ' + st.owner), st.stolen ? h('span', { class: 'tag bad' }, 'stolen') : null));
     });
     this._once('chip', [st.why, st.at, st.carried, st.form, st.gait, st.scared > 0.5, st.activity, st.with, st.wired], () => this._chip(st));
-    this._once('bars', [st.charge, st.coolant, st.leak, st.heat, st.glitch, st.health, st.gov], () => this._bars(st));
+    this._once('bars', [st.charge, st.coolant, st.leak, st.heat, st.glitch, st.health, st.gov, st.left], () => this._bars(st));
     this._once('keeps', [st.keeps, st.pulls], () => this._keeps(st));
     this._once('mood', [st.emotions, st.thought, st.rel, st.feel], () => this._mood(st));
     this._log();
     this._once('quick', [st.keeps, st.dark, st.thing, Object.values(st.parts || {}).map((p) => p && !p.own), st.activity], () => this._quick(st));
     this._once('acts', [st.acts, st.gp, (st.begged || []).includes('take')], () => this._acts(st));
+    this._once('dev', [st.why, st.at && st.at.dials, st.at && st.at.keys, st.at && st.at.k], () => this._dev(st));
     this.board.update(st);
     if (this.tab === 'work' && !(st.jobs || []).length) { this.tab = 'things'; this.sig.low = ''; }
     this._once('tabs', [this.tab, (st.jobs || []).length], () => {
@@ -203,10 +204,11 @@ export class AndroidWindow {
   _chip(st) {
     const G = { hop: 'Getting about on one leg', crawl: 'No legs: it drags itself', track: 'On tracks', walk: '' };
     const [cls, i, t] = st.why ? ['dark', 'power', { off: 'Switched off', flat: 'The cell is flat', broken: 'The head is broken', starting: 'Starting up again' }[st.why]] :
-      st.at ? ['on', 'lantern', `Fastened into a ${String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
+      st.at ? ['on', 'lantern', `Fastened into ${st.at.a || 'a ' + String(st.at.label).toLowerCase()}, ` + (st.at.days < 1 ? 'since today' : `${st.at.days} day${st.at.days === 1 ? '' : 's'} now`)] : st.carried ? ['on', 'hand', 'In your hands'] : st.with ? ['on', 'hand', 'Carried by ' + st.with] :
         st.form === 'head' ? ['low', 'warn', 'Only a head'] : st.form === 'bust' ? ['low', 'warn', 'Cannot move'] : st.scared > 0.5 ? ['low', 'warn', 'Frightened'] : ['on', 'figure', titleCase(st.activity || 'standing by')];
     clear(this.chip).append(h('div', { class: 'chip ' + cls }, ic(i), h('span', {}, t)));
     const use = st.at && !st.why && st.at.use; if (use) this.chip.appendChild(h('div', { class: 'and-use' }, feelDot(use[0], use[1], use[2]), h('span', {}, titleCase(use[1]) + (Math.abs(use[0]) > 0.06 ? ': \u201c' + use[2] + '.\u201d' : ''))));
+    if (st.at && st.at.note) this.chip.appendChild(h('div', { class: 'and-note' }, st.at.note));          // (how its machine stands: the gauge, the plate, the count)
     if (G[st.gait]) this.chip.appendChild(h('div', { class: 'chip low' }, ic('warn'), h('span', {}, G[st.gait])));
     if (st.why && st.dark_say) this.chip.appendChild(h('div', { class: 'muted and-dark' }, st.dark_say));
   }
@@ -216,6 +218,15 @@ export class AndroidWindow {
     bar('Charge', st.charge, st.charge < 0.2 ? '#ff5a48' : '#ffc64a', st.wired ? 'On a line' : 'What is left in its cell'); bar('Coolant', st.coolant, '#62d3e6', st.leak ? 'It is leaking' : ''); bar('Shell', st.health, '#a9e27c', 'The state of all of it');
     if (st.heat > 0.15) bar('Heat', st.heat, '#ff7a3c', 'Too much and the lattice shuts itself down'); if (st.glitch > 0.04) bar('Misfire', st.glitch, '#d58bff', 'Current in the lattice: joints that jump, words that repeat');
     bar('Governor', st.gov, '#c9a160', 'How hard it is for it to refuse whoever owns it');
+    if (st.left) { bar('Itself', st.left[0], '#9a86d8', titleCase(st.left[1]) + '. How much of somebody there still is. Some machines run on it. Out of them, in company, with its own memories poured back, it returns - slower than it went.'); b.appendChild(h('div', { class: 'and-left' }, titleCase(st.left[1]))); }
+  }
+
+  // what a machine is worked by besides buttons: six screws, each with a left and a right; eight keys
+  _dev(st) {
+    const b = clear(this.dev), at = st.at; b.style.display = at && !st.why && (at.dials || at.keys) ? '' : 'none'; if (!at || st.why) return;
+    if (at.dials) b.appendChild(h('div', { class: 'and-dials' }, at.dials.map(([k, l, v, d]) => h('div', { class: 'and-dial', title: d ? `Somebody has turned this ${d > 0 ? 'up' : 'down'}` : 'As it was made' },
+      h('b', {}, l), h('div', { class: 'face' }, h('i', { style: { transform: `rotate(${Math.round(-130 + 260 * v)}deg)` } })), h('div', { class: 'row' }, h('button', { class: 'btn small', title: 'To the left', onclick: () => this.op('use:dial:' + k + ':-') }, '↺'), h('span', { class: d ? 'turned' : '' }, Math.round(v * 100)), h('button', { class: 'btn small', title: 'To the right', onclick: () => this.op('use:dial:' + k + ':+') }, '↻'))))));
+    if (at.keys) { const press = (i, e) => { this.op('use:note:' + i); e.classList.add('down'); setTimeout(() => e.classList.remove('down'), 160); }; b.appendChild(h('div', { class: 'and-keys', title: 'Each is tied to something that hurts. Five or more, and everything hears it' }, Array.from({ length: at.keys }, (_, i) => { const e = h('button', { class: 'and-pk', onpointerdown: () => press(i, e) }, 'CDEFGABC'[i]); return e; }))); }
   }
 
   _keeps(st) {

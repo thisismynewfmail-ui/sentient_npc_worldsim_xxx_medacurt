@@ -488,6 +488,12 @@ item("coolant", "Coolant Canister", "goods", stack=16, value=9.0, weight=0.9, sp
      tags=["android", "mechanical"])
 item("shell_polish", "Shell Polish", "goods", stack=16, value=6.0, weight=0.3, sprite=spr("jar", "#e8e0d0", "#b07a50"),
      tags=["android", "hygiene", "gift"])
+# what comes out of the darker machines (sentient/androids/dark.py)
+item("memory_vial", "Bottled Memory", "goods", stack=1, value=30.0, sprite=spr("potion", "#f0c868", "#8a5a2a"), tags=["android", "memory", "drink"])
+item("graft", "Living Graft", "goods", stack=1, value=40.0, sprite=spr("potion", "#c88a7a", "#5a2a2a"), tags=["android", "medical", "flesh"])
+item("saints_tear", "Saint's Tear", "goods", stack=16, value=9.0, sprite=spr("potion", "#bfe4ea", "#c8a860"), tags=["android", "holy"])
+item("listening_cloth", "Listening Cloth", "goods", stack=16, value=24.0, sprite=spr("cloth", "#8a7a86", "#5a4a58"), tags=["android", "cloth"])
+food("ration_paste", "Ration Paste", 9, 2, value=1.0, sprite=spr("can", "#8a8a80", "#5a5a52"), tags=["cheap", "preserved"])
 food("toast", "Buttered Toast", 6, value=1.5, sprite=spr("bread", "#d8a860", "#f0d878"), tags=["baked", "cafe", "cheap", "hot"])
 food("burnt_toast", "Burnt Toast", 2, value=0.2, sprite=spr("bread", "#2a2018", "#4a3a28"), tags=["baked", "cheap"])
 item("governor_shunt", "Governor Shunt", "valuable", stack=4, value=140.0, weight=0.1, sprite=spr("key", "#d06a5a", "#3a3e46"),

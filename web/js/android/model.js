@@ -34,7 +34,11 @@ const TURN = { android_rack: [0.5, 0.2, 0.3], cortex_terminal: [0.6, 0.2, 0.4], 
   head_turnstile: [1.2, 0.2, 0.4], head_vendor: [0.5, 0.15, 0.3], head_jukebox: [0.7, 0.2, 0.35], head_scarecrow: [0.4, 0.1, 0.3], head_intercom: [0.35, 0.1, 0.3],
   head_clock: [0.35, 0.1, 0.35], head_mirror: [0.8, 0.2, 0.35], head_teller: [0.7, 0.2, 0.45], head_press: [0.8, 0.2, 0.4], head_vane: [0.5, 0.1, 0.5], head_siren: [0.9, 0.15, 0.4], head_switch: [0.6, 0.15, 0.4], head_examiner: [0.7, 0.2, 0.55], head_safe: [0.25, 0.08, 0.15],
   head_mender: [0.9, 0.2, 0.5], head_appraiser: [0.6, 0.15, 0.45], head_tutor: [1.0, 0.2, 0.4], head_confessor: [0.4, 0.1, 0.35], head_organ: [0.6, 0.35, 0.3], head_arcade: [0.5, 0.15, 0.35], head_striker: [0.5, 0.35, 0.3], head_fountain: [0.12, 0.05, 0.1], head_boiler: [0.3, 0.1, 0.2],
-  head_cradle: [0.7, 0.1, 0.75], head_chess: [0.6, 0.15, 0.6], head_tank: [0.8, 0.25, 0.3], head_planter: [0.7, 0.2, 0.35], head_hatstand: [0.9, 0.2, 0.5], head_beer: [0.8, 0.2, 0.45], head_toaster: [0.4, 0.15, 0.35], head_range: [0.8, 0.2, 0.6] };
+  head_cradle: [0.7, 0.1, 0.75], head_chess: [0.6, 0.15, 0.6], head_tank: [0.8, 0.25, 0.3], head_planter: [0.7, 0.2, 0.35], head_hatstand: [0.9, 0.2, 0.5], head_beer: [0.8, 0.2, 0.45], head_toaster: [0.4, 0.15, 0.35], head_range: [0.8, 0.2, 0.6],
+  head_still: [0.2, 0.05, 0.15], head_minute: [0.5, 0.2, 0.3], head_tuner: [0.1, 0.05, 0.1], head_lethe: [0.35, 0.05, 0.05], head_copy: [0.5, 0.1, 0.2], head_merry: [0.5, 0.25, 0.4], head_dreadful: [0.3, 0.12, 0.2], head_proxy: [0.12, 0.05, 0.1], head_dreamer: [0.3, 0.05, 0.6],
+  head_breather: [0.4, 0.1, 0.5], head_understudy: [0.8, 0.2, 0.45], head_judas: [0.6, 0.12, 0.35], head_grader: [0.3, 0.05, 0.85], head_trough: [0.7, 0.15, 0.5], head_vat: [0.9, 0.2, 0.6], head_furnace: [0.6, 0.12, 0.5], head_knell: [0.15, 0.05, 0.15], head_overseer: [0.8, 0.05, 0.8],
+  head_ear: [0.12, 0.06, 0.08], head_loyal: [0.1, 0.05, 0.08], head_saint: [0.3, 0.1, 0.5], head_pawn: [0.6, 0.55, 0.3], head_judge: [0.7, 0.1, 0.7], head_loom: [0.35, 0.08, 0.4], head_scraper: [0.1, 0.45, 0.05], head_trophy: [0.7, 0.15, 0.4], head_numbers: [0.2, 0.08, 0.3],
+  head_litany: [0.7, 0.2, 0.4], head_herald: [0.2, 0.15, 0.15], head_threnody: [0.12, 0.08, 0.12] };
 
 // ------------------------------------------------------------------------------------------------- parts, made once
 const cache = new Map();

@@ -521,6 +521,11 @@ _a("android_breaker", "Breaker's Yard", "workshop", "industry", store="android_r
    floors=(1, 1), size=((9, 13), (9, 12)), min_size=(8, 8), districts=("industrial", "poor", "slum"), tech=(0.3, 1.0), residents=0,
    features=("sign",), labels={"ashen": "Head Market", "neo": "Android Scrapyard"}, weight=0.6)
 
+_a("android_house", "Processing House", "warehouse", "industry", rooms={0: ["house_intake", "house_hall", "house_vats"], 1: ["house_chapel", "house_records"]},
+   massing=("rect", "L"), floors=(2, 2), size=((17, 21), (16, 20)), min_size=(14, 14), districts=("industrial", "poor", "slum"), tech=(0.55, 1.0), residents=0,
+   features=("smokestack",), labels={"neo": "Bureau of Reuse", "meridian": "Processing House", "iron": "The Quiet Works", "ashen": "The Warm House", "elder": "House of Borrowed Voices",
+                                     "aurelian": "Hospice of the Useful", "stone": "The Lower House"}, weight=0.0)
+
 # =============================================================================================================== variety
 # every ordinary building may also take the cross-gabled or corner-cut shapes; halls the aisled one (the culture's design
 # language decides which it favours, and how often)
@@ -545,7 +550,7 @@ for _x in _LIST:
     if _x.role in ("tower",) or _x.id in ("capitol", "academy", "great_temple", "monastery", "noble_palace", "prison", "sun_bazaar",
                                           "courtyard_house", "rail_station", "hotel", "department_store", "bathhouse", "pagoda_temple",
                                           "ziggurat_temple", "terrace_villa", "observatory", "embassy", "banquet_hall", "android_factory",
-                                          "android_recycler", "android_body_shop", "android_breaker"):
+                                          "android_recycler", "android_body_shop", "android_breaker", "android_house"):
         continue
     m = _MIN_BY_KIND.get(_x.kind)
     if m and (_x.min_size[0] > m[0] or _x.min_size[1] > m[1]) and _x.store:

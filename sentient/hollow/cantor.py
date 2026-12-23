@@ -356,8 +356,8 @@ def _missions(H, hive, now, rng):
     if not known:
         return
     left = _capacity_left(H, hive)
-    if left <= 0 or now < float(hive.get("next_take", 0.0)):
-        return
+    if left <= 0 or now < float(hive.get("next_take", 0.0)) or now < float(hive.get("lulled", 0.0) or 0.0):
+        return                                               # (lulled: a herald has told it that there is nobody up there)
     night, h = _night(H, now)
     # the nearest known towns first, a quiet one rather than an alert one
     tids = sorted(known.keys(), key=lambda tid: math.hypot(known[tid]["x"] - hive["x"], known[tid]["z"] - hive["z"])

@@ -15,6 +15,8 @@ import { loose } from './model.js';
 import { parseLook, KEYS } from './designs.js';
 
 const H = 128, NEAR = 58, FAR = 70, KEEP = 56;               // metres: built within NEAR of the camera, freed past FAR; so many shapes kept
+// the ones that are fitted to the head that is in them: a band at its brow, hooks at its lids (dark.js)
+const SHAPED = new Set(['head_merry', 'head_proxy', 'head_dreamer', 'head_overseer', 'head_litany', 'head_judge', 'head_saint', 'head_loyal', 'head_threnody', 'head_knell', 'head_planter', 'head_switch', 'head_numbers']);
 const STATIONS = ['assembly_cradle', 'android_desk', 'recycler_press'];
 const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];               // which way each facing looks (blocks.py DIRS)
 const AROUND = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
@@ -39,7 +41,7 @@ export class Fixtures {
     if (!f || f.kind !== kind) { if (f) this._remove(f); f = { key, kind, pos: [x, y, z], seed: hash(x, y, z), vis: null, far: 0, light: [1, 0], lt: Math.random() * 0.5 }; this.map.set(key, f); }
     const t = tile && (tile.type === 'amount' || tile.type === 'abin') ? tile : null; f.f = t && Number.isInteger(t.f) && t.type === 'abin' ? t.f & 3 : meta & 3; f.tile = t; f.items = t && t.l || []; f.occ = t && t.occ || null; f.on = !t || t.on !== false;
     // (what it is built from: another, and it is built again)
-    const want = [kind, f.seed % 24, f.occ ? 1 : 0, f.kind === 'head_plinth' && t && t.look ? parseModel(t.look) : '', f.items.join(',')].join('|');
+    f.cls = f.occ && t && t.look && SHAPED.has(kind) ? String(t.look)[0] : ''; const want = [kind, f.seed % 24, f.occ ? 1 : 0, f.cls, f.kind === 'head_plinth' && t && t.look ? parseModel(t.look) : '', f.items.join(',')].join('|');
     if (want !== f.want) { f.want = want; f.stale = !!f.vis; }
     return f;
   }
@@ -56,12 +58,12 @@ export class Fixtures {
   }
   _remove(f) { this._drop(f); this.map.delete(f.key); }
   // the one at a place (or just under it) does what it does
-  work(p) { for (const dy of [0, 1]) { const f = p && this.map.get(Math.floor(p[0]) + ',' + (Math.floor(p[1] + 0.01) - dy) + ',' + Math.floor(p[2])); if (f && f.vis) { f.vis.v.work(); return f; } } return null; }
+  work(p) { for (const dy of [0, 1, 2]) { const f = p && this.map.get(Math.floor(p[0]) + ',' + (Math.floor(p[1] + 0.01) - dy) + ',' + Math.floor(p[2])); if (f && f.vis) { f.vis.v.work(); return f; } } return null; }
 
   // ---------------------------------------------------------------- what is drawn
   _shape(f) {
     let b = this.shapes.get(f.want); if (b) { this.shapes.delete(f.want); this.shapes.set(f.want, b); return b; }
-    const t = f.tile || {}; b = build(f.kind, { seed: 1 + f.seed % 24, occ: !!f.occ, items: f.items, model: t.look ? parseModel(t.look) : null }); b.refs = 0; this.shapes.set(f.want, b);
+    const t = f.tile || {}; b = build(f.kind, { seed: 1 + f.seed % 24, occ: !!f.occ, cls: f.cls, items: f.items, model: t.look ? parseModel(t.look) : null }); b.refs = 0; this.shapes.set(f.want, b);
     if (this.shapes.size > KEEP) for (const [k, v] of this.shapes) { if (this.shapes.size <= KEEP) break; if (v.refs <= 0 && v !== b) { free(v); this.shapes.delete(k); } }
     return b;
   }
@@ -96,7 +98,7 @@ export class Fixtures {
         const sky = f.light[0] * (0.12 + day * 0.98), blk = f.light[1], torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0, L = clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.2);
         // (a street lamp is on when it is dark; a machine with nobody in it has its lights low)
         const on = !f.on ? 0 : f.kind === 'head_lamp' ? (f.occ ? clamp(1.15 - sky * 1.1, 0.12, 1) : 0.1) : this.at[f.kind] && !f.occ ? 0.45 : 1;
-        const oc = f.kind === 'head_vane' && f.occ && this.game.entities && this.game.entities.map.get(f.occ); s.v.step(dt, { light: L, torch, on, wind: oc && oc.last ? (oc.last.yaw || 0) - s.g.rotation.y : undefined }); if (s.head) { s.head.model.setLight(L, torch); if (f.d < 24) s.head.update(dt); }
+        const oc = f.kind === 'head_vane' && f.occ && this.game.entities && this.game.entities.map.get(f.occ); s.v.step(dt, { light: L, torch, on, level: f.tile && f.tile.lv || 0, wind: oc && oc.last ? (oc.last.yaw || 0) - s.g.rotation.y : undefined }); if (s.head) { s.head.model.setLight(L, torch); if (f.d < 24) s.head.update(dt); }
       } catch (e) { this._fail(f.kind, e); if (f.vis) this._drop(f); f.far = 0; this.map.delete(f.key); }
     }
   }

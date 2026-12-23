@@ -455,6 +455,8 @@ from .bond_lines import BOND as _BOND                                    # noqa:
 L.update(_BOND)
 from .device_lines import DEVICE as _DEVICE                              # noqa: E402  (... and as the machines they are made into)
 L.update(_DEVICE)
+from .dark_lines import DARK_LINES as _DARK                              # noqa: E402  (... the darker ones)
+L.update(_DARK)
 
 
 def voice(n):
@@ -466,7 +468,7 @@ class _Fill(dict):
         return "it"
 
 
-def pick(rng, n, key, **kw):
+def pick(rng, n, key, /, **kw):
     """A line for this unit, filled in.  "" when there is none for it (nothing is said)."""
     t = L.get(key)
     if not t:

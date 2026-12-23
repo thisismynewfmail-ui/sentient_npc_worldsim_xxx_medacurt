@@ -9,6 +9,8 @@ knows what a persona lattice fetches - and it remembers all four.
   Upright    a head on the ground picked up and set down the right way up, somewhere it can see
   KickHead   a head on the ground, and nobody looking
   Scavenge   a head (or a limb) into the sack, and off to the recycler's
+  Release    the dark ones (dark_table.py): most people look at the floor and walk faster.  One in a town comes back at night with a
+             spanner - kind, and brave enough, and when there is no guard about - and takes somebody home under a coat
   Use        a machine with somebody in it, used for what it is for: they drink from it, confess to it, lose a coin to it, hit it up
              its pole - because they are thirsty, or grieving, or bored (devices.wants); and there are two of them there while they do
 """
@@ -112,7 +114,7 @@ class Notice(A.Action):
             n.mind.adjust(o.id, like=v * 0.4, familiarity=0.05)
             n.mind.remember(now, "android", {"warm": "I stopped to talk to %s, who is an android", "curious": "I had a good look at %s, an android",
                                              "cold": "an android called %s was standing about"}[tn] % o.d["first"] +
-                            ((" - they've made it part of a %s" % MC.KINDS[o.ad["at"]["m"]]["label"].lower()) if o.ad.get("at") else ""), o.id, None, v, 0.3, tags=["android"])
+                            ((" - they've made it part of %s" % MC.art(o.ad["at"]["m"])) if o.ad.get("at") else ""), o.id, None, v, 0.3, tags=["android"])
             if not o.body.unconscious:
                 o.look = ("ent", n.id)
                 if tn == "warm":
@@ -343,19 +345,24 @@ class Scavenge(A.Action):
 TO_IT = {
     "warm": {"any": ["Good morning. How are you keeping in there?", "Hello, {who}. Me again.", "Is this a bad time?", "Would you mind?", "Thank you, {who}. You're very good."],
              "head_fountain": ["Sorry about this. I'll be quick.", "I'll shut my eyes, if you like."], "head_striker": ["I'm not going to hit it. I only came to say hello.", "Does it hurt? ...I'll hit it gently."],
+             "head_merry": ["You needn't. I only came to stand here a minute."], "head_dreadful": ["I'm not putting anything in. I'm not. ...Are you all right?"], "head_saint": ["I know what you are. Would you listen anyway?"], "head_understudy": ["I know it isn't you. I know. Hello, love."],
+             "head_still": ["I'm sorry. It has to go through you, they said."], "head_threnody": ["I'll play it softly. I'll play it as softly as it goes."], "head_trough": ["Is it - are you allowed to say?"],
              "head_tank": ["Hello, you. Which one's the Admiral?"], "head_confessor": ["Are you there? ...Of course you are."], "head_beer": ["Usual, please, {who}. And whatever oil you're having."],
              "head_toaster": ["Morning, {who}. One, if it's no trouble."], "head_boiler": ["Oh, bless you. Is it awful in there?"], "head_hatstand": ["That one suits you."], "head_planter": ["Oh, you've come out beautifully."]},
     "curious": {"any": ["Does it - do you - mind?", "Is it always the same one in here?", "Which bit do I talk to?", "Go on, then. Show me."],
                 "head_teller": ["How does it know? How do you know?"], "head_chess": ["They say nobody's beaten it. They say somebody did, once."], "head_tank": ["Can it breathe? Does it have to?"], "head_organ": ["Is it the pipes or is it you?"]},
     "cold": {"any": ["Come on, come on.", "Is this thing on?", "Just do it. Don't talk.", "It takes your money and it looks at you."],
              "head_fountain": ["I'm not putting my mouth near that. ...Oh, all right."], "head_striker": ["Watch this. WATCH this.", "Keep your chin up! Ha!"], "head_beer": ["Less chat, more beer."], "head_toaster": ["Oi. Toaster. Ha!"],
+             "head_merry": ["Go on, laugh. LAUGH.", "It's broken. Hit it."], "head_dreadful": ["Budge up, let me see her face.", "It does the door bit now. Watch."], "head_saint": ["Go on, then. Cry."], "head_understudy": ["You're not him. ...Do the voice, though."],
+             "head_trophy": ["Ha! It got me again."], "head_still": ["Take it out. I don't care what else comes with it."], "head_trough": ["Don't tell me. Just fill it."],
              "head_mirror": ["I didn't ask for an opinion."], "head_boiler": ["At least it's good for something."], "head_tank": ["Ugly fish, that one."], "head_confessor": ["It's only a machine. That's why I can tell it."]},
 }
 # ... and what one is doing while it does what it does
 WAY = {"head_fountain": ("drink", None, 3.4), "head_vendor": ("reach", None, 3.0), "head_beer": ("drink", None, 6.0), "head_range": ("eat", None, 5.0), "head_toaster": ("eat", None, 4.0), "head_mirror": ("dress", None, 5.0), "head_mender": ("idle", None, 5.0),
        "head_examiner": ("idle", None, 5.0), "head_confessor": ("kneel", None, 8.0), "head_tutor": ("read", None, 7.0), "head_organ": ("pray", None, 7.0), "head_clock": ("look_around", None, 2.4), "head_teller": ("look_down", None, 5.0),
        "head_arcade": ("work", None, 5.0), "head_striker": ("hammer", "iron_hammer", 3.4), "head_chess": ("look_down", None, 9.0), "head_jukebox": ("dance", None, 7.0), "head_tank": ("look_down", None, 5.0), "head_press": ("reach", None, 3.0),
-       "head_planter": ("look_down", None, 3.4), "head_boiler": ("warm_hands", None, 12.0)}
+       "head_merry": ("work", None, 5.0), "head_dreadful": ("look_down", None, 8.0), "head_still": ("idle", None, 7.0), "head_saint": ("kneel", None, 8.0), "head_understudy": ("kneel", None, 14.0), "head_trough": ("eat", None, 6.0), "head_threnody": ("work", None, 7.0),
+       "head_trophy": ("idle", None, 3.0), "head_planter": ("look_down", None, 3.4), "head_boiler": ("warm_hands", None, 12.0)}
 
 
 @A.register
@@ -427,6 +434,125 @@ class Use(A.Action):
         super().stop(n, ctx)
 
 
+@A.register
+class Release(A.Action):
+    """At night, with a spanner: somebody out of a machine that nobody ought to be in, and home."""
+    name = "android_release"
+    label = "undoing some bolts"
+    group = "social"
+
+    def start(self, n, ctx):
+        self.tid, self.cell = self.kw.get("target"), tuple(self.kw["cell"])
+        o = ctx.active.get(self.tid)
+        if o is None or not o.ad.get("at"):
+            return False
+        self.done = False
+        from ..ai import nav
+        dx, dz = B.DIRS[int(o.ad["at"]["f"]) & 3]
+        x, y, z = self.cell
+        g = nav.nearest_standable(ctx.world, x + dx, y, z + dz, 1)
+        return self.go(n, ctx, g, near=0.8, max_nodes=4000) if g else False
+
+    def step(self, n, ctx, dt):
+        o = ctx.active.get(self.tid)
+        if o is None or not o.alive:
+            return "done"
+        m, now = ctx.s.androids, ctx.now()
+        if self.phase == "go":
+            r = self.move(n, ctx, dt)
+            n.anim = "walk" if self.mover is not None else "idle"
+            if r == "stuck":
+                return "fail"
+            if r == "arrived":
+                self.phase = "do"
+            return "run"
+        self.t += dt
+        n.vel[0] = n.vel[2] = 0.0
+        if self.phase == "do":
+            if not o.ad.get("at") or tuple(o.ad["at"]["p"]) != self.cell or ctx.guards_near(n):
+                return "done"                                 # (somebody is coming: another night)
+            n.yaw = math.atan2(-(o.pos[0] - n.pos[0]), -(o.pos[2] - n.pos[2]))
+            n.look, n.anim, n.held = ("ent", o.id), "work", "iron_hammer"
+            if self.t > 1.0 and not self.done:
+                self.done = True
+                ctx.say(n, random.choice(["Shh. Shh, it's all right. Hold still.", "I've got you. Don't say anything. Don't say anything.", "I walk past you every day. I'm not going to any more.", "Nearly. Which way does this turn?"]))
+                AP.say(ctx, o, "x_freed", force=True)
+            if self.t < 6.0:
+                return "run"
+            kd = re_the(MC.KINDS[o.ad["at"]["m"]]["label"].lower())
+            m.unmount(o)
+            o.ad["carried"] = n.id
+            n.inv.add(m.item_of(o))
+            o.mind.feel("gratitude", 1.0, n.id, "%s took me out of it" % n.d["first"], None, now)
+            o.mind.adjust(n.id, like=0.7, trust=0.7, familiarity=0.2)
+            o.mind.remember(now, "freed", "%s came in the night, with a spanner, and took me out of the %s, and put a coat over me" % (n.d["first"], kd), n.id, None, 1.0, 1.0, tags=["android", "kindness", "help"])
+            n.mind.remember(now, "android", "I took %s out of the %s. I am not sorry" % (o.d["first"], kd), o.id, None, 0.6, 0.9, tags=["android", "secret", "private"])
+            n.mind.feel("pride", 0.5, o.id, "I didn't walk past", None, now)
+            n.mind.adjust(o.id, like=0.4, familiarity=0.2)
+            if o.ad.get("own") == ctx.s.player.id:
+                m.notify(None, "Somebody has been at the %s in the night. It is empty." % kd, "danger")
+            else:
+                m.set_owner(o, None)
+            self.phase, self.t = "home", 0.0
+            h = n.d.get("home") or {}
+            to = h.get("stand") or h.get("bed")
+            if not to or not self.go(n, ctx, [int(to[0]), int(to[1]), int(to[2])], near=1.6, max_nodes=9000):
+                return "done"
+            self.home = True
+            return "run"
+        r = self.move(n, ctx, dt)
+        n.anim = "walk" if self.mover is not None else "idle"
+        return "done" if r in ("arrived", "stuck") else "run"
+
+    def stop(self, n, ctx):
+        n.held = None
+        o = ctx.active.get(self.tid)
+        if o is not None and o.ad.get("carried") == n.id:
+            for i, it in enumerate(n.inv.slots):
+                if it and it.get("aid") == o.id:
+                    n.inv.slots[i] = None
+            ctx.s.androids.put(o, [n.pos[0] + 0.5, n.pos[1] + 0.4, n.pos[2]], by=n.id, how="stood", upright=True)      # (on the kitchen table, as near as makes no difference)
+            if not o.body.unconscious:
+                AP.say(ctx, o, "pickup_ok", force=True)
+        super().stop(n, ctx)
+
+
+def unease(ctx, n, now):
+    """What it does to somebody to walk by one of the dark ones; and what they mean to do about it.  -> (cell, who is in it) or None."""
+    m = ctx.s.androids
+    got = None
+    mem = n.d.setdefault("uneasy", {})
+    for pc in n.percepts:
+        o = ctx.active.get(pc.get("id")) if pc.get("android") else None
+        at = o.ad.get("at") if o is not None else None
+        d = MC.DEVICES.get(at["m"]) if at else None
+        if not d or not d.get("dark") or pc["dist"] > 9.0:
+            continue
+        r, soft = regard(n), n.tags.get("kind", 0) + n.tags.get("empathetic", 0)
+        lab = MC.KINDS[at["m"]]["label"]
+        if now - mem.get(o.id, -1e9) > 1500.0:
+            mem[o.id] = round(now, 1)
+            if len(mem) > 20:
+                for k in sorted(mem, key=mem.get)[:8]:
+                    mem.pop(k, None)
+            aw = d["awe"] * (1.2 - 0.6 * n.stats.get("courage", .5)) * (0.4 if r < -0.15 else 1.0)
+            n.mind.feel("anxiety" if r < 0.25 else "sadness", 0.5 * aw, o.id, "that %s" % lab.lower(), None, now)
+            if aw > 0.22:
+                n.mind.remember(now, "android", random.choice(("I don't like walking past %s", "I looked at the floor, going past %s", "%s looked at me, and I went home the long way", "there is somebody in %s, and everybody knows it"))
+                                % (lab if lab[:4] == "The " else "the " + lab.lower()) , o.id, [round(v) for v in o.pos], -0.4, 0.4 + 0.3 * aw, tags=["android", "uncanny"])
+        if r > 0.42 and soft > 0.5 and n.stats.get("courage", .5) > 0.42 and n.age >= 18 and left_alive(o):
+            got = got or (tuple(at["p"]), o)
+    return got
+
+
+def re_the(lab):
+    return lab[4:] if lab.startswith("the ") else lab
+
+
+def left_alive(o):
+    return not o.body.unconscious and float(o.ad.get("left", 1.0)) > 0.05
+
+
 PRIVATE = ("house", "manor", "apartment", "palace")
 
 
@@ -453,7 +579,7 @@ def machine_near(ctx, n, now, far=22.0, least=0.12):
         o = ctx.active.get(f["aid"])
         if o is None or o.body.unconscious or not o.ad.get("at"):
             continue
-        w = m.devices.wants(n, k, now)
+        w = m.devices.wants(n, k, now, o)
         if w < least:
             continue
         e = ctx.s.townreg.building_at(c[0], c[2])
@@ -489,6 +615,24 @@ def candidates(br, ctx, n, out, add, sch):
         k = (m_kind(ctx, off[1]) or {}).get("label")
         if k:
             add(0.44 + 0.85 * off[0], Use, "There's the %s" % k.lower(), target=off[2], cell=off[1])
+    # the dark ones: most walk faster.  One comes back
+    if now >= getattr(n, "eerie_t", 0.0):
+        n.eerie_t = now + random.uniform(5.0, 11.0)
+        got = unease(ctx, n, now)
+        if got:
+            n.d["conscience"] = {"cell": list(got[0]), "who": got[1].id, "t": round(now, 1)}
+    c = n.d.get("conscience")
+    if c and not sch.get("working"):
+        h = ctx.hour()
+        o = ctx.active.get(c["who"])
+        if now - c["t"] > 3600.0:
+            n.d.pop("conscience", None)
+        elif (h > 21.5 or h < 4.0) and o is not None and (o.ad.get("at") or {}).get("p") == c["cell"] and math.dist(o.pos, n.pos) < 60.0 and not ctx.guards_near(n) \
+                and not (o.ad.get("own") == ctx.s.player.id and math.dist(ctx.s.player.pos, o.pos) < 14.0) and now > getattr(n, "dare_t", 0.0):
+            n.dare_t = now + 240.0
+            if random.random() < 0.5:
+                add(1.25, Release, "I can't walk past that again", target=o.id, cell=tuple(c["cell"]))
+                return
     if now < getattr(n, "andr_t", 0.0):
         return
     seen = [pc for pc in n.percepts if pc.get("android") and pc["dist"] < 10.0 and not pc.get("held_by")]
@@ -541,4 +685,4 @@ def _recycler(ctx, n):
     return None
 
 
-__all__ = ["regard", "Notice", "Upright", "KickHead", "Scavenge", "Use", "machine_near", "candidates", "PART", "is_android"]
+__all__ = ["regard", "Notice", "Upright", "KickHead", "Scavenge", "Use", "Release", "unease", "machine_near", "candidates", "PART", "is_android"]

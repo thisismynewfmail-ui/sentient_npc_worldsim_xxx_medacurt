@@ -33,6 +33,7 @@ from . import maker as MK
 from . import parts as P
 from . import persona as AP
 from . import bond as BD
+from . import lives as LV
 from .still import StillBrain
 from ..ai.brain import Brain
 
@@ -146,8 +147,10 @@ class AndroidManager:
         n.vel = [0.0, 0.0, 0.0]
         self.settle(n)
         if not n.d.get("amem"):
-            n.d["amem"] = 1
             self._remember_life(n)
+        if (n.d.get("amem") or 0) < 2:
+            n.d["amem"] = 2
+            LV.remember(n)                                    # (a few afternoons of its own from before: lives.py)
         return n
 
     def _free(self, pos):
@@ -162,7 +165,7 @@ class AndroidManager:
                             -0.6 if bad else 0.4, 0.75, tags=["body", "android", "past"], src="past")
         at = n.ad.get("at")
         if at:
-            n.mind.remember(float(at.get("t", now)), "mounted", "they fastened me into a %s" % KIND_NAME.get(at["m"], "machine").lower(), None, None, -0.8, 0.9,
+            n.mind.remember(float(at.get("t", now)), "mounted", "they fastened me into %s" % MC.art(at["m"]), None, None, -0.8, 0.9,
                             tags=["android", "captive", "past"], src="past")
 
     def settle(self, n):
@@ -226,6 +229,7 @@ class AndroidManager:
         self.works.load(d.get("works"))
         self.places.load(d.get("places"))
         self.ids = {nid for nid, sm in self.mgr.index.items() if sm.get("andr") and sm.get("alive")}
+        self.devices.proxy = next((c for c, f in self.fix.items() if f.get("k") == "head_proxy" and f.get("for") == self.s.player.id), None)
 
     def on_join(self, conn):
         self.open = None
@@ -273,6 +277,18 @@ class AndroidManager:
         else:
             self.s.world.update_tile(c[0], c[1], c[2], t)
         return True
+
+    def tile_set(self, c, **kw):
+        """Something about a machine that is to be seen (its plate, its gauge): in its tile, as it stands."""
+        k, t = self.machine_at(*c)
+        if k is None:
+            return
+        t = dict(t, k=k, **kw)
+        f = self.fix.get(tuple(c))
+        if f and f.get("plant") and not f.get("moved"):
+            self.s.world.set(c[0], c[1], c[2], MC.BLOCK[k], self.s.world.get_meta(*c), CAUSE, tile=t)
+        else:
+            self.s.world.update_tile(c[0], c[1], c[2], t)
 
     def mount(self, n, cell, kind=None, by=None, willing=False, conn=None):
         """A head into a machine.  Returns "" or why not."""
@@ -1217,6 +1233,18 @@ class AndroidManager:
             from .devices import way
             w = self.s.weather.sample(n.pos[0], n.pos[2])["wind"]
             return {"wind": way(-w[0], -w[1])}
+        if m == "head_understudy":
+            a = (n.ad.get("as") or {}).get("first") or "nobody in particular"
+            return {"as": a, "As": a}
+        if m == "head_numbers":
+            return {"num": self.devices.spoken(self.devices.number_of(n, self.now())[0])}
+        if m == "head_litany":
+            from .dark import num
+            return {"n": num(len(self.devices.beads(n)))}
+        if m == "head_overseer":
+            return {"n": str(int((self.fix.get(tuple(n.ad["at"]["p"])) or {}).get("made", 0)))}
+        if m == "head_pawn":
+            return {"n": str(max(4, 260 - int(20 * ((self.fix.get(tuple(n.ad["at"]["p"])) or {}).get("notch") or 0))))}
         return {}
 
     def _chatter(self, n, now, blind):
@@ -1459,6 +1487,8 @@ class AndroidManager:
 
     def use_item(self, conn, inst, msg=None):
         """A cell, coolant, polish or a shunt used on the android in front of the player."""
+        if inst.get("k") in ("memory_vial", "graft", "saints_tear"):
+            return self._swallow(conn, inst)
         if inst.get("k") not in ("power_cell", "coolant", "shell_polish", "governor_shunt"):
             return False
         p = self.s.player
@@ -1478,6 +1508,29 @@ class AndroidManager:
             self.notify(conn, "There's no android near enough to use that on.")
             return True
         self.menu.tend(conn, best[1], inst["k"])
+        return True
+
+    def _swallow(self, conn, inst):
+        """What comes out of the darker machines, used on oneself (dark.py)."""
+        p, k = self.s.player, inst["k"]
+        if k == "memory_vial":
+            ok = self.devices.drink_memory(conn, inst)
+        elif k == "graft":
+            ok = self.devices.graft_on(conn, inst)
+        else:
+            for q in p.body.parts.values():
+                q["pain"] *= 0.7
+                q["bleed"] *= 0.6
+            ok = True
+            self.notify(conn, "It tastes of salt and a little of machine oil. You feel looked after. You could not say by whom.")
+        if ok:
+            for i, it in enumerate(p.inv.slots):
+                if it is inst or it and it["k"] == k and (it is inst or it == inst):
+                    it["n"] = int(it.get("n", 1)) - 1
+                    if it["n"] <= 0:
+                        p.inv.slots[i] = None
+                    break
+            self.s.push_inventory(conn)
         return True
 
     def http_get(self, path, q):

@@ -6,7 +6,7 @@
 // them.  The frame: x to the machine's own right, y up from its floor, -z out of its front; the neck of whoever is in it is at
 // machines.py KINDS[kind].at.  A machine is told whether there is somebody in it: straps hang open round nobody.
 //
-//   build(kind, {seed, occ, look, name, items, brand}) -> {geos: {base, lit, a, b, glass}, moves: [{geo, at, ax, v, ...}], h}
+//   build(kind, {seed, occ, cls: the letter of whose head it is, look, name, items, brand}) -> {geos: {base, lit, a, b, glass}, moves: [{geo, at, ax, v, ...}], h}
 //       lit: what is lit while it runs; a, b: lights that take turns; glass: what one sees through; moves: what turns (v), swings (swing:
 //       how far, how fast), goes up and down (bob), turns into the wind (wind), or moves when it is made to work (dy, round);  every
 //       geometry but the glass is for mat.js's material
@@ -18,6 +18,7 @@ import { logo, warning } from './livery.js';
 import { androidMaterial } from './mat.js';
 import { loose } from './model.js';
 import { devices } from './devices.js';
+import { dark as darker } from './dark.js';
 
 export const U = 1 / 16;                       // metres to a unit
 export const PX = LOOK_PX / U;                 // an android's pixel, in units
@@ -34,7 +35,7 @@ const WEAR = { android_pod: [0.01, 0.05], charge_dock: [0.06, 0.2], head_plinth:
 // ------------------------------------------------------------------------------------------------- the bench it is made on
 class Job {
   constructor(kind, o) {
-    this.kind = kind; this.o = o; this.seed = o.seed || 1; this.r = seeded(this.seed * 31 + strSeed(kind)); this.occ = !!o.occ; const [w0, w1] = WEAR[kind] || [0.1, 0.34], wear = o.wear ?? w0 + this.r() * (w1 - w0);
+    this.kind = kind; this.o = o; this.seed = o.seed || 1; this.r = seeded(this.seed * 31 + strSeed(kind)); this.occ = !!o.occ; this.cls = o.cls || ''; this.top = { n: 7.8, f: 7.0, b: 6.6, l: 6.0, t: 5.0 }[this.cls] || 7.2; this.face = this.cls === 'n' || this.cls === 'f'; const [w0, w1] = WEAR[kind] || [0.1, 0.34], wear = o.wear ?? w0 + this.r() * (w1 - w0);
     this.K = new Kit({ wear, seed: this.seed }); this.L = new Kit({ seed: 2 }); this.A = new Kit({ seed: 2 }); this.B = new Kit({ seed: 2 }); this.G = new Kit({ seed: 2 }); this.wear = wear; this.moves = []; this.h = 16;
     this.S = { shellHex: '#8a8f96', P: { a: '#c8452e' }, n2: (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7 + this.seed) * 43758.5453; return v - Math.floor(v); } };
   }
@@ -45,6 +46,11 @@ class Job {
   swing(at, ax, far, fast, fn) { const k = new Kit({ wear: this.wear * 0.6, seed: this.seed }); fn(k); this.moves.push({ k, at, ax, v: 0, swing: [far, fast] }); }
   bob(at, far, fast, fn, clear = false) { const k = new Kit({ wear: this.wear * 0.6, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: null, v: 0, bob: [far, fast], clear }); }
   wind(at, fn) { const k = new Kit({ wear: this.wear, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: 'y', v: 0, wind: 1 }); }
+  // what stands as far as the machine has got (its tile's "lv", 0..1: a plate, a needle, what is in a glass), and what breathes
+  slide(at, dy, fn) { const k = new Kit({ wear: this.wear, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: null, v: 0, slide: dy }); }
+  needle(at, ax, far, fn) { const k = new Kit({ wear: 0, seed: this.seed }); fn(k); this.moves.push({ k, at, ax, v: 0, needle: far }); }
+  grow(at, fn, o = {}) { const k = new Kit({ wear: 0, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: null, v: 0, grow: o.least ?? 0.04, lit: !!o.lit }); }
+  pump(at, far, fast, fn, o = {}) { const k = new Kit({ wear: this.wear * 0.6, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: null, v: 0, pump: [far, fast, o.phase || 0] }); }
   // what moves when it is made to work: down by dy and up again, or so far round
   ram(at, dy, round, fn) { const k = new Kit({ wear: this.wear, seed: this.seed }); fn(k); this.moves.push({ k, at, ax: round ? 'y' : null, v: 0, dy, round }); }
   cable(pts, r = 0.32, hex = '#1d1f23') { this.K.tube(pts, r, rubber(hex), { seg: 6 }); return this; }
@@ -353,7 +359,8 @@ export function bake(objs) {
   const g = new THREE.BufferGeometry(); for (const [k, n] of ATTR) g.setAttribute(k, new THREE.BufferAttribute(out[k], n)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 
-Object.assign(M, devices({ KIND, PAT, fin, withPat, clamp, lerp, shadeHex, packed, TAU, paint, metal, rubber, wood, cloth, leather, glow, glass, haz, brass, dark, collar, loom, screen, keys, tag, logo, warning, WEAR }));
+const BENCH = { KIND, PAT, fin, withPat, clamp, lerp, shadeHex, packed, TAU, paint, metal, rubber, wood, cloth, leather, glow, glass, haz, brass, dark, collar, loom, screen, keys, tag, logo, warning, WEAR };
+Object.assign(M, devices(BENCH), darker(BENCH));
 export const KINDS = Object.keys(M);
 export function build(kind, o = {}) {
   const fn = M[kind]; if (!fn) return null; const J = new Job(kind, o); fn(J);
@@ -370,15 +377,16 @@ export function stand(kind, o = {}) {
   const put = (geo, mat, par = g) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); par.add(m); return m; };
   put(b.geos.base, base); put(b.geos.parts, base); for (const k of ['lit', 'a', 'b']) if (b.geos[k]) { const m = lit[k] = androidMaterial(); mats.push(m); put(b.geos[k], m); }
   const gm = b.geos.glass || b.moves.some((v) => v.clear) ? new THREE.MeshBasicMaterial({ color: 0xbfe4ea, transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide }) : null; if (b.geos.glass) put(b.geos.glass, gm).renderOrder = 3;
-  const spin = b.moves.map((v) => { const up = new THREE.Object3D(), q = new THREE.Object3D(); up.position.set(...v.at); if (v.tilt) up.rotation.z = v.tilt; g.add(up); up.add(q); const me = put(v.geo, v.clear ? gm : base, q); if (v.clear) me.renderOrder = 4; return Object.assign([q, v.ax, v.v, v.dy || 0, v.round || 0], { swing: v.swing, bob: v.bob, wind: v.wind }); });
-  let t = (o.seed || 1) % 7, on = o.on === false ? 0 : 1, work = -1, been = 0, blow = null;
+  const spin = b.moves.map((v) => { const up = new THREE.Object3D(), q = new THREE.Object3D(); up.position.set(...v.at); if (v.tilt) up.rotation.z = v.tilt; g.add(up); up.add(q); const me = put(v.geo, v.clear ? gm : v.lit && lit.lit ? lit.lit : base, q); if (v.clear) me.renderOrder = 4; return Object.assign([q, v.ax, v.v, v.dy || 0, v.round || 0], { swing: v.swing, bob: v.bob, wind: v.wind, slide: v.slide, needle: v.needle, grow: v.grow, pump: v.pump }); });
+  let t = (o.seed || 1) % 7, on = o.on === false ? 0 : 1, work = -1, been = 0, blow = null, lv = null;
   // work(): it does what it does, once (the press comes down; the gate lets one by)
   return { group: g, h: b.h * U, mats, spin: spin.map((q) => q[0]), work() { if (work < 0) work = 0; }, step(dt, s = {}) {
     t += dt; on += ((s.on ?? 1) - on) * (1 - Math.exp(-dt * 4)); const w = kind === 'cortex_server' || kind === 'cortex_terminal' ? 0.5 + 0.5 * Math.sin(t * 2.3) * Math.sin(t * 5.1 + 1) : 0.5 + 0.5 * clamp(Math.sin(t * 4.2) * 3, -1, 1);          // (nothing flashes: they come and go)
     for (const m of mats) { m.userData.uLight.value = s.light ?? 1; m.userData.uTorch.value = s.torch || 0; }
     if (lit.lit) lit.lit.userData.uPower.value = on; if (lit.a) lit.a.userData.uPower.value = on * (0.12 + 0.88 * w); if (lit.b) lit.b.userData.uPower.value = on * (1 - 0.88 * w);
     if (gm) gm.color.setScalar(0.25 + 0.75 * clamp(s.light ?? 1)).multiply(GLASS);
-    for (const e of spin) { const [q, ax, v] = e; if (v) { if (on > 0.05) q.rotation[ax] += v * on * dt; } else if (e.swing) q.rotation[ax] = Math.sin(t * e.swing[1]) * e.swing[0]; else if (e.bob) q.position.y = on > 0.3 ? Math.sin(t * e.bob[1]) * e.bob[0] : 0; else if (e.wind) { const w = s.wind ?? Math.sin(t * 0.4) * 0.5; blow = blow === null ? w : blow + (((w - blow + Math.PI) % TAU + TAU) % TAU - Math.PI) * (1 - Math.exp(-dt * 6)); q.rotation.y = blow; } }
+    { const want = s.level || 0; lv = lv === null ? want : lv + (want - lv) * (1 - Math.exp(-dt * 3.2)); }
+    for (const e of spin) { const [q, ax, v] = e; if (e.slide !== undefined) q.position.y = e.slide * lv; else if (e.needle !== undefined) q.rotation[ax] = e.needle * lv; else if (e.grow !== undefined) q.scale.y = e.grow + (1 - e.grow) * lv; else if (e.pump) { const k = 1 + (on > 0.3 ? e.pump[0] * Math.sin(t * e.pump[1] + e.pump[2]) : 0); q.scale.set(1 + (k - 1) * 0.7, k, 1 + (k - 1) * 0.7); } else if (v) { if (on > 0.05) q.rotation[ax] += v * on * dt; } else if (e.swing) q.rotation[ax] = Math.sin(t * e.swing[1]) * e.swing[0]; else if (e.bob) q.position.y = on > 0.3 ? Math.sin(t * e.bob[1]) * e.bob[0] : 0; else if (e.wind) { const w = s.wind ?? Math.sin(t * 0.4) * 0.5; blow = blow === null ? w : blow + (((w - blow + Math.PI) % TAU + TAU) % TAU - Math.PI) * (1 - Math.exp(-dt * 6)); q.rotation.y = blow; } }
     if (work >= 0) { work += dt; const k = clamp(work / 1.9), dn = k < 0.36 ? (k / 0.36) ** 2 : k < 0.52 ? 1 : 1 - (k - 0.52) / 0.48; for (const [q, ax, , dy, round] of spin) { if (dy) q.position.y = dy * dn; if (round) q.rotation[ax] = been + round * clamp(k * 1.6); } if (k >= 1) { work = -1; for (const w of spin) if (w[4]) been += w[4]; } }
   }, dispose() { for (const m of mats) m.dispose(); if (gm) gm.dispose(); if (!o.built) free(b); if (g.parent) g.parent.remove(g); } };
 }

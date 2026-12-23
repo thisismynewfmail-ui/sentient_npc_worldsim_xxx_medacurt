@@ -63,7 +63,7 @@ _d("head_mender", "Mending Machine", (0.2, 0.84, 0.0), dict(tool=.7, art=.55, se
    "a sewing machine that knows what goes with what",
    "The needle goes up and down by your left cheek. You could do a buttonhole asleep, if.",
    (("mend", "Have it mend what you're wearing (3)"),), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 2, "gear": 2, "b:planks_oak": 2, "wire": 1}, 1,
-   rooms=(("showroom", .16), ("market", .35), ("salon", .2), ("weaving", .5)), cls={"nandroid": 6, "fembot": 4, "basic": 4}, fit=("clothier", "weaver", "maid", "workshop"))
+   rooms=(("showroom", .16), ("market", .35), ("salon", .2), ("workshop", .08)), cls={"nandroid": 6, "fembot": 4, "basic": 4}, fit=("clothier", "weaver", "maid", "workshop"))
 _d("head_appraiser", "Appraiser's Eye", (0.0, 0.66, 0.0), dict(tool=.4, wit=.95, coin=.45, still=1, say=.35),
    "a head under a bell jar with lenses round it: it says what things are worth",
    "They put things in front of you. You say a number, and somebody's face falls. You have started being kind about rings.",
@@ -145,5 +145,7 @@ _d("head_range", "Range Minder", (0.0, 1.0, -0.2), dict(tool=.55, art=.45, serve
    (("cook", "Have it cook what you've got"), ("dish", "Buy something hot (5)")), {"creativity": .5, "conscientiousness": .5}, {"iron_ingot": 4, "b:stone_bricks": 1, "pipe_section": 1, "wire": 1}, 1, heat=.14, light=True,
    rooms=(("kitchen_pro", .8), ("restaurant", .2)), cls={"nandroid": 4, "basic": 6, "fembot": 4}, fit=("kitchen", "maid"))
 
+from .dark_table import DARK                              # noqa: E402  (... and the ones nobody advertises)
+D.update(DARK)
 DEVICES = D
-__all__ = ["DEVICES"]
+__all__ = ["DEVICES", "DARK"]

@@ -3051,7 +3051,7 @@ class NPCManager:
                 st["cash"] += amount
 
     def produce(self, n, anchor, dt):
-        inst = self.s.economy.produce(n, anchor, dt)
+        inst = self.s.economy.produce(n, anchor, dt * ANDROIDS.overseen(self, n))
         if inst and self.rng.random() < 0.3:
             n.mind.feel("pride", 0.05, None, "made a fine %s" % I.name_of(inst).lower(), None, self.now())
 
@@ -5075,6 +5075,7 @@ class NPCManager:
         n.speech_t = self.now()
         if text:
             self.hear_noise(n.pos, 0.8, "voice", n.id)
+            ANDROIDS.said(self, n.id, n.name, text, n.pos)
             self.s.app.broadcast({"t": "say", "id": n.id, "text": text, "name": n.d["first"]})
 
     def shout(self, n, text, kind="shout"):
@@ -5222,6 +5223,7 @@ class NPCManager:
             if conn is not None:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s doesn't notice you." % self.name_of(n.id)})
             return
+        ANDROIDS.said(self, p.id, p.name, text, p.pos)
         if n.d.get("android") and ANDROIDS.spoken_to(self, n, text, conn):
             return                                  # (switched off, flat, broken: the dark answers - androids/menu.py)
         if GP.hears(self, n, text, conn, self.now()):

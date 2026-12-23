@@ -560,6 +560,55 @@ def r_android_yard(eng, plan, x0, z0, x1, z1, y, k, stations):
     _decor(eng, plan, x0, z0, x1, z1, y, b("gear_block"))
 
 
+# ---- a house on the edge of the works.  Nobody in the town can tell you what is processed there (sentient/androids/dark_table.py)
+def r_house_intake(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where they come in: wipe your feet, take a number, sit; under the arch; and a garden, painted, with a light on."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_scraper", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_grader", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_judas", 1)
+    for _ in range(3):
+        eng._place_item(plan, x0, z0, x1, z1, y, b("bench"), kind="seat", block_kind="bench")
+    _wall_board(eng, x0, z0, x1, z1, y, "Please take a number. Please wipe your feet. You will be called.")
+
+
+def r_house_hall(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where they are kept in the meantime: something hot, somebody counting, and two boxes for the ones who think."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_trough", 2)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_overseer", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_minute", 2)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("iron_bars"), n=3)
+    _wall_board(eng, x0, z0, x1, z1, y, "Supper is at six. Do not ask what is for supper.")
+
+
+def r_house_vats(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """What it is for, so far as anybody has said."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_vat", 3)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_breather", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_loom", 1)
+    _wall_board(eng, x0, z0, x1, z1, y, "Staff are reminded: it is only skin. Do not give them names.")
+
+
+def r_house_chapel(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Where it ends: a door, somebody who says the name, and three who used to be three."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_furnace", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_litany", 3)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_loyal", 1)
+    for _ in range(2):
+        eng._place_item(plan, x0, z0, x1, z1, y, b("pew") if eng.tech < 0.7 else b("bench"), kind="seat", block_kind="bench")
+    _wall_board(eng, x0, z0, x1, z1, y, "Every name is read. We are not animals.")
+
+
+def r_house_records(eng, plan, x0, z0, x1, z1, y, k, stations):
+    """Upstairs, with a carpet: where the ones who mind are seen to."""
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_tuner", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_lethe", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_copy", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_still", 1)
+    _amount(eng, plan, x0, z0, x1, z1, y, "head_numbers", 1)
+    _decor(eng, plan, x0, z0, x1, z1, y, b("bookshelf"), n=2)
+    _wall_board(eng, x0, z0, x1, z1, y, "Seven, four, four, one, nine. Seven, four, four, one, nine.")
+
+
 # what the androids' machines are doing in the rooms of everybody else: (room, machine, how many at most, how likely at full level)
 ANDROID_TOUCH = {
     "library": (("cortex_terminal", 1, 0.8), ("charge_dock", 1, 0.8)), "gallery": (("head_plinth", 2, 0.7),), "archive": (("cortex_terminal", 1, 0.6),),
@@ -579,6 +628,9 @@ for _k, _d in _DEVICES.items():
         ANDROID_TOUCH[_r] = ANDROID_TOUCH.get(_r, ()) + ((_k, 1, _p),)
 
 
+POSH = ("head_proxy", "head_dreamer", "head_ear", "head_trophy", "head_threnody", "head_understudy", "head_saint", "head_judge")      # (and those that a good house has, behind a curtain)
+
+
 def android_touch(eng, name, x0, z0, x1, z1, y, plan):
     """In a town with androids: the machines they, or their heads, serve in - last of all, and only where there is room to spare."""
     lvl = float((eng.spec or {}).get("androids") or 0.0) if hasattr(eng, "spec") else 0.0
@@ -586,7 +638,10 @@ def android_touch(eng, name, x0, z0, x1, z1, y, plan):
         return
     h = ((x0 * 73856093) ^ (z0 * 19349663) ^ (x1 * 83492791) ^ (y * 2971215073) ^ (int((eng.spec or {}).get("seed") or 0) * 2654435761)) & 0x7FFFFFFF
     want = []
+    cold = float((eng.spec or {}).get("cold") or 0.7)          # (how little the town asks: the ones nobody advertises go by that)
     for j, (mk, n, p_) in enumerate(ANDROID_TOUCH.get(name, ())):
+        if _DEVICES.get(mk, {}).get("dark") and mk not in POSH:
+            p_ *= cold
         for q in range(n):
             h = (h * 1103515245 + 12345 + j) & 0x7FFFFFFF
             if (h >> 8) % 1000 < 1000 * min(0.98, p_ * min(1.4, 0.35 + lvl * 0.65)):
@@ -619,5 +674,5 @@ ROOMS = {
     "control": r_control, "atrium": r_atrium, "suite": r_suite, "guest": r_suite, "lecture": r_classroom,
     "bakery_shop": r_bakery, "nave": r_nave,
     "android_showroom": r_android_showroom, "android_works": r_android_works, "android_intake": r_android_intake, "android_yard": r_android_yard,
-    "android_shop": r_android_shop,
+    "android_shop": r_android_shop, "house_intake": r_house_intake, "house_hall": r_house_hall, "house_vats": r_house_vats, "house_chapel": r_house_chapel, "house_records": r_house_records,
 }
