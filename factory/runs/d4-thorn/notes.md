@@ -40,3 +40,6 @@ My seven files only (allow.txt). Out: /tmp/claude-0/s/700943689241/scratchpad/fa
 - flexTubes(n,seg,radial).set(i,a,b,sag,r,up)/hide/commit; ribbonStrips; ik2(root,target,l1,l2,pole,outElbow,outEnd); spanMatrix(a,b,w,out); armChain
 - hero detail only q>=0.7
 - kinds_common: TIER_LOD standard {build 64, full 48, any 72, free 80, imp 120, crowd 28}; TIER_BUDGET standard {draws 9, drawsFar 4 (2 batched), tris 14000, verts 20000, farVerts 6000}; glowStep(d) +-0.2; pulseStep(dev,hz,f)
+
+## FROM THE COORDINATOR (Dec 23, 10:39)
+The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
