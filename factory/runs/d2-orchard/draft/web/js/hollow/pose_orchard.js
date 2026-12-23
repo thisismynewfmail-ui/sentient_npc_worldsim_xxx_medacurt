@@ -47,7 +47,7 @@ function reach(p, o, C, side) {
 }
 
 registerPose('orchard', {
-  seat: 'couch', seatH: 0.55, origin: 'seat',
+  seat: 'couch', seatH: 0.68, origin: 'seat',
   pose(p, o, C) {
     const h = C.hold, sg = C.sg, sa = C.sa, t = C.t, ph = C.ph;
     recline(p, C.B, o, C.px, 0.52, 0.2, 0.7);

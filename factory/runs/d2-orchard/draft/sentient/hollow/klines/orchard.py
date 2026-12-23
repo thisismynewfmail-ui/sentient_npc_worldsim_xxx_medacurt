@@ -16,7 +16,7 @@ LINES = {
         ("Somebody loved this light once. It's the colour of a kitchen.", "It's the colour of my own kitchen, that light. Bastards. How did they know?"),
         ("It feeds me better than two husbands did.", "It feeds me better than two husbands did, and gods, that's a hard thing to say."),
     ],
-    "orchard.talk": [
+    "orchard.answer": [
         ("You there, across the roots. What did they have off you?", "You there, across the roots. What did the bastards have off you?"),
         ("They call me {first}. I kept geese. Worse tempers than these, geese.", "They call me {first}. I kept geese. Meaner bastards than these, geese."),
         ("Is anyone from {town}? Say anything. Say what the baker's called.", "Is anyone from {town}? Gods, say anything. Say what the damned baker's called."),
@@ -89,7 +89,7 @@ LINES = {
 THOUGHTS = {
     "orchard.enter": ["A bed. Don't be grateful for a bed.", "Warm. Why warm?", "It's looking for the vein. It's being careful."],
     "orchard.rest": ["Let it drip. Think later.", "The light's like honey on a shelf.", "I'll hate it tomorrow. Tonight I'll sleep."],
-    "orchard.talk": ["Another voice. A real one.", "If I know her name, they can't make her nobody.", "She's from the coast, by the way she says it."],
+    "orchard.answer": ["Another voice. A real one.", "If I know her name, they can't make her nobody.", "She's from the coast, by the way she says it."],
     "orchard.eat": ["Strength. For the stairs, not for them.", "Every drop is a step on the way out.", "Take it back. It was mine."],
     "orchard.refuse": ["Stay sick, stay here, stay whole.", "It stops when I pull. It always stops.", "They can't harvest an empty field."],
     "orchard.despair": ["Filled, emptied, filled.", "Even the kindness has a use.", "Nobody mends a tool out of love."],
@@ -109,7 +109,7 @@ PERSONA = ("You lie back on a warm couch, one of six round a tree of bone, with 
            "drop because they mean to walk out of here. You can talk to the others in the ring. If a stranger opens your drip, warms your couch or "
            "speaks to you, you notice, and you say so in your own way.")
 
-WORDS = {"rest": "lying back, listening to the drip", "talk": "talking across the roots", "eat": "taking every drop on purpose",
+WORDS = {"rest": "lying back, listening to the drip", "answer": "talking across the roots", "eat": "taking every drop on purpose",
          "refuse": "pulling at the line until it seals", "despair": "staring up at the fruit", "doze": "asleep under the fruit"}
 
 PAINS = ("a dull ache where the line lies in your left forearm, soft cuffs at your wrists, and a warm couch at your back")

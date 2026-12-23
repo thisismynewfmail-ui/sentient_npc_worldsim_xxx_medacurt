@@ -1,8 +1,9 @@
-import { conduit, sweep, rootFlare, spineColumn, frameAt, mergeX, longBone, ribBand, boneKnot, FLAT } from './hollow/biomech.mjs';
 import K from './hollow/kind_orchard.mjs';
-const tri=(g)=>g?(g.index?g.index.count:g.attributes.position.count)/3:0;
-const p=K.parts(1).base; for(const m in p){const h={};for(const g of p[m]){const t=tri(g);h[t]=(h[t]||0)+1}console.log(m,JSON.stringify(h))}
-const pf=K.parts(.45).base; for(const m in pf){const h={};for(const g of pf[m]){const t=tri(g);h[t]=(h[t]||0)+1}console.log('far',m,JSON.stringify(h))}
-const D={S:{g:{},m:{mv(){return{}}}},_nearGroup(){return{add(){}}},_memb(v,d){return d},_mesh(){return{}},_farGeo(){},_inst(){return{}},_points(n){return{geometry:{attributes:{size:{array:[],}}}}},_flex(){return{}}};
-try{K.build(D,{u:{},seed:3},{grp:{},att:{}})}catch(e){console.log(e.message)}
-for(const k in D.S.g){const g=D.S.g[k];g.computeBoundingBox();console.log(k,tri(g),JSON.stringify(g.boundingBox))}
+// how the block boxes under the hive's cells are covered: sample box surface points, ray outward test vs. solid mesh vertices is costly; print extents instead
+const p=K.parts(1).base; let n=0; for(const m in p){let t=0;for(const g of p[m])t+=(g.index?g.index.count:g.attributes.position.count)/3;console.log(m,t);n+=t}console.log(n);
+// ray parity: is point inside any closed chitin piece?
+const tris=[];for(const m of ['chitin','sinew','bone'])for(const g of p[m]){const P=g.attributes.position,I=g.index;const T=[];const c=I?I.count:P.count;for(let i=0;i<c;i+=3){const q=[0,1,2].map(j=>{const v=I?I.getX(i+j):i+j;return[P.getX(v),P.getY(v),P.getZ(v)]});T.push(q)}tris.push([m,T])}
+function hits(o,d){let best=Infinity;for(const[,T]of tris)for(const[a,b,c]of T){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];const h=[d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]];const A=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(Math.abs(A)<1e-9)continue;const f=1/A,s=[o[0]-a[0],o[1]-a[1],o[2]-a[2]];const u=f*(s[0]*h[0]+s[1]*h[1]+s[2]*h[2]);if(u<0||u>1)continue;const q=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]];const v=f*(d[0]*q[0]+d[1]*q[1]+d[2]*q[2]);if(v<0||u+v>1)continue;const t=f*(e2[0]*q[0]+e2[1]*q[1]+e2[2]*q[2]);if(t>1e-4&&t<best)best=t}return best}
+const cells=[[-1,2],[-3,0],[-1,-2],[1,-2],[3,0],[1,2],[0,0]];
+const boxes=cells.map(([x,z],k)=>k?[['socket'+k,x-.3125,0,z-.3125,x+.3125,.625,z+.3125]]:[['seat',x-.4375,0,z-.4375,x+.4375,.5,z+.4375],['back',x-.5,.5,z+.3125,x+.5,1.0,z+.5]]).flat();
+for(const[nm,x0,y0,z0,x1,y1,z1]of boxes){let bad=0,all=0,ex=[];for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){for(const[f,d]of[[[x0+(x1-x0)*i/6,y0+(y1-y0)*(.1+.9*j/6),z0],[0,0,-1]],[[x0+(x1-x0)*i/6,y0+(y1-y0)*(.1+.9*j/6),z1],[0,0,1]],[[x0,y0+(y1-y0)*(.1+.9*j/6),z0+(z1-z0)*i/6],[-1,0,0]],[[x1,y0+(y1-y0)*(.1+.9*j/6),z0+(z1-z0)*i/6],[1,0,0]],[[x0+(x1-x0)*i/6,y1,z0+(z1-z0)*j/6],[0,1,0]]]){all++;if(hits(f,d)>.5){bad++;if(ex.length<4)ex.push(f.map(v=>+v.toFixed(2)))}}}console.log(nm,bad,'/',all,JSON.stringify(ex))}

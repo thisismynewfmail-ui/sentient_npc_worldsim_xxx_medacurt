@@ -16,9 +16,9 @@ ROW = dict(
               "rates": {"hb": -0.0075, "plt": -0.5 / 24, "plasma": -0.03125, "strain": -0.2 / 24, "hoarse": -0.2 / 24,
                         "tone": -0.1 / 24}},
     care=True, passage=False, free_label="Open the cuffs", free_s=2.0, med_drift=True,
-    # a couch; haem is drawn by the transfusion (dev_orchard: one unit, one a stay), never by the hour
+    # a couch; haem (0: nothing by the hour) is drawn by the transfusion (dev_orchard: one unit, one a stay), never by the hour
     draw=0.005, idle=0.004, needs_power=True, shed=5,
-    makes={}, eats={"gel": 0.05, "salt": 0.005, "water": 0.1, "haem": 1.0}, stores={}, heat=0.004,
+    makes={}, eats={"gel": 0.05, "salt": 0.005, "water": 0.1, "haem": 0.0}, stores={}, heat=0.004,
     mult=(), tray={"gel": 6},
     st={"dr": 0.25, "fr": 0.1, "tx": 0, "warm": 0.25},
     session={"kind": "stay", "cap_h": 20.0},
@@ -41,11 +41,11 @@ ROW = dict(
     effects={"dripflask": "take:drip_flask:1", "salt": "take:salt:1"},
     harsh={"on": "up"},
     mind={
-        "modes": ("rest", "talk", "eat", "refuse", "despair", "doze"),
-        "hm": {"rest": "drift", "eat": "endure", "refuse": "resist"},
+        "modes": ("rest", "answer", "eat", "refuse", "despair", "doze"),
+        "hm": {"rest": "drift", "answer": "talk", "eat": "endure", "refuse": "resist"},
         # mode: (sg struggle, sa sag, ey eyes, (line gap low, high) clock s, gaze, shout)
         "spec": {"rest": (0.0, 0.4, 0.5, (18.0, 25.0), None, None),
-                 "talk": (0.05, 0.05, 1.0, (9.0, 15.0), "fellow", None),
+                 "answer": (0.05, 0.05, 1.0, (9.0, 15.0), "fellow", None),
                  "eat": (0.03, 0.2, 0.7, (14.0, 22.0), "up", None),
                  "refuse": (0.45, 0.05, 1.0, (9.0, 15.0), "down", None)},
         "class": {"refuse": "resisting", "doze": "quiet"},
@@ -66,7 +66,7 @@ ROW = dict(
         "context": ("plasma", "hb", "plt"),
         "words": {"watch": "watching the fruit over her"},
         "pains": "orchard", "persona": "orchard",
-        "lines": ("enter", "rest", "talk", "eat", "refuse", "despair", "doze", "drip", "transfusion", "warm", "sealed",
+        "lines": ("enter", "rest", "answer", "eat", "refuse", "despair", "doze", "drip", "transfusion", "warm", "sealed",
                   "mended"),
     },
     social={"adjacent": "ring", "range": 3.0, "channel": None},

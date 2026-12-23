@@ -65,7 +65,7 @@ MATCH = {"O": ("O",), "A": ("O", "A"), "B": ("O", "B"), "AB": ("O", "A", "B", "A
 WHOLE = {"plasma": 0.12, "hb": 0.08, "plt": 0.1}    # the exit's marks: whole enough to be used
 UNSEEN_H = 1.0
 EPS = 1e-9
-RING, SEAT_Y = 2.3, 0.55                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
+RING, SEAT_Y = 2.1, 0.68                            # the couches' ring and seat height, m (kind_orchard.js draws them there)
 FRESH = {"ml": 0.0, "full": False, "shut": False, "out": False, "seal_t": None, "r": REFUSE_BG, "tx": 0, "txh": 0.0, "h": 0.0,
          "nid": None, "well": False, "dr": 0.0}
 
@@ -511,7 +511,7 @@ class Orchard(Kind):
                 "eat": 0.34 + 0.25 * c["disciplined"] + 0.25 * c["will"] + 0.15 * lack - 0.2 * c["Ag"],
                 "refuse": 0.6 * d["resist"] + 0.3 * c["proud"] - 0.5 * c["plasma"] - 0.4 * c["tired"]
                 + 0.2 * mended * c["stub"],
-                "talk": (0.3 + 0.3 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1] - 0.3 * c["quell"]) if beside else -1.0,
+                "answer": (0.3 + 0.3 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1] - 0.3 * c["quell"]) if beside else -1.0,
                 "doze": 0.15 + 0.8 * c["tired"] + (0.3 if c["night"] else 0.0) - 0.5 * c["F"] - 0.3 * c["Ag"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
