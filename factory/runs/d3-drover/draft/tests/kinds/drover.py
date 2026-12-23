@@ -27,9 +27,9 @@ def _day(bed, her, t):
 
 
 def _verb_all(bed, her, t):
-    k = bed.k
-    k.place(bed.dev, her.slot)
+    """The hub stands locked and its pin is drawn: the sigil's way is open then."""
     bed.act("lock")
+    bed.act("pin")
 
 
 REACH = {"stumble": _weary, "stall": _three, "daylight": _day, "slump": lambda bed, her, t: her.set(energy=0.22, tone=0.1), "verb:all": _verb_all}
@@ -65,6 +65,15 @@ def checks(ctx):
     bed.let_out(weak, "freed")
     bed.run(10)
     ctx.check(_boom(bed.dev) <= v + 0.01, "with the slowest freed the others go no faster for it (%.2f, was %.2f)" % (_boom(bed.dev), v))
+
+    # ---- a voice from outside the round: her head comes up (the runner sees only words a tick returns, not the player's)
+    b2 = ctx.bed()
+    w = b2.put("rested")
+    b2.run(2)
+    said = b2.act("speak", w.slot)
+    b2.run(2)
+    rt = getattr(w.n, "ahold_rt", None) or {}
+    ctx.check(said and rt.get("cm") == "look" and rt.get("mode") == "watch", "spoken to, she looks up (%s, held as %s)" % (rt.get("cm"), rt.get("mode")))
 
     # ---- where they stand
     ps = [bed.k.body_at(bed.dev, i)[0] for i in range(6)]
@@ -151,6 +160,14 @@ def checks(ctx):
     ctx.check(bed.act("free", her.slot).code == "not offered" and bed.act("pin").code == "not offered", "the cuff waits for the pin, the pin for the ratchet")
     ok = [bed.act("lock").ok, bed.act("pin").ok, bed.act("free", her.slot).ok]
     ctx.check(all(ok) and not any(bed.dev["occ"]), "ratchet, pin, cuff: she is out (%s)" % ok)
+
+    # ---- a Wright's hand makes the round whole again, never the player's
+    ep = [bed.dev.get("locks", {}).get(k, 0) for k in ("shutter", "cuff")]
+    ctx.check(not bed.k.restart(bed.H, bed.hive, bed.dev, "player"), "the player cannot start the round")
+    ok = bed.k.restart(bed.H, bed.hive, bed.dev, "hive")
+    pr = bed.dev["proc"]
+    ctx.check(ok and not pr.get("locked") and not pr.get("pin") and [bed.dev["locks"].get(k, 0) for k in ("shutter", "cuff")] == [e + 1 for e in ep],
+              "started again: ratchet up, pin in, both locks keyed afresh (%s)" % bed.dev.get("locks"))
     ctx.check(ctx.field("distressing") is False, "walking is not counted among the distressing procedures (audit D8)")
     return ctx.results
 

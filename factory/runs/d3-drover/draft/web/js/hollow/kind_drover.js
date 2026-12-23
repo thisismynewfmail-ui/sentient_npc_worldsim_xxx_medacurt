@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { c01, rawCol, setHex, mergeX, sweep, latheX, pathArc, pathCatenary, rootFlare, boneKnot, tendonWrap, webbing, ribBand, longBone, spineColumn, carapace,
   plateX, plates, sac, knuckles, boneClamp } from './biomech.js';
 import { TAU } from './anchors.js';
+import { timingGlow } from './panel_math.js';
 import { glowStep, pulseStep } from './kinds_common.js';
 
 // ---- the plan of the body, metres; the origin is the floor under the hub, y up; the console stands at local z +6.5
@@ -48,7 +49,7 @@ export function legs(q) {
     B(boneKnot(KNEE, 0.17, { q: 0.6, seed: s + 1 }), T);
     B(ribBand([KNEE, [0, KNEE[1] + 0.3, KNEE[2] - 0.06], [0, KNEE[1] + 0.52, KNEE[2] + 0.16]], 0.05, { q: 0.5, tip: 0.2 }), T);
     // the shank: ribbed chitin, a keel of bone let into its back, down to a claw
-    C(sweep(sh.slice(0, 4), (t) => (0.108 - 0.052 * t) * (1 + 0.16 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 0.5)), { radial: 6, nseg: 21, cap: true, q: 1 }), S);
+    C(sweep(sh.slice(0, 4), (t) => (0.108 - 0.052 * t) * (1 + 0.16 * Math.pow(Math.abs(Math.sin(t * Math.PI * 6.5)), 0.5)), { radial: 6, nseg: 19, cap: true, q: 1 }), S);
     B(ribBand([[0, 0.06, -0.12], [-0.02, -0.52, -0.74], [0.02, -1.74, -1.27], [0, -3.0, -1.6], TIP], 0.05, { q: 0.5, tip: 0.25, keel: 0.5 }), S);
     for (let k = 0; k < 3; k++) {                  // short hooked spines down the shank's outer side, no two alike
       const t = 0.24 + k * 0.24, y = -3.4 * t, z = -0.3 - 1.35 * Math.pow(t, 0.6);
@@ -82,6 +83,11 @@ export function legs(q) {
   return out;
 }
 
+// the console's eye: a ring of bone over the desk, facing who stands there. A thread of light in it breathes with the shutters'
+// catch (dimmest the moment to press: st.clue.shutter); two beads stand where the pad under a cuff seats true (st.clue.cuff)
+const EYE = [-0.5, 1.38, 6.2];
+const clueRing = (r) => Array.from({ length: 20 }, (_, i) => [EYE[0] + r * Math.sin(i / 20 * TAU), EYE[1] + r * Math.cos(i / 20 * TAU), EYE[2] + 0.028]);
+
 function shapes(g) {
   if (g.drovLegs) return;
   const n = legs(1), f = legs(0.45);
@@ -92,6 +98,8 @@ function shapes(g) {
   a.translate(0, 5.4, 0); b.translate(0, 5.4, 0); c.translate(0, 0.07, 0);
   g.drovLight = mergeX([a, b, c]);
   g.drovCuff = latheX([[0.15, -0.075], [0.172, -0.06], [0.176, -0.02], [0.166, 0], [0.176, 0.02], [0.172, 0.06], [0.15, 0.075]], { seg: 4 }).rotateY(Math.PI / 4);      // (four-sided, as a sleeve is; room for two fingers)
+  g.drovCatch = sweep(clueRing(0.17), 0.011, { closed: true, radial: 3, nseg: 20, q: 1 });
+  g.drovBead = new THREE.OctahedronGeometry(0.024);
   g.drovPin = mergeX([sweep(ring(0.605, 7.21, 30), 0.016, { closed: true, radial: 3, nseg: 30, q: 1 }),
     sweep([[0, 6.62, 0], [0.05, 6.15, 0.03], [-0.04, 5.6, 0.02], [0, 4.86, 0]], (t) => 0.03 * (1 - t) + 0.008, { radial: 4, nseg: 7, cap: true, q: 1 })]);
 }
@@ -162,6 +170,23 @@ function cords(D, dev, v) {
   v.cuff.instanceMatrix.needsUpdate = true;
 }
 
+function clues(D, dev, v) {
+  const c = dev.st.clue, t0 = c && typeof c.shutter === 'number' ? c.shutter : NaN, a = c && Array.isArray(c.cuff) && c.cuff.length > 1 ? c.cuff : null;
+  if (t0 === t0 && dev.dist < 14) {            // (read from the desk; further off nothing is worked out)
+    const E = D.game && D.game.entities, now = E && typeof E.serverNow === 'function' ? E.serverNow(performance.now() / 1000) : D.time;
+    v.catchDv.uI += glowStep(0.75 * timingGlow(now, t0) - v.catchDv.uI);
+  } else if (v.catchDv.uI > 0) v.catchDv.uI += glowStep(-v.catchDv.uI);
+  if (a !== v.clue && (v.beadDv.uI <= 0 || !a)) {               // (a new clue is set in the dark)
+    v.clue = a;
+    for (let i = 0; a && i < 2; i++) {
+      const w = a[i] * TAU, r = i ? 0.105 : 0.17;
+      v.M.makeTranslation(EYE[0] + r * Math.sin(w), EYE[1] + r * Math.cos(w), EYE[2] + 0.045); v.beads.setMatrixAt(i, v.M);
+    }
+    v.beads.instanceMatrix.needsUpdate = true;
+  }
+  if (v.beadDv.uI > 0 || v.clue) v.beadDv.uI += glowStep((a && a === v.clue ? 0.7 : 0) - v.beadDv.uI);
+}
+
 // the numbers that change every frame, in one typed array (a field of an object would be a new box each time): the boom's angle
 // and speed, what is left to correct, the walkers' step, how amber, the webs' breath, the last push's angle and speed
 const A = 0, W = 1, ERR = 2, STP = 3, AMB = 4, BRE = 5, SA = 6, SW = 7, DT = 8, RUN = 9;
@@ -175,10 +200,10 @@ const KIND = {
   seats: [0, 1, 2, 3, 4, 5].map((i) => { const f = i * TAU / 6; return [R * Math.sin(f), 0.03, -R * Math.cos(f), wrap(-f - Math.PI / 2)]; }),
   pose: 'drover', carried: true,
   standin: { on: 'walk', off: 'watch', mix: [['talk', 0.2], ['watch', 0.1]] },
-  demo: { st: { a: 0.35, w: 0.22, sup: 4, sat: 0, jam: 0, slip: 0, rest: [null, null, null, null, null, null] },
-    st2: { a: 5.236, w: 0.17, sup: 2, sat: 4, jam: 0, slip: 1, rest: [null, null, 0.62, null, null, null] }, occ: 6 },
+  demo: { st: { a: 0.35, w: 0.22, sup: 4, sat: 0, jam: 0, slip: 0, rest: [null, null, null, null, null, null], clue: { shutter: 1.24, cuff: [0.75, 0.2] } },
+    st2: { a: 5.236, w: 0.17, sup: 2, sat: 4, jam: 0, slip: 1, rest: [null, null, 0.62, null, null, null], clue: { shutter: 1.24, cuff: [0.75, 0.2] } }, occ: 6 },
   reads: ['a', 'w', 'sup', 'sat', 'jam', 'slip', 'rest'],
-  budget: { draws: 11, drawsFar: 4, tris: 30000 },
+  budget: { draws: 13, drawsFar: 4, tris: 30000 },
   view: [4.7, 16.5, 0.1, 0.5, 2.5], detail: [0.2, 1.5, -3.8, 3.6, 0.9, 0.12], cam: [13, 3.4, -0.1],
   beacons: [[0, HUB, 0, 1.2, 'glow'], [0, 8.6, 0, 2.5, DAY, (d) => (d.sm.day || 0) * 0.9]],
   pick: [[-0.75, 6.3, -0.75, 0.75, 8.2, 0.75], [-1.0, 0, 6.0, 0.0, 1.3, 7.0]],
@@ -210,7 +235,7 @@ const KIND = {
     // the outer kerb: two arcs, open at the gates north and south
     for (const s of [0, Math.PI]) {
       const arc = ring(4.72, 0.04, 26, s - Math.PI / 2 + 0.24, s + Math.PI / 2 - 0.24);
-      chitin.push(far ? sweep(arc, 0.12, { radial: 3, nseg: 12, q: 1 }) : carapace(arc, 0.13, { q: 0.45, n: 14, flare: 0.3, keel: 0.2 }));
+      chitin.push(far ? sweep(arc, 0.12, { radial: 3, nseg: 12, q: 1 }) : carapace(arc, 0.13, { q: 0.45, n: 12, flare: 0.3, keel: 0.2 }));
       // (each arc ends in a tusk that curls up and out beside the gate)
       if (!far) for (const e of [0, arc.length - 1]) {
         const [x, , z] = arc[e], k = 1 / Math.hypot(x, z), d = x > 0 ? -1 : 1;
@@ -237,6 +262,7 @@ const KIND = {
       const cable = pathCatenary([0.02, 3.1, 4.95], [0.2, 7.5, 0.66], 0.55, 10);
       chitin.push(sweep(cable, 0.026, { radial: 5, nseg: 16, q: 1 }));
       bone.push(boneClamp(post, 0.42, 0.075, { q: 0.6, to: [0.62, 1.25, 5.9] }), longBone([0.62, 1.32, 5.9], [0.66, 0.86, 5.72], { q: 0.6, r: 0.026, seed: 8 }), boneKnot([0.66, 0.86, 5.72], 0.055, { q: 0.5, seed: 9 }));      // (the pull rod and its grip)
+      bone.push(sweep(clueRing(0.17).map((p) => [p[0], p[1], EYE[2]]), 0.028, { closed: true, radial: 5, nseg: 16, q: 1 }), ribBand([[-0.62, 1.07, 6.16], [-0.6, 1.16, 6.18], [-0.54, 1.22, 6.2]], 0.05, { q: 0.4, tip: 0.6 }));
       glow.push(sweep([[-0.86, 1.06, 6.16], [-0.5, 1.09, 6.13], [-0.14, 1.06, 6.16]], 0.012, { radial: 4, nseg: 6, q: 1 }));
     }
     const out = { bone, chitin };
@@ -256,6 +282,10 @@ const KIND = {
     // the pin: the lit seam in the socket and a wick of light inside the hanging spine - what the drive says of itself
     v.pinDv = { uColor: v.legDv.uGlowC, uI: 0 };
     D._mesh(S.g.drovPin, S.m.glow, v.pinDv, near).renderOrder = 10;
+    // the clues of the desk's two locks
+    v.catchDv = { uColor: v.legDv.uGlowC, uI: 0 }; v.beadDv = { uColor: setHex(new THREE.Color(), DAY), uI: 0 };
+    D._mesh(S.g.drovCatch, S.m.glow, v.catchDv, near).renderOrder = 10;
+    v.beads = D._inst(S.g.drovBead, S.m.glow, v.beadDv, 2, near); v.beads.renderOrder = 10; v.clue = null;
     // the webs between the spines
     v.web = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.24, 0.2, 0.15), uAlpha: 0.5, uVeinC: rawCol(0.45, 0.16, 0.1), uVein: 0.75, uInnerC: rawCol(1, 0.93, 0.78), uInner: 0, uSeed: dev.seed % 13, uPh: 0, uAmp: 0.001, uK: 1.5 });
     D._mesh(S.g.drovWeb, S.m.mv('membF', 'BREATHE'), v.web, near).renderOrder = 9;
@@ -308,6 +338,7 @@ const KIND = {
     v.lightDv.uI += glowStep(day * (0.14 + 0.34 * hz) * dev.look.hazeK - v.lightDv.uI);
     v.moteDv.uI += glowStep((day > 0.3 ? 0.85 * day : 0) * Math.min(1.4, dev.look.sparksK) - v.moteDv.uI);
     if (!f.full) return;
+    clues(D, dev, v);
     v.moteS.on = 0.4 + 0.6 * run;
     D._stepCloud(v.motes, f, 0.95, 4.0, v.moteS);
     v.quarter = Math.floor(s[A] / TAU * 4) | 0;
