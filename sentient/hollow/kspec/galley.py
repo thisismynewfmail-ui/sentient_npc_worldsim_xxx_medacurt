@@ -30,11 +30,13 @@ ROW = dict(
     chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.cpl", "is", False], ["dev.broken", "is", False]],
              "w": 1.3, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev",
              "ttl": 60.0}],
-    verbs={"free": "release", "crown": "release", "rise": "release",
+    verbs={"free": "release", "crown": "release", "rise": "release", "override": "release", "dial": "care",
            "ship": "care", "shipall": "care", "wrap": "care", "grease": "care", "pad": "care", "speak": "care", "tap": "care",
            "crack": "sabotage", "openv": "sabotage", "uncouple": "sabotage", "roll": "sabotage",
+           "ov_open": "sabotage", "ov_push": "sabotage",
            "restart": "hive", "retune": "hive", "rekey": "hive"},
-    effects={"crack": "(step)", "openv": "line_zero:sap:1", "uncouple": "stop", "roll": "lockout:2"},
+    effects={"crack": "(step)", "openv": "line_zero:sap:1", "uncouple": "stop", "roll": "lockout:2",
+             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
     harsh={"on": "up", "cpl": "up", "ship": "down"},                  # (a player's verb never couples a crank or runs out an oar)
     mind={
         "modes": ("row", "resist", "slump", "whisper", "sing", "call", "despair"),
