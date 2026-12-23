@@ -1,14 +1,14 @@
-# worktree wt on 5b680568fde456cf4554d71610beb438e3e60327
+# worktree wt on 7532e98fc339ffa1d0d699b916ceb5390d7fa678
 diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
-index b61b3e52..ce85ebec 100644
+index bde44a72..de50615a 100644
 --- a/sentient/hollow/dev_bloom.py
 +++ b/sentient/hollow/dev_bloom.py
-@@ -431,7 +431,7 @@ class Bloom(DV.Kind):
-         home = s["ml"] > 0 and v <= 0
-         st["sep"] = round(clamp(v if v > 0 else 0.3 if home else 0.0), 3)
-         st["ln"] = 0 if not s["lines"] else 2 if home else 1
--        st["tn"] = 2 if s["given"] else 1 if s["mode"] == "tonic" and not s["ret"] else 0
-+        st["tn"] = 2 if s["given"] else 0
-         if ah is not None:                                   # (for body_text)
-             ah["bed"] = ("home" if home else "flow" if v > 0 else "still" if s["lines"] else "sore" if s["given"] else
-                          "due" if st["tn"] == 1 else "out" if s["h"] > 0 or s["ml0"] > 0 else "rest")
+@@ -743,7 +743,7 @@ class Bloom(DV.Kind):
+     def do_chill(self, H, hive, dev, slot, arg, by, conn):
+         p = self.known(H, dev)
+         s = p["s"][0]
+-        if s["drawing"]:                                     # (her part is over with the glass: nobody starts it on her again)
++        if False:                                     # (her part is over with the glass: nobody starts it on her again)
+             self.over(H, hive, dev, s, self.med_for(H, s["who"], H.s.npcs.active.get(s["who"])), H.now(), "chill")
+         p["fl"] = [0.0] * FLASKS
+         self.shelf(dev, p)
