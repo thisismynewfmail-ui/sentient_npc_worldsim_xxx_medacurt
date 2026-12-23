@@ -1,0 +1,117 @@
+diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py
+index d67fc018..8e955271 100644
+--- a/tests/test_hollow_people.py
++++ b/tests/test_hollow_people.py
+@@ -2089,7 +2089,8 @@ cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.
+ const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
+ const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+   'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
+-  dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
++  dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } },
++  'wide sleeves': { fat: 0.4, form: 'classic', outfit: { outer_top: { k: 'clothes:kimono', col: '#5a1a4a' } }, hairstyle: { style: 'long_waves' } } };
+ const DT = 1 / 20, W0 = new THREE.Vector3();
+ // a woman in seat s (the one before her there is let go); {id, model, obj, last, s}
+ function sit(s, h, look) {
+@@ -2098,13 +2099,16 @@ function sit(s, h, look) {
+   e.model = new P.HumanModel(woman(h, LOOKS[look])); e.obj.add(e.model.group); e.h = h; e.look = look;
+   return e;
+ }
+-// n steps of 1/20 s for everybody in her mode; `each(i)` after each; a jolt at step `jolt`
+-function run(mode, sg, sa, n, each, jolt = -1) {
++// n steps of 1/20 s for everybody in her mode and her feeling (em); `each(i)` after each; a kick from step `at` on, its age
++// running as the game's does. A carried kind places her itself (KIND.slotFrame), as entities.js asks it every frame
++const CF = { p: new THREE.Vector3(), yaw: 0 };
++function run(mode, sg, sa, em, n, each, kick = null, at = 22) {
+   for (let i = 0; i < n; i++) {
+     for (const e of game.entities.map.values()) {
+       const y = D.seatOf(dev, e.s, W0), raw = { k: poseOf(e.s), m: mode, sg, sa, at: [X0, Y, X0], s: e.s, f: 0 };
+-      e.obj.position.copy(W0); e.obj.rotation.y = Number.isFinite(y) ? y : 0; e.last.hold = raw;
+-      const hold = Object.assign({}, dev.hx ? dev.hx[e.s] : null, raw, i === jolt ? { kick: 'jolt', ka: 0.1 } : { kick: null, ka: -1 });
++      e.obj.position.copy(W0); e.obj.rotation.y = Number.isFinite(y) ? y : 0; e.last.hold = raw; e.em = em;
++      if (M.carried && D.carriedFrame(raw, CF)) { e.obj.position.copy(CF.p); e.obj.rotation.y = CF.yaw; }
++      const hold = Object.assign({}, dev.hx ? dev.hx[e.s] : null, raw, kick && i >= at ? { kick, ka: 0.02 + (i - at) * DT } : { kick: null, ka: -1 });
+       e.model.holdPlace(hold, DT); e.model.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: e.obj.position, dist: 4 });
+     }
+     D.update(DT, cam);
+@@ -2136,7 +2140,8 @@ function points(geo, h) {                             // [x, y, z, aK, ...]: eve
+ }
+ const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), I4 = new THREE.Matrix4(), CELL = 0.05, seatW = new THREE.Vector3();
+ const seat0 = new THREE.Vector3();
+-const inRoom = (x, y, z) => Math.abs(x - seat0.x) < 0.95 && Math.abs(z - seat0.z) < (CFG.lying ? 1.5 : 1.05) && y < 2.3;
++let lying = false;                                    // (she lies: her whole length either way of her place)
++const inRoom = (x, y, z) => Math.abs(x - seat0.x) < (lying ? 1.7 : 0.95) && Math.abs(z - seat0.z) < (lying ? 1.7 : 1.05) && y < 2.3;
+ const cid = (x, y, z) => ((Math.floor(x / CELL) + 512) * 1024 + (Math.floor(y / CELL) + 512)) * 1024 + Math.floor(z / CELL) + 512;
+ function grid() { return { cells: new Map(), xyz: [], who: [] }; }
+ function put(G, x, y, z, who) { const c = cid(x, y, z), i = G.who.length; G.xyz.push(x, y, z); G.who.push(who); const a = G.cells.get(c); if (a) a.push(i); else G.cells.set(c, [i]); }
+@@ -2234,22 +2239,23 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+   game.entities.map.clear();
+   dev.occ = M.seats.map((_, s) => (s === slot ? 'w' + s : null));
+   D.seatOf(dev, slot, seatW); D._toLocal(dev, seatW, seat0);
++  lying = PO.holdLying({ k: poseOf(slot), m: 'endure' });
+   const MODES = CFG.modes, hits = new Map(), cloth = new Map(), deepest = [];
+   const note = (map, key, v, extra) => { const o = map.get(key); if (!o || v > o.v) map.set(key, Object.assign({ v }, extra, { n: (o ? o.n : 0) + 1 })); else o.n++; };
+   let G0 = null, moments = 0;
+   for (const h of CFG.heights) for (const look of CFG.looks) {
+     const m = sit(slot, h, look).model;
+     let boxes = null;
+-    for (const st of [demo.st || {}, demo.st2].filter(Boolean)) for (const [mode, sg, sa] of MODES) {
++    for (const st of [demo.st || {}, demo.st2].filter(Boolean)) for (const [mode, sg, sa, em, kick] of MODES) {
+       dev.st = st;
+-      run(mode, sg, sa, 41, (i) => {
++      run(mode, sg, sa, em || ['fear', 0.8], 41, (i) => {
+         if (i < 20 || i % CFG.every) return;
+               game.scene.updateMatrixWorld(true);
+         if (!boxes) boxes = boxesOf(m);
+         if (!G0) { G0 = grid(); lay(G0, dev.vis.grp, true, ''); }
+         const G1 = grid(); lay(G1, dev.vis.grp, false, '');
+         moments++;
+-        const where = [h, look, mode], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
++        const where = [h, look, mode + (em ? ' ' + em[0] : '')], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
+         // (a machine deep in her makes a hundred thousand hits a moment: only the deepest of each part against each of hers is written)
+         for (const G of [G0, G1]) for (const bx of boxes) {
+           const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
+@@ -2263,7 +2269,7 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+           });
+         }
+         for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
+-      }, sg ? 24 : -1);
++      }, kick);
+     }
+   }
+   out.seats.push({ hits: flat(hits), cloth: flat(cloth).sort((a, b) => b[1].n - a[1].n), moments, points: G0 ? G0.who.length : 0, seat: [seat0.x, seat0.y, seat0.z] });
+@@ -2378,6 +2384,21 @@ def fit_modules(tmp):
+         f.write(src)
+ 
+ 
++def fit_modes(cm, key, full):
++    """[mode, struggle, sag, [feeling, how strong], kick]: the modes she is shown in there, with the body language her
++    snapshot carries at its strongest - fear with a struggle and a kick, sadness with a sag - and a captive's own modes in
++    this kind (KIND_MODES, shown through SPEC)."""
++    rows = [["endure", 0, 0, ["fear", 0.8], None], ["struggle", 1, 0, ["fear", 1.0], "jolt"]]
++    if not full:
++        return rows + [["despair", 0, 1, ["sadness", 1.0], None]]
++    rows += [["panic", 1, 0, ["fear", 1.0], "scream"], ["despair", 0, 1, ["sadness", 1.0], "start"]]
++    for m in cm.KIND_MODES.get(key, ()):
++        mode, sg, sa = cm._hm(key, m), cm.SPEC[m][1], cm.SPEC[m][2]
++        if not any(r[0] == mode for r in rows):
++            rows.append([mode, sg, sa, ["sadness", 1.0] if sa > sg else ["fear", 1.0], "start" if sg else None])
++    return rows
++
++
+ def fit_run(node, keys):
+     """{kind: FIT_JS's result} for `keys` (the whole sweep) or for every kind that holds someone (a thinned one)."""
+     tmp = tempfile.mkdtemp(prefix="hollow_people_fit_")
+@@ -2388,10 +2409,10 @@ def fit_run(node, keys):
+             keys = node_run(node, tmp, "fit_kinds.mjs", PAGE_STUB + "const D = await import('./hollow/devices.mjs');\n"
+                             "console.log(JSON.stringify(D.DEVICE_KINDS.filter((k) => D.kindMeta(k).seats.length)));") or []
+         cfg = {"clothes": clothes_templates(), "every": 4 if full else 20, "h": 0.008 if full else 0.016, "heights": [1.5, 1.67, 1.92] if full else [1.5, 1.92],
+-               "looks": ["slim", "broad and long-haired", "long skirt", "dress"] if full else ["broad and long-haired", "long skirt"],
+-               "modes": [["endure", 0, 0], ["struggle", 1, 0]] + ([["panic", 1, 0], ["despair", 0, 1]] if full else [])}
++               "looks": ["slim", "broad and long-haired", "long skirt", "dress", "wide sleeves"] if full else ["broad and long-haired", "long skirt"]}
++        cm = captive_mind()
+         with ThreadPoolExecutor(3) as ex:
+-            return dict(zip(keys, ex.map(lambda k: node_run(node, tmp, "fit_%s.mjs" % k, FIT_JS.replace("/*CFG*/{}", json.dumps(dict(cfg, key=k)))), keys)))
++            return dict(zip(keys, ex.map(lambda k: node_run(node, tmp, "fit_%s.mjs" % k, FIT_JS.replace("/*CFG*/{}", json.dumps(dict(cfg, key=k, modes=fit_modes(cm, k, full))))), keys)))
+     finally:
+         shutil.rmtree(tmp, ignore_errors=True)
+ 

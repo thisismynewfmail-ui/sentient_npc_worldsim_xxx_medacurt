@@ -31,6 +31,9 @@ BODY = BODY.replace(old, "    c.ms = []; c.env = new Float32Array(NX * NY).fill(
 old = "  out.EC = {}; out.LC = LC;\n  for (const k of CATS) out.EC[k] = Array.from(EC[k], (v) => +v.toFixed(3));"
 assert BODY.count(old) == 1
 BODY = BODY.replace(old, "  out.figs = CASES.map((c) => { const r = []; for (let k = 0; k < c.env.length; k++) if (c.env[k] > -0.1) r.push(k, Math.round(c.env[k] * 1000)); return { label: c.label, r }; });")
+old = "app, c.md || 'endure', 0, 0, 'cv' + n"
+assert BODY.count(old) == 1
+BODY = BODY.replace(old, "app, c.md || 'endure', c.sg || 0, c.sa || 0, 'cv' + n")
 BROAD = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": 0}}
 old = "em: c.em || undefined, yaw: o.rotation.y, look,"
 assert BODY.count(old) == 1
@@ -65,6 +68,10 @@ if BUILDS:
 if HAIR:
     cases = [{"label": "hair:%s %.2f %s %s" % (hs, H, st, "broad" if i % 3 == 2 else "slim"), "em": STATES[st][0], "cold": STATES[st][1], "pain": STATES[st][2],
               "app": dict(BROAD if i % 3 == 2 else {}, h=H, hairstyle={"style": hs})} for i, hs in enumerate(HAIR) for st in SW]
+if "--modes" in sys.argv:                        # every mode her snapshot carries, with its struggle and sag
+    cases = [dict(c, md=m, sg=sg, sa=sa, label=c["label"] + " " + m + (" %g/%g" % (sg, sa))) for c in cases for m, sg, sa in tp.cocoon_modes(tp.captive_mind())]
+if "--up" in sys.argv:                           # looking level or up only
+    GZ = [g for g in GZ if g[1] <= 0]
 for i in range(0, len(cases), 16):
     js = HEAD.replace("/*CLOTHES*/{}", json.dumps(T)) + BODY.replace("/*CASES*/[]", json.dumps(cases[i:i + 16])).replace("/*GZ*/[]", json.dumps(GZ))
     r = tp.node_run(node, TMP, "wardrobe.mjs", js)

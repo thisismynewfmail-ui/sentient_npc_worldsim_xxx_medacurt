@@ -15,7 +15,7 @@ HEAD = tp.COCOON_JS.split("  // A: every height and look, four facings")[0]
 HEAD = HEAD.replace("st: { grow: 0.7, cr: 7 }", "st: { grow: 1, cr: 9 }")
 BODY = r"""
   const N0 = 48;
-  for (let n = 0; n < N0; n++) place(4 + 4 * (n % 12), 8 + 6 * Math.floor(n / 12), 0, null, '', 0, 0, 'seed' + n);
+  for (let n = 0; n < N0; n++) place(4 + 4 * (n % 12), 8 + 6 * Math.floor(n / 12), 0, null, '', 0, 0, 'seed' + n, null, null, { grow: 1, cr: 9 });
   // (the device's seed is its key's: each place its own)
   const D = new DeviceVisuals(game, null);
   for (const ch of chunks.values()) D.onChunk(ch);
