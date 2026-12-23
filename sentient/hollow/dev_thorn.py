@@ -40,7 +40,7 @@ from .kspec.thorn import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
-SEAT_Y = 0.55                       # the seat's top over the floor: the couch's (poses.js SEATS), kind_thorn.js `seats`
+SEAT_Y, SEAT_FWD = 0.55, 0.14        # the seat's top over the floor, and how far it stands out from the anchor's middle: kind_thorn.js SEAT
 GH = PM.GAME_HOUR                   # 50 clock seconds
 DAY = 24.0 * GH
 HOURS = {"dose": 6.0, "press": 3.0, "rest": 1.0}        # a visit's length, game hours
@@ -273,8 +273,8 @@ class Thorn(Kind):
         return {"tmp": 0.0, "fan": 0.0, "dose": 0, "press": 0, "fr": 0.0, "vi": 0, "bind": 0, "gall": 1.0, "clue": 0, "line": 0}
 
     def body_at(self, dev, slot, n=None):
-        a = dev["a"]
-        return [a[0] + 0.5, a[1] + SEAT_Y, a[2] + 0.5], DV.yaw_of(dev.get("f", 0))
+        a, (dx, dz) = dev["a"], DV.DIRS[int(dev.get("f", 0)) & 3]
+        return [a[0] + 0.5 + dx * SEAT_FWD, a[1] + SEAT_Y, a[2] + 0.5 + dz * SEAT_FWD], DV.yaw_of(dev.get("f", 0))
 
     def look(self, dev):
         """The visit, for reading (a copy with every key)."""
