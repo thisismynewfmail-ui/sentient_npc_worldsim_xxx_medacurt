@@ -13,6 +13,7 @@ import traceback
 
 from ..structures import GEN2_KINDS, GEN2_TOWER_KINDS, _gen2_checked, _build_mega3, archetype_of
 from ..structures import validate as V
+from . import props
 
 STATS = {"built": 0, "retried": 0, "fallback": 0, "errors": []}
 
@@ -60,6 +61,8 @@ def _build(spec):
             _note("%s %s %s\n%s" % (arch.id, spec.get("culture"), massing, traceback.format_exc()))
             continue
         errs = V.check(bp, stations)
+        if not errs and not ruined:
+            props.add(bp, V.walk(bp)[1])
         if errs:
             _note("%s %s %s %dx%d%s: %s" % (arch.id, spec.get("culture"), eng.massing_kind, eng.w, eng.d, " plain" if plain else "", "; ".join(errs[:3])))
             continue

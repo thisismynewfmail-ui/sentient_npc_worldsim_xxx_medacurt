@@ -1866,7 +1866,7 @@ class SitAt(AtAnchor):
 
     def on_arrive(self, npc, ctx):
         p = self.a["p"]
-        npc.pos = [p[0] + 0.5, p[1] + 0.5, p[2] + 0.5]
+        npc.pos = [p[0] + 0.5, p[1] + (ctx.seat_height(p) if hasattr(ctx, "seat_height") else 0.5), p[2] + 0.5]
         npc.vel = [0.0, 0.0, 0.0]
         npc.yaw = {0: 0.0, 1: -math.pi / 2, 2: math.pi, 3: math.pi / 2}.get(self.a.get("f", 0), 0.0)
         npc.sitting = tuple(p)

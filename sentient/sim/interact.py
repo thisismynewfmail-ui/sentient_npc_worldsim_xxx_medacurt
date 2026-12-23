@@ -306,7 +306,12 @@ class Interact:
             if msg.get("lock"):
                 return self._lock_door(conn, x, y, z, bid, meta)        # crouch + use: lock or unlock it
             if meta & B.DOOR_LOCKED:
-                self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
+                e = self._door_house(x, y, z)
+                life = self.s.life
+                if e is not None and life.hours(e) is not None and not life.is_open(e) and not self._has_key(e, x, z):
+                    self._notify(conn, "info", "Closed. They open %s." % life.opens(e))
+                else:
+                    self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
                 self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.2, "rattle", p.id)
                 return
             return self._toggle_door(x, y, z, bid, meta)
@@ -417,6 +422,45 @@ class Interact:
         except Exception:
             pass
 
+    def _door_house(self, x, y, z):
+        """The town building a door belongs to (its outer walls count), or None: a door somebody put up themselves."""
+        reg = self.s.townreg
+        e = reg.building_at(x, z)
+        return e if e is not None and e.get("status") in (None, "built") and any(tuple(int(v) for v in a["p"][::2]) == (x, z) for a in e.get("anchors") or () if a.get("k") == "door") else None
+
+    def _has_key(self, e, x, z):
+        """May the player turn this key?  Their own house, one that is anybody's, a friend's - or any door from the inside, where the
+        latch is."""
+        p = self.s.player
+        o = self._building_owner(e)
+        if p.gamemode == "creative" or e["key"] == p.home or o is None and self.s.life.hours(e) is None or o is not None and self._allowed(o):
+            return True
+        return e["x0"] <= p.pos[0] < e["x1"] + 1 and e["z0"] <= p.pos[2] < e["z1"] + 1
+
+    def _pick_lock(self, conn, e, c, lock):
+        """No key: with a lockpick in the hand it can be tried - it takes a steady hand, it can be heard, and it is a crime."""
+        p = self.s.player
+        held = p.held()
+        if lock or not held or held["k"] != "lockpick":
+            self._notify(conn, "info", "You have no key to this door.%s" % ("" if lock else " (A lockpick in your hand would do.)"))
+            return False
+        s = p.skills.get("lockpicking", 0.12)
+        at = (c[0] + 0.5, c[1] + 1.0, c[2] + 0.5)
+        self.s.npcs.hear_noise(at, 0.3, "rattle", p.id)
+        if self.rng.random() < 0.10 + s * 0.8:
+            p.skills["lockpicking"] = min(1.0, s + 0.03)
+            self._notify(conn, "skill", "The last pin lifts.")
+            self.s.npcs.witness(at, "theft", p.id, self._building_owner(e))
+            return True
+        p.skills["lockpicking"] = min(1.0, s + 0.012)
+        if self.rng.random() < 0.3:
+            self._take_one(held)
+            self.s.push_inventory(conn)
+            self._notify(conn, "info", "The pick snaps in the lock.")
+        else:
+            self._notify(conn, "info", "It slips. Something in there is a little deeper than you thought.")
+        return False
+
     def _lock_door(self, conn, x, y, z, bid, meta):
         """Lock or unlock a door (both halves, and its partner in a double door).  Locking shuts it first.  A locked
         door is a wall to anyone without the key: people inside notice, sooner or later, that they can't get out."""
@@ -425,6 +469,9 @@ class Interact:
         base_y = y - 1 if meta & 16 else y
         bm = w.get_meta(x, base_y, z)
         lock = not (bm & B.DOOR_LOCKED)
+        e = self._door_house(x, base_y, z)
+        if e is not None and not self._has_key(e, x, z) and not self._pick_lock(conn, e, (x, base_y, z), lock):
+            return
         if lock and (bm & 4):
             if self.s.npcs.door_occupied(x, base_y, z, p):
                 self._notify(conn, "info", "Someone is standing in the doorway.")

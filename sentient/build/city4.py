@@ -327,6 +327,12 @@ class TownPlanner4(TownPlanner3):
             self._lay(Wl[0], Nl[0], El[1], Nl[1], Nl[2])
             self._lay(Wl[0], Sl[0], El[1], Sl[1], Sl[2])
         blocks = self._joined(blocks)
+        if len(blocks) < 2:                                  # (water all but cuts it to pieces: a lane on the piece that is left)
+            for d in (self.streets, self.street_level, self.occ, self._on[0], self._on[1]):
+                d.clear()
+            self._want, self._xl, self._zl = [], None, None
+            self._plan_lane()
+            return
         self.blocks = blocks
         self._assign_districts(blocks)
         self._allocate(blocks)

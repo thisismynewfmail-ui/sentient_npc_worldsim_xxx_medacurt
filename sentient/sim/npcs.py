@@ -20,7 +20,7 @@ import time
 import traceback
 
 from ..core.rng import hash64, clamp
-from ..world import blocks as B
+from ..world import blocks as B, kit as KIT
 from ..items import items as I
 from ..items import clothing as C
 from ..life.npc import NPC, make_npc, make_child, YEAR
@@ -485,7 +485,7 @@ class NPCManager:
                 "partner": (d.get("family") or {}).get("spouse"), "preg": (d.get("body") or {}).get("pregnant"),
                 "kin": [x for x in [(d.get("family") or {}).get("mother"), (d.get("family") or {}).get("father")] if x] +
                        list((d.get("family") or {}).get("children", [])) + list((d.get("family") or {}).get("siblings", [])),
-                "sched": d.get("sched"), "role": d.get("role"), "party": d.get("party", False), "fav": d.get("favorite", False),
+                "sched": self.s.life.sched_rec(d) if getattr(self.s, "life", None) is not None else d.get("sched"), "role": d.get("role"), "party": d.get("party", False), "fav": d.get("favorite", False),
                 "fert": d.get("phen", {}).get("health", {}).get("fertility", 0.5), "travel": None, "pos": d.get("pos"),
                 "culture": d.get("culture"), "wants_player": 0.0, **(ANDROIDS.summary({}, d) if d.get("android") else {})}
 
@@ -1055,6 +1055,7 @@ class NPCManager:
         now = s.clock.t
         self.timer += dt
         self.swarm.step(dt)
+        self.s.life.step(dt)
         if self.timer >= 1.0:
             self.timer = 0.0
             self._activation_pass()
@@ -3037,7 +3038,7 @@ class NPCManager:
         known = SOCIETY.known_place(self, n, want) if want in SOCIETY.VENDOR_KINDS else None
         if known and known.get("src"):
             e = next((x for x in self.s.townreg.buildings.get(t, []) if x["key"] == known["src"]), None)
-            if e and e.get("status") == "built":
+            if e and e.get("status") == "built" and self.s.life.is_open(e):
                 a = next((x for x in e["anchors"] if x["k"] in ("counter", "station") and list(x["p"]) == list(known["p"])), None)
                 if a:
                     return (e["key"], a)
@@ -3047,7 +3048,7 @@ class NPCManager:
                  "weapon": ("gunsmith", "armory", "pawnshop", "smithy", "hunting_lodge", "explorers_lodge", "bowyer")}.get(want, ())
         for e in self.s.townreg.buildings.get(t, []):
             st = e.get("store") or ("market_hall" if e.get("kind") in ("market_hall", "plaza") else None)
-            if st not in types or e["status"] != "built":
+            if st not in types or e["status"] != "built" or not self.s.life.is_open(e):
                 continue
             anchors = [a for a in e["anchors"] if a["k"] in ("counter", "station") and (a.get("c") or a.get("s"))]
             if not anchors:
@@ -3185,7 +3186,7 @@ class NPCManager:
         if self.is_night():
             return True
         sch = self._sched_now(n, sch)
-        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= (n.d.get("sched") or {}).get("bed", 22.0))
+        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= self.s.life.sched_of(n)["bed"])
 
     def dress_time(self, n, sch=None):
         """Whether someone up and about should be in day clothes (get_dressed, outfit_mismatch): in their own day, or in
@@ -3197,7 +3198,7 @@ class NPCManager:
             return not self.is_night()
         if not sch.get("night"):
             return True
-        return sch.get("h", 0.0) < (n.d.get("sched") or {}).get("bed", 22.0) and not self.is_night()
+        return sch.get("h", 0.0) < self.s.life.sched_of(n)["bed"] and not self.is_night()
 
     def get_dressed(self, n, sch=None):
         """Up for the day and still in their nightwear (Sleep ends with this): into the day's clothes, right there by the
@@ -4444,7 +4445,7 @@ class NPCManager:
         # the seats taken, gathered once (not a pass over everyone for every seat in town)
         taken = {o.sitting for o in self.active.values() if isinstance(o.sitting, tuple)}
         for e in self.s.townreg.buildings.get(n.town, []):
-            if kind == "tavern" and e.get("store") != "tavern":
+            if kind == "tavern" and (e.get("store") != "tavern" or not self.s.life.is_open(e)):
                 continue
             if kind == "worship" and e.get("store") != "temple" and e.get("kind") not in ("cathedral",):
                 continue
@@ -4461,6 +4462,24 @@ class NPCManager:
                 if best is None or d < best[0]:
                     best = (d, e["key"], a)
         return (best[1], best[2]) if best else None
+
+    def seat_height(self, p):
+        """How high one sits on the seat in a cell."""
+        b_ = self.s.world.get(int(p[0]), int(p[1]), int(p[2]))
+        kd = B.BLOCKS[b_].get("kit") if b_ else None
+        return (KIT.BY_KIND[kd]["seat"] or 0.5) if kd else 0.5
+
+    def props_near(self, n, reach=9.0):
+        """The things people use in the building this person is in, near them (a few, not the same ones every time)."""
+        e = self.s.townreg.building_at(int(n.pos[0]), int(n.pos[2]))
+        if e is None:
+            return ()
+        out = [a for a in e.get("anchors") or () if a["k"] == "prop" and abs(a["p"][1] - n.pos[1]) < 2.5 and math.dist(a["p"], n.pos) < reach]
+        if not out:
+            return ()
+        busy = {tuple(o.look[1]) for o in self.active.values() if o is not n and o.look and o.look[0] == "pos" and isinstance(o.look[1], (tuple, list))}
+        out = [a for a in out if (a["p"][0] + 0.5, a["p"][1] + 0.8, a["p"][2] + 0.5) not in busy]
+        return self.rng.sample(out, 3) if len(out) > 3 else out
 
     def pick_social_target(self, n):
         if self.shame_pressure(n) > 0.2 or n.mind.emotions.get("fear", 0.0) > 0.5:

@@ -70,6 +70,8 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
                 "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit", "natural", "mk"):
         if key in a:
             out[key] = a[key]
+    if "use" in a:
+        out["u"] = a["use"]                          # (a "prop": what it is for, build/arch4/props.py)
     return out
 
 

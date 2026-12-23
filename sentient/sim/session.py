@@ -169,6 +169,7 @@ class Session:
         from .weather import Weather
         from .towns import TownRegistry
         from .npcs import NPCManager
+        from .townlife import TownLife
         from ..econ.market import Economy
         from .director import Director
         from .creatures import CreatureManager
@@ -176,6 +177,7 @@ class Session:
         self.weather = Weather(self)
         self.townreg = TownRegistry(self)
         self.economy = Economy(self)
+        self.life = TownLife(self)             # hours of trade, locks, lamps, nights out (sim/townlife.py)
         self.npcs = NPCManager(self)
         self.creatures = CreatureManager(self)
         self.director = Director(self)

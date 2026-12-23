@@ -76,7 +76,7 @@ def main():
         return [m for m in sent if m.get("t") in ("notify", "read", "station", "container", "chest", "sit", "write_open", "shop", "fx", "inv", "travel_open") or m.get("text")]
 
     # ---- one of everything
-    e0 = dict(getattr(errors, "COUNT", {}) or {})
+    e0 = dict(getattr(errors, "_seen", {}) or {})
     dumb, broke, verbs = [], [], collections.Counter()
     for kind, d in K.BY_KIND.items():
         if not d["use"]:
@@ -181,7 +181,7 @@ def main():
         g["t"] -= g["after"] + 1
         it._grow_step()
         check(w.get(*cell) == KID["dish"], "once nobody is looking")
-    log = {k: v for k, v in (getattr(errors, "COUNT", {}) or {}).items() if v != e0.get(k)}
+    log = {k: v for k, v in (getattr(errors, "_seen", {}) or {}).items() if v != e0.get(k)}
     check(not log, "nothing went wrong behind the scenes %s" % list(log)[:3])
     print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     for f in FAILS:
