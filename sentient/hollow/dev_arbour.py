@@ -679,7 +679,8 @@ class Arbour(Kind):
 
     def snap(self, H, dev, slot, n, ah):
         st = dev.get("st") or {}
-        return {"lim": int(num(st.get("lim"))), "u": round(clamp(num(st.get("knit")) / KNIT_OK), 2)}
+        # (which limb is held is the tile's `lim`, handed to every pose by the client's hx: a key here would win over it)
+        return {"u": round(clamp(num(st.get("knit")) / KNIT_OK), 2)}
 
     # ------------------------------------------------------------------------------------------------ the panel
     def spike_ahead(self, r):

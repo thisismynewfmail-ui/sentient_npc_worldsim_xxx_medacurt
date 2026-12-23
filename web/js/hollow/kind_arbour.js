@@ -89,7 +89,7 @@ function shapes(g) {
   if (g.arbMove) return;
   g.arbMove = moving(true); g.arbMoveFar = moving(false);
   // the amber: a sleeve inside the shells, lobed where it ran between the ribs
-  const prof = []; for (let j = 0; j < 16; j++) prof.push(sq(j / 16 * TAU, 1).map((v) => v));
+  const prof = []; for (let j = 0; j < 16; j++) prof.push(sq(-j / 16 * TAU, 1));     // (this way round its outside faces out)
   g.arbAmber = sweep([[0, 0.004, 0], [0, LB * 0.5, 0], [0, LB - 0.004, 0]], (t) => 0.112 + 0.0035 * Math.cos(t * TAU * 4.5) - 0.004 * Math.abs(2 * t - 1) ** 12, { profile: prof, nseg: 12, up: [0, 0, 1] });
   const ring = []; for (let i = 0; i < 24; i++) { const p = sq(i / 24 * TAU, HB + 0.016); ring.push([p[0], 0, p[1]]); }
   g.arbMark = sweep(ring, 0.0045, { closed: true, radial: 4, nseg: 28, up: [0, 1, 0] });
@@ -100,7 +100,7 @@ const KIND = {
   seats: [seat(LIE[0], LIE[1], LIE[2], Math.PI), seat(STAND[0], STAND[1], STAND[2], Math.PI / 2)], pose: ['arbour', 'healer'],
   origin: LIE.map((v, i) => (v + STAND[i]) / 2),           // (the server's tile places the model by the middle of its places: g.ax)
   standin: { on: 'endure', off: 'doze', night: 'doze', mix: [['sag', 0.2]] },
-  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 2, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 3, clue: { set: [0.3, 0.75] } }, occ: 2 },
+  demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, tie: 1, silk: 2 }, st2: { lim: 3, knit: 0, cg: 0.5, fing: 1, tie: 0, silk: 2, clue: { set: [0.3, 0.75] } }, occ: 2 },
   reads: ['lim', 'knit', 'cg', 'fing', 'tie', 'silk'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.3, 5.2, 0.16, 0.12, 0.95], detail: [0.12, 1.0, -0.95, 1.7, 0.12, 0.6], cam: [4.8, 1.9, -0.15],
@@ -181,9 +181,9 @@ const KIND = {
     for (const st of v.statics) if (st.part === 'sap') st.mesh.userData.dv = v.sapDv;
     v.cage = new THREE.Group(); v.cage.matrixAutoUpdate = false; near.add(v.cage);
     v.amber = new THREE.Group(); v.cage.add(v.amber);
-    v.amberDv = { uLL: dev.u.uLL, uI: 0, uGrow: 0, uSeed: dev.seed % 11, uVeinC: hexCol('#ffb04a') };
+    v.amberDv = { uLL: dev.u.uLL, uI: 0.01, uGrow: 0.01, uSeed: dev.seed % 11, uVeinC: hexCol('#ffb04a') };
     D._mesh(S.g.arbAmber, S.m.resinF, v.amberDv, v.amber).renderOrder = 9;
-    v.markDv = { uColor: hexCol('#ffe6a8'), uI: 0 };
+    v.markDv = { uColor: hexCol('#ffe6a8'), uI: 0.001 };
     v.marks = D._inst(S.g.arbMark, S.m.glow, v.markDv, 2, v.cage); v.marks.renderOrder = 10;
     v.cords = D._flex(CORDS, 6, 4, S.m.sinew, dev.u, v.att);
     const V = () => new THREE.Vector3(0.5, 0.5, 0.5);
@@ -191,8 +191,10 @@ const KIND = {
     v.tip = ROOT.map((r) => new THREE.Vector3(r.x - 0.5, r.y - 0.8, r.z));
     v.G = Float64Array.from([0.61, 0.97, -0.81, 0.61, 0.97, -1.29]);
     v.F = new Float64Array(48);                              // frames of a place on a limb: [X, Y, Z, origin, half, length]; the cage's at 0, the wrap's at 16
-    v.s = { fing: 0.01, cg: 0.26, knit: 0.01, fill: 0.01, hold: 0.01, tie: 0.01, wrap: 0.01, creak: 0.5 };
-    v.at = 0; v.on = 0;
+    // (it comes into view as the hive has it: a cage long closed is closed, not on its way down)
+    const t = dev.st || {}, e = 0.01, L = Math.min(4, Math.max(0, t.lim | 0)), B = Math.min(4, Math.max(0, t.silk | 0)), cg = k01(t.cg);
+    v.s = { fing: e + 0.98 * k01(t.fing), cg: e + 0.98 * cg, knit: e + 0.98 * k01(t.knit), fill: cg > 0.9 ? 0.99 : e, hold: L ? 0.99 : e, tie: t.tie ? 0.99 : e, wrap: B ? 0.99 : e, creak: 0.5 };
+    v.at = L; v.on = B;
     v.T = new Float64Array(16);
     const m4 = new THREE.Matrix4(); v.marks.setMatrixAt(0, m4); v.marks.setMatrixAt(1, m4);
   },
@@ -242,7 +244,7 @@ function place(D, dev, v, m, L, o) {
   let half = L > 2 ? 0.112 : 0.123;
   c.x = 0; c.y = 1; c.z = 0;
   if (j) {
-    const B = m.B, len = L < 3 ? B.lowerArm : B.shinLen, w = L < 3 ? Math.max(B.armW, B.armD) : B.shinW, t0 = L < 3 ? 0.17 : 0.18, t1 = L < 3 ? 0.74 : 0.8;
+    const B = m.B, len = L < 3 ? B.lowerArm : B.shinLen, w = L < 3 ? Math.max(B.armW, B.armD) : B.shinW, t0 = L < 3 ? 0.17 : 0.22, t1 = L < 3 ? 0.74 : 0.8;
     half = w * m.s * 0.5 + 0.018;
     p.x = 0; p.y = -len * t0; p.z = 0; j.localToWorld(p); D._toLocal(dev, p, a);
     p.x = 0; p.y = -len * t1; p.z = 0; j.localToWorld(p); D._toLocal(dev, p, b);
@@ -350,11 +352,12 @@ function cords(D, dev, v) {
 function lights(dev, v) {
   const s = v.s, st = dev.st, fill = s.fill * Math.min(1, Math.max(0, (s.hold - 0.95) / 0.05)), T = v.T;
   v.amber.visible = fill > 0.02; v.amber.scale.y = fill > 0.02 ? fill : 0.02;
-  v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((0.5 + 2.2 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
+  v.amberDv.uGrow = s.knit; v.amberDv.uI += glowStep((1.4 + 3.2 * s.knit * (0.8 + 0.2 * T[9])) * T[6] - v.amberDv.uI);
   // the clue of the setting: two rings of light where the bone wants to be held
-  const C = st.clue ? st.clue.set : null, on = Array.isArray(C) && s.hold > 0.9 && k01(st.fing) > 0.9;
-  if (on) for (let i = 0; i < 2; i++) { v.marks.instanceMatrix.array[i * 16 + 13] = LB * (typeof C[i] === 'number' ? k01(C[i]) : 0.5); v.marks.instanceMatrix.needsUpdate = true; }
-  v.markDv.uI += glowStep((on ? 0.9 * T[6] : 0) - v.markDv.uI);
+  const C = st.clue ? st.clue.set : null, on = Array.isArray(C) && C[0] >= 0 && C[1] >= 0 && s.hold > 0.9 && k01(st.fing) > 0.9;
+  if (on) for (let i = 0; i < 2; i++) { v.marks.instanceMatrix.array[i * 16 + 13] = LB * Math.min(1, Math.max(0, C[i])); v.marks.instanceMatrix.needsUpdate = true; }
+  const u = v.markDv.uI, to = on ? 0.9 * T[6] + 0.001 : 0.001, d = to - u;      // (glowStep, written out: two kinds of number in one call are boxed)
+  v.markDv.uI = d > 0.2 ? u + 0.2 : d < -0.2 ? u - 0.2 : to;
   v.marks.visible = v.markDv.uI > 0.01;
 }
 // biomech.js's ik2 for one finger, written out: two bones from the root a toward b, the elbow out to her left and up

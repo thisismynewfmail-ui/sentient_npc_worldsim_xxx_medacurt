@@ -259,7 +259,7 @@ def checks(ctx):
         ctx.near("%s: the tray is one less" % verb, b.tray(res), 0.0, tol=1e-6)
         ctx.check(not b.act(verb), "%s: nothing from an empty tray" % verb)
 
-    # 8. two women, two parts to play: the healer's modes are the stool's, the patient's the board's; her pain shows
+    # 8. two women, two parts to play: the healer's modes are the step's, the patient's the board's; her pain shows
     seen = {0: set(), 1: set()}
     for k in range(4):
         b = ctx.bed()
@@ -341,6 +341,7 @@ def checks(ctx):
     st = b.dev["st"]
     was = dict(st)
     ctx.check(was["tie"] == 1 and was["cg"] >= 0.99, "in resin: the bands drawn, the cage shut")
+    ctx.check(b.k.snap(b.H, b.dev, 0, her, {}).keys() == {"u"}, "her hold leaves the limb to the tile (a key of it here would win over what is drawn)")
     b.act("bands", 0)
     one = dict(st)
     b.act("fingers", 0)
