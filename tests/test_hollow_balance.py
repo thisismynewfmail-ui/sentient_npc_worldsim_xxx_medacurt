@@ -48,7 +48,7 @@ class Pace:
     read in no order, calls, floats, a sort, a text - timed between the runs.  A machine full of other work stretches it as
     it stretches them (the same work takes up to twice the processor time beside busy neighbours), a slower game does not:
     so the suite's cost is told in seconds of a quiet core, and only the game's own code can make it too long."""
-    QUIET = 0.0050                  # CPU s a round on a quiet core of the machine the factory is built on (its timed lane)
+    QUIET = 0.0050                  # CPU s a round: the slow end of the quickest rounds its timed lane shows (4.2-5.1 ms)
 
     def __init__(self):
         rng = random.Random(1)
@@ -268,6 +268,29 @@ def sec_cascades():
                         k]["bound"])) for k in bad)))
             if kind == "stepmill":
                 cascade_can_fail(r["_run"])
+
+
+@guarded
+def sec_ahead():
+    """--as-live: the balance a wave will leave, read before its devices are written."""
+    stubs = [k for k in KS.FACTORY_KEYS if not KS.live(k)]
+    if not stubs:
+        return
+    print("-- a look ahead: the kinds not live yet on the designs' rows")
+    kept = {k: copy.deepcopy(KS.SPECS[k]) for k in KS.SPECS}
+    with E.as_live(stubs):
+        bare = [k for k in stubs if KS.field(k, "holds", 2) and KS.field(k, "slots", 2) and not KS.field(k, "session", 2)]
+        dim = [k for k in stubs if not KS.live(k)]
+    changed = [k for k in kept if KS.SPECS[k] != kept[k]]
+    check(not (bare or dim or changed), "%d kinds taken as live, each that holds someone with a session (without: %s), every row "
+                                        "put back (changed: %s)" % (len(stubs), bare or "none", changed or "none"))
+    # (from the first Somnarium on a shift's roster staffs labour, not the wants: the page has to say who kept them out too)
+    r = E.run_cell("small", "labor", SEED, 0.5, rule="short", wide=0, live=("somnarium", "stepmill", "galley"))
+    late = {k: v for k, v in r["empty"].items() if v["shift"]}
+    said = " wanted by the shift " in " ".join(E.page(r).split())
+    check(late and said and not r["blind"] and all(0.99 < sum(v["why"].values()) for v in late.values()),
+          "the machines a shift's roster left short say why: %s" % "; ".join("%s %s gh, %s" % (k, E._f(v["gh"]), max(
+              v["why"], key=v["why"].get)) for k, v in sorted(late.items())))
 
 
 @contextlib.contextmanager
@@ -577,6 +600,7 @@ def main():
     sec_known()
     sec_scenarios()
     sec_cascades()
+    sec_ahead()
     sec_broken()
     sec_can_fail(E.run_cell("small", "harvest", SEED, 0.5, rule="full", keep=True))
     sec_tool()

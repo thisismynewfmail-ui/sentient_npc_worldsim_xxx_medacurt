@@ -184,12 +184,15 @@ GAPS = ("session", "entry", "exit", "stops", "fit", "recovery", "med")   # what 
 
 def _design_gaps(kind):
     """{field: value} of what a stub's row leaves out - her session, its gate, its exits, its rates - as the designs have
-    it (integration 2.1-2.3, economy_minds R1-R8), through the registry's own checks; {} for a kind they do not name."""
+    it (integration 2.1-2.3, economy_minds R1-R8), through the registry's own checks; {} for a kind they do not name, and
+    for one whose builder has written her session (then an empty field says nothing is there, not that it is missing)."""
     from sentient.hollow import kindspec as KS
     if not _MODEL:
         with open(DESIGN, encoding="utf-8") as f:
             _MODEL.update(json.load(f)["kinds"])
     row, d = KS.SPECS[kind], _MODEL.get(kind) or {}
+    if row["session"]:
+        return {}
     return {f: KS.FIELDS[f][1]("%s.%s (design)" % (kind, f), copy.deepcopy(d[f]), dict(row, **d)) for f in GAPS if d.get(f)
             and not row[f]}
 
@@ -747,6 +750,7 @@ class Meter:
         self.empty, self.gate, self.t_dec = {}, {}, None
         self.short = {}                                     # what this shift's roster could not fill: kind -> (who, {why})
         self.blind = None                                   # why the gates could not be read, if they could not
+        self.caps = {}                                      # (the last beat's)
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
         self.stock0 = {k: ECO.stock_of(w.hive, k) for k in ECO.caps(w.hive)}
         self.taken0, self.lost0 = w.hive["stats"].get("taken", 0), w.hive["stats"].get("lost", 0)
@@ -887,15 +891,15 @@ class Meter:
         or a session of hers that is not over (cantor._ready: nobody is pulled out of one)."""
         from sentient.hollow import alloc as AL, cantor as CT
         kd, no = D.plan.kinds[k], {}
-        fit = [c for c in D.women if AL.heart_fit(D, kd, c)]
-        free = [c for c in fit if CT._ready(D, c)]
+        fit = {id(c) for c in D.women if AL.heart_fit(D, kd, c)}
+        free = any(id(c) in fit and CT._ready(D, c) for c in D.women)
         if free:
             self.heirs.append(now / GH)
             no[self.WORDS[1 if left <= 0 else 2]] = 1.0
         for c in () if free else D.women:
             known = D.known_of(c)[0]
             nerve = known.get("nerve") if isinstance(known, dict) else None
-            for t, bad in (("a session not over yet", c in fit), ("nobody has graded her nerve", nerve is None),
+            for t, bad in (("a session not over yet", id(c) in fit), ("nobody has graded her nerve", nerve is None),
                            ("nerve < %g" % AL.HEART_NERVE, nerve is not None and nerve < AL.HEART_NERVE),
                            ("strain > %g" % AL.HEART_STRAIN, ((c.get("med") or {}).get("strain") or 0.0) > AL.HEART_STRAIN),
                            ("held under two days", (c.get("held_h") or 0.0) < AL.HEART_HELD_H)):
@@ -1037,9 +1041,11 @@ class Meter:
         for res, cap in caps.items():
             v = ECO.stock_of(hive, res)
             self.add("S:" + res, v, h)
-            r = v / cap if cap > 0 else 0.0
+            top = max(cap, self.caps.get(res, cap))     # (a vat that broke in this beat: the next settle spills what it held)
+            r = v / top if top > 0 else 0.0
             if r > self.full.get(res, 0.0):
                 self.full[res] = r
+        self.caps = caps
         for res, v in (st.get("spill") or {}).items():
             if v - (self.stats0.get("spill") or {}).get(res, 0.0) > 1e-6:
                 self.wrong("spill:" + res, gh, lambda: "%s at its cap of %s; %s" % (res, _g(caps.get(res, 0)),
@@ -1522,7 +1528,8 @@ def report(res, run, side=None):
     use = []
     for r in tot:
         if makes.get(r) and tot[r]["made"] > 1e-6:
-            steady = bool(eats.get(r)) or r in USED
+            # (a row that eats it at 0.0 names a use of its own code's, on occasion: a cover shut, a crown worn out)
+            steady = r in USED or any(((ECO.row(k) or {}).get("eats") or {}).get(r) for k in eats.get(r) or ())
             # (the short form, ECONOMY 11: what only fills its stock for the first time is not lost - of the rest)
             laid = max(0.0, tot[r]["end"] - tot[r]["start"]) if rule == "short" else 0.0
             v = tot[r]["used"] / max(1e-9, tot[r]["made"] - laid) if tot[r]["made"] - laid > 1e-6 else 1.0
@@ -1831,8 +1838,8 @@ def step_check(res, same, other):
         apart.append((round(max(0.0, d - dice), 4), k.replace("S:", ""), round(d, 4), round(dice, 4)))
     apart.sort(reverse=True)
     v = apart[0] if apart else (0.0, "nothing", 0.0, 0.0)
-    e = {"id": "H13", "key": "H13", "what": "the means at a %g s step against %g s (%d and %d runs), the farthest apart: %s, %s "
-         "where the dice alone move it %s" % (res["dt"], other[0]["dt"], len(one), len(two), v[1], _g(v[2]), _g(v[3])),
+    e = {"id": "H13", "key": "H13", "what": "the means at %g s steps and at %g s (%d, %d runs): %s %s apart, by the dice %s" % (
+        res["dt"], other[0]["dt"], len(one), len(two), v[1], _g(v[2]), _g(v[3])),
          "value": round(v[0], 3), "bound": "<= 0.05", "pass": v[0] <= 0.05, "decides": decides("H13", res["rule"]),
          "basis": "live", "apart": [list(x) for x in apart if x[2] > 0.05]}
     res["checks"].append(e)
@@ -1937,7 +1944,7 @@ def page(res, width=118, plain=False):
         cells.append("%-8s %s now %d of %d" % ("women", spark([r["women"] for r in rows], n, 0, res["capacity"], _mean, marks),
                                                rows[-1]["women"], res["capacity"]))
         if res["loose"]["let go"]:
-            cells.append("%-8s %s now %d; %d of %d taken up" % ("loose", spark([r["loose"] for r in rows], n, 0, max(
+            cells.append("%-8s %s now %d; %d of %d met" % ("loose", spark([r["loose"] for r in rows], n, 0, max(
                 r["women"] for r in rows), _mean, marks), res["loose"]["now"], res["loose"]["met"], res["loose"]["let go"]))
         group("wards", "holding")
         group("recovery", "recovery")
