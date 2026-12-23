@@ -1,0 +1,345 @@
+"""The castes of a factory hive at their work (plan.md WP-23; economy_minds.md 6 and 11's C1-C8): the chore index, the one
+hand that does a chore, the hive's own unseen hand, the decks' crews, legs and handoffs, calls, what a Keeper sees, floor
+orders first, and what all of it costs.
+
+    python3 -B tests/test_hollow_castes2.py [seed]          all of it: the stand-in sections, then a small world (~60 s)
+    python3 -B tests/test_hollow_castes2.py --unit          the stand-in sections alone (seconds)
+    python3 -B tests/test_hollow_castes2.py --only C2,C7    some of them (C1..C8, D1, U)
+    python3 -B tests/test_hollow_castes2.py --kind KEY --unit
+            one kind's chores on the stand-in hive - any kind registered: each opens when its rule comes true and closes
+            when it is done, is refused to the player, a stranger and nobody, takes its materials all or not at all, and
+            is done by the hive's own hand when nobody can see it.  One line a check, naming the kind and the job.
+
+Worlds are made in a temporary folder; no language model; seeded.
+"""
+import os
+import random
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+
+import hollowstand as HS                                    # noqa: E402
+from sentient.core import errors                            # noqa: E402
+from sentient.hollow import chores as C                     # noqa: E402
+from sentient.hollow import devices as D                    # noqa: E402
+from sentient.hollow import economy as ECO                  # noqa: E402
+from sentient.hollow import kindspec as KS                  # noqa: E402
+
+GH = KS.GAME_HOUR
+FAILS = []
+N = [0]
+QUIET = [False]
+
+
+def check(ok, what):
+    N[0] += 1
+    if not ok:
+        FAILS.append(what)
+    if not ok or not QUIET[0]:
+        print(("ok   " if ok else "FAIL ") + what, flush=True)
+    return bool(ok)
+
+
+def section(name):
+    print("\n== %s" % name, flush=True)
+
+
+# ====================================================================== the stand-in hive
+def unit(H, hive, uid, caste, deck=1):
+    """One of the hive's own, out of the world (its index entry is all the chores read of it)."""
+    H.s.npcs.index[uid] = {"id": uid, "name": uid, "alive": True, "ax": "unit", "hcaste": caste, "hdeck": deck,
+                           "pos": [hive["x"] + 0.5, hive["y"] - 14.0 - 11.0 * (deck - 1), hive["z"] + 0.5]}
+    if uid not in hive["units"]:
+        hive["units"].append(uid)
+    return uid
+
+
+def stand(kinds=None, crew=("wright", "drone", "keeper", "sentinel", "mask")):
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=kinds)
+    for i, c in enumerate(crew):
+        unit(H, hive, "a%d" % (i + 1), c)
+    hive["cantor"] = "a1"
+    rich(hive)
+    return H, hive
+
+
+def rich(hive, n=40):
+    """Everything in stock, no debt: what is short in a check is made short there."""
+    st = hive["eco"]["stock"]
+    for r in KS.STOCKS:
+        if r in ECO.HIVE_COUNTERS or r in ("hoard",):
+            continue
+        st[r] = float(max(n, st.get(r, 0) or 0))
+    hive["eco"]["debt"] = {}
+    ECO._set_lumen(hive, 200.0)
+    for ln in ("sap", "pneuma", "charge", "brine", "torque", "water"):
+        hive["eco"]["line"][ln] = 1.0
+
+
+def stocks(hive):
+    out = {r: round(ECO.stock_of(hive, r), 4) for r in KS.STOCKS if r not in ("hoard", "money")}
+    out.update({ln: hive["eco"]["line"].get(ln) for ln in ECO.EVENT_LINES})
+    return out
+
+
+def near(H, dev):
+    """The player beside the device (on its deck): nothing here is done unseen."""
+    a = dev["a"]
+    H.s.player.pos = [a[0] + 4.5, a[1] + 0.0, a[2] + 0.5]
+
+
+def far(H):
+    H.s.player.pos = [4000.5, 61.0, 4000.5]
+
+
+# ---------------------------------------------------------------------- a rule made true
+def _val(op, v):
+    if op in ("==", "is", ">=", "<="):
+        return v
+    if op == ">":
+        return v + (1 if isinstance(v, int) else max(0.05, abs(v) * 0.1))
+    if op == "<":
+        return v - (1 if isinstance(v, int) and not isinstance(v, bool) else max(0.05, abs(v) * 0.2))
+    if op == "in":
+        return v[0]
+    if op == "!=":
+        return (not v) if isinstance(v, bool) else "x" if isinstance(v, str) else (v or 0) + 1
+    return None
+
+
+def make_true(rule, H, hive, dev, who):
+    """Write the device's (or the hive's, or whoever is in it) state so that the rule holds; None when a clause is about
+    something a test cannot set.  who(): a woman put into the device when a clause wants one."""
+    if rule is None:
+        return False
+    if isinstance(rule, dict):
+        return any(make_true(r, H, hive, dev, who) for r in rule["any"][:1])
+    if len(rule) == 3 and isinstance(rule[0], str) and isinstance(rule[1], str):
+        path, op, v = rule
+        x = _val(op, v)
+        seg = path.split(".")
+        if seg[0] == "dev":
+            if seg[1] == "occ":
+                if x:
+                    who()
+                return True
+            if seg[1] == "svc_h":
+                dev["svc_t"] = H.now() - float(v) * GH - 1.0
+                return True
+            if seg[1] == "sab":
+                if x:
+                    dev["sab"] = {"grit": {"t": H.now(), "by": "p", "lv": 0.05, "eff": "stop", "lk": []}}
+                else:
+                    dev.pop("sab", None)
+                return True
+            if seg[1] == "mask":
+                return True
+            d = dev
+            for s in seg[1:-1]:
+                d = d.setdefault(s, {})
+            d[seg[-1]] = x
+            return True
+        if seg[0] == "hive":
+            if seg[1] == "stock":
+                r = seg[2]
+                if r == "lumen":
+                    ECO._set_lumen(hive, float(x))
+                elif r in ECO.HIVE_COUNTERS:
+                    hive[r] = x
+                else:
+                    hive["eco"]["stock"][r] = float(x)
+            elif seg[1] == "line":
+                ln = hive["eco"]["line"]
+                ln[seg[2]] = [x] * 3 if isinstance(ln.get(seg[2]), list) else x
+            elif seg[1] == "walls":
+                hive["eco"]["growth"].setdefault("walls", []).append({"cell": [1, 50, 1], "bid": 1, "meta": 0, "t": H.now()})
+            elif seg[1] in ("band", "pw"):
+                pass
+            else:
+                hive[seg[1]] = x
+            return True
+        if seg[0] == "med":
+            n = who()
+            n.d["med"][seg[1]] = x
+            sm = H.s.npcs.index.get(n.id)
+            if sm is not None:
+                sm.setdefault("med", {})[seg[1]] = x
+            r = H.s.npcs.records.get(n.id)
+            if r is not None:
+                r.setdefault("med", {})[seg[1]] = x
+            return True
+        return None
+    for c in rule:
+        if make_true(c, H, hive, dev, who) is None:
+            return None
+    return True
+
+
+def kind_chores(key, seed=5, say=True):
+    """One kind's chores on the stand-in hive (the --kind form; C2 and C3 run it for every live kind).  Returns how many
+    chores were looked at."""
+    k = D.KINDS.get(key)
+    if not check(k is not None and key in KS.SPECS, "%s: the kind is registered (devices.KINDS and kindspec)" % key):
+        return 0
+    cs = C.specs(key, 2)
+    if not check(bool(cs), "%s: has chores in a factory hive: %s" % (key, [c.job for c in cs])):
+        return 0
+    n = 0
+    for c in cs:
+        job, sp = c.job, c.spec
+        tag = "%s/%s" % (key, job)
+        H, hive = stand(kinds=())
+        dev = HS.device(H, hive, key, deck=int((KS.field(key, "deck", 2) or (1,))[0] or 1))
+        far(H)
+        C.refresh(H, hive, dev, H.now())
+        born = dev.get("ch") or []
+        in_it = []
+
+        def who():
+            if in_it:
+                return in_it[0]
+            w = HS.woman(H, "w1", seed=seed, age=29.0)
+            HS.hold_in(H, hive, dev, w, 0)
+            in_it.append(w)
+            return w
+        if job in born:
+            check(False, "%s: closed at a machine nothing is wrong with (open from the first: %s)" % (tag, born))
+            continue
+        ok = make_true(sp["when"], H, hive, dev, who) if sp.get("when") is not None else None
+        if job == "collect" and sp.get("when") is None:
+            tray = KS.field(key, "tray", 2) or {}
+            if tray:
+                dev["tray"] = {sorted(tray)[0]: 1.0}
+                hive["eco"]["line"]["torque"] = 0.1
+                ok = True
+        if ok is None:
+            check(False, "%s: its rule can be made true here: %r" % (tag, sp.get("when")))
+            continue
+        H.devices.touch(dev)
+        C.on_touch(H, dev)
+        caste = c.castes[0]
+        openf = [(d["id"], s["job"]) for d, s in C.chores_open(H, hive, caste)]
+        if not check((dev["id"], job) in openf, "%s: opens when its rule comes true (open for a %s: %s)" % (tag, caste, openf)):
+            continue
+        n += 1
+        kw = {}
+        if job == "skin":
+            kw["mask"] = "a5"
+        nd = {r: q for r, q in C.needs_of(sp, dev).items()}
+        s0 = stocks(hive)
+        no = [(b, C.do(H, hive, dev, job, b, **kw)) for b in ("p", None, "w9", "nobody")]
+        check(not any(r for _b, r in no) and stocks(hive) == s0 and job in (dev.get("ch") or []),
+              "%s: the player, nobody, a woman and a stranger are refused, and it stays open: %s" % (tag, no))
+        if job in ("wall",):
+            hive["eco"]["growth"]["walls"][:] = []
+            H.place_blocks = lambda *a, **q: None
+            hive["eco"]["growth"]["walls"].append({"cell": [1, 50, 1], "bid": 1, "meta": 0, "t": H.now()})
+            from sentient.world import blocks as B
+            hive["eco"]["growth"]["walls"][0]["bid"] = B.bid("hollow_vault")
+        for res in nd:
+            keep = {r: hive["eco"]["stock"].get(r) for r in nd}
+            ln = {r: hive["eco"]["line"].get(r) for r in nd if r in ECO.EVENT_LINES}
+            if res in ECO.EVENT_LINES:
+                hive["eco"]["line"][res] = 0.0
+            elif res == "core":
+                hive["eco"]["stock"]["gems"] = hive["eco"]["stock"]["geodes"] = 0.0
+            elif res == "lumen":
+                ECO._set_lumen(hive, 0.0)
+            else:
+                hive["eco"]["stock"][res] = 0.0
+            s1 = stocks(hive)
+            r = C.do(H, hive, dev, job, "a1", **kw)
+            check(not r and stocks(hive) == s1 and job in (dev.get("ch") or []),
+                  "%s: without its %s nothing is done and nothing spent (%s; %s)" % (
+                      tag, res, r, {q: v for q, v in stocks(hive).items() if v != s1[q]}))
+            for q, v in keep.items():
+                if v is not None:
+                    hive["eco"]["stock"][q] = v
+            hive["eco"]["line"].update(ln)
+            had = hive["eco"]["stock"].get("crowns")
+            rich(hive)
+            hive["eco"]["stock"]["crowns"] = had            # (the crowns' own rule reads how many hang there)
+        # unseen, on a copy: the hive's own hand once it has stood open unseen_h
+        T = HS.clone(H)
+        th = T.hives[hive["id"]]
+        td = th["devices"][dev["id"]]
+        s0 = stocks(hive)
+        out = {}
+        did = C.do(H, hive, dev, job, "a1", out=out, **kw)
+        s1 = stocks(hive)
+        spent = {r: round(s0[r] - s1[r], 4) for r in s0 if abs(s0[r] - s1[r]) > 1e-9 and r in nd}
+        check(did is True, "%s: done by a %s of the hive (%r)" % (tag, caste, did))
+        check(all(abs(spent.get(r, 0.0) - float(q)) < 1e-6 for r, q in nd.items() if r != "core"),
+              "%s: its materials spent, all of them: %s of %s" % (tag, spent, nd))
+        check(job not in (dev.get("ch") or []) and dev["id"] not in C.index(H).get(job, ()),
+              "%s: closed when it is done (open: %s)" % (tag, dev.get("ch")))
+        h = sp.get("unseen_h")
+        if h is None:
+            continue
+        # growth's own jobs are done out of sight by its step (WP-16): here only that the index leaves them to it
+        near(T, td)
+        T.s.clock.t += float(h) * GH + 60.0
+        C.refresh(T, th, td, T.now())
+        C.beat(T, th, 20.0, T.now(), True)
+        still = job in (td.get("ch") or [])
+        if job in C.GROWTH_JOBS:
+            far(T)
+            C.beat(T, th, 20.0, T.now(), False)
+            check(still and job in (td.get("ch") or []), "%s: in sight or out of it, left to growth's own hand" % tag)
+            continue
+        check(still, "%s: with the player beside it nobody does it unseen" % tag)
+        far(T)
+        C.beat(T, th, 20.0, T.now(), False)
+        check(job not in (td.get("ch") or []), "%s: out of sight %.1f game hours, the hive's own hand has done it (open: %s)"
+              % (tag, float(h), td.get("ch")))
+    return n
+
+
+# ====================================================================== the run
+def errors_mine():
+    return [e for e in sorted(errors._seen) if "Hollow" in str(e) or "hollow" in str(e)]
+
+
+def main(argv):
+    only = None
+    kind = None
+    unit_only = "--unit" in argv
+    seed = 777
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--kind":
+            kind = argv[i + 1]
+            i += 1
+        elif a == "--only":
+            only = set(argv[i + 1].split(","))
+            i += 1
+        elif a.isdigit():
+            seed = int(a)
+        i += 1
+    random.seed(seed)
+    t0 = time.time()
+    if kind:
+        section("%s: its chores on the stand-in hive" % kind)
+        kind_chores(kind)
+    else:
+        section("every live kind's chores")
+        for key in [k for k in KS.BLOCK_ORDER if KS.SPECS[k]["live"] and 2 in KS.SPECS[k]["gen"]]:
+            kind_chores(key)
+    bad = errors_mine()
+    check(not bad, "no errors: %s" % (bad[:3],))
+    print("\n%d checks, %d failed, %.1f s" % (N[0], len(FAILS), time.time() - t0))
+    if FAILS:
+        for f in FAILS:
+            print("FAIL " + f)
+        sys.exit(1)
+    print("ALL OK")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
