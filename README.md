@@ -263,6 +263,17 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   nothing is known unless someone saw it or was told. Talking with someone persists between visits and
   what they agree to do they actually do (follow you, wait, go home, give you something, dance, hug...),
   shown live in the conversation window.
+* **Androids** — manufactured people whose whole self is kept in the head: flat Basic humanoids, Fembots painted for
+  their jobs, porcelain Maid Nandroids, Labor Robots, and chassis on tracks that were never meant to have anybody in
+  them - a hundred models, every unit of one different. Head, torso, arms and legs come apart and fit on any other
+  android; a limb loses a grade each time it comes off, wears with the years and the town's fortunes, and at nothing is
+  broken until a factory mends it. A maid may end up with a labourer's arm, and has an opinion of it. The head alone is
+  somebody: carry it, kick it, set it down facing the window, fasten it into a lamp post, a terminal, a songbox, a street
+  sweeper - it sees, remembers and talks. Right-click one, in any state, for its window: its six sockets, how it is, what
+  it thinks of each part, what it carries, and the talk (the same sockets are in the F6 view). Given a place to keep, it
+  finds its own work there out of what needs doing and who it is, puts it down when something matters more, and comes
+  back to it. Every modern or future city has an Android Factory (units, orders, parts, repairs) and a Recycling Center,
+  where the heads on the racks can read the day on their tags.
 * **Explorers** — two to four in a village, about ten in a city, given the calling at world creation, gather
   in explorers' guilds: a leader recruits friends, picks a goal from rumours, leads and unexplored directions,
   packs supplies, and the party walks routes planned over the land (bridges and fords, roads preferred,
@@ -482,6 +493,16 @@ calling, and kicks the door in and gets away, meaning to report it; someone set 
 searches, calls for help (heard outside), loses hope with each failure, keeps their belief through a
 reload, and gets out the moment a wall opens; strangers set down together all dressed alike catch on from
 each other and make off. Routine checks stay cheap.
+
+```bash
+python tests/test_androids.py
+python tests/test_android_duty.py
+python tests/test_androids_client.py
+```
+
+About two minutes for the three: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
+library through whatever happens in it, every android's window opening in every state, a dozen of them with anything at all
+going on round them; and the browser's drawing of every part, gesture and machine (the last one needs Node.js).
 
 ```bash
 python tests/test_collar.py
