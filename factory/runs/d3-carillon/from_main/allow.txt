@@ -1,7 +1,0 @@
-sentient/hollow/kspec/carillon.py
-sentient/hollow/dev_carillon.py
-sentient/hollow/klines/carillon.py
-tests/kinds/carillon.py
-web/js/hollow/kind_carillon.js
-web/js/hollow/pose_carillon.js
-docs/hollow-kinds/carillon.md
