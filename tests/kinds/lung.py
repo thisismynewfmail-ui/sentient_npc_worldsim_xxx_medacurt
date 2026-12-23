@@ -6,6 +6,7 @@ import math
 import os
 import re
 
+from sentient.hollow import devices as DV
 from sentient.hollow import economy as ECO
 from sentient.hollow import hive_gen2 as G2
 from sentient.hollow import kindspec as KS
@@ -315,6 +316,86 @@ def _seats(ctx):
         ctx.check(worst < 0.01 and turned < 0.01, "%s hall: she sits where her throne is drawn (off by %.3f m, %.3f rad)" % (size, worst, turned))
 
 
+# the picture itself, in Node: the renderer with one lung in it for each lay of the hall, the tile's geometry the server's own
+SEEN = r"""
+const THREE = await import(DATA.three), DV = await import('./js/hollow/devices.js'); await import('./js/hollow/poses_all.js');
+const { DeviceVisuals, kindDef, kindMeta } = DV, K = kindDef('lung'), H = 128, V3 = (a, b, c) => new THREE.Vector3(a, b, c), out = {};
+const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+function person(h) {                                 // her skeleton as person.js builds it
+  const s = h / 32, group = new THREE.Group(), j = {}, J = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; }, root = J(group, 0, 0, 0); root.scale.setScalar(s);
+  j.hips = J(root, 0, 12, 0); j.spine = J(j.hips, 0, 4, 0); j.chest = J(j.spine, 0, 2, 0); j.neck = J(j.chest, 0, 6, 0); j.head = J(j.neck, 0, 0, 0);
+  for (const [q, sx] of [['L', -1], ['R', 1]]) { j['shoulder' + q] = J(j.chest, sx * 5.3, 4.5, 0); j['elbow' + q] = J(j['shoulder' + q], 0, -4.5, 0); j['hip' + q] = J(j.hips, sx * 2.2, 0, 0); j['knee' + q] = J(j['hip' + q], 0, -6, 0); }
+  const B = { chestW: 7.6, chestD: 3.8, chestH: 6, waistW: 6.8, waistH: 2, hipsW: 8, hipsH: 4, armW: 3, armD: 4, upperArm: 6, lowerArm: 6, legW: 4, shinW: 3.6, shinD: 3.6, thighLen: 6, shinLen: 6, legX: 2.2, head: 8, legLen: 12, total: 32 };
+  return { group, root, j, B, s, dims: { H: h, s, B, legLen: 12 * s }, lightF: 0.1, torchF: 0, t: 0, setLight() {} };
+}
+for (const [size, { f, g }] of Object.entries(DATA.halls)) {
+  const chunks = new Map(), put = (x, y, z, id, meta, tile) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {}, light: new Uint8Array(256 * H).fill(58) }); const c = chunks.get(k), i = idx(x, y, z); c.ids[i] = id; c.meta[i] = meta; if (tile) c.tiles[i] = tile; };
+  const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+  const world = { chunks, listeners: [], chunk: (a, b) => chunks.get(a + ',' + b), get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: (x, y, z) => (at(x, z) ? at(x, z).meta[idx(x, y, z)] : 0), getTile: (x, y, z) => (at(x, z) && at(x, z).tiles[idx(x, y, z)]) || null, lightAt: () => [3, 10] };
+  const game = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1.5, 0.05, 600), world, reg: { blocks: [{ name: 'air' }, { name: 'hollow_deck' }, { name: 'hdev_lung' }] }, entities: { map: new Map() }, admin: { cut: Infinity, cutAt() { return Infinity; } }, ui: { find: () => null }, player: { pos: [0, 40, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+  const x = 8, y = 40, z = 8, ids = g.sc.map((_, i) => 'n' + i), st = Object.assign({}, K.demo.st), base = V3(x + 0.5, y, z + 0.5), o = out[size] = {};
+  for (let a = -16; a <= 16; a += 8) for (let b = -16; b <= 16; b += 8) put(x + a, 39, z + b, 1, 0);
+  put(x, y, z, 2, f, { type: 'hdev', kind: 'lung', dev: 'h1:lung:1', v: 1, f, occ: ids, pw: 1, st, cfg: {}, g });
+  const heads = g.sc.map((q, i) => { const m = person([1.5, 1.92, 1.67][i % 3]), ob = new THREE.Group(); ob.add(m.group); ob.position.set(base.x + q[0], y + q[1] - 12 * m.s, base.z + q[2]); ob.rotation.y = q[3]; game.scene.add(ob); ob.updateMatrixWorld(true);
+    game.entities.map.set(ids[i], { id: ids[i], model: m, obj: ob, pos: [0, 0, 0], last: { name: 'M', hold: { k: 'lung', m: 'calm', at: [x, y, z], s: i } } }); return m.j.head; });
+  const D = new DeviceVisuals(game, null), cam = game.camera; for (const c of chunks.values()) D.onChunk(c);
+  const d = D.devAt(x, y, z), look = (n) => { cam.position.set(d.mid.x + 2, d.mid.y - 1, d.mid.z + n); cam.lookAt(d.mid.x, d.mid.y, d.mid.z); cam.updateMatrixWorld(); }, run = (s, each) => { for (let i = 0; i < s * 20; i++) { D.update(1 / 20, cam); if (each) each(); } };
+  look(9); run(3);
+  const v = d.vis; v.grp.updateMatrixWorld(true);
+  o.lay = v.L.k > 1 ? 'L' : 'S'; o.near = D._drawStats(d);
+  // the wheel a hand works, against where the service point of this device lies
+  const row = d.service.restart, q = row[1], c = Math.cos(d.yaw), s = Math.sin(d.yaw), own = row[3] !== 'a';
+  const T = V3((own ? d.ox : base.x) + q[0] * c + q[2] * s, (own ? d.oy : y) + q[1], (own ? d.oz : base.z) - q[0] * s + q[2] * c);
+  o.wheel = v.grp.localToWorld(v.wp[0].clone()).distanceTo(T);
+  // a look at each throne from its side
+  o.throne = g.sc.map((e) => { const t = V3(base.x + e[0], y + 1.15, base.z + e[2]), from = t.clone().add(V3(2.5 * Math.cos(e[3]), 0.4, -2.5 * Math.sin(e[3]))), h = D.pickDevice({ origin: from, direction: t.clone().sub(from).normalize() }, 5); return h ? h.dist : 99; });
+  // each mask: on her face, and off it on its hook
+  const m4 = new THREE.Matrix4(), gap = () => heads.map((h, i) => { v.masks.getMatrixAt(i, m4); return V3(0, 0, 0).setFromMatrixPosition(m4).distanceTo(h.localToWorld(V3(0, 1.5, -4.05))); });
+  o.worn = Math.max(...gap()); d.st = { ...st, mask: 0 }; run(4); o.hung = Math.min(...gap());
+  // her chest and the lung, a minute of each: how often and how deep she breathes, how far the lung swings
+  const see = (S, pw) => { d.st = S; d.pw = pw; run(15); let n = 0, was = 1, lo = 9, hi = -9, l0 = 9, l1 = -9; run(60, () => { const b = d.hx[1].bp; if (b > 0.5 && was <= 0.5) n++; was = b; lo = Math.min(lo, b); hi = Math.max(hi, b); const w = v.lungs.scale.x; l0 = Math.min(l0, w); l1 = Math.max(l1, w); }); return [n, hi - lo, l1 - l0]; };
+  if (size === 'small') { o.breath = { calm: see(st, 1), eased: see({ ...st, ease: 1 }, 1), stilled: see({ ...st, still: 1 }, 1), off: see({ ...st, on: false }, 1), unpowered: see(st, 0), poor: see({ ...st, rh: 0.3 }, 1) }; d.st = { ...st, mask: 0 }; run(1); o.bare = d.hx.map((h) => h.bp === undefined); }
+  // the two looks of its own
+  d.st = st; d.pw = 1; const tone = (cfg) => { d.cfg = cfg; run(0.5); return [v.mF.uInnerC, v.wayDv.uColor].map((k) => [k.r ?? k.x, k.g ?? k.y, k.b ?? k.z]); };
+  o.looks = [tone({}), tone({ membrane: '#ff0000' }), tone({ breath: '#0000ff' }), tone({ membrane: 7, breath: 'junk' })];
+  o.far = [60, 75, 90, 110].map((n) => { look(n); run(2); return Object.assign(D._drawStats(d), { tier: d.tierN, n }); });
+  o.errs = [...D._errs.entries()].map((e) => String(e).slice(0, 200));
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def _hall(ctx, size):
+    """The tile's facing and geometry in a hall of this size, as the server sends them."""
+    plan = G2.build_hive2(3, size=size, blocks=False)
+    spec = dict([s for s in G2.specs_of(plan if isinstance(plan, dict) else plan[0]) if s.get("kind") == "lung"][0])
+    spec["body"] = [list(p) + [yaw] for p, yaw in (ctx.k.body_at(spec, i) for i in range(6))]
+    return {"f": spec["f"], "g": DV.Devices.geometry(None, {"size": size}, spec)}
+
+
+def _seen(ctx):
+    """What is drawn is what is so, in either lay of the hall."""
+    o = ctx.node(SEEN, {"three": "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js"), "halls": {z: _hall(ctx, z) for z in ("small", "large")}}, timeout=180)
+    if o is None:
+        return
+    for size, r in o.items():
+        ctx.check(not r["errs"] and r["lay"] == {"small": "S", "large": "L"}[size], "%s hall: drawn in its own lay (%s), without an error %s" % (size, r["lay"], r["errs"]))
+        far = [q for q in r["far"] if q["tier"] == 1]
+        ctx.check(r["near"]["draws"] <= 14 and r["near"]["tris"] <= 30000 and all(q["draws"] <= 4 and 0 < q["tris"] <= 12000 for q in far) and far,
+                  "%s hall: within its budget, near and far (%s, %s)" % (size, r["near"], r["far"]))
+        ctx.check(r["wheel"] < 0.05, "%s hall: it is mended at the first pipe's wheel (%.2f m off)" % (size, r["wheel"]))
+        ctx.check(all(1.0 < t < 2.6 for t in r["throne"]), "%s hall: a look at any throne meets the machine (%s)" % (size, ["%.1f" % t for t in r["throne"]]))
+        ctx.check(r["worn"] < 0.03 and r["hung"] > 0.4, "%s hall: a mask lies on her face or hangs clear of it on its hook (%.3f m, %.2f m)" % (size, r["worn"], r["hung"]))
+        plain, red, blue, junk = r["looks"]
+        ctx.check(red[0] != plain[0] and red[1] == plain[1] and blue[1] != plain[1] and blue[0] == plain[0] and junk == plain,
+                  "%s hall: each of its two looks colours its own light, and junk is its default" % size)
+    b = o["small"]["breath"]
+    ctx.check(all(abs(n - b["calm"][0]) <= 1 and depth > 0.9 for n, depth, _ in b.values()) and 11 <= b["calm"][0] <= 13,
+              "F5 in the picture: she breathes at her own rate and depth, whatever the lung does (%s a minute)" % {k: q[0] for k, q in b.items()})
+    ctx.check(b["calm"][2] > 0.15 and max(b[k][2] for k in ("stilled", "off", "unpowered")) < 0.02, "and the lung stands when it is stilled, off or without power (%s)" % {k: round(q[2], 3) for k, q in b.items()})
+    ctx.check(all(o["small"]["bare"]), "without a mask her chest is not the lung's to show")
+
+
 def _log(ctx):
     """Every line it writes into its log has words of its own (a key without a template reads as nothing at all)."""
     with open(os.path.join(ROOT, "sentient", "hollow", "dev_lung.py"), encoding="utf-8") as fh:
@@ -326,6 +407,7 @@ def _log(ctx):
 def checks(ctx):
     _log(ctx)
     _seats(ctx)
+    _seen(ctx)
     _work(ctx)
     _strike(ctx)
     _mask(ctx)
