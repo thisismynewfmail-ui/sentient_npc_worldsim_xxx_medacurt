@@ -93,7 +93,7 @@ function shapes(g) {
   g.stepWedge = merge([ribBand([[0, -0.12, 0], [0, 0.12, 0.02], [0, 0.32, 0.09], [0, 0.44, 0.2]], 0.062, { q: 0.6, radial: 6, segs: 8, tip: 0.35, up: [1, 0, 0] }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])]);
 }
 
-const FAR_SIDE = { unjam: ['tap', [-2.14, 1.25, -2.5], null], restart: ['tap', [-2.14, 1.25, -2.5], null], _: ['probe', [-2.14, 1.0, -2.5], 'wand'] };
+const FAR_SIDE = { unjam: ['tap', [-2.14, 1.25, -2.5], null], restart: ['tap', [-2.14, 1.25, -2.5], null], _: ['tend', [-2.14, 1.0, -2.5]] };
 
 const KIND = {
   tier: 'hero', far: true, ownGlow: true,
@@ -108,7 +108,7 @@ const KIND = {
   view: [1.4, 10.5, 0.2, -2.55, 2.55], detail: [0.55, 1.0, -1.6, 3.1, -1.75, 0.3], cam: [10, 3, -0.15],
   beacons: [[0.2, 1.6, -3.5, 1.5, 'glow', (d) => (0.35 + 0.65 * (d.vis && d.vis.s ? d.vis.s[4] : 0)) * d.glowK]],
   pick: [[-2.5, 0, -7, 1.7, 3.1, 0.6]],
-  service: { unjam: ['lever', [1.72, 1.18, -2.72]], restart: ['lever', [1.72, 1.18, -2.72]], _: ['probe', [1.6, 0.85, -2.6], 'wand'] },     // (the brake, below)
+  service: { unjam: ['lever', [1.72, 1.18, -2.72]], restart: ['lever', [1.72, 1.18, -2.72]], _: ['tend', [1.6, 0.85, -2.6]] },     // (the brake, below)
   // the second drum of a labour hive has its stand on the drum's far side: there the Wright works at a rib's foot, whose tendon is the brake's
   layoutOf(dev) { return dev.g && dev.g.var === 1 ? { service: FAR_SIDE } : null; },
   sound: { r: 26 },
