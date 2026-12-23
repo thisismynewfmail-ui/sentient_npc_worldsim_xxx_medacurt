@@ -1129,7 +1129,7 @@ export class HumanModel {
     // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a
     // beam, a sling or a belt never walks on air
     const hold = s.disp ? null : holdOf(s);
-    const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
+    const speed = hold ? (holdSpeed(hold, this) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
     // a hushed woman walking a Carillon call (s.called, audit 2 #5): the dazed, obedient walk - shorter steps
