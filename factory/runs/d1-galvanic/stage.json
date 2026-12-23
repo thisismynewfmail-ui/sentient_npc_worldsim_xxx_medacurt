@@ -1,0 +1,68 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-galvanic",
+   "title": "WP-D1.3 `galvanic` - Galvanic String",
+   "device": "galvanic",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-galvanic",
+ "run": "wf_7583c04c-611",
+ "started": "2026-12-23T09:39:11.900Z",
+ "now": "re-verify 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "acab64b96fc025dde",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "abcc2417e61b01998",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a32e6f205608c46ea",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a7ca83a4adc112233",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a2a8268500d2f8c9b",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-galvanic",
+ "head": "842bd993bd75ab5e842cc51c15bcc3076896953d",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
