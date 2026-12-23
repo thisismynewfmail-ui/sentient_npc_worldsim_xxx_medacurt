@@ -1,0 +1,31 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "ways1",
+   "title": "WAYS1 Where the ways run",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/interface.md. You work on a helper machine: F/out/halls-t/data is not here (build one small plan yourself and pickle it), and runs/halls/shared.md is only a copy that is overwritten every four minutes: write the paragraph meant for it into interface.md under the heading 'For runs/halls/shared.md', the coordinator carries it over. Four other packages wait for step 1 (FIXTURE_READY): deliver it first."
+  }
+ },
+ "id": "ways1",
+ "run": "wf_39517ba1-204",
+ "started": "2026-12-23T11:44:18.725Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a395b89caea3af6e5",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/ways1",
+ "head": "6e26e0cafb0cdcc48fb196aed85ed32c3b7db8bf",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T12:38Z"
+}
