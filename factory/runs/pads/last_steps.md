@@ -1,123 +1,49 @@
-# pads: the last steps of the agent that had not finished (stage: build; run wf_8fe4a450-30e; written 2026-12-23T13:01Z)
+# pads: the last steps of the agent that had not finished (stage: verify; run wf_8fe4a450-30e; written 2026-12-23T13:14Z)
 
-## agent a8472960808044317
+## agent a9435e392042bc6a6
 
-- GOT   1549:const isHero = (q) => (q === undefined ? 1 : q) >= 0.7; / 1729:  const parts = [sweep(ringPts, (u) => th * (1 + 0.55 * bumpA(u * TAU, a0 + Math.PI, 0.8)), { closed: true, profile: hero ? lip : FLAT(w / th / 2), radial: hero ? 10 : 6, nseg, q: 1, up })]; / 175
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-grep -n "'bench'" web/js/hollow/biomech.js | cut -c1-260; git show factory-next:web/js/hollow/biomech.js | grep -n "'bench'" | cut -c1-260
-grep -rno "seat: *'[a-zA-Z]*'\|seat([^)]*)" web/js/hollow/pose_*.js | sed 's#web/js/hollow/##' | head -60
-$H pads browser 1800 node tools/hollow_people_gallery.mjs --only holds,cradle --kinds bellows,orrery,galley,throatway,shelfward,yoke,lexicon --zoom 1.1 --out $O/gp | tail -4; ls -la $O/gp
-- GOT   1239:    const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? pos(o.len, def.len) : W; / 1241:    else for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(sx * len * 0.44, sz * D * 0.4, h - 0.04, v1 ? null : [sx * len * (type === 'bench' 
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; python3 - <<'E'
-from PIL import Image
-O='/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp/'
-im=Image.open(O+'hollow_holds.png').convert('RGB'); print(im.size)
-rh=330+16; n=im.size[1]//rh; print(n)
-# tile rows in blocks of columns
-per=6; W=im.size[0]
-import math
-for s in range(0,n,per*3):
-    c=Image.new('RGB',(W*3,rh*per))
-    for i in range(s,min(n,s+per*3)):
-        c.paste(im.crop((0,i*rh,W,(i+1)*rh)),(((i-s)//per)*W,((i-s)%per)*rh))
-    c.save(O+f'h{s//(per*3)}.png'); print(s)
-E
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp/hollow_cradle.png
-- GOT   (726, 9688) / 28 / 0 / 18
-- GOT   
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp/h0.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp/h1.png
-- GOT   
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-grep -n "SEATS = " -A14 web/js/hollow/poses.js | cut -c1-200
-python3 - <<'E'
-s=open('/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads/tools/hollow_people_gallery.mjs').read()
-import re
-s=re.sub(r"const ROOT = .*","const ROOT = '/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads';",s,count=1)
-a="seat: typeof d.seat === 'string' ? d.seat : null"
-assert a in s
-s=s.replace(a,"seat: ({bellows:'board',bloom:'trough',lung:'bed',orrery:'couch',galley:'bench',l
-- GOT   111:export const SEATS = Object.freeze({ / 112-  chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32] }, / 113-  stool: { h: 0.48 }, bench: { h: 0.46 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34] }, / 114-  couch: {
-- SAID  Crop the "watch" row of each seated kind.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; python3 - <<'E'
-from PIL import Image
-O='/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp2/'
-im=Image.open(O+'hollow_holds.png').convert('RGB'); rh=316; W=660
-n=49
-# 5 built-in-ish rows then groups; take every second row -> contact
-rows=list(range(0,n,2))
-for part in range(2):
-    rs=rows[part*13:(part+1)*13]
-    c=Image.new('RGB',(W*3,rh*5))
-    for i,r in enumerate(rs): c.paste(im.crop((0,r*rh,W,(r+1)*rh)),((i//5)*W,(i%5)*rh))
-    c.save(O+f'c{part}.png')
-E
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp2/c0.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp2/c1.png
-- GOT   (Bash completed with no output)
-- GOT   
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; git diff factory-next...HEAD -- tests/test_hollow_biomech.py | grep '^[+-]' | cut -c1-330 | sed -n 20,260p
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-sed -e "s/CW = 380, CH = 330/CW = 900, CH = 700/" -e "s/0.85) \/ dist/0.5) \/ dist/" -e "s/2.5, DAY/1.1, DAY/g;s/2.5, NIGHT/1.1, NIGHT/" -e "s/const V = \[/const V = [/;s/CW \* 6/CW * 3/;s/V.forEach/V.slice(0,3).forEach/" $O/dev/seats.mjs > $O/dev/close.mjs
-$H pads browser 600 node $O/dev/close.mjs $PWD $O/dev/close.png chair,couch | tail -4
-- GOT   +    "chair": (3592, 1094), "throne": (12558, 5816), "stool": (1376, 436), "bench": (2018, 604), "seatN": (7702, 3302), "couch": (3648, 1094), / +    "deep": (3742, 1124), "bed": (2092, 566), "trough": (9916, 3324), "board": (2092, 566), "capsule": (1320, 326), 
-- GOT   pads node rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads/logs/125832_4873_node.log
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; python3 -B - <<'E'
-p='tests/test_hollow_biomech.py'; s=open(p,encoding='utf-8').read()
-def rep(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:80]); s=s.replace(a,b)
-rep("""  // the hide's own promises: it never rises over""","""  // however its ribs happen to stand (each seat grows its own from its seed): still none through, still hollow
-  const grown = [0, 0, 9, []];                                       // (pads, points of bone proud, the least hollow (mm), which)
-  for (const q of [1, 0.45]) for (const [t, d] of Object.entries(B.SEAT_DEFS)) for (let sd = 1; sd <= 12; sd++) {
-    const s = B.seatGeo(t, 
+- GOT   <persisted-output> / Output too large (48.4KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tool-results/bx1z6lkq9.txt /  / Preview (first 2KB): / diff --git a/tests/test_hollow_biomec
+- GOT   # PADS: the seat pads as living material /  / Branch fp/pads, head 28491ba1, factory-next merged at 90af7d5a. Files: biomech.js, bmat.js, devices.js (the cradle's bed), test_hollow_biomech.py, test_hollow_factory_client.py. /  / ## What changed / Every pad (chair, thron
+- SAID  Start the suites in the background and read the code meanwhile.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+(for t in biomech factory_client devices chores decks standins; do [ -f tests/test_hollow_$t.py ] && { $H pads-v light 1500 tests/test_hollow_$t.py 2>&1 | tail -8; echo "== $t rc ${PIPESTATUS[0]}"; }; done; $H pads-v browser 1800 tests/test_hollow_shaders.py 2>&1 | tail -8;echo "== shaders"; $H pads-v browser 2400 tests/test_hollow_people.py 2>&1 | tail -8; echo "== people")
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- web/js/hollow/bmat.js | tail -n +45 | head -c 24000
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- web/js/hollow/biomech.js | tail -n +45 | head -c 28000
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- web/js/hollow/biomech.js | tail -n +45 | tail -c +28001; git diff factory-next...HEAD -- web/js/hollow/devices.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- tests/test_hollow_biomech.py | tail -n +30 | head -c 28000
+- GOT   Command running in background with ID: brzlax02a. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tasks/brzlax02a.output. If it exits while you are still working you will be notified,
+- GOT   +  } /  }`; /  export const VERT = VERT2; /  export const FRAG_IN = /* glsl */` / @@ -241,6 +253,18 @@ in float vR; /  in vec4 vA; /  in vec3 vGC; /  #endif`; / +// What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs, the tendons across it an
+- GOT   +// that carry custom attributes (merge, above, keeps only position, normal, uv and aP). /   /  const clampI = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v); /  const qn = (n, q, least = 3) => Math.max(least, Math.round(n * (q === undefined ? 1 : q))); /  const sstep
+- GOT   <persisted-output> / Output too large (29.7KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tool-results/bdneoiegw.txt /  / Preview (first 2KB): / y - 0.03, 0, 0.5, L * 0.92, 0.08); / + 
+- GOT   "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1572, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200, /      "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- web/js/hollow/biomech.js | tail -n +45 | tail -c +27700 | head -c 20000
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; git diff factory-next...HEAD -- web/js/hollow/devices.js; git diff factory-next...HEAD -- tests/test_hollow_factory_client.py; git diff factory-next...HEAD -- tests/test_hollow_biomech.py | tail -45
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tasks/brzlax02a.output; ls -la $F/out/pads $F/out/pads/dev $F/out/pads/g*; grep -rn "seatGeo\|seatRow\|capsule(" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads/web/js/hollow /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads/tools --include=*js | grep -v "biomech.js" | head -20
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; wc -c $F/design/decisions.md; tail -c 9000 $F/design/decisions.md; grep -n -i "seat pad\|fleshy\|upholster\|cushion" $F/design/*.md | head -30
+- GOT   L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q: v1 ? q : q * 0.92, style: v1 ? 'tube' : undefined }).translate(0, y - 0.36, 0)); /        for (const z of [-L * 0.36, L * 0.36]) { leg(-0.22, z, y - 0.3); leg
+- GOT   diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js / index 1acb3771..7ca4160a 100644 / --- a/web/js/hollow/devices.js / +++ b/web/js/hollow/devices.js / @@ -35,7 +35,7 @@ /  import * as THREE from 'three'; /  import { UP, V3, setHex, rawCol, hexCol, seeded, 
+- GOT   -rw-r--r-- 1 root root  115 Dec 23 12:54 /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gd.out / -rw-r--r-- 1 root root  116 Dec 23 13:05 /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gd3.out /  / /tmp/claude-0/s/700943689241/scratchpad/factory/
+- GOT   17158 /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md / e critical path. / - Client: a shared biomechanical part library (procedural ribbed tubes, vertebral arches, membranes, pistons, fluid /   vessels with shaders, glands, conduits) so 30+ mode
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/pads; ls -la from_main logs; cat from_main/*; ls needs_routed.md coordinator_look.md 2>&1; cat $F/out/pads/dev/seats.mjs; date; tail -3 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tasks/brzlax02a.output; ls $F/runs/pads-v/logs; git -C /home/user/sentient_npc_worldsim_xxx_medacurt log -3 --format='%h %cd' fp/pads
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/close.png
-- GOT   pads test_hollow_biomech rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads/logs/125849_5041_test_hollow_biomech.log / 32:ok   ... whatever its seed: over 264 more pads no bone comes through and every hide is hollow (least by 7.3 mm; 
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-git add tests/test_hollow_biomech.py; git commit -q -F - <<'EOF'
-test_hollow_biomech: the pads hold whatever their seed
-
-Each seat grows its ribs from its own seed, now more unevenly: twelve more
-seeds of every seat, near and far, show no bone through a hide and none full.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKL2zwgEEegmmDdj7sV
-EOF
-git cat-file -p HEAD | grep -c '^gpgsig'
-mkdir -p $O/dev/base; git archive factory-next web |
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/close_base.png
-- GOT   1 / pads node rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads/logs/125921_5335_node.log / pads node rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads/logs/125926_5646_node.log / 73: // her hanging arms 0.45 m
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gd4/cradle.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/gp2/c0.png
+- GOT   <persisted-output> / Output too large (38.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tool-results/bz1zcxnbs.txt /  / Preview (first 2KB): / from_main: / total 56 / drwxr-xr-x 2 root
 - GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-sed -i 's/{ r: 0.026, ends: 1.6, knobs: 1, q }, v1 ? {} : { segs: 6 })/{ r: 0.026, ends: 1.6, knobs: 1, q }, v1 ? {} : { segs: A })/;s/{ r: 0.02, ends: 1.4, q }, v1 ? {} : { segs: 5 })/{ r: 0.02, ends: 1.4, q }, v1 ? {} : { segs: B })/' web/js/hollow/biomech.js; git diff --stat; grep -n "^export function spar" -A22 web/js/hollow/biomech.js | cut -c1-240
-for ab in "10 9" "9 8" "8 7" "7 6"; do set -- $ab; sed -i "s/segs: A })/segs: $1 })/;s/segs: B })/segs: $2 })/" web/js/hollow/biomech.js; echo "
-- GOT   web/js/hollow/biomech.js | 4 ++-- /  1 file changed, 2 insertions(+), 2 deletions(-) / 690:export function spar(a, b, o = {}) { / 691-  const q = o.q === undefined ? 1 : o.q, r = o.r || 0.035, ends = o.ends || 1.7, rnd = seeded(o.seed || 5); / 692-  const d = [b[0] - 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-sed -i "s/knobs: 1, q }, v1 ? {} : { segs: 7 })/knobs: 1, q }, v1 ? {} : { segs: 9 })/;s/ends: 1.4, q }, v1 ? {} : { segs: 6 })/ends: 1.4, q }, v1 ? {} : { segs: 8 })/" web/js/hollow/biomech.js; git diff | grep '^+' | grep -o "segs: [0-9]*"
-$H pads browser 600 node $O/dev/close.mjs $PWD $O/dev/close.png chair,seatN | tail -4
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/close.png
-- GOT   segs: 9 / segs: 8 / pads node rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads/logs/130050_6504_node.log
 - GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-git commit -q -F - web/js/hollow/biomech.js <<'EOF'
-Pads: the armrests' bones drawn as finely as they were, within the budget
-
-Cut to five and six rows to pay for the hides they showed the stain at their
-heads in torn triangles. Eight and nine still cost no seat a triangle more.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKL2zwgEEegmmDdj7sV
-EOF
-git cat-file -p HEAD | grep -c '^gpgsig'
-git fetch -q . ; git log --oneline HEAD..facto
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-pads; D=/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/mut; rm -rf $D; mkdir -p $D; git archive HEAD | tar x -C $D; cd $D; git init -q . ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
-cat > $D/../mut.py <<'E'
-import subprocess,re
-D='/tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/mut/'
-H='/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun'
-b='web/js/hollow/biomech.js'; m='web/js/hollow/bmat.js'
-M=[('hide full, a quilt',b,'P.addScaledVector(N, -deep * pitch * b * give);','P.addScaledVector(N, deep * pitch * b * give);'),
-('hide sunk into ribs',b,'const i = first + k *
+- GOT   
+- GOT   
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/61e85a40-43a3-500f-b33f-f9aeaa296a7b/tasks/brzlax02a.output; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; grep -n "node\|\.mjs\|import(" tests/test_hollow_biomech.py | head -20; cat $F/out/pads/dev/seats.mjs | head -70; grep -n "seatGeo(\|seatRow(" $F/design/client_arch.md | head -40; git status --short | head
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/s1.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/s2.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/pads/dev/s3.png
+- GOT   pads-v test_hollow_biomech rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/pads-v/logs/131031_12932_test_hollow_biomech.log / == biomech rc 0 / 140:const THREE = await import(ROOTDIR + '/three_counted.mjs'); / 141:const B = await import(ROO
+- GOT   
+- GOT   
+- GOT   
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; mkdir -p $F/runs/pads/verify; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-pads; mkdir -p $F/out/pads-v
+B=/tmp/claude-0/s/135100745293/scratchpad; mkdir -p $B/head $B/base
+for r in head:HEAD base:90af7d5a; do d=$B/${r%%:*}; git archive ${r#*:} web | tar x -C $d; mkdir -p $d/web/node_modules/three; echo '{"name":"three","type":"module","exports":"./three.module.min.js"}' > $d/web/node_modules/three/package.json; cp $d/web/lib/three.module.min.js $d/web/node_modules/three/; echo '{"type":"module"}' > $d/web/package.json; done
+cat > $F/runs/pads/verify/conn.mjs <<'E'
+// node conn.mjs <web root>: which parts of a seat's b
