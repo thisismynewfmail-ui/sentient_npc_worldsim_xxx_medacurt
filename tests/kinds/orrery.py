@@ -202,6 +202,28 @@ def checks(ctx):
     b = ctx.bed(mind=False)
     v = b.panel(0).vals
     ctx.check(v.get("hbg") is None and not v.get("ml_h"), "nobody held: no haemoglobin on the gauge, no draw (%s)" % (v.get("hbg"),))
+
+    # creative mode: what a hidden player does is nobody's deed, then or in the hours after
+    for verb in ("flask", "weight", "unseat"):
+        for mode in ("survival", "creative"):
+            b = ctx.bed(mind=False)
+            b.H.s.player.gamemode = mode
+            b.tray("haem", 2.0)
+            if verb == "unseat":
+                b.k.do_unseat(b.H, b.hive, b.dev, 0, None, b.H.s.player.id, None)
+            else:
+                did = b.act(verb)                        # (through the panel: its effect and its alarm with it)
+                ctx.check(bool(did.ok), "%s, a player in %s: the panel does it" % (verb, mode))
+            lv = float(b.hive.get("alarm") or 0.0)
+            b.run(3 * GH, scale=5.0)
+            lv = max(lv, float(b.hive.get("alarm") or 0.0))
+            names = [e.get("by") for t in b.eco["sab"].values() for e in (t.get("of") or [t]) if isinstance(e, dict)]
+            if mode == "creative":
+                ctx.check(lv <= 1e-9 and not b.dev.get("sab"), "%s by a hidden player: no alarm and no record of it, then or three hours later" % verb)
+            elif verb == "weight":
+                ctx.check(lv > 0.05 and b.dev.get("sab"), "(the same in the open: alarm %.2f, and a record on the device)" % lv)
+            if verb == "flask":                          # (the kind's own tag; an effect's tag is the economy's)
+                ctx.check((b.H.s.player.id in names) == (mode == "survival"), "a flask taken by a player in %s: %s" % (mode, "put down to the thief" if names else "nobody's"))
     return ctx.results
 
 

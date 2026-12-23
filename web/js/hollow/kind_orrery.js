@@ -22,7 +22,7 @@ const C = [0, 2.22, -0.1];                         // the hub: the three rings' 
 const RINGS = [[0.7, 0.34, 0.5], [0.9, -0.82, -1.1], [1.1, 0.88, 1.8]];
 const SPINE = [[0, -0.02, 1.26], [0, 0.42, 1.4], [0, 1.1, 1.49], [0, 1.9, 1.47], [0, 2.6, 1.2], [0, 3.1, 0.62], [0, 3.1, 0.12], [0, 2.76, -0.1]];
 const RACK = [0.86, 0.98, 0.02], FL = 3;           // the calyx of the flasks (the Drone takes them from her right)
-const BAND = [0.33, 0.628, -0.2];                  // the lap bands' roots, left and right of the couch
+const BAND = [0.342, 0.628, -0.2];                  // the lap bands' roots, left and right of the couch
 const PORT = [0.47, 0.56, 0.1];                   // where the two lines leave the couch's arms
 const LINE_UP = [[0.46, 0.5, 0.12], [0.45, 0.36, 0.5], [0.26, 0.5, 1.1], [0.08, 1.0, 1.4]];
 
@@ -75,7 +75,7 @@ const KIND = {
   reads: ['sp', 'bowl', 'tilt', 'cw', 'fl'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.45, 5.7, 0.1, 0.5, 2.4], detail: [0.1, 1.5, 0.1, 2.2, 0.6, 0.12], cam: [5.2, 2.1, -0.12],
-  beacons: [[C[0], C[1], C[2], 1.2, 'blood', (d) => c01(0.25 + 0.75 * d.st.sp) * d.glowK]],
+  beacons: [[C[0], C[1], C[2], 1.2, 'blood', (d) => c01(0.25 + 0.75 * d.st.sp) * (0.25 + 0.75 * c01(d.pw * 5)) * d.glowK]],
   pick: [[-0.55, 0, -0.8, 0.55, 1.2, 1.0], [0.6, 0, -0.25, 1.1, 1.5, 0.35], [-0.3, 0, 1.0, 0.3, 3.1, 1.7], [-0.4, 1.9, -0.5, 0.4, 3.1, 1.0]],
   // (the machine's own points only: any other job, and whatever guides her in or out, is watched - never a hand to her)
   service: { rebalance: ['lever', [-0.42, 1.3, 1.34]], unjam: ['lever', [-0.42, 1.3, 1.34]], restart: ['tap', [-0.62, 0.95, 1.0]],
@@ -178,13 +178,15 @@ const KIND = {
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, cw = st.cw ? 1 : 0, held = f.occ[0] ? 1 : 0;
+    // (a dead deck or a stopped machine: every motor stands, every light sinks to a quarter; pwK and glowK alone never do)
+    const live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
     // 1. the machine, eased: heavy rings, a slow bowl
-    s.sp += (c01(st.sp) * dev.pwK - s.sp) * (1 - Math.exp(-dt * (cw ? 1.6 : 0.7)));
+    s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (cw ? 1.6 : 0.7)));
     s.bowl += (c01(st.bowl) - s.bowl) * (1 - Math.exp(-dt * 0.9));
     s.rc += (0.17 + 0.44 * c01(st.tilt) - s.rc) * (1 - Math.exp(-dt * 0.75));
     s.crook += (cw - s.crook) * (1 - Math.exp(-dt * 2.2));
     s.band += (held - s.band) * (1 - Math.exp(-dt * 2.5));
-    v.back.rotation.x = s.rc - BACK0 + 0.05;            // (a finger's width behind her)
+    v.back.rotation.x = s.rc - BACK0 + 0.08;            // (two fingers' width behind her)
     // 2. the rings: each in its own plane, through its bearing; the counterweight off its mark, the outer one hangs crooked
     const w = s.sp < 0.004 ? 0 : (0.3 + 0.7 * s.sp) * Math.min(1, s.sp * 6);
     for (let i = 0; i < 3; i++) {
@@ -197,13 +199,13 @@ const KIND = {
     if (dev.cfg.ring !== v.tint) { v.tint = dev.cfg.ring; setHex(v.tintC, typeof v.tint === 'string' ? v.tint : '#2f7a52', '#2f7a52'); v.ringDv.uC2.copy(v.tintC); v.ringDv.uC1.setRGB(0.62, 0.44, 0.13).lerp(v.tintC, 0.4); }
     const sep = c01((s.sp - 0.2) / 0.6);
     v.ringDv.uSep = sep * sep * (3 - 2 * sep); v.ringDv.uFlow = 0.02 + 0.5 * s.sp;
-    v.ringDv.uI += glowStep(0.3 * dev.glowK * s.sp - v.ringDv.uI);
+    v.ringDv.uI += glowStep(0.3 * lit * s.sp - v.ringDv.uI);
     v.bowlDv.uLevel = 0.02 + 0.93 * s.bowl; v.bowlDv.uFlow = 0.05 + 0.4 * s.sp; v.bowlDv.uSep = 0.25 * v.ringDv.uSep;
-    v.bowlDv.uI += glowStep(0.16 * dev.glowK * s.bowl - v.bowlDv.uI);
+    v.bowlDv.uI += glowStep(0.16 * lit * s.bowl - v.bowlDv.uI);
     v.bowl.visible = s.bowl > 0.01;
     if (!f.full) return;
     // 3. the spokes carry the inner ring; the beads ride the outer two
-    const cfgK = typeof dev.cfg.spoke === 'number' ? c01(dev.cfg.spoke) : 0.6, amp = 1.6 * cfgK * dev.glowK * (0.25 + 0.75 * s.sp);
+    const cfgK = typeof dev.cfg.spoke === 'number' ? c01(dev.cfg.spoke) : 0.6, amp = 1.6 * cfgK * lit * (0.25 + 0.75 * s.sp);
     s.spoke += glowStep(amp - s.spoke);
     const col = v.glows.instanceColor.array;
     for (let i = 0; i < NEEDLES + BEADS; i++) {
@@ -219,7 +221,7 @@ const KIND = {
     s.clock = n ? (s.clock + dt) % (n * 0.8 + 1.8) : 0.001;
     const step = Math.floor(s.clock / 0.8), ph = s.clock - step * 0.8;
     for (let i = 0; i < FL; i++) {
-      const want = step < n && clue[step] === i && ph > 0.08 && ph < 0.66 ? 1.7 * dev.glowK : 0.12 * dev.glowK;
+      const want = step < n && clue[step] === i && ph > 0.08 && ph < 0.66 ? 1.7 * lit : 0.12 * lit;
       v.lit[i] += glowStep(want - v.lit[i]);
       const j = NEEDLES + BEADS + i;
       K[0] = RACK[0] - 0.09 + 0.09 * i; K[1] = RACK[1] - 0.015; K[2] = RACK[2] - 0.19; K[3] = Math.PI / 2; K[4] = K[5] = K[6] = 0; K[7] = 0.065; K[8] = 0.9;
@@ -238,7 +240,7 @@ const KIND = {
       put(v.vials, i);
     }
     v.vials.instanceMatrix.needsUpdate = true;
-    v.vialDv.uI += glowStep(0.22 * dev.glowK - v.vialDv.uI);
+    v.vialDv.uI += glowStep(0.22 * lit - v.vialDv.uI);
     // 6. the bands: shut over her lap, or standing open at the couch's sides
     for (let i = 0; i < 2; i++) {
       K[0] = i ? -BAND[0] : BAND[0]; K[1] = BAND[1]; K[2] = BAND[2] + (i ? 0.03 : -0.03);

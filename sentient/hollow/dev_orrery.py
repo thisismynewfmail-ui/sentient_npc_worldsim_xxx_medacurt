@@ -27,6 +27,7 @@ import math
 
 from ..core import errors
 from ..core.rng import clamp
+from . import alarm as AL
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel as P
@@ -641,14 +642,14 @@ class Orrery(Kind):
             return "The rack is empty."
         tray["haem"] = f_(tray["haem"]) - 1.0
         dev["st"]["fl"] = int(tray["haem"] + 1e-9)
-        if ECO.is_v2(hive):
+        if ECO.is_v2(hive) and not AL.hidden(H, by):         # (a hidden player's deed is nobody's, then or later)
             ECO.tag(hive, "stock:haem", ECO.SPOIL_H, by, dev.get("id"), "take:haem_flask:1", H.now())
         return P.Done(items=[{"k": "haem_flask", "n": 1}])
 
     def do_unseat(self, H, hive, dev, slot, arg, by, conn):
-        """The petals forced: its effect= spoils what stands behind them (an empty rack only gapes)."""
+        """The catches forced: its effect= spoils what stands behind them (an empty rack only clicks)."""
         if f_((dev.get("tray") or {}).get("haem")) < 0.05:
-            return P.Done("The petals gape. The rack behind them is empty.")
+            return P.Done("The catches give. The rack behind them is empty.")
         H.devices.log(dev, "unseat")
         return P.Done("The seals let go, one, two, three. What is in the flasks clouds over.")
 
@@ -714,8 +715,8 @@ class Orrery(Kind):
                  prog=lambda v: clamp(1.0 - v["bowl_ml"] / BOWL_ML), why="Clamp the draw first."),
             Step("withdraw", done=lambda v: not v["lines"], ready=lambda v: v["home"], why="Return the bowl first."),
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: not v["lines"], why="Withdraw the lines first.")])],
-        locks=[Lock("catches", "order", label="The petals' three catches", verb="unseat", n=3, ok_text="The petals fall open.",
-                    bad_text="The petals close again.")],
+        locks=[Lock("catches", "order", label="The petals' three catches", verb="unseat", n=3, ok_text="The catches give.",
+                    bad_text="The catches spring back.")],
         override="Trip the bands", overload=True, hive_verbs=("restart", "unjam", "rebalance", "retune", "rekey"),
         toll={"hb": "med.hb", "ml": "s.ml", "cap": "s.cap", "clamped": "fn:clamp"},
         vit=("hr", "bp", "spo2", "con", "stress"), states={"homing": ("The bowl runs home", 0), "resting": ("Drawing nothing", 0)},
