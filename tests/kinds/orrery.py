@@ -251,6 +251,42 @@ def checks(ctx):
                   "clamped, then %s%s: the bowl comes home (%.0f -> %.0f ml), her loss %.3f, unclamped %.3f"
                   % (cause, " out of the world" if out else "", held[0], held[1], held[2], free[2]))
 
+    # a heart that raced once and then hangs between 122 and 130 is counted on, clamped or not: the same minute, the same end
+    def raced(clamped):
+        b = ctx.bed(mind=False)
+        h = b.put("rested")
+        b.run(40.0)
+        if clamped:
+            b.act("clamp", 0)
+        for i in range(95):
+            h.body.hr, h.body.consciousness = 135.0 if i < 5 else 126.0, 1.0
+            b.k.tick(b.H, b.hive, b.dev, 0, h.n, h.ah, 1.0, b.now)
+        return _rec(b), _loss(h)
+    (r0, l0), (r1, l1) = raced(False), raced(True)
+    ctx.check(r0["stop"] == r1["stop"] == "hr" and r0["bowl"] <= 1.0 and r1["bowl"] <= 1.0 and l1 <= l0 + 0.004,
+              "135 beats, then 126: a minute of it brings the bowl home (loss %.3f), after a clamp too (%.3f)" % (l0, l1))
+
+    # her fight is seen and read: the rings, the gauge and the ml go down by one share; a waiting draw reads nothing
+    def fought(t):
+        b = ctx.bed(mind=False)
+        h = b.put("rested")
+        b.run(60.0)
+        ml = _rec(b)["ml"]
+        for i in range(50):
+            h.ah["tense"], h.body.hr = t, 80.0
+            b.k.tick(b.H, b.hive, b.dev, 0, h.n, h.ah, 1.0, b.now + i + 1.0)
+        return _rec(b)["ml"] - ml, b.k.vals(b.H, b.hive, b.dev, 0, h.n, None)["ml_h"], b.dev["st"]["sp"], b, h
+    calm, fight = fought(0.0), fought(1.0)
+    ctx.check(all(abs(y / x - 0.7) < 0.02 for x, y in zip(calm[:3], fight[:3])),
+              "she fights the lines: ml x %.2f, the gauge x %.2f, the rings x %.2f" % tuple(y / x for x, y in zip(calm[:3], fight[:3])))
+    b, h = calm[3], calm[4]
+    for i in range(40):
+        h.body.hr = 135.0
+        b.k.tick(b.H, b.hive, b.dev, 0, h.n, h.ah, 1.0, b.now + 60.0 + i)
+    v = b.k.vals(b.H, b.hive, b.dev, 0, h.n, None)
+    ctx.check(v["ml_h"] == 0.0 and v["wait"] == "waiting" and b.dev["st"]["sp"] <= 0.15,
+              "while it waits for her heart the gauge reads nothing and the rings run down (%.2f)" % b.dev["st"]["sp"])
+
     # the smallest women at the fastest clock: one long beat never takes her past the stop
     for mass in (44.0, 57.0):
         for scale in (1.0, 200.0):
@@ -278,14 +314,17 @@ def checks(ctx):
     ctx.check(at.get("bowl") and all(g >= 20.0 for g in gaps.values()), "at 60x no word comes twice in 20 real seconds (%s)" % (gaps or "none did"))
 
     # junk in a save heals: she is drawn, returned and let up like anybody
-    for junk in (None, ["x"], [None], {"a": 1}, [{"who": 0, "bowl": 1e9, "ml": "NaN", "cap": None}]):
+    for junk in ("proc", None, ["x"], [None], {"a": 1}, [{"who": 0, "bowl": 1e9, "ml": "NaN", "cap": None}]):
         b = ctx.bed(mind=False)
         h = b.put("rested")
         b.run(5.0)
         what = "%.60r" % (junk,)
         if isinstance(junk, list) and isinstance(junk[0], dict):
             junk[0]["who"] = h.nid
-        b.dev["proc"]["s"] = junk
+        if junk == "proc":                                   # (the whole of the machine's notes gone)
+            b.dev["proc"] = None
+        else:
+            b.dev["proc"]["s"] = junk
         b.run(30.0)
         r = _rec(b)
         ok = 0.0 < r["bowl"] <= 250.0 and r["ml"] > 0.0
@@ -311,6 +350,11 @@ def checks(ctx):
     far = {j: round(math.hypot(float(x), float(z) + 1.0), 2) for j, x, _, z in pts}
     ctx.check(set(far) >= {"rebalance", "unjam", "restart", "collect"} and max(far.values()) <= 1.15,
               "every chore's point is within an arm of the stand at her feet (%s m)" % far)
+
+    ports = {k: [float(x) for x in v.split(",")] for k, v in re.findall(r"const (RACK|FEED) = \[([-\d., ]+)\]", js)}
+    ctx.check(re.search(r"\bout: \[RACK\[0\]", js) and re.search(r"\bin: \[FEED\[0\]", js) and len(ports) == 2
+              and all(math.hypot(x, z - 0.15) >= 0.85 for x, _, z in ports.values()),
+              "a loading arm finds the flasks (out) and the salt's cup (in), both well beside her seat (%s)" % ports)
 
     # nobody held: the panel shows no woman's numbers
     b = ctx.bed(mind=False)
