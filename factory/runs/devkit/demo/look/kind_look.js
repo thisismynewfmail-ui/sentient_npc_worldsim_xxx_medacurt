@@ -45,7 +45,7 @@ const KIND = {
   view: [1.0, 4.6, 0.1, 0.5, 2.5], detail: [0.05, 0.95, -0.3, 1.9, 0.55, 0.14], cam: [4.8, 1.7, -0.1],
   beacons: [[-0.5, 1.5, 0.75, 0.9, 'glow', (d) => (0.3 + 0.5 * c01(d.st.load)) * d.glowK]],
   pick: [[-1.6, 0, 0.55, 1.6, 2.1, 1.85], [-0.55, 0, -0.85, 0.55, 0.9, -0.55]],
-  service: { oil: ['valve', [0.62, 0.62, -0.72]], _: ['probe', [-1.05, 1.1, 0.75], 'wand'] },
+  service: { oil: ['valve', [0.62, 0.62, -0.72]], _: ['tend', [-1.05, 1.1, 0.75]] },
   // her hands follow the plates: the same number for the pose (hold.pu) and the model
   hx(D, dev, v, s, out) { out.pu = v.s.up; },
 
@@ -117,7 +117,7 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const s = v.s, st = dev.st, run = st.on !== false ? dev.pwK : 0;
+    const s = v.s, st = dev.st, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;   // (pwK never falls below .25: without `live` it would run on with no power)
     s.load += (c01(st.load) - s.load) * (1 - Math.exp(-f.dt * 1.2));
     s.run += (run - s.run) * (1 - Math.exp(-f.dt * 0.8));                    // (it starts and stops heavily)
     pulseStep(dev, 0.12 + 0.13 * s.load, f);                                 // the breath: 4-8 s; everything below is this one clock

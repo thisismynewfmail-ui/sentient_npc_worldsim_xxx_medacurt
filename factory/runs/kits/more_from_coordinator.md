@@ -65,3 +65,8 @@ LL. **The launch and the black start ask nobody** (d5-ignition 1; `cantor._launc
 MM. `cantor.py:1011`: `c["call"]` is True for any non-empty `med.calls`; the strength floor (0.3) is read later by the Keeper: a wasted round. Gate: `max(calls.values()) >= 0.3`.
 NN. `economy.settle`'s flow and temper know nothing of a kind's own fear, rest and hold: dev_inmost writes the lines again after each settle (its `work`). If the settle can ask the kind (an optional `line_share(dev, line)`), do it and tell inmost; else leave it and say so.
 OO. The fine plate at 0.1 x crafting (Mirror Hands) and `study.hands.cooking` (+0.5 for the Palate's recipe) have no rule: add both.
+
+## 10:56 UTC: red on factory-next c838d9c after your two commits went in (look at it first; the merge itself was clean)
+- `tests/test_hollow_ground.py`: "usable ran" dies: `AttributeError: 'NoneType' object has no attribute 'state_src'` (panel.py:2190 `_v_state`, from `P.compiled("loom")` = None at test line 158).
+- "days": a medium harvest and a medium archive hive, nobody near, 4 game days: a deck's bank falls to 0.12 / 0.27 (wanted 0.6 from the second day on): is it the new gate that lets the Cantor fill the draws, or the 33 stubs in the registry? Find out which, by running the same scene at 4bf2378 without your commits.
+- `tests/test_hollow_cantor2.py` A6 "out of the world refused" and "finding 4: ... the Heart refilled in an unwatched hive" still hold the OLD rule (yours changes both on purpose): new expectations, with the reason in the text.

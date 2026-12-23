@@ -148,8 +148,9 @@ def judge(a, heap, kind):
     say(M["poseKnown"], "its pose is registered")
     say(B["draws"] <= c[0] and B["drawsFar"] <= c[1] and B["tris"] <= c[2], "the declared budget is inside its class (%s; %s)" % (B, c))
     n, f = S["near"], S["far"]
-    nt, ft = n["tris"] + n["batchTris"], f["tris"] + f["batchTris"]
-    say(S["nearTier"] == 0 and n["draws"] <= B["draws"] and nt <= B["tris"], "near: %d draws (%d), %d triangles (%d)%s" % (n["draws"], B["draws"], nt, B["tris"], ", its base the batch's" if n["batched"] else ""))
+    nt, ft, z = n["tris"] + n["batchTris"], f["tris"] + f["batchTris"], S["busy"]
+    say(S["nearTier"] == 0 and max(n["draws"], z["draws"]) <= B["draws"] and max(nt, z["tris"] + z["batchTris"]) <= B["tris"], "near: %d draws (%d), %d triangles (%d)%s; in demo.st2, its busiest state, %d and %d" % (
+        n["draws"], B["draws"], nt, B["tris"], ", its base the batch's" if n["batched"] else "", z["draws"], z["tris"] + z["batchTris"]))
     say(S["farTier"] == 1 and f["draws"] <= (min(2, B["drawsFar"]) if M["batch"] else B["drawsFar"]) and ft <= 0.4 * nt + 1,
         "far: %d draws (%d; 2 of its own in a batch), %d triangles = %.0f %% of the near ones (40 %%)" % (f["draws"], B["drawsFar"], ft, 100.0 * ft / max(1, nt)))
     say(S["verts"] <= c[3] and S["farVerts"] <= 6000, "static vertices %d (%d), far %d (6000)" % (S["verts"], c[3], S["farVerts"]))
@@ -169,7 +170,11 @@ def judge(a, heap, kind):
     else:
         say(not o["same"] or not o["absent"], "a tile without `st.on` (every machine never stopped yet) runs like `on: true` (%s)" % (
             ("differs in %s: write `st.on !== false`" % o["absent"] if o["absent"] else "%d numbers alike" % o["watched"]) if o["same"] else "not judged: two equal runs differ"))
-        print("     switched off it changes %d of them%s" % (o["off"], "; take `on` out of demo.st: a gallery state with it hides this fault" if o["inDemo"] else ""))
+        if o["inDemo"]:
+            print("     take `on` out of demo.st: a gallery state with it hides that fault")
+    for q, what, why in ((o.get("dark"), "without power (pw 0)", "pwK and glowK have a floor of .25: motors x `live * pwK`, lights x `(.25 + .75 * live) * glowK`"), (o.get("off"), "switched off", "the same `live`")):
+        if q:
+            say(not q["moves"] and not q["lit"], "%s it is at rest and its lights are down%s" % (what, " (moves: %s; shines on: %s; %s)" % (q["moves"], q["lit"], why) if q["moves"] or q["lit"] else ""))
     L = R["light"]
     say(L["max"] <= 0.25 and not L["bad"], "the light rule: the biggest step of %d watched glows in one frame is %.3f (0.25; aim for 0.2) by %s %s" % (L["watched"], L["max"], L["worst"], L["bad"]))
     s = R["sound"]

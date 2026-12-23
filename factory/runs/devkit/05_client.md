@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` 4bf2378 (the 33 stubs are in); d6a9bea since changed suites only, no browser file. `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` c838d9c (the 33 stubs and `kitc`'s service points, `layoutOf`, `also` are in): **an older branch merges it first**. `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -101,6 +101,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `low` | lowest y (negative for a hanging body): the F6 cutaway | 0 | manager |
 | `origin` | the point of YOUR model that the tile's `g.ax` names (2.2). **Two or more places: the mean of your `seats`, x, y AND z** (the hub, gut, spire or wheel centre where the layout has one). Wrong = the machine stands metres off, or a seat's height in the air | 0,0,0 | `_place` dev:2863 |
 | `atOf(dev, out, D)` | the middle when it depends on `dev.g` (a swing, a height): `out` holds the world middle, write a WORLD point. At placing, not per frame | - | dev:2882, in a try |
+| `layoutOf(dev, at)` | what follows the hive's LAYOUT: returns any of `{pick, beacons, service}` for THIS device (a bowl at `dev.g.h`, the far end of a row), each in its field's own form; what is left out is the kind's. `at([x,y,z])` turns a place given as `dev.g` gives it into the model's frame. At placing, not per frame | - | dev:2896 `_fit`, in a try |
 | `variant(dev)` | string from `dev.g`: another static geometry (`parts(q, variant)`), another batch. A new `g` that changes it rebuilds the device | '' | `_kvOf` dev:2838 |
 | `parts(q, variant)` | returns `{ part: { material: [geometry, ...] } }`. Called at q 1 and, with `far`, at q .45; once per kind and variant, never per device. The lists are merged and disposed. Only `base` is placed for you | required | `_mergeKind` dev:2782 |
 | `far` | `true`: draw `parts(.45)` beyond `full`. Without it the far tier draws the near geometry (and fails the 40 % rule) | false | |
@@ -115,7 +116,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:3121, in a try |
 | `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6, default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2492 |
 | `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3174 has no caller in `player.js`): declare it all the same | [] | |
-| `service` | where a chore's hands go (2.10) | the middle, watched | index 293 |
+| `service` | where a chore's hands go (2.10). Without it every unit only stands and watches | watched | index 293 |
 | `crown` | `{at:[x,y,z], n: 1 or 2, spread, slack 1.02..1.6 (1.1), follow: null 'x' 'z', solids}`: `tether.js` draws the cable to a crowned woman; you draw the socket. **Declaring it crowns every STAND-IN here** (standins 639): leave it out where the women wear none | - | index 281 |
 | `sound` | `{r, fn, landmark}` + `export function sound` (2.12) | silent | dev:4139 |
 | `lamp(D, dev, out)` | asks for one of the 6 shared world lamps within 40 m: `out.x/y/z` (world), `out.want` 0..1, `out.col` (a THREE.Color of yours) | - | dev:4087, in a try |
@@ -136,7 +137,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 - **`v`** (yours to add to): `grp` (the machine's frame, metres), `att` (WORLD frame, drawn near only: whatever follows her joints), `gdv` (`uColor`, `uI` of `glow`). The names `own statics nears membs farSwap ember emberDv pts` in it are the manager's: do not reuse them.
 - **`f`**: `dt dt0 t full` (near?) `tier cam occ` (entities in slot order) `tend` (**one** unit at work here, or null).
 - **`dev.g`, the layout** (`sentient/hollow/devices.py` 1779-1826; metres, WORLD axes, from the anchor cell's floor middle): `sc` `[[dx,dy,dz,yaw], ...]` her places; `ax` where your `origin` stands: the layout's hub / gut / spire / wheel, else, with 2+ places, the centroid of `sc`; `var`;
-  one more for some: `h` censer, `c` carillon, `R land` lung, `win` inmost, `sp` ignition, `seg` palate, `len` lavage. **It is `{}` in both galleries and on a tile that came with its chunk**: a default for every read. Places on two facing walls: take a slot's side from `g.sc`, not from `seats`.
+  one more for some: `h` censer, `c` carillon, `R land` lung, `win` inmost, `sp` ignition, `seg` palate, `len` lavage. **It is `{}` in both galleries and on a tile that came with its chunk**: a default for every read. It stays the same object until the hive moves the device: you may keep what you made from it. Places on two facing walls: take a slot's side from `g.sc`, not from `seats`.
 - **Power and light**: `pw` 0..1 is the deck's. `dev.pwK` = `.25 + .75 pw`, flickering below 30 % power; `dev.glowK` follows `pwK * look.lightK` (×.1 when broken or dormant), at most .2 a frame. Both have a floor of .25: with `live` (1 running, 0 off or no power: the skeleton) every motor goes by `live * pwK`, every glow by `(.25 + .75 * live) * glowK`. The flicker is in them: add none.
 
 ### 2.3 Tiers, budgets, the build budget
@@ -254,9 +255,9 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 
 | state | what arrives | what you show |
 |---|---|---|
-| running / off | `st.on !== false`. **The tile has no `on` until the machine's first stop** (no stub's row declares it): absent = running | off: motors ease to rest (never stop dead), breath shallow, glow .3 |
+| running / off | `st.on !== false`. **The tile has no `on` until the machine's first stop** (no stub's row declares it): absent = running | off: motors ease to rest (never stop dead), breath shallow, lights × .25 (`live`: skeleton) |
 | your `st` keys | a new value now and then: it JUMPS | ease with `x += (want - x) * (1 - Math.exp(-dt * rate))`, rate .5-2 for levels, 8-14 for a stop |
-| power failing | `dev.pw` < .3 | `pwK`, `glowK` flicker by themselves: multiply |
+| power failing, gone | `dev.pw` < .3 falters, 0 = none | `live * pwK`, `lit`: dimmer and slower, at 0 dead still and all but dark |
 | a fault | `st.fault` | the manager stutters `f.dt` and shows an amber ember at `at`; you show WHERE it is (a slack cord, a dry glass) |
 | broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | frozen by the manager / scaled from its root / dark and small. `frame` is not called |
 | resting, eased, asleep | nothing of its own. Your row may ADD a key when the drawing would lie without it (`LESSONS.md`, "State keys") | slower, dimmer, a cord laid by: never the same picture as "off" |
@@ -266,13 +267,15 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | nobody there | `f.occ.length === 0` | cords hang, straps lie open: the empty machine is a picture of its own |
 
 ### 2.10 Chores: `service`
-`service: { <job>: [style, [x, y, z], prop], _: [...] }`: `job` = the chore's key in your row, `_` = any other. Metres in the anchor's frame (the model's from `kitc` on: see the end). The unit's hand goes to the point.
+`service: { <job>: [style, [x, y, z], prop], _: [...] }`: `job` = the chore's key in your row, `_` = every job without a row. The unit's hand goes to the point: metres in the MODEL's frame, like `pick` and `beacons`; a 4th field `'a'` = in the ANCHOR cell's frame (a console, a jar beside the unit's stand).
 - styles: `tend valve lever thread reach_up low lift carry tap probe crank scrape pour brace guide read watch`; props `wand hook scraper canister crate`, or an item's key.
-- **Name a style or a prop.** A row `['tend', [x,y,z]]`, or no row, is only WATCHED (chores 455). A point more than .4 m past the arm's reach is watched too; above ~2.4 m it is out of a Wright's reach.
-- **Rule of the project**: a hand points at a valve, slab, port, buckle, or at her wrist or shoulder: never at chest, belly, hips or the place she occupies. So every machine that holds someone needs a safe `_`.
+- **`'tend'` = the job's OWN gesture and tool** (`JOBS`, chores 96: refill pours a canister, restart taps, keep and take guide her) at your point. Any other style is taken for every job that falls on the row: `_: ['probe', p, 'wand']` makes the Keeper who leads her in prod with a wand (run). So `_: ['tend', p]`, and a style of your own only in a job's own row.
+- **No row and no `_`: every unit stands and watches, whatever its job (run).**
+- **Reach**: a unit stands at the device's `stand` and does not walk along the machine. A point more than .4 m past its arm is watched, not worked; above ~2.4 m it is out of a Wright's reach. Give every chore a point near the stand; where the stand's end differs between layouts, `layoutOf` or `'a'`.
+- **Rule of the project**: a hand points at a valve, slab, port, buckle, or at her wrist or shoulder: never at chest, belly, hips or the place she occupies. `_` catches the jobs that lead her in and out (`put take keep meet wake round tonic`): its point is on the machine, well clear of her.
 
 ### 2.11 Effects
-Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occupants of exactly that cell flinch (index 335), and `onFx` goes to the nearest kind that has one within 4 m of the effect, measured to its middle or its anchor (dev:3149). `fx.js` has already SOUNDED it: draw only.
+Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occupants of exactly that cell flinch (index 335), and `onFx` goes to the nearest kind that has one within 4 m of the effect, measured to its middle or its anchor (dev:3149). One effect at several devices: `also: [[x,y,z], ...]` in the message, further anchors (at most 7): each device there hears it once, everybody held there flinches, bolt and sound play once at `pos`. `fx.js` has already SOUNDED it: draw only.
 
 | `hollow_` | heard to | drawn by | her kick |
 |---|---|---|---|
@@ -312,7 +315,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 - The design draws living parts far only when flagged `v.keepFar`. In the code it is the other way round: **everything of yours is drawn far unless it hangs in `_nearGroup` or `v.att`**.
 - The clue of a `timing` lock: `timingGlow` is DIMMEST at the moment to press; the design's `.78 + .22 sin` is dimmest outside the judged window (panel_math 682-691).
 - A growing machine comes out of a chitin husk (`hollow_grow`, `fx.js`), not out of a membrane: draw no husk yourself.
-- `f.tend` is one unit, not a list. A service row's fourth element ("reaction") is read by nobody: the reaction is yours, in `frame`.
+- `f.tend` is one unit, not a list. A service row's fourth element is the frame (`'a'`), not a "reaction": the reaction is yours, in `frame`.
 - `test_hollow_* --kind(s)` for the client: section 3.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -321,10 +324,10 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 
 | rule | number | suite: check | for a NEW kind |
 |---|---|---|---|
-| fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 338-360, 1262-1275 | judged |
+| fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 352-374, 1314-1327 | judged |
 | `reads` = the row's `st` keys, no live stub | equal | same | judged once `live` |
-| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1299-1323 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
-| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1313-1325 | **not judged**: `run.py` |
+| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1351-1375 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
+| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1365-1377 | **not judged**: `run.py` |
 | nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
 | heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
 | a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it) | equal | nobody but `run.py` (every number the device draws with, 240 frames) | `run.py` |
@@ -365,7 +368,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 6. *The machine's glass vanishes when a second one stands on the deck.* A batched `base` holds lit materials and `glow` only; glass, skin, fluid belong in `build` (run).
 7. *A part is there near and gone far*: a material or part missing from `parts(.45)` is not drawn far. Leave out on purpose only.
 8. *Nothing breathes or sways*: the geometry came through `parts()` (channels dropped), or the define is not in 2.7's table (no error).
-9. *A stool inside the stool*: the terrain draws your anchor block too, in its shape: `stool` and sockets .625 m high, `cube` a metre, `chair`, `carpet` a plate. Swallow it or stand on it. On a `stool` anchor seat her at ≥ .63, the same number in `seats`, the server's `body_at` and the pose.
+9. *A stool inside the stool*: the terrain draws your anchor block too, in its shape: `stool` and sockets .625 m high, `cube` a metre, `chair`, `carpet` a plate. Swallow it. It will soon not be drawn under the 33 (`LESSONS.md` 70): never let it BE your seat, step or base. On a `stool` anchor seat her at ≥ .63, the same number in `seats`, the server's `body_at` and the pose.
 10. *Over budget and nobody knows why*: studs, claws, vertebrae, throne, bellows (2.5). Lower q to .75 first, then the count, then the far model. A lone batched kind draws its own base: `budget.drawsFar: 4`.
 11. *The machine stands 3 m off, or floats a seat's height, in a real hive*, and right in the gallery: the layout sends `g.ax`, your `origin` is not the mean of your seats (2.1; run: two places at .63 m lift it .63 m).
 12. *Not seen from the deck above*: a body in a well needs `span`.
@@ -376,7 +379,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 15. *Reads as furniture*: parts apart on a plate, even spacing, mirrored twins. Junctions, seeds, one asymmetry that has a reason (the hose on the left, the wheel on the right).
 16. *Black at night*: only your own glow and the hall's coloured light reach it. Keep the contrast in the silhouette; give one inner light (uInner .3-.4, a fluid at .9). Build no walls, arches or lamps for the hall (`LESSONS.md` 2).
 17. *Limbs through her*: check with figures of 1.50, 1.67, 1.92 m, seated, ENTERING as well as settled (a part easing from its rest place swept through a head), and with long hair. `06_look.md` `check_fit.py`.
-18. *A hand on the captive*: no `service._`. A prop rebuilt each cycle: draw nothing yourself, the hub holds the tool.
+18. *A hand on the captive*: the point of `_` or of a job lies where she sits, in some layout. *Idle units with empty hands*: no `service`. *Everybody prods with a wand*: a style in `_`. A prop rebuilt each cycle: draw nothing yourself, the hub holds the tool.
 
 **Data**
 19. *`st` is junk in the suites on purpose* (words, arrays, null, NaN), `dev.g` is empty in both galleries: defaults for every read.
@@ -398,8 +401,8 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 8. Moving static parts as own parts, placed with `_static`; near-only things in `_nearGroup` or `v.att`.
 9. Everything the frame needs is made in `build`; `v.s` in fractions; nothing at module level changes.
 10. Frame: eased, `f.dt` only, `k01` on every tile value, every light through `glowStep`, every pulse through `pulseStep`.
-11. Runs from a tile without `on` (trap 0). Looks right: off, busy, jammed, faulty, power .05, broken, growing, empty, a chore.
-12. `service` with a safe `_`; own style or prop in every row; points inside the reach, on the machine.
+11. Runs from a tile without `on`; dead still and dark at `pw` 0 and when switched off (trap 0). Looks right: busy, jammed, faulty, power .1, broken, growing, empty, a chore.
+12. `service` with `_: ['tend', a point clear of her]`, own rows for your own chores; points inside the reach from the stand, on the machine.
 13. `onFx` survives `v === null` and junk; draws, never sounds.
 14. `sound`: all nodes in `nodes`; one-shots on events; no voice.
 15. The lock's clue legible, steady, dark without one.
@@ -415,9 +418,9 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 
 | what | where to look |
 |---|---|
-| **Service points** turn about the ANCHOR cell, not the model's `g.ax` (index 298): off by metres where places come from `g.sc`. Being changed to the MODEL's frame: write yours in the model's frame, look at `$F/runs/kitc/READY.md` for how | `kitc` |
-| **The galleries show default seats**, never the hive's layout (`g`); real layouts, `demo.g`, walls round an alcove are coming. Tiles that come with their chunk carry no `g` yet either (`devices.TILE_V2`) | `kitc` |
-| Beacons and pick boxes that follow a layout's height; an fx with further anchors (`also`); the height of stool blocks | `kitc` |
+| **The anchor block and the hall's sockets** will not be drawn under the 33 kinds any more; stool blocks' height | `kitc`, `LESSONS.md` 70 |
+| **The galleries show default seats**, never the hive's layout (`g`): a wrong `origin`, a service point or pick box that should follow the layout shows only in a hive. Real layouts, `demo.g`, walls round an alcove are coming. Tiles that come with their chunk carry no `g` yet either (`devices.TILE_V2` is False) | `$F/runs/kitc/READY.md` |
+| A new machine's `cfg` is `{}`: your row's Looks defaults do not reach the browser yet. A second colour of yours: `dev.cfg.<key>` with that default behind it, never a bare constant | `kitd`, `LESSONS.md` 69 |
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |
 | The halls' own light and architecture | `$F/runs/halls/`, `LESSONS.md` 2 |
 | `tests/test_hollow_kind.py` | `$F/runs/wp31r/interface.md`; on `factory-next` when the coordinator merges it |

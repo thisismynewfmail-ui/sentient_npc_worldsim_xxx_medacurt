@@ -178,3 +178,13 @@ Words
 100. An open membrane (`webbing` with membF) is drawn from one side: `flip: true` turns it to the visitor. aT on a flex cord is 0..1, not metres: speeds and spacings are fractions of the thread; a speed switched while the shader multiplies it by absolute time makes every drop jump: add up a phase instead.
 101. `st.clue` belongs to the panel engine (`{lock id: pattern}`): never write your own number there; call `panel.ensure_clues(H, hive, dev)` once in `work` when your model shows a clue.
 102. Work in `scratchpad/<your package>/`: the scratchpad is shared by all builders of a machine (`tree`, `wt`, `run.sh` belong to somebody).
+
+## 10:59 UTC: TWO FAULTS OF THE HANDBOOK'S OWN DEMO, COPIED INTO MANY DRAFTS (corrected in 05_client.md, demo/client/kind_demo.js and demo/look/kind_look.js: compare yours)
+103. **Machines ran on without power**: `dev.pwK` and `dev.glowK` never fall below 0.25, so a motor on `run = on ? dev.pwK : 0` still turns at a quarter speed at `pw` 0. Copy these two lines, every motor goes by `run`, every light by `lit`:
+     `const live = st.on !== false ? k01(dev.pw * 5) : 0;`
+     `const run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;`
+104. **The catch-all service row `_: ['probe', p, 'wand']`** (19 of 33 drafts) makes every job without a row of its own prod with a wand, the unit that leads her in and out too. Write `_: ['tend', p]` (p on the machine, clear of her): each job keeps its own gesture and tool.
+
+## 10:59 UTC: THE PER-KIND RUNNER IS IN factory-next (1418ad4, fp/wp31r 9c9975f)
+105. `python3 -B tests/test_hollow_kind.py --kind <key>` (also `--only U4,U6`, `--live`, `--list`, `--self-test`): every check U1-U9, U-E, U-W, U-C, U-M, G1, G4, G5, OWN; `phrase` and `tap` are heard, `body.head_pain` is seen, pins locks are answered, `st.clue`, resting machines and the framework's own record I/O no longer count against you.
+     Take factory-next into your branch, run it, and take your work-rounds out. `--world` (the real session) is still to come. G4 ("a pregnant woman is refused") stays red until `kitd` lands: say so, do not work round it.

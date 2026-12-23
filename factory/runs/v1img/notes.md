@@ -38,3 +38,8 @@ its shape has never been seen in a picture. people --no-browser and factory_clie
 - [ ] BANDS v HAIR with the gaze turned (never checked before): bands_look.py: front locks/braids/tails pass through the clamps' FRONT tips (up to 11 mm deep),
       twin braids dip ~1 cm into the hip band's top edge. Fix: shorter tips / hip band a little lower; measure with hair_where.py
 - [x] people suite: set G (52 cases: 32 hair, 20 hats/cloak/dress, gaze sweeping behind her, crystals at full growth) + assertions + docstring; rows packed 5 m apart
+- [x] BANDS v HAIR: clamps are claws ending 64 % of the way from her chest's side to her arm's outside (CO_CLASP), hip band [1.0, 2.3] px: bands_look_3.json: 288 figures x 36
+      gazes at 1.50/1.67/1.80/1.92 m: nearest 17 mm clear (was up to 11 mm deep inside)
+- [x] geometry COMMITTED (22616bb), fit.py on front_6.json: 1,981 maps, nearest 14 mm
+- [ ] mutate.py rewritten (M0-M12 on copies; worktree untouched); M0,M7,M9 running
+- [ ] gallery g7 (all sheets) rendering
