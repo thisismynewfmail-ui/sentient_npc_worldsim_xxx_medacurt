@@ -8,6 +8,10 @@ import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
 // her back), and how far under it the plate's face lies
 export const PLATE = Object.freeze({ x: 0.33, y: 0.39, z: -0.24, under: 0.085 });
 
+// where a unit's hand works on the knot, in the MODEL's frame: the rod in its cradle, the junction's claw. One side wall of the
+// place stands at x 0.5 or -0.5, whichever: both points lie inside that, before the knot's brow
+export const HANDS = Object.freeze({ restart: Object.freeze([0.391, 2.246, -0.532]), rejoin: Object.freeze([-0.391, 2.246, -0.532]) });
+
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // The closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), solved after the torso is set.
 // HAND[0..2]: the point for the middle of the hand, seat frame, metres; HAND[3]: how far the elbow stands out (rad). side -1
@@ -61,7 +65,7 @@ registerPose('ganglion', {
     p.headX = (p.headX || 0) + 0.1 * C.sa;
     // the hands: on the plates; struggling, now one palm comes up off its plate and is drawn back, now the other
     const wL = Math.sin(C.t * 1.8 + C.ph), wR = Math.sin(C.t * 1.6 + C.ph + 2.2);
-    HAND[3] = 0.09;
+    HAND[3] = 0.0;                                                   // (elbows in: there is rock at one side of her)
     let off = wL > 0 ? C.sg * wL : 0;
     HAND[0] = -PLATE.x; HAND[1] = PLATE.y + 0.08 * off; HAND[2] = PLATE.z + 0.06 * off;
     reach(p, o, C, -1);
@@ -88,6 +92,8 @@ registerPose('ganglion', {
     const r = T.pose({ k: 'ganglion', m: 'engaged' });
     const out = [[Math.abs(r.gx) < 0.01 && r.lie < 0.01, 'ganglion: she sits upright, not leaned back, not lying (' + r.gx.toFixed(3) + ')']];
     out.push([HAND[4] < 0.012, 'ganglion: her palm lies on its plate (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
+    const free = Object.values(HANDS).every((q) => Math.abs(q[0]) + 0.08 < 0.5 && q[2] < -0.45);
+    out.push([free, 'ganglion: a unit works in the open whichever side of the seat is rock']);
     return out;
   },
 });
