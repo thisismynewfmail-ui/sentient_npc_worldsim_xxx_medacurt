@@ -12,17 +12,28 @@
  "id": "kitp",
  "run": "wf_72f23323-e00",
  "started": "2026-12-23T12:43:14.680Z",
- "now": "repair 1",
+ "now": "re-verify 1",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": []
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
  },
  "agents": [
   [
    "repair",
    null,
    "a5965eaceca92dfee",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "aadafc104ded2af41",
    "open",
    null
   ]
@@ -31,5 +42,5 @@
  "branch": "fp/kitp",
  "head": "1871fc026af92dcde3e39dac30efc04c041f0811",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:02Z"
+ "as_of": "2026-12-23T13:16Z"
 }

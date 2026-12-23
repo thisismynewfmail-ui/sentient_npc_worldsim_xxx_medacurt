@@ -34,4 +34,4 @@
 - 607ea00 fp/kitp with factory-next ecde7dd merged in: owncheck CLEAN (4 files), panel suites green on the merged tree. Take it together with `runs/kitp/patches/readers.patch` (needs.md 13).
 26 9ed1bd7 `python3 -B tests/test_hollow_panel_demo.py` run alone finds the game and judges the worked example (the per-kind gate on `demo`).
 25 2206226 **The panel's budget**: a pass over the open panel may take 0.3 ms of CPU for up to four places and 0.02 more for each further one (`panel.values_budget(places)`: 0.38 for eight, 0.42 for ten); a live message stays at 1536 bytes (all 33 factory kinds with every place taken are under it, the largest 1510). The engine is about a quarter cheaper (rounding), and both suites take the least of up to 25 averages of CPU time, so a loaded machine no longer turns a good kind red. Your `vals()` runs once a place when the slot map reads a field of it: work a group out only when one of its keys is read (`dev_galley.Vals`).
-- 2206226 fp/kitp with factory-next 5216302c merged in: take the branch here.
+- 1871fc0 fp/kitp with factory-next 90af7d5a merged in, every panel suite green on the merged tree: take the branch here.
