@@ -74,3 +74,5 @@ the builders before you found out; read it before you code and again before your
 - NEW (10:55, binding): read F/runs/d5-murmur/from_coordinator.md.
 
 - NEW (11:45, binding, verifiers too): the last section of F/runs/d5-murmur/from_coordinator.md (the factory demand, LESSONS 110-138, in/out points).
+
+- NEW (12:05, binding): last section of F/runs/d5-murmur/from_coordinator.md (blocks no longer drawn).

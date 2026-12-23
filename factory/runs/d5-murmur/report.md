@@ -33,3 +33,17 @@ check_pose, check_mind; both galleries, no gate failed. castes2 --kind murmur --
 - Bone covers about 27 % of the machine's pixels in the sketch (aim 10 to 15).
 - A Wright stands about 1.8 m from the nearest point of the horn, so the service is watched, not worked at arm's length.
 - 'Load 1.00 AT THE LIMIT' for ordinary speech comes from the shared load formula.
+
+# After repair 2 (head fac66f9b; factory-next has not moved since edca05be)
+
+All four findings of the re-verdict were confirmed (its probes mp1 and mp2 gave its numbers before the change) and repaired.
+1. Eased out of the world: `let_be()` is the one way nothing is asked of her, for ease() and bg(). mp2 after: hoarse 0.007 and st.ph 0 stay, restless 0, no note, no ask. A rest given to her still gives her voice back.
+2. Far lights: from the tile (who sits there, st.on, st.say), never from a sleeping model. Measured in the renderer at 96 m, tier 2, before -> after: silent, empty and switched off 0.80/0.62 -> 0.11/0.09, 0.11/0.09, 0/0; speaking 0.74/0.55, half a voice 0.63/0.48. Pictures: out/d5-murmur/far_old, far_new.
+3. Her stop: bar 'worn' at hoarse 0.6, read by ledger, light, panel, ambient record and blame. The player may rest a worn voice.
+4. `describe`: the horn low by her left hand.
+Found beside them: past her session's end (at most half a game hour until she is moved) ease() put the light out and work() lit it again every second, and the panel went on with "She reads the script". Bar 'done' now covers panel, light, ambient record and wear.
+The ledger alone still counts her place then, as it does (with its power) for every kind; with the bar in the ledger too, the runner's U-E (calm at its rate) went red.
+
+Proof: tests/kinds/murmur.py let_be, worn, far_lights (17 new checks); verify/mutate2.py 9 of 9 RED, verify/mutate.py 9 of 9 RED.
+Suites: the reds are those listed above under Red, line for line, for cantor2, growth, chores and creative (compared with the logs of the last round); ground was not rerun. Gallery: out/d5-murmur/rep2_gal, rc 0; murmur.png and panel_murmur.png read, its review.md not ticked (the model's shape did not change).
+Weak: at 96 m the far lights are hardly to be seen in the picture; there the numbers are the proof.
