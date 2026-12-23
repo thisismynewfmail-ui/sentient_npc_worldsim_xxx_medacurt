@@ -32,7 +32,7 @@ ROW = dict(
     eats={"salt": 0.1, "water": 0.2, "torque": 0.3},          # a stock, the cisterns, a line read as a threshold
     stores={"silk": 10.0}, heat=0.005,                        # +10 to the silk cap a device; pu of warmth it wants
     mult=("rhythm", "tone", "heat"), tray={"silk": 4},
-    st={"on": 0, "tray": 0, "run": 0.1, "reed": 0.25},        # what the tile shows, and the step worth telling
+    st={"tray": 0, "run": 0.1, "reed": 0.25},                 # what the tile shows, and the step worth telling
     # ---- the Cantor --------------------------------------------------------------------------------------------------
     session={"kind": "session", "cap_h": 30.0, "min_h": 2.0},
     entry=[["med.strain", "<", 0.25]],
@@ -44,7 +44,7 @@ ROW = dict(
           "conscious_floor": 0.0, "posture": "seated"},
     # ---- the hive's hands (chores.py does them, sees who may, spends `needs`, and has the unseen hand; a kind with a
     #      `tray` has `collect`, every machine `repair` and `regrow`, one that can be sabotaged `service`) ---------------
-    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.st.on", "==", False], ["dev.jam", "is", False]],
+    chores=[{"job": "restart", "caste": ("wright",), "when": [["dev.proc.stopped", "is", True], ["dev.jam", "is", False]],
              "w": 1.25, "dur": 4.0, "fn": "restart", "unseen_h": 3.0},
             {"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True]], "w": 1.6, "dur": 5.0,
              "fn": "unjam", "unseen_h": 2.0},
@@ -52,7 +52,7 @@ ROW = dict(
              "needs": {"resin": 1}, "fn": "string", "unseen_h": 2.0}],
     verbs={"free": "release", "halt": "sabotage", "wedge": "sabotage", "pinch": "sabotage", "take_cord": "loot"},
     effects={"halt": "stop", "wedge": "jam", "pinch": "line_zero:pneuma@dev:4", "take_cord": "take:tray"},
-    harsh={"on": "up"},
+    harsh={"run": "up"},
     mind={"modes": ("work", "answer"), "hm": {}, "spec": {}, "class": {}, "events": {}, "will": {}, "reads": {},
           "readers": {}, "bg": {}, "context": ("strain",), "words": {}, "lines": ("enter", "work", "answer")},
     social={"adjacent": "row", "range": 0.0, "channel": None}, amb={"sight": False, "adds": ()},
@@ -77,18 +77,17 @@ def effort(hive, dev):
     return min(1.0, ECO.rate(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0)))
 
 
-def on_her(med, h):
-    """THE rule on her body over h working game hours, in closed form: tick and bg both call it, so a watched and an
-    unwatched woman live the same life.  Never rounded (a 1 s step adds 0.0004: rounding to 1e-4 loses part of it)."""
-    v = f_(med.get("strain"))
-    if not at_stop(med):
-        med["strain"] = min(STRAIN["cap"], v + STRAIN["in"] * h)
-
-
 def at_stop(med):
     """The row's `stops`: from here on she only sits.  The Cantor alone reads that rule - what she makes, and what is made
     of her, stops because the kind asks here."""
     return f_(med.get("strain")) >= STRAIN["cap"]
+
+
+def on_her(med, h):
+    """THE rule on her body over h working game hours, in closed form: tick and bg both call it, so a watched and an
+    unwatched woman live the same life.  Never rounded (a 1 s step adds 0.0004: rounding to 1e-4 loses part of it)."""
+    if not at_stop(med):
+        med["strain"] = min(STRAIN["cap"], f_(med.get("strain")) + STRAIN["in"] * h)
 
 
 # in the game: @register and @from_spec stand here
@@ -96,7 +95,9 @@ class Demo(Kind):
     kind = "demo"
 
     def st0(self, dev):
-        return {"on": True, "tray": 0, "run": 0.0, "reed": 1.0}      # "on" is the SWITCH, never "somebody works here"
+        """The row's `st`, every supply full.  No `on`: that is the hive's switch, never "somebody works here"; a `stop`
+        writes st.on False and proc.stopped itself, ECO.resume takes both back, and until then a missing `on` is on."""
+        return {"tray": 0, "run": 0.0, "reed": 1.0}
 
     # ---- her body: the same rule in the world and out of it ----------------------------------------------------------
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):

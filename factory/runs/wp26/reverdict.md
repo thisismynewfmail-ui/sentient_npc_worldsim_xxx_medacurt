@@ -2,8 +2,8 @@
 
 Verdict: **FAIL** (1 boundary, 3 bugs, 4 minor). Branch `fp/wp26` at `98707d5` (base `380301b`; builder's head
 `6c686ba`, seven repair commits on it). Checked on a detached worktree of my own (removed at the end); nothing in the
-repository was changed. `factory-next` (4bf2378) already carries the same six files byte for byte, and every device branch
-is cut from it: the next repair belongs on `fp/wp26` and is then merged there again.
+repository was changed. `factory-next` (tested at 4bf2378, the same at 66dabc8) already carries the six files byte for byte, and every device
+branch is cut from it: the next repair belongs on `fp/wp26` and is then merged there again.
 
 The repair is real work and most of it holds: three of the seven findings are closed, the hub's own fallback is safe
 (every rowless chore is watched), nothing is built per frame any more. Four findings are closed only in part, and the
@@ -58,7 +58,7 @@ with every frame counted.
 
 ### 2. BUG - a tool's light goes out in one frame
 
-CLIENT 0.2 #2 allows 0.2 a frame; the first verdict asked "fade a tool's glow in and out". Largest one-frame change of
+CLIENT 0.2 #2: "Every glow strength changes by at most 0.2 a frame"; the first verdict asked "fade a tool's glow in and out". Largest one-frame change of
 the drawn light, at 30 and at 60 frames a second:
 
 | | change |
@@ -82,7 +82,7 @@ one in, for all four ways out (tool to none, to another tool, to an item, crate 
 (`:476`, `:521`), and `watch` leaves `H.show` true. So a unit that only stands and watches shows the two-handed crate all the
 time, hung from the right hand: 35 of 41 points along its right thigh lie inside the box (Drone; Keeper and Wright 28-29,
 thigh and trunk together), the left hand 0.35-0.44 m away from it. `collect` out of reach shows a flask nobody picked up. On the
-builder's head the crate was always in both hands (0.10-0.18 m) and cut nothing. Picture:
+builder's head the crate was always in both hands (0.09-0.18 m) and cut nothing. Picture:
 `out/wp26-rv2/sheets/rv2_watchprops_head.png` (7 of 12 cells). It shows wherever a `goods` chore is at a device with no
 row for it, and whenever a row's point is out of reach (a unit not yet at its place).
 

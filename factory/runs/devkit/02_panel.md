@@ -1,6 +1,6 @@
 # 02 The panel and its controls
 
-For the class attribute `controls = P.Controls(...)` and its hooks in `sentient/hollow/dev_<key>.py`, and `DONE` / `LOG` in `klines/<key>.py`. Read on `factory-next` 4bf2378; every number was read (`file:line`) or run.
+For the class attribute `controls = P.Controls(...)` and its hooks in `sentient/hollow/dev_<key>.py`, and `DONE` / `LOG` in `klines/<key>.py`. Read on `factory-next` 4bf2378 (66dabc8, 10:30 UTC, changes none of the files cited here); every number was read (`file:line`) or run.
 `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your worktree. Bare `.py` names lie in `sentient/hollow/`, bare `.js` in `web/js/hollow/`. One game hour (gh) = 50 clock s; real s = `tick_n * 0.05`.
 The player's controls only inspect, care, sabotage, release, loot or change looks; nothing on a panel ever starts or strengthens what is done to her. That beats every line of a design table.
 
@@ -245,7 +245,7 @@ drain pump bleed leach squeeze crush on go load lock clamp seal put insert (whol
 ### 2.7 `effect=`: what a sabotage leaves behind (kindspec.py:672 the grammar, economy.py:3613 the meaning; the economy raises no alarm and touches no body)
 | key | what happens |
 |---|---|
-| `stop` / `jam` | `dev["proc"]["stopped"] = True` (and `st["on"] = False`, a key none of the 33 new rows has: the demo's does), for a jam also `dev["jam"]`; `ECO.resume` in your `restart` clears them. **Your `tick`, `bg` and `work` must read `proc["stopped"]`: nothing else stops** |
+| `stop` / `jam` | `dev["proc"]["stopped"] = True` and `st["on"] = False`, for a jam also `dev["jam"]`. None of the 33 new rows has an `on` (the demo's has): the key is MISSING until the first stop, so `if st.get("on")` is a machine that never runs. `ECO.resume` in your `restart` takes the marks away. **Your `tick`, `bg` and `work` must read `proc["stopped"]`: nothing else stops** |
 | `break` | broken until regrown; needs `needs="empty"` or `"safe_circuit"` |
 | `line_zero:<line>:0` | the line emptied now to its floor (sap .2, flow .2, rhythm .3), refilled by production; `mainspring`: your own `st.w` = 0 |
 | `line_zero:<line>:<h>` | held at the floor for h gh; `@dev` your device's own share held off, `@deck` one deck's; with h = 0 until a Wright mends it. Lines: sap pneuma water charge brine torque rhythm flow temper nerve calm heat light mainspring power |
@@ -325,7 +325,7 @@ For a `pm:` source: `round_d band load_word dia_of hb_gdl plt_count power_f orre
 ### 2.11 Make it feel like THAT machine
 The head gauge is the one number the machine lives by, in its own unit, with the mark she is afraid of. Held: what it takes of HER, in her words ("Turns given", "Still to give"), then her care, then her way out. Machine: how it works, as a chain one can follow (`flow`, `series`, `ring`). Tamper: the few places where it can be hurt, each with
 its clue out in the world. Two or three real sequences beat ten buttons. Name parts, not functions: "Slip the spring", never "Disable device".
-Good tables to read: the demo; the Harvest Frame, the first real one (`git show fp/wp21b:sentient/hollow/dev_frame.py`: head gauge with `proj`, a stone that fills, choke and take the gem, an `out` sequence); the designs of the Orrery (`$F/design/controls.md` 491 and 4.2), the Arbour (bone lantern, setting the cage), the Carillon's
+Good tables to read: the demo; the Harvest Frame, the first real one (`git show fp/wp21b:sentient/hollow/dev_frame.py`: head gauge with `proj`, a stone that fills, choke and take the gem, an `out` sequence; `dev_cradle.py` and `dev_cocoon.py` there have tables too, not read here); the designs of the Orrery (`$F/design/controls.md` 491 and 4.2), the Arbour (bone lantern, setting the cage), the Carillon's
 drum of pins, the Shelf Ward's niches. `$F/design/controls.json` has all 258 verb rows; `controls.md` 2985 the effect key of every verb.
 
 ## 3. What the tests enforce
@@ -402,9 +402,9 @@ Known red until `kits`: "a lock per place answers shut at an EMPTY place" (LESSO
 - [ ] pictures read by eye: `hrun <your id> browser 300 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets panel --port <yours> --out <a folder outside the repo>`: at most six (full, failing, empty, the first sequence, lock and hold), 1280 x 860. It
       opens Held and the tabs of those three only; every tab of EVERY registered kind (some forty: once, not in a loop) is `node tools/hollow_ui_shots.mjs --only panels --no-fixtures --out <folder>`
 
-## 6. What is still moving (10:30 UTC; none of it in `factory-next` 4bf2378 yet)
+## 6. What is still moving (10:30 UTC; none of it in `factory-next` 66dabc8 yet)
 
 - **`kits`** (`$F/runs/kits/READY.md` when it exists; `coordinator_notes.md`, `more_from_coordinator.md`): the player's argument reaches the effect; `do_<verb>` also for taps and phrases; a lock per place, `"none"` when empty; `lower_end` floors; `rekey` from `work()`; `chips` (with `kitc`). Mark work-rounds `# until kits`. Two commits so far, none of them the panel's.
-- **WP-21a** (`fp/wp21a` ac41147, 3 commits past the preview): the monitor also holds hunger, thirst, nausea, energy, stamina; repairs the fuzz's S4, which crashes on the preview (`ECO._fail`). **WP-21b** (`fp/wp21b`): `panel.span_s` (a horizon for kinds without a clock), `panel.logged`, `first_name`; the v1 kinds' tables.
-- **WP-23** (`fp/wp23` `chores.py`): the Wright's round that finds sabotage (`alarm.found`) and turns dials back: on the preview nobody calls either. **WP-31r** (`fp/wp31r` 0173aa1): `tests/test_hollow_kind.py --kind <key>` (`$F/runs/wp31r/interface.md`), the kind's final judge; its U6 looks at your verbs again.
+- **WP-21a** (`fp/wp21a`): the monitor also holds hunger, thirst, nausea, energy, stamina; repairs the fuzz's S4, which crashes on the preview (`ECO._fail`). **WP-21b** (`fp/wp21b`): `panel.span_s` (a horizon for kinds without a clock), `panel.logged`, `first_name`; the v1 kinds' tables.
+- **WP-23** (`fp/wp23` `chores.py`): the Wright's round that finds sabotage (`alarm.found`) and turns dials back: on the preview nobody calls either. **WP-31r** (`fp/wp31r`): `tests/test_hollow_kind.py --kind <key>` (`$F/runs/wp31r/interface.md`), the kind's final judge; its U6 looks at your verbs again.
 - Re-check then: `panel.py` 2684-2720 (locks), 3886-3950 (effects), `widgets.js` 1432 (locks) and 2216 (the makers).

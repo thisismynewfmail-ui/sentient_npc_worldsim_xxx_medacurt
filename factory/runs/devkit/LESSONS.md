@@ -109,3 +109,13 @@ Words
 52. The registry suite's word scan matches inside words ("Grading", "cluster", "scraper", "drapes"): not your fault; repair under way. Its 12 failures at 4bf2378 are the baseline (runs/devkit/scratch/server/registry_4bf2378.log).
 53. **`05_client.md` is there** (10:36), with a working demo model (`demo/client/kind_demo.js`, `check.mjs`, `run.py`; picture: `pictures/demo_client.jpg`). Its trap 0: `st.on !== false`. Still being written: `03_economy.md`. The small proofs the chapters and this list name travel to your
     machine too (`runs/devkit/scratch/<chapter>/`).
+
+## 10:40 UTC: `06_look.md` is finished (poses, fit, pictures, art direction) - with tools that need neither a browser nor a lane
+54. `demo/look/check_pose.py` (the neutral-pose envelope on YOUR pose, three heights), `demo/look/check_fit.py` (is a part of the machine inside her body or through her skirt; do hands and soles rest on something), `demo/look/sketch.py` (nine views in about 25 s). Run all three before you call a model
+    done, and again after every change to a seat, a rest, a clamp or a pose: the shared people suite does not check registered poses yet.
+55. **Positive `lean`, `spineX`, `chestX` lean her BACK.** Six cases of client_arch.md 5.3 are written the other way round (healer, stepmill, drover, ignition, yoke, lavage), and plan.md section 2 supersedes 5.3 for throatway, inmost, ignition, galvanic and vigil. A palm lies 13-17 cm under the grip point;
+    her feet hang 20-35 cm above the floor on every normal seat (give her a foot rest); no back rest touches every woman (backs lie at z .10 to .24).
+56. All 32 branches that have code join without a single conflict (trial merge at 10:29), and a large hive holds all 244 machines. Machines are now being photographed in their REAL places here; findings come as `runs/<id>/coordinator_look.md`: binding for the repair round.
+57. `tests/test_hollow_people.py` could not find `pose_carousel.js` on the preview: repaired (copier), comes with the next preview; the registry, generator and client suites of 3da8272 (live kinds of any number) are in it already.
+58. `Kind.vals` must look at `ah["ease"]` (while the framework eases her, `tick` is not called: a rate reckoned there is a lie). A number read out of a mixed array and reassigned is boxed at each write: Float64Array. Split a long `frame()` into functions that take only objects.
+59. `tests/test_hollow_kind.py`: a headache is `body.head_pain`, which the runner cannot see yet (U2/U3; being fixed); document `body.pain` (a third of it) as well. A `pins` lock is refused by U6 wrongly (being fixed).

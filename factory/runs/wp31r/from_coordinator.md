@@ -8,3 +8,10 @@
 - d5-murmur 1: `Her.set(hope=...)` / `.pin(hope=...)` sets her FEELING; the Murmur's and the Consoler's will FLAG is called `hope` too, so U-W cannot pin it. In `pin()` and in U-W a name that is one of the kind's will flags (`KS.field(kind, "mind")["will"].values()`) goes to `ah` first;
   `feel_hope=` for the feeling. Until then d5-murmur writes `her.ah` itself.
 - The stubs are in `factory-next` now (4bf2378, your half one's commit 162b2b1): run your runner over all 47 (`--all`), a stub must pass or say plainly that it is a stub.
+# From the coordinator (10:42 UTC): what the 32 device builders found in the runner (all reproduced by them)
+1. **`body.head_pain`** (`marks()`, `value_of()`): a derived field, so U2 fails for every row that documents it with a rate (mindseye 0.12, lattice 0.1) and U3 never checks its cap. In `marks()`: `out["body.head_pain"] = float(((j.get("parts") or {}).get("head") or {}).get("pain", 0.0) or 0.0)`.
+2. **`Pan.answer(lk)` for `pins`**: hands the lock its ORIGINAL rows, which `panel_math.pins_ok` refuses by definition, so U6 reports "offered and refused" (Carillon). When `lk.ltype == "pins"`, search a grid with `PM.pins_ok(pat, grid)` (tests/kinds/carillon.py `_scramble` does it).
+3. **`Her.set(hope=...)` / `.pin(hope=...)`** sets her FEELING; the Murmur's (and the Consoler's) will FLAG is also called `hope`: a name that is one of the kind's will flags goes to `ah` first; `feel_hope=` for the feeling. U-W cannot pin it otherwise.
+4. **`fx_names`** (U5) takes `hollow_where` (n.d) and `hollow_cm` (the mind's record) for effects "never sent": only strings passed as a kind to a broadcast, or add both to FRAMEWORK_FX.
+5. N-5b in the client suite and "live kinds" expectations: done by wp31s (3da8272, merged into factory-next 66dabc8). Merge factory-next when it suits you.
+6. The runner's second half (events, yields, chores, moods, `--world`) is waited for by all eight machines: deliver it in steps (a line in runs/wp31r/READY.md with the sha for each step that is green), I merge each into factory-next at once.

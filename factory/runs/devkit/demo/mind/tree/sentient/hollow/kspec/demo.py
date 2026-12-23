@@ -7,7 +7,7 @@ ROW = dict(
     describe="Four women sit side by side, a hand on each of two plates that rise and fall; the hall's belts run to their beat.",
     alien=None, gen=(2,), tier="A", module="dev_demo", hooks=(),
     deck=(1,), hall=("atelier",),
-    block={"id": 485, "label": "Metronome Stall", "shape": "cube", "rgb": (52, 48, 44), "light": 4},
+    block={"id": 518, "label": "Metronome Stall", "shape": "cube", "rgb": (52, 48, 44), "light": 4},
     slots=4, holds=True, capacity=True, pose="demo",
     st={"sy": 0.05, "err": 0.05},                     # sy: how true the beat runs (0..1); err: beats knowingly wrong (0..1)
     body={"fed": True, "warmth": 0.9, "exertion": 0.12, "touches": (("l_hand", "pressure", 0.15), ("r_hand", "pressure", 0.15)),

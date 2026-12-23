@@ -79,6 +79,7 @@ LINES, THOUGHTS = own(CL.LINES), own(CL.THOUGHTS)
 import test_hollow_captive_mind as TC                               # noqa: E402  (FORBIDDEN, RULE_TEXT)
 import test_hollow_lines as TL                                      # noqa: E402
 import test_hollow_minds2 as TM                                     # noqa: E402
+import test_hollow_registry as TR                                   # noqa: E402
 import test_hollow_words as TW                                      # noqa: E402
 from sentient.life.mind import EMOTIONS                             # noqa: E402
 
@@ -126,7 +127,7 @@ if mind["scores"] or mind["body_text"]:
         ", ".join(h for h in (mind["scores"], mind["body_text"]) if h)))
 flags = sorted(set(mind["will"].values()))
 check(not set(flags) & FRAME_AH, "no will flag takes a name of the framework's in her hold record", sorted(set(flags) & FRAME_AH))
-note(not set(flags) & set(EMOTIONS), "a will flag named like a feeling: her.set / her.pin(<name>=...) of the kinds' runner sets the FEELING; give the flag its own name",
+note(not set(flags) & set(EMOTIONS), "a will flag named like a feeling: in the kinds' runner her.set / her.pin(<name>=...) is the FLAG and feel_<name>= the feeling; a new flag gets a name of its own",
      sorted(set(flags) & set(EMOTIONS)))
 check(V1 or set(mind["bg"]) == set(flags), "a background constant for every will flag (mind.bg)", sorted(set(flags) - set(mind["bg"])))
 fac = re.compile(r"x \(1 [-+] \d*\.?\d+ (\w+)\)")
@@ -138,8 +139,20 @@ bad = [f for f in flags if not re.search(r'(?:will\(ah,|will\(None,|ah\.get\()\s
 (note if V1 else check)(not src or not bad, "the device module reads every will flag in her hold (kindspec.will(ah, \"<flag>\", bg))", bad)
 calls = {f: len(re.findall(r'will\(ah,\s*"%s"' % f, src)) for f in flags}
 note(all(n <= 1 for n in calls.values()), "one call site a flag is the rule (economy_minds 7.4): read it once, pass the number on", ["%s: %d" % kv for kv in calls.items() if kv[1] > 1])
-note(V1 or not mind["readers"] or all('ah.get("%s"' % f in src for f in mind["readers"]), "R-5 (tests/test_hollow_registry.py:587) looks for the literal ah.get(\"<flag>\" in the "
-     "methods of mind.readers: it fails on kindspec.will(ah, ...) until it is repaired; leave `readers` out if it still does")
+# R-5 and the registry suite's rule for a live kind (66dabc8 on): mind.readers names, for every will flag, the function that reads it
+check(V1 or not src or set(flags) <= set(mind["readers"]), "mind.readers names the function that reads each will flag (test_hollow_registry.py asks it of a live kind)",
+      ["%s: \"readers\": {\"%s\": \"<Class>.tick\"}" % (f, f) for f in flags if f not in mind["readers"]])
+reads_flag, bad = getattr(TR, "_reads_flag", None), []
+for f, fn in mind["readers"].items() if src and reads_flag else ():
+    try:
+        got = reads_flag(KEY, f, fn)
+    except Exception as e:
+        got = None
+        fn = "%s (%s: %s)" % (fn, type(e).__name__, e)
+    if not got:
+        bad.append("%s: %s" % (f, fn))
+check(not bad, "each reader's own source holds the literal will(ah, \"<flag>\" or ah.get(\"<flag>\" (R-5; not her.ah, not a constant for the name, not a helper it calls)", bad)
+note(reads_flag is not None, "this tree's test_hollow_registry.py is older than 66dabc8 (R-5 accepts only ah.get(\"<flag>\" there): merge factory-next")
 note(V1 or not [m for m in MODES if CM._hm(KEY, m) == "defiant" and CM._cls(KEY, m) != "resisting"], "a [defiant] mode that is not in mind.class as 'resisting' neither spreads nor tires her",
      [m for m in MODES if CM._hm(KEY, m) == "defiant" and CM._cls(KEY, m) != "resisting"])
 note("talk" not in MODES or V1, "an own mode called 'talk' is chosen anew every second unless the player talks to her (captive_mind.py:1795): call it 'whisper'")
@@ -192,6 +205,11 @@ if check(bool(per), "PERSONA is there (the language model is told where she is)"
     check(len(per) <= 1200 and "\n" not in per and per.startswith("You "), "PERSONA: one paragraph, 'You ...', %d of 1200 characters" % len(per))
     hit = [m.group(0) for rx in (TC.FORBIDDEN, TM.SEXUAL, TM.STRIP, TM.BIRTH, TM.GENERATION) for m in rx.finditer(per)] + [r for r in TC.RULE_TEXT if r in per]
     check(not hit, "PERSONA: no word of the lists, no rating rule", hit)
+mod = sys.modules.get("sentient.hollow.klines." + KEY)
+if not V1 and mod is not None:
+    check(all(getattr(mod, t, None) for t in ("PAINS", "WORDS")), "PAINS and WORDS are written (the registry suite asks both of a live kind, with the persona)",
+          [t for t in ("PAINS", "WORDS") if not getattr(mod, t, None)])
+    note(row["live"], "the row says live: False: the registry suite wants a stub EMPTY (no mind, verbs or words), so `live: True` comes in the same commit as these")
 for tab, name in ((PT.DONE, "DONE"), (PT.LOG, "LOG")):
     mine = {k: v for k, v in tab.items() if k[0] == KEY}
     bad = ["%s: %d characters" % (k, len(v)) for k, v in mine.items() if len(v) > PT.TEXT_MAX]

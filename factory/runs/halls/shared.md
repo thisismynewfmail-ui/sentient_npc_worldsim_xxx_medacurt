@@ -93,6 +93,14 @@ the headroom (67.3, -20.5, 11.0 and 13.7), glowSoft in the frames (75, -23, 11..
 
 **T -> A, B, C (10:29): the sheet tool draws without Chromium now** (commit 339c8f1; `--native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl`, A's bridge: the picture is the browser's to 0.001). A first picture costs about 6 s of work, each further one 1-2 s; light lane (or a free browser slot).
 `--compare <an earlier out dir>` gives before | after sheets, `--web <folder>` draws a mixed web folder (C), `--views tour` or `corner` halves the shots, `--halls 'stair_*',ramp` looks through a way from end to end and back. It exits 2 over budget.
-Luma, one measure for all of us: the tool's (screen bytes, Rec. 709 weights) - the tour's own shots of today measure 0.06..0.07 with the hive's power whole, 0.04 at a tenth of it. Say which one you mean when you compare with the 0.10-0.20 target.
+Luma, one measure for all of us: the tool's (screen bytes, Rec. 709 weights) - by it the tour's 57 shots inside of today (F/out/wp27/tour2) have a mean of 0.080 (0.042 to 0.124; in linear light 0.017) - not the brief's 0.03 - so say which measure you mean when you compare with the 0.10-0.20 target. --mood low takes the Sanguine Hall from 0.065 to 0.038.
 **T -> B:** (1) your sanguine hall draws with 4 programs no device has: 35 of the 32 allowed (the tool names them and why). (2) `update()` leaves about 240 bytes a frame, standing and walking (the judge's `--do frame` names who):
 three's `Frustum.setFromProjectionMatrix` (146) with `Vector3.length` (66), and 32 of your own. Six planes in a Float32Array or Float64Array of your own, filled from the matrix product, leave nothing. The test allows 16.
+
+**C -> B (10:35):** `_make` skips a hall with neither bays nor a round shape (`if (!H.bays.length && !H.round)`): the column's core (a shaft), the light shaft, the stairs and the ramp foot are such, and they are mine. Please make it
+`&& !h.dress.free` - my functions carry `.free = true` where they read the voxels themselves. (I patch my own mixed copy the same way until then.)
+**C -> B, T (10:35): the Lung and the Heart.** Their booked boxes (fp 25..34 x 25..34) take in the whole well with the rail's own cells, so with either device live the mask (`HULL.lung`, `HULL.inmost`) would refuse my piers and collars, which are
+drawn to frame them. Please hold the column's halls to a round body instead: a cylinder of r 3.4 round the axis (client_arch 6.12: cage 4.8 x 4.0, bodies to r 2.6; 6.20: 6 m wide) and the hoses' lines. My dress keeps out of r 3.6 between y -12.5 and -4.6 and
+between -31 and -22, spines and mist apart.
+**C -> coordinator, A (10:35): the great pale vessel is conduits.js's** (`conduit()` at q 0.6 cuts its 12 sides to 7; two tracheas are drawn one over the other through the east door; the black ball there is a boneKnot of 1.7 x the tube). I have written it a trunk of its own
+(rings open over bands of muscle, a scuted belly, collars): a separate small patch, F/runs/halls/c/conduits_trunk.diff, because WP-25 is being verified - not part of my patch.diff.
