@@ -578,6 +578,16 @@ try {
   Hollow.prototype.rejoin.call(hub);                     // nothing open: nothing asked
   Hollow.prototype.closePanel.call(hub, { t: 'hdev_close', pos: [10, 40, 10] });
   out.hub.idle = g.sent.slice();
+  // game.js's own handler for an open chest's contents: the first opens the window and sounds; a refresh changes the one
+  // that is open, and when the player has closed it meanwhile it opens and sounds nothing
+  {
+    const src = /on\('container', (\(m\) => \{[\s\S]*?\n    \})\);/.exec(fs.readFileSync(new URL(ROOTDIR + '/js/game.js'), 'utf8'));
+    const did = [], game = { win: null, ui: { find: () => game.win }, audio: { open: () => did.push('sound') }, openWin: (w) => { did.push('window'); game.win = { obj: w }; } };
+    const P = { ContainerWindow: class { constructor(gm, m) { this.m = m; } refresh(m) { did.push('contents'); this.m = m; } } };
+    const bound = src ? new Function('P', 'return function () { return ' + src[1] + '; }')(P).call(game) : null;
+    const go = (m) => { did.length = 0; bound(m); return did.join(' '); };
+    out.hub.chest = bound ? [go({ inv: [] }), go({ inv: [1], refresh: 1 }), (game.win = null, go({ inv: [2], refresh: 1 })), go({ inv: [3] }), go({ inv: [4] })] : null;
+  }
   out.hub.fails2 = fails.slice();
 } catch (e) { out.err4 = String(e.stack || e); }
 console.log(JSON.stringify(out));
@@ -762,6 +772,8 @@ def main():
         check(hb["keptForOther"] and hb["closed"] and hb["win"] is None and hb["told"] == [{"t": "hdev_close", "pos": [10, 40, 10]}],
               "the server's hdev_close for this device closes the panel (another device's does not) and the panel says so (%s)" % hb["told"])
         check(hb["idle"] == [] and not hb["fails2"], "with no panel open nothing is asked and nothing fails (%s %s)" % (hb["idle"], hb["fails2"]))
+        check(hb["chest"] == ["window sound", "contents", "", "window sound", "contents sound"],
+              "a chest's contents sent again change the open window and nothing else: closed meanwhile, it stays closed and silent (%s)" % hb["chest"])
         with open(os.path.join(ROOT, "web", "js", "game.js"), encoding="utf-8") as f:
             gjs = f.read()
         check("on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });" in gjs
