@@ -136,6 +136,35 @@ TOP_NEEDS = 6                       # the view's needs
 # rested-lite (audit F1(4)): the least a care-critical relaxation may take - energy, strain, no draw within a game day
 RESTED_LITE = [["body.energy", ">=", 0.5], ["med.strain", "<=", 0.4], ["med.draw_h", ">=", 24.0]]
 _RESTED_LITE_FN = K.compile_rule(RESTED_LITE)
+# the daily draw budget (audit D6; plan WP-22): one draw a game day across every draw kind - every kind whose med row
+# draws her blood or plasma (kindspec.draw_kinds(): the frame, the Orrery, the Thorn's press, the Spinneret, the
+# Bellows, the Bloom) - on med.draw_t (the last draw of any of them: each stamps it; the Cantor's own record of the
+# last draw session it put her in counts too, cantor.py): a draw kind's gate always holds this clause, whatever its
+# own entry says, so one woman offered every draw kind back to back as their gates allow is drawn once a game day
+DRAW_GAP_H = 24.0
+DRAW_RULE = [["med.draw_h", ">=", DRAW_GAP_H]]
+# the Heart's full gate (audit F1(3)): a replacement heart - after a handover or a cut-down - is rested, fed, warm,
+# of known nerve >= 0.5 and held two game days; never relaxed (a care-critical drought relaxes nothing for the Heart),
+# never "at once": while nobody passes, the heat main's consumers run on the comfort lamps (economy.py) and the Heart
+# stays empty.  Out of the world (no live body) she is rested when her strain is low and her body is not failing, fed
+# and warm when the place that holds her feeds and warms her (her kind's body.fed and warmth >= 0.9: the background
+# keeps her as the kind does) - heart_ok() reads both ways.
+HEART_ENERGY = 0.6                  # rested: energy at least this (in the world) ...
+HEART_STRAIN = 0.3                  # ... and strain at most this (both ways)
+HEART_HUNGER = 0.4                  # fed: hunger under this (in the world)
+HEART_TEMP = 36.2                   # warm: her temperature at least this (in the world)
+HEART_WARMTH = 0.9                  # warm out of the world: her place's warmth at least this (and it feeds her)
+HEART_NERVE = 0.5                   # her nerve as the ledger knows it (F-10: a stale or unconfident grade is unknown)
+HEART_HELD_H = 48.0                 # held two game days
+# kinds worked by two women together (5.7: the Twin Yoke's pairs from ties) - never staffed one woman at a time
+PAIR_KINDS = ("yoke",)
+# the special allocations' kinds by role (ECONOMY 5.7's names; the KindSpec has no role field): the Cantor resolves
+# them against the registry here (role()), so it names no kind itself (economy_minds.md 4.5: the sites read the
+# registry).  press: the Thorn's press at the peak; tonic: the Bloom's tonic and collection; grade: the Carousel's
+# newcomers and stale ledgers; calm: the Consoler's frantic and prep seats; call: the Carillon's calls (5.10).
+ROLES = {"press": ("thorn",), "tonic": ("bloom",), "grade": ("carousel",), "calm": ("consoler",), "call": ("carillon",)}
+PAIR_TIE = 0.5                      # a pair: a tie at least this, or kin
+PAIR_TIE_KIN = 0.8                  # kin read as a tie this strong (ECONOMY 7.6: kin and friends seed at 0.8)
 # the off group's light passes (5.6: "a grading, a wash, a walk - never a draw")
 LIGHT = ("carousel", "lavage", "drover")
 # the labour lines of 5.6's shift_targets and the kind that works each
@@ -495,7 +524,7 @@ def need_vector(lv):
 # ====================================================================== the kinds, compiled (audit 3.4)
 _ROW_FIELDS = ("key", "deck", "hall", "slots", "holds", "capacity", "crowned", "care", "recovery", "session", "exit",
                "entry", "stops", "fit", "makes", "med", "body", "doctrine", "distressing", "live", "gen", "tier",
-               "hooks")
+               "hooks", "social")
 _APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.", "low.")
 _APT_NAMES = ("calm", "rested", "stale.ledger")
 
@@ -526,12 +555,83 @@ def _has_roll(rule):
     return False
 
 
+_ROLL_FLIP = {">": "<", ">=": "<="}
+
+
+def _roll_lt(rule):
+    """A rule with every roll clause written as a chance - ["roll", "<" or "<=", p] - so that a decision's time-scaled
+    draw (_TimedRng) scales every one alike: ["roll", ">", q] holds with the chance ["roll", "<", 1 - q] does (the draw
+    is a fresh uniform number), and is rewritten so.  Other clauses (and rules without a roll) are kept as they are."""
+    if not _has_roll(rule):
+        return rule
+    if isinstance(rule, dict):
+        return {"any": [_roll_lt(r) for r in rule.get("any") or ()]}
+    out = []
+    for c in rule:
+        if isinstance(c, dict):
+            out.append(_roll_lt(c))
+        elif isinstance(c, (list, tuple)) and len(c) == 3 and c[0] == "roll" and c[1] in _ROLL_FLIP \
+                and _fin(c[2]) is not None:
+            out.append(["roll", _ROLL_FLIP[c[1]], round(1.0 - float(c[2]), 12)])
+        else:
+            out.append(c)
+    return out
+
+
+def _world_paths(rule):
+    """The DSL paths of a rule that read her live body or feelings (body.*, mind.*): in the world only."""
+    out = set()
+    if rule is None:
+        return out
+    if isinstance(rule, dict):
+        for r in rule.get("any") or ():
+            out |= _world_paths(r)
+        return out
+    for c in rule:
+        if isinstance(c, dict):
+            out |= _world_paths(c)
+        elif isinstance(c, (list, tuple)) and c and isinstance(c[0], str) and c[0].split(".", 1)[0] in ("body", "mind"):
+            out.add(c[0])
+    return out
+
+
+class _TimedRng(object):
+    """The decision's random numbers as a rule's roll clause draws them, scaled to the time since the last decision
+    (WP-17's finding, routed to WP-22: decisions per unit of time, not per decision).  A row's roll is a chance a
+    CANTOR_EVERY (v1's decision: ["roll", "<", 0.15] is 15 % a 30-s decision); over dt clock s the draw is
+    1 - (1 - u) ** (CANTOR_EVERY / dt), so ["roll", "<", p] holds with chance 1 - (1 - p) ** (dt / CANTOR_EVERY) - the
+    same chance a game hour whether the hive decides every 30, 40 or 120 s.  dt <= 0: no time, no chance (1.0).  It
+    draws exactly the numbers the rng would (one a clause evaluated)."""
+    __slots__ = ("rng", "k")
+
+    def __init__(self, rng, dt):
+        self.rng = rng
+        self.k = (CANTOR_EVERY / dt) if dt > 0.0 else None
+
+    def random(self):
+        u = self.rng.random()
+        if self.k is None:
+            return 1.0
+        return 1.0 - (1.0 - u) ** self.k
+
+
+def _standing_p(c):
+    """The priority of the move standing for her (snapshot "appt_p": an order for a Keeper or a pending move already
+    made), or None when none is known.  A standing move is kept: only a strictly higher priority replaces it (5.8) -
+    the same move made again at the next decision would reset her Keeper's claim on the order, or push her pending
+    move's ETA back every decision so that she never lands."""
+    p = c.get("appt_p") if isinstance(c, dict) else None
+    p = _fin(p) if not isinstance(p, bool) else None
+    return None if p is None else clamp(p, 0.0, 3.0)
+
+
 class _Kind(object):
     """A kind as the allocator reads it (its gen-2 row, compiled once a registry)."""
     __slots__ = ("key", "decks", "slots", "holds", "capacity", "crowned", "care", "recovery", "treats", "rprio",
                  "skind", "cap_h", "min_h", "entry", "stops", "exits", "exit_rules", "apt", "hist", "makes", "main",
                  "dw", "draw", "distressing", "profile", "wantable", "shift", "light", "work", "answers", "bars",
-                 "idx", "entry_fn", "stops_fn", "note_keys", "makes_set", "flow")
+                 "idx", "entry_fn", "stops_fn", "note_keys", "makes_set", "flow", "pair", "greedy", "fed", "warmth",
+                 "entry_rule", "world_paths")
 
 
 class _Plan(object):
@@ -550,6 +650,8 @@ class _Plan(object):
         self.rested_lite = self.ast(RESTED_LITE, "rested-lite")
         self.note_keys = frozenset(nk for k in self.order for nk in self.kinds[k].note_keys)
         self.draw_kinds = tuple(k for k in self.order if self.kinds[k].draw)
+        self.hearts = tuple(k for k in self.order if self.kinds[k].flow and self.kinds[k].holds and self.kinds[k].slots > 0)
+        self.pairs = tuple(k for k in self.order if self.kinds[k].pair)
         self.recovery = tuple(k for k in self.order if self.kinds[k].treats)
         # the labour beds (5.6: the Somnarium - recovery for strain at prio 1): built, they run the rosters
         self.beds = tuple(k for k in self.recovery if "strain" in self.kinds[k].treats and self.kinds[k].rprio <= 1)
@@ -612,14 +714,27 @@ class _Plan(object):
         kd.skind = ses.get("kind") if isinstance(ses, dict) else None
         kd.cap_h = _fin(ses.get("cap_h")) if isinstance(ses, dict) else None
         kd.min_h = _num(ses.get("min_h"), 0.0) if isinstance(ses, dict) else 0.0
-        kd.entry = self.ast(g("entry"), key + ".entry")
-        kd.entry_fn = K.compile_rule(g("entry"))
-        stops = [self.ast(r, key + ".stops") for r in (g("stops") or ())]
+        med = g("med") or {}
+        kd.draw = any(_num((med.get(f) or {}).get("in"), 0.0) > 0 for f in K.DRAW_MED if isinstance(med.get(f), dict))
+        entry = _roll_lt(g("entry"))
+        if kd.draw:                                   # (audit D6: one draw a game day, whatever the row's own entry)
+            if entry is None:
+                entry = list(DRAW_RULE)
+            elif isinstance(entry, dict):
+                entry = [entry] + list(DRAW_RULE)
+            elif DRAW_RULE[0] not in [list(c) if isinstance(c, (list, tuple)) else c for c in entry]:
+                entry = list(entry) + list(DRAW_RULE)
+        kd.entry_rule = entry                        # (the gate as enforced: the row's entry, + DRAW_RULE for a draw)
+        kd.entry = self.ast(entry, key + ".entry")
+        kd.entry_fn = K.compile_rule(entry)
+        kd.world_paths = tuple(sorted(_world_paths(entry)))    # (her body's and feelings' clauses: unseen out of it)
+        stop_rules = [_roll_lt(r) for r in (g("stops") or ())]
+        stops = [self.ast(r, key + ".stops") for r in stop_rules]
         kd.stops = ("any", tuple(stops)) if stops else None
-        kd.stops_fn = K.compile_rule({"any": list(g("stops"))}) if stops else None
+        kd.stops_fn = K.compile_rule({"any": stop_rules}) if stops else None
         kd.exit_rules = []
         for e in g("exit") or ():
-            rule, to, why = e[0], tuple(e[1]), e[2]
+            rule, to, why = _roll_lt(e[0]), tuple(e[1]), e[2]
             K.check_rule(rule, "alloc %s.exit" % key)
             kd.exit_rules.append((K.compile_rule(rule), to, why))
         fit = g("fit") or {}
@@ -632,8 +747,6 @@ class _Plan(object):
         kd.main = kd.makes[0] if kd.makes else None
         doc = g("doctrine") or {}
         kd.dw = dict(doc.get("wants") or {}) if isinstance(doc, dict) else {}
-        med = g("med") or {}
-        kd.draw = any(_num((med.get(f) or {}).get("in"), 0.0) > 0 for f in K.DRAW_MED if isinstance(med.get(f), dict))
         kd.distressing = bool(g("distressing"))
         kd.profile = exposure(row)
         kd.work = kd.skind in WORK_SESSIONS and not kd.care and not kd.recovery
@@ -641,6 +754,15 @@ class _Plan(object):
         kd.light = key in LIGHT
         kd.wantable = (kd.holds and kd.slots > 0 and not kd.recovery and not kd.care and kd.skind in WANTED_SESSIONS
                        and "intake" not in (g("hooks") or ()))     # (never the Maw; capacity is the holding count)
+        # worked by two together (5.7: the Twin Yoke) - its pairs are the Cantor's special allocation, never one by one
+        soc = g("social") or {}
+        kd.pair = key in PAIR_KINDS or (isinstance(soc, dict) and soc.get("adjacent") == "pair")
+        # what the greedy may staff one woman at a time: never the Heart (F1(3): only its special allocation, through
+        # the full gate, puts a heart in) and never a pair kind
+        kd.greedy = not kd.flow and not kd.pair
+        body = g("body") or {}
+        kd.fed = bool(body.get("fed")) if isinstance(body, dict) else False
+        kd.warmth = _num(body.get("warmth"), 0.0) if isinstance(body, dict) else 0.0
         kd.answers = tuple((nk, a) for nk, a in ANSWERS.items() if key in a.get("kinds", ()))
         kd.bars = tuple(a["bar"] for nk, a in kd.answers if a.get("bar"))
         # the notes that move her fit for this kind (hist reads them; "best" apart)
@@ -757,6 +879,18 @@ def _harms(profile):
 def exposure_le(a, b, eps=1e-9):
     """Is profile a at most profile b in every component (what a does to her, b does at least as much)?"""
     return all(v <= b.get(k, 0.0) + eps for k, v in a.items())
+
+
+def role(plan, name):
+    """The kinds of a role (ROLES) the compiled registry has, in its order (a plan from plan_of)."""
+    want = ROLES.get(name) or ()
+    return tuple(k for k in plan.order if k in want)
+
+
+def rests(key):
+    """Does the hive's answer to this note send her to rest (ANSWERS: scream, restless_h, defy_with)?"""
+    a = ANSWERS.get(key)
+    return bool(a and a.get("rest"))
 
 
 def answer(key):
@@ -1052,6 +1186,10 @@ class _Decision(object):
         self.snap = snap
         self.now = _num(snap.get("now") if now is None else now, 0.0)
         self.rng = rng
+        # the roll clauses' draws scaled to the time since the last decision (snap["dt"], clock s; absent: one
+        # CANTOR_EVERY - the row's chance as written): decisions per unit of time (WP-17's finding)
+        dt = _fin(snap.get("dt"))
+        self.trng = _TimedRng(rng, dt) if rng is not None and dt is not None and dt != CANTOR_EVERY else rng
         self.plan = plan_of(snap.get("kinds"))
         self.doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
         self.stale_days = STALE_DAYS_ARCHIVE if self.doctrine == "archive" else STALE_DAYS
@@ -1134,7 +1272,7 @@ class _Decision(object):
             w = None                                # (a junk waiver waives nothing: the gate stays whole)
         return {"med": c.get("med"), "body": c.get("body"), "mind": c.get("mind"), "ah": c.get("ah"), "dev": dev,
                 "hive": self.hive, "taken": c.get("taken"), "idx": c.get("idx"), "notes": c.get("notes"),
-                "ledger": c.get("ledger"), "held_h": _num(c.get("held_h"), 0.0), "now": self.now, "rng": self.rng,
+                "ledger": c.get("ledger"), "held_h": _num(c.get("held_h"), 0.0), "now": self.now, "rng": self.trng,
                 "waive": w}
 
     def fresh(self, led):
@@ -1803,11 +1941,16 @@ def _exit_list(D):
             continue
         if not held and not ask:
             continue
-        if ask.startswith("failing"):
+        sp = _standing_p(c)                               # (a move standing for her is kept: only a higher prio
+        if ask.startswith("failing"):                     #  replaces it - an exit never makes it again, 5.8)
+            if sp is not None and sp >= 3:
+                continue
             vital = ask.split(":", 1)[1] if ":" in ask else None
             to = plan.recovery_for(vital if vital in K.NEEDS else None) or plan.recovery_for(None)
             out.append((3, nid, tuple(x for x in to if x != k), "failing" + (":" + vital if vital else ""), c))
             continue
+        if sp is not None and sp >= 2:
+            continue                                      # (every other exit is prio 2: no roll drawn for her)
         if ask in ("replaced", "parted") and kd is not None:
             out.append((2, nid, plan.rest_for(k), ask, c))
             continue
@@ -1845,8 +1988,9 @@ def _done_to(plan, kd):
 
 def _dest_ok(D, kd):
     """An exit's destination: while a tag lasts only rest, recovery or holding (F1(2): no new working session); a
-    shift kind never while the rosters run (5.3: the rosters staff it, never allocate)."""
-    return not ((D.tagged and kd.work) or (kd.shift and D.rosters))
+    shift kind never while the rosters run (5.3: the rosters staff it, never allocate); never the Heart (F1(3): only
+    its special allocation puts a heart in, through the full gate) nor a pair kind (5.7: pairs, never one woman)."""
+    return not ((D.tagged and kd.work) or (kd.shift and D.rosters) or not kd.greedy)
 
 
 def _best_dest(D, c, to, prio):
@@ -1878,7 +2022,7 @@ def exits(snap, rng=None, now=None):
 
 
 # ====================================================================== allocate (5.5)
-def allocate(snap, now=None, rng=None):
+def allocate(snap, now=None, rng=None, D=None):
     """One decision of the Cantor v2 (economy_minds.md 5.5) -> [Move], within the movers' budget:
 
       0. the floor's asks (prio 3, never refused for the budget) and the exit rules (prio 2): to the first destination
@@ -1896,14 +2040,30 @@ def allocate(snap, now=None, rng=None):
     While any attribution tag lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments,
     rests).  rng: the Cantor's seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
     snap = snap if isinstance(snap, dict) else {}
-    D = _Decision(snap, now, rng)
+    if D is None or D.snap is not snap:              # (D: the decision the Cantor already read from this snapshot)
+        D = _Decision(snap, now, rng)
     plan = D.plan
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
     moves = []
     moved = set()
 
-    # 0. the floor's asks and the exits
+    # 0. the floor's asks and the exits.  A woman an appointment names at least as urgently - its woman, the woman a
+    #    swap replaces (the Heart's outgoing heart), a pair's partner - has her exit deferred, not dropped: her
+    #    appointment goes first (step 1) and her exit only if it was not carried out (no place, her gate, min_h, the
+    #    budget) - a booking never holds her past her session.  The floor's asks and a woman the hive may not keep go
+    #    first whatever.
+    booked = {}
+    aps = snap.get("appointments")
+    for ap in aps if isinstance(aps, (list, tuple)) else ():
+        if not isinstance(ap, dict):
+            continue
+        p = int(clamp(_num(ap.get("prio"), 2.0), 0.0, 3.0))
+        for key in ("nid", "swap", "pair"):
+            w = ap.get(key)
+            if w is not None and _hashable(w):
+                booked[w] = max(booked.get(w, -1), p)
     done_later = []
+    deferred = []
     for prio, nid, to, why, c in _exit_list(D):
         if nid in moved:
             continue
@@ -1911,23 +2071,25 @@ def allocate(snap, now=None, rng=None):
             moves.append(Move(nid, None, None, why, 3, (), None, None))
             moved.add(nid)
             continue
+        if not why.startswith("failing") and booked.get(nid, -1) >= prio:
+            deferred.append((prio, nid, to, why, c))     # (her appointment first: step 1)
+            continue
         if why == "done" and c.get("st") == "done" and not D.tagged:
             done_later.append((prio, nid, to, why, c))       # (the needs may take her first: step 3 otherwise)
             continue
-        via = D.via(c, budget)
-        if via is None and prio < 3:
-            continue
-        hit = _best_dest(D, c, to, prio)
-        if hit is None or not _spend(budget, via, prio):
-            if hit is not None:
-                _give_back(D, hit)
-            continue
-        moves.append(Move(nid, hit[0], hit[1], why, prio, tuple(x for x in to if x != hit[1]), via or D.mover(c),
-                          None))
-        moved.add(nid)
+        _exit_move(D, budget, moves, moved, prio, nid, to, why, c)
 
     # 1. appointments
     _appointments(D, snap, budget, moves, moved)
+
+    # 1b. the exits of the booked women their appointments did not move
+    for prio, nid, to, why, c in deferred:
+        if nid in moved:
+            continue
+        if why == "done" and c.get("st") == "done" and not D.tagged:
+            done_later.append((prio, nid, to, why, c))
+            continue
+        _exit_move(D, budget, moves, moved, prio, nid, to, why, c)
 
     # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept; a
     #     woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere: rest
@@ -1940,7 +2102,8 @@ def allocate(snap, now=None, rng=None):
         kd = plan.kinds.get(k)
         if dev is None or _usable(dev) or kd is None or not D.eligible(c, need=False):
             continue
-        if (kd.stops_fn is not None and kd.stops_fn(D.ctx(c, dev))) or D.barred(c, kd):
+        if kd.pair or (kd.stops_fn is not None and kd.stops_fn(D.ctx(c, dev))) or D.barred(c, kd):
+            # (a stopped pair's women are not split over other beams: both rest - the pairs are the Cantor's)
             via = D.via(c, budget)
             to = plan.rest_for(k) or plan.holding
             hit = _best_dest(D, c, to, 2) if via is not None else None
@@ -1967,19 +2130,26 @@ def allocate(snap, now=None, rng=None):
 
     # 3. the finished sessions no need took
     for prio, nid, to, why, c in done_later:
-        if nid in moved:
-            continue
-        via = D.via(c, budget)
-        if via is None:
-            continue
-        hit = _best_dest(D, c, to, prio)
-        if hit is None or not _spend(budget, via, prio):
-            if hit is not None:
-                _give_back(D, hit)
-            continue
-        moves.append(Move(nid, hit[0], hit[1], why, prio, tuple(x for x in to if x != hit[1]), via, None))
-        moved.add(nid)
+        if nid not in moved:
+            _exit_move(D, budget, moves, moved, prio, nid, to, why, c)
     return moves
+
+
+def _exit_move(D, budget, moves, moved, prio, nid, to, why, c):
+    """An exit (or the floor's ask) carried into a move: the first of `to` with a free place (her deck first; a
+    working kind only through its full gate), paid by the mover she needs (prio 3 goes whatever the budget).  False
+    when it cannot be made this decision (she stays; asked again at the next)."""
+    via = D.via(c, budget)
+    if via is None and prio < 3:
+        return False
+    hit = _best_dest(D, c, to, prio)
+    if hit is None or not _spend(budget, via, prio):
+        if hit is not None:
+            _give_back(D, hit)
+        return False
+    moves.append(Move(nid, hit[0], hit[1], why, prio, tuple(x for x in to if x != hit[1]), via or D.mover(c), None))
+    moved.add(nid)
+    return True
 
 
 def _give_back(D, hit):
@@ -1992,6 +2162,26 @@ def _give_back(D, hit):
     d = D.dev_by_id.get(dev_id)
     D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, _hall(d.get("hall")) if d else None, 1])
     D.free[k].sort(key=lambda p: _idkey(p[0]))
+
+
+def _gate_ok(D, kd, c, gate=None):
+    """An appointment's gate: the kind's full gate (_work_ok) - or, for a visit the kind's entry does not describe (the
+    Bloom's tonic comes before the marrow its collection gate asks), the appointment's own rule, with the kind's stops,
+    its bars and, for a draw kind, the daily draw budget's clause all still applied.  A junk rule refuses."""
+    ctx = D.ctx(c)
+    if gate is None:
+        return _work_ok(D, kd, c, ctx)
+    try:
+        rule = list(gate) + (list(DRAW_RULE) if kd.draw and DRAW_RULE[0] not in [list(x) for x in gate
+                                                                                  if isinstance(x, (list, tuple))]
+                             else [])
+        K.check_rule(rule, "alloc %s.appointment" % kd.key)
+        fn = K.compile_rule(rule)
+    except Exception:
+        return False
+    if not fn(ctx) or (kd.stops_fn is not None and kd.stops_fn(ctx)):
+        return False
+    return not D.barred(c, kd)
 
 
 def _appt_ok(D, c, kd):
@@ -2022,6 +2212,9 @@ def _appointments(D, snap, budget, moves, moved):
         if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
             continue
         prio = int(clamp(_num(ap.get("prio"), 2.0), 0.0, 3.0))
+        sp = _standing_p(c)
+        if sp is not None and sp >= prio:
+            continue                                      # (a move stands for her: kept, never made again - 5.8)
         swap = ap.get("swap")
         if not _hashable(swap) or (swap is not None and swap == nid):
             continue                                      # (junk, or a woman named to replace herself)
@@ -2035,9 +2228,21 @@ def _appointments(D, snap, budget, moves, moved):
         kd = plan.kinds.get(k) if _hashable(k) else None
         if kd is None or not kd.holds or kd.slots <= 0 or (dev is not None and not _usable(dev)):
             continue
-        if not _appt_ok(D, c, kd) or not _work_ok(D, kd, c, D.ctx(c)):
+        if not _appt_ok(D, c, kd):
+            continue
+        if kd.flow:
+            if not heart_fit(D, kd, c):
+                continue                                  # (F1(3): the Heart's one gate, never relaxed)
+        elif not _gate_ok(D, kd, c, ap.get("gate")):
+            continue
+        if kd.pair or ap.get("pair") is not None:
+            _pair_appointment(D, ap, c, kd, dev, prio, budget, moves, moved)
             continue
         out = D.by_nid.get(swap) if swap is not None else None
+        so = _standing_p(out) if out is not None else None
+        if so is not None and so >= prio:
+            continue                                      # (her departure stands already: the swap was made - the
+            #                                                incoming woman waits for the place it leaves)
         odev = D.dev_by_id.get(out.get("dev")) if out is not None and _hashable(out.get("dev")) else None
         if out is not None and not (out.get("kind") == k and out.get("st") in ("sess", "done") and odev is not None
                                     and odev.get("kind") == k and _usable(odev) and (dev is None or odev is dev)):
@@ -2068,12 +2273,163 @@ def _appointments(D, snap, budget, moves, moved):
         if out is None:
             D.take_at(k, dest)                            # (the free place, taken now the move is paid)
         if leave is not None:
-            moves.append(Move(swap, leave[0], leave[1], "replaced", prio, tuple(x for x in to if x != leave[1]),
+            sw = ap.get("swap_why") if isinstance(ap.get("swap_why"), str) and ap.get("swap_why") else "replaced"
+            moves.append(Move(swap, leave[0], leave[1], sw, prio, tuple(x for x in to if x != leave[1]),
                               vias[1], None))
             moved.add(swap)
         why = ap.get("why") if isinstance(ap.get("why"), str) and ap.get("why") else "appointment"
         moves.append(Move(nid, dest, k, why, prio, (k,), vias[0], None))
         moved.add(nid)
+
+
+def _pair_appointment(D, ap, c, kd, dev, prio, budget, moves, moved):
+    """A pair appointment (5.7, the Twin Yoke): {"nid": a, "pair": b, "kind" | "dev", "why", "prio"} - both women
+    through the full gate and never a parted pair (paired_ok), both into one device with two free places (the one
+    named, else the nearest to a), both paid or neither; never while an attribution tag lasts (F1(2): no woman
+    added).  A pair kind takes nobody alone."""
+    b = D.by_nid.get(ap.get("pair")) if _hashable(ap.get("pair")) else None
+    nb = b.get("nid") if b is not None else None
+    if b is None or nb == c.get("nid") or nb in moved or D.tagged:
+        return False
+    if not target_ok(b.get("sex"), b.get("age"), b.get("alive", True)) or not paired_ok(c, b):
+        return False
+    sb = _standing_p(b)
+    if sb is not None and sb >= prio:
+        return False                                      # (a move stands for her partner: kept)
+    if not _appt_ok(D, b, kd) or not _work_ok(D, kd, b, D.ctx(b)):
+        return False
+    k = kd.key
+    dest = None
+    if dev is not None:
+        if any(p[0] == dev.get("id") and p[3] >= 2 for p in D.free.get(k) or ()):
+            dest = dev.get("id")
+    else:
+        deck, hall = _deck(c.get("deck")), _hall(c.get("hall"))
+        best = None
+        for p in D.free.get(k) or ():
+            if p[3] < 2:
+                continue
+            key = (0 if p[1] == deck and hall is not None and p[2] == hall else 1 if p[1] == deck else 2,
+                   abs(p[1] - deck), _idkey(p[0]))
+            if best is None or key < best[0]:
+                best = (key, p[0])
+        dest = best[1] if best else None
+    if dest is None:
+        return False
+    vias = _pay(D, budget, [c, b], prio)
+    if vias is None:
+        return False
+    D.take_at(k, dest)
+    D.take_at(k, dest)
+    why = ap.get("why") if isinstance(ap.get("why"), str) and ap.get("why") else "pair"
+    for w, via in ((c, vias[0]), (b, vias[1])):
+        moves.append(Move(w.get("nid"), dest, k, why, prio, (), via, None))
+        moved.add(w.get("nid"))
+    return True
+
+
+def tie(a, b):
+    """Two women's bond (ECONOMY 7.6): the stronger of her index's soc.ties naming the other, either way; kin held
+    here read as PAIR_TIE_KIN.  c["ties"] = {nid: w}, c["kin"] = [nid] in the snapshot."""
+    best = 0.0
+    for x, y in ((a, b), (b, a)):
+        if not isinstance(x, dict) or not isinstance(y, dict):
+            continue
+        ties = x.get("ties")
+        if isinstance(ties, dict) and _hashable(y.get("nid")):
+            v = _fin(ties.get(y.get("nid")))
+            if v is not None and v > best:
+                best = clamp(v)
+        kin = x.get("kin")
+        if isinstance(kin, (list, tuple, set, frozenset)) and _hashable(y.get("nid")) and y.get("nid") in kin:
+            best = max(best, PAIR_TIE_KIN)
+    return best
+
+
+def pairs(women, ok=None, n=None):
+    """The Yoke's pairs from ties (5.7): every two women both passing ok(c) (default: anyone), bound by a tie of at
+    least PAIR_TIE or kin, adults both (target_ok), never a parted pair (paired_ok) - sorted by bond x mean tone, best
+    first (equal scores by their ids), each woman in one pair, at most n pairs.  -> [(a, b, score)]."""
+    cand = [w for w in women if isinstance(w, dict) and _hashable(w.get("nid"))
+            and target_ok(w.get("sex"), w.get("age"), w.get("alive", True)) and (ok is None or ok(w))]
+    cand.sort(key=lambda w: _idkey(w.get("nid")))
+    scored = []
+    for i, a in enumerate(cand):
+        ta = _units([K._get(a.get("med"), "tone", 0.8)], 0.8)[0]
+        for b in cand[i + 1:]:
+            t = tie(a, b)
+            if t < PAIR_TIE or not paired_ok(a, b):
+                continue
+            tb = _units([K._get(b.get("med"), "tone", 0.8)], 0.8)[0]
+            scored.append((-(t * 0.5 * (ta + tb)), _idkey(a.get("nid")), _idkey(b.get("nid")), a, b))
+    scored.sort(key=lambda e: e[:3])
+    used, out = set(), []
+    for sc, _, _, a, b in scored:
+        if a.get("nid") in used or b.get("nid") in used:
+            continue
+        used.update((a.get("nid"), b.get("nid")))
+        out.append((a, b, round(-sc, 6)))
+        if n is not None and len(out) >= n:
+            break
+    return out
+
+
+def heart_ok(c, snap=None, now=None, D=None):
+    """Audit F1(3): may she be the Heart - rested, fed, warm, of known nerve >= HEART_NERVE and held two game days?
+    In the world her live body says it (energy >= 0.6, hunger < 0.4, temperature >= 36.2) with her strain <= 0.3;
+    out of the world her strain <= 0.3, her body not failing (no floor ask, no failing flag) and the place that holds
+    her feeding and warming her (its kind's body.fed, warmth >= 0.9).  Her nerve is the ledger's (F-10: stale,
+    unconfident or after a stale:alloc effect it is unknown - and an unknown nerve never passes).  Never relaxed, and
+    closed on junk: a body field missing or not a finite number, a strain that is not a finite number, an unknown
+    held time - each refuses (a med record without a strain has never been strained: the DSL's default, 0)."""
+    if not isinstance(c, dict) or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
+        return False
+    if D is None:
+        D = _Decision(_with(snap, c), now)
+    med = c.get("med") if isinstance(c.get("med"), dict) else {}
+    strain = med.get("strain", 0.0)
+    strain = _fin(strain) if strain is not None else 0.0
+    held = _fin(c.get("held_h"))
+    if strain is None or held is None or strain > HEART_STRAIN or held < HEART_HELD_H:
+        return False
+    ask = c.get("ask") if isinstance(c.get("ask"), str) else ""
+    if ask.startswith("failing") or c.get("failing"):
+        return False
+    body = c.get("body")
+    if body is not None and c.get("world", True):
+        e, h, t = (_fin(K._get(body, f, None)) for f in ("energy", "hunger", "temp"))
+        if e is None or h is None or t is None or e < HEART_ENERGY or h >= HEART_HUNGER or t < HEART_TEMP:
+            return False
+    else:
+        kd = D.plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
+        if kd is None or not kd.fed or kd.warmth < HEART_WARMTH:
+            return False
+    if D.stale_alloc:
+        return False
+    gd, led = D.known_of(c)
+    nerve = _fin(gd.get("nerve")) if isinstance(gd, dict) else None
+    return nerve is not None and nerve >= HEART_NERVE
+
+
+def heart_fit(D, kd, c, ctx=None):
+    """The Heart's one gate (audit F1(3)) - the same where the special allocation chooses and keeps the next heart
+    (cantor._plan_hearts) and where allocate carries her appointment out: heart_ok (rested, fed, warm, a known nerve
+    >= 0.5, held two game days; never relaxed) and the Heart row's own entry, stops and bars.  Out of the world nobody
+    sees her body or her feelings: the row's clauses on them give way to heart_ok's out-of-world reading (her strain,
+    no failing, a place that feeds and warms her) - else an unwatched hive's Heart could never be refilled (ECONOMY
+    9.5: the same rules watched or not).  kd: the Heart's kind (a kind making flow)."""
+    if kd is None or not heart_ok(c, D=D):
+        return False
+    if ctx is None:
+        ctx = D.ctx(c)
+    ectx = ctx
+    if kd.world_paths and not (c.get("body") is not None and c.get("world", True)):
+        ectx = dict(ctx, waive=tuple(ctx.get("waive") or ()) + kd.world_paths)
+    if not kd.entry_fn(ectx):
+        return False
+    if kd.stops_fn is not None and kd.stops_fn(ctx):     # (the stops on her own context: an unseen body stops none)
+        return False
+    return not D.barred(c, kd)
 
 
 def top_candidates(D, n=CANDIDATES):
@@ -2110,8 +2466,8 @@ def _needs(D, snap, budget, moves, moved):
     for k in plan.order:
         kd = plan.kinds[k]
         w = want.get(k, 0.0)
-        if w < THRESHOLD or not (D.free.get(k) or k in renewable):
-            continue
+        if w < THRESHOLD or not (D.free.get(k) or k in renewable) or not kd.greedy:
+            continue                                # (the Heart and the pairs: the Cantor's special allocations only)
         if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.slots > 0)):
             continue
         live[k] = w
@@ -2351,9 +2707,12 @@ def rosters(snap, rng=None, now=None):
     session) - then sent to work (prio 2 "to work").  The third group is off (light passes only).  While an attribution
     tag lasts (F1(2)) the targets stay at last shift's count and nobody is taken from the pool.  With no Somnarium or
     its clock cut: no rosters (labour is staffed as wants) - "moves" is empty and "cut" True.  The shift's moves are
-    orders posted for the shift: each names the mover it needs (a Keeper, a call, the background) and goes even when
-    this decision's budget is spent - a Keeper takes it as one frees (the budget is spent while it lasts); dropping
-    them would keep last shift's workers on the line a whole shift more."""
+    orders posted for the shift: each names the mover it needs (a Keeper, a call) and goes even when this decision's
+    budget is spent - a Keeper takes it as one frees (the budget is spent while it lasts); dropping them would keep
+    last shift's workers on the line a whole shift more.  Out of the world a move is a pending move, made only within
+    the background's budget (background.io_moves, WP-17): the ones past it are returned in "wait" (the Cantor posts
+    them at its next decisions, the shift's roster already set).  A woman with a move standing at prio 2 or more keeps
+    it."""
     snap = snap if isinstance(snap, dict) else {}
     D = _Decision(snap, now, rng)
     plan = D.plan
@@ -2362,7 +2721,7 @@ def rosters(snap, rng=None, now=None):
     old = sh.get("roster") if isinstance(sh.get("roster"), dict) else {}
     old = {k: _groups(v) for k, v in old.items()}
     out = {"n": n, "group": "ABC"[n % 3], "roster": {k: [list(g) for g in v] for k, v in old.items()}, "moves": [],
-           "targets": {}, "cut": False}
+           "wait": [], "targets": {}, "cut": False}
     if not rosters_run(snap):
         out["cut"] = True
         return out
@@ -2389,6 +2748,8 @@ def rosters(snap, rng=None, now=None):
             c = D.by_nid.get(nid)
             if c is None or nid in taken or c.get("kind") not in (k, None) or c.get("st") not in ("sess", "done"):
                 continue
+            if (_standing_p(c) or -1.0) >= 2:
+                continue                                  # (a move stands for her: kept)
             hit = None
             for b in beds:
                 dest = D.place(c, b)
@@ -2404,8 +2765,9 @@ def rosters(snap, rng=None, now=None):
                         break
             if hit is None:
                 continue
-            out["moves"].append(Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, _post(D, c, budget),
-                                     None))
+            via = _post(D, c, budget)
+            (out["moves"] if via is not None else out["wait"]).append(
+                Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, via or "bg", None))
             taken.add(nid)
         tgt = targets[k]
         ready = []
@@ -2415,6 +2777,10 @@ def rosters(snap, rng=None, now=None):
                 continue
             if _rested_for(D, c, kd):
                 ready.append(nid)
+        if kd.pair:                                       # (5.7: the Yoke works in pairs from ties, never alone)
+            working[:] = _roster_pairs(D, kd, ready, tgt, tagged, on_roster, taken, budget, out["moves"], out["wait"])
+            out["roster"][k] = groups
+            continue
         working[:] = ready[:tgt]
         if len(working) < tgt and not tagged:
             pool = [c for c in D.shuffled if c.get("nid") not in on_roster and c.get("nid") not in taken
@@ -2440,13 +2806,64 @@ def rosters(snap, rng=None, now=None):
             if c.get("kind") == k and c.get("st") == "sess":
                 taken.add(nid)
                 continue
+            if (_standing_p(c) or -1.0) >= 2:
+                continue                                  # (a move stands for her: kept)
             dest = D.place(c, k)
             if dest is None:
                 continue
-            out["moves"].append(Move(nid, dest, k, "to work", 2, (k,), _post(D, c, budget), None))
+            via = _post(D, c, budget)
+            (out["moves"] if via is not None else out["wait"]).append(
+                Move(nid, dest, k, "to work", 2, (k,), via or "bg", None))
             taken.add(nid)
         out["roster"][k] = groups
     return out
+
+
+def _roster_pairs(D, kd, ready, tgt, tagged, on_roster, taken, budget, moves, wait=None):
+    """A pair kind's working group this shift (5.6 with 5.7): pairs from ties among the group's ready members first,
+    then - untagged - pairs with the pool's rested women (never a parted pair), at most tgt // 2 pairs; a pair already
+    at work together in one device stays; every other pair goes to one device with two free places ("to work").
+    Returns the working group (its nids, pair by pair)."""
+    k = kd.key
+    want = max(0, int(tgt) // 2)
+    mem = [D.by_nid[n] for n in ready if n in D.by_nid]
+    got = pairs(mem, n=want) if want else []
+    if len(got) < want and not tagged:
+        paired = {x.get("nid") for a, b, _ in got for x in (a, b)}
+        pool = [c for c in D.shuffled if c.get("nid") not in on_roster and c.get("nid") not in taken
+                and c.get("st") in ("hold", "new", "done") and not c.get("appt") and D.eligible(c, need=False)
+                and _rested_for(D, c, kd)]
+        rest = [c for c in mem if c.get("nid") not in paired] + pool
+        got += pairs(rest, n=want - len(got))
+    working = []
+    for a, b, _ in got:
+        na, nb = a.get("nid"), b.get("nid")
+        if a.get("kind") == k and b.get("kind") == k and a.get("st") == "sess" and b.get("st") == "sess" \
+                and a.get("dev") == b.get("dev") and a.get("dev") is not None:
+            working += [na, nb]                           # (at work together already: they stay)
+            taken.update((na, nb))
+            continue
+        dest = None
+        for p in D.free.get(k) or ():
+            if p[3] >= 2:
+                dest = p[0]
+                break
+        if dest is None:
+            continue
+        D.take_at(k, dest)
+        D.take_at(k, dest)
+        trial = dict(budget)
+        vias = [_post(D, w, trial) for w in (a, b)]
+        go = all(v is not None for v in vias)            # (both now, or both wait: a pair is never split)
+        if go:
+            budget.update(trial)
+        for w, v in zip((a, b), vias):
+            mv = Move(w.get("nid"), dest, k, "to work", 2, (), (v if go else None) or D.mover(w), None)
+            (moves if go or wait is None else wait).append(mv)
+            taken.add(w.get("nid"))
+            on_roster.add(w.get("nid"))
+        working += [na, nb]
+    return working
 
 
 def _groups(v):
@@ -2459,10 +2876,13 @@ def _groups(v):
 
 
 def _post(D, c, budget):
-    """The mover of a shift's order: the one the budget pays while it lasts, else the one she needs (it waits)."""
+    """The mover of a shift's move: the one the budget pays while it lasts; past it, in the world, the one she needs
+    (the order waits for a Keeper); out of the world None (a pending move is made only within the background's
+    budget, background.io_moves: the move waits for the next decision)."""
     via = D.via(c, budget)
     if via is None:
-        return D.mover(c)
+        m = D.mover(c)
+        return None if m == "bg" else m
     budget[via] -= 1
     return via
 
