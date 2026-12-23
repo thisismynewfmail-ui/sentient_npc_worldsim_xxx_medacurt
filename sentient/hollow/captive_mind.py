@@ -4228,9 +4228,8 @@ class HollowEscape(AtDoor, A.Escape):
 class HollowStayWith(AtDoor, A.Action):
     """With the one who went first - the leader of their plan, or another captive making her escape: after her on her own
     feet, running while she runs, close beside her when she stops; at a door shut to them she is at it with her, her fists
-    beside hers, or her weight.
-    She loses her (nobody is ever set down beside anybody) when the way between them is shut or she is too far off, and
-    then goes her own way."""
+    beside hers, or her weight.  She loses her (nobody is ever set down beside anybody) when the way between them is shut
+    or she is too far off, and then goes her own way."""
     name = "hollow_stay_with"
     label = "keeping with her"
     group = "safety"

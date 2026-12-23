@@ -15,13 +15,24 @@ feelings, body text, words from a per-kind text module, a first-sight kind), on 
       module that breaks the rules;
   M5  the ambient words: the record only near (background.ambient_on), precedence, one word per 20 real s, only in the
       world, the brave watch the dark, a first sight once, a v1 hive's dark and light, on_return after a stopped heart
-      (and not in stasis);
+      (and not in stasis); a change found after the hive was far is no news; the loose and the penned hear the same
+      record, for hope and fear only;
   M6  social: ties grow and fade (closed form, one step = many), seeding (kin, townswomen), rumours pass in the world
       (rates within 20% over 2,000 s) and in the background (the q formula), caps hold, a plan forms, ripens, waits for
       its window, triggers the plan's escape and dissolves when a member is moved; contagion (a neighbour's stand raises
-      the same mode); F2: social life writes no note, no placement, no device record (but the whisper log);
+      the same mode); F2: social life writes no note, no placement, no device record (but the whisper log); then
+      - a plan's whole life: every cause of a window and nothing else opens one, who goes first and who follows, the way
+        found shut (and tried again only for a better cause), caught, moved, all out (sec_plan_life);
+      - the others keep with the one who went first on their own feet, in a small real world: round a wall, at a door with
+        her, never set down beside her, and alone again when the way between them is shut (sec_together);
+      - a door read by its leaves and its lock; one gone slack gives to her weight, sooner to a strong woman and to two of
+        them; what she knows of a door is true while it is so; a plan through a slack door on a real factory's decks, on
+        foot from deck to deck (sec_doors);
+      - a pen whose door has fallen or stands open with none of theirs about it holds nobody: she walks out of it, and
+        clear of it her record says loose (sec_open_pen);
+      - a pen passes a rumour at the same rate watched or not, aloud and heard, and never to a woman asleep (sec_pens);
   M7  the word scans over every new line, thought, rumour key, ambient word and memory, and everything said, thought and
-      remembered in these runs;
+      remembered in these runs; the one she calls out for is never a child of hers;
   M8  <= 0.05 ms a held captive a world tick (v2 context, ambient and social included);
   R2  (routed from WP-02, finding G) inside a hive's walls her run for the gate holds against the game's own away-escape
       on a forced interrupt;
@@ -2063,11 +2074,12 @@ def sec_open_pen(seed):
           "told so: %s)" % got)
 
 
-def _pen_case(seed, watched, hours=2.0, asleep=0.0):
+def _pen_case(seed, watched, hours=2.0, asleep=0.0, leave=None):
     """Two women shut in one pen (tie 0.6), one knowing a door rumour, for `hours` game hours: watched (both in the world,
     their minds' choices each second - captive_mind.candidates, the real path) or not (out of the world; the hive's step
-    pulled each second as a mind would); the other asleep on its floor for the first `asleep` hours.  (the pen-mate knows
-    it, their tie, she knew it before she woke, it was said aloud, she had the thought of it)."""
+    pulled each second as a mind would); the other asleep on its floor for the first `asleep` hours; both out of the world
+    from the hour `leave` on.  (the pen-mate knows it, their tie, she knew it before she woke, it was said aloud, she had
+    the thought of it)."""
     H = fresh_cm_world(seed)
     hive = H.hives["h1"]
     hive["seed"] = 5000 + seed
@@ -2100,7 +2112,11 @@ def _pen_case(seed, watched, hours=2.0, asleep=0.0):
     early = False
     for sec in range(int(round(hours * GH))):
         H.s.clock.t += 1.0
-        b.sleeping = sec < asleep * GH
+        if leave is not None and watched and sec >= leave * GH:
+            watched = False                                        # (the player walks away: nobody's sleep is known any more)
+            for n in (a, b):
+                H.s.npcs.active.pop(n.id, None)
+        b.sleeping = watched and sec < asleep * GH
         if b.sleeping:
             early = SOC.knows(H, b.id, "door", 0.01, hive) > 0
         if watched:
@@ -2153,6 +2169,9 @@ def sec_pens(seed):
     check(not any(r[2] for r in slept) and abs(fs - q) <= 3.5 * sd + 0.02, "nobody is told anything in her sleep; and once she is "
           "awake they make up for it (%d of %d while she slept; %.2f of them by the end, q %.2f)"
           % (sum(1 for r in slept if r[2]), trials, fs, q))
+    far = _pen_case(seed * 1000 + 900, True, hours, asleep=hours, leave=hours / 2.0)
+    check(abs(slept[0][1] - wt) < 1e-3 and abs(far[1] - wt) < 1e-3, "their tie grows by the same hours, slept or not, and the player "
+          "walking away in the middle of the night loses none of them (%.4f, %.4f, closed form %.4f)" % (slept[0][1], far[1], wt))
 
 
 # ====================================================================== R2 - her run for the gate holds (routed WP-02)

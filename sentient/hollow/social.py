@@ -12,7 +12,8 @@ anyone (audit F2).
 
 The records (bounded everywhere: economy_minds.md 9.6):
     hive["social"] = {"rum": {rid: rumour}, "plans": {pid: plan}, "n": beats, "seq": ids, "bt": a v1 hive's last step,
-                      "said": in-world whispers passed, "bgp": background passes}
+                      "said": in-world whispers passed, "bgp": background passes,
+                      "slept": {"nid nid": hours two women of a pen lay beside each other while one of them slept}}
       rumour  {"k": door|route|help|kin|strike|count, "at": a cell or None, "deck": 1..3, "t": born, "src": nid,
                "true": bool, "until": clock or None, "sign": a tap's key (strike), "who": [kin ids] (kin)}   cap RUM_MAX
       plan    {"m": [nids], "rid": its rumour, "ready": 0..1, "trig": why its window opened (the best cause yet: RANK),
@@ -39,24 +40,26 @@ codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every p
 two women both held in the world - their minds do it; a pen's women always, watched or not, for their minds there only
 comfort at the bars) grows its tie and passes each rumour with q = 1 - exp(-0.6 x tie x h), drawn from
 random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers too, and a pen whispers at the same rate
-watched or not.  A v1 hive has no v2 beat: the minds in the world step it every V1_STEP clock seconds (maybe_step), and
-with nobody in the world it rests.
+watched or not - in the world aloud, and heard (_told), and never to a woman asleep: the hours one of them slept beside
+the other are made up for once both are awake.  A v1 hive has no v2 beat: the minds in the world step it every V1_STEP
+clock seconds (maybe_step), and with nobody in the world it rests.
 
 Rumours are born of what women see: someone from outside (help), a kin among the held (kin), a door that stood open to
 her or gave to her weight (door, by the door itself: true while it lets anybody through, or while sap is low in a
 factory), the watchers' rounds counted from a device (count: true for a game day), the player's fixed words "help is
-coming" and "your people are looking for you"
-(help), a tap on the Ganglion's plate passing on along the trunk (strike), and the factory kinds' own sources (route,
-strike) through learn().  A plan forms between two women with a tie of PLAN_TIE or more who both know the same door or
-route rumour at PLAN_KNOW (kin held here join it, up to PLAN_M); ready grows PLAN_RATE a game hour x the members'
-mean (courage + hope) / 2 (x1.5 when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window -
-low sap at a door in a factory (it goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a
-member loose, a member let out (within PLAN_OPEN_S of her release) - and then each loose member is offered the plan's
-escape, the others following the one who went first while she is near.  The window stands as long as its cause lasts, or
-until the one who went first is off her way (shut()).  Those who ran it and found it shut do not run it again for
-PLAN_AGAIN_S - unless a better cause has come since (RANK: the sap, the power).  The plan dissolves when a member is moved
-off the deck (one who is loose runs where she likes) or one who was out is caught again - a device, a pen, a cord -, and
-ends when they are all out.
+coming" and "your people are looking for you" (help), a tap on the Ganglion's plate passing on along the trunk (strike),
+and the factory kinds' own sources (route, strike) through learn().
+
+A plan forms between two women with a tie of PLAN_TIE or more who both know the same door or route rumour at PLAN_KNOW
+(kin held here join it, up to PLAN_M); ready grows PLAN_RATE a game hour x the members' mean (courage + hope) / 2 (x1.5
+when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window - low sap at a door in a
+factory (it goes slack), the deck's power in RELEASE or FAILED (the devices let go), night with a member loose, a member
+let out (within PLAN_OPEN_S of her release) - and then each loose member is offered the plan's escape, the others
+following the one who went first while she is near.  The window stands as long as its cause lasts, or until the one who
+went first is off her way (shut()).  Those who ran it and found it shut do not run it again for PLAN_AGAIN_S - unless a
+better cause has come since (RANK: the sap, the power).  The plan dissolves when a member is moved off the deck (one who
+is loose runs where she likes) or one who was out is caught again - a device, a pen, a cord -, and ends when they are
+all out.
 
     ensure(hive), soc_of(H, nid), social_of(kind), range_of(kind), tie(H, a, b, now)
     learn(H, hive, nid, k, ...)       a rumour born (or refreshed) and known to her; knows(H, nid, k)
@@ -116,6 +119,7 @@ CONTAGION = 0.4                 # a neighbour's stand: + this x tie on the same 
 CONTAGION_S = 60.0              # ... for this long (clock s)
 NEIGHBOURS = 9                  # women a whisper reaches at once
 V1_STEP = 20.0                  # clock s between a v1 hive's social steps (pulled by the minds in the world)
+SLEPT_MAX = 24.0                # game hours a pen's sleep is made up for at once, at most
 PEN_RANGE = 4.0                 # women in one pen whisper to each other within this
 SENT_GAP = 30.0                 # clock s: two sightings of a watcher this far apart are two of its rounds
 SENT_ROUND = 60.0               # a round counted: two passes at least this far apart
@@ -132,7 +136,6 @@ V1_SOCIAL = {"loom": {"adjacent": "row", "range": 3.6, "channel": "whisper"}}
 NONE = {"adjacent": None, "range": 0.0, "channel": None}
 
 _GROUPS = {}                    # hive id -> (key, [pairs of places (dev id, slot) or ("pen", pen id, nid)]) (runtime)
-_SLEPT = {}                     # two women of a pen -> game hours beside each other while one of them slept (runtime: _slept)
 
 
 # ====================================================================== small helpers
@@ -906,18 +909,10 @@ def _in_world(H, nid):
     return nid in _active(H)
 
 
-def _slept(H, a, b, h):
-    """Two women of a pen over h game hours: None while one of them is asleep in the world - nobody whispers in her sleep -,
-    else h and the hours they lay beside each other since they last whispered: awake, they make up for them (so that a pen
-    passes on as much watched as it does unwatched, where nobody's sleep is known)."""
-    k = (a, b) if a < b else (b, a)
-    act = _active(H)
-    if any(getattr(act.get(x), "sleeping", False) for x in k):
-        if len(_SLEPT) > 512:
-            _SLEPT.clear()
-        _SLEPT[k] = min(24.0, _SLEPT.get(k, 0.0) + h)
-        return None
-    return h + _SLEPT.pop(k, 0.0)
+def _asleep(H, nid):
+    """Asleep, or out cold, in the world (out of it nobody's sleep is known)."""
+    o = _active(H).get(nid)
+    return o is not None and bool(getattr(o, "sleeping", False) or o.body.unconscious)
 
 
 def _told(H, hive, x, y, rid, now):
@@ -967,11 +962,23 @@ def _step(H, hive, dtc, now, mode):
     t0 = now - dtc
     together = set()
     passes = 0
+    slept, sleep = sh.get("slept") or {}, {}
     if h > 0.0:
         for pa, pb, rate in _groups(hive) + _pen_pairs(hive):
             a, b = _place_nid(hive, pa), _place_nid(hive, pb)
             if not a or not b or a == b:
                 continue
+            hh = h
+            if pa[0] == "pen":
+                # nobody is told anything in her sleep: the hours one of them slept beside the other are kept and made up
+                # for once both are awake - so a pen passes on as much watched as unwatched, where nobody's sleep is known
+                k = "%s %s" % ((a, b) if a < b else (b, a))
+                hh = min(SLEPT_MAX, h + _f(slept.get(k)))
+                if _asleep(H, a) or _asleep(H, b):
+                    sleep[k] = round(hh, 5)
+                    together.add((a, b))
+                    together.add((b, a))
+                    continue
             if not (_awake_idx(H, hive, a) and _awake_idx(H, hive, b)):
                 continue
             together.add((a, b))
@@ -982,9 +989,6 @@ def _step(H, hive, dtc, now, mode):
                 #                                            minds there only comfort - so the tiers change cost only)
             sa, sb = soc_of(H, a), soc_of(H, b)
             if sa is None or sb is None:
-                continue
-            hh = _slept(H, a, b, h) if pa[0] == "pen" else h
-            if hh is None:
                 continue
             _grow(sa, b, hh, now)
             _grow(sb, a, hh, now)
@@ -998,6 +1002,10 @@ def _step(H, hive, dtc, now, mode):
                         passes += 1
                         if news and pa[0] == "pen":
                             _told(H, hive, x, y, rid, now)
+    if sleep:
+        sh["slept"] = sleep
+    else:
+        sh.pop("slept", None)
     sh["bgp"] = int(sh.get("bgp", 0) or 0) + passes
     # 3. the fades: ties apart, what she knows unheard (closed form: from the beat's start or the last time together)
     idx = _idx(H)

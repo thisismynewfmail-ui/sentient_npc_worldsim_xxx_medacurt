@@ -26,12 +26,13 @@ economy_minds.md 1.2: the ambient channel applies wherever the kinds exist.
 Events to minds are pulled, not pushed: captive_mind.tick asks word() once a real second for a woman held in the world
 (nothing is told out of the world - no mind runs there), and a loose or penned woman's choices (captive_mind.candidates)
 ask loose_word() for the same record "for hope and fear only" (LOOSE: no forced mode, no line); each applies the one word
-due, by WORDS' precedence, at most one every WORD_GAP real seconds a woman: its forced mode (when her kind has it), its feelings, hope, its line (amb.<word>,
-or the spectacle kind's own sight.<kind> line from its klines module), a memory once.  An event is fresh within its
-window (clock s) or, at a fast clock, since her last look.  on_return(): a woman coming back into the world reads the
-last events she slept through - a stopped heart while she was away is a memory if she was awake to feel it, nothing
-else.  Cost: a dict read a mind a second; update() is O(the hive's decks and its adding kinds) a near beat, and
-O(the hive's devices) once every SCAN_S clock s (the sights and the ward disquiet - and at once when its devices change).
+due, by WORDS' precedence, at most one every WORD_GAP real seconds a woman: its forced mode (when her kind has it), its
+feelings, hope, its line (amb.<word>, or the spectacle kind's own sight.<kind> line from its klines module), a memory
+once.  An event is fresh within its window (clock s) or, at a fast clock, since her last look.  on_return(): a woman
+coming back into the world reads the last events she slept through - a stopped heart while she was away is a memory if
+she was awake to feel it, nothing else.  Cost: a dict read a mind a second; update() is O(the hive's decks and its
+adding kinds) a near beat, and O(the hive's devices) once every SCAN_S clock s (the sights and the ward disquiet - and
+at once when its devices change).
 
     update(H, hive, now), event(hive, key, now, deck=None), record(H, hive, dev=None, deck=None)
     word(H, n, hive, dev, kd, ah, cm, c, now) -> (word, row, extra) or None
