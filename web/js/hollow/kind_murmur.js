@@ -44,11 +44,11 @@ const CC = curve(CROOK), CP = curve(PIPE), PLEN = CP.getLength();
 const at = (c, t) => { const p = c.getPointAt(t < 0 ? 0 : t > 1 ? 1 : t); return [p.x, p.y, p.z]; };
 const part = (c, a, b, n) => { const out = []; for (let i = 0; i <= n; i++) out.push(at(c, a + (b - a) * i / n)); return out; };
 // how much voice is in the horn, for the lights: the server's own word (st.say, quarters), nothing where nobody sits or the machine
-// stands still. The far lights have no model to ask (or one whose frame() rests, its last word stale): they show the voice between
-// two phrases, and the model's own swell while it runs
+// stands still. The far lights have no model to ask (or one whose frame() rests, its last word stale): they show her steady voice,
+// the phrases' share evened out, and the model's own swell while it runs
 const sayOf = (d) => (!(d.occ && d.occ[0]) || d.st.on === false ? 0 : Number.isFinite(d.st.say) ? k01(d.st.say / 4) : 1);
 const talkAt = (say) => (say > 0 ? 0.3 + 0.25 * say : 0);
-const talkOf = (d) => (d.vis && d.vis.s && d.tierN < 2 ? d.vis.s.talk : talkAt(sayOf(d)));
+const talkOf = (d) => (d.vis && d.vis.s && d.tierN < 2 ? d.vis.s.talk : sayOf(d) > 0 ? talkAt(sayOf(d)) + 0.2 : 0);
 const alive = (d) => (d.st.on === false ? 0 : 1);
 const pipeR = (t) => NECK + (LIP - NECK) * Math.exp(-t * 15) * (1 + 0.12 * Math.exp(-t * 150)) + (t > BELL ? 0.012 * Math.sin((t - BELL) / (1 - BELL) * Math.PI) : 0);
 const J = at(CP, JOINT);
