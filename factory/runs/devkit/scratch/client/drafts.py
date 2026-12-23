@@ -29,11 +29,11 @@ try:
         for path, txt in keep.items():
             if txt is None: os.remove(path)
             else: open(path, "w").write(txt)
-        try: o = json.loads(q.stdout.strip().splitlines()[-1])["on"]
+        try: whole = json.loads(q.stdout.strip().splitlines()[-1]); o, w = whole["on"], whole.get("flow") or {}
         except Exception: print("%-12s %s does not run: %s" % (k, got[0][1], [l for l in (q.stderr or q.stdout).splitlines() if "Error" in l][:1])); continue
         if o.get("err"): print("%-12s %s ERR %s" % (k, got[0][1], o["err"][:200])); continue
         bad = (["absent `on` differs: %s" % o["absent"]] if o["absent"] and o["same"] else []) + ["%s: %s" % (n, " ".join(x)) for n, x in (("moves without power", o["dark"]["moves"]), ("shines without power", o["dark"]["lit"]),
-              ("moves when off", o["off"]["moves"]), ("shines when off", o["off"]["lit"])) if x]
+              ("moves when off", o["off"]["moves"]), ("shines when off", o["off"]["lit"]), ("CURRENT RACES", w.get("bad") or ([w["err"][:120]] if w.get("err") else []))) if x]
         print("%-12s %s %s  %s" % (k, got[0][1], got[0][2], " | ".join(bad) if bad else "clean"), flush=True)
 finally: shutil.rmtree(tmp, ignore_errors=True)
 print("%.0f s" % (time.time() - t0))

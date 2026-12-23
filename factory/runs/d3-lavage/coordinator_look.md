@@ -1,0 +1,2 @@
+# The coordinator's look at your machine in the running game (Dec 23, 11:55 UTC; pictures from your branch of about 11:00)
+Good: the lane of ribs with its two rows of arms and the lit spine. It is dry and stays dry. It is hard to see in its narrow lane: the arms should do their work visibly one after the other as she passes (brush, air, light, tag), and the lane's far end should show the finished bundle (the cloth, the tag) leaving. Nobody's clothes are ever taken off.

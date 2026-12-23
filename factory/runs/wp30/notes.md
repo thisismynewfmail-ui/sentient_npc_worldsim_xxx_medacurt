@@ -11,7 +11,7 @@ Base: factory-next f43b66c (Dec 23); merged 4bf2378 (wp31s stubs) at 6725e32. Wo
 - [x] (code) 2 _found v2 -> init_eco; load tops up; Devices st0 top-up
 - [x] (code) 3 logi.beat / after_beat
 - [x] (code) 4 _prefill / first_station: v1 kindspec.prefill_fav + first_station_v1; v2 alloc.place_one
-- [ ] 5 messages levels / bud / moves (one empty list at the end)
+- [x] 5 messages levels / bud / moves (one empty list at the end): U7; the world half's told counts
 - [x] (code) 6 on_block_broken -> growth.on_block_broken
 - [x] (code) 7 unload/shutdown: economy.forget(), background tables
 - [x] (code) 8 sm["hl"] at taking / prefill / old save
@@ -19,12 +19,12 @@ Base: factory-next f43b66c (Dec 23); merged 4bf2378 (wp31s stubs) at 6725e32. Wo
 - [x] (code) 10 background.move chained swap
 - [x] (code) 11 admin power op
 - [x] (code) 12 hooks.snapshot tend / called / band
-- [ ] 13 escaped pops med.band; the scar line goes
-- [ ] 14 a pursuer under 18 stops at the pad
+- [x] 13 escaped pops med.band; the scar line goes: U5
+- [x] 14 a pursuer under 18 stops at the pad: U9
 - [x] (code) 15 route.py skips a dead hive
-- [ ] 16 browser pickDevice
-- [ ] 17 belt speed
-- [ ] 18 Devices generation counter
+- [x] (code, Node check U12) 16 browser pickDevice - one browser check left
+- [x] 17 belt speed: U7 (levels carry logistics.belt_speed)
+- [ ] 18 Devices generation counter: scope_probe.py measures what it would save
 - [ ] world test part one; test_hive_gen2 reserved view
 - [ ] play it on the real server
 - [ ] acceptance, owncheck, report.md, doc_delta.md, builder_report.json

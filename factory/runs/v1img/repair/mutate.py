@@ -39,6 +39,10 @@ MUT = {
     "M9": ("the arm clamps' tips at her chest's side (front locks and tails)", one("const CO_CLASP = 0.64;", "const CO_CLASP = 0;")),
     "M10": ("the hip band at its old height (a braid swung in front of her)", one("const CO_SLAB = [[1.0, 2.3],", "const CO_SLAB = [[1.4, 2.7],")),
     "M11": ("the horns straight up from the tracks (a wide brim)", lambda s: re.sub(r"const coHorn = \(s\) => \[.*?\]\];", "const coHorn = (s) => [[s * 0.63, 1.5, coLip(1.5) + 0.024], [s * 0.63, 1.62, 0.33], [s * 0.63, 1.76, 0.35], [s * 0.63, 1.9, 0.37], [s * 0.63, 2.01, 0.4], [s * 0.62, 2.07, 0.43]];", s, count=1, flags=re.S)),
+    "M14": ("the bands left where they were fitted (never following her)", one("const CO_STIR = 0.004,", "const CO_STIR = 9,")),
+    "M15": ("a fit for every movement, none covering a sway", one("const CO_STIR = 0.004, CO_SWAY = 0.022;", "const CO_STIR = 0, CO_SWAY = 0;")),
+    "M16": ("the bands let out round every carriage she has had (never fitted afresh)", one("  if (far) { Bd.settle = 0; Bd.n = 0; }\n  coFit(D, dev, v, m, null, Bd.n > 0);", "  coFit(D, dev, v, m, null, true);")),
+    "M17": ("the bands followed only when her hips move (as committed before)", one("  for (let k = 0; k < 9; k++) {\n    const p = CO_PT[k], lo", "  for (let k = 0; k < 3; k++) {\n    const p = CO_PT[k], lo")),
     "M12": ("a front to the shell (the pod's: resin round her)", one("    resin.push(cocoonShellGeo(q));\n", "    resin.push(cocoonShellGeo(q)); resin.push(box(0.5, 0.6, 0.02, [0, 0.4, -0.42]));\n")),
 }
 

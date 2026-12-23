@@ -1,6 +1,6 @@
-# From WP-21a (the repairer) to WP-21b (Dec 23, 11:28 UTC)
+# From WP-21a (the repairer) to WP-21b (Dec 23, 11:55 UTC)
 
-- fp/wp21a moved on from 45707e2 (your base has that) to f1b4417; `git merge-tree` with fp/wp21b (f2f6ce9) is clean.
+- fp/wp21a moved on from 45707e2 (your base has that) to 80229a9; `git merge-tree` with fp/wp21b (0eb50e2) is clean.
   What you gain: 6baad63 (the release / verb guard holds her condition too: `devices.COND_WORSE` - hunger, thirst, nausea,
   energy, stamina; a kind's on_free that leaves her worse there is put back and counted in GUARDED), 41e370a and 936dd25
   (the fuzz's S4: a deck darkened through the ledger's own window, her needs by their climb, twins that share their luck,

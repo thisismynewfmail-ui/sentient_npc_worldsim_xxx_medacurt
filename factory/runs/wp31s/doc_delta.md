@@ -1,8 +1,8 @@
 # WP-31, half one (fp/wp31s): doc delta
 
 `docs/hollow.md` and the 33 pages `docs/hollow-kinds/<key>.md` are WP-31's and are edited in the branch.  Everything below
-is for pages that are not mine.  "Old text" is quoted as it stands on `fp/docz` (31b4939), which rewrites the same pages and
-had not landed when this was written; where the text on factory-next differs, both are given.
+is for pages that are not mine.  "Old text" is quoted as it stands on `fp/docz` (checked at dc0a4d6), which rewrites the same
+pages and had not landed when this was written.  Most of it is not on factory-next (edca05b) yet: apply this after fp/docz.
 
 ## 0. docs/hollow.md: my page and the docs closer's (for whoever merges second)
 
@@ -56,11 +56,11 @@ kinds never in a v1 hive".
 **Row `test_hive_gen2.py`**: "each proved as stamped today (the old kinds' devices, every new kind's placement an empty bay) and
 with every device (the new kinds by stand-ins)" -> "each proved as stamped today (the live kinds' devices, every other placement an
 empty bay listed in the plan) and with every device; every new kind on a deck and in a hall its row names; a build in under 88 times a fixed piece of work done
-beside it (1.5 s on an idle machine)".
+beside it (LAYOUT 21.2's 1.5 s)".
 
 **Row `test_hollow_factory_client.py`**: "on the 14 kinds, the 33 new kinds as stubs and three synthetic kinds" -> "on the
 registry's 47 kinds, the factory's as the four deck modules list them (a stub until a kind's package draws it), and three
-synthetic kinds"; "`frame()` <= 0.05 ms a device warm" -> "`frame()` <= 0.05 ms a device warm (the fastest of six rounds of a
+synthetic kinds"; "frame() <= 0.05 ms a device warm" -> "frame() <= 0.05 ms a device warm (the fastest of six rounds of a
 hundred frames)"; "188 devices" stands (47 x 4).
 
 **Row `test_hollow_devices.py`**: unchanged ("every `hdev_<kind>` block of the registry has a kind" now means 47).

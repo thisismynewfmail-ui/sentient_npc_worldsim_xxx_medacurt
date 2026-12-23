@@ -92,8 +92,64 @@ docstring names the base game's timer (WP-21's, already [pending] in tests/data/
 
 ## 4. Tests
 
-- **tests/test_hollow_nopreg.py** (new, on stand-ins): every path driven twice, with an adult woman who must be taken (else
-  the check proves nothing) and with a pregnant one, by each place the game keeps it, who must be left byte for byte as she
-  was. The let-go from each of 13 ways of being held, in a v1 hive and a factory hive, by the index, by the record and by both.
-- **tests/test_hollow_saves.py**: the old save of the fixture, its women made pregnant in eleven ways of being held by the
-  game's own functions, saved, checked in the files, loaded again.
+- **tests/test_hollow_nopreg.py** (new, on stand-ins, no world): every path driven twice, with an adult woman who must be
+  taken (else the check proves nothing) and with a pregnant one, by each place the game keeps it, who must be left byte for
+  byte as she was. The let-go from each of 13 ways of being held, in a v1 hive and a factory hive, by the index, by the record
+  and by both; after each the game's own next steps run (a ship's lift, the wait on the pad, a unit's walk home) and must not
+  take her back by a name left somewhere. The alien files' paths are SKIPs until the tree has WP-23's lines, then checks.
+- **tests/test_hollow_saves.py**: the fixture's old save, eleven of its women made pregnant in eleven ways of being held, by the
+  game's own functions; saved, looked for in the saved files, loaded again. Each is before the gate, on the ground, free, her
+  pregnancy put forward by the time she was held; the seven others where they were saved, the alarm as saved, no birth.
+
+## 5. Commands and results
+
+All through `hrun nopreg <lane>`; a number names the log in runs/nopreg/logs. Trees: **A** = a475b83 (stubs in), **B** = ebbcdeb
+(the branch's head: the kits in, the tree the coordinator merged into the preview as e193445).
+
+@@RESULTS@@
+
+## 6. Each refusal proved by a mutation
+
+`out/nopreg/mut/mutate.py`, `wp23_merge.py` and `saves_mut.py`: one line put back to the old question in a scratch copy, the
+suite run, the right check must fail.
+
+| what | caught | log |
+|---|---|---|
+| ufo.py 8, cantor.py 2, devices.py 8, takeable 4 | 22 of 22 | 095106 |
+| the let-go: not called, by the index alone, by the record alone, no device let go, the clock, a damaged date, the crown, the rack, the cord, the order, the move, the place, the height, the alarm, ... | 18 of 18 | 100758_12577 |
+| the let-go in a real save: not called (11 checks fail), a stand's release (2) | 2 of 2 | 101603 |
+| WP-23's own lines, on the merge of the two branches | 18 of 19 | 111115 |
+
+Two lines have a second question behind them, so putting one back alone breaks nothing: the pool in `_pick_victim` (the one
+drawn is asked again) and WP-23's alien_mind.py:234 (`HollowSubdue._ok`, which is itself proved).
+
+## 7. Found on the way
+
+1. **The index can say "not pregnant" of a pregnant woman** (needs.md 2, log 090011). This is why the picks out of the world ask
+   her record too: the index alone, as the brief had it, would have let the raids and the ships take her.
+2. **A damaged due date** (text, a list, NaN) raised after her device was already emptied and left her half freed. Fixed; tested.
+3. **At a load no chunk is in memory, and `route.gate_spot` then answers with the gate's own height**: 61 where the land lies
+   at 64 (the fixture's hive, log 091603). The let-go takes the land's height from the map, so she stands on the ground.
+4. **F6 at a pregnant woman** says "The hive's ship is not ready." and may found a hive for nothing (needs.md 1).
+5. **F6's own switch (`npc_admin op=pregnancy`) can make a captive pregnant while she is held.** The pause stays as the guard, as
+   decided, and the next load lets her go.
+6. KITD's question in alloc.py never sees anyone out of the world (needs.md 5).
+
+## 8. Deviations
+
+- **`takeable_id`**, a second function the brief does not name: for the reason in 7.1.
+- **The let-go covers every way of being held**, not only devices: pen, loose in the halls, cord, crown, stand, ship's rack,
+  beam, pad, an order or a move under way.
+- **manager.py's `take`, `abduct_record` and `ufo_check` are not changed** ("restore only"): the lines are in needs.md 1. The
+  brief allowed `_pick_victim` or `abduct_record`; it is in the pick.
+- **Three small runs outside hrun**: tests/test_hollow_nopreg.py `load` twice (about 11 s each, nice 12) and a counting probe.
+- The mutation proofs of 095106 and 100758_12577 ran on tree A; the lines they turn are the same in B.
+
+## 9. For the verifier and the coordinator
+
+- @@SAFETY@@
+- **test_hollow_cantor2.py's three failures are timing and the preview's own**: the same three on factory-next itself (4bf2378,
+  timed lane, log 103650: 4.53 and 4.35 ms against 3.0). `integ` has them (its more_from_coordinator.md).
+- WP-23's branch has every line of for_wp23.md, and one more of its own (a Mask she walks after already), which the test drives.
+- doc_delta.md's entries 4 and 5 describe WP-23's files: apply them with or after its merge.
+- Scratch trees for the proofs are removed by their scripts.

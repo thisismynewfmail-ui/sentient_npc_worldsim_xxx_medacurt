@@ -154,15 +154,31 @@ const generic = [{ ...st0, fault: 1 }, { ...st0, broken: 1 }, { ...st0, dorm: 1 
 // ---------------------------------------------------------------- three runs of the machine as the server really shows it, nobody in it: every number it
 // draws with is read. (1) a new machine's tile has no `st.on` (it comes with the first stop): absent must look exactly like
 // `on: true`. (2) without power (pw 0), and (3) switched off, it comes to rest, and its own lights go down (a lock's clue may stay)
-function drawn(d) {
+// how much of a mesh's own uI / uInner is seen: x the strongest colour of its instances (a glyph's colour is [sign, brightness, -]), of its ribbons or
+// points; 0 when it is hidden, scaled away, or all its instances are. (Many kinds keep uI at 1 and drive the colours: right, and dark is dark)
+function shine(o, glyph) {
+  for (let q = o; q; q = q.parent) if (!q.visible || Math.abs(q.scale.x * q.scale.y * q.scale.z) < 1e-9) return 0;
+  let b = 0;
+  if (o.isInstancedMesh) {
+    const M = o.instanceMatrix.array, C = o.instanceColor && o.instanceColor.array;
+    for (let i = 0; i < o.count; i++) if (M[i * 16] ** 2 + M[i * 16 + 1] ** 2 + M[i * 16 + 2] ** 2 > 1e-8) b = Math.max(b, !C ? 1 : glyph ? C[i * 3 + 1] : Math.max(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]));
+    return b;
+  }
+  const c = o.geometry && o.geometry.attributes.color;
+  if (!c || c.usage !== THREE.DynamicDrawUsage) return 1;
+  for (const x of c.array) if (x > b) b = x;
+  return b;
+}
+function drawn(d, S) {
   const a = [], names = [], put = (n, v) => { if (typeof v === 'number') { a.push(v); names.push(n); } };
   for (const root of d.vis ? [d.vis.grp, d.vis.att] : []) root.traverse((o) => {
-    const w = o.name || o.type;
-    for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, o.position[k]); put(w + '.scale.' + k, o.scale[k]); }
-    for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, o.quaternion[k]);
-    const dv = o.userData && o.userData.dv, own = dv && (dv !== d.vis.gdv || K.ownGlow) ? 'dv.' : 'seams.';          // (seams: the glow of parts(), the manager's to drive)
-    if (dv) for (const k in dv) put(own + k, dv[k]);
-    if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', x);
+    const w = o.name || o.type, dv = o.userData && o.userData.dv, mat = o.material, base = mat && (mat.userData && mat.userData.variantOf || Object.keys(S.m).find((k) => S.m[k] === mat)), s = shine(o, base === 'glyph');
+    const seen = s > 0 && !(dv && mat && mat.blending === THREE.AdditiveBlending && s * Math.max(+dv.uI || 0, +dv.uInner || 0) < 0.02) ? 1 : 0;       // (a light that is out may go on moving: nobody sees it)
+    for (const k of ['x', 'y', 'z']) { put(w + '.position.' + k, seen * o.position[k]); put(w + '.scale.' + k, seen * o.scale[k]); }
+    for (const k of ['x', 'y', 'z', 'w']) put(w + '.quaternion.' + k, seen * o.quaternion[k]);
+    const own = dv && (dv !== d.vis.gdv || K.ownGlow) ? 'dv.' : 'seams.';          // (seams: the glow of parts(), the manager's to drive)
+    if (dv) for (const k in dv) put(own + k, typeof dv[k] === 'number' && (k === 'uI' || k === 'uInner') ? dv[k] * s : dv[k]);
+    if (o.isInstancedMesh) for (const x of o.instanceMatrix.array) put(w + '.instanceMatrix', seen * x);
   });
   return { a, names };
 }
@@ -172,8 +188,8 @@ function stand(st, pw, n, more = 0) {
   try {
     for (const c of g.world.chunks.values()) D.onChunk(c);
     const d = D.devAt(...p); d.st = st; d.pw = pw; look(g.camera, d.mid, [2.5, 0.8, 3]); steps(D, g.camera, n);
-    const A = drawn(d); if (!more) return [A];
-    steps(D, g.camera, more); return [A, drawn(d)];
+    const A = drawn(d, D.S); if (!more) return [A];
+    steps(D, g.camera, more); return [A, drawn(d, D.S)];
   } finally { Math.random = rnd; D.dispose(); }
 }
 const differ = (p, q, by, only) => { const o = new Set(); for (let i = 0; i < Math.max(p.a.length, q.a.length); i++) { const n = p.names[i] || q.names[i]; if ((!only || only.test(n)) && !(Math.abs(p.a[i] - q.a[i]) <= by)) o.add(n); } return [...o]; };

@@ -7,7 +7,8 @@ closer's branch, which is newer than the docs in factory-next; where the two dif
 
 ### 1a. The cocoon's bullet in the devices list
 Take v1img's replacement as it stands (`runs/v1img/doc_delta.md`, "docs/hollow.md - replace the cocoon bullet"; fp/docz line 237, still
-the old pod). I read it against the words of this package: the same shell, spine, crown, four bands, geodes and crack. Nothing to add.
+the old pod). It is v1img's version of Dec 23, 10:39 (the towers that end in horns, a claw round each upper arm). I read it against the
+words and both pictures of this package: the same shell, horned towers, spine, crown, four bands, geodes and crack. Nothing to add.
 
 ### 1b. "### The captive's mind (captive_mind.py)"
 Anchor: "memories are tagged / `hollow`. One voice: a device that speaks for her (the Echo Cistern's plate) says its line and calls"
@@ -37,7 +38,8 @@ of it) she remembers its bands, never being in it; loose or penned:"
 ### 2c. `test_hollow_panel_client.py` row (in fp/docz; factory-next has no row for it)
 Old: "the v1 path, `free_panel`, the glyph table |"
 New: "the v1 path, `free_panel`, the glyph table; the Lithic Cocoon since its redraw: the panel's description, what she is doing in every
-mode her snapshot can carry against the server's own words (captive_mind.WORDS), its icon (four bands, nothing round) and its plate's
+mode her snapshot can carry against the server's own words (captive_mind.WORDS), its icon (two bands across, a claw for each upper arm,
+nothing round) and its plate's
 sigil (from beside the spine the way out to the ring crosses no line of light) |"
 
 ## 3. docs/client.md

@@ -4,7 +4,7 @@ Read on `factory-next` edca05b (the 33 stubs; `kitc`'s service points, `layoutOf
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
-**The ten-minute path.** (1) Read `DK/demo/client/kind_demo.js` once, 238 lines, every choice commented. (2) Write yours into your stub, with the stub's `tier`, `slots`, `pose` (they equal your server row; both suites compare them).
+**The ten-minute path.** (1) Read `DK/demo/client/kind_demo.js` once, 241 lines, every choice commented. (2) Write yours into your stub, with the stub's `tier`, `slots`, `pose` (they equal your server row; both suites compare them).
 **Take the demo's METHOD, never its silhouette**: 33 machines, 33 silhouettes. (3) `run.py --kind <key> --tree $W` until green: half a minute, no browser. (4) `06_look.md`'s `sketch.py` and `check_fit.py`, then the gallery. (5) The suites of section 3 once, at the end.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -56,7 +56,7 @@ const KIND = {
     v.hoodDv = D._memb(v, { uLL: dev.u.uLL, uTint: rawCol(0.2, 0.17, 0.13), uAlpha: 0.66, uInnerC: dev.u.uGlowC, uInner: 0, uPh: 0, uAmp: 0 });
     D._mesh(D.S.g.demoHood, D.S.m.mv('membF', 'BREATHE'), v.hoodDv, near).renderOrder = 9;
     v.wheel = new THREE.Group(); v.wheel.position.set(0.6, 0.98, -0.4); v.grp.add(v.wheel); D._static(dev, v, 'wheel', v.wheel);
-    v.s = { level: 0.5, spin: 0.01, turn: 0.01, breath: 0.01 };    // what is eased, all made as FRACTIONS
+    v.s = { level: 0.5, spin: 0.01, turn: 0.01, tide: 0.01, breath: 0.01 };    // what is eased, all made as FRACTIONS
   },
   frame(D, dev, v, f) {                                            // every frame near, every third far; ease toward what the server says; make nothing
     const st = dev.st, s = v.s, dt = f.dt, jam = k01(st.jam);
@@ -65,6 +65,7 @@ const KIND = {
     s.spin += (k01(st.flow) * run * (1 - jam) - s.spin) * (1 - Math.exp(-dt * (jam > 0.5 ? 14 : 1.2)));               // weight; a jam stops it at once
     s.turn += s.spin * 1.6 * dt; v.wheel.rotation.z = -s.turn;
     v.water.uI += glowStep(0.9 * lit - v.water.uI);                // THE LIGHT RULE
+    s.tide += (0.04 * live + 0.3 * s.spin) * dt; v.water.uFlow = s.tide / Math.max(0.01, f.t % 3600);                 // a current: summed up, NEVER an eased uFlow (trap 0)
     pulseStep(dev, 0.22, f); v.hoodDv.uPh = dev.ph;
     if (!f.full) return;                                           // the rest is drawn near only
   },
@@ -112,7 +113,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `seats` | `[[x,y,z,yaw], ...]`: `seat(x,y,z,yaw=0)` (0 = facing -z), `rowSeats(n,pitch,y,z,yaw,x0)`, `ringSeats(n,R,y,f0)`. **Count = the row's `slots`**; the tile's `g.sc[s]` wins | [] | stand-ins, gallery, suites |
 | `pose` | the hold name of the slots: a string or one per seat = the row's `pose` | the key | stand-ins, suites |
 | `standin` | the crowd's modes: `{on, off, night, mix: [[mode, share]], crowned, sa(dev,s)}` | on endure, off watch, night doze, mix despair .15, listen .1 | standins 632 |
-| `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike | - | dev:3615, in a try |
+| `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike. The hold's own names win over yours: `k m s f at sg sa ey kick ka` and whatever your server's `snap()` returns (`u`, `sp`) | - | dev:3615, in a try |
 | `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:3124, in a try |
 | `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6 (≤ .1 when broken or dormant), default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2495 |
 | `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3177 has no caller in `player.js`): declare it all the same | [] | |
@@ -161,7 +162,7 @@ A draw = one mesh on screen: each material of each part is one; an `_inst`, `_fl
 | `_mesh(geo, mat, dv, parent)` | a mesh whose material takes this device's values `dv` (2.8). Share geometry: `S.g` |
 | `_farGeo(v, mesh, geo)` | a living part's lighter far shape |
 | `_inst(geo, mat, dv, n, parent, colours=false)` | n instances in one draw: `setMatrixAt(i, M)`, then `instanceMatrix.needsUpdate = true`. Allowed (`PROGRAM_FORMS`): lit, `glow`, `fluid`; with a colour each: `glow glyph cryst membF`. Anything else instanced is a new program |
-| `_flex(n, seg, radial, mat, dv, parent)` | n cords in one draw: `set(i, a, b, sag=.1, r=.012, up)`, `hide(i)`, `commit()` |
+| `_flex(n, seg, radial, mat, dv, parent)` | n cords in one draw: `set(i, a, b, sag=.1, r=.012, up)`, `hide(i)`, `commit()`; `aT` 0..1 along each, `aK` = i |
 | `_ribbons(n, seg, mat, dv, parent)` | n camera-facing strips in one draw (sparks, arcs): `set(i, pts, width, k, camPos)` with `pts` a reused Float32Array of `(seg+1)*3`, `k` its strength (a light: at most .2 a frame), `hide(i)`, `commit()` |
 | `_points(n, dv, parent, seed)` | n soft points of light: write `geometry.attributes.position` yourself |
 | `_memb(v, dv, animA=false)` | registers a membrane so that the Looks reach it. You animate `uAlpha`? pass true and multiply by `dv.aK` |
@@ -241,8 +242,8 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | `glow`, `glowSoft` (a disc on a quad), `corona`, `filament`, `haze` | light, additive, renderOrder 10-12 | `uColor uI` |
 | `membB` `membF` | skins: back faces (renderOrder 8, near only) and front (9) | `uLL uTint uAlpha .6 uVeinC uVein .5 uInnerC uInner uSeed` |
 | `glassB` `glassF` | glass, same two passes | `uLL uTint uAlpha .2 uMistC uMist uEtch` |
-| `fluid` | in glass; needs `aT aR` | `uLL uC0 uC1 uC2` from `FLUIDS` (`blood haem plasma ichor serum sap gel broth water slurry bloom silk lumen`, 4th number its `uI`), `uLevel` 0..1, `uSep uFlow .2 uBub .5 uI uMode` (0 vessel, 1 bands, 2 cloudy) `uSeed uAlpha .78` |
-| `vein` | light travelling in a hose; `aT` in metres | `uColor uI uSpeed uSpacing uWidth uAmp uFront uFrontW uInner uTyped` (1: `CONDUITS` type by `aK`) |
+| `fluid` | in glass; needs `aT aR` | `uLL uC0 uC1 uC2` from `FLUIDS` (`blood haem plasma ichor serum sap gel broth water slurry bloom silk lumen`, 4th number its `uI`), `uLevel` 0..1, `uSep uFlow .2` (**never eased: trap 0**) `uBub .5 uI uMode` (0 vessel, 1 bands, 2 cloudy) `uSeed uAlpha .78` |
+| `vein` | light travelling in a hose; lengths in the unit of its `aT`: metres on a conduit, 0..1 on a `_flex` cord | `uColor uI uSpeed .5` (**never eased: trap 0**; at most 2 `uSpacing`) `uSpacing 2.5 uWidth .3 uAmp uFront uFrontW uInner uTyped` (1: `CONDUITS` type by `aK`) |
 | `glyph` | signs | `uColor uI uScroll uCells 24 uTw .15 uSeed` + `setWord(dv, tokens)` |
 | `cryst`, `gland`, `tread`, `tex`, `pts` | gems; a glowing organ; a belt; the panes' atlas; points | `uColor uI` ... (bmat 1031-1050) |
 
@@ -259,7 +260,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | your `st` keys | a new value now and then: it JUMPS | ease with `x += (want - x) * (1 - Math.exp(-dt * rate))`, rate .5-2 for levels, 8-14 for a stop |
 | power failing, gone | `dev.pw` < .3 falters, 0 = none | `live * pwK`, `lit`: dimmer and slower, at 0 dead still and all but dark |
 | a fault | `st.fault` | the manager stutters `f.dt` and shows an amber ember at `at`; you show WHERE it is (a slack cord, a dry glass) |
-| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | the manager's (dev:3519), nothing to do in your file: `frame` is not called (growing: until .95; run). Broken, dormant: frozen where it stood, silent, every `uI uInner uGlowI` of your meshes, the beacons and the lamp down to .1 in about half a second (run: .90 -> .10), back when mended; dormant also small. Growing: scaled from its root |
+| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | the manager's (dev:3519), nothing to do in your file: `frame` is not called (growing: until .95; run). Broken, dormant: frozen where it stood (only a liquid's and a thread's own current runs on), silent, every `uI uInner uGlowI` of your meshes, the beacons and the lamp down to .1 in about half a second (run: .90 -> .10), back when mended; dormant also small. Growing: scaled from its root |
 | resting, eased, asleep | nothing of its own. Your row may ADD a key when the drawing would lie without it (`LESSONS.md`, "State keys") | slower, dimmer, a cord laid by: never the same picture as "off" |
 | sabotage | your row's keys (`jam`, a level at 0, a cut line) | the part itself: a wheel that strains, a hose that hangs |
 | somebody at work | `f.tend.model.chore` = `{style, k 0..1, n, prop, show, lean, reach, named}` or null | react to phase `k`: a lever is down for `k` < .32, a canister pours to `k` .5 and holds to .75 |
@@ -299,7 +300,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 - Guard every one: `if (au.hollowClink)`. The suites' stand-in audio lacks them. No machine makes a human voice (`Gasp`, `Shriek` are the events' own).
 
 ### 2.13 A lock's clue on the machine
-`st.clue[<lock id>]` is there when your panel has a lock whose clue the machine shows (the `clue` key needs no line in `reads`). Draw it steady (`uTw: 0`), near only, legible at 2 m, dark while there is no clue.
+`st.clue[<lock id>]` is there when your panel has a lock whose clue the machine shows (the `clue` key needs no line in `reads`). Draw it steady (`uTw: 0`), near only, legible at 2 m, dark while there is no clue. **A lock per place (`on="slot"`) has a LIST, one value a place: read `clue[id][s]`**, a sign at each place.
 
 | lock type | value | show |
 |---|---|---|
@@ -333,6 +334,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 | a tile without `st.on` looks like one with `on: true` (unless your row declares `on`: then `st0` gives it); at `pw` 0 and switched off: at rest within 10 s, your lights down | equal; 0 | nobody but `run.py` (every number the device draws with) | `run.py` |
 | light | no watched glow moves > .25 a frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | same, `test_hollow_devices.py`, gallery `lightStep` | judged |
 | junk `st`, every fx, dispose, every sound node freed | no error | same, `test_hollow_devices.py` | judged |
+| currents: no liquid or thread races when the state changes | ≤ 1.5 vessel heights, 2.5 beads a second | nobody but `run.py` (every `uFlow`, `uSpeed`, after 15 minutes of play) | `run.py` |
 | programs ≤ 32, no shader error, ≥ 200 of 76,800 px near | | `tests/test_hollow_shaders.py` | judged |
 | words in every string, `caul` / `womb` anywhere in the file, comments too | 0 | `tests/test_hollow_words.py` | judged |
 
@@ -346,7 +348,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
     $F/plan/bin/hrun <id> browser 500 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets all --out $F/out/<id>/gal    # 40-80 s a kind; exit 2 = shader error or over budget; read EVERY cell and review.md
     tests/test_hollow_biomech.py                                                          # the library's own; you do not change the library
 
-Red but not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (again in the `timed` lane). If your branch is older than d6a9bea also `every holding kind's pose ... arbour` (two pose lists compared with `!==`; repaired there).
+Red but not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (since 8d585cc the fastest of six rounds counts; again in the `timed` lane). If your branch is older than d6a9bea also `every holding kind's pose ... arbour` (two pose lists compared with `!==`; repaired there).
 The timeout counts the run only; the queue comes on top. The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `hollow_*` your module names through the browser's code, U7 checks the snapshot's keys): `$F/runs/wp31r/interface.md`.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -355,6 +357,8 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 
 **0. *The new machine stands still in every hive, and runs in your gallery*: `st.on ? ... : 0`.** The tile carries no `st.on` until the first stop (proven on the server: `DK/scratch/server/st_on.py`): write `st.on !== false`, as the old kinds do (`echo` alone reads `st.on` plainly: its row declares the key and its `st0` gives it), and leave `on` out of `demo.st`, or the picture hides the fault.
 **And the one that never stops: `run = pwK`.** `pwK` and `glowK` have a floor of .25: at `pw` 0 a wheel on `pwK` alone turns at a quarter speed for ever (run), lights shine on. Take `live` from the skeleton: motors × `live * pwK`, lights × `(.25 + .75 * live) * glowK`.
+**And the glass that boils whenever the state changes: an eased `uFlow` or `uSpeed`** (this handbook's first demo had it). The shaders draw at `uTime * uFlow`, and `uTime` is the clock of the whole game: after ten minutes, a flow eased from .2 to 1 changes every point of the liquid by 8.5 % a frame for four seconds (run). Sum the speed up and divide by that very clock:
+`s.tide += speed * dt; dv.uFlow = s.tide / Math.max(.01, f.t % 3600);` (then 1.7 %, all of it the flow itself: run); beads in a `vein`: `s.bead = (s.bead + speed * dt) % spacing; dv.uSpeed = s.bead / Math.max(.01, f.t % 3600);`. A speed set once in `build` is fine. `uScroll`, `uPh`, `uBT`, `uLevel` are places, not speeds: move them freely.
 
 **Bytes, errors, fail soft**
 1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
@@ -400,7 +404,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 7. Shader-moved shapes in `D.S.g.<key>...`, made once, with `mergeX`.
 8. Moving static parts as own parts, placed with `_static`; near-only things in `_nearGroup` or `v.att`.
 9. Everything the frame needs is made in `build`; `v.s` in fractions; nothing at module level changes.
-10. Frame: eased, `f.dt` only, `k01` on every tile value, every light through `glowStep`, every pulse through `pulseStep`.
+10. Frame: eased, `f.dt` only, `k01` on every tile value, every light through `glowStep`, every pulse through `pulseStep`, no eased `uFlow` or `uSpeed` (trap 0).
 11. Runs from a tile without `on`; dead still and dark at `pw` 0 and when switched off (trap 0). Looks right: busy, jammed, faulty, power .1, broken, growing, empty, a chore.
 12. `service` with `_: ['tend', a point clear of her]`, own rows for your own chores; points inside the reach from the stand, on the machine.
 13. `onFx` survives `v === null` and junk; draws, never sounds.

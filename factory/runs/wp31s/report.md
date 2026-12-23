@@ -66,17 +66,53 @@ the measure).  Read and redrawn on what I saw: the lung, the murmur's horn, the 
 2. **`shelfward` is `distressing: False`** though audit D8 does not name it: alloc.py, the allocator's model and cantor2's fixture
    say so.
 3. **mimic, murmur, ganglion are stools**, as LAYOUT 8.5 and blocks.py have them; CLIENT Appendix B says chairs.
-4. **`hive_gen2.py` and `manager._record2`** (WP-30's files) carry one condition of mine each: `kindspec.live`.  Listed in
-   allow.txt; WP-30 builds on them.
+4. **WP-30's two files carry my one condition, `kindspec.live`, in four places**: `hive_gen2.specs_of` and `_assemble`,
+   `manager._record2` - which the coordinator's note names - and **`manager.grow_device`, which it does not name**: a growth slot
+   offers factory kinds, so without it a hive could have grown a stub.  Beside the condition only an import in each file and the
+   sentences that say what is built.  WP-30 builds on them; if it wants `grow_device` otherwise, that hunk is one line.
+4b. **Three test files that are not on my section's Files line**: tests/test_hive_gen2.py, tests/test_hollow_devices.py,
+   tests/test_hollow_factory_client.py.  They are on its acceptance list and in the note's list of suites to get green, and their
+   sentences took "registered" for "built".  allow.txt was written by me and names these and the two files above, so a clean
+   owncheck does not by itself show that they were mine to change.
 5. **`serum_vial` clears poisons, not an infection**: `body.py consume()` has no such effect.  The branch that is wanted is in
    doc_delta.md section 4.
 6. **`--check` is not part of a suite**: a kind going live must not turn a page of mine red in its builder's hands.
-7. **The three stale sentences of docs/hollow.md about the echo** ("kneeling") are left as they are on factory-next: fp/docz
+7. **Three stale sentences of docs/hollow.md about the echo** ("kneeling") are left as they are on factory-next: fp/docz
    (31b4939) has them right, and I would only have made its merge harder.  If fp/docz should not land they must be corrected.
 
 ## Findings (not mine to repair)
 
-FINDINGS
+### Three suites are red on plain factory-next because of the stubs - the tests' assumption, not the game's
+
+They belong to other packages; I changed nothing in them.  Each has a patch, tried in scratch, and a note in its owner's run
+folder (kitm and kitd work on other machines, so the essentials stand here too).
+
+* **tests/test_hollow_safety.py (kitd)**: `sec_verbs` holds every registered kind to wave 0's verbs, `floor_fuzz` lives with every
+  registered holding kind.  `runs/wp31s/safety_live.patch`.  It also makes `sec_acts` ask the panel's own rule for a verb named for
+  harm (`panel.harm_name`): by the bare word list it turns red when carousel, drover, orrery or thorn goes live (`lock`, `lock`,
+  `clamp`, `drain`, each a part of the machine that CONTROLS names).
+* **tests/test_hollow_growth.py, by tests/hollowstand.py `v2_hive` (kitm)**: the stand-in hive gets a device of every registered
+  kind, and a stub's row already carries its economy.  Two false lines in U6; in the world part W1 and W2 pick a growth slot of the
+  Mimic Glass.  `runs/wp31s/hollowstand_live.patch` (both files).
+* BACKGROUND
+
+The game's own code I went through for the same mistake: every place either reads the kind of a device that is recorded in a hive, or
+asks `kindspec.live`.
+
+### Smaller things
+
+* **`kindspec.recovery_for(need, 1)` does not ask the kind's generation**: with factory care kinds live, a v1 hive's list names them
+  too.  Harmless there (such a hive has none), and to narrow it `background.py:1249` and `manager.first_station`, which read
+  `devices.RECOVERY` for v2 hives as well, would have to use `recovery_kinds(vital, 2)`.
+* **`tools/dump_kindspec.py` leaves out the verbs and effects of live kinds**: a kind's panel writes them into its row as its class
+  loads, and the tool never loads the classes.  One line would do (`from sentient.hollow import devices` before `KS.dump()`).
+* **`serum_vial` cannot clear an infection** (deviation 5), and `session.use_item` says "You eat the ..." of every medical item (it did
+  before).
+* **A plan's `capacity` counts passing and care places, `Devices.capacity` does not** (WP-22 / WP-30).
+* **A hive founded before a kind goes live keeps that kind's bay empty** when it does (WP-30).
+* **tests/test_hud.py's browser half fails with and without this package**: the page never gets the server's answer to F4, and the
+  36 lines after it follow from that.  The same failure is on record at bases 5444a31 (runs/wp10/verdict.md) and feec39f
+  (runs/wp12/verdict.md), long before the stubs.  RTT
 
 ## For the verifier
 

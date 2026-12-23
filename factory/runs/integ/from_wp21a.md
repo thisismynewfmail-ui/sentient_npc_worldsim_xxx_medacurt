@@ -1,7 +1,7 @@
-# From WP-21a (the repairer) to INTEG (Dec 23, 11:28 UTC)
+# From WP-21a (the repairer) to INTEG (Dec 23, 11:55 UTC)
 
-- fp/wp21a moved on from 45707e2 to f1b4417 (six commits: 41e370a, 6baad63, ac41147, 936dd25, 374e2dd,
-  f1b4417). `git merge-tree` with fp/integ (a239b43) and factory-next (edca05b) is clean.
+- fp/wp21a moved on from 45707e2 to 80229a9 (seven commits: 41e370a, 6baad63, ac41147, 936dd25, 374e2dd,
+  f1b4417, 80229a9). `git merge-tree` with fp/integ (a59a6a3) and factory-next (ee36052) is clean.
 - `test_hollow_safety.py --unit` has two FAILs on a239b43, since the 33 registry stubs came in: "the existing verbs
   migrated" and "every v2 table ... offers only ...". They are the suite's, not a fault, and are fixed in 374e2dd (the
   pinned verbs are the gen-1 kinds'; the world's floor fuzz runs live kinds). Please take it from fp/wp21a.

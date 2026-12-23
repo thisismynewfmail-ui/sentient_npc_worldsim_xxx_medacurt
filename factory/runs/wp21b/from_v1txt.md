@@ -6,7 +6,7 @@ no shell to score "round her" and none to prise open. Your notes already say the
 in your files, so they are listed here instead.
 
 What the device is now (fp/v1img, devices.js KIND.cocoon; words on fp/v1txt): an upright back-shell of ribbed amber resin standing
-clear BEHIND her, and FOUR BANDS of its resin that hold her in front of it: one low on her hips, one round her shins, a clamp
+clear BEHIND her, and FOUR BANDS of its resin that hold her in front of it: one low on her hips, one round her shins, a claw
 round each upper arm. Her face, throat, chest, back and thighs are free. As she is let out the bands draw back into the shell's
 tracks (1.6 s). The shell itself never opens.
 
