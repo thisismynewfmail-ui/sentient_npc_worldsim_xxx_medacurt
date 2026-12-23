@@ -1,0 +1,16 @@
+# d3-carousel: docs text for the closer
+
+**Table of kinds**: `carousel`, Grading Carousel, block 485; 6 places, standing, pose `carousel`. Its page: docs/hollow-kinds/carousel.md. Live.
+
+**What it does**: a wheel of six plates turns past weight, blood, breath, nerve, bone and band in one game hour. Every woman read gets a ledger entry (`hive.ledger[nid]`: t, g with five grades and the confidence `c`), a grade in her med
+record and a band with its row in the census. A reading surer than 0.5 is trusted, one less sure is read as the mean.
+
+**Economy**: towndust +0.2 a newcomer; study reflex +0.04 a new subject (bell heard), anatomy +0.06 a new build (pane lit); census magazine of 12 bands. Torque below 0.3: a third of the pace, and in sight only with a Keeper at `turn`.
+
+**st keys**: k (phase), tq, act (bits of the unfolded arms), pane, mute, jam, lock, clue.
+
+**Chores**: receive, service, collect, restart, unjam, turn.
+
+**Player**: halt, mute, four one-way dials, lock / cuffs / plate, trip her cuffs, cloud (sabotage), jam (only empty), a band (loot).
+
+**Fx**: hollow_startle (the bell). **Modes**: falter, whisper and the common ones.
