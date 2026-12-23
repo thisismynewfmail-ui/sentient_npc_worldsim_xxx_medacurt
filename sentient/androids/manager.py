@@ -438,14 +438,23 @@ class AndroidManager:
         """The cell a town's machine goes in: on the ground at its spot, or the nearest free one beside it."""
         w = self.s.world
         posts = int(pl.get("posts") or 0)
-        for r in range(0, 4):
+        lvl = pl.get("lvl")                               # (how high the street is there: under an awning or an arch, it is not the top of things)
+        for r in range(0, 6):
             for dx in range(-r, r + 1):
                 for dz in range(-r, r + 1):
                     if max(abs(dx), abs(dz)) != r:
                         continue
                     x, z = int(pl["x"]) + dx, int(pl["z"]) + dz
+                    e = self.s.townreg.building_at(x, z)
+                    if e is not None and e.get("kind") not in ("plaza", "field", "graveyard", "garden") and e["x0"] <= x <= e["x1"] and e["z0"] <= z <= e["z1"]:
+                        continue                          # (in the street, not in somebody's house, nor on its roof)
                     y = pl.get("y")
-                    if y is None:
+                    if y is None and lvl is not None:
+                        y = next((q for q in (lvl, lvl - 1, lvl + 1, lvl - 2, lvl + 2, lvl - 3) if w.get(x, q - 1, z) and B.SOLID[w.get(x, q - 1, z)]
+                                  and (w.get(x, q, z) == 0 or w.get(x, q, z) and B.REPLACEABLE[w.get(x, q, z)])), None)
+                        if y is None:
+                            continue
+                    elif y is None:
                         y = w.surface_y(x, z)
                         if y is None:
                             continue

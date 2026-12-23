@@ -352,6 +352,22 @@ def world_has_them(h):
     check(len(kinds) >= 4, "heads at work in %s" % ", ".join(sorted(kinds)))
 
 
+def street(h):
+    """The machines a town has put up: in its streets, not on its roofs."""
+    s, m = h.s, h.m
+    pls = [pl for v in m.by_chunk.values() for pl in v if pl.get("lvl") is not None]
+    odd = []
+    pick = pls[:: max(1, len(pls) // 6)][:7]
+    for pl in pick:
+        h.goto([pl["x"] + 0.5, pl["lvl"] + 1, pl["z"] + 0.5], 1)
+        h.tick(0.15)
+        c = next((c for c, v in m.fix.items() if v.get("aid") == pl["aid"]), None)
+        e = s.townreg.building_at(c[0], c[2]) if c else None
+        if c is None or abs(c[1] - int(pl.get("posts") or 0) - pl["lvl"]) > 3 or e is not None and e.get("kind") not in ("plaza", "field", "graveyard", "garden"):
+            odd.append((pl["k"], c, pl["lvl"]))
+    check(pick and not odd, "%d of %d street machines looked at stand in the street" % (len(pick), len(pls)) + (": not %s" % odd if odd else ""))
+
+
 def handling(h):
     """The head as a thing that is somebody."""
     s, m, p, mgr = h.s, h.m, h.p, h.mgr
@@ -711,6 +727,7 @@ def main():
             h = Harness(data, s)
             check(True, "made in %.0f s" % (time.time() - t0))
             world_has_them(h)
+            street(h)
             print("---- a head")
             n, at = handling(h)
             print("---- a body")

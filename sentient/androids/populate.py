@@ -309,7 +309,7 @@ class Town:
             d = self.machine_head(kind, None, sp[3], own)
             pos = [sp[0] + 0.5, sp[1] + posts + MC.KINDS[kind]["at"][1], sp[2] + 0.5]
             self.put(d, pos, MC.yaw_of(sp[3]))
-            self.m._plant({"x": int(sp[0]), "z": int(sp[2]), "k": kind, "f": sp[3], "aid": d["id"], "own": own, "posts": posts})
+            self.m._plant({"x": int(sp[0]), "z": int(sp[2]), "lvl": int(sp[1]), "k": kind, "f": sp[3], "aid": d["id"], "own": own, "posts": posts})
         fields = [e for e in self.es if e.get("kind") == "field"]
         rng.shuffle(fields)
         for e in fields[:1 + (rng.random() < 0.3)]:
