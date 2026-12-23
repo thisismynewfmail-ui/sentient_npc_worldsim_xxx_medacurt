@@ -130,7 +130,7 @@ function padGeo(at, nu, nv, th) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-const PAD_BACK = (u, v, h, o) => { const y = 0.71 + 0.29 * v; o[0] = u * (0.19 + 0.05 * Math.sin(Math.PI * v) - 0.05 * v); o[1] = y + h * 0.43; o[2] = backZ(y) - 0.04 * u * u - 0.012 - h; };
+const PAD_BACK = (u, v, h, o) => { const y = 0.71 + 0.29 * v; o[0] = u * (0.19 + 0.05 * Math.sin(Math.PI * v) - 0.05 * v); o[1] = y + h * 0.43; o[2] = backZ(y) - 0.04 * u * u - 0.045 - h; };
 const PAD_SEAT = (u, v, h, o) => { o[0] = u * 0.18; o[1] = 0.61 + h; o[2] = -0.2 + 0.3 * v; };
 // a column that reads as grown: scutes of chitin riding over each other up a path (n of them), r(t) its thickness
 function scutes(path, r, n, o = {}) {
@@ -180,7 +180,7 @@ function still(g) { const n = g.attributes.position.count, h = new THREE.BufferG
 const ringAt = (k, a, d = 2.36, y = 0) => [Math.cos(a) * d * k, RING_Y + y + 0.16 * Math.cos(2 * a + 0.2), Math.sin(a) * d * k];
 // the diaphragm: a dark drawn sheet under the lungs' feet, folded toward the collar on the hub
 function sheetGeo(k) {
-  const N = 36, p = [], u = [], ix = [], rows = [[0.19, 0.12], [0.3, -0.02], [0.6, -0.16], [0.85, -0.14], [0.98, 0.0]];
+  const N = 36, p = [], u = [], ix = [], rows = [[0.19, 0.12], [0.3, -0.02], [0.6, -0.2], [0.86, -0.25], [0.985, -0.06]];
   for (const [f, y] of rows) for (let j = 0; j <= N; j++) { p.push(...ringAt(k, j / N * TAU, 2.36 * f, y + (j % 2 ? 0.035 : -0.035) * (1.25 - f))); u.push(j / N * 8, f * 2.4 * k); }
   for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < N; j++) { const v = i * (N + 1) + j, w = v + N + 1; ix.push(v, v + 1, w, w, v + 1, w + 1); }
   const g = new THREE.BufferGeometry();
@@ -206,8 +206,8 @@ function shapes(g, key, L) {
   L.seats.forEach((cell) => { const y = yawOf(cell), c = inOf(cell); for (const p of [padGeo(PAD_BACK, 6, 4, 0.03), padGeo(PAD_SEAT, 4, 3, 0.026)]) air.push(still(p.rotateY(y).translate(c[0], 0, c[1]))); });
   g['lungAir' + key] = mergeX(air);
   // what the lung sends out, as light in a vein along each way: pneuma down the three pipes, the rhythm up the spine (aT 0..WAY_M)
-  const way = (path, off, r) => setT(sweep(path.map((p, i) => [p[0] + off[0] * r, p[1] + (i ? 0 : 0.02), p[2] + off[1] * r]), 0.022, { radial: 3, nseg: 12 }), 0, WAY_M);
-  g['lungWay' + key] = mergeX([...L.pipes.map((c, i) => { const u = dirOf(c); return way(pipePath(L, i), [-u[1], u[0]], [0.16, 0.13, 0.145][i]); }), way(SPINE(L.k), [0.75, 0.66], 0.2 * Math.sqrt(L.k))]);
+  const way = (path, off, r) => setT(sweep(path.map((p, i) => [p[0] + off[0] * r, p[1] + (i ? 0 : 0.02), p[2] + off[1] * r]), 0.03, { radial: 3, nseg: 14 }), 0, WAY_M);
+  g['lungWay' + key] = mergeX([...L.pipes.map((c, i) => { const u = dirOf(c); return way(pipePath(L, i), [0.75 * u[0] - 0.66 * u[1], 0.75 * u[1] + 0.66 * u[0]], PIPE_R[i] * 1.5); }), way(SPINE(L.k), [0.75, 0.66], 0.2 * Math.sqrt(L.k))]);
   if (g.lungWheel) return;
   // the mask, in metres for a head of nominal size, its origin on her face over the upper lip, its front toward -z: a soft rolled
   // rim round nose, mouth and chin; the shell over them, drawn out into a keel over each cheek; two bands round the back of her
@@ -279,7 +279,7 @@ function swell(dev, v, f) {
   v.mF.uPh = v.breathU.uPh = s.ph * TAU; v.mF.uAmp = s.amp / VEINS; v.breathU.uAmp = s.amp;
   // 4. their light is the ring's rhythm, in the colour the panel's looks give it; what they send out runs in the other
   if (dev.cfg !== v.cfgSeen) { v.cfgSeen = dev.cfg; tint(v, dev.cfg || NO_CFG); }
-  const li = (0.2 + 0.4 * s.rh) * (0.8 + 0.2 * s.b) * dev.glowK * falter * (0.25 + 0.75 * s.live);
+  const li = (0.1 + 0.52 * s.rh) * (0.8 + 0.2 * s.b) * dev.glowK * falter * (0.25 + 0.75 * s.live);
   v.coreDv.uI += glowStep(li * 3.4 - v.coreDv.uI);
   v.mF.uInner += glowStep(li * 1.1 - v.mF.uInner);
 }

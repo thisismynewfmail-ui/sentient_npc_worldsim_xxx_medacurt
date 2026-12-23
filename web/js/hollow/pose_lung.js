@@ -21,6 +21,9 @@ registerPose('lung', {
     const h = C.hold, strike = isStrike(h.m);
     recline(p, C.B, o, C.px, BACK, 0.25, 0.9);
     restArms(p, 0.25, 0.1, 1.1);
+    // (a tall woman's shoulders are higher over the same rests: her forearms go down to them)
+    const tall = C.m ? c01((C.m.s - 0.048) / 0.0133) : 0.4;
+    p.elL -= 0.3 * tall; p.elR -= 0.3 * tall;
     p.headX = (p.headX || 0) - 0.1;
     if (strike) {
       // quick and short, out of step with the ring; her head back, her eyes going from one of the others to the next
