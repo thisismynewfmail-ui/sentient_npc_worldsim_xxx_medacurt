@@ -446,12 +446,15 @@ class Carousel(Kind):
         self._shows(dev)
 
     def _shows(self, dev):
-        """What the tile says of her cuffs (a bit a plate whose pair hangs open) and of the bander's stack (whole bands)."""
-        cuf = 0
+        """What the tile says of the cuffs (a bit a plate whose pair hangs open), of the bands (a bit a woman whose bracelet
+        has its light) and of the bander's stack (whole bands)."""
+        cuf = ban = 0
         for i, nid in enumerate(dev.get("occ") or ()):
-            if nid and not self.look(dev, i)["cuff"]:
-                cuf |= 1 << i
-        dev["st"].update(cuf=cuf, mag=int(clamp(f_((dev.get("tray") or {}).get("census")), 0.0, MAG) + 1e-6))
+            if nid:
+                p = self.look(dev, i)
+                cuf |= 0 if p["cuff"] else 1 << i
+                ban |= 1 << i if p["done"] or p["dw"][5] >= 0.5 else 0
+        dev["st"].update(cuf=cuf, ban=ban, mag=int(clamp(f_((dev.get("tray") or {}).get("census")), 0.0, MAG) + 1e-6))
 
     def _done_t(self, dev, p, now):
         """The clock time her sixth station ended, in the stretch just turned."""

@@ -12,8 +12,8 @@ ROW = dict(
     slots=6, holds=True, capacity=False, crowned=False, pose="carousel", recovery=None, care=False, passage=False,
     free_label="Lower her plate", free_s=2.0, med_drift=False,
     # the tile: k the station the first plate stands at (0..5), tq the shaft's torque, act a bit a station at work, mute, pane
-    # (the lantern lit), jam, lock, cuf a bit a plate whose cuffs hang open, mag the whole bands on the bander's stack
-    st={"k": 0, "tq": 0.1, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0, "cuf": 0, "mag": 0},
+    # (the lantern lit), jam, lock, cuf a bit a plate whose cuffs hang open, ban one a woman banded, mag the whole bands on the bander's stack
+    st={"k": 0, "tq": 0.1, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0, "cuf": 0, "ban": 0, "mag": 0},
     draw=0.01, idle=0.0, needs_power=True, shed=2,
     makes={"ledger": 1.0, "grade": 1.0, "census": 1.0, "towndust": 0.0, "reflex": 0.0, "anatomy": 0.0, "_how": "graded"},
     # (no rate: once from each new subject, by the reading itself - dev_carousel.NEWCOMER has the amounts)
