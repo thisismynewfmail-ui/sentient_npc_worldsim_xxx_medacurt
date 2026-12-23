@@ -1,0 +1,38 @@
+diff --git a/tests/test_hive_gen2.py b/tests/test_hive_gen2.py
+index bb3cc16..0e64973 100644
+--- a/tests/test_hive_gen2.py
++++ b/tests/test_hive_gen2.py
+@@ -1,8 +1,13 @@
+ """Generator v2 (sentient/hollow/hive_gen2.py): every size and doctrine built, checked and walked (layout.md 21.2).
+ 
+-    python tests/test_hive_gen2.py            the matrix: 3 sizes x 5 doctrines x 2 seeds (~50 s on two cores)
++    python tests/test_hive_gen2.py            the matrix: 3 sizes x 5 doctrines x 2 seeds of the first plan (~50 s on two
++                                              cores), and three of the layout variants, other ones every day
+     python tests/test_hive_gen2.py --quick    one doctrine per size (small choir, medium harvest, large transport; ~12 s)
++                                              and one layout variant of the day
++    python tests/test_hive_gen2.py --variants all   the nightly matrix: every layout variant x 3 sizes x harvest and labor
+     python tests/test_hive_gen2.py --jobs=1   in one process (the matrix ~95 s); --jobs=N: N worker processes (default 2)
++        --variants 3,7 | none    these variants in every size | none        --sizes small,large    those sizes alone
++        --only-variants          without the first plan's matrix            --day N                the sample of day N
+ 
+ Every plan is proved twice over, as the stamp leaves it (stamp.compile_hive2 writes a device's own blocks only for the
+ devices in the hive's record): "today" - the parts of the kinds the registry has (the 14 old kinds); every other planned
+@@ -36,6 +41,18 @@ factory as it will be once every kind has its block).  For each:
+ 
+ Seed 77 differs from seed 1234 only in dressing (the lining's flesh, the gallery's taste, the spawn shuffle): its grid is
+ checked to be seed 1234's but for flesh/carapace/bone (so every walk proof holds for it) and its own points walked.
++
++The layout variants (hive2/variants.py: which hall stands where on the lower decks, in which of its forms) are other plans of
++the same factory.  Each is proved as the first plan is - a to m, today and full, by two builds of one seed and one of a
++seed whose own hive it is - and held against the first plan of its size and doctrine (o):
++
++  o  the same factory: the same rooms, kinds of room and decks, every hall of its size (a quarter turn apart), every
++     placement seen from its own front exactly as in the first plan - nothing mirrored, nothing left behind -, the same
++     mains, tanks, seal-doors and stations; nobody has much farther to walk; every two decks parted by a solid cell; from
++     the column the eye runs down each spoke into its hall; the Long Throat a closed way three wide wherever it winds; the
++     Crown entered by its seal-door alone; the land over it as siting reckons.  And of the table: the pinned seeds (1234,
++     77, 7) are the first plan, some other seeds are what they were when hives of the game were first founded, every wish
++     in it is a form some hall has, turn.py turns every field of a record that holds a place
+ """
+ import collections
+ import json

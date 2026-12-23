@@ -8,3 +8,7 @@ Measured in the cells of three real hives.
 - Thin mains crossing the ring (speaking tube deck 2 at 271 degrees; conduit deck 3 at 353-355; water deck 3 at 156-158): lead that piece over the ring through the rock (feet + 6.7 and higher): the one change to tubes.py ways1 may
   make, its suite's pins move with it; or let them pass in the gap.
 - A return wheel at the ends of the loop is drawn by ways3: give it in the record (for instance `wheels: [[x, y, z, r], ...]`) and say so in interface.md.
+
+## 12:42 UTC
+Step 1 (6e26e0ca) is accepted, with all its deviations. ways3 and the halls wait for steps 2 to 4: write a READY.md line for each finished step. Read from_z6_and_coordinator.md in this folder: rails laid in the hall's own frame, free in ALL layout variants (package z6, built beside you on this machine; its
+builder writes to from_z6.md here), and your share of build_hive2 measured by processor time, budget 8 %.

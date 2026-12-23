@@ -1,0 +1,245 @@
+diff --git a/sentient/hollow/hive2/build.py b/sentient/hollow/hive2/build.py
+index 122b4c3d..0dd3fddd 100644
+--- a/sentient/hollow/hive2/build.py
++++ b/sentient/hollow/hive2/build.py
+@@ -71,7 +71,7 @@ class Hive2(V1._Hive):
+         self.var = VR.TABLE[self.variant]     # which hall stands where, in which form (layout.md 10.5)
+         self.frames = {}                      # a hall's (or a hall group's) name -> the frame it was built in; none: h
+         self.sectors = {}                     # a hall group's name -> its sector's frame (the turn without the shift)
+-        self.ways = {}                        # a main's name -> the cells (x, z) it runs through, for tubes.place
++        self.mains = {}                       # a main's name -> the cells (x, z) it runs through, for tubes.place
+         self.throats = {}                     # deck -> its Long Throat's spans
+         x0, x1, z0, z1, y0, y1 = GRID_BOX[size]
+         self.g = Grid(x0, x1, z0, z1, y0, y1)
+diff --git a/sentient/hollow/hive2/common.py b/sentient/hollow/hive2/common.py
+index 5591ce6c..311455fe 100644
+--- a/sentient/hollow/hive2/common.py
++++ b/sentient/hollow/hive2/common.py
+@@ -36,8 +36,13 @@ def throat_ring(h, deck, feet, top_side=5, top_mid=7):
+         sp = {}
+         for (x, z) in disc_cells(AX[0], AX[1], RING[1] + BEND):
+             dx, dz = x + 0.5 - AX[0], z + 0.5 - AX[1]
+-            t = (math.hypot(dx, dz) - rm - bend(h, deck, math.degrees(math.atan2(dz, dx)))) / hw
++            r, b = math.hypot(dx, dz), math.degrees(math.atan2(dz, dx))
++            t = (r - rm - bend(h, deck, b)) / hw
+             if abs(t) <= 1.0:
++                # (the vault springs from the way's middle: where the way runs aslant its walls are nearer than along the
++                # radius, and its roof stands as high over the racks as it does over the true ring)
++                slope = (bend(h, deck, b + 1.0) - bend(h, deck, b - 1.0)) / math.radians(2.0) / rm
++                t /= math.hypot(1.0, slope)
+                 sp[(x, z)] = (feet, feet + top_side - 1 + int(round((top_mid - top_side) * (1.0 - t * t))))
+     h.carve_spans("throat_d%d" % deck, sp, deck=deck, rib=4, flesh=50, centre=AX, kind="throat")
+     h.throats[deck] = sp
+diff --git a/sentient/hollow/hive2/deck2.py b/sentient/hollow/hive2/deck2.py
+index 3870a4d0..a6314371 100644
+--- a/sentient/hollow/hive2/deck2.py
++++ b/sentient/hollow/hive2/deck2.py
+@@ -9,7 +9,7 @@ Every hall is written in the coordinates it has there and built through its fram
+ (variants.py) stands the halls in other sectors and chooses among the forms the builders below know: the Sanguine Hall's
+ side rooms behind the keepers' lane, the other way round there, or at the hall's ends; an arcade through the Recovery Wing;
+ the Root Hall beside the Warm Gallery; the Crown's side rooms at either end, a choir screen between it and the Long Throat.
+-The cells the mains run through (tubes.place) are written down where the ways are cut: h.ways.
++The cells the mains run through (tubes.place) are written down where the ways are cut: h.mains.
+ """
+ import math
+ 
+@@ -59,11 +59,11 @@ def sanguine(h):
+     Haem Orreries in a row under a catwalk (feet -20) along the west wall; the Mill Gallery and the Lower Ward behind the
+     lane; the aliens' Mending Hall to the north (small hives: spinnerets and bellows in the hall itself)."""
+     v, s = h.place("sanguine", "sanguine_catwalk")
+-    h.ways["sanguine"] = s.cells((60, 29), (46, 29))
++    h.mains["sanguine"] = s.cells((60, 29), (46, 29))
+     cap_frame, cap_orrery = h.capn("frame"), h.capn("orrery")
+     nslot = max(cap_frame, (cap_orrery * 4 + 2) // 3)
+     x0, x1, z0, z1 = 62, 77, 8, 11 + 3 * nslot + 3
+-    h.ways["haem"] = v.cells((75, (z0 + z1) // 2)) + h.ways["sanguine"]
++    h.mains["haem"] = v.cells((75, (z0 + z1) // 2)) + h.mains["sanguine"]
+     v.carve_spans("sanguine", vault(x0, z0, x1, z1, F2, 9, 10, axis="z"), deck=2, rib=3, flesh=90)
+     s.carve_spans("sanguine_link", box(57, 28, 62, 31, F2, F2 + 4), deck=2, rib=0, kind="corridor")
+     # the belt along x 74 flowing south into the deck's gullet
+@@ -128,16 +128,17 @@ def sanguine(h):
+         gal, ward = v.at(0, -13, z1 + 3 - 12), v.at(0, -13, 5 - 44)
+         gal_door, ward_door = box(68, z1, 71, z1 + 3, F2, F2 + 3), box(68, 5, 71, 8, F2, F2 + 3)
+         q = h.frames["mending_hall"] = h.at(h.var.sector["sanguine"] + 1).at(0, -52, 16)
+-        h.ways["ichor"] = ward.cells((82, 36)) + v.cells((70, 6), (76, 20)) + s.cells((60, 29), (42, 29)) + q.cells((78, 0), (69, 1))
+-        h.ways["plasma"] = gal.cells((82, 18)) + v.cells((70, z1 + 1), (70, z1 - 4))
++        h.mains["ichor"] = ward.cells((82, 36)) + v.cells((69, 6), (67, 11), (67, 25)) + s.cells((60, 29), (42, 29))\
++                                + q.cells((78, 0), (69, 1))
++        h.mains["plasma"] = gal.cells((82, 18)) + v.cells((70, z1 + 1), (70, z1 - 4))
+     else:
+         # (behind the lane; changed over: the ward to the north, the gallery to the south)
+         over = form == "over"
+         gal, ward = (v.at(0, 0, 44 - 25), v.at(0, 0, 12 - 28)) if over else (v, v)
+         gal_door = box(77, 36, 79, 38, F2, F2 + 3) if over else box(77, 17, 79, 19, F2, F2 + 3)
+         ward_door = box(77, 17, 79, 19, F2, F2 + 3) if over else box(77, 33, 79, 35, F2, F2 + 3)
+-        h.ways["ichor"] = ward.cells((82, 36), (78, 34)) + v.cells((76, 20), (70, 6), (70, 0))
+-        h.ways["plasma"] = gal.cells((82, 18), (78, 18), (76, 18))
++        h.mains["ichor"] = ward.cells((82, 36), (78, 34)) + v.cells((76, 20), (70, 6), (70, 0))
++        h.mains["plasma"] = gal.cells((82, 18), (78, 18), (76, 18))
+     h.frames["mill_gallery"], h.frames["lower_ward"] = gal, ward
+     # the Mill Gallery: spinnerets in two facing rows
+     gal.carve_spans("mill_gallery", vault(79, 12, 86, 25, F2, 5, 6, axis="z"), deck=2, rib=2, flesh=60)
+@@ -177,7 +178,7 @@ def recovery(h):
+     """The Recovery Wing (first plan: south): Replenishment Orchards (rings of six couches round a tree), the Mending Row of
+     arbours in alcoves along the south wall, Hush Cradles hanging along the north wall."""
+     v, s = h.place("recovery")
+-    h.ways["recovery"] = s.cells((29, 59), (29, 46), (29, 37))
++    h.mains["recovery"] = s.cells((29, 59), (29, 46), (29, 37))
+     small = h.size == "small"
+     no = max(1, h.capn("orchard"))
+     x0, x1, z0, z1 = 6, 10 + 14 * no + (0 if no == 3 else 6), 62, (72 if small else 76)
+@@ -220,12 +221,14 @@ def recovery(h):
+ 
+ def arcade(v, xs, z0, z1):
+     """The wing divided into bays, one a tree: at each x a pair of bone piers (z0 + 3 and z1 - 3: the cradles' lane, the
+-    trees' and the Mending Row's pass between them) under a beam that closes the vault above the fifth cell."""
++    trees' and the Mending Row's pass between them) under a beam that closes the vault above the fifth cell - broken over
++    the piers' heads, two cells wide, where the racks of the wing's rail go through (transport.md 4)."""
++    gaps = (z0 + 3, z0 + 4, z1 - 3, z1 - 2)
+     for x in xs:
+         for z in range(z0, z1 + 1):
+             pier = z in (z0 + 3, z1 - 3)
+             for y in range(F2, F2 + 9):
+-                if v.block(x, y, z) == AIR and (pier or y >= F2 + 5):
++                if v.block(x, y, z) == AIR and (y < F2 + 5 and pier or y >= F2 + 5 and z not in gaps):
+                     v.set(x, y, z, BONE)
+ 
+ 
+@@ -310,8 +313,8 @@ def crown(h):
+         v.set_undef(x, F2 - 1, zp, BONE)
+         v.dev("organ", (x, F2, za), SOUTH, (x, F2, za + 1), "choir_crown", 2, built=i < h.n("organ"))
+     nz = -5 if small else -8
+-    h.ways["ganglion"] = v.cells((30, nz + 2)) + s.cells((29, -1), (29, 12))
+-    h.ways["speaking"] = v.cells((30, nz - 2)) + s.cells((30, 5))
++    h.mains["ganglion"] = v.cells((30, nz + 2)) + s.cells((29, -1), (29, 12))
++    h.mains["speaking"] = v.cells((30, nz - 2)) + s.cells((30, 5))
+     v.dev("nexus", (30, F2, nz), NORTH, (30, F2, nz + 1), "choir_crown", 2)
+     for (x, z) in ((27, nz - 3), (33, nz - 3), (27, nz + 3), (33, nz + 3)):
+         for y in range(F2, -16):
+diff --git a/sentient/hollow/hive2/deck3.py b/sentient/hollow/hive2/deck3.py
+index 785cbadb..66ef3793 100644
+--- a/sentient/hollow/hive2/deck3.py
++++ b/sentient/hollow/hive2/deck3.py
+@@ -78,9 +78,9 @@ def coil(h):
+     xm = (x0 + x1) // 2
+     v.carve_spans("coil_hall", vault(x0, z0, x1, z1, F3, 9, 10, axis="z"), deck=3, rib=3, flesh=40)
+     s.carve_spans("coil_link", box(57, 28, 62 + max(0, v.shift()[0]), 31, F3, F3 + 4), deck=3, rib=0, kind="corridor")
+-    h.ways["coil"] = s.cells((60, 29), (46, 29))
+-    h.ways["heat"] = v.cells((73, 23)) + h.ways["coil"]
+-    h.ways["conduit"] = v.cells((73, 20)) + s.cells((46, 30))
++    h.mains["coil"] = s.cells((60, 29), (46, 29))
++    h.mains["heat"] = v.cells((73, 23)) + h.mains["coil"]
++    h.mains["conduit"] = v.cells((73, 20)) + s.cells((46, 30))
+     zs0 = 6 if long_ else 17
+     strings = [(x1 - 1, zs0, WEST), (63, zs0, EAST)] + ([(x1 - 1, 25, WEST), (63, 25, EAST)] if long_ else [])
+     for i, (x, zs, f) in enumerate(strings[:h.capn("galvanic")]):
+@@ -195,8 +195,10 @@ def galley_ways(h, v, s, z1, zw, over):
+     between the two halls, the Well Hall's own way to the Long Throat; and the cells the sap and water mains run through.
+     (In the first plan the spoke's link stops a cell short of the cross corridor: every variant joins them.)"""
+     gal, well = h.frames["galley_hall"], h.frames["well_hall"]
+-    h.ways["sap"] = gal.cells((-8, 13)) + s.cells((-1, 29), (12, 29))
+-    h.ways["water"] = well.cells((-8, 44)) + s.cells((0, 41), (7, 40))
++    # (changed over, a hall's far end is the one beside the column: its main begins there, clear of the rail loop within)
++    m = gal.room_box("galley_hall")[0] if over else -8
++    h.mains["sap"] = gal.cells((m, 13)) + s.cells((-1, 29), (12, 29))
++    h.mains["water"] = well.cells((-8, 44)) + s.cells((0, 41), (7, 40))
+     link, cross = (-3 if h.var.plain else -8, 28, 2, 31), (-8, 21, -5, 33)
+     if h.var.plain:
+         return [("galley_link", s, link), ("galley_well_link", v, cross), ("well_link", s, (-3, 40, 6, 43)),
+@@ -216,7 +218,7 @@ def galley_ways(h, v, s, z1, zw, over):
+         ways = [("galley_link", s, link), ("galley_well_link", v, cross), ("well_link", s, (-3, 40, 6, 43)),
+                 ("well_ring_link", s, (6, 37, 9, 43))]
+     # (the water main: out by the Well Hall's own way, along the Long Throat, down the spoke)
+-    h.ways["water"] = well.cells((-8, 44)) + s.cells(door) + [C.ring_cell(h, 3, bearing)] + s.cells((13, 30))
++    h.mains["water"] = well.cells((m, min(44, zw - 3))) + s.cells(door) + [C.ring_cell(h, 3, bearing)] + s.cells((13, 30))
+     return ways
+ 
+ 
+@@ -252,7 +254,7 @@ def mill(h):
+     q = quadrant(h, "mill_hall")
+     q.carve_spans("mill_hall", box(36, 12, 47, 24, F3, F3 + 6), deck=3, rib=2, flesh=60)
+     q.carve_spans("mill_door", box(33, 21, 37, 25, F3, F3 + 4), deck=3, rib=0, kind="corridor")
+-    h.ways["line_shaft"] = q.cells((38, 18), (35, 23))
++    h.mains["line_shaft"] = q.cells((38, 18), (35, 23))
+     for k in range(h.capn("stepmill")):
+         dz = 4 * k
+         parts = [(x, F3, z, "hollow_socket", 0) for x in range(39, 46) for z in (17 + dz, 18 + dz) if (x, z) != (45, 17 + dz)]
+diff --git a/sentient/hollow/hive2/tubes.py b/sentient/hollow/hive2/tubes.py
+index 41f29cf0..63eb8f93 100644
+--- a/sentient/hollow/hive2/tubes.py
++++ b/sentient/hollow/hive2/tubes.py
+@@ -78,9 +78,9 @@ def place(h):
+                              K(315, F1), K(315, F2), K(315, F3)])
+ 
+     def W(name, feet):
+-        """The cells a main runs through between its hall and the column (h.ways: written where the ways are cut, in
++        """The cells a main runs through between its hall and the column (h.mains: written where the ways are cut, in
+         whichever sector the variant has the hall)."""
+-        return [P(x, z, feet) for (x, z) in h.ways[name]]
++        return [P(x, z, feet) for (x, z) in h.mains[name]]
+ 
+     # the wing stations' branches: each station -> its way to the column -> the Spine
+     ways = {"hub_blood": [P(48, 42, F1), P(38, 36, F1), P(38, 29, F1), K(315, F1)],
+diff --git a/tests/test_hive_gen2.py b/tests/test_hive_gen2.py
+index 47f779c9..488cbc00 100644
+--- a/tests/test_hive_gen2.py
++++ b/tests/test_hive_gen2.py
+@@ -563,10 +563,11 @@ def check_logistics(plan, tag, grid):
+     check(len(plan["tanks"]) == 6, "not all six tanks placed", "%s %s" % (tag, [t["kind"] for t in plan["tanks"]]))
+ 
+ 
+-def check_compile(plan, tag, rots=(0, 1, 2, 3)):
++def check_compile(plan, tag, rots=(0, 1, 2, 3), slow=1.0):
+     """stamp.compile_hive2 at each rotation, applied into fresh chunks: every defined cell of the plan - with the parts of
+     the devices in the record (today's kinds) and nothing of the others - lands in the world turned with the hive; the
+-    budgets of layout.md 17 (compile time, the writes' memory, a chunk's apply time).  Returns the figures."""
++    budgets of layout.md 17 (compile time, the writes' memory, a chunk's apply time), those of time times `slow` (slowness()).
++    Returns the figures."""
+     import gc
+     import tracemalloc
+     from sentient.hollow import stamp as ST
+@@ -631,10 +632,10 @@ def check_compile(plan, tag, rots=(0, 1, 2, 3)):
+             else:
+                 check(t is None, "a tile stamped for a device not in the record", "%s %s" % (tag, d["id"]))
+         figs.append((rot, t_c, len(writes), sum(len(e.runs) for e in writes.values()), mem, worst))
+-        check(t_c < 0.35, "compile_hive2 over its budget (0.35 s)", "%s rot %d %.2f s" % (tag, rot, t_c))
++        check(t_c < 0.35 * slow, "compile_hive2 over its budget (0.35 s)", "%s rot %d %.2f s" % (tag, rot, t_c))
+         check(mem < 8e6, "compiled writes over their budget (8 MB)", "%s %.1f MB" % (tag, mem / 1e6))
+-        check(worst[1] < 0.001, "a chunk's runs over their budget (1 ms)", "%s %.2f ms" % (tag, worst[1] * 1000))
+-        check(worst[0] < 0.005, "applying a chunk's writes over its budget (5 ms)", "%s %.2f ms" % (tag, worst[0] * 1000))
++        check(worst[1] < 0.001 * slow, "a chunk's runs over their budget (1 ms)", "%s %.2f ms" % (tag, worst[1] * 1000))
++        check(worst[0] < 0.005 * slow, "applying a chunk's writes over its budget (5 ms)", "%s %.2f ms" % (tag, worst[0] * 1000))
+     return figs
+ 
+ 
+@@ -751,6 +752,12 @@ def fixed_work():
+     return CPU() - t0
+ 
+ 
++def slowness(work):
++    """How much slower than idle this machine runs just now, by the fixed work done beside what is measured (1 to 2.2: a
++    machine busy beyond that proves nothing about a budget, and one that is idle allows nothing)."""
++    return min(2.2, max(1.0, sum(work) / len(work) / 0.0178))
++
++
+ def run_pair(size, doctrine, quick=False):
+     """Every check of one size and doctrine (both seeds).  Returns (fails, examples, row)."""
+     FAILS.clear()
+@@ -796,7 +803,7 @@ def run_pair(size, doctrine, quick=False):
+         for c in q["spawn"]:
+             check(tuple(c) in R and tuple(c) in back, "seed 77: a spawn point unreached (%s)" % name, "%s %s" % (tag, c))
+     if doctrine == "harvest" or quick:
+-        figs = check_compile(p, tag, rots=(0, 1, 2, 3) if size == "large" else (0, 1))
++        figs = check_compile(p, tag, rots=(0, 1, 2, 3) if size == "large" else (0, 1), slow=slowness(work + [fixed_work()]))
+         qsteps, qn = check_queue(p, tag)
+         print("     %-17s the queue stamped %d loaded chunks in %d steps of %.0f ms" % (tag, qn, qsteps, 3.0))
+         g = p["grid"]
+@@ -1167,7 +1174,7 @@ def run_variant(v, size, doctrine):
+     check_escape(p, wf, gf, tag)
+     check_crown(p, wf, gf, tag)
+     held = check_variant(p, v, tag, info["full"], gf) if info["full"].get("R") else {}
+-    check_compile(p, tag, rots=((v + T.SIZES.index(size)) & 3,))
++    check_compile(p, tag, rots=((v + T.SIZES.index(size)) & 3,), slow=slowness([fixed_work(), fixed_work()]))
+     # a hive of its own that is this variant (its record holds the seed alone): the same geometry in another dressing
+     own = next(s for s in range(1, 100000) if G2.variant_of(s) == v and s not in VR.PINNED)
+     q = G2.build_hive2(own, doctrine, size)

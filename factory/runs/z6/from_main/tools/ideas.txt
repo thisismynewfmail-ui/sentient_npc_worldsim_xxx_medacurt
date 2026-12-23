@@ -1,0 +1,15 @@
+1  WRSC/GNCL  east and west changed over on both decks (blood over power still, now in the west)
+2  SCWR/CLGN  north and south changed over on both decks
+3  WCSR/GLCN  both decks half round
+4  CRWS/LNGC  east and north changed over on both decks
+5  WRCS/GNLC  three halls of each deck moved one on (sanguine/coil E->N, crown/loom N->W, warm/galley W->E); south as first
+6  SRCW/GLNC  deck 2: west and north changed over; deck 3: all four moved
+7  CRSW/NLGC  deck 2: three moved (S->W, W->N, C->E); deck 3: three moved (coil->N, loom->S, sleep->E)
+8  WCRS/CLGN  deck 2: all four moved; deck 3: north and south changed over
+9  SCRW/LNGC  deck 2: three moved round the Sanguine Hall; deck 3: east and north changed over
+10 RCSW/GNCL  deck 2: all four moved; deck 3: east and west changed over
+11 RCWS/NLGC  both decks: three moved the same way (blood over power in the north)
+12 WRSC/GLNC  deck 2 of 1 over deck 3 of 6
+13 SCWR/GNLC  deck 2 of 2 over deck 3 of 5
+14 SRCW/GLCN  deck 2 of 6 over deck 3 half round
+15 WCSR/CNGL  deck 2 half round over the first deck 3

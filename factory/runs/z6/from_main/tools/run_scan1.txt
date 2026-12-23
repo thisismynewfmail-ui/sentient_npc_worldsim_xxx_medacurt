@@ -1,0 +1,1 @@
+z6 scan1.sh rc=0 305s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/z6/logs/101226_3062_scan1.sh.log

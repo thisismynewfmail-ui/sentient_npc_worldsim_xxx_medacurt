@@ -1,5 +1,5 @@
 diff --git a/sentient/hollow/hive2/ways.py b/sentient/hollow/hive2/ways.py
-index 13cf377f..aa2c1dd1 100644
+index 13cf377f..0899531c 100644
 --- a/sentient/hollow/hive2/ways.py
 +++ b/sentient/hollow/hive2/ways.py
 @@ -22,7 +22,8 @@ ENV = {
@@ -12,7 +12,34 @@ index 13cf377f..aa2c1dd1 100644
      "bridge": ((0.35, -0.6, 0.3),),
  }
  HEAD = {"rack": (2.5, 3.0), "rope": (2.5, 3.0), "belt": (2.4, 2.4), "post": (2.2, 2.2), "bridge": (2.5, 3.0)}
-@@ -185,6 +186,14 @@ def _seg_seg(p, q, a, b):
+@@ -82,9 +83,7 @@ class Space:
+ 
+     def __init__(self, grid, rooms, specs, tubes, stairs=(), tanks=(), reach=()):
+         self.g = grid
+-        self.levels = {}                                # column -> the feet levels people walk at (the build's walk)
+-        for x, y, z in reach:
+-            self.levels.setdefault((x, z), []).append(y)
++        self.reach, self._levels = reach, None
+         self.rooms = rooms
+         self.rix = RoomIndex(rooms)
+         self.boxes = []
+@@ -118,6 +117,15 @@ class Space:
+             for a, b in zip(t["pts"], t["pts"][1:]):
+                 self.tubes.append((a, b, r, t["id"]))
+ 
++    @property
++    def levels(self):
++        """column -> the feet levels people walk at (the build's walk; the proofs' alone: made when first asked for)."""
++        if self._levels is None:
++            self._levels = {}
++            for x, y, z in self.reach:
++                self._levels.setdefault((x, z), []).append(y)
++        return self._levels
++
+     def solid(self, x, y, z):
+         """Is the cell in the way?  (undefined: the land's rock; a vein lies flat on its wall and is none)"""
+         v = self.g.get(x, y, z)
+@@ -185,6 +193,14 @@ def _seg_seg(p, q, a, b):
  STEP = 0.25
  
  
@@ -27,7 +54,25 @@ index 13cf377f..aa2c1dd1 100644
  def sweep(way, path=None):
      """(s, point, horizontal unit direction, half length, y0, y1) of every quarter metre of the way outside the rock - the
      half length and the heights cover the whole quarter metre, whatever its bend or climb."""
-@@ -210,7 +219,7 @@ def prove(sp, way, path=None):
+@@ -194,6 +210,7 @@ def sweep(way, path=None):
+     ds = ln / n
+     rock = way.get("rock") or ()
+     last = (1.0, 0.0)
++    level = all(q[1] == way["pts"][0][1] for q in way["pts"]) if "pts" in way else False
+     for i in range(n):
+         s = (i + 0.5) * ds
+         if any(a + EPS < s < b - EPS or a + EPS < s + ln < b - EPS for a, b in rock):
+@@ -202,6 +219,9 @@ def sweep(way, path=None):
+         h = math.hypot(p[3], p[5])
+         if h > 0.05:
+             last = (p[3] / h, p[5] / h)
++        if level:
++            yield s, p, last, ds / 2 * h + 0.004, p[1], p[1]
++            continue
+         q0, q1 = WP.at(path, s - ds / 2 + 1e-9), WP.at(path, s + ds / 2 - 1e-9)
+         yield s, p, last, ds / 2 * h + 0.004, min(q0[1], q1[1], p[1]), max(q0[1], q1[1], p[1])
+ 
+@@ -210,7 +230,7 @@ def prove(sp, way, path=None):
      """Every fault of a way against the rules of transport.md 3.1 (clearance, headroom, climb): [(rule, s, what), ...]."""
      out = []
      m = way["m"]
@@ -36,7 +81,7 @@ index 13cf377f..aa2c1dd1 100644
      if env is None:
          return out
      path = path or WP.fillet(way["pts"], way["loop"])
-@@ -228,8 +237,8 @@ def prove(sp, way, path=None):
+@@ -228,8 +248,8 @@ def prove(sp, way, path=None):
                      if sp.solid(x, y, z):
                          out.append(("solid", round(s, 2), (x, y, z)))
              seen = set()
@@ -47,7 +92,7 @@ index 13cf377f..aa2c1dd1 100644
                      seen.update(sp.near.get((gx, gz), ()))
              for i in seen:
                  b = sp.boxes[i]
-@@ -238,12 +247,12 @@ def prove(sp, way, path=None):
+@@ -238,12 +258,12 @@ def prove(sp, way, path=None):
              for a, b, r, tid in sp.tubes:
                  if min(a[1], b[1]) - r > y1 or max(a[1], b[1]) + r < y0:
                      continue
@@ -63,7 +108,7 @@ index 13cf377f..aa2c1dd1 100644
              low = ya + hang
              for x, z in _cells(p[0], p[2], tx, tz, hl, wide):
                  f = sp.feet(x, int(math.floor(low + EPS)), z)
-@@ -276,7 +285,7 @@ def _tube_hit(a, b, r, p, tx, tz, hl, hw, y0, y1):
+@@ -276,13 +296,25 @@ def _tube_hit(a, b, r, p, tx, tz, hl, hw, y0, y1):
  def bore(sp, way, path=None):
      """The stretches of a way inside the rock: [[s0, s1], ...] - the maximal runs of quarter metres whose swept volume
      touches a solid cell.  prove_rock tells whether each is honest (solid all through but for the faces of its walls)."""
@@ -72,7 +117,37 @@ index 13cf377f..aa2c1dd1 100644
      if env is None:
          return []
      path = path or WP.fillet(way["pts"], way["loop"])
-@@ -316,7 +325,7 @@ def prove_rock(sp, way, path=None):
+-    runs = []
+-    for s, hit, _full in _touch(sp, way, path, env):
+-        ds = path["len"] / max(1, int(math.ceil(path["len"] / STEP))) / 2
++    runs, cut, solid = [], {}, sp.solid
++    ds = path["len"] / max(1, int(math.ceil(path["len"] / STEP))) / 2
++    for s, p, (tx, tz), hl, ya, yb in sweep({"rock": (), "m": way["m"], "pts": way["pts"]}, path):
++        hit = False
++        for hw, lo, hi in env:
++            y0, y1 = int(math.floor(ya + lo + EPS)), int(math.ceil(yb + hi - EPS)) - 1
++            for x, z in _cells(p[0], p[2], tx, tz, hl, hw):
++                q = cut.get((x, z, y0, y1))             # (a column of cells is asked for a few times running)
++                if q is None:
++                    q = cut[(x, z, y0, y1)] = any(solid(x, y, z) for y in range(y0, y1 + 1))
++                if q:
++                    hit = True
++                    break
++            if hit:
++                break
+         if hit:
+             if runs and s - ds - runs[-1][1] < 1e-6:
+                 runs[-1][1] = s + ds
+@@ -296,7 +328,7 @@ def bore(sp, way, path=None):
+ 
+ def _touch(sp, way, path, env):
+     solid = sp.solid
+-    for s, p, (tx, tz), hl, ya, yb in sweep({"rock": (), "m": way["m"]}, path):
++    for s, p, (tx, tz), hl, ya, yb in sweep(dict(way, rock=()), path):
+         hit, full = False, True
+         for hw, lo, hi in env:
+             y0, y1 = int(math.floor(ya + lo + EPS)), int(math.ceil(yb + hi - EPS)) - 1
+@@ -316,7 +348,7 @@ def prove_rock(sp, way, path=None):
      """Every fault of a way's rock stretches and hatches: a stretch solid all through but for its walls' faces; a hatch on
      a flat face of solid cells (1.6 wide and 2.4 high for a rack), met nearly straight on."""
      out = []
@@ -81,7 +156,7 @@ index 13cf377f..aa2c1dd1 100644
      if env is None or not way["rock"]:
          return out
      path = path or WP.fillet(way["pts"], way["loop"])
-@@ -349,16 +358,17 @@ def prove_rock(sp, way, path=None):
+@@ -349,16 +381,17 @@ def prove_rock(sp, way, path=None):
  def prove_apart(ways, paths=None):
      """Every place two ways' swept volumes meet outside the rock and inside it: [(way, s, other way, s), ...]."""
      out, cells = [], {}
@@ -92,7 +167,8 @@ index 13cf377f..aa2c1dd1 100644
          if env is None:
              continue
          path = paths[i] if paths else WP.fillet(w["pts"], w["loop"])
-         for s, p, t, hl, ya, yb in sweep({"rock": (), "m": w["m"]}, path):
+-        for s, p, t, hl, ya, yb in sweep({"rock": (), "m": w["m"]}, path):
++        for s, p, t, hl, ya, yb in sweep(dict(w, rock=()), path):
              e = (i, s, p, t, hl, ya, yb, env)
 -            k = (int(p[0]) >> 1, int(p[2]) >> 1)
 -            for a in (-1, 0, 1):
@@ -104,7 +180,7 @@ index 13cf377f..aa2c1dd1 100644
                      for o in cells.get((k[0] + a, k[1] + b), ()):
                          if o[0] != i and _meet(e, o):
                              out.append((w["id"], round(s, 1), ways[o[0]]["id"], round(o[1], 1)))
-@@ -386,7 +396,7 @@ def hatches(sp, way, path=None):
+@@ -386,7 +419,7 @@ def hatches(sp, way, path=None):
      the rock, into the hall), "w", "h", "drop": the frame's lower edge under the rail}.  The face is where the middle of a
      rack passing there meets the first solid cell."""
      path = path or WP.fillet(way["pts"], way["loop"])
@@ -113,7 +189,7 @@ index 13cf377f..aa2c1dd1 100644
      mid = env[0][1] / 2.0
      w, h, drop = HATCH.get(way["m"], (1.6, 2.8, 2.25))
      out = []
-@@ -546,6 +556,9 @@ def in_rock(way, s, ln):
+@@ -546,6 +579,9 @@ def in_rock(way, s, ln):
      return any(a <= s <= b or a <= s + ln <= b for a, b in way["rock"])
  
  
@@ -123,7 +199,7 @@ index 13cf377f..aa2c1dd1 100644
  def stations(ways, devices, rooms):
      """A station on the nearest way for every built device of the halls the ways serve that makes or eats something they
      carry.  ways: [(way, path, the rooms it serves)]."""
-@@ -557,7 +570,7 @@ def stations(ways, devices, rooms):
+@@ -557,7 +593,7 @@ def stations(ways, devices, rooms):
          p = tray_point(d)
          best = None
          for w, path, halls in ways:
@@ -132,7 +208,7 @@ index 13cf377f..aa2c1dd1 100644
                  continue
              m = max(1, int(path["len"] * 2))
              for i in range(m):
-@@ -593,13 +606,13 @@ OVER = 7.25                                             # a rail this high over
+@@ -593,13 +629,13 @@ OVER = 7.25                                             # a rail this high over
  
  
  def _halls(h):
@@ -149,7 +225,7 @@ index 13cf377f..aa2c1dd1 100644
  
      # the Long Throat: two lanes a deck, ducking into the rock where the mains hang through the ring
      y = F2 + RING_Y
-@@ -635,19 +648,101 @@ def _halls(h):
+@@ -635,19 +671,100 @@ def _halls(h):
      else:
          pts = rect(-15, 19, -2, 41, F2 + 6.4)
      way("d2.warm", "rack", 2, pts, 0.8, [["serum", 4], ["bloom", 2], ["resin", 2]], ("warm_gallery", "root_hall"))
@@ -166,8 +242,8 @@ index 13cf377f..aa2c1dd1 100644
 +    # small throats: from the Sanguine Hall's west wall over the ring to the Heart; and to the Cantor's dais, silent
 +    b_ = R["landing_d2"]["box"]
 +    x, z, y = b_[3] - 0.6, b_[2] + 1.4, F2 + 8.6
-+    way("d2.post.heart", "post", 2, [[62.35, F2 + 6.4, 9.5, 0], [62.35, F2 + 7.9, 9.5, 0.4], [62.35, F2 + 7.9, 27.2, 0.6],
-+                                     [61.2, F2 + 7.9, 27.2, 0.3], [61.2, y, 27.2, 0.3], [x, y, 27.2, 0.6], [x, F2 + 1.5, 27.2, 0]], 0.9,
++    way("d2.post.heart", "post", 2, [[62.35, F2 + 6.4, 9.5, 0], [62.35, F2 + 7.9, 9.5, 0.4], [62.35, F2 + 7.9, 26.2, 0.6],
++                                     [61.2, F2 + 7.9, 26.2, 0.3], [61.2, y, 26.2, 0.3], [x, y, 26.2, 0.6], [x, F2 + 1.5, 26.2, 0]], 0.9,
 +        [["haem", 3], ["medicine", 2], ["gems", 1]], ("landing_d2",), loop=False,
 +        ends=[(0.0, "load", ["haem", "gems"]), (1.0, "drop", ["medicine", "haem"])])
 +    zc = -0.6 if h.size == "small" else -2
@@ -200,8 +276,7 @@ index 13cf377f..aa2c1dd1 100644
 +        way("d3.coil.rope", "rope", 3, rect(63, 31.3, 72, 35, F3 + 8.6, 1.0), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",))
 +    else:
 +        way("d3.coil", "rack", 3, rect(79, 6, 83, 42, F3 + 7.0), 1.0, [["lumen", 5], ["salt", 3]], ("coil_hall",))
-+        way("d3.coil.rope", "rope", 3, rect(66.45, 7, 77.6, 41, F3 + 9.2, 1.4) if h.size == "large"
-+            else rect(63, 6, 77.6, 42, F3 + 8.6, 1.4), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",))
++        way("d3.coil.rope", "rope", 3, rect(66.45, 7, 77.6, 41, F3 + 9.2, 1.4), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",))
 +    # through the Galley Hall and the Well Hall: one line, two halls
 +    b_, g_ = R["well_hall"]["box"], R["galley_hall"]["box"]
 +    way("d3.well", "rack", 3, rect(b_[0] + 2, g_[2] + 3, -10, b_[5] - 1, F3 + 7.5), 0.8,
@@ -259,7 +334,7 @@ index 13cf377f..aa2c1dd1 100644
      return out
  
  
-@@ -710,12 +805,14 @@ def place(h):
+@@ -710,12 +827,14 @@ def place(h):
      """plan["ways"] (transport.md 3.1; the module's docstring)."""
      sp = Space(h.g, h.rooms, h.specs + [d for d in h.devices if not d.get("parts")], h.tubes, h.stairs, h.tanks, h.reach)
      done, out = [], []
@@ -275,7 +350,7 @@ index 13cf377f..aa2c1dd1 100644
          w["rock"] = bore(sp, w, path)
          if loop and w["rock"] and w["rock"][-1][1] > path["len"]:       # (its start lies in the rock: begin in a hall)
              i, q = _open_start(path, w)
-@@ -724,11 +821,15 @@ def place(h):
+@@ -724,13 +843,17 @@ def place(h):
                  path = WP.fillet(pts, loop)
                  w["len"] = path["len"]
                  w["rock"] = bore(sp, w, path)
@@ -293,8 +368,24 @@ index 13cf377f..aa2c1dd1 100644
      for w in out:
          w["st"].sort(key=lambda s: s["s"])
          w["mix"] = mixed(w["mix"], w["st"])
+-    h.ways, h.way_space = out, sp
++    h.transport, h.way_space = out, sp
+     return out
+diff --git a/sentient/hollow/hive_gen2.py b/sentient/hollow/hive_gen2.py
+index 3f9355aa..1abff574 100644
+--- a/sentient/hollow/hive_gen2.py
++++ b/sentient/hollow/hive_gen2.py
+@@ -204,7 +204,7 @@ def _assemble(h, R, blocks, t0):
+         "seg_extra": h.seg_extra,
+         "doors": doors, "devices": h.devices, "pens": h.pens, "belts": [c for ln in h.belt_lines for c in ln["cells"]],
+         "belt_lines": h.belt_lines, "gullet": h.gullet, "gullets": h.gullets, "vaults": h.vaults, "tanks": h.tanks,
+-        "tubes": h.tubes, "ways": h.ways, "alcoves": h.alcoves, "reserved": reserved, "stations": h.stations, "counts": dict(counts),
++        "tubes": h.tubes, "ways": h.transport, "alcoves": h.alcoves, "reserved": reserved, "stations": h.stations, "counts": dict(counts),
+         "consoles": h.consoles, "pad": [28, 1, 12], "gate": {k: [list(c) for c in v] if k == "doors" else list(v)
+                                                              for k, v in GATE.items()},
+         "ramp": {"top": list(h.ramp_ends["top"]), "bottom": list(h.ramp_ends["bottom"])},
 diff --git a/tests/test_hollow_ways.py b/tests/test_hollow_ways.py
-index 01ffe99d..5e6587b6 100644
+index 01ffe99d..f983eacf 100644
 --- a/tests/test_hollow_ways.py
 +++ b/tests/test_hollow_ways.py
 @@ -137,9 +137,9 @@ def second_proof(G2, W, h, plan, tag):
@@ -363,7 +454,21 @@ index 01ffe99d..5e6587b6 100644
              check(d["id"] in served, "a device of a served hall without a station", "%s %s in %s" % (tag, d["id"], d["hall"]))
      return served
  
-@@ -293,6 +320,7 @@ def run(args):
+@@ -240,7 +267,7 @@ def check_same(G2, h, plan, tag, size, doctrine):
+     from sentient.hollow.hive2 import ways as W
+     keep = W.place
+     try:
+-        W.place = lambda h_: setattr(h_, "ways", [])
++        W.place = lambda h_: setattr(h_, "transport", [])
+         q = G2.build_hive2(1234, doctrine, size)
+     finally:
+         W.place = keep
+@@ -289,10 +316,11 @@ def run(args):
+     c0 = time.process_time()
+     W.place(h)                                          # (again: the same, and how long it takes)
+     took = time.process_time() - c0
+-    check(json.dumps(h.ways) == json.dumps(plan["ways"]), "the ways not the same twice", tag)
++    check(json.dumps(h.transport) == json.dumps(plan["ways"]), "the ways not the same twice", tag)
      check_ways(G2, W, h, plan, tag)
      second_proof(G2, W, h, plan, tag)
      st = check_stations(W, plan, tag)

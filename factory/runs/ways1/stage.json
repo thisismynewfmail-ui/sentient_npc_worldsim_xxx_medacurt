@@ -10,15 +10,15 @@
   }
  },
  "id": "ways1",
- "run": "wf_39517ba1-204",
- "started": "2026-12-23T11:44:18.725Z",
+ "run": "wf_4494d3ea-8e1",
+ "started": "2026-12-23T12:43:16.102Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a395b89caea3af6e5",
+   "ae8f3b7b8f7f9856a",
    "open",
    null
   ]
@@ -26,6 +26,6 @@
  "post": false,
  "branch": "fp/ways1",
  "head": "6e26e0cafb0cdcc48fb196aed85ed32c3b7db8bf",
- "uncommitted": 2,
- "as_of": "2026-12-23T12:38Z"
+ "uncommitted": 3,
+ "as_of": "2026-12-23T12:51Z"
 }
