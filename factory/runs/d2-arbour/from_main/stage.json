@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-arbour",
+   "title": "WP-D2.5 `arbour` - Mending Arbour",
+   "device": "arbour",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes."
+  }
+ },
+ "id": "d2-arbour",
+ "run": "wf_196b54fa-421",
+ "started": "2026-12-23T09:11:26.578Z",
+ "now": "verify",
+ "have": {
+  "build": true
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "aa93855e8c46b154b",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-arbour",
+ "head": "f43b66c8aa201ef381d7bed68048314d1e666ce2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:36Z"
+}
