@@ -139,10 +139,10 @@ const KIND = {
       bone.push(ribBand(p, i < 2 ? 0.058 : 0.047, { q: far ? 0.3 : 0.5, segs: far ? 2 : 6, radial: 6, tip: 1.2, head: 1.7, twist: 0.3, k: 0.6, keel: 0.4, keelSide: 1, up: out3(a, 0),
         width: (t) => 0.62 + 0.5 * Math.exp(-((t / 0.09) ** 2)) + 0.55 * Math.pow(Math.max(0, (t - 0.78) / 0.22), 1.5) + 0.07 * Math.sin(t * 26 + i) }));
     });
-    if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.4, 0.26], [-0.86, -JAMB, 0.33, 0.3], [JAMB, TAU - JAMB, 0.004, 0.07], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
+    if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.4, 0.05], [-0.86, -JAMB, 0.33, 0.06], [JAMB, TAU - JAMB, 0.004, 0.02], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
       const arch = (u) => Math.pow(Math.abs(2 * u - 1), 1.7), rag = (u) => arch(u) + 0.3 * Math.pow(Math.sin(u * 9.42), 2);
       if (lo) chitin.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 0.09 + v * (0.1 + lo * arch(u)), 0.028 + 0.012 * Math.sin(u * 19))));
-      (lo > 0.6 ? sinew : chitin).push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * rag(u)), 0.03 + 0.01 * Math.sin(u * 19))));
+      (lo > 0.6 ? sinew : chitin).push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.03 + hi * rag(u)), 0.03 + 0.01 * Math.sin(u * 19))));
     }
     // the dark behind her: two panels of ribbed black skin against the glass's back, the spine seen between them
     for (const s of (far ? [] : [-1, 1])) sinew.push(sheet(7, 5, (u, v) => { const a = s * (0.17 + 0.62 * u), y = 0.1 + 2.0 * v; return at(a, y, 0.024 - (i7(u) ? 0.014 : 0) - 0.005 * Math.sin(v * 9 + s)); }));
