@@ -30,6 +30,7 @@ from . import livery as AL
 from . import machines as MC
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from . import bond as BD
 from . import dark as DK
 from . import station as ST
@@ -99,7 +100,7 @@ class Menu:
         return "off" if n.ad.get("off") else "flat" if b.charge <= 0.01 else "starting"
 
     DARK = {"broken": "The head is broken. Whoever is in there is in there, and it is dark, until a factory opens it up.",
-            "off": "Switched off. The eyes are open.", "flat": "The cell is flat. The eyes are open.", "starting": "It has shut itself down, and is starting up again."}
+            "off": "Switched off. The eyes are open.", "flat": "The cell is flat. The eyes are open.", "starting": "[It] has shut [self] down, and is starting up again."}
 
     def into_the_dark(self, conn, n, text, now):
         """Something said to one that cannot answer.  It is not nothing: it goes in, and may be there when the lights come back."""
@@ -111,9 +112,10 @@ class Menu:
             L.append([round(now, 1), p.id, str(text)[:160]])
             del L[:-6]
         say = mgr.rng.choice({"broken": ["(Nothing. A click, somewhere behind the face, that might be the cold.)", "(Nothing.)"],
-                              "off": ["(Nothing. Your own face, twice, very small, in its eyes.)", "(No answer. It is switched off.)", "(Nothing moves.)"],
+                              "off": ["(Nothing. Your own face, twice, very small, in [its] eyes.)", "(No answer. [It] is switched off.)", "(Nothing moves.)"],
                               "flat": ["(Nothing. Then the smallest flicker, or your shadow.)", "(No answer. The cell is flat.)"],
                               "starting": ["(A rising hum. Not yet.)", "(One eye finds you, loses you.)"]}[why])
+        say = PN.say(say, n)
         mgr._chat_log(n, "sys", say)
         self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": say, "dark": why, "action": "none", "emotion": None, "rel": mgr.rel_view(n)})
         return True
@@ -195,12 +197,12 @@ class Menu:
                "mood": n.mind.mood(), "emotions": n.mind.dominant(4), "rel": mgr.rel_view(n), "feel": [round(v, 2), why], "activity": self.doing(n),
                "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-30:], "parts": parts,
                "inv": n.inv.to_json(), "room": n.inv.size if n.part("torso") else 2, "outfit": n.outfit if n.can_wear() else n._hat_only(), "wears": n.can_wear(),
-               "why": self.why_dark(n), "dark_say": self.DARK.get(self.why_dark(n)), "scared": round(n.mind.emotions.get("fear", 0.0), 2),
+               "why": self.why_dark(n), "dark_say": PN.say(self.DARK.get(self.why_dark(n)) or "", n) or None, "scared": round(n.mind.emotions.get("fear", 0.0), 2),
                "gp": [[k, (gm[1] or {}).get(k) or k.replace("_", " ")] for k in gm[0] if str(k).startswith("gp_")] if gm else [],
                "begged": [k for k, t in (n.__dict__.get("_beg") or {}).items() if now - t < BEG_WINDOW],
                "with": mgr.name_of(ad["carried"]) if ad.get("carried") and ad["carried"] not in (p.id, "box") else None,
                "hist": [h[1] for h in (ad.get("hist") or [])[-6:]], "value": round(sum(P.value(x) for x in (n.part("head"), n.part("torso")) if x)),
-               "livery": AL.worn_by(ad)[0], "num": AL.worn_by(ad)[1], "traits": self.traits(n), "story": n.d.get("backstory"), "acts": self.acts(n), "at": None}
+               "livery": AL.worn_by(ad)[0], "num": AL.worn_by(ad)[1], "traits": self.traits(n), "story": n.d.get("backstory"), "acts": [[a[0], PN.say(a[1], n)] + a[2:] for a in self.acts(n)], "at": None}
         # what it is there for, how that place stands, and what pulls at it just now (duty.py)
         small = ER.chassis(n) if not n.thing else None
         pl = self.m.places.of(n) if not n.thing and small is None else None
@@ -212,6 +214,7 @@ class Menu:
         out["jobs"] = BD.jobs(n) if give else []
         out["tasks"] = BD.tasks(n, lambda k: DU.able(n, DU.DU[k]) > 0.12) if give else []
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
+        out["she"] = PN.she(n)                                     # (every nandroid, every fembot: pronoun.py)
         out["rig"] = self.m.rigs.view(n)
         out["kin"] = self.m.kin.shown(n)
         # one of the small ones: how its work stands, and what it can be asked for (errand.py)
@@ -225,7 +228,7 @@ class Menu:
             out["at"] = {"k": at["m"], "label": MC.KINDS[at["m"]]["label"], "a": MC.art(at["m"]), "days": int(AP.days_since(mgr, at.get("t"), now)),
                          "use": list(ST.view(n, "m:" + at["m"], AP.days_since(mgr, at.get("t"), now))),
                          "note": self.m.devices.note(n, f, now), "dials": self.m.devices.dials(n), "keys": 8 if at["m"] == "head_threnody" else 0,
-                         "fn": [list(x) for x in MC.FUNCTIONS.get(at["m"], ())], "earned": round(self.earned(n, f, now), 1) if at["m"] == "cortex_server" else None}
+                         "fn": [[x[0], PN.say(x[1], n)] + list(x[2:]) for x in MC.FUNCTIONS.get(at["m"], ())], "earned": round(self.earned(n, f, now), 1) if at["m"] == "cortex_server" else None}
         return out
 
     def doing(self, n):
@@ -243,11 +246,11 @@ class Menu:
         """How it came out: what is far from its model, in words (its brochure would not have mentioned it)."""
         w = {"risk": ("reckless", "timid"), "neuroticism": ("a worrier", "unshakeable"), "aggression": ("has a temper", "cannot hurt a fly"),
              "empathy": ("feels for everybody", "cold"), "extraversion": ("a talker", "keeps to itself"), "agreeableness": ("sweet-natured", "contrary"),
-             "openness": ("curious about everything", "set in its ways"), "humor": ("funny", "humourless"), "creativity": ("makes things up", "literal"),
+             "openness": ("curious about everything", "set in [its] ways"), "humor": ("funny", "humourless"), "creativity": ("makes things up", "literal"),
              "conscientiousness": ("exact", "slapdash"), "impulsivity": ("acts first", "deliberate"), "intellect": ("sharp", "slow"),
              "musicality": ("musical", "tone-deaf"), "faith": ("devout", "believes in nothing"), "greed": ("acquisitive", "wants nothing"),
              "romance": ("sentimental", "unsentimental")}
-        return [w[t][0 if x > 0 else 1] for t, x in (n.phen.get("odd") or []) if t in w][:4]
+        return [PN.say(w[t][0 if x > 0 else 1], n) for t, x in (n.phen.get("odd") or []) if t in w][:4]
 
     def acts(self, n):
         """[key, words, kind] of the buttons: "main" ones first."""
@@ -270,13 +273,13 @@ class Menu:
             if mine:
                 out.append(["post", "Keep this place", "main"])
         elif not dark and not carried and not mine:
-            out.append(["follow", "Ask if it wants to come along", "main"])
+            out.append(["follow", "Ask if [it] wants to come along", "main"])
         if not n.thing and not mine and ad.get("own") is not None:
-            out.append(["take", "Take it for yourself", "take"])            # (somebody else's: whether it likes it or not)
+            out.append(["take", "Take [im] for yourself", "take"])            # (somebody else's: whether it likes it or not)
         # (the switch is at the back of the neck, whoever they belong to)
         out.append(["power", "Switch On" if ad.get("off") else "Switch Off", "plain"] if not (dark and not ad.get("off")) else ["power", "Try the switch", "plain"])
         if ad.get("own") is None and near:
-            out.append(["claim", "Take it in", "plain"])
+            out.append(["claim", "Take [im] in", "plain"])
         if mine:
             out.append(["free", "Set Free", "plain"])
         for k, words in (("power_cell", "Fit a power cell"), ("coolant", "Top up the coolant"), ("shell_polish", "Polish the shell"), ("governor_shunt", "Burn out the governor")):
@@ -467,7 +470,7 @@ class Menu:
         ad["was"], ad["orders"] = None, []
         if not n.thing and not dark:
             mgr._chat_act(n, "follow", conn)
-        self.m.notify(conn, "%s is yours now%s." % (n.d["first"], ", whether %s likes it or not" % ("she" if n.phen.get("sex") == "f" else "it") if (ad.get("bond") or {}).get("sore", 0) > 0.25 else ""))
+        self.m.notify(conn, "%s is yours now%s." % (n.d["first"], PN.say(", whether [it] likes it or not", n) if (ad.get("bond") or {}).get("sore", 0) > 0.25 else ""))
         self.m._sync(n)
 
     def do(self, conn, n, k, now):
@@ -539,7 +542,7 @@ class Menu:
             self.m.look_changed(n)
         elif k == "governor_shunt":
             if n.ad.get("gov", 0) <= 0.02:
-                return self.m.notify(conn, "There is nothing left of its governor to burn.")
+                return self.m.notify(conn, PN.say("There is nothing left of [its] governor to burn.", n))
             n.ad["gov"] = 0.0
             n.mind.feel("surprise", 0.9, p.id, "it's quiet in here. The voice that said yes for me has stopped", None, now)
             n.mind.feel("joy", 0.8, p.id, "I can say no", None, now)
@@ -835,7 +838,7 @@ class Menu:
         if fn == "collect":
             amt = round(self.earned(n, f, now), 1)
             if own not in (None, p.id) and p.gamemode != "creative":
-                return self.m.notify(conn, "It pays its owner, and that isn't you.")
+                return self.m.notify(conn, PN.say("[It] earns for whoever owns [im], and that isn't you.", n))
             if amt < 0.5:
                 return self.m.notify(conn, "Nothing yet.")
             f["paid"] = now

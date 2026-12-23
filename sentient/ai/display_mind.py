@@ -916,6 +916,10 @@ def respond(mgr, held, vid, now):
     if len(ans) > 12:
         for k in sorted(ans, key=ans.get)[:4]:
             ans.pop(k, None)
+    if o.d.get("android"):
+        from ..androids import hooks as ANDROIDS
+        if ANDROIDS.knows_better(mgr, o, held, now):
+            return                                        # (it belongs to whoever put them there: it says so, and does nothing)
     r = o.mind.rel.get(held.id) or {}
     close = _close(r)
     brave = (o.stats.get("courage", 0.5) > 0.6 or close or o.tags.get("lawful", 0) > 0.5) and o.mind.emotions.get("fear", 0.0) < 0.7

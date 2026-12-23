@@ -19,6 +19,7 @@ from ..world import blocks as B
 from . import HEAD, is_android
 from . import catalog as K
 from . import parts as P
+from . import pronoun as PN
 
 DAY = 1200.0
 
@@ -420,7 +421,7 @@ class Dark:
         if r:
             return "Shut. In there: %d years." % int((now - r["t0"]) * 1.7)
         y = n.ad.get("years", 0)
-        return "It has spent %s in there." % many(y, "year") if y else "The lid is up."
+        return PN.say("[It] has spent %s in there.", n) % many(y, "year") if y else "The lid is up."
 
     def b_head_minute(self, n, f, out):
         return [["peek", "Look in at the glass"], ["lid", "Open it now"]] if f.get("run") else [["think", "Shut the lid, and give it something to work out", "What? (cooking, speech, medicine, melee...)"], ["peek", "Look in at the glass"]]
@@ -439,7 +440,7 @@ class Dark:
 
     def f_peek(self, conn, n, f, msg, now, sk):
         r = f.get("run")
-        self.m.notify(conn, PEEK[min(9, int((now - r["t0"]) / self.RUN * 10))] if r else "There is a face in there. It is looking at the hinge.")
+        self.m.notify(conn, PEEK[min(9, int((now - r["t0"]) / self.RUN * 10))] if r else PN.say("There is a face in there. [It] is looking at the hinge.", n))
 
     def f_lid(self, conn, n, f, msg, now, sk):
         if not f.get("run"):
@@ -609,7 +610,7 @@ class Dark:
 
     def n_head_copy(self, n, f, now):
         k = len(n.ad.get("copies") or ())
-        return "The right-hand cradle is empty." if not k else "There are %s of it now." % num(k + 1)
+        return "The right-hand cradle is empty." if not k else PN.say("There are %s of [im] now.", n) % num(k + 1)
 
     def f_copy(self, conn, n, f, msg, now, sk):
         p, m = self.s.player, self.m
@@ -654,7 +655,7 @@ class Dark:
             o.ad.setdefault("was", []).append(was)
             o.ad["copy_of"] = n.id
             o.retune()
-            AP.hist(o, now, "written over: it was %s" % was)
+            AP.hist(o, now, "written over: this was %s" % was)
             sm = self.mgr.index.get(o.id)
             if sm is not None:
                 sm["name"], sm["first"] = o.name, o.d["first"]
@@ -788,7 +789,7 @@ class Dark:
         w = f.get("for")
         if not w:
             return "The band is on its hook."
-        return "The band is on %s wrist. It has had %s for %s." % ("your" if w == self.s.player.id else self.mgr.name_of(w) + "'s", ["nothing yet", "a little", "a good deal", "more than its share"][min(3, int(f.get("load", 0.0) * 2))], "you" if w == self.s.player.id else "them")
+        return PN.say("The band is on %s wrist. [It] has had %s for %s.", n) % ("your" if w == self.s.player.id else self.mgr.name_of(w) + "'s", ["nothing yet", "a little", "a good deal", "more than its share"][min(3, int(f.get("load", 0.0) * 2))], "you" if w == self.s.player.id else "them")
 
     def f_bind(self, conn, n, f, msg, now, sk):
         p = self.s.player
@@ -1025,7 +1026,7 @@ class Dark:
 
     def n_head_understudy(self, n, f, now):
         a = n.ad.get("as")
-        return "It is %s, on Sundays and all the rest of the week." % a["name"] if a else "It has not been told who it is."
+        return PN.say("[It] is %s, on Sundays and all the rest of the week.", n) % a["name"] if a else PN.say("[It] has not been told who [it] is.", n)
 
     def f_be(self, conn, n, f, msg, now, sk):
         a, q = str(msg.get("arg") or ""), str(msg.get("text") or "")
@@ -1608,7 +1609,7 @@ class Dark:
         t = L[(f.get("ey", hash64(n.id) % 9)) % len(L)]
         f["ey"] = f.get("ey", hash64(n.id) % 9) + 1
         self.fx(n, "blink")
-        self.m.notify(conn, "You watch its eyelids. It sees you watching.")
+        self.m.notify(conn, PN.say("You watch [its] eyelids. [It] sees you watching.", n))
         n.mind.feel("hope", 0.7, self.s.player.id, "somebody is reading it", None, now)
         n.mind.adjust(self.s.player.id, like=0.12, trust=0.12)
         self.later(2.6, lambda: n.ad.get("at") and self.say(n, "x_eyes", text=" ".join(t)))
@@ -1782,7 +1783,7 @@ class Dark:
         f["sale"] = round(d["sum"] * 1.7)
         if n.ad.get("own") == p.id:
             self.m.set_owner(n, f.get("own") if f.get("own") not in (None, p.id) else "town:%s" % n.town, "forfeited: the debt was not paid")
-            self.m.notify(None, "The plate has come down on %s. The loan is settled. It is the pawnbroker's now." % n.d["first"], "danger")
+            self.m.notify(None, PN.say("The plate has come down on %s. The loan is settled. [It] is the pawnbroker's now.", n) % n.d["first"], "danger")
 
     # ================================================================== the magistrate
     def f_plead(self, conn, n, f, msg, now, sk):
@@ -2350,7 +2351,7 @@ class Dark:
                 if e in m.emotions:
                     m.emotions[e] *= 0.45
             spend(self.mgr, n, 0.018, "I am getting good at being %s" % (a["first"] if a else "them"), now, o.id)
-            return "work", "I sat with %s again. It is only a head in a chair. I sat with %s again" % ((a["first"],) * 2 if a else ("them", "them"))
+            return "work", "I sat with %s again. There is only a head in a chair. I sat with %s again" % ((a["first"],) * 2 if a else ("them", "them"))
         if k == "head_trough":
             if f.get("paste", 0) >= 1:
                 f["paste"] = round(f["paste"] - 1.0, 1)

@@ -20,6 +20,7 @@ from . import errand as ER
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from . import station as ST
 from .rig_table import RIGS
 
@@ -275,7 +276,8 @@ class Folk:
         self.m.menu.show(conn, n)
         if not n.body.unconscious and o.speech is None and random.random() < 0.6:
             from .people import regard
-            self.mgr.say(o, random.choice(["Go on, it likes to talk.", "Mind the hair.", "It doesn't get many visitors."] if regard(o) > 0.1 else ["It's a %s. Talk to me." % RIGS[n.ad["rig"]]["label"].lower().split()[-1], "Don't put ideas in it.", "Hands off."]))
+            what = RIGS[n.ad["rig"]]["label"].lower().split()[-1]
+            self.mgr.say(o, PN.say(random.choice(["Go on, [it] likes to talk.", "Mind the hair.", "[It] doesn't get many visitors."] if regard(o) > 0.1 else ["That's a %s. Talk to me." % what, "Don't put ideas in [im].", "Hands off."]), n))
         return True
 
     def snatch(self, conn, n):

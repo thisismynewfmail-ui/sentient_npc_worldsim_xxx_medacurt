@@ -32,6 +32,7 @@ from . import bond as BD
 from . import catalog as K
 from . import errand as ER
 from . import persona as AP
+from . import pronoun as PN
 from . import station as ST
 from .rig_folk import Folk, behind
 from .rig_table import RIGS
@@ -151,7 +152,7 @@ class Rigs(Folk):
             return
         self._snap(n, "you", now)
         p.body.hit(random.choice(["l_calf", "r_calf"]) if "l_calf" in p.body.parts else "l_leg" if "l_leg" in p.body.parts else next(iter(p.body.parts)), 11.0, "bite", n.id, self.mgr.rng, now=now)
-        self.s.notify("warn", "Something in the grass has you by the leg. It has a face. It is saying sorry.")
+        self.s.notify("warn", PN.say("Something in the grass has you by the leg. [It] has a face. [It] is saying sorry.", n))
 
     def kicked(self, n, now):
         """A boot to it.  True: that was a trap, and it went off on nothing."""

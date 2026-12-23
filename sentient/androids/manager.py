@@ -32,6 +32,7 @@ from . import machines as MC
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from . import pronoun as PN
 from . import bond as BD
 from . import lives as LV
 from .still import StillBrain
@@ -549,7 +550,7 @@ class AndroidManager:
                 self.notify(conn, "%s has %s." % (mgr.name_of(n.ad["carried"]), n.d["first"]))
             return False
         if not n.carryable():
-            self.notify(conn, "There's too much of %s to carry. (Take the limbs off, or ask them to walk.)" % n.d["first"])
+            self.notify(conn, PN.say("There's too much of %s to carry. (Take the limbs off, or ask [them] to walk.)", n) % n.d["first"])
             return False
         if math.dist(n.pos, p.pos) > PICK_REACH:
             self.notify(conn, "Too far away.")
@@ -960,7 +961,7 @@ class AndroidManager:
     def went_dark(self, n):
         """Its head is broken: nobody answers until a factory has opened it up."""
         n.ad["off"] = False
-        self.s.notify("death", "%s has gone dark. The head is broken; a factory might bring them back." % n.d["first"])
+        self.s.notify("death", PN.say("%s has gone dark. The head is broken; a factory might bring [them] back.", n) % n.d["first"])
         self.look_changed(n)
         self._sync(n)
 
@@ -1136,6 +1137,8 @@ class AndroidManager:
     def update(self, n, dt, gh, now):
         """Called first thing in every android's update (hooks.py).  True: that was all of it; False: it is on its feet, and the
         NPC manager and its brain carry on."""
+        if n.speech and (now - n.speech_t > 6.0 or n.body.unconscious and now - n.speech_t > 2.0 or now < n.speech_t - 3.0):
+            n.speech = None                                       # (the last thing it said goes, with the lights on or off)
         if n.thing:
             self._thing(n, dt, gh, now)
             return True

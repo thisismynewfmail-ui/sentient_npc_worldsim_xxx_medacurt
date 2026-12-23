@@ -32,6 +32,9 @@ from .errand_lines import NOTE as ERRNOTE
 DAY = 1200.0
 RUN = ("flee", "give_ground", "keep_off", "hide", "hollow_flee")
 BREAK = ("escape", "break_out", "call_for_help", "plead", "cower")
+# getting somebody out of something: a Display Stand's field, one of the Hollow's devices, a machine with a head in it, a locked room - or
+# going up to whoever put them there about it.  One that belongs to somebody may have its own opinion of it, and knows better
+FREES = ("free_field", "hollow_free", "kin_free", "android_release", "intercede")
 AWAY = ("wander", "visit", "outing", "travel", "journey", "go_to")
 
 
@@ -298,6 +301,48 @@ class Flinch(A.Action):
         super().stop(n, ctx)
 
 
+@A.register
+class KnowsBetter(A.Action):
+    """Somebody is held in something, and it could reach the switch from here.  It looks.  It says a word, or does not.  It does not touch it."""
+    name = "knows_better"
+    label = "looking at something it will not touch"
+    group = "social"
+
+    def start(self, n, ctx):
+        self.tid, self.said = self.kw.get("held"), False
+        o = ctx.active.get(self.tid)
+        if o is None:
+            return False
+        n._better = dict(getattr(n, "_better", None) or {}, **{self.tid: ctx.now()})
+        return True
+
+    def step(self, n, ctx, dt):
+        o = ctx.active.get(self.tid)
+        self.t += dt
+        if o is None:
+            return "done"
+        n.vel[0] = n.vel[2] = 0.0
+        n.yaw = math.atan2(-(o.pos[0] - n.pos[0]), -(o.pos[2] - n.pos[2]))
+        n.anim, n.look = "idle", ("ent", o.id) if self.t < 3.4 else ("yaw", n.yaw + 1.1)
+        if not self.said and self.t > 0.9:
+            self.said = True
+            now, own = ctx.now(), n.ad["own"]
+            emp = clamp(((n.phen or {}).get("temper") or {}).get("empathy", .4) * K.CLASS[n.ad["cls"]]["feel"] * (0.6 + 0.8 * n.tags.get("kind", 0)))
+            if emp > 0.2 and not n.speech:
+                AP.say(ctx, n, "kb_soft" if emp > 0.45 else "kb_plain", 0.75, force=True, who=o.d["first"], owner=ctx.name_of(own))
+            if emp > 0.2:
+                n.mind.feel("sadness", 0.45 * emp, o.id, "%s is held in that, and I know better than to touch it" % o.d["first"], None, now)
+                n.mind.feel("guilt", 0.3 * emp, own, "I could reach the switch from here", None, now)
+                n.mind.remember(now, "held", "%s was held in something. I could have reached the switch. I know better" % o.d["first"], o.id, [round(v) for v in n.pos], -0.35 * emp, 0.35 + 0.3 * emp, tags=["android", "owner"])
+                treated(n, own, -0.015 * emp, now, "what is kept in the house")
+                o.mind.feel("hope", 0.1, n.id, "it looked at me", None, now) if not o.body.unconscious else None
+        return "done" if self.t > 4.6 else "run"
+
+
+def _held_by(kw):
+    return kw.get("rescue") or kw.get("held") or kw.get("target")
+
+
 def _aimed(act_or_kw):
     kw = act_or_kw if isinstance(act_or_kw, dict) else getattr(act_or_kw, "kw", {}) or {}
     return kw.get("threat") or kw.get("who") or kw.get("target") or kw.get("captor") or (kw.get("intent") or {}).get("target")
@@ -313,6 +358,9 @@ def instead(n, act, ctx):
             return act
         now = ctx.now()
         return Flinch(who=own) if now - getattr(n, "_flinch_t", -1e9) > 6.0 else None
+    if nm in FREES:
+        who = _held_by(act.kw or {})
+        return KnowsBetter(held=who) if who and ctx.now() - (getattr(n, "_better", None) or {}).get(who, -1e9) > 300.0 else None
     if nm in ("escape", "break_out", "call_for_help", "plead") or nm in ("report", "pursue") and _aimed(act) == own:
         return None
     return act
@@ -328,6 +376,11 @@ def bounds(n, ctx, out):
         nm, who = c[1].name, _aimed(c[3])
         if nm in RUN and who in (own, None) and not (nm == "hide" and c[3].get("reason") == "shame") or nm in ("fight", "brandish") and who == own:
             worst = max(worst, c[0])
+            continue
+        if nm in FREES:
+            who = _held_by(c[3])
+            if who and ctx.now() - (getattr(n, "_better", None) or {}).get(who, -1e9) > 300.0:
+                keep.append([min(c[0], 0.9), KnowsBetter, "I know better", {"held": who}])
             continue
         if nm in BREAK and who in (own, None) or nm in ("report", "pursue") and who == own:
             continue                                              # (whose word would they take?)
