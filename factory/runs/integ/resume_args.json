@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "integ",
+   "title": "INTEG The integrator of the preview branch (coordinator package)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy"
+}
