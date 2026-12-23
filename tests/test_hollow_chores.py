@@ -102,6 +102,8 @@ const alienApp = (caste, seed = 1234) => Object.assign({}, man, { hairstyle: { s
   alien: { form: 'true', caste, rank: 2, hue: '#5dff8a', seed, variant: null } });
 const TIP = { wand: 0.33, hook: 0.3, scraper: 0.25 };
 const V = () => new THREE.Vector3();
+// how far under its anchor the floor of its hall lies, for the kinds hung over it (hive_gen's stands): a unit works them from there
+const FLOOR = { cradle: -5, vine: -5, dynamo: -3 };
 // the model's world: its joints' places as drawn (its group at the origin, facing -z)
 const jointsFinite = (m) => { m.group.updateMatrixWorld(true); const v = V(); for (const k in m.j) { m.j[k].getWorldPosition(v); if (![v.x, v.y, v.z].every(fin)) return false; } return true; };
 const curFinite = (m) => Object.values(m.cur).every((v) => typeof v !== 'number' || fin(v)) && fin(m.headPitch) && fin(m.headYaw);
@@ -334,10 +336,10 @@ G('kinds', () => {
       const okRow = Array.isArray(row) && (typeof row[0] === 'string') && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(fin) && (row[2] === undefined || row[2] === null || typeof row[2] === 'string');
       if (!okRow || !C.CHORE_STYLES.includes(row[0])) { R.bad.push([k, j, JSON.stringify(row)]); continue; }
       // worked in front of it by a Wright (the row's point 0.45 m ahead of its feet, at the row's height)
-      const m = new P.HumanModel(alienApp('wright'));
-      const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null, row: true };
+      const m = new P.HumanModel(alienApp('wright')), up = row[1][1] - (FLOOR[k] || 0);
+      const T = { style: row[0], fwd: 0.45, up, side: 0, prop: row[2] || null, row: true };
       const s = { anim: 'work', tend: { k, j, at: [0, 0, 0] }, tendT: T, yaw: 0 };
-      const tgt = new THREE.Vector3(0, row[1][1], -0.45), hr = V();
+      const tgt = new THREE.Vector3(0, up, -0.45), hr = V();
       let best = 9, ok = true;
       for (let i = 0; i < 120; i++) { m.update(1 / 30, s, { worldPos: V() }); if (!curFinite(m)) ok = false; if (i > 45) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt)); } }
       R.reach.push([k, j, row[0], +best.toFixed(3), ok]);
@@ -716,16 +718,16 @@ G('boundary', () => {
   const unit = (caste) => units[caste] || (units[caste] = new P.HumanModel(alienApp(caste)));
   const hr = V(), hl = V();
   // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record)
-  const run = (caste, job, kind, dev, M, ux, uz, body, mode, to = dev.mid) => {
+  const run = (caste, job, kind, dev, M, ux, uz, body, mode, to = dev.mid, fy = 40) => {
     const yaw = Math.atan2(-(to.x - ux), -(to.z - uz));                    // (facing the device's middle, or its named point: a model faces -z at yaw 0)
     const k = unit(caste);
-    const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
+    const e = { pos: [ux, fy, uz], obj: { rotation: { y: yaw } } };
     const tend = { k: kind, j: job, at: dev.pos };
     const T = mode === 'none' ? null : hub.serviceTarget(tend, e, {});
     if (T && mode === 'face') T.face = faceOf(M, ux, uz, dev.mid.x, dev.mid.z);
     const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 };
-    const kr = new THREE.Group(); kr.position.set(ux, 40, uz); kr.rotation.y = yaw; kr.add(k.group);
-    const wp = new THREE.Vector3(ux, 40, uz);
+    const kr = new THREE.Group(); kr.position.set(ux, fy, uz); kr.rotation.y = yaw; kr.add(k.group);
+    const wp = new THREE.Vector3(ux, fy, uz);
     let best = 9, over = 0;
     const frames = mode === 'hub' ? 30 : 96;                                // (watched from the first frame)
     for (let i = 0; i < frames; i++) {
@@ -759,16 +761,16 @@ G('boundary', () => {
       table = (DV.kindDef(kind) || {}).service || null;
       for (const [job, row] of Object.entries(table || {})) {
         if (!Array.isArray(row) || !Array.isArray(row[1])) continue;
-        const pt = V(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]), dp = body(pt), W = R.rows;
+        const fy = 40 + (FLOOR[kind] || 0), pt = new THREE.Vector3(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]), dp = body(pt), W = R.rows;
         W.points++;
         if (dp < 0.3) W.inHer.push([kind, si, job, +dp.toFixed(3)]);
         let stood = 0;
         for (let a8 = 0; a8 < 8; a8++) {
           const ang = a8 * Math.PI / 4, ux = pt.x - Math.sin(ang) * 0.6, uz = pt.z - Math.cos(ang) * 0.6;
-          if (M.pick.some((b) => ux > b[0] + 0.45 && ux < b[3] + 0.55 && uz > b[2] + 0.45 && uz < b[5] + 0.55 && b[1] < 1.5 && b[4] > 0.3)
-            || ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2)) continue;
+          if (M.pick.some((b) => ux > b[0] + 0.45 && ux < b[3] + 0.55 && uz > b[2] + 0.45 && uz < b[5] + 0.55 && b[1] < 1.5 + fy - 40 && b[4] > 0.3 + fy - 40)
+            || ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - fy - 0.9) < 1.2)) continue;
           stood++;
-          const q = run(GUIDE.includes(job) ? 'keeper' : 'wright', job, kind, dev, M, ux, uz, body, 'hub', pt), at = [kind, si, job, q.style, a8, +q.best.toFixed(3)];
+          const q = run(GUIDE.includes(job) ? 'keeper' : 'wright', job, kind, dev, M, ux, uz, body, 'hub', pt, fy), at = [kind, si, job, q.style, a8, +q.best.toFixed(3)];
           W.cases++;
           if (!q.named) W.unnamed.push(at);
           if (q.best < W.worst) { W.worst = q.best; W.worstAt = at; }

@@ -42,6 +42,7 @@ import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
 import { ECHO_SEAT } from './poses.js';
 import { Figure, parseLook, lookString } from './standins.js';
 import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowStep } from './kinds_common.js';
+import { SERVICE_V1, vineRows } from './service_v1.js';
 import * as FOLD from './kinds_fold.js';
 import * as WORKS from './kinds_works.js';
 import * as ENGINE from './kinds_engine.js';
@@ -2015,6 +2016,7 @@ KIND.vine = {
     v.dropT = v.drops.userData.t = new Float32Array(8).map(() => Math.random());
     const floor = D._floorBelow(dev, 2, 9);
     v.floorY = floor;
+    dev.service = v.service = vineRows(floor);                             // (a unit fills a bowl at the basin, whatever floor it stands on)
     v.basin = new THREE.Group();
     v.basin.position.set(0, floor, 0);
     v.grp.add(v.basin);
@@ -2211,6 +2213,7 @@ for (const k in KIND) {
   if (!Array.isArray(K.reads)) K.reads = [];
   if (!Array.isArray(K.pick)) K.pick = [];
   if (typeof K.layoutOf !== 'function') K.layoutOf = null;
+  if (!K.service && has(SERVICE_V1, k)) K.service = SERVICE_V1[k];        // (the 14 v1 kinds': where a unit's hand goes at them)
   if (!K.demo || typeof K.demo !== 'object') K.demo = { st: {}, occ: K.seats.length };
   if (!Array.isArray(K.view)) K.view = VIEW_BY[K.tier];
   if (!Array.isArray(K.detail)) K.detail = DETAIL_BY[K.tier];
@@ -2940,7 +2943,7 @@ export class DeviceVisuals {
     try { L = K.layoutOf(dev, at); } catch (err) { this._fail('layoutOf ' + dev.kind, err); }
     if (!L || typeof L !== 'object') L = G0;
     dev.pick = rowsOk(L.pick, 6) ? L.pick : K.pick;
-    dev.service = L.service && typeof L.service === 'object' && !Array.isArray(L.service) ? L.service : null;
+    dev.service = L.service && typeof L.service === 'object' && !Array.isArray(L.service) ? L.service : (dev.vis && dev.vis.service) || null;
     const B = rowsOk(L.beacons, 4) ? L.beacons : K.beacons;
     if (B === dev.beacons) return;
     dev.beacons = B;

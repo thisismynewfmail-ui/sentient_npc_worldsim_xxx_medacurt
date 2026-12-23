@@ -259,6 +259,29 @@ try {
   out.cocoon = { crystals: cd.vis.crystals.count, reach: cb && cb.reach, emptyReach: cbe && cbe.reach, front: zMin(cb), emptyFront: zMin(cbe),
     slabs: cb && cb.bands.map((b) => b.slab.map((v) => +v.toFixed(3))), joints: { hips: cw('hips'), knee: cw('kneeL'), shoulder: cw('shoulderL') }, s: cm.s };
   out.built = built;
+  // where a unit's hand goes at the 14 (service_v1.js): how far each point it names lies off the machine as it is built
+  out.service = {};
+  for (const [k, , y] of placed) {
+    const K = kindDef(k), d = D.devAt(GRID[k][0], y, GRID[k][1]);
+    if (!kindMeta(k).v1 || !d || !d.vis) continue;
+    const rows = Object.entries(d.service || K.service || {}), best = rows.map(() => 9);
+    d.vis.grp.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().makeRotationY(-d.yaw).multiply(new THREE.Matrix4().makeTranslation(-d.ox, -d.oy, -d.oz));
+    const T = new THREE.Triangle(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), Q = new THREE.Vector3(), P = rows.map(([, r]) => new THREE.Vector3(...r[1]));
+    d.vis.grp.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.position || o.material.blending === THREE.AdditiveBlending) return;
+      const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
+      for (let c = 0; c < (o.isInstancedMesh ? o.count : 1); c++) {
+        M.copy(inv).multiply(o.matrixWorld);
+        if (o.isInstancedMesh) { o.getMatrixAt(c, I); M.multiply(I); }
+        for (let i = 0; i + 2 < n; i += 3) {
+          [T.a, T.b, T.c].forEach((v, j) => v.fromBufferAttribute(p, ix ? ix.getX(i + j) : i + j).applyMatrix4(M));
+          P.forEach((q, r) => { if (best[r] > 0.01) { const m = T.closestPointToPoint(q, Q).distanceTo(q); if (m < best[r]) best[r] = m; } });
+        }
+      }
+    });
+    out.service[k] = Object.fromEntries(rows.map(([j], r) => [j, +best[r].toFixed(3)]));
+  }
   out.errors1 = [...D._errs.keys()];
   // nothing new is made while they animate (materials and geometries carry a running id)
   const m0 = new THREE.MeshBasicMaterial().id, g0 = new THREE.BufferGeometry().id;
@@ -272,7 +295,7 @@ try {
     if (!d.vis) continue;
     for (const o of [...d.vis.grp.children, ...d.vis.att.children, ...d.vis.grp.children.flatMap((c) => c.children || [])]) {
       const dv = o.userData && o.userData.dv;
-      if (dv) for (const key of ['uI', 'uGlowI', 'uInner']) if (typeof dv[key] === 'number') watch.push([d.kind + '.' + key, dv, key, d]);
+      if (dv) for (const key of ['uI', 'uGlowI', 'uInner', 'uSheen', 'uTone']) if (typeof dv[key] === 'number') watch.push([d.kind + '.' + key, dv, key, d]);
       if (o.isInstancedMesh && o.instanceColor && o.material.blending === THREE.AdditiveBlending) watch.push([d.kind + '.instances', o.instanceColor.array, null, d, dv]);
     }
   }
@@ -787,6 +810,16 @@ def main():
         bad = [kk for kk, b in res["built"].items() if not (b["full"] and b["empty"] and b["meshes"] > 0)]
         check(not bad, "every kind builds, occupied and empty (%s)" % (bad or "%d kinds" % len(res["built"])))
         check(not res["errors1"], "... and animates without an error (%s)" % res["errors1"][:3])
+        # where a unit's hand goes at the 14 (decisions.md, Dec 19): a row for every job the castes are sent there for, each
+        # naming a point on the machine (that none is near her: test_hollow_chores.py, with posed women)
+        sv = res["service"]
+        off = [(kk, j, m) for kk, r in sv.items() for j, m in r.items() if m > (0.16 if kk == "dynamo" else 0.06)]
+        check(len(sv) == 14 and not off, "every point the 14 kinds' service rows name lies on the machine itself (%d rows; the wheel's "
+              "on its turning rim) (%s)" % (sum(map(len, sv.values())), off[:6]))
+        from sentient.hollow import kindspec as KS
+        lack = [(kk, j) for kk in sv for j in ({c_["job"] for g_ in (1, 2) for c_ in KS.chores_for(kk, g_)} | {"inspect", "_"}
+                | ({"put", "take", "round"} if KS.SPECS[kk]["holds"] else set())) if j not in sv[kk]]
+        check(not lack, "... and none of the jobs they are sent to it for is without one (%s)" % lack)
         c = res["cuff"]
         check(c["visible"] and c["off"] < 0.02, "the frame's cuffs follow her wrists (%s)" % c)
         check(c["raised"] > 0.2, "... and the gland's light falls on her (%s)" % c["raised"])
