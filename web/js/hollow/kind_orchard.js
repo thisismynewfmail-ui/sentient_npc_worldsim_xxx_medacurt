@@ -46,20 +46,20 @@ const ROOT = GROW.map((_, k) => { const w = k % 2 ? 0.2 : -0.16; return [[0, 0.3
 // one couch in its own frame, grown out of its root: a shell of chitin plates on ribs, a sinew pad, two rests, a foot rail
 function couch(k, q, far, bone, chitin, sinew) {
   const B = [], C = [], S = [], qb = 0.3;
-  const line = [[0, 0.365, -0.76], [0, 0.4, -0.45], [0, 0.42, -0.05], [0, 0.425, 0.17], onBack(0.26, 0, -0.13), onBack(0.62, 0, -0.15), onBack(0.98, 0, -0.31)];
+  const line = [[0, 0.4, -0.76], [0, 0.4, -0.45], [0, 0.42, -0.05], [0, 0.425, 0.17], onBack(0.26, 0, -0.13), onBack(0.62, 0, -0.15), onBack(0.98, 0, -0.31)];
   C.push(sweep(line, (t) => 0.3 * (0.72 + 0.4 * Math.sin(Math.PI * Math.min(1, t * 1.15))) , { radial: far ? 6 : 9, nseg: far ? 5 : 13, cap: true, q: 1, profile: FLAT(0.17), up: [1, 0, 0] }));
-  S.push(sweep([[0, 0.45, -0.36], [0, 0.475, -0.05], [0, 0.48, 0.13], onBack(0.18, 0, 0.008), onBack(0.4, 0, 0.0), onBack(0.68, 0, -0.105)],
+  S.push(sweep([[0, 0.45, -0.36], [0, 0.475, -0.05], [0, 0.48, 0.13], onBack(0.18, 0, 0.008), onBack(0.36, 0, -0.01), onBack(0.6, 0, -0.14)],
     (t) => 0.215 * (0.86 + 0.2 * Math.sin(Math.PI * t)) * (1 + (far ? 0 : 0.045 * Math.sin(t * 30))), { radial: far ? 5 : 8, nseg: far ? 4 : 16, cap: true, q: 1, profile: FLAT(0.2), up: [1, 0, 0] }));
   for (const s of [-1, 1]) {
     // the ribs that hold it: from under the seat out, up beside the back, in at the head
-    B.push(ribBand([[s * 0.05, 0.3, 0.1], [s * 0.27, 0.36, 0.0], [s * 0.38, 0.52, 0.24], [s * 0.36, 0.86, 0.5], [s * 0.2, 1.1, 0.74]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
-    // the armrest: a long bone on a post, its top wrapped where the wrist lies
-    const y = REST[1] - 0.075, a = [s * 0.5, y - 0.2, 0.4], b = [s * 0.37, y, -0.36];
-    B.push(longBone(a, b, { q: qb, r: 0.028, knobs: 1, seed: k * 2 + s + 3 }), longBone([s * 0.38, 0.5, 0.2], [s * 0.385, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
+    B.push(ribBand([[s * 0.05, 0.3, 0.1], [s * 0.27, 0.36, 0.0], [s * 0.42, 0.52, 0.24], [s * 0.43, 0.86, 0.5], [s * 0.22, 1.1, 0.78]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
+    // the armrest: a rib that comes down over its end like a claw, on a post, its top wrapped where the wrist lies
+    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.4, 0.66, 0.42], [s * 0.45, y - 0.05, 0.2], [s * 0.4, y, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.05, -0.41], [s * 0.35, y - 0.15, -0.43]];
+    B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.88 * Math.pow(t, 5)), { radial: far ? 4 : 6, nseg: far ? 4 : 11, cap: true, q: 1 }), longBone([s * 0.41, 0.5, 0.2], [s * 0.4, y - 0.02, -0.02], { q: qb, r: 0.022, knobs: 1, seed: k + 5 }));
     S.push(sweep([[s * 0.385, y + 0.002, 0.03], [s * 0.365, y + 0.02, -0.1], [s * 0.35, y + 0.016, -0.28]], (t) => 0.05 * (0.8 + 0.3 * Math.sin(Math.PI * t)), { radial: far ? 4 : 6, nseg: far ? 2 : 4, cap: true, q: 1, profile: FLAT(0.45), up: [1, 0, 0] }));
   }
   // the foot rail, and the two struts it grows on
-  B.push(sweep([[-0.26, 0.405, -0.64], [0, 0.41, -0.68], [0.26, 0.405, -0.64]], 0.024, { radial: far ? 3 : 5, nseg: far ? 2 : 6, cap: true, q: 1 }));
+  B.push(sweep([[-0.26, 0.45, -0.64], [0, 0.455, -0.68], [0.26, 0.45, -0.64]], 0.024, { radial: far ? 3 : 5, nseg: far ? 2 : 6, cap: true, q: 1 }));
   if (!far) for (const u of [0.3, 0.62, 0.92]) B.push(sweep([onBack(u, -0.3, -0.1 - 0.1 * u * u), onBack(u, 0, -0.22 - 0.1 * u * u), onBack(u, 0.3, -0.1 - 0.1 * u * u)], (t) => 0.014 + 0.014 * Math.sin(Math.PI * t), { radial: 5, nseg: 6, cap: true, q: 1 }));
   for (const [from, to] of [[B, bone], [C, chitin], [S, sinew]]) to.push(place(k, mergeX(from)));
 }
@@ -84,7 +84,7 @@ function shapes(g) {
   // the vessel up the trunk: from the cup's root round the column to the crown, a smooth soft wall that a swallow can fill
   const up = [];
   for (let i = 0; i <= 14; i++) { const t = i / 14, F = frameAt(TRUNK, 0.05 + 0.93 * t), a = 1.5 + 4.6 * t * t, y = F.P.y, r = Math.max(0.27 - 0.1 * t, 0.23 + 0.93 * Math.pow(Math.max(0, 1 - y / 1.35), 1.25)); up.push([F.P.x + Math.cos(a) * r, y, F.P.z + Math.sin(a) * r]); }
-  g.orchGullet = sweep(up, (t) => (0.062 - 0.02 * t) * (1 + 0.14 * Math.sin(t * 118)), { radial: 7, nseg: 40, cap: true, q: 1, aW: (t) => Math.min(1, t * 12, (1 - t) * 12) });
+  g.orchGullet = sweep(up, (t) => (0.062 - 0.02 * t) * (1 + 0.14 * Math.sin(t * 118)), { radial: 7, nseg: 38, cap: true, q: 1, aW: (t) => Math.min(1, t * 12, (1 - t) * 12) });
   // the glasses: six drip chambers; the embers: a seam along the back of each couch's root
   const pane = (k) => { const p = at(k, FX, GROW[k][3] - GLASS_DROP, FZ); return latheX([[0.012, 0], [0.03, -0.02], [0.034, -GLASS_H * 0.5], [0.028, -GLASS_H + 0.02], [0.01, -GLASS_H]], { seg: 10, q: 1 }).translate(...p); };
   g.orchGlass = mergeX(GROW.map((_, k) => pane(k)));
@@ -195,7 +195,9 @@ const KIND = {
       couch(k, q, far, bone, chitin, sinew);
       // the burl it stands on: the root thickened round the block under it (square in the plan, as the block is)
       const [bx, bz] = CELLS[k], u = k ? 1 : 1.3, tall = k ? 0.64 : 0.56;
-      chitin.push(sweep([[bx, 0, bz], [bx, tall * 0.5, bz], [bx, tall, bz]], (t) => u * (0.4 - 0.02 * t + 0.03 * Math.sin(t * 9 + k) + 0.17 * Math.pow(1 - t, 3)), { radial: far ? 4 : 8, nseg: far ? 1 : 4, cap: true, q: 1, up: [0, 0, 1],
+      const knee = k % 3 === 1;                                // (two couches lie well inside their block: there the root comes up in a thorn behind them)
+      chitin.push(sweep([[bx, 0, bz], [bx, tall * 0.5, bz], [bx, tall, bz], ...(knee ? [[bx * 0.93, tall + 0.12, bz], [bx * 0.84, tall + 0.36, bz]] : [])],
+        (t) => { const s = knee ? Math.min(1, t / 0.6) : t, over = knee ? Math.max(0, (t - 0.6) / 0.4) : 0; return u * (0.4 - 0.02 * s + 0.03 * Math.sin(s * 9 + k) + 0.17 * Math.pow(1 - s, 3)) * (1 - 0.94 * Math.pow(over, 0.6)); }, { radial: far ? 4 : 8, nseg: far ? 1 : 4, cap: true, q: 1, up: [0, 0, 1],
         profile: (a) => { const c = Math.cos(a), s = Math.sin(a), m = Math.pow(c ** 6 + s ** 6, -1 / 6); return [c * m, s * m]; } }));
       // its bough, bound to the crown; its stalk, with the fruit's sepals and the cap of the glass
       bone.push(ribBand(BOUGH[k], 0.125, { q: far ? 0.3 : 0.6, segs: far ? 2 : 5, tip: 0.12, up: [0, 1, 0], keelSide: 1 }));
@@ -214,7 +216,7 @@ const KIND = {
       }
     }
     // the first couch grew against a buttress of the root: a blade of chitin with a bone crest, round behind her right side
-    const fin = [[-0.26, 0.7, 2.41], [-0.7, 0.74, 2.42], [-1.05, 0.75, 2.42], [-1.45, 0.74, 2.42], [-1.72, 0.58, 2.4]];
+    const fin = [[-0.26, 0.68, 2.46], [-0.7, 0.71, 2.47], [-1.05, 0.72, 2.47], [-1.45, 0.71, 2.47], [-1.72, 0.56, 2.45]];
     chitin.push(sweep(fin, (t) => 0.34 * (1 - 0.35 * Math.pow(Math.abs(2 * t - 0.95), 3)), { radial: far ? 5 : 8, nseg: far ? 3 : 9, cap: true, q: 1, profile: FLAT(0.42), up: [0, 1, 0] }));
     // the root's cup, where a Drone (or a stranger) pours: a bone funnel on a hose into the trunk
     const neck = [[CUP[0], CUP[1] - 0.08, CUP[2]], [CUP[0] * 1.4, 0.5, CUP[2] * 1.03], [CUP[0], 0.3, CUP[2] * 0.85], [0, 0.36, CUP[2] * 0.4]];

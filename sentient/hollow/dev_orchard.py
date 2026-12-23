@@ -240,7 +240,7 @@ class Orchard(Kind):
             settle(H, n, now, now - f_(ah.get("last", now), now))
         s = self.begin(dev, slot, n.id)
         was = f_(s["r"])
-        s["r"] = KS.will(ah, "refuse", REFUSE_BG)
+        s["r"] = 0.0 if n.body.unconscious else KS.will(ah, "refuse", REFUSE_BG)
         h, b = max(0.0, f_(dtc)) / GH, n.body
         evs = []
         got, gave, began = self.after(H, hive, dev, slot, n.id, med, h, now)
