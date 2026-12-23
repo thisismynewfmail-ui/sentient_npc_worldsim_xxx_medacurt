@@ -81,7 +81,7 @@ def checks(ctx):
     bed.run(10)
     got = bed.act("stopstall", slot=2)
     s0, e0 = six[2].med.get("strain", 0.0), k.place(bed.dev, 2)["steps"]
-    ctx.check(got.ok and bed.dev["st"]["stall"] == 4 and bed.snap(six[2])["sp"] == 0.0 and bed.snap(six[1])["sp"] > 0.2,
+    ctx.check(got.ok and bed.dev["st"]["stall"] == 4 and bed.snap(six[2])["sp"] == 0.0 and bed.snap(six[1])["sp"] > 0.17,
               "stopping her stall stops hers alone (bits %s, her pace %s, her neighbour's %s)" % (bed.dev["st"]["stall"], bed.snap(six[2]).get("sp"), bed.snap(six[1]).get("sp")))
     bed.run(20)
     ctx.check(six[2].med.get("strain", 0.0) == s0 and k.place(bed.dev, 2)["steps"] == e0, "a stopped stall takes nothing of her")

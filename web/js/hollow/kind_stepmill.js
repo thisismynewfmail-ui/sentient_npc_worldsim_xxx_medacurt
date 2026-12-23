@@ -20,10 +20,10 @@ import { RAIL, DRUM } from './pose_stepmill.js';
 
 const N = 6, FEET = 0.0625;
 // the drum (DRUM, shared with her pose, which sets her feet on these very steps): its axle under the floor, its lips on R; a step is
-// 2 PI R / PADS = 0.202 m along the drum and rises 0.17 m, a stair's; its lip lies under the ball of her foot
+// 2 PI R / PADS = 0.161 m along the drum and rises 0.14 m, a low stair's; its lip lies under the ball of her foot
 const { ay: AY, az: AZ, r: R, pads: PADS } = DRUM, CORE = 1.61, PITCH = TAU / PADS, KR = R / 1.814;
-const TH0 = Math.asin((FEET - AY) / R), ARC0 = TH0 - 2 * PITCH, ARC1 = Math.PI - 0.24;      // (the angle of the step underfoot; what shows over the floor)
-const PACE = 0.3, W_HIVE = 0.9;                       // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
+const TH0 = Math.asin((FEET - AY) / R), ARC0 = TH0 - PITCH, ARC1 = Math.PI - 0.32;      // (the angle of the step underfoot; what shows over the floor)
+const PACE = 0.25, W_HIVE = 0.9;                       // m/s of climbing at the hive's st.w (dev_stepmill.py RISE_MS, W_HIVE)
 // the wheels of teeth at the axle's end, one pitch of tooth for all three: the drum's own ring, the idler, the shaft's
 const GX = -0.82, RING = 1.811, RT = 44, IDL = [1.61, -2.042], IR = 0.534, IT = 13, SH = [2.468, -2.115], SR = 0.328, ST = 8;
 const SHAFT_X = 6.6, EASE = 0.08;
@@ -66,7 +66,7 @@ function shapes(g) {
     const y = Math.sin(TH0) * R, z = Math.cos(TH0) * R, put = (s) => s.rotateX(-(th - TH0));
     const path = [[-0.445, y + 0.012, z], [0, y - 0.012, z + 0.004], [0.445, y + 0.012, z]];
     pads.push(put(sweep(path, 1, { profile: top, nseg: 2, up: [0, 1, 0] })));
-    lips.push(put(sweep(path.map((p) => [p[0], p[1] - 0.018, p[2] + 0.006]), (t) => 0.017 + 0.007 * Math.cos(t * 2 * TAU), { radial: 3, nseg: 3 })));
+    lips.push(put(sweep(path.map((p) => [p[0], p[1] - 0.018, p[2] + 0.006]), (t) => 0.019 - 0.005 * Math.sin(t * Math.PI), { radial: 3, nseg: 2 })));
     light.push(put(sweep(path.map((p) => [p[0] * 0.92, p[1], p[2] - 0.045]), 0.009, { radial: 3, nseg: 2 })));    // (a lit groove behind the lip: it shows from both sides of the drum)
     if (i % 3 === 0) pads0.push(put(sweep([path[0], path[2]], 1, { profile: [[0.01, 0.01], [0, -0.2], [-0.06, 0]], nseg: 1, up: [0, 1, 0] })));
   }

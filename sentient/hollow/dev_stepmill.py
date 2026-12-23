@@ -31,8 +31,8 @@ from .panel import Wd as W
 KIND = "stepmill"
 GH = KS.GAME_HOUR
 W_HIVE = 0.9                 # rad/s: the drum at the hive's setting, every climber willing 
-RISE_MS = 0.3                # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
-STEP_M = 0.202               # m from one paddle-step's lip to the next (pose_stepmill.js DRUM: 54 round the drum)
+RISE_MS = 0.25               # m/s she climbs at that speed: the browser's gait, and the panel's "climbed"
+STEP_M = 0.161               # m from one paddle-step's lip to the next (pose_stepmill.js DRUM: 68 round the drum)
 STEPS_RAD = RISE_MS / W_HIVE / STEP_M      # steps under her for a radian of `w`
 STRAIN_H, STRAIN_CAP = 0.07, 0.6     # med.strain a game hour, and its end (the row's exit)
 DRAIN_H = 0.06               # energy a game hour on top of the body's own exertion ...

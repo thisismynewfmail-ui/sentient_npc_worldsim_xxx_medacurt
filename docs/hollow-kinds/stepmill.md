@@ -23,7 +23,7 @@ drum's axle drives the hive's line shaft, and every belt in the hive hangs on th
 | torque, waste heat | `eco_units`: the sum over the climbers of tone x crown grip x climb; 0.15 and 0.04 a game hour each |
 | her body | `ahead`, a closed form: strain +0.07 x climb (cap 0.6), energy -0.06 x climb a game hour; her feet ache 0.1 + 0.4 strain |
 | the drum's speed `st.w` | eases to 0.9 rad/s x the climbers' mean climb (3 s; 0.7 s when jammed: it brakes, nobody is thrown) |
-| what the browser shows | her segment and her gait run at 0.3 m/s x climb; the wheels and the shaft at `st.w` |
+| what the browser shows | her segment and her gait run at 0.25 m/s x climb; the wheels and the shaft at `st.w` |
 
 `tick` (in the world), `bg` (out of it) and `exposure` (what the panel's monitor weighs) all call `ahead`, so an hour in one
 step equals an hour in seconds. Out of the world her `resist` is the constant 0.15.
@@ -59,8 +59,8 @@ A hero kind with its own far form: at most 12 draw calls and 30 000 triangles ne
 the row, z = 0 under their feet, -z to the drum) and the device's (the anchor's cell, facing down the axle); `M_ROW` turns the
 one into the other. The places are the layout's (`hive2/deck3.py`), not the frame CLIENT 6.24 sketches.
 
-* The drum (`DRUM` in `pose_stepmill.js`): its axle 0.7 m under the floor, its lips on a radius of 1.74 m, 54 steps 0.202 m apart along it
-  (`STEP_M` in `dev_stepmill.py` counts by it), each 0.17 m higher than the last. Only the arc over the floor is made; a segment
+* The drum (`DRUM` in `pose_stepmill.js`): its axle 0.7 m under the floor, its lips on a radius of 1.74 m, 68 steps 0.161 m apart along it
+  (`STEP_M` in `dev_stepmill.py` counts by it), each 0.14 m higher than the last. Only the arc over the floor is made; a segment
   turns by less than one step and starts again.
 * Her feet stand on those very steps: `hx` tells the pose how far the step under her has sunk (`ph`), and the pose sets the bearing foot on
   it and carries the other over the next lip, for every length of leg. Switched off or without power the drum comes to rest and its
