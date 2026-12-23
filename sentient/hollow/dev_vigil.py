@@ -64,7 +64,7 @@ LT_RATE = 4.0                 # how fast her light can move, levels a clock seco
 
 # her place's record; en: her energy when it was last known (None: never seen in the world)
 FRESH = {"nid": None, "t0": 0.0, "at": 0.0, "eye": 0.0, "dark": None, "en": None, "av": AVERT_BG, "seal": 0, "vent": False,
-         "blank": 0.0, "want": CALM, "fl": 0.0, "sg": None, "rep": {}, "lit": 0.0}
+         "blank": 0.0, "want": CALM, "fl": 0.0, "sg": None, "rep": {}, "lit": 0.0, "end": None}
 HALLS = {"courtyard": "the courtyard", "vestibule": "the vestibule", "spoke1_w": "the west throat", "spoke1_s": "the south throat"}
 for _d, _n in ((2, "second"), (3, "third")):
     for _k, _w in (("n", "north"), ("e", "east"), ("s", "south"), ("w", "west")):
@@ -301,9 +301,9 @@ class Vigil(Kind):
         blind = n.body.unconscious or ah.get("m") == "doze" or st.get("hood") or resting(now, num(s["t0"])) or s["dark"] is not None
         who = [] if blind else [x for x in self.strangers(H, n) if x[1] <= far]
         near = who[0] if who else None
-        cm = getattr(n, "hollow_cm", None)
-        if isinstance(cm, dict):
-            cm["vg"] = {"d": near[1], "run": near[2], "dear": near[3], "you": near[0] == H.s.player.id} if near else None
+        from . import captive_mind as CM
+        cm = CM._cm(n)
+        cm["vg"] = {"d": near[1], "run": near[2], "dear": near[3], "you": near[0] == H.s.player.id} if near else None
         away = avert >= FLAG_ON
         # her eyes turned from a stranger: the relay goes blank, and after an hour of blank glass somebody else stands here
         if st["rel"] != 2:
@@ -389,6 +389,8 @@ class Vigil(Kind):
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         s = self.seat(dev, nid, now - dtc)
         s["av"], s["want"], s["fl"], s["sg"], s["blank"] = AVERT_BG, CALM, 0.0, None, 0.0
+        end = (sm.get("taken") or {}).get("end_t") if isinstance(sm, dict) else None
+        s["end"] = float(end) if num(end, None) is not None else None
         self.advance(H, dev, s, now)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -404,9 +406,10 @@ class Vigil(Kind):
         """She is out: her eyes are her own again, the glass stands open a while, everything set for her is put away."""
         pr, st = dev.setdefault("proc", {}), dev["st"]
         s = self.place(dev)
+        ends = [t for t in (s.get("dark"), s.get("end")) if t is not None]       # (far away: her shift ended then, not at this step's end)
         s.clear()
         s.update(dict(FRESH, rep={}))
-        pr["open_t"] = round(H.now(), 1)
+        pr["open_t"] = round(min([H.now()] + ends), 1)
         st.update(open=1, perch=0, hood=0, gd=0, fl=0.0, lt=0.0)
         if st.get("rel") == 1:
             st["rel"] = 0
@@ -429,6 +432,8 @@ class Vigil(Kind):
             H.devices.log(dev, "lids", 1)
         if st.get("loop") and now >= num(pr.get("loop_t"), now) + LOOP_S:
             st["loop"], pr["jn"] = 0, 0
+        if not st.get("clue"):
+            P.ensure_clues(H, hive, dev)                   # (the junction's ring breathes for whoever looks up, panel or no panel)
         if st.get("open") and (nid or now >= num(pr.get("open_t"), now) + OPEN_S):
             st["open"] = 0
         if pr.get("spout") and now >= num(pr.get("spout_t"), now) + SPOUT_S:
@@ -480,6 +485,8 @@ class Vigil(Kind):
         if v:
             dear = 0.35 if v.get("dear") or v.get("run") else 0.0
             out["avert"] = 0.25 + 0.6 * max(0.0, d["resist"]) + 0.5 * c["kind"] + dear - 0.35 * c["F"] - (0.2 if c["al_d"] < 5.0 else 0.0)
+            # hope is not hers to hide: the more of it she has, and the less she is on her guard, the more the glass says so
+            out["flare"] = 0.2 + 0.8 * c["hope"] + 0.2 * c["kind"] - 0.4 * c["F"] - 0.5 * max(0.0, d["resist"])
             if v.get("you"):
                 out["guide"] = 0.15 + 0.4 * c["hope"] + 0.4 * c["courage"] + 0.5 * max(0.0, d["resist"]) - 0.3 * c["F"]
         return out
