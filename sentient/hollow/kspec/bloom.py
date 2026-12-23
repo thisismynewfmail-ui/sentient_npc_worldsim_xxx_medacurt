@@ -8,7 +8,7 @@ ROW = dict(
              "white coral there, and from three ripe flasks the hive grows itself a new machine.",
     alien=("Oruiranx-Arath", "the root of the hive"), gen=(2,), tier="A", module="dev_bloom", hooks=(),
     deck=(2,), hall=("root_hall", "warm_gallery"),
-    block={"id": 501, "label": "Root Bloom", "shape": "carpet", "rgb": (120, 140, 110), "light": 5},
+    block={"id": 579, "label": "Root Bloom", "shape": "carpet", "rgb": (120, 140, 110), "light": 5},
     slots=1, holds=True, capacity=True, pose="bloom", crowned=False, care=False, free_label="Release her",
     draw=0.02, idle=0.0, shed=3,
     # a cycle

@@ -73,7 +73,7 @@ Voice only, nothing on her body but the two loose claws. Never more than three g
 
 | | |
 |---|---|
-| block | 506 `hdev_murmur` "Murmur Conduit", stool, light 3 |
+| block | 584 `hdev_murmur` "Murmur Conduit", stool, light 3 |
 | decks, halls | 2: `choir_crown` |
 | tier | C |
 | places | 1, pose `murmur` |

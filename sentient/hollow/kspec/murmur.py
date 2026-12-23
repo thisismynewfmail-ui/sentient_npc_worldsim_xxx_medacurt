@@ -8,7 +8,7 @@ ROW = dict(
              "script, or whatever she slips into it.",
     alien=("Arehhl-Iru", "the soft throat"), gen=(2,), tier="C", module="dev_murmur", hooks=(),
     deck=(2,), hall=("choir_crown",),
-    block={"id": 506, "label": "Murmur Conduit", "shape": "stool", "rgb": (150, 120, 130), "light": 3},
+    block={"id": 584, "label": "Murmur Conduit", "shape": "stool", "rgb": (150, 120, 130), "light": 3},
     slots=1, holds=True, capacity=True, pose="murmur", crowned=False, recovery=None,
     care=False, passage=False, free_label="Open the cuffs", free_s=2.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=1,

@@ -5,10 +5,11 @@
                                                   saved world's v1 hives are re-stamped from build_hive at each load, so any
                                                   change to its output gives them a hybrid of two layouts
 
-Pinned: every block (cell, id, meta), tile, device and anchor - the whole plan - of build_hive(seed, doctrine, size) for
+Pinned: every block (cell, name, meta), tile, device and anchor - the whole plan - of build_hive(seed, doctrine, size) for
 seeds 1234 and 77 x the five doctrines x the three sizes; and every chunk's writes (columns, cells, tiles, blight, box,
 display stands) of compile_hive for one hive at each of the four rotations.  New hives grow from generator v2
-(hive_gen2.py); a hive saved without "gen" is v1 and keeps this output forever.
+(hive_gen2.py); a hive saved without "gen" is v1 and keeps this output forever.  Blocks are pinned by their names: what
+their ids are is world/blocks.py's (test_hollow_registry.py pins those).
 """
 import hashlib
 import json
@@ -24,10 +25,12 @@ SEEDS = (1234, 77)
 
 
 def digest_plan(p):
+    from sentient.world.blocks import block_name
     h = hashlib.sha1()
     for (x, y, z), (bid, meta) in sorted(p["blocks"].items()):
-        h.update(b"%d,%d,%d:%d,%d;" % (x, y, z, bid, meta))
-    h.update(json.dumps(sorted([list(k), v] for k, v in p["columns"].items()), sort_keys=True).encode())
+        h.update(("%d,%d,%d:%s,%d;" % (x, y, z, block_name(bid), meta)).encode())
+    h.update(json.dumps(sorted([list(k), [fill_to, clear_from, block_name(top)]]
+                               for k, (fill_to, clear_from, top) in p["columns"].items()), sort_keys=True).encode())
     h.update(json.dumps(sorted([list(k), v] for k, v in p["tiles"].items()), sort_keys=True).encode())
     rest = {k: v for k, v in p.items() if k not in ("blocks", "columns", "tiles")}
     h.update(json.dumps(rest, sort_keys=True).encode())
@@ -35,10 +38,13 @@ def digest_plan(p):
 
 
 def digest_writes(writes):
+    from sentient.world.blocks import block_name
     h = hashlib.sha1()
     for key in sorted(writes):
         e = writes[key]
-        h.update(json.dumps([list(key), e.hid, e.cols, e.cells, [[i, t] for i, t in e.tiles], e.blight, list(e.box),
+        cols = [[lx, lz, fill_to, clear_from, block_name(top)] for (lx, lz, fill_to, clear_from, top) in e.cols]
+        cells = [[i, block_name(bid), meta] for (i, bid, meta) in e.cells]
+        h.update(json.dumps([list(key), e.hid, cols, cells, [[i, t] for i, t in e.tiles], e.blight, list(e.box),
                              e.displays], sort_keys=True).encode())
     return h.hexdigest()
 
