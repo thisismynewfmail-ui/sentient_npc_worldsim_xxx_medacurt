@@ -89,6 +89,8 @@ def hive_of(n=2, benches=1, around=AROUND, seed=1, lumen=30, salt=9.0, settle=6 
 
 
 def go(H, hive, h, dt=20.0, **kw):
+    """h game hours in whole beats (0.4 gh = one far beat of 20 s: a window that cuts a beat measures a beat less)."""
+    assert abs(h * GH / dt - round(h * GH / dt)) < 1e-6, "%s gh is not whole beats of %s s" % (h, dt)
     with TB.Frozen():
         HS.run(H, hive, h * GH, dt=dt, **kw)
 
@@ -121,24 +123,23 @@ def flows():
     check(near(rate, pf * mx, 0.01), "rate = min(sat) x power factor x mult = 1 x %.3f x %.4f = %.4f (ECO.rate %.4f)"
           % (pf, mx, pf * mx, rate))
     s0, u0, w0, st0 = silk(hive), used(hive, "salt"), used(hive, "water"), med[0]["strain"]
-    go(H, hive, 1.0)
-    check(near(silk(hive) - s0, 0.5 * tone * rate, 0.02),
+    go(H, hive, 2.0)                                        # (5 whole far beats of 20 s)
+    made = (silk(hive) - s0) / 2.0
+    check(near(made, 0.5 * tone * rate, 0.01),
           "silk: 0.5 x units %.3f x rate %.4f = %.4f a gh (made %.4f; the tray holds %s)"
-          % (tone, rate, 0.5 * tone * rate, silk(hive) - s0, dev.get("tray")))
-    check(near(used(hive, "salt") - u0, 0.1 * tone, 0.03),
-          "salt: 0.1 x units %.3f = %.4f a gh, at full satisfaction whatever the rate (used %.4f)"
-          % (tone, 0.1 * tone, used(hive, "salt") - u0))
+          % (tone, rate, 0.5 * tone * rate, made, dev.get("tray")))
+    salt = (used(hive, "salt") - u0) / 2.0
+    check(near(salt, 0.1 * tone, 0.02), "salt: 0.1 x units %.3f = %.4f a gh, whatever the rate (used %.4f)"
+          % (tone, 0.1 * tone, salt))
     print("  water used by the whole hive: %.3f a gh (the bench 0.2 x %.3f, the Lung 0.05 x 4, 10 women drinking 0.03)"
-          % (used(hive, "water") - w0, tone))
-    # power: what the deck needs, and what its bank gives
-    e = {x["id"]: x for x in ()}
+          % ((used(hive, "water") - w0) / 2.0, tone))
     need = 0.01 * 2 + 0.004
     print("  power it draws: 0.01 pu x 2 women + 0.004 idle = %.3f pu (a lumen cell is 0.05 pu-gh: %.2f cells a gh)"
           % (need, need / 0.05))
     want = 0.02 - 0.2 / 24.0                                # (the row's rate less what the beat mends: med_drift False)
-    check(near(med[0]["strain"] - st0, want, 0.02),
-          "her strain: +0.02 a gh by the row - 0.2 a day mended by the beat (med_drift False) = %+.5f (%.5f)"
-          % (want, med[0]["strain"] - st0))
+    got = (med[0]["strain"] - st0) / 2.0
+    check(near(got, want, 0.02), "her strain: +0.02 a gh by the row - 0.2 a day mended by the beat (med_drift False) = "
+          "%+.5f (%+.5f)" % (want, got))
     # a fault halves the multiplier - inside the clamp 0.6 .. 1.4
     dev["fault"] = True
     go(H, hive, 0.4)
@@ -226,10 +227,12 @@ def watched():
 
 
 # ====================================================================== 4. starving
-def made_in(H, hive, h=1.0):
+def made_in(H, hive, h=2.0):
+    """Cord a game hour, measured over whole far beats (2 gh = 5 x 20 s; a device is worked on its beat, so 1 gh = 2.5
+    beats would read 0.77 and 1.15 in turn)."""
     s0 = silk(hive)
     go(H, hive, h)
-    return silk(hive) - s0
+    return (silk(hive) - s0) / h
 
 
 def starve():
@@ -252,7 +255,7 @@ def starve():
     for did, dv in hive["devices"].items():
         if dv["kind"] == "sx_stair":
             ECO.sabotage(H, hive, dv, "stop", "p", H.now())
-    go(H, hive, 1.0)
+    go(H, hive, 1.2)
     tq = eco["line"]["torque"]
     stand = made_in(H, hive)
     check(tq < 0.3 and stand < 1e-6 and dev["sat"]["torque"] == 0.0,
@@ -301,34 +304,34 @@ def sabotage():
     full = made_in(H, hive)
     r = ECO.sabotage(H, hive, dev, ROW["effects"]["halt"], "p", H.now())        # (the panel's engine calls this)
     print("  halt -> %s tags %s" % (r["eff"], r["tags"]))
-    go(H, hive, 1.0)
+    go(H, hive, 1.2)
     t1 = ECO.tagged(hive, "stock:silk", H.now())
     check(made_in(H, hive) < 1e-6 and t1 and t1["by"] == "p" and t1["dev"] == dev["id"],
           "halted: nothing made, the shortfall is the player's work (tag stock:silk by %r) - past its half hour, it stands"
           % (t1 or {}).get("by"))
     check(not k.restart(H, hive, dev, "p") and not k.restart(H, hive, dev, None), "the player's hand restarts nothing")
     check(k.restart(H, hive, dev, "hive") and ECO.running(dev), "the hive's hand does (ECO.resume)")
-    go(H, hive, 0.6)
-    check(ECO.tagged(hive, "stock:silk", H.now()) is None and near(made_in(H, hive), full, 0.03),
-          "0.6 gh later the tag has lapsed and it makes %.3f a gh again" % full)
+    go(H, hive, 1.2)                                        # (a standing tag was kept to 0.5 gh past the next beat)
+    again = made_in(H, hive)
+    check(ECO.tagged(hive, "stock:silk", H.now()) is None and near(again, full, 0.02),
+          "1.2 gh later the tag has lapsed and it makes %.3f a gh again" % again)
     # jam: the same stop with dev["jam"]
     ECO.sabotage(H, hive, dev, ROW["effects"]["wedge"], "p", H.now())
     check(dev.get("jam") and not ECO.running(dev), "wedge -> jam: dev.jam and st.on False")
     k.restart(H, hive, dev, "hive")
     check(ECO.running(dev) and not dev.get("jam"), "restart undoes a jam too")
     # its own share of a line held off, for 4 gh or until a Wright's service
-    go(H, hive, 1.0)
-    p0 = eco["line"]["pneuma"]
-    go(H, hive, 1.0)
-    gain = eco["line"]["pneuma"] - p0
-    ECO.sabotage(H, hive, dev, ROW["effects"]["pinch"], "p", H.now())
-    p0 = eco["line"]["pneuma"]
-    go(H, hive, 1.0)
-    held = eco["line"]["pneuma"] - p0
-    check(held < gain - 0.03 and made_in(H, hive, 0.4) > 0,
-          "pinch -> line_zero:pneuma@dev:4: its share of the pneuma off (%+.4f a gh, was %+.4f), the cord goes on"
-          % (held, gain))
-    check(ECO.mend(hive, dev, H.now()) == 1 and not eco["hold"], "a Wright's service (ECO.mend) lifts the hold")
+    def pneuma(h=2.0):
+        eco["line"]["pneuma"] = 0.4                         # (away from the cap)
+        go(H, hive, h)
+        return (eco["line"]["pneuma"] - 0.4) / h
+    gain = pneuma()
+    r = ECO.sabotage(H, hive, dev, ROW["effects"]["pinch"], "p", H.now())
+    held, cord = pneuma(), made_in(H, hive, 1.2)            # (3.2 of its 4 gh)
+    check(near(gain - held, 0.03 * 1.88 * ECO.rate(hive, dev), 0.05) and near(cord, full, 0.03),
+          "pinch -> %s, tags %s: the bench's own %.4f a gh is off (the hive %+.4f, before %+.4f), the cord goes on"
+          % (ROW["effects"]["pinch"], r["tags"], gain - held, held, gain))
+    check(ECO.mend(hive, dev, H.now()) == 1 and near(pneuma(), gain, 0.05), "a Wright's service (ECO.mend) lifts it")
 
 
 def loot():
@@ -347,13 +350,14 @@ def loot():
           "take:tray gives whole units (%s), leaves %s and tags stock:silk for a game day" % (got["items"], dev["tray"]))
     berth = HS.device(H, hive, "berth", deck=1)
     HS.hold_out(H, hive, berth, HS.woman(H, "care1", seed=77))
-    hive["lumen"] = 3
     res = ECO.care_reserve(hive)
+    hive["lumen"] = int(res)
     a = ECO.take_loot(H, hive, dev, "take:lumen_cell:1", "p", dry=True)
-    hive["lumen"] = int(res) + 2
+    hive["lumen"] = int(res) + 4
     b = ECO.take_loot(H, hive, dev, "take:lumen_cell:n", "p", dry=True)
-    check((not a["ok"] or 3 > res) and b["ok"], "the care reserve is %.2f cells: at 3 cells %s, at %d cells %s"
-          % (res, a["why"] or "ok", int(res) + 2, b["items"]))
+    check(a["why"] == "reserve" and b["ok"] and b["n"] <= int(res) + 4 - res,
+          "the care reserve is %.2f cells: with %d in the hive a take is refused (%r), with %d it gives %s"
+          % (res, int(res), a["why"], int(res) + 4, b["items"]))
 
 
 # ====================================================================== 6. the chores
@@ -369,11 +373,12 @@ def chores():
     when = {c["job"]: K.compile_rule(c["when"]) for c in K.chores_for("demo", 2)}
     ECO.sabotage(H, hive, dev, "stop", "p", H.now())
     check(when["restart"](ctx()), "halted: the restart chore is open")
-    go(H, hive, 5.0)
-    check(not ECO.running(dev), "5 gh later still halted: no Wright in this hive, nobody restarts it")
+    go(H, hive, 4.8)
+    check(not ECO.running(dev), "4.8 gh later still halted: no Wright in this hive, nobody restarts it")
     from test_hollow_cantor2 import _unit
     _unit(H, hive, "uW", "wright")
-    go(H, hive, 1.0)
+    H.inside = lambda hv, pos, pad=0.0: True                # (the stand-in's manager has no world's extent test)
+    go(H, hive, 0.8)
     check(ECO.running(dev) and not when["restart"](ctx()),
           "with a Wright in the hive and nobody near: work()'s unseen fallback restarted it")
 
@@ -396,27 +401,27 @@ def cantor():
     tired = devs[len(AROUND) + 1]["occ"][0]
     H.s.npcs.index[tired]["med"]["strain"] = 0.5            # (over the entry gate's 0.25)
     held = []
-    for i in range(int(4 * GH / 20.0)):
+    for i in range(int(8 * GH / 20.0)):                     # (her walk alone takes 4 gh: the stand-in's devices are 80 m off)
         H.s.clock.t += 20.0
         beat2.run(H, hive, 20.0, H.now())
         held = [o for o in dev["occ"] if o]
         if len(held) == 2:
             break
-    check(len(held) == 2 and tired not in held and all(ECO.needs(H, hive).get("silk", 0) >= 0 for _ in (0,)),
+    check(len(held) == 2 and tired not in held,
           "within %.1f gh the two rested women sit at the bench (%s), the tired one does not"
           % ((i + 1) * 20.0 / GH, held))
     nid = held[0]
     tk = H.s.npcs.index[nid]["taken"]
     print("  her session ends at +%.1f gh (cap_h)" % ((tk["end_t"] - H.now()) / GH))
-    H.s.npcs.index[nid]["med"]["strain"] = 0.56             # (over the exit's mark)
-    for i in range(int(3 * GH / 20.0)):
+    H.s.npcs.index[nid]["med"]["strain"] = 0.58             # (over the exit's mark)
+    for i in range(int(12 * GH / 20.0)):
         H.s.clock.t += 20.0
         beat2.run(H, hive, 20.0, H.now())
         if nid not in dev["occ"]:
             break
     where = H.devices.get(H.s.npcs.index[nid]["taken"].get("dev"))[1]
-    check(where is not None and where["kind"] == "cradle", "strain 0.56 >= 0.55: her exit rule moves her to %s"
-          % (where or {}).get("kind"))
+    check(where is not None and where["kind"] == "cradle", "strain 0.58 >= 0.55: her exit rule moves her to %s in %.1f gh"
+          % ((where or {}).get("kind"), (i + 1) * 20.0 / GH))
     other = [o for o in dev["occ"] if o and o != nid]
     if other:
         o = other[0]

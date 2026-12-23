@@ -6,6 +6,7 @@ and the three klines loaders run on them at import exactly as they will when the
     mount("demo", tree=<checkout>, draft=<folder>)      -> the modules, in a dict
 """
 import importlib
+import importlib.util
 import os
 import sys
 

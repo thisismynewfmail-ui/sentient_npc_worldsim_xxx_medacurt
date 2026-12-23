@@ -17,9 +17,9 @@ cd "$F"
   [ -d runs/PAUSE3 ] && find runs/PAUSE3 -type f
   [ -d runs/launch ] && find runs/launch -type f
   find runs/devkit -type f ! -path '*/scratch/*'
-  find runs -mindepth 3 -maxdepth 4 -type f -path 'runs/d[1-6]-*/draft/*'
+  find runs -mindepth 3 -maxdepth 7 -type f -path 'runs/d[1-6]-*/draft/*'
   find plan -type f ! -path 'plan/plan_gen/*'
-  find design/tools -type f
+  find design -type f        # the design documents too: the build farm's machines have no other copy at this path (Dec 23)
 } | sort -u | grep -E "$EXT|/hrun$|/STATUS.md$|backup.log$" | grep -v '__pycache__' | while read -r f; do
   [ "$(stat -c %s "$f")" -le 1048576 ] || continue
   mkdir -p "$OUT/factory/$(dirname "$f")"; cp "$f" "$OUT/factory/$f"

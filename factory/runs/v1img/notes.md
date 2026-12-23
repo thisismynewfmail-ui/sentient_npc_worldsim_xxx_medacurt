@@ -26,3 +26,9 @@ its shape has never been seen in a picture. people --no-browser and factory_clie
       pitches -0.5..0.6 toward whoever she watches; probe_look.py sweeps it (tall first)
 - v1txt (words, icons), wp21b (v2 controls), clip (the other v1 kinds; reuses my harness) build on this package NOW: keep the harness's
   names stable (COCOON_JS, cocoon_checks, cocoonBands) and finish doc_delta early
+- [x] GAZE GAP CONFIRMED: envelope_look.py (15 hairstyles x 4 heights x none/pride/sadness x 52 gazes) vs static_front.py via fit.py: on c2aa647
+      hair 67 mm into the towers' inner edges (twin braids/tails, sadness, looking sideways), head box 14 mm. Suite's new set G (32 cases) on
+      c2aa647's devices.js: 3 touch (206/44/88 samples) = RED; on the dished shell 0 = GREEN (out/v1img/repair/js_old_c2aa647.json, js_1.json)
+- [x] geometry: coDish (inner face up to 9 cm deeper toward the notch), CO_WALL 2-3 cm wider at y 0.8-1.7
+- [ ] wardrobe.py: everything she can wear. maid_dress hem corner 2-4 cm into the low flanks (y 0.34-0.36, |x| 0.50); brimmed hats
+      (sou_wester, sun_hat, straw_hat, fedora, boater) against the towers' tops at 1.92 m. Captives keep clothes and hats (strip_items: never clothes)

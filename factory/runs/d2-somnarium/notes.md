@@ -16,3 +16,6 @@
 - [ ] galleries rendered, every picture read, review.md
 - [ ] acceptance suites through hrun
 - [ ] owncheck, report.md, doc_delta.md, needs.md, builder_report.json
+
+(09:40 UTC, the builder on the main machine is still at work here: the workflow was not stopped. design.md and the drafts are being
+written now, saved as they grow, so that whoever goes on - here or on helper machine 2 - has them.)

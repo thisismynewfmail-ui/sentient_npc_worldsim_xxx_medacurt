@@ -10,7 +10,7 @@ ROW = dict(
     block={"id": 485, "label": "Metronome Stall", "shape": "cube", "rgb": (52, 48, 44), "light": 4},
     slots=4, holds=True, capacity=True, pose="demo",
     st={"sy": 0.05, "err": 0.05},                     # sy: how true the beat runs (0..1); err: beats knowingly wrong (0..1)
-    body={"fed": True, "warmth": 0.9, "exertion": 0.12, "touches": (("lHand", "pressure", 0.15), ("rHand", "pressure", 0.15)),
+    body={"fed": True, "warmth": 0.9, "exertion": 0.12, "touches": (("l_hand", "pressure", 0.15), ("r_hand", "pressure", 0.15)),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
     distressing=True,
 
@@ -45,7 +45,7 @@ ROW = dict(
         "lines": ("enter", "endure", "press", "falter", "skew", "whisper", "panic", "despair",
                   "chime", "cramp", "catch", "step", "phrase"),
     },
-    social={"adjacent": "string", "range": 2.5, "channel": None},            # one bench: seat i with seat i + 1
+    social={"adjacent": "string", "range": 1.6, "channel": None},            # one bench, seats 1.2 m apart: the next seat, no further
     amb={"sight": True, "adds": ()},                                         # women in other devices of the hall see it once
     live=False,
 )

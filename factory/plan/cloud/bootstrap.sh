@@ -17,6 +17,12 @@ git fetch -q "$SRC" "+refs/heads/$W/*:refs/remotes/wip/*"
 T=$(mktemp -d); git archive refs/remotes/wip/coord factory | tar -x -C "$T"
 for id in $OWN; do if [ -d "$S/factory/runs/$id" ]; then rm -rf "$T/factory/runs/$id"; fi; done
 cp -r "$T/factory/." "$S/factory/"; rm -rf "$T"
+# (this file is overwritten by the line above while bash still reads it: change it only BELOW this point, never above, so that a running copy goes on at the right byte)
+# what the main coordinator holds about this machine's own packages (the first builder's notes, drafts, messages): always the newest, beside ours
+for id in $OWN; do
+  rm -rf "$S/factory/runs/$id/from_main"; mkdir -p "$S/factory/runs/$id/from_main"
+  git archive refs/remotes/wip/coord "factory/runs/$id" 2>/dev/null | tar -x --strip-components=3 -C "$S/factory/runs/$id/from_main" 2>/dev/null || true
+done
 chmod +x "$S"/factory/plan/bin/* "$S"/factory/plan/*.sh "$S"/factory/plan/cloud/*.sh 2>/dev/null || true
 # 2. the branches: factory and factory-next follow the coordinator's; other packages' branches as fp/<id>, to read (git show fp/wp23:<path>)
 git update-ref refs/heads/factory refs/remotes/wip/factory

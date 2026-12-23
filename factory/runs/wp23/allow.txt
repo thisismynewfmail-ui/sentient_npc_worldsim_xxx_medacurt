@@ -4,3 +4,4 @@ sentient/hollow/alien_actions.py
 sentient/hollow/holds.py
 tests/test_hollow_castes2.py
 tests/test_hollow_aliens.py
+sentient/hollow/__init__.py

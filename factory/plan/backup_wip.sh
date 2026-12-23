@@ -16,6 +16,7 @@ if git -C "$R" rev-parse -q --verify refs/heads/factory-gen >/dev/null && \
    ! git -C "$R" merge-base --is-ancestor factory-gen factory 2>/dev/null; then pairs="$pairs factory-gen:wp02"; fi
 for b in $(git -C "$R" for-each-ref --format='%(refname:short)' refs/heads/fp/); do
   git -C "$R" merge-base --is-ancestor "$b" factory 2>/dev/null && continue    # merged (or untouched): the trunk holds it
+  case "$b" in fp/d[1-6]-*) [ -f "$(dirname "$0")/cloud/FARM_ON" ] && continue;; esac     # (the build farm owns the device branches on GitHub)
   pairs="$pairs $b:${b#fp/}"
 done
 refspecs=()
@@ -38,4 +39,8 @@ echo "$out" | grep -E '^!	.*non-fast-forward|^!	.*fetch first' | awk -F'\t' '{pr
     if git -C "$R" push --porcelain origin "$src:$dst-b$n" >/dev/null 2>&1; then echo "$(ts) amended: ${src#refs/heads/} -> ${dst#refs/heads/}-b$n" >> "$LOG"; break; fi
   done
 done
+# the briefs, handbook and reports for the farm machines (and against a loss of this machine), at most every 10 minutes
+if [ -z "$(find "$(dirname "$0")/cloud/.coord_pushed" -mmin -10 2>/dev/null)" ]; then
+  touch "$(dirname "$0")/cloud/.coord_pushed"; echo "$(ts) coord: $(timeout 300 "$(dirname "$0")/push_coord.sh" "Coordinator state" 2>&1 | tail -1)" >> "$LOG"
+fi
 exit $rc

@@ -1,0 +1,10 @@
+== after the context cut (09:14 on)
+R4 none-mode grid, unit exactly as the server faces it (outside the boxes): worked 27830 cases.
+   after 20 frames: nearest 0.254 (berth 1.2 m keeper water low), 10 under 0.3; first 20 frames: 57 under 0.15 m (55 'cut' hook tip at 0.85-1.0 m from the anchor middle: 0.022 loom..; dynamo inspect 0.113)
+R5 swing past the point as a chore starts: reach_up hook 0.28-0.73 m past the point (all 9 castes, 4-6 frames), wand 0.20 (point 0.5), scraper 0.26 (0.35), tap/thread 0.28 (0.25)
+R8 named rows of CLIENT 7.3 at a standing woman: vigil 'stalk' wand tip sweeps to z -0.03..-0.35 (through the glass at -0.65), 0.176 m from her axis (unit 1.1 m), 0.30 at 1.3; steady work 0.85; others >= 0.32; guide 0.177 at 0.95
+R6 tool glow as drawn: steady cycle 0.150/frame OK; END of a chore -0.9 in one frame (30 and 60 fps), crate end -0.45, tool change -0.75/-0.825  -> finding 2's fade-out only half done
+R6 watching unit with goods: crate always shown (share 1.0), its box holds the right thigh line (drone, keeper, wright), left hand 0.35-0.44 m from it -> introduced by the repair
+R7 far rule: 63450 cases (every reach style, caste, 5 heights/sides, 47 distances, with and without 2 cm jitter): 0 flicker. Behind points (fwd < 0): worked at its own belly. Moving: arms stretched, no bow.
+t1: section K without its 'if (i < 20) continue' -> 2 red: footprint 0.448 m (cut), 0.105-0.129 (inspect); body 0.062 m (organ cut). (hub/watch 0.080 is an artefact: the unit model is reused from the case before)
+m1 guide rule: 2 red.

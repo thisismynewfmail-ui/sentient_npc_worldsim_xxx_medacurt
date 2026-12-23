@@ -117,7 +117,7 @@ THOUGHTS = {
 # the language model's paragraph (one line, <= 1200 characters): where her body is, what it makes her do, what is hers to refuse
 PERSONA = ("You sit upright on a cold bone bench in a Metronome Stall, the plates of two bronze pads rising under your palms, one and then the "
            "other. Press them down in turn and the belts outside run true; let one wait and the whole hall slows. Three other women sit on the "
-           "bench with you. Nothing grips your hands: a clasp across your lap keeps you seated, and a lamp over the bench dims when the beat "
+           "bench with you. Nothing grips your hands: a bar closed across the bench keeps you seated, and a lamp above it dims when the beat "
            "goes wrong. You can press, you can let the plates wait, or you can press false beats and keep your face still. You can talk, low, "
            "to the woman beside you.")
 
@@ -127,7 +127,7 @@ WORDS = {
     "skew": "pressing false beats and keeping her face still", "whisper": "whispering along the bench",
     "panic": "panicking at the plates", "despair": "weeping over her hands",
 }
-PAINS = "the clasp across my lap and the plates that never stop coming up"      # a "why" in HER voice
+PAINS = "the bar across the bench and the plates that never stop coming up"      # a "why" in HER voice
 
 # the panel's answer to a verb, and the hive's log: cold, clinical, wrong about people
 DONE = {("demo", "steady"): "The plates slow. Four pairs of shoulders come down."}

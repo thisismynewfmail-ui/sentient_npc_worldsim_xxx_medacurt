@@ -18,3 +18,7 @@
 - v_birth_probe2 P4, P3 ok (P3: after a save+load the waiting pregnancy is on her body, index preg None)
 - v_birth_probe3 on the branch (091414_23627): S1-S3 ok -> NO double birth (_birth writes her full record: d["body"] fresh). S4 FAIL x2: a waiting
   mother who leaves the world: index preg gone (sync_record from stale d["body"]), record has it, 6 town jobs of 10 min bring no child.
+- v_birth_probe3 on BASE_r2 (091843_11895): S1-S3 ok, S4 "fails" only because the base has no wait (child set in the pad at once) - so S4 is
+  specific to the new wait: on the base she had her child (1), on the branch a waiting mother who leaves the world gets none in 6 town jobs.
+- test_npc_life on the branch (092149_31877) rc 0, 513 s.
+- plan 4.1: findings go BLOCKER/MUST/SHOULD/NIT there; the task's schema is bug/boundary/minor - use the task's.

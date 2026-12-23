@@ -51,3 +51,7 @@ tests/kinds/*.py
 tests/test_hive_gen.py
 tests/test_hollow_registry.py
 tests/test_hollow_devices.py
+sentient/hollow/hive_gen2.py
+sentient/hollow/manager.py
+tests/test_hive_gen2.py
+tests/test_hollow_factory_client.py

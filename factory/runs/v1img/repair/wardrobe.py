@@ -35,7 +35,10 @@ BROAD = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "wais
 GZ = [[0, 0.6], [1.22, 0.6], [0.7, 0.3], [-0.7, 0.3], [-1.22, 0.0], [-0.6, -0.5], [0, -0.5], [0.6, -0.5], [1.22, -0.5]]
 figs, grid = [], None
 BROADEST = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": -1.2, "thighs": 1.5, "leg_ratio": -1.5}}
-names = [(s, k) for s in slots for k, v in T.items() if v.get("slot") == s]
+ONLY = [a[7:].split(",") for a in sys.argv if a.startswith("--only=")]       # --only=a,b: these garments alone
+if "--fine" in sys.argv:                         # a dense sweep of her gaze (a square brim's corners)
+    GZ = [[round(-1.22 + 0.174285 * i, 4), p] for i in range(15) for p in (0.6, 0.3, 0.0, -0.25, -0.5)]
+names = [(s, k) for s in slots for k, v in T.items() if v.get("slot") == s and (not ONLY or k in ONLY[0])]
 cases = []
 for i, (s, k) in enumerate(names):
     o = {s: {"k": "clothes:" + k, "col": "#5a4a3a"}}

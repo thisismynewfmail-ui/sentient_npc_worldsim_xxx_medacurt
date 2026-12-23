@@ -45,7 +45,7 @@ def load():
     if KIND == "demo":
         import dev_demo
         HS.standin_kind("demo", cls=dev_demo.Demo, label="Slow Bench", name="Slow Bench", noun="the slow bench", slots=3, deck=(1,), pose="demo",
-                        describe=dev_demo.Demo.describe, alien={"name": dev_demo.Demo.alien[0], "tr": dev_demo.Demo.alien[1]},
+                        describe=dev_demo.Demo.describe, alien=dev_demo.Demo.alien,
                         makes={"salt": 1.0}, st={"on": 0, "w": 0.05, "cover": 0, "slipped": 0, "damp": 0})
         T.load_klines("demo_klines", ["demo"])
     return DV.KINDS[KIND]

@@ -8,3 +8,5 @@ sentient/hollow/economy.py
 sentient/hollow/beat2.py
 # WP-17's suite: WP-21a's session clock (hand-over patch), the drift's hours checked at the three cadences
 tests/test_hollow_background.py
+# WP-05's twin: its self-test plants its own harmful answer (WP-22's Cantor no longer has the v1 habit it relied on)
+tests/hivetwin.py

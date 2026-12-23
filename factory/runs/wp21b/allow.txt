@@ -27,3 +27,22 @@ tests/test_hollow_body_devices.py
 tests/test_hollow_work_devices.py
 tests/test_hollow_devices.py
 tests/test_hollow.py
+# the 14 rows' verbs / effects (compile_controls writes them from the table: the row file must say the same - registry R-2,
+# R-3 and tools/dump_kindspec compare them), and two chores / exits only a table needs (frame: the empty stopped frame's Wright;
+# echo: the eased session's exit, routed by WP-21a)
+sentient/hollow/kspec/berth.py
+sentient/hollow/kspec/frame.py
+sentient/hollow/kspec/cocoon.py
+sentient/hollow/kspec/loom.py
+sentient/hollow/kspec/memory.py
+sentient/hollow/kspec/cradle.py
+sentient/hollow/kspec/organ.py
+sentient/hollow/kspec/dynamo.py
+sentient/hollow/kspec/maw.py
+sentient/hollow/kspec/echo.py
+sentient/hollow/kspec/vine.py
+sentient/hollow/kspec/skinvat.py
+sentient/hollow/kspec/rest.py
+sentient/hollow/kspec/nexus.py
+# the registry suite's three checks that pinned the frame's old two verbs
+tests/test_hollow_registry.py

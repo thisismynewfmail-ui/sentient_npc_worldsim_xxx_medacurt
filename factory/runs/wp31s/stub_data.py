@@ -240,7 +240,7 @@ STWORDS = {
     "inmost": {"bpm": "the beat, 40..140", "fl": "flow, 0..1", "tp": "temper, 0..1", "ho": "a handover", "stop": "stopped", "bleed": "the main bled"},
     "lattice": {"sum": "the sum, 0..1", "cons": "the consensus, 0..1", "cnt": "sums agreed (a counter)", "mind": "minds in the ring (6 bits)", "pause": "paused",
                 "fal": "a false sum", "clue": "the rings' offsets"},
-    "murmur": {"ph": "phrases (a counter)", "hope": "hope slipped into it, 0..1", "cut": "veins cut (a bit a hall)"},
+    "murmur": {"ph": "phrases (a counter)", "hope": "hope slipped into it, 0..1", "cut": "veins cut (3 bits: decks 1-3)"},
     "galvanic": {"cur": "the current, 0..1", "cells": "shells closed (8 bits)", "br": "shells bridged (8 bits)", "open": "the string open", "pile": "the pile's charge, 0..1",
                  "q": "[8] each cell's charge, 0..1"},
     "stepmill": {"w": "the drum's speed (rad/s)", "jam": "the drum jammed", "stall": "stalls stopped (6 bits)", "n": "climbers, 0..6"},
@@ -266,7 +266,7 @@ ECON = {
     "carousel": (0.01, 0.0, 2, {"ledger": 1.0, "grade": 1.0, "census": 1.0, "towndust": 0.2, "reflex": 0.04, "anatomy": 0.06}, {"torque": 0.3},
                  {}, 0.0, ("rhythm",), {"census": 12}),
     "tally": (0.0, 0.005, 2, {"census": 1.0}, {}, {}, 0.0, (), {"census": 12}),
-    "shelfward": (0.001, 0.0, 4, {"mainspring": 0.004}, {"sap": 0.002, "gel": 0.02, "water": 0.0}, {}, 0.002, (), {}),
+    "shelfward": (0.001, 0.0, 4, {"mainspring": 0.004}, {"sap": 0.002}, {}, 0.002, (), {}),
     "censer": (0.0, 0.005, 2, {"calm": 0.3}, {"resin": 0.25}, {"resin": 6.0}, 0.0, (), {"resin": 4}),
     "carillon": (0.0, 0.005, 2, {}, {"sap": 0.002}, {}, 0.0, (), {}),
     "lavage": (0.004, 0.0, 2, {}, {"torque": 0.3}, {}, 0.01, (), {}),
@@ -309,7 +309,9 @@ WANTS = {
 }
 CROWNED = ("stepmill", "galley")
 CARE = ("orchard", "arbour", "somnarium")
-CALM = ("lavage", "drover", "orchard", "somnarium", "consoler", "tally", "censer", "carillon")      # not distressing to see (D8)
+# not distressing: audit D8's five, the Shelf Ward (a niche is holding, no procedure: the allocator rests women in the holding
+# kinds that are not distressing, and tests/data/registry47_model.json has it so) and the fixtures
+CALM = ("lavage", "drover", "orchard", "somnarium", "consoler", "shelfward", "tally", "censer", "carillon")
 POSES = {"arbour": ("arbour", "healer")}
 
 # the sentence a kind's pose stub is posed by (client_arch 5.3, errata 5.3)
@@ -347,4 +349,3 @@ POSE_NOTE = {
     "ganglion": "seated upright against the spine-plate, the palms on the plates at her sides",
 }
 
-ITEMS = "see items.py"
