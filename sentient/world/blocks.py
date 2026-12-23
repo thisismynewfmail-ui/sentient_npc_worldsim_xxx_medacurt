@@ -874,8 +874,13 @@ HOLLOW_DEVICE_DEFS = [
 ]
 HOLLOW_DEVICE = {}       # kind -> block id
 DEVICE_KIND = {}         # block id -> kind
-for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
+# bare: the browser leaves the block undrawn once a model of its kind stands in its place (web/js/hollow/devices.js; until
+# then, or when the model fails, it draws it) - it is as solid, to be picked, outlined and broken as ever.  The factory's
+# kinds and their sockets: their models are the whole machine; the 14 of old are drawn over their blocks
+for _i, (_k, _label, _shape, _col, _light) in enumerate(HOLLOW_DEVICE_DEFS):
     _kw = {"solid": False} if _shape == "chain" else {}
+    if _i >= 14:
+        _kw["bare"] = True
     HOLLOW_DEVICE[_k] = _hv(_add("hdev_" + _k, _label, shape=_shape, **{"pass": "cutout"},
                                  tex={"top": "hdev_top:" + _k, "side": "hdev_side:" + _k, "bottom": "hollow_deck"},
                                  hardness=6, tool="pickaxe", mat="metal", light=_light, color=_col, furniture="hdev",
@@ -884,7 +889,7 @@ for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
 # a device's further place or console: the browser draws the device over it, its tile {"type": "hpart", "dev": id} names it
 HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pass": "cutout"},
                          tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
-                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev",
+                         hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev", bare=True,
                          tags=["hollow", "alien", "hollow_socket"]))
 
 NUM_BLOCKS = len(BLOCKS)
@@ -1086,4 +1091,6 @@ def client_registry():
             "station": b["station"], "container": b["container"], "furniture": b["furniture"],
             "damage": b["damage"], "replaceable": b["replaceable"],
         })
+        if b.get("bare"):
+            out[-1]["bare"] = 1
     return out
