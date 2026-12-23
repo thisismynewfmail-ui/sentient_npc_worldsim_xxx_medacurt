@@ -7,7 +7,7 @@
    "title": "WP-D2.1 `yoke` - Twin Yoke",
    "device": "yoke",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ FIRST: runs/d2-yoke/from_coordinator.md, everything in runs/d2-yoke/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d2-yoke",
@@ -53,7 +53,7 @@
  ],
  "post": false,
  "branch": "fp/d2-yoke",
- "head": "8df4790e6fb5348ff0832d47099faa95d900b0d5",
+ "head": "bcf3943991f38394a9f6cc3a6f86900c5b71c7c4",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:16Z"
+ "as_of": "2026-12-23T13:19Z"
 }
