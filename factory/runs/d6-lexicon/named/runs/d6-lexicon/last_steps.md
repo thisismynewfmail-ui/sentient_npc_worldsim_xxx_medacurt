@@ -1,76 +1,83 @@
-# d6-lexicon: the last steps of the agent that had not finished (stage: re-verify 1; run wf_f52fe721-f21; written 2026-12-23T13:20Z)
+# d6-lexicon: the last steps of the agent that had not finished (stage: re-verify 1; run wf_4eb5c6f0-e1f; written 2026-12-23T23:57Z)
 
-## agent a8d724043d6175210
+## agent aff05a7c607fe62c8
 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; V=$F/runs/d6-lexicon/verify2; mkdir -p $V $F/out/d6-lexicon-rv2; 
-cat > $V/suites.sh <<'E'
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; S=$F/runs/d6-lexicon/verify2/$1.txt; : > $S; cd $W
-x() { m=$1; t=$2; shift 2; o=$($F/plan/bin/hrun d6-lexicon-rv2 $m $t "$@" 2>&1); l=$(echo "$o" | grep -o '/tmp[^ ]*\.log' | head -1); echo "== $m $*: $(echo "$o" | grep -a 'rc=' | tail -1 | cut -c1-170)" >> $S; grep -a "^ *FAIL\|Traceback\|Error:" "$l" | head -8 | cut -c1-400 >> $S; }
-case $
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; for c in 5ba98bcb 442e7e91 feeb86c5 4df5c574 05f6607c 4db795f9; do echo "######## $c"; git show --stat --format='%h %s%n%b' $c; done; git show 4df5c574 feeb86c5 05f6607c 4db795f9 --format='## %h' -- web tests sentient | cut -c1-420 | head -260; git diff --stat 61e7a3fc HEAD -- $(cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/allow.txt); git diff factory-next HEAD --name-only
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/out/d6-lexicon/{repair_states,bare,r4,states,c4} ; grep -n "LESSON\|^1[0-4][0-9]\." $F/runs/devkit/LESSONS.md | sed -n 1,400p | grep -E "^[0-9]+:(1[0-4][0-9])\." | cut -c1-420 | tail -40; grep -n 'WP-D6.3' $F/design/plan.md
-- GOT   sentient/hollow/alien_actions.py:2172:                dev["st"]["jam"] = False            # (no dynamo of its own: the jam is only the flag the power reads) / sentient/hollow/dev_dynamo.py:177:        st["jam"] = True / sentient/hollow/dev_dynamo.py:206:        st
-- GOT   ######## 5ba98bcb / 5ba98bcb Lexicon Well: the horn asks only who can hear it, a silence is seen, a record is salted once an hour / - One rule (`asks`, `awake`) for the procedure, the panel, the forecast and the browser: nothing is named, learned or worn /   while s
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon/bare: / a.png / index.html / lexicon.png / report.json / review.md / together.png /  / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon/c4: / index.html / lexicon.png / q0.png / q1.png / report.json / review.md / 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; git log --oneline -4 factory-next; git merge-base factory-next HEAD | cut -c1-8; git log --oneline HEAD..factory-next | head; git merge-tree --write-tree HEAD factory-next | tail -3
-cat > $F/runs/d6-lexicon/verify2/p.py <<'E'
-import sys,os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"../verify/probe1.py")).read().split('@P_("P1')[0])
-@P_("S1 salt 40 s; across towns; save-restore; clock")
-def _():
-    import json
-    b=bed(mind=False); h=b.put("rested"); b.dev["proc"]["load"]=12; b.run(5)
-    L=b.eco["study"]["lexicon"]; L.update(a=.9,t1=.
-- GOT   a4d081d5 Two suites: a kind judged alone gets the scene's full warm-up; the creative suite says where the player stands / 2ea5191e tests/test_hollow_factory_client.py --kind: the Python side's name for the kinds asked for is KEYS / 5ba378d4 docs/hollow.md: a make'
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131436_27029_p.log | cut -c1-700
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; ls -la $F/out/d6-lexicon-rv2/gal; for i in 1 2 3 5; do echo "### probe$i"; $F/plan/bin/hrun d6-lexicon-rv2 light 300 $F/runs/d6-lexicon/verify/probe$i.py >/dev/null; cat $(ls -t $F/runs/d6-lexicon-rv2/logs/*probe$i.log | head -1) | cut -c1-420 | head -75; done; cat $F/runs/d6-lexicon/verify/v.fuzz.txt; python3 -B $F/runs/devkit/demo/mind/check_mind.py --kind lexicon | tail -4
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; cd $F/runs/devkit/demo/look && PYTHONDONTWRITEBYTECODE=1 timeout 900 python3 -B check_fit.py $W/web/js/hollow/kind_lexicon.js $W/web/js/hollow/pose_lexicon.js --repo $W --modes answer,lie,silence,struggle:1,hoarse:0:1,panic:1,despair:0:1 | cut -c1-260; sed -n 1696,1712p $F/design/plan.md; cat $F/runs/d6-lexicon/verify2/[ABC].txt | grep -A3 "rc=[1-9]"
-- GOT   # hrun d6-lexicon-rv2 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/p.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/
-- GOT   total 5220 / drwxr-xr-x 2 root root    4096 Dec 23 13:14 . / drwxr-xr-x 3 root root    4096 Dec 23 13:14 .. / -rw-r--r-- 1 root root  516307 Dec 23 13:14 fx.png / -rw-r--r-- 1 root root    2417 Dec 23 13:14 index.html / -rw-r--r-- 1 root root 1193147 Dec 23 13:14 lexico
-- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: bu8or923z). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bu8or923z.output. If it exits w
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon
-cat > $F/runs/d6-lexicon/verify2/p2.py <<'E'
-import sys,os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"../verify/probe1.py")).read().split('@P_("P1')[0])
-@P_("woken")
-def _():
-    for act in (True,False):
-        b=bed(mind=True); b.equip(); h=b.put("rested"); b.dev["proc"]["load"]=12; b.run(6); print("before",b.dev["proc"]["n"])
-        for i in range(20): h.body.consciousness=0.05; h.body.unconscious=True; b.run(1)
-        o=b.dev["proc"]
-        if act: b.act("water")
-        print("same proc",o is b.dev["proc"]); h.body.consciousness=
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/gal/lexicon.png
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/out/d6-lexicon-rv2/gal/review.md | cut -c1-600; cat $F/runs/d6-lexicon/verify/mk.py | head -60; grep -n "anchorMesh" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/tools/hollow_devices_gallery.mjs | head; cat $F/runs/d6-lexicon/shot.sh; grep -l "cells.js" $F/runs/d6-lexicon/repair/*.sh $F/runs/d6-lexicon/*.sh; grep -n "cells.js" -r $F/runs/d6-lexicon/last_steps.md | head
-- GOT   # hrun d6-lexicon-rv2 light 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/p2.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt
-- GOT   
-- GOT   # The devices gallery: review /  / Made 2026-12-23T13:14:15.851Z on `9a7bc1df` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/gal`. Read every picture named below (the Rea
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; T=$F/out/d6-lexicon-rv2/tree; O=$F/out/d6-lexicon-rv2/cust; V=$F/runs/d6-lexicon/verify2; mkdir -p $T; cd $W; ls; cp -r sentient web tests tools *.py $T/ 2>/dev/null; [ -d node_modules ] && ln -sfn $W/node_modules $T/node_modules; python3 -B $F/runs/d6-lexicon/verify/patch.py $T $F/runs/d6-lexicon/repair/cells.js; sed -n 305,330p $T/tools/hollow_devices_gallery.mjs | cut -c1-300
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; cat sentient/hollow/klines/lexicon.py; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/{p.py,p2.py,suites.sh}; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/[ABC].txt | cut -c1-250
+- GOT   diff --cc docs/hollow-kinds/lexicon.md / index 4fdc0d6d,db3666c6..00000000 / --- a/docs/hollow-kinds/lexicon.md / +++ b/docs/hollow-kinds/lexicon.md / @@@ -14,120 -32,28 +14,128 @@@ only cost is her voice, and at most thr /    /   | | | /   |---|---| / ++<<<<<<< HEAD /  +| bloc
+- GOT   """The Lexicon Well (docs/hollow-kinds/lexicon.md): a lectern-chair under the Vault Hall's chute.  Stolen things come down / onto a tray, one is set before her at a time, and a horn of bone keeps what she calls it.  Then the tray tips and the thing / goes where th
+- GOT   ls[town] = round(clamp((f_(ls.get(town)) * had + lie * gain) / max(1e-9, had + gain)), 9) /         if lie >= 0.05: /             _book(eco, "lexicon_by")[town] = who["nid"] /         g = pr.get("gave") /         if not isinstance(g, list) or len(g) != 4 or g[0] != wh
+- GOT   <persisted-output> / Output too large (29.9KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tool-results/b35q0ek6d.txt /  / Preview (first 2KB): / """Her words in the Lexicon Well: a p
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; git checkout --ours docs/hollow-kinds/lexicon.md sentient/hollow/kspec/lexicon.py; sed -i 's/"id": 494/"id": 572/' sentient/hollow/kspec/lexicon.py; sed -i 's/block | 494/block | 572/' docs/hollow-kinds/lexicon.md; git add docs/hollow-kinds/lexicon.md sentient/hollow/kspec/lexicon.py; git diff --cached --stat fp/d6-lexicon -- $(cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/allow.txt); git diff --stat factory-next | tail -9
+F=/tmp/claude-0/s/700943689241/scratchpad/factory
+python3 - <<'E'
+s=open('/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-3
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; cat web/js/hollow/kind_lexicon.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; ls tests | grep -i hollow; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/runs/d6-lexicon/verify; cat $F/runs/d6-lexicon/verify/patch.py; tail -5 $F/runs/devkit/LESSONS.md | cut -c1-600; uptime; pgrep -fa hrun | head
+- GOT   Updated 2 paths from the index /  docs/hollow-kinds/lexicon.md     | 2 +- /  sentient/hollow/kspec/lexicon.py | 2 +- /  2 files changed, 2 insertions(+), 2 deletions(-) /  docs/hollow-kinds/lexicon.md      | 160 +++++-- /  sentient/hollow/dev_lexicon.py    | 904 +++++++
+- GOT   <persisted-output> / Output too large (40.9KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tool-results/b8iyjh7eq.txt /  / Preview (first 2KB): / // kind_lexicon.js - the Lexicon Well
+- GOT   hollowstand.py / test_hollow.py / test_hollow_aliens.py / test_hollow_background.py / test_hollow_biomech.py / test_hollow_body_devices.py / test_hollow_cantor2.py / test_hollow_capsule_place.py / test_hollow_captive_mind.py / test_hollow_chores.py / test_hollow_controls_fuzz.py / 
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; V=$F/runs/d6-lexicon/verify2; mkdir -p $V/r3; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; cd $W; git status --short | grep -v "^[AMDR] "|head; ls $W/node_modules /home/user/sentient_npc_worldsim_xxx_medacurt/node_modules 2>&1 | head -4
+sed 's#verify2/$1.txt#verify2/r3/$1.txt#' $V/suites.sh > $V/r3/suites.sh
+for x in A B C; do nohup bash $V/r3/suites.sh $x > $V/r3/$x.log 2>&1 & done
+for p in verify/probe1 verify/probe2 verify/probe3 verify/probe5 verify2/p verify2/p2; do n=$(basename $p); timeout 200 env PYTHONDONTWRITEBYTECODE=1 $F/plan/bin/hrun d6-lexicon-rv2 light 200 $F/runs/d6-lexicon/$p.py >/dev/nul
+- DID   Bash:  | python3 - <<'E'
+s=open('/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tool-results/b8iyjh7eq.txt').read()
+print(s[2000:27000])
+E
+- DID   Bash:  | python3 - <<'E'
+s=open('/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tool-results/b8iyjh7eq.txt').read()
+print(s[27000:])
+E
+- GOT   ls: cannot access '/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/node_modules': No such file or directory / ls: cannot access '/home/user/sentient_npc_worldsim_xxx_medacurt/node_modules': No such file or directory / [3]   Done     
+- GOT   [[0, 3.56, 0], [0, 3.34, -0.14], [0, 3.15, -0.52], [0, 3.0, -0.9], [0, 2.82, -1.06]];     // (the hall's own chute ends at y 3.5) / const HOP = [0, 2.0, -1.06];                       // the hopper's mouth / const TRAY = [0, 1.06, -1.09], TRAY_W = 0.42, TRAY_D = 0.
+- GOT   es = []; /     for (let i = 0; i < 24; i++) bones.push(new THREE.Matrix4()); /     v.bones = bones; /     v.skinDv = { uLL: dev.u.uLL, uGlowC: dev.u.uGlowC, uGlowI: 0, uFloorY: -1e4, uBones: bones }; /     v.skin = D._mesh(S.g.lexSkin, S.m.mv('cart', 'SKIN'), v.skinDv
+- DID   Bash:  | V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/r3; sleep 1; for x in A B C; do echo "--$x"; cut -c1-330 $V/$x.txt; cat $V/$x.log|tail -3; done; uptime
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/d6-lexicon/verify2/cells.js; echo ------; cat $F/runs/d6-lexicon/repair/cells.js; grep -n "bare\|anchorMesh" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon/tools/hollow_devices_gallery.mjs | head; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; git diff 9a7bc1df factory-next --stat -- tools web/js/hollow | tail -60
+- GOT   --A / --B / == heavy tests/test_hollow_chores.py: d6-lexicon-rv2 test_hollow_chores rc=1 15s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/234949_2429_test_hollow_chores.log / FAIL on her side in the Hush Cradle (her whole figu
+- GOT   { const orig = G.sheet; G.sheet = async (kind) => { /     const r = await orig(kind), so = sites[kind].occ, ao = [so.x, so.y, so.z], id = kind + '_p0', cells = [], notes = [], K = DV.kindDef(kind); /     const base = { on: true, it: 'iron_knife', rt: -1, q: 6, sal
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; O=$F/out/d6-lexicon-rv2
+for t in 1:$F/runs/d6-lexicon/repair/cells.js:cu1:8898 2:$F/runs/d6-lexicon/verify2/cells.js:cu2:8899; do IFS=: read i c o p <<<$t; T=$O/tree$i; rm -rf $T $O/$o; mkdir -p $T; cp -r $W/sentient $W/web $W/tests $W/tools $W/*.py $T/; python3 -B $F/runs/d6-lexicon/verify/patch.py $T $c; sed -i 's/^  const anchorMesh = (kind, x, y, z) => {/&\n    if (kind === "lexicon") return;/' $T/tools/hollow_devices_gallery.mjs; (cd $T && git -C $T rev-parse --show-toplevel >/dev/null 2>&1; cd $T; $F/plan/bin/hrun d6-lexicon-rv2 browser 500 node tools/hol
+- GOT   Permission for this command was denied by a built-in Claude Code safety check, not by the user. The check stops removals that can delete far more than intended: a system, home or workspace directory, or a target it cannot resolve, such as a shell variable that
+- SAID  The removal isn't needed; I'll write into fresh directories instead.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; O=$F/out/d6-lexicon-rv2/r3; mkdir -p $O; cat > $F/runs/d6-lexicon/verify2/r3/pics.sh <<'E'
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; O=$F/out/d6-lexicon-rv2/r3
+c=$1; o=$2; p=$3; T=$O/tree_$o; mkdir $T || exit 1; cp -r $W/sentient $W/web $W/tests $W/tools $W/*.py $T/
+python3 -B $F/runs/d6-lexicon/verify/patch.py $T $c
 sed -i 's/^  const anchorMesh = (kind, x, y, z) => {/&\n    if (kind === "lexicon") return;/' $T/tools/hollow_devices_gallery.mjs
-cd $T; $F/plan/bin/hrun d6-lexicon-rv2 browser 900 node
-- GOT   README.md / docs / main.py / sentient / tests / tools / userdata / web /     if (!blockMats.has(name)) { const b = reg.blocks[idOf(name)]; const c = b && b.color ? b.color : [60, 60, 60]; blockMats.set(name, new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0] / 255, c
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c0.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c1.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust/c2.png
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -A14 '"vnotes"' $F/out/d6-lexicon-rv2/cust/report.json | cut -c1-900; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; grep -rn "bare" web/js/hollow/kinds.js web/js/mesher*.js web/js/hollow/*.js sentient/hollow/kindspec.py sentient/blocks* 2>/dev/null | grep -i "anchor\|bare" | head; for f in A B; do tail -3 $F/runs/d6-lexicon/verify2/$f.txt | cut -c1-230; done; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bu8or923z.output
+cd $T; $F/plan/bin/hrun d6-
+- GOT   d6-lexicon-rv2 node rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235051_4214_node.log / [1]-  Done                    bash $F/runs/d6-lexicon/verify2/r3/pics.sh $F/runs/d6-lexicon/repair/cells.js cu1 8898 / d6-lexico
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt; W=$R/.claude/worktrees/fp-d6-lexicon; O=$F/out/d6-lexicon-rv2/r3
+go() { cd $O/tree_$1; $F/plan/bin/hrun d6-lexicon-rv2 browser 500 node tools/hollow_devices_gallery.mjs --kinds lexicon --sheets all --port $2 --out $O/$1 2>&1 | tail -1; }
+go cu1 8898 & go cu2 8899 & wait
+ls $O/cu1; for o in cu1 cu2; do grep -A24 '"vnotes"' $O/$o/report.json; done
+git -C $W status --short | head -3
+grep -n "world\|copytree\|copy" $F/runs/devkit/demo/look/check_fit.py | head
+cd $F/runs/devkit/demo/look && PYTHONDONTWRITEBYTECODE=1 timeout 250 python3 -B check_fit.py $W/web/js/hollow/kind_lexicon.js $W/web/js/holl
+- DID   Bash:  | V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/r3; for x in A B; do echo "--$x"; cut -c1-330 $V/$x.txt; done
+- GOT   d6-lexicon-rv2 node rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235102_4905_node.log / d6-lexicon-rv2 node rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235102_4897
+- GOT   --A / == light tests/test_hollow_kind.py --kind lexicon: d6-lexicon-rv2 test_hollow_kind rc=1 97s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/234949_2420_test_hollow_kind.log / FAIL OWN  24210 sentences said to the horn, al
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d6-lexicon-rv2/logs; grep -A6 "forbidden word (139" $L/*test_hollow_words.log | tail -8 | cut -c1-500; grep -n "broken" sentient/hollow/devices.py | grep -i "st\b\|tile\|\"st\"\|push" | head; grep -n "\.broken" web/js/hollow/devices.js | head -8
+cat > $F/runs/d6-lexicon/verify2/r3/names.py <<'E'
+import sys,os,re
+sys.path.insert(0,os.getcwd())
+from sentient.items import items as I
+from sentient.hollow import dev_lexicon as LX
+n=[(k,LX.thing_name(k)) for k in I.ITEMS]
+bad=[x for x in n if re.match(r"(the|a|an|my|your|our|\d)\b",x[1])]
+print(len(n),"ite
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/r3/cu1/lexicon.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/r3/cu2/lexicon.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/gal/lexicon.png
+- GOT   -- / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235306_7010_test_hollow_words.log:FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63843 lines) - 1 hits: / /tmp/claude-0/s/700943689241/scratch
 - GOT   
 - GOT   
 - GOT   
-- GOT   "vnotes": [ /     "resting: s.ask 0.00 ear uI 0.03", /     "stopped: ear uI 0.00", /     "pw0: ear uI 0.00", /     "broken: ear, thread, plaques 0.73,0.51,1.06", /     "clue: plaque strengths over 6 s 0.14/0.14/0.14/1.00/0.14 ; 0.14/0.14/0.14/0.14/0.14 ; 1.00/0.14/0.14/
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon; grep -n "broken" web/js/hollow/devices.js | cut -c1-260 | head -40; grep -n '"broken"' sentient/hollow/devices.py | head -20; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -n 1,60p $F/runs/d6-lexicon/verify/cells2.js | tail -25 | cut -c1-200; grep -n "_cuffPoints" -A25 web/js/hollow/devices.js | head -60 | cut -c1-220
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$F/out/d6-lexicon-rv2/tree; O=$F/out/d6-lexicon-rv2/cust2; V=$F/runs/d6-lexicon/verify2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon
-cat > $V/cells.js <<'E'
-  { const orig = G.sheet; G.sheet = async (kind) => {
-    const r = await orig(kind), so = sites[kind].occ, ao = [so.x, so.y, so.z], id = kind + '_p0', cells = [], notes = [], K = DV.kindDef(kind);
-    const base = { on: true, it: 'iron_knife', rt: -1, q: 6, salt: 0, swap: 0, jam: false };
-    const cfg0 = { glow: '#5dff8a', horn: '#ffe2ac', sway: 0.4, glyphs: true };
-    const at = (x, y, z) => [so.x + 0.5 + x, so.y + y, so.z + 0.5 + z];
-    const 
-- GOT   61:const DARK = 0.1;              // what is left of a broken or dormant machine's lights (CLIENT 6.0) / 1651:      // a broken chord: each pipe dims and recovers on its own (slowly: flickerAt at half speed) / 1672:  onFx(D, dev, v, m) { if (m.kind === 'hollow_cho
-- GOT   d6-lexicon-rv2 node rc=0 23s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/131846_32565_node.log /    "vnotes": [ /     "run 0.73,0.51,1.06,0.36,1.00", /     "st.broken 0.10,0.10,0.10,0.36,1.00", /     "st.broken on false 0.10,0.
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust2/c0.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d6-lexicon-rv2/cust2/c1.png
-- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/177d510b-f534-5eaf-bd1f-31d8a086f0fc/tasks/bu8or923z.output; for f in A B; do echo; cut -c1-160 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify2/$f.txt | tail -12; done; uptime
-- GOT   
-- GOT   
-- GOT   == light tests/test_hollow_captive_mind.py --no-world: d6-lexicon-rv2 test_hollow_captive_mind rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/facto / == light tests/test_hollow_minds2.py --kind lexicon: d6-lexicon-rv2 test_hollow_minds2 rc=0 1s fail
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; V=$F/runs/d6-lexicon/verify2/r3; T=$F/out/d6-lexicon-rv2/r3/tree_cu1; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon
+cat > $V/mut.py <<'E'
+import subprocess,sys,os
+T=sys.argv[1]; D=T+"/sentient/hollow/dev_lexicon.py"; J=T+"/web/js/hollow/kind_lexicon.js"
+fix=('    return s[4:] if s.startswith("npc ") else s\n','    for a in ("npc ", "the ", "an ", "a "):\n        if s.startswith(a):\n            s = s[len(a):]\n    return s\n')
+M=[("fix only",D,None,None),
+("salt hour",D,' and now - f_(pr.get("salted_t"), -1e9) >= GH',''),
+("awake",D,'return not (isinstance(ah, dict) and ah.get("ease")) and not (n is not Non
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; git status --short | head -3; git log -1 --oneline; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for t in "test_hollow_chores.py" "test_hollow_words.py" "test_hollow_kind.py --kind lexicon"; do $F/plan/bin/hrun d6-lexicon-rv2-base light 280 tests/$t 2>&1 | tail -1 | cut -c1-200; grep -a "^ *FAIL" $(ls -t $F/runs/d6-lexicon-rv2-base/logs/*.log|head -1) | cut -c1-220; done; grep -rn "def hoard_add" -A12 sentient/hollow/logistics.py | head -20; grep -rn "hoard_add(" sentient --include=*.py | grep -v "def " | cut -c1-200 | head; grep -n "b:head_\|\"head_\"" -r sentient --include=*.py | head -12 | cut -c1-200

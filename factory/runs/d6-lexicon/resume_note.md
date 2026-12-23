@@ -1,11 +1,12 @@
 # d6-lexicon: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T12:38Z).
-- Branch fp/d6-lexicon: 3ed1c9f3 Merge factory-next: no blocks under the models, a row that loads nothing of the game. Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **re-verify 1** (state of 2026-12-23T13:20Z).
+- Branch fp/d6-lexicon: 9a7bc1df Merge factory-next: a held woman stays in her place in a crowd. Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.
+- Edits in trees that are no package's own (trial trees, scratch copies) were saved too; whose they are is not always known. Yours only if the tree's name or your notes say so: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/other_trees/merged.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/other_trees/wt2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/art-h3.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/d2-orchard-scratch.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/devkit-client.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/off_head.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/other_trees/wf_3c0f16bc-054-1.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/other_trees/merged.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/other_trees/wt2.patch, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/other_trees/wp13r_merge.patch
+- Notes for this package from others and from the coordinator: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/from_main/. Read them now and again before your report.
 - factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.
 - If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/d6-lexicon/verify*/ and may be used, its judgement may not.
 
-An older resume note: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/resume_note_before.md.

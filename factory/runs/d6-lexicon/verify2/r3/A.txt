@@ -1,0 +1,15 @@
+== light tests/test_hollow_kind.py --kind lexicon: d6-lexicon-rv2 test_hollow_kind rc=1 97s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/234949_2420_test_hollow_kind.log
+FAIL OWN  24210 sentences said to the horn, all of them English ["The the breather. At home that's a thing.", "The the breather. At home that's a what's-it.", "The the breather. At home that's an oddment.", "The the breather. At home that's clutter."]
+FAIL lexicon (seed 1043816555): 180 ok, 1 failed, 5 skipped, 7.0 s (OWN 3.27, U4 0.76, U5 0.57)
+== light tests/test_hollow_panel_kind.py --kind lexicon: d6-lexicon-rv2 test_hollow_panel_kind rc=0 98s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235126_5531_test_hollow_panel_kind.log
+== light tests/test_hollow_words.py: d6-lexicon-rv2 test_hollow_words rc=1 99s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235306_7010_test_hollow_words.log
+FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63843 lines) - 1 hits:
+== light tests/test_hollow_lines.py: d6-lexicon-rv2 test_hollow_lines rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235446_8094_test_hollow_lines.log
+== light tests/test_hollow_registry.py: d6-lexicon-rv2 test_hollow_registry rc=0 50s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235455_8260_test_hollow_registry.log
+== light tests/test_hollow_captive_mind.py --no-world: d6-lexicon-rv2 test_hollow_captive_mind rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235545_9110_test_hollow_captive_mind
+== light tests/test_hollow_minds2.py --kind lexicon: d6-lexicon-rv2 test_hollow_minds2 rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235645_10064_test_hollow_minds2.log
+== light tests/test_hollow_panel.py: d6-lexicon-rv2 test_hollow_panel rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235707_10292_test_hollow_panel.log
+Traceback (most recent call last):
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+ValueError: could not convert string to float: 'boom'

@@ -1,0 +1,15 @@
+# hrun d6-lexicon-rv2 browser 900 :: python3 -B tests/test_hollow_shaders.py --kinds lexicon
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T23:49:49+00:00
+# start 2026-12-23T23:49:49+00:00 on browser1
+ok   no device shader fails to compile or link (none)
+ok   gl.getError() is 0 after every phase (0)
+ok   nothing about a shader or a program in the console ([])
+ok   every device material and variant makes at most 32 programs (32, over lexicon)
+     programs first drawn by a factory kind: lexicon ( #1 133120), lexicon ( #3 133120), lexicon (BATCH #3 133120), lexicon (BREATHE #1 133120), lexicon (PERI #1 133120), lexicon (SKIN #1 133120), lexicon (GROW #1 133120), lexicon (SWAY #1 133120), lexicon (USE_T #1 2048), lexicon (USE_T #3 2048), lexicon (USE_T #7 2048), lexicon (USE_T BATCH #3 2048), lexicon (USE_T SWAY #1 2048), lexicon ( #1 2048), lexicon ( #1 2048), lexicon ( #7 2048), lexicon (BREATHE #1 2048), lexicon (USE_T USE_R #1 2048), lexicon (USE_T USE_R #3 2048), lexicon (USE_T USE_R PERI #1 2048), lexicon (USE_T #1 2048), lexicon ( #1 2048), lexicon ( #7 2048), lexicon ( #1 131072), lexicon ( #7 131072), lexicon ( #1 131072), lexicon ( #1 2048), lexicon ( #1 0), lexicon ( #3 131072), lexicon ( #1 2048), lexicon ( #1 0), lexicon (basic uv #1025 2050)
+     programs: 
+ok   lexicon build and draw through materials v2, near and far ({'lexicon': 6})
+ok   every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; least 2997 px)
+     per kind near (pixels covered of 320 x 240, draws, triangles): lexicon 2997/9/13876
+
+ALL OK in 4s (--kinds: these kinds alone)
+# rc=0  5s (after 0s in the queue)
