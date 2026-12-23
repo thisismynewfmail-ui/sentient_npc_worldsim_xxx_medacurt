@@ -22,3 +22,4 @@ Own: the seven files of allow.txt, nothing else.
 - [x] pictures read, iterated
 - [x] gates, live=True, report.md, doc_delta.md, builder_report.json
 - [x] repair: server, client, texts, pictures, suites (see report.md)
+- [x] repair 3: wave, sounding shell, drum, bell, words, merge 90af7d5a, --world

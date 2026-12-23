@@ -42,3 +42,20 @@ The woman out of the world carries BOTH constants (silence 0.1 and hope 0.1), th
 and far agree at every moment when both flags are pinned (own check 'one voice out of the world'). Proposed: pin all the kind's flags at their bg values in the bed in the world.
 
 ## 9. U5 still takes `getattr(w, "hollow_cm")` for an effect (5 above; `hollow_where` is fixed)
+
+# State after repair 3 (factory-next 90af7d5a)
+Done in factory-next, no longer open: 3 (`D.wave`; used), 5 and 9 (U5), 7 (clean import), 8 (both flags pinned), most of 6 (registry, growth, chores, creative, minds2, captive_mind are green with this kind live).
+
+## 6, what is left
+- test_hollow_cantor2 F2 "on the live registry": `restless_h` has no gentler rest kind until the Shelf Ward is live. Goes by itself then; or the check leaves out answers whose rest kind is not live yet.
+
+## 10. test_hollow_controls_fuzz `--kinds murmur`: S4 has nothing to judge (for wp21a)
+`twin_world` builds a hive without a murmur, so `twin_levers` finds no device of it: "the twin world offers verbs to judge (0: [])" and "I-CARE ... 0 verbs" fail. Proposed: place one device of each kind asked for in `twin_world`,
+or print "skip" when the kind is not in it. (With `--kinds tally` on factory-next 5216302c the suite passed.) The care verbs' twins are judged by test_hollow_panel_kind.py, which is green.
+
+## 11. U-W reads across a change of session (for wp31r)
+`an_hour` reads the calm line after seven game hours; a session is three. At the change the seat is empty for one 5 s settle in the world and not out of it, and the slow line carries the gap (0.2893 against 0.2647; equal to four places
+until 175 s). Work-round: `REACH["U-W"]` keeps one sitting open. Proposed: put her back before the settle, or read the line while the first session lasts.
+
+## 12. The Murmur's sigil (web/js/textures.js, `murmur(sh)`) still draws "a ribbed cowl from the side"
+The model has a broad fan of ribs now. The mark still reads (arcs, ribs, horn, vein); a fan of rays from one knot over the horn would be true.

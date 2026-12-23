@@ -25,3 +25,7 @@ after the horn last began to take her voice.
 **Model (repair).** One root: the crook, a limb under her that swells into the banded plinth and the seat's neck, a second limb that carries the horn. Built around her measured body (check_fit, 1.50 to 1.92 m, long skirt):
 under the seat's edge only the neck. The bell stands low at her left, clear of her face. What moves is one skinned draw (five hood ribs, bell, two claws, two hanging tendons) with the hood's skin following on the CPU only while
 it folds. The claws are arched over her wrists, not closed on them: they clear the widest forearm in a struggle.
+
+**Repair 3 (the coordinator's binding look, from_main/coordinator_look.md).** The pointed hood is gone. In its place a sounding shell: nine ribs from one knot behind her neck, 1.36 m broad, about 0.75 m high seen from the front, flat grey membrane, no opening and no
+fold; the violet only as a thin line down each rib while the horn has her voice. The voice is kept on the way: a drum of twelve staves about the pipe, one stave on for each phrase that reaches it, under a pen (twelve, as the panel's strip of the last twelve lines).
+A phrase ends in the deck, not at the wall: `D.wave` once, from the wall end of the crown halls' vein.

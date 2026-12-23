@@ -1,11 +1,7 @@
-# d5-murmur: the last steps of the agent that had not finished (stage: repair 3; run wf_33854f93-9c3; written 2026-12-23T13:16Z)
+# d5-murmur: the last steps of the agent that had not finished (stage: repair 3; run wf_33854f93-9c3; written 2026-12-23T13:19Z)
 
 ## agent a5bbd4f23e3a5d81d
 
-- SAID  Straight on, it's unmistakably a fan. From dead ahead the horn's mouth is edge-on; from any step to the side it opens, and I'll report that. Waiting for the last suites.
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 190); do grep -q "controls_fuzz.*rc=" $F/out/d5-murmur/r3/suites.txt && break; sleep 3; done; grep -h "rc=" $F/out/d5-murmur/r3/suites.txt | sed 's/log=.*logs./ /' | tail -11
-for l in $(grep -h "rc=[1-9]" $F/out/d5-murmur/r3/suites.txt | sed 's/.*log=//'); do echo "== $l"; grep "^FAIL\|  FAIL\|Traceback\|Error" $l | cut -c1-230 | head -14; done
-- GOT   d5-murmur test_hollow_minds2 rc=0 47s fails=0  130343_1373_test_hollow_minds2.log / d5-murmur test_hollow_captive_mind rc=0 43s fails=0  130430_2505_test_hollow_captive_mind.log / d5-murmur test_hollow_factory_client rc=0 11s fails=0  130513_3586_test_hollow_facto
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-murmur; F=/tmp/claude-0/s/700943689241/scratchpad/factory; export PYTHONDONTWRITEBYTECODE=1; H=$F/plan/bin/hrun
 for n in devices shaders biomech standins factory_client "panel_kind --kind murmur" words lines "kind --kind murmur"; do set -- $n; x=$1; shift; $H d5-murmur light 300 tests/test_hollow_$x.py "$@" 2>&1 | tail -1 | sed 's/log=.*//'; done
 B=/tmp/claude-0/s/584272172897/scratchpad/base; mkdir -p $B; git archive factory-next | tar x -C $B; cd $B; timeout 200 $H d5-murmur light 300 tests/test_hollow_controls_fuzz.py --kinds tally 2>&1 | grep "FAIL\|rc="; timeout 100 $H d5-murmur light 300 tests/test_hollow_cantor2.
@@ -101,3 +97,15 @@ ledger in one of them, and the slow calm line carried the gap. While she sits th
 Co-Authored-By: Claude Opus 5.6 <<address>>
 Claude-Session: https://claude.ai/code/session_01LFeb
 - GOT   1 / 7 / d5-murmur test_hollow_cantor2 rc=1 3s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-murmur/logs/131551_14609_test_hollow_cantor2.log / d5-murmur test_hollow_cantor2 rc=1 4s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/run
+- SAID  Both timing lines are red on factory-next alone too. While the final pass runs, I'll write the reports.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d5-murmur; cd $R; cp verify/mutate3.py verify/mutate3.py.bak && rm verify/mutate3.py.bak
+cat >> needs.md <<'EOF'
+
+# State after repair 3 (factory-next 90af7d5a)
+Done in factory-next, no longer open: 3 (`D.wave`; used), 5 and 9 (U5), 7 (clean import), 8 (both flags pinned), most of 6 (registry, growth, chores, creative, minds2, captive_mind are green with this kind live).
+
+## 6, what is left
+- test_hollow_cantor2 F2 "on the live registry": `restless_h` has no gentler rest kind until the Shelf Ward is live. Goes by itself then; or the check leaves out answers whose rest kind is not live yet.
+
+## 10. test_hollow_controls_fuzz `--kinds
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
