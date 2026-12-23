@@ -7,12 +7,12 @@
    "title": "WP-D5.5 `ignition` - Spark Gallery",
    "device": "ignition",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ the last part (After the pause) of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/from_coordinator.md first. EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d5-ignition",
- "run": "wf_654515f7-806",
- "started": "2026-12-23T12:42:55.389Z",
+ "run": "wf_fb27e759-512",
+ "started": "2026-12-23T23:50:34.970Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "a6386d71777a6e066",
+   "ab0490c209291b747",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-ignition",
- "head": "cf3445b0523b5f0a402650a2a373b56055eb776f",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:19Z"
+ "head": "8dfd36d04bc30821c266d4c5b31afc91e4a644c4",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:59Z"
 }
