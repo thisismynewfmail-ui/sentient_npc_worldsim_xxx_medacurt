@@ -32,10 +32,10 @@ This page is both the developer documentation and the contract between the serve
   and a cry go on anywhere, and a young kin's search goes on in town and on the roads. A Display Stand in a hive's
   extent or gallery (whoever is in it) or holding one of its captives is never a youth's rescue target nor a curious
   youth's closer look.
-* **No lasting mark on her skin.** The Sorting Maw closes a removable band round her left wrist (`med.band`): it burns nothing,
-  marks nothing and hurts nothing. Where no Maw stands the Keepers set a painless glyph on her hand instead: it glows
-  while she is the hive's and is gone at most three game days after her release, as one from an older save is; an old
-  "scar" reads as faded. The Memory Loom's filaments rest on her hair: no needle, no nosebleed, no headache, and the
+* **No lasting mark on her skin.** The Sorting Maw closes a removable band round her left wrist (`med.band`): it burns
+  nothing, marks nothing and hurts nothing. Where no Maw stands the Keepers set a painless glyph on her hand instead: it
+  glows while she is the hive's and is gone at most three game days after her release, as one from an older save is; an
+  old "scar" reads as faded. The Memory Loom's filaments rest on her hair: no needle, no nosebleed, no headache, and the
   names it takes come back within days.
 * **No device kills, no panel lever harms, no intimate part is touched.** The safety layer (below, "The safety layer")
   keeps the first two at run time for every kind, whatever its code does: the vital floor watches the body's own step,
@@ -71,6 +71,9 @@ Server, `sentient/hollow/`:
 | `kindspec.py` | the per-kind contract (the KindSpec registry): every kind's row validated at import, the predicate DSL (`test`, `compile_rule`), the accessors the sites that name kinds read (`spec`, `live_kinds`, `field`, `exit_rules`, `recovery_for`, `rested`, `fallback_for`, `kinds_with_hook`, `store_kinds`, `chores_for`, ...), the v1 tables kept exactly (`V1`), `dump()`; imports nothing of the game |
 | `kspec/` | one row a kind (`ROW = dict(...)`, plain data); `kspec/__init__.py` lists the kinds in block order (`KINDS`: the kind at index i owns anchor block 471 + i) |
 | `panel_math.py` | the device panel's shared pure maths, twinned bit for bit by `web/js/hollow/panel_math.js` (imports nothing of the game): the Display Stand's rounding and junk rules, the vitals bands and load words, every kind's load on her (`load(kind, x)`, the panel's toll) and projection (`proj_<kind>`), the one-way dial rule, the glyph locks and script, the cosmetics' cleaning and the preset rules |
+| `panel.py` | the device panel v2's engine (docs/factory-design/design/controls.md 2-3): the declarations a kind's `controls` table is written in (`Wd`, `Dial`, `Verb`, `Seq`, `Step`, `Lock`, `Cos`, `Controls`), `compile_controls` (a bad table refused at registration; `Kind.verbs` and the KindSpec row's verbs and effects derived from it), the spec and its signature, the live values, the offers and the guard's order of refusal, holds, sequences, glyph locks, find, cosmetics and presets (with `LOOKS_COMMON`, the Looks every kind gets), the monotone-safety monitor, the overload and override, items and the care reserve, logs; the legacy adapter for a kind without a table. Not wired into the game yet ("The device panel") |
+| `panel_text.py` | every player-facing string the panel engine sends (results, reasons, phrases and taps, labels, the Looks, telemetry templates), and the loader of the kinds' own panel lines (`klines/<key>.py` `DONE` and `LOG`; no kind has any yet) |
+| `alarm.py` | the one alarm door: `raise_alarm` (level, noise, the castes' minds), `record` (a sabotage's record: who, the effect, until when), `found` (the hive finds it: raised, popped, forced locks re-keyed) - nothing raised or recorded for a player in creative mode |
 | `logistics.py` | conveyor belts, the gullets, the vaults; in a v2 hive with its ledger logistics v2 - trays, belts by torque, a gullet a deck, goods capsules by pneuma, the Drones' stairs, the Vault Hall mirror and the hoard with its router |
 | `economy.py` | a v2 hive's ledger: power per deck and its bands, the lines, the stocks, debts, the lumen care reserve, sabotage effects and their attribution tags, loot, the need vector, the `levels` message |
 | `beat2.py` | a v2 hive's beat, in the design's order |
@@ -82,14 +85,20 @@ Server, `sentient/hollow/`:
 | `ufo.py` | harrow-ships |
 | `town_watch.py` | what people make of it: suspicion, terror, the missing, alarms, curfew |
 
-Browser, `web/js/hollow/`: `index.js` (the hub `Hollow`, created by game.js), `alien.js` (true form, mask tells;
-used by person.js and skin.js), `poses.js` (device poses; used by person.js), `devices.js` (device visuals from `hdev`
-tiles: the kinds, the manager, the sounds), built from `biomech.js` (the geometry kit: parts in metres, merged per
-material; the value and colour helpers), `bmat.js` (the device shaders, the shared materials and uniforms, the canvas
-pictures) and `anchors.js` (import-free constants: the hive's glow, gem and geode colours, the memory panes, each kind's
-anchors and profiles), `devpanel.js` (the device panel), `ufo.js` (the ship model and beam), `tether.js` (tow tethers,
-feed tubes, crown cables, the memory halo's filaments on the generalised chain), `fx.js` (effects and sounds),
-`panel_math.js` (the panel's shared maths, the twin of `panel_math.py`; imports nothing).
+Browser, `web/js/hollow/` (docs/client.md, "The Hollow's people and machines"): `index.js` (the hub `Hollow`, created by
+game.js), `alien.js` (true form, mask tells; used by person.js and skin.js), `poses.js` (device poses; used by
+person.js), `poses_all.js` (`poses.js` with every registered pose module; the browser and the Node tests import it),
+`standins.js` (tile looks, the stand-ins and the crowd: every far or unseen woman in a device, all in one draw),
+`devices.js` (device visuals from `hdev` tiles: the fourteen kinds, the renderer manager, the sounds), `kinds_fold.js`,
+`kinds_works.js`, `kinds_engine.js` and `kinds_every.js` (the new kinds by deck, merged with the fourteen - a v1 kind is
+never replaced; empty until they are built) with `kinds_common.js` (tiers, LOD radii and budgets, `stubKind`, the seat,
+glow and pulse helpers, `collect`), all built from `biomech.js` (the geometry kit and the part library: parts in metres,
+merged per material; the value and colour helpers), `bmat.js` (the device shaders, the shared materials and uniforms,
+the canvas pictures) and `anchors.js` (import-free constants: the hive's glow, gem and geode colours, the memory panes,
+each kind's anchors and profiles, the glyph script's strokes), `devpanel.js` (the device panel) with `widgets.js` (panel
+v2's 30 widget types), `ufo.js` (the ship model and beam), `tether.js` (tow tethers, feed tubes, crown cables to the
+crown sockets each kind declares, the Memory Loom's contact filaments on the generalised chain), `fx.js` (effects and
+sounds), `panel_math.js` (the panel's shared maths, the twin of `panel_math.py`; imports nothing).
 
 ## Blocks (`sentient/world/blocks.py`, appended; ids 452-484)
 
@@ -177,13 +186,32 @@ silence, work, resist, walk, slump, terror. Unknown modes are neutral (use a has
 ## Device tiles (`{"type": "hdev"}` on the anchor block)
 
 ```
-{"type": "hdev", "kind": k, "dev": "h1:frame:3", "v": int, "f": 0..3, "occ": [nid|null per slot], "pw": 0..1,
- "st": {...per kind...}, "cfg": {...cosmetic...}}
+{"type": "hdev", "kind": k, "dev": "h1:frame:3", "v": int, "f": 0..3, "occ": [nid|null per slot, at most 16],
+ "pw": 0..1 (its deck's power; 0 while off), "st": {...published keys...}, "cfg": {...cosmetic...},
+ "lk": [look|null per slot], "g": {"sc": [[dx, dy, dz, yaw] per slot], "ax": [dx, dy, dz], "var": ..., ...}}
 ```
-Browsers get exactly this tile three ways: in chunk payloads and with a block edit or a resync of the anchor
-(`chunk.client_tile`), and as a change, broadcast as `{"t": "hdev_state", "pos": [x,y,z], "tile": {...}}` (newer `v` wins). A
-browser joining - or joining again after a dropped connection, its chunks kept - is sent `hdev_state` for every device
-near the player whose anchor is loaded (`Devices.send_states`), so nothing it missed is drawn stale.
+Browsers get exactly this tile three ways, field for field the same: in chunk payloads and with a block edit or a resync
+of the anchor (`chunk.client_tile`), and as a change, broadcast as `{"t": "hdev_state", "pos": [x,y,z], "tile": {...}}`
+(newer `v` wins). A browser joining - or joining again after a dropped connection, its chunks kept - is sent
+`hdev_state` for every device near the player whose anchor is loaded (`Devices.send_states`), so nothing it missed is
+drawn stale. **`lk` and `g` do not go out yet** (`devices.TILE_V2` is False): `chunk.hdev_tile`, which makes every
+browser's copy, does not copy them, so the tile a browser holds is the one above without them, and it places a device by
+its anchor and its kind's own seats; `Devices.state()` gives the whole tile.
+
+`pw` is `economy.power_at` (the device's deck bank in a hive with its ledger, the surface reading deck 1's; else the
+hive's `power`). `st` carries only the published keys - the row's `st` and the generic `on`, `fault`, `broken`, `gr`,
+`clue` - with `fault: 1`/`broken: 1` from the record; a kind's private process lives in `dev["proc"]` (an older record's
+private `st` key is read in both places and moved on the first write, never shown). `lk` is each place's look
+(`a:SKIN:HAIR:HL:TOP:SL:BOT:BK:SHOE:H:B:SEED`, from clothing and hair colours, height and build only; null for a free
+place), written at every put, `put_record` and transfer, cached in the index mirror (`sm["hl"]`) so a put out of the
+world loads no record, and cleared on every way out of a place - the framework's releases, the manager's heal at a load,
+the background cursor (all through `Devices._leftovers`, never another woman's), and a bare `occ` write (`state()`
+clears it). A woman whose place was filled without a look (an old save's hold, a restore, the manager's activation) gets
+her live look at her first touch in the world (a stale one is replaced). `g` is the static geometry set at
+`Devices.make`: `sc` every slot's body frame less the anchor cell's floor centre, `ax` the model's origin (the spec's
+hub, gut, spire or wheel centre, else the centroid of `sc` for a kind of many places), `var`, and what some of the new
+kinds need (censer `h`, carillon `c`, lung `land`/`R`, heart `win`, spark `sp`, palate `seg`/`chute`, lavage `len`).
+
 `st` per kind: `berth {"fog","on"}`, `frame {"gem" 0..1 growth, "gk" gem item key, "flow" 0..1, "on"}`, `cocoon {"grow" 0..1,
 "cr" crystals 0..9}`, `cradle {"on", "pulse" 0..1}`, `organ {"hum" 0..1, "n" voices, "brk" 0..1}`, `dynamo {"spin" rad/s,
 "n" walkers, "jam"}`, `loom {"tray" 0..4, "on"}`, `maw {"busy"}`, `echo {"on"}`, `memory {"on", "img": ["town"|"face"|"road"|
@@ -209,8 +237,18 @@ unlit, pulses slow - at most 2 Hz and +-22%):
 * **memory** (Memory Loom): the chair is the anchor, cupped from behind by a hand of bone whose fingers stay behind and
   beside her head; above the head a halo whose fine contact filaments rest on her hair (tether.js draws them; nothing
   pierces her), a lens ring before the eyes, and a cloud of light with floating images of what is being read (`img`).
-* **cradle** (Hush Cradle): a grey-green membrane chrysalis hanging on fleshy cords from the anchor, swaying, lit from within
-  by a slow lavender pulse, the curled captive a shadow inside.
+  The halo is sized and placed from her head (6.85 of her head's skin pixels round, 8.7 above its base: clear of the
+  head and hair of every woman of 1.50-1.92 m, upright or tilted), eased to it over 0.4 s; with nobody held it rests
+  2.04 m up over the empty chair, above every seated head and wider than any ring (0.42 m), so that a woman put in has
+  it come down onto her head and narrow to it. The bone stalk climbs behind her head and arches high over it to the
+  knuckle (2.27 m) its three arms hang from, before her brow and to the back on either side; the cloud of memories
+  floats over the knuckle. `DeviceVisuals.haloOf(at)` gives the halo's world centre, radius and axis.
+* **cradle** (Hush Cradle): an open cradle hung from the ceiling on three fleshy cords - a ribbed bone frame round a
+  padded bed moulded under her (at rest 11-17 mm below every woman of 1.50-1.92 m in the cradle pose; the pad gives as
+  she is laid onto it and fills again under her), a canopy of ribs and a lavender-lit membrane high over the head end
+  only, on two thin posts, its rim more than 0.2 m above her highest point, the sides open: she rests curled on her side
+  in full view. The cradle sways slowly on its own and, once she lies on it, turns with her. Lit from within the canopy
+  at `pulse` (a slow 0.22 Hz swell); a faint vapour under the canopy while it sedates.
 * **organ** (Choir Organ alcove): a ribbed back plate fused to bone pipes rising high behind the captive, a translucent
   resonator sac at her throat swelling with the hum; pipes glowing with `hum`, flickering with `brk` (a broken chord).
 * **dynamo** (Lumen Dynamo): a great upright wheel (radius 3.5) of black ribs and taut membrane turning about the axle
@@ -271,6 +309,98 @@ its stop flag); a time held is `held_for` (since she was put in), never the expo
 dial is `filaments`; the Choir Lung's load is the share of its 8 game hour session she has been held (it never paces her
 breath). All 47 kinds of the factory are in the module, the fourteen that stand today among them.
 
+**Panel v2's engine** (`sentient/hollow/panel.py`; docs/factory-design/design/controls.md 2-3). **It is not wired into
+the game yet**: `Devices.on_message` still builds and answers the v1 panel above, `HollowManager.on_message` hands it
+only that panel's four messages, and tests/test_hollow_panel.py drives the engine on stand-ins. Every kind's panel is
+one structure (header, tabs Held / Machine / Hive / Tamper / Looks / Find, widgets of 30 types) cached per kind, number
+of places and variant and signed (`sig`, a CRC of its canonical JSON), plus the values the browser can see - the header,
+the visible tab, the focused place - each read from a value source (`st.`, `pr.`, `s.`, `p.`, `tray.`, `med.`, `vit.`,
+`ah.`, `line.`, `stock.`, `study.`, `ledger.`, `census`, `hive.`, `fn:`, `pm:`) and quantised.
+
+Its messages in: `hdev_open {pos, focus?, tab?, reopen?}`, `hdev_focus {pos, slot, tab}`, `hdev_act {pos, a, slot, arg,
+ph: tap|down|up|cancel, rid}`, `hdev_cfg {pos, cfg, final}`, `hdev_preset {pos, op: load|save|delete|reset, name}`,
+`hdev_find {pos, q, by: name|town|kin, page, rid}`, `hdev_close {pos}`. Out: `hdev_open {pv: 2, pos, sig, kind, dev,
+label, alien: {name, tr, g}, describe, hive, slots, focus, tab, head, tabs, cos, cfg, presets, vals, rt, v, refresh}`,
+`hdev_live {pos, sig, v, rt, focus, tab, vals}` (the changed values, every 0.5 real s and at once after an act),
+`hdev_result {pos, rid, a, slot, ok, code, text, need?, prog?}`, `hdev_found {pos, rid, q, by, page, pages, total,
+rows}`, `hdev_presets {kind, list}`. A widget's `scope` says where it acts: `device` - the act's `slot` is null (a
+device-level verb is its own place, never slot 0's); `slot` - the focused place.
+
+An act passes the guard's order of refusal - not a declared player's verb, no panel of this device open, not offered
+(disabled, not ready, another place or tab), a bad argument, a hold out of order - each counted (`REFUSED`) and never
+reaching the kind; then the precondition at receipt, the item it needs (a hive sigil; a metal tool; a metal tool or a
+chitin plate, used up; food, chosen and used up), its cooldown, a lock's answer (three wrong: shut for 30 real s), and
+the effect. A table is checked when its kind registers: a verb named for harm or for one of the hive's own levers
+(restart, unjam, retune, rekey ...) is never a player's verb, whatever its class - the device's own lock, clamp and seal
+(release) and its seal, drain and bleed (sabotage) are the only such names it may use; a break needs the device empty or
+her circuit safe; and every place has a way out (free, an override, or a release sequence none of whose steps waits for
+the device to be empty).
+
+Every effect is measured before and after over every place of the device (each exposure component; `held_s`, the time
+still to hold her up to her projected exit - a goal session's finish when sooner than her session's end; `held_after`,
+her time held past it; who is in it; its procedure flags; its switch; whether it was broken round her; session ends;
+dials; her vitals): an act that would raise any of them is undone and refused (`panel.MONOTONE`), and what cannot be
+measured - a kind's exposure that fails or is no number, a session end taken away or no time - counts as the worst there
+is (the monitor fails closed). A release it flags stands (nobody is put back) and is counted. Dials turn one way only,
+judged at the offer and again at receipt; sequences are the device's state, nothing stored; locks' patterns come from
+the hive's seed and are re-keyed when the hive finds them forced; a sabotage leaves a record on the device
+(`dev["sab"]`: who, the effect, until when) that the hive's service finds; phrases and taps reach her at most once a
+minute at a device and six times a game hour; loot goes into the pack only once the act has passed the monitor (a full
+pack leaves it where it was), and nothing that takes from the care stocks - gel, water, salt, haem, lumen, whether the
+verb names its item or only its `take:<item>:<n>` effect - is offered at or below the hive's care reserve.
+
+The Looks tab offers every kind's own fields and the common ones (`LOOKS_COMMON`: light hue and intensity, glow pulse
+rate at most 2 Hz, haze density, membrane translucency, vein colour, spark density, machine sound "(what you hear)",
+hall lights from its console) - read by the browser alone, never by a body, a mind or perception. A kind without a table
+gets one from its v1 hooks (the legacy adapter: its `actions()`, `vitals()`, `st` and `fields()`), never a verb it did
+not declare.
+
+**Panel v2 in the browser** (`web/js/hollow/devpanel.js` + `widgets.js`): a spec with `"pv": 2` is drawn by the v2
+renderer; one without it (what the server sends today) still draws the first layout. It is the hive's instrument in
+black chitin and bone - a header (the device's name in the Hollow's glyphs with its translation, its state and the
+deck's power as lamps, its own gauge, who is held, for how long and doing what, and "Failing: <vital>" when the vital
+floor has eased her), the tabs Held, Machine, Hive, Tamper, Looks and Find, a result line and a foot (Compact, Close); a
+drag handle on its left edge widens it from 360 to 720 px (from 600 px a tab lays out in two columns), kept per kind
+with the fold of each section and Compact. It is built once per `sig` and updated in place: `hdev_live` sets the widgets
+whose values changed (a place's own only when they are for the place in focus), an `hdev_open` with the same `sig`
+changes values only, and a new `sig` rebuilds what changed - a widget whose structure is unchanged stays as it was, and
+the tab, the place in focus, the scroll, a dial being dragged, an armed key and a hold in progress are kept.
+
+The browser sends `hdev_act` with `slot` null for a device's own verb or dial, else the place in focus; `ph` "tap", or
+"down" then "up" for a hold, "cancel" with Escape; and shows every `hdev_result` on the result line. A control greys
+until its answer (at most 2 s: "No answer.") and sends nothing more meanwhile - a double press acts once (a hold's up or
+cancel always goes). Dials are one-way spines: they move only through their safe sweep - the other way the slider bumps
+and the tip says "It turns only down." - preview the load on her, the header gauge's ghost needle and the projection
+(`panel_math.proj`) while dragged, and send `{a: "dial", arg: [p, value]}` once, on release (or Enter). Holds fill a
+ring round the key on the browser's clock; arm keys ask again for 3 s ("Open the bands?"). Sequences show each step
+(done, under way, ready, or locked with its why) and only a ready step can be pressed. The five glyph locks (match:
+three rings round the composite cut into the device; order: toggles under a strip that lights their glyphs in turn;
+timing: a ring breathing on the server's time, caught as it dims; pins: the drum's grid over the hive's call; align: two
+rings lined up with glowing marks) are turned without a message and send their answer once; a wrong answer shakes the
+lock and counts a try (three: it will not turn for 30 s). An order lock's toggle i is marked with
+`glyph_word('order:<lock id>:<i>')`'s first glyph (`widgets.js` `orderGlyphs`; the numerals 1-6 instead if two would
+look alike), so a device that pulses the order in the world can light the same glyphs. A tray row `{i, k, label, n,
+note}` can be taken unless it says `en: false`, with its item's sprite; a gauge draws its live marks (`{v, m}`). The
+census (`hdev_find` -> `hdev_found`) lists rows with Mark (the map's own `map_marker`) and the row verbs the server
+offers (the Tally's "Dim her vial", "Silence her vial"; sent with `slot` null, the device's own). Focus and tab changes
+go out as `hdev_focus` 100 ms after the last one.
+
+The Looks tab draws `cos` like the Display Stand's Field section (colour pickers with swatches, sliders, checks,
+switches; previewed on the device at once, `hdev_cfg` at most every 160 ms and once on release) with the kind's presets.
+Keys: `[` / `]` change tabs, `1`-`9`/`0` focus a place, `/` (or Ctrl+F) the census query, arrows turn a dial its safe
+way (PageDown/PageUp five steps, Home to its limit), Space or Enter press a key (held for a hold), Escape cancels a hold
+first, then closes; the keys it takes stop at the panel. Everything it animates keeps the light rule (no brightness
+moves more than 0.2 a frame; pulses +-22 % at most twice a second; a faltering lamp by `flickerAt`), its stylesheet too:
+every state that changes an element's opacity or brightness filter takes 0.2 s, and a state that brightens a background
+eases it (a lit pin, a done step). When the player's system asks for less motion (`prefers-reduced-motion`, followed
+while the panel is open) nothing moves - no slide, shake or bump, the vitals trace and waves drawn still, the flow's
+beads stopped, needles and map tokens set at once, a running step and a faltering lamp steady; the order lock's clue
+reads as numerals and the timing lock says "Now - catch it." - while brightness changes still ease. Meters and gauges
+are meters to assistive tech, a place and a census row say their tone in words as well as colour, and the spark's and
+map tokens' hover values are SVG titles. In a held woman's menu, `free` with `free_panel` (top level, or under `labels`;
+`true` or `{pos, slot}`; no server sends it yet) opens her device's panel on her place, Held tab, instead of freeing her
+at once. game.js hands `hdev_live`, `hdev_result`, `hdev_found` and `hdev_presets` to the open panel.
+
 ## The harrow-ship (`ents`, type `ufo`, within 700 blocks)
 
 `{"id": "u1", "type": "ufo", "p": [x,y,z], "yaw", "st": "docked"|"lift"|"cruise"|"seek"|"hover"|"beam"|"descend"|"landed"|"unload",
@@ -312,7 +442,21 @@ does not draw them yet.
   memory - built on, dug, a door opened, as a town's soon are) or saved, no stamp could ever reach it, so the hive is
   refused - nothing of it kept - and the admin told "No hive can grow there: that ground has been changed ..."; without
   `here` it grows beside the town nearest pos, out of its sight, as a rolled hive does),
-  `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
+  `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`. `hive_found` also takes `size` (small, medium, large) and
+  `doctrine` (harvest, labor, archive, transport, choir).
+* **The tools API**, admin only: `GET /api/hollow/plan?hive=<id>&key=<k>` answers a v2 hive's plan message ("The factory
+  below"; without `hive` the first living v2 hive's; 404 for a v1 hive, or a v2 hive whose plan is still being built),
+  and `GET /api/hollow/activate?nid=<id>&key=<k>` brings one of the hive's people into the world where the hive has her
+  (`{"ok", "nid", "active", "pending", "pos", "hold"}`: `pending` while the ground she stands on is not loaded yet - ask
+  again; never anyone under 18 inside a hive). The key is the session's own (`HollowManager.admin_key`, written to the
+  world's folder as `hollow_admin.key` for the tools on this machine); a request without it, or with another, is refused
+  (403). The `hollow_admin` messages are answered for a browser connection that has joined the session (the game's own,
+  whose overseer panel sends them) or a message carrying the key; anyone else is told "Only the admin can do that." and
+  nothing happens.
+* **Markers and journeys inside a hive**: a map marker sent with a deck's height inside a v2 hive keeps it
+  (`set_marker`), and a journey to it ends on the land above (`_wild_target`). A companion under 18 is set down at a
+  hive's gate spot, never beside the player before its very gate, and one out of the world is kept before the gate
+  (`_place_companions`; "Never a minor inside", below).
 
 ## Persistence
 
@@ -371,15 +515,22 @@ a roll that still falls short logs it ("The Hollow found room for only 2 of its 
 npcs.py `_activation_pass`, `_bg_job`, `_merge_bg`): the manager brings them into the world itself (`_activation`,
 within 72 blocks of the player, nearest first, up to `MAX_ACTIVE + HIVE_EXTRA`) exactly where the hive has them.
 `hooks.pinned` keeps their index position (`sync_record`). An escaped captive (loose and more than `ESCAPED_R` from her
-hive, or freed into a capsule) loses `ax` and `taken` and becomes an ordinary person again (`was_taken`; the hive's band
-is off her wrist, and a glyph is gone at most three game days after `was_taken.back` - never a scar).
+hive, or freed into a capsule) loses `ax` and `taken` and becomes an ordinary person again (`was_taken`): the hive's
+band comes off her wrist (`med["band"]` gone from her record and the index) and nothing is left on her skin - a glyph
+fades within three game days of her release (`was_taken.back`), and no scar is ever written. The out-of-world intake
+(`intake_record`) and the founding's seeded captives are banded through `dev_maw.band_record`, never marked.
 
 ### The factory below (generator v2: founding, siting, routing, activation)
 
 A v2 hive (`hive["gen"] == 2`; every hive founded now) is the three-deck factory of
 `docs/factory-design/design/layout.md`; a hive saved without `"gen"` stays a v1 hive for ever (its plan from the frozen
 `hive_gen.build_hive`, pinned by `tests/test_hive_v1_pin.py`). Its record adds `zones`, `extent`, `r` (its farthest
-walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a seal-door's slack state) and `grown`.
+walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a seal-door's slack state), `grown` (the one
+list of devices grown since its founding: `{"slot", "kind", "t"}`), `edits` (block writes waiting for a saved chunk to
+load) and `consoles` (`"x,y,z"` -> device id). Every v2 hive's plan places every one of the 33 new kinds at least once,
+in every size and doctrine (size and doctrine change the counts, never which kinds there are; a small hive's Wrights'
+Studio takes its extent to z -19); a device is made only for a kind the game has (`devices.KINDS`, the fourteen today),
+so the others' places stand empty until they are built.
 
 * **Founding** is a job (`found.FoundJob`), stepped by `HollowManager._jobs_step` within 4 ms a tick: the plan's meta and
   cover map built in a worker (`found.build_meta_job`) while the cheap siting loop runs in slices; the exact checks and
@@ -424,10 +575,32 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   bowl of gel, to the woman beside her, away from one of them, to someone from outside - stay her plain search with
   its small budget inside her segment or the next one (`route.near_segs`) and go leg by leg as a called walk farther
   (`LegWalk.go_short`). `route_time` and `legs` are ECONOMY's views of a route.
-* **Never a minor inside** (audit C1(b)): `plan_route` gives a walker under 18 (`who["age"]`) no route to anything inside
-  a hive (its compound, a hall on any deck, 8 blocks round them), only the way out to one already inside;
-  `route.minor_refused` keeps the plain-search fallback from doing it instead (`LegWalk.go_route`: no walk at all); and
-  `_activation`/`activate` never bring anyone under 18 into the world inside a hive.
+* **Never a minor inside** (adults only, everywhere a hive touches): `plan_route` gives a walker under 18 (`who["age"]`)
+  no route to anything inside a hive (its compound, a hall on any deck, 8 blocks round them), only the way out to one
+  already inside; `route.minor_refused` keeps the plain-search fallback from doing it instead (`LegWalk.go_route`: no
+  walk at all); `_activation`/`activate` never bring anyone under 18 into the world inside a hive. Every intent that can
+  lead into a hive needs 18 (town_watch.py): a guard or soldier of the watch is one only at 18 (`_guard`: the fights,
+  the pursuits, the watches on the dark), the rescue intent and `hollow_free` are adults' (a minor's old intent is
+  dropped), `_go_fight` sends nobody under 18 at one of them, and a pursuit (`ai/actions.py` `Pursue`, after any report)
+  ends at a hive's pad for a pursuer under 18; kin under 18 search only clear of every hive - outside its extent and its
+  reach plus 24 m (`minor_clear`): her search's place is drawn back toward her town until it is (`minor_spot`), and
+  every goal of her search is.
+
+  The player's followers under 18 stop short of a hive (`route.follow_hold`): with the one she follows inside it (8
+  blocks round it), she stops where she stands when that is just outside (within 48 m of the gate spot), else she waits
+  at the gate spot (`route.gate_spot`: before the gate, clear of the hive and 8 blocks round it); the party's catch-up
+  brings her only there and only from far off, and `npcs.teleport_near` never puts anyone under 18 inside a hive (the
+  Follow action's own catch-up, the party's); she follows again once the player comes out. Fast travel sets a companion
+  under 18 down at a hive's gate spot, not beside the player before its very gate, and a party member out of the world
+  turns up there too (`sim/travel.py` `_place_companions`). However a follower under 18 got there - a hive founded round
+  her, an old save - one standing in a hive, or set down (not walked) within 8 blocks of it, is put at its gate spot at
+  once, every tick before anyone acts or anything is sent (`npcs._minors_out`, `HollowManager.minor_out`).
+
+  And no walk of anyone under 18 aims into a hive or 8 blocks round it, whatever the action - every walk of the generic
+  brain asks (`ai/actions.py` `Action.go`, `HollowManager.minor_refused`: a curious girl after a call for help from a
+  hive's courtyard, a young guard running to a scream, a wander, a flight; one already inside may walk out); a way past
+  along the walls, outside them, is not barred.
+
 * **`inside(hive, pos, pad)`**: v2 - within the compound's surface zone or inside a room's box (by deck, through the
   rooms' spatial hash), so the land over the deep wings is not inside; until the plan's meta is there, the bounds.
   `hive_at` and the alarm and escape radii read `hive["r"]` / `hive["escaped_r"]`.
@@ -453,6 +626,38 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   near, the hive shuts and locks any seal-door or gate left standing open or unlocked with nobody in its doorway
   (`_doors_warden`: a walk cut short, a save made while one stood open) - but not one whose sap has gone slack
   (`hive["doors"][id]["slack"]`); a door broken stays broken (no door to anyone, above).
+* **The browser's plan message** (layout.md 20.6; `HollowManager.plan_msg(hive)`), built from the plan meta the session
+  keeps, in world coordinates: `{t: 'hollow', kind: 'plan', hive, gen: 2, rot, ext, surf, decks, wells, portals, halls,
+  runs, stations, tanks, buds}` - `decks` `[{id, y0 (feet), y1 (the deck's highest ceiling)}]`; `wells` `[{id, box,
+  decks}]` (column, light, bell, spire); `portals` the stair runs and the two ways down, `{id, box, a, b}`, a and b the
+  decks they join; `halls` every room, `{id, name, deck, kind, box}`, the name from `hive2.ROOM_TITLES` (word-scanned)
+  or the key title-cased; `runs` the veins and mains, `{id, type, deck, decks, r, pts}`; `stations` `{dev, run, s}`, s
+  the metres along the run to the point nearest the dock; `tanks` `{id, kind, deck, box}`; `buds` every growth slot not
+  grown, `{id, a, f, deck, kinds, gr}`, gr a queued growth's progress (an `eco["growth"]["queue"]` entry naming its
+  `slot`). It is 20-31 KB a hive, sent to a browser on its join (every v2 hive's) and broadcast when the player first
+  comes within 220 m (`PLAN_R`) of a v2 hive the browsers have not had (one founded, or whose plan came from the worker,
+  since); never for a v1 hive. No browser code reads it yet.
+* **Its companions**: `{t: 'hollow', kind: 'bud', hive, id, gr}` from `send_bud(hive, alcove_id, gr)` whenever a
+  growth's progress crosses a 0.05 step (for growth to call), and the levels message (`economy.levels_msg`) after the
+  plan and every 2 real s within 220 m when it changed, once the hive has its ledger.
+* **Growth's blocks** (layout.md 13.3): `grow_device(hive, alcove_id, kind=None)` - for growth to call when a growth
+  completes - grows a device in a growth slot (a slot of a hall's cap: its kind fixed) or a dedicated shell (a one-slot
+  device of `kind`, `hive_gen2.grown_spec`), only of a kind the game has a device for: `hive["grown"]` gains it (a plan
+  built again from the seed places it: `_plan`, the restore), the plan meta follows, the record is made (`Devices.make`,
+  `index_hive`) with its consoles, the hive's published stamp gains its blocks (new per-chunk writes, published whole: a
+  chunk generated afresh has it - the same writes a plan rebuilt with `grown` compiles to), its blocks go out through
+  `place_blocks`, and its tile is pushed. `place_blocks(hive, writes, by)`: a loaded chunk gets the writes at once as
+  tracked edits with the cause `("npc", by)` (a Wright of the hive for an unseen chore); a chunk not loaded but saved
+  (never stamped again) gets them queued in `hive["edits"]` (at most 256), made by the manager's chunk hook when it
+  loads - after the stamp's safety net, before the devices push their tiles; a chunk never saved needs nothing. A loaded
+  chunk still waiting for its stamp (the Stamper's queue: a hive founded beside the player, one restored from the
+  worker) is stamped before the write (a tracked write marks a chunk touched, and the stamp passes a touched chunk by);
+  a queued write leaves the queue only once it is made or the world holds it (a chunk dropped again before its hook ran
+  keeps its writes for the next load).
+* **The consoles map**: `hive["consoles"]` lists, for every device in the record, its console sockets
+  (`plan["consoles"]`) as `"x,y,z"` world cells -> the device's id; made at founding, filled for an older v2 save at
+  load, extended by `grow_device`. Every console in today's plans belongs to a new kind (Lung, Heart, Throatway, Shelf
+  Ward, Censer, Carillon), so the map stays empty until those kinds are built.
 
 ### The KindSpec registry (kindspec.py, kspec/)
 
@@ -480,10 +685,13 @@ JSON.
 
 ### The device framework (devices.py)
 
-A device kind is a `Kind` subclass registered with `@register`: `dev_basic.py` gives every kind's bones (label, noun,
-slots, pose, where it holds a body, the flags `stasis`, `fed`, `holds`, `capacity`, `draw`, `warmth`, `exertion`);
-the `dev_<kind>.py` modules register the full kinds over them (`load_kinds` imports them all; a broken module is
-reported and its basic kind stays). Hooks, all guarded:
+A device kind is a `Kind` subclass registered with `@register`. What a kind is - label, noun, describe, pose, slots,
+touches, how she is freed, power, feeding, stasis, recovery, verbs, passage, harsh - is declared once, in its KindSpec
+row (`sentient/hollow/kspec/<kind>.py`, validated by `kindspec.py`); `dev_basic.py`'s bones copy it
+(`dev_basic.from_spec`) and keep only where each kind holds a body (`body_at`); `Kind.sp` is the row, and
+tests/test_hollow_registry.py proves every registered kind equals its row. The `dev_<kind>.py` modules register the full
+kinds over the bones (`load_kinds` imports them all; a broken module is reported and its basic kind stays). Hooks, all
+guarded:
 
 | hook | when |
 |---|---|
@@ -514,6 +722,23 @@ hands every held person to it) pins her, runs the body (frozen in stasis; otherw
 air with the warm dead-band clamped away and feeding devices holding hunger and thirst down), the senses (slower: she is
 held still), the mind (`captive_mind.tick` once a second with the kind's events) and the brain; ten times a second, half
 the held on each tick. `power_fail` opens every device that needs power. The panel protocol is above.
+
+The framework's kind-naming sites read the registry: `devices.CROWNED` is the rows' `crowned`; the held woman's
+`sitting`/`working` flags and a faint's rest come from the row's `body.posture` (`kindspec.flags`: the seated Echo
+Cistern sits); the vital floor lets a failing woman out to the kinds whose `recovery` row treats the failing vital
+(`kindspec.recovery_for(vital, gen)`: in a v1 hive the Hush Cradle then the berth for every vital, as before;
+`devices.RECOVERY` stays that v1 list for `manager.first_station`).
+
+`Devices.make` turns a blueprint entry (v1) or a generator-v2 spec into the record: the spec's points, slot cells (their
+facings turned), boxes (re-normalised), paths and gates moved to the world as the anchor is (the carousel's wheel centre
+and the carillon's peal, given on half-cells, as points), `deck`/`hall`/`var` kept, the records `proc` (the kind's
+private process), `p` (dials), `locks`, `sab` (sabotage), `looks` and the static `g`. `Kind.body_at` defaults to a
+slot's own `sc` cell. A held body is kept in her kind's `body.temp_band` (the halls' 35.9-37.7 unless the kind says
+otherwise). `Devices.at(cell)` resolves an anchor, a console (`hive["consoles"]`) or a socket whose tile is `{"type":
+"hpart", "dev": id}`. The snapshot's `hold.k` is the slot's pose (a row may give one pose a slot). Runtime state, never
+saved: `Devices.sent`, `holding`, `traces`, `logs`, `lockrt`, `say` (the last 8 lines heard at a device), `by_console`,
+`panels`, `offers`. `stepped(dev)` decides a push from the row's `st` steps. An older save's hold gets its session end
+on its first touch (now plus what is left of her session, a short spread grace when she is overdue - never 0).
 
 `med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density;
 `Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap` (the names the Memory Loom
@@ -642,6 +867,15 @@ the doctrine's devices, the pens emptied into free stations, the unread to the M
 town is known (they learn whichever town comes into their sight - usually the nearest, not always), then raids (night),
 lures (evenings, quiet towns) and ships (night, enough reach, a Pilot). `cantor.advance` moves the units of missions over
 the land while they are out of the world; in the world the live mind (alien_mind.py) carries the mission on.
+
+Which kinds and when come from the KindSpec registry, the first hives' decisions unchanged
+(tests/test_hollow_registry.py runs them against a frozen copy of the v1 code on 12 recorded hives): `_stock` checks a
+failing body first (to the recovery kinds; a berth's to the menders), then the kind's v1 exit rules
+(`kindspec.exit_rules(kind, 1)`: drained, leached, voiceless, spent, rested, read, a voice kept, the store's 0.15 draw);
+the doctrine's wants are `kindspec.doctrine_wants` (the store, the berth, otherwise); the pens go to the menders when
+failing; `_staff` is `kindspec.staff_v1` (the wheel while power or lumen is short, the looms in a labour hive or on a
+roll); `_rested` looks in `kindspec.staff_sources` with `kindspec.rested(med, ("staff",))`. The gallery's specimens come
+from the stores (`kindspec.store_kinds`) under `kindspec.rested(med, ("show",))`.
 
 ### The factory's ledger (economy.py, beat2.py) - v2 hives
 
@@ -1138,12 +1372,12 @@ at the hive's next decision its first Keeper takes up the chord (`_succession`: 
 The Mask (a stranger: a man's name and face, a cover trade from `units.COVER`, a cover story, bread and 20-80 coins in
 its pockets). Wearing its face it is a man to everyone: its name over its head, a plain activity (`mask_label`), a man's
 menu (talk, give, compliment, insult, push, attack, thoughts, inventory, favourite), stopping to talk as a man does
-(`hooks.wont_stop`), a man's fight. It says no choir-speech, empties nobody's pockets where it could be seen, and three thoughts
-in four are its cover's (`mask_cover`). Its work is the lure mission (cantor.py sends a Mask whose face is worth
-wearing, `mask_i` 0.5 or more): out - `HollowTravel` to a spot a fifth to half of the town's radius from its middle, on
-the hive's side; work - inside 1.05 radii its face wears 0.12 a game day (`MASK_DAY`), and it walks among them
-(`HollowMingle`, 0.7: a public spot, 10-30 s, a `mask_greet` or `mask_small_talk` to someone within 4 m every 25-60 s)
-and lures; back - home when the face is under 0.15, after three game days, or when the face is gone. Out of the world
+(`hooks.wont_stop`), a man's fight. It says no choir-speech, empties nobody's pockets where it could be seen, and three
+thoughts in four are its cover's (`mask_cover`). Its work is the lure mission (cantor.py sends a Mask whose face is
+worth wearing, `mask_i` 0.5 or more): out - `HollowTravel` to a spot a fifth to half of the town's radius from its
+middle, on the hive's side; work - inside 1.05 radii its face wears 0.12 a game day (`MASK_DAY`), and it walks among
+them (`HollowMingle`, 0.7: a public spot, 10-30 s, a `mask_greet` or `mask_small_talk` to someone within 4 m every 25-60
+s) and lures; back - home when the face is under 0.15, after three game days, or when the face is gone. Out of the world
 the same mission is a roll (`LURE_P`) and the face wears as in town (home below 0.1).
 
 The lure (`HollowLure`, 1.1 + 0.6 x acquire x her vulnerability). Only from 17 to 22 h (`LURE_EVENING`), never before
@@ -1317,14 +1551,14 @@ the tethered, the crowned and every alien get only their own candidates) and `ho
 a captive's in a pen; for someone under eighteen the watch's go through `hooks.minor_add` - a rescue at a device never,
 nothing whose place - its `pos`, a search's last-seen place, where the one it is about is now - lies within a hive's
 reach and `MINOR_PAD` past it (`hooks.hive_near`); sheltering, running away, hurrying home and a cry anywhere);
-`switch` gated by `hooks.switch_ok`. situation.py: a locked cage in a hive is blamed on the hive,
-never the player; a woman out of a hive's cage reports it. social.py: persona clauses and template replies for the
-Hollow and the people they hold (no rating rule - a captive on a stand of the gallery gets the Hollow's clause, never the
-stand's own). society.py: a true form cries no alarm at a beast and keeps no danger memory of one (a Mask does, as a
-man would). display.py: `enter_active(n, cell, by, cfg, how)` for an NPC captor
-(the hive's gallery), and a captor no longer witnesses its own crime. interact.py: a device's panel on use; a seal-door
-does not move without the sigil. travel.py: hive places and `hive:<id>` destinations. explorers.py: the Hollow's
-people are never recruited. perception.py: the noise kinds `ufo`, `beam`, `chorus`, `screech`. life/npc.py: the
+`switch` gated by `hooks.switch_ok`. situation.py: a locked cage in a hive is blamed on the hive, never the player
+(`cage_blame`: inside the hive's reach + 16 m - 60 for a v1 hive); a woman out of a hive's cage reports it. social.py:
+persona clauses and template replies for the Hollow and the people they hold (no rating rule - a captive on a stand of
+the gallery gets the Hollow's clause, never the stand's own). society.py: a true form cries no alarm at a beast and
+keeps no danger memory of one (a Mask does, as a man would). display.py: `enter_active(n, cell, by, cfg, how)` for an
+NPC captor (the hive's gallery), and a captor no longer witnesses its own crime. interact.py: a device's panel on use; a
+seal-door does not move without the sigil. travel.py: hive places and `hive:<id>` destinations. explorers.py: the
+Hollow's people are never recruited. perception.py: the noise kinds `ufo`, `beam`, `chorus`, `screech`. life/npc.py: the
 appearance hook. session.py: the subsystem, ship entities.
 
 ### Creative mode (F4): the player unseen
@@ -1404,6 +1638,12 @@ of the player and never learns who held it. J catches and sets down aliens as be
 (aliens) and `taken`/`ahold`/`crown`/`tether`/`med`/`was_taken` (captives); the index keeps `ax`, `taken`, `hcaste`,
 `med`. `_heal` puts device records and index flags back in step after a load.
 
+An old world keeps its v1 hives exactly (no `gen`): their device records gain `looks`, `proc`, `p`, `locks`, `sab` and
+`g` only when first written; held women keep their places at load and none is rotated by it; an old `"scar"` reads as
+faded (tests/test_hollow_saves.py, on the save of tests/data/save_v1/). A v2 hive also saves `grown`, `edits`,
+`consoles`, and - once its ledger runs - `eco`, its pending moves (`hive["moves"]`), the cursor's place (`hive["_cur"]`)
+and each device's clocks and reservations (`wt`, `ws`, `res`); the background's I/O queue is runtime only.
+
 ### Debugging
 
 `GET /api/hollow/debug`: every hive (doctrine, size, power, reach, alarm, lumen, parts, people, devices and who is in
@@ -1475,19 +1715,19 @@ when she sees one of them again; `ai/trauma.py` is not used (its test keeps it t
 
 ### The tow tether and the thrall crown (holds.py)
 
-`tether_on(H, n, holder, sling=None)` (adult women only; she is taken and her pockets are emptied as it clamps, unless the player holds
-it): awake she runs `Tethered` (moods comply, plead, resist, panic, fight; `n.leash_res` 0.12-0.9 slows the holder through
-`drag_of`; she follows its trail round corners and through the doors it opened, which shut and relock behind), limp she is
-slung (1.0 m behind its back, 1.1 m up) and set down and led once she has been awake a while; the cord is hard-clamped to
-its length + 1.2 m along the holder's trail (where nothing can draw her - a ledge the holder climbed - she is set just
-behind it, as when it jumps). The holder dead, knocked out or gone from the world: the cord falls slack
-(unless both leave the world together far from the player: then she travels with it - `sm["tow"]` - and goes through the
-intake when it gets home). `crown_on` / `crown_off` (prised: a scream, a headache, dazed, the inert crown to the player;
-slack at a power failure or the Cantor's death); `Crowned` walks her puppet-smooth to her task (a loom seat, the wheel,
-the vine - eating portion after portion until she is fed -, an idle spot; `crown_task` for orders); her will grows
-against the crown's grip (willpower, anger, grief, time) until a breakthrough (freeze, stagger, plea, claw, bolt for the
-gate) and a pulse (`crown[1]` in the snapshot). `update_carried` is the update of a body in a beam or a sling. `free(H, n,
-by, conn)` frees her from either (the NPC menu's "free").
+`tether_on(H, n, holder, sling=None)` (adult women only; she is taken and her pockets are emptied as it clamps, unless
+the player holds it): awake she runs `Tethered` (moods comply, plead, resist, panic, fight; `n.leash_res` 0.12-0.9 slows
+the holder through `drag_of`; she follows its trail round corners and through the doors it opened, which shut and relock
+behind), limp she is slung (1.0 m behind its back, 1.1 m up) and set down and led once she has been awake a while; the
+cord is hard-clamped to its length + 1.2 m along the holder's trail (where nothing can draw her - a ledge the holder
+climbed - she is set just behind it, as when it jumps). The holder dead, knocked out or gone from the world: the cord
+falls slack (unless both leave the world together far from the player: then she travels with it - `sm["tow"]` - and goes
+through the intake when it gets home). `crown_on` / `crown_off` (prised: a scream, a headache, dazed, the inert crown to
+the player; slack at a power failure or the Cantor's death); `Crowned` walks her puppet-smooth to her task (a loom seat,
+the wheel, the vine - eating portion after portion until she is fed -, an idle spot; `crown_task` for orders); her will
+grows against the crown's grip (willpower, anger, grief, time) until a breakthrough (freeze, stagger, plea, claw, bolt
+for the gate) and a pulse (`crown[1]` in the snapshot). `update_carried` is the update of a body in a beam or a sling.
+`free(H, n, by, conn)` frees her from either (the NPC menu's "free").
 
 ### Harrow-ships (ufo.py)
 
