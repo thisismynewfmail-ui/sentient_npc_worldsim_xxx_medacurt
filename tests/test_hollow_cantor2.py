@@ -321,8 +321,11 @@ def a3_gates(seed):
     check(ok > 0 and no == 0.0, "A3 her body past one of the kind's stops (SpO2 93 < 94): refused (%.3f, %r)"
           % (ok, no))
     out = woman("e", body=None, mind=None, world=False)
-    check(A.fit(out, "lung", s) == 0.0 and A.fit(out, "frame", s) > 0,
-          "A3 a gate on her live body is False out of the world (kindspec), one on her med is read")
+    tired = woman("e2", body=None, mind=None, world=False, med={"plasma": 0.2, "strain": 0.4})
+    check(A.fit(out, "lung", s) > 0 and A.fit(out, "frame", s) > 0 and A.fit(tired, "frame", s) == 0.0
+          and A.fit(tired, "dynamo", s) == 0.0,
+          "A3 a gate on her live body reads her as at rest out of the world, where nobody sees it (the same rules watched "
+          "or not); one on her med is read as ever")
     # bars
     dosed = woman("f", med={"dose": {"n": 1, "t": NOW - 100 * GH, "bar": True}})
     clean = woman("g", med={"dose": {"n": 1, "t": NOW - 100 * GH, "bar": False}})
