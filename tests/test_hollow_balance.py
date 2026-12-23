@@ -27,7 +27,7 @@ T0 = time.process_time()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
 import hollow_economy as E                                                                                     # noqa: E402
-from sentient.hollow import background as BG, economy as ECO, growth as GR, kindspec as KS                     # noqa: E402
+from sentient.hollow import alloc as AL, background as BG, economy as ECO, growth as GR, kindspec as KS         # noqa: E402
 
 SEED = 3
 WIDE = 3                            # (what more movers would have been sent to do: asked every third time they ran out)
@@ -268,6 +268,38 @@ def sec_cascades():
                         k]["bound"])) for k in bad)))
             if kind == "stepmill":
                 cascade_can_fail(r["_run"])
+
+
+@guarded
+def sec_why():
+    """The page's reasons for an empty machine, each against the allocator's own fit of the women who were free for it."""
+    print("-- why a machine stands empty: what the page says and what the allocator weighed")
+    W, real, seen, wrong = E.Meter.WORDS, E.Meter.unstaffed, {}, []
+
+    def unstaffed(self, D, snap, now, bg, moves=()):
+        real(self, D, snap, now, bg, moves)
+        gone, left = {x.nid for x in moves}, bg - sum(1 for x in moves if x.via == "bg")
+        want = AL.wants(AL.need_vector(D.levels), snap)
+        for k, (_, no, sent, _) in self.gate.items():
+            if k in D.plan.hearts or k in self.short:
+                continue
+            best = max([AL.fit(c, k, snap, now) for c in snap["cands"] if c["nid"] not in gone] or [0.0])
+            why, v, few = max(no, key=no.get), want[k] * best, AL.THRESHOLD / 0.75     # (her way there: up to a quarter)
+            t = why if why in W else "a gate's clause"
+            seen[t] = seen.get(t, 0) + 1
+            if not {W[1]: best > 0.0 and left <= 0, W[2]: 0.0 < v < few, W[6]: False,
+                    W[4]: v >= AL.THRESHOLD and v * AL.DIMINISH ** sent < few,
+                    W[5]: D.plan.kinds[k].draw and v >= AL.THRESHOLD}.get(why, best == 0.0):
+                wrong.append("%.0f gh %s: %s (want %.3f, best %.3f, %d sent)" % (now / E.GH, k, why, want[k], best, sent))
+    runs = []
+    for fn in (unstaffed, lambda *a, **kw: None):
+        with E.Patch() as p:
+            p.set(E.Meter, "unstaffed", fn)
+            runs.append(E.run_cell("small", "harvest", SEED, 1.25, rule="short", wide=0))
+    check(not wrong and not runs[0]["blind"] and len(seen) >= 4, "%d reasons, each the allocator's own: %s (wrong: %s)" % (
+        sum(seen.values()), ", ".join("%s %d" % x for x in sorted(seen.items(), key=lambda x: -x[1])), wrong[:3] or "none"))
+    check(runs[0]["rows"] == runs[1]["rows"], "the run is the same whether they are asked for or not (%d rows)" % len(
+        runs[0]["rows"]))
 
 
 @guarded
@@ -612,6 +644,7 @@ def main():
     sec_scenarios()
     sec_cascades()
     sec_ahead()
+    sec_why()
     sec_broken()
     sec_can_fail(E.run_cell("small", "harvest", SEED, 0.5, rule="full", keep=True))
     sec_tool()

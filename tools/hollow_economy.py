@@ -650,7 +650,8 @@ class Listening:
                     me.deep = False
             m.decided(now, short, out)
             try:
-                m.unstaffed(D, snap, now, bg - sum(1 for x in moves if x.via == "bg"))
+                # (the finished whom no need took go to rest after the needs: they and their movers were there to be asked)
+                m.unstaffed(D, snap, now, bg, [x for x in moves if x.why != "done"])
             except Exception as e:                      # (it reads the allocator from within: the run goes on, the page says so)
                 m.blind = m.blind or "%s: %s" % (type(e).__name__, e)
             return moves
@@ -726,7 +727,12 @@ def _short(w, nid):
 class Meter:
     """What a run measured: a row a game hour (the CSV), means over the time, counts, and the first moment each thing
     went wrong with what stood behind it then."""
-    WORDS = ("nobody free to go", "no mover left", "a poor fit for those who may", "barred, or together no one passes")
+    # why a place stands empty when no gate says it (alloc._needs: a pair is sent while want x fit >= THRESHOLD, and the
+    # want falls by DIMINISH with every woman sent, by RESERVE_X for draws while the recovery places are short; alloc.
+    # rosters: whoever fits at all, as far as there are places free when the shift begins)
+    WORDS = ("nobody free to go", "no mover left", "a poor fit for those who may", "barred, or together no one passes",
+             "enough sent for one decision", "draws kept back: few recovery places free", "one may, not sent yet",
+             "no place free as the shift began", "no pair among those who may")
 
     def __init__(self, w, dt):
         from sentient.hollow import economy as ECO
@@ -746,9 +752,9 @@ class Meter:
         # nid -> her last place; -> [gh loose since, let go where]; the longest (gh)
         self.was, self.adrift, self.alone = {}, {}, 0.0
         self.heirs = []                                     # (the gh the Heart stood empty with a free woman who may be it)
-        # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster]
+        # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster, [gh, want, fit] when that was poor, sent]
         self.empty, self.gate, self.t_dec = {}, {}, None
-        self.short = {}                                     # what this shift's roster could not fill: kind -> (who, {why})
+        self.short = {}                                     # what this shift's roster could not fill: kind -> refusals' answer
         self.blind = None                                   # why the gates could not be read, if they could not
         self.caps = {}                                      # (the last beat's)
         self.stats0 = copy.deepcopy(w.hive["eco"]["stats"])
@@ -818,18 +824,19 @@ class Meter:
             e[1:5] = [prio, why, to, what]
         self.t_wait = gh
 
-    def unstaffed(self, D, snap, now, left):
-        """The kinds wanted that still have places after a decision, and what kept the women who could have gone: the
-        game's own gates, clause by clause (alloc._Need) - so that who tunes sees why a machine stands empty."""
+    def unstaffed(self, D, snap, now, bg, moves=()):
+        """The kinds wanted that still have places after a decision (moves, of the bg it had), and what kept the women who
+        could have gone: the game's own gates, clause by clause (alloc._Need) - so that who tunes sees why a machine
+        stands empty."""
         from sentient.hollow import alloc as AL
+        left = bg - sum(1 for x in moves if x.via == "bg")
         h = (now - self.t_dec) / GH if self.t_dec is not None else self.dt / GH
         self.t_dec, self.gate = now, {}
-        for k, (who, no) in self.short.items():
-            self.gate[k] = (who, no)
-            self.lack(k, who, no, h, True)
+        for k, got in self.short.items():
+            self.lack(k, got, h, True)
         for k in D.plan.hearts:
             if any(q[3] > 0 for q in D.free.get(k, ())):
-                self.heartless(D, k, now, h, left)
+                self.heartless(D, k, now, h)
         if D.tagged:
             return
         want = snap.get("wants")
@@ -840,18 +847,51 @@ class Meter:
             q[3] > 0 for q in D.free.get(k, ()))}
         if not want:
             return
-        N = AL._Need(D, AL.top_candidates(D))
+        gone, sent = {x.nid for x in moves}, {}
+        for x in moves:
+            sent[x.kind] = sent.get(x.kind, 0) + 1
+        N = AL._Need(D, [c for c in AL.top_candidates(D) if c.get("nid") not in gone])
+        back = self.kept_back(D, moves, gone)
         for k in want:
-            self.gate[k] = who, no = self.refusals(D, N, D.plan.kinds[k], left)
-            self.lack(k, who, no, h)
+            self.lack(k, self.refusals(D, N, D.plan.kinds[k], left, want[k], sent.get(k, 0), back), h)
 
-    def refusals(self, D, N, kd, left):
-        """(how many women could have gone, {what kept them: the share of them}) - alloc._Need's candidates before one kind."""
-        m, no, who = N.gate_mask(kd)[0], {}, bin(N.elig).count("1")
+    @staticmethod
+    def kept_back(D, moves, gone):
+        """The recovery reserve (alloc._needs): one more short draw would leave a woman out of hers with no place to rest."""
+        from sentient.hollow import alloc as AL
+        plan, till = D.plan, D.now + AL.RESERVE_H * GH
+        free = sum(q[3] for k in plan.recovery if set(plan.kinds[k].treats) & set(AL.DRAW_NEEDS) for q in D.free.get(k, ()))
+        due = sum(1 for x in moves if x.why.startswith("need:") and plan.kinds[x.kind].draw and (
+            plan.kinds[x.kind].cap_h or 0.0) <= AL.RESERVE_H)
+        for c in D.women:
+            kd = plan.kinds.get(c.get("kind"))
+            due += bool(kd is not None and kd.draw and c.get("st") in ("sess", "done") and c.get("nid") not in gone and (
+                c.get("end_t") or 0.0) <= till)
+        return due + 1 > free
+
+    def refusals(self, D, N, kd, left, want=None, sent=0, back=False):
+        """(how many women could have gone, {what kept them: the share of them}, how many went, (the want, the best fit of
+        those who may) when that was too little) - alloc._Need's candidates before one kind, after `sent` were sent to it
+        (want None: a shift's roster, which asks for no want)."""
+        from sentient.hollow import alloc as AL
+        (m, relax), no, who, poor = N.gate_mask(kd), {}, bin(N.elig).count("1"), None
         if not who:
             no[self.WORDS[0]] = 1.0
+        elif m and want is None:
+            no[self.WORDS[8 if kd.pair else 7 if not D.psum(kd.key)[1] else 6 if N.fits(kd, m, relax)[0] else 2]] = 1.0
+        elif m and left <= 0:
+            no[self.WORDS[1]] = 1.0
         elif m:
-            no[self.WORDS[1 if left <= 0 else 2]] = 1.0
+            order, fits = N.fits(kd, m, relax)
+            halls, decks = D.psum(kd.key)
+            best = max([fits[i] * (N.move(i, halls, decks, AL._far(D)) or 0.0) for i in order[:16]] or [0.0])
+            worth = want * best
+            if worth < AL.THRESHOLD:
+                no[self.WORDS[2]], poor = 1.0, (want, best)
+            elif worth * AL.DIMINISH ** sent < AL.THRESHOLD:
+                no[self.WORDS[4]] = 1.0
+            else:
+                no[self.WORDS[5 if back and kd.draw and worth * AL.DIMINISH ** sent * AL.RESERVE_X < AL.THRESHOLD else 6]] = 1.0
         else:
             # (each woman by the rule she is read by: as seen, or out of the world as nobody sees her)
             for some, rule in ((N.elig & ~N.dim, kd.entry), (N.elig & N.dim, kd.unseen)):
@@ -869,7 +909,7 @@ class Meter:
                 no["past its own stops"] = bin(N.elig & N.ev.mask(kd.stops)).count("1") / float(who)
             if not no:
                 no[self.WORDS[3]] = 1.0
-        return who, no
+        return who, no, sent, poor
 
     def shift(self, ro, snap, now):
         """A shift begins (alloc.rosters; from the first Somnarium on it staffs labour, not the wants): the lines that ask
@@ -886,7 +926,7 @@ class Meter:
                                      and not c.get("appt")])
                 self.short[k] = self.refusals(D, N, D.plan.kinds[k], 1)
 
-    def heartless(self, D, k, now, h, left):
+    def heartless(self, D, k, now, h):
         """The Heart is empty: what keeps each woman from being the next one - the game's one gate for it (alloc.heart_fit),
         or a session of hers that is not over (cantor._ready: nobody is pulled out of one)."""
         from sentient.hollow import alloc as AL, cantor as CT
@@ -895,7 +935,7 @@ class Meter:
         free = any(id(c) in fit and CT._ready(D, c) for c in D.women)
         if free:
             self.heirs.append(now / GH)
-            no[self.WORDS[1 if left <= 0 else 2]] = 1.0
+            no[self.WORDS[6]] = 1.0
         for c in () if free else D.women:
             known = D.known_of(c)[0]
             nerve = known.get("nerve") if isinstance(known, dict) else None
@@ -906,25 +946,30 @@ class Meter:
                 if bad:
                     no[t] = no.get(t, 0.0) + 1.0 / len(D.women)
         no = no or {self.WORDS[3 if D.women else 0]: 1.0}
-        self.gate[k] = (len(D.women), no)
-        self.lack(k, len(D.women), no, h)
+        self.lack(k, (len(D.women), no, 0, None), h)
         self.wrong("heart", now / GH, lambda: "%s empty: %s" % (_noun(k), self.why_empty(k)))
 
-    def lack(self, k, who, no, h, shift=False):
-        """h game hours a kind stood wanted with places free (shift: by its shift's roster): who was asked, what kept them."""
-        e = self.empty.setdefault(k, [0.0, 0.0, {}, shift])
+    def lack(self, k, got, h, shift=False):
+        """h game hours a kind stood wanted with places free (shift: by its shift's roster): refusals' answer on it."""
+        self.gate[k] = who, no, sent, poor = got
+        e = self.empty.setdefault(k, [0.0, 0.0, {}, shift, [0.0, 0.0, 0.0], 0])
         e[0] += h
         e[1] += who * h
+        e[5] += sent
         for t, v in no.items():
             e[2][t] = e[2].get(t, 0.0) + v * h
+        if poor:
+            e[4] = [e[4][0] + h, e[4][1] + poor[0] * h, e[4][2] + poor[1] * h]
 
     def why_empty(self, k):
         """'nobody sent: energy > 0.7 refused 12 of 12' - from the last decision; '' when the kind was staffed."""
-        who, no = self.gate.get(k, (0, None))
+        who, no, sent, poor = self.gate.get(k, (0, None, 0, None))
         if not no:
             return ""
         t, v = max(no.items(), key=lambda x: x[1])
-        return "nobody sent: %s" % (t if not who or t in self.WORDS else "%s refused %d of %d" % (t, round(v * who), who))
+        return "%s: %s%s" % ("%d sent, no more" % sent if sent else "nobody sent", t if not who or t in self.WORDS else
+                             "%s refused %d of %d" % (t, round(v * who), who),
+                             ", want %s x %s at best" % (_f(poor[0]), _f(poor[1])) if poor else "")
 
     def posted(self, r):
         self.count("made")
@@ -1636,9 +1681,13 @@ def report(res, run, side=None):
     res["built"] = built
     res["blind"] = m.blind
     res["loose"] = {"let go": m.n["loose"], "met": m.n["met"], "now": len(m.adrift), "longest_gh": round(m.alone, 2)}
-    res["empty"] = {k: {"gh": round(e[0], 2), "asked": round(e[1] / max(e[0], 1e-9), 2), "shift": e[3], "why": {
-        t: round(v / max(e[0], 1e-9), 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}} for k, e in sorted(
-            m.empty.items(), key=lambda x: -x[1][0])}
+    res["empty"] = {}
+    for k, e in sorted(m.empty.items(), key=lambda x: -x[1][0]):
+        h = max(e[0], 1e-9)
+        res["empty"][k] = {"gh": round(e[0], 2), "asked": round(e[1] / h, 2), "sent": e[5], "shift": e[3], "why": {
+            t: round(v / h, 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}}
+        if e[4][0] > 0.0:
+            res["empty"][k].update(want=round(e[4][1] / e[4][0], 3), fit=round(e[4][2] / e[4][0], 3))
     res["end"] = ECO.view(hive)
     res["events"] = [e["text"] for e in w.H.events][-30:]
     if run.sc.note:
@@ -1986,7 +2035,8 @@ def page(res, width=118, plain=False):
         if e["gh"] >= 0.1 * H:
             out += _wrap("%s wanted%s with places free %s gh, %s women asked: %s" % (
                 k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join(
-                    "%s %d %%" % (t, round(100 * v)) for t, v in list(e["why"].items())[:3])), width, 2, 6)
+                    "%s %d %%%s" % (t, round(100 * v), " (want %s x %s at best)" % (_f(e["want"]), _f(e["fit"])) if (
+                        t == Meter.WORDS[2] and "want" in e) else "") for t, v in list(e["why"].items())[:3])), width, 2, 6)
     if res["blind"]:
         out += _wrap("why a place stays empty cannot be read from alloc.py any more: %s" % res["blind"], width, 2, 6)
     out += _wrap("missions: %s; %d towns known; launches planned %d, flown %d; left dosed %d, undosed %d" % (
