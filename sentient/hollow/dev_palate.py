@@ -182,7 +182,7 @@ class Palate(Kind):
         owe = p.pop("owe", None) or {}
         for res, n in sorted(owe.items()) if pace > 0 else ():       # what her hours in the fold added (taste, bg)
             LG.put(hive, res, f_(n), dev)
-        P.ensure_clues(H, hive, dev)                    # (the crop's toggles light in their order whether or not a panel was ever open)
+        P.ensure_clues(H, hive, dev)                    # (the crop's valves light in their order whether or not a panel was ever open)
         p["last"] = [round(h, 6), round(ate / h * p["pts"], 6)]
         if ate > 0:
             q = ECO.study(hive, "gel_q")
@@ -464,6 +464,8 @@ class Palate(Kind):
         n = H.s.npcs.active.get((dev.get("occ") or [None])[0])
         if n is None:
             return P.T.WHY["far"]
+        if n.body.unconscious:
+            return "She is not awake. No water now."
         b, p = n.body, self.pr(dev)
         b.thirst = max(0.0, f_(b.thirst) - 0.3)
         p["nau"] = b.nausea = max(0.0, max(f_(p["nau"]), f_(b.nausea)) - 0.1)

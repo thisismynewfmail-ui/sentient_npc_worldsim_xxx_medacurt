@@ -40,12 +40,12 @@ people who taste home stop refusing.
 | control | class | what it does |
 |---|---|---|
 | Withdraw the cup | care | no more cups for this session |
-| Rinse | care | clean water: her thirst eases |
+| Rinse | care | clean water: her thirst eases; none for a woman who is not awake |
 | Feed the gut | care | your best sound food goes in: better gel for everyone |
 | Speak to her, Tap the trough | care | fixed words and taps; she hears them |
 | Lift the cup, Open the cuffs | release | the two steps that free her |
 | Loose the fold | release | the loud way: at once, and the hive hears |
-| Close the crop valve, Turn the crop's valves | sabotage | shut the crop, then the three valves in the order their glyphs pulse: every home flavour goes stale |
+| Close the crop valve, Turn the crop's valves | sabotage | shut the crop, then the three valves in the order a small light goes over them, left to right as you face it: every home flavour goes stale |
 | Draw a portion of gel, Draw a Gel of her town, Take salt | loot | from the vault and the tray. The named pot is proof to her family that she lives |
 
 No control makes it work her harder. A wrong valve order gurgles; three wrong ones lock the valves for a while. A Wright's
@@ -55,10 +55,12 @@ service opens the crop and sets the valves back.
 
 * **Place:** deck 3, the Gut Hall at the Vital Column's foot (`landing_d3`), two or three in a hive, each with its back
   to the great gut. A chair-shaped block, a stand cell in front, one place.
-* **Model:** one organism: a coil of roped muscle in bone hoops with lit panes, a ribbed fold with the seat in it, two
-  troughs with loose cuffs, a jointed arm with the cup, a crop with three toggles, a salt crust. The ring on the coil,
-  the pane light, the arm, the toggles and the crust are all drawn from the machine's real state. Far away it is a plain
-  hull of the same outline with its glow.
+* **Model:** one organism: a coil of roped, banded muscle, sheets of mesentery between its runs, stitched lips round its
+  lit panes, a fold of the same muscle with the seat in it, two troughs with loose hooks, a jointed arm with the cup and
+  its small warm lamp, a crop with three valves. Food goes in at the hopper on her left and is brown in the first panes;
+  after the crop's turn it is green; the salt drops into the dish on her right, cake by cake, and crusts on the ribs. All
+  of it is drawn from the machine's real state, and without power all of it stands still. Far away it is a plain hull of
+  the same outline with its glow. The looks: the colour of the slurry, how far the swallowing swells, the crust on or off.
 * **Pose `palate`:** reclined, clothed, knees together, head on a rest. Her head turns away when she refuses.
 
 ## The row
@@ -86,9 +88,11 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `cup` | 0 | the cup is held out to her |
 | `gel` | 0.1 | how full the hive's gel vaults are, 0..1 |
 | `sour` | 0 | the crop's valves have been turned |
-| `clue` | 0 | the order its glyphs pulse in |
+| `salt` | 0 | the cakes of salt in its tray, 0..10 |
+| `clue` | 0 | the order its valves light in |
 
-Gel itself never lies in the fold: it goes straight to the vaults on the belts, so the pot on the model shows the vault.
+Gel itself never lies in the fold: it goes straight to the vaults on the belts, so the four portions on the small shelf show how
+full the vaults are. The salt does lie here: the dish holds as many cakes as the tray.
 
 ## Her mind
 

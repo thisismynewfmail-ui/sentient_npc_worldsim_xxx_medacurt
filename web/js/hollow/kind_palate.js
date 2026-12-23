@@ -12,7 +12,7 @@
 // THE CUP'S RULE (audit; CLIENT 11.1 #3): nothing of it comes nearer to her lips than CUP_AIR (0.05 m; the law is 0.04). When
 // she refuses it stops 0.25 m away and goes. It goes by itself after four seconds. She takes it, or not.
 import * as THREE from 'three';
-import { c01, rawCol, mergeX, sweep, latheX, rootFlare, boneKnot, tendonWrap, ribBand, conduit, seatGeo, withAttr, webbing } from './biomech.js';
+import { c01, rawCol, setHex, mergeX, sweep, latheX, rootFlare, boneKnot, tendonWrap, ribBand, conduit, seatGeo, withAttr, webbing } from './biomech.js';
 import { FLUIDS } from './bmat.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
@@ -33,7 +33,7 @@ const SHOULDER = [0.98, 1.3, -0.24], REST = [0.8, 1.3, -0.3];     // the cup arm
 const L1 = 0.42, L2 = 0.4, CUP_R = 0.032;
 const CUP_AIR = 0.05, CUP_SHY = 0.25, CUP_S = 1.5, CUP_STAY = 4, CUP_WAIT = 9;
 const CUP_OUT = 0.044, CUP_MIN = CUP_AIR + CUP_OUT;   // (the cup's farthest point from its own middle)
-const LOCK = 'sour';
+const LOCK = 'sour', GUT_GLOW = '#a8e070';             // (the look's own default)
 const R = 0.335;                                     // the gut's radius
 
 // the gut: right foot, a run behind the couch, the turn at her left, a run back, the turn at her right, over her, down
@@ -104,7 +104,7 @@ function shapes(g, seg) {
       const out = [];
       let a = 0;
       for (const w of [...WINDOWS, [1, 1]]) { out.push(sweep(path, gutR, { ts: steps(a, w[0], Math.max(2, Math.round((w[0] - a) * LOBE * n))), radial, profile: radial > 8 ? SECTION : undefined, aR: true })); a = w[1]; }
-      return mergeX(out);
+      return mergeX([...out, ...couchWall(radial < 9)]);
     };
     const pane = (k, n, radial, some = WINDOWS) => farFirst(mergeX(some.map((w) => sweep(path, (t) => gutR(t) * k * (t < w[0] || t > w[1] ? 0.88 : 1), { ts: steps(w[0] - 0.004, w[1] + 0.004, n), radial, aR: true }))), n > 3);
     g[key] = wall(3, 12); g[key + 'F'] = wall(2, 6);
@@ -138,6 +138,15 @@ function shapes(g, seg) {
   g.palateArm = mergeX(pc);
 }
 
+// the couch's foot and back: a fold of the same muscle as the gut, roped and ringed, close round the block in front (her
+// calves go down past it) and drawn with the gut's own wall (aW 0: no bulge rolls through it)
+function couchWall(far) {
+  const foot = [[0.52, -0.4], [0.52, 0.4], [0.38, 0.5], [-0.3, 0.5], [-0.442, 0.445], [-0.442, -0.445], [-0.3, -0.5], [0.38, -0.5]];      // [z, x]
+  const back = [[0.125, 0.3], [0.09, 0.53], [-0.09, 0.53], [-0.106, 0.3], [-0.106, -0.3], [-0.09, -0.53], [0.09, -0.53], [0.125, -0.3]];
+  const o = { cap: true, up: [0, 0, 1], aR: true, aW: () => 0 };
+  return [sweep([[0, 0.0, 0], [0, 0.505, 0]], (t) => 1.0 + 0.2 * (1 - t) ** 2 + 0.09 * Math.abs(Math.sin(t * Math.PI * 4)) * (1 - 0.6 * t), { ...o, profile: foot, nseg: far ? 1 : 10 }),
+    sweep([[0, 0.46, 0.42], [0, 1.005, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
+}
 // the mesentery: thin sheets hung from run to run, gathered at their ties. (Each sheet twice, once a side: one draw)
 function webs(path) {
   const C = curveOf(path), P = new THREE.Vector3(), out = [];
@@ -212,11 +221,8 @@ const KIND = {
     for (const e of [0.016, 0.984]) { const p = C.getPointAt(e); chitin.push(rootFlare([p.x, 0, p.z], [0, 1, 0], R * 0.96, { q: qb, seed: 40 + (e > 0.5 ? 1 : 0), spread: 1.35, h: 0.3, roots: far ? 0 : 4 })); }
 
     // the couch, grown from the spine: the library's seat, its back let down to her lean, a ribbed step under her soles
-    // (the block's own seat and back are swallowed by a plated root: a shell round each, ridged where the plates overlap)
+    // (the block's own seat and back are swallowed by a fold of the gut's own wall: couchWall, drawn with the gut)
     const sq = [[1, 1], [-1, 1], [-1, -1], [1, -1]], oct = [[1, 0.6], [0.6, 1], [-0.6, 1], [-1, 0.6], [-1, -0.6], [-0.6, -1], [0.6, -1], [1, -0.6]];
-    const root = oct.map((p) => [p[0] * 0.72, p[1] * 0.92]);
-    chitin.push(sweep([[0, 0.0, 0.1], [0, 0.515, 0.06]], (t) => 0.54 - 0.06 * t + 0.045 * Math.abs(Math.sin(t * Math.PI * 4)), { profile: root, nseg: far ? 1 : 8, cap: true, up: [0, 0, 1] }));
-    chitin.push(sweep([[0, 0.44, 0.35], [0, 0.7, 0.44], [0, 0.95, 0.55]], (t) => (0.46 - 0.1 * t * t * t * t) * (1 + (far ? 0 : 0.05 * Math.abs(Math.sin(t * Math.PI * 4)))), { profile: oct.map((p) => [p[0] * 0.24, p[1]]), nseg: far ? 1 : 6, cap: true, up: [0, 0, 1] }));
     const c = far ? null : seatGeo('couch', { q: 0.42, arm: null }), H = c ? c.hinge : [0, 0, 0], lean = new THREE.Matrix4().makeRotationX(0.4).setPosition(H[0], H[1], H[2] + SEAT[2] + 0.02).scale(new THREE.Vector3(1, 0.62, 1));
     // (its legs and tray would stand unseen inside the root; its back ends under her nape, where her head needs the room)
     if (c) { c.frame.dispose(); bone.push(c.back.applyMatrix4(lean)); chitin.push(at(c.pad, [0, 0, SEAT[2]]), c.backPad.applyMatrix4(lean)); }
@@ -234,7 +240,7 @@ const KIND = {
       const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.125], [0.05, 0.1], [0, 0.075], [0, -0.075], [0.05, -0.1], [0.045, -0.125], [-0.018, -0.09], [-0.018, 0.09]];
       bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
       bone.push(rod([s * 0.42, 0.42, SEAT[2] + 0.2], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
-      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -0.95 + 2.9 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
+      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
     }
 
     // her left: the hopper, a square mouth of black plates with a rim of bone, and the pipe into the gut
@@ -307,7 +313,7 @@ const KIND = {
     v.light = { uColor: rawCol(1, 1, 1), uI: 0 };
     v.lights = D._inst(S.g.quad, S.m.glowSoft, v.light, 2, near, true);
     v.lights.instanceColor.array.fill(0);
-    v.clue = 0.001; v.lamp = 0.001; v.valve = 0; v.col = new THREE.Color(); v.hue = new THREE.Color().copy(dev.u.uGlowC); v.mx = new THREE.Matrix4(); v.qf = new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI);
+    v.clue = 0.001; v.lamp = 0.001; v.valve = 0; v.hex = ''; v.want = new THREE.Color(); v.col = new THREE.Color(); v.hue = new THREE.Color().copy(dev.u.uGlowC); v.mx = new THREE.Matrix4(); v.qf = new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI);
     // places and eased values (every number born a fraction)
     v.lips = new THREE.Vector3(); v.dir = new THREE.Vector3(); v.tip = new THREE.Vector3(); v.wrist = new THREE.Vector3(); v.elbow = new THREE.Vector3();
     v.qc = new THREE.Quaternion(); v.one = new THREE.Vector3(1, 1, 1); v.pt = new THREE.Vector3(); v.sc = new THREE.Vector3();
@@ -346,6 +352,11 @@ function roll(dev, v, f) {
   const half = s.roll >= 0.25 && s.roll < 0.75 ? 1 : 0;                       // (a bulge passes over her each time this turns)
   if (half !== v.half) { v.half = half; v.passed++; }
   v.gut.uBA = 0.1 * coil; v.slurry.uBA = 0.09 * coil; v.raw.uBA = 0.09 * coil; v.raw.uBT = b1; v.raw.uBT2 = b2;     // (how much of the swallowing shows: the `coil` look)
+  // the slurry takes the colour the gut's glow is set to (the `gut` look)
+  const hex = cf && typeof cf.gut === 'string' ? cf.gut : GUT_GLOW;
+  if (hex !== v.hex) { v.hex = hex; setHex(v.want, hex, GUT_GLOW); }
+  const c1 = v.slurry.uC1, w = v.want;
+  c1.r += (w.r * 0.5 - c1.r) * 0.05; c1.g += (w.g * 0.66 - c1.g) * 0.05; c1.b += (w.b * 0.55 - c1.b) * 0.05;
   // (a current is drawn at the clock times its speed: the speed is never eased, it is on or off)
   v.slurry.uFlow = v.raw.uFlow = v.crop.uFlow = s.run > 0.08 ? 0.05 : 0;
   v.slurry.uBub = 0.3 + 0.6 * s.run; v.raw.uBub = 0.5 + 0.5 * s.run + 0.6 * s.pour;

@@ -99,6 +99,13 @@ def checks(ctx):
     ctx.check(her.body.nausea < high, "her stomach settles while it is away (%.2f -> %.2f)" % (high, her.body.nausea))
     bed.run(30.0)
     ctx.check(not dev["proc"]["sick"], "it comes round again once she is under 0.3")
+    her.body.thirst, her.body.unconscious = 0.8, True
+    got = bed.act("rinse")
+    ctx.check(not got.ok and her.body.thirst == 0.8, "no water for a woman who is not awake (%s)" % got.text)
+    her.body.unconscious = False
+    dev["tray"] = {"salt": 3.6}
+    k.work(bed.H, bed.hive, dev, 1.0, bed.now)
+    ctx.check(dev["st"]["salt"] == int(dev["tray"]["salt"]) == 3, "the dish shows the whole cakes in its tray, no more (%r)" % dev["st"]["salt"])
     got = bed.act("cup")
     q0 = bed.eco["study"]["gel_q"]
     bed.run(50.0)
@@ -202,4 +209,4 @@ def checks(ctx):
 
 def world(ctx, w):
     st = w.dev.get("st") or {}
-    ctx.check(set(st) >= {"bt", "home", "cup", "gel", "sour"}, "the fold publishes its state in the real hive")
+    ctx.check(set(st) >= {"bt", "home", "cup", "gel", "sour", "salt"}, "the fold publishes its state in the real hive")
