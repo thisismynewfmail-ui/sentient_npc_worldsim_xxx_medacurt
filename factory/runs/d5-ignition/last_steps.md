@@ -1,40 +1,7 @@
-# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_654515f7-806; written 2026-12-23T13:04Z)
+# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_654515f7-806; written 2026-12-23T13:17Z)
 
 ## agent a6386d71777a6e066
 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r4/zz.png
-- GOT   1511-  // the ligament: along the backs, through the roots of the spinous processes / 1512-  const lig = [], LT = []; for (let i = 0; i <= 24; i++) LT.push(i / 24); / 1513-  const FL = frames(path, LT, { up: o.back || [0, 0, 1], roll: o.roll || 0 }); / 1514-  for (l
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; python3 -B - <<'E'
-p='web/js/hollow/kind_ignition.js'; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-r("bone.push(ribBand(pts, w, { q: 0.55, tip: 0.2, up: [0, 1, 0] }));","bone.push(ribBand(pts, w, { q: 0.55, up: [0, 1, 0], width: thorn }));")
-r("bone.push(ribBand([[Math.sin(b) * 0.55, y + up, -Math.cos(b) * 0.55], [Math.sin(b) * 0.72,","bone.push(ribBand([[Math.sin(b) * 0.43, y - 0.1 + up, -Math.cos(b) * 0.43], [Math.sin(b) * 0.72,")
-r("{ q: 0.55, k: 0.5, tip: 0.15 }));\n      }\n      if (own","{ q: 0.55, k: 0.5, width: thorn }));\n      }\n      if (own"
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r5/q3.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r5/q4.png
-- GOT   web/js/hollow/kind_ignition.js | 9 ++++++--- /  1 file changed, 6 insertions(+), 3 deletions(-) / d5-ignition node rc=1 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/124748_28133_node.log / fx.png ignition.png panel_ignition.p
-- GOT   
-- GOT   
-- SAID  The spur horns have a real geometry fault: their tip's height is scaled from the floor, so the 0.8 spur folds back down into a stump. I'll fix that too.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; python3 -B - <<'E'
-p='web/js/hollow/kind_ignition.js'; s=open(p).read()
-a="[1.16 * k, 3.72], [1.2 * k, 4.1 * k]]"
-assert s.count(a)==1
-s=s.replace(a,"[0.92 + 0.24 * k, 3.42 + 0.3 * k], [0.92 + 0.28 * k, 3.42 + 0.68 * k]]")
-open(p,'w').write(s)
-E
-bash /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/pics.sh r5 2>&1 | grep rc=; python3 -B /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/crop.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r5
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 -B $F/runs/devkit/demo/client/run.py --kind ignition --tree $PWD 2>&1 | grep "near:\|FAIL
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r5/q4.png
-- GOT   d5-ignition node rc=1 41s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/124855_29831_node.log / ok   near: 13 draws (13), 29744 triangles (30000); in demo.st2, its busiest state, 13 and 29744 / ALL OK in 10.2 s / 0 failure(s) / 0 fa
-- GOT   
-- DID   Bash:  | bash /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/ci2.sh "WP-D5.5: no bone of the gallery ends in a cut face, and the short horns stand up" "The ribs on the column, the grips at the horns' roots and the claws on the shaft's socket showed square cut ends: they come to a
-point at both ends, or start inside what they grip. A short horn's height was scaled from the floor, so the smallest bent back
-down into a stump: it is scaled from the horn's own root." web/js/hollow/kind_ignition.js
-cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs; for k in hollow_ground hollow_panel; do f=$(ls -t *test_$k.log | head -1); echo "== $f"; grep "FAIL" $f | cut -c1-500; done; grep "r
 - GOT   1 / 3f312d18 WP-D5.5: no bone of the gallery ends in a cut face, and the short horns stand up / == 124831_29180_test_hollow_ground.log / FAIL days: a small labor hive (82 devices, 22 women), nobody near, 4 game days: from the second day on no deck's bank ever falls 
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; git worktree add -q --detach $S/base factory-next && cd $S/base && git log -1 --oneline; sed -n 345,385p tests/test_hollow_panel_kind.py; (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition heavy 2400 tests/test_hollow_ground.py | tail -1 > $S/ground_base.txt) & sleep 1; wait; f=$(sed 's/.*log=//' $S/ground_base.txt); grep FAIL $f | cut -c1-260
 - GOT   90af7d5a Hollow: the crowd's elbow room no longer moves a held woman out of her place /  / def sec_size(k, C, S): /     W = world(pack=PACK) /     H, hive, dev = W.H, W.hive, W.dev /     conn = FZ.Conn("size") /     worst, dash = (0, ""), {} /     for tab in S.tabs: /        
@@ -102,3 +69,34 @@ for a in devices factory_client standins shaders; do $H timed 900 tests/test_hol
 - DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; sed -n '/class Window/,/^class /p' tests/kinds/_world.py | head -60; grep -n "too far\|def near\|def _near\|dist(" sentient/hollow/panel.py sentient/hollow/devices.py | head -40; sed -n 80,97p sentient/hollow/hive2/deck1.py; sed -n 205,226p sentient/hollow/hive2/spots.py; for k in dynamo carillon loom; do (cd $S/base; FUZZ_SEED=11 python3 -B tests/test_hollow_controls_fuzz.py --kind $k 2>&1 | grep "FAIL" | cut -c1-400 | head -3; echo "== $k"); done
 - GOT   class Window(K.Panel): /     """The machine's panel in a browser of its own: every message through the session's door.""" /  /     def __init__(self, bed, dev=None, slot=None, tab=None): /         self.ws = Socket() /         self.open = True /         super().__init__(be
 - DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; sed -n 2285,2345p sentient/hollow/devices.py; grep -n "USE_R" -r sentient/hollow/*.py | head; sed -n 3190,3200p sentient/hollow/panel.py; grep -n "_near(" sentient/hollow/panel.py; grep -n "hdev_open" web/js/*.js web/js/hollow/*.js | head; for s in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "$s $(FUZZ_SEED=$s python3 -B tests/test_hollow_controls_fuzz.py --kind ignition 2>&1 | grep '^FAIL' | cut -c1-90 | tr '\n' '|')"; done
+- GOT   REFUSALS = {"not an adult woman": "The device takes adult women only.", /                 "not one it takes": "It won't take her.", /                 "failing": "Her body is failing: only a place of recovery would take her.", /                 "full": "It has no fre
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; sed -n 3575,3625p sentient/hollow/panel.py; grep -n "pick\b\|hdev_open\|\.a\b" web/js/hollow/index.js | head -30; grep -rn "hdev_open" web/js --include=*.js -l; grep -n "stand\b.*=\|\"stand\"" sentient/hollow/hive_gen2.py sentient/hollow/hive2/*.py | head; for h in 0 1 2 3 4 5; do echo "h$h $(PYTHONHASHSEED=$h FUZZ_SEED=11 python3 -B tests/test_hollow_controls_fuzz.py --kind ignition 2>&1 | grep -c '^FAIL') $(PYTHONHASHSEED=$h FUZZ_SEED=8 python3 -B tests/test_hollow_controls_fuzz.py --kind ignition 2>&1 | grep -c '^FAIL')"; done
+- GOT   return m, off, vals /  /  / def spec(H, hive, dev, conn=None, focus=0, tab="held", D=None, cell=None): /     """The hdev_open message for a device (CONTROLS 2.3).""" /     D = D if D is not None else H.devices /     m, _off, _v = _build(D, conn, hive, dev, cell if cell is
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; grep -n "pain" sentient/hollow/dev_dynamo.py | head -20; grep -n "def twin\|def care\|def judge\|def _care\|dice\|random" tests/test_hollow_controls_fuzz.py | head -50; for k in echo loom frame memory tally; do echo "$k: $(for h in 0 1 2 3; do for s in 8 11; do cd $S/tmp/claude-0/s/700943689241/scratchpad/d5-ignition/base; PYTHONHASHSEED=$h FUZZ_SEED=$s python3 -B tests/test_hollow_controls_fuzz.py --kind $k 2>&1 | grep '^FAIL' | grep -o "in_[a-z]*'[^)]*" | head -1; done; done | sort | uniq -c | tr '\n' ';')"; done
+- GOT   17:     random tab and place with an argument drawn from the limit, the current value, one step either way, a random / 60:import random / 191:        self.rng = random.Random(seed) / 438:    """An argument for an offer: the limit, the current value, a step either wa
+- SAID  The fuzz red isn't mine: the merged `tally` shows the same `in_dynamo` pain on plain factory-next, depending on Python's hash seed. Next, the panel that wouldn't open in the real session.
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; cd $W; grep -n "hdev_open\|pickHollow\|hollow.pick\|hollow_socket\|pickDevice" -B3 -A8 web/js/game.js web/js/player.js web/js/interact.js 2>/dev/null | sed -n 1,90p; grep -rn "pickDevice" web/js --include=*.js | head; grep -n "pickDevice" -A32 web/js/hollow/devices.js | head -60; grep -n "'stand'\|\"stand\"\|\.stand\b" web/js/hollow/*.js | head; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -t $F/runs/wp31r | head; grep -n "stand" $F/runs/wp31r/interface.md | head -12
+- GOT   web/js/game.js-271-    on('display_presets', (m) => { const w = this.ui.find('display'); if (w && w.obj) w.obj.onPresets(m.list); }); / web/js/game.js-272-    // the Hollow (hollow/index.js): a device's live state, its panel, and the faction's own messages / web/j
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt && git checkout -q -- . && git checkout -q --detach fp/d5-ignition && git log -1 --oneline; sed -n 545,600p tests/kinds/__init__.py; grep -n '"a"\]' tests/kinds/__init__.py tests/kinds/_world.py | head -20
+- GOT   cf3445b0 WP-D5.5: factory-next merged before the last gates (repair round 1, the newest preview) / class Panel: /     """The device's panel, open for the player who stands beside it, through the real door (Devices.on_message).""" /  /     def __init__(self, bed, dev=N
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; python3 -B - <<'E'
+p='tests/kinds/__init__.py'; s=open(p).read()
+s=s.replace('"pos": list(self.dev["a"])','"pos": _cell(self.dev)')
+s=s.replace('class Panel:\n','''def _cell(dev):
+    """(scratch: the cell of it a player at its stand would click, the nearest pedestal)"""
+    st = dev.get("stand") or dev["a"]
+    return list(min([c[:3] for c in dev.get("sc") or [dev["a"]]], key=lambda c: math.dist(c, st)))
+
+
+class Panel:
+''',1)
+open(p,'w').write(s)
+E
+for s in 1681946779 7; do FUZZ_SEED=$s /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition heavy 1200 tests/test_hollow_kind.py --kind ignition --world | tail 
+- GOT   ok   W    a new world, of seed 1681946779, no language model, the player in it in survival (54 s) / skip W    its ledger: this tree's founding gives a factory hive none yet (WP-30), the runner did (economy.init_eco) / ok   W    a small factory hive near Corvis, as
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; git status --short | grep -v _i_; H="/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition"
+git merge --no-commit --no-ff fp/wp28 2>&1 | tail -4; ls tests/*floor2*; $H light 900 tests/test_hollow_floor2.py --kind ignition > $S/fl.txt; tail -1 $S/fl.txt | sed 's/log=.*//'; grep FAIL $(tail -1 $S/fl.txt | sed 's/.*log=//') | cut -c1-400
+git merge --abort || git reset -q --hard fp/d5-ignition
+git merge --no-commit --no-ff fp/wp23 2>&1 | tail -4; ls tests/*castes2* sentient/hollow/chores.py; $H light 900 tests/test_hollow_castes2.py --kind ignition --unit > $S/ca.txt; tail -1 $S/ca.txt| sed 's/log=.*//'; grep FA
+- GOT   Automatic merge went well; stopped before committing as requested / tests/test_hollow_floor2.py / d5-ignition test_hollow_floor2 rc=0 7s fails=0  / Automatic merge went well; stopped before committing as requested / sentient/hollow/chores.py / tests/test_hollow_castes2.
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/wt; grep -n "proc\.\|def scene\|def meet\|def need" tests/test_hollow_castes2.py | head -30; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d5-ignition light 900 tests/test_hollow_kind.py --kind ignition > $S/k2.txt; grep "FAIL\|U-C" $(tail -1 $S/k2.txt | sed 's/.*log=//') | cut -c1-300; tail -1 $S/k2.txt | sed 's/log=.*//'
