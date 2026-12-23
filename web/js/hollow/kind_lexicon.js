@@ -263,7 +263,7 @@ const KIND = {
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, rt = Number.isInteger(st.rt) && st.rt >= 0 && st.rt < GUL.length ? st.rt : -1;
+    const st = dev.st, s = v.s, dt = f.dt, run = st.on !== false ? dev.pwK : 0, rt = Number.isInteger(st.rt) && st.rt >= 0 && st.rt < GUL.length ? st.rt : -1;
     pulseStep(dev, 0.12, f);
     s.phase += dt; if (s.phase > 1000) s.phase -= 1000;
     // ---- who sits here, and does she speak

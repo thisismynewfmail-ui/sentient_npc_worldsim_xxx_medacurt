@@ -542,7 +542,8 @@ class Lexicon(Kind):
         town = self._town(H, nid, n) if nid else None
         known = f_(lex.get(town)) if town else max([f_(v) for v in lex.values()] or [0.0])
         eff, rest = effort(hive, dev), self.resting(dev, now)
-        ask = eff * pace(dev) if nid and not rest and hoarse < HOARSE_CAP else 0.0
+        eased = bool(((n.d.get("ahold") if n is not None else None) or {}).get("ease"))      # (her body is failing: tick is not run)
+        ask = eff * pace(dev) if nid and not rest and not eased and hoarse < HOARSE_CAP else 0.0
         q = waiting(hive, Q_SHOW)[:int(f_(st.get("q")))]
         tot = pr.get("tot") if isinstance(pr.get("tot"), dict) and pr["tot"].get("day") == int(now // DAY) else {}
         rt = int(f_(st.get("rt"), -1))
@@ -557,7 +558,7 @@ class Lexicon(Kind):
             row.append([h, round(min(HOARSE_CAP, hopes + HOARSE_H * ask * h), 3)])
         return {
             "learned": known, "halted": not ECO.running(dev), "jam": bool(dev.get("jam")), "rest": rest,
-            "hoarse_rate": HOARSE_H * pace(dev) * eff, "ask": ask, "fresh": fresh, "swap": int(f_(pr.get("swap"))) > 0,
+            "hoarse_rate": 0.0 if eased else HOARSE_H * pace(dev) * eff, "ask": ask, "fresh": fresh, "swap": int(f_(pr.get("swap"))) > 0,
             "salted": bool(st.get("salt")), "qn": len(q),
             "town": self._town_name(H, town) if town else T.TEXT["dash"],
             "asks": "%d an hour" % round(ask * THINGS_H) if ask > 0 else "nothing",
