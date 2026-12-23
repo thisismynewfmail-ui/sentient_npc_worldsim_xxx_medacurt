@@ -1,35 +1,73 @@
 # Haem Orrery (`orrery`)
 
-Status: planned, wave D4 (WP-D4.1). Its row (`sentient/hollow/kspec/orrery.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
+The Hollow call it Morauveth-Ulm, "the turning red". Three rings of dark glass turn over a reclined woman; her blood
+separates in them, the cells are kept, the rest goes back.
 
-The Hollow call it Morauveth-Ulm, "the turning red".
-
-## What it is
-
-Three rings of dark glass turn over a reclined woman; her blood separates in them, the cells are kept, the rest goes
-back.
-
-The factory's flesh is half alive - glands, membranes, tendril pipes, the Lung, the Heart - and flesh needs red cells
-the Hollow cannot make. Three concentric rings of dark green glass tube counter-rotate over a reclined woman; her blood
-circles in them and separates into a red outer band and a straw-gold inner one; the packed cells are kept, the plasma
-and a saline wash go back into her. Red veins carry the cells through the walls to every living device - every glowing
-vein in the factory carries women's blood - and a bank keeps a reserve the Orchard gives back to drained donors. It
-competes with the Harvest Frame, the Spinneret, the Thorn's press, the Bellows and the Bloom for the same women.
+The factory's flesh is half alive, and flesh needs red cells the Hollow cannot make. The Orrery takes them from her: the
+haem it banks is what keeps the hive's living machines warm (perfusion). With the bank empty they slacken.
 
 ## Where and how
 
-* **Place:** deck 2 (the Sanguine Works): the Sanguine Hall, in a row under a catwalk beside the Harvest Frames on the
-  belt.
-* **Places and pose:** 1, reclined (35 degrees on a bone couch, a line in each inner elbow through the sleeve).
-* **Tended by:** Wrights (rebalance, restart - hive-only), Drones (flasks), Keepers, the Cantor (who donates where).
+* **Place:** deck 2, the Sanguine Hall. One place, reclined on a bone couch, a closed line at each inner elbow.
+* **Tended by:** Wrights (restart, unjam and rebalance: hive-only) and Drones (they carry the flasks off). Where nobody
+  sees, the hive's hand comes round by itself after 2 game hours (3 for a restart).
+* **Who lies in it:** a fed, rested woman whose blood is near its best; the row's `entry` keeps the others out. She stays
+  5 game hours at most and goes on to somewhere that mends her.
 
-## What it never does
+## What it does to her
 
-Needle lines only; only the bowl's 250 ml is ever outside her, rinsed back on any stop or power loss; the draw stops at
-a haemoglobin floor, blood loss 0.12, consciousness 0.6 or heart rate 130, and at the session cap; only a rested, fed
-donor.
+All rates are a game hour's (50 clock seconds).
+
+| | |
+|---|---|
+| the draw | 58 ml at the hive's setting and full power; less with short power, short brine, a lower governor, or while she fights the lines (up to 30 % less) |
+| a session | 290 ml at most |
+| her haemoglobin | 100 ml is one unit of haem and costs her 0.069 of `med.hb` (0.04 an hour) |
+| the bowl | up to 250 ml of her blood outside her while the rings run; it fills in 20 clock seconds and runs home in 20 |
+
+The bowl counts as blood lost for as long as it is out of her, and whatever ends her stay gives it back: the panel, the
+override, a rescue, a transfer, a dark deck, a broken machine, the vital floor.
+
+The draw ends for good at Hb 11.0 (`med.hb` 0.25), at the session's measure, at a blood loss of 0.12, under 0.6
+consciousness, or after a minute over 130 beats a minute; before that minute is up it only waits for her heart. When it
+ends, her session's end moves up to when the bowl is home, never back.
+
+One function (`Orrery.ahead`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
+tick and the far step all read it, so the panel cannot promise less than the machine does.
+
+## What she makes of it
+
+Seven modes: she endures, counts what drains, grows dizzy as her blood thins, shivers, bargains, strains against the
+lines, or faints. Fighting costs her nothing and costs the rings up to a third of their rate. Turning her head she sees
+the bowl; the bowl filling, a flask let go, the bowl running home and the rings' stopping each reach her as events.
+
+## Letting her up
+
+*Let her up*: clamp the draw, return the bowl, withdraw the lines, open the bands. Each step waits for the one before, and
+stopping at any of them leaves her no worse. *Trip the bands* does all of it at once and raises the alarm.
+
+| verb | class | what it does |
+|---|---|---|
+| Ring governor | care | turns down only, to 0.3; what is left of the session shrinks with it |
+| Warm the return line | care | she is colder no longer |
+| Speak to her | care | a phrase |
+| Shift the counterweight | sabotage | only with the bowl empty and the draw clamped: the rings stand until a Wright levels them |
+| Press the petal catches | sabotage | the lock (three catches, in the order the machine lights them): the flasks on the rack spoil |
+| Take a Haem Flask | loot | one whole flask off the rack |
+
+No control starts the draw, speeds it or lengthens it.
+
+## What you see
+
+| key of `tile.st` | step | what it says | where it shows |
+|---|---|---|---|
+| `sp` | 0.05 | the rings' speed, 0..1 | their turning, the spokes' light, the hum; at speed the dark cells part from the clear |
+| `bowl` | 0.05 | the bowl, 0..1 | the level in the caged glass over her |
+| `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it |
+| `cw` | 0 | the counterweight shifted | the outer ring hangs crooked |
+| `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right |
+
+The footrest rides to her own soles, whatever her height. The rings pass over and beside her, never through her.
 
 ## The row
 
@@ -46,18 +84,7 @@ donor.
 | holds | adds room for haem 6; a tray of haem 3 |
 | wanted most by | the harvest doctrine |
 
-How the rates are read: 1 unit is 100 ml of packed cells.
-
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
-
-| key | step | what it says |
-|---|---|---|
-| `sp` | 0.05 | the rings' speed, 0..1 |
-| `bowl` | 0.05 | the bowl, 0..1 |
-| `tilt` | 0.1 | the rings' tilt, 0..1 |
-| `cw` | 0 | the counterweight shifted |
-| `fl` | 1 | flasks full, 0..4 |
-
-Its files: `sentient/hollow/kspec/orrery.py`, `sentient/hollow/dev_orrery.py`, `sentient/hollow/klines/orrery.py`,
-`web/js/hollow/kind_orrery.js`, `web/js/hollow/pose_orrery.js`, `tests/kinds/orrery.py`. The design: plan.md WP-D4.1,
-controls.md 4.2.1, client_arch.md 6.13, integration.md 2.1-2.3 (docs/factory-design/design/).
+Its files: `sentient/hollow/kspec/orrery.py` (the row), `sentient/hollow/dev_orrery.py` (the procedure and the panel),
+`sentient/hollow/klines/orrery.py` (words), `web/js/hollow/kind_orrery.js` (model and voice), `web/js/hollow/pose_orrery.js`
+(her pose), `tests/kinds/orrery.py` (its checks). The design: plan.md WP-D4.1, controls.md 4.2.1, client_arch.md 6.13,
+integration.md 2.1-2.3 (docs/factory-design/design/).
