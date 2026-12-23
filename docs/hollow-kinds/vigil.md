@@ -1,6 +1,6 @@
 # Vigil Lantern (`vigil`)
 
-Status: live (WP-D2.6). Block 516, `sentient/hollow/dev_vigil.py`.
+Status: live (WP-D2.6). Block 594, `sentient/hollow/dev_vigil.py`.
 
 The Hollow call it Ithirn-Esk, "the lamp that sees".
 
