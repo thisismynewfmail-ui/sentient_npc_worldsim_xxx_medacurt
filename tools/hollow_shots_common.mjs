@@ -338,16 +338,66 @@ export function installLying() {
 // Every effect of the factory that shows at a place, and v1's three that do: its name; the kind that sends it (null: no one
 // kind's); its other fields as the server sends them - never `kind`, which is the effect's own name on the wire: of the
 // device that has grown the server says `k`; '@' stands for the id of the device in the picture; pos null: it goes without
-// one -; and how long it is watched (seconds, past its brightest). Not here: hollow_hold_noise (a sound), and v1's others,
-// which are drawn on a person or a ship.
+// one -; how long it is watched (seconds, past its brightest); and from how far (metres: a glint of glass from near, a haze
+// from where all of it is seen). Not here: hollow_hold_noise (a sound), and v1's others, which are drawn on a person or a
+// ship.
 export const EFFECTS = Object.freeze([
-  ['hollow_arc', 'ignition', {}, 1.2], ['hollow_peal', 'carillon', { seq: [0, 2, 1, 3], pat: 'call' }, 2], ['hollow_haze', 'censer', { on: 1 }, 30],
-  ['hollow_startle', 'carousel', { slot: 0 }, 1], ['hollow_capsule', 'throatway', { pos: null, id: 'cap1', from: '@', to: 'g1:throatway:far', dur: 8, cargo: 'person', nid: 'n_cap' }, 4],
-  ['hollow_bobbin', 'spinneret', {}, 1.5], ['hollow_flask', 'orrery', { k: 'haem' }, 1], ['hollow_heart', 'inmost', { what: 'shock' }, 1.5],
-  ['hollow_strike', 'lung', {}, 1], ['hollow_scream', 'ganglion', { deck: 1 }, 1.5], ['hollow_seen', 'vigil', {}, 1.2], ['hollow_missing', 'tally', {}, 1.2],
-  ['hollow_vent', null, { k: 'sap' }, 1.5], ['hollow_jam', 'stepmill', {}, 0.8], ['hollow_grow', null, { k: 'carousel' }, 1.2], ['hollow_overload', 'galvanic', {}, 1.2],
-  ['hollow_gem', 'frame', { k: 'gem_emerald' }, 1], ['hollow_chord', 'organ', { n: 3 }, 1.2], ['hollow_crack', 'cocoon', {}, 0.8],
+  ['hollow_arc', 'ignition', {}, 1.2, 7], ['hollow_peal', 'carillon', { seq: [0, 2, 1, 3], pat: 'call' }, 2, 6], ['hollow_haze', 'censer', { on: 1 }, 30, 8],
+  ['hollow_startle', 'carousel', { slot: 0 }, 1, 6], ['hollow_capsule', 'throatway', { pos: null, id: 'cap1', from: '@', to: 'g1:throatway:far', dur: 8, cargo: 'person', nid: 'n_cap' }, 4, 8],
+  ['hollow_bobbin', 'spinneret', {}, 1.5, 4], ['hollow_flask', 'orrery', { k: 'haem' }, 1, 3], ['hollow_heart', 'inmost', { what: 'shock' }, 1.5, 7],
+  ['hollow_strike', 'lung', {}, 1, 7], ['hollow_scream', 'ganglion', { deck: 1 }, 1.5, 7], ['hollow_seen', 'vigil', {}, 1.2, 5], ['hollow_missing', 'tally', {}, 1.2, 4],
+  ['hollow_vent', null, { k: 'sap' }, 1.5, 6], ['hollow_jam', 'stepmill', {}, 0.8, 4], ['hollow_grow', null, { k: 'carousel' }, 1.2, 5], ['hollow_overload', 'galvanic', {}, 1.2, 5],
+  ['hollow_gem', 'frame', { k: 'gem_emerald' }, 1, 5], ['hollow_chord', 'organ', { n: 3 }, 1.2, 7], ['hollow_crack', 'cocoon', {}, 0.8, 5],
 ]);
+// In the page: whether an effect drew anything, and what its light does. The stage moves by itself too (a glow's pulse, a
+// breathing part), so window.__looks() first learns: learn(px) keeps the range every pixel goes through with nothing sent.
+// out(px) then counts the pixels of a picture that leave it, their neighbours' within 2 px counted in: `strong` by more than
+// 24 of 255 steps in a colour, `soft` by more than 4. light(px): the picture's mean brightness (0..255).
+//   shown(best, floor, all): 'drawn'; 'faint', fewer than 1 in 2,000 of the picture's pixels changed much (easily missed by
+//     night); or null, nothing - best: its brightest look; floor: the most of a watch with nothing sent; all: the pixels
+//   rises(light, fps): how often its light rises within one second, at most (the light rule: more than twice is a strobe). A
+//     rise is one by half a step of the whole picture's brightness: a flash is one, a few sparks are none
+export function installLooks() {
+  const NEAR = 2, STRONG = 24, SOFT = 4, RISE = 0.5;
+  window.__looks = (w) => {
+    let lo = null, hi = null, wide = false;
+    const spread = (a, beyond) => {
+      for (const s of [4, w * 4]) {
+        const b = a.slice();
+        for (let d = s; d <= NEAR * s; d += s) for (let i = 0; i < a.length; i++) { if (i >= d && beyond(b[i - d], a[i])) a[i] = b[i - d]; if (i + d < a.length && beyond(b[i + d], a[i])) a[i] = b[i + d]; }
+      }
+    };
+    return {
+      learn(px) {
+        if (!lo) { lo = Uint8Array.from(px); hi = Uint8Array.from(px); }
+        for (let i = 0; i < px.length; i++) { if (px[i] < lo[i]) lo[i] = px[i]; else if (px[i] > hi[i]) hi[i] = px[i]; }
+      },
+      out(px) {
+        if (!wide) { spread(lo, (x, y) => x < y); spread(hi, (x, y) => x > y); wide = true; }
+        let strong = 0, soft = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          let d = 0;
+          for (let c = i; c < i + 3; c++) { if (px[c] - hi[c] > d) d = px[c] - hi[c]; if (lo[c] - px[c] > d) d = lo[c] - px[c]; }
+          if (d > SOFT) { soft++; if (d > STRONG) strong++; }
+        }
+        return { strong, soft };
+      },
+      light(px) { let n = 0; for (let i = 0; i < px.length; i += 4) n += Math.max(px[i], px[i + 1], px[i + 2]); return n / (px.length / 4); },
+      shown(best, floor, all) {
+        if (best.strong <= floor.strong * 1.5 + 2 && best.soft <= floor.soft * 1.5 + 11) return null;
+        return best.strong - floor.strong >= all * 0.0005 ? 'drawn' : 'faint';
+      },
+      rises(light, fps) {
+        const at = [];
+        let low = light[0], top = null;
+        light.forEach((v, i) => {
+          if (top === null) { if (v < low) low = v; else if (v - low >= RISE) { at.push(i); top = v; } } else if (v > top) top = v; else if (top - v >= RISE) { top = null; low = v; }
+        });
+        return at.reduce((m, a, i) => Math.max(m, at.slice(i).filter((b) => b - a < fps).length), 0);
+      },
+    };
+  };
+}
 
 // ---------------------------------------------------------------------------------------------- a panel v2 in a state worth a picture
 // What a panel does not show when it opens: a sequence under way, a lock half set or seized, a key half held. The tool opens

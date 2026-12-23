@@ -22,7 +22,8 @@ gates again from a report's own numbers and prints the checklist), and the share
   7. The failing panel's woman is the vital floor's own: bled to its mark and eased by the framework's held-body step.
   8. A panel's sequence under way, its lock half set or seized and its key half held are that in the browser's real panel
      (the page of tests/test_hollow_panel_client.py), on the tab they are on, with the server's values for it; a state it
-     does not come to is no picture. Every effect of the contract (integration 3.5) is sent with the fields it names there.
+     does not come to is no picture. Every effect of the contract (integration 3.5) is sent with the fields it names there;
+     whether it drew anything is told from what the stage does by itself, and its light may not flicker.
   9. They run Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I.
 
 Node and the server's Python, < 10 s of processor time (what it takes on a machine of its own; a shared one makes the
@@ -232,7 +233,7 @@ def gallery_report():
             "layouts": {"organ.png": dict(lay, labels=cells), "rows_organ.png": dict(lay, labels=["organ row down the row from 4 m"])},
             "panels": {"organ": {"full": {"ok": True}, "failing": {"ok": True}, "empty": {"ok": True}, "seq": {"ok": False, "why": "no sequence in this panel"}},
                        "maw": {"full": {"ok": True}, "empty": {"ok": True}, "failing": {"ok": False, "why": "the vital floor never eases this kind"}}},
-            "fx": [{"fx": "hollow_arc", "kind": "ignition", "drawn": False}, {"fx": "hollow_chord", "kind": "organ", "drawn": True}],
+            "fx": [{"fx": "hollow_arc", "kind": "ignition", "drawn": False}, {"fx": "hollow_chord", "kind": "organ", "drawn": True, "rises": 1}],
             "together": {"built": 2, "kinds": 2, "inView": 2, "frameMs": 30, "stepMs": 1, "updateMs": 0.3}, "lost": [], "compare": None, "errors": [],
             "summary": {"frameNote": "SwiftShader", "shaderErrors": [], "notes": [], "seconds": 1}}
 
@@ -301,6 +302,7 @@ def gate_cases():
         (g, [(K + "stub", True), (K + "own.far", dict(near, draws=2, tris=9000))], 0, "FLAGGED: a placeholder: its wave has not drawn this kind yet"),
         (g, [(K + "stub", True), (K + "live", True)], 2, "FAIL: a placeholder: the server builds this kind in the live game"),
         (g, [("fx.0.error", "x is not a function")], 2, "failed: hollow_arc (x is not a function)"),
+        (g, [("fx.1.rises", 4)], 2, "FAIL: the light rule, effects: the light of none rises more than twice in a second - but hollow_chord's, 4 times"),
         (g, [("fx.1.faint", True)], 0, "FLAGGED: effects that hardly show at their brightest, by night: hollow_chord"),
         (g, [("panels.organ.seq", {"ok": False, "broke": True, "why": "seq.out is out of sight in the panel"})], 1, "lost: panel organ seq: seq.out is out of sight"),
         (g, [(K + "pixels.coverage", 0.004)], 2, "FAIL: drawn: 0.40 %"),
@@ -450,7 +452,37 @@ const laid = (rx, rz) => {
 };
 o.lying = [laid(-Math.PI / 2, 0), laid(Math.PI / 2, 0), laid(0, Math.PI / 2), laid(0, -Math.PI / 2)];
 // ---- the effects the gallery sends
-o.effects = C.EFFECTS.map(([fx, kind, send, secs]) => ({ fx, kind, send, secs }));
+o.effects = C.EFFECTS.map(([fx, kind, send, secs, dist]) => ({ fx, kind, send, secs, dist }));
+// ---- whether an effect drew anything: pictures of a stage that moves by itself (a ring's glow going up and down over 6 s, a
+// part creeping a pixel further than it had when it was watched), and of what is drawn over it
+globalThis.window = globalThis;
+C.installLooks();
+{
+  const W = 160, H = 120, all = 512 * 384;
+  const stage = (t, more) => {
+    const px = new Uint8Array(W * H * 4), put = (x, y, v) => { const i = (y * W + x) * 4; px[i] = px[i + 1] = px[i + 2] = v; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.hypot(x - 80, y - 80); put(x, y, r > 20 && r < 26 ? 120 + Math.round(60 * Math.sin(t / 6 * 2 * Math.PI)) : 12); }
+    const at = 30 + Math.round(t / 4);
+    for (let y = 60; y < 90; y++) for (let x = at; x < at + 4; x++) put(x, y, 200);
+    if (more) more(put);
+    return px;
+  };
+  const dots = (n, v) => (put) => { for (let i = 0; i < n; i++) put(100 + (i % 50), 5 + ((i / 50) | 0), v); };
+  const tried = (more) => {
+    const L = window.__looks(W), floor = { strong: 0, soft: 0 };
+    for (let t = 0; t < 6; t += 0.5) L.learn(stage(t));
+    for (let t = 6; t < 8; t += 0.2) { const q = L.out(stage(t)); floor.strong = Math.max(floor.strong, q.strong); floor.soft = Math.max(floor.soft, q.soft); }
+    const best = L.out(stage(8.4, more));
+    return { best, floor, how: L.shown(best, floor, all) };
+  };
+  const L = window.__looks(W), S = (n, f) => Array.from({ length: n }, (_, i) => f(i / 30));
+  o.looks = { restless: [L.shown({ strong: 40, soft: 90 }, { strong: 30, soft: 70 }, all), L.shown({ strong: 60, soft: 90 }, { strong: 30, soft: 70 }, all), L.shown({ strong: 1, soft: 9 }, { strong: 0, soft: 0 }, all)],
+    nothing: tried(null), glint: tried(dots(3, 150)), haze: tried(dots(700, 20)), burst: tried(dots(400, 140)), dark: tried(dots(700, 0)),
+    glow: tried((put) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.hypot(x - 80, y - 80); if (r > 20 && r < 26) put(x, y, 240); } }),
+    light: L.light(stage(0, dots(50, 212))) - L.light(stage(0)),
+    rises: { ramp: L.rises(S(36, (t) => 10 + 6 * Math.sin(Math.PI * t / 1.2)), 30), strobe: L.rises(S(36, (t) => (Math.floor(t * 10) % 2 ? 16 : 10)), 30), pulse: L.rises(S(60, (t) => 12 - 3 * Math.cos(2 * Math.PI * 2 * t)), 30),
+      sparks: L.rises(S(36, (t) => 10 + 0.2 * (Math.floor(t * 30) % 2)), 30), slow: L.rises(S(90, (t) => 12 - 3 * Math.cos(2 * Math.PI * t)), 30), falls: L.rises(S(30, (t) => 20 - 10 * t), 30) } };
+}
 // ---- the project's folders, as git lists them
 o.trees = inp.trees.map((t) => [t, !!C.insideRepo(inp.root, t + '/shots')]);
 o.server = C.foundWords(inp.root);
@@ -509,8 +541,16 @@ def units_checks(o):
         sent = {e["fx"]: {k for k in list(e["send"]) + ["pos"] if e["send"].get(k, "") is not None} for e in o["effects"]}
         miss = {n: sorted(f) for n, f in want.items() if sent.get(n) != f}
         check(len(want) >= 16 and not miss, "every effect of the contract that shows is sent, with the fields it names (%d; not so: %s)" % (len(want), {n: (f, sorted(sent.get(n) or ())) for n, f in miss.items()} or "none"))
-    check(len({e["fx"] for e in o["effects"]}) == len(o["effects"]) and all(not {"t", "kind"} & set(e["send"]) and 0 < e["secs"] <= 30 for e in o["effects"]),
+    check(len({e["fx"] for e in o["effects"]}) == len(o["effects"]) and all(not {"t", "kind"} & set(e["send"]) and 0 < e["secs"] <= 30 and 2 <= e["dist"] <= 12 for e in o["effects"]),
           "an effect's own name is never overwritten by a field (%s)" % [e["fx"] for e in o["effects"] if {"t", "kind"} & set(e["send"])])
+    k = o["looks"]
+    check(k["nothing"]["how"] is None and k["nothing"]["best"]["strong"] == 0, "nothing drawn over a stage that moves by itself, its glow and its part no effect (%s)" % k["nothing"])
+    check(k["restless"] == [None, "faint", None], "... nor what it goes past that by, sent nothing or not, nor a lone pixel (%s)" % k["restless"])
+    check(k["glint"]["how"] == "faint" and k["glint"]["best"]["strong"] == 3 and k["haze"]["how"] == k["dark"]["how"] == "faint" and k["haze"]["best"]["strong"] == 0,
+          "a glint of three pixels, a haze of eight steps and a shadow are told, and called faint (%s, %s, %s)" % (k["glint"], k["haze"], k["dark"]))
+    check(k["burst"]["how"] == "drawn" and k["glow"]["how"] == "drawn", "a burst is drawn, and a glow going past what it does by itself (%s, %s)" % (k["burst"], k["glow"]))
+    check(abs(k["light"] - 50 * 200 / (160 * 120.0)) < 1e-6 and k["rises"] == {"ramp": 1, "strobe": 5, "pulse": 2, "sparks": 0, "slow": 1, "falls": 0},
+          "an effect's light: a ramp rises once, a pulse of 2 Hz twice in a second, five flashes a second are counted, a few sparks are none (%s)" % k["rises"])
     out = [t for t, ok in o["trees"] if not ok]
     check(not out, "every worktree git lists for this checkout is the repository (%d of %d)" % (len(o["trees"]) - len(out), len(o["trees"])))
     src = open(os.path.join(ROOT, "sentient", "hollow", "manager.py"), encoding="utf-8").read(), open(os.path.join(ROOT, "sentient", "hollow", "__init__.py"), encoding="utf-8").read()

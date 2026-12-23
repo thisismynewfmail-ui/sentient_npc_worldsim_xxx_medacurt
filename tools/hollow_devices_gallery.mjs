@@ -22,9 +22,9 @@
 //   together.png        every kind asked for on one ring, occupied, the camera back until all are in view: D.update and a
 //                       whole frame timed with all of them built
 //   fx.png              every effect of CLIENT 8.2 (and the v1 ones drawn at a place), sent through the hub's onFx with the
-//                       fields the server sends (hollow_shots_common.mjs EFFECTS) and looked at five times while it plays:
-//                       the moment that changes the picture most, its time in the label; a cell in which nothing was drawn
-//                       says so, one whose effect hardly shows says faint
+//                       fields the server sends (hollow_shots_common.mjs EFFECTS): the frame it changes most of all that it
+//                       plays, its time in the label, and at the cell's foot its light over the whole of it; a cell in which
+//                       nothing was drawn says so, one whose effect hardly shows says faint
 //   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive
 //                       (tests/hollowstand.py) with a woman held in every place; _failing (bled to the vital floor's soft
 //                       mark, the device eased by the framework itself; none for a kind the floor never eases), _empty, and
@@ -128,6 +128,8 @@ function judge(R) {
     const threw = R.fx.filter((f) => f.error), faint = R.fx.filter((f) => f.faint);
     g(!threw.length, `effects: ${R.fx.length} sent, ${R.fx.filter((f) => f.drawn).length} drawn on this tree${threw.length ? '; failed: ' + threw.map((f) => f.fx + ' (' + f.error + ')').join('; ') : ''}`);
     if (faint.length) g('flag', `effects that hardly show at their brightest, by night: ${faint.map((f) => f.fx).join(', ')}`);
+    const timed = R.fx.filter((f) => typeof f.rises === 'number'), quick = timed.filter((f) => f.rises > 2);
+    if (timed.length) g(!quick.length, `the light rule, effects: the light of none rises more than twice in a second${quick.length ? ' - but ' + quick.map((f) => f.fx + "'s, " + f.rises + ' times').join('; ') : ''}`);
   }
   const T = R.together;
   if (T) g(T.built === T.kinds && T.inView === T.kinds ? true : 'flag', `every kind together: ${T.built} of ${T.kinds} built at once, ${T.inView} inside the picture`);
@@ -198,7 +200,7 @@ function reviewMd(R) {
     L.push('## The effects (`fx.png`)', '');
     for (const f of R.fx) {
       const what = `${f.fx}${f.kind ? ' (' + f.kind + ')' : ''}`;
-      L.push(f.drawn ? C.box(`${what}${f.faint ? ', which hardly shows' : ''}: a ramp, never a strobe; within the content gate`) : `- nothing drawn on this tree: ${what}`);
+      L.push(f.drawn ? C.box(`${what}${f.faint ? ', which hardly shows' : ''}: it reads as what it is, soft, nowhere clipped to white; its light (the line at the foot of its cell) goes up and down as a ramp; within the content gate`) : `- nothing drawn on this tree: ${what}`);
     }
     L.push('');
   }
@@ -553,7 +555,7 @@ async function pageSetup({ data, opt }) {
   // the fx stage: one place an effect, with a device of the kind that owns it where this browser draws that kind
   const FXZ = 8 + 4 * SP;
   const fxSites = [];
-  opt.effects.forEach(([fk, kind, fields, secs], i) => {
+  opt.effects.forEach(([fk, kind, fields, secs, dist], i) => {
     const x = 8 + i * 60, z = FXZ;
     podium(x, z, 5);
     const drawn = kind && ALL.includes(kind);
@@ -563,7 +565,7 @@ async function pageSetup({ data, opt }) {
       at = [x, anchorY(M), z]; id = t.dev;
       put(x, at[1], z, 'hdev_' + kind, 0, t); anchorMesh(kind, x, at[1], z);
     }
-    fxSites.push({ fk, kind, fields, secs, at, dev: drawn, id });
+    fxSites.push({ fk, kind, fields, secs, dist, at, dev: drawn, id });
   });
 
   // ---- the hub over the world (devices, crowd, tethers, effects), as the game makes it
@@ -998,43 +1000,40 @@ async function pageSetup({ data, opt }) {
   };
 
   // ---------------------------------------------------------------------------------------------- the effects
-  // each effect at its brightest: LOOKS looks over the time it is watched, and the one kept that differs most from the picture
-  // before it was sent. What the stage moves by itself in as long is measured first and taken off. Drawn: enough of the
-  // picture changed by more than STRONG of 255 steps in a colour - or, faint, by more than SOFT only
-  const LOOKS = 5, STRONG = 24, SOFT = 4;
+  // each effect at its brightest. With nothing sent the stage is watched twice: what its pixels do by themselves, then - for as
+  // long as the effect is watched - how far they leave that alone. Then the effect, every frame looked at (90 of a long one's),
+  // and the one kept whose picture leaves it most (hollow_shots_common.mjs installLooks); its light, frame by frame, is drawn
+  // at the foot of its cell
   G.fx = async () => {
-    const cells = [], info = [];
+    const cells = [], info = [], gl = renderer.getContext(), px = new Uint8Array(W * Hh * 4), FOOT = 34;
     hideAll(true);
     setLight(true);
-    const px = (c) => c.getContext('2d').getImageData(0, 0, W, Hh).data;
-    const diff = (a, b) => {
-      let n = 0, m = 0;
-      for (let i = 0; i < a.length; i += 4) {
-        const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
-        if (d > SOFT) m++;
-        if (d > STRONG) n++;
-      }
-      return { strong: n / (W * Hh), soft: m / (W * Hh) };
-    };
     for (const S of fxSites) {
-      const tgt = [S.at[0] + 0.5, S.at[1] + 1.2, S.at[2] + 0.5];
-      const watch = (from) => {
-        const out = [];
-        for (let i = 1, t = 0; i <= LOOKS; i++) { const n = Math.max(1, Math.round(S.secs * 30 * i / LOOKS) - t); step(n); t += n; renderer.render(scene, cam); const c = grab(); out.push(Object.assign({ c, t: t / 30 }, diff(from, px(c)))); }
-        return out;
-      };
-      look(tgt, 7, 0.5, 0.25); step(40); renderer.render(scene, cam);
-      const own = watch(px(grab())), base = { strong: Math.max(...own.map((f) => f.strong)), soft: Math.max(...own.map((f) => f.soft)) };
+      const Lk = window.__looks(W), floor = { strong: 0, soft: 0 }, light = [], n = Math.round(S.secs * 30), every = Math.ceil(n / 90);
+      const watch = (len, by, each) => { for (let i = by; i <= len; i += by) { step(by); renderer.render(scene, cam); gl.readPixels(0, 0, W, Hh, gl.RGBA, gl.UNSIGNED_BYTE, px); each(i / 30); } };
+      look([S.at[0] + 0.5, S.at[1] + 1.2, S.at[2] + 0.5], S.dist, 0.5, 0.25);
+      step(40);
+      watch(Math.max(180, n), 15, () => Lk.learn(px));
+      watch(n, Math.max(1, Math.round(n / 10)), () => { const o = Lk.out(px); floor.strong = Math.max(floor.strong, o.strong); floor.soft = Math.max(floor.soft, o.soft); });
       const m = Object.assign({ pos: [S.at[0] + 0.5, S.at[1] + 1, S.at[2] + 0.5] }, S.fields, { t: 'fx', kind: S.fk });
       if (m.pos === null) delete m.pos;
       if (m.from === '@') m.from = S.id;
-      let err = null;
+      let err = null, best = null;
       try { if (hub) hub.onFx(m); else D.onFx(m); } catch (e) { err = e.message; }
-      const best = watch(px(own[LOOKS - 1].c)).reduce((a, f) => (f.strong > a.strong || (f.strong === a.strong && f.soft > a.soft) ? f : a));
-      const plain = best.strong >= Math.max(0.0005, base.strong * 1.5 + 0.0003), faint = !plain && best.soft >= Math.max(0.001, base.soft * 1.5 + 0.0007), drawn = plain || faint;
-      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + (drawn ? ` @${best.t.toFixed(2)} s${faint ? ' - faint' : ''}` : ` - nothing drawn in ${S.secs} s`);
+      watch(n, every, (t) => {
+        const o = Lk.out(px);
+        light.push(Lk.light(px));
+        if (!best || o.strong > best.strong || (o.strong === best.strong && o.soft > best.soft)) best = Object.assign({ c: grab(), t }, o);
+      });
+      const how = Lk.shown(best, floor, W * Hh), low = Math.min(...light), high = Math.max(...light), g = best.c.getContext('2d');
+      const X = (i) => ((i + 1) / light.length) * W, Y = (v) => Hh - 4 - ((v - low) / Math.max(2, high - low)) * (FOOT - 14);
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, Hh - FOOT, W, FOOT);
+      g.strokeStyle = '#7dffb0'; g.beginPath(); light.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
+      g.fillStyle = '#e8f0e8'; g.fillRect((best.t / S.secs) * W - 1, Hh - FOOT, 1, FOOT);
+      g.fillStyle = '#9ab0a4'; g.font = '10px monospace'; g.fillText(`its light over ${S.secs} s`, 5, Hh - FOOT + 10);
+      const label = S.fk + (S.kind ? ' at ' + S.kind + (S.dev ? '' : ' (kind not on this tree)') : '') + (how ? ` @${best.t.toFixed(2)} s${how === 'faint' ? ' - faint' : ''}` : ` - nothing drawn in ${S.secs} s`);
       cells.push({ c: best.c, label, bad: !!err });
-      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: +best.t.toFixed(2), watched: S.secs, changed: +best.strong.toFixed(4), changedSoft: +best.soft.toFixed(4), baseline: +base.strong.toFixed(4), baselineSoft: +base.soft.toFixed(4), drawn, faint, error: err });
+      info.push({ fx: S.fk, kind: S.kind, device: S.dev, peak: +best.t.toFixed(2), watched: S.secs, strong: best.strong, soft: best.soft, floor, light: [+low.toFixed(2), +high.toFixed(2)], rises: every === 1 ? Lk.rises(light, 30) : null, drawn: !!how, faint: how === 'faint', error: err });
     }
     hideAll(false);
     return { png: sheet(cells, 4), info, cols: 4, rows: Math.ceil(cells.length / 4), cw: W, ch: Hh, labels: cells.map((c) => c.label) };
@@ -1160,6 +1159,7 @@ async function main() {
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   await page.goto(`http://127.0.0.1:${port}/__hdev.html`);
   await page.evaluate(C.installHands);
+  await page.evaluate(C.installLooks);
   await page.evaluate(C.installPanelStates);
   const setup = await page.evaluate(pageSetup, { data, opt: { w: CW, h: CH, kinds: KINDS_ARG, effects: C.EFFECTS, chores: fs.existsSync(path.join(ROOT, 'web', 'js', 'hollow', 'chores.js')) } });
   console.log(`${setup.kinds.length} kinds: ${setup.kinds.join(' ')}${setup.hub ? '' : ' (no hub)'}; gpu: ${setup.gpu}`);
