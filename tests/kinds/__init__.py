@@ -1575,8 +1575,8 @@ def _meet(bed, path, x, slot):
             if name != "jam":
                 dev[name + "_t"] = now
         elif rest is not None:
-            if name == "st" and rest == "on" and x is False:
-                bed.effect("stop")
+            if (name, rest, bool(x)) in (("st", "on", False), ("proc", "stopped", True)):
+                bed.effect("stop")                  # (every mark the engine's own stop leaves, not this one alone)
             d = dev.setdefault(name, {})
             if isinstance(d, dict):
                 d[rest] = x

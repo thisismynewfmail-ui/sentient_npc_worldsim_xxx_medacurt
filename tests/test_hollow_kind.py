@@ -25,6 +25,8 @@ The stand-in hive (tests/hollowstand.py) is the real Devices, economy, panel eng
 import argparse
 import ast
 import copy
+import importlib
+import inspect
 import json
 import math
 import os
@@ -120,17 +122,15 @@ class Run:
 
 def kind_file(kind):
     """tests/kinds/<key>.py, or None."""
-    path = os.path.join(K.HERE, "%s.py" % kind)
-    if not os.path.exists(path):
+    name = "kinds." + kind
+    if name not in sys.modules and not os.path.exists(os.path.join(K.HERE, "%s.py" % kind)):
         return None
-    import importlib
-    return importlib.import_module("kinds." + kind)
+    return importlib.import_module(name)
 
 
 def constants(k):
     """Every string constant of the kind's class as it is written (its module's functions and class, by the syntax tree; the
     docstrings left out)."""
-    import inspect
     out = set()
     mod = sys.modules.get(type(k).__module__)
     try:
@@ -1503,13 +1503,24 @@ def rate_in(track, res):
     return sum(d for _, d in steps[1:]) / (steps[-1][0] - steps[0][0]), "by the piece, %d of %.3g" % (len(steps), steps[0][1])
 
 
-def rates(r, want, setup=None, factor=1.0):
-    """{res: (rate, how)} of a full machine of fit women, its first hour - or, for what starts slowly or comes by the piece, the
-    hours after it.  want: {res: the rate looked for}."""
-    bed = r.ctx("rates").bed(mind=False)
+def full_of_fit(r, tag, **kw):
+    """A bed with every place full of fit women who stay fit, and the lines the kind itself makes held at nominal like the
+    others (how it fares on its own warmth or its own calm is another question)."""
+    bed = r.ctx(tag).bed(mind=False, **kw)
     bed.fill("rested")
     for w in bed.women.values():
         w.pin(**FIT)
+    for x in r.f("makes") or {}:
+        if x in ECO.INSTANT:
+            bed.line(x, K.NOMINAL[x])
+    bed.run(2.0)                                            # (the first beat, which finds her there, before anything is counted)
+    return bed
+
+
+def rates(r, want, setup=None):
+    """{res: (rate, how)} of a full machine of fit women, its first hour - or, for what starts slowly or comes by the piece, the
+    hours after it.  want: {res: the rate looked for}."""
+    bed = full_of_fit(r, "rates")
     if setup is not None:
         setup(bed)
     acc = {}
@@ -1653,22 +1664,24 @@ def what_it_eats(r, eats, units, steady):
                 r.ok(all(near(g[0] or 0.0, 0.0, 1e-9 + 0.02 * steady[x]) for x, g in got.items()), "with %s at %.2f, under the %.2f it needs, it makes %s" % (
                     res, 0.5 * v, v, ", ".join("%s %.4g" % (x, g[0] or 0.0) for x, g in sorted(got.items()))))
             continue
-        bed = r.ctx("eats").bed(mind=False)
-        bed.fill("rested")
-        for w in bed.women.values():
-            w.pin(**FIT)
+        if res == "water":
+            it_drinks(r, v, units, steady)
+            continue
+        bed = full_of_fit(r, "eats")
         for x in list(bed.holds):
             if x == "stock:" + res:
                 bed.stock(res, max(4.0, 3.0 * v * units))
+        a0 = bed.used(res)
         works(bed, 1.0, {})
-        a = bed.used(res)
+        a = bed.used(res) - a0
         e = v * units + (ECO.GEL_FED * units if res == "gel" and fed else 0.0)
         if a == 0.0 and res in ECO.STORED:
             r.skip("%s: the row eats %.4g a game hour and nothing was drawn in one: a use by the event (its own checks count it)" % (res, v))
             continue
         if not near(a, e, 0.02 * e + 1e-9):
-            works(bed, 10.0, {}, 5.0)                          # (what is drawn by the piece: over ten hours more)
-            a = (bed.used(res) - a) / 10.0
+            a0 = bed.used(res)                                 # (what is drawn by the piece: over ten hours more)
+            works(bed, 10.0, {}, 5.0)
+            a = (bed.used(res) - a0) / 10.0
         r.ok(near(a, e, 0.02 * e + 1e-9), "it eats %.4g of %s a game hour; the row says %.4g x %d%s%s" % (
             a, res, v, units, "" if e == v * units else " and %.3g of gel for each it feeds" % ECO.GEL_FED,
             "" if near(a, e, 0.02 * e + 1e-9) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (a - e) / e)))
@@ -1693,10 +1706,53 @@ def what_it_eats(r, eats, units, steady):
         r.skip("%s: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)" % ", ".join(sorted(byhand)))
 
 
+def it_drinks(r, v, units, steady):
+    """Water: the settle counts the cisterns while a Yoke stands in the hive (one with nobody in it: nothing comes in)."""
+    for level, what in ((1.0, ""), (ECO.WATER_RESERVE, "down to their reserve")):
+        bed = full_of_fit(r, "water", others=("yoke",))
+        bed.line("water", level)
+        a0, w0 = {x: amount(bed, x, {}) for x in steady}, bed.used("water")
+        works(bed, 1.0, {})
+        got = bed.used("water") - w0 - ECO.DRINK[0] * (units if r.k.holds else 0)
+        if not what:
+            e = v * units
+            r.ok(near(got, e, 0.02 * e + 1e-6), "it takes %.4g of water a game hour (what the women drink left out); the row says %.4g x %d%s" % (
+                got, v, units, "" if near(got, e, 0.02 * e + 1e-6) else ": off by %+.1f %%, allowed 2 %%" % (100.0 * (got - e) / e)))
+        elif steady and not r.sp["care"]:
+            made = {x: amount(bed, x, {}) - a0[x] for x in steady}
+            r.ok(all(m <= 0.02 * steady[x] for x, m in made.items()), "with the cisterns %s it makes %s" % (what, ", ".join(
+                "%s %.4g" % x for x in sorted(made.items()))))
+
+
+# (F-3's ladder is strict for what the floor watches; for the rest - energy, strain - a stop may lie past the exit: it is what
+#  holds when the Cantor has nowhere to take her)
+FLOOR_VITALS = ("body.blood_loss", "body.thirst", "body.hunger", "body.dehyd", "body.starve", "body.spo2", "body.temp")
+
+
+def thresholds(rule):
+    """[(path, True: it worsens upwards, the mark)] of a rule's number clauses."""
+    out = []
+    for alt in (rule["any"] if isinstance(rule, dict) else [rule or ()]):
+        for c in alt:
+            if isinstance(c, dict):
+                out += thresholds(c)
+            elif num(c[2]) and c[1] in ("<", "<=", ">", ">="):
+                out.append((c[0], c[1][0] == ">", float(c[2])))
+    return out
+
+
 def its_stops(r, per_place, sp):
     """A rule of `stops` that holds: what it is about goes no further on the machine's account, and while it holds she makes
     nothing."""
     goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
+    late, both = [], 0
+    for path, up, v in {m for rule in r.f("stops") or () for m in thresholds(rule) if m[0] in FLOOR_VITALS}:
+        for w in sorted({w for e in r.f("exit") or () for p2, up2, w in thresholds(e[0]) if (p2, up2) == (path, up)}):
+            both += 1
+            if (w <= v) if up else (w >= v):
+                late.append("%s: it stops at %g and the Cantor takes her out at %g already" % (path, v, w))
+    if both:
+        r.ok(not late, "its stops on the floor's vitals come before its exits (F-3)" if not late else "; ".join(late))
     for rule in r.f("stops") or ():
         clauses = [c for alt in (rule["any"] if isinstance(rule, dict) else [rule]) for c in alt if not isinstance(c, dict)]
         text = " and ".join("%s %s %s" % tuple(c) for c in clauses) if not isinstance(rule, dict) else str(rule)
@@ -1732,13 +1788,18 @@ def its_stops(r, per_place, sp):
                 if x in per_place:
                     acc.setdefault(x, []).append(ECO.power_of(C.H, C.hive, C.dev) if x == "power" else float(C.eco.get("heat_made") or 0.0))
         K.together([C], 0.5 * GH, seed=r.seed, before=hold)
+        still = {}
         for x, e in sorted(per_place.items()):
             got = (sum(acc[x][1:]) / max(1, len(acc[x]) - 1)) if x in INTEGRATED else (amount(C, x, {}) - a0[x]) / 0.5
-            if got > 0.05 * e and x in goes_on:
-                r.skip("%s goes on at x %.2f while she is stopped, as its file says: %s" % (x, got / e, goes_on[x]))
-            else:
-                r.must(got <= 0.05 * e, "stopped, she makes no %s" % x if got <= 0.05 * e else
-                       "stopped at %s, she still makes %s at x %.2f of the row's rate" % (text, x, got / e), "v1's economy counts whoever is in it")
+            if got > 0.05 * e:
+                still[x] = got / e
+        for x in [x for x in still if x in goes_on]:
+            r.skip("stopped at %s, %s goes on at x %.2f, as its file says: %s" % (text, x, still.pop(x), goes_on[x]))
+        if per_place:
+            r.must(not still, "stopped, she makes nothing" if not still else
+                   "stopped at %s, she still makes %s of the row's rate: a stop eases her (Kind.eco_units 0 for her), or GOES_ON = {%r: why} in "
+                   "tests/kinds/%s.py says why it goes on" % (text, ", ".join("%s at x %.2f" % x for x in sorted(still.items())), sorted(still)[0], r.kind),
+                   "v1's economy counts whoever is in it")
 
 
 # ====================================================================== U-W her will against the machine
