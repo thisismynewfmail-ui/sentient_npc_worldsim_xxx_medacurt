@@ -1,0 +1,133 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:40:16.095Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "mirrorhands": {
+   "label": "Mirror Hands",
+   "live": true,
+   "kind": "mirrorhands",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "front three-quarter day",
+     "bad": false
+    },
+    {
+     "label": "right side",
+     "bad": false
+    },
+    {
+     "label": "front",
+     "bad": false
+    },
+    {
+     "label": "behind, cradle",
+     "bad": false
+    },
+    {
+     "label": "above",
+     "bad": false
+    },
+    {
+     "label": "stool and footrest",
+     "bad": false
+    },
+    {
+     "label": "behind night",
+     "bad": false
+    },
+    {
+     "label": "front night",
+     "bad": false
+    },
+    {
+     "label": "empty day",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.224,
+  "updateP95": 0.1,
+  "frameMs": 0.234,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 6060,
+  "programs": 39
+ },
+ "layouts": {
+  "mirrorhands.png": {
+   "cols": 3,
+   "rows": 3,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "front three-quarter day",
+    "right side",
+    "front",
+    "behind, cradle",
+    "above",
+    "stool and footrest",
+    "behind night",
+    "front night",
+    "empty day"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 12
+ }
+}

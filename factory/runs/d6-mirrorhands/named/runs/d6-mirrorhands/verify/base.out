@@ -1,0 +1,4 @@
+d6-mirrorhands-v test_hollow_registry rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands-v/logs/114050_22818_test_hollow_registry.log
+d6-mirrorhands-v test_hollow_economy rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands-v/logs/114058_22891_test_hollow_economy.log
+d6-mirrorhands-v test_hollow_controls_fuzz rc=1 7s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands-v/logs/114102_22944_test_hollow_controls_fuzz.log
+d6-mirrorhands-v test_hollow_cantor2 rc=1 7s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands-v/logs/114109_23001_test_hollow_cantor2.log

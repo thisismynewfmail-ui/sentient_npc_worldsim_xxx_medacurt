@@ -1,0 +1,135 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:48:22.599Z",
+ "size": [
+  640,
+  480
+ ],
+ "kinds": {
+  "mirrorhands": {
+   "label": "Mirror Hands",
+   "live": true,
+   "kind": "mirrorhands",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "1.67 weave from above front",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad knead above front",
+     "bad": false
+    },
+    {
+     "label": "1.67 stitch above front",
+     "bad": false
+    },
+    {
+     "label": "1.80 broad carve struggle",
+     "bad": false
+    },
+    {
+     "label": "1.67 slim stitch face",
+     "bad": false
+    },
+    {
+     "label": "1.92 broad false knead",
+     "bad": false
+    },
+    {
+     "label": "front low",
+     "bad": false
+    },
+    {
+     "label": "front low night",
+     "bad": false
+    },
+    {
+     "label": "seat gap",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.067,
+  "updateP95": 0.2,
+  "frameMs": 0.074,
+  "crowdFigures": 1,
+  "draws": 9,
+  "tris": 6060,
+  "programs": 39
+ },
+ "layouts": {
+  "mirrorhands.png": {
+   "cols": 3,
+   "rows": 3,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "1.67 weave from above front",
+    "1.92 broad knead above front",
+    "1.67 stitch above front",
+    "1.80 broad carve struggle",
+    "1.67 slim stitch face",
+    "1.92 broad false knead",
+    "front low",
+    "front low night",
+    "seat gap"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 640,
+   "ch": 480,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 39,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [
+   "MH {'sk': 0, 'rec': 0.7944, 'scr': 0, 'rest': 0} | {'s': [{'who': 'w_mh', 'sk': 0, 'skill': 'crafting', 'alts': ['medicine'], 'fid': 1.0, 'got': 0.39720000000000005, 'off': None, 'sl': False, 'warm': None, 'wrk': True, 'seen': True, 'q': [], 'out': False}], 'job': None, 'reel': {'n': 0.7944000000000001, 'h': 2.1999999999999997, 'bad': 0.6112000000000001, 'skill': 'crafting', 'sk': 0, 'who': 'w_mh', 't': 5110.0}} | None | {'crafting': 0.3972}"
+  ],
+  "hub": true,
+  "chores": true,
+  "seconds": 7
+ }
+}

@@ -1,0 +1,156 @@
+# hrun d6-mirrorhands-v light 1500 :: bash /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/verify/fit_sk.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-mirrorhands-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-mirrorhands-client  queued 2026-12-23T11:42:53+00:00
+# start 2026-12-23T11:42:53+00:00 on light5
+1
+=== sk 1 fd 1
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             6.1 cm at (-0.19, 0.80, -0.49)   1.80 m, broad and long-haired, despair; 3387 points
+       bone (instanced) | torso             3.8 cm at (0.10, 1.21, -0.24)   1.80 m, broad and long-haired, struggle; 880 points
+       glassF (moving) | thigh              3.2 cm at (-0.22, 0.82, -0.51)   1.80 m, broad and long-haired, despair; 515 points
+       glassF (moving) | torso              2.6 cm at (0.11, 1.20, -0.25)   1.80 m, broad and long-haired, struggle; 136 points
+       filament (instanced) | thigh         2.3 cm at (-0.22, 0.83, -0.47)   1.80 m, broad and long-haired, despair; 80 points
+       bone (instanced) | head              2.1 cm at (0.18, 1.30, -0.36)   1.92 m, dress, slump; 469 points
+     touching her (allowed): bone (instanced) | hand (holds on) 6.6 cm; glassF (moving) | hand (holds on) 5.0 cm; bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.4 cm; glassF (moving) | hair 2.6 cm; att:sinew (moving) | forearm 2.2 cm; filament (instanced) | hair 2.2 cm; filament (instanced) | hand (holds on) 2.0 cm; att:sinew (moving) | upper arm 1.9 cm; filament (instanced) | torso 1.4 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 1 fd 0.2
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             6.5 cm at (-0.18, 0.79, -0.48)   1.80 m, broad and long-haired, despair; 4582 points
+       bone (instanced) | torso             3.8 cm at (0.10, 1.21, -0.24)   1.80 m, broad and long-haired, struggle; 1614 points
+       glassF (moving) | torso              3.8 cm at (0.11, 1.21, -0.24)   1.80 m, broad and long-haired, struggle; 278 points
+       glassF (moving) | thigh              3.6 cm at (-0.21, 0.82, -0.51)   1.80 m, broad and long-haired, despair; 1169 points
+       filament (instanced) | thigh         2.6 cm at (-0.22, 0.83, -0.46)   1.80 m, broad and long-haired, despair; 221 points
+       bone (instanced) | head              2.5 cm at (0.11, 1.24, -0.29)   1.50 m, long skirt, work; 1152 points
+     touching her (allowed): bone (instanced) | hand (holds on) 6.9 cm; glassF (moving) | hand (holds on) 5.3 cm; bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.2 cm; glassF (moving) | hair 3.1 cm; filament (instanced) | hair 2.8 cm; att:sinew (moving) | forearm 2.4 cm; filament (instanced) | hand (holds on) 2.3 cm; filament (instanced) | torso 1.9 cm; att:sinew (moving) | upper arm 1.8 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 2 fd 1
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             5.9 cm at (-0.17, 0.79, -0.49)   1.80 m, broad and long-haired, despair; 3342 points
+       bone (instanced) | torso             3.8 cm at (-0.12, 1.21, -0.24)   1.80 m, broad and long-haired, struggle; 1361 points
+       glassF (moving) | thigh              3.4 cm at (-0.20, 0.82, -0.51)   1.80 m, broad and long-haired, despair; 1074 points
+       bone (instanced) | head              3.1 cm at (0.12, 1.24, -0.29)   1.50 m, broad and long-haired, work; 1302 points
+       glassF (moving) | torso              2.6 cm at (-0.11, 1.20, -0.25)   1.80 m, broad and long-haired, struggle; 190 points
+       filament (instanced) | thigh         2.3 cm at (0.22, 0.83, -0.47)   1.80 m, broad and long-haired, despair; 204 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.4 cm; glassF (moving) | hair 3.4 cm; filament (instanced) | hair 3.3 cm; filament (instanced) | hand (holds on) 2.4 cm; glassF (moving) | hand (holds on) 2.3 cm; bone (instanced) | hand (holds on) 2.3 cm; att:sinew (moving) | forearm 2.2 cm; glassF (moving) | head 2.0 cm; att:sinew (moving) | upper arm 1.8 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 2 fd 0.2
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             6.2 cm at (-0.19, 0.79, -0.48)   1.80 m, broad and long-haired, despair; 3972 points
+       bone (instanced) | torso             4.1 cm at (-0.09, 1.25, -0.25)   1.92 m, broad and long-haired, work; 3080 points
+       glassF (moving) | thigh              3.9 cm at (0.20, 0.82, -0.50)   1.80 m, broad and long-haired, despair; 890 points
+       bone (instanced) | head              3.8 cm at (0.12, 1.26, -0.28)   1.50 m, broad and long-haired, work; 3051 points
+       glassF (moving) | torso              3.6 cm at (-0.11, 1.21, -0.24)   1.80 m, broad and long-haired, work; 534 points
+       filament (instanced) | thigh         3.0 cm at (-0.22, 0.83, -0.46)   1.80 m, broad and long-haired, despair; 180 points
+       glassF (moving) | head               2.5 cm at (0.13, 1.25, -0.29)   1.50 m, broad and long-haired, work; 511 points
+     touching her (allowed): bone (instanced) | hand (holds on) 5.4 cm; bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.6 cm; glassF (moving) | hand (holds on) 3.6 cm; glassF (moving) | hair 3.5 cm; filament (instanced) | hair 3.1 cm; att:sinew (moving) | forearm 2.7 cm; filament (instanced) | hand (holds on) 2.5 cm; att:sinew (moving) | upper arm 2.1 cm; filament (instanced) | torso 1.9 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 3 fd 1
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             5.0 cm at (0.19, 0.81, -0.50)   1.80 m, broad and long-haired, despair; 1566 points
+       bone (instanced) | head              3.5 cm at (0.15, 1.30, -0.31)   1.67 m, slim, work; 2217 points
+       glassF (moving) | thigh              3.4 cm at (0.21, 0.82, -0.52)   1.80 m, broad and long-haired, despair; 622 points
+       bone (instanced) | torso             3.3 cm at (-0.09, 1.21, -0.25)   1.80 m, broad and long-haired, struggle; 734 points
+       glassF (moving) | torso              2.1 cm at (-0.10, 1.20, -0.26)   1.80 m, broad and long-haired, struggle; 82 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hand (holds on) 4.5 cm; glassF (moving) | hair 3.3 cm; bone (instanced) | hair 3.3 cm; glassF (moving) | hand (holds on) 2.5 cm; filament (instanced) | hand (holds on) 2.4 cm; filament (instanced) | hair 2.4 cm; att:sinew (moving) | forearm 2.1 cm; glassF (moving) | head 1.9 cm; filament (instanced) | thigh 1.9 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 3 fd 0.2
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             4.3 cm at (0.18, 0.81, -0.51)   1.80 m, broad and long-haired, despair; 967 points
+       bone (instanced) | head              4.0 cm at (0.16, 1.35, -0.35)   1.92 m, dress, slump; 4161 points
+       bone (instanced) | torso             3.5 cm at (0.14, 1.25, -0.26)   1.80 m, broad and long-haired, struggle; 1049 points
+       glassF (moving) | thigh              2.6 cm at (0.21, 0.83, -0.52)   1.80 m, broad and long-haired, despair; 215 points
+       glassF (moving) | head               2.4 cm at (0.17, 1.29, -0.32)   1.67 m, slim, work; 669 points
+       glassF (moving) | torso              2.3 cm at (0.14, 1.27, -0.27)   1.80 m, broad and long-haired, struggle; 118 points
+     touching her (allowed): bone (instanced) | hand (holds on) 6.9 cm; glassF (moving) | hand (holds on) 5.2 cm; bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.6 cm; glassF (moving) | hair 3.5 cm; filament (instanced) | hair 2.7 cm; att:sinew (moving) | forearm 2.3 cm; filament (instanced) | hand (holds on) 2.3 cm; filament (instanced) | head 2.0 cm; filament (instanced) | thigh 1.8 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 4 fd 1
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             2.8 cm at (-0.20, 0.85, -0.40)   1.80 m, broad and long-haired, despair; 1274 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; glassF (moving) | hair 3.4 cm; bone (instanced) | hair 3.3 cm; glassF (moving) | hand (holds on) 2.7 cm; bone (instanced) | hand (holds on) 2.5 cm; att:sinew (moving) | forearm 2.3 cm; filament (instanced) | hair 2.3 cm; filament (instanced) | hand (holds on) 2.3 cm; bone (instanced) | head 1.6 cm; att:sinew (moving) | upper arm 1.1 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 4 fd 0.2
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | head              3.1 cm at (0.15, 1.29, -0.31)   1.67 m, long skirt, work; 1612 points
+       bone (instanced) | thigh             3.0 cm at (-0.24, 0.85, -0.40)   1.80 m, broad and long-haired, despair; 1335 points
+       bone (instanced) | torso             2.2 cm at (0.12, 1.20, -0.25)   1.80 m, broad and long-haired, struggle; 671 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hand (holds on) 4.2 cm; bone (instanced) | hair 3.6 cm; glassF (moving) | hair 3.5 cm; glassF (moving) | hand (holds on) 3.4 cm; filament (instanced) | hair 3.3 cm; filament (instanced) | hand (holds on) 2.4 cm; att:sinew (moving) | forearm 2.0 cm; att:sinew (moving) | hand (holds on) 1.6 cm; glassF (moving) | head 1.6 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 5 fd 1
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             4.3 cm at (0.11, 0.81, -0.51)   1.80 m, broad and long-haired, despair; 1877 points
+       bone (instanced) | head              3.5 cm at (-0.14, 1.30, -0.31)   1.67 m, slim, work; 3461 points
+       bone (instanced) | torso             3.0 cm at (0.10, 1.17, -0.24)   1.67 m, broad and long-haired, struggle; 1160 points
+       glassF (moving) | thigh              2.9 cm at (0.17, 0.82, -0.52)   1.80 m, broad and long-haired, despair; 766 points
+       glassF (moving) | head               2.1 cm at (-0.16, 1.28, -0.32)   1.67 m, slim, work; 485 points
+       glassF (moving) | torso              2.0 cm at (0.10, 1.15, -0.25)   1.67 m, broad and long-haired, struggle; 133 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.3 cm; glassF (moving) | hair 3.2 cm; filament (instanced) | hair 3.0 cm; att:sinew (moving) | forearm 2.7 cm; bone (instanced) | hand (holds on) 2.5 cm; filament (instanced) | hand (holds on) 2.2 cm; glassF (moving) | hand (holds on) 2.1 cm; filament (instanced) | thigh 1.9 cm; att:sinew (moving) | upper arm 1.6 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+1
+=== sk 5 fd 0.2
+     141795 points of the machine within her reach, 768 moments; seat at (0.00, 0.64, -0.08)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       bone (instanced) | thigh             4.0 cm at (0.13, 0.82, -0.50)   1.80 m, broad and long-haired, despair; 1036 points
+       bone (instanced) | torso             3.9 cm at (-0.10, 1.23, -0.24)   1.80 m, broad and long-haired, work; 4572 points
+       bone (instanced) | head              3.4 cm at (-0.17, 1.34, -0.36)   1.92 m, slim, slump; 6202 points
+       glassF (moving) | torso              2.9 cm at (-0.11, 1.20, -0.25)   1.80 m, broad and long-haired, slump; 693 points
+       glassF (moving) | head               2.6 cm at (-0.15, 1.28, -0.32)   1.67 m, dress, work; 1056 points
+       glassF (moving) | thigh              2.1 cm at (0.17, 0.83, -0.53)   1.80 m, broad and long-haired, despair; 314 points
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hand (holds on) 4.6 cm; bone (instanced) | hair 3.6 cm; filament (instanced) | hair 3.5 cm; glassF (moving) | hair 3.2 cm; att:sinew (moving) | forearm 2.6 cm; glassF (moving) | hand (holds on) 2.4 cm; filament (instanced) | hand (holds on) 2.2 cm; filament (instanced) | torso 1.7 cm; att:sinew (moving) | upper arm 1.6 cm
+ok   nothing stands through her skirt's cloth
+
+ok   both soles within 4.5 cm of what carries them at every height
+
+1 failure(s)
+# rc=0  184s (after 0s in the queue)

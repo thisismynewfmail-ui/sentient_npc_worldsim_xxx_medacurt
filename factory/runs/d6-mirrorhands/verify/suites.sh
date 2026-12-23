@@ -1,0 +1,5 @@
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d6-mirrorhands-server
+for a in "test_hollow_kind.py --kind mirrorhands" "test_hollow_controls_fuzz.py --kinds mirrorhands" "test_hollow_minds2.py --kind mirrorhands" "test_hollow_panel_kind.py --kind mirrorhands" "test_hollow_panel.py" "test_hollow_registry.py" "test_hollow_lines.py" "test_hollow_words.py" "test_hollow_captive_mind.py --no-world" "test_hollow_cantor2.py --kind mirrorhands" "test_hollow_economy.py" "test_hollow_growth.py" "test_hollow_logistics.py" "test_hollow_safety.py" "test_hollow_saves.py" "test_hollow_creative.py"; do
+ set -- $a; n=${1%.py}; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d6-mirrorhands-v light 900 tests/$a > /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/verify/$n.out 2>&1; echo "$a rc=$?" >> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/verify/suites.txt
+done
+echo DONE >> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mirrorhands/verify/suites.txt
