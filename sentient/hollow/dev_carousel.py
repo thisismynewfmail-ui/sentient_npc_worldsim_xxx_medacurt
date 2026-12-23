@@ -283,7 +283,7 @@ class Carousel(Kind):
         p = self.place(dev, slot, nid)
         if p["done"]:
             return []
-        falter = clamp(KS.will(ah, "falter", FALTER_BG))
+        falter = FALTER_BG if ah is None else clamp(f_(ah.get("falter")))
         if p["tru"] is None:
             p["tru"] = {k: round(v, 4) for k, v in truths(n, H.s.npcs.index.get(nid), nid).items()}
         a, b = p["p"], min(self.phase(dev, t), p["p0"] + 6.0)
@@ -610,9 +610,9 @@ class Carousel(Kind):
                 "watch": d["watch"] + 0.1 * c["curious"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        w, s = n.d.get("hollow_where"), ah.get("st")
-        D = getattr(H, "devices", None)
-        dev = D.get(ah.get("dev"))[1] if D is not None and hasattr(D, "get") else None
+        D, s = getattr(H, "devices", None), ah.get("st")
+        hive, dev = D.get(ah.get("dev")) if D is not None and hasattr(D, "get") else (None, None)
+        w = (hive or {}).get("name")
         occ, i = (dev or {}).get("occ") or (), int(f_(ah.get("slot")))
         cm["rail"] = sum(1 for j in (i - 1, i + 1) if occ and occ[j % len(occ)] and occ[j % len(occ)] != n.id)
         if cm["rail"]:                  # (a hand over the rail: she can reach whoever stands beside her, and holds on)

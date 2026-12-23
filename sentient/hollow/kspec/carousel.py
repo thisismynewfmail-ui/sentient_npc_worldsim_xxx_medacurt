@@ -21,7 +21,8 @@ ROW = dict(
     exit=[([["ledger.t", ">", 0]], ("@wants", "shelfward", "berth"), "graded")],
     entry=[],
     fit={"apt": (("stale.ledger", 1.0),), "hist": ()},
-    med={"strain": {"in": 0.01, "cap": 0.6}},                         # (the grip bulb: one squeeze a session)
+    # the grip bulb: one squeeze a session; the horn holds her breath to 94.6 and lets it go; five pricks in the fingertips
+    med={"strain": {"in": 0.01, "cap": 0.6}, "body.spo2": {"in": 0.0}, "body.pain": {"in": 0.0, "cap": 0.2}},
     stops=[[["body.spo2", "<=", 94.0]], [["body.unconscious", "is", True]]],
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7),
           "touches": (("l_hand", "pressure", 0.1), ("r_hand", "pressure", 0.1), ("l_forearm", "pressure", 0.15),

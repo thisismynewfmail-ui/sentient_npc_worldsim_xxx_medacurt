@@ -18,7 +18,13 @@ def _busy(bed, her, t):
         bed.line("torque", 0.1)
 
 
-REACH = {"still": _still, "verb:restart": _busy, "verb:turn": _busy}
+def _known(bed, her, t):
+    """The hive has read her before, an hour ago."""
+    if t == 0.0 or her.nid not in bed.hive["ledger"]:
+        bed.hive["ledger"][her.nid] = {"t": bed.now - GH, "g": {"c": 1.0}}
+
+
+REACH = {"still": _still, "verb:restart": _busy, "verb:turn": _busy, "verb:cloud": _known}
 
 
 def _graded(ctx, act=(), dials=(), out=False, pins=None, **bed_kw):
