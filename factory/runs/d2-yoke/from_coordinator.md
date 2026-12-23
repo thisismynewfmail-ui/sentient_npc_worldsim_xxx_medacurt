@@ -1,0 +1,8 @@
+# From the main coordinator, 10:55 UTC (read before your final gate, check or repair)
+1. The per-kind runner is in factory-next (1418ad4): tests/test_hollow_kind.py --kind <key>. phrase/tap, head pain, pins locks, st.clue, resting machines and record I/O no longer count against a kind. Merge factory-next into the package's branch (signed merge), run it, remove work-rounds. Only G4 (a pregnant woman is refused) stays red until kitd lands; --world follows later.
+2. Also in factory-next: service points in the MODEL's frame + layoutOf, one effect for several galleries (also: [...]), economy.usable and "a machine at rest is a place", entry rules out of the world (LESSONS 81-88).
+3. F/runs/devkit/LESSONS.md 60-105: what ten independent checks of seven machines found. Go through them before you report, and beside your findings when you repair: a head or skirt through the bed or ribs; tall and broad women; pictures without power / off / jammed / broken; looks that do nothing; a round knob on a shaft; parts that hang on nothing; a life that differs near and far; the mode read from C.m; machines that run on without power (103, two lines to copy); the catch-all service row 'probe' with a wand (104).
+4. The mind gate (one second): F/runs/devkit/demo/mind/check_mind.py --kind yoke (run it yourself; earlier results are not on this machine)
+
+## 11:08 UTC
+LESSONS.md now ends at 127. 110-127 = the faults of the eight newest checks: stops while she sits, eased, "taken" time, one long step = many short ones, lines drawn from the state the panel shows, things standing inside her, dead Looks, texts naming what is not drawn. Go through them too.

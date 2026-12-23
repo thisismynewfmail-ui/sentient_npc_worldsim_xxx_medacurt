@@ -74,3 +74,5 @@ the builders before you found out; read it before you code and again before your
 ## Added 10:50 (binding for verification and repair)
 - Read F/runs/d2-yoke/coordinator_look.md: the coordinator saw the Yoke in its real hall. Keep the model; what is left to repair is listed there (round knob on the mast, glossy dome, flat blue water, smooth black bellows segments).
 - Read F/runs/devkit/LESSONS.md items 60-88 and run the one-second mind gate: F/runs/devkit/demo/mind/check_mind.py --kind yoke
+
+- NEW (10:55, binding): read F/runs/d2-yoke/from_coordinator.md.
