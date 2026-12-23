@@ -584,14 +584,41 @@ def _devs(hive):
     return _tab(hive).devs
 
 
-def running(dev):
-    """The device is on: not broken, not stopped (dev["on"], st.on), not jammed (dev["jam"], st.jam)."""
+def jammed(dev):
+    """Jammed as a whole: dev["jam"] (the jam effect) or the tile's own flag True (st.jam: the v1 axle, the effect's
+    mark).  A number at st.jam is the kind's own mask or count of places (the Shelf Ward's ten grilles): one jammed
+    niche never stops the tier."""
+    return bool(dev.get("jam")) or (dev.get("st") or {}).get("jam") is True
+
+
+def usable(dev):
+    """A place the hive may put someone into: not broken, not switched off, not jammed as a whole, not stopped.  st.on
+    False is a stop in a kind that rests with it on, or one that keeps no such key (its st0); the loom, the memory loom
+    and the echo rest with it off - nobody works there yet - and are stopped only by the effect's mark (pr.stopped)."""
+    if dev.get("broken") or dev.get("on", True) is False or jammed(dev):
+        return False
     st = dev.get("st") or {}
-    if dev.get("broken") or dev.get("on", True) is False or dev.get("jam"):
+    if st.get("on", True):
+        return True
+    return not (dev.get("proc") or {}).get("stopped") and _rests_off(dev)
+
+
+def _rests_off(dev):
+    """Does dev's kind rest with its tile's `on` off (its st0)?"""
+    k = _kind(dev.get("kind"))
+    try:
+        return k is not None and (k.st0(dev) or {}).get("on", True) is False
+    except Exception:
         return False
-    if "on" in st and not st.get("on"):
+
+
+def running(dev):
+    """The device is on: a usable one (not broken, stopped or jammed) whose tile does not say off - the loom's `on` is
+    off while nobody works there."""
+    st = dev.get("st") or {}
+    if dev.get("broken") or dev.get("on", True) is False or dev.get("jam") or st.get("jam") is True:
         return False
-    return not st.get("jam")
+    return bool(st.get("on", True))
 
 
 def powered(sp):
@@ -3084,11 +3111,11 @@ def deck_of_pos(hive, pos):
 
 def _free_places(hive, failed, wards):
     """{kind: [[device, [free slots]]]} - the ward and recovery places on lit decks a dark deck's woman may take: up,
-    running, the slot empty and kept for nobody's pending move (background's reservations)."""
+    usable, the slot empty and kept for nobody's pending move (background's reservations)."""
     free = {}
     for dev, sp in _devs(hive):
         d = deck_index(dev)
-        if failed[d] or dev.get("broken") or dev.get("kind") not in wards or not running(dev):
+        if failed[d] or dev.get("broken") or dev.get("kind") not in wards or not usable(dev):
             continue
         res = dev.get("res") if isinstance(dev.get("res"), list) else ()
         slots = [i for i, o in enumerate(dev.get("occ") or ()) if not o and not (i < len(res) and res[i])]
@@ -3442,7 +3469,7 @@ def _stands(hive, what, e, live, devices):
     e0 = eff.split(":")[0]
     did = e.get("dev")
     dev = devices.get(did) if did else None
-    if dev is not None and e0 in ("stop", "jam", "break") and not running(dev):
+    if dev is not None and e0 in ("stop", "jam", "break") and not usable(dev):
         return True
     hl = _hold_line(eff)
     if hl is not None and did and any(x.get("src", x.get("dev")) == did and x.get("line") == hl for x in live):
@@ -3806,7 +3833,7 @@ def resume(dev, by=None, hive=None):
         return False
     st = dev.setdefault("st", {})
     st["on"] = True
-    if "jam" in st:
+    if st.get("jam") is True:                           # (a number is the kind's own mask of places: jammed())
         st["jam"] = False
     dev.pop("jam", None)
     proc = dev.get("proc")
