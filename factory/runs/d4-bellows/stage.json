@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-bellows",
+   "title": "WP-D4.4 `bellows` - Ichor Bellows",
+   "device": "bellows",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d4-bellows",
+ "run": "wf_3b5d90a5-457",
+ "started": "2026-12-23T09:39:20.637Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a50a26fc5e88f4a4b",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "ac8bbe19e3dfab699",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "ae86739ac81bdc401",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a272a1951304e7e61",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a716429b7754d29a0",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "ae5390d0d25890272",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-bellows",
+ "head": "075130396bfb4e0a81dde2e6411ce13a25c44a03",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
