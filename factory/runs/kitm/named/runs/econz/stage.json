@@ -1,0 +1,72 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "econz",
+   "title": "WP-ECONZ Economy closer of phase I-C: the background tiers at their design cadences (ECON)",
+   "base_sha": "683a3f2",
+   "verify": "full",
+   "extra": "THERE IS NO PLAN SECTION FOR THIS PACKAGE: this note is your section (grep for WP-ECONZ finds nothing; do not look for one). Plan Appendix A: sentient/hollow/economy.py is owned WP-05 -> closers -> Z1, and WP-17's builder and repairer routed the economy items below to 'WP-05/closer': you are that closer for phase I-C's economy items (plan 4.6 and the closer role in section 0.1 give your rights: you may edit the merged packages' files this note lists, nothing else).\n\nREAD FIRST: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp17/report.md - its first paragraph, 'Findings for other packages (for the coordinator to route)', the section 'Repair after the verifier's FAIL' and 'For the coordinator (routing)' (they are your work list, with numbers); runs/wp17/verdict.md; runs/wp05/report.md (deviations, the care reserve, the settle); runs/wp15/report.md 'Hand-offs' (the Z1 lines); design/economy_minds.md ECONOMY 9.1-9.6 (tiers, cadences, budgets: the settle 0.4 ms in 9.6) and the sections on power bands, RELEASE/FAILED, dark decks and the care reserve; design/audit.md D3 and D6; design/integration.md P-2 (the levels message).\n\nFILES (write allow.txt first): sentient/hollow/economy.py, sentient/hollow/beat2.py, sentient/hollow/background.py (only the remote cadence EVERY and what the tiers' equivalence needs), tests/test_hollow_background.py, tests/test_hollow_economy.py, and new test files under tests/test_hollow_econz*.py if you want one. tests/hollowstand.py and tests/hivetwin.py are shared (WP-05: later packages import them): change them only for a real bug, say so in report.md; any other file: stop and report it.\n\nTHE WORK (each with a check that fails before and passes after, and a mutation that turns it red):\n(a) The settle runs on the devices' state the previous beat left (2.4 gh of lag at a 120 s beat): settle on the beat being settled (generation and occupancy over it), or run the cursor before the settle on long beats - whichever keeps one set of rules for every tier.\n(b) RELEASE lets go of one device a beat and FAILED frees the care kinds on the next dark beat, so their timing scales with the beat: make them time-based - by when within the beat the bank crossed or the reserve ran out, the places worked to that time as the background's landings are.\n(c) dark_moves keeps a device-held woman 'until one frees' even after the reserve is spent: once the care reserve is spent no woman stays in an unpowered care device on a FAILED deck (a care and safety rule - the vital floor: she is moved to warmth, never left).\n(d) DARK_GRACE_H (0.25 gh) and TRUNK_BACK_H (1 gh) are finer than a 120 s beat: evaluate them in closed form within the beat (D3: a dark deck's women moved within 1 gh of clock time at EVERY beat size).\nThen set background.EVERY['remote'] = EVERY_DESIGN['remote'] (120 s) and turn the expected failures owned by WP-05/closer in tests/test_hollow_background.py (EQ along the day, B-EQ's economy side, D6's two past-the-reserve lines at the 120 s beat and in one-day steps) into checks; the XFAILs owned by WP-21/WP-22 (the kinds' own record I/O, out-of-world moves) stay XFAIL with their owners named.\n(e) Cost: economy.made(..., occ=None) recomputes the whole hive's occupancy at every call and put() -> caps() walks every device outside a settle: O(N) a call, O(N^2) a far beat once ~200 v2 kinds produce. Give the economy one per-beat scope (a public economy.scope(hive) or equivalent: caps, devs, made and occupancy cached for the beat, invalidated by any change that alters them) and let kinds pass occ_of(H, dev); measure the settle on the 267-device stand-in against ECONOMY 9.6's 0.4 ms (WP-17 measured 1.8-2.9 ms) and the far beat over 1-300 devices: linear, numbers in report.md. Correctness first: a cache that can go stale is a finding - prove invalidation with checks.\n(f) Only if it fits integration P-2 and costs little: levels_msg carries belt: logistics.belt_speed(hive) (the browser cannot apply the rhythm factor or the 0.3 stop from tq alone), and needs() counts logistics.pipeline(hive)'s gullets, belts and capsules in its 0.8 x pipe. Otherwise leave both for Z1 with a note.\n\nBINDING: every v1 hive behaves exactly as before (tests/test_hive_v1_pin.py, test_hollow.py's v1 checks; a v1 hive never takes a v2 path). The care reserve (audit D3: only care draws on it; FAILED warmth from it; lumen loot only above it), the vital floor and the no-death/no-lasting-harm boundary hold at every tier and step size - nobody dead at any step, nobody left in an unpowered care device after the reserve. One set of rules at every tier: closed forms within a beat, never a separate cheaper simulation (the owner: 'ALL BEHAVIORS MUST BE EMERGENT ... DYNAMIC AND SYNERGISTIC' - cause and effect must survive the background).\n\nACCEPTANCE (all through hrun econz ...): tests/test_hollow_background.py (the closer's XFAILs now checks, < 20 s as before), tests/test_hollow_economy.py (< 3 s), tests/hivetwin.py --self-test, tests/test_hollow_logistics.py, tests/test_hollow_safety.py --unit, tests/test_hive_v1_pin.py, tests/test_hollow_cantor2.py, tools/hollow_economy.py --size small --doctrine labor --days 1 (output outside the repo), and heavy: tests/test_hollow.py, tests/test_hollow_creative.py. Report the settle and far-beat timings. Write report.md and doc_delta.md (the docs text for docs/hollow.md's economy/background sections - you do not edit shared docs). Known reds that are NOT yours (compare with the factory tip at your base before reporting a failure): test_hollow_aliens.py seed 777 sections 2 and 5 and seed 4242 section 8 with some hash seeds (WP-23; 777 section 2, the Keeper's order, tipped by the coordinator's every-kind-in-every-hive decision - runs/wp14/report.md section 1), test_hollow_captive_mind.py's 30 s mode check (WP-24); test_hollow_plan_msg.py's sec_place stamp-queue check (intermittent, under re-verification); test_display_stand.py's guard and wall checks under load (seen on the base too; its browser half crashes in this container for lack of memory on every tree); test_hollow_capsule_place.py (main's own test: fails on main itself). Other packages build in parallel on their own branches: edit only your files. Containers here restart (the disk survives): commit each working step at once (signed), keep runs/econz/report.md current as you go. Heavy world suites through hrun heavy (two lanes, machine-wide) and browser runs one at a time under the browser lock (software WebGL here is slow and memory-hungry); never run more than one heavy suite at a time yourself. Emergence matters (the owner: 'ALL BEHAVIORS MUST BE EMERGENT AND ALL FINE-TUNED TO BE PERFECTLY ORGANIC AND EMERGENT AND DYNAMIC AND SYNERGISTIC ... SENTIENT MEANS SENTIENT'): causes visible and chained, nothing scripted, teleported or faked. Content boundaries (decisions.md) override everything."
+  }
+ },
+ "id": "econz",
+ "run": "wf_6a4bfa0c-6ac",
+ "started": "2026-12-19T04:33:30.307Z",
+ "now": "in the trunk",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a86852545fe88cee8",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   null,
+   "a65d02c40f6414253",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a02ebb893d6112392",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a501348a34d4ae7b6",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a8df6f1f45ffd7d5f",
+   "done",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/econz",
+ "head": "cee9ef4d51905110cefd3c85e977a38b42b03504",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:00Z"
+}

@@ -1,0 +1,81 @@
+{
+ "commits": [
+  "a17ac2a Hollow economy: the kept tables' prune measures a cache-only hive's count instead of assuming it",
+  "04ab6e5 Hollow economy: the settle's own makes over each woman's hours and the power factor at its clock times",
+  "a612b0b tests/test_hollow_econz.py Z9: the dark-deck orders and who keeps her place; the dry time at a window's end",
+  "1993de7 Hollow economy: a place emptied within the beat makes and eats by its women's own units as the window began",
+  "e919c61 tests/test_hollow_econz.py Z8: a care kind's make by its care fed at its clock times",
+  "fbf26cf Hollow economy: the window's care reserve follows who is where at each moment",
+  "cee9ef4 Hollow economy: made()'s docstring names what a kind's own make reads in a long beat"
+ ],
+ "summary": "WP-ECONZ is repaired a second time on fp/econz. The tip is cee9ef4, with 7 new commits, each signed and ending with the two attribution lines. owncheck is CLEAN over the same 6 files, the worktree is clean and nothing was pushed. I reproduced all three of the re-verifier's findings with its own probes and fixed each at the root. Each fix has a check that is red on d112e0c and green now, and a mutation that turns it red. Every acceptance suite passes, the heavy ones included, and all 56 mutation guards are caught.\n\n(A) The settle's own makes now count each woman's hours and the power factor at its clock times. This covers the stored lines, the cisterns' inflow and _adapt. The ledger window keeps each deck's power between events (bank, band, dark, care fed). work_hours integrates occupants times the power factor, and a new made_over is what all three read. The re-verifier's q_make_landing now gives 0.41 charge and sap and 4.1 water at 1, 20 and 120 s beats; it gave 0.42 / 0.60 / 1.20 and 4.2 / 6.0 / 12.0. Its SHED-crossing maker gives 0.1526 / 0.1525 / 0.1525; it gave 0.152 / 0.101 / 0.0. New check: econz Z8.\n\n(B) The prune no longer assumes a reference count. It reads a probe entry in the same loop, so a hive held once (as manager.hives holds each) keeps its device table. q_prune3 now builds 0 tables in 600 puts at 9-11 us a put; it built 600 at 150 us. New check: an econz Z1 case. Hives that beat2 has beaten are held by background's _IOQ/_BUD. That is documented and routed to WP-17/WP-30, because background.py is outside this package's rights for this.\n\n(C) A new econz Z9 guards the three unchecked rules. A care kind's woman in the world gets her lit-pen order at the dry time. A Cocoon keeps its woman while the spring-held ward beside it lets go. With every pen full she is still ordered to a lit pen. R1, R2 and R3 are now caught.\n\nThree more problems turned up on the way and are fixed, each with a check:\n- A place emptied within the beat read its women's per-head units from the post-landing occupancy, both in made_over and in the first repair's _demand. A tone-weighted maker gave 1.8712 / 1.882 / 1.918 for 1.8706.\n- A dry time falling exactly on a window's end was never recorded.\n- The window read the care reserve from the devices after the beat's landings. The full mutation run exposed this: the first repair's Z38 had only ever been 'caught' by a B6 timing line. A landing in a cradle left 0.30 / 0.38 / 0.86 cells at 1 / 20 / 120 s; it is now 0.2611 at every size (new check econz Z10).",
+ "acceptance": [
+  {
+   "name": "hrun econz light 300 tests/test_hollow_background.py",
+   "result": "rc 0, ALL OK, 14-16 s (< 20), 1 XFAIL (B3: WP-21/WP-22). B6: near 1.84/3.85, far 4.99/7.93 (<= 8/12), remote 9.03/9.55 ms at a load of 4. Rerun on cee9ef4: rc 0, 14 s"
+  },
+  {
+   "name": "hrun econz light 120 tests/test_hollow_economy.py",
+   "result": "rc 0, ALL OK, 2 s. One run took 3.40 s at a load of 4.3 and failed only the suite's own < 3 s line. d112e0c's tree runs it in the same 1.9-2.5 s"
+  },
+  {
+   "name": "hrun econz light 120 tests/test_hollow_econz.py",
+   "result": "rc 0, ALL OK, 2-4 s. New: the Z1 held-once case, Z8 (the makes over the beat), Z9 (orders and who keeps her place), Z10 (the reserve as the window stands), and Z7's leaving tone-weighted eater"
+  },
+  {
+   "name": "hrun econz light 200 tests/hivetwin.py --self-test",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz light 300 tests/test_hollow_logistics.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz light 300 tests/test_hollow_safety.py --unit",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz light 300 tests/test_hive_v1_pin.py",
+   "result": "rc 0 (34 pinned digests; v1 hives unchanged)"
+  },
+  {
+   "name": "hrun econz light 300 tests/test_hollow_cantor2.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "hrun econz light 300 tools/hollow_economy.py --size small --doctrine labor --days 1 --out out/econz/r2/eco",
+   "result": "rc 0, 10 checks. H2's gel spill share is 0.367, short of its target, the same as before the package"
+  },
+  {
+   "name": "hrun econz heavy 1800 tests/test_hollow.py (fbf26cf)",
+   "result": "rc 0, ALL OK in 145 s, 105 ok lines, no Hollow errors"
+  },
+  {
+   "name": "hrun econz heavy 1800 tests/test_hollow_creative.py (fbf26cf)",
+   "result": "rc 0, all checks passed (42 s)"
+  },
+  {
+   "name": "light list rerun on cee9ef4 (fbf26cf plus a docstring)",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "mutations: runs/econz/mutate.py, 56 guards on fbf26cf",
+   "result": "56 of 56 caught: 48 by econz, 6 by background, 2 by economy, none by a timing line. These are the builder's 26 and the first repair's 15 (Z11 and Z36 retargeted, Z38 now pinned by Z10), plus Z40-Z54 (Z51-Z53 are the re-verifier's R1-R3)"
+  },
+  {
+   "name": "owncheck.py --base 380301b --head fp/econz --allow runs/econz/allow.txt",
+   "result": "CLEAN (6 files). 380301b (the factory tip) is an ancestor"
+  },
+  {
+   "name": "settle and far-beat timings (267-device stand-in, CPU, A/B against d112e0c in alternating runs)",
+   "result": "Settle alone 0.94-0.95 ms against 0.98 (ECONOMY 9.6's 0.4 ms remains deviation 1). Near beat alone 1.49-1.62 ms against 1.61-1.72. bench far 4.53/3.97 against 4.00/3.99, remote 8.83/8.63 against 9.56/8.64. Far beat over 1/10/30/60/100/150/200/267/300 devices: 0.17/0.31/0.43/0.64/1.19/1.88/2.51/3.18/3.49 ms, linear"
+  },
+  {
+   "name": "verifier probes on the final tree",
+   "result": "q_make_landing 0.41 x3, 4.1 x3, SHED 0.1526/0.1525/0.1525. q_prune3 0 builds in 600 puts. q_tabs_beaten 4 of 4 settled freed, 0 of 4 beaten (routed). q_cycle_eat: the same 5 band changes at 1/20/120 s and in a 1200 s step. p3 2.46 x3. p1_zeno 2.0/2.2/3.0 events a beat, 0 notes"
+  }
+ ],
+ "deviations": "Still waiting on the coordinator's acceptance, unchanged from the first repair:\n- Deviation 10: SHED's way back up is at 0.32 (a hysteresis).\n- Deviation 8: B6's far mean bound is 8 ms, and the remote 120 s beat has its own line (mean 16, max 24).\n\nWritten down in this repair:\n- Deviation 13, what a make still reads once a beat. A maker's per-head units and its satisfaction and multiplier (the satisfaction is the last settle's, from 2.4.1's order: lines before stocks). The window's heat target reads a heat maker's own power factor as last published. A kind's own make in work() reads the power factor when the cursor works it, which is the beat's end in a long beat; routed to WP-21 as a clock-time argument to made(). No live kind is affected.\n- Deviation 14: the kept tables of hives beat2 has beaten stay until background's _IOQ/_BUD let them go (routed to WP-17/WP-30).\n- p9 now reads 3 tables / 4.7 MB after 8 dropped hives. Hives dropped while their world was cyclic garbage not yet collected are freed at the first table build after the collector runs. The first repair's 1 table came from the off-by-one, which also threw away live hives' tables.\n\nNot touched by this repair: background.py, beat2.py, hollowstand.py, hivetwin.py.",
+ "blocked": "none",
+ "notes": "Each re-verifier finding and what I did:\n\n(A, bug) The settle's makes integrated the end-of-beat occupancy and power factor.\n- Confirmed with q_make_landing: 0.42 / 0.60 / 1.20 charge and sap, 4.2 / 6.0 / 12.0 water, and 0.152 / 0.101 / 0.0 for the SHED crossing.\n- Fixed in 04ab6e5. _Window.ptl and work_hours integrate the occupants and the power factor: 1 in FULL, bank / 0.6 below it, 0 when dark or in SHED for shed <= 2, and the care fed for care kinds. made_over() is now read by lines_settle's stored lines, _water's inflow and _adapt.\n- 1993de7 makes a place emptied within the beat read its women's own units from the window's start occupancy (occ0, _per_head). This is shared with _demand; it was found by my own tone-weighted check.\n- Checks: econz Z8 (the landing for charge, sap and water; a tone-weighted leaving maker; the SHED crossing; a falling DIM bank; a cradle by its care fed) and Z7's leaving eater. Mutants: Z11, Z41-Z49.\n\n(B, minor) _prune was off by one.\n- Confirmed: q_prune2/3 showed 600 builds in 600 puts; q_tabs_beaten freed 0 of 4 beaten hives; the R4 mutant stayed green.\n- Fixed in a17ac2a. The threshold is measured on a probe entry in the same loop.\n- Check: the econz Z1 held-once case (8 builds in 8 reads on d112e0c, 2 now). Mutants: Z36, Z40.\n- Background's _IOQ/_BUD retention is documented in _prune and forget() and routed to WP-17/WP-30, to be cleared at world unload with economy.forget().\n\n(C, minor) Three rules had no check.\n- Confirmed: R1, R2 and R3 were not caught.\n- Added econz Z9 (a612b0b): the order at the dry time, the Cocoon kept beside a ward that lets go, and every pen full.\n- R1-R3 are now caught (logged as Z51-Z53).\n\nAlso found and fixed:\n- The dry time at a window's end was not recorded (a612b0b, mutant Z50).\n- The window's care reserve was read from the devices after the landings (fbf26cf, econz Z10, mutants Z38 and Z54). Z38 had passed in the first repair only through a B6 timing flake.\n\nRouting (also in report.md):\n- WP-17/WP-30: clear background's _IOQ, _BUD, _ORD and LAST with economy.forget() at world unload.\n- WP-21: give made() a clock time that reads the window's power timeline.\n- Coordinator: accept deviations 8 and 10.\n\nFiles:\n- /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-econz/sentient/hollow/economy.py\n- /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-econz/tests/test_hollow_econz.py\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/report.md (the second repair's section is first)\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/doc_delta.md (marked [repair 2])\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/mutations.txt\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/mutate.py (56 guards; the first repair's runner kept as mutate_repair1.py)\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/econz/repair2_report.json\n\nProbes, the A/B tree and the timings are under /tmp/claude-0/s/700943689241/scratchpad/factory/out/econz/r2/."
+}

@@ -1,0 +1,4 @@
+SKIP (not there yet) tests/test_hollow_castes2.py
+SKIP (not there yet) tests/test_hollow_floor2.py
+SKIP (not there yet) tests/test_hollow_factory_world.py
+[tests/test_hollow_site2.py] test_hollow_site2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18346_test_hollow_site2.log

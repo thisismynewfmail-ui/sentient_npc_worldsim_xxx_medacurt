@@ -1,0 +1,42 @@
+# worktree live on c35c8e15306de1d75c117a0d11cf9d990c2ab414
+diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
+index 1c800f9f..d71b5d9d 100644
+--- a/tests/test_hollow_factory_client.py
++++ b/tests/test_hollow_factory_client.py
+@@ -64,8 +64,9 @@ def check(ok, what):
+ COUNTED_THREE = r"""
+ import * as T from '%s';
+ export * from '%s';
+-export const COUNT = { n: 0, by: {} };
+-const wrap = (Base, name) => class extends Base { constructor(...a) { super(...a); COUNT.n++; COUNT.by[name] = (COUNT.by[name] || 0) + 1; } };
++export const COUNT = { n: 0, by: {}, who: false };          // (who: true - an object's name goes with the module and line that made it)
++const maker = () => { const m = /\/(\w+\.js):(\d+)/.exec((new Error().stack || '').split('\n').find((l) => l.includes('/js/')) || ''); return m ? ' of ' + m[1] + ':' + m[2] : ''; };
++const wrap = (Base, name) => class extends Base { constructor(...a) { super(...a); COUNT.n++; const w = COUNT.who ? name + maker() : name; COUNT.by[w] = (COUNT.by[w] || 0) + 1; } };
+ export const Vector2 = wrap(T.Vector2, 'Vector2'), Vector3 = wrap(T.Vector3, 'Vector3'), Vector4 = wrap(T.Vector4, 'Vector4'), Matrix3 = wrap(T.Matrix3, 'Matrix3'), Matrix4 = wrap(T.Matrix4, 'Matrix4');
+ export const Quaternion = wrap(T.Quaternion, 'Quaternion'), Euler = wrap(T.Euler, 'Euler'), Color = wrap(T.Color, 'Color'), Box3 = wrap(T.Box3, 'Box3'), Sphere = wrap(T.Sphere, 'Sphere');
+ export const Object3D = wrap(T.Object3D, 'Object3D'), Group = wrap(T.Group, 'Group'), Mesh = wrap(T.Mesh, 'Mesh'), InstancedMesh = wrap(T.InstancedMesh, 'InstancedMesh'), Points = wrap(T.Points, 'Points');
+@@ -467,9 +468,11 @@ if (MODE !== 'people') out.steady = G(() => {
+   // against a second read), and then the harness's own (the same loop without the renderer: its clock and its people)
+   if (MODE === 'all') {
+     const c0 = THREE.COUNT.n, t0 = TA.n, by0 = Object.assign({}, THREE.COUNT.by);
++    THREE.COUNT.who = true;
+     for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+     const by = {};
+     for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== (by0[k] || 0)) by[k] = THREE.COUNT.by[k] - (by0[k] || 0);
++    THREE.COUNT.who = false;
+     const errs = [...D._errs.keys()], batches = D._batchList.length;
+     D.dispose();
+     return { light, alloc: { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches }, errs };
+@@ -487,10 +490,12 @@ if (MODE !== 'people') out.steady = G(() => {
+   };
+   const wins = [], nul = [];
+   let fr = 0;
++  THREE.COUNT.who = true;
+   while (fr < 600) measure(true, wins);
+   const by = {};
+   for (const k in THREE.COUNT.by) if (THREE.COUNT.by[k] !== (by0[k] || 0)) by[k] = THREE.COUNT.by[k] - (by0[k] || 0);
+   const three = THREE.COUNT.n - c0, typed = TA.n - t0;
++  THREE.COUNT.who = false;
+   fr = 0;
+   while (fr < 240) measure(false, nul);
+   // what each kind's own devices allocate in a frame: the same warm scene with every other kind's frame() still, windows as

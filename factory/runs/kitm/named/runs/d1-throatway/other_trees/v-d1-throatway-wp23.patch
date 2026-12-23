@@ -1,0 +1,1992 @@
+# worktree v-d1-throatway-wp23 on 9fca724f45664b0424a2251964c8573a10b10225
+diff --git a/docs/hollow-kinds/throatway.md b/docs/hollow-kinds/throatway.md
+index e40e07e2..7079eb05 100644
+--- a/docs/hollow-kinds/throatway.md
++++ b/docs/hollow-kinds/throatway.md
+@@ -1,72 +1,109 @@
+ # Throatway Station (`throatway`)
+ 
+-Status: planned, wave D1 (WP-D1.6). Its row (`sentient/hollow/kspec/throatway.py`) is a stub with `live=False`: no hive
+-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
+-page with how it works.
+-
+ The Hollow call it Kheissa-Tesh, "the swallowing ways".
+ 
+ ## What it is
+ 
+-A station on the tubes that run through every deck. An opaque, ribbed, padded car carries one seated captive or a crate
+-of goods, swallowed along by a slow bulge of the wall; without pressure it coasts to the nearest station and opens.
++A dock on the tubes that join the hive's decks. A blunt car of black chitin stands on two rails with its tail in an iris of
++bone, held by a cage of ribs. A clothed captive sits upright in it, knees up, hands on her knees. The hatch slides shut, the
++tube swallows the car, and she is on another deck. The car is opaque: she learns no way out by looking.
+ 
+-The factory's circulation and the backbone of Keeper throughput. Translucent tubes of ribbed resin two blocks wide run
+-along the walls and down the Spine like enormous tracheae, ringed with cartilage bands; a capsule - an opaque, padded,
+-ribbed car with a sliding side hatch, holding one seated woman or a crate of goods - is swallowed along them by
+-peristalsis, a bulge racing down the tube as the bands contract, an iris of chitin plates dilating at each station.
+-Keepers choose by path cost: an order to another deck, or more than about 40 blocks' walk, becomes a walk to a station,
+-a capsule (5-20 clock s), a handoff at the far station (that deck's Keeper, or the Carillon for the hushed) and a walk
+-to the device. Every deck's gullet sends its goods to the Vault Hall in goods capsules, so Drones never climb. The
+-blindness is the point: she learns no way out. Without pressure the capsules coast to the nearest station and open, and
+-the Keepers walk.
++Nothing is moved by the clock alone. She goes where the Cantor's order for her says, and only when somebody waits there.
+ 
+ ## Where and how
+ 
+-* **Place:** every deck. The Spine: a lined 3x3 shaft from the Surface Lock beside the Maw's hood down through every
+-  deck in the Vital Column's wall; a station at each deck's hub (the Fold station on deck 1) and at each wing's head
+-  (4/6/8 by size); tubes run along each deck's Long Throat.
+-* **Places and pose:** 1, seated (upright on the capsule's padded seat, knees up, hands on her knees or the grab rail;
+-  she steps out dizzy through the side hatch; a station holds one docked capsule).
+-* **Tended by:** Keepers (send and meet), Drones (goods capsules), Wrights (stations, irises, stuck capsules).
++* **Place:** every deck. Its stations are the layout's: the gate, the Fold, the landings of the Spine, and the wings' heads.
++* **Place and pose:** 1, `throatway`: seated, both soles on the floor of the car. She faces the nose.
++* **The model:** the ring and its wreath of vertebrae, nine blades, a gullet that turns down into the floor, the cage, a pillar on
++  her left with the switchboard and three valve wheels, and a brow with three signs. Where a wall stands on that side
++  (the Blood hub) the whole station is mirrored.
+ 
+-## What it never does
++## Her ride
++
++| phase | how long | what happens |
++|---|---|---|
++| `board` | 8 s | the hatch closes, at x (1 - 0.8 x her `wedge`): a foot in it holds it back |
++| `seal` | 3 s | the seals take |
++| `wait` | until it may go, at most 60 s | the panel names the one thing that holds it |
++| `fly` | 5-20 s, by the way | her hold is the far station's from the launch; the browser draws the car in the tubes |
++| `docked` | at most 60 s | shut, until a Keeper opens it |
++| `eq` | 5 s | the hall's air is let in |
++| `open` | 8-24 s, more if she is sick or afraid | she climbs out by herself if nobody takes her on |
++
++(Clock seconds. The 60 become 100 while a Keeper stands within 4 m.)
++
++**It is not launched** without an order to another deck, with the station stopped or the iris locked, with the pressure under
++0.3, while her nausea is over 0.5, with the far cradle taken, or before a Keeper of the far deck is promised to her
++(`chores.reserve_keeper`; in a tree without it the station keeps the promise itself). A woman already on the right
++deck is let out at once. Out of the world nobody is launched.
+ 
+-An opaque car, never a translucent shell or a pod: she sits upright, knees up, and steps out through the side hatch -
+-nothing splits or opens round her. No launch unsealed, nor while her nausea is over 0.5, nor before the far deck's
+-Keeper is reserved; trips spaced; fail-open on any pressure loss (a capsule coasts to the nearest station and opens
+-itself); docking deceleration capped; fresh air in the capsule and at every station; a docked capsule with a captive
+-that no Keeper meets equalises and opens its hatch after 60 clock s, and she steps out at the station (her order is
+-kept); the player can only send her toward a way out, never into a device.
++**The pressure goes** while she rides: the car rolls to the nearest bare station, takes in air and opens by itself.
+ 
+-## The row
++**After 60 s with nobody there** it opens and she steps out dizzy. Her order is kept, and no alarm is raised.
+ 
+-| | |
+-|---|---|
+-| block | 515 `hdev_throatway` "Throatway Station", carpet, light 5 |
+-| decks, halls | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` |
+-| tier | A |
+-| places | 1, pose `throatway`; not counted as room for captives |
+-| release | "Open the hatch" |
+-| power | 0.002 idle, let go fourth when a deck runs short |
+-| makes a game hour | nothing |
+-| uses a game hour | pneuma 0.02, sap 0.001, plates 0.025 |
++## What a trip costs
+ 
+-How the rates are read: pneuma a trip, sap a dock, a plate every 40 trips.
++0.02 pneuma, 0.001 sap and a fortieth of a chitin plate, all taken at the launch. The row's plate is 0 by the hour, because
++the settle draws nothing for it. With no plate in the vaults the iris wears: after eight such trips it jams. It uses 0.002
++power at rest.
+ 
+-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
++A jolt at the launch (0.10) and one at the docking (0.12 x the dial `soft`) are all it does to her: nausea, never past 0.35.
++
++## What she does
++
++`curl`, `count`, `wedge`, `call`, `panic`, `despair`. Two of them reach the machine:
++
++* **wedge:** a foot in the hatch, only worth it while the hatch still moves.
++* **count:** the car's record keeps the seconds she counted. That share is her chance to learn the way (0.08 a trip at a full
++  count), and she gathers herself in as little as half the time once it opens.
++
++## The player's hands
++
++| verb | class | what it does |
++|---|---|---|
++| `equalise`, then `free` | release | lets the air in, then opens the hatch |
++| `reroute` | release | turns a car in the tubes to this station or to the gate, and frees her there |
++| `vent` | sabotage | the pressure to 0: every car stops at the nearest station and opens |
++| `wheels` | sabotage | the three wheels in the order of the brow's signs: no launch for two game hours |
++| `goods` | loot | a crate off the ledge, out of the hive's own goods |
++| `air`, `speak`, `tap` | care | less sick; heard through the hull |
++
++The dial `soft` only softens the docking. `unjam` and `restart` are the hive's own.
++
++`vent` is CONTROLS' "bleed the valve": `bleed` is one of the framework's harm words, and a verb of that name is refused to the
++player. The tile's key is still `bleed`.
++
++## Who tends it
++
++| chore | caste | when |
++|---|---|---|
++| `meet` | Keeper | a car has docked and is shut |
++| `free_capsule` | Wright | a car that cannot leave |
++| `unjam` | Wright | the iris jammed |
++| `goods` | Drone | crates wait at a landing and the pressure cannot carry them |
++| `restart` | Wright | the station was stopped |
++
++They work at the hull's nose and the hatch's rail, before the machine, never on her.
++
++## The tile (`tile.st`)
+ 
+ | key | step | what it says |
+ |---|---|---|
+-| `dock` | 0 | 0 empty, 1 closed, 2 open |
+-| `ir` | 0.25 | the iris, 0..1 |
+-| `pn` | 0.1 | pneuma, 0..1 |
+-| `lock` | 0 | the station locked |
+-| `bleed` | 0 | the tube bled |
++| `dock` | 0 | 0 no car or a bare one, 1 shut, 2 open |
++| `ir` | 0.25 | how far the iris stands open |
++| `pn` | 0.1 | the pressure: the light in the ring's groove |
++| `lock` | 0 | the iris is locked |
++| `bleed` | 0 | the line was vented within the last game hour |
+ | `who` | 0 | 0 nobody, 1 a captive, 2 goods |
+-| `clue` | 0 | the bone pins |
++| `clue` | 0 | `{"wheels": [a, b, c]}`, the order of the wheels, as the panel's lock makes it |
++
++`dock` 0 with `who` 1 is a car on its way here; the iris draws wide (`ir` 1) for its last three seconds.
++
++## What it never does
++
++No launch unsealed. No window, no light from inside, nothing that splits or closes round her but one sliding hatch. No
++person under eighteen, ever. No reroute into a device: every way the player can turn a car is a way out.
+ 
+-Its files: `sentient/hollow/kspec/throatway.py`, `sentient/hollow/dev_throatway.py`,
+-`sentient/hollow/klines/throatway.py`, `web/js/hollow/kind_throatway.js`, `web/js/hollow/pose_throatway.js`,
+-`tests/kinds/throatway.py`. The design: plan.md WP-D1.6, controls.md 4.3.9, client_arch.md 6.31, integration.md 2.1-2.3
+-(docs/factory-design/design/).
++Its files: `sentient/hollow/kspec/throatway.py`, `sentient/hollow/dev_throatway.py`, `sentient/hollow/klines/throatway.py`,
++`web/js/hollow/kind_throatway.js`, `web/js/hollow/pose_throatway.js`, `tests/kinds/throatway.py`. Its tests: `python3 -B
++tests/test_hollow_kind.py --kind throatway`. The design: plan.md WP-D1.6, controls.md 4.3.9, client_arch.md 6.31.
+diff --git a/sentient/hollow/dev_throatway.py b/sentient/hollow/dev_throatway.py
+index b97beb16..c0fe3074 100644
+--- a/sentient/hollow/dev_throatway.py
++++ b/sentient/hollow/dev_throatway.py
+@@ -1,11 +1,798 @@
+-"""The Throatway Station (docs/hollow-kinds/throatway.md; WP-D1.6): a stub.  Its row, kspec/throatway.py, is not live,
+-so no hive builds one; this module only registers the bones every kind starts from, so that the devices and the
+-registry name the same kinds.  The package writes the kind here and sets its row live."""
++"""The Throatway Station (WP-D1.6): a dock on the tracheae that join the hive's decks.
++
++A captive sits upright in an opaque ribbed car; the hatch slides shut, the tube swallows the car and brings it up in another
++station.  Nothing is moved by the clock alone, everything has a cause in the hive:
++
++  - she goes where the Cantor's ORDER for her says (hive["orders"]): the station nearest the ordered device on its deck.
++    No order, no trip;
++  - the car is launched only when a Keeper of the far deck is reserved for her (F3), the iris runs, the pressure carries it,
++    the far cradle is bare and she is not sick;
++  - nobody comes: 60 clock seconds after the car docked (or was closed on her) the lung in its wall lets the outside air in
++    and the hatch opens by itself; she climbs out, dizzy.  Her order stands: a Keeper may still come for her;
++  - the pressure fails (a starved Lung, a bled valve): every car in the tubes coasts to the nearest bare station and opens.
++
++One record, dev["proc"]["trip"], belongs to the station she is AT or is COMING TO, and one method, _advance, moves it on
++from its own time to now: a beat of a second and a beat of a day give the same trip.  A woman out of the world is never
++launched or let out here (no record is read by a beat): her order becomes the background's own move.
++"""
++import math
++
++from ..core import errors
++from ..core.rng import clamp
++from . import economy as ECO
++from . import kindspec as KS
++from . import logistics as LG
++from . import panel as P
++from . import panel_text as T
++from . import route as ROUTE
+ from .dev_basic import from_spec
+-from .devices import Kind, register
++from .dev_cradle import f_, fear_of, fx, has_caste, shown, unseen
++from .devices import Kind, hive_hand, register, yaw_of
++from .kspec.throatway import ROW
++from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
++from .panel import Wd as W
++
++try:
++    from . import chores as CH              # (the castes' index and the far Keeper's promise: WP-23)
++except ImportError:
++    CH = None                               # (a tree without them: the station keeps both for itself)
++
++GH = KS.GAME_HOUR
++BOARD_S, SEAL_S, EQ_S = 8.0, 3.0, 5.0   # the hatch slides shut, the seals take, the air is let in (clock seconds)
++WAIT_S = 60.0                           # nobody at the station: it opens (F3)
++KEEP_S = 100.0                          # a Keeper stands there and does nothing: it opens all the same
++WEDGE_K = 0.8                           # a foot in the hatch slows it by this share at a full flag
++PN_RUN = 0.3                            # below this pressure nothing is carried
++RIDE_NAUSEA = 0.5                       # sicker than this she is not sent
++SWALLOW_N, DOCK_N, NAUSEA_CAP = 0.10, 0.12, ROW["med"]["body.nausea"]["cap"]
++SPEED, COAST = 6.0, 3.0                 # metres a clock second, carried and coasting
++TRIP = (5.0, 20.0)
++TEND_S = 10.0                           # a failing woman closed in here goes to the recovery hall after this
++KEEPER_R = 4.0                          # a Keeper this near is at the station
++COUNT_K = 0.5                           # how much sooner she gathers herself when she kept count
++PLATE_TRIPS = 40                        # trips a chitin plate of the iris lasts
++ROUTE_P = 0.08                          # her chance to learn the way in one trip, at a full count
++DRY_TRIPS = 8.0                         # trips on worn plates before the iris jams
++UNSEEN = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
++
++NODES = {"surface_lock": ("The gate", 0, 0), "fold": ("The Fold", 0, 1), "hub_blood": ("Blood hub", 1, 1),
++         "hub_works": ("Works hub", -1, 1), "spine_d2": ("Second landing", 0, 2), "recovery": ("Recovery", 1, 2),
++         "sanguine": ("The Sanguine", -1, 2), "spine_d3": ("Third landing", 0, 3), "coil": ("The Coil", 1, 3),
++         "catacomb": ("The Catacomb", -1, 3)}
++UP = {"fold": "surface_lock", "hub_blood": "fold", "hub_works": "fold", "spine_d2": "fold", "recovery": "spine_d2",
++      "sanguine": "spine_d2", "spine_d3": "spine_d2", "coil": "spine_d3", "catacomb": "spine_d3"}
++TRUNK = ("surface_lock", "fold", "spine_d2", "spine_d3")
++WHY = {"order": "Nobody has sent for her.", "here": "She is wanted on this deck: the hatch will open.",
++       "keeper": "Nobody waits at the far end.", "pressure": "The pressure is too low to carry it.",
++       "sick": "She is too sick to be sent.", "full": "The far cradle is taken.", "lock": "The iris is locked.",
++       "halt": "The station stands still.", "far": "She is beyond your sight.", "none": "No station is near where she is wanted."}
++PHASE = {"board": "The hatch is closing on her", "seal": "The seals are taking", "wait": "Closed, and waiting",
++         "fly": "In the tube, on its way here", "docked": "Docked, and still closed", "eq": "Taking in the air of the hall",
++         "open": "Open"}
++
++
++def _d(a, b):
++    return math.dist([f_(v) for v in a[:3]], [f_(v) for v in b[:3]])
++
++
++def _first(H, nid):
++    return P._txt(str(H.name_of(nid) or "someone").split()[0])
+ 
+ 
+ @register
+ @from_spec
+ class Throatway(Kind):
+     kind = "throatway"
++
++    # ------------------------------------------------------------------------------------------------- where, and the record
++    def body_at(self, dev, slot, n=None):
++        """On the car's low seat: 0.22 m behind the anchor's middle, towards the iris, facing the hall."""
++        sc = dev.get("sc")
++        c = sc[slot] if isinstance(sc, list) and 0 <= slot < len(sc) and isinstance(sc[slot], (list, tuple)) else None
++        a = c if c is not None else dev["a"]
++        f = int(c[3]) if c is not None and len(c) > 3 else int(dev.get("f", 0) or 0)
++        yaw = yaw_of(f)
++        return [a[0] + 0.5 + math.sin(yaw) * 0.22, a[1] + 0.42, a[2] + 0.5 + math.cos(yaw) * 0.22], yaw
++
++    def st0(self, dev):
++        return dict(ROW["st"])
++
++    def trip(self, dev):
++        t = (dev.get("proc") or {}).get("trip")
++        return t if isinstance(t, dict) else None
++
++    @staticmethod
++    def _fresh(nid, t, ph="board"):
++        """Her ride's record: ph the phase, t its own time, c how far the hatch has closed, t0 since when she waits here."""
++        return {"id": nid, "ph": ph, "t": round(t, 3), "c": 0.0, "t0": round(t, 3), "t1": None, "from": None, "why": None,
++                "coast": False}
++
++    def on_enter(self, H, hive, dev, slot, n, ah, now):
++        dev.setdefault("proc", {})["trip"] = self._fresh(n.id, now)
++        ah["evq"] = []
++        dev["st"].update(dock=2, who=1)               # (the hatch stands open over her: her first thought can be her foot)
++
++    def on_free(self, H, hive, dev, slot, nid, n, by, how):
++        pr = dev.setdefault("proc", {})
++        pr.pop("trip", None)
++        if how != "transfer":
++            pr.pop("meet", None)
++            if n is not None and how != "death":
++                pr["diz"] = nid                       # (dizzy on her feet: work starts it once her release is over)
++
++    # ------------------------------------------------------------------------------------------------- the stations
++    def stations(self, H, hive):
++        """[(name, dev)] of the hive's stations: the layout's own names, else by their decks."""
++        names = {s.get("dev"): s.get("name") for s in (hive.get("a") or {}).get("stations") or () if isinstance(s, dict)}
++        out, used = [], set(names.values())
++        for dev in H.devices.devices_of(hive, self.kind):
++            nm = names.get(dev.get("id"))
++            if nm not in NODES:
++                dk = int(f_(dev.get("deck"), 1))
++                nm = next((x for x in NODES if NODES[x][2] == dk and x not in used), None)
++                used.add(nm)
++            out.append((nm or "fold", dev))
++        return out
++
++    def name_at(self, H, hive, dev):
++        return next((nm for nm, d in self.stations(H, hive) if d is dev), "fold")
++
++    def _bare(self, hive, dev, now, nid=None):
++        """Can a car come in here?  Its cradle bare, its iris free, no player's lock on it."""
++        return ECO.running(dev) and not ECO.locked_out(hive, dev, now) and (dev["occ"][0] in (None, nid))
++
++    def target(self, H, hive, dev, nid, now):
++        """(the station her order wants, None) or (None, why).  A Keeper who put her in names it himself (send)."""
++        to = (hive.get("devices") or {}).get((self.trip(dev) or {}).get("to"))
++        if to is not None and to is not dev and to.get("kind") == self.kind:
++            return to, None
++        o = next((x for x in hive.get("orders") or () if isinstance(x, dict) and x.get("id") == nid), None)
++        to = (hive.get("devices") or {}).get(o.get("to")) if o else None
++        if to is None:
++            return None, "order"
++        dk = int(f_(to.get("deck"), 1))
++        mine = [d for _, d in self.stations(H, hive) if int(f_(d.get("deck"), 1)) == dk]
++        if not mine:
++            return None, "none"
++        best = min(mine, key=lambda d: (_d(d["a"], to["a"]), str(d["id"])))
++        if best is dev or int(f_(dev.get("deck"), 1)) == dk:
++            return None, "here"
++        return best, None
++
++    def send(self, H, hive, dev, slot, to, by=None):
++        """The near Keeper's word when he has put her in: which station she is for.  True: she goes as soon as she can."""
++        T_, d = self.trip(dev), (hive.get("devices") or {}).get(to)
++        if T_ is None or T_["ph"] == "fly" or d is None or d is dev or d.get("kind") != self.kind:
++            return False
++        T_["to"] = to
++        return True
++
++    # ------------------------------------------------------------------------------------------------- the Keeper (F3)
++    @staticmethod
++    def _stands(H, u):
++        """Where a unit is: his own place while he is in the world, his record's when he is not."""
++        act = H.s.npcs.active.get(u)
++        return act.pos if act is not None else (H.s.npcs.index.get(u) or {}).get("pos")
++
++    def keeper_at(self, H, hive, dev):
++        for u in H.units_of(hive, "keeper"):
++            p = self._stands(H, u)
++            if p and _d(p, dev.get("stand") or dev["a"]) <= KEEPER_R:
++                return u
++        return None
++
++    def reserve(self, H, hive, dev, nid, now):
++        """A Keeper of this station's deck kept for her: his id, or None.  The castes' own promise (chores.reserve_keeper:
++        a free Keeper of the deck, renewed by every call); in a tree without it the nearest free one, written here."""
++        dk = max(1, int(f_(dev.get("deck"), 1)))
++        pr = dev.setdefault("proc", {})
++        by = self._promise(H, hive, dev, pr, dk, nid, now) if CH is None else CH.reserve_keeper(H, hive, nid, dk, now)
++        if by is not None:
++            pr["meet"] = {"by": by, "nid": nid, "t": round(now, 1)}
++        return by
++
++    def _promise(self, H, hive, dev, pr, dk, nid, now):
++        units = H.units_of(hive, "keeper")
++        m = pr.get("meet")
++        if isinstance(m, dict) and m.get("nid") == nid and m.get("by") in units:
++            return m["by"]
++        busy = {((d.get("proc") or {}).get("meet") or {}).get("by") for d in H.devices.devices_of(hive, self.kind) if d is not dev}
++        busy |= {o.get("by") for o in hive.get("orders") or () if isinstance(o, dict)}
++        near = []
++        for u in units:
++            p = self._stands(H, u)
++            if u not in busy and p and max(1, ROUTE.deck_of(hive, p)) == dk:
++                near.append((_d(p, dev["a"]), u))
++        return min(near)[1] if near else None
++
++    # ------------------------------------------------------------------------------------------------- her ride
++    def wedge(self, ah):
++        """Her foot in the hatch (will flag `wedge`; its one reader)."""
++        return clamp(f_(ah.get("wedge"))) if ah else 0.0
++
++    def _close(self, ah):
++        """How much of its slide the hatch makes in a clock second: x (1 - 0.8 wedge)."""
++        return (1.0 - WEDGE_K * self.wedge(ah)) / BOARD_S
++
++    @staticmethod
++    def _event(n, word):
++        ah = n.d.get("ahold") if n is not None else None
++        if isinstance(ah, dict):
++            q = ah.setdefault("evq", [])
++            if word not in q:
++                q.append(word)
++
++    def _advance(self, H, hive, dev, dtc, now):
++        """Her ride from its own time to now, phase by phase, each ending at its exact moment."""
++        pr = dev.setdefault("proc", {})
++        nid = dev["occ"][0]
++        if not nid:
++            pr.pop("trip", None)
++            return
++        T_ = self.trip(dev)
++        if T_ is None or T_.get("id") != nid:
++            T_ = pr["trip"] = self._fresh(nid, now - dtc)
++        n = H.s.npcs.active.get(nid)
++        ah = n.d.get("ahold") if n is not None else None
++        low = ECO.level(hive, "pneuma") < PN_RUN
++        T_["t"] = min(f_(T_["t"], now), now)
++        for _ in range(32):
++            t, ph = T_["t"], T_["ph"]
++            if t >= now - 1e-9 and ph not in ("wait", "fly"):
++                break
++            end, nxt = None, None
++            if ph == "board":
++                rate = self._close(ah)
++                end, nxt = t + (1.0 - T_["c"]) / rate, "seal"
++                if end > now:
++                    T_["c"] = round(T_["c"] + rate * (now - t), 6)
++            elif ph == "seal":
++                T_["s"] = T_.get("s") or t
++                end, nxt = T_["s"] + SEAL_S, "wait"
++            elif ph == "wait":
++                why = self._launch(H, hive, dev, n, T_, t, low)
++                if why is None:
++                    return                              # (she is on her way: the record went with her)
++                T_["why"] = why
++                end, nxt = T_["t0"] + self._patience(H, hive, dev, n, why), "eq"
++            elif ph == "fly":
++                if low and n is not None and not T_["coast"] and self._coast(H, hive, dev, n, T_, t):
++                    return
++                end, nxt = f_(T_["t1"], t), "docked"
++            elif ph == "docked":
++                T_["why"] = None
++                end, nxt = (t if low or T_["coast"] else T_["t0"] + self._patience(H, hive, dev, n, None)), "eq"
++            elif ph == "eq":
++                T_["e"] = T_.get("e") or t
++                end, nxt = T_["e"] + EQ_S, "open"
++            else:                                       # open: she gathers herself, and climbs out on her own
++                if n is None:
++                    T_["t"] = round(now, 3)
++                    break
++                T_["o"] = T_.get("o") or t
++                stay = clamp(8.0 + 20.0 * f_(n.body.nausea) + 6.0 * fear_of(n), 8.0, 24.0)
++                stay *= 1.0 - COUNT_K * self.counted(T_)             # (she knows how long it was, and which way is up)
++                if self.keeper_at(H, hive, dev):
++                    stay += 30.0
++                if now < T_["o"] + stay:
++                    T_["t"] = round(now, 3)
++                    break
++                H.devices.log(dev, "climbs", name=_first(H, nid))
++                H.devices.release(n, "opened")          # (nobody opened it but the car: her order is left as it is)
++                return
++            if end > now + 1e-9:
++                T_["t"] = round(now, 3)
++                break
++            self._pass(H, hive, dev, n, T_, nxt, max(t, end))
++
++    def _patience(self, H, hive, dev, n, why):
++        if why == "here":
++            return BOARD_S + SEAL_S
++        return KEEP_S if n is not None and self.keeper_at(H, hive, dev) else WAIT_S
++
++    def _pass(self, H, hive, dev, n, T_, ph, t):
++        """Into the phase ph at the moment t."""
++        was, T_["ph"], T_["t"] = T_["ph"], ph, round(t, 3)
++        if ph == "seal":
++            T_["c"] = 1.0
++            self._event(n, "hatch")
++        elif ph == "docked":
++            T_["t0"] = round(t, 3)
++            self._event(n, "dock")
++        elif ph == "open":
++            self._event(n, "open" if not T_["coast"] else "coast")
++        elif ph == "eq" and was == "docked" and T_["coast"]:
++            H.devices.log(dev, "coasted", 1, name=_first(H, T_["id"]))
++
++    def _launch(self, H, hive, dev, n, T_, t, low):
++        """The tube takes her - or the one reason why not (panel, map and bubble all show it)."""
++        nid = T_["id"]
++        if n is None:
++            return "far"
++        dst, why = self.target(H, hive, dev, nid, t)
++        if dst is None:
++            return why
++        if not ECO.running(dev):
++            return "halt"
++        if ECO.locked_out(hive, dev, t):
++            return "lock"
++        if low:
++            return "pressure"
++        if f_(n.body.nausea) > RIDE_NAUSEA:
++            return "sick"
++        if not self._bare(hive, dst, t):
++            return "full"
++        sm = H.s.npcs.index.get(nid) or {}
++        if sm.get("failing") and t < T_["t0"] + TEND_S:
++            return "keeper"
++        if not self.reserve(H, hive, dst, nid, t):
++            return "keeper"
++        a, b = self.name_at(H, hive, dev), self.name_at(H, hive, dst)
++        dur = round(clamp(_d(dev["a"], dst["a"]) / SPEED + 4.0, *TRIP), 2)
++        if not self._carry(H, dev, dst, n, T_, t, dur, dev["id"]):
++            return "full"
++        ECO.draw_line(hive, "pneuma", ROW["eats"]["pneuma"])
++        ECO.draw_line(hive, "sap", ROW["eats"]["sap"])
++        want = 1.0 / PLATE_TRIPS
++        pr = dev["proc"]
++        if ECO.draw(hive, "plates", want) < want - 1e-9:
++            pr["dry"] = round(f_(pr.get("dry")) + 1.0 / DRY_TRIPS, 4)     # (no plate to mend it: the iris wears)
++            if pr["dry"] >= 1.0:
++                pr["dry"], dev["jam"] = 0.0, True
++                H.devices.log(dev, "jammed", 2)
++        else:
++            pr["dry"] = 0.0
++        H.devices.log(dev, "trip", **{"from": NODES[a][0], "to": NODES[b][0]})
++        self._event(n, "swallow")
++        self._show(H, hive, dst, t)
++        return None
++
++    def _carry(self, H, dev, dst, n, T_, t, dur, frm, cid=None, coast=False):
++        """Her car on its way to dst: her hold goes with it (her session's end kept), the players see it ride."""
++        ah = n.d.get("ahold") or {}
++        q = list(ah.get("evq") or ())
++        rec = dict(T_)
++        if H.devices.transfer(n, dst["id"], 0, ah.get("by"), end_t=ah.get("end_t")) is not None:
++            return False
++        rec.update({"ph": "fly", "t": round(t, 3), "t1": round(t + dur, 3), "t0": round(t, 3), "dep": round(t, 3), "from": dev["id"],
++                    "why": None, "coast": coast, "to": None, "cid": cid or "cap:%s:%d" % (n.id, int(t * 10)), "s": None, "e": None, "o": None})
++        dst.setdefault("proc", {})["trip"] = rec
++        n.d["ahold"]["evq"] = q
++        self._fx(H, rec, frm, dst, dur, dev)
++        return True
++
++    def _fx(self, H, rec, frm, dst, dur, at):
++        p = (at or dst)["a"]
++        fx(H, {"t": "fx", "kind": "hollow_capsule", "id": rec["cid"], "from": frm, "to": dst["id"], "dur": round(dur, 2),
++               "cargo": "captive", "nid": rec["id"]}, [p[0] + 0.5, p[1] + 1.0, p[2] + 0.5])
++
++    def _where(self, H, hive, dev, T_, t):
++        """About where in the tubes her car is."""
++        a = (hive.get("devices") or {}).get(T_.get("from")) or dev
++        k = self.done(T_, t)
++        return [a["a"][i] + (dev["a"][i] - a["a"][i]) * k for i in range(3)]
++
++    @staticmethod
++    def done(T_, t):
++        a, b = f_(T_.get("dep"), t), f_(T_.get("t1"), t)
++        return clamp((t - a) / (b - a)) if b > a else 1.0
++
++    def _coast(self, H, hive, dev, n, T_, t):
++        """The breath goes out of the tube: the car rolls to the nearest bare station.  True: that is another one than
++        the one it was bound for (the record is there now)."""
++        here = self._where(H, hive, dev, T_, t)
++        near = [d for _, d in self.stations(H, hive) if d is dev or self._bare(hive, d, t)]
++        best = min(near, key=lambda d: (_d(d["a"], here), str(d["id"])))
++        dur = round(clamp(_d(best["a"], here) / COAST, 4.0, 12.0), 2)
++        H.devices.log(dev, "coast", 1)
++        if best is not dev and self._carry(H, dev, best, n, T_, t, dur, None, cid=T_["cid"], coast=True):
++            return True
++        T_["coast"] = True
++        T_["t1"] = round(t + dur, 3)
++        self._fx(H, T_, None, dev, dur, None)
++        return False
++
++    # ------------------------------------------------------------------------------------------------- the hooks of the clock
++    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
++        """What the ride did since her last second, felt: the jolts, and - for as long as she keeps count - her own reckoning
++        of it, in the car's record: the seconds she has counted (`n`) of those she sat there (`m`)."""
++        T_ = self.trip(dev)
++        if T_ is not None and T_.get("id") == n.id and T_["ph"] != "open":
++            T_["m"] = round(f_(T_.get("m")) + dtc, 3)
++            T_["n"] = round(f_(T_.get("n")) + dtc * clamp(f_(ah.get("count"))), 3)
++        ev = list(ah.get("evq") or ())
++        if not ev:
++            return []
++        ah["evq"] = []
++        soft = f_(P.dial(dev, "soft"), 1.0)
++        jolt = SWALLOW_N * ("swallow" in ev) + DOCK_N * soft * ("dock" in ev)
++        b = n.body
++        if jolt > 0 and b.nausea < NAUSEA_CAP:
++            b.nausea = min(NAUSEA_CAP, b.nausea + jolt)
++        if "dock" in ev:
++            count = self.counted(T_)
++            if count > 0 and H.s.npcs.rng.random() < ROUTE_P * count:
++                try:
++                    from . import social as SOC
++                    SOC.learn(H, hive, n.id, "route", at=dev["a"], deck=int(f_(dev.get("deck"), 1)), s=0.6, now=now)
++                except Exception:
++                    errors.report("a Hollow device: the way she counted", who=n.id)
++        return ev
++
++    @staticmethod
++    def counted(T_):
++        """How much of her time in the car she kept count of, 0-1."""
++        m = f_((T_ or {}).get("m"))
++        return clamp(f_(T_.get("n")) / m) if m > 0 else 0.0
++
++    def work(self, H, hive, dev, dtc, now):
++        pr = dev.setdefault("proc", {})
++        self._advance(H, hive, dev, dtc, now)
++        self._dizzy(H, pr)
++        self._alone(H, hive, dev, pr, dtc, now)
++        self._show(H, hive, dev, now)
++        return shown(dev, ROW["st"])
++
++    def _dizzy(self, H, pr):
++        """Out of the car and on her feet: a hand to her head, a few unsteady steps (the world's own `disoriented`)."""
++        nid = pr.pop("diz", None)
++        n = H.s.npcs.active.get(nid) if nid else None
++        br = (getattr(H.s.npcs, "brains", None) or {}).get(nid)
++        if n is None or br is None or n.d.get("ahold") or not n.alive:
++            return
++        try:
++            from ..ai import actions as A
++            from . import hooks as HK
++            act = A.Disoriented(dur=4.0 + 12.0 * clamp(f_(n.body.nausea)))
++            if HK.switch_ok(n, act):
++                br.switch(act, H.s.npcs)
++        except Exception:
++            errors.report("a Hollow device: her first steps out of the capsule", who=nid)
++
++    def _alone(self, H, hive, dev, pr, dtc, now):
++        """What makes each chore come due (proc.due_<job>, the rows' own rules) - and, in a tree without the castes' index
++        (chores.beat has the unseen hand), the hand nobody sees, its unseen_h later."""
++        T_ = self.trip(dev)
++        low = ECO.level(hive, "pneuma") < PN_RUN
++        due = {"meet": bool(T_ and T_["ph"] == "docked"), "free_capsule": bool(T_ and T_["ph"] == "wait" and low),
++               "unjam": bool(dev.get("jam")), "goods": bool(self._goods(H, hive, dev, now)[0] and low),
++               "restart": dev.get("on", True) is False and not dev.get("broken")}
++        since = pr.setdefault("since", {})
++        for job, on in due.items():
++            pr["due_" + job] = 1 if on else 0
++            if not on:
++                since.pop(job, None)
++                continue
++            t0 = since.setdefault(job, round(now - dtc, 3))
++            who = next(c["caste"][0] for c in ROW["chores"] if c["job"] == job)
++            if now - t0 >= UNSEEN[job] * GH and (dev["occ"][0] is None or dev["occ"][0] in H.s.npcs.active or job in ("unjam", "restart")) \
++                    and CH is None and unseen(H, dev) and has_caste(H, hive, who):
++                since.pop(job, None)
++                got = getattr(self, job)(H, hive, dev, "hive")
++                if job == "goods" and isinstance(got, dict):
++                    LG.arrive(hive, got, "haul")
++
++    def _goods(self, H, hive, dev, now):
++        """(crates wait here, a goods car rides from or to here): the deck's gullet at its landing, the Fold's arrivals."""
++        try:
++            nm = self.name_at(H, hive, dev)
++            lg = LG._st(hive) if ECO.is_v2(hive) else None
++            if lg is None or nm not in TRUNK[1:]:
++                return False, False
++            d = int(NODES[nm][2])
++            if d == 1:
++                return False, any(-2.0 <= f_(c.get("eta")) - now <= 2.0 for c in lg["fly"])
++            return not LG._empty(lg["gullet"][d - 1]), any(c.get("d") == d for c in lg["fly"])
++        except Exception:
++            errors.report("a Hollow device: the crates at a station", who=dev.get("id"))
++            return False, False
++
++    def _show(self, H, hive, dev, now):
++        """What the tile publishes: all of it read off the true state."""
++        st, T_ = dev["st"], self.trip(dev)
++        pr = dev.setdefault("proc", {})
++        pn = ECO.level(hive, "pneuma")
++        ph = T_["ph"] if T_ else None
++        crates = not T_ and self._goods(H, hive, dev, now)[0]
++        st["who"] = 1 if T_ else 2 if crates else 0           # (1 with dock 0: she is on her way here)
++        st["dock"] = (0 if ph == "fly" else 2 if ph in ("open", "board") else 1) if T_ else 2 if crates else 0
++        st["ir"] = 1.0 if ph == "fly" and f_(T_["t1"]) - now < 3.0 else 0.5 if dev.get("jam") else 0.75 if ph == "eq" else 0.25
++        n = H.s.npcs.active.get(dev["occ"][0]) if T_ else None
++        if n is not None and isinstance(n.d.get("ahold"), dict):
++            n.d["ahold"]["ride"] = ph                 # (what her body tells her: body_text)
++        st["pn"] = round(pn, 1)
++        st["lock"] = 1 if ECO.locked_out(hive, dev, now) else 0
++        if T_ is None and now - f_((pr.get("meet") or {}).get("t"), now) > 90.0:
++            pr.pop("meet", None)                      # (a promise nobody rode on lapses)
++        st["bleed"] = 1 if now - f_(pr.get("bled"), -1e9) < GH else 0
++
++    def eco_units(self, hive, dev, res, occ):
++        """The row's `eats` is a TRIP's price, taken at the launch: nothing by the hour."""
++        return 0.0
++
++    def emergency(self, H, hive, dev, slot):
++        """The override: a car on its way is drawn in at once, a closed one opens; then she is let out."""
++        T_ = self.trip(dev)
++        if T_ is None:
++            return
++        if T_["ph"] == "fly":
++            self._fx(H, T_, None, dev, 4.0, None)
++        T_["ph"] = "open"
++
++    # ------------------------------------------------------------------------------------------------- the hive's hand
++    # (each answers True when the visit is over: the work done, or nothing left to do at a chore that had closed meanwhile)
++    @staticmethod
++    def _mine(H, hive, by):
++        return by == "hive" or hive_hand(H, hive, by)
++
++    def _air_in(self, dev, job, phases):
++        T_ = self.trip(dev)
++        if T_ is not None and T_["ph"] in phases:
++            T_.update({"ph": "eq", "e": None})
++        dev.setdefault("proc", {})["due_" + job] = 0
++        return True
++
++    def meet(self, H, hive, dev, by=None, **kw):
++        """The Keeper at the station lets the air in; her order takes her from the open car."""
++        return self._mine(H, hive, by) and self._air_in(dev, "meet", ("docked",))
++
++    def free_capsule(self, H, hive, dev, by=None, **kw):
++        """A Wright opens a car the tubes have no breath to carry."""
++        return self._mine(H, hive, by) and self._air_in(dev, "free_capsule", ("seal", "wait", "docked"))
++
++    def unjam(self, H, hive, dev, by=None, **kw):
++        if not self._mine(H, hive, by) or dev.get("broken"):
++            return False
++        if dev.get("jam"):
++            ECO.resume(dev, by, hive=hive)
++        dev.setdefault("proc", {}).update(dry=0.0, due_unjam=0)
++        H.devices.touch(dev, now=True)
++        return True
++
++    def restart(self, H, hive, dev, by=None, push=True, **kw):
++        if not self._mine(H, hive, by) or dev.get("broken"):
++            return False
++        if not ECO.running(dev):
++            ECO.resume(dev, by, hive=hive)
++        dev.setdefault("proc", {})["due_restart"] = 0
++        if push:
++            H.devices.touch(dev, now=True)
++        return True
++
++    def goods(self, H, hive, dev, by=None, **kw):
++        """The tubes are too weak for crates: a Drone's armful, for the stairs (the hands carry it: nothing is stored here)."""
++        if not self._mine(H, hive, by):
++            return False
++        g = LG.haul(hive, int(f_(dev.get("deck"), 2)))
++        if not g:
++            dev.setdefault("proc", {})["due_goods"] = 0
++        return g or True
++
++    # ------------------------------------------------------------------------------------------------- the panel's values
++    def lamp(self, H, hive, dev):
++        T_ = self.trip(dev)
++        return None if T_ is None or not ECO.running(dev) else {"fly": "coming", "open": "opened", "eq": "airing"}.get(T_["ph"], "closed")
++
++    def _tokens(self, H, hive, now):
++        """The cars in the tubes on the switchboard's own lines: [{id, e, t, tone, label}]."""
++        out = []
++        names = {d["id"]: nm for nm, d in self.stations(H, hive)}
++
++        def add(cid, a, b, k, tone, label):
++            up_a, up_b = [a], [b]
++            for u in (up_a, up_b):
++                while u[-1] in UP:
++                    u.append(UP[u[-1]])
++            top = next(x for x in up_a if x in up_b)
++            legs = [(x, True) for x in up_a[:up_a.index(top)]] + [(x, False) for x in reversed(up_b[:up_b.index(top)])]
++            if legs:
++                s = clamp(k) * len(legs)
++                i = min(len(legs) - 1, int(s))
++                e, rising = legs[i]
++                out.append({"id": cid, "e": e, "t": round(s - i if rising else 1.0 - (s - i), 3), "tone": tone, "label": label})
++        for nm, d in self.stations(H, hive):
++            T_ = self.trip(d)
++            if T_ and T_["ph"] == "fly":
++                add(str(T_.get("cid")), names.get(T_.get("from"), nm), nm, self.done(T_, now), 1, _first(H, T_["id"]))
++        if ECO.is_v2(hive):
++            for c in (LG._st(hive)["fly"] or ())[:4]:
++                d = int(f_(c.get("d"), 2))
++                add("g%s" % c.get("id"), TRUNK[min(3, d)], "fold", 1.0 - (f_(c.get("eta")) - now) / max(1.0, LG.TRIP_S[d - 1]), 0,
++                    "%d crates" % int(f_(c.get("crates"), 1)))
++        return out
++
++    def riding(self, H, hive):
++        return [(d, self.trip(d)) for _, d in self.stations(H, hive) if (self.trip(d) or {}).get("ph") == "fly"]
++
++    def vals(self, H, hive, dev, slot, n, sm):
++        now, st, T_ = H.now(), dev.get("st") or {}, self.trip(dev)
++        ph = T_["ph"] if T_ else None
++        crates = self._goods(H, hive, dev, now)[0] and T_ is None
++        eq = 1.0 if ph == "open" else clamp((T_["t"] - f_(T_.get("e"), T_["t"])) / EQ_S) if ph == "eq" else 0.0
++        left = 0.0
++        if ph in ("wait", "docked"):
++            left = max(0.0, T_["t0"] + WAIT_S - now)
++        elif ph == "fly":
++            left = max(0.0, f_(T_.get("t1"), now) - now)
++        meet = ((dev.get("proc") or {}).get("meet") or {}).get("by")
++        rides = self.riding(H, hive)
++        away = []
++        for nm, d in self.stations(H, hive):
++            t = self.trip(d)
++            away.append({"at": NODES[nm][0], "is": PHASE[t["ph"]] if t else "locked" if ECO.locked_out(hive, d, now) else
++                         "jammed" if d.get("jam") else "still" if not ECO.running(d) else "bare"})
++        o = next((x for x in hive.get("orders") or () if T_ and isinstance(x, dict) and x.get("id") == T_["id"]), None)
++        to = (hive.get("devices") or {}).get(o.get("to")) if o else None
++        sick = f_(n.body.nausea) if n is not None else 0.0
++        return {
++            "ph": ph or "none", "eq": eq, "word": (PHASE[ph] if ph else "Crates stand in it" if crates else "Bare, and breathing"),
++            "why": WHY.get(T_.get("why"), "") if T_ and T_.get("why") and ph == "wait" else
++                   "The breath went out of the tube: it stopped where it could." if T_ and T_.get("coast") else "Nothing holds it.",
++            "left": "%d s" % round(left) if left > 0 else "none", "hatch": 1.0 if ph == "open" else 1.0 - T_["c"] if ph == "board" else 0.0,
++            "foot": bool(ph == "board" and n is not None and self.wedge(n.d.get("ahold")) > 0.3),
++            "for": P._txt(str(to.get("label") or KS.SPECS.get(to.get("kind"), {}).get("name") or to.get("kind"))) if to else "nowhere yet",
++            "meet": _first(H, meet) if meet else "nobody", "sick": round(sick, 2),
++            "fed": "%d s" % round(now - T_["t0"]) if T_ else "none",
++            "map": {"tok": self._tokens(H, hive, now), "e": {}}, "rides": [str(t.get("cid")) for _, t in rides],
++            "list": away, "lock": bool(st.get("lock")), "low": ECO.level(hive, "pneuma") <= PN_RUN, "pn": round(ECO.level(hive, "pneuma"), 3),
++            "crates": crates, "dry": round(f_((dev.get("proc") or {}).get("dry")), 2),
++            "tray": [{"i": 0, "k": "crate", "label": "A crate for the vaults", "n": 1}] if crates else [],
++            "bare": self._bare(hive, dev, now)}
++
++    # ------------------------------------------------------------------------------------------------- the player's hand
++    def do_equalise(self, H, hive, dev, slot, arg, by, conn):
++        T_ = self.trip(dev)
++        if T_ is None:
++            return False
++        if T_["ph"] == "fly":
++            return "It is still in the tube."
++        if T_["ph"] in ("eq", "open"):
++            return "The air is in already."
++        T_.update({"ph": "eq", "e": None, "t": round(H.now(), 3)})
++        H.devices.log(dev, "aired", name=_first(H, T_["id"]))
++
++    def do_air(self, H, hive, dev, slot, arg, by, conn):
++        n = H.s.npcs.active.get(dev["occ"][slot])
++        if n is None:
++            return WHY["far"]
++        n.body.nausea = max(0.0, f_(n.body.nausea) - 0.12)
++        self._event(n, "air")
++
++    def do_reroute(self, H, hive, dev, slot, arg, by, conn):
++        """A car in the tubes turned aside: it comes in here (or at the gate) and opens.  Whoever sent for her has lost
++        her: that is a release (G-17), with a release's alarm."""
++        try:
++            cid, way = arg
++        except (TypeError, ValueError):
++            return False
++        src, T_ = next(((d, t) for d, t in self.riding(H, hive) if str(t.get("cid")) == cid), (None, None))
++        if src is None:
++            return "That car has come in."
++        dst = dev if way == "here" else next((d for nm, d in self.stations(H, hive) if nm == "surface_lock"), None)
++        if dst is None or (dst is not src and not self._bare(hive, dst, H.now())):
++            return "There is no bare cradle for it."
++        nid = T_["id"]
++        n = H.s.npcs.active.get(nid)
++        if n is None:
++            return WHY["far"]
++        self._fx(H, T_, None, dst, clamp(_d(dst["a"], self._where(H, hive, src, T_, H.now())) / SPEED + 2.0, 4.0, 12.0), None)
++        H.devices.release(n, "freed", by, conn, spot=dst.get("stand"))
++        H.on_freed(hive, nid, by, dst)
++        hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
++        H.devices.log(dst, "turned", name=_first(H, nid))
++
++    def do_vent(self, H, hive, dev, slot, arg, by, conn):
++        dev.setdefault("proc", {})["bled"] = round(H.now(), 1)
++        H.devices.log(dev, "bled", 1)
++
++    def do_wheels(self, H, hive, dev, slot, arg, by, conn):
++        return P.Done("The three wheels bite: the iris will send nothing for two hours.")
++
++    def do_goods(self, H, hive, dev, slot, arg, by, conn):
++        """A crate off the ledge: what the vaults were waiting for.  What cannot be carried stays."""
++        if dev["occ"][0]:
++            return "Somebody sits in it."
++        deck = int(f_(dev.get("deck"), 2))
++        g = LG.haul(hive, deck)
++        if not g:
++            return "No crates stand here."
++        items = [dict(x) for x in g.get("q") or ()]
++        rest = {"n": {}, "q": []}
++        for res, u in (g.get("n") or {}).items():
++            k, unit = LG.ITEM_OF.get(res, (None, 1.0))
++            c = int(f_(u) / unit + 1e-9) if k else 0
++            if c > 0:
++                items.append({"k": k, "n": c})
++            if f_(u) - c * unit > 1e-9:
++                rest["n"][res] = f_(u) - c * unit
++        LG.gullet_put(hive, deck, rest)
++        if not items:
++            return "Nothing in it you could carry."
++        dev.setdefault("proc", {})["items"] = items
++
++    # ================================================================================================= the table
++    controls = P.Controls(
++        head=[W.gauge("pneuma", "Pressure", src="line.pneuma", lo=0, hi=1, dec=2, marks=[(PN_RUN, "nothing is carried", 2)],
++                      bands=[(0.0, PN_RUN, 2)], tip="The breath of the hive's lungs. Below the mark every car in the tubes "
++                                                    "rolls to the nearest station and opens.")],
++        tabs={
++            "held": [
++                W.section("capsule", "The car", [
++                    W.readout("car", "What it is doing", rows=[("word", "Now", "fn:word"), ("why", "What holds it", "fn:why"),
++                                                               ("left", "Time left of it", "fn:left"), ("for", "Sent for by", "fn:for"),
++                                                               ("meet", "Waiting for her here", "fn:meet")], scope="slot"),
++                    W.meter("hatch", "Hatch", src="fn:hatch", lo=0, hi=1, tip="It slows on a foot in the way."),
++                    W.meter("air", "Fresh air let in", src="fn:eq", lo=0, hi=1),
++                    W.meter("sick", "How sick the ride made her", src="fn:sick", lo=0, hi=1,
++                            marks=[(RIDE_NAUSEA, "she is not sent", 1)])]),
++                W.seq("out"), W.phrases("speak"), W.phrases("tap")],
++            "machine": [
++                W.map("map", "Switchboard", decks=[0, 1, 2, 3],
++                      nodes=[{"id": k, "label": v[0], "x": v[1], "y": v[2]} for k, v in NODES.items()],
++                      edges=[{"id": a, "a": a, "b": b} for a, b in UP.items()], src="fn:map",
++                      tip="Amber: somebody rides. Green: crates."),
++                W.list("stations", "The stations", cols=[("at", "Station"), ("is", "Its cradle")], src="fn:list"),
++                W.meter("dry", "Wear of the iris", src="fn:dry", lo=0, hi=1, marks=[(1.0, "it jams", 2)],
++                        tip="Each trip wears it. A chitin plate from the vaults mends it, when there is one."),
++                W.dial("soft"), W.tray("goods", "On the ledge", src="fn:tray")],
++            "tamper": [W.lock("wheels")]},
++        dials=[Dial("soft", "Soften the docking", unit="x", hive=1.0, lim=0.4, step=0.05, dir=-1,
++                    tip="How hard the cradle stops the car. A Wright's service puts it back.")],
++        verbs=[
++            Verb("air", "care", on="slot", label="Let her breathe the hall's air", cd=10.0,
++                 when=lambda c: WHY["far"] if c.n is None else "It is still in the tube." if c.v["ph"] == "fly"
++                 else None if c.v["sick"] > 0.02 else "She is not sick."),
++            Verb("speak", "care", on="slot", label="Speak through the hull", fx="phrase", arg=ArgSpec.keys("help", "hold", "name")),
++            Verb("tap", "care", on="slot", label="Tap on the hull", fx="tap", arg=ArgSpec.keys("hope", "wait")),
++            Verb("equalise", "release", on="slot", label="Let the air in",
++                 when=lambda c: "It is still in the tube." if c.v["ph"] == "fly" else
++                 "The air is in already." if c.v["ph"] in ("eq", "open") else None),
++            Verb("free", "release", on="slot", label=ROW["free_label"], fx="free",
++                 when=lambda c: None if c.v["ph"] == "open" else "Let the air in first."),
++            Verb("reroute", "release", label="Turn a car aside", hold=1.0, tab="machine", alarm=Alarm(noise=("clang", 0.5)),
++                 arg=ArgSpec.pair(lambda c: list(c.v["rides"]), lambda c: ["here", "lock"]),
++                 when=lambda c: None if c.v["rides"] else "Nobody rides."),
++            Verb("vent", "sabotage", label="Vent the line", hold=2.0, tab="tamper", effect="line_zero:pneuma:0",
++                 alarm=Alarm(now=0.10, found=0.05, noise=("hiss", 0.8)),
++                 when=lambda c: "There is no pressure to let out." if c.v["low"] else None,
++                 tip="All the breath goes out of the tubes. Every car in them stops at the nearest station and opens."),
++            Verb("wheels", "sabotage", label="Set the three wheels", effect="lockout:2",
++                 when=lambda c: "They have bitten already." if c.v["lock"] else None),
++            Verb("goods", "loot", label="Take a crate", effect="take:hoard", tab="machine", alarm=Alarm(found=0.05),
++                 when=lambda c: None if c.v["crates"] else "No crates stand here.")],
++        seqs=[Seq("out", "release", on="slot", label="Let her out", steps=[
++            Step("equalise", done=lambda v: v["ph"] in ("eq", "open"), ready=lambda v: v["ph"] != "fly", why="It is still in the tube."),
++            Step(None, done=lambda v: v["ph"] == "open", run=lambda v: v["ph"] == "eq", prog=lambda v: v["eq"], label="The car breathes in"),
++            Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["ph"] == "open", why="Let the air in first.")])],
++        locks=[Lock("wheels", "order", label="Three valve wheels", n=3, verb="wheels", ok_text="The wheels bite, one after another.",
++                    bad_text="The last wheel spins free.")],
++        override="Tear the hatch open", overload=True, hive_verbs=("unjam", "restart"),
++        states={"coming": ("A car is coming", 1), "opened": ("Open", 0), "airing": ("Taking in air", 1), "closed": ("Closed", 1)},
++        cos=[Cos("glow", "color", "Glow along the tube", "#ffd890")],
++        presets={"Hive": {"glow": "#ffd890"}, "Bile": {"glow": "#d0f080"}},
++        logs={"trip": "A capsule: {from} to {to}", "coast": "Pressure low: capsules coast", "coasted": "{name}'s car stopped here for want of breath",
++              "climbs": "{name} climbed out alone", "jammed": "The iris jammed on its worn plates", "aired": "The hall's air let in to {name}",
++              "turned": "{name}'s car turned aside", "bled": "The valve screamed and went quiet"},
++        exposure=())
++
++    # ------------------------------------------------------------------------------------------------- the hooks of her mind
++    def scores(self, c, d, cm, now):
++        """What a shut car asks of her that her drives alone would not order: a foot in the hatch is only worth it while the
++        hatch still moves; counting is for a cool head."""
++        fear = c["F"]
++        st = c.get("st") or {}
++        dock, who = f_(st.get("dock")), f_(st.get("who"))
++        closing = dock == 2 or not (dock or who)      # (a tile that knows nobody yet: she has only just been put in)
++        riding = dock == 0 and not closing
++        return {"curl": 0.45 + 0.25 * fear + 0.2 * c["disciplined"],
++                "count": 0.35 + 0.25 * riding + 0.45 * c["disciplined"] + 0.35 * c["intellectual"] - 0.5 * fear,
++                "wedge": (0.7 * d["resist"] + 0.3 * c["will"] + 0.2 * c["Ag"] - 0.05) if closing else -1.0}
++
++    def body_text(self, n, now):
++        ph = (n.d.get("ahold") or {}).get("ride")
++        sick = f_(n.body.nausea)
++        s = {"board": "The hatch is still sliding; there is a hand's breadth of light left.",
++             "fly": "You are moving, fast, in the dark; your back is pressed to the wall.",
++             "docked": "It has stopped. The hatch is still shut.",
++             "eq": "Cold air is coming in at the seam.", "open": "The hatch is open beside you."}.get(ph, "It is dark and close, and it is not moving.")
++        return s + (" Your stomach has not stopped moving." if sick > 0.15 else "")
+diff --git a/sentient/hollow/klines/throatway.py b/sentient/hollow/klines/throatway.py
+index f2622ef6..fdc0a4d9 100644
+--- a/sentient/hollow/klines/throatway.py
++++ b/sentient/hollow/klines/throatway.py
+@@ -1,10 +1,132 @@
+-"""The Throatway Station's words (sentient/hollow/klines/__init__.py has the format): what she says and thinks in it,
+-and the panel's answers.  A stub: empty until WP-D1.6 writes them."""
+-
+-LINES = {}
+-THOUGHTS = {}
+-PERSONA = None
+-WORDS = {}
+-PAINS = None
+-DONE = {}
++"""Her words in the Throatway Station: a dark, ribbed car, a hatch that shuts, and the feeling of floors going by.  A carter who
++counts turnings, a dairywoman who will not be hurried, a girl from the quarries who puts her boot in every door - each knows
++something about being carried.  (plain, strong): the strong line is its own, or says what she would not say aloud."""
++
++LINES = {
++    "throatway.enter": [
++        ("In there? There's no window. There's not even a handle.", "In there? There's no window. There's no damned handle."),
++        ("I'll walk. Show me the stairs and I'll walk.", "Show me the stairs, damn you, and I'll walk."),
++        ("It has a seat. Somebody thought about where I'd sit.", "It has a seat. Some bastard thought about where I'd sit."),
++        ("My father's cart had more room, and it carried turnips.", "My father's cart had more room than this, and it carried bloody turnips."),
++        ("Where does it go? You could at least say where it goes.", "Where the hell does it go? You could at least say."),
++    ],
++    "throatway.curl": [
++        ("Knees up, head down. Small things travel well.", "Knees up, head down. Let the damned thing think I'm luggage."),
++        ("Breathe through the nose. It's only a cupboard. I've hidden in cupboards.", "It's only a cupboard. A bloody awful one."),
++        ("I can hear my own coat. That's how quiet it is.", "I can hear my own coat. Gods, it's quiet."),
++        ("The wall's warm at my back. I wish it weren't.", "The wall's warm at my back. Hell, I wish it weren't."),
++        ("If {kin} were here we'd be laughing. Nearly.", "If {kin} were here we'd be laughing. Damn near."),
++    ],
++    "throatway.count": [
++        ("Eleven, twelve - a bend, left - thirteen.", "Eleven, twelve - left, the bastard - thirteen."),
++        ("Down is in the stomach. Up is in the knees. That was up.", "Down's in the stomach, up's in the knees. That was bloody up."),
++        ("Two ribs, a gap, two ribs. That's a floor. I've passed one floor.", "Two ribs, a gap, two ribs. One damned floor. I've got you now."),
++        ("I drove the road to {town} in fog. You count, and you don't guess.", "I drove to {town} in fog thick as hell. You count, you don't guess."),
++        ("Don't talk to me. I'm counting.", "Don't bloody talk to me. I'm counting."),
++    ],
++    "throatway.wedge": [
++        ("My boot's in the way? What a pity.", "My boot's in the way? What a damned pity."),
++        ("Close on that, then. Good leather, that is.", "Close on that, you ugly thing. Good leather, that is."),
++        ("I've kept a door open on a worse landlord than you.", "I've kept a door open on worse bastards than you."),
++        ("Not yet. Not yet. I'm still looking at the lamps.", "Not yet, damn it. I'm still looking at the lamps."),
++    ],
++    "throatway.call": [
++        ("Is anyone on the other side of this? Knock! Just knock!", "Is any damned soul out there? Knock! Just knock!"),
++        ("I'm in the car! The one by the iris! My name's {first}!", "I'm in the bloody car! By the iris! My name's {first}!"),
++        ("Hello? It swallows sound, this wall. Hello!", "Hello? Damn this wall, it eats every word. Hello!"),
++        ("Whoever's out there - which floor is this?", "Whoever the hell's out there - which floor is this?"),
++    ],
++    "throatway.panic": [
++        ("The wall's too near - it's too near - open it!", "The wall's too near - open the damned thing - open it!"),
++        ("There's no air in here - there's no air -", "There's no bloody air in here - there's no air -"),
++        ("I can't stand up. Let me stand up. I only need to stand up!", "I can't stand up. Damn you, let me stand up!"),
++        ("It's moving - I can't see where - stop, stop it!", "It's moving - gods, I can't see where - stop it!"),
++    ],
++    "throatway.despair": [
++        ("Every time it opens it's somewhere further from home.", "Every damned time it opens it's further from home."),
++        ("Nobody's coming. They've put me on a shelf and forgotten me.", "Nobody's coming. They've shelved me like a bloody jar."),
++        ("{kin} wouldn't know which floor to look on.", "{kin} wouldn't know which damned floor to look on."),
++        ("Let it go or let it stop. I don't mind which.", "Let it go or let it stop. I don't give a damn which."),
++    ],
++    # ---- what the station does (the row's events)
++    "throatway.hatch": [
++        ("There goes the light. All right. All right.", "There goes the light. Hell. All right."),
++        ("It didn't slam. I'd rather it had slammed.", "It didn't even slam. I'd rather the damned thing had slammed."),
++        ("Wait - I hadn't finished looking!", "Wait, damn you - I hadn't finished looking!"),
++        ("That's a good seal. My ears felt it.", "That's a bloody good seal. My ears felt it."),
++    ],
++    "throatway.swallow": [
++        ("Oh - oh, it's swallowed us - hold on, hold on -", "Oh hell - it's swallowed us - hold on -"),
++        ("My stomach's still on the last floor.", "My stomach's on the last floor, damn it."),
++        ("That was a breath. The wall took a breath, and I went with it.", "The bloody wall took a breath, and I went with it."),
++        ("Faster than a horse. Faster than anything should be, in the dark.", "Faster than a horse. Too damned fast, in the dark."),
++    ],
++    "throatway.dock": [
++        ("It's stopped. Soft as a boat. Why does that make it worse?", "Stopped. Soft as a boat. Why the hell is that worse?"),
++        ("That's a different hum. This is a different floor.", "That's a different hum. Damn me, a different floor."),
++        ("Somebody's outside. Or it's only cooling. Somebody's outside.", "Some bastard's outside. Or it's only cooling."),
++        ("Give me a moment. My legs think we're still going.", "Give me a damned moment. My legs think we're still going."),
++    ],
++    "throatway.coast": [
++        ("It's lost its breath. Ha! It ran out of breath!", "It's out of breath. Ha! The bastard ran out of breath!"),
++        ("We're rolling. Nobody's pushing. We're only rolling.", "Nobody's pushing. We're only bloody rolling."),
++        ("It opened by itself. Remember that. It opens when it's weak.", "It opened by itself. Remember that, damn it. It opens when it's weak."),
++        ("This isn't where they meant me to be. Good.", "This isn't where they meant me to be. Bloody good."),
++    ],
++    "throatway.open": [
++        ("Air. That's plain, cold, ordinary air.", "Air. Damn, that's plain cold ordinary air."),
++        ("It's open, and there's nobody. Is that a trick?", "It's open, and not a damned soul. Is that a trick?"),
++        ("Slowly. One foot. The floor's still swinging.", "Slowly. One foot. Hell, the floor's still swinging."),
++        ("They sent for me and they didn't come. I'd be cross, anywhere else.", "They sent for me and didn't bloody come. I'd be cross, anywhere else."),
++    ],
++    "throatway.air": [
++        ("Oh, that's better. Whoever did that, that's better.", "Oh, that's better. Bless whoever the hell did that."),
++        ("I can smell stone. I never thought I'd be glad of stone.", "I can smell stone. Never thought I'd be so damned glad of stone."),
++        ("Leave it so. Please. A crack is plenty.", "Leave it so, for pity's sake. A damned crack is plenty."),
++        ("My head's stopped turning. Thank you.", "My head's stopped bloody turning. Thank you."),
++    ],
++    # ---- said by a woman in another device of the hall when she first sees it (the row's amb.sight)
++    "sight.throatway": [
++        ("Somebody went into the wall. In a barrel. Into the wall.", "Somebody went into the damned wall. In a barrel."),
++        ("When that ring opens, the hair lifts on my neck. Every time.", "When that ring opens the hair lifts on my neck. Every bloody time."),
++        ("So that's how they never come back past us.", "So that's how the poor devils never come back past us."),
++        ("I counted to nine, and it came up empty.", "Nine, I counted, and it came up damned empty."),
++    ],
++}
++
++# what she does not say
++THOUGHTS = {
++    "throatway.enter": ["Look for a hinge. Everything has a hinge.", "Somebody's hair is on the seat back. Fair hair.", "Don't let them see me look at the hatch."],
++    "throatway.curl": ["If I don't touch the walls there are no walls.", "Hands on my knees. They're my knees. That's something.", "I was born in a smaller room than this."],
++    "throatway.count": ["Two ribs, a gap. Two ribs, a gap. Keep it.", "Left, up, left. Say it backwards for the way home.", "If I learn the way, it's a road. I know roads."],
++    "throatway.wedge": ["It slowed. It felt my boot, and it slowed.", "Every second it's open I can see the lamps.", "They can pull my foot in. They'll have to bend down for it."],
++    "throatway.call": ["My voice came back so small.", "Knock twice if you're a person.", "Save some breath for the next floor."],
++    "throatway.panic": ["Up, up, there's no up -", "Not a box. Not a box. Not a box.", "Find the seam. Where's the seam?"],
++    "throatway.despair": ["It's restful, being parcel. That frightens me.", "I left the lamp burning at home. It'll be out by now.", "Which floor do they stop on?"],
++    "throatway.hatch": ["That's the last of the lamps.", "It took three breaths to close. Remember three.", "I said I wouldn't shout. I haven't shouted."],
++    "throatway.swallow": ["Don't be sick. Don't be sick in here.", "Up is home. Was that up?", "It isn't falling. Falling has an end."],
++    "throatway.dock": ["Which floor? Listen. Which floor?", "I hope it's the Keeper with the slow hands, if it must be one.", "I'm not getting up first."],
++    "throatway.coast": ["So it needs breath, like me.", "Somebody did that. Somebody might have done that.", "It's weak. They won't say so. I saw."],
++    "throatway.open": ["Left foot. Hold the rim. Now look.", "There's a stair somewhere. There has to be a stair.", "If I sit still they'll find me sitting. So."],
++    "throatway.air": ["Somebody out there thinks I need air.", "That's kindness. I'd forgotten the size of it.", "Breathe it slowly. Make it last."],
++    "sight.throatway": ["Not me. Not in that.", "It breathes in before it takes one.", "Nine heartbeats, from ring to ring."],
++}
++
++PERSONA = ("You sit upright in the dark in a narrow ribbed car, on a low padded seat, your knees drawn up and your hands on them. The wall is close "
++           "behind your back and close before your face; a side hatch has slid shut and there is no handle on your side of it. Nothing holds you but "
++           "the size of the thing. The hive sends people from floor to floor in it: the wall takes a breath, the car is swallowed by a tube, and it "
++           "stops at another station so softly that only your stomach knows. Nobody sends it until somebody waits at the other end, and if nobody "
++           "comes it opens by itself. You can count the bends, call through the hull, put a foot in the hatch while it closes, or sit small and wait.")
++
++WORDS = {"curl": "sitting small in the capsule", "count": "counting the bends of the tube", "wedge": "holding the hatch with her foot",
++         "call": "calling through the hull", "panic": "fighting for room in the capsule", "despair": "waiting to be fetched from the capsule"}
++PAINS = "a car too narrow to stand in, and a floor that keeps falling away"      # a "why" in HER voice
++
++# the panel's answer to a verb, and the hive's log: cold, clinical, wrong about people
++DONE = {("throatway", "equalise"): "The lung in the car's wall fills. The hatch loosens on its rail.",
++        ("throatway", "air"): "A crack of the hall's air goes in. She stops holding her breath.",
++        ("throatway", "reroute"): "The tube turns over in its sleep. A car comes about.",
++        ("throatway", "free"): "The hatch slides back. She puts one foot out, and holds the rim.",
++        ("throatway", "vent"): "The valve screams, and the tubes go slack. Everything in them is rolling now.",
++        ("throatway", "wheels"): "The three wheels bite. The iris will send nothing for two hours."}
+ LOG = {}
+diff --git a/sentient/hollow/kspec/throatway.py b/sentient/hollow/kspec/throatway.py
+index 0d7b6d19..0122056f 100644
+--- a/sentient/hollow/kspec/throatway.py
++++ b/sentient/hollow/kspec/throatway.py
+@@ -1,23 +1,85 @@
+-"""KindSpec row: the Throatway Station, a stub until WP-D1.6 (sentient/hollow/kindspec.py; identity, place and block
+-from integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md
+-R2 and integration.md 2.3).  Plain data."""
++"""KindSpec row: the Throatway Station (WP-D1.6) - a dock on the tracheae that join the hive's decks.  An opaque ribbed
++car stands in its cradle with its tail in the iris; a captive sits upright in it and is swallowed to another deck.
++
++Where the numbers come from: ECONOMY's trip (0.02 pneuma and 0.001 sap a trip, a plate worn in 40 trips: `eats` is A
++TRIP's price, taken at the launch - dev_throatway._launch -, and the plate, a thing of the bank, is 0 by the hour), economy_minds 4 (touches, modes, events), plan 2.4
++F3 (the far Keeper, the 60 s), CONTROLS 4.3.9 (the verbs).  Plain data."""
+ 
+ ROW = dict(
+-    key="throatway", name="Throatway Station", label="Throatway Station", noun="the throatway station",
+-    describe="A station on the tubes that run through every deck. An opaque, ribbed, padded car carries one seated "
+-             "captive or a crate of goods, swallowed along by a slow bulge of the wall; without pressure it coasts to "
+-             "the nearest station and opens.",
++    key="throatway", name="Throatway Station", label="Throatway Station", noun="the throatway capsule",
++    describe="A blunt, ribbed car of black chitin with its tail in an iris of bone. One sits upright inside, knees up; the "
++             "hatch slides shut, the tube swallows, and she is on another deck. It goes only when somebody waits at the "
++             "far end, and when the pressure fails it stops at the nearest station and opens by itself.",
+     alien=("Kheissa-Tesh", "the swallowing ways"), gen=(2,), tier="A", module="dev_throatway", hooks=(),
+     deck=(0, 1, 2, 3),
+     hall=("courtyard", "intake", "hub", "bell_well", "landing_d2", "recovery", "sanguine", "landing_d3", "coil_hall"),
+     block={"id": 515, "label": "Throatway Station", "shape": "carpet", "rgb": (196, 132, 44), "light": 5},
+-    slots=1, holds=True, capacity=False, pose="throatway", crowned=False, care=False, free_label="Open the hatch",
+-    draw=0.0, idle=0.002, shed=4,
+-    # pneuma a trip, sap a dock, a plate every 40 trips
+-    makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.025}, stores={}, heat=0.0,
+-    mult=(), tray={},
++    slots=1, holds=True, capacity=False, pose="throatway", crowned=False, recovery=None, care=False,
++    passage=True,                                      # (a way through: it takes a failing woman too - to the recovery hall)
++    free_label="Open the hatch", free_s=2.0, med_drift=False,
++    draw=0.0, idle=0.002, needs_power=True, shed=4,
++    makes={}, eats={"pneuma": 0.02, "sap": 0.001, "plates": 0.0}, stores={}, heat=0.0, mult=(), tray={},
++    # dock 0 empty, 1 closed, 2 open; ir how far the iris stands open; pn the pressure; who 0 nobody, 1 a captive, 2 goods
+     st={"dock": 0, "ir": 0.25, "pn": 0.1, "lock": 0, "bleed": 0, "who": 0, "clue": 0},
+-    body={"posture": "seated"},
+-    doctrine={"wants": {}, "gate": None},
+-    live=False, distressing=True,
++    session={"kind": "transit", "cap_h": 2.0, "min_h": 0.0},
++    entry=None, exit=[], fit={},
++    # moved by the launch and the docking only, never by the hour; the cap is the kind's own
++    med={"body.nausea": {"in": 0.0, "cap": 0.35}},
++    stops=[[["body.nausea", ">", 0.5]]],
++    body={"fed": True, "warmth": 1.0, "exertion": 0.0, "temp_band": (35.9, 37.7),
++          "touches": (("back", "pressure", 0.1), ("l_shin", "pressure", 0.1), ("r_shin", "pressure", 0.1)),
++          "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
++    chores=[
++        {"job": "meet", "caste": ("keeper",), "when": [["dev.proc.due_meet", "==", 1]], "w": 1.2, "dur": 1.6,
++         "anim": "work", "needs": {}, "fn": "meet", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
++        {"job": "free_capsule", "caste": ("wright",), "when": [["dev.proc.due_free_capsule", "==", 1]], "w": 1.0,
++         "dur": 6.0, "anim": "work", "needs": {}, "fn": "free_capsule", "unseen_h": 1.0, "claim": "dev", "ttl": 60.0},
++        {"job": "unjam", "caste": ("wright",), "when": [["dev.proc.due_unjam", "==", 1]], "w": 1.6, "dur": 5.0, "anim": "work",
++         "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
++        {"job": "goods", "caste": ("drone",), "when": [["dev.proc.due_goods", "==", 1]], "w": 0.6,
++         "dur": 30.0, "anim": "carry", "needs": {}, "fn": "goods", "unseen_h": 1.0, "claim": "dev", "ttl": 90.0},
++        {"job": "restart", "caste": ("wright",), "when": [["dev.proc.due_restart", "==", 1]], "w": 1.4, "dur": 4.0, "anim": "work",
++         "needs": {}, "fn": "restart", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
++    ],
++    verbs={"free": "release", "equalise": "release", "reroute": "release", "vent": "sabotage", "wheels": "sabotage",
++           "goods": "loot", "air": "care", "speak": "care", "tap": "care", "unjam": "hive", "restart": "hive",
++           # (what the panel engine gives every table)
++           "dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"},
++    effects={"vent": "line_zero:pneuma:0", "wheels": "lockout:2", "goods": "take:hoard",
++             "override": "stop", "ov_open": "(step)", "ov_push": "break"},
++    harsh={"on": "up"},
++    mind={
++        "modes": ("curl", "count", "wedge", "call", "panic", "despair"),
++        "hm": {"curl": "endure", "count": "listen", "wedge": "resist", "panic": "claustro"},
++        "spec": {"curl": (0.0, 0.15, 0.3, (14.0, 24.0), "down", None),
++                 "count": (0.0, 0.05, 0.9, (12.0, 20.0), "up", None),
++                 "wedge": (0.45, 0.0, 1.0, (9.0, 15.0), "up", None)},
++        "class": {"wedge": "resisting"},
++        "scores": "scores", "body_text": "body_text",
++        "events": {
++            "hatch": ("curl", 3.0, "%s.hatch", [("fear", 0.1, "the hatch slid shut on me")], None),
++            "swallow": (None, 0.0, "%s.swallow", [("fear", 0.12, "the wall took a breath and swallowed me")],
++                        ("The tube swallowed the car with me in it and I felt the floors go by in the dark", -0.6, 0.6)),
++            "dock": (None, 0.0, "%s.dock", [("surprise", 0.2, "it stopped as softly as a boat")], None),
++            "coast": ("watch", 6.0, "%s.coast", [("surprise", 0.3, "the push went out of it"),
++                                                 ("hope", 0.1, "it is not as strong as it sounds")],
++                      ("The breath went out of the tube and the car rolled to a stop and opened by itself", 0.2, 0.55)),
++            "open": ("watch", 5.0, "%s.open", [("surprise", 0.2, "the hatch opened and nobody was there")], None),
++            "air": (None, 0.0, "%s.air", [("contentment", 0.05, "cold clean air on my face")], None),
++        },
++        "will": {"count": "count", "wedge": "wedge"},
++        "reads": {"wedge": "how fast the hatch closes x (1 - 0.8 wedge)",
++                  "count": "the seconds of the ride she has counted: her chance to learn the way (0.08 a trip at a full count), and "
++                           "up to half the time to gather herself once it opens"},
++        "readers": {"wedge": "Throatway.wedge", "count": "Throatway.tick"},
++        "bg": {"wedge": 0.0, "count": 0.0},
++        "context": (), "words": {"watch": "watching the hatch"},
++        "pains": "throatway", "persona": "throatway",
++        "lines": ("enter", "curl", "count", "wedge", "call", "panic", "despair", "hatch", "swallow", "dock", "coast", "open",
++                  "air"),
++    },
++    social={"adjacent": None, "range": 0.0, "channel": None},
++    amb={"sight": True, "adds": ()},
++    doctrine={"wants": {"transport": 1.3}, "gate": None},
++    live=True, distressing=True,
+ )
+diff --git a/tests/kinds/throatway.py b/tests/kinds/throatway.py
+index 90b9faca..e93b92d1 100644
+--- a/tests/kinds/throatway.py
++++ b/tests/kinds/throatway.py
+@@ -1,6 +1,323 @@
+-"""What is the Throatway Station's alone (docs/factory-design/design/plan.md, WP-D1.6; tests/test_hollow_kind.py runs it
+-after its own checks of every kind).  A stub: nothing yet."""
++"""The Throatway Station's own checks (tests/kinds/__init__.py's ctx): a hive with its four stations and somebody ordered to
++another deck.  The trip end to end, F3's two halves (no launch without the far Keeper, the 60 seconds), the pressure, the
++player's hands (a reroute is a release), the way out of every phase, and what the browser shows of it."""
++from types import SimpleNamespace as NS
++
++from sentient.hollow import devices as D
++from sentient.hollow import economy as ECO
++from sentient.hollow import logistics as LG
++
++VARS = ("fold", "spine_d2", "spine_d3", "surface_lock")
++
++
++def _keeper(bed, dev, off=9.0):
++    """A Keeper in the world, `off` metres from a station (what the castes' index asks of one: a place, a body, no cord)."""
++    u = bed.unit("keeper")
++    a = dev["a"]
++    pos = [a[0] + 0.5 + off, a[1], a[2] + 0.5]
++    bed.H.s.npcs.index[u]["pos"] = list(pos)
++    bed.H.s.npcs.active[u] = NS(id=u, pos=pos, alive=True, body=NS(unconscious=False), d={"id": u, "hollow": {}})
++    return u
++
++
++class Net:
++    """The bed's hive with a station on every deck, a cradle on deck 3 and (keeper=True) a Keeper at the third landing."""
++
++    def __init__(self, ctx, keeper=True, **kw):
++        self.ctx = ctx
++        self.bed = b = ctx.bed(var="fold", **kw)
++        self.st = {"fold": b.dev}
++        for v in VARS[1:]:
++            self.st[v] = b.device("throatway", var=v)
++        b.hive["a"]["stations"] = [{"dev": d["id"], "deck": d["deck"], "name": v, "dock": d["a"], "stand": d["stand"], "run": "spine"}
++                                   for v, d in self.st.items()]
++        self.goal = b.device("cradle", deck=3)
++        self.k = b.k
++        self.keeper = None
++        if keeper:
++            self.keeper = _keeper(b, self.st["spine_d3"])
++
++    def order(self, her, prio=1):
++        o = {"id": her.nid, "to": self.goal["id"], "why": "to work", "t": self.bed.now, "prio": prio, "fb": []}
++        self.bed.hive.setdefault("orders", [])
++        self.bed.hive["orders"] = [x for x in self.bed.hive["orders"] if x.get("id") != her.nid] + [o]
++        return o
++
++    def put(self, at="fold", **kw):
++        her = self.bed.put("calm", dev=self.st[at], **kw)
++        self.order(her)
++        return her
++
++    def ph(self, her):
++        t = self.k.trip(her.dev) if her.dev is not None else None
++        return t["ph"] if t else None
++
++    def until(self, secs, fn):
++        """Seconds until fn() held, or None."""
++        t0 = self.bed.now
++        self.bed.run(secs, step=0.5, every=1.0, until=lambda b: bool(fn()))
++        return self.bed.now - t0 if fn() else None
++
++
++def _trip(ctx):
++    for castes in (True, False):
++        import sentient.hollow.dev_throatway as M
++        was, M.CH = M.CH, (M.CH if castes else None)
++        tag = "with the castes' promise" if castes else "with the station's own"
++        try:
++            w = Net(ctx)
++            b = w.bed
++            b.line("pneuma", 0.9)
++            b.free("pneuma", "sap")
++            her = w.put()
++            end0 = her.ah.get("end_t")
++            b.run(2.0, every=1.0)
++            ctx.check(w.ph(her) in ("board", "seal") and not b.fx("hollow_capsule"), "%s: nothing leaves before it is sealed" % tag)
++            pn = b.line("pneuma")
++            t = w.until(30.0, lambda: her.dev is w.st["spine_d3"])
++            ctx.check(t is not None, "%s: sealed, she is launched to the station of the deck she is ordered to" % tag)
++            if t is None:
++                continue
++            fx = b.fx("hollow_capsule")
++            ctx.check(len(fx) == 1 and fx[0]["from"] == w.st["fold"]["id"] and fx[0]["to"] == w.st["spine_d3"]["id"]
++                      and fx[0]["cargo"] == "captive" and fx[0]["nid"] == her.nid and 5.0 <= fx[0]["dur"] <= 20.0,
++                      "%s: one capsule in the tubes, from her station to the far one, 5-20 s" % tag)
++            ctx.check(w.st["fold"]["occ"] == [None] and w.k.trip(w.st["fold"]) is None, "%s: the near cradle is bare" % tag)
++            ctx.check(b.used("plates") > 0.0 and pn - b.line("pneuma") > 0.0, "%s: the trip cost pressure and a little plate" % tag)
++            ctx.check(her.ah.get("end_t") is None or end0 is None or her.ah["end_t"] <= end0 + 1e-6, "%s: her session's end came with her" % tag)
++            ctx.check(((w.st["spine_d3"]["proc"].get("meet") or {}).get("by")) == w.keeper, "%s: the far Keeper is kept for her" % tag)
++            far, near_ = w.st["spine_d3"], w.st["fold"]
++            ctx.check(far["st"]["dock"] == 0 and far["st"]["who"] == 1 and near_["st"]["dock"] == 0 and near_["st"]["who"] == 0,
++                      "%s: the far tile says that a car is on its way, the near one that it is gone" % tag)
++            wide = w.until(25.0, lambda: far["st"]["ir"] == 1.0)
++            ctx.check(wide is not None and w.ph(her) == "fly", "%s: the far iris draws wide before she is there" % tag)
++            t = w.until(25.0, lambda: w.ph(her) == "docked")
++            t = None if t is None or wide is None else t + wide
++            ctx.check(t is not None and t <= fx[0]["dur"] + 1.6, "%s: she docks when the ride is over (%s)" % (tag, t))
++            b.run(2.0)
++            ctx.check({"hatch", "swallow", "dock"} <= set(her.events), "%s: the hatch, the swallow and the docking reached her" % tag)
++            ctx.check(0.0 < her.body.nausea <= 0.35, "%s: the ride made her a little sick (%.2f)" % (tag, her.body.nausea))
++            ctx.check(w.k.meet(b.H, b.hive, her.dev, w.keeper) is True, "%s: the Keeper at the station lets the air in" % tag)
++            ctx.check(w.until(8.0, lambda: w.ph(her) == "open") is not None, "%s: five seconds of air, then the hatch" % tag)
++            ctx.check(b.D.transfer(her.n, w.goal["id"], None, w.keeper) is None and her.dev is w.goal,
++                      "%s: he hands her on to where her order says" % tag)
++            ctx.check(b.now - b.t0 < 20.0 + ctx.GH * 2, "%s: the whole way within a trip and a game hour" % tag)
++        finally:
++            M.CH = was
++
++
++def _alone(ctx):
++    w = Net(ctx, keeper=False)
++    b = w.bed
++    her = w.put()
++    t = w.until(90.0, lambda: w.ph(her) == "eq")
++    ctx.check(not b.fx("hollow_capsule") and her.dev is w.st["fold"], "no Keeper on the far deck: no launch")
++    ctx.near("the car takes in air 60 clock seconds after it closed on her", t, 60.0, tol=1.6)
++    ctx.check(w.k.vals(b.H, b.hive, her.dev, 0, her.n, her.sm)["ph"] == "eq", "the panel shows the air coming in")
++    ctx.check(w.until(8.0, lambda: w.ph(her) == "open") is not None, "and opens")
++    ctx.check(w.until(24.0, lambda: her.dev is None) is not None, "she climbs out by herself")
++    ctx.check(any(o.get("id") == her.nid for o in b.hive["orders"]), "her order is kept")
++    ctx.check(not b.hive["stats"].get("freed"), "nobody freed her: no alarm")
++    # out of the world nobody is launched or let out by the station, whatever the step
++    w = Net(ctx)
++    her = w.put(out=True)
++    io = w.bed.io
++    w.bed.far(58.0, 1)
++    ctx.check(her.sm["taken"].get("dev") == w.st["fold"]["id"] and w.bed.io == io, "out of the world: no launch, no record read")
++    # sick, she is not sent
++    w = Net(ctx)
++    her = w.put()
++    w.bed.pins[her.nid] = {"nausea": 0.7}
++    w.bed.run(20.0)
++    ctx.check(her.dev is w.st["fold"] and w.k.trip(her.dev)["why"] == "sick", "too sick to ride: she waits")
++    # wanted on this very deck: it opens at once
++    w = Net(ctx)
++    her = w.put(at="spine_d3")
++    t = w.until(30.0, lambda: w.ph(her) == "open")
++    ctx.check(t is not None and t < 25.0, "ordered to this deck: the hatch opens at once (%s)" % t)
++
++
++def _pressure(ctx):
++    w = Net(ctx)
++    b = w.bed
++    her = w.put()
++    w.until(30.0, lambda: w.ph(her) == "fly")
++    b.run(1.0)
++    b.line("pneuma", 0.0)
++    b.run(1.5)
++    fx = b.fx("hollow_capsule")
++    ctx.check(len(fx) == 2 and fx[1]["id"] == fx[0]["id"] and fx[1]["from"] is None, "the pressure gone: the same car, from where it is")
++    ctx.check(w.k.trip(her.dev)["coast"] and her.dev in w.st.values(), "it coasts to a station")
++    ctx.check(her.dev is not w.st["spine_d3"], "to a nearer one than it was bound for")
++    t = w.until(25.0, lambda: w.ph(her) == "open")
++    ctx.check(t is not None, "and opens there by itself (%s s)" % t)
++    b.run(1.5)
++    ctx.check("coast" in her.events, "she feels the breath go out of it")
++    # a launch is refused below 0.3
++    w = Net(ctx)
++    w.bed.line("pneuma", 0.29)
++    her = w.put()
++    w.bed.run(20.0)
++    ctx.check(her.dev is w.st["fold"] and w.k.trip(her.dev)["why"] == "pressure", "below 0.3 nothing is carried")
++    ctx.check("free_capsule" in w.bed.open_chores(), "a Wright is called to a car that cannot leave")
++    ctx.check(w.bed.do("free_capsule") and w.ph(her) == "eq", "and opens it")
++
++
++def _hands(ctx):
++    k = D.KINDS["throatway"]
++    ctx.check(k.free_label == "Open the hatch", "the release verb reads \"Open the hatch\"")
++    w = Net(ctx)
++    b = w.bed
++    her = w.put()
++    w.until(30.0, lambda: w.ph(her) == "fly")
++    b.beside(w.st["spine_d2"])
++    cid = w.k.trip(her.dev)["cid"]
++    a0 = b.hive.get("alarm", 0.0)
++    got = b.act("reroute", None, [cid, "here"], dev=w.st["spine_d2"])
++    ctx.check(got.ok, "a car in the tubes is turned aside (%s %s)" % (got.code, got.text))
++    fx = b.fx("hollow_capsule")
++    ctx.check(len(fx) == 2 and fx[1]["id"] == cid and fx[1]["from"] is None and fx[1]["to"] == w.st["spine_d2"]["id"],
++              "the same car, from where it is, to the player's station")
++    ctx.check(her.dev is None and b.hive["stats"].get("freed") == 1, "a reroute is a release: she is free, the alarm told so")
++    s = w.st["spine_d2"]["stand"]
++    ctx.check(not any(o.get("id") == her.nid for o in b.hive["orders"]), "nobody's order stands for her")
++    ctx.check(all(o is None for d in w.st.values() for o in d["occ"]), "she is in no station")
++    ctx.check(b.hive.get("alarm", 0.0) >= a0 and s is not None, "the alarm did not fall")
++    # the way out of each phase: the sequence, and the override from the tube
++    for ph in ("board", "wait", "docked", "fly", "coast"):
++        w = Net(ctx, keeper=ph in ("docked", "fly", "coast"))
++        b = w.bed
++        her = w.put()
++        if ph == "coast":
++            w.until(30.0, lambda: w.ph(her) == "fly")
++            b.line("pneuma", 0.0)
++            b.run(1.5)
++        else:
++            w.until(50.0, lambda: w.ph(her) == ph)
++        dev = her.dev
++        b.beside(dev)
++        blood, pain = her.body.blood, her.body.pain
++        if ph in ("fly", "coast"):
++            w.k.emergency(b.H, b.hive, dev, 0)
++            b.D.free_slot_by(b.hive, dev, 0, "p", None)
++        else:
++            b.release(her)
++        ctx.check(her.dev is None and her.body.blood >= blood - 5.0 and her.body.pain <= pain + 0.02, "out, whole, from a car that is: %s" % ph)
++    w = Net(ctx)
++    b = w.bed
++    her = w.put()
++    w.until(50.0, lambda: w.ph(her) == "docked")
++    b.run(1.0)
++    b.beside(her.dev)
++    sick = her.body.nausea
++    got = b.act("air", 0, dev=her.dev)
++    ctx.check(got.ok and her.body.nausea < sick, "the hall's air: less sick (%.2f from %.2f)" % (her.body.nausea, sick))
++    soft = w.st["spine_d3"]
++    ctx.check(b.act("dial", None, ["soft", 0.4], dev=soft).ok and b.D.tile(b.hive, soft) is not None, "the docking can be softened")
++    # the wheels lock trips not yet launched, never one in the tube
++    w = Net(ctx)
++    b = w.bed
++    her = w.put()
++    w.until(30.0, lambda: w.ph(her) == "fly")
++    b.effect("wheels")
++    ECO.sabotage(b.H, b.hive, w.st["spine_d3"], "lockout:2", "p", b.now)
++    ctx.check(w.until(25.0, lambda: w.ph(her) == "docked") is not None and her.dev is w.st["spine_d3"], "a lock leaves a car in the tube alone")
++    her2 = w.put()
++    b.run(20.0)
++    ctx.check(her2.dev is w.st["fold"] and w.k.trip(her2.dev)["why"] == "lock", "and holds the next one")
++
++
++def _goods(ctx):
++    w = Net(ctx)
++    b = w.bed
++    LG.gullet_put(b.hive, 2, {"n": {"plates": 3.0}, "q": [{"k": "bread", "n": 2}]})
++    b.line("pneuma", 0.0)
++    b.run(1.0, every=1.0)
++    dev = w.st["spine_d2"]
++    ctx.check(dev["st"]["who"] == 2 and dev["st"]["dock"] == 2, "crates wait on the ledge of the deck's landing")
++    b.beside(dev)
++    n0 = sum(1 for x in b.H.s.player.inv.slots if x)
++    got = b.act("goods", None, 0, dev=dev)
++    ctx.check(got.ok and sum(1 for x in b.H.s.player.inv.slots if x) > n0, "a crate is taken: real things out of the hive's own goods (%s)" % got.code)
++
++
++def _will(ctx):
++    a, b = ctx.beds(2, mind=False)
++    ha, hb = a.put("calm"), b.put("calm")
++    for bed, her, v in ((a, ha, 0.0), (b, hb, 1.0)):
++        her.pin(wedge=v)
++    a.run(0.5, step=0.5, every=0.5)
++    b.run(0.5, step=0.5, every=0.5)
++    a0, b0 = a.k.trip(a.dev)["c"], b.k.trip(b.dev)["c"]
++    a.run(1.0, step=0.5, every=0.5)
++    b.run(1.0, step=0.5, every=0.5)
++    ta, tb = a.k.trip(a.dev)["c"] - a0, b.k.trip(b.dev)["c"] - b0
++    ctx.near("a foot in the hatch slows it x (1 - 0.8 wedge)", tb, ta * 0.2, rel=0.05)
++
++
++def _count(ctx):
++    """She keeps count: it is in the car's record, it gets her out sooner, and only the counted part of the way counts."""
++    out = []
++    for v in (0.0, 1.0):
++        w = Net(ctx, keeper=False, mind=False)
++        b = w.bed
++        her = w.put()
++        her.pin(count=v, fear=0.0)
++        w.until(90.0, lambda: w.ph(her) == "open")
++        share = w.k.counted(w.k.trip(her.dev))
++        out.append((share, w.until(40.0, lambda: her.dev is None)))
++    ctx.check(out[0][0] == 0.0 and out[1][0] > 0.95, "the record knows what she counted: %s" % (out,))
++    ctx.check(out[0][1] is not None and out[1][1] is not None and out[1][1] < 0.75 * out[0][1], "she who kept count is on her feet sooner: %s s" % (
++        [x[1] for x in out],))
++
++
++def _client(ctx):
++    try:
++        src, pose = ctx.js("kind"), ctx.js("pose")
++    except OSError:
++        return ctx.check(False, "the client files are there")
++    ctx.check("'glass'" not in src and '"glass"' not in src, "the car is opaque: no glass anywhere in it")
++    k = D.KINDS["throatway"]
++    got = ctx.node("""
++import kind from './js/hollow/kind_throatway.js';
++console.log(JSON.stringify({ seats: kind.seats, pose: kind.pose, low: kind.low, sil: kind.standin }));
++""")
++    if got is None:
++        return None
++    dev = {"a": [0, 0, 0], "f": 0}
++    (x, y, z), yaw = k.body_at(dev, 0)
++    s = got["seats"][0]
++    ctx.check(abs(s[0] - (x - 0.5)) < 1e-6 and abs(s[1] - y) < 1e-6 and abs(abs(s[2]) - abs(z - 0.5)) < 1e-6 and s[3] == 0,
++              "the seat the browser draws is where the server holds her, upright: %s" % (s,))
++    ctx.check(got["pose"] == "throatway" and "registerPose('throatway'" in pose, "its pose is its own")
+ 
+ 
+ def checks(ctx):
+-    return []
++    for f in (_trip, _alone, _pressure, _hands, _goods, _will, _count, _client):
++        f(ctx)
++    return ctx.results
++
++
++def _go(bed, her, t):
++    """A far station, an order for its deck and a Keeper there: she rides."""
++    if t == 0 or not bed.hive.get("orders"):
++        far = bed.device("throatway", var="spine_d3")
++        goal = bed.device("cradle", deck=3)
++        _keeper(bed, far)
++        bed.hive["orders"] = [{"id": her.nid, "to": goal["id"], "why": "to work", "t": bed.now, "prio": 1, "fb": []}]
++
++
++def _coast(bed, her, t):
++    _go(bed, her, t)
++    if any(((d.get("proc") or {}).get("trip") or {}).get("ph") == "fly" for d in bed.hive["devices"].values()):
++        bed.line("pneuma", 0.0)                          # (the breath goes while she is on her way)
++
++
++def _crates(bed, her, t):
++    """Crates wait at a landing: there is no gullet at the surface, so the hand goes to the one of the second deck."""
++    if t == 0:
++        bed.dev = bed.device("throatway", var="spine_d2")
++        LG.gullet_put(bed.hive, 2, {"n": {"plates": 3.0}, "q": []})
++
++
++REACH = {"swallow": _go, "dock": _go, "coast": _coast, "hollow_capsule": _go, "verb:reroute": _go, "verb:goods": _crates}
+diff --git a/web/js/hollow/kind_throatway.js b/web/js/hollow/kind_throatway.js
+index 1f0e4a97..4764f1b3 100644
+--- a/web/js/hollow/kind_throatway.js
++++ b/web/js/hollow/kind_throatway.js
+@@ -1,5 +1,293 @@
+-// The Throatway Station (docs/hollow-kinds/throatway.md; WP-D1.6, CLIENT 6.31): stubKind's placeholder over its anchor
+-// until the package draws it. No hive builds one while its row is not live.
+-import { stubKind } from './kinds_common.js';
++// kind_throatway.js - the Throatway Station: the mouth of a tube that joins the hive's decks. A ring of vertebrae stands
++// up out of the floor round an iris of chitin scales; behind it a ribbed gullet turns down into the hive. Fingers of bone
++// reach forward out of the ring and hold a blunt black car by its back; its flank slides up over its own roof, and inside is
++// one low seat. A pillar of long bones on the hatch's side carries the switchboard and three valve wheels.
++//
++// WHAT EACH PART SHOWS: the car - is there one here (it is squeezed through the iris when the tube takes or brings one); its
++// hatch - shut on somebody, open for the next (st.dock); how far the iris stands open - st.ir (it draws wide three seconds
++// before an arrival); the crates in the car - goods (st.who 2); the glyphs over the ring - the order of the wheels (st.clue.wheels),
++// dark while the station is locked; the ring's groove and the breath from its seam - the pressure (st.pn), a bleed (st.bleed).
++//
++// The car is opaque and nothing burns inside the tube. The numbers of CLIENT 6.31 and CONTROLS 4.3.9 (the switchboard at her
++// left, wheels at 1.1 m) are moved to where the generator leaves room: most docks are niches two cells wide and one deep, free
++// only on the hatch's side (docs/hollow-kinds/throatway.md has the table), so everything a hand needs is on that side, the
++// ring stands just before the back wall, and what lies behind it may vanish into the wall. The Hub's blood gate is free on the
++// other side: the 'm' variant is the same machine, mirrored.
++import * as THREE from 'three';
++import { c01, box, mergeX, sweep, latheX, pathArc, rootFlare, boneKnot, tendonWrap, ribBand, longBone, vertebralArch, webbing, ribTube,
++  capsule, iris } from './biomech.js';
++import { setWord } from './bmat.js';
++import { TAU, GLYPH_NUM0 } from './anchors.js';
++import { glyphWord } from './panel_math.js';
++import { seat, glowStep, pulseStep } from './kinds_common.js';
++const k01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);                  // (junk -> 0; for the frame: no number is boxed)
+ 
+-export default stubKind('throatway', { shape: 'carpet', deck: null, tier: 'standard', slots: 1, pose: 'throatway' });
++// ---- the plan, in metres: x to her right (the hatch's side), y up from the anchor cell's floor, z toward her back
++const CAR_LEN = 1.9, CAR_Z = 0.13, CAR_Y = 0.219;      // its floor's middle; the seat's cushion gives a centimetre under the place the server holds her at (0.42)
++const AXIS = CAR_Y + 0.85;                             // the tube's axis, the iris's middle
++const RING_Z = 0.4, RING_R = 0.965;                    // the iris: the car's greatest reach is 0.925, its hatch slid over the roof too
++const HATCH = [-0.62, 0.46], HATCH_A = 0.98;           // the opening along the car and round it (either side of +x)
++const SLIDE = 2 * HATCH_A + 0.12;                      // how far round the hatch slides, over the roof
++const NOSE = CAR_Z - CAR_LEN / 2;                      // where the car's nose is at rest
++const BLADES = 9;
++const PILLAR = 1.19;                                   // the pillar's middle
++const BOARD = [PILLAR, 1.42, 0.22];                    // the switchboard's face
++const WHEELS = [[PILLAR - 0.15, 0.98], [PILLAR + 0.13, 0.9], [PILLAR - 0.04, 0.72]], WHEEL_Z = 0.17;
++const WORD_Y = AXIS + RING_R * 1.16 + 0.17, WORD_Z = RING_Z - 0.1;    // the glyphs over the ring
++
++const at = (r, a, z) => [Math.cos(a) * r, AXIS + Math.sin(a) * r, z];
++// the ribs that cage the car from behind: [angle round the axis at the root, at the tip, how far forward, thickness]; none over
++// the opening (it reaches 0.98 either side of 0), all outside the hatch's way (0.925)
++const RIBS = [[1.22, 1.12, 0.62, 0.05], [1.6, 1.5, 1.02, 0.062], [2.06, 2.0, 1.12, 0.066], [2.54, 2.56, 1.06, 0.062], [3.04, 3.16, 0.98, 0.058], [3.56, 3.74, 0.86, 0.052], [-1.2, -1.12, 0.6, 0.05]];
++const ribPath = ([a, b, len]) => {
++  const p = [];
++  for (let i = 0; i <= 5; i++) { const u = i / 5, w = a + (b - a) * u; p.push(at(RING_R * 1.17 + 0.09 * Math.sin(Math.PI * Math.min(1, u * 1.25)) - 0.13 * u * u, w, RING_Z + 0.06 - len * Math.sin(u * 1.5) / Math.sin(1.5))); }
++  return p;
++};
++
++// a geometry mirrored left to right, its faces still facing out
++function mirror(g) {
++  g.scale(-1, 1, 1);
++  const n = g.attributes.normal, ix = g.index;
++  if (n) for (let i = 0; i < n.count; i++) n.setX(i, -Math.abs(n.getX(i)) * Math.sign(n.getX(i) || 1));
++  if (ix) { const a = ix.array; for (let i = 0; i + 2 < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } }
++  return g;
++}
++
++function shapes(g) {
++  if (g.throatwayBlade) return;
++  g.throatwayBlade = iris({ style: 'scale', R: RING_R, blades: BLADES, th: 0.026, q: 0.6 }).blade;
++}
++
++// the scales laid for an opening k (0 shut .. 1 drawn into the ring): each turns about its root and draws in. Written into the
++// instances' own array: nothing is made
++function layBlades(m, k) {
++  const e = m.instanceMatrix.array, s = 1 - 0.93 * Math.pow(k, 1.6), turn = 0.62 * k;
++  for (let i = 0; i < BLADES; i++) {
++    const a = i * TAU / BLADES, o = i * 16, c = Math.cos(a), sn = Math.sin(a), c2 = Math.cos(a + turn) * s, s2 = Math.sin(a + turn) * s;
++    e[o] = c2; e[o + 1] = 0; e[o + 2] = s2; e[o + 3] = 0;
++    e[o + 4] = 0; e[o + 5] = 1; e[o + 6] = 0; e[o + 7] = 0;
++    e[o + 8] = -s2; e[o + 9] = 0; e[o + 10] = c2; e[o + 11] = 0;
++    e[o + 12] = (c - c2) * RING_R; e[o + 13] = 0; e[o + 14] = (sn - s2) * RING_R; e[o + 15] = 1;
++  }
++  m.instanceMatrix.needsUpdate = true;
++}
++
++const KIND = {
++  tier: 'standard', at: [0, 1.1, 0], far: true, batch: true, ownGlow: true,
++  seats: [seat(0, 0.42, 0.22)], pose: 'throatway',
++  standin: { on: 'despair', off: 'despair', night: 'doze', mix: [['panic', 0.1], ['endure', 0.3]] },
++  demo: { st: { dock: 2, ir: 0.25, pn: 0.8, lock: 0, bleed: 0, who: 1, clue: { wheels: [2, 0, 1] } }, st2: { dock: 1, ir: 0.25, pn: 0.8, lock: 0, bleed: 0, who: 1, clue: { wheels: [2, 0, 1] } }, occ: 1 },
++  reads: ['dock', 'ir', 'pn', 'lock', 'bleed', 'who', 'clue'],
++  budget: { draws: 9, drawsFar: 4, tris: 14000 },
++  view: [1.1, 4.3, 0.14, 0.62, -0.9], detail: [0.55, 1.0, -0.05, 2.3, 1.2, 0.12], cam: [4.5, 1.8, -0.15],
++  beacons: [[0, WORD_Y, WORD_Z, 0.8, 'glow']],
++  pick: [[-0.98, 0, -0.86, 0.98, 2.2, 0.5], [0.98, 0, -0.1, 1.5, 1.75, 0.5]],
++  // (every point is before the ring and within reach of the station's stand, whichever side the generator put it)
++  service: { meet: ['valve', [0.42, 1.2, -0.72]], free_capsule: ['lever', [0.3, 0.9, -0.8]], unjam: ['lever', [0.42, 0.9, -0.76]],
++    goods: ['lift', [0.42, 0.8, -0.74], 'crate'], restart: ['valve', [0.38, 1.3, -0.74]] },
++  // (the mirrored station: its boxes and points mirrored with it)
++  layoutOf: (dev) => (dev.g && dev.g.var === 'hub_blood' ? MIRRORED : null),
++  sound: { r: 18, fn: 'throatway' },
++  variant: (dev) => (dev.g && dev.g.var === 'hub_blood' ? 'm' : ''),
++
++  // what her pose needs of the machine: how far the hatch stands open, and on which side of her it is
++  hx(D, dev, v, s, out) { out.hat = v.s.hat; out.mx = v.mx; },
++
++  parts(q, variant) {
++    const far = q < 0.7, qb = far ? 0.3 : 0.6, bone = [], chitin = [], glow = [];
++    const toRing = (g) => g.rotateX(-Math.PI / 2).translate(0, AXIS, RING_Z);          // (an iris is made lying: its up is out, toward -z)
++    // ---- the ring: the iris's frame in a wreath of vertebrae, standing on two flared roots
++    const f = iris({ style: 'scale', R: RING_R, blades: BLADES, th: 0.032, q: far ? 0.3 : 0.45 });
++    f.blade.dispose();
++    bone.push(toRing(f.ring));
++    const wreath = pathArc([0, AXIS, RING_Z + 0.09], RING_R * 1.13, -Math.PI / 2 + 0.5, Math.PI * 1.5 - 0.5, 30, 'z');
++    if (far) bone.push(sweep(wreath, 0.1, { radial: 5, nseg: 26, knot: 0.4, q: 1 }));
++    else {
++      bone.push(vertebralArch(wreath, { q: 0.36, pitch: 0.61, vert: { r: 0.125, h: 0.15, proc: 0.26, trans: 0.12, artic: false }, back: [0, 0, 1] }));
++      chitin.push(sweep(wreath, 0.1, { radial: 6, nseg: 22 }));
++    }
++    for (const s of [-1, 1]) {
++      const a = at(RING_R * 1.13, -Math.PI / 2 + s * 0.55, RING_Z + 0.09), foot = [s * 0.72, 0, RING_Z + 0.02];
++      bone.push(longBone(a, [foot[0], 0.1, foot[2]], { q: qb, r: 0.055, seed: 6 + s }), rootFlare(foot, [0, 1, 0], 0.07, { q: far ? q : 0.7, seed: 11 + s, spread: 2.1, h: 0.2, roots: 2 }));
++    }
++    // ---- the gullet: ribbed, swelling behind the ring, then a neck that turns down into the floor
++    const throat = [[0, AXIS, RING_Z + 0.02], [0, AXIS, 0.85], [0, AXIS - 0.02, 1.25], [0, AXIS - 0.24, 1.52], [0, 0.42, 1.6], [0, -0.06, 1.6]];
++    const bore = (t) => 1.03 - 0.03 * t - 0.62 * Math.pow(c01((t - 0.36) / 0.4), 1.5) * (1 - 0.12 * c01((t - 0.76) / 0.24));
++    chitin.push(far ? sweep(throat, bore, { radial: 9, nseg: 12, q: 1 }) : ribTube(throat, bore, { q: 0.5, ribs: 4, ribAmp: 0.055, ribSharp: 4, radial: 22 }));
++    // (two cords ride along it)
++    if (!far) for (const s of [-1, 1]) chitin.push(sweep([at(1.1, Math.PI / 2 + s * 0.9, RING_Z + 0.12), at(1.12, Math.PI / 2 + s * 0.75, 0.9), at(0.9, Math.PI / 2 + s * 0.6, 1.4), [s * 0.34, 0.5, 1.6], [s * 0.4, 0, 1.68]], 0.04, { radial: 5, nseg: 14, knot: 0.3, q: 1 }));
++    // ---- the ribs: a chest grown round the car, each rooted between two vertebrae of the wreath; dark webs hold them near the root
++    const cage = RIBS.map(ribPath);
++    RIBS.forEach((r, i) => {
++      bone.push(sweep(cage[i], (t) => r[3] * (0.8 + 0.55 * Math.exp(-((t / 0.07) ** 2)) + 0.2 * Math.sin(Math.PI * Math.min(1, t * 1.3)) - 0.72 * t * t * t), { radial: far ? 4 : 7, nseg: far ? 5 : 11, cap: true, q: 1, knot: far ? 0 : 0.25, up: [Math.cos(r[0]), Math.sin(r[0]), 0], profile: (u) => [Math.cos(u) * (1 + 0.35 * Math.pow(Math.max(0, Math.cos(u)), 5)), 0.72 * Math.sin(u)], aK: i }));
++      if (!far) chitin.push(tendonWrap(cage[i], 0.04, 0.12, r[3] * 0.9, { q: 0.4, turns: 1.5, a0: i }));
++    });
++    if (!far) for (let i = 1; i < 5; i++) chitin.push(webbing(cage[i].slice(0, 4), cage[i + 1].slice(0, 4), { q: 0.7, nu: 9, nv: 4, sag: 0.12, sagDir: [Math.cos(RIBS[i][0] + 0.25) * -0.45, Math.sin(RIBS[i][0] + 0.25) * -0.45, 0.9], ties: 2 }));
++    // ---- the cradle: two rails under the runners on three knuckled sleepers; the car's weight is seen to rest on something
++    for (const s of [-1, 1]) bone.push(sweep([[s * 0.26, 0.2, -0.78], [s * 0.26, 0.15, -0.62], [s * 0.26, 0.15, 0], [s * 0.26, 0.17, RING_Z]], (t) => 0.036 - 0.012 * Math.pow(Math.abs(2 * t - 1), 5), { radial: 5, nseg: far ? 5 : 12, cap: true, knot: far ? 0 : 0.3, q: 1 }));
++    // (and a dark tongue under them, over the anchor block)
++    chitin.push(sweep([[0, 0.02, -0.66], [0, 0.045, -0.5], [0, 0.045, 0], [0, 0.04, 0.6]], (t) => 0.55 - 0.1 * Math.pow(Math.abs(2 * t - 1), 6), { radial: 8, nseg: far ? 3 : 7, cap: true, q: 1, profile: (u) => [Math.sign(Math.cos(u)) * Math.pow(Math.abs(Math.cos(u)), 0.4), 0.075 * Math.sign(Math.sin(u)) * Math.pow(Math.abs(Math.sin(u)), 0.5)], up: [1, 0, 0] }));
++    for (const z of far ? [-0.35] : [-0.56, -0.18, 0.2]) bone.push(ribBand([[-0.5, 0.0, z], [-0.27, 0.11, z], [0, 0.07, z], [0.27, 0.11, z], [0.5, 0.0, z]], 0.045, { q: far ? 0.3 : 0.6, segs: 12, tip: 1, head: 1, keel: 0, up: [0, 1, 0] }));
++    // ---- the pillar: two long bones out of one root, knuckled, the switchboard's plate and the wheels' yoke between them
++    const root = [PILLAR + 0.02, 0, RING_Z - 0.04], crown = [PILLAR + 0.05, 1.72, RING_Z - 0.02], knee = [PILLAR + 0.1, 0.62, RING_Z - 0.02];
++    bone.push(rootFlare(root, [0, 1, 0], 0.075, { q: far ? q : 0.7, seed: 31, spread: 1.9, h: 0.26, roots: 4 }), longBone([root[0], 0.12, root[2]], knee, { q: qb, r: 0.048, seed: 8 }),
++      longBone(knee, crown, { q: qb, r: 0.042, seed: 12 }), boneKnot(knee, 0.075, { q: far ? 0.3 : 0.6, seed: 3 }), boneKnot(crown, 0.066, { q: far ? 0.3 : 0.6, seed: 4 }),
++      ribBand([crown, [PILLAR - 0.12, 1.86, RING_Z], at(RING_R * 1.14, 0.62, RING_Z + 0.06)], 0.034, { q: far ? 0.35 : 0.6, tip: 0.8, up: [0, 0, 1] }));
++    // the board: a dished plate in a rim of bone (its lines are the panel's), leaned back to a standing eye
++    const plate = (g) => g.rotateX(-Math.PI / 2 + 0.16).translate(...BOARD);
++    chitin.push(plate(latheX([[0, 0.004], [0.14, 0.002], [0.185, 0.02], [0.2, 0.0], [0.17, -0.05], [0, -0.07]], { q: far ? 0.4 : 0.8, seg: 18 }).scale(0.95, 1, 1.2)));
++    bone.push(plate(sweep(pathArc([0, 0.018, 0], 0.196, 0, TAU, 24), 0.018, { closed: true, radial: 5, nseg: far ? 10 : 30, knot: far ? 0 : 0.4, q: 1 }).scale(0.95, 1, 1.2)));
++    // (the map on it: the four mouths of the tube and the way between them)
++    if (!far) for (const m of [[[-0.1, 0.03, 0.12], [-0.03, 0.03, 0.05], [0.02, 0.03, 0.0], [0.0, 0.03, -0.14]], [[0.02, 0.03, 0], [0.08, 0.03, 0.04], [0.11, 0.03, 0.11]], [[-0.03, 0.03, 0.05], [-0.1, 0.03, 0.0], [-0.12, 0.03, -0.07]]]) glow.push(plate(sweep(m, (t) => 0.003 + 0.004 * (t > 0.9 ? 1 : 0), { radial: 3, nseg: 5, q: 1 })));
++    // the wheels: three valves, each on its stem from the pillar
++    WHEELS.forEach(([x, y], i) => {
++      const r = 0.085 - 0.008 * i;
++      bone.push(sweep(pathArc([x, y, WHEEL_Z], r, 0, TAU, 18, 'z'), 0.014, { closed: true, radial: far ? 3 : 4, nseg: far ? 8 : 15, q: 1 }));
++      if (far) return;
++      bone.push(sweep([[x, y, WHEEL_Z - 0.02], [x + 0.01, y + 0.01, WHEEL_Z + 0.1], [knee[0] - 0.02, y + 0.03, knee[2]]], 0.018, { radial: 5, nseg: 7, knot: 0.4, cap: true, q: 1 }));
++      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + i; bone.push(ribBand([[x, y, WHEEL_Z], [x + Math.cos(a + 0.25) * r * 0.6, y + Math.sin(a + 0.25) * r * 0.6, WHEEL_Z - 0.008], [x + Math.cos(a) * r, y + Math.sin(a) * r, WHEEL_Z]], 0.011, { q: 0.4, segs: 8, keel: 0, up: [0, 0, 1], tip: 0.7 })); }
++    });
++    // three hoses from the wheels' stems down into the root and to the ring's flank
++    if (!far) for (let i = 0; i < 3; i++) chitin.push(sweep([[WHEELS[i][0], WHEELS[i][1], RING_Z - 0.1], [PILLAR - 0.12 + 0.13 * i, 0.5, RING_Z - 0.12 + 0.03 * i], [PILLAR - 0.16 + 0.12 * i, 0.22, RING_Z - 0.1], [PILLAR - 0.24 + 0.17 * i, 0, RING_Z - 0.06]], 0.021, { radial: 5, nseg: 8, knot: 0.25, q: 1 }));
++    // ---- the brow over the ring that carries the wheels' order: a crest of bone round a dark strip
++    const brow = [[-0.42, WORD_Y - 0.1, WORD_Z + 0.06], [-0.27, WORD_Y + 0.1, WORD_Z], [0, WORD_Y + 0.15, WORD_Z - 0.02], [0.27, WORD_Y + 0.1, WORD_Z], [0.42, WORD_Y - 0.1, WORD_Z + 0.06]];
++    bone.push(ribBand(brow, 0.036, { q: far ? 0.35 : 0.7, segs: 16, tip: 1, head: 1, up: [0, 0, 1] }));
++    chitin.push(sweep([[-0.33, WORD_Y, WORD_Z + 0.055], [0, WORD_Y + 0.02, WORD_Z + 0.045], [0.33, WORD_Y, WORD_Z + 0.055]], 0.1, { radial: 8, nseg: far ? 3 : 8, cap: true, q: 1, profile: (u) => [0.34 * Math.cos(u), Math.sin(u)], up: [0, 1, 0] }));
++    if (!far) for (const s of [-1, 1]) bone.push(boneKnot([s * 0.42, WORD_Y - 0.1, WORD_Z + 0.07], 0.055, { q: 0.5, seed: 50 + s }));
++    // the pressure's groove: a thread of the hive's light in the ring's outer lip
++    if (!far) glow.push(sweep(pathArc([0, AXIS, RING_Z - 0.052], RING_R * 1.09, 0.72, TAU - 0.95, 40, 'z'), 0.0045, { radial: 3, nseg: 44, q: 1 }));
++    // (and a slit between every two vertebrae of the wreath)
++    if (!far) for (let i = 0; i < 11; i++) { const a = -0.62 + i / 10 * (Math.PI + 1.24); glow.push(sweep([at(RING_R * 1.18, a, RING_Z - 0.02), at(RING_R * 1.24, a + 0.03, RING_Z + 0.05), at(RING_R * 1.24, a + 0.05, RING_Z + 0.14)], 0.0065, { radial: 3, nseg: 2, q: 1 })); }
++
++    // ---- the car (its own parts: it moves). A blunt carrier, its hull one piece with a muzzle of ribs
++    const c = capsule({ q: far ? 0.35 : 0.55, len: CAR_LEN, hatch: HATCH, hatchA: HATCH_A, seatZ: 0.2 });
++    const shell = [c.shell, c.pad], frame = [c.frame];
++    if (!far) {
++      // the muzzle: nine tapering ridges that turn as they close on a puckered boss (the hull there is capsule()'s superellipse:
++      // r = R (1 - e^4)^(1/4)), and two dark lips between
++      const L = CAR_LEN / 2, on = (a, e, o) => { const r = 0.85 * Math.pow(1 - e * e * e * e, 0.25) + o * (1 - e * 0.5); return [Math.cos(a) * r, 0.85 + Math.sin(a) * r, -L * e - o * 0.7]; };
++      const face = (a, r, o) => [Math.cos(a) * r, 0.85 + Math.sin(a) * r, -L * Math.pow(1 - Math.pow(r / 0.85, 4), 0.25) - o];
++      for (let i = 0; i < 9; i++) {
++        const a = Math.PI / 2 + i / 9 * TAU, t = 0.42;
++        frame.push(sweep([on(a - t * 1.1, 0.7, -0.02), on(a - t, 0.82, 0.014), face(a - t * 0.7, 0.66, 0.02), face(a - t * 0.3, 0.42, 0.03), face(a + 0.2, 0.17, 0.045)], (u) => 0.012 + 0.05 * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.88)) * (1 - 0.35 * u), { radial: 5, nseg: 7, cap: true, q: 1, knot: 0.35, profile: (u) => [0.8 * Math.cos(u), Math.sin(u)] }));
++      }
++      for (const [r, th] of [[0.56, 0.03], [0.3, 0.034]]) shell.push(sweep(pathArc([0, 0.85, -L * Math.pow(1 - Math.pow(r / 0.85, 4), 0.25)], r, 0, TAU, 24, 'z'), th, { closed: true, radial: 4, nseg: 22, q: 1 }));
++      frame.push(latheX([[0, -0.012], [0.045, 0.02], [0.09, 0.03], [0.12, 0.012], [0.13, -0.03]], { seg: 11, q: 1 }).rotateX(-Math.PI / 2).translate(0, 0.85, -L - 0.012));
++    }
++    // the handle the Keepers take, on the hull before the opening
++    const hatch = [c.hatch];
++    if (!far) for (const z of [-0.3, 0.02, 0.32]) hatch.push(ribBand(pathArc([0, 0, z], 0.885, -HATCH_A * 0.8, HATCH_A * 0.8, 10, 'z'), 0.02, { q: 0.5, segs: 10, tip: 0.8, head: 1, up: [0, 0, 1] }));
++    // ---- the goods that ride instead of her: three ribbed crates lashed on the seat's place
++    const crate = (x, y, z, w, h, d, r) => mergeX([box(w, h, d), ...[-0.3, 0, 0.3].map((u) => box(w + 0.02, 0.025, d + 0.02).translate(0, u * h, 0))].map((g) => (g.index ? g : g))).rotateY(r).translate(x, y, z);
++    const out = { base: { bone, chitin, glow }, car: { chitin: shell, bone: far ? [] : frame }, hatch: { chitin: hatch } };
++    if (!far) out.goods = { resin: [crate(0.02, 0.52, 0.22, 0.46, 0.3, 0.4, 0.1), crate(0.05, 0.47, -0.26, 0.38, 0.22, 0.36, -0.16), crate(-0.01, 0.78, 0.18, 0.36, 0.2, 0.32, 0.3)] };
++    else { for (const g of frame) g.dispose(); }
++    if (variant === 'm') for (const p in out) for (const m in out[p]) out[p][m].forEach(mirror);
++    return out;
++  },
++
++  build(D, dev, v) {
++    const S = D.S, near = D._nearGroup(v, v.grp);
++    shapes(S.g);
++    v.mx = dev.kv === 'throatway:m' ? -1 : 1;
++    // the car: its origin on the tube's axis at its nose, so that the throat squeezes it toward its nose
++    v.car = new THREE.Group(); v.car.position.set(0, AXIS, NOSE); v.grp.add(v.car);
++    v.hull = new THREE.Group(); v.hull.position.set(0, -0.85, CAR_LEN / 2); v.car.add(v.hull);
++    D._static(dev, v, 'car', v.hull);
++    v.hatch = new THREE.Group(); v.hatch.position.set(0, 0, CAR_LEN / 2); v.car.add(v.hatch);
++    D._static(dev, v, 'hatch', v.hatch);
++    v.goods = new THREE.Group(); v.goods.position.set(0, -AXIS, -NOSE); v.car.add(v.goods);
++    D._static(dev, v, 'goods', v.goods);
++    // the iris
++    v.irisG = new THREE.Group(); v.irisG.position.set(0, AXIS, RING_Z); v.irisG.rotation.x = -Math.PI / 2; near.add(v.irisG);
++    v.blades = D._inst(S.g.throatwayBlade, S.m.chitin, dev.u, BLADES, v.irisG);
++    // the order of the wheels: three glyphs, steady (a clue must read)
++    v.word = [0, 0, 0]; v.clue = { uColor: dev.u.uGlowC, uI: 0, uCells: 3, uTw: 0 };
++    v.marks = []; for (let i = 0; i < 3; i++) v.marks.push(glyphWord('order:wheels:' + i)[0]);
++    if (new Set(v.marks).size < 3) v.marks = v.marks.map((x, i) => GLYPH_NUM0 + i + 1);
++    setWord(v.clue, v.word);
++    v.sign = D._mesh(S.g.quad, S.m.glyph, v.clue, near);
++    v.sign.position.set(0, WORD_Y, WORD_Z - 0.012); v.sign.rotation.set(-0.06, Math.PI, 0, 'YXZ'); v.sign.scale.set(0.45, 0.15, 1);
++    // the breath from the ring's seam: seen when it bleeds and when an arrival is aired
++    v.breathDv = { uColor: dev.u.uGlowC, uI: 0 };
++    v.breath = D._mesh(S.g.quad, S.m.haze, v.breathDv, near);
++    v.breath.position.set(v.mx * 0.7, 0.5, RING_Z - 0.4); v.breath.rotation.set(0, Math.PI, 0); v.breath.scale.set(0.9, 0.8, 1); v.breath.renderOrder = 10; v.breath.visible = false;
++    // eased values (made as fractions). at: 0.0 the car stands here .. 1 swallowed; hat: the hatch, open 1; ir: the iris
++    v.s = { at: 0.0001, hat: 0.999, ir: 0.96, laid: -1.5, away: 0.001, shake: 0.001, gulp: 0.001, puff: 0.001 };
++    v.dock = -1; v.who = 0; v.code = -1; v.first = true; v.heard = 0; v.cue = 0;
++  },
++
++  frame(D, dev, v, f) {
++    // live: 0 stopped or without power - what the station does of itself goes by `run`, its lights by `lit`. (The car goes by
++    // the tube's breath, not by the deck's power: where the server says it is.) Values are stored in branches, never chosen
++    const st = dev.st, s = v.s, dt = f.dt, dock = st.dock | 0, who = st.who | 0, irq = k01(st.ir), pn = k01(st.pn);
++    const live = st.on !== false ? k01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK, bled = st.bleed ? 1 : 0;
++    // 1. is a car here? The tube took one: the cradle is bare till its fellow comes up (6 s); one is on its way here: bare till
++    //    the iris draws wide for it
++    if (v.dock > 0 && dock === 0 && who !== 1 && v.who === 1) { s.away = 6.001; v.cue = 1; }
++    if (dock > 0) s.away = 0.001; else if (s.away > 0.001) { s.away -= dt; if (s.away < 0.001) s.away = 0.001; }
++    v.dock = dock; v.who = who;
++    const coming = dock === 0 && who === 1, here = coming ? irq > 0.98 : s.away <= 0.001;
++    if (v.first) { if (here) s.at = 0.001; else s.at = 0.999; v.first = false; }
++    // the hatch: shut on her, open for the next; a car only moves with its hatch shut
++    if (!here || s.at > 0.03 || dock === 1) s.hat -= s.hat * (1 - Math.exp(-dt * 1.5)); else s.hat += (1 - s.hat) * (1 - Math.exp(-dt * 2.2));
++    if (here) { s.at -= dt * 0.6; if (s.at < 0.0001) s.at = 0.0001; }
++    else if (s.hat < 0.06) { s.at += dt * 0.85; if (s.at > 0.9999) s.at = 0.9999; }
++    // 2. the car in the throat: the ring clenches it as it goes (its nose the fixed end), and it shudders under a bleed
++    const k = s.at * s.at * (3 - 2 * s.at);
++    v.car.position.z = NOSE + (RING_Z + 0.16 - NOSE) * k; v.car.position.x = v.mx * bled * run * 0.006 * Math.sin(f.t * 23);
++    v.car.scale.x = 1 - 0.24 * k; v.car.scale.y = 1 - 0.24 * k; v.car.scale.z = 1 - 0.46 * k;
++    v.car.visible = s.at < 0.985;
++    v.hatch.rotation.z = v.mx * SLIDE * s.hat;
++    v.goods.visible = who === 2 && s.at < 0.5;
++    // 3. the groove's light: the pressure
++    pulseStep(dev, 0.3, f);
++    v.gdv.uI += glowStep((0.12 + 0.75 * pn) * (0.86 + 0.14 * live * Math.sin(dev.ph)) * (1 - 0.5 * bled) * lit - v.gdv.uI);
++    if (!f.full) return;
++    // 4. the iris: wide round a car, else as the station holds it; it breathes a little
++    if (s.at < 0.93) s.ir += (1 - s.ir) * (1 - Math.exp(-dt * 6));
++    else s.ir += (irq * 0.92 + 0.02 * run * Math.sin(dev.ph) - s.ir) * (1 - Math.exp(-dt * 2.2));
++    if (Math.abs(s.ir - s.laid) > 0.002) { s.laid = s.ir; layBlades(v.blades, s.ir); }
++    // 5. the order of the wheels, dark while the station is locked; the glyphs change in the dark
++    const w = st.clue ? st.clue.wheels : null, code = Array.isArray(w) && w.length > 2 ? (w[0] | 0) * 100 + (w[1] | 0) * 10 + (w[2] | 0) : -1;
++    if (v.code !== code && code >= 0 && v.clue.uI < 0.02) {
++      v.code = code; for (let i = 0; i < 3; i++) v.word[i] = v.marks[Math.abs(w[i] | 0) % 3];
++      setWord(v.clue, v.word);
++    }
++    v.clue.uI += glowStep((code >= 0 && v.code === code && !st.lock ? 1.35 : 0) * lit - v.clue.uI);
++    // 6. the breath
++    if (bled) s.puff += (0.55 - s.puff) * (1 - Math.exp(-dt * 2));
++    else if (coming ? irq > 0.98 : dock === 1 && irq > 0.7) s.puff += (0.42 - s.puff) * (1 - Math.exp(-dt * 2));
++    else s.puff -= s.puff * (1 - Math.exp(-dt * 2));
++    v.breathDv.uI += glowStep(s.puff * (0.7 + 0.3 * live * Math.sin(dev.ph * 2)) * lit - v.breathDv.uI);
++    v.breath.visible = v.breathDv.uI > 0.01 && who !== 2;
++    v.breath.scale.x = 0.7 + 0.5 * s.puff; v.breath.position.y = 0.45 + 0.05 * run * Math.sin(dev.ph);
++  },
++};
++const MIRRORED = {
++  pick: KIND.pick.map((b) => [-b[3], b[1], b[2], -b[0], b[4], b[5]]),
++  service: Object.fromEntries(Object.entries(KIND.service).map(([k, r]) => [k, [r[0], [-r[1][0], r[1][1], r[1][2]], ...r.slice(2)]])),
++};
++export default KIND;
++
++// its voice: the tube's draught, low and wide, that falls with the pressure and rises as a car goes by; the hatch's rails
++export function sound(D, dev, au, k, f) {
++  const c = au.ctx, v = dev.vis;
++  if (!dev.snd) {
++    const gain = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator(), lp = c.createBiquadFilter();
++    gain.gain.value = 0; o.type = 'sine'; o.frequency.value = 36 + dev.seed % 4; o2.type = 'triangle'; o2.frequency.value = 54.5 + dev.seed % 3;
++    lp.type = 'lowpass'; lp.frequency.value = 130;
++    o.connect(lp); o2.connect(lp); lp.connect(gain); gain.connect(au.master); o.start(); o2.start();
++    dev.snd = { gain, lp, nodes: [o, o2, lp, gain] };
++  }
++  const s = v ? v.s : null, go = s ? (s.at > 0.02 && s.at < 0.98 ? 1 : 0) : 0, pn = k01(dev.st.pn);
++  dev.snd.gain.gain.setTargetAtTime((0.02 + 0.03 * pn + 0.05 * go) * k, c.currentTime, 0.3);
++  dev.snd.lp.frequency.setTargetAtTime(110 + 160 * go + 40 * pn, c.currentTime, 0.2);
++  if (!s) return;
++  const e = au.vol.effects;
++  // a click a rib as the hatch slides
++  const rib = Math.floor(s.hat * 7);
++  if (rib !== v.heard) { v.heard = rib; if (e > 0.01) au._burst(520, 0.05, 0.05 * k / e, 5); }
++  if (v.cue) { v.cue = 0; if (e > 0.01) au._burst(90, 0.5, 0.16 * k / e, 1.2); }
++}
+diff --git a/web/js/hollow/pose_throatway.js b/web/js/hollow/pose_throatway.js
+index 453e08ac..80488408 100644
+--- a/web/js/hollow/pose_throatway.js
++++ b/web/js/hollow/pose_throatway.js
+@@ -1,13 +1,122 @@
+-// How she is held at the Throatway Station (WP-D1.6, CLIENT 5.3): seated upright on the car's low padded seat, the
+-// knees up, the hands on them. A placeholder: the posture alone, until the package poses her in the kind's modes. A
+-// pose module imports nothing but ./poses.js.
+-import { registerPose, floorSit } from './poses.js';
++// pose_throatway.js - her pose in the Throatway's car: upright on the low padded seat, her back to the hull, the knees up
++// and together, her soles on the slatted floor, a hand on each knee. What the ride does to her shows in the arms and the head:
++//   curled (endure, shield) and in despair the hands close on the knees and the head goes down over them; counting (listen)
++//   the hands lie still and the head leans back against the hull; wedging (resist) one hand is out against the hatch's edge,
++//   and it gives as the hatch wins; calling and in panic the palms go to the hatch and the hull.
++// The kind fills hold.hat (how far the hatch stands open, 0..1) and hold.mx (1 the hatch is on her right, -1 on her left: the
++// Hub's blood gate). A pose module imports nothing but ./poses.js and says everything through ONE registerPose call.
++import { SEATS, c01, flinch, kickEnv, registerPose } from './poses.js';
++
++// the hatch's edge and the hull in HER SEAT'S FRAME, metres (x to her right, y up from the seat's surface, z to her back)
++const EDGE = Object.freeze({ x: 0.47, y: 0.5, z: -0.24, drop: 0.16 });      // (where a hand on the closing hatch is; how far it gives)
++const PALM = Object.freeze({ x: 0.44, y: 0.56, z: -0.2 });
++
++// ---- a hand on a point: closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso
++// is set. HAND[0..2]: the point for the grip, seat frame, metres; HAND[3]: how far the elbow stands out (rad). side -1 her
++// left, 1 her right. HAND[4]: how far the grip stays from the point (m). (Typed arrays in and out: a computed number passed
++// to a helper is boxed, and a pose allocates nothing per frame.)
++const HAND = new Float64Array(5), KNEE = new Float64Array(2);
++function reach(p, o, C, side) {
++  const B = C.B, S = C.S;
++  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
++  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
++  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
++  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
++  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
++  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
++  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
++  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
++  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
++  if (e < 0.02) e = 0.02;
++  if (e > 2.4) e = 2.4;
++  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
++  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
++  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
++  for (let i = 0; i < 6; i++) {
++    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
++    const r = x2 / wz;
++    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
++    y = r > 0 ? 1.22 : -1.22;
++    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
++  }
++  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
++  z = z > zMax ? zMax : z < zMin ? zMin : z;
++  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
++  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
++  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
++  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
++  // where the grip really comes, back in the chest's frame: the miss
++  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
++  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
++  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
++  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
++}
++
++// the low seat, knees up: the hips a little over the seat's surface, the soles on the floor SEATS.capsule.h below it, `d` metres
++// forward of the hips - the thighs and shins solved for her own legs. KNEE: where her knees are now (y, z, seat frame, metres)
++function kneesUp(p, C, o, d) {
++  const B = C.B, S = C.S, T = B.thighLen, L = B.shinLen;
++  o.hipsY = 0.04 / S + B.legD * 0.3;
++  const h = o.hipsY + (SEATS.capsule.h + 0.012) / S, z = d / S;
++  let D = Math.sqrt(h * h + z * z);
++  const most = (T + L) * 0.985;
++  if (D > most) D = most;
++  const f = Math.atan2(z, h), c1 = (T * T + D * D - L * L) / (2 * T * D), c2 = (L * L + D * D - T * T) / (2 * L * D);
++  const a = f + Math.acos(c1 > 1 ? 1 : c1 < -1 ? -1 : c1), s = f - Math.acos(c2 > 1 ? 1 : c2 < -1 ? -1 : c2);
++  p.hipLX = a; p.hipRX = a; p.knL = s - a; p.knR = s - a; p.anL = -s * 0.9; p.anR = -s * 0.9; p.hipLZ = 0.02; p.hipRZ = -0.02;
++  p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
++  KNEE[0] = (o.hipsY - T * Math.cos(a)) * S; KNEE[1] = -T * Math.sin(a) * S;
++}
+ 
+ registerPose('throatway', {
+-  head: 0.7,
++  seat: 'capsule', seatH: SEATS.capsule.h, origin: 'seat',
+   pose(p, o, C) {
+-    floorSit(p, C.B, o, C.px);
+-    p.spineX = 0; p.chestX = 0;
+-    o.look = false;
++    const h = C.hold, m = h.m, mx = h.mx < 0 ? -1 : 1;
++    kneesUp(p, C, o, 0.29);
++    const down = m === 'endure' || m === 'shield' || m === 'despair' || m === 'doze' || m === 'claustro', deep = m === 'despair' ? 1 : 0;
++    const out = m === 'resist' || m === 'struggle' || m === 'break', palms = m === 'panic' || m === 'terror' || m === 'call' || m === 'plead';
++    // 1. the back: against the hull, or bent over the knees
++    p.spineX = (p.spineX || 0) - (down ? 0.12 + 0.05 * deep : -0.05) - 0.05 * C.sa; p.chestX = (p.chestX || 0) - (down ? 0.12 + 0.06 * deep : 0) - 0.04 * C.sa;
++    p.headX = (p.headX || 0) + (down ? 0.1 : m === 'listen' || m === 'count' ? -0.12 : 0) + 0.1 * C.sa;
++    p.chestY = -mx * (out ? 0.1 : palms ? 0.05 : 0) + 0.07 * C.sg * Math.sin(C.t * 2.2 + C.ph);
++    p.chestX -= 0.012 * Math.sin(C.t * 6.2832 * (palms ? 0.45 : out ? 0.42 : m === 'doze' ? 0.17 : 0.25) + C.ph);
++    // 2. the hands
++    const ky = KNEE[0] * 0.86 + 0.095, kz = KNEE[1] * 0.8, w = Math.sin(C.t * 1.7 + C.ph), w2 = Math.sin(C.t * 2.1 + C.ph + 2);
++    HAND[3] = down ? 0.26 : 0.14;
++    // (the hand on the hatch's side)
++    if (out) { const give = c01(1 - c01(h.hat)); HAND[0] = mx * EDGE.x; HAND[1] = EDGE.y - EDGE.drop * give + 0.012 * w; HAND[2] = EDGE.z; HAND[3] = 0.3; }
++    else if (palms) { HAND[0] = mx * PALM.x; HAND[1] = PALM.y + 0.03 * w * C.sg; HAND[2] = PALM.z; HAND[3] = 0.3; }
++    else if (down) { HAND[0] = mx * 0.12; HAND[1] = ky + 0.01; HAND[2] = kz - 0.05; }
++    else { HAND[0] = mx * 0.195; HAND[1] = ky + 0.025 * C.sg * (w > 0 ? w : 0); HAND[2] = kz; }
++    reach(p, o, C, mx);
++    // (the other: on her knee, or held under the first; in panic it comes up against the hull too)
++    HAND[3] = down ? 0.26 : 0.14;
++    if (m === 'panic' || m === 'terror') { HAND[0] = -mx * PALM.x; HAND[1] = PALM.y - 0.06 + 0.03 * w2 * C.sg; HAND[2] = PALM.z; HAND[3] = 0.3; }
++    else if (down) { HAND[0] = -mx * 0.12; HAND[1] = ky + 0.04; HAND[2] = kz - 0.03; }
++    else { HAND[0] = -mx * 0.195; HAND[1] = ky + 0.025 * C.sg * (w2 > 0 ? w2 : 0); HAND[2] = kz; }
++    reach(p, o, C, -mx);
++    // 3. what happens round her: the launch and the docking press her into the seat, a startle, a cry elsewhere
++    const l = kickEnv(h, 'launch', 0.3, 0.8, 1.2), d = kickEnv(h, 'dock', 0.1, 0.1, 0.8);
++    p.headX = (p.headX || 0) - 0.12 * l + 0.14 * d; p.chestX -= 0.03 * d;
++    flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7));
++    flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
++    flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
++    // 4. her head: to the hatch while it is open, or while she wants it to be
++    if (out || palms || m === 'watch') p.headY = (p.headY || 0) - mx * 0.35;
++  },
++  head: 0.7,
++  gallery: [
++    { seat: 'capsule', hold: { m: 'watch', hat: 1, mx: 1 }, label: 'the hatch open' },
++    { seat: 'capsule', hold: { m: 'endure', hat: 0, mx: 1 }, label: 'curled, riding' },
++    { seat: 'capsule', hold: { m: 'listen', hat: 0, mx: 1 }, label: 'counting the floors' },
++    { seat: 'capsule', hold: { m: 'resist', sg: 0.6, hat: 0.5, mx: 1 }, s: { expr: ['determined', 0.6] }, label: 'a hand against the hatch' },
++    { seat: 'capsule', hold: { m: 'panic', sg: 1, hat: 0, mx: 1 }, s: { expr: ['scared', 0.7] }, label: 'palms to the hull' },
++  ],
++  checks(T) {
++    const r = T.pose({ k: 'throatway', m: 'watch', hat: 1, mx: 1 });
++    const out = [[Math.abs(r.gx) < 0.05 && r.lie < 0.01, 'throatway: she sits upright, not leaned back, not lying (' + r.gx.toFixed(3) + ')']];
++    out.push([HAND[4] < 0.02, 'throatway: her hand lies on her knee (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
++    out.push([KNEE[0] > 0.17, 'throatway: her knees are up, ' + KNEE[0].toFixed(2) + ' m over the seat']);
++    return out;
+   },
+ });

@@ -1,0 +1,14 @@
+# worktree off_head on 8abafc6244582635aaeb6ada623d453c0201a412
+diff --git a/sentient/world/options.py b/sentient/world/options.py
+index 458dfb6e..81e5df98 100644
+--- a/sentient/world/options.py
++++ b/sentient/world/options.py
+@@ -98,7 +98,7 @@ SLIDERS = ("sea", "mountains", "rugged", "rivers", "climate", "biome_scale", "de
+ DEFAULTS = {
+     "terrain": "continents", "sea": 0.0, "mountains": 0.0, "rugged": 0.0, "rivers": 0.0, "climate": 0.0, "biome_scale": 0.0,
+     "era": "mixed", "density": 0.0, "kinds": list(KIND_KEYS), "lost": 1.0, "lost_kinds": list(LOST_KEYS), "ruins": 1.0,
+-    "hidden": True, "llm_lore": False, "hollow": "sometimes",
++    "hidden": True, "llm_lore": False, "hollow": "off",
+ }
+ # the Hollow (sentient/hollow/, docs/hollow.md): how likely a world is to hold alien hives, and how many.  Like "llm_lore" it
+ # is in neither MAP_KEYS nor HIST_KEYS: the hives are stamped into the chunks at runtime and change no land or history
