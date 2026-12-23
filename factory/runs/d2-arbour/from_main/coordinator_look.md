@@ -1,2 +1,0 @@
-# The coordinator's look at your machine in the running game (Dec 23, 11:55 UTC; pictures from your branch of about 11:00)
-Good: one woman mending another under warm ribs; the only warm light in the hall. Keep the warmth. To add: what she mends with must be seen coming and going (rolls of clot silk, pots of salve on a small rack that empties), and the machine's arms help her: hold the lamp, pass the roll. Her hand must not go into the patient's boot ("close" view).
