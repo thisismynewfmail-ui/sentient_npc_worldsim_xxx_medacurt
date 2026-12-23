@@ -20,15 +20,16 @@ Not worked round: the contract (integration.md, effects table) asks for both mes
 A body hung at `tile.g.h` is somewhere else in every hall. The Censer's beacon source writes its own `bb[0..2]` just before the manager reads them (it
 works, and is said so in the code). Proposed: `K.beaconAt(dev, i, out)`, read once when the device is made. The pick box stays at the console.
 
-## 4. The Keeper's `breathe` job and the player's dial
-The threshold the player raises binds the Keeper's pull too (never more breaths). The chore rule cannot see `p.thr`, so a Keeper may walk to the lectern
-for nothing while the disquiet is between 0.6 and the dial. It refuses there, harmless. Proposed: let a chore's `when` read `dev.p.<dial>`.
-
-## 5. sentient/items/items.py: `hush_resin`
-Not in factory-next f43b66c; "Take the resin canister" pays in it. Expected with the registry stubs.
+## 4. sentient/hollow/devices.py `_refused`, tests/test_hollow_safety.py:739 ("each refusal is counted")
+`REFUSED` keeps 500 distinct (kind, verb, why); with 47 kinds registered the suite's junk verbs reach the cap (567 with the Censer's eight verbs live) and
+the dynamo's `unjam` is folded into "...", so the check counts 0. It passes on factory-next 4bf2378 only because the stubs offer one verb each: every kind that
+goes live brings it on. Proposed: cap 4000 (or a cap per kind), or clear `D.REFUSED` before the dynamo's part of the test.
 
 ## 6. web/js/hollow/textures.js: HDEV_SIGIL has no `censer`
 Falls back to the rest sigil. Expected with the registry stubs.
 
 ## 7. docs/factory-design/design/layout.md
 The deep pens' Censer stands at z 33 (`hive2/spots.py`), not z 37.
+
+## 8. tests/test_hollow_registry.py "live_kinds(): the 14"
+Red as soon as any new kind sets `live=True` (as every builder is told to). For wp31s' coming correction of the expectations.
