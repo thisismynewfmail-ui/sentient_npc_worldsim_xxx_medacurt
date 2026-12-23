@@ -72,7 +72,11 @@ CHOICES_MAX = 64               # the choices a verb accepts (more than twelve: k
 LIST_MAX = 12
 LOG_MAX = 16
 SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
-LIVE_MAX = 1536               # bytes of a live message
+LIVE_MAX = 1536               # bytes of a live message (every one of the 33 factory kinds, all places taken, is under it: 1510 at most)
+VALUES_MS = 0.3               # ms of CPU a pass over an open panel's values may take, twice a second (values_budget) ...
+VALUES_PLACES = 4             # ... for a kind of up to so many places
+VALUES_MS_PLACE = 0.02        # and for each further one: the slot map reads every woman (0.013 ms each measured, 10 places) and the
+#                               kind's vals() runs once a place
 HOLD_MIN, HOLD_MAX = 0.5, 5.0     # real s of a hold-to-confirm
 OVERRIDE_HOLD = 3.0
 PHRASE_CD = 60.0              # clock s between two phrases (or taps) of one verb at one device (CONTROLS 2.14)
@@ -159,15 +163,18 @@ def q(v, dec=2):
     if isinstance(v, int):
         return v if abs(v) < 2 ** 53 else None
     if isinstance(v, float):
-        if not math.isfinite(v):
-            return None
-        r = PM.round_d(v, dec)
+        r = PM.round_d(v, dec)                         # (Infinity and NaN come back as they are)
         return r if math.isfinite(r) else None
     if isinstance(v, (list, tuple)):
         return [q(x, dec) for x in v][:256]
     if isinstance(v, dict):
         return {str(k): q(x, dec) for k, x in list(v.items())[:128]}
     return None
+
+
+def values_budget(places):
+    """Milliseconds of CPU one pass over an open panel of a kind of so many places may take (the suites hold it)."""
+    return VALUES_MS + VALUES_MS_PLACE * max(0, int(places or 0) - VALUES_PLACES)
 
 
 def jsize(o):
