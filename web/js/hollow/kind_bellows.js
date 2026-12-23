@@ -8,7 +8,10 @@
 // calves nothing goes under it and nothing goes round it: the two leg sleeves hang over the rails like shed skins, and those
 // on her arms begin where the cloth ends.
 //
-// WHAT EACH PART SHOWS: the wave in the sleeves - st.wv (its rate) and st.pr (how far it presses); the bladder - full while
+// The pump that drives it all stands behind her head: two great bellows under one rocking beam, their wind led along the spine
+// into the bladder. One stroke, one wave through the sleeves, one large drop up the threads and one down the vein.
+//
+// WHAT EACH PART SHOWS: the pump's strokes and the wave in the sleeves - st.wv (its rate) and st.pr (how far it presses); the bladder - full while
 // the pump holds her blood, flat when it has gone back; the crown - st.fl, five flasks filled one after another; one flask
 // split open, run dry, a thread falling from it to the floor - st.punct; five jagged stumps - st.back; the beads on the
 // threads - ichor drawn now: up from her arm to the flasks, and out of the crest down the vein into the floor, to the hive's

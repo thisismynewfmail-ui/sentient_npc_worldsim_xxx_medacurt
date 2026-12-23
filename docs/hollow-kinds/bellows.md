@@ -95,6 +95,11 @@ hangs torn between them in two places. She lies on a dry black hide in two halve
 her shoulders, and behind that her head hangs free in an open cradle of thin ribs. Six bony toes grip the
 floor under the crest. The roll under her knees swells until it carries them, whatever her height.
 
+The bellows it is named for stand on those roots, one at each side of the crest: two great pleated bags of black hide under
+bone lids, hung on one beam that rocks across the crest. As the one is pressed flat the other draws, and a wind trunk leads
+from each along the floor into the bladder that feeds the sleeves. Every stroke is one wave through the sleeves and one large
+drop on its way. When the pump stops, both sink level and everything stands with them.
+
 The four sleeves are veined skin over bone hoops, bent with her elbow; each is fed by a black hose that comes from the bladder
 under the bed and over the rail. The wave is a squeeze that climbs each limb a quarter behind the last. With nobody in them the
 sleeves lie slack on the hide. Nothing ever goes under a hem or round it: where cloth hides her calves the two leg sleeves hang
@@ -103,7 +108,7 @@ cloth ends. The panel says so. Without power the wave stands still.
 
 The way of the ichor can be followed without a word: her blood goes out by the line, the clear drops climb a hair-fine thread from
 the knot behind her head to each flask, and from the crest a black vein with a cord of light on its back runs them down into the
-floor, to the hive's bank. The drops run at the pump's own pace, a large one about every breath, and stand where they are when it
+floor, to the hive's bank. The drops run by the pump's strokes, a large one to each, and stand where they are when it
 stands. (So the kind has no `in`, and its `out` is the place behind the crest where a full flask is lifted off.) Her own line runs from the inside of her left elbow out over the
 rail to a port on her left side, never over her; drawn out, it is let back to the port and hangs there. A holed tank shows on the
 crown: one flask is split, runs quite dry in twenty seconds, and a thread falls from it to the floor. A burst crown is five jagged

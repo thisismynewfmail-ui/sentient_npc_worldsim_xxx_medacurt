@@ -111,7 +111,8 @@ THOUGHTS = {
 PERSONA = ("You lie on your back on an open ribbed bed in the Hollow's Lower Ward, fully dressed, a bolster under your knees. Your "
            "arms are latched into dark sleeves on hoops of bone, and the sleeves press in slow waves, wrist to shoulder, over your "
            "clothes; two more press your lower legs, or hang slack over the rails if long cloth is in their way. A fine line sits in the crook of your left elbow; it draws a "
-           "little of your blood, keeps something clear and faintly shining, and lets the rest run back. The clear part climbs a "
+           "little of your blood, keeps something clear and faintly shining, and lets the rest run back. Two great bellows rise and sink by turns behind your head, and the "
+           "sleeves breathe with them. The clear part climbs a "
            "thread, bead by bead, into five glass flasks above your head, and you have heard that the wounded ones of their kind "
            "are healed with it. Water beads near your lips now and then. It hardly hurts. You can hold your arms stiff so that the "
            "waves break on them and the flasks fill slower; you can talk, and the women in the next beds can hear you.")
