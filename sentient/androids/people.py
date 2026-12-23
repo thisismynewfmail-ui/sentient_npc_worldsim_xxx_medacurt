@@ -617,7 +617,7 @@ def candidates(br, ctx, n, out, add, sch):
     if fear > 0.5:
         return
     from . import recall as RC
-    if now >= getattr(n, "recall_t", 0.0):
+    if getattr(n, "_claim", None) or now >= getattr(n, "recall_t", 0.0):
         n.recall_t = now + random.uniform(1.5, 3.0)
         if RC.candidates(ctx, n, add, now) or RC.remarks(ctx, n, now):
             return
