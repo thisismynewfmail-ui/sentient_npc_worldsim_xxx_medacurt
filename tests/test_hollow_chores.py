@@ -666,19 +666,23 @@ G('effects', () => {
 // ================================================================== K. where a hand goes: a point no service row names is never reached for
 // (decisions.md, the coordinator's Dec 19 rule). Every registered kind that holds someone, a woman posed by its hold on
 // each of its seats; a unit facing the device's middle from all round it at two distances (never standing inside the
-// device's pick boxes, nor on her). Three ways: (1) the hub's own serviceTarget - no kind has a service table yet, every
-// job falls back to the device's middle with no near face given: every one watched; (2) the same target with the near
+// device's pick boxes, nor on her). Four ways, the first three without the kind's service table (so whatever rows a kind has or gets, the
+// fallback is judged as the fallback): (1) the hub's own serviceTarget - every job falls back to the device's middle with
+// no near face given: every one watched; (2) the same target with the near
 // face of the device's pick boxes on the unit's way to its middle given as T.face (what a hub that knows the extent would
 // give; the contract chores.js keeps): worked at arm's length in front of that face - no hand nor a long tool's tip ever
 // over the device's footprint - or watched; (3) no device record at all (person.js's anchor fallback: its cell's near
-// face). No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding jobs always watch.
+// face); (4) with its service table: every row's point is a named point - clear of the body of every woman it holds, and a
+// unit working it from wherever it can stand before it brings no hand nor tool tip to her. No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding jobs always watch.
 G('boundary', () => {
-  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], named: 0, near: [], guide: [], skipped: 0,
+  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], named: 0, near: [], guide: [], skipped: 0, rows: { points: 0, cases: 0, inHer: [], near: [], unnamed: [], worst: 9, worstAt: null, nowhere: [] },
     face: { cases: 0, worked: 0, worst: 9, worstAt: null, inside: [], over: 0 }, noRecord: { cases: 0, worst: 9, worstAt: null } };
   const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
   const devs = new Map();
   const hub = Object.create(HUB.Hollow.prototype);
   Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
+  let table = null;
+  hub.kindDef = () => table && { service: table };
   // a job a style, each worked by its caste (the guiding jobs a Keeper's, the lifting a Drone's); everywhere round the
   // device the three that reach farthest or swing widest: a wand's tip, a lift, a hook raised
   const ALL_J = [['put', 'keeper'], ['round', 'keeper'], ['inspect', 'wright'], ['restart', 'wright'], ['crack', 'wright'], ['collect', 'drone'], ['unjam', 'wright'],
@@ -712,8 +716,8 @@ G('boundary', () => {
   const unit = (caste) => units[caste] || (units[caste] = new P.HumanModel(alienApp(caste)));
   const hr = V(), hl = V();
   // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record)
-  const run = (caste, job, kind, dev, M, ux, uz, body, mode) => {
-    const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz));          // (facing the device's middle: a model faces -z at yaw 0)
+  const run = (caste, job, kind, dev, M, ux, uz, body, mode, to = dev.mid) => {
+    const yaw = Math.atan2(-(to.x - ux), -(to.z - uz));                    // (facing the device's middle, or its named point: a model faces -z at yaw 0)
     const k = unit(caste);
     const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
     const tend = { k: kind, j: job, at: dev.pos };
@@ -751,6 +755,29 @@ G('boundary', () => {
       root.updateMatrixWorld(true);
       const J = {}; for (const kk of ['hips', 'chest', 'neck', 'head']) J[kk] = w.j[kk].getWorldPosition(V());
       const body = (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head));
+      // (4) the kind's own rows: the points it names
+      table = (DV.kindDef(kind) || {}).service || null;
+      for (const [job, row] of Object.entries(table || {})) {
+        if (!Array.isArray(row) || !Array.isArray(row[1])) continue;
+        const pt = V(0.5 + row[1][0], 40 + row[1][1], 0.5 + row[1][2]), dp = body(pt), W = R.rows;
+        W.points++;
+        if (dp < 0.3) W.inHer.push([kind, si, job, +dp.toFixed(3)]);
+        let stood = 0;
+        for (let a8 = 0; a8 < 8; a8++) {
+          const ang = a8 * Math.PI / 4, ux = pt.x - Math.sin(ang) * 0.6, uz = pt.z - Math.cos(ang) * 0.6;
+          if (M.pick.some((b) => ux > b[0] + 0.45 && ux < b[3] + 0.55 && uz > b[2] + 0.45 && uz < b[5] + 0.55 && b[1] < 1.5 && b[4] > 0.3)
+            || ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2)) continue;
+          stood++;
+          const q = run(GUIDE.includes(job) ? 'keeper' : 'wright', job, kind, dev, M, ux, uz, body, 'hub', pt), at = [kind, si, job, q.style, a8, +q.best.toFixed(3)];
+          W.cases++;
+          if (!q.named) W.unnamed.push(at);
+          if (q.best < W.worst) { W.worst = q.best; W.worstAt = at; }
+          if (q.best < 0.3) W.near.push(at);
+        }
+        if (!stood) W.nowhere.push([kind, si, job]);
+      }
+      const rows = table || {};
+      table = null;
       let front = true;
       for (const rad of [0.9, 1.3]) for (let a8 = 0; a8 < 8; a8++) {
         const ang = a8 * Math.PI / 4, ux = dev.mid.x - Math.sin(ang) * rad, uz = dev.mid.z - Math.cos(ang) * rad;     // (a8 0: in front, -z)
@@ -777,8 +804,9 @@ G('boundary', () => {
           if (q.best < 0.3) R.near.push(['(face) ' + kind, si, job, q.style, rad, a8, +q.best.toFixed(3)]);
           // (a hand at the face of a box met slantwise - the gap is kept along the unit's way - may lie a few cm over its
           // edge; a unit watching from close by keeps its hands by it)
-          R.face.over = Math.max(R.face.over, q.style !== 'watch' ? q.over : 0);
-          if (q.over > 0.05 && q.style !== 'watch') R.face.inside.push([kind, si, job, q.style, rad, a8, +q.over.toFixed(3)]);
+          if (!rows[job] && !rows._) R.face.over = Math.max(R.face.over, q.style !== 'watch' ? q.over : 0);
+          // (a job the kind names a point for never comes to this)
+          if (q.over > 0.05 && q.style !== 'watch' && !rows[job] && !rows._) R.face.inside.push([kind, si, job, q.style, rad, a8, +q.over.toFixed(3)]);
           if (GUIDE.includes(job) && q.style !== 'watch') R.guide.push(['(face) ' + kind, job, q.style]);
         }
         // (3) no device record: the anchor cell's middle (person.js) and its near face, the farthest-reaching jobs, from near
@@ -1139,6 +1167,13 @@ def main():
               "with no service row no hand nor tool tip ever comes within 0.3 m of a held woman's body (hips to chest to neck to head): worst %.3f m as the "
               "hub gives it (%s), %.3f m before the near face (%s), %.3f m with no device record (%s) (%s)"
               % (Bd["worst"], Bd["worstAt"], Fc["worst"], Fc["worstAt"], Bd["noRecord"]["worst"], Bd["noRecord"]["worstAt"], Bd["near"][:4]))
+        Rw = Bd["rows"]
+        check(not Rw["inHer"], "a point a kind's service row names is a point of the machine, never inside the space she occupies: 0.3 m and more off the "
+              "line of her body (hips to chest to neck to head), at every seat (%d points; %s)" % (Rw["points"], Rw["inHer"][:12]))
+        check(not Rw["unnamed"] and not Rw["near"], "... and a unit that works it from wherever it can stand before it brings no hand nor tool tip within 0.3 m of "
+              "her body (%d cases, worst %.3f m %s; %s)" % (Rw["cases"], Rw["worst"], Rw["worstAt"], (Rw["unnamed"] + Rw["near"])[:12]))
+        if Rw["nowhere"]:
+            print("     (rows with no place to stand 0.6 m before their point: %s)" % Rw["nowhere"][:12])
         check(not Bd["guide"], "a guiding job (put, round) at a device with no row for it is watched, never a hand to her (%s)" % Bd["guide"][:4])
 
     # ---- L. out of reach

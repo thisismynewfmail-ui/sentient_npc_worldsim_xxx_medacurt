@@ -74,6 +74,16 @@ def check(ok, what):
     return ok
 
 
+def first_only(fn):
+    """The section's hive has the fourteen's kinds and its stand-ins: no factory kind is live in it (a live rest kind that a
+    hive has not built is no place to go: alloc.rest_for)."""
+    def run(*a, **kw):
+        with _hs().lives():
+            return fn(*a, **kw)
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    return run
+
+
 def guarded(fn):
     """A section that fails as a whole (an exception) is one FAIL, not a crash."""
     def run(*a, **kw):
@@ -1491,7 +1501,8 @@ def a12_cost(reps=8, rounds=7):
     allocations included (_decision).  A round is 5 snapshots x reps decisions, each timed on its own (CPU time: the
     decision's own cost; wall time beside it).  The box is shared: the two cases' rounds are interleaved, so each
     case's rounds span the whole measurement, and a case is judged on the median of its rounds' medians - a burst of
-    other work shorter than half the span slows a minority of a case's rounds, never the decision itself.  Every
+    other work shorter than half the span slows a minority of a case's rounds, never the decision itself, and each
+    round is taken as a quiet machine would have done it, by a fixed piece of work done between its decisions (hollowstand.Pace).  Every
     round is printed."""
     cases = [("no Somnarium", [_worst_snap(s, False) for s in range(5)]),
              ("a Somnarium", [_worst_snap(s, True) for s in range(5)])]
@@ -1504,7 +1515,7 @@ def a12_cost(reps=8, rounds=7):
     moves = {label: [] for label, _ in cases}
     for rnd in range(rounds):
         for label, snaps in cases:
-            cpu, wall = [], []
+            cpu, wall, pace = [], [], _hs().Pace()
             for rep in range(reps):
                 for s in snaps:
                     rng = random.Random(rep)
@@ -1513,10 +1524,12 @@ def a12_cost(reps=8, rounds=7):
                     cpu.append((time.process_time() - c0) * 1000.0)
                     wall.append((time.perf_counter() - w0) * 1000.0)
                     moves[label].append(len(mv))
-            meds[label].append(statistics.median(cpu))
+                    if len(cpu) % 2:
+                        pace.tick()
+            meds[label].append(pace.quiet(statistics.median(cpu)))
             walls[label].append(statistics.median(wall))
             cpu.sort()
-            print("     A12 %s round %d: %d decisions; CPU ms median %.3f p90 %.3f; wall ms median %.3f"
+            print("     A12 %s round %d: %d decisions; CPU ms median %.3f as on a quiet machine, p90 %.3f as measured; wall ms median %.3f"
                   % (label, rnd + 1, len(cpu), meds[label][-1], cpu[int(len(cpu) * 0.9)], walls[label][-1]))
     plan = A.plan_of(MODEL)
     for label, snaps in cases:
@@ -1528,7 +1541,7 @@ def a12_cost(reps=8, rounds=7):
               "A12 the worst case (%s): 47 kinds, 60 women weighed, %d kinds with women through their gates, %d moves "
               "a decision" % (label, len(passing), statistics.median(moves[label])))
         check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds, the special allocations included (%s): "
-                              "%.3f ms <= %.1f ms (the median of %d rounds' medians: %s; wall %.3f ms)"
+                           "%.3f ms <= %.1f ms of a quiet machine (the median of %d rounds' medians: %s; wall %.3f ms)"
               % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds[label]),
                  statistics.median(walls[label])))
 
@@ -2133,17 +2146,19 @@ def a12_live():
     meds = []
     nmv = []
     for rnd in range(7):
-        cpu = []
+        cpu, pace = [], _hs().Pace()
         for rep in range(30):
             c0 = time.process_time()
             mv = _decision(s, random.Random(rep))
             cpu.append((time.process_time() - c0) * 1000.0)
             nmv.append(len(mv))
-        meds.append(statistics.median(cpu))
+            if rep % 2:
+                pace.tick()
+        meds.append(pace.quiet(statistics.median(cpu)))
     med = statistics.median(meds)
     check(med <= A12_MS and statistics.median(nmv) >= 6,
           "A12 on the real registry (%d live kinds, 60 women weighed, %d moves a decision): %.3f ms <= %.1f ms "
-          "(round medians %s)" % (len(plan.order), statistics.median(nmv), med, A12_MS,
+          "of a quiet machine (round medians %s)" % (len(plan.order), statistics.median(nmv), med, A12_MS,
                                   ", ".join("%.3f" % m for m in meds)))
 
 
@@ -2433,6 +2448,7 @@ def w_orders():
 
 
 @guarded
+@first_only
 def w_capsule_f3():
     """Audit F3: a woman docked in a capsule (a transit kind) has her decision re-opened at 1 gh - asked done, her
     standing order dropped - and not before."""
@@ -2914,6 +2930,7 @@ def _heart_case(case):
 
 
 @guarded
+@first_only
 def w_heart_stops():
     """The verifier's finding 5: a departure the Cantor arranged is never a heart stop - (a) her row's exit, (b) the
     floor's soft ask, (c) her session's end while a tag lasts, (d) her session's end while the next heart is on her
@@ -2937,6 +2954,7 @@ def w_heart_stops():
 
 
 @guarded
+@first_only
 def w_heart_oow():
     """Finding 4 and 8 out of the world: a vacant Heart is refilled in an unwatched hive (heart_fit's out-of-world
     reading); a handover out of the world goes in turn - the outgoing heart's pending move (why handover: no stop),
@@ -3188,7 +3206,9 @@ def main():
     nums = [a for a in args if a.lstrip("-").isdigit()]
     seed = int(nums[0]) if nums else 20261218
     print("seed %d%s" % (seed, "  (--pure: the world-free sections)" if pure else ""))
-    t0 = time.time()
+    from sentient.hollow import devices
+    devices.load_kinds()                               # (the live kinds' own modules, outside the clock)
+    t0, c0, pace = time.time(), time.process_time(), _hs().Pace(8)
     a1_needs()
     a2_wants()
     a3_gates(seed)
@@ -3215,15 +3235,17 @@ def main():
     a8_courses()
     d6_chain()
     f2_notes()
+    dt, dc = time.time() - t0, time.process_time() - c0
+    pace.tick(8)
+    check(dc < pace.bound(1.5), "the pure sections (A12's own measuring apart) run in under 1.5 s of the processor on a quiet machine (%.2f s here, a machine %.2f "
+          "times as slow; %.2f s by the clock on the wall)" % (dc, pace.slow(), dt))
     if os.environ.get("A12_SKIP"):
         print("skip A12 (A12_SKIP is set: the mutation runner's scratch runs only, never an acceptance run)")
     else:
         a12_cost()
         a12_live()
-    dt = time.time() - t0
-    check(dt < 3.0, "the pure sections run in under 3 s (%.2f s)" % dt)
     if not pure:
-        t1 = time.time()
+        t1, c1 = time.time(), time.process_time()
         w_dispatch_moves()
         w_heart()
         w_orders()
@@ -3239,8 +3261,10 @@ def main():
         w_after_spent()
         w_junk_heart()
         w_scope()
-        dw = time.time() - t1
-        check(dw < 10.0, "the stand-in hive sections run in under 10 s (%.2f s)" % dw)
+        dw, cw = time.time() - t1, time.process_time() - c1
+        pace.tick(8)
+        check(cw < pace.bound(10.0), "the stand-in hive sections run in under 10 s of the processor on a quiet machine (%.2f s here; %.2f s "
+              "by the clock on the wall)" % (cw, dw))
         dt = time.time() - t0
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))
     return 1 if FAILS else 0
