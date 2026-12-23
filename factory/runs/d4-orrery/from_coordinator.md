@@ -13,3 +13,6 @@ The owner: "MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!! A FACTORY MEANS FACTORY!
 - 138: the client KIND gives `out: [x,y,z]` and `in: [x,y,z]` for the coming loading arms; a tray shows its true number of pieces.
 - Merge factory-next edca05be or later (tips 4d83f02, b7de72e, f8acb99 did not parse); LESSONS 128-136 name the shared repairs: take out work-rounds they make needless.
 - Boundary findings are cured at the root, in every place of that sort, not worded away.
+
+## 12:05 UTC (binding, verifiers too)
+factory-next is at ecde7dd. The blocks under the machines (hdev_<key>, hollow_socket) are no longer drawn: every seat, cushion, back or step she rests on must be the model's own; look at a picture WITHOUT the block. See the end of F/runs/kitc/READY.md. New: f.rt (the server clock), D.wave (one wave of light through the deck conduits: for murmur and inmost).

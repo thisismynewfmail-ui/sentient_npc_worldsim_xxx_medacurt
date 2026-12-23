@@ -79,3 +79,5 @@ the builders before you found out; read it before you code and again before your
 
 - NEW (11:45, binding, verifiers too): the last section of F/runs/d4-orrery/from_coordinator.md (the factory demand, LESSONS 110-138, in/out points).
 - Orrery, boundary: no release verb may switch off the machine's own safety return: clamp, then every stop, ease and session end, and the bowl is home. The flask tray shows its true number of pieces.
+
+- NEW (12:05, binding): last section of F/runs/d4-orrery/from_coordinator.md (blocks no longer drawn).
