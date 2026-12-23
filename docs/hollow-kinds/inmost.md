@@ -19,7 +19,7 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 * **Place and pose:** 1, `inmost`: reclined, forearms on the arms of the couch, feet on the rest. She faces the landing.
 * **The model:** an askew heart of muscle about 6 wide and 7 high, bound in chitin bands on a keel of vertebrae; four
   vessels at the crown; a bone rim round the window; inside, ribs along the walls, valve leaflets, and two pillars whose
-  cords run up like cables. Fourteen arteries carry a front of light down with every beat.
+  cords run up like cables. A branch of the main arches over the gap to the console on the landing. Fourteen arteries carry a front of light down with every beat.
 
 ## What moves it
 
@@ -43,9 +43,9 @@ her rest, and she is the best kept woman in the factory. Holding calm on purpose
 
 | chore | caste | when | at |
 |---|---|---|---|
-| `keep` | Keeper | 4 game hours since the last visit | the rim: water and gel within her reach, a blanket over the rest |
-| `bleed` | Wright | the main frothing or bled | the air cock at the crown |
-| `restart` | Wright | she is in and the muscle has not taken up her beat | the window's rim |
+| `keep` | Keeper | 4 game hours since the last visit | the console: water and gel sent within her reach, a blanket over the rest |
+| `bleed` | Wright | the main frothing or bled | the air cock's wheel on the console |
+| `restart` | Wright | she is in and the muscle has not taken up her beat | the console's horns, braced against |
 
 A unit's hand works at these points of the machine, never on her.
 
